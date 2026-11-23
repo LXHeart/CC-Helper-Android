@@ -462,7 +462,11 @@ class StorageService {
     return res;
   }
 
-  /// 读盘的内部实现（**不走队列**；`exportBackup` 自己占着队列时用）。
+  /// 读盘的内部实现（**不走队列**；只在**队列临界区内**调用）。
+  ///
+  /// ⚠️ **D-B4-01（批 5）**：本方法会 **`setDB` 换库 + 重置 `readState`** →
+  ///   **绝不能在队列外直调** → 调用方必须把它排进**既有写队列**
+  ///   （`exportBackup` / `reloadFromDisk` 都这么做）→ 与在途写互斥。
   Future<StorageReadState> _loadNow() async {
     _readState = 'initializing';
     _moduleErrors = <String, String>{};
@@ -795,6 +799,19 @@ class StorageService {
   }
 
   /// 清空全部（含密钥与临时态；undo journal 机制照搬）。
+  ///
+  /// ⚠️ **D-B4-01（批 5 · R3 串行化）**：清空会 **`setDB` 换库 + 重置
+  ///   `readState`** → 原来**绕过写队列** → 与在途写交错 → 撕裂
+  ///   （在途写把已删的主键又写回来 → 冷启动数据"复活"）。
+  ///   现在**整个清空体排进既有同一条写队列**（`service.queue`）：
+  ///   快照 → 删主键 → 删附属 → 换库 全在**一个队列任务**里完成 →
+  ///   与 `commit` / `save` / `reloadFromDisk` / `exportBackup` **互斥**
+  ///   （发起顺序 = 完成顺序）。**零新原语**（裁定 X5：不新建锁 / 不新建队列）。
+  /// ⚠️ **gate 时序与语义原样保留**：`close(preparing)` 在**入队前**
+  ///   （挡住新写入口：`canWrite` 恒假 → 新写被入口拒绝）；
+  ///   队列排空（**在途写先完整落盘 / 回滚**）后才删键 + 换库。
+  /// ⚠️ **失败语义不变**：删附属失败 → 已删槽位还原 + `recoveryRequired`；
+  ///   快照读失败 / 删主键失败 → `gate.open()` + 如实报失败。
   Future<StorageClearResult> clearAll() async {
     if (!gate.isOpen) {
       return StorageClearResult(
@@ -804,8 +821,19 @@ class StorageService {
         reason: gate.reason,
       );
     }
+    // ⚠️ **gate.close 在入队前**（挡住新写入口）。
     await gate.close(MaintenancePhase.preparing);
+    // ⚠️ **临界段排进既有写队列**（发起顺序 = 完成顺序 → 在途写先落盘）。
+    return queue.submit<StorageClearResult>(_clearAllInQueue);
+  }
 
+  /// 清空全部的**队列临界体**（D-B4-01）。
+  ///
+  /// ⚠️ **必须整段在同一个队列任务里**：快照 → 删主键 → 删附属 → 换库，
+  ///   中间**不能让在途写插进来**（否则主键删完又被写回来 → 数据"复活"）。
+  /// ⚠️ **临界体内不再排新任务**（队列纪律 ⑤）：本段只做原始 IO 与
+  ///   `setDB`（都不排队）→ **不死锁**。
+  Future<StorageClearResult> _clearAllInQueue() async {
     // 快照各槽位（**只删主键成功后才删附属**）。
     final slots = <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted'];
     final keys = <String>[
@@ -910,36 +938,51 @@ class StorageService {
   }
 
   /// 导出 12 键备份（**todo 读失败 → 整体导出失败**）。
+  ///
+  /// ⚠️ **D-B4-01（批 5 · R3 串行化）**：`_loadNow` 会 **`setDB` 换库 +
+  ///   重置 `readState`** → 原来**直调 `_loadNow`（绕过写队列）** → 与在途写
+  ///   交错 → 撕裂（导出的内容与刚落盘的内容对不上）。
+  ///   现在**整个导出体排进既有同一条写队列**（`service.queue`）：
+  ///   重读盘 + 换库 + 取快照都在**一个临界区**内完成 → 与 `commit` /
+  ///   `save` / `reloadFromDisk` / `clearAll` **互斥**（发起顺序 = 完成顺序）。
+  ///   **零新原语**（裁定 X5：不新建锁 / 不新建队列）。
+  /// ⚠️ **失败语义不变**：重读仍坏 → 保留旧内存态并如实报失败
+  ///   （`mainReadFailed`）；待办读失败 → 整体导出失败（`todoReadFailed`）。
   Future<StorageBackupResult> exportBackup([int? now]) async {
     if (!gate.isOpen) {
       return StorageBackupResult(ok: false, reason: gate.reason);
     }
-    await _loadNow();
-    if (!gate.isOpen) return StorageBackupResult(ok: false, reason: gate.reason);
-    if (!canWrite) {
-      return const StorageBackupResult(ok: false, reason: 'mainReadFailed');
-    }
-    final todoRes = await todoStore.loadState();
-    if (todoRes.state == 'corrupted' ||
-        todoRes.state == 'badVersion' ||
-        todoRes.state == 'ioError') {
+    // ⚠️ **临界体内不再排新任务**（队列纪律 ⑤）：本段只调 `_loadNow` 与
+    //   `todoStore.loadState()`（**都不排队**）→ **不死锁**。
+    return queue.submit<StorageBackupResult>(() async {
+      if (!gate.isOpen) return StorageBackupResult(ok: false, reason: gate.reason);
+      await _loadNow();
+      if (!gate.isOpen) return StorageBackupResult(ok: false, reason: gate.reason);
+      if (!canWrite) {
+        return const StorageBackupResult(ok: false, reason: 'mainReadFailed');
+      }
+      final todoRes = await todoStore.loadState();
+      if (todoRes.state == 'corrupted' ||
+          todoRes.state == 'badVersion' ||
+          todoRes.state == 'ioError') {
+        return StorageBackupResult(
+          ok: false,
+          reason: 'todoReadFailed',
+          todoState: todoRes.state,
+        );
+      }
+      final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
+      if (now != null) payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now).toUtc().toIso8601String();
+      payload['todo'] = todoExportTasksPayload(todoRes.tasks, <String, dynamic>{
+        'updatedAt': (todoRes.envelope?['updatedAt'] ?? 0),
+      });
       return StorageBackupResult(
-        ok: false,
-        reason: 'todoReadFailed',
+        ok: true,
+        json: jsonEncode(payload),
+        reason: '',
         todoState: todoRes.state,
       );
-    }
-    final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
-    if (now != null) payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now).toUtc().toIso8601String();
-    payload['todo'] = todoExportTasksPayload(todoRes.tasks, <String, dynamic>{
-      'updatedAt': (todoRes.envelope?['updatedAt'] ?? 0),
     });
-    return StorageBackupResult(
-      ok: true,
-      json: jsonEncode(payload),
-      reason: '',
-      todoState: todoRes.state,
-    );
   }
 
   /// 阈值合法性（**只有四个值合法**）。

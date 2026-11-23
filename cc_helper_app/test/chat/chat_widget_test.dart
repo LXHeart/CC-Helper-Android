@@ -12,6 +12,7 @@
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
 import 'package:cc_helper_app/chat/widgets/scroll_to_latest_fab.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
@@ -198,7 +199,11 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, 600));
       await tester.pumpAndSettle();
       expect(find.text('记一笔午餐 35'), findsOneWidget);
-      expect(find.textContaining('网络不通'), findsOneWidget);
+      // ⚠️ **批 5**：断网后语音入口也置灰（CHAT-AC-26）→ 输入区下方多一条
+      //   「网络不通，语音不可用」提示 → 失败原因断言改用**精确文案**，
+      //   避免与语音提示撞词。
+      expect(find.text('网络不通，连不上服务。'), findsOneWidget);
+      expect(find.text(ChatCopy.voiceBlockedOffline), findsOneWidget);
       expect(find.byKey(const Key('chat-retry-button')), findsOneWidget);
       expect(find.byKey(const Key('chat-abandon-button')), findsOneWidget);
 

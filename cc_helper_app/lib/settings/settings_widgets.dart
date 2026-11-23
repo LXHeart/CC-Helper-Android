@@ -46,12 +46,13 @@ class SettingsGroup extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
-      if (i > 0) {
-        rows.add(
-          Container(height: 1, color: tokens.color('line-2')),
-        );
-      }
-      rows.add(children[i]);
+      // ⚠️ **分隔线并入该行的热区**（OBS-B4-01）：分隔线原本是组内的**独立
+      //   widget** → 不属于任何一行的热区 → 「瞄准行上沿」的点击落在分隔线上
+      //   就**无响应**。现在每行自己带 1dp 顶部分隔线（**在行的 InkWell 内**）
+      //   → 点分隔线 = 点**下方那一行**（不误触发上一行）。
+      //   ⚠️ **视觉不变**：分隔线仍是 1dp `--line-2` 全宽细线，位置逐像素不变
+      //   （从「组的兄弟节点」搬进「行的盒子顶部」→ 行盒 +1dp，位置不变）。
+      rows.add(_withTopDivider(children[i]));
     }
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sp4),
@@ -80,7 +81,10 @@ class SettingsGroup extends StatelessWidget {
               ),
             ),
           ),
-          Container(height: 1, color: tokens.color('line-2')),
+          // ⚠️ **组标题下的分隔线 = 第一行的顶部分隔线**（由行自己画）→
+          //   这里不再单独画一条（否则会多出一条线）。
+          if (children.isEmpty)
+            Container(height: 1, color: tokens.color('line-2')),
           ...rows,
           if (note != null)
             Padding(
@@ -103,6 +107,14 @@ class SettingsGroup extends StatelessWidget {
       ),
     );
   }
+
+  /// 给行补上「顶部分隔线」（**并入该行热区**；OBS-B4-01）。
+  ///
+  /// ⚠️ 非 [SettingsRow] 的子节点保持原样（不强行加线）。
+  Widget _withTopDivider(Widget child) {
+    if (child is SettingsRow) return child.copyWith(topDivider: true);
+    return child;
+  }
 }
 
 /// 设置行（**标题 + 说明 + 右侧控件**）。
@@ -116,6 +128,7 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.danger = false,
     this.valueText,
+    this.topDivider = false,
   });
 
   /// 行标题（15dp）。
@@ -135,6 +148,32 @@ class SettingsRow extends StatelessWidget {
 
   /// 右侧值文本（14dp `--text-2`；与 chevron 一起出现）。
   final String? valueText;
+
+  /// 行**上方**的 1dp 分隔线（**并入本行热区**；OBS-B4-01）。
+  ///
+  /// ⚠️ **为什么分隔线要归到「下方那一行」**：分隔线原本是组内的**独立
+  ///   widget** → 不属于任何一行的热区 → 「瞄准行上沿」的点击落在分隔线上
+  ///   就**无响应**（批 4 走查「行上段点击无响应」的机械成因）。
+  ///   现在分隔线画在**本行的热区内部**（行盒顶部 1dp）→
+  ///   · 点行上沿（含分隔线）→ 命中**本行**（不误触发上一行）；
+  ///   · 命中域**只增不减**；视觉仍是 1dp `--line-2` 全宽细线。
+  /// ⚠️ **布局不变**：分隔线从「组的兄弟节点」搬进「行的盒子里」→
+  ///   总高与各行内容的 y 位置**逐像素不变**（行盒 +1dp，分隔线占那 1dp）。
+  final bool topDivider;
+
+  /// 复制一份（**只改分隔线**；组构建器用它给各行补上分隔线）。
+  SettingsRow copyWith({bool? topDivider}) {
+    return SettingsRow(
+      key: key,
+      title: title,
+      description: description,
+      trailing: trailing,
+      onTap: onTap,
+      danger: danger,
+      valueText: valueText,
+      topDivider: topDivider ?? this.topDivider,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -202,18 +241,28 @@ class SettingsRow extends StatelessWidget {
         ],
       ),
     );
+    // ⚠️ **分隔线画在行的热区内部**（行盒顶部 1dp）→ 点它 = 点本行。
+    final body = topDivider
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(height: 1, color: tokens.color('line-2')),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: content,
+              ),
+            ],
+          )
+        : ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: content,
+          );
     if (onTap == null) {
-      return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: content,
-      );
+      return body;
     }
     return InkWell(
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: content,
-      ),
+      child: body,
     );
   }
 }

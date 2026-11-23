@@ -15,11 +15,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
+import '../agent/domain_models.dart';
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_controller.dart';
+import 'composer_rules.dart';
 import 'prompts.dart';
 import 'chat_state.dart';
 import 'widgets/chat_composer.dart';
@@ -198,10 +200,19 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ),
           ChatComposer(
             initialText: state.draft,
-            voiceAvailable: false,
-            onDraftChanged: (value) =>
+            voiceAvailability: availability,
+            onDraftChanged: (value, _) =>
                 ref.read(chatControllerProvider.notifier).setDraft(value),
-            onSend: (value) => ref.read(chatControllerProvider.notifier).send(value),
+            // ⚠️ **来源按发起通道判定**（AD-012 ⑬）：语音稿（含部分编辑）→ `voice`；
+            //   手打 → `manual`；整段清空后按新发起通道重判。
+            onSend: (value, origin) => ref
+                .read(chatControllerProvider.notifier)
+                .send(
+                  value,
+                  source: origin == DraftOrigin.voice
+                      ? RecordSource.voice
+                      : RecordSource.manual,
+                ),
           ),
         ],
       ),

@@ -342,6 +342,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// · 锚点命中本组某一行 → 紧跟该行（**操作行所在视口内可见**，不滚到别处）；
   /// · 锚点就是本组（组级反馈）→ 落在组末尾；
   /// · 锚点在别的组 → 本组**不显示**（跨组提示的老毛病不许复现）。
+  ///
+  /// ⚠️ **OBS-B4-01（批 5 · 设置行热区）**：**整行（含上下左右 padding 区）
+  ///   是该行唯一的点击目标**（Material 标准 ListTile 式全行热区）→ 点行上沿 /
+  ///   点文字以外的横向留白都应触发同一行。
+  ///   实测（2026-11-23，client-storage-b5）：`SettingsRow` 的 `InkWell`
+  ///   **本就包住整行** → 该契约成立；本批用行为级 widget 用例把它**钉死**
+  ///   （`test/settings/settings_row_hitarea_test.dart`），防后续重构把热区
+  ///   缩回文字区。
+  ///   本批**真修**的一处：组内**行间 1dp 分隔线**原是独立 widget → 不属于
+  ///   任何一行的热区 → 「瞄准行上沿」的点击落在分隔线上就**无响应**
+  ///   （走查「行上段点击无响应」的机械成因）→ 现在分隔线画在**该行盒顶部
+  ///   1dp、在行的 InkWell 内**（`settings_widgets.dart`）→ 点分隔线 = 点
+  ///   **下方那一行**（不误触发上一行）；**视觉逐像素不变**（1dp `--line-2`
+  ///   全宽细线，位置不变）。
+  ///   ⚠️ **已知残余**：分组卡 `Container(clipBehavior: Clip.antiAlias)`
+  ///   → **卡片圆角外**的一小条（每组末行四角，约 22dp 半径的楔形）不参与
+  ///   命中（属**卡形状**，非行本身）；去掉它需要放开组卡的 clip → 会让
+  ///   涟漪溢出圆角 → **扭曲视觉** → 本批**如实留档**，不强行改。
+  ///   ⚠️ **本方法不改动行的命中结构**（行组件在 `settings_widgets.dart`）；
+  ///   锚点提示仍渲染在**触发行下方** → 提示出现后该行**仍是全行可点**。
   List<Widget> _rows(String groupId, List<_Row> rows) {
     final anchor = _feedbackAnchor;
     final text = _feedbackText;

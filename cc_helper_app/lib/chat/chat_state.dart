@@ -12,7 +12,6 @@
 
 import '../agent/cards.dart';
 import '../agent/domain_models.dart';
-import '../ai/llm_client.dart';
 
 /// 消息角色。
 enum ChatRole {
@@ -113,7 +112,6 @@ class ChatState {
   /// 构造对话状态。
   const ChatState({
     required this.entries,
-    required this.availability,
     required this.draft,
     required this.unread,
     required this.hasMoreHistory,
@@ -125,7 +123,6 @@ class ChatState {
   /// 空状态。
   static const ChatState empty = ChatState(
     entries: <ChatEntry>[],
-    availability: AgentAvailability.noKey,
     draft: '',
     unread: 0,
     hasMoreHistory: false,
@@ -137,8 +134,11 @@ class ChatState {
   /// 可见消息（按时间升序）。
   final List<ChatEntry> entries;
 
-  /// 降级状态机的当前取值。
-  final AgentAvailability availability;
+  // ⚠️ **D-B5-03（P1）**：本状态**不再持有**降级状态机的副本。
+  //   可用性的**唯一真相源** = `connectivityProvider`（`ai/connectivity.dart`）：
+  //   会话内配 key / 清 key 只更新 provider，若在此再存一份 → 两份会漂移
+  //   （批 5 走查 TC-B5-103 实锤：副本滞留 noKey → 首条发送静默走规则路径）。
+  //   读取一律 `ref.read(connectivityProvider)` / `ref.watch(connectivityProvider)`。
 
   /// 未发送草稿（应用内切换界面保留，CHAT-AC-19；**不跨冷启动**）。
   final String draft;
@@ -161,7 +161,6 @@ class ChatState {
   /// 复制一份并替换给定字段。
   ChatState copyWith({
     List<ChatEntry>? entries,
-    AgentAvailability? availability,
     String? draft,
     int? unread,
     bool? hasMoreHistory,
@@ -172,7 +171,6 @@ class ChatState {
   }) {
     return ChatState(
       entries: entries ?? this.entries,
-      availability: availability ?? this.availability,
       draft: draft ?? this.draft,
       unread: unread ?? this.unread,
       hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,

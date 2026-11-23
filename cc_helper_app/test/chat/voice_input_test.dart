@@ -1,0 +1,418 @@
+// ============================================================================
+// test/chat/voice_input_test.dart —— 「按住说话」流程控制器单测
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-chat.md §2.5（CHAT-AC-22/27/28/30）
+//       + AD-012 ⑫（60s 自动收尾）
+//
+// 【覆盖】
+//   · 权限：未授权 → 申请；**被拒 → 不碰麦克风**（不录音、不发请求）；
+//   · 60s 计时：到点**自动收尾**（无需松手）→ 整段照常送识别并回填；
+//     59.9s 未到点 → 仍在录音（**不触达** TooLong 前置）；
+//   · 识别失败**十个错误类**逐类断言：**如实提示 + 不回填 + 不入流**；
+//   · 手势中断 → **丢弃本次录音**（不发识别请求）。
+// ============================================================================
+
+import 'dart:typed_data';
+
+import 'dart:async';
+
+import 'package:cc_helper_app/ai/asr_client.dart';
+import 'package:cc_helper_app/chat/prompts.dart';
+import 'package:cc_helper_app/chat/voice_input.dart';
+import 'package:flutter_test/flutter_test.dart' hide Timeout;
+
+import 'voice_fakes.dart';
+
+/// 一段有内容的音频。
+Uint8List _audio() => Uint8List.fromList(<int>[1, 2, 3, 4]);
+
+void main() {
+  group('权限流（CHAT-AC-27）', () {
+    test('未授权 → 申请授权；被拒 → **不录音、不发请求**，提示去开启', () async {
+      final recorder = FakeVoiceRecorder(granted: false);
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      await controller.press();
+
+      expect(recorder.requestCalls, 1, reason: '首次使用应弹系统权限框');
+      expect(recorder.startCalls, 0, reason: '未授权**不碰麦克风**');
+      expect(asr.callCount, 0, reason: '未授权不发任何识别请求');
+      expect(controller.state.phase, VoiceInputPhase.failed);
+      expect(controller.state.permissionDenied, isTrue);
+      expect(controller.state.message, ChatCopy.voiceBlockedPermission);
+      controller.dispose();
+    });
+
+    test('已授权 → 直接开始录音（不弹框）', () async {
+      final recorder = FakeVoiceRecorder(granted: true);
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      await controller.press();
+
+      expect(recorder.requestCalls, 0);
+      expect(recorder.startCalls, 1);
+      expect(controller.state.phase, VoiceInputPhase.recording);
+      controller.dispose();
+    });
+
+    test('麦克风启动失败 → 如实提示（不假装成功）', () async {
+      final recorder = FakeVoiceRecorder()..startError = StateError('boom');
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      await controller.press();
+
+      expect(controller.state.phase, VoiceInputPhase.failed);
+      expect(controller.state.message, ChatCopy.voiceRecordFailed);
+      expect(asr.callCount, 0);
+      controller.dispose();
+    });
+  });
+
+  group('60s 计时自动收尾（AD-012 ⑫ / CHAT-AC-30）', () {
+    test('默认上限 = 60 秒', () async {
+      final clock = FakeVoiceClock();
+      final recorder = FakeVoiceRecorder();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: FakeAsrClient(),
+        timerFactory: clock.factory,
+      );
+      await controller.press();
+      expect(clock.timer!.duration, const Duration(seconds: 60));
+      controller.dispose();
+    });
+
+    // ⚠️ **F6（review-testing-b5）**：本例断言的是「**计时入参原样透传** +
+    //   未到点不收尾」，**不是**真实 59.9s 时序边界（假时钟不推进真实时间）。
+    //   时序侧由「到点 fire 恰一次 → 自动收尾」用例承担。
+    test('计时入参原样透传（59.9s 档位）→ 未到点不收尾', () async {
+      final clock = FakeVoiceClock();
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        maxDuration: const Duration(milliseconds: 59900),
+        timerFactory: clock.factory,
+      );
+      await controller.press();
+      expect(clock.timer!.duration, const Duration(milliseconds: 59900));
+      expect(controller.state.phase, VoiceInputPhase.recording);
+      expect(asr.callCount, 0, reason: '未到点不发识别请求');
+      controller.dispose();
+    });
+
+    test('到点自动收尾（**无需松手**）→ 整段照常送识别并回填', () async {
+      final clock = FakeVoiceClock();
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        timerFactory: clock.factory,
+      );
+      String? filled;
+      controller.onRecognized = (String text) => filled = text;
+
+      await controller.press();
+      clock.timer!.fire();
+      await pumpEventQueue();
+
+      expect(recorder.stopCalls, 1, reason: '到点自动停录');
+      expect(asr.callCount, 1, reason: '整段照常送识别');
+      expect(asr.received, _audio());
+      expect(filled, '记一笔午餐 35', reason: '已识别部分照常回填');
+      expect(controller.state.phase, VoiceInputPhase.idle);
+      controller.dispose();
+    });
+
+    test('到点自动收尾：**60s 客户端先行截断 → 不触达上游 500s 上限**', () async {
+      final clock = FakeVoiceClock();
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        timerFactory: clock.factory,
+      );
+      await controller.press();
+      clock.timer!.fire();
+      await pumpEventQueue();
+      // 采集侧上限 60s ≪ 上游 500s → 上游只会回正常结果，不会是「超限」类错误。
+      expect(asr.callCount, 1);
+      expect(controller.state.phase, VoiceInputPhase.idle);
+      expect(controller.state.message, ChatCopy.voiceFilled);
+      controller.dispose();
+    });
+  });
+
+  group('识别结果流转（CHAT-AC-22 / AD-011 ②）', () {
+    test('成功 → **只回填**，不自动发送（无消息入流）', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(filled, <String>['记一笔午餐 35']);
+      expect(controller.state.message, ChatCopy.voiceFilled);
+      controller.dispose();
+    });
+
+    test('空文本 → 「没听清」（不是服务坏了）', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '   ');
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(filled, isEmpty);
+      expect(controller.state.phase, VoiceInputPhase.failed);
+      expect(controller.state.message, ChatCopy.voiceNoValidSpeech);
+      controller.dispose();
+    });
+
+    test('没录到音频（0 字节）→ 「没听清」，不发识别请求', () async {
+      final recorder = FakeVoiceRecorder(audio: Uint8List(0));
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      await controller.press();
+      await controller.release();
+
+      expect(asr.callCount, 0, reason: '没有音频就不该发识别请求');
+      expect(controller.state.phase, VoiceInputPhase.failed);
+      expect(controller.state.message, ChatCopy.voiceNoValidSpeech);
+      controller.dispose();
+    });
+  });
+
+  group('识别失败 · 十个错误类逐类断言（CHAT-AC-28）', () {
+    /// 跑一次失败，断言「如实提示 + 不回填」。
+    Future<void> expectFailure(AsrError error, String expectedCopy) async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient()..error = error;
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(filled, isEmpty, reason: '失败不得回填（不猜值）');
+      expect(controller.state.phase, VoiceInputPhase.failed);
+      expect(controller.state.message, expectedCopy);
+      controller.dispose();
+    }
+
+    test('NoKey → 鉴权类文案', () async {
+      await expectFailure(const NoKey(), ChatCopy.voiceAuthFailed);
+    });
+
+    test('Auth → 鉴权类文案', () async {
+      await expectFailure(const Auth(), ChatCopy.voiceAuthFailed);
+    });
+
+    test('Network → 网络类文案', () async {
+      await expectFailure(const Network(), ChatCopy.voiceNetworkFailed);
+    });
+
+    test('Timeout → 超时文案', () async {
+      await expectFailure(const Timeout(), ChatCopy.voiceTimeoutFailed);
+    });
+
+    test('NoValidSpeech → 没听清文案', () async {
+      await expectFailure(const NoValidSpeech(), ChatCopy.voiceNoValidSpeech);
+    });
+
+    test('TooLong → 超限文案', () async {
+      await expectFailure(const TooLong(), ChatCopy.voiceLimitFailed);
+    });
+
+    test('PayloadTooLarge → 超限文案', () async {
+      await expectFailure(const PayloadTooLarge(), ChatCopy.voiceLimitFailed);
+    });
+
+    test('HttpOther → 其它文案', () async {
+      await expectFailure(const HttpOther(500), ChatCopy.voiceFailed);
+    });
+
+    test('BadResponse → 其它文案', () async {
+      await expectFailure(const BadResponse(), ChatCopy.voiceFailed);
+    });
+
+    test('Unknown → 其它文案', () async {
+      await expectFailure(const Unknown(), ChatCopy.voiceFailed);
+    });
+
+    test('非 AsrError 的意外异常 → 其它文案（不崩、不静默）', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient()..error = StateError('boom');
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      await controller.press();
+      await controller.release();
+
+      expect(controller.state.phase, VoiceInputPhase.failed);
+      expect(controller.state.message, ChatCopy.voiceFailed);
+      controller.dispose();
+    });
+  });
+
+  group('D-B5-01（C1 · P1）· 生命周期守卫', () {
+    test('识别在途时 dispose → 识别完成**不触发回调**、不抛', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      // 挂起识别 → 复现「识别在途」窗口（D-B5-01 的触发面）。
+      asr.gate = Completer<void>();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      unawaited(controller.release()); // 识别在途（挂起）
+      await pumpEventQueue();
+      expect(asr.callCount, 1, reason: '识别请求已在途');
+
+      controller.dispose(); // 组件销毁
+      asr.completeGate(); // 在途识别回来
+      await pumpEventQueue();
+
+      expect(filled, isEmpty, reason: 'dispose 后不得再回调（否则写已释放控件）');
+    });
+
+    test('dispose 后识别完成：不抛 FlutterError（回调指向已销毁界面）', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      asr.gate = Completer<void>();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      var called = 0;
+      controller.onRecognized = (String _) => called += 1;
+
+      await controller.press();
+      unawaited(controller.release());
+      await pumpEventQueue();
+      controller.dispose();
+      // 让在途识别回来（dispose 之后）。
+      asr.completeGate();
+      await pumpEventQueue();
+
+      expect(called, 0, reason: 'dispose 后回调必须被清空/拦截');
+    });
+  });
+
+  group('D-B5-02（C2 · P2）· 收尾重入闸', () {
+    test('60s 自动收尾与松手同拍 → 只走一路（stop 只调一次）', () async {
+      final clock = FakeVoiceClock();
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        timerFactory: clock.factory,
+      );
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      // 自动收尾与用户松手**同拍**：两个 release() 并发进入。
+      final auto = controller.release();
+      final manual = controller.release();
+      await Future.wait(<Future<void>>[auto, manual]);
+      await pumpEventQueue();
+
+      expect(recorder.stopCalls, 1, reason: '同一段录音只允许一路 stop');
+      expect(asr.callCount, 1, reason: '只发一次识别请求');
+      expect(filled.length, 1, reason: '只回填一次');
+      controller.dispose();
+    });
+
+    test('连续两次 release() → 只走一路（审查席复现口径：stopCalls == 2 → 1）',
+        () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      await controller.press();
+      await controller.release();
+      await controller.release();
+      await pumpEventQueue();
+
+      expect(recorder.stopCalls, 1);
+      expect(asr.callCount, 1);
+      controller.dispose();
+    });
+
+    test('自动收尾与松手同拍 → **成功回填不被「没听清」覆盖**', () async {
+      final clock = FakeVoiceClock();
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        timerFactory: clock.factory,
+      );
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      // 模拟「到点自动收尾」与「用户抬手」撞在一起。
+      clock.timer!.fire();
+      await controller.release();
+      await pumpEventQueue();
+
+      expect(filled, <String>['记一笔午餐 35'], reason: '成功回填必须保留');
+      expect(
+        controller.state.message,
+        ChatCopy.voiceFilled,
+        reason: '不得被第二路的「没听清」失败态覆盖',
+      );
+      expect(controller.state.phase, VoiceInputPhase.idle);
+      controller.dispose();
+    });
+  });
+
+  group('手势中断（口径：丢弃本次录音）', () {
+    test('pointercancel → 丢弃音频、**不发识别请求**', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
+
+      await controller.press();
+      await controller.cancel();
+
+      expect(recorder.cancelCalls, 1);
+      expect(asr.callCount, 0, reason: '手势中断不发识别请求');
+      expect(filled, isEmpty);
+      expect(controller.state.message, ChatCopy.voiceCancelled);
+      controller.dispose();
+    });
+
+    test('松手早于录音启动（权限弹窗期间松手）→ **不留悬空录音**', () async {
+      final recorder = FakeVoiceRecorder(granted: true);
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+
+      // 按下与松手之间不 await（模拟用户在权限/启动期间松手）。
+      final pressing = controller.press();
+      await controller.release();
+      await pressing;
+      await pumpEventQueue();
+
+      expect(asr.callCount, 0);
+      expect(controller.state.phase, VoiceInputPhase.idle);
+      controller.dispose();
+    });
+  });
+}

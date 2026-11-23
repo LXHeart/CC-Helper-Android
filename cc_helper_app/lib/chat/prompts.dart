@@ -5,7 +5,14 @@
 //       + docs/android/requirements/agent-chat.md §3.1 PE-1~PE-6 / §4 降级口径
 //       + docs/android/requirements/overview.md OV-2 / OV-3
 //
-// 【本轮做了什么】
+// 【批 5 增补 · 语音输入文案】
+//   依据：agent-chat §2.5（CHAT-AC-22~34）+ AD-012 ⑩⑬
+//     · **置灰原因**必须有**非颜色线索**（不可点 + 说明文案；design-spec §2.6
+//       ④ / V9）→ 每个置灰原因一条文案；
+//     · **识别失败**如实给**可读原因**（四分类 → 文案；CHAT-AC-28），
+//       **不猜值、不落库、无消息入流、无错误卡片**（OV-5 / OV-3）。
+//
+// 【批 3 做了什么（保留口径）】
 //   ① **去掉「查到期」超承诺**（批 2 交接 §六登记项）：
 //      旧文案「…帮你快速记账、记体重、**查到期**」承诺了规则模式**没有**的
 //      查询能力——权威族（`ledger-ai` / `todo-ai` / `weight-ai` / `core`）里
@@ -20,9 +27,11 @@
 //   · `ai/prompts.dart` = **发给模型的行为规格**（persona / 工具规则）——
 //     它不是界面文案（该文件自己的注释就写明这一点）；
 //   · 本文件 = **面向用户的界面文案**（唯一一份，界面只从这里取）。
-//   ⚠️ `ai/prompts.dart` 里同名的旧界面文案常量**本轮未删**（该文件不在批 3
+//   ⚠️ `ai/prompts.dart` 里同名的旧界面文案常量**批 3 未删**（该文件不在批 3
 //     可写范围）→ 界面已不再引用它们；**已回报主理人**，待授权后清理。
 // ============================================================================
+
+import '../ai/asr_client.dart';
 
 /// 对话界面文案（**只放面向用户的中文**）。
 class ChatCopy {
@@ -42,6 +51,84 @@ class ChatCopy {
   /// 规则模式的能力边界说明（**与引导文案同款措辞**：只说「记」，不说「查」）。
   static const String ruleModeScope =
       '本地规则模式只能按固定句式帮你记账、记体重、登记物品；想查数据请到数据中心翻看。';
+
+  // ── 语音输入（AD-011 / AD-012 ⑫⑬ · CHAT-AC-22~34 · 批 5）────────────
+
+  /// 语音入口置灰 · 未配置密钥（AD-011 ③ / AD-012 ⑩）。
+  static const String voiceBlockedNoKey =
+      '未配置密钥，语音不可用；可以先用文字输入。';
+
+  /// 语音入口置灰 · 网络不通（AD-011 ③ / AD-012 ⑩）。
+  static const String voiceBlockedOffline =
+      '网络不通，语音不可用；可以先用文字输入。';
+
+  /// 语音入口置灰 · 输入框已有手打文本（AD-012 ⑬ 规则①）。
+  static const String voiceBlockedHandTyped =
+      '输入框已有手打文本，语音不可用；整段清空后可再说。';
+
+  /// 语音入口置灰 · 麦克风权限被拒（CHAT-AC-27 → 就地引导去系统设置）。
+  static const String voiceBlockedPermission =
+      '麦克风权限未开启，语音不可用；点此去系统设置开启。';
+
+  /// 「去系统设置」跳不动时的手动路径（**如实说跳不动**）。
+  static const String voicePermissionManualPath =
+      '本机暂时跳不过去，请手动到「设置 → 应用 → CC Helper → 权限」里开启麦克风。';
+
+  /// 录音中提示（**松手结束**；AD-011 交互形态）。
+  static const String voiceRecording = '松手结束 · 正在听…';
+
+  /// 识别中提示。
+  static const String voiceRecognizing = '正在识别…';
+
+  /// 识别成功（**只回填输入框，不自动发送**；AD-011 ②）。
+  static const String voiceFilled = '已识别并填入输入框，可编辑后点发送。';
+
+  /// 手势中断（**丢弃本次录音**，不发识别请求）。
+  static const String voiceCancelled = '已取消这次录音。';
+
+  /// 录音启动失败。
+  static const String voiceRecordFailed = '麦克风没启动成功，请再试一次，或直接打字。';
+
+  /// 识别失败 · 无有效语音（CHAT-AC-28：空文本 / 静音）。
+  static const String voiceNoValidSpeech =
+      '没听清，没有识别到内容。再按住说一次，或直接打字。';
+
+  /// 识别失败 · 网络类（连不上）。
+  static const String voiceNetworkFailed =
+      '网络连不上，识别没成功。再按住说一次，或直接打字。';
+
+  /// 识别失败 · 超时。
+  static const String voiceTimeoutFailed =
+      '识别超时了。再按住说一次，或直接打字。';
+
+  /// 识别失败 · 鉴权类（密钥无效 / 未配置）。
+  static const String voiceAuthFailed =
+      '密钥无效或未配置，识别没成功。到设置里检查一下密钥。';
+
+  /// 识别失败 · 超限类（时长 / 体积）。
+  static const String voiceLimitFailed = '这段录音超出识别上限，没能识别。';
+
+  /// 识别失败 · 其它（结构错 / 未知）。
+  static const String voiceFailed =
+      '语音识别没成功。再按住说一次，或直接打字。';
+
+  /// 识别错误分类 → **面向用户的中文原因**（CHAT-AC-28：如实、可读）。
+  ///
+  /// ⚠️ **不回显上游报文**（不回显密钥 / trace_id / 原始报错），只给可读分类。
+  static String voiceFailureCopy(AsrError error) {
+    return switch (error) {
+      NoKey() => voiceAuthFailed,
+      Auth() => voiceAuthFailed,
+      Network() => voiceNetworkFailed,
+      Timeout() => voiceTimeoutFailed,
+      NoValidSpeech() => voiceNoValidSpeech,
+      TooLong() => voiceLimitFailed,
+      PayloadTooLarge() => voiceLimitFailed,
+      HttpOther() => voiceFailed,
+      BadResponse() => voiceFailed,
+      Unknown() => voiceFailed,
+    };
+  }
 
   /// 审计结论（**persona 文案轮 · 批 3**）。
   ///

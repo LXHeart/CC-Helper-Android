@@ -39,10 +39,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../ai/connectivity.dart';
+import '../ai/asr_client.dart' show AsrClient;
+import '../ai/dio_asr_client.dart';
 import '../ai/dio_llm_client.dart';
 import '../ai/key_store.dart';
 import '../ai/llm_client.dart';
 import '../ai/prompts.dart';
+import '../ai/voice_recorder.dart';
 import '../agent/agent_loop.dart';
 import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
@@ -70,6 +73,28 @@ final keyStoreProvider = Provider<KeyStore>((ref) => const UnconfiguredKeyStore(
 final llmClientProvider = Provider<LlmClient>((ref) {
   final keyStore = ref.read(keyStoreProvider);
   return DioLlmClient(keyProvider: () => keyStore.currentKey);
+});
+
+/// ASR 客户端（批 5 默认 = dio 实装；测试用 mock 覆盖）。
+///
+/// ⚠️ **与 LLM 同一把 key**（AD-013 选型口径：同一把 key、同一出网面）。
+/// ⚠️ **provider 失败不抛异常**（批 3 裁定 #6）→ 构造失败时**不抛**，而是
+///   让 [DioAsrClient] 自己在请求时如实产出 [AsrError]。
+final asrClientProvider = Provider<AsrClient>((ref) {
+  final keyStore = ref.read(keyStoreProvider);
+  return DioAsrClient(keyProvider: () => keyStore.currentKey);
+});
+
+/// 录音器（批 5；record 7.2.0 实装，**aac 流式、只在本机内存**）。
+///
+/// ⚠️ **provider 失败不抛异常**（批 3 裁定 #6）→ 平台句柄**懒创建**
+///   （见 `ai/voice_recorder.dart`）：拿不到平台通道时**如实降级**
+///   （授权读不到 = false、启动失败 = 抛不可用错误），**不得**让异常冒到
+///   provider 层（Riverpod 3 会自动重试）。
+final voiceRecorderProvider = Provider<VoiceRecorder>((ref) {
+  final recorder = RecordVoiceRecorder();
+  ref.onDispose(() => unawaited(recorder.dispose()));
+  return recorder;
 });
 
 /// 本地规则引擎（**全量规则引擎**；已接 `ruleLedgerFallback` 兜底）。
@@ -239,7 +264,9 @@ class ChatController extends Notifier<ChatState> {
       unawaited(_replySub?.cancel());
       unawaited(_queue.dispose());
     });
-    return ChatState.empty.copyWith(availability: ref.read(connectivityProvider));
+    // ⚠️ **D-B5-03（P1）**：**不**把降级状态抄进 ChatState —— 可用性的唯一真相源
+    //   是 `connectivityProvider`（会话内配/清 key 只更新它，副本会漂移）。
+    return ChatState.empty;
   }
 
   /// 设置草稿（输入区每次变更都写回；切页面回来仍在）。
@@ -275,7 +302,12 @@ class ChatController extends Notifier<ChatState> {
     _historyAppend(id, 'user', text, now);
     state = state.copyWith(draft: '');
 
-    if (state.availability == AgentAvailability.noKey) {
+    // ⚠️ **D-B5-03（P1）· 根因修复**：判定改读 **live** `connectivityProvider`
+    //   （原读 `state.availability` 副本 → 会话内配 key 后副本仍滞留 noKey →
+    //   首条发送**静默**走规则路径：零 LLM 尝试、offline 永不触发、
+    //   规则兜底**不带降级前缀**、消息**不标失败**）。
+    final availability = ref.read(connectivityProvider);
+    if (availability == AgentAvailability.noKey) {
       // 本地规则模式：完全本地，**零网络请求**。
       _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
       unawaited(_handleRuleMessage(id, text, source));
@@ -424,7 +456,7 @@ class ChatController extends Notifier<ChatState> {
       case NoKey():
         break;
     }
-    state = state.copyWith(availability: ref.read(connectivityProvider));
+    // ⚠️ **D-B5-03**：可用性副本已删除 → **无需**回写（provider 自身即真相源）。
   }
 
   /// 队列事件 → 可见状态。
@@ -458,7 +490,7 @@ class ChatController extends Notifier<ChatState> {
         state = state.copyWith(processing: false);
         // 恢复自动消失（横幅）。
         ref.read(connectivityProvider.notifier).reportRecovered();
-        state = state.copyWith(availability: ref.read(connectivityProvider));
+        // ⚠️ **D-B5-03**：不再把可用性抄回 ChatState（唯一真相源 = provider）。
       case Failed(:final message, :final error):
         final id = _entryIdByMessage[message];
         if (id == null) return;

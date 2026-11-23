@@ -61,13 +61,31 @@ abstract class StorageJournal {
 ///
 /// ⚠️ **临界区内不重排队**：任务体内若再次调 [submit]，会**直接执行**
 ///   （排队会形成「任务等 save、save 等任务完成」的死锁）。
+///
+/// ⚠️ **D-B4-01（批 5 · 根因修复）**：这条逃生口原先用**队列级标志**
+///   （`_inCriticalSection`）判定 → 等于把「**本任务**的嵌套 submit 直跑」
+///   放宽成「**任何**并发 submit 插队直跑」→ **违反裁定 §1.3 纪律 ③
+///   「发起顺序 = 完成顺序」**：别的任务正在跑时，外部 `submit` 会**插队**
+///   （不排队）→ 换库 / 重读临界段可能与在途写**交错** → 撕裂。
+///   现在逃生口改成 **Zone 按调用任务判定**：
+///   · 任务体在 `runZoned(zoneValues: {_inCriticalKey: true})` 里执行
+///     （Dart Zone 语义：`await` 之后仍在同一 Zone）；
+///   · [submit] 查 `Zone.current[_inCriticalKey]` → **只有本任务自己的**
+///     嵌套 submit 直跑（保住 `reloadFromDisk` 的 deviceIdFresh 同任务落盘、
+///     `commit` 内的 `save` 等既有依赖）；
+///   · **外部并发 submit 一律入队**（无论队列此刻是否在跑别的任务）。
+///
+/// ⚠️ **承诺边界**：本修复只管**同一个 isolate** 内的 Zone 传播；
+///   任务体内若另起 isolate（现有队列无此用法）不在承诺内。
 class SerialWriteQueue implements WriteQueue {
   /// 构造串行写队列。
   SerialWriteQueue();
 
+  /// 「当前任务处于临界区内」的标记（**Zone 值** → 按调用任务判定）。
+  static const Object _inCriticalKey = Object();
+
   Future<void> _tail = Future<void>.value();
   int _pending = 0;
-  bool _inCriticalSection = false;
 
   /// 当前是否有未完成的写入。
   @override
@@ -75,7 +93,9 @@ class SerialWriteQueue implements WriteQueue {
 
   @override
   Future<T> submit<T>(Future<T> Function() write) {
-    if (_inCriticalSection) {
+    // ⚠️ **只有本任务自己的嵌套 submit 直跑**（Zone 标记）。
+    //   外部并发 submit（哪怕此刻队列正跑着别的任务）→ **一律入队**。
+    if (Zone.current[_inCriticalKey] == true) {
       // ⚠️ **临界区内直接执行**（不排队）——照搬 JS 的 `inSyncNest` 语义。
       return _run<T>(write);
     }
@@ -93,14 +113,12 @@ class SerialWriteQueue implements WriteQueue {
     });
   }
 
-  /// 执行一次任务（并置临界区标志）。
+  /// 执行一次任务（**在临界区 Zone 内**；Zone 随 `await` 传播）。
   Future<T> _run<T>(Future<T> Function() write) async {
-    _inCriticalSection = true;
-    try {
-      return await write();
-    } finally {
-      _inCriticalSection = false;
-    }
+    return runZoned<Future<T>>(
+      () => write(),
+      zoneValues: <Object, Object?>{_inCriticalKey: true},
+    );
   }
 
   @override
