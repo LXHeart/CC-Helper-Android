@@ -24,6 +24,8 @@ import '../domain_models.dart';
 import '../expiry_rules.dart';
 import '../json_utils.dart';
 import '../tool_registry.dart';
+// ⚠️ **批 6 / client-notify-b6**：取消预排钩子（**顶层函数** → 工具层零结构改动）。
+import '../../notify/notify_hooks.dart';
 
 /// 保质期工具族。
 class ExpiryTools {
@@ -509,6 +511,9 @@ class ExpiryUpdateTool extends _ExpiryTool {
       updated = updated.copyWith(directExpiryDate: formatIsoDate(parsed));
     }
     final saved = await services.expiry.update(updated);
+    // ⚠️ **批 6 / client-notify-b6**：物品变更 → **取消该物品的准点预排**
+    //   （改了日期还弹旧提醒 = 过期内容；见 notify/notify_hooks.dart）。
+    await cancelScheduledFor(saved.id);
     final expiryDate = effectiveExpiryDate(saved);
     return ToolResult(
       status: ToolStatus.ok,
@@ -602,6 +607,8 @@ class ExpiryDeleteTool extends _ExpiryTool {
       );
     }
     await services.expiry.remove(record.id);
+    // ⚠️ **批 6 / client-notify-b6**：删除 → **取消该物品的准点预排**。
+    await cancelScheduledFor(record.id);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -656,6 +663,8 @@ class ExpiryAckTool extends _ExpiryTool {
       for (final item in items) {
         if (item.ackAt != null) continue;
         await services.expiry.update(item.copyWith(ackAt: ctx.todayIso()));
+        // ⚠️ **批 6 / client-notify-b6**：先别提醒 → **取消该物品的准点预排**。
+        await cancelScheduledFor(item.id);
         count += 1;
       }
       return ToolResult(
@@ -687,6 +696,8 @@ class ExpiryAckTool extends _ExpiryTool {
       );
     }
     final saved = await services.expiry.update(record.copyWith(ackAt: ctx.todayIso()));
+    // ⚠️ **批 6 / client-notify-b6**：先别提醒 → **取消该物品的准点预排**。
+    await cancelScheduledFor(saved.id);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -854,6 +865,8 @@ class ExpiryHandleTool extends _ExpiryTool {
       );
     }
     final saved = await services.expiry.update(record.copyWith(handledAt: ctx.todayIso()));
+    // ⚠️ **批 6 / client-notify-b6**：终局归档 → **取消该物品的准点预排**。
+    await cancelScheduledFor(saved.id);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(

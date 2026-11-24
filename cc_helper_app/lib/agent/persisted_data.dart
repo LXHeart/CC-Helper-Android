@@ -218,6 +218,28 @@ abstract class PersistedRepositoryBase {
   /// 确保存储**已装载**（只装一次）。
   Future<void> ensureReady() => session.ensureLoaded();
 
+  /// **读盘守卫**（批 6 / client-notify-b6 · D-B6-01）。
+  ///
+  /// ⚠️ **读不出来 → 如实抛 [ToolReadException]，不伪装成空库**
+  ///   （PRO-AC-10「损坏块如实标读取失败」/ F9.5「数字不伪装为 0」）。
+  ///   口径与**待办仓储的既有做法**一致（`todo` 走 `TodoStore.isReadError`）。
+  ///
+  /// 两条守卫：
+  /// · **信封整体降级态**（`readState` 非 `ok`/`empty`：损坏 / 版本不认识 / 读失败）
+  ///   → 一律抛；
+  /// · **模块级错误**（`storage.moduleErrors` 的**对应模块键**非空）→ 抛
+  ///   （别的模块坏了**不牵连**本模块）。
+  void ensureReadable(String moduleKey) {
+    final state = storage.readState;
+    if (state != 'ok' && state != 'empty') {
+      throw ToolReadException('数据读不出来（$state）。');
+    }
+    final reason = storage.moduleErrors[moduleKey];
+    if (reason != null && reason.isNotEmpty) {
+      throw ToolReadException('数据读不出来（$moduleKey：$reason）。');
+    }
+  }
+
   /// 落库通道（**唯一**）：改内存库 → `save()` → 失败**快照回滚**。
   ///
   /// ⚠️ 兑现值为假（写盘失败 / 库未装载）→ **抛 `ToolWriteException`**
@@ -307,6 +329,9 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
   /// 构造仓储。
   PersistedLedgerRepository({required super.session});
 
+  /// **模块键**（读盘守卫用；与信封里的列表键同名 · D-B6-01）。
+  static const String _moduleKey = 'ledgerEntries';
+
   @override
   Future<List<LedgerRecord>> list({
     String? monthKey,
@@ -315,6 +340,8 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
     String? keyword,
   }) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装空账目）。
+    ensureReadable(_moduleKey);
     final out = <LedgerRecord>[];
     for (final entry in ledgerEntryListOrder(listOf('ledgerEntries'))) {
       final record = _toRecord(entry);
@@ -335,6 +362,8 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
   @override
   Future<LedgerRecord?> find(String id) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
+    ensureReadable(_moduleKey);
     for (final entry in listOf('ledgerEntries')) {
       if (_strOf(entry['id']) == id) return _toRecord(entry);
     }
@@ -464,6 +493,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   /// 构造仓储。
   PersistedExpiryRepository({required super.session});
 
+  /// **模块键**（读盘守卫用；与信封里的列表键同名 · D-B6-01）。
+  static const String _moduleKey = 'items';
+
   /// 物品 id 自增序号（**同毫秒连建多条也不撞号**）。
   static int _itemSeq = 0;
 
@@ -477,6 +509,8 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     int limit = 50,
   }) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装空物品库）。
+    ensureReadable(_moduleKey);
     final today = coreToday();
     final threshold = _threshold;
     final out = <ExpiryRecord>[];
@@ -507,6 +541,8 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   @override
   Future<ExpiryRecord?> find(String id) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
+    ensureReadable(_moduleKey);
     for (final item in listOf('items')) {
       if (_strOf(item['id']) == id) return _toRecord(item);
     }
@@ -516,6 +552,8 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   @override
   Future<List<ExpiryRecord>> findByKeyword(String keyword, {int limit = 20}) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
+    ensureReadable(_moduleKey);
     final out = <ExpiryRecord>[];
     for (final item in listOf('items')) {
       final record = _toRecord(item);
@@ -715,6 +753,8 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   @override
   Future<ExpiryCounts> stats({String? categoryId}) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（**不伪装为 0**）。
+    ensureReadable(_moduleKey);
     final today = coreToday();
     final threshold = _threshold;
     var expired = 0;
@@ -1086,12 +1126,17 @@ class PersistedWeightRepository extends PersistedRepositoryBase
   /// 构造仓储。
   PersistedWeightRepository({required super.session});
 
+  /// **模块键**（读盘守卫用；与信封里的列表键同名 · D-B6-01）。
+  static const String _moduleKey = 'weights';
+
   /// 体重设置里**没有**的小数位精度（**不新增信封字段**；固定 1 位）。
   static const int defaultPrecision = 1;
 
   @override
   Future<List<WeightEntry>> list({String? dateKey, String? fromDate, String? toDate}) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装 0 条）。
+    ensureReadable(_moduleKey);
     // ⚠️ 排序用 **L1 原始字段**（工具层模型没有 `createdAt`）：
     //   日期倒序 → 同日按创建时刻倒序。
     final raw = listOf('weights');
@@ -1114,6 +1159,8 @@ class PersistedWeightRepository extends PersistedRepositoryBase
   @override
   Future<WeightEntry?> find(String id) async {
     await ensureReady();
+    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
+    ensureReadable(_moduleKey);
     for (final raw in listOf('weights')) {
       if (_strOf(raw['id']) == id) return _toRecord(raw);
     }

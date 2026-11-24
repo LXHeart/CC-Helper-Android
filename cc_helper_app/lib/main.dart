@@ -28,6 +28,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'bootstrap.dart';
 import 'chat/chat_controller.dart';
+import 'notify/alert_orchestrator.dart';
+import 'notify/notification_service.dart';
+import 'notify/notify_hooks.dart';
 import 'settings/key_store.dart' show fileKeyStoreProvider;
 import 'theme/theme_preferences.dart';
 
@@ -40,6 +43,21 @@ Future<void> main() async {
 
   // 存储装载（**文件后端**；含迁移 / 损坏态判别；超时 → 如实降级）。
   final boot = await bootstrapStorage();
+
+  // ⚠️ **批 6 / client-notify-b6**：通知能力初始化（建渠道 / 注册点击与动作回调 /
+  //   读冷启动落点）+ 后台两路周期任务（每日定时点 / 周期兜底）。
+  //   **失败不阻断启动**（通知不可用 → 提醒降级为应用内呈现）。
+  final notifications = NotificationService.instance;
+  await notifications.init();
+  notifications.scheduleScan();
+  // 取消预排钩子（**物品变更 / 删除 / ack / handle** → 撤掉该物品的准点提醒）。
+  installScheduledCancelHook((String itemId) async {
+    final orchestrator = await buildAlertOrchestrator(
+      session: boot.session,
+      gateway: notifications,
+    );
+    await orchestrator.cancelScheduledFor(itemId);
+  });
 
   runApp(
     ProviderScope(

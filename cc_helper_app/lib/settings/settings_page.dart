@@ -24,6 +24,8 @@
 //   操作在**同一视口**，不滚动也能看见（主题行同路径一并修）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,9 +65,9 @@ class SettingsPage extends ConsumerStatefulWidget {
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends ConsumerState<SettingsPage> {
+class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBindingObserver {
   /// 就地反馈的**锚点**（`组 id.行 id`）——反馈贴在**触发操作的那一行下方**
-  /// （D-B3-05：跨组操作的提示必须落在**操作行所在视口**里）。
+  /// （D-B3-05：跨组操作的反馈必须落在**操作行所在视口**里）。
   String? _feedbackAnchor;
 
   /// 就地反馈文本（成功说明 / 失败原因；null = 本次没有要显示的反馈）。
@@ -76,6 +78,47 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// 本地动作是否在跑（**防重复操作**）。
   bool _busy = false;
+
+  /// **系统通知权限状态**（批 6 / client-notify-b6：三态如实显示）。
+  ///
+  /// ⚠️ null = **还没读到**（显示「状态未知」，不假装已允许）。
+  NotificationPermissionState? _notificationPermission;
+
+  /// **准点提醒授权状态**（批 6 / client-notify-b6：null = 还没读到）。
+  bool? _exactAlarmAllowed;
+
+  @override
+  void initState() {
+    super.initState();
+    // ⚠️ **批 6 / client-notify-b6**：从系统设置返回时**刷新授权状态**
+    //   （AUX-AC-13「返回后授权状态如实更新」）。
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refreshNotificationStates());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!mounted) return;
+    unawaited(_refreshNotificationStates());
+  }
+
+  /// 读通知权限 / 准点授权（**读不出来就说读不出来**；OV-3）。
+  Future<void> _refreshNotificationStates() async {
+    final permission = await NotificationPermission.readEnabled();
+    final exact = await NotificationPermission.canScheduleExact();
+    if (!mounted) return;
+    setState(() {
+      _notificationPermission = permission;
+      _exactAlarmAllowed = exact;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +363,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsRow(
             title: '系统通知权限',
             description: '未允许时收不到通知（提醒数据仍照常记录）',
-            valueText: '查看',
+            // ⚠️ **批 6 / client-notify-b6**：状态**如实显示**（三态），
+            //   返回设置页时重读（OV-3：读不出来就说读不出来）。
+            valueText: _notificationPermission?.label ?? '状态未知',
             onTap: _busy ? null : _openNotificationSettings,
           ),
         ),
@@ -329,7 +374,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsRow(
             title: '准时提醒',
             description: '可选增强：到点准时送达；未授权仍按当日送达',
-            valueText: '去授权',
+            // ⚠️ **批 6 · S-B6-03**：三态与权限行一致（null = 「状态未知」，
+            //   **不假装未授权**；OV-3）。
+            valueText: NotificationPermission.exactAlarmLabel(_exactAlarmAllowed),
             onTap: _busy ? null : _openExactAlarmSettings,
           ),
         ),
@@ -422,8 +469,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   /// 去系统通知设置。
+  ///
+  /// ⚠️ **D-B6-07 · 同族核对结论**：插件 `openAppNotificationSettings` 的返回 bool =
+  /// **导航成败**（`resolveActivity` 为空 / 抛错才 false；成功 `startActivity` 即 true）
+  /// → **不是** D-B6-05 那类语义错位 → 原文案「已跳到系统通知设置。」/「没能跳到…」
+  /// **如实**，保留。
   Future<void> _openNotificationSettings() async {
-    final opened = await NotificationPermission.openNotificationSettings();
+    final opened = await ref.read(notificationActionsProvider).openNotificationSettings();
     if (!mounted) return;
     setState(() {
       _feedbackAnchor = 'notify.permission';
@@ -435,14 +487,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   /// 去系统「闹钟和提醒」特殊权限页（AUX-AC-13）。
+  ///
+  /// ⚠️ **批 6 / client-notify-b6 · fix-attempt-2 · D-B6-07**：插件回的 bool 是
+  ///   **返回时的授权现状**（不是导航成败）→ **三态如实**（granted /
+  ///   returnedWithoutGrant / failed）→ 文案按态给：
+  ///   · granted → 「已授权准点提醒，到点会准点送达。」；
+  ///   · **回来了但没授权（导航成功 · 最常见）→ 中性如实说明，不说「跳不过去」、
+  ///     也不走危险色**（OV-2：只有失败才用失败样式）；
+  ///   · failed（真跳不动）→ 手动路径说明 + 危险色。
   Future<void> _openExactAlarmSettings() async {
-    final opened = await NotificationPermission.openExactAlarmSettings();
+    final result =
+        await ref.read(notificationActionsProvider).requestExactAlarmsPermission();
     if (!mounted) return;
+    final feedback = NotificationPermission.exactAlarmFeedback(result);
     setState(() {
       _feedbackAnchor = 'notify.exactAlarm';
-      _feedbackDanger = !opened;
-      _feedbackText = opened ? '已跳到系统授权页。' : NotificationPermission.manualPathHint;
+      _feedbackDanger = feedback.danger;
+      _feedbackText = feedback.text;
     });
+    // ⚠️ **批 6 / client-notify-b6**：返回后**重读授权状态**（如实更新）。
+    await _refreshNotificationStates();
   }
 
   // ── 瘦了么 ────────────────────────────────────────────────────────────

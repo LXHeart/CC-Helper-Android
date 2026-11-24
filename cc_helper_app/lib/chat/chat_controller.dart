@@ -37,6 +37,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/connectivity.dart';
 import '../ai/asr_client.dart' show AsrClient;
@@ -47,12 +48,14 @@ import '../ai/llm_client.dart';
 import '../ai/prompts.dart';
 import '../ai/voice_recorder.dart';
 import '../agent/agent_loop.dart';
+import '../agent/briefing.dart';
 import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
 import '../agent/data_repositories.dart';
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/execution_ledger.dart';
+import '../agent/expiry_rules.dart';
 import '../agent/persisted_data.dart';
 import '../agent/send_queue.dart';
 import '../agent/serial_send_queue.dart';
@@ -60,6 +63,16 @@ import '../agent/tool_executor.dart';
 import '../agent/tool_registry.dart';
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
+import '../notify/alert_orchestrator.dart';
+import '../notify/alert_payload_codec.dart';
+import '../notify/alert_storage_adapter.dart';
+import '../notify/dnd_window.dart';
+import '../notify/notification_service.dart';
+import '../notify/notify_copy.dart';
+import '../notify/notify_gateway.dart';
+import '../notify/notify_prefs.dart';
+import '../notify/reminder_scheduler.dart';
+import '../settings/settings_store.dart';
 import '../storage/memory_raw_store.dart';
 import '../storage/queue.dart';
 import '../storage/storage_service.dart';
@@ -226,6 +239,47 @@ class ConnectivityNotifier extends Notifier<AgentAvailability> {
 
 /// 对话控制器。
 final chatControllerProvider = NotifierProvider<ChatController, ChatState>(ChatController.new);
+
+/// 通知通道口（生产 = 插件实装；**单测可覆盖**）。
+final notifyGatewayProvider = Provider<NotifyGateway>((ref) {
+  return NotificationService.instance;
+});
+
+/// 通知域**轻偏好**（挂起台账 / 预排台账 / 标志位）。
+///
+/// ⚠️ 偏好通道不可用 → **降级为进程内偏好**（不阻断扫描，也不谎称已落盘）。
+final notifyPrefsProvider = FutureProvider<NotifyPrefs>((ref) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return PrefsNotifyPrefs(prefs);
+  } on Object {
+    return MemoryNotifyPrefs();
+  }
+});
+
+/// **落点聚焦**（条目 id；视图据此滚动定位 + 短暂高亮 · PRO-AC-03 / AF-6）。
+///
+/// ⚠️ 单一状态源（不进 `ChatState`）→ 避免与「派生状态不得存副本」冲突。
+final alertFocusProvider =
+    NotifierProvider<AlertFocusNotifier, String?>(AlertFocusNotifier.new);
+
+/// 落点聚焦状态。
+class AlertFocusNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  /// 聚焦到某条目（**滚动定位 + 高亮**）。
+  void focus(String entryId) {
+    if (entryId.isEmpty) return;
+    state = entryId;
+  }
+
+  /// 清除聚焦（高亮结束后）。
+  void clear() {
+    if (state == null) return;
+    state = null;
+  }
+}
 
 /// 对话控制器（消息流 / 排队 / 失败重试 / 工具卡片 / 降级编排）。
 class ChatController extends Notifier<ChatState> {
@@ -941,6 +995,263 @@ class ChatController extends Notifier<ChatState> {
   ///    以启动时刻（µs）为基数后，本进程生成的 id 与任何更早进程写入的历史
   ///    id 都不同；同进程内静态计数器严格递增 → 全程无重复。
   String _nextId() => 'm${_idSeq += 1}';
+
+  // ── 批 6 · 到期提醒 / 今日简报（主动能力） ──────────────────────────────
+
+  /// 扫描是否在跑（**防并发重入**：一次扫描一趟，不叠加）。
+  bool _scanning = false;
+
+  /// 跑一趟**前台扫描**（进入对话 / 回前台）。
+  ///
+  /// · 三触发源之一（proactive §1.2）；
+  /// · 结果进对话（「打开即见」不依赖通知是否发出）；
+  /// · **免打扰时段内**照跑（应用内可见不受限；只是不弹通知）。
+  Future<void> runReminderScan() async {
+    if (_scanning) return;
+    _scanning = true;
+    try {
+      final orchestrator = await _orchestrator();
+      final outcome = await orchestrator.scan(
+        settings: await _runtimeSettings(),
+        foreground: true,
+      );
+      await _presentScanOutcome(outcome);
+    } on Object {
+      // 扫描失败 → **不谎称已提醒**（应用照常；下一窗口再扫）。
+    } finally {
+      _scanning = false;
+    }
+  }
+
+  /// 今日简报闸（**每自然日一次**；开关关 = 整段跳过）。
+  ///
+  /// · 时机：当日首次进入对话（首帧历史装载完成后判定）；
+  /// · **不依赖 LLM key**（无 key 也照常播报 · PRO-AC-15）；
+  /// · ⚠️ **批 6 · C-B6-05**：偏好写失败时**进程内兜底**
+  ///   （同一会话不再重发；跨重启可能再发一次 → 罕见且无害，已登记）。
+  Future<void> deliverBriefingIfNeeded() async {
+    try {
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      if (prefs.getBool(SettingsPrefKeys.briefingEnabled) == false) return;
+      final builder = LocalBriefingBuilder(
+        services: ref.read(toolServicesProvider),
+        frequency: SettingsBriefingFrequency(prefs),
+      );
+      final dateKey = todayIso();
+      if (_briefingSentDate == dateKey) return; // 会话内已发过（写失败的兜底）
+      if (await builder.alreadySent(dateKey)) return;
+      final briefing = await builder.build();
+      await builder.markSent(dateKey);
+      // ⚠️ **会话内兜底**：写失败也不在本次会话里重复播报。
+      _briefingSentDate = dateKey;
+      _appendBriefingEntry(briefing);
+    } on Object {
+      // 简报失败 → **不打断对话**（下一窗口再试；不谎称已播报）。
+    }
+  }
+
+  /// 简报**本会话已发日**（偏好写失败时的进程内兜底 · C-B6-05）。
+  String? _briefingSentDate;
+
+  /// 通知点击落点（**PRO-AC-03 / AF-6**）。
+  ///
+  /// 降级链：当前流里找该物品的卡片条目 → 找不到则**现读该物品**合成一张
+  /// 卡片条目 → 再不可用（物品已删）→ **降级定位最新**。
+  Future<void> handleNotificationPayload(String? payload) async {
+    final decoded = AlertPayloadCodec.decode(payload);
+    if (decoded == null) {
+      _focusLatest();
+      return;
+    }
+    final itemId = decoded.itemId;
+    final existing = _findEntryByItemId(itemId);
+    if (existing != null) {
+      ref.read(alertFocusProvider.notifier).focus(existing);
+      return;
+    }
+    try {
+      final services = ref.read(toolServicesProvider);
+      final record = await services.expiry.find(itemId);
+      if (record == null) {
+        // 物品已删 → 降级定位最新（AF-6）。
+        _focusLatest();
+        return;
+      }
+      final entryId = _appendLandedCard(record);
+      ref.read(alertFocusProvider.notifier).focus(entryId);
+    } on Object {
+      _focusLatest();
+    }
+  }
+
+  /// 应用回前台（**生命周期观察者调用**；proactive §1.2 触发源①）。
+  Future<void> onAppResumed() async {
+    await runReminderScan();
+    await deliverBriefingIfNeeded();
+  }
+
+  /// 构造编排层（**每次现建**：轻偏好是异步的）。
+  Future<AlertOrchestrator> _orchestrator() async {
+    final session = ref.read(storageSessionProvider);
+    final prefs = await ref.read(notifyPrefsProvider.future);
+    return AlertOrchestrator(
+      storage: StorageAlertStorage(session.service),
+      gateway: ref.read(notifyGatewayProvider),
+      prefs: prefs,
+    );
+  }
+
+  /// 编排层的运行时设置（**现读**，不抄副本 · D-B5-03）。
+  Future<NotifyRuntimeSettings> _runtimeSettings() async {
+    final store = SettingsStore(session: ref.read(storageSessionProvider));
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final gateway = ref.read(notifyGatewayProvider);
+    return NotifyRuntimeSettings(
+      notifyEnabled: store.notifyEnabled,
+      dndEnabled: store.dndEnabled,
+      dndStartMinute: dndStartMinuteOf(prefs.getString(SettingsPrefKeys.dndStart)),
+      dndEndMinute: dndEndMinuteOf(prefs.getString(SettingsPrefKeys.dndEnd)),
+      thresholdDays: store.threshold,
+      canScheduleExact: await gateway.canScheduleExact(),
+    );
+  }
+
+  /// 扫描结果 → 对话条目（「打开即见」+ 补报 + 一次性引导）。
+  Future<void> _presentScanOutcome(AlertScanOutcome outcome) async {
+    if (outcome.inApp.isEmpty && !outcome.permissionGuideNeeded) return;
+    if (outcome.inApp.isNotEmpty) {
+      final isCatchUp = outcome.catchUp.isNotEmpty &&
+          outcome.catchUp.length == outcome.inApp.length;
+      final guidance = isCatchUp
+          ? NotifyCopy.catchUpGuidance(outcome.catchUp.length)
+          : NotifyCopy.inAppGuidance;
+      _appendAlertCardEntry(outcome.inApp, guidance, outcome.permissionDenied);
+    }
+    if (outcome.permissionGuideNeeded) {
+      _appendAgentReply(NotifyCopy.permissionGuide);
+    }
+  }
+
+  /// 追加一张**到期提醒卡**（agent 角色条目；文本部分照常入历史）。
+  String _appendAlertCardEntry(
+    List<AlertPayload> payloads,
+    String guidance,
+    bool permissionDenied,
+  ) {
+    final id = _nextId();
+    final now = DateTime.now();
+    final rows = <CardRow>[
+      for (final payload in payloads)
+        CardRow(
+          title: payload.title.split(' · ').first,
+          value: payload.title.contains('·')
+              ? payload.title.split(' · ').last
+              : '',
+          payload: <String, Object>{'id': payload.itemId},
+        ),
+    ];
+    final card = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.expiry,
+      summary: NotifyCopy.inAppSummary(payloads.length),
+      statusLabel: '待留意',
+      status: ToolStatus.ok,
+      rows: rows,
+      disclosures: <CardDisclosure>[
+        if (permissionDenied)
+          const CardDisclosure(text: NotifyCopy.permissionDeniedDisclosure),
+      ],
+      pageHint: guidance,
+    );
+    _append(
+      ChatEntry(
+        id: id,
+        role: ChatRole.agent,
+        text: guidance,
+        status: ChatStatus.done,
+        createdAt: now,
+        card: card,
+      ),
+    );
+    _historyAppend(id, 'agent', guidance, now);
+    return id;
+  }
+
+  /// 追加一条**今日简报**（卡片 + 固定模板引导句；不调 LLM）。
+  void _appendBriefingEntry(Briefing briefing) {
+    final id = _nextId();
+    final now = DateTime.now();
+    _append(
+      ChatEntry(
+        id: id,
+        role: ChatRole.agent,
+        text: briefing.guidance,
+        status: ChatStatus.done,
+        createdAt: now,
+        card: briefingCard(briefing),
+      ),
+    );
+    // ⚠️ **卡片不落历史**（既有现实）→ 只把引导句写进历史。
+    _historyAppend(id, 'agent', briefing.guidance, now);
+  }
+
+  /// 追加一张**落点卡**（通知点击 → 现读物品合成；AF-6）。
+  String _appendLandedCard(ExpiryRecord record) {
+    final id = _nextId();
+    final now = DateTime.now();
+    final date = effectiveExpiryDate(record);
+    final days = date == null ? null : remainingDaysOf(record, now);
+    const guidance = '这是你要看的那件物品。';
+    final card = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.expiry,
+      summary: record.name,
+      statusLabel: '到期提醒',
+      status: ToolStatus.ok,
+      fields: <CardField>[
+        CardField(label: '名称', value: record.name),
+        CardField(label: '分类', value: record.categoryName),
+        CardField(label: '到期日', value: date ?? '未填期限'),
+        CardField(
+          label: '剩余',
+          value: days == null ? '日期无效' : remainingDaysLabel(days),
+          numeric: true,
+        ),
+      ],
+      pageHint: guidance,
+    );
+    _append(
+      ChatEntry(
+        id: id,
+        role: ChatRole.agent,
+        text: guidance,
+        status: ChatStatus.done,
+        createdAt: now,
+        card: card,
+      ),
+    );
+    _historyAppend(id, 'agent', guidance, now);
+    return id;
+  }
+
+  /// 当前流里找**含该物品**的卡片条目（落点第一跳）。
+  String? _findEntryByItemId(String itemId) {
+    for (final entry in state.entries) {
+      final card = entry.card;
+      if (card == null) continue;
+      for (final row in card.rows) {
+        if (row.payload['id']?.toString() == itemId) return entry.id;
+      }
+    }
+    return null;
+  }
+
+  /// 降级定位最新（**AF-6**：不可用时定位最新）。
+  void _focusLatest() {
+    final entries = state.entries;
+    if (entries.isEmpty) return;
+    ref.read(alertFocusProvider.notifier).focus(entries.last.id);
+  }
 }
 
 /// LLM 错误分类 → 稳定的名字（供文案与测试断言）。

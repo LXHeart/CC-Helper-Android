@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  批 6 / client-notify-b6 · fix-attempt-2 · D-B6-06（release 资源优化剥离通知小图标）
+
+  背景：通知小图标「ic_notification」只被 **Dart 字符串**按名引用
+  （AndroidInitializationSettings / AndroidNotificationDetails.icon），
+  静态引用图里看不见 → release 构建开启资源优化（Flutter Gradle 插件对
+  release 设 isMinifyEnabled + isShrinkResources）后被**删除** → release 上
+  原生 isValidDrawableResource 失败 → initialize() 整体 false（渠道都没建）
+  → 每次 show() 抛 INVALID_ICON → 系统通知全链失效（走查 TC-B6-103 FAIL）。
+
+  处置：AGP 官方「运行期按名引用资源」的 keep 通道
+  （res/raw/keep.xml + tools:keep）；tools:keepnames 一并钉住**资源名**
+  （插件是 getIdentifier(name, "drawable", pkg) 按名取 → 名被折叠同样取不到）。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification"
+    tools:keepnames="@drawable/ic_notification" />

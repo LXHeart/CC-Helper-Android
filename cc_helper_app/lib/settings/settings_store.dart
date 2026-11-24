@@ -18,8 +18,10 @@
 //   体重单位切换**只改展示单位**，历史克数不动（B1.2/B1.7 不重算）。
 // ============================================================================
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../agent/briefing.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/persisted_data.dart';
@@ -39,6 +41,25 @@ class SettingsPrefKeys {
 
   /// 今日简报开关。
   static const String briefingEnabled = 'cc_helper.briefing_enabled';
+
+  /// 今日简报**频控日**（本地自然日 `YYYY-MM-DD`；每自然日一次）。
+  static const String briefingSentDate = 'cc_helper.briefing_sent_date';
+
+  /// 通知域 · **挂起台账**（免打扰静默计数 / 通知未发出的补报条目）。
+  ///
+  /// ⚠️ 批 6（client-notify-b6）新增：内容 = JSON 数组（itemId + 到期日 + 档位）。
+  static const String pendingAlerts = 'cc_helper.pending_alerts';
+
+  /// 通知域 · **准点预排台账**（已排程的「物品 + 档位 + 到达日」）。
+  ///
+  /// ⚠️ 批 6（client-notify-b6）新增：内容 = JSON 数组。
+  static const String scheduledAlerts = 'cc_helper.scheduled_alerts';
+
+  /// 通知域 · **是否已请求过通知权限**（再次被拒不反复索权 · PRO-AC-05）。
+  static const String notifyPermissionRequested = 'cc_helper.notify_permission_requested';
+
+  /// 通知域 · **一次性引导是否已展示**（PRO-AC-05）。
+  static const String notifyGuideShown = 'cc_helper.notify_guide_shown';
 
   /// 界面语言代码。
   static const String language = 'cc_helper.language';
@@ -119,6 +140,44 @@ class SharedSettingsPrefs extends SettingsPrefs {
   }
 }
 
+/// 轻偏好 Provider（**生产 = shared_preferences**）。
+///
+/// ⚠️ 偏好读不出来（平台通道未就绪 / 测试环境未装 mock）→ **降级为进程内
+///   偏好**：不阻断启动，也不谎称「已保存到磁盘」。
+///
+/// ⚠️ **批 6 / client-notify-b6**：本 Provider 从 `settings_controller.dart`
+///   **上移到本文件**——通知编排层（`chat_controller.dart`）也要读轻偏好
+///   （免打扰时段 / 简报频控），而上移后依赖方向仍是
+///   `settings → agent / storage`，**不与 `chat_controller.dart` 成环**
+///   （`settings_controller.dart` 依赖 `chat_controller.dart`，反向依赖会成环）。
+final settingsPrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return SharedSettingsPrefs(prefs);
+  } on Object {
+    return MemorySettingsPrefs();
+  }
+});
+
+/// 今日简报的**频控存储**（轻偏好；每自然日一次 · PRO-AC-09）。
+class SettingsBriefingFrequency implements BriefingFrequency {
+  /// 构造频控存储。
+  const SettingsBriefingFrequency(this.prefs);
+
+  /// 轻偏好。
+  final SettingsPrefs prefs;
+
+  @override
+  Future<bool> alreadySent(String dateKey) async {
+    return prefs.getString(SettingsPrefKeys.briefingSentDate) == dateKey;
+  }
+
+  @override
+  Future<void> markSent(String dateKey) async {
+    await prefs.setString(SettingsPrefKeys.briefingSentDate, dateKey);
+  }
+}
+
 /// 设置页的**信封读写通道**（只改偏好与阈值，不产生业务记录）。
 class SettingsStore {
   /// 构造设置仓储。
@@ -134,13 +193,9 @@ class SettingsStore {
   Future<void> ensureReady() => session.ensureLoaded();
 
   /// 临期阈值（天；**只认合法闭集**，脏值回落默认）。
-  int get threshold {
-    final value = getDB()?['threshold'];
-    if (value is num && kExpiryThresholdOptions.contains(value.toInt())) {
-      return value.toInt();
-    }
-    return kDefaultExpiryThresholdDays;
-  }
+  ///
+  /// ⚠️ **批 6 · C-B6-03**：走**公共解析**（与后台 isolate 同一口径）。
+  int get threshold => resolveExpiryThreshold(getDB()?['threshold']);
 
   /// 到期提醒总开关（默认开）。
   bool get notifyEnabled => getDB()?['notify'] != false;

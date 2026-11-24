@@ -1,0 +1,8 @@
+    RTC_WAKEUP #32: Alarm{cd65d49 type 0 origWhen 1795651200000 whenElapsed 158993614 com.cchelper.app}
+      tag=*walarm*:com.cchelper.app/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver
+    RTC_WAKEUP #34: Alarm{e0fa78b type 0 origWhen 1795824000000 whenElapsed 331793614 com.cchelper.app}
+      tag=*walarm*:com.cchelper.app/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver
+    RTC_WAKEUP #35: Alarm{5feb126 type 0 origWhen 1795824000000 whenElapsed 331793614 com.cchelper.app}
+      tag=*walarm*:com.cchelper.app/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver
+    RTC_WAKEUP #37: Alarm{8137d03 type 0 origWhen 1796083200000 whenElapsed 590993614 com.cchelper.app}
+      tag=*walarm*:com.cchelper.app/com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver

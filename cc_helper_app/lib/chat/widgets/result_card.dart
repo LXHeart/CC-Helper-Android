@@ -143,11 +143,15 @@ class _ResultCardState extends State<ResultCard> {
 
   /// 模块图标位（20dp 圆角矩形：accent-bg 底 + accent 描边 + 14dp glyph）。
   Widget _moduleBadge(AppTokenSet tokens, String accent) {
+    // ⚠️ **批 6 / client-notify-b6**：数字档的底色令牌名是 `accent-bg-<n>`，
+    //   而 `planned` 档的既有令牌名是 `accent-planned-bg` → 这里分流取名
+    //   （**不新增令牌**；`lib/tokens/**` 不在本批可写范围）。
+    final bgToken = accent == 'planned' ? 'accent-planned-bg' : 'accent-bg-$accent';
     return Container(
       width: 20,
       height: 20,
       decoration: BoxDecoration(
-        color: tokens.color('accent-bg-$accent'),
+        color: tokens.color(bgToken),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: tokens.color('accent-$accent'), width: 1),
       ),
@@ -486,6 +490,10 @@ class _ResultCardState extends State<ResultCard> {
         return '4';
       case CardModule.todo:
         return '5';
+      // ⚠️ 批 6 / client-notify-b6：今日简报卡 → 复用**既有** `accent-planned`
+      //   令牌（**不新增色值**；`lib/tokens/**` 不在本批可写范围）。
+      case CardModule.briefing:
+        return 'planned';
     }
   }
 
@@ -502,6 +510,9 @@ class _ResultCardState extends State<ResultCard> {
         return '记账';
       case CardModule.todo:
         return '待办';
+      // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
+      case CardModule.briefing:
+        return '简报';
     }
   }
 
@@ -518,6 +529,9 @@ class _ResultCardState extends State<ResultCard> {
         return Icons.receipt_long_outlined;
       case CardModule.todo:
         return Icons.checklist_outlined;
+      // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
+      case CardModule.briefing:
+        return Icons.summarize_outlined;
     }
   }
 }

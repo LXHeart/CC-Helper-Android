@@ -14,7 +14,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/domain_models.dart';
 import '../chat/chat_controller.dart';
@@ -27,18 +26,9 @@ final settingsStoreProvider = Provider<SettingsStore>((ref) {
   return SettingsStore(session: ref.read(storageSessionProvider));
 });
 
-/// 轻偏好 Provider（**生产 = shared_preferences**）。
-///
-/// ⚠️ 偏好读不出来（平台通道未就绪 / 测试环境未装 mock）→ **降级为进程内
-///   偏好**：不阻断启动，也不谎报「已保存到磁盘」。
-final settingsPrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    return SharedSettingsPrefs(prefs);
-  } on Object {
-    return MemorySettingsPrefs();
-  }
-});
+/// ⚠️ 轻偏好 Provider **已上移到 `settings_store.dart`**（批 6 / client-notify-b6）：
+///   通知编排层也要读轻偏好（免打扰时段 / 简报频控），而上移后依赖方向仍是
+///   `settings → agent / storage`，**不与 `chat_controller.dart` 成环**。
 
 /// 设置页状态 Provider。
 final settingsProvider =

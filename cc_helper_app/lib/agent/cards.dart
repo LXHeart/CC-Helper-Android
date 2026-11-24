@@ -85,6 +85,12 @@ enum CardModule {
 
   /// 小工具（kit）。
   kit,
+
+  /// **今日简报**（批 6 / client-notify-b6 新增：本地聚合的四块概览卡）。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
+  ///   `switch (module)`）**必须**同步补分支，否则编译不过。
+  briefing,
 }
 
 /// 卡片的结构化字段行（design-spec §2.3 第 3 条）。

@@ -11,7 +11,10 @@
 //     + Scaffold 的 inset 收缩，输入区**不被键盘/系统栏遮挡**（CHAT-AC-21）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
@@ -19,6 +22,7 @@ import '../agent/domain_models.dart';
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
+import '../notify/notification_service.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
@@ -40,7 +44,7 @@ class ChatPage extends ConsumerStatefulWidget {
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends ConsumerState<ChatPage> {
+class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
   double? _historyAnchor;
@@ -52,22 +56,92 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   /// 多候选卡当前选中的行（卡片条目 id → 行号）。
   final Map<String, int> _selectedCandidate = <String, int>{};
 
+  /// 当前**高亮**的条目 id（通知点击落点的短暂高亮 · PRO-AC-03）。
+  String? _highlightedEntryId;
+
+  /// 落点条目的 **GlobalKey**（用于 `Scrollable.ensureVisible` 精确滚动）。
+  GlobalKey? _focusKey;
+
+  /// 通知响应订阅（**点击落点**：运行中路径）。
+  StreamSubscription<NotificationResponse>? _notifySub;
+
+  /// **待处理的落点响应**（冷启动：历史装载完成前先攒着 · C-B6-06）。
+  final List<String?> _pendingPayloads = <String?>[];
+
+  /// 历史是否已装载完成（**落点处理的前置**：有卡必有滚动高亮）。
+  bool _historyReady = false;
+
   @override
   void initState() {
     super.initState();
+    // ⚠️ **批 6 / client-notify-b6**：生命周期观察者（触发源①：前台 / 回前台）。
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
+    // 通知点击落点（**运行中**路径；冷启动路径由 `NotificationService.init` 缓冲）。
+    _notifySub = NotificationInbox.instance.responses.listen(_onNotificationResponse);
     // 进入对话页读第一页历史（上滚分页的第一页）。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(chatControllerProvider.notifier).initHistory();
+      final controller = ref.read(chatControllerProvider.notifier);
+      // ⚠️ **批 6 / client-notify-b6**：首帧**历史装载完成后**再判定简报闸
+      //   （时机口径：当日首次进入对话）→ 随后跑一趟前台扫描。
+      unawaited(() async {
+        await controller.initHistory();
+        if (!mounted) return;
+        // ⚠️ **C-B6-06**：先处理冷启动攒下的落点响应（卡片在场）→ 再扫描与简报。
+        await _drainPendingPayloads();
+        if (!mounted) return;
+        await controller.onAppResumed();
+      }());
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_notifySub?.cancel());
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// 生命周期：**回前台** → 扫描 + 简报闸（proactive §1.2 触发源①）。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!mounted) return;
+    unawaited(ref.read(chatControllerProvider.notifier).onAppResumed());
+  }
+
+  /// 通知响应 → **点击落点**（找卡片 / 现读合成 / 降级定位最新）。
+  ///
+  /// ⚠️ **批 6 · C-B6-06**：历史**未装载完成**时先攒着 → 装载完成后再处理
+  ///   （冷启动点击通知时，合成卡必然在流里 → 滚动定位 + 高亮不丢）。
+  void _onNotificationResponse(NotificationResponse response) {
+    if (!mounted) return;
+    if (!_historyReady) {
+      _pendingPayloads.add(response.payload);
+      return;
+    }
+    unawaited(
+      ref.read(chatControllerProvider.notifier).handleNotificationPayload(response.payload),
+    );
+  }
+
+  /// 历史装载完成后 → 处理攒着的落点响应（**冷启动路径**）。
+  Future<void> _drainPendingPayloads() async {
+    _historyReady = true;
+    if (_pendingPayloads.isEmpty) return;
+    final payloads = List<String?>.of(_pendingPayloads);
+    _pendingPayloads.clear();
+    final controller = ref.read(chatControllerProvider.notifier);
+    for (final payload in payloads) {
+      await controller.handleNotificationPayload(payload);
+    }
+    if (!mounted) return;
+    // 聚焦兜底：条目已在流里、但监听未挂上 → 补一次定位（PRO-AC-03 的视图面）。
+    final focus = ref.read(alertFocusProvider);
+    if (focus != null && focus.isNotEmpty) _focusEntry(focus);
   }
 
   /// 滚动监听：到底判定 + 上滚加载更早历史。
@@ -171,6 +245,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _jumpToLatest(0);
       });
+    });
+
+    // ⚠️ **批 6 / client-notify-b6**：通知点击落点 → **滚动定位 + 短暂高亮**
+    //   （PRO-AC-03 / AF-6）。
+    ref.listen<String?>(alertFocusProvider, (previous, next) {
+      if (next == null || next.isEmpty) return;
+      _focusEntry(next);
     });
 
     return Scaffold(
@@ -285,18 +366,88 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         final entry = state.entries[offset];
         // 结果卡片：**占满内容宽，不用气泡包裹**（design-spec §2.3）。
         if (entry.card != null) {
-          return _buildCard(entry, entry.card!);
+          return _highlight(entry.id, _buildCard(entry, entry.card!), tokens);
         }
         final previous = offset >= 1 ? state.entries[offset - 1] : null;
         final showAvatar =
             entry.role == ChatRole.agent && (previous == null || previous.role != ChatRole.agent);
-        return MessageBubble(
-          entry: entry,
-          showAvatar: showAvatar,
-          onRetry: () => ref.read(chatControllerProvider.notifier).retry(entry.id),
-          onAbandon: () => ref.read(chatControllerProvider.notifier).abandon(entry.id),
+        return _highlight(
+          entry.id,
+          MessageBubble(
+            entry: entry,
+            showAvatar: showAvatar,
+            onRetry: () => ref.read(chatControllerProvider.notifier).retry(entry.id),
+            onAbandon: () => ref.read(chatControllerProvider.notifier).abandon(entry.id),
+          ),
+          tokens,
         );
       },
+    );
+  }
+
+  /// 落点**高亮**（短暂；通知点击落点后标出那一条 · PRO-AC-03）。
+  Widget _highlight(String entryId, Widget child, AppTokenSet tokens) {
+    if (_highlightedEntryId != entryId) return child;
+    final key = _focusKey;
+    final body = key == null ? child : KeyedSubtree(key: key, child: child);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: tokens.color('primary-deep'), width: 1.5),
+        color: tokens.color('surface-note'),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: body,
+    );
+  }
+
+  /// 落点聚焦 → 滚动定位到该条目 + 短暂高亮。
+  ///
+  /// ⚠️ **条目可能尚未构建**（长列表）→ 先粗定位再 `ensureVisible`。
+  void _focusEntry(String entryId) {
+    final state = ref.read(chatControllerProvider);
+    final index = state.entries.indexWhere((entry) => entry.id == entryId);
+    if (index < 0) return;
+    final key = GlobalKey();
+    setState(() {
+      _focusKey = key;
+      _highlightedEntryId = entryId;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = key.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.35,
+        );
+        return;
+      }
+      if (!_scrollController.hasClients) return;
+      final max = _scrollController.position.maxScrollExtent;
+      final estimate = (index * 96).toDouble().clamp(0.0, max).toDouble();
+      _scrollController.jumpTo(estimate);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = key.currentContext;
+        if (ctx == null) return;
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.35,
+        );
+      });
+    });
+    // 高亮 2 秒后撤掉（**短暂高亮**，不长期打扰）。
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 2), () {
+        if (!mounted) return;
+        if (_highlightedEntryId != entryId) return;
+        setState(() {
+          _highlightedEntryId = null;
+          _focusKey = null;
+        });
+      }),
     );
   }
 

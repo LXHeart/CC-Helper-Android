@@ -40,6 +40,18 @@ const List<int> kExpiryThresholdOptions = <int>[3, 7, 15, 30];
 /// 临期阈值默认值（expiry PRD §7.3）。
 const int kDefaultExpiryThresholdDays = 7;
 
+/// 临期阈值**合法闭集解析**（**唯一口径**：前台 `SettingsStore.threshold` 与
+/// 后台 isolate 的运行时设置共用；脏值 → 默认 7）。
+///
+/// ⚠️ **批 6 · C-B6-03**：后台扫描原先直读信封原始值 → 与前台的闭集校验分叉
+///   （脏值会让预排档位算成 `T12` 之类）→ 现在**同一处解析**。
+int resolveExpiryThreshold(Object? raw) {
+  if (raw is num && kExpiryThresholdOptions.contains(raw.toInt())) {
+    return raw.toInt();
+  }
+  return kDefaultExpiryThresholdDays;
+}
+
 /// 体重显示单位的合法取值（kg / 斤 / lb；照搬 L1 `weightUnits`）。
 const List<String> kWeightUnitOptions = <String>['kg', 'jin', 'lb'];
 

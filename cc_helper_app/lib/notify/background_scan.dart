@@ -1,0 +1,241 @@
+// ============================================================================
+// notify/background_scan.dart —— 后台 isolate 的**扫描入口**与**动作按钮回调**
+// ----------------------------------------------------------------------------
+// 依据：docs/android/requirements/proactive.md §1.2（触发时机组合）
+//       + docs/android/architecture/development-plan.md §3 C-5（boot / 动作按钮）
+//       + 2026-11-23 批 6 派发简报 §三·3/§三·5/§三·6
+//
+// 【归属】批 6（client-notify-b6）。
+//
+// 【纪律】
+//   · **后台 isolate 不得引用主 isolate 单例** → 这里自建
+//     FileRawStore + SerialWriteQueue + StorageSession（bootstrap 同款路径），
+//     扫完即弃；
+//   · `@pragma('vm:entry-point')` **必须标**（release 混淆裁剪会删掉入口）；
+//   · **已知并发窗口**：后台 isolate 与主 isolate 的写队列**互不可见**
+//     → 理论上存在丢更新窗口（罕见）→ 如实登记在交付文档。
+// ============================================================================
+
+import 'dart:async';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart';
+
+import '../bootstrap.dart';
+import '../core_logic/core/core.dart';
+import '../settings/settings_models.dart';
+import '../settings/settings_store.dart';
+import '../storage/storage_service.dart';
+import 'alert_bits.dart';
+import 'alert_orchestrator.dart';
+import 'alert_payload_codec.dart';
+import 'alert_storage_adapter.dart';
+import 'dnd_window.dart';
+import 'notification_service.dart';
+import 'notify_copy.dart';
+import 'notify_prefs.dart';
+
+/// 每日定时扫描任务名（**当日送达主路径**）。
+const String kDailyScanTaskName = 'cc_helper_daily_scan';
+
+/// 周期兜底扫描任务名（**容忍漂移，仅作保险**）。
+const String kFallbackScanTaskName = 'cc_helper_fallback_scan';
+
+/// 每日定时点的**小时**（默认 08:05 = 出默认免打扰窗后）。
+const int kDailyScanHour = 8;
+
+/// 每日定时点的**分钟**（默认 05）。
+const int kDailyScanMinute = 5;
+
+/// 周期兜底的间隔（小时；**常量可调**）。
+const int kFallbackScanHours = 6;
+
+/// workmanager 回调入口（**后台 isolate 的顶层函数**）。
+///
+/// ⚠️ 必须标 `@pragma('vm:entry-point')`（否则 release 包会被裁掉 → 任务静默不跑）。
+@pragma('vm:entry-point')
+void notifyCallbackDispatcher() {
+  Workmanager().executeTask((taskName, inputData) async {
+    try {
+      await runHeadlessScan();
+      return true;
+    } on Object {
+      // 失败 → 如实返回 false（WorkManager 会按退避重试；不假装成功）。
+      return false;
+    }
+  });
+}
+
+/// 通知动作按钮「知道了」的**后台回调**（**不打开应用** · PRO-AC-04）。
+///
+/// ⚠️ 该函数在**独立引擎的后台 isolate** 里跑 → 不得引用主 isolate 单例。
+@pragma('vm:entry-point')
+void notificationActionBackgroundHandler(NotificationResponse response) {
+  // ⚠️ **批 6 · 顺手修 12**：**只认「知道了」这个 actionId**
+  //   （未来加「稍后提醒」类动作时不会误 ack）。
+  if (!isAckActionResponse(response)) return;
+  final itemId = AlertPayloadCodec.itemIdOf(response.payload);
+  if (itemId == null || itemId.isEmpty) return;
+  unawaited(writeAckInBackground(itemId));
+}
+
+/// 是否是「知道了」动作的响应（**纯函数**；便于单测 · 顺手修 12）。
+///
+/// ⚠️ 只认 `actionId == 'ack'`；**通知体点击**（actionId 为空）**不算动作**
+///   （那是落点路径，不写 ack）。
+bool isAckActionResponse(NotificationResponse response) {
+  return response.actionId == NotifyCopy.ackActionId;
+}
+
+/// 后台 isolate 里写 `ackAt`（**自举存储**；扫完即弃）。
+///
+/// ⚠️ **已知并发窗口**：后台 isolate 与主 isolate 的写队列互不可见 → 罕见情况下
+///   可能丢更新（如实登记，见交付文档 §遗留与风险）。
+///
+/// ⚠️ **批 6 · D-B6-04（安全审 S-B6-01）**：写失败时**必须有补偿**——
+///   插件已把通知取消、用户以为「已处理」，若 `ackAt` 没写进去且档位去重位
+///   仍置着 → 这次提醒**静默消失**。→ 失败时**撤掉该物品的档位去重位**
+///   （复用取消钩子的撤位语义）→ 下一前台扫描走 fresh 路径**如实补报**。
+Future<void> writeAckInBackground(String itemId) async {
+  final boot = await bootstrapStorage();
+  final ok = await writeAckToService(boot.session.service, itemId);
+  if (ok) return;
+  await compensateAckFailure(boot.session.service, itemId);
+}
+
+/// ack 写失败的**补偿**（撤位 → 回落扫描驱动如实补报）。
+///
+/// ① 撤掉**内存里**的 `ackAt`（写盘失败 → 内存与盘不一致 → 本次会话不算「已处理」）；
+/// ② 撤掉该物品的**档位去重位** → 下一扫描的 fresh 路径会重新发现该档位。
+Future<void> compensateAckFailure(StorageService service, String itemId) async {
+  final db = getDB();
+  final items = db == null ? null : db['items'];
+  if (items is List) {
+    for (final raw in items) {
+      if (raw is! Map) continue;
+      if ('${raw['id'] ?? ''}' != itemId) continue;
+      raw.remove('ackAt');
+      break;
+    }
+  }
+  await revokeAllBucketBits(StorageAlertStorage(service), itemId);
+}
+
+/// 写 `ackAt`（**物品级**；台账保留 —— 物品仍在，只是不再提醒）。
+///
+/// ⚠️ 与 L1 `ackAt` 口径一致：写**本地日零点**的毫秒数。
+/// 返回 true = 已写入并落盘。
+Future<bool> writeAckToService(StorageService service, String itemId) async {
+  final db = getDB();
+  if (db == null) return false;
+  final items = db['items'];
+  if (items is! List) return false;
+  final now = coreNow();
+  final stamp = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+  var changed = false;
+  for (final raw in items) {
+    if (raw is! Map) continue;
+    if ('${raw['id'] ?? ''}' != itemId) continue;
+    raw['ackAt'] = stamp;
+    changed = true;
+    break;
+  }
+  if (!changed) return false;
+  return service.save(db, quiet: true);
+}
+
+/// 后台 isolate 的**headless 扫描**（与前台同一套编排层逻辑）。
+Future<void> runHeadlessScan() async {
+  final boot = await bootstrapStorage();
+  final service = boot.session.service;
+  final gateway = NotificationService();
+  await gateway.init();
+  final prefs = await loadNotifyPrefs();
+  final settingsPrefs = await _loadSettingsPrefs();
+  final orchestrator = AlertOrchestrator(
+    storage: StorageAlertStorage(service),
+    gateway: gateway,
+    prefs: prefs,
+  );
+  final db = getDB();
+  await orchestrator.scan(
+    settings: buildBackgroundRuntimeSettings(
+      db: db,
+      dndStart: settingsPrefs?.getString(SettingsPrefKeys.dndStart),
+      dndEnd: settingsPrefs?.getString(SettingsPrefKeys.dndEnd),
+      canScheduleExact: await gateway.canScheduleExact(),
+    ),
+    foreground: false,
+  );
+}
+
+/// 后台 isolate 的**运行时设置**（**纯函数**；便于单测 · C-B6-03）。
+///
+/// ⚠️ 阈值走**与前台 `SettingsStore` 同一闭集校验**（脏值 → 默认 7；不与前台分叉）。
+NotifyRuntimeSettings buildBackgroundRuntimeSettings({
+  required Map<String, dynamic>? db,
+  required String? dndStart,
+  required String? dndEnd,
+  required bool canScheduleExact,
+}) {
+  return NotifyRuntimeSettings(
+    notifyEnabled: db?['notify'] != false,
+    dndEnabled: db?['dnd'] == true,
+    dndStartMinute: dndStartMinuteOf(dndStart),
+    dndEndMinute: dndEndMinuteOf(dndEnd),
+    thresholdDays: resolveExpiryThreshold(db?['threshold']),
+    canScheduleExact: canScheduleExact,
+  );
+}
+
+/// 后台 isolate 的**设置侧轻偏好**（免打扰时段；读不出来 → null → 用默认值）。
+Future<SettingsPrefs?> _loadSettingsPrefs() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return SharedSettingsPrefs(prefs);
+  } on Object {
+    return null;
+  }
+}
+
+/// 注册两个周期任务（**每日定时点** + **周期兜底**）。
+///
+/// ⚠️ 排不上**不阻断启动**（回落前台扫描；不报错）。
+Future<void> registerScanTasks() async {
+  try {
+    await Workmanager().initialize(notifyCallbackDispatcher);
+    await Workmanager().registerPeriodicTask(
+      kDailyScanTaskName,
+      kDailyScanTaskName,
+      frequency: const Duration(hours: 24),
+      initialDelay: _untilNextDailyPoint(),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+    );
+    await Workmanager().registerPeriodicTask(
+      kFallbackScanTaskName,
+      kFallbackScanTaskName,
+      frequency: const Duration(hours: kFallbackScanHours),
+      initialDelay: const Duration(minutes: 30),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+    );
+  } on Object {
+    // 排程失败 → 如实降级（前台扫描仍在）。
+  }
+}
+
+/// 到下一个每日定时点的时长（**本地时区**）。
+Duration _untilNextDailyPoint() {
+  final now = DateTime.now();
+  var next = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    kDailyScanHour,
+    kDailyScanMinute,
+  );
+  if (!next.isAfter(now)) {
+    next = DateTime(now.year, now.month, now.day + 1, kDailyScanHour, kDailyScanMinute);
+  }
+  return next.difference(now);
+}
