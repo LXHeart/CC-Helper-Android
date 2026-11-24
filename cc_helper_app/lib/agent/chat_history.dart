@@ -85,11 +85,23 @@ abstract class ChatHistoryWriter {
   Future<void> append(ChatHistoryEntry entry);
 }
 
+/// 会话历史**清空口**（批 7 · CHAT-AC-08/09；与读口 / 写口分开）。
+///
+/// ⚠️ **只删对话那一个键**（`StorageKeys.chat`）→ 物品 / 账目 / 待办 / 体重
+///   与密钥**完全不受影响**（CHAT-AC-08）。
+/// ⚠️ **不走 `StorageService.clearAll`**（清空全部的槽位表里没有对话键；
+///   清空对话是**独立动作**）。
+/// ⚠️ 返回 false = **没清成**（如实上报；调用方不假报成功）。
+abstract class ChatHistoryClearer {
+  /// 清空全部对话历史。
+  Future<bool> clear();
+}
+
 /// 内存实现（**批 1 默认**；单测与内存态用）。
 ///
 /// 语义：保存本次会话的完整消息日志；窗口（UI 可见部分）满时，
 /// 旧消息仍留在日志里 → 上滚可**分页**取回（机制与真实落库一致）。
-class InMemoryChatHistorySource implements ChatHistorySource, ChatHistoryWriter {
+class InMemoryChatHistorySource implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
   /// 构造内存历史源。
   InMemoryChatHistorySource();
 
@@ -102,6 +114,13 @@ class InMemoryChatHistorySource implements ChatHistorySource, ChatHistoryWriter 
   @override
   Future<void> append(ChatHistoryEntry entry) async {
     _log.add(entry);
+  }
+
+  /// 清空全部历史（**只清对话**；内存表整体作废）。
+  @override
+  Future<bool> clear() async {
+    _log.clear();
+    return true;
   }
 
   @override
@@ -136,7 +155,7 @@ const int chatHistoryVersion = 1;
 ///   · 追加 = **读 → 改 → 写**（整份重写，`RawStore.write` 原子替换）；
 ///   · **串行化**（同一条写链）→ 并发追加不丢消息；
 ///   · 写失败**如实留痕**（`lastError`），**不打断对话流**（消息已在界面上）。
-class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter {
+class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
   /// 构造持久历史源。
   PersistedChatHistorySource({
     required this.rawStore,
@@ -262,5 +281,26 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
       ],
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
     });
+  }
+
+  /// 清空全部对话历史（**只删对话那一个键**；CHAT-AC-08）。
+  ///
+  /// ⚠️ **走 RawStore 原子写通道**（删文件 = 原子替换；不留半份历史）。
+  /// ⚠️ **与追加串行**（同一条写链）→ 不会「删完又被一条在途消息写回来」。
+  /// ⚠️ **失败如实回报 false**（不假报成功）；失败原因留在 [lastError]。
+  @override
+  Future<bool> clear() async {
+    final completer = Completer<bool>();
+    _writeChain = _writeChain.then((_) async {
+      try {
+        final ok = await rawStore.remove(key);
+        lastError = ok ? null : '清空失败';
+        if (!completer.isCompleted) completer.complete(ok);
+      } on Object catch (error) {
+        lastError = '$error';
+        if (!completer.isCompleted) completer.complete(false);
+      }
+    });
+    return completer.future;
   }
 }

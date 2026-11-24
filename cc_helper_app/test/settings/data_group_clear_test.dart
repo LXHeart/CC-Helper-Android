@@ -1,0 +1,227 @@
+// ============================================================================
+// test/settings/data_group_clear_test.dart —— 批 7 · 设置页「数据」组的清空行为
+// ----------------------------------------------------------------------------
+// 依据：docs/development/handoffs/2026-11-24-batch7/DISPATCH-data.md §三
+//       + requirements/aux-ui.md §7
+//         · AUX-AC-06（清空全部：四模块 + 密钥 + 临时态；各域空态如实）
+//         · AUX-AC-07（**取消 = 无任何数据变更**）
+//         · AUX-AC-14（模块级只清自己域；**取消则全保留**）
+//
+// 【覆盖】
+//   D1 数据组六行都在（导出 + 四行模块清空 + 清空全部）；
+//   D2 清空全部 → **取消** → 磁盘**原样**（AUX-AC-07）；
+//   D3 模块级清空 → **取消** → 磁盘**原样**（AUX-AC-14）；
+//   D4 清空全部 → **确认** → 四模块 + 密钥 + 临时态全清（AUX-AC-06）。
+// ============================================================================
+
+import 'dart:convert';
+
+import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/settings/data_ops.dart';
+import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_raw_store.dart';
+
+const String _lsKey = 'shelf-life-manager-v1';
+const String _prefsKey = 'shelf-life-manager-v1_prefs';
+const String _todoKey = 'shelf-life-manager-v1_todo';
+const String _aiKey = 'shelf-life-manager-v1_aikey';
+
+/// 一份**四模块都有数据 + 有密钥**的盘面。
+FakeRawStore _seededStore() {
+  final store = FakeRawStore();
+  store.seed(_lsKey, jsonEncode(<String, dynamic>{
+    'schemaVersion': 5,
+    'threshold': 7,
+    'notify': true,
+    'dnd': false,
+    'analytics': true,
+    'continuousMode': true,
+    'categories': <dynamic>[],
+    'items': <dynamic>[
+      <String, dynamic>{
+        'id': 'i1',
+        'name': '牛奶',
+        'categoryId': 'c1',
+        'createdAt': 0,
+        'expiresAt': 0,
+        'status': 'fresh',
+      },
+    ],
+    'weights': <dynamic>[
+      <String, dynamic>{
+        'id': 'w1',
+        'weightG': 65000,
+        'unit': 'kg',
+        'date': '2026-08-08',
+        'note': '',
+        'source': 'manual',
+        'edited': false,
+        'createdAt': 0,
+      },
+    ],
+    'ledgerEntries': <dynamic>[
+      <String, dynamic>{
+        'id': 'l1',
+        'amountFen': 3500,
+        'type': 'expense',
+        'categoryId': 'food',
+        'date': '2026-08-08',
+        'note': '午餐',
+        'source': 'manual',
+        'edited': false,
+        'createdAt': 0,
+      },
+    ],
+    'weightSettings': <String, dynamic>{'unit': 'kg'},
+    'deviceId': 'd-test0001',
+    'lastCategory': null,
+    'lastShelfByCat': <String, dynamic>{},
+  }));
+  store.seed(_prefsKey, jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+  store.seed(_todoKey, jsonEncode(<String, dynamic>{
+    'version': 1,
+    'tasks': <dynamic>[],
+    'updatedAt': 0,
+  }));
+  store.seed(_aiKey, 'sk-secret');
+  return store;
+}
+
+/// 构造一个**内存后端**的存储会话。
+Future<StorageSession> _buildSession(FakeRawStore store) async {
+  final queue = SerialWriteQueue();
+  final service = StorageService(
+    rawStore: store,
+    todoStore: TodoStore(rawStore: store, queue: queue),
+    queue: queue,
+  );
+  final session = StorageSession(service);
+  await session.load();
+  return session;
+}
+
+/// 打开设置页（高视口 → 八分组全渲染）。
+Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
+  tester.view.physicalSize = const Size(900, 2600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [storageSessionProvider.overrideWithValue(session)],
+      child: const MaterialApp(home: SettingsPage()),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    setDB(null);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  group('D1 数据组的行', () {
+    testWidgets('导出 + 四行模块清空 + 清空全部都在', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      await _pumpSettings(tester, session);
+
+      expect(find.text('导出 App 备份'), findsOneWidget);
+      expect(find.text('清空账目'), findsOneWidget);
+      expect(find.text('清除已完成待办'), findsOneWidget);
+      expect(find.text('清空物品'), findsOneWidget);
+      expect(find.text('清空体重记录'), findsOneWidget);
+      expect(find.text('清空全部数据'), findsOneWidget);
+    });
+  });
+
+  group('D2 清空全部 → 取消 = 无任何变更（AUX-AC-07）', () {
+    testWidgets('强确认 → 取消 → 磁盘原样', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      await _pumpSettings(tester, session);
+      final before = Map<String, Object>.from(store.disk);
+
+      await tester.tap(find.text('清空全部数据'));
+      await tester.pumpAndSettle();
+      expect(find.text('要清空全部数据吗？'), findsOneWidget);
+      expect(find.textContaining('物品、账目、待办、体重记录、模型密钥与临时状态'), findsOneWidget);
+
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+
+      expect(store.disk, before, reason: '**取消 = 无任何数据变更**（AUX-AC-07）');
+      expect(store.has(_lsKey), isTrue);
+      expect(store.has(_aiKey), isTrue, reason: '密钥也还在');
+    });
+  });
+
+  group('D3 模块级清空 → 取消 = 全保留（AUX-AC-14）', () {
+    testWidgets('清空物品 → 强确认 → 取消 → 磁盘原样', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      await _pumpSettings(tester, session);
+      final before = Map<String, Object>.from(store.disk);
+
+      await tester.tap(find.text('清空物品'));
+      await tester.pumpAndSettle();
+      expect(find.text('要清空物品吗？'), findsOneWidget);
+      expect(find.textContaining('不会被清掉：账目、待办、体重数据与密钥'), findsOneWidget);
+
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+
+      expect(store.disk, before, reason: '**取消则全保留**');
+    });
+  });
+
+  group('D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06）', () {
+    testWidgets('确认 → 主键 / 偏好 / 待办 / 密钥 / 损坏副本 / journal 全清', (tester) async {
+      final store = _seededStore();
+      store.seed('shelf-life-manager-v1_corrupted', '{ 坏副本');
+      final session = await _buildSession(store);
+      await _pumpSettings(tester, session);
+
+      await tester.tap(find.text('清空全部数据'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
+      await tester.pumpAndSettle();
+
+      expect(store.has(_lsKey), isFalse, reason: '主键清空');
+      expect(store.has(_prefsKey), isFalse, reason: '偏好 / 临时态清空');
+      expect(store.has(_todoKey), isFalse, reason: '待办清空');
+      expect(store.has(_aiKey), isFalse, reason: '**密钥清除**');
+      expect(store.has('shelf-life-manager-v1_corrupted'), isFalse,
+          reason: '损坏副本一起删（隐私承诺）');
+      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
+          reason: 'journal 也删了（删 journal = 提交）');
+    });
+
+    testWidgets('清空全部 → **密钥内存缓存也同步清掉**（F9 · 不留雷）', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      final keyStore = FileKeyStore(rawStore: store);
+      await keyStore.load();
+      expect(keyStore.currentKey, 'sk-secret', reason: '缓存里有密钥');
+
+      final ops = DataOps(session: session, keyStore: keyStore);
+      final outcome = await ops.clearAll();
+      expect(outcome.ok, isTrue);
+      expect(store.has(_aiKey), isFalse, reason: '盘上密钥已删');
+      expect(keyStore.currentKey, isNull,
+          reason: '**内存缓存也清掉**（否则界面还显示掩码 = 「清空了却还像配着」）');
+    });
+  });
+}

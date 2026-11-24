@@ -569,6 +569,138 @@
         "hasDefaultTool": false
       },
       "kind": "boundary"
+    },
+    {
+      "id": "storage/clearJournal#1",
+      "input": {
+        "scenario": "normal"
+      },
+      "output": {
+        "ok": true,
+        "mainDeleted": true,
+        "status": "cleared",
+        "reason": "",
+        "failures": [],
+        "recoveryRequired": false,
+        "remainingKeys": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/clearJournal#2",
+      "input": {
+        "scenario": "mainRemoveFail"
+      },
+      "output": {
+        "ok": false,
+        "mainDeleted": false,
+        "status": "failed",
+        "reason": "deleteFailed",
+        "failures": [
+          "shelf-life-manager-v1"
+        ],
+        "recoveryRequired": false,
+        "remainingKeys": [
+          "shelf-life-manager-v1",
+          "shelf-life-manager-v1_aikey",
+          "shelf-life-manager-v1_corrupted",
+          "shelf-life-manager-v1_prefs",
+          "shelf-life-manager-v1_todo"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/clearJournal#3",
+      "input": {
+        "scenario": "attachedRemoveFail"
+      },
+      "output": {
+        "ok": false,
+        "mainDeleted": false,
+        "status": "failed",
+        "reason": "deleteFailed",
+        "failures": [
+          "shelf-life-manager-v1_todo"
+        ],
+        "recoveryRequired": false,
+        "remainingKeys": [
+          "shelf-life-manager-v1",
+          "shelf-life-manager-v1_aikey",
+          "shelf-life-manager-v1_corrupted",
+          "shelf-life-manager-v1_prefs",
+          "shelf-life-manager-v1_todo"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/clearJournal#4",
+      "input": {
+        "scenario": "journalWriteFail"
+      },
+      "output": {
+        "ok": false,
+        "mainDeleted": false,
+        "status": "failed",
+        "reason": "journalWriteFailed",
+        "failures": [
+          "journal"
+        ],
+        "recoveryRequired": false,
+        "remainingKeys": [
+          "shelf-life-manager-v1",
+          "shelf-life-manager-v1_aikey",
+          "shelf-life-manager-v1_corrupted",
+          "shelf-life-manager-v1_prefs",
+          "shelf-life-manager-v1_todo"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/clearJournal#5",
+      "input": {
+        "scenario": "journalRemoveFail"
+      },
+      "output": {
+        "ok": false,
+        "mainDeleted": false,
+        "status": "recoveryRequired",
+        "reason": "journalCleanupFailed",
+        "failures": [
+          "journal"
+        ],
+        "recoveryRequired": true,
+        "remainingKeys": [
+          "shelf-life-manager-v1",
+          "shelf-life-manager-v1_aikey",
+          "shelf-life-manager-v1_clear_undo",
+          "shelf-life-manager-v1_corrupted",
+          "shelf-life-manager-v1_prefs",
+          "shelf-life-manager-v1_todo"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/clearJournal#6",
+      "input": {
+        "scenario": "priorJournal"
+      },
+      "output": {
+        "ok": false,
+        "mainDeleted": false,
+        "status": "failed",
+        "reason": "restored",
+        "failures": [],
+        "recoveryRequired": false,
+        "remainingKeys": [
+          "shelf-life-manager-v1",
+          "shelf-life-manager-v1_prefs"
+        ]
+      },
+      "kind": "failure"
     }
   ]
 }

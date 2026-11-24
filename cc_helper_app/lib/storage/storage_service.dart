@@ -27,6 +27,7 @@
 // ============================================================================
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -34,6 +35,7 @@ import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import 'device_id.dart';
+import 'envelope.dart';
 import 'maintenance_gate.dart';
 import 'migrate.dart';
 import 'queue.dart';
@@ -56,25 +58,60 @@ void storageTrace(String tag, String message) {
 /// 信封里某个集合的长度（**读不出来 → -1**；探针用）。
 int _traceLen(Object? raw) => raw is List ? raw.length : -1;
 
-/// 存储键常量（与小程序一致，不新造）。
+/// 存储键常量（**与小程序一致，不新造**）。
+///
+/// ⚠️ **批 7 · D-B7-01（键名归一）**：本类原先**另抄了一份**键名字面量
+///   （与 `envelope.dart` 的 `StorageKeys` 各写一份 → 两套会漂移；
+///   批 7 逐槽核对时**真的漂了**：密钥键差了一个下划线 → 清空全部没清掉密钥）。
+///   现**全部改为引用 [StorageKeys]** → **键名只有一处真相**，
+///   本类保留只为**不破坏既有调用方**（测试与工具层按 `StorageKeys2.*` 取键）。
+///   ⚠️ 新增键一律加到 `envelope.dart` 的 [StorageKeys]，**不在这里另抄**。
 class StorageKeys2 {
   const StorageKeys2._();
 
   /// 主键。
-  static const String main = 'shelf-life-manager-v1';
+  static const String main = StorageKeys.main;
 
   /// 偏好影子键（主键整份损坏时用它把用户的关键选择救回来）。
-  static const String prefs = 'shelf-life-manager-v1_prefs';
+  static const String prefs = StorageKeys.prefsShadow;
 
   /// 损坏副本（检测到主键损坏时留一份供事后诊断）。
-  static const String corrupted = 'shelf-life-manager-v1_corrupted';
+  static const String corrupted = StorageKeys.corrupted;
 
   /// 清空 undo journal。
-  static const String clearUndo = 'shelf-life-manager-v1_clear_undo';
+  static const String clearUndo = StorageKeys.clearUndo;
 
   /// 待办独立键。
-  static const String todo = 'shelf-life-manager-v1_todo';
+  static const String todo = StorageKeys.todo;
+
+  /// 密钥键（**清空全部的第 3 槽**；与 JS `ai.KEY_STORAGE` 逐字一致）。
+  static const String aiKey = StorageKeys.aiKey;
 }
+
+/// 清空全部的**槽位表**（照搬 `storage.js` 的 `CLEAR_SLOTS`，:561-564）。
+///
+/// ⚠️ **顺序即语义**：先删主键、后删附属（**不得先删附属再删主键**）。
+/// ⚠️ **journal 键不属本表**（它是 undo 记录，不是被清的数据）。
+/// ⚠️ **对话键不属本表**（清空对话是独立动作，CHAT-AC-08）。
+class ClearSlot {
+  /// 构造槽位。
+  const ClearSlot(this.slot, this.key);
+
+  /// 槽位名（失败上报用；与 JS 的 `slot` 同名）。
+  final String slot;
+
+  /// 存储键。
+  final String key;
+}
+
+/// 清空全部的 5 个槽位（**逐槽核对过键名**；D-B7-01）。
+const List<ClearSlot> clearSlots = <ClearSlot>[
+  ClearSlot('main', StorageKeys.main),
+  ClearSlot('prefs', StorageKeys.prefsShadow),
+  ClearSlot('aiKey', StorageKeys.aiKey),
+  ClearSlot('todo', StorageKeys.todo),
+  ClearSlot('corrupted', StorageKeys.corrupted),
+];
 
 /// 提醒阈值的合法闭集（只有这四个值合法）。
 const List<int> storageThresholdSet = <int>[3, 7, 15, 30];
@@ -454,12 +491,84 @@ class StorageService {
   ///
   /// [recoverCorrupted] 为真时走**受保护恢复**（留损坏副本 → 重置落盘 → 沿用影子键
   /// 里的既有 deviceId 与隐私偏好）。
+  ///
+  /// ⚠️ **D-221 启动恢复优先**（批 7）：进来先看**有没有未完成的清空**
+  ///   （journal 键）→ 有就**先按 journal 还原**（恢复优先于一切用户操作；
+  ///   恢复是**消费** journal，不重复弹确认）→ 再读盘。
+  ///   没有 journal 时这一步是 **no-op**（不多读一次盘）。
   Future<StorageReadState> load({bool recoverCorrupted = false}) async {
+    // ⚠️ **批 7 · F3：旧键名密钥文件的一次性迁移**（先于一切读盘）。
+    //   键名归一（D-B7-01）后，升级设备上旧名文件仍存着**用户已配的密钥明文** →
+    //   启动时把它**改名迁移**到新名（**保住密钥**，优于删除）。
+    await _migrateLegacyAiKey();
+    // ⚠️ **先恢复未完成的清空**（journal 存在才动；没有则完全不打扰）。
+    final pending = await _recoverPendingOnInit();
+    if (pending != null) {
+      final restored = _restoredReadState;
+      if (restored != null) {
+        if (restored.state == 'corrupted' && recoverCorrupted) {
+          return _recoverCorrupted(restored);
+        }
+        return restored;
+      }
+      // ⚠️ **恢复没成功** → 如实返回读不出来态（不假装正常空库）。
+      return _readFailure('ioError');
+    }
     final res = await _loadNow();
     if (res.state == 'corrupted' && recoverCorrupted) {
       return _recoverCorrupted(res);
     }
     return res;
+  }
+
+  /// **旧键名密钥文件的一次性迁移**（批 7 · F3）。
+  ///
+  /// ⚠️ **为什么需要**：键名归一（D-B7-01）后，新键名与旧键名**不是同一个文件**
+  ///   → 升级设备上「用户已配的密钥」还躺在**旧名文件**里（明文）。
+  ///   若只删旧名 → **用户密钥丢失**（要重新配）；若不处理 → 旧名文件**永久残留**
+  ///   （清空全部也删不到它，因为它不在 5 槽表里）。
+  ///   → **改名迁移**：旧名在、新名不在 → 把值写到新名 → 删旧名。
+  ///
+  /// ⚠️ **数据安全（等价于原子改名）**：
+  ///   · 新名**先**原子落盘（`RawStore.write` = temp + rename）→ 旧名**后**删；
+  ///   · 中途崩溃 → **两名都在** → 下次启动走「新名已在」分支 → **只删旧名**；
+  ///   · **用户密钥任何时刻都不会丢**（最坏情况是两份都在，下一次启动收敛成一份）。
+  /// ⚠️ **新名已在** → 旧名是**残留**（迁移已完成过 / 上次崩在中途）→ **删掉旧名**。
+  /// ⚠️ **写失败** → **旧名原样保留**（不丢密钥；下次启动再试）。
+  Future<void> _migrateLegacyAiKey() async {
+    final legacy = await rawStore.read(StorageKeys.aiKeyLegacy);
+    if (legacy.state != RawReadState.present) return;
+    final current = await rawStore.read(StorageKeys.aiKey);
+    if (current.state == RawReadState.present) {
+      // 新名已在 → 旧名是残留 → 删掉（**不覆盖新名**：新名才是当前真相）。
+      await rawStore.remove(StorageKeys.aiKeyLegacy);
+      storageTrace('P1', 'migrateLegacyAiKey: 新名已在 → 删旧名残留');
+      return;
+    }
+    if (legacy.value == null) {
+      await rawStore.remove(StorageKeys.aiKeyLegacy);
+      return;
+    }
+    final ok = await rawStore.write(StorageKeys.aiKey, legacy.value as Object);
+    if (!ok) {
+      // ⚠️ **写失败 → 旧名原样保留**（宁可多留一份，也不丢用户密钥）。
+      storageTrace('P1', 'migrateLegacyAiKey: 写新名失败 → 旧名保留');
+      return;
+    }
+    await rawStore.remove(StorageKeys.aiKeyLegacy);
+    storageTrace('P1', 'migrateLegacyAiKey: 已迁移到新名');
+  }
+
+  /// 启动期的**待恢复清空**检查（**只在初始化路径调用**）。
+  ///
+  /// ⚠️ **没有 journal → 返回 null**（no-op，不多读盘）。
+  /// ⚠️ 恢复失败 → **如实进入待恢复态**（gate 关 → 不可写）。
+  Future<StorageClearResult?> _recoverPendingOnInit() async {
+    final log = await rawStore.read(StorageKeys.clearUndo);
+    if (log.state == RawReadState.absent) return null;
+    final result = await _recoverNow();
+    lastRecovery = result;
+    return result;
   }
 
   /// 读盘的内部实现（**不走队列**；只在**队列临界区内**调用）。
@@ -812,6 +921,22 @@ class StorageService {
   ///   队列排空（**在途写先完整落盘 / 回滚**）后才删键 + 换库。
   /// ⚠️ **失败语义不变**：删附属失败 → 已删槽位还原 + `recoveryRequired`；
   ///   快照读失败 / 删主键失败 → `gate.open()` + 如实报失败。
+  ///
+  /// 【D-221 · 持久 undo journal（批 7；逐条移植 `storage.js` 的 `clearAll`）】
+  ///   ① **入口先读 journal 键** → prior 存在 → `recoverNow()`
+  ///      （**恢复优先于一切用户操作**；恢复是**消费** journal，不重复弹确认）；
+  ///   ② **快照 5 槽**（main / prefs / aiKey / todo / corrupted —— 逐槽核对键名）；
+  ///   ③ journal = `{version:1, kind:"clearAllUndo", operationId, createdAt, entries}`
+  ///      —— **不可变完整**；序列化往返校验失败 → `snapshotUnsupported`；
+  ///   ④ **写 journal → 读回验证**：读回 ABSENT → `journalWriteFailed`；
+  ///      读回不一致 → pending `recoveryRequired/journalVerifyFailed`；
+  ///      写失败 → 按 journal 回滚；
+  ///   ⑤ **先删主键后删附属**；任一失败 → 按 journal **回滚**；
+  ///   ⑥ **删 journal = 提交**；journal 删除 IO_ERROR → pending
+  ///      `outcomeUnknown/commitUnconfirmed`；journal 仍在 → 按 journal 回滚。
+  ///
+  /// ⚠️ **全程保持批 5 的队列纪律**：整个协议在**同一个队列临界体**里；
+  ///   临界体内**不排队**（只做原始 IO 与 `setDB`）→ **不死锁**（纪律 ⑤）。
   Future<StorageClearResult> clearAll() async {
     if (!gate.isOpen) {
       return StorageClearResult(
@@ -827,25 +952,30 @@ class StorageService {
     return queue.submit<StorageClearResult>(_clearAllInQueue);
   }
 
-  /// 清空全部的**队列临界体**（D-B4-01）。
+  /// 清空全部的**队列临界体**（D-B4-01 + D-221 协议整体）。
   ///
-  /// ⚠️ **必须整段在同一个队列任务里**：快照 → 删主键 → 删附属 → 换库，
-  ///   中间**不能让在途写插进来**（否则主键删完又被写回来 → 数据"复活"）。
+  /// ⚠️ **必须整段在同一个队列任务里**：快照 → 写 journal → 删键 → 删 journal
+  ///   → 换库，中间**不能让在途写插进来**（否则主键删完又被写回来 → 数据"复活"）。
   /// ⚠️ **临界体内不再排新任务**（队列纪律 ⑤）：本段只做原始 IO 与
   ///   `setDB`（都不排队）→ **不死锁**。
   Future<StorageClearResult> _clearAllInQueue() async {
-    // 快照各槽位（**只删主键成功后才删附属**）。
-    final slots = <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted'];
-    final keys = <String>[
-      StorageKeys2.main,
-      StorageKeys2.prefs,
-      'shelf-life-manager-v1_aikey',
-      StorageKeys2.todo,
-      StorageKeys2.corrupted,
-    ];
+    // ── ① 入口先读 journal 键 → prior 存在 → 先恢复 ───────────────────
+    // ⚠️ **JS 口径**：`prior.state !== ABSENT`（**含 IO_ERROR**）→ 一律走
+    //   `recoverNow()` —— 由**重读**判定到底有没有 journal（读不出来不猜）。
+    //   → 与 JS 逐字一致（批 7 · F11 补用例时发现的口径差）：
+    //     · prior = IO_ERROR → `_recoverNow()` 重读 →
+    //       仍读不出来 → `journalReadFailed`（`_unresolved=='commit'` 时为
+    //       `outcomeUnknown`）；重读=ABSENT 且未决=commit → `clearUnconfirmed`。
+    final prior = await rawStore.read(StorageKeys.clearUndo);
+    if (prior.state != RawReadState.absent) {
+      // ⚠️ **恢复优先于一切用户操作**（本次「清空」请求被 journal 消费掉）。
+      return _recoverNow();
+    }
+
+    // ── ② 快照 5 槽（**只删主键成功后才删附属**）────────────────────────
     final entries = <Map<String, dynamic>>[];
-    for (var i = 0; i < slots.length; i++) {
-      final read = await rawStore.read(keys[i]);
+    for (final target in clearSlots) {
+      final read = await rawStore.read(target.key);
       if (read.state == RawReadState.ioError) {
         gate.open();
         return StorageClearResult(
@@ -853,55 +983,305 @@ class StorageService {
           mainDeleted: false,
           status: 'failed',
           reason: 'snapshotReadFailed',
-          failures: <String>[slots[i]],
+          failures: <String>[target.slot],
         );
       }
       entries.add(read.state == RawReadState.present
-          ? <String, dynamic>{'slot': slots[i], 'present': true, 'value': read.value}
-          : <String, dynamic>{'slot': slots[i], 'present': false});
+          ? <String, dynamic>{'slot': target.slot, 'present': true, 'value': read.value}
+          : <String, dynamic>{'slot': target.slot, 'present': false});
     }
 
-    // ⚠️ **先删主键**（主键删失败 → 附属键都还在，不得先删附属再删主键）。
-    final mainRemoved = await rawStore.remove(keys[0]);
-    if (!mainRemoved) {
+    // ── ③ 构造 journal（不可变完整）+ 序列化往返校验 ───────────────────
+    final journal = _buildClearJournal(entries);
+    final String serialized;
+    try {
+      serialized = jsonEncode(journal);
+      if (decodeClearJournal(journal) == null) {
+        throw const FormatException('journal 往返校验不通过');
+      }
+      if (!sameRaw(jsonDecode(serialized), journal)) {
+        throw const FormatException('journal 序列化后内容不一致');
+      }
+    } on Object {
       gate.open();
-      return StorageClearResult(
+      return const StorageClearResult(
         ok: false,
         mainDeleted: false,
         status: 'failed',
-        reason: 'deleteFailed',
-        // ⚠️ **删除失败记的是键名**（照搬 JS 的 `restoreJournal(..., [target.key])`）；
-        //   快照读失败才记**槽位名**（JS：`[target.slot]`）。
-        failures: <String>[keys[0]],
+        reason: 'snapshotUnsupported',
       );
     }
-    final failures = <String>[];
-    final removedSlots = <int>[];
-    for (var i = 1; i < slots.length; i++) {
-      final removed = await rawStore.remove(keys[i]);
-      if (!removed) {
-        // ⚠️ **首个失败即停止**（不得继续删后面的附属键），
-        //   并把**已删的槽位还原**（照搬 `restoreJournal` 的回滚）。
-        // ⚠️ **failures 记的是键名**（照搬 JS 的 `restoreJournal(..., [target.key])`）。
-        failures.add(keys[i]);
-        for (final idx in removedSlots.reversed) {
-          final entry = entries[idx];
-          if (entry['present'] == true) {
-            await rawStore.write(keys[idx], entry['value'] as Object);
-          }
-        }
-        gate.setPhase(MaintenancePhase.recoveryRequired);
-        return StorageClearResult(
-          ok: false,
-          mainDeleted: false,
-          status: 'failed',
-          reason: 'deleteFailed',
-          failures: failures,
-        );
-      }
-      removedSlots.add(i);
+
+    // ── ④ 写 journal → 读回验证 ────────────────────────────────────────
+    _rememberClearJournal(journal);
+    _unresolved = 'prepare';
+    gate.setPhase(MaintenancePhase.preparing);
+    final written = await rawStore.write(StorageKeys.clearUndo, serialized);
+    final verified = await rawStore.read(StorageKeys.clearUndo);
+    if (verified.state == RawReadState.absent) {
+      // 写没落盘 → **如实报失败**（磁盘原样保留）。
+      _unresolved = '';
+      gate.open();
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'journalWriteFailed',
+        failures: <String>['journal'],
+      );
+    }
+    if (verified.state != RawReadState.present || !sameRaw(verified.value, serialized)) {
+      // 读回不一致 → **待恢复**（不猜、不继续删）。
+      gate.setPhase(MaintenancePhase.recoveryRequired);
+      return _pending('recoveryRequired', 'journalVerifyFailed', <String>['journal']);
+    }
+    if (!written) {
+      // 写失败（但读回看着对）→ **按 journal 回滚**（JS 同款分支）。
+      return _restoreClearJournal(journal, 'journalWriteFailed', <String>['journal']);
     }
 
+    // ── ⑤ 先删主键 → 再删附属（任一失败 → 按 journal 回滚）──────────────
+    gate.setPhase(MaintenancePhase.deleting);
+    for (final target in clearSlots) {
+      final state = await _removeForClear(target.key);
+      if (state != RawReadState.absent) {
+        // ⚠️ **failures 记的是键名**（照搬 JS 的 `restoreJournal(..., [target.key])`）；
+        //   快照读失败才记**槽位名**（JS：`[target.slot]`）。
+        return _restoreClearJournal(journal, 'deleteFailed', <String>[target.key]);
+      }
+    }
+
+    // ── ⑥ 删 journal = 提交 ─────────────────────────────────────────────
+    gate.setPhase(MaintenancePhase.committing);
+    _unresolved = 'commit';
+    final removed = await _removeForClear(StorageKeys.clearUndo);
+    if (removed == RawReadState.ioError) {
+      // 提交结果**不可确认** → pending（**不谎报清空成功**）。
+      gate.setPhase(MaintenancePhase.outcomeUnknown);
+      return _pending('outcomeUnknown', 'commitUnconfirmed', <String>['journal']);
+    }
+    if (removed == RawReadState.present) {
+      // journal 还在 → **按 journal 回滚**（清空没提交 → 还原数据）。
+      return _restoreClearJournal(journal, 'journalDeleteFailed', <String>['journal']);
+    }
+    return await _finishCleared();
+  }
+
+  /// 构造 journal（**不可变完整**；照搬 JS 的 journal 结构）。
+  Map<String, dynamic> _buildClearJournal(List<Map<String, dynamic>> entries) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return <String, dynamic>{
+      'version': 1,
+      'kind': 'clearAllUndo',
+      'operationId': 'clear-$now-${_journalNonce()}',
+      'createdAt': now,
+      'entries': entries,
+    };
+  }
+
+  /// journal 的随机后缀（**`Random.secure`**；批 7 · F10）。
+  ///
+  /// ⚠️ **为什么不用时钟派生**（旧实现）：`microsecondsSinceEpoch ^ identityHashCode`
+  ///   是**可预测**的（进程启动时刻 + 对象地址）→ journal 的 `operationId`
+  ///   不具备唯一性保证（同毫秒同地址可能撞）。
+  ///   → 改用 **`Random.secure()`**（内核熵源）→ 跨进程不撞、不可预测。
+  ///   ⚠️ 形状仍照搬 JS（十六进制串）；JS 的 `Math.random()` 非密码学安全，
+  ///   Android 侧**加严**不构成口径冲突（该字段不参与任何逐值对照）。
+  String _journalNonce() {
+    return _secureRandom.nextInt(1 << 32).toRadixString(16);
+  }
+
+  /// 强随机源（**进程级单例**；只在生成 `operationId` 时用）。
+  static final Random _secureRandom = Random.secure();
+
+  /// 解码并校验 journal（**照搬 JS 的 `decodeJournal`；不合格一律 null**）。
+  ///
+  /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
+  static Map<String, dynamic>? decodeClearJournal(Object? raw) {
+    Object? journal;
+    try {
+      journal = raw is String ? jsonDecode(raw) : raw;
+    } on Object {
+      return null;
+    }
+    if (journal is! Map) return null;
+    if (journal['version'] != 1) return null;
+    if (journal['kind'] != 'clearAllUndo') return null;
+    final operationId = journal['operationId'];
+    if (operationId is! String || operationId.isEmpty) return null;
+    final createdAt = journal['createdAt'];
+    if (createdAt is! num || !createdAt.isFinite) return null;
+    final entries = journal['entries'];
+    if (entries is! List || entries.length != clearSlots.length) return null;
+    for (var i = 0; i < clearSlots.length; i++) {
+      final entry = entries[i];
+      if (entry is! Map) return null;
+      if (entry['slot'] != clearSlots[i].slot) return null;
+      final present = entry['present'];
+      if (present is! bool) return null;
+      // ⚠️ **`value` 的存在性必须与 `present` 一致**（JS 同款：缺 value 即不合格）。
+      if (entry.containsKey('value') != present) return null;
+    }
+    // ⚠️ **往返一致**：序列化不得改变内容（JS 的 `sameRaw(journal, JSON.parse(...))`）。
+    try {
+      if (!sameRaw(jsonDecode(jsonEncode(journal)), journal)) return null;
+    } on Object {
+      return null;
+    }
+    return Map<String, dynamic>.from(journal);
+  }
+
+  /// 记住 journal 里的**已确认读视图**（照搬 JS 的 `rememberJournal`）。
+  void _rememberClearJournal(Map<String, dynamic> journal) {
+    final entries = journal['entries'];
+    if (entries is! List) return;
+    for (var i = 0; i < entries.length && i < clearSlots.length; i++) {
+      final entry = entries[i];
+      if (entry is! Map) continue;
+      final present = entry['present'] == true;
+      gate.remember(
+        clearSlots[i].key,
+        present
+            ? <String, Object?>{'state': 'present', 'raw': entry['value']}
+            : <String, Object?>{'state': 'absent'},
+      );
+    }
+  }
+
+  /// 读回值是否与 journal 条目**一致**（照搬 JS 的 `matchesEntry`）。
+  static bool _matchesClearEntry(RawRead read, Map<String, dynamic> entry) {
+    if (entry['present'] == true) {
+      return read.state == RawReadState.present && sameRaw(read.value, entry['value']);
+    }
+    return read.state == RawReadState.absent;
+  }
+
+  /// 删一个键并回报**三态**（照搬 JS 的 `removeForClear`）。
+  Future<RawReadState> _removeForClear(String key) async {
+    final state = await rawStore.removeState(key);
+    if (state != RawReadState.absent) {
+      storageTrace('P1', 'removeForClear key=$key state=${state.name}');
+    }
+    return state;
+  }
+
+  /// 按 journal **回滚**（照搬 JS 的 `restoreJournal`）。
+  Future<StorageClearResult> _restoreClearJournal(
+    Map<String, dynamic> journal,
+    String reason,
+    List<String> failures,
+  ) async {
+    gate.setPhase(MaintenancePhase.rollingBack);
+    _rememberClearJournal(journal);
+    _unresolved = 'rollback';
+    final entries = journal['entries'];
+    if (entries is! List) {
+      gate.setPhase(MaintenancePhase.recoveryRequired);
+      return _pending('recoveryRequired', 'restoreFailed', <String>['journal']);
+    }
+    for (var i = 0; i < clearSlots.length; i++) {
+      final entry = entries[i];
+      if (entry is! Map) {
+        gate.setPhase(MaintenancePhase.recoveryRequired);
+        return _pending('recoveryRequired', 'restoreFailed', <String>[clearSlots[i].slot]);
+      }
+      final key = clearSlots[i].key;
+      var read = await rawStore.read(key);
+      if (!_matchesClearEntry(read, Map<String, dynamic>.from(entry))) {
+        // ⚠️ **「报失败的写」也可能真落盘了** → 只由**读回**决定等价性。
+        if (entry['present'] == true) {
+          await rawStore.write(key, entry['value'] as Object);
+        } else {
+          await _removeForClear(key);
+        }
+        read = await rawStore.read(key);
+      }
+      if (!_matchesClearEntry(read, Map<String, dynamic>.from(entry))) {
+        gate.setPhase(MaintenancePhase.recoveryRequired);
+        return _pending('recoveryRequired', 'restoreFailed', <String>[clearSlots[i].slot]);
+      }
+    }
+    // 槽位都还原了 → **journal 也必须删掉**（否则下次启动又来一次还原）。
+    final removed = await _removeForClear(StorageKeys.clearUndo);
+    if (removed != RawReadState.absent) {
+      gate.setPhase(MaintenancePhase.recoveryRequired);
+      return _pending('recoveryRequired', 'journalCleanupFailed', <String>['journal']);
+    }
+    return _finishRestored(reason, failures);
+  }
+
+  /// **立刻恢复**未完成的清空（照搬 JS 的 `recoverNow`）。
+  Future<StorageClearResult> _recoverNow() async {
+    final log = await rawStore.read(StorageKeys.clearUndo);
+    if (log.state == RawReadState.ioError) {
+      final status = _unresolved == 'commit' ? 'outcomeUnknown' : 'recoveryRequired';
+      gate.setPhase(_unresolved == 'commit'
+          ? MaintenancePhase.outcomeUnknown
+          : MaintenancePhase.recoveryRequired);
+      return _pending(status, 'journalReadFailed', <String>['journal']);
+    }
+    if (log.state == RawReadState.present) {
+      final journal = decodeClearJournal(log.value);
+      if (journal == null) {
+        gate.setPhase(MaintenancePhase.recoveryRequired);
+        return _pending('recoveryRequired', 'journalInvalid', <String>['journal']);
+      }
+      return _restoreClearJournal(journal, '', <String>[]);
+    }
+    if (_unresolved == 'commit') {
+      // 提交结果未知 → **逐槽核实**（只有槽位都真的没了才算清空完成）。
+      for (final target in clearSlots) {
+        final read = await rawStore.read(target.key);
+        if (read.state != RawReadState.absent) {
+          gate.setPhase(MaintenancePhase.outcomeUnknown);
+          return _pending('outcomeUnknown', 'clearUnconfirmed', <String>[target.slot]);
+        }
+      }
+      return await _finishCleared();
+    }
+    if (_unresolved == 'rollback') {
+      return _finishRestored('', <String>[]);
+    }
+    _unresolved = '';
+    gate.open();
+    return const StorageClearResult(
+      ok: false,
+      mainDeleted: false,
+      status: 'failed',
+      reason: 'noPendingClear',
+    );
+  }
+
+  /// 最近一次**启动恢复**的结果（**如实上报**；null = 没有待恢复的清空）。
+  StorageClearResult? lastRecovery;
+
+  /// 还原完成（照搬 JS 的 `finishRestored`）：**重读盘** → 恢复读资格 → 开放 gate。
+  Future<StorageClearResult> _finishRestored(String reason, List<String> failures) async {
+    // ⚠️ **重读盘**（真实读回，不靠内存猜）→ 读资格按真实盘面刷新。
+    final res = await _loadNow();
+    _restoredReadState = res;
+    if (res.state != 'ok' && res.state != 'empty') {
+      gate.setPhase(MaintenancePhase.recoveryRequired);
+      return _pending('recoveryRequired', 'restoreReadFailed', <String>['main', 'prefs']);
+    }
+    _unresolved = '';
+    gate.open();
+    return StorageClearResult(
+      ok: false,
+      mainDeleted: false,
+      status: 'failed',
+      reason: reason.isEmpty ? 'restored' : reason,
+      failures: failures,
+    );
+  }
+
+  /// 清空完成（照搬 JS 的 `finishCleared`）：换库 + 归零临时态 + 开放 gate。
+  ///
+  /// ⚠️ **批 7 · F3 防御纵深**：清空全部时**顺带删掉旧键名的密钥文件**
+  ///   （它不在 5 槽表里 —— 槽位表要与 JS `CLEAR_SLOTS` 逐字一致）→
+  ///   正常路径下启动迁移已把它迁走；这里兜住「迁移写失败」的残留
+  ///   → **清空全部 = 密钥真的没了**（不留明文残留）。
+  Future<StorageClearResult> _finishCleared() async {
     // 重置库（**items 归零，默认分类保留** → 清空后应用仍可用）。
     final db = getDB() ?? coreDefaults();
     final cleared = <String, dynamic>{
@@ -928,6 +1308,12 @@ class StorageService {
     favHintOff = false;
     _readState = 'empty';
     _moduleErrors = <String, String>{};
+    for (final target in clearSlots) {
+      gate.remember(target.key, <String, Object?>{'state': 'absent'});
+    }
+    _unresolved = '';
+    // ⚠️ 旧键名残留清理（best-effort；失败不改变清空结论）。
+    await rawStore.remove(StorageKeys.aiKeyLegacy);
     gate.open();
     return const StorageClearResult(
       ok: true,
@@ -936,6 +1322,24 @@ class StorageService {
       reason: '',
     );
   }
+
+  /// 待恢复结果（**如实上报**；不谎报清空完成）。
+  StorageClearResult _pending(String status, String reason, List<String> failures) {
+    return StorageClearResult(
+      ok: false,
+      mainDeleted: false,
+      status: status,
+      reason: reason,
+      failures: failures,
+      recoveryRequired: true,
+    );
+  }
+
+  /// 未完成清空的**未决标记**（`''` / `prepare` / `commit` / `rollback`）。
+  String _unresolved = '';
+
+  /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
+  StorageReadState? _restoredReadState;
 
   /// 导出 12 键备份（**todo 读失败 → 整体导出失败**）。
   ///
@@ -983,6 +1387,99 @@ class StorageService {
         todoState: todoRes.state,
       );
     });
+  }
+
+  // ── 模块级清空（C-8 `DataClear.clearModule` 的 storage 层实装）────────────
+
+  /// 清空主信封里的**一个列表**（模块级清空；**只清自己那一个域**）。
+  ///
+  /// ⚠️ **隔离性（AUX-AC-14）**：只把 `db[key]` 置空 → **其余模块的数据原样保留**；
+  ///   密钥键、对话键、待办键**都不碰**。
+  /// ⚠️ **不写 clearAll 的 journal**（JS 无模块级 journal；作用域 = 单键）：
+  ///   失败即**原样保留**（快照回滚）+ 如实报错。
+  /// ⚠️ **事务纪律**：走 `commit`（快照式回滚 + 原子落盘）→ 失败**不假报成功**。
+  ///
+  /// [key] = 主信封里的列表键（`items` / `weights` / `ledgerEntries`）。
+  Future<StorageClearResult> clearEnvelopeCollection(String key) async {
+    if (!canWrite) {
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'notWritable',
+      );
+    }
+    var removed = 0;
+    final ok = await commit(() async {
+      final db = getDB();
+      if (db == null) return false;
+      final list = db[key];
+      removed = list is List ? list.length : 0;
+      db[key] = <dynamic>[];
+      return save(db, quiet: true);
+    });
+    if (!ok) {
+      // ⚠️ **失败 → 原样保留**（commit 已做快照回滚）+ 如实报错。
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'saveFailed',
+      );
+    }
+    return StorageClearResult(
+      ok: true,
+      mainDeleted: false,
+      status: 'cleared',
+      reason: '',
+      reportCount: removed,
+    );
+  }
+
+  /// 清空**已完成的待办**（模块级清空；**只动待办那一个键**）。
+  ///
+  /// ⚠️ **隔离性**：未完成的待办、账目、物品、体重与密钥**都不受影响**。
+  /// ⚠️ **不写 clearAll 的 journal**（同 [clearEnvelopeCollection]）。
+  Future<StorageClearResult> clearCompletedTodos() async {
+    final res = await todoStore.loadState();
+    if (TodoStore.isReadError(res.state)) {
+      // ⚠️ **读不出来 → 不写**（不得拿空数组冒充「已清空」）。
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'readFailed',
+      );
+    }
+    final before = res.tasks.length;
+    final next = todoClearDone(res.tasks);
+    final removed = before - next.length;
+    if (removed == 0) {
+      // ⚠️ **没有已完成待办 = 合法空态**（不是失败）。
+      return const StorageClearResult(
+        ok: true,
+        mainDeleted: false,
+        status: 'cleared',
+        reason: '',
+        reportCount: 0,
+      );
+    }
+    final written = await todoStore.mutate((List<TodoTask> _) => next);
+    if (written['ok'] != true) {
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'saveFailed',
+      );
+    }
+    return StorageClearResult(
+      ok: true,
+      mainDeleted: false,
+      status: 'cleared',
+      reason: '',
+      reportCount: removed,
+    );
   }
 
   /// 阈值合法性（**只有四个值合法**）。

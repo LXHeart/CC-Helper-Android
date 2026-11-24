@@ -5,45 +5,34 @@
 //       + docs/android/architecture/development-plan.md §3 C-8（备份导出与清空契约）
 //       + requirements/overview.md OV-6（不可逆操作必须显式确认，确认文案写清范围）
 //
-// 【归属说明】
-//   计划 §4 批 7 的源码归属写明「`lib/settings/` 数据组行为」由 client-data-b7
-//   落。本文件是**批 3 先行落地的最小实现**（设置页八分组必须完整可用）：
-//     · 导出 = `StorageService.exportBackup()` 的**12 键信封**（**不含密钥**），
-//       通道先给**剪贴板**；系统分享 / 文件通道留批 7（AF-5 三通道）；
-//     · 清空全部 = `StorageService.clearAll()`（含密钥与临时态，undo journal
-//       机制由批 7 补齐）；
-//     · 模块级清空四行 = 账目 / 已完成待办走工具层仓储端口；物品 / 体重是
-//       **Android 新增的两项独立清空能力**（AD-010②，走查门已照准），
-//       在 storage 层补齐前**先在设置层按同一事务纪律落地**。
+// 【归属说明（批 7 · client-data-b7）】
+//   · 导出 = `StorageService.exportBackup()` 的 **12 键信封**（**不含密钥**），
+//     通道由 **C-8 `BackupExporter` 实装**（剪贴板 / `share_plus` 系统分享 /
+//     SAF 文件保存）—— 通道选择与执行都在本层，**导出本体（12 键口径）不动**；
+//   · 清空全部 = `StorageService.clearAll()`（含密钥与临时态；
+//     **持久 undo journal**，D-221 协议已落 storage 层）；
+//   · 模块级清空四行 = **storage 层实装**（`StorageService.clearEnvelopeCollection`
+//     / `clearCompletedTodos`）—— 批 3 曾在**设置层**先行落地，现已**下沉**；
+//   · ⚠️ **模块级清空不写 clearAll 的 journal**（JS 无模块级 journal；
+//     作用域 = 单键；失败即原样保留 + 如实报错）。
+//
+// 【枚举归一（批 7 · D-B7-03）】
+//   批 3 存在 `ClearScope`（设置层）与 `ModuleKey`（C-8 契约）**两套同义枚举**
+//   → 迟早漂移。现**只留 `ModuleKey` 一套**（C-8 冻结的那套），
+//   `ClearScope` **已删除**（不再有第二个清空域枚举）。
 //
 // 【纪律】
-//   · 一切写走 `StorageService.commit`（快照回滚）；**失败不假报成功**（OV-2）；
+//   · 一切写走 storage 层（快照回滚 / journal 回滚）；**失败不假报成功**（OV-2）；
 //   · 清空**只清自己那一个域**（其余模块与密钥不受影响，AUX-AC-14）；
 //   · **取消 = 什么都不做**（AUX-AC-07）。
 // ============================================================================
 
 import 'dart:convert';
 
-import '../agent/data_repositories.dart';
 import '../agent/persisted_data.dart';
-import '../core_logic/core/core.dart';
+import '../storage/backup.dart';
 import '../storage/storage_service.dart';
 import 'key_store.dart';
-
-/// 清空域（模块级清空四行）。
-enum ClearScope {
-  /// 账目。
-  ledger,
-
-  /// 已完成待办。
-  completedTodos,
-
-  /// 物品（**Android 新增独立清空能力**，AD-010②）。
-  items,
-
-  /// 体重记录（**Android 新增独立清空能力**，AD-010②）。
-  weights,
-}
 
 /// 清空结果（**如实上报**，不谎报完成）。
 class ClearOutcome {
@@ -89,6 +78,16 @@ class DataOps {
   /// 存储编排层。
   StorageService get storage => session.service;
 
+  /// 导出器（**C-8 三通道实装**；剪贴板 / 系统分享 / SAF 文件保存）。
+  StorageBackupExporter get exporter => StorageBackupExporter(service: storage);
+
+  /// 清空器（**C-8 `DataClear` 实装**；模块级四行 + 清空全部）。
+  ///
+  /// ⚠️ **批 7 · F9**：注入 [keyStore.clear] 作回调 → **清空全部后同步密钥内存缓存**
+  ///   （盘上删了密钥、内存里还留着明文 → 界面仍显示掩码 = 「清空了却还像配着」）。
+  StorageDataClear get clearer =>
+      StorageDataClear(service: storage, onCleared: keyStore.clear);
+
   /// 导出 12 键备份（**不含密钥**；todo 读失败 → 整体失败）。
   Future<ExportOutcome> exportBackup() async {
     final result = await storage.exportBackup();
@@ -99,51 +98,30 @@ class DataOps {
   }
 
   /// 清空全部数据（**含密钥与临时态**；AUX-AC-06）。
+  ///
+  /// ⚠️ **走 C-8 适配器**（`clearer.clearAll()`）→ 密钥内存缓存的同步在适配器里
+  ///   （F9）→ **不再有绕过缓存同步的路径**。
   Future<ClearOutcome> clearAll() async {
-    final result = await storage.clearAll();
+    final result = await clearer.clearAllDetailed();
     if (!result.ok) {
       return ClearOutcome(ok: false, reason: _clearReason(result.status, result.reason));
     }
-    // ⚠️ `clearAll` 已删掉密钥文件；这里同步**内存缓存**，免得界面还显示掩码。
-    await keyStore.clear();
     return const ClearOutcome(ok: true, removed: null);
   }
 
   /// 模块级清空（**只清自己那一个域**；AUX-AC-14）。
-  Future<ClearOutcome> clearModule(ClearScope scope) async {
-    switch (scope) {
-      case ClearScope.ledger:
-        try {
-          await PersistedLedgerRepository(session: session).clear();
-          return const ClearOutcome(ok: true);
-        } on ToolWriteException catch (error) {
-          return ClearOutcome(ok: false, reason: error.reason);
-        }
-      case ClearScope.completedTodos:
-        try {
-          final removed = await PersistedTodoRepository(session: session).clearCompleted();
-          return ClearOutcome(ok: true, removed: removed);
-        } on ToolWriteException catch (error) {
-          return ClearOutcome(ok: false, reason: error.reason);
-        }
-      case ClearScope.items:
-        return _clearEnvelopeList('items');
-      case ClearScope.weights:
-        return _clearEnvelopeList('weights');
+  ///
+  /// ⚠️ **调用 storage 层**（不再走工具层仓储端口）——模块级清空的事务 /
+  ///   回滚纪律**只有一处实现**（`StorageService.clearEnvelopeCollection` /
+  ///   `clearCompletedTodos`）。
+  /// ⚠️ **分派也只一处**（批 7 · F10）：`dispatchModuleClear` 是**唯一**的
+  ///   `ModuleKey → 存储动作` 映射（C-8 适配器与设置层共用 → 禁两套漂移）。
+  Future<ClearOutcome> clearModule(ModuleKey module) async {
+    final result = await dispatchModuleClear(storage, module);
+    if (!result.ok) {
+      return ClearOutcome(ok: false, reason: _moduleClearReason(result.reason));
     }
-  }
-
-  /// 清空主信封里的一个列表（**物品 / 体重**：Android 新增能力）。
-  Future<ClearOutcome> _clearEnvelopeList(String key) async {
-    final service = storage;
-    final ok = await service.commit(() async {
-      final db = getDB();
-      if (db == null) return false;
-      db[key] = <dynamic>[];
-      return service.save(db, quiet: true);
-    });
-    if (!ok) return const ClearOutcome(ok: false, reason: '保存失败，请重试');
-    return const ClearOutcome(ok: true);
+    return ClearOutcome(ok: true, removed: result.reportCount);
   }
 
   /// 导出失败原因（**可读中文，不回显内部报文**）。
@@ -160,17 +138,35 @@ class DataOps {
     }
   }
 
-  /// 清空失败原因（**可读中文**）。
+  /// 清空全部失败原因（**可读中文**）。
   static String _clearReason(String status, String reason) {
     switch (status) {
       case 'busy':
         return '正在维护数据，请稍后再试。';
       case 'recoveryRequired':
         return '数据处于待恢复状态，这次清空没完成。';
+      case 'outcomeUnknown':
+        return '这次清空的结果没能确认，请打开应用重试一次。';
       case 'failed':
         return '清空没完成（$reason）。';
       default:
         return '清空没完成。';
+    }
+  }
+
+  /// 模块级清空失败原因（**可读中文**；**不谎报完成**）。
+  static String _moduleClearReason(String? reason) {
+    switch (reason) {
+      case 'notWritable':
+        return '数据现在写不进去（读不出来或正在维护），这次没清。';
+      case 'readFailed':
+        return '待办数据读不出来，这次没清。';
+      case 'saveFailed':
+        return '这次没清成，数据原样保留（保存失败）。';
+      case null:
+        return '这次没清成，数据原样保留。';
+      default:
+        return '这次没清成，数据原样保留（$reason）。';
     }
   }
 }

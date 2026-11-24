@@ -93,6 +93,28 @@ Map<String, Object> _seedDisk() {
   return (store: store, service: service, todoStore: todoStore);
 }
 
+/// 清空 undo journal 的键（与 Node 侧 `UNDO_KEY` 同款）。
+const String _undoKey = 'shelf-life-manager-v1_clear_undo';
+
+/// 一份**合法 journal**的载荷（与 Node 侧 `journalPayload()` 同款）。
+///
+/// ⚠️ `prefs` 槽的值取**盘上的真值**（否则还原时的读回核对必然不匹配）。
+String _journalPayload(Map<String, Object> disk) {
+  return jsonEncode(<String, dynamic>{
+    'version': 1,
+    'kind': 'clearAllUndo',
+    'operationId': 'clear-node-golden',
+    'createdAt': 1700000000000,
+    'entries': <Map<String, dynamic>>[
+      <String, dynamic>{'slot': 'main', 'present': true, 'value': disk[_lsKey]},
+      <String, dynamic>{'slot': 'prefs', 'present': true, 'value': disk[_prefsKey]},
+      <String, dynamic>{'slot': 'aiKey', 'present': false},
+      <String, dynamic>{'slot': 'todo', 'present': false},
+      <String, dynamic>{'slot': 'corrupted', 'present': false},
+    ],
+  });
+}
+
 /// 排序后的键列表。
 List<String> _sortedKeys(Map<Object?, Object?> obj) {
   final keys = obj.keys.map((Object? k) => k.toString()).toList()..sort();
@@ -367,6 +389,60 @@ Map<String, GoldenRunner> storageRunners() {
       'remainingKeys': remaining,
       'itemCount': (getDB()!['items'] as List).length,
       'categoryCount': (getDB()!['categories'] as List).length,
+    };
+  };
+
+  // ── clearJournal：D-221 持久 undo journal 的**六个分支** ─────────────────
+  // 【批 7 · F5】与 Node 侧 `tools/node_golden/cases/storage_cases.mjs` 的
+  //   `clearJournal` 用例**逐字对齐**（期望值 = JS 权威实现实跑输出）。
+  //
+  // ⚠️ **偏好字段不进对照（AD-014）**：Android 的「清空全部」**保留用户偏好**
+  //   （清数据 ≠ 恢复出厂设置；主理人裁定 2026-11-24），
+  //   而 JS `finishCleared` 会把偏好重置为默认值 → 两者在偏好字段上**有意不同**
+  //   → 该字段**豁免**，本路由只对照**状态 / 失败项 / 剩余键集合**。
+  //   （偏好保留行为由 `test/storage/clear_journal_test.dart` J11 **钉住**。）
+  map['clearJournal'] = (input) async {
+    final m = input is Map ? input : <String, dynamic>{};
+    final scenario = m['scenario']?.toString() ?? 'normal';
+    // ⚠️ 六条用例**同款盘面**（与 Node 侧 `journalDisk()` 一一对应）。
+    final disk = _seedDisk();
+    disk[_corruptedKey] = '{ 坏副本';
+    disk[_aiKey] = 'sk-secret';
+    disk[_todoKey] = jsonEncode(<String, dynamic>{
+      'version': 1,
+      'tasks': <dynamic>[],
+      'updatedAt': 0,
+    });
+    final env = _env(disk);
+    await env.service.load();
+    // ⚠️ **故障注入**（与 Node 侧 `wx` 桩的旋钮一一对应）。
+    switch (scenario) {
+      case 'mainRemoveFail':
+        env.store.failRemoveKeys.add(_lsKey);
+      case 'attachedRemoveFail':
+        env.store.failRemoveKeys.add(_todoKey);
+      case 'journalWriteFail':
+        env.store.failWriteKeys.add(_undoKey);
+      case 'journalRemoveFail':
+        env.store.failRemoveKeys.add(_undoKey);
+      case 'priorJournal':
+        // ⚠️ **装载之后再放 journal**：Dart 侧在 `load()` 里自动恢复
+        //   （Android 特有的**触发时机**，见 `storage_service.dart`）→
+        //   要与 JS 对照「清空请求发生时 prior 仍在」这一条 → 两侧都在装载后放。
+        env.store.seed(_undoKey, _journalPayload(disk));
+      default:
+        break;
+    }
+    final r = await env.service.clearAll();
+    final remaining = env.store.disk.keys.toList()..sort();
+    return <String, dynamic>{
+      'ok': r.ok,
+      'mainDeleted': r.mainDeleted,
+      'status': r.status,
+      'reason': r.reason,
+      'failures': r.failures,
+      'recoveryRequired': r.recoveryRequired,
+      'remainingKeys': remaining,
     };
   };
 

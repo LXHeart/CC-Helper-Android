@@ -26,12 +26,12 @@
 
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../chat/chat_controller.dart';
+import '../storage/backup.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_tokens.dart';
 import 'data_ops.dart';
@@ -779,6 +779,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   // ── 数据 ──────────────────────────────────────────────────────────────
 
   /// 数据组（**导出 + 模块级清空四行 + 清空全部**）。
+  ///
+  /// ⚠️ **AUX-AC-14 反向断言**：本页**不得**出现「清空对话历史」入口
+  ///   （那个入口在**对话顶栏溢出菜单**；CHAT-AC-08/09）。
   Widget _dataGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '数据',
@@ -798,7 +801,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           SettingsRow(
             title: '清空账目',
             danger: true,
-            onTap: _busy ? null : () => _clearModule(ClearScope.ledger),
+            onTap: _busy ? null : () => _clearModule(ModuleKey.ledger),
           ),
         ),
         _Row(
@@ -806,7 +809,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           SettingsRow(
             title: '清除已完成待办',
             danger: true,
-            onTap: _busy ? null : () => _clearModule(ClearScope.completedTodos),
+            onTap: _busy ? null : () => _clearModule(ModuleKey.completedTodos),
           ),
         ),
         _Row(
@@ -814,7 +817,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           SettingsRow(
             title: '清空物品',
             danger: true,
-            onTap: _busy ? null : () => _clearModule(ClearScope.items),
+            onTap: _busy ? null : () => _clearModule(ModuleKey.items),
           ),
         ),
         _Row(
@@ -822,7 +825,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           SettingsRow(
             title: '清空体重记录',
             danger: true,
-            onTap: _busy ? null : () => _clearModule(ClearScope.weights),
+            onTap: _busy ? null : () => _clearModule(ModuleKey.weights),
           ),
         ),
         _Row(
@@ -838,7 +841,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
     );
   }
 
-  /// 导出 App 备份（AUX-AC-05；**不含密钥**）。
+  /// 导出 App 备份（AUX-AC-05；**不含密钥**；**三通道**）。
+  ///
+  /// ⚠️ **通道选择**：点「导出」先出**通道选择**（底部 sheet）→ 再执行该通道；
+  ///   **取消选通道 = 什么都不做**（不落任何东西）。
+  /// ⚠️ **失败如实降级**（OV-2）：通道失败 → 就地报错，**不假报成功**。
   Future<void> _exportBackup() async {
     final ops = DataOps(
       session: ref.read(storageSessionProvider),
@@ -848,44 +855,160 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       _busy = true;
       _clearFeedback();
     });
-    var outcome = await ops.exportBackup();
-    if (outcome.ok) {
-      final json = outcome.json ?? '';
-      final copied = await _copyToClipboard(json);
-      outcome = ExportOutcome(
-        ok: copied,
-        json: json,
-        reason: copied ? null : '已生成备份，但没能复制到剪贴板。',
-      );
+    final outcome = await ops.exportBackup();
+    if (!outcome.ok || outcome.json == null) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _feedbackAnchor = 'data.export';
+        _feedbackDanger = true;
+        _feedbackText = outcome.reason ?? '导出没完成。';
+      });
+      return;
     }
+    final json = outcome.json!;
+    if (!mounted) return;
+    // ⚠️ **通道选择**（三通道；文案如实，不承诺做不到的事）。
+    final channel = await _pickExportChannel();
+    if (!mounted) return;
+    if (channel == null) {
+      // 取消选通道 → **什么都没改**（已生成的 JSON 只是内存里的一段文本）。
+      setState(() {
+        _busy = false;
+        _feedbackAnchor = 'data.export';
+        _feedbackDanger = false;
+        _feedbackText = '已取消导出，什么都没改。';
+      });
+      return;
+    }
+    final result = await ops.exporter.run(channel, json);
     if (!mounted) return;
     setState(() {
       _busy = false;
       _feedbackAnchor = 'data.export';
-      _feedbackDanger = !outcome.ok;
-      _feedbackText = outcome.ok
-          ? '已导出备份（${exportJsonLength(outcome.json ?? '')} 字节）并复制到剪贴板；备份不含密钥。'
-          : outcome.reason;
+      _feedbackDanger = !result.ok;
+      _feedbackText = result.ok
+          ? _exportDoneNote(channel, json)
+          : _exportFailNote(channel);
     });
   }
 
-  /// 复制到剪贴板（**失败如实说**）。
-  Future<bool> _copyToClipboard(String text) async {
-    try {
-      await Clipboard.setData(ClipboardData(text: text));
-      return true;
-    } on Object {
-      return false;
+  /// 导出通道选择（**底部 sheet**；用既有令牌组件；取消 = null）。
+  Future<ExportChannel?> _pickExportChannel() async {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    return showModalBottomSheet<ExportChannel>(
+      context: context,
+      backgroundColor: tokens.color('surface'),
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text(
+                  '备份要放到哪儿？',
+                  style: TextStyle(
+                    fontSize: AppFontScale.h3.size,
+                    fontWeight: AppFontScale.h3.weight,
+                    color: tokens.color('text'),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  '备份是 JSON 文本，含物品 / 账目 / 待办 / 体重与偏好；不含密钥。',
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    color: tokens.color('text-sub'),
+                  ),
+                ),
+              ),
+              for (final option in ExportChannel.values)
+                ListTile(
+                  title: Text(
+                    _exportChannelTitle(option),
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  subtitle: Text(
+                    _exportChannelHint(option),
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('text-sub'),
+                    ),
+                  ),
+                  onTap: () => Navigator.of(sheetContext).pop(option),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// 导出通道标题。
+  String _exportChannelTitle(ExportChannel channel) {
+    switch (channel) {
+      case ExportChannel.clipboard:
+        return '复制到剪贴板';
+      case ExportChannel.share:
+        return '系统分享';
+      case ExportChannel.file:
+        return '保存为文件';
+    }
+  }
+
+  /// 导出通道说明（**如实**：不承诺做不到的事）。
+  String _exportChannelHint(ExportChannel channel) {
+    switch (channel) {
+      case ExportChannel.clipboard:
+        return '把 JSON 复制到剪贴板，可自己粘贴到任意地方。';
+      case ExportChannel.share:
+        return '调起系统分享，把备份发给别的应用或自己。';
+      case ExportChannel.file:
+        return '选一个位置存成 .json 文件（系统文件界面）。';
+    }
+  }
+
+  /// 导出成功提示（**如实**：说清去了哪儿）。
+  String _exportDoneNote(ExportChannel channel, String json) {
+    final size = exportJsonLength(json);
+    switch (channel) {
+      case ExportChannel.clipboard:
+        return '已导出备份（$size 字节）并复制到剪贴板；备份不含密钥。';
+      case ExportChannel.share:
+        return '已导出备份（$size 字节）并调起系统分享；备份不含密钥。';
+      case ExportChannel.file:
+        return '已导出备份（$size 字节）并存成文件；备份不含密钥。';
+    }
+  }
+
+  /// 导出通道失败提示（**如实降级**；OV-2）。
+  String _exportFailNote(ExportChannel channel) {
+    switch (channel) {
+      case ExportChannel.clipboard:
+        return '备份已生成，但没能复制到剪贴板（换个通道再试）。';
+      case ExportChannel.share:
+        return '备份已生成，但系统分享没能调起来（换个通道再试）。';
+      case ExportChannel.file:
+        return '备份已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。';
     }
   }
 
   /// 模块级清空（AUX-AC-14：**只清自己那一个域**）。
-  Future<void> _clearModule(ClearScope scope) async {
+  Future<void> _clearModule(ModuleKey module) async {
     final confirmed = await showStrongConfirm(
       context,
-      title: _clearTitle(scope),
-      scopeLines: _clearScopeLines(scope),
-      confirmLabel: _clearConfirmLabel(scope),
+      title: _clearTitle(module),
+      scopeLines: _clearScopeLines(module),
+      confirmLabel: _clearConfirmLabel(module),
     );
     if (!mounted || !confirmed) return;
     final ops = DataOps(
@@ -896,14 +1019,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       _busy = true;
       _clearFeedback();
     });
-    final outcome = await ops.clearModule(scope);
+    final outcome = await ops.clearModule(module);
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _feedbackAnchor = 'data.${_clearScopeId(scope)}';
+      _feedbackAnchor = 'data.${_clearScopeId(module)}';
       _feedbackDanger = !outcome.ok;
       _feedbackText = outcome.ok
-          ? _clearDoneNote(scope, outcome.removed)
+          ? _clearDoneNote(module, outcome.removed)
           : (outcome.reason ?? '清空没完成。');
     });
     if (outcome.ok) await ref.read(settingsProvider.notifier).reload();
@@ -916,7 +1039,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
         '会被清掉：物品、账目、待办、体重记录、模型密钥与临时状态。',
-        '不会被清掉：应用本身。',
+        // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
+        //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
+        //   「全清了」= 对话也没了（之后在对话顶栏找不到入口）。
+        '不会被清掉：应用本身与对话历史（对话历史要单独在对话顶栏的菜单里清）。',
         '此操作不可撤销。',
       ],
       confirmLabel: '清空全部数据',
@@ -942,69 +1068,69 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   }
 
   /// 清空域的行 id（**就地反馈锚点**用；与组内行 id 一一对应）。
-  String _clearScopeId(ClearScope scope) {
-    switch (scope) {
-      case ClearScope.ledger:
+  String _clearScopeId(ModuleKey module) {
+    switch (module) {
+      case ModuleKey.ledger:
         return 'clearLedger';
-      case ClearScope.completedTodos:
+      case ModuleKey.completedTodos:
         return 'clearCompletedTodos';
-      case ClearScope.items:
+      case ModuleKey.items:
         return 'clearItems';
-      case ClearScope.weights:
+      case ModuleKey.weights:
         return 'clearWeights';
     }
   }
 
   /// 清空域的标题。
-  String _clearTitle(ClearScope scope) {
-    switch (scope) {
-      case ClearScope.ledger:
+  String _clearTitle(ModuleKey module) {
+    switch (module) {
+      case ModuleKey.ledger:
         return '要清空账目吗？';
-      case ClearScope.completedTodos:
+      case ModuleKey.completedTodos:
         return '要清除已完成待办吗？';
-      case ClearScope.items:
+      case ModuleKey.items:
         return '要清空物品吗？';
-      case ClearScope.weights:
+      case ModuleKey.weights:
         return '要清空体重记录吗？';
     }
   }
 
   /// 清空域的确认按钮文案（**必须写明对象**）。
-  String _clearConfirmLabel(ClearScope scope) {
-    switch (scope) {
-      case ClearScope.ledger:
+  String _clearConfirmLabel(ModuleKey module) {
+    switch (module) {
+      case ModuleKey.ledger:
         return '清空账目';
-      case ClearScope.completedTodos:
+      case ModuleKey.completedTodos:
         return '清除已完成待办';
-      case ClearScope.items:
+      case ModuleKey.items:
         return '清空物品';
-      case ClearScope.weights:
+      case ModuleKey.weights:
         return '清空体重记录';
     }
   }
 
   /// 清空域的范围说明（**写清受影响与不受影响项**；OV-6）。
-  List<String> _clearScopeLines(ClearScope scope) {
-    switch (scope) {
-      case ClearScope.ledger:
+  List<String> _clearScopeLines(ModuleKey module) {
+    switch (module) {
+      case ModuleKey.ledger:
         return const <String>[
           '会被清掉：全部账目记录。',
           '不会被清掉：物品、待办、体重数据与密钥。',
           '此操作不可撤销。',
         ];
-      case ClearScope.completedTodos:
+      case ModuleKey.completedTodos:
         return const <String>[
           '会被清掉：已完成的待办。',
           '不会被清掉：还没完成的待办、账目、物品、体重数据与密钥。',
           '此操作不可撤销。',
         ];
-      case ClearScope.items:
+      case ModuleKey.items:
         return const <String>[
           '会被清掉：全部物品记录（含分类归属）。',
           '不会被清掉：账目、待办、体重数据与密钥。',
           '此操作不可撤销。',
         ];
-      case ClearScope.weights:
+      case ModuleKey.weights:
         return const <String>[
           '会被清掉：全部体重记录。',
           '不会被清掉：体重设置（单位 / 身高 / 目标）、物品、账目、待办与密钥。',
@@ -1014,15 +1140,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   }
 
   /// 清空完成提示（**如实报条数**）。
-  String _clearDoneNote(ClearScope scope, int? removed) {
-    switch (scope) {
-      case ClearScope.ledger:
+  String _clearDoneNote(ModuleKey module, int? removed) {
+    switch (module) {
+      case ModuleKey.ledger:
         return '账目已清空。';
-      case ClearScope.completedTodos:
+      case ModuleKey.completedTodos:
         return removed == null ? '已完成的待办已清除。' : '已清除 $removed 条已完成的待办。';
-      case ClearScope.items:
+      case ModuleKey.items:
         return '物品已清空。';
-      case ClearScope.weights:
+      case ModuleKey.weights:
         return '体重记录已清空。';
     }
   }

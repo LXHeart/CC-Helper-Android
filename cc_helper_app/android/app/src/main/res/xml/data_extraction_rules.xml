@@ -8,21 +8,46 @@
   ⚠️ 路径口径（与 lib/storage/ 契约冻结同步，batch 2 实现时不得偏离）：
     - 应用文档目录 = path_provider.getApplicationDocumentsPath()
       = Context.getDir("flutter", MODE_PRIVATE) = <dataDir>/app_flutter
-    - 密钥文件 = <documents>/shelf-life-manager-v1_ai_key.json
-      （键名 = C-1 StorageKeys.aiKey 冻结值；FileRawStore 平铺 <key>.json 命名）
     - domain="root" 对应 Context.getDataDir()，故路径相对于 <dataDir>
     - 【批 3 修正（client-aux-b3 复核发现）】旧规则排除 keys/ 子目录与实际
       落盘路径不符（密钥与信封同目录平铺）——按真实文件名排除。
+
+  ⚠️ **批 7 · D-B7-01 键名归一后必须同步（F1/F2 · 安全 P1）**：
+    密钥键名已与小程序 JS 权威键（ai.KEY_STORAGE）**逐字对齐** → 落盘文件名随之改变。
+    本规则若不同步 → **云备份 / 设备到设备迁移会带走明文密钥**（AF-3 / OV-7 破）。
+    → 现在**三个**敏感文件全部排除（**云备份与设备迁移两段同口径**）：
+
+      ① shelf-life-manager-v1_aikey.json
+         = 当前密钥文件（键名 = StorageKeys.aiKey · 新名）。
+      ② shelf-life-manager-v1_ai_key.json
+         = **旧键名**的密钥文件（批 3~6 期间落盘的残留）。
+         ⚠️ **必须继续排除**：升级设备上旧文件仍在 → 不排除 = 旧密钥被迁移/备份带走。
+         （另见批 7 · F3：启动时把旧名文件**改名迁移**到新名 → 迁移后旧名不再存在；
+           但迁移未跑到 / 失败的设备上旧名仍可能存在 → 排除规则**双保险**。）
+      ③ shelf-life-manager-v1_clear_undo.json
+         = **清空 undo journal**（批 7 · D-221）。
+         ⚠️ **journal 是 5 槽明文快照，含 aiKey 槽** → 同样是明文密钥载体
+         → **必须排除**（F2）。
   ============================================================================
 -->
 <data-extraction-rules>
-    <!-- 云备份：排除密钥文件（AI key 单文件），业务信封数据保留备份 -->
+    <!-- 云备份：排除三个敏感文件（密钥 · 旧名密钥残留 · 清空 journal），业务信封数据保留备份 -->
     <cloud-backup>
+        <!-- ① 当前键名的密钥文件（AI key 单文件） -->
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json" />
+        <!-- ② 旧键名的密钥文件（升级设备残留；批 7 · F3 迁移前仍可能存在） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
+        <!-- ③ 清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
     </cloud-backup>
 
-    <!-- 设备到设备迁移：同上口径，排除密钥 -->
+    <!-- 设备到设备迁移：同口径（三名齐全），排除三个敏感文件 -->
     <device-transfer>
+        <!-- ① 当前键名的密钥文件 -->
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json" />
+        <!-- ② 旧键名的密钥文件（升级设备残留） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
+        <!-- ③ 清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
     </device-transfer>
 </data-extraction-rules>

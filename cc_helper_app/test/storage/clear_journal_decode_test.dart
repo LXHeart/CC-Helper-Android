@@ -1,0 +1,289 @@
+// ============================================================================
+// test/storage/clear_journal_decode_test.dart —— 批 7 · F6 `decodeClearJournal`
+//                        **逐条守卫的有效覆盖**
+// ----------------------------------------------------------------------------
+// 依据：docs/development/handoffs/2026-11-24-batch7/DISPATCH-data.md §五.1
+//       + miniprogram/utils/storage.js 的 `decodeJournal`（:587-601）
+//       + 三审回传 F6（测试 T-P2-1）：原覆盖**零有效**——唯一那条非法用例
+//         在 **parse 步**就失败了（根本没进结构校验）→ 摘掉 `entries` 长度守卫
+//         后 67 例仍全绿。
+//
+// 【本文件的判据】
+//   **每一条守卫类**都必须有一个「**可解析、但结构非法**」的用例把它**打红**：
+//   · 输入是**合法 JSON**（→ 一定过 parse 关）；
+//   · 只违反**一条**守卫 → `decodeClearJournal` 必须返回 null。
+//   → 逐条变异（摘掉某条守卫）时，**对应的那条用例**必须变红（变异台账）。
+//
+// 【守卫清单（与实现逐条对应）】
+//   G0  整体不是 Map / 字符串不可解析      → null
+//   G1  version ≠ 1                       → null
+//   G2  kind ≠ "clearAllUndo"             → null
+//   G3  operationId 缺失 / 空串 / 非字符串 → null
+//   G4  createdAt 缺失 / 非数字 / 非有限   → null
+//   G5  entries 不是 List                  → null
+//   G6  entries 长度 ≠ 5（槽位数）          → null
+//   G7  某个 entry 不是 Map                → null
+//   G8  entry.slot 名不匹配                → null
+//   G9  entry.slot **顺序**错位             → null
+//   G10 present 不是布尔                    → null
+//   G11 present=false 却带 value           → null
+//   G12 present=true 却没有 value          → null
+//   G13 序列化往返不一致（键形态漂移）      → null
+// ============================================================================
+
+import 'dart:convert';
+
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// 5 个槽位（与 `clearSlots` 同序；**故意写死** → 槽位表变了这里会红）。
+const List<String> _slotNames = <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted'];
+
+/// 一份**合法**的 entry（present=true）。
+Map<String, dynamic> _entry(int index) => <String, dynamic>{
+      'slot': _slotNames[index],
+      'present': true,
+      'value': 'v$index',
+    };
+
+/// 一份**合法**的 journal（5 槽全 present）。
+Map<String, dynamic> _validJournal() => <String, dynamic>{
+      'version': 1,
+      'kind': 'clearAllUndo',
+      'operationId': 'clear-test-op-1',
+      'createdAt': 1700000000000,
+      'entries': <Map<String, dynamic>>[
+        for (var i = 0; i < _slotNames.length; i++) _entry(i),
+      ],
+    };
+
+/// 造一份「只违反一条守卫」的 journal。
+Map<String, dynamic> _journalWith(void Function(Map<String, dynamic>) mutate) {
+  final journal = _validJournal();
+  mutate(journal);
+  return journal;
+}
+
+void main() {
+  group('合法 journal → 认下来', () {
+    test('结构完全合法 → 非 null（且字段原样保留）', () {
+      final decoded = StorageService.decodeClearJournal(jsonEncode(_validJournal()));
+      expect(decoded, isNotNull);
+      expect(decoded!['version'], 1);
+      expect(decoded['kind'], 'clearAllUndo');
+      expect(decoded['operationId'], 'clear-test-op-1');
+      expect((decoded['entries']! as List<dynamic>).length, 5);
+    });
+
+    test('直接给 Map（不是 JSON 串）也认', () {
+      final decoded = StorageService.decodeClearJournal(_validJournal());
+      expect(decoded, isNotNull);
+    });
+  });
+
+  group('G0 整体形状 / 可解析性', () {
+    test('字符串不是合法 JSON → null', () {
+      expect(StorageService.decodeClearJournal('{ 这不是 JSON'), isNull);
+    });
+
+    test('整体不是 Map（是个数组）→ null', () {
+      expect(StorageService.decodeClearJournal(jsonEncode(<dynamic>[1, 2])), isNull);
+    });
+
+    test('整体是 null → null', () {
+      expect(StorageService.decodeClearJournal(null), isNull);
+    });
+  });
+
+  group('G1 version', () {
+    test('version = 2 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 2);
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('version 缺失 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m.remove('version'));
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('version = "1"（字符串）→ null（**类型也要对**）', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['version'] = '1');
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+  });
+
+  group('G2 kind', () {
+    test('kind 写错 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['kind'] = 'clearAllUndoV2');
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('kind 缺失 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m.remove('kind'));
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+  });
+
+  group('G3 operationId', () {
+    test('operationId 缺失 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m.remove('operationId'));
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('operationId 为空串 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['operationId'] = '');
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('operationId 不是字符串（数字）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['operationId'] = 42);
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+  });
+
+  group('G4 createdAt', () {
+    test('createdAt 缺失 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m.remove('createdAt'));
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('createdAt 不是数字（字符串）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['createdAt'] = '1700000000000');
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('createdAt = NaN（JSON 不可编码）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['createdAt'] = double.nan);
+      // ⚠️ NaN 过不了 JSON 编码 → 往返校验那一步就炸 → 结果必须是 null。
+      expect(StorageService.decodeClearJournal(j), isNull);
+    });
+  });
+
+  group('G5/G6 entries 的形状与长度', () {
+    test('entries 不是 List → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['entries'] = 'nope');
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('entries 缺失 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) => m.remove('entries'));
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('entries 少一个槽（4 个）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        m['entries'] = (m['entries']! as List<dynamic>).sublist(0, 4);
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('entries 多一个槽（6 个）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        list.add(_entry(0));
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+  });
+
+  group('G7 逐条 entry 的形状', () {
+    test('某个 entry 不是 Map → null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        list[2] = 'not-a-map';
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+  });
+
+  group('G8/G9 entry.slot 的名与序', () {
+    test('slot 名写错（main → mains）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        (list[0] as Map<String, dynamic>)['slot'] = 'mains';
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('slot **顺序**错位（main 与 prefs 对调）→ null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        final a = list[0] as Map<String, dynamic>;
+        final b = list[1] as Map<String, dynamic>;
+        list[0] = b;
+        list[1] = a;
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull,
+          reason: '槽位**顺序**也受约束（journal 的 entries 顺序 = 槽位表顺序）');
+    });
+  });
+
+  group('G10 present 的类型', () {
+    test('present 是字符串 "true" → null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        (list[1] as Map<String, dynamic>)['present'] = 'true';
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('present 缺失 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        (list[1] as Map<String, dynamic>).remove('present');
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+  });
+
+  group('G11/G12 present 与 value 的一致性', () {
+    test('present=false 却带 value → null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        final e = list[1] as Map<String, dynamic>;
+        e['present'] = false;
+        e['value'] = 'ghost';
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('present=true 却没有 value → null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        (list[1] as Map<String, dynamic>).remove('value');
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('present=false 且没有 value → **合法**（该槽本来就不在盘上）', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        final e = list[1] as Map<String, dynamic>;
+        e['present'] = false;
+        e.remove('value');
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNotNull);
+    });
+  });
+
+  group('G13 序列化往返一致', () {
+    test('值里带 int 键的 Map → 编码后键变字符串 → 往返不一致 → null', () {
+      final j = _journalWith((Map<String, dynamic> m) {
+        final list = <dynamic>[...(m['entries']! as List<dynamic>)];
+        (list[0] as Map<String, dynamic>)['value'] = <Object?, Object?>{1: 'x'};
+        m['entries'] = list;
+      });
+      expect(StorageService.decodeClearJournal(j), isNull,
+          reason: '**往返不一致**的 journal 不可用（还原会写出别的东西）');
+    });
+  });
+}

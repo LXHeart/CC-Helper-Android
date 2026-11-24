@@ -18,11 +18,13 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
+import '../agent/chat_history.dart';
 import '../agent/domain_models.dart';
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
+import '../settings/settings_widgets.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
@@ -43,6 +45,9 @@ class ChatPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
+
+/// 溢出菜单项 id：**清空对话历史**（批 7 · CHAT-AC-08）。
+const String _menuClearHistory = 'clearChatHistory';
 
 class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
@@ -300,7 +305,10 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
     );
   }
 
-  /// 顶栏（品牌字 + 数据中心 / 设置入口）。
+  /// 顶栏（品牌字 + 数据中心 / 设置 / **溢出菜单**）。
+  ///
+  /// ⚠️ **批 7 · CHAT-AC-08/09**：溢出菜单里放「清空对话历史」。
+  ///   ⚠️ **设置页不出现该入口**（AUX-AC-14 反向断言）——只在这里。
   PreferredSizeWidget _buildAppBar(BuildContext context, AppTokenSet tokens) {
     return AppBar(
       backgroundColor: tokens.color('bg'),
@@ -327,8 +335,77 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
           icon: Icon(Icons.settings_outlined, color: tokens.color('primary-deep')),
           onPressed: () => _open(context, '/settings'),
         ),
+        PopupMenuButton<String>(
+          tooltip: '更多',
+          icon: Icon(Icons.more_vert, color: tokens.color('primary-deep')),
+          onSelected: (String value) {
+            if (value == _menuClearHistory) {
+              unawaited(_clearChatHistory());
+            }
+          },
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+            const PopupMenuItem<String>(
+              value: _menuClearHistory,
+              child: Text('清空对话历史'),
+            ),
+          ],
+        ),
         const SizedBox(width: 4),
       ],
+    );
+  }
+
+  /// 清空对话历史（CHAT-AC-08/09）。
+  ///
+  /// ⚠️ **强确认**：写清「只清对话记录，不影响物品 / 账目 / 待办 / 体重与密钥」；
+  ///   **取消 = 什么都不做**（CHAT-AC-09）。
+  /// ⚠️ **只删对话那一个键**（`StorageKeys.chat`）→ 业务数据与密钥**完全不受影响**。
+  /// ⚠️ **失败如实报错**（OV-2：不假报成功）。
+  Future<void> _clearChatHistory() async {
+    final confirmed = await showStrongConfirm(
+      context,
+      title: '要清空对话历史吗？',
+      scopeLines: const <String>[
+        '会被清掉：这段对话的全部消息记录。',
+        '不会被清掉：物品、账目、待办、体重记录与模型密钥。',
+        '此操作不可撤销。',
+      ],
+      confirmLabel: '清空对话历史',
+    );
+    if (!mounted || !confirmed) return;
+    final source = ref.read(chatHistoryProvider);
+    var ok = false;
+    if (source case final ChatHistoryClearer clearer) {
+      ok = await clearer.clear();
+    }
+    if (!mounted) return;
+    if (!ok) {
+      _showChatError('对话历史没清掉（保存失败）；历史原样保留。');
+      return;
+    }
+    // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
+    //   空态如实回到「你好，我是 CC Helper」。
+    //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原。
+    final draft = ref.read(chatControllerProvider).draft;
+    ref.invalidate(chatControllerProvider);
+    final controller = ref.read(chatControllerProvider.notifier);
+    if (draft.isNotEmpty) controller.setDraft(draft);
+  }
+
+  /// 对话页的失败提示（**如实**；不用成功提示假装）。
+  void _showChatError(String message) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: tokens.color('danger-bg'),
+        content: Text(
+          message,
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            color: tokens.color('danger-deep'),
+          ),
+        ),
+      ),
     );
   }
 

@@ -273,10 +273,31 @@ class StorageKeys {
   static const String chat = 'shelf-life-manager-v1_chat';
 
   /// 密钥键（**排除系统自动备份**，AF-3）。
-  static const String aiKey = 'shelf-life-manager-v1_ai_key';
+  ///
+  /// ⚠️ **批 7 · D-B7-01 键名归一（逐槽核对的结果）**：本键原先与
+  ///   `storage.js` 的 `ai.KEY_STORAGE` **差一个下划线** → 密钥写到 A 键、
+  ///   `clearAll` 的 `aiKey` 槽位删的是 B 键 → **密钥没被清掉**
+  ///   （AUX-AC-06「清空全部 → 密钥清除」不成立）。
+  ///   现与 JS 权威键**逐字一致** → 清空全部的 `aiKey` 槽位删的就是本键。
+  ///   ⚠️ 键名本身不是机密（**值**才是）；此处只对齐**键名**。
+  static const String aiKey = 'shelf-life-manager-v1_aikey';
+
+  /// **旧键名**的密钥键（**批 3~6 期间落盘用的名字**）。
+  ///
+  /// ⚠️ **批 7 · F3（一次性迁移）**：键名归一（D-B7-01）后，升级设备上
+  ///   **旧名文件仍在**（存着用户已配的密钥明文）。
+  ///   → 启动时把旧名文件**改名迁移**到新名（**保住用户已配密钥**，优于删除）；
+  ///     迁移后旧名不再存在（→ 两个备份排除规则里旧名那条是**双保险**）。
+  /// ⚠️ **只用于迁移与残留清理**；**不再作为活键使用**。
+  static const String aiKeyLegacy = 'shelf-life-manager-v1_ai_key';
 
   /// 影子偏好键（快速恢复用）。
   static const String prefsShadow = 'shelf-life-manager-v1_prefs';
+
+  /// 损坏副本键（检测到主键损坏时留一份供事后诊断）。
+  ///
+  /// ⚠️ **清空全部时必须一起删**（隐私承诺；`clearAll` 的第 5 槽）。
+  static const String corrupted = 'shelf-life-manager-v1_corrupted';
 
   /// 清空 undo journal 键。
   static const String clearUndo = 'shelf-life-manager-v1_clear_undo';

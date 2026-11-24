@@ -1,8 +1,11 @@
 // ============================================================================
-// C-8 · 备份导出与清空契约
+// C-8 · 备份导出与清空契约（**批 7 实装**）
 // ----------------------------------------------------------------------------
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-8（2026-11-22-1）
-// 本批（批 0）只落**签名级 stub**，不写实现。
+//
+// 【冻结纪律】
+//   ⚠️ **抽象签名一律不改**（`BackupExporter` / `DataClear` / 三个结果类 /
+//   `ModuleKey`）——本批只**补实现**，不重定义契约。
 //
 // 【导出口径】
 //   · 备份 JSON = **12 键**信封（C-1）；
@@ -10,7 +13,11 @@
 //   · **todo 读取失败 = 整体导出失败**（不得以空数组冒充）。
 //
 // 【三通道】（AF-5）
-//   剪贴板 / `share_plus` 系统分享 / SAF 文件保存。
+//   ① 剪贴板（`Clipboard`）；
+//   ② `share_plus` 系统分享；
+//   ③ SAF 文件保存（**自写 MethodChannel + `ACTION_CREATE_DOCUMENT`**，
+//      Kotlin 侧 `android/app/src/main/kotlin/com/cchelper/app/MainActivity.kt`
+//      —— **零新增 pubspec 依赖**）。
 //
 // 【清空口径】
 //   · 四行：账目 / 已完成待办 / 物品 / 体重（各自**强确认**）；
@@ -19,6 +26,11 @@
 //   · 新增两操作在 storage 层实现，**复用清空事务 / journal / 回滚纪律**；
 //   · 该扩展已登记为 **L1 语义的有意扩展**（AD-010 ②）。
 // ============================================================================
+
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'storage_service.dart';
 
 /// 可清空的模块。
 enum ModuleKey {
@@ -33,6 +45,18 @@ enum ModuleKey {
 
   /// 体重。
   weights,
+}
+
+/// 导出通道（**三选一**；AF-5）。
+enum ExportChannel {
+  /// 剪贴板。
+  clipboard,
+
+  /// 系统分享（`share_plus`）。
+  share,
+
+  /// SAF 文件保存（`ACTION_CREATE_DOCUMENT`）。
+  file,
 }
 
 /// 导出结果。
@@ -98,4 +122,223 @@ abstract class DataClear {
 
   /// 清空全部（含密钥与临时态；undo journal 机制照搬）。
   Future<ClearResult> clearAll();
+}
+
+/// SAF 文档保存的平台通道名（**与 Kotlin 侧同名**）。
+const String kSafDocumentChannel = 'cc_helper/saf_document';
+
+/// SAF 文档保存的方法名（**与 Kotlin 侧同名**）。
+const String kSafCreateDocumentMethod = 'createDocument';
+
+/// 通过 SAF（`ACTION_CREATE_DOCUMENT`）把文本存成一个文件。
+///
+/// ⚠️ **跳不动 / 通道未实现 → 如实返回 false**（不谎报已保存）：
+///   · 非 Android 环境（单测 / 桌面）→ `MissingPluginException` → false；
+///   · 用户在系统文件 UI 里**取消** → Kotlin 侧回 false；
+///   · 写文件失败 → Kotlin 侧回 false。
+Future<bool> saveDocumentViaSaf({
+  required String fileName,
+  required String content,
+}) async {
+  try {
+    final ok = await const MethodChannel(kSafDocumentChannel)
+        .invokeMethod<bool>(kSafCreateDocumentMethod, <String, Object?>{
+      'fileName': fileName,
+      'content': content,
+    });
+    return ok == true;
+  } on MissingPluginException {
+    // 平台通道未实现（Kotlin 侧未落 / 非 Android）→ 如实失败。
+    return false;
+  } on PlatformException {
+    return false;
+  } on Object {
+    return false;
+  }
+}
+
+/// 备份文件默认名（**带时刻** → 多次导出不会互相覆盖）。
+String defaultBackupFileName([DateTime? now]) {
+  final t = now ?? DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  return 'cc_helper_backup_${t.year}${two(t.month)}${two(t.day)}'
+      '_${two(t.hour)}${two(t.minute)}${two(t.second)}.json';
+}
+
+/// **storage 层实装**的导出器（C-8 `BackupExporter` 三通道）。
+///
+/// ⚠️ **失败一律如实回报**（OV-2）：任一通道失败 → `ChannelResult.ok == false`
+///   + 可读原因码；**绝不假报成功**（剪贴板写不进 / 分享起不来 / SAF 取消）。
+class StorageBackupExporter implements BackupExporter {
+  /// 构造导出器。
+  StorageBackupExporter({required this.service});
+
+  /// 存储编排层（导出本体；12 键信封）。
+  final StorageService service;
+
+  /// 导出 12 键信封（**todo 读失败 → 整体失败**）。
+  @override
+  Future<BackupResult> exportJson() async {
+    final result = await service.exportBackup();
+    if (!result.ok || result.json == null) {
+      return BackupResult(ok: false, reason: result.reason);
+    }
+    return BackupResult(ok: true, json: result.json);
+  }
+
+  /// 通道一：剪贴板。
+  @override
+  Future<ChannelResult> toClipboard(String json) async {
+    if (json.isEmpty) {
+      return const ChannelResult(ok: false, reason: 'emptyPayload');
+    }
+    try {
+      await Clipboard.setData(ClipboardData(text: json));
+      return const ChannelResult(ok: true);
+    } on Object {
+      return const ChannelResult(ok: false, reason: 'clipboardFailed');
+    }
+  }
+
+  /// 通道二：系统分享（`share_plus`）。
+  ///
+  /// ⚠️ **批 7 · F10：核 `ShareResult` 的取消语义**（与 SAF 通道对齐 · 如实）：
+  ///   · `success` → 分享被选中 → **成功**；
+  ///   · `dismissed` → 用户**关掉了**分享面板 → **没分享成** → 如实报失败
+  ///     （与 SAF「用户取消 = 没存成」同口径 → 界面文案一致，不给假成功）；
+  ///   · `unavailable` → 平台**没回报结果**（无法确认是否分享出去）→ 如实报失败
+  ///     （**不猜**；界面提示「没能确认分享结果」）。
+  @override
+  Future<ChannelResult> toShare(String json) async {
+    if (json.isEmpty) {
+      return const ChannelResult(ok: false, reason: 'emptyPayload');
+    }
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(text: json, subject: 'CC Helper 备份'),
+      );
+      switch (result.status) {
+        case ShareResultStatus.success:
+          return const ChannelResult(ok: true);
+        case ShareResultStatus.dismissed:
+          return const ChannelResult(ok: false, reason: 'shareDismissed');
+        case ShareResultStatus.unavailable:
+          return const ChannelResult(ok: false, reason: 'shareUnavailable');
+      }
+    } on Object {
+      return const ChannelResult(ok: false, reason: 'shareFailed');
+    }
+  }
+
+  /// 通道三：SAF 文件保存。
+  @override
+  Future<ChannelResult> toFile(String json) async {
+    if (json.isEmpty) {
+      return const ChannelResult(ok: false, reason: 'emptyPayload');
+    }
+    final ok = await saveDocumentViaSaf(
+      fileName: defaultBackupFileName(),
+      content: json,
+    );
+    if (!ok) {
+      return const ChannelResult(ok: false, reason: 'fileSaveFailed');
+    }
+    return const ChannelResult(ok: true);
+  }
+
+  /// 按通道跑一次（**通道层统一入口**；失败如实回报）。
+  Future<ChannelResult> run(ExportChannel channel, String json) async {
+    switch (channel) {
+      case ExportChannel.clipboard:
+        return toClipboard(json);
+      case ExportChannel.share:
+        return toShare(json);
+      case ExportChannel.file:
+        return toFile(json);
+    }
+  }
+}
+
+/// **模块级清空的唯一分派**（批 7 · F10：两处 switch 收敛到**一处**）。
+///
+/// ⚠️ **为什么收敛**：批 7 初版在 [StorageDataClear.clearModule] 与
+///   `DataOps.clearModule` 各写了一份 `switch` → 同一套映射写两遍 → 迟早漂移
+///   （加一个模块就要改两处，漏一处 = 某个模块清错域）。
+///   → 现在**只有这一处**映射；设置层与 C-8 适配器都调它。
+///
+/// ⚠️ **口径**：账目 / 物品 / 体重 = 主信封里的**一个列表**；
+///   已完成待办 = **待办独立键**里过滤 `done`（作用域 = 单键）。
+Future<StorageClearResult> dispatchModuleClear(
+  StorageService service,
+  ModuleKey m,
+) async {
+  switch (m) {
+    case ModuleKey.ledger:
+      return service.clearEnvelopeCollection('ledgerEntries');
+    case ModuleKey.completedTodos:
+      return service.clearCompletedTodos();
+    case ModuleKey.items:
+      return service.clearEnvelopeCollection('items');
+    case ModuleKey.weights:
+      return service.clearEnvelopeCollection('weights');
+  }
+}
+
+/// **storage 层实装**的数据清空（C-8 `DataClear`）。
+///
+/// ⚠️ **模块级清空不写 clearAll 的 journal**（JS 无模块级 journal；作用域 = 单键）：
+///   失败即**原样保留** + 如实报错。
+/// ⚠️ **清空全部** = `StorageService.clearAll()`（**持久 undo journal**，D-221）。
+///
+/// ⚠️ **批 7 · F9（密钥内存缓存同步）**：清空全部会在盘上删掉密钥文件，
+///   但**密钥实现（`FileKeyStore`）的内存缓存**里还留着明文 → 界面仍显示掩码
+///   （「清空了却还像配着」）。本类因此提供 [onCleared] 回调：
+///   由调用方（设置层 `DataOps`）注入「同步清掉密钥缓存」的动作
+///   → **任何走本适配器的清空路径都不会绕过缓存同步**（不留雷）。
+class StorageDataClear implements DataClear {
+  /// 构造清空器。
+  ///
+  /// [onCleared] = 清空**成功后**执行的回调（用于同步密钥实现的内存缓存）。
+  StorageDataClear({required this.service, this.onCleared});
+
+  /// 存储编排层。
+  final StorageService service;
+
+  /// 清空成功后的回调（**密钥缓存同步**；失败不改变清空结论）。
+  final Future<void> Function()? onCleared;
+
+  /// 清空单个模块（**只清自己那一个域**；AUX-AC-14）。
+  @override
+  Future<ClearResult> clearModule(ModuleKey m) async {
+    final result = await dispatchModuleClear(service, m);
+    if (!result.ok) {
+      return ClearResult(ok: false, reason: result.reason);
+    }
+    return const ClearResult(ok: true);
+  }
+
+  /// 清空全部（含密钥与临时态；**持久 undo journal**）。
+  @override
+  Future<ClearResult> clearAll() async {
+    final result = await clearAllDetailed();
+    if (!result.ok) {
+      return ClearResult(ok: false, reason: result.reason);
+    }
+    return const ClearResult(ok: true);
+  }
+
+  /// 清空全部（**带完整结果**：状态 + 失败项）。
+  ///
+  /// ⚠️ **为什么多一个口**：[ClearResult] 是**冻结契约**（只有 ok + reason），
+  ///   而设置层要按 `status`（`busy` / `recoveryRequired` / `outcomeUnknown` /
+  ///   `failed`）给**可读中文文案** → 这里补一个**带完整结果**的口，
+  ///   契约方法 [clearAll] 仍按冻结形态返回。
+  Future<StorageClearResult> clearAllDetailed() async {
+    final result = await service.clearAll();
+    if (result.ok) {
+      // ⚠️ **密钥内存缓存同步**（F9）：盘上已删 → 缓存也要清（否则界面还显示掩码）。
+      await onCleared?.call();
+    }
+    return result;
+  }
 }

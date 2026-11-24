@@ -30,7 +30,6 @@
 import 'dart:convert';
 
 import 'package:cc_helper_app/core_logic/core/core.dart';
-import 'package:cc_helper_app/storage/maintenance_gate.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -474,17 +473,26 @@ void main() {
       expect((getDB()!['weights']! as List<dynamic>).length, 0);
     });
 
-    test('附属键删失败 → 已删的附属槽位还原（journal 回滚）+ recoveryRequired',
+    test('附属键删失败 → 已删的附属槽位还原（**journal 回滚**）+ gate 重新开放',
         () async {
       final store = FakeRawStore();
       store.seed(StorageKeys2.main, jsonEncode(_envelope()));
       store.seed(StorageKeys2.prefs, jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
+      // ⚠️ **待办键必须在盘上**（批 7 · D-221 与 JS 对齐）：JS 的 `removeRawState`
+      //   回报的是**三态**（absent / present / ioError）——「键本来就不在」=
+      //   absent = **删成功了**；只有「键还在」才是删除失败。
+      //   → 故障注入必须打在**盘上真实存在的键**上，才测得到删除失败分支。
+      store.seed(StorageKeys2.todo, jsonEncode(<String, dynamic>{
+        'version': 1,
+        'tasks': <dynamic>[],
+        'updatedAt': 0,
+      }));
       final service = await _newService(store);
 
       // ⚠️ **删附属键（todo）失败** → 主键 / prefs / aiKey 已删 →
-      //   必须把**已删的附属槽位还原**（照搬 `restoreJournal` 的回滚语义），
-      //   且 gate 进 `recoveryRequired`（不可写）。
+      //   必须把**已删的附属槽位还原**（批 7 · D-221：按 **journal** 回滚，
+      //   不再是内存快照回滚）。
       store.failRemoveKeys.add(StorageKeys2.todo);
       final cleared = await service.clearAll();
 
@@ -497,9 +505,16 @@ void main() {
           reason: '已删的 prefs 槽位被**还原**（journal 回滚）');
       expect(store.has('shelf-life-manager-v1_aikey'), isTrue,
           reason: '已删的 aiKey 槽位被**还原**（journal 回滚）');
-      expect(service.gate.phase, MaintenancePhase.recoveryRequired,
-          reason: '失败 → gate 进恢复态（不可写）');
-      expect(service.canWrite, isFalse);
+      // ⚠️ **批 7 · D-221 与 JS 对齐**：回滚**成功**（槽位逐个读回核对通过）
+      //   → 数据是完整的 → gate **重新开放**（JS `finishRestored` → `runtime.open()`）。
+      //   ⚠️ 旧断言是 `recoveryRequired`（批 3~5 的**内存快照**回滚口径）——
+      //   那会让用户**再也写不进东西**（没有手动恢复入口）→ 按 JS 协议改正。
+      //   `recoveryRequired` 现在只在**回滚本身失败**时出现（另有用例覆盖）。
+      expect(service.gate.isOpen, isTrue,
+          reason: '回滚成功 → gate 重新开放（JS `finishRestored` 同款）');
+      expect(service.canWrite, isTrue);
+      expect(store.has(StorageKeys2.clearUndo), isFalse,
+          reason: '回滚完成后 journal 必须被删掉（否则下次启动又来一次还原）');
     });
 
     test('主键删失败 → 什么都不删（磁盘原样）+ gate 重新开放', () async {

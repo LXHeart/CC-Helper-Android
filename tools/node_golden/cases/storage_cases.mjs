@@ -27,10 +27,20 @@ const PREFS_KEY = LS_KEY + '_prefs';
 const CORRUPTED_KEY = LS_KEY + '_corrupted';
 const TODO_KEY = 'shelf-life-manager-v1_todo';
 const AI_KEY = 'shelf-life-manager-v1_aikey';
+const UNDO_KEY = LS_KEY + '_clear_undo';
 
-/** 磁盘桩（照搬 A 类测试同款）。 */
-function makeDiskWx(disk) {
+/**
+ * 磁盘桩（照搬 A 类测试同款）。
+ *
+ * ⚠️ **批 7 · F5（故障注入旋钮）**：D-221 journal 协议有多个**失败分支**
+ *   （写 journal 失败 / 删槽失败 / 删 journal 失败），金样本必须能打到它们。
+ *   → 加 `knobs`：**默认全关** → 既有 30 条用例行为**逐字不变**。
+ *   · `failWriteKeys`  : 这些键的 `setStorage` 失败（写不进）；
+ *   · `failRemoveKeys` : 这些键的 `removeStorage` 失败（删不掉）。
+ */
+function makeDiskWx(disk, knobs) {
   const d = disk || {};
+  const k = knobs || {};
   const calls = { writes: [], syncWrites: [], toasts: [], warns: [], order: [] };
   return {
     disk: d,
@@ -47,11 +57,24 @@ function makeDiskWx(disk) {
       calls.writes.push(arg.key);
       calls.order.push('async:' + arg.key);
       if (arg.key === '__fail__') { arg.fail && arg.fail({ errMsg: 'injected' }); return; }
+      // ⚠️ 批 7 · F5：可注入的**写失败**（journal 写不进分支）。
+      if (k.failWriteKeys && k.failWriteKeys.indexOf(arg.key) >= 0) {
+        arg.fail && arg.fail({ errMsg: 'injected write fail' });
+        return;
+      }
       d[arg.key] = arg.data;
       arg.success && arg.success({});
     },
     setStorageSync(key, data) { calls.syncWrites.push(key); d[key] = data; },
-    removeStorage(arg) { delete d[arg.key]; arg.success && arg.success({}); },
+    removeStorage(arg) {
+      // ⚠️ 批 7 · F5：可注入的**删失败**（删槽 / 删 journal 分支）。
+      if (k.failRemoveKeys && k.failRemoveKeys.indexOf(arg.key) >= 0) {
+        arg.fail && arg.fail({ errMsg: 'injected remove fail' });
+        return;
+      }
+      delete d[arg.key];
+      arg.success && arg.success({});
+    },
     getStorageSync(key) { return d[key] === undefined ? '' : d[key]; },
     removeStorageSync(key) { delete d[key]; },
     showToast(arg) { calls.toasts.push(arg.title); },
@@ -61,11 +84,11 @@ function makeDiskWx(disk) {
 }
 
 /** 全新模块环境（清缓存 + 换 wx 桩）。 */
-function freshEnv(disk) {
+function freshEnv(disk, knobs) {
   for (const k of Object.keys(require.cache)) {
     if (k.includes('/miniprogram/utils/')) delete require.cache[k];
   }
-  const wx = makeDiskWx(disk);
+  const wx = makeDiskWx(disk, knobs);
   global.wx = wx;
   const storage = require(path.join(utilsDir, 'storage.js'));
   const core = require(path.join(utilsDir, 'core.js'));
@@ -536,6 +559,119 @@ export async function storageCases() {
       dbKeys: keysOf(r.db),
       hasDefaultTool: Object.prototype.hasOwnProperty.call(r.db, 'defaultTool'),
     }));
+  }
+
+  // ── clearJournal：D-221 持久 undo journal 的**六个分支** ────────────────
+  // 【批 7 · F5】这六条是 **JS 权威实现** 的实跑结果（Dart 侧逐字对齐）。
+  //   ⚠️ **偏好字段不进对照**（AD-014）：Android 的「清空全部」**保留用户偏好**
+  //     （清数据 ≠ 恢复出厂设置；主理人裁定），JS 会重置为默认值 →
+  //     两者在偏好字段上**有意不同** → 该字段**豁免**，只对照状态与键集合。
+  {
+    /** 一份带四模块 + 密钥 + 损坏副本的盘面（六条用例同款）。 */
+    function journalDisk() {
+      const disk = seedDisk();
+      disk[CORRUPTED_KEY] = '{ 坏副本';
+      disk[AI_KEY] = 'sk-secret';
+      disk[TODO_KEY] = JSON.stringify({ version: 1, tasks: [], updatedAt: 0 });
+      return disk;
+    }
+    /** 一份合法 journal（模拟上次清空中途断电留下的东西）。 */
+    function journalPayload(mainValue) {
+      return JSON.stringify({
+        version: 1,
+        kind: 'clearAllUndo',
+        operationId: 'clear-node-golden',
+        createdAt: 1700000000000,
+        entries: [
+          { slot: 'main', present: true, value: mainValue },
+          { slot: 'prefs', present: true, value: disk_prefs_value() },
+          { slot: 'aiKey', present: false },
+          { slot: 'todo', present: false },
+          { slot: 'corrupted', present: false },
+        ],
+      });
+    }
+    function disk_prefs_value() {
+      return JSON.stringify({ analytics: false, notify: true, dnd: false, threshold: 15, everAdded: 7, favHintOff: true, deviceId: 'd-seed' });
+    }
+    /** 六条用例共用的输出形状（**不含偏好字段** —— 见上）。 */
+    function shape(r, disk) {
+      return {
+        ok: r.ok,
+        mainDeleted: r.mainDeleted,
+        status: r.status,
+        reason: r.reason,
+        failures: (r.failures || []).slice(),
+        recoveryRequired: !!r.recoveryRequired,
+        remainingKeys: Object.keys(disk).sort(),
+      };
+    }
+
+    /**
+     * clearJournal 的**独立序号**（1..6）。
+     *
+     * ⚠️ **为什么不用全局计数器**：全局计数器会让**既有 30 条用例的 id 全部改号**
+     *   （`storage/exportBackup#15` → `#21` …）→ 别的实例 / 走查报告里引用的
+     *   具体 id 全部失效。→ 本组用**自己的序号**，既有 id **一字不动**。
+     */
+    let journalSeq = 0;
+    const cj = (kind, input, output) => {
+      journalSeq += 1;
+      return { id: `storage/clearJournal#${journalSeq}`, fn: 'clearJournal', kind, input, output };
+    };
+
+    // S1 正常清空（**删 journal = 提交**）
+    {
+      const disk = journalDisk();
+      const { storage } = freshEnv(disk);
+      await storage.load();
+      const r = await storage.clearAll();
+      out.push(cj('normal', { scenario: 'normal' }, shape(r, disk)));
+    }
+    // S2 删主键失败 → 附属键都不删（**不得先删附属再删主键**）
+    {
+      const disk = journalDisk();
+      const { storage } = freshEnv(disk, { failRemoveKeys: [LS_KEY] });
+      await storage.load();
+      const r = await storage.clearAll();
+      out.push(cj('failure', { scenario: 'mainRemoveFail' }, shape(r, disk)));
+    }
+    // S3 删附属键（todo）失败 → **按 journal 回滚**（已删槽位还原）
+    {
+      const disk = journalDisk();
+      const { storage } = freshEnv(disk, { failRemoveKeys: [TODO_KEY] });
+      await storage.load();
+      const r = await storage.clearAll();
+      out.push(cj('failure', { scenario: 'attachedRemoveFail' }, shape(r, disk)));
+    }
+    // S4 写 journal 失败 → 什么都没删
+    {
+      const disk = journalDisk();
+      const { storage } = freshEnv(disk, { failWriteKeys: [UNDO_KEY] });
+      await storage.load();
+      const r = await storage.clearAll();
+      out.push(cj('failure', { scenario: 'journalWriteFail' }, shape(r, disk)));
+    }
+    // S5 删 journal 失败 → journal 仍在 → 回滚 → 回滚后仍删不掉 → 待恢复
+    {
+      const disk = journalDisk();
+      const { storage } = freshEnv(disk, { failRemoveKeys: [UNDO_KEY] });
+      await storage.load();
+      const r = await storage.clearAll();
+      out.push(cj('failure', { scenario: 'journalRemoveFail' }, shape(r, disk)));
+    }
+    // S6 入口 prior journal 存在 → **恢复优先于一切用户操作**（本次清空被消费掉）
+    {
+      const disk = journalDisk();
+      const { storage, wx } = freshEnv(disk);
+      await storage.load();
+      // ⚠️ **装载之后再放 journal**：JS 侧 `load()` 不消费 journal（恢复是显式口），
+      //   Dart 侧在 `load()` 里自动恢复（Android 特有触发时机，见 Dart 注释）→
+      //   要与 JS 对照「清空请求发生时 prior 仍在」这一条 → 两侧都在装载后放。
+      wx.disk[UNDO_KEY] = journalPayload(wx.disk[LS_KEY]);
+      const r = await storage.clearAll();
+      out.push(cj('failure', { scenario: 'priorJournal' }, shape(r, disk)));
+    }
   }
 
   return out;
