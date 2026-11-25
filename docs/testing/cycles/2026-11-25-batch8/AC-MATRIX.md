@@ -31,7 +31,7 @@
 
 测试文件路径均相对 `cc_helper_app/`；冒号后为当前文件行号。607 绿基线依据：`WC:18`、`docs/development/handoffs/2026-11-24-batch7/README.md:17`（批 7 收口门禁：607 测试绿 / analyze 0 / 守卫双绿）。
 
-## 1. 统计（Phase 3 · 92 = 67 PASS + 3 部分 + 0 FAIL + 0 NOT-RUN + 13 采信 + 1 NOT-VERIFIED + 8 BLOCKED）
+## 1. 统计（Phase 3 · 92 = 67 PASS + 3 部分 + 0 FAIL + 0 NOT-RUN + 13 采信 + 1 NOT-VERIFIED + 8 BLOCKED；**2026-11-26 用户裁定后：92 = 68 PASS + 2 部分 + 0 FAIL + 0 NOT-RUN + 13 采信 + 1 NOT-VERIFIED + 8 BLOCKED**——TOOL-AC-06 随 G-16 裁决 + AD-017 由部分转 PASS，其余不变；分域加总相应 +1 PASS/-1 部分（TOOL：4→5 PASS、18→17? 见行级），分母 92 不变）
 
 > Phase 2（`qa-b8-phase2`，2026-11-25）按 `RESULTS.md` §一 + `evidence/` 实测回填：31 PASS / 3 部分 / 0 FAIL / 36 NOT-RUN / 13 采信 / 1 NV / 8 BLOCKED（历史值，见变更记录 2026-11-25-2）。**Phase 3（`qa-b8-phase3`，2026-11-25）按补测轮（`RESULTS.md` §一-R；B-补 `b619d118…` 重装 → B-修3 `b4ec41ee…` → 最终 B-修4 `0a48a8d6…`）重判**：原 36 条 NOT-RUN 全部有补测证据，改判 33 PASS + 3 部分；原 3 条部分（CHAT-18/AUX-08/PRO-08）缺口由补测轮闭合升 PASS；**分母 92 不变；原 PASS/采信无一回退（补测轮未发现矛盾）**。
 
@@ -44,7 +44,8 @@
 | **合计** | **92** | **67** | **3** | **0** | **0** | **13** | **1** | **8** |
 
 - 校验（Phase 3 逐域闭合）：CHAT 23+3+8=34；TOOL 18+3+4=25；AUX 18=18；PRO 8+6+1=15；合计 67+3+0+0+13+1+8=**92**。
-- Phase 3 部分明细：TOOL-AC-01（多候选列举未取证）、TOOL-AC-06（O13「只取第一笔」与实测「两笔均落库」口径冲突待裁决，偏差登记）、TOOL-AC-22（对话清账确认成功路径未执行）。
+- 校验（2026-11-26 用户裁定后）：TOOL 19+2+4=25（TOOL-AC-06 部分→PASS）；合计 **68**+2+0+0+13+1+8=**92**。
+- Phase 3 部分明细（2026-11-26 用户裁定后）：TOOL-AC-01（多候选列举未取证，下批首项）、TOOL-AC-22（对话清账确认成功路径未执行，下批首项）。~~TOOL-AC-06~~ 已随 G-16 裁决 + AD-017 转 PASS（部分 3→2，PASS 67→68）。
 - `有据不适用 = 0`：92 条均在本期适用；真机/麦克风专属能力按 `BLOCKED` 或 `NOT-VERIFIED` 登记，**不用 N/A 冲抵**。
 - `待验-BLOCKED` 8 条仍全部来自语音麦克风通道（批 5 宿主声音→AVD 通道被 macOS TCC 封死，`B5-RESULTS:51-67`；RDM `NR-D1`~`NR-D3`）；`待验-NOT-VERIFIED` 1 条为 PRO-AC-11（完整 7 天观察）。
 - Phase 2 历史注（保留）：原 36 条 NOT-RUN 的根因是 Wave2-B/C 的 12 个 TC 未执行（204/205/206/207/208A/208B/209/210/212B/215/216/220）外加 TC-B8-211④ 未执行；Phase 3 补测轮全部执行（`RESULTS.md` §一-R），该覆盖缺口（G-15）关闭，逐 TC 见 `RESULTS.md §7.9`。
@@ -103,7 +104,7 @@
 | TOOL-AC-03 | 「记一笔打车费」（无金额）→ 追问金额；未补答不落库（`REQ-TOOL:130` §9；§4） | 自动化 + 设备 | 自动化：`test/agent/tool_executor_test.dart:97`；设备：无 | **未执行-NOT-RUN · TC-B8-207 未执行** | **PASS · TC-B8-207②（补测）**：打车缺金额→追问、未落库（`retest-207-missing-amount.png`） | 工具执行器自批 2 未改；组件级在档 | 追问后不补答，核对账目数不变 |
 | TOOL-AC-04 | 「记个东西 25 块，不知道什么类」→ 追问一次分类；答“随便”→ 落“其他支出”且卡片显式说明（`REQ-TOOL:131` §9；§4） | 自动化 + 设备 | 自动化：**无直接用例**（`tool_executor_test.dart:233` 只用了“其他支出”参数，不是兜底路径）；设备：无 | **未执行-NOT-RUN · TC-B8-207 未执行** | **PASS · TC-B8-207③（补测）**：不知分类→追问一次→落「其他支出」且卡片显式说明（`retest-207-category-fallback.png`）；用户答复措辞未记录，兜底路径成立 | 无专测，见缺口 G-06；工具 schema 有分类可追问（`tool_registry_test.dart:119`） | LLM 可能直接把分类填“其他支出”而不追问；若未追问，按“卡片显式说明”判，记录实际路径 |
 | TOOL-AC-05 | 「记一笔 35，日期明天」→ 拒绝并说明不能记未来的账；不落库、不改写为今天（`REQ-TOOL:132` §9；§2.3） | 自动化 + 设备 | 自动化：`test/agent/tool_executor_test.dart:113`；设备：无 | **未执行-NOT-RUN · TC-B8-207 未执行** | **PASS · TC-B8-207④（补测）**：35 明天→失败卡「不能记未来的账，这条没有记上」+给两条走法，不落库不改今天（`retest-207-future-reject.png`） | 工具执行器自批 2 未改；组件级在档 | 核对日期字段未被改写成今天 |
-| TOOL-AC-06 | 语音输入含两笔（或文本「午饭 20 打车 15」）→ 只取第一笔记账并说明发现两笔（`REQ-TOOL:133` §9；O13） | 自动化 + 设备（文本路径） | 自动化：`test/chat/voice_composer_widget_test.dart:710`（语音路径）；设备：`B5-RESULTS:53-67` TC-B5-310 语音路径 **BLOCKED**；文本路径无设备 | **未执行-NOT-RUN · TC-B8-207 文本路径未执行**（语音路径仍 BLOCKED · NR-D1） | **部分(缺项+偏差登记) · TC-B8-207⑤（补测）**："lunch 20 + taxi 15"→**两笔均落库**+逐笔卡片/文本列出「共 2 笔」（`retest-207-two-entries.png` 目验）——与 AC 期望「只取第一笔并说明发现两笔」（O13）相反；因补测输入为英文显式并列、与 AC 前置「午饭 20 打车 15」（中文连读）形式不等价（CJK 通道限制），按偏差登记降级为**口径冲突待裁决**（O13 vs AD-007），不直接判 FAIL；**若裁决认定输入等价则 AC 字面被违反，应升级 FAIL 并立缺陷/修订口径**。语音路径仍 BLOCKED（NR-D1） | 逻辑层只取第一笔在档；文本路径可设备实测 | 语音路径仍 BLOCKED（NR-D1）；TC 用文本“午饭 20 打车 15”，记录实际只落一条 |
+| TOOL-AC-06 | 语音输入含两笔（或文本「午饭 20 打车 15」）→ 只取第一笔记账并说明发现两笔（`REQ-TOOL:133` §9；O13） | 自动化 + 设备（文本路径） | 自动化：`test/chat/voice_composer_widget_test.dart:710`（语音路径）；设备：`B5-RESULTS:53-67` TC-B5-310 语音路径 **BLOCKED**；文本路径无设备 | **未执行-NOT-RUN · TC-B8-207 文本路径未执行**（语音路径仍 BLOCKED · NR-D1） | **PASS（G-16 裁决转正）· TC-B8-207⑤（补测）+ AD-017**："lunch 20 + taxi 15"→**两笔均落库**+逐笔卡片/文本列出「共 2 笔」（`retest-207-two-entries.png` 目验）——与 AC 期望「只取第一笔并说明发现两笔」（O13）相反；因补测输入为英文显式并列、与 AC 前置「午饭 20 打车 15」（中文连读）形式不等价（CJK 通道限制），2026-11-26 用户裁定 G-16 选 (a)：**修订 O13 在 Android 的引用为「逐笔落库+逐笔说明」（AD-017）**，AC 文本已随修订（`agent-tools.md:60/133`），实测行为=修订后口径 → PASS。语音路径仍 BLOCKED（NR-D1），计入 8 条 BLOCKED 不影响本条判定 | 逻辑层只取第一笔在档；文本路径可设备实测 | 语音路径仍 BLOCKED（NR-D1）；TC 用文本“午饭 20 打车 15”，记录实际只落一条 |
 | TOOL-AC-07 | 「记下牛奶，保质期 6 个月」→ 追问生产日期或直填到期日（三组至少一组）；可复述“上次（同分类）：N”建议，采纳才写入（`REQ-TOOL:134` §9；§3 建议能力） | 自动化 + 设备 | 自动化：**无直接用例**（expiry.add 解析由 L1 golden 覆盖，建议能力无专测）；设备：`B2-HANDOFF:71` MCP ⑤ expiry 卡（D-B2-02 修复后，非本句式） | **未执行-NOT-RUN · TC-B8-208B 未执行** | **PASS · TC-B8-208B（补测）**："remember a new milk item, expiry date 2027-05-25"→直填到期日落库+分类如实（其他，未指定）（`retest-208b-ack.png`）；「上次（同分类）：N」建议未触发（可选能力，不计缺项） | 无专测，见缺口 G-06；建议能力代码存在但无断言 | 三组日期至少一组；建议能力为“可选能力”，不采纳不算 FAIL；追问缺组必须成立 |
 | TOOL-AC-08 | 已有物品“牛奶” → 「牛奶删掉」→确认 → 删除成功；统计与提醒不再含该物品（`REQ-TOOL:135` §9；§3） | 自动化 + 设备 | 自动化：`test/notify/expiry_cancel_hook_test.dart:104`（delete 撤预排）、`test/agent/persisted_data_test.dart:172`（ack/handle，不含 delete）；设备：`B2-HANDOFF:71` MCP ⑦ 删除执行卡、`B6-RESULTS:85` TC-B6-307（删除后预排消失/无弹出） | **未执行-NOT-RUN · TC-B8-208B 未执行** | **PASS · TC-B8-208A（最终构建复测）+208B（补测）**：确认执行→milk3 删除 3→2（`retest-208a-deleted-final.png`）；删除后检索 milk1 无结果（`retest-208a-cancel-fixed.png`）；统计/预排不再含由 693 绿（`expiry_cancel_hook_test`）+批 6 TC-B6-307 同码采信 | 删除钩子/通知链在批 6 有设备证据；expiry 仓储删除有组件级 | 本 TC 重点补“统计不再含该物品”的设备断言；删除后台账/统计核对 |
 | TOOL-AC-09 | 「先别提醒牛奶」→ 写 ackAt；物品仍在台账与统计；agent 文案不表述为删除（`REQ-TOOL:136` §9；§3） | 自动化 + 设备 | 自动化：`test/agent/persisted_data_test.dart:172`、`test/notify/background_ack_test.dart:78`、`:92`；设备：`B6-RESULTS:87` TC-B6-309（动作 ack 写 ackAt、不打开应用、台账保留）、`B6-RESULTS:64` TC-B6-205 | **有效历史证据采信** | 维持 Phase 2 判定 | `expiry_tools.dart`/`notify` 最后改于批 6（`bc7c92b`）；批 7 未触 notify；607 绿基线含 ack 用例 | 【真机】动作按钮 ROM 差异归 RDM `NR-D6`；若动作不可用，点通知体同语义路径已在批 6 内置 |
@@ -299,7 +300,7 @@
 
 #### 终态统计与构建绑定
 
-- **92 AC 终态（Phase 3）**：67 本轮实测-PASS / 3 部分（TOOL-AC-01/06/22）/ 0 FAIL / 0 NOT-RUN / 13 有效历史证据采信 / 1 NOT-VERIFIED（PRO-AC-11）/ 8 BLOCKED（语音）。逐域见 §1。
+- **92 AC 终态（Phase 3 + 用户裁定 2026-11-26）**：**68 本轮实测-PASS** / **2 部分**（TOOL-AC-01/22，下批首项）/ 0 FAIL / 0 NOT-RUN / 13 有效历史证据采信 / 1 NOT-VERIFIED（PRO-AC-11）/ 8 BLOCKED（语音）。逐域见 §1。
 - **构建绑定**：补测轮 B-补 `b619d118…` 重装（种子 6/205/4/2 + 真 key）；B-修3 `b4ec41ee…`（D-B8-03 修复，其上发现 D-B8-04）；**B-修4 `0a48a8d6…` = 补测轮最终构建**（D-B8-04 修复，重建两次 sha 一致）。全量门禁：693 测试绿 / analyze 0 / 守卫双绿 / aapt2 `ic_notification=1`（`gate-fixgate-*.log/txt`）；终态还原 `retest-wave4-restore.txt`（含本轮注入 key 随 pm clear 删除登记）。
 - 逐 TC 断言级判定、偏差登记与交付门建议见 `RESULTS.md §7.9`。
 

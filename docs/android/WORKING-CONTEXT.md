@@ -57,8 +57,10 @@
   （AC-MATRIX CHAT-AC-26 行、D-B8-03/04 状态字段）。批 8 代码随条件 PASS 提交（sha `0a48a8d6…`）。
   **待用户书面接受 7 条条件**（rejudge §7.2）：①D-B8-02 写失败回落默认或下批修 ②G-16 口径二选一
   ③TOOL-AC-01/22 子断言下批补 ④移交项如实 ⑤10 张补拍=重建证据 ⑥P3 继承 ⑦接受后改措辞；
-  任一不接受仅该项返工。**`android_user_confirmation` 与 `next_platform_authorization` 留空**：
-  Android 周期完成与下一平台推进均须用户明确确认。仍 BLOCKED/NV：语音 8、PRO-AC-11、TC-302、TC-103③。
+  任一不接受仅该项返工。**用户裁定已落账（2026-11-26，RESULTS §7.10）**：条件 1=D-B8-02 下批保险副本+重试；条件 2=G-16(a) →
+  AD-017 修订、TOOL-AC-06 转 PASS（**92=68 PASS+2 部分**）；条件 3~7 接受。裁定后代码随提交推送。
+  **Android 周期完成=待用户安装 APK 实机验证后确定（`android_user_confirmation` 留空）；下一平台暂不推进。**
+  仍 BLOCKED/NV：语音 8、PRO-AC-11、TC-302、TC-103③。下批首项：D-B8-02 保险副本/重试 + TOOL-AC-01/22 补测 + parser P3 加固。
 - 设备：AVD `Fused_Android_API_36` 已关停（补测轮终态；0 qemu、/tmp 0、key 已随 pm clear 删除）。
 - 文档：派发件在 `docs/development/handoffs/2026-11-25-batch8/`（DISPATCH-data/qa/review/kit）；
   测试资产在 `docs/testing/cycles/2026-11-25-batch8/`（AC-MATRIX/TEST-PLAN/REAL-DEVICE-MATRIX/API-LEVEL-PLAN）。
