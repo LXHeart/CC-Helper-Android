@@ -12,6 +12,7 @@
 //   · 用户转而发送无关消息 → **不执行**，原确认问句保持可见可回达（CHAT-AC-12）。
 // ============================================================================
 
+import 'json_utils.dart';
 
 /// 一张待确认卡对应的待确认单。
 class PendingConfirmation {
@@ -62,16 +63,20 @@ class ConfirmationRegistry {
     return null;
   }
 
-  /// 匹配一次「已确认」的调用：同工具 + 同目标。
+  /// 匹配一次「已确认」的调用：同工具 + **同目标**。
+  ///
+  /// ⚠️ **D-B8-04**（模型自填 `confirmed:true` 绕过确认卡）：命中条件收紧为
+  ///   「同工具 + 参数一致（**忽略** `confirmed` 这一确认标记本身）」→
+  ///   模型拿**别处**的待确认单去动**另一条**记录时**匹配不上** → 不绑定确认单
+  ///   → 不执行（宁可不执行，也不替用户同意别的目标）。
+  ///   · 确认卡「确认执行」/ 规则路径文字确认走控制器注入的 `ctx.confirmationId`
+  ///     → 本方法**不参与**（参数本就取自该待确认单，天然一致）；
+  ///   · 整集合类工具（`ledger.clear` / `todo.clear_completed`）没有目标参数 →
+  ///     去掉 `confirmed` 后参数集为空 → 一致 ✓。
   PendingConfirmation? match(String toolId, Map<String, Object> args) {
-    final targetId = args['id'];
     for (final item in _pending.reversed) {
       if (item.toolId != toolId) continue;
-      if (targetId is String && item.args['id'] is String) {
-        if (item.args['id'] == targetId) return item;
-        continue;
-      }
-      return item;
+      if (_sameArgs(item.args, args)) return item;
     }
     return null;
   }
@@ -87,4 +92,17 @@ class ConfirmationRegistry {
 
   /// 清空。
   void clear() => _pending.clear();
+}
+
+/// 两次调用的参数是否一致（**忽略** `confirmed` 这一确认标记本身）。
+///
+/// ⚠️ **D-B8-04**：确认单只对**它签发时的那次调用**有效 → 参数必须一致
+///   （否则模型可以拿别处的确认单去动另一条记录）。
+bool _sameArgs(Map<String, Object> a, Map<String, Object> b) {
+  return canonicalJson(_withoutConfirmed(a)) == canonicalJson(_withoutConfirmed(b));
+}
+
+/// 去掉确认标记（`confirmed`）后的参数。
+Map<String, Object> _withoutConfirmed(Map<String, Object> args) {
+  return Map<String, Object>.of(args)..remove('confirmed');
 }

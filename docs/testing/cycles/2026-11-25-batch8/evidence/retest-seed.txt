@@ -1,0 +1,7 @@
+  total 84
+  -rw------- 1 u0_a222 u0_a222   127 2026-11-25 09:55 aikey
+  -rw------- 1 u0_a222 u0_a222   524 2026-11-25 09:50 flutter_callback_cache.json
+  -rw------- 1 u0_a222 u0_a222    24 2026-11-25 09:50 profileInstalled
+  -rw------- 1 u0_a222 u0_a222 40752 2026-11-25 09:55 shelf-life-manager-v1.json
+  -rw------- 1 u0_a222 u0_a222   152 2026-11-25 09:55 shelf-life-manager-v1_prefs.json
+  -rw------- 1 u0_a222 u0_a222   665 2026-11-25 09:55 shelf-life-manager-v1_todo.json

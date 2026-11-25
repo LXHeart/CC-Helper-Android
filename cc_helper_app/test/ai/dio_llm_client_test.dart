@@ -8,6 +8,11 @@
 //   覆盖：未配 key 不发请求 / 增量文本 / tool_calls 三段 / [DONE] /
 //   HTTP 401 → 鉴权 / HTTP 500 → 其它码 / 坏帧 → 坏结构 /
 //   流中断 → 网络 / 连接超时 → 超时。
+//
+// 【D-B8-01 增补】
+//   tool_calls 的 **name 与 id 分片到达**（网关把 `function.name` 放在后续
+//   **不带 id** 的分片里）：name 与 id 同片（回归）/ id 先到 name 后到 /
+//   name 先到 id 后到 / name 分片拼接 / 整名重复下发 / id 重复下发。
 // ============================================================================
 
 import 'dart:async';
@@ -67,6 +72,31 @@ LlmRequest _request([String content = '记一笔午餐 35']) {
 /// 夹具字节流。
 List<int> _fixtureBytes() =>
     File('test/fixtures/sse_openai_compatible_sample.txt').readAsBytesSync();
+
+/// 造一条 SSE 字节流（每条一帧，末尾附 `[DONE]`）。
+List<int> _sseBytes(List<Map<String, Object?>> chunks) {
+  final buffer = StringBuffer();
+  for (final chunk in chunks) {
+    buffer.write('data: ${jsonEncode(chunk)}\n\n');
+  }
+  buffer.write('data: [DONE]\n\n');
+  return utf8.encode(buffer.toString());
+}
+
+/// 造一个 `tool_calls` 分片帧（`finishReason` 非空即工具轮结束）。
+Map<String, Object?> _toolChunk(
+  List<Map<String, Object?>> toolCalls, {
+  Object? finishReason,
+}) {
+  return <String, Object?>{
+    'choices': <Object?>[
+      <String, Object?>{
+        'delta': <String, Object?>{'tool_calls': toolCalls},
+        'finish_reason': finishReason,
+      },
+    ],
+  };
+}
 
 void main() {
   group('DioLlmClient', () {
@@ -167,6 +197,247 @@ void main() {
       expect(body['stream'], true);
       final messages = body['messages']! as List<Object?>;
       expect((messages.first! as Map<String, Object?>)['role'], 'user');
+    });
+  });
+
+  // ==========================================================================
+  // D-B8-01：网关把 function.name 与 id 拆到不同分片时，工具名不能丢。
+  // ==========================================================================
+  group('DioLlmClient · tool_calls 分片到达（D-B8-01）', () {
+    test('name 与 id 同片（回归）：start 带名字，且不产生名称更新事件', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_1',
+              'type': 'function',
+              'function': <String, Object?>{
+                'name': 'kit.lunar',
+                'arguments': '',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{
+                'arguments': '{"date":"2026-11-22"}',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+
+      final starts = events.whereType<ToolCallStart>().toList();
+      expect(starts.length, 1);
+      expect(starts.single.callId, 'call_1');
+      expect(starts.single.toolId, 'kit.lunar');
+      expect(
+        events.whereType<ToolCallName>().length,
+        0,
+        reason: '正常路径（name 与 id 同片）不产生名称更新事件',
+      );
+      expect(events.whereType<ToolCallEnd>().single.callId, 'call_1');
+    });
+
+    test('id 先到、name 后到（name 在不带 id 的分片）→ 补发名称更新事件', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_2',
+              'type': 'function',
+              'function': <String, Object?>{'arguments': ''},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'name': 'kit.lunar'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{
+                'arguments': '{"date":"2026-11-22"}',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+
+      final starts = events.whereType<ToolCallStart>().toList();
+      expect(starts.length, 1);
+      expect(starts.single.callId, 'call_2');
+      expect(starts.single.toolId, '', reason: '带 id 的那一片本来就没有 name');
+
+      final names = events.whereType<ToolCallName>().toList();
+      expect(names.length, 1, reason: '名字后到 → 必须补发名称更新事件');
+      expect(names.single.callId, 'call_2');
+      expect(names.single.toolId, 'kit.lunar');
+
+      expect(
+        events.whereType<ToolCallArgsDelta>().single.callId,
+        'call_2',
+        reason: '参数增量仍挂在同一个调用上',
+      );
+    });
+
+    test('name 先到、id 后到 → start 直接带上记忆到的名字', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'name': 'kit.lunar'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_3',
+              'type': 'function',
+              'function': <String, Object?>{
+                'arguments': '{"date":"2026-11-22"}',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+
+      final starts = events.whereType<ToolCallStart>().toList();
+      expect(starts.length, 1);
+      expect(starts.single.callId, 'call_3');
+      expect(starts.single.toolId, 'kit.lunar', reason: '名字先到 → 按 index 记住，后到的 id 配上前面的名字');
+      expect(
+        events.whereType<ToolCallName>().length,
+        0,
+        reason: '名字已随 start 给出，不需要再补发',
+      );
+    });
+
+    test('name 分片拼接 → 累计成完整名字后补发', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_4',
+              'type': 'function',
+              'function': <String, Object?>{'name': 'kit.'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'name': 'lunar'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+
+      final names = events.whereType<ToolCallName>().toList();
+      expect(names.length, 1);
+      expect(names.single.callId, 'call_4');
+      expect(names.single.toolId, 'kit.lunar', reason: '分片要拼成完整名字');
+    });
+
+    test('整名重复下发 → 不叠加、不重复发更新事件', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_5',
+              'type': 'function',
+              'function': <String, Object?>{
+                'name': 'kit.lunar',
+                'arguments': '',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'name': 'kit.lunar'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{
+                'arguments': '{"date":"2026-11-22"}',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+
+      expect(events.whereType<ToolCallStart>().single.toolId, 'kit.lunar');
+      expect(
+        events.whereType<ToolCallName>().length,
+        0,
+        reason: '重复下发的整名不算「名字变了」',
+      );
+    });
+
+    test('id 重复下发 → 每一片的 start 都带记忆到的名字（不交空串）', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_6',
+              'type': 'function',
+              'function': <String, Object?>{
+                'name': 'kit.lunar',
+                'arguments': '',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_6',
+              'type': 'function',
+              'function': <String, Object?>{
+                'arguments': '{"date":"2026-11-22"}',
+              },
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+
+      final starts = events.whereType<ToolCallStart>().toList();
+      expect(starts.length, 2);
+      for (final start in starts) {
+        expect(
+          start.toolId,
+          'kit.lunar',
+          reason: '重复 id 的分片缺 name 时要用已记忆值，不能交空串',
+        );
+      }
     });
   });
 }

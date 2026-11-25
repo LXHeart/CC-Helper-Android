@@ -12,6 +12,14 @@
 //   · **读不出来就说读不出来**（AUX-AC-10）：主信封损坏 / 版本不认识 /
 //     IO 错误 → 该域显示「读取失败」，**不伪装空库**；其他域照常。
 //
+// 【读侧刷新（D-B7-02 · 进程内清空后计数陈旧）】
+//   · 根因：读侧是 **keepAlive 的 FutureProvider**（riverpod 3 默认非
+//     autoDispose）→ 导航往返不重建 → 缓存一直留到冷启动；
+//   · 修法：**存储层一处发变更信号**（`storage/change_signal.dart`）→
+//     **读侧按域订阅**（`DataCenterRevisionNotifier`）→ 数据一变，
+//     **对应域**的读侧重算（清一个模块只重算那一个模块）；
+//   · **失败 / 取消不发信号** → 读侧保持原值（不误刷成空态或失败态）。
+//
 // 【单位口径】
 //   体重列表与详情按**当前显示单位换算**（`weightSettings.unit`），
 //   **历史克数不重算**（B1.2/B1.7 / AUX-AC-04）。
@@ -30,6 +38,7 @@ import '../chat/chat_controller.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/weight/weight.dart';
 import '../settings/settings_models.dart';
+import '../storage/change_signal.dart';
 import '../storage/storage_service.dart';
 import 'data_center_models.dart';
 
@@ -127,6 +136,61 @@ void ensureModuleReadable(StorageSession session, String moduleKey) {
   }
 }
 
+/// **数据中心读侧的域版本**（**每域一个**；D-B7-02）。
+///
+/// ⚠️ **为什么分域**：清一个模块只让**那一个域**的读侧重算 → 其余域的
+///   缓存保持有效（不做无谓重算，也不把别的域刷成失败态）。
+/// ⚠️ **订阅源在 storage 层**：业务数据的一切写入都从那里过 → **一处发
+///   信号**（漏通知一处 = 又一次陈旧计数）。
+class DataCenterRevisionNotifier extends Notifier<int> {
+  /// 构造（**绑定一个域**）。
+  DataCenterRevisionNotifier(this.scope);
+
+  /// 本 notifier 负责的域。
+  final StorageChangeScope scope;
+
+  @override
+  int build() {
+    final session = ref.read(storageSessionProvider);
+    final signal = session.service.changeSignal;
+    void listener(StorageChangeScope changed) {
+      // ⚠️ **不涉及本域 → 不动**（分域刷新；其余域的缓存保持有效）。
+      if (!changed.involves(scope)) return;
+      if (!ref.mounted) return;
+      // ⚠️ **信号是同步发的**：此刻内存库已是新值 → 读侧重算即拿到新值。
+      state = state + 1;
+    }
+
+    signal.addListener(listener);
+    ref.onDispose(() => signal.removeListener(listener));
+    return 0;
+  }
+}
+
+/// 物品域的读侧版本（D-B7-02）。
+final NotifierProvider<DataCenterRevisionNotifier, int> expiryRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.expiry),
+);
+
+/// 账目域的读侧版本（D-B7-02）。
+final NotifierProvider<DataCenterRevisionNotifier, int> ledgerRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.ledger),
+);
+
+/// 待办域的读侧版本（D-B7-02）。
+final NotifierProvider<DataCenterRevisionNotifier, int> todoRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.todo),
+);
+
+/// 体重域的读侧版本（D-B7-02）。
+final NotifierProvider<DataCenterRevisionNotifier, int> weightRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.weight),
+);
+
 /// 物品筛选条件。
 class ExpiryFilter {
   /// 构造筛选条件。
@@ -223,6 +287,8 @@ class ExpiryListData {
 ///   公开 API 里 → 无法写显式类型标注）。
 final FutureProvider<DataCenterRead<ExpiryListData>> expiryListProvider =
     FutureProvider<DataCenterRead<ExpiryListData>>((Ref ref) async {
+  // ⚠️ **D-B7-02**：域版本变了 → 本列表重算（物品域变了才重算）。
+  ref.watch(expiryRevisionProvider);
   final session = ref.read(storageSessionProvider);
   try {
     await ensureReadable(session);
@@ -244,6 +310,8 @@ final FutureProvider<DataCenterRead<ExpiryListData>> expiryListProvider =
 /// 物品分类列表（筛选区用）。
 final FutureProvider<DataCenterRead<List<ExpiryCategory>>> expiryCategoriesProvider =
     FutureProvider<DataCenterRead<List<ExpiryCategory>>>((Ref ref) async {
+  // ⚠️ **D-B7-02**：域版本变了 → 分类列表重算（与物品列表同域）。
+  ref.watch(expiryRevisionProvider);
   final session = ref.read(storageSessionProvider);
   try {
     await ensureReadable(session);
@@ -270,6 +338,8 @@ class LedgerListData {
 /// 账目列表（**一次读全量，筛选在视图层做**）。
 final FutureProvider<DataCenterRead<LedgerListData>> ledgerListProvider =
     FutureProvider<DataCenterRead<LedgerListData>>((Ref ref) async {
+  // ⚠️ **D-B7-02**：域版本变了 → 本列表重算（账目域变了才重算）。
+  ref.watch(ledgerRevisionProvider);
   final session = ref.read(storageSessionProvider);
   try {
     await ensureReadable(session);
@@ -291,6 +361,8 @@ final FutureProvider<DataCenterRead<LedgerListData>> ledgerListProvider =
 /// 待办列表（**全量**；分段在视图层做）。
 final FutureProvider<DataCenterRead<List<TodoRecord>>> todoListProvider =
     FutureProvider<DataCenterRead<List<TodoRecord>>>((Ref ref) async {
+  // ⚠️ **D-B7-02**：域版本变了 → 本列表重算（待办域变了才重算）。
+  ref.watch(todoRevisionProvider);
   final session = ref.read(storageSessionProvider);
   try {
     await ensureReadable(session);
@@ -317,6 +389,8 @@ class WeightListData {
 /// 体重列表。
 final FutureProvider<DataCenterRead<WeightListData>> weightListProvider =
     FutureProvider<DataCenterRead<WeightListData>>((Ref ref) async {
+  // ⚠️ **D-B7-02**：域版本变了 → 本列表重算（体重域变了才重算）。
+  ref.watch(weightRevisionProvider);
   final session = ref.read(storageSessionProvider);
   try {
     await ensureReadable(session);
@@ -344,6 +418,8 @@ final FutureProvider<DataCenterRead<WeightListData>> weightListProvider =
 /// 当前体重显示单位（**只影响显示，不重算历史**；AUX-AC-04）。
 final FutureProvider<DataCenterRead<String>> weightDisplayUnitProvider =
     FutureProvider<DataCenterRead<String>>((Ref ref) async {
+  // ⚠️ **D-B7-02**：域版本变了 → 显示单位重读（单位存在信封里 → 同域）。
+  ref.watch(weightRevisionProvider);
   final session = ref.read(storageSessionProvider);
   try {
     await ensureReadable(session);
@@ -397,7 +473,57 @@ class DataCenterCounts {
       };
 }
 
+/// **单域计数**（**失败 → null**，不造数；AUX-AC-10 一个域坏了不牵连别的域）。
+///
+/// ⚠️ **D-B7-02 · 分域**：每个域一个计数 Provider → **清一个模块只重算
+///   那一个域**（其余域的计数继续用缓存 → 不做无谓重读）。
+final FutureProvider<ModuleCount> expiryCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+  // ⚠️ **域版本变了 → 本域计数重算**（其余域不动）。
+  ref.watch(expiryRevisionProvider);
+  return _count(() async {
+    final list = await ref.watch(expiryRepositoryProvider).list(
+          includeHandled: true,
+          limit: kDataCenterFetchLimit,
+        );
+    return list.length;
+  });
+});
+
+/// 账目域计数（**分域**；D-B7-02）。
+final FutureProvider<ModuleCount> ledgerCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+  ref.watch(ledgerRevisionProvider);
+  return _count(() async {
+    final list = await ref.watch(ledgerRepositoryProvider).list();
+    return list.length;
+  });
+});
+
+/// 待办域计数（**分域**；D-B7-02）。
+final FutureProvider<ModuleCount> todoCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+  ref.watch(todoRevisionProvider);
+  return _count(() async {
+    final list = await ref.watch(todoRepositoryProvider).list();
+    return list.length;
+  });
+});
+
+/// 体重域计数（**分域**；D-B7-02）。
+final FutureProvider<ModuleCount> weightCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+  ref.watch(weightRevisionProvider);
+  return _count(() async {
+    final list = await ref.watch(weightRepositoryProvider).list();
+    return list.length;
+  });
+});
+
 /// 首页计数 Provider（**逐模块独立读**：一个域坏了不影响其他域）。
+///
+/// ⚠️ **D-B7-02**：本 Provider **只做汇总** → 四个域各自算（各自缓存）→
+///   清一个模块时**只重算那一个域**（其余域的计数继续用缓存）。
 final FutureProvider<DataCenterRead<DataCenterCounts>> dataCenterCountsProvider =
     FutureProvider<DataCenterRead<DataCenterCounts>>((Ref ref) async {
   final session = ref.read(storageSessionProvider);
@@ -406,25 +532,10 @@ final FutureProvider<DataCenterRead<DataCenterCounts>> dataCenterCountsProvider 
   } on Object {
     return const DataCenterRead<DataCenterCounts>.failed('数据中心读取失败');
   }
-  final expiry = await _count(() async {
-    final list = await ref.watch(expiryRepositoryProvider).list(
-          includeHandled: true,
-          limit: kDataCenterFetchLimit,
-        );
-    return list.length;
-  });
-  final ledger = await _count(() async {
-    final list = await ref.watch(ledgerRepositoryProvider).list();
-    return list.length;
-  });
-  final todo = await _count(() async {
-    final list = await ref.watch(todoRepositoryProvider).list();
-    return list.length;
-  });
-  final weight = await _count(() async {
-    final list = await ref.watch(weightRepositoryProvider).list();
-    return list.length;
-  });
+  final expiry = await ref.watch(expiryCountProvider.future);
+  final ledger = await ref.watch(ledgerCountProvider.future);
+  final todo = await ref.watch(todoCountProvider.future);
+  final weight = await ref.watch(weightCountProvider.future);
   // ⚠️ **探针 P3**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
   //   计数口读出多少条 + **当时内存库对象是谁**（与 P1 的换库日志对照）。
   storageTrace(

@@ -5,10 +5,14 @@
 //       + docs/requirements/kit/prd.md（KIT-B15 单位换算 / KIT-B16 日期间隔 /
 //         KIT-B17 BMI / KIT-B18 选择困难）+ §7（金融计算 / 开发者文本族）
 //
-// 【范围（首期注册的六族）】
-//   换算 · 日期间隔 · BMI · 选择困难 · 金融计算 · 开发者文本族
-//   **不注册**：kit.kinship / kit.lunar（已裁定后移，见 development-plan.md §6.3）
-//   **不纳入**：图像四族 + 二维码（AD-009 定格）
+// 【范围】
+//   · **注册表已含 kit 纯计算八族**（批 8 补齐 `kit.kinship` / `kit.lunar`
+//     → 注册表 35 → 37 项）；
+//   · ⚠️ **本文件只保留六族过渡实现**（换算 · 日期间隔 · BMI · 选择困难 ·
+//     金融计算 · 开发者文本族）：`kit.kinship` / `kit.lunar` 的实装在
+//     `agent/l1_kit_service.dart`（`L1KinshipService` / `L1LunarService`），
+//     **本文件不实现这两族**（保留不删，供过渡期调用与单测使用）；
+//   · **不纳入**：图像四族 + 二维码（AD-009 定格）
 //
 // 【过渡期声明】
 //   本文件是**批 2 过渡期的最小实现**；L1 实例的 `core_logic/kit/kit.dart`

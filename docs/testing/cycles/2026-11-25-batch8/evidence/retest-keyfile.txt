@@ -1,0 +1,6 @@
+total 76
+-rw------- 1 u0_a222 u0_a222 40752 2026-11-25 21:38 shelf-life-manager-v1.json
+-rw------- 1 u0_a222 u0_a222   127 2026-11-25 21:38 shelf-life-manager-v1_aikey
+-rw------- 1 u0_a222 u0_a222  1231 2026-11-25 09:51 shelf-life-manager-v1_chat.json
+-rw------- 1 u0_a222 u0_a222   152 2026-11-25 21:38 shelf-life-manager-v1_prefs.json
+-rw------- 1 u0_a222 u0_a222   665 2026-11-25 21:38 shelf-life-manager-v1_todo.json

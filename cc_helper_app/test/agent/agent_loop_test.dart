@@ -133,8 +133,11 @@ void main() {
 
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
-    expect(schemas.length, 35);
+    expect(schemas.length, 37);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
+    // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
+    expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);
+    expect(schemas.any((s) => s.id == 'kit.kinship'), isTrue);
     expect(schemas.first.jsonSchema['type'], 'object');
   });
 }

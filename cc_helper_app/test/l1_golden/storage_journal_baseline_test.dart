@@ -31,6 +31,11 @@
 //     gate 前）」→ **在 `load()` 时自动消费 journal**。
 //     ⇒ 差异只在**触发时机**（Dart 更早），**终态语义与 JS 一致**
 //       （journal 被消费 + 数据被还原）；对应向量 = S6/S7。
+//   · **成功清空后的 `prefs` 影子键（D-B8-02 · AD-014）**：Android 的「清空全部」
+//     **保留用户偏好**（清数据 ≠ 恢复出厂）→ 成功后**把保留的偏好重写回影子**
+//     （否则冷启动偏好回落默认）；JS 侧 `finishCleared` 把偏好**重置为默认值**
+//     且**不重写影子** → **剩余键集合有意不同**（`_shape` 只在这条路径上豁免
+//     `prefs` 键；失败 / 回滚路径仍与 Node 基线逐值对照）。
 //   · 其余分支（写失败 / 读回不一致 / 删槽失败 / 删 journal 失败 / prior 优先）
 //     **与 JS 逐字一致**（含 `reason` 与 `failures` 的取值）。
 // ============================================================================
@@ -131,10 +136,22 @@ Future<StorageService> _newService(FakeRawStore store) async {
 }
 
 /// 清空结果的**可比形状**（与 Node 探针的输出字段一一对应）。
+///
+/// ⚠️ **AD-014 豁免（只在「清空成功」这一条路径上）**：Android 的「清空全部」
+///   **保留用户偏好**（清数据 ≠ 恢复出厂）→ 清空成功后**偏好影子键会被重写回来**
+///   （D-B8-02：不重写 → 冷启动走 `fresh` 分支 → 偏好回落默认）；
+///   JS 侧 `finishCleared` 把偏好**重置为默认值**且**不重写影子**
+///   → 两者在「成功清空后的剩余键」上**有意不同**。
+/// ⚠️ **只豁免成功清空**：失败 / 回滚路径上 `prefs` 槽由 journal **原样还原**
+///   → 仍与 Node 基线**逐值对照**（不削弱覆盖面）。
 Map<String, dynamic> _shape(
   StorageClearResult r,
   FakeRawStore store,
 ) {
+  final remaining = store.disk.keys.toList()..sort();
+  if (r.ok && r.status == 'cleared') {
+    remaining.remove(_prefsKey);
+  }
   return <String, dynamic>{
     'ok': r.ok,
     'mainDeleted': r.mainDeleted,
@@ -142,7 +159,7 @@ Map<String, dynamic> _shape(
     'reason': r.reason,
     'failures': r.failures,
     'recoveryRequired': r.recoveryRequired,
-    'remainingKeys': store.disk.keys.toList()..sort(),
+    'remainingKeys': remaining,
   };
 }
 
@@ -152,7 +169,7 @@ void main() {
   });
 
   group('D-221 journal 协议（期望值 = Node 基线实跑输出）', () {
-    test('S1 正常清空 → cleared；盘上什么都不剩', () async {
+    test('S1 正常清空 → cleared；**数据键**都不剩（只剩偏好影子 · AD-014）', () async {
       final store = _seedDisk(withExtras: true);
       final service = await _newService(store);
 
@@ -166,6 +183,20 @@ void main() {
         'recoveryRequired': false,
         'remainingKeys': <String>[],
       });
+
+      // ⚠️ **AD-014 的 Dart 侧补强**（Node 基线**覆盖不到**这一面）：
+      //   成功清空后 Android **保留偏好影子**（只含偏好、**不含数据**）→
+      //   冷启动才不会把用户偏好回落成默认（D-B8-02）。
+      expect(store.has(_lsKey), isFalse, reason: '主键真的删了');
+      expect(store.has(_aiKey), isFalse, reason: '密钥槽删了');
+      expect(store.has(_todoKey), isFalse, reason: '待办槽删了');
+      expect(store.has(_corruptedKey), isFalse, reason: '损坏副本槽删了');
+      expect(store.has(_undoKey), isFalse, reason: 'journal 键删了');
+      expect(store.has(_prefsKey), isTrue, reason: '偏好影子被**重写回来**（AD-014）');
+      final shadow = jsonDecode(store.disk[_prefsKey]! as String) as Map<String, dynamic>;
+      expect(shadow['threshold'], 15, reason: '影子保留阈值');
+      expect(shadow['deviceId'], 'd-nodebase01', reason: '影子保留 deviceId');
+      expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
     });
 
     test('S2 删主键失败 → failed/deleteFailed；数据原样', () async {

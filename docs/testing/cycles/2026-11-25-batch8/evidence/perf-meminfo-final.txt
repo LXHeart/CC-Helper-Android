@@ -1,0 +1,32 @@
+# TC-B8-303 final build meminfo @ 2026-11-25 09:10:06 CST (cold start + ~10s idle)
+# build sha256=b619d11811b181c2827952466998d3539ebd8bebb125e34dac56d8bf5c8afa89
+Applications Memory Usage (in Kilobytes):
+Uptime: 37255406 Realtime: 37255406
+
+** MEMINFO in pid 18908 [com.cchelper.app] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    31637    31608       20       42    32652    48176    42456     1999
+  Dalvik Heap     1732     1712        0      136     3088     4257     2129     2128
+ Dalvik Other      838      824        0        3     1396                           
+        Stack      728      728        0        0      732                           
+       Ashmem       10        0        0        0      624                           
+    Other dev       12        0       12        0      252                           
+     .so mmap     1854      280        0        6    35096                           
+    .jar mmap      936        0        4        0    35136                           
+    .apk mmap    19979      396    15540        0    25188                           
+    .ttf mmap     7618        0     7376        0     8156                           
+    .dex mmap     1523        0     1508        0     2412                           
+    .oat mmap      318        0        0        0    11392                           
+    .art mmap     1195      836       20      159    21360                           
+   Other mmap     6369       36     4400        0    11764                           
+      Unknown    15700    15624       72        1    16192                           
+        TOTAL    90796    52044    28952      347   205440    52433    44585     4127
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     2568                          24448
+         Native Heap:    31608                          32652
+                Code:    25104                         117404

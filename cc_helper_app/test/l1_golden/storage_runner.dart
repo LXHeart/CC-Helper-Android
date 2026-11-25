@@ -121,6 +121,24 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
   return keys;
 }
 
+/// 清空后的**剩余键集合**（与 Node 基线可比的口径）。
+///
+/// ⚠️ **AD-014 豁免（只在「清空成功」这一条路径上）**：Android 的「清空全部」
+///   **保留用户偏好**（清数据 ≠ 恢复出厂）→ 清空成功后**偏好影子键会被重写回来**
+///   （D-B8-02：不重写 → 冷启动走 `fresh` 分支 → 偏好回落默认）；
+///   JS 侧 `finishCleared` 把偏好**重置为默认值**且**不重写影子**
+///   → 两者在「成功清空后的剩余键」上**有意不同**
+///   （与本文件 `clearJournal` 路由「偏好字段不进对照」同款豁免）。
+/// ⚠️ **只豁免成功清空**：失败 / 回滚路径上 `prefs` 槽由 journal **原样还原**
+///   → 仍与 Node 基线**逐值对照**（不削弱覆盖面）。
+List<String> _remainingKeys(FakeRawStore store, StorageClearResult r) {
+  final keys = store.disk.keys.toList()..sort();
+  if (r.ok && r.status == 'cleared') {
+    keys.remove(_prefsKey);
+  }
+  return keys;
+}
+
 /// 把「影子键」标进**同步通道**（照搬 JS：`wx.setStorageSync(PREFS_KEY, ...)`）。
 ///
 /// ⚠️ **JS → Dart 的通道映射**（本 runner 唯一的通道约定）：
@@ -372,7 +390,7 @@ Map<String, GoldenRunner> storageRunners() {
       env.store.failRemoveKeys.add(_lsKey);
     }
     final r = await env.service.clearAll();
-    final remaining = env.store.disk.keys.toList()..sort();
+    final remaining = _remainingKeys(env.store, r);
     if (m['failMainRemove'] == true) {
       return <String, dynamic>{
         'ok': r.ok,
@@ -401,6 +419,9 @@ Map<String, GoldenRunner> storageRunners() {
   //   而 JS `finishCleared` 会把偏好重置为默认值 → 两者在偏好字段上**有意不同**
   //   → 该字段**豁免**，本路由只对照**状态 / 失败项 / 剩余键集合**。
   //   （偏好保留行为由 `test/storage/clear_journal_test.dart` J11 **钉住**。）
+  // ⚠️ **剩余键集合里也豁免 `prefs` 影子键（只在「清空成功」这条路径上）**：
+  //   Android 成功后会把**保留的偏好重写回影子**（D-B8-02）→ 盘上多这一个键；
+  //   JS 侧不重写 → 两者**有意不同**（详见 [_remainingKeys] 的说明）。
   map['clearJournal'] = (input) async {
     final m = input is Map ? input : <String, dynamic>{};
     final scenario = m['scenario']?.toString() ?? 'normal';
@@ -434,7 +455,7 @@ Map<String, GoldenRunner> storageRunners() {
         break;
     }
     final r = await env.service.clearAll();
-    final remaining = env.store.disk.keys.toList()..sort();
+    final remaining = _remainingKeys(env.store, r);
     return <String, dynamic>{
       'ok': r.ok,
       'mainDeleted': r.mainDeleted,

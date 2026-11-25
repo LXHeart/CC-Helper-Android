@@ -136,7 +136,7 @@ final chatHistoryProvider = Provider<ChatHistorySource>((ref) {
   return PersistedChatHistorySource(rawStore: session.service.rawStore);
 });
 
-/// 工具注册表（C-6 **单一注册源**；批 2 = 35 项已注册工具）。
+/// 工具注册表（C-6 **单一注册源**；批 8 补齐后 = 37 项已注册工具）。
 final toolRegistryProvider =
     Provider<ToolRegistry>((ref) => buildDefaultToolRegistry());
 

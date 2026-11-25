@@ -17,7 +17,13 @@
 //   J8  快照无法序列化往返 → `snapshotUnsupported`；
 //   J9  **入口 prior 存在 → 恢复优先于一切用户操作**（本次清空被消费掉）；
 //   J10 journal 键**不属** CLEAR_SLOTS；**chat 键不入 clearAll**；
-//   J11 12 键不变量（导出键集 = 冻结清单 · 不含密钥 · todo 读失败 = 整体失败）。
+//   J11 12 键不变量（导出键集 = 冻结清单 · 不含密钥 · todo 读失败 = 整体失败）；
+//   J12 **清空全部保留用户偏好**（AD-014 · Android 有意语义）——含 D-B8-02 的
+//      **跨重启面**三条：① 影子**存在**→删→重写→冷启动重载逐值保留（临时态取
+//      **非零前置** → 归零可证伪）；② 影子**缺失**→删(no-op)→重写（新建）；
+//      ③ 影子**写失败**→清空仍成功 + 留痕（**残余限制**：重载会回落默认，
+//      **不在该用例断言为成功**）。
+//   J13 旧键名密钥文件的一次性迁移（F3）。
 //
 // 【夹具】沿用 `test/support/fake_raw_store.dart` 的 `FakeRawStore`；
 //   需要「写进去的内容与读回来的不一致」「删 journal 时回读 IO_ERROR」时
@@ -204,8 +210,20 @@ void main() {
       expect(cleared.ok, isTrue);
       expect(cleared.status, 'cleared');
       expect(cleared.mainDeleted, isTrue);
-      expect(store.disk.keys, isEmpty,
-          reason: '5 个槽位都删了，**journal 键也删了**（删 journal = 提交）');
+      expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主槽位删了');
+      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽位删了');
+      expect(store.has('shelf-life-manager-v1_todo'), isFalse, reason: '待办槽位删了');
+      expect(store.has('shelf-life-manager-v1_corrupted'), isFalse, reason: '损坏副本槽位删了');
+      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
+          reason: '**journal 键也删了**（删 journal = 提交）');
+      // ⚠️ **D-B8-02 · AD-014**：唯一留在盘上的是**偏好影子**（只含偏好、**不含数据**）
+      //   → 冷启动才不会被回落成默认偏好（阈值 30→7、deviceId 重生）。
+      expect(store.disk.keys.toSet(), <String>{'shelf-life-manager-v1_prefs'},
+          reason: '5 个槽位都删了，journal 键也删了；**只剩按 AD-014 保留的偏好影子**');
+      final shadow = jsonDecode(store.disk['shelf-life-manager-v1_prefs']! as String)
+          as Map<String, dynamic>;
+      expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
+      expect(shadow['deviceId'], 'd-test0001', reason: '影子里保留 deviceId（AD-014）');
       expect(service.readState, 'empty');
       expect(service.gate.isOpen, isTrue);
     });
@@ -622,6 +640,227 @@ void main() {
       expect((after['weights']! as List<dynamic>).length, 0);
       expect(service.everAdded, 0, reason: '**临时态**（曾录入件数）照清');
       expect(service.favHintOff, isFalse, reason: '**临时态**（引导条）照清');
+    });
+
+    test('D-B8-02 · 清空后**冷启动重载**仍保留偏好（落盘面 · 非默认阈值 + deviceId 不变）', () async {
+      // ⚠️ **为什么必须另起一个 service 重载**：J12 既有断言只看**内存**值
+      //   （清空后内存里阈值确实还是 30）→ **假绿**；D-B8-02 的真缺陷在
+      //   **落盘 → 重载**这一跨重启面：5 槽表里含 `prefs` 影子 → 清空把它删了，
+      //   而 `_finishCleared` 没重写 → 冷启动 `_loadNow` 走 `fresh` 分支 →
+      //   偏好回落默认（阈值 30→7、deviceId 重生）→ 违反 AD-014。
+      // ⚠️ **前置必须是「影子存在」**（真实设备清空前 `_prefs.json` 就在盘上）：
+      //   本用例预置**非默认**影子 → 覆盖「**存在 → 删 → 重写**」这条真实路径
+      //   （只覆盖「缺失 → 删(no-op) → 重写」会漏掉「删了没重写」的真缺陷形态）。
+      // ⚠️ **临时态取非零前置**（`everAdded=7` / `favHintOff=true`）→
+      //   「临时态归零」才是**可证伪**断言（否则 0→0 / false→false 恒真）。
+      final store = FakeRawStore();
+      final db = _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]);
+      db['threshold'] = 30;
+      db['notify'] = false;
+      db['dnd'] = true;
+      db['analytics'] = false;
+      db['continuousMode'] = false;
+      db['deviceId'] = 'd-b8-seed';
+      // ⚠️ 体重 / 账目各放 1 条 → 「数据照清」是**非空断言**（不是空断言）。
+      db['weights'] = <dynamic>[
+        <String, dynamic>{'id': 'w1', 'weightG': 65000, 'unit': 'kg', 'date': '2026-08-08'},
+      ];
+      db['ledgerEntries'] = <dynamic>[
+        <String, dynamic>{'id': 'l1', 'amountFen': 3500, 'type': 'expense', 'date': '2026-08-08'},
+      ];
+      store.seed('shelf-life-manager-v1', jsonEncode(db));
+      // 偏好影子（**非默认** · 与主信封同值）：真实设备上清空前它就在盘上。
+      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{
+        'analytics': false,
+        'continuousMode': false,
+        'notify': false,
+        'dnd': true,
+        'threshold': 30,
+        'everAdded': 7,
+        'favHintOff': true,
+        'deviceId': 'd-b8-seed',
+      }));
+      // 密钥槽也预置 → 清空后**必须不存在**（清空全部 = 密钥真的没了）。
+      store.seed('shelf-life-manager-v1_aikey', 'sk-user-key');
+
+      final service = _newService(store);
+      await service.load();
+      expect(getDB()!['threshold'], 30, reason: '前置：阈值已是**非默认** 30');
+      expect(service.everAdded, 7,
+          reason: '前置：**临时态非零**（曾录入 7 件）→ 「归零」才可证伪');
+      expect(service.favHintOff, isTrue,
+          reason: '前置：**临时态非零**（引导条已关）→ 「归零」才可证伪');
+
+      final writesBefore = store.writeLog.length;
+      final cleared = await service.clearAll();
+      expect(cleared.ok, isTrue, reason: '清空本身成功（数据清掉）');
+      expect(cleared.status, 'cleared');
+      expect(cleared.mainDeleted, isTrue);
+
+      // ⚠️ **「删 → 重写」两步都要看得见**（否则「没重写」也能蒙混过关）。
+      expect(store.removeLog, contains('shelf-life-manager-v1_prefs'),
+          reason: '影子键在清空时被**删**（5 槽协议）');
+      expect(store.writeLog.sublist(writesBefore), contains('shelf-life-manager-v1_prefs'),
+          reason: '清空后**重写**影子键（AD-014 · 同一写队列临界体内）');
+
+      // 临时态归零（**可证伪**：前置 7 / true）。
+      expect(service.everAdded, 0, reason: '**临时态**（曾录入件数）照清（前置 7 → 0）');
+      expect(service.favHintOff, isFalse,
+          reason: '**临时态**（引导条）照清（前置 true → false）');
+
+      // 影子内容 = **按 AD-014 保留的偏好** + **已清零的临时态**（**不含数据**）。
+      final shadow = jsonDecode(store.disk['shelf-life-manager-v1_prefs']! as String)
+          as Map<String, dynamic>;
+      expect(shadow['threshold'], 30, reason: '影子保留阈值');
+      expect(shadow['notify'], false, reason: '影子保留到期提醒开关');
+      expect(shadow['dnd'], true, reason: '影子保留免打扰');
+      expect(shadow['analytics'], false, reason: '影子保留匿名统计');
+      expect(shadow['continuousMode'], false, reason: '影子保留连续模式');
+      expect(shadow['deviceId'], 'd-b8-seed', reason: '影子保留 deviceId');
+      expect(shadow['everAdded'], 0, reason: '影子里的**临时态**归零');
+      expect(shadow['favHintOff'], isFalse, reason: '影子里的**临时态**归零');
+      expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
+
+      // ⚠️ **新建 service 对同一 FakeRawStore 装载** = 冷启动（进程重启）语义。
+      final reloaded = _newService(store);
+      await reloaded.load();
+      final after = getDB()!;
+
+      expect(after['threshold'], 30, reason: '**跨重启保留阈值**（AD-014）');
+      expect(after['notify'], false, reason: '**跨重启保留到期提醒开关**（AD-014）');
+      expect(after['dnd'], true, reason: '**跨重启保留免打扰**（AD-014）');
+      expect(after['analytics'], false, reason: '**跨重启保留匿名统计**（AD-014）');
+      expect(after['continuousMode'], false, reason: '**跨重启保留连续模式**（AD-014）');
+      expect(after['deviceId'], 'd-b8-seed', reason: '**跨重启 deviceId 不变**（不被重生）');
+
+      expect((after['items']! as List<dynamic>).length, 0, reason: '**物品**照清');
+      expect((after['ledgerEntries']! as List<dynamic>).length, 0,
+          reason: '**账目**照清（前置 1 条 → 非空断言）');
+      expect((after['weights']! as List<dynamic>).length, 0,
+          reason: '**体重**照清（前置 1 条 → 非空断言）');
+      expect(reloaded.everAdded, 0, reason: '**临时态**（曾录入件数）照清');
+      expect(reloaded.favHintOff, isFalse, reason: '**临时态**（引导条）照清');
+
+      // 密钥槽：清空后**不存在**（AD-014 只保留偏好，不保留密钥）。
+      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
+      expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主键清空后不存在');
+    });
+
+    test('D-B8-02 · 盘上**没有**偏好影子时清空 → 冷启动重载仍保留偏好（重写即新建）', () async {
+      // ⚠️ **与上一条互补**：上一条覆盖「影子**存在** → 删 → 重写」；
+      //   本条覆盖「影子**缺失** → 删(no-op) → 重写（新建）」——
+      //   「从未保存过偏好」的新设备就是这个形态（不能只测一条路径）。
+      final store = FakeRawStore();
+      final db = _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]);
+      db['threshold'] = 30;
+      db['notify'] = false;
+      db['dnd'] = true;
+      db['analytics'] = false;
+      db['continuousMode'] = false;
+      db['deviceId'] = 'd-b8-seed';
+      store.seed('shelf-life-manager-v1', jsonEncode(db));
+      // 密钥槽也预置 → 清空后**必须不存在**（清空全部 = 密钥真的没了）。
+      store.seed('shelf-life-manager-v1_aikey', 'sk-user-key');
+
+      final service = _newService(store);
+      await service.load();
+      expect(getDB()!['threshold'], 30, reason: '前置：阈值已是**非默认** 30');
+      expect(store.has('shelf-life-manager-v1_prefs'), isFalse,
+          reason: '前置：盘上**没有**偏好影子');
+
+      final cleared = await service.clearAll();
+      expect(cleared.ok, isTrue, reason: '清空本身成功（数据清掉）');
+
+      // ⚠️ **新建 service 对同一 FakeRawStore 装载** = 冷启动（进程重启）语义。
+      final reloaded = _newService(store);
+      await reloaded.load();
+      final after = getDB()!;
+
+      expect(after['threshold'], 30, reason: '**跨重启保留阈值**（AD-014）');
+      expect(after['notify'], false, reason: '**跨重启保留到期提醒开关**（AD-014）');
+      expect(after['dnd'], true, reason: '**跨重启保留免打扰**（AD-014）');
+      expect(after['analytics'], false, reason: '**跨重启保留匿名统计**（AD-014）');
+      expect(after['continuousMode'], false, reason: '**跨重启保留连续模式**（AD-014）');
+      expect(after['deviceId'], 'd-b8-seed', reason: '**跨重启 deviceId 不变**（不被重生）');
+
+      expect((after['items']! as List<dynamic>).length, 0, reason: '**数据**照清');
+      expect((after['ledgerEntries']! as List<dynamic>).length, 0);
+      expect((after['weights']! as List<dynamic>).length, 0);
+      expect(reloaded.everAdded, 0, reason: '**临时态**（曾录入件数）照清');
+      expect(reloaded.favHintOff, isFalse, reason: '**临时态**（引导条）照清');
+
+      // 密钥槽：清空后**不存在**（AD-014 只保留偏好，不保留密钥）。
+      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
+      expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主键清空后不存在');
+    });
+
+    test('D-B8-02 · 偏好影子**写失败** → 清空**仍成功** + **留痕**（残余限制：重载会回落默认）', () async {
+      // ⚠️ **为什么必须有这条**：清空成功后**重写影子**可能失败（磁盘满 / 权限 /
+      //   进程被杀）。该分支**此前零覆盖**（测试有效性席 M4 变异「谎报清空失败」
+      //   全绿存活 → 缺口）。
+      // ⚠️ **本用例断言的是「不谎报 + 留痕」**：清空语义照旧 + 失败**留痕**。
+      // ⚠️ **写失败时重载会回落默认**（阈值 30→7、deviceId 重生）——
+      //   这是**已登记的残余限制**（DELIVERY §七），**不在本用例断言为成功**；
+      //   本用例**不把该限制写成通过**（AC「重载后不得丢偏好」在**写失败**这一
+      //   分支**不满足** → 已作为**遗留风险**登记，待主理人/裁决裁定）。
+      final store = FakeRawStore();
+      final db = _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]);
+      db['threshold'] = 30;
+      db['notify'] = false;
+      db['dnd'] = true;
+      db['analytics'] = false;
+      db['continuousMode'] = false;
+      db['deviceId'] = 'd-b8-seed';
+      store.seed('shelf-life-manager-v1', jsonEncode(db));
+      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{
+        'analytics': false,
+        'continuousMode': false,
+        'notify': false,
+        'dnd': true,
+        'threshold': 30,
+        'everAdded': 7,
+        'favHintOff': true,
+        'deviceId': 'd-b8-seed',
+      }));
+      store.seed('shelf-life-manager-v1_aikey', 'sk-user-key');
+
+      final service = _newService(store);
+      await service.load();
+      expect(getDB()!['threshold'], 30, reason: '前置：阈值已是**非默认** 30');
+
+      // ⚠️ 注入失败：**只有偏好影子键写不进去**（journal / 主键 / 待办照常）。
+      store.failWriteKeys.add('shelf-life-manager-v1_prefs');
+
+      final cleared = await service.clearAll();
+      expect(cleared.ok, isTrue, reason: '**不谎报清空失败**（数据确实清掉了）');
+      expect(cleared.status, 'cleared');
+      expect(cleared.mainDeleted, isTrue);
+      expect(service.lastWarn, contains('storageWriteFailed'),
+          reason: '**留痕**（失败不吞、不静默）');
+      expect(store.has('shelf-life-manager-v1_prefs'), isFalse,
+          reason: '影子**确实没写成**（失败分支被真实触发，不是空跑）');
+
+      // 数据键：照清（清空语义不受影子写失败影响）。
+      expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主键清空后不存在');
+      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
+      expect(store.has('shelf-life-manager-v1_todo'), isFalse, reason: '待办槽清空后不存在');
+      expect(store.has('shelf-life-manager-v1_corrupted'), isFalse,
+          reason: '损坏副本槽清空后不存在');
+      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse, reason: 'journal 键删了（删 journal = 提交）');
+
+      // 内存侧：偏好照旧（AD-014 的内存语义不受影子写失败影响）。
+      expect(getDB()!['threshold'], 30, reason: '内存侧偏好照旧（AD-014）');
+      expect(service.everAdded, 0, reason: '**临时态**照清');
+      expect(service.favHintOff, isFalse, reason: '**临时态**照清');
+
+      // ⚠️ **残余限制（不在此断言为成功）**：影子没落盘 → 盘上**没有**偏好影子 →
+      //   **重载会回落默认**（阈值 30→7、deviceId 重生）。
+      //   → 本用例**只验证重载不崩**（读盘正常），
+      //   ⚠️ **不把「回落默认」写成通过**（该 AC 子句在写失败分支不满足 → 遗留风险）。
+      final reloaded = _newService(store);
+      final state = await reloaded.load();
+      expect(state.state, 'empty',
+          reason: '重载**不崩**（读盘正常；偏好回落默认属**已登记残余限制**，非本用例的成功断言）');
     });
   });
 

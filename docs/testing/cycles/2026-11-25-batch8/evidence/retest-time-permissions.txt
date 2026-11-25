@@ -1,0 +1,9 @@
+# retest env 2026-11-25 09:45:40
+Wed Nov 25 09:45:39 CST 2026
+1
+Asia/Shanghai
+Night mode: yes
+      android.permission.SCHEDULE_EXACT_ALARM: granted=false, flags=[ USER_SET]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+(files unreadable as shell)

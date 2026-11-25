@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档 | docs/android/architecture/development-plan.md |
-| 版本 | **2026-11-24-1**（键名归一回写；见 §5 变更记录） |
+| 版本 | **2026-11-25-1**（C-3 流事件扩展 D-B8-01 + 清空偏好影子重写 D-B8-02；见 §5 变更记录） |
 | 任务 | 分解-Flutter开发计划-2026-11-22（fused-android-architect · 立得稳） |
 | 性质 | 架构师技术分解文档。用户已确认范围仅 AD-001~AD-013（客户端=Flutter、ASR=云端 MiniMax `asr-1.0`、minSdk 26/targetSdk 36、AF-9 实现规范、无自有后端）；本文其余决定（状态管理、L1 资产处置、依赖清单、批次划分）为**架构师按 AD-013 授权定夺**，非用户逐项确认，标注「定夺」字样 |
 | 输入基线 | 需求稿 2026-11-22-2（AC 92：CHAT 34 / TOOL 25 / PRO 15 / AUX 18）；design-spec 2026-11-22-1 + design-tokens（§2.1 浅色 71 令牌、附录 B 暗色 71 令牌）；原型 2026-11-22-2；[tech-stack-comparison.md](../research/tech-stack-comparison.md) 2026-11-22-1（已核插件事实与 7 条未核项）；[platform-feasibility.md](../research/platform-feasibility.md)（AF-1~9）；[2026-11-21-deferred-plan-archive.md](../history/2026-11-21-deferred-plan-archive.md) 摸底事实；本仓 `miniprogram/utils/` 代码实点（2026-11-22 本席复核：L1 五件套 7416 行/355 导出零宿主依赖、storage-runtime 4 raw IO、ai.js ASR 实测口径、exportBackup 12 键、58 测试文件依赖图谱） |
@@ -488,3 +488,4 @@ abstract class DataClear {
 | --- | --- | --- |
 | 2026-11-22-1 | 2026-11-22 | 首版：Flutter 工程结构（目录/Android 配置基线/依赖清单已核与待核分列/lint 测试基建）；状态管理定夺 Riverpod；L1 资产定夺移植 Dart（依据+模块映射表+测试护栏双层方案+storage-runtime 4 IO 处置）；契约冻结 8 组（C-1 信封 Dart schema/C-2 ASR/C-3 LLM+排队+降级/C-4 主题令牌三档/C-5 通知/C-6 工具注册表/C-7 规则兜底/C-8 备份清空）；业务切片批 0~8（目标/AC/依赖/实例/测试/退出条件+共享文件负责人）；7 条未核项+AF 子项落位；裁量项 5 条 |
 | 2026-11-24-1 | 2026-11-24 | **键名归一回写（批 7 · D-B7-01）**：§3 C-1 键表的密钥键由 `shelf-life-manager-v1_ai_key` 改为 `shelf-life-manager-v1_aikey`（与小程序 `ai.KEY_STORAGE` 逐字一致；旧名降级为**升级迁移的旧名**）。配套：Android `backup_rules.xml` / `data_extraction_rules.xml` 的排除清单由 1 条扩为 **3 条**（当前密钥名 / 旧名残留 / 清空 undo journal——journal 是 5 槽明文快照、含密钥槽）；另登记 **AD-014**（清空全部保留用户偏好 = Android 有意语义）。本次只改键表一行 + 本变更记录一行，其余契约未动 |
+| 2026-11-25-1 | 2026-11-25 | **C-3 工具调用流事件扩展（批 8 · D-B8-01）**：`lib/ai/llm_client.dart` 的 `LlmEvent` 新增 `ToolCallName(callId, toolId)`，用于 OpenAI 兼容网关把 `function.name` 与 `id` 分片下发时**回填工具名**（解析器按 index 记忆/拼接；队列按 callId 回填并合并重复 start）。既有事件字段/语义不变，正常 name+id 同片路径不产生该事件。另 **D-B8-02（尽管理论上属存储实现，非契约）**：`StorageService._finishCleared` 清空成功后在同一写队列内**重写 prefs 影子**（AD-014 跨重启面）；`ClearSlot` 槽位协议未动。测试基线 677→680（parser +12、prefs +3） |

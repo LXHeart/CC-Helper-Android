@@ -114,7 +114,14 @@ CardPayload confirmCard({
         destructive: confirm.destructive,
         payload: <String, Object>{'confirmationId': confirm.confirmationId},
       ),
-      const CardAction(id: 'confirm_cancel', label: '取消'),
+      // ⚠️ **D-B8-03**：取消动作**必须**带 confirmationId —— 控制器按 payload
+      //   里的确认单 id 消费登记并把卡片迁移为「已取消」；payload 为空 → 取到
+      //   空串 → 静默无效（取消按钮点了没反应）。与 confirm_accept 同款写法。
+      CardAction(
+        id: 'confirm_cancel',
+        label: '取消',
+        payload: <String, Object>{'confirmationId': confirm.confirmationId},
+      ),
     ],
   );
 }

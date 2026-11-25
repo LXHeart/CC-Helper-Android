@@ -1,0 +1,41 @@
+# TC-B8-303 meminfo @ 2026-11-25 05:56:53 CST (cold start 05:55 + ledger scroll)
+Applications Memory Usage (in Kilobytes):
+Uptime: 25662570 Realtime: 25662570
+
+** MEMINFO in pid 16550 [com.cchelper.app] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    37557    37548        0       32    38580    55256    49242     2293
+  Dalvik Heap      980      960        0       96     2336     3958     1979     1979
+ Dalvik Other      781      740        0        0     1360                           
+        Stack      680      680        0        0      684                           
+       Ashmem       10        0        0        0      624                           
+    Other dev       12        0       12        0      252                           
+     .so mmap     1902      280        4        6    35280                           
+    .jar mmap     1014        0        4        0    35824                           
+    .apk mmap    15802      396    15308        0    17024                           
+    .ttf mmap     7690        0     7448        0     8228                           
+    .dex mmap     1511        0     1496        0     2400                           
+    .oat mmap      320        0        0        0    11392                           
+    .art mmap     1424     1068        8      156    22008                           
+   Other mmap     9040        4     6696        0    14680                           
+      Unknown    30040    29940       96        1    30532                           
+        TOTAL   109054    71616    31072      291   221204    59214    51221     4272
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     2036                          24344
+         Native Heap:    37548                          38580
+                Code:    24940                         110232
+               Stack:      680                            684
+            Graphics:        0                              0
+       Private Other:    37484
+              System:     6366
+             Unknown:                                   47364
+ 
+           TOTAL PSS:   109054            TOTAL RSS:   221204       TOTAL SWAP PSS:      291
+ 
+ Objects
+               Views:        6         ViewRootImpl:        1

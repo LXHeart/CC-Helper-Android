@@ -1,0 +1,14 @@
+# TC-B8-301 cold start @ 2026-11-25 05:55:08 CST
+# device=emulator-5554 api=36 build sha256=fbcab9d610f2eeff687c5bb65a30ddcc4f663c4da3292d087601c15789d9b8b8
+## run 1
+LaunchState: COLD
+TotalTime: 454
+WaitTime: 458
+## run 2
+LaunchState: COLD
+TotalTime: 385
+WaitTime: 392
+## run 3
+LaunchState: COLD
+TotalTime: 436
+WaitTime: 438

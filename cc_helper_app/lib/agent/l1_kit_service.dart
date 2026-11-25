@@ -30,7 +30,10 @@ import 'dart:math' as math;
 
 import '../core_logic/core/core.dart';
 import '../core_logic/kit/dev_tools.dart';
+import '../core_logic/kit/kinship.dart';
+import '../core_logic/kit/kinship_data.dart';
 import '../core_logic/kit/kit.dart';
+import '../core_logic/kit/lunar.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
 
@@ -469,3 +472,437 @@ String _trimNumber(double value) {
 
 /// 金额格式（`¥` + 两位小数）。
 String _money(Object? value) => '¥${coreJsNumber(value).toStringAsFixed(2)}';
+
+// ============================================================================
+// 批 8 补齐：农历族（`kit.lunar`）与亲戚关系族（`kit.kinship`）的 L1 实装
+// ----------------------------------------------------------------------------
+// 【为什么这两族不走 `KitService` 端口】
+//   `lib/agent/data_repositories.dart` 的 `KitService` 端口**不在本席的可写
+//   范围**（本批可写：l1_kit_service / kit_tools / 注册表）→ 这两族是
+//   **无状态纯计算**，直接调 `core_logic/kit/` 的 L1 实现（与其它六族**同源、
+//   同纪律**：查表、不出网、不另造第二套算法）。
+//
+// 【口径】
+//   · 农历：**查表法**（表外一律如实报不支持，**不猜、不给近似值**；
+//     TOOL-AC-20）；
+//   · 亲戚关系：**词表驱动**（L1 只认原子 id / 词条 id，中文在
+//     `core_logic/kit/kinship_data.dart`）；算不了 / 超 4 层 / 词表外
+//     → **如实失败**，不给空白。
+// ============================================================================
+
+/// 干支 60（0 = 甲子）。
+const List<String> _lunarGanzhiNames = <String>[
+  '甲子', '乙丑', '丙寅', '丁卯', '戊辰', '己巳', '庚午', '辛未', '壬申', '癸酉',
+  '甲戌', '乙亥', '丙子', '丁丑', '戊寅', '己卯', '庚辰', '辛巳', '壬午', '癸未',
+  '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯', '壬辰', '癸巳',
+  '甲午', '乙未', '丙申', '丁酉', '戊戌', '己亥', '庚子', '辛丑', '壬寅', '癸卯',
+  '甲辰', '乙巳', '丙午', '丁未', '戊申', '己酉', '庚戌', '辛亥', '壬子', '癸丑',
+  '甲寅', '乙卯', '丙辰', '丁巳', '戊午', '己未', '庚申', '辛酉', '壬戌', '癸亥',
+];
+
+/// 生肖 12（0 = 鼠；= 干支序号 % 12）。
+const List<String> _lunarZodiacNames = <String>[
+  '鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪',
+];
+
+/// 节气 24（**公历年内时间序**：0 小寒 … 23 冬至；与 L1 的表序一致）。
+const List<String> _lunarTermNames = <String>[
+  '小寒', '大寒', '立春', '雨水', '惊蛰', '春分',
+  '清明', '谷雨', '立夏', '小满', '芒种', '夏至',
+  '小暑', '大暑', '立秋', '处暑', '白露', '秋分',
+  '寒露', '霜降', '立冬', '小雪', '大雪', '冬至',
+];
+
+/// 农历月名（下标 = 农历月号 1..12；十一月 = 冬月，十二月 = 腊月）。
+const List<String> _lunarMonthNames = <String>[
+  '', '正月', '二月', '三月', '四月', '五月', '六月',
+  '七月', '八月', '九月', '十月', '冬月', '腊月',
+];
+
+/// 农历日名（下标 = 农历日号 1..30）。
+const List<String> _lunarDayNames = <String>[
+  '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+  '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+  '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十',
+];
+
+/// 十二星座（0 = 白羊，按黄道顺序）。
+const List<String> _lunarConstellationNames = <String>[
+  '白羊', '金牛', '双子', '巨蟹', '狮子', '处女', '天秤', '天蝎', '射手', '摩羯', '水瓶', '双鱼',
+];
+
+/// 公历日期的**严格格式**（`YYYY-MM-DD`；4 位年 / 2 位月 / 2 位日）。
+///
+/// ⚠️ **格式非法 → 追问一次**（不猜）；**格式合法但日期不存在** → 如实失败。
+final RegExp _isoDatePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+/// 纯计算结果状态。
+enum KitComputeStatus {
+  /// 成功。
+  ok,
+
+  /// 需追问（歧义阶梯第 2 级：缺必填 / 语义不明 → **追问一次**）。
+  needsInput,
+
+  /// 失败（如实报不支持；**不猜、不给近似值**）。
+  failed,
+}
+
+/// 纯计算结果（**三态**）。
+class KitComputeOutcome<T> {
+  /// 构造成功结果。
+  const KitComputeOutcome.ok(T value, {this.note})
+      : status = KitComputeStatus.ok,
+        data = value,
+        error = null,
+        question = null,
+        field = null;
+
+  /// 构造需追问结果。
+  const KitComputeOutcome.needsInput(this.question, {this.field})
+      : status = KitComputeStatus.needsInput,
+        data = null,
+        note = null,
+        error = null;
+
+  /// 构造失败结果。
+  const KitComputeOutcome.failed(this.error)
+      : status = KitComputeStatus.failed,
+        data = null,
+        note = null,
+        question = null,
+        field = null;
+
+  /// 结果状态。
+  final KitComputeStatus status;
+
+  /// 成功时的结构化数据。
+  final T? data;
+
+  /// 口径说明（成功时随卡披露）。
+  final String? note;
+
+  /// 失败原因（失败时随卡呈现）。
+  final String? error;
+
+  /// 追问文案（需追问时）。
+  final String? question;
+
+  /// 追问的字段名（需追问时）。
+  final String? field;
+}
+
+/// 农历查询结果（结构化；**展示用**）。
+class LunarResult {
+  /// 构造农历查询结果。
+  const LunarResult({
+    required this.iso,
+    required this.lunarYear,
+    required this.lunarMonth,
+    required this.lunarDay,
+    required this.isLeapMonth,
+    required this.ganzhiYear,
+    required this.ganzhiMonth,
+    required this.ganzhiDay,
+    required this.zodiac,
+    required this.termToday,
+    required this.termPrev,
+    required this.termPrevDays,
+    required this.termNext,
+    required this.termNextDays,
+    required this.constellation,
+  });
+
+  /// 公历日期（`YYYY-MM-DD`）。
+  final String iso;
+
+  /// 农历年（如 `2026`）。
+  final int lunarYear;
+
+  /// 农历月号（1..12）。
+  final int lunarMonth;
+
+  /// 农历日号（1..30）。
+  final int lunarDay;
+
+  /// 是否闰月。
+  final bool isLeapMonth;
+
+  /// 年柱（干支）。
+  final String ganzhiYear;
+
+  /// 月柱（干支；**节气月柱**口径）。
+  final String ganzhiMonth;
+
+  /// 日柱（干支）。
+  final String ganzhiDay;
+
+  /// 生肖。
+  final String zodiac;
+
+  /// 当天的节气名（**不是节气日则为空串**）。
+  final String termToday;
+
+  /// **所在节气**名（当天之前最近的那个节气；引擎 `prevTermIndex`）。
+  ///
+  /// ⚠️ **引擎口径**：节气表按**公历年**逐张存 24 个 → 年初几天（还没到本年
+  ///   第一个节气「小寒」）**表内没有上一个节气** → 空串（**如实空着，不外推**）。
+  final String termPrev;
+
+  /// 距**所在节气**的天数（引擎 `prevTermDays`；-1 = 表内没有）。
+  final int termPrevDays;
+
+  /// 下一个节气名（本年表内没有则空串 → 跨年）。
+  final String termNext;
+
+  /// 距下一个节气的天数（-1 = 无）。
+  final int termNextDays;
+
+  /// 星座。
+  final String constellation;
+
+  /// 农历日期文字（含闰月标记）。
+  String get lunarText {
+    final month = lunarMonth >= 1 && lunarMonth < _lunarMonthNames.length
+        ? _lunarMonthNames[lunarMonth]
+        : '$lunarMonth 月';
+    final day = lunarDay >= 1 && lunarDay < _lunarDayNames.length
+        ? _lunarDayNames[lunarDay]
+        : '$lunarDay 日';
+    return '${isLeapMonth ? '闰' : ''}$month$day';
+  }
+}
+
+/// L1 农历服务（**查表**；表外 / 不存在日期如实报不支持 —— TOOL-AC-20）。
+class L1LunarService {
+  /// 构造服务（**无状态**）。
+  const L1LunarService();
+
+  /// 查农历。
+  ///
+  /// [date] 公历日期（`YYYY-MM-DD`）；**null / 空** → [todayIso]（设备本地今天）。
+  /// [todayIso] 设备本地今天（由调用方给，**不另造时钟**）。
+  ///
+  /// ⚠️ **TOOL-AC-20 硬要求**：
+  ///   · **格式非法**（不是 `YYYY-MM-DD`）→ **追问一次**（不猜）；
+  ///   · 格式合法但**这一天不存在**（如 `2026-02-30`）→ 如实失败；
+  ///   · **表外**（1900-01-31 ~ 2100-12-31 之外）→ 如实失败；
+  ///   · 任何失败**都不给近似值**（不猜、不回落成今天）。
+  KitComputeOutcome<LunarResult> lunar({String? date, String? todayIso}) {
+    final text = (date ?? '').trim();
+    if (text.isEmpty) {
+      final today = (todayIso ?? '').trim();
+      if (today.isEmpty) {
+        return const KitComputeOutcome<LunarResult>.failed(
+          '不知道要查哪一天，说个日期（YYYY-MM-DD）就行。',
+        );
+      }
+      return _lunarOf(today);
+    }
+    final matched = _isoDatePattern.firstMatch(text);
+    if (matched == null) {
+      return const KitComputeOutcome<LunarResult>.needsInput(
+        '日期要写成 YYYY-MM-DD（比如 2026-02-28），要查哪一天？',
+        field: 'date',
+      );
+    }
+    final year = int.parse(matched.group(1)!);
+    final month = int.parse(matched.group(2)!);
+    final day = int.parse(matched.group(3)!);
+    if (!lunarIsValidYmd(year, month, day)) {
+      return KitComputeOutcome<LunarResult>.failed(
+        '公历里没有 $year 年 $month 月 $day 日这一天，换个存在的日期再算。',
+      );
+    }
+    return _lunarOf(text);
+  }
+
+  /// 按 `YYYY-MM-DD` 查（**已确认是合法日期**）。
+  KitComputeOutcome<LunarResult> _lunarOf(String iso) {
+    final parts = iso.split('-');
+    final year = int.parse(parts[0]);
+    final month = int.parse(parts[1]);
+    final day = int.parse(parts[2]);
+    final raw = lunarFromDate(year, month, day);
+    if (raw['ok'] != true) {
+      final err = raw['err'];
+      if (err == 'E_LUNAR_DATE') {
+        return KitComputeOutcome<LunarResult>.failed(
+          '公历里没有 $year 年 $month 月 $day 日这一天，换个存在的日期再算。',
+        );
+      }
+      return KitComputeOutcome<LunarResult>.failed(
+        '农历数据表只覆盖 1900-01-31 ~ 2100-12-31，$iso 超范围了，算不了。',
+      );
+    }
+    final ganzhiYear = _lunarGanzhiNames[(raw['ganzhiYear']! as int) % 60];
+    final ganzhiMonthIndex = raw['ganzhiMonth']! as int;
+    final ganzhiDayIndex = raw['ganzhiDay']! as int;
+    final termIndex = raw['termIndex']! as int;
+    final prevTermIndex = raw['prevTermIndex']! as int;
+    final prevTermDays = raw['prevTermDays']! as int;
+    final nextTermIndex = raw['nextTermIndex']! as int;
+    final nextTermDays = raw['nextTermDays']! as int;
+    return KitComputeOutcome<LunarResult>.ok(
+      LunarResult(
+        iso: iso,
+        lunarYear: raw['lunarYear']! as int,
+        lunarMonth: raw['lunarMonth']! as int,
+        lunarDay: raw['lunarDay']! as int,
+        isLeapMonth: raw['isLeapMonth']! as bool,
+        ganzhiYear: ganzhiYear,
+        // ⚠️ 月柱 / 日柱在 L1 里是**序号**；表外（-1）→ 如实给空串，不硬凑。
+        ganzhiMonth: ganzhiMonthIndex >= 0
+            ? _lunarGanzhiNames[ganzhiMonthIndex % 60]
+            : '',
+        ganzhiDay: ganzhiDayIndex >= 0
+            ? _lunarGanzhiNames[ganzhiDayIndex % 60]
+            : '',
+        zodiac: _lunarZodiacNames[(raw['zodiac']! as int) % 12],
+        termToday: termIndex >= 0 ? _lunarTermNames[termIndex] : '',
+        // ⚠️ **所在节气**：引擎给的**上一个**节气（表内没有就是没有 → 空串，
+        //   **不外推、不编**）。
+        termPrev: prevTermIndex >= 0 ? _lunarTermNames[prevTermIndex] : '',
+        termPrevDays: prevTermDays,
+        termNext: nextTermIndex >= 0 ? _lunarTermNames[nextTermIndex] : '',
+        termNextDays: nextTermDays,
+        constellation:
+            _lunarConstellationNames[(raw['constellation']! as int) % 12],
+      ),
+      note: '农历年与生肖以正月初一为界；干支月按节气（八字口径），年柱与月柱的年界不同。'
+          '星座分界按主流口径，边界日各网站略有差异。数据表覆盖 1900-01-31 ~ 2100-12-31。',
+    );
+  }
+}
+
+/// 亲戚关系查询结果（结构化；**展示用**）。
+class KinshipResult {
+  /// 构造亲戚关系查询结果。
+  const KinshipResult({
+    required this.callLabel,
+    required this.call,
+    required this.reverseLabel,
+    required this.reverseCall,
+    required this.chainText,
+    required this.termIds,
+    required this.reverseIds,
+    required this.reverseSupported,
+  });
+
+  /// 「我该叫他 / 她」的行标题。
+  final String callLabel;
+
+  /// 我该叫他 / 她什么（**可能多档**）。
+  final String call;
+
+  /// 「他 / 她该叫我」的行标题。
+  final String reverseLabel;
+
+  /// 他 / 她该叫我什么（**可能多档**；不支持时给如实说明）。
+  final String reverseCall;
+
+  /// 关系链文字（如「爸爸的哥哥」）。
+  final String chainText;
+
+  /// 主词条 id 列表（**L1 口径**；调试 / 二次消费用）。
+  final List<String> termIds;
+
+  /// 反向词条 id 列表（**L1 口径**）。
+  final List<String> reverseIds;
+
+  /// 反向是否可算（`reverseOk`）。
+  final bool reverseSupported;
+}
+
+/// L1 亲戚关系服务（**词表驱动**；算不了如实说 —— 不猜、不给空白）。
+class L1KinshipService {
+  /// 构造服务（**无状态**）。
+  const L1KinshipService();
+
+  /// 算称呼。
+  ///
+  /// [chain] 对话入参的**步进词**（中文，如「爸爸」「哥哥」）或**原子键**
+  /// （`f` / `m` / `ob` / `lb` / `os` / `ls` / `xb` / `xs` / `h` / `w` /
+  /// `s` / `d`）。
+  /// [mySex] 我方性别（1 男 / 0 女 / -1 未知）。
+  ///
+  /// ⚠️ **中文 → 原子的映射只此一处**（`kinChainAliases`）；L1 只认原子 id。
+  KitComputeOutcome<KinshipResult> kinship({
+    required List<String> chain,
+    int mySex = kinSexUnknown,
+  }) {
+    // ① 中文步进词 → 原子 id（**映射只此一处**）。
+    //    ⚠️ **空段忽略**（有意归一化，不改行为）：链里的空串 / 纯空白段跳过
+    //      （`["f",""]` 按 `["f"]` 算）——与 JS 的串入参口径一致
+    //      （`split(',').map(trim).filter(Boolean)` 也会过滤空段）。
+    //      → 空段**不报错**；**非空且不认识**的词才如实失败。
+    final atoms = <String>[];
+    for (final raw in chain) {
+      final text = raw.trim();
+      if (text.isEmpty) continue;
+      final alias = kinChainAliases[text];
+      if (alias != null) {
+        atoms.add(alias);
+        continue;
+      }
+      if (kinAtoms.containsKey(text)) {
+        atoms.add(text);
+        continue;
+      }
+      return KitComputeOutcome<KinshipResult>.failed(
+        '${kinErrText[kinErrAtom]}「$text」不认识。'
+        '可以说：${kinChainAliases.keys.join('、')}。',
+      );
+    }
+
+    // ② 交给 L1（**词表真相源**；算不出 / 超 4 层 / 词表外 → 如实失败）。
+    final resolved = kinResolve(atoms, mySex: mySex);
+    if (resolved['ok'] != true) {
+      final err = resolved['err']! as String;
+      return KitComputeOutcome<KinshipResult>.failed(kinErrText[err] ?? err);
+    }
+
+    final termIds = (resolved['termIds']! as List<Object?>).cast<String>();
+    final reverseIds = (resolved['reverseIds']! as List<Object?>).cast<String>();
+    final reverseSupported = resolved['reverseOk']! as bool;
+    final sex = resolved['sex']! as int;
+    final callLabel = switch (sex) {
+      1 => '我该叫他',
+      0 => '我该叫她',
+      _ => '我该叫他/她',
+    };
+    final reverseLabel = switch (sex) {
+      1 => '他该叫我',
+      0 => '她该叫我',
+      _ => '他/她该叫我',
+    };
+    return KitComputeOutcome<KinshipResult>.ok(
+      KinshipResult(
+        callLabel: callLabel,
+        call: _joinTerms(termIds),
+        reverseLabel: reverseLabel,
+        reverseCall: reverseIds.isEmpty
+            ? '这一层暂时不支持反查'
+            : _joinTerms(reverseIds),
+        chainText: _chainText(resolved['chain']! as String),
+        termIds: termIds,
+        reverseIds: reverseIds,
+        reverseSupported: reverseSupported,
+      ),
+      note: '$kinNoteScope$kinNoteAssumption',
+    );
+  }
+
+  /// 词条 id 列表 → 中文（多档用「或」连接）。
+  String _joinTerms(List<String> ids) =>
+      ids.map((String id) => kinTerms[id] ?? id).join('或');
+
+  /// 规范关系链 → 中文文字（如「爸爸的哥哥」）。
+  String _chainText(String canonical) {
+    if (canonical.isEmpty) return kinTerms['K.SELF'] ?? '自己';
+    return canonical
+        .split(',')
+        .map((String atom) => kinAtomNames[atom] ?? atom)
+        .join('的');
+  }
+}

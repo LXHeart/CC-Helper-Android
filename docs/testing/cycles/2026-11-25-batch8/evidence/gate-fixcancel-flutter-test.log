@@ -1,0 +1,690 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E1 剪贴板通道 复制进去的**逐字**就是 12 键 JSON
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E2 系统分享通道 把同一份 JSON 交给系统分享
+00:00 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E3 SAF 文件保存通道 文件名 + 内容都对（自写 MethodChannel · ACTION_CREATE_DOCUMENT）
+00:00 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） 剪贴板失败 → ok=false + 原因码
+00:00 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） 系统分享失败 → ok=false + 原因码
+00:00 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） SAF 失败（用户取消 / 系统 UI 不可用）→ ok=false + 原因码
+00:00 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） 分享被**取消**（用户关掉面板）→ ok=false（与 SAF 的取消同口径）
+00:00 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） 分享结果**不可用**（平台没回报）→ ok=false（不猜）
+00:00 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） SAF 通道未实现（MissingPluginException）→ ok=false（不假报成功）
+00:00 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E4 三通道失败降级（如实报错 · 不假报成功） 空载荷 → 各通道都拒（不写空文件 / 不分享空串）
+00:00 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E5 导出本体 = 12 键（不含密钥 · 不含对话） todo 读失败 → 整体导出失败（通道不产出内容）
+00:00 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_channels_test.dart: E5 导出本体 = 12 键（不含密钥 · 不含对话） 导出内容不含密钥
+00:00 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F1/F2 模型级 · 三态可区分 F1/F2 · 成功 / 取消 / 失败 → 文案与告警标志各不相同（含反向断言）
+00:00 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F1/F2 模型级 · 三态可区分 F1b · 剪贴板 / 文件通道口径不变（失败即如实失败）
+00:00 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +18: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +19: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +20: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +21: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +22: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:00 +23: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:01 +24: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:01 +25: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:01 +26: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:01 +27: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:01 +28: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/export_feedback_test.dart: F3/F4/F5/F6 页面级（呈现级） 分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）
+00:01 +29: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +30: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +31: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +32: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +33: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +34: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +35: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +36: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +37: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_export_test.dart: S1 通道选择 点「导出 App 备份」→ 底部 sheet 列出三个通道
+00:01 +38: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/notify_permission_row_test.dart: 通知组：权限行**如实显示三态**；准时提醒行显示授权态
+00:02 +39: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/notify_permission_row_test.dart: 通知组：权限行**如实显示三态**；准时提醒行显示授权态
+00:02 +40: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/notify_permission_row_test.dart: 通知组：权限行**如实显示三态**；准时提醒行显示授权态
+00:02 +41: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/notify_permission_row_test.dart: 通知组：权限行**如实显示三态**；准时提醒行显示授权态
+00:02 +42: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +43: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +44: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +45: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +46: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +47: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +48: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +49: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:02 +50: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:03 +51: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:03 +52: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:03 +53: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_test.dart: D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器
+00:03 +54: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_theme_row_test.dart: 主题行：值随档位联动；选中即生效并关闭对话框
+00:03 +55: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_theme_row_test.dart: 主题行：值随档位联动；选中即生效并关闭对话框
+00:04 +56: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +57: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +58: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +59: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +60: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +61: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +62: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +63: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +64: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:04 +65: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_theme_row_test.dart: D-B3-05 回归：远组操作的提示贴在操作行下方（同一视口可见）
+00:04 +66: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 整行矩形都在热区内（含上下左右 padding 带）
+00:04 +67: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 行下沿与左右 padding 带同样可点
+00:05 +68: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 界面语言行：上沿可点（跨组行同款）
+00:05 +69: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 展示行保持惰性（没有 onTap 的行不是误触区）
+00:05 +70: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 D-B3-05 不回归：锚点提示仍在触发行下方，且该行仍全行可点
+00:05 +71: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 视觉不变：分隔线仍 1dp、水平/垂直 padding 仍按令牌
+00:05 +72: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +73: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +74: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +75: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +76: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +77: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +78: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +79: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +80: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +81: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +82: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +83: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +84: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +85: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +86: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +87: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +88: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:05 +89: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +90: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +91: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +92: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +93: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +94: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +95: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +96: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +97: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +98: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +99: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:05 +100: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）
+00:06 +101: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/expiry_cancel_hook_test.dart: expiry.update → 调取消钩子（带物品 id）
+00:06 +102: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/expiry_cancel_hook_test.dart: expiry.ack → 调取消钩子
+00:06 +103: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/expiry_cancel_hook_test.dart: expiry.handle → 调取消钩子
+00:06 +104: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/expiry_cancel_hook_test.dart: expiry.delete（确认门通过）→ 调取消钩子
+00:06 +105: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/expiry_cancel_hook_test.dart: **没装钩子** → 工具链照常（静默无害）
+00:06 +106: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/background_ack_test.dart: 动作「知道了」→ 写 ackAt 并落盘（**台账保留**）
+00:06 +107: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/background_ack_test.dart: ackAt 写的是**本地日零点**（与 L1 口径一致）
+00:06 +108: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/background_ack_test.dart: **缺陷修复回归 D-B6-04**：ack 写失败 → 补偿撤位（下一扫描 fresh 路径如实补报）
+00:06 +109: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/background_ack_test.dart: 物品不存在 → **不写**（不凭空造记录）
+00:07 +110: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 扫描幂等 · alerted 去重 同一物品重扫**不重发**（alerted 去重位置盘）
+00:07 +111: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 扫描幂等 · alerted 去重 跨档：一次扫描只发一条（最紧迫档），越过的档位一并置位
+00:07 +112: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排即置位 有准点权限：未来档位被**预排**且**置位**（到达当天不双发）
+00:07 +113: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排即置位 无准点权限：**不预排**（回落扫描驱动，不报错 · PRO-AC-13）
+00:07 +114: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排即置位 取消预排：物品被 ack → 撤掉预排并撤掉**未到达**的去重位
+00:07 +115: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 降级 · 总开关 / 拒权 / 落盘失败 提醒总开关关闭：通知不发、**补报也不发**，档位照常置位
+00:07 +116: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 降级 · 总开关 / 拒权 / 落盘失败 拒权：全渠道静默 + 应用内补报 + **一次性**引导
+00:07 +117: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 降级 · 总开关 / 拒权 / 落盘失败 后台扫描（拒权）→ 台账留账 → 前台扫描补报
+00:07 +118: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 降级 · 总开关 / 拒权 / 落盘失败 落盘失败：**不投递**（不谎称已通知）
+00:07 +119: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 降级 · 总开关 / 拒权 / 落盘失败 通知发不出去（平台失败）→ 如实转补报
+00:07 +120: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排时刻快照与自愈对账（批 6 主理人补充裁定） 定时点落在**自定义免打扰窗内** → 预排后移到窗后
+00:07 +121: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排时刻快照与自愈对账（批 6 主理人补充裁定） 免打扰窗**变更**后 → 下一扫描**对账重排**（cancel + reschedule）
+00:07 +122: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排时刻快照与自愈对账（批 6 主理人补充裁定） 对账**不改档位账**（alerted 不动）
+00:07 +123: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排时刻快照与自愈对账（批 6 主理人补充裁定） 插件 pending **读不出来** → 对账整体跳过（不误撤）
+00:07 +124: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 准点档 · 预排时刻快照与自愈对账（批 6 主理人补充裁定） 插件里有、台账里没有的**失效项** → 取消（物品已删）
+00:07 +125: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · D-B6-02（权限三态：unknown ≠ denied） unknown（读不出来）→ **保持挂起**，不降级为 undelivered（后台）
+00:07 +126: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · D-B6-02（权限三态：unknown ≠ denied） unknown（读不出来）→ 前台也**保持挂起**（应用内可见，不谎称拒权）
+00:07 +127: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · D-B6-02（权限三态：unknown ≠ denied） unknown → **不烧掉一次性引导标志**（S-B6-02）
+00:07 +128: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · D-B6-03（对账重排不永久丢提醒） 窗变更 + **新时刻已过** → **不动旧排程**（不先撤后重排）
+00:07 +129: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · D-B6-03（对账重排不永久丢提醒） 撤旧后**重排失败** → 恢复旧时刻；仍失败 → **撤掉 alerted 位**（不永久丢提醒）
+00:07 +130: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · P1-1（编排层拒权闸自己有钉子） fake 拆掉自己的权限闸后，**编排层仍拦住拒权**（不发出）
+00:07 +131: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · P1-1（编排层拒权闸自己有钉子） 拒权 × 免打扰挂起 → 出窗冲刷（**前台**：当场补报）
+00:07 +132: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · P1-1（编排层拒权闸自己有钉子） 拒权 × 免打扰挂起 → 出窗冲刷（**后台**：转未送达，等前台补报）
+00:07 +133: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 补测 · P2-2（正向终局一次：ack 物品到期） ack 物品过期 → 出窗扫描 → **恰一条**终局提示 + 写 handledAt + 重扫零新增
+00:07 +134: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · C-B6-04（收养分支校验档位一致性） 插件有、台账无，且**档位与当前物品数据不一致** → 按失效取消
+00:07 +135: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · C-B6-04（收养分支校验档位一致性） 插件有、台账无，且**档位一致** → 收养进台账（继续按新快照排程）
+00:07 +136: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:07 +137: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +138: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +139: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +140: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +141: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +142: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +143: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +144: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +145: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +146: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +147: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +148: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +149: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +150: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +151: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_retry_test.dart: 坏档 → 失败卡 → 修好磁盘后点「重试」→ 显示修好的数据（D-B3-01）
+00:08 +152: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 列表分页（AUX-AC-08） 25 条账目：首屏只出 20 条，翻到底变「已经到底」
+00:08 +153: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 列表分页（AUX-AC-08） 25 条账目：首屏只出 20 条，翻到底变「已经到底」
+00:09 +154: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +155: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +156: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +157: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +158: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +159: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +160: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +161: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +162: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +163: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +164: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +165: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +166: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +167: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +168: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +169: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +170: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +171: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +172: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +173: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +174: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +175: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +176: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +177: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +178: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +179: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +180: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +181: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +182: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +183: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +184: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +185: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +186: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +187: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R6b 取消路径 · 数值保持原值 清空 → 强确认弹窗里取消 → 数据中心数值不变
+00:09 +188: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 只读纪律（AUX-AC-09） 详情页：完整字段可见 + 无编辑删除按钮 + 只有「到对话中修改这条」
+00:09 +189: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R7 页面级 · 退出 → 清空 → 再进入显示 0/空态 数据中心页读一次 → 退出 → 清空账目 → 再进入 → 账目 0
+00:09 +190: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R7 页面级 · 退出 → 清空 → 再进入显示 0/空态 模块列表页同样归零（列表不是陈旧的）
+00:09 +191: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R7 页面级 · 退出 → 清空 → 再进入显示 0/空态 模块列表页同样归零（列表不是陈旧的）
+00:09 +192: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R7 页面级 · 退出 → 清空 → 再进入显示 0/空态 模块列表页同样归零（列表不是陈旧的）
+00:09 +193: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R7 页面级 · 退出 → 清空 → 再进入显示 0/空态 模块列表页同样归零（列表不是陈旧的）
+00:09 +194: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R7 页面级 · 退出 → 清空 → 再进入显示 0/空态 模块列表页同样归零（列表不是陈旧的）
+00:09 +195: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R8 同类陈旧路径 · 对话新增业务数据后数据中心反映新值 读完数据中心 → 新增一条待办 → 再读 → 待办计数 +1
+00:09 +196: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R9 AUX-AC-10 不回退 · 坏档仍显示「读取失败」 坏档 → 计数 Provider 报失败（不因刷新机制变假空态）
+00:09 +197: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_refresh_test.dart: R9 AUX-AC-10 不回退 · 坏档仍显示「读取失败」 坏档 → 数据中心页显示失败卡（不是空态）
+00:10 +198: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）
+00:10 +199: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）
+00:10 +200: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）
+00:10 +201: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）
+00:11 +202: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +203: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +204: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +205: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +206: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +207: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +208: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +209: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +210: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +211: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +212: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +213: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +214: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +215: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_cold_start_test.dart: 冷启动：视口直接落在最新消息（G-02）
+00:11 +216: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:11 +217: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:11 +218: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:11 +219: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:11 +220: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +221: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +222: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +223: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +224: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +225: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +226: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:12 +227: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/confirm_cancel_action_test.dart: 待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）
+00:13 +228: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）
+00:13 +229: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）
+00:13 +230: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）
+00:13 +231: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）
+00:13 +232: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）
+00:13 +233: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）
+00:13 +234: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C1 入口位置（对话顶栏溢出菜单 · 设置页没有） 对话页顶栏溢出菜单里有「清空对话历史」
+00:13 +235: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 删除：确认门 → 确认 → 原地迁移为结果卡（CHAT-AC-11）
+00:14 +236: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_chat_test.dart: 前台扫描 · 通知投递与补报 前台扫描 → 通知**投递** + 对话里出现提醒卡（打开即见）
+00:14 +237: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C1 入口位置（对话顶栏溢出菜单 · 设置页没有） 设置页**不出现**「清空对话历史」入口（AUX-AC-14 反向断言）
+00:14 +238: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C1 入口位置（对话顶栏溢出菜单 · 设置页没有） 设置页**不出现**「清空对话历史」入口（AUX-AC-14 反向断言）
+00:14 +239: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C1 入口位置（对话顶栏溢出菜单 · 设置页没有） 设置页**不出现**「清空对话历史」入口（AUX-AC-14 反向断言）
+00:14 +240: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +241: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +242: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +243: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +244: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +245: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +246: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/tool_flow_widget_test.dart: 多候选：列出候选让用户选，不猜（TOOL-AC-01）
+00:14 +247: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C2 强确认（写清范围） 点入口 → 弹强确认；写清「只清对话记录」与不受影响项
+00:14 +248: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 降级横幅三态 无 key：显示规则模式标识 + 「去设置」
+00:14 +249: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 降级横幅三态 无 key：显示规则模式标识 + 「去设置」
+00:14 +250: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C3/C4 确认清空 / 取消保留 确认 → 对话键清空 + 业务数据完全不受影响（CHAT-AC-08）
+00:14 +251: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C3/C4 确认清空 / 取消保留 确认 → 对话键清空 + 业务数据完全不受影响（CHAT-AC-08）
+00:14 +252: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 降级横幅三态 恢复：横幅自动消失（不占位）
+00:14 +253: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C3/C4 确认清空 / 取消保留 确认 → 内存流同步重置（空态如实 · 分页游标归零）
+00:14 +254: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）
+00:15 +255: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）
+00:15 +256: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）
+00:15 +257: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）
+00:15 +258: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +259: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +260: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +261: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +262: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +263: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +264: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +265: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +266: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +267: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +268: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +269: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +270: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +271: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +272: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +273: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +274: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +275: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +276: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +277: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +278: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +279: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +280: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +281: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +282: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +283: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +284: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +285: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +286: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +287: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +288: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +289: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:15 +290: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:16 +291: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notify_cold_start_test.dart: 冷启动：通知响应在**历史装载完成后**处理（落点卡在场）
+00:16 +292: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 规则模式：未配 key 时不发任何请求，走本地规则应答
+00:16 +293: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 上滚分页：更早历史可加载，到底有提示
+00:16 +294: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 排队式：处理中继续发送 → 排队胶囊；上滚出「回到最新」钮
+00:16 +295: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 回到最新浮动钮：可见性与未读角标（>9 显示 9+）
+00:16 +296: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 未读计数：不在底部时新消息累加未读
+00:16 +297: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 键盘弹出：输入区与发送钮不被键盘遮挡（CHAT-AC-21）
+00:16 +298: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 对话页 草稿保留：切到设置页再回来，输入框内容仍在（CHAT-AC-19）
+00:16 +299: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_widget_test.dart: 批 2 · 跨进程 id 唯一性（D-B2-01 走查缺陷回归） 失败接管不重放历史旧句：历史 m1 与新消息不撞 id
+00:17 +300: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +301: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +302: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +303: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +304: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +305: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +306: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +307: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +308: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +309: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +310: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +311: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +312: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 骨架：应用能装载并进入对话页
+00:17 +313: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报
+00:17 +314: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报
+00:17 +315: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报
+00:17 +316: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报
+00:17 +317: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +318: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +319: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +320: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +321: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +322: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +323: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +324: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +325: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +326: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +327: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +328: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +329: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +330: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +331: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +332: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_key_startup_test.dart: D-B3-03 回归：未配 key 冷启动 → 横幅如实显示
+00:18 +333: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/tool_call_split_e2e_test.dart: tool_calls 分片到达 · 端到端（D-B8-01） id 先到、name 后到 → 交给 agent loop 的 toolId 非空
+00:18 +334: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/tool_call_split_e2e_test.dart: tool_calls 分片到达 · 端到端（D-B8-01） name 先到、id 后到 → 交给 agent loop 的 toolId 非空
+00:18 +335: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/tool_call_split_e2e_test.dart: tool_calls 分片到达 · 端到端（D-B8-01） id 重复下发 → 工具 id 与参数都不丢
+00:19 +336: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/agent_loop_test.dart: 一轮两个工具 → 逐个执行、逐个出卡、并回填给模型
+00:19 +337: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/agent_loop_test.dart: 缺字段 → 回填里带追问信息（模型据此追问用户）
+00:19 +338: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/agent_loop_test.dart: 工具 schema 投影到 LLM 请求（注册表是单一注册源）
+00:19 +339: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_persisted_test.dart: 账目集合损坏 → 简报记账块「**读取失败**」（**不是 0**）
+00:19 +340: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_persisted_test.dart: 整信封损坏 → 主信封三块如实标「读取失败」（**待办独立信封**照常）
+00:19 +341: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_persisted_test.dart: 仓储读路径**直接**抛 ToolReadException（工具层可如实出失败卡）
+00:19 +342: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 物品 0 条 → 三数都是 0（**不是**读取失败）
+00:19 +343: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 物品：已过期 / 即将到期 / 管理中（F9.3「管理中」= 未处理的全部物品）
+00:19 +344: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 今日记账：**整数分累加** → 两位小数；笔数含收入与支出
+00:19 +345: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 待办：今日到期 / 已逾期（**不含已完成**）
+00:19 +346: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 体重 0 条 → 「还没有体重记录」（**不是 0 体重**）
+00:19 +347: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 体重**仅 1 条** → 显示日期与体重，**不显示**较上次
+00:19 +348: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 体重**有历史无今日** → 「上次记录」+ 实际日期 + 明确今天还没记
+00:19 +349: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · F9.3 四概览口径 体重**今天有记录** → 「今日体重」；两条以上给「较上次」
+00:19 +350: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · 读取失败与频控 某块读失败 → 如实标「读取失败」，**其余块照常**（不伪装为 0）
+00:19 +351: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · 读取失败与频控 频控：同日不重发 / 换日可再发
+00:19 +352: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/briefing_test.dart: 今日简报 · 读取失败与频控 简报**固定模板引导句**（中性陈述、不调 LLM）
+00:19 +353: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.convert 长度换算
+00:19 +354: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.convert 温度换算（100 °C = 212 °F）
+00:19 +355: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.convert **汇率不编造**，如实说明换算表不含汇率（TOOL-AC-19）
+00:19 +356: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.convert 不同维度不混算
+00:19 +357: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.datediff / kit.bmi / kit.random_pick 日期间隔按自然日
+00:19 +358: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.datediff / kit.bmi / kit.random_pick BMI 给数值 + 中性区间，无评价性标签（TOOL-AC-18）
+00:19 +359: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.datediff / kit.bmi / kit.random_pick 未设身高 → 如实说明并给设置路径，不给占位数值（TOOL-AC-17）
+00:19 +360: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.datediff / kit.bmi / kit.random_pick 选择困难：同种子可复现
+00:19 +361: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.finance / kit.text 房贷：等额本息给月供与总利息
+00:19 +362: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.finance / kit.text 复利定投：期末总额大于本金合计
+00:19 +363: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.finance / kit.text Base64 往返
+00:19 +364: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.finance / kit.text SHA-256 摘要（已知向量）
+00:19 +365: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.finance / kit.text JSON 格式化
+00:19 +366: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_tools_test.dart: kit.finance / kit.text 非法 JSON → 如实失败
+00:20 +367: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 账目仓储 新增 → 真的落进主信封（读盘核对）
+00:20 +368: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 账目仓储 修改 / 删除 / 清空
+00:20 +369: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 账目仓储 **写盘失败 → 如实失败，且内存态回滚**（不谎报成功）
+00:20 +370: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 保质期仓储 新增物品 → 分类自动登记（不留孤儿）
+00:20 +371: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 保质期仓储 三态统计（已处理的不计入）
+00:20 +372: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 保质期仓储 静默（ack）/ 恢复 / 终局归档（handle）三态往返
+00:20 +373: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 保质期仓储 分类：重名拒绝 / 默认分类不可删 / 无物品才可删
+00:20 +374: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 待办仓储 新增 → 完成（重复生成下一条）→ 撤销（连带回滚下一条）
+00:20 +375: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 待办仓储 清除已完成
+00:20 +376: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 待办仓储 待办信封**独立键**（不混进主信封）
+00:20 +377: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 体重仓储 新增 / 查询 / 最新一条
+00:20 +378: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 体重仓储 设置读写（身高 / 目标体重）
+00:20 +379: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 会话历史持久化 追加 → 分页读取（升序 + 有无更早）
+00:20 +380: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 会话历史持久化 **不进导出备份**（导出 12 键里没有对话）
+00:20 +381: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 会话历史持久化 **不归 clearAll 管**（清空全部不动对话历史）
+00:20 +382: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/persisted_data_test.dart: 会话历史持久化 内容损坏 → **如实报错**（不伪装成空会话）
+00:20 +383: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_lunar_kinship_tools_test.dart: kit.lunar 查得到：农历 / 干支 / 生肖 / 节气 / 星座齐备
+00:20 +384: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +385: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +386: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +387: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +388: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +389: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +390: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +391: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +392: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +393: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +394: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +395: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +396: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +397: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +398: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +399: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +400: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+00:20 +401: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_lunar_kinship_tools_test.dart: kit.kinship 缺链 → 追问一次（needsInput）
+00:20 +402: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：路由覆盖率 100%
+00:20 +403: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：路由覆盖率 100%
+00:20 +404: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：路由覆盖率 100%
+00:20 +405: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：路由覆盖率 100%
+00:20 +406: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：路由覆盖率 100%
+00:20 +407: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 入队 → 立即 Queued → 立即 Started（第一条不排队）
+00:20 +408: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 处理中继续发送 → 第二条排队，按序处理
+00:20 +409: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 增量文本走 replies 流，完成后给完整文本
+00:20 +410: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 失败 → Failed 事件（带错误分类），可重试同一条
+00:20 +411: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 失败会回调错误分类（驱动降级状态机）
+00:20 +412: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 放弃排队中的消息 → Abandoned，且不会被处理
+00:20 +413: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 放弃处理中的消息 → 取消当前请求（不再报失败）
+00:20 +414: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue 流异常结束（无 Done）→ 映射为失败（中断）
+00:20 +415: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue · 工具名回填（D-B8-01） id 先到、name 后到 → 最终 toolId 非空（名字分片不丢）
+00:20 +416: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue · 工具名回填（D-B8-01） 名称更新事件即时反映到轨迹（回执里的工具名不空）
+00:20 +417: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/serial_send_queue_test.dart: SerialSendQueue · 工具名回填（D-B8-01） 重复的 start 不抹掉工具名，也不丢已累积的参数增量
+00:21 +418: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_golden_test.dart: kinship 金样本：全部用例逐值一致（100%）
+00:21 +419: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_golden_test.dart: kinship 金样本：路由覆盖率 100%
+00:21 +420: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_golden_test.dart: kinship 金样本：含失败与边界用例（不能只有 happy path）
+00:21 +421: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_terms_golden_test.dart: kinship-terms 金样本：全部用例逐值一致（100%）
+00:22 +422: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_terms_golden_test.dart: kinship-terms 金样本：路由覆盖率 100%
+00:22 +423: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_terms_golden_test.dart: kinship-terms 金样本：词条 75 条 + 原子 12 条（数量钉住）
+00:22 +424: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kit_golden_test.dart: kit 金样本：全部用例逐值一致（100%）
+00:22 +425: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kit_golden_test.dart: kit 金样本：路由覆盖率 100%
+00:22 +426: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/ledger_golden_test.dart: ledger 金样本：全部用例逐值一致（100%）
+00:22 +427: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/ledger_golden_test.dart: ledger 金样本：路由覆盖率 100%
+00:23 +428: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S1 正常清空 → cleared；**数据键**都不剩（只剩偏好影子 · AD-014）
+00:23 +429: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S2 删主键失败 → failed/deleteFailed；数据原样
+00:23 +430: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S3 删附属键失败 → failed/deleteFailed；**按 journal 回滚**
+00:23 +431: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S4 journal 写失败 → failed/journalWriteFailed；什么都没删
+00:23 +432: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S5 删 journal 失败 → recoveryRequired/journalCleanupFailed（回滚后仍删不掉）
+00:23 +433: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S6 入口 prior journal 存在 → **恢复优先**（本次清空被消费掉）
+00:23 +434: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_journal_baseline_test.dart: D-221 journal 协议（期望值 = Node 基线实跑输出） S7 冷启动恢复 → journal 被消费 + 数据被还原（Android 特有触发时机）
+00:23 +435: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/weight_golden_test.dart: weight 金样本：全部用例逐值一致（100%）
+00:23 +436: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/weight_golden_test.dart: weight 金样本：路由覆盖率 100%
+00:23 +437: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/core_golden_test.dart: (setUpAll)
+00:23 +437: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/core_golden_test.dart: core 金样本：全部用例逐值一致（100%）
+00:23 +438: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/core_golden_test.dart: core 金样本：路由覆盖率 100%（每条用例都有 Dart 实现）
+00:23 +439: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/core_golden_test.dart: (tearDownAll)
+00:24 +439: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/rule_golden_test.dart: rule 金样本：全部用例逐值一致（100%）
+00:24 +440: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/rule_golden_test.dart: rule 金样本：路由覆盖率 100%
+00:24 +441: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_store_golden_test.dart: todo-store 金样本：全部用例逐值一致（100%）
+00:24 +442: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_store_golden_test.dart: todo-store 金样本：路由覆盖率 100%
+00:25 +443: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_golden_test.dart: (setUpAll)
+00:25 +443: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_golden_test.dart: storage 金样本：全部用例逐值一致（100%）
+00:25 +444: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_golden_test.dart: storage 金样本：路由覆盖率 100%
+00:25 +445: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_golden_test.dart: (tearDownAll)
+00:25 +445: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/alerts_golden_test.dart: alerts 金样本：全部用例逐值一致（100%）
+00:25 +446: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/alerts_golden_test.dart: alerts 金样本：路由覆盖率 100%
+00:26 +447: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/lunar_golden_test.dart: lunar 金样本：全部用例逐值一致（100%）
+00:26 +448: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/lunar_golden_test.dart: lunar 金样本：路由覆盖率 100%
+00:26 +449: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/data_clear_module_test.dart: M1 逐模块隔离（只清自己那一个域） 清空物品 → 只空 items；账目 / 体重 / 待办 / 对话 / 密钥都不动
+00:26 +450: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/data_clear_module_test.dart: M1 逐模块隔离（只清自己那一个域） 清空体重 → 只空 weights；物品 / 账目 / 待办 / 密钥都不动
+00:26 +451: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/data_clear_module_test.dart: M1 逐模块隔离（只清自己那一个域） 清空账目 → 只空 ledgerEntries；物品 / 体重 / 待办 / 密钥都不动
+00:26 +452: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/data_clear_module_test.dart: M1 逐模块隔离（只清自己那一个域） 清除已完成待办 → 只清 done 的；未完成的保留；主信封不动
+00:26 +453: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/data_clear_module_test.dart: M2 模块级清空不写 clearAll 的 journal 四个模块清完 → 盘上从来没有 journal 键
+00:26 +454: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T1 坏档 → 修盘 → 重试 → 恢复 状态翻转 + 内存与磁盘逐条相等
+00:26 +455: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T1 坏档 → 修盘 → 重试 → 恢复 状态翻转 + 内存与磁盘逐条相等
+00:26 +456: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T1 坏档 → 修盘 → 重试 → 恢复 状态翻转 + 内存与磁盘逐条相等
+00:26 +457: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T1 坏档 → 修盘 → 重试 → 恢复 状态翻转 + 内存与磁盘逐条相等
+00:26 +458: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T1 坏档 → 修盘 → 重试 → 恢复 状态翻转 + 内存与磁盘逐条相等
+00:26 +459: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 排在在途写之后（同一队列 → 不撕裂）
+00:26 +460: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/queue_exclusive_test.dart: 写队列串行化（D-B4-01 根因修复） Q1 在途慢任务执行期间外部 submit → 排其身后执行（不插队）
+00:26 +461: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D1 慢写在途 → exportBackup（无交错撕裂） 导出排在在途写落盘之后（读到的是写完之后的内容）
+00:26 +462: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D1 慢写在途 → exportBackup（无交错撕裂） 导出排在在途写落盘之后（读到的是写完之后的内容）
+00:26 +463: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D1 慢写在途 → exportBackup（无交错撕裂） 导出排在在途写落盘之后（读到的是写完之后的内容）
+00:26 +464: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +465: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +466: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +467: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +468: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +469: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +470: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +471: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T2 重试与写并发 reload 在途时的新写按新态判定（坏 → 被拒；好 → 正常写）
+00:27 +472: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +473: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +474: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +475: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +476: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +477: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +478: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +479: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +480: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +481: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +482: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +483: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +484: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +485: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +486: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +487: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +488: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +489: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +490: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +491: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +492: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +493: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +494: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +495: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +496: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +497: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +498: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +499: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +500: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +501: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +502: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +503: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +504: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_export_clear_queue_test.dart: D2 慢写在途 → clearAll（先落盘后换库） 在途写先完整落盘 → 再删键换库（主键不复活）
+00:27 +505: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +506: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +507: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +508: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +509: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +510: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +511: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +512: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +513: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +514: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +515: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +516: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +517: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +518: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +519: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +520: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +521: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +522: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +523: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +524: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +525: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +526: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +527: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +528: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +529: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +530: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +531: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +532: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +533: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +534: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +535: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +536: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +537: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +538: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +539: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +540: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T7 过渡窗口遮蔽 重载在途时并发读等终态（initializing 不穿透）
+00:27 +541: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/storage_reload_test.dart: T8 健康路径零行为变化 load() 仍只装一次（缓存语义未动）
+00:28 +542: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +543: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +544: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +545: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +546: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +547: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +548: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +549: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 默认档 = 跟随系统（全新安装未手动选过）
+00:28 +550: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 三档 ↔ Flutter ThemeMode 一一对应（跟随档 = ThemeMode.system）
+00:28 +551: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） setMode 即时切换（状态同步变化，不等落盘）
+00:28 +552: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） setMode 落轻偏好独立键（不进主信封）
+00:28 +553: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 重启保持：冷启动初值从偏好读回，仍是手动所选档（AUX-AC-18）
+00:28 +554: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） bootstrapTheme：读偏好拿初值；脏值 / 空值回落跟随系统
+00:28 +555: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（单元） 跟随档映射：effective 按 platformBrightness 解析（手动档不受系统影响）
+00:28 +556: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +557: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +558: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +559: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +560: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +561: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +562: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +563: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +564: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +565: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +566: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +567: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +568: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +569: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +570: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +571: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +572: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +573: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +574: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +575: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +576: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:28 +577: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +578: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +579: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +580: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +581: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +582: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +583: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +584: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +585: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +586: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +587: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +588: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +589: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +590: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +591: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +592: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +593: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +594: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +595: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +596: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +597: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）
+00:29 +598: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +599: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +600: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +601: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +602: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +603: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +604: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +605: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +606: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +607: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +608: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +609: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +610: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +611: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +612: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +613: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +614: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +615: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +616: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +617: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 手动档：选深色即时生效，不随系统变化（AUX-AC-16）
+00:30 +618: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/sse_parser_test.dart: SseParser 夹具：UTF-8 多字节不被拆成乱码
+00:30 +619: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 冷启动：首帧即按所选档渲染（不闪白，AUX-AC-18）
+00:30 +620: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 冷启动：首帧即按所选档渲染（不闪白，AUX-AC-18）
+00:30 +621: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 冷启动：首帧即按所选档渲染（不闪白，AUX-AC-18）
+00:30 +622: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 冷启动：首帧即按所选档渲染（不闪白，AUX-AC-18）
+00:30 +623: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 冷启动：首帧即按所选档渲染（不闪白，AUX-AC-18）
+00:30 +624: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/theme/theme_mode_test.dart: 三档状态机（界面渲染） 冷启动：首帧即按所选档渲染（不闪白，AUX-AC-18）
+00:30 +625: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient 流中断（没有 [DONE] 就结束）→ 网络失败
+00:30 +626: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient 连接超时 → 超时失败
+00:30 +627: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient 请求体：model / messages / stream 正确，Bearer 头带上 key
+00:30 +628: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient · tool_calls 分片到达（D-B8-01） name 与 id 同片（回归）：start 带名字，且不产生名称更新事件
+00:30 +629: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient · tool_calls 分片到达（D-B8-01） id 先到、name 后到（name 在不带 id 的分片）→ 补发名称更新事件
+00:30 +630: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient · tool_calls 分片到达（D-B8-01） name 先到、id 后到 → start 直接带上记忆到的名字
+00:30 +631: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient · tool_calls 分片到达（D-B8-01） name 分片拼接 → 累计成完整名字后补发
+00:30 +632: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient · tool_calls 分片到达（D-B8-01） 整名重复下发 → 不叠加、不重复发更新事件
+00:30 +633: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/dio_llm_client_test.dart: DioLlmClient · tool_calls 分片到达（D-B8-01） id 重复下发 → 每一片的 start 都带记忆到的名字（不交空串）
+00:31 +634: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 词条 id 与 L1 的 kinRoleChains **一一对应**（不多不少）
+00:31 +635: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 每条词条都有非空中文称谓
+00:31 +636: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 原子中文名的键与 L1 的 kinAtoms 一致
+00:31 +637: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 中文步进词别名表：值都是合法原子，且覆盖全部 12 个原子
+00:31 +638: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 错误码中文覆盖 L1 的四个错误码
+00:31 +639: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 **L1 层零中文字面量**：中文只在 kinship_data.dart
+00:31 +640: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 到期日三组口径 生产+保质期 / 开封后 / 直填到期日 —— **只对已填组取最早者**
+00:31 +641: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 到期日三组口径 同日并列时来源优先级 = open > direct > shelf
+00:31 +642: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 到期日三组口径 非法日历日（如 2026-02-30）被拒 —— 到期日宁可不填也不静默滚成另一天
+00:31 +643: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 到期日三组口径 半组（有期限无日期 / 有日期无期限）必须被拒
+00:31 +644: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 提醒档位与去重位 档位用「区间」判据 —— 剩余天数 ≤ 档位值即视为到达
+00:31 +645: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 提醒档位与去重位 去重位必须按分隔符集合匹配 —— 子串匹配会让 T15 命中 1/3/0
+00:31 +646: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 提醒档位与去重位 置位幂等
+00:31 +647: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 埋点白名单是单一事实源 `voice_result.err` / `ocr_result.err` 的闭集**直接引用** AI_ERROR_KINDS
+00:31 +648: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 埋点白名单是单一事实源 白名单**不许**放进识别文本 / 密钥（§12 硬约束）
+00:31 +649: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 埋点白名单是单一事实源 闭集里不许有「永远不出现的分类」（死分类）
+00:31 +650: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 语音抽取的「抽到了几个」口径 组合期限整组留空 —— 不许只取首段（到期日静默少算比不录入更糟）
+00:31 +651: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 语音抽取的「抽到了几个」口径 相对日期字段被拒（模型给了「还有 3 天」→ 留空，不猜基准）
+00:31 +652: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: core · 语音抽取的「抽到了几个」口径 五类判定：`no_field` 与 `not_extracted` 必须分开
+00:31 +653: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: weight · 换算与口径 磅 → 克四舍五入到克（整数化公式，避免浮点边界抖动）
+00:31 +654: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: weight · 换算与口径 精度取整 = 四舍五入到 0.1 kg，**只对超过 1 位小数的输入生效**
+00:31 +655: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: weight · 换算与口径 记录区间 10.0 ~ 500.0 kg，越界报错不静默夹取
+00:31 +656: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: weight · 换算与口径 目标体重**不套记录区间**（60 kg 合法）
+00:31 +657: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: weight · 换算与口径 BMI 分级边界：18.4 / 18.5 / 24.0 / 28.0 各自落在哪一档
+00:31 +658: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 内存实现：present / absent / ioError 三态可区分
+00:31 +659: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 内存实现：present / absent / ioError 三态可区分
+00:31 +660: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 内存实现：present / absent / ioError 三态可区分
+00:31 +661: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 内存实现：present / absent / ioError 三态可区分
+00:31 +662: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 内存实现：present / absent / ioError 三态可区分
+00:31 +663: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 内存实现：present / absent / ioError 三态可区分
+00:31 +664: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/l1_mirror_test.dart: rule · 规则兜底不猜值 认不出分类 → 归兜底类并如实上报原因
+00:31 +665: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+00:31 +666: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+00:31 +667: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+00:31 +668: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+00:31 +669: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+00:31 +670: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+00:31 +671: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写是**原子替换**（temp + rename），不留半截文件
+00:31 +672: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: sameRaw · 深比较 结构相同即等价；键集合不同即不等价
+00:31 +673: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: maintenance gate · 阶段与准入 关闭 gate → 不再准入；`reason` 按阶段给
+00:31 +674: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: maintenance gate · 阶段与准入 `close` 等在途任务结束才兑现；`open` 后恢复可写并清空读视图
+00:31 +675: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 写队列 · 串行与临界区 写入严格串行（发起顺序 = 完成顺序）
+00:31 +676: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 写队列 · 串行与临界区 临界区内再次提交 → **直接执行**（不排队，避免死锁）
+00:31 +677: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 写队列 · 串行与临界区 快照回滚：回滚值取**操作前的快照**（不是自减）
+00:31 +678: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 迁移链 · v1 → v5 v1：旧档位编码裸 "T" → "T{threshold}"；旧 ack → ackAt；半组整组清空
+00:31 +679: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 迁移链 · v1 → v5 v3 → v4：新增顶层 ledgerEntries；v2 → v3：新增 weights + 归一化 weightSettings
+00:31 +680: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 迁移链 · v1 → v5 v4 → v5：**删掉「默认工具」那个键**，其余键原样透传
+00:31 +681: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 迁移链 · v1 → v5 幂等：v5 库再迁一次结果不变；缺 deviceId → 新生成
+00:31 +682: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: 迁移链 · v1 → v5 坏结构（items 不是数组）→ **不伪装空库**，进 recoveryRequired
+00:31 +683: All tests passed!
+EXIT=0

@@ -1,0 +1,16 @@
+# TC-B8-003 全新态/权限/深色/时间 2026-11-25 05:10:44 CST
+--- pm clear ---
+Success
+--- grant POST_NOTIFICATIONS ---
+--- appops exact alarm / record audio ---
+Uid mode: SCHEDULE_EXACT_ALARM: deny
+Uid mode: RECORD_AUDIO: ignore
+--- uimode night yes ---
+Night mode: yes
+Night mode: yes
+--- auto_time ---
+Wed Nov 25 05:10:44 CST 2026
+--- installed version ---
+    versionName=0.1.0
+    lastUpdateTime=2026-11-25 05:10:37
+      firstInstallTime=2026-11-24 02:47:01

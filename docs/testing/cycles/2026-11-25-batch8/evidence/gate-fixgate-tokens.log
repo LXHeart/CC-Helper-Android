@@ -1,0 +1,5 @@
+令牌核对 · 源文档 docs/requirements/project/prototypes/design-tokens.md
+  源文档：浅色 71 项 / 深色 71 项
+  工程侧：浅色 71 项 / 深色 71 项
+  结果：✅ 71×2 = 142 项逐名逐值一致
+EXIT=0

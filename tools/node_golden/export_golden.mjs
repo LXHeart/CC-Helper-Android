@@ -72,6 +72,26 @@ const MODULES = [
     golden: 'done',
   },
   { id: 'lunar', file: 'lunar.js', scope: '全量（农历引擎 + 数据）', golden: 'done' },
+  {
+    // ⚠️ **批 8 补齐**：亲戚关系族与 kit 同源（都在 `kit.js` 里）→ 单独一个
+    //   模块 id，便于 Dart 侧单独消费与单独守。
+    id: 'kinship',
+    file: 'kit.js',
+    scope: '亲戚关系族（KIN_ATOMS / KIN_ROLE_CHAINS / kinshipResolve / kinshipChainOfTerm）',
+    golden: 'done',
+  },
+  {
+    // ⚠️ **批 8 补齐（R3）**：亲戚关系的**中文词表** —— 权威源是**小程序 i18n
+    //   的词表**（不在 `utils/` 下）→ 用相对路径 `../i18n/kinship-data.js`
+    //   指向它（`loadL1Module` 走 `path.join`，可越出 `utils/`）。
+    //   → 作用：把中文词表的**值**也钉死（原先只有键集合守卫 → 值漂移仍会绿）。
+    id: 'kinship-terms',
+    file: '../i18n/kinship-data.js',
+    scope: '亲戚关系中文词表（75 条词条称谓 + 12 条原子名）',
+    golden: 'done',
+    // ⚠️ 模块 id 含 `-` → 不是合法 JS 标识符 → 用例导出函数名要单独指定。
+    casesExport: 'kinshipTermsCases',
+  },
   { id: 'rule', file: 'ledger-ai.js', scope: '全量（另含 todo-ai.js / weight-ai.js）', golden: 'done' },
   { id: 'alerts', file: 'alerts.js', scope: '全量（落盘改经 storage 层注入）', golden: 'done' },
   { id: 'storage', file: 'storage.js', scope: '语义对照重写（4 IO / 队列 / 迁移 / 信封）', golden: 'done' },

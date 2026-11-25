@@ -1,0 +1,12 @@
+# TC-B8-304 ANR/FATAL check @ 2026-11-25 09:10:58 CST
+# build sha256=b619d11811b181c2827952466998d3539ebd8bebb125e34dac56d8bf5c8afa89
+# app-specific ANR/FATAL matches:
+0
+# all FATAL EXCEPTION lines (attribution follow):
+11-25 05:30:13.105 14648 14648 E AndroidRuntime: FATAL EXCEPTION: main
+11-25 05:30:28.632 14663 14663 E AndroidRuntime: FATAL EXCEPTION: main
+11-25 05:30:34.201 14687 14687 E AndroidRuntime: FATAL EXCEPTION: main
+11-25 05:30:44.588 14707 14707 E AndroidRuntime: FATAL EXCEPTION: main
+# attribution: 05:30:13/28/34/44 FATAL = com.android.commands.uiautomator (uiautomator dump; UiAutomationService already registered — MCP 自动化占用), 非本应用进程
+# app pid at check time:
+18908

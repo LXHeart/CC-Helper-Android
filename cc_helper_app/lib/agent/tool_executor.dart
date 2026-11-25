@@ -106,11 +106,17 @@ class ToolExecutor {
       );
     }
 
-    // 确认门：带 `confirmed` 的调用 → 绑定到对应待确认单（幂等作用域 = 确认单）。
+    // 确认门（**内部**再执行通道）：`args['confirmed']` 只是**触发器**，不是凭证 ——
+    //   模型自填 true **不构成**「用户已同意」（D-B8-04：模型可借此绕过确认卡直删）。
+    //   真正的凭证是**登记在册的待确认单** → 命中才绑定 `ctx.confirmationId`
+    //   （工具门只认确认单；且待确认单必须与本次调用**同目标**才命中）。
+    //   ⚠️ `ctx.confirmationId` 已由控制器注入（确认卡「确认执行」/ 规则路径文字确认）
+    //   → 以控制器给的确认单为准，不再另行绑定。
     var scope = invocation.scope;
     final aliasScopes = <String>[...invocation.aliasScopes];
     var ctx = invocation.ctx;
-    if (asBool(invocation.args['confirmed']) ?? false) {
+    final hasConfirmation = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    if (!hasConfirmation && (asBool(invocation.args['confirmed']) ?? false)) {
       final pending = confirmations.match(spec.id, invocation.args);
       if (pending != null) {
         ctx = ctx.copyWith(confirmationId: pending.confirmationId);

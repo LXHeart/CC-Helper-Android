@@ -39,11 +39,15 @@ ExpiryRecord _record(String id, String name) {
 }
 
 /// 工具上下文（**内存仓储**）。
-ToolContext _context(ToolServices services) {
+///
+/// ⚠️ **D-B8-04**：确认门工具的凭证是**确认单**（`confirmationId`），
+///   不是模型可自填的 `args['confirmed']` → 走确认门的那两条用例必须带确认单。
+ToolContext _context(ToolServices services, {String? confirmationId}) {
   return ToolContext(
     services: services,
     today: '2026-11-23',
     messageId: 'm1',
+    confirmationId: confirmationId,
   );
 }
 
@@ -93,8 +97,8 @@ void main() {
     await services.expiry.add(_record('E1', '牛奶'));
 
     final result = await const ExpiryHandleTool().execute(
-      <String, Object>{'id': 'E1', 'confirmed': true},
-      _context(services),
+      <String, Object>{'id': 'E1'},
+      _context(services, confirmationId: 'expiry.handle:E1'),
     );
 
     expect(result.status, ToolStatus.ok);
@@ -110,8 +114,8 @@ void main() {
     await services.expiry.add(_record('E1', '牛奶'));
 
     final result = await const ExpiryDeleteTool().execute(
-      <String, Object>{'id': 'E1', 'confirmed': true},
-      _context(services),
+      <String, Object>{'id': 'E1'},
+      _context(services, confirmationId: 'expiry.delete:E1'),
     );
 
     expect(result.status, ToolStatus.ok);

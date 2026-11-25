@@ -1,0 +1,9 @@
+Performing Streamed Install
+Success
+package:/data/app/~~DgfbEk6V91iwLSyZREY7Vw==/com.cchelper.app-bO17lWn3WsTkA37JKbZ3Zg==/base.apk
+    versionCode=1 minSdk=26 targetSdk=36
+    versionName=0.1.0
+    lastUpdateTime=2026-11-25 09:45:19
+      firstInstallTime=2026-11-24 02:47:01
+Performing Streamed Install
+Success

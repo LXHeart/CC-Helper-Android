@@ -677,10 +677,9 @@ class LedgerDeleteTool extends _LedgerTool {
     'properties': <String, Object>{
       'id': <String, Object>{'type': 'string', 'description': '目标账目 id。'},
       'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
-      'confirmed': <String, Object>{
-        'type': 'boolean',
-        'description': '用户已明确同意时置 true（由确认门流程带入）。',
-      },
+      // ⚠️ **D-B8-04**：**不再**暴露 `confirmed` —— 那是模型可自填的参数，
+      //   模型自行传 true 就能绕过确认卡（设备实证：直删 milk2 / yogurt）。
+      //   「用户已同意」的凭证是**确认单**（`ctx.confirmationId`，系统登记）。
     },
   };
 
@@ -702,9 +701,12 @@ class LedgerDeleteTool extends _LedgerTool {
         ),
       );
     }
-    final confirmed = asBool(args['confirmed']) ?? false;
+    // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
+    //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
+    //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
+    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
-      final confirmationId = ctx.confirmationId ?? 'ledger.delete:${record.id}';
+      final confirmationId = 'ledger.delete:${record.id}';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
         question: '要删掉「${directionLabel(record.direction)} ${record.categoryName} '
@@ -882,20 +884,22 @@ class LedgerClearTool extends _LedgerTool {
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'confirmed': <String, Object>{
-        'type': 'boolean',
-        'description': '用户已明确同意时置 true（由确认门流程带入）。',
-      },
+      // ⚠️ **D-B8-04**：**不再**暴露 `confirmed` —— 那是模型可自填的参数，
+      //   模型自行传 true 就能绕过确认卡（设备实证：直删 milk2 / yogurt）。
+      //   「用户已同意」的凭证是**确认单**（`ctx.confirmationId`，系统登记）。
     },
   };
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final services = ctx.requireServices();
-    final confirmed = asBool(args['confirmed']) ?? false;
+    // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
+    //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
+    //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
+    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
-      final confirmationId = ctx.confirmationId ?? 'ledger.clear';
-      final info = ConfirmInfo(
+      const confirmationId = 'ledger.clear';
+      const info = ConfirmInfo(
         confirmationId: confirmationId,
         question: '要清空全部账目吗？',
         scope: '只清账目和它的临时数据；物品、待办、体重、密钥都不受影响。',

@@ -1,0 +1,876 @@
+{
+  "schemaVersion": 1,
+  "module": "kinship-terms",
+  "cases": [
+    {
+      "id": "kinship-terms/term#1",
+      "input": {
+        "termId": "K.SELF"
+      },
+      "output": {
+        "term": "自己"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#2",
+      "input": {
+        "termId": "K.FATHER"
+      },
+      "output": {
+        "term": "爸爸"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#3",
+      "input": {
+        "termId": "K.MOTHER"
+      },
+      "output": {
+        "term": "妈妈"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#4",
+      "input": {
+        "termId": "K.ANC_FF"
+      },
+      "output": {
+        "term": "爷爷"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#5",
+      "input": {
+        "termId": "K.ANC_FM"
+      },
+      "output": {
+        "term": "奶奶"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#6",
+      "input": {
+        "termId": "K.ANC_MF"
+      },
+      "output": {
+        "term": "外公"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#7",
+      "input": {
+        "termId": "K.ANC_MM"
+      },
+      "output": {
+        "term": "外婆"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#8",
+      "input": {
+        "termId": "K.ANC_FFF"
+      },
+      "output": {
+        "term": "曾祖父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#9",
+      "input": {
+        "termId": "K.ANC_FFM"
+      },
+      "output": {
+        "term": "曾祖母"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#10",
+      "input": {
+        "termId": "K.ANC_FMF"
+      },
+      "output": {
+        "term": "曾外祖父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#11",
+      "input": {
+        "termId": "K.ANC_FMM"
+      },
+      "output": {
+        "term": "曾外祖母"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#12",
+      "input": {
+        "termId": "K.ANC_MFF"
+      },
+      "output": {
+        "term": "外曾祖父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#13",
+      "input": {
+        "termId": "K.ANC_MFM"
+      },
+      "output": {
+        "term": "外曾祖母"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#14",
+      "input": {
+        "termId": "K.ANC_MMF"
+      },
+      "output": {
+        "term": "外曾外祖父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#15",
+      "input": {
+        "termId": "K.ANC_MMM"
+      },
+      "output": {
+        "term": "外曾外祖母"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#16",
+      "input": {
+        "termId": "K.PAT_UNCLE_E"
+      },
+      "output": {
+        "term": "伯父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#17",
+      "input": {
+        "termId": "K.PAT_UNCLE_Y"
+      },
+      "output": {
+        "term": "叔叔"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#18",
+      "input": {
+        "termId": "K.PAT_AUNT"
+      },
+      "output": {
+        "term": "姑姑"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#19",
+      "input": {
+        "termId": "K.JIU_UNCLE"
+      },
+      "output": {
+        "term": "舅舅"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#20",
+      "input": {
+        "termId": "K.YI_AUNT"
+      },
+      "output": {
+        "term": "姨妈"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#21",
+      "input": {
+        "termId": "K.PAT_UNCLE_W_E"
+      },
+      "output": {
+        "term": "伯母"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#22",
+      "input": {
+        "termId": "K.PAT_UNCLE_W_Y"
+      },
+      "output": {
+        "term": "婶婶"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#23",
+      "input": {
+        "termId": "K.GU_AUNT_H"
+      },
+      "output": {
+        "term": "姑父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#24",
+      "input": {
+        "termId": "K.JIU_UNCLE_W"
+      },
+      "output": {
+        "term": "舅妈"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#25",
+      "input": {
+        "termId": "K.YI_AUNT_H"
+      },
+      "output": {
+        "term": "姨父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#26",
+      "input": {
+        "termId": "K.SIB_M_E"
+      },
+      "output": {
+        "term": "哥哥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#27",
+      "input": {
+        "termId": "K.SIB_M_Y"
+      },
+      "output": {
+        "term": "弟弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#28",
+      "input": {
+        "termId": "K.SIB_F_E"
+      },
+      "output": {
+        "term": "姐姐"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#29",
+      "input": {
+        "termId": "K.SIB_F_Y"
+      },
+      "output": {
+        "term": "妹妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#30",
+      "input": {
+        "termId": "K.C_PAT_M_E"
+      },
+      "output": {
+        "term": "堂哥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#31",
+      "input": {
+        "termId": "K.C_PAT_M_Y"
+      },
+      "output": {
+        "term": "堂弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#32",
+      "input": {
+        "termId": "K.C_PAT_F_E"
+      },
+      "output": {
+        "term": "堂姐"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#33",
+      "input": {
+        "termId": "K.C_PAT_F_Y"
+      },
+      "output": {
+        "term": "堂妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#34",
+      "input": {
+        "termId": "K.C_GU_M_E"
+      },
+      "output": {
+        "term": "姑表哥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#35",
+      "input": {
+        "termId": "K.C_GU_M_Y"
+      },
+      "output": {
+        "term": "姑表弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#36",
+      "input": {
+        "termId": "K.C_GU_F_E"
+      },
+      "output": {
+        "term": "姑表姐"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#37",
+      "input": {
+        "termId": "K.C_GU_F_Y"
+      },
+      "output": {
+        "term": "姑表妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#38",
+      "input": {
+        "termId": "K.C_JIU_M_E"
+      },
+      "output": {
+        "term": "舅表哥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#39",
+      "input": {
+        "termId": "K.C_JIU_M_Y"
+      },
+      "output": {
+        "term": "舅表弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#40",
+      "input": {
+        "termId": "K.C_JIU_F_E"
+      },
+      "output": {
+        "term": "舅表姐"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#41",
+      "input": {
+        "termId": "K.C_JIU_F_Y"
+      },
+      "output": {
+        "term": "舅表妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#42",
+      "input": {
+        "termId": "K.C_YI_M_E"
+      },
+      "output": {
+        "term": "姨表哥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#43",
+      "input": {
+        "termId": "K.C_YI_M_Y"
+      },
+      "output": {
+        "term": "姨表弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#44",
+      "input": {
+        "termId": "K.C_YI_F_E"
+      },
+      "output": {
+        "term": "姨表姐"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#45",
+      "input": {
+        "termId": "K.C_YI_F_Y"
+      },
+      "output": {
+        "term": "姨表妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#46",
+      "input": {
+        "termId": "K.SON"
+      },
+      "output": {
+        "term": "儿子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#47",
+      "input": {
+        "termId": "K.DAUGHTER"
+      },
+      "output": {
+        "term": "女儿"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#48",
+      "input": {
+        "termId": "K.NEPHEW"
+      },
+      "output": {
+        "term": "侄子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#49",
+      "input": {
+        "termId": "K.NIECE"
+      },
+      "output": {
+        "term": "侄女"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#50",
+      "input": {
+        "termId": "K.MAT_NEPHEW"
+      },
+      "output": {
+        "term": "外甥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#51",
+      "input": {
+        "termId": "K.MAT_NIECE"
+      },
+      "output": {
+        "term": "外甥女"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#52",
+      "input": {
+        "termId": "K.GRANDSON"
+      },
+      "output": {
+        "term": "孙子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#53",
+      "input": {
+        "termId": "K.GRANDDAUGHTER"
+      },
+      "output": {
+        "term": "孙女"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#54",
+      "input": {
+        "termId": "K.MAT_GRANDSON"
+      },
+      "output": {
+        "term": "外孙"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#55",
+      "input": {
+        "termId": "K.MAT_GRANDDAUGHTER"
+      },
+      "output": {
+        "term": "外孙女"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#56",
+      "input": {
+        "termId": "K.HUSBAND"
+      },
+      "output": {
+        "term": "老公"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#57",
+      "input": {
+        "termId": "K.WIFE"
+      },
+      "output": {
+        "term": "老婆"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#58",
+      "input": {
+        "termId": "K.FATHER_IN_LAW"
+      },
+      "output": {
+        "term": "公公"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#59",
+      "input": {
+        "termId": "K.MOTHER_IN_LAW"
+      },
+      "output": {
+        "term": "婆婆"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#60",
+      "input": {
+        "termId": "K.FATHER_IN_LAW_W"
+      },
+      "output": {
+        "term": "岳父"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#61",
+      "input": {
+        "termId": "K.MOTHER_IN_LAW_W"
+      },
+      "output": {
+        "term": "岳母"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#62",
+      "input": {
+        "termId": "K.SIB_M_W_E"
+      },
+      "output": {
+        "term": "嫂子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#63",
+      "input": {
+        "termId": "K.SIB_M_W_Y"
+      },
+      "output": {
+        "term": "弟媳"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#64",
+      "input": {
+        "termId": "K.SIB_F_H_E"
+      },
+      "output": {
+        "term": "姐夫"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#65",
+      "input": {
+        "termId": "K.SIB_F_H_Y"
+      },
+      "output": {
+        "term": "妹夫"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#66",
+      "input": {
+        "termId": "K.DAUGHTER_IN_LAW"
+      },
+      "output": {
+        "term": "儿媳"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#67",
+      "input": {
+        "termId": "K.SON_IN_LAW"
+      },
+      "output": {
+        "term": "女婿"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#68",
+      "input": {
+        "termId": "K.IW_SIB_M_E"
+      },
+      "output": {
+        "term": "小叔子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#69",
+      "input": {
+        "termId": "K.IW_SIB_M_Y"
+      },
+      "output": {
+        "term": "大伯子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#70",
+      "input": {
+        "termId": "K.IW_SIB_F_E"
+      },
+      "output": {
+        "term": "小舅子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#71",
+      "input": {
+        "termId": "K.IW_SIB_F_Y"
+      },
+      "output": {
+        "term": "大舅子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#72",
+      "input": {
+        "termId": "K.IW_SIB_M_E_F"
+      },
+      "output": {
+        "term": "小姑子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#73",
+      "input": {
+        "termId": "K.IW_SIB_M_Y_F"
+      },
+      "output": {
+        "term": "大姑子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#74",
+      "input": {
+        "termId": "K.IW_SIB_F_E_F"
+      },
+      "output": {
+        "term": "小姨子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/term#75",
+      "input": {
+        "termId": "K.IW_SIB_F_Y_F"
+      },
+      "output": {
+        "term": "大姨子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#76",
+      "input": {
+        "atom": "f"
+      },
+      "output": {
+        "name": "爸爸"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#77",
+      "input": {
+        "atom": "m"
+      },
+      "output": {
+        "name": "妈妈"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#78",
+      "input": {
+        "atom": "ob"
+      },
+      "output": {
+        "name": "哥哥"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#79",
+      "input": {
+        "atom": "lb"
+      },
+      "output": {
+        "name": "弟弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#80",
+      "input": {
+        "atom": "os"
+      },
+      "output": {
+        "name": "姐姐"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#81",
+      "input": {
+        "atom": "ls"
+      },
+      "output": {
+        "name": "妹妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#82",
+      "input": {
+        "atom": "xb"
+      },
+      "output": {
+        "name": "兄弟"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#83",
+      "input": {
+        "atom": "xs"
+      },
+      "output": {
+        "name": "姐妹"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#84",
+      "input": {
+        "atom": "h"
+      },
+      "output": {
+        "name": "老公"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#85",
+      "input": {
+        "atom": "w"
+      },
+      "output": {
+        "name": "老婆"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#86",
+      "input": {
+        "atom": "s"
+      },
+      "output": {
+        "name": "儿子"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kinship-terms/atom#87",
+      "input": {
+        "atom": "d"
+      },
+      "output": {
+        "name": "女儿"
+      },
+      "kind": "normal"
+    }
+  ]
+}

@@ -586,10 +586,9 @@ class WeightDeleteTool extends _WeightTool {
     'properties': <String, Object>{
       'id': <String, Object>{'type': 'string', 'description': '目标记录 id。'},
       'date': <String, Object>{'type': 'string', 'description': '目标日期 YYYY-MM-DD。'},
-      'confirmed': <String, Object>{
-        'type': 'boolean',
-        'description': '用户已明确同意时置 true（由确认门流程带入）。',
-      },
+      // ⚠️ **D-B8-04**：**不再**暴露 `confirmed` —— 那是模型可自填的参数，
+      //   模型自行传 true 就能绕过确认卡（设备实证：直删 milk2 / yogurt）。
+      //   「用户已同意」的凭证是**确认单**（`ctx.confirmationId`，系统登记）。
     },
   };
 
@@ -611,10 +610,13 @@ class WeightDeleteTool extends _WeightTool {
         ),
       );
     }
-    final confirmed = asBool(args['confirmed']) ?? false;
+    // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
+    //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
+    //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
+    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     final kg = record.grams / 1000;
     if (!confirmed) {
-      final confirmationId = ctx.confirmationId ?? 'weight.delete:${record.id}';
+      final confirmationId = 'weight.delete:${record.id}';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
         question: '要删掉 ${record.dateKey} 的 ${kg.toStringAsFixed(1)} 公斤这条记录吗？',

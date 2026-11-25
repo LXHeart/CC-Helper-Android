@@ -1,0 +1,9 @@
+# fixcancel build gates 2026-11-25 22:19:08
+b4ec41ee2d3a78bf6dd09b96c8a025708d8fb829e1c39ba6fa069307e8ae3ecd  cc_helper_app/build/app/outputs/flutter-apk/app-release.apk
+Android Asset Packaging Tool (aapt) 2.20-15087165
+--- ic_notification count
+1
+--- badging
+package: name='com.cchelper.app' versionCode='1' versionName='0.1.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+minSdkVersion:'26'
+targetSdkVersion:'36'

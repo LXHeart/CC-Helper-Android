@@ -9,6 +9,10 @@
 //   · 失败 → Failed（就地标记）+ 可重试（**同一条**重跑，不产生第二条）；
 //   · 放弃排队中的 / 放弃处理中的（= 取消）；
 //   · 增量文本走附加流 replies。
+//
+// 【D-B8-01 增补】
+//   工具名**分片到达**时的队列行为：名称更新事件按 callId **回填**工具 id
+//   （不留空名）/ 重复的 start **不抹掉**已知名字与已累积的参数增量。
 // ============================================================================
 
 import 'dart:async';
@@ -171,6 +175,87 @@ void main() {
       await llm.controllers.first.close();
       await Future<void>.delayed(Duration.zero);
       expect(events.whereType<Failed>().length, 1);
+    });
+  });
+
+  // ==========================================================================
+  // D-B8-01：工具名分片到达时，队列要按 callId 回填，不能留空名。
+  // ==========================================================================
+  group('SerialSendQueue · 工具名回填（D-B8-01）', () {
+    late _FakeLlmClient llm;
+    late SerialSendQueue queue;
+    late List<QueueReply> replies;
+
+    setUp(() {
+      llm = _FakeLlmClient();
+      queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) => _request(message.content),
+      );
+      replies = <QueueReply>[];
+      queue.replies.listen(replies.add);
+    });
+
+    tearDown(() async {
+      await queue.dispose();
+    });
+
+    test('id 先到、name 后到 → 最终 toolId 非空（名字分片不丢）', () async {
+      const message = ChatMessage(role: 'user', content: '农历');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const ToolCallStart(callId: 'c1', toolId: ''));
+      llm.controllers.first.add(const ToolCallName(callId: 'c1', toolId: 'kit.lunar'));
+      llm.controllers.first.add(
+        const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"date":"2026-11-22"}'),
+      );
+      llm.controllers.first.add(const ToolCallEnd(callId: 'c1'));
+      llm.controllers.first.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      final ready = replies.whereType<QueueToolCallsReady>().single;
+      final call = ready.calls.single;
+      expect(call.toolId, 'kit.lunar', reason: '名字后到 → 按 callId 回填，不能留空名');
+      expect(call.callId, 'c1');
+      expect(call.args['date'], '2026-11-22');
+    });
+
+    test('名称更新事件即时反映到轨迹（回执里的工具名不空）', () async {
+      const message = ChatMessage(role: 'user', content: '农历');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const ToolCallStart(callId: 'c1', toolId: ''));
+      llm.controllers.first.add(const ToolCallName(callId: 'c1', toolId: 'kit.lunar'));
+      await Future<void>.delayed(Duration.zero);
+
+      final traces = replies.whereType<QueueToolCall>().map((e) => e.trace).toList();
+      expect(traces.last.toolId, 'kit.lunar');
+    });
+
+    test('重复的 start 不抹掉工具名，也不丢已累积的参数增量', () async {
+      const message = ChatMessage(role: 'user', content: '农历');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const ToolCallStart(callId: 'c2', toolId: 'kit.lunar'));
+      llm.controllers.first.add(const ToolCallArgsDelta(callId: 'c2', argsDelta: '{"date":'));
+      // 网关重复下发 id 的分片：不得把名字抹成空、不得清掉已累积的参数。
+      llm.controllers.first.add(const ToolCallStart(callId: 'c2', toolId: 'kit.lunar'));
+      llm.controllers.first.add(
+        const ToolCallArgsDelta(callId: 'c2', argsDelta: '"2026-11-22"}'),
+      );
+      llm.controllers.first.add(const ToolCallEnd(callId: 'c2'));
+      llm.controllers.first.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      final ready = replies.whereType<QueueToolCallsReady>().single;
+      final call = ready.calls.single;
+      expect(call.toolId, 'kit.lunar');
+      expect(
+        call.args['date'],
+        '2026-11-22',
+        reason: '参数增量按序拼接，重复 start 不能把前半段吃掉',
+      );
+      expect(call.rawArgs, '{"date":"2026-11-22"}');
     });
   });
 }

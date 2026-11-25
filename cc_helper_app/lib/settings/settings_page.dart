@@ -883,13 +883,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
     }
     final result = await ops.exporter.run(channel, json);
     if (!mounted) return;
+    // ⚠️ **D-B7-03**：**三态可区分**（成功 / 用户取消 / 调起失败）→
+    //   「用户取消」是**中性**（分享面板确实调起过 → 不能说「没能调起来」）。
+    final feedback = exportChannelFeedback(
+      channel: channel,
+      ok: result.ok,
+      reason: result.reason,
+      byteSize: exportJsonLength(json),
+    );
     setState(() {
       _busy = false;
       _feedbackAnchor = 'data.export';
-      _feedbackDanger = !result.ok;
-      _feedbackText = result.ok
-          ? _exportDoneNote(channel, json)
-          : _exportFailNote(channel);
+      _feedbackDanger = feedback.danger;
+      _feedbackText = feedback.text;
     });
   }
 
@@ -974,31 +980,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
         return '调起系统分享，把备份发给别的应用或自己。';
       case ExportChannel.file:
         return '选一个位置存成 .json 文件（系统文件界面）。';
-    }
-  }
-
-  /// 导出成功提示（**如实**：说清去了哪儿）。
-  String _exportDoneNote(ExportChannel channel, String json) {
-    final size = exportJsonLength(json);
-    switch (channel) {
-      case ExportChannel.clipboard:
-        return '已导出备份（$size 字节）并复制到剪贴板；备份不含密钥。';
-      case ExportChannel.share:
-        return '已导出备份（$size 字节）并调起系统分享；备份不含密钥。';
-      case ExportChannel.file:
-        return '已导出备份（$size 字节）并存成文件；备份不含密钥。';
-    }
-  }
-
-  /// 导出通道失败提示（**如实降级**；OV-2）。
-  String _exportFailNote(ExportChannel channel) {
-    switch (channel) {
-      case ExportChannel.clipboard:
-        return '备份已生成，但没能复制到剪贴板（换个通道再试）。';
-      case ExportChannel.share:
-        return '备份已生成，但系统分享没能调起来（换个通道再试）。';
-      case ExportChannel.file:
-        return '备份已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。';
     }
   }
 

@@ -31,6 +31,7 @@ import 'send_queue.dart';
 /// 工具调用轨迹（**参数增量按序拼接**；执行由批 2 的执行器负责）。
 ///
 /// 帧语义（OpenAI 兼容）：`ToolCallStart(callId, toolId)` →
+/// `ToolCallName(callId, toolId)*`（**名称后到时**的更新事件，见 D-B8-01）→
 /// `ToolCallArgsDelta(callId, argsDelta)*` → `ToolCallEnd(callId)`。
 class ToolCallTrace {
   /// 构造工具调用轨迹。
@@ -40,7 +41,11 @@ class ToolCallTrace {
   final String callId;
 
   /// 工具 id（需求级稳定 ID）。
-  final String toolId;
+  ///
+  /// ⚠️ **可变**：网关可能把函数名放在**后续不带 id 的分片**（`ToolCallName` 事件）
+  ///    → 按 callId **回填**（D-B8-01）；重复的 `ToolCallStart` 也按「合并」处理，
+  ///    **不把已知的名字抹成空**、不丢已累积的参数增量。
+  String toolId;
 
   /// 累积的参数 JSON 增量串。
   String argsDelta = '';
@@ -323,10 +328,29 @@ class SerialSendQueue implements SendQueue {
                   buffer.write(text);
                   _replies.add(QueueTextDelta(message: message, text: text));
                 case ToolCallStart(:final callId, :final toolId):
-                  traces[callId] = ToolCallTrace(callId: callId, toolId: toolId);
+                  final existing = traces[callId];
+                  if (existing == null) {
+                    traces[callId] = ToolCallTrace(callId: callId, toolId: toolId);
+                  } else {
+                    // **重复的 start**（网关在后续分片里重复下发 id）→ **合并**：
+                    // 既不丢已累积的参数增量，也不把已知的工具名抹成空（D-B8-01）。
+                    if (toolId.isNotEmpty && existing.toolId != toolId) {
+                      existing.toolId = toolId;
+                    }
+                  }
                   _replies.add(
                     QueueToolCall(message: message, trace: traces[callId]!.copy()),
                   );
+                case ToolCallName(:final callId, :final toolId):
+                  // **名称后到**（网关把 name 放在后续不带 id 的分片）→ 按 callId 回填。
+                  final trace = traces.putIfAbsent(
+                    callId,
+                    () => ToolCallTrace(callId: callId, toolId: ''),
+                  );
+                  if (toolId.isNotEmpty) {
+                    trace.toolId = toolId;
+                  }
+                  _replies.add(QueueToolCall(message: message, trace: trace.copy()));
                 case ToolCallArgsDelta(:final callId, :final argsDelta):
                   final trace = traces.putIfAbsent(
                     callId,

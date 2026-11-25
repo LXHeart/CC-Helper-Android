@@ -21,10 +21,21 @@
 //   · 流**异常中断**（未收到 `[DONE]` 就结束）→ `Network`（中断映射到失败态）。
 //
 // 【tool_calls 口径】
-//   本批**只解析并透传结构化**（`ToolCallStart` / `ToolCallArgsDelta` /
-//   `ToolCallEnd`），**不执行**——工具执行与结果卡片属批 2（§4 批 2 内容）。
+//   本批**只解析并透传结构化**（`ToolCallStart` / `ToolCallName` /
+//   `ToolCallArgsDelta` / `ToolCallEnd`），**不执行**——工具执行与结果卡片属批 2（§4 批 2 内容）。
 //   ⚠️ 国内域名 SSE + tool_calls 的**组合行为**是 AF-2 保留子项，
 //      真实 key 联调前**流式呈现不作承诺**（验收只认「回复完整到达」）。
+//
+// 【D-B8-01 修复（批 8 · 2026-11-25）：name 与 id 分片到达】
+//   OpenAI 兼容网关**可能把 `function.name` 放在后续不带 `id` 的分片**
+//   （`{index:0,function:{name:"kit.lunar"}}`）。旧口径只在**带 id 的那个分片**
+//   取名字 → 后续分片的名字被静默丢弃 → 工具 id 为空 → 执行器按「未知工具」失败
+//   （失败卡把空名原样插进「」）。
+//   本文件的修法（**不改协议语义、不改既有事件语义**）：
+//     ① **按 index 记忆 name**（`_ToolCallTracker`，可多次分片拼接）；
+//     ② 带 id 的分片若缺 name → **用已记忆值**（不再交空串）；
+//     ③ 后续不带 id 的 name 分片 → 补发 **名称更新事件**（`ToolCallName`），
+//        **不静默丢弃**；队列据此按 callId 回填工具 id。
 // ============================================================================
 
 import 'dart:async';
@@ -277,24 +288,47 @@ class DioLlmClient implements LlmClient {
         for (final raw in toolCalls) {
           if (raw is! Map<String, Object?>) continue;
           final index = raw['index'] is int ? raw['index']! as int : 0;
-          final callId = raw['id'];
+          final rawCallId = raw['id'];
+          final callId = rawCallId is String && rawCallId.isNotEmpty ? rawCallId : null;
           final function = raw['function'];
-          final name = function is Map<String, Object?> ? function['name'] : null;
+          final nameFragment = function is Map<String, Object?> ? function['name'] : null;
           final arguments = function is Map<String, Object?> ? function['arguments'] : null;
 
-          if (callId is String && callId.isNotEmpty) {
+          // ⚠️ **D-B8-01**：name **按 index 记忆**（可多次分片拼接）——
+          //    网关可能把 name 放在后续**不带 id** 的分片里；记忆之后：
+          //    ① 带 id 的分片缺 name → 用记忆值（不再交空串）；
+          //    ② 名字后到 → 补发名称更新事件（**不静默丢弃**）。
+          final name = tracker.rememberName(index, nameFragment);
+          if (callId != null) {
             tracker.remember(index, callId);
+          }
+          // 已知 id（本次带的或之前记住的）——按 index 对上号。
+          final knownCallId = tracker.callIdOf(index);
+
+          if (callId != null) {
+            // 带 id 的分片 → 工具调用开始（toolId = **记忆到的**名字）。
+            tracker.markEmittedName(index, name);
             events.add(
               ToolCallStart(
                 callId: callId,
-                toolId: name is String ? name : '',
+                toolId: name,
               ),
             );
+          } else if (name.isNotEmpty && knownCallId != null) {
+            // 后续**不带 id** 的 name 分片 → 名称更新事件（名字后到才发）。
+            if (tracker.markEmittedName(index, name)) {
+              events.add(
+                ToolCallName(
+                  callId: knownCallId,
+                  toolId: name,
+                ),
+              );
+            }
           }
           if (arguments is String && arguments.isNotEmpty) {
             events.add(
               ToolCallArgsDelta(
-                callId: tracker.callIdOf(index) ?? (callId is String ? callId : ''),
+                callId: knownCallId ?? '',
                 argsDelta: arguments,
               ),
             );
@@ -334,9 +368,23 @@ LlmError mapDioError(DioException error) {
   }
 }
 
-/// tool_calls 跨帧跟踪（`index` → `callId`）。
+/// tool_calls 跨帧跟踪（`index` → `callId` / 累计函数名）。
+///
+/// 【D-B8-01】除 `callId` 外**按 index 记忆函数名**：
+///   · 网关可能把 `function.name` 放在**后续不带 id 的分片**（名字后到）；
+///   · 也可能把名字**拆成多片**（分片拼接）；
+///   · 也可能**整名重复下发**（重复分片按「重复」忽略，不叠加成 `kit.kit.lunar`）。
 class _ToolCallTracker {
   final Map<int, String> _callIds = <int, String>{};
+
+  /// 累计函数名（`index` → 累计后的完整名字）。
+  final Map<int, String> _names = <int, String>{};
+
+  /// 最近一次收到的名字分片（`index` → 分片原文；用于识别「重复下发」）。
+  final Map<int, String> _lastNameFragments = <int, String>{};
+
+  /// 已下发给上层的名字（`index` → 名字；用于判断是否需要补发名称更新事件）。
+  final Map<int, String> _emittedNames = <int, String>{};
 
   /// 记住某索引的调用 id。
   void remember(int index, String callId) => _callIds[index] = callId;
@@ -349,5 +397,42 @@ class _ToolCallTracker {
     if (_callIds.isEmpty) return null;
     final keys = _callIds.keys.toList()..sort();
     return _callIds[keys.last];
+  }
+
+  /// 记下某个名字分片，返回**累计后的完整名字**（无名字时返回已累计的值）。
+  ///
+  /// 归一口径：
+  ///   · 首次见到分片 → 直接作为累计值；
+  ///   · **与上一分片逐字相同** → 判为「整名重复下发」→ **忽略**（不叠加）；
+  ///   · 新分片**以累计值为前缀** → 判为「整名后到」→ **覆盖**（取更完整者）；
+  ///   · 其余 → 判为「分片续传」→ **拼接**。
+  String rememberName(int index, Object? fragment) {
+    if (fragment is! String || fragment.isEmpty) return _names[index] ?? '';
+    final current = _names[index] ?? '';
+    if (current.isEmpty) {
+      _names[index] = fragment;
+      _lastNameFragments[index] = fragment;
+      return fragment;
+    }
+    final lastFragment = _lastNameFragments[index] ?? '';
+    if (fragment == lastFragment) return current;
+    if (fragment.startsWith(current)) {
+      _names[index] = fragment;
+      _lastNameFragments[index] = fragment;
+      return fragment;
+    }
+    _names[index] = current + fragment;
+    _lastNameFragments[index] = fragment;
+    return _names[index]!;
+  }
+
+  /// 记下「已下发给上层的名字」；返回 true = 与上次不同（需要补发名称更新事件）。
+  ///
+  /// 空名字**不记录**（= 尚未知名字）→ 名字后到时才算「变了」。
+  bool markEmittedName(int index, String name) {
+    if (name.isEmpty) return false;
+    if (_emittedNames[index] == name) return false;
+    _emittedNames[index] = name;
+    return true;
   }
 }

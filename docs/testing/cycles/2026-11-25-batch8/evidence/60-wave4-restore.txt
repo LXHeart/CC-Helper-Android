@@ -1,0 +1,27 @@
+# TC-B8-402 device restore @ 2026-11-25 09:11:13 CST
+## time
+1
+Wed Nov 25 09:11:12 CST 2026
+## permissions
+      android.permission.POST_NOTIFICATIONS
+      android.permission.SCHEDULE_EXACT_ALARM
+      android.permission.RECORD_AUDIO
+      android.permission.SCHEDULE_EXACT_ALARM: granted=false, flags=[ USER_SET]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+## notification records for app
+0
+## collapse shade
+## app data files
+total 24
+-rw------- 1 u0_a222 u0_a222  483 2026-11-25 09:09 shelf-life-manager-v1.json
+-rw------- 1 u0_a222 u0_a222 1665 2026-11-25 06:13 shelf-life-manager-v1_chat.json
+-rw------- 1 u0_a222 u0_a222  138 2026-11-25 09:09 shelf-life-manager-v1_prefs.json
+## prefs
+{"analytics":true,"continuousMode":true,"notify":true,"dnd":false,"threshold":30,"everAdded":0,"favHintOff":false,"deviceId":"d-08f7712c"}
+## delete SAF backup created in walkthrough
+cc_helper_backup_20261124_182318.json
+## clear Gboard data (clipboard history)
+Success
+## unroot
+uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0

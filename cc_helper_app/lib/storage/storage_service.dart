@@ -34,6 +34,7 @@ import 'package:flutter/foundation.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
+import 'change_signal.dart';
 import 'device_id.dart';
 import 'envelope.dart';
 import 'maintenance_gate.dart';
@@ -115,6 +116,24 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
 
 /// 提醒阈值的合法闭集（只有这四个值合法）。
 const List<int> storageThresholdSet = <int>[3, 7, 15, 30];
+
+/// 主信封列表键 → **变更作用域**（**分域刷新**；D-B7-02）。
+///
+/// ⚠️ **只有一处映射**：模块级清空（`clearEnvelopeCollection`）据此声明
+///   「我只动了这一个域」→ 读侧**只重算那一个域**（其余域保持原缓存）。
+/// ⚠️ **不认识的键 → 保守取 `all`**（宁可多刷，不可漏刷）。
+StorageChangeScope envelopeKeyScope(String key) {
+  switch (key) {
+    case 'items':
+      return StorageChangeScope.expiry;
+    case 'weights':
+      return StorageChangeScope.weight;
+    case 'ledgerEntries':
+      return StorageChangeScope.ledger;
+    default:
+      return StorageChangeScope.all;
+  }
+}
 
 /// 主库读盘状态。
 class StorageReadState {
@@ -261,6 +280,13 @@ class TodoStore {
   /// 会话草稿表（**进程内内存**；不落盘 → 备份里不会带出用户没确认过的待办）。
   final Map<String, Object?> drafts = <String, Object?>{};
 
+  /// **变更回调**（**待办域真变了才发**；D-B7-02：读侧据此重算）。
+  ///
+  /// ⚠️ **可空**：独立使用 [TodoStore]（不经 [StorageService]）时无人订阅
+  ///   → 不发信号（不误伤）。
+  /// ⚠️ **只在真写成功后才发**（失败 / 回滚 → 不发 → 读侧保持原值）。
+  void Function()? onChanged;
+
   /// 读盘 + 状态（四态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`）。
   Future<TodoReadResult> loadState() async {
     final raw = await rawStore.read(todoKey);
@@ -352,7 +378,7 @@ class TodoStore {
   Future<Map<String, dynamic>> mutate(
     List<TodoTask>? Function(List<TodoTask> tasks) fn,
   ) async {
-    return queue.submit<Map<String, dynamic>>(() async {
+    final result = await queue.submit<Map<String, dynamic>>(() async {
       final r = await loadState();
       if (isReadError(r.state)) {
         return <String, dynamic>{
@@ -386,6 +412,11 @@ class TodoStore {
         'tasks': ok ? next : <TodoTask>[],
       };
     });
+    // ⚠️ **D-B7-02**：**真写成功才发变更信号**（失败 → 不发 → 读侧保持原值）。
+    //   **在队列临界段之外发**（与 [StorageService.commit] 同款纪律）：
+    //   此刻盘上已是新值 → 读侧重算即拿到新值（不与在途写交错）。
+    if (result['ok'] == true) onChanged?.call();
+    return result;
   }
 
   /// 写回（独立键 + 带版本号）。
@@ -401,7 +432,11 @@ class TodoStore {
   /// 清空（**只删待办那一个键**；其他工具的数据与识别密钥不受影响）。
   Future<bool> clear() async {
     final ok = await queue.submit<bool>(() => rawStore.remove(todoKey));
-    if (ok) clearDrafts();
+    if (ok) {
+      clearDrafts();
+      // ⚠️ **D-B7-02**：待办键真被删了 → 发变更信号（读侧据此重算）。
+      onChanged?.call();
+    }
     return ok;
   }
 
@@ -435,7 +470,11 @@ class StorageService {
     WriteQueue? queue,
   })  : migrator = migrator ?? EnvelopeMigratorImpl(),
         gate = gate ?? MaintenanceGate(),
-        queue = queue ?? SerialWriteQueue();
+        queue = queue ?? SerialWriteQueue() {
+    // ⚠️ **D-B7-02**：待办域的变更信号**由这里接上**（待办写入走
+    //   [TodoStore]，不经 [commit]）→ 读侧不必挨个写路径去通知。
+    todoStore.onChanged = () => changeSignal.emit(StorageChangeScope.todo);
+  }
 
   /// 底层原始存储。
   final RawStore rawStore;
@@ -451,6 +490,11 @@ class StorageService {
 
   /// 写队列。
   final WriteQueue queue;
+
+  /// **业务数据变更信号**（**一处发信号、读侧按域订阅**；D-B7-02）。
+  ///
+  /// ⚠️ **成功才发**：写失败 / 回滚 → 不发 → 读侧保持原值（不误刷）。
+  final StorageChangeSignal changeSignal = StorageChangeSignal();
 
   String _readState = 'initializing';
   Map<String, String> _moduleErrors = <String, String>{};
@@ -808,9 +852,12 @@ class StorageService {
   }
 
   /// 写影子键（**只在主键成功之后调用**）。
-  Future<void> _writePrefs() async {
+  ///
+  /// ⚠️ **返回值 = 影子是否真的落盘**（D-B8-02：清空后**重写影子**要判成败
+  ///   → 落盘与内存必须一致）。
+  Future<bool> _writePrefs() async {
     final db = getDB() ?? <String, dynamic>{};
-    await rawStore.write(StorageKeys2.prefs, jsonEncode(<String, dynamic>{
+    return await rawStore.write(StorageKeys2.prefs, jsonEncode(<String, dynamic>{
       'analytics': db['analytics'] != false,
       'continuousMode': db['continuousMode'] != false,
       'notify': db['notify'] != false,
@@ -825,15 +872,20 @@ class StorageService {
   /// 用户可见的写操作统一入口（**落盘失败就回滚，且绝不谎报成功**）。
   ///
   /// ⚠️ **回滚必须是快照式**；⚠️ **模块级计数单独快照**（不在库对象里）。
+  ///
+  /// ⚠️ **D-B7-02 · 变更作用域**：[changeScope] 声明这次写**动了哪些域**
+  ///   → 读侧据此**只重算相关的域**（默认 `all` = 保守全刷；
+  ///   模块级清空会传**自己那一个域** → 分域刷新）。
   Future<bool> commit(
     Object? Function() apply, {
     String? okMessage,
+    StorageChangeScope changeScope = StorageChangeScope.all,
   }) async {
     if (!canWrite) {
       showToast(failToastText);
       return false;
     }
-    return queue.submit(() async {
+    final ok = await queue.submit<bool>(() async {
       if (!canWrite) {
         showToast(failToastText);
         return false;
@@ -864,6 +916,10 @@ class StorageService {
       }
       return true;
     });
+    // ⚠️ **D-B7-02**：**写成功才发变更信号**（失败 / 回滚 → 不发 →
+    //   读侧保持原值，不误刷成空态或失败态）。
+    if (ok) changeSignal.emit(changeScope);
+    return ok;
   }
 
   /// 最近一次成功提示（测试可观测；生产由界面消费）。
@@ -949,7 +1005,11 @@ class StorageService {
     // ⚠️ **gate.close 在入队前**（挡住新写入口）。
     await gate.close(MaintenancePhase.preparing);
     // ⚠️ **临界段排进既有写队列**（发起顺序 = 完成顺序 → 在途写先落盘）。
-    return queue.submit<StorageClearResult>(_clearAllInQueue);
+    final result = await queue.submit<StorageClearResult>(_clearAllInQueue);
+    // ⚠️ **D-B7-02**：清空全部 = **四个域全变** → 发全域信号
+    //   （**成功才发**；失败 / 待恢复 → 不发 → 读侧保持原值）。
+    if (result.ok) changeSignal.emit(StorageChangeScope.all);
+    return result;
   }
 
   /// 清空全部的**队列临界体**（D-B4-01 + D-221 协议整体）。
@@ -1281,6 +1341,12 @@ class StorageService {
   ///   （它不在 5 槽表里 —— 槽位表要与 JS `CLEAR_SLOTS` 逐字一致）→
   ///   正常路径下启动迁移已把它迁走；这里兜住「迁移写失败」的残留
   ///   → **清空全部 = 密钥真的没了**（不留明文残留）。
+  ///
+  /// ⚠️ **D-B8-02（AD-014 · Android 有意语义 · 与 JS 不同）**：
+  ///   JS 的 `finishCleared` 把偏好**重置为默认值**；Android **保留用户偏好**
+  ///   （清数据 ≠ 恢复出厂）。5 槽表里**含 `prefs` 影子** → 清空会把它删掉
+  ///   → **必须在这里把保留的偏好重写回影子**（同一写队列临界体内）→
+  ///   否则冷启动走 `fresh` 分支 → 偏好回落默认（阈值 30→7、deviceId 重生）。
   Future<StorageClearResult> _finishCleared() async {
     // 重置库（**items 归零，默认分类保留** → 清空后应用仍可用）。
     final db = getDB() ?? coreDefaults();
@@ -1310,6 +1376,30 @@ class StorageService {
     _moduleErrors = <String, String>{};
     for (final target in clearSlots) {
       gate.remember(target.key, <String, Object?>{'state': 'absent'});
+    }
+    // ⚠️ **D-B8-02（AD-014 · 跨重启面）**：5 槽表里**含 `prefs` 影子** →
+    //   清空把它删了；**不重写**的话冷启动 `_loadNow` 走 `fresh` 分支
+    //   （main 与 prefs **均 absent**）→ 偏好**回落默认**
+    //   （阈值 30→7、deviceId 重生）→ 违反 AD-014「清空全部保留用户偏好」。
+    //   → 在**同一写队列临界体内**把**保留的偏好**（+ 已清零的临时态
+    //     `everAdded=0` / `favHintOff=false`）**重写回影子**
+    //     → **落盘与内存一致**（`getDB()` = 刚 `setDB` 的 cleared 库）。
+    //   ⚠️ **不改槽位协议**：`clearSlots` 仍删影子（数据确实清掉）；
+    //     这里只是**把「按 AD-014 保留的那部分」重新落盘**。
+    final prefsWritten = await _writePrefs();
+    if (prefsWritten) {
+      // 已确认读视图：影子键**又在了**（不再是 absent）。
+      final read = await rawStore.read(StorageKeys2.prefs);
+      gate.remember(
+        StorageKeys2.prefs,
+        read.state == RawReadState.present
+            ? <String, Object?>{'state': 'present', 'raw': read.value}
+            : <String, Object?>{'state': 'absent'},
+      );
+    } else {
+      // ⚠️ **不谎报清空失败**（数据确实清掉了）→ 只**留痕**
+      //   （沿用 `save()` 的失败留痕口径；下次成功保存会把影子补写回去）。
+      lastWarn = '保存失败: storageWriteFailed';
     }
     _unresolved = '';
     // ⚠️ 旧键名残留清理（best-effort；失败不改变清空结论）。
@@ -1410,14 +1500,19 @@ class StorageService {
       );
     }
     var removed = 0;
-    final ok = await commit(() async {
-      final db = getDB();
-      if (db == null) return false;
-      final list = db[key];
-      removed = list is List ? list.length : 0;
-      db[key] = <dynamic>[];
-      return save(db, quiet: true);
-    });
+    final ok = await commit(
+      () async {
+        final db = getDB();
+        if (db == null) return false;
+        final list = db[key];
+        removed = list is List ? list.length : 0;
+        db[key] = <dynamic>[];
+        return save(db, quiet: true);
+      },
+      // ⚠️ **D-B7-02 · 分域刷新**：只动**自己那一个域** → 读侧只重算那一个域
+      //   （其余域的缓存保持有效 → 不做无谓重算，也不误刷别的域）。
+      changeScope: envelopeKeyScope(key),
+    );
     if (!ok) {
       // ⚠️ **失败 → 原样保留**（commit 已做快照回滚）+ 如实报错。
       return const StorageClearResult(

@@ -1,0 +1,4 @@
+0
+active NotificationRecord count for app after scan (master off): 0
+0
+^ after master re-on foreground rescan (expect 0, no backfill)

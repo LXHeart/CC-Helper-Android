@@ -1,0 +1,21 @@
+# 代码冻结 2026-11-25 05:09:33 CST
+--- git diff sha256 ---
+f23b08811c2ab5362702f41ac8621bb5ced74c01065e91c5b19d3ef86c36a5af  -
+--- untracked (business) ---
+cc_helper_app/lib/core_logic/kit/kinship.dart
+cc_helper_app/lib/core_logic/kit/kinship_data.dart
+cc_helper_app/lib/storage/change_signal.dart
+cc_helper_app/test/agent/kit_lunar_kinship_tools_test.dart
+cc_helper_app/test/core_logic/kinship_data_test.dart
+cc_helper_app/test/data_center/data_center_refresh_test.dart
+cc_helper_app/test/l1_golden/kinship_golden_test.dart
+cc_helper_app/test/l1_golden/kinship_runner.dart
+cc_helper_app/test/l1_golden/kinship_terms_golden_test.dart
+cc_helper_app/test/l1_golden/kinship_terms_runner.dart
+cc_helper_app/test/settings/export_feedback_test.dart
+tools/node_golden/cases/kinship-terms_cases.mjs
+tools/node_golden/cases/kinship_cases.mjs
+tools/node_golden/fixtures/kinship-terms.json
+tools/node_golden/fixtures/kinship.json
+--- HEAD ---
+19cceb7fc6299e0a925d723b2c9eb1fd696d1f84

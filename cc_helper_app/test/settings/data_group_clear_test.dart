@@ -188,7 +188,8 @@ void main() {
   });
 
   group('D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06）', () {
-    testWidgets('确认 → 主键 / 偏好 / 待办 / 密钥 / 损坏副本 / journal 全清', (tester) async {
+    testWidgets('确认 → 主键 / 待办 / 密钥 / 损坏副本 / journal 全清（偏好按 AD-014 保留、临时态清零）',
+        (tester) async {
       final store = _seededStore();
       store.seed('shelf-life-manager-v1_corrupted', '{ 坏副本');
       final session = await _buildSession(store);
@@ -200,13 +201,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(store.has(_lsKey), isFalse, reason: '主键清空');
-      expect(store.has(_prefsKey), isFalse, reason: '偏好 / 临时态清空');
       expect(store.has(_todoKey), isFalse, reason: '待办清空');
       expect(store.has(_aiKey), isFalse, reason: '**密钥清除**');
       expect(store.has('shelf-life-manager-v1_corrupted'), isFalse,
           reason: '损坏副本一起删（隐私承诺）');
       expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
           reason: 'journal 也删了（删 journal = 提交）');
+      // ⚠️ **D-B8-02 · AD-014**：偏好**影子键被重写回来**（只含偏好、**临时态归零**）
+      //   → 冷启动才不会把用户偏好回落成默认（阈值 30→7、deviceId 重生）。
+      expect(store.has(_prefsKey), isTrue,
+          reason: '偏好影子重写回来（AD-014：清数据 ≠ 恢复出厂）');
+      final shadow = jsonDecode(store.disk[_prefsKey]! as String) as Map<String, dynamic>;
+      expect(shadow['everAdded'], 0, reason: '**临时态**（曾录入件数）清零');
+      expect(shadow['favHintOff'], isFalse, reason: '**临时态**（引导条）清零');
+      expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
     });
 
     testWidgets('清空全部 → **密钥内存缓存也同步清掉**（F9 · 不留雷）', (tester) async {

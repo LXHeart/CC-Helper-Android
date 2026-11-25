@@ -467,8 +467,16 @@ void main() {
       expect(service.readState, 'empty');
       expect(service.canWrite, isTrue, reason: '空库可写');
       expect(store.has(StorageKeys2.main), isFalse);
-      expect(store.has(StorageKeys2.prefs), isFalse);
       expect(store.has(StorageKeys2.todo), isFalse);
+      // ⚠️ **D-B8-02 · AD-014**：偏好影子**被重写回来**（只含偏好、**临时态归零**）
+      //   → 冷启动才不会把用户偏好回落成默认（阈值 30→7、deviceId 重生）。
+      expect(store.has(StorageKeys2.prefs), isTrue,
+          reason: '偏好影子重写回来（AD-014：清数据 ≠ 恢复出厂）');
+      final shadow =
+          jsonDecode(store.disk[StorageKeys2.prefs]! as String) as Map<String, dynamic>;
+      expect(shadow['everAdded'], 0, reason: '**临时态**（曾录入件数）清零');
+      expect(shadow['favHintOff'], isFalse, reason: '**临时态**（引导条）清零');
+      expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
       expect((getDB()!['items']! as List<dynamic>).length, 0);
       expect((getDB()!['weights']! as List<dynamic>).length, 0);
     });

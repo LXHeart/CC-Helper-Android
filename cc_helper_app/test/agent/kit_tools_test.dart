@@ -1,8 +1,8 @@
 // ============================================================================
-// test/agent/kit_tools_test.dart —— kit 纯计算工具族（六族）
+// test/agent/kit_tools_test.dart —— kit 纯计算工具族（**六族基础族**）
 // ----------------------------------------------------------------------------
-// 依据：requirements/agent-tools.md §7（kit 八族纯计算子集；**kinship / lunar
-//       已裁定后移、不注册**）+ §9（TOOL-AC-19：换算表不含汇率 → 如实说明）
+// 依据：requirements/agent-tools.md §7（kit 八族纯计算子集；**lunar / kinship
+//       已于批 8 补齐并注册**）+ §9（TOOL-AC-19：换算表不含汇率 → 如实说明）
 //       + docs/requirements/kit/prd.md（KIT-B15~B18）
 //
 // 【覆盖】
@@ -12,6 +12,10 @@
 //   · 选择困难（同种子可复现）；
 //   · 房贷（等额本息 / 等额本金）与复利定投；
 //   · 开发者文本族（Base64 / URL / 时间戳 / 进制 / 哈希 / UUID / JSON）。
+//
+// 【⚠️ 批 8 补齐的两族另见】
+//   `kit.lunar` / `kit.kinship` 的工具级测试在
+//   `test/agent/kit_lunar_kinship_tools_test.dart`（TOOL-AC-20 在那里钉住）。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/data_repositories.dart';

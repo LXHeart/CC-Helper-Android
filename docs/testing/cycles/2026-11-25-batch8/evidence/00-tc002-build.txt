@@ -1,0 +1,13 @@
+# TC-B8-002 release 构建 2026-11-25 05:10:29 CST
+--- apk ---
+-rw-r--r--@ 1 LXH  staff  59013316 Nov 25 05:10 build/app/outputs/flutter-apk/app-release.apk
+--- sha256 ---
+fbcab9d610f2eeff687c5bb65a30ddcc4f663c4da3292d087601c15789d9b8b8  build/app/outputs/flutter-apk/app-release.apk
+--- ic_notification count ---
+1
+--- badging ---
+package: name='com.cchelper.app' versionCode='1' versionName='0.1.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+minSdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'

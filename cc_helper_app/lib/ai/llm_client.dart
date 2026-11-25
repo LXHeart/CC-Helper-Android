@@ -12,6 +12,13 @@
 // 【上下文注入最小化口径】（AD-013 / OQ-13）
 //   `LlmRequest.messages` 构造器职责 = **仅拉取与当前问题相关记录**；此约束写进接口契约注释。
 //
+// 【契约版本沿革】
+//   · 2026-11-22-1：批 0 冻结版（`LlmClient` / `LlmEvent` / `LlmError` / `ChatMessage`）；
+//   · 2026-11-22-2：批 2 落地 agent loop → `ChatMessage` 增补 [toolCalls] / [name]；
+//   · **2026-11-25-1：批 8 修 D-B8-01 → `LlmEvent` 增补 [ToolCallName]（名称更新事件）**
+//     ——网关把 `function.name` 放在后续不带 id 的分片时，名字不再被静默丢弃；
+//     **既有事件语义与字段一个未改**（新增事件仅在名字后到时出现）。
+//
 // 【降级状态机】（CHAT-F05）
 //   noKey --配置key--> normal
 //   normal --网络失败--> offline（规则兜底接管可覆盖指令）--> 恢复--> normal
@@ -145,6 +152,28 @@ class ToolCallStart extends LlmEvent {
   final String toolId;
 }
 
+/// 工具调用**名称更新**（**批 8 · D-B8-01 修复**新增的契约扩展）。
+///
+/// 【契约版本】C-3 **2026-11-25-1**（批 0 冻结版 2026-11-22-1 / 批 2 版 2026-11-22-2）：
+///   OpenAI 兼容网关**可能把 `function.name` 放在后续不带 `id` 的分片**
+///   （`{index:0,function:{name:"kit.lunar"}}`）。旧口径只在**带 id 的那个分片**取名字，
+///   后续分片的名字被静默丢弃 → 工具 id 为空 → 执行器按「未知工具」失败
+///   （缺陷 D-B8-01，设备实证：失败卡「」空名）。
+///   本事件承载**名称更新**：解析器按 `index` 记忆名字，名字后到时补发本事件，
+///   队列据此**按 callId 回填** `ToolCallTrace.toolId`。
+///   **既有事件语义一个未改**（`ToolCallStart` / `ToolCallArgsDelta` / `ToolCallEnd` 原样），
+///   正常路径（name 与 id 同片）**不产生**本事件。
+class ToolCallName extends LlmEvent {
+  /// 构造工具调用名称更新事件。
+  const ToolCallName({required this.callId, required this.toolId});
+
+  /// 工具调用 id（= 所属调用的 id）。
+  final String callId;
+
+  /// 工具 id（需求级稳定 ID；= 累计后的完整函数名）。
+  final String toolId;
+}
+
 /// 工具调用参数增量。
 class ToolCallArgsDelta extends LlmEvent {
   /// 构造参数增量事件。
@@ -256,8 +285,11 @@ class Unknown extends LlmError {
 abstract class LlmClient {
   /// 发起一次对话，流式返回事件。
   ///
-  /// 事件序列语义：`TextDelta* → (ToolCallStart → ToolCallArgsDelta* → ToolCallEnd)* → Done`；
+  /// 事件序列语义：`TextDelta* → (ToolCallStart → (ToolCallName)* → ToolCallArgsDelta* → ToolCallEnd)* → Done`；
   /// 失败以 [Fail] 事件结束（不抛异常出流）。
+  ///
+  /// ⚠️ `ToolCallName`（C-3 2026-11-25-1）为**名称更新**事件：仅在网关把
+  /// `function.name` 放到后续不带 id 的分片时出现（正常路径不出现）。
   Stream<LlmEvent> chat(LlmRequest req);
 }
 

@@ -54,12 +54,53 @@ cd cc_helper_app && flutter test test/l1_golden
 | 模块 | 状态 | 说明 |
 | --- | --- | --- |
 | `todo` | **未落** | `todo.js`（831 行）+ `todo-ai.js`（646 行）本批未移植 → `todo.test.js`（63 断言）/ `todo-store.test.js`（21 断言）的金样本**缺** |
-| `kit` | **未落** | `kit.js` 八族子集（convert/datediff/bmi/random_pick/finance/kinship/text）本批未移植 → `kit.test.js`（116 断言）等**缺**；图像族按 §2.2 **本就不迁** |
-| `lunar` | **未落** | `lunar.js`（549 行）+ 农历数据本批未移植 → `lunar.test.js`（15 断言）**缺** |
+| `kit` | **部分** | `kit.js` 的八族子集已落金样本（`fixtures/kit.json` 310 条）；**亲戚关系族**（`kinship`）单独成模块（见下「批 8 补齐」）；`kit.test.js`（116 断言）等**缺**；图像族按 §2.2 **本就不迁** |
+| `lunar` | **已落** | `lunar.js`（549 行）+ 农历数据已落金样本（`fixtures/lunar.json` 76 条）→ `lunar.test.js`（15 断言）**缺** |
 | `storage` | **部分** | `RawStore` 三态 / `sameRaw` / maintenance gate / 写队列 / 迁移链已落并有 Dart 单测；`storage.js` 的编排（load/save/clearAll/exportBackup）**未落** → `storage.test.js` 等**缺** |
 
-> ⚠️ **「A 类金样本 100% 一致」这条退出硬条件**在 `todo` / `kit` / `lunar` / `storage` 编排
->   落地前**不能宣称达成**；已落模块的金样本**逐条 100% 一致**（939/939）。
+> ⚠️ **「A 类金样本 100% 一致」这条退出硬条件**在 `todo` / `kit`（含 `kinship`）
+>   / `storage` 编排落地前**不能宣称达成**；已落模块的金样本**逐条 100% 一致**。
+
+## 批 8 补齐（client-kit-b8 · 2026-11-25）
+
+批 8 补 `kit` 八族里的**最后两族**（`kit.lunar` / `kit.kinship`）→ 落**新模块 `kinship`**：
+
+| 已交付 | 内容 |
+| --- | --- |
+| **新模块 `kinship`** | 权威源 = `miniprogram/utils/kit.js` 的 `KIN_ATOMS` / `KIN_ROLE_CHAINS` / `kinshipResolve` / `kinshipChainOfTerm`（**与 `kit` 同源文件**，单独一个模块 id 便于单独守） |
+| **用例生成器** | `cases/kinship_cases.mjs` —— 输入与期望输出**都来自原 JS 实现** |
+| **金样本** | `fixtures/kinship.json` **3082 条** |
+| **Dart 侧消费者** | `cc_helper_app/test/l1_golden/kinship_runner.dart` + `kinship_golden_test.dart`（逐值断言） |
+| **中文词表金样本** | 新模块 `kinship-terms` —— 权威源 = **小程序 i18n 词表** `miniprogram/i18n/kinship-data.js`（`TERMS` 75 条 + `ATOMS` 12 条）→ `fixtures/kinship-terms.json`（87 条）→ `kinship_terms_golden_test.dart`（逐值断言；**钉住「中文值漂移」这个盲区**） |
+
+**覆盖矩阵**（`--module kinship` 可复现）：
+
+| 维度 | 覆盖 | 条数 |
+| --- | --- | --- |
+| 全部原子单步 | 12 原子 × 3 性别（男 1 / 女 0 / 不限 -1） | 36 |
+| 长度 2 | **全组合** 12² × 3 性别 | 432 |
+| 长度 3 | **全量链** 12³（性别按序轮转） | 1728 |
+| 长度 3 性别轮扫 | 每 12 条链再补齐另两种性别 | 432 |
+| 长度 4 | 抽样（20736 条链里每 173 条取 1）× 3 性别 | 360 |
+| 边界 / 失败 | 空链 / 非法原子 / 超深（5 层）/ **词表外**（4 层祖先）/ 入参格式不对 | 16 |
+| 反查 | `kinshipChainOfTerm`（词表全部 id + 词表外 id） | 78 |
+
+```bash
+node tools/node_golden/export_golden.mjs --module kinship        # 重新导出（禁止手改 fixture）
+node tools/node_golden/export_golden.mjs --module kinship-terms  # 中文词表（i18n 词表 → 逐值）
+cd cc_helper_app && flutter test test/l1_golden                  # Dart 侧逐值对照
+```
+
+> ⚠️ `kinship-terms` 的权威源**不在 `miniprogram/utils/` 下**（在 `miniprogram/i18n/`）
+>   → `export_golden.mjs` 的模块表用相对路径 `../i18n/kinship-data.js` 指向它
+>   （`loadL1Module` 走 `path.join`，可越出 `utils/`）；模块 id 含 `-` →
+>   用例导出函数名单独指定（`casesExport: 'kinshipTermsCases'`）。
+
+> ⚠️ **故意排除的输入（不是漏测）**：`KIN_ATOMS` 是普通对象字面量 →
+>   `KIN_ATOMS["toString"]` 会命中 `Object.prototype` 上的方法（真值）→ JS 会把
+>   `toString` 当成合法原子并算出「妈妈」。这是 JS 的**原型链 bug**，不是亲属语义；
+>   Dart 侧按「必须是 12 个原子之一」判定 → 报 `E_KIN_ATOM`。本金样本**不收录**
+>   这类输入（收录会把 JS 的 bug 固化成契约）。
 
 ## 用法
 

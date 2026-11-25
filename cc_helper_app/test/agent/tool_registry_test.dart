@@ -5,8 +5,10 @@
 //       + docs/android/architecture/development-plan.md §3 C-6
 //
 // 【覆盖】
-//   · 全量注册（expiry 11 / ledger 6 / todo 6 / weight 6 / kit 6 = 35）；
-//   · **kinship / lunar 不注册**（已裁定后移）；
+//   · 全量注册（expiry 11 / ledger 6 / todo 6 / weight 6 / kit 8 = 37）；
+//   · **kit.lunar / kit.kinship 在册**（批 8 补齐：kit 纯计算八族纳入首期，
+//     AD-009 定格；TOOL-AC-20 随之纳入验收）；
+//   · **既有 35 个 id 一个不多一个不少**（补齐只增不改）；
 //   · 每项工具有可用的 description + jsonSchema（参数校验的输入面）；
 //   · 写类工具的 businessKey 口径（同一条业务 → 同一个键）。
 // ============================================================================
@@ -15,11 +17,31 @@ import 'package:cc_helper_app/agent/json_utils.dart';
 import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// 批 8 补齐**之前**已注册的 35 个 id（**只增不改**：补齐后必须逐个仍在册）。
+const List<String> _idsBeforeBatch8 = <String>[
+  // expiry（11）
+  'expiry.query', 'expiry.add', 'expiry.update', 'expiry.delete',
+  'expiry.ack', 'expiry.restore', 'expiry.handle', 'expiry.stats',
+  'expiry.category.add', 'expiry.category.rename', 'expiry.category.delete',
+  // ledger（6）
+  'ledger.query', 'ledger.add', 'ledger.update', 'ledger.delete',
+  'ledger.stats', 'ledger.clear',
+  // todo（6）
+  'todo.query', 'todo.add', 'todo.update', 'todo.complete',
+  'todo.undo', 'todo.clear_completed',
+  // weight（6）
+  'weight.query', 'weight.add', 'weight.update', 'weight.delete',
+  'weight.stats', 'weight.settings',
+  // kit（6）
+  'kit.convert', 'kit.datediff', 'kit.bmi', 'kit.random_pick',
+  'kit.finance', 'kit.text',
+];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 35 项工具（agent-tools §3~§7）', () {
+    test('全量注册 37 项工具（agent-tools §3~§7；批 8 补齐 lunar + kinship）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 35);
+      expect(registry.tools.length, 37);
     });
 
     test('五个模块的工具族齐备', () {
@@ -38,19 +60,30 @@ void main() {
         // weight（6）
         'weight.query', 'weight.add', 'weight.update', 'weight.delete',
         'weight.stats', 'weight.settings',
-        // kit（6）
+        // kit（8）
         'kit.convert', 'kit.datediff', 'kit.bmi', 'kit.random_pick',
-        'kit.finance', 'kit.text',
+        'kit.finance', 'kit.text', 'kit.lunar', 'kit.kinship',
       ];
       for (final id in expected) {
         expect(ids.contains(id), isTrue, reason: '应注册 $id');
       }
     });
 
-    test('kinship / lunar **不注册**（已裁定后移）', () {
+    test('批 8 补齐：kinship / lunar **在册**（TOOL-AC-20 随之纳入验收）', () {
       final ids = registeredToolIds();
-      expect(ids.contains('kit.kinship'), isFalse);
-      expect(ids.contains('kit.lunar'), isFalse);
+      expect(ids.contains('kit.kinship'), isTrue);
+      expect(ids.contains('kit.lunar'), isTrue);
+    });
+
+    test('批 8 补齐**只增不改**：既有 35 个 id 一个不少、一个不多', () {
+      final ids = registeredToolIds().toSet();
+      final missing = _idsBeforeBatch8.where((String id) => !ids.contains(id)).toList();
+      expect(missing, isEmpty, reason: '既有工具被误删：$missing');
+      expect(
+        ids.difference(_idsBeforeBatch8.toSet()),
+        <String>{'kit.lunar', 'kit.kinship'},
+        reason: '本批只允许新增 lunar / kinship 两个 id',
+      );
     });
 
     test('工具 id 唯一', () {

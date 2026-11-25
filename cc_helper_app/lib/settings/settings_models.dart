@@ -7,10 +7,17 @@
 //
 // 【口径】
 //   · 设置页**不产生任何业务记录**（aux-ui §2 定位）→ 这里只有偏好与阈值；
-//   · 单位切换 = **显示换算不重算**（B1.2/B1.7）→ 体重记录里的克数不动；
+//   · 单位切换 = **显示换算不重算**（aux-ui §2）→ 体重记录里的克数不动；
 //   · 密钥**只在本机**、界面**只显示掩码**（OV-7 / AF-3 备份排除）；
 //   · 读不出来就说读不出来（OV-3）→ 状态里有 [loadError]，不伪装成默认值。
+//
+// 【导出反馈口径（D-B7-03）】
+//   · 通道结果分**三态**：成功 / **用户取消** / 调起失败（**不归并**）；
+//   · **用户取消不是错误** → 中性文案 + **不走危险色**（不能说「没能调起来」）；
+//   · 失败 / 无法确认 → 如实失败文案 + 危险色（OV-2 不假报成功）。
 // ============================================================================
+
+import '../storage/backup.dart';
 
 /// 界面语言（**首期仅中文**；对话语言跟随界面语言，OQ-05）。
 enum InterfaceLanguage {
@@ -200,5 +207,83 @@ class SettingsState {
       busy: busy ?? this.busy,
       actionError: clearActionError ? null : (actionError ?? this.actionError),
     );
+  }
+}
+
+/// **导出通道的呈现级反馈**（**文案 + 是否告警**；D-B7-03）。
+///
+/// ⚠️ **为什么要有这一层**：通道层只给「成 / 不成 + 原因码」，**界面文案**
+///   是**另一层的事** → 两层分开才谈得上「用户取消」与「调起失败」**不同态**。
+class ExportChannelFeedback {
+  /// 构造反馈。
+  const ExportChannelFeedback({required this.text, required this.danger});
+
+  /// 反馈文案（如实；**不承诺做不到的事**）。
+  final String text;
+
+  /// 是否走危险色（**只有失败态**；OV-2 不用成功提示假装）。
+  final bool danger;
+}
+
+/// 导出通道结果 → **呈现级反馈**（**三态可区分**；D-B7-03）。
+///
+/// ⚠️ **分享通道三态**（`share_plus` 的 `ShareResult`）：
+///   · `success` → **成功**（现成功文案：含字节数、不含密钥）；
+///   · `shareDismissed` → **用户主动取消**（分享面板**确实调起过**）→
+///     **中性文案**「已取消分享。备份已生成，可随时再试。」+ **不走危险色**
+///     （**不是错误**；说「没能调起来」与事实不符 → D-B7-03 的根因）；
+///   · `shareUnavailable` → **没能确认分享结果** → 如实失败文案 + 危险色；
+///   · 异常（`shareFailed` 等）→ **没能调起来** → 如实失败文案 + 危险色。
+/// ⚠️ **剪贴板 / 文件通道口径不变**（失败即如实失败；文件通道的取消与
+///   失败在平台侧同码，文案已如实涵盖两种 → 不改）。
+ExportChannelFeedback exportChannelFeedback({
+  required ExportChannel channel,
+  required bool ok,
+  required String? reason,
+  required int byteSize,
+}) {
+  if (ok) {
+    return ExportChannelFeedback(
+      text: switch (channel) {
+        ExportChannel.clipboard =>
+          '已导出备份（$byteSize 字节）并复制到剪贴板；备份不含密钥。',
+        ExportChannel.share =>
+          '已导出备份（$byteSize 字节）并调起系统分享；备份不含密钥。',
+        ExportChannel.file =>
+          '已导出备份（$byteSize 字节）并存成文件；备份不含密钥。',
+      },
+      danger: false,
+    );
+  }
+  switch (channel) {
+    case ExportChannel.clipboard:
+      return const ExportChannelFeedback(
+        text: '备份已生成，但没能复制到剪贴板（换个通道再试）。',
+        danger: true,
+      );
+    case ExportChannel.share:
+      // ⚠️ **D-B7-03**：**用户取消** → 中性如实（不走危险色）。
+      if (reason == 'shareDismissed') {
+        return const ExportChannelFeedback(
+          text: '已取消分享。备份已生成，可随时再试。',
+          danger: false,
+        );
+      }
+      // ⚠️ **没能确认结果**（平台没回报）→ 如实失败（不猜）。
+      if (reason == 'shareUnavailable') {
+        return const ExportChannelFeedback(
+          text: '备份已生成，但没能确认分享结果（换个通道再试）。',
+          danger: true,
+        );
+      }
+      return const ExportChannelFeedback(
+        text: '备份已生成，但系统分享没能调起来（换个通道再试）。',
+        danger: true,
+      );
+    case ExportChannel.file:
+      return const ExportChannelFeedback(
+        text: '备份已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。',
+        danger: true,
+      );
   }
 }
