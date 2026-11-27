@@ -5,8 +5,10 @@
 //       + requirements/agent-chat.md §4（降级）/ §7（CHAT-F05）
 //
 // 【与冻结契约的关系】
-//   · 冻结契约在 `llm_client.dart`（`LlmClient` / `LlmEvent` / `LlmError`）——**不改**；
-//   · 本文件是它的**实现**（接口在前、实现在后，§1.1 分层纪律）。
+//   · 冻结契约在 `llm_client.dart`（`LlmClient` / `LlmEvent` / `LlmError`）；
+//     事件集合**有版本沿革**（见 llm_client.dart【契约版本沿革】）：
+//     2026-11-25-1 增补 `ToolCallName`（D-B8-01 流式 tool_calls 名称分片）——
+//     既有事件字段与语义未改；本文件是该契约的**实现**（接口在前、实现在后）。
 //
 // 【端点口径】（照搬 miniprogram/utils/ai.js 实测注释）
 //   · `POST https://api.minimaxi.com/v1/chat/completions`（国内域名、OpenAI 兼容）；
@@ -45,6 +47,10 @@ import 'package:dio/dio.dart';
 
 import 'llm_client.dart';
 import 'sse_parser.dart';
+
+/// LLM 服务商标识（批 9 S7：首次出网说明的**身份组成部分**；与端点指纹配合，
+///   **不以 API key 明文作身份**）。
+const String kLlmProviderId = 'minimax';
 
 /// LLM 服务商基址（国内域名；ai.js 实测口径）。
 const String kLlmBaseUrl = 'https://api.minimaxi.com/v1';
@@ -405,7 +411,12 @@ class _ToolCallTracker {
   ///   · 首次见到分片 → 直接作为累计值；
   ///   · **与上一分片逐字相同** → 判为「整名重复下发」→ **忽略**（不叠加）；
   ///   · 新分片**以累计值为前缀** → 判为「整名后到」→ **覆盖**（取更完整者）；
+  ///   · 累计值**以新分片为前缀**（更短）→ 判为「旧前缀非单调回发」→ **忽略**
+  ///     （批 8 复核 P3② 加固：先 `kit.lunar` 再回发 `kit.` 不再拼出
+  ///     `kit.lunarkit.` 这类垃圾名 —— 网关回发旧前缀没有新信息）；
   ///   · 其余 → 判为「分片续传」→ **拼接**。
+  ///     （已知取舍：合法的「重复块续传」如 `aa` 拆 `a`+`a` 会被「逐字相同」
+  ///     规则吞掉 —— 对点分工具 id 形态风险极低，批 8 复核已登记。）
   String rememberName(int index, Object? fragment) {
     if (fragment is! String || fragment.isEmpty) return _names[index] ?? '';
     final current = _names[index] ?? '';
@@ -417,9 +428,14 @@ class _ToolCallTracker {
     final lastFragment = _lastNameFragments[index] ?? '';
     if (fragment == lastFragment) return current;
     if (fragment.startsWith(current)) {
+      // 整名后到 → 覆盖（取更完整者）。
       _names[index] = fragment;
       _lastNameFragments[index] = fragment;
       return fragment;
+    }
+    if (current.startsWith(fragment)) {
+      // 旧前缀回发（比累计值更短）→ 没有新信息 → 忽略（P3② 加固）。
+      return current;
     }
     _names[index] = current + fragment;
     _lastNameFragments[index] = fragment;

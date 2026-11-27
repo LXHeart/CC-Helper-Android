@@ -26,6 +26,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../ai/llm_client.dart';
+import 'outbound_guard.dart' show OutboundViolation;
 import 'send_queue.dart';
 
 /// 工具调用轨迹（**参数增量按序拼接**；执行由批 2 的执行器负责）。
@@ -181,6 +182,14 @@ class SerialSendQueue implements SendQueue {
   final List<ChatMessage> _pending = <ChatMessage>[];
   final Set<ChatMessage> _abandoned = <ChatMessage>{};
 
+  /// 已组装的请求缓存（**消息同一性 → 请求对象**；批 9 S7 · 重试隔离点）。
+  ///
+  /// ⚠️ **重试复用同一 `LlmRequest` 对象（不重组装、不二次取数）**（§6.2 重试
+  ///   隔离点 / NOTE-AC-13/15）：首请求组装时注入的命中集合与授权范围在缓存里
+  ///   **冻结**——用户点重试时不会重新本机检索、不会扩大命中 / 授权范围。
+  ///   结算（成功 / 放弃 / 关闭）即清缓存；失败保留（重试要复用）。
+  final Map<ChatMessage, LlmRequest> _requestCache = <ChatMessage, LlmRequest>{};
+
   StreamSubscription<LlmEvent>? _subscription;
   ChatMessage? _active;
   bool _running = false;
@@ -225,6 +234,7 @@ class SerialSendQueue implements SendQueue {
     final pendingIndex = _pending.indexOf(m);
     if (pendingIndex >= 0) {
       _pending.removeAt(pendingIndex);
+      _requestCache.remove(m);
       _abandoned.add(m);
       _events.add(Abandoned(m));
       return;
@@ -233,6 +243,7 @@ class SerialSendQueue implements SendQueue {
       // 处理中放弃 = **取消**当前请求（取消不是失败 → 不发 Failed）。
       _active = null;
       _running = false;
+      _requestCache.remove(m);
       unawaited(_subscription?.cancel());
       _subscription = null;
       _abandoned.add(m);
@@ -250,6 +261,7 @@ class SerialSendQueue implements SendQueue {
   /// 关闭队列（释放订阅；页面销毁时调用）。
   Future<void> dispose() async {
     _closed = true;
+    _requestCache.clear();
     await _subscription?.cancel();
     _subscription = null;
     await _events.close();
@@ -268,13 +280,32 @@ class SerialSendQueue implements SendQueue {
 
   /// 处理一条消息（可能包含多轮工具续跑）。
   Future<void> _process(ChatMessage message) async {
+    // ⚠️ **批 9 S7 · 重试隔离点**：同一条消息**复用缓存的同一请求对象**
+    //   （不重新调用 requestBuilder → 不二次取数 / 不重新检索 / 不重新弹
+    //   首次说明）。首请求组装失败（含出站守卫拦截）不进缓存 → 重试会重新
+    //   组装（守卫按当下事实重新判定）。
+    final cached = _requestCache[message];
+    if (cached != null) {
+      await _runMessage(message, cached);
+      return;
+    }
     LlmRequest request;
     try {
       request = await requestBuilder(message);
+    } on OutboundViolation {
+      // 出站守卫拦截（失败默认不放行）→ 诚实结算，请求没有发出。
+      _settleFailure(message, const OutboundBlocked());
+      return;
     } on Object {
       _settleFailure(message, const Unknown());
       return;
     }
+    _requestCache[message] = request;
+    await _runMessage(message, request);
+  }
+
+  /// 用已组装的请求跑完一条消息（多轮工具续跑）。
+  Future<void> _runMessage(ChatMessage message, LlmRequest request) async {
 
     final buffer = StringBuffer();
     var round = 0;
@@ -343,6 +374,9 @@ class SerialSendQueue implements SendQueue {
                   );
                 case ToolCallName(:final callId, :final toolId):
                   // **名称后到**（网关把 name 放在后续不带 id 的分片）→ 按 callId 回填。
+                  // ⚠️ 批 8 复核 P3③：解析器保证 Start 先于 Name（knownCallId
+                  //   非空才发），这里的 putIfAbsent 只是防御性兜底（名字先于
+                  //   start 到达时不建空轨迹会丢 callId），措辞按实际行为对齐。
                   final trace = traces.putIfAbsent(
                     callId,
                     () => ToolCallTrace(callId: callId, toolId: ''),
@@ -401,9 +435,17 @@ class SerialSendQueue implements SendQueue {
   }
 
   /// 工具调用轨迹 → 完整调用列表（参数 JSON 解析失败 → 空表）。
+  ///
+  /// ⚠️ **批 8 复核 P3① 加固**：跳过 `toolId` 为空的轨迹。残留路径（网关在
+  ///   id 之前先下发 arguments → `dio_llm_client` 以 `knownCallId ?? ''` 建
+  ///   出 key `''`、名 `''` 的轨迹）不再产出「空名调用」——旧行为会让执行器
+  ///   出一张「「」不在当前可用的工具清单里」的空名失败卡（D-B8-01 同款症状）。
+  ///   名字始终未到的调用**本来就无法执行**，丢弃比失败卡更诚实（不产生
+  ///   误导性的第二张卡）。
   List<ToolCallRequest> _buildCalls(Map<String, ToolCallTrace> traces) {
     final calls = <ToolCallRequest>[];
     for (final trace in traces.values) {
+      if (trace.toolId.isEmpty) continue;
       final raw = trace.argsDelta.trim();
       final args = <String, Object>{};
       if (raw.isNotEmpty) {
@@ -436,12 +478,16 @@ class SerialSendQueue implements SendQueue {
     _active = null;
     _running = false;
     _subscription = null;
+    _requestCache.remove(message);
     _replies.add(QueueTextDone(message: message, text: text));
     _events.add(Succeeded(message));
     _pump();
   }
 
   /// 处理失败（就地标记 + 可重试）。
+  ///
+  /// ⚠️ 失败**保留**请求缓存（批 9 S7 重试隔离点：重试复用同一请求对象，
+  ///   不重组装、不二次取数、不扩大命中 / 授权范围）。
   void _settleFailure(ChatMessage message, LlmError error) {
     if (_active != message) return;
     _active = null;

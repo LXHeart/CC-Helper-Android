@@ -95,6 +95,118 @@
             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
             android:exported="false" />
 
+        <!-- ===== 批 9 S4 · todo 提醒自建 alarm 桥（工程设计 §3.2/§3.4） =====
+             权限零新增：SCHEDULE_EXACT_ALARM（§1.2 既有；USE_EXACT_ALARM 按设计
+             §1.2 排除项不引入）、RECEIVE_BOOT_COMPLETED（§1.2 既有）均已声明。 -->
+
+        <!-- 闹钟触发 receiver（alarm → headless 引擎跑发布门；原生不裁决业务） -->
+        <receiver
+            android:name="com.cchelper.app.notify.TodoAlarmReceiver"
+            android:exported="false" />
+
+        <!-- 恢复对账 receiver（boot / 时间 / 时区 / 日期 / exact 权限恢复 →
+             headless 引擎跑 RecoveryReconciler；均为隐式广播豁免清单 action；
+             插件 boot receiver 只重排它缓存的 expiry 排程——Q9 并存互不干扰） -->
+        <receiver
+            android:name="com.cchelper.app.notify.TodoBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ===== 批 9 S6 · 六类只读桌面小组件（工程设计 §5.1/§5.3） =====
+             六 provider 均只读固定摘要 + 点击深链（WDG-AC-08 无桌面写控件）；
+             updatePeriodMillis=1800000 = 单一 30 分钟系统周期（选择记录见
+             WidgetProjectionNative 头注）；权限零新增。 -->
+
+        <!-- 投影对账 receiver（日期/时区/开机 → headless 真重算；Q4 同款 ~10 秒纪律） -->
+        <receiver
+            android:name="com.cchelper.app.widget.WidgetProjectionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="com.cchelper.app.widget.TodoWidgetProvider"
+            android:exported="false"
+            android:label="CC Helper 待办">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_todo" />
+        </receiver>
+
+        <receiver
+            android:name="com.cchelper.app.widget.ItemsWidgetProvider"
+            android:exported="false"
+            android:label="CC Helper 物品">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_items" />
+        </receiver>
+
+        <receiver
+            android:name="com.cchelper.app.widget.NotesWidgetProvider"
+            android:exported="false"
+            android:label="CC Helper 笔记">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_notes" />
+        </receiver>
+
+        <receiver
+            android:name="com.cchelper.app.widget.HabitsWidgetProvider"
+            android:exported="false"
+            android:label="CC Helper 习惯">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_habits" />
+        </receiver>
+
+        <receiver
+            android:name="com.cchelper.app.widget.LedgerWidgetProvider"
+            android:exported="false"
+            android:label="CC Helper 本月支出">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ledger" />
+        </receiver>
+
+        <receiver
+            android:name="com.cchelper.app.widget.WeightWidgetProvider"
+            android:exported="false"
+            android:label="CC Helper 体重">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weight" />
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

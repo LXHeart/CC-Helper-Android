@@ -178,7 +178,7 @@ void main() {
 
       expect(find.text('要清空对话历史吗？'), findsOneWidget);
       expect(find.textContaining('这段对话的全部消息记录'), findsOneWidget);
-      expect(find.textContaining('物品、账目、待办、体重记录与模型密钥'), findsOneWidget);
+      expect(find.textContaining('物品、记账、待办、体重记录与模型密钥'), findsOneWidget);
       expect(find.textContaining('不可撤销'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, '清空对话历史'), findsOneWidget,
           reason: '确认按钮写明对象');

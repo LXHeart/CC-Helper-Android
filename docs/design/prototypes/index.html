@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f0e8">
-<title>CC Helper · Android 对话原型 2026-11-22-2</title>
+<title>CC Helper · Android 对话原型 2026-11-26-b9</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -13,7 +13,8 @@
 <div class="stage">
   <header class="stage-head">
     <h1>CC Helper · Android 版可点击原型</h1>
-    <p>375×812 画布 · 版本 2026-11-22-2 · 右上「演示控制」面板可切换场景（面板非产品 UI）</p>
+    <p>2026-11-26-b9 · 完整候选，待整稿与原型确认 · 对话仍为首页</p>
+    <p class="simulation-notice">本页全部是合成模拟，不是真实 Android 系统证明。无真实密钥、网络、LLM、ASR、通知、后台或持久化。</p>
   </header>
 
   <div class="phone-wrap">
@@ -50,10 +51,14 @@
 
             <div id="msg-flow" class="msg-flow" tabindex="0" aria-label="消息流"></div>
 
-            <button id="fab-latest" class="fab-latest" hidden aria-label="回到最新消息">
-              <svg class="ic"><use href="#i-down"/></svg>
-              <span id="fab-badge" class="fab-badge num" hidden>1</span>
-            </button>
+            <!-- 修订4·AD-028 浮钮位移避让：停靠条是消息流与输入区之间的固定净空带，
+                 浮钮只画在此带内，任何滚动偏移都不压消息内容/卡头胶囊，也不压输入区 -->
+            <div id="fab-dock" class="fab-dock" hidden>
+              <button id="fab-latest" class="fab-latest" hidden aria-label="回到最新消息">
+                <svg class="ic"><use href="#i-down"/></svg>
+                <span id="fab-badge" class="fab-badge num" hidden>1</span>
+              </button>
+            </div>
 
             <footer class="inputbar" id="inputbar">
               <div class="quick-bar" id="quick-bar" aria-label="快捷演示句">
@@ -104,11 +109,18 @@
               <div class="group">
                 <div class="group-title">通知</div>
                 <div class="srow">
-                  <div class="smain"><div class="stitle">到期提醒</div><div class="sdesc">按档位发送本地通知，默认承诺当日送达</div></div>
-                  <span class="switch on"><input type="checkbox" checked aria-label="到期提醒开关"></span>
+                  <div class="smain"><div class="stitle">物品到期提醒</div><div class="sdesc">沿既有渠道；系统可能延迟，不保证送达</div></div>
+                  <span class="switch on"><input id="set-expiry-on" type="checkbox" checked aria-label="物品到期提醒开关"></span>
                 </div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">待办到期提醒</div><div class="sdesc">本地保存不受通知权限影响</div></div>
+                  <span class="switch on"><input id="set-todo-on" type="checkbox" checked aria-label="待办到期提醒开关"></span>
+                </div>
+                <button class="srow" id="set-todo-default"><div class="smain"><div class="stitle">待办默认时间策略</div><div class="sdesc">有时刻提前1个日历日；仅日期默认前一天07:00</div></div><span class="sval" id="set-todo-default-val">产品默认</span></button>
+                <button class="srow" id="set-todo-sound"><div class="smain"><div class="stitle">待办默认声音</div><div class="sdesc">单条可覆盖，最终遵从系统渠道设置；不改物品渠道</div></div><span class="sval" id="set-todo-sound-val">静默</span></button>
+                <div class="srow"><div class="smain"><div class="stitle">精确提醒能力</div><div class="sdesc">不保证准点，超过模式有效窗将不再显示</div></div><span class="sval" id="set-exact-val">可用（模拟）</span></div>
                 <button class="srow" id="set-dnd">
-                  <div class="smain"><div class="stitle">免打扰时段</div><div class="sdesc">时段内不弹通知，静默计数后补报</div></div>
+                  <div class="smain"><div class="stitle">免打扰时段</div><div class="sdesc">待办落窗顺延08:05目标；超过本模式有效窗不发，不保证送达</div></div>
                   <span class="sval num" id="set-dnd-val">22:00–08:00</span>
                   <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
                 </button>
@@ -117,8 +129,8 @@
                   <span class="switch on"><input type="checkbox" checked aria-label="今日简报开关"></span>
                 </div>
                 <div class="srow">
-                  <div class="smain"><div class="stitle">系统通知权限</div><div class="sdesc">被拒绝时不反复索权，提醒降级为应用内补报</div></div>
-                  <span class="sval">已允许</span>
+                  <div class="smain"><div class="stitle">系统通知权限</div><div class="sdesc">拒绝不循环索权；待办不追发新选历史点，本地管理仍可用</div></div>
+                  <span class="sval" id="set-permission-val">已允许（模拟）</span>
                   <button class="stxtbtn" id="set-sysnotify">去系统设置</button>
                 </div>
               </div>
@@ -172,7 +184,7 @@
               <div class="group">
                 <div class="group-title">数据</div>
                 <button class="srow" id="set-export">
-                  <div class="smain"><div class="stitle">导出 App 备份</div><div class="sdesc">JSON 含物品、账目、待办、体重与偏好；不含密钥</div></div>
+                  <div class="smain"><div class="stitle">导出 App 备份</div><div class="sdesc">JSON 含物品、账目、待办、体重、笔记、习惯与打卡及偏好；不含密钥/对话历史</div></div>
                   <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
                 </button>
                 <button class="srow danger" id="set-clear-ledger">
@@ -187,8 +199,10 @@
                 <button class="srow danger" id="set-clear-weight">
                   <div class="smain"><div class="stitle">清空体重记录</div><div class="sdesc">删除全部体重记录</div></div>
                 </button>
+                <button class="srow danger" id="set-clear-notes"><div class="smain"><div class="stitle">清空笔记</div><div class="sdesc">删除全部笔记，不影响其他模块</div></div></button>
+                <button class="srow danger" id="set-clear-habits"><div class="smain"><div class="stitle">清空习惯</div><div class="sdesc">删除全部习惯及其全部打卡记录</div></div></button>
                 <button class="srow danger" id="set-clear-all">
-                  <div class="smain"><div class="stitle">清空全部数据</div><div class="sdesc">含四模块数据、偏好设置与密钥，不可撤销</div></div>
+                  <div class="smain"><div class="stitle">清空全部数据</div><div class="sdesc">含六类业务数据、密钥与临时态；保留用户偏好，不可撤销</div></div>
                 </button>
               </div>
 
@@ -202,9 +216,11 @@
                   <div class="smain"><div class="stitle">本机数据声明</div>
                     <div class="sdesc">业务数据只存本机，不自动上传、无云同步、无账号。会话历史仅存本机，不进导出备份。</div></div>
                 </div>
+                <div class="srow"><div class="smain"><div class="stitle">笔记默认本地</div><div class="sdesc">只有明确要求按笔记回答/总结，才按命中必要内容发送给当前模型目标；首次说明可取消，不自动上传整本。桌面与锁屏可能被旁人看到。</div></div></div>
+                <button class="srow" id="set-note-reset"><div class="smain"><div class="stitle">重置笔记出网说明记录</div><div class="sdesc">专业候选；下一次明确请求重新说明</div></div></button>
                 <div class="srow">
                   <div class="smain"><div class="stitle">版本</div></div>
-                  <span class="sval num">0.1.0 · 原型 2026-11-22-2</span>
+                  <span class="sval num">0.1.0 · 原型 2026-11-26-b9</span>
                 </div>
               </div>
 
@@ -225,6 +241,7 @@
             <header class="subbar">
               <button class="iconbtn" id="dc-list-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
               <span class="title" id="dc-list-title">列表</span>
+              <button class="stxtbtn subbar-end" id="dc-add">新增</button>
             </header>
             <div class="pagebody" id="dc-list-body"></div>
           </section>
@@ -236,9 +253,28 @@
               <span class="title" id="dc-detail-title">详情</span>
             </header>
             <div class="pagebody" id="dc-detail-body"></div>
-            <div class="foot-bar">
-              <button class="btn-full" id="dc-detail-gochat">到对话中修改这条</button>
+            <div class="foot-bar" id="detail-actions"></div>
+          </section>
+
+          <section id="view-form" class="view" aria-label="本地录入表单">
+            <header class="subbar">
+              <button class="iconbtn" id="form-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+              <span class="title" id="form-title">新增</span>
+            </header>
+            <form id="record-form" class="pagebody" novalidate></form>
+            <div class="foot-bar form-footer">
+              <div id="form-error" class="form-error" role="alert" hidden></div>
+              <button type="submit" form="record-form" class="btn-full primary-save" id="form-save">保存</button>
             </div>
+          </section>
+
+          <section id="view-system" class="view" aria-label="模拟系统面（非产品 UI）">
+            <header class="subbar">
+              <button class="iconbtn" id="system-back" aria-label="返回应用"><svg class="ic"><use href="#i-back"/></svg></button>
+              <span class="title" id="system-title">模拟系统面</span>
+            </header>
+            <div class="system-disclaimer">演示件，非产品 UI · 不是真实 Android 系统证明</div>
+            <div class="pagebody" id="system-body"></div>
           </section>
 
         </div><!-- /views -->
@@ -274,22 +310,43 @@
 
 <!-- ========== 演示控制面板（非产品 UI） ========== -->
 <aside class="demo-panel" id="demo-panel" aria-label="演示控制面板（非产品 UI）">
-  <button class="dp-head" id="dp-toggle">演示控制<span class="tgl">收起</span></button>
+  <button class="dp-head" id="dp-toggle" aria-expanded="true">演示控制（非产品 UI）<span class="tgl">收起</span></button>
   <div class="dp-body" id="dp-body">
-    <label><input type="radio" name="dsc" value="normal" checked>正常（已配密钥）</label>
-    <label><input type="radio" name="dsc" value="nokey">无密钥冷启动</label>
-    <label><input type="radio" name="dsc" value="offline">断网（有密钥）</label>
-    <label><input type="radio" name="dsc" value="notify">通知点击落点</label>
-    <div class="dp-sep"></div>
-    <label><input type="checkbox" id="dp-sysdark">系统深色（模拟系统深浅色·演示件）</label>
-    <div class="dp-sep"></div>
-    <label><input type="checkbox" id="dp-brieffail" checked>简报含「读取失败」块</label>
-    <label><input type="checkbox" id="dp-todofail">数据中心·待办读取失败</label>
-    <label><input type="checkbox" id="dp-wempty">数据中心·体重为空（空态演示）</label>
-    <div class="dp-sep"></div>
-    <button class="dp-btn" id="dp-inject">注入一条 agent 回复（演示未读角标）</button>
-    <button class="dp-btn" id="dp-reset">重置演示数据</button>
-    <div class="dp-note">本面板与 URL 参数 ?scenario= 均为演示控制，不属于产品 UI；正式实现无此面板。</div>
+    <p class="dp-note">全部使用合成数据。场景加载会说明影响并保护未保存草稿；不接真实服务或密钥。</p>
+    <label>场景<select id="demo-scenario">
+      <option value="normal">正常 · 对话首页</option><option value="nokey">无密钥冷启动</option><option value="offline">断网＋无密钥 · 六类手动管理</option><option value="notify">既有物品通知</option>
+      <option value="B9-ACTION">B9-ACTION · 动作与确认</option><option value="B9-LOCAL">B9-LOCAL · 六类离线管理</option><option value="B9-TREND">B9-TREND · 六个月折线</option><option value="B9-DATE">B9-DATE · 精简日期 / 全农历</option><option value="B9-NOTE">B9-NOTE · 本地笔记与出网门</option><option value="B9-HABIT">B9-HABIT · 今日打卡与历史</option><option value="B9-REMINDER">B9-REMINDER · 默认 / DND / 过点</option><option value="B9-WINDOW">B9-WINDOW · 截止分钟窗</option><option value="B9-DST">B9-DST · 时间需确认</option><option value="B9-NOTIFY">B9-NOTIFY · 通知直接完成</option><option value="B9-GROUP">B9-GROUP · 分条系统分组</option><option value="B9-WIDGET">B9-WIDGET · 六类只读小组件</option>
+    </select></label>
+    <button class="dp-btn" id="demo-load">加载所选场景</button>
+    <label>模拟当地时钟<input type="datetime-local" step="0.001" id="demo-now" value="2026-11-26T10:00"></label>
+    <label>模拟时区<select id="demo-zone"><option>Asia/Shanghai</option><option>America/New_York</option></select></label>
+    <button class="dp-btn" id="demo-clock">应用时钟 / 重算已有提醒</button>
+    <label><input type="checkbox" id="dp-sysdark">系统深色（模拟）</label>
+    <label>画布<select id="demo-width"><option value="375">375dp</option><option value="320">320dp</option><option value="390">390dp</option></select></label>
+    <label><input type="checkbox" id="demo-large">最大字演示（非系统字号证明）</label>
+    <label>Widget可用尺寸<select id="demo-widget-size"><option value="standard">标准</option><option value="small">最小可用窄幅</option><option value="large">放大</option></select></label>
+    <details><summary>存储 / 权限注入</summary>
+      <label>目标域<select id="demo-domain"><option value="item">物品</option><option value="ledger">记账</option><option value="todo">待办</option><option value="weight">体重</option><option value="notes">笔记</option><option value="habits">习惯</option></select></label>
+      <button class="dp-btn" id="demo-readfail">切换该域读取故障</button>
+      <button class="dp-btn" id="demo-empty">清空该域合成数据（演示重置）</button>
+      <label><input type="checkbox" id="demo-writefail">下一次本地写入失败（重试可恢复）</label>
+      <label><input type="checkbox" id="demo-permission" checked>通知权限与渠道允许（模拟）</label>
+      <label><input type="checkbox" id="demo-exact" checked>精确提醒能力可用（仍不保证）</label>
+      <label><input type="checkbox" id="demo-background" checked>后台允许执行且已解锁（模拟）</label>
+      <label>通知提交结果<select id="demo-action-result"><option value="ok">持久模拟成功</option><option value="fail">明确保存失败</option><option value="unknown">结果未确认，需打开核对</option></select></label>
+    </details>
+    <details><summary>专项样本（非产品 UI）</summary>
+      <div id="demo-tools"></div>
+      <button class="dp-btn" id="demo-midnight">下一次习惯操作在提交前跨日</button>
+      <button class="dp-btn" id="demo-provider">切换模拟模型目标（A / B）</button>
+      <button class="dp-btn" id="demo-budget">载入超预算合成笔记</button>
+      <button class="dp-btn" id="demo-notifications">打开模拟通知组</button>
+      <button class="dp-btn" id="demo-widgets">打开六类 widget 预览</button>
+    </details>
+    <button class="dp-btn" id="dp-inject">注入一条回复（未读演示）</button>
+    <button class="dp-btn" id="dp-reset">重置全部合成数据</button>
+    <output id="demo-status" class="dp-note" aria-live="polite">基准：2026-11-26 10:00 · Asia/Shanghai</output>
+    <div class="dp-note">134 条 AC 草案未执行。静态检查不代表视觉、实际点击或 Android 验收。旧截图保留，不作为本版证据。</div>
   </div>
 </aside>
 

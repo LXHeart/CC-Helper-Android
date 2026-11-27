@@ -22,6 +22,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../agent/persisted_data.dart' show StorageSession;
 import '../bootstrap.dart';
 import '../core_logic/core/core.dart';
 import '../settings/settings_models.dart';
@@ -35,6 +36,9 @@ import 'dnd_window.dart';
 import 'notification_service.dart';
 import 'notify_copy.dart';
 import 'notify_prefs.dart';
+import 'recovery_reconciler.dart';
+import 'reminder_zone_tz.dart';
+import 'todo_alarm_bridge.dart';
 
 /// 每日定时扫描任务名（**当日送达主路径**）。
 const String kDailyScanTaskName = 'cc_helper_daily_scan';
@@ -146,6 +150,10 @@ Future<bool> writeAckToService(StorageService service, String itemId) async {
 }
 
 /// 后台 isolate 的**headless 扫描**（与前台同一套编排层逻辑）。
+///
+/// ⚠️ **批 9 S4**：扫描入口扩展为「expiry 编排 + todo 对账」两段（§3.2——
+///   扫描角色降级为恢复/对账通道：顺延挂起态再评估、漏发补偿检查）。
+///   expiry 段失败不阻断 todo 段（两段互相独立、各自如实报）。
 Future<void> runHeadlessScan() async {
   final boot = await bootstrapStorage();
   final service = boot.session.service;
@@ -159,15 +167,41 @@ Future<void> runHeadlessScan() async {
     prefs: prefs,
   );
   final db = getDB();
-  await orchestrator.scan(
-    settings: buildBackgroundRuntimeSettings(
-      db: db,
-      dndStart: settingsPrefs?.getString(SettingsPrefKeys.dndStart),
-      dndEnd: settingsPrefs?.getString(SettingsPrefKeys.dndEnd),
-      canScheduleExact: await gateway.canScheduleExact(),
-    ),
-    foreground: false,
-  );
+  try {
+    await orchestrator.scan(
+      settings: buildBackgroundRuntimeSettings(
+        db: db,
+        dndStart: settingsPrefs?.getString(SettingsPrefKeys.dndStart),
+        dndEnd: settingsPrefs?.getString(SettingsPrefKeys.dndEnd),
+        canScheduleExact: await gateway.canScheduleExact(),
+      ),
+      foreground: false,
+    );
+  } on Object {
+    // expiry 段失败 → 如实继续 todo 段（不互相吞）。
+  }
+  await runTodoReconcileSegment(session: boot.session, settingsPrefs: settingsPrefs);
+}
+
+/// **todo 对账段**（扫描入口的 S4 增量；复用已自举的会话，不二次 bootstrap）。
+///
+/// ⚠️ Q4 兜底路线的承接点：headless alarm 回调超时 / 未登记回调句柄时，
+///   deferred / publishFailed 等挂起态由本段再评估（扫描 = 恢复对账通道）。
+Future<void> runTodoReconcileSegment({
+  required StorageSession session,
+  SettingsPrefs? settingsPrefs,
+}) async {
+  try {
+    final zone = await buildDeviceReminderZone();
+    final deps = await buildSessionTodoAlarmDeps(
+      session: session,
+      zone: zone,
+    );
+    final reconciler = RecoveryReconciler(deps: deps);
+    await reconciler.reconcile(source: 'scan');
+  } on Object {
+    // todo 段失败 → 如实吞掉（下一次扫描 / alarm 触发再对账；不假报）。
+  }
 }
 
 /// 后台 isolate 的**运行时设置**（**纯函数**；便于单测 · C-B6-03）。

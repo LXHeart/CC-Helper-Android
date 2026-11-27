@@ -2,12 +2,14 @@
 // data_center/data_center_widgets.dart —— 数据中心的**通用件**
 // ----------------------------------------------------------------------------
 // 依据：docs/design/design-spec.md §4.2（列表页统一模式）、§4.3（详情页统一模式）
+//       + 批 9 需求稿 §9.3（空态可新增：AD-019 修订旧「只读页不给新增钮」）
 //
 // 【三态纪律】
 //   · **加载态**：骨架行（**不是空态**）；
-//   · **空态**：图形位 64dp 圆 + 安抚主文案 + 副文案；**不给「新增」按钮**
-//     （只读页），给「回对话记一笔」文本钮；
-//   · **失败态**：失败卡「××读取失败」+ 重试次级钮（**不伪装空库**）。
+//   · **空态**：图形位 64dp 圆 + 安抚主文案 + 副文案；**带「新增××」入口**
+//     （AUX-AC-32；筛选空保留「清除筛选」，新增仍可达）；
+//   · **失败态**：失败卡「××读取失败」+ 重试次级钮（**不伪装空库**；
+//     读失败不开放「新增」，不许基于未知库覆盖写入，§4.2）。
 // ============================================================================
 
 import 'package:material_ui/material_ui.dart';
@@ -450,13 +452,16 @@ class DataCenterFieldTile extends StatelessWidget {
   }
 }
 
-/// 顶栏（**返回 + 标题**；标题用衬线 20dp/700）。
+/// 顶栏（**返回 + 标题 + 可选动作**；标题用衬线 20dp/700）。
 class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 构造顶栏。
-  const DataCenterAppBar({super.key, required this.title});
+  const DataCenterAppBar({super.key, required this.title, this.actions});
 
   /// 标题文本。
   final String title;
+
+  /// 动作区（如「新增」文字钮；≥44dp 热区由调用方保证）。
+  final List<Widget>? actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
@@ -470,6 +475,7 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: 16,
+      actions: actions,
       title: Text(
         title,
         style: TextStyle(

@@ -220,6 +220,9 @@ class ToolExecutor {
       data: result.data,
       followUp: result.followUp,
       toolId: spec.id,
+      // ⚠️ 批 9 S2（AD-024 占位）：把注册面上的出站策略带给回填编码层
+      //   （`agent_loop.encodeToolResult` 据此对 countOnly 工具最小化回填）。
+      outboundPolicy: spec.outboundPolicy,
     );
   }
 
@@ -231,6 +234,7 @@ class ToolExecutor {
       data: existing.result.data,
       followUp: existing.result.followUp,
       toolId: existing.result.toolId ?? existing.toolId,
+      outboundPolicy: existing.result.outboundPolicy,
     );
   }
 }

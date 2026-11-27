@@ -122,14 +122,22 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
   ///
   /// ⚠️ **批 6 · C-B6-06**：历史**未装载完成**时先攒着 → 装载完成后再处理
   ///   （冷启动点击通知时，合成卡必然在流里 → 滚动定位 + 高亮不丢）。
+  /// ⚠️ **批 9 S5**（落点最小改动，注释登记）：todo 子通知的 payload 带
+  ///   `todo-reminder|` 前缀——其落点归 `TodoDeepLinkScope` 的**本地详情深链**
+  ///   （PRO-AC-27「不跳对话」），这里**不处理也不做降级定位**（否则 todo 点击
+  ///   会在对话里白白触发一次「定位最新」）。
   void _onNotificationResponse(NotificationResponse response) {
     if (!mounted) return;
+    final payload = response.payload;
+    if (payload != null && payload.startsWith('todo-reminder|')) {
+      return;
+    }
     if (!_historyReady) {
-      _pendingPayloads.add(response.payload);
+      _pendingPayloads.add(payload);
       return;
     }
     unawaited(
-      ref.read(chatControllerProvider.notifier).handleNotificationPayload(response.payload),
+      ref.read(chatControllerProvider.notifier).handleNotificationPayload(payload),
     );
   }
 
@@ -367,7 +375,7 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       title: '要清空对话历史吗？',
       scopeLines: const <String>[
         '会被清掉：这段对话的全部消息记录。',
-        '不会被清掉：物品、账目、待办、体重记录与模型密钥。',
+        '不会被清掉：物品、记账、待办、体重记录与模型密钥。',
         '此操作不可撤销。',
       ],
       confirmLabel: '清空对话历史',

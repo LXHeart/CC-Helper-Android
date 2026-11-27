@@ -61,6 +61,21 @@ class SettingsPrefKeys {
   /// 通知域 · **一次性引导是否已展示**（PRO-AC-05）。
   static const String notifyGuideShown = 'cc_helper.notify_guide_shown';
 
+  /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：全局默认+单条覆盖；
+  ///   值闭集 `silent` / `sound`，未设置 → 产品默认静默，U12）。
+  static const String todoSoundDefault = 'cc_helper.todo_sound_default';
+
+  /// todo 提醒 · **可见通知子项台账**（批 9 S5 · §4.1 分条分组：组摘要按
+  ///   当前有效子项数重建；内容 = JSON 数组 `{todoId, notificationId, title}`。
+  ///   ⚠️ 仅呈现态（摘要计数），不承载业务事实——权威永远在 todo 信封）。
+  static const String todoNotifyChildren = 'cc_helper.todo_notify_children';
+
+  /// 笔记出网 ·「已说明」的**端点指纹集合**（批 9 S7 · AD-024 / 工程设计
+  ///   §6.3；内容 = JSON 数组。⚠️ 只存端点指纹，不存密钥明文、不存笔记内容
+  ///   ——NOTE-AC-13 日志 / 存储纪律）。读写实装在 `chat/notes_egress_prefs.dart`
+  ///   （批 9 S8a 自 S7 并回集中表，键值不变、行为零变化）。
+  static const String notesEgressExplained = 'cc_helper.notes_egress_explained';
+
   /// 界面语言代码。
   static const String language = 'cc_helper.language';
 }

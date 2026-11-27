@@ -1,0 +1,351 @@
+// ============================================================================
+// data_center/habit_calendar.dart —— 习惯**只读历史月历**（批 9 · S3）
+// ----------------------------------------------------------------------------
+// 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §7.4
+//         （历史日历：已打卡日有标记、未打卡日为空、创建日之前不显示为
+//           「未打卡」；只读、不补记）
+//       + docs/design/design-spec.md §4.6（月份标题＋上/下月按钮≥44dp，可浏览
+//         创建月至当前月，周一至周日 7 列【画法候选】；按日文本等价）
+//       + lib/core_logic/habit/habit.dart（**纯函数现算**，不另算第二套口径）
+//
+// 【纪律】
+//   · **只读**：格子没有点击动作，不能补记或修改过去 / 未来日期（HABIT-AC-08）；
+//   · **中性呈现**：无「失败 / 断签 / 落后」负面词（OV-4 / HABIT-AC-04）；
+//     创建前=「创建前，不适用」、未来=「尚未到」，不渲染成缺卡；
+//   · 月浏览范围 = 创建月至当前月（不上探未来、不下探创建前）；
+//   · **按日文本等价**：读屏 / 展开有逐日「已打卡 / 未打卡」文字（§7.5）。
+// ============================================================================
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core_logic/habit/habit.dart' as habit_fn;
+import '../tokens/app_tokens.dart';
+
+/// 习惯只读历史月历。
+class HabitHistoryCalendar extends ConsumerStatefulWidget {
+  /// 构造历史月历。
+  const HabitHistoryCalendar({
+    super.key,
+    required this.habitId,
+    required this.createdAtLocalDay,
+    required this.checkins,
+    required this.todayKey,
+  });
+
+  /// 习惯 id。
+  final String habitId;
+
+  /// 创建本地日（`YYYY-MM-DD`；浏览下界）。
+  final String createdAtLocalDay;
+
+  /// 全部打卡记录（该习惯的过滤在此处做）。
+  final List<Map<String, dynamic>> checkins;
+
+  /// 设备本地今天（`YYYY-MM-DD`）。
+  final String todayKey;
+
+  @override
+  ConsumerState<HabitHistoryCalendar> createState() =>
+      _HabitHistoryCalendarState();
+}
+
+class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
+  /// 当前显示的月份（`YYYY-MM`；null = 默认今天所在月）。
+  String? _month;
+
+  String get _effectiveMonth {
+    if (_month != null) return _month!;
+    return widget.todayKey.length >= 7
+        ? widget.todayKey.substring(0, 7)
+        : '1970-01';
+  }
+
+  /// 上一个月（`YYYY-MM` → 上界不出创建月）。
+  String? _prevMonth(String month) {
+    final floor = widget.createdAtLocalDay.length >= 7
+        ? widget.createdAtLocalDay.substring(0, 7)
+        : '1970-01';
+    final y = int.parse(month.substring(0, 4));
+    final m = int.parse(month.substring(5, 7));
+    var ny = y;
+    var nm = m - 1;
+    if (nm < 1) {
+      ny -= 1;
+      nm = 12;
+    }
+    final candidate =
+        '$ny-${nm.toString().padLeft(2, '0')}';
+    return candidate.compareTo(floor) < 0 ? null : candidate;
+  }
+
+  /// 下一个月（上界不出当前月——未来不可浏览成「缺卡」）。
+  String? _nextMonth(String month) {
+    final ceiling = widget.todayKey.length >= 7
+        ? widget.todayKey.substring(0, 7)
+        : '1970-01';
+    final y = int.parse(month.substring(0, 4));
+    final m = int.parse(month.substring(5, 7));
+    var ny = y;
+    var nm = m + 1;
+    if (nm > 12) {
+      ny += 1;
+      nm = 1;
+    }
+    final candidate =
+        '$ny-${nm.toString().padLeft(2, '0')}';
+    return candidate.compareTo(ceiling) > 0 ? null : candidate;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final month = _effectiveMonth;
+    final checkedDays = habit_fn.habitCheckedDaysInMonth(
+      <String, dynamic>{'id': widget.habitId},
+      widget.checkins,
+      month,
+    );
+    final checkedSet = checkedDays.toSet();
+    final prev = _prevMonth(month);
+    final next = _nextMonth(month);
+    final year = int.parse(month.substring(0, 4));
+    final monthNum = int.parse(month.substring(5, 7));
+    final firstWeekday = DateTime(year, monthNum, 1).weekday; // 1=周一 … 7=周日
+    const dayNames = <String>['一', '二', '三', '四', '五', '六', '日'];
+    final todayMonth =
+        widget.todayKey.length >= 7 ? widget.todayKey.substring(0, 7) : '';
+
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.sp3),
+      padding: const EdgeInsets.all(AppSpacing.sp3),
+      decoration: BoxDecoration(
+        color: tokens.color('surface'),
+        borderRadius: BorderRadius.all(tokens.radius('r-md')),
+        border: Border.all(color: tokens.color('line-2')),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '历史日历 · 只读',
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              fontWeight: FontWeight.w600,
+              color: tokens.color('text-2'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sp2),
+          Row(
+            children: <Widget>[
+              IconButton(
+                onPressed: prev == null
+                    ? null
+                    : () => setState(() {
+                        _month = prev;
+                      }),
+                icon: Icon(
+                  Icons.chevron_left,
+                  size: 20,
+                  color: tokens.color(prev == null ? 'text-disabled' : 'text-sub'),
+                ),
+                tooltip: '上个月',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              ),
+              Expanded(
+                child: Text(
+                  '$year 年 $monthNum 月',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppFontScale.body.size,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.color('text'),
+                    fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: next == null
+                    ? null
+                    : () => setState(() {
+                        _month = next;
+                      }),
+                icon: Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: tokens.color(next == null ? 'text-disabled' : 'text-sub'),
+                ),
+                tooltip: '下个月',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sp1),
+          // 星期表头（周一至周日 7 列；画法候选）。
+          Row(
+            children: <Widget>[
+              for (final String name in dayNames)
+                Expanded(
+                  child: Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      color: tokens.color('text-sub'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          _buildGrid(tokens, month, checkedSet, month == todayMonth, firstWeekday),
+          const SizedBox(height: AppSpacing.sp2),
+          _buildTextEquivalents(tokens, month, checkedSet, firstWeekday),
+          const SizedBox(height: AppSpacing.sp1),
+          Text(
+            '日历格没有点击动作，不能补记或修改过去 / 未来日期。',
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              color: tokens.color('text-sub'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 月格子（**只读展示**；已打=勾形、今天=描边、创建前 / 未来=中性灰字）。
+  Widget _buildGrid(
+    AppTokenSet tokens,
+    String month,
+    Set<String> checkedSet,
+    bool isCurrentMonth,
+    int firstWeekday,
+  ) {
+    final year = int.parse(month.substring(0, 4));
+    final monthNum = int.parse(month.substring(5, 7));
+    const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    final isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    final daysInMonth = monthNum == 2 ? (isLeap ? 29 : 28) : dim[monthNum - 1];
+    final creationDay = widget.createdAtLocalDay;
+    final rows = <Widget>[];
+    var cells = <Widget>[];
+    for (var i = 1; i < firstWeekday; i++) {
+      cells.add(const Expanded(child: SizedBox.shrink()));
+    }
+    for (var day = 1; day <= daysInMonth; day++) {
+      final dateKey =
+          '$month-${day.toString().padLeft(2, '0')}';
+      final checked = checkedSet.contains(dateKey);
+      final isToday = isCurrentMonth && dateKey == widget.todayKey;
+      final beforeCreation = dateKey.compareTo(creationDay) < 0;
+      final inFuture = dateKey.compareTo(widget.todayKey) > 0;
+      cells.add(
+        Expanded(
+          child: Container(
+            height: 40,
+            margin: const EdgeInsets.all(1),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: checked
+                  ? tokens.color('ok-bg')
+                  : tokens.color('bg'),
+              borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+              border: Border.all(
+                color: isToday ? tokens.color('primary-deep') : tokens.color('line-2'),
+              ),
+            ),
+            child: checked
+                ? Icon(Icons.check, size: 16, color: tokens.color('ok'))
+                : Text(
+                    beforeCreation
+                        ? '·'
+                        : day.toString(),
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      color: beforeCreation || inFuture
+                          ? tokens.color('text-disabled')
+                          : tokens.color('text-2'),
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      );
+      if (cells.length == 7) {
+        rows.add(Row(children: cells));
+        cells = <Widget>[];
+      }
+    }
+    if (cells.isNotEmpty) {
+      while (cells.length < 7) {
+        cells.add(const Expanded(child: SizedBox.shrink()));
+      }
+      rows.add(Row(children: cells));
+    }
+    return Column(children: rows);
+  }
+
+  /// 按日文本等价（读屏 / 展开可读；§4.6「提供按日文本等价」）。
+  Widget _buildTextEquivalents(
+    AppTokenSet tokens,
+    String month,
+    Set<String> checkedSet,
+    int firstWeekday,
+  ) {
+    final year = int.parse(month.substring(0, 4));
+    final monthNum = int.parse(month.substring(5, 7));
+    const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    final isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    final daysInMonth = monthNum == 2 ? (isLeap ? 29 : 28) : dim[monthNum - 1];
+    final creationDay = widget.createdAtLocalDay;
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: tokens.color('line-2')),
+      // ⚠️ ExpansionTile 内部的 **ListTile 需要最近的 Material 祖先**：外层
+      //   Container 有底色（`--surface`）会把 ListTile 的背景 / 墨水飞溅盖住
+      //   （框架 debug 断言，S3 组件测试发现）→ 自带一层透明 Material。
+      child: Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp1),
+          childrenPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp1),
+          title: Text(
+            '查看按日文本',
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              color: tokens.color('text-2'),
+            ),
+          ),
+          iconColor: tokens.color('text-sub'),
+          collapsedIconColor: tokens.color('text-sub'),
+          children: <Widget>[
+            for (var day = 1; day <= daysInMonth; day++)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _dayText(
+                    '$month-${day.toString().padLeft(2, '0')}',
+                    checkedSet,
+                    creationDay,
+                  ),
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    color: tokens.color('text-sub'),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 单日文本（创建前 / 未来 / 已打卡 / 未打卡；中性，无负面标签）。
+  String _dayText(String dateKey, Set<String> checkedSet, String creationDay) {
+    if (dateKey.compareTo(creationDay) < 0) return '$dateKey · 创建前，不适用';
+    if (dateKey.compareTo(widget.todayKey) > 0) return '$dateKey · 尚未到';
+    return '$dateKey · ${checkedSet.contains(dateKey) ? '已打卡' : '未打卡'}';
+  }
+}

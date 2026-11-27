@@ -1,16 +1,23 @@
 // ============================================================================
-// test/data_center/data_center_test.dart —— 只读数据中心的**列表 / 分页 / 三态**
+// test/data_center/data_center_test.dart —— 数据中心的**列表 / 分页 / 三态 /
+// 首页六入口 / 详情可写化**
 // ----------------------------------------------------------------------------
-// 依据：docs/android/requirements/aux-ui.md §3（只读数据中心）
-//       + docs/design/design-spec.md §4.1~§4.3
-//       + docs/android/architecture/development-plan.md §4 批 3
+// 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
+//         （六类本地管理；AD-019 修订旧「只读数据中心」；AUX-AC-20/22/32/34）
+//       + docs/design/design-spec.md §4.1~§4.4（六入口 / 列表三态 / 详情操作
+//         矩阵 / 删除强确认文案=对象名）
+//       + docs/android/requirements/aux-ui.md §3（旧 AUX-AC-08/10 保留；
+//         ⚠️ 旧 AUX-AC-09「页内无编辑按钮」已被 AD-019 修订，不再成立）
 //
 // 【覆盖】
 //   · **分页**：200+ 条账目可翻页浏览（AUX-AC-08）；翻到底有「已经到底」；
 //   · **三态分开表达**：载（骨架）/ 空（空态）/ 败（失败卡，**不伪装空库**）；
 //   · **损坏态**（AUX-AC-10）：主信封坏了 → 显示读取失败，**不是空库**；
-//   · **只读纪律**（AUX-AC-09）：详情页**无编辑 / 删除 / 新增按钮**，
-//     只有「到对话中修改这条」引导（**只填输入框，不自动发送**）。
+//   · **首页六入口**（AUX-AC-20 · 批 9 AD-019 扩自四入口）+ 真实计数；
+//   · **空态可新增**（AUX-AC-32）：空态有「新增××」入口（修订旧「回对话记一笔」）；
+//   · **详情可写**（AD-019 修订旧 AUX-AC-09）：详情有编辑 / 删除；删除走
+//     **强确认且文案 = 对象名**（§2.5 / AUX-AC-34）；「到对话中修改这条」
+//     保留为次要出口（**只填输入框，不自动发送**）。
 // ============================================================================
 
 import 'dart:convert';
@@ -21,7 +28,6 @@ import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_page.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/data_center_widgets.dart';
-import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -214,7 +220,7 @@ void main() {
   });
 
   group('三态（载 / 空 / 败）', () {
-    testWidgets('空库 → 空态（不是失败态）', (tester) async {
+    testWidgets('空库 → 空态（不是失败态）+ 空态可新增（AUX-AC-32）', (tester) async {
       final session = await newSession();
       await tester.pumpWidget(
         ProviderScope(
@@ -225,9 +231,21 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.text('还没有记过账。'), findsOneWidget);
-      expect(find.text('回对话记一笔'), findsOneWidget);
-      expect(find.text('账目读取失败'), findsNothing);
+      expect(find.text('还没有记账'), findsOneWidget);
+      expect(find.text('记账读取失败'), findsNothing);
+      // ⚠️ 批 9 · AD-019 修订旧「回对话记一笔」：空态给**本地新增**入口
+      //   （副文案沿原型 `app.js`：可以手动新增；无需密钥或网络）。
+      expect(find.text('回对话记一笔'), findsNothing,
+          reason: '旧只读空态文案已被 AD-019 修订');
+      expect(find.text('可以手动新增；无需密钥或网络。'), findsOneWidget);
+      expect(find.text('新增记账'), findsOneWidget, reason: '空态有「新增××」入口（AUX-AC-32）');
+
+      // 点空态「新增记账」→ 打开**本地新增表单**（不是回对话）。
+      await tester.tap(find.text('新增记账'));
+      await _settle(tester);
+      expect(find.text('保存'), findsOneWidget, reason: '进入表单页（保存即提交，§4.4）');
+      expect(find.textContaining('金额'), findsOneWidget,
+          reason: '表单是本地录入面，不依赖对话');
     });
 
     testWidgets('损坏态 → 读取失败卡，**不伪装空库**（AUX-AC-10）', (tester) async {
@@ -246,8 +264,8 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.text('账目读取失败'), findsOneWidget);
-      expect(find.text('还没有记过账。'), findsNothing,
+      expect(find.text('记账读取失败'), findsOneWidget);
+      expect(find.text('还没有记账'), findsNothing,
           reason: '读不出来不许伪装成空库（AUX-AC-10）');
       expect(find.byType(DataCenterErrorState), findsOneWidget);
     });
@@ -267,8 +285,8 @@ void main() {
     });
   });
 
-  group('首页（四个入口 · 真实计数）', () {
-    testWidgets('四模块入口都在；行尾是真实条数', (tester) async {
+  group('首页（六入口 · 真实计数）', () {
+    testWidgets('六模块入口都在（AUX-AC-20）；行尾是真实条数', (tester) async {
       final today = coreToday();
       final dateKey =
           '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-01';
@@ -294,18 +312,25 @@ void main() {
       );
       await _settle(tester);
 
+      // ⚠️ 批 9 · AD-019 扩自四入口：物品 / 账目 / 待办 / 体重 / 笔记 / 习惯。
       expect(find.text('物品'), findsOneWidget);
-      expect(find.text('账目'), findsOneWidget);
+      // 批 9 S8a：用户可见名收敛为「记账」（主理人裁定，内部标识符不动）。
+      expect(find.text('记账'), findsOneWidget);
       expect(find.text('待办'), findsOneWidget);
       expect(find.text('体重'), findsOneWidget);
+      expect(find.text('笔记'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
+      expect(find.text('习惯'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
       expect(find.text('1'), findsOneWidget, reason: '物品计数 = 1');
       expect(find.text('3'), findsOneWidget, reason: '账目计数 = 3');
+      // 待办 / 体重 / 笔记 / 习惯 都没数据 → 四个「0」（真实计数，不造数）。
+      expect(find.text('0'), findsNWidgets(4), reason: '待办 / 体重 / 笔记 / 习惯 计数 = 0');
       expect(find.text('读取失败'), findsNothing);
     });
   });
 
-  group('只读纪律（AUX-AC-09）', () {
-    testWidgets('详情页：完整字段可见 + 无编辑删除按钮 + 只有「到对话中修改这条」',
+  group('详情可写（AD-019 修订旧 AUX-AC-09 · §4.3 / §2.5）', () {
+    testWidgets(
+        '详情字段可见 + 有编辑 / 删除 + 删除强确认文案=对象名 + 取消零变更 + 确认后删除',
         (tester) async {
       final store = FakeRawStore();
       store.seed(
@@ -322,10 +347,14 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: ModuleDetailPage(module: DataCenterModule.expiry, id: 'it_1'),
+            home: ModuleListPage(module: DataCenterModule.expiry),
           ),
         ),
       );
+      await _settle(tester);
+
+      // 列表 → 详情。
+      await tester.tap(find.text('牛奶'));
       await _settle(tester);
 
       // 完整字段可见（分类 / 到期日 / 剩余天数都在）。
@@ -334,12 +363,11 @@ void main() {
       expect(find.text('到期日'), findsOneWidget);
       expect(find.text('剩余天数'), findsOneWidget);
 
-      // 页内**没有**编辑 / 删除 / 新增按钮。
-      expect(find.text('编辑'), findsNothing);
-      expect(find.text('删除'), findsNothing);
-      expect(find.text('新增'), findsNothing);
+      // ⚠️ AD-019 修订旧只读纪律：详情页**有编辑 / 删除**按钮（§4.3 矩阵）。
+      expect(find.text('编辑'), findsOneWidget);
+      expect(find.text('删除'), findsOneWidget);
 
-      // 唯一动作 = 到对话中修改这条（**只填输入框，不自动发送**）。
+      // 次要可选出口保留：到对话中修改这条（**只填输入框，不自动发送**）。
       expect(find.text('到对话中修改这条'), findsOneWidget);
       await tester.tap(find.text('到对话中修改这条'));
       await tester.pumpAndSettle();
@@ -347,6 +375,33 @@ void main() {
       expect(draft, contains('牛奶'));
       expect(container.read(chatControllerProvider).entries, isEmpty,
           reason: '不自动发送任何消息');
+
+      // 回详情 → 删除走**强确认**：标题写明对象名（§2.5 不泛「确定」）。
+      await tester.tap(find.text('牛奶'));
+      await _settle(tester);
+      await tester.tap(find.text('删除'));
+      await _settle(tester);
+      expect(find.text('删除「牛奶」？'), findsOneWidget,
+          reason: '强确认标题 = 对象名（AUX-AC-34 / §2.5）');
+      expect(find.text('将删除物品「牛奶」，它的到期提醒一并停止。'), findsOneWidget);
+      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('取消'), findsOneWidget);
+      expect(find.text('删除这件物品'), findsOneWidget,
+          reason: '危险按钮文案写明对象，不是泛「确定」');
+
+      // 取消 → **零变更**（AUX-AC-34）。
+      await tester.tap(find.text('取消'));
+      await _settle(tester);
+      expect(find.text('删除「牛奶」？'), findsNothing);
+      expect(find.text('牛奶'), findsOneWidget, reason: '取消后对象还在');
+
+      // 再删 → 确认 → 删除成功，返回列表且该条不在（§4.4 成功后返回合法列表）。
+      await tester.tap(find.text('删除'));
+      await _settle(tester);
+      await tester.tap(find.text('删除这件物品'));
+      await _settle(tester);
+      expect(find.text('牛奶'), findsNothing, reason: '确认后物品已删除');
+      expect(find.text('还没有物品'), findsOneWidget, reason: '回到合法列表');
     });
   });
 }

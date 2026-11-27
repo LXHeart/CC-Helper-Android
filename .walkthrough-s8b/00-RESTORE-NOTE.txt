@@ -1,0 +1,16 @@
+S8b 跨片冒烟终态还原留证（2026-11-27 20:4x，qa-b9-s8 通用承载）
+
+- 飞行模式：已关闭（冒烟中开启用于离线完成腿，验证后关闭）
+- 设备时间：auto_time=1 已恢复；手动 date 回写宿主真实时间（2026-11-27 20:44 CST，误差 <15s）
+- 时区：persist.sys.timezone=Asia/Shanghai（全程未改动）
+- 通知面：pm clear 后 app 通知记录 0
+- 应用数据：pm clear Success（本轮冒烟未注入任何密钥/敏感数据，无 key 全程）
+- root：adb unroot 完成（uid=2000 shell 复核）
+- AVD：`adb emu kill` 后 qemu-system 进程 0、adb devices 空
+- 证据文件：本目录 22 件（01~09 截图、10/12/19/20 dumpsys、11/13~18/21/22 截图）
+- 本轮未安装 ADB 辅助输入法、未改宿主全局配置、未动 Docker（daemon 本机不可达，无容器栈）
+
+注册的不可复现尝试：
+- S7 遗留1（守卫违规自然触发）与遗留2（首次说明在途长挂体验）：均需真实 LLM 出网链路，
+  本机无用户 MiniMax key、应用不支持自定义端点（baseUrl 为编译期常量 lib/ai/dio_llm_client.dart:72），
+  不修代码不代配 key → 如实登记 BLOCKED（无 key），归真机矩阵/用户实机验证。

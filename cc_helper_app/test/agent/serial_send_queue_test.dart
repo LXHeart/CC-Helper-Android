@@ -257,5 +257,52 @@ void main() {
       );
       expect(call.rawArgs, '{"date":"2026-11-22"}');
     });
+
+    // ── 批 8 复核 P3 加固补测（REVIEW-correct-parser-b8 需补证三项）────────
+    test('多 index（index 1）：两个调用各自成轨迹，名字 / 参数互不串线', () async {
+      const message = ChatMessage(role: 'user', content: '记两笔');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      final controller = llm.controllers.first;
+      controller.add(const ToolCallStart(callId: 'c1', toolId: 'ledger.add'));
+      controller.add(const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"amount":35}'));
+      controller.add(const ToolCallEnd(callId: 'c1'));
+      controller.add(const ToolCallStart(callId: 'c2', toolId: 'todo.add'));
+      controller.add(const ToolCallArgsDelta(callId: 'c2', argsDelta: '{"title":"取件"}'));
+      controller.add(const ToolCallEnd(callId: 'c2'));
+      controller.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      final ready = replies.whereType<QueueToolCallsReady>().single;
+      expect(ready.calls.length, 2, reason: '两个 index → 两条完整调用');
+      final byId = <String, ToolCallRequest>{
+        for (final call in ready.calls) call.callId: call,
+      };
+      expect(byId['c1']!.toolId, 'ledger.add');
+      expect(byId['c1']!.args['amount'], 35);
+      expect(byId['c2']!.toolId, 'todo.add');
+      expect(byId['c2']!.args['title'], '取件');
+    });
+
+    test('args-before-id 残留：空名轨迹不产出「空名调用」（P3① 加固）', () async {
+      const message = ChatMessage(role: 'user', content: '农历');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      final controller = llm.controllers.first;
+      // 网关在 id 之前先下发 arguments → 以 callId '' 建出空名轨迹
+      //（dio_llm_client 的 knownCallId ?? '' 残留路径）。
+      controller.add(const ToolCallArgsDelta(callId: '', argsDelta: '{"x":1}'));
+      // 正常调用照常到达。
+      controller.add(const ToolCallStart(callId: 'c1', toolId: 'kit.lunar'));
+      controller.add(const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"date":"2026-11-22"}'));
+      controller.add(const ToolCallEnd(callId: 'c1'));
+      controller.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      final ready = replies.whereType<QueueToolCallsReady>().single;
+      expect(ready.calls.length, 1, reason: '空名轨迹不产出第二个（空名）调用');
+      expect(ready.calls.single.toolId, 'kit.lunar',
+          reason: '不会出现「「」不在当前可用的工具清单里」的空名失败卡来源');
+    });
   });
 }

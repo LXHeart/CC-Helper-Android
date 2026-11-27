@@ -32,7 +32,13 @@ import 'date_utils.dart';
 import 'domain_models.dart';
 import 'json_utils.dart';
 
-export 'cards.dart' show CardAction, CardDisclosure, CardField, CardKind, CardModule, CardPayload, CardRow, ConfirmInfo, ToolStatus;
+export 'cards.dart' show CardAction, CardDisclosure, CardField, CardKind, CardModule, CardPayload, CardRow, ConfirmInfo, ToolStatus, TrendPoint;
+
+/// 出站回填策略：全量（既有口径；默认值）。
+const String kOutboundPolicyFull = 'full';
+
+/// 出站回填策略：只回 `{status, matchedCount}`（notes 检索最小集 · U8/AD-024）。
+const String kOutboundPolicyCountOnly = 'countOnly';
 
 /// 工具执行上下文（供工具实现访问受控依赖）。
 ///
@@ -177,6 +183,7 @@ class ToolResult {
     this.data,
     this.followUp,
     this.toolId,
+    this.outboundPolicy,
   });
 
   /// 执行状态。
@@ -194,6 +201,14 @@ class ToolResult {
   /// 产生本结果的工具 id（批 2 增补：视图层据此把「确认卡」原地迁移为
   /// 「结果卡」，并把动作映射回对应工具）。
   final String? toolId;
+
+  /// 本结果的**出站策略**（来自 `ToolSpec.outboundPolicy`；执行器回填）。
+  ///
+  /// ⚠️ 批 9 S2 落注册面 + 回填编码消费（`agent_loop.encodeToolResult` 对
+  ///   `countOnly` 工具只回 `{status, matchedCount}`，不带任何已存标题 /
+  ///   正文）；S7 已接线请求组装出口的最终防线（`outbound_guard.dart` 的
+  ///   OutboundGuard 对 notes 回填做白名单复验，AD-024）。
+  final String? outboundPolicy;
 }
 
 /// 工具规格（agent 工具面**单一注册源**）。
@@ -206,6 +221,7 @@ abstract class ToolSpec {
     required this.module,
     this.isWrite = false,
     this.needsConfirm = false,
+    this.outboundPolicy = kOutboundPolicyFull,
   });
 
   /// 需求级稳定工具 id。
@@ -225,6 +241,18 @@ abstract class ToolSpec {
 
   /// 是否为不可逆工具（不可逆 → 先回确认门，OV-6）。
   final bool needsConfirm;
+
+  /// **出站回填策略**（批 9 S2 · AD-024 / 工程设计 §6.2）。
+  ///
+  /// · [kOutboundPolicyFull]（默认）：回填全量（既有口径）；
+  /// · [kOutboundPolicyCountOnly]：回填只带 `{status, matchedCount}`，
+  ///   **不含任何已存标题 / 正文** —— notes.query（本地检索）按 U8
+  ///   「已存笔记默认私有」最小化（结构性保证，非文本扫描）。
+  ///
+  /// ⚠️ S2 落注册面 + 回填编码消费；S7 已接线请求组装出口的最终防线
+  ///   （`OutboundGuard`）与 `notesDerived` 历史裁剪（outbound_guard.dart /
+  ///   chat_controller.dart）。
+  final String outboundPolicy;
 
   /// 可**追问一次**的字段名（歧义阶梯第 2/3 级：缺必填字段 / 可选语义不明）。
   ///

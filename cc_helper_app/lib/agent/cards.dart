@@ -86,11 +86,37 @@ enum CardModule {
   /// 小工具（kit）。
   kit,
 
+  /// **笔记**（批 9 新域 · AD-020）。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
+  ///   `switch (module)`）**必须**同步补分支，否则编译不过。
+  notes,
+
+  /// **习惯打卡**（批 9 新域 · AD-020）。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方同上。
+  habits,
+
   /// **今日简报**（批 6 / client-notify-b6 新增：本地聚合的四块概览卡）。
   ///
   /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
   ///   `switch (module)`）**必须**同步补分支，否则编译不过。
   briefing,
+}
+
+/// 折线图趋势点（批 9 D00d · ledger 六个月趋势的**结构化**数据位）。
+///
+/// ⚠️ 数值权威仍是确定性工具数据（F05-B1）；本类只是卡片内的**展示投影**，
+///   逐月完整金额另有文字等价物（TOOL-AC-29）。
+class TrendPoint {
+  /// 构造趋势点。
+  const TrendPoint({required this.month, required this.amountFen});
+
+  /// 自然月（`YYYY-MM`；升序）。
+  final String month;
+
+  /// 该月该收支类型的合计（整数分；0 = 无支出 / 无收入月）。
+  final int amountFen;
 }
 
 /// 卡片的结构化字段行（design-spec §2.3 第 3 条）。
@@ -218,6 +244,7 @@ class CardPayload {
     this.edited = false,
     this.pageHint,
     this.confirm,
+    this.trend = const <TrendPoint>[],
   });
 
   /// 卡片种类。
@@ -259,6 +286,9 @@ class CardPayload {
   /// 确认门信息（待确认卡）。
   final ConfirmInfo? confirm;
 
+  /// 六个月趋势（批 9 D00d：折线图数据位；空 = 本卡无图）。
+  final List<TrendPoint> trend;
+
   /// 复制一份并替换给定字段（卡片原地迁移用：确认卡 → 结果卡）。
   CardPayload copyWith({
     CardKind? kind,
@@ -274,6 +304,7 @@ class CardPayload {
     bool? edited,
     String? pageHint,
     ConfirmInfo? confirm,
+    List<TrendPoint>? trend,
     bool clearFailureReason = false,
     bool clearConfirm = false,
   }) {
@@ -291,6 +322,7 @@ class CardPayload {
       edited: edited ?? this.edited,
       pageHint: pageHint ?? this.pageHint,
       confirm: clearConfirm ? null : (confirm ?? this.confirm),
+      trend: trend ?? this.trend,
     );
   }
 }

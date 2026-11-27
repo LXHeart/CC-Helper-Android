@@ -1,15 +1,22 @@
 // ============================================================================
-// agent/tools/todo_tools.dart —— 待办工具族（agent-tools §5）
+// agent/tools/todo_tools.dart —— 待办工具族（agent-tools §5 + 批 9 v2 参数）
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-tools.md §5（todo.query / add / update / complete /
-//       undo / clear_completed）+ §9（TOOL-AC-10/11/12/13/23）
+//       undo / clear_completed）+ §9（TOOL-AC-10/11/12/13/23/26）
 //       + docs/requirements/todo/prd.md（F-01/F-02/F-03/F-05/F-07）
+//       + 批 9 工程设计 §2.2（v2 时刻 / 提醒字段）§2.4（命令层同源落库）
 //
 // 【口径要点】
 //   · **一期不做单条删除**（工具层不设删除）→ 用户要删单条时**如实说明能力边界**
 //     并给「完成 / 清除已完成」替代（agent-tools §5、TOOL-AC-23）；
 //   · 重复**五选一**（不重复 / 每天 / 每周 / 每月 / 每年），重复非「不重复」时
 //     **必须有到期日**（缺则追问一次）；
+//   · **批 9 v2（AD-018）**：`dueTime` 截止时刻（给了时刻就必须有到期日）；
+//     `reminder` 提醒配置（default / offset+档位 / atDeadline / custom+日期时刻 /
+//     off）与单条声音覆盖 —— 落库只经 S1 命令层（校验一份、两入口同因）；
+//   · **D00b**：日期参数先经客户端相对词解析（今天/明天/后天/周几 → 设备今天
+//     换算）；认不出（如「下下周」）→ 追问一次，**未答不落库**（TOOL-AC-26 /
+//     CHAT-AC-38；OV-5 不猜）；
 //   · 完成重复任务 → **只生成下一条**并播报（TOOL-AC-11）；
 //   · 撤销 → **整体回滚**该次完成（含已生成的下一条）（TOOL-AC-12）；
 //   · 清除已完成 → **强确认**，范围=**全部完成记录**（含 7 天窗口外）（TOOL-AC-13）。
@@ -21,9 +28,51 @@ import '../date_utils.dart';
 import '../domain_models.dart';
 import '../json_utils.dart';
 import '../tool_registry.dart';
+import '../../core_logic/todo/todo.dart'
+    show todoReminderModes, todoReminderOffsets, todoReminderSounds;
+import 'date_arg.dart';
 
 /// 重复规则的可选值（五选一）。
 const List<String> kTodoRepeats = <String>['none', 'daily', 'weekly', 'monthly', 'yearly'];
+
+/// 提醒模式的中文标签（卡片渲染；与命令层闭集一一对应）。
+String todoReminderLabel(Map<String, dynamic>? reminder) {
+  if (reminder == null) return '默认（跟随全局设置）';
+  switch (reminder['mode'] as String? ?? '') {
+    case 'default':
+      return '默认（跟随全局设置）';
+    case 'offset':
+      final offset = reminder['offset'] as String? ?? '';
+      return '提前 ${switch (offset) {
+        '10m' => '10 分钟',
+        '1h' => '1 小时',
+        '1d' => '1 天',
+        '7d' => '7 天',
+        _ => offset,
+      }}';
+    case 'atDeadline':
+      return '截止时';
+    case 'custom':
+      final at = reminder['customAt'];
+      if (at is Map) {
+        return '自定义 ${at['dateKey']} ${at['time']}';
+      }
+      return '自定义';
+    case 'off':
+      return '已关闭';
+    default:
+      return '默认（跟随全局设置）';
+  }
+}
+
+/// 提前档的中文标签。
+String todoReminderOffsetLabel(String offset) => switch (offset) {
+      '10m' => '10 分钟',
+      '1h' => '1 小时',
+      '1d' => '1 天',
+      '7d' => '7 天',
+      _ => offset,
+    };
 
 /// 重复规则的中文标签。
 String todoRepeatLabel(String repeat) {
@@ -140,14 +189,17 @@ abstract class _TodoTool extends ToolSpec {
       );
 }
 
-/// `todo.add` —— 加待办（TOOL-AC-10）。
+/// `todo.add` —— 加待办（TOOL-AC-10 + 批 9 时刻 / 提醒参数）。
 class TodoAddTool extends _TodoTool {
   /// 构造工具。
   const TodoAddTool()
       : super(
           id: 'todo.add',
-          description: '加一条待办。标题必填；到期日可选；重复可选（每天/每周/每月/每年/'
-              '不重复）。选了重复就必须有到期日。',
+          description: '加一条待办。标题必填；到期日可选（相对词如今天/明天/后天/周几'
+              '可以直接给，客户端按设备今天换算）；截止时刻可选（HH:mm，给了时刻就'
+              '必须同时有到期日）；重复可选（每天/每周/每月/每年/不重复，选了重复就'
+              '必须有到期日）；提醒可选（默认 / 提前档 / 截止时 / 自定义日期时刻 / 关'
+              '闭，另有静默或有声覆盖）。',
           jsonSchema: _schema,
           isWrite: true,
         );
@@ -157,11 +209,42 @@ class TodoAddTool extends _TodoTool {
     'properties': <String, Object>{
       'title': <String, Object>{'type': 'string', 'description': '标题（1–50 字）。'},
       'note': <String, Object>{'type': 'string', 'description': '备注（≤200 字）。'},
-      'dueDate': <String, Object>{'type': 'string', 'description': '到期日 YYYY-MM-DD。'},
+      'dueDate': <String, Object>{
+        'type': 'string',
+        'description': '到期日 YYYY-MM-DD；相对词（今天/明天/后天/周几）也可以，客户端换算。',
+      },
+      'dueTime': <String, Object>{
+        'type': 'string',
+        'description': '截止时刻 HH:mm（24 小时制，如 09:30 / 19:00）。给了时刻就必须同时给到期日。',
+      },
       'repeat': <String, Object>{
         'type': 'string',
         'enum': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
         'description': '重复规则，默认 none（不重复）。',
+      },
+      'reminderMode': <String, Object>{
+        'type': 'string',
+        'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
+        'description': '提醒模式：default 跟随全局默认 / offset 提前档 / atDeadline 截止时 / '
+            'custom 自定义日期时刻 / off 关闭。',
+      },
+      'reminderOffset': <String, Object>{
+        'type': 'string',
+        'enum': <String>['10m', '1h', '1d', '7d'],
+        'description': '提前档（reminderMode=offset 时必填）：10分钟 / 1小时 / 1天 / 7天。',
+      },
+      'reminderDate': <String, Object>{
+        'type': 'string',
+        'description': '自定义提醒日期 YYYY-MM-DD（reminderMode=custom 时必填）。',
+      },
+      'reminderTime': <String, Object>{
+        'type': 'string',
+        'description': '自定义提醒时刻 HH:mm（reminderMode=custom 时必填）。',
+      },
+      'reminderSound': <String, Object>{
+        'type': 'string',
+        'enum': <String>['inherit', 'silent', 'sound'],
+        'description': '单条声音覆盖：inherit 沿全局 / silent 静默 / sound 有声。默认 inherit。',
       },
     },
     'required': <String>['title'],
@@ -184,14 +267,19 @@ class TodoAddTool extends _TodoTool {
     if (note.length > 200) {
       return _fail('备注最多 200 个字，这条没加上。');
     }
-    final dueArg = asString(args['dueDate']);
-    String? dueDate;
-    if (dueArg != null && dueArg.isNotEmpty) {
-      final parsed = parseIsoDate(dueArg);
-      if (parsed == null) {
-        return _fail('到期日写法不对，要 YYYY-MM-DD 这样的真实日期。');
-      }
-      dueDate = formatIsoDate(parsed);
+    // ⚠️ D00b：日期先走客户端解析（相对词 → 设备今天换算；认不出 → 追问不落库）。
+    final dueArg = resolveDueDateArg(args, ctx);
+    if (dueArg is ArgCard) return dueArg.result;
+    final dueDate = (dueArg as ArgValue).text;
+    // ⚠️ 截止时刻需要日期（U6）：给了时刻没给到期日 → 追问一次，不猜日期。
+    final dueTime = normalizeTimeArg(args['dueTime']);
+    if (args['dueTime'] != null &&
+        (asString(args['dueTime']) ?? '').trim().isNotEmpty &&
+        dueTime == null) {
+      return _fail('时刻要写成 HH:mm（24 小时制），比如 09:30 或 19:00。');
+    }
+    if (dueTime != null && dueDate == null) {
+      return _ask('dueDate', '这条定的是「$dueTime」，到期日是哪天？提醒时刻要有到期日才排得上。');
     }
     final repeatArg = asString(args['repeat']) ?? 'none';
     if (!kTodoRepeats.contains(repeatArg)) {
@@ -200,7 +288,10 @@ class TodoAddTool extends _TodoTool {
     if (repeatArg != 'none' && dueDate == null) {
       return _ask('dueDate', '这条${todoRepeatLabel(repeatArg)}重复，从哪天开始？');
     }
-    final record = await services.todo.add(
+    final reminderArg = buildReminderArg(args);
+    if (reminderArg is ArgCard) return reminderArg.result;
+    final reminder = (reminderArg as ArgValue).reminder;
+    final outcome = await services.todo.add(
       TodoRecord(
         id: '',
         title: title,
@@ -209,8 +300,14 @@ class TodoAddTool extends _TodoTool {
         repeat: repeatArg == 'none' ? null : repeatArg,
         source: ctx.source,
         createdAt: ctx.clock().millisecondsSinceEpoch,
+        dueTime: dueTime,
+        reminder: reminder,
       ),
     );
+    return _addedCard(record: outcome, repeatArg: repeatArg);
+  }
+
+  ToolResult _addedCard({required TodoRecord record, required String repeatArg}) {
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -221,8 +318,9 @@ class TodoAddTool extends _TodoTool {
         status: ToolStatus.ok,
         fields: <CardField>[
           field('标题', record.title),
-          field('到期', record.dueDate ?? '没定日期'),
-          field('重复', todoRepeatLabel(repeatArg)),
+          field('到期', todoDueDisplay(record.dueDate, record.dueTime)),
+          field('重复', todoRepeatLabel(record.repeat ?? repeatArg)),
+          field('提醒', todoReminderLabel(record.reminder)),
           if (record.note.isNotEmpty) field('备注', record.note),
         ],
         actions: <CardAction>[
@@ -256,6 +354,120 @@ class TodoAddTool extends _TodoTool {
           reason: reason,
         ),
       );
+}
+
+/// 参数解析出口：要么带值，要么带一张**已产出**的工具卡（短路，不落库）。
+sealed class TodoArgResolution {
+  /// 构造。
+  const TodoArgResolution();
+}
+
+/// 解析成功。
+class ArgValue extends TodoArgResolution {
+  /// 构造（日期场景：null = 参数本来就没有）。
+  const ArgValue({this.text, this.reminder});
+
+  /// 解析出的 `YYYY-MM-DD`（null = 未提供）。
+  final String? text;
+
+  /// 组装好的提醒配置（null = 未提供 → 按未配置保存）。
+  final Map<String, dynamic>? reminder;
+}
+
+/// 追问 / 失败卡（调用方直接 return 这张卡）。
+class ArgCard extends TodoArgResolution {
+  /// 构造。
+  const ArgCard(this.result);
+
+  /// 已产出的卡。
+  final ToolResult result;
+}
+
+/// 到期日显示（批 9 TOOL-AC-10 修订：时刻附显）。
+String todoDueDisplay(String? dueDate, String? dueTime) {
+  final date = dueDate ?? '没定日期';
+  return dueTime == null ? date : '$date $dueTime';
+}
+
+/// 解析到期日参数（D00b：相对词客户端换算；认不出 → 追问一次，不落库）。
+TodoArgResolution resolveDueDateArg(Map<String, Object> args, ToolContext ctx) {
+  final raw = args['dueDate'];
+  final resolution = resolveDateArg(raw, ctx.todayIso());
+  switch (resolution) {
+    case DateArgAbsent():
+      return const ArgValue();
+    case DateArgResolved(:final iso):
+      return ArgValue(text: iso);
+    case DateArgUnknown(:final raw):
+      // ⚠️ 歧义阶梯：追问一次具体日期；未答不落库（CHAT-AC-38 / OV-5）。
+      return ArgCard(
+        ToolResult(
+          status: ToolStatus.needsInput,
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.todo,
+            summary: '还差一点信息',
+            statusLabel: statusLabelFor(ToolStatus.needsInput),
+            status: ToolStatus.needsInput,
+          ),
+          followUp: MissingFieldFollowUp(
+            field: 'dueDate',
+            question: '「$raw」我没法确定是哪天。说个具体日期好吗（YYYY-MM-DD，'
+                '或者说今天 / 明天 / 后天 / 周几）？没答之前这条先不记。',
+          ),
+        ),
+      );
+  }
+}
+
+/// 组装提醒配置参数（批 9 v2；命令层闭集校验的前置形状检查）。
+TodoArgResolution buildReminderArg(Map<String, Object> args) {
+  ToolResult fail(String reason) => ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '这条没能记上',
+          reason: reason,
+        ),
+      );
+
+  final mode = asString(args['reminderMode']);
+  if (mode == null || mode.isEmpty) return const ArgValue();
+  if (!todoReminderModes.contains(mode)) {
+    return ArgCard(fail('提醒模式只能是 默认 / 提前档 / 截止时 / 自定义 / 关闭。'));
+  }
+  final reminder = <String, dynamic>{'mode': mode};
+  final sound = asString(args['reminderSound']);
+  if (sound != null && sound.isNotEmpty) {
+    if (!todoReminderSounds.contains(sound)) {
+      return ArgCard(fail('提醒声音只能是 跟随全局 / 静默 / 有声。'));
+    }
+    reminder['sound'] = sound;
+  }
+  if (mode == 'offset') {
+    final offset = asString(args['reminderOffset']) ?? '';
+    if (!todoReminderOffsets.contains(offset)) {
+      return ArgCard(fail('提前档要选一个：10 分钟 / 1 小时 / 1 天 / 7 天。'));
+    }
+    reminder['offset'] = offset;
+  }
+  if (mode == 'custom') {
+    final dateArg = asString(args['reminderDate']);
+    var date = dateArg ?? '';
+    if (date.isNotEmpty) {
+      final parsed = parseIsoDate(date);
+      if (parsed == null) {
+        return ArgCard(fail('自定义提醒日期要写成真实日期（YYYY-MM-DD）。'));
+      }
+      date = formatIsoDate(parsed);
+    }
+    final time = normalizeTimeArg(args['reminderTime']);
+    if (date.isEmpty || time == null) {
+      return ArgCard(fail('自定义提醒要有日期和时刻（YYYY-MM-DD + HH:mm）。'));
+    }
+    reminder['customAt'] = <String, dynamic>{'dateKey': date, 'time': time};
+  }
+  return ArgValue(reminder: reminder);
 }
 
 /// `todo.query` —— 查询待办。
@@ -341,14 +553,15 @@ class TodoQueryTool extends _TodoTool {
   }
 }
 
-/// `todo.update` —— 修改未完成待办。
+/// `todo.update` —— 修改未完成待办（批 9：含时刻 / 提醒参数）。
 class TodoUpdateTool extends _TodoTool {
   /// 构造工具。
   const TodoUpdateTool()
       : super(
           id: 'todo.update',
-          description: '修改一条未完成的待办（标题 / 备注 / 到期日 / 重复）。'
-              '已完成的待办不可编辑，只能取消完成。',
+          description: '修改一条未完成的待办（标题 / 备注 / 到期日 / 截止时刻 / 重复 / '
+              '提醒设置）。到期日支持相对词（今天/明天/后天/周几）。已完成的待办不可'
+              '编辑，只能取消完成。改了到期日或时刻会按新截止重算提醒资格。',
           jsonSchema: _schema,
           isWrite: true,
         );
@@ -360,11 +573,41 @@ class TodoUpdateTool extends _TodoTool {
       'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
       'title': <String, Object>{'type': 'string', 'description': '新标题。'},
       'note': <String, Object>{'type': 'string', 'description': '新备注。'},
-      'dueDate': <String, Object>{'type': 'string', 'description': '新到期日 YYYY-MM-DD。'},
+      'dueDate': <String, Object>{
+        'type': 'string',
+        'description': '新到期日 YYYY-MM-DD（相对词也可以，客户端换算）。',
+      },
+      'dueTime': <String, Object>{
+        'type': 'string',
+        'description': '新截止时刻 HH:mm。给了时刻就必须同时有到期日。',
+      },
       'repeat': <String, Object>{
         'type': 'string',
         'enum': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
         'description': '新重复规则。',
+      },
+      'reminderMode': <String, Object>{
+        'type': 'string',
+        'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
+        'description': '提醒模式（只改提醒不动截止时，提醒次数不增加）。',
+      },
+      'reminderOffset': <String, Object>{
+        'type': 'string',
+        'enum': <String>['10m', '1h', '1d', '7d'],
+        'description': '提前档（reminderMode=offset 时必填）。',
+      },
+      'reminderDate': <String, Object>{
+        'type': 'string',
+        'description': '自定义提醒日期 YYYY-MM-DD（reminderMode=custom 时必填）。',
+      },
+      'reminderTime': <String, Object>{
+        'type': 'string',
+        'description': '自定义提醒时刻 HH:mm（reminderMode=custom 时必填）。',
+      },
+      'reminderSound': <String, Object>{
+        'type': 'string',
+        'enum': <String>['inherit', 'silent', 'sound'],
+        'description': '单条声音覆盖。',
       },
     },
   };
@@ -426,20 +669,44 @@ class TodoUpdateTool extends _TodoTool {
       }
       updated = updated.copyWith(note: note.trim());
     }
-    final dueArg = asString(args['dueDate']);
-    if (dueArg != null && dueArg.isNotEmpty) {
-      final parsed = parseIsoDate(dueArg);
-      if (parsed == null) {
-        return ToolResult(
-          status: ToolStatus.failed,
-          card: failureCard(
-            module: CardModule.todo,
-            summary: '这条没改上',
-            reason: '到期日写法不对，要 YYYY-MM-DD 这样的真实日期。',
-          ),
-        );
-      }
-      updated = updated.copyWith(dueDate: formatIsoDate(parsed));
+    // ⚠️ D00b：相对词客户端换算；认不出 → 追问一次，不改库。
+    final dueArg = resolveDueDateArg(args, ctx);
+    if (dueArg is ArgCard) return dueArg.result;
+    final resolvedDue = (dueArg as ArgValue).text;
+    if (resolvedDue != null && resolvedDue.isNotEmpty) {
+      updated = updated.copyWith(dueDate: resolvedDue);
+    }
+    final dueTime = normalizeTimeArg(args['dueTime']);
+    if (args['dueTime'] != null &&
+        (asString(args['dueTime']) ?? '').trim().isNotEmpty &&
+        dueTime == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '这条没改上',
+          reason: '时刻要写成 HH:mm（24 小时制），比如 09:30 或 19:00。',
+        ),
+      );
+    }
+    if (dueTime != null && updated.dueDate == null) {
+      return ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.todo,
+          summary: '还差一点信息',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: MissingFieldFollowUp(
+          field: 'dueDate',
+          question: '这条定的是「$dueTime」，到期日是哪天？提醒时刻要有到期日才排得上。',
+        ),
+      );
+    }
+    if (dueTime != null) {
+      updated = updated.copyWith(dueTime: dueTime);
     }
     final repeatArg = asString(args['repeat']);
     if (repeatArg != null) {
@@ -454,6 +721,28 @@ class TodoUpdateTool extends _TodoTool {
         );
       }
       updated = updated.copyWith(repeat: repeatArg == 'none' ? null : repeatArg);
+      if (repeatArg != 'none' && updated.dueDate == null) {
+        return ToolResult(
+          status: ToolStatus.needsInput,
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.todo,
+            summary: '还差一点信息',
+            statusLabel: statusLabelFor(ToolStatus.needsInput),
+            status: ToolStatus.needsInput,
+          ),
+          followUp: MissingFieldFollowUp(
+            field: 'dueDate',
+            question: '这条${todoRepeatLabel(repeatArg)}重复，从哪天开始？',
+          ),
+        );
+      }
+    }
+    final reminderArg = buildReminderArg(args);
+    if (reminderArg is ArgCard) return reminderArg.result;
+    final reminder = (reminderArg as ArgValue).reminder;
+    if (reminder != null) {
+      updated = updated.copyWith(reminder: reminder);
     }
     final saved = await services.todo.update(updated);
     return ToolResult(
@@ -467,8 +756,9 @@ class TodoUpdateTool extends _TodoTool {
         edited: true,
         fields: <CardField>[
           field('标题', saved.title),
-          field('到期', saved.dueDate ?? '没定日期'),
+          field('到期', todoDueDisplay(saved.dueDate, saved.dueTime)),
           field('重复', todoRepeatLabel(saved.repeat ?? 'none')),
+          field('提醒', todoReminderLabel(saved.reminder)),
           if (saved.note.isNotEmpty) field('备注', saved.note),
         ],
         actions: <CardAction>[

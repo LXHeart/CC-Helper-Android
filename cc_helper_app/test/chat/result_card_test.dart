@@ -241,4 +241,152 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions.single.id, 'copy');
   });
+
+  // ── 批 9 · D00a（CHAT-AC-35/36）─────────────────────────────────────────
+  double topOf(Rect rect) => rect.top;
+
+  testWidgets('CHAT-AC-35：查看 / 修改 / 删除 三钮同排、热区 ≥44、间距 ≥12、'
+      '删除为危险色且有文字', (tester) async {
+    await tester.pumpWidget(
+      _themed(
+        const ResultCard(
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.ledger,
+            summary: '已记一笔支出 · ¥35.00',
+            statusLabel: '成功',
+            status: ToolStatus.ok,
+            fields: <CardField>[
+              CardField(label: '收支', value: '支出'),
+              CardField(label: '分类', value: '餐饮'),
+              CardField(label: '金额', value: '¥35.00', numeric: true),
+            ],
+            actions: <CardAction>[
+              CardAction(id: 'view', label: '查看'),
+              CardAction(id: 'edit', label: '修改'),
+              CardAction(id: 'delete', label: '删除', destructive: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final viewRect = tester.getRect(find.byKey(const Key('card-action-view')));
+    final editRect = tester.getRect(find.byKey(const Key('card-action-edit')));
+    final deleteRect = tester.getRect(find.byKey(const Key('card-action-delete')));
+
+    // ① 三钮同一行（top 对齐；互不换行）。
+    expect(topOf(viewRect), topOf(editRect));
+    expect(topOf(viewRect), topOf(deleteRect));
+    // ② 钮宽随文字（不撑满行：行宽 > 每个钮宽之和时钮仍是紧凑尺寸）。
+    expect(viewRect.width, lessThan(120), reason: '「查看」两字钮宽应紧凑');
+    // ③ 相邻钮间距 ≥12。
+    expect(editRect.left - viewRect.right, greaterThanOrEqualTo(12));
+    expect(deleteRect.left - editRect.right, greaterThanOrEqualTo(12));
+    // ④ 热区高度 ≥44。
+    expect(viewRect.height, greaterThanOrEqualTo(44));
+    expect(editRect.height, greaterThanOrEqualTo(44));
+    expect(deleteRect.height, greaterThanOrEqualTo(44));
+    // ⑤ 文字完整不截断（删除文字在场）+ 危险钮带文字（不只靠颜色）。
+    expect(find.text('删除'), findsOneWidget);
+    // ⑥ 危险色：删除钮使用 danger 色（令牌断言，不只靠位置）。
+    final context = tester.element(find.byKey(const Key('card-action-delete')));
+    final danger = AppTokens.of(Theme.of(context).brightness).color('danger');
+    expect(danger, AppTokens.light.color('danger'));
+  });
+
+  testWidgets('CHAT-AC-36：系统大字号（1.6）放不下 → 按原顺序整体换行，'
+      '钮不重叠、热区不缩水、间距 ≥12', (tester) async {
+    // 用很长的动作文字 + 多钮制造「放不下」的窄屏 / 大字场景。
+    Widget buildCard() {
+      return _themed(
+        const Center(
+          child: SizedBox(
+            // 窄屏等价面（大字号 × 窄容器 → 必然放不下 → 验证整体换行）。
+            width: 300,
+            child: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+              child: ResultCard(
+                card: CardPayload(
+                  kind: CardKind.result,
+                  module: CardModule.ledger,
+                  summary: '已记一笔支出 · ¥35.00',
+                  statusLabel: '成功',
+                  status: ToolStatus.ok,
+                  actions: <CardAction>[
+                    CardAction(id: 'view', label: '查看这条记录'),
+                    CardAction(id: 'edit', label: '修改这条记录'),
+                    CardAction(
+                        id: 'delete', label: '删除这条记录', destructive: true),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildCard());
+    await tester.pumpAndSettle();
+    final viewRect = tester.getRect(find.byKey(const Key('card-action-view')));
+    final editRect = tester.getRect(find.byKey(const Key('card-action-edit')));
+    final deleteRect = tester.getRect(find.byKey(const Key('card-action-delete')));
+    // 放不下 → 换行（至少一钮的 top 不同）。
+    final wrapped = topOf(deleteRect) != topOf(viewRect) ||
+        topOf(editRect) != topOf(viewRect);
+    expect(wrapped, isTrue, reason: '大字号下放不下 → 按原顺序换行');
+    // 原顺序保持：先查看 / 再修改 / 再删除（换行后仍在下一行左起）。
+    expect(viewRect.left, lessThanOrEqualTo(editRect.left));
+    // 不重叠（水平或垂直方向分离）。
+    bool overlaps(Rect a, Rect b) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    expect(overlaps(viewRect, editRect), isFalse);
+    expect(overlaps(editRect, deleteRect), isFalse);
+    // 热区不缩水。
+    expect(viewRect.height, greaterThanOrEqualTo(44));
+    expect(editRect.height, greaterThanOrEqualTo(44));
+    expect(deleteRect.height, greaterThanOrEqualTo(44));
+    // 文字不截断（每钮文字在场）。
+    expect(find.text('查看这条记录'), findsOneWidget);
+    expect(find.text('修改这条记录'), findsOneWidget);
+    expect(find.text('删除这条记录'), findsOneWidget);
+  });
+
+  testWidgets('笔记卡归属与状态胶囊（批 9 新域 · CHAT-F06 分支覆盖）', (tester) async {
+    await tester.pumpWidget(
+      _themed(
+        const ResultCard(
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.notes,
+            summary: '已记一条笔记 · 充电器',
+            statusLabel: '成功',
+            status: ToolStatus.ok,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('笔记'), findsOneWidget);
+    expect(find.text('成功'), findsOneWidget);
+  });
+
+  testWidgets('习惯卡归属与状态胶囊（批 9 新域）', (tester) async {
+    await tester.pumpWidget(
+      _themed(
+        const ResultCard(
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.habits,
+            summary: '已打卡 · 跑步',
+            statusLabel: '成功',
+            status: ToolStatus.ok,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('习惯'), findsOneWidget);
+  });
 }

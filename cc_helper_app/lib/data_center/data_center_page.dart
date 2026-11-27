@@ -1,11 +1,14 @@
 // ============================================================================
-// data_center/data_center_page.dart —— 数据中心首页（**四模块入口**）
+// data_center/data_center_page.dart —— 数据中心首页（**六模块入口**）
 // ----------------------------------------------------------------------------
-// 依据：docs/android/requirements/aux-ui.md §3（首页结构 = 四模块入口；AD-012 ⑤）
-//       + docs/design/design-spec.md §4.1（首页结构与导航）
+// 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
+//         （六类本地管理；首页六入口，AD-019 扩自旧四入口 · AUX-AC-20）
+//       + docs/design/design-spec.md §4.1（首页结构：按「物品 / 记账 / 待办 /
+//         体重 / 笔记 / 习惯」排列，每行图标 40dp＋名称＋说明＋真实计数）
 //
 // 【口径】
-//   · 行尾是**真实计数**；读取失败显示「读取失败」小字（**不造数**）；
+//   · 行尾是**真实计数**；读取失败显示「读取失败」小字（**不造数**；
+//     单域读取失败只该入口标失败，不阻塞其它域 AUX-AC-10）；
 //   · 入口固定可达（对话顶栏图标 → 首页）；结果卡片「查看」可深链到列表页。
 // ============================================================================
 
@@ -47,7 +50,7 @@ class DataCenterPage extends ConsumerWidget {
             }
             return _buildEntries(context, tokens, read.value!);
           },
-          loading: () => const DataCenterSkeleton(rows: 4),
+          loading: () => const DataCenterSkeleton(rows: 6),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
             message: '数据中心读取失败',
             // ⚠️ **框架级异常**（非业务失败态）→ 保持**纯 invalidate**（不重读盘）。

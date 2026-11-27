@@ -220,6 +220,9 @@ void main() {
 
   group('待办仓储', () {
     test('新增 → 完成（重复生成下一条）→ 撤销（连带回滚下一条）', () async {
+      // ⚠️ **受控时钟**：重复下一条的到期日按「提交时今天」顺推（L1 确定性
+      //   规则）——本用例断言冻结在 2026-11-26，真实日历翻天后暴露（S3 修复）。
+      coreNow = () => DateTime(2026, 11, 26, 9);
       final created = await services.todo.add(const TodoRecord(
         id: '',
         title: '交周报',

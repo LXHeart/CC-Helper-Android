@@ -53,6 +53,7 @@ class ChatEntry {
     this.reason,
     this.card,
     this.source = RecordSource.manual,
+    this.notesDerived = false,
   });
 
   /// 条目 id。
@@ -84,6 +85,12 @@ class ChatEntry {
   /// 语音链路由批 5 接 UI，本批留标记通路）。
   final RecordSource source;
 
+  /// 是否为「按笔记生成」的**派生回复**（批 9 S7 · AD-024）。
+  ///
+  /// ⚠️ 只影响**请求组装**（未授权轮裁剪为占位说明，Q3 推荐口径）；界面呈现
+  ///   与历史回看完全不变。持久化面 = `ChatHistoryEntry.notesDerived`。
+  final bool notesDerived;
+
   /// 复制一份并替换给定字段。
   ChatEntry copyWith({
     String? text,
@@ -92,6 +99,7 @@ class ChatEntry {
     String? reason,
     CardPayload? card,
     RecordSource? source,
+    bool? notesDerived,
   }) {
     return ChatEntry(
       id: id,
@@ -103,6 +111,7 @@ class ChatEntry {
       reason: reason ?? this.reason,
       card: card ?? this.card,
       source: source ?? this.source,
+      notesDerived: notesDerived ?? this.notesDerived,
     );
   }
 }

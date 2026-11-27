@@ -1,0 +1,3 @@
+00:37 +1090: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/widgets/widget_projection_test.dart: B5 密钥文件哨兵（投影链路永不读密钥；AF-3 呼应） 盘上存着密钥明文 → 投影 JSON 不含哨兵串
+00:37 +1091: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/widgets/widget_projection_test.dart: B6 深链目标解析（WDG-AC-08 点击契约的解析面） 模块键与「模块:行id」两种形态都能解析到数据中心模块
+00:37 +1092: All tests passed!

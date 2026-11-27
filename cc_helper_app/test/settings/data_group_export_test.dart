@@ -7,7 +7,7 @@
 //
 // 【覆盖】
 //   S1 导出行点开 → **通道选择**（底部 sheet）列出三个通道；
-//   S2 选「复制到剪贴板」→ 剪贴板拿到 12 键 JSON + 就地提示（成功）；
+//   S2 选「复制到剪贴板」→ 剪贴板拿到 14 键 JSON（批 9 §2.6）+ 就地提示（成功）；
 //   S3 通道失败 → **就地失败提示**（**不假报成功**）；
 //   S4 **取消选通道 → 什么都不改**（不落任何东西）。
 // ============================================================================
@@ -139,7 +139,7 @@ void main() {
 
       expect(copied, isNotNull);
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 12, reason: '**12 键**');
+      expect(payload.keys.length, 14, reason: '**14 键**（批 9 §2.6：12 键 + notes + habits）');
       expect(find.textContaining('已导出备份'), findsOneWidget);
       expect(find.textContaining('剪贴板'), findsOneWidget);
     });

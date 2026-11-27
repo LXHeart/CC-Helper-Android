@@ -133,11 +133,124 @@ void main() {
 
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
-    expect(schemas.length, 37);
+    // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49（工程设计 §2.6）。
+    expect(schemas.length, 49);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
     // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);
     expect(schemas.any((s) => s.id == 'kit.kinship'), isTrue);
+    // ⚠️ 批 9 新域：notes.* / habit.* 进 LLM 请求面。
+    expect(schemas.any((s) => s.id == 'notes.add'), isTrue);
+    expect(schemas.any((s) => s.id == 'habit.check_in'), isTrue);
     expect(schemas.first.jsonSchema['type'], 'object');
+  });
+
+  test('AD-023 精简卡：同轮 lunar + 写工具 → lunar 卡精简为「原句 + 解析日期」', () async {
+    final cards = <CardPayload>[];
+    const request = LlmRequest(
+      model: 'm',
+      messages: <ChatMessage>[
+        ChatMessage(role: 'user', content: '提醒我明天领外卖'),
+      ],
+    );
+    await loop.runToolRound(
+      messageId: 'm-lunar-1',
+      request: request,
+      calls: <ToolCallRequest>[
+        const ToolCallRequest(
+          callId: 'c1',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-23'},
+          rawArgs: '{"date":"2026-11-23"}',
+        ),
+        const ToolCallRequest(
+          callId: 'c2',
+          toolId: 'todo.add',
+          args: <String, Object>{'title': '领外卖', 'dueDate': '明天'},
+          rawArgs: '{"title":"领外卖","dueDate":"明天"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards.length, 2);
+    final lunarCard = cards.first;
+    expect(lunarCard.module, CardModule.kit, reason: '保留模块归属');
+    expect(lunarCard.statusLabel, isNotEmpty, reason: '保留状态胶囊');
+    final labels = lunarCard.fields.map((f) => f.label).toList();
+    expect(labels, contains('原句'), reason: 'U2：精简卡含原句');
+    expect(labels, contains('解析出的日期'));
+    expect(
+      lunarCard.fields.firstWhere((f) => f.label == '解析出的日期').value,
+      '2026-11-23',
+    );
+    expect(labels, isNot(contains('农历')), reason: '不再展示全字段（农历）');
+    expect(labels, isNot(contains('干支')));
+    expect(labels, isNot(contains('生肖')));
+  });
+
+  test('AD-023：显式问农历（无写工具伴随）→ 仍出全字段卡（TOOL-AC-20 不变）', () async {
+    final cards = <CardPayload>[];
+    const request = LlmRequest(
+      model: 'm',
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '明天农历几号')],
+    );
+    await loop.runToolRound(
+      messageId: 'm-lunar-2',
+      request: request,
+      calls: <ToolCallRequest>[
+        const ToolCallRequest(
+          callId: 'c1',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-23'},
+          rawArgs: '{"date":"2026-11-23"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards.length, 1);
+    final labels = cards.first.fields.map((f) => f.label).toList();
+    expect(labels, contains('农历'), reason: '全字段卡保留');
+    expect(labels, contains('公历'));
+  });
+
+  test('AD-024 countOnly 回填：notes.query 结果回填只带 status + matchedCount', () {
+    final encoded = AgentLoop.encodeToolResult(
+      const ToolResult(
+        status: ToolStatus.ok,
+        card: CardPayload(
+          kind: CardKind.query,
+          module: CardModule.notes,
+          summary: '找到 2 条笔记',
+          statusLabel: '成功',
+        ),
+        data: <String, Object>{'module': 'notes', 'count': 2},
+        toolId: 'notes.query',
+        outboundPolicy: kOutboundPolicyCountOnly,
+      ),
+    );
+    final decoded = jsonDecode(encoded) as Map<String, Object?>;
+    expect(decoded.containsKey('summary'), isFalse, reason: '不带卡片摘要（可能含标题）');
+    expect(decoded.containsKey('fields'), isFalse, reason: '不带字段（可能含正文首行）');
+    expect(decoded['matchedCount'], 2);
+    expect(decoded['status'], 'ok');
+  });
+
+  test('AD-024 默认 full 回填不受影响（既有口径）', () {
+    final encoded = AgentLoop.encodeToolResult(
+      const ToolResult(
+        status: ToolStatus.ok,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.ledger,
+          summary: '已记一笔支出 · ¥35.00',
+          statusLabel: '成功',
+        ),
+        toolId: 'ledger.add',
+      ),
+    );
+    final decoded = jsonDecode(encoded) as Map<String, Object?>;
+    expect(decoded['summary'], contains('¥35.00'));
   });
 }

@@ -3,22 +3,27 @@
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-tools.md §3~§7（工具全表）+ §1（首期范围）
 //       + docs/android/architecture/development-plan.md §3 C-6
+//       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项；工程设计 §2.6）
 //
 // 【覆盖】
-//   · 全量注册（expiry 11 / ledger 6 / todo 6 / weight 6 / kit 8 = 37）；
-//   · **kit.lunar / kit.kinship 在册**（批 8 补齐：kit 纯计算八族纳入首期，
-//     AD-009 定格；TOOL-AC-20 随之纳入验收）；
-//   · **既有 35 个 id 一个不多一个不少**（补齐只增不改）；
+//   · 全量注册（expiry 11 / ledger 6 / todo 6 / weight 6 / kit 8 /
+//     notes 5 / habit 7 = **49**）；
+//   · **kit.lunar / kit.kinship 在册**（批 8 补齐：TOOL-AC-20）；
+//   · **批 9 只增不改**：既有 37 个 id 一个不多一个不少，新增恰为 12 个
+//     notes.*/habit.*（§2.6「37 项 → +12 = 49 项」）；
 //   · 每项工具有可用的 description + jsonSchema（参数校验的输入面）；
-//   · 写类工具的 businessKey 口径（同一条业务 → 同一个键）。
+//   · 写类工具的 businessKey 口径（同一条业务 → 同一个键）；
+//   · **outboundPolicy**（批 9 AD-024 占位）：notes.query = countOnly，
+//     其余全部默认 full（S7 OutboundGuard 的注册面输入）。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/json_utils.dart';
+import 'package:cc_helper_app/agent/tool_registry.dart';
 import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 批 8 补齐**之前**已注册的 35 个 id（**只增不改**：补齐后必须逐个仍在册）。
-const List<String> _idsBeforeBatch8 = <String>[
+/// 批 8 结束时已注册的 37 个 id（**只增不改**：批 9 扩域后必须逐个仍在册）。
+const List<String> _idsBeforeBatch9 = <String>[
   // expiry（11）
   'expiry.query', 'expiry.add', 'expiry.update', 'expiry.delete',
   'expiry.ack', 'expiry.restore', 'expiry.handle', 'expiry.stats',
@@ -32,37 +37,32 @@ const List<String> _idsBeforeBatch8 = <String>[
   // weight（6）
   'weight.query', 'weight.add', 'weight.update', 'weight.delete',
   'weight.stats', 'weight.settings',
-  // kit（6）
+  // kit（8）
   'kit.convert', 'kit.datediff', 'kit.bmi', 'kit.random_pick',
-  'kit.finance', 'kit.text',
+  'kit.finance', 'kit.text', 'kit.lunar', 'kit.kinship',
+];
+
+/// 批 9 新增的 12 个 id（需求稿 §6.4 / §7.4 工具表）。
+const List<String> _idsAddedInBatch9 = <String>[
+  // notes（5）
+  'notes.add', 'notes.append', 'notes.query', 'notes.update', 'notes.delete',
+  // habit（7）
+  'habit.add', 'habit.check_in', 'habit.uncheck', 'habit.query',
+  'habit.stats', 'habit.update', 'habit.delete',
 ];
 
 void main() {
   group('工具注册表', () {
-    test('全量注册 37 项工具（agent-tools §3~§7；批 8 补齐 lunar + kinship）', () {
+    test('全量注册 49 项工具（批 9 扩域：+notes 5 / +habit 7；工程设计 §2.6）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 37);
+      expect(registry.tools.length, 49);
     });
 
-    test('五个模块的工具族齐备', () {
+    test('七个模块的工具族齐备', () {
       final ids = registeredToolIds().toSet();
       const expected = <String>[
-        // expiry（11）
-        'expiry.query', 'expiry.add', 'expiry.update', 'expiry.delete',
-        'expiry.ack', 'expiry.restore', 'expiry.handle', 'expiry.stats',
-        'expiry.category.add', 'expiry.category.rename', 'expiry.category.delete',
-        // ledger（6）
-        'ledger.query', 'ledger.add', 'ledger.update', 'ledger.delete',
-        'ledger.stats', 'ledger.clear',
-        // todo（6）
-        'todo.query', 'todo.add', 'todo.update', 'todo.complete',
-        'todo.undo', 'todo.clear_completed',
-        // weight（6）
-        'weight.query', 'weight.add', 'weight.update', 'weight.delete',
-        'weight.stats', 'weight.settings',
-        // kit（8）
-        'kit.convert', 'kit.datediff', 'kit.bmi', 'kit.random_pick',
-        'kit.finance', 'kit.text', 'kit.lunar', 'kit.kinship',
+        ..._idsBeforeBatch9,
+        ..._idsAddedInBatch9,
       ];
       for (final id in expected) {
         expect(ids.contains(id), isTrue, reason: '应注册 $id');
@@ -75,14 +75,14 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 8 补齐**只增不改**：既有 35 个 id 一个不少、一个不多', () {
+    test('批 9 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为 12 个 notes/habit', () {
       final ids = registeredToolIds().toSet();
-      final missing = _idsBeforeBatch8.where((String id) => !ids.contains(id)).toList();
+      final missing = _idsBeforeBatch9.where((String id) => !ids.contains(id)).toList();
       expect(missing, isEmpty, reason: '既有工具被误删：$missing');
       expect(
-        ids.difference(_idsBeforeBatch8.toSet()),
-        <String>{'kit.lunar', 'kit.kinship'},
-        reason: '本批只允许新增 lunar / kinship 两个 id',
+        ids.difference(_idsBeforeBatch9.toSet()),
+        _idsAddedInBatch9.toSet(),
+        reason: '批 9 只允许新增 notes.* / habit.* 共 12 个 id',
       );
     });
 
@@ -161,6 +161,28 @@ void main() {
         askable: <String>{'amount'},
       );
       expect(result.isValid, isTrue, reason: '缺的是「可追问一次」的字段 → 交给工具追问');
+    });
+
+    test('outboundPolicy（AD-024 占位）：notes.query = countOnly，其余默认 full', () {
+      final registry = buildDefaultToolRegistry();
+      expect(registry.byId('notes.query')!.outboundPolicy, kOutboundPolicyCountOnly,
+          reason: '本机检索的回填最小集（只回命中数量，不含标题 / 正文）');
+      for (final spec in registry.tools) {
+        if (spec.id == 'notes.query') continue;
+        expect(spec.outboundPolicy, kOutboundPolicyFull,
+            reason: '${spec.id} 应保持默认全量回填');
+      }
+    });
+
+    test('批 9 v2：todo.add / todo.update schema 带时刻与提醒参数（AD-018）', () {
+      final registry = buildDefaultToolRegistry();
+      for (final id in <String>['todo.add', 'todo.update']) {
+        final props = registry.byId(id)!.jsonSchema['properties']! as Map<Object?, Object?>;
+        expect(props.containsKey('dueTime'), isTrue, reason: '$id 应有截止时刻参数');
+        expect(props.containsKey('reminderMode'), isTrue, reason: '$id 应有提醒模式参数');
+        expect(props.containsKey('reminderOffset'), isTrue, reason: '$id 应有提前档参数');
+        expect(props.containsKey('reminderSound'), isTrue, reason: '$id 应有单条声音参数');
+      }
     });
   });
 }

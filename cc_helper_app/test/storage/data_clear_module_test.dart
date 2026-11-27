@@ -285,10 +285,12 @@ void main() {
 
     test('`ModuleKey` 是**唯一**的清空域枚举（没有第二套 `ClearScope`）', () async {
       // ⚠️ 编译期断言：一旦有人再加回 `ClearScope`，这里会立刻红。
-      expect(ModuleKey.values.length, 4);
+      // ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：四值 → **六值**
+      //   （+ `notes` / `habits`；习惯清空含全部打卡）。名称顺序即契约。
+      expect(ModuleKey.values.length, 6);
       expect(
         ModuleKey.values.map((ModuleKey m) => m.name).toList(),
-        <String>['ledger', 'completedTodos', 'items', 'weights'],
+        <String>['ledger', 'completedTodos', 'items', 'weights', 'notes', 'habits'],
       );
     });
   });

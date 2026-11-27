@@ -29,6 +29,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/commands/habit_commands.dart';
+import '../agent/commands/notes_commands.dart';
+import '../agent/commands/todo_commands.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
@@ -36,9 +39,11 @@ import '../agent/persisted_data.dart';
 import '../agent/tools/ledger_tools.dart';
 import '../chat/chat_controller.dart';
 import '../core_logic/core/core.dart';
+import '../core_logic/habit/habit.dart' as habit_fn;
 import '../core_logic/weight/weight.dart';
 import '../settings/settings_models.dart';
 import '../storage/change_signal.dart';
+import '../storage/envelope.dart';
 import '../storage/storage_service.dart';
 import 'data_center_models.dart';
 
@@ -190,6 +195,40 @@ final NotifierProvider<DataCenterRevisionNotifier, int> weightRevisionProvider =
     NotifierProvider<DataCenterRevisionNotifier, int>(
   () => DataCenterRevisionNotifier(StorageChangeScope.weight),
 );
+
+/// 笔记域的读侧版本（批 9 · S3；独立键，写成功由 storage 层发信号）。
+final NotifierProvider<DataCenterRevisionNotifier, int> notesRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.notes),
+);
+
+/// 习惯域的读侧版本（批 9 · S3；独立键含打卡，写成功由 storage 层发信号）。
+final NotifierProvider<DataCenterRevisionNotifier, int> habitsRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.habits),
+);
+
+// ── 批 9 · S3 权威写入口（§2.4：数据中心与对话工具只调命令层） ──────────────
+
+/// 笔记域命令层 Provider（与对话工具同一条命令层、同一套校验）。
+final Provider<NotesCommands> notesCommandsProvider = Provider<NotesCommands>((
+  Ref ref,
+) {
+  return NotesCommands(ref.read(storageSessionProvider).service.notesStore);
+});
+
+/// 习惯域命令层 Provider。
+final Provider<HabitsCommands> habitsCommandsProvider = Provider<HabitsCommands>((
+  Ref ref,
+) {
+  return HabitsCommands(ref.read(storageSessionProvider).service.habitsStore);
+});
+
+/// todo 域命令层 Provider（新增 / 编辑 / 完成 / 撤销 / 删除统一走这里；
+/// S2 移交裁量：complete / undo 也走 [TodoCommands]，与聊天路径同因失败）。
+final Provider<TodoCommands> todoCommandsProvider = Provider<TodoCommands>((Ref ref) {
+  return TodoCommands(ref.read(storageSessionProvider).service.todoStore);
+});
 
 /// 物品筛选条件。
 class ExpiryFilter {
@@ -354,7 +393,7 @@ final FutureProvider<DataCenterRead<LedgerListData>> ledgerListProvider =
       LedgerListData(records: all, months: sortedMonths),
     );
   } on Object {
-    return const DataCenterRead<LedgerListData>.failed('账目读取失败');
+    return const DataCenterRead<LedgerListData>.failed('记账读取失败');
   }
 });
 
@@ -430,6 +469,179 @@ final FutureProvider<DataCenterRead<String>> weightDisplayUnitProvider =
   }
 });
 
+// ── 批 9 · S3：笔记 / 习惯读侧（独立键；**失败不伪装空库**） ────────────────
+
+/// 笔记列表（更新时间倒序、id 稳定打平；§4.5 / 需求稿 §6.4 候选口径）。
+///
+/// ⚠️ **不调 [ensureReadable]**：笔记是独立键，主信封损坏不影响它
+///   （独立键隔离是批 9 的设计目的）；读侧失败以 [NotesStore.loadState]
+///   的五态为准（NOTE-AC-05：损坏 → 失败态，不伪装空库）。
+final FutureProvider<DataCenterRead<List<Note>>> notesListProvider =
+    FutureProvider<DataCenterRead<List<Note>>>((Ref ref) async {
+  ref.watch(notesRevisionProvider);
+  final session = ref.read(storageSessionProvider);
+  await session.ensureLoaded();
+  try {
+    final state = await ref.watch(notesCommandsProvider).store.loadState();
+    if (NotesStore.isReadError(state.state)) {
+      return const DataCenterRead<List<Note>>.failed('笔记读取失败');
+    }
+    final notes = List<Note>.of(state.notes)
+      ..sort((Note a, Note b) {
+        final byTime = b.updatedAt.compareTo(a.updatedAt);
+        if (byTime != 0) return byTime;
+        return a.id.compareTo(b.id);
+      });
+    return DataCenterRead<List<Note>>.data(notes);
+  } on Object {
+    return const DataCenterRead<List<Note>>.failed('笔记读取失败');
+  }
+});
+
+/// 习惯读侧结果（习惯 + 打卡 + 今天键；连续 / 日历在视图层用纯函数现算）。
+class HabitsListData {
+  /// 构造习惯读侧结果。
+  const HabitsListData({
+    required this.habits,
+    required this.checkins,
+    required this.todayKey,
+  });
+
+  /// 习惯列表（创建顺序）。
+  final List<Habit> habits;
+
+  /// 全部打卡记录。
+  final List<CheckIn> checkins;
+
+  /// 设备本地今天（`YYYY-MM-DD`；打卡 / 连续的唯一「今天」）。
+  final String todayKey;
+}
+
+/// 习惯列表（含打卡；HABIT-AC-06：损坏 → 失败态，不伪装空库）。
+final FutureProvider<DataCenterRead<HabitsListData>> habitsListProvider =
+    FutureProvider<DataCenterRead<HabitsListData>>((Ref ref) async {
+  ref.watch(habitsRevisionProvider);
+  final session = ref.read(storageSessionProvider);
+  await session.ensureLoaded();
+  try {
+    final state = await ref.watch(habitsCommandsProvider).store.loadState();
+    if (HabitsStore.isReadError(state.state)) {
+      return const DataCenterRead<HabitsListData>.failed('习惯读取失败');
+    }
+    return DataCenterRead<HabitsListData>.data(
+      HabitsListData(
+        habits: state.habits,
+        checkins: state.checkins,
+        todayKey: habitTodayKey(),
+      ),
+    );
+  } on Object {
+    return const DataCenterRead<HabitsListData>.failed('习惯读取失败');
+  }
+});
+
+/// 笔记的展示标题（**空显式标题 → 派生 = 正文首行**，不落库；U3 / NOTE-AC-06）。
+String noteDisplayTitle(Note note) {
+  final title = note.title;
+  if (title != null && title.trim().isNotEmpty) return title;
+  final body = note.body;
+  final firstLine = body.isEmpty ? '' : body.split('\n').first;
+  final trimmed = firstLine.trim();
+  return trimmed.isEmpty ? '（无标题）' : trimmed;
+}
+
+/// 笔记列表行。
+DataCenterRow noteRow(Note note) {
+  return DataCenterRow(
+    id: note.id,
+    title: noteDisplayTitle(note),
+    subtitle: '更新于 ${_millisLabel(note.updatedAt)}',
+    value: note.source == 'voice' ? '语音' : null,
+  );
+}
+
+/// 习惯列表行（今天状态 + 当前连续；复用 `habit.dart` 纯函数，不另算第二套）。
+DataCenterRow habitRow(Habit habit, List<CheckIn> checkins, String todayKey) {
+  final record = <String, dynamic>{
+    'id': habit.id,
+    'name': habit.name,
+    'createdAtLocalDay': habit.createdAtLocalDay,
+  };
+  final rawCheckins = checkins
+      .map((CheckIn c) => <String, dynamic>{
+            'habitId': c.habitId,
+            'dateKey': c.dateKey,
+          })
+      .toList();
+  final streak = habit_fn.habitStreak(record, rawCheckins, todayKey);
+  final checkedToday = habit_fn.habitHasCheckedOn(record, rawCheckins, todayKey);
+  return DataCenterRow(
+    id: habit.id,
+    title: habit.name,
+    subtitle:
+        '${checkedToday ? '今天已打卡' : '今天未打卡'} · 当前连续 $streak 天',
+    value: checkedToday ? '已打卡' : '未打卡',
+    groupLabel: null,
+  );
+}
+
+/// 毫秒 → `YYYY-MM-DD HH:mm`（列表 / 详情共用）。
+String _millisLabel(int millis) {
+  final at = DateTime.fromMillisecondsSinceEpoch(millis);
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${at.year.toString().padLeft(4, '0')}-'
+      '${two(at.month)}-${two(at.day)} ${two(at.hour)}:${two(at.minute)}';
+}
+
+/// 待办的提醒配置 → 可读标签（**null ≠ off 分开**；U16 / design-spec §4.7）。
+String reminderLabel(Map<String, dynamic>? reminder) {
+  if (reminder == null) return '跟随全局默认（未单独配置）';
+  final mode = reminder['mode'];
+  final offset = reminder['offset'];
+  final customAt = reminder['customAt'];
+  switch (mode) {
+    case 'off':
+      return '已关闭';
+    case 'default':
+      return '按全局默认策略';
+    case 'offset':
+      switch (offset) {
+        case '10m':
+          return '提前 10 分钟';
+        case '1h':
+          return '提前 1 小时';
+        case '1d':
+          return '提前 1 天';
+        case '7d':
+          return '提前 7 天';
+        default:
+          return '提前提醒';
+      }
+    case 'atDeadline':
+      return '截止时提醒';
+    case 'custom':
+      if (customAt is Map) {
+        return '自定义 ${customAt['dateKey']} ${customAt['time']}';
+      }
+      return '自定义提醒';
+    default:
+      return '提醒配置未识别';
+  }
+}
+
+/// 待办提醒声音 → 可读标签。
+String reminderSoundLabel(Map<String, dynamic>? reminder) {
+  final sound = reminder?['sound'];
+  switch (sound) {
+    case 'silent':
+      return '静默';
+    case 'sound':
+      return '有声';
+    default:
+      return '跟随全局';
+  }
+}
+
 /// 某个模块的计数（**读取失败时 count 为 null**，界面显示「读取失败」，不造数）。
 class ModuleCount {
   /// 构造计数。
@@ -442,7 +654,7 @@ class ModuleCount {
   final bool failed;
 }
 
-/// 首页四模块计数。
+/// 首页六模块计数（批 9 · AD-019 扩自四模块）。
 class DataCenterCounts {
   /// 构造计数集合。
   const DataCenterCounts({
@@ -450,6 +662,8 @@ class DataCenterCounts {
     required this.ledger,
     required this.todo,
     required this.weight,
+    required this.notes,
+    required this.habits,
   });
 
   /// 物品计数。
@@ -464,12 +678,20 @@ class DataCenterCounts {
   /// 体重计数。
   final ModuleCount weight;
 
+  /// 笔记计数（批 9 · S3）。
+  final ModuleCount notes;
+
+  /// 习惯计数（批 9 · S3）。
+  final ModuleCount habits;
+
   /// 取某个模块的计数。
   ModuleCount of(DataCenterModule module) => switch (module) {
         DataCenterModule.expiry => expiry,
         DataCenterModule.ledger => ledger,
         DataCenterModule.todo => todo,
         DataCenterModule.weight => weight,
+        DataCenterModule.notes => notes,
+        DataCenterModule.habits => habits,
       };
 }
 
@@ -520,6 +742,36 @@ final FutureProvider<ModuleCount> weightCountProvider =
   });
 });
 
+/// 笔记域计数（批 9 · S3；独立键读侧失败 → 该域「读取失败」，不牵连他域）。
+final FutureProvider<ModuleCount> notesCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+  ref.watch(notesRevisionProvider);
+  return _count(() async {
+    final session = ref.read(storageSessionProvider);
+    await session.ensureLoaded();
+    final state = await ref.watch(notesCommandsProvider).store.loadState();
+    if (NotesStore.isReadError(state.state)) {
+      throw const ToolReadException('笔记数据读不出来');
+    }
+    return state.notes.length;
+  });
+});
+
+/// 习惯域计数（批 9 · S3；同上）。
+final FutureProvider<ModuleCount> habitsCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+  ref.watch(habitsRevisionProvider);
+  return _count(() async {
+    final session = ref.read(storageSessionProvider);
+    await session.ensureLoaded();
+    final state = await ref.watch(habitsCommandsProvider).store.loadState();
+    if (HabitsStore.isReadError(state.state)) {
+      throw const ToolReadException('习惯数据读不出来');
+    }
+    return state.habits.length;
+  });
+});
+
 /// 首页计数 Provider（**逐模块独立读**：一个域坏了不影响其他域）。
 ///
 /// ⚠️ **D-B7-02**：本 Provider **只做汇总** → 四个域各自算（各自缓存）→
@@ -536,18 +788,23 @@ final FutureProvider<DataCenterRead<DataCenterCounts>> dataCenterCountsProvider 
   final ledger = await ref.watch(ledgerCountProvider.future);
   final todo = await ref.watch(todoCountProvider.future);
   final weight = await ref.watch(weightCountProvider.future);
+  final notes = await ref.watch(notesCountProvider.future);
+  final habits = await ref.watch(habitsCountProvider.future);
   // ⚠️ **探针 P3**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
   //   计数口读出多少条 + **当时内存库对象是谁**（与 P1 的换库日志对照）。
   storageTrace(
     'P3',
     'counts expiry=${expiry.count} ledger=${ledger.count} todo=${todo.count} '
-    'weight=${weight.count} dbId=${identityHashCode(getDB())}',
+    'weight=${weight.count} notes=${notes.count} habits=${habits.count} '
+    'dbId=${identityHashCode(getDB())}',
   );
   return DataCenterRead<DataCenterCounts>.data(DataCenterCounts(
     expiry: expiry,
     ledger: ledger,
     todo: todo,
     weight: weight,
+    notes: notes,
+    habits: habits,
   ));
 });
 

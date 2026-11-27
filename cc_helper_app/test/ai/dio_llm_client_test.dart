@@ -439,5 +439,91 @@ void main() {
         );
       }
     });
+
+    // ── 批 8 复核 P3② 加固补测：非单调回发旧前缀 / 脏分片 ────────────────
+    test('旧前缀回发（先 kit.lunar 再回发 kit.）→ 不拼垃圾名（P3②）', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_9',
+              'function': <String, Object?>{'name': 'kit.lunar', 'arguments': ''},
+            },
+          ]),
+          // 网关非单调回发一个「旧前缀」（比累计值短）→ 没有新信息。
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'name': 'kit.', 'arguments': ''},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+      final names = events.whereType<ToolCallName>().map((e) => e.toolId).toList();
+      for (final name in names) {
+        expect(name, 'kit.lunar',
+            reason: '不出现 kit.lunarkit. 之类的垃圾名（旧前缀回发被忽略）');
+      }
+    });
+
+    test('name 分片非 String 污染 → 忽略（不影响累计名）', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_10',
+              'function': <String, Object?>{'name': 'kit.lunar', 'arguments': ''},
+            },
+          ]),
+          // 脏帧：name 是数字（不是 String）→ 解析器按非 String 分片忽略。
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'name': 42, 'arguments': ''},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+      final starts = events.whereType<ToolCallStart>().toList();
+      expect(starts.single.toolId, 'kit.lunar', reason: '脏分片不改写累计名');
+      final updates = events.whereType<ToolCallName>().map((e) => e.toolId).toList();
+      expect(updates, everyElement('kit.lunar'),
+          reason: '名称更新事件只出现真实名字，不含 42');
+    });
+
+    test('空 name 分片 → 不产生名称更新（名字未知就保持未知）', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(<Map<String, Object?>>[
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'id': 'call_11',
+              'function': <String, Object?>{'arguments': '{"a":1}'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[
+            <String, Object?>{
+              'index': 0,
+              'function': <String, Object?>{'arguments': '{"a":2}'},
+            },
+          ]),
+          _toolChunk(<Map<String, Object?>>[], finishReason: 'tool_calls'),
+        ]),
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+      // 名字始终未到 → start 带空名（队列层 P3① 会丢弃该空名轨迹），
+      // 且不产生任何名称更新事件。
+      expect(events.whereType<ToolCallStart>().single.toolId, '');
+      expect(events.whereType<ToolCallName>(), isEmpty);
+    });
   });
 }

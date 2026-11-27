@@ -3,33 +3,38 @@
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-tools.md §3~§7（工具全表）+ §1（首期范围）
 //       + docs/android/architecture/development-plan.md §3 C-6（注册表单一注册源）
+//       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项）
 //
-// 【注册范围（批 8 补齐后定案）】
+// 【注册范围（批 9 S2 扩域后定案）】
 //   expiry 11 项（query/add/update/delete/ack/restore/handle/stats +
 //                 category.add/category.rename/category.delete）
 //   ledger  6 项（query/add/update/delete/stats/clear）
 //   todo    6 项（query/add/update/complete/undo/clear_completed）
 //   weight  6 项（query/add/update/delete/stats/settings）
 //   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
+//   notes   5 项（add/append/query/update/delete）
+//   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
 //   ────────────────────────────────
-//   合计 **37 项**
+//   合计 **49 项**（37 + 12；工程设计 §2.6 工具注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
 //     **表外 / 不存在日期如实报不支持，不猜**（TOOL-AC-20）；
 //   · `kit.kinship`（亲戚关系计算）—— 词表驱动；算不了如实说，**不给空白**。
-//   ⚠️ 实现侧注释曾称「已裁定后移」，但 `decisions.md` 无对应 AD → 本批按
-//     主理人裁定**补齐**（AD-009 定格「kit 纯计算八族纳入首期」）。
 //
 // 【**不设**工具（需求明确排除）】
 //   · 应用级操作（密钥、通知开关、全量备份 / 清空）→ 设置页承载（agent-tools §1）；
-//   · todo 单条删除 → 一期不做（agent-tools §5、TOOL-AC-23）。
+//   · todo 单条删除 → 聊天工具不设（TOOL-AC-23；数据中心手动删除是 Android
+//     本地入口增量，归 S3 走命令层）；
+//   · 笔记 / 习惯的模块清空 → 不加聊天清空工具（§15.2 候选口径：设置页承载）。
 // ============================================================================
 
 import '../tool_registry.dart';
 import 'expiry_tools.dart';
+import 'habit_tools.dart';
 import 'kit_tools.dart';
 import 'ledger_tools.dart';
+import 'notes_tools.dart';
 import 'todo_tools.dart';
 import 'weight_tools.dart';
 
@@ -41,6 +46,8 @@ ToolRegistry buildDefaultToolRegistry() {
     ...const TodoTools().specs(),
     ...const WeightTools().specs(),
     ...const KitTools().specs(),
+    ...const NotesTools().specs(),
+    ...const HabitTools().specs(),
   ];
   return InMemoryToolRegistry(specs);
 }

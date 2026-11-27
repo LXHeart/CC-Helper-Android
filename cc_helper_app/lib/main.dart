@@ -22,6 +22,7 @@
 //    （AUX-AC-18）；读取失败 → 默认「跟随系统」，不阻断启动（AUX-AC-15）。
 // ============================================================================
 
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,8 +32,12 @@ import 'chat/chat_controller.dart';
 import 'notify/alert_orchestrator.dart';
 import 'notify/notification_service.dart';
 import 'notify/notify_hooks.dart';
+import 'notify/reminder_engine.dart';
 import 'settings/key_store.dart' show fileKeyStoreProvider;
-import 'theme/theme_preferences.dart';
+import 'theme/app_theme.dart' show AppThemeMode;
+import 'theme/theme_preferences.dart'
+    show ThemePrefKeys, bootstrapTheme, themePrefsProvider;
+import 'widgets/widget_projection_engine.dart' show startWidgetProjectionEngine;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +63,22 @@ Future<void> main() async {
     );
     await orchestrator.cancelScheduledFor(itemId);
   });
+
+  // ⚠️ **批 9 / client-notify-s4**：todo 提醒引擎接线（§2.4 提醒重排钩子 +
+  //   §3.4 应用启动对账 + §3.2 headless 回调句柄登记）。fire-and-forget，
+  //   引擎故障不阻断启动（提醒状态如实可查，不假报已排）。
+  startReminderEngine(session: boot.session);
+
+  // ⚠️ **批 9 / client-widget-s6**：桌面小组件投影引擎接线（§5.3 写后钩子
+  //   = 订阅既有 changeSignal + 启动/回前台重算 + 深链导航）。fire-and-forget，
+  //   投影故障不阻断启动、不反推业务失败（失败保留上次投影文件）。
+  //   ⚠️ 主题档经冷启动装载的同一偏好实例读（显式浅/深沿用户选择，§6.4）。
+  startWidgetProjectionEngine(
+    session: boot.session,
+    themeModeOf: () => AppThemeMode.fromName(
+      themeBoot.prefs.getString(ThemePrefKeys.themeMode),
+    ),
+  );
 
   runApp(
     ProviderScope(

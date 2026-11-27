@@ -407,9 +407,9 @@ PASS  B37 整段清空后手打发送 → manual；整段清空后语音发送 �
 PASS  B29 版本一致（index/app/styles/WALKTHROUGH 均标 2026-11-22-2）  -- html=true js=true css=true wt=true
 
 == 汇总 ==
-ALL PASS（84 项 · 原型 2026-11-22-2 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）
+历史结果：84 项 PASS · 原型 2026-11-22-2 机械自检；不代表批9版本。视觉与真实点击当时亦未验证。
 
-===== 当前输出（2026-11-22-2 轮，深色三档 + 打字语音互斥（AD-012），84 项） =====
+===== 历史输出（2026-11-22-2 轮，深色三档 + 打字语音互斥（AD-012），84 项；非批9证据） =====
 == A. 静态检查 ==
 PASS  A1 doctype / lang / viewport / title
 PASS  A1 引用 styles.css 与 app.js
@@ -499,4 +499,87 @@ PASS  B37 整段清空后手打发送 → manual；整段清空后语音发送 �
 PASS  B29 版本一致（index/app/styles/WALKTHROUGH 均标 2026-11-22-2）  -- html=true js=true css=true wt=true
 
 == 汇总 ==
-ALL PASS（84 项 · 原型 2026-11-22-2 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）
+历史结果：84 项 PASS · 原型 2026-11-22-2 机械自检；不代表批9版本。视觉与真实点击当时亦未验证。
+
+===== 当前检查（2026-11-26-b9 · 轻量静态；不是交互/视觉验收） =====
+PASS  node --check app.js
+PASS  HTML：唯一 index.html 入口；本地 app.js/styles.css 各引用一次；七个视图ID唯一
+PASS  原型结构：六域、B9场景、系统通知与widget入口静态存在
+PASS  CSS：括号配对
+PASS  网络边界：app.js不含fetch/XMLHttpRequest/WebSocket调用；SVG命名空间URI不是网络请求
+NOT RUN 旧 selfcheck.js（会执行旧版jsdom检查并改写旧版结论；未启动浏览器/服务）
+NOT VERIFIED  浏览器加载/点击、视觉、可访问性、Android系统通知/存储/DST/launcher行为；134条AC未执行
+
+===== 原型走查修订1检查（2026-11-26-b9 · 轻量静态） =====
+PASS  node --check app.js
+PASS  通知已提交成功态优先于完成事务自身递增的generation校验
+PASS  成功反馈触发通知组重绘，组摘要由当前通知状态重新计算
+NOT RUN  浏览器回归（浏览器由主理人占用）；Android通知/存储系统层未验证
+NOTE  修订1 浏览器回归后续：据主理人回传已同场景复测通过（完成不再被判为旧版本；组摘要完成计数1条；详情已完成）——主理人浏览器实点，非本席运行
+
+===== 原型走查修订2检查（2026-11-26-b9 · 仅 node --check + 只读文本级静态断言 + git diff --check；未加载页面、未执行原型代码） =====
+PASS  node --check app.js（仅语法）
+PASS  git diff --check（docs/design/prototypes，仅空白问题）
+PASS  R2-1a 时钟值不再拼接 ":00.000"（字段 change 与「应用时钟」两入口）
+PASS  R2-1b 「应用时钟」把字段原值交给 setClock → normalizeSimClock 统一归一化
+PASS  R2-1c demo-now 的 change 只提示“尚未应用”，不写 sim.now（改值待应用）
+PASS  R2-1d sim.now 写入点共3处：重置字面量 / 归一化值 / 专项样本固定值
+PASS  R2-1e 归一化函数：时:分 / 时:分:秒 / 时:分:秒.毫秒 → HH:MM:SS.mmm；校验日期与时分秒，非法返回 null
+PASS  R2-1f index.html 的 demo-now 为 datetime-local step=0.001
+PASS  R2-1g 应用时钟 / 重置 / 时间专项加载 3 处均同步时钟与时区控件
+PASS  R2-2  提交后调用 refreshVisible() 重绘当前页（含激活的待办详情）
+PASS  R2-3a 提交工具只取当前打开的待办详情样本（view-dc-detail 激活且 currentDetail.m==='todo'）
+PASS  R2-3b 提交分支不改写截止/模式/时刻/是否已建立/消费，不再取 DB.todos[0]
+PASS  R2-3c 不在待办详情页时拒绝评估并提示
+PASS  R2-3d publishGate 仅提交工具一处调用
+PASS  R2-3e 三个时间专项各有独立样本（demoScene）；每次加载 revision/generation 递增、未消费、移除自身通知
+PASS  R2-3f WINDOW 样本 = 截止 2026-11-26 15:00 / 截止时 / 点前已建立；时钟 15:00:20；加载入口已挂接
+PASS  R2-3g 悬空变量 timeSample 已清除
+PASS  RULES 仅截止时 [S,E)（deadline+60000 起跳过）/ 其它模式 now<deadline / 基础点前不提前（文本未改）
+PASS  RULES 未建立不补建；已完成/关闭/已消费/时间需确认先于窗口判定（文本未改）
+PASS  RULES DND 挂起不消费且位于消费之前（文本未改）
+PASS  RULES 新建/编辑过基础点不排：saveDraft 的 established 判定未改
+PASS  行段哈希前后一致：clockEpoch/resolveWall、reminderPlan、publishGate、scanExisting；接手前已写好的 normalizeSimClock/syncClockControls/setClock/seedTimeScene 未被本席改写
+PASS  HTML 元素 id 无重复（133 个）；本地 app.js / styles.css 各引用一次
+PASS  CSS 大括号配对（423 对）
+PASS  app.js 不含 fetch / XMLHttpRequest / WebSocket
+NOTE  上述 PASS 只表示该条静态断言成立，不是修订2行为的运行证据。首轮 R2-1e 因断言匹配式写错误报 1 条，核对源码后只修正断言重跑，app.js 未因此改动。
+NOT RUN  浏览器加载/点击/回归：修订2 修复涉及的行为（时钟归一化与改值待应用、提交后重绘、提交工具只评估当前样本、时间专项独立样本）均无运行证据，待主理人回归；步骤见 WALKTHROUGH.md「修订2 回归步骤」
+NOT RUN  旧 selfcheck.js；Android通知/存储/DST双库/launcher系统层；134条AC未执行
+
+===== 原型走查修订3检查（2026-11-26-b9 · 仅 node --check + grep 级只读静态核对 + git diff --check；未加载页面、未执行原型代码、未重跑jsdom旧套） =====
+背景：修复走查已确认的 O-1（物品widget行缺「剩余天数」）与 O-5（自定义提醒=截止时的预览归因错误）两个观察缺陷。仅原位替换 app.js 两行：L1221 预览状态文案按 dnd 分流、L1313 物品行把投影的 due 字段映射为 widget meta；index.html / styles.css / selfcheck.js / WALKTHROUGH* 均未改。app.js SHA-256 修订3前 09b8156758f46fd9040534e2203e9ae6d4e81e92a533b21b9522aa24e6b8e40c → 后 da29442e166916057c4f54729fdc7693eb53b0fbd55279023d5a8327b38ef935（行数 1463 不变）。
+PASS  node --check app.js（仅语法，修订3重验）
+PASS  git diff --check（docs/design/prototypes，仅空白问题，修订3重验）
+PASS  app.js 不含 fetch / XMLHttpRequest / WebSocket（grep 重验，0 命中）
+PASS  O-1 计算侧未动：computeWidget 物品行仍为 due=fmtDays(daysTo(expiry))（「已过期 N 天 / 今天到期 / 还剩 N 天」，基于模拟时钟 TODAY 推导，computedAt 口径不变，不伪造新鲜度）
+PASS  O-1 渲染侧补齐：widgetHtml 物品行 {id,title,meta:r.due} → widgetRow 输出 .widget-meta（复用既有类，styles.css 未改；与 todo/习惯行同构）
+PASS  O-1 排序与容量保持现状：active.sort(expiry 升序)＝已过期在前、到期日升序，符合 design-spec §6.5 候选；slice(0,3) 3行未变
+PASS  O-5 分支条件未改：mode==='due'?target>=end:target>=deadline.epoch 原样；仅状态文案按 dnd 分流
+PASS  O-5 dnd=true 文案保持：『免打扰顺延后超出本模式有效窗，已跳过』仍在（覆盖 DST 2027-11-07 01:30 NY overlap 样本与截止时 07:00 顺延 08:05 样本，grep 确认全文件仅此一处该文案且位于 dnd 分支）
+PASS  O-5 dnd=false 文案改为真实归因：『提醒点等于或晚于截止，超出本模式有效窗，已跳过』（自定义 15:00 = 截止 15:00、Shanghai、保存于 14:00 场景不再误标免打扰顺延）
+PASS  O-5 门行为未变：publishGate 判定与文本逐字未动（『仅截止时 deadline+60000 起跳过』『已超本模式有效窗，跳过』『基础点未到，不提前发布』『免打扰中，挂起到08:05目标，不消费』各 grep=1；定义 L1230＋唯一调用点 L1433 提交工具，符合 R2-3d）；reminderPlan 其余状态分支（基础点已过/已消费/权限/后台/时间需确认）与 targetText 的 dnd 标注未动；result.status 仅用于展示，无代码以其内容分支
+受影响断言清单（修订2 逐条核对）：R2-1a~g / R2-2 / R2-3a~g / RULES×4 / HTML id / CSS 括号 所查字符串与行段均未被修订3触及（normalizeSimClock/syncClockControls/setClock/seedTimeScene/publishGate/saveDraft、index.html、styles.css 均未改；sim.now 写入点 grep=3 保持 R2-1d）；唯一语义受影响项为『行段哈希前后一致…reminderPlan…』——该断言记录修订2时点的前后一致性，修订3 改动 reminderPlan 后该哈希不再描述当前文件，属历史结果，保留不改写、不重跑
+PASS  selfcheck.js 修订3无需同步：grep『免打扰顺延/剩余天数/免打扰/widget 行结构』0 命中，无断言引用被改字符串；84项旧结论属 2026-11-22-2 版本历史，未重跑、未覆写
+NOTE  上述 PASS 仅是 node --check / grep 级静态核对，不是 O-1/O-5 的运行证据。浏览器实点（widget物品行显示剩余天数、v12 自定义15:00 预览文案、DST 01:30 与截止时 07:00 文案保持『免打扰顺延』、发布门 14:59:59.999 拒绝 / 15:00 拒绝 / 15:01 跳过等结论不变）由主理人随后在浏览器验证。
+selfcheck-output.txt SHA-256：修订3追加前 03f45b57bdefca5d57a7a42b7de008050b58396153a782e0c323bd6a9cbf7c41；追加后的值不写入本文件（自引用无效），见修订3交付报告。
+
+===== 原型走查修订4检查（2026-11-26-b9-r4 · 仅 node --check + grep 级只读静态核对 + git diff --check；未加载页面、未执行原型代码、未重跑jsdom旧套） =====
+背景：按 AD-028 实现 O-2「回到最新」浮钮位移避让（批9确认门用户选定方向）。方案=改停靠基准：index.html 为 #fab-latest 外包一层 #fab-dock 停靠条（#msg-flow 与 .inputbar 之间的固定净空带，flex 兄弟节点）；结构性避让必须在滚动容器之外新增兄弟节点，纯 CSS 无法新增 DOM 兄弟，故按授权修改 index.html 并在此说明理由。styles.css 将 .fab-latest 由 position:absolute;right:16px;bottom:140px（浮于滚动视口之上）改为停靠条内 position:relative，新增 .fab-dock 规则，删除已无意义的 z-index:30；.fab-latest::after inset:-2px 等效热区与角标规则未动。app.js nearBottom 在停靠条占位时把其 offsetHeight 计回离底距离（阈值 80 数字未改），updateFab 增加停靠条同显隐一行。SHA-256：styles.css d44a53c996d30d5731fd48f18653697353ee8aa0b8f55d06b6392257344eb72b → f958c0ce247410041a83645e817275721f3c8c6c38cd9ff0b071484c5b6ae60a；app.js da29442e166916057c4f54729fdc7693eb53b0fbd55279023d5a8327b38ef935 → 4035e6ba5aba00e9afa902bf3b28408e1a6448e1ea4a31ef9f9108604e3444b5；index.html feea65b2a29c3a9f0642ad79541df82099126e6fcd2f4384fc907f7c294e5c1b → c2456d8cbdfbbbee7760b7841bd9cc55ce34aadb3c98e5d35716fd665360f7ed。
+PASS  node --check app.js（仅语法，修订4重验）
+PASS  git diff --check（docs/design/prototypes，仅空白问题，修订4重验）
+PASS  app.js 不含 fetch / XMLHttpRequest / WebSocket（grep 重验，0 命中）
+PASS  CSS 大括号配对（424 对，= 修订3时点 423 对 + 新增 .fab-dock 规则 1 对，前后平衡）
+PASS  避让结构性论证：停靠条为 #msg-flow 的 flex 兄弟（flex:0 0 auto，高 4+40+8=52px，右缘 padding 16px 与旧 right:16 对齐），浮钮绘制区域恒在滚动容器之外，任何滚动偏移下与消息内容（含卡头/状态胶囊/成功胶囊）无交集；320dp 复现态（actions-320-large.png / date.png）原本被压的卡头随流上移完整可见；styles.css 中 fab 停靠不再存在 position:absolute（grep 全列仅 relative 规则）
+PASS  不压输入区：停靠条位于 .inputbar 之前占独立高度，浮钮恒在输入区上方且随输入区增高（多行至 120dp、计数行）自动上移；旧 bottom:140 在多行输入（输入区总高可超 140px）时会压输入区的潜在问题一并消除
+PASS  视觉40/热区≥44不变：.fab-latest 视觉 40×40、圆角、surface 底、shadow-float 未改；::after inset:-2px 等效热区 44×44 未改（grep 确认该行原样）
+PASS  出现时机口径不变：nearBottom 阈值数字 80 未改，仅加停靠条 offsetHeight 补偿（显隐两态下补偿后阈值一致，无震荡：恰好80时显示→补偿后仍≥80；隐藏向对称）；scroll 事件挂接（#msg-flow scroll→updateFab）与 messages.length/view-chat.active 条件未动
+PASS  未读角标语义不变：state.unread 递增（L637 !nearBottom 分支）走同一补偿后 nearBottom；badge 元素、>9 显示 9+、两主题令牌路径未动
+PASS  [hidden] W-03 模式已核对：.fab-dock 虽声明 display:flex，但全局守卫 [hidden]{display:none !important}（styles.css L145-147）保证 hidden 即退出渲染不占位，与 B15/B16 同族机制一致
+PASS  selfcheck.js 静态兼容：A7 的 id="fab-latest" 子串仍在 index.html（selfcheck.js L183）；B16 的 #fab-latest 初始 hidden 属性保留（L381-383 断言语义不变）；'--shadow-fab'/'--shadow-float' 令牌值断言（L128/L137）未触及；新增 id="fab-dock" 全文件唯一（grep=1，无 id 重复）
+PASS  方案取舍：纯 right/bottom 平移不采用——停靠点固定于视口时浮钮仍浮在滚动内容上，证据态中 140~180dp 带下方是卡头、上方是动作行/明细行，平移只会改压别的内容，无法保证不压胶囊；padding-bottom 联动不采用——要覆盖复现态离底约110~140dp 的整段净空需约 300dp 尾部留白，着底态出现大死区且对更深滚动偏移无效；两者组合亦被结构性避让取代，故按“最小改动择优”只改停靠基准
+NOTE  scrollToBottomIfNeeded（L643，<400 自动回底）未加停靠条补偿：停靠条显示时该阈值相对真实底部有效值差 52px，方向不变（靠尾新消息仍自动回底且回底后浮钮隐藏），为最小 diff 有意保留
+受影响断言清单（修订2/3 逐条核对）：A6 emoji / A7 id / B15 B16（W-03）/ '--shadow-fab''--shadow-float' 令牌 / CSS 括号 / HTML id 无重复 / fetch·XHR·WebSocket 各条所查对象已逐项核对如上；历史行『CSS 大括号配对（423 对）』『HTML 元素 id 无重复（133 个）』为修订2时点结论，本次新增 1 条规则、1 个 id 后自然变为 424 对 / 134 个，属预期变化，历史行保留不改写；其余 84 项旧结论未重跑、未覆写
+NOTE  上述 PASS 仅是 node --check / grep 级静态核对与几何论证，不是避让效果的运行证据。浏览器实点（320dp 画布＋B9-ACTION / B9-DATE 场景滚动离底观察浮钮不压卡头右侧胶囊、深浅两主题、多行输入不压输入区、离底出现/回底隐藏与未读角标、点击回底、热区 44 实测）由主理人随后验证。
+NOT RUN  浏览器动态复现（修订4 未实点）；旧 84 项结论属对应历史版本，未重跑
+selfcheck-output.txt SHA-256：修订4追加前 e9e654f9b5daf743fcb70830cff95752d269fe19ec6b7887e9827024eea11c49；追加后的值不写入本文件（自引用无效），见修订4交付报告。

@@ -614,5 +614,34 @@ void main() {
       expect(contents, isNot(contains('历史第3条')), reason: '15 条取尾部 12：最旧 3 条被窗口淘汰');
       expect(contents, contains('历史第4条'), reason: '第 4 条起应在窗口内（user/agent 均计入窗口）');
     });
+
+    test('D00b 请求断言：system 消息带设备本地今天（YYYY-MM-DD）', () async {
+      final container = ProviderContainer(
+        overrides: [
+          llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(chatControllerProvider.notifier);
+      notifier.send('提醒我明天领外卖');
+      await Future<void>.delayed(Duration.zero);
+
+      final llm = container.read(llmClientProvider) as ScriptedLlmClient;
+      expect(llm.callCount, 1);
+      final req = llm.requests.first;
+      final system = req.messages.first;
+      expect(system.role, 'system');
+      // ⚠️ D00b：模型必须有确定的「今天」来源（不再为取日期被迫调用小工具）。
+      expect(system.content, contains('当前设备本地日期'),
+          reason: 'system 注入设备今天（D00b 请求断言）');
+      expect(
+        RegExp(r'\d{4}-\d{2}-\d{2}').hasMatch(system.content),
+        isTrue,
+        reason: '日期为 YYYY-MM-DD 形态',
+      );
+      // 相对词由客户端换算的规则也在 system 里（模型不自己算日期）。
+      expect(system.content, contains('客户端换算'));
+    });
   });
 }

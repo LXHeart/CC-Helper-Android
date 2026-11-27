@@ -27,8 +27,17 @@
 //   · 深底纯白字恒写字面量 `#FFFFFF`（B.3 末行），不用半透明白。
 //
 // 【生成说明】
-//   本文件的两个值表由 design-tokens.md §2.1 / 附录 B.2 **机械抽取**生成，
+//   基表（71 令牌）由 design-tokens.md §2.1 / 附录 B.2 **机械抽取**生成，
 //   禁止手工编辑值——改值应改源文档后重跑 `tool/check_tokens.dart` 校验。
+//
+// 【批 9 令牌增量】（design-spec §1.5 · 2026-11-26-b9-3，唯一令牌增量）
+//   笔记 / 习惯域专属强调色 4 令牌：accent-6 / accent-7 / accent-bg-6 / accent-bg-7。
+//   · 登记值以 design-spec §1.5 为准（design-tokens.md 真源**下轮同步**，
+//     同步前以该节为准；同步后并回基表并重跑校验脚本）；
+//   · 增量单独登记在 `appTokenBatch9*Values`，**不混入 71 令牌基表** →
+//     `tool/check_tokens.dart` 的 71×2 逐名逐值核对不受影响、保持绿灯；
+//   · [AppTokens.light] / [AppTokens.dark] 的**运行时取值表** = 基表 ∪ 增量表
+//     （75 名）；既有 71 令牌一个值不改（§0 纪律）。
 // ============================================================================
 
 import 'package:flutter/foundation.dart' show Brightness;
@@ -192,6 +201,25 @@ const AppTokenValues appTokenDarkValues = <String, String>{
   'shadow-float': '0 8px 24px rgba(0,0,0,.62)',
 };
 
+/// 批 9 增量 · 浅色值（4 项）—— 对 design-spec §1.5（2026-11-26-b9-3）逐名逐值。
+///
+/// 笔记（莓红）/ 习惯（苔绿）域专属强调色；纪律沿既有身份色：只作图标底 /
+/// 描边 / 图形，不进任何文字通道。真源 design-tokens.md 同步前以 §1.5 为准。
+const AppTokenValues appTokenBatch9LightValues = <String, String>{
+  'accent-6': '#823553',
+  'accent-bg-6': '#F4EBEF',
+  'accent-7': '#597B32',
+  'accent-bg-7': '#ECF1E3',
+};
+
+/// 批 9 增量 · 深色值（4 项）—— 对 design-spec §1.5（2026-11-26-b9-3）逐名逐值。
+const AppTokenValues appTokenBatch9DarkValues = <String, String>{
+  'accent-6': '#C85F88',
+  'accent-bg-6': '#301A22',
+  'accent-7': '#7FBC38',
+  'accent-bg-7': '#1D2313',
+};
+
 /// 一套主题的令牌（源值 + 类型化读取）。
 ///
 /// [AppTokens.light] / [AppTokens.dark] 是全局唯二实例；
@@ -203,7 +231,7 @@ class AppTokenSet {
   /// 主题标识：`light` / `dark`。
   final String id;
 
-  /// 71 个令牌的源值（值形态见文件头说明）。
+  /// 令牌源值（71 基表 ＋ 批 9 增量 4 项；值形态见文件头说明）。
   final AppTokenValues values;
 
   /// 取某个令牌的源值串；未登记的令牌名抛 [ArgumentError]。
@@ -235,19 +263,31 @@ class AppTokenSet {
 class AppTokens {
   const AppTokens._();
 
-  /// 浅色令牌集（design-tokens.md §2.1）。
-  static const AppTokenSet light = AppTokenSet('light', appTokenLightValues);
+  /// 浅色运行时取值表 = 71 令牌基表 ∪ 批 9 增量表（design-spec §1.5）。
+  static const AppTokenValues _lightValues = <String, String>{
+    ...appTokenLightValues,
+    ...appTokenBatch9LightValues,
+  };
 
-  /// 深色令牌集（design-tokens.md 附录 B.2）。
-  static const AppTokenSet dark = AppTokenSet('dark', appTokenDarkValues);
+  /// 深色运行时取值表 = 71 令牌基表 ∪ 批 9 增量表（design-spec §1.5）。
+  static const AppTokenValues _darkValues = <String, String>{
+    ...appTokenDarkValues,
+    ...appTokenBatch9DarkValues,
+  };
+
+  /// 浅色令牌集（design-tokens.md §2.1 ＋ 批 9 §1.5 增量）。
+  static const AppTokenSet light = AppTokenSet('light', _lightValues);
+
+  /// 深色令牌集（design-tokens.md 附录 B.2 ＋ 批 9 §1.5 增量）。
+  static const AppTokenSet dark = AppTokenSet('dark', _darkValues);
 
   /// 按 [Brightness] 取对应令牌集。
   static AppTokenSet of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  /// 全部 71 个令牌的名称（浅色表键序 = 源文档声明序）。
+  /// 全部令牌名（71 基表 ＋ 4 批 9 增量；浅色表键序 = 源文档声明序）。
   static List<String> get names =>
-      appTokenLightValues.keys.toList(growable: false);
+      _lightValues.keys.toList(growable: false);
 }
 
 /// 间距尺度常量（`--sp-1..8`）——**不计入 71 令牌**（design-tokens §2.7）。

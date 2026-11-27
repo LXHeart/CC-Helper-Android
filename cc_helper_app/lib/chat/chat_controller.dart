@@ -56,11 +56,15 @@ import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/execution_ledger.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/notes_egress.dart';
+import '../agent/notes_intent.dart';
+import '../agent/outbound_guard.dart';
 import '../agent/persisted_data.dart';
 import '../agent/send_queue.dart';
 import '../agent/serial_send_queue.dart';
 import '../agent/tool_executor.dart';
 import '../agent/tool_registry.dart';
+import '../agent/tools/notes_tools.dart' show NotesNoteView;
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
 import '../notify/alert_orchestrator.dart';
@@ -78,6 +82,7 @@ import '../storage/queue.dart';
 import '../storage/storage_service.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
+import 'notes_egress_prefs.dart';
 
 /// 密钥来源（批 3 覆盖为读信封文件的真实实现）。
 final keyStoreProvider = Provider<KeyStore>((ref) => const UnconfiguredKeyStore());
@@ -169,6 +174,32 @@ final agentLoopProvider = Provider<AgentLoop>((ref) {
   return AgentLoop(
     executor: ref.read(toolExecutorProvider),
     registry: ref.read(toolRegistryProvider),
+    // ⚠️ 批 9 S7（AD-024）：续跑组装出口挂出站最终防线（§6.2）。
+    outboundGuard: ref.read(outboundGuardProvider),
+  );
+});
+
+/// 出站守卫（请求组装出口的**最终防线**；失败默认不放行 · §6.2）。
+final outboundGuardProvider = Provider<OutboundGuard>((ref) => OutboundGuard());
+
+/// 当前出网端点身份（首次出网说明的**说明身份**；§6.3）。
+///
+/// ⚠️ 身份 = 服务商标识 + 基址 + 模型 → 端点指纹；**不以 API key 明文作身份**
+///   （换 key 不触发重新说明，换服务商 / 端点 / 模型触发）。
+/// 测试用非 Dio 客户端时按默认常量端点计（可整体覆盖本 provider）。
+final notesEgressEndpointProvider = Provider<NotesEgressEndpoint>((ref) {
+  final client = ref.read(llmClientProvider);
+  if (client is DioLlmClient) {
+    return NotesEgressEndpoint(
+      providerId: kLlmProviderId,
+      baseUrl: client.baseUrl,
+      model: client.model,
+    );
+  }
+  return const NotesEgressEndpoint(
+    providerId: kLlmProviderId,
+    baseUrl: kLlmBaseUrl,
+    model: kLlmModel,
   );
 });
 
@@ -298,6 +329,22 @@ class ChatController extends Notifier<ChatState> {
   final Map<String, ({String entryId, String toolId})> _cardEntryByConfirmation =
       <String, ({String entryId, String toolId})>{};
 
+  /// 「明确按笔记回答」**授权轮**集合（用户条目 id；意图门保守白名单的结论，
+  /// 批 9 S7 · NOTE-AC-15：模型自发索取不构成授权，授权只按用户当前请求算）。
+  final Set<String> _notesAuthorizedTurns = <String>{};
+
+  /// 首次出网说明的**在途决策**（说明卡 → 用户点选；null = 无在途说明）。
+  ///
+  /// 【候选层】说明的确认 / 记忆交互 = NOTE-AC-14 专业候选（按候选口径落码）；
+  ///   首次说明本身（U8）是已定项。
+  Completer<NotesEgressDecision>? _pendingEgress;
+
+  /// 在途说明对应的用户消息（用户放弃这条消息时据此取消说明，不挂死队列）。
+  ChatMessage? _pendingEgressMessage;
+
+  /// 在途说明卡所在的条目 id（决定后**原地迁移**为结果说明）。
+  String? _pendingEgressCardEntryId;
+
   /// 条目 id 计数器（**进程级静态**：以本进程启动时刻的微秒数为基数单调
   /// 递增 → 跨进程、跨控制器实例都不撞 id；缺陷背景见 [_nextId]）。
   static int _idSeq = DateTime.now().microsecondsSinceEpoch;
@@ -393,11 +440,38 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 放弃一条消息（排队中的直接丢弃；处理中的取消当前请求）。
+  ///
+  /// ⚠️ **批 9 S7**：放弃的是**等首次出网说明**的消息 → 先取消在途说明
+  ///   （`superseded` → 请求组装终止，不挂死队列、不出网），再交队列放弃。
   void abandon(String entryId) {
     final entry = _find(entryId);
     if (entry == null || entry.role != ChatRole.user) return;
     final message = _messageOf(entryId);
     if (message != null) {
+      final pendingMessage = _pendingEgressMessage;
+      final pending = _pendingEgress;
+      if (pendingMessage != null &&
+          identical(pendingMessage, message) &&
+          pending != null &&
+          !pending.isCompleted) {
+        pending.complete(NotesEgressDecision.superseded);
+        final cardEntryId = _pendingEgressCardEntryId;
+        if (cardEntryId != null) {
+          final card = _find(cardEntryId)?.card;
+          if (card != null) {
+            _update(
+              cardEntryId,
+              (item) => item.copyWith(
+                card: card.copyWith(
+                  status: ToolStatus.cancelled,
+                  statusLabel: '未回应，已取消',
+                  actions: const <CardAction>[],
+                ),
+              ),
+            );
+          }
+        }
+      }
       _queue.abandon(message);
       return;
     }
@@ -433,6 +507,9 @@ class ChatController extends Notifier<ChatState> {
             text: item.text,
             status: ChatStatus.done,
             createdAt: item.createdAt,
+            // ⚠️ 批 9 S7：重启重载后派生标记**随历史回来**（NOTE-AC-12：
+            //   快照载入后发普通轮，派生文本仍不得回带）。
+            notesDerived: item.notesDerived,
           ),
         );
       }
@@ -462,9 +539,25 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// 工具清单由 C-6 注册表投影而来（**单一注册源**）。
   ///
+  /// 【D00b · 批 9】system 消息注入**设备本地今天**（`AppPrompts.todayBlock`）
+  /// —— 模型此前拿不到日期是「为取今天被迫调用小工具 / 自己猜日期」的结构
+  /// 根因（F-03 第四因）；相对词仍由**客户端**在工具执行路径换算落库，
+  /// 不依赖模型心算。
+  ///
   /// 【D-AF2-01】上下文窗口取「当前消息为止」的**最新** 12 条：
   /// · 截断到当前消息 → 排在后面、尚未处理的排队消息**不泄漏**进本请求；
   /// · 取尾部而非 `.take(12)` 头部 → 超 12 条时触发消息自身不会掉出窗口。
+  ///
+  /// 【批 9 S7 · 隐私门（AD-024 / 工程设计 §6.1~§6.2）】本方法是请求组装
+  /// 出口，按序落四件事：
+  /// ① **意图门**（保守白名单）：只认「明确按笔记回答 / 总结 / 笔记里记了…」
+  ///    类表述；不确定 → 不发内容（agent 可追问）；
+  /// ② **历史裁剪**（§9 Q3 推荐口径）：带 `notesDerived` 标记的历史轮在
+  ///    未授权轮替换为占位说明（保留轮次结构，不静默丢整轮语义）；
+  /// ③ **命中注入**（授权轮）：本机检索命中 → 首次出网说明（端点指纹记忆）
+  ///    → `[notesContext]` 专用消息段注入该轮请求（不写持久聊天历史键）；
+  /// ④ **出站最终防线**：组装完成的请求过 [OutboundGuard]，违规抛
+  ///    [OutboundViolation] → 队列结算 `OutboundBlocked`，**默认不放行**。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final currentId = _entryIdByMessage[message];
     final currentIndex = currentId == null
@@ -478,21 +571,163 @@ class ChatController extends Notifier<ChatState> {
     final recent = dialogEntries.length <= 12
         ? dialogEntries
         : dialogEntries.sublist(dialogEntries.length - 12);
+
+    // ① 意图门（保守白名单；模型自发索取不构成授权，NOTE-AC-15）。
+    final intent = NotesIntentGate.detect(message.content);
+    final notesAuthorized = intent.authorized;
+    if (notesAuthorized && currentId != null) {
+      _notesAuthorizedTurns.add(currentId);
+    }
+
     final messages = <ChatMessage>[
-      const ChatMessage(role: 'system', content: AppPrompts.persona + AppPrompts.toolRules),
+      // ⚠️ D00b：system = persona + toolRules + 设备今天（每次组装**现取**，
+      //   跨日 / 改设备日期后下一请求即带新日期）。
+      ChatMessage(
+        role: 'system',
+        content:
+            AppPrompts.persona + AppPrompts.toolRules + AppPrompts.todayBlock(todayIso()),
+      ),
+      // ② 历史裁剪：派生回复只在**当前轮授权**时保留（否则占位替换，
+      //    Q3 推荐口径——保留轮次结构，不静默丢整轮语义）。
       for (final entry in recent)
-        ChatMessage(
-          role: entry.role == ChatRole.user ? 'user' : 'assistant',
-          content: entry.text,
-        ),
+        if (entry.notesDerived && !notesAuthorized)
+          ChatMessage(
+            role: entry.role == ChatRole.user ? 'user' : 'assistant',
+            content: kNotesDerivedPlaceholder,
+          )
+        else if (entry.notesDerived && notesAuthorized)
+          ChatMessage(
+            role: entry.role == ChatRole.user ? 'user' : 'assistant',
+            content: entry.text,
+            notesDerived: true,
+          )
+        else
+          ChatMessage(
+            role: entry.role == ChatRole.user ? 'user' : 'assistant',
+            content: entry.text,
+          ),
     ];
+
+    // ③ 授权轮：本机命中 → 首次出网说明（端点指纹）→ notesContext 注入段。
+    if (notesAuthorized) {
+      final matchSet = await _buildNotesMatchSet(intent.queryText);
+      if (matchSet.items.isNotEmpty) {
+        final endpoint = ref.read(notesEgressEndpointProvider);
+        final store = await ref.read(notesEgressStoreProvider.future);
+        var allowed = true;
+        if (!await store.isExplained(endpoint.fingerprint)) {
+          final decision = await _requestNotesEgressConsent(message, endpoint);
+          if (decision == NotesEgressDecision.superseded) {
+            // 用户放弃 / 换了主意 → 这条请求不再继续（队列按放弃结算，不发）。
+            throw const _SupersededTurn();
+          }
+          allowed = decision == NotesEgressDecision.allow;
+          if (allowed) {
+            await store.markExplained(endpoint.fingerprint);
+          }
+        }
+        if (allowed) {
+          messages.add(
+            ChatMessage(
+              role: 'system',
+              content: encodeNotesContextBlock(matchSet, todayIso: todayIso()),
+            ),
+          );
+        }
+      }
+    }
+
     final registry = ref.read(toolRegistryProvider);
-    return LlmRequest(
+    final request = LlmRequest(
       model: kLlmModel,
       messages: messages,
       tools: AgentLoop.toolSchemas(registry),
       stream: true,
     );
+    // ④ 出站最终防线（失败默认不放行；违规 → OutboundBlocked 诚实结算）。
+    ref.read(outboundGuardProvider).verify(request, notesAuthorized: notesAuthorized);
+    return request;
+  }
+
+  /// 本机检索命中集合（**读取失败 → 空集**，如实不发内容、不伪装命中）。
+  Future<NotesMatchSet> _buildNotesMatchSet(String queryText) async {
+    if (queryText.trim().isEmpty) return NotesMatchSet.empty;
+    try {
+      final commands = ref.read(toolServicesProvider).notesCommands;
+      if (commands == null) return NotesMatchSet.empty;
+      final state = await commands.store.loadState();
+      if (NotesStore.isReadError(state.state)) return NotesMatchSet.empty;
+      final notes = <NotesNoteView>[
+        for (final note in state.notes)
+          NotesNoteView(
+            id: note.id,
+            title: note.title,
+            body: note.body,
+            updatedAt: note.updatedAt,
+          ),
+      ];
+      return buildNotesMatchSet(notes, queryText);
+    } on Object {
+      // 读不出来就不读——隐私门方向「宁可不发，不可多发」。
+      return NotesMatchSet.empty;
+    }
+  }
+
+  /// 首次出网说明（**说明卡 + 等待用户决定**；§6.3 · NOTE-AC-14 候选口径）。
+  ///
+  /// · 说明卡是本机 UI（不含任何笔记内容）；等待期间队列挂起（串行）；
+  /// · 允许 → 记录端点指纹（同端点不重复）；不发 → 本轮不注入笔记内容
+  ///   （请求照发，但只有用户自己的话——「取消则不发」口径）；
+  /// · 用户放弃该消息 → `superseded`（调用方终止本次请求组装）。
+  Future<NotesEgressDecision> _requestNotesEgressConsent(
+    ChatMessage message,
+    NotesEgressEndpoint endpoint,
+  ) async {
+    final existing = _pendingEgress;
+    if (existing != null) {
+      // 已有说明在途（理论上串行队列不会到这）→ 保守不发内容、不再叠卡。
+      return NotesEgressDecision.deny;
+    }
+    final completer = Completer<NotesEgressDecision>();
+    _pendingEgress = completer;
+    _pendingEgressMessage = message;
+    final cardEntryId = _nextId();
+    _pendingEgressCardEntryId = cardEntryId;
+    _append(
+      ChatEntry(
+        id: cardEntryId,
+        role: ChatRole.agent,
+        text: '',
+        status: ChatStatus.done,
+        createdAt: DateTime.now(),
+        card: notesEgressConsentCard(endpoint),
+      ),
+    );
+    try {
+      return await completer.future;
+    } finally {
+      _pendingEgress = null;
+      _pendingEgressMessage = null;
+      _pendingEgressCardEntryId = null;
+    }
+  }
+
+  /// 用户点选说明卡（onCardAction 入口）。
+  void _resolveNotesEgress(NotesEgressDecision decision) {
+    final completer = _pendingEgress;
+    final entryId = _pendingEgressCardEntryId;
+    if (completer == null || completer.isCompleted) return;
+    completer.complete(decision);
+    if (entryId == null) return;
+    final entry = _find(entryId);
+    final card = entry?.card;
+    if (card == null) return;
+    final migrated = card.copyWith(
+      status: decision == NotesEgressDecision.allow ? ToolStatus.ok : ToolStatus.cancelled,
+      statusLabel: decision == NotesEgressDecision.allow ? '已允许本次发送' : '本次未发送笔记内容',
+      actions: const <CardAction>[],
+    );
+    _update(entryId, (item) => item.copyWith(card: migrated));
   }
 
   /// LLM 错误分类 → 降级状态机。
@@ -508,6 +743,8 @@ class ChatController extends Notifier<ChatState> {
       case Unknown():
         notifier.reportLlmDegraded();
       case NoKey():
+      case OutboundBlocked():
+        // 出站拦截 = 本地未发送，**不是**服务商故障 → 不驱动降级状态机。
         break;
     }
     // ⚠️ **D-B5-03**：可用性副本已删除 → **无需**回写（provider 自身即真相源）。
@@ -601,11 +838,28 @@ class ChatController extends Notifier<ChatState> {
         if (id == null) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
-        _update(agentId, (entry) => entry.copyWith(text: text, status: ChatStatus.done));
+        // ⚠️ **批 9 S7 · notesDerived 标记**（§6.2 隔离点）：「明确按笔记回答」
+        //   轮的 assistant 派生回复在持久化时打标记；后续请求组装按**当前轮
+        //   授权**裁剪（占位替换，Q3 推荐口径）。
+        final derived = _notesAuthorizedTurns.contains(id);
+        if (derived) {
+          _update(
+            agentId,
+            (entry) => entry.copyWith(text: text, status: ChatStatus.done, notesDerived: true),
+          );
+        } else {
+          _update(agentId, (entry) => entry.copyWith(text: text, status: ChatStatus.done));
+        }
         // ⚠️ **LLM 回复也要进历史**（agent-chat §2.4「历史消息保存在本机，可回看」）
         //   —— 否则冷启动后只剩用户那半截对话。
         final agentEntry = _find(agentId);
-        _historyAppend(agentId, 'agent', text, agentEntry?.createdAt ?? DateTime.now());
+        _historyAppend(
+          agentId,
+          'agent',
+          text,
+          agentEntry?.createdAt ?? DateTime.now(),
+          notesDerived: derived,
+        );
       case QueueToolCall():
         // 工具调用的**结构**在批 1 只透传；批 2 的执行发生在
         // [QueueToolCallsReady]（一轮结束时统一交给 agent loop）。
@@ -616,6 +870,9 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 一轮工具调用就绪 → 执行 → 出卡 → 回填续轮（agent loop）。
+  ///
+  /// ⚠️ **批 9 S7**：续跑请求在组装出口经出站守卫复验（§6.2）；违规 =
+  ///   **终止续跑、不再出网**，并如实反馈（不静默降级）。
   Future<LlmRequest?> _onToolCalls(
     ChatMessage message,
     LlmRequest request,
@@ -628,13 +885,20 @@ class ChatController extends Notifier<ChatState> {
       messageId: id,
       source: entry?.source ?? RecordSource.manual,
     );
-    return ref.read(agentLoopProvider).runToolRound(
-          messageId: id,
-          request: request,
-          calls: calls,
-          ctx: ctx,
-          onResult: (result) => _onToolResult(result),
-        );
+    try {
+      return await ref.read(agentLoopProvider).runToolRound(
+            messageId: id,
+            request: request,
+            calls: calls,
+            ctx: ctx,
+            onResult: (result) => _onToolResult(result),
+            notesAuthorized: _notesAuthorizedTurns.contains(id),
+          );
+    } on OutboundViolation {
+      // 失败默认不放行：不返回续跑请求（不再出网），如实告知用户。
+      _appendAgentReply(kOutboundBlockedNotice);
+      return null;
+    }
   }
 
   /// 工具结果 → 对话流里的**结果卡片**。
@@ -718,6 +982,14 @@ class ChatController extends Notifier<ChatState> {
       case 'confirm_cancel':
         final confirmationId = action.payload['confirmationId']?.toString() ?? '';
         _cancelConfirmation(confirmationId);
+        return;
+      case 'notes_egress_allow':
+        // 首次出网说明 · 允许（NOTE-AC-14 候选口径；§6.3）。
+        _resolveNotesEgress(NotesEgressDecision.allow);
+        return;
+      case 'notes_egress_deny':
+        // 首次出网说明 · 本次不发（取消则不发已存笔记内容）。
+        _resolveNotesEgress(NotesEgressDecision.deny);
         return;
       case 'candidates_confirm':
         return;
@@ -976,12 +1248,27 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 记一条历史（**本机持久化**；写失败不打断对话流）。
-  void _historyAppend(String id, String role, String text, DateTime createdAt) {
+  ///
+  /// [notesDerived] = 「按笔记生成」的派生回复标记（批 9 S7 · AD-024）；
+  /// 后续请求组装据此按当前轮授权裁剪（占位替换）。
+  void _historyAppend(
+    String id,
+    String role,
+    String text,
+    DateTime createdAt, {
+    bool notesDerived = false,
+  }) {
     final source = ref.read(chatHistoryProvider);
     // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
     if (source case final ChatHistoryWriter writer) {
       unawaited(writer.append(
-        ChatHistoryEntry(id: id, role: role, text: text, createdAt: createdAt),
+        ChatHistoryEntry(
+          id: id,
+          role: role,
+          text: text,
+          createdAt: createdAt,
+          notesDerived: notesDerived,
+        ),
       ));
     }
   }
@@ -1264,5 +1551,53 @@ String _errorKind(LlmError error) {
     BadResponse() => 'badResponse',
     HttpOther() => 'unknown',
     Unknown() => 'unknown',
+    OutboundBlocked() => 'outboundBlocked',
   };
+}
+
+/// 首次出网说明的用户决定（NOTE-AC-14 候选口径的三态）。
+enum NotesEgressDecision {
+  /// 允许本次发送（记录端点指纹，同端点不再重复说明）。
+  allow,
+
+  /// 本次不发（本轮请求不携带任何笔记内容；端点保持未说明）。
+  deny,
+
+  /// 用户放弃了这条消息（终止本次请求组装，不结算）。
+  superseded,
+}
+
+/// 首次出网**说明卡**（本机 UI；不含任何笔记内容 · §6.3）。
+CardPayload notesEgressConsentCard(NotesEgressEndpoint endpoint) {
+  return CardPayload(
+    kind: CardKind.result,
+    module: CardModule.notes,
+    summary: '允许发送笔记内容吗？',
+    statusLabel: '首次出网说明',
+    status: ToolStatus.needsInput,
+    fields: <CardField>[
+      CardField(label: '发送目标', value: endpoint.label),
+    ],
+    disclosures: <CardDisclosure>[
+      const CardDisclosure(
+        text: '已存笔记内容将发往当前配置的模型服务商；只发送与这次问题匹配的命中内容。',
+      ),
+      const CardDisclosure(
+        text: '普通检索与本机记录不受影响；同端点不重复说明，换服务商或端点会重新说明。',
+      ),
+    ],
+    actions: <CardAction>[
+      const CardAction(id: 'notes_egress_allow', label: '允许发送'),
+      const CardAction(id: 'notes_egress_deny', label: '本次不发'),
+    ],
+  );
+}
+
+/// 续跑被出站守卫拦截时的**诚实反馈**（固定短语，不夹带任何内容 · NOTE-AC-13）。
+const String kOutboundBlockedNotice =
+    '这条的后续请求没有发出：出站检查发现未获当前授权的笔记内容，已按默认不放行处理。';
+
+/// 用户放弃等说明的消息 → 请求组装终止信号（不出网、不结算失败态）。
+class _SupersededTurn implements Exception {
+  const _SupersededTurn();
 }

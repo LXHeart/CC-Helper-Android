@@ -20,6 +20,11 @@
 //   · 重复待办 → 完成时生成下一条；撤销 → 整体回滚（含已生成的下一条）。
 // ============================================================================
 
+import '../storage/memory_raw_store.dart';
+import '../storage/queue.dart';
+import '../storage/storage_service.dart';
+import 'commands/habit_commands.dart';
+import 'commands/notes_commands.dart';
 import 'date_utils.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
@@ -114,7 +119,7 @@ class InMemoryLedgerRepository implements LedgerRepository {
   Future<LedgerRecord> update(LedgerRecord record) async {
     final index = _records.indexWhere((item) => item.id == record.id);
     if (index < 0) {
-      throw const ToolWriteException('这条账目已经不在了，修改没落上。');
+      throw const ToolWriteException('这笔记账已经不在了，修改没落上。');
     }
     _records[index] = record;
     return record;
@@ -380,6 +385,8 @@ class InMemoryTodoRepository implements TodoRepository {
             repeat: record.repeat,
             source: record.source,
             createdAt: record.createdAt == 0 ? _clock().millisecondsSinceEpoch : record.createdAt,
+            dueTime: record.dueTime,
+            reminder: record.reminder,
           )
         : record;
     _tasks.add(created);
@@ -555,12 +562,21 @@ class InMemoryWeightRepository implements WeightRepository {
 /// 默认工具层服务包（**过渡期内存实现**）。
 ///
 /// L1 实例的真实信封实现就绪后，**只换这一处绑定**即可，工具层零改动。
+///
+/// ⚠️ 批 9：笔记 / 习惯没有「内存仓储」——它们的唯一写入口就是命令层，
+///   这里直接在进程内 `MemoryRawStore` 上挂真实命令层（与生产同一条代码
+///   路径，只是后端是内存；单测因此能覆盖 S1 命令签名）。
 ToolServices buildDefaultToolServices({Clock? clock}) {
+  final memory = MemoryRawStore();
+  final queue = SerialWriteQueue();
   return ToolServices(
     ledger: InMemoryLedgerRepository(),
     expiry: InMemoryExpiryRepository(clock: clock),
     todo: InMemoryTodoRepository(clock: clock),
     weight: InMemoryWeightRepository(),
     kit: const TransitionalKitService(),
+    notesCommands: NotesCommands(NotesStore(rawStore: memory, queue: queue)),
+    habitsCommands:
+        HabitsCommands(HabitsStore(rawStore: memory, queue: queue)),
   );
 }

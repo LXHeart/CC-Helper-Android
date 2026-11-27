@@ -44,6 +44,10 @@ import '../core_logic/ledger/ledger.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import '../storage/storage_service.dart';
+import 'commands/command_outcome.dart';
+import 'commands/habit_commands.dart';
+import 'commands/notes_commands.dart';
+import 'commands/todo_commands.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
 import 'expiry_rules.dart';
@@ -384,7 +388,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
       'source': _sourceName(record.source),
     });
     if (entry == null) {
-      throw const ToolWriteException('这条账目的内容没通过校验，没能记上。');
+      throw const ToolWriteException('这条记账的内容没通过校验，没能记上。');
     }
     await commit((db) {
       mutableListOf(db, 'ledgerEntries').add(entry);
@@ -397,7 +401,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
     await ensureReady();
     final current = await find(record.id);
     if (current == null) {
-      throw const ToolWriteException('这条账目已经不在了，修改没落上。');
+      throw const ToolWriteException('这笔记账已经不在了，修改没落上。');
     }
     // ⚠️ `ledgerEditEntry` 保留 `source` / `createdAt`、把 `edited` 置真；
     //   **不合法的新值保留原值**（宁可不改，也不写脏值）。
@@ -890,6 +894,9 @@ class PersistedTodoRepository extends PersistedRepositoryBase
   /// 构造仓储。
   PersistedTodoRepository({required super.session});
 
+  /// todo 权威命令层（批 9 §2.4：add/update 走命令层 = 与数据中心表单同源）。
+  late final TodoCommands commands = TodoCommands(storage.todoStore);
+
   /// 「完成时生成的下一条」id 记录（**撤销完成要一并回滚**）。
   final Map<String, String> _generatedBy = <String, String>{};
 
@@ -929,22 +936,21 @@ class PersistedTodoRepository extends PersistedRepositoryBase
   @override
   Future<TodoRecord> add(TodoRecord record) async {
     await ensureReady();
-    final task = todoMakeTask(<String, dynamic>{
-      if (record.id.isNotEmpty) 'id': record.id,
-      'title': record.title,
-      'dueISO': record.dueDate ?? '',
-      'repeat': record.repeat ?? '',
-      'note': record.note,
-      'source': _sourceName(record.source),
-      'now': record.createdAt == 0 ? coreNow().millisecondsSinceEpoch : record.createdAt,
-    });
-    final result = await storage.todoStore.mutate((List<TodoTask> tasks) {
-      final next = List<TodoTask>.from(tasks)..add(task);
-      return next;
-    });
-    if (result['ok'] != true) {
-      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+    // ⚠️ 批 9 §2.4「两入口同源」：新增走**命令层**（v2 时刻 / 提醒字段随
+    //   同一份校验落库；S3 数据中心表单消费同一命令）。
+    final outcome = await commands.add(
+      title: record.title,
+      dueISO: record.dueDate ?? '',
+      repeat: record.repeat ?? '',
+      note: record.note,
+      source: _sourceName(record.source),
+      dueTime: record.dueTime,
+      reminder: record.reminder,
+    );
+    if (!outcome.ok) {
+      throw ToolWriteException('待办没能写进去（${outcome.reason}）。');
     }
+    final task = (outcome.data! as Map<String, dynamic>)['task']! as TodoTask;
     return _toRecord(task);
   }
 
@@ -956,26 +962,36 @@ class PersistedTodoRepository extends PersistedRepositoryBase
     if (current == null) {
       throw const ToolWriteException('这条待办已经不在了，修改没落上。');
     }
-    final patched = todoEditTask(current, <String, dynamic>{
+    // ⚠️ deadlineRevision 只在「显式改 dueDate / dueTime」时由命令层 +1
+    //   （PRO-AC-49：相同截止的普通编辑不新增次数）。
+    final patch = <String, dynamic>{
       'title': record.title,
       'dueISO': record.dueDate ?? '',
       'repeat': record.repeat ?? '',
       'note': record.note,
-    });
-    final result = await storage.todoStore.mutate((List<TodoTask> list) {
-      final next = List<TodoTask>.from(list);
-      for (var i = 0; i < next.length; i++) {
-        if (_strOf(next[i]['id']) == record.id) {
-          next[i] = patched;
-          break;
-        }
+      if (record.dueTime != current['dueTime']) 'dueTime': record.dueTime,
+      if (_reminderChanged(current['reminder'], record.reminder))
+        'reminder': record.reminder,
+    };
+    final outcome = await commands.edit(record.id, patch);
+    if (!outcome.ok) {
+      final code = outcome.reason;
+      if (code == CommandOutcome.reasonNotFound) {
+        throw const ToolWriteException('这条待办已经不在了，修改没落上。');
       }
-      return next;
-    });
-    if (result['ok'] != true) {
-      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+      throw ToolWriteException('待办没能改上（$code）。');
     }
-    return _toRecord(patched);
+    final task = (outcome.data! as Map<String, dynamic>)['task']! as TodoTask;
+    return _toRecord(task);
+  }
+
+  /// 提醒配置是否变化（null 与 null = 没变；形状以命令层归一化为准）。
+  static bool _reminderChanged(Object? before, Map<String, dynamic>? after) {
+    final beforeNorm =
+        before == null ? null : todoNormalizeReminder(before);
+    if (beforeNorm == null && after == null) return false;
+    if (beforeNorm == null || after == null) return true;
+    return beforeNorm.toString() != after.toString();
   }
 
   @override
@@ -1103,6 +1119,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
   TodoRecord _toRecord(TodoTask task) {
     final repeat = _strOf(task['repeat']);
     final done = task['done'] == true;
+    final reminder = task['reminder'];
     return TodoRecord(
       id: _strOf(task['id']),
       title: _strOf(task['title']),
@@ -1112,6 +1129,10 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       source: _sourceOf(task['source']),
       createdAt: todoToMillis(task['createdAt']),
       completedAt: done ? todoToMillis(task['doneAt']) : null,
+      // ⚠️ 批 9 v2 字段（§2.2）：null = 仅日期任务 / 未配置提醒（迁移零追发）。
+      dueTime: todoNormalizeDueTime(task['dueTime']),
+      reminder:
+          reminder is Map ? todoNormalizeReminder(reminder) : null,
     );
   }
 }
@@ -1355,12 +1376,19 @@ ToolServices buildPersistedToolServices({
   required StorageSession session,
   int expiryThresholdDays = 7,
 }) {
+  final todoRepo = PersistedTodoRepository(session: session);
   return ToolServices(
     ledger: PersistedLedgerRepository(session: session),
     expiry: PersistedExpiryRepository(session: session),
-    todo: PersistedTodoRepository(session: session),
+    todo: todoRepo,
     weight: PersistedWeightRepository(session: session),
     kit: const L1KitService(),
     expiryThresholdDays: expiryThresholdDays,
+    // ⚠️ 批 9 §2.4：六域权威命令层接线（笔记 / 习惯只经命令层；todo 的
+    //   v2 时刻 / 提醒字段经命令层校验）。提醒重排钩子归 S4（命令层未注入
+    //   ReminderPlanning → plan=none，业务写入不受影响）。
+    todoCommands: todoRepo.commands,
+    notesCommands: NotesCommands(session.service.notesStore),
+    habitsCommands: HabitsCommands(session.service.habitsStore),
   );
 }

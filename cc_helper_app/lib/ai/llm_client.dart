@@ -18,6 +18,9 @@
 //   · **2026-11-25-1：批 8 修 D-B8-01 → `LlmEvent` 增补 [ToolCallName]（名称更新事件）**
 //     ——网关把 `function.name` 放在后续不带 id 的分片时，名字不再被静默丢弃；
 //     **既有事件语义与字段一个未改**（新增事件仅在名字后到时出现）。
+//   · **2026-11-27-1：批 9 S7（AD-024）→ `ChatMessage` 增补 [ChatMessage.notesDerived]
+//     （仅内存的结构标记，不进请求体序列化）；`LlmError` 增补 [OutboundBlocked]
+//     （出站守卫拦截 = 请求未发出，不驱动降级）。既有事件与字段语义未改。**
 //
 // 【降级状态机】（CHAT-F05）
 //   noKey --配置key--> normal
@@ -63,6 +66,7 @@ class ChatMessage {
     this.toolCallId,
     this.toolCalls = const <ChatToolCall>[],
     this.name,
+    this.notesDerived = false,
   });
 
   /// 消息角色（`system` / `user` / `assistant` / `tool`）。
@@ -79,6 +83,14 @@ class ChatMessage {
 
   /// 函数名（`role == 'tool'` 时 = 被调用的工具 id）。
   final String? name;
+
+  /// 是否为「按笔记生成」的**派生回复**（批 9 S7 · AD-024）。
+  ///
+  /// ⚠️ **仅内存结构标记**（OutboundGuard 的断言②消费它；§6.2 隔离点），
+  ///   **不进请求体序列化**（`dio_llm_client._buildBody` 逐字段拼装，不含本
+  ///   字段）；持久化面走 `ChatHistoryEntry.notesDerived`（独立键信封的可选
+  ///   字段，旧版本读侧容忍未知键）。
+  final bool notesDerived;
 }
 
 /// 工具 schema（OpenAI 兼容 function 定义；C-6 的 [ToolSpec] 为其注册源）。
@@ -279,6 +291,17 @@ class HttpOther extends LlmError {
 class Unknown extends LlmError {
   /// 构造未知错误。
   const Unknown();
+}
+
+/// 出站守卫拦截（批 9 S7 · AD-024：「失败默认不放行」的用户可见结算）。
+///
+/// ⚠️ 语义：请求**没有发出去**（本地拦截，服务商标从来没收到）——
+///   · **不是**服务商故障 → 不驱动降级状态机（可用性不变）；
+///   · 异常 / 失败文案只走**固定短语**（NOTE-AC-13 日志纪律：不夹带任何
+///     笔记标题 / 正文 / 用户输入原文）。
+class OutboundBlocked extends LlmError {
+  /// 构造出站拦截错误。
+  const OutboundBlocked();
 }
 
 /// LLM 客户端接口（SSE 流式 + tool_calls）。

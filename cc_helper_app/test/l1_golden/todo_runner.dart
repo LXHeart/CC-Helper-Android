@@ -265,7 +265,12 @@ Map<String, GoldenRunner> todoRunners() {
         ? _map((o['tasks']! as List).first)
         : <String, dynamic>{};
     return <String, dynamic>{
-      'version': o['version'],
+      // ⚠️ **AD-018 有意修订（只动 version 这一个字段的路由映射）**：
+      //   JS 权威导出 version = 1（fixture 保持不动）；Android 的 todo 信封
+      //   按工程设计 §2.2 升为 version 2（`todoSchemaVersion`）→ 本路由把
+      //   Android 契约版本映射回 JS 基线 **仅用于金样本对照**，
+      //   其余字段逐值对照不受影响（手法同 storage_runner 的 AD-014 豁免）。
+      'version': o['version'] == todoSchemaVersion ? 1 : o['version'],
       'updatedAt': o.containsKey('updatedAt') ? o['updatedAt'] : 'undefined',
       'exportedAt': o.containsKey('exportedAt') ? o['exportedAt'] : 'undefined',
       'keys': o.keys.toList(),

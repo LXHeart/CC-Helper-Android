@@ -250,6 +250,8 @@ class TodoRecord {
     this.source = RecordSource.manual,
     this.createdAt = 0,
     this.completedAt,
+    this.dueTime,
+    this.reminder,
   });
 
   /// 任务 id。
@@ -276,6 +278,13 @@ class TodoRecord {
   /// 完成时刻（毫秒；未完成为 null）。
   final int? completedAt;
 
+  /// 截止时刻（批 9 v2 · `HH:mm`；null = 仅日期任务，≠ 当日 00:00 截止）。
+  final String? dueTime;
+
+  /// 提醒配置（批 9 v2；null = 未配置（迁移语义，不激活）；显式关闭存
+  /// `{mode:'off'}` —— 与 null 区分保存，U16）。形状见 `todoNormalizeReminder`。
+  final Map<String, dynamic>? reminder;
+
   /// 复制一份并替换给定字段。
   TodoRecord copyWith({
     String? title,
@@ -285,6 +294,10 @@ class TodoRecord {
     RecordSource? source,
     int? completedAt,
     bool clearCompletedAt = false,
+    String? dueTime,
+    bool clearDueTime = false,
+    Map<String, dynamic>? reminder,
+    bool clearReminder = false,
   }) {
     return TodoRecord(
       id: id,
@@ -295,6 +308,8 @@ class TodoRecord {
       source: source ?? this.source,
       createdAt: createdAt,
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
+      dueTime: clearDueTime ? null : (dueTime ?? this.dueTime),
+      reminder: clearReminder ? null : (reminder ?? this.reminder),
     );
   }
 }

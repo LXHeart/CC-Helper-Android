@@ -8,9 +8,11 @@
 //         · AUX-AC-14（模块级只清自己域；**取消则全保留**）
 //
 // 【覆盖】
-//   D1 数据组六行都在（导出 + 四行模块清空 + 清空全部）；
-//   D2 清空全部 → **取消** → 磁盘**原样**（AUX-AC-07）；
-//   D3 模块级清空 → **取消** → 磁盘**原样**（AUX-AC-14）；
+//   D1 数据组的行都在（导出 + **六行**模块清空 + 清空全部；批 9 AD-019 扩自
+//     四行，AUX-AC-21）；
+//   D2 清空全部 → **取消** → 磁盘**原样**（AUX-AC-07；范围文案随批 9 六类化）；
+//   D3 模块级清空 → **取消** → 磁盘**原样**（AUX-AC-14；「不会被清掉」清单
+//     含笔记 / 习惯）；
 //   D4 清空全部 → **确认** → 四模块 + 密钥 + 临时态全清（AUX-AC-06）。
 // ============================================================================
 
@@ -133,16 +135,21 @@ void main() {
   });
 
   group('D1 数据组的行', () {
-    testWidgets('导出 + 四行模块清空 + 清空全部都在', (tester) async {
+    testWidgets('导出 + 六行模块清空 + 清空全部都在（AUX-AC-21）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
       await _pumpSettings(tester, session);
 
       expect(find.text('导出 App 备份'), findsOneWidget);
-      expect(find.text('清空账目'), findsOneWidget);
+      expect(find.text('清空记账'), findsOneWidget);
       expect(find.text('清除已完成待办'), findsOneWidget);
       expect(find.text('清空物品'), findsOneWidget);
       expect(find.text('清空体重记录'), findsOneWidget);
+      // ⚠️ 批 9 · AD-019：数据组扩为六行（清空笔记 / 清空习惯，习惯含打卡）。
+      expect(find.text('清空笔记'), findsOneWidget, reason: 'AUX-AC-21 新行');
+      expect(find.text('清空习惯'), findsOneWidget, reason: 'AUX-AC-21 新行');
+      expect(find.textContaining('含全部打卡记录'), findsOneWidget,
+          reason: '清空习惯行的说明写明范围（HABIT-AC-05）');
       expect(find.text('清空全部数据'), findsOneWidget);
     });
   });
@@ -157,7 +164,10 @@ void main() {
       await tester.tap(find.text('清空全部数据'));
       await tester.pumpAndSettle();
       expect(find.text('要清空全部数据吗？'), findsOneWidget);
-      expect(find.textContaining('物品、账目、待办、体重记录、模型密钥与临时状态'), findsOneWidget);
+      // ⚠️ 批 9 六类化：范围文案含笔记与习惯（习惯写明含全部打卡）。
+      expect(
+          find.textContaining('物品、记账、待办、体重记录、笔记、习惯（含全部打卡）'),
+          findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
@@ -178,7 +188,9 @@ void main() {
       await tester.tap(find.text('清空物品'));
       await tester.pumpAndSettle();
       expect(find.text('要清空物品吗？'), findsOneWidget);
-      expect(find.textContaining('不会被清掉：账目、待办、体重数据与密钥'), findsOneWidget);
+      // ⚠️ 批 9 S3 复核：「不会被清掉」清单如实补上笔记 / 习惯。
+      expect(find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯与密钥'),
+          findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();

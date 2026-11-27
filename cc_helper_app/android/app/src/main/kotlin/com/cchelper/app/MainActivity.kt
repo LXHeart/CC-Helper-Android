@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import com.cchelper.app.notify.TodoAlarmNative
+import com.cchelper.app.widget.CcWidgetProvider
+import com.cchelper.app.widget.WidgetProjectionNative
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -52,6 +55,15 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // ⚠️ **批 9 S4 · 第三个职责**：todo 提醒的自建 alarm 桥（schedule/cancel/
+        //   configure/canScheduleExactAlarms）。headless 引擎侧由
+        //   `TodoAlarmNative.startHeadless` 另行挂同一处理器（DND 顺延路径）。
+        TodoAlarmNative.attachAlarmChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        // ⚠️ **批 9 S6 · 第四个职责**：桌面小组件投影通道（commit/configureHeadless/
+        //   consumeLaunchTarget/openModule）。冷启动 intent 里带的 widget 深链
+        //   目标在此暂存（Dart 引擎就绪后经 consumeLaunchTarget 取走）。
+        WidgetProjectionNative.attachMainChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        consumeWidgetTargetFromIntent(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_APP_SETTINGS)
             .setMethodCallHandler { call, result ->
                 if (call.method != METHOD_OPEN) {
@@ -194,7 +206,37 @@ class MainActivity : FlutterActivity() {
                 // 引擎已断开 → 忽略（**不崩**）。
             }
         }
+        WidgetProjectionNative.mainChannelSink = null
         super.onDestroy()
+    }
+
+    /**
+     * 运行中收到 widget 深链（singleTop → onNewIntent）。
+     *
+     * ⚠️ **批 9 S6**：转发给投影引擎（WDG-AC-08「点击进入应用对应页面」）——
+     *   Dart 通道已挂（`openModule` 推送）；通道未就绪 → 暂存
+     *   （冷启动路径由 `consumeLaunchTarget` 取走）。
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeWidgetTargetFromIntent(intent)
+    }
+
+    /** 从 intent 取 widget 深链目标并转发（无目标 → no-op）。 */
+    private fun consumeWidgetTargetFromIntent(intent: Intent?) {
+        val target = intent?.getStringExtra(CcWidgetProvider.EXTRA_WIDGET_TARGET) ?: return
+        if (target.isEmpty()) return
+        val sink = WidgetProjectionNative.mainChannelSink
+        if (sink != null) {
+            try {
+                sink.invokeMethod("openModule", mapOf("target" to target))
+                return
+            } catch (error: Exception) {
+                // 通道推不进（引擎刚起/已断）→ 落到暂存（Dart 就绪后取走）。
+            }
+        }
+        WidgetProjectionNative.pendingLaunchTarget = target
     }
 
     private companion object {

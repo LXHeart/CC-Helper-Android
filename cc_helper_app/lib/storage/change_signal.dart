@@ -35,6 +35,12 @@ enum StorageChangeScope {
   /// 体重域（主信封 `weights`）。
   weight,
 
+  /// 笔记域（独立键；**批 9 S1 新增**）。
+  notes,
+
+  /// 习惯域（独立键，含打卡；**批 9 S1 新增**）。
+  habits,
+
   /// 全部业务域（清空全部 / 保守取值）。
   all;
 

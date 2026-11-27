@@ -28,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat/chat_page.dart';
 import 'data_center/data_center_page.dart';
+import 'notify/todo_deep_link.dart' show TodoDeepLinkScope, todoDeepLinkNavigatorKey;
 import 'settings/settings_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_preferences.dart';
@@ -52,17 +53,25 @@ class CcHelperApp extends ConsumerWidget {
     //   · 跟随系统 = `ThemeMode.system` → `MaterialApp` 按
     //     `platformBrightness` **实时**解析 effective 并即时重绘
     //     （AUX-AC-17；系统切换深浅色时应用同步跟随）。
-    return MaterialApp(
-      title: 'CC Helper',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(AppTokens.light),
-      darkTheme: buildTheme(AppTokens.dark),
-      themeMode: themeMode.themeMode,
-      home: const ChatPage(),
-      routes: <String, WidgetBuilder>{
-        '/settings': (_) => const SettingsPage(),
-        '/data-center': (_) => const DataCenterPage(),
-      },
+    //
+    // ⚠️ **批 9 S5**（路由/落点最小改动，注释登记）：外包 [TodoDeepLinkScope]
+    //   —— todo 子通知**正文点击**深链本地详情（§4.2，PRO-AC-27/59；冷启动
+    //   与运行中同可达）；`navigatorKey` 供深链导航定位路由栈。除此之外
+    //   导航结构不变（对话页唯一主入口；不跳对话的落点在深链接线内）。
+    return TodoDeepLinkScope(
+      child: MaterialApp(
+        title: 'CC Helper',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: todoDeepLinkNavigatorKey,
+        theme: buildTheme(AppTokens.light),
+        darkTheme: buildTheme(AppTokens.dark),
+        themeMode: themeMode.themeMode,
+        home: const ChatPage(),
+        routes: <String, WidgetBuilder>{
+          '/settings': (_) => const SettingsPage(),
+          '/data-center': (_) => const DataCenterPage(),
+        },
+      ),
     );
   }
 }

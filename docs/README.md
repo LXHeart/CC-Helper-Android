@@ -5,10 +5,11 @@
 ## 当前方向（进行中）
 
 - 唯一工作共识与恢复入口：[docs/android/WORKING-CONTEXT.md](android/WORKING-CONTEXT.md)
-- Android 需求文档：`docs/android/requirements/`
-- 平台可行性查证：`docs/android/research/`
+- Android 需求文档：`docs/android/requirements/`；批 9 当前入口：[需求草稿](android/requirements/batch9-draft/01-analyst-requirements.md)（尚未整稿确认，已答选择见 AD-018~026）
+- 平台可行性查证：`docs/android/research/`；批 9 增量：[本地提醒/桌面小组件/自然日研究](android/research/batch9-feasibility.md)（研究不等于构建或实测通过）
 - 决定台账：[docs/android/history/decisions.md](android/history/decisions.md)（AD-001 起）
-- Android 原型：`docs/design/prototypes/`（建成前无）
+- 当前设计候选：[design-spec.md](design/design-spec.md)（2026-11-26-b9，非已确认定稿）
+- Android 原型唯一入口：[index.html](design/prototypes/index.html)（2026-11-26-b9·修订4；批9需求/原型已获用户整版确认进入实现，AD-027/028落账。修订3修复O-1/O-5、修订4浮钮停靠避让，均经主理人实点验证）。已验/未验见 [WALKTHROUGH.md](design/prototypes/WALKTHROUGH.md) 与 [限定走查证据记录](design/prototypes/WALKTHROUGH-RECORD-b9.md)；[设计复核报告](design/prototypes/DESIGN-REVIEW-b9.md)视觉附录为有限样本非整体PASS。实现阶段工程入口：[batch9-engineering-design.md](android/architecture/batch9-engineering-design.md)（S1~S8切片）。134条正式AC未执行；8765预览服务已停止，地址栏缓存页面不代表服务仍运行。
 
 ## 历史与参照（小程序时期，冻结）
 

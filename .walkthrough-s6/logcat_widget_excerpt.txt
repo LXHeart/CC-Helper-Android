@@ -1,0 +1,207 @@
+11-27 10:55:21.871   624   798 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10223 package com.cchelper.app isStopped false
+11-27 11:58:36.714 14437 14437 I flutter : [widget-projection] commit reason=appStart accepted=true
+11-27 11:58:36.812 14437 14437 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 12:04:00.870 14437 14437 I flutter : [widget-projection] commit reason=change:todo accepted=true
+11-27 12:04:46.488 14437 14437 I flutter : [widget-projection] commit reason=change:todo accepted=true
+11-27 12:05:24.880 14437 14437 I flutter : [widget-projection] commit reason=change:todo accepted=true
+11-27 12:07:12.057 14437 14437 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:09:23.890 14437 14437 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:09:53.972 14437 14437 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:11:32.019 14437 14437 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:12:13.741 14437 14437 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:13:00.439 14437 14437 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:14:05.001 14437 14437 I flutter : [widget-projection] commit reason=change:notes accepted=true
+11-27 12:14:30.192 14437 14437 I flutter : [widget-projection] commit reason=change:notes accepted=true
+11-27 12:14:36.845 14437 14437 I flutter : [widget-projection] commit reason=change:notes accepted=true
+11-27 12:14:43.387 14437 14437 I flutter : [widget-projection] commit reason=change:notes accepted=true
+11-27 12:15:44.356 14437 14437 I flutter : [widget-projection] commit reason=change:habits accepted=true
+11-27 12:16:00.353 14437 14437 I flutter : [widget-projection] commit reason=change:habits accepted=true
+11-27 12:17:03.460 14437 14437 I flutter : [widget-projection] commit reason=change:habits accepted=true
+11-27 12:20:26.359   624  1723 I AppWidgetServiceImpl: Bound widget 2 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.HabitsWidgetProvider}}
+11-27 12:20:26.521   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:20:28.074   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:21:55.683   624   798 I AppWidgetServiceImpl: cancelBroadcastsLocked() for Provider{ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.HabitsWidgetProvider}}}
+11-27 12:21:57.362   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:22:32.447   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:22:32.589 16205 16205 I flutter : [widget-projection] commit reason=appStart accepted=true
+11-27 12:22:32.668   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:22:32.670 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 12:22:55.664   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:22:55.669 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 12:22:55.692   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:22:55.692 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 12:23:12.227   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:23:12.253 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 12:23:12.735   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 12:23:12.738 16205 16205 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 12:24:47.007   624   908 I AppWidgetServiceImpl: Bound widget 3 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider}}
+11-27 12:24:47.082   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 12:26:04.732   624  1735 I AppWidgetServiceImpl: Bound widget 4 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider}}
+11-27 12:26:05.054   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 12:27:04.303   624  1733 I AppWidgetServiceImpl: Bound widget 5 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider}}
+11-27 12:27:04.423   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 12:30:26.200   624  1720 I AppWidgetServiceImpl: Bound widget 6 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.NotesWidgetProvider}}
+11-27 12:30:26.281   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 12:58:31.059   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 12:58:31.063   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 12:58:31.082   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 13:03:49.772   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 13:25:04.623   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 13:25:04.633   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 13:30:23.312   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 13:35:42.088   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 13:56:56.943   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 13:56:56.947   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 14:02:15.678   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 14:02:15.714   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 14:28:49.335   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 14:28:49.337   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 14:28:49.343   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 14:34:08.004   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 14:55:22.978   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 14:55:22.984   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 15:00:41.706   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 15:00:41.732   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 15:27:15.263   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 15:27:15.267   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 15:27:15.322   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 15:32:34.038   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 15:59:07.640   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 15:59:07.645   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 15:59:07.720   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 16:04:26.384   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 16:25:41.294   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 16:25:41.318   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 16:30:59.966   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 16:31:00.011   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 16:57:33.574   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 16:57:33.578   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 16:57:33.601   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 17:02:52.290   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 17:29:25.958   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 17:29:25.960   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 17:29:25.996   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 17:34:44.762   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 17:55:59.735   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 17:55:59.738   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:01:18.430   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:01:18.435   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:03:03.938   624  1733 I AppWidgetServiceImpl: Bound widget 7 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.WeightWidgetProvider}}
+11-27 18:03:04.058   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:06:07.655   624  1690 I AppWidgetServiceImpl: Bound widget 8 to provider ProviderId{user:0, app:10223, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider}}
+11-27 18:06:07.836   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:10:47.182   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:10:47.187   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:10:47.199   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:10:47.206   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:10:47.213   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:10:47.216   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:10:47.219   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:10:47.259 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 18:10:47.273   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:10:47.277   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:10:47.284   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:10:47.286   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:10:47.288   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:10:47.290   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:10:47.291   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:10:47.292 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 18:12:18.354   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:12:18.356   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:12:18.358   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:12:18.369   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:12:18.371   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:12:18.372   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:12:18.373   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:12:18.390 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 18:12:18.453   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:12:18.455   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:12:18.457   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:12:18.461   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:12:18.462   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:12:18.466   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:12:18.468   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:12:18.468 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 18:17:39.118   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:17:39.120   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:17:39.122   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:17:39.125   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:17:39.129   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:17:39.132   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:17:39.134   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:17:39.134 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 18:17:39.148   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:17:39.150   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:17:39.152   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:17:39.163   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:17:39.165   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:17:39.169   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:17:39.172   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:17:39.174 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 18:22:39.347   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:22:39.348   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:22:39.354   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:22:39.366   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:22:39.368   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:22:39.371   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:22:39.374   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:22:39.421 16205 16205 I flutter : [widget-projection] commit reason=appStart accepted=true
+11-27 18:22:39.487   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:22:39.490   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:22:39.502   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:22:39.506   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:22:39.508   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:22:39.513   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:22:39.514   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:22:39.515 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 18:26:11.298   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:26:11.301   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:26:11.303   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:26:11.305   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:26:11.306   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:26:11.308   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:26:11.313   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:26:11.330 16205 16205 I flutter : [widget-projection] commit reason=change:todo accepted=true
+11-27 18:27:49.922   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:27:49.933   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:27:49.947   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:27:49.951   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:27:49.955   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:27:49.958   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:27:49.965   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:27:50.055 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 18:27:50.130   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:27:50.133   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:27:50.139   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:27:50.144   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:27:50.152   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:27:50.154   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:27:50.157   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:27:50.165 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 18:27:51.937   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:27:51.939   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:27:51.951   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:33:10.680   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:33:10.686   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:34:10.267   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:34:10.274   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:34:10.282   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:34:10.294   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:34:10.300   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:34:10.309   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:34:10.318   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:34:10.327 16205 16205 I flutter : [widget-projection] commit reason=change:all accepted=true
+11-27 18:37:15.904   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:37:15.936   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:37:15.943   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:37:15.949   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:37:15.999 16205 16205 I flutter : [widget-projection] commit reason=resumed accepted=true
+11-27 18:37:16.031   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 3
+11-27 18:37:16.031   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 4
+11-27 18:37:16.034   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 5
+11-27 18:37:16.035   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 6
+11-27 18:37:16.037   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 2
+11-27 18:37:16.040   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8
+11-27 18:37:16.041   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 7
+11-27 18:37:16.042 16205 16205 I flutter : [widget-projection] commit reason=rerun accepted=true
+11-27 18:38:07.970   624   798 D AppWidgetServiceImpl: Trying to notify widget update for package com.cchelper.app with widget id: 8

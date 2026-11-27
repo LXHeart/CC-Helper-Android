@@ -1,0 +1,14 @@
+      tag=*walarm*:com.cchelper.app.TODO_ALARM_FIRE
+      type=RTC_WAKEUP origWhen=2026-11-28 16:20:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+1h25m26s770ms app_standby=-12s15ms device_idle=-- battery_saver=-12s15ms
+      whenElapsed=+1h25m26s770ms maxWhenElapsed=+1h25m26s770ms
+--
+          type=RTC_WAKEUP tag=*walarm*:com.cchelper.app.TODO_ALARM_FIRE 
+          policyWhenElapsed: requester=+11h56m6s744ms app_standby=-11h50m14s475ms device_idle=-- battery_saver=-11h46m51s106ms
+  
+  Top Alarms:
+--
+      *walarm*:com.cchelper.app.TODO_ALARM_FIRE
+  
+  Alarm manager stats:
+    REORDER_ALARMS_FOR_STANDBY: count=3128, total=1111.5ms, avg=0.355ms, max calls/s=4 max dur/s=23.9ms max time=23.9ms

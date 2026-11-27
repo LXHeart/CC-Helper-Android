@@ -1,0 +1,209 @@
+// ============================================================================
+// notify/reminder_engine.dart —— 提醒引擎的**安装与接线**（批 9 S4）
+// ----------------------------------------------------------------------------
+// 依据：docs/android/architecture/batch9-engineering-design.md §2.4（写成功后
+//       依次触发：变更信号 → 提醒重排钩子）、§3.4（应用启动/回前台是对账
+//       触发源）、§3.2（headless 回调句柄登记）。
+//
+// 【接线面】（一个入口装完；生产从 main.dart 调，单测可整束替换）
+//   · changeSignal(todo) → ReminderCommander.syncAll()（**消费既有变更信号**，
+//     不改 storage 实现——§2.4 提醒重排钩子的落点）；
+//   · 应用启动 / 回前台 → RecoveryReconciler.reconcile('appStart')；
+//   · 桥 configure：登记 headless 回调句柄（receiver 侧启动 isolate 用）。
+//
+// 【纪律】
+//   · 全部 fire-and-forget + 吞错（引擎故障不阻断业务 UI；不假报成功）；
+//   · 时区读取失败 → buildDeviceReminderZone 已兜底 FixedOffsetZone；
+//   · 本文件不跑门/不写账——效果全部在 commander / gate / reconciler 里
+//     （单测可分别打）。
+// ============================================================================
+
+import 'dart:async';
+import 'dart:ui' show PluginUtilities;
+
+import 'package:flutter/widgets.dart';
+
+import '../agent/persisted_data.dart' show StorageSession;
+import '../storage/change_signal.dart';
+import 'recovery_reconciler.dart';
+import 'reminder_commander.dart';
+import 'reminder_zone_tz.dart';
+import 'todo_alarm_bridge.dart';
+import 'todo_reminder_publisher.dart' show sharedTodoNotifyMaintenance;
+
+/// **前台可见面收敛轮询间隔**（批 9 S5b · D-B9-01）。
+///
+/// 划掉回调链（插件 deleteIntent）已按 D-B9-01 根因处置摘除 → 台账摘账改由
+/// 对账收敛：resume 即刻一次 + 前台（resumed）期间每 [kShadeConvergePollInterval]
+/// 一次。暂停（paused）即停轮询（不留常驻 watcher；进程死亡由下次 resume/
+/// 变更信号/扫描兜底）。
+const Duration kShadeConvergePollInterval = Duration(seconds: 15);
+
+/// 提醒引擎句柄（**测试 / 后续切片可观测**；生产 main 不需要读它）。
+class ReminderEngineHandle {
+  /// 构造句柄。
+  ReminderEngineHandle({
+    required this.commander,
+    required this.reconciler,
+    required this.deps,
+  });
+
+  /// 排程指挥器。
+  final ReminderCommander commander;
+
+  /// 恢复对账器。
+  final RecoveryReconciler reconciler;
+
+  /// 依赖束。
+  final TodoAlarmDeps deps;
+
+  bool _disposed = false;
+
+  Timer? _shadePollTimer;
+
+  /// 前台收敛轮询是否在跑（**可观测**： resumed = true；paused/dispose = false；
+  /// 测试与后续切片据此断言生命周期，不窥探内部句柄）。
+  bool get shadePollActive =>
+      !_disposed && _shadePollTimer != null && _shadePollTimer!.isActive;
+
+  /// 解除接线（测试收尾用；生产生命周期 = 应用进程）。
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _shadePollTimer?.cancel();
+    _shadePollTimer = null;
+    deps.session.service.changeSignal.removeListener(_onTodoChanged);
+  }
+
+  /// 变更信号消费口（写成功后触发，D-B7-02；串行队列外跑，排程失败
+  ///   不反推业务失败——§2.4：重排失败不反推）。
+  ///
+  /// ⚠️ **批 9 S5**：同步对账**可见通知面**（§4.1「完成/删除后按剩余有效
+  ///   子项重建摘要」）——应用内完成 / 删除 / 清空后，若该待办的子通知还在
+  ///   栏上，撤掉并重绘组摘要（覆盖非「通知动作」路径的完成；失败不反推）。
+  ///   ⚠️ **批 9 S5b（D-B9-01）**：对账体换成 `_reconcileVisibleNow`（含 shade
+  ///   核账；划掉回调链已摘除，台账摘账全走对账收敛）。
+  void _onTodoChanged(StorageChangeScope scope) {
+    if (_disposed) return;
+    if (!scope.involves(StorageChangeScope.todo)) return;
+    unawaited(_guard(() => commander.syncAll()));
+    unawaited(_guard(_reconcileVisibleNow));
+  }
+
+  /// 可见面对账（resume / 变更信号 / 前台收敛轮询共用的执行体）。
+  Future<Object?> _reconcileVisibleNow() async {
+    final maintenance = await sharedTodoNotifyMaintenance();
+    await maintenance.reconcileVisible(deps.session.service.todoStore);
+    return null;
+  }
+
+  /// 回前台（S5b 起 = 恢复对账 + **可见面即刻收敛** + 重启前台轮询）。
+  void _onResumed() {
+    if (_disposed) return;
+    unawaited(_guard(() => reconciler.reconcile(source: 'appStart')));
+    unawaited(_guard(_reconcileVisibleNow));
+    _startShadePoll();
+  }
+
+  /// 退后台 / 失焦：停收敛轮询（不留常驻 watcher；D-B9-01 处置注释）。
+  void _onPaused() {
+    _shadePollTimer?.cancel();
+    _shadePollTimer = null;
+  }
+
+  /// 启动前台收敛轮询（已运行则先重置；disposed 自愈清理）。
+  void _startShadePoll() {
+    _shadePollTimer?.cancel();
+    _shadePollTimer = Timer.periodic(kShadeConvergePollInterval, (_) {
+      if (_disposed) {
+        _shadePollTimer?.cancel();
+        _shadePollTimer = null;
+        return;
+      }
+      unawaited(_guard(_reconcileVisibleNow));
+    });
+  }
+
+  /// 安装接线（信号 / 生命周期 / 回调句柄）。
+  void install() {
+    deps.session.service.changeSignal.addListener(_onTodoChanged);
+    WidgetsBinding.instance.addObserver(_LifecycleObserver(
+      onResume: _onResumed,
+      onPause: _onPaused,
+    ));
+    // headless 回调句柄登记（receiver 启动 isolate 的入口指针）。
+    final handle = PluginUtilities.getCallbackHandle(todoAlarmHeadlessEntry);
+    assert(() {
+      debugPrint('[reminder-engine] headless callback handle = ${handle?.toRawHandle()}');
+      return true;
+    }());
+    if (handle != null) {
+      unawaited(_guard(() => deps.bridge.configure(handle.toRawHandle())));
+    }
+  }
+
+  /// 吞错兜底（fire-and-forget 的统一出口；失败不阻断业务 UI，不假报成功）。
+  static Future<void> _guard(Future<Object?> Function() run) async {
+    try {
+      await run();
+    } on Object {
+      // 如实吞掉（引擎状态以库内账为准，可查）。
+    }
+  }
+}
+
+class _LifecycleObserver extends WidgetsBindingObserver {
+  _LifecycleObserver({required this.onResume, required this.onPause});
+
+  final void Function() onResume;
+
+  final void Function() onPause;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onResume();
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      onPause();
+    }
+  }
+}
+
+/// **启动提醒引擎**（生产入口；main.dart 一行调用，fire-and-forget + 吞错）。
+///
+/// ⚠️ 时区构造是异步的（读设备 IANA 标识）→ 安装本身异步完成；
+///   安装完成前到达的 todo 变更信号会丢——可接受：下一次任意 todo 写入或
+///   启动对账会补齐排程（幂等），不产生用户可见错误。
+void startReminderEngine({required StorageSession session}) {
+  unawaited(ReminderEngineHandle._guard(
+    () => installReminderEngine(session: session),
+  ));
+}
+
+/// **安装提醒引擎**（接线 + 启动对账；返回句柄供测试 / 后续切片观测）。
+Future<ReminderEngineHandle> installReminderEngine({
+  required StorageSession session,
+  TodoAlarmDeps? deps,
+}) async {
+  final resolved = deps ??
+      await _buildSessionDeps(session);
+  final commander = ReminderCommander(resolved);
+  final reconciler = RecoveryReconciler(deps: resolved);
+  final handle = ReminderEngineHandle(
+    commander: commander,
+    reconciler: reconciler,
+    deps: resolved,
+  );
+  handle.install();
+  // 启动对账（应用启动触发源；§3.4）。
+  unawaited(ReminderEngineHandle._guard(
+    () => reconciler.reconcile(source: 'appStart'),
+  ));
+  return handle;
+}
+
+/// 以**已装载**的会话构建依赖束（main.dart 的 boot.session；不二次自举）。
+Future<TodoAlarmDeps> _buildSessionDeps(StorageSession session) async {
+  final zone = await buildDeviceReminderZone();
+  return buildSessionTodoAlarmDeps(session: session, zone: zone);
+}

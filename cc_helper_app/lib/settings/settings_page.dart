@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../chat/chat_controller.dart';
+import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
 import '../storage/backup.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_tokens.dart';
@@ -284,7 +285,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       title: '要清除模型密钥吗？',
       scopeLines: const <String>[
         '清除后：对话进入降级引导态（只能按固定句式记录）。',
-        '不受影响：物品、账目、待办、体重数据都保留。',
+        '不受影响：物品、记账、待办、体重数据都保留。',
         '此操作不可撤销。',
       ],
       confirmLabel: '清除密钥',
@@ -356,6 +357,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
                 anchor: 'notify.briefing',
               ),
             ),
+          ),
+        ),
+        // ⚠️ **批 9 S5**（AD-018：通知=全局默认+单条覆盖，未指定默认静默
+        //   状态栏 U12）：todo 行只管**全局默认提醒方式**（静默/有声两档），
+        //   单条配置在待办编辑处覆盖本行（§4.1 渠道路由）。
+        _Row(
+          'todoSoundDefault',
+          SettingsRow(
+            title: '待办提醒方式',
+            description: '待办到期提醒的默认响铃方式（单条可另配）',
+            valueText: state.todoSoundDefault == 'sound' ? '有声' : '静默',
+            onTap: _busy ? null : () => _editTodoSoundDefault(state),
           ),
         ),
         _Row(
@@ -776,12 +789,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
     );
   }
 
+  /// 待办提醒方式（批 9 S5：全局默认=静默/有声两档；**首期不做铃声库**，
+  ///   U6 有声偏好按系统能力处理；PRO-AC-24/61 的配置面）。
+  Future<void> _editTodoSoundDefault(SettingsState state) async {
+    final picked = await showSettingsChoice<String>(
+      context,
+      title: '待办提醒方式',
+      description: '只改默认值；单条待办可以在编辑处另行覆盖。',
+      options: const <String>['silent', 'sound'],
+      selected: state.todoSoundDefault == 'sound' ? 'sound' : 'silent',
+      labelOf: (String option) => option == 'sound' ? '有声' : '静默',
+    );
+    if (!mounted || picked == null || picked == state.todoSoundDefault) return;
+    await _runAction(
+      () => ref.read(settingsProvider.notifier).setTodoSoundDefault(picked),
+      anchor: 'notify.todoSoundDefault',
+      successNote: picked == 'sound' ? '待办提醒默认改为有声。' : '待办提醒默认改为静默。',
+    );
+  }
+
   // ── 数据 ──────────────────────────────────────────────────────────────
 
-  /// 数据组（**导出 + 模块级清空四行 + 清空全部**）。
+  /// 数据组（**导出 + 模块级清空六行 + 清空全部**；批 9 AD-019 扩自四行）。
   ///
   /// ⚠️ **AUX-AC-14 反向断言**：本页**不得**出现「清空对话历史」入口
   ///   （那个入口在**对话顶栏溢出菜单**；CHAT-AC-08/09）。
+  /// ⚠️ 清空笔记 / 清空习惯走 S1 的 `ModuleKey.notes / habits` 分派
+  ///   （习惯清空**含全部打卡**，HABIT-AC-05；AUX-AC-21 候选口径）。
   Widget _dataGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '数据',
@@ -791,7 +825,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           'export',
           SettingsRow(
             title: '导出 App 备份',
-            description: 'JSON 信封含物品 / 账目 / 待办 / 体重与偏好；不含密钥',
+            description: 'JSON 信封含六类业务数据与偏好；不含密钥',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -799,7 +833,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
         _Row(
           'clearLedger',
           SettingsRow(
-            title: '清空账目',
+            title: '清空记账',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.ledger),
           ),
@@ -828,11 +862,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
             onTap: _busy ? null : () => _clearModule(ModuleKey.weights),
           ),
         ),
+        // ⚠️ 批 9 · S3（AD-019）：数据组扩为六行——S1 只做了机械补全（文案表），
+        //   两行新 UI 由本片补上；行为经 `DataOps.clearModule` → storage 层单键清空。
+        _Row(
+          'clearNotes',
+          SettingsRow(
+            title: '清空笔记',
+            danger: true,
+            onTap: _busy ? null : () => _clearModule(ModuleKey.notes),
+          ),
+        ),
+        _Row(
+          'clearHabits',
+          SettingsRow(
+            title: '清空习惯',
+            description: '含全部打卡记录',
+            danger: true,
+            onTap: _busy ? null : () => _clearModule(ModuleKey.habits),
+          ),
+        ),
         _Row(
           'clearAll',
           SettingsRow(
             title: '清空全部数据',
-            description: '含四模块数据、密钥与临时态',
+            description: '含六模块数据、密钥与临时态',
             danger: true,
             onTap: _busy ? null : _clearAll,
           ),
@@ -926,7 +979,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  '备份是 JSON 文本，含物品 / 账目 / 待办 / 体重与偏好；不含密钥。',
+                  '备份是 JSON 文本，含六类业务数据与偏好；不含密钥。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('text-sub'),
@@ -1013,13 +1066,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
     if (outcome.ok) await ref.read(settingsProvider.notifier).reload();
   }
 
-  /// 清空全部数据（AUX-AC-06/07）。
+  /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含六类业务数据）。
   Future<void> _clearAll() async {
     final confirmed = await showStrongConfirm(
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、账目、待办、体重记录、模型密钥与临时状态。',
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、模型密钥与临时状态。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了（之后在对话顶栏找不到入口）。
@@ -1059,6 +1112,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
         return 'clearItems';
       case ModuleKey.weights:
         return 'clearWeights';
+      // ⚠️ 批 9 S1 机械补全（ModuleKey 六值穷举性；AD-019/AD-020）；
+      //   「数据」组两行新 UI 与文案已由 S3 补齐并复核（见 _dataGroup）。
+      case ModuleKey.notes:
+        return 'clearNotes';
+      case ModuleKey.habits:
+        return 'clearHabits';
     }
   }
 
@@ -1066,13 +1125,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   String _clearTitle(ModuleKey module) {
     switch (module) {
       case ModuleKey.ledger:
-        return '要清空账目吗？';
+        return '要清空记账吗？';
       case ModuleKey.completedTodos:
         return '要清除已完成待办吗？';
       case ModuleKey.items:
         return '要清空物品吗？';
       case ModuleKey.weights:
         return '要清空体重记录吗？';
+      // ⚠️ 批 9 S1 机械补全（同上；S3 已复核：文案与行一致、写明对象 §2.5）。
+      case ModuleKey.notes:
+        return '要清空笔记吗？';
+      case ModuleKey.habits:
+        return '要清空习惯吗？';
     }
   }
 
@@ -1080,41 +1144,62 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   String _clearConfirmLabel(ModuleKey module) {
     switch (module) {
       case ModuleKey.ledger:
-        return '清空账目';
+        return '清空记账';
       case ModuleKey.completedTodos:
         return '清除已完成待办';
       case ModuleKey.items:
         return '清空物品';
       case ModuleKey.weights:
         return '清空体重记录';
+      // ⚠️ 批 9 S1 机械补全（同上；S3 已复核：文案与行一致、写明对象 §2.5）。
+      case ModuleKey.notes:
+        return '清空笔记';
+      case ModuleKey.habits:
+        return '清空习惯';
     }
   }
 
   /// 清空域的范围说明（**写清受影响与不受影响项**；OV-6）。
+  ///
+  /// ⚠️ 批 9 · S3 文案复核（AD-019 六类化）：旧四行的「不会被清掉」清单补上
+  ///   笔记 / 习惯（S1 机械补全时新行还没有 UI，旧清单未含它们 → 如实补齐）。
   List<String> _clearScopeLines(ModuleKey module) {
     switch (module) {
       case ModuleKey.ledger:
         return const <String>[
-          '会被清掉：全部账目记录。',
-          '不会被清掉：物品、待办、体重数据与密钥。',
+          '会被清掉：全部记账记录。',
+          '不会被清掉：物品、待办、体重记录、笔记、习惯与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.completedTodos:
         return const <String>[
           '会被清掉：已完成的待办。',
-          '不会被清掉：还没完成的待办、账目、物品、体重数据与密钥。',
+          '不会被清掉：还没完成的待办、记账、物品、体重记录、笔记、习惯与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.items:
         return const <String>[
           '会被清掉：全部物品记录（含分类归属）。',
-          '不会被清掉：账目、待办、体重数据与密钥。',
+          '不会被清掉：记账、待办、体重记录、笔记、习惯与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.weights:
         return const <String>[
           '会被清掉：全部体重记录。',
-          '不会被清掉：体重设置（单位 / 身高 / 目标）、物品、账目、待办与密钥。',
+          '不会被清掉：体重设置（单位 / 身高 / 目标）、物品、记账、待办、笔记、习惯与密钥。',
+          '此操作不可撤销。',
+        ];
+      // ⚠️ 习惯范围按 HABIT-AC-05 写明含全部打卡（AUX-AC-21 候选口径）。
+      case ModuleKey.notes:
+        return const <String>[
+          '会被清掉：全部笔记。',
+          '不会被清掉：物品、记账、待办、体重记录、习惯与密钥。',
+          '此操作不可撤销。',
+        ];
+      case ModuleKey.habits:
+        return const <String>[
+          '会被清掉：全部习惯及其全部打卡记录。',
+          '不会被清掉：物品、记账、待办、体重记录、笔记与密钥。',
           '此操作不可撤销。',
         ];
     }
@@ -1124,38 +1209,89 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   String _clearDoneNote(ModuleKey module, int? removed) {
     switch (module) {
       case ModuleKey.ledger:
-        return '账目已清空。';
+        return '记账已清空。';
       case ModuleKey.completedTodos:
         return removed == null ? '已完成的待办已清除。' : '已清除 $removed 条已完成的待办。';
       case ModuleKey.items:
         return '物品已清空。';
       case ModuleKey.weights:
         return '体重记录已清空。';
+      // ⚠️ 批 9 S1 机械补全（同上；S3 已复核：文案与行一致、写明对象 §2.5）。
+      case ModuleKey.notes:
+        return '笔记已清空。';
+      case ModuleKey.habits:
+        return '习惯及其打卡记录已清空。';
     }
   }
 
   // ── 隐私与关于 ────────────────────────────────────────────────────────
 
-  /// 隐私与关于组（**出网口径 + 本机数据声明 + 版本**）。
+  /// 隐私与关于组（**出网口径 + 笔记出网说明重置 + 本机数据声明 + 版本**）。
+  ///
+  /// ⚠️ 批 9 S7 新增「笔记出网说明重置」一行（AD-024 / §6.3：同端点不重复
+  ///   说明、设置页可重置、换端点重新说明）——本片在 lib/settings/ 只加这一行。
+  /// ⚠️ 行走 `_rows('about', …)`（D-B3-05：就地反馈贴在触发行下方）。
   Widget _aboutGroup() {
-    return const SettingsGroup(
+    return SettingsGroup(
       title: '隐私与关于',
-      children: <Widget>[
-        SettingsRow(
-          title: '对话出网口径',
-          description: '你发的消息与相关上下文会发给你自配的模型服务商，设备直连、不经过我们的服务器。'
-              '只带当次问题需要的上下文。',
+      children: _rows('about', <_Row>[
+        const _Row(
+          'egressScope',
+          SettingsRow(
+            title: '对话出网口径',
+            description: '你发的消息与相关上下文会发给你自配的模型服务商，设备直连、不经过我们的服务器。'
+                '只带当次问题需要的上下文。',
+          ),
         ),
-        SettingsRow(
-          title: '本机数据声明',
-          description: '物品、账目、待办、体重等业务数据只存在这台设备上，不自动上传、不做云同步。',
+        _Row(
+          'notesEgressReset',
+          SettingsRow(
+            title: '笔记出网说明重置',
+            description: '清除「按笔记回答」的已说明记录，下次会重新说明再发送',
+            onTap: _busy ? null : _resetNotesEgress,
+          ),
         ),
-        SettingsRow(
-          title: '版本',
-          valueText: kAppVersion,
+        const _Row(
+          'localData',
+          SettingsRow(
+            title: '本机数据声明',
+            description: '物品、记账、待办、体重等业务数据只存在这台设备上，不自动上传、不做云同步。',
+          ),
         ),
-      ],
+        const _Row(
+          'version',
+          SettingsRow(
+            title: '版本',
+            valueText: kAppVersion,
+          ),
+        ),
+      ]),
     );
+  }
+
+  /// 重置笔记出网说明（批 9 S7：清空端点指纹记录；重置后首次「按笔记回答」
+  ///   会重新弹说明，允许才发送命中内容）。
+  Future<void> _resetNotesEgress() async {
+    setState(() {
+      _busy = true;
+      _clearFeedback();
+    });
+    var ok = true;
+    try {
+      final store = await ref.read(notesEgressStoreProvider.future);
+      await store.resetAll();
+    } on Object {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _feedbackAnchor = 'about.notesEgressReset';
+      _feedbackDanger = !ok;
+      _feedbackText = ok
+          ? '已重置笔记出网说明，下次「按笔记回答」会重新说明。'
+          : '重置没完成，可以再试一次。';
+    });
   }
 
   // ── 通用件 ────────────────────────────────────────────────────────────

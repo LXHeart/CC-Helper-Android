@@ -14,6 +14,9 @@
 //     **不新增 `chat` 值**（agent-tools §8）。
 //   · 备份 JSON = **12 键**（11 键源 + todo）；todo 读取失败则**整体导出失败**
 //     （不得以空数组冒充）。
+//   · **批 9（AD-020 / 工程设计 §2.1）**：新增笔记、习惯两个**独立键信封**
+//     （`shelf-life-manager-v1_notes` / `shelf-life-manager-v1_habits`，版本 1）；
+//     主信封 schemaVersion **5 冻结不动**；备份 12 键 → **14 键**（§2.6）。
 // ============================================================================
 
 /// 三模块共用的来源枚举（ledger / todo / weight 各自常量族照搬）。
@@ -301,4 +304,167 @@ class StorageKeys {
 
   /// 清空 undo journal 键。
   static const String clearUndo = 'shelf-life-manager-v1_clear_undo';
+
+  /// 笔记独立键（**批 9 S1 新增**；照搬 todo 独立键先例）。
+  ///
+  /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
+  ///   备份 = **14 键**（12 键 + `notes` + `habits`，§2.6 / AUX-AC-23）。
+  static const String notes = 'shelf-life-manager-v1_notes';
+
+  /// 习惯独立键（**批 9 S1 新增**；打卡与习惯**同信封** → 删除习惯连带
+  ///   打卡在同一提交内原子完成，§2.1）。
+  static const String habits = 'shelf-life-manager-v1_habits';
+}
+
+/// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。
+class NotesEnvelope {
+  /// 构造笔记信封。
+  const NotesEnvelope({required this.version, required this.notes, required this.updatedAt});
+
+  /// 信封结构版本（当前 **1**）。
+  final int version;
+
+  /// 笔记列表。
+  final List<Note> notes;
+
+  /// 存储写入时刻（**存储原值**，非导出时刻；同 [TodoEnvelope.updatedAt] 口径）。
+  final int updatedAt;
+}
+
+/// 一条笔记（§2.1 建议草案；NOTE-AC-16 数值上限为**专业候选**）。
+class Note {
+  /// 构造笔记。
+  const Note({
+    required this.id,
+    required this.body,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.source,
+    this.title,
+  });
+
+  /// 笔记 id。
+  final String id;
+
+  /// 显式标题（**可空**；null/空 = 派生标题「正文首行」，**派生不落库**）。
+  final String? title;
+
+  /// 正文（**必填纯文本**；上限 5000 码点为候选 NOTE-AC-16，校验在命令层）。
+  final String body;
+
+  /// 创建时刻。
+  final int createdAt;
+
+  /// 最近更新时刻（列表按此**倒序**）。
+  final int updatedAt;
+
+  /// 来源（manual / voice；**不新增 chat 值**，沿 [EntrySource] 口径）。
+  final String source;
+
+  /// 存储形态（与信封 JSON 同构）。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'id': id,
+        'title': title,
+        'body': body,
+        'createdAt': createdAt,
+        'updatedAt': updatedAt,
+        'source': source,
+      };
+
+  /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空正文的条目按损坏算，
+  ///   「静默丢条目 = 损坏」纪律同 [TodoStore]）。
+  static Note fromMap(Map<String, dynamic> map) => Note(
+        id: map['id'] as String? ?? '',
+        title: map['title'] is String && (map['title'] as String).isNotEmpty
+            ? map['title'] as String
+            : null,
+        body: map['body'] as String? ?? '',
+        createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
+        updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+        source: map['source'] as String? ?? 'manual',
+      );
+}
+
+/// 习惯信封（独立键 [StorageKeys.habits]；版本 1，§2.1）。
+///
+/// ⚠️ **两数组同信封**：删除习惯连带打卡在**同一提交**内原子完成
+///   （不存在「习惯删了、打卡还在」的中间态）。
+class HabitsEnvelope {
+  /// 构造习惯信封。
+  const HabitsEnvelope({
+    required this.version,
+    required this.habits,
+    required this.checkins,
+    required this.updatedAt,
+  });
+
+  /// 信封结构版本（当前 **1**）。
+  final int version;
+
+  /// 习惯列表。
+  final List<Habit> habits;
+
+  /// 打卡记录列表（`(habitId, dateKey)` 唯一）。
+  final List<CheckIn> checkins;
+
+  /// 存储写入时刻。
+  final int updatedAt;
+}
+
+/// 一个习惯（每日目标；§2.1）。
+class Habit {
+  /// 构造习惯。
+  const Habit({required this.id, required this.name, required this.createdAtLocalDay});
+
+  /// 习惯 id。
+  final String id;
+
+  /// 习惯名（必填单行；1~30 码点为候选 HABIT-AC-14，校验在命令层）。
+  final String name;
+
+  /// 创建时的**设备本地日**（`YYYY-MM-DD`；**创建日冻结**，HABIT-AC-10/12）。
+  final String createdAtLocalDay;
+
+  /// 存储形态。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'id': id,
+        'name': name,
+        'createdAtLocalDay': createdAtLocalDay,
+      };
+
+  /// 存储形态 → 模型。
+  static Habit fromMap(Map<String, dynamic> map) => Habit(
+        id: map['id'] as String? ?? '',
+        name: map['name'] as String? ?? '',
+        createdAtLocalDay: map['createdAtLocalDay'] as String? ?? '',
+      );
+}
+
+/// 一次打卡（`(habitId, dateKey)` 唯一；dateKey = 提交时设备本地日，§2.1）。
+class CheckIn {
+  /// 构造打卡记录。
+  const CheckIn({required this.habitId, required this.dateKey, required this.updatedAt});
+
+  /// 习惯 id。
+  final String habitId;
+
+  /// 打卡的本地日（`YYYY-MM-DD`；**历史键冻结**，不因时区改变挪日）。
+  final String dateKey;
+
+  /// 打卡写入时刻（幂等核对与排序用）。
+  final int updatedAt;
+
+  /// 存储形态。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'habitId': habitId,
+        'dateKey': dateKey,
+        'updatedAt': updatedAt,
+      };
+
+  /// 存储形态 → 模型。
+  static CheckIn fromMap(Map<String, dynamic> map) => CheckIn(
+        habitId: map['habitId'] as String? ?? '',
+        dateKey: map['dateKey'] as String? ?? '',
+        updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+      );
 }

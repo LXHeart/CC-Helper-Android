@@ -34,6 +34,7 @@ class ChatHistoryEntry {
     required this.role,
     required this.text,
     required this.createdAt,
+    this.notesDerived = false,
   });
 
   /// 条目 id（同一会话内单调递增）。
@@ -47,6 +48,13 @@ class ChatHistoryEntry {
 
   /// 创建时刻。
   final DateTime createdAt;
+
+  /// 是否为「按笔记生成」的**派生回复**（批 9 S7 · AD-024）。
+  ///
+  /// ⚠️ 信封里的**可选字段**（true 才写；旧信封缺省 = false）。读侧只认
+  ///   布尔真值；后续请求组装时按**当前轮授权**裁剪为占位说明（§9 Q3 推荐
+  ///   口径：占位替换、保留轮次结构）。
+  final bool notesDerived;
 }
 
 /// 一页历史消息。
@@ -261,12 +269,17 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
         createdAt: DateTime.fromMillisecondsSinceEpoch(
           createdAt is num ? createdAt.toInt() : 0,
         ),
+        // ⚠️ 批 9 S7：可选字段（旧信封缺省 = false；只认布尔真值）。
+        notesDerived: item['notesDerived'] == true,
       ));
     }
     return out;
   }
 
   /// 条目 → 信封 JSON。
+  ///
+  /// ⚠️ `notesDerived` **只在 true 时写**（非派生条目的信封与历史版本逐字节
+  ///   同形；旧版本读侧忽略未知键，前向兼容）。
   String _encode(List<ChatHistoryEntry> entries) {
     return jsonEncode(<String, dynamic>{
       'version': chatHistoryVersion,
@@ -277,6 +290,7 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
             'role': entry.role,
             'text': entry.text,
             'createdAt': entry.createdAt.millisecondsSinceEpoch,
+            if (entry.notesDerived) 'notesDerived': true,
           },
       ],
       'updatedAt': DateTime.now().millisecondsSinceEpoch,

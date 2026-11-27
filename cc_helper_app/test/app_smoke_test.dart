@@ -23,11 +23,25 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
   });
 
-  test('令牌：浅色/深色各 71 项且名称集合一致', () {
-    expect(AppTokens.light.values.length, 71);
-    expect(AppTokens.dark.values.length, 71);
+  test('令牌：浅色/深色各 71+4 项且名称集合一致', () {
+    // 71 = design-tokens.md 基表；4 = 批 9 增量（笔记/习惯 accent-6/7 族，
+    // design-spec §1.5 · 2026-11-26-b9-3，真源同步前以该节为准）。
+    expect(appTokenLightValues.length, 71);
+    expect(appTokenDarkValues.length, 71);
+    expect(AppTokens.light.values.length, 75);
+    expect(AppTokens.dark.values.length, 75);
     expect(AppTokens.light.values.keys.toSet(),
         equals(AppTokens.dark.values.keys.toSet()));
+    // 批 9 增量四名在两主题都可解析（浅/深取 §1.5 同名异值）。
+    for (final name in const <String>[
+      'accent-6',
+      'accent-bg-6',
+      'accent-7',
+      'accent-bg-7',
+    ]) {
+      expect(AppTokens.light.raw(name), isNotEmpty);
+      expect(AppTokens.dark.raw(name), isNotEmpty);
+    }
   });
 
   test('主题：三档 ↔ Flutter 内建 ThemeMode 一一对应', () {

@@ -11,6 +11,8 @@
 //   · 备份 JSON = **12 键**信封（C-1）；
 //   · **不含密钥**（OV-7）；
 //   · **todo 读取失败 = 整体导出失败**（不得以空数组冒充）。
+//   · ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ `notes` + `habits`，
+//     AD-020）；notes / habits 任一读失败 → **整体导出失败**（不以空数组冒充）。
 //
 // 【三通道】（AF-5）
 //   ① 剪贴板（`Clipboard`）；
@@ -24,7 +26,10 @@
 //   · 物品、体重为 **Android 新增能力**（AD-012 ③）——小程序 L1 无对应函数
 //     （expiry 仅全量清空、weight 明确不清）；
 //   · 新增两操作在 storage 层实现，**复用清空事务 / journal / 回滚纪律**；
-//   · 该扩展已登记为 **L1 语义的有意扩展**（AD-010 ②）。
+//   · 该扩展已登记为 **L1 语义的有意扩展**（AD-010 ②）；
+//   · ⚠️ **批 9（AD-019/AD-020）**：`ModuleKey` 四值 → **六值**（+ `notes` +
+//     `habits`）；习惯清空**含全部打卡记录**（HABIT-AC-05）。设置页「数据」组
+//     两行新 UI 归 S3；本文件只扩**枚举与分派**。
 // ============================================================================
 
 import 'package:flutter/services.dart';
@@ -33,6 +38,10 @@ import 'package:share_plus/share_plus.dart';
 import 'storage_service.dart';
 
 /// 可清空的模块。
+///
+/// ⚠️ **批 9**：四值 → **六值**（+ `notes` / `habits`，AD-019/AD-020）；
+///   这是 C-8 契约枚举的**授权扩展**（工程设计 §2.6），消费方的穷举 switch
+///   由各片按共享文件表协调更新（S3：设置页数据组六行）。
 enum ModuleKey {
   /// 账目。
   ledger,
@@ -45,6 +54,12 @@ enum ModuleKey {
 
   /// 体重。
   weights,
+
+  /// 笔记（**批 9 新增**；独立键整键清空）。
+  notes,
+
+  /// 习惯（**批 9 新增**；**含全部打卡记录**，HABIT-AC-05）。
+  habits,
 }
 
 /// 导出通道（**三选一**；AF-5）。
@@ -67,7 +82,7 @@ class BackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 导出内容（12 键信封 JSON；失败时为 null）。
+  /// 导出内容（14 键信封 JSON；失败时为 null）。
   final String? json;
 
   /// 失败原因（如 todo 读取失败）。
@@ -100,9 +115,9 @@ class ClearResult {
 
 /// 备份导出接口（三通道）。
 abstract class BackupExporter {
-  /// 导出 12 键信封 JSON。
+  /// 导出 14 键信封 JSON（批 9：12 键 + `notes` + `habits`）。
   ///
-  /// **不含密钥**；todo 读取失败 → 整体失败。
+  /// **不含密钥**；todo / notes / habits 任一读取失败 → 整体失败。
   Future<BackupResult> exportJson();
 
   /// 通道一：复制到剪贴板。
@@ -173,10 +188,10 @@ class StorageBackupExporter implements BackupExporter {
   /// 构造导出器。
   StorageBackupExporter({required this.service});
 
-  /// 存储编排层（导出本体；12 键信封）。
+  /// 存储编排层（导出本体；14 键信封）。
   final StorageService service;
 
-  /// 导出 12 键信封（**todo 读失败 → 整体失败**）。
+  /// 导出 14 键信封（**任一域读失败 → 整体失败**）。
   @override
   Future<BackupResult> exportJson() async {
     final result = await service.exportBackup();
@@ -267,7 +282,8 @@ class StorageBackupExporter implements BackupExporter {
 ///   → 现在**只有这一处**映射；设置层与 C-8 适配器都调它。
 ///
 /// ⚠️ **口径**：账目 / 物品 / 体重 = 主信封里的**一个列表**；
-///   已完成待办 = **待办独立键**里过滤 `done`（作用域 = 单键）。
+///   已完成待办 = **待办独立键**里过滤 `done`（作用域 = 单键）；
+///   笔记 / 习惯（批 9）= **各自独立键**整键清空（习惯**含全部打卡**）。
 Future<StorageClearResult> dispatchModuleClear(
   StorageService service,
   ModuleKey m,
@@ -281,6 +297,10 @@ Future<StorageClearResult> dispatchModuleClear(
       return service.clearEnvelopeCollection('items');
     case ModuleKey.weights:
       return service.clearEnvelopeCollection('weights');
+    case ModuleKey.notes:
+      return service.clearNotes();
+    case ModuleKey.habits:
+      return service.clearHabits();
   }
 }
 

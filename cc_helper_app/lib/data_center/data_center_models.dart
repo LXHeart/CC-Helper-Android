@@ -1,32 +1,49 @@
 // ============================================================================
-// data_center/ · 只读数据中心的**展示模型**（**纯数据**，不含控件与副作用）
+// data_center/ · 数据中心的**展示模型**（**纯数据**，不含控件与副作用）
 // ----------------------------------------------------------------------------
-// 依据：docs/android/requirements/aux-ui.md §3（只读数据中心）
-//       + docs/design/design-spec.md §4（首页四入口 / 列表页统一模式 /
-//         详情页统一模式）
+// 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
+//         （六类本地管理；AD-019 修订旧「只读数据中心」）
+//       + docs/design/design-spec.md §4（首页六入口 / 列表页统一模式 /
+//         详情页统一模式 / 表单共同契约）
 //
-// 【纪律】
-//   · **只读**：详情页**无任何编辑 / 删除 / 新增按钮**（AUX-AC-09）；
-//     唯一的动作是页脚固定条「到对话中修改这条」（**只填输入框，不自动发送**）；
-//   · **失败不伪装空库**（AUX-AC-10）：读取失败态与空态**分开表达**；
+// 【纪律（批 9 · S3 可写化）】
+//   · **六域按模块适用操作本地管理**（AUX-AC-20 六入口；AUX-AC-24 离线可用）；
+//     旧 AUX-AC-09「页内无编辑按钮（只读）」已被 AD-019 修订，不再成立；
+//   · **删除 / 清空走强确认，文案写明对象**（§2.5：不泛「确定」）；
+//   · **失败不伪装空库**（AUX-AC-10 / NOTE-AC-05 / HABIT-AC-06）：
+//     读取失败态与空态**分开表达**；
 //   · **加载态 ≠ 空态**（ux-spec 铁律 1）。
 // ============================================================================
 
 import 'package:material_ui/material_ui.dart';
 
-/// 数据中心的四个模块（**首页四入口**；AD-012 ⑤）。
+/// 数据中心的六个模块（**首页六入口**；AD-019 扩自旧四入口）。
 enum DataCenterModule {
   /// 物品（保质期）。
   expiry('物品', '保质期与到期', 'accent-1'),
 
   /// 账目（记账）。
-  ledger('账目', '收支明细', 'accent-4'),
+  ///
+  /// 用户可见名统一为「记账」（主理人裁定 · 批 9 S3：用户可见文案收敛，
+  /// 内部标识符不动）；身份色沿既有 accent-4（§1.4，不在批 9 换装范围）。
+  ledger('记账', '收支明细', 'accent-4'),
 
   /// 待办。
   todo('待办', '要做的事', 'accent-5'),
 
   /// 体重。
-  weight('体重', '体重记录', 'accent-3');
+  weight('体重', '体重记录', 'accent-3'),
+
+  /// 笔记（批 9 新域；单一纯文本列表，AD-020 / U3）。
+  ///
+  /// 批 9 S8a：Q7 专属令牌已合入（design-spec §1.5 · 2026-11-26-b9-3），
+  ///   S2/S3 的「临时复用 accent-2」占位就此回收 → accent-6（莓红）。
+  notes('笔记', '单一纯文本列表', 'accent-6'),
+
+  /// 习惯（批 9 新域；每日打卡 + 只读历史，AD-020 / U4）。
+  ///
+  /// 批 9 S8a：同上 → accent-7（苔绿）。
+  habits('习惯', '今日打卡 · 只读历史', 'accent-7');
 
   const DataCenterModule(this.title, this.subtitle, this.accentToken);
 
@@ -43,20 +60,25 @@ enum DataCenterModule {
   String get accentBgToken =>
       'accent-bg-${accentToken.substring(accentToken.length - 1)}';
 
-  /// 模块图标（40dp 图标位）。
+  /// 模块图标（40dp 图标位；笔记 / 习惯沿 S2 结果卡的图标形）。
   IconData get icon => switch (this) {
         DataCenterModule.expiry => Icons.inventory_2_outlined,
         DataCenterModule.ledger => Icons.account_balance_wallet_outlined,
         DataCenterModule.todo => Icons.checklist_outlined,
         DataCenterModule.weight => Icons.monitor_weight_outlined,
+        DataCenterModule.notes => Icons.sticky_note_2_outlined,
+        DataCenterModule.habits => Icons.event_available_outlined,
       };
 
-  /// 详情页标题（「物品详情 / 账目详情 / 待办详情 / 记录详情」）。
+  /// 详情页标题（「物品详情 / 账目详情 / 待办详情 / 记录详情 / 笔记详情 /
+  /// 习惯详情」）。
   String get detailTitle => switch (this) {
         DataCenterModule.expiry => '物品详情',
-        DataCenterModule.ledger => '账目详情',
+        DataCenterModule.ledger => '记账详情',
         DataCenterModule.todo => '待办详情',
         DataCenterModule.weight => '记录详情',
+        DataCenterModule.notes => '笔记详情',
+        DataCenterModule.habits => '习惯详情',
       };
 
   /// 列表页标题。

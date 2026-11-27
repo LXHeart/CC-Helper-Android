@@ -88,6 +88,9 @@ class SettingsController extends AsyncNotifier<SettingsState> {
           dndEnd: prefs.getString(SettingsPrefKeys.dndEnd) ?? current.dndEnd,
           briefingEnabled:
               prefs.getBool(SettingsPrefKeys.briefingEnabled) ?? current.briefingEnabled,
+          todoSoundDefault: _normalizeTodoSound(
+            prefs.getString(SettingsPrefKeys.todoSoundDefault),
+          ) ?? current.todoSoundDefault,
           language: InterfaceLanguage.fromCode(
             prefs.getString(SettingsPrefKeys.language) ?? current.language.code,
           ),
@@ -179,6 +182,20 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         return true;
       },
       (current) => current.copyWith(briefingEnabled: enabled),
+    );
+  }
+
+  /// 写 todo 提醒**全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
+  ///   未指定默认静默，U12；单条配置仍可覆盖）。
+  Future<void> setTodoSoundDefault(String value) async {
+    final normalized = value == 'sound' ? 'sound' : 'silent';
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(
+      () async {
+        await prefs.setString(SettingsPrefKeys.todoSoundDefault, normalized);
+        return true;
+      },
+      (current) => current.copyWith(todoSoundDefault: normalized),
     );
   }
 
@@ -286,6 +303,13 @@ class SettingsController extends AsyncNotifier<SettingsState> {
           : base.copyWith(busy: false, actionError: '保存失败，请重试'),
     );
   }
+}
+
+/// todo 全局默认提醒方式的**闭集归一**（批 9 S5：`silent` / `sound`；集外/未
+///   设置 → null = 沿当前默认静默；不猜，U12）。
+String? _normalizeTodoSound(String? raw) {
+  if (raw == 'sound' || raw == 'silent') return raw;
+  return null;
 }
 
 /// 体重设置模型（**供外部读取当前值**；避免页面各处重复读信封）。

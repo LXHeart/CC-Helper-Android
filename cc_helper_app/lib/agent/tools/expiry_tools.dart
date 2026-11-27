@@ -19,11 +19,11 @@
 
 import '../card_helpers.dart';
 import '../data_repositories.dart';
-import '../date_utils.dart';
 import '../domain_models.dart';
 import '../expiry_rules.dart';
 import '../json_utils.dart';
 import '../tool_registry.dart';
+import 'date_arg.dart';
 // ⚠️ **批 6 / client-notify-b6**：取消预排钩子（**顶层函数** → 工具层零结构改动）。
 import '../../notify/notify_hooks.dart';
 
@@ -134,6 +134,40 @@ abstract class _ExpiryTool extends ToolSpec {
           question: '要处理哪一件东西？把名字说出来就行。',
         ),
       );
+
+  /// 编辑路径的日期解析（null = 未提供 / 认不出；配合 [_updateDateAsk] 追问）。
+  String? _updateDateArg(Object? value, ToolContext ctx) {
+    final text = asString(value);
+    if (text == null || text.isEmpty) return null;
+    final resolution = resolveDateArg(text, ctx.todayIso());
+    if (resolution is DateArgResolved) return resolution.iso;
+    return null;
+  }
+
+  /// 参数是否给了非空内容（区分「没给」与「给了但认不出」）。
+  bool _isNonEmptyArg(Object? value) {
+    final text = asString(value);
+    return text != null && text.trim().isNotEmpty;
+  }
+
+  /// 编辑路径的日期追问卡（词表外 / 非法日期 → 追问一次，不改库）。
+  ToolResult _updateDateAsk(String field, Object? raw) {
+    return ToolResult(
+      status: ToolStatus.needsInput,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '还差一点信息',
+        statusLabel: statusLabelFor(ToolStatus.needsInput),
+        status: ToolStatus.needsInput,
+      ),
+      followUp: MissingFieldFollowUp(
+        field: field,
+        question: '「${asString(raw) ?? ''}」我没法确定是哪天。说个具体日期好吗'
+            '（YYYY-MM-DD，或者说今天 / 明天 / 周几）？没答之前这条先不改。',
+      ),
+    );
+  }
 }
 
 /// `expiry.add` —— 新增物品（TOOL-AC-07）。
@@ -192,14 +226,16 @@ class ExpiryAddTool extends _ExpiryTool {
       return _fail('物品名最多 30 个字，这条没加上。');
     }
 
-    // 三组日期：至少一组（半组 = 有日期无期限 → 拒绝）。
-    final productionDate = _dateArg(args['productionDate']);
+    final today = ctx.todayIso();
+
+    // 三组日期：至少一组（半组 = 有日期无期限 → 拒绝）；相对词客户端换算（D00b）。
+    final productionDate = _dateArg(args['productionDate'], today);
     final shelfValue = asInt(args['shelfLifeValue']);
     final shelfUnit = asString(args['shelfLifeUnit']) ?? 'm';
-    final openDate = _dateArg(args['openDate']);
+    final openDate = _dateArg(args['openDate'], today);
     final openValue = asInt(args['openLifeValue']);
     final openUnit = asString(args['openLifeUnit']) ?? 'd';
-    final directDate = _dateArg(args['directExpiryDate']);
+    final directDate = _dateArg(args['directExpiryDate'], today);
 
     if (productionDate != null && shelfValue == null) {
       return _ask('shelfLifeValue', '生产日期有了，保质期是多久？（比如 6 个月）');
@@ -237,7 +273,6 @@ class ExpiryAddTool extends _ExpiryTool {
     final categoryId = category.isEmpty ? 'c_other' : category.first.id;
     final categoryName = category.isEmpty ? '其他' : category.first.name;
 
-    final today = ctx.todayIso();
     final record = await services.expiry.add(
       ExpiryRecord(
         id: '',
@@ -295,13 +330,14 @@ class ExpiryAddTool extends _ExpiryTool {
     );
   }
 
-  /// 日期参数（非法日期 → null，由调用方按缺组追问）。
-  String? _dateArg(Object? value) {
+  /// 日期参数（**相对词客户端换算** D00b；非法 / 词表外 → null，
+  ///   由调用方按缺组追问 —— 追问即歧义阶梯，不落库）。
+  String? _dateArg(Object? value, String todayIso) {
     final text = asString(value);
     if (text == null || text.isEmpty) return null;
-    final parsed = parseIsoDate(text);
-    if (parsed == null) return null;
-    return formatIsoDate(parsed);
+    final resolution = resolveDateArg(text, todayIso);
+    if (resolution is DateArgResolved) return resolution.iso;
+    return null;
   }
 
   /// 追问。
@@ -476,39 +512,24 @@ class ExpiryUpdateTool extends _ExpiryTool {
         }
       }
     }
-    final productionDate = asString(args['productionDate']);
-    if (productionDate != null && productionDate.isNotEmpty) {
-      final parsed = parseIsoDate(productionDate);
-      if (parsed == null) {
-        return ToolResult(
-          status: ToolStatus.failed,
-          card: failureCard(
-            module: CardModule.expiry,
-            summary: '这件没改上',
-            reason: '日期写法不对，要 YYYY-MM-DD 这样的真实日期。',
-          ),
-        );
-      }
+    // ⚠️ D00b：相对词客户端换算；给了日期但认不出 → 追问一次，不改库（TOOL-AC-26）。
+    final productionDate = _updateDateArg(args['productionDate'], ctx);
+    if (productionDate == null && _isNonEmptyArg(args['productionDate'])) {
+      return _updateDateAsk('productionDate', args['productionDate']);
+    }
+    if (productionDate != null) {
       updated = updated.copyWith(
-        productionDate: formatIsoDate(parsed),
+        productionDate: productionDate,
         shelfLifeValue: asInt(args['shelfLifeValue']) ?? updated.shelfLifeValue,
         shelfLifeUnit: asString(args['shelfLifeUnit']) ?? updated.shelfLifeUnit,
       );
     }
-    final directDate = asString(args['directExpiryDate']);
-    if (directDate != null && directDate.isNotEmpty) {
-      final parsed = parseIsoDate(directDate);
-      if (parsed == null) {
-        return ToolResult(
-          status: ToolStatus.failed,
-          card: failureCard(
-            module: CardModule.expiry,
-            summary: '这件没改上',
-            reason: '日期写法不对，要 YYYY-MM-DD 这样的真实日期。',
-          ),
-        );
-      }
-      updated = updated.copyWith(directExpiryDate: formatIsoDate(parsed));
+    final directDate = _updateDateArg(args['directExpiryDate'], ctx);
+    if (directDate == null && _isNonEmptyArg(args['directExpiryDate'])) {
+      return _updateDateAsk('directExpiryDate', args['directExpiryDate']);
+    }
+    if (directDate != null) {
+      updated = updated.copyWith(directExpiryDate: directDate);
     }
     final saved = await services.expiry.update(updated);
     // ⚠️ **批 6 / client-notify-b6**：物品变更 → **取消该物品的准点预排**

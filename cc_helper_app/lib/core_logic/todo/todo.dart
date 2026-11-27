@@ -68,7 +68,51 @@ const int todoDoneKeepDays = 7;
 const int todoUndoMs = 5000;
 
 /// 待办信封结构版本（`{version, tasks, updatedAt}`）。
-const int todoSchemaVersion = 1;
+///
+/// ⚠️ **批 9 · version 1 → 2（AD-018 已授权修订「todo version 1 冻结」契约）**：
+///   v2 新增四字段（全部可空 / 有默认）：`dueTime` / `reminder` /
+///   `deadlineRevision` / `ledger`（工程设计 §2.2）。
+///   ⚠️ **迁移链 1 → 2，零追发**：存量 v1 任务补 `dueTime=null`、`reminder=null`、
+///     `deadlineRevision=1`、`ledger=null` —— **不产生任何排程、不产生任何消费账**
+///     （AD-029②：存量迁移默认无提醒，与「新建过点不补发」同原则）。
+///   ⚠️ **JS 权威仍为 version 1**：金样本 fixture **不动**（`test/l1_golden/`
+///     路由层对 version 字段做**有意修订映射**并留档，手法同 AD-014 豁免）。
+const int todoSchemaVersion = 2;
+
+/// 提醒模式闭集（§2.2）。
+///
+///   · `default` —— 继承全局默认（编辑时按全局设置**现算**，不落具体偏移）；
+///   · `offset`   —— 显式提前量，附 [todoReminderOffsets] 之一的 `offset`；
+///   · `atDeadline` —— 截止时（[S,E) 分钟槽）；
+///   · `custom`   —— 自定义实际日期+时刻，附 `customAt: {dateKey, time}`；
+///   · `off`      —— 用户**显式关闭**（与 `reminder=null`「未配置」区分保存：U16）。
+const List<String> todoReminderModes = <String>[
+  'default',
+  'offset',
+  'atDeadline',
+  'custom',
+  'off',
+];
+
+/// 显式提前量闭集（`10m`/`1h` 按实际时长；`1d`/`7d` 按日历日回退；§2.3）。
+const List<String> todoReminderOffsets = <String>['10m', '1h', '1d', '7d'];
+
+/// 单条声音覆盖闭集（`inherit` = 沿全局默认静默；U12）。
+const List<String> todoReminderSounds = <String>['inherit', 'silent', 'sound'];
+
+/// 提醒账状态闭集（§2.2）。
+const List<String> todoLedgerStates = <String>[
+  'unplanned',
+  'scheduled',
+  'deferred',
+  'timeNeedsConfirmation',
+  'consumed',
+  'skipped',
+  'canceled',
+];
+
+/// 发布结果闭集（§3.5 补偿序：`ok` / `publishFailed`）。
+const List<String> todoPublishStates = <String>['ok', 'publishFailed'];
 
 /// 错误码（**键名逐字照抄契约 §5.2**）。
 const Map<String, String> todoErr = <String, String>{
@@ -233,6 +277,182 @@ String todoClip(Object? s, int max) {
   return v.length > max ? v.substring(0, max) : v;
 }
 
+// ---------------------------------------------------------------------------
+// v2 提醒字段的归一化（批 9 · 工程设计 §2.2；**脏数据收敛、不猜**）
+// ---------------------------------------------------------------------------
+
+/// `HH:mm` 时刻归一化（**严格**两段两位；不认识 → null = 仅日期任务）。
+///
+/// ⚠️ `null` ≠ 当日 00:00 截止（§2.2：null = 仅日期任务）。
+String? todoNormalizeDueTime(Object? raw) {
+  if (raw == null) return null;
+  final m = RegExp(r'^(\d{2}):(\d{2})$').firstMatch(raw.toString().trim());
+  if (m == null) return null;
+  final h = int.parse(m.group(1)!);
+  final min = int.parse(m.group(2)!);
+  if (h > 23 || min > 59) return null;
+  return '${m.group(1)}:${m.group(2)}';
+}
+
+/// 提醒配置归一化（**形状不合法 → null = 未配置**；迁移记录永不因此激活）。
+///
+/// ⚠️ `null`（未配置）与 `mode:'off'`（用户显式关闭）**区分保存**（U16）：
+///   两者 UI 均显示「提醒关闭」，但编辑行为不同（未配置 → 按全局默认现算）。
+Map<String, dynamic>? todoNormalizeReminder(Object? raw) {
+  if (raw is! Map) return null;
+  final mode = raw['mode'];
+  final modeStr = mode is String ? mode : '';
+  if (!todoReminderModes.contains(modeStr)) return null;
+  final sound = raw['sound'];
+  final soundStr =
+      todoReminderSounds.contains(sound is String ? sound : '') ? sound as String : 'inherit';
+  final out = <String, dynamic>{'mode': modeStr, 'sound': soundStr};
+  if (modeStr == 'offset') {
+    final offset = raw['offset'];
+    final offsetStr = offset is String ? offset : '';
+    if (!todoReminderOffsets.contains(offsetStr)) return null;
+    out['offset'] = offsetStr;
+  }
+  if (modeStr == 'custom') {
+    final customAt = raw['customAt'];
+    if (customAt is! Map) return null;
+    final dateKey = customAt['dateKey'];
+    final time = todoNormalizeDueTime(customAt['time']);
+    if (!todoIsRealDate(dateKey) || time == null) return null;
+    out['customAt'] = <String, dynamic>{'dateKey': dateKey.toString(), 'time': time};
+  }
+  final occurrence = raw['occurrence'];
+  if (occurrence is num && (occurrence == 1 || occurrence == 2)) {
+    out['occurrence'] = occurrence.toInt();
+  }
+  // ⚠️ `occurrence` 缺失 → 不补（null = 未选；D23/U22 → timeNeedsConfirmation 挂起，
+  //   归 [ReminderPlanner] / S4 门，这里只忠实保存）。
+  return out;
+}
+
+/// 截止版本号归一化（**正整数**；缺 / 坏 → 1）。
+int todoNormalizeDeadlineRevision(Object? raw) {
+  if (raw is num && raw.isFinite && raw >= 1) return raw.toInt();
+  return 1;
+}
+
+/// 提醒账归一化（**形状不合法 → null = 无账**；不伪造排程状态）。
+Map<String, dynamic>? todoNormalizeLedger(Object? raw) {
+  if (raw is! Map) return null;
+  final state = raw['state'];
+  final stateStr = state is String ? state : '';
+  if (!todoLedgerStates.contains(stateStr)) return null;
+  final generation = raw['generation'];
+  var gen = 0;
+  if (generation is num && generation.isFinite && generation >= 0) {
+    gen = generation.toInt();
+  }
+  int? epochOf(Object? v) => v is num && v.isFinite ? v.toInt() : null;
+  String? stringOf(Object? v) => v is String && v.isNotEmpty ? v : null;
+  final out = <String, dynamic>{
+    'generation': gen,
+    'state': stateStr,
+  };
+  final plannedAtEpoch = epochOf(raw['plannedAtEpoch']);
+  final plannedAtZone = stringOf(raw['plannedAtZone']);
+  // ⚠️ 基础点 **epoch + IANA zone 双存**（防单库漂移，§2.2）：一半缺失 → 不补另一半。
+  if (plannedAtEpoch != null && plannedAtZone != null) {
+    out['plannedAtEpoch'] = plannedAtEpoch;
+    out['plannedAtZone'] = plannedAtZone;
+  }
+  final deferredToEpoch = epochOf(raw['deferredToEpoch']);
+  final deferralReason = stringOf(raw['deferralReason']);
+  if (deferredToEpoch != null && deferralReason != null) {
+    out['deferredToEpoch'] = deferredToEpoch;
+    out['deferralReason'] = deferralReason;
+  }
+  final consumedAtEpoch = epochOf(raw['consumedAtEpoch']);
+  if (consumedAtEpoch != null) out['consumedAtEpoch'] = consumedAtEpoch;
+  final publishState = raw['publishState'];
+  if (todoPublishStates.contains(publishState is String ? publishState : '')) {
+    out['publishState'] = publishState as String;
+  }
+  return out;
+}
+
+/// 任务是否带 **v2 字段**（任一出现即按 v2 形状收敛输出，§2.2）。
+bool todoHasV2ReminderFields(Object? raw) {
+  if (raw is! Map) return false;
+  return raw.containsKey('dueTime') ||
+      raw.containsKey('reminder') ||
+      raw.containsKey('deadlineRevision') ||
+      raw.containsKey('ledger');
+}
+
+// ---------------------------------------------------------------------------
+// 迁移（**纯函数**；信封 1 → 2 零追发，AD-029②）
+// ---------------------------------------------------------------------------
+
+/// 单条任务迁移到 v2 形状（**幂等**）。
+///
+/// ⚠️ **v1 任务补**：`dueTime=null`、`reminder=null`、`deadlineRevision=1`、
+///   `ledger=null` —— **不排程、不建账、不追发**（存量迁移默认无提醒）。
+/// ⚠️ 已带 v2 字段的任务 → **只归一化形状**（坏 reminder/ledger 收敛为 null），
+///   **不改值**（迁移不重置已排程 / 已消费状态）。
+TodoTask? todoMigrateTaskToV2(Object? raw, [int? seq, Object? now]) {
+  final base = todoNormTask(raw, seq, now);
+  if (base == null) return null;
+  base['dueTime'] = todoNormalizeDueTime(raw is Map ? raw['dueTime'] : null);
+  base['reminder'] = todoNormalizeReminder(raw is Map ? raw['reminder'] : null);
+  base['deadlineRevision'] =
+      todoNormalizeDeadlineRevision(raw is Map ? raw['deadlineRevision'] : null);
+  base['ledger'] = todoNormalizeLedger(raw is Map ? raw['ledger'] : null);
+  return base;
+}
+
+/// 任务列表迁移（**id 冲突加后缀**，与 [todoNormTasks] 同款；**幂等**）。
+///
+/// ⚠️ 归一化丢条目由调用方按「静默丢条目 = 损坏」判定
+///   （`TodoStore.loadState`：迁移前后条数必须一致）。
+List<TodoTask> todoMigrateTasksToV2(Object? arr, [Object? now]) {
+  final out = <TodoTask>[];
+  if (arr is! List) return out;
+  final used = <String>{};
+  for (final raw in arr) {
+    final t = todoMigrateTaskToV2(raw, out.length, now);
+    if (t == null) continue;
+    var id = t['id'] as String;
+    while (used.contains(id)) {
+      id = '${id}_';
+    }
+    used.add(id);
+    t['id'] = id;
+    out.add(t);
+  }
+  return out;
+}
+
+/// 信封迁移 1 → 2（**幂等**；`{version, tasks, updatedAt}` 原样保留 `updatedAt`）。
+///
+/// ⚠️ 输入不是 Map / `tasks` 不是数组 → 返回 null（调用方按损坏处理）。
+Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) {
+  if (raw is! Map) return null;
+  final tasks = raw['tasks'];
+  if (tasks is! List) return null;
+  final migrated = todoMigrateTasksToV2(tasks, now);
+  if (migrated.length != tasks.length) return null;
+  return <String, dynamic>{
+    'version': todoSchemaVersion,
+    'tasks': migrated,
+    'updatedAt': raw['updatedAt'] is num ? (raw['updatedAt']! as num).toInt() : 0,
+  };
+}
+
+/// 新建任务并落成 **v2 形状**（命令层入口；deadlineRevision 初始 1、无账）。
+///
+/// ⚠️ [todoMakeTask] 本身**保持 v1 输出形状**（金样本 `keys` 断言钉住）；
+///   v2 字段由本包装统一补齐 —— 新任务从创建起就是 v2 形状，且
+///   **默认无提醒账**（是否排程由命令层按基础点资格决定，§3.3）。
+TodoTask todoMakeTaskV2(Map<String, dynamic>? input) {
+  final task = todoMakeTask(input);
+  return todoMigrateTaskToV2(task)!;
+}
+
 /// 重复规则 → i18n 键后缀（**空串 = 不重复**）。
 String todoRepeatLabelKey(Object? repeat) => todoNormalizeRepeat(repeat);
 
@@ -328,6 +548,22 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
             : todoToTimestamp(p['doneAt'])),
     'createdAt': t['createdAt'],
   };
+  // ⚠️ **v2 提醒字段**（批 9）：patch 提到才改（归一化收敛）；
+  //   未提到 → 原样保留（**完成 / 撤销完成不得扰动提醒配置与账**，PRO-AC-42）。
+  //   ⚠️ **deadlineRevision 不在这里动**：仅当用户**显式修改 dueDate / dueTime**
+  //     时 +1（§2.2），判断「是否显式修改」属命令层职责（编辑资格语义）。
+  final hasV2 = todoHasV2ReminderFields(t) ||
+      p.containsKey('dueTime') ||
+      p.containsKey('reminder');
+  if (hasV2) {
+    final merged = <String, dynamic>{...t};
+    if (p.containsKey('dueTime')) merged['dueTime'] = p['dueTime'];
+    if (p.containsKey('reminder')) merged['reminder'] = p['reminder'];
+    next['dueTime'] = todoNormalizeDueTime(merged['dueTime']);
+    next['reminder'] = todoNormalizeReminder(merged['reminder']);
+    next['deadlineRevision'] = todoNormalizeDeadlineRevision(merged['deadlineRevision']);
+    next['ledger'] = todoNormalizeLedger(merged['ledger']);
+  }
   final rawText = t['rawText'];
   if (rawText != null && (rawText as String).isNotEmpty) next['rawText'] = rawText;
   final nextRepeat = next['repeat'] as String;
@@ -371,6 +607,17 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
   };
   final rawText = raw['rawText'];
   if (rawText is String && rawText.isNotEmpty) task['rawText'] = rawText;
+  // ⚠️ **v2 提醒字段按「在场才携带」**（批 9 · 金样本安全）：
+  //   v1 形状输入 → 输出**逐键一致**（`makeTask` / `exportTasksJSON` 的
+  //   `keys` / `taskKeys` 断言不受扰动）；带 v2 字段的输入 → **四字段齐全**
+  //   归一化收敛（坏 reminder / ledger → null = 未配置 / 无账，不猜）。
+  //   ⚠️ 完整的 v2 缺省补齐走 [todoMigrateTaskToV2]（迁移 / 新建入口）。
+  if (todoHasV2ReminderFields(raw)) {
+    task['dueTime'] = todoNormalizeDueTime(raw['dueTime']);
+    task['reminder'] = todoNormalizeReminder(raw['reminder']);
+    task['deadlineRevision'] = todoNormalizeDeadlineRevision(raw['deadlineRevision']);
+    task['ledger'] = todoNormalizeLedger(raw['ledger']);
+  }
   return task;
 }
 

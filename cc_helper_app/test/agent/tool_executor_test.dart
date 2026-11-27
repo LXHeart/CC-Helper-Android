@@ -59,11 +59,13 @@ void main() {
   });
 
   /// 造一个执行上下文。
-  ToolContext ctx({RecordSource source = RecordSource.manual}) => ToolContext(
+  ToolContext ctx({RecordSource source = RecordSource.manual, String? confirmationId}) =>
+      ToolContext(
         services: services,
         source: source,
         today: kToday,
         now: DateTime(2026, 11, 22, 9),
+        confirmationId: confirmationId,
       );
 
   group('记录类工具：直接落库 + 结果卡片（AD-007）', () {
@@ -407,6 +409,102 @@ void main() {
       );
       final records = await ledger.list();
       expect(records.first.source, RecordSource.manual);
+    });
+  });
+
+  // ── 批 8 遗留补测（下批首项 · RESULTS.md 7.9.5 条件 3）──────────────────
+  group('批 8 遗留补测 · TOOL-AC-01/22 未决子断言', () {
+    test('TOOL-AC-01：「把牛奶删了」歧义触发候选列举——未选前无任何数据变更，'
+        '候选行带可选 id', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'keyword': '牛奶'},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m-ac01'),
+        ),
+      );
+      // ① 歧义阶梯第 4 级：列出候选（不猜、不默认取第一条）。
+      expect(result.status, ToolStatus.candidates);
+      expect(result.card.kind, CardKind.candidates);
+      expect(result.card.rows.length, 3, reason: 'E1/E2/E3 三件牛奶 → 3 个候选');
+      // ② 未选前无变更（歧义不落库）。
+      expect((await expiry.list()).length, 3, reason: '候选列举 ≠ 删除');
+      // ③ 候选行携带可选 id（选择路径可达：点行 → 定位目标 → 确认门）。
+      for (final row in result.card.rows) {
+        expect(row.payload['id'], isNotNull, reason: '每行可定位一条');
+      }
+      // ④ followUp 带候选（回填给模型 → 模型向用户追问是哪一条）。
+      expect(result.followUp, isA<CandidatesFollowUp>());
+    });
+
+    test('TOOL-AC-22：对话清账——确认成功路径（清除笔数如实）+ 清空后空态', () async {
+      // 造 2 笔账。
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m-ac22-1'),
+        ),
+      );
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 6.0, 'category': '交通', 'date': kToday},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m-ac22-2'),
+        ),
+      );
+      // ① 未确认 → 待确认卡，无变更。
+      final pending = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.clear',
+          args: <String, Object>{},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m-ac22-3'),
+        ),
+      );
+      expect(pending.status, ToolStatus.confirmPending);
+      expect(pending.card.confirm!.question, contains('清空全部记账'));
+      expect((await ledger.list()).length, 2, reason: '未同意前无变更');
+      // ② 确认（确认单注入 ctx）→ 清空成功，清除笔数如实。
+      final confirmed = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.clear',
+          args: <String, Object>{'confirmed': true},
+          ctx: ctx(confirmationId: 'ledger.clear'),
+          scope: ExecutionScope.confirmation('ledger.clear'),
+        ),
+      );
+      expect(confirmed.status, ToolStatus.ok);
+      expect(confirmed.card.summary, contains('已清空记账'));
+      expect(confirmed.card.fields.firstWhere((f) => f.label == '清除笔数').value,
+          '2', reason: '清除笔数如实（=确认前列数）');
+      expect(await ledger.list(), isEmpty);
+      // ③ 空态：清空后再查 → 「没有符合条件的账目」（不伪装 0 值假数据之外
+      //    的内容；F-05 全空口径的工具面）。
+      final query = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.query',
+          args: <String, Object>{},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m-ac22-4'),
+        ),
+      );
+      expect(query.status, ToolStatus.ok);
+      expect(query.card.summary, contains('没有记账'), reason: '空态如实（既有文案）');
+      final stats = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.stats',
+          args: <String, Object>{},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m-ac22-5'),
+        ),
+      );
+      expect(stats.status, ToolStatus.ok);
+      expect(stats.card.trend.every((p) => p.amountFen == 0), isTrue,
+          reason: '空库趋势全 0（零月画法归 widget 层）');
     });
   });
 }

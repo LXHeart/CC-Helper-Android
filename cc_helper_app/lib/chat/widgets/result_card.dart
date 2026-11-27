@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../agent/cards.dart';
 import '../../tokens/app_tokens.dart';
+import 'trend_line_chart.dart';
 
 /// 单条结果卡片。
 class ResultCard extends StatefulWidget {
@@ -88,6 +89,9 @@ class _ResultCardState extends State<ResultCard> {
             if (card.confirm != null) ..._confirmBody(context, tokens),
             if (card.rows.isNotEmpty) ..._rows(context, tokens),
             if (card.fields.isNotEmpty) ..._fields(context, tokens),
+            // ⚠️ D00d（TOOL-AC-29）：六个月趋势折线图（数据位见 cards.TrendPoint；
+            //   逐月完整金额的文字等价物在图内的「逐月金额」展开区）。
+            if (card.trend.isNotEmpty) ..._trend(context, tokens),
             if (card.disclosures.isNotEmpty) ..._disclosures(context, tokens),
             if (card.failureReason != null) ...<Widget>[
               const SizedBox(height: 6),
@@ -266,6 +270,14 @@ class _ResultCardState extends State<ResultCard> {
     );
   }
 
+  /// 折线图区（D00d · TOOL-AC-27~29；chart 自带展开的逐月完整金额）。
+  List<Widget> _trend(BuildContext context, AppTokenSet tokens) {
+    return <Widget>[
+      const SizedBox(height: 10),
+      TrendLineChart(points: widget.card.trend, tokens: tokens),
+    ];
+  }
+
   /// 披露行（13dp hint）。
   List<Widget> _disclosures(BuildContext context, AppTokenSet tokens) {
     return <Widget>[
@@ -404,7 +416,13 @@ class _ResultCardState extends State<ResultCard> {
     ];
   }
 
-  /// 动作行（1dp 分隔线之下；热区 ≥44dp；间距 ≥12dp）。
+  /// 动作行（1dp 分隔线之下；热区 ≥44dp；钮间距 ≥12dp）。
+  ///
+  /// 【D00a · 批 9（CHAT-AC-35/36）】**动作同排**：默认左起横排、钮宽随文字
+  /// （紧凑，不撑满行）；放不下（窄屏 / 大字号）按**原顺序**整体换行，不重叠、
+  /// 文字不截断、热区不缩水。根因修复：旧实现钮内 `Center` 在有界宽度下撑满
+  /// 可用宽度 → `Wrap` 只能逐行换行（F-01）；改为 `Row(mainAxisSize: min)`
+  /// 让钮收缩到文字宽。
   List<Widget> _actions(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
     final isConfirm = card.kind == CardKind.confirm;
@@ -419,13 +437,14 @@ class _ResultCardState extends State<ResultCard> {
       const SizedBox(height: 4),
       Wrap(
         spacing: 12,
-        runSpacing: 4,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: buttons,
       ),
     ];
   }
 
-  /// 单个动作钮。
+  /// 单个动作钮（钮宽随文字；高度即热区，≥44dp / 危险主钮 ≥50dp）。
   Widget _actionButton(
     BuildContext context,
     AppTokenSet tokens,
@@ -434,21 +453,31 @@ class _ResultCardState extends State<ResultCard> {
     bool isConfirm,
   ) {
     final color = destructive ? tokens.color('danger') : tokens.color('primary-deep');
+    final isDangerPrimary = isConfirm && destructive;
+    // ⚠️ D00a：不用 `Center`（有界宽度下会撑满）→ 用 `Row(mainAxisSize:min)`
+    //   收缩到文字宽，垂直居中交给 `crossAxisAlignment`（minHeight 保证热区）。
     final child = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
-      child: Center(
-        child: Text(
-          action.label,
-          style: TextStyle(
-            fontSize: isConfirm && destructive ? 14 : 13,
-            fontWeight: FontWeight.w600,
-            color: color,
+      constraints: BoxConstraints(minHeight: isDangerPrimary ? 50 : 44),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Text(
+            action.label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: isDangerPrimary ? 14 : 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
-        ),
+        ],
       ),
     );
-    if (isConfirm && destructive) {
-      // 危险按钮规格：50dp 高、999 圆角、1dp danger 描边、surface 底。
+    if (isDangerPrimary) {
+      // 危险按钮规格：50dp 高、999 圆角、1dp danger 描边、surface 底；
+      // minWidth 96 只约束**热区下限**，不把钮撑满整行（D00a）。
       return InkWell(
         key: Key('card-action-${action.id}'),
         onTap: () => widget.onAction?.call(action),
@@ -456,7 +485,6 @@ class _ResultCardState extends State<ResultCard> {
         child: Container(
           constraints: const BoxConstraints(minHeight: 50, minWidth: 96),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: tokens.color('surface'),
             borderRadius: BorderRadius.circular(999),
@@ -471,13 +499,14 @@ class _ResultCardState extends State<ResultCard> {
       onTap: () => widget.onAction?.call(action),
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: child,
       ),
     );
   }
 
-  /// 模块 → 强调色序号（design-spec §2.3：物品=1 / 小工具=2 / 体重=3 / 记账=4 / 待办=5）。
+  /// 模块 → 强调色序号（design-spec §2.3：物品=1 / 小工具=2 / 体重=3 /
+  /// 记账=4 / 待办=5；§1.5 批 9 增量：笔记=6 / 习惯=7）。
   String _accentOf(CardModule module) {
     switch (module) {
       case CardModule.expiry:
@@ -490,6 +519,13 @@ class _ResultCardState extends State<ResultCard> {
         return '4';
       case CardModule.todo:
         return '5';
+      // 批 9 S8a：Q7 专属令牌已合入（design-spec §1.5 · 2026-11-26-b9-3），
+      //   S2 的「临时复用 accent-2/4」占位就此回收 → 笔记=accent-6、
+      //   习惯=accent-7（浅/深两档同表取值；不进任何文字通道）。
+      case CardModule.notes:
+        return '6';
+      case CardModule.habits:
+        return '7';
       // ⚠️ 批 6 / client-notify-b6：今日简报卡 → 复用**既有** `accent-planned`
       //   令牌（**不新增色值**；`lib/tokens/**` 不在本批可写范围）。
       case CardModule.briefing:
@@ -510,6 +546,11 @@ class _ResultCardState extends State<ResultCard> {
         return '记账';
       case CardModule.todo:
         return '待办';
+      // ⚠️ 批 9 S2：新增模块分支（编译必需；CHAT-F06 归属标注）。
+      case CardModule.notes:
+        return '笔记';
+      case CardModule.habits:
+        return '习惯';
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
         return '简报';
@@ -529,6 +570,11 @@ class _ResultCardState extends State<ResultCard> {
         return Icons.receipt_long_outlined;
       case CardModule.todo:
         return Icons.checklist_outlined;
+      // ⚠️ 批 9 S2：新增模块分支（编译必需）。
+      case CardModule.notes:
+        return Icons.sticky_note_2_outlined;
+      case CardModule.habits:
+        return Icons.event_available_outlined;
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
         return Icons.summarize_outlined;

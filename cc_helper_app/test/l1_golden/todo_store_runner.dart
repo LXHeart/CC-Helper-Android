@@ -155,15 +155,26 @@ Map<String, dynamic> _storedInfo(FakeRawStore store) {
       'storedTitles': <dynamic>[],
     };
   }
+  // ⚠️ version 字段过 AD-018 修订垫片（见 `_androidRevisionVersion`）。
   final tasks = v['tasks']! as List<dynamic>;
   return <String, dynamic>{
-    'storedVersion': v['version'],
+    'storedVersion': _androidRevisionVersion(v['version']),
     'storedTaskCount': tasks.length,
     'storedTitles': tasks
         .map((dynamic t) => (t as Map<String, dynamic>)['title'])
         .toList(),
   };
 }
+
+/// **AD-018 有意修订垫片（只动信封 version 这一个字段的路由映射）**。
+///
+/// ⚠️ JS 权威（`todo-store_cases.mjs` / fixture）的信封 version = 1（**fixture
+///   保持不动**）；Android 的待办信封按工程设计 §2.2 升为 version 2
+///   （`todoSchemaVersion`，迁移 1→2 零追发）→ 本垫片把 Android 契约版本
+///   映射回 JS 基线 **仅用于金样本对照**（1 之外的原值原样透传——
+///   v99 场景的 null / 99 行为仍被逐值对照）。
+///   手法同 storage_runner 的 AD-014 豁免（不削弱其余字段的覆盖面）。
+Object? _androidRevisionVersion(Object? v) => v == todoSchemaVersion ? 1 : v;
 
 /// `todo-store` 模块的路由表。
 Map<String, GoldenRunner> todoStoreRunners() {
@@ -182,7 +193,7 @@ Map<String, GoldenRunner> todoStoreRunners() {
       'titles': r.tasks.map((Map<String, dynamic> t) => t['title']).toList(),
       'ids': r.tasks.map((Map<String, dynamic> t) => t['id']).toList(),
       'envelopeIsNull': envelope == null,
-      'envelopeVersion': envelope?['version'],
+      'envelopeVersion': _androidRevisionVersion(envelope?['version']),
       'envelopeUpdatedAt': envelope?['updatedAt'],
       'envelopeTaskCount': envelope?['tasks'] == null
           ? null

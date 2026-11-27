@@ -21,6 +21,7 @@ import '../date_utils.dart';
 import '../domain_models.dart';
 import '../json_utils.dart';
 import '../tool_registry.dart';
+import 'date_arg.dart';
 
 /// 金额下限（分）。
 const int kMinAmountCents = 1;
@@ -28,8 +29,23 @@ const int kMinAmountCents = 1;
 /// 金额上限（分；9,999,999.99 元）。
 const int kMaxAmountCents = 999999999;
 
-/// 金额格式（`¥` + 两位小数）。
-String formatMoney(int cents) => '¥${(cents / 100).toStringAsFixed(2)}';
+/// 金额格式（`¥` + 两位小数；≥1000 元加千位逗号 —— F05-B12「完整金额可读」，
+/// TOOL-AC-28 要求 ¥1,200.00 形态；千位只影响展示，不参与任何汇总）。
+String formatMoney(int cents) {
+  final fixed = (cents / 100).toStringAsFixed(2);
+  final dot = fixed.indexOf('.');
+  final intPart = dot < 0 ? fixed : fixed.substring(0, dot);
+  final fracPart = dot < 0 ? '' : fixed.substring(dot);
+  final sign = intPart.startsWith('-') ? '-' : '';
+  final digits = sign.isEmpty ? intPart : intPart.substring(1);
+  final buffer = StringBuffer(sign);
+  for (var i = 0; i < digits.length; i++) {
+    buffer.write(digits[i]);
+    final remaining = digits.length - i - 1;
+    if (remaining > 0 && remaining % 3 == 0) buffer.write(',');
+  }
+  return '¥${buffer.toString()}$fracPart';
+}
 
 /// 收支方向的中文标签。
 String directionLabel(LedgerDirection direction) =>
@@ -131,7 +147,7 @@ abstract class _LedgerTool extends ToolSpec {
         status: ToolStatus.candidates,
         card: candidatesCard(
           module: CardModule.ledger,
-          summary: '找到 ${hits.length} 条相关的账目',
+          summary: '找到 ${hits.length} 条相关的记账',
           question: '要改哪一条？',
           candidates: rows,
           hint: '选一条再确定，也可以直接说清楚是哪一笔。',
@@ -149,8 +165,8 @@ abstract class _LedgerTool extends ToolSpec {
         status: ToolStatus.failed,
         card: failureCard(
           module: CardModule.ledger,
-          summary: '没找到要对的那笔账目',
-          reason: '没找到「$what」相关的账目，可以说清楚日期或分类再试一次。',
+          summary: '没找到要对的那笔记账',
+          reason: '没找到「$what」相关的记账，可以说清楚日期或分类再试一次。',
         ),
       );
 
@@ -166,7 +182,7 @@ abstract class _LedgerTool extends ToolSpec {
         ),
         followUp: const MissingFieldFollowUp(
           field: 'target',
-          question: '要处理哪一笔账目？说个日期或分类就行。',
+          question: '要处理哪一笔记账？说个日期或分类就行。',
         ),
       );
 }
@@ -241,18 +257,34 @@ class LedgerAddTool extends _LedgerTool {
       return _fail('金额最多两位小数。');
     }
 
-    // ② 日期（默认今天；未来日期拒绝并说明，B3.3/B3.4、TOOL-AC-05）。
-    final dateArg = asString(args['date']);
+    // ② 日期（默认今天；**相对词客户端换算** D00b；未来日期拒绝并说明，
+    //    B3.3/B3.4、TOOL-AC-05；认不出 → 追问一次不落库，TOOL-AC-26）。
     var dateKey = today;
-    if (dateArg != null && dateArg.isNotEmpty) {
-      final parsed = parseIsoDate(dateArg);
-      if (parsed == null) {
-        return _fail('日期写法不对，要 YYYY-MM-DD 这样的真实日期。');
-      }
-      if (formatIsoDate(parsed).compareTo(today) > 0) {
-        return _fail('不能记未来的账，这条没有记上。');
-      }
-      dateKey = formatIsoDate(parsed);
+    final resolution = resolveDateArg(args['date'], today);
+    switch (resolution) {
+      case DateArgAbsent():
+        break;
+      case DateArgResolved(:final iso):
+        if (iso.compareTo(today) > 0) {
+          return _fail('不能记未来的账，这条没有记上。');
+        }
+        dateKey = iso;
+      case DateArgUnknown(:final raw):
+        return ToolResult(
+          status: ToolStatus.needsInput,
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.ledger,
+            summary: '还差一点信息',
+            statusLabel: statusLabelFor(ToolStatus.needsInput),
+            status: ToolStatus.needsInput,
+          ),
+          followUp: MissingFieldFollowUp(
+            field: 'date',
+            question: '「$raw」是哪一天我没法确定。说个具体日期好吗（YYYY-MM-DD，'
+                '或者说今天 / 昨天 / 前天 / 周几）？没答之前这笔先不记。',
+          ),
+        );
     }
 
     // ③ 分类（缺 → 追问一次；「随便」→ 兜底类并说明，TOOL-AC-04）。
@@ -480,7 +512,7 @@ class LedgerQueryTool extends _LedgerTool {
         card: CardPayload(
           kind: CardKind.query,
           module: CardModule.ledger,
-          summary: '这段时间没有账目',
+          summary: '这段时间没有记账',
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
         ),
@@ -501,7 +533,7 @@ class LedgerQueryTool extends _LedgerTool {
       card: CardPayload(
         kind: CardKind.query,
         module: CardModule.ledger,
-        summary: '找到 ${records.length} 笔账目（$scope）',
+        summary: '找到 ${records.length} 笔记账（$scope）',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
@@ -566,8 +598,8 @@ class LedgerUpdateTool extends _LedgerTool {
         status: ToolStatus.failed,
         card: failureCard(
           module: CardModule.ledger,
-          summary: '没找到要对的那笔账目',
-          reason: '没找到要修改的账目。',
+          summary: '没找到要对的那笔记账',
+          reason: '没找到要修改的记账。',
         ),
       );
     }
@@ -601,30 +633,39 @@ class LedgerUpdateTool extends _LedgerTool {
         }
       }
     }
-    final dateArg = asString(args['date']);
-    if (dateArg != null && dateArg.isNotEmpty) {
-      final parsed = parseIsoDate(dateArg);
-      if (parsed == null) {
+    // ⚠️ D00b：相对词客户端换算；认不出 → 追问一次，不改库（TOOL-AC-26）。
+    final dateResolution = resolveDateArg(args['date'], ctx.todayIso());
+    switch (dateResolution) {
+      case DateArgAbsent():
+        break;
+      case DateArgResolved(:final iso):
+        if (iso.compareTo(ctx.todayIso()) > 0) {
+          return ToolResult(
+            status: ToolStatus.failed,
+            card: failureCard(
+              module: CardModule.ledger,
+              summary: '这笔没改上',
+              reason: '不能把记账记到未来的日期。',
+            ),
+          );
+        }
+        updated = updated.copyWith(dateKey: iso);
+      case DateArgUnknown(:final raw):
         return ToolResult(
-          status: ToolStatus.failed,
-          card: failureCard(
+          status: ToolStatus.needsInput,
+          card: CardPayload(
+            kind: CardKind.result,
             module: CardModule.ledger,
-            summary: '这笔没改上',
-            reason: '日期写法不对，要 YYYY-MM-DD 这样的真实日期。',
+            summary: '还差一点信息',
+            statusLabel: statusLabelFor(ToolStatus.needsInput),
+            status: ToolStatus.needsInput,
+          ),
+          followUp: MissingFieldFollowUp(
+            field: 'date',
+            question: '「$raw」是哪一天我没法确定。说个具体日期好吗（YYYY-MM-DD，'
+                '或者说今天 / 昨天 / 前天 / 周几）？没答之前这笔先不改。',
           ),
         );
-      }
-      if (formatIsoDate(parsed).compareTo(ctx.todayIso()) > 0) {
-        return ToolResult(
-          status: ToolStatus.failed,
-          card: failureCard(
-            module: CardModule.ledger,
-            summary: '这笔没改上',
-            reason: '不能把账目记到未来的日期。',
-          ),
-        );
-      }
-      updated = updated.copyWith(dateKey: formatIsoDate(parsed));
     }
     final noteArg = asString(args['note']);
     if (noteArg != null) {
@@ -696,8 +737,8 @@ class LedgerDeleteTool extends _LedgerTool {
         status: ToolStatus.failed,
         card: failureCard(
           module: CardModule.ledger,
-          summary: '没找到要删的那笔账目',
-          reason: '没找到要删的账目。',
+          summary: '没找到要删的那笔记账',
+          reason: '没找到要删的记账。',
         ),
       );
     }
@@ -711,7 +752,7 @@ class LedgerDeleteTool extends _LedgerTool {
         confirmationId: confirmationId,
         question: '要删掉「${directionLabel(record.direction)} ${record.categoryName} '
             '${formatMoney(record.amountCents)}」这笔吗？',
-        scope: '删除后这笔账目不再出现在统计里，其他账目不受影响。',
+        scope: '删除后这笔记账不再出现在统计里，其他记账不受影响。',
         irreversible: '此操作不可撤销。',
       );
       return ToolResult(
@@ -732,7 +773,7 @@ class LedgerDeleteTool extends _LedgerTool {
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.ledger,
-        summary: '已删除一笔账目 · ${formatMoney(record.amountCents)}',
+        summary: '已删除一笔记账 · ${formatMoney(record.amountCents)}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
@@ -787,6 +828,12 @@ class LedgerStatsTool extends _LedgerTool {
             ? formatIsoDate(DateTime(now.year, now.month - 1, 1)).substring(0, 7)
             : today.substring(0, 7));
 
+    // ⚠️ D00d ②：`direction` 接入（schema 已声明但旧 execute 从未读取）。
+    //   F05-B3：默认支出；月摘要仍给完整收支 / 结余 / 笔数。
+    final directionArg = asString(args['direction']) ?? 'out';
+    final direction =
+        directionArg == 'income' ? LedgerDirection.income : LedgerDirection.out;
+
     final records = await services.ledger.list(monthKey: month);
     var outTotal = 0;
     var incomeTotal = 0;
@@ -794,55 +841,61 @@ class LedgerStatsTool extends _LedgerTool {
     for (final record in records) {
       if (record.direction == LedgerDirection.out) {
         outTotal += record.amountCents;
-        byCategory[record.categoryName] =
-            (byCategory[record.categoryName] ?? 0) + record.amountCents;
+        if (direction == LedgerDirection.out) {
+          byCategory[record.categoryName] =
+              (byCategory[record.categoryName] ?? 0) + record.amountCents;
+        }
       } else {
         incomeTotal += record.amountCents;
+        if (direction == LedgerDirection.income) {
+          byCategory[record.categoryName] =
+              (byCategory[record.categoryName] ?? 0) + record.amountCents;
+        }
       }
     }
+    final directionTotal = direction == LedgerDirection.out ? outTotal : incomeTotal;
 
-    final categories = byCategory.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final rows = <CardRow>[];
-    for (final entry in categories.take(5)) {
-      final percent = outTotal == 0 ? 0.0 : entry.value * 100 / outTotal;
-      rows.add(CardRow(
-        title: entry.key,
-        value: '${formatMoney(entry.value)}（${percent.toStringAsFixed(1)}%）',
-        payload: <String, Object>{'category': entry.key},
-      ));
-    }
-    if (categories.length > 5) {
-      var rest = 0;
-      for (final entry in categories.skip(5)) {
-        rest += entry.value;
-      }
-      final percent = outTotal == 0 ? 0.0 : rest * 100 / outTotal;
-      rows.add(CardRow(
-        title: '其他（合并）',
-        value: '${formatMoney(rest)}（${percent.toStringAsFixed(1)}%）',
-      ));
-    }
+    // ⚠️ D00d ③：分类百分比按 ledger F05-B7 尾差分配（1单位=0.1个百分点，
+    //   1000−Σ舍入单位 加到**金额最大**类；同额 → 固定分类顺序较前者吸收）。
+    final categoryRows = ledgerCategoryRows(
+      byCategory: byCategory,
+      total: directionTotal,
+    );
 
-    // 近六个月趋势（含所选月）。
-    final trend = <CardField>[];
+    // ⚠️ D00d ①：趋势锚定**所选月**（旧实现锚定当前月 → 偷换所选月，违反
+    //   F05-B6「不随本地当前月偷换」）；按 direction 计数；零月不画非零值。
+    final trendPoints = <TrendPoint>[];
+    final anchor = parseIsoDate('$month-01');
+    if (anchor == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.ledger,
+          summary: '这笔统计没算出来',
+          reason: '月份要写成 YYYY-MM 这样的真实月份。',
+        ),
+      );
+    }
     for (var i = 5; i >= 0; i--) {
-      final point = DateTime(now.year, now.month - i, 1);
+      final point = DateTime(anchor.year, anchor.month - i, 1);
       final key = formatIsoDate(point).substring(0, 7);
       final monthly = await services.ledger.list(monthKey: key);
-      var monthOut = 0;
+      var monthSum = 0;
       for (final record in monthly) {
-        if (record.direction == LedgerDirection.out) monthOut += record.amountCents;
+        if (record.direction == direction) monthSum += record.amountCents;
       }
-      trend.add(numberField(key, formatMoney(monthOut)));
+      trendPoints.add(TrendPoint(month: key, amountFen: monthSum));
     }
+    final typeLabel = directionLabel(direction);
+    final trendStart = trendPoints.first.month;
+    final trendEnd = trendPoints.last.month;
 
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
         kind: CardKind.query,
         module: CardModule.ledger,
-        summary: '$month 账目合计',
+        summary: '$month 记账合计',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
@@ -851,21 +904,120 @@ class LedgerStatsTool extends _LedgerTool {
           numberField('结余', formatMoney(incomeTotal - outTotal)),
           numberField('笔数', '${records.length}'),
         ],
-        rows: rows,
+        rows: categoryRows,
+        // ⚠️ 需求稿 §4.4：原「近六个月支出：…」长披露行被折线图 + 可展开逐月
+        //   金额取代；这里只保留**短标题**（起止年月 + 收支类型，F05-B6/B12）。
         disclosures: <CardDisclosure>[
-          CardDisclosure(text: '近六个月支出：${trend.map((f) => '${f.label} ${f.value}').join('，')}',
-              tone: 'hint'),
+          CardDisclosure(
+            text: '$typeLabel趋势 $trendStart 至 $trendEnd（共 6 个自然月，末位为所选月）',
+            tone: 'hint',
+          ),
         ],
+        trend: trendPoints,
       ),
       data: <String, Object>{
         'module': 'ledger',
         'month': month,
+        'direction': directionArg,
         'outCents': outTotal,
         'incomeCents': incomeTotal,
         'count': records.length,
+        // stat.trend[]（F05 字段表）：month + amountFen，升序 6 位。
+        'trend': <Map<String, Object>>[
+          for (final point in trendPoints)
+            <String, Object>{'month': point.month, 'amountFen': point.amountFen},
+        ],
       },
     );
   }
+}
+
+/// 分类排行行（F05-B7 尾差分配 + 合并桶百分比 = 成员单位之和）。
+///
+/// 算法（F-05「百分比与合并的唯一算法」，TOOL-AC-31）：
+///   1. 整数分累加每类金额与当前类型总额；总额 0 → 不算除法、全 0 占比；
+///   2. 每类 `份额 × 1000` 四舍五入为整数单位（1 单位 = 0.1 个百分点）；
+///   3. `1000 − Σ单位` 加到**金额最大**类；同额 → 固定分类顺序较前者吸收；
+///   4. 排行按**原金额**排序展示，不按舍入后百分比重排；
+///   5. 超 5 类合并桶：金额 = 成员整数分之和，百分比 = 成员单位之和（不再单独舍入）。
+List<CardRow> ledgerCategoryRows({
+  required Map<String, int> byCategory,
+  required int total,
+}) {
+  if (byCategory.isEmpty) return const <CardRow>[];
+  // 固定分类顺序（F-02 固定 16 类序；未知分类排最后）。
+  int fixedOrder(String name) {
+    for (var i = 0; i < kLedgerCategories.length; i++) {
+      if (kLedgerCategories[i].name == name) return i;
+    }
+    return kLedgerCategories.length;
+  }
+
+  final entries = byCategory.entries.toList()
+    ..sort((a, b) {
+      final byAmount = b.value.compareTo(a.value);
+      return byAmount != 0 ? byAmount : fixedOrder(a.key) - fixedOrder(b.key);
+    });
+
+  // 单位分配（总额 0 → 全 0 单位；不算除法）。
+  // 单位 = 份额×1000（1 单位 = 0.1 个百分点）→ `amount×1000/total` 四舍五入。
+  final units = <String, int>{
+    for (final entry in entries)
+      entry.key: total == 0 ? 0 : ((entry.value * 1000 / total).round()),
+  };
+  if (total > 0 && units.isNotEmpty) {
+    var sum = 0;
+    for (final value in units.values) {
+      sum += value;
+    }
+    final diff = 1000 - sum;
+    if (diff != 0) {
+      // 吸收类 = 金额最大（entries 已按金额降序 → 首位）；同额已在排序时
+      // 由固定分类顺序决胜。
+      final absorb = entries.first.key;
+      units[absorb] = units[absorb]! + diff;
+    }
+  }
+
+  String pctOf(String key) {
+    final value = units[key] ?? 0;
+    return (value / 10).toStringAsFixed(1);
+  }
+
+  final rows = <CardRow>[];
+  for (final entry in entries.take(5)) {
+    rows.add(CardRow(
+      title: entry.key,
+      value: '${formatMoney(entry.value)}（${pctOf(entry.key)}%）',
+      payload: <String, Object>{'category': entry.key},
+    ));
+  }
+  if (entries.length > 5) {
+    var rest = 0;
+    var restUnits = 0;
+    for (final entry in entries.skip(5)) {
+      rest += entry.value;
+      restUnits += units[entry.key] ?? 0;
+    }
+    rows.add(CardRow(
+      title: '其他（合并）',
+      value: '${formatMoney(rest)}（${(restUnits / 10).toStringAsFixed(1)}%）',
+    ));
+  }
+  return rows;
+}
+
+/// 趋势金额的 k 缩写（F05-B12：k = 千元；达到 1000 元才用 k，最多 1 位小数）。
+///
+/// 完整金额恒由 `formatMoney` 另行给出（缩写不参与汇总、不替代完整可读金额）。
+String formatTrendAmount(int fen) {
+  if (fen < 100000) return formatMoney(fen);
+  final yuan = fen / 100;
+  final k = yuan / 1000;
+  final text = k >= 100
+      ? k.toStringAsFixed(0)
+      : k.toStringAsFixed(1).replaceAll(RegExp(r'\.?0$'), '');
+  return '$text k';
 }
 
 /// `ledger.clear` —— 清空账目（**强确认**，TOOL-AC-22）。
@@ -901,8 +1053,8 @@ class LedgerClearTool extends _LedgerTool {
       const confirmationId = 'ledger.clear';
       const info = ConfirmInfo(
         confirmationId: confirmationId,
-        question: '要清空全部账目吗？',
-        scope: '只清账目和它的临时数据；物品、待办、体重、密钥都不受影响。',
+        question: '要清空全部记账吗？',
+        scope: '只清记账和它的临时数据；物品、待办、体重、密钥都不受影响。',
         irreversible: '此操作不可撤销。',
       );
       return ToolResult(
@@ -923,7 +1075,7 @@ class LedgerClearTool extends _LedgerTool {
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.ledger,
-        summary: '已清空账目',
+        summary: '已清空记账',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[

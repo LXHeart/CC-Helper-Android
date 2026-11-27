@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="flutter.cc_helper.pending_alerts">[]</string>
+    <string name="flutter.cc_helper.todo_notify_children">[{&quot;todoId&quot;:&quot;t1795745337839n1&quot;,&quot;notificationId&quot;:1823205635,&quot;title&quot;:&quot;TODO-B&quot;,&quot;atMs&quot;:1795745400768},{&quot;todoId&quot;:&quot;t1795745086237n0&quot;,&quot;notificationId&quot;:2002165683,&quot;title&quot;:&quot;TODO-A&quot;,&quot;atMs&quot;:1795745401442},{&quot;todoId&quot;:&quot;t1795745599604n2&quot;,&quot;notificationId&quot;:1877368970,&quot;title&quot;:&quot;TODO-C&quot;,&quot;atMs&quot;:1795745701009}]</string>
+    <string name="flutter.cc_helper.briefing_sent_date">2026-11-27</string>
+</map>

@@ -669,9 +669,9 @@ void main() {
       // ② 进设置 → 点「清空账目」→ **取消**（AUX-AC-14 取消则全保留）。
       await tester.tap(find.text('进设置'));
       await _settle(tester);
-      await tester.tap(find.text('清空账目'));
+      await tester.tap(find.text('清空记账'));
       await tester.pumpAndSettle();
-      expect(find.text('要清空账目吗？'), findsOneWidget);
+      expect(find.text('要清空记账吗？'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await _settle(tester);
       await tester.pageBack();
@@ -740,7 +740,9 @@ void main() {
       await tester.tap(find.text('进数据中心'));
       await _settle(tester);
       expect(find.text('3'), findsNothing, reason: '清空前的计数不该还在（D-B7-02）');
-      expect(find.text('0'), findsOneWidget, reason: '账目计数 = 0');
+      // ⚠️ 批 9 · AD-019 六入口：账目 0 + 笔记 0 + 习惯 0 → **三个**「0」
+      //   （盘面没种笔记 / 习惯数据；六模块计数都是真实条数）。
+      expect(find.text('0'), findsNWidgets(3), reason: '账目 / 笔记 / 习惯 计数 = 0');
       // ⚠️ 物品 = 2、待办 = 2 → **两个**「2」（其余域不受影响）。
       expect(find.text('2'), findsNWidgets(2), reason: '物品 / 待办计数仍是 2（其余域不受影响）');
     });
@@ -795,7 +797,7 @@ void main() {
       await tester.tap(find.text('进账目列表'));
       await _settle(tester);
       expect(find.textContaining('第1笔'), findsNothing, reason: '列表不再显示清空前的记录');
-      expect(find.text('还没有记过账。'), findsOneWidget, reason: '空态如实');
+      expect(find.text('还没有记账'), findsOneWidget, reason: '空态如实');
     });
   });
 

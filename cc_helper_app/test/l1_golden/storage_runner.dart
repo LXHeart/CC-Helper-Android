@@ -121,6 +121,19 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
   return keys;
 }
 
+/// 排序后的键列表（**批 9 · AD-019/AD-020 有意修订垫片**）。
+///
+/// ⚠️ JS 权威的备份 = **12 键**（fixture 保持不动）；Android 按工程设计 §2.6
+///   扩为 **14 键**（+ `notes` + `habits`，AD-020）→ 本垫片把这两个 Android
+///   新增键**滤出对照**（其余 12 键仍逐键对照，不削弱覆盖面）。
+///   手法同本文件 `_remainingKeys` 的 AD-014 豁免。
+List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
+  final keys = _sortedKeys(obj)
+    ..remove('notes')
+    ..remove('habits');
+  return keys;
+}
+
 /// 清空后的**剩余键集合**（与 Node 基线可比的口径）。
 ///
 /// ⚠️ **AD-014 豁免（只在「清空成功」这一条路径上）**：Android 的「清空全部」
@@ -517,7 +530,7 @@ Map<String, GoldenRunner> storageRunners() {
       'ok': r.ok,
       'reason': r.reason,
       'todoState': r.todoState,
-      'keys': payload == null ? null : _sortedKeys(payload),
+      'keys': payload == null ? null : _sortedExportKeys(payload),
       'todoKeys': todo is Map ? _sortedKeys(todo) : null,
       'todoTaskCount': todo is Map ? (todo['tasks'] as List).length : null,
       'todoUpdatedAt': todo is Map ? todo['updatedAt'] : null,

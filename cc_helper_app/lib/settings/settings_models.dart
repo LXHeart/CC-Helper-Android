@@ -102,6 +102,7 @@ class SettingsState {
     this.dndStart = kDefaultDndStart,
     this.dndEnd = kDefaultDndEnd,
     this.briefingEnabled = true,
+    this.todoSoundDefault = 'silent',
     this.weightUnit = 'kg',
     this.heightCm,
     this.targetWeightKg,
@@ -141,6 +142,10 @@ class SettingsState {
   /// 今日简报开关（默认开，AD-008）。
   final bool briefingEnabled;
 
+  /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
+  ///   未设置默认静默，U12；单条配置可覆盖）。
+  final String todoSoundDefault;
+
   /// 体重显示单位（kg / jin / lb）。
   final String weightUnit;
 
@@ -175,6 +180,7 @@ class SettingsState {
     String? dndStart,
     String? dndEnd,
     bool? briefingEnabled,
+    String? todoSoundDefault,
     String? weightUnit,
     double? heightCm,
     double? targetWeightKg,
@@ -199,6 +205,7 @@ class SettingsState {
       dndStart: dndStart ?? this.dndStart,
       dndEnd: dndEnd ?? this.dndEnd,
       briefingEnabled: briefingEnabled ?? this.briefingEnabled,
+      todoSoundDefault: todoSoundDefault ?? this.todoSoundDefault,
       weightUnit: weightUnit ?? this.weightUnit,
       heightCm: clearHeight ? null : (heightCm ?? this.heightCm),
       targetWeightKg: clearTargetWeight ? null : (targetWeightKg ?? this.targetWeightKg),

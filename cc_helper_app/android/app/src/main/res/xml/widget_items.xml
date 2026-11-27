@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 物品小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
+     ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+     WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="248dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="4"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_items"
+    android:previewLayout="@layout/widget_items"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

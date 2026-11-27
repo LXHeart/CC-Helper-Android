@@ -1,17 +1,18 @@
 // ============================================================================
-// data_center/module_list_page.dart —— 四模块列表页（**筛选 + 分页 + 只读**）
+// data_center/module_list_page.dart —— 六模块列表页（**筛选 + 分页 + 可写**）
 // ----------------------------------------------------------------------------
-// 依据：docs/android/requirements/aux-ui.md §3（按状态/分类筛选浏览、搜索；
-//         按月/收支/分类浏览；三段分段控件；日期倒序分组）
+// 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
+//         （六类本地管理；空态可新增 AD-019 修订旧只读纪律）
 //       + docs/design/design-spec.md §4.2（列表页统一模式：筛选区 / 列表行 /
-//         分页 / 空态 / 读取失败态 / 加载骨架）
+//         分页 / 空态 / 读取失败态 / 加载骨架；顶栏有「新增」按钮）
 //
-// 【纪律】
-//   · **只读**：列表行点进详情页，**页内没有编辑 / 删除 / 新增**（AUX-AC-09）；
+// 【纪律（批 9 · S3）】
+//   · **列表行点进详情页**；新增入口 = 顶栏「新增」+ 空态「新增××」
+//     （AUX-AC-32；筛选空保留「清除筛选」，新增仍可达）；
+//   · **读取失败不开放新增**（不许基于未知库覆盖写入，§4.2）；失败卡 + 重试，
+//     **不伪装空库**（AUX-AC-10 / NOTE-AC-05 / HABIT-AC-06）；
 //   · **分页**：上滚加载（每页 20 条），底部「上拉加载更多 / 已经到底」
-//     （AUX-AC-08：200+ 条也能翻）；
-//   · **空态**：保留筛选 + 给「清除筛选」；**读取失败**：失败卡 + 重试，
-//     **不伪装空库**（AUX-AC-10）。
+//     （AUX-AC-08：200+ 条也能翻）。
 // ============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,11 +22,13 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart';
+import '../storage/envelope.dart' show Habit, Note;
 import '../tokens/app_tokens.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
 import 'module_detail_page.dart';
+import 'module_form_page.dart';
 
 /// 每页条数（**分页步长**；AUX-AC-08）。
 const int kDataCenterPageSize = 20;
@@ -45,6 +48,7 @@ class ModuleListPage extends ConsumerStatefulWidget {
 class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _notesSearchController = TextEditingController();
 
   /// 当前可见条数（**分页窗口**）。
   int _visibleCount = kDataCenterPageSize;
@@ -58,6 +62,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   /// 待办分段。
   TodoFilter _todoFilter = const TodoFilter();
 
+  /// 笔记本地关键词。
+  String _notesQuery = '';
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +74,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
+    _notesSearchController.dispose();
     super.dispose();
   }
 
@@ -100,7 +108,20 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: DataCenterAppBar(title: widget.module.listTitle),
+      appBar: DataCenterAppBar(
+        title: widget.module.listTitle,
+        actions: <Widget>[
+          TextButton(
+            key: const Key('dc-add'),
+            onPressed: () => _openForm(context),
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.color('primary-deep'),
+              minimumSize: const Size(44, 44),
+            ),
+            child: const Text('新增'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: <Widget>[
@@ -108,6 +129,16 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             Expanded(child: _buildBody(context, tokens)),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 打开新增表单（顶栏「新增」/ 空态动作共用）。
+  void _openForm(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            ModuleFormPage(module: widget.module),
       ),
     );
   }
@@ -125,7 +156,63 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
         return _buildTodoFilters(context, tokens);
       case DataCenterModule.weight:
         return const SizedBox.shrink();
+      case DataCenterModule.notes:
+        return _buildNotesFilters(context, tokens);
+      case DataCenterModule.habits:
+        // 习惯无筛选（单一列表；无频率 / 归档维度，§4.2）。
+        return const SizedBox.shrink();
     }
+  }
+
+  /// 笔记筛选（**本地关键词**；只在本地检索，§4.5）。
+  Widget _buildNotesFilters(BuildContext context, AppTokenSet tokens) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sp4,
+        AppSpacing.sp2,
+        AppSpacing.sp4,
+        AppSpacing.sp2,
+      ),
+      child: TextField(
+        key: const Key('notes-search'),
+        controller: _notesSearchController,
+        style: TextStyle(
+          fontSize: AppFontScale.body.size,
+          color: tokens.color('text'),
+        ),
+        decoration: InputDecoration(
+          hintText: '本地查找笔记',
+          isDense: true,
+          prefixIcon: Icon(
+            Icons.search,
+            size: 18,
+            color: tokens.color('text-sub'),
+          ),
+          filled: true,
+          fillColor: tokens.color('surface'),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sp3,
+            vertical: AppSpacing.sp3,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderSide: BorderSide(color: tokens.color('line-2')),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderSide: BorderSide(color: tokens.color('line-2')),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderSide: BorderSide(color: tokens.color('primary-deep')),
+          ),
+        ),
+        onChanged: (String value) => setState(() {
+          _notesQuery = value.trim();
+          _visibleCount = kDataCenterPageSize;
+        }),
+      ),
+    );
   }
 
   /// 物品筛选（状态 chips + 分类 chips + 搜索）。
@@ -493,7 +580,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                       expiryRow(record, today, data.threshold),
                 )
                 .toList();
-            return _buildRows(context, tokens, rows, '还没有登记物品。');
+            return _buildRows(context, tokens, rows, '还没有物品');
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
@@ -516,11 +603,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             }
             final records = filterLedger(read.value!.records, _ledgerFilter);
             final rows = records.map(ledgerRow).toList();
-            return _buildRows(context, tokens, rows, '还没有记过账。');
+            // 空态标题统一「还没有××」（§4.2 / 原型空态措辞；批 9 S8a 收敛）。
+            return _buildRows(context, tokens, rows, '还没有记账');
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
-            message: '账目读取失败',
+            message: '记账读取失败',
             onRetry: () => ref.invalidate(ledgerListProvider),
           ),
         );
@@ -542,7 +630,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             final rows = records
                 .map((TodoRecord record) => todoRow(record, today))
                 .toList();
-            return _buildRows(context, tokens, rows, '这里还没有待办。');
+            return _buildRows(context, tokens, rows, '还没有待办');
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
@@ -567,12 +655,72 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             final rows = data.entries
                 .map((WeightEntry entry) => weightRow(entry, data.unit))
                 .toList();
-            return _buildRows(context, tokens, rows, '还没有体重记录。');
+            return _buildRows(context, tokens, rows, '还没有记录');
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
             message: '体重记录读取失败',
             onRetry: () => ref.invalidate(weightListProvider),
+          ),
+        );
+      case DataCenterModule.notes:
+        final async = ref.watch(notesListProvider);
+        return async.when(
+          data: (DataCenterRead<List<Note>> read) {
+            if (read.failed) {
+              // ⚠️ 读失败不开放新增（不许基于未知库覆盖写入，§4.2 / NOTE-AC-05）。
+              return DataCenterErrorState(
+                message: read.error!,
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[notesListProvider],
+                ),
+              );
+            }
+            final all = read.value!;
+            final query = _notesQuery;
+            final notes = query.isEmpty
+                ? all
+                : all
+                    .where((Note note) =>
+                        (note.title ?? '').contains(query) ||
+                        note.body.contains(query))
+                    .toList();
+            final rows = notes.map(noteRow).toList();
+            return _buildRows(context, tokens, rows, '还没有笔记。');
+          },
+          loading: () => const DataCenterSkeleton(),
+          error: (Object error, StackTrace stack) => DataCenterErrorState(
+            message: '笔记读取失败',
+            onRetry: () => ref.invalidate(notesListProvider),
+          ),
+        );
+      case DataCenterModule.habits:
+        final async = ref.watch(habitsListProvider);
+        return async.when(
+          data: (DataCenterRead<HabitsListData> read) {
+            if (read.failed) {
+              return DataCenterErrorState(
+                message: read.error!,
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[habitsListProvider],
+                ),
+              );
+            }
+            final data = read.value!;
+            final rows = data.habits
+                .map(
+                  (Habit habit) =>
+                      habitRow(habit, data.checkins, data.todayKey),
+                )
+                .toList();
+            return _buildRows(context, tokens, rows, '还没有习惯。');
+          },
+          loading: () => const DataCenterSkeleton(),
+          error: (Object error, StackTrace stack) => DataCenterErrorState(
+            message: '习惯读取失败',
+            onRetry: () => ref.invalidate(habitsListProvider),
           ),
         );
     }
@@ -586,15 +734,18 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     String emptyText,
   ) {
     if (rows.isEmpty) {
+      final filtered = _hasFilter();
       return ListView(
+        key: const Key('dc-empty'),
         children: <Widget>[
           DataCenterEmptyState(
-            title: emptyText,
-            subtitle: '想记一笔的话，回对话里说一句就行。',
-            actionLabel: _hasFilter() ? '清除筛选' : '回对话记一笔',
-            onAction: _hasFilter()
-                ? _clearFilter
-                : () => backToChatWithDraft(context, ref, _newEntryDraft()),
+            title: filtered ? '这个条件下没有记录' : emptyText,
+            subtitle: filtered
+                ? '可以清除筛选；用右上角「新增」也随时能记。'
+                // ⚠️ 空态可新增（AUX-AC-32；AD-019 修订旧「空态不给新增钮」）。
+                : '可以手动新增；无需密钥或网络。',
+            actionLabel: filtered ? '清除筛选' : '新增${widget.module.title}',
+            onAction: filtered ? _clearFilter : () => _openForm(context),
           ),
         ],
       );
@@ -686,20 +837,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
         return _todoFilter.segment != 'today';
       case DataCenterModule.weight:
         return false;
-    }
-  }
-
-  /// 「回对话记一条」的草稿（**只填输入框，不自动发送**）。
-  String _newEntryDraft() {
-    switch (widget.module) {
-      case DataCenterModule.expiry:
-        return '记一件物品：';
-      case DataCenterModule.ledger:
-        return '记一笔：';
-      case DataCenterModule.todo:
-        return '记个待办：';
-      case DataCenterModule.weight:
-        return '记体重：';
+      case DataCenterModule.notes:
+        return _notesQuery.isNotEmpty;
+      case DataCenterModule.habits:
+        return false;
     }
   }
 
@@ -718,6 +859,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           _todoFilter = const TodoFilter();
           break;
         case DataCenterModule.weight:
+          break;
+        case DataCenterModule.notes:
+          _notesQuery = '';
+          _notesSearchController.clear();
+          break;
+        case DataCenterModule.habits:
           break;
       }
       _visibleCount = kDataCenterPageSize;

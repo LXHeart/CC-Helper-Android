@@ -19,6 +19,9 @@
 //     [ToolWriteException]（工具层映射为失败卡片，OV-2 / TOOL-AC-24）。
 // ============================================================================
 
+import 'commands/habit_commands.dart';
+import 'commands/notes_commands.dart';
+import 'commands/todo_commands.dart';
 import 'domain_models.dart';
 
 /// 写盘失败（工具层统一捕获 → 失败卡片）。
@@ -245,6 +248,9 @@ class ToolServices {
     required this.weight,
     required this.kit,
     this.expiryThresholdDays = 7,
+    this.todoCommands,
+    this.notesCommands,
+    this.habitsCommands,
   });
 
   /// 账目仓储。
@@ -264,4 +270,16 @@ class ToolServices {
 
   /// 临期阈值（天；默认 7 = expiry PRD §7.3 默认值）。
   final int expiryThresholdDays;
+
+  /// todo 域**权威命令层**（批 9 §2.4：时刻 / 提醒参数只经命令层落库）。
+  ///
+  /// ⚠️ null = 该服务包未接命令层（过渡期内存实现）→ 工具如实降级走仓储
+  ///   （v1 语义，不带 v2 时刻 / 提醒）；生产绑定（persisted）必接。
+  final TodoCommands? todoCommands;
+
+  /// 笔记域**权威命令层**（批 9 新域；写路径唯一入口）。
+  final NotesCommands? notesCommands;
+
+  /// 习惯域**权威命令层**（批 9 新域；写路径唯一入口）。
+  final HabitsCommands? habitsCommands;
 }

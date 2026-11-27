@@ -26,55 +26,101 @@ import 'background_scan.dart';
 import 'notify_copy.dart';
 import 'notify_gateway.dart';
 import 'reminder_scheduler.dart';
+import 'todo_complete_action.dart' show notificationBackgroundDispatcher;
 
 /// 通知响应**收件箱**（**单点**；冷启动 / 运行中两条路径共用）。
 ///
-/// ⚠️ 冷启动时应用还没起来 → 响应先**缓冲**，等订阅者来了再补发
-///   （否则冷启动点击落点会丢）。
+/// ⚠️ 冷启动时应用还没起来 → 响应先**缓冲**；**每个新订阅方**接入时都会
+///   补到缓冲里的历史响应 + 之后的实时响应（至少一次/订阅方）。
+///
+/// ⚠️ **批 9 S5 变更登记**：批 6 原是「首个订阅方接入即清空补发」——S5 起
+///   有**两个消费方**（对话落点 `ChatPage` + todo 深链 `TodoDeepLinkScope`，
+///   PRO-AC-27），先接入者触发补发会让**后接入者丢冷启动响应**（C-B6-06
+///   的落点面会被 todo 深链接线破坏——组件测试当场抓到）。改为逐订阅方补发：
+///   · 每条响应按订阅方至少送达一次（缓冲有界，防长会话膨胀）；
+///   · 消费方各自幂等（对话侧 `handleNotificationPayload` 对不认识载荷只定位；
+///     todo 深链只认 `todo-reminder|` 前缀，其余忽略）。
 class NotificationInbox {
-  NotificationInbox._() {
-    _controller = StreamController<NotificationResponse>.broadcast(onListen: _flush);
-  }
+  NotificationInbox._();
 
   /// 生产单例。
   static final NotificationInbox instance = NotificationInbox._();
 
   final List<NotificationResponse> _buffer = <NotificationResponse>[];
 
-  late final StreamController<NotificationResponse> _controller;
+  final List<StreamController<NotificationResponse>> _listeners =
+      <StreamController<NotificationResponse>>[];
 
-  /// 通知响应流（**广播**；多订阅者各自收到一份）。
-  Stream<NotificationResponse> get responses => _controller.stream;
+  static const int _maxBuffer = 32;
+
+  /// 通知响应流（**每订阅方一份**：接入即补缓冲 + 实时转发）。
+  Stream<NotificationResponse> get responses {
+    late final StreamController<NotificationResponse> controller;
+    controller = StreamController<NotificationResponse>(
+      onListen: () {
+        _listeners.add(controller);
+        // 补发缓冲（**冷启动落点**：谁后接入都不能丢）。
+        for (final item in List<NotificationResponse>.of(_buffer)) {
+          controller.add(item);
+        }
+      },
+      onCancel: () {
+        _listeners.remove(controller);
+      },
+    );
+    return controller.stream;
+  }
 
   /// 收一个响应（**运行中**路径）。
   ///
   /// ⚠️ **批 6 · 顺手修 12**：**过滤 dismissed 响应**（用户划掉通知 ≠ 点开通知
-  ///   → 不触发落点链）。
+  ///   → 不触发落点链；S5 的划掉维护走后台分发器，不进本收件箱）。
   void push(NotificationResponse response) {
     if (response.notificationResponseType == NotificationResponseType.notificationDismissed) {
       return;
     }
-    if (_controller.hasListener) {
-      _controller.add(response);
-      return;
-    }
     _buffer.add(response);
+    if (_buffer.length > _maxBuffer) {
+      _buffer.removeAt(0);
+    }
+    for (final listener in List<StreamController<NotificationResponse>>.of(_listeners)) {
+      listener.add(response);
+    }
   }
 
   /// 清空缓冲（**仅测试用**；避免跨用例串味）。
   void reset() {
     _buffer.clear();
   }
+}
 
-  /// 订阅者来了 → 补发缓冲里的响应（**冷启动落点**）。
-  void _flush() {
-    if (_buffer.isEmpty) return;
-    final items = List<NotificationResponse>.of(_buffer);
-    _buffer.clear();
-    for (final item in items) {
-      _controller.add(item);
-    }
-  }
+/// **共享回调注册口**（批 9 S5 起：expiry 链与 todo 链**同一组回调**）。
+///
+/// ⚠️ flutter_local_notifications 一进程只有一份回调句柄（后一次 initialize
+///   覆盖前一次）→ 两处初始化（expiry [NotificationService.init] 与 todo
+///   `GroupedTodoReminderPublisher.ensureReady`）**必须注册同一组函数**：
+///   · 运行中正文点击 / 动作（带界面）→ [NotificationInbox]（收件箱单点，
+///     深链订阅方各自消费，互不吞）；
+///   · 后台回调 → `notificationBackgroundDispatcher`（按 actionId 路由：
+///     划掉 → todo 台账；`complete` → todo 完成事务；`ack` → expiry「知道了」）。
+///   ⚠️ **PRO-AC-40**：todo 代码不改写 expiry 的渠道配置/回调行为——本函数
+///     是唯一注册位，改动必须两链同时复核。
+Future<bool> initializeNotificationPlugin(FlutterLocalNotificationsPlugin plugin) async {
+  const android = AndroidInitializationSettings('ic_notification');
+  const darwin = DarwinInitializationSettings();
+  const settings = InitializationSettings(
+    android: android,
+    iOS: darwin,
+    macOS: darwin,
+  );
+  final ok = await plugin.initialize(
+    settings: settings,
+    // 运行中点击 / 动作（带界面）→ 收件箱（todo 深链订阅同一广播流）。
+    onDidReceiveNotificationResponse: NotificationInbox.instance.push,
+    // 后台 isolate：完成动作 / 「知道了」/ 划掉维护（共享分发器）。
+    onDidReceiveBackgroundNotificationResponse: notificationBackgroundDispatcher,
+  );
+  return ok == true;
 }
 
 /// 通知服务（**平台实装**）。
@@ -93,20 +139,7 @@ class NotificationService implements NotifyGateway, ReminderScheduler {
   Future<bool> init() async {
     if (_ready) return true;
     try {
-      const android = AndroidInitializationSettings('ic_notification');
-      const darwin = DarwinInitializationSettings();
-      const settings = InitializationSettings(
-        android: android,
-        iOS: darwin,
-        macOS: darwin,
-      );
-      final ok = await _plugin.initialize(
-        settings: settings,
-        // 运行中点击 / 动作（带界面）→ 收件箱。
-        onDidReceiveNotificationResponse: NotificationInbox.instance.push,
-        // 动作按钮「知道了」（**不打开应用**）→ 后台 isolate 回调。
-        onDidReceiveBackgroundNotificationResponse: notificationActionBackgroundHandler,
-      );
+      final ok = await initializeNotificationPlugin(_plugin);
       if (ok != true) return false;
       await _createChannel();
       await _initTimezone();
