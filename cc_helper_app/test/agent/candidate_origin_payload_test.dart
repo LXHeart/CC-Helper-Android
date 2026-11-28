@@ -277,15 +277,17 @@ void main() {
         body: '桌上白色充电器',
         source: 'manual',
       );
-      final id1 = ((add1.data! as Map<String, dynamic>)['note']! as Map)['id']!
-          as String;
+      final id1 =
+          ((add1.data! as Map<String, dynamic>)['note']! as Map)['id']!
+              as String;
       final add2 = await notesServices.notesCommands!.add(
         title: '充电器B',
         body: '包里备用充电器',
         source: 'manual',
       );
-      final id2 = ((add2.data! as Map<String, dynamic>)['note']! as Map)['id']!
-          as String;
+      final id2 =
+          ((add2.data! as Map<String, dynamic>)['note']! as Map)['id']!
+              as String;
 
       final result = await notesExecutor.execute(
         ToolInvocation(

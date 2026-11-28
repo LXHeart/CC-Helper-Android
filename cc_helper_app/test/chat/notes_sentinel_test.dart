@@ -435,7 +435,9 @@ void main() {
 
     // ① 本地卡片仍显示标题（修复只动出网内容，不动卡片——§1 判据 d(ii)）。
     final cardTitles = harness.state.entries
-        .map((entry) => entry.card?.rows.map((row) => row.title).join('|') ?? '')
+        .map(
+          (entry) => entry.card?.rows.map((row) => row.title).join('|') ?? '',
+        )
         .join();
     expect(
       cardTitles.contains('SENF1'),
@@ -454,17 +456,19 @@ void main() {
     }
 
     // ③ 续跑的写类回填是白名单最小集（结构性断言面）。
-    expect(harness.adapter.bodies.length, greaterThanOrEqualTo(2),
-        reason: '首请求 + 工具回填续跑');
+    expect(
+      harness.adapter.bodies.length,
+      greaterThanOrEqualTo(2),
+      reason: '首请求 + 工具回填续跑',
+    );
     final continuation =
         jsonDecode(harness.adapter.bodyJson(1)) as Map<String, Object?>;
     final messages = continuation['messages']! as List<Object?>;
-    final toolMessage = messages
-        .whereType<Map<String, Object?>>()
-        .firstWhere((message) => message['role'] == 'tool');
-    final backfill = jsonDecode(
-      toolMessage['content']! as String,
-    ) as Map<String, Object?>;
+    final toolMessage = messages.whereType<Map<String, Object?>>().firstWhere(
+      (message) => message['role'] == 'tool',
+    );
+    final backfill =
+        jsonDecode(toolMessage['content']! as String) as Map<String, Object?>;
     for (final key in backfill.keys) {
       expect(
         kNotesWriteBackfillKeys.contains(key.toString()),

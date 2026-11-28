@@ -114,16 +114,14 @@ void main() {
       //   一律剥掉会让 update 假成功。各工具 `resolveTarget` 首分支即 `id`
       //   （`TodoCompleteTool` → `_TodoTool.resolveTarget`，todo_tools.dart
       //   首段 `repo.find(id)` 命中即返回、**不读 keyword**）→ 保留安全。
-      expect(
-        rowB.payload['originArgs'],
-        <String, Object>{'keyword': '买菜'},
-        reason: '只剥 id：keyword 作为原参数保留（重放靠 id 定位，keyword 不再当选择器）',
-      );
+      expect(rowB.payload['originArgs'], <String, Object>{
+        'keyword': '买菜',
+      }, reason: '只剥 id：keyword 作为原参数保留（重放靠 id 定位，keyword 不再当选择器）');
       expect(
         (rowB.payload['originArgs']! as Map).containsKey('id'),
         isFalse,
         reason: 'id 必须剥（由选中项回填，避免残留旧目标）',
-      );      // 结果卡与 followUp 的候选行同源（candidatesCard 直接收同一 rows）。
+      ); // 结果卡与 followUp 的候选行同源（candidatesCard 直接收同一 rows）。
       expect(
         result.card.rows.every(
           (row) => row.payload['originToolId'] == 'todo.complete',
@@ -194,11 +192,9 @@ void main() {
       // ⚠️ **只剥 `id`**（REVIEW-CORRECT P2）：`name` 保留（它也可能是
       //   `habit.update` 的新名）。`HabitCheckInTool` → `_HabitTool.resolveTarget`
       //   （habit_tools.dart）首段 `id` 分支命中即返回、**不读 name** → 保留安全。
-      expect(
-        rowB.payload['originArgs'],
-        <String, Object>{'name': '跑步'},
-        reason: '只剥 id：name 作为原参数保留（重放靠 id 定位）',
-      );
+      expect(rowB.payload['originArgs'], <String, Object>{
+        'name': '跑步',
+      }, reason: '只剥 id：name 作为原参数保留（重放靠 id 定位）');
       expect(
         (rowB.payload['originArgs']! as Map).containsKey('id'),
         isFalse,

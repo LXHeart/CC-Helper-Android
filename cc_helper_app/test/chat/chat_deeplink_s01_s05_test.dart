@@ -25,7 +25,8 @@ import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
-import 'package:cc_helper_app/data_center/data_center_models.dart' show DataCenterModule;
+import 'package:cc_helper_app/data_center/data_center_models.dart'
+    show DataCenterModule;
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,15 +107,28 @@ void main() {
     await tester.pumpAndSettle();
 
     final detail = _detailOnTop(tester);
-    expect(detail, isNotNull, reason: 'S05-1：**必须落 ModuleDetailPage**，不是数据中心首页');
-    expect(detail!.module, DataCenterModule.notes, reason: '模块 = notes（不是首页 / 其它域）');
-    expect(detail.id, expectedId,
-        reason: 'S05-1：深链直达**该条**（id 与库内唯一笔记一致，不是首页也不是别的条）');
+    expect(
+      detail,
+      isNotNull,
+      reason: 'S05-1：**必须落 ModuleDetailPage**，不是数据中心首页',
+    );
+    expect(
+      detail!.module,
+      DataCenterModule.notes,
+      reason: '模块 = notes（不是首页 / 其它域）',
+    );
+    expect(
+      detail.id,
+      expectedId,
+      reason: 'S05-1：深链直达**该条**（id 与库内唯一笔记一致，不是首页也不是别的条）',
+    );
   });
 
   /// habits 域：同路径。
   testWidgets('S05-1：habits 卡「查看」→ 直达该条 ModuleDetailPage（非首页）', (tester) async {
-    final habitsCommands = HabitsCommands(HabitsStore(rawStore: FakeRawStore()));
+    final habitsCommands = HabitsCommands(
+      HabitsStore(rawStore: FakeRawStore()),
+    );
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         toolCallEvents('c1', 'habit.add', <String, Object>{'name': '跑步'}),
@@ -149,36 +163,52 @@ void main() {
     await tester.pumpAndSettle();
 
     final detail = _detailOnTop(tester);
-    expect(detail, isNotNull, reason: 'S05-1：**必须落 ModuleDetailPage**，不是数据中心首页');
+    expect(
+      detail,
+      isNotNull,
+      reason: 'S05-1：**必须落 ModuleDetailPage**，不是数据中心首页',
+    );
     expect(detail!.module, DataCenterModule.habits, reason: '模块 = habits');
     expect(detail.id, isNotEmpty, reason: 'S05-1：深链带业务 id（直达该条，非首页）');
   });
 
   /// S01-2：品牌字衬线 + 顶栏下缘线。
-  testWidgets('S01-2：AppBar 品牌字 fontFamily=serif（含 serifStack 兜底）+ 下缘 1dp line',
-      (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
-        ],
-        child: const CcHelperApp(),
-      ),
-    );
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 120));
-    }
+  testWidgets(
+    'S01-2：AppBar 品牌字 fontFamily=serif（含 serifStack 兜底）+ 下缘 1dp line',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
 
-    // ① 品牌字样式：fontFamily 非 null（serif）+ fallback = AppFontScale.serifStack。
-    final brand = tester.widget<Text>(find.text('CC Helper'));
-    expect(brand.style?.fontFamily, 'serif',
-        reason: 'S01-2：品牌字必须走衬线（与 SettingsPageTitle/DataCenterAppBar 同写法）');
-    expect(brand.style?.fontFamilyFallback, AppFontScale.serifStack,
-        reason: 'S01-2：serifStack 兜底（跨平台衬线族）');
+      // ① 品牌字样式：fontFamily 非 null（serif）+ fallback = AppFontScale.serifStack。
+      final brand = tester.widget<Text>(find.text('CC Helper'));
+      expect(
+        brand.style?.fontFamily,
+        'serif',
+        reason: 'S01-2：品牌字必须走衬线（与 SettingsPageTitle/DataCenterAppBar 同写法）',
+      );
+      expect(
+        brand.style?.fontFamilyFallback,
+        AppFontScale.serifStack,
+        reason: 'S01-2：serifStack 兜底（跨平台衬线族）',
+      );
 
-    // ② 顶栏下缘线：AppBar.bottom 存在且高 1dp。
-    final appBar = tester.widget<AppBar>(find.byType(AppBar).first);
-    expect(appBar.bottom, isNotNull, reason: 'S01-2：顶栏补下缘 1dp --line（design-spec §2.1）');
-    expect(appBar.bottom!.preferredSize.height, 1, reason: '下缘线高 1dp');
-  });
+      // ② 顶栏下缘线：AppBar.bottom 存在且高 1dp。
+      final appBar = tester.widget<AppBar>(find.byType(AppBar).first);
+      expect(
+        appBar.bottom,
+        isNotNull,
+        reason: 'S01-2：顶栏补下缘 1dp --line（design-spec §2.1）',
+      );
+      expect(appBar.bottom!.preferredSize.height, 1, reason: '下缘线高 1dp');
+    },
+  );
 }

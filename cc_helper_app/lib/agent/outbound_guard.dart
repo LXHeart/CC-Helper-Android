@@ -110,8 +110,7 @@ const Set<String> kNotesWriteBackfillKeys = <String>{
 const Set<String> kNotesWriteBackfillDataKeys = <String>{'module', 'id'};
 
 /// notes 写类回填的恒定说明文案（**不含任何已存内容**）。
-const String kNotesWriteBackfillNotice =
-    '本机笔记操作已处理；已存笔记的标题与正文不回传（完整信息在本机卡片上）。';
+const String kNotesWriteBackfillNotice = '本机笔记操作已处理；已存笔记的标题与正文不回传（完整信息在本机卡片上）。';
 
 /// notes 工具 id 前缀（写类回填**就地最小化**的判据；不是断言①的约束面）。
 const String kNotesToolPrefix = 'notes.';
@@ -335,7 +334,9 @@ class OutboundGuard {
         }
         for (final key in data.keys) {
           if (!kNotesWriteBackfillDataKeys.contains(key.toString())) {
-            throw const OutboundViolation(kViolationNotesWriteBackfillNotMinimal);
+            throw const OutboundViolation(
+              kViolationNotesWriteBackfillNotMinimal,
+            );
           }
         }
       }
