@@ -39,6 +39,14 @@ class _FakeHistorySource implements ChatHistorySource {
   }
 }
 
+/// 读取必失败的假历史源（B05-3 读失败分态用）。
+class _ThrowingHistorySource implements ChatHistorySource {
+  @override
+  Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async {
+    throw Exception('模拟读档损坏');
+  }
+}
+
 /// 空回调。
 void _noop() {}
 
@@ -54,9 +62,7 @@ void main() {
   group('降级横幅三态', () {
     testWidgets('无 key：显示规则模式标识 + 「去设置」', (tester) async {
       await tester.pumpWidget(
-        _themed(
-          const DegradationBanner(availability: AgentAvailability.noKey),
-        ),
+        _themed(const DegradationBanner(availability: AgentAvailability.noKey)),
       );
       expect(find.textContaining('本地规则模式（能力受限）'), findsOneWidget);
       expect(find.text('去设置'), findsOneWidget);
@@ -105,8 +111,7 @@ void main() {
   });
 
   group('对话页', () {
-    testWidgets('无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）',
-        (tester) async {
+    testWidgets('无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -137,13 +142,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('chat-input')), '    ');
       await tester.pumpAndSettle();
-      final send = tester.widget<InkWell>(find.byKey(const Key('chat-send-button')));
+      final send = tester.widget<InkWell>(
+        find.byKey(const Key('chat-send-button')),
+      );
       expect(send.onTap, isNull, reason: '纯空白时发送钮不可点');
       expect(llm.callCount, 0);
     });
 
-    testWidgets('超过 2000 字：禁发 + 就地提示，输入内容保留（CHAT-AC-04）',
-        (tester) async {
+    testWidgets('超过 2000 字：禁发 + 就地提示，输入内容保留（CHAT-AC-04）', (tester) async {
       final llm = ScriptedLlmClient();
       await tester.pumpWidget(
         ProviderScope(
@@ -160,17 +166,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('超出上限，请精简'), findsOneWidget);
       expect(find.text('2001/2000'), findsOneWidget);
-      final send = tester.widget<InkWell>(find.byKey(const Key('chat-send-button')));
+      final send = tester.widget<InkWell>(
+        find.byKey(const Key('chat-send-button')),
+      );
       expect(send.onTap, isNull, reason: '超限时发送钮不可点');
       expect(
-        tester.widget<TextField>(find.byKey(const Key('chat-input'))).controller!.text,
+        tester
+            .widget<TextField>(find.byKey(const Key('chat-input')))
+            .controller!
+            .text,
         longText,
         reason: '已输入内容保留可编辑',
       );
     });
 
-    testWidgets('发送失败：就地标记 + 重试 / 放弃；重试成功（CHAT-AC-06）',
-        (tester) async {
+    testWidgets('发送失败：就地标记 + 重试 / 放弃；重试成功（CHAT-AC-06）', (tester) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           <LlmEvent>[const Fail(LlmError.network)],
@@ -296,8 +306,7 @@ void main() {
       expect(history.calls, 1);
     });
 
-    testWidgets('排队式：处理中继续发送 → 排队胶囊；上滚出「回到最新」钮',
-        (tester) async {
+    testWidgets('排队式：处理中继续发送 → 排队胶囊；上滚出「回到最新」钮', (tester) async {
       final llm = ScriptedLlmClient(autoClose: false);
       await tester.pumpWidget(
         ProviderScope(
@@ -386,16 +395,21 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final screenHeight =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
       final inputRect = tester.getRect(find.byKey(const Key('chat-input')));
-      final sendRect = tester.getRect(find.byKey(const Key('chat-send-button')));
-      expect(inputRect.bottom, lessThanOrEqualTo(screenHeight - keyboardHeight));
+      final sendRect = tester.getRect(
+        find.byKey(const Key('chat-send-button')),
+      );
+      expect(
+        inputRect.bottom,
+        lessThanOrEqualTo(screenHeight - keyboardHeight),
+      );
       expect(sendRect.bottom, lessThanOrEqualTo(screenHeight - keyboardHeight));
       expect(inputRect.height, greaterThan(0));
     });
 
-    testWidgets('草稿保留：切到设置页再回来，输入框内容仍在（CHAT-AC-19）',
-        (tester) async {
+    testWidgets('草稿保留：切到设置页再回来，输入框内容仍在（CHAT-AC-19）', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -416,7 +430,10 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextField>(find.byKey(const Key('chat-input'))).controller!.text,
+        tester
+            .widget<TextField>(find.byKey(const Key('chat-input')))
+            .controller!
+            .text,
         '没发出去的草稿',
       );
     });
@@ -461,7 +478,10 @@ void main() {
       expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '历史先装载');
 
       // 发一条与任何句式都不匹配的英文 → LLM 断网失败 → 规则接管。
-      await tester.enterText(find.byKey(const Key('chat-input')), 'test offline 1');
+      await tester.enterText(
+        find.byKey(const Key('chat-input')),
+        'test offline 1',
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
@@ -611,8 +631,16 @@ void main() {
       expect(req.messages.first.role, 'system', reason: 'persona 系统提示在最前');
       final contents = req.messages.map((message) => message.content).toList();
       expect(contents, contains('新触发消息'), reason: '旧版缺陷签名：触发消息掉出最旧 12 条窗口');
-      expect(contents, isNot(contains('历史第3条')), reason: '15 条取尾部 12：最旧 3 条被窗口淘汰');
-      expect(contents, contains('历史第4条'), reason: '第 4 条起应在窗口内（user/agent 均计入窗口）');
+      expect(
+        contents,
+        isNot(contains('历史第3条')),
+        reason: '15 条取尾部 12：最旧 3 条被窗口淘汰',
+      );
+      expect(
+        contents,
+        contains('历史第4条'),
+        reason: '第 4 条起应在窗口内（user/agent 均计入窗口）',
+      );
     });
 
     test('D00b 请求断言：system 消息带设备本地今天（YYYY-MM-DD）', () async {
@@ -633,8 +661,11 @@ void main() {
       final system = req.messages.first;
       expect(system.role, 'system');
       // ⚠️ D00b：模型必须有确定的「今天」来源（不再为取日期被迫调用小工具）。
-      expect(system.content, contains('当前设备本地日期'),
-          reason: 'system 注入设备今天（D00b 请求断言）');
+      expect(
+        system.content,
+        contains('当前设备本地日期'),
+        reason: 'system 注入设备今天（D00b 请求断言）',
+      );
       expect(
         RegExp(r'\d{4}-\d{2}-\d{2}').hasMatch(system.content),
         isTrue,
@@ -642,6 +673,243 @@ void main() {
       );
       // 相对词由客户端换算的规则也在 system 里（模型不自己算日期）。
       expect(system.content, contains('客户端换算'));
+    });
+  });
+
+  // ── 批 10 · S10-5 修复面（对话页·样式）─────────────────────────────────
+  group('批 10 · S10-5 修复面', () {
+    testWidgets('空流引导分态：有 key → 中性欢迎句，不再说「需要先配置模型密钥」'
+        '（B05-3 / C03-4）', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('需要先配置模型密钥'),
+        findsNothing,
+        reason: '有 key 的空态出现「缺密钥」引导 = 与事实矛盾（OV-3）',
+      );
+      expect(find.text('你好，我是 CC Helper。'), findsOneWidget, reason: '空态引导在场');
+      expect(
+        find.textContaining('可以让我记账'),
+        findsOneWidget,
+        reason: '中性欢迎句（不含密钥文案）',
+      );
+      expect(find.text('去设置'), findsNothing, reason: '有 key 不需要去设置入口');
+    });
+
+    testWidgets('空流引导分态：历史读失败 → 只留错误行，不叠加引导'
+        '（B05-3 / C03-4 · §2.7）', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+            chatHistoryProvider.overrideWithValue(_ThrowingHistorySource()),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('对话历史读取失败'), findsOneWidget);
+      expect(
+        find.textContaining('需要先配置模型密钥'),
+        findsNothing,
+        reason: '读失败态不叠加空流引导',
+      );
+      expect(
+        find.textContaining('你好，我是 CC Helper。'),
+        findsNothing,
+        reason: '读失败不说空会话',
+      );
+    });
+
+    testWidgets('降级横幅「重试」：确有失败条目 → 可见且真的重发同一条'
+        '（B05-2 / S05-5）', (tester) async {
+      final llm = ScriptedLlmClient(
+        responses: <List<LlmEvent>>[
+          <LlmEvent>[const Fail(LlmError.network)],
+          <LlmEvent>[const TextDelta('恢复了'), const Done()],
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(llm),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('chat-input')),
+        'hello retry',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.pumpAndSettle();
+
+      // 失败 → 横幅出现；有失败条目 → 「重试」可见（可见即有效）。
+      // ⚠️ 用**精确文案**匹配横幅（规则接管的气泡也含「连接不上服务」子串）。
+      expect(find.text('连接不上服务，已切本地规则模式'), findsOneWidget);
+      // ⚠️ 失败气泡本身也带一个「重试」文本钮（message_bubble.dart）→
+      //   全页 `find.text('重试')` 会命中 2 个 → 必须限定在横幅内定位。
+      final bannerRetry = find.descendant(
+        of: find.byType(DegradationBanner),
+        matching: find.text('重试'),
+      );
+      expect(bannerRetry, findsOneWidget, reason: '横幅「重试」可见（可见即有效）');
+
+      // 点横幅「重试」→ 重发同一条 → LLM 成功 → 横幅消失。
+      await tester.tap(bannerRetry);
+      await tester.pumpAndSettle();
+      expect(llm.callCount, 2, reason: '重试 = 真的第二次调用（旧版只清未读角标）');
+      expect(find.text('恢复了'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(DegradationBanner),
+          matching: find.text('重试'),
+        ),
+        findsNothing,
+        reason: '恢复 → 横幅自动消失',
+      );
+    });
+
+    testWidgets('降级横幅「重试」：无失败条目 → 隐藏按钮（不摆死按钮）', (tester) async {
+      await tester.pumpWidget(
+        _themed(
+          const DegradationBanner(
+            availability: AgentAvailability.offline,
+            retryAvailable: false,
+          ),
+        ),
+      );
+      expect(find.textContaining('连接不上服务'), findsOneWidget);
+      expect(
+        find.text('重试'),
+        findsNothing,
+        reason: '没有失败条目可重发 → 不渲染重试钮（B05-2）',
+      );
+    });
+
+    testWidgets('未读角标深色档：danger-bg 底 + danger 字 + line-danger 描边'
+        '（S02-4 · §7.3）', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(AppTokens.dark),
+          home: const Scaffold(
+            body: Center(
+              child: ScrollToLatestFab(
+                visible: true,
+                unread: 3,
+                onPressed: _noop,
+              ),
+            ),
+          ),
+        ),
+      );
+      final text = tester.widget<Text>(find.text('3'));
+      expect(
+        text.style!.color,
+        AppTokens.dark.color('danger'),
+        reason: '深色档字色 = --danger（白字对比度仅约 2.5:1，不沿浅色红底白字）',
+      );
+      final badge = tester.widget<Container>(
+        find
+            .ancestor(of: find.text('3'), matching: find.byType(Container))
+            .first,
+      );
+      final decoration = badge.decoration! as BoxDecoration;
+      expect(decoration.color, AppTokens.dark.color('danger-bg'));
+      final border = decoration.border! as Border;
+      expect(border.top.color, AppTokens.dark.color('line-danger'));
+    });
+
+    testWidgets('未读角标浅色档：danger 底 + 纯白字保持（V22）', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const Scaffold(
+            body: Center(
+              child: ScrollToLatestFab(
+                visible: true,
+                unread: 3,
+                onPressed: _noop,
+              ),
+            ),
+          ),
+        ),
+      );
+      final text = tester.widget<Text>(find.text('3'));
+      expect(text.style!.color, const Color(0xFFFFFFFF));
+      final badge = tester.widget<Container>(
+        find
+            .ancestor(of: find.text('3'), matching: find.byType(Container))
+            .first,
+      );
+      final decoration = badge.decoration! as BoxDecoration;
+      expect(decoration.color, AppTokens.light.color('danger'));
+      expect(decoration.border, isNull);
+    });
+
+    testWidgets('浮钮停靠带：right 16dp、位于输入区上方、不再是覆盖层'
+        '（S02-1 · AD-028）', (tester) async {
+      final entries = <ChatHistoryEntry>[
+        for (var i = 1; i <= 60; i++)
+          ChatHistoryEntry(
+            id: 'h$i',
+            role: i.isOdd ? 'user' : 'agent',
+            text: '历史第$i条',
+            createdAt: DateTime(2026, 11, 22, 15, i % 60),
+          ),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+            chatHistoryProvider.overrideWithValue(_FakeHistorySource(entries)),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 滚离底部 → 浮钮出现（停靠带）。
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      final fabRect = tester.getRect(find.byType(ScrollToLatestFab));
+      final screenWidth =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(
+        (screenWidth - fabRect.right - 16).abs(),
+        lessThan(1.5),
+        reason: '水平随对话页 16dp 边距（旧值 right:12 → 16）',
+      );
+      final inputTop = tester.getRect(find.byKey(const Key('chat-input'))).top;
+      expect(
+        fabRect.bottom,
+        lessThanOrEqualTo(inputTop),
+        reason: '停靠带位于消息流与输入区之间（§2.7 AD-028）',
+      );
+      // ⚠️ 缺陷签名是 `Stack + Positioned` 覆盖层（旧实现 Positioned(right:12,
+      //   bottom:12) 压在消息流上）→ 断言浮钮不再是 `Positioned` 定位的子节点
+      //   （比断言「无 Stack 祖先」更精准：Stack 可能来自 Scaffold 等无关层级）。
+      expect(
+        find.ancestor(
+          of: find.byType(ScrollToLatestFab),
+          matching: find.byType(Positioned),
+        ),
+        findsNothing,
+        reason: '不再以 Stack+Positioned 覆盖层压在消息流上（S02-1 缺陷签名）',
+      );
     });
   });
 }

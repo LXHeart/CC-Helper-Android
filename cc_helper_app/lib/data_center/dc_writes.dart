@@ -23,11 +23,9 @@ import '../agent/commands/habit_commands.dart'
     show errHabitNameEmpty, errHabitNameMultiline, errHabitNameTooLong;
 import '../agent/commands/notes_commands.dart'
     show errNoteBodyEmpty, errNoteBodyTooLong, errNoteTitleTooLong;
-import '../agent/commands/todo_commands.dart' show errAlreadyDone, TodoCommands;
+import '../agent/commands/todo_commands.dart'
+    show errAlreadyDone, errUndoWindowExpired, TodoCommands;
 import '../agent/domain_models.dart';
-import '../core_logic/core/core.dart';
-import '../core_logic/todo/todo.dart';
-import '../storage/storage_service.dart' show TodoStore;
 import 'data_center_models.dart';
 
 // ── 原因码 → 可读文案（两入口同因；字面对齐对话工具） ──────────────────────
@@ -107,6 +105,11 @@ String todoReasonText(String code) {
       return '截止时刻的格式不对（要 HH:mm）。';
     case 'reminder_invalid':
       return '提醒配置没被认出来，没有写入。';
+    case errUndoWindowExpired:
+      // ⚠️ AD-032 / B08-3：5 秒撤销硬窗口的超窗文案（与聊天侧同口径）。
+      return '已超时，可在数据中心编辑这条待办。';
+    case 'todo_not_done':
+      return '这条待办本来就没完成，不用取消。';
     default:
       return '这条没能记上（$code）。';
   }
@@ -146,10 +149,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
     case DataCenterModule.expiry:
       return DeleteConfirmCopy(
         title: '删除「$name」？',
-        scopeLines: <String>[
-          '将删除物品「$name」，它的到期提醒一并停止。',
-          '此操作不可撤销。',
-        ],
+        scopeLines: <String>['将删除物品「$name」，它的到期提醒一并停止。', '此操作不可撤销。'],
         confirmLabel: '删除这件物品',
       );
     case DataCenterModule.ledger:
@@ -187,11 +187,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
     case DataCenterModule.notes:
       return DeleteConfirmCopy(
         title: '删除「$name」？',
-        scopeLines: <String>[
-          '将删除笔记「$name」。',
-          '笔记删除后没有回收站，找不回来。',
-          '此操作不可撤销。',
-        ],
+        scopeLines: <String>['将删除笔记「$name」。', '笔记删除后没有回收站，找不回来。', '此操作不可撤销。'],
         confirmLabel: '删除这条笔记',
       );
     case DataCenterModule.habits:
@@ -208,84 +204,37 @@ DeleteConfirmCopy deleteConfirmCopyOf(
   }
 }
 
-// ── todo 完成 / 撤销（统一走 TodoCommands；S2 移交裁量） ────────────────────
+// ── todo 完成 / 取消完成（统一走 TodoCommands；S2 移交裁量） ────────────────
 
-/// 数据中心的 todo 完成 / 撤销通道。
+/// 数据中心的 todo 完成 / 取消完成通道。
 ///
-/// ⚠️ complete / undo 都走 [TodoCommands]（与聊天路径同因失败 AUX-AC-31）；
-///   完成重复任务时记录生成的下一期 id，撤销时一并回滚 —— 聊天入口完成的
-///   重复任务，按 L1 的确定性规则**反查**下一期（同 `PersistedTodoRepository`
-///   的既有纪律：标题 / 来源 repeat / 到期日顺推 / 未完成）。
+/// ⚠️ complete / uncomplete 都走 [TodoCommands]（与聊天路径同因失败
+///   AUX-AC-31）；「取消完成」= **只回退本条**（不动已生成的下一期、不增
+///   提醒额度，AD-032 / C02-1）。⚠️ 批 10 收口：`undoComplete`（整体回滚含
+///   下一期）已随 detail 页改线删除——该语义不再有数据中心入口；聊天工具面
+///   的 `todo.undo` 留待文档波按 AD-032 修订时定夺。
 class TodoDcWrites {
   /// 构造通道。
   TodoDcWrites(this._commands);
 
   final TodoCommands _commands;
 
-  /// 本通道完成的「原任务 id → 生成下一期 id」。
-  final Map<String, String> _generatedBy = <String, String>{};
-
   /// 完成（重复任务生成唯一一条下一期；已完成 → 幂等失败 `already_done`）。
-  Future<CommandOutcome> complete(String taskId) async {
-    final outcome = await _commands.complete(taskId);
-    if (outcome.ok) {
-      final data = outcome.data;
-      if (data is Map) {
-        final generatedId = data['generatedId'];
-        if (generatedId is String && generatedId.isNotEmpty) {
-          _generatedBy[taskId] = generatedId;
-        }
-      }
-    }
-    return outcome;
-  }
+  ///
+  /// ⚠️ 已生成的下一期**不可经本通道回滚**（uncomplete 只回退本条；
+  ///   AD-032「撤销只覆盖误点，不替代取消完成」）。
+  Future<CommandOutcome> complete(String taskId) => _commands.complete(taskId);
 
-  /// 撤销完成（整体回滚，含已生成的下一期）。
-  Future<CommandOutcome> undoComplete(String taskId) async {
-    final generatedId = _generatedBy.remove(taskId) ?? await _reverseFindGenerated(taskId);
-    return _commands.undoComplete(taskId, generatedId: generatedId);
-  }
+  /// 取消完成（**AD-032 / C02-1**：只回退本条完成状态；不动已生成的下一期、
+  /// 不增提醒额度；**5 秒硬窗口**，超窗拒绝 `undo_window_expired`）。
+  ///
+  /// ⚠️ 详情页「取消完成」按钮经 module_detail_page 调本通道（改线已落，
+  ///   文案与行为一致）；超窗失败文案与聊天侧 `todo.uncomplete` 同口径。
+  Future<CommandOutcome> uncomplete(String taskId) =>
+      _commands.uncomplete(taskId);
 
   /// 删除一条（数据中心手动删除；PRO-AC-41：确认在入口层，这里只执行）。
   Future<CommandOutcome> delete(String taskId) => _commands.delete(taskId);
-
-  /// 确定性反查「本条完成时生成的下一期」。
-  ///
-  /// ⚠️ 生成规则：标题 / 备注同源、来源 = `repeat`、到期日 = 原到期日顺推、
-  ///   未完成 —— 按同一规则反查（重启后仍成立；与聊天入口的撤销等价）。
-  Future<String?> _reverseFindGenerated(String taskId) async {
-    final state = await _commands.store.loadState();
-    if (TodoStore.isReadError(state.state)) return null;
-    TodoTask? origin;
-    for (final task in state.tasks) {
-      if (task['id'] == taskId) {
-        origin = task;
-        break;
-      }
-    }
-    if (origin == null) return null;
-    final today = _todayIso();
-    final due = todoNextDue(origin['dueISO'], origin['repeat'], today);
-    if (due.isEmpty) return null;
-    final title = origin['title'];
-    for (final task in state.tasks) {
-      if (task['id'] == taskId) continue;
-      if (task['source'] != 'repeat') continue;
-      if (task['title'] != title) continue;
-      if (task['dueISO'] != due) continue;
-      if (task['done'] == true) continue;
-      return task['id'] as String?;
-    }
-    return null;
-  }
-}
-
-/// 设备本地今天（`YYYY-MM-DD`）。
-String _todayIso() {
-  final now = coreToday();
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${now.year.toString().padLeft(4, '0')}-'
-      '${two(now.month)}-${two(now.day)}';
 }
 
 /// 待办记录是否已完成。

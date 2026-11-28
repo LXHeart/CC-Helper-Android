@@ -2,7 +2,7 @@
   "name": "cc-helper",
   "version": "1.0.0",
   "private": true,
-  "description": "CC Helper —— 工具箱 + 保质期管家（微信小程序）",
+  "description": "CC Helper —— 主线为 cc_helper_app（Flutter/Android 客户端）；miniprogram/ 保留为业务规则权威与 npm test 回归源",
   "scripts": {
     "test": "node --test \"miniprogram/tests/*.test.js\"",
     "test:l1": "node --test \"miniprogram/tests/*.test.js\"",

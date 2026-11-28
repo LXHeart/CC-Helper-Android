@@ -91,14 +91,18 @@ _RowProbe _rowOf(WidgetTester tester, String title) {
   expect(text.evaluate().isNotEmpty, isTrue, reason: '找得到「$title」');
   final row = find.ancestor(of: text, matching: find.byType(SettingsRow));
   expect(row.evaluate().length, 1, reason: '「$title」恰好属于一个设置行');
-  return _RowProbe(row, tester.getRect(row), tester.renderObject<RenderBox>(row));
+  return _RowProbe(
+    row,
+    tester.getRect(row),
+    tester.renderObject<RenderBox>(row),
+  );
 }
 
 void main() {
   /// 每次用例都重建设置页（`setDB` 是模块级状态 → 必须重置）。
   Future<void> pumpSettings(
     WidgetTester tester, {
-    Size size = const Size(900, 2600),
+    Size size = const Size(900, 3400),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -121,8 +125,7 @@ void main() {
   }
 
   group('OBS-B4-01 设置行全行热区', () {
-    testWidgets('tap 行上沿 → 触发该行回调（整行是一个点击目标）',
-        (tester) async {
+    testWidgets('tap 行上沿 → 触发该行回调（整行是一个点击目标）', (tester) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '主题');
 
@@ -130,8 +133,11 @@ void main() {
       await tester.tapAt(Offset(row.rect.left + 4, row.rect.top + 1));
       await tester.pumpAndSettle();
 
-      expect(find.text('深色'), findsOneWidget,
-          reason: '点行上沿即触发「主题」行的回调（三档单选已开）');
+      expect(
+        find.text('深色'),
+        findsOneWidget,
+        reason: '点行上沿即触发「主题」行的回调（三档单选已开）',
+      );
       expect(find.text('浅色'), findsOneWidget);
     });
 
@@ -149,8 +155,7 @@ void main() {
           }
         }
       }
-      expect(misses, isEmpty,
-          reason: '整行矩形（含四角）都应命中；未命中点：$misses');
+      expect(misses, isEmpty, reason: '整行矩形（含四角）都应命中；未命中点：$misses');
     });
 
     testWidgets('行下沿与左右 padding 带同样可点', (tester) async {
@@ -167,8 +172,7 @@ void main() {
       // ⚠️ **右侧 padding 带**（右沿 - 4，在值文字之外）。
       await tester.tapAt(Offset(row.rect.right - 4, row.rect.center.dy));
       await tester.pumpAndSettle();
-      expect(find.text('斤'), findsOneWidget,
-          reason: '点行右侧 padding 带同样触发该行');
+      expect(find.text('斤'), findsOneWidget, reason: '点行右侧 padding 带同样触发该行');
     });
 
     testWidgets('界面语言行：上沿可点（跨组行同款）', (tester) async {
@@ -178,8 +182,11 @@ void main() {
       await tester.tapAt(Offset(row.rect.left + 4, row.rect.top + 1));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget,
-          reason: '点「界面语言」行上沿即触发单选');
+      expect(
+        find.byType(AlertDialog),
+        findsOneWidget,
+        reason: '点「界面语言」行上沿即触发单选',
+      );
     });
 
     testWidgets('展示行保持惰性（没有 onTap 的行不是误触区）', (tester) async {
@@ -194,8 +201,7 @@ void main() {
       expect(find.text('斤'), findsNothing);
     });
 
-    testWidgets('D-B3-05 不回归：锚点提示仍在触发行下方，且该行仍全行可点',
-        (tester) async {
+    testWidgets('D-B3-05 不回归：锚点提示仍在触发行下方，且该行仍全行可点', (tester) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '显示单位');
 
@@ -207,8 +213,11 @@ void main() {
       const note = '显示单位已切换为斤（历史记录未重算）。';
       expect(find.text(note), findsOneWidget, reason: '操作后有事实提示');
       final noteRect = tester.getRect(find.text(note));
-      expect(noteRect.top, greaterThanOrEqualTo(row.rect.bottom - 1),
-          reason: '提示紧跟操作行下方（D-B3-05）');
+      expect(
+        noteRect.top,
+        greaterThanOrEqualTo(row.rect.bottom - 1),
+        reason: '提示紧跟操作行下方（D-B3-05）',
+      );
 
       // ⚠️ **提示出现后，该行仍是全行可点**（提示插在行下面 → 行盒高度不变）。
       final rowAfter = _rowOf(tester, '显示单位');
@@ -224,21 +233,29 @@ void main() {
       expect(misses, isEmpty, reason: '带锚点提示时整行仍命中；未命中：$misses');
     });
 
-    testWidgets('视觉不变：分隔线仍 1dp、水平/垂直 padding 仍按令牌',
-        (tester) async {
+    testWidgets('视觉不变：分隔线仍 1dp、水平/垂直 padding 仍按令牌', (tester) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '显示单位');
       final title = tester.getRect(find.text('显示单位'));
 
-      expect(row.rect.height, greaterThanOrEqualTo(48),
-          reason: '行高 ≥ 48dp（热区 ≥44dp 的视觉口径不变）');
-      expect(title.left - row.rect.left, AppSpacing.sp4,
-          reason: '水平 padding = sp4（令牌不动）');
+      expect(
+        row.rect.height,
+        greaterThanOrEqualTo(48),
+        reason: '行高 ≥ 48dp（热区 ≥44dp 的视觉口径不变）',
+      );
+      expect(
+        title.left - row.rect.left,
+        AppSpacing.sp4,
+        reason: '水平 padding = sp4（令牌不动）',
+      );
       // ⚠️ **分隔线画在行盒顶部 1dp**（并入本行热区）→ 内容距分隔线底边
       //   仍是 sp3（垂直 padding 不动）。
       final dividerBottom = row.rect.top + 1;
-      expect(title.top - dividerBottom, AppSpacing.sp3,
-          reason: '垂直 padding = sp3（令牌不动）');
+      expect(
+        title.top - dividerBottom,
+        AppSpacing.sp3,
+        reason: '垂直 padding = sp3（令牌不动）',
+      );
 
       // ⚠️ **分隔线搬家不挪内容**：组标题下的那条分隔线换成「首行顶部分隔线」→
       //   首行标题的**绝对 y** = 组顶 + 标题内边距 + 标题文字高 + sp3
@@ -248,18 +265,17 @@ void main() {
           .first;
       final groupRect = tester.getRect(group);
       final groupTitleRect = tester.getRect(find.text('瘦了么'));
-      final expectedTop = groupRect.top +
+      final expectedTop =
+          groupRect.top +
           AppSpacing.sp4 +
           groupTitleRect.height +
           AppSpacing.sp3 +
           1 +
           AppSpacing.sp3;
-      expect(title.top, expectedTop,
-          reason: '分隔线从「组兄弟节点」搬进「行盒顶部」→ 行内容绝对 y 不变');
+      expect(title.top, expectedTop, reason: '分隔线从「组兄弟节点」搬进「行盒顶部」→ 行内容绝对 y 不变');
     });
 
-    testWidgets('中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）',
-        (tester) async {
+    testWidgets('中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）', (tester) async {
       await pumpSettings(tester);
       // ⚠️ **中缝坐标由「上行底边」推出**（**不从单行矩形自引用取点**）→
       //   还原旧结构（分隔线 = 组内独立 widget，落在两行**之间**的缝隙里）
@@ -270,8 +286,7 @@ void main() {
 
       // ⚠️ **结构断言**：分隔线必须并入**下方那一行**的盒子
       //   （上行底边 == 下行顶边）→ 旧结构下两者之间还隔着 1dp 的缝。
-      expect(seam, lower.rect.top,
-          reason: '分隔线必须并入**下方那一行**的热区（上行底 == 下行顶）');
+      expect(seam, lower.rect.top, reason: '分隔线必须并入**下方那一行**的热区（上行底 == 下行顶）');
 
       // ⚠️ **逐点扫描中缝这条 1dp 带**（坐标来自上下两行的边界）。
       final misses = <double>[];
@@ -279,20 +294,20 @@ void main() {
         final p = Offset(lower.rect.left + dx, seam + 0.5);
         if (!_hits(lower.renderBox, tester, p)) misses.add(dx);
       }
-      expect(misses, isEmpty,
-          reason: '中缝带必须命中**下方那一行**（旧结构下命中的是那条独立分隔线）');
+      expect(misses, isEmpty, reason: '中缝带必须命中**下方那一行**（旧结构下命中的是那条独立分隔线）');
 
       // ⚠️ **真点击**中缝 → 触发**下方那一行**（身高输入框），**不**触发上一行。
       await tester.tapAt(Offset(lower.rect.left + 40, seam + 0.5));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget,
-          reason: '点中缝 → 触发**下方那一行**（身高）的回调');
-      expect(find.text('斤'), findsNothing,
-          reason: '**不**触发上一行（显示单位）的回调');
+      expect(
+        find.byType(AlertDialog),
+        findsOneWidget,
+        reason: '点中缝 → 触发**下方那一行**（身高）的回调',
+      );
+      expect(find.text('斤'), findsNothing, reason: '**不**触发上一行（显示单位）的回调');
     });
 
-    testWidgets('圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）',
-        (tester) async {
+    testWidgets('圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）', (tester) async {
       await pumpSettings(tester);
       // ⚠️ 「主题」行是「显示」组的**唯一一行** → 其**底角**贴分组卡的圆角。
       final row = _rowOf(tester, '主题');
@@ -319,18 +334,28 @@ void main() {
           final hit = _hits(row.renderBox, tester, p);
           final inside = _insideRoundedRect(p, cardRect, radius);
           if (hit != inside) {
-            mismatches.add('(${dx.toStringAsFixed(0)}, ${dy.toStringAsFixed(0)}) '
-                'hit=$hit inside=$inside');
+            mismatches.add(
+              '(${dx.toStringAsFixed(0)}, ${dy.toStringAsFixed(0)}) '
+              'hit=$hit inside=$inside',
+            );
           }
           if (!hit) dead++;
         }
       }
-      expect(mismatches, isEmpty,
-          reason: '命中域必须**恰好**等于「分组卡圆角矩形」内的部分'
-              '（圆角外那一小条是**已知残余**：组卡 clip 决定的卡形状，非行本身）');
-      expect(dead, greaterThan(0),
-          reason: '记录残余规模：圆角外那一小条目前确实不命中'
-              '（如后续修掉，这条断言需同步更新）');
+      expect(
+        mismatches,
+        isEmpty,
+        reason:
+            '命中域必须**恰好**等于「分组卡圆角矩形」内的部分'
+            '（圆角外那一小条是**已知残余**：组卡 clip 决定的卡形状，非行本身）',
+      );
+      expect(
+        dead,
+        greaterThan(0),
+        reason:
+            '记录残余规模：圆角外那一小条目前确实不命中'
+            '（如后续修掉，这条断言需同步更新）',
+      );
     });
   });
 }

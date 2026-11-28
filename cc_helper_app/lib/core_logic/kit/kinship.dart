@@ -74,41 +74,80 @@ const Set<String> kinSpouseAtoms = <String>{'h', 'w'};
 ///   **键不存在**，不能用「值为假」，否则会把自己误判成算不了。
 const Map<String, String> kinRoleChains = <String, String>{
   'K.SELF': '',
-  'K.FATHER': 'f', 'K.MOTHER': 'm',
-  'K.ANC_FF': 'f,f', 'K.ANC_FM': 'f,m', 'K.ANC_MF': 'm,f', 'K.ANC_MM': 'm,m',
-  'K.ANC_FFF': 'f,f,f', 'K.ANC_FFM': 'f,f,m', 'K.ANC_FMF': 'f,m,f',
+  'K.FATHER': 'f',
+  'K.MOTHER': 'm',
+  'K.ANC_FF': 'f,f',
+  'K.ANC_FM': 'f,m',
+  'K.ANC_MF': 'm,f',
+  'K.ANC_MM': 'm,m',
+  'K.ANC_FFF': 'f,f,f',
+  'K.ANC_FFM': 'f,f,m',
+  'K.ANC_FMF': 'f,m,f',
   'K.ANC_FMM': 'f,m,m',
-  'K.ANC_MFF': 'm,f,f', 'K.ANC_MFM': 'm,f,m', 'K.ANC_MMF': 'm,m,f',
+  'K.ANC_MFF': 'm,f,f',
+  'K.ANC_MFM': 'm,f,m',
+  'K.ANC_MMF': 'm,m,f',
   'K.ANC_MMM': 'm,m,m',
-  'K.PAT_UNCLE_E': 'f,ob', 'K.PAT_UNCLE_Y': 'f,lb', 'K.PAT_AUNT': 'f,xs',
-  'K.JIU_UNCLE': 'm,xb', 'K.YI_AUNT': 'm,xs',
-  'K.PAT_UNCLE_W_E': 'f,ob,w', 'K.PAT_UNCLE_W_Y': 'f,lb,w',
+  'K.PAT_UNCLE_E': 'f,ob',
+  'K.PAT_UNCLE_Y': 'f,lb',
+  'K.PAT_AUNT': 'f,xs',
+  'K.JIU_UNCLE': 'm,xb',
+  'K.YI_AUNT': 'm,xs',
+  'K.PAT_UNCLE_W_E': 'f,ob,w',
+  'K.PAT_UNCLE_W_Y': 'f,lb,w',
   'K.GU_AUNT_H': 'f,os,h',
-  'K.JIU_UNCLE_W': 'm,xb,w', 'K.YI_AUNT_H': 'm,xs,h',
-  'K.SIB_M_E': 'ob', 'K.SIB_M_Y': 'lb', 'K.SIB_F_E': 'os', 'K.SIB_F_Y': 'ls',
-  'K.C_PAT_M_E': 'f,xb,s', 'K.C_PAT_M_Y': 'f,xb,s',
-  'K.C_PAT_F_E': 'f,xb,d', 'K.C_PAT_F_Y': 'f,xb,d',
-  'K.C_GU_M_E': 'f,xs,s', 'K.C_GU_M_Y': 'f,xs,s',
-  'K.C_GU_F_E': 'f,xs,d', 'K.C_GU_F_Y': 'f,xs,d',
-  'K.C_JIU_M_E': 'm,xb,s', 'K.C_JIU_M_Y': 'm,xb,s',
-  'K.C_JIU_F_E': 'm,xb,d', 'K.C_JIU_F_Y': 'm,xb,d',
-  'K.C_YI_M_E': 'm,xs,s', 'K.C_YI_M_Y': 'm,xs,s',
-  'K.C_YI_F_E': 'm,xs,d', 'K.C_YI_F_Y': 'm,xs,d',
-  'K.SON': 's', 'K.DAUGHTER': 'd',
-  'K.NEPHEW': 'xb,s', 'K.NIECE': 'xb,d',
-  'K.MAT_NEPHEW': 'xs,s', 'K.MAT_NIECE': 'xs,d',
-  'K.GRANDSON': 's,s', 'K.GRANDDAUGHTER': 's,d',
-  'K.MAT_GRANDSON': 'd,s', 'K.MAT_GRANDDAUGHTER': 'd,d',
-  'K.HUSBAND': 'h', 'K.WIFE': 'w',
-  'K.FATHER_IN_LAW': 'h,f', 'K.MOTHER_IN_LAW': 'h,m',
-  'K.FATHER_IN_LAW_W': 'w,f', 'K.MOTHER_IN_LAW_W': 'w,m',
-  'K.SIB_M_W_E': 'xb,w', 'K.SIB_M_W_Y': 'xb,w',
-  'K.SIB_F_H_E': 'xs,h', 'K.SIB_F_H_Y': 'xs,h',
-  'K.DAUGHTER_IN_LAW': 's,w', 'K.SON_IN_LAW': 'd,h',
-  'K.IW_SIB_M_E': 'xb,w', 'K.IW_SIB_M_Y': 'lb,w',
-  'K.IW_SIB_F_E': 'xs,h', 'K.IW_SIB_F_Y': 'ls,h',
-  'K.IW_SIB_M_E_F': 'xb,w', 'K.IW_SIB_M_Y_F': 'lb,w',
-  'K.IW_SIB_F_E_F': 'xs,h', 'K.IW_SIB_F_Y_F': 'ls,h',
+  'K.JIU_UNCLE_W': 'm,xb,w',
+  'K.YI_AUNT_H': 'm,xs,h',
+  'K.SIB_M_E': 'ob',
+  'K.SIB_M_Y': 'lb',
+  'K.SIB_F_E': 'os',
+  'K.SIB_F_Y': 'ls',
+  'K.C_PAT_M_E': 'f,xb,s',
+  'K.C_PAT_M_Y': 'f,xb,s',
+  'K.C_PAT_F_E': 'f,xb,d',
+  'K.C_PAT_F_Y': 'f,xb,d',
+  'K.C_GU_M_E': 'f,xs,s',
+  'K.C_GU_M_Y': 'f,xs,s',
+  'K.C_GU_F_E': 'f,xs,d',
+  'K.C_GU_F_Y': 'f,xs,d',
+  'K.C_JIU_M_E': 'm,xb,s',
+  'K.C_JIU_M_Y': 'm,xb,s',
+  'K.C_JIU_F_E': 'm,xb,d',
+  'K.C_JIU_F_Y': 'm,xb,d',
+  'K.C_YI_M_E': 'm,xs,s',
+  'K.C_YI_M_Y': 'm,xs,s',
+  'K.C_YI_F_E': 'm,xs,d',
+  'K.C_YI_F_Y': 'm,xs,d',
+  'K.SON': 's',
+  'K.DAUGHTER': 'd',
+  'K.NEPHEW': 'xb,s',
+  'K.NIECE': 'xb,d',
+  'K.MAT_NEPHEW': 'xs,s',
+  'K.MAT_NIECE': 'xs,d',
+  'K.GRANDSON': 's,s',
+  'K.GRANDDAUGHTER': 's,d',
+  'K.MAT_GRANDSON': 'd,s',
+  'K.MAT_GRANDDAUGHTER': 'd,d',
+  'K.HUSBAND': 'h',
+  'K.WIFE': 'w',
+  'K.FATHER_IN_LAW': 'h,f',
+  'K.MOTHER_IN_LAW': 'h,m',
+  'K.FATHER_IN_LAW_W': 'w,f',
+  'K.MOTHER_IN_LAW_W': 'w,m',
+  'K.SIB_M_W_E': 'xb,w',
+  'K.SIB_M_W_Y': 'xb,w',
+  'K.SIB_F_H_E': 'xs,h',
+  'K.SIB_F_H_Y': 'xs,h',
+  'K.DAUGHTER_IN_LAW': 's,w',
+  'K.SON_IN_LAW': 'd,h',
+  'K.IW_SIB_M_E': 'xb,w',
+  'K.IW_SIB_M_Y': 'lb,w',
+  'K.IW_SIB_F_E': 'xs,h',
+  'K.IW_SIB_F_Y': 'ls,h',
+  'K.IW_SIB_M_E_F': 'xb,w',
+  'K.IW_SIB_M_Y_F': 'lb,w',
+  'K.IW_SIB_F_E_F': 'xs,h',
+  'K.IW_SIB_F_Y_F': 'ls,h',
 };
 
 /// 错误码（本层唯一真相源；中文在 `kinship_data.dart`）。
@@ -186,8 +225,7 @@ class KinDesc {
 /// ⚠️ **「外」标记挂在每一个母系环节上**（第一个 up 是 m → 前置「外」；
 ///   第二个 up 是 m → 「曾」后再缀一个「外」）。
 /// ⚠️ 词条 id **只编码 up 序列**（末位字母已含目标性别）→ 不另加性别后缀。
-String kinAncTermId(List<String> ups) =>
-    'K.ANC_${ups.join().toUpperCase()}';
+String kinAncTermId(List<String> ups) => 'K.ANC_${ups.join().toUpperCase()}';
 
 /// 旁系长辈（父 / 母的兄弟姐妹）→ 词条 id 列表。
 List<String> kinCollateralTermIds(String line, int sex, String? ord) {
@@ -210,14 +248,14 @@ List<String> kinCousinTermIds(String line, int sex, String? ord) {
   final pre = line == 'pat'
       ? 'K.C_PAT'
       : line == 'gu'
-          ? 'K.C_GU'
-          : line == 'jiu'
-              ? 'K.C_JIU'
-              : 'K.C_YI';
+      ? 'K.C_GU'
+      : line == 'jiu'
+      ? 'K.C_JIU'
+      : 'K.C_YI';
   List<String> one(String s) {
-    if (ord == 'e') return <String>[ '${pre}_${s}_E' ];
-    if (ord == 'y') return <String>[ '${pre}_${s}_Y' ];
-    return <String>[ '${pre}_${s}_E', '${pre}_${s}_Y' ];
+    if (ord == 'e') return <String>['${pre}_${s}_E'];
+    if (ord == 'y') return <String>['${pre}_${s}_Y'];
+    return <String>['${pre}_${s}_E', '${pre}_${s}_Y'];
   }
 
   // ⚠️ sex = -1（**我方性别未知**）→ **男女两档都要列**（只列一档 = 漏解）。
@@ -231,14 +269,14 @@ List<String> kinSiblingTermIds(int sex, String? ord) {
   final male = ord == 'e'
       ? const <String>['K.SIB_M_E']
       : ord == 'y'
-          ? const <String>['K.SIB_M_Y']
-          : const <String>['K.SIB_M_E', 'K.SIB_M_Y'];
+      ? const <String>['K.SIB_M_Y']
+      : const <String>['K.SIB_M_E', 'K.SIB_M_Y'];
   if (sex == 1) return male;
   final female = ord == 'e'
       ? const <String>['K.SIB_F_E']
       : ord == 'y'
-          ? const <String>['K.SIB_F_Y']
-          : const <String>['K.SIB_F_E', 'K.SIB_F_Y'];
+      ? const <String>['K.SIB_F_Y']
+      : const <String>['K.SIB_F_E', 'K.SIB_F_Y'];
   if (sex == 0) return female;
   return <String>[...male, ...female];
 }
@@ -739,7 +777,13 @@ List<KinDesc>? kinReverseDesc(KinDesc desc, int mySex) {
       if (me == -1) {
         return <KinDesc>[
           KinDesc(gen: 1, line: 'pat', sub: 'collateral', sex: 1, ord: patOrd),
-          const KinDesc(gen: 1, line: 'pat', sub: 'collateral', sex: 0, ord: null),
+          const KinDesc(
+            gen: 1,
+            line: 'pat',
+            sub: 'collateral',
+            sex: 0,
+            ord: null,
+          ),
         ];
       }
       return <KinDesc>[
@@ -858,7 +902,10 @@ List<KinDesc>? kinReverseDesc(KinDesc desc, int mySex) {
 /// 返回**与原 JS 同形**的结果 Map：
 /// 失败 → `{ok: false, err: <错误码>}`；成功 → `{ok: true, gen, line, sub, sex,
 /// ord, termIds, reverseIds, reverseOk, chain, mySex}`。
-Map<String, dynamic> kinResolve(Object? chainInput, {int mySex = kinSexUnknown}) {
+Map<String, dynamic> kinResolve(
+  Object? chainInput, {
+  int mySex = kinSexUnknown,
+}) {
   final me = (mySex == 0 || mySex == 1) ? mySex : kinSexUnknown;
 
   final List<String> chain;

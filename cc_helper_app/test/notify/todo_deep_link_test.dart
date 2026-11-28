@@ -10,8 +10,10 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
-import 'package:cc_helper_app/chat/chat_controller.dart' show storageSessionProvider;
-import 'package:cc_helper_app/data_center/module_detail_page.dart' show ModuleDetailPage;
+import 'package:cc_helper_app/chat/chat_controller.dart'
+    show storageSessionProvider;
+import 'package:cc_helper_app/data_center/module_detail_page.dart'
+    show ModuleDetailPage;
 import 'package:cc_helper_app/notify/notification_service.dart';
 import 'package:cc_helper_app/notify/todo_deep_link.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -48,30 +50,40 @@ void main() {
 
   /// 推一条收件箱响应（模拟通知正文点击，运行中路径）。
   void tapNotification({required String? payload}) {
-    NotificationInbox.instance.push(NotificationResponse(
-      notificationResponseType: NotificationResponseType.selectedNotification,
-      id: 42,
-      payload: payload,
-    ));
+    NotificationInbox.instance.push(
+      NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        id: 42,
+        payload: payload,
+      ),
+    );
   }
 
   testWidgets('正文点击 → 本地待办详情（不跳对话；PRO-AC-27）', (tester) async {
     final store = FakeRawStore();
     final session = await _buildSession(store);
-    await seedTask(session.service.todoStore, id: 't-1', title: '买菜',
-        reminder: <String, dynamic>{'mode': 'atDeadline'});
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        storageSessionProvider.overrideWithValue(session),
-        settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
-      ],
-      child: TodoDeepLinkScope(
-        child: MaterialApp(
-          navigatorKey: todoDeepLinkNavigatorKey,
-          home: const Text('首页'),
+    await seedTask(
+      session.service.todoStore,
+      id: 't-1',
+      title: '买菜',
+      reminder: <String, dynamic>{'mode': 'atDeadline'},
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
+        ],
+        child: TodoDeepLinkScope(
+          child: MaterialApp(
+            navigatorKey: todoDeepLinkNavigatorKey,
+            home: const Text('首页'),
+          ),
         ),
       ),
-    ));
+    );
     expect(find.text('首页'), findsOneWidget);
 
     tapNotification(payload: 'todo-reminder|t-1|1|1');
@@ -86,42 +98,53 @@ void main() {
   testWidgets('对象已删除 → 诚实失效态（不伪造空任务、不跳对话；PRO-AC-59）', (tester) async {
     final store = FakeRawStore();
     final session = await _buildSession(store);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        storageSessionProvider.overrideWithValue(session),
-        settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
-      ],
-      child: TodoDeepLinkScope(
-        child: MaterialApp(
-          navigatorKey: todoDeepLinkNavigatorKey,
-          home: const Text('首页'),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
+        ],
+        child: TodoDeepLinkScope(
+          child: MaterialApp(
+            navigatorKey: todoDeepLinkNavigatorKey,
+            home: const Text('首页'),
+          ),
         ),
       ),
-    ));
+    );
 
     tapNotification(payload: 'todo-reminder|t-gone|1|1');
     await tester.pumpAndSettle();
 
     expect(find.byType(ModuleDetailPage), findsOneWidget);
-    expect(find.textContaining('已经不在了'), findsWidgets,
-        reason: '诚实失效态（详情页既有口径）');
+    expect(
+      find.textContaining('已经不在了'),
+      findsWidgets,
+      reason: '诚实失效态（详情页既有口径）',
+    );
   });
 
   testWidgets('expiry 载荷 / 空 payload 不触发深链', (tester) async {
     final store = FakeRawStore();
     final session = await _buildSession(store);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        storageSessionProvider.overrideWithValue(session),
-        settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
-      ],
-      child: TodoDeepLinkScope(
-        child: MaterialApp(
-          navigatorKey: todoDeepLinkNavigatorKey,
-          home: const Text('首页'),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
+        ],
+        child: TodoDeepLinkScope(
+          child: MaterialApp(
+            navigatorKey: todoDeepLinkNavigatorKey,
+            home: const Text('首页'),
+          ),
         ),
       ),
-    ));
+    );
     tapNotification(payload: 'expiry|item-1|bucket-a');
     tapNotification(payload: null);
     tapNotification(payload: 'todo-group-summary|all');

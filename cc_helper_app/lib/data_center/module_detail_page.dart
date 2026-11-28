@@ -24,11 +24,14 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/tools/expiry_tools.dart' show guardedStatusOf;
 import '../agent/tools/ledger_tools.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/habit/habit.dart' as habit_fn;
 import '../core_logic/weight/weight.dart';
 import '../notify/notify_copy.dart';
+import '../notify/notify_hooks.dart' show cancelScheduledFor;
+import '../notify/reminder_preview.dart';
 import '../notify/todo_complete_action.dart'
     show TodoCompleteJournal, defaultTodoCompleteJournal;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
@@ -63,12 +66,7 @@ class _DetailAction {
 /// 解析后的详情（展示数据 + 动作行 + 可选正文，如笔记正文）。
 class _ResolvedDetail {
   /// 构造解析结果。
-  const _ResolvedDetail(
-    this.detail,
-    this.actions, [
-    this.body,
-    this.todoDone,
-  ]);
+  const _ResolvedDetail(this.detail, this.actions, [this.body, this.todoDone]);
 
   /// 详情数据。
   final DataCenterDetail detail;
@@ -83,14 +81,21 @@ class _ResolvedDetail {
   final bool? todoDone;
 }
 
+/// 详情页预览的占位值（**不编数字**；与 `_kNotComputable` 同一语义）。
+const String _kPreviewPlaceholder = '—';
+
 /// 模块详情页。
 class ModuleDetailPage extends ConsumerStatefulWidget {
   /// 构造详情页。
+  ///
+  /// [previewInputsLoader] = 提醒预览的输入装载器（**仅测试注入**；生产 =
+  ///   [loadReminderPreviewInputs]，与发布门同一读取路径）。
   const ModuleDetailPage({
     super.key,
     required this.module,
     required this.id,
     this.journalFactory,
+    this.previewInputsLoader,
   });
 
   /// 所属模块。
@@ -101,6 +106,12 @@ class ModuleDetailPage extends ConsumerStatefulWidget {
 
   /// todo 完成 journal 工厂（**仅测试注入**；生产 = 文档目录既有文件）。
   final Future<TodoCompleteJournal> Function()? journalFactory;
+
+  /// 预览输入装载器（null = 生产实现）。
+  ///
+  /// ⚠️ 组件测试环境没有平台通道（设备时区）→ 不注入就只能靠隐式降级，
+  ///   预览会静默消失（与 [journalFactory] 同一先例的注入点）。
+  final Future<ReminderPreviewInputs> Function()? previewInputsLoader;
 
   @override
   ConsumerState<ModuleDetailPage> createState() => _ModuleDetailPageState();
@@ -119,14 +130,56 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   bool? _todoPendingComplete;
 
   /// todo 完成 / 撤销通道（命令层 + 下一期回滚）。
-  late final TodoDcWrites _todoWrites = TodoDcWrites(ref.read(todoCommandsProvider));
+  late final TodoDcWrites _todoWrites = TodoDcWrites(
+    ref.read(todoCommandsProvider),
+  );
+
+  /// todo 提醒预览的**运行期输入**（设置 / 时区 / 总开关；批 10 · S10-8）。
+  ///
+  /// ⚠️ null = 还没读到 / 读不出来 → 渲染 [kReminderPreviewUnavailable]
+  ///   如实行（**不编数字、不猜状态**，但也不静默消失）。
+  ReminderPreviewInputs? _previewInputs;
+
+  /// 输入装载是否失败（决定占位文案用「算不出来」还是「读取中」）。
+  bool _previewInputsFailed = false;
+
+  /// 该待办的提醒账（详情展开预览用；null = 无账 / 读不出来）。
+  Map<String, dynamic>? _ledger;
 
   @override
   void initState() {
     super.initState();
     if (widget.module == DataCenterModule.todo) {
       _probePendingComplete();
+      _loadPreviewData();
     }
+  }
+
+  /// 读预览输入 + 本条账（**只读**；两段各自降级，输入失败 → 如实行）。
+  Future<void> _loadPreviewData() async {
+    // ⚠️ 先同步取 store（await 之后组件可能已销毁 → 不再碰 `ref`）。
+    final store = ref.read(todoCommandsProvider).store;
+    final loader = widget.previewInputsLoader ?? loadReminderPreviewInputs;
+    ReminderPreviewInputs? inputs;
+    var failed = false;
+    try {
+      inputs = await loader();
+    } on Object {
+      inputs = null;
+      failed = true;
+    }
+    Map<String, dynamic>? ledger;
+    try {
+      ledger = await loadTodoLedgerOf(store, widget.id);
+    } on Object {
+      ledger = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _previewInputs = inputs;
+      _previewInputsFailed = failed;
+      _ledger = ledger;
+    });
   }
 
   /// 探测该待办是否有未确认的通知完成意图（journal 读不出来 = 如实不示行）。
@@ -153,9 +206,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     return Scaffold(
       backgroundColor: tokens.color('bg'),
       appBar: DataCenterAppBar(title: widget.module.detailTitle),
-      body: SafeArea(
-        child: _buildBody(context, tokens),
-      ),
+      body: SafeArea(child: _buildBody(context, tokens)),
     );
   }
 
@@ -169,13 +220,29 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           async,
           tokens,
           (ExpiryListData data) {
-            final record = _find(data.records, widget.id, (ExpiryRecord r) => r.id);
+            final record = _find(
+              data.records,
+              widget.id,
+              (ExpiryRecord r) => r.id,
+            );
             return record == null
                 ? null
                 : _ResolvedDetail(
                     _expiryDetail(record),
+                    // ⚠️ **批 10 · S03-1**：物品详情补状态操作入口（批 9 矩阵
+                    //   「先别提醒 / 恢复 / 标记已处理」；此前只有编辑 / 删除，
+                    //   无 key / 断网用户没有任何可用入口）。走既有仓储 update
+                    //   （与对话 expiry.ack / restore / handle 同一落库口）。
                     <_DetailAction>[
                       _editAction(),
+                      _DetailAction(
+                        label: record.ackAt == null ? '先别提醒' : '恢复提醒',
+                        onTap: _toggleExpiryAck,
+                      ),
+                      _DetailAction(
+                        label: record.handledAt == null ? '标记已处理' : '恢复管理',
+                        onTap: _toggleExpiryHandled,
+                      ),
                       _deleteAction(),
                     ],
                   );
@@ -189,16 +256,17 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           async,
           tokens,
           (LedgerListData data) {
-            final record = _find(data.records, widget.id, (LedgerRecord r) => r.id);
+            final record = _find(
+              data.records,
+              widget.id,
+              (LedgerRecord r) => r.id,
+            );
             return record == null
                 ? null
-                : _ResolvedDetail(
-                    _ledgerDetail(record),
-                    <_DetailAction>[
-                      _editAction(),
-                      _deleteAction(),
-                    ],
-                  );
+                : _ResolvedDetail(_ledgerDetail(record), <_DetailAction>[
+                    _editAction(),
+                    _deleteAction(),
+                  ]);
           },
           retryTargets: <ProviderOrFamily>[ledgerListProvider],
           failureFallback: '记账读取失败',
@@ -235,15 +303,16 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           async,
           tokens,
           (WeightListData data) {
-            final record = _find(data.entries, widget.id, (WeightEntry e) => e.id);
+            final record = _find(
+              data.entries,
+              widget.id,
+              (WeightEntry e) => e.id,
+            );
             return record == null
                 ? null
                 : _ResolvedDetail(
                     _weightDetail(record, data.unit),
-                    <_DetailAction>[
-                      _editAction(),
-                      _deleteAction(),
-                    ],
+                    <_DetailAction>[_editAction(), _deleteAction()],
                   );
           },
           retryTargets: <ProviderOrFamily>[weightListProvider],
@@ -258,14 +327,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             final record = _find(notes, widget.id, (Note n) => n.id);
             return record == null
                 ? null
-                : _ResolvedDetail(
-                    _notesDetail(record),
-                    <_DetailAction>[
-                      _editAction(),
-                      _deleteAction(),
-                    ],
-                    record.body,
-                  );
+                : _ResolvedDetail(_notesDetail(record), <_DetailAction>[
+                    _editAction(),
+                    _deleteAction(),
+                  ], record.body);
           },
           retryTargets: <ProviderOrFamily>[notesListProvider],
           failureFallback: '笔记读取失败',
@@ -283,19 +348,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               _rawCheckins(data.checkins),
               data.todayKey,
             );
-            return _ResolvedDetail(
-              _habitsDetail(record, data),
-              <_DetailAction>[
-                checkedToday
-                    ? _DetailAction(label: '撤销今天打卡', onTap: _uncheckToday)
-                    : _DetailAction(label: '今天打卡', onTap: _checkInToday),
-                _DetailAction(
-                  label: '改名',
-                  onTap: () => _openForm(context),
-                ),
-                _deleteAction(checkinCount: _checkinCount(data.checkins)),
-              ],
-            );
+            return _ResolvedDetail(_habitsDetail(record, data), <_DetailAction>[
+              checkedToday
+                  ? _DetailAction(label: '撤销今天打卡', onTap: _uncheckToday)
+                  : _DetailAction(label: '今天打卡', onTap: _checkInToday),
+              _DetailAction(label: '改名', onTap: () => _openForm(context)),
+              _deleteAction(checkinCount: _checkinCount(data.checkins)),
+            ]);
           },
           retryTargets: <ProviderOrFamily>[habitsListProvider],
           failureFallback: '习惯读取失败',
@@ -334,8 +393,14 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             onRetry: () => Navigator.of(context).maybePop(),
           );
         }
-        return _buildDetail(context, tokens, resolved.detail, resolved.actions,
-            resolved.body, resolved.todoDone);
+        return _buildDetail(
+          context,
+          tokens,
+          resolved.detail,
+          resolved.actions,
+          resolved.body,
+          resolved.todoDone,
+        );
       },
       loading: () => const DataCenterSkeleton(rows: 5),
       error: (Object error, StackTrace stack) => DataCenterErrorState(
@@ -512,8 +577,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             OutlinedButton(
               onPressed: _busy ? null : action.onTap,
               style: OutlinedButton.styleFrom(
-                foregroundColor:
-                    action.danger ? tokens.color('danger') : tokens.color('primary-deep'),
+                foregroundColor: action.danger
+                    ? tokens.color('danger')
+                    : tokens.color('primary-deep'),
                 minimumSize: const Size(44, 44),
                 side: BorderSide(
                   color: action.danger
@@ -526,7 +592,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               ),
               child: Text(
                 action.label,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
         ],
@@ -572,16 +641,24 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   }
 
   _DetailAction _deleteAction({int checkinCount = 0}) {
-    return _DetailAction(danger: true, label: '删除', onTap: () => _delete(checkinCount));
+    return _DetailAction(
+      danger: true,
+      label: '删除',
+      onTap: () => _delete(checkinCount),
+    );
   }
 
-  void _openForm(BuildContext context) {
-    Navigator.of(context).push(
+  Future<void> _openForm(BuildContext context) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) =>
             ModuleFormPage(module: widget.module, id: widget.id),
       ),
     );
+    // ⚠️ 编辑返回后账可能已重排（改截止 / 提醒方式 → 新计划）→ 预览按新账态
+    //   重读（只读；读失败保持原值，不把预览清空成假态）。
+    if (!mounted || widget.module != DataCenterModule.todo) return;
+    await _loadPreviewData();
   }
 
   /// 删除（**强确认 → 命令层 / 仓储执行**；取消零变更；失败保留对象）。
@@ -632,13 +709,15 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           if (!ok) failure = '这条体重记录已经不在了，删除没落上。';
           break;
         case DataCenterModule.notes:
-          final outcome =
-              await ref.read(notesCommandsProvider).delete(widget.id);
+          final outcome = await ref
+              .read(notesCommandsProvider)
+              .delete(widget.id);
           if (!outcome.ok) failure = notesReasonText(outcome.reason);
           break;
         case DataCenterModule.habits:
-          final outcome =
-              await ref.read(habitsCommandsProvider).delete(widget.id);
+          final outcome = await ref
+              .read(habitsCommandsProvider)
+              .delete(widget.id);
           if (!outcome.ok) failure = habitsReasonText(outcome.reason);
           break;
       }
@@ -668,12 +747,20 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         case DataCenterModule.expiry:
           final read = await ref.read(expiryListProvider.future);
           if (read.failed) return null;
-          final record = _find(read.value!.records, widget.id, (ExpiryRecord r) => r.id);
+          final record = _find(
+            read.value!.records,
+            widget.id,
+            (ExpiryRecord r) => r.id,
+          );
           return record?.name;
         case DataCenterModule.ledger:
           final read = await ref.read(ledgerListProvider.future);
           if (read.failed) return null;
-          final record = _find(read.value!.records, widget.id, (LedgerRecord r) => r.id);
+          final record = _find(
+            read.value!.records,
+            widget.id,
+            (LedgerRecord r) => r.id,
+          );
           if (record == null) return null;
           return '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}';
         case DataCenterModule.todo:
@@ -684,8 +771,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         case DataCenterModule.weight:
           final read = await ref.read(weightListProvider.future);
           if (read.failed) return null;
-          final record =
-              _find(read.value!.entries, widget.id, (WeightEntry e) => e.id);
+          final record = _find(
+            read.value!.entries,
+            widget.id,
+            (WeightEntry e) => e.id,
+          );
           if (record == null) return null;
           final unit = read.value!.unit;
           final value = weightFromGrams(record.grams, unit);
@@ -700,12 +790,143 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         case DataCenterModule.habits:
           final read = await ref.read(habitsListProvider.future);
           if (read.failed) return null;
-          final record = _find(read.value!.habits, widget.id, (Habit h) => h.id);
+          final record = _find(
+            read.value!.habits,
+            widget.id,
+            (Habit h) => h.id,
+          );
           return record?.name;
       }
     } on Object {
       return null;
     }
+  }
+
+  /// 取详情页当前物品（读失败 / 已不在 → null，动作如实中止）。
+  Future<ExpiryRecord?> _currentExpiry() async {
+    try {
+      final read = await ref.read(expiryListProvider.future);
+      if (read.failed) return null;
+      return _find(read.value!.records, widget.id, (ExpiryRecord r) => r.id);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// 「先别提醒 / 恢复提醒」（批 10 · S03-1；写 ackAt / 清 ackAt，与对话
+  /// expiry.ack / restore 同一落库口：物品仍在台账与统计，只是不再提醒）。
+  Future<void> _toggleExpiryAck() async {
+    final record = await _currentExpiry();
+    if (!mounted) return;
+    if (record == null) {
+      setState(() {
+        _errorText = '这件物品已经不在了，没法操作。';
+        _noticeText = null;
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _clearFeedbackState();
+    });
+    String? failure;
+    String notice;
+    try {
+      if (record.ackAt == null) {
+        final saved = await ref
+            .read(expiryRepositoryProvider)
+            .update(record.copyWith(ackAt: todayIso()));
+        // ⚠️ 与对话 expiry.ack 同款：先别提醒 → 撤掉该物品的准点预排。
+        await cancelScheduledFor(saved.id);
+        notice = '已先别提醒；物品还在台账和统计里，只是先不提醒。';
+      } else {
+        await ref
+            .read(expiryRepositoryProvider)
+            .update(record.copyWith(clearAckAt: true));
+        notice = '已恢复提醒。';
+      }
+    } on ToolWriteException catch (error) {
+      failure = error.reason;
+      notice = '';
+    } on ToolReadException {
+      failure = '数据读不出来，这次没有改动任何数据。';
+      notice = '';
+    } on Object {
+      failure = '操作失败，记录仍保留，可重试。';
+      notice = '';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (failure != null) {
+        _errorText = failure;
+      } else {
+        _noticeText = notice;
+      }
+    });
+  }
+
+  /// 「标记已处理 / 恢复管理」（批 10 · S03-1；写 / 清 handledAt，与对话
+  /// expiry.handle 同一落库口；handle 沿对话口径带后果说明确认）。
+  Future<void> _toggleExpiryHandled() async {
+    final record = await _currentExpiry();
+    if (!mounted) return;
+    if (record == null) {
+      setState(() {
+        _errorText = '这件物品已经不在了，没法操作。';
+        _noticeText = null;
+      });
+      return;
+    }
+    if (record.handledAt == null) {
+      // ⚠️ 终局归档是单向动作 → 强确认 + 后果说明（对话 expiry.handle 口径）。
+      final confirmed = await showStrongConfirm(
+        context,
+        title: '要把「${record.name}」标记为已处理吗？',
+        scopeLines: <String>['标记后它会退出统计卡和提醒（物品本身仍留在台账里）。', '此操作不可撤销。'],
+        confirmLabel: '标记为已处理',
+      );
+      if (!mounted || !confirmed) return; // 取消零变更（AUX-AC-34）
+    }
+    setState(() {
+      _busy = true;
+      _clearFeedbackState();
+    });
+    String? failure;
+    String notice;
+    try {
+      if (record.handledAt == null) {
+        final saved = await ref
+            .read(expiryRepositoryProvider)
+            .update(record.copyWith(handledAt: todayIso()));
+        // ⚠️ 终局归档 → 撤掉该物品的准点预排（与对话 expiry.handle 同款）。
+        await cancelScheduledFor(saved.id);
+        notice = '已标记处理；它已退出统计卡和提醒，物品本身还留在台账里。';
+      } else {
+        await ref
+            .read(expiryRepositoryProvider)
+            .update(record.copyWith(clearHandledAt: true));
+        notice = '已恢复管理；重新回到统计和提醒。';
+      }
+    } on ToolWriteException catch (error) {
+      failure = error.reason;
+      notice = '';
+    } on ToolReadException {
+      failure = '数据读不出来，这次没有改动任何数据。';
+      notice = '';
+    } on Object {
+      failure = '操作失败，记录仍保留，可重试。';
+      notice = '';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (failure != null) {
+        _errorText = failure;
+      } else {
+        _noticeText = notice;
+      }
+    });
   }
 
   /// 完成（统一走 TodoCommands；已完成 → 幂等如实说明）。
@@ -735,15 +956,19 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       //   journal 里旧通知的 intent 残留是有意保留的可恢复序，不影响展示）。
       _todoPendingComplete = false;
     });
+    // 完成会撤桥 / 改账 → 预览按新账态重读（只读，不写）。
+    await _loadPreviewData();
   }
 
-  /// 撤销完成（整体回滚，含已生成的下一期）。
+  /// 取消完成（批 10 · C02-1 改线：走 `TodoDcWrites.uncomplete`，**只回退
+  /// 本条完成状态**；不动已生成的下一期、不增提醒额度；命令层 5 秒硬窗口，
+  /// 超窗拒绝按诚实失败态展示）。
   Future<void> _undoCompleteTodo() async {
     setState(() {
       _busy = true;
       _clearFeedbackState();
     });
-    final outcome = await _todoWrites.undoComplete(widget.id);
+    final outcome = await _todoWrites.uncomplete(widget.id);
     if (!mounted) return;
     if (!outcome.ok) {
       setState(() {
@@ -754,8 +979,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     }
     setState(() {
       _busy = false;
-      _noticeText = '已取消完成；不回收已生成下一期，不增加提醒额度。';
+      // ⚠️ C02-1：旧文案「不回收已生成下一期，不增加提醒额度」描述的是
+      //   undoComplete 的整体回滚语义，与本通道相反 —— 新语义下这两点
+      //   天然成立，成功提示只陈述事实。
+      _noticeText = '已取消完成。';
     });
+    // 取消完成会重开提醒资格 → 预览按当前账态重读（只读，不写）。
+    await _loadPreviewData();
   }
 
   /// 今日打卡（命令层只许今天；重复幂等如实说明）。
@@ -789,7 +1019,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       _busy = true;
       _clearFeedbackState();
     });
-    final outcome = await ref.read(habitsCommandsProvider).uncheckToday(widget.id);
+    final outcome = await ref
+        .read(habitsCommandsProvider)
+        .uncheckToday(widget.id);
     if (!mounted) return;
     if (!outcome.ok) {
       setState(() {
@@ -817,9 +1049,17 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   DataCenterDetail _expiryDetail(ExpiryRecord record) {
     final today = coreToday();
     final threshold = _threshold();
-    final status = statusOf(record, today, threshold);
+    // ⚠️ **批 10 · B01-3**：带年份守卫的状态（到期日年份 >9999 → invalid，
+    //   与 core 移植层同源；不再「统计显示时间充足、提醒层落 invalid」）。
+    final status = guardedStatusOf(record, today, threshold);
     final days = remainingDaysOf(record, today);
     final expiryDate = effectiveExpiryDate(record);
+    // ⚠️ **批 10 · B01-2**：存量开封单位 'y' 按导入容错口径**按月解释**
+    //   （PRD §7.1 只有 m/d；引擎口径本就按月）→ 详情如实标注，不再按
+    //   「年」展示成另一条到期日。
+    final openUnitLabel = record.openLifeUnit == 'y'
+        ? '个月（存量「年」，已按月计）'
+        : _shelfUnitLabel(record.openLifeUnit);
     return DataCenterDetail(
       module: DataCenterModule.expiry,
       title: record.name,
@@ -843,12 +1083,15 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           label: '开封后期限',
           value: record.openLifeValue == null
               ? '未填'
-              : '${record.openLifeValue} ${_shelfUnitLabel(record.openLifeUnit)}',
+              : '${record.openLifeValue} $openUnitLabel',
         ),
         DataCenterField(label: '直填到期日', value: record.directExpiryDate ?? '未填'),
         DataCenterField(label: '先别提醒于', value: record.ackAt ?? '未静默'),
         DataCenterField(label: '已处理于', value: record.handledAt ?? '未处理'),
-        DataCenterField(label: '记录日期', value: record.createdAt.isEmpty ? '未知' : record.createdAt),
+        DataCenterField(
+          label: '记录日期',
+          value: record.createdAt.isEmpty ? '未知' : record.createdAt,
+        ),
       ],
     );
   }
@@ -856,15 +1099,25 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   DataCenterDetail _ledgerDetail(LedgerRecord record) {
     return DataCenterDetail(
       module: DataCenterModule.ledger,
-      title: '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
+      title:
+          '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
       statusLabel: record.edited ? '已修改' : null,
-      guideDraft: DataCenterModule.ledger.guideDraft(formatMoney(record.amountCents)),
+      guideDraft: DataCenterModule.ledger.guideDraft(
+        formatMoney(record.amountCents),
+      ),
       fields: <DataCenterField>[
-        DataCenterField(label: '金额', value: formatMoney(record.amountCents), numeric: true),
+        DataCenterField(
+          label: '金额',
+          value: formatMoney(record.amountCents),
+          numeric: true,
+        ),
         DataCenterField(label: '方向', value: directionLabel(record.direction)),
         DataCenterField(label: '分类', value: record.categoryName),
         DataCenterField(label: '日期', value: record.dateKey),
-        DataCenterField(label: '备注', value: record.note.isEmpty ? '无' : record.note),
+        DataCenterField(
+          label: '备注',
+          value: record.note.isEmpty ? '无' : record.note,
+        ),
         DataCenterField(label: '来源', value: _sourceLabel(record.source)),
         DataCenterField(label: '是否修改过', value: record.edited ? '是' : '否'),
       ],
@@ -879,23 +1132,29 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       statusLabel: done ? '已完成' : '未完成',
       guideDraft: DataCenterModule.todo.guideDraft(record.title),
       fields: <DataCenterField>[
-        DataCenterField(
-          label: '到期日',
-          value: record.dueDate ?? '未定日期',
-        ),
+        DataCenterField(label: '到期日', value: record.dueDate ?? '未定日期'),
         // ⚠️ 批 9 v2：null = 仅日期任务（≠ 当日 00:00 截止，§2.2）。
         DataCenterField(label: '截止时刻', value: record.dueTime ?? '仅日期，未定时刻'),
         DataCenterField(label: '提醒', value: reminderLabel(record.reminder)),
+        // ⚠️ **批 10 · S10-8 / S03-2**：详情「提醒」字段下展开**同源**预览
+        //   （基础提醒点 / 免打扰后目标 / 当前状态；与表单同一纯函数）。
+        //   读不到设置 / 时区 / 账 → 不示预览（不编数字、不猜状态）。
+        ..._reminderPreviewFields(record, done),
         DataCenterField(
           label: '提醒声音',
           value: reminderSoundLabel(record.reminder),
         ),
         DataCenterField(label: '重复规则', value: _repeatLabel(record.repeat)),
-        DataCenterField(label: '备注', value: record.note.isEmpty ? '无' : record.note),
+        DataCenterField(
+          label: '备注',
+          value: record.note.isEmpty ? '无' : record.note,
+        ),
         DataCenterField(label: '来源', value: _sourceLabel(record.source)),
         DataCenterField(
           label: '完成时刻',
-          value: record.completedAt == null ? '未完成' : _millisLabel(record.completedAt!),
+          value: record.completedAt == null
+              ? '未完成'
+              : _millisLabel(record.completedAt!),
         ),
         DataCenterField(
           label: '创建时刻',
@@ -903,6 +1162,67 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         ),
       ],
     );
+  }
+
+  /// 详情页的提醒预览三行（+ 可选说明）。
+  ///
+  /// ⚠️ **同源不变量**：`task` 规格经 [reminderTaskSpecOfFields]（内部即
+  ///   `reminderTaskSpecOf`）同一映射构造，计划经 `planTodoReminder` 同一入口
+  ///   算——与发布门 / 排程指挥器 / 表单预览**同一份数字**。
+  /// ⚠️ 账 → 状态行（已投递 / 已跳过 / 已取消 / 窗内迟发）；无账 = 尚未建立。
+  /// ⚠️ **输入读不到也出声**：给三行占位 + [kReminderPreviewUnavailable]，
+  ///   不静默消失（否则会被读成「没有提醒」）。
+  List<DataCenterField> _reminderPreviewFields(TodoRecord record, bool done) {
+    final inputs = _previewInputs;
+    if (inputs == null) {
+      return <DataCenterField>[
+        const DataCenterField(
+          label: kReminderPreviewBaseLabel,
+          value: _kPreviewPlaceholder,
+        ),
+        const DataCenterField(
+          label: kReminderPreviewDeferredLabel,
+          value: _kPreviewPlaceholder,
+        ),
+        DataCenterField(
+          label: kReminderPreviewStatusLabel,
+          value: _previewInputsFailed
+              ? kReminderPreviewUnavailable
+              : '正在按当前设备时区与全局设置计算…',
+        ),
+      ];
+    }
+    final ledger = _ledger;
+    final preview = buildReminderPreview(
+      task: reminderTaskSpecOfFields(
+        dueDate: record.dueDate,
+        dueTime: record.dueTime,
+        reminder: record.reminder,
+      ),
+      settings: inputs.settings,
+      zone: inputs.zone,
+      nowMs: coreNow().millisecondsSinceEpoch,
+      ledgerState: ledger?['state'] as String?,
+      publishState: ledger?['publishState'] as String?,
+      reminderSwitchOn: inputs.reminderSwitchOn,
+      taskDone: done,
+    );
+    return <DataCenterField>[
+      DataCenterField(
+        label: kReminderPreviewBaseLabel,
+        value: preview.basePointText,
+      ),
+      DataCenterField(
+        label: kReminderPreviewDeferredLabel,
+        value: preview.deferredText,
+      ),
+      DataCenterField(
+        label: kReminderPreviewStatusLabel,
+        value: preview.statusText,
+      ),
+      if (preview.note != null)
+        DataCenterField(label: '预览说明', value: preview.note!),
+    ];
   }
 
   DataCenterDetail _weightDetail(WeightEntry record, String unit) {
@@ -924,7 +1244,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         ),
         DataCenterField(label: '录入单位', value: _unitLabel(record.unit)),
         DataCenterField(label: '日期', value: record.dateKey),
-        DataCenterField(label: '备注', value: record.note.isEmpty ? '无' : record.note),
+        DataCenterField(
+          label: '备注',
+          value: record.note.isEmpty ? '无' : record.note,
+        ),
         DataCenterField(label: '来源', value: _sourceLabel(record.source)),
         DataCenterField(label: '是否修改过', value: record.edited ? '是' : '否'),
       ],
@@ -947,7 +1270,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         ),
         DataCenterField(label: '更新时间', value: _millisLabel(record.updatedAt)),
         // ⚠️ Note.source 是 String（manual / voice），与 RecordSource 不是一套枚举。
-        DataCenterField(label: '来源', value: record.source == 'voice' ? '语音' : '手动'),
+        DataCenterField(
+          label: '来源',
+          value: record.source == 'voice' ? '语音' : '手动',
+        ),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
       ],
     );
@@ -961,8 +1287,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       'createdAtLocalDay': record.createdAtLocalDay,
     };
     final streak = habit_fn.habitStreak(habitMap, rawCheckins, data.todayKey);
-    final checkedToday =
-        habit_fn.habitHasCheckedOn(habitMap, rawCheckins, data.todayKey);
+    final checkedToday = habit_fn.habitHasCheckedOn(
+      habitMap,
+      rawCheckins,
+      data.todayKey,
+    );
     return DataCenterDetail(
       module: DataCenterModule.habits,
       title: record.name,
@@ -981,10 +1310,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   /// 打卡记录 → 纯函数入参（裸 Map 形态）。
   List<Map<String, dynamic>> _rawCheckins(List<CheckIn> checkins) {
     return checkins
-        .map((CheckIn c) => <String, dynamic>{
-              'habitId': c.habitId,
-              'dateKey': c.dateKey,
-            })
+        .map(
+          (CheckIn c) => <String, dynamic>{
+            'habitId': c.habitId,
+            'dateKey': c.dateKey,
+          },
+        )
         .toList();
   }
 
@@ -1028,7 +1359,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           style: OutlinedButton.styleFrom(
             foregroundColor: tokens.color('primary-deep'),
             side: BorderSide(color: tokens.color('line-btn')),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(tokens.radius('r-pill'))),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+            ),
           ),
           child: const Text(
             '到对话中修改这条',
@@ -1130,7 +1463,10 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp2, vertical: 3),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sp2,
+        vertical: 3,
+      ),
       decoration: BoxDecoration(
         color: danger ? tokens.color('danger-bg') : tokens.color('label-bg'),
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),

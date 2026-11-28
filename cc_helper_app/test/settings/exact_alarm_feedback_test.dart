@@ -54,7 +54,8 @@ class _FakeActions implements NotificationActions {
   final ExactAlarmJumpResult jumpResult;
 
   @override
-  Future<ExactAlarmJumpResult> requestExactAlarmsPermission() async => jumpResult;
+  Future<ExactAlarmJumpResult> requestExactAlarmsPermission() async =>
+      jumpResult;
 
   @override
   Future<bool> openNotificationSettings() async => true;
@@ -66,7 +67,7 @@ Future<void> _pumpSettings(
   required StorageSession session,
   required NotificationActions actions,
 }) async {
-  tester.view.physicalSize = const Size(900, 2600);
+  tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

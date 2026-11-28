@@ -2,6 +2,24 @@
 
 > 你家的东西还有多久过期，我替你记着。
 
+## 当前主线（2026-11-28 起）
+
+**主线 = `cc_helper_app/`（Flutter / Android 客户端，`0.2.0+9`）**——批 0~9 已交付六域本地管理
+（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 + 桌面小组件，批 10 为全项目梳理
+修复轮。入口文档：[`docs/README.md`](docs/README.md)、
+[`docs/android/architecture/development-plan.md`](docs/android/architecture/development-plan.md)、
+[`cc_helper_app/README.md`](cc_helper_app/README.md)。
+
+- 运行与验证：`cd cc_helper_app && flutter test` / `flutter analyze`，守卫
+  `dart run tool/check_tokens.dart` 与 `dart run tool/scan_bare_colors.dart`（详见工程 README）；
+- 界面规格：`docs/design/design-spec.md`；决策台账：`docs/android/history/decisions.md`。
+
+**`miniprogram/` 保留为业务规则权威与 `npm test` 回归源，不再演进**——它是 L1 纯逻辑、
+金样本与需求口径的权威（Android 侧按 AD-013 用 Dart 重写并与它逐值对账），
+下方「小程序工程」章节作为**历史沿革**保留。
+
+## 历史沿革：小程序工程（2026-11 前主线，现为业务规则权威）
+
 「保质期管家」小程序的项目仓库：**需求文档（PRD）+ 高保真可点击原型 + 可运行的微信小程序工程 + 四套自动化验收闸**。
 
 > **项目架构（2026-11-03 IA 重构 D-185/D-186/D-187 起）**：打开先进**今日总览**（冷启动第一页），五个模块入口（保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱）全部页内真导航。

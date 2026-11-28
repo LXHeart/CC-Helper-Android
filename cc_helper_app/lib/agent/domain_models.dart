@@ -410,7 +410,9 @@ class WeightProfile {
       unit: unit ?? this.unit,
       precision: precision ?? this.precision,
       heightCm: clearHeight ? null : (heightCm ?? this.heightCm),
-      targetWeightKg: clearTargetWeight ? null : (targetWeightKg ?? this.targetWeightKg),
+      targetWeightKg: clearTargetWeight
+          ? null
+          : (targetWeightKg ?? this.targetWeightKg),
       targetDate: clearTargetDate ? null : (targetDate ?? this.targetDate),
     );
   }
@@ -419,7 +421,12 @@ class WeightProfile {
 /// kit 计算结果（纯计算输出；文本进出）。
 class KitOutcome {
   /// 构造计算结果。
-  const KitOutcome({required this.ok, required this.value, this.note, this.error});
+  const KitOutcome({
+    required this.ok,
+    required this.value,
+    this.note,
+    this.error,
+  });
 
   /// 是否成功。
   final bool ok;

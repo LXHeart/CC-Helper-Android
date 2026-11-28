@@ -15,7 +15,9 @@
 //   · 删除 / 清空**始终走确认门**（§2.2 末句 + OV-6）。
 // ============================================================================
 
+import '../../core_logic/ledger/ledger.dart' show ledgerErr, ledgerParseAmount;
 import '../card_helpers.dart';
+import '../tool_executor.dart' show originArgsOf;
 import '../data_repositories.dart';
 import '../date_utils.dart';
 import '../domain_models.dart';
@@ -51,6 +53,49 @@ String formatMoney(int cents) {
 String directionLabel(LedgerDirection direction) =>
     direction == LedgerDirection.out ? '支出' : '收入';
 
+/// 「文本/数值 → 整数分」的共用解析结果（add / update 同源）。
+class LedgerAmountParse {
+  /// 构造成功结果。
+  const LedgerAmountParse.ok(this.fen) : error = null;
+
+  /// 构造失败结果（[error] = 用户可读失败文案）。
+  const LedgerAmountParse.fail(this.error) : fen = 0;
+
+  /// 整数分（失败时为 0，不参与落库）。
+  final int fen;
+
+  /// 失败文案（null = 解析成功）。
+  final String? error;
+
+  /// 是否解析成功。
+  bool get isOk => error == null;
+}
+
+/// 金额共用解析（ledger.add / ledger.update **同一处**判定，B02-3 / C02-4）。
+///
+/// 复用 core_logic 的 [ledgerParseAmount]（**全程整数运算，不经过浮点乘法**，
+/// 与小程序同源）：
+///   · `1.15` / `19.99` / `0.29` 这类合法两位小数**不再被浮点误判拒绝**
+///     （与数据中心表单的 1e-9 容差口径同效：两入口同一金额一拒一收）；
+///   · 超两位小数（如 `0.123`）→ 拒绝（update 侧旧实现静默取整为 0.12，一并修掉）；
+///   · 越界（≤ 0 或 > 9,999,999.99）→ 拒绝。
+LedgerAmountParse parseLedgerAmountFen(Object? value) {
+  if (value is num) {
+    if (!value.isFinite || value <= 0 || value > 9999999.99) {
+      return const LedgerAmountParse.fail('金额要在 0.01 到 9,999,999.99 之间。');
+    }
+  }
+  final parsed = ledgerParseAmount(value);
+  if (parsed['ok'] == true) {
+    return LedgerAmountParse.ok(parsed['fen']! as int);
+  }
+  return LedgerAmountParse.fail(
+    parsed['err'] == ledgerErr['amountFormat']
+        ? '金额最多两位小数（只接受数字和一个小数点）。'
+        : '金额要在 0.01 到 9,999,999.99 之间。',
+  );
+}
+
 /// 记账分类的**语义别名表**（口语 → 固定 16 类）。
 ///
 /// 依据：requirements/agent-tools.md §4「**先语义映射 16 类**（午餐→餐饮）」；
@@ -60,24 +105,24 @@ String directionLabel(LedgerDirection direction) =>
 ///    L1 的全量规则引擎就绪后由其提供完整词表，本表保留为兜底。
 const List<({String pattern, String categoryId})> kLedgerCategoryAliases =
     <({String pattern, String categoryId})>[
-  (pattern: r'早餐|早饭|早上吃', categoryId: 'food'),
-  (pattern: r'午餐|午饭|中饭|中午吃', categoryId: 'food'),
-  (pattern: r'晚餐|晚饭|晚上吃', categoryId: 'food'),
-  (pattern: r'咖啡|奶茶|餐|饭|宵夜|夜宵', categoryId: 'food'),
-  (pattern: r'地铁|打车|公交|高铁|火车|出租车|加油|停车', categoryId: 'transport'),
-  (pattern: r'超市|日用|纸巾|洗发水', categoryId: 'daily'),
-  (pattern: r'衣服|鞋子|数码|购物', categoryId: 'shopping'),
-  (pattern: r'房租|水电|燃气|物业', categoryId: 'housing'),
-  (pattern: r'医院|看病|挂号|买药', categoryId: 'medical'),
-  (pattern: r'电影|游戏|唱歌|门票', categoryId: 'entertainment'),
-  (pattern: r'话费|宽带|流量', categoryId: 'telecom'),
-  (pattern: r'学费|买书|课程|培训', categoryId: 'study'),
-  (pattern: r'红包|礼物|请客|随礼', categoryId: 'social'),
-  (pattern: r'工资|薪水', categoryId: 'salary'),
-  (pattern: r'奖金|年终奖', categoryId: 'bonus'),
-  (pattern: r'兼职|外快', categoryId: 'parttime'),
-  (pattern: r'理财|利息|基金', categoryId: 'invest'),
-];
+      (pattern: r'早餐|早饭|早上吃', categoryId: 'food'),
+      (pattern: r'午餐|午饭|中饭|中午吃', categoryId: 'food'),
+      (pattern: r'晚餐|晚饭|晚上吃', categoryId: 'food'),
+      (pattern: r'咖啡|奶茶|餐|饭|宵夜|夜宵', categoryId: 'food'),
+      (pattern: r'地铁|打车|公交|高铁|火车|出租车|加油|停车', categoryId: 'transport'),
+      (pattern: r'超市|日用|纸巾|洗发水', categoryId: 'daily'),
+      (pattern: r'衣服|鞋子|数码|购物', categoryId: 'shopping'),
+      (pattern: r'房租|水电|燃气|物业', categoryId: 'housing'),
+      (pattern: r'医院|看病|挂号|买药', categoryId: 'medical'),
+      (pattern: r'电影|游戏|唱歌|门票', categoryId: 'entertainment'),
+      (pattern: r'话费|宽带|流量', categoryId: 'telecom'),
+      (pattern: r'学费|买书|课程|培训', categoryId: 'study'),
+      (pattern: r'红包|礼物|请客|随礼', categoryId: 'social'),
+      (pattern: r'工资|薪水', categoryId: 'salary'),
+      (pattern: r'奖金|年终奖', categoryId: 'bonus'),
+      (pattern: r'兼职|外快', categoryId: 'parttime'),
+      (pattern: r'理财|利息|基金', categoryId: 'invest'),
+    ];
 
 /// 记账工具族。
 class LedgerTools {
@@ -86,13 +131,13 @@ class LedgerTools {
 
   /// 全部记账工具。
   List<ToolSpec> specs() => const <ToolSpec>[
-        LedgerAddTool(),
-        LedgerQueryTool(),
-        LedgerUpdateTool(),
-        LedgerDeleteTool(),
-        LedgerStatsTool(),
-        LedgerClearTool(),
-      ];
+    LedgerAddTool(),
+    LedgerQueryTool(),
+    LedgerUpdateTool(),
+    LedgerDeleteTool(),
+    LedgerStatsTool(),
+    LedgerClearTool(),
+  ];
 }
 
 /// 记账工具基类（共用「定位目标条目」的歧义处理）。
@@ -109,10 +154,14 @@ abstract class _LedgerTool extends ToolSpec {
   /// 定位目标条目：0 个 → 失败；1 个 → 返回；多个 → 多候选卡。
   ///
   /// 返回 `null` 表示**已产出多候选卡**（调用方应直接返回该卡）。
+  /// ⚠️ 候选行 payload 携带**发起工具来源**（`originToolId` + 剥离目标字段后的
+  ///   `originArgs`），候选卡「确定」按原工具重放（B05-1/C03-1），不再一律派发
+  ///   `$module.delete`。
   Future<(LedgerRecord?, ToolResult?)> resolveTarget(
     LedgerRepository repo,
     Map<String, Object> args,
   ) async {
+    final toolId = this.id;
     final id = asString(args['id']);
     if (id != null && id.isNotEmpty) {
       final record = await repo.find(id);
@@ -127,19 +176,28 @@ abstract class _LedgerTool extends ToolSpec {
     }
     final all = await repo.list();
     final hits = all
-        .where((record) =>
-            record.categoryName.contains(keyword) ||
-            record.note.contains(keyword))
+        .where(
+          (record) =>
+              record.categoryName.contains(keyword) ||
+              record.note.contains(keyword),
+        )
         .toList();
     if (hits.isEmpty) return (null, _notFound(keyword));
     if (hits.length == 1) return (hits.first, null);
     final rows = hits
-        .map((record) => CardRow(
-              title: '${directionLabel(record.direction)} · ${record.categoryName}',
-              tag: record.dateKey,
-              value: formatMoney(record.amountCents),
-              payload: <String, Object>{'id': record.id},
-            ))
+        .map(
+          (record) => CardRow(
+            title:
+                '${directionLabel(record.direction)} · ${record.categoryName}',
+            tag: record.dateKey,
+            value: formatMoney(record.amountCents),
+            payload: <String, Object>{
+              'id': record.id,
+              'originToolId': toolId,
+              'originArgs': originArgsOf(args),
+            },
+          ),
+        )
         .toList();
     return (
       null,
@@ -152,52 +210,50 @@ abstract class _LedgerTool extends ToolSpec {
           candidates: rows,
           hint: '选一条再确定，也可以直接说清楚是哪一笔。',
         ),
-        followUp: CandidatesFollowUp(
-          question: '要改哪一条？',
-          candidates: rows,
-        ),
+        followUp: CandidatesFollowUp(question: '要改哪一条？', candidates: rows),
       ),
     );
   }
 
   /// 没找到目标。
   ToolResult _notFound(String what) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.ledger,
-          summary: '没找到要对的那笔记账',
-          reason: '没找到「$what」相关的记账，可以说清楚日期或分类再试一次。',
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.ledger,
+      summary: '没找到要对的那笔记账',
+      reason: '没找到「$what」相关的记账，可以说清楚日期或分类再试一次。',
+    ),
+  );
 
   /// 缺目标。
   ToolResult _needTarget() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.ledger,
-          summary: '要处理哪一笔？',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'target',
-          question: '要处理哪一笔记账？说个日期或分类就行。',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.ledger,
+      summary: '要处理哪一笔？',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(
+      field: 'target',
+      question: '要处理哪一笔记账？说个日期或分类就行。',
+    ),
+  );
 }
 
 /// `ledger.add` —— 记一笔（TOOL-AC-02/03/04/05/06）。
 class LedgerAddTool extends _LedgerTool {
   /// 构造工具。
   const LedgerAddTool()
-      : super(
-          id: 'ledger.add',
-          description: '记一笔账。金额必填；分类缺省时先追问一次，用户说「随便」就落'
-              '「其他支出/其他收入」并在卡片说明。未来日期会被拒绝。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'ledger.add',
+        description:
+            '记一笔账。金额必填；分类缺省时先追问一次，用户说「随便」就落'
+            '「其他支出/其他收入」并在卡片说明。未来日期会被拒绝。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -219,10 +275,7 @@ class LedgerAddTool extends _LedgerTool {
         'type': 'string',
         'description': '业务日期 YYYY-MM-DD，默认今天；不能是未来日期。',
       },
-      'note': <String, Object>{
-        'type': 'string',
-        'description': '备注（≤50 字）。',
-      },
+      'note': <String, Object>{'type': 'string', 'description': '备注（≤50 字）。'},
       'categoryFallback': <String, Object>{
         'type': 'boolean',
         'description': '用户说「随便 / 都可以」时置 true（落兜底类并在卡片说明）。',
@@ -240,21 +293,19 @@ class LedgerAddTool extends _LedgerTool {
     final repo = services.ledger;
     final today = ctx.todayIso();
 
-    // ① 金额（必填；缺 → 追问一次，TOOL-AC-03）。
-    final amountValue = asDouble(args['amount']);
-    if (amountValue == null) {
+    // ① 金额（必填；缺 → 追问一次，TOOL-AC-03；解析走 add/update 共用的
+    //    整数分解析（B02-3/C02-4）：两位小数合法、超两位小数与越界拒绝）。
+    final amountArg = args['amount'];
+    if (amountArg == null) {
       return _askAmount();
     }
-    if (amountValue <= 0 || amountValue > 9999999.99) {
-      return _fail('金额要在 0.01 到 9,999,999.99 之间。');
+    final amount = parseLedgerAmountFen(amountArg);
+    if (!amount.isOk) {
+      return _fail(amount.error!);
     }
-    final cents = (amountValue * 100).round();
+    final cents = amount.fen;
     if (cents < kMinAmountCents || cents > kMaxAmountCents) {
       return _fail('金额要在 0.01 到 9,999,999.99 之间。');
-    }
-    final hasFraction = (amountValue * 100).round() != (amountValue * 100).floorToDouble();
-    if (hasFraction) {
-      return _fail('金额最多两位小数。');
     }
 
     // ② 日期（默认今天；**相对词客户端换算** D00b；未来日期拒绝并说明，
@@ -281,7 +332,8 @@ class LedgerAddTool extends _LedgerTool {
           ),
           followUp: MissingFieldFollowUp(
             field: 'date',
-            question: '「$raw」是哪一天我没法确定。说个具体日期好吗（YYYY-MM-DD，'
+            question:
+                '「$raw」是哪一天我没法确定。说个具体日期好吗（YYYY-MM-DD，'
                 '或者说今天 / 昨天 / 前天 / 周几）？没答之前这笔先不记。',
           ),
         );
@@ -329,12 +381,13 @@ class LedgerAddTool extends _LedgerTool {
     );
 
     final disclosures = <CardDisclosure>[];
-    if (fallbackAsked || category.id == 'otherExpense' || category.id == 'otherIncome') {
+    if (fallbackAsked ||
+        category.id == 'otherExpense' ||
+        category.id == 'otherIncome') {
       if (fallbackAsked) {
-        disclosures.add(const CardDisclosure(
-          text: '分类按你说的记为「其他」这一类了。',
-          tone: 'hint',
-        ));
+        disclosures.add(
+          const CardDisclosure(text: '分类按你说的记为「其他」这一类了。', tone: 'hint'),
+        );
       }
     }
     return ToolResult(
@@ -342,7 +395,8 @@ class LedgerAddTool extends _LedgerTool {
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.ledger,
-        summary: '已记一笔${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
+        summary:
+            '已记一笔${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
@@ -371,30 +425,75 @@ class LedgerAddTool extends _LedgerTool {
 
   @override
   String businessKey(Map<String, Object> args) {
-    final cents = ((asDouble(args['amount']) ?? 0) * 100).round();
-    final category = _resolveCategory(
-      asString(args['category']) ?? '',
-      asString(args['direction']) == 'income'
-          ? LedgerDirection.income
-          : LedgerDirection.out,
-    );
+    final category = resolveCategoryOf(args);
     return fingerprint(<String, Object?>{
       'date': asString(args['date']) ?? '',
-      'direction': category?.direction.name ?? 'out',
-      'cents': cents,
+      'direction': directionOf(args, category),
+      'cents': centsOf(args) ?? 0,
       'category': category?.id ?? '',
+      'note': (asString(args['note']) ?? '').trim(),
     });
   }
 
+  /// 「同一笔生意」判据（B02-1 / C01-2 · **AD-017 修订**）：
+  /// 金额（整数分）+ 业务日期 + **解析后分类 id + 收支方向 + 备注**全部一致
+  /// 才算同一笔 → 只消解「重试 / 规则与 LLM 路径对同一笔账措辞不同」的双写；
+  /// 同一句里的同额两笔（如「午饭 20 咖啡 20」分类不同、「红包 500 午饭 500」
+  /// 方向或备注不同）判据**不命中** → 逐笔落库。
+  /// （旧 TOOL-AC-06「多笔只取第一笔」口径已被 AD-017 推翻，勿回引。）
   @override
   bool isSameBusiness(Map<String, Object> a, Map<String, Object> b) {
-    final aCents = ((asDouble(a['amount']) ?? 0) * 100).round();
-    final bCents = ((asDouble(b['amount']) ?? 0) * 100).round();
-    if (aCents != bCents) return false;
+    final aCents = centsOf(a);
+    final bCents = centsOf(b);
+    if (aCents == null || bCents == null || aCents != bCents) return false;
     final aDate = asString(a['date']) ?? '';
     final bDate = asString(b['date']) ?? '';
     if (aDate.isNotEmpty && bDate.isNotEmpty && aDate != bDate) return false;
+    final aCategory = resolveCategoryOf(a);
+    final bCategory = resolveCategoryOf(b);
+    if ((aCategory?.id ?? '') != (bCategory?.id ?? '')) return false;
+    if (directionOf(a, aCategory) != directionOf(b, bCategory)) return false;
+    if ((asString(a['note']) ?? '').trim() !=
+        (asString(b['note']) ?? '').trim()) {
+      return false;
+    }
     return true;
+  }
+
+  /// 参数金额 → 整数分（走共用解析；解析失败 → null，判据不命中）。
+  int? centsOf(Map<String, Object> args) {
+    final value = args['amount'];
+    if (value == null) return null;
+    final parsed = parseLedgerAmountFen(value);
+    return parsed.isOk ? parsed.fen : null;
+  }
+
+  /// 参数 → 分类（与 execute 同一解析；解析不出 → null）。
+  LedgerCategoryDef? resolveCategoryOf(Map<String, Object> args) {
+    final categoryArg = asString(args['category']);
+    final direction = directionArgOf(args);
+    if (categoryArg != null && categoryArg.isNotEmpty) {
+      final hit = _resolveCategory(categoryArg, direction);
+      if (hit != null) return hit;
+    }
+    if (direction != null) {
+      return _resolveCategory(categoryArg ?? '', direction);
+    }
+    return null;
+  }
+
+  /// 参数里的收支方向（`out` / `income`；缺省或认不出 → null）。
+  LedgerDirection? directionArgOf(Map<String, Object> args) =>
+      switch (asString(args['direction'])) {
+        'out' => LedgerDirection.out,
+        'income' => LedgerDirection.income,
+        _ => null,
+      };
+
+  /// **解析后**的收支方向（分类方向优先；无分类 → 方向参数；再缺省 → out）。
+  String directionOf(Map<String, Object> args, LedgerCategoryDef? category) {
+    if (category != null) return category.direction.name;
+    return directionArgOf(args)?.name ?? LedgerDirection.out.name;
   }
 
   /// 按名称 / id 解析分类（集外 → null，由调用方兜底）。
@@ -422,70 +521,74 @@ class LedgerAddTool extends _LedgerTool {
 
   /// 追问金额。
   ToolResult _askAmount() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.ledger,
-          summary: '还差一个金额',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'amount',
-          question: '这笔多少钱？',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.ledger,
+      summary: '还差一个金额',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(field: 'amount', question: '这笔多少钱？'),
+  );
 
   /// 追问分类（一次一项；不答 → 兜底类）。
   ToolResult _askCategory() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.ledger,
-          summary: '还差一个分类',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'category',
-          question: '这笔算哪一类？',
-          fallbackHint: '不说的话我就按「其他支出」记，卡片里会写明。',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.ledger,
+      summary: '还差一个分类',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(
+      field: 'category',
+      question: '这笔算哪一类？',
+      fallbackHint: '不说的话我就按「其他支出」记，卡片里会写明。',
+    ),
+  );
 
   /// 失败。
   ToolResult _fail(String reason) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.ledger,
-          summary: '这笔没记上',
-          reason: reason,
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.ledger,
+      summary: '这笔没记上',
+      reason: reason,
+    ),
+  );
 }
 
 /// `ledger.query` —— 查询账目。
 class LedgerQueryTool extends _LedgerTool {
   /// 构造工具。
   const LedgerQueryTool()
-      : super(
-          id: 'ledger.query',
-          description: '查账目。可按月份、某一天、收支方向、关键词过滤；'
-              '「今天花了多少」= 当日支出合计。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'ledger.query',
+        description:
+            '查账目。可按月份、某一天、收支方向、关键词过滤；'
+            '「今天花了多少」= 当日支出合计。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'month': <String, Object>{'type': 'string', 'description': '月份 YYYY-MM。'},
-      'date': <String, Object>{'type': 'string', 'description': '某一天 YYYY-MM-DD。'},
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '某一天 YYYY-MM-DD。',
+      },
       'direction': <String, Object>{
         'type': 'string',
         'enum': <String>['out', 'income'],
         'description': '收支方向过滤。',
       },
-      'keyword': <String, Object>{'type': 'string', 'description': '分类 / 备注关键词。'},
+      'keyword': <String, Object>{
+        'type': 'string',
+        'description': '分类 / 备注关键词。',
+      },
     },
   };
 
@@ -542,12 +645,17 @@ class LedgerQueryTool extends _LedgerTool {
           numberField('结余', formatMoney(incomeTotal - outTotal)),
         ],
         rows: records
-            .map((record) => CardRow(
-                  title: '${directionLabel(record.direction)} · ${record.categoryName}',
-                  tag: record.dateKey,
-                  value: formatMoney(record.amountCents),
-                  payload: <String, Object>{'id': record.id},
-                ))
+            .map(
+              (record) => CardRow(
+                title:
+                    '${directionLabel(record.direction)} · ${record.categoryName}',
+                tag: record.dateKey,
+                value: formatMoney(record.amountCents),
+                // ⚠️ 查询卡（CardKind.query）不参与候选重放（无 candidates_confirm
+                //   动作、点行只置选中态）→ 只带 id，无需 originToolId/originArgs。
+                payload: <String, Object>{'id': record.id},
+              ),
+            )
             .toList(),
         pageHint: records.length >= 50 ? '还有更多，可以说「继续」看下一页。' : null,
       ),
@@ -565,22 +673,29 @@ class LedgerQueryTool extends _LedgerTool {
 class LedgerUpdateTool extends _LedgerTool {
   /// 构造工具。
   const LedgerUpdateTool()
-      : super(
-          id: 'ledger.update',
-          description: '修改一笔已记账目的字段（金额 / 分类 / 日期 / 备注）。'
-              '更新同一条记录，不新增。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'ledger.update',
+        description:
+            '修改一笔已记账目的字段（金额 / 分类 / 日期 / 备注）。'
+            '更新同一条记录，不新增。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'id': <String, Object>{'type': 'string', 'description': '目标账目 id。'},
-      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词（找不到唯一目标时用）。'},
+      'keyword': <String, Object>{
+        'type': 'string',
+        'description': '目标关键词（找不到唯一目标时用）。',
+      },
       'amount': <String, Object>{'type': 'number', 'description': '新金额（元）。'},
       'category': <String, Object>{'type': 'string', 'description': '新分类。'},
-      'date': <String, Object>{'type': 'string', 'description': '新日期 YYYY-MM-DD。'},
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '新日期 YYYY-MM-DD。',
+      },
       'note': <String, Object>{'type': 'string', 'description': '新备注。'},
     },
   };
@@ -606,19 +721,22 @@ class LedgerUpdateTool extends _LedgerTool {
 
     var updated = record.copyWith(edited: true);
     final disclosures = <CardDisclosure>[];
-    final amountValue = asDouble(args['amount']);
-    if (amountValue != null) {
-      if (amountValue <= 0 || amountValue > 9999999.99) {
+    final amountArg = args['amount'];
+    if (amountArg != null) {
+      // ⚠️ 与 ledger.add 同一处解析（B02-3/C02-4）：超两位小数（如 0.123）
+      //   如实拒绝，不再静默取整成 0.12；两位小数不被浮点误判。
+      final amount = parseLedgerAmountFen(amountArg);
+      if (!amount.isOk) {
         return ToolResult(
           status: ToolStatus.failed,
           card: failureCard(
             module: CardModule.ledger,
             summary: '这笔没改上',
-            reason: '金额要在 0.01 到 9,999,999.99 之间。',
+            reason: amount.error!,
           ),
         );
       }
-      updated = updated.copyWith(amountCents: (amountValue * 100).round());
+      updated = updated.copyWith(amountCents: amount.fen);
     }
     final categoryArg = asString(args['category']);
     if (categoryArg != null && categoryArg.isNotEmpty) {
@@ -662,7 +780,8 @@ class LedgerUpdateTool extends _LedgerTool {
           ),
           followUp: MissingFieldFollowUp(
             field: 'date',
-            question: '「$raw」是哪一天我没法确定。说个具体日期好吗（YYYY-MM-DD，'
+            question:
+                '「$raw」是哪一天我没法确定。说个具体日期好吗（YYYY-MM-DD，'
                 '或者说今天 / 昨天 / 前天 / 周几）？没答之前这笔先不改。',
           ),
         );
@@ -678,7 +797,8 @@ class LedgerUpdateTool extends _LedgerTool {
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.ledger,
-        summary: '已修改 · ${directionLabel(saved.direction)} · ${formatMoney(saved.amountCents)}',
+        summary:
+            '已修改 · ${directionLabel(saved.direction)} · ${formatMoney(saved.amountCents)}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         edited: true,
@@ -705,13 +825,13 @@ class LedgerUpdateTool extends _LedgerTool {
 class LedgerDeleteTool extends _LedgerTool {
   /// 构造工具。
   const LedgerDeleteTool()
-      : super(
-          id: 'ledger.delete',
-          description: '删除一笔账目。不可撤销，必须先经用户确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-          needsConfirm: true,
-        );
+    : super(
+        id: 'ledger.delete',
+        description: '删除一笔账目。不可撤销，必须先经用户确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        needsConfirm: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -745,12 +865,14 @@ class LedgerDeleteTool extends _LedgerTool {
     // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
     //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
     //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
-    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final confirmed =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
       final confirmationId = 'ledger.delete:${record.id}';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
-        question: '要删掉「${directionLabel(record.direction)} ${record.categoryName} '
+        question:
+            '要删掉「${directionLabel(record.direction)} ${record.categoryName} '
             '${formatMoney(record.amountCents)}」这笔吗？',
         scope: '删除后这笔记账不再出现在统计里，其他记账不受影响。',
         irreversible: '此操作不可撤销。',
@@ -792,17 +914,21 @@ class LedgerDeleteTool extends _LedgerTool {
 class LedgerStatsTool extends _LedgerTool {
   /// 构造工具。
   const LedgerStatsTool()
-      : super(
-          id: 'ledger.stats',
-          description: '账目统计：月收入 / 月支出 / 结余、分类占比、近六个月趋势。'
-              '数值按确定性算法给出，不要自己心算。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'ledger.stats',
+        description:
+            '账目统计：月收入 / 月支出 / 结余、分类占比、近六个月趋势。'
+            '数值按确定性算法给出，不要自己心算。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'month': <String, Object>{'type': 'string', 'description': '月份 YYYY-MM，默认本月。'},
+      'month': <String, Object>{
+        'type': 'string',
+        'description': '月份 YYYY-MM，默认本月。',
+      },
       'scope': <String, Object>{
         'type': 'string',
         'enum': <String>['current', 'last'],
@@ -823,16 +949,19 @@ class LedgerStatsTool extends _LedgerTool {
     final now = ctx.clock();
     final scope = asString(args['scope']);
     final monthArg = asString(args['month']);
-    final month = monthArg ??
+    final month =
+        monthArg ??
         (scope == 'last'
-            ? formatIsoDate(DateTime(now.year, now.month - 1, 1)).substring(0, 7)
+            ? formatIsoDate(DateTime(now.year, now.month - 1, 1))
+                  .substring(0, 7)
             : today.substring(0, 7));
 
     // ⚠️ D00d ②：`direction` 接入（schema 已声明但旧 execute 从未读取）。
     //   F05-B3：默认支出；月摘要仍给完整收支 / 结余 / 笔数。
     final directionArg = asString(args['direction']) ?? 'out';
-    final direction =
-        directionArg == 'income' ? LedgerDirection.income : LedgerDirection.out;
+    final direction = directionArg == 'income'
+        ? LedgerDirection.income
+        : LedgerDirection.out;
 
     final records = await services.ledger.list(monthKey: month);
     var outTotal = 0;
@@ -853,7 +982,9 @@ class LedgerStatsTool extends _LedgerTool {
         }
       }
     }
-    final directionTotal = direction == LedgerDirection.out ? outTotal : incomeTotal;
+    final directionTotal = direction == LedgerDirection.out
+        ? outTotal
+        : incomeTotal;
 
     // ⚠️ D00d ③：分类百分比按 ledger F05-B7 尾差分配（1单位=0.1个百分点，
     //   1000−Σ舍入单位 加到**金额最大**类；同额 → 固定分类顺序较前者吸收）。
@@ -925,7 +1056,10 @@ class LedgerStatsTool extends _LedgerTool {
         // stat.trend[]（F05 字段表）：month + amountFen，升序 6 位。
         'trend': <Map<String, Object>>[
           for (final point in trendPoints)
-            <String, Object>{'month': point.month, 'amountFen': point.amountFen},
+            <String, Object>{
+              'month': point.month,
+              'amountFen': point.amountFen,
+            },
         ],
       },
     );
@@ -986,11 +1120,13 @@ List<CardRow> ledgerCategoryRows({
 
   final rows = <CardRow>[];
   for (final entry in entries.take(5)) {
-    rows.add(CardRow(
-      title: entry.key,
-      value: '${formatMoney(entry.value)}（${pctOf(entry.key)}%）',
-      payload: <String, Object>{'category': entry.key},
-    ));
+    rows.add(
+      CardRow(
+        title: entry.key,
+        value: '${formatMoney(entry.value)}（${pctOf(entry.key)}%）',
+        payload: <String, Object>{'category': entry.key},
+      ),
+    );
   }
   if (entries.length > 5) {
     var rest = 0;
@@ -999,10 +1135,12 @@ List<CardRow> ledgerCategoryRows({
       rest += entry.value;
       restUnits += units[entry.key] ?? 0;
     }
-    rows.add(CardRow(
-      title: '其他（合并）',
-      value: '${formatMoney(rest)}（${(restUnits / 10).toStringAsFixed(1)}%）',
-    ));
+    rows.add(
+      CardRow(
+        title: '其他（合并）',
+        value: '${formatMoney(rest)}（${(restUnits / 10).toStringAsFixed(1)}%）',
+      ),
+    );
   }
   return rows;
 }
@@ -1024,14 +1162,15 @@ String formatTrendAmount(int fen) {
 class LedgerClearTool extends _LedgerTool {
   /// 构造工具。
   const LedgerClearTool()
-      : super(
-          id: 'ledger.clear',
-          description: '清空全部账目。只清账目，不动物品 / 待办 / 体重 / 密钥。'
-              '不可撤销，必须先经用户确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-          needsConfirm: true,
-        );
+    : super(
+        id: 'ledger.clear',
+        description:
+            '清空全部账目。只清账目，不动物品 / 待办 / 体重 / 密钥。'
+            '不可撤销，必须先经用户确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        needsConfirm: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -1048,7 +1187,8 @@ class LedgerClearTool extends _LedgerTool {
     // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
     //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
     //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
-    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final confirmed =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
       const confirmationId = 'ledger.clear';
       const info = ConfirmInfo(
@@ -1078,9 +1218,7 @@ class LedgerClearTool extends _LedgerTool {
         summary: '已清空记账',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
-        fields: <CardField>[
-          numberField('清除笔数', '${existing.length}'),
-        ],
+        fields: <CardField>[numberField('清除笔数', '${existing.length}')],
       ),
       data: <String, Object>{'module': 'ledger', 'cleared': existing.length},
     );

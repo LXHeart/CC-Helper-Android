@@ -37,8 +37,7 @@
 
 import '../agent/domain_models.dart'
     show ExpiryRecord, LedgerDirection, LedgerRecord, TodoRecord, WeightEntry;
-import '../agent/expiry_rules.dart'
-    show effectiveExpiryDate, remainingDaysOf;
+import '../agent/expiry_rules.dart' show effectiveExpiryDate, remainingDaysOf;
 import '../agent/date_utils.dart' show todayIso;
 import '../core_logic/habit/habit.dart' show habitHasCheckedOn, habitStreak;
 import '../core_logic/weight/weight.dart' show weightFromGrams;
@@ -188,7 +187,8 @@ TodoProjection _computeTodo(WidgetSourceSnapshot source, String dateKey) {
       rows: <TodoRowProjection>[],
     );
   }
-  final empty = source.todoOpen.isEmpty &&
+  final empty =
+      source.todoOpen.isEmpty &&
       source.todoOverdue.isEmpty &&
       source.todoToday.isEmpty;
   if (empty) {
@@ -207,9 +207,10 @@ TodoProjection _computeTodo(WidgetSourceSnapshot source, String dateKey) {
     overdue: source.todoOverdue.length,
     today: source.todoToday.length,
     openTotal: source.todoOpen.length,
-    rows: _sortedTodoRows(source.todoOpen, dateKey)
-        .take(kWidgetProjectionMaxRows)
-        .toList(),
+    rows: _sortedTodoRows(
+      source.todoOpen,
+      dateKey,
+    ).take(kWidgetProjectionMaxRows).toList(),
   );
 }
 
@@ -297,7 +298,8 @@ NotesProjection _computeNotes(WidgetSourceSnapshot source) {
       rows: <NoteRowProjection>[],
     );
   }
-  final sorted = <Note>[...source.notes]..sort((Note a, Note b) {
+  final sorted = <Note>[...source.notes]
+    ..sort((Note a, Note b) {
       final byTime = b.updatedAt.compareTo(a.updatedAt);
       if (byTime != 0) return byTime;
       return a.id.compareTo(b.id); // id 打平（候选口径）。
@@ -321,8 +323,7 @@ NotesProjection _computeNotes(WidgetSourceSnapshot source) {
 
 /// 习惯域（今日状态 + 当前连续天数；`habitStreak` 同一算法）。
 HabitsProjection _computeHabits(WidgetSourceSnapshot source, String dateKey) {
-  final failed =
-      !(source.habitsState == 'ok' || source.habitsState == 'empty');
+  final failed = !(source.habitsState == 'ok' || source.habitsState == 'empty');
   if (failed) {
     return HabitsProjection(
       status: WidgetDomainStatus.readError,
@@ -360,7 +361,10 @@ HabitsProjection _computeHabits(WidgetSourceSnapshot source, String dateKey) {
     status: WidgetDomainStatus.ok,
     total: source.habits.length,
     dateKey: dateKey,
-    rows: _decorateSort(rows, habitMaps).take(kWidgetProjectionMaxRows).toList(),
+    rows: _decorateSort(
+      rows,
+      habitMaps,
+    ).take(kWidgetProjectionMaxRows).toList(),
   );
 }
 
@@ -373,15 +377,16 @@ List<HabitRowProjection> _decorateSort(
     for (var i = 0; i < habitMaps.length; i++)
       if (habitMaps[i]['id'] is String) habitMaps[i]['id']! as String: i,
   };
-  final decorated = <(int, HabitRowProjection)>[
-    for (final row in rows) (inputIndex[row.id] ?? 1 << 30, row),
-  ]..sort(((int, HabitRowProjection) a, (int, HabitRowProjection) b) {
-      final byDone = (a.$2.doneToday == b.$2.doneToday)
-          ? 0
-          : (a.$2.doneToday ? 1 : -1);
-      if (byDone != 0) return byDone;
-      return a.$1.compareTo(b.$1);
-    });
+  final decorated =
+      <(int, HabitRowProjection)>[
+        for (final row in rows) (inputIndex[row.id] ?? 1 << 30, row),
+      ]..sort(((int, HabitRowProjection) a, (int, HabitRowProjection) b) {
+        final byDone = (a.$2.doneToday == b.$2.doneToday)
+            ? 0
+            : (a.$2.doneToday ? 1 : -1);
+        if (byDone != 0) return byDone;
+        return a.$1.compareTo(b.$1);
+      });
   return <HabitRowProjection>[for (final entry in decorated) entry.$2];
 }
 

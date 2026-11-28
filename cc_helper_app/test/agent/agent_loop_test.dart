@@ -49,16 +49,18 @@ void main() {
   });
 
   ToolContext ctx() => ToolContext(
-        services: services,
-        today: '2026-11-22',
-        now: DateTime(2026, 11, 22, 9),
-      );
+    services: services,
+    today: '2026-11-22',
+    now: DateTime(2026, 11, 22, 9),
+  );
 
   test('一轮两个工具 → 逐个执行、逐个出卡、并回填给模型', () async {
     final cards = <CardPayload>[];
     const request = LlmRequest(
       model: 'm',
-      messages: <ChatMessage>[ChatMessage(role: 'user', content: '记一笔午餐 35，再记一笔打车 6')],
+      messages: <ChatMessage>[
+        ChatMessage(role: 'user', content: '记一笔午餐 35，再记一笔打车 6'),
+      ],
     );
     final next = await loop.runToolRound(
       messageId: 'm1',
@@ -67,13 +69,21 @@ void main() {
         const ToolCallRequest(
           callId: 'c1',
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': '2026-11-22'},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'date': '2026-11-22',
+          },
           rawArgs: '{"amount":35}',
         ),
         const ToolCallRequest(
           callId: 'c2',
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 6.0, 'category': '交通', 'date': '2026-11-22'},
+          args: <String, Object>{
+            'amount': 6.0,
+            'category': '交通',
+            'date': '2026-11-22',
+          },
           rawArgs: '{"amount":6}',
         ),
       ],
@@ -133,8 +143,9 @@ void main() {
 
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
-    // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49（工程设计 §2.6）。
-    expect(schemas.length, 49);
+    // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50
+    //   （工程设计 §2.6 + 批 10 C02-1/AD-032）。
+    expect(schemas.length, 50);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
     // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);
@@ -149,9 +160,7 @@ void main() {
     final cards = <CardPayload>[];
     const request = LlmRequest(
       model: 'm',
-      messages: <ChatMessage>[
-        ChatMessage(role: 'user', content: '提醒我明天领外卖'),
-      ],
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '提醒我明天领外卖')],
     );
     await loop.runToolRound(
       messageId: 'm-lunar-1',

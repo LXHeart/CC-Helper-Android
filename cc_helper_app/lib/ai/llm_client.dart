@@ -41,7 +41,11 @@ import 'dart:async';
 ///   批 0 的三字段（role / content / tool_callId）语义**未变**。
 class ChatToolCall {
   /// 构造工具调用。
-  const ChatToolCall({required this.id, required this.name, required this.arguments});
+  const ChatToolCall({
+    required this.id,
+    required this.name,
+    required this.arguments,
+  });
 
   /// 调用 id（回填时作为 `tool_call_id`）。
   final String id;
@@ -53,8 +57,7 @@ class ChatToolCall {
   final String arguments;
 
   /// 拷贝一份。
-  ChatToolCall copy() =>
-      ChatToolCall(id: id, name: name, arguments: arguments);
+  ChatToolCall copy() => ChatToolCall(id: id, name: name, arguments: arguments);
 }
 
 /// 聊天消息（一条对话记录）。

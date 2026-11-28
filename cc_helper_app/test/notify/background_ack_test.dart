@@ -128,7 +128,11 @@ void main() {
     store.failWriteKeys.remove(StorageKeys.main);
     await compensateAckFailure(service, 'E1');
 
-    expect(item.containsKey('ackAt'), isFalse, reason: '内存里的 ackAt 撤掉（不算「已处理」）');
+    expect(
+      item.containsKey('ackAt'),
+      isFalse,
+      reason: '内存里的 ackAt 撤掉（不算「已处理」）',
+    );
     expect(
       item.containsKey('alerted'),
       isFalse,

@@ -33,7 +33,8 @@ const String _todoKey = 'shelf-life-manager-v1_todo';
 
 /// 一条 **v1 形状**的合法待办（与升级设备盘上同形；日期取远未来 → 若迁移
 ///   追发提醒，「未来截止」必然构成一条排程 —— 断言才有证伪力）。
-Map<String, dynamic> _v1Task(String id, {String due = '2030-01-15'}) => <String, dynamic>{
+Map<String, dynamic> _v1Task(String id, {String due = '2030-01-15'}) =>
+    <String, dynamic>{
       'id': id,
       'title': '买菜',
       'dueISO': due,
@@ -45,12 +46,14 @@ Map<String, dynamic> _v1Task(String id, {String due = '2030-01-15'}) => <String,
     };
 
 /// v1 信封（version 1）。
-String _v1Envelope(List<Map<String, dynamic>> tasks, {int updatedAt = 1700000000000}) =>
-    jsonEncode(<String, dynamic>{
-      'version': 1,
-      'tasks': tasks,
-      'updatedAt': updatedAt,
-    });
+String _v1Envelope(
+  List<Map<String, dynamic>> tasks, {
+  int updatedAt = 1700000000000,
+}) => jsonEncode(<String, dynamic>{
+  'version': 1,
+  'tasks': tasks,
+  'updatedAt': updatedAt,
+});
 
 /// 内存存储 + 共享队列。
 TodoStore _newStore(FakeRawStore store) => TodoStore(rawStore: store);
@@ -79,8 +82,7 @@ void main() {
       expect(t['dueISO'], '2030-01-15');
     });
 
-    test('AD-029② · **零追发**：迁移记录在 Planner 判 `none`（不排程、不建账）',
-        () async {
+    test('AD-029② · **零追发**：迁移记录在 Planner 判 `none`（不排程、不建账）', () async {
       final store = FakeRawStore();
       store.seed(_todoKey, _v1Envelope(<Map<String, dynamic>>[_v1Task('t1')]));
       final todoStore = _newStore(store);
@@ -108,8 +110,11 @@ void main() {
       final writesBefore = store.writeLog.length;
 
       await todoStore.loadState();
-      expect(store.writeLog.length, writesBefore,
-          reason: '**读盘不写**（迁移不立即落盘；与主信封迁移同口径）');
+      expect(
+        store.writeLog.length,
+        writesBefore,
+        reason: '**读盘不写**（迁移不立即落盘；与主信封迁移同口径）',
+      );
 
       // 下一次正常保存 → 落 v2 信封（v2 形状四字段齐全）。
       final mutated = await todoStore.mutate((List<TodoTask> tasks) {
@@ -118,9 +123,11 @@ void main() {
         return next;
       });
       expect(mutated['ok'], isTrue);
-      final raw = jsonDecode(store.disk[_todoKey]! as String) as Map<String, dynamic>;
+      final raw =
+          jsonDecode(store.disk[_todoKey]! as String) as Map<String, dynamic>;
       expect(raw['version'], todoSchemaVersion, reason: '**保存后信封落 v2**');
-      final savedTask = (raw['tasks']! as List<dynamic>).first as Map<String, dynamic>;
+      final savedTask =
+          (raw['tasks']! as List<dynamic>).first as Map<String, dynamic>;
       expect(savedTask['dueTime'], isNull);
       expect(savedTask['reminder'], isNull);
       expect(savedTask['deadlineRevision'], 1);
@@ -134,7 +141,11 @@ void main() {
       final task = <String, dynamic>{
         ..._v1Task('t1'),
         'dueTime': '19:00',
-        'reminder': <String, dynamic>{'mode': 'offset', 'offset': '1h', 'sound': 'inherit'},
+        'reminder': <String, dynamic>{
+          'mode': 'offset',
+          'offset': '1h',
+          'sound': 'inherit',
+        },
         'deadlineRevision': 3,
         'ledger': <String, dynamic>{
           'generation': 2,
@@ -143,11 +154,14 @@ void main() {
           'plannedAtZone': 'Asia/Shanghai',
         },
       };
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 2,
-        'tasks': <dynamic>[task],
-        'updatedAt': 1,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 2,
+          'tasks': <dynamic>[task],
+          'updatedAt': 1,
+        }),
+      );
       final todoStore = _newStore(store);
 
       final r = await todoStore.loadState();
@@ -156,8 +170,11 @@ void main() {
       expect(t['dueTime'], '19:00', reason: '**幂等**：v2 字段不因再迁移变形');
       expect((t['reminder']! as Map<String, dynamic>)['mode'], 'offset');
       expect(t['deadlineRevision'], 3, reason: '**迁移不重置版本号**');
-      expect((t['ledger']! as Map<String, dynamic>)['state'], 'scheduled',
-          reason: '**迁移不动已排程状态**（账归 S4）');
+      expect(
+        (t['ledger']! as Map<String, dynamic>)['state'],
+        'scheduled',
+        reason: '**迁移不动已排程状态**（账归 S4）',
+      );
       expect((t['ledger']! as Map<String, dynamic>)['generation'], 2);
     });
 
@@ -174,11 +191,14 @@ void main() {
 
     test('version 3 → badVersion（不猜、不静默当空）', () async {
       final store = FakeRawStore();
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 3,
-        'tasks': <dynamic>[_v1Task('t1')],
-        'updatedAt': 1,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 3,
+          'tasks': <dynamic>[_v1Task('t1')],
+          'updatedAt': 1,
+        }),
+      );
       final todoStore = _newStore(store);
 
       final r = await todoStore.loadState();
@@ -197,11 +217,14 @@ void main() {
         'reminder': <String, dynamic>{'mode': '每周'}, // ⚠️ 集外 mode → null
         'ledger': <String, dynamic>{'state': '未知状态'}, // ⚠️ 集外 state → null
       };
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 2,
-        'tasks': <dynamic>[task],
-        'updatedAt': 1,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 2,
+          'tasks': <dynamic>[task],
+          'updatedAt': 1,
+        }),
+      );
       final todoStore = _newStore(store);
 
       final r = await todoStore.loadState();
@@ -211,17 +234,19 @@ void main() {
       expect(r.tasks.first['ledger'], isNull);
     });
 
-    test('条目级损坏照旧：title 空的条目 → **整个信封 corrupted**（静默丢条目 = 损坏）',
-        () async {
+    test('条目级损坏照旧：title 空的条目 → **整个信封 corrupted**（静默丢条目 = 损坏）', () async {
       final store = FakeRawStore();
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 2,
-        'tasks': <dynamic>[
-          _v1Task('t1'),
-          <String, dynamic>{'id': 't2', 'title': '', 'dueISO': '2030-01-15'},
-        ],
-        'updatedAt': 1,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 2,
+          'tasks': <dynamic>[
+            _v1Task('t1'),
+            <String, dynamic>{'id': 't2', 'title': '', 'dueISO': '2030-01-15'},
+          ],
+          'updatedAt': 1,
+        }),
+      );
       final todoStore = _newStore(store);
 
       final r = await todoStore.loadState();
@@ -235,18 +260,21 @@ void main() {
         'offset': '10m',
         'sound': 'silent',
       };
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 2,
-        'tasks': <dynamic>[
-          <String, dynamic>{
-            ..._v1Task('t1'),
-            'dueTime': '19:00',
-            'reminder': reminder,
-            'deadlineRevision': 2,
-          },
-        ],
-        'updatedAt': 1,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 2,
+          'tasks': <dynamic>[
+            <String, dynamic>{
+              ..._v1Task('t1'),
+              'dueTime': '19:00',
+              'reminder': reminder,
+              'deadlineRevision': 2,
+            },
+          ],
+          'updatedAt': 1,
+        }),
+      );
       final todoStore = _newStore(store);
 
       final mutated = await todoStore.mutate((List<TodoTask> tasks) {
@@ -271,9 +299,14 @@ void main() {
       expect(t['deadlineRevision'], 1);
 
       // 显式改期 → 版本 +1（这是命令层的判断依据：值真的变了）。
-      final rescheduled = todoEditTask(t, <String, dynamic>{'dueISO': '2030-02-20'});
-      expect(rescheduled['deadlineRevision'], 1,
-          reason: '**L1 层不动版本号**（命令层比较前后值后显式 +1）');
+      final rescheduled = todoEditTask(t, <String, dynamic>{
+        'dueISO': '2030-02-20',
+      });
+      expect(
+        rescheduled['deadlineRevision'],
+        1,
+        reason: '**L1 层不动版本号**（命令层比较前后值后显式 +1）',
+      );
     });
 
     test('complete 生成的**下一期** = 新 task、revision 1、无账（PRO-AC-28/57）', () async {
@@ -282,13 +315,20 @@ void main() {
         ..._v1Task('t1', due: '2030-01-05'),
         'repeat': 'weekly',
         'dueTime': '19:00',
-        'reminder': <String, dynamic>{'mode': 'offset', 'offset': '1d', 'sound': 'inherit'},
+        'reminder': <String, dynamic>{
+          'mode': 'offset',
+          'offset': '1d',
+          'sound': 'inherit',
+        },
       };
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 2,
-        'tasks': <dynamic>[repeatTask],
-        'updatedAt': 1,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 2,
+          'tasks': <dynamic>[repeatTask],
+          'updatedAt': 1,
+        }),
+      );
       final todoStore = _newStore(store);
 
       final r = await todoStore.loadState();
@@ -302,19 +342,31 @@ void main() {
       expect(done['ok'], isTrue);
       final generated = done['generated']! as Map<String, dynamic>;
       final migrated = todoMigrateTaskToV2(generated)!;
-      expect(migrated['deadlineRevision'], 1, reason: '下一期 = **新 task、新 revision**');
+      expect(
+        migrated['deadlineRevision'],
+        1,
+        reason: '下一期 = **新 task、新 revision**',
+      );
       expect(migrated['ledger'], isNull, reason: '**独立账**：下一期不继承本期账');
-      expect(migrated['reminder'], isNull,
-          reason: '**不继承本期单条覆盖**（§15.2 候选：下一条按届时全局默认派生，由命令层落）；**不继承账**');
+      expect(
+        migrated['reminder'],
+        isNull,
+        reason: '**不继承本期单条覆盖**（§15.2 候选：下一条按届时全局默认派生，由命令层落）；**不继承账**',
+      );
       expect(migrated['id'] != 't1', isTrue);
     });
   });
 
   group('M7 迁移后编辑资格（编辑按当前时间重算，不追历史）', () {
-    test('迁移记录配置提醒后：基础点已过 → unplanned（不追发）；未来 → scheduled',
-        () async {
+    test('迁移记录配置提醒后：基础点已过 → unplanned（不追发）；未来 → scheduled', () async {
       const zone = FixedOffsetZone(offsetMinutes: 8 * 60);
-      final now = DateTime.utc(2026, 11, 26, 2, 0).millisecondsSinceEpoch; // 本地 10:00
+      final now = DateTime.utc(
+        2026,
+        11,
+        26,
+        2,
+        0,
+      ).millisecondsSinceEpoch; // 本地 10:00
 
       // PRO-AC-21：现在 10:00，新建明天日期-only 任务，默认提醒 → 基础点今天 07:00 已过。
       final pastPlan = planTodoReminder(
@@ -327,7 +379,11 @@ void main() {
         nowMs: now,
       );
       expect(pastPlan.state, 'unplanned', reason: '**过点不排、不补发**（U9）');
-      expect(pastPlan.basePointEpoch, isNotNull, reason: '计划点仍算得出（D-1 07:00），只是不排');
+      expect(
+        pastPlan.basePointEpoch,
+        isNotNull,
+        reason: '计划点仍算得出（D-1 07:00），只是不排',
+      );
 
       // 基础点未来（2026-12-26 07:00 本地）→ 落免打扰窗（22:00–08:00）→
       // **deferred + 顺延目标 08:05**（这正是 PRO-AC-16 的确定性结论：
@@ -343,8 +399,11 @@ void main() {
       );
       expect(futurePlan.state, 'deferred');
       expect(futurePlan.basePointEpoch!, greaterThan(now));
-      expect(futurePlan.deferredToEpoch!, greaterThan(futurePlan.basePointEpoch!),
-          reason: '顺延目标 = 随后 08:05（晚于基础点 07:00）');
+      expect(
+        futurePlan.deferredToEpoch!,
+        greaterThan(futurePlan.basePointEpoch!),
+        reason: '顺延目标 = 随后 08:05（晚于基础点 07:00）',
+      );
     });
   });
 }

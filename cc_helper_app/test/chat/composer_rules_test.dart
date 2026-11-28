@@ -24,9 +24,18 @@ void main() {
     });
 
     test('纯空白不可发送（CHAT-AC-03）', () {
-      expect(evaluateComposer(text: '   ', voiceAvailable: false).canSend, isFalse);
-      expect(evaluateComposer(text: '\n\t ', voiceAvailable: false).canSend, isFalse);
-      expect(evaluateComposer(text: '　', voiceAvailable: false).canSend, isFalse);
+      expect(
+        evaluateComposer(text: '   ', voiceAvailable: false).canSend,
+        isFalse,
+      );
+      expect(
+        evaluateComposer(text: '\n\t ', voiceAvailable: false).canSend,
+        isFalse,
+      );
+      expect(
+        evaluateComposer(text: '　', voiceAvailable: false).canSend,
+        isFalse,
+      );
     });
 
     test('有内容可发送', () {
@@ -36,9 +45,18 @@ void main() {
     });
 
     test('计数阈值：>1800 才显示计数', () {
-      expect(evaluateComposer(text: 'a' * 1800, voiceAvailable: false).showCounter, isFalse);
-      expect(evaluateComposer(text: 'a' * 1801, voiceAvailable: false).showCounter, isTrue);
-      expect(evaluateComposer(text: 'a' * 1801, voiceAvailable: false).counterText, '1801/2000');
+      expect(
+        evaluateComposer(text: 'a' * 1800, voiceAvailable: false).showCounter,
+        isFalse,
+      );
+      expect(
+        evaluateComposer(text: 'a' * 1801, voiceAvailable: false).showCounter,
+        isTrue,
+      );
+      expect(
+        evaluateComposer(text: 'a' * 1801, voiceAvailable: false).counterText,
+        '1801/2000',
+      );
     });
 
     test('恰好 2000 字可发送', () {
@@ -63,8 +81,14 @@ void main() {
     });
 
     test('语音入口：可用性由调用方给出（批 5 起接互斥状态机）', () {
-      expect(evaluateComposer(text: 'x', voiceAvailable: false).voiceEnabled, isFalse);
-      expect(evaluateComposer(text: 'x', voiceAvailable: true).voiceEnabled, isTrue);
+      expect(
+        evaluateComposer(text: 'x', voiceAvailable: false).voiceEnabled,
+        isFalse,
+      );
+      expect(
+        evaluateComposer(text: 'x', voiceAvailable: true).voiceEnabled,
+        isTrue,
+      );
     });
   });
 
@@ -136,7 +160,8 @@ void main() {
       for (final current in DraftOrigin.values) {
         for (final text in texts) {
           final value = text ?? '';
-          final key = '${current.name}|${value.isEmpty ? '空' : (value.trim().isEmpty ? '空白' : '有字')}';
+          final key =
+              '${current.name}|${value.isEmpty ? '空' : (value.trim().isEmpty ? '空白' : '有字')}';
           expect(
             resolveDraftOrigin(text: value, current: current),
             expected[key],
@@ -166,36 +191,157 @@ void main() {
     ///     ③ 权限被拒 → permissionDenied（CHAT-AC-27）
     ///     ④ 手打文本 → handTyped（AD-012 ⑬ 规则①）
     ///     ⑤ 其余（语音稿 / 空）→ none（AD-012 ⑬ 规则②：语音稿可重说）
-    final expectations = <(AgentAvailability, DraftOrigin, bool, VoiceBlockReason)>[
-      // ── normal（有 key + 网络可用）──
-      (AgentAvailability.normal, DraftOrigin.none, false, VoiceBlockReason.none),
-      (AgentAvailability.normal, DraftOrigin.none, true, VoiceBlockReason.permissionDenied),
-      (AgentAvailability.normal, DraftOrigin.handTyped, false, VoiceBlockReason.handTyped),
-      (AgentAvailability.normal, DraftOrigin.handTyped, true, VoiceBlockReason.permissionDenied),
-      (AgentAvailability.normal, DraftOrigin.voice, false, VoiceBlockReason.none),
-      (AgentAvailability.normal, DraftOrigin.voice, true, VoiceBlockReason.permissionDenied),
-      // ── noKey（① 最优先：手打/权限/语音稿一律 noKey）──
-      (AgentAvailability.noKey, DraftOrigin.none, false, VoiceBlockReason.noKey),
-      (AgentAvailability.noKey, DraftOrigin.none, true, VoiceBlockReason.noKey),
-      (AgentAvailability.noKey, DraftOrigin.handTyped, false, VoiceBlockReason.noKey),
-      (AgentAvailability.noKey, DraftOrigin.handTyped, true, VoiceBlockReason.noKey),
-      (AgentAvailability.noKey, DraftOrigin.voice, false, VoiceBlockReason.noKey),
-      (AgentAvailability.noKey, DraftOrigin.voice, true, VoiceBlockReason.noKey),
-      // ── offline（② 次之）──
-      (AgentAvailability.offline, DraftOrigin.none, false, VoiceBlockReason.offline),
-      (AgentAvailability.offline, DraftOrigin.none, true, VoiceBlockReason.offline),
-      (AgentAvailability.offline, DraftOrigin.handTyped, false, VoiceBlockReason.offline),
-      (AgentAvailability.offline, DraftOrigin.handTyped, true, VoiceBlockReason.offline),
-      (AgentAvailability.offline, DraftOrigin.voice, false, VoiceBlockReason.offline),
-      (AgentAvailability.offline, DraftOrigin.voice, true, VoiceBlockReason.offline),
-      // ── llmDegraded（有 key + 网络可达 → 依赖口径满足 → 与 normal 同档）──
-      (AgentAvailability.llmDegraded, DraftOrigin.none, false, VoiceBlockReason.none),
-      (AgentAvailability.llmDegraded, DraftOrigin.none, true, VoiceBlockReason.permissionDenied),
-      (AgentAvailability.llmDegraded, DraftOrigin.handTyped, false, VoiceBlockReason.handTyped),
-      (AgentAvailability.llmDegraded, DraftOrigin.handTyped, true, VoiceBlockReason.permissionDenied),
-      (AgentAvailability.llmDegraded, DraftOrigin.voice, false, VoiceBlockReason.none),
-      (AgentAvailability.llmDegraded, DraftOrigin.voice, true, VoiceBlockReason.permissionDenied),
-    ];
+    final expectations =
+        <(AgentAvailability, DraftOrigin, bool, VoiceBlockReason)>[
+          // ── normal（有 key + 网络可用）──
+          (
+            AgentAvailability.normal,
+            DraftOrigin.none,
+            false,
+            VoiceBlockReason.none,
+          ),
+          (
+            AgentAvailability.normal,
+            DraftOrigin.none,
+            true,
+            VoiceBlockReason.permissionDenied,
+          ),
+          (
+            AgentAvailability.normal,
+            DraftOrigin.handTyped,
+            false,
+            VoiceBlockReason.handTyped,
+          ),
+          (
+            AgentAvailability.normal,
+            DraftOrigin.handTyped,
+            true,
+            VoiceBlockReason.permissionDenied,
+          ),
+          (
+            AgentAvailability.normal,
+            DraftOrigin.voice,
+            false,
+            VoiceBlockReason.none,
+          ),
+          (
+            AgentAvailability.normal,
+            DraftOrigin.voice,
+            true,
+            VoiceBlockReason.permissionDenied,
+          ),
+          // ── noKey（① 最优先：手打/权限/语音稿一律 noKey）──
+          (
+            AgentAvailability.noKey,
+            DraftOrigin.none,
+            false,
+            VoiceBlockReason.noKey,
+          ),
+          (
+            AgentAvailability.noKey,
+            DraftOrigin.none,
+            true,
+            VoiceBlockReason.noKey,
+          ),
+          (
+            AgentAvailability.noKey,
+            DraftOrigin.handTyped,
+            false,
+            VoiceBlockReason.noKey,
+          ),
+          (
+            AgentAvailability.noKey,
+            DraftOrigin.handTyped,
+            true,
+            VoiceBlockReason.noKey,
+          ),
+          (
+            AgentAvailability.noKey,
+            DraftOrigin.voice,
+            false,
+            VoiceBlockReason.noKey,
+          ),
+          (
+            AgentAvailability.noKey,
+            DraftOrigin.voice,
+            true,
+            VoiceBlockReason.noKey,
+          ),
+          // ── offline（② 次之）──
+          (
+            AgentAvailability.offline,
+            DraftOrigin.none,
+            false,
+            VoiceBlockReason.offline,
+          ),
+          (
+            AgentAvailability.offline,
+            DraftOrigin.none,
+            true,
+            VoiceBlockReason.offline,
+          ),
+          (
+            AgentAvailability.offline,
+            DraftOrigin.handTyped,
+            false,
+            VoiceBlockReason.offline,
+          ),
+          (
+            AgentAvailability.offline,
+            DraftOrigin.handTyped,
+            true,
+            VoiceBlockReason.offline,
+          ),
+          (
+            AgentAvailability.offline,
+            DraftOrigin.voice,
+            false,
+            VoiceBlockReason.offline,
+          ),
+          (
+            AgentAvailability.offline,
+            DraftOrigin.voice,
+            true,
+            VoiceBlockReason.offline,
+          ),
+          // ── llmDegraded（有 key + 网络可达 → 依赖口径满足 → 与 normal 同档）──
+          (
+            AgentAvailability.llmDegraded,
+            DraftOrigin.none,
+            false,
+            VoiceBlockReason.none,
+          ),
+          (
+            AgentAvailability.llmDegraded,
+            DraftOrigin.none,
+            true,
+            VoiceBlockReason.permissionDenied,
+          ),
+          (
+            AgentAvailability.llmDegraded,
+            DraftOrigin.handTyped,
+            false,
+            VoiceBlockReason.handTyped,
+          ),
+          (
+            AgentAvailability.llmDegraded,
+            DraftOrigin.handTyped,
+            true,
+            VoiceBlockReason.permissionDenied,
+          ),
+          (
+            AgentAvailability.llmDegraded,
+            DraftOrigin.voice,
+            false,
+            VoiceBlockReason.none,
+          ),
+          (
+            AgentAvailability.llmDegraded,
+            DraftOrigin.voice,
+            true,
+            VoiceBlockReason.permissionDenied,
+          ),
+        ];
 
     test('24 组期望表逐条断言（期望值**手写**，非实现回显）', () {
       expect(expectations.length, 24, reason: '4 可用性 × 3 来源 × 2 权限');

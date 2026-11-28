@@ -6,6 +6,7 @@
 // ============================================================================
 
 import 'dart:async';
+
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/core_logic/weight/weight.dart';
 
@@ -57,7 +58,10 @@ Map<String, GoldenRunner> weightRunners() {
   map['isRealDate'] = (input) {
     final l = _list(input);
     return weightIsRealDate(
-        (l[0] as num).toInt(), (l[1] as num).toInt(), (l[2] as num).toInt());
+      (l[0] as num).toInt(),
+      (l[1] as num).toInt(),
+      (l[2] as num).toInt(),
+    );
   };
 
   map['validateDate'] = (input) {
@@ -82,7 +86,10 @@ Map<String, GoldenRunner> weightRunners() {
 
   map['editRecord'] = (input) {
     final m = _map(input);
-    return weightEditRecord(_map(m['rec']), m['changes'] == null ? null : _map(m['changes']));
+    return weightEditRecord(
+      _map(m['rec']),
+      m['changes'] == null ? null : _map(m['changes']),
+    );
   };
 
   map['validateTarget'] = (input) => weightValidateTarget(input);
@@ -90,7 +97,9 @@ Map<String, GoldenRunner> weightRunners() {
   map['validateHeight'] = (input) => weightValidateHeight(input);
 
   map['canonicalOrder'] = (input) =>
-      weightCanonicalOrder(input).map((Map<String, dynamic> r) => r['id']).toList();
+      weightCanonicalOrder(input)
+          .map((Map<String, dynamic> r) => r['id'])
+          .toList();
 
   map['listOrder'] = (input) =>
       weightListOrder(input).map((Map<String, dynamic> r) => r['id']).toList();
@@ -98,13 +107,15 @@ Map<String, GoldenRunner> weightRunners() {
   map['groupByDate'] = (input) {
     final m = _map(input);
     return weightGroupByDate(m['records'], '2026-11-22')
-        .map((Map<String, dynamic> g) => <String, dynamic>{
-              'date': g['date'],
-              'key': g['key'],
-              'items': (g['items'] as List)
-                  .map((dynamic i) => (i as Map<String, dynamic>)['id'])
-                  .toList(),
-            })
+        .map(
+          (Map<String, dynamic> g) => <String, dynamic>{
+            'date': g['date'],
+            'key': g['key'],
+            'items': (g['items'] as List)
+                .map((dynamic i) => (i as Map<String, dynamic>)['id'])
+                .toList(),
+          },
+        )
         .toList();
   };
 
@@ -137,9 +148,11 @@ Map<String, GoldenRunner> weightRunners() {
   map['inRange'] = (input) {
     final m = _map(input);
     final d = m['days'] == null ? null : (m['days'] as num).toInt();
-    return weightInRange(m['records'], d, '2026-11-22')
-        .map((Map<String, dynamic> r) => r['id'])
-        .toList();
+    return weightInRange(
+      m['records'],
+      d,
+      '2026-11-22',
+    ).map((Map<String, dynamic> r) => r['id']).toList();
   };
 
   map['rangeChange'] = (input) {
@@ -195,7 +208,8 @@ Map<String, GoldenRunner> weightRunners() {
 
   map['normalizeVoiceUnit'] = (input) => weightNormalizeVoiceUnit(input);
 
-  map['extractWeightRelativeToken'] = (input) => weightExtractRelativeToken(input);
+  map['extractWeightRelativeToken'] = (input) =>
+      weightExtractRelativeToken(input);
 
   map['extractWeightISODate'] = (input) =>
       weightExtractIsoDate(input, '2026-11-22');

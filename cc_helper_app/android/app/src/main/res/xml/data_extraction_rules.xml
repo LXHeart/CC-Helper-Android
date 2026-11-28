@@ -31,7 +31,7 @@
   ============================================================================
 -->
 <data-extraction-rules>
-    <!-- 云备份：排除三个敏感文件（密钥 · 旧名密钥残留 · 清空 journal），业务信封数据保留备份 -->
+    <!-- 云备份：排除敏感文件（密钥 · 旧名密钥残留 · 清空 journal · 两者明文 tmp），业务信封数据保留备份 -->
     <cloud-backup>
         <!-- ① 当前键名的密钥文件（AI key 单文件） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json" />
@@ -39,9 +39,13 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
         <!-- ③ 清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
+        <!-- ④⑤ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp
+             （写 = 先落 <key>.json.tmp 再 rename，采样窗口里 tmp 是明文 → 同口径排除） -->
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
     </cloud-backup>
 
-    <!-- 设备到设备迁移：同口径（三名齐全），排除三个敏感文件 -->
+    <!-- 设备到设备迁移：同口径（五名齐全），排除敏感文件 -->
     <device-transfer>
         <!-- ① 当前键名的密钥文件 -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json" />
@@ -49,5 +53,8 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
         <!-- ③ 清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
+        <!-- ④⑤ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp -->
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
     </device-transfer>
 </data-extraction-rules>

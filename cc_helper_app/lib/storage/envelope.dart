@@ -36,7 +36,11 @@ enum EntrySource {
 /// 免打扰窗口（22:00–08:00，应用内判定，不依赖系统 DND）。
 class DndWindow {
   /// 构造免打扰窗口。
-  const DndWindow({required this.enabled, required this.startMinute, required this.endMinute});
+  const DndWindow({
+    required this.enabled,
+    required this.startMinute,
+    required this.endMinute,
+  });
 
   /// 是否启用免打扰。
   final bool enabled;
@@ -207,7 +211,11 @@ class MainEnvelope {
 /// 待办信封（存储键 `shelf-life-manager-v1_todo`）。
 class TodoEnvelope {
   /// 构造待办信封。
-  const TodoEnvelope({required this.version, required this.tasks, required this.updatedAt});
+  const TodoEnvelope({
+    required this.version,
+    required this.tasks,
+    required this.updatedAt,
+  });
 
   /// 信封结构版本（当前 **1**）。
   final int version;
@@ -319,7 +327,11 @@ class StorageKeys {
 /// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。
 class NotesEnvelope {
   /// 构造笔记信封。
-  const NotesEnvelope({required this.version, required this.notes, required this.updatedAt});
+  const NotesEnvelope({
+    required this.version,
+    required this.notes,
+    required this.updatedAt,
+  });
 
   /// 信封结构版本（当前 **1**）。
   final int version;
@@ -363,26 +375,26 @@ class Note {
 
   /// 存储形态（与信封 JSON 同构）。
   Map<String, dynamic> toMap() => <String, dynamic>{
-        'id': id,
-        'title': title,
-        'body': body,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-        'source': source,
-      };
+    'id': id,
+    'title': title,
+    'body': body,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'source': source,
+  };
 
   /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空正文的条目按损坏算，
   ///   「静默丢条目 = 损坏」纪律同 [TodoStore]）。
   static Note fromMap(Map<String, dynamic> map) => Note(
-        id: map['id'] as String? ?? '',
-        title: map['title'] is String && (map['title'] as String).isNotEmpty
-            ? map['title'] as String
-            : null,
-        body: map['body'] as String? ?? '',
-        createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
-        updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
-        source: map['source'] as String? ?? 'manual',
-      );
+    id: map['id'] as String? ?? '',
+    title: map['title'] is String && (map['title'] as String).isNotEmpty
+        ? map['title'] as String
+        : null,
+    body: map['body'] as String? ?? '',
+    createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
+    updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+    source: map['source'] as String? ?? 'manual',
+  );
 }
 
 /// 习惯信封（独立键 [StorageKeys.habits]；版本 1，§2.1）。
@@ -414,7 +426,11 @@ class HabitsEnvelope {
 /// 一个习惯（每日目标；§2.1）。
 class Habit {
   /// 构造习惯。
-  const Habit({required this.id, required this.name, required this.createdAtLocalDay});
+  const Habit({
+    required this.id,
+    required this.name,
+    required this.createdAtLocalDay,
+  });
 
   /// 习惯 id。
   final String id;
@@ -427,23 +443,27 @@ class Habit {
 
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
-        'id': id,
-        'name': name,
-        'createdAtLocalDay': createdAtLocalDay,
-      };
+    'id': id,
+    'name': name,
+    'createdAtLocalDay': createdAtLocalDay,
+  };
 
   /// 存储形态 → 模型。
   static Habit fromMap(Map<String, dynamic> map) => Habit(
-        id: map['id'] as String? ?? '',
-        name: map['name'] as String? ?? '',
-        createdAtLocalDay: map['createdAtLocalDay'] as String? ?? '',
-      );
+    id: map['id'] as String? ?? '',
+    name: map['name'] as String? ?? '',
+    createdAtLocalDay: map['createdAtLocalDay'] as String? ?? '',
+  );
 }
 
 /// 一次打卡（`(habitId, dateKey)` 唯一；dateKey = 提交时设备本地日，§2.1）。
 class CheckIn {
   /// 构造打卡记录。
-  const CheckIn({required this.habitId, required this.dateKey, required this.updatedAt});
+  const CheckIn({
+    required this.habitId,
+    required this.dateKey,
+    required this.updatedAt,
+  });
 
   /// 习惯 id。
   final String habitId;
@@ -456,15 +476,15 @@ class CheckIn {
 
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
-        'habitId': habitId,
-        'dateKey': dateKey,
-        'updatedAt': updatedAt,
-      };
+    'habitId': habitId,
+    'dateKey': dateKey,
+    'updatedAt': updatedAt,
+  };
 
   /// 存储形态 → 模型。
   static CheckIn fromMap(Map<String, dynamic> map) => CheckIn(
-        habitId: map['habitId'] as String? ?? '',
-        dateKey: map['dateKey'] as String? ?? '',
-        updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
-      );
+    habitId: map['habitId'] as String? ?? '',
+    dateKey: map['dateKey'] as String? ?? '',
+    updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+  );
 }

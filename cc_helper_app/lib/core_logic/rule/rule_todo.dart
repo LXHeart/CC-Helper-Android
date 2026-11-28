@@ -210,7 +210,14 @@ const List<Map<String, String>> kRepeatWords = <Map<String, String>>[
 const List<String> kWdChars = <String>['一', '二', '三', '四', '五', '六', '日'];
 
 /// 时间词（**剥掉时刻，标题里不留「下午三点」**）。
-const List<String> kTimeWords = <String>[kAm, kPm, kNight, kMorning, kNoon, kDawn];
+const List<String> kTimeWords = <String>[
+  kAm,
+  kPm,
+  kNight,
+  kMorning,
+  kNoon,
+  kDawn,
+];
 
 /// 中文数字（**只用于时刻**）：一…十。
 const List<String> kCnNumChars = <String>[
@@ -252,7 +259,8 @@ const String kCurrentDateLabel = '当前日期：';
 /// 待办的抽取提示词（模块 PRD §5.3 / §6.2 / F-06）。
 ///
 /// ⚠️ **只输出 JSON**；**相对日期原样返回**；**抽不到就留空**。
-const String todoAiExtractPrompt = '你从一段中文口语里抽取待办信息。只输出一个 JSON 对象，'
+const String todoAiExtractPrompt =
+    '你从一段中文口语里抽取待办信息。只输出一个 JSON 对象，'
     '不要解释、不要 Markdown 代码块。'
     '字段：title(要做的事，只保留事情本身，去掉日期、时刻和重复的说法)、'
     'dueDate(到期日：明确说出的日期写成 YYYY-MM-DD；相对日期原样写出听到的词，'
@@ -459,7 +467,9 @@ Map<String, dynamic>? _todoAiMatchRelative(Object? text) {
   });
   final hit = decorated.first;
   // 「周五**前**」「明天之前」→ 尾巴上的时间修饰词**跟着日期一起走**（标题里不留）。
-  final after = s.substring((hit['index']! as int) + (hit['phrase']! as String).length);
+  final after = s.substring(
+    (hit['index']! as int) + (hit['phrase']! as String).length,
+  );
   if (after.startsWith(kBeforeLong)) {
     hit['trail'] = kBeforeLong;
   } else if (after.startsWith(kBeforeLong2)) {
@@ -488,7 +498,10 @@ Map<String, dynamic> todoAiScanRepeat(Object? text) {
   for (final item in kRepeatWords) {
     final i = s.indexOf(item['phrase']!);
     if (i >= 0) {
-      return <String, dynamic>{'repeat': item['repeat'], 'phrase': item['phrase']};
+      return <String, dynamic>{
+        'repeat': item['repeat'],
+        'phrase': item['phrase'],
+      };
     }
   }
   return <String, dynamic>{'repeat': '', 'phrase': ''};
@@ -532,7 +545,13 @@ Map<String, dynamic>? _todoAiToObject(Object? raw) {
 
 /// 模型给的到期日：可能相对、可能 ISO、可能「M月D日」。
 String _todoAiReadDueField(Map<String, dynamic> obj) {
-  final cand = <Object?>[obj['dueDate'], obj['due'], obj['dueISO'], obj['date'], obj['when']];
+  final cand = <Object?>[
+    obj['dueDate'],
+    obj['due'],
+    obj['dueISO'],
+    obj['date'],
+    obj['when'],
+  ];
   for (final c in cand) {
     if (c is String && c.trim().isNotEmpty) return c.trim();
   }
@@ -585,35 +604,55 @@ Map<String, dynamic> todoAiParseExtract(
     relDate = scanned;
     dueISO = todoAiResolveRelativeDate(scanned, todayIso);
     if (dueISO.isEmpty) {
-      reasons.add(<String, String>{'field': 'dueISO', 'code': 'date_unresolved'});
+      reasons.add(<String, String>{
+        'field': 'dueISO',
+        'code': 'date_unresolved',
+      });
     }
   } else if (rawDue.isNotEmpty) {
     if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(rawDue)) {
       if (todoIsRealDate(rawDue)) {
         dueISO = rawDue;
       } else {
-        reasons.add(<String, String>{'field': 'dueISO', 'code': 'date_invalid'});
+        reasons.add(<String, String>{
+          'field': 'dueISO',
+          'code': 'date_invalid',
+        });
       }
     } else if (todoAiResolveRelativeDate(rawDue, todayIso).isNotEmpty ||
         todoAiScanRelativeDate(rawDue).isNotEmpty) {
       relDate = rawDue;
       dueISO = todoAiResolveRelativeDate(rawDue, todayIso);
       if (dueISO.isEmpty) {
-        reasons.add(<String, String>{'field': 'dueISO', 'code': 'date_unresolved'});
+        reasons.add(<String, String>{
+          'field': 'dueISO',
+          'code': 'date_unresolved',
+        });
       }
     } else {
       // 「10月26日」这种（**缺年份** → 用今天的年份补**，认不出就留空**）
-      final md = RegExp('^([0-9]{1,2})$kYue([0-9]{1,2})$kRi\$').firstMatch(rawDue);
+      final md = RegExp('^([0-9]{1,2})$kYue([0-9]{1,2})$kRi\$')
+          .firstMatch(rawDue);
       if (md != null && todoIsRealDate(todayIso)) {
         final y = todoParseIsoParts(todayIso)!['y']!;
-        final cand = todoFmtIso(y, int.parse(md.group(1)!), int.parse(md.group(2)!));
+        final cand = todoFmtIso(
+          y,
+          int.parse(md.group(1)!),
+          int.parse(md.group(2)!),
+        );
         if (todoIsRealDate(cand)) {
           dueISO = cand;
         } else {
-          reasons.add(<String, String>{'field': 'dueISO', 'code': 'date_invalid'});
+          reasons.add(<String, String>{
+            'field': 'dueISO',
+            'code': 'date_invalid',
+          });
         }
       } else {
-        reasons.add(<String, String>{'field': 'dueISO', 'code': 'date_invalid'});
+        reasons.add(<String, String>{
+          'field': 'dueISO',
+          'code': 'date_invalid',
+        });
       }
     }
   }
@@ -631,7 +670,10 @@ Map<String, dynamic> todoAiParseExtract(
         low == 'yearly') {
       repeat = low;
     } else {
-      reasons.add(<String, String>{'field': 'repeat', 'code': 'repeat_invalid'});
+      reasons.add(<String, String>{
+        'field': 'repeat',
+        'code': 'repeat_invalid',
+      });
     }
   }
   // —— 备注 ——
@@ -725,12 +767,17 @@ Map<String, dynamic> todoAiRuleFallback(Object? text, Object? todayIso) {
   s = _todoAiStripFillers(s);
   // 截到第一个逗号 / 顿号（口播里后半句多半是补充说明）
   final cut = s.split(kDun).first;
-  final title = _todoAiTidy(cut.split(kComma1).first.split(',').first.split(kPeriod).first);
+  final title = _todoAiTidy(
+    cut.split(kComma1).first.split(',').first.split(kPeriod).first,
+  );
   var dueISO = '';
   if (rel != null) {
     dueISO = todoAiResolveRelativeDate(rel['phrase'], todayIso);
     if (dueISO.isEmpty) {
-      reasons.add(<String, String>{'field': 'dueISO', 'code': 'date_unresolved'});
+      reasons.add(<String, String>{
+        'field': 'dueISO',
+        'code': 'date_unresolved',
+      });
     }
   }
   if (title.isEmpty) {

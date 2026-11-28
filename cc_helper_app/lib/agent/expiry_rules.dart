@@ -14,8 +14,15 @@
 //
 // ⚠️ **过渡期声明**：L1 实例的 `core_logic/core/core.dart`（`core.js` 移植 +
 //   金样本对照）就绪后，本文件由其替换；口径以金样本为准，不一致即移植缺陷。
+//
+// 【批 10 收尾 · 判据同源（S10-4 发现）】
+//   · 开封组单位**不再按录入原值加年**：存量 `openUnit:'y'` 按「月」解释
+//     （与引擎 `coreOpenExpiryOf` 同源，见 `core_logic/expiry/expiry_guard.dart`）；
+//   · `statusOf` 补**年份上界**：到期日年份 >9999 → `invalid`（同源判据）——
+//     此前只有工具层 `guardedStatusOf` 判，统计 / 列表走本层 → 两套口径。
 // ============================================================================
 
+import '../core_logic/expiry/expiry_guard.dart';
 import 'date_utils.dart';
 import 'domain_models.dart';
 
@@ -40,13 +47,22 @@ String? effectiveExpiryDate(ExpiryRecord record) {
   if (record.productionDate != null && record.shelfLifeValue != null) {
     final base = parseIsoDate(record.productionDate);
     if (base != null) {
-      candidates.add(addShelfLife(base, record.shelfLifeValue!, record.shelfLifeUnit ?? 'd'));
+      candidates.add(
+        addShelfLife(base, record.shelfLifeValue!, record.shelfLifeUnit ?? 'd'),
+      );
     }
   }
   if (record.openDate != null && record.openLifeValue != null) {
     final base = parseIsoDate(record.openDate);
     if (base != null) {
-      candidates.add(addShelfLife(base, record.openLifeValue!, record.openLifeUnit ?? 'd'));
+      // ⚠️ 批 10 收尾：开封组单位走**同源收敛**（存量 'y' 按月，引擎口径）。
+      candidates.add(
+        addShelfLife(
+          base,
+          record.openLifeValue!,
+          normalizeOpenLifeUnit(record.openLifeUnit),
+        ),
+      );
     }
   }
   final direct = parseIsoDate(record.directExpiryDate);
@@ -80,10 +96,16 @@ String? expirySource(ExpiryRecord record) {
 
 /// 生产组到期日。
 DateTime? _shelfDate(ExpiryRecord record) {
-  if (record.productionDate == null || record.shelfLifeValue == null) return null;
+  if (record.productionDate == null || record.shelfLifeValue == null) {
+    return null;
+  }
   final base = parseIsoDate(record.productionDate);
   if (base == null) return null;
-  return addShelfLife(base, record.shelfLifeValue!, record.shelfLifeUnit ?? 'd');
+  return addShelfLife(
+    base,
+    record.shelfLifeValue!,
+    record.shelfLifeUnit ?? 'd',
+  );
 }
 
 /// 开封组到期日。
@@ -91,7 +113,12 @@ DateTime? _openDate(ExpiryRecord record) {
   if (record.openDate == null || record.openLifeValue == null) return null;
   final base = parseIsoDate(record.openDate);
   if (base == null) return null;
-  return addShelfLife(base, record.openLifeValue!, record.openLifeUnit ?? 'd');
+  // ⚠️ 批 10 收尾：单位走同源收敛（存量 'y' 按月解释，与 `effectiveExpiryDate` 一致）。
+  return addShelfLife(
+    base,
+    record.openLifeValue!,
+    normalizeOpenLifeUnit(record.openLifeUnit),
+  );
 }
 
 /// 剩余天数（无有效到期日 → 0）。
@@ -104,8 +131,14 @@ int remainingDaysOf(ExpiryRecord record, DateTime today) {
 }
 
 /// 状态判定（阈值来自设置）。
+///
+/// ⚠️ 批 10 收尾：**年份上界判据同源**——到期日年份 >9999 → `invalid`
+///   （agent-tools §3 / `core_logic/expiry/expiry_guard.dart`）。此前只有
+///   工具层 `guardedStatusOf` 判，列表 / 统计走本层 → 同一条记录两套口径。
 ExpiryStatus statusOf(ExpiryRecord record, DateTime today, int thresholdDays) {
-  if (effectiveExpiryDate(record) == null) return ExpiryStatus.invalid;
+  final expiryDate = effectiveExpiryDate(record);
+  if (expiryDate == null) return ExpiryStatus.invalid;
+  if (expiryDateYearOutOfRange(expiryDate)) return ExpiryStatus.invalid;
   final days = remainingDaysOf(record, today);
   if (days < 0) return ExpiryStatus.expired;
   if (days <= thresholdDays) return ExpiryStatus.expiring;

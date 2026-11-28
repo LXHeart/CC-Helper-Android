@@ -6,6 +6,7 @@
 // ============================================================================
 
 import 'dart:async';
+
 import 'package:cc_helper_app/core_logic/rule/rule_ledger.dart';
 
 /// 金样本路由体（**同步或异步皆可**；消费方统一 `await`）。
@@ -26,7 +27,8 @@ const String _today = '2026-11-22';
 Map<String, GoldenRunner> ruleRunners() {
   final map = <String, GoldenRunner>{};
 
-  map['toHalfWidth'] = (input) => ruleLedgerToHalfWidth(input?.toString() ?? '');
+  map['toHalfWidth'] = (input) =>
+      ruleLedgerToHalfWidth(input?.toString() ?? '');
 
   map['cleanAmountText'] = (input) => ruleLedgerCleanAmountText(input);
 
@@ -51,7 +53,10 @@ Map<String, GoldenRunner> ruleRunners() {
 
   map['normalizeISODate'] = (input) {
     final l = _list(input);
-    return ruleLedgerNormalizeIsoDate(l[0], l.length > 1 ? l[1]?.toString() : null);
+    return ruleLedgerNormalizeIsoDate(
+      l[0],
+      l.length > 1 ? l[1]?.toString() : null,
+    );
   };
 
   map['findISODateInText'] = (input) {
@@ -94,7 +99,8 @@ Map<String, GoldenRunner> ruleRunners() {
 
   map['matchIncome'] = (input) => ruleLedgerMatchIncome(input);
 
-  map['stripNotePunct'] = (input) => ruleLedgerStripNotePunct(input?.toString() ?? '');
+  map['stripNotePunct'] = (input) =>
+      ruleLedgerStripNotePunct(input?.toString() ?? '');
 
   map['fallbackNote'] = (input) {
     final l = _list(input);
@@ -112,7 +118,11 @@ Map<String, GoldenRunner> ruleRunners() {
 
   map['parseImageExtract'] = (input) {
     final l = _list(input);
-    return ruleLedgerParseImageExtract(l[0], _today, l.length > 2 ? l[2] : null);
+    return ruleLedgerParseImageExtract(
+      l[0],
+      _today,
+      l.length > 2 ? l[2] : null,
+    );
   };
 
   map['ruleFallback'] = (input) {

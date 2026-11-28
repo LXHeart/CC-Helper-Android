@@ -79,15 +79,10 @@ void main() {
       controller.send('记一笔午餐 35');
       await settle();
 
-      expect(
-        llm.callCount,
-        1,
-        reason: 'D-B5-03：会话内配 key 后首条发送必须走 LLM 路径',
-      );
+      expect(llm.callCount, 1, reason: 'D-B5-03：会话内配 key 后首条发送必须走 LLM 路径');
     });
 
-    test('TC-B5-103 症状三联：配 key + 断网 → 失败标记 + 降级前缀 + offline',
-        () async {
+    test('TC-B5-103 症状三联：配 key + 断网 → 失败标记 + 降级前缀 + offline', () async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           <LlmEvent>[const Fail(LlmError.network)],
@@ -120,11 +115,7 @@ void main() {
           .where((ChatEntry e) => e.role == ChatRole.agent)
           .map((ChatEntry e) => e.text)
           .join(' | ');
-      expect(
-        replies,
-        contains('连接不上服务'),
-        reason: '降级兜底必须带前缀（否则用户以为走了正常路径）',
-      );
+      expect(replies, contains('连接不上服务'), reason: '降级兜底必须带前缀（否则用户以为走了正常路径）');
       // ③ offline 触发 → 语音钮置灰（CHAT-AC-26）。
       expect(
         container.read(connectivityProvider),
@@ -152,11 +143,7 @@ void main() {
       controller.send('记一笔午餐 35');
       await settle();
 
-      expect(
-        llm.callCount,
-        0,
-        reason: 'DoD 98：未配 key 不发任何请求（修复不得破坏这条）',
-      );
+      expect(llm.callCount, 0, reason: 'DoD 98：未配 key 不发任何请求（修复不得破坏这条）');
       // 规则路径照旧接管（本地规则模式出结果卡片）。
       final entries = container.read(chatControllerProvider).entries;
       expect(
@@ -196,11 +183,7 @@ void main() {
       controller.send('记一笔午餐 35');
       await settle();
 
-      expect(
-        llm.callCount,
-        0,
-        reason: '清 key 后不得再尝试 LLM（对称缺陷一并闭合）',
-      );
+      expect(llm.callCount, 0, reason: '清 key 后不得再尝试 LLM（对称缺陷一并闭合）');
     });
   });
 }

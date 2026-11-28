@@ -56,7 +56,8 @@ Map<String, GoldenRunner> coreRunners() {
 
   map['toISO'] = (input) => coreToIso(_date(input));
 
-  map['fromISO'] = (input) => coreToIso(coreFromIso(input is String ? input : ''));
+  map['fromISO'] = (input) =>
+      coreToIso(coreFromIso(input is String ? input : ''));
 
   map['today'] = (input) => coreToIso(coreToday());
 
@@ -77,7 +78,10 @@ Map<String, GoldenRunner> coreRunners() {
 
   map['daysBetween'] = (input) {
     final l = _list(input);
-    return coreDaysBetween(coreFromIso(l[0].toString())!, coreFromIso(l[1].toString())!);
+    return coreDaysBetween(
+      coreFromIso(l[0].toString())!,
+      coreFromIso(l[1].toString())!,
+    );
   };
 
   map['calcExpiry'] = (input) {
@@ -88,10 +92,7 @@ Map<String, GoldenRunner> coreRunners() {
 
   map['calcOpenExpiry'] = (input) {
     final l = _list(input);
-    final r = coreCalcOpenExpiry(
-      l[0]?.toString(),
-      l[1],
-    );
+    final r = coreCalcOpenExpiry(l[0]?.toString(), l[1]);
     return r == null ? null : coreToIso(r);
   };
 
@@ -165,10 +166,12 @@ Map<String, GoldenRunner> coreRunners() {
 
   // compoundTail：入参 = {text, which}；两侧用**同一份正则**取匹配后调用。
   final shelfRegex = RegExp(
-      r'(保质期|保质|有效期)\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)');
+    r'(保质期|保质|有效期)\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)',
+  );
   final openRegex = RegExp(
-      r'(开封后|开封以后|开封之后|开封)\s*(期限)?\s*(能放|可放|可以放|还能用|能使用)?\s*'
-      r'(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)');
+    r'(开封后|开封以后|开封之后|开封)\s*(期限)?\s*(能放|可放|可以放|还能用|能使用)?\s*'
+    r'(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)',
+  );
   map['compoundTail'] = (input) {
     final m = _map(input);
     final text = m['text']?.toString() ?? '';
@@ -189,13 +192,22 @@ Map<String, GoldenRunner> coreRunners() {
 
   map['mergeExtracted'] = (input) {
     final l = _list(input);
-    return coreMergeExtracted(l.isEmpty ? null : l[0], l.length < 2 ? null : l[1]);
+    return coreMergeExtracted(
+      l.isEmpty ? null : l[0],
+      l.length < 2 ? null : l[1],
+    );
   };
 
   map['classifyVoiceResult'] = (input) {
     final l = _list(input);
-    final filled = l[1] == null ? null : _list(l[1]).map((Object? e) => e.toString()).toList();
-    return coreClassifyVoiceResult(l.isEmpty ? null : l[0], filled, l[2] == true);
+    final filled = l[1] == null
+        ? null
+        : _list(l[1]).map((Object? e) => e.toString()).toList();
+    return coreClassifyVoiceResult(
+      l.isEmpty ? null : l[0],
+      filled,
+      l[2] == true,
+    );
   };
 
   map['escapeHTML'] = (input) => coreEscapeHtml(input);

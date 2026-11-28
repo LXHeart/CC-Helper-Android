@@ -260,10 +260,7 @@ class SettingsRow extends StatelessWidget {
     if (onTap == null) {
       return body;
     }
-    return InkWell(
-      onTap: onTap,
-      child: body,
-    );
+    return InkWell(onTap: onTap, child: body);
   }
 }
 
@@ -335,7 +332,11 @@ Future<T?> showSettingsChoice<T>(
                           ),
                         ),
                         if (option == selected)
-                          Icon(Icons.check, size: 20, color: tokens.color('primary-deep')),
+                          Icon(
+                            Icons.check,
+                            size: 20,
+                            color: tokens.color('primary-deep'),
+                          ),
                       ],
                     ),
                   ),
@@ -421,7 +422,8 @@ Future<String?> showSettingsTextInput(
           ),
           TextButton(
             onPressed: () =>
-                Navigator.of(dialogContext).pop(inputKey.currentState?.text.trim()),
+                Navigator.of(dialogContext)
+                    .pop(inputKey.currentState?.text.trim()),
             style: TextButton.styleFrom(
               foregroundColor: tokens.color('primary-deep'),
               minimumSize: const Size(44, 44),
@@ -457,8 +459,9 @@ class _SettingsInputField extends StatefulWidget {
 }
 
 class _SettingsInputFieldState extends State<_SettingsInputField> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialValue ?? '');
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue ?? '',
+  );
 
   /// 当前输入（去掉首尾空白）。
   String get text => _controller.text;
@@ -517,7 +520,10 @@ Future<String?> showSettingsTime(
   final minute = parts.length < 2 ? 0 : (int.tryParse(parts[1]) ?? 0);
   final picked = await showTimePicker(
     context: context,
-    initialTime: TimeOfDay(hour: hour.clamp(0, 23), minute: minute.clamp(0, 59)),
+    initialTime: TimeOfDay(
+      hour: hour.clamp(0, 23),
+      minute: minute.clamp(0, 59),
+    ),
     helpText: title,
   );
   if (picked == null) return null;
@@ -547,32 +553,113 @@ Future<String?> showSettingsDate(
   return '$y-$m-$d';
 }
 
-/// 强确认对话框（**清空全部 / 模块级清空**；design-spec §2.5）。
+/// 强确认对话框（**清空全部 / 模块级清空 / 删除**；design-spec §2.5）。
 ///
 /// ⚠️ 危险按钮**文案必须写明对象**（不写「确定」）；范围正文逐行列出
 ///   受影响数据与不受影响项（OV-6）。
+///
+/// 【批 10 · S01-1 排版对齐 §2.5】
+///   · 对话框：宽 `min(360dp, 屏宽−32dp)`、内边距 16、面底 `--surface` + `--line`；
+///   · 标题 **17 / 700 / `--text`**；范围正文 **13 / `--text-sub`**；
+///   · **不可逆行**（「此操作不可撤销」一类）走 **`--danger`**——由调用方经
+///     [irreversibleLines] 显式标出；**未传时按关键字自动识别**（含「不可撤销」
+///     的行）→ 数据中心删除 / 清空对话历史等**不在本包可写范围**的调用点
+///     不需改动也拿到同一排版（同一句规格只表达一次）。
+///   · 危险执行钮仍为 `--danger` 描边 + `--line-danger`（最小高 50）；
+///     取消热区 ≥44。
 Future<bool> showStrongConfirm(
   BuildContext context, {
   required String title,
   required List<String> scopeLines,
   required String confirmLabel,
   bool destructive = true,
+  Set<int> irreversibleLines = const <int>{},
 }) async {
   final tokens = AppTokens.of(Theme.of(context).brightness);
+  // 不可逆行 = 调用方显式给的行号；未给 → 按关键字识别（「不可撤销」）。
+  final irreversible = irreversibleLines.isNotEmpty
+      ? irreversibleLines
+      : <int>{
+          for (var i = 0; i < scopeLines.length; i++)
+            if (scopeLines[i].contains('不可撤销')) i,
+        };
+  final mediaSize = MediaQuery.sizeOf(context);
+  // 宽 min(360dp, 屏宽 − 32dp)：两侧各留 16dp 边距（§2.5）。
+  final dialogWidth = mediaSize.width - 32 < 360 ? mediaSize.width - 32 : 360.0;
   final result = await showDialog<bool>(
     context: context,
     builder: (BuildContext dialogContext) {
       return AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (final line in scopeLines) ...<Widget>[
-              Text(line),
-              const SizedBox(height: AppSpacing.sp1),
+        backgroundColor: tokens.color('surface'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(tokens.radius('r-lg')),
+          side: BorderSide(color: tokens.color('line')),
+        ),
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: AppSpacing.sp6,
+        ),
+        constraints: BoxConstraints(
+          minWidth: dialogWidth,
+          maxWidth: dialogWidth,
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+          0,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp3,
+          AppSpacing.sp4,
+          0,
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            // §2.5：标题 **17 / 700 / `--text`**（对话框标题不套衬线栈——
+            // 衬线是页面/卡片标题的字体，对话框沿用正文无衬线）。
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            height: 1.35,
+            color: tokens.color('text'),
+          ),
+        ),
+        content: SingleChildScrollView(
+          // 范围正文最多四行（清空全部）→ 小屏 + 大字号下仍可能超高
+          //（§2.5「大字/窄屏」两完整按钮的同一考虑）→ 可滚，不溢出。
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (final (int index, String line)
+                  in scopeLines.indexed) ...<Widget>[
+                Text(
+                  line,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    height: AppFontScale.bodySmall.lineHeight,
+                    // ⚠️ 不可逆行走 `--danger`（§2.5「区间内 --danger」）；
+                    //   其余范围行 `--text-sub`。
+                    color: irreversible.contains(index)
+                        ? tokens.color('danger')
+                        : tokens.color('text-sub'),
+                    fontWeight: irreversible.contains(index)
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sp1),
+              ],
             ],
-          ],
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp2,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
         ),
         actions: <Widget>[
           TextButton(
@@ -590,7 +677,9 @@ Future<bool> showStrongConfirm(
                 foregroundColor: tokens.color('danger'),
                 minimumSize: const Size(120, 50),
                 side: BorderSide(color: tokens.color('line-danger')),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(tokens.radius('r-pill'))),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                ),
               ),
               child: Text(
                 confirmLabel,

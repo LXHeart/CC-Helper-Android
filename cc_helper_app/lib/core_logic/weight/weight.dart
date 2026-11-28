@@ -108,7 +108,12 @@ const Map<String, String> weightVoiceResult = <String, String>{
 };
 
 /// 结果枚举的**有序取值**。
-const List<String> weightVoiceResultValues = <String>['ok', 'fallback', 'empty', 'error'];
+const List<String> weightVoiceResultValues = <String>[
+  'ok',
+  'fallback',
+  'empty',
+  'error',
+];
 
 /// 可识别的单位词 → 规范单位（F03-B6：模型**只转述**单位，换算在客户端）。
 const Map<String, String> _voiceUnitMap = <String, String>{
@@ -263,12 +268,7 @@ Map<String, dynamic> weightValidateDate(Object? dateIso, String? todayIso) {
 String? weightRelativeDate(Object? token, String? todayIso) {
   if (todayIso == null || todayIso.isEmpty) return null;
   final t = (token ?? '').toString().trim();
-  const map = <String, int>{
-    '今天': 0,
-    '昨天': -1,
-    '前天': -2,
-    '明天': 1,
-  };
+  const map = <String, int>{'今天': 0, '昨天': -1, '前天': -2, '明天': 1};
   if (!map.containsKey(t)) return null;
   final d = coreFromIso(todayIso);
   if (d == null) return null;
@@ -343,13 +343,19 @@ bool weightIsValidSummaryRecord(Object? record) {
 
 /// 构造一条记录（B3.1 **一天多条** → 同一天再次记录**直接新增**）。
 Map<String, dynamic> weightMakeRecord(Map<String, dynamic> p) {
-  final src = p['source'] == weightSourceVoice ? weightSourceVoice : weightSourceManual;
+  final src = p['source'] == weightSourceVoice
+      ? weightSourceVoice
+      : weightSourceManual;
   final n = weightNormalizeInput(p['text'], (p['unit'] ?? '').toString());
   if (n['ok'] != true) return <String, dynamic>{'ok': false, 'code': n['code']};
   final dv = weightValidateDate(p['date'], p['today']?.toString());
-  if (dv['ok'] != true) return <String, dynamic>{'ok': false, 'code': dv['code']};
+  if (dv['ok'] != true) {
+    return <String, dynamic>{'ok': false, 'code': dv['code']};
+  }
   final nv = weightValidateNote(p['note']);
-  if (nv['ok'] != true) return <String, dynamic>{'ok': false, 'code': nv['code']};
+  if (nv['ok'] != true) {
+    return <String, dynamic>{'ok': false, 'code': nv['code']};
+  }
   return <String, dynamic>{
     'ok': true,
     'record': <String, dynamic>{
@@ -373,16 +379,18 @@ Map<String, dynamic> weightEditRecord(
   Map<String, dynamic>? changes,
 ) {
   final out = Map<String, dynamic>.from(rec);
-  if (changes != null &&
-      changes['text'] != null &&
-      changes['unit'] != null) {
+  if (changes != null && changes['text'] != null && changes['unit'] != null) {
     final n = weightNormalizeInput(changes['text'], changes['unit'].toString());
-    if (n['ok'] != true) return <String, dynamic>{'ok': false, 'code': n['code']};
+    if (n['ok'] != true) {
+      return <String, dynamic>{'ok': false, 'code': n['code']};
+    }
     out['weightG'] = n['grams'];
     out['unit'] = n['unit'];
   }
   if (changes != null && changes['date'] != null) out['date'] = changes['date'];
-  if (changes != null && changes['note'] != null) out['note'] = changes['note'].toString();
+  if (changes != null && changes['note'] != null) {
+    out['note'] = changes['note'].toString();
+  }
   out['edited'] = true;
   return <String, dynamic>{'ok': true, 'record': out, 'source': rec['source']};
 }
@@ -454,13 +462,17 @@ List<Map<String, dynamic>> _asRows(Object? records) {
 }
 
 /// 列表分组（按 `date` 分组、组内 `createdAt` 倒序）。
-List<Map<String, dynamic>> weightGroupByDate(Object? records, String? todayIso) {
+List<Map<String, dynamic>> weightGroupByDate(
+  Object? records,
+  String? todayIso,
+) {
   final byDate = <String, List<Map<String, dynamic>>>{};
   for (final r in _asRows(records)) {
     final date = (r['date'] ?? '').toString();
     byDate.putIfAbsent(date, () => <Map<String, dynamic>>[]).add(r);
   }
-  final dates = byDate.keys.toList()..sort((String a, String b) => b.compareTo(a));
+  final dates = byDate.keys.toList()
+    ..sort((String a, String b) => b.compareTo(a));
   final today = todayIso ?? '';
   var yesterday = '';
   if (today.isNotEmpty) {
@@ -485,7 +497,9 @@ List<Map<String, dynamic>> weightGroupByDate(Object? records, String? todayIso) 
 /// 今日卡片（今日体重 = 当日最新一条）。
 Map<String, dynamic> weightTodayCard(Object? records, String? todayIso) {
   final today = todayIso ?? '';
-  final todays = _asRows(records).where((Map<String, dynamic> r) => r['date'] == today).toList();
+  final todays = _asRows(records)
+      .where((Map<String, dynamic> r) => r['date'] == today)
+      .toList();
   final sorted = weightListOrder(todays);
   return <String, dynamic>{
     'latest': sorted.isEmpty ? null : sorted.first,
@@ -536,7 +550,12 @@ List<Map<String, dynamic>> weightInRange(
   //   Dart 的 `DateTime(y, m, day + n)` 对**负数 day**同样会回退到上月
   //   （`DateTime(2026, 11, -7)` = 2026-10-24）→ 与 JS 的 `setDate(-7)` 同形。
   final from = coreToIso(coreAddDays(d, -(days - 1)));
-  return ord.where((Map<String, dynamic> r) => (r['date'] ?? '').toString().compareTo(from) >= 0).toList();
+  return ord
+      .where(
+        (Map<String, dynamic> r) =>
+            (r['date'] ?? '').toString().compareTo(from) >= 0,
+      )
+      .toList();
 }
 
 /// 区间变化（区间内**最晚一条 − 最早一条**；只含 1 条 → null）。
@@ -579,7 +598,9 @@ List<Map<String, dynamic>> weightTrendPoints(
 Map<String, dynamic>? weightBmi(Object? records, Object? heightCm) {
   if (heightCm == null) return null;
   final cm = coreJsNumber(heightCm);
-  if (!cm.isFinite || cm < weightHeightMinCm || cm > weightHeightMaxCm) return null;
+  if (!cm.isFinite || cm < weightHeightMinCm || cm > weightHeightMaxCm) {
+    return null;
+  }
   final ord = weightCanonicalOrder(records);
   if (ord.isEmpty) return null;
   final g = ord[ord.length - 1]['weightG'];
@@ -587,10 +608,7 @@ Map<String, dynamic>? weightBmi(Object? records, Object? heightCm) {
   final m = cm / 100;
   final v = kg / (m * m);
   final band = v < 18.5 ? 0 : (v < 24 ? 1 : (v < 28 ? 2 : (v < 32 ? 3 : 4)));
-  return <String, dynamic>{
-    'value': coreJsRound(v * 10) / 10,
-    'band': band,
-  };
+  return <String, dynamic>{'value': coreJsRound(v * 10) / 10, 'band': band};
 }
 
 /// 坐标轴刻度（整数克，升序，含覆盖首尾的刻度）。
@@ -689,7 +707,10 @@ Map<String, dynamic> weightFormatPair(Object? grams, String? displayUnit) {
   final other = u == weightUnitKg ? weightUnitJin : weightUnitKg;
   return <String, dynamic>{
     'primary': <String, dynamic>{'value': weightFromGrams(grams, u), 'unit': u},
-    'secondary': <String, dynamic>{'value': weightFromGrams(grams, other), 'unit': other},
+    'secondary': <String, dynamic>{
+      'value': weightFromGrams(grams, other),
+      'unit': other,
+    },
   };
 }
 
@@ -725,9 +746,7 @@ Map<String, dynamic>? weightExtractFallback(
   if (m != null) {
     value = double.parse(m.group(1)!);
   } else {
-    final cm = RegExp(
-            r'([零〇一二两三四五六七八九十百千万]+)\s*$')
-        .firstMatch(head);
+    final cm = RegExp(r'([零〇一二两三四五六七八九十百千万]+)\s*$').firstMatch(head);
     if (cm != null && cnToNum != null) {
       final v = cnToNum(cm.group(1)!);
       if (v != null) value = v.toDouble();
@@ -765,14 +784,20 @@ String? weightExtractRelativeToken(Object? text) {
 String? weightExtractIsoDate(Object? text, String? todayIso) {
   if (text == null) return null;
   final s = text.toString();
-  var m = RegExp(r'(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})').firstMatch(s);
+  var m = RegExp(r'(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})')
+      .firstMatch(s);
   if (m != null) {
     return weightNormalizeVoiceIsoDate(
-        '${m.group(1)}-${m.group(2)}-${m.group(3)}', todayIso);
+      '${m.group(1)}-${m.group(2)}-${m.group(3)}',
+      todayIso,
+    );
   }
   m = RegExp(r'(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]').firstMatch(s);
   if (m != null) {
-    return weightNormalizeVoiceIsoDate('${m.group(1)}月${m.group(2)}日', todayIso);
+    return weightNormalizeVoiceIsoDate(
+      '${m.group(1)}月${m.group(2)}日',
+      todayIso,
+    );
   }
   return null;
 }
@@ -782,7 +807,8 @@ String? weightNormalizeVoiceIsoDate(Object? raw, String? todayIso) {
   if (raw == null) return null;
   final s = raw.toString().trim();
   if (s.isEmpty) return null;
-  var m = RegExp(r'^(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})$').firstMatch(s);
+  var m = RegExp(r'^(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})$')
+      .firstMatch(s);
   if (m != null) {
     final y = int.parse(m.group(1)!);
     final mo = int.parse(m.group(2)!);
@@ -839,7 +865,10 @@ double? _pickModelNumber(Object? raw) {
 /// **语音抽取的结算入口**（F03-B4 ~ B14）。
 ///
 /// [options] 形如 `{model, todayISO, cnToNum, defaultUnit}`。
-Map<String, dynamic> weightSettleVoice(Object? text, Map<String, dynamic>? options) {
+Map<String, dynamic> weightSettleVoice(
+  Object? text,
+  Map<String, dynamic>? options,
+) {
   final opts = options ?? <String, dynamic>{};
   final src = text == null ? '' : text.toString();
   final todayIso = (opts['todayISO'] ?? '').toString();
@@ -852,7 +881,8 @@ Map<String, dynamic> weightSettleVoice(Object? text, Map<String, dynamic>? optio
       : null;
 
   final du = weightNormalizeVoiceUnit(opts['defaultUnit']);
-  final defaultUnit = (du == weightUnitKg || du == weightUnitJin || du == weightUnitLb)
+  final defaultUnit =
+      (du == weightUnitKg || du == weightUnitJin || du == weightUnitLb)
       ? du!
       : weightUnitKg;
 
@@ -960,8 +990,12 @@ Map<String, dynamic> weightSettleVoice(Object? text, Map<String, dynamic>? optio
     out['result'] = weightVoiceResult['EMPTY'];
   } else {
     final modelHelped =
-        fromModel || (out['dateISO'] != null && model != null) || (out['note'] != '');
-    out['result'] = modelHelped ? weightVoiceResult['OK'] : weightVoiceResult['FALLBACK'];
+        fromModel ||
+        (out['dateISO'] != null && model != null) ||
+        (out['note'] != '');
+    out['result'] = modelHelped
+        ? weightVoiceResult['OK']
+        : weightVoiceResult['FALLBACK'];
   }
   return out;
 }
@@ -980,14 +1014,18 @@ Map<String, dynamic> weightNormSettings(Object? raw) {
   final hRaw = s['heightCm'];
   if (hRaw != null && hRaw != '') {
     final h = coreJsNumber(hRaw);
-    if (h.isFinite && h >= weightHeightMinCm && h <= weightHeightMaxCm) heightCm = h;
+    if (h.isFinite && h >= weightHeightMinCm && h <= weightHeightMaxCm) {
+      heightCm = h;
+    }
   }
 
   int? targetWeightG;
   final tRaw = s['targetWeightG'];
   if (tRaw != null && tRaw != '') {
     final t = coreJsNumber(tRaw);
-    if (t.isFinite && t > 0 && t <= weightTargetMaxG) targetWeightG = coreJsRound(t);
+    if (t.isFinite && t > 0 && t <= weightTargetMaxG) {
+      targetWeightG = coreJsRound(t);
+    }
   }
 
   var targetDate = '';

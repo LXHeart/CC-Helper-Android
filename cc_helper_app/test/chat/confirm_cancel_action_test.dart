@@ -83,7 +83,12 @@ ToolServices _services(_CountingExpiryRepository expiry) {
 /// 造一条待删物品。
 List<ExpiryRecord> _milkItems() {
   return <ExpiryRecord>[
-    const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
+    const ExpiryRecord(
+      id: 'E1',
+      name: '牛奶',
+      categoryId: 'c_food',
+      categoryName: '食品',
+    ),
   ];
 }
 
@@ -99,16 +104,27 @@ void main() {
       ),
     );
 
-    final cancel = card.actions.firstWhere((CardAction a) => a.id == 'confirm_cancel');
-    expect(cancel.payload['confirmationId'], 'expiry.delete:E1',
-        reason: 'payload 为空 → 控制器读不到确认单 id → 取消按钮静默无效');
-    final accept = card.actions.firstWhere((CardAction a) => a.id == 'confirm_accept');
-    expect(accept.payload['confirmationId'], 'expiry.delete:E1',
-        reason: '两个动作的 payload 形状必须一致（同款写法）');
+    final cancel = card.actions.firstWhere(
+      (CardAction a) => a.id == 'confirm_cancel',
+    );
+    expect(
+      cancel.payload['confirmationId'],
+      'expiry.delete:E1',
+      reason: 'payload 为空 → 控制器读不到确认单 id → 取消按钮静默无效',
+    );
+    final accept = card.actions.firstWhere(
+      (CardAction a) => a.id == 'confirm_accept',
+    );
+    expect(
+      accept.payload['confirmationId'],
+      'expiry.delete:E1',
+      reason: '两个动作的 payload 形状必须一致（同款写法）',
+    );
   });
 
-  testWidgets('待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）',
-      (tester) async {
+  testWidgets('待确认卡点「取消」→ 卡片转「已取消」+ 确认单被消费 + 无数据变更（D-B8-03 / CHAT-AC-12）', (
+    tester,
+  ) async {
     final llm = _scriptedLlm();
     final expiry = _CountingExpiryRepository(items: _milkItems());
 
@@ -129,7 +145,9 @@ void main() {
     await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
 
-    final container = ProviderScope.containerOf(tester.element(find.byType(ChatPage)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatPage)),
+    );
     final registry = container.read(confirmationRegistryProvider);
 
     // ① 待确认卡 + 确认单已登记。
@@ -139,26 +157,40 @@ void main() {
     final confirmationId = registry.pending.single.confirmationId;
 
     // ② 根因直锁（运行时）：取消动作 payload 必须带确认单 id。
-    final card = container.read(chatControllerProvider).entries
+    final card = container
+        .read(chatControllerProvider)
+        .entries
         .where((ChatEntry entry) => entry.card != null)
         .single
         .card!;
-    final cancelAction = card.actions.firstWhere((CardAction a) => a.id == 'confirm_cancel');
-    expect(cancelAction.payload['confirmationId'], confirmationId,
-        reason: '取消动作必须带确认单 id（修复前为空 → 点了没反应）');
+    final cancelAction = card.actions.firstWhere(
+      (CardAction a) => a.id == 'confirm_cancel',
+    );
+    expect(
+      cancelAction.payload['confirmationId'],
+      confirmationId,
+      reason: '取消动作必须带确认单 id（修复前为空 → 点了没反应）',
+    );
 
     // ③ 点「取消」→ 卡片**原地迁移**为「已取消」。
-    await tester.ensureVisible(find.byKey(const Key('card-action-confirm_cancel')));
+    await tester.ensureVisible(
+      find.byKey(const Key('card-action-confirm_cancel')),
+    );
     await tester.tap(find.byKey(const Key('card-action-confirm_cancel')));
     await tester.pumpAndSettle();
 
     expect(find.text('已取消'), findsOneWidget, reason: '取消后卡片状态转「已取消」');
     expect(find.text('待确认'), findsNothing, reason: '同一张卡原地迁移，不另发一条');
-    expect(find.byKey(const Key('card-action-confirm_cancel')), findsNothing,
-        reason: '已取消 → 动作行清空（不再能点）');
+    expect(
+      find.byKey(const Key('card-action-confirm_cancel')),
+      findsNothing,
+      reason: '已取消 → 动作行清空（不再能点）',
+    );
     expect(find.text('此操作不可撤销。'), findsNothing, reason: '确认区随取消一并撤下');
 
-    final cancelled = container.read(chatControllerProvider).entries
+    final cancelled = container
+        .read(chatControllerProvider)
+        .entries
         .where((ChatEntry entry) => entry.card != null)
         .single
         .card!;
@@ -174,8 +206,7 @@ void main() {
     expect((await expiry.list()).length, 1, reason: '未决 / 取消期间物品保持原样');
   });
 
-  testWidgets('待确认卡点「确认执行」→ 原工具只执行一次（确认通道回归不回退 / CHAT-AC-11）',
-      (tester) async {
+  testWidgets('待确认卡点「确认执行」→ 原工具只执行一次（确认通道回归不回退 / CHAT-AC-11）', (tester) async {
     final llm = _scriptedLlm();
     final expiry = _CountingExpiryRepository(items: _milkItems());
 
@@ -196,7 +227,9 @@ void main() {
     await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
 
-    final container = ProviderScope.containerOf(tester.element(find.byType(ChatPage)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatPage)),
+    );
     final registry = container.read(confirmationRegistryProvider);
     expect(find.text('待确认'), findsOneWidget);
     expect(registry.pending.length, 1);
@@ -204,7 +237,9 @@ void main() {
     expect(expiry.removeCount, 0, reason: '未同意前不执行');
 
     // 点「确认执行」→ 原地迁移为结果卡 + 原工具执行**一次**。
-    await tester.ensureVisible(find.byKey(const Key('card-action-confirm_accept')));
+    await tester.ensureVisible(
+      find.byKey(const Key('card-action-confirm_accept')),
+    );
     await tester.tap(find.byKey(const Key('card-action-confirm_accept')));
     await tester.pumpAndSettle();
 

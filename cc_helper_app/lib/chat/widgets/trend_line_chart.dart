@@ -33,14 +33,16 @@ String trendKAmount(int fen) {
   final k = fen / 100000;
   final text = k >= 100
       ? k.toStringAsFixed(0)
-      : k.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '').replaceAll(RegExp(r'\.$'), '');
+      : k
+            .toStringAsFixed(1)
+            .replaceAll(RegExp(r'\.0$'), '')
+            .replaceAll(RegExp(r'\.$'), '');
   return '$text k';
 }
 
 /// 完整人民币金额（逐月金额展开区 / 读屏用；零月 → 「无支出」可读说明）。
 /// ⚠️ 与工具层同一金额口径（含千位逗号，TOOL-AC-28：¥1,200.00 可读）。
-String trendFullAmount(int fen) =>
-    fen <= 0 ? '无支出' : ledger.formatMoney(fen);
+String trendFullAmount(int fen) => fen <= 0 ? '无支出' : ledger.formatMoney(fen);
 
 /// `YYYY-MM` → 短月份标签（跨年点带两位年，如 2025-12 → 25-12）。
 String trendMonthLabel(String month) {
@@ -178,7 +180,9 @@ class _TrendLineChartState extends State<TrendLineChart> {
   /// 读屏摘要（逐月「月份 金额」全量文字等价物）。
   static String _semanticsSummary(List<TrendPoint> points) {
     return points
-        .map((p) => '${trendMonthLabel(p.month)} ${trendFullAmount(p.amountFen)}')
+        .map(
+          (p) => '${trendMonthLabel(p.month)} ${trendFullAmount(p.amountFen)}',
+        )
         .join('，');
   }
 }
@@ -228,7 +232,11 @@ class _TrendPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     // 基线（0 轴）。
-    canvas.drawLine(Offset(0, baseline), Offset(size.width, baseline), gridPaint);
+    canvas.drawLine(
+      Offset(0, baseline),
+      Offset(size.width, baseline),
+      gridPaint,
+    );
 
     // 连线（零月点在基线上，线照画 → 「不留缺口」）。
     if (n >= 2) {
@@ -298,8 +306,10 @@ class _TrendPainter extends CustomPainter {
       style: TextStyle(fontSize: 10, color: color),
     );
     painter.layout();
-    final x =
-        (anchor.dx - painter.width / 2).clamp(0.0, size.width - painter.width);
+    final x = (anchor.dx - painter.width / 2).clamp(
+      0.0,
+      size.width - painter.width,
+    );
     final y = above ? anchor.dy - painter.height : anchor.dy;
     painter.paint(canvas, Offset(x, y));
   }

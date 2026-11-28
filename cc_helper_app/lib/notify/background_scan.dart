@@ -180,7 +180,10 @@ Future<void> runHeadlessScan() async {
   } on Object {
     // expiry 段失败 → 如实继续 todo 段（不互相吞）。
   }
-  await runTodoReconcileSegment(session: boot.session, settingsPrefs: settingsPrefs);
+  await runTodoReconcileSegment(
+    session: boot.session,
+    settingsPrefs: settingsPrefs,
+  );
 }
 
 /// **todo 对账段**（扫描入口的 S4 增量；复用已自举的会话，不二次 bootstrap）。
@@ -193,10 +196,7 @@ Future<void> runTodoReconcileSegment({
 }) async {
   try {
     final zone = await buildDeviceReminderZone();
-    final deps = await buildSessionTodoAlarmDeps(
-      session: session,
-      zone: zone,
-    );
+    final deps = await buildSessionTodoAlarmDeps(session: session, zone: zone);
     final reconciler = RecoveryReconciler(deps: deps);
     await reconciler.reconcile(source: 'scan');
   } on Object {
@@ -269,7 +269,13 @@ Duration _untilNextDailyPoint() {
     kDailyScanMinute,
   );
   if (!next.isAfter(now)) {
-    next = DateTime(now.year, now.month, now.day + 1, kDailyScanHour, kDailyScanMinute);
+    next = DateTime(
+      now.year,
+      now.month,
+      now.day + 1,
+      kDailyScanHour,
+      kDailyScanMinute,
+    );
   }
   return next.difference(now);
 }

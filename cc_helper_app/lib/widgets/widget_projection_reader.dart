@@ -16,8 +16,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_timezone/flutter_timezone.dart';
 
-import '../agent/data_repositories.dart'
-    show ToolReadException, ToolServices;
+import '../agent/data_repositories.dart' show ToolReadException, ToolServices;
 import '../agent/domain_models.dart'
     show ExpiryRecord, LedgerRecord, TodoRecord, WeightEntry;
 import '../agent/persisted_data.dart'
@@ -52,10 +51,7 @@ class WidgetProjectionReader {
   ///   返回的 JSON 总是可提交的（引擎 / headless 不需要再判空）。
   /// ⚠️ 亮度取 `PlatformDispatcher.instance`（不依赖 WidgetsBinding——
   ///   headless isolate 与纯 Dart 单测都没有引擎绑定）。
-  Future<String> readJson({
-    required DateTime now,
-    int revision = 0,
-  }) async {
+  Future<String> readJson({required DateTime now, int revision = 0}) async {
     final snapshot = await _readSnapshot(now);
     final mode = effectiveThemeMode(
       themeModeOf(),

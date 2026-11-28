@@ -12,8 +12,11 @@
 //   · 前三层隔离（工具回填白名单 / notesContext 专用注入 / notesDerived 历史
 //     裁剪）都是**结构性**保证；本守卫是它们之后的**最后一道检查**——在请求
 //     真正交给传输层之前，逐条断言：
-//       ① notes.lookup 类工具（`notes.*` 回填）的白名单已生效：回填 JSON 的
-//          键集 ⊆ {status, matchedCount, note}（不含标题 / 正文 / 卡片字段）；
+//       ① countOnly 工具（notes.query 类本机检索）的回填白名单已生效：回填
+//          JSON 的键集 ⊆ {status, matchedCount, note}（不含标题 / 正文 /
+//          卡片字段）。notes **写类**工具（add/append/update/delete）的全量
+//          回填**不在约束面**（C01-1 收窄：宽匹配 `notes.*` 曾把已落库的写类
+//          续跑必然拦死）；
 //       ② 带 `notesDerived` 标记的历史消息只在**当前轮授权**时保留；
 //       ③ `[notesContext]` 注入段只在**当前轮授权**时存在。
 //   · 任一断言失败 → 抛 [OutboundViolation] → 调用方**默认不放行**（不发送、
@@ -57,6 +60,10 @@ const String kNotesContextEndMarker = '[/notesContext]';
 const String kNotesDerivedPlaceholder =
     '（这条回复当时基于你的笔记生成；按隐私策略，未获当前明确授权时不随请求携带，此处仅保留对话位置。）';
 
+/// 受白名单约束的**默认 countOnly 工具 id**（生产注册面：notes_tools.dart 的
+/// `notes.query`；C01-1 收窄口径的锚点）。
+const String kCountOnlyQueryToolName = 'notes.query';
+
 /// `notes.*` 工具回填的**白名单键集**（countOnly 最小集）。
 const Set<String> kCountOnlyBackfillKeys = <String>{
   'status',
@@ -93,11 +100,24 @@ const String kViolationContextWithoutAuthorization = 'notesContext 注入段未�
 /// 无状态判定 + 按请求同一性的判定缓存（重试复用，NOTE-AC-13/15）。
 class OutboundGuard {
   /// 构造守卫。
-  OutboundGuard();
+  ///
+  /// [countOnlyToolNames] = 受断言①白名单约束的**countOnly 工具 id 集**。
+  /// ⚠️ C01-1 修订：白名单**按注册面收窄**到 countOnly 工具（生产注册面
+  ///   只有 `notes.query`；见 notes_tools.dart 的 outboundPolicy 标注）——
+  ///   旧实现按 `name.startsWith('notes.')` 宽匹配，把 notes.add/append/
+  ///   update/delete 四个写类工具的全量回填也拦下（工具已落库、卡片已出，
+  ///   续跑必被终止且重试同败）。写类回填走 `encodeToolResult` 全量 payload，
+  ///   **不属白名单约束面**，照常放行并续跑。
+  OutboundGuard({Set<String>? countOnlyToolNames})
+    : countOnlyToolNames =
+          countOnlyToolNames ?? const <String>{kCountOnlyQueryToolName};
+
+  /// 受白名单约束的 countOnly 工具 id 集。
+  final Set<String> countOnlyToolNames;
 
   /// 判定缓存（请求对象同一性 → 判定；容量有界，超限即整表清空）。
-  final List<({LlmRequest request, bool notesAuthorized, String? violation})> _cache =
-      <({LlmRequest request, bool notesAuthorized, String? violation})>[];
+  final List<({LlmRequest request, bool notesAuthorized, String? violation})>
+  _cache = <({LlmRequest request, bool notesAuthorized, String? violation})>[];
 
   /// 缓存容量上界（重试复用的同一请求只会占一项；上界防长会话增长）。
   static const int _cacheCapacity = 32;
@@ -136,16 +156,18 @@ class OutboundGuard {
     }
   }
 
-  /// 断言①：`notes.*` 工具回填是白名单最小集（结构性，非文本扫描）。
+  /// 断言①：**countOnly 工具**（[countOnlyToolNames]，即 notes.query 类本机
+  /// 检索）的回填是白名单最小集（结构性，非文本扫描）。
   ///
-  /// 只约束 `role == 'tool' && name 以 notes.` 开头的消息：回填内容必须是
-  /// 合法 JSON 对象，且键集 ⊆ [kCountOnlyBackfillKeys]。
+  /// 只约束 `role == 'tool' && name ∈ countOnlyToolNames` 的消息：回填内容
+  /// 必须是合法 JSON 对象，且键集 ⊆ [kCountOnlyBackfillKeys]。
   /// ⚠️ 解码失败（非 JSON / 非对象）= **不放行**（失败默认不放行）。
+  /// notes 写类工具（add/append/update/delete）的**全量回填不在此约束面**。
   void _checkToolBackfillWhitelist(LlmRequest request) {
     for (final message in request.messages) {
       if (message.role != 'tool') continue;
       final name = message.name ?? '';
-      if (!name.startsWith('notes.')) continue;
+      if (!countOnlyToolNames.contains(name)) continue;
       Object? decoded;
       try {
         decoded = jsonDecode(message.content);
@@ -164,7 +186,10 @@ class OutboundGuard {
   }
 
   /// 断言②：带 `notesDerived` 标记的消息只在授权轮保留。
-  void _checkDerivedRetention(LlmRequest request, {required bool notesAuthorized}) {
+  void _checkDerivedRetention(
+    LlmRequest request, {
+    required bool notesAuthorized,
+  }) {
     if (notesAuthorized) return;
     for (final message in request.messages) {
       if (message.notesDerived) {
@@ -174,7 +199,10 @@ class OutboundGuard {
   }
 
   /// 断言③：`[notesContext]` 注入段只在授权轮存在。
-  void _checkContextInjection(LlmRequest request, {required bool notesAuthorized}) {
+  void _checkContextInjection(
+    LlmRequest request, {
+    required bool notesAuthorized,
+  }) {
     if (notesAuthorized) return;
     for (final message in request.messages) {
       if (message.content.trimLeft().startsWith(kNotesContextMarker)) {

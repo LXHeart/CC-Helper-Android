@@ -31,7 +31,10 @@ void main() {
     test('未授权 → 申请授权；被拒 → **不录音、不发请求**，提示去开启', () async {
       final recorder = FakeVoiceRecorder(granted: false);
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       await controller.press();
 
@@ -47,7 +50,10 @@ void main() {
     test('已授权 → 直接开始录音（不弹框）', () async {
       final recorder = FakeVoiceRecorder(granted: true);
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       await controller.press();
 
@@ -60,7 +66,10 @@ void main() {
     test('麦克风启动失败 → 如实提示（不假装成功）', () async {
       final recorder = FakeVoiceRecorder()..startError = StateError('boom');
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       await controller.press();
 
@@ -153,7 +162,10 @@ void main() {
     test('成功 → **只回填**，不自动发送（无消息入流）', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient(text: '记一笔午餐 35');
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
       final filled = <String>[];
       controller.onRecognized = filled.add;
 
@@ -168,7 +180,10 @@ void main() {
     test('空文本 → 「没听清」（不是服务坏了）', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient(text: '   ');
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
       final filled = <String>[];
       controller.onRecognized = filled.add;
 
@@ -184,7 +199,10 @@ void main() {
     test('没录到音频（0 字节）→ 「没听清」，不发识别请求', () async {
       final recorder = FakeVoiceRecorder(audio: Uint8List(0));
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       await controller.press();
       await controller.release();
@@ -201,7 +219,10 @@ void main() {
     Future<void> expectFailure(AsrError error, String expectedCopy) async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient()..error = error;
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
       final filled = <String>[];
       controller.onRecognized = filled.add;
 
@@ -257,7 +278,10 @@ void main() {
     test('非 AsrError 的意外异常 → 其它文案（不崩、不静默）', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient()..error = StateError('boom');
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       await controller.press();
       await controller.release();
@@ -274,7 +298,10 @@ void main() {
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       // 挂起识别 → 复现「识别在途」窗口（D-B5-01 的触发面）。
       asr.gate = Completer<void>();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
       final filled = <String>[];
       controller.onRecognized = filled.add;
 
@@ -294,7 +321,10 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       asr.gate = Completer<void>();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
       var called = 0;
       controller.onRecognized = (String _) => called += 1;
 
@@ -336,11 +366,13 @@ void main() {
       controller.dispose();
     });
 
-    test('连续两次 release() → 只走一路（审查席复现口径：stopCalls == 2 → 1）',
-        () async {
+    test('连续两次 release() → 只走一路（审查席复现口径：stopCalls == 2 → 1）', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       await controller.press();
       await controller.release();
@@ -385,7 +417,10 @@ void main() {
     test('pointercancel → 丢弃音频、**不发识别请求**', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
       final filled = <String>[];
       controller.onRecognized = filled.add;
 
@@ -402,7 +437,10 @@ void main() {
     test('松手早于录音启动（权限弹窗期间松手）→ **不留悬空录音**', () async {
       final recorder = FakeVoiceRecorder(granted: true);
       final asr = FakeAsrClient();
-      final controller = VoiceInputController(recorder: recorder, asrClient: asr);
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
 
       // 按下与松手之间不 await（模拟用户在权限/启动期间松手）。
       final pressing = controller.press();

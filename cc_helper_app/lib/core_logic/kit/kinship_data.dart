@@ -145,6 +145,49 @@ const Map<String, String> kinChainAliases = <String, String>{
   '女儿': 'd',
 };
 
+/// 常见**称呼别名** → 词条 id（供「按称呼反查」用；逐条照搬
+/// `miniprogram/i18n/kinship-data.js` 的 `ALIASES`，见 C04-1）。
+///
+/// ⚠️ **别名不得与 `kinTerms` 的正式中文称谓撞名**（撞了 → 反查会命中两个
+///   id → 结果打架）。小程序的守卫（`miniprogram/tests/kit.test.js` r47 段）
+///   是把别名键去比 `Object.values(TERMS)`；Dart 侧同口径守卫见
+///   `test/core_logic/kinship_aliases_test.dart`。
+/// ⚠️ **别名是「称呼」，不是「步进词」**：命中后经 `kinChainOfTerm(词条 id)`
+///   展开成**原子链**再交给 `kinResolve`（与「爸爸」「哥哥」这类步进词走的是
+///   两条不同的映射，见 `kinChainAliases`）。
+/// ⚠️ 词条 id **必须在 `kinRoleChains` 里**（否则展开不出链 → 死数据）。
+/// ⚠️ **条数口径**：本表 **25 个键**。批 10 发现单写「24 条」是数法差异
+///   （「姥娘」与「姥姥」两个键同指 `K.ANC_MM`：只数不重复目标 id 得 24）。
+///   以 `miniprogram/i18n/kinship-data.js` 的键为准（25）；内容与该文件**全等**
+///   （守卫 `test/core_logic/kinship_aliases_test.dart` 钉住全等 + 条数）。
+const Map<String, String> kinTermAliases = <String, String>{
+  '父亲': 'K.FATHER',
+  '母亲': 'K.MOTHER',
+  '祖父': 'K.ANC_FF',
+  '祖母': 'K.ANC_FM',
+  '姥爷': 'K.ANC_MF',
+  '姥娘': 'K.ANC_MM',
+  '姥姥': 'K.ANC_MM',
+  '伯伯': 'K.PAT_UNCLE_E',
+  '伯': 'K.PAT_UNCLE_E',
+  '姑妈': 'K.PAT_AUNT',
+  '姑母': 'K.PAT_AUNT',
+  '舅父': 'K.JIU_UNCLE',
+  '舅': 'K.JIU_UNCLE',
+  '姨母': 'K.YI_AUNT',
+  '小姨': 'K.YI_AUNT',
+  '姑丈': 'K.GU_AUNT_H',
+  '姨丈': 'K.YI_AUNT_H',
+  '丈夫': 'K.HUSBAND',
+  '妻子': 'K.WIFE',
+  '侄': 'K.NEPHEW',
+  '甥': 'K.MAT_NEPHEW',
+  '堂兄弟': 'K.C_PAT_M_E',
+  '堂姐妹': 'K.C_PAT_F_E',
+  '表兄弟': 'K.C_GU_M_E',
+  '表姐妹': 'K.C_GU_F_E',
+};
+
 /// 错误码 → 中文文案（**错误码是唯一真相源**）。
 const Map<String, String> kinErrText = <String, String>{
   'E_KIN_CHAIN': '关系格式不对。',

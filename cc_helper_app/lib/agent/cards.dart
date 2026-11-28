@@ -122,7 +122,11 @@ class TrendPoint {
 /// 卡片的结构化字段行（design-spec §2.3 第 3 条）。
 class CardField {
   /// 构造字段行。
-  const CardField({required this.label, required this.value, this.numeric = false});
+  const CardField({
+    required this.label,
+    required this.value,
+    this.numeric = false,
+  });
 
   /// 字段名（13dp `--text-sub` 居左）。
   final String label;
@@ -318,7 +322,9 @@ class CardPayload {
       rows: rows ?? this.rows,
       actions: actions ?? this.actions,
       disclosures: disclosures ?? this.disclosures,
-      failureReason: clearFailureReason ? null : (failureReason ?? this.failureReason),
+      failureReason: clearFailureReason
+          ? null
+          : (failureReason ?? this.failureReason),
       edited: edited ?? this.edited,
       pageHint: pageHint ?? this.pageHint,
       confirm: clearConfirm ? null : (confirm ?? this.confirm),

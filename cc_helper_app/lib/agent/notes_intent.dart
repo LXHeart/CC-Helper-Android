@@ -20,8 +20,7 @@
 // ============================================================================
 
 import 'notes_egress.dart' show formatStampForContext;
-import 'outbound_guard.dart'
-    show kNotesContextEndMarker, kNotesContextMarker;
+import 'outbound_guard.dart' show kNotesContextEndMarker, kNotesContextMarker;
 import 'tools/notes_tools.dart' show NotesNoteView, notesFirstLineOf;
 
 /// 意图门判定结果。
@@ -36,8 +35,10 @@ class NotesIntentVerdict {
   final String queryText;
 
   /// 未授权判定。
-  static const NotesIntentVerdict denied =
-      NotesIntentVerdict(authorized: false, queryText: '');
+  static const NotesIntentVerdict denied = NotesIntentVerdict(
+    authorized: false,
+    queryText: '',
+  );
 }
 
 /// 意图门（**保守白名单**；不确定 → 不发内容）。
@@ -61,7 +62,9 @@ abstract final class NotesIntentGate {
   );
 
   /// 形态②：「笔记里记了 / 写了 / 说了」（用户明确要求读笔记内容作答）。
-  static final RegExp _noteSaid = RegExp('(?:我的|本机的)?笔记里(?:面)?(?:记|写|说)(?:了|的|着|过)');
+  static final RegExp _noteSaid = RegExp(
+    '(?:我的|本机的)?笔记里(?:面)?(?:记|写|说)(?:了|的|着|过)',
+  );
 
   /// 判定一句话是否构成「明确按笔记回答」授权；授权时给出问题文本。
   static NotesIntentVerdict detect(String raw) {
@@ -100,8 +103,8 @@ abstract final class NotesIntentGate {
   }
 
   /// 问题文本开头允许剥掉的标点 / 空白（以单个码点为单位）。
-  static final Set<int> _leadingNoiseRunes =
-      '，。：；、,.;:?？!！~·\n\t\r '.runes.toSet();
+  static final Set<int> _leadingNoiseRunes = '，。：；、,.;:?？!！~·\n\t\r '.runes
+      .toSet();
 }
 
 /// 注入单条的**预算裁剪视图**（NOTE-AC-17 候选口径：末条可部分取用）。
@@ -173,10 +176,45 @@ const int kNotesProbeBodyRunes = 120;
 
 /// 停用子串表（≥2 码点的常见泛化词；防止「我的 / 一下」这类噪声误命中）。
 const Set<String> _stopTokens = <String>{
-  '我的', '一下', '自己', '什么', '怎么', '怎样', '这么', '那么', '这个', '那个',
-  '哪些', '哪个', '哪天', '哪些天', '时候', '下次', '上次', '可以', '没有', '一个',
-  '一些', '以及', '或者', '还有', '就是', '还是', '笔记', '内容', '回答', '总结',
-  '改写', '生成', '整理', '分析', '帮忙', '这些', '那些', '条笔', '记一条',
+  '我的',
+  '一下',
+  '自己',
+  '什么',
+  '怎么',
+  '怎样',
+  '这么',
+  '那么',
+  '这个',
+  '那个',
+  '哪些',
+  '哪个',
+  '哪天',
+  '哪些天',
+  '时候',
+  '下次',
+  '上次',
+  '可以',
+  '没有',
+  '一个',
+  '一些',
+  '以及',
+  '或者',
+  '还有',
+  '就是',
+  '还是',
+  '笔记',
+  '内容',
+  '回答',
+  '总结',
+  '改写',
+  '生成',
+  '整理',
+  '分析',
+  '帮忙',
+  '这些',
+  '那些',
+  '条笔',
+  '记一条',
 };
 
 /// 从问题文本构建本机命中集合（**纯函数**；检索在本机完成）。
@@ -216,13 +254,15 @@ NotesMatchSet buildNotesMatchSet(List<NotesNoteView> notes, String query) {
     final titleRunes = title.runes.toList();
     if (titleRunes.length > budget) {
       // 剩余预算连标题都放不下 → 标题部分取用、正文不放（如实标注）。
-      items.add(NotesMatchItem(
-        id: note.id,
-        displayTitle: String.fromCharCodes(titleRunes.take(budget)),
-        body: '',
-        updatedAt: note.updatedAt,
-        partial: true,
-      ));
+      items.add(
+        NotesMatchItem(
+          id: note.id,
+          displayTitle: String.fromCharCodes(titleRunes.take(budget)),
+          body: '',
+          updatedAt: note.updatedAt,
+          partial: true,
+        ),
+      );
       truncatedByBudget = true;
       budget = 0;
       break;
@@ -231,22 +271,26 @@ NotesMatchSet buildNotesMatchSet(List<NotesNoteView> notes, String query) {
     final bodyRunes = note.body.runes.toList();
     if (bodyRunes.length <= budget) {
       budget -= bodyRunes.length;
-      items.add(NotesMatchItem(
-        id: note.id,
-        displayTitle: title,
-        body: note.body,
-        updatedAt: note.updatedAt,
-      ));
+      items.add(
+        NotesMatchItem(
+          id: note.id,
+          displayTitle: title,
+          body: note.body,
+          updatedAt: note.updatedAt,
+        ),
+      );
       continue;
     }
     // 末条部分取用（剩余预算放正文前段；显著说明「部分内容」）。
-    items.add(NotesMatchItem(
-      id: note.id,
-      displayTitle: title,
-      body: String.fromCharCodes(bodyRunes.take(budget)),
-      updatedAt: note.updatedAt,
-      partial: true,
-    ));
+    items.add(
+      NotesMatchItem(
+        id: note.id,
+        displayTitle: title,
+        body: String.fromCharCodes(bodyRunes.take(budget)),
+        updatedAt: note.updatedAt,
+        partial: true,
+      ),
+    );
     truncatedByBudget = true;
     budget = 0;
     break;
@@ -325,18 +369,23 @@ bool _isWordRune(int rune) {
 ///
 /// ⚠️ 块内如实披露：注入条数 / 总命中数 / 截断与部分内容（NOTE-AC-17 候选
 ///   口径「未覆盖如实披露；不假称已读全库」）。
-String encodeNotesContextBlock(NotesMatchSet matchSet, {required String todayIso}) {
+String encodeNotesContextBlock(
+  NotesMatchSet matchSet, {
+  required String todayIso,
+}) {
   final buffer = StringBuffer()
     ..writeln(kNotesContextMarker)
-    ..writeln('以下内容来自用户本机笔记，只在本次请求中使用：'
-        '用户在当前这条消息里明确要求按笔记回答，才注入本段（AD-024 / U8）。'
-        '没有本段时不得索取或复述任何已存笔记内容。');
+    ..writeln(
+      '以下内容来自用户本机笔记，只在本次请求中使用：'
+      '用户在当前这条消息里明确要求按笔记回答，才注入本段（AD-024 / U8）。'
+      '没有本段时不得索取或复述任何已存笔记内容。',
+    );
   final items = matchSet.items;
   if (items.isEmpty) {
     buffer
       ..writeln('本次没有可注入的笔记（未命中或读取不可用）。')
       ..writeln(kNotesContextEndMarker);
-      return buffer.toString().trimRight();
+    return buffer.toString().trimRight();
   }
   buffer.writeln(
     '本次注入 ${items.length} 条（本机命中共 ${matchSet.totalHits} 条；'
@@ -351,7 +400,9 @@ String encodeNotesContextBlock(NotesMatchSet matchSet, {required String todayIso
   for (var i = 0; i < items.length; i++) {
     final item = items[i];
     buffer
-      ..writeln('--- 笔记 ${i + 1}/${items.length}（更新 ${formatStampForContext(item.updatedAt)}）---')
+      ..writeln(
+        '--- 笔记 ${i + 1}/${items.length}（更新 ${formatStampForContext(item.updatedAt)}）---',
+      )
       ..writeln('标题：${item.displayTitle}')
       ..writeln('正文：');
     buffer.writeln(item.body);

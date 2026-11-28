@@ -119,7 +119,10 @@ void main() {
       expect(profile.unit, 'kg');
 
       final settings = SettingsStore(session: session);
-      expect(await settings.saveWeightProfile(profile.copyWith(unit: 'jin')), isTrue);
+      expect(
+        await settings.saveWeightProfile(profile.copyWith(unit: 'jin')),
+        isTrue,
+      );
 
       // ⚠️ **历史记录一个字节都没动**（不重算）。
       final entries = await repo.list();
@@ -147,7 +150,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
-          settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -181,20 +186,28 @@ void main() {
       expect(await keyStore.save('sk-abcdef123456'), isTrue);
       expect(keyStore.hasKey, isTrue);
       expect(maskSecret(keyStore.currentKey), 'sk-a••••3456');
-      expect(store.disk.containsKey(StorageKeys.aiKey), isTrue,
-          reason: '密钥落在本机的密钥键上');
+      expect(
+        store.disk.containsKey(StorageKeys.aiKey),
+        isTrue,
+        reason: '密钥落在本机的密钥键上',
+      );
 
       expect(await keyStore.clear(), isTrue);
       expect(keyStore.currentKey, isNull);
-      expect(store.disk.containsKey(StorageKeys.aiKey), isFalse,
-          reason: '清除后不留痕');
+      expect(
+        store.disk.containsKey(StorageKeys.aiKey),
+        isFalse,
+        reason: '清除后不留痕',
+      );
     });
 
     test('控制器：保存密钥后状态给掩码；清除后掩码清空', () async {
       final container = ProviderContainer(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
-          settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -202,12 +215,17 @@ void main() {
       expect(container.read(settingsProvider).value!.keyConfigured, isFalse);
       expect(container.read(settingsProvider).value!.keyMask, isNull);
 
-      await container.read(settingsProvider.notifier).saveKey('sk-abcdef123456');
+      await container
+          .read(settingsProvider.notifier)
+          .saveKey('sk-abcdef123456');
       final afterSave = container.read(settingsProvider).value!;
       expect(afterSave.keyConfigured, isTrue);
       expect(afterSave.keyMask, 'sk-a••••3456');
-      expect(afterSave.keyMask, isNot(contains('abcdef123456')),
-          reason: '界面永不回显明文');
+      expect(
+        afterSave.keyMask,
+        isNot(contains('abcdef123456')),
+        reason: '界面永不回显明文',
+      );
 
       await container.read(settingsProvider.notifier).clearKey();
       final afterClear = container.read(settingsProvider).value!;
@@ -219,7 +237,7 @@ void main() {
   group('设置页（八分组 · 渲染与首屏行）', () {
     testWidgets('八分组都在；密钥行未配置时显示「未配置」', (tester) async {
       // ⚠️ 用**高视口**让八分组一次全渲染（默认 600 高只露头两组）。
-      tester.view.physicalSize = const Size(900, 2600);
+      tester.view.physicalSize = const Size(900, 3400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       // ⚠️ **会话必须在用例体内构造**：`testWidgets` 跑在假时钟区，
@@ -271,7 +289,9 @@ void main() {
       expect(state.dndEnd, kDefaultDndEnd);
       expect(state.briefingEnabled, isTrue, reason: '今日简报默认开（AD-008）');
 
-      await container.read(settingsProvider.notifier).setDndWindow('23:30', '07:15');
+      await container
+          .read(settingsProvider.notifier)
+          .setDndWindow('23:30', '07:15');
       expect(container.read(settingsProvider).value!.dndStart, '23:30');
       expect(container.read(settingsProvider).value!.dndEnd, '07:15');
 
@@ -281,13 +301,20 @@ void main() {
   });
 
   group('密钥 ↔ 降级状态机（D-B3-03 回归）', () {
-    ProviderContainer containerWithFileKey(FakeRawStore store, StorageSession session) {
+    ProviderContainer containerWithFileKey(
+      FakeRawStore store,
+      StorageSession session,
+    ) {
       return ProviderContainer(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
-          settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
           // 对齐生产接线（app.dart）：密钥口 = 文件实现。
-          keyStoreProvider.overrideWith((Ref ref) => ref.read(fileKeyStoreProvider)),
+          keyStoreProvider.overrideWith(
+            (Ref ref) => ref.read(fileKeyStoreProvider),
+          ),
         ],
       );
     }
@@ -303,13 +330,21 @@ void main() {
       await container.read(settingsProvider.future);
       expect(container.read(connectivityProvider), AgentAvailability.noKey);
 
-      await container.read(settingsProvider.notifier).saveKey('sk-abcdef123456');
-      expect(container.read(connectivityProvider), AgentAvailability.normal,
-          reason: '保存成功后横幅应立即消失（D-B3-03）');
+      await container
+          .read(settingsProvider.notifier)
+          .saveKey('sk-abcdef123456');
+      expect(
+        container.read(connectivityProvider),
+        AgentAvailability.normal,
+        reason: '保存成功后横幅应立即消失（D-B3-03）',
+      );
 
       await container.read(settingsProvider.notifier).clearKey();
-      expect(container.read(connectivityProvider), AgentAvailability.noKey,
-          reason: '清除后横幅应立即回来（D-B3-03）');
+      expect(
+        container.read(connectivityProvider),
+        AgentAvailability.noKey,
+        reason: '清除后横幅应立即回来（D-B3-03）',
+      );
     });
 
     test('启动未预载密钥文件 → 装载完成后状态机自动修正（不误报无 key）', () async {
@@ -327,8 +362,11 @@ void main() {
       // 等异步补载完成 → 修正为 normal。
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
-      expect(container.read(connectivityProvider), AgentAvailability.normal,
-          reason: '重启后横幅不应误报无 key（D-B3-03）');
+      expect(
+        container.read(connectivityProvider),
+        AgentAvailability.normal,
+        reason: '重启后横幅不应误报无 key（D-B3-03）',
+      );
     });
   });
 }

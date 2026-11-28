@@ -21,7 +21,11 @@ void main() {
     final fixture = loadGoldenFixture('kinship-terms');
     final runners = kinshipTermsRunners();
 
-    expect(fixture.cases, isNotEmpty, reason: 'kinship-terms 金样本为空 —— 先跑 Node 导出');
+    expect(
+      fixture.cases,
+      isNotEmpty,
+      reason: 'kinship-terms 金样本为空 —— 先跑 Node 导出',
+    );
 
     final failures = <String>[];
     for (final c in fixture.cases) {
@@ -46,7 +50,8 @@ void main() {
     expect(
       failures,
       isEmpty,
-      reason: 'kinship-terms 金样本不一致 ${failures.length}/${fixture.cases.length} 条：\n'
+      reason:
+          'kinship-terms 金样本不一致 ${failures.length}/${fixture.cases.length} 条：\n'
           '${failures.take(20).join('\n')}',
     );
   });

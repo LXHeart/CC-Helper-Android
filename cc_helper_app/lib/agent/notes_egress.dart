@@ -43,7 +43,8 @@ class NotesEgressEndpoint {
   String get fingerprint => fnv1a64Hex('$providerId|$baseUrl|$model');
 
   /// 面向用户的端点摘要（说明卡用；不含密钥、不含完整基址查询参数）。
-  String get label => '$providerId · ${Uri.tryParse(baseUrl)?.host ?? baseUrl} · $model';
+  String get label =>
+      '$providerId · ${Uri.tryParse(baseUrl)?.host ?? baseUrl} · $model';
 
   @override
   bool operator ==(Object other) =>
@@ -98,7 +99,8 @@ class MemoryNotesEgressConsentStore extends NotesEgressConsentStore {
   final Set<String> _explained = <String>{};
 
   @override
-  Future<bool> isExplained(String fingerprint) async => _explained.contains(fingerprint);
+  Future<bool> isExplained(String fingerprint) async =>
+      _explained.contains(fingerprint);
 
   @override
   Future<void> markExplained(String fingerprint) async {

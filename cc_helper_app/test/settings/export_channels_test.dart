@@ -33,8 +33,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
 
-const MethodChannel _shareChannel =
-    MethodChannel('dev.fluttercommunity.plus/share');
+const MethodChannel _shareChannel = MethodChannel(
+  'dev.fluttercommunity.plus/share',
+);
 const MethodChannel _safChannel = MethodChannel('cc_helper/saf_document');
 
 /// 造一份**内存后端**的存储服务。
@@ -52,22 +53,25 @@ Future<StorageService> _newService(FakeRawStore store) async {
 /// 一份有数据的盘面。
 FakeRawStore _seededStore() {
   final store = FakeRawStore();
-  store.seed('shelf-life-manager-v1', jsonEncode(<String, dynamic>{
-    'schemaVersion': 5,
-    'threshold': 7,
-    'notify': true,
-    'dnd': false,
-    'analytics': true,
-    'continuousMode': true,
-    'categories': <dynamic>[],
-    'items': <dynamic>[],
-    'weights': <dynamic>[],
-    'ledgerEntries': <dynamic>[],
-    'weightSettings': <String, dynamic>{'unit': 'kg'},
-    'deviceId': 'd-test0001',
-    'lastCategory': null,
-    'lastShelfByCat': <String, dynamic>{},
-  }));
+  store.seed(
+    'shelf-life-manager-v1',
+    jsonEncode(<String, dynamic>{
+      'schemaVersion': 5,
+      'threshold': 7,
+      'notify': true,
+      'dnd': false,
+      'analytics': true,
+      'continuousMode': true,
+      'categories': <dynamic>[],
+      'items': <dynamic>[],
+      'weights': <dynamic>[],
+      'ledgerEntries': <dynamic>[],
+      'weightSettings': <String, dynamic>{'unit': 'kg'},
+      'deviceId': 'd-test0001',
+      'lastCategory': null,
+      'lastShelfByCat': <String, dynamic>{},
+    }),
+  );
   store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
   return store;
 }
@@ -94,13 +98,15 @@ void main() {
     test('复制进去的**逐字**就是 14 键 JSON（批 9：12 键 + notes + habits）', () async {
       String? copied;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (MethodCall call) async {
-        if (call.method == 'Clipboard.setData') {
-          final args = call.arguments as Map<Object?, Object?>;
-          copied = args['text'] as String?;
-        }
-        return null;
-      });
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            if (call.method == 'Clipboard.setData') {
+              final args = call.arguments as Map<Object?, Object?>;
+              copied = args['text'] as String?;
+            }
+            return null;
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -112,7 +118,11 @@ void main() {
       expect(result.ok, isTrue);
       expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 14, reason: '**14 键**（批 9 §2.6：12 键 + notes + habits）');
+      expect(
+        payload.keys.length,
+        14,
+        reason: '**14 键**（批 9 §2.6：12 键 + notes + habits）',
+      );
     });
   });
 
@@ -121,9 +131,9 @@ void main() {
       Map<Object?, Object?>? shared;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        shared = (call.arguments as Map<Object?, Object?>);
-        return 'success';
-      });
+            shared = (call.arguments as Map<Object?, Object?>);
+            return 'success';
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -137,14 +147,13 @@ void main() {
   });
 
   group('E3 SAF 文件保存通道', () {
-    test('文件名 + 内容都对（自写 MethodChannel · ACTION_CREATE_DOCUMENT）',
-        () async {
+    test('文件名 + 内容都对（自写 MethodChannel · ACTION_CREATE_DOCUMENT）', () async {
       Map<Object?, Object?>? args;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_safChannel, (MethodCall call) async {
-        args = call.arguments as Map<Object?, Object?>;
-        return true;
-      });
+            args = call.arguments as Map<Object?, Object?>;
+            return true;
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -163,13 +172,15 @@ void main() {
   group('E4 三通道失败降级（如实报错 · 不假报成功）', () {
     test('剪贴板失败 → ok=false + 原因码', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (MethodCall call) async {
-        // ⚠️ **只让剪贴板失败**（别的平台调用照常放行）。
-        if (call.method == 'Clipboard.setData') {
-          throw PlatformException(code: 'FAIL');
-        }
-        return null;
-      });
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            // ⚠️ **只让剪贴板失败**（别的平台调用照常放行）。
+            if (call.method == 'Clipboard.setData') {
+              throw PlatformException(code: 'FAIL');
+            }
+            return null;
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -182,8 +193,8 @@ void main() {
     test('系统分享失败 → ok=false + 原因码', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        throw PlatformException(code: 'FAIL');
-      });
+            throw PlatformException(code: 'FAIL');
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -196,8 +207,8 @@ void main() {
     test('SAF 失败（用户取消 / 系统 UI 不可用）→ ok=false + 原因码', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_safChannel, (MethodCall call) async {
-        return false;
-      });
+            return false;
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -210,10 +221,10 @@ void main() {
     test('分享被**取消**（用户关掉面板）→ ok=false（与 SAF 的取消同口径）', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        // ⚠️ share_plus 的状态映射（`MethodChannelShare._statusFromResult`）：
-        //   `''` = dismissed；`'…/unavailable'` = unavailable；其余 = success。
-        return '';
-      });
+            // ⚠️ share_plus 的状态映射（`MethodChannelShare._statusFromResult`）：
+            //   `''` = dismissed；`'…/unavailable'` = unavailable；其余 = success。
+            return '';
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -226,8 +237,8 @@ void main() {
     test('分享结果**不可用**（平台没回报）→ ok=false（不猜）', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        return 'dev.fluttercommunity.plus/share/unavailable';
-      });
+            return 'dev.fluttercommunity.plus/share/unavailable';
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -237,12 +248,11 @@ void main() {
       expect(result.reason, 'shareUnavailable');
     });
 
-    test('SAF 通道未实现（MissingPluginException）→ ok=false（不假报成功）',
-        () async {
+    test('SAF 通道未实现（MissingPluginException）→ ok=false（不假报成功）', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_safChannel, (MethodCall call) async {
-        throw MissingPluginException('no implementation');
-      });
+            throw MissingPluginException('no implementation');
+          });
 
       final store = _seededStore();
       final service = await _newService(store);
@@ -281,7 +291,11 @@ void main() {
       final exporter = StorageBackupExporter(service: service);
       final backup = await exporter.exportJson();
       expect(backup.ok, isTrue);
-      expect(backup.json!.contains('sk-secret'), isFalse, reason: '**不含密钥**（OV-7）');
+      expect(
+        backup.json!.contains('sk-secret'),
+        isFalse,
+        reason: '**不含密钥**（OV-7）',
+      );
     });
   });
 }

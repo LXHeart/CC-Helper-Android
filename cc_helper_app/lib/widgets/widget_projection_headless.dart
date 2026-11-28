@@ -33,8 +33,9 @@ import '../bootstrap.dart';
 import 'widget_projection_reader.dart';
 
 /// 后台投影通道（与原生 `WidgetProjectionNative.CHANNEL_BG` 一致）。
-const MethodChannel kWidgetProjectionBackgroundChannel =
-    MethodChannel('cc_helper/widget_bg');
+const MethodChannel kWidgetProjectionBackgroundChannel = MethodChannel(
+  'cc_helper/widget_bg',
+);
 
 /// headless 回调入口（原生 receiver 按 callback handle 启动的 isolate）。
 ///
@@ -55,9 +56,9 @@ Future<void> widgetProjectionHeadlessEntry() async {
   });
   // 告知原生：处理器已就位，可以送载荷了（不 await——native 侧等这条调用回）。
   unawaited(
-    kWidgetProjectionBackgroundChannel.invokeMethod('ready').catchError(
-          (Object _) {},
-        ),
+    kWidgetProjectionBackgroundChannel
+        .invokeMethod('ready')
+        .catchError((Object _) {}),
   );
 }
 

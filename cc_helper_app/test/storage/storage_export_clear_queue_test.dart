@@ -62,7 +62,8 @@ Map<String, dynamic> _envelope({
 }
 
 /// 一条体重记录（L1 信封字段）。
-Map<String, dynamic> _weight(String id, String date, int grams) => <String, dynamic>{
+Map<String, dynamic> _weight(String id, String date, int grams) =>
+    <String, dynamic>{
       'id': id,
       'weightG': grams,
       'unit': 'kg',
@@ -75,13 +76,13 @@ Map<String, dynamic> _weight(String id, String date, int grams) => <String, dyna
 
 /// 一条物品记录（只带清空/导出要用的字段）。
 Map<String, dynamic> _item(String id, String name) => <String, dynamic>{
-      'id': id,
-      'name': name,
-      'categoryId': 'c1',
-      'createdAt': 0,
-      'expiresAt': 0,
-      'status': 'fresh',
-    };
+  'id': id,
+  'name': name,
+  'categoryId': 'c1',
+  'createdAt': 0,
+  'expiresAt': 0,
+  'status': 'fresh',
+};
 
 /// 慢盘（**写延迟可运行时调**；用于制造"在途写"窗口）。
 ///
@@ -166,10 +167,12 @@ void main() {
       final store = _SlowStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(
+          _envelope(
+            weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
+            items: <Map<String, dynamic>>[_item('i1', '牛奶')],
+          ),
+        ),
       );
       final service = await _newService(store);
       expect(service.readState, 'ok');
@@ -186,8 +189,11 @@ void main() {
       final writeEnd = after.indexOf('write-end:${StorageKeys2.main}');
       final exportRead = after.indexOf('read:${StorageKeys2.main}');
       expect(writeEnd, greaterThanOrEqualTo(0), reason: '在途写确实落盘了');
-      expect(exportRead, greaterThan(writeEnd),
-          reason: '导出的读盘**排在在途写落盘之后**（同一队列 → 无交错撕裂）');
+      expect(
+        exportRead,
+        greaterThan(writeEnd),
+        reason: '导出的读盘**排在在途写落盘之后**（同一队列 → 无交错撕裂）',
+      );
 
       // ⚠️ **内容口径**：导出必须是**写完之后**的库（不是撕裂的中间态）。
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
@@ -215,8 +221,11 @@ void main() {
       final blockEnd = after.indexOf('block-end');
       final exportRead = after.indexOf('read:${StorageKeys2.main}');
       expect(blockEnd, greaterThanOrEqualTo(0));
-      expect(exportRead, greaterThan(blockEnd),
-          reason: '导出排在既有队列里的在途任务之后（**零新原语**）');
+      expect(
+        exportRead,
+        greaterThan(blockEnd),
+        reason: '导出排在既有队列里的在途任务之后（**零新原语**）',
+      );
       expect(backup.ok, isTrue);
     });
   });
@@ -226,10 +235,12 @@ void main() {
       final store = _SlowStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(
+          _envelope(
+            weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
+            items: <Map<String, dynamic>>[_item('i1', '牛奶')],
+          ),
+        ),
       );
       final service = await _newService(store);
       expect(service.readState, 'ok');
@@ -249,15 +260,24 @@ void main() {
       final writeEnd = after.indexOf('write-end:${StorageKeys2.main}');
       final removeMain = after.indexOf('remove:${StorageKeys2.main}');
       expect(writeEnd, greaterThanOrEqualTo(0), reason: '在途写确实落盘了');
-      expect(removeMain, greaterThan(writeEnd),
-          reason: '删主键排在在途写落盘之后（**先落盘 / 后换库**）');
+      expect(
+        removeMain,
+        greaterThan(writeEnd),
+        reason: '删主键排在在途写落盘之后（**先落盘 / 后换库**）',
+      );
 
       // ⚠️ **关键**：清空后主键**不能被在途写复活**（磁盘上没有主键）。
-      expect(store.has(StorageKeys2.main), isFalse,
-          reason: '主键已删且未被在途写写回来（无"复活"）');
+      expect(
+        store.has(StorageKeys2.main),
+        isFalse,
+        reason: '主键已删且未被在途写写回来（无"复活"）',
+      );
       expect(service.readState, 'empty', reason: '清空后 readState=empty');
-      expect((getDB()!['items']! as List<dynamic>).length, 0,
-          reason: '内存库已换库（items 归零）');
+      expect(
+        (getDB()!['items']! as List<dynamic>).length,
+        0,
+        reason: '内存库已换库（items 归零）',
+      );
       expect(service.gate.isOpen, isTrue, reason: '清空完成 → gate 重新开放');
     });
   });
@@ -267,17 +287,18 @@ void main() {
       final store = _SlowStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       final service = await _newService(store);
 
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect((payload['items']! as List<dynamic>).length, 1,
-          reason: '导出内容是清空前��（完整）');
+      expect(
+        (payload['items']! as List<dynamic>).length,
+        1,
+        reason: '导出内容是清空前��（完整）',
+      );
 
       final cleared = await service.clearAll();
       expect(cleared.ok, isTrue);
@@ -303,21 +324,18 @@ void main() {
       final after = store.opLog.sublist(mark);
       // ⚠️ **口径**：清空自己的快照会读一次主键 → 允许**恰好 1 次**；
       //   被挡的导出**一次都不许读**（不能插进清空的临界段）。
-      final mainReads =
-          after.where((String e) => e == 'read:${StorageKeys2.main}').length;
-      expect(mainReads, 1,
-          reason: '被挡的导出**没有读盘**（只有清空自己的快照读了一次）');
+      final mainReads = after
+          .where((String e) => e == 'read:${StorageKeys2.main}')
+          .length;
+      expect(mainReads, 1, reason: '被挡的导出**没有读盘**（只有清空自己的快照读了一次）');
       expect(service.readState, 'empty');
     });
 
-    test('真并发（在途慢写 + 同时发起导出与清空）：导出被 gate 挡、清空完成、无交错',
-        () async {
+    test('真并发（在途慢写 + 同时发起导出与清空）：导出被 gate 挡、清空完成、无交错', () async {
       final store = _SlowStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       final service = await _newService(store);
 
@@ -340,20 +358,31 @@ void main() {
 
       // ② **导出一次盘都没读**（它连临界体都没进）→ 没插进清空的临界段。
       final after = store.opLog.sublist(mark);
-      final mainReads =
-          after.where((String e) => e == 'read:${StorageKeys2.main}').length;
-      expect(mainReads, 1,
-          reason: '只有清空自己的快照读了一次主键；导出**一次都没读**'
-              '（若导出插进临界段或绕队列，这里会 >1）');
+      final mainReads = after
+          .where((String e) => e == 'read:${StorageKeys2.main}')
+          .length;
+      expect(
+        mainReads,
+        1,
+        reason:
+            '只有清空自己的快照读了一次主键；导出**一次都没读**'
+            '（若导出插进临界段或绕队列，这里会 >1）',
+      );
 
       // ③ **在途写先落盘 → 再删键换库**（主键不复活）。
       final writeEnd = after.indexOf('write-end:${StorageKeys2.main}');
       final removeMain = after.indexOf('remove:${StorageKeys2.main}');
       expect(writeEnd, greaterThanOrEqualTo(0), reason: '在途写确实落盘了');
-      expect(removeMain, greaterThan(writeEnd),
-          reason: '删主键排在在途写落盘之后（先落盘 / 后换库）');
-      expect(store.has(StorageKeys2.main), isFalse,
-          reason: '主键已删且未被在途写写回来（无"复活"）');
+      expect(
+        removeMain,
+        greaterThan(writeEnd),
+        reason: '删主键排在在途写落盘之后（先落盘 / 后换库）',
+      );
+      expect(
+        store.has(StorageKeys2.main),
+        isFalse,
+        reason: '主键已删且未被在途写写回来（无"复活"）',
+      );
 
       // ④ **清空完成**（终态）。
       expect(cleared.ok, isTrue, reason: '清空完成');
@@ -361,14 +390,11 @@ void main() {
       expect(service.readState, 'empty', reason: '终态：清空后的空库');
     });
 
-    test('定序（export 先入队 → 跑完后再发起 clear）：导出拿到清空前完整内容',
-        () async {
+    test('定序（export 先入队 → 跑完后再发起 clear）：导出拿到清空前完整内容', () async {
       final store = _SlowStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       final service = await _newService(store);
 
@@ -383,17 +409,27 @@ void main() {
 
       expect(backup.ok, isTrue, reason: '导出成功（未被维护闸门挡）');
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.keys.length, 14, reason: '导出 = 14 键（批 9 §2.6：12 键 + notes + habits；完整，不撕裂）');
-      expect((payload['items']! as List<dynamic>).length, 1,
-          reason: '导出拿到的是**清空前**的完整内容');
+      expect(
+        payload.keys.length,
+        14,
+        reason: '导出 = 14 键（批 9 §2.6：12 键 + notes + habits；完整，不撕裂）',
+      );
+      expect(
+        (payload['items']! as List<dynamic>).length,
+        1,
+        reason: '导出拿到的是**清空前**的完整内容',
+      );
 
       // ⚠️ **定序断言**：导出的读盘**全部先于**清空的第一个删除。
       final after = store.opLog;
       final exportRead = after.indexOf('read:${StorageKeys2.main}');
       final firstRemove = after.indexOf('remove:${StorageKeys2.main}');
       expect(exportRead, greaterThanOrEqualTo(0), reason: '导出确实读过盘');
-      expect(firstRemove, greaterThan(exportRead),
-          reason: '导出的读盘**全部先于**清空的第一个删除（定序：导出 → 清空）');
+      expect(
+        firstRemove,
+        greaterThan(exportRead),
+        reason: '导出的读盘**全部先于**清空的第一个删除（定序：导出 → 清空）',
+      );
 
       expect(cleared.ok, isTrue, reason: '清空完成');
       expect(service.readState, 'empty');
@@ -405,10 +441,12 @@ void main() {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(
+          _envelope(
+            weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
+            items: <Map<String, dynamic>>[_item('i1', '牛奶')],
+          ),
+        ),
       );
       final service = await _newService(store);
 
@@ -433,12 +471,16 @@ void main() {
           'notes',
           'habits',
         },
-        reason: '导出 = L1 的 11 键 + todo + notes + habits = **14 键**（批 9 §2.6 逐键核对）',
+        reason:
+            '导出 = L1 的 11 键 + todo + notes + habits = **14 键**（批 9 §2.6 逐键核对）',
       );
       expect(payload['todo'], isA<Map<String, dynamic>>());
       // ⚠️ 批 9：新域键恒在（本用例盘上没有 notes/habits → 合法空信封，不是缺键）。
       expect(payload['notes'], isA<Map<String, dynamic>>());
-      expect((payload['notes']! as Map<String, dynamic>)['notes']! as List<dynamic>, isEmpty);
+      expect(
+        (payload['notes']! as Map<String, dynamic>)['notes']! as List<dynamic>,
+        isEmpty,
+      );
       expect(payload['habits'], isA<Map<String, dynamic>>());
     });
 
@@ -459,10 +501,12 @@ void main() {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_envelope(
-          weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
+        jsonEncode(
+          _envelope(
+            weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
+            items: <Map<String, dynamic>>[_item('i1', '牛奶')],
+          ),
+        ),
       );
       final service = await _newService(store);
 
@@ -476,10 +520,14 @@ void main() {
       expect(store.has(StorageKeys2.todo), isFalse);
       // ⚠️ **D-B8-02 · AD-014**：偏好影子**被重写回来**（只含偏好、**临时态归零**）
       //   → 冷启动才不会把用户偏好回落成默认（阈值 30→7、deviceId 重生）。
-      expect(store.has(StorageKeys2.prefs), isTrue,
-          reason: '偏好影子重写回来（AD-014：清数据 ≠ 恢复出厂）');
-      final shadow =
-          jsonDecode(store.disk[StorageKeys2.prefs]! as String) as Map<String, dynamic>;
+      expect(
+        store.has(StorageKeys2.prefs),
+        isTrue,
+        reason: '偏好影子重写回来（AD-014：清数据 ≠ 恢复出厂）',
+      );
+      final shadow = jsonDecode(
+        store.disk[StorageKeys2.prefs]! as String,
+      ) as Map<String, dynamic>;
       expect(shadow['everAdded'], 0, reason: '**临时态**（曾录入件数）清零');
       expect(shadow['favHintOff'], isFalse, reason: '**临时态**（引导条）清零');
       expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
@@ -487,21 +535,26 @@ void main() {
       expect((getDB()!['weights']! as List<dynamic>).length, 0);
     });
 
-    test('附属键删失败 → 已删的附属槽位还原（**journal 回滚**）+ gate 重新开放',
-        () async {
+    test('附属键删失败 → 已删的附属槽位还原（**journal 回滚**）+ gate 重新开放', () async {
       final store = FakeRawStore();
       store.seed(StorageKeys2.main, jsonEncode(_envelope()));
-      store.seed(StorageKeys2.prefs, jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+      store.seed(
+        StorageKeys2.prefs,
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
       // ⚠️ **待办键必须在盘上**（批 7 · D-221 与 JS 对齐）：JS 的 `removeRawState`
       //   回报的是**三态**（absent / present / ioError）——「键本来就不在」=
       //   absent = **删成功了**；只有「键还在」才是删除失败。
       //   → 故障注入必须打在**盘上真实存在的键**上，才测得到删除失败分支。
-      store.seed(StorageKeys2.todo, jsonEncode(<String, dynamic>{
-        'version': 1,
-        'tasks': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        StorageKeys2.todo,
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = await _newService(store);
 
       // ⚠️ **删附属键（todo）失败** → 主键 / prefs / aiKey 已删 →
@@ -513,28 +566,44 @@ void main() {
       expect(cleared.ok, isFalse);
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'deleteFailed');
-      expect(cleared.failures, <String>[StorageKeys2.todo],
-          reason: 'failures 记的是**键名**');
-      expect(store.has(StorageKeys2.prefs), isTrue,
-          reason: '已删的 prefs 槽位被**还原**（journal 回滚）');
-      expect(store.has('shelf-life-manager-v1_aikey'), isTrue,
-          reason: '已删的 aiKey 槽位被**还原**（journal 回滚）');
+      expect(cleared.failures, <String>[
+        StorageKeys2.todo,
+      ], reason: 'failures 记的是**键名**');
+      expect(
+        store.has(StorageKeys2.prefs),
+        isTrue,
+        reason: '已删的 prefs 槽位被**还原**（journal 回滚）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isTrue,
+        reason: '已删的 aiKey 槽位被**还原**（journal 回滚）',
+      );
       // ⚠️ **批 7 · D-221 与 JS 对齐**：回滚**成功**（槽位逐个读回核对通过）
       //   → 数据是完整的 → gate **重新开放**（JS `finishRestored` → `runtime.open()`）。
       //   ⚠️ 旧断言是 `recoveryRequired`（批 3~5 的**内存快照**回滚口径）——
       //   那会让用户**再也写不进东西**（没有手动恢复入口）→ 按 JS 协议改正。
       //   `recoveryRequired` 现在只在**回滚本身失败**时出现（另有用例覆盖）。
-      expect(service.gate.isOpen, isTrue,
-          reason: '回滚成功 → gate 重新开放（JS `finishRestored` 同款）');
+      expect(
+        service.gate.isOpen,
+        isTrue,
+        reason: '回滚成功 → gate 重新开放（JS `finishRestored` 同款）',
+      );
       expect(service.canWrite, isTrue);
-      expect(store.has(StorageKeys2.clearUndo), isFalse,
-          reason: '回滚完成后 journal 必须被删掉（否则下次启动又来一次还原）');
+      expect(
+        store.has(StorageKeys2.clearUndo),
+        isFalse,
+        reason: '回滚完成后 journal 必须被删掉（否则下次启动又来一次还原）',
+      );
     });
 
     test('主键删失败 → 什么都不删（磁盘原样）+ gate 重新开放', () async {
       final store = FakeRawStore();
       store.seed(StorageKeys2.main, jsonEncode(_envelope()));
-      store.seed(StorageKeys2.prefs, jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+      store.seed(
+        StorageKeys2.prefs,
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
       final service = await _newService(store);
 
       // ⚠️ **删主键失败** → 附属键都还在（不得先删附属再删主键）。
@@ -544,8 +613,9 @@ void main() {
       expect(cleared.ok, isFalse);
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'deleteFailed');
-      expect(cleared.failures, <String>[StorageKeys2.main],
-          reason: 'failures 记的是**键名**');
+      expect(cleared.failures, <String>[
+        StorageKeys2.main,
+      ], reason: 'failures 记的是**键名**');
       expect(store.has(StorageKeys2.main), isTrue, reason: '主键没删掉');
       expect(store.has(StorageKeys2.prefs), isTrue, reason: '附属键没动');
       expect(service.gate.isOpen, isTrue, reason: '失败 → gate 重新开放');
@@ -559,7 +629,10 @@ void main() {
       final clearFuture = service.clearAll();
       // ⚠️ gate 已关（preparing）→ `canWrite` 恒假 → 写口在**入口**被拒。
       expect(service.canWrite, isFalse);
-      final rejected = await service.save(getDB() ?? coreDefaults(), quiet: true);
+      final rejected = await service.save(
+        getDB() ?? coreDefaults(),
+        quiet: true,
+      );
       expect(rejected, isFalse, reason: '清空期间写口被拒（不排队、不落盘）');
 
       final cleared = await clearFuture;

@@ -30,8 +30,10 @@ void main() {
     expect(appTokenDarkValues.length, 71);
     expect(AppTokens.light.values.length, 75);
     expect(AppTokens.dark.values.length, 75);
-    expect(AppTokens.light.values.keys.toSet(),
-        equals(AppTokens.dark.values.keys.toSet()));
+    expect(
+      AppTokens.light.values.keys.toSet(),
+      equals(AppTokens.dark.values.keys.toSet()),
+    );
     // 批 9 增量四名在两主题都可解析（浅/深取 §1.5 同名异值）。
     for (final name in const <String>[
       'accent-6',

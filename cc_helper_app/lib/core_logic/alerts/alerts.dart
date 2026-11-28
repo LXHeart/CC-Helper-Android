@@ -21,6 +21,8 @@
 //   · 免打扰时段内**静默挂起**终局提示（**绝不提前写 `handledAt`** · CR-008）。
 // ============================================================================
 
+import 'dart:convert';
+
 import '../core/core.dart';
 
 /// 提醒扫描的**存储能力**（由 storage 层实现；本包**不碰 IO**）。
@@ -67,7 +69,9 @@ bool alertsPassAlerts(CoreDb db, List<CoreRecord> freshOut) {
   var changed = false;
   final items = db['items'];
   if (items is! List) return false;
-  final threshold = db['threshold'] is num ? (db['threshold'] as num).toInt() : 7;
+  final threshold = db['threshold'] is num
+      ? (db['threshold'] as num).toInt()
+      : 7;
   for (final raw in items) {
     if (raw is! Map) continue;
     // ⚠️ **读用拷贝，写用原对象**：原实现是**就地改 `item.alerted`**（去重位落库靠它）
@@ -76,7 +80,10 @@ bool alertsPassAlerts(CoreDb db, List<CoreRecord> freshOut) {
     final d = coreDecorate(it);
     if (d['status'] == 'invalid') continue;
     final days = d['days'];
-    final reached = coreReachedBuckets(days is num ? days.toInt() : -1, threshold);
+    final reached = coreReachedBuckets(
+      days is num ? days.toInt() : -1,
+      threshold,
+    );
     if (reached.isEmpty) continue;
     // 静音 / 已处理：只置位，不提醒（CR-007）
     final silenced = coreTruthy(it['ackAt']) || coreTruthy(it['handledAt']);
@@ -120,20 +127,26 @@ bool alertsPassFinals(CoreDb db, List<CoreRecord> finalsOut) {
 /// 扫描提醒（置位去重位，返回**本次新触发**的提醒列表）。
 ///
 /// [storage] 存储能力（注入）；[onSettled] 落盘回执回调（可空）。
-Future<AlertScanResult> alertsScanAlerts(AlertStorage storage,
-    [void Function(AlertScanResult result)? onSettled]) {
+Future<AlertScanResult> alertsScanAlerts(
+  AlertStorage storage, [
+  void Function(AlertScanResult result)? onSettled,
+]) {
   return alertsScan(storage, true, false, onSettled);
 }
 
 /// 扫描终局提示（对「先别提醒」过、且已过期的物品做**一次**终局提示，然后归档）。
-Future<AlertScanResult> alertsScanFinals(AlertStorage storage,
-    [void Function(AlertScanResult result)? onSettled]) {
+Future<AlertScanResult> alertsScanFinals(
+  AlertStorage storage, [
+  void Function(AlertScanResult result)? onSettled,
+]) {
   return alertsScan(storage, false, true, onSettled);
 }
 
 /// 进入工具时的一次性提醒流程（普通提醒 + 终局提示）。
-Future<AlertScanResult> alertsScanAll(AlertStorage storage,
-    [void Function(AlertScanResult result)? onSettled]) {
+Future<AlertScanResult> alertsScanAll(
+  AlertStorage storage, [
+  void Function(AlertScanResult result)? onSettled,
+]) {
   return alertsScan(storage, true, true, onSettled);
 }
 
@@ -155,13 +168,19 @@ Future<AlertScanResult> alertsScan(
   }
 
   // 预览：在库的一份**深拷贝**上跑（不污染真库）。
+  // ⚠️ **批 10 S10-3 · C05-1**：此前把 `getDB()` 真库直接传进 `_passCopy`，
+  //   `alerted` 去重位与 `handledAt` 归档在**预览阶段**就写进了内存真库；
+  //   写队列的快照在出队时才取（此刻预览已改）→ 本次落盘一旦失败，快照回滚
+  //   恢复的仍是「已置位」状态 → 之后每次扫描都判定档位已到达，提醒与终局
+  //   提示**永不补发**。预览必须改在**深拷贝**上跑；落盘趟（下方队列内）仍对
+  //   真库重跑（置位/归档只发生在成功的事务里）。
   final db = getDB();
   if (db == null) {
     const result = AlertScanResult(alerts: empty, finals: empty, ok: false);
     onSettled?.call(result);
     return Future<AlertScanResult>.value(result);
   }
-  final preview = _passCopy(db, withAlerts, withFinals);
+  final preview = _passCopy(_deepCopyDb(db), withAlerts, withFinals);
 
   // 落盘：在统一写队列里对**真库**重跑一遍（照搬 `commitInternal`）。
   final ok = await storage.commitInternal(() async {
@@ -193,4 +212,15 @@ Future<AlertScanResult> alertsScan(
   if (withAlerts) changed = alertsPassAlerts(db, alerts) || changed;
   if (withFinals) changed = alertsPassFinals(db, finals) || changed;
   return (alerts: alerts, finals: finals, changed: changed);
+}
+
+/// 库对象的一份**深拷贝**（JSON 往返，逐值等价）。
+///
+/// ⚠️ 库对象是「平面对象 + List/Map」的 JSON 形态（落盘/快照都经 `jsonEncode`）
+///   → JSON 往返即**无损**深拷贝（storage 层 `commit` 快照同款手法）。
+///   预览趟必须用它：`alertsPassAlerts` / `alertsPassFinals` 的写是**就地改
+///   传入库里的条目对象**（`raw['alerted']` / `raw['handledAt']`）→ 传拷贝，
+///   置位/归档才不会落到真库（C05-1）。
+CoreDb _deepCopyDb(CoreDb db) {
+  return jsonDecode(jsonEncode(db)) as CoreDb;
 }

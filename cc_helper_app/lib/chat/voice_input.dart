@@ -57,7 +57,9 @@ class VoiceInputState {
   });
 
   /// 空闲态。
-  static const VoiceInputState idle = VoiceInputState(phase: VoiceInputPhase.idle);
+  static const VoiceInputState idle = VoiceInputState(
+    phase: VoiceInputPhase.idle,
+  );
 
   /// 当前阶段。
   final VoiceInputPhase phase;
@@ -238,7 +240,12 @@ class VoiceInputController extends ChangeNotifier {
       } on Object {
         // 取消失败也不报给用户（音频已丢弃，无副作用可谈）。
       }
-      _emit(const VoiceInputState(phase: VoiceInputPhase.idle, message: ChatCopy.voiceCancelled));
+      _emit(
+        const VoiceInputState(
+          phase: VoiceInputPhase.idle,
+          message: ChatCopy.voiceCancelled,
+        ),
+      );
     } finally {
       _stopping = false;
     }
@@ -302,7 +309,12 @@ class VoiceInputController extends ChangeNotifier {
       return;
     }
     // 成功：**只回填输入框**（不自动发送、不落库）。
-    _emit(const VoiceInputState(phase: VoiceInputPhase.idle, message: ChatCopy.voiceFilled));
+    _emit(
+      const VoiceInputState(
+        phase: VoiceInputPhase.idle,
+        message: ChatCopy.voiceFilled,
+      ),
+    );
     // ⚠️ **D-B5-01（C1 · P1）**：识别在途时组件可能已销毁 → 此时**不得**再回调
     //   （回调会写已释放的 TextEditingController + setState → debug 必抛）。
     //   `_emit` 有 `_disposed` 守卫，但**回调在 `_emit` 之外** → 这里补同款守卫。

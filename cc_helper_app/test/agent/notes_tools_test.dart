@@ -34,23 +34,25 @@ void main() {
   });
 
   ToolContext ctx({String? confirmationId}) => ToolContext(
-        services: services,
-        today: '2026-11-26',
-        now: DateTime(2026, 11, 26, 9),
-        messageId: 'm1',
-        confirmationId: confirmationId,
-      );
+    services: services,
+    today: '2026-11-26',
+    now: DateTime(2026, 11, 26, 9),
+    messageId: 'm1',
+    confirmationId: confirmationId,
+  );
 
-  Future<ToolResult> run(String toolId, Map<String, Object> args,
-          {String? confirmationId}) =>
-      executor.execute(
-        ToolInvocation(
-          toolId: toolId,
-          args: args,
-          ctx: ctx(confirmationId: confirmationId),
-          scope: ExecutionScope.message('m1'),
-        ),
-      );
+  Future<ToolResult> run(
+    String toolId,
+    Map<String, Object> args, {
+    String? confirmationId,
+  }) => executor.execute(
+    ToolInvocation(
+      toolId: toolId,
+      args: args,
+      ctx: ctx(confirmationId: confirmationId),
+      scope: ExecutionScope.message('m1'),
+    ),
+  );
 
   group('notes.add', () {
     test('直接落库 + 结果卡；空标题 → 派生标题（NOTE-AC-01 / U3）', () async {
@@ -60,8 +62,11 @@ void main() {
       expect(result.status, ToolStatus.ok);
       expect(result.card.module, CardModule.notes);
       expect(result.card.summary, contains('已记一条笔记'));
-      expect(result.card.summary, contains('明天开会记得带充电器'),
-          reason: '派生标题 = 正文首行');
+      expect(
+        result.card.summary,
+        contains('明天开会记得带充电器'),
+        reason: '派生标题 = 正文首行',
+      );
       final label = result.card.fields.firstWhere((f) => f.label == '标题来源');
       expect(label.value, contains('派生'));
     });
@@ -93,7 +98,9 @@ void main() {
     test('本机检索命中 → 卡片展示；回填最小集在 agent_loop 层断言', () async {
       await run('notes.add', <String, Object>{'body': '充电器放在抽屉里'});
       await run('notes.add', <String, Object>{'body': '今天买了牛奶'});
-      final result = await run('notes.query', <String, Object>{'keyword': '充电器'});
+      final result = await run('notes.query', <String, Object>{
+        'keyword': '充电器',
+      });
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('找到 1 条笔记'));
       expect(result.outboundPolicy, kOutboundPolicyCountOnly);
@@ -101,7 +108,9 @@ void main() {
     });
 
     test('无命中 → 「没有找到相关笔记」，不是空库伪装', () async {
-      final result = await run('notes.query', <String, Object>{'keyword': '不存在的词'});
+      final result = await run('notes.query', <String, Object>{
+        'keyword': '不存在的词',
+      });
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('没有找到相关笔记'));
       expect(result.data!['count'], 0);
@@ -141,7 +150,9 @@ void main() {
   group('notes.delete', () {
     test('确认门前无变更（NOTE-AC-03）', () async {
       await run('notes.add', <String, Object>{'body': '要删的笔记'});
-      final result = await run('notes.delete', <String, Object>{'keyword': '要删'});
+      final result = await run('notes.delete', <String, Object>{
+        'keyword': '要删',
+      });
       expect(result.status, ToolStatus.confirmPending);
       expect(result.card.confirm, isNotNull);
       expect(result.card.confirm!.irreversible, contains('不可撤销'));
@@ -153,14 +164,14 @@ void main() {
     test('确认后删除（confirmationId 注入）', () async {
       final added = await run('notes.add', <String, Object>{'body': '删除目标'});
       final id = added.data!['id']! as String;
-      final result = await run(
-        'notes.delete',
-        <String, Object>{'id': id},
-        confirmationId: 'notes.delete:$id',
-      );
+      final result = await run('notes.delete', <String, Object>{
+        'id': id,
+      }, confirmationId: 'notes.delete:$id');
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已删除'));
-      final query = await run('notes.query', <String, Object>{'keyword': '删除目标'});
+      final query = await run('notes.query', <String, Object>{
+        'keyword': '删除目标',
+      });
       expect(query.data!['count'], 0);
     });
 
@@ -168,7 +179,9 @@ void main() {
       await run('notes.add', <String, Object>{'body': '充电器在抽屉'});
       await run('notes.add', <String, Object>{'body': '充电器借给同事了'});
       await run('notes.add', <String, Object>{'body': '充电器头坏了'});
-      final result = await run('notes.delete', <String, Object>{'keyword': '充电器'});
+      final result = await run('notes.delete', <String, Object>{
+        'keyword': '充电器',
+      });
       expect(result.status, ToolStatus.candidates);
       expect(result.card.rows.length, 3, reason: '列出候选让用户选，未选前无变更');
     });

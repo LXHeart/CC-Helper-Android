@@ -70,7 +70,8 @@ class FakeNotifyGateway implements NotifyGateway {
 
   @override
   Future<bool> show(AlertPayload payload) async {
-    if (!permissionAgnostic && permission != NotificationPermissionState.allowed) {
+    if (!permissionAgnostic &&
+        permission != NotificationPermissionState.allowed) {
       return false;
     }
     if (!showSucceeds) return false;
@@ -82,8 +83,10 @@ class FakeNotifyGateway implements NotifyGateway {
   Future<bool> scheduleExact(AlertPayload payload, DateTime at) async {
     if (!scheduleSucceeds) return false;
     scheduled.add((payload: payload, at: at));
-    _pending[notificationIdFor(payload.itemId, payload.bucket)] =
-        PendingScheduledNotification(
+    _pending[notificationIdFor(
+      payload.itemId,
+      payload.bucket,
+    )] = PendingScheduledNotification(
       id: notificationIdFor(payload.itemId, payload.bucket),
       itemId: payload.itemId,
       bucket: payload.bucket,
@@ -112,10 +115,7 @@ class FakeNotifyGateway implements NotifyGateway {
   @override
   Future<ScheduledSnapshot> pendingScheduled() async {
     if (!pendingReadable) return const ScheduledSnapshot.unreadable();
-    return ScheduledSnapshot(
-      readable: true,
-      items: _pending.values.toList(),
-    );
+    return ScheduledSnapshot(readable: true, items: _pending.values.toList());
   }
 
   /// 直接塞一条待发通知（**构造前置状态**：模拟「台账丢了但插件还排着」）。

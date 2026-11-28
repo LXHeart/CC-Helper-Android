@@ -51,19 +51,20 @@ const List<String> _idsAddedInBatch9 = <String>[
   'habit.stats', 'habit.update', 'habit.delete',
 ];
 
+/// 批 10 新增的 id（C02-1 / AD-032：取消完成=只回退本条 + 5 秒硬窗口；
+/// 聊天「撤销完成」入口按同契约接线）。
+const List<String> _idsAddedInBatch10 = <String>['todo.uncomplete'];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 49 项工具（批 9 扩域：+notes 5 / +habit 7；工程设计 §2.6）', () {
+    test('全量注册 50 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 49);
+      expect(registry.tools.length, 50);
     });
 
     test('七个模块的工具族齐备', () {
       final ids = registeredToolIds().toSet();
-      const expected = <String>[
-        ..._idsBeforeBatch9,
-        ..._idsAddedInBatch9,
-      ];
+      const expected = <String>[..._idsBeforeBatch9, ..._idsAddedInBatch9];
       for (final id in expected) {
         expect(ids.contains(id), isTrue, reason: '应注册 $id');
       }
@@ -75,14 +76,17 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 9 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为 12 个 notes/habit', () {
+    test('批 9/10 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+        'notes/habit + 批 10 的 todo.uncomplete', () {
       final ids = registeredToolIds().toSet();
-      final missing = _idsBeforeBatch9.where((String id) => !ids.contains(id)).toList();
+      final missing = _idsBeforeBatch9
+          .where((String id) => !ids.contains(id))
+          .toList();
       expect(missing, isEmpty, reason: '既有工具被误删：$missing');
       expect(
         ids.difference(_idsBeforeBatch9.toSet()),
-        _idsAddedInBatch9.toSet(),
-        reason: '批 9 只允许新增 notes.* / habit.* 共 12 个 id',
+        {..._idsAddedInBatch9, ..._idsAddedInBatch10}.toSet(),
+        reason: '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 todo.uncomplete',
       );
     });
 
@@ -94,9 +98,17 @@ void main() {
     test('每项工具都有说明与可用的参数 schema', () {
       for (final spec in buildDefaultToolRegistry().tools) {
         expect(spec.description.trim(), isNotEmpty, reason: '${spec.id} 缺说明');
-        expect(spec.jsonSchema['type'], 'object', reason: '${spec.id} schema 必须是 object');
+        expect(
+          spec.jsonSchema['type'],
+          'object',
+          reason: '${spec.id} schema 必须是 object',
+        );
         final properties = spec.jsonSchema['properties'];
-        expect(properties, isA<Map<Object?, Object?>>(), reason: '${spec.id} 缺 properties');
+        expect(
+          properties,
+          isA<Map<Object?, Object?>>(),
+          reason: '${spec.id} 缺 properties',
+        );
       }
     });
 
@@ -130,21 +142,35 @@ void main() {
         'type': 'object',
         'properties': <String, Object>{
           'amount': <String, Object>{'type': 'number'},
-          'direction': <String, Object>{'type': 'string', 'enum': <String>['out', 'income']},
+          'direction': <String, Object>{
+            'type': 'string',
+            'enum': <String>['out', 'income'],
+          },
         },
         'required': <String>['amount'],
       };
-      expect(validateAgainstSchema(schema, <String, Object>{}).isValid, isFalse);
       expect(
-        validateAgainstSchema(schema, <String, Object>{'amount': 'abc'}).isValid,
+        validateAgainstSchema(schema, <String, Object>{}).isValid,
         isFalse,
       );
       expect(
-        validateAgainstSchema(schema, <String, Object>{'amount': 1, 'direction': 'x'}).isValid,
+        validateAgainstSchema(schema, <String, Object>{
+          'amount': 'abc',
+        }).isValid,
         isFalse,
       );
       expect(
-        validateAgainstSchema(schema, <String, Object>{'amount': 1, 'direction': 'out'}).isValid,
+        validateAgainstSchema(schema, <String, Object>{
+          'amount': 1,
+          'direction': 'x',
+        }).isValid,
+        isFalse,
+      );
+      expect(
+        validateAgainstSchema(schema, <String, Object>{
+          'amount': 1,
+          'direction': 'out',
+        }).isValid,
         isTrue,
       );
     });
@@ -152,7 +178,9 @@ void main() {
     test('可追问字段不算参数校验失败（歧义阶梯第 2 级）', () {
       final schema = <String, Object>{
         'type': 'object',
-        'properties': <String, Object>{'amount': <String, Object>{'type': 'number'}},
+        'properties': <String, Object>{
+          'amount': <String, Object>{'type': 'number'},
+        },
         'required': <String>['amount'],
       };
       final result = validateAgainstSchema(
@@ -165,23 +193,43 @@ void main() {
 
     test('outboundPolicy（AD-024 占位）：notes.query = countOnly，其余默认 full', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.byId('notes.query')!.outboundPolicy, kOutboundPolicyCountOnly,
-          reason: '本机检索的回填最小集（只回命中数量，不含标题 / 正文）');
+      expect(
+        registry.byId('notes.query')!.outboundPolicy,
+        kOutboundPolicyCountOnly,
+        reason: '本机检索的回填最小集（只回命中数量，不含标题 / 正文）',
+      );
       for (final spec in registry.tools) {
         if (spec.id == 'notes.query') continue;
-        expect(spec.outboundPolicy, kOutboundPolicyFull,
-            reason: '${spec.id} 应保持默认全量回填');
+        expect(
+          spec.outboundPolicy,
+          kOutboundPolicyFull,
+          reason: '${spec.id} 应保持默认全量回填',
+        );
       }
     });
 
     test('批 9 v2：todo.add / todo.update schema 带时刻与提醒参数（AD-018）', () {
       final registry = buildDefaultToolRegistry();
       for (final id in <String>['todo.add', 'todo.update']) {
-        final props = registry.byId(id)!.jsonSchema['properties']! as Map<Object?, Object?>;
+        final props =
+            registry.byId(id)!.jsonSchema['properties']!
+                as Map<Object?, Object?>;
         expect(props.containsKey('dueTime'), isTrue, reason: '$id 应有截止时刻参数');
-        expect(props.containsKey('reminderMode'), isTrue, reason: '$id 应有提醒模式参数');
-        expect(props.containsKey('reminderOffset'), isTrue, reason: '$id 应有提前档参数');
-        expect(props.containsKey('reminderSound'), isTrue, reason: '$id 应有单条声音参数');
+        expect(
+          props.containsKey('reminderMode'),
+          isTrue,
+          reason: '$id 应有提醒模式参数',
+        );
+        expect(
+          props.containsKey('reminderOffset'),
+          isTrue,
+          reason: '$id 应有提前档参数',
+        );
+        expect(
+          props.containsKey('reminderSound'),
+          isTrue,
+          reason: '$id 应有单条声音参数',
+        );
       }
     });
   });

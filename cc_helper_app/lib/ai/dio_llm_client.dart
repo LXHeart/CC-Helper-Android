@@ -151,7 +151,8 @@ class DioLlmClient implements LlmClient {
           receiveTimeout: receiveTimeout,
           sendTimeout: receiveTimeout,
           cancelToken: cancelToken,
-          validateStatus: (status) => status != null && status >= 200 && status < 300,
+          validateStatus: (status) =>
+              status != null && status >= 200 && status < 300,
         ),
       );
 
@@ -295,10 +296,16 @@ class DioLlmClient implements LlmClient {
           if (raw is! Map<String, Object?>) continue;
           final index = raw['index'] is int ? raw['index']! as int : 0;
           final rawCallId = raw['id'];
-          final callId = rawCallId is String && rawCallId.isNotEmpty ? rawCallId : null;
+          final callId = rawCallId is String && rawCallId.isNotEmpty
+              ? rawCallId
+              : null;
           final function = raw['function'];
-          final nameFragment = function is Map<String, Object?> ? function['name'] : null;
-          final arguments = function is Map<String, Object?> ? function['arguments'] : null;
+          final nameFragment = function is Map<String, Object?>
+              ? function['name']
+              : null;
+          final arguments = function is Map<String, Object?>
+              ? function['arguments']
+              : null;
 
           // ⚠️ **D-B8-01**：name **按 index 记忆**（可多次分片拼接）——
           //    网关可能把 name 放在后续**不带 id** 的分片里；记忆之后：
@@ -314,21 +321,11 @@ class DioLlmClient implements LlmClient {
           if (callId != null) {
             // 带 id 的分片 → 工具调用开始（toolId = **记忆到的**名字）。
             tracker.markEmittedName(index, name);
-            events.add(
-              ToolCallStart(
-                callId: callId,
-                toolId: name,
-              ),
-            );
+            events.add(ToolCallStart(callId: callId, toolId: name));
           } else if (name.isNotEmpty && knownCallId != null) {
             // 后续**不带 id** 的 name 分片 → 名称更新事件（名字后到才发）。
             if (tracker.markEmittedName(index, name)) {
-              events.add(
-                ToolCallName(
-                  callId: knownCallId,
-                  toolId: name,
-                ),
-              );
+              events.add(ToolCallName(callId: knownCallId, toolId: name));
             }
           }
           if (arguments is String && arguments.isNotEmpty) {

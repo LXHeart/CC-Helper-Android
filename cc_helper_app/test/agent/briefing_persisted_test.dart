@@ -97,11 +97,7 @@ void main() {
     store.seed(StorageKeys.main, '这不是 JSON');
     final session = await _session(store);
 
-    expect(
-      session.service.readState,
-      'corrupted',
-      reason: '装载层如实判损坏（不静默清空）',
-    );
+    expect(session.service.readState, 'corrupted', reason: '装载层如实判损坏（不静默清空）');
 
     final services = buildPersistedToolServices(session: session);
     final builder = LocalBriefingBuilder(

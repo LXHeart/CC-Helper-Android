@@ -25,7 +25,9 @@ void main() {
         body: '食品 · 到期日 2026-11-26。',
         bucket: AlertBucket.three,
       );
-      final decoded = AlertPayloadCodec.decode(AlertPayloadCodec.encode(payload));
+      final decoded = AlertPayloadCodec.decode(
+        AlertPayloadCodec.encode(payload),
+      );
       expect(decoded, isNotNull);
       expect(decoded!.itemId, 'it_123');
       expect(decoded.dateKey, '2026-11-26');
@@ -36,11 +38,21 @@ void main() {
       expect(AlertPayloadCodec.decode(null), isNull);
       expect(AlertPayloadCodec.decode(''), isNull);
       expect(AlertPayloadCodec.decode('别的东西'), isNull);
-      expect(AlertPayloadCodec.decode('expiry-alert|it_1'), isNull, reason: '字段不足');
-      expect(AlertPayloadCodec.decode('expiry-alert||2026-11-26|three'), isNull,
-          reason: '物品 id 为空');
-      expect(AlertPayloadCodec.decode('expiry-alert|it_1|2026-11-26|unknown'),
-          isNull, reason: '档位不认识');
+      expect(
+        AlertPayloadCodec.decode('expiry-alert|it_1'),
+        isNull,
+        reason: '字段不足',
+      );
+      expect(
+        AlertPayloadCodec.decode('expiry-alert||2026-11-26|three'),
+        isNull,
+        reason: '物品 id 为空',
+      );
+      expect(
+        AlertPayloadCodec.decode('expiry-alert|it_1|2026-11-26|unknown'),
+        isNull,
+        reason: '档位不认识',
+      );
     });
 
     test('动作按钮路径：只要物品 id', () {
@@ -69,10 +81,14 @@ void main() {
     });
 
     test('不同物品 / 不同档位 → 不同 id', () {
-      expect(notificationIdFor('it_1', AlertBucket.three),
-          isNot(notificationIdFor('it_2', AlertBucket.three)));
-      expect(notificationIdFor('it_1', AlertBucket.three),
-          isNot(notificationIdFor('it_1', AlertBucket.one)));
+      expect(
+        notificationIdFor('it_1', AlertBucket.three),
+        isNot(notificationIdFor('it_2', AlertBucket.three)),
+      );
+      expect(
+        notificationIdFor('it_1', AlertBucket.three),
+        isNot(notificationIdFor('it_1', AlertBucket.one)),
+      );
     });
 
     test('某物品的全部档位 id 互不相同（取消时可逐个撤）', () {

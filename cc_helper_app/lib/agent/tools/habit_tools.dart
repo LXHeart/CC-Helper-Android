@@ -22,6 +22,7 @@ import '../../storage/storage_service.dart' show HabitsStore;
 import '../card_helpers.dart';
 import '../data_repositories.dart';
 import '../json_utils.dart' show asString;
+import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
 import '../commands/command_outcome.dart';
 import '../commands/habit_commands.dart';
@@ -33,14 +34,14 @@ class HabitTools {
 
   /// 全部习惯工具。
   List<ToolSpec> specs() => const <ToolSpec>[
-        HabitAddTool(),
-        HabitCheckInTool(),
-        HabitUncheckTool(),
-        HabitQueryTool(),
-        HabitStatsTool(),
-        HabitUpdateTool(),
-        HabitDeleteTool(),
-      ];
+    HabitAddTool(),
+    HabitCheckInTool(),
+    HabitUncheckTool(),
+    HabitQueryTool(),
+    HabitStatsTool(),
+    HabitUpdateTool(),
+    HabitDeleteTool(),
+  ];
 }
 
 /// 习惯工具基类（命令层取用 + 目标定位 + 原因码渲染 + 读侧）。
@@ -86,13 +87,13 @@ abstract class _HabitTool extends ToolSpec {
 
   /// 命令失败 → 失败卡（OV-2）。
   ToolResult failOf(String code) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.habits,
-          summary: '这条没办成',
-          reason: reasonText(code),
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.habits,
+      summary: '这条没办成',
+      reason: reasonText(code),
+    ),
+  );
 
   /// 读侧（损坏 / 读失败 → 异常；不伪装空库，HABIT-AC-06）。
   Future<(List<Habit>, List<CheckIn>)> readAll(HabitsCommands commands) async {
@@ -104,10 +105,25 @@ abstract class _HabitTool extends ToolSpec {
   }
 
   /// 按名称 / id 定位习惯（0 → 失败；1 → 命中；多 → 候选卡，不猜）。
+  ///
+  /// ⚠️ **候选 payload 新形态（B05-1 / C03-1 配套）**：候选行带
+  ///   · `originToolId` —— 发起工具自身 id（取 `this.id`：共享方法按调用
+  ///     实例自动区分，check_in / uncheck / update / delete 等各调用点无需
+  ///     逐个传参、不会漂移）；
+  ///   · `originArgs` —— 原参数**去目标定位字段**（id / keyword / name /
+  ///     title / date；date 同步剥除——打卡只许今天，重放不该继承旧 date）。
+  ///   复用 [originArgsOf]（与 ledger / weight / notes / expiry / todo 同一份
+  ///   剥离口径，`kCandidateTargetArgKeys` 唯一来源）。聊天侧
+  ///   `candidateReplayOf`（chat_controller）按
+  ///   `originToolId + {…originArgs, id: 选中项}` 重放；选中后由 `id` 定位
+  ///   （本方法首段 `id` 分支不读 name）→ 剥除定位字段不影响重放。
+  ///   旧形态（缺 originToolId）一律不代执行。
   Future<(Habit?, ToolResult?)> resolveTarget(
     HabitsCommands commands,
     Map<String, Object> args,
   ) async {
+    final originToolId = this.id;
+    final originArgs = originArgsOf(args);
     final (habits, _) = await readAll(commands);
     final id = asString(args['id']);
     if (id != null && id.isNotEmpty) {
@@ -129,7 +145,11 @@ abstract class _HabitTool extends ToolSpec {
         CardRow(
           title: habit.name,
           tag: '创建于 ${habit.createdAtLocalDay}',
-          payload: <String, Object>{'id': habit.id},
+          payload: <String, Object>{
+            'id': habit.id,
+            'originToolId': originToolId,
+            'originArgs': originArgs,
+          },
         ),
     ];
     return (
@@ -149,28 +169,28 @@ abstract class _HabitTool extends ToolSpec {
   }
 
   ToolResult _notFound(String what) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.habits,
-          summary: '没找到要找的习惯',
-          reason: '没有找到「$what」相关的习惯。',
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.habits,
+      summary: '没找到要找的习惯',
+      reason: '没有找到「$what」相关的习惯。',
+    ),
+  );
 
   ToolResult _needName() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.habits,
-          summary: '要说的是哪个习惯？',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'name',
-          question: '要说的是哪个习惯？把名字说出来就行。',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.habits,
+      summary: '要说的是哪个习惯？',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(
+      field: 'name',
+      question: '要说的是哪个习惯？把名字说出来就行。',
+    ),
+  );
 
   /// 打卡 / 撤销共用的「只许今天」闸（HABIT-AC-03：给了非今天 → 拒绝不落库）。
   ToolResult? guardTodayOnly(Map<String, Object> args, ToolContext ctx) {
@@ -192,7 +212,11 @@ abstract class _HabitTool extends ToolSpec {
 }
 
 /// 打卡 / 撤销结果与今天状态的共同字段行。
-List<CardField> habitStatusFields(Habit habit, List<CheckIn> checkins, String today) {
+List<CardField> habitStatusFields(
+  Habit habit,
+  List<CheckIn> checkins,
+  String today,
+) {
   final checked = habitHasCheckedOn(habit.toMap(), _mapsOf(checkins), today);
   final streak = habitStreak(habit.toMap(), _mapsOf(checkins), today);
   return <CardField>[
@@ -201,7 +225,8 @@ List<CardField> habitStatusFields(Habit habit, List<CheckIn> checkins, String to
   ];
 }
 
-List<Map<String, dynamic>> _mapsOf(List<CheckIn> checkins) => <Map<String, dynamic>>[
+List<Map<String, dynamic>> _mapsOf(List<CheckIn> checkins) =>
+    <Map<String, dynamic>>[
       for (final c in checkins)
         <String, dynamic>{
           'habitId': c.habitId,
@@ -214,18 +239,22 @@ List<Map<String, dynamic>> _mapsOf(List<CheckIn> checkins) => <Map<String, dynam
 class HabitAddTool extends _HabitTool {
   /// 构造工具。
   const HabitAddTool()
-      : super(
-          id: 'habit.add',
-          description: '新建一个习惯（每日目标）。名字必填（1~30 字，单行）。直接落库，'
-              '不用确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'habit.add',
+        description:
+            '新建一个习惯（每日目标）。名字必填（1~30 字，单行）。直接落库，'
+            '不用确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'name': <String, Object>{'type': 'string', 'description': '习惯名（1~30 字，单行）。'},
+      'name': <String, Object>{
+        'type': 'string',
+        'description': '习惯名（1~30 字，单行）。',
+      },
     },
     'required': <String>['name'],
   };
@@ -276,7 +305,10 @@ class HabitAddTool extends _HabitTool {
         'module': 'habits',
         'id': habit.id,
         'checkedToday': habitHasCheckedOn(
-          habit.toMap(), _mapsOf(checkins), ctx.todayIso()),
+          habit.toMap(),
+          _mapsOf(checkins),
+          ctx.todayIso(),
+        ),
       },
     );
   }
@@ -291,13 +323,14 @@ class HabitAddTool extends _HabitTool {
 class HabitCheckInTool extends _HabitTool {
   /// 构造工具。
   const HabitCheckInTool()
-      : super(
-          id: 'habit.check_in',
-          description: '给一个习惯打今天的卡。只能打今天，过去和未来都不能补记；'
-              '同一天重复打卡会如实告诉你已经打过。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'habit.check_in',
+        description:
+            '给一个习惯打今天的卡。只能打今天，过去和未来都不能补记；'
+            '同一天重复打卡会如实告诉你已经打过。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -368,12 +401,12 @@ class HabitCheckInTool extends _HabitTool {
 class HabitUncheckTool extends _HabitTool {
   /// 构造工具。
   const HabitUncheckTool()
-      : super(
-          id: 'habit.uncheck',
-          description: '撤销一个习惯今天的打卡。只能撤今天的；今天还没打卡会如实说明。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'habit.uncheck',
+        description: '撤销一个习惯今天的打卡。只能撤今天的；今天还没打卡会如实说明。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -400,7 +433,8 @@ class HabitUncheckTool extends _HabitTool {
     if (habit == null) return failOf(CommandOutcome.reasonNotFound);
     final outcome = await commands.uncheckToday(habit.id);
     if (!outcome.ok) return failOf(outcome.reason);
-    final wasChecked = (outcome.data! as Map<String, dynamic>)['wasChecked'] == true;
+    final wasChecked =
+        (outcome.data! as Map<String, dynamic>)['wasChecked'] == true;
     final (_, checkins) = await readAll(commands);
     return ToolResult(
       status: wasChecked ? ToolStatus.ok : ToolStatus.cancelled,
@@ -410,7 +444,9 @@ class HabitUncheckTool extends _HabitTool {
         summary: wasChecked
             ? '已撤销今天的打卡 · ${habit.name}'
             : '「${habit.name}」今天还没打过卡',
-        statusLabel: statusLabelFor(wasChecked ? ToolStatus.ok : ToolStatus.cancelled),
+        statusLabel: statusLabelFor(
+          wasChecked ? ToolStatus.ok : ToolStatus.cancelled,
+        ),
         status: wasChecked ? ToolStatus.ok : ToolStatus.cancelled,
         edited: wasChecked,
         fields: <CardField>[
@@ -431,11 +467,11 @@ class HabitUncheckTool extends _HabitTool {
 class HabitQueryTool extends _HabitTool {
   /// 构造工具。
   const HabitQueryTool()
-      : super(
-          id: 'habit.query',
-          description: '查看本机的习惯列表：每个习惯今天的打卡状态与当前连续天数。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'habit.query',
+        description: '查看本机的习惯列表：每个习惯今天的打卡状态与当前连续天数。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -499,12 +535,13 @@ class HabitQueryTool extends _HabitTool {
 class HabitStatsTool extends _HabitTool {
   /// 构造工具。
   const HabitStatsTool()
-      : super(
-          id: 'habit.stats',
-          description: '看一个习惯的统计：当前连续天数、累计打卡天数、创建日。'
-              '连续数由本机现算，直接复述结果就好，不要自己推算。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'habit.stats',
+        description:
+            '看一个习惯的统计：当前连续天数、累计打卡天数、创建日。'
+            '连续数由本机现算，直接复述结果就好，不要自己推算。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -530,7 +567,11 @@ class HabitStatsTool extends _HabitTool {
     final streak = habitStreak(habitMap, maps, today);
     final total = checkins.where((c) => c.habitId == habit.id).length;
     // ⚠️ 月视图数据（历史日历）落数据中心页（S3）；工具只回当月已打卡日做概览。
-    final monthDays = habitCheckedDaysInMonth(habitMap, maps, today.substring(0, 7));
+    final monthDays = habitCheckedDaysInMonth(
+      habitMap,
+      maps,
+      today.substring(0, 7),
+    );
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -566,19 +607,22 @@ class HabitStatsTool extends _HabitTool {
 class HabitUpdateTool extends _HabitTool {
   /// 构造工具。
   const HabitUpdateTool()
-      : super(
-          id: 'habit.update',
-          description: '给一个习惯改名。打卡记录保持不变。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'habit.update',
+        description: '给一个习惯改名。打卡记录保持不变。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'name': <String, Object>{'type': 'string', 'description': '目标习惯名。'},
       'id': <String, Object>{'type': 'string', 'description': '目标习惯 id。'},
-      'newName': <String, Object>{'type': 'string', 'description': '新名字（1~30 字，单行）。'},
+      'newName': <String, Object>{
+        'type': 'string',
+        'description': '新名字（1~30 字，单行）。',
+      },
     },
   };
 
@@ -636,14 +680,15 @@ class HabitUpdateTool extends _HabitTool {
 class HabitDeleteTool extends _HabitTool {
   /// 构造工具。
   const HabitDeleteTool()
-      : super(
-          id: 'habit.delete',
-          description: '删除一个习惯，连同它的全部打卡记录一起删。不可撤销，'
-              '必须先经用户确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-          needsConfirm: true,
-        );
+    : super(
+        id: 'habit.delete',
+        description:
+            '删除一个习惯，连同它的全部打卡记录一起删。不可撤销，'
+            '必须先经用户确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        needsConfirm: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -662,7 +707,8 @@ class HabitDeleteTool extends _HabitTool {
     final (habit, cardResult) = await resolveTarget(commands, args);
     if (cardResult != null) return cardResult;
     if (habit == null) return failOf(CommandOutcome.reasonNotFound);
-    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final confirmed =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
       final confirmationId = 'habit.delete:${habit.id}';
       final info = ConfirmInfo(

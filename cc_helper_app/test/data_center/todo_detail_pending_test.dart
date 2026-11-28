@@ -109,8 +109,7 @@ void main() {
   }
 
   group('「通知完成」未确认状态行（D-B9-02 组件面）', () {
-    testWidgets('有未确认 intent 且未完成 → 状态行出现（文案取 NotifyCopy 闭集）',
-        (tester) async {
+    testWidgets('有未确认 intent 且未完成 → 状态行出现（文案取 NotifyCopy 闭集）', (tester) async {
       await journal.writeIntent(
         opId: 'complete:t-1:1',
         todoId: 't-1',
@@ -126,8 +125,11 @@ void main() {
         findsOneWidget,
         reason: 'intent 未翻 done = 处理中/失败不可区分 → 双态诚实文案',
       );
-      expect(find.text(NotifyCopy.todoCompleteRetryLabel), findsOneWidget,
-          reason: '行内重试短标签');
+      expect(
+        find.text(NotifyCopy.todoCompleteRetryLabel),
+        findsOneWidget,
+        reason: '行内重试短标签',
+      );
     });
 
     testWidgets('无未确认意图 → 状态行不出（不制造噪音）', (tester) async {
@@ -136,8 +138,7 @@ void main() {
       expect(find.text(NotifyCopy.todoCompleteUnconfirmedNotice), findsNothing);
     });
 
-    testWidgets('任务已完成 → 即使有 intent 残留，状态行也不出（done 掩蔽）',
-        (tester) async {
+    testWidgets('任务已完成 → 即使有 intent 残留，状态行也不出（done 掩蔽）', (tester) async {
       await journal.writeIntent(
         opId: 'complete:t-1:1',
         todoId: 't-1',
@@ -183,8 +184,7 @@ void main() {
       // ⚠️ 状态胶囊在列表顶部 → 滚回顶部再断言（列表仍停在原偏移）。
       await tester.drag(listFinderFor(tester), const Offset(0, 1600));
       await tester.pumpAndSettle();
-      expect(find.text('已完成'), findsOneWidget,
-          reason: '命令层真实完成 → 状态胶囊翻「已完成」');
+      expect(find.text('已完成'), findsOneWidget, reason: '命令层真实完成 → 状态胶囊翻「已完成」');
       expect(
         find.text(NotifyCopy.todoCompleteUnconfirmedNotice),
         findsNothing,

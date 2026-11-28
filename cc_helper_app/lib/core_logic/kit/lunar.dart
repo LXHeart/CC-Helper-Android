@@ -28,8 +28,7 @@ const List<int> lunarMonthDays = <int>[
 ];
 
 /// 是否闰年。
-bool lunarIsLeapYear(int y) =>
-    (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+bool lunarIsLeapYear(int y) => (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
 
 /// 某年某月的天数。
 int lunarDaysInMonth(int y, int m) =>
@@ -74,7 +73,8 @@ bool lunarIsValidYmd(int y, int m, int d) {
 
 /// Base64 → 字节数组（**照搬原实现的窗口式读取**）。
 List<int> _lunarB64ToBytes(String s) {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const chars =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   final out = <int>[];
   var buf = 0;
   var bits = 0;
@@ -176,8 +176,7 @@ List<int>? lunarGregYearTerms(int gy) {
   final n = _lunarTerms[off];
   final out = <int>[];
   for (var i = 0; i < n; i++) {
-    out.add(_lunarTerms[off + 1 + i * 2] |
-        (_lunarTerms[off + 2 + i * 2] << 8));
+    out.add(_lunarTerms[off + 1 + i * 2] | (_lunarTerms[off + 2 + i * 2] << 8));
   }
   return out;
 }

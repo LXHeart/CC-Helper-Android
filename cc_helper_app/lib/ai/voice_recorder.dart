@@ -95,10 +95,9 @@ class RecordVoiceRecorder implements VoiceRecorder {
       // ⚠️ 插件内部的首次平台调用失败会落到它自己的 Future 上；这里**立刻**挂
       //   一个错误处理 → 不得变成「未处理异步异常」（单测环境无插件时必现）。
       unawaited(
-        created.hasPermission(request: false).then<void>(
-          (_) {},
-          onError: (Object _) {},
-        ),
+        created
+            .hasPermission(request: false)
+            .then<void>((_) {}, onError: (Object _) {}),
       );
       _owned = created;
       return created;

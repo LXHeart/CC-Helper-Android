@@ -95,8 +95,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   /// 外部灌值时抑制监听回调（避免 build 期间 setState / 草稿回环）。
   bool _suppressListener = false;
 
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialText);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialText,
+  );
 
   /// 草稿来源（AD-012 ⑬；**运行时状态，不落库**）。
   late DraftOrigin _origin = _initialOrigin(widget.initialText);
@@ -122,12 +123,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   void initState() {
     super.initState();
     _controller.addListener(_onChanged);
-    _voice = VoiceInputController(
-      recorder: widget.voiceRecorder ?? ref.read(voiceRecorderProvider),
-      asrClient: widget.asrClient ?? ref.read(asrClientProvider),
-    )
-      ..addListener(_onVoiceStateChanged)
-      ..onRecognized = _onVoiceRecognized;
+    _voice =
+        VoiceInputController(
+            recorder: widget.voiceRecorder ?? ref.read(voiceRecorderProvider),
+            asrClient: widget.asrClient ?? ref.read(asrClientProvider),
+          )
+          ..addListener(_onVoiceStateChanged)
+          ..onRecognized = _onVoiceRecognized;
   }
 
   @override
@@ -282,10 +284,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   /// 语音入口的置灰原因（**四因合一**；见 `resolveVoiceBlock`）。
   VoiceBlockReason get _voiceBlock => resolveVoiceBlock(
-        availability: widget.voiceAvailability,
-        origin: _origin,
-        permissionDenied: _permissionDenied,
-      );
+    availability: widget.voiceAvailability,
+    origin: _origin,
+    permissionDenied: _permissionDenied,
+  );
 
   /// 「去系统设置开启麦克风」（跳不动 → 给手动路径）。
   Future<void> _openAppSettings() async {
@@ -303,7 +305,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     // ⚠️ 键盘弹出时 **不能**再加底部安全区：Scaffold 已把 body 缩到键盘上沿
     //    （`minInsets.bottom = viewInsets.bottom`），再加一次会把输入区顶出屏幕。
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
-    final bottomInset = keyboardHeight > 0 ? 0.0 : MediaQuery.paddingOf(context).bottom;
+    final bottomInset = keyboardHeight > 0
+        ? 0.0
+        : MediaQuery.paddingOf(context).bottom;
     final voice = _voice;
     final recording = voice?.state.phase == VoiceInputPhase.recording;
     return Container(
@@ -352,8 +356,14 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                               vertical: 11,
                             ),
                             border: _border(tokens, tokens.color('line-input')),
-                            enabledBorder: _border(tokens, tokens.color('line-input')),
-                            focusedBorder: _border(tokens, tokens.color('primary-deep')),
+                            enabledBorder: _border(
+                              tokens,
+                              tokens.color('line-input'),
+                            ),
+                            focusedBorder: _border(
+                              tokens,
+                              tokens.color('primary-deep'),
+                            ),
                           ),
                         ),
                       ),
@@ -446,8 +456,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final label = recording
         ? '松手结束录音'
         : enabled
-            ? '按住说话'
-            : '按住说话（不可用：${_blockText(block)}）';
+        ? '按住说话'
+        : '按住说话（不可用：${_blockText(block)}）';
     return Semantics(
       button: true,
       enabled: enabled && !busy,
@@ -465,14 +475,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               recording
                   ? 'primary'
                   : enabled
-                      ? 'surface-2'
-                      : 'surface-sunken',
+                  ? 'surface-2'
+                  : 'surface-sunken',
             ),
             shape: BoxShape.circle,
             border: Border.all(
-              color: tokens.color(
-                enabled ? 'line' : 'line-disabled',
-              ),
+              color: tokens.color(enabled ? 'line' : 'line-disabled'),
               width: 1,
             ),
           ),
@@ -580,19 +588,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
     final label = Text(
       text,
-      style: TextStyle(
-        fontSize: AppFontScale.bodySmall.size,
-        color: color,
-      ),
+      style: TextStyle(fontSize: AppFontScale.bodySmall.size, color: color),
     );
     return Padding(
       key: const Key('chat-voice-hint'),
       padding: const EdgeInsets.only(top: 6),
       child: tappable
-          ? GestureDetector(
-              onTap: _openAppSettings,
-              child: label,
-            )
+          ? GestureDetector(onTap: _openAppSettings, child: label)
           : label,
     );
   }

@@ -40,7 +40,10 @@ import '../storage/storage_service.dart' show TodoStore;
 import 'notification_service.dart';
 import 'notify_copy.dart';
 import 'todo_alarm_bridge.dart'
-    show loadTodoSettingsPrefs, todoGroupSummaryNotificationId, todoNotificationIdFor;
+    show
+        loadTodoSettingsPrefs,
+        todoGroupSummaryNotificationId,
+        todoNotificationIdFor;
 
 /// todo 通知的**统一组键**（§4.1：分条入同一系统分组）。
 const String kTodoNotifyGroupKey = 'cc_helper.todo_reminders';
@@ -161,11 +164,11 @@ class TodoNotifyChildEntry {
 
   /// 编码。
   Map<String, Object?> encode() => <String, Object?>{
-        'todoId': todoId,
-        'notificationId': notificationId,
-        'title': title,
-        'atMs': atMs,
-      };
+    'todoId': todoId,
+    'notificationId': notificationId,
+    'title': title,
+    'atMs': atMs,
+  };
 }
 
 /// 可见通知子项台账（SharedPreferences JSON；**读改写以重读为准**，跨 isolate
@@ -224,11 +227,15 @@ class TodoNotifyChildRegistry {
     final prefs = _prefs;
     if (prefs == null) return false;
     try {
-      final current = _decode(prefs.getString(SettingsPrefKeys.todoNotifyChildren));
+      final current = _decode(
+        prefs.getString(SettingsPrefKeys.todoNotifyChildren),
+      );
       if (_sameEntries(current, entries)) return true;
       await prefs.setString(
         SettingsPrefKeys.todoNotifyChildren,
-        jsonEncodeList(entries.map((TodoNotifyChildEntry e) => e.encode()).toList()),
+        jsonEncodeList(
+          entries.map((TodoNotifyChildEntry e) => e.encode()).toList(),
+        ),
       );
       return true;
     } on Object {
@@ -236,7 +243,10 @@ class TodoNotifyChildRegistry {
     }
   }
 
-  bool _sameEntries(List<TodoNotifyChildEntry> a, List<TodoNotifyChildEntry> b) {
+  bool _sameEntries(
+    List<TodoNotifyChildEntry> a,
+    List<TodoNotifyChildEntry> b,
+  ) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i].todoId != b[i].todoId ||
@@ -281,7 +291,9 @@ class TodoNotifyChildRegistry {
   }
 
   /// 按系统通知 id 移除（划掉路径；返回移除后的台账）。
-  Future<List<TodoNotifyChildEntry>> removeByNotificationId(int notificationId) async {
+  Future<List<TodoNotifyChildEntry>> removeByNotificationId(
+    int notificationId,
+  ) async {
     final current = await read();
     final next = <TodoNotifyChildEntry>[
       for (final e in current)
@@ -292,7 +304,9 @@ class TodoNotifyChildRegistry {
   }
 
   /// 收敛为给定集合（对账路径；返回收敛后的台账）。
-  Future<List<TodoNotifyChildEntry>> retainByTodoIds(Set<String> keepIds) async {
+  Future<List<TodoNotifyChildEntry>> retainByTodoIds(
+    Set<String> keepIds,
+  ) async {
     final current = await read();
     final next = <TodoNotifyChildEntry>[
       for (final e in current)
@@ -323,8 +337,8 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
   GroupedTodoReminderPublisher({
     FlutterLocalNotificationsPlugin? plugin,
     SettingsPrefs? prefs,
-  })  : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
-        _registry = TodoNotifyChildRegistry(prefs);
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _registry = TodoNotifyChildRegistry(prefs);
 
   final FlutterLocalNotificationsPlugin _plugin;
 
@@ -344,7 +358,9 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
 
   String? _globalDefault() {
     try {
-      final raw = _registry._prefs?.getString(SettingsPrefKeys.todoSoundDefault);
+      final raw = _registry._prefs?.getString(
+        SettingsPrefKeys.todoSoundDefault,
+      );
       return raw == 'sound' ? 'sound' : 'silent';
     } on Object {
       return 'silent';
@@ -361,29 +377,37 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
       final ok = await initializeNotificationPlugin(_plugin);
       if (ok != true) return false;
       final android = _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      await android?.createNotificationChannel(const AndroidNotificationChannel(
-        kTodoSilentChannelId,
-        silentChannelName,
-        description: '默认静默的待办到期提醒；状态栏可见，不出声。',
-        importance: Importance.low,
-        playSound: false,
-        enableVibration: false,
-      ));
-      await android?.createNotificationChannel(const AndroidNotificationChannel(
-        kTodoSoundChannelId,
-        soundChannelName,
-        description: '明确有声偏好的待办到期提醒（单条配置或全局默认有声）。',
-        importance: Importance.defaultImportance,
-      ));
-      await android?.createNotificationChannel(const AndroidNotificationChannel(
-        kTodoSummaryChannelId,
-        summaryChannelName,
-        description: '待办提醒分组的组摘要；本身永远静默。',
-        importance: Importance.low,
-        playSound: false,
-        enableVibration: false,
-      ));
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kTodoSilentChannelId,
+          silentChannelName,
+          description: '默认静默的待办到期提醒；状态栏可见，不出声。',
+          importance: Importance.low,
+          playSound: false,
+          enableVibration: false,
+        ),
+      );
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kTodoSoundChannelId,
+          soundChannelName,
+          description: '明确有声偏好的待办到期提醒（单条配置或全局默认有声）。',
+          importance: Importance.defaultImportance,
+        ),
+      );
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kTodoSummaryChannelId,
+          summaryChannelName,
+          description: '待办提醒分组的组摘要；本身永远静默。',
+          importance: Importance.low,
+          playSound: false,
+          enableVibration: false,
+        ),
+      );
       _ready = true;
       return true;
     } on Object {
@@ -396,7 +420,9 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
     if (!await ensureReady()) return false;
     try {
       final android = _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       final enabled = await android?.areNotificationsEnabled();
       return enabled == true;
     } on Object {
@@ -414,19 +440,24 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
       );
       // ⚠️ **先登记台账再发**：发不出去会回滚（下同），反过来「先发后登记」
       //   中间崩溃会留下摘要计数与可见条目不一致的窗口。
-      final entries = await _registry.upsert(TodoNotifyChildEntry(
-        todoId: request.todoId,
-        notificationId: todoNotificationIdFor(request.todoId),
-        title: request.title,
-      ));
+      final entries = await _registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: request.todoId,
+          notificationId: todoNotificationIdFor(request.todoId),
+          title: request.title,
+        ),
+      );
       await _plugin.show(
         id: todoNotificationIdFor(request.todoId),
-        title: request.title.isEmpty ? NotifyCopy.todoReminderTitle : request.title,
+        title: request.title.isEmpty
+            ? NotifyCopy.todoReminderTitle
+            : request.title,
         body: request.body,
         notificationDetails: NotificationDetails(
           android: _childDetails(channelId),
         ),
-        payload: 'todo-reminder|${request.todoId}|${request.deadlineRevision}|${request.generation}',
+        payload:
+            'todo-reminder|${request.todoId}|${request.deadlineRevision}|${request.generation}',
       );
       // 摘要尽力而为（失败不影响子通知已送达的事实，不假报计数准确）。
       await _refreshSummary(entries);
@@ -572,15 +603,19 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
       }
       // ⚠️ 宽限期内的子通知不判「不在栏」（publish→系统栏可见存在并发交叠
       //   窗口，避免把刚登记的子项误摘——摘要会持续少计）。
-      final withinGrace = entry.atMs > 0 && nowMs - entry.atMs < kShadeReconcileGraceMs;
-      final goneFromShade = activeIds != null &&
+      final withinGrace =
+          entry.atMs > 0 && nowMs - entry.atMs < kShadeReconcileGraceMs;
+      final goneFromShade =
+          activeIds != null &&
           !withinGrace &&
           !activeIds.contains(entry.notificationId);
       if (task == null || task['done'] == true || goneFromShade) {
         if (!goneFromShade) {
           await _plugin.cancel(id: entry.notificationId);
         }
-        live = live.where((TodoNotifyChildEntry e) => e.todoId != entry.todoId).toList();
+        live = live
+            .where((TodoNotifyChildEntry e) => e.todoId != entry.todoId)
+            .toList();
         changed = true;
       }
     }
@@ -619,8 +654,9 @@ GroupedTodoReminderPublisher? _sharedMaintenance;
 /// 共享可见面维护实例（**懒建**：通知与台账都是进程/OS 全局面，统一用同一
 ///   份插件实例与台账，避免多处各建各的计数漂移）。
 Future<GroupedTodoReminderPublisher> sharedTodoNotifyMaintenance() async {
-  return _sharedMaintenance ??=
-      GroupedTodoReminderPublisher(prefs: await loadTodoSettingsPrefs());
+  return _sharedMaintenance ??= GroupedTodoReminderPublisher(
+    prefs: await loadTodoSettingsPrefs(),
+  );
 }
 
 /// 重置共享维护实例（**仅测试用**：轻偏好 mock 逐用例重建，单例必须随之

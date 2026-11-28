@@ -127,14 +127,15 @@ class ReminderEngineHandle {
   /// 安装接线（信号 / 生命周期 / 回调句柄）。
   void install() {
     deps.session.service.changeSignal.addListener(_onTodoChanged);
-    WidgetsBinding.instance.addObserver(_LifecycleObserver(
-      onResume: _onResumed,
-      onPause: _onPaused,
-    ));
+    WidgetsBinding.instance.addObserver(
+      _LifecycleObserver(onResume: _onResumed, onPause: _onPaused),
+    );
     // headless 回调句柄登记（receiver 启动 isolate 的入口指针）。
     final handle = PluginUtilities.getCallbackHandle(todoAlarmHeadlessEntry);
     assert(() {
-      debugPrint('[reminder-engine] headless callback handle = ${handle?.toRawHandle()}');
+      debugPrint(
+        '[reminder-engine] headless callback handle = ${handle?.toRawHandle()}',
+      );
       return true;
     }());
     if (handle != null) {
@@ -175,9 +176,9 @@ class _LifecycleObserver extends WidgetsBindingObserver {
 ///   安装完成前到达的 todo 变更信号会丢——可接受：下一次任意 todo 写入或
 ///   启动对账会补齐排程（幂等），不产生用户可见错误。
 void startReminderEngine({required StorageSession session}) {
-  unawaited(ReminderEngineHandle._guard(
-    () => installReminderEngine(session: session),
-  ));
+  unawaited(
+    ReminderEngineHandle._guard(() => installReminderEngine(session: session)),
+  );
 }
 
 /// **安装提醒引擎**（接线 + 启动对账；返回句柄供测试 / 后续切片观测）。
@@ -185,8 +186,7 @@ Future<ReminderEngineHandle> installReminderEngine({
   required StorageSession session,
   TodoAlarmDeps? deps,
 }) async {
-  final resolved = deps ??
-      await _buildSessionDeps(session);
+  final resolved = deps ?? await _buildSessionDeps(session);
   final commander = ReminderCommander(resolved);
   final reconciler = RecoveryReconciler(deps: resolved);
   final handle = ReminderEngineHandle(
@@ -196,9 +196,9 @@ Future<ReminderEngineHandle> installReminderEngine({
   );
   handle.install();
   // 启动对账（应用启动触发源；§3.4）。
-  unawaited(ReminderEngineHandle._guard(
-    () => reconciler.reconcile(source: 'appStart'),
-  ));
+  unawaited(
+    ReminderEngineHandle._guard(() => reconciler.reconcile(source: 'appStart')),
+  );
   return handle;
 }
 

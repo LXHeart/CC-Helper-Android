@@ -20,7 +20,9 @@
 //   · **只做同类单位互换**；跨类如实拒绝；
 //   · BMI 只给**数值 + 中性区间文案**（**不出现「超重 / 肥胖 / 偏瘦」**，
 //     TOOL-AC-18 / weight B5.7）→ 用 L1 的 `kitBmiLevel().range`（区间文本）；
-//   · 选择困难：**同种子可复现**（L1 的 `kitPickBySeed`）；不给种子 → 真随机；
+//   · 选择困难：候选走 L1 管线（`kitPrepareCandidates` 去重 → 上限裁剪，
+//     超 20 个在 note 披露）；同种子可复现（L1 的 `kitPickBySeed`）；
+//     不给种子 → 真随机（note 如实披露「换一个」不保证换得掉）；
 //   · 金融计算走 L1 的 `kitMortgagePlan` / `kitInvestPlan`（**几何月率**口径）；
 //   · 开发者文本族走 L1 的 `dev*` 函数（Base64 / URL / 时间戳 / 进制 /
 //     哈希 / UUID / JSON 格式化）。
@@ -42,22 +44,68 @@ const List<String> _temperatureUnits = <String>['c', 'f', 'k'];
 
 /// 货币关键字（含汇率 → 如实拒绝）。
 const List<String> _currencyHints = <String>[
-  'usd', 'cny', 'rmb', 'jpy', 'eur', 'gbp', 'krw', 'hkd',
-  '美元', '人民币', '日元', '欧元', '英镑', '港币', '韩元', '汇率', '块钱', '块钱换',
+  'usd',
+  'cny',
+  'rmb',
+  'jpy',
+  'eur',
+  'gbp',
+  'krw',
+  'hkd',
+  '美元',
+  '人民币',
+  '日元',
+  '欧元',
+  '英镑',
+  '港币',
+  '韩元',
+  '汇率',
+  '块钱',
+  '块钱换',
 ];
 
 /// L1 单位 id → 中文名（**仅用于展示**；换算本身一律走 L1 的表）。
 const Map<String, String> _unitNames = <String, String>{
-  'mm': '毫米', 'cm': '厘米', 'm': '米', 'km': '千米',
-  'in': '英寸', 'ft': '英尺', 'li': '市里', 'chi': '市尺',
-  'g': '克', 'kg': '千克', 't': '吨', 'jin': '斤', 'liang': '两',
-  'lb': '磅', 'oz': '盎司',
-  'mm2': '平方毫米', 'cm2': '平方厘米', 'm2': '平方米', 'km2': '平方千米',
-  'mu': '亩', 'ft2': '平方英尺',
-  'ml': '毫升', 'l': '升', 'm3': '立方米', 'gal': '加仑', 'cup': '杯',
-  'b': '字节', 'kb': '千字节', 'mb': '兆字节', 'gb': '吉字节', 'tb': '太字节',
-  'ms': '毫秒', 's': '秒', 'min': '分钟', 'h': '小时', 'd': '天', 'wk': '周',
-  'c': '摄氏度', 'f': '华氏度', 'k': '开尔文',
+  'mm': '毫米',
+  'cm': '厘米',
+  'm': '米',
+  'km': '千米',
+  'in': '英寸',
+  'ft': '英尺',
+  'li': '市里',
+  'chi': '市尺',
+  'g': '克',
+  'kg': '千克',
+  't': '吨',
+  'jin': '斤',
+  'liang': '两',
+  'lb': '磅',
+  'oz': '盎司',
+  'mm2': '平方毫米',
+  'cm2': '平方厘米',
+  'm2': '平方米',
+  'km2': '平方千米',
+  'mu': '亩',
+  'ft2': '平方英尺',
+  'ml': '毫升',
+  'l': '升',
+  'm3': '立方米',
+  'gal': '加仑',
+  'cup': '杯',
+  'b': '字节',
+  'kb': '千字节',
+  'mb': '兆字节',
+  'gb': '吉字节',
+  'tb': '太字节',
+  'ms': '毫秒',
+  's': '秒',
+  'min': '分钟',
+  'h': '小时',
+  'd': '天',
+  'wk': '周',
+  'c': '摄氏度',
+  'f': '华氏度',
+  'k': '开尔文',
 };
 
 /// L1 实装的 kit 纯计算服务。
@@ -66,7 +114,11 @@ class L1KitService implements KitService {
   const L1KitService();
 
   @override
-  KitOutcome convert({required String from, required String to, required double value}) {
+  KitOutcome convert({
+    required String from,
+    required String to,
+    required double value,
+  }) {
     final lowerFrom = from.trim().toLowerCase();
     final lowerTo = to.trim().toLowerCase();
     if (lowerFrom.isEmpty || lowerTo.isEmpty) {
@@ -80,7 +132,8 @@ class L1KitService implements KitService {
       );
     }
     // 温度（非线性，单独算）。
-    if (_temperatureUnits.contains(lowerFrom) && _temperatureUnits.contains(lowerTo)) {
+    if (_temperatureUnits.contains(lowerFrom) &&
+        _temperatureUnits.contains(lowerTo)) {
       final result = kitConvertTemp(value, lowerFrom, lowerTo);
       if (result == null) {
         return const KitOutcome(ok: false, value: '', error: '温度换算不了。');
@@ -97,7 +150,8 @@ class L1KitService implements KitService {
       return KitOutcome(
         ok: false,
         value: '',
-        error: '换算表里没有「$from → $to」这一项，支持的单位是长度、重量、面积、体积、'
+        error:
+            '换算表里没有「$from → $to」这一项，支持的单位是长度、重量、面积、体积、'
             '温度、存储和时间的常用单位（不含汇率）。',
       );
     }
@@ -110,11 +164,7 @@ class L1KitService implements KitService {
     }
     final result = kitConvert(value, fromCat, lowerFrom, lowerTo);
     if (result == null) {
-      return KitOutcome(
-        ok: false,
-        value: '',
-        error: '「$from → $to」这一项换不出来。',
-      );
+      return KitOutcome(ok: false, value: '', error: '「$from → $to」这一项换不出来。');
     }
     return KitOutcome(
       ok: true,
@@ -141,7 +191,8 @@ class L1KitService implements KitService {
     final toToday = kitDaysFromToday(today, to) ?? 0;
     return KitOutcome(
       ok: true,
-      value: '$from 到 $to 相隔 $days 天'
+      value:
+          '$from 到 $to 相隔 $days 天'
           '${weeks > 0 ? '（约 $weeks 周${restDays > 0 ? ' $restDays 天' : ''}）' : ''}',
       note: '按自然日计算（不含时分秒）；$from 距今天 $fromToday 天，$to 距今天 $toToday 天。',
     );
@@ -169,7 +220,8 @@ class L1KitService implements KitService {
       ok: true,
       value: 'BMI ${kitFmtNum(value, 1)}',
       // ⚠️ **中性区间文案**（只给区间，不给评价标签；TOOL-AC-18）。
-      note: '落在 $range（BMI = 体重(kg) ÷ 身高(m)²，按中国成人标准区间；'
+      note:
+          '落在 $range（BMI = 体重(kg) ÷ 身高(m)²，按中国成人标准区间；'
           '这只是数值区间说明，不作健康结论）。',
     );
   }
@@ -179,22 +231,39 @@ class L1KitService implements KitService {
     if (options.isEmpty) {
       return const KitOutcome(ok: false, value: '', error: '至少给一个选项才选得出来。');
     }
+    // ⚠️ B06-2：接 L1 候选管线（kitPrepareCandidates：**去重 → 上限裁剪**，
+    //   F05-B8「同一个候选只算一次」，与小程序页面路径同源）；候选超
+    //   kitMaxPickCandidates（20）个在 note **如实披露裁剪**，不默默丢。
+    final prepared = kitPrepareCandidates(options);
+    final items = (prepared['items']! as List).cast<String>();
+    final total = prepared['total']! as int;
+    final capped = prepared['capped'] == true;
+    var head = '';
+    if (total != options.length) {
+      head += '重复候选只算一次（${options.length} → $total 个）；';
+    }
+    if (capped) {
+      head += '候选共 $total 个，超出上限只取前 $kitMaxPickCandidates 个参与抽取；';
+    }
     if (seed != null) {
-      final picked = kitPickBySeed(options, seed);
+      final picked = kitPickBySeed(items, seed);
       if (picked == null) {
         return const KitOutcome(ok: false, value: '', error: '这组选不了。');
       }
       return KitOutcome(
         ok: true,
         value: '${picked['item']}',
-        note: '按种子 $seed 选的，同一个种子结果可复现。',
+        note: '$head 按种子 $seed 选的，同一个种子结果可复现。',
       );
     }
-    final index = math.Random().nextInt(options.length);
+    final index = math.Random().nextInt(items.length);
     return KitOutcome(
       ok: true,
-      value: options[index],
-      note: '从 ${options.length} 个选项里随机选的；再说一次「换一个」可以重选。',
+      value: items[index],
+      // ⚠️ 如实披露重抽语义：无种子的「换一个」是真随机重抽，**不保证**换得掉。
+      note:
+          '$head 从 $total 个候选里真随机抽的；再说一次「换一个」会重新随机抽'
+          '一次，不保证换到不同的项。',
     );
   }
 
@@ -223,7 +292,11 @@ class L1KitService implements KitService {
       case 'base64_decode':
         final r = devBase64Decode(value);
         if (r['ok'] != true) {
-          return const KitOutcome(ok: false, value: '', error: '这段不是合法的 Base64，解不了。');
+          return const KitOutcome(
+            ok: false,
+            value: '',
+            error: '这段不是合法的 Base64，解不了。',
+          );
         }
         return KitOutcome(ok: true, value: '${r['out']}', note: 'Base64 解码。');
       case 'url_encode':
@@ -239,7 +312,11 @@ class L1KitService implements KitService {
       case 'url_decode':
         final r = devUrlDecode(value);
         if (r['ok'] != true) {
-          return const KitOutcome(ok: false, value: '', error: '这段不是合法的 URL 编码，解不了。');
+          return const KitOutcome(
+            ok: false,
+            value: '',
+            error: '这段不是合法的 URL 编码，解不了。',
+          );
         }
         return KitOutcome(ok: true, value: '${r['out']}', note: 'URL 解码。');
       case 'timestamp':
@@ -262,11 +339,19 @@ class L1KitService implements KitService {
         if (r['ok'] != true) {
           return const KitOutcome(ok: false, value: '', error: '生成不了 UUID。');
         }
-        return KitOutcome(ok: true, value: '${r['uuid']}', note: '随机 UUID（v4）。');
+        return KitOutcome(
+          ok: true,
+          value: '${r['uuid']}',
+          note: '随机 UUID（v4）。',
+        );
       case 'json_format':
         final r = devJsonFormat(value, <String, dynamic>{'spaces': 2});
         if (r['ok'] != true) {
-          return const KitOutcome(ok: false, value: '', error: '这段不是合法 JSON，格式化不了。');
+          return const KitOutcome(
+            ok: false,
+            value: '',
+            error: '这段不是合法 JSON，格式化不了。',
+          );
         }
         return KitOutcome(
           ok: true,
@@ -294,7 +379,8 @@ class L1KitService implements KitService {
         error: '房贷要三个数：贷款金额（元）、年限（年）、年利率（%）。',
       );
     }
-    final method = (_stringArg(args, 'method') ?? 'equal_payment').toLowerCase();
+    final method = (_stringArg(args, 'method') ?? 'equal_payment')
+        .toLowerCase();
     final plan = kitMortgagePlan(<String, dynamic>{
       'principal': principal,
       'years': years,
@@ -312,9 +398,11 @@ class L1KitService implements KitService {
     if (method == 'equal_principal') {
       return KitOutcome(
         ok: true,
-        value: '等额本金：首月月供 ${_money(plan['first'])}，末月月供 ${_money(plan['last'])}，'
+        value:
+            '等额本金：首月月供 ${_money(plan['first'])}，末月月供 ${_money(plan['last'])}，'
             '月供逐月递减',
-        note: '总利息约 ${_money(plan['totalInterest'])}，总还款约 ${_money(plan['totalPay'])}；'
+        note:
+            '总利息约 ${_money(plan['totalInterest'])}，总还款约 ${_money(plan['totalPay'])}；'
             '按 ${_trimNumber(rate)}% 年利率、${_trimNumber(years)} 年、$months 期测算'
             '（未计提前还款与浮动利率）。',
       );
@@ -322,7 +410,8 @@ class L1KitService implements KitService {
     return KitOutcome(
       ok: true,
       value: '等额本息：月供 ${_money(plan['first'])}，共 $months 期',
-      note: '总还款约 ${_money(plan['totalPay'])}，其中利息约 ${_money(plan['totalInterest'])}；'
+      note:
+          '总还款约 ${_money(plan['totalPay'])}，其中利息约 ${_money(plan['totalInterest'])}；'
           '按 ${_trimNumber(rate)}% 年利率、${_trimNumber(years)} 年测算'
           '（未计提前还款与浮动利率）。',
     );
@@ -354,20 +443,27 @@ class L1KitService implements KitService {
     }
     return KitOutcome(
       ok: true,
-      value: '按每月 ${_money(monthly)}、${_trimNumber(rate)}% 年化、'
+      value:
+          '按每月 ${_money(monthly)}、${_trimNumber(rate)}% 年化、'
           '${_trimNumber(years)} 年测算：期末约 ${_money(plan['future'])}',
-      note: '本金合计 ${_money(plan['principal'])}，收益约 ${_money(plan['interest'])}；'
+      note:
+          '本金合计 ${_money(plan['principal'])}，收益约 ${_money(plan['interest'])}；'
           '按每月复利一次测算，未计手续费与税费。',
     );
   }
 
   /// 时间戳换算。
   KitOutcome _timestamp(Map<String, Object> args, String value) {
-    final direction = (_stringArg(args, 'direction') ?? 'to_unix').toLowerCase();
+    final direction = (_stringArg(args, 'direction') ?? 'to_unix')
+        .toLowerCase();
     if (direction == 'to_unix') {
       final r = devDateTimeToMs(value);
       if (r['ok'] != true) {
-        return const KitOutcome(ok: false, value: '', error: '日期要写成 YYYY-MM-DD。');
+        return const KitOutcome(
+          ok: false,
+          value: '',
+          error: '日期要写成 YYYY-MM-DD。',
+        );
       }
       final ms = coreJsNumber(r['ms']).toInt();
       return KitOutcome(
@@ -376,24 +472,42 @@ class L1KitService implements KitService {
         note: '$value 的 Unix 时间戳（秒）。',
       );
     }
-    final r = devTimestampToMs(value.trim(), <String, dynamic>{'unit': 's'});
+    // ⚠️ B06-1：**不硬传 unit:'s'** —— 按 L1 位数规则解析（≤10 位按秒、
+    //   >10 位按毫秒，不猜；dev_tools.dart 的权威实现），并在 note 如实披露
+    //   本次采用的单位。旧实现把 13 位毫秒时间戳乘 1000 → 算出错误日期还出
+    //   ok 卡。
+    final r = devTimestampToMs(value.trim());
     if (r['ok'] != true) {
       return const KitOutcome(ok: false, value: '', error: '时间戳要是一串数字。');
     }
     final ms = coreJsNumber(r['ms']).toInt();
+    final bySeconds = r['unit']?.toString() == 's';
     return KitOutcome(
       ok: true,
       value: kitYmd(DateTime.fromMillisecondsSinceEpoch(ms)),
-      note: '时间戳 $value 对应的本地日期。',
+      note:
+          '时间戳 $value 按${bySeconds ? '秒' : '毫秒'}解析'
+          '（位数规则：≤10 位按秒、>10 位按毫秒），对应的本地日期。',
     );
   }
 
   /// 进制转换。
   KitOutcome _radix(Map<String, Object> args, String value) {
-    final fromBase = _intArg(args, 'fromBase') ?? 10;
-    final toBase = _intArg(args, 'toBase') ?? 16;
-    if (fromBase < 2 || fromBase > 36 || toBase < 2 || toBase > 36) {
-      return const KitOutcome(ok: false, value: '', error: '进制要在 2 到 36 之间。');
+    // ⚠️ C04-2：进制域检查对齐 L1 支持集（devRadixBases = 2/8/10/16/32/36），
+    //   不再用 2..36 宽域误导（fromBase=3 必失败却报「不是 3 进制能表示的数」）；
+    //   `_intArg` 解析失败 → 如实报错，**不静默折缺省 10**（避免按错误进制
+    //   「成功」转换的歧路；权威实现表外报 E_RADIX）。
+    final fromBase = _intArg(args, 'fromBase');
+    final toBase = _intArg(args, 'toBase');
+    if (fromBase == null ||
+        toBase == null ||
+        !devRadixBases.contains(fromBase) ||
+        !devRadixBases.contains(toBase)) {
+      return const KitOutcome(
+        ok: false,
+        value: '',
+        error: '进制只支持 2/8/10/16/32/36。',
+      );
     }
     final r = devRadixConvertTo(value.trim(), fromBase, toBase);
     if (r['ok'] != true) {
@@ -492,43 +606,178 @@ String _money(Object? value) => '¥${coreJsNumber(value).toStringAsFixed(2)}';
 
 /// 干支 60（0 = 甲子）。
 const List<String> _lunarGanzhiNames = <String>[
-  '甲子', '乙丑', '丙寅', '丁卯', '戊辰', '己巳', '庚午', '辛未', '壬申', '癸酉',
-  '甲戌', '乙亥', '丙子', '丁丑', '戊寅', '己卯', '庚辰', '辛巳', '壬午', '癸未',
-  '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯', '壬辰', '癸巳',
-  '甲午', '乙未', '丙申', '丁酉', '戊戌', '己亥', '庚子', '辛丑', '壬寅', '癸卯',
-  '甲辰', '乙巳', '丙午', '丁未', '戊申', '己酉', '庚戌', '辛亥', '壬子', '癸丑',
-  '甲寅', '乙卯', '丙辰', '丁巳', '戊午', '己未', '庚申', '辛酉', '壬戌', '癸亥',
+  '甲子',
+  '乙丑',
+  '丙寅',
+  '丁卯',
+  '戊辰',
+  '己巳',
+  '庚午',
+  '辛未',
+  '壬申',
+  '癸酉',
+  '甲戌',
+  '乙亥',
+  '丙子',
+  '丁丑',
+  '戊寅',
+  '己卯',
+  '庚辰',
+  '辛巳',
+  '壬午',
+  '癸未',
+  '甲申',
+  '乙酉',
+  '丙戌',
+  '丁亥',
+  '戊子',
+  '己丑',
+  '庚寅',
+  '辛卯',
+  '壬辰',
+  '癸巳',
+  '甲午',
+  '乙未',
+  '丙申',
+  '丁酉',
+  '戊戌',
+  '己亥',
+  '庚子',
+  '辛丑',
+  '壬寅',
+  '癸卯',
+  '甲辰',
+  '乙巳',
+  '丙午',
+  '丁未',
+  '戊申',
+  '己酉',
+  '庚戌',
+  '辛亥',
+  '壬子',
+  '癸丑',
+  '甲寅',
+  '乙卯',
+  '丙辰',
+  '丁巳',
+  '戊午',
+  '己未',
+  '庚申',
+  '辛酉',
+  '壬戌',
+  '癸亥',
 ];
 
 /// 生肖 12（0 = 鼠；= 干支序号 % 12）。
 const List<String> _lunarZodiacNames = <String>[
-  '鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪',
+  '鼠',
+  '牛',
+  '虎',
+  '兔',
+  '龙',
+  '蛇',
+  '马',
+  '羊',
+  '猴',
+  '鸡',
+  '狗',
+  '猪',
 ];
 
 /// 节气 24（**公历年内时间序**：0 小寒 … 23 冬至；与 L1 的表序一致）。
 const List<String> _lunarTermNames = <String>[
-  '小寒', '大寒', '立春', '雨水', '惊蛰', '春分',
-  '清明', '谷雨', '立夏', '小满', '芒种', '夏至',
-  '小暑', '大暑', '立秋', '处暑', '白露', '秋分',
-  '寒露', '霜降', '立冬', '小雪', '大雪', '冬至',
+  '小寒',
+  '大寒',
+  '立春',
+  '雨水',
+  '惊蛰',
+  '春分',
+  '清明',
+  '谷雨',
+  '立夏',
+  '小满',
+  '芒种',
+  '夏至',
+  '小暑',
+  '大暑',
+  '立秋',
+  '处暑',
+  '白露',
+  '秋分',
+  '寒露',
+  '霜降',
+  '立冬',
+  '小雪',
+  '大雪',
+  '冬至',
 ];
 
 /// 农历月名（下标 = 农历月号 1..12；十一月 = 冬月，十二月 = 腊月）。
 const List<String> _lunarMonthNames = <String>[
-  '', '正月', '二月', '三月', '四月', '五月', '六月',
-  '七月', '八月', '九月', '十月', '冬月', '腊月',
+  '',
+  '正月',
+  '二月',
+  '三月',
+  '四月',
+  '五月',
+  '六月',
+  '七月',
+  '八月',
+  '九月',
+  '十月',
+  '冬月',
+  '腊月',
 ];
 
 /// 农历日名（下标 = 农历日号 1..30）。
 const List<String> _lunarDayNames = <String>[
-  '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
-  '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
-  '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十',
+  '',
+  '初一',
+  '初二',
+  '初三',
+  '初四',
+  '初五',
+  '初六',
+  '初七',
+  '初八',
+  '初九',
+  '初十',
+  '十一',
+  '十二',
+  '十三',
+  '十四',
+  '十五',
+  '十六',
+  '十七',
+  '十八',
+  '十九',
+  '二十',
+  '廿一',
+  '廿二',
+  '廿三',
+  '廿四',
+  '廿五',
+  '廿六',
+  '廿七',
+  '廿八',
+  '廿九',
+  '三十',
 ];
 
 /// 十二星座（0 = 白羊，按黄道顺序）。
 const List<String> _lunarConstellationNames = <String>[
-  '白羊', '金牛', '双子', '巨蟹', '狮子', '处女', '天秤', '天蝎', '射手', '摩羯', '水瓶', '双鱼',
+  '白羊',
+  '金牛',
+  '双子',
+  '巨蟹',
+  '狮子',
+  '处女',
+  '天秤',
+  '天蝎',
+  '射手',
+  '摩羯',
+  '水瓶',
+  '双鱼',
 ];
 
 /// 公历日期的**严格格式**（`YYYY-MM-DD`；4 位年 / 2 位月 / 2 位日）。
@@ -552,26 +801,26 @@ enum KitComputeStatus {
 class KitComputeOutcome<T> {
   /// 构造成功结果。
   const KitComputeOutcome.ok(T value, {this.note})
-      : status = KitComputeStatus.ok,
-        data = value,
-        error = null,
-        question = null,
-        field = null;
+    : status = KitComputeStatus.ok,
+      data = value,
+      error = null,
+      question = null,
+      field = null;
 
   /// 构造需追问结果。
   const KitComputeOutcome.needsInput(this.question, {this.field})
-      : status = KitComputeStatus.needsInput,
-        data = null,
-        note = null,
-        error = null;
+    : status = KitComputeStatus.needsInput,
+      data = null,
+      note = null,
+      error = null;
 
   /// 构造失败结果。
   const KitComputeOutcome.failed(this.error)
-      : status = KitComputeStatus.failed,
-        data = null,
-        note = null,
-        question = null,
-        field = null;
+    : status = KitComputeStatus.failed,
+      data = null,
+      note = null,
+      question = null,
+      field = null;
 
   /// 结果状态。
   final KitComputeStatus status;
@@ -769,7 +1018,8 @@ class L1LunarService {
         constellation:
             _lunarConstellationNames[(raw['constellation']! as int) % 12],
       ),
-      note: '农历年与生肖以正月初一为界；干支月按节气（八字口径），年柱与月柱的年界不同。'
+      note:
+          '农历年与生肖以正月初一为界；干支月按节气（八字口径），年柱与月柱的年界不同。'
           '星座分界按主流口径，边界日各网站略有差异。数据表覆盖 1900-01-31 ~ 2100-12-31。',
     );
   }
@@ -821,17 +1071,21 @@ class L1KinshipService {
 
   /// 算称呼。
   ///
-  /// [chain] 对话入参的**步进词**（中文，如「爸爸」「哥哥」）或**原子键**
+  /// [chain] 对话入参的**步进词**（中文，如「爸爸」「哥哥」）、**称呼别名**
+  /// （如「姥爷」「伯伯」，C04-1 移植自小程序 ALIASES）或**原子键**
   /// （`f` / `m` / `ob` / `lb` / `os` / `ls` / `xb` / `xs` / `h` / `w` /
   /// `s` / `d`）。
   /// [mySex] 我方性别（1 男 / 0 女 / -1 未知）。
   ///
-  /// ⚠️ **中文 → 原子的映射只此一处**（`kinChainAliases`）；L1 只认原子 id。
+  /// ⚠️ **中文 → 原子的映射只此一处**：先查**称呼别名表**
+  ///   （`kinTermAliases`，命中 → `kinChainOfTerm` 展开成原子链，可能多段），
+  ///   再查**步进词表**（`kinChainAliases`，一词一原子）；L1 只认原子 id。
+  ///   两条表的先后**不影响结果**（同义项展开后同一条链，如「丈夫」两表都有）。
   KitComputeOutcome<KinshipResult> kinship({
     required List<String> chain,
     int mySex = kinSexUnknown,
   }) {
-    // ① 中文步进词 → 原子 id（**映射只此一处**）。
+    // ① 中文 → 原子 id（**映射只此一处**）。
     //    ⚠️ **空段忽略**（有意归一化，不改行为）：链里的空串 / 纯空白段跳过
     //      （`["f",""]` 按 `["f"]` 算）——与 JS 的串入参口径一致
     //      （`split(',').map(trim).filter(Boolean)` 也会过滤空段）。
@@ -840,6 +1094,18 @@ class L1KinshipService {
     for (final raw in chain) {
       final text = raw.trim();
       if (text.isEmpty) continue;
+      // ①-a **称呼别名**（「姥爷」「伯伯」…）→ 词条 id → 规范原子链。
+      //   ⚠️ 一个别名可展开**多段**（「姥爷」= `K.ANC_MF` = `m,f`）。
+      final termId = kinTermAliases[text];
+      if (termId != null) {
+        final canonical = kinChainOfTerm(termId);
+        if (canonical.isNotEmpty) {
+          atoms.addAll(canonical.split(',').map((String s) => s.trim()));
+          continue;
+        }
+        // 词条存在但链为空 = 只有 `K.SELF` → 当作空段（自己），不报错。
+        continue;
+      }
       final alias = kinChainAliases[text];
       if (alias != null) {
         atoms.add(alias);
@@ -851,7 +1117,8 @@ class L1KinshipService {
       }
       return KitComputeOutcome<KinshipResult>.failed(
         '${kinErrText[kinErrAtom]}「$text」不认识。'
-        '可以说：${kinChainAliases.keys.join('、')}。',
+        '可以说：${kinChainAliases.keys.join('、')}；'
+        '也可以直接说称呼：${kinTermAliases.keys.join('、')}。',
       );
     }
 
@@ -863,7 +1130,8 @@ class L1KinshipService {
     }
 
     final termIds = (resolved['termIds']! as List<Object?>).cast<String>();
-    final reverseIds = (resolved['reverseIds']! as List<Object?>).cast<String>();
+    final reverseIds = (resolved['reverseIds']! as List<Object?>)
+        .cast<String>();
     final reverseSupported = resolved['reverseOk']! as bool;
     final sex = resolved['sex']! as int;
     final callLabel = switch (sex) {
@@ -881,9 +1149,7 @@ class L1KinshipService {
         callLabel: callLabel,
         call: _joinTerms(termIds),
         reverseLabel: reverseLabel,
-        reverseCall: reverseIds.isEmpty
-            ? '这一层暂时不支持反查'
-            : _joinTerms(reverseIds),
+        reverseCall: reverseIds.isEmpty ? '这一层暂时不支持反查' : _joinTerms(reverseIds),
         chainText: _chainText(resolved['chain']! as String),
         termIds: termIds,
         reverseIds: reverseIds,

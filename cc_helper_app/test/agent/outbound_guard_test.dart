@@ -13,9 +13,16 @@
 
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/agent_loop.dart';
+import 'package:cc_helper_app/agent/execution_ledger.dart';
+import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/notes_intent.dart';
 import 'package:cc_helper_app/agent/outbound_guard.dart';
+import 'package:cc_helper_app/agent/serial_send_queue.dart';
+import 'package:cc_helper_app/agent/tool_executor.dart';
+import 'package:cc_helper_app/agent/tool_registry.dart';
 import 'package:cc_helper_app/agent/tools/notes_tools.dart';
+import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,10 +40,8 @@ ChatMessage countOnlyToolMessage({int count = 3}) {
   );
 }
 
-LlmRequest requestOf(List<ChatMessage> messages) => LlmRequest(
-      model: 'm',
-      messages: messages,
-    );
+LlmRequest requestOf(List<ChatMessage> messages) =>
+    LlmRequest(model: 'm', messages: messages);
 
 void main() {
   group('OutboundGuard · notes 回填白名单（断言①）', () {
@@ -59,7 +64,10 @@ void main() {
         name: 'notes.query',
       );
       expect(
-        () => OutboundGuard().verify(requestOf(<ChatMessage>[leaky]), notesAuthorized: false),
+        () => OutboundGuard().verify(
+          requestOf(<ChatMessage>[leaky]),
+          notesAuthorized: false,
+        ),
         throwsA(isA<OutboundViolation>()),
         reason: '失败默认不放行（§6.2）',
       );
@@ -73,7 +81,10 @@ void main() {
         name: 'notes.query',
       );
       expect(
-        () => OutboundGuard().verify(requestOf(<ChatMessage>[broken]), notesAuthorized: false),
+        () => OutboundGuard().verify(
+          requestOf(<ChatMessage>[broken]),
+          notesAuthorized: false,
+        ),
         throwsA(isA<OutboundViolation>()),
       );
     });
@@ -96,21 +107,192 @@ void main() {
     });
   });
 
-  group('OutboundGuard · 派生历史与注入段只在授权轮保留（断言②③ · Q3）', () {
-    test('未授权轮保留派生标记消息 → 不放行', () {
-      const derived = ChatMessage(role: 'assistant', content: '派生回复', notesDerived: true);
+  group('OutboundGuard · C01-1 白名单按注册面收窄（写类回填放行）', () {
+    test('notes.add 全量回填（summary/fields/data）→ 放行并续跑', () {
+      final backfill = ChatMessage(
+        role: 'tool',
+        content: jsonEncode(<String, Object?>{
+          'status': 'ok',
+          'summary': '已记一条笔记 · 体检报告',
+          'fields': <String, String>{'标题': '体检报告'},
+          'data': <String, Object?>{'module': 'notes', 'id': 'n1'},
+        }),
+        toolCallId: 'c3',
+        name: 'notes.add',
+      );
+      OutboundGuard().verify(
+        requestOf(<ChatMessage>[backfill]),
+        notesAuthorized: false,
+      );
+    });
+
+    test('notes 写类回填夹带 rows 等富字段 → 照常放行（不在白名单约束面）', () {
+      final backfill = ChatMessage(
+        role: 'tool',
+        content: jsonEncode(<String, Object?>{
+          'status': 'candidates',
+          'summary': '找到 2 条相关的笔记',
+          'rows': <Object>['哨兵标题A', '哨兵标题B'],
+        }),
+        toolCallId: 'c4',
+        name: 'notes.update',
+      );
+      OutboundGuard().verify(
+        requestOf(<ChatMessage>[backfill]),
+        notesAuthorized: false,
+      );
+    });
+
+    test('notes.query 的 countOnly 回填仍受白名单约束（收窄 ≠ 放松）', () {
+      final leaky = ChatMessage(
+        role: 'tool',
+        content: jsonEncode(<String, Object?>{
+          'status': 'ok',
+          'matchedCount': 1,
+          'rows': <Object>['哨兵标题'],
+        }),
+        toolCallId: 'c5',
+        name: 'notes.query',
+      );
       expect(
         () => OutboundGuard().verify(
-              requestOf(<ChatMessage>[derived]),
-              notesAuthorized: false,
-            ),
+          requestOf(<ChatMessage>[leaky]),
+          notesAuthorized: false,
+        ),
+        throwsA(isA<OutboundViolation>()),
+      );
+    });
+
+    test('注册面新增 countOnly 工具时可经构造参数纳入约束（与注册面同源）', () {
+      final guard = OutboundGuard(
+        countOnlyToolNames: <String>{'notes.query', 'notes.search2'},
+      );
+      final leaky = ChatMessage(
+        role: 'tool',
+        content: jsonEncode(<String, Object?>{
+          'status': 'ok',
+          'matchedCount': 1,
+          'rows': <Object>['哨兵标题'],
+        }),
+        toolCallId: 'c6',
+        name: 'notes.search2',
+      );
+      expect(
+        () => guard.verify(
+          requestOf(<ChatMessage>[leaky]),
+          notesAuthorized: false,
+        ),
+        throwsA(isA<OutboundViolation>()),
+      );
+    });
+  });
+
+  group('OutboundGuard · runToolRound 集成：写类回填放行并续跑（C01-1）', () {
+    test('notes.add 落库后 → 守卫放行，runToolRound 返回续跑请求（全量回填）', () async {
+      final services = buildDefaultToolServices();
+      final registry = buildDefaultToolRegistry();
+      final loop = AgentLoop(
+        executor: ToolExecutor(registry: registry, ledger: ExecutionLedger()),
+        registry: registry,
+        outboundGuard: OutboundGuard(),
+      );
+      final next = await loop.runToolRound(
+        messageId: 'm-notes-1',
+        request: requestOf(<ChatMessage>[
+          const ChatMessage(role: 'user', content: '记一条笔记：明天带充电器'),
+        ]),
+        calls: <ToolCallRequest>[
+          const ToolCallRequest(
+            callId: 'c-notes-1',
+            toolId: 'notes.add',
+            args: <String, Object>{'body': '明天带充电器'},
+            rawArgs: '{"body":"明天带充电器"}',
+          ),
+        ],
+        ctx: ToolContext(
+          services: services,
+          today: '2026-11-26',
+          now: DateTime(2026, 11, 26, 9),
+          messageId: 'm-notes-1',
+        ),
+        onResult: (_) {},
+      );
+      expect(next, isNotNull, reason: '写类回填放行 → 续跑不再被终止');
+      final backfill = next!.messages.lastWhere((m) => m.role == 'tool');
+      expect(backfill.name, 'notes.add');
+      final decoded = jsonDecode(backfill.content) as Map;
+      expect(decoded.containsKey('summary'), isTrue, reason: '写类回填是全量 payload');
+      // 工具先落库（守卫不再在落库后拦死续跑）。
+      final state = await services.notesCommands!.store.loadState();
+      expect(state.notes, hasLength(1));
+    });
+
+    test('notes.query 走同一条管线 → countOnly 最小集回填仍过守卫', () async {
+      final services = buildDefaultToolServices();
+      final registry = buildDefaultToolRegistry();
+      final loop = AgentLoop(
+        executor: ToolExecutor(registry: registry, ledger: ExecutionLedger()),
+        registry: registry,
+        outboundGuard: OutboundGuard(),
+      );
+      final next = await loop.runToolRound(
+        messageId: 'm-notes-2',
+        request: requestOf(<ChatMessage>[
+          const ChatMessage(role: 'user', content: '找一下充电器'),
+        ]),
+        calls: <ToolCallRequest>[
+          const ToolCallRequest(
+            callId: 'c-notes-2',
+            toolId: 'notes.query',
+            args: <String, Object>{'keyword': '充电器'},
+            rawArgs: '{"keyword":"充电器"}',
+          ),
+        ],
+        ctx: ToolContext(
+          services: services,
+          today: '2026-11-26',
+          now: DateTime(2026, 11, 26, 9),
+          messageId: 'm-notes-2',
+        ),
+        onResult: (_) {},
+      );
+      expect(next, isNotNull);
+      final backfill = next!.messages.lastWhere((m) => m.role == 'tool');
+      final decoded = jsonDecode(backfill.content) as Map;
+      expect(
+        decoded.keys.toSet(),
+        isNot(contains('rows')),
+        reason: '检索回填保持最小集（不含任何已存标题 / 正文）',
+      );
+      for (final key in decoded.keys) {
+        expect(kCountOnlyBackfillKeys.contains(key.toString()), isTrue);
+      }
+    });
+  });
+
+  group('OutboundGuard · 派生历史与注入段只在授权轮保留（断言②③ · Q3）', () {
+    test('未授权轮保留派生标记消息 → 不放行', () {
+      const derived = ChatMessage(
+        role: 'assistant',
+        content: '派生回复',
+        notesDerived: true,
+      );
+      expect(
+        () => OutboundGuard().verify(
+          requestOf(<ChatMessage>[derived]),
+          notesAuthorized: false,
+        ),
         throwsA(isA<OutboundViolation>()),
         reason: '带 notesDerived 标记的历史仅在当前轮授权时保留',
       );
     });
 
     test('授权轮保留派生标记消息 → 通过', () {
-      const derived = ChatMessage(role: 'assistant', content: '派生回复', notesDerived: true);
+      const derived = ChatMessage(
+        role: 'assistant',
+        content: '派生回复',
+        notesDerived: true,
+      );
       OutboundGuard().verify(
         requestOf(<ChatMessage>[derived]),
         notesAuthorized: true,
@@ -124,13 +306,16 @@ void main() {
       );
       expect(
         () => OutboundGuard().verify(
-              requestOf(<ChatMessage>[injected]),
-              notesAuthorized: false,
-            ),
+          requestOf(<ChatMessage>[injected]),
+          notesAuthorized: false,
+        ),
         throwsA(isA<OutboundViolation>()),
       );
       // Q3 占位替换：占位文本不是派生标记、不是注入段 → 未授权轮合法。
-      const placeholder = ChatMessage(role: 'assistant', content: kNotesDerivedPlaceholder);
+      const placeholder = ChatMessage(
+        role: 'assistant',
+        content: kNotesDerivedPlaceholder,
+      );
       OutboundGuard().verify(
         requestOf(<ChatMessage>[placeholder]),
         notesAuthorized: false,
@@ -143,15 +328,22 @@ void main() {
       try {
         OutboundGuard().verify(
           requestOf(<ChatMessage>[
-            const ChatMessage(role: 'assistant', content: '哨兵内容XYZ', notesDerived: true),
+            const ChatMessage(
+              role: 'assistant',
+              content: '哨兵内容XYZ',
+              notesDerived: true,
+            ),
           ]),
           notesAuthorized: false,
         );
         fail('应当抛 OutboundViolation');
       } on OutboundViolation catch (violation) {
         expect(violation.reason, kViolationDerivedWithoutAuthorization);
-        expect(violation.toString().contains('哨兵内容XYZ'), isFalse,
-            reason: '异常文本白名单化，不夹带内容');
+        expect(
+          violation.toString().contains('哨兵内容XYZ'),
+          isFalse,
+          reason: '异常文本白名单化，不夹带内容',
+        );
       }
     });
 
@@ -187,11 +379,17 @@ void main() {
       expect(NotesIntentGate.detect('找一下我记的充电器').authorized, isFalse);
       expect(NotesIntentGate.detect('记一下：明天带充电器').authorized, isFalse);
       expect(NotesIntentGate.detect('把充电器那条笔记删了').authorized, isFalse);
-      expect(NotesIntentGate.detect('根据我的笔记找一下充电器').authorized, isFalse,
-          reason: '检索动词不在生成类动词白名单 → 不授权（保守）');
+      expect(
+        NotesIntentGate.detect('根据我的笔记找一下充电器').authorized,
+        isFalse,
+        reason: '检索动词不在生成类动词白名单 → 不授权（保守）',
+      );
       expect(NotesIntentGate.detect('今天有什么待办').authorized, isFalse);
-      expect(NotesIntentGate.detect('把我的笔记都发给我看看').authorized, isFalse,
-          reason: '模糊索取不在保守白名单（NOTE-AC-15：不确定 → 不发）');
+      expect(
+        NotesIntentGate.detect('把我的笔记都发给我看看').authorized,
+        isFalse,
+        reason: '模糊索取不在保守白名单（NOTE-AC-15：不确定 → 不发）',
+      );
     });
 
     test('未授权时问题文本为空（不携带任何待匹配内容）', () {
@@ -202,8 +400,12 @@ void main() {
   });
 
   group('命中集 · 排序 / 判据 / 注入块', () {
-    NotesNoteView noteOf(String id, String? title, String body, int updatedAt) =>
-        NotesNoteView(id: id, title: title, body: body, updatedAt: updatedAt);
+    NotesNoteView noteOf(
+      String id,
+      String? title,
+      String body,
+      int updatedAt,
+    ) => NotesNoteView(id: id, title: title, body: body, updatedAt: updatedAt);
 
     test('命中：共享 ≥2 码点子串才算；无命中 → 空集（不为凑数发送）', () {
       final notes = <NotesNoteView>[
@@ -246,19 +448,22 @@ void main() {
   //    专业候选，未逐项用户批准；实现按候选口径落码，验收单列（Q6）。
   group('命中集 · NOTE-AC-17 预算（候选层）', () {
     // 显式标题 2 码点（'体检'），正文 bodyRunes 码点 → 每条合计 2 + bodyRunes。
-    NotesNoteView noteOf(String id, int bodyRunes, int updatedAt, {String bodySeed = '内'}) =>
-        NotesNoteView(
-          id: id,
-          title: '体检',
-          body: bodySeed * bodyRunes,
-          updatedAt: updatedAt,
-        );
+    NotesNoteView noteOf(
+      String id,
+      int bodyRunes,
+      int updatedAt, {
+      String bodySeed = '内',
+    }) => NotesNoteView(
+      id: id,
+      title: '体检',
+      body: bodySeed * bodyRunes,
+      updatedAt: updatedAt,
+    );
 
     test('正好 20 条全注入；第 21 条起按条数截断并如实披露', () {
-      final set = buildNotesMatchSet(
-        <NotesNoteView>[for (var i = 0; i < 21; i++) noteOf('n$i', 3, i * 100)],
-        '体检',
-      );
+      final set = buildNotesMatchSet(<NotesNoteView>[
+        for (var i = 0; i < 21; i++) noteOf('n$i', 3, i * 100),
+      ], '体检');
       expect(set.items, hasLength(20));
       expect(set.totalHits, 21);
       expect(set.truncatedByCount, isTrue);
@@ -268,10 +473,9 @@ void main() {
 
     test('正好 20000 码点全注入（每条 1000 × 20）；越界 1 码点 → 末条部分取用', () {
       // 每条 = 标题 2 + 正文 998 = 1000 码点；20 条整好 20000 → 全注入、无部分。
-      final exact = buildNotesMatchSet(
-        <NotesNoteView>[for (var i = 0; i < 20; i++) noteOf('n$i', 998, i * 100)],
-        '体检',
-      );
+      final exact = buildNotesMatchSet(<NotesNoteView>[
+        for (var i = 0; i < 20; i++) noteOf('n$i', 998, i * 100),
+      ], '体检');
       expect(exact.items, hasLength(20));
       expect(exact.truncatedByCount, isFalse);
       expect(exact.truncatedByBudget, isFalse);
@@ -282,10 +486,9 @@ void main() {
 
       // 每条 1001 码点（正文 999）→ 前 19 条耗 19019，第 20 条剩 981 码点：
       // 标题 2 + 正文 979（部分内容，显著说明）；合计整好 20000。
-      final over = buildNotesMatchSet(
-        <NotesNoteView>[for (var i = 0; i < 20; i++) noteOf('n$i', 999, i * 100)],
-        '体检',
-      );
+      final over = buildNotesMatchSet(<NotesNoteView>[
+        for (var i = 0; i < 20; i++) noteOf('n$i', 999, i * 100),
+      ], '体检');
       expect(over.items, hasLength(20));
       expect(over.truncatedByBudget, isTrue);
       final last = over.items.last;
@@ -306,7 +509,12 @@ void main() {
       // n2（较新，先注入）：标题 2 + 正文 101 码点 = 103；
       // n1（较旧）：标题 2 → 剩余 20000 - 103 - 2 = 19895（奇数）码点给正文。
       final notes = <NotesNoteView>[
-        NotesNoteView(id: 'n1', title: '体检', body: emoji * 19997, updatedAt: 10),
+        NotesNoteView(
+          id: 'n1',
+          title: '体检',
+          body: emoji * 19997,
+          updatedAt: 10,
+        ),
         NotesNoteView(id: 'n2', title: '体检', body: emoji * 101, updatedAt: 20),
       ];
       final set = buildNotesMatchSet(notes, '体检');
@@ -343,13 +551,21 @@ void main() {
     test('派生标题（首行整段）超预算 → 标题按剩余预算部分取用', () {
       // 无显式标题 → 派生标题 = 正文首行（整段，无换行 → 全文）。
       final notes = <NotesNoteView>[
-        NotesNoteView(id: 'n1', title: null, body: '体检${'内' * 21000}', updatedAt: 10),
+        NotesNoteView(
+          id: 'n1',
+          title: null,
+          body: '体检${'内' * 21000}',
+          updatedAt: 10,
+        ),
       ];
       final set = buildNotesMatchSet(notes, '体检');
       expect(set.items, hasLength(1));
       expect(set.items.first.partial, isTrue);
-      expect(set.items.first.displayTitle.runes.length, kNotesEgressMaxCodePoints,
-          reason: '剩余预算 20000 连标题都吃满 → 标题截到 20000、正文不占');
+      expect(
+        set.items.first.displayTitle.runes.length,
+        kNotesEgressMaxCodePoints,
+        reason: '剩余预算 20000 连标题都吃满 → 标题截到 20000、正文不占',
+      );
       expect(set.items.first.body, isEmpty);
     });
   });

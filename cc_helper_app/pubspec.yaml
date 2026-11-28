@@ -2,8 +2,14 @@ name: cc_helper_app
 description: "CC Helper —— Android 客户端（Flutter）。对话驱动的工具箱 + 保质期管家。"
 publish_to: 'none'
 
-# 版本号与构建号：批 0 骨架态固定，后续批次按发布节奏调整。
-version: 0.1.0+1
+# 版本号与构建号。
+# ⚠️ **批 10 · C12-7 提版**：批 0~9 九批共用 `0.1.0+1` → 构建无法靠系统应用
+#    信息区分批次，NR-11 覆盖升级也只能同 versionCode 模拟（无法演练真实
+#    版本递增语义）。本批按发布节奏提到 **0.2.0+9**（versionName=0.2.0 /
+#    versionCode=9；此后每批递增 versionCode）。依赖清单不动。
+#    同步口径：`lib/settings/settings_models.dart` 的 `kAppVersion` 只写
+#    versionName（`0.2.0`），两处一起改。
+version: 0.2.0+9
 
 environment:
   sdk: ^3.14.0

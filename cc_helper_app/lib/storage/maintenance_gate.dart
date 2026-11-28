@@ -42,7 +42,11 @@ enum MaintenancePhase {
 /// gate 状态快照（照搬 `runtime.status()`）。
 class MaintenanceStatus {
   /// 构造状态快照。
-  const MaintenanceStatus({required this.status, required this.blocked, required this.reason});
+  const MaintenanceStatus({
+    required this.status,
+    required this.blocked,
+    required this.reason,
+  });
 
   /// 阶段名（字符串形态；与 JS 一致）。
   final String status;
@@ -70,16 +74,17 @@ class MaintenanceGate {
 
   /// 不可写的原因（照搬 `runtime.reason()`）。
   String get reason =>
-      (_phase == MaintenancePhase.recoveryRequired || _phase == MaintenancePhase.outcomeUnknown)
-          ? 'recoveryRequired'
-          : 'busy';
+      (_phase == MaintenancePhase.recoveryRequired ||
+          _phase == MaintenancePhase.outcomeUnknown)
+      ? 'recoveryRequired'
+      : 'busy';
 
   /// 状态快照（照搬 `runtime.status()`）。
   MaintenanceStatus get status => MaintenanceStatus(
-        status: _phase.name,
-        blocked: !isOpen,
-        reason: isOpen ? '' : reason,
-      );
+    status: _phase.name,
+    blocked: !isOpen,
+    reason: isOpen ? '' : reason,
+  );
 
   /// 登记会话失效回调（照搬 `setSessionInvalidator`）。
   void setSessionInvalidator(void Function(String scope) invalidator) {

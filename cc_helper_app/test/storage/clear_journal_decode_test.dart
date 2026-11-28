@@ -37,41 +37,47 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 5 个槽位（与 `clearSlots` 同序；**故意写死** → 槽位表变了这里会红）。
-const List<String> _slotNames = <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted'];
+const List<String> _slotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+];
 
 /// 一份**合法**的 entry（present=true）。
 Map<String, dynamic> _entry(int index) => <String, dynamic>{
-      'slot': _slotNames[index],
-      'present': true,
-      'value': 'v$index',
-    };
+  'slot': _slotNames[index],
+  'present': true,
+  'value': 'v$index',
+};
 
 /// 一份**合法**的 journal（5 槽全 present）。
 Map<String, dynamic> _validJournal() => <String, dynamic>{
-      'version': 1,
-      'kind': 'clearAllUndo',
-      'operationId': 'clear-test-op-1',
-      'createdAt': 1700000000000,
-      'entries': <Map<String, dynamic>>[
-        for (var i = 0; i < _slotNames.length; i++) _entry(i),
-      ],
-    };
+  'version': 1,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-1',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNames.length; i++) _entry(i),
+  ],
+};
 
 /// 一份**合法的 v2 journal**（批 9 · 7 槽全 present；槽名与 `clearSlots` 同序）。
 Map<String, dynamic> _v2Journal() => <String, dynamic>{
-      'version': 2,
-      'kind': 'clearAllUndo',
-      'operationId': 'clear-test-op-v2',
-      'createdAt': 1700000000000,
-      'entries': <Map<String, dynamic>>[
-        for (var i = 0; i < _slotNamesV2.length; i++)
-          <String, dynamic>{
-            'slot': _slotNamesV2[i],
-            'present': true,
-            'value': 'v$i',
-          },
-      ],
-    };
+  'version': 2,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-v2',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNamesV2.length; i++)
+      <String, dynamic>{
+        'slot': _slotNamesV2[i],
+        'present': true,
+        'value': 'v$i',
+      },
+  ],
+};
 
 /// 当前 7 槽表（与 `clearSlots` 同序；**故意写死** → 槽位表变了这里会红）。
 const List<String> _slotNamesV2 = <String>[
@@ -94,7 +100,9 @@ Map<String, dynamic> _journalWith(void Function(Map<String, dynamic>) mutate) {
 void main() {
   group('合法 journal → 认下来', () {
     test('结构完全合法 → 非 null（且字段原样保留）', () {
-      final decoded = StorageService.decodeClearJournal(jsonEncode(_validJournal()));
+      final decoded = StorageService.decodeClearJournal(
+        jsonEncode(_validJournal()),
+      );
       expect(decoded, isNotNull);
       expect(decoded!['version'], 1);
       expect(decoded['kind'], 'clearAllUndo');
@@ -114,7 +122,10 @@ void main() {
     });
 
     test('整体不是 Map（是个数组）→ null', () {
-      expect(StorageService.decodeClearJournal(jsonEncode(<dynamic>[1, 2])), isNull);
+      expect(
+        StorageService.decodeClearJournal(jsonEncode(<dynamic>[1, 2])),
+        isNull,
+      );
     });
 
     test('整体是 null → null', () {
@@ -130,8 +141,11 @@ void main() {
 
     test('version = 2 但 entries 还是 **5 槽** → null（版本与槽位数必须配对）', () {
       final j = _journalWith((Map<String, dynamic> m) => m['version'] = 2);
-      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull,
-          reason: 'v2 要求 7 槽（main/prefs/aiKey/todo/corrupted/notes/habits）');
+      expect(
+        StorageService.decodeClearJournal(jsonEncode(j)),
+        isNull,
+        reason: 'v2 要求 7 槽（main/prefs/aiKey/todo/corrupted/notes/habits）',
+      );
     });
 
     test('version = 2.0（double）→ null（**类型也要对**：必须是 int）', () {
@@ -152,7 +166,9 @@ void main() {
 
   group('G2 kind', () {
     test('kind 写错 → null', () {
-      final j = _journalWith((Map<String, dynamic> m) => m['kind'] = 'clearAllUndoV2');
+      final j = _journalWith(
+        (Map<String, dynamic> m) => m['kind'] = 'clearAllUndoV2',
+      );
       expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 
@@ -164,7 +180,9 @@ void main() {
 
   group('G3 operationId', () {
     test('operationId 缺失 → null', () {
-      final j = _journalWith((Map<String, dynamic> m) => m.remove('operationId'));
+      final j = _journalWith(
+        (Map<String, dynamic> m) => m.remove('operationId'),
+      );
       expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 
@@ -186,12 +204,16 @@ void main() {
     });
 
     test('createdAt 不是数字（字符串）→ null', () {
-      final j = _journalWith((Map<String, dynamic> m) => m['createdAt'] = '1700000000000');
+      final j = _journalWith(
+        (Map<String, dynamic> m) => m['createdAt'] = '1700000000000',
+      );
       expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 
     test('createdAt = NaN（JSON 不可编码）→ null', () {
-      final j = _journalWith((Map<String, dynamic> m) => m['createdAt'] = double.nan);
+      final j = _journalWith(
+        (Map<String, dynamic> m) => m['createdAt'] = double.nan,
+      );
       // ⚠️ NaN 过不了 JSON 编码 → 往返校验那一步就炸 → 结果必须是 null。
       expect(StorageService.decodeClearJournal(j), isNull);
     });
@@ -252,8 +274,11 @@ void main() {
       final b = list[6];
       list[5] = b;
       list[6] = a;
-      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull,
-          reason: '槽位顺序受约束（journal 的 entries 顺序 = 槽位表顺序）');
+      expect(
+        StorageService.decodeClearJournal(jsonEncode(j)),
+        isNull,
+        reason: '槽位顺序受约束（journal 的 entries 顺序 = 槽位表顺序）',
+      );
     });
   });
 
@@ -287,8 +312,11 @@ void main() {
         list[1] = a;
         m['entries'] = list;
       });
-      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull,
-          reason: '槽位**顺序**也受约束（journal 的 entries 顺序 = 槽位表顺序）');
+      expect(
+        StorageService.decodeClearJournal(jsonEncode(j)),
+        isNull,
+        reason: '槽位**顺序**也受约束（journal 的 entries 顺序 = 槽位表顺序）',
+      );
     });
   });
 
@@ -352,8 +380,11 @@ void main() {
         (list[0] as Map<String, dynamic>)['value'] = <Object?, Object?>{1: 'x'};
         m['entries'] = list;
       });
-      expect(StorageService.decodeClearJournal(j), isNull,
-          reason: '**往返不一致**的 journal 不可用（还原会写出别的东西）');
+      expect(
+        StorageService.decodeClearJournal(j),
+        isNull,
+        reason: '**往返不一致**的 journal 不可用（还原会写出别的东西）',
+      );
     });
   });
 }

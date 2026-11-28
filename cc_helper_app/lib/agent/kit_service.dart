@@ -123,17 +123,46 @@ const List<String> _temperatureUnits = <String>['c', 'f', 'k'];
 
 /// 货币关键字（**换算表不含汇率** → 如实拒绝）。
 const List<String> _currencyHints = <String>[
-  'usd', 'cny', 'rmb', 'jpy', 'eur', 'gbp', 'krw', 'hkd',
-  '美元', '人民币', '日元', '欧元', '英镑', '港币', '韩元', '汇率', '块钱', '块钱换',
+  'usd',
+  'cny',
+  'rmb',
+  'jpy',
+  'eur',
+  'gbp',
+  'krw',
+  'hkd',
+  '美元',
+  '人民币',
+  '日元',
+  '欧元',
+  '英镑',
+  '港币',
+  '韩元',
+  '汇率',
+  '块钱',
+  '块钱换',
 ];
 
 /// 过渡期 kit 纯计算服务。
+///
+/// ⚠️ **⚠️ 仅限本实现自身的历史单测；不得用于生产、不得用于新测试。**
+///   · 生产绑定是 `agent/l1_kit_service.dart` 的 `L1KitService`
+///     （`persisted_data.dart` 的 `buildPersistedToolServices` 注入）；
+///   · 本实现与 L1 **已实质漂移**（换算表含 `mi` / `mg` / `ha` / `in2` /
+///     `tbsp`，而 L1 是 `li` / `chi` / `liang` / `gal` / `wk`；小数位与文案也
+///     各自一套）——新测试挂在它上面 = **测的不是生产代码**（B06-3 / C11-1）；
+///   · 新增 kit 工具级测试请用 `L1KitService`（见 `test/agent/kit_tools_test.dart`
+///     与 `test/agent/kit_lunar_kinship_tools_test.dart` 的换挂）。
 class TransitionalKitService implements KitService {
   /// 构造服务。
   const TransitionalKitService();
 
   @override
-  KitOutcome convert({required String from, required String to, required double value}) {
+  KitOutcome convert({
+    required String from,
+    required String to,
+    required double value,
+  }) {
     final lowerFrom = from.trim().toLowerCase();
     final lowerTo = to.trim().toLowerCase();
     if (lowerFrom.isEmpty || lowerTo.isEmpty) {
@@ -146,17 +175,18 @@ class TransitionalKitService implements KitService {
         error: '换算表里不含汇率，美元兑人民币这类要实时汇率的换算算不了，也不编数给你。',
       );
     }
-    if (_temperatureUnits.contains(lowerFrom) && _temperatureUnits.contains(lowerTo)) {
+    if (_temperatureUnits.contains(lowerFrom) &&
+        _temperatureUnits.contains(lowerTo)) {
       final celsius = lowerFrom == 'c'
           ? value
           : lowerFrom == 'f'
-              ? (value - 32) * 5 / 9
-              : value - 273.15;
+          ? (value - 32) * 5 / 9
+          : value - 273.15;
       final result = lowerTo == 'c'
           ? celsius
           : lowerTo == 'f'
-              ? celsius * 9 / 5 + 32
-              : celsius + 273.15;
+          ? celsius * 9 / 5 + 32
+          : celsius + 273.15;
       return KitOutcome(
         ok: true,
         value: '${_trimNumber(result)} °${lowerTo.toUpperCase()}',
@@ -169,7 +199,8 @@ class TransitionalKitService implements KitService {
       return KitOutcome(
         ok: false,
         value: '',
-        error: '换算表里没有「$from → $to」这一项，支持的单位是长度、重量、面积、体积、'
+        error:
+            '换算表里没有「$from → $to」这一项，支持的单位是长度、重量、面积、体积、'
             '温度、存储和时间的常用单位（不含汇率）。',
       );
     }
@@ -207,7 +238,8 @@ class TransitionalKitService implements KitService {
     final toToday = daysBetween(today, end);
     return KitOutcome(
       ok: true,
-      value: '$from 到 $to 相隔 $days 天'
+      value:
+          '$from 到 $to 相隔 $days 天'
           '${weeks > 0 ? '（约 $weeks 周${restDays > 0 ? ' $restDays 天' : ''}）' : ''}',
       note: '按自然日计算（不含时分秒）；$from 距今天 $fromToday 天，$to 距今天 $toToday 天。',
     );
@@ -227,7 +259,8 @@ class TransitionalKitService implements KitService {
     return KitOutcome(
       ok: true,
       value: 'BMI ${_trimNumber(rounded)}',
-      note: '落在 ${bmiBand(rounded)}（BMI = 体重(kg) ÷ 身高(m)²，按中国成人标准区间；'
+      note:
+          '落在 ${bmiBand(rounded)}（BMI = 体重(kg) ÷ 身高(m)²，按中国成人标准区间；'
           '这只是数值区间说明，不作健康结论）。',
     );
   }
@@ -237,9 +270,7 @@ class TransitionalKitService implements KitService {
     if (options.isEmpty) {
       return const KitOutcome(ok: false, value: '', error: '至少给一个选项才选得出来。');
     }
-    final random = seed == null
-        ? math.Random()
-        : math.Random(seed);
+    final random = seed == null ? math.Random() : math.Random(seed);
     final picked = options[random.nextInt(options.length)];
     return KitOutcome(
       ok: true,
@@ -275,7 +306,11 @@ class TransitionalKitService implements KitService {
           final decoded = utf8.decode(base64.decode(value.trim()));
           return KitOutcome(ok: true, value: decoded, note: 'Base64 解码。');
         } on Object {
-          return const KitOutcome(ok: false, value: '', error: '这段不是合法的 Base64，解不了。');
+          return const KitOutcome(
+            ok: false,
+            value: '',
+            error: '这段不是合法的 Base64，解不了。',
+          );
         }
       case 'url_encode':
         return KitOutcome(
@@ -285,9 +320,17 @@ class TransitionalKitService implements KitService {
         );
       case 'url_decode':
         try {
-          return KitOutcome(ok: true, value: Uri.decodeComponent(value), note: 'URL 解码。');
+          return KitOutcome(
+            ok: true,
+            value: Uri.decodeComponent(value),
+            note: 'URL 解码。',
+          );
         } on Object {
-          return const KitOutcome(ok: false, value: '', error: '这段不是合法的 URL 编码，解不了。');
+          return const KitOutcome(
+            ok: false,
+            value: '',
+            error: '这段不是合法的 URL 编码，解不了。',
+          );
         }
       case 'timestamp':
         return _timestamp(args, value);
@@ -300,11 +343,7 @@ class TransitionalKitService implements KitService {
           note: 'SHA-256 摘要（十六进制，${value.length} 个字符输入）。',
         );
       case 'uuid':
-        return KitOutcome(
-          ok: true,
-          value: _uuidV4(),
-          note: '随机 UUID（v4）。',
-        );
+        return KitOutcome(ok: true, value: _uuidV4(), note: '随机 UUID（v4）。');
       case 'json_format':
         try {
           final decoded = jsonDecode(value);
@@ -314,7 +353,11 @@ class TransitionalKitService implements KitService {
             note: 'JSON 格式化（缩进两格）。',
           );
         } on Object {
-          return const KitOutcome(ok: false, value: '', error: '这段不是合法 JSON，格式化不了。');
+          return const KitOutcome(
+            ok: false,
+            value: '',
+            error: '这段不是合法 JSON，格式化不了。',
+          );
         }
       default:
         return const KitOutcome(
@@ -342,7 +385,8 @@ class TransitionalKitService implements KitService {
     }
     final months = (years * 12).round();
     final monthlyRate = rate / 100 / 12;
-    final method = (_stringArg(args, 'method') ?? 'equal_payment').toLowerCase();
+    final method = (_stringArg(args, 'method') ?? 'equal_payment')
+        .toLowerCase();
     if (method == 'equal_principal') {
       final base = principal / months;
       final first = base + principal * monthlyRate;
@@ -350,9 +394,11 @@ class TransitionalKitService implements KitService {
       final totalInterest = principal * monthlyRate * (months + 1) / 2;
       return KitOutcome(
         ok: true,
-        value: '等额本金：首月月供 ${_money(first)}，末月月供 ${_money(last)}，'
+        value:
+            '等额本金：首月月供 ${_money(first)}，末月月供 ${_money(last)}，'
             '月供逐月递减',
-        note: '总利息约 ${_money(totalInterest)}，总还款约 ${_money(principal + totalInterest)}；'
+        note:
+            '总利息约 ${_money(totalInterest)}，总还款约 ${_money(principal + totalInterest)}；'
             '按 ${_trimNumber(rate)}% 年利率、${_trimNumber(years)} 年、$months 期测算（未计提前还款与浮动利率）。',
       );
     }
@@ -364,7 +410,8 @@ class TransitionalKitService implements KitService {
     return KitOutcome(
       ok: true,
       value: '等额本息：月供 ${_money(payment)}，共 $months 期',
-      note: '总还款约 ${_money(total)}，其中利息约 ${_money(total - principal)}；'
+      note:
+          '总还款约 ${_money(total)}，其中利息约 ${_money(total - principal)}；'
           '按 ${_trimNumber(rate)}% 年利率、${_trimNumber(years)} 年测算（未计提前还款与浮动利率）。',
     );
   }
@@ -392,23 +439,34 @@ class TransitionalKitService implements KitService {
     final gain = balance - invested;
     return KitOutcome(
       ok: true,
-      value: '按每月 ${_money(monthly)}、${_trimNumber(rate)}% 年化、'
+      value:
+          '按每月 ${_money(monthly)}、${_trimNumber(rate)}% 年化、'
           '${_trimNumber(years)} 年测算：期末约 ${_money(balance)}',
-      note: '本金合计 ${_money(invested)}，收益约 ${_money(gain)}；按每月复利一次测算，'
+      note:
+          '本金合计 ${_money(invested)}，收益约 ${_money(gain)}；按每月复利一次测算，'
           '未计手续费与税费。',
     );
   }
 
   /// 时间戳换算。
   KitOutcome _timestamp(Map<String, Object> args, String value) {
-    final direction = (_stringArg(args, 'direction') ?? 'to_unix').toLowerCase();
+    final direction = (_stringArg(args, 'direction') ?? 'to_unix')
+        .toLowerCase();
     if (direction == 'to_unix') {
       final date = parseIsoDate(value);
       if (date == null) {
-        return const KitOutcome(ok: false, value: '', error: '日期要写成 YYYY-MM-DD。');
+        return const KitOutcome(
+          ok: false,
+          value: '',
+          error: '日期要写成 YYYY-MM-DD。',
+        );
       }
       final stamp = date.millisecondsSinceEpoch ~/ 1000;
-      return KitOutcome(ok: true, value: '$stamp', note: '$value 的 Unix 时间戳（秒）。');
+      return KitOutcome(
+        ok: true,
+        value: '$stamp',
+        note: '$value 的 Unix 时间戳（秒）。',
+      );
     }
     final stamp = int.tryParse(value.trim());
     if (stamp == null) {
@@ -538,7 +596,8 @@ String sha256Hex(String input) {
   for (var chunk = 0; chunk < message.length; chunk += 64) {
     for (var i = 0; i < 16; i++) {
       final base = chunk + i * 4;
-      w[i] = (message[base] << 24) |
+      w[i] =
+          (message[base] << 24) |
           (message[base + 1] << 16) |
           (message[base + 2] << 8) |
           message[base + 3];
@@ -597,14 +656,70 @@ int _rotr(int value, int bits) {
 
 /// SHA-256 常量表（标准 K）。
 const List<int> _kSha256 = <int>[
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  0x428a2f98,
+  0x71374491,
+  0xb5c0fbcf,
+  0xe9b5dba5,
+  0x3956c25b,
+  0x59f111f1,
+  0x923f82a4,
+  0xab1c5ed5,
+  0xd807aa98,
+  0x12835b01,
+  0x243185be,
+  0x550c7dc3,
+  0x72be5d74,
+  0x80deb1fe,
+  0x9bdc06a7,
+  0xc19bf174,
+  0xe49b69c1,
+  0xefbe4786,
+  0x0fc19dc6,
+  0x240ca1cc,
+  0x2de92c6f,
+  0x4a7484aa,
+  0x5cb0a9dc,
+  0x76f988da,
+  0x983e5152,
+  0xa831c66d,
+  0xb00327c8,
+  0xbf597fc7,
+  0xc6e00bf3,
+  0xd5a79147,
+  0x06ca6351,
+  0x14292967,
+  0x27b70a85,
+  0x2e1b2138,
+  0x4d2c6dfc,
+  0x53380d13,
+  0x650a7354,
+  0x766a0abb,
+  0x81c2c92e,
+  0x92722c85,
+  0xa2bfe8a1,
+  0xa81a664b,
+  0xc24b8b70,
+  0xc76c51a3,
+  0xd192e819,
+  0xd6990624,
+  0xf40e3585,
+  0x106aa070,
+  0x19a4c116,
+  0x1e376c08,
+  0x2748774c,
+  0x34b0bcb5,
+  0x391c0cb3,
+  0x4ed8aa4a,
+  0x5b9cca4f,
+  0x682e6ff3,
+  0x748f82ee,
+  0x78a5636f,
+  0x84c87814,
+  0x8cc70208,
+  0x90befffa,
+  0xa4506ceb,
+  0xbef9a3f7,
+  0xc67178f2,
 ];
 
 /// 生成 UUID v4（随机）。

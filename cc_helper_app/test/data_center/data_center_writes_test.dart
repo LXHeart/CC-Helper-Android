@@ -82,8 +82,7 @@ void main() {
   });
 
   group('笔记 · 派生标题与码点上限（NOTE-AC-06/16 · AUX-AC-29/33）', () {
-    testWidgets('空标题新增 → 列表 / 详情按正文首行显示；改首行标题跟随',
-        (tester) async {
+    testWidgets('空标题新增 → 列表 / 详情按正文首行显示；改首行标题跟随', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -116,8 +115,11 @@ void main() {
       await tester.tap(find.text('下周三体检'));
       await _settle(tester);
       expect(find.text('下周三体检'), findsOneWidget);
-      expect(find.text('未填（按正文首行显示）'), findsOneWidget,
-          reason: '显式标题字段如实标出「未填」');
+      expect(
+        find.text('未填（按正文首行显示）'),
+        findsOneWidget,
+        reason: '显式标题字段如实标出「未填」',
+      );
       expect(find.textContaining('带好医保卡'), findsOneWidget, reason: '正文完整可见');
 
       // 编辑：改首行 → 标题跟随（AUX-AC-29）。
@@ -129,8 +131,9 @@ void main() {
       expect(find.text('下周四体检'), findsOneWidget, reason: '派生标题随首行更新');
     });
 
-    testWidgets('51 码点标题 → 就地报失败、不落库、输入保留（NOTE-AC-16 / AUX-AC-33）',
-        (tester) async {
+    testWidgets('51 码点标题 → 就地报失败、不落库、输入保留（NOTE-AC-16 / AUX-AC-33）', (
+      tester,
+    ) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -152,12 +155,13 @@ void main() {
       await _settle(tester);
 
       // ⚠️ 与对话工具同因同文案（AUX-AC-31 码表；逐字断言）。
-      expect(find.text(notesReasonText(errNoteTitleTooLong)), findsOneWidget,
-          reason: '就地报失败（原因 = 命令层码表）');
-      // 输入保留（不静默裁剪、不清空）。
-      final titleField = tester.widget<TextField>(
-        find.byType(TextField).first,
+      expect(
+        find.text(notesReasonText(errNoteTitleTooLong)),
+        findsOneWidget,
+        reason: '就地报失败（原因 = 命令层码表）',
       );
+      // 输入保留（不静默裁剪、不清空）。
+      final titleField = tester.widget<TextField>(find.byType(TextField).first);
       expect(titleField.controller!.text, '字' * 51, reason: '已填内容不丢');
 
       // 返回（脏稿 → 放弃）→ 不落库：列表还是空态。
@@ -168,8 +172,7 @@ void main() {
       expect(find.text('还没有笔记。'), findsOneWidget, reason: '失败输入没有落库');
     });
 
-    testWidgets('50 码点非 BMP 标题可存：按 Unicode 码点计，不按 UTF-16 单元',
-        (tester) async {
+    testWidgets('50 码点非 BMP 标题可存：按 Unicode 码点计，不按 UTF-16 单元', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -249,18 +252,20 @@ void main() {
       await tester.tap(find.text('保存'));
       await _settle(tester);
       expect(find.text('习惯名称不能是空的。'), findsOneWidget);
-      expect(find.text('还没有习惯。'), findsNothing,
-          reason: '此时还在表单页（不因失败退出）');
+      expect(find.text('还没有习惯。'), findsNothing, reason: '此时还在表单页（不因失败退出）');
       // ⚠️ 单行约束（含换行拒绝）的入口是**命令层唯一校验**：
       //   `validateHabitName`（test/agent/commands/commands_test.dart 已钉）；
       //   单行 TextField 的 IME 通道发不出换行 → 组件层不重复模拟。
-      expect(habitsReasonText(errHabitNameMultiline),
-          '习惯名称要一行写完，不能带换行。',
-          reason: '多行拒绝文案在码表（dc_writes ↔ habit_tools 同字面）');
+      expect(
+        habitsReasonText(errHabitNameMultiline),
+        '习惯名称要一行写完，不能带换行。',
+        reason: '多行拒绝文案在码表（dc_writes ↔ habit_tools 同字面）',
+      );
     });
 
-    testWidgets('今天打卡 → 幂等如实；撤销 → 如实；日历只读（HABIT-AC-02/08/13 组件面）',
-        (tester) async {
+    testWidgets('今天打卡 → 幂等如实；撤销 → 如实；日历只读（HABIT-AC-02/08/13 组件面）', (
+      tester,
+    ) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -290,16 +295,14 @@ void main() {
       expect(find.text('删除'), findsOneWidget);
       // 历史日历：只读 + 中性 + 无补记入口（HABIT-AC-08 / §4.6）。
       expect(find.text('历史日历 · 只读'), findsOneWidget);
-      expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'),
-          findsOneWidget);
+      expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), findsOneWidget);
 
       // 打卡 → 「今天已打卡。」+ 动作换为撤销；连续字段值刷新为 1 天。
       await tester.tap(find.text('今天打卡'));
       await _settle(tester);
       expect(find.text('今天已打卡。'), findsOneWidget);
       expect(find.text('撤销今天打卡'), findsOneWidget);
-      expect(find.text('1 天'), findsOneWidget,
-          reason: '打卡后连续 = 1（今天已打从今天向前数）');
+      expect(find.text('1 天'), findsOneWidget, reason: '打卡后连续 = 1（今天已打从今天向前数）');
 
       // 撤销 → 如实说明；连续回 0；当天可再打（仍唯一）。
       await tester.tap(find.text('撤销今天打卡'));
@@ -309,8 +312,7 @@ void main() {
       expect(find.text('0 天'), findsOneWidget, reason: '撤销今天后连续重算为 0');
     });
 
-    testWidgets('删除强确认：标题=对象名、范围=全部打卡记录、取消零变更（HABIT-AC-05）',
-        (tester) async {
+    testWidgets('删除强确认：标题=对象名、范围=全部打卡记录、取消零变更（HABIT-AC-05）', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -338,8 +340,11 @@ void main() {
       await _settle(tester);
 
       expect(find.text('删除「跑步」？'), findsOneWidget, reason: '强确认标题 = 对象名');
-      expect(find.text('将删除习惯「跑步」及其全部打卡记录（1 条）。'), findsOneWidget,
-          reason: '范围如实 = 该习惯及全部打卡（HABIT-AC-05 / §2.5）');
+      expect(
+        find.text('将删除习惯「跑步」及其全部打卡记录（1 条）。'),
+        findsOneWidget,
+        reason: '范围如实 = 该习惯及全部打卡（HABIT-AC-05 / §2.5）',
+      );
       expect(find.text('打卡历史无法恢复；其他习惯不受影响。'), findsOneWidget);
       expect(find.text('此操作不可撤销。'), findsOneWidget);
       expect(find.text('删除这个习惯'), findsOneWidget, reason: '危险按钮写明对象');
@@ -360,8 +365,7 @@ void main() {
   });
 
   group('待办 · 数据中心手动删除（Android 增量 · AUX-AC-24 / §4.3）', () {
-    testWidgets('删除强确认：文案=对象名 + 提醒取消 + 不删下一期/历史；取消零变更',
-        (tester) async {
+    testWidgets('删除强确认：文案=对象名 + 提醒取消 + 不删下一期/历史；取消零变更', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
       // 造数走**真实命令层**（与聊天同一条落库通道；v2 schema 完整）。
@@ -391,10 +395,16 @@ void main() {
       await tester.tap(find.text('删除'));
       await _settle(tester);
       expect(find.text('删除「交周报」？'), findsOneWidget, reason: '强确认标题 = 对象名');
-      expect(find.text('将删除待办「交周报」，它的提醒安排一并取消。'), findsOneWidget,
-          reason: '范围写明提醒一并取消');
-      expect(find.text('不影响其他待办；重复任务生成的下一期与历史记录不会被删除。'),
-          findsOneWidget, reason: '不扩删下一期 / 历史（U13 / PRO-AC-41）');
+      expect(
+        find.text('将删除待办「交周报」，它的提醒安排一并取消。'),
+        findsOneWidget,
+        reason: '范围写明提醒一并取消',
+      );
+      expect(
+        find.text('不影响其他待办；重复任务生成的下一期与历史记录不会被删除。'),
+        findsOneWidget,
+        reason: '不扩删下一期 / 历史（U13 / PRO-AC-41）',
+      );
       expect(find.text('此操作不可撤销。'), findsOneWidget);
       expect(find.text('删除这条待办'), findsOneWidget, reason: '危险按钮写明对象');
 
@@ -434,8 +444,11 @@ void main() {
         ),
       );
       expect(result.status, ToolStatus.failed, reason: '超限整次拒绝（不静默裁剪）');
-      expect(result.card.failureReason, notesReasonText(errNoteTitleTooLong),
-          reason: '对话失败卡原因 = dc_writes 码表逐字一致');
+      expect(
+        result.card.failureReason,
+        notesReasonText(errNoteTitleTooLong),
+        reason: '对话失败卡原因 = dc_writes 码表逐字一致',
+      );
     });
 
     test('对话入口：habit.add 名称超 31 码点 → 失败卡原因 = 命令层码表文案', () async {
@@ -458,14 +471,15 @@ void main() {
         ),
       );
       expect(result.status, ToolStatus.failed);
-      expect(result.card.failureReason, '习惯名称最多 30 个字，这条没有写入。',
-          reason: '与表单就地文案同一码表（habitsReasonText 同字面）');
       expect(
-          result.card.failureReason, habitsReasonText(errHabitNameTooLong));
+        result.card.failureReason,
+        '习惯名称最多 30 个字，这条没有写入。',
+        reason: '与表单就地文案同一码表（habitsReasonText 同字面）',
+      );
+      expect(result.card.failureReason, habitsReasonText(errHabitNameTooLong));
     });
 
-    testWidgets('数据中心表单入口：同输入 → 就地文案与对话失败卡逐字一致',
-        (tester) async {
+    testWidgets('数据中心表单入口：同输入 → 就地文案与对话失败卡逐字一致', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -493,8 +507,7 @@ void main() {
   });
 
   group('表单脏稿返回保护（§4.4 / 原型措辞）', () {
-    testWidgets('有未保存修改 → 「继续编辑 / 放弃本次修改」；继续保留草稿，放弃不落盘',
-        (tester) async {
+    testWidgets('有未保存修改 → 「继续编辑 / 放弃本次修改」；继续保留草稿，放弃不落盘', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);
 
@@ -522,9 +535,7 @@ void main() {
       // 继续编辑 → 草稿保留。
       await tester.tap(find.text('继续编辑'));
       await _settle(tester);
-      final bodyField = tester.widget<TextField>(
-        find.byType(TextField).at(1),
-      );
+      final bodyField = tester.widget<TextField>(find.byType(TextField).at(1));
       expect(bodyField.controller!.text, '还没写完的笔记', reason: '继续编辑保留当前草稿');
 
       // 再返回 → 放弃 → 回列表且不落盘。
@@ -554,8 +565,7 @@ void main() {
 
       await tester.pageBack();
       await _settle(tester);
-      expect(find.text('放弃本次修改？'), findsNothing,
-          reason: '无修改直接退出，不弹保护框');
+      expect(find.text('放弃本次修改？'), findsNothing, reason: '无修改直接退出，不弹保护框');
       expect(find.text('还没有笔记。'), findsOneWidget, reason: '已回到列表');
     });
   });

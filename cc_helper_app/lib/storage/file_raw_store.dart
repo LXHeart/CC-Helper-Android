@@ -9,6 +9,9 @@
 //   · **「只有键枚举证明缺席」纪律**（IF-project-05）：
 //     `absent` 必须由**目录枚举**证明键确实不存在；读取异常**不得**伪装成 absent；
 //   · 写 = **temp 文件 + rename 原子替换**（避免半截文件）；
+//     ⚠️ tmp 纪律（批 10 S10-3 · C06-3）：写失败清残留、remove 顺带清同名 tmp
+//     （密钥/journal 的 `.tmp` 在写入窗口是明文 → 不留残；
+//       进备份除外清单由 `backup_rules.xml` / `data_extraction_rules.xml` 负责）；
 //   · 删除 = 先删文件再**枚举回读**确认 absent（不靠「没抛异常」推断）。
 //
 // 【键 → 文件名的映射】
@@ -41,7 +44,9 @@ class FileRawStore implements RawStore {
     final keys = <String>[];
     for (final entity in directory.listSync()) {
       if (entity is File && entity.path.endsWith('.json')) {
-        keys.add(entity.path.split('/').last.replaceAll(RegExp(r'\.json$'), ''));
+        keys.add(
+          entity.path.split('/').last.replaceAll(RegExp(r'\.json$'), ''),
+        );
       }
     }
     return keys;
@@ -78,6 +83,12 @@ class FileRawStore implements RawStore {
       await temp.rename(file.path);
       return true;
     } catch (_) {
+      // ⚠️ **批 10 S10-3 · C06-3**：写失败 / 写中断（writeAsString 后 rename 前
+      //   崩溃留下的 `<key>.json.tmp`）→ **best-effort 清理残留 tmp**。
+      //   密钥写入窗口里 tmp 是**明文 key**、clear_undo 的 tmp 是含 aiKey 槽的
+      //   明文快照 → 残留可被系统云备份 / 设备迁移在采样窗口带走。
+      //   清理失败不影响本次写失败的返回值（仍 false）。
+      await _deleteTempQuietly(file);
       return false;
     }
   }
@@ -92,8 +103,25 @@ class FileRawStore implements RawStore {
     } catch (_) {
       return false;
     }
+    // ⚠️ **批 10 S10-3 · C06-3**：顺带清理同名 `.tmp` 残留（**best-effort**，
+    //   删不掉不影响缺席结论——键枚举只认 `.json`，tmp 本就不参与缺席证明）。
+    //   「清空全部」的槽位删除（含密钥槽、journal 键）都走本口 →
+    //   密钥 / journal 的明文 tmp 残留随清空一起消失（清空全部 = 密钥真的没了）。
+    await _deleteTempQuietly(file);
     // 删完**枚举回读**确认 absent（不靠「没抛异常」推断）。
     return !listKeys().contains(key);
+  }
+
+  /// 删除 `<key>.json.tmp`（**best-effort**；任何失败静默吞掉，不改变调用方结论）。
+  Future<void> _deleteTempQuietly(File target) async {
+    try {
+      final temp = File('${target.path}.tmp');
+      if (temp.existsSync()) {
+        await temp.delete();
+      }
+    } catch (_) {
+      // 清理失败就留着：下次写入成功会 rename 消费、remove / 清空全部会再清。
+    }
   }
 
   @override

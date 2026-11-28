@@ -42,7 +42,10 @@ void main() {
       expect(decoded?.generation, 3);
     });
     test('system 源带 event（timeSet / timezoneChanged / dateChanged）', () {
-      const payload = TodoAlarmPayload(source: 'system', event: 'timezoneChanged');
+      const payload = TodoAlarmPayload(
+        source: 'system',
+        event: 'timezoneChanged',
+      );
       final decoded = TodoAlarmPayload.tryDecode(payload.encode());
       expect(decoded?.source, 'system');
       expect(decoded?.event, 'timezoneChanged');
@@ -50,7 +53,11 @@ void main() {
     test('不认识的 source / 坏 JSON → null（不猜）', () {
       expect(TodoAlarmPayload.tryDecode('{"source":"bogus"}'), isNull);
       expect(TodoAlarmPayload.tryDecode('not-json'), isNull);
-      expect(TodoAlarmPayload.tryDecode('{"todoId":"x"}'), isNull, reason: '缺 source');
+      expect(
+        TodoAlarmPayload.tryDecode('{"todoId":"x"}'),
+        isNull,
+        reason: '缺 source',
+      );
     });
   });
 
@@ -58,8 +65,11 @@ void main() {
     test('稳定：同 id 恒同码；跨前缀不同（alarm vs notify 隔离）', () {
       expect(todoAlarmRequestCode('a'), todoAlarmRequestCode('a'));
       expect(todoAlarmRequestCode('a'), isNot(todoAlarmRequestCode('b')));
-      expect(todoAlarmRequestCode('a'), isNot(todoNotificationIdFor('a')),
-          reason: '同算法不同输入域（前缀不同）→ 值域隔离');
+      expect(
+        todoAlarmRequestCode('a'),
+        isNot(todoNotificationIdFor('a')),
+        reason: '同算法不同输入域（前缀不同）→ 值域隔离',
+      );
       // 31 位正整数（PendingIntent requestCode 合法域）。
       expect(todoAlarmRequestCode('a'), greaterThan(0));
       expect(todoAlarmRequestCode('a'), lessThan(0x80000000));
@@ -76,9 +86,9 @@ void main() {
       responder = null;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        invoked.add((method: call.method, args: call.arguments));
-        return responder?.call(call.method, call.arguments);
-      });
+            invoked.add((method: call.method, args: call.arguments));
+            return responder?.call(call.method, call.arguments);
+          });
     });
     tearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -86,7 +96,8 @@ void main() {
     });
 
     test('schedule：exact 授权 → {id, at, exact:true, payload}', () async {
-      responder = (method, args) => method == 'canScheduleExactAlarms' ? true : true;
+      responder = (method, args) =>
+          method == 'canScheduleExactAlarms' ? true : true;
       final bridge = MethodChannelTodoAlarmBridge();
       const payload = TodoAlarmPayload(
         source: 'alarm',
@@ -107,7 +118,8 @@ void main() {
     });
 
     test('exact 未授权 → 降级 inexact（exact:false，PRO-AC-35 降级路径）', () async {
-      responder = (method, args) => method == 'canScheduleExactAlarms' ? false : true;
+      responder = (method, args) =>
+          method == 'canScheduleExactAlarms' ? false : true;
       final bridge = MethodChannelTodoAlarmBridge();
       await bridge.schedule(
         const TodoAlarmPayload(source: 'alarm', todoId: 't-2'),
@@ -122,7 +134,10 @@ void main() {
       await bridge.cancel('t-3');
       final call = invoked.single;
       expect(call.method, 'cancel');
-      expect((call.args! as Map<Object?, Object?>)['id'], todoAlarmRequestCode('t-3'));
+      expect(
+        (call.args! as Map<Object?, Object?>)['id'],
+        todoAlarmRequestCode('t-3'),
+      );
     });
 
     test('configure：登记回调句柄', () async {
@@ -165,7 +180,9 @@ void main() {
     TodoAlarmDeps depsAt(int y, int m, int d, int hh, int mm, [int ss = 0]) {
       final nowUtc = DateTime.utc(y, m, d, hh, mm, ss);
       return TodoAlarmDeps(
-        session: StorageSession(StorageService(rawStore: raw, todoStore: todoStore)),
+        session: StorageSession(
+          StorageService(rawStore: raw, todoStore: todoStore),
+        ),
         zone: const FixedOffsetZone(),
         settings: () => const ReminderGlobalSettings(dndEnabled: false),
         bridge: bridge,
@@ -237,7 +254,10 @@ Future<void> seedSlotTask(TodoStore store, String id) async {
       'now': DateTime.now(),
     });
     task['dueTime'] = '07:00';
-    task['reminder'] = <String, dynamic>{'mode': 'atDeadline', 'sound': 'inherit'};
+    task['reminder'] = <String, dynamic>{
+      'mode': 'atDeadline',
+      'sound': 'inherit',
+    };
     task['deadlineRevision'] = 1;
     task['ledger'] = <String, dynamic>{'generation': 1, 'state': 'scheduled'};
     return <Map<String, dynamic>>[...tasks, task];

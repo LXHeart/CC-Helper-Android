@@ -76,10 +76,7 @@ void main() {
     test('未配 key：零请求，直接抛 NoKey（DoD 98）', () async {
       final adapter = _FakeAdapter(body: '{"text":"你好"}');
       final client = _client(adapter, key: null);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<NoKey>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<NoKey>()));
       expect(adapter.callCount, 0, reason: 'DoD 98：未配 key 不发任何请求');
     });
 
@@ -105,9 +102,7 @@ void main() {
     });
 
     test('端点 / 鉴权头 / multipart 字段符合口径', () async {
-      final adapter = _FakeAdapter(
-        body: '{"text":"记一笔午餐 35","duration":3.5}',
-      );
+      final adapter = _FakeAdapter(body: '{"text":"记一笔午餐 35","duration":3.5}');
       final client = _client(adapter);
       final result = await client.recognize(_request());
       expect(result.text, '记一笔午餐 35');
@@ -252,7 +247,10 @@ void main() {
     });
 
     test('HTTP 400（普通参数错）→ HttpOther(400)', () async {
-      final error = await httpCase(400, body: '{"error":{"message":"bad param"}}');
+      final error = await httpCase(
+        400,
+        body: '{"error":{"message":"bad param"}}',
+      );
       expect(error, isA<HttpOther>());
       expect((error as HttpOther).statusCode, 400);
     });
@@ -274,10 +272,7 @@ void main() {
         body: '{"type":"error","error":{"type":"authorized_error","http_code":401}}',
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Auth>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Auth>()));
     });
 
     test('连接错误 → Network', () async {
@@ -288,10 +283,7 @@ void main() {
         ),
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Network>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Network>()));
     });
 
     test('接收超时 → Timeout', () async {
@@ -302,10 +294,7 @@ void main() {
         ),
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Timeout>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Timeout>()));
     });
 
     test('dio cancel → Network（取消在本仓当前不可达；映射先钉住）', () async {
@@ -316,10 +305,7 @@ void main() {
         ),
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Network>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Network>()));
     });
 
     test('dio sendTimeout → Timeout', () async {
@@ -330,10 +316,7 @@ void main() {
         ),
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Timeout>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Timeout>()));
     });
 
     test('dio badCertificate → Network', () async {
@@ -344,10 +327,7 @@ void main() {
         ),
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Network>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Network>()));
     });
 
     test('未知 dio 异常 → Unknown', () async {
@@ -358,10 +338,7 @@ void main() {
         ),
       );
       final client = _client(adapter);
-      await expectLater(
-        client.recognize(_request()),
-        throwsA(isA<Unknown>()),
-      );
+      await expectLater(client.recognize(_request()), throwsA(isA<Unknown>()));
     });
   });
 
@@ -385,6 +362,5 @@ void main() {
       expect(mapAsrHttpError(400, null), isA<HttpOther>());
       expect(mapAsrHttpError(200, null), isA<HttpOther>());
     });
-
   });
 }

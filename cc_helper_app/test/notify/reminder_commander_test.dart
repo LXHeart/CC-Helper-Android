@@ -43,7 +43,9 @@ void main() {
       todoStore = TodoStore(rawStore: raw);
       bridge = FakeTodoAlarmGateway();
       final deps = TodoAlarmDeps(
-        session: StorageSession(StorageService(rawStore: raw, todoStore: todoStore)),
+        session: StorageSession(
+          StorageService(rawStore: raw, todoStore: todoStore),
+        ),
         zone: zone,
         settings: () => noDnd,
         bridge: bridge,
@@ -83,7 +85,9 @@ void main() {
     test('reminder=null：不建账、不排程（迁移零追发，AD-029②）', () async {
       await seed('c-null');
       nowMs = local(2030, 6, 10, 12, 0);
-      final entry = await commander.syncTask((await load(todoStore, 'c-null'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-null'))!,
+      );
       expect(entry.decision, 'keep');
       expect(entry.reason, 'notConfigured');
       expect(await ledgerOfTask(todoStore, 'c-null'), isNull);
@@ -95,55 +99,90 @@ void main() {
       nowMs = local(2030, 6, 10, 12, 0);
       final entry = await commander.syncTask((await load(todoStore, 'c-off'))!);
       expect(entry.decision, 'cancel');
-      expect(await ledgerOfTask(todoStore, 'c-off'), isNull, reason: '从未排程不建 canceled 账');
+      expect(
+        await ledgerOfTask(todoStore, 'c-off'),
+        isNull,
+        reason: '从未排程不建 canceled 账',
+      );
       expect(bridge.cancelled, isNotEmpty);
     });
 
     test('mode=off 且曾有活账：账 → canceled（PRO-AC-19/26）', () async {
-      await seed('c-off2', reminder: {'mode': 'off'}, ledger: {'generation': 1, 'state': 'scheduled'});
+      await seed(
+        'c-off2',
+        reminder: {'mode': 'off'},
+        ledger: {'generation': 1, 'state': 'scheduled'},
+      );
       nowMs = local(2030, 6, 10, 12, 0);
       await commander.syncTask((await load(todoStore, 'c-off2'))!);
       expect(((await ledgerOfTask(todoStore, 'c-off2')))?['state'], 'canceled');
     });
 
     test('过点（基础点已过）：不排、账 unplanned（U9 / PRO-AC-21/47）', () async {
-      await seed('c-past', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-past',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 18, 30); // 基础点 18:00 已过、截止 19:00 未到
-      final entry = await commander.syncTask((await load(todoStore, 'c-past'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-past'))!,
+      );
       expect(entry.decision, 'unplan');
-      expect(((await ledgerOfTask(todoStore, 'c-past')))?['state'], 'unplanned');
+      expect(
+        ((await ledgerOfTask(todoStore, 'c-past')))?['state'],
+        'unplanned',
+      );
       expect(bridge.scheduled, isEmpty, reason: '顺延目标未到也救不了');
     });
 
     test('unplanned 准终局：时区漂移（同墙钟、epoch 移动）→ 不复活（keep）', () async {
-      await seed('c-drift', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-drift',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 18, 30);
-      await commander.syncTask((await load(todoStore, 'c-drift'))!); // 记 unplanned + 墙钟指纹
+      await commander.syncTask(
+        (await load(todoStore, 'c-drift'))!,
+      ); // 记 unplanned + 墙钟指纹
       // 时区东移（epoch 变、墙钟不变）：新 zone 下重算基础点仍已过但墙钟相同。
-      final drifted = ReminderCommander(TodoAlarmDeps(
-        session: StorageSession(StorageService(rawStore: raw, todoStore: todoStore)),
-        zone: const FixedOffsetZone(offsetMinutes: 9 * 60), // UTC+9
-        settings: () => noDnd,
-        bridge: bridge,
-        publisher: FakeTodoReminderPublisher(),
-        now: () => DateTime.fromMillisecondsSinceEpoch(
-          DateTime.utc(2030, 6, 20, 9, 30).millisecondsSinceEpoch -
-              9 * 60 * 60000,
-          isUtc: true,
+      final drifted = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: todoStore),
+          ),
+          zone: const FixedOffsetZone(offsetMinutes: 9 * 60), // UTC+9
+          settings: () => noDnd,
+          bridge: bridge,
+          publisher: FakeTodoReminderPublisher(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(
+            DateTime.utc(2030, 6, 20, 9, 30).millisecondsSinceEpoch -
+                9 * 60 * 60000,
+            isUtc: true,
+          ),
         ),
-      ));
+      );
       final entry = await drifted.syncTask((await load(todoStore, 'c-drift'))!);
       expect(entry.decision, 'keep');
-      expect(entry.reason, 'unplanned-keeps',
-          reason: '过点不因换区复活（PRO-AC-21 对偶）');
-      expect(((await ledgerOfTask(todoStore, 'c-drift')))?['state'], 'unplanned');
+      expect(entry.reason, 'unplanned-keeps', reason: '过点不因换区复活（PRO-AC-21 对偶）');
+      expect(
+        ((await ledgerOfTask(todoStore, 'c-drift')))?['state'],
+        'unplanned',
+      );
       expect(bridge.scheduled, isEmpty);
     });
 
     test('unplanned 重开：真编辑（墙钟基础点变了）→ 重新排程（§3.3 编辑资格）', () async {
-      await seed('c-reopen', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-reopen',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 18, 30);
-      await commander.syncTask((await load(todoStore, 'c-reopen'))!); // unplanned
+      await commander.syncTask(
+        (await load(todoStore, 'c-reopen'))!,
+      ); // unplanned
       // 用户改期（命令层会 bump revision；此处模拟改后落库的任务）。
       await todoStore.mutate((List<Map<String, dynamic>> tasks) {
         final idx = tasks.indexWhere((t) => t['id'] == 'c-reopen');
@@ -154,7 +193,9 @@ void main() {
         list[idx] = next;
         return list;
       });
-      final entry = await commander.syncTask((await load(todoStore, 'c-reopen'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-reopen'))!,
+      );
       expect(entry.decision, 'schedule', reason: '真编辑 → 重开排程');
       final ledger = await ledgerOfTask(todoStore, 'c-reopen');
       expect(ledger?['state'], 'scheduled');
@@ -162,9 +203,15 @@ void main() {
     });
 
     test('基础点未来：建立排程（gen 1）+ 桥按载荷排程（§3.3 第 3 步）', () async {
-      await seed('c-sched', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-sched',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 10, 0); // 基础点 18:00 未来
-      final entry = await commander.syncTask((await load(todoStore, 'c-sched'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-sched'))!,
+      );
       expect(entry.decision, 'schedule');
       final ledger = await ledgerOfTask(todoStore, 'c-sched');
       expect(ledger?['state'], 'scheduled');
@@ -176,20 +223,34 @@ void main() {
     });
 
     test('幂等：同计划重跑 → keep（generation 不空转，PRO-AC-22）', () async {
-      await seed('c-idem', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-idem',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 10, 0);
       await commander.syncTask((await load(todoStore, 'c-idem'))!);
       final before = await ledgerOfTask(todoStore, 'c-idem');
-      final entry = await commander.syncTask((await load(todoStore, 'c-idem'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-idem'))!,
+      );
       expect(entry.decision, 'keep');
       expect(entry.reason, 'samePlan');
       final after = await ledgerOfTask(todoStore, 'c-idem');
-      expect(after?['generation'], before?['generation'], reason: 'generation 不变');
+      expect(
+        after?['generation'],
+        before?['generation'],
+        reason: 'generation 不变',
+      );
       expect(bridge.scheduled, hasLength(1), reason: '桥不重复排');
     });
 
     test('改期重排：计划目标变化 → generation+1（U11）', () async {
-      await seed('c-re', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-re',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 10, 0);
       await commander.syncTask((await load(todoStore, 'c-re'))!);
       // 用户改期（数据中心/命令层先改库；此处直接模拟改后的任务）。
@@ -214,15 +275,24 @@ void main() {
       await seed('c-dnd', dueTime: '07:00', reminder: {'mode': 'atDeadline'});
       // dndOn 的指挥器（单独构造，settings 闭集）。
       final bridge2 = FakeTodoAlarmGateway();
-      final commander2 = ReminderCommander(TodoAlarmDeps(
-        session: StorageSession(StorageService(rawStore: raw, todoStore: todoStore)),
-        zone: zone,
-        settings: () => dndOn,
-        bridge: bridge2,
-        publisher: FakeTodoReminderPublisher(),
-        now: () => DateTime.fromMillisecondsSinceEpoch(local(2030, 6, 19, 12, 0), isUtc: true),
-      ));
-      final entry = await commander2.syncTask((await load(todoStore, 'c-dnd'))!);
+      final commander2 = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: todoStore),
+          ),
+          zone: zone,
+          settings: () => dndOn,
+          bridge: bridge2,
+          publisher: FakeTodoReminderPublisher(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(
+            local(2030, 6, 19, 12, 0),
+            isUtc: true,
+          ),
+        ),
+      );
+      final entry = await commander2.syncTask(
+        (await load(todoStore, 'c-dnd'))!,
+      );
       expect(entry.decision, 'deferSchedule');
       final ledger = await ledgerOfTask(todoStore, 'c-dnd');
       expect(ledger?['state'], 'deferred');
@@ -233,37 +303,62 @@ void main() {
 
     test('DST gap：撤无效排程 + 仅该条挂起（U22 / PRO-AC-67/68）', () async {
       // 用假歧义 zone（UTC+8 上叠一个 overlap 墙钟）钉挂起分支。
-      final commander3 = ReminderCommander(TodoAlarmDeps(
-        session: StorageSession(StorageService(rawStore: raw, todoStore: todoStore)),
-        zone: const _AmbiguousZone(),
-        settings: () => noDnd,
-        bridge: bridge,
-        publisher: FakeTodoReminderPublisher(),
-        now: () => DateTime.fromMillisecondsSinceEpoch(local(2030, 6, 19, 12, 0), isUtc: true),
-      ));
+      final commander3 = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: todoStore),
+          ),
+          zone: const _AmbiguousZone(),
+          settings: () => noDnd,
+          bridge: bridge,
+          publisher: FakeTodoReminderPublisher(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(
+            local(2030, 6, 19, 12, 0),
+            isUtc: true,
+          ),
+        ),
+      );
       await seed('c-gap', dueTime: '07:00', reminder: {'mode': 'atDeadline'});
-      final entry = await commander3.syncTask((await load(todoStore, 'c-gap'))!);
+      final entry = await commander3.syncTask(
+        (await load(todoStore, 'c-gap'))!,
+      );
       expect(entry.decision, 'suspend');
-      expect(((await ledgerOfTask(todoStore, 'c-gap')))?['state'], 'timeNeedsConfirmation');
+      expect(
+        ((await ledgerOfTask(todoStore, 'c-gap')))?['state'],
+        'timeNeedsConfirmation',
+      );
       expect(bridge.cancelled, isNotEmpty, reason: '无效排程不得站立');
       expect(bridge.scheduled, isEmpty);
     });
 
     test('已完成：撤桥 + 账 canceled（PRO-AC-25/41；已消费账保留）', () async {
-      await seed('c-done', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'},
-          done: true, ledger: {'generation': 1, 'state': 'scheduled'});
+      await seed(
+        'c-done',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+        done: true,
+        ledger: {'generation': 1, 'state': 'scheduled'},
+      );
       nowMs = local(2030, 6, 20, 10, 0);
-      final entry = await commander.syncTask((await load(todoStore, 'c-done'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-done'))!,
+      );
       expect(entry.decision, 'cancel');
       expect(((await ledgerOfTask(todoStore, 'c-done')))?['state'], 'canceled');
       expect(bridge.cancelled, isNotEmpty);
     });
 
     test('终局账（consumed）：保留事实、仅撤残留桥（§3.4 不复活）', () async {
-      await seed('c-term', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'},
-          ledger: {'generation': 1, 'state': 'consumed', 'publishState': 'ok'});
+      await seed(
+        'c-term',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+        ledger: {'generation': 1, 'state': 'consumed', 'publishState': 'ok'},
+      );
       nowMs = local(2030, 6, 20, 10, 0);
-      final entry = await commander.syncTask((await load(todoStore, 'c-term'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-term'))!,
+      );
       expect(entry.decision, 'keep');
       expect(entry.reason, 'terminal:consumed');
       expect(((await ledgerOfTask(todoStore, 'c-term')))?['state'], 'consumed');
@@ -271,11 +366,123 @@ void main() {
 
     test('桥排程失败：账已落但 entry 如实报告（不冒称已排；§3.3 第 5 步）', () async {
       bridge.scheduleSucceeds = false;
-      await seed('c-bfail', dueTime: '19:00', reminder: {'mode': 'offset', 'offset': '1h'});
+      await seed(
+        'c-bfail',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
       nowMs = local(2030, 6, 20, 10, 0);
-      final entry = await commander.syncTask((await load(todoStore, 'c-bfail'))!);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-bfail'))!,
+      );
       expect(entry.decision, 'schedule');
       expect(entry.reason, 'bridgeScheduleFailed');
+    });
+
+    test('B04-5/C07-2：已过基础点但仍在有效窗的活账 → 不降级不撤桥（迟发留给对账器）', () async {
+      await seed(
+        'c-live',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+        ledger: <String, dynamic>{
+          'generation': 1,
+          'state': 'scheduled',
+          'plannedAtEpoch': local(2030, 6, 20, 18, 0),
+          'plannedAtZone': 'UTC+08:00',
+        },
+      );
+      nowMs = local(2030, 6, 20, 18, 30); // 基础点 18:00 已过、截止 19:00 未到
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-live'))!,
+      );
+      expect(entry.decision, 'keep');
+      expect(
+        entry.reason,
+        'liveWithinWindow-awaits-recovery',
+        reason: '受控迟发归 RecoveryReconciler（PRO-AC-30/44/50），任意写不抢先销毁',
+      );
+      final ledger = await ledgerOfTask(todoStore, 'c-live');
+      expect(ledger?['state'], 'scheduled', reason: '账态保持，不翻终局 unplanned');
+      expect(ledger?['generation'], 1);
+      expect(bridge.cancelled, isEmpty, reason: '不撤桥');
+      expect(bridge.scheduled, isEmpty);
+    });
+
+    test('B04-5 对照：过点且超窗的活账 → 仍降级 unplanned（原有语义不变）', () async {
+      await seed(
+        'c-live2',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+        ledger: <String, dynamic>{
+          'generation': 1,
+          'state': 'scheduled',
+          'plannedAtEpoch': local(2030, 6, 20, 18, 0),
+          'plannedAtZone': 'UTC+08:00',
+        },
+      );
+      nowMs = local(2030, 6, 20, 19, 30); // 已过截止（超窗）
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-live2'))!,
+      );
+      expect(entry.decision, 'unplan');
+      expect(
+        ((await ledgerOfTask(todoStore, 'c-live2')))?['state'],
+        'unplanned',
+      );
+    });
+
+    test(
+      'C07-1：同靶活账 + forceRearmBridge → 强制重发桥（同 generation 覆盖，不 +1）',
+      () async {
+        await seed(
+          'c-rearm',
+          dueTime: '19:00',
+          reminder: {'mode': 'offset', 'offset': '1h'},
+          ledger: <String, dynamic>{
+            'generation': 1,
+            'state': 'scheduled',
+            'plannedAtEpoch': local(2030, 6, 20, 18, 0),
+            'plannedAtZone': 'UTC+08:00',
+          },
+        );
+        nowMs = local(2030, 6, 20, 10, 0); // 计划点仍未来 → sameTarget 命中
+        final entry = await commander.syncTask(
+          (await load(todoStore, 'c-rearm'))!,
+          forceRearmBridge: true, // 恢复来源（boot 清掉 PendingIntent）
+        );
+        expect(entry.decision, 'schedule');
+        expect(entry.reason, 'rearmBridge');
+        expect(bridge.scheduled.single.atMs, local(2030, 6, 20, 18, 0));
+        expect(
+          bridge.scheduled.single.payload.generation,
+          1,
+          reason: '同 id 幂等覆盖，代不 +1',
+        );
+        final ledger = await ledgerOfTask(todoStore, 'c-rearm');
+        expect(ledger?['generation'], 1, reason: 'PRO-AC-22：重排不加额度');
+        expect(ledger?['state'], 'scheduled');
+      },
+    );
+
+    test('C07-1 对照：业务写路径（无 force）同靶 → 仍幂等 keep 不重排桥', () async {
+      await seed(
+        'c-idem2',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+        ledger: <String, dynamic>{
+          'generation': 1,
+          'state': 'scheduled',
+          'plannedAtEpoch': local(2030, 6, 20, 18, 0),
+          'plannedAtZone': 'UTC+08:00',
+        },
+      );
+      nowMs = local(2030, 6, 20, 10, 0);
+      final entry = await commander.syncTask(
+        (await load(todoStore, 'c-idem2'))!,
+      );
+      expect(entry.decision, 'keep');
+      expect(entry.reason, 'samePlan');
+      expect(bridge.scheduled, isEmpty, reason: '幂等省电：桥不重发');
     });
   });
 
@@ -284,13 +491,17 @@ void main() {
       final raw = FakeRawStore();
       raw.failReadKeys.add(TodoStore.todoKey);
       final todoStore = TodoStore(rawStore: raw);
-      final commander = ReminderCommander(TodoAlarmDeps(
-        session: StorageSession(StorageService(rawStore: raw, todoStore: todoStore)),
-        zone: zone,
-        settings: () => noDnd,
-        bridge: FakeTodoAlarmGateway(),
-        publisher: FakeTodoReminderPublisher(),
-      ));
+      final commander = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: todoStore),
+          ),
+          zone: zone,
+          settings: () => noDnd,
+          bridge: FakeTodoAlarmGateway(),
+          publisher: FakeTodoReminderPublisher(),
+        ),
+      );
       final entries = await commander.syncAll();
       expect(entries.single.decision, 'drop');
       expect(entries.single.reason, 'readFailed');
@@ -321,10 +532,12 @@ class _AmbiguousZone implements ReminderZone {
   ReminderWallClock resolve(String dateKey, String time, {int? occurrence}) {
     // 2030-06-20 07:00 钉成两义（两次发生）；其余走固定偏移。
     if (dateKey == '2030-06-20' && time == '07:00') {
-      return const ReminderWallClockAmbiguous(candidates: [
-        ReminderWallClockValid(epochMs: 1909894800000, offsetMinutes: 480),
-        ReminderWallClockValid(epochMs: 1909898400000, offsetMinutes: 420),
-      ]);
+      return const ReminderWallClockAmbiguous(
+        candidates: [
+          ReminderWallClockValid(epochMs: 1909894800000, offsetMinutes: 480),
+          ReminderWallClockValid(epochMs: 1909898400000, offsetMinutes: 420),
+        ],
+      );
     }
     return const FixedOffsetZone().resolve(dateKey, time);
   }

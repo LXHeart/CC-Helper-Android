@@ -67,7 +67,8 @@ Future<StorageSession> _buildSession(FakeRawStore store) async {
 }
 
 /// 造一条账目（L1 信封字段）。
-Map<String, dynamic> _ledgerEntry(int index, String dateKey) => <String, dynamic>{
+Map<String, dynamic> _ledgerEntry(int index, String dateKey) =>
+    <String, dynamic>{
       'id': 'led_$index',
       'type': 'out',
       'amountFen': 1000 + index,
@@ -81,23 +82,24 @@ Map<String, dynamic> _ledgerEntry(int index, String dateKey) => <String, dynamic
 
 /// 造一件物品（L1 信封字段）。
 Map<String, dynamic> _expiryItem(int index) => <String, dynamic>{
-      'id': 'it_$index',
-      'name': '牛奶$index',
-      'cat': 'dairy',
-      'prod': '2026-11-01',
-      'shelfVal': 30,
-      'shelfUnit': 'd',
-      'openDate': '',
-      'openVal': '',
-      'openUnit': 'm',
-      'directExpiry': '',
-      'note': '',
-      'demo': false,
-      'createdAt': 0,
-    };
+  'id': 'it_$index',
+  'name': '牛奶$index',
+  'cat': 'dairy',
+  'prod': '2026-11-01',
+  'shelfVal': 30,
+  'shelfUnit': 'd',
+  'openDate': '',
+  'openVal': '',
+  'openUnit': 'm',
+  'directExpiry': '',
+  'note': '',
+  'demo': false,
+  'createdAt': 0,
+};
 
 /// 造一条体重记录（L1 信封字段）。
-Map<String, dynamic> _weight(String id, String date, int grams) => <String, dynamic>{
+Map<String, dynamic> _weight(String id, String date, int grams) =>
+    <String, dynamic>{
       'id': id,
       'weightG': grams,
       'unit': 'kg',
@@ -113,23 +115,22 @@ Map<String, dynamic> _mainEnvelope({
   List<Map<String, dynamic>> ledger = const <Map<String, dynamic>>[],
   List<Map<String, dynamic>> items = const <Map<String, dynamic>>[],
   List<Map<String, dynamic>> weights = const <Map<String, dynamic>>[],
-}) =>
-    <String, dynamic>{
-      'schemaVersion': 5,
-      'threshold': 7,
-      'notify': true,
-      'dnd': false,
-      'analytics': true,
-      'continuousMode': true,
-      'categories': <dynamic>[],
-      'items': items,
-      'weights': weights,
-      'ledgerEntries': ledger,
-      'weightSettings': <String, dynamic>{'unit': 'kg'},
-      'deviceId': 'd-test0001',
-      'lastCategory': null,
-      'lastShelfByCat': <String, dynamic>{},
-    };
+}) => <String, dynamic>{
+  'schemaVersion': 5,
+  'threshold': 7,
+  'notify': true,
+  'dnd': false,
+  'analytics': true,
+  'continuousMode': true,
+  'categories': <dynamic>[],
+  'items': items,
+  'weights': weights,
+  'ledgerEntries': ledger,
+  'weightSettings': <String, dynamic>{'unit': 'kg'},
+  'deviceId': 'd-test0001',
+  'lastCategory': null,
+  'lastShelfByCat': <String, dynamic>{},
+};
 
 /// 一份**四模块都有数据**的盘面（账目 3 / 物品 2 / 体重 1 / 待办 2）。
 ///
@@ -141,13 +142,15 @@ FakeRawStore _seededStore({int doneTodos = 0}) {
       '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(4, '0')}-01';
   store.seed(
     StorageKeys.main,
-    jsonEncode(_mainEnvelope(
-      ledger: <Map<String, dynamic>>[
-        for (var i = 1; i <= 3; i++) _ledgerEntry(i, dateKey),
-      ],
-      items: <Map<String, dynamic>>[_expiryItem(1), _expiryItem(2)],
-      weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
-    )),
+    jsonEncode(
+      _mainEnvelope(
+        ledger: <Map<String, dynamic>>[
+          for (var i = 1; i <= 3; i++) _ledgerEntry(i, dateKey),
+        ],
+        items: <Map<String, dynamic>>[_expiryItem(1), _expiryItem(2)],
+        weights: <Map<String, dynamic>>[_weight('w1', '2026-08-08', 65000)],
+      ),
+    ),
   );
   store.seed(
     StorageKeys.todo,
@@ -215,13 +218,20 @@ void main() {
       expect(before.value!.weight.count, 1);
 
       // ② 模块级清空账目（**只清自己那一个域**；AUX-AC-14）。
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       final outcome = await ops.clearModule(ModuleKey.ledger);
       expect(outcome.ok, isTrue);
 
       // ③ **不重启应用**再读 → 账目归零，其余三域原值。
       final after = await container.read(dataCenterCountsProvider.future);
-      expect(after.value!.ledger.count, 0, reason: '清空后账目计数 = 0（D-B7-02 根因修复点）');
+      expect(
+        after.value!.ledger.count,
+        0,
+        reason: '清空后账目计数 = 0（D-B7-02 根因修复点）',
+      );
       expect(after.value!.expiry.count, 2, reason: '其余域不受影响（AUX-AC-14）');
       expect(after.value!.todo.count, 2);
       expect(after.value!.weight.count, 1);
@@ -245,7 +255,10 @@ void main() {
       expect(before.value!.todo.count, 2);
       expect(before.value!.weight.count, 1);
 
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       final outcome = await ops.clearAll();
       expect(outcome.ok, isTrue);
 
@@ -290,12 +303,18 @@ void main() {
       final ledgerBefore = ledgerRecomputes;
 
       // 清账目。
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       await ops.clearModule(ModuleKey.ledger);
       await container.read(dataCenterCountsProvider.future);
 
-      expect(ledgerRecomputes, greaterThan(ledgerBefore),
-          reason: '账目域**必须**重算（否则就是陈旧计数）');
+      expect(
+        ledgerRecomputes,
+        greaterThan(ledgerBefore),
+        reason: '账目域**必须**重算（否则就是陈旧计数）',
+      );
       expect(expiryRecomputes, 0, reason: '物品域不该被重算（**分域刷新**）');
       expect(todoRecomputes, 0, reason: '待办域不该被重算（**分域刷新**）');
       expect(weightRecomputes, 0, reason: '体重域不该被重算（**分域刷新**）');
@@ -344,7 +363,10 @@ void main() {
       final base = List<int>.of(recomputes);
 
       // 清空**物品**（`ModuleKey.items` → storage 的 `items` 列表）。
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       final outcome = await ops.clearModule(ModuleKey.items);
       expect(outcome.ok, isTrue);
 
@@ -352,8 +374,11 @@ void main() {
       expect(after.value!.expiry.count, 0, reason: '物品域计数归零');
       // ⚠️ **列表侧**：缓存里原本有 2 条 → 清空后必须**读到空**（不是陈旧的 2 条）。
       final items = await container.read(expiryListProvider.future);
-      expect(items.value!.records, isEmpty,
-          reason: '物品列表**陈旧性**也被钉住（清空前建过缓存 → 清空后读到空）');
+      expect(
+        items.value!.records,
+        isEmpty,
+        reason: '物品列表**陈旧性**也被钉住（清空前建过缓存 → 清空后读到空）',
+      );
 
       // ⚠️ **其余三域：值不变 + 重算次数 = 0**（分域刷新）。
       expect(after.value!.ledger.count, 3, reason: '账目域不受影响');
@@ -384,7 +409,10 @@ void main() {
       final base = List<int>.of(recomputes);
 
       // 清除**已完成**待办（`ModuleKey.completedTodos`）。
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       final outcome = await ops.clearModule(ModuleKey.completedTodos);
       expect(outcome.ok, isTrue);
       expect(outcome.removed, 1, reason: '如实上报清掉 1 条');
@@ -409,8 +437,7 @@ void main() {
       expect(recomputes[2] - base[2], greaterThan(0), reason: '待办域**必须重算**');
     });
 
-    test('R12 · 清空体重（weights）→ 体重域刷新（含显示单位提供者）；其余三域不重算',
-        () async {
+    test('R12 · 清空体重（weights）→ 体重域刷新（含显示单位提供者）；其余三域不重算', () async {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
@@ -429,7 +456,10 @@ void main() {
 
       final recomputes = watchRecomputes(container);
       var unitRecomputes = 0;
-      container.listen(weightDisplayUnitProvider, (Object? previous, Object? next) {
+      container.listen(weightDisplayUnitProvider, (
+        Object? previous,
+        Object? next,
+      ) {
         unitRecomputes++;
       });
       // ⚠️ **让订阅后的初始落定先走完**（`await` 让出事件循环）→ 基线才准。
@@ -439,7 +469,10 @@ void main() {
       final unitBase = unitRecomputes;
 
       // 清空**体重记录**（`ModuleKey.weights`）。
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       final outcome = await ops.clearModule(ModuleKey.weights);
       expect(outcome.ok, isTrue);
 
@@ -469,10 +502,12 @@ void main() {
       });
       expect(changed, isTrue, reason: '改显示单位的写要成功');
       final unitAfter = await container.read(weightDisplayUnitProvider.future);
-      expect(unitAfter.value, 'jin',
-          reason: '体重域变了 → 显示单位提供者**读到新值**（值级证据）');
-      expect(unitRecomputes - unitBase, greaterThan(0),
-          reason: '显示单位提供者**确实重算过**（重算次数证据）');
+      expect(unitAfter.value, 'jin', reason: '体重域变了 → 显示单位提供者**读到新值**（值级证据）');
+      expect(
+        unitRecomputes - unitBase,
+        greaterThan(0),
+        reason: '显示单位提供者**确实重算过**（重算次数证据）',
+      );
     });
   });
 
@@ -491,8 +526,11 @@ void main() {
       envelope['weights'] = '这不是数组';
       store.seed(StorageKeys.main, jsonEncode(envelope));
       final session = await _buildSession(store);
-      expect(session.service.moduleErrors.containsKey('weights'), isTrue,
-          reason: '模块级错误已登记（前置事实）');
+      expect(
+        session.service.moduleErrors.containsKey('weights'),
+        isTrue,
+        reason: '模块级错误已登记（前置事实）',
+      );
 
       final container = ProviderContainer(
         overrides: [storageSessionProvider.overrideWithValue(session)],
@@ -501,7 +539,11 @@ void main() {
 
       final read = await container.read(dataCenterCountsProvider.future);
       expect(read.failed, isFalse, reason: '**不是整档坏** → 顶层不报失败');
-      expect(read.value!.weight.failed, isTrue, reason: '体重域 = 读取失败（count 为 null）');
+      expect(
+        read.value!.weight.failed,
+        isTrue,
+        reason: '体重域 = 读取失败（count 为 null）',
+      );
       expect(read.value!.weight.count, isNull, reason: '读不出来**不造数**');
       // 其余三域正常。
       expect(read.value!.expiry.failed, isFalse);
@@ -511,8 +553,7 @@ void main() {
       expect(read.value!.todo.failed, isFalse);
     });
 
-    test('R14 · 物品集合结构损坏 → **整档判损坏**（不是单域坏）：顶层报读取失败',
-        () async {
+    test('R14 · 物品集合结构损坏 → **整档判损坏**（不是单域坏）：顶层报读取失败', () async {
       // ⚠️ **事实澄清**：`items` 不是数组 → storage 层判**整档损坏**
       //   （`structurallyBad`）→ **不是**模块级错误 → 顶层「数据中心读取失败」
       //   → **不伪装空库**（AUX-AC-10）。`moduleErrors['items']` 在真实读盘
@@ -523,8 +564,11 @@ void main() {
       store.seed(StorageKeys.main, jsonEncode(envelope));
       final session = await _buildSession(store);
       expect(session.service.readState, 'corrupted', reason: '前置事实：整档损坏');
-      expect(session.service.moduleErrors.containsKey('items'), isFalse,
-          reason: '`items` 坏 = 整档坏，**不是**模块级错误');
+      expect(
+        session.service.moduleErrors.containsKey('items'),
+        isFalse,
+        reason: '`items` 坏 = 整档坏，**不是**模块级错误',
+      );
 
       final container = ProviderContainer(
         overrides: [storageSessionProvider.overrideWithValue(session)],
@@ -603,7 +647,10 @@ void main() {
       await container.read(dataCenterCountsProvider.future);
       final before2 = recomputes;
 
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
       final outcome = await ops.clearModule(ModuleKey.ledger);
       expect(outcome.ok, isFalse, reason: '写失败 → 如实报失败');
 
@@ -688,7 +735,10 @@ void main() {
     testWidgets('数据中心页读一次 → 退出 → 清空账目 → 再进入 → 账目 0', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
 
       await tester.pumpWidget(
         ProviderScope(
@@ -744,13 +794,20 @@ void main() {
       //   （盘面没种笔记 / 习惯数据；六模块计数都是真实条数）。
       expect(find.text('0'), findsNWidgets(3), reason: '账目 / 笔记 / 习惯 计数 = 0');
       // ⚠️ 物品 = 2、待办 = 2 → **两个**「2」（其余域不受影响）。
-      expect(find.text('2'), findsNWidgets(2), reason: '物品 / 待办计数仍是 2（其余域不受影响）');
+      expect(
+        find.text('2'),
+        findsNWidgets(2),
+        reason: '物品 / 待办计数仍是 2（其余域不受影响）',
+      );
     });
 
     testWidgets('模块列表页同样归零（列表不是陈旧的）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
-      final ops = DataOps(session: session, keyStore: FileKeyStore(rawStore: store));
+      final ops = DataOps(
+        session: session,
+        keyStore: FileKeyStore(rawStore: store),
+      );
 
       await tester.pumpWidget(
         ProviderScope(
@@ -764,7 +821,9 @@ void main() {
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (BuildContext context) =>
-                              const ModuleListPage(module: DataCenterModule.ledger),
+                              const ModuleListPage(
+                                module: DataCenterModule.ledger,
+                              ),
                         ),
                       ),
                       child: const Text('进账目列表'),

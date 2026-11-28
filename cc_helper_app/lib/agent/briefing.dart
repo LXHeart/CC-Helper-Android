@@ -83,7 +83,11 @@ class BriefingItem {
 /// 今日简报。
 class Briefing {
   /// 构造今日简报。
-  const Briefing({required this.dateKey, required this.items, required this.guidance});
+  const Briefing({
+    required this.dateKey,
+    required this.items,
+    required this.guidance,
+  });
 
   /// 自然日（`YYYY-MM-DD`，频控键）。
   final String dateKey;
@@ -146,22 +150,17 @@ class BriefingCopy {
     required int expired,
     required int expiring,
     required int managed,
-  }) =>
-      '已过期 $expired 件 · 即将到期 $expiring 件 · 管理中 $managed 件';
+  }) => '已过期 $expired 件 · 即将到期 $expiring 件 · 管理中 $managed 件';
 
   /// 记账块内容（F9.3：今日支出 / 收入 / 笔数；**整数分累加**）。
   static String ledgerDetail({
     required int expenseFen,
     required int incomeFen,
     required int count,
-  }) =>
-      '支出 ${yuan(expenseFen)} · 收入 ${yuan(incomeFen)} · $count 笔';
+  }) => '支出 ${yuan(expenseFen)} · 收入 ${yuan(incomeFen)} · $count 笔';
 
   /// 待办块内容（F9.3：今日到期 / 已逾期）。
-  static String todoDetail({
-    required int dueToday,
-    required int overdue,
-  }) =>
+  static String todoDetail({required int dueToday, required int overdue}) =>
       '今日到期 $dueToday 项 · 已逾期 $overdue 项';
 
   /// 体重块内容（F9.3：今日体重 / 上次记录 + 较上次；**不评价**）。
@@ -232,7 +231,8 @@ class LocalBriefingBuilder implements BriefingBuilder {
     try {
       final counts = await services.expiry.stats();
       // ⚠️ F9.3「管理中」= `handledAt` 为空的**全部**物品（含时间充足与日期无效）。
-      final managed = counts.expired + counts.expiring + counts.managed + counts.invalid;
+      final managed =
+          counts.expired + counts.expiring + counts.managed + counts.invalid;
       return BriefingItem(
         title: BriefingCopy.expiryTitle,
         detail: BriefingCopy.expiryDetail(
@@ -308,7 +308,8 @@ class LocalBriefingBuilder implements BriefingBuilder {
       }
       final latest = entries.first;
       final isToday = latest.dateKey == dateKey;
-      final valueText = '${(latest.grams / factor).toStringAsFixed(1)}${weightUnitLabel(unit)}';
+      final valueText =
+          '${(latest.grams / factor).toStringAsFixed(1)}${weightUnitLabel(unit)}';
       String? deltaText;
       if (entries.length >= 2) {
         // ⚠️ **先整数克相减**，再按当前显示单位换算为 1 位小数（F9.3）。
@@ -353,11 +354,7 @@ CardPayload briefingCard(Briefing briefing) {
     status: ToolStatus.ok,
     fields: <CardField>[
       for (final item in briefing.items)
-        CardField(
-          label: item.title,
-          value: item.detail,
-          numeric: false,
-        ),
+        CardField(label: item.title, value: item.detail, numeric: false),
     ],
     // ⚠️ **批 6 / client-notify-b6 · fix-attempt-2（D-B6-05）**：
     //   引导句必须走 **pageHint 通道**才可见 —— 卡片条目在流里**只画卡片、不画

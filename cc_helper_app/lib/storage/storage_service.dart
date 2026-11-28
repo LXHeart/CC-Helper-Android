@@ -296,7 +296,7 @@ class TodoReadResult {
 class TodoStore {
   /// 构造待办存储层。
   TodoStore({required this.rawStore, WriteQueue? queue})
-      : queue = queue ?? SerialWriteQueue();
+    : queue = queue ?? SerialWriteQueue();
 
   /// 底层原始存储。
   final RawStore rawStore;
@@ -315,10 +315,10 @@ class TodoStore {
 
   /// 空信封（**合法空态**，不是错误态）。
   static Map<String, dynamic> emptyEnvelope() => <String, dynamic>{
-        'version': todoVersion,
-        'tasks': <dynamic>[],
-        'updatedAt': 0,
-      };
+    'version': todoVersion,
+    'tasks': <dynamic>[],
+    'updatedAt': 0,
+  };
 
   /// 串行写队列（与主库共用一条链 → 写入串行化）。
   final WriteQueue queue;
@@ -527,7 +527,7 @@ class TodoStore {
 class NotesStore {
   /// 构造笔记存储层。
   NotesStore({required this.rawStore, WriteQueue? queue})
-      : queue = queue ?? SerialWriteQueue();
+    : queue = queue ?? SerialWriteQueue();
 
   /// 底层原始存储。
   final RawStore rawStore;
@@ -573,7 +573,11 @@ class NotesStore {
   Future<NotesReadResult> loadState() async {
     final raw = await rawStore.read(notesKey);
     if (raw.state == RawReadState.absent) {
-      return NotesReadResult(state: 'empty', notes: const <Note>[], envelope: emptyEnvelope());
+      return NotesReadResult(
+        state: 'empty',
+        notes: const <Note>[],
+        envelope: emptyEnvelope(),
+      );
     }
     if (raw.state == RawReadState.ioError) {
       return const NotesReadResult(state: 'ioError', notes: <Note>[]);
@@ -634,18 +638,20 @@ class NotesStore {
 
   /// 空信封（**合法空态**，不是错误态）。
   static Map<String, dynamic> emptyEnvelope() => <String, dynamic>{
-        'version': notesVersion,
-        'notes': <dynamic>[],
-        'updatedAt': 0,
-      };
+    'version': notesVersion,
+    'notes': <dynamic>[],
+    'updatedAt': 0,
+  };
 
   /// 导出信封（**14 键备份的 `notes` 键**；字段名与本地存储同构）。
-  static Map<String, dynamic> exportEnvelope(List<Note> notes, {required int updatedAt}) =>
-      <String, dynamic>{
-        'version': notesVersion,
-        'notes': notes.map((Note n) => n.toMap()).toList(),
-        'updatedAt': updatedAt,
-      };
+  static Map<String, dynamic> exportEnvelope(
+    List<Note> notes, {
+    required int updatedAt,
+  }) => <String, dynamic>{
+    'version': notesVersion,
+    'notes': notes.map((Note n) => n.toMap()).toList(),
+    'updatedAt': updatedAt,
+  };
 
   /// **读 → 改 → 写**（写路径唯一入口；纪律同 [TodoStore.mutate]）。
   ///
@@ -657,16 +663,28 @@ class NotesStore {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       final r = await loadState();
       if (isReadError(r.state)) {
-        return <String, dynamic>{'ok': false, 'reason': 'readFailed', 'notes': <Note>[]};
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'readFailed',
+          'notes': <Note>[],
+        };
       }
       List<Note>? next;
       try {
         next = fn(r.notes);
       } catch (_) {
-        return <String, dynamic>{'ok': false, 'reason': 'saveFailed', 'notes': <Note>[]};
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'saveFailed',
+          'notes': <Note>[],
+        };
       }
       if (next == null) {
-        return <String, dynamic>{'ok': false, 'reason': 'notFound', 'notes': <Note>[]};
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'notFound',
+          'notes': <Note>[],
+        };
       }
       final ok = await _write(next);
       return <String, dynamic>{
@@ -681,7 +699,10 @@ class NotesStore {
 
   /// 写回（独立键 + 带版本号；原子替换由 RawStore 保证）。
   Future<bool> _write(List<Note> notes) async {
-    final envelope = exportEnvelope(notes, updatedAt: coreNow().millisecondsSinceEpoch);
+    final envelope = exportEnvelope(
+      notes,
+      updatedAt: coreNow().millisecondsSinceEpoch,
+    );
     return rawStore.write(notesKey, jsonEncode(envelope));
   }
 
@@ -696,7 +717,11 @@ class NotesStore {
 /// 笔记读盘结果（五态）。
 class NotesReadResult {
   /// 构造读盘结果。
-  const NotesReadResult({required this.state, required this.notes, this.envelope});
+  const NotesReadResult({
+    required this.state,
+    required this.notes,
+    this.envelope,
+  });
 
   /// 状态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`。
   final String state;
@@ -712,7 +737,7 @@ class NotesReadResult {
 class HabitsStore {
   /// 构造习惯存储层。
   HabitsStore({required this.rawStore, WriteQueue? queue})
-      : queue = queue ?? SerialWriteQueue();
+    : queue = queue ?? SerialWriteQueue();
 
   /// 底层原始存储。
   final RawStore rawStore;
@@ -779,7 +804,10 @@ class HabitsStore {
     }
     if (raw.state == RawReadState.ioError) {
       return const HabitsReadResult(
-          state: 'ioError', habits: <Habit>[], checkins: <CheckIn>[]);
+        state: 'ioError',
+        habits: <Habit>[],
+        checkins: <CheckIn>[],
+      );
     }
     Object? parsed;
     var broken = false;
@@ -792,7 +820,9 @@ class HabitsStore {
     List<dynamic>? habitList;
     List<dynamic>? checkinList;
     if (!broken) {
-      if (parsed is Map && parsed['habits'] is List && parsed['checkins'] is List) {
+      if (parsed is Map &&
+          parsed['habits'] is List &&
+          parsed['checkins'] is List) {
         habitList = parsed['habits'] as List<dynamic>;
         checkinList = parsed['checkins'] as List<dynamic>;
       } else {
@@ -801,14 +831,20 @@ class HabitsStore {
     }
     if (broken) {
       return const HabitsReadResult(
-          state: 'corrupted', habits: <Habit>[], checkins: <CheckIn>[]);
+        state: 'corrupted',
+        habits: <Habit>[],
+        checkins: <CheckIn>[],
+      );
     }
     if (parsed is Map && parsed['version'] != null) {
       final version = parsed['version'];
       final n = version is num ? version.toInt() : -1;
       if (n != habitsVersion) {
         return const HabitsReadResult(
-            state: 'badVersion', habits: <Habit>[], checkins: <CheckIn>[]);
+          state: 'badVersion',
+          habits: <Habit>[],
+          checkins: <CheckIn>[],
+        );
       }
     }
     final habits = <Habit>[];
@@ -817,7 +853,10 @@ class HabitsStore {
       final habit = _normHabit(entry);
       if (habit == null || habitIds.contains(habit.id)) {
         return const HabitsReadResult(
-            state: 'corrupted', habits: <Habit>[], checkins: <CheckIn>[]);
+          state: 'corrupted',
+          habits: <Habit>[],
+          checkins: <CheckIn>[],
+        );
       }
       habitIds.add(habit.id);
       habits.add(habit);
@@ -828,13 +867,19 @@ class HabitsStore {
       final checkin = _normCheckIn(entry);
       if (checkin == null) {
         return const HabitsReadResult(
-            state: 'corrupted', habits: <Habit>[], checkins: <CheckIn>[]);
+          state: 'corrupted',
+          habits: <Habit>[],
+          checkins: <CheckIn>[],
+        );
       }
       final pair = '${checkin.habitId}|${checkin.dateKey}';
       if (seen.contains(pair)) {
         // ⚠️ `(habitId, dateKey)` **唯一**是信封契约（§2.1）→ 重复 = 损坏（不猜）。
         return const HabitsReadResult(
-            state: 'corrupted', habits: <Habit>[], checkins: <CheckIn>[]);
+          state: 'corrupted',
+          habits: <Habit>[],
+          checkins: <CheckIn>[],
+        );
       }
       seen.add(pair);
       checkins.add(checkin);
@@ -857,24 +902,23 @@ class HabitsStore {
 
   /// 空信封（**合法空态**）。
   static Map<String, dynamic> emptyEnvelope() => <String, dynamic>{
-        'version': habitsVersion,
-        'habits': <dynamic>[],
-        'checkins': <dynamic>[],
-        'updatedAt': 0,
-      };
+    'version': habitsVersion,
+    'habits': <dynamic>[],
+    'checkins': <dynamic>[],
+    'updatedAt': 0,
+  };
 
   /// 导出信封（**14 键备份的 `habits` 键**）。
   static Map<String, dynamic> exportEnvelope(
     List<Habit> habits,
     List<CheckIn> checkins, {
     required int updatedAt,
-  }) =>
-      <String, dynamic>{
-        'version': habitsVersion,
-        'habits': habits.map((Habit h) => h.toMap()).toList(),
-        'checkins': checkins.map((CheckIn c) => c.toMap()).toList(),
-        'updatedAt': updatedAt,
-      };
+  }) => <String, dynamic>{
+    'version': habitsVersion,
+    'habits': habits.map((Habit h) => h.toMap()).toList(),
+    'checkins': checkins.map((CheckIn c) => c.toMap()).toList(),
+    'updatedAt': updatedAt,
+  };
 
   /// **读 → 改 → 写**（写路径唯一入口；纪律同 [NotesStore.mutate]）。
   ///
@@ -885,7 +929,7 @@ class HabitsStore {
       List<Habit> habits,
       List<CheckIn> checkins,
     )
-        fn,
+    fn,
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       final r = await loadState();
@@ -986,16 +1030,20 @@ class StorageService {
     EnvelopeMigrator? migrator,
     MaintenanceGate? gate,
     WriteQueue? queue,
-  })  : migrator = migrator ?? EnvelopeMigratorImpl(),
-        gate = gate ?? MaintenanceGate(),
-        queue = queue ?? SerialWriteQueue() {
-    this.notesStore = notesStore ?? NotesStore(rawStore: rawStore, queue: queue);
-    this.habitsStore = habitsStore ?? HabitsStore(rawStore: rawStore, queue: queue);
+  }) : migrator = migrator ?? EnvelopeMigratorImpl(),
+       gate = gate ?? MaintenanceGate(),
+       queue = queue ?? SerialWriteQueue() {
+    this.notesStore =
+        notesStore ?? NotesStore(rawStore: rawStore, queue: queue);
+    this.habitsStore =
+        habitsStore ?? HabitsStore(rawStore: rawStore, queue: queue);
     // ⚠️ **D-B7-02**：各域的变更信号**由这里接上**（域写入走各自的 Store，
     //   不经 [commit]）→ 读侧不必挨个写路径去通知。
     todoStore.onChanged = () => changeSignal.emit(StorageChangeScope.todo);
-    this.notesStore.onChanged = () => changeSignal.emit(StorageChangeScope.notes);
-    this.habitsStore.onChanged = () => changeSignal.emit(StorageChangeScope.habits);
+    this.notesStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.notes);
+    this.habitsStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.habits);
   }
 
   /// 底层原始存储。
@@ -1037,7 +1085,8 @@ class StorageService {
   String get readState => _readState;
 
   /// 模块级错误。
-  Map<String, String> get moduleErrors => Map<String, String>.from(_moduleErrors);
+  Map<String, String> get moduleErrors =>
+      Map<String, String>.from(_moduleErrors);
 
   /// 是否允许写入（读资格正常 + 无模块级错误 + gate 开放）。
   bool get canWrite =>
@@ -1153,7 +1202,8 @@ class StorageService {
     _moduleErrors = <String, String>{};
     final main = await rawStore.read(StorageKeys2.main);
     final prefsRead = await rawStore.read(StorageKeys2.prefs);
-    if (main.state == RawReadState.ioError || prefsRead.state == RawReadState.ioError) {
+    if (main.state == RawReadState.ioError ||
+        prefsRead.state == RawReadState.ioError) {
       return _readFailure('ioError');
     }
 
@@ -1192,10 +1242,11 @@ class StorageService {
 
     // ⚠️ **合法 JSON ≠ 合法数据库**：结构错同样是「数据损坏」。
     if (!corrupted && main.state == RawReadState.present) {
-      final structurallyBad = !(parsed is Map &&
-          !identical(parsed, <dynamic>[]) &&
-          parsed['items'] is List &&
-          (parsed['categories'] == null || parsed['categories'] is List));
+      final structurallyBad =
+          !(parsed is Map &&
+              !identical(parsed, <dynamic>[]) &&
+              parsed['items'] is List &&
+              (parsed['categories'] == null || parsed['categories'] is List));
       if (structurallyBad) corrupted = true;
     }
 
@@ -1205,31 +1256,46 @@ class StorageService {
         if (v != null && v is! List) _moduleErrors[key] = 'invalidCollection';
       }
       // 「曾录入件数」**只在主键有效时恢复**。
-      everAdded = (prefs['everAdded'] is num) ? (prefs['everAdded'] as num).toInt() : 0;
+      everAdded = (prefs['everAdded'] is num)
+          ? (prefs['everAdded'] as num).toInt()
+          : 0;
       favHintOff = prefs['favHintOff'] == true;
       final hadDeviceId = coreTruthy(parsed['deviceId']);
       final db = <String, dynamic>{
-        'schemaVersion':
-            parsed.containsKey('schemaVersion') ? parsed['schemaVersion'] : 5,
+        'schemaVersion': parsed.containsKey('schemaVersion')
+            ? parsed['schemaVersion']
+            : 5,
         'threshold': _validThreshold(parsed['threshold']),
         'notify': parsed.containsKey('notify') ? parsed['notify'] : true,
         'dnd': parsed['dnd'] == true,
-        'analytics': parsed.containsKey('analytics') ? parsed['analytics'] : true,
-        'continuousMode':
-            parsed.containsKey('continuousMode') ? parsed['continuousMode'] : true,
-        'categories': (parsed['categories'] is List && (parsed['categories'] as List).isNotEmpty)
+        'analytics': parsed.containsKey('analytics')
+            ? parsed['analytics']
+            : true,
+        'continuousMode': parsed.containsKey('continuousMode')
+            ? parsed['continuousMode']
+            : true,
+        'categories':
+            (parsed['categories'] is List &&
+                (parsed['categories'] as List).isNotEmpty)
             ? parsed['categories']
             : coreDefaultCategories
-                .map((Map<String, dynamic> c) => Map<String, dynamic>.from(c))
-                .toList(),
+                  .map((Map<String, dynamic> c) => Map<String, dynamic>.from(c))
+                  .toList(),
         'items': parsed['items'],
         'weights': parsed['weights'] is List ? parsed['weights'] : <dynamic>[],
-        'ledgerEntries':
-            parsed['ledgerEntries'] is List ? parsed['ledgerEntries'] : <dynamic>[],
+        'ledgerEntries': parsed['ledgerEntries'] is List
+            ? parsed['ledgerEntries']
+            : <dynamic>[],
         'weightSettings': weightNormSettings(parsed['weightSettings']),
-        'deviceId': coreTruthy(parsed['deviceId']) ? parsed['deviceId'] : _newDeviceId(),
-        'lastCategory': parsed.containsKey('lastCategory') ? parsed['lastCategory'] : null,
-        'lastShelfByCat': parsed['lastShelfByCat'] is Map ? parsed['lastShelfByCat'] : <String, dynamic>{},
+        'deviceId': coreTruthy(parsed['deviceId'])
+            ? parsed['deviceId']
+            : _newDeviceId(),
+        'lastCategory': parsed.containsKey('lastCategory')
+            ? parsed['lastCategory']
+            : null,
+        'lastShelfByCat': parsed['lastShelfByCat'] is Map
+            ? parsed['lastShelfByCat']
+            : <String, dynamic>{},
       };
       final migrated = await migrator.migrate(db);
       if (!migrated.ok) {
@@ -1237,7 +1303,10 @@ class StorageService {
       }
       final finalDb = migrated.db!;
       _readState = 'ok';
-      storageTrace('P1', 'setDB@loadNow-ok id=${identityHashCode(finalDb)} weights=${_traceLen(finalDb['weights'])} ledgerEntries=${_traceLen(finalDb['ledgerEntries'])} items=${_traceLen(finalDb['items'])}');
+      storageTrace(
+        'P1',
+        'setDB@loadNow-ok id=${identityHashCode(finalDb)} weights=${_traceLen(finalDb['weights'])} ledgerEntries=${_traceLen(finalDb['ledgerEntries'])} items=${_traceLen(finalDb['items'])}',
+      );
       setDB(finalDb);
       return StorageReadState(
         state: _readState,
@@ -1261,24 +1330,36 @@ class StorageService {
       'notify': prefs.containsKey('notify') ? prefs['notify'] : true,
       'dnd': prefs['dnd'] == true,
       'analytics': prefs.containsKey('analytics') ? prefs['analytics'] : true,
-      'continuousMode':
-          prefs.containsKey('continuousMode') ? prefs['continuousMode'] : true,
+      'continuousMode': prefs.containsKey('continuousMode')
+          ? prefs['continuousMode']
+          : true,
       'lastCategory': null,
       'lastShelfByCat': <String, dynamic>{},
-      'deviceId': coreTruthy(prefs['deviceId']) ? prefs['deviceId'] : _newDeviceId(),
+      'deviceId': coreTruthy(prefs['deviceId'])
+          ? prefs['deviceId']
+          : _newDeviceId(),
       'categories': coreDefaultCategories
           .map((Map<String, dynamic> c) => Map<String, dynamic>.from(c))
           .toList(),
       'items': <dynamic>[],
       'weights': <dynamic>[],
-      'weightSettings': weightNormSettings(null),
+      // ⚠️ **批 10 S10-3（AD-014 · 跨重启面）**：fresh 分支（主键 absent /
+      //   损坏）此前一律 `weightNormSettings(null)` → 清空全部（删主键）后
+      //   冷启动会把体重单位 / 身高 / 目标回落默认。现与同分支的
+      //   threshold / notify / deviceId 同口径**从影子键读回**（影子自本次
+      //   修改起携带 `weightSettings`，见 `_writePrefs`）；旧影子无此字段 →
+      //   `weightNormSettings(null)` 落默认（与旧行为一致，不制造迁移）。
+      'weightSettings': weightNormSettings(prefs['weightSettings']),
       'ledgerEntries': <dynamic>[],
     };
     final migrated = await migrator.migrate(fresh);
     final finalFresh = migrated.ok ? migrated.db! : fresh;
     _readState = corrupted ? 'corrupted' : 'empty';
     if (!corrupted) {
-      storageTrace('P1', 'setDB@loadNow-empty id=${identityHashCode(finalFresh)} weights=${_traceLen(finalFresh['weights'])} ledgerEntries=${_traceLen(finalFresh['ledgerEntries'])} items=${_traceLen(finalFresh['items'])}');
+      storageTrace(
+        'P1',
+        'setDB@loadNow-empty id=${identityHashCode(finalFresh)} weights=${_traceLen(finalFresh['weights'])} ledgerEntries=${_traceLen(finalFresh['ledgerEntries'])} items=${_traceLen(finalFresh['items'])}',
+      );
       setDB(finalFresh);
     }
     return StorageReadState(
@@ -1298,9 +1379,15 @@ class StorageService {
     final copied = await _copyCorruptedNow(res.raw);
     if (!copied) return res;
     final recoveryDb = res.db ?? coreDefaults();
-    final written = await rawStore.write(StorageKeys2.main, jsonEncode(recoveryDb));
+    final written = await rawStore.write(
+      StorageKeys2.main,
+      jsonEncode(recoveryDb),
+    );
     if (!written) return res;
-    storageTrace('P1', 'setDB@recoverCorrupted id=${identityHashCode(recoveryDb)} weights=${_traceLen(recoveryDb['weights'])} ledgerEntries=${_traceLen(recoveryDb['ledgerEntries'])} items=${_traceLen(recoveryDb['items'])}');
+    storageTrace(
+      'P1',
+      'setDB@recoverCorrupted id=${identityHashCode(recoveryDb)} weights=${_traceLen(recoveryDb['weights'])} ledgerEntries=${_traceLen(recoveryDb['ledgerEntries'])} items=${_traceLen(recoveryDb['items'])}',
+    );
     setDB(recoveryDb);
     everAdded = 0;
     _readState = 'ok';
@@ -1326,7 +1413,10 @@ class StorageService {
 
   /// 写损坏副本并回读校验。
   Future<bool> _copyCorruptedNow(Object? raw) async {
-    final ok = await rawStore.write(StorageKeys2.corrupted, raw is String ? raw : jsonEncode(raw));
+    final ok = await rawStore.write(
+      StorageKeys2.corrupted,
+      raw is String ? raw : jsonEncode(raw),
+    );
     if (!ok) return false;
     final copy = await rawStore.read(StorageKeys2.corrupted);
     return copy.state == RawReadState.present && _sameRawValue(copy.value, raw);
@@ -1383,19 +1473,30 @@ class StorageService {
   ///
   /// ⚠️ **返回值 = 影子是否真的落盘**（D-B8-02：清空后**重写影子**要判成败
   ///   → 落盘与内存必须一致）。
+  /// ⚠️ **批 10 S10-3（AD-014 · 跨重启面收口）**：影子键现**携带
+  ///   `weightSettings`**（体重显示单位 / 身高 / 目标体重 / 目标日期 /
+  ///   引导态 = 用户配置）→ 清空全部删掉主键与影子后，`_finishCleared`
+  ///   重写的影子带着**保留的偏好** → 冷启动 `fresh` 分支才能读回，
+  ///   「清空 → 未再写盘即重启」不再回落公斤 / 丢目标。
+  ///   写入前**归一化**（与主信封 `:1229` 同源），坏值落默认，不携带垃圾。
+  ///   ⚠️ 影子仍**不含数据**（items / weights / ledgerEntries 不进影子）。
   Future<bool> _writePrefs() async {
     prefsWriteAttempts++;
     final db = getDB() ?? <String, dynamic>{};
-    return await rawStore.write(StorageKeys2.prefs, jsonEncode(<String, dynamic>{
-      'analytics': db['analytics'] != false,
-      'continuousMode': db['continuousMode'] != false,
-      'notify': db['notify'] != false,
-      'dnd': db['dnd'] == true,
-      'threshold': db['threshold'],
-      'everAdded': everAdded,
-      'favHintOff': favHintOff,
-      'deviceId': db['deviceId'],
-    }));
+    return await rawStore.write(
+      StorageKeys2.prefs,
+      jsonEncode(<String, dynamic>{
+        'analytics': db['analytics'] != false,
+        'continuousMode': db['continuousMode'] != false,
+        'notify': db['notify'] != false,
+        'dnd': db['dnd'] == true,
+        'threshold': db['threshold'],
+        'everAdded': everAdded,
+        'favHintOff': favHintOff,
+        'deviceId': db['deviceId'],
+        'weightSettings': weightNormSettings(db['weightSettings']),
+      }),
+    );
   }
 
   /// 影子键写入的**累计尝试次数**（**测试可观测**；D-B8-02 重试收口的探针：
@@ -1490,7 +1591,10 @@ class StorageService {
   ///   抛异常 / 承诺被拒 → 回滚 + 失败提示）。
   void _rollback(String snapshot, int everBefore, bool favBefore) {
     final restored = jsonDecode(snapshot) as Map<String, dynamic>;
-    storageTrace('P1', 'setDB@rollback id=${identityHashCode(restored)} weights=${_traceLen(restored['weights'])} ledgerEntries=${_traceLen(restored['ledgerEntries'])} items=${_traceLen(restored['items'])}');
+    storageTrace(
+      'P1',
+      'setDB@rollback id=${identityHashCode(restored)} weights=${_traceLen(restored['weights'])} ledgerEntries=${_traceLen(restored['ledgerEntries'])} items=${_traceLen(restored['items'])}',
+    );
     setDB(restored);
     everAdded = everBefore;
     favHintOff = favBefore;
@@ -1515,7 +1619,7 @@ class StorageService {
   ///   ① **入口先读 journal 键** → prior 存在 → `recoverNow()`
   ///      （**恢复优先于一切用户操作**；恢复是**消费** journal，不重复弹确认）；
   ///   ② **快照槽位表全部槽位**（批 9 · 7 槽：main / prefs / aiKey / todo /
-///      corrupted / notes / habits —— 逐槽核对键名）；
+  ///      corrupted / notes / habits —— 逐槽核对键名）；
   ///   ③ journal = `{version:1, kind:"clearAllUndo", operationId, createdAt, entries}`
   ///      —— **不可变完整**；序列化往返校验失败 → `snapshotUnsupported`；
   ///   ④ **写 journal → 读回验证**：读回 ABSENT → `journalWriteFailed`；
@@ -1580,9 +1684,15 @@ class StorageService {
           failures: <String>[target.slot],
         );
       }
-      entries.add(read.state == RawReadState.present
-          ? <String, dynamic>{'slot': target.slot, 'present': true, 'value': read.value}
-          : <String, dynamic>{'slot': target.slot, 'present': false});
+      entries.add(
+        read.state == RawReadState.present
+            ? <String, dynamic>{
+                'slot': target.slot,
+                'present': true,
+                'value': read.value,
+              }
+            : <String, dynamic>{'slot': target.slot, 'present': false},
+      );
     }
 
     // ── ③ 构造 journal（不可变完整）+ 序列化往返校验 ───────────────────
@@ -1624,14 +1734,19 @@ class StorageService {
         failures: <String>['journal'],
       );
     }
-    if (verified.state != RawReadState.present || !sameRaw(verified.value, serialized)) {
+    if (verified.state != RawReadState.present ||
+        !sameRaw(verified.value, serialized)) {
       // 读回不一致 → **待恢复**（不猜、不继续删）。
       gate.setPhase(MaintenancePhase.recoveryRequired);
-      return _pending('recoveryRequired', 'journalVerifyFailed', <String>['journal']);
+      return _pending('recoveryRequired', 'journalVerifyFailed', <String>[
+        'journal',
+      ]);
     }
     if (!written) {
       // 写失败（但读回看着对）→ **按 journal 回滚**（JS 同款分支）。
-      return _restoreClearJournal(journal, 'journalWriteFailed', <String>['journal']);
+      return _restoreClearJournal(journal, 'journalWriteFailed', <String>[
+        'journal',
+      ]);
     }
 
     // ── ⑤ 先删主键 → 再删附属（任一失败 → 按 journal 回滚）──────────────
@@ -1641,7 +1756,9 @@ class StorageService {
       if (state != RawReadState.absent) {
         // ⚠️ **failures 记的是键名**（照搬 JS 的 `restoreJournal(..., [target.key])`）；
         //   快照读失败才记**槽位名**（JS：`[target.slot]`）。
-        return _restoreClearJournal(journal, 'deleteFailed', <String>[target.key]);
+        return _restoreClearJournal(journal, 'deleteFailed', <String>[
+          target.key,
+        ]);
       }
     }
 
@@ -1652,11 +1769,15 @@ class StorageService {
     if (removed == RawReadState.ioError) {
       // 提交结果**不可确认** → pending（**不谎报清空成功**）。
       gate.setPhase(MaintenancePhase.outcomeUnknown);
-      return _pending('outcomeUnknown', 'commitUnconfirmed', <String>['journal']);
+      return _pending('outcomeUnknown', 'commitUnconfirmed', <String>[
+        'journal',
+      ]);
     }
     if (removed == RawReadState.present) {
       // journal 还在 → **按 journal 回滚**（清空没提交 → 还原数据）。
-      return _restoreClearJournal(journal, 'journalDeleteFailed', <String>['journal']);
+      return _restoreClearJournal(journal, 'journalDeleteFailed', <String>[
+        'journal',
+      ]);
     }
     return await _finishCleared();
   }
@@ -1705,7 +1826,8 @@ class StorageService {
     if (journal is! Map) return null;
     final version = journal['version'];
     if (version is! int) return null;
-    if (version != kClearJournalVersion && version != kClearJournalLegacyVersion) {
+    if (version != kClearJournalVersion &&
+        version != kClearJournalLegacyVersion) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -1770,7 +1892,8 @@ class StorageService {
   /// 读回值是否与 journal 条目**一致**（照搬 JS 的 `matchesEntry`）。
   static bool _matchesClearEntry(RawRead read, Map<String, dynamic> entry) {
     if (entry['present'] == true) {
-      return read.state == RawReadState.present && sameRaw(read.value, entry['value']);
+      return read.state == RawReadState.present &&
+          sameRaw(read.value, entry['value']);
     }
     return read.state == RawReadState.absent;
   }
@@ -1802,7 +1925,9 @@ class StorageService {
       final entry = entries[i];
       if (entry is! Map) {
         gate.setPhase(MaintenancePhase.recoveryRequired);
-        return _pending('recoveryRequired', 'restoreFailed', <String>['entries[$i]']);
+        return _pending('recoveryRequired', 'restoreFailed', <String>[
+          'entries[$i]',
+        ]);
       }
       // ⚠️ **批 9**：按 journal **自身的 entries** 逐条还原（v1 = 5 槽、v2 = 7 槽
       //   都按它自己的槽位名单还原）→ 槽位表扩槽不打断在途 journal 的恢复。
@@ -1810,7 +1935,9 @@ class StorageService {
       final key = slot is String ? _clearSlotKeyByName(slot) : null;
       if (key == null) {
         gate.setPhase(MaintenancePhase.recoveryRequired);
-        return _pending('recoveryRequired', 'restoreFailed', <String>['entries[$i]']);
+        return _pending('recoveryRequired', 'restoreFailed', <String>[
+          'entries[$i]',
+        ]);
       }
       var read = await rawStore.read(key);
       if (!_matchesClearEntry(read, Map<String, dynamic>.from(entry))) {
@@ -1824,14 +1951,18 @@ class StorageService {
       }
       if (!_matchesClearEntry(read, Map<String, dynamic>.from(entry))) {
         gate.setPhase(MaintenancePhase.recoveryRequired);
-        return _pending('recoveryRequired', 'restoreFailed', <String>[clearSlots[i].slot]);
+        return _pending('recoveryRequired', 'restoreFailed', <String>[
+          clearSlots[i].slot,
+        ]);
       }
     }
     // 槽位都还原了 → **journal 也必须删掉**（否则下次启动又来一次还原）。
     final removed = await _removeForClear(StorageKeys.clearUndo);
     if (removed != RawReadState.absent) {
       gate.setPhase(MaintenancePhase.recoveryRequired);
-      return _pending('recoveryRequired', 'journalCleanupFailed', <String>['journal']);
+      return _pending('recoveryRequired', 'journalCleanupFailed', <String>[
+        'journal',
+      ]);
     }
     return _finishRestored(reason, failures);
   }
@@ -1840,17 +1971,23 @@ class StorageService {
   Future<StorageClearResult> _recoverNow() async {
     final log = await rawStore.read(StorageKeys.clearUndo);
     if (log.state == RawReadState.ioError) {
-      final status = _unresolved == 'commit' ? 'outcomeUnknown' : 'recoveryRequired';
-      gate.setPhase(_unresolved == 'commit'
-          ? MaintenancePhase.outcomeUnknown
-          : MaintenancePhase.recoveryRequired);
+      final status = _unresolved == 'commit'
+          ? 'outcomeUnknown'
+          : 'recoveryRequired';
+      gate.setPhase(
+        _unresolved == 'commit'
+            ? MaintenancePhase.outcomeUnknown
+            : MaintenancePhase.recoveryRequired,
+      );
       return _pending(status, 'journalReadFailed', <String>['journal']);
     }
     if (log.state == RawReadState.present) {
       final journal = decodeClearJournal(log.value);
       if (journal == null) {
         gate.setPhase(MaintenancePhase.recoveryRequired);
-        return _pending('recoveryRequired', 'journalInvalid', <String>['journal']);
+        return _pending('recoveryRequired', 'journalInvalid', <String>[
+          'journal',
+        ]);
       }
       return _restoreClearJournal(journal, '', <String>[]);
     }
@@ -1860,7 +1997,9 @@ class StorageService {
         final read = await rawStore.read(target.key);
         if (read.state != RawReadState.absent) {
           gate.setPhase(MaintenancePhase.outcomeUnknown);
-          return _pending('outcomeUnknown', 'clearUnconfirmed', <String>[target.slot]);
+          return _pending('outcomeUnknown', 'clearUnconfirmed', <String>[
+            target.slot,
+          ]);
         }
       }
       return await _finishCleared();
@@ -1882,13 +2021,19 @@ class StorageService {
   StorageClearResult? lastRecovery;
 
   /// 还原完成（照搬 JS 的 `finishRestored`）：**重读盘** → 恢复读资格 → 开放 gate。
-  Future<StorageClearResult> _finishRestored(String reason, List<String> failures) async {
+  Future<StorageClearResult> _finishRestored(
+    String reason,
+    List<String> failures,
+  ) async {
     // ⚠️ **重读盘**（真实读回，不靠内存猜）→ 读资格按真实盘面刷新。
     final res = await _loadNow();
     _restoredReadState = res;
     if (res.state != 'ok' && res.state != 'empty') {
       gate.setPhase(MaintenancePhase.recoveryRequired);
-      return _pending('recoveryRequired', 'restoreReadFailed', <String>['main', 'prefs']);
+      return _pending('recoveryRequired', 'restoreReadFailed', <String>[
+        'main',
+        'prefs',
+      ]);
     }
     _unresolved = '';
     gate.open();
@@ -1931,10 +2076,20 @@ class StorageService {
           .toList(),
       'items': <dynamic>[],
       'weights': <dynamic>[],
-      'weightSettings': weightNormSettings(null),
+      // ⚠️ **批 10 S10-3 · C06-2（AD-014 · 保留用户偏好）**：体重**显示单位 /
+      //   身高 / 目标体重 / 目标日期**是用户配置而非业务数据 → 跨清空**原样
+      //   保留**（不再重置为默认）。旧口径一律 `weightNormSettings(null)`
+      //   （对照 :1274 fresh 分支）→ 用户设了「斤 + 目标体重」后清空全部会
+      //   悄悄回到公斤并丢目标。`weightNormSettings` 对 null 落默认 →
+      //   无旧库（getDB() 为 null，走 coreDefaults）时行为不变。
+      //   ⚠️ 体重**记录**（weights）照清——保留的是「偏好」，不是「数据」。
+      'weightSettings': weightNormSettings(db['weightSettings']),
       'ledgerEntries': <dynamic>[],
     };
-    storageTrace('P1', 'setDB@clearAll id=${identityHashCode(cleared)} weights=${_traceLen(cleared['weights'])} ledgerEntries=${_traceLen(cleared['ledgerEntries'])} items=${_traceLen(cleared['items'])}');
+    storageTrace(
+      'P1',
+      'setDB@clearAll id=${identityHashCode(cleared)} weights=${_traceLen(cleared['weights'])} ledgerEntries=${_traceLen(cleared['ledgerEntries'])} items=${_traceLen(cleared['items'])}',
+    );
     setDB(cleared);
     everAdded = 0;
     favHintOff = false;
@@ -1987,7 +2142,11 @@ class StorageService {
   }
 
   /// 待恢复结果（**如实上报**；不谎报清空完成）。
-  StorageClearResult _pending(String status, String reason, List<String> failures) {
+  StorageClearResult _pending(
+    String status,
+    String reason,
+    List<String> failures,
+  ) {
     return StorageClearResult(
       ok: false,
       mainDeleted: false,
@@ -2024,9 +2183,13 @@ class StorageService {
     // ⚠️ **临界体内不再排新任务**（队列纪律 ⑤）：本段只调 `_loadNow` 与
     //   各 Store 的 `loadState()`（**都不排队**）→ **不死锁**。
     return queue.submit<StorageBackupResult>(() async {
-      if (!gate.isOpen) return StorageBackupResult(ok: false, reason: gate.reason);
+      if (!gate.isOpen) {
+        return StorageBackupResult(ok: false, reason: gate.reason);
+      }
       await _loadNow();
-      if (!gate.isOpen) return StorageBackupResult(ok: false, reason: gate.reason);
+      if (!gate.isOpen) {
+        return StorageBackupResult(ok: false, reason: gate.reason);
+      }
       if (!canWrite) {
         return const StorageBackupResult(ok: false, reason: 'mainReadFailed');
       }
@@ -2059,7 +2222,11 @@ class StorageService {
         );
       }
       final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
-      if (now != null) payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now).toUtc().toIso8601String();
+      if (now != null) {
+        payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
+            .toUtc()
+            .toIso8601String();
+      }
       payload['todo'] = todoExportTasksPayload(todoRes.tasks, <String, dynamic>{
         'updatedAt': (todoRes.envelope?['updatedAt'] ?? 0),
       });
@@ -2139,37 +2306,32 @@ class StorageService {
   ///
   /// ⚠️ **隔离性**：未完成的待办、账目、物品、体重与密钥**都不受影响**。
   /// ⚠️ **不写 clearAll 的 journal**（同 [clearEnvelopeCollection]）。
+  /// ⚠️ **批 10 S10-3 · C06-1**：清空计算与写回**必须在队列内**——
+  ///   旧口径「队列外 `loadState` 取 tasks 算 next → `mutate((_) => next)`
+  ///   整包写回」把**队列出队时的权威读数丢弃了**：若读盘时有另一条待办写
+  ///   （mutate/commit）在队列中尚未出队，本次读到的是写前盘面，随后它先落盘、
+  ///   本任务再整信封替换 → 对方改动被静默回退（丢更新：通知上的「完成」被
+  ///   回退、刚新增的待办被写丢）。现改为 fn 内基于**出队时**的权威读数计算
+  ///   next，removed 也从 fn 内统计（经闭包带出），不再写回队列外旧读数。
   Future<StorageClearResult> clearCompletedTodos() async {
-    final res = await todoStore.loadState();
-    if (TodoStore.isReadError(res.state)) {
-      // ⚠️ **读不出来 → 不写**（不得拿空数组冒充「已清空」）。
-      return const StorageClearResult(
-        ok: false,
-        mainDeleted: false,
-        status: 'failed',
-        reason: 'readFailed',
-      );
-    }
-    final before = res.tasks.length;
-    final next = todoClearDone(res.tasks);
-    final removed = before - next.length;
-    if (removed == 0) {
-      // ⚠️ **没有已完成待办 = 合法空态**（不是失败）。
-      return const StorageClearResult(
-        ok: true,
-        mainDeleted: false,
-        status: 'cleared',
-        reason: '',
-        reportCount: 0,
-      );
-    }
-    final written = await todoStore.mutate((List<TodoTask> _) => next);
+    var removed = 0;
+    final written = await todoStore.mutate((List<TodoTask> tasks) {
+      // ⚠️ 队列纪律②：任务**出队时**才基于当时的权威读数计算下一状态
+      //   （queue.dart：前序任务无论成败都已完成 → 无「进行中」中间态）。
+      final before = tasks.length;
+      final next = todoClearDone(tasks);
+      removed = before - next.length;
+      return next;
+    });
     if (written['ok'] != true) {
-      return const StorageClearResult(
+      final reason = written['reason'];
+      // ⚠️ **读不出来 → 不写**（mutate 队列内已保证：不得拿空数组冒充「已清空」）；
+      //   其余失败（写盘失败 / fn 抛错）一律按 saveFailed 如实上报。
+      return StorageClearResult(
         ok: false,
         mainDeleted: false,
         status: 'failed',
-        reason: 'saveFailed',
+        reason: reason == 'readFailed' ? 'readFailed' : 'saveFailed',
       );
     }
     return StorageClearResult(
@@ -2177,6 +2339,8 @@ class StorageService {
       mainDeleted: false,
       status: 'cleared',
       reason: '',
+      // ⚠️ removed=0 = **没有已完成待办 = 合法空态**（不是失败）；
+      //   报告数从**队列内权威读数**统计（不再是队列外旧读数）。
       reportCount: removed,
     );
   }
@@ -2227,7 +2391,9 @@ class StorageService {
 
   /// 阈值合法性（**只有四个值合法**）。
   int _validThreshold(Object? raw) {
-    if (raw is num && storageThresholdSet.contains(raw.toInt())) return raw.toInt();
+    if (raw is num && storageThresholdSet.contains(raw.toInt())) {
+      return raw.toInt();
+    }
     return 7;
   }
 

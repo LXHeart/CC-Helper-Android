@@ -51,8 +51,12 @@ void main() {
 
   /// 每次调用用**独立消息作用域**（模拟用户分多次发起；同一作用域内的
   /// 重复写会命中执行器幂等复述，而不是工具的幂等分支）。
-  Future<ToolResult> run(String toolId, Map<String, Object> args,
-      {String? confirmationId, String today = '2026-11-26'}) {
+  Future<ToolResult> run(
+    String toolId,
+    Map<String, Object> args, {
+    String? confirmationId,
+    String today = '2026-11-26',
+  }) {
     scopeSeq += 1;
     final invocation = ToolInvocation(
       toolId: toolId,
@@ -65,7 +69,10 @@ void main() {
 
   /// 造一个「创建于 2026-11-20」的习惯（绕开命令层的「创建日 = 真实今天」，
   /// 以便注入创建日之后的连续打卡历史 —— HABIT-AC-10：创建前不计连续）。
-  Future<String> seedHabitWithCreationDay(String name, String creationDay) async {
+  Future<String> seedHabitWithCreationDay(
+    String name,
+    String creationDay,
+  ) async {
     final commands = services.habitsCommands!;
     await commands.create(name: name);
     var id = '';
@@ -108,10 +115,14 @@ void main() {
     test('空白名 → 追问；多行 / 超限 → 稳定原因码失败（HABIT-AC-14 口径）', () async {
       final blank = await run('habit.add', <String, Object>{'name': '  '});
       expect(blank.status, ToolStatus.needsInput);
-      final multiline = await run('habit.add', <String, Object>{'name': '跑\n步'});
+      final multiline = await run('habit.add', <String, Object>{
+        'name': '跑\n步',
+      });
       expect(multiline.status, ToolStatus.failed);
       expect(multiline.card.failureReason, contains('一行'));
-      final tooLong = await run('habit.add', <String, Object>{'name': 'a' * 31});
+      final tooLong = await run('habit.add', <String, Object>{
+        'name': 'a' * 31,
+      });
       expect(tooLong.status, ToolStatus.failed);
       expect(tooLong.card.failureReason, contains('30'));
     });
@@ -123,7 +134,9 @@ void main() {
       final first = await run('habit.check_in', <String, Object>{'name': '跑步'});
       expect(first.status, ToolStatus.ok);
       expect(first.card.summary, contains('已打卡'));
-      final second = await run('habit.check_in', <String, Object>{'name': '跑步'});
+      final second = await run('habit.check_in', <String, Object>{
+        'name': '跑步',
+      });
       expect(second.status, ToolStatus.ok);
       expect(second.card.summary, contains('已经打过卡'));
       expect(second.data!['alreadyChecked'], isTrue);
@@ -143,8 +156,7 @@ void main() {
       });
       expect(tomorrow.status, ToolStatus.failed);
       final query = await run('habit.query', <String, Object>{});
-      expect(query.card.rows.single.value, '今天还没打卡',
-          reason: '拒绝补记 → 今天仍未打卡');
+      expect(query.card.rows.single.value, '今天还没打卡', reason: '拒绝补记 → 今天仍未打卡');
     });
   });
 
@@ -165,7 +177,11 @@ void main() {
     test('连续数现算：今天已打 → 从今天向前数（HABIT-AC-07 工具面）', () async {
       final id = await seedHabitWithCreationDay('跑步', '2026-11-20');
       await seedCheckins(id, <String>[
-        '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26',
+        '2026-11-22',
+        '2026-11-23',
+        '2026-11-24',
+        '2026-11-25',
+        '2026-11-26',
       ]);
       final result = await run('habit.stats', <String, Object>{'name': '跑步'});
       expect(result.status, ToolStatus.ok);
@@ -180,7 +196,10 @@ void main() {
     test('今天未打 → 从昨天向前数（今天未结束不算中断）', () async {
       final id = await seedHabitWithCreationDay('跑步', '2026-11-20');
       await seedCheckins(id, <String>[
-        '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25',
+        '2026-11-22',
+        '2026-11-23',
+        '2026-11-24',
+        '2026-11-25',
       ]);
       final result = await run('habit.stats', <String, Object>{'name': '跑步'});
       final streakField = result.card.fields.firstWhere((f) => f.label == '连续');
@@ -216,11 +235,9 @@ void main() {
       final added = await run('habit.add', <String, Object>{'name': '跑步'});
       final id = added.data!['id']! as String;
       await run('habit.check_in', <String, Object>{'name': '跑步'});
-      final result = await run(
-        'habit.delete',
-        <String, Object>{'id': id},
-        confirmationId: 'habit.delete:$id',
-      );
+      final result = await run('habit.delete', <String, Object>{
+        'id': id,
+      }, confirmationId: 'habit.delete:$id');
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已删除'));
       final removed = result.card.fields.firstWhere((f) => f.label == '连带打卡');

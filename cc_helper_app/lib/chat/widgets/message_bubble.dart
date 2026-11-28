@@ -51,7 +51,9 @@ class MessageBubble extends StatelessWidget {
     // 气泡最大宽 = 内容宽 76%（上限 300dp）——design-spec §2.2。
     final bubble = LayoutBuilder(
       builder: (context, constraints) {
-        final available = constraints.maxWidth.isFinite ? constraints.maxWidth : 300.0;
+        final available = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 300.0;
         final maxWidth = math.min(available * 0.76, 300.0);
         return Container(
           constraints: BoxConstraints(maxWidth: maxWidth),
@@ -74,7 +76,9 @@ class MessageBubble extends StatelessWidget {
                   style: TextStyle(
                     fontSize: AppFontScale.body.size,
                     height: 1.5,
-                    color: isUser ? const Color(0xFFFFFFFF) : tokens.color('text'),
+                    color: isUser
+                        ? const Color(0xFFFFFFFF)
+                        : tokens.color('text'),
                   ),
                 ),
               ),
@@ -82,7 +86,11 @@ class MessageBubble extends StatelessWidget {
                 Positioned(
                   top: 0,
                   right: 0,
-                  child: Icon(Icons.error_outline, size: 16, color: tokens.color('danger')),
+                  child: Icon(
+                    Icons.error_outline,
+                    size: 16,
+                    color: tokens.color('danger'),
+                  ),
                 ),
             ],
           ),
@@ -91,8 +99,9 @@ class MessageBubble extends StatelessWidget {
     );
 
     final body = Column(
-      crossAxisAlignment:
-          isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: isUser
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: <Widget>[
         bubble,
         if (entry.reason != null && failed)
@@ -140,9 +149,7 @@ class MessageBubble extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
-          children: <Widget>[
-            Flexible(child: body),
-          ],
+          children: <Widget>[Flexible(child: body)],
         ),
       );
     }
@@ -152,10 +159,7 @@ class MessageBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SizedBox(
-            width: 28,
-            child: showAvatar ? _avatar(tokens) : null,
-          ),
+          SizedBox(width: 28, child: showAvatar ? _avatar(tokens) : null),
           const SizedBox(width: 8),
           Expanded(child: body),
         ],
@@ -244,7 +248,11 @@ class MessageBubble extends StatelessWidget {
         color: tokens.color('tag-bg'),
         shape: BoxShape.circle,
       ),
-      child: Icon(Icons.notifications_none, size: 16, color: tokens.color('primary-deep')),
+      child: Icon(
+        Icons.notifications_none,
+        size: 16,
+        color: tokens.color('primary-deep'),
+      ),
     );
   }
 

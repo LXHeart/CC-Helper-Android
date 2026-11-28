@@ -30,14 +30,17 @@ class MethodChannelProjectionGateway implements WidgetProjectionGateway {
 
   final MethodChannel _channel;
 
-  static const MethodChannel _defaultChannel =
-      MethodChannel('cc_helper/widget');
+  static const MethodChannel _defaultChannel = MethodChannel(
+    'cc_helper/widget',
+  );
 
   @override
   Future<bool> commit(String projectionJson) async {
     try {
-      final accepted = await _channel
-          .invokeMethod<bool>('commit', <String, Object?>{'json': projectionJson});
+      final accepted = await _channel.invokeMethod<bool>(
+        'commit',
+        <String, Object?>{'json': projectionJson},
+      );
       return accepted == true;
     } on Object {
       // 通道不通（引擎未挂处理器 / 引擎故障）→ 如实失败（不假报已提交）。
@@ -48,10 +51,9 @@ class MethodChannelProjectionGateway implements WidgetProjectionGateway {
   @override
   Future<void> configureHeadlessHandle(int rawHandle) async {
     try {
-      await _channel.invokeMethod<void>(
-        'configureHeadless',
-        <String, Object?>{'handle': rawHandle},
-      );
+      await _channel.invokeMethod<void>('configureHeadless', <String, Object?>{
+        'handle': rawHandle,
+      });
     } on Object {
       // 登记失败 → headless 重算不可用（周期重画与前台触发兜底；不炸）。
     }

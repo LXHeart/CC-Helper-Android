@@ -177,8 +177,10 @@ class SerialSendQueue implements SendQueue {
   /// 单条消息内最多续跑几轮工具（防跑飞）。
   final int maxToolRounds;
 
-  final StreamController<QueueEvent> _events = StreamController<QueueEvent>.broadcast();
-  final StreamController<QueueReply> _replies = StreamController<QueueReply>.broadcast();
+  final StreamController<QueueEvent> _events =
+      StreamController<QueueEvent>.broadcast();
+  final StreamController<QueueReply> _replies =
+      StreamController<QueueReply>.broadcast();
   final List<ChatMessage> _pending = <ChatMessage>[];
   final Set<ChatMessage> _abandoned = <ChatMessage>{};
 
@@ -188,7 +190,8 @@ class SerialSendQueue implements SendQueue {
   ///   隔离点 / NOTE-AC-13/15）：首请求组装时注入的命中集合与授权范围在缓存里
   ///   **冻结**——用户点重试时不会重新本机检索、不会扩大命中 / 授权范围。
   ///   结算（成功 / 放弃 / 关闭）即清缓存；失败保留（重试要复用）。
-  final Map<ChatMessage, LlmRequest> _requestCache = <ChatMessage, LlmRequest>{};
+  final Map<ChatMessage, LlmRequest> _requestCache =
+      <ChatMessage, LlmRequest>{};
 
   StreamSubscription<LlmEvent>? _subscription;
   ChatMessage? _active;
@@ -306,7 +309,6 @@ class SerialSendQueue implements SendQueue {
 
   /// 用已组装的请求跑完一条消息（多轮工具续跑）。
   Future<void> _runMessage(ChatMessage message, LlmRequest request) async {
-
     final buffer = StringBuffer();
     var round = 0;
     while (true) {
@@ -345,12 +347,17 @@ class SerialSendQueue implements SendQueue {
     void complete({LlmError? error, List<ToolCallRequest>? calls}) {
       if (settled) return;
       settled = true;
-      completer.complete((error: error, calls: calls ?? const <ToolCallRequest>[]));
+      completer.complete((
+        error: error,
+        calls: calls ?? const <ToolCallRequest>[],
+      ));
     }
 
     late final StreamSubscription<LlmEvent> subscription;
     try {
-      subscription = llm.chat(request).listen(
+      subscription = llm
+          .chat(request)
+          .listen(
             (event) {
               // 本轮已结束 → 忽略后续事件（避免文本重复进缓冲）。
               if (settled) return;
@@ -361,7 +368,10 @@ class SerialSendQueue implements SendQueue {
                 case ToolCallStart(:final callId, :final toolId):
                   final existing = traces[callId];
                   if (existing == null) {
-                    traces[callId] = ToolCallTrace(callId: callId, toolId: toolId);
+                    traces[callId] = ToolCallTrace(
+                      callId: callId,
+                      toolId: toolId,
+                    );
                   } else {
                     // **重复的 start**（网关在后续分片里重复下发 id）→ **合并**：
                     // 既不丢已累积的参数增量，也不把已知的工具名抹成空（D-B8-01）。
@@ -370,7 +380,10 @@ class SerialSendQueue implements SendQueue {
                     }
                   }
                   _replies.add(
-                    QueueToolCall(message: message, trace: traces[callId]!.copy()),
+                    QueueToolCall(
+                      message: message,
+                      trace: traces[callId]!.copy(),
+                    ),
                   );
                 case ToolCallName(:final callId, :final toolId):
                   // **名称后到**（网关把 name 放在后续不带 id 的分片）→ 按 callId 回填。
@@ -384,25 +397,33 @@ class SerialSendQueue implements SendQueue {
                   if (toolId.isNotEmpty) {
                     trace.toolId = toolId;
                   }
-                  _replies.add(QueueToolCall(message: message, trace: trace.copy()));
+                  _replies.add(
+                    QueueToolCall(message: message, trace: trace.copy()),
+                  );
                 case ToolCallArgsDelta(:final callId, :final argsDelta):
                   final trace = traces.putIfAbsent(
                     callId,
                     () => ToolCallTrace(callId: callId, toolId: ''),
                   );
                   trace.argsDelta += argsDelta;
-                  _replies.add(QueueToolCall(message: message, trace: trace.copy()));
+                  _replies.add(
+                    QueueToolCall(message: message, trace: trace.copy()),
+                  );
                 case ToolCallEnd(:final callId):
                   final trace = traces.putIfAbsent(
                     callId,
                     () => ToolCallTrace(callId: callId, toolId: ''),
                   );
                   trace.ended = true;
-                  _replies.add(QueueToolCall(message: message, trace: trace.copy()));
+                  _replies.add(
+                    QueueToolCall(message: message, trace: trace.copy()),
+                  );
                 case Done():
                   final calls = _buildCalls(traces);
                   if (calls.isNotEmpty) {
-                    _replies.add(QueueToolCallsReady(message: message, calls: calls));
+                    _replies.add(
+                      QueueToolCallsReady(message: message, calls: calls),
+                    );
                   }
                   complete(calls: calls);
                 case Fail(:final error):

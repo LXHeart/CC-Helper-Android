@@ -36,8 +36,9 @@ import '../test/support/mocks.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）',
-      (tester) async {
+  testWidgets('记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）', (
+    tester,
+  ) async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -62,7 +63,9 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
-          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-integration-test')),
+          keyStoreProvider.overrideWithValue(
+            FakeKeyStore('sk-integration-test'),
+          ),
           toolServicesProvider.overrideWithValue(services),
         ],
         child: const CcHelperApp(),
@@ -91,8 +94,7 @@ void main() {
     expect(find.byKey(const Key('card-action-edit')), findsOneWidget);
   });
 
-  testWidgets('删除：确认门 → 确认 → 原地迁移为结果卡（CHAT-AC-11）',
-      (tester) async {
+  testWidgets('删除：确认门 → 确认 → 原地迁移为结果卡（CHAT-AC-11）', (tester) async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         toolCallEvents('c1', 'expiry.delete', <String, Object>{'id': 'E1'}),
@@ -106,7 +108,12 @@ void main() {
     );
     final expiry = InMemoryExpiryRepository(
       items: <ExpiryRecord>[
-        const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
+        const ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+        ),
       ],
     );
     final services = ToolServices(
@@ -121,7 +128,9 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
-          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-integration-test')),
+          keyStoreProvider.overrideWithValue(
+            FakeKeyStore('sk-integration-test'),
+          ),
           toolServicesProvider.overrideWithValue(services),
         ],
         child: const CcHelperApp(),
@@ -150,15 +159,32 @@ void main() {
   testWidgets('多候选：列出候选让用户选，不猜（TOOL-AC-01）', (tester) async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
-        toolCallEvents('c1', 'expiry.delete', <String, Object>{'keyword': '牛奶'}),
+        toolCallEvents('c1', 'expiry.delete', <String, Object>{
+          'keyword': '牛奶',
+        }),
         <LlmEvent>[const TextDelta('选一件'), const Done()],
       ],
     );
     final expiry = InMemoryExpiryRepository(
       items: <ExpiryRecord>[
-        const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
-        const ExpiryRecord(id: 'E2', name: '牛奶', categoryId: 'c_daily', categoryName: '日用'),
-        const ExpiryRecord(id: 'E3', name: '牛奶', categoryId: 'c_other', categoryName: '其他'),
+        const ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+        ),
+        const ExpiryRecord(
+          id: 'E2',
+          name: '牛奶',
+          categoryId: 'c_daily',
+          categoryName: '日用',
+        ),
+        const ExpiryRecord(
+          id: 'E3',
+          name: '牛奶',
+          categoryId: 'c_other',
+          categoryName: '其他',
+        ),
       ],
     );
     final services = ToolServices(
@@ -173,7 +199,9 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
-          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-integration-test')),
+          keyStoreProvider.overrideWithValue(
+            FakeKeyStore('sk-integration-test'),
+          ),
           toolServicesProvider.overrideWithValue(services),
         ],
         child: const CcHelperApp(),

@@ -69,7 +69,10 @@ class ChatHistoryPage {
   final bool hasMore;
 
   /// 空页。
-  static const ChatHistoryPage empty = ChatHistoryPage(entries: <ChatHistoryEntry>[], hasMore: false);
+  static const ChatHistoryPage empty = ChatHistoryPage(
+    entries: <ChatHistoryEntry>[],
+    hasMore: false,
+  );
 }
 
 /// 会话历史读取口。
@@ -109,7 +112,8 @@ abstract class ChatHistoryClearer {
 ///
 /// 语义：保存本次会话的完整消息日志；窗口（UI 可见部分）满时，
 /// 旧消息仍留在日志里 → 上滚可**分页**取回（机制与真实落库一致）。
-class InMemoryChatHistorySource implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
+class InMemoryChatHistorySource
+    implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
   /// 构造内存历史源。
   InMemoryChatHistorySource();
 
@@ -162,8 +166,12 @@ const int chatHistoryVersion = 1;
 /// 【写通道】
 ///   · 追加 = **读 → 改 → 写**（整份重写，`RawStore.write` 原子替换）；
 ///   · **串行化**（同一条写链）→ 并发追加不丢消息；
-///   · 写失败**如实留痕**（`lastError`），**不打断对话流**（消息已在界面上）。
-class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
+///   · 写失败**如实留痕**（`lastError`），**不打断对话流**（消息已在界面上）；
+///   · **坏档不清空、留底**（批 10 S10-3 · C01-3）：读档失败 / 内容损坏 →
+///     **跳过本次落盘**（不整份重写覆盖坏档），只记 `lastError`；
+///     坏档留给「清空对话历史」等显式动作处置。
+class PersistedChatHistorySource
+    implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
   /// 构造持久历史源。
   PersistedChatHistorySource({
     required this.rawStore,
@@ -209,14 +217,24 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
     final completer = Completer<void>();
     _writeChain = _writeChain.then((_) async {
       try {
-        final entries = await _readEntries(softFail: true);
-        entries.add(entry);
-        final ok = await rawStore.write(key, _encode(entries));
-        if (!ok) {
-          lastError = '写入失败';
-        } else {
-          lastError = null;
+        final read = await _readEntriesForAppend();
+        // ⚠️ **坏档不清空、留底**（批 10 S10-3 · C01-3）：读档失败 / 内容损坏
+        //   → **跳过本次落盘**（不整份重写、不覆盖坏档），只记 [lastError]。
+        //   旧口径是「坏文件 → 从空表重建并整份重写」——已损坏的历史文件被
+        //   覆盖成只剩最新一条，可抢救的内容被无声清掉，违背 storage 层
+        //   「坏档留副本」纪律（主信封 `persisted_data.dart` 同款）。
+        //   消息已在界面上 → 不打断对话流；坏档留给「清空对话历史」等
+        //   **显式动作**处置（clear 走 remove，坏档随键一起消失）。
+        final fault = read.fault;
+        if (fault != null) {
+          lastError = fault == _ChatReadFault.ioError
+              ? '历史档读不出来（IO 错误）——跳过本次落盘，坏档留底'
+              : '历史档损坏——跳过本次落盘，坏档留底';
+          return;
         }
+        final entries = read.entries..add(entry);
+        final ok = await rawStore.write(key, _encode(entries));
+        lastError = ok ? null : '写入失败';
       } on Object catch (error) {
         lastError = '$error';
       } finally {
@@ -229,31 +247,48 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
   /// 读全部条目（**升序**）。
   ///
   /// ⚠️ **读不出来 → 抛异常**（调用方如实呈现「对话历史读取失败」）。
-  ///   仅追加路径用 [softFail]（坏文件 → 从空表重建，不阻断对话）。
-  Future<List<ChatHistoryEntry>> _readEntries({bool softFail = false}) async {
+  ///   读取路径（分页）不做软失败：坏档如实报错，**不伪装成空会话**。
+  Future<List<ChatHistoryEntry>> _readEntries() async {
+    final read = await _readEntriesForAppend();
+    final fault = read.fault;
+    if (fault != null) {
+      throw fault == _ChatReadFault.ioError
+          ? const ToolReadException('对话历史读不出来（IO 错误）。')
+          : const ToolReadException('对话历史读不出来（内容损坏）。');
+    }
+    return read.entries;
+  }
+
+  /// 追加路径的**软读**：坏档时**不伪装成空表**——如实带出 [fault] 标记，
+  /// 由调用方（[append]）决定跳过落盘（C01-3）。
+  Future<({List<ChatHistoryEntry> entries, _ChatReadFault? fault})>
+  _readEntriesForAppend() async {
     final raw = await rawStore.read(key);
-    if (raw.state == RawReadState.absent) return <ChatHistoryEntry>[];
+    if (raw.state == RawReadState.absent) {
+      return (entries: <ChatHistoryEntry>[], fault: null);
+    }
     if (raw.state == RawReadState.ioError) {
-      if (softFail) return <ChatHistoryEntry>[];
-      throw const ToolReadException('对话历史读不出来（IO 错误）。');
+      return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.ioError);
     }
     Object? decoded;
     try {
       final value = raw.value;
       decoded = value is String ? jsonDecode(value) : value;
     } on Object {
-      if (softFail) return <ChatHistoryEntry>[];
-      throw const ToolReadException('对话历史读不出来（内容损坏）。');
+      return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.corrupted);
     }
     if (decoded is! Map) {
-      if (softFail) return <ChatHistoryEntry>[];
-      throw const ToolReadException('对话历史读不出来（内容损坏）。');
+      return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.corrupted);
     }
     final list = decoded['entries'];
     if (list is! List) {
-      if (softFail) return <ChatHistoryEntry>[];
-      throw const ToolReadException('对话历史读不出来（内容损坏）。');
+      return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.corrupted);
     }
+    return (entries: _decodeEntries(list), fault: null);
+  }
+
+  /// 信封 `entries` 数组 → 条目（**宽容解码**：坏条目跳过，不吞整份）。
+  List<ChatHistoryEntry> _decodeEntries(List<dynamic> list) {
     final out = <ChatHistoryEntry>[];
     for (final item in list) {
       if (item is! Map) continue;
@@ -261,17 +296,21 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
       final role = item['role'];
       final text = item['text'];
       final createdAt = item['createdAt'];
-      if (id == null || role == null || text == null || createdAt == null) continue;
-      out.add(ChatHistoryEntry(
-        id: id.toString(),
-        role: role.toString(),
-        text: text.toString(),
-        createdAt: DateTime.fromMillisecondsSinceEpoch(
-          createdAt is num ? createdAt.toInt() : 0,
+      if (id == null || role == null || text == null || createdAt == null) {
+        continue;
+      }
+      out.add(
+        ChatHistoryEntry(
+          id: id.toString(),
+          role: role.toString(),
+          text: text.toString(),
+          createdAt: DateTime.fromMillisecondsSinceEpoch(
+            createdAt is num ? createdAt.toInt() : 0,
+          ),
+          // ⚠️ 批 9 S7：可选字段（旧信封缺省 = false；只认布尔真值）。
+          notesDerived: item['notesDerived'] == true,
         ),
-        // ⚠️ 批 9 S7：可选字段（旧信封缺省 = false；只认布尔真值）。
-        notesDerived: item['notesDerived'] == true,
-      ));
+      );
     }
     return out;
   }
@@ -317,4 +356,15 @@ class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter
     });
     return completer.future;
   }
+}
+
+/// 读档失败的类别（**私有**；仅本文件使用）。
+///
+/// 追加路径据此**跳过落盘**（坏档留底 · C01-3）；读取路径据此如实抛错。
+enum _ChatReadFault {
+  /// 读不出来（IO 错误）。
+  ioError,
+
+  /// 内容损坏（JSON 解析失败 / 结构不对）。
+  corrupted,
 }

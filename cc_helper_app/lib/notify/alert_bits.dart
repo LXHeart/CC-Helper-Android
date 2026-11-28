@@ -58,12 +58,15 @@ Future<bool> revokeBucketBit(
       if (raw is! Map) continue;
       if ('${raw['id'] ?? ''}' != itemId) continue;
       final bits = raw['alerted'];
-      final text = bits is String ? bits : (bits == null ? '' : bits.toString());
+      final text = bits is String
+          ? bits
+          : (bits == null ? '' : bits.toString());
       if (text.isEmpty) return true;
       final kept = <String>[];
       for (final part in text.split('|')) {
         if (part.isEmpty) continue;
-        final isThresholdBit = part.startsWith('T') && int.tryParse(part.substring(1)) != null;
+        final isThresholdBit =
+            part.startsWith('T') && int.tryParse(part.substring(1)) != null;
         if (bucket == AlertBucket.t ? isThresholdBit : part == _bitOf(bucket)) {
           continue;
         }

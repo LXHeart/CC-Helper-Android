@@ -56,7 +56,8 @@ class NotifyCopy {
 
   /// todo 子通知的失效文案（旧 generation / 版本动作回调的诚实反馈语，
   ///   PRO-AC-54：不宽匹配、不冒称完成）。
-  static const String todoStaleNotificationNotice = '这条提醒已失效（任务已更新或改期），以应用内详情为准。';
+  static const String todoStaleNotificationNotice =
+      '这条提醒已失效（任务已更新或改期），以应用内详情为准。';
 
   // ── todo 详情页「通知完成」状态行（批 9 S5b · D-B9-02；文案闭集）────────
   //  背景：通知上「完成」的后台事务有 处理中 / 失败可重试 等未确认终态
@@ -68,7 +69,8 @@ class NotifyCopy {
   /// 未确认状态文案（**双态诚实**：intent 未翻 done 时「处理中」与「已失败」
   ///   不可区分，按「结果未确认」陈述；重试接详情页既有「完成」路径，重复
   ///   点击不记两次——PRO-AC-55）。
-  static const String todoCompleteUnconfirmedNotice = '通知上的「完成」还没确认结果；可点这行再完成一次，重复点击不会记两次。';
+  static const String todoCompleteUnconfirmedNotice =
+      '通知上的「完成」还没确认结果；可点这行再完成一次，重复点击不会记两次。';
 
   /// 未确认状态的行内动作短标签（点整行等效）。
   static const String todoCompleteRetryLabel = '再试一次';

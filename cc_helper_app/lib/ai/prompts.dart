@@ -93,7 +93,8 @@ class AppPrompts {
   ///
   /// ⚠️ 由 `chat_controller._buildRequest` 在**每条请求**的 system 消息里
   ///   拼接（D00b 请求断言 = system 带日期）。
-  static String todayBlock(String todayIso) => '''
+  static String todayBlock(String todayIso) =>
+      '''
 
 当前设备本地日期：$todayIso（格式 YYYY-MM-DD）。所有「今天 / 明天 / 周几」之类的相对
 说法都以这个日期为准；相对词直接传给工具的日期参数，由客户端换算落库。''';

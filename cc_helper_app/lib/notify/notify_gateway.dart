@@ -84,8 +84,8 @@ class ScheduledSnapshot {
 
   /// **不可读**（平台异常）→ 对账整体跳过。
   const ScheduledSnapshot.unreadable()
-      : readable = false,
-        items = const <PendingScheduledNotification>[];
+    : readable = false,
+      items = const <PendingScheduledNotification>[];
 
   /// 是否读到了。
   final bool readable;

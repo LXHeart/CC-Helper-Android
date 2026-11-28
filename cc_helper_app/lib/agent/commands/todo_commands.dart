@@ -1,8 +1,10 @@
 // ============================================================================
 // agent/commands/todo_commands.dart —— todo 域权威写入口（批 9 · §2.4）
 // ----------------------------------------------------------------------------
-// 【命令集】add / edit（含时刻、提醒配置）/ complete / undoComplete /
-//           delete（数据中心手动删除，Android 增量）/ setReminder /
+// 【命令集】add / edit（含时刻、提醒配置）/ complete /
+//           uncomplete（取消完成：只回退本条 + 5 秒硬窗口，AD-032——批 10
+//           收口后**唯一撤销语义**，undoComplete 已删）/ delete
+//           （数据中心手动删除，Android 增量）/ setReminder /
 //           resolveReminderAmbiguity（DST 消歧）
 //
 // 【校验（唯一一份；两入口同因失败 AUX-AC-31）】
@@ -88,6 +90,11 @@ class TodoCommands {
   }
 
   /// 新增一条待办（**校验在先，落库在后**；不假报成功）。
+  ///
+  /// ⚠️ **AD-018 新任务默认提醒**：未显式指定 `reminder` 时写入
+  ///   [kTodoNewTaskDefaultReminder]（`mode:'default'` → planner 按全局设置
+  ///   展开：有时刻默认提前 1 天；仅日期默认 D−1 07:00）。迁移存量 null 的
+  ///   零追发语义不受影响（AD-029② 只约束**存量**，不约束新建）。
   Future<CommandOutcome> add({
     required String title,
     String dueISO = '',
@@ -112,8 +119,10 @@ class TodoCommands {
     if (dueTime != null && normalizedDueTime == null) {
       return CommandOutcome.failOf(_errDueTimeInvalid);
     }
-    final normalizedReminder = reminder == null ? null : todoNormalizeReminder(reminder);
-    if (reminder != null && normalizedReminder == null) {
+    // ⚠️ B04-1（AD-018）：新建未显式给提醒 → 落默认配置（不是 null）。
+    final effectiveReminder = reminder ?? kTodoNewTaskDefaultReminder;
+    final normalizedReminder = todoNormalizeReminder(effectiveReminder);
+    if (normalizedReminder == null) {
       return CommandOutcome.failOf(_errReminderInvalid);
     }
     final result = await store.mutate((List<TodoTask> tasks) {
@@ -129,7 +138,10 @@ class TodoCommands {
       return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
     }
     final created = (result['tasks']! as List<TodoTask>).last;
-    return CommandOutcome.okOf(<String, dynamic>{'task': created, 'plan': planOf(created)});
+    return CommandOutcome.okOf(<String, dynamic>{
+      'task': created,
+      'plan': planOf(created),
+    });
   }
 
   /// 编辑一条待办（**id / createdAt 不变**；未提及字段保持原样）。
@@ -137,10 +149,17 @@ class TodoCommands {
   /// ⚠️ **deadlineRevision 只在显式改期时 +1**（§2.2）：patch 提到 `dueISO`
   ///   或 `dueTime` 且**值真的变了** → +1；仅改提醒配置 / 标题等 → 不变。
   /// ⚠️ patch 的 `reminder` 传 Map（闭集校验，不合法 → 整次拒绝）。
+  /// ⚠️ **B03-1**：对「patch 合并后的**写入意图**」补 [todoValidateTask] 同款
+  ///   校验（标题非空 / 重复需到期日 / 日期真实）——空标题落库会在下次读取
+  ///   时被迁移丢条目 → 整库判 corrupted；「重复 + 清空到期日」与新增路径
+  ///   同因拒绝（`repeat_need_due`），不再静默改不重复（AUX-AC-31 两入口同因）。
   Future<CommandOutcome> edit(String taskId, Map<String, dynamic> patch) async {
-    if (taskId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
-    final normalizedDueTime =
-        patch.containsKey('dueTime') ? todoNormalizeDueTime(patch['dueTime']) : null;
+    if (taskId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    final normalizedDueTime = patch.containsKey('dueTime')
+        ? todoNormalizeDueTime(patch['dueTime'])
+        : null;
     if (patch.containsKey('dueTime') &&
         patch['dueTime'] != null &&
         normalizedDueTime == null) {
@@ -152,6 +171,7 @@ class TodoCommands {
         normalizedReminder == null) {
       return CommandOutcome.failOf(_errReminderInvalid);
     }
+    String? validationErr;
     final result = await store.mutate((List<TodoTask> tasks) {
       final idx = tasks.indexWhere((TodoTask t) => t['id'] == taskId);
       if (idx < 0) return null;
@@ -164,12 +184,39 @@ class TodoCommands {
         ..remove('source')
         ..remove('deadlineRevision') // ⚠️ 版本号不许直改（只能随改期 +1）
         ..remove('ledger'); // ⚠️ 提醒账归 S4 的排程生命周期
+      // ⚠️ B03-1：先在「合并意图」上校验（`todoEditTask` 会把「重复 + 无到期」
+      //   静默清成不重复、非法日期清成空——校验合并结果会漏掉这两类）。
+      //   与 add 用同一份 [todoValidateTask]（错误码逐字沿用，AUX-AC-31）。
+      final intent = <String, dynamic>{
+        'title': sanitized.containsKey('title')
+            ? sanitized['title']
+            : before['title'],
+        'dueISO': sanitized.containsKey('dueISO')
+            ? sanitized['dueISO']
+            : before['dueISO'],
+        'repeat': sanitized.containsKey('repeat')
+            ? sanitized['repeat']
+            : before['repeat'],
+      };
+      final intentValidation = todoValidateTask(intent);
+      if (intentValidation['ok'] != true) {
+        validationErr = intentValidation['err'] as String?;
+        return null;
+      }
       final next = todoEditTask(before, sanitized);
+      // ⚠️ 再校验**合并结果**本身（B03-1：patch 合并结果可落空标题 → 整库
+      //   判损坏；任何形状异常都在落库前整次拒绝）。
+      final mergedValidation = todoValidateTask(next);
+      if (mergedValidation['ok'] != true) {
+        validationErr = mergedValidation['err'] as String?;
+        return null;
+      }
       // ⚠️ 比较「**编辑前** vs **编辑后**」的落库值（不是 patch 原始值 ——
       //   patch 未提到的字段在 next 里保持原值 → 恒不 bump；PRO-AC-49 尾句：
       //   「相同截止的普通编辑不新增次数」）。
       final dueChanged = (before['dueISO'] ?? '') != (next['dueISO'] ?? '');
-      final timeChanged = todoNormalizeDueTime(before['dueTime']) !=
+      final timeChanged =
+          todoNormalizeDueTime(before['dueTime']) !=
           todoNormalizeDueTime(next['dueTime']);
       if (patch.containsKey('dueTime')) next['dueTime'] = normalizedDueTime;
       if (patch.containsKey('reminder')) next['reminder'] = normalizedReminder;
@@ -177,31 +224,53 @@ class TodoCommands {
         next['deadlineRevision'] =
             todoNormalizeDeadlineRevision(before['deadlineRevision']) + 1;
       } else {
-        next['deadlineRevision'] = todoNormalizeDeadlineRevision(before['deadlineRevision']);
+        next['deadlineRevision'] = todoNormalizeDeadlineRevision(
+          before['deadlineRevision'],
+        );
       }
       final nextList = List<TodoTask>.of(tasks);
       nextList[idx] = next;
       return nextList;
     });
     if (result['ok'] != true) {
+      // ⚠️ B03-1：校验拒绝（fn 返回 null 且带 L1 错误码）优先如实回码
+      //   （与 add 同码表；「notFound」覆盖不存在与已完成两种 fn 拒绝）。
+      if (validationErr != null) return CommandOutcome.failOf(validationErr!);
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    final updated = (result['tasks']! as List<TodoTask>)
-        .firstWhere((TodoTask t) => t['id'] == taskId, orElse: () => <String, dynamic>{});
-    return CommandOutcome.okOf(<String, dynamic>{'task': updated, 'plan': planOf(updated)});
+    final updated = (result['tasks']! as List<TodoTask>).firstWhere(
+      (TodoTask t) => t['id'] == taskId,
+      orElse: () => <String, dynamic>{},
+    );
+    return CommandOutcome.okOf(<String, dynamic>{
+      'task': updated,
+      'plan': planOf(updated),
+    });
   }
 
   /// 完成（**1 步**；重复任务生成唯一一条下一期，沿 todo F-05 / PRO-AC-57）。
   ///
   /// ⚠️ 下一期 = **新 task、新 revision**（初始 1、独立账；PRO-AC-28）。
   /// ⚠️ 已完成 → 幂等失败（`already_done`），不重写、不再生（PRO-AC-53/55）。
+  /// ⚠️ **AD-031 下一期提醒继承父代**：spawn 原样继承父代 `reminder` 配置
+  ///   （显式配置原样继承、同版本资格规则不变；父代 null / 迁移存量 → 子代
+  ///   同样不提醒且文案如实；**不按新任务默认另配**——与 AD-029②「迁移不
+  ///   赋予新提醒资格」一致）。core_logic 的 spawn 不复制该字段，继承在
+  ///   命令层落库点补齐（经本命令生成下一期的唯一落库路径）。
   Future<CommandOutcome> complete(String taskId) async {
     String? l1Err;
     String? generatedId;
     final result = await store.mutate((List<TodoTask> tasks) {
-      final r = todoCompleteTask(tasks, taskId, todoTodayIso(coreNow()), coreNow());
+      final r = todoCompleteTask(
+        tasks,
+        taskId,
+        todoTodayIso(coreNow()),
+        coreNow(),
+      );
       if (r['ok'] != true) {
         l1Err = r['err'] as String?;
         return null;
@@ -210,9 +279,18 @@ class TodoCommands {
       final list = List<TodoTask>.of(r['tasks']! as List<TodoTask>);
       if (generated is Map) {
         final gid = generated['id'] as String?;
-        final idx = gid == null ? -1 : list.indexWhere((TodoTask t) => t['id'] == gid);
+        final idx = gid == null
+            ? -1
+            : list.indexWhere((TodoTask t) => t['id'] == gid);
         if (idx >= 0) {
           list[idx] = todoMigrateTaskToV2(list[idx])!;
+          // ⚠️ AD-031：原样继承父代提醒配置（null 仍 null = 不提醒，不另配默认）。
+          final parentIdx = list.indexWhere((TodoTask t) => t['id'] == taskId);
+          if (parentIdx >= 0) {
+            list[idx]['reminder'] = todoNormalizeReminder(
+              list[parentIdx]['reminder'],
+            );
+          }
           generatedId = list[idx]['id'] as String?;
         }
       }
@@ -222,9 +300,10 @@ class TodoCommands {
       // ⚠️ mutate 的 `notFound` 覆盖「不存在」与「已完成」两种 fn 拒绝 →
       //   用闭包捕获的 L1 错误码区分（幂等态如实区分，PRO-AC-53/55）。
       if (l1Err == 'already_done') return CommandOutcome.failOf(errAlreadyDone);
-      if (l1Err == 'not_found') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
-      return CommandOutcome.failOf(
-          _saveReasonOf(result['reason'] as String?));
+      if (l1Err == 'not_found') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
     }
     return CommandOutcome.okOf(<String, dynamic>{
       'completedId': taskId,
@@ -233,21 +312,72 @@ class TodoCommands {
     });
   }
 
-  /// 撤销完成（整体回滚，含已生成的下一期；PRO-AC-42 不追历史额度）。
+  /// 取消完成（**AD-032 配套，C02-1**）：只把本条回退为未完成。
   ///
-  /// [generatedId] = 完成时生成的下一期 id（一并撤销）；null → 只把本条改回未完成。
-  Future<CommandOutcome> undoComplete(String taskId, {String? generatedId}) async {
+  /// ⚠️ **唯一撤销语义**（批 10 收口）：原 `undoComplete`（整体回滚含下一期）
+  ///   已删——数据中心与聊天撤销统一走本命令，**只回退本条**——不动已生成
+  ///   的下一期、不增提醒额度（PRO-AC-42 不追历史额度；下一期若需撤走删除
+  ///   入口，不借撤销）。L1 `todoUndoComplete` 保留 core_logic（金样本钉住）。
+  /// ⚠️ **5 秒硬窗口（B08-3 / AD-032）**：完成时刻起 `todoUndoMs`（5 秒）内
+  ///   才可撤销（`0 ≤ now − doneAt < 5000`；恰 5 秒整 = 已超窗）。超窗如实
+  ///   拒绝（[errUndoWindowExpired]），**只回退本条的语义不变**。完成时刻以
+  ///   落库 `doneAt` 为准（**ISO 时间戳串**，`todoCompleteTask` 经
+  ///   `todoToTimestamp` 写入；读取统一走 L1 `todoToMillis`，与
+  ///   `PersistedTodoRepository` 同源）；缺 / 坏 `doneAt`
+  ///   的历史完成条无法证明窗口 → 同样拒绝（不猜）。
+  Future<CommandOutcome> uncomplete(
+    String taskId, {
+    DateTime Function()? clock,
+  }) async {
+    final atMs = ((clock ?? coreNow)()).millisecondsSinceEpoch;
+    String? err;
     final result = await store.mutate((List<TodoTask> tasks) {
-      final r = todoUndoComplete(tasks, taskId, generatedId);
-      if (r['ok'] != true) return null;
+      final idx = tasks.indexWhere((TodoTask t) => t['id'] == taskId);
+      if (idx < 0) {
+        err = 'not_found';
+        return null;
+      }
+      if (tasks[idx]['done'] != true) {
+        err = _errNotDone;
+        return null;
+      }
+      final doneAt = tasks[idx]['doneAt'];
+      // ⚠️ **落库形态 = ISO 时间戳串**（`todoCompleteTask` 经 `todoToTimestamp`
+      //   写入；`todoNormTask` 亦归一化为同一形态）→ 统一走 L1 `todoToMillis`
+      //   解析（num / ISO 串都吃；无法解析 → 0 = 无法证明窗口）。
+      final ts = todoToMillis(doneAt);
+      // ⚠️ 窗口判定：`0 ≤ elapsed < 5s`；负值（时钟回拨）/ 恰 5 秒整 / 缺
+      //   doneAt → 一律按超窗拒绝（不猜、不放宽）。
+      if (ts <= 0 || atMs < ts || atMs - ts >= todoUndoMs) {
+        err = errUndoWindowExpired;
+        return null;
+      }
+      final r = todoUncompleteTask(tasks, taskId);
+      if (r['ok'] != true) {
+        err = r['err'] as String?;
+        return null;
+      }
       return List<TodoTask>.of(r['tasks']! as List<TodoTask>);
     });
     if (result['ok'] != true) {
+      if (err == 'not_found') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      if (err != null) return CommandOutcome.failOf(err!);
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    return CommandOutcome.okOf(<String, dynamic>{'tasks': result['tasks']});
+    final reverted = (result['tasks']! as List<TodoTask>).firstWhere(
+      (TodoTask t) => t['id'] == taskId,
+      orElse: () => <String, dynamic>{},
+    );
+    return CommandOutcome.okOf(<String, dynamic>{
+      'task': reverted,
+      'tasks': result['tasks'],
+    });
   }
 
   /// 删除一条（**数据中心手动删除**，Android 增量；PRO-AC-41）。
@@ -257,14 +387,13 @@ class TodoCommands {
     final result = await store.mutate((List<TodoTask> tasks) {
       final idx = tasks.indexWhere((TodoTask t) => t['id'] == taskId);
       if (idx < 0) return null;
-      return <TodoTask>[
-        ...tasks.sublist(0, idx),
-        ...tasks.sublist(idx + 1),
-      ];
+      return <TodoTask>[...tasks.sublist(0, idx), ...tasks.sublist(idx + 1)];
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{'tasks': result['tasks']});
@@ -274,19 +403,29 @@ class TodoCommands {
   ///
   /// `reminder` 传 null = **未配置**（迁移语义）；传 Map = 显式配置
   /// （`mode:'off'` = 用户显式关闭 —— 两者区分保存，U16）。
-  Future<CommandOutcome> setReminder(String taskId, Map<String, dynamic>? reminder) async {
-    final normalized = reminder == null ? null : todoNormalizeReminder(reminder);
+  Future<CommandOutcome> setReminder(
+    String taskId,
+    Map<String, dynamic>? reminder,
+  ) async {
+    final normalized = reminder == null
+        ? null
+        : todoNormalizeReminder(reminder);
     if (reminder != null && normalized == null) {
       return CommandOutcome.failOf(_errReminderInvalid);
     }
-    return _patchReminderFields(taskId, <String, dynamic>{'reminder': normalized});
+    return _patchReminderFields(taskId, <String, dynamic>{
+      'reminder': normalized,
+    });
   }
 
   /// DST overlap 消歧（选第一次 / 第二次；PRO-AC-68/70 的持久化面）。
   ///
   /// ⚠️ 只写 `occurrence`；重过资格门 / 窗 / DND / 版本门归 S4（§3.7）。
   /// ⚠️ 仅对 `reminder != null` 的任务有意义：未配置 → `reminder_not_configured`。
-  Future<CommandOutcome> resolveReminderAmbiguity(String taskId, int occurrence) async {
+  Future<CommandOutcome> resolveReminderAmbiguity(
+    String taskId,
+    int occurrence,
+  ) async {
     if (occurrence != 1 && occurrence != 2) {
       return CommandOutcome.failOf(_errOccurrenceInvalid);
     }
@@ -297,8 +436,15 @@ class TodoCommands {
       final reminder = todoNormalizeReminder(before['reminder']);
       if (reminder == null) return null;
       final next = Map<String, dynamic>.of(before);
-      next['reminder'] = <String, dynamic>{...reminder, 'occurrence': occurrence};
-      return <TodoTask>[...tasks.sublist(0, idx), next, ...tasks.sublist(idx + 1)];
+      next['reminder'] = <String, dynamic>{
+        ...reminder,
+        'occurrence': occurrence,
+      };
+      return <TodoTask>[
+        ...tasks.sublist(0, idx),
+        next,
+        ...tasks.sublist(idx + 1),
+      ];
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
@@ -311,13 +457,19 @@ class TodoCommands {
         }
         final exists = state.tasks.any((TodoTask t) => t['id'] == taskId);
         return CommandOutcome.failOf(
-            exists ? _errReminderNotConfigured : CommandOutcome.reasonNotFound);
+          exists ? _errReminderNotConfigured : CommandOutcome.reasonNotFound,
+        );
       }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    final updated = (result['tasks']! as List<TodoTask>)
-        .firstWhere((TodoTask t) => t['id'] == taskId, orElse: () => <String, dynamic>{});
-    return CommandOutcome.okOf(<String, dynamic>{'task': updated, 'plan': planOf(updated)});
+    final updated = (result['tasks']! as List<TodoTask>).firstWhere(
+      (TodoTask t) => t['id'] == taskId,
+      orElse: () => <String, dynamic>{},
+    );
+    return CommandOutcome.okOf(<String, dynamic>{
+      'task': updated,
+      'plan': planOf(updated),
+    });
   }
 
   /// 只动提醒两字段（不改截止 / 不 bump revision 的公共路径）。
@@ -333,19 +485,28 @@ class TodoCommands {
         ..remove('deadlineRevision')
         ..remove('ledger');
       final next = todoEditTask(before, sanitized);
-      next['deadlineRevision'] = todoNormalizeDeadlineRevision(before['deadlineRevision']);
+      next['deadlineRevision'] = todoNormalizeDeadlineRevision(
+        before['deadlineRevision'],
+      );
       final nextList = List<TodoTask>.of(tasks);
       nextList[idx] = next;
       return nextList;
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    final updated = (result['tasks']! as List<TodoTask>)
-        .firstWhere((TodoTask t) => t['id'] == taskId, orElse: () => <String, dynamic>{});
-    return CommandOutcome.okOf(<String, dynamic>{'task': updated, 'plan': planOf(updated)});
+    final updated = (result['tasks']! as List<TodoTask>).firstWhere(
+      (TodoTask t) => t['id'] == taskId,
+      orElse: () => <String, dynamic>{},
+    );
+    return CommandOutcome.okOf(<String, dynamic>{
+      'task': updated,
+      'plan': planOf(updated),
+    });
   }
 }
 
@@ -363,6 +524,21 @@ const String _errReminderNotConfigured = 'reminder_not_configured';
 
 /// 原因码：目标已完成（幂等拒绝：不重写、不再生，PRO-AC-53/55）。
 const String errAlreadyDone = 'already_done';
+
+/// 原因码：目标不在完成状态（取消完成无处可回退）。
+const String _errNotDone = 'todo_not_done';
+
+/// 原因码：超过 5 秒撤销硬窗口（AD-032 / B08-3；只回退本条的语义不变）。
+const String errUndoWindowExpired = 'undo_window_expired';
+
+/// **AD-018 新任务默认提醒配置**（B04-1）：`mode:'default'` → planner 按全局
+/// 设置展开——有时刻任务默认提前 1 天；仅日期任务默认 D−1 07:00。
+///
+/// ⚠️ 只用于**新建**路径的缺省（add 未显式给提醒时）；迁移存量 null 保持
+///   不提醒（零追发，AD-029②），完成生成的下一期按 AD-031 继承父代（不另配）。
+const Map<String, dynamic> kTodoNewTaskDefaultReminder = <String, dynamic>{
+  'mode': 'default',
+};
 
 /// 存储层 reason → 命令层原因码（稳定码表，两入口同因）。
 String _saveReasonOf(String? reason) {

@@ -43,7 +43,7 @@ Future<StorageSession> _buildSession() async {
 void main() {
   testWidgets('通知组：权限行**如实显示三态**；准时提醒行显示授权态', (tester) async {
     // ⚠️ 用**高视口**让通知组一次全渲染（默认 600 高只露头两组）。
-    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.physicalSize = const Size(900, 3400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final session = await _buildSession();
@@ -59,11 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('系统通知权限'), findsOneWidget);
-    expect(
-      find.text('查看'),
-      findsNothing,
-      reason: '权限行不再是静态「查看」（改为状态如实显示）',
-    );
+    expect(find.text('查看'), findsNothing, reason: '权限行不再是静态「查看」（改为状态如实显示）');
     // ⚠️ 单测环境**平台通道不可用** → 三态里的 unknown → 「状态未知」
     //   （**不假装已允许**，OV-3）。
     expect(find.text('状态未知'), findsOneWidget);

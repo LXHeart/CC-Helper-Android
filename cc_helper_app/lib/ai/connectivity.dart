@@ -18,7 +18,10 @@ import 'llm_client.dart';
 /// 依赖可用性快照（驱动 [AgentAvailability]）。
 class ConnectivitySnapshot {
   /// 构造可用性快照。
-  const ConnectivitySnapshot({required this.hasKey, required this.networkReachable});
+  const ConnectivitySnapshot({
+    required this.hasKey,
+    required this.networkReachable,
+  });
 
   /// 是否已配 key。
   final bool hasKey;
@@ -53,9 +56,10 @@ abstract class ConnectivityStateMachine {
 /// · 规则模式**不设独立开关**（= 事实本地路径）。
 class AppConnectivityStateMachine implements ConnectivityStateMachine {
   /// 构造降级状态机（初始按 [hasKey] 判定）。
-  AppConnectivityStateMachine({bool hasKey = false}) : _availability = hasKey
-      ? AgentAvailability.normal
-      : AgentAvailability.noKey;
+  AppConnectivityStateMachine({bool hasKey = false})
+    : _availability = hasKey
+          ? AgentAvailability.normal
+          : AgentAvailability.noKey;
 
   AgentAvailability _availability;
 
@@ -64,7 +68,8 @@ class AppConnectivityStateMachine implements ConnectivityStateMachine {
 
   @override
   bool get voiceInputEnabled =>
-      _availability != AgentAvailability.noKey && _availability != AgentAvailability.offline;
+      _availability != AgentAvailability.noKey &&
+      _availability != AgentAvailability.offline;
 
   @override
   void update(ConnectivitySnapshot snapshot) {
@@ -104,4 +109,3 @@ class AppConnectivityStateMachine implements ConnectivityStateMachine {
     _availability = AgentAvailability.normal;
   }
 }
-

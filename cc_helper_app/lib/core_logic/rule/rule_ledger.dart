@@ -132,8 +132,10 @@ List<Map<String, String>> get ruleLedgerCatWords {
   ledgerCatAlias.forEach((String word, String id) {
     arr.add(<String, String>{'word': word, 'id': id});
   });
-  arr.sort((Map<String, String> a, Map<String, String> b) =>
-      b['word']!.length.compareTo(a['word']!.length));
+  arr.sort(
+    (Map<String, String> a, Map<String, String> b) =>
+        b['word']!.length.compareTo(a['word']!.length),
+  );
   return arr;
 }
 
@@ -152,7 +154,9 @@ Map<String, String> ruleLedgerMatchCategory(Object? text) {
     if (word.isEmpty) continue;
     final idx = s.indexOf(word);
     if (idx < 0) continue;
-    if (bestIdx < 0 || idx < bestIdx || (idx == bestIdx && word.length > bestLen)) {
+    if (bestIdx < 0 ||
+        idx < bestIdx ||
+        (idx == bestIdx && word.length > bestLen)) {
       bestId = w['id']!;
       bestIdx = idx;
       bestLen = word.length;
@@ -202,7 +206,8 @@ String ruleLedgerComposeIso(Object? y, Object? mo, Object? d) {
   final mm = int.tryParse(mo.toString());
   final dd = int.tryParse(d.toString());
   if (yy == null || mm == null || dd == null) return '';
-  final iso = '$yy-${mm.toString().padLeft(2, '0')}-${dd.toString().padLeft(2, '0')}';
+  final iso =
+      '$yy-${mm.toString().padLeft(2, '0')}-${dd.toString().padLeft(2, '0')}';
   return ledgerIsRealDate(iso) ? iso : '';
 }
 
@@ -211,12 +216,18 @@ String ruleLedgerNormalizeIsoDate(Object? s, String? todayIso) {
   final str = (s == null ? '' : s.toString()).trim();
   if (str.isEmpty) return '';
   var m = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$').firstMatch(str);
-  if (m != null) return ruleLedgerComposeIso(m.group(1), m.group(2), m.group(3));
+  if (m != null) {
+    return ruleLedgerComposeIso(m.group(1), m.group(2), m.group(3));
+  }
   m = RegExp(r'^(\d{4})年(\d{1,2})月(\d{1,2})日$').firstMatch(str);
-  if (m != null) return ruleLedgerComposeIso(m.group(1), m.group(2), m.group(3));
+  if (m != null) {
+    return ruleLedgerComposeIso(m.group(1), m.group(2), m.group(3));
+  }
   m = RegExp(r'^(\d{1,2})月(\d{1,2})日$').firstMatch(str);
   if (m != null) {
-    final y = (todayIso == null || todayIso.isEmpty) ? '' : todayIso.substring(0, 4);
+    final y = (todayIso == null || todayIso.isEmpty)
+        ? ''
+        : todayIso.substring(0, 4);
     if (y.isEmpty) return '';
     return ruleLedgerComposeIso(y, m.group(1), m.group(2));
   }
@@ -224,10 +235,14 @@ String ruleLedgerNormalizeIsoDate(Object? s, String? todayIso) {
 }
 
 /// 文本里扫**绝对日期**（`2026-10-24` / `10月24日`）。
-Map<String, String> ruleLedgerFindIsoDateInText(Object? text, String? todayIso) {
+Map<String, String> ruleLedgerFindIsoDateInText(
+  Object? text,
+  String? todayIso,
+) {
   final s = text == null ? '' : text.toString();
   if (s.isEmpty) return <String, String>{'iso': '', 'text': ''};
-  var m = RegExp(r'(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})').firstMatch(s);
+  var m = RegExp(r'(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})')
+      .firstMatch(s);
   if (m != null) {
     return <String, String>{
       'iso': ruleLedgerComposeIso(m.group(1), m.group(2), m.group(3)),
@@ -236,7 +251,9 @@ Map<String, String> ruleLedgerFindIsoDateInText(Object? text, String? todayIso) 
   }
   m = RegExp(r'(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]').firstMatch(s);
   if (m != null) {
-    final y = (todayIso == null || todayIso.isEmpty) ? '' : todayIso.substring(0, 4);
+    final y = (todayIso == null || todayIso.isEmpty)
+        ? ''
+        : todayIso.substring(0, 4);
     if (y.isEmpty) return <String, String>{'iso': '', 'text': ''};
     return <String, String>{
       'iso': ruleLedgerComposeIso(y, m.group(1), m.group(2)),
@@ -258,10 +275,16 @@ Map<String, String> ruleLedgerResolveDate(
     if (rel != null) {
       final iso = ruleLedgerShiftDate(todayIso, (rel['off'] as num).toInt());
       if (iso.isEmpty) {
-        return <String, String>{'date': '', 'code': ledgerReason['DATE_INVALID']!};
+        return <String, String>{
+          'date': '',
+          'code': ledgerReason['DATE_INVALID']!,
+        };
       }
       if (iso.compareTo(todayIso) > 0) {
-        return <String, String>{'date': '', 'code': ledgerReason['DATE_FUTURE']!};
+        return <String, String>{
+          'date': '',
+          'code': ledgerReason['DATE_FUTURE']!,
+        };
       }
       return <String, String>{'date': iso, 'code': ''};
     }
@@ -269,7 +292,10 @@ Map<String, String> ruleLedgerResolveDate(
   if (s.isNotEmpty) {
     final iso = ruleLedgerNormalizeIsoDate(s, todayIso);
     if (iso.isEmpty) {
-      return <String, String>{'date': '', 'code': ledgerReason['DATE_INVALID']!};
+      return <String, String>{
+        'date': '',
+        'code': ledgerReason['DATE_INVALID']!,
+      };
     }
     if (iso.compareTo(todayIso) > 0) {
       return <String, String>{'date': '', 'code': ledgerReason['DATE_FUTURE']!};
@@ -280,7 +306,10 @@ Map<String, String> ruleLedgerResolveDate(
   if (rel2 != null) {
     final iso = ruleLedgerShiftDate(todayIso, (rel2['off'] as num).toInt());
     if (iso.isEmpty) {
-      return <String, String>{'date': '', 'code': ledgerReason['DATE_INVALID']!};
+      return <String, String>{
+        'date': '',
+        'code': ledgerReason['DATE_INVALID']!,
+      };
     }
     if (iso.compareTo(todayIso) > 0) {
       return <String, String>{'date': '', 'code': ledgerReason['DATE_FUTURE']!};
@@ -314,14 +343,22 @@ Map<String, dynamic> ruleLedgerResolveCategory(
     }
     final hit = ruleLedgerMatchCategory(s);
     if (hit['id']!.isNotEmpty && ledgerIsCategory(hit['id'], type)) {
-      return <String, dynamic>{'id': hit['id'], 'mapped': false, 'word': hit['word']!};
+      return <String, dynamic>{
+        'id': hit['id'],
+        'mapped': false,
+        'word': hit['word']!,
+      };
     }
     final norm = ledgerNormalizeCategory('', type);
     return <String, dynamic>{...norm, 'word': ''};
   }
   final hit2 = ruleLedgerMatchCategory(rawText);
   if (hit2['id']!.isNotEmpty && ledgerIsCategory(hit2['id'], type)) {
-    return <String, dynamic>{'id': hit2['id'], 'mapped': false, 'word': hit2['word']!};
+    return <String, dynamic>{
+      'id': hit2['id'],
+      'mapped': false,
+      'word': hit2['word']!,
+    };
   }
   final norm = ledgerNormalizeCategory('', type);
   return <String, dynamic>{...norm, 'word': ''};
@@ -347,7 +384,11 @@ String ruleLedgerStripDateParts(Object? text) {
 }
 
 /// 匹配片段后面若紧跟单位词（「五十**块**」）→ 一并算进「抽到的金额片段」。
-String ruleLedgerWithTrailingUnit(String t, RegExpMatch m, List<String> unitList) {
+String ruleLedgerWithTrailingUnit(
+  String t,
+  RegExpMatch m,
+  List<String> unitList,
+) {
   final after = t.substring(m.end);
   for (final u in unitList) {
     if (u.isNotEmpty && after.startsWith(u)) return '${m.group(0)}$u';
@@ -375,7 +416,9 @@ Map<String, dynamic> ruleLedgerFallbackAmount(Object? text) {
         'text': ruleLedgerWithTrailingUnit(t, m, ledgerAmountUnit),
       };
     }
-    final reCn = RegExp('([$_cnNumClass]+)\\s*([$unitCls])\\s*([$_cnNumClass])');
+    final reCn = RegExp(
+      '([$_cnNumClass]+)\\s*([$unitCls])\\s*([$_cnNumClass])',
+    );
     m = reCn.firstMatch(t);
     if (m != null) {
       final base = coreCnToNum(m.group(1));
@@ -429,9 +472,37 @@ bool ruleLedgerMatchIncome(Object? text) {
 
 /// 备注里要抹掉的标点（含中文标点与常见 ASCII 标点）。
 const Set<int> _notePunctCodes = <int>{
-  0x2C, 0x2E, 0x21, 0x3F, 0x3B, 0x3A, 0x27, 0x22, 0x28, 0x29, 0x5B, 0x5D, 0x7B, 0x7D,
-  0xFF0C, 0x3002, 0xFF01, 0xFF1F, 0xFF1B, 0xFF1A, 0x3001,
-  0x201C, 0x201D, 0x2018, 0x2019, 0x300A, 0x300B, 0x3010, 0x3011, 0xFF08, 0xFF09,
+  0x2C,
+  0x2E,
+  0x21,
+  0x3F,
+  0x3B,
+  0x3A,
+  0x27,
+  0x22,
+  0x28,
+  0x29,
+  0x5B,
+  0x5D,
+  0x7B,
+  0x7D,
+  0xFF0C,
+  0x3002,
+  0xFF01,
+  0xFF1F,
+  0xFF1B,
+  0xFF1A,
+  0x3001,
+  0x201C,
+  0x201D,
+  0x2018,
+  0x2019,
+  0x300A,
+  0x300B,
+  0x3010,
+  0x3011,
+  0xFF08,
+  0xFF09,
 };
 
 /// 抹掉标点与多余空白（**只影响备注**）。
@@ -460,7 +531,9 @@ String ruleLedgerFallbackNote(
 ) {
   var t = text == null ? '' : text.toString();
   if (dateWord != null && dateWord.isNotEmpty) t = t.replaceAll(dateWord, ' ');
-  if (amountText != null && amountText.isNotEmpty) t = t.replaceAll(amountText, ' ');
+  if (amountText != null && amountText.isNotEmpty) {
+    t = t.replaceAll(amountText, ' ');
+  }
   for (final w in ledgerFillerWord) {
     if (w.isNotEmpty) t = t.replaceAll(w, ' ');
   }
@@ -498,15 +571,16 @@ Map<String, dynamic> ruleLedgerFallback(Object? text, String todayIso) {
       'field': 'amount',
       'code': amt['seen'] == true
           ? ((amt['code'] as String).isEmpty
-              ? ledgerReason['AMOUNT_FORMAT']!
-              : amt['code'] as String)
+                ? ledgerReason['AMOUNT_FORMAT']!
+                : amt['code'] as String)
           : ledgerReason['AMOUNT_EMPTY']!,
     });
   }
 
   // ③ 分类（**认不出就归兜底类**）。
   final hit = ruleLedgerMatchCategory(s);
-  if (hit['id']!.isNotEmpty && ledgerIsCategory(hit['id'], out['type'] as String)) {
+  if (hit['id']!.isNotEmpty &&
+      ledgerIsCategory(hit['id'], out['type'] as String)) {
     out['categoryId'] = hit['id'];
   } else {
     out['categoryId'] = ledgerDefaultCategoryId(out['type'] as String);
@@ -525,9 +599,15 @@ Map<String, dynamic> ruleLedgerFallback(Object? text, String todayIso) {
     dateWord = rel['w'] as String;
     final iso = ruleLedgerShiftDate(todayIso, (rel['off'] as num).toInt());
     if (iso.isEmpty) {
-      reasons.add(<String, String>{'field': 'date', 'code': ledgerReason['DATE_INVALID']!});
+      reasons.add(<String, String>{
+        'field': 'date',
+        'code': ledgerReason['DATE_INVALID']!,
+      });
     } else if (iso.compareTo(todayIso) > 0) {
-      reasons.add(<String, String>{'field': 'date', 'code': ledgerReason['DATE_FUTURE']!});
+      reasons.add(<String, String>{
+        'field': 'date',
+        'code': ledgerReason['DATE_FUTURE']!,
+      });
     } else {
       out['date'] = iso;
     }
@@ -536,7 +616,10 @@ Map<String, dynamic> ruleLedgerFallback(Object? text, String todayIso) {
     if (abs['iso']!.isNotEmpty) {
       dateText = abs['text']!;
       if (abs['iso']!.compareTo(todayIso) > 0) {
-        reasons.add(<String, String>{'field': 'date', 'code': ledgerReason['DATE_FUTURE']!});
+        reasons.add(<String, String>{
+          'field': 'date',
+          'code': ledgerReason['DATE_FUTURE']!,
+        });
       } else {
         out['date'] = abs['iso'];
       }
@@ -544,7 +627,11 @@ Map<String, dynamic> ruleLedgerFallback(Object? text, String todayIso) {
   }
 
   // ⑤ 备注。
-  out['note'] = ruleLedgerFallbackNote(s, amt['text'] as String?, dateWord.isNotEmpty ? dateWord : dateText);
+  out['note'] = ruleLedgerFallbackNote(
+    s,
+    amt['text'] as String?,
+    dateWord.isNotEmpty ? dateWord : dateText,
+  );
   return out;
 }
 
@@ -595,29 +682,45 @@ Map<String, dynamic> _parseCommon(
   // ② 金额（**抽不准就留空**）。
   final amtText = ruleLedgerCleanAmountText(model['amount']);
   if (amtText.isEmpty) {
-    reasons.add(<String, String>{'field': 'amount', 'code': ledgerReason['AMOUNT_EMPTY']!});
+    reasons.add(<String, String>{
+      'field': 'amount',
+      'code': ledgerReason['AMOUNT_EMPTY']!,
+    });
   } else {
     final p = ledgerParseAmount(amtText);
     if (p['ok'] == true) {
       out['amountFen'] = p['fen'];
     } else {
-      reasons.add(<String, String>{'field': 'amount', 'code': p['err'] as String});
+      reasons.add(<String, String>{
+        'field': 'amount',
+        'code': p['err'] as String,
+      });
     }
   }
 
   // ③ 分类。
-  final cat = ruleLedgerResolveCategory(model['category'], out['type'] as String, text);
+  final cat = ruleLedgerResolveCategory(
+    model['category'],
+    out['type'] as String,
+    text,
+  );
   out['categoryId'] = cat['id'];
   out['categoryMapped'] = cat['mapped'];
   if (cat['mapped'] == true) {
-    reasons.add(<String, String>{'field': 'category', 'code': ledgerReason['CATEGORY_MAPPED']!});
+    reasons.add(<String, String>{
+      'field': 'category',
+      'code': ledgerReason['CATEGORY_MAPPED']!,
+    });
   }
 
   // ④ 日期（**未来日期丢弃留空**）。
   final dv = ruleLedgerResolveDate(model['date'], todayIso, text);
   out['date'] = dv['date'];
   if ((dv['code'] as String).isNotEmpty) {
-    reasons.add(<String, String>{'field': 'date', 'code': dv['code'] as String});
+    reasons.add(<String, String>{
+      'field': 'date',
+      'code': dv['code'] as String,
+    });
   }
 
   // ⑤ 备注（识图时**商户名兜底**）。
@@ -628,7 +731,10 @@ Map<String, dynamic> _parseCommon(
   }
   out['note'] = note['text'];
   if ((note['code'] as String).isNotEmpty) {
-    reasons.add(<String, String>{'field': 'note', 'code': note['code'] as String});
+    reasons.add(<String, String>{
+      'field': 'note',
+      'code': note['code'] as String,
+    });
   }
 
   // ⑥ 素材类型（闭集）。

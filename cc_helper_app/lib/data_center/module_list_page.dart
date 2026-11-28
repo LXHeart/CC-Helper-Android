@@ -21,7 +21,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
+import '../agent/expiry_rules.dart';
 import '../core_logic/core/core.dart';
+import '../core_logic/expiry/expiry_guard.dart' show expiryDateYearOutOfRange;
 import '../storage/envelope.dart' show Habit, Note;
 import '../tokens/app_tokens.dart';
 import 'data_center_controller.dart';
@@ -220,7 +222,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     final categories =
         ref.watch(expiryCategoriesProvider).value?.value ??
         const <ExpiryCategory>[];
-    final statuses = <String?>[null, '已过期', '即将到期', '时间充足'];
+    // ⚠️ **批 10 · S03-1**：补「已处理」chip（此前已处理物品混在主列表且
+    //   无任何筛选入口；PRD §5.6：已处理默认不进列表、经「已处理」查看）。
+    final statuses = <String?>[null, '已过期', '即将到期', '时间充足', '已处理'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -560,24 +564,36 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[expiryListProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  expiryListProvider,
+                ]),
               );
             }
             final data = read.value!;
             final today = coreToday();
-            final records = filterExpiry(
-              data.records,
-              _expiryFilter,
-              today,
-              data.threshold,
-            );
+            // ⚠️ **批 10 · S03-1**：已处理（handledAt）物品默认不混在主列表
+            //   （PRD §5.6：默认不在列表显示、经「已处理」chip 查看）；
+            //   「先别提醒」（ackAt）物品仍按状态出现在主列表（可恢复）。
+            final handledOnly = _expiryFilter.status == '已处理';
+            final candidates = handledOnly
+                ? data.records
+                      .where((ExpiryRecord record) => record.handledAt != null)
+                      .toList()
+                : data.records
+                      .where((ExpiryRecord record) => record.handledAt == null)
+                      .toList();
+            final records = handledOnly
+                ? candidates
+                : filterExpiry(
+                    candidates,
+                    _expiryFilter,
+                    today,
+                    data.threshold,
+                  );
             final rows = records
                 .map(
                   (ExpiryRecord record) =>
-                      expiryRow(record, today, data.threshold),
+                      _expiryRowFor(record, today, data.threshold),
                 )
                 .toList();
             return _buildRows(context, tokens, rows, '还没有物品');
@@ -595,10 +611,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[ledgerListProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  ledgerListProvider,
+                ]),
               );
             }
             final records = filterLedger(read.value!.records, _ledgerFilter);
@@ -619,10 +634,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[todoListProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  todoListProvider,
+                ]),
               );
             }
             final today = todayIso();
@@ -645,10 +659,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[weightListProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  weightListProvider,
+                ]),
               );
             }
             final data = read.value!;
@@ -671,10 +684,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
               // ⚠️ 读失败不开放新增（不许基于未知库覆盖写入，§4.2 / NOTE-AC-05）。
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[notesListProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  notesListProvider,
+                ]),
               );
             }
             final all = read.value!;
@@ -682,10 +694,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             final notes = query.isEmpty
                 ? all
                 : all
-                    .where((Note note) =>
-                        (note.title ?? '').contains(query) ||
-                        note.body.contains(query))
-                    .toList();
+                      .where(
+                        (Note note) =>
+                            (note.title ?? '').contains(query) ||
+                            note.body.contains(query),
+                      )
+                      .toList();
             final rows = notes.map(noteRow).toList();
             return _buildRows(context, tokens, rows, '还没有笔记。');
           },
@@ -702,10 +716,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[habitsListProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  habitsListProvider,
+                ]),
               );
             }
             final data = read.value!;
@@ -724,6 +737,39 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           ),
         );
     }
+  }
+
+  /// 物品 → 列表行（**带状态值补写**；批 10 · S03-1 / B01-3）。
+  ///
+  /// 基行来自控制器同源 [expiryRow]；行值再按状态补写：
+  /// 已处理（handledAt）→「已处理」；先别提醒（ackAt）→「先别提醒」；
+  /// 到期日年份 >9999 →「日期无效」（与 core / 工具层同源判据）。
+  DataCenterRow _expiryRowFor(
+    ExpiryRecord record,
+    DateTime today,
+    int threshold,
+  ) {
+    final base = expiryRow(record, today, threshold);
+    var value = base.value;
+    var danger = base.danger;
+    if (record.handledAt != null) {
+      value = '已处理';
+      danger = false;
+    } else if (record.ackAt != null) {
+      value = '先别提醒';
+    } else if (expiryDateYearOutOfRange(effectiveExpiryDate(record) ?? '')) {
+      value = expiryStatusLabel(ExpiryStatus.invalid);
+      danger = false;
+    }
+    return DataCenterRow(
+      id: base.id,
+      title: base.title,
+      subtitle: base.subtitle,
+      tag: base.tag,
+      value: value,
+      danger: danger,
+      groupLabel: base.groupLabel,
+    );
   }
 
   /// 行列表 + 分页反馈条。
@@ -756,11 +802,13 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     //   体重分支到底构建了几行、可见几行、有没有更多、构建时刻滚到哪。
     //   （判别树第 3 条：`rows.length == visible.length` 但像素仍少 → 渲染层问题。）
     if (widget.module == DataCenterModule.weight) {
-      final position = _scrollController.hasClients ? _scrollController.position : null;
+      final position = _scrollController.hasClients
+          ? _scrollController.position
+          : null;
       storageTrace(
         'P4',
         'weightRows rows=${rows.length} visible=${visible.length} hasMore=$hasMore '
-        'scrollOffset=${position?.pixels ?? -1} maxScrollExtent=${position?.maxScrollExtent ?? -1}',
+            'scrollOffset=${position?.pixels ?? -1} maxScrollExtent=${position?.maxScrollExtent ?? -1}',
       );
     }
     return Column(

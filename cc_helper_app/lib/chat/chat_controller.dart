@@ -85,7 +85,9 @@ import 'composer_rules.dart';
 import 'notes_egress_prefs.dart';
 
 /// 密钥来源（批 3 覆盖为读信封文件的真实实现）。
-final keyStoreProvider = Provider<KeyStore>((ref) => const UnconfiguredKeyStore());
+final keyStoreProvider = Provider<KeyStore>(
+  (ref) => const UnconfiguredKeyStore(),
+);
 
 /// LLM 客户端（批 1 默认 = dio 实装；测试用 mock 覆盖）。
 final llmClientProvider = Provider<LlmClient>((ref) {
@@ -116,7 +118,9 @@ final voiceRecorderProvider = Provider<VoiceRecorder>((ref) {
 });
 
 /// 本地规则引擎（**全量规则引擎**；已接 `ruleLedgerFallback` 兜底）。
-final ruleEngineProvider = Provider<ChatRuleEngine>((ref) => const ChatRuleEngine());
+final ruleEngineProvider = Provider<ChatRuleEngine>(
+  (ref) => const ChatRuleEngine(),
+);
 
 /// 存储会话（**应用级单例**；装载只发生一次）。
 ///
@@ -142,8 +146,9 @@ final chatHistoryProvider = Provider<ChatHistorySource>((ref) {
 });
 
 /// 工具注册表（C-6 **单一注册源**；批 8 补齐后 = 37 项已注册工具）。
-final toolRegistryProvider =
-    Provider<ToolRegistry>((ref) => buildDefaultToolRegistry());
+final toolRegistryProvider = Provider<ToolRegistry>(
+  (ref) => buildDefaultToolRegistry(),
+);
 
 /// 工具层数据仓储（**真实存储实现**；落库经 `StorageService.commit`）。
 ///
@@ -154,11 +159,14 @@ final toolServicesProvider = Provider<ToolServices>((ref) {
 });
 
 /// 幂等账本（消息级已执行标记；批 1 双写风险消解的载体）。
-final executionLedgerProvider = Provider<ExecutionLedger>((ref) => ExecutionLedger());
+final executionLedgerProvider = Provider<ExecutionLedger>(
+  (ref) => ExecutionLedger(),
+);
 
 /// 待确认单登记（确认门状态）。
-final confirmationRegistryProvider =
-    Provider<ConfirmationRegistry>((ref) => ConfirmationRegistry());
+final confirmationRegistryProvider = Provider<ConfirmationRegistry>(
+  (ref) => ConfirmationRegistry(),
+);
 
 /// 工具执行引擎（**唯一落库入口**）。
 final toolExecutorProvider = Provider<ToolExecutor>((ref) {
@@ -205,7 +213,9 @@ final notesEgressEndpointProvider = Provider<NotesEgressEndpoint>((ref) {
 
 /// 降级状态机（Riverpod 包装；转移逻辑在 `ai/connectivity.dart`）。
 final connectivityProvider =
-    NotifierProvider<ConnectivityNotifier, AgentAvailability>(ConnectivityNotifier.new);
+    NotifierProvider<ConnectivityNotifier, AgentAvailability>(
+      ConnectivityNotifier.new,
+    );
 
 /// 降级状态机的 Riverpod 包装。
 class ConnectivityNotifier extends Notifier<AgentAvailability> {
@@ -269,7 +279,9 @@ class ConnectivityNotifier extends Notifier<AgentAvailability> {
 }
 
 /// 对话控制器。
-final chatControllerProvider = NotifierProvider<ChatController, ChatState>(ChatController.new);
+final chatControllerProvider = NotifierProvider<ChatController, ChatState>(
+  ChatController.new,
+);
 
 /// 通知通道口（生产 = 插件实装；**单测可覆盖**）。
 final notifyGatewayProvider = Provider<NotifyGateway>((ref) {
@@ -291,8 +303,9 @@ final notifyPrefsProvider = FutureProvider<NotifyPrefs>((ref) async {
 /// **落点聚焦**（条目 id；视图据此滚动定位 + 短暂高亮 · PRO-AC-03 / AF-6）。
 ///
 /// ⚠️ 单一状态源（不进 `ChatState`）→ 避免与「派生状态不得存副本」冲突。
-final alertFocusProvider =
-    NotifierProvider<AlertFocusNotifier, String?>(AlertFocusNotifier.new);
+final alertFocusProvider = NotifierProvider<AlertFocusNotifier, String?>(
+  AlertFocusNotifier.new,
+);
 
 /// 落点聚焦状态。
 class AlertFocusNotifier extends Notifier<String?> {
@@ -326,8 +339,8 @@ class ChatController extends Notifier<ChatState> {
 
   /// 确认单 id → 确认卡所在的条目 id + 工具 id（**原地迁移**用；
   /// design-spec §2.5「执行后卡片原地迁移为结果卡片，不另发一条」）。
-  final Map<String, ({String entryId, String toolId})> _cardEntryByConfirmation =
-      <String, ({String entryId, String toolId})>{};
+  final Map<String, ({String entryId, String toolId})>
+  _cardEntryByConfirmation = <String, ({String entryId, String toolId})>{};
 
   /// 「明确按笔记回答」**授权轮**集合（用户条目 id；意图门保守白名单的结论，
   /// 批 9 S7 · NOTE-AC-15：模型自发索取不构成授权，授权只按用户当前请求算）。
@@ -430,12 +443,26 @@ class ChatController extends Notifier<ChatState> {
     final message = _messageOf(entryId);
     if (message == null) {
       // 规则模式下的失败 → 重新走一次规则解析（同一消息 id → 同一幂等作用域）。
-      _update(entryId, (item) => item.copyWith(status: ChatStatus.queued, errorKind: null, reason: null));
+      _update(
+        entryId,
+        (item) => item.copyWith(
+          status: ChatStatus.queued,
+          errorKind: null,
+          reason: null,
+        ),
+      );
       unawaited(_handleRuleMessage(entryId, entry.text, entry.source));
       return;
     }
     _dropAgentEntry(entryId);
-    _update(entryId, (item) => item.copyWith(status: ChatStatus.queued, errorKind: null, reason: null));
+    _update(
+      entryId,
+      (item) => item.copyWith(
+        status: ChatStatus.queued,
+        errorKind: null,
+        reason: null,
+      ),
+    );
     _queue.retry(message);
   }
 
@@ -491,11 +518,16 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 读一页历史并合并到最前。
-  Future<void> _loadPage({required String? beforeId, required bool isInitial}) async {
+  Future<void> _loadPage({
+    required String? beforeId,
+    required bool isInitial,
+  }) async {
     if (state.loadingOlder) return;
     state = state.copyWith(loadingOlder: true, clearHistoryError: true);
     try {
-      final page = await ref.read(chatHistoryProvider).loadOlder(beforeId: beforeId);
+      final page = await ref
+          .read(chatHistoryProvider)
+          .loadOlder(beforeId: beforeId);
       final known = state.entries.map((entry) => entry.id).toSet();
       final older = <ChatEntry>[];
       for (final item in page.entries) {
@@ -528,6 +560,21 @@ class ChatController extends Notifier<ChatState> {
   void markRead() {
     if (state.unread == 0) return;
     state = state.copyWith(unread: 0);
+  }
+
+  /// 重试最近一条**失败**的用户消息（降级横幅「重试」入口 · B05-2 / S05-5）。
+  ///
+  /// ⚠️ 旧实现横幅「重试」只 `markRead()` 清角标，不做任何重试（死按钮）。
+  ///   本方法重发最近一条 failed 用户条目（同一条重跑、同一幂等作用域）；
+  ///   **没有失败条目时返回 false** → 视图据此隐藏「重试」钮（按钮可见即有效）。
+  bool retryLatestFailed() {
+    for (final entry in state.entries.reversed) {
+      if (entry.role == ChatRole.user && entry.status == ChatStatus.failed) {
+        retry(entry.id);
+        return true;
+      }
+    }
+    return false;
   }
 
   /// 新消息到达时调用（视图层判定「用户不在底部」时累加未读）。
@@ -566,7 +613,10 @@ class ChatController extends Notifier<ChatState> {
     final cutoff = currentIndex < 0 ? state.entries.length : currentIndex + 1;
     final dialogEntries = state.entries
         .take(cutoff)
-        .where((entry) => entry.role == ChatRole.user || entry.role == ChatRole.agent)
+        .where(
+          (entry) =>
+              entry.role == ChatRole.user || entry.role == ChatRole.agent,
+        )
         .toList();
     final recent = dialogEntries.length <= 12
         ? dialogEntries
@@ -585,7 +635,9 @@ class ChatController extends Notifier<ChatState> {
       ChatMessage(
         role: 'system',
         content:
-            AppPrompts.persona + AppPrompts.toolRules + AppPrompts.todayBlock(todayIso()),
+            AppPrompts.persona +
+            AppPrompts.toolRules +
+            AppPrompts.todayBlock(todayIso()),
       ),
       // ② 历史裁剪：派生回复只在**当前轮授权**时保留（否则占位替换，
       //    Q3 推荐口径——保留轮次结构，不静默丢整轮语义）。
@@ -645,7 +697,9 @@ class ChatController extends Notifier<ChatState> {
       stream: true,
     );
     // ④ 出站最终防线（失败默认不放行；违规 → OutboundBlocked 诚实结算）。
-    ref.read(outboundGuardProvider).verify(request, notesAuthorized: notesAuthorized);
+    ref
+        .read(outboundGuardProvider)
+        .verify(request, notesAuthorized: notesAuthorized);
     return request;
   }
 
@@ -723,8 +777,12 @@ class ChatController extends Notifier<ChatState> {
     final card = entry?.card;
     if (card == null) return;
     final migrated = card.copyWith(
-      status: decision == NotesEgressDecision.allow ? ToolStatus.ok : ToolStatus.cancelled,
-      statusLabel: decision == NotesEgressDecision.allow ? '已允许本次发送' : '本次未发送笔记内容',
+      status: decision == NotesEgressDecision.allow
+          ? ToolStatus.ok
+          : ToolStatus.cancelled,
+      statusLabel: decision == NotesEgressDecision.allow
+          ? '已允许本次发送'
+          : '本次未发送笔记内容',
       actions: const <CardAction>[],
     );
     _update(entryId, (item) => item.copyWith(card: migrated));
@@ -781,7 +839,7 @@ class ChatController extends Notifier<ChatState> {
         state = state.copyWith(processing: false);
         // 恢复自动消失（横幅）。
         ref.read(connectivityProvider.notifier).reportRecovered();
-        // ⚠️ **D-B5-03**：不再把可用性抄回 ChatState（唯一真相源 = provider）。
+      // ⚠️ **D-B5-03**：不再把可用性抄回 ChatState（唯一真相源 = provider）。
       case Failed(:final message, :final error):
         final id = _entryIdByMessage[message];
         if (id == null) return;
@@ -801,7 +859,11 @@ class ChatController extends Notifier<ChatState> {
           if (agentEntry != null && agentEntry.text.trim().isEmpty) {
             _remove(agentId);
           } else if (agentEntry != null) {
-            _update(agentId, (entry) => entry.copyWith(status: ChatStatus.failed, reason: reason));
+            _update(
+              agentId,
+              (entry) =>
+                  entry.copyWith(status: ChatStatus.failed, reason: reason),
+            );
           }
         }
         state = state.copyWith(processing: false);
@@ -809,12 +871,14 @@ class ChatController extends Notifier<ChatState> {
         // **共用同一个执行器 + 同一个消息 id 作为幂等作用域** →
         // 用户随后点「重试」且 LLM 成功时，命中「消息级已执行标记」
         // → **不重复落库**，直接复述既有结果卡片（TOOL-AC-21）。
-        unawaited(_handleRuleMessage(
-          id,
-          _find(id)?.text ?? '',
-          _find(id)?.source ?? RecordSource.manual,
-          degradedKind: kind,
-        ));
+        unawaited(
+          _handleRuleMessage(
+            id,
+            _find(id)?.text ?? '',
+            _find(id)?.source ?? RecordSource.manual,
+            degradedKind: kind,
+          ),
+        );
       case Abandoned(:final message):
         final id = _entryIdByMessage[message];
         if (id == null) return;
@@ -845,10 +909,17 @@ class ChatController extends Notifier<ChatState> {
         if (derived) {
           _update(
             agentId,
-            (entry) => entry.copyWith(text: text, status: ChatStatus.done, notesDerived: true),
+            (entry) => entry.copyWith(
+              text: text,
+              status: ChatStatus.done,
+              notesDerived: true,
+            ),
           );
         } else {
-          _update(agentId, (entry) => entry.copyWith(text: text, status: ChatStatus.done));
+          _update(
+            agentId,
+            (entry) => entry.copyWith(text: text, status: ChatStatus.done),
+          );
         }
         // ⚠️ **LLM 回复也要进历史**（agent-chat §2.4「历史消息保存在本机，可回看」）
         //   —— 否则冷启动后只剩用户那半截对话。
@@ -886,7 +957,9 @@ class ChatController extends Notifier<ChatState> {
       source: entry?.source ?? RecordSource.manual,
     );
     try {
-      return await ref.read(agentLoopProvider).runToolRound(
+      return await ref
+          .read(agentLoopProvider)
+          .runToolRound(
             messageId: id,
             request: request,
             calls: calls,
@@ -909,7 +982,8 @@ class ChatController extends Notifier<ChatState> {
   void _onToolResult(ToolResult result) {
     final card = result.card;
     final followUp = result.followUp;
-    if (result.status == ToolStatus.confirmPending && followUp is ConfirmFollowUp) {
+    if (result.status == ToolStatus.confirmPending &&
+        followUp is ConfirmFollowUp) {
       final entryId = _nextId();
       _append(
         ChatEntry(
@@ -921,8 +995,10 @@ class ChatController extends Notifier<ChatState> {
           card: card,
         ),
       );
-      _cardEntryByConfirmation[followUp.confirmationId] =
-          (entryId: entryId, toolId: result.toolId ?? '');
+      _cardEntryByConfirmation[followUp.confirmationId] = (
+        entryId: entryId,
+        toolId: result.toolId ?? '',
+      );
       return;
     }
     // 原地迁移：同一工具的确认卡 → 结果卡。
@@ -969,18 +1045,20 @@ class ChatController extends Notifier<ChatState> {
       case 'undo':
         final module = action.payload['module']?.toString() ?? '';
         final id = action.payload['id']?.toString() ?? '';
-        unawaited(_runTool('$module.undo', <String, Object>{'id': id}));
+        unawaited(_runTool(undoToolIdFor(module), <String, Object>{'id': id}));
         return;
       case 'copy':
         final text = action.payload['text']?.toString() ?? '';
         unawaited(Clipboard.setData(ClipboardData(text: text)));
         return;
       case 'confirm_accept':
-        final confirmationId = action.payload['confirmationId']?.toString() ?? '';
+        final confirmationId =
+            action.payload['confirmationId']?.toString() ?? '';
         unawaited(_confirmAndRun(confirmationId));
         return;
       case 'confirm_cancel':
-        final confirmationId = action.payload['confirmationId']?.toString() ?? '';
+        final confirmationId =
+            action.payload['confirmationId']?.toString() ?? '';
         _cancelConfirmation(confirmationId);
         return;
       case 'notes_egress_allow':
@@ -997,24 +1075,40 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 候选行点选（多候选卡）。
+  ///
+  /// ⚠️ **B05-1 / C03-1**：候选「确定」按**发起工具**重放——旧实现不分来源
+  ///   一律派发 `$module.delete`（改哪一条的候选也会被删掉），todo/notes/habits
+  ///   则完全没有分支（静默死按钮）。修法（六模块统一同一路径）：
+  ///   ① **新形态**：候选行 payload 带 `originToolId` + `originArgs`
+  ///      （工具侧产出候选时写入；原参数已去目标字段）→
+  ///      重放 `originToolId + {…originArgs, id: 选中项}`——
+  ///      删除类自然落入既有确认门，修改 / ack / restore / handle 照原语义；
+  ///      六模块（expiry/ledger/weight/todo/notes/habits）都走这条，不再按模块设白名单。
+  ///   ② **旧形态**（payload 只有 id，来源工具未知）：**不猜、不代删**——
+  ///      无法区分「改 / 删 / 先别提醒」时执行任何一种都可能错删 →
+  ///      如实回一条引导，请用户直接说要做什么。
   void onSelectCandidate(String cardEntryId, int index) {
     final entry = _find(cardEntryId);
     final card = entry?.card;
     if (card == null || index < 0 || index >= card.rows.length) return;
     final row = card.rows[index];
-    final targetId = row.payload['id']?.toString();
-    final module = card.module.name;
-    if (targetId == null || targetId.isEmpty) return;
-    // 候选行点选 = 选定目标 → 触发对应工具（删除类走确认门；修改类直接改）。
-    if (module == 'expiry' || module == 'ledger' || module == 'weight') {
-      unawaited(_runTool('$module.delete', <String, Object>{'id': targetId}));
+    final replay = candidateReplayOf(row);
+    if (replay != null) {
+      unawaited(_runTool(replay.toolId, replay.args));
+      return;
     }
+    _appendAgentReply(
+      '已选中「${row.title}」。这条候选没有带上来源操作，请直接说要做什么，'
+      '例如「删除这条」或「把它改成…」。',
+    );
   }
 
   /// 直接跑一个工具（卡片动作入口）。
   Future<void> _runTool(String toolId, Map<String, Object> args) async {
     final ctx = _toolContext(messageId: _nextId(), source: RecordSource.manual);
-    final result = await ref.read(toolExecutorProvider).execute(
+    final result = await ref
+        .read(toolExecutorProvider)
+        .execute(
           ToolInvocation(
             toolId: toolId,
             args: args,
@@ -1036,7 +1130,9 @@ class ChatController extends Notifier<ChatState> {
       source: RecordSource.manual,
       confirmationId: confirmationId,
     );
-    final result = await ref.read(toolExecutorProvider).execute(
+    final result = await ref
+        .read(toolExecutorProvider)
+        .execute(
           ToolInvocation(
             toolId: pending.toolId,
             args: args,
@@ -1094,7 +1190,9 @@ class ChatController extends Notifier<ChatState> {
     final outcome = ref.read(ruleEngineProvider).respond(text);
     switch (outcome) {
       case RuleToolCall(:final result):
-        final toolResult = await ref.read(toolExecutorProvider).execute(
+        final toolResult = await ref
+            .read(toolExecutorProvider)
+            .execute(
               ToolInvocation(
                 toolId: result.toolId,
                 args: result.args,
@@ -1123,7 +1221,9 @@ class ChatController extends Notifier<ChatState> {
         return '本地规则模式（能力受限）已识别，但没记上：${card.failureReason ?? '这次没落库'}';
       case ToolStatus.needsInput:
         final followUp = result.followUp;
-        final question = followUp is MissingFieldFollowUp ? followUp.question : '还差一点信息。';
+        final question = followUp is MissingFieldFollowUp
+            ? followUp.question
+            : '还差一点信息。';
         return '本地规则模式（能力受限）已识别：$question';
       case ToolStatus.candidates:
         return '本地规则模式（能力受限）已识别：找到几件都像的，选一件再确定。';
@@ -1261,15 +1361,17 @@ class ChatController extends Notifier<ChatState> {
     final source = ref.read(chatHistoryProvider);
     // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
     if (source case final ChatHistoryWriter writer) {
-      unawaited(writer.append(
-        ChatHistoryEntry(
-          id: id,
-          role: role,
-          text: text,
-          createdAt: createdAt,
-          notesDerived: notesDerived,
+      unawaited(
+        writer.append(
+          ChatHistoryEntry(
+            id: id,
+            role: role,
+            text: text,
+            createdAt: createdAt,
+            notesDerived: notesDerived,
+          ),
         ),
-      ));
+      );
     }
   }
 
@@ -1396,7 +1498,9 @@ class ChatController extends Notifier<ChatState> {
     return NotifyRuntimeSettings(
       notifyEnabled: store.notifyEnabled,
       dndEnabled: store.dndEnabled,
-      dndStartMinute: dndStartMinuteOf(prefs.getString(SettingsPrefKeys.dndStart)),
+      dndStartMinute: dndStartMinuteOf(
+        prefs.getString(SettingsPrefKeys.dndStart),
+      ),
       dndEndMinute: dndEndMinuteOf(prefs.getString(SettingsPrefKeys.dndEnd)),
       thresholdDays: store.threshold,
       canScheduleExact: await gateway.canScheduleExact(),
@@ -1407,7 +1511,8 @@ class ChatController extends Notifier<ChatState> {
   Future<void> _presentScanOutcome(AlertScanOutcome outcome) async {
     if (outcome.inApp.isEmpty && !outcome.permissionGuideNeeded) return;
     if (outcome.inApp.isNotEmpty) {
-      final isCatchUp = outcome.catchUp.isNotEmpty &&
+      final isCatchUp =
+          outcome.catchUp.isNotEmpty &&
           outcome.catchUp.length == outcome.inApp.length;
       final guidance = isCatchUp
           ? NotifyCopy.catchUpGuidance(outcome.catchUp.length)
@@ -1555,6 +1660,57 @@ String _errorKind(LlmError error) {
   };
 }
 
+/// 撤销动作 → 按模块映射的工具 id（**C03-2 / B08-3 契约**；纯函数便于钉住）。
+///
+/// · habits：注册表没有 `habits.undo` → 习惯撤销 = `habit.uncheck`；
+/// · todo：AD-032 取消完成 = `todo.uncomplete`（只回退本条，不删下一期；
+///   S10-2 同波已落码注册，命令层自带 5 秒硬窗口校验）；
+/// · 其余模块沿 `$module.undo`（如 `todo.undo` 的旧入口不动）。
+String undoToolIdFor(String module) {
+  return switch (module) {
+    'habits' => 'habit.uncheck',
+    'todo' => 'todo.uncomplete',
+    _ => '$module.undo',
+  };
+}
+
+/// 候选行 → 「按原工具重放」的调用描述（**B05-1 / C03-1**；纯函数便于钉住）。
+///
+/// · 新形态（payload 带 `originToolId`）→ 返回
+///   `(toolId: originToolId, args: {…originArgs 去目标字段, id: 选中项})`；
+/// · 旧形态（payload 只有 id，来源工具未知）→ **返回 null**（调用方不执行、
+///   不代删，如实引导用户直接说意图）。
+({String toolId, Map<String, Object> args})? candidateReplayOf(CardRow row) {
+  final targetId = row.payload['id']?.toString();
+  if (targetId == null || targetId.isEmpty) return null;
+  final originToolId = row.payload['originToolId']?.toString() ?? '';
+  if (originToolId.isEmpty) return null;
+  final args = <String, Object>{
+    for (final item in _originArgsOf(row.payload).entries) item.key: item.value,
+  };
+  // 目标字段以「选中项」为准（防御：工具侧应去目标字段，这里兜底再清一次，
+  // 避免残留 keyword/name 让重放再次落进多候选歧义）。
+  args
+    ..remove('keyword')
+    ..remove('name')
+    ..remove('title')
+    ..remove('date')
+    ..['id'] = targetId;
+  return (toolId: originToolId, args: args);
+}
+
+/// 读候选行 payload 里的原始参数（**兼容缺失 / 类型漂移**；非 Map / 空值一律跳过）。
+Map<String, Object> _originArgsOf(Map<String, Object> payload) {
+  final raw = payload['originArgs'];
+  if (raw is Map) {
+    return <String, Object>{
+      for (final item in raw.entries)
+        if (item.value != null) '${item.key}': item.value! as Object,
+    };
+  }
+  return const <String, Object>{};
+}
+
 /// 首次出网说明的用户决定（NOTE-AC-14 候选口径的三态）。
 enum NotesEgressDecision {
   /// 允许本次发送（记录端点指纹，同端点不再重复说明）。
@@ -1575,16 +1731,10 @@ CardPayload notesEgressConsentCard(NotesEgressEndpoint endpoint) {
     summary: '允许发送笔记内容吗？',
     statusLabel: '首次出网说明',
     status: ToolStatus.needsInput,
-    fields: <CardField>[
-      CardField(label: '发送目标', value: endpoint.label),
-    ],
+    fields: <CardField>[CardField(label: '发送目标', value: endpoint.label)],
     disclosures: <CardDisclosure>[
-      const CardDisclosure(
-        text: '已存笔记内容将发往当前配置的模型服务商；只发送与这次问题匹配的命中内容。',
-      ),
-      const CardDisclosure(
-        text: '普通检索与本机记录不受影响；同端点不重复说明，换服务商或端点会重新说明。',
-      ),
+      const CardDisclosure(text: '已存笔记内容将发往当前配置的模型服务商；只发送与这次问题匹配的命中内容。'),
+      const CardDisclosure(text: '普通检索与本机记录不受影响；同端点不重复说明，换服务商或端点会重新说明。'),
     ],
     actions: <CardAction>[
       const CardAction(id: 'notes_egress_allow', label: '允许发送'),

@@ -30,9 +30,16 @@ import '../core/core.dart';
 /// JSON 族错误码。
 const String devJsonErr = 'E_JSON';
 
+/// `\u` 转义的 hex 段校验（**C04-4**：只认 4 位纯十六进制，不带符号）。
+///
+/// ⚠️ 不能只用 `int.tryParse(radix: 16)` —— Dart 的整数解析接受前导 `+`/`-`
+///   （`\u+123` / `\u-123` 会静默过），比 V8 宽。
+final RegExp _jsonHex4 = RegExp(r'^[0-9a-fA-F]{4}$');
+
 /// 从引擎的报错文案里取 `position N`（**只认数字，不解析文案**）。
 int devJsonPos(Object? msg) {
-  final m = RegExp(r'position (\d+)').firstMatch(msg == null ? '' : msg.toString());
+  final m = RegExp(r'position (\d+)')
+      .firstMatch(msg == null ? '' : msg.toString());
   return m == null ? -1 : int.parse(m.group(1)!);
 }
 
@@ -279,14 +286,24 @@ class _V8Json {
               throw _V8JsonError('Bad Unicode escape in JSON at position $pos');
             }
             final hex = src.substring(pos + 1, pos + 5);
-            final code = int.tryParse(hex, radix: 16);
-            if (code == null) {
+            // ⚠️ **C04-4：\u 只认 4 位纯十六进制**（`^[0-9a-fA-F]{4}$`）。
+            //   旧实现直接 `int.tryParse(hex, radix: 16)` —— Dart 的整数解析
+            //   **接受前导符号**（`\u+123` / `\u-123` 都能过）→ 比 V8 宽：
+            //   · `\u+123` V8 直接拒绝（JSON 文法只允许 4 位 hex），我们却解成
+            //     0x123 静默接受；
+            //   · `\u-123` 解出负数 → `writeCharCode` 抛 RangeError → 被
+            //     `devJsonFormat` 的泛 catch 吞掉 → position 丢失（-1/0/0）。
+            //   → 先按正则校验再解析，两条畸形输入都归到 V8 同款错误位置。
+            if (!_jsonHex4.hasMatch(hex)) {
               throw _V8JsonError('Bad Unicode escape in JSON at position $pos');
             }
+            final code = int.parse(hex, radix: 16);
             buf.writeCharCode(code);
             pos += 4;
           default:
-            throw _V8JsonError('Bad escaped character in JSON at position $pos');
+            throw _V8JsonError(
+              'Bad escaped character in JSON at position $pos',
+            );
         }
         pos++;
         continue;
@@ -306,7 +323,9 @@ class _V8Json {
     if (src[pos] == '-') {
       pos++;
       if (pos >= src.length || !_isDigit(src[pos])) {
-        throw _V8JsonError('No number after minus sign in JSON at position $pos');
+        throw _V8JsonError(
+          'No number after minus sign in JSON at position $pos',
+        );
       }
     }
     if (src[pos] == '0') {
@@ -524,7 +543,9 @@ List<int> devUtf8Bytes(Object? str) {
     if (cp < 0x80) {
       out.add(cp);
     } else if (cp < 0x800) {
-      out..add(0xC0 | (cp >> 6))..add(0x80 | (cp & 0x3F));
+      out
+        ..add(0xC0 | (cp >> 6))
+        ..add(0x80 | (cp & 0x3F));
     } else if (cp < 0x10000) {
       out
         ..add(0xE0 | (cp >> 12))
@@ -543,6 +564,23 @@ List<int> devUtf8Bytes(Object? str) {
 }
 
 /// UTF-8 字节数组 → 字符串；**非法字节序列返回 null**。
+///
+/// ⚠️ **C04-4：最短编码（overlong）也要拒**。原实现只查「首字节形状 /
+///   续字节 10xxxxxx / ≤0x10FFFF / 非代理区」——**漏了最短编码长度**：
+///   `%C0%80`（两字节编码 U+0000）、`%E0%80%AF`（三字节编码 U+002F）这类
+///   **超长编码**都能解出字符。权威 `decodeURIComponent` 对它们**报错**
+///   （UTF-8 well-formedness 要求最短形式）→ 这里按规范补三档下界：
+///   · 2 字节（首字节 C2..DF）→ cp 必须 ≥ 0x80；
+///   · 3 字节（首字节 E0..EF）→ cp 必须 ≥ 0x800；
+///   · 4 字节（首字节 F0..F4）→ cp 必须 ≥ 0x10000。
+///   `C0` / `C1` 两个首字节本身就不该出现（只能编码 < 0x80 的值）→ 直接非法。
+///   ⚠️ 首字节按 **UTF-8 合法上界**收窄：`F5..F7` 编码 > 0x10FFFF → 非法
+///   （`0xF8+` 本来就被首字节形状挡掉）。
+///   ⚠️ **对 Base64 解码也一并生效**（`devBase64Decode` 复用本函数）：JS 侧的
+///   同名函数**不查最短编码** → 若将来补金样本，overlong 的 base64 输入会与
+///   JS 分歧。口径取舍：**按 UTF-8 规范从严**（overlong 不是合法 UTF-8，
+///   解出字符等于把畸形数据当成功）；现有 goldens 无 overlong 输入（已核
+///   `kit/devBase64Decode#168~178`），故不影响金样本对比。
 String? devUtf8String(List<int> bytes) {
   final out = StringBuffer();
   var i = 0;
@@ -550,20 +588,26 @@ String? devUtf8String(List<int> bytes) {
     final b = bytes[i];
     var cp = 0;
     var extra = 0;
+    var minCp = 0;
     if (b < 0x80) {
       cp = b;
       extra = 0;
-    } else if ((b & 0xE0) == 0xC0) {
+    } else if (b >= 0xC2 && b <= 0xDF) {
+      // ⚠️ 收窄：C0 / C1 只能编码 < 0x80 的值（overlong）→ 直接非法。
       cp = b & 0x1F;
       extra = 1;
-    } else if ((b & 0xF0) == 0xE0) {
+      minCp = 0x80;
+    } else if (b >= 0xE0 && b <= 0xEF) {
       cp = b & 0x0F;
       extra = 2;
-    } else if ((b & 0xF8) == 0xF0) {
+      minCp = 0x800;
+    } else if (b >= 0xF0 && b <= 0xF4) {
+      // ⚠️ 收窄：F5..F7 编码 > 0x10FFFF（下面 cp 上界也会兜住，这里先挡）。
       cp = b & 0x07;
       extra = 3;
+      minCp = 0x10000;
     } else {
-      return null; // 非法首字节
+      return null; // 非法首字节（含 C0 / C1 / F5..FF 与孤立续字节）
     }
     if (i + extra >= bytes.length) return null; // 续字节被截断
     for (var k = 1; k <= extra; k++) {
@@ -572,6 +616,7 @@ String? devUtf8String(List<int> bytes) {
       cp = (cp << 6) | (c & 0x3F);
     }
     if (cp > 0x10FFFF) return null;
+    if (cp < minCp) return null; // ⚠️ C04-4：超长编码（非最短形式）→ 非法
     if (cp >= 0xD800 && cp <= 0xDFFF) return null; // UTF-8 不编码代理区
     out.writeCharCode(cp);
     i += extra + 1;
@@ -599,7 +644,10 @@ Map<String, dynamic> devBase64Encode(Object? text, [Object? opts]) {
   }
   var out = buf.toString();
   if (urlSafe) {
-    out = out.replaceAll('+', '-').replaceAll('/', '_').replaceFirst(RegExp(r'=+$'), '');
+    out = out
+        .replaceAll('+', '-')
+        .replaceAll('/', '_')
+        .replaceFirst(RegExp(r'=+$'), '');
   }
   return <String, dynamic>{'ok': true, 'out': out, 'urlSafe': urlSafe};
 }
@@ -622,7 +670,8 @@ Map<String, dynamic> devBase64Decode(Object? text) {
     final c1 = i + 1 < s.length ? devB64Alphabet.indexOf(s[i + 1]) : -1;
     final c2 = i + 2 < s.length ? devB64Alphabet.indexOf(s[i + 2]) : -1;
     final c3 = i + 3 < s.length ? devB64Alphabet.indexOf(s[i + 3]) : -1;
-    final n = (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6) | (c3 < 0 ? 0 : c3);
+    final n =
+        (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6) | (c3 < 0 ? 0 : c3);
     bytes.add((n >> 16) & 255);
     if (c2 >= 0) bytes.add((n >> 8) & 255);
     if (c3 >= 0) bytes.add(n & 255);
@@ -654,14 +703,16 @@ Map<String, dynamic> devUrlEncode(Object? text) {
     }
     if (c >= 0xD800 && c <= 0xDFFF) {
       // ⚠️ 孤立代理 → `encodeURIComponent` 会抛 → 如实报错，不给半截串。
-      final ok = c <= 0xDBFF &&
+      final ok =
+          c <= 0xDBFF &&
           i + 1 < s.length &&
           s.codeUnitAt(i + 1) >= 0xDC00 &&
           s.codeUnitAt(i + 1) <= 0xDFFF;
       if (!ok) {
         return <String, dynamic>{'ok': false, 'err': devUrlErr, 'out': ''};
       }
-      final cp = 0x10000 + ((c - 0xD800) << 10) + (s.codeUnitAt(i + 1) - 0xDC00);
+      final cp =
+          0x10000 + ((c - 0xD800) << 10) + (s.codeUnitAt(i + 1) - 0xDC00);
       i++;
       _writeUtf8Percent(buf, cp);
       continue;
@@ -810,7 +861,12 @@ Map<String, dynamic> devTimestampToMs(Object? input, [Object? opts]) {
   }
   final n = double.tryParse(s);
   if (n == null || !n.isFinite) {
-    return <String, dynamic>{'ok': false, 'err': devTsErr, 'ms': 0, 'unit': unit};
+    return <String, dynamic>{
+      'ok': false,
+      'err': devTsErr,
+      'ms': 0,
+      'unit': unit,
+    };
   }
   return <String, dynamic>{
     'ok': true,
@@ -831,7 +887,10 @@ Map<String, dynamic> devFormatDateTime(Object? ms, [Object? opts]) {
       'tzOffsetMinutes': tz,
     };
   }
-  final wall = DateTime.fromMillisecondsSinceEpoch((n + tz * 60000).toInt(), isUtc: true);
+  final wall = DateTime.fromMillisecondsSinceEpoch(
+    (n + tz * 60000).toInt(),
+    isUtc: true,
+  );
   String p2(int x) => (x < 10 ? '0' : '') + x.toString();
   String p4(int x) {
     var s = x.toString();
@@ -841,7 +900,8 @@ Map<String, dynamic> devFormatDateTime(Object? ms, [Object? opts]) {
     return s;
   }
 
-  final out = '${p4(wall.year)}-${p2(wall.month)}-${p2(wall.day)} '
+  final out =
+      '${p4(wall.year)}-${p2(wall.month)}-${p2(wall.day)} '
       '${p2(wall.hour)}:${p2(wall.minute)}:${p2(wall.second)}';
   return <String, dynamic>{'ok': true, 'out': out, 'tzOffsetMinutes': tz};
 }
@@ -850,8 +910,9 @@ Map<String, dynamic> devFormatDateTime(Object? ms, [Object? opts]) {
 Map<String, dynamic> devDateTimeToMs(Object? input, [Object? opts]) {
   final tz = _devTzOffset(opts);
   final s = (input == null ? '' : input.toString()).trim();
-  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$')
-      .firstMatch(s);
+  final m = RegExp(
+    r'^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$',
+  ).firstMatch(s);
   if (m == null) {
     return <String, dynamic>{
       'ok': false,
@@ -891,7 +952,11 @@ Map<String, dynamic> devDateTimeToMs(Object? input, [Object? opts]) {
 }
 
 /// 相对时间（**返回结构化结果，文字由 i18n 渲染**）。
-Map<String, dynamic> devRelativeTime(Object? ms, Object? nowMs, [Object? opts]) {
+Map<String, dynamic> devRelativeTime(
+  Object? ms,
+  Object? nowMs, [
+  Object? opts,
+]) {
   final tz = _devTzOffset(opts);
   final diff = coreJsNumber(ms) - coreJsNumber(nowMs);
   if (!diff.isFinite) {
@@ -934,11 +999,13 @@ Map<String, dynamic> devRelativeTime(Object? ms, Object? nowMs, [Object? opts]) 
     };
   }
   final a = DateTime.fromMillisecondsSinceEpoch(
-      (coreJsNumber(ms) + tz * 60000).toInt(),
-      isUtc: true);
+    (coreJsNumber(ms) + tz * 60000).toInt(),
+    isUtc: true,
+  );
   final b = DateTime.fromMillisecondsSinceEpoch(
-      (coreJsNumber(nowMs) + tz * 60000).toInt(),
-      isUtc: true);
+    (coreJsNumber(nowMs) + tz * 60000).toInt(),
+    isUtc: true,
+  );
   // ⚠️ **先分出「较早 / 较晚」再算整月差**（两个方向必须对称）。
   final aFirst = a.millisecondsSinceEpoch <= b.millisecondsSinceEpoch;
   final earlier = aFirst ? a : b;
@@ -1077,8 +1144,12 @@ Map<String, dynamic> devCronParse(Object? expr) {
 }
 
 /// 下次 N 次运行时间（毫秒时间戳数组）。
-Map<String, dynamic> devCronNext(Object? expr, Object? fromMs, Object? n,
-    [Object? opts]) {
+Map<String, dynamic> devCronNext(
+  Object? expr,
+  Object? fromMs,
+  Object? n, [
+  Object? opts,
+]) {
   final p = devCronParse(expr);
   if (p['ok'] != true) {
     return <String, dynamic>{
@@ -1127,10 +1198,17 @@ Map<String, dynamic> devCronNext(Object? expr, Object? fromMs, Object? n,
   final startDay = (wallMin / 86400000).floor() * 86400000;
   for (var d = 0; d < devCronMaxDays && times.length < want; d++) {
     final dayBase = startDay + d * 86400000;
-    final dd = DateTime.fromMillisecondsSinceEpoch(dayBase.toInt(), isUtc: true);
+    final dd = DateTime.fromMillisecondsSinceEpoch(
+      dayBase.toInt(),
+      isUtc: true,
+    );
     if (!monthSet.containsKey(dd.month)) continue;
-    final domOk = p['domRestricted'] == true ? domSet.containsKey(dd.day) : true;
-    final dowOk = p['dowRestricted'] == true ? dowSet.containsKey(dd.weekday % 7) : true;
+    final domOk = p['domRestricted'] == true
+        ? domSet.containsKey(dd.day)
+        : true;
+    final dowOk = p['dowRestricted'] == true
+        ? dowSet.containsKey(dd.weekday % 7)
+        : true;
     // ⚠️ 标准 cron 语义：两者**都**被限定 → 取「或」。
     final dayOk = (p['domRestricted'] == true && p['dowRestricted'] == true)
         ? (domOk || dowOk)
@@ -1241,29 +1319,28 @@ List<int> devHslToRgb(Object? h, Object? s, Object? l) {
 Map<String, dynamic> devColorParse(Object? input) {
   final s = (input == null ? '' : input.toString()).trim();
   Map<String, dynamic> fail() => <String, dynamic>{
-        'ok': false,
-        'err': devColorErr,
-        'hex': '',
-        'rgb': null,
-        'hsl': null,
-      };
+    'ok': false,
+    'err': devColorErr,
+    'hex': '',
+    'rgb': null,
+    'hsl': null,
+  };
 
   if (s.isEmpty) return fail();
   String? hex;
   final h = RegExp(r'^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$').firstMatch(s);
   if (h != null) {
     final t = h.group(1)!;
-    hex = t.length == 3
-        ? '#${t[0]}${t[0]}${t[1]}${t[1]}${t[2]}${t[2]}'
-        : '#$t';
+    hex = t.length == 3 ? '#${t[0]}${t[0]}${t[1]}${t[1]}${t[2]}${t[2]}' : '#$t';
   } else {
-    final rgb = RegExp(r'^rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$',
-            caseSensitive: false)
-        .firstMatch(s);
+    final rgb = RegExp(
+      r'^rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$',
+      caseSensitive: false,
+    ).firstMatch(s);
     final hsl = RegExp(
-            r'^hsl\s*\(\s*(-?\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)$',
-            caseSensitive: false)
-        .firstMatch(s);
+      r'^hsl\s*\(\s*(-?\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)$',
+      caseSensitive: false,
+    ).firstMatch(s);
     if (rgb != null) {
       final r = int.parse(rgb.group(1)!);
       final g = int.parse(rgb.group(2)!);
@@ -1340,12 +1417,10 @@ const String devHashErr = 'E_HASH_ALG';
 const String _hexLower = '0123456789abcdef';
 
 /// 32 位循环左移。
-int _devRotl32(int x, int n) =>
-    ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF;
+int _devRotl32(int x, int n) => ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF;
 
 /// 32 位循环右移。
-int _devRotr32(int x, int n) =>
-    ((x >> n) | (x << (32 - n))) & 0xFFFFFFFF;
+int _devRotr32(int x, int n) => ((x >> n) | (x << (32 - n))) & 0xFFFFFFFF;
 
 /// 字节数组 → 小写十六进制。
 String devBytesToHex(List<int> bytes) {
@@ -1480,8 +1555,10 @@ List<int> devMd5Bytes(List<int> input) {
     final m = <int>[];
     for (var i = 0; i < 16; i++) {
       final j = off + i * 4;
-      m.add((msg[j] | (msg[j + 1] << 8) | (msg[j + 2] << 16) | (msg[j + 3] << 24)) &
-          0xFFFFFFFF);
+      m.add(
+        (msg[j] | (msg[j + 1] << 8) | (msg[j + 2] << 16) | (msg[j + 3] << 24)) &
+            0xFFFFFFFF,
+      );
     }
     var a = a0;
     var b = b0;
@@ -1529,8 +1606,10 @@ List<int> devSha1Bytes(List<int> input) {
     final w = <int>[];
     for (var i = 0; i < 16; i++) {
       final j = off + i * 4;
-      w.add(((msg[j] << 24) | (msg[j + 1] << 16) | (msg[j + 2] << 8) | msg[j + 3]) &
-          0xFFFFFFFF);
+      w.add(
+        ((msg[j] << 24) | (msg[j + 1] << 16) | (msg[j + 2] << 8) | msg[j + 3]) &
+            0xFFFFFFFF,
+      );
     }
     for (var i = 16; i < 80; i++) {
       w.add(_devRotl32(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1));
@@ -1583,14 +1662,17 @@ List<int> devSha256Bytes(List<int> input) {
     final w = <int>[];
     for (var i = 0; i < 16; i++) {
       final j = off + i * 4;
-      w.add(((msg[j] << 24) | (msg[j + 1] << 16) | (msg[j + 2] << 8) | msg[j + 3]) &
-          0xFFFFFFFF);
+      w.add(
+        ((msg[j] << 24) | (msg[j + 1] << 16) | (msg[j + 2] << 8) | msg[j + 3]) &
+            0xFFFFFFFF,
+      );
     }
     for (var i = 16; i < 64; i++) {
       final x = w[i - 15];
       final y = w[i - 2];
       final s0 = (_devRotr32(x, 7) ^ _devRotr32(x, 18) ^ (x >> 3)) & 0xFFFFFFFF;
-      final s1 = (_devRotr32(y, 17) ^ _devRotr32(y, 19) ^ (y >> 10)) & 0xFFFFFFFF;
+      final s1 =
+          (_devRotr32(y, 17) ^ _devRotr32(y, 19) ^ (y >> 10)) & 0xFFFFFFFF;
       w.add((s1 + w[i - 7] + s0 + w[i - 16]) & 0xFFFFFFFF);
     }
     var a = h[0];
@@ -1602,10 +1684,14 @@ List<int> devSha256Bytes(List<int> input) {
     var g = h[6];
     var hh = h[7];
     for (var i = 0; i < 64; i++) {
-      final s1 = (_devRotr32(e, 6) ^ _devRotr32(e, 11) ^ _devRotr32(e, 25)) & 0xFFFFFFFF;
+      final s1 =
+          (_devRotr32(e, 6) ^ _devRotr32(e, 11) ^ _devRotr32(e, 25)) &
+          0xFFFFFFFF;
       final ch = ((e & f) ^ (~e & g)) & 0xFFFFFFFF;
       final t1 = (hh + s1 + ch + _sha256K[i] + w[i]) & 0xFFFFFFFF;
-      final s0 = (_devRotr32(a, 2) ^ _devRotr32(a, 13) ^ _devRotr32(a, 22)) & 0xFFFFFFFF;
+      final s0 =
+          (_devRotr32(a, 2) ^ _devRotr32(a, 13) ^ _devRotr32(a, 22)) &
+          0xFFFFFFFF;
       final mj = ((a & b) ^ (a & c) ^ (b & c)) & 0xFFFFFFFF;
       final t2 = (s0 + mj) & 0xFFFFFFFF;
       hh = g;
@@ -1682,7 +1768,11 @@ Map<String, dynamic> devUuidV4(Object? bytes) {
   }
   final b = <int>[];
   for (final raw in bytes) {
-    if (raw is! num || !raw.isFinite || raw.floor() != raw || raw < 0 || raw > 255) {
+    if (raw is! num ||
+        !raw.isFinite ||
+        raw.floor() != raw ||
+        raw < 0 ||
+        raw > 255) {
       return <String, dynamic>{'ok': false, 'err': devUuidErr, 'uuid': ''};
     }
     b.add(raw.toInt());
@@ -1692,7 +1782,8 @@ Map<String, dynamic> devUuidV4(Object? bytes) {
   final hex = devBytesToHex(b);
   return <String, dynamic>{
     'ok': true,
-    'uuid': '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+    'uuid':
+        '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20, 32)}',
     'version': 4,
     'variant': '10',
@@ -1829,12 +1920,20 @@ String? _devRadixFormat(List<int> digits, int base) {
 Map<String, dynamic> devRadixConvert(Object? text, Object? fromBase) {
   final base = coreJsNumber(fromBase);
   if (!devRadixBases.contains(base.toInt())) {
-    return <String, dynamic>{'ok': false, 'err': devRadixErr, 'list': <dynamic>[]};
+    return <String, dynamic>{
+      'ok': false,
+      'err': devRadixErr,
+      'list': <dynamic>[],
+    };
   }
   final b = base.toInt();
   final parsed = _devRadixParse(text?.toString() ?? '', b);
   if (parsed == null) {
-    return <String, dynamic>{'ok': false, 'err': devRadixErr, 'list': <dynamic>[]};
+    return <String, dynamic>{
+      'ok': false,
+      'err': devRadixErr,
+      'list': <dynamic>[],
+    };
   }
   final digits = (parsed['digits']! as List).cast<int>();
   final neg = parsed['neg']! as bool;
@@ -1844,7 +1943,11 @@ Map<String, dynamic> devRadixConvert(Object? text, Object? fromBase) {
     final target = devRadixBases[i];
     final s = _devRadixFormat(digits, target);
     if (s == null) {
-      return <String, dynamic>{'ok': false, 'err': devRadixErr, 'list': <dynamic>[]};
+      return <String, dynamic>{
+        'ok': false,
+        'err': devRadixErr,
+        'list': <dynamic>[],
+      };
     }
     list.add(<String, dynamic>{
       'base': target,
@@ -1862,7 +1965,11 @@ Map<String, dynamic> devRadixConvert(Object? text, Object? fromBase) {
 }
 
 /// 进制转换（只取一个目标进制）。
-Map<String, dynamic> devRadixConvertTo(Object? text, Object? fromBase, Object? toBase) {
+Map<String, dynamic> devRadixConvertTo(
+  Object? text,
+  Object? fromBase,
+  Object? toBase,
+) {
   final r = devRadixConvert(text, fromBase);
   if (r['ok'] != true) {
     return <String, dynamic>{'ok': false, 'err': devRadixErr, 'value': ''};
@@ -2074,7 +2181,8 @@ Map<String, dynamic> devHalfToFull(Object? text) {
 /// 去重 + 排序（**按行**）。
 Map<String, dynamic> devDedupeSort(Object? text, [Object? opts]) {
   final o = opts is Map ? opts : null;
-  final ignoreCase = o == null || !o.containsKey('ignoreCase') || o['ignoreCase'] == true;
+  final ignoreCase =
+      o == null || !o.containsKey('ignoreCase') || o['ignoreCase'] == true;
   final doTrim = o == null || !o.containsKey('trim') || o['trim'] == true;
   final s = text?.toString() ?? '';
   if (s.length > devTextMaxInput) {

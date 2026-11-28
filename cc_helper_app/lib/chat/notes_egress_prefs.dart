@@ -48,7 +48,8 @@ class PrefsNotesEgressConsentStore extends NotesEgressConsentStore {
   }
 
   @override
-  Future<bool> isExplained(String fingerprint) async => _read().contains(fingerprint);
+  Future<bool> isExplained(String fingerprint) async =>
+      _read().contains(fingerprint);
 
   @override
   Future<void> markExplained(String fingerprint) async {
@@ -70,7 +71,9 @@ class PrefsNotesEgressConsentStore extends NotesEgressConsentStore {
 }
 
 /// 笔记出网「已说明」存储（**应用级单例**；懒加载偏好层）。
-final notesEgressStoreProvider = FutureProvider<NotesEgressConsentStore>((ref) async {
+final notesEgressStoreProvider = FutureProvider<NotesEgressConsentStore>((
+  ref,
+) async {
   final prefs = await ref.watch(settingsPrefsProvider.future);
   return PrefsNotesEgressConsentStore(prefs);
 });

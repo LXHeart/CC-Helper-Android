@@ -148,6 +148,10 @@ class FileKeyStore extends KeyStore {
 
 /// 密钥实现 Provider（**批 3 接入真实文件实现**；覆盖 `ai/key_store.dart` 的
 /// 默认「未配置」实现）。
-final Provider<FileKeyStore> fileKeyStoreProvider = Provider<FileKeyStore>((Ref ref) {
-  return FileKeyStore(rawStore: ref.read(storageSessionProvider).service.rawStore);
+final Provider<FileKeyStore> fileKeyStoreProvider = Provider<FileKeyStore>((
+  Ref ref,
+) {
+  return FileKeyStore(
+    rawStore: ref.read(storageSessionProvider).service.rawStore,
+  );
 });

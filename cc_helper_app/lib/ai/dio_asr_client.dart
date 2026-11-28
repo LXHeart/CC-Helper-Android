@@ -38,6 +38,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import 'asr_client.dart';
+
 /// ASR 服务商基址（国内域名；ai.js 实测口径 + C-2 冻结契约）。
 const String kAsrBaseUrl = 'https://api.minimaxi.com/v1';
 
@@ -141,7 +142,8 @@ class DioAsrClient implements AsrClient {
           receiveTimeout: receiveTimeout,
           sendTimeout: receiveTimeout,
           // 非 2xx → 抛 DioException（走 [mapAsrDioError] 的 HTTP 码通道）。
-          validateStatus: (status) => status != null && status >= 200 && status < 300,
+          validateStatus: (status) =>
+              status != null && status >= 200 && status < 300,
         ),
       );
       return parseAsrResponse(response.data);

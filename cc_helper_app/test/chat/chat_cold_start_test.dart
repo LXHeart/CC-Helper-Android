@@ -48,7 +48,10 @@ class _FakeHistorySource implements ChatHistorySource {
     calls += 1;
     if (beforeId == null) {
       final start = entries.length > pageSize ? entries.length - pageSize : 0;
-      return ChatHistoryPage(entries: entries.sublist(start), hasMore: start > 0);
+      return ChatHistoryPage(
+        entries: entries.sublist(start),
+        hasMore: start > 0,
+      );
     }
     var index = -1;
     for (var i = 0; i < entries.length; i++) {
@@ -59,7 +62,10 @@ class _FakeHistorySource implements ChatHistorySource {
     }
     if (index < 0) return ChatHistoryPage.empty;
     final start = (index - pageSize) < 0 ? 0 : index - pageSize;
-    return ChatHistoryPage(entries: entries.sublist(start, index), hasMore: start > 0);
+    return ChatHistoryPage(
+      entries: entries.sublist(start, index),
+      hasMore: start > 0,
+    );
   }
 }
 
@@ -94,7 +100,9 @@ void main() {
     );
     await _settle(tester);
 
-    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
     final position = scrollable.position;
     expect(
       position.maxScrollExtent - position.pixels,
@@ -132,7 +140,9 @@ void main() {
     );
     await _settle(tester);
 
-    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
     final position = scrollable.position;
     expect(position.pixels, position.maxScrollExtent);
     expect(find.text('唯一一条'), findsOneWidget);

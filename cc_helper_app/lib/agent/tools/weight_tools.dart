@@ -18,7 +18,12 @@
 //     （无「超重/肥胖/危险」类评价标签，B5.7 / TOOL-AC-18）。
 // ============================================================================
 
+import '../../core_logic/weight/weight.dart'
+    show weightDelta, weightMa7, weightNormalizeInput;
+import '../../core_logic/weight/weight_settings_rules.dart'
+    show weightValidateHeightCm, weightValidateTargetKg;
 import '../card_helpers.dart';
+import '../tool_executor.dart' show originArgsOf;
 import '../data_repositories.dart';
 import '../date_utils.dart';
 import '../domain_models.dart';
@@ -35,18 +40,26 @@ const int kMaxWeightGrams = 500000;
 /// 体重精度（克；0.1 kg）。
 const int kWeightPrecisionGrams = 100;
 
-/// 身高合法区间（厘米；整数闭区间 50–250）。
-const int kMinHeightCm = 50;
-
-/// 身高合法区间（厘米；整数闭区间 50–250）。
-const int kMaxHeightCm = 250;
-
 /// 单位 → 克 的换算系数。
 const Map<String, double> kWeightUnitFactors = <String, double>{
   'kg': 1000,
   'jin': 500,
   'lb': 453.59237,
 };
+
+/// 数值 + 单位 → 归一化整数克（**复用 core_logic 权威换算**，B02-4）。
+///
+/// 走 L1 的 [weightNormalizeInput]（与金样本同源）：
+///   · 斤 / 磅按 B1.3 换算**取到克**（148 磅 → 67132 g，不再是旧实现的
+///     「一律四舍五入到 0.1kg」→ 67100 g）；
+///   · 「四舍五入到 0.1kg」**只在输入超过 1 位小数时**发生（B1.5），
+///     且以 `rounded` 标记回传给披露行；
+///   · 落库克数超 10.0–500.0 kg 区间 → `ok:false`（RANGE）。
+/// 返回 null = 单位不在 kg/jin/lb 内（调用方此前已校验单位，防御性分支）。
+Map<String, dynamic>? normalizeWeightGrams(double value, String unit) {
+  if (!kWeightUnitFactors.containsKey(unit)) return null;
+  return weightNormalizeInput(_trimNumber(value), unit);
+}
 
 /// 单位的中文标签。
 String weightUnitLabel(String unit) {
@@ -73,13 +86,13 @@ class WeightTools {
 
   /// 全部体重工具。
   List<ToolSpec> specs() => const <ToolSpec>[
-        WeightAddTool(),
-        WeightQueryTool(),
-        WeightUpdateTool(),
-        WeightDeleteTool(),
-        WeightStatsTool(),
-        WeightSettingsTool(),
-      ];
+    WeightAddTool(),
+    WeightQueryTool(),
+    WeightUpdateTool(),
+    WeightDeleteTool(),
+    WeightStatsTool(),
+    WeightSettingsTool(),
+  ];
 }
 
 /// 体重工具基类（共用目标定位）。
@@ -94,10 +107,13 @@ abstract class _WeightTool extends ToolSpec {
   }) : super(module: CardModule.weight);
 
   /// 定位目标记录：0 → 失败；1 → 返回；多个 → 多候选卡。
+  /// ⚠️ 候选行 payload 携带**发起工具来源**（`originToolId` + 剥离目标字段后的
+  ///   `originArgs`），候选卡「确定」按原工具重放（B05-1/C03-1）。
   Future<(WeightEntry?, ToolResult?)> resolveTarget(
     WeightRepository repo,
     Map<String, Object> args,
   ) async {
+    final toolId = this.id;
     final id = asString(args['id']);
     if (id != null && id.isNotEmpty) {
       final record = await repo.find(id);
@@ -110,12 +126,18 @@ abstract class _WeightTool extends ToolSpec {
       if (sameDay.isEmpty) return (null, _notFound(dateKey));
       if (sameDay.length == 1) return (sameDay.first, null);
       final rows = sameDay
-          .map((entry) => CardRow(
-                title: '${(entry.grams / 1000).toStringAsFixed(1)} 公斤',
-                tag: entry.dateKey,
-                value: entry.note.isEmpty ? '无备注' : entry.note,
-                payload: <String, Object>{'id': entry.id},
-              ))
+          .map(
+            (entry) => CardRow(
+              title: '${(entry.grams / 1000).toStringAsFixed(1)} 公斤',
+              tag: entry.dateKey,
+              value: entry.note.isEmpty ? '无备注' : entry.note,
+              payload: <String, Object>{
+                'id': entry.id,
+                'originToolId': toolId,
+                'originArgs': originArgsOf(args),
+              },
+            ),
+          )
           .toList();
       return (
         null,
@@ -137,42 +159,43 @@ abstract class _WeightTool extends ToolSpec {
 
   /// 没找到。
   ToolResult _notFound(String what) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.weight,
-          summary: '没找到要找的那条体重记录',
-          reason: '没找到「$what」相关的记录，说个日期再试一次。',
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.weight,
+      summary: '没找到要找的那条体重记录',
+      reason: '没找到「$what」相关的记录，说个日期再试一次。',
+    ),
+  );
 
   /// 缺目标。
   ToolResult _needTarget() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.weight,
-          summary: '要处理哪一条体重记录？',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'target',
-          question: '要处理哪一条体重记录？说一下日期就行。',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.weight,
+      summary: '要处理哪一条体重记录？',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(
+      field: 'target',
+      question: '要处理哪一条体重记录？说一下日期就行。',
+    ),
+  );
 }
 
 /// `weight.add` —— 记一次（TOOL-AC-14/15/16）。
 class WeightAddTool extends _WeightTool {
   /// 构造工具。
   const WeightAddTool()
-      : super(
-          id: 'weight.add',
-          description: '记一次体重。数值必填（公斤 / 斤 / 磅）；没说单位就按设置里的'
-              '显示单位记，并在卡片写明。日期默认今天，不接受未来日期。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'weight.add',
+        description:
+            '记一次体重。数值必填（公斤 / 斤 / 磅）；没说单位就按设置里的'
+            '显示单位记，并在卡片写明。日期默认今天，不接受未来日期。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -183,7 +206,10 @@ class WeightAddTool extends _WeightTool {
         'enum': <String>['kg', 'jin', 'lb'],
         'description': '单位：kg 公斤 / jin 斤 / lb 磅；没说就别填。',
       },
-      'date': <String, Object>{'type': 'string', 'description': '日期 YYYY-MM-DD，默认今天。'},
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '日期 YYYY-MM-DD，默认今天。',
+      },
       'note': <String, Object>{'type': 'string', 'description': '备注。'},
     },
     'required': <String>['value'],
@@ -199,8 +225,11 @@ class WeightAddTool extends _WeightTool {
 
     // 参数别名：`value`（模型口径）/ `rawValue`（规则兜底口径，带原单位）/
     // `valueKg`（规则兜底已换算成公斤）。
-    final rawValue = asDouble(args['value'] ?? args['rawValue'] ?? args['valueKg']);
-    final rawIsKgOnly = args['value'] == null &&
+    final rawValue = asDouble(
+      args['value'] ?? args['rawValue'] ?? args['valueKg'],
+    );
+    final rawIsKgOnly =
+        args['value'] == null &&
         args['rawValue'] == null &&
         args['valueKg'] != null;
     if (rawValue == null) {
@@ -225,16 +254,22 @@ class WeightAddTool extends _WeightTool {
     final unit = rawIsKgOnly
         ? 'kg'
         : unitArg != null && kWeightUnitFactors.containsKey(unitArg)
-            ? unitArg
-            : profile.unit;
+        ? unitArg
+        : profile.unit;
     final usedSettingUnit =
-        !rawIsKgOnly && (unitArg == null || !kWeightUnitFactors.containsKey(unitArg));
+        !rawIsKgOnly &&
+        (unitArg == null || !kWeightUnitFactors.containsKey(unitArg));
 
-    final factor = kWeightUnitFactors[unit]!;
-    final gramsExact = rawValue * factor;
-    final grams = (gramsExact / kWeightPrecisionGrams).round() * kWeightPrecisionGrams;
-    final rounded = grams != gramsExact.round();
-    if (grams < kMinWeightGrams || grams > kMaxWeightGrams) {
+    // ⚠️ B02-4：换算与取整**复用 core_logic 权威实现**（weightNormalizeInput）：
+    //   斤/磅取到克；「四舍五入到 0.1kg」只在输入超 1 位小数时发生并披露。
+    final normalized = normalizeWeightGrams(rawValue, unit);
+    final grams = normalized?['grams'] as int?;
+    final rounded = normalized?['rounded'] == true;
+    if (normalized == null ||
+        normalized['ok'] != true ||
+        grams == null ||
+        grams < kMinWeightGrams ||
+        grams > kMaxWeightGrams) {
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -286,23 +321,30 @@ class WeightAddTool extends _WeightTool {
     final kg = entry.grams / 1000;
     final disclosures = <CardDisclosure>[];
     if (unit != 'kg') {
-      disclosures.add(CardDisclosure(
-        text: '听到 ${_trimNumber(rawValue)} ${weightUnitLabel(unit)}'
-            ' → 记为 ${kg.toStringAsFixed(1)} 公斤',
-        tone: 'hint',
-      ));
+      disclosures.add(
+        CardDisclosure(
+          text:
+              '听到 ${_trimNumber(rawValue)} ${weightUnitLabel(unit)}'
+              ' → 记为 ${kg.toStringAsFixed(1)} 公斤',
+          tone: 'hint',
+        ),
+      );
     }
     if (usedSettingUnit) {
-      disclosures.add(CardDisclosure(
-        text: '这次按设置的显示单位「${weightUnitLabel(profile.unit)}」理解。',
-        tone: 'hint',
-      ));
+      disclosures.add(
+        CardDisclosure(
+          text: '这次按设置的显示单位「${weightUnitLabel(profile.unit)}」理解。',
+          tone: 'hint',
+        ),
+      );
     }
     if (rounded) {
-      disclosures.add(CardDisclosure(
-        text: '按 0.1 公斤的精度四舍五入成了 ${kg.toStringAsFixed(1)} 公斤。',
-        tone: 'hint',
-      ));
+      disclosures.add(
+        CardDisclosure(
+          text: '按 0.1 公斤的精度四舍五入成了 ${kg.toStringAsFixed(1)} 公斤。',
+          tone: 'hint',
+        ),
+      );
     }
     return ToolResult(
       status: ToolStatus.ok,
@@ -336,10 +378,7 @@ class WeightAddTool extends _WeightTool {
 
   @override
   String businessKey(Map<String, Object> args) {
-    final factor = kWeightUnitFactors[asString(args['unit']) ?? 'kg']!;
-    final grams = (((asDouble(args['value']) ?? 0) * factor) / kWeightPrecisionGrams)
-        .round() *
-        kWeightPrecisionGrams;
+    final grams = _gramsOf(args) ?? 0;
     return fingerprint(<String, Object?>{
       'date': asString(args['date']) ?? '',
       'grams': grams,
@@ -359,12 +398,14 @@ class WeightAddTool extends _WeightTool {
     return aGrams != null && aGrams == bGrams;
   }
 
-  /// 参数 → 克。
+  /// 参数 → 克（与 execute 同走 core_logic 权威归一化，B02-4）。
   int? _gramsOf(Map<String, Object> args) {
-    final factor = kWeightUnitFactors[asString(args['unit']) ?? 'kg']!;
     final value = asDouble(args['value']);
     if (value == null) return null;
-    return ((value * factor) / kWeightPrecisionGrams).round() * kWeightPrecisionGrams;
+    final unit = asString(args['unit']) ?? 'kg';
+    final normalized = normalizeWeightGrams(value, unit);
+    if (normalized == null || normalized['ok'] != true) return null;
+    return normalized['grams'] as int?;
   }
 }
 
@@ -372,18 +413,27 @@ class WeightAddTool extends _WeightTool {
 class WeightQueryTool extends _WeightTool {
   /// 构造工具。
   const WeightQueryTool()
-      : super(
-          id: 'weight.query',
-          description: '查体重记录。最新一条 / 某一天 / 一段时间都可以。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'weight.query',
+        description: '查体重记录。最新一条 / 某一天 / 一段时间都可以。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'date': <String, Object>{'type': 'string', 'description': '某一天 YYYY-MM-DD。'},
-      'fromDate': <String, Object>{'type': 'string', 'description': '区间起 YYYY-MM-DD。'},
-      'toDate': <String, Object>{'type': 'string', 'description': '区间止 YYYY-MM-DD。'},
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '某一天 YYYY-MM-DD。',
+      },
+      'fromDate': <String, Object>{
+        'type': 'string',
+        'description': '区间起 YYYY-MM-DD。',
+      },
+      'toDate': <String, Object>{
+        'type': 'string',
+        'description': '区间止 YYYY-MM-DD。',
+      },
       'latest': <String, Object>{
         'type': 'boolean',
         'description': '只要最新一条（不传日期时默认查最新）。',
@@ -429,12 +479,16 @@ class WeightQueryTool extends _WeightTool {
           field('日期', latest.dateKey),
         ],
         rows: records
-            .map((entry) => CardRow(
-                  title: '${(entry.grams / 1000).toStringAsFixed(1)} 公斤',
-                  tag: entry.dateKey,
-                  value: entry.note.isEmpty ? '无备注' : entry.note,
-                  payload: <String, Object>{'id': entry.id},
-                ))
+            .map(
+              (entry) => CardRow(
+                title: '${(entry.grams / 1000).toStringAsFixed(1)} 公斤',
+                tag: entry.dateKey,
+                value: entry.note.isEmpty ? '无备注' : entry.note,
+                // ⚠️ 查询卡（CardKind.query）不参与候选重放（无 candidates_confirm
+                //   动作、点行只置选中态）→ 只带 id，无需 originToolId/originArgs。
+                payload: <String, Object>{'id': entry.id},
+              ),
+            )
             .toList(),
       ),
       data: <String, Object>{
@@ -451,19 +505,23 @@ class WeightQueryTool extends _WeightTool {
 class WeightUpdateTool extends _WeightTool {
   /// 构造工具。
   const WeightUpdateTool()
-      : super(
-          id: 'weight.update',
-          description: '修改一条体重记录（数值 / 日期 / 备注）。'
-              '编辑时沿用这条记录自己的单位。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'weight.update',
+        description:
+            '修改一条体重记录（数值 / 日期 / 备注）。'
+            '编辑时沿用这条记录自己的单位。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'id': <String, Object>{'type': 'string', 'description': '目标记录 id。'},
-      'date': <String, Object>{'type': 'string', 'description': '目标日期 YYYY-MM-DD。'},
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '目标日期 YYYY-MM-DD。',
+      },
       'value': <String, Object>{'type': 'number', 'description': '新数值。'},
       'unit': <String, Object>{
         'type': 'string',
@@ -499,9 +557,15 @@ class WeightUpdateTool extends _WeightTool {
         : record.unit;
     final value = asDouble(args['value']);
     if (value != null) {
-      final grams = ((value * kWeightUnitFactors[unit]!) / kWeightPrecisionGrams).round() *
-          kWeightPrecisionGrams;
-      if (grams < kMinWeightGrams || grams > kMaxWeightGrams) {
+      // ⚠️ B02-4：与 weight.add 同走 core_logic 权威归一化（斤/磅取到克，
+      //   仅输入超 1 位小数才四舍五入到 0.1kg）。
+      final normalized = normalizeWeightGrams(value, unit);
+      final grams = normalized?['grams'] as int?;
+      if (normalized == null ||
+          normalized['ok'] != true ||
+          grams == null ||
+          grams < kMinWeightGrams ||
+          grams > kMaxWeightGrams) {
         return ToolResult(
           status: ToolStatus.failed,
           card: failureCard(
@@ -573,19 +637,22 @@ class WeightUpdateTool extends _WeightTool {
 class WeightDeleteTool extends _WeightTool {
   /// 构造工具。
   const WeightDeleteTool()
-      : super(
-          id: 'weight.delete',
-          description: '删除一条体重记录。没有回收站、不可撤销，必须先经用户确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-          needsConfirm: true,
-        );
+    : super(
+        id: 'weight.delete',
+        description: '删除一条体重记录。没有回收站、不可撤销，必须先经用户确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        needsConfirm: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'id': <String, Object>{'type': 'string', 'description': '目标记录 id。'},
-      'date': <String, Object>{'type': 'string', 'description': '目标日期 YYYY-MM-DD。'},
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '目标日期 YYYY-MM-DD。',
+      },
       // ⚠️ **D-B8-04**：**不再**暴露 `confirmed` —— 那是模型可自填的参数，
       //   模型自行传 true 就能绕过确认卡（设备实证：直删 milk2 / yogurt）。
       //   「用户已同意」的凭证是**确认单**（`ctx.confirmationId`，系统登记）。
@@ -613,7 +680,8 @@ class WeightDeleteTool extends _WeightTool {
     // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
     //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
     //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
-    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final confirmed =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     final kg = record.grams / 1000;
     if (!confirmed) {
       final confirmationId = 'weight.delete:${record.id}';
@@ -658,12 +726,13 @@ class WeightDeleteTool extends _WeightTool {
 class WeightStatsTool extends _WeightTool {
   /// 构造工具。
   const WeightStatsTool()
-      : super(
-          id: 'weight.stats',
-          description: '体重趋势统计：较上次的变化、最近 7 条平均、区间总变化、'
-              '记录次数。设了身高才会给 BMI（中性区间说明）。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'weight.stats',
+        description:
+            '体重趋势统计：较上次的变化、最近 7 条平均（按全部记录算，'
+            '不是 7 天）、区间总变化、记录次数。设了身高才会给 BMI（中性区间说明）。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -681,17 +750,21 @@ class WeightStatsTool extends _WeightTool {
     final services = ctx.requireServices();
     final window = asString(args['window']) ?? '30';
     final today = ctx.clock();
-    var fromDate = asString(args['fromDate']);
-    if (fromDate == null) {
-      if (window == 'all') {
-        fromDate = '0000-01-01';
-      } else {
-        final days = int.tryParse(window) ?? 30;
-        fromDate = formatIsoDate(addDays(today, -days + 1));
-      }
-    }
-    final records = await services.weight.list(fromDate: fromDate);
-    if (records.isEmpty) {
+    final days = window == 'all' ? null : (int.tryParse(window) ?? 30);
+    final fromDate =
+        asString(args['fromDate']) ??
+        (days == null ? null : formatIsoDate(addDays(today, -days + 1)));
+
+    // ⚠️ C05-2（PRD §6.8 B5.4）：**当前体重 / 较上次 / MA7 使用全部记录**
+    //   （MA7 = 最近 7 条记录，不是 7 天）；窗口只圈「区间总变化 / 记录次数」。
+    //   旧实现先按窗口过滤再 take(7) → 窗口内不足 7 条时与 L1 权威值不一致。
+    final allRecords = await services.weight.list();
+    final windowRecords = fromDate == null
+        ? allRecords
+        : allRecords
+              .where((entry) => entry.dateKey.compareTo(fromDate) >= 0)
+              .toList();
+    if (allRecords.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,
         card: CardPayload(
@@ -703,17 +776,26 @@ class WeightStatsTool extends _WeightTool {
         ),
       );
     }
-    final latest = records.first;
-    final previous = records.length > 1 ? records[1] : null;
-    final delta = previous == null ? null : latest.grams - previous.grams;
-    final recent = records.take(7).toList();
-    var sum = 0;
-    for (final entry in recent) {
-      sum += entry.grams;
-    }
-    final ma7 = sum / recent.length / 1000;
-    final oldest = records.last;
-    final totalChange = (latest.grams - oldest.grams) / 1000;
+    // 仓储 `list()` 已是「最新在前」权威序（日期倒序 → 同日创建倒序）。
+    // 喂给 L1 时给每行镜像一个 createdAt 序号还原时间正序，排序一律交给
+    // weightCanonicalOrder / weightDelta / weightMa7（不在工具层重写排序）。
+    final rows = <Map<String, dynamic>>[
+      for (var i = 0; i < allRecords.length; i++)
+        <String, dynamic>{
+          'id': allRecords[i].id,
+          'date': allRecords[i].dateKey,
+          'weightG': allRecords[i].grams,
+          'createdAt': allRecords.length - i,
+        },
+    ];
+    final latest = allRecords.first;
+    final delta = weightDelta(rows)?['grams'] as int?;
+    final ma7Grams = weightMa7(rows);
+    final ma7Count = allRecords.length < 7 ? allRecords.length : 7;
+    final oldest = windowRecords.isEmpty ? null : windowRecords.last;
+    final totalChange = oldest == null
+        ? null
+        : (latest.grams - oldest.grams) / 1000;
 
     final fields = <CardField>[
       numberField('最新', '${(latest.grams / 1000).toStringAsFixed(1)} 公斤'),
@@ -723,24 +805,35 @@ class WeightStatsTool extends _WeightTool {
           '较上次',
           '${delta >= 0 ? '+' : ''}${(delta / 1000).toStringAsFixed(1)} 公斤',
         ),
-      numberField('MA7（最近 ${recent.length} 条）', '${ma7.toStringAsFixed(1)} 公斤'),
-      numberField('区间总变化', '${totalChange >= 0 ? '+' : ''}${totalChange.toStringAsFixed(1)} 公斤'),
-      numberField('记录次数', '${records.length}'),
+      if (ma7Grams != null)
+        numberField(
+          'MA7（最近 $ma7Count 条）',
+          '${(ma7Grams / 1000).toStringAsFixed(1)} 公斤',
+        ),
+      if (totalChange != null)
+        numberField(
+          '区间总变化',
+          '${totalChange >= 0 ? '+' : ''}${totalChange.toStringAsFixed(1)} 公斤',
+        ),
+      numberField('记录次数', '${windowRecords.length}'),
     ];
 
     final profile = await services.weight.profile();
     final disclosures = <CardDisclosure>[];
     if (profile.heightCm == null) {
-      disclosures.add(const CardDisclosure(
-        text: '还没设身高，算不了 BMI；到设置里填上身高就能看到。',
-        tone: 'hint',
-      ));
+      disclosures.add(
+        const CardDisclosure(text: '还没设身高，算不了 BMI；到设置里填上身高就能看到。', tone: 'hint'),
+      );
     } else {
-      final bmi = (latest.grams / 1000) / ((profile.heightCm! / 100) * (profile.heightCm! / 100));
-      disclosures.add(CardDisclosure(
-        text: 'BMI ${bmi.toStringAsFixed(1)}（${bmiBand(bmi)}，只作数值区间说明）。',
-        tone: 'hint',
-      ));
+      final bmi =
+          (latest.grams / 1000) /
+          ((profile.heightCm! / 100) * (profile.heightCm! / 100));
+      disclosures.add(
+        CardDisclosure(
+          text: 'BMI ${bmi.toStringAsFixed(1)}（${bmiBand(bmi)}，只作数值区间说明）。',
+          tone: 'hint',
+        ),
+      );
     }
     return ToolResult(
       status: ToolStatus.ok,
@@ -756,9 +849,9 @@ class WeightStatsTool extends _WeightTool {
       data: <String, Object>{
         'module': 'weight',
         'window': window,
-        'count': records.length,
+        'count': windowRecords.length,
         'grams': latest.grams,
-        'ma7': ma7,
+        if (ma7Grams != null) 'ma7': ma7Grams / 1000,
       },
     );
   }
@@ -768,20 +861,30 @@ class WeightStatsTool extends _WeightTool {
 class WeightSettingsTool extends _WeightTool {
   /// 构造工具。
   const WeightSettingsTool()
-      : super(
-          id: 'weight.settings',
-          description: '查或改体重模块的设置（身高 / 目标体重 / 目标日期 / 显示单位）。'
-              '改之前会先报当前值。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'weight.settings',
+        description:
+            '查或改体重模块的设置（身高 / 目标体重 / 目标日期 / 显示单位）。'
+            '改之前会先报当前值。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'heightCm': <String, Object>{'type': 'number', 'description': '身高（厘米，50–250 整数）。'},
-      'targetWeightKg': <String, Object>{'type': 'number', 'description': '目标体重（公斤）。'},
-      'targetDate': <String, Object>{'type': 'string', 'description': '目标日期 YYYY-MM-DD。'},
+      'heightCm': <String, Object>{
+        'type': 'number',
+        'description': '身高（厘米，50–250 整数）。',
+      },
+      'targetWeightKg': <String, Object>{
+        'type': 'number',
+        'description': '目标体重（公斤，10.0–500.0）。',
+      },
+      'targetDate': <String, Object>{
+        'type': 'string',
+        'description': '目标日期 YYYY-MM-DD。',
+      },
       'unit': <String, Object>{
         'type': 'string',
         'enum': <String>['kg', 'jin', 'lb'],
@@ -795,34 +898,43 @@ class WeightSettingsTool extends _WeightTool {
     final services = ctx.requireServices();
     final profile = await services.weight.profile();
     var updated = profile;
-    final heightArg = asDouble(args['heightCm']);
+    final heightArg = args['heightCm'];
     if (heightArg != null) {
-      final rounded = heightArg.round();
-      if (rounded < kMinHeightCm || rounded > kMaxHeightCm || heightArg != rounded) {
+      // ⚠️ B07-2：身高 / 目标体重闭集校验走 core_logic 共享函数
+      //   （weight_settings_rules.dart），设置页输入框（S10-6 接线）复用同一
+      //   判据与文案 → 两入口同源同错。
+      final heightCheck = weightValidateHeightCm(heightArg);
+      if (heightCheck['ok'] != true) {
         return ToolResult(
           status: ToolStatus.failed,
           card: failureCard(
             module: CardModule.weight,
             summary: '设置没改上',
-            reason: '身高要是 50 到 250 之间的整数厘米。',
+            reason: heightCheck['error']! as String,
           ),
         );
       }
-      updated = updated.copyWith(heightCm: rounded.toDouble());
+      updated = updated.copyWith(
+        heightCm: (heightCheck['heightCm']! as int).toDouble(),
+      );
     }
-    final targetArg = asDouble(args['targetWeightKg']);
+    final targetArg = args['targetWeightKg'];
     if (targetArg != null) {
-      final grams = ((targetArg * 1000) / kWeightPrecisionGrams).round() * kWeightPrecisionGrams;
-      if (grams < kMinWeightGrams || grams > kMaxWeightGrams) {
+      final targetCheck = weightValidateTargetKg(targetArg);
+      if (targetCheck['ok'] != true) {
         return ToolResult(
           status: ToolStatus.failed,
           card: failureCard(
             module: CardModule.weight,
             summary: '设置没改上',
-            reason: '目标体重要在 10.0 到 500.0 公斤之间。',
+            reason: targetCheck['error']! as String,
           ),
         );
       }
+      // 存储口径保持 0.1kg 粒度（闭集校验已先拒绝越界值，边界不再滑过）。
+      final grams =
+          ((targetCheck['grams']! as int) / kWeightPrecisionGrams).round() *
+          kWeightPrecisionGrams;
       updated = updated.copyWith(targetWeightKg: grams / 1000);
     }
     final targetDateArg = asString(args['targetDate']);
@@ -845,11 +957,14 @@ class WeightSettingsTool extends _WeightTool {
       updated = updated.copyWith(unit: unitArg);
     }
 
-    final changed = heightArg != null ||
+    final changed =
+        heightArg != null ||
         targetArg != null ||
         (targetDateArg != null && targetDateArg.isNotEmpty) ||
         unitArg != null;
-    final saved = changed ? await services.weight.saveProfile(updated) : profile;
+    final saved = changed
+        ? await services.weight.saveProfile(updated)
+        : profile;
 
     return ToolResult(
       status: ToolStatus.ok,
@@ -862,7 +977,10 @@ class WeightSettingsTool extends _WeightTool {
         edited: changed,
         fields: <CardField>[
           field('显示单位', weightUnitLabel(saved.unit)),
-          field('身高', saved.heightCm == null ? '未设置' : '${saved.heightCm!.round()} 厘米'),
+          field(
+            '身高',
+            saved.heightCm == null ? '未设置' : '${saved.heightCm!.round()} 厘米',
+          ),
           field(
             '目标体重',
             saved.targetWeightKg == null

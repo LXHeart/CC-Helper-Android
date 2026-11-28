@@ -29,6 +29,8 @@ class ResultCard extends StatefulWidget {
     this.onAction,
     this.onSelectRow,
     this.selectedRowIndex,
+    this.disabledActionIds,
+    this.disabledHint,
   });
 
   /// 卡片 payload（唯一卡片模型）。
@@ -42,6 +44,19 @@ class ResultCard extends StatefulWidget {
 
   /// 当前选中的候选行（多候选卡）。
   final int? selectedRowIndex;
+
+  /// **置灰**的动作 id 集合（B08-3 · AD-032：超窗的「撤销完成」）。
+  ///
+  /// 置灰 = `--text-disabled` 文字 + 不可点（§7.3「置灰用 --text-disabled，
+  /// 不使用 opacity」）；不传 / 空集 = 全部动作可用。
+  final Set<String>? disabledActionIds;
+
+  /// 置灰动作的伴随提示行（如「已超时，可在数据中心编辑这条待办。」）。
+  final String? disabledHint;
+
+  /// 某动作是否处于置灰态。
+  bool isActionDisabled(CardAction action) =>
+      disabledActionIds != null && disabledActionIds!.contains(action.id);
 
   @override
   State<ResultCard> createState() => _ResultCardState();
@@ -64,7 +79,8 @@ class _ResultCardState extends State<ResultCard> {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         decoration: BoxDecoration(
           color: tokens.color('surface'),
-          borderRadius: BorderRadius.circular(22),
+          // ⚠️ **S01-5**：圆角走令牌（r-xl=22），不再裸数字。
+          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
           boxShadow: tokens.shadow('shadow-e1'),
           border: failed
               ? Border.all(color: tokens.color('line-danger'), width: 1)
@@ -107,10 +123,7 @@ class _ResultCardState extends State<ResultCard> {
               const SizedBox(height: 6),
               Text(
                 card.pageHint!,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: tokens.color('text-sub'),
-                ),
+                style: TextStyle(fontSize: 12, color: tokens.color('text-sub')),
               ),
             ],
             if (card.actions.isNotEmpty) ..._actions(context, tokens),
@@ -137,7 +150,12 @@ class _ResultCardState extends State<ResultCard> {
         ),
         const Spacer(),
         if (card.edited) ...<Widget>[
-          _pill(tokens, '已修改', tokens.color('hint'), tokens.color('surface-note')),
+          _pill(
+            tokens,
+            '已修改',
+            tokens.color('hint'),
+            tokens.color('surface-note'),
+          ),
           const SizedBox(width: 6),
         ],
         _statusPill(tokens),
@@ -150,16 +168,23 @@ class _ResultCardState extends State<ResultCard> {
     // ⚠️ **批 6 / client-notify-b6**：数字档的底色令牌名是 `accent-bg-<n>`，
     //   而 `planned` 档的既有令牌名是 `accent-planned-bg` → 这里分流取名
     //   （**不新增令牌**；`lib/tokens/**` 不在本批可写范围）。
-    final bgToken = accent == 'planned' ? 'accent-planned-bg' : 'accent-bg-$accent';
+    final bgToken = accent == 'planned'
+        ? 'accent-planned-bg'
+        : 'accent-bg-$accent';
     return Container(
       width: 20,
       height: 20,
       decoration: BoxDecoration(
         color: tokens.color(bgToken),
-        borderRadius: BorderRadius.circular(6),
+        // ⚠️ **S01-5**：卡头 6dp 不在圆角六档内 → 收敛到 r-xs（8）。
+        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
         border: Border.all(color: tokens.color('accent-$accent'), width: 1),
       ),
-      child: Icon(_moduleIcon(widget.card.module), size: 14, color: tokens.color('accent-$accent')),
+      child: Icon(
+        _moduleIcon(widget.card.module),
+        size: 14,
+        color: tokens.color('accent-$accent'),
+      ),
     );
   }
 
@@ -169,8 +194,14 @@ class _ResultCardState extends State<ResultCard> {
     final (Color fg, Color bg) = switch (card.status) {
       ToolStatus.ok => (tokens.color('ok'), tokens.color('ok-bg')),
       ToolStatus.failed => (tokens.color('danger'), tokens.color('danger-bg')),
-      ToolStatus.cancelled => (tokens.color('label-fg'), tokens.color('label-bg')),
-      ToolStatus.confirmPending => (tokens.color('warn'), tokens.color('warn-bg')),
+      ToolStatus.cancelled => (
+        tokens.color('label-fg'),
+        tokens.color('label-bg'),
+      ),
+      ToolStatus.confirmPending => (
+        tokens.color('warn'),
+        tokens.color('warn-bg'),
+      ),
       ToolStatus.needsInput => (tokens.color('warn'), tokens.color('warn-bg')),
       ToolStatus.candidates => (tokens.color('warn'), tokens.color('warn-bg')),
     };
@@ -183,7 +214,8 @@ class _ResultCardState extends State<ResultCard> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        // ⚠️ **S01-5**：圆角走令牌（r-pill=999）。
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
       child: Text(
         label,
@@ -193,17 +225,71 @@ class _ResultCardState extends State<ResultCard> {
   }
 
   /// 字段区（默认 ≤3 行 + 展开全部字段）。
+  ///
+  /// ⚠️ **S02-3**：今日简报卡走**专用路径**——四块默认全显、2×2 块阵
+  ///   （`--surface-2` 底、12dp 圆角与内边距，§2.4），**不走**通用
+  ///   「≤3 行 + 展开」折叠（否则每日首屏的体重块默认不可见）。
   List<Widget> _fields(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
+    if (card.module == CardModule.briefing) return _briefingBlocks(tokens);
     final shown = _expanded ? card.fields : card.fields.take(3).toList();
     final rest = card.fields.length - shown.length;
     return <Widget>[
       const SizedBox(height: 10),
       for (final item in shown) _fieldRow(tokens, item),
-      if (rest > 0)
-        _expandButton(context, tokens, '展开全部字段'),
+      if (rest > 0) _expandButton(context, tokens, '展开全部字段'),
       if (_expanded && card.fields.length > 3)
         _expandButton(context, tokens, '收起字段'),
+    ];
+  }
+
+  /// 今日简报的 2×2 块阵（§2.4；窄屏 / 大字号放不下时纵排）。
+  List<Widget> _briefingBlocks(AppTokenSet tokens) {
+    final fields = widget.card.fields;
+    return <Widget>[
+      const SizedBox(height: 10),
+      LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          const gap = 8.0;
+          // 两列的最小可用宽：低于 280dp（窄屏 / 系统最大字号）→ 纵排单列。
+          final twoColumns = constraints.maxWidth >= 280;
+          final blockWidth = twoColumns
+              ? (constraints.maxWidth - gap) / 2
+              : null;
+          Widget block(CardField item) => Container(
+            width: blockWidth,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: tokens.color('surface-2'),
+              // ⚠️ **S01-5**：12dp 圆角 = r-sm 令牌（§2.4）。
+              borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.color('text-sub'),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.value,
+                  style: TextStyle(fontSize: 14, color: tokens.color('text')),
+                ),
+              ],
+            ),
+          );
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: <Widget>[for (final item in fields) block(item)],
+          );
+        },
+      ),
     ];
   }
 
@@ -244,7 +330,8 @@ class _ResultCardState extends State<ResultCard> {
     return InkWell(
       key: const Key('card-expand-fields'),
       onTap: () => setState(() => _expanded = !_expanded),
-      borderRadius: BorderRadius.circular(8),
+      // ⚠️ **S01-5**：圆角走令牌（r-xs=8）。
+      borderRadius: BorderRadius.all(tokens.radius('r-xs')),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: Row(
@@ -315,13 +402,14 @@ class _ResultCardState extends State<ResultCard> {
     return InkWell(
       key: Key('card-row-$index'),
       onTap: () => widget.onSelectRow?.call(index),
-      borderRadius: BorderRadius.circular(12),
+      // ⚠️ **S01-5**：候选行圆角走令牌（r-sm=12）。
+      borderRadius: BorderRadius.all(tokens.radius('r-sm')),
       child: Container(
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? tokens.color('tag-bg') : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.all(tokens.radius('r-sm')),
         ),
         child: Row(
           children: <Widget>[
@@ -344,7 +432,10 @@ class _ResultCardState extends State<ResultCard> {
                       Flexible(
                         child: Text(
                           row.title,
-                          style: TextStyle(fontSize: 15, color: tokens.color('text')),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: tokens.color('text'),
+                          ),
                         ),
                       ),
                       if (row.tag != null) ...<Widget>[
@@ -356,7 +447,10 @@ class _ResultCardState extends State<ResultCard> {
                   if (row.desc != null)
                     Text(
                       row.desc!,
-                      style: TextStyle(fontSize: 13, color: tokens.color('text-sub')),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: tokens.color('text-sub'),
+                      ),
                     ),
                 ],
               ),
@@ -380,7 +474,8 @@ class _ResultCardState extends State<ResultCard> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: tokens.color('label-bg'),
-        borderRadius: BorderRadius.circular(999),
+        // ⚠️ **S01-5**：圆角走令牌（r-pill=999）。
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
       child: Text(
         label,
@@ -429,8 +524,16 @@ class _ResultCardState extends State<ResultCard> {
     final buttons = <Widget>[];
     for (final action in card.actions) {
       final destructive = action.destructive;
-      buttons.add(_actionButton(context, tokens, action, destructive, isConfirm));
+      buttons.add(
+        _actionButton(context, tokens, action, destructive, isConfirm),
+      );
     }
+    // ⚠️ **B08-3（AD-032）**：置灰动作的伴随提示行（如「已超时，可在数据中心
+    //   编辑。」）——超窗不只靠置灰表意，配文字说明去处（§7.5 状态不只颜色）。
+    final hasDisabled = card.actions.any(
+      (action) => widget.isActionDisabled(action),
+    );
+    final hint = widget.disabledHint;
     return <Widget>[
       const SizedBox(height: 8),
       Container(height: 1, color: tokens.color('line')),
@@ -441,10 +544,17 @@ class _ResultCardState extends State<ResultCard> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: buttons,
       ),
+      if (hasDisabled && hint != null) ...<Widget>[
+        const SizedBox(height: 4),
+        Text(hint, style: TextStyle(fontSize: 13, color: tokens.color('hint'))),
+      ],
     ];
   }
 
   /// 单个动作钮（钮宽随文字；高度即热区，≥44dp / 危险主钮 ≥50dp）。
+  ///
+  /// ⚠️ **B08-3**：置灰态 = `--text-disabled` 文字 + `--surface-sunken` 底 +
+  ///   不可点（§7.3 置灰不用 opacity；热区不缩水）。
   Widget _actionButton(
     BuildContext context,
     AppTokenSet tokens,
@@ -452,7 +562,12 @@ class _ResultCardState extends State<ResultCard> {
     bool destructive,
     bool isConfirm,
   ) {
-    final color = destructive ? tokens.color('danger') : tokens.color('primary-deep');
+    final disabled = widget.isActionDisabled(action);
+    final color = disabled
+        ? tokens.color('text-disabled')
+        : destructive
+        ? tokens.color('danger')
+        : tokens.color('primary-deep');
     final isDangerPrimary = isConfirm && destructive;
     // ⚠️ D00a：不用 `Center`（有界宽度下会撑满）→ 用 `Row(mainAxisSize:min)`
     //   收缩到文字宽，垂直居中交给 `crossAxisAlignment`（minHeight 保证热区）。
@@ -480,14 +595,17 @@ class _ResultCardState extends State<ResultCard> {
       // minWidth 96 只约束**热区下限**，不把钮撑满整行（D00a）。
       return InkWell(
         key: Key('card-action-${action.id}'),
-        onTap: () => widget.onAction?.call(action),
-        borderRadius: BorderRadius.circular(999),
+        onTap: disabled ? null : () => widget.onAction?.call(action),
+        // ⚠️ **S01-5**：圆角走令牌（r-pill=999）。
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
         child: Container(
           constraints: const BoxConstraints(minHeight: 50, minWidth: 96),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
-            color: tokens.color('surface'),
-            borderRadius: BorderRadius.circular(999),
+            color: disabled
+                ? tokens.color('surface-sunken')
+                : tokens.color('surface'),
+            borderRadius: BorderRadius.all(tokens.radius('r-pill')),
             border: Border.all(color: tokens.color('line-danger'), width: 1),
           ),
           child: child,
@@ -496,10 +614,15 @@ class _ResultCardState extends State<ResultCard> {
     }
     return InkWell(
       key: Key('card-action-${action.id}'),
-      onTap: () => widget.onAction?.call(action),
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
+      onTap: disabled ? null : () => widget.onAction?.call(action),
+      // ⚠️ **S01-5**：圆角走令牌（r-xs=8）。
+      borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: disabled ? tokens.color('surface-sunken') : null,
+          borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+        ),
         child: child,
       ),
     );

@@ -107,7 +107,11 @@ String _journalPayload(Map<String, Object> disk) {
     'createdAt': 1700000000000,
     'entries': <Map<String, dynamic>>[
       <String, dynamic>{'slot': 'main', 'present': true, 'value': disk[_lsKey]},
-      <String, dynamic>{'slot': 'prefs', 'present': true, 'value': disk[_prefsKey]},
+      <String, dynamic>{
+        'slot': 'prefs',
+        'present': true,
+        'value': disk[_prefsKey],
+      },
       <String, dynamic>{'slot': 'aiKey', 'present': false},
       <String, dynamic>{'slot': 'todo', 'present': false},
       <String, dynamic>{'slot': 'corrupted', 'present': false},
@@ -164,24 +168,22 @@ void _markSyncChannel(FakeRawStore store) {
 }
 
 /// 通道日志里的**异步**条目（`async:<key>`；照搬 wx 桩的 `calls.order`）。
-List<String> _asyncEntries(FakeRawStore store) => store.writeOrderLog
-    .where((String e) => e.startsWith('async:'))
-    .toList();
+List<String> _asyncEntries(FakeRawStore store) =>
+    store.writeOrderLog.where((String e) => e.startsWith('async:')).toList();
 
 /// 通道日志里的**同步**条目（`sync:<key>`；照搬 wx 桩的 `calls.syncWrites`）。
-List<String> _syncEntries(FakeRawStore store) => store.writeOrderLog
-    .where((String e) => e.startsWith('sync:'))
-    .toList();
+List<String> _syncEntries(FakeRawStore store) =>
+    store.writeOrderLog.where((String e) => e.startsWith('sync:')).toList();
 
 /// 异步通道写过的**键名**（去掉 `async:` 前缀；照搬 wx 桩的 `calls.writes`）。
-List<String> _asyncWriteKeys(FakeRawStore store) => _asyncEntries(store)
-    .map((String e) => e.substring('async:'.length))
-    .toList();
+List<String> _asyncWriteKeys(FakeRawStore store) =>
+    _asyncEntries(store)
+        .map((String e) => e.substring('async:'.length))
+        .toList();
 
 /// 同步通道写过的**键名**（去掉 `sync:` 前缀；照搬 wx 桩的 `calls.syncWrites`）。
-List<String> _syncWriteKeys(FakeRawStore store) => _syncEntries(store)
-    .map((String e) => e.substring('sync:'.length))
-    .toList();
+List<String> _syncWriteKeys(FakeRawStore store) =>
+    _syncEntries(store).map((String e) => e.substring('sync:'.length)).toList();
 
 /// `storage` 模块的路由表。
 Map<String, GoldenRunner> storageRunners() {
@@ -226,7 +228,10 @@ Map<String, GoldenRunner> storageRunners() {
         };
       case 'structurallyBad':
         final env = _env(<String, Object>{
-          _lsKey: jsonEncode(<String, dynamic>{'schemaVersion': 5, 'items': 'x'}),
+          _lsKey: jsonEncode(<String, dynamic>{
+            'schemaVersion': 5,
+            'items': 'x',
+          }),
         });
         final r = await env.service.load();
         return <String, dynamic>{
@@ -236,7 +241,10 @@ Map<String, GoldenRunner> storageRunners() {
         };
       case 'badVersion':
         final env = _env(<String, Object>{
-          _lsKey: jsonEncode(<String, dynamic>{'schemaVersion': 99, 'items': <dynamic>[]}),
+          _lsKey: jsonEncode(<String, dynamic>{
+            'schemaVersion': 99,
+            'items': <dynamic>[],
+          }),
         });
         final r = await env.service.load();
         return <String, dynamic>{
@@ -286,13 +294,13 @@ Map<String, GoldenRunner> storageRunners() {
       };
     }
     if (m['failMain'] == true) {
-      return <String, dynamic>{
-        'ok': ok,
-        'writes': _asyncWriteKeys(env.store),
-      };
+      return <String, dynamic>{'ok': ok, 'writes': _asyncWriteKeys(env.store)};
     }
-    final main = jsonDecode(env.store.disk[_lsKey]! as String) as Map<String, dynamic>;
-    final prefs = jsonDecode(env.store.disk[_prefsKey]! as String) as Map<String, dynamic>;
+    final main =
+        jsonDecode(env.store.disk[_lsKey]! as String) as Map<String, dynamic>;
+    final prefs = jsonDecode(
+      env.store.disk[_prefsKey]! as String,
+    ) as Map<String, dynamic>;
     return <String, dynamic>{
       'ok': ok,
       'writes': _asyncWriteKeys(env.store),
@@ -317,7 +325,10 @@ Map<String, GoldenRunner> storageRunners() {
       });
     } else {
       ok = await env.service.commit(() async {
-        (getDB()!['items'] as List).add(<String, dynamic>{'id': 'i2', 'name': 'x'});
+        (getDB()!['items'] as List).add(<String, dynamic>{
+          'id': 'i2',
+          'name': 'x',
+        });
         // ⚠️ apply 必须返回 save() 的兑现值（照搬 JS 契约）。
         return env.service.save(getDB()!, quiet: true);
       });
@@ -340,7 +351,10 @@ Map<String, GoldenRunner> storageRunners() {
     final env = _env(_seedDisk());
     await env.service.load();
     final ok = await env.service.commit(() async {
-      (getDB()!['items'] as List).add(<String, dynamic>{'id': 'i2', 'name': 'x'});
+      (getDB()!['items'] as List).add(<String, dynamic>{
+        'id': 'i2',
+        'name': 'x',
+      });
       // ⚠️ apply 必须返回 save() 的兑现值（照搬 JS 契约）。
       return env.service.save(getDB()!, quiet: true);
     }, okMessage: '保存成功');
@@ -359,7 +373,10 @@ Map<String, GoldenRunner> storageRunners() {
     await env.service.load();
     env.store.failWriteKeys.add(_lsKey);
     final ok = await env.service.commit(() async {
-      (getDB()!['items'] as List).add(<String, dynamic>{'id': 'i2', 'name': 'x'});
+      (getDB()!['items'] as List).add(<String, dynamic>{
+        'id': 'i2',
+        'name': 'x',
+      });
       return env.service.save(getDB()!, quiet: true);
     }, okMessage: '保存成功');
     return <String, dynamic>{
@@ -509,7 +526,9 @@ Map<String, GoldenRunner> storageRunners() {
     final r = await env.service.exportBackup(
       m['disk'] == 'seededWithTodo' ? 1700000000000 : null,
     );
-    final payload = r.json == null ? null : jsonDecode(r.json!) as Map<String, dynamic>;
+    final payload = r.json == null
+        ? null
+        : jsonDecode(r.json!) as Map<String, dynamic>;
     final todo = payload?['todo'];
     if (m['disk'] == 'todoCorrupted') {
       return <String, dynamic>{
@@ -576,7 +595,9 @@ Map<String, GoldenRunner> storageRunners() {
         'state': r.state,
         'schemaVersion': db['schemaVersion'],
         'dbKeys': _sortedKeys(db),
-        'item': (db['items'] as List).isEmpty ? null : (db['items'] as List).first,
+        'item': (db['items'] as List).isEmpty
+            ? null
+            : (db['items'] as List).first,
       };
     }
     return <String, dynamic>{
@@ -622,7 +643,9 @@ Map<String, GoldenRunner> storageRunners() {
   // ── 迁移链：v2 / v3 / v4 → v5（其余键原样透传） ─────────────────────────
   map['migrateChain'] = (input) async {
     final m = input is Map ? input : <String, dynamic>{};
-    final version = int.tryParse((m['disk'] ?? '').toString().replaceFirst('v', ''));
+    final version = int.tryParse(
+      (m['disk'] ?? '').toString().replaceFirst('v', ''),
+    );
     if (version == null) {
       throw StateError('未知 migrateChain 场景：${m['disk']}');
     }

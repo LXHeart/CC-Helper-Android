@@ -119,7 +119,10 @@ sealed class ReminderWallClock {
 /// 有效墙钟（已选定唯一瞬间）。
 class ReminderWallClockValid extends ReminderWallClock {
   /// 构造有效墙钟。
-  const ReminderWallClockValid({required this.epochMs, required this.offsetMinutes});
+  const ReminderWallClockValid({
+    required this.epochMs,
+    required this.offsetMinutes,
+  });
 
   /// 该墙钟对应的瞬间（epoch 毫秒）。
   final int epochMs;
@@ -305,6 +308,10 @@ ReminderPlan planTodoReminder({
   required int nowMs,
 }) {
   // ── ① 无提醒 / 显式关闭 → none（不排程、不建账）───────────────────────
+  //   ⚠️ **迁移零追发语义（AD-029②）**：`reminder == null`（迁移 / 未配置的
+  //     存量记录）→ none，迁移不赋予新提醒资格、不追发；**新建任务已由命令
+  //     层写默认配置**（`TodoCommands.add` → kTodoNewTaskDefaultReminder，
+  //     AD-018 / B04-1），不再落 null → 本分支只承接存量与显式 off。
   final config = task.reminder;
   if (config == null || config.mode == 'off') {
     return ReminderPlan(
@@ -330,7 +337,11 @@ ReminderPlan planTodoReminder({
   //   仅日期任务：隐含截止 = **D 23:59**（显式偏移与有效窗共用这一墙钟，U16）。
   final deadlineWallKey = dueDate!;
   final deadlineWallTime = isDateOnly ? '23:59' : dueTime;
-  final deadlineClock = zone.resolve(deadlineWallKey, deadlineWallTime, occurrence: task.occurrence);
+  final deadlineClock = zone.resolve(
+    deadlineWallKey,
+    deadlineWallTime,
+    occurrence: task.occurrence,
+  );
   final ReminderWallClockValid deadlineValid;
   if (deadlineClock is ReminderWallClockValid) {
     deadlineValid = deadlineClock;
@@ -341,7 +352,10 @@ ReminderPlan planTodoReminder({
     final amb = deadlineClock as ReminderWallClockAmbiguous;
     final chosen = _pickCandidate(amb.candidates, task.occurrence);
     if (chosen == null) {
-      return _suspended(config.mode, 'ambiguous', (deadlineWallKey, deadlineWallTime));
+      return _suspended(config.mode, 'ambiguous', (
+        deadlineWallKey,
+        deadlineWallTime,
+      ));
     }
     deadlineValid = chosen;
   }
@@ -362,13 +376,22 @@ ReminderPlan planTodoReminder({
   } else if (effectiveMode == 'custom') {
     final customDate = config.customDateKey;
     final customTime = todoNormalizeDueTime(config.customTime);
-    if (customDate is! String || !todoIsRealDate(customDate) || customTime == null) {
+    if (customDate is! String ||
+        !todoIsRealDate(customDate) ||
+        customTime == null) {
       return _suspended(config.mode, 'invalidInput', null);
     }
-    final derived = zone.resolve(customDate, customTime, occurrence: task.occurrence);
+    final derived = zone.resolve(
+      customDate,
+      customTime,
+      occurrence: task.occurrence,
+    );
     final picked = _acceptDerived(derived, task.occurrence);
     if (picked == null) {
-      return _suspended(config.mode, _suspendReasonOf(derived), (customDate, customTime));
+      return _suspended(config.mode, _suspendReasonOf(derived), (
+        customDate,
+        customTime,
+      ));
     }
     baseEpoch = picked;
     final wall = zone.decompose(picked);
@@ -385,10 +408,17 @@ ReminderPlan planTodoReminder({
       final days = lead == '1d' ? 1 : 7;
       // ⚠️ 日历日加减走 **UTC 日历**（`todoAddDaysIso`；不受夏令时影响）。
       final derivedKey = todoAddDaysIso(deadlineWallKey, -days);
-      final derived = zone.resolve(derivedKey, deadlineWallTime, occurrence: task.occurrence);
+      final derived = zone.resolve(
+        derivedKey,
+        deadlineWallTime,
+        occurrence: task.occurrence,
+      );
       final picked = _acceptDerived(derived, task.occurrence);
       if (picked == null) {
-        return _suspended(config.mode, _suspendReasonOf(derived), (derivedKey, deadlineWallTime));
+        return _suspended(config.mode, _suspendReasonOf(derived), (
+          derivedKey,
+          deadlineWallTime,
+        ));
       }
       baseEpoch = picked;
       baseDateKey = derivedKey;
@@ -407,10 +437,17 @@ ReminderPlan planTodoReminder({
       // ⚠️ **默认模式不由 23:59 推导**：基础点 = **D-1 07:00**（AD-018 / U16）。
       final derivedKey = todoAddDaysIso(dueDate, -1);
       const derivedTime = '07:00';
-      final derived = zone.resolve(derivedKey, derivedTime, occurrence: task.occurrence);
+      final derived = zone.resolve(
+        derivedKey,
+        derivedTime,
+        occurrence: task.occurrence,
+      );
       final picked = _acceptDerived(derived, task.occurrence);
       if (picked == null) {
-        return _suspended(config.mode, _suspendReasonOf(derived), (derivedKey, derivedTime));
+        return _suspended(config.mode, _suspendReasonOf(derived), (
+          derivedKey,
+          derivedTime,
+        ));
       }
       baseEpoch = picked;
       baseDateKey = derivedKey;
@@ -427,15 +464,18 @@ ReminderPlan planTodoReminder({
       basePointEpoch: baseEpoch,
       deadlineEpoch: deadlineEpoch,
       windowStartEpoch: effectiveMode == 'atDeadline' ? deadlineEpoch : null,
-      windowEndEpoch:
-          effectiveMode == 'atDeadline' ? deadlineEpoch + kAtDeadlineSlotMs : null,
+      windowEndEpoch: effectiveMode == 'atDeadline'
+          ? deadlineEpoch + kAtDeadlineSlotMs
+          : null,
       reminderWallClock: (baseDateKey, baseTime),
     );
   }
 
   // ── ⑦ 截止时模式的有效窗 [S, E)（AD-026①：S = 截止，E = S + 60 秒）────
   final windowStart = effectiveMode == 'atDeadline' ? deadlineEpoch : null;
-  final windowEnd = effectiveMode == 'atDeadline' ? deadlineEpoch + kAtDeadlineSlotMs : null;
+  final windowEnd = effectiveMode == 'atDeadline'
+      ? deadlineEpoch + kAtDeadlineSlotMs
+      : null;
 
   // ── ⑧ DND 判定（落窗 → deferred + 顺延目标；**挂起不消费**，U10）────────
   if (settings.dndEnabled) {
@@ -486,7 +526,10 @@ ReminderPlan _suspended(String mode, String reason, (String, String)? wall) {
 /// overlap 两个候选按 `occurrence` 取一次（1 → 第一次 / 2 → 第二次）。
 ///
 /// 未选 / 越界 → null（**不暗用库默认**，PRO-AC-68）。
-ReminderWallClockValid? _pickCandidate(List<ReminderWallClockValid> candidates, int? occurrence) {
+ReminderWallClockValid? _pickCandidate(
+  List<ReminderWallClockValid> candidates,
+  int? occurrence,
+) {
   if (occurrence == 1 && candidates.isNotEmpty) return candidates.first;
   if (occurrence == 2 && candidates.isNotEmpty) return candidates.last;
   return null;
@@ -511,7 +554,11 @@ String _suspendReasonOf(ReminderWallClock clock) {
 /// 已解析有效模式（`default` 展开；§2.3 / AD-018）：
 ///   · 仅日期任务 → **产品固定默认** D-1 07:00（在主流程特判，不经偏移推导）；
 ///   · 有时刻任务 → 全局默认提前量（集外收敛 `1d`）。
-String _effectiveMode(ReminderConfigSpec config, bool isDateOnly, ReminderGlobalSettings settings) {
+String _effectiveMode(
+  ReminderConfigSpec config,
+  bool isDateOnly,
+  ReminderGlobalSettings settings,
+) {
   if (config.mode != 'default') return config.mode;
   return isDateOnly ? 'default' : 'offset';
 }
@@ -542,7 +589,9 @@ int? _dndDeferralTarget({
   final end = settings.dndEndMinute;
   final inWindow = _inDndWindow(minute, start, end);
   if (!inWindow) return null;
-  final targetMinute = end > kDndDeferredTargetMinute ? end : kDndDeferredTargetMinute;
+  final targetMinute = end > kDndDeferredTargetMinute
+      ? end
+      : kDndDeferredTargetMinute;
   // 目标所在的**本地日**：
   //   · 同日窗（start < end）：含 base 的当天即是窗尾日；
   //   · 跨午夜窗（start > end）：base 在窗尾段（minute < end）→ 尾日 = 当天；
@@ -562,7 +611,8 @@ int? _dndDeferralTarget({
   // ⚠️ 顺延目标墙钟本身 gap / 歧义（极端时区样本）→ 返回 0 语义不可用 →
   //   保守挂起交给调用方的窗判定（不猜一个假目标）。此处返回 null 会丢
   //   「在窗内」这一事实 → 改为返回 baseEpoch 兜底目标并在 S4 由门复核。
-  if (resolved is ReminderWallClockGap || resolved is ReminderWallClockAmbiguous) {
+  if (resolved is ReminderWallClockGap ||
+      resolved is ReminderWallClockAmbiguous) {
     return baseEpoch;
   }
   return null;
@@ -589,7 +639,11 @@ bool isWithinDndAt({
 }) {
   if (!settings.dndEnabled) return false;
   final wall = zone.decompose(atMs);
-  return _inDndWindow(wall.minuteOfDay, settings.dndStartMinute, settings.dndEndMinute);
+  return _inDndWindow(
+    wall.minuteOfDay,
+    settings.dndStartMinute,
+    settings.dndEndMinute,
+  );
 }
 
 /// 任意瞬间的免打扰**顺延目标**（不在窗内 → null；**S4 门第 6 关复用**）。

@@ -71,8 +71,7 @@ class StorageChangeSignal {
   ///
   /// ⚠️ **拷贝一份再遍历**：监听者可能在回调里退订 → 直接遍历会并发改集合。
   void emit(StorageChangeScope scope) {
-    final snapshot =
-        List<void Function(StorageChangeScope)>.of(_listeners);
+    final snapshot = List<void Function(StorageChangeScope)>.of(_listeners);
     for (final listener in snapshot) {
       listener(scope);
     }

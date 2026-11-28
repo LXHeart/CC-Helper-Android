@@ -6,6 +6,7 @@
 // ============================================================================
 
 import 'dart:async';
+
 import 'package:cc_helper_app/core_logic/kit/lunar.dart';
 
 /// 金样本路由体（**同步或异步皆可**；消费方统一 `await`）。
@@ -43,15 +44,16 @@ Map<String, GoldenRunner> lunarRunners() {
 
   map['isLeapYear'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'leap': lunarIsLeapYear((m['y'] as num).toInt()),
-    };
+    return <String, dynamic>{'leap': lunarIsLeapYear((m['y'] as num).toInt())};
   };
 
   map['daysInMonth'] = (input) {
     final m = _map(input);
     return <String, dynamic>{
-      'days': lunarDaysInMonth((m['y'] as num).toInt(), (m['m'] as num).toInt()),
+      'days': lunarDaysInMonth(
+        (m['y'] as num).toInt(),
+        (m['m'] as num).toInt(),
+      ),
     };
   };
 
@@ -91,7 +93,10 @@ Map<String, GoldenRunner> lunarRunners() {
   map['ganzhiIndex'] = (input) {
     final m = _map(input);
     return <String, dynamic>{
-      'index': lunarGanzhiIndex((m['g'] as num).toInt(), (m['z'] as num).toInt()),
+      'index': lunarGanzhiIndex(
+        (m['g'] as num).toInt(),
+        (m['z'] as num).toInt(),
+      ),
     };
   };
 
@@ -138,12 +143,14 @@ Map<String, GoldenRunner> lunarRunners() {
     return <String, dynamic>{
       'count': slots.length,
       'slots': slots
-          .map((Map<String, dynamic> s) => <String, dynamic>{
-                'gy': s['gy'],
-                'gm': s['gm'],
-                'gd': s['gd'],
-                'start': s['start'],
-              })
+          .map(
+            (Map<String, dynamic> s) => <String, dynamic>{
+              'gy': s['gy'],
+              'gm': s['gm'],
+              'gd': s['gd'],
+              'start': s['start'],
+            },
+          )
           .toList(),
     };
   };
@@ -153,10 +160,12 @@ Map<String, GoldenRunner> lunarRunners() {
     final map2 = lunarYearMonthMap((m['ly'] as num).toInt());
     return <String, dynamic>{
       'map': map2
-          .map((Map<String, dynamic> x) => <String, dynamic>{
-                'month': x['month'],
-                'isLeap': x['isLeap'],
-              })
+          .map(
+            (Map<String, dynamic> x) => <String, dynamic>{
+              'month': x['month'],
+              'isLeap': x['isLeap'],
+            },
+          )
           .toList(),
     };
   };

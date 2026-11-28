@@ -32,6 +32,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../chat/chat_controller.dart';
 import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
+import '../core_logic/weight/weight_settings_rules.dart'
+    show weightValidateHeightCm, weightValidateTargetKg;
 import '../storage/backup.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_tokens.dart';
@@ -66,7 +68,8 @@ class SettingsPage extends ConsumerStatefulWidget {
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBindingObserver {
+class _SettingsPageState extends ConsumerState<SettingsPage>
+    with WidgetsBindingObserver {
   /// 就地反馈的**锚点**（`组 id.行 id`）——反馈贴在**触发操作的那一行下方**
   /// （D-B3-05：跨组操作的反馈必须落在**操作行所在视口**里）。
   String? _feedbackAnchor;
@@ -136,7 +139,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       ),
       body: SafeArea(
         child: async.when(
-          data: (SettingsState state) => _buildBody(tokens, state),
+          // ⚠️ **批 10 · C09-1**：`_load` 的 catch 返回**带 `loadError` 的 data**
+          //   （不抛）→ 旧实现 data 分支不看它，整页照渲染八分组的**默认值**
+          //   （密钥「未配置」、阈值「7 天」……其实是读不出来）→ 失败态永远
+          //   不可达。现在 **先查 loadError**：非空即渲染 `_buildFailure`
+          //   （读不出来就说读不出来，OV-3）。
+          data: (SettingsState state) => state.loadError != null
+              ? _buildFailure(tokens, message: state.loadError)
+              : _buildBody(tokens, state),
           loading: () => _buildLoading(tokens),
           error: (Object error, StackTrace stack) => _buildFailure(tokens),
         ),
@@ -183,7 +193,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   }
 
   /// 失败态（**读不出来就说读不出来**；OV-3）。
-  Widget _buildFailure(AppTokenSet tokens) {
+  Widget _buildFailure(AppTokenSet tokens, {String? message}) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sp6),
@@ -191,7 +201,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              '设置读取失败',
+              message ?? '设置读取失败',
               style: TextStyle(
                 fontSize: AppFontScale.body.size,
                 color: tokens.color('text'),
@@ -218,7 +228,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   Widget _aiGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: 'AI 能力',
-      note: '密钥只保存在这台设备上，不进导出备份、不进日志。'
+      note:
+          '密钥只保存在这台设备上，不进导出备份、不进日志。'
           '系统自动备份也已把它排除在外——恢复到新设备或重装后需要重新配置。',
       children: _rows('ai', <_Row>[
         _Row(
@@ -301,6 +312,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   // ── 通知 ──────────────────────────────────────────────────────────────
 
   /// 通知组（**行 UI 落批 3；行为验收归批 6**）。
+  ///
+  /// ⚠️ **批 10 · AD-030（AUX-AC-19 裁定=补实现）**：通知组补两行——
+  ///   「**待办到期提醒**」总开关（默认开，只管 todo 发布链）与「**待办默认
+  ///   提醒时机**」（全局默认提前量）；同时把原「到期提醒」行**改标为
+  ///   「物品到期提醒」**（语义收窄：该键只控物品扫描链，见
+  ///   `alert_orchestrator.dart` 的总开关判定）。
   Widget _notifyGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '通知',
@@ -308,16 +325,45 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
         _Row(
           'reminder',
           SettingsRow(
-            title: '到期提醒',
-            description: '关闭后不再推送到期提醒与补报',
+            title: '物品到期提醒',
+            description: '关闭后不再推送物品到期提醒与补报（不影响待办提醒）',
             trailing: _switch(
               tokens,
               value: state.notifyEnabled,
               onChanged: (bool value) => _runAction(
-                () => ref.read(settingsProvider.notifier).setNotifyEnabled(value),
+                () =>
+                    ref.read(settingsProvider.notifier).setNotifyEnabled(value),
                 anchor: 'notify.reminder',
               ),
             ),
+          ),
+        ),
+        _Row(
+          'todoReminder',
+          SettingsRow(
+            title: '待办到期提醒',
+            description: '关闭后不再推送待办提醒；重新开启后按当时计划再排',
+            trailing: _switch(
+              tokens,
+              value: state.todoReminderEnabled,
+              onChanged: (bool value) => _runAction(
+                () => ref
+                    .read(settingsProvider.notifier)
+                    .setTodoReminderEnabled(value),
+                anchor: 'notify.todoReminder',
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          'todoDefaultTiming',
+          SettingsRow(
+            title: '待办默认提醒时机',
+            description:
+                '新建待办没单独设提醒时用这个提前量；'
+                '单条任务可在待办表单里选更细的时机（含截止时/关闭）',
+            valueText: todoTimingLabel(state.todoDefaultTiming),
+            onTap: _busy ? null : () => _editTodoDefaultTiming(state),
           ),
         ),
         _Row(
@@ -353,7 +399,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
               tokens,
               value: state.briefingEnabled,
               onChanged: (bool value) => _runAction(
-                () => ref.read(settingsProvider.notifier).setBriefingEnabled(value),
+                () => ref
+                    .read(settingsProvider.notifier)
+                    .setBriefingEnabled(value),
                 anchor: 'notify.briefing',
               ),
             ),
@@ -389,7 +437,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
             description: '可选增强：到点准时送达；未授权仍按当日送达',
             // ⚠️ **批 6 · S-B6-03**：三态与权限行一致（null = 「状态未知」，
             //   **不假装未授权**；OV-3）。
-            valueText: NotificationPermission.exactAlarmLabel(_exactAlarmAllowed),
+            valueText: NotificationPermission.exactAlarmLabel(
+              _exactAlarmAllowed,
+            ),
             onTap: _busy ? null : _openExactAlarmSettings,
           ),
         ),
@@ -456,7 +506,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
         AppSpacing.sp4,
         AppSpacing.sp4,
       ),
-      child: SettingsNoteText(text: _feedbackText ?? '', danger: _feedbackDanger),
+      child: SettingsNoteText(
+        text: _feedbackText ?? '',
+        danger: _feedbackDanger,
+      ),
     );
   }
 
@@ -488,7 +541,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   /// → **不是** D-B6-05 那类语义错位 → 原文案「已跳到系统通知设置。」/「没能跳到…」
   /// **如实**，保留。
   Future<void> _openNotificationSettings() async {
-    final opened = await ref.read(notificationActionsProvider).openNotificationSettings();
+    final opened = await ref
+        .read(notificationActionsProvider)
+        .openNotificationSettings();
     if (!mounted) return;
     setState(() {
       _feedbackAnchor = 'notify.permission';
@@ -509,8 +564,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
   ///     也不走危险色**（OV-2：只有失败才用失败样式）；
   ///   · failed（真跳不动）→ 手动路径说明 + 危险色。
   Future<void> _openExactAlarmSettings() async {
-    final result =
-        await ref.read(notificationActionsProvider).requestExactAlarmsPermission();
+    final result = await ref
+        .read(notificationActionsProvider)
+        .requestExactAlarmsPermission();
     if (!mounted) return;
     final feedback = NotificationPermission.exactAlarmFeedback(result);
     setState(() {
@@ -542,8 +598,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           'height',
           SettingsRow(
             title: '身高',
-            valueText:
-                state.heightCm == null ? '未设置' : '${state.heightCm!.toStringAsFixed(0)} 厘米',
+            valueText: state.heightCm == null
+                ? '未设置'
+                : '${state.heightCm!.toStringAsFixed(0)} 厘米',
             onTap: _busy ? null : () => _editHeight(state),
           ),
         ),
@@ -606,12 +663,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       return;
     }
     final value = double.tryParse(entered);
-    if (value == null || value <= 0) {
-      _setError('身高得是一个大于 0 的数字（厘米）。', anchor: 'weight.height');
+    // ⚠️ **批 10 · B07-2**：身高校验与 `weight.settings` 工具**同源同错**
+    //   （core_logic/weight/weight_settings_rules.dart：50–250 整数厘米闭集
+    //   + 同一句失败文案）。旧实现只拒「null 或 ≤0」→ 0.5 / 123.4 / 300 厘米
+    //   都能存进来，还会进 BMI 计算产出荒谬结果。
+    final check = weightValidateHeightCm(value);
+    if (check['ok'] != true) {
+      _setError(check['error']! as String, anchor: 'weight.height');
       return;
     }
+    final heightCm = (check['heightCm']! as int).toDouble();
     await _runAction(
-      () => ref.read(settingsProvider.notifier).setHeightCm(value),
+      () => ref.read(settingsProvider.notifier).setHeightCm(heightCm),
       anchor: 'weight.height',
       successNote: '身高已保存。',
     );
@@ -636,12 +699,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       return;
     }
     final value = double.tryParse(entered);
-    if (value == null || value <= 0) {
-      _setError('目标体重得是一个大于 0 的数字（公斤）。', anchor: 'weight.targetWeight');
+    // ⚠️ **批 10 · B07-2**：目标体重同源校验（10.0–500.0 公斤闭集 + 工具同句
+    //   文案）。⚠️ 存储口径**沿用既有 0.1kg 粒度**（`saveProfile` →
+    //   `weightNormSettings` 取到克后由记录层按 0.1kg 显示；不扩大本次范围）。
+    final check = weightValidateTargetKg(value);
+    if (check['ok'] != true) {
+      _setError(check['error']! as String, anchor: 'weight.targetWeight');
       return;
     }
+    // 与工具同口径：闭集已先拒绝越界值 → 这里只按 0.1kg 粒度落到存储。
+    final grams =
+        ((check['grams']! as int) / kSettingsTargetWeightPrecisionG).round() *
+        kSettingsTargetWeightPrecisionG;
     await _runAction(
-      () => ref.read(settingsProvider.notifier).setTargetWeightKg(value),
+      () => ref.read(settingsProvider.notifier).setTargetWeightKg(grams / 1000),
       anchor: 'weight.targetWeight',
       successNote: '目标体重已保存。',
     );
@@ -808,8 +879,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
     );
   }
 
-  // ── 数据 ──────────────────────────────────────────────────────────────
+  /// 全局默认提醒时机（批 10 · AD-030 / AD-018：`10m` / `1h` / `1d` / `7d`）。
+  ///
+  /// ⚠️ 全局默认本质是**相对提前量** → 只给四项；「自定义日期时刻」是单条
+  ///   语义、「截止时」「关闭」是模式/开关语义（AD-018 的七项是**单条任务**
+  ///   选项集）→ 单条在待办表单里选，本行不越界表达。
+  Future<void> _editTodoDefaultTiming(SettingsState state) async {
+    final picked = await showSettingsChoice<String>(
+      context,
+      title: '待办默认提醒时机',
+      description:
+          '只改新建待办的默认提前量；单条待办可以在待办表单里另行覆盖'
+          '（含截止时提醒与关闭提醒）。',
+      options: kTodoDefaultTimingOptions,
+      selected: resolveTodoDefaultTiming(state.todoDefaultTiming),
+      labelOf: todoTimingLabel,
+    );
+    if (!mounted || picked == null || picked == state.todoDefaultTiming) return;
+    await _runAction(
+      () => ref.read(settingsProvider.notifier).setTodoDefaultTiming(picked),
+      anchor: 'notify.todoDefaultTiming',
+      successNote: '待办默认提醒时机已改为${todoTimingLabel(picked)}。',
+    );
+  }
 
+  // ── 数据 ──────────────────────────────────────────────────────────────
   /// 数据组（**导出 + 模块级清空六行 + 清空全部**；批 9 AD-019 扩自四行）。
   ///
   /// ⚠️ **AUX-AC-14 反向断言**：本页**不得**出现「清空对话历史」入口
@@ -825,7 +919,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           'export',
           SettingsRow(
             title: '导出 App 备份',
-            description: 'JSON 信封含六类业务数据与偏好；不含密钥',
+            // ⚠️ **批 10 · S04-6**（design-spec §3.2：App 备份「含六类业务数据与
+            //   既有偏好、**不含 key / 对话历史**」）：对话历史是用户最在意的
+            //   数据，漏写易被当成「已随备份导出」→ 与清空全部确认框的如实
+            //   口径对齐，一并写明。
+            description: 'JSON 信封含六类业务数据与偏好；不含密钥与对话历史',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -979,7 +1077,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  '备份是 JSON 文本，含六类业务数据与偏好；不含密钥。',
+                  // ⚠️ **批 10 · S04-6**：与行描述同口径（不含对话历史）。
+                  '备份是 JSON 文本，含六类业务数据与偏好；不含密钥与对话历史。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('text-sub'),
@@ -1063,7 +1162,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           ? _clearDoneNote(module, outcome.removed)
           : (outcome.reason ?? '清空没完成。');
     });
-    if (outcome.ok) await ref.read(settingsProvider.notifier).reload();
+    // ⚠️ **批 10 · C09-4**：清空成功后走 `refreshSilently()`（**不置 loading**）
+    //   → 页面不再被换成中央「正在读取设置…」再换回来（整页闪一下）。
+    //   模块级清空其实不触碰任何设置状态，这次重读只为与存储真值对齐。
+    if (outcome.ok) await ref.read(settingsProvider.notifier).refreshSilently();
   }
 
   /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含六类业务数据）。
@@ -1077,6 +1179,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了（之后在对话顶栏找不到入口）。
         '不会被清掉：应用本身与对话历史（对话历史要单独在对话顶栏的菜单里清）。',
+        // ⚠️ **批 10 · B07-4 / S05-8（AD-014）**：清空全部 = **清数据，但保留
+        //   用户偏好**（有意语义，与小程序 `finishCleared` 相反）。范围说明
+        //   不写这条 → 用户只能推知「阈值/免打扰/各开关也一起没了」→ 与实现
+        //   反向误读（OV-6：不可逆操作须写清范围，逐项列）。
+        '不会被清掉：设置与偏好（显示单位、临期阈值、免打扰、各开关）。',
         '此操作不可撤销。',
       ],
       confirmLabel: '清空全部数据',
@@ -1096,9 +1203,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       _busy = false;
       _feedbackAnchor = 'data.clearAll';
       _feedbackDanger = !outcome.ok;
-      _feedbackText = outcome.ok ? '已清空全部数据（含密钥）。' : (outcome.reason ?? '清空没完成。');
+      _feedbackText = outcome.ok
+          ? '已清空全部数据（含密钥）。'
+          : (outcome.reason ?? '清空没完成。');
     });
-    if (outcome.ok) await ref.read(settingsProvider.notifier).reload();
+    // ⚠️ **批 10 · C09-4**：清空全部会清密钥与临时态（设置状态真的变了）→
+    //   仍然走 `refreshSilently()`：直接赋 `AsyncValue.data`，**跳过 loading**，
+    //   页面不闪（读失败时 `loadError` 会让它如实切失败态）。
+    if (outcome.ok) await ref.read(settingsProvider.notifier).refreshSilently();
   }
 
   /// 清空域的行 id（**就地反馈锚点**用；与组内行 id 一一对应）。
@@ -1239,8 +1351,45 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           'egressScope',
           SettingsRow(
             title: '对话出网口径',
-            description: '你发的消息与相关上下文会发给你自配的模型服务商，设备直连、不经过我们的服务器。'
+            // ⚠️ **批 10 · B07-3**（design-spec §3.2 隐私与关于行完整清单）：
+            //   出网面已扩到语音与笔记 → 常驻披露必须跟上，否则用户按旧文案
+            //   以为「只有打的字会出去」。
+            description:
+                '你发的消息与相关上下文会发给你自配的模型服务商，设备直连、不经过我们的服务器。'
                 '只带当次问题需要的上下文。',
+          ),
+        ),
+        const _Row(
+          'egressVoice',
+          SettingsRow(
+            title: '语音出网口径',
+            // agent-chat §语音：音频出网面须应用内明示；云端 ASR 依赖 key+网络+麦克风。
+            description:
+                '按住说话的录音会上传到你配置的语音识别服务（云端识别），需联网。'
+                '识别出的文字先填进输入框、可编辑再发送；不承诺离线识别。',
+          ),
+        ),
+        const _Row(
+          'egressNotes',
+          SettingsRow(
+            title: '笔记出网口径',
+            // AD-024：默认本地、明确请求（「按笔记回答」）才按命中出网、首次说明。
+            description:
+                '已存笔记默认只在本机；只有你明确要求「按笔记回答」时，'
+                '命中的笔记内容才会随问题发给你配置的模型服务商，首次会先说明再发送。'
+                '存笔记本身不上传。',
+          ),
+        ),
+        const _Row(
+          'egressWidget',
+          SettingsRow(
+            title: '桌面小组件与通知可见性',
+            // design-spec §3.2：提醒锁屏与 widget 桌面内容可见，受系统设置影响，
+            // 不谎称「永不离开设备」；同时如实说明投影内容范围（不含密钥/笔记正文）。
+            description:
+                '桌面小组件与通知会显示待办标题、物品名与计数等摘要——'
+                '锁屏与桌面上别人可能看到，受系统通知/锁屏设置影响。'
+                '小组件内容只在本机生成，不含模型密钥与笔记正文。',
           ),
         ),
         _Row(
@@ -1255,16 +1404,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
           'localData',
           SettingsRow(
             title: '本机数据声明',
-            description: '物品、记账、待办、体重等业务数据只存在这台设备上，不自动上传、不做云同步。',
+            // ⚠️ **批 10 · B07-3**：点名六类（原句「物品、记账、待办、体重等」
+            //   漏了批 9 新增的笔记与习惯 → 用户不知道它们也在本机、也不上传）。
+            description:
+                '物品、记账、待办、体重、笔记、习惯等业务数据只存在这台设备上，'
+                '不自动上传、不做云同步。',
           ),
         ),
-        const _Row(
-          'version',
-          SettingsRow(
-            title: '版本',
-            valueText: kAppVersion,
-          ),
-        ),
+        const _Row('version', SettingsRow(title: '版本', valueText: kAppVersion)),
       ]),
     );
   }
@@ -1288,9 +1435,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> with WidgetsBinding
       _busy = false;
       _feedbackAnchor = 'about.notesEgressReset';
       _feedbackDanger = !ok;
-      _feedbackText = ok
-          ? '已重置笔记出网说明，下次「按笔记回答」会重新说明。'
-          : '重置没完成，可以再试一次。';
+      _feedbackText = ok ? '已重置笔记出网说明，下次「按笔记回答」会重新说明。' : '重置没完成，可以再试一次。';
     });
   }
 

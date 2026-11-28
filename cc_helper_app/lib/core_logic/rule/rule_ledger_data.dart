@@ -168,12 +168,7 @@ const Map<String, String> ledgerDateWord = <String, String>{
 };
 
 /// 金额单位词（「五十块」「23.5 元」）。
-const List<String> ledgerAmountUnit = <String>[
-  '块',
-  '元',
-  '钱',
-  '圆',
-];
+const List<String> ledgerAmountUnit = <String>['块', '元', '钱', '圆'];
 
 /// 货币词（清洗金额时要去掉）。
 const List<String> ledgerCurrencyWord = <String>[

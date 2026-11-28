@@ -29,13 +29,15 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart' show MethodChannel, MissingPluginException;
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException;
 import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/persisted_data.dart' show StorageSession;
 import '../bootstrap.dart';
 import '../core_logic/core/core.dart';
+import '../settings/settings_models.dart' show resolveTodoDefaultTiming;
 import '../settings/settings_store.dart';
 import 'dnd_window.dart';
 import 'publish_gate.dart';
@@ -48,7 +50,9 @@ import 'todo_reminder_publisher.dart';
 const MethodChannel kTodoAlarmChannel = MethodChannel('cc_helper/alarm');
 
 /// headless 通道名（与 Kotlin `TodoAlarmNative.CHANNEL_BG` 一致）。
-const MethodChannel kTodoAlarmBackgroundChannel = MethodChannel('cc_helper/alarm_bg');
+const MethodChannel kTodoAlarmBackgroundChannel = MethodChannel(
+  'cc_helper/alarm_bg',
+);
 
 /// 触发源闭集（与原生 receiver 写入的 `source` 逐字一致）。
 const List<String> kTodoAlarmSources = <String>[
@@ -115,12 +119,12 @@ class TodoAlarmPayload {
 
   /// 编码为 JSON 串（原生 Intent extra 与 headless 通道共用同一格式）。
   String encode() => jsonEncode(<String, Object?>{
-        'source': source,
-        if (todoId != null) 'todoId': todoId,
-        if (deadlineRevision != null) 'deadlineRevision': deadlineRevision,
-        if (generation != null) 'generation': generation,
-        if (event != null) 'event': event,
-      });
+    'source': source,
+    if (todoId != null) 'todoId': todoId,
+    if (deadlineRevision != null) 'deadlineRevision': deadlineRevision,
+    if (generation != null) 'generation': generation,
+    if (event != null) 'event': event,
+  });
 
   /// 从 JSON 串解码（不认识 / 缺 source → null，不猜）。
   static TodoAlarmPayload? tryDecode(String raw) {
@@ -132,7 +136,9 @@ class TodoAlarmPayload {
       int? intOf(Object? v) => v is num && v.isFinite ? v.toInt() : null;
       return TodoAlarmPayload(
         source: source,
-        todoId: decoded['todoId'] is String ? decoded['todoId'] as String : null,
+        todoId: decoded['todoId'] is String
+            ? decoded['todoId'] as String
+            : null,
         deadlineRevision: intOf(decoded['deadlineRevision']),
         generation: intOf(decoded['generation']),
         event: decoded['event'] is String ? decoded['event'] as String : null,
@@ -179,15 +185,22 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
   }
 
   @override
-  Future<bool> schedule(TodoAlarmPayload payload, int atMs, {bool? exact}) async {
+  Future<bool> schedule(
+    TodoAlarmPayload payload,
+    int atMs, {
+    bool? exact,
+  }) async {
     try {
       final granted = exact ?? await canScheduleExact();
-      final ok = await kTodoAlarmChannel.invokeMethod('schedule', <String, Object?>{
-        'id': todoAlarmRequestCode(payload.todoId ?? ''),
-        'at': atMs,
-        'exact': granted,
-        'payload': payload.encode(),
-      });
+      final ok = await kTodoAlarmChannel.invokeMethod(
+        'schedule',
+        <String, Object?>{
+          'id': todoAlarmRequestCode(payload.todoId ?? ''),
+          'at': atMs,
+          'exact': granted,
+          'payload': payload.encode(),
+        },
+      );
       return ok == true;
     } on Object {
       return false;
@@ -197,9 +210,10 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
   @override
   Future<bool> cancel(String todoId) async {
     try {
-      final ok = await kTodoAlarmChannel.invokeMethod('cancel', <String, Object?>{
-        'id': todoAlarmRequestCode(todoId),
-      });
+      final ok = await kTodoAlarmChannel.invokeMethod(
+        'cancel',
+        <String, Object?>{'id': todoAlarmRequestCode(todoId)},
+      );
       return ok == true;
     } on Object {
       return false;
@@ -209,9 +223,10 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
   @override
   Future<bool> configure(int callbackHandle) async {
     try {
-      final ok = await kTodoAlarmChannel.invokeMethod('configure', <String, Object?>{
-        'handle': callbackHandle,
-      });
+      final ok = await kTodoAlarmChannel.invokeMethod(
+        'configure',
+        <String, Object?>{'handle': callbackHandle},
+      );
       return ok == true;
     } on Object {
       return false;
@@ -297,8 +312,13 @@ Future<TodoAlarmDeps?> buildDefaultTodoAlarmDeps() async {
   }
 }
 
-/// 全局提醒设置（**读时现取**：db 的 DND 开关 + 设置侧轻偏好的时段；
-/// todo 全局默认提前量行归 S5 设置页 → 本期固定产品默认 `1d`，AD-018）。
+/// 全局提醒设置（**读时现取**：db 的 DND 开关 + 设置侧轻偏好的时段与
+/// **全局默认提醒时机**）。
+///
+/// ⚠️ **批 10 · AD-030**：`defaultLead` 不再写死 `'1d'`——设置页「待办默认
+///   提醒时机」行落 `SettingsPrefKeys.todoDefaultTiming`（闭集 `10m`/`1h`/
+///   `1d`/`7d`），本处按 `resolveTodoDefaultTiming` 解析（读不到 / 非法 →
+///   回落产品默认 `1d`，AD-018）。
 ReminderGlobalSettings buildTodoReminderSettings(SettingsPrefs? prefs) {
   var dndEnabled = false;
   try {
@@ -307,9 +327,13 @@ ReminderGlobalSettings buildTodoReminderSettings(SettingsPrefs? prefs) {
     dndEnabled = false;
   }
   return ReminderGlobalSettings(
-    defaultLead: '1d',
+    defaultLead: resolveTodoDefaultTiming(
+      prefs?.getString(SettingsPrefKeys.todoDefaultTiming),
+    ),
     dndEnabled: dndEnabled,
-    dndStartMinute: dndStartMinuteOf(prefs?.getString(SettingsPrefKeys.dndStart)),
+    dndStartMinute: dndStartMinuteOf(
+      prefs?.getString(SettingsPrefKeys.dndStart),
+    ),
     dndEndMinute: dndEndMinuteOf(prefs?.getString(SettingsPrefKeys.dndEnd)),
   );
 }
@@ -319,14 +343,16 @@ ReminderGlobalSettings buildTodoReminderSettings(SettingsPrefs? prefs) {
 /// ⚠️ headless isolate **没有引擎默认绑定** → 必须先 `ensureInitialized`
 ///   （否则 setMethodCallHandler 断言炸掉，载荷永远收不到）。
 /// ⚠️ 只登记 `run` 处理器并回一声 ready；重活等原生把载荷送进来再跑
-///   （先送后登记的消息会静默丢——workmanager #738 同款教训）。
+///   （先送后登记的消息会静默丢——workmanager issue 738 同款教训）。
 @pragma('vm:entry-point')
 void todoAlarmHeadlessEntry() {
   WidgetsFlutterBinding.ensureInitialized();
   const channel = kTodoAlarmBackgroundChannel;
   channel.setMethodCallHandler((call) async {
     if (call.method != 'run') {
-      throw MissingPluginException('todo-alarm bg: unknown method ${call.method}');
+      throw MissingPluginException(
+        'todo-alarm bg: unknown method ${call.method}',
+      );
     }
     final raw = call.arguments is Map ? call.arguments['payload'] : null;
     final payload = raw is String ? TodoAlarmPayload.tryDecode(raw) : null;
@@ -336,9 +362,7 @@ void todoAlarmHeadlessEntry() {
     return runTodoAlarmDispatch(payload);
   });
   // 告知原生：处理器已就位，可以送载荷了（不 await——native 侧等这条调用回）。
-  unawaited(
-    channel.invokeMethod('ready').catchError((Object _) {}),
-  );
+  unawaited(channel.invokeMethod('ready').catchError((Object _) {}));
 }
 
 /// **触发分发**（alarm → 发布门；其余 → 恢复对账；§3.2 / §3.4）。
@@ -366,7 +390,9 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
       };
     }
     final reconciler = RecoveryReconciler(deps: resolved);
-    final source = kTodoAlarmSources.contains(payload.source) ? payload.source : 'scan';
+    final source = kTodoAlarmSources.contains(payload.source)
+        ? payload.source
+        : 'scan';
     final report = await reconciler.reconcile(
       source: source,
       todoId: payload.todoId,

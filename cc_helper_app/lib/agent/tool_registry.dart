@@ -32,7 +32,18 @@ import 'date_utils.dart';
 import 'domain_models.dart';
 import 'json_utils.dart';
 
-export 'cards.dart' show CardAction, CardDisclosure, CardField, CardKind, CardModule, CardPayload, CardRow, ConfirmInfo, ToolStatus, TrendPoint;
+export 'cards.dart'
+    show
+        CardAction,
+        CardDisclosure,
+        CardField,
+        CardKind,
+        CardModule,
+        CardPayload,
+        CardRow,
+        ConfirmInfo,
+        ToolStatus,
+        TrendPoint;
 
 /// 出站回填策略：全量（既有口径；默认值）。
 const String kOutboundPolicyFull = 'full';

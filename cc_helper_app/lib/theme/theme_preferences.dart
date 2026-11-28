@@ -79,7 +79,8 @@ class SharedThemePrefs implements ThemePrefs {
   String? getString(String key) => prefs.getString(key);
 
   @override
-  Future<void> setString(String key, String value) => prefs.setString(key, value);
+  Future<void> setString(String key, String value) =>
+      prefs.setString(key, value);
 }
 
 /// 主题偏好 Provider（**生产 = shared_preferences**）。
@@ -110,17 +111,15 @@ class ThemeBootstrap {
 /// 装载主题偏好（**失败不阻断启动**：降级为默认档 + 进程内偏好）。
 Future<ThemeBootstrap> bootstrapTheme() async {
   try {
-    final shared =
-        await SharedPreferences.getInstance().timeout(kThemeBootstrapTimeout);
+    final shared = await SharedPreferences.getInstance().timeout(
+      kThemeBootstrapTimeout,
+    );
     return ThemeBootstrap(
       mode: AppThemeMode.fromName(shared.getString(ThemePrefKeys.themeMode)),
       prefs: SharedThemePrefs(shared),
     );
   } on Object {
     // 偏好读不出来 → 默认「跟随系统」，界面照常起来（AUX-AC-15）。
-    return ThemeBootstrap(
-      mode: AppThemeMode.system,
-      prefs: MemoryThemePrefs(),
-    );
+    return ThemeBootstrap(mode: AppThemeMode.system, prefs: MemoryThemePrefs());
   }
 }

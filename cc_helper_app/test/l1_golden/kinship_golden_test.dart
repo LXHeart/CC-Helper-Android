@@ -40,7 +40,8 @@ void main() {
     expect(
       failures,
       isEmpty,
-      reason: 'kinship 金样本不一致 ${failures.length}/${fixture.cases.length} 条：\n'
+      reason:
+          'kinship 金样本不一致 ${failures.length}/${fixture.cases.length} 条：\n'
           '${failures.take(20).join('\n')}',
     );
   });

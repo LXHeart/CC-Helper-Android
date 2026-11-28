@@ -88,7 +88,9 @@ void main() {
         chatHistoryProvider.overrideWithValue(history),
         notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
         notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
-        settingsPrefsProvider.overrideWith((ref) async => MemorySettingsPrefs()),
+        settingsPrefsProvider.overrideWith(
+          (ref) async => MemorySettingsPrefs(),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -97,7 +99,9 @@ void main() {
     //   简报条目由控制器合成 → 视图只负责呈现。
     //   （不用 `Future.delayed` 等待：widget 测试的假时钟里定时器**不会被
     //     自动推进** → 只能用 `tester.pump` 推进。）
-    await container.read(chatControllerProvider.notifier).deliverBriefingIfNeeded();
+    await container
+        .read(chatControllerProvider.notifier)
+        .deliverBriefingIfNeeded();
 
     // ⚠️ **渲染级断言**：泵起真实页面 → 简报卡进消息流。
     await tester.pumpWidget(

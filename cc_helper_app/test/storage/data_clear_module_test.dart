@@ -125,13 +125,19 @@ String _todoEnvelope() {
 FakeRawStore _seededStore() {
   final store = FakeRawStore();
   store.seed(_mainKey, jsonEncode(_envelope()));
-  store.seed(_prefsKey, jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+  store.seed(
+    _prefsKey,
+    jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+  );
   store.seed(_todoKey, _todoEnvelope());
-  store.seed(_chatKey, jsonEncode(<String, dynamic>{
-    'version': 1,
-    'entries': <dynamic>[],
-    'updatedAt': 0,
-  }));
+  store.seed(
+    _chatKey,
+    jsonEncode(<String, dynamic>{
+      'version': 1,
+      'entries': <dynamic>[],
+      'updatedAt': 0,
+    }),
+  );
   store.seed(_aiKey, 'sk-secret');
   return store;
 }
@@ -213,12 +219,17 @@ void main() {
       final store = _seededStore();
       final service = await _newService(store);
 
-      final outcome = await _ops(store, service).clearModule(ModuleKey.completedTodos);
+      final outcome = await _ops(
+        store,
+        service,
+      ).clearModule(ModuleKey.completedTodos);
       expect(outcome.ok, isTrue);
       expect(outcome.removed, 1, reason: '如实报条数（清掉 1 条已完成的）');
 
-      final tasks = (jsonDecode(store.disk[_todoKey]! as String)
-          as Map<String, dynamic>)['tasks']! as List<dynamic>;
+      final tasks =
+          (jsonDecode(store.disk[_todoKey]! as String)
+                  as Map<String, dynamic>)['tasks']!
+              as List<dynamic>;
       expect(tasks.length, 1, reason: '只剩未完成的那条');
       expect((tasks.first as Map<String, dynamic>)['id'], 't2');
       final db = getDB()!;
@@ -239,8 +250,11 @@ void main() {
       await ops.clearModule(ModuleKey.ledger);
       await ops.clearModule(ModuleKey.completedTodos);
 
-      expect(store.has(_clearUndoKey), isFalse,
-          reason: '**模块级清空不写 journal**（JS 无模块级 journal；作用域 = 单键）');
+      expect(
+        store.has(_clearUndoKey),
+        isFalse,
+        reason: '**模块级清空不写 journal**（JS 无模块级 journal；作用域 = 单键）',
+      );
     });
   });
 
@@ -256,8 +270,11 @@ void main() {
       expect(outcome.ok, isFalse, reason: '失败不假报成功');
       expect(outcome.reason, isNotNull);
       final db = getDB()!;
-      expect((db['items']! as List<dynamic>).length, 1,
-          reason: '**原样保留**（快照回滚）');
+      expect(
+        (db['items']! as List<dynamic>).length,
+        1,
+        reason: '**原样保留**（快照回滚）',
+      );
     });
 
     test('待办读不出来 → 不清（不得拿空数组冒充「已清空」）', () async {
@@ -265,7 +282,10 @@ void main() {
       store.seed(_todoKey, '{ 这不是合法 JSON');
       final service = await _newService(store);
 
-      final outcome = await _ops(store, service).clearModule(ModuleKey.completedTodos);
+      final outcome = await _ops(
+        store,
+        service,
+      ).clearModule(ModuleKey.completedTodos);
       expect(outcome.ok, isFalse);
       expect(outcome.reason, contains('读不出来'));
     });
@@ -288,10 +308,14 @@ void main() {
       // ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：四值 → **六值**
       //   （+ `notes` / `habits`；习惯清空含全部打卡）。名称顺序即契约。
       expect(ModuleKey.values.length, 6);
-      expect(
-        ModuleKey.values.map((ModuleKey m) => m.name).toList(),
-        <String>['ledger', 'completedTodos', 'items', 'weights', 'notes', 'habits'],
-      );
+      expect(ModuleKey.values.map((ModuleKey m) => m.name).toList(), <String>[
+        'ledger',
+        'completedTodos',
+        'items',
+        'weights',
+        'notes',
+        'habits',
+      ]);
     });
   });
 }

@@ -24,7 +24,10 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 /// fake 原生 alarm 桥（记录排了什么 / 撤了什么；可编排失败）。
 class FakeTodoAlarmGateway implements TodoAlarmGateway {
   /// 构造。
-  FakeTodoAlarmGateway({this.exactAllowed = true, this.scheduleSucceeds = true});
+  FakeTodoAlarmGateway({
+    this.exactAllowed = true,
+    this.scheduleSucceeds = true,
+  });
 
   /// 是否具备 exact 能力。
   bool exactAllowed;
@@ -46,7 +49,11 @@ class FakeTodoAlarmGateway implements TodoAlarmGateway {
   Future<bool> canScheduleExact() async => exactAllowed;
 
   @override
-  Future<bool> schedule(TodoAlarmPayload payload, int atMs, {bool? exact}) async {
+  Future<bool> schedule(
+    TodoAlarmPayload payload,
+    int atMs, {
+    bool? exact,
+  }) async {
     final granted = exact ?? exactAllowed;
     scheduled.add((payload: payload, atMs: atMs, exact: granted));
     return scheduleSucceeds;
@@ -72,10 +79,7 @@ class FakeTodoAlarmGateway implements TodoAlarmGateway {
 /// fake 发布口（记录发布请求；可编排权限受阻与发布失败）。
 class FakeTodoReminderPublisher implements TodoReminderPublishPort {
   /// 构造。
-  FakeTodoReminderPublisher({
-    this.allowed = true,
-    this.publishSucceeds = true,
-  });
+  FakeTodoReminderPublisher({this.allowed = true, this.publishSucceeds = true});
 
   /// 通知权限是否允许。
   bool allowed;
@@ -165,8 +169,15 @@ Future<Map<String, dynamic>?> taskOf(TodoStore store, String id) async {
 }
 
 /// 固定时刻（受控时钟注入）。
-DateTime fixedNow(int y, int m, int d, int hh, int mm, [int ss = 0, int ms = 0]) =>
-    DateTime.utc(y, m, d, hh, mm, ss, ms);
+DateTime fixedNow(
+  int y,
+  int m,
+  int d,
+  int hh,
+  int mm, [
+  int ss = 0,
+  int ms = 0,
+]) => DateTime.utc(y, m, d, hh, mm, ss, ms);
 
 /// setDB 清场（S4 各测试文件的公共 setUp 体）。
 void resetCoreDb() {

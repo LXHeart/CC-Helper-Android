@@ -164,7 +164,9 @@ void main() {
               CardRow(title: '牛奶', tag: '日用', value: '还剩 9 天'),
               CardRow(title: '牛奶', tag: '其他', value: '还剩 20 天'),
             ],
-            actions: <CardAction>[CardAction(id: 'candidates_confirm', label: '确定')],
+            actions: <CardAction>[
+              CardAction(id: 'candidates_confirm', label: '确定'),
+            ],
           ),
           onSelectRow: (index) => selected = index,
         ),
@@ -196,7 +198,11 @@ void main() {
               irreversible: '此操作不可撤销。',
             ),
             actions: <CardAction>[
-              CardAction(id: 'confirm_accept', label: '确认执行', destructive: true),
+              CardAction(
+                id: 'confirm_accept',
+                label: '确认执行',
+                destructive: true,
+              ),
               CardAction(id: 'confirm_cancel', label: '取消'),
             ],
           ),
@@ -273,7 +279,9 @@ void main() {
     await tester.pumpAndSettle();
     final viewRect = tester.getRect(find.byKey(const Key('card-action-view')));
     final editRect = tester.getRect(find.byKey(const Key('card-action-edit')));
-    final deleteRect = tester.getRect(find.byKey(const Key('card-action-delete')));
+    final deleteRect = tester.getRect(
+      find.byKey(const Key('card-action-delete')),
+    );
 
     // ① 三钮同一行（top 对齐；互不换行）。
     expect(topOf(viewRect), topOf(editRect));
@@ -317,7 +325,10 @@ void main() {
                     CardAction(id: 'view', label: '查看这条记录'),
                     CardAction(id: 'edit', label: '修改这条记录'),
                     CardAction(
-                        id: 'delete', label: '删除这条记录', destructive: true),
+                      id: 'delete',
+                      label: '删除这条记录',
+                      destructive: true,
+                    ),
                   ],
                 ),
               ),
@@ -331,16 +342,22 @@ void main() {
     await tester.pumpAndSettle();
     final viewRect = tester.getRect(find.byKey(const Key('card-action-view')));
     final editRect = tester.getRect(find.byKey(const Key('card-action-edit')));
-    final deleteRect = tester.getRect(find.byKey(const Key('card-action-delete')));
+    final deleteRect = tester.getRect(
+      find.byKey(const Key('card-action-delete')),
+    );
     // 放不下 → 换行（至少一钮的 top 不同）。
-    final wrapped = topOf(deleteRect) != topOf(viewRect) ||
+    final wrapped =
+        topOf(deleteRect) != topOf(viewRect) ||
         topOf(editRect) != topOf(viewRect);
     expect(wrapped, isTrue, reason: '大字号下放不下 → 按原顺序换行');
     // 原顺序保持：先查看 / 再修改 / 再删除（换行后仍在下一行左起）。
     expect(viewRect.left, lessThanOrEqualTo(editRect.left));
     // 不重叠（水平或垂直方向分离）。
     bool overlaps(Rect a, Rect b) =>
-        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        a.left < b.right &&
+        b.left < a.right &&
+        a.top < b.bottom &&
+        b.top < a.bottom;
     expect(overlaps(viewRect, editRect), isFalse);
     expect(overlaps(editRect, deleteRect), isFalse);
     // 热区不缩水。
@@ -388,5 +405,115 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('习惯'), findsOneWidget);
+  });
+
+  // ── 批 10 · S10-5 修复面 ──────────────────────────────────────────────
+
+  testWidgets('今日简报卡：2×2 四块默认全显，不走「展开全部字段」折叠'
+      '（S02-3 · §2.4）', (tester) async {
+    await tester.pumpWidget(
+      _themed(
+        const ResultCard(
+          card: CardPayload(
+            kind: CardKind.query,
+            module: CardModule.briefing,
+            summary: '今日简报 · 2026-11-28',
+            statusLabel: '已汇总',
+            status: ToolStatus.ok,
+            fields: <CardField>[
+              CardField(label: '物品', value: '已过期 1 · 即将到期 2 · 管理中 10'),
+              CardField(label: '今日记账', value: '支出 ¥35.00 · 收入 ¥0.00 · 共 1 笔'),
+              CardField(label: '待办', value: '今日到期 1 · 已逾期 0'),
+              CardField(label: '体重', value: '11-27 · 67.5 公斤'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 四块默认全显（旧版默认只露 3 块，体重块被折叠）。
+    expect(find.text('物品'), findsOneWidget);
+    expect(find.text('今日记账'), findsOneWidget);
+    expect(find.text('待办'), findsOneWidget);
+    expect(find.text('体重'), findsOneWidget);
+    // 简报卡专用路径：不给「展开全部字段」（§2.4 无折叠语义）。
+    expect(find.text('展开全部字段'), findsNothing);
+    // 块底 = --surface-2、12dp 圆角（令牌 r-sm）。
+    final block = tester.widget<Container>(
+      find
+          .ancestor(of: find.text('体重'), matching: find.byType(Container))
+          .first,
+    );
+    final decoration = block.decoration! as BoxDecoration;
+    expect(decoration.color, AppTokens.light.color('surface-2'));
+    expect(
+      (decoration.borderRadius! as BorderRadius).topLeft.x,
+      AppTokens.light.radius('r-sm').x,
+      reason: '12dp 圆角走 r-sm 令牌（S01-5）',
+    );
+  });
+
+  testWidgets('置灰动作：不可点 + 提示行（B08-3 UI 侧 · AD-032）', (tester) async {
+    final actions = <CardAction>[];
+    await tester.pumpWidget(
+      _themed(
+        ResultCard(
+          card: const CardPayload(
+            kind: CardKind.result,
+            module: CardModule.todo,
+            summary: '已完成 · 交周报',
+            statusLabel: '成功',
+            status: ToolStatus.ok,
+            fields: <CardField>[CardField(label: '标题', value: '交周报')],
+            actions: <CardAction>[
+              CardAction(
+                id: 'undo',
+                label: '撤销',
+                payload: <String, Object>{'module': 'todo', 'id': 't1'},
+              ),
+            ],
+          ),
+          onAction: actions.add,
+          disabledActionIds: const <String>{'undo'},
+          disabledHint: '已超时，可在数据中心编辑这条待办。',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 置灰钮不可点：点击不触发回调。
+    await tester.tap(find.byKey(const Key('card-action-undo')));
+    await tester.pumpAndSettle();
+    expect(actions, isEmpty, reason: '超窗后撤销不可点（5 秒硬窗口 · AD-032）');
+
+    // 置灰有伴随提示（不只靠颜色表意，§7.5；文案与 S10-2 契约定稿对齐）。
+    expect(find.text('已超时，可在数据中心编辑这条待办。'), findsOneWidget);
+
+    // 对照：未置灰时可点。
+    await tester.pumpWidget(
+      _themed(
+        ResultCard(
+          card: const CardPayload(
+            kind: CardKind.result,
+            module: CardModule.todo,
+            summary: '已完成 · 交周报',
+            statusLabel: '成功',
+            status: ToolStatus.ok,
+            actions: <CardAction>[
+              CardAction(
+                id: 'undo',
+                label: '撤销',
+                payload: <String, Object>{'module': 'todo', 'id': 't1'},
+              ),
+            ],
+          ),
+          onAction: actions.add,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('card-action-undo')));
+    await tester.pumpAndSettle();
+    expect(actions.single.id, 'undo');
   });
 }

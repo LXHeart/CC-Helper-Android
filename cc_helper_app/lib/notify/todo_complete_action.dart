@@ -40,7 +40,8 @@ import '../bootstrap.dart' show bootstrapStorage;
 import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
 import '../storage/storage_service.dart' show TodoStore;
-import 'background_scan.dart' show isAckActionResponse, notificationActionBackgroundHandler;
+import 'background_scan.dart'
+    show isAckActionResponse, notificationActionBackgroundHandler;
 import 'notify_copy.dart';
 import 'todo_alarm_bridge.dart' show loadTodoSettingsPrefs;
 import 'todo_reminder_publisher.dart';
@@ -71,8 +72,7 @@ class TodoReminderPayload {
   final int generation;
 
   /// 编码（发布口写入通知 payload 的串）。
-  String encode() =>
-      'todo-reminder|$todoId|$deadlineRevision|$generation';
+  String encode() => 'todo-reminder|$todoId|$deadlineRevision|$generation';
 
   /// 解码（前缀不对 / 缺段 / 非整数 → null，不猜、不宽匹配 PRO-AC-54）。
   static TodoReminderPayload? tryParse(String? raw) {
@@ -171,7 +171,9 @@ class TodoCompleteJournal {
   /// 键状态：`intent` / `done` / null（无记录）。
   Future<String?> statusOf(String opId) async {
     for (final e in _readAll()) {
-      if (e['opId'] == opId) return e['status'] is String ? e['status']! as String : null;
+      if (e['opId'] == opId) {
+        return e['status'] is String ? e['status']! as String : null;
+      }
     }
     return null;
   }
@@ -198,7 +200,10 @@ class TodoCompleteJournal {
     final done = <Map<String, dynamic>>[
       ...entries.where((Map<String, dynamic> e) => e['status'] == 'done'),
     ];
-    return <Map<String, dynamic>>[...intents, ...done.sublist(done.length - _maxEntries)];
+    return <Map<String, dynamic>>[
+      ...intents,
+      ...done.sublist(done.length - _maxEntries),
+    ];
   }
 }
 
@@ -293,7 +298,10 @@ class TodoCompleteTransaction {
     required int generation,
   }) async {
     if (todoId.isEmpty) {
-      return const TodoCompleteOutcome(status: 'notFound', reason: 'payloadInvalid');
+      return const TodoCompleteOutcome(
+        status: 'notFound',
+        reason: 'payloadInvalid',
+      );
     }
     final opId = todoCompleteOpId(todoId, deadlineRevision);
     // ── journal intent（写失败不阻断主链：权威库 already_done 状态机是主守卫；
@@ -311,13 +319,17 @@ class TodoCompleteTransaction {
     Map<String, dynamic> result;
     try {
       result = await store.mutate((List<Map<String, dynamic>> tasks) {
-        final idx = tasks.indexWhere((Map<String, dynamic> t) => t['id'] == todoId);
+        final idx = tasks.indexWhere(
+          (Map<String, dynamic> t) => t['id'] == todoId,
+        );
         if (idx < 0) {
           decision = 'notFound'; // 已删除/不存在：不复活、不旁路（PRO-AC-56）。
           return null;
         }
         final task = tasks[idx];
-        final currentRevision = todoNormalizeDeadlineRevision(task['deadlineRevision']);
+        final currentRevision = todoNormalizeDeadlineRevision(
+          task['deadlineRevision'],
+        );
         if (currentRevision != deadlineRevision) {
           decision = 'staleNotification'; // 旧版本：不完成新版本（PRO-AC-54）。
           return null;
@@ -327,27 +339,51 @@ class TodoCompleteTransaction {
             ? (ledger['generation']! as num).toInt()
             : 0;
         if (generation != currentGeneration) {
-          decision = 'staleNotification'; // 旧 generation：诚实失效（§4.2 / PRO-AC-54）。
+          decision =
+              'staleNotification'; // 旧 generation：诚实失效（§4.2 / PRO-AC-54）。
           return null;
         }
         if (task['done'] == true) {
           decision = 'alreadyDone'; // 已完成：幂等如实反馈（PRO-AC-55）。
           return null;
         }
-        final r = todoCompleteTask(tasks, todoId, todoTodayIso(_nowOrReal), _nowOrReal);
+        final r = todoCompleteTask(
+          tasks,
+          todoId,
+          todoTodayIso(_nowOrReal),
+          _nowOrReal,
+        );
         if (r['ok'] != true) {
           decision = r['err'] == 'already_done' ? 'alreadyDone' : 'notFound';
           return null;
         }
         decision = 'completed';
-        final list = List<Map<String, dynamic>>.of(r['tasks']! as List<Map<String, dynamic>>);
+        final list = List<Map<String, dynamic>>.of(
+          r['tasks']! as List<Map<String, dynamic>>,
+        );
         final generated = r['generated'];
         if (generated is Map) {
           // 下一期迁到 v2 形状（新 task、新 revision=1、无账——独立账，PRO-AC-28）。
-          final gid = generated['id'] is String ? generated['id']! as String : null;
-          final gidx = gid == null ? -1 : list.indexWhere((Map<String, dynamic> t) => t['id'] == gid);
+          final gid = generated['id'] is String
+              ? generated['id']! as String
+              : null;
+          final gidx = gid == null
+              ? -1
+              : list.indexWhere((Map<String, dynamic> t) => t['id'] == gid);
           if (gidx >= 0) {
             list[gidx] = todoMigrateTaskToV2(list[gidx])!;
+            // ⚠️ **AD-031**：下一期**原样继承父代提醒配置**（父代 null → 子代
+            //   null，不按新任务默认另配）。core_logic 的 spawn 不复制该字段
+            //   → 在**落库点**补齐：命令层 `TodoCommands.complete`、仓库层
+            //   `PersistedTodoRepository.complete` 与本处用**同一个**
+            //   `todoNormalizeReminder` —— 三条生成路径（命令层/仓库层/通知旁路）
+            //   同源，语义一致。
+            final parentIdx = list.indexWhere(
+              (Map<String, dynamic> t) => t['id'] == todoId,
+            );
+            list[gidx]['reminder'] = parentIdx < 0
+                ? null
+                : todoNormalizeReminder(list[parentIdx]['reminder']);
             generatedId = list[gidx]['id'] as String?;
           }
         }
@@ -356,10 +392,7 @@ class TodoCompleteTransaction {
     } on Object {
       // ── 结果不明 → **核对持久状态后再处理**（PRO-AC-52）：done → 如实已
       //    完成；未 done → 如实未确认（不假报成功也不咬定失败）。
-      return _resolveAfterUnknown(
-        todoId: todoId,
-        journalOk: journalOk,
-      );
+      return _resolveAfterUnknown(todoId: todoId, journalOk: journalOk);
     }
 
     if (decision != null) {
@@ -389,7 +422,10 @@ class TodoCompleteTransaction {
           );
         case 'alreadyDone':
           await journal.markDone(opId);
-          return TodoCompleteOutcome(status: 'alreadyDone', journalProtected: journalOk);
+          return TodoCompleteOutcome(
+            status: 'alreadyDone',
+            journalProtected: journalOk,
+          );
         case 'staleNotification':
           return TodoCompleteOutcome(
             status: 'staleNotification',
@@ -419,18 +455,37 @@ class TodoCompleteTransaction {
     try {
       final read = await store.loadState();
       if (TodoStore.isReadError(read.state)) {
-        return TodoCompleteOutcome(status: 'unconfirmed', reason: 'readFailed', journalProtected: journalOk);
+        return TodoCompleteOutcome(
+          status: 'unconfirmed',
+          reason: 'readFailed',
+          journalProtected: journalOk,
+        );
       }
       for (final t in read.tasks) {
         if (t['id'] == todoId) {
           return t['done'] == true
-              ? TodoCompleteOutcome(status: 'alreadyDone', journalProtected: journalOk)
-              : TodoCompleteOutcome(status: 'unconfirmed', reason: 'storeException', journalProtected: journalOk);
+              ? TodoCompleteOutcome(
+                  status: 'alreadyDone',
+                  journalProtected: journalOk,
+                )
+              : TodoCompleteOutcome(
+                  status: 'unconfirmed',
+                  reason: 'storeException',
+                  journalProtected: journalOk,
+                );
         }
       }
-      return TodoCompleteOutcome(status: 'unconfirmed', reason: 'taskMissing', journalProtected: journalOk);
+      return TodoCompleteOutcome(
+        status: 'unconfirmed',
+        reason: 'taskMissing',
+        journalProtected: journalOk,
+      );
     } on Object {
-      return TodoCompleteOutcome(status: 'unconfirmed', reason: 'verifyFailed', journalProtected: journalOk);
+      return TodoCompleteOutcome(
+        status: 'unconfirmed',
+        reason: 'verifyFailed',
+        journalProtected: journalOk,
+      );
     }
   }
 }
@@ -471,7 +526,9 @@ void notificationBackgroundDispatcher(NotificationResponse response) {
 /// 划掉的可见面维护（自举口；测试可走 [GroupedTodoReminderPublisher.handleDismissed]）。
 Future<void> _dismissedMaintenance(int notificationId) async {
   try {
-    final publisher = GroupedTodoReminderPublisher(prefs: await loadTodoSettingsPrefs());
+    final publisher = GroupedTodoReminderPublisher(
+      prefs: await loadTodoSettingsPrefs(),
+    );
     await publisher.handleDismissed(notificationId);
   } on Object {
     // 维护失败 → 台账/摘要可能短暂不一致；下次发布或对账重建（尽力而为面）。
@@ -485,7 +542,8 @@ Future<void> _dismissedMaintenance(int notificationId) async {
 /// · `expiryAck` —— expiry「知道了」（批 6 既有；PRO-AC-40 不互吞）；
 /// · `ignore` —— 其它（不认识的动作 / 正文点击不进后台链）。
 String todoBackgroundRouteOf(NotificationResponse response) {
-  if (response.notificationResponseType == NotificationResponseType.notificationDismissed) {
+  if (response.notificationResponseType ==
+      NotificationResponseType.notificationDismissed) {
     return 'todoDismissed';
   }
   if (response.actionId == kTodoCompleteActionId) return 'todoComplete';
@@ -520,19 +578,29 @@ Future<TodoCompleteOutcome> runTodoCompleteAction({
   TodoCompleteNotifications? notifications,
 }) async {
   try {
-    final resolvedStore = store ?? (await bootstrapStorage()).session.service.todoStore;
+    final resolvedStore =
+        store ?? (await bootstrapStorage()).session.service.todoStore;
     final resolvedJournal = journal ?? await defaultTodoCompleteJournal();
-    final resolvedVisible = notifications ??
+    final resolvedVisible =
+        notifications ??
         RegistryTodoCompleteNotifications(
           GroupedTodoReminderPublisher(prefs: await loadTodoSettingsPrefs()),
         );
-    final outcome = await TodoCompleteTransaction(
-      store: resolvedStore,
-      journal: resolvedJournal,
-      notifications: resolvedVisible,
-    ).run(todoId: todoId, deadlineRevision: deadlineRevision, generation: generation);
+    final outcome =
+        await TodoCompleteTransaction(
+          store: resolvedStore,
+          journal: resolvedJournal,
+          notifications: resolvedVisible,
+        ).run(
+          todoId: todoId,
+          deadlineRevision: deadlineRevision,
+          generation: generation,
+        );
     return outcome;
   } on Object {
-    return const TodoCompleteOutcome(status: 'unconfirmed', reason: 'bootstrapFailed');
+    return const TodoCompleteOutcome(
+      status: 'unconfirmed',
+      reason: 'bootstrapFailed',
+    );
   }
 }

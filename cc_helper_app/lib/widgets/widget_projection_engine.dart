@@ -85,14 +85,14 @@ class WidgetLaunchTarget {
 
   /// 对应数据中心模块（未知键 → null）。
   DataCenterModule? get module => switch (moduleKey) {
-        'todo' => DataCenterModule.todo,
-        'items' => DataCenterModule.expiry,
-        'notes' => DataCenterModule.notes,
-        'habits' => DataCenterModule.habits,
-        'ledger' => DataCenterModule.ledger,
-        'weight' => DataCenterModule.weight,
-        _ => null,
-      };
+    'todo' => DataCenterModule.todo,
+    'items' => DataCenterModule.expiry,
+    'notes' => DataCenterModule.notes,
+    'habits' => DataCenterModule.habits,
+    'ledger' => DataCenterModule.ledger,
+    'weight' => DataCenterModule.weight,
+    _ => null,
+  };
 }
 
 /// 投影引擎句柄（测试可观测；生产 main 不需要读它）。
@@ -131,15 +131,17 @@ void startWidgetProjectionEngine({
   required StorageSession session,
   AppThemeMode Function()? themeModeOf,
 }) {
-  unawaited(_guard(
-    () => installWidgetProjectionEngine(
-      session: session,
-      // ⚠️ 生产网关 = MethodChannel（原生原子写 + updateAppWidget + 深链）；
-      //   单测直接调 installWidgetProjectionEngine 注入 fake。
-      gateway: MethodChannelProjectionGateway(),
-      themeModeOf: themeModeOf,
+  unawaited(
+    _guard(
+      () => installWidgetProjectionEngine(
+        session: session,
+        // ⚠️ 生产网关 = MethodChannel（原生原子写 + updateAppWidget + 深链）；
+        //   单测直接调 installWidgetProjectionEngine 注入 fake。
+        gateway: MethodChannelProjectionGateway(),
+        themeModeOf: themeModeOf,
+      ),
     ),
-  ));
+  );
 }
 
 /// **安装投影引擎**（接线 + 启动首次计算；返回句柄供测试 / 后续切片观测）。
@@ -245,8 +247,9 @@ class _Engine {
     if (configureHeadless) {
       // headless 回调句柄登记（receiver 侧启动 isolate 的入口指针；
       // 同 reminder_engine 的 configure 先例）。
-      final handle =
-          PluginUtilities.getCallbackHandle(widgetProjectionHeadlessEntry);
+      final handle = PluginUtilities.getCallbackHandle(
+        widgetProjectionHeadlessEntry,
+      );
       if (handle != null) {
         unawaited(
           _guard(() => gateway.configureHeadlessHandle(handle.toRawHandle())),
@@ -255,15 +258,17 @@ class _Engine {
     }
     // 冷启动深链：原生在 configureFlutterEngine 时暂存的目标 → 异步取走
     // 并暂存到 _pendingLaunch，等首个 resumed（导航栈就绪后）落地。
-    unawaited(_guard(() async {
-      final rawTarget = await gateway.consumeLaunchTarget();
-      if (rawTarget == null || _disposed) return;
-      final target = WidgetLaunchTarget.tryParse(rawTarget);
-      if (target != null) {
-        _pendingLaunch = target;
-        _flushPendingLaunch();
-      }
-    }));
+    unawaited(
+      _guard(() async {
+        final rawTarget = await gateway.consumeLaunchTarget();
+        if (rawTarget == null || _disposed) return;
+        final target = WidgetLaunchTarget.tryParse(rawTarget);
+        if (target != null) {
+          _pendingLaunch = target;
+          _flushPendingLaunch();
+        }
+      }),
+    );
   }
 
   void dispose() {
@@ -317,9 +322,7 @@ class _Engine {
       );
     } else {
       navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => ModuleListPage(module: module),
-        ),
+        MaterialPageRoute<void>(builder: (_) => ModuleListPage(module: module)),
       );
     }
   }

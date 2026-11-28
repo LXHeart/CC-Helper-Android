@@ -87,8 +87,10 @@ class _FailingExpiryRepository implements ExpiryRepository {
   Future<ExpiryRecord?> find(String id) async => null;
 
   @override
-  Future<List<ExpiryRecord>> findByKeyword(String keyword, {int limit = 20}) async =>
-      <ExpiryRecord>[];
+  Future<List<ExpiryRecord>> findByKeyword(
+    String keyword, {
+    int limit = 20,
+  }) async => <ExpiryRecord>[];
 
   @override
   Future<ExpiryRecord> add(ExpiryRecord record) async => record;
@@ -152,33 +154,41 @@ void main() {
       final services = buildDefaultToolServices();
       // 一件已过期（-2 天）、一件即将到期（2 天）、一件时间充足（30 天）、
       // 一件**日期无效**（三组日期皆空 → 正常业务状态，仍计入管理中）。
-      await services.expiry.add(ExpiryRecord(
-        id: 'E1',
-        name: '过期牛奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: _dateOf(today.subtract(const Duration(days: 2))),
-      ));
-      await services.expiry.add(ExpiryRecord(
-        id: 'E2',
-        name: '快过期酸奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: _dateOf(today.add(const Duration(days: 2))),
-      ));
-      await services.expiry.add(ExpiryRecord(
-        id: 'E3',
-        name: '新米',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: _dateOf(today.add(const Duration(days: 30))),
-      ));
-      await services.expiry.add(const ExpiryRecord(
-        id: 'E4',
-        name: '没填期限',
-        categoryId: 'c_food',
-        categoryName: '食品',
-      ));
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'E1',
+          name: '过期牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: _dateOf(today.subtract(const Duration(days: 2))),
+        ),
+      );
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'E2',
+          name: '快过期酸奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: _dateOf(today.add(const Duration(days: 2))),
+        ),
+      );
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'E3',
+          name: '新米',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: _dateOf(today.add(const Duration(days: 30))),
+        ),
+      );
+      await services.expiry.add(
+        const ExpiryRecord(
+          id: 'E4',
+          name: '没填期限',
+          categoryId: 'c_food',
+          categoryName: '食品',
+        ),
+      );
 
       final builder = LocalBriefingBuilder(
         services: services,
@@ -193,39 +203,47 @@ void main() {
     test('今日记账：**整数分累加** → 两位小数；笔数含收入与支出', () async {
       final services = buildDefaultToolServices();
       final today = _today();
-      await services.ledger.add(LedgerRecord(
-        id: 'L1',
-        amountCents: 3500,
-        direction: LedgerDirection.out,
-        categoryId: 'food',
-        categoryName: '餐饮',
-        dateKey: today,
-      ));
-      await services.ledger.add(LedgerRecord(
-        id: 'L2',
-        amountCents: 1250,
-        direction: LedgerDirection.out,
-        categoryId: 'food',
-        categoryName: '餐饮',
-        dateKey: today,
-      ));
-      await services.ledger.add(LedgerRecord(
-        id: 'L3',
-        amountCents: 10000,
-        direction: LedgerDirection.income,
-        categoryId: 'salary',
-        categoryName: '工资',
-        dateKey: today,
-      ));
+      await services.ledger.add(
+        LedgerRecord(
+          id: 'L1',
+          amountCents: 3500,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: today,
+        ),
+      );
+      await services.ledger.add(
+        LedgerRecord(
+          id: 'L2',
+          amountCents: 1250,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: today,
+        ),
+      );
+      await services.ledger.add(
+        LedgerRecord(
+          id: 'L3',
+          amountCents: 10000,
+          direction: LedgerDirection.income,
+          categoryId: 'salary',
+          categoryName: '工资',
+          dateKey: today,
+        ),
+      );
       // 昨天的账**不计入今日**。
-      await services.ledger.add(LedgerRecord(
-        id: 'L4',
-        amountCents: 999,
-        direction: LedgerDirection.out,
-        categoryId: 'food',
-        categoryName: '餐饮',
-        dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 1))),
-      ));
+      await services.ledger.add(
+        LedgerRecord(
+          id: 'L4',
+          amountCents: 999,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 1))),
+        ),
+      );
 
       final builder = LocalBriefingBuilder(
         services: services,
@@ -240,26 +258,25 @@ void main() {
     test('待办：今日到期 / 已逾期（**不含已完成**）', () async {
       final services = buildDefaultToolServices();
       final today = DateTime.now();
-      await services.todo.add(TodoRecord(
-        id: 'T1',
-        title: '今天到期',
-        dueDate: _dateOf(today),
-      ));
-      await services.todo.add(TodoRecord(
-        id: 'T2',
-        title: '早就过期了',
-        dueDate: _dateOf(today.subtract(const Duration(days: 3))),
-      ));
-      await services.todo.add(TodoRecord(
-        id: 'T3',
-        title: '已完成的不算',
-        dueDate: _dateOf(today),
-        completedAt: DateTime.now().millisecondsSinceEpoch,
-      ));
-      await services.todo.add(const TodoRecord(
-        id: 'T4',
-        title: '没定日期的不算',
-      ));
+      await services.todo.add(
+        TodoRecord(id: 'T1', title: '今天到期', dueDate: _dateOf(today)),
+      );
+      await services.todo.add(
+        TodoRecord(
+          id: 'T2',
+          title: '早就过期了',
+          dueDate: _dateOf(today.subtract(const Duration(days: 3))),
+        ),
+      );
+      await services.todo.add(
+        TodoRecord(
+          id: 'T3',
+          title: '已完成的不算',
+          dueDate: _dateOf(today),
+          completedAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      await services.todo.add(const TodoRecord(id: 'T4', title: '没定日期的不算'));
 
       final builder = LocalBriefingBuilder(
         services: services,
@@ -285,11 +302,13 @@ void main() {
 
     test('体重**仅 1 条** → 显示日期与体重，**不显示**较上次', () async {
       final services = buildDefaultToolServices();
-      await services.weight.add(WeightEntry(
-        id: 'W1',
-        grams: 62500,
-        dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 2))),
-      ));
+      await services.weight.add(
+        WeightEntry(
+          id: 'W1',
+          grams: 62500,
+          dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 2))),
+        ),
+      );
 
       final builder = LocalBriefingBuilder(
         services: services,
@@ -304,16 +323,20 @@ void main() {
 
     test('体重**有历史无今日** → 「上次记录」+ 实际日期 + 明确今天还没记', () async {
       final services = buildDefaultToolServices();
-      await services.weight.add(WeightEntry(
-        id: 'W1',
-        grams: 62500,
-        dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 5))),
-      ));
-      await services.weight.add(WeightEntry(
-        id: 'W2',
-        grams: 62000,
-        dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 2))),
-      ));
+      await services.weight.add(
+        WeightEntry(
+          id: 'W1',
+          grams: 62500,
+          dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 5))),
+        ),
+      );
+      await services.weight.add(
+        WeightEntry(
+          id: 'W2',
+          grams: 62000,
+          dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 2))),
+        ),
+      );
 
       final builder = LocalBriefingBuilder(
         services: services,
@@ -328,16 +351,16 @@ void main() {
 
     test('体重**今天有记录** → 「今日体重」；两条以上给「较上次」', () async {
       final services = buildDefaultToolServices();
-      await services.weight.add(WeightEntry(
-        id: 'W1',
-        grams: 62000,
-        dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 1))),
-      ));
-      await services.weight.add(WeightEntry(
-        id: 'W2',
-        grams: 62300,
-        dateKey: _today(),
-      ));
+      await services.weight.add(
+        WeightEntry(
+          id: 'W1',
+          grams: 62000,
+          dateKey: _dateOf(DateTime.now().subtract(const Duration(days: 1))),
+        ),
+      );
+      await services.weight.add(
+        WeightEntry(id: 'W2', grams: 62300, dateKey: _today()),
+      );
 
       final builder = LocalBriefingBuilder(
         services: services,

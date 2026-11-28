@@ -23,21 +23,35 @@
 // ============================================================================
 
 import '../card_helpers.dart';
+import '../commands/todo_commands.dart'
+    show errUndoWindowExpired, kTodoNewTaskDefaultReminder;
 import '../data_repositories.dart';
 import '../date_utils.dart';
 import '../domain_models.dart';
 import '../json_utils.dart';
+import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
 import '../../core_logic/todo/todo.dart'
     show todoReminderModes, todoReminderOffsets, todoReminderSounds;
 import 'date_arg.dart';
 
 /// 重复规则的可选值（五选一）。
-const List<String> kTodoRepeats = <String>['none', 'daily', 'weekly', 'monthly', 'yearly'];
+const List<String> kTodoRepeats = <String>[
+  'none',
+  'daily',
+  'weekly',
+  'monthly',
+  'yearly',
+];
 
 /// 提醒模式的中文标签（卡片渲染；与命令层闭集一一对应）。
+///
+/// ⚠️ **B04-1 文案如实**：`null` = 未配置（迁移存量）→ planner 判 none
+///   **永不排程**（AD-029② 零追发）→ 标签必须写「不提醒」，不再写
+///   「跟随全局设置」（那是 `mode:'default'` 的语义，新建路径已由命令层
+///   落默认配置，见 [kTodoNewTaskDefaultReminder]）。
 String todoReminderLabel(Map<String, dynamic>? reminder) {
-  if (reminder == null) return '默认（跟随全局设置）';
+  if (reminder == null) return '不提醒';
   switch (reminder['mode'] as String? ?? '') {
     case 'default':
       return '默认（跟随全局设置）';
@@ -61,18 +75,19 @@ String todoReminderLabel(Map<String, dynamic>? reminder) {
     case 'off':
       return '已关闭';
     default:
-      return '默认（跟随全局设置）';
+      // 集外形状不该出现（命令层闭集收敛）；如实标注，不再冒称「跟随全局」。
+      return '提醒配置未识别';
   }
 }
 
 /// 提前档的中文标签。
 String todoReminderOffsetLabel(String offset) => switch (offset) {
-      '10m' => '10 分钟',
-      '1h' => '1 小时',
-      '1d' => '1 天',
-      '7d' => '7 天',
-      _ => offset,
-    };
+  '10m' => '10 分钟',
+  '1h' => '1 小时',
+  '1d' => '1 天',
+  '7d' => '7 天',
+  _ => offset,
+};
 
 /// 重复规则的中文标签。
 String todoRepeatLabel(String repeat) {
@@ -97,13 +112,14 @@ class TodoTools {
 
   /// 全部待办工具。
   List<ToolSpec> specs() => const <ToolSpec>[
-        TodoAddTool(),
-        TodoQueryTool(),
-        TodoUpdateTool(),
-        TodoCompleteTool(),
-        TodoUndoTool(),
-        TodoClearCompletedTool(),
-      ];
+    TodoAddTool(),
+    TodoQueryTool(),
+    TodoUpdateTool(),
+    TodoCompleteTool(),
+    TodoUndoTool(),
+    TodoUncompleteTool(),
+    TodoClearCompletedTool(),
+  ];
 }
 
 /// 待办工具基类（共用目标定位）。
@@ -118,10 +134,24 @@ abstract class _TodoTool extends ToolSpec {
   }) : super(module: CardModule.todo);
 
   /// 定位目标待办：0 → 失败；1 → 返回；多个 → 多候选卡。
+  ///
+  /// ⚠️ **候选 payload 新形态（B05-1 / C03-1 配套）**：候选行带
+  ///   · `originToolId` —— 发起工具自身 id（取 `this.id`：共享方法按调用
+  ///     实例自动区分，todo.update / complete / undo / uncomplete 各调用点
+  ///     无需逐个传参、不会漂移）；
+  ///   · `originArgs` —— 原参数**去目标定位字段**（id / keyword / name /
+  ///     title / date）——复用 [originArgsOf]（与 ledger / weight / notes /
+  ///     expiry 四模块**同一份**剥离口径，`kCandidateTargetArgKeys` 唯一来源）。
+  ///   聊天侧 `candidateReplayOf`（chat_controller）按
+  ///   `originToolId + {…originArgs, id: 选中项}` 重放；选中后由 `id` 定位
+  ///   （本方法首段 `id` 分支不读 keyword）→ 剥除定位字段不影响重放。
+  ///   旧形态（缺 originToolId）一律不代执行。
   Future<(TodoRecord?, ToolResult?)> resolveTarget(
     TodoRepository repo,
     Map<String, Object> args,
   ) async {
+    final originToolId = this.id;
+    final originArgs = originArgsOf(args);
     final id = asString(args['id']);
     if (id != null && id.isNotEmpty) {
       final record = await repo.find(id);
@@ -139,12 +169,18 @@ abstract class _TodoTool extends ToolSpec {
     if (hits.isEmpty) return (null, _notFound(keyword));
     if (hits.length == 1) return (hits.first, null);
     final rows = hits
-        .map((task) => CardRow(
-              title: task.title,
-              tag: task.dueDate ?? '没定日期',
-              value: task.completedAt != null ? '已完成' : '未完成',
-              payload: <String, Object>{'id': task.id},
-            ))
+        .map(
+          (task) => CardRow(
+            title: task.title,
+            tag: task.dueDate ?? '没定日期',
+            value: task.completedAt != null ? '已完成' : '未完成',
+            payload: <String, Object>{
+              'id': task.id,
+              'originToolId': originToolId,
+              'originArgs': originArgs,
+            },
+          ),
+        )
         .toList();
     return (
       null,
@@ -164,45 +200,46 @@ abstract class _TodoTool extends ToolSpec {
 
   /// 没找到。
   ToolResult _notFound(String what) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.todo,
-          summary: '没找到要找的那条待办',
-          reason: '没找到「$what」相关的待办，说清楚标题再试一次。',
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.todo,
+      summary: '没找到要找的那条待办',
+      reason: '没找到「$what」相关的待办，说清楚标题再试一次。',
+    ),
+  );
 
   /// 缺目标。
   ToolResult _needTarget() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.todo,
-          summary: '要处理哪一条待办？',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'target',
-          question: '要处理哪一条待办？把标题说出来就行。',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.todo,
+      summary: '要处理哪一条待办？',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(
+      field: 'target',
+      question: '要处理哪一条待办？把标题说出来就行。',
+    ),
+  );
 }
 
 /// `todo.add` —— 加待办（TOOL-AC-10 + 批 9 时刻 / 提醒参数）。
 class TodoAddTool extends _TodoTool {
   /// 构造工具。
   const TodoAddTool()
-      : super(
-          id: 'todo.add',
-          description: '加一条待办。标题必填；到期日可选（相对词如今天/明天/后天/周几'
-              '可以直接给，客户端按设备今天换算）；截止时刻可选（HH:mm，给了时刻就'
-              '必须同时有到期日）；重复可选（每天/每周/每月/每年/不重复，选了重复就'
-              '必须有到期日）；提醒可选（默认 / 提前档 / 截止时 / 自定义日期时刻 / 关'
-              '闭，另有静默或有声覆盖）。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'todo.add',
+        description:
+            '加一条待办。标题必填；到期日可选（相对词如今天/明天/后天/周几'
+            '可以直接给，客户端按设备今天换算）；截止时刻可选（HH:mm，给了时刻就'
+            '必须同时有到期日）；重复可选（每天/每周/每月/每年/不重复，选了重复就'
+            '必须有到期日）；提醒可选（默认 / 提前档 / 截止时 / 自定义日期时刻 / 关'
+            '闭，另有静默或有声覆盖）。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -225,7 +262,8 @@ class TodoAddTool extends _TodoTool {
       'reminderMode': <String, Object>{
         'type': 'string',
         'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
-        'description': '提醒模式：default 跟随全局默认 / offset 提前档 / atDeadline 截止时 / '
+        'description':
+            '提醒模式：default 跟随全局默认 / offset 提前档 / atDeadline 截止时 / '
             'custom 自定义日期时刻 / off 关闭。',
       },
       'reminderOffset': <String, Object>{
@@ -290,7 +328,10 @@ class TodoAddTool extends _TodoTool {
     }
     final reminderArg = buildReminderArg(args);
     if (reminderArg is ArgCard) return reminderArg.result;
-    final reminder = (reminderArg as ArgValue).reminder;
+    // ⚠️ B04-1（AD-018）：未显式指定提醒 → 按新任务默认配置落库
+    //   （`mode:'default'`；过渡期内存仓储同样带上，卡片与落库一致）。
+    final reminder =
+        (reminderArg as ArgValue).reminder ?? kTodoNewTaskDefaultReminder;
     final outcome = await services.todo.add(
       TodoRecord(
         id: '',
@@ -307,7 +348,10 @@ class TodoAddTool extends _TodoTool {
     return _addedCard(record: outcome, repeatArg: repeatArg);
   }
 
-  ToolResult _addedCard({required TodoRecord record, required String repeatArg}) {
+  ToolResult _addedCard({
+    required TodoRecord record,
+    required String repeatArg,
+  }) {
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -334,26 +378,26 @@ class TodoAddTool extends _TodoTool {
 
   /// 追问。
   ToolResult _ask(String field, String question) => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.todo,
-          summary: '还差一点信息',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: MissingFieldFollowUp(field: field, question: question),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.todo,
+      summary: '还差一点信息',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: MissingFieldFollowUp(field: field, question: question),
+  );
 
   /// 失败。
   ToolResult _fail(String reason) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.todo,
-          summary: '这条待办没加上',
-          reason: reason,
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.todo,
+      summary: '这条待办没加上',
+      reason: reason,
+    ),
+  );
 }
 
 /// 参数解析出口：要么带值，要么带一张**已产出**的工具卡（短路，不落库）。
@@ -412,7 +456,8 @@ TodoArgResolution resolveDueDateArg(Map<String, Object> args, ToolContext ctx) {
           ),
           followUp: MissingFieldFollowUp(
             field: 'dueDate',
-            question: '「$raw」我没法确定是哪天。说个具体日期好吗（YYYY-MM-DD，'
+            question:
+                '「$raw」我没法确定是哪天。说个具体日期好吗（YYYY-MM-DD，'
                 '或者说今天 / 明天 / 后天 / 周几）？没答之前这条先不记。',
           ),
         ),
@@ -423,13 +468,13 @@ TodoArgResolution resolveDueDateArg(Map<String, Object> args, ToolContext ctx) {
 /// 组装提醒配置参数（批 9 v2；命令层闭集校验的前置形状检查）。
 TodoArgResolution buildReminderArg(Map<String, Object> args) {
   ToolResult fail(String reason) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.todo,
-          summary: '这条没能记上',
-          reason: reason,
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.todo,
+      summary: '这条没能记上',
+      reason: reason,
+    ),
+  );
 
   final mode = asString(args['reminderMode']);
   if (mode == null || mode.isEmpty) return const ArgValue();
@@ -474,12 +519,13 @@ TodoArgResolution buildReminderArg(Map<String, Object> args) {
 class TodoQueryTool extends _TodoTool {
   /// 构造工具。
   const TodoQueryTool()
-      : super(
-          id: 'todo.query',
-          description: '查待办。可按今天到期 / 已逾期 / 未完成 / 已完成筛选，'
-              '或按关键词搜索。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'todo.query',
+        description:
+            '查待办。可按今天到期 / 已逾期 / 未完成 / 已完成筛选，'
+            '或按关键词搜索。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -535,12 +581,14 @@ class TodoQueryTool extends _TodoTool {
           numberField('已逾期', '$overdueCount 条'),
         ],
         rows: records
-            .map((record) => CardRow(
-                  title: record.title,
-                  tag: record.dueDate ?? '没定日期',
-                  value: record.completedAt != null ? '已完成' : '未完成',
-                  payload: <String, Object>{'id': record.id},
-                ))
+            .map(
+              (record) => CardRow(
+                title: record.title,
+                tag: record.dueDate ?? '没定日期',
+                value: record.completedAt != null ? '已完成' : '未完成',
+                payload: <String, Object>{'id': record.id},
+              ),
+            )
             .toList(),
       ),
       data: <String, Object>{
@@ -557,14 +605,15 @@ class TodoQueryTool extends _TodoTool {
 class TodoUpdateTool extends _TodoTool {
   /// 构造工具。
   const TodoUpdateTool()
-      : super(
-          id: 'todo.update',
-          description: '修改一条未完成的待办（标题 / 备注 / 到期日 / 截止时刻 / 重复 / '
-              '提醒设置）。到期日支持相对词（今天/明天/后天/周几）。已完成的待办不可'
-              '编辑，只能取消完成。改了到期日或时刻会按新截止重算提醒资格。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'todo.update',
+        description:
+            '修改一条未完成的待办（标题 / 备注 / 到期日 / 截止时刻 / 重复 / '
+            '提醒设置）。到期日支持相对词（今天/明天/后天/周几）。已完成的待办不可'
+            '编辑，只能取消完成。改了到期日或时刻会按新截止重算提醒资格。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -720,7 +769,9 @@ class TodoUpdateTool extends _TodoTool {
           ),
         );
       }
-      updated = updated.copyWith(repeat: repeatArg == 'none' ? null : repeatArg);
+      updated = updated.copyWith(
+        repeat: repeatArg == 'none' ? null : repeatArg,
+      );
       if (repeatArg != 'none' && updated.dueDate == null) {
         return ToolResult(
           status: ToolStatus.needsInput,
@@ -775,12 +826,12 @@ class TodoUpdateTool extends _TodoTool {
 class TodoCompleteTool extends _TodoTool {
   /// 构造工具。
   const TodoCompleteTool()
-      : super(
-          id: 'todo.complete',
-          description: '完成一条待办。重复任务完成后会自动生成下一条。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'todo.complete',
+        description: '完成一条待办。重复任务完成后会自动生成下一条。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -825,11 +876,14 @@ class TodoCompleteTool extends _TodoTool {
     final next = await services.todo.complete(record.id);
     final disclosures = <CardDisclosure>[];
     if (next != null) {
-      disclosures.add(CardDisclosure(
-        text: '已生成下一条：${next.title}（${todoRepeatLabel(record.repeat ?? 'none')}'
-            '·${next.dueDate ?? '未定日期'}）',
-        tone: 'hint',
-      ));
+      disclosures.add(
+        CardDisclosure(
+          text:
+              '已生成下一条：${next.title}（${todoRepeatLabel(record.repeat ?? 'none')}'
+              '·${next.dueDate ?? '未定日期'}）',
+          tone: 'hint',
+        ),
+      );
     }
     return ToolResult(
       status: ToolStatus.ok,
@@ -859,12 +913,12 @@ class TodoCompleteTool extends _TodoTool {
 class TodoUndoTool extends _TodoTool {
   /// 构造工具。
   const TodoUndoTool()
-      : super(
-          id: 'todo.undo',
-          description: '撤销一次「完成」，连同自动生成的下一条一起回滚。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'todo.undo',
+        description: '撤销一次「完成」，连同自动生成的下一条一起回滚。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -924,18 +978,126 @@ class TodoUndoTool extends _TodoTool {
   }
 }
 
+/// `todo.uncomplete` —— 取消完成（**AD-032 / C02-1**：只回退本条 + 5 秒硬窗口）。
+///
+/// ⚠️ 与 `todo.undo`（整体回滚，含已生成的下一条）分工：本工具**不动已生成
+///   的下一期、不增提醒额度**；聊天「撤销完成」入口按同契约接线
+///   （工具 id `todo.uncomplete`，payload `{id}`，超窗失败文案见下）。
+/// ⚠️ 5 秒窗口在命令层强制（`TodoCommands.uncomplete`）；本工具只如实转述。
+class TodoUncompleteTool extends _TodoTool {
+  /// 构造工具。
+  const TodoUncompleteTool()
+    : super(
+        id: 'todo.uncomplete',
+        description:
+            '取消完成一条待办：只把这一条改回未完成，不动自动生成的下一条。'
+            '完成后的 5 秒内才能取消；超时了就直接说要改哪里。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标待办 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['id'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final commands = services.todoCommands;
+    if (commands == null) {
+      // 过渡期内存数据层未接命令层 → 如实降级失败（不冒称已取消）。
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '这条没能取消完成',
+          reason: '当前会话的数据层不支持取消完成，请在数据中心操作。',
+        ),
+      );
+    }
+    final (record, cardResult) = await resolveTarget(services.todo, args);
+    if (cardResult != null) return cardResult;
+    if (record == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '没找到要取消完成的那条待办',
+          reason: '没找到要取消完成的待办。',
+        ),
+      );
+    }
+    if (record.completedAt == null) {
+      return ToolResult(
+        status: ToolStatus.cancelled,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.todo,
+          summary: '「${record.title}」本来就没完成，不用取消',
+          statusLabel: statusLabelFor(ToolStatus.cancelled),
+          status: ToolStatus.cancelled,
+        ),
+        data: <String, Object>{'module': 'todo', 'id': record.id},
+      );
+    }
+    final outcome = await commands.uncomplete(record.id);
+    if (!outcome.ok) {
+      final reason = outcome.reason;
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: reason == errUndoWindowExpired ? '已超过撤销窗口' : '这条没能取消完成',
+          reason: switch (reason) {
+            // ⚠️ 超窗失败文案（AD-032 / B08-3；S10-5 聊天侧置灰提示同口径）。
+            errUndoWindowExpired => '已超时，可在数据中心编辑这条待办。',
+            'todo_not_done' => '这条本来就没完成，不用取消。',
+            // ⚠️ `CommandOutcome.reason` 是**非空 String**（仅成功态为空串，
+            //   本分支已排除成功）→ 不用 `??`（多余）；原意图「异常时给兜底
+            //   文案」改为判空串，语义不变。
+            _ => '这条没能取消完成（${reason.isEmpty ? '未知原因' : reason}）。',
+          },
+        ),
+      );
+    }
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.todo,
+        summary: '已取消完成 · ${record.title}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[field('标题', record.title)],
+        disclosures: const <CardDisclosure>[
+          CardDisclosure(text: '只回退了这一条；自动生成的下一期不受影响。', tone: 'hint'),
+        ],
+      ),
+      data: <String, Object>{'module': 'todo', 'id': record.id},
+    );
+  }
+}
+
 /// `todo.clear_completed` —— 清除已完成（**强确认**，TOOL-AC-13）。
 class TodoClearCompletedTool extends _TodoTool {
   /// 构造工具。
   const TodoClearCompletedTool()
-      : super(
-          id: 'todo.clear_completed',
-          description: '清除全部已完成的待办。范围是本机所有完成记录（含 7 天窗口外），'
-              '未完成的不受影响。不可撤销，必须先经用户确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-          needsConfirm: true,
-        );
+    : super(
+        id: 'todo.clear_completed',
+        description:
+            '清除全部已完成的待办。范围是本机所有完成记录（含 7 天窗口外），'
+            '未完成的不受影响。不可撤销，必须先经用户确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        needsConfirm: true,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -952,14 +1114,16 @@ class TodoClearCompletedTool extends _TodoTool {
     // ⚠️ **D-B8-04**：确认凭证 = **确认单**（`ctx.confirmationId`，系统登记），
     //   **不是**模型可自填的 `args['confirmed']`（模型传 true 就能绕过确认卡直删）。
     //   `args['confirmed']` 即便传入也**一律忽略**（防御纵深）。
-    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final confirmed =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     final done = await services.todo.list(scope: 'done');
     if (!confirmed) {
       const confirmationId = 'todo.clear_completed';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
         question: '要清除全部已完成的待办吗？',
-        scope: '范围是本机所有完成记录（含 7 天窗口外仍在本机的），共 ${done.length} 条；'
+        scope:
+            '范围是本机所有完成记录（含 7 天窗口外仍在本机的），共 ${done.length} 条；'
             '未完成的待办不受影响。',
         irreversible: '此操作不可撤销。',
       );

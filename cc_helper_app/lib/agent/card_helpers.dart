@@ -60,40 +60,40 @@ CardPayload failureCard({
 
 /// 「查看」动作（深链数据中心；批 3 页面未就绪 → 占位路由）。
 CardAction viewAction(String module, String id) => CardAction(
-      id: 'view',
-      label: '查看',
-      payload: <String, Object>{'module': module, 'id': id},
-    );
+  id: 'view',
+  label: '查看',
+  payload: <String, Object>{'module': module, 'id': id},
+);
 
 /// 「修改」动作（发起对话内修改流程）。
 CardAction editAction(String module, String id) => CardAction(
-      id: 'edit',
-      label: '修改',
-      payload: <String, Object>{'module': module, 'id': id},
-    );
+  id: 'edit',
+  label: '修改',
+  payload: <String, Object>{'module': module, 'id': id},
+);
 
 /// 「删除」动作（触发确认流；破坏性）。
 CardAction deleteAction(String module, String id) => CardAction(
-      id: 'delete',
-      label: '删除',
-      destructive: true,
-      requiresConfirm: true,
-      payload: <String, Object>{'module': module, 'id': id},
-    );
+  id: 'delete',
+  label: '删除',
+  destructive: true,
+  requiresConfirm: true,
+  payload: <String, Object>{'module': module, 'id': id},
+);
 
 /// 「撤销」动作（todo.complete 卡片存活期内）。
 CardAction undoAction(String module, String id) => CardAction(
-      id: 'undo',
-      label: '撤销',
-      payload: <String, Object>{'module': module, 'id': id},
-    );
+  id: 'undo',
+  label: '撤销',
+  payload: <String, Object>{'module': module, 'id': id},
+);
 
 /// 「复制」动作（kit 结果）。
 CardAction copyAction(String text) => CardAction(
-      id: 'copy',
-      label: '复制',
-      payload: <String, Object>{'text': text},
-    );
+  id: 'copy',
+  label: '复制',
+  payload: <String, Object>{'text': text},
+);
 
 /// 确认门卡片（待确认态）。
 CardPayload confirmCard({
@@ -144,6 +144,8 @@ CardPayload candidatesCard({
     disclosures: <CardDisclosure>[
       if (hint != null) CardDisclosure(text: hint, tone: 'hint'),
     ],
-    actions: const <CardAction>[CardAction(id: 'candidates_confirm', label: '确定')],
+    actions: const <CardAction>[
+      CardAction(id: 'candidates_confirm', label: '确定'),
+    ],
   );
 }

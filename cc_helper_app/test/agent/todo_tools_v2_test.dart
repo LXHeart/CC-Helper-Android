@@ -43,11 +43,11 @@ void main() {
   });
 
   ToolContext ctx() => ToolContext(
-        services: services,
-        today: '2026-11-26',
-        now: DateTime(2026, 11, 26, 10),
-        messageId: 'm$scopeSeq',
-      );
+    services: services,
+    today: '2026-11-26',
+    now: DateTime(2026, 11, 26, 10),
+    messageId: 'm$scopeSeq',
+  );
 
   Future<ToolResult> run(String toolId, Map<String, Object> args) {
     scopeSeq += 1;
@@ -69,9 +69,15 @@ void main() {
       });
       expect(result.status, ToolStatus.ok);
       final all = await repo.list();
-      expect(all.single.dueDate, '2026-11-27', reason: '设备今天 2026-11-26 → 明天 D+1');
-      expect(result.card.fields.firstWhere((f) => f.label == '到期').value,
-          '2026-11-27');
+      expect(
+        all.single.dueDate,
+        '2026-11-27',
+        reason: '设备今天 2026-11-26 → 明天 D+1',
+      );
+      expect(
+        result.card.fields.firstWhere((f) => f.label == '到期').value,
+        '2026-11-27',
+      );
     });
 
     test('③「后天」→ 到期 = D+2', () async {
@@ -134,8 +140,10 @@ void main() {
       expect(result.status, ToolStatus.ok);
       final saved = (await repo.list()).single;
       expect(saved.dueTime, '19:00');
-      expect(result.card.fields.firstWhere((f) => f.label == '到期').value,
-          '2026-11-28 19:00');
+      expect(
+        result.card.fields.firstWhere((f) => f.label == '到期').value,
+        '2026-11-28 19:00',
+      );
     });
 
     test('H:mm 宽容补零（7:05 → 07:05）', () async {
@@ -180,8 +188,10 @@ void main() {
       expect(reminder['mode'], 'offset');
       expect(reminder['offset'], '10m');
       expect(reminder['sound'], 'silent');
-      expect(result.card.fields.firstWhere((f) => f.label == '提醒').value,
-          contains('10 分钟'));
+      expect(
+        result.card.fields.firstWhere((f) => f.label == '提醒').value,
+        contains('10 分钟'),
+      );
     });
 
     test('提醒 custom（实际日期 + 时刻）落库', () async {
@@ -198,7 +208,7 @@ void main() {
       expect((reminder['customAt']! as Map)['time'], '18:30');
     });
 
-    test('提醒 off（显式关闭）与未配置区分保存（U16）', () async {
+    test('提醒 off（显式关闭）与未指定区分：off 照存；未指定落 AD-018 默认配置（B04-1）', () async {
       await run('todo.add', <String, Object>{
         'title': '关闭提醒的一条',
         'dueDate': '2026-11-28',
@@ -212,7 +222,9 @@ void main() {
       final off = all.firstWhere((t) => t.title == '关闭提醒的一条');
       final none = all.firstWhere((t) => t.title == '没配提醒的一条');
       expect(off.reminder!['mode'], 'off', reason: '显式关闭 = mode off');
-      expect(none.reminder, isNull, reason: '未配置 = null（迁移语义，不激活）');
+      // ⚠️ B04-1（AD-018）：新建未指定提醒 → 落默认配置（不再是 null）；
+      //   null 只属于迁移存量（零追发，AD-029②）。
+      expect(none.reminder!['mode'], 'default', reason: '新建默认提醒配置（AD-018）');
     });
 
     test('offset 缺提前档 / 枚举外 → 稳定失败（不落库）', () async {

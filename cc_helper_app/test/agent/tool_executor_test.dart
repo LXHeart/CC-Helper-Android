@@ -39,9 +39,24 @@ void main() {
     ledger = InMemoryLedgerRepository();
     expiry = InMemoryExpiryRepository(
       items: <ExpiryRecord>[
-        const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
-        const ExpiryRecord(id: 'E2', name: '牛奶', categoryId: 'c_daily', categoryName: '日用'),
-        const ExpiryRecord(id: 'E3', name: '牛奶', categoryId: 'c_other', categoryName: '其他'),
+        const ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+        ),
+        const ExpiryRecord(
+          id: 'E2',
+          name: '牛奶',
+          categoryId: 'c_daily',
+          categoryName: '日用',
+        ),
+        const ExpiryRecord(
+          id: 'E3',
+          name: '牛奶',
+          categoryId: 'c_other',
+          categoryName: '其他',
+        ),
       ],
     );
     services = ToolServices(
@@ -59,14 +74,16 @@ void main() {
   });
 
   /// 造一个执行上下文。
-  ToolContext ctx({RecordSource source = RecordSource.manual, String? confirmationId}) =>
-      ToolContext(
-        services: services,
-        source: source,
-        today: kToday,
-        now: DateTime(2026, 11, 22, 9),
-        confirmationId: confirmationId,
-      );
+  ToolContext ctx({
+    RecordSource source = RecordSource.manual,
+    String? confirmationId,
+  }) => ToolContext(
+    services: services,
+    source: source,
+    today: kToday,
+    now: DateTime(2026, 11, 22, 9),
+    confirmationId: confirmationId,
+  );
 
   group('记录类工具：直接落库 + 结果卡片（AD-007）', () {
     test('记一笔午餐 35 → 卡片含支出/餐饮/¥35.00/今天（TOOL-AC-02）', () async {
@@ -92,7 +109,10 @@ void main() {
       expect(fields['分类'], '餐饮');
       expect(fields['金额'], '¥35.00');
       expect(fields['日期'], kToday);
-      expect(result.card.actions.map((a) => a.id), containsAll(<String>['view', 'edit', 'delete']));
+      expect(
+        result.card.actions.map((a) => a.id),
+        containsAll(<String>['view', 'edit', 'delete']),
+      );
       expect((await ledger.list()).length, 1, reason: '直接落库（AD-007）');
     });
 
@@ -136,7 +156,9 @@ void main() {
         ),
       );
       expect(result.status, ToolStatus.ok);
-      final disclosures = result.card.disclosures.map((d) => d.text).join(' | ');
+      final disclosures = result.card.disclosures
+          .map((d) => d.text)
+          .join(' | ');
       expect(disclosures, contains('听到 135 斤 → 记为 67.5 公斤'));
       final data = result.data!;
       expect(data['grams'], 67500);
@@ -145,7 +167,11 @@ void main() {
 
   group('幂等与**双写消解**（TOOL-AC-21 / 批 1 遗留风险）', () {
     test('同一消息重试同一笔 → 不产生第二条，复述既有结果（TOOL-AC-21）', () async {
-      final args = <String, Object>{'amount': 35.0, 'category': '午餐', 'date': kToday};
+      final args = <String, Object>{
+        'amount': 35.0,
+        'category': '午餐',
+        'date': kToday,
+      };
       final first = await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
@@ -208,11 +234,7 @@ void main() {
         ),
       );
       expect(llmResult.status, ToolStatus.ok);
-      expect(
-        (await ledger.list()).length,
-        1,
-        reason: '双写消解：同一消息只允许一条落库路径',
-      );
+      expect((await ledger.list()).length, 1, reason: '双写消解：同一消息只允许一条落库路径');
       expect(
         llmResult.card.disclosures.map((d) => d.text).join(),
         contains('没有重复落库'),
@@ -220,11 +242,18 @@ void main() {
       );
     });
 
-    test('同一条消息、同一笔钱但分类措辞不同 → 仍不重复落库', () async {
-      await executor.execute(
+    test('同一条消息、同额两笔但**分类不同** → 两笔均落库（AD-017 修订，'
+        '不再沿用旧 TOOL-AC-06「多笔只取第一笔」）', () async {
+      // 旧口径（已推翻）：isSameBusiness 只比金额+日期 → 第二笔被静默丢弃。
+      // 新判据（B02-1/C01-2）：解析后分类 / 方向 / 备注不同 → 不是同一笔生意。
+      final first = await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'date': kToday,
+          },
           ctx: ctx(),
           scope: ExecutionScope.message('m6b'),
         ),
@@ -232,21 +261,92 @@ void main() {
       final second = await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '其他支出', 'date': kToday},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '其他支出',
+            'date': kToday,
+          },
           ctx: ctx(),
           scope: ExecutionScope.message('m6b'),
         ),
       );
+      expect(first.status, ToolStatus.ok);
       expect(second.status, ToolStatus.ok);
-      expect((await ledger.list()).length, 1, reason: '同一笔钱不落两条');
+      expect((await ledger.list()).length, 2, reason: 'AD-017：同句同额两笔逐笔落库');
       expect(
         second.card.disclosures.map((d) => d.text).join(),
-        contains('已经记过一笔'),
+        isNot(contains('已经记过一笔')),
+        reason: '第二笔是另一笔生意，不是复述',
       );
     });
 
+    test('同一条消息、同额两笔但**收支方向不同**（支出 20 / 收入 20）→ 两笔均落库', () async {
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{
+            'amount': 20.0,
+            'category': '餐饮',
+            'date': kToday,
+          },
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6c'),
+        ),
+      );
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{
+            'amount': 20.0,
+            'category': '工资',
+            'direction': 'income',
+            'date': kToday,
+          },
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6c'),
+        ),
+      );
+      expect(second.status, ToolStatus.ok);
+      expect((await ledger.list()).length, 2, reason: '方向不同 → 不是同一笔生意');
+    });
+
+    test('同一条消息、同额同分类但**备注不同** → 两笔均落库', () async {
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{
+            'amount': 20.0,
+            'category': '餐饮',
+            'note': '午饭',
+            'date': kToday,
+          },
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6d'),
+        ),
+      );
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{
+            'amount': 20.0,
+            'category': '餐饮',
+            'note': '咖啡',
+            'date': kToday,
+          },
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6d'),
+        ),
+      );
+      expect(second.status, ToolStatus.ok);
+      expect((await ledger.list()).length, 2, reason: '备注不同 → 不是同一笔生意');
+    });
+
     test('不同消息的同一笔账 → 允许两条（业务上确实是两笔）', () async {
-      final args = <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday};
+      final args = <String, Object>{
+        'amount': 35.0,
+        'category': '餐饮',
+        'date': kToday,
+      };
       await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
@@ -353,7 +453,11 @@ void main() {
       final result = await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'date': kToday,
+          },
           ctx: ToolContext(
             services: failServices,
             today: kToday,
@@ -388,7 +492,11 @@ void main() {
       final result = await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'date': kToday,
+          },
           ctx: ctx(source: RecordSource.voice),
           scope: ExecutionScope.message('m15'),
         ),
@@ -402,7 +510,11 @@ void main() {
       await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'date': kToday,
+          },
           ctx: ctx(),
           scope: ExecutionScope.message('m16'),
         ),
@@ -443,7 +555,11 @@ void main() {
       await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'date': kToday,
+          },
           ctx: ctx(),
           scope: ExecutionScope.message('m-ac22-1'),
         ),
@@ -451,7 +567,11 @@ void main() {
       await executor.execute(
         ToolInvocation(
           toolId: 'ledger.add',
-          args: <String, Object>{'amount': 6.0, 'category': '交通', 'date': kToday},
+          args: <String, Object>{
+            'amount': 6.0,
+            'category': '交通',
+            'date': kToday,
+          },
           ctx: ctx(),
           scope: ExecutionScope.message('m-ac22-2'),
         ),
@@ -479,8 +599,11 @@ void main() {
       );
       expect(confirmed.status, ToolStatus.ok);
       expect(confirmed.card.summary, contains('已清空记账'));
-      expect(confirmed.card.fields.firstWhere((f) => f.label == '清除笔数').value,
-          '2', reason: '清除笔数如实（=确认前列数）');
+      expect(
+        confirmed.card.fields.firstWhere((f) => f.label == '清除笔数').value,
+        '2',
+        reason: '清除笔数如实（=确认前列数）',
+      );
       expect(await ledger.list(), isEmpty);
       // ③ 空态：清空后再查 → 「没有符合条件的账目」（不伪装 0 值假数据之外
       //    的内容；F-05 全空口径的工具面）。
@@ -503,8 +626,11 @@ void main() {
         ),
       );
       expect(stats.status, ToolStatus.ok);
-      expect(stats.card.trend.every((p) => p.amountFen == 0), isTrue,
-          reason: '空库趋势全 0（零月画法归 widget 层）');
+      expect(
+        stats.card.trend.every((p) => p.amountFen == 0),
+        isTrue,
+        reason: '空库趋势全 0（零月画法归 widget 层）',
+      );
     });
   });
 }

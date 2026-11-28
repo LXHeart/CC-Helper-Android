@@ -17,17 +17,17 @@ import 'package:cc_helper_app/core_logic/habit/habit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 一条习惯（创建本地日 2026-11-01）。
-Map<String, dynamic> _habit([String created = '2026-11-01']) => <String, dynamic>{
-      'id': 'h1',
-      'name': '跑步',
-      'createdAtLocalDay': created,
-    };
+Map<String, dynamic> _habit([String created = '2026-11-01']) =>
+    <String, dynamic>{'id': 'h1', 'name': '跑步', 'createdAtLocalDay': created};
 
 /// 打卡键列表 → 裸 Map 列表。
-List<Map<String, dynamic>> _checkins(List<String> days, {String habitId = 'h1'}) => <Map<String, dynamic>>[
-      for (final d in days)
-        <String, dynamic>{'habitId': habitId, 'dateKey': d, 'updatedAt': 0},
-    ];
+List<Map<String, dynamic>> _checkins(
+  List<String> days, {
+  String habitId = 'h1',
+}) => <Map<String, dynamic>>[
+  for (final d in days)
+    <String, dynamic>{'habitId': habitId, 'dateKey': d, 'updatedAt': 0},
+];
 
 void main() {
   group('habitDayOrdinal · 日历日序（UTC 序数）', () {
@@ -94,8 +94,11 @@ void main() {
         '2026-11-23',
         '2026-11-24', // 今天（18→20 断一天）
       ]);
-      expect(habitStreak(_habit(), days, '2026-11-24'), 5,
-          reason: '只数 20/21/22/23/24 五天；18 号断点前不计入');
+      expect(
+        habitStreak(_habit(), days, '2026-11-24'),
+        5,
+        reason: '只数 20/21/22/23/24 五天；18 号断点前不计入',
+      );
     });
 
     test('下界 = 创建本地日：连续到创建日为止（创建前噪声不算）', () {
@@ -107,8 +110,11 @@ void main() {
         '2026-11-03',
         '2026-11-04', // 今天
       ]);
-      expect(habitStreak(_habit(), days, '2026-11-04'), 4,
-          reason: '下界 11-01：只数 01~04 四天；创建前的键不进连续');
+      expect(
+        habitStreak(_habit(), days, '2026-11-04'),
+        4,
+        reason: '下界 11-01：只数 01~04 四天；创建前的键不进连续',
+      );
     });
 
     test('未来键不进连续（今天之后的键是噪声）', () {
@@ -118,12 +124,19 @@ void main() {
         '2026-11-25', // 未来（噪声）
         '2026-11-26', // 未来（噪声）
       ]);
-      expect(habitStreak(_habit(), days, '2026-11-24'), 2,
-          reason: '只数 23/24；未来键即使存在也不虚增');
+      expect(
+        habitStreak(_habit(), days, '2026-11-24'),
+        2,
+        reason: '只数 23/24；未来键即使存在也不虚增',
+      );
     });
 
     test('撤销今天后按同算法重算（派生不落盘 → 自然重算）', () {
-      final withToday = _checkins(<String>['2026-11-22', '2026-11-23', '2026-11-24']);
+      final withToday = _checkins(<String>[
+        '2026-11-22',
+        '2026-11-23',
+        '2026-11-24',
+      ]);
       expect(habitStreak(_habit(), withToday, '2026-11-24'), 3);
       // 撤销今天 → 今天未打且昨天已打 → 从昨天数。
       final withoutToday = _checkins(<String>['2026-11-22', '2026-11-23']);
@@ -131,15 +144,32 @@ void main() {
     });
 
     test('今天创建 + 打今天 = 1；未打 = 0（不因创建边界虚增，HABIT-AC-10）', () {
-      expect(habitStreak(_habit('2026-11-24'), _checkins(<String>['2026-11-24']), '2026-11-24'), 1);
-      expect(habitStreak(_habit('2026-11-24'), _checkins(<String>[]), '2026-11-24'), 0);
+      expect(
+        habitStreak(
+          _habit('2026-11-24'),
+          _checkins(<String>['2026-11-24']),
+          '2026-11-24',
+        ),
+        1,
+      );
+      expect(
+        habitStreak(_habit('2026-11-24'), _checkins(<String>[]), '2026-11-24'),
+        0,
+      );
     });
 
     test('DST 无关性：同样序数差在（假想的）夏令时日也得同样连续', () {
       // ⚠️ 本包用 UTC 序数运算 → 3 月第二个周日本地 23/25 小时**不影响**。
-      final days = _checkins(<String>['2027-03-13', '2027-03-14', '2027-03-15']); // 纽约 DST 日
-      expect(habitStreak(_habit('2027-03-01'), days, '2027-03-15'), 3,
-          reason: '「相邻日」按日历日判，不做本地 24h 迭代');
+      final days = _checkins(<String>[
+        '2027-03-13',
+        '2027-03-14',
+        '2027-03-15',
+      ]); // 纽约 DST 日
+      expect(
+        habitStreak(_habit('2027-03-01'), days, '2027-03-15'),
+        3,
+        reason: '「相邻日」按日历日判，不做本地 24h 迭代',
+      );
     });
 
     test('跨月连续（10-31 → 11-01 相邻）', () {
@@ -149,7 +179,14 @@ void main() {
 
     test('「今天」不合法 → 0；创建日损坏 → 0（不猜）', () {
       expect(habitStreak(_habit(), _checkins(<String>['2026-11-24']), ''), 0);
-      expect(habitStreak(_habit('bad-date'), _checkins(<String>['2026-11-24']), '2026-11-24'), 0);
+      expect(
+        habitStreak(
+          _habit('bad-date'),
+          _checkins(<String>['2026-11-24']),
+          '2026-11-24',
+        ),
+        0,
+      );
     });
   });
 
@@ -162,13 +199,18 @@ void main() {
         '2026-11-30',
         '2026-12-01',
       ]);
-      expect(habitCheckedDaysInMonth(_habit(), days, '2026-11'),
-          <String>['2026-11-01', '2026-11-03', '2026-11-30']);
+      expect(habitCheckedDaysInMonth(_habit(), days, '2026-11'), <String>[
+        '2026-11-01',
+        '2026-11-03',
+        '2026-11-30',
+      ]);
     });
 
     test('未打卡日如实缺席（负面标签归呈现层，HABIT-AC-04）', () {
       final days = _checkins(<String>['2026-11-01']);
-      expect(habitCheckedDaysInMonth(_habit(), days, '2026-11'), <String>['2026-11-01']);
+      expect(habitCheckedDaysInMonth(_habit(), days, '2026-11'), <String>[
+        '2026-11-01',
+      ]);
     });
 
     test('别人的打卡不串到本习惯（按 habitId 过滤）', () {
@@ -177,8 +219,14 @@ void main() {
     });
 
     test('月参数不合法 → 空列表（不猜）', () {
-      expect(habitCheckedDaysInMonth(_habit(), _checkins(<String>[]), '2026-13'), isEmpty);
-      expect(habitCheckedDaysInMonth(_habit(), _checkins(<String>[]), '2112'), isEmpty);
+      expect(
+        habitCheckedDaysInMonth(_habit(), _checkins(<String>[]), '2026-13'),
+        isEmpty,
+      );
+      expect(
+        habitCheckedDaysInMonth(_habit(), _checkins(<String>[]), '2112'),
+        isEmpty,
+      );
     });
   });
 }

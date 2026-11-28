@@ -24,34 +24,32 @@ void main() {
   ) async {
     MethodCall? received;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel(kAppSettingsChannel),
-      (MethodCall call) async {
-        received = call;
-        return handler(call);
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel(kAppSettingsChannel), (
+          MethodCall call,
+        ) async {
+          received = call;
+          return handler(call);
+        });
     return received;
   }
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel(kAppSettingsChannel),
-      null,
-    );
+          const MethodChannel(kAppSettingsChannel),
+          null,
+        );
   });
 
   test('通道名 / 方法名与 Kotlin 侧一致（cc_helper/app_settings · open）', () async {
     MethodCall? received;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel(kAppSettingsChannel),
-      (MethodCall call) async {
-        received = call;
-        return true;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel(kAppSettingsChannel), (
+          MethodCall call,
+        ) async {
+          received = call;
+          return true;
+        });
 
     final opened = await openAppSettings();
 

@@ -43,25 +43,26 @@ const String kToday = '2026-11-25';
 
 /// 造一件物品（直填到期日）。
 ExpiryRecord _item(String id, String name) => ExpiryRecord(
-      id: id,
-      name: name,
-      categoryId: 'c_food',
-      categoryName: '食品',
-      directExpiryDate: '2026-12-01',
-    );
+  id: id,
+  name: name,
+  categoryId: 'c_food',
+  categoryName: '食品',
+  directExpiryDate: '2026-12-01',
+);
 
 /// 造一笔账目。
 LedgerRecord _bill(String id, String category) => LedgerRecord(
-      id: id,
-      amountCents: 3500,
-      direction: LedgerDirection.out,
-      categoryId: 'c_food',
-      categoryName: category,
-      dateKey: kToday,
-    );
+  id: id,
+  amountCents: 3500,
+  direction: LedgerDirection.out,
+  categoryId: 'c_food',
+  categoryName: category,
+  dateKey: kToday,
+);
 
 /// 工具上下文（内存仓储 + 可选确认单）。
-ToolContext _ctx(ToolServices services, {String? confirmationId}) => ToolContext(
+ToolContext _ctx(ToolServices services, {String? confirmationId}) =>
+    ToolContext(
       services: services,
       today: kToday,
       now: DateTime(2026, 11, 25, 9),
@@ -71,24 +72,24 @@ ToolContext _ctx(ToolServices services, {String? confirmationId}) => ToolContext
 
 /// 造一套内存服务包（两件物品 + 两笔账目 + 一条已完成待办 + 一条体重）。
 ToolServices _services() => ToolServices(
-      ledger: InMemoryLedgerRepository(
-        seed: <LedgerRecord>[_bill('L1', '午餐'), _bill('L2', '打车')],
-      ),
-      expiry: InMemoryExpiryRepository(
-        items: <ExpiryRecord>[_item('E1', '牛奶'), _item('E2', '酸奶')],
-      ),
-      todo: InMemoryTodoRepository(
-        seed: <TodoRecord>[
-          const TodoRecord(id: 'T1', title: '买菜', completedAt: 111),
-        ],
-      ),
-      weight: InMemoryWeightRepository(
-        seed: <WeightEntry>[
-          const WeightEntry(id: 'W1', grams: 65000, dateKey: kToday),
-        ],
-      ),
-      kit: const TransitionalKitService(),
-    );
+  ledger: InMemoryLedgerRepository(
+    seed: <LedgerRecord>[_bill('L1', '午餐'), _bill('L2', '打车')],
+  ),
+  expiry: InMemoryExpiryRepository(
+    items: <ExpiryRecord>[_item('E1', '牛奶'), _item('E2', '酸奶')],
+  ),
+  todo: InMemoryTodoRepository(
+    seed: <TodoRecord>[
+      const TodoRecord(id: 'T1', title: '买菜', completedAt: 111),
+    ],
+  ),
+  weight: InMemoryWeightRepository(
+    seed: <WeightEntry>[
+      const WeightEntry(id: 'W1', grams: 65000, dateKey: kToday),
+    ],
+  ),
+  kit: const TransitionalKitService(),
+);
 
 void main() {
   group('构造层：模型看不见 confirmed（D-B8-04 根因直锁）', () {
@@ -120,10 +121,10 @@ void main() {
     test('模型直传 confirmed:true（ctx 无确认单）→ 出确认卡、数据未删', () async {
       final services = _services();
 
-      final result = await const ExpiryDeleteTool().execute(
-        <String, Object>{'id': 'E1', 'confirmed': true},
-        _ctx(services),
-      );
+      final result = await const ExpiryDeleteTool().execute(<String, Object>{
+        'id': 'E1',
+        'confirmed': true,
+      }, _ctx(services));
 
       expect(result.status, ToolStatus.confirmPending, reason: '无确认单 → 必须回确认卡');
       expect(result.card.kind, CardKind.confirm);
@@ -134,10 +135,9 @@ void main() {
     test('ctx 带确认单 → 执行一次、数据已删（确认通道不回退）', () async {
       final services = _services();
 
-      final result = await const ExpiryDeleteTool().execute(
-        <String, Object>{'id': 'E1'},
-        _ctx(services, confirmationId: 'expiry.delete:E1'),
-      );
+      final result = await const ExpiryDeleteTool().execute(<String, Object>{
+        'id': 'E1',
+      }, _ctx(services, confirmationId: 'expiry.delete:E1'));
 
       expect(result.status, ToolStatus.ok);
       expect((await services.expiry.list()).length, 1, reason: '带确认单 → 删掉目标那件');
@@ -149,10 +149,10 @@ void main() {
     test('模型直传 confirmed:true（ctx 无确认单）→ 出确认卡、数据未删', () async {
       final services = _services();
 
-      final result = await const LedgerDeleteTool().execute(
-        <String, Object>{'id': 'L1', 'confirmed': true},
-        _ctx(services),
-      );
+      final result = await const LedgerDeleteTool().execute(<String, Object>{
+        'id': 'L1',
+        'confirmed': true,
+      }, _ctx(services));
 
       expect(result.status, ToolStatus.confirmPending, reason: '无确认单 → 必须回确认卡');
       expect(result.card.kind, CardKind.confirm);
@@ -162,10 +162,9 @@ void main() {
     test('ctx 带确认单 → 执行一次、数据已删（确认通道不回退）', () async {
       final services = _services();
 
-      final result = await const LedgerDeleteTool().execute(
-        <String, Object>{'id': 'L1'},
-        _ctx(services, confirmationId: 'ledger.delete:L1'),
-      );
+      final result = await const LedgerDeleteTool().execute(<String, Object>{
+        'id': 'L1',
+      }, _ctx(services, confirmationId: 'ledger.delete:L1'));
 
       expect(result.status, ToolStatus.ok);
       expect((await services.ledger.list()).length, 1, reason: '带确认单 → 删掉目标那笔');
@@ -174,8 +173,7 @@ void main() {
   });
 
   group('todo / weight（同款绕过路径）', () {
-    test('todo.clear_completed：模型直传 confirmed:true → 出确认卡、已完成待办仍在',
-        () async {
+    test('todo.clear_completed：模型直传 confirmed:true → 出确认卡、已完成待办仍在', () async {
       final services = _services();
 
       final result = await const TodoClearCompletedTool().execute(
@@ -185,16 +183,20 @@ void main() {
 
       expect(result.status, ToolStatus.confirmPending);
       expect(result.card.kind, CardKind.confirm);
-      expect((await services.todo.list(scope: 'done')).length, 1, reason: '未确认 → 不清除');
+      expect(
+        (await services.todo.list(scope: 'done')).length,
+        1,
+        reason: '未确认 → 不清除',
+      );
     });
 
     test('weight.delete：模型直传 confirmed:true → 出确认卡、记录仍在', () async {
       final services = _services();
 
-      final result = await const WeightDeleteTool().execute(
-        <String, Object>{'id': 'W1', 'confirmed': true},
-        _ctx(services),
-      );
+      final result = await const WeightDeleteTool().execute(<String, Object>{
+        'id': 'W1',
+        'confirmed': true,
+      }, _ctx(services));
 
       expect(result.status, ToolStatus.confirmPending);
       expect(result.card.kind, CardKind.confirm);
@@ -276,7 +278,11 @@ void main() {
         ),
       );
 
-      expect(result.status, ToolStatus.confirmPending, reason: '确认单不是给 E2 的 → 不执行');
+      expect(
+        result.status,
+        ToolStatus.confirmPending,
+        reason: '确认单不是给 E2 的 → 不执行',
+      );
       expect((await services.expiry.list()).length, 2, reason: '两件都还在');
     });
   });

@@ -20,7 +20,9 @@ import 'package:cc_helper_app/notify/reminder_commander.dart' show ledgerOf;
 import 'package:cc_helper_app/notify/reminder_planner.dart';
 import 'package:cc_helper_app/notify/reminder_zone_tz.dart';
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
+
 import '../support/fake_raw_store.dart';
+
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -191,8 +193,11 @@ void main() {
         facts(plan: plan, nowMs: s, settings: dndOn),
       );
       expect(verdict.verdict, 'defer');
-      expect(verdict.deferredToEpoch, local(2030, 6, 20, 8, 5),
-          reason: '更严窗合取：默认窗结束 08:00 更晚目标取 08:05（U18）');
+      expect(
+        verdict.deferredToEpoch,
+        local(2030, 6, 20, 8, 5),
+        reason: '更严窗合取：默认窗结束 08:00 更晚目标取 08:05（U18）',
+      );
     });
     test('顺延目标 08:05 已超 [07:00,08:00) → skip（不为一次提醒延长窗）', () {
       final plan = planOf(
@@ -234,7 +239,13 @@ void main() {
         DateTime.utc(2027, 11, 7, 5, 30).millisecondsSinceEpoch,
       );
       // 第二次发生的同名分钟（06:30Z）不在已选槽内 → skip。
-      final secondMinute = DateTime.utc(2027, 11, 7, 6, 30).millisecondsSinceEpoch;
+      final secondMinute = DateTime.utc(
+        2027,
+        11,
+        7,
+        6,
+        30,
+      ).millisecondsSinceEpoch;
       expect(
         evaluatePublishGate(
           facts(plan: plan, nowMs: secondMinute + 20 * 1000, inZone: ny),
@@ -278,17 +289,15 @@ void main() {
 
     test('门 1：对象不存在 → drop(notFound)', () {
       expect(
-        evaluatePublishGate(
-          facts(plan: basePlan, nowMs: inSlot, exists: false),
-        ).reason,
+        evaluatePublishGate(facts(plan: basePlan, nowMs: inSlot, exists: false))
+            .reason,
         'notFound',
       );
     });
     test('门 1：已完成 → drop(done)（PRO-AC-25/56）', () {
       expect(
-        evaluatePublishGate(
-          facts(plan: basePlan, nowMs: inSlot, done: true),
-        ).reason,
+        evaluatePublishGate(facts(plan: basePlan, nowMs: inSlot, done: true))
+            .reason,
         'done',
       );
     });
@@ -420,8 +429,11 @@ void main() {
       await st.gate.handleCallback(alarmPayload(id));
       var ledger = ledgerOf(await st.task(id));
       expect(ledger?['state'], 'consumed');
-      expect(ledger?['publishState'], 'publishFailed',
-          reason: '认领即默认失败态（认领与发布之间崩溃同款残留）');
+      expect(
+        ledger?['publishState'],
+        'publishFailed',
+        reason: '认领即默认失败态（认领与发布之间崩溃同款残留）',
+      );
 
       // 恢复对账：窗内补投一次（换可用的发布口）。
       st.publisher.publishSucceeds = true;
@@ -448,7 +460,11 @@ void main() {
       await seedAtDeadline(st.store, id);
       final verdict = await st.gate.handleCallback(alarmPayload(id));
       expect(verdict.verdict, 'blockedPermission');
-      expect(ledgerOf(await st.task(id))?['state'], 'scheduled', reason: '不认领（不消费）');
+      expect(
+        ledgerOf(await st.task(id))?['state'],
+        'scheduled',
+        reason: '不认领（不消费）',
+      );
       expect(st.publisher.published, isEmpty);
     });
 
@@ -483,7 +499,11 @@ void main() {
       );
       expect(verdict.verdict, 'drop');
       expect(verdict.reason, 'oldRevision');
-      expect(ledgerOf(await st.task(id))?['state'], 'scheduled', reason: '旧版本回调不动现行账');
+      expect(
+        ledgerOf(await st.task(id))?['state'],
+        'scheduled',
+        reason: '旧版本回调不动现行账',
+      );
     });
 
     test('写盘失败 → 认领不成立、不发布（不假报；最多一次的落库前提）', () async {
@@ -506,7 +526,7 @@ void main() {
 class StackFixture {
   /// 构造。
   StackFixture(this.raw, this.store, this.bridge, this.publisher, this.deps)
-      : gate = TodoPublishGate(deps);
+    : gate = TodoPublishGate(deps);
 
   /// 内存后端（写盘失败注入用）。
   final FakeRawStore raw;
@@ -542,7 +562,11 @@ class StackFixture {
 }
 
 /// alarm 载荷（默认 generation 1 / revision 1）。
-TodoAlarmPayload alarmPayload(String id, {int deadlineRevision = 1, int generation = 1}) {
+TodoAlarmPayload alarmPayload(
+  String id, {
+  int deadlineRevision = 1,
+  int generation = 1,
+}) {
   return TodoAlarmPayload(
     source: 'alarm',
     todoId: id,
@@ -571,7 +595,10 @@ Future<void> seedAtDeadline(
       'now': DateTime.now(),
     });
     task['dueTime'] = dueTime;
-    task['reminder'] = <String, dynamic>{'mode': 'atDeadline', 'sound': 'inherit'};
+    task['reminder'] = <String, dynamic>{
+      'mode': 'atDeadline',
+      'sound': 'inherit',
+    };
     task['deadlineRevision'] = deadlineRevision;
     task['ledger'] = <String, dynamic>{'generation': 1, 'state': 'scheduled'};
     return <Map<String, dynamic>>[...tasks, task];

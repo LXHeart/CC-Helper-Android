@@ -73,7 +73,7 @@ class EnvelopeMigratorImpl implements EnvelopeMigrator {
   /// [deviceIdFactory] 生成新设备标识的工厂（默认走**随机 + 去重**的共享实现；
   /// **只用于测试注入**）。
   EnvelopeMigratorImpl({String Function()? deviceIdFactory})
-      : _deviceIdFactory = deviceIdFactory ?? _defaultDeviceId;
+    : _deviceIdFactory = deviceIdFactory ?? _defaultDeviceId;
 
   final String Function() _deviceIdFactory;
 
@@ -105,7 +105,11 @@ class EnvelopeMigratorImpl implements EnvelopeMigrator {
       db[k.toString()] = v;
     });
     _migrateInPlace(db);
-    return MigrationResult(ok: true, schemaVersion: currentSchemaVersion, db: db);
+    return MigrationResult(
+      ok: true,
+      schemaVersion: currentSchemaVersion,
+      db: db,
+    );
   }
 
   /// **就地**跑迁移链（照搬 `storage.js` 的 `migrate(db)`）。
@@ -113,7 +117,9 @@ class EnvelopeMigratorImpl implements EnvelopeMigrator {
     final rawVersion = db['schemaVersion'];
     final v = rawVersion == null
         ? 1
-        : (rawVersion is num ? rawVersion.toInt() : (coreJsNumber(rawVersion).toInt()));
+        : (rawVersion is num
+              ? rawVersion.toInt()
+              : (coreJsNumber(rawVersion).toInt()));
 
     if (v < 2) {
       final thRaw = db['threshold'];
@@ -161,7 +167,9 @@ class EnvelopeMigratorImpl implements EnvelopeMigrator {
     }
 
     if (v < 4) {
-      db['ledgerEntries'] = db['ledgerEntries'] is List ? db['ledgerEntries'] : <dynamic>[];
+      db['ledgerEntries'] = db['ledgerEntries'] is List
+          ? db['ledgerEntries']
+          : <dynamic>[];
       db['schemaVersion'] = 4;
     }
 

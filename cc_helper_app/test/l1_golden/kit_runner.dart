@@ -7,6 +7,7 @@
 // ============================================================================
 
 import 'dart:async';
+
 import 'package:cc_helper_app/core_logic/kit/dev_tools.dart';
 import 'package:cc_helper_app/core_logic/kit/kit.dart';
 
@@ -43,10 +44,12 @@ Map<String, GoldenRunner> kitRunners() {
       'itemCount': kitItems.length,
       'itemIds': kitItems.map((KitItem i) => i.id).toList(),
       'catCounts': kitCats
-          .map((String cat) => <String, dynamic>{
-                'cat': cat,
-                'count': kitItemsOfCat(cat).length,
-              })
+          .map(
+            (String cat) => <String, dynamic>{
+              'cat': cat,
+              'count': kitItemsOfCat(cat).length,
+            },
+          )
           .toList(),
     };
   };
@@ -54,17 +57,12 @@ Map<String, GoldenRunner> kitRunners() {
   map['findItem'] = (input) {
     final m = _map(input);
     final it = kitFindItem((m['id'] ?? '') as String);
-    return <String, dynamic>{
-      'found': it != null,
-      'item': it?.toMap(),
-    };
+    return <String, dynamic>{'found': it != null, 'item': it?.toMap()};
   };
 
   map['searchItems'] = (input) {
     final m = _map(input);
-    final list = _list(m['list'])
-        .map((dynamic e) => _map(e))
-        .toList();
+    final list = _list(m['list']).map((dynamic e) => _map(e)).toList();
     final byName = kitSearchItems(list, m['q'], m['cat']);
     final byKw = kitSearchItems(list, '关键词', 'all');
     final byCat = kitSearchItems(list, '', 'dev');
@@ -126,9 +124,7 @@ Map<String, GoldenRunner> kitRunners() {
   map['fmtNum'] = (input) {
     final m = _map(input);
     final d = m['digits'];
-    return <String, dynamic>{
-      'out': kitFmtNum(m['v'], d),
-    };
+    return <String, dynamic>{'out': kitFmtNum(m['v'], d)};
   };
 
   map['fmtTemp'] = (input) {
@@ -148,30 +144,22 @@ Map<String, GoldenRunner> kitRunners() {
 
   map['dateDiff'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'result': kitDateDiff(m['start'], m['end']),
-    };
+    return <String, dynamic>{'result': kitDateDiff(m['start'], m['end'])};
   };
 
   map['daysFromToday'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'days': kitDaysFromToday(m['today'], m['target']),
-    };
+    return <String, dynamic>{'days': kitDaysFromToday(m['today'], m['target'])};
   };
 
   map['daysToBirthday'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'days': kitDaysToBirthday(m['today'], m['bmd']),
-    };
+    return <String, dynamic>{'days': kitDaysToBirthday(m['today'], m['bmd'])};
   };
 
   map['parseYMD'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'ok': kitParseYmd(m['s']) != null,
-    };
+    return <String, dynamic>{'ok': kitParseYmd(m['s']) != null};
   };
 
   map['seedOf'] = (input) {
@@ -181,9 +169,7 @@ Map<String, GoldenRunner> kitRunners() {
 
   map['rand01'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'v': kitRand01((m['seed'] as num?)?.toInt() ?? 0),
-    };
+    return <String, dynamic>{'v': kitRand01((m['seed'] as num?)?.toInt() ?? 0)};
   };
 
   map['pickBySeed'] = (input) {
@@ -323,14 +309,14 @@ Map<String, GoldenRunner> kitRunners() {
 
   map['devJsonLineCol'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'result': devJsonLineCol(m['src'], m['pos']),
-    };
+    return <String, dynamic>{'result': devJsonLineCol(m['src'], m['pos'])};
   };
 
   map['devBase64Encode'] = (input) {
     final m = _map(input);
-    final opts = m['urlSafe'] == true ? <String, dynamic>{'urlSafe': true} : null;
+    final opts = m['urlSafe'] == true
+        ? <String, dynamic>{'urlSafe': true}
+        : null;
     final r = devBase64Encode(m['text'], opts);
     return <String, dynamic>{
       'ok': r['ok'],
@@ -342,31 +328,19 @@ Map<String, GoldenRunner> kitRunners() {
   map['devBase64Decode'] = (input) {
     final m = _map(input);
     final r = devBase64Decode(m['text']);
-    return <String, dynamic>{
-      'ok': r['ok'],
-      'out': r['out'],
-      'err': r['err'],
-    };
+    return <String, dynamic>{'ok': r['ok'], 'out': r['out'], 'err': r['err']};
   };
 
   map['devUrlEncode'] = (input) {
     final m = _map(input);
     final r = devUrlEncode(m['text']);
-    return <String, dynamic>{
-      'ok': r['ok'],
-      'out': r['out'],
-      'err': r['err'],
-    };
+    return <String, dynamic>{'ok': r['ok'], 'out': r['out'], 'err': r['err']};
   };
 
   map['devUrlDecode'] = (input) {
     final m = _map(input);
     final r = devUrlDecode(m['text']);
-    return <String, dynamic>{
-      'ok': r['ok'],
-      'out': r['out'],
-      'err': r['err'],
-    };
+    return <String, dynamic>{'ok': r['ok'], 'out': r['out'], 'err': r['err']};
   };
 
   map['devUrlQuery'] = (input) {

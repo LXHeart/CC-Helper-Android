@@ -24,15 +24,15 @@ class KitTools {
 
   /// 全部 kit 工具（八族）。
   List<ToolSpec> specs() => const <ToolSpec>[
-        KitConvertTool(),
-        KitDateDiffTool(),
-        KitBmiTool(),
-        KitRandomPickTool(),
-        KitFinanceTool(),
-        KitTextTool(),
-        KitLunarTool(),
-        KitKinshipTool(),
-      ];
+    KitConvertTool(),
+    KitDateDiffTool(),
+    KitBmiTool(),
+    KitRandomPickTool(),
+    KitFinanceTool(),
+    KitTextTool(),
+    KitLunarTool(),
+    KitKinshipTool(),
+  ];
 }
 
 /// kit 工具基类（结果卡统一为 kit 种类 + 复制动作）。
@@ -85,37 +85,41 @@ abstract class _KitTool extends ToolSpec {
 
   /// 失败卡。
   CardPayload failCard(String summary, String reason) => failureCard(
-        module: CardModule.kit,
-        summary: summary,
-        reason: reason,
-        kind: CardKind.kit,
-      );
+    module: CardModule.kit,
+    summary: summary,
+    reason: reason,
+    kind: CardKind.kit,
+  );
 
   /// 「还差一点信息」卡（歧义阶梯第 2 级：追问一次）。
   CardPayload needsInputCard(String summary) => CardPayload(
-        kind: CardKind.kit,
-        module: CardModule.kit,
-        summary: summary,
-        statusLabel: statusLabelFor(ToolStatus.needsInput),
-        status: ToolStatus.needsInput,
-      );
+    kind: CardKind.kit,
+    module: CardModule.kit,
+    summary: summary,
+    statusLabel: statusLabelFor(ToolStatus.needsInput),
+    status: ToolStatus.needsInput,
+  );
 }
 
 /// `kit.convert` —— 单位换算（TOOL-AC-19）。
 class KitConvertTool extends _KitTool {
   /// 构造工具。
   const KitConvertTool()
-      : super(
-          id: 'kit.convert',
-          description: '单位换算（长度 / 重量 / 面积 / 体积 / 温度 / 存储 / 时间）。'
-              '换算表里**没有汇率**，涉及货币的换算要如实说明算不了。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.convert',
+        description:
+            '单位换算（长度 / 重量 / 面积 / 体积 / 温度 / 存储 / 时间）。'
+            '换算表里**没有汇率**，涉及货币的换算要如实说明算不了。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'from': <String, Object>{'type': 'string', 'description': '源单位（如 m、kg、c）。'},
+      'from': <String, Object>{
+        'type': 'string',
+        'description': '源单位（如 m、kg、c）。',
+      },
       'to': <String, Object>{'type': 'string', 'description': '目标单位。'},
       'value': <String, Object>{'type': 'number', 'description': '数值。'},
     },
@@ -166,17 +170,23 @@ class KitConvertTool extends _KitTool {
 class KitDateDiffTool extends _KitTool {
   /// 构造工具。
   const KitDateDiffTool()
-      : super(
-          id: 'kit.datediff',
-          description: '算两个日期之间相隔多少天（自然日口径）。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.datediff',
+        description: '算两个日期之间相隔多少天（自然日口径）。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'from': <String, Object>{'type': 'string', 'description': '起始日期 YYYY-MM-DD。'},
-      'to': <String, Object>{'type': 'string', 'description': '结束日期 YYYY-MM-DD。'},
+      'from': <String, Object>{
+        'type': 'string',
+        'description': '起始日期 YYYY-MM-DD。',
+      },
+      'to': <String, Object>{
+        'type': 'string',
+        'description': '结束日期 YYYY-MM-DD。',
+      },
     },
     'required': <String>['from', 'to'],
   };
@@ -224,12 +234,13 @@ class KitDateDiffTool extends _KitTool {
 class KitBmiTool extends _KitTool {
   /// 构造工具。
   const KitBmiTool()
-      : super(
-          id: 'kit.bmi',
-          description: '算 BMI。需要体重（公斤）和身高（厘米）；没给身高就先看体重模块'
-              '里设过没有，没设就说还没设、给出设置路径，不给占位数值。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.bmi',
+        description:
+            '算 BMI。需要体重（公斤）和身高（厘米）；没给身高就先看体重模块'
+            '里设过没有，没设就说还没设、给出设置路径，不给占位数值。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -277,7 +288,7 @@ class KitBmiTool extends _KitTool {
         card: failCard(
           '还没设身高，算不了 BMI',
           '体重模块里还没设身高，所以算不出 BMI。到「设置 · 瘦了么」填上身高就能算，'
-            '这里不先给一个占位数字。',
+              '这里不先给一个占位数字。',
         ),
       );
     }
@@ -300,11 +311,11 @@ class KitBmiTool extends _KitTool {
 class KitRandomPickTool extends _KitTool {
   /// 构造工具。
   const KitRandomPickTool()
-      : super(
-          id: 'kit.random_pick',
-          description: '从几个选项里随机挑一个（同种子可复现）。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.random_pick',
+        description: '从几个选项里随机挑一个（同种子可复现）。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -314,7 +325,10 @@ class KitRandomPickTool extends _KitTool {
         'items': <String, Object>{'type': 'string'},
         'description': '候选选项列表。',
       },
-      'seed': <String, Object>{'type': 'integer', 'description': '随机种子（同种子结果可复现）。'},
+      'seed': <String, Object>{
+        'type': 'integer',
+        'description': '随机种子（同种子结果可复现）。',
+      },
     },
     'required': <String>['options'],
   };
@@ -349,7 +363,10 @@ class KitRandomPickTool extends _KitTool {
         ),
       );
     }
-    final outcome = services.kit.randomPick(options: options, seed: asInt(args['seed']));
+    final outcome = services.kit.randomPick(
+      options: options,
+      seed: asInt(args['seed']),
+    );
     if (!outcome.ok) {
       return ToolResult(
         status: ToolStatus.failed,
@@ -368,11 +385,11 @@ class KitRandomPickTool extends _KitTool {
 class KitFinanceTool extends _KitTool {
   /// 构造工具。
   const KitFinanceTool()
-      : super(
-          id: 'kit.finance',
-          description: '房贷（等额本息 / 等额本金）或复利定投的纯公式计算。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.finance',
+        description: '房贷（等额本息 / 等额本金）或复利定投的纯公式计算。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -382,10 +399,19 @@ class KitFinanceTool extends _KitTool {
         'enum': <String>['mortgage', 'compound'],
         'description': 'mortgage 房贷 / compound 复利定投。',
       },
-      'principal': <String, Object>{'type': 'number', 'description': '贷款金额（元）。'},
+      'principal': <String, Object>{
+        'type': 'number',
+        'description': '贷款金额（元）。',
+      },
       'years': <String, Object>{'type': 'number', 'description': '年限（年）。'},
-      'rate': <String, Object>{'type': 'number', 'description': '年利率 / 年化收益率（%）。'},
-      'monthly': <String, Object>{'type': 'number', 'description': '每月投入（元，定投用）。'},
+      'rate': <String, Object>{
+        'type': 'number',
+        'description': '年利率 / 年化收益率（%）。',
+      },
+      'monthly': <String, Object>{
+        'type': 'number',
+        'description': '每月投入（元，定投用）。',
+      },
       'method': <String, Object>{
         'type': 'string',
         'enum': <String>['equal_payment', 'equal_principal'],
@@ -419,12 +445,13 @@ class KitFinanceTool extends _KitTool {
 class KitTextTool extends _KitTool {
   /// 构造工具。
   const KitTextTool()
-      : super(
-          id: 'kit.text',
-          description: '开发者文本工具：Base64 / URL 编解码、时间戳、进制转换、'
-              '哈希、UUID、JSON 格式化。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.text',
+        description:
+            '开发者文本工具：Base64 / URL 编解码、时间戳、进制转换、'
+            '哈希、UUID、JSON 格式化。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -481,16 +508,17 @@ class KitTextTool extends _KitTool {
 class KitLunarTool extends _KitTool {
   /// 构造工具。
   const KitLunarTool()
-      : super(
-          id: 'kit.lunar',
-          description: '查农历：农历日期（闰月会标出来）、干支（年柱 / 月柱 / 日柱）、'
-              '生肖、节气（当天是节气就标「今日节气」；否则给「所在节气（已过 N 天）」'
-              '与「下一个节气（N 天后）」）与星座。'
-              '日期写 YYYY-MM-DD，不写就按设备本地今天。'
-              '数据表只覆盖 1900-01-31 ~ 2100-12-31，超范围或日期不存在会如实说算不了，'
-              '不会猜一个近似值。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.lunar',
+        description:
+            '查农历：农历日期（闰月会标出来）、干支（年柱 / 月柱 / 日柱）、'
+            '生肖、节气（当天是节气就标「今日节气」；否则给「所在节气（已过 N 天）」'
+            '与「下一个节气（N 天后）」）与星座。'
+            '日期写 YYYY-MM-DD，不写就按设备本地今天。'
+            '数据表只覆盖 1900-01-31 ~ 2100-12-31，超范围或日期不存在会如实说算不了，'
+            '不会猜一个近似值。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -540,8 +568,8 @@ class KitLunarTool extends _KitTool {
     final term = data.termToday.isNotEmpty
         ? '今日节气 · ${data.termToday}'
         : (data.termPrev.isEmpty
-            ? '所在节气 · 跨年（还没到本年第一个节气）'
-            : '所在节气 · ${data.termPrev}（已过 ${data.termPrevDays} 天）');
+              ? '所在节气 · 跨年（还没到本年第一个节气）'
+              : '所在节气 · ${data.termPrev}（已过 ${data.termPrevDays} 天）');
     final nextTerm = data.termNext.isEmpty
         ? '下一个节气在明年（本年节气已到冬至）'
         : '下一个节气 · ${data.termNext}（${data.termNextDays} 天后）';
@@ -584,14 +612,19 @@ class KitLunarTool extends _KitTool {
 class KitKinshipTool extends _KitTool {
   /// 构造工具。
   const KitKinshipTool()
-      : super(
-          id: 'kit.kinship',
-          description: '算亲戚称呼：给一串关系（爸爸 / 妈妈 / 哥哥 / 弟弟 / 姐姐 / 妹妹 / '
-              '兄弟 / 姐妹 / 丈夫 / 妻子 / 老公 / 老婆 / 儿子 / 女儿，也可以写 f、m、ob '
-              '这类简写），给出「我该叫他什么」「他该叫我什么」和关系链。'
-              '最多 4 层，算不了的关系会如实说算不了，不会给空白。',
-          jsonSchema: _schema,
-        );
+    : super(
+        id: 'kit.kinship',
+        description:
+            '算亲戚称呼：给一串关系（爸爸 / 妈妈 / 哥哥 / 弟弟 / 姐姐 / 妹妹 / '
+            '兄弟 / 姐妹 / 丈夫 / 妻子 / 老公 / 老婆 / 儿子 / 女儿，也可以写 f、m、ob '
+            '这类简写），给出「我该叫他什么」「他该叫我什么」和关系链。'
+            '也可直接说常用称呼（父亲 / 母亲 / 祖父 / 祖母 / 姥爷 / 姥娘 / 姥姥 / '
+            '伯伯 / 伯 / 姑妈 / 姑母 / 舅父 / 舅 / 姨母 / 小姨 / 姑丈 / 姨丈 / '
+            '丈夫 / 妻子 / 侄 / 甥 / 堂兄弟 / 堂姐妹 / 表兄弟 / 表姐妹，共 25 个），'
+            '系统会自己展开成关系链，不用先拆成一层层。'
+            '最多 4 层，算不了的关系会如实说算不了，不会给空白。',
+        jsonSchema: _schema,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -599,7 +632,8 @@ class KitKinshipTool extends _KitTool {
       'chain': <String, Object>{
         'type': 'array',
         'items': <String, Object>{'type': 'string'},
-        'description': '关系链，从我往外一层层写（如 ["爸爸","哥哥"]）；'
+        'description':
+            '关系链，从我往外一层层写（如 ["爸爸","哥哥"]）；'
             '空段会被忽略（["f",""] 按 ["f"] 算）。',
       },
       'mySex': <String, Object>{

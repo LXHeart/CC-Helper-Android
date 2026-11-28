@@ -83,7 +83,8 @@ void main() {
     });
 
     test('夹具：字节流解析出预期帧序列', () {
-      final bytes = File('test/fixtures/sse_openai_compatible_sample.txt').readAsBytesSync();
+      final bytes = File('test/fixtures/sse_openai_compatible_sample.txt')
+          .readAsBytesSync();
       final parser = SseParser();
       // 按 7 字节切块喂入（刻意打断多字节汉字与帧边界）。
       for (var i = 0; i < bytes.length; i += 7) {
@@ -102,13 +103,16 @@ void main() {
     });
 
     test('夹具：UTF-8 多字节不被拆成乱码', () {
-      final bytes = File('test/fixtures/sse_openai_compatible_sample.txt').readAsBytesSync();
+      final bytes = File('test/fixtures/sse_openai_compatible_sample.txt')
+          .readAsBytesSync();
       final parser = SseParser()..addBytes(bytes);
       parser.flush();
       final frames = parser.takeFrames();
       final decoded = jsonDecode(frames[1].data) as Map<String, Object?>;
       final choices = decoded['choices']! as List<Object?>;
-      final delta = (choices.first! as Map<String, Object?>)['delta']! as Map<String, Object?>;
+      final delta =
+          (choices.first! as Map<String, Object?>)['delta']!
+              as Map<String, Object?>;
       expect(delta['content'], '记好了');
     });
   });

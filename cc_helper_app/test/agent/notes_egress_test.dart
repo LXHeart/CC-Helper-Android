@@ -14,11 +14,31 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('端点指纹 · 身份口径（不以 key 明文作身份）', () {
     test('同端点同指纹；换服务商 / 基址 / 模型 → 换指纹', () {
-      const a = NotesEgressEndpoint(providerId: 'minimax', baseUrl: 'https://api.minimaxi.com/v1', model: 'MiniMax-M3.1-Flash');
-      const a2 = NotesEgressEndpoint(providerId: 'minimax', baseUrl: 'https://api.minimaxi.com/v1', model: 'MiniMax-M3.1-Flash');
-      const b = NotesEgressEndpoint(providerId: 'minimax', baseUrl: 'https://api.minimaxi.com/v1', model: 'MiniMax-Other');
-      const c = NotesEgressEndpoint(providerId: 'other', baseUrl: 'https://api.other.com/v1', model: 'MiniMax-M3.1-Flash');
-      const d = NotesEgressEndpoint(providerId: 'minimax', baseUrl: 'https://custom.example.com/v1', model: 'MiniMax-M3.1-Flash');
+      const a = NotesEgressEndpoint(
+        providerId: 'minimax',
+        baseUrl: 'https://api.minimaxi.com/v1',
+        model: 'MiniMax-M3.1-Flash',
+      );
+      const a2 = NotesEgressEndpoint(
+        providerId: 'minimax',
+        baseUrl: 'https://api.minimaxi.com/v1',
+        model: 'MiniMax-M3.1-Flash',
+      );
+      const b = NotesEgressEndpoint(
+        providerId: 'minimax',
+        baseUrl: 'https://api.minimaxi.com/v1',
+        model: 'MiniMax-Other',
+      );
+      const c = NotesEgressEndpoint(
+        providerId: 'other',
+        baseUrl: 'https://api.other.com/v1',
+        model: 'MiniMax-M3.1-Flash',
+      );
+      const d = NotesEgressEndpoint(
+        providerId: 'minimax',
+        baseUrl: 'https://custom.example.com/v1',
+        model: 'MiniMax-M3.1-Flash',
+      );
 
       expect(a.fingerprint, a2.fingerprint, reason: '同端点 → 同指纹（不重复说明）');
       expect(a.fingerprint, isNot(b.fingerprint), reason: '换模型 → 重新说明');
@@ -27,16 +47,27 @@ void main() {
     });
 
     test('指纹是 64 位十六进制摘要；label 不含密钥与完整基址查询参数', () {
-      const endpoint = NotesEgressEndpoint(providerId: 'minimax', baseUrl: 'https://api.minimaxi.com/v1', model: 'MiniMax-M3.1-Flash');
+      const endpoint = NotesEgressEndpoint(
+        providerId: 'minimax',
+        baseUrl: 'https://api.minimaxi.com/v1',
+        model: 'MiniMax-M3.1-Flash',
+      );
       expect(RegExp(r'^[0-9a-f]{16}$').hasMatch(endpoint.fingerprint), isTrue);
       expect(endpoint.label.contains('minimaxi.com'), isTrue);
       expect(endpoint.label.contains('sk-'), isFalse);
     });
 
     test('密钥不影响指纹（指纹输入只有 服务商|基址|模型）', () {
-      const endpoint = NotesEgressEndpoint(providerId: 'minimax', baseUrl: 'https://api.minimaxi.com/v1', model: 'M');
+      const endpoint = NotesEgressEndpoint(
+        providerId: 'minimax',
+        baseUrl: 'https://api.minimaxi.com/v1',
+        model: 'M',
+      );
       // 指纹不消费 key：构造函数根本没有 key 字段（结构性保证），此处钉死行为。
-      expect(endpoint.fingerprint, fnv1a64Hex('minimax|https://api.minimaxi.com/v1|M'));
+      expect(
+        endpoint.fingerprint,
+        fnv1a64Hex('minimax|https://api.minimaxi.com/v1|M'),
+      );
     });
   });
 
@@ -69,7 +100,10 @@ void main() {
 
       await store.markExplained('fp-a');
       // 批 9 S8a：键并回集中表（S7 就近常量 kNotesEgressExplainedKey 已回收）。
-      expect(prefs.getString(SettingsPrefKeys.notesEgressExplained), contains('fp-a'));
+      expect(
+        prefs.getString(SettingsPrefKeys.notesEgressExplained),
+        contains('fp-a'),
+      );
       expect(await store.isExplained('fp-a'), isTrue);
       expect(await store.explainedCount(), 1);
 
@@ -79,7 +113,10 @@ void main() {
       // 坏数据 → 视为未记录（宁可重新说明，绝不漏说明）。
       await prefs.setString(SettingsPrefKeys.notesEgressExplained, 'not-json');
       expect(await store.isExplained('fp-a'), isFalse);
-      await prefs.setString(SettingsPrefKeys.notesEgressExplained, '{"not":"list"}');
+      await prefs.setString(
+        SettingsPrefKeys.notesEgressExplained,
+        '{"not":"list"}',
+      );
       expect(await store.isExplained('fp-a'), isFalse);
     });
 

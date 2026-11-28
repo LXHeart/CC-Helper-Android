@@ -13,12 +13,14 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
-import 'package:cc_helper_app/chat/chat_controller.dart' show storageSessionProvider;
+import 'package:cc_helper_app/chat/chat_controller.dart'
+    show storageSessionProvider;
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/settings/settings_controller.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
-import 'package:cc_helper_app/settings/settings_widgets.dart' show SettingsGroup;
+import 'package:cc_helper_app/settings/settings_widgets.dart'
+    show SettingsGroup;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,30 +50,50 @@ void main() {
 
   group('控制器 · 全局默认提醒方式（AD-018）', () {
     test('未设置 → 默认静默（U12 产品默认）', () async {
-      final container = ProviderContainer(overrides: [
-        storageSessionProvider.overrideWithValue(await _buildSession(FakeRawStore())),
-        settingsPrefsProvider.overrideWith((Ref ref) async => MemorySettingsPrefs()),
-      ]);
+      final container = ProviderContainer(
+        overrides: [
+          storageSessionProvider.overrideWithValue(
+            await _buildSession(FakeRawStore()),
+          ),
+          settingsPrefsProvider.overrideWith(
+            (Ref ref) async => MemorySettingsPrefs(),
+          ),
+        ],
+      );
       addTearDown(container.dispose);
       await container.read(settingsProvider.future);
-      expect(container.read(settingsProvider).value!.todoSoundDefault, 'silent');
+      expect(
+        container.read(settingsProvider).value!.todoSoundDefault,
+        'silent',
+      );
     });
 
     test('setTodoSoundDefault(sound) → 落轻偏好（读回核对）+ 状态联动', () async {
       final prefs = MemorySettingsPrefs();
-      final container = ProviderContainer(overrides: [
-        storageSessionProvider.overrideWithValue(await _buildSession(FakeRawStore())),
-        settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
-      ]);
+      final container = ProviderContainer(
+        overrides: [
+          storageSessionProvider.overrideWithValue(
+            await _buildSession(FakeRawStore()),
+          ),
+          settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
+        ],
+      );
       addTearDown(container.dispose);
       await container.read(settingsProvider.future);
 
-      await container.read(settingsProvider.notifier).setTodoSoundDefault('sound');
+      await container
+          .read(settingsProvider.notifier)
+          .setTodoSoundDefault('sound');
       expect(container.read(settingsProvider).value!.todoSoundDefault, 'sound');
       expect(prefs.getString(SettingsPrefKeys.todoSoundDefault), 'sound');
 
-      await container.read(settingsProvider.notifier).setTodoSoundDefault('silent');
-      expect(container.read(settingsProvider).value!.todoSoundDefault, 'silent');
+      await container
+          .read(settingsProvider.notifier)
+          .setTodoSoundDefault('silent');
+      expect(
+        container.read(settingsProvider).value!.todoSoundDefault,
+        'silent',
+      );
       expect(prefs.getString(SettingsPrefKeys.todoSoundDefault), 'silent');
     });
 
@@ -85,20 +107,22 @@ void main() {
 
   group('行 UI（通知组 · todo 行）', () {
     testWidgets('待办提醒方式行在「通知」组内；单选选中即生效并落盘（OV-2）', (tester) async {
-      tester.view.physicalSize = const Size(900, 2600);
+      tester.view.physicalSize = const Size(900, 3400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final prefs = MemorySettingsPrefs(<String, Object>{
         SettingsPrefKeys.todoSoundDefault: 'sound',
       });
       final session = await _buildSession(FakeRawStore());
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          storageSessionProvider.overrideWithValue(session),
-          settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
-        ],
-        child: const MaterialApp(home: SettingsPage()),
-      ));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
+          ],
+          child: const MaterialApp(home: SettingsPage()),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final row = find.text('待办提醒方式');
@@ -110,10 +134,7 @@ void main() {
       );
       expect(notifyGroup, findsOneWidget);
       expect(
-        find.descendant(
-          of: notifyGroup,
-          matching: find.text('有声'),
-        ),
+        find.descendant(of: notifyGroup, matching: find.text('有声')),
         findsWidgets,
         reason: '值文本随「有声」档联动',
       );

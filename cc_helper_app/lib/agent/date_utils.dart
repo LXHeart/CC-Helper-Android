@@ -72,7 +72,9 @@ DateTime addMonths(DateTime base, int months) {
   final total = base.month - 1 + months;
   final year = base.year + (total ~/ 12);
   final month = total % 12 + 1;
-  final day = base.day <= daysInMonth(year, month) ? base.day : daysInMonth(year, month);
+  final day = base.day <= daysInMonth(year, month)
+      ? base.day
+      : daysInMonth(year, month);
   return DateTime(year, month, day);
 }
 

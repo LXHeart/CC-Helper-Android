@@ -28,7 +28,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat/chat_page.dart';
 import 'data_center/data_center_page.dart';
-import 'notify/todo_deep_link.dart' show TodoDeepLinkScope, todoDeepLinkNavigatorKey;
+import 'notify/todo_deep_link.dart'
+    show TodoDeepLinkScope, todoDeepLinkNavigatorKey;
 import 'settings/settings_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_preferences.dart';
@@ -118,5 +119,7 @@ class AppThemeModeNotifier extends Notifier<AppThemeMode> {
 }
 
 /// 三档主题模式 Provider。
-final NotifierProvider<AppThemeModeNotifier, AppThemeMode> appThemeModeProvider =
-    NotifierProvider<AppThemeModeNotifier, AppThemeMode>(AppThemeModeNotifier.new);
+final NotifierProvider<AppThemeModeNotifier, AppThemeMode>
+appThemeModeProvider = NotifierProvider<AppThemeModeNotifier, AppThemeMode>(
+  AppThemeModeNotifier.new,
+);

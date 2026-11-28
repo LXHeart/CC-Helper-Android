@@ -53,7 +53,8 @@ class ExecutionScope {
   /// 确认单作用域（`confirm:<确认单 id>`）。
   ///
   /// 确认门执行后，同一确认单**只能执行一次**（重复点「确认」→ 复述结果）。
-  static String confirmation(String confirmationId) => 'confirm:$confirmationId';
+  static String confirmation(String confirmationId) =>
+      'confirm:$confirmationId';
 }
 
 /// 一条已执行记录。

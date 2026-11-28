@@ -35,7 +35,8 @@ import 'package:cc_helper_app/core_logic/habit/habit.dart' show habitStreak;
 import 'package:cc_helper_app/storage/envelope.dart'
     show CheckIn, Habit, Note, StorageKeys;
 import 'package:cc_helper_app/storage/queue.dart';
-import 'package:cc_helper_app/storage/storage_service.dart' show StorageKeys2, StorageService, TodoStore;
+import 'package:cc_helper_app/storage/storage_service.dart'
+    show StorageKeys2, StorageService, TodoStore;
 import 'package:cc_helper_app/widgets/widget_projection.dart';
 import 'package:cc_helper_app/widgets/widget_projection_compute.dart';
 import 'package:cc_helper_app/widgets/widget_projection_engine.dart';
@@ -72,20 +73,19 @@ Map<String, dynamic> _mainEnvelope({
   List<Object?> items = const <Object?>[],
   List<Object?> ledger = const <Object?>[],
   Object? weightsOverride,
-}) =>
-    <String, dynamic>{
-      'schemaVersion': 5,
-      'threshold': 7,
-      'notify': true,
-      'dnd': false,
-      'analytics': true,
-      'categories': <dynamic>[],
-      'items': items,
-      'weights': weightsOverride ?? <dynamic>[],
-      'ledgerEntries': ledger,
-      'weightSettings': <String, dynamic>{'unit': 'kg'},
-      'deviceId': 'd-test0001',
-    };
+}) => <String, dynamic>{
+  'schemaVersion': 5,
+  'threshold': 7,
+  'notify': true,
+  'dnd': false,
+  'analytics': true,
+  'categories': <dynamic>[],
+  'items': items,
+  'weights': weightsOverride ?? <dynamic>[],
+  'ledgerEntries': ledger,
+  'weightSettings': <String, dynamic>{'unit': 'kg'},
+  'deviceId': 'd-test0001',
+};
 
 Map<String, dynamic> _itemDirect(String id, String name, String expiryDate) =>
     <String, dynamic>{
@@ -109,18 +109,17 @@ Map<String, dynamic> _ledgerEntry(
   String type,
   int amountFen,
   String date,
-) =>
-    <String, dynamic>{
-      'id': id,
-      'type': type,
-      'amountFen': amountFen,
-      'categoryId': 'food',
-      'date': date,
-      'note': '',
-      'source': 'manual',
-      'edited': false,
-      'createdAt': 1,
-    };
+) => <String, dynamic>{
+  'id': id,
+  'type': type,
+  'amountFen': amountFen,
+  'categoryId': 'food',
+  'date': date,
+  'note': '',
+  'source': 'manual',
+  'edited': false,
+  'createdAt': 1,
+};
 
 Map<String, dynamic> _weight(String id, int grams, String date) =>
     <String, dynamic>{
@@ -146,18 +145,17 @@ Map<String, dynamic> _task(
   bool done = false,
   int? doneAt,
   int createdAt = 100,
-}) =>
-    <String, dynamic>{
-      'id': id,
-      'title': title,
-      'source': 'manual',
-      'createdAt': createdAt,
-      'dueISO': dueISO ?? '',
-      'repeat': '',
-      'note': '',
-      'done': done,
-      'doneAt': doneAt,
-    };
+}) => <String, dynamic>{
+  'id': id,
+  'title': title,
+  'source': 'manual',
+  'createdAt': createdAt,
+  'dueISO': dueISO ?? '',
+  'repeat': '',
+  'note': '',
+  'done': done,
+  'doneAt': doneAt,
+};
 
 // ---- 笔记独立键 ----
 
@@ -166,15 +164,14 @@ Map<String, dynamic> _noteMap(
   String? title,
   required String body,
   required int updatedAt,
-}) =>
-    <String, dynamic>{
-      'id': id,
-      'title': title,
-      'body': body,
-      'createdAt': 1,
-      'updatedAt': updatedAt,
-      'source': 'manual',
-    };
+}) => <String, dynamic>{
+  'id': id,
+  'title': title,
+  'body': body,
+  'createdAt': 1,
+  'updatedAt': updatedAt,
+  'source': 'manual',
+};
 
 Map<String, dynamic> _notesEnvelope(List<Map<String, dynamic>> notes) =>
     <String, dynamic>{'version': 1, 'notes': notes, 'updatedAt': 1};
@@ -190,13 +187,12 @@ Map<String, dynamic> _checkinMap(String habitId, String dateKey) =>
 Map<String, dynamic> _habitsEnvelope({
   List<Map<String, dynamic>> habits = const <Map<String, dynamic>>[],
   List<Map<String, dynamic>> checkins = const <Map<String, dynamic>>[],
-}) =>
-    <String, dynamic>{
-      'version': 1,
-      'habits': habits,
-      'checkins': checkins,
-      'updatedAt': 1,
-    };
+}) => <String, dynamic>{
+  'version': 1,
+  'habits': habits,
+  'checkins': checkins,
+  'updatedAt': 1,
+};
 
 // ---- 纯函数层用的**类型化**模型（与仓储输出同形——同一读取面的产物） ----
 
@@ -206,30 +202,28 @@ TodoRecord _todo(
   String? dueDate,
   int? completedAt,
   int createdAt = 100,
-}) =>
-    TodoRecord(
-      id: id,
-      title: title,
-      dueDate: dueDate,
-      source: RecordSource.manual,
-      createdAt: createdAt,
-      completedAt: completedAt,
-    );
+}) => TodoRecord(
+  id: id,
+  title: title,
+  dueDate: dueDate,
+  source: RecordSource.manual,
+  createdAt: createdAt,
+  completedAt: completedAt,
+);
 
 Note _note(
   String id, {
   String? title,
   required String body,
   required int updatedAt,
-}) =>
-    Note(
-      id: id,
-      title: title,
-      body: body,
-      createdAt: 1,
-      updatedAt: updatedAt,
-      source: 'manual',
-    );
+}) => Note(
+  id: id,
+  title: title,
+  body: body,
+  createdAt: 1,
+  updatedAt: updatedAt,
+  source: 'manual',
+);
 
 Habit _habit(String id, String name, String created) =>
     Habit(id: id, name: name, createdAtLocalDay: created);
@@ -246,23 +240,27 @@ ExpiryRecord _expiry(String id, String name, String directExpiry) =>
       directExpiryDate: directExpiry.isEmpty ? null : directExpiry,
     );
 
-LedgerRecord _ledger(String id, LedgerDirection direction, int fen, String date) =>
-    LedgerRecord(
-      id: id,
-      amountCents: fen,
-      direction: direction,
-      categoryId: 'food',
-      categoryName: '餐饮',
-      dateKey: date,
-    );
+LedgerRecord _ledger(
+  String id,
+  LedgerDirection direction,
+  int fen,
+  String date,
+) => LedgerRecord(
+  id: id,
+  amountCents: fen,
+  direction: direction,
+  categoryId: 'food',
+  categoryName: '餐饮',
+  dateKey: date,
+);
 
 WeightEntry _weightEntry(String id, int grams, String date) => WeightEntry(
-      id: id,
-      grams: grams,
-      dateKey: date,
-      unit: 'kg',
-      source: RecordSource.manual,
-    );
+  id: id,
+  grams: grams,
+  dateKey: date,
+  unit: 'kg',
+  source: RecordSource.manual,
+);
 
 /// 共享一条队列的服务（与生产 bootstrap 同形；信号由 StorageService 接上）。
 StorageService _newService(FakeRawStore store) {
@@ -392,11 +390,9 @@ void main() {
     test('读错 → readError（不是 empty，不是 0）', () {
       final failed = _failedSnapshot();
       final p = _compute(failed, '2026-11-27 10:00:00');
-      expect(
-        p.errors.values.toSet(),
-        <String>{WidgetDomainStatus.readError},
-        reason: '六域全部 readError（各 Store 五态收敛语义同源）',
-      );
+      expect(p.errors.values.toSet(), <String>{
+        WidgetDomainStatus.readError,
+      }, reason: '六域全部 readError（各 Store 五态收敛语义同源）');
     });
 
     test('模块级隔离：weights 坏不牵连 items/ledger', () {
@@ -442,7 +438,9 @@ void main() {
 
     test('weight：只 1 条不造变化；2 条先整数克相减再换算（WDG-AC-07）', () {
       final one = _compute(
-        _withWeights(_emptySnapshot(), [_weightEntry('w1', 67500, _todayIso())]),
+        _withWeights(_emptySnapshot(), [
+          _weightEntry('w1', 67500, _todayIso()),
+        ]),
         '2026-11-27 10:00:00',
       );
       expect(one.weight.status, WidgetDomainStatus.ok);
@@ -475,26 +473,41 @@ void main() {
     test('schema 字段白名单：顶层键固定，无任何可装密钥/正文的槽位', () {
       final p = _compute(_fullSnapshot(), '2026-11-27 10:00:00');
       final encoded = jsonDecode(p.encode()) as Map<String, dynamic>;
-      expect(
-        encoded.keys.toSet(),
-        <String>{
-          'schemaVersion', 'revision', 'computedAt', 'computedAtMillis',
-          'dateKey', 'monthKey', 'zone', 'theme', 'todo', 'items', 'notes',
-          'habits', 'ledger', 'weight', 'errors',
-        },
-        reason: '顶层键集合 = schema 白名单（schemaVersion 独立于业务信封）',
-      );
+      expect(encoded.keys.toSet(), <String>{
+        'schemaVersion',
+        'revision',
+        'computedAt',
+        'computedAtMillis',
+        'dateKey',
+        'monthKey',
+        'zone',
+        'theme',
+        'todo',
+        'items',
+        'notes',
+        'habits',
+        'ledger',
+        'weight',
+        'errors',
+      }, reason: '顶层键集合 = schema 白名单（schemaVersion 独立于业务信封）');
       // 行级白名单：笔记行只有 id/title/updatedAt —— **没有 body**。
       final noteRow =
-          (encoded['notes'] as Map<String, dynamic>)['rows'][0] as Map<String, dynamic>;
+          (encoded['notes'] as Map<String, dynamic>)['rows'][0]
+              as Map<String, dynamic>;
       expect(noteRow.keys.toSet(), <String>{'id', 'title', 'updatedAt'});
       // 全树无 body / 密钥类字段名（结构性保证，不靠文本扫描）。
       void assertNoSecretKey(Object? node, String path) {
         if (node is Map) {
           for (final key in node.keys) {
             expect(
-              <String>{'body', 'apiKey', 'key', 'secret', 'context', 'messages'}
-                  .contains(key.toString()),
+              <String>{
+                'body',
+                'apiKey',
+                'key',
+                'secret',
+                'context',
+                'messages',
+              }.contains(key.toString()),
               isFalse,
               reason: '$path 出现排除字段名：$key',
             );
@@ -524,8 +537,11 @@ void main() {
       );
       final encoded = p.encode();
       expect(p.notes.rows.first.title, '第一行是派生标题');
-      expect(encoded.contains('SECRET_BODY_SENTINEL_LINE2'), isFalse,
-          reason: '正文（首行之外）绝不进投影');
+      expect(
+        encoded.contains('SECRET_BODY_SENTINEL_LINE2'),
+        isFalse,
+        reason: '正文（首行之外）绝不进投影',
+      );
       expect(encoded.contains('第三行'), isFalse);
     });
 
@@ -554,10 +570,13 @@ void main() {
         ]),
         '2026-11-27 10:00:00',
       );
-      expect(
-        p.todo.rows.map((row) => row.id).toList(),
-        <String>['t-c', 't-d', 't-e', 't-a', 't-b'],
-      );
+      expect(p.todo.rows.map((row) => row.id).toList(), <String>[
+        't-c',
+        't-d',
+        't-e',
+        't-a',
+        't-b',
+      ]);
       expect(p.todo.rows.first.overdue, isTrue);
     });
 
@@ -571,14 +590,24 @@ void main() {
         ]),
         '2026-11-27 10:00:00',
       );
-      expect(
-        p.notes.rows.map((row) => row.id).toList(),
-        <String>['n0', 'n2', 'n3', 'n1'],
-        reason: '同刻按 id 升序打平 → n0 在 n2 前',
-      );
+      expect(p.notes.rows.map((row) => row.id).toList(), <String>[
+        'n0',
+        'n2',
+        'n3',
+        'n1',
+      ], reason: '同刻按 id 升序打平 → n0 在 n2 前');
     });
 
     test('habits：未打在前、创建顺序（输入序）稳定打平', () {
+      // ⚠️ **批 10 S10-7 · S04-4 处修：测试自相矛盾（不是实现缺陷）**。
+      //   投影的「今天」= 注入的 now（`computeWidgetProjection` 里
+      //   `todayIso(now)` 取 `2026-11-27`），而打卡记录原用 `_todayIso()`
+      //   （= **真实**设备今天，例如 2026-11-28）→ 两者不等 → h1 的
+      //   `doneToday` 恒为 false → 三行都「未打」→ 按输入序得
+      //   `['h1','h2','h3']`，与断言的 `['h2','h3','h1']` 打架。
+      //   实现侧 `_decorateSort`（未打在前 + 输入序打平）本身是对的 ——
+      //   §6.5 口径「候选未打在前、创建顺序/id 稳定打平」。**故改测试**。
+      const pinnedDay = '2026-11-27';
       final p = _compute(
         _withHabits(
           _emptySnapshot(),
@@ -587,14 +616,16 @@ void main() {
             _habit('h2', '未打', '2026-11-02'),
             _habit('h3', '也未打', '2026-11-03'),
           ],
-          [_checkin('h1', _todayIso())],
+          // 打卡日必须是**投影的今天**（同一注入时钟），不是真实今天。
+          [_checkin('h1', pinnedDay)],
         ),
-        '2026-11-27 10:00:00',
+        '$pinnedDay 10:00:00',
       );
-      expect(
-        p.habits.rows.map((row) => row.id).toList(),
-        <String>['h2', 'h3', 'h1'],
-      );
+      expect(p.habits.rows.map((row) => row.id).toList(), <String>[
+        'h2',
+        'h3',
+        'h1',
+      ]);
       expect(p.habits.rows[0].doneToday, isFalse);
       expect(p.habits.rows[2].doneToday, isTrue);
     });
@@ -613,11 +644,13 @@ void main() {
         _todayIso(),
       );
       expect(p.items.total, 6, reason: '日期无效的物品不进行也不进数');
-      expect(
-        p.items.rows.map((row) => row.id).toList(),
-        <String>['i4', 'i2', 'i3', 'i5', 'i1'],
-        reason: '已过期在前（更早过期更前）、到期日升序、截 5 行',
-      );
+      expect(p.items.rows.map((row) => row.id).toList(), <String>[
+        'i4',
+        'i2',
+        'i3',
+        'i5',
+        'i1',
+      ], reason: '已过期在前（更早过期更前）、到期日升序、截 5 行');
       expect(p.items.rows.first.days, -2);
     });
 
@@ -666,57 +699,71 @@ void main() {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
-        jsonEncode(_mainEnvelope(
-          items: [
-            _itemDirect('i1', '牛奶', _dayShift(-3)),
-            _itemDirect('i2', '酸奶', _dayShift(2)),
-          ],
-          ledger: [
-            _ledgerEntry('l1', 'expense', 5000, '${today.substring(0, 7)}-05'),
-            _ledgerEntry('l2', 'expense', 250, today),
-            _ledgerEntry('l3', 'income', 10000, today),
-          ],
-          weightsOverride: <dynamic>[
-            _weight('w1', 66000, today),
-            _weight('w2', 65500, _dayShift(-1)),
-          ],
-        )),
+        jsonEncode(
+          _mainEnvelope(
+            items: [
+              _itemDirect('i1', '牛奶', _dayShift(-3)),
+              _itemDirect('i2', '酸奶', _dayShift(2)),
+            ],
+            ledger: [
+              _ledgerEntry(
+                'l1',
+                'expense',
+                5000,
+                '${today.substring(0, 7)}-05',
+              ),
+              _ledgerEntry('l2', 'expense', 250, today),
+              _ledgerEntry('l3', 'income', 10000, today),
+            ],
+            weightsOverride: <dynamic>[
+              _weight('w1', 66000, today),
+              _weight('w2', 65500, _dayShift(-1)),
+            ],
+          ),
+        ),
       );
       store.seed(
         StorageKeys.todo,
-        jsonEncode(_todoEnvelope([
-          _task('t1', '逾期任务', dueISO: _dayShift(-1)),
-          _task('t2', '今日任务一', dueISO: today),
-          _task('t3', '今日任务二', dueISO: today),
-          _task('t4', '以后任务', dueISO: _dayShift(4)),
-          _task('t5', '已完成', dueISO: today, done: true, doneAt: 999),
-        ])),
+        jsonEncode(
+          _todoEnvelope([
+            _task('t1', '逾期任务', dueISO: _dayShift(-1)),
+            _task('t2', '今日任务一', dueISO: today),
+            _task('t3', '今日任务二', dueISO: today),
+            _task('t4', '以后任务', dueISO: _dayShift(4)),
+            _task('t5', '已完成', dueISO: today, done: true, doneAt: 999),
+          ]),
+        ),
       );
       store.seed(
         StorageKeys.notes,
-        jsonEncode(_notesEnvelope([
-          _noteMap('n1', title: '购物清单', body: '第一行正文', updatedAt: 1),
-          _noteMap('n2', title: null, body: '派生标题行\n正文第二行', updatedAt: 2),
-        ])),
+        jsonEncode(
+          _notesEnvelope([
+            _noteMap('n1', title: '购物清单', body: '第一行正文', updatedAt: 1),
+            _noteMap('n2', title: null, body: '派生标题行\n正文第二行', updatedAt: 2),
+          ]),
+        ),
       );
       store.seed(
         StorageKeys.habits,
-        jsonEncode(_habitsEnvelope(
-          habits: [
-            _habitMap('h1', '跑步', '2026-11-01'),
-            _habitMap('h2', '阅读', '2026-11-01'),
-          ],
-          checkins: [
-            _checkinMap('h1', today),
-            _checkinMap('h1', _dayShift(-1)),
-          ],
-        )),
+        jsonEncode(
+          _habitsEnvelope(
+            habits: [
+              _habitMap('h1', '跑步', '2026-11-01'),
+              _habitMap('h2', '阅读', '2026-11-01'),
+            ],
+            checkins: [
+              _checkinMap('h1', today),
+              _checkinMap('h1', _dayShift(-1)),
+            ],
+          ),
+        ),
       );
 
       final session = await _newLoadedSession(store);
       final reader = WidgetProjectionReader(session: session);
-      final projection =
-          WidgetProjection.tryDecode(await reader.readJson(now: DateTime.now()));
+      final projection = WidgetProjection.tryDecode(
+        await reader.readJson(now: DateTime.now()),
+      );
       expect(projection, isNotNull);
       final p = projection!;
 
@@ -744,8 +791,9 @@ void main() {
       );
 
       // items：剩余天数按数据中心同一规则层（expiryRules 直填组 = 日期差）。
-      final expectedDaysI1 =
-          DateTime.parse(_dayShift(-3)).difference(DateTime.parse(today)).inDays;
+      final expectedDaysI1 = DateTime.parse(_dayShift(-3))
+          .difference(DateTime.parse(today))
+          .inDays;
       expect(p.items.rows.first.id, 'i1', reason: '已过期在前');
       expect(p.items.rows.first.days, expectedDaysI1);
       expect(p.errors['items'], WidgetDomainStatus.ok);
@@ -761,21 +809,18 @@ void main() {
       expect(p.weight.latestDateKey, today);
 
       // notes：最近更新倒序 + 派生标题；正文不出现（WDG-AC-04）。
-      expect(
-        p.notes.rows.map((r) => r.id).toList(),
-        <String>['n2', 'n1'],
-        reason: 'WDG-AC-04 按更新时间倒序',
-      );
+      expect(p.notes.rows.map((r) => r.id).toList(), <String>[
+        'n2',
+        'n1',
+      ], reason: 'WDG-AC-04 按更新时间倒序');
       expect(p.notes.rows[0].title, '派生标题行');
       expect(jsonEncode(p.toMap()).contains('正文第二行'), isFalse);
 
       // habits：今日布尔 + 连续数（habitStreak 同函数独立现算，WDG-AC-05）。
       final habitsResult = await session.service.habitsStore.loadState();
-      final expectedStreakH1 = habitStreak(
-        habitsResult.habits.first.toMap(),
-        [for (final c in habitsResult.checkins) c.toMap()],
-        today,
-      );
+      final expectedStreakH1 = habitStreak(habitsResult.habits.first.toMap(), [
+        for (final c in habitsResult.checkins) c.toMap(),
+      ], today);
       final h1 = p.habits.rows.firstWhere((r) => r.id == 'h1');
       final h2 = p.habits.rows.firstWhere((r) => r.id == 'h2');
       expect(h1.doneToday, isTrue);
@@ -843,9 +888,7 @@ void main() {
       final store = FakeRawStore();
       store.seed(
         StorageKeys.todo,
-        jsonEncode(_todoEnvelope([
-          _task('t1', '清空前的任务', dueISO: _todayIso()),
-        ])),
+        jsonEncode(_todoEnvelope([_task('t1', '清空前的任务', dueISO: _todayIso())])),
       );
       final session = await _newLoadedSession(store);
       final gateway = _FakeGateway();
@@ -880,8 +923,9 @@ void main() {
       store.seed(StorageKeys.notes, '{ 不是 JSON');
       final session = await _newLoadedSession(store);
       final reader = WidgetProjectionReader(session: session);
-      final p =
-          WidgetProjection.tryDecode(await reader.readJson(now: DateTime.now()))!;
+      final p = WidgetProjection.tryDecode(
+        await reader.readJson(now: DateTime.now()),
+      )!;
       expect(p.errors['notes'], WidgetDomainStatus.readError);
       expect(p.errors['todo'], WidgetDomainStatus.empty);
       expect(p.errors['items'], WidgetDomainStatus.empty);
@@ -892,8 +936,9 @@ void main() {
       store.seed(StorageKeys.todo, '不是合法待办');
       final session = await _newLoadedSession(store);
       final reader = WidgetProjectionReader(session: session);
-      final p =
-          WidgetProjection.tryDecode(await reader.readJson(now: DateTime.now()))!;
+      final p = WidgetProjection.tryDecode(
+        await reader.readJson(now: DateTime.now()),
+      )!;
       expect(p.errors['todo'], WidgetDomainStatus.readError);
       expect(p.todo.overdue, 0, reason: '读失败不给 0 计数假象（渲染由 errors 裁决）');
     });
@@ -907,8 +952,9 @@ void main() {
       final session = await _newLoadedSession(store);
       expect(session.service.moduleErrors['weights'], isNotEmpty);
       final reader = WidgetProjectionReader(session: session);
-      final p =
-          WidgetProjection.tryDecode(await reader.readJson(now: DateTime.now()))!;
+      final p = WidgetProjection.tryDecode(
+        await reader.readJson(now: DateTime.now()),
+      )!;
       expect(p.errors['weight'], WidgetDomainStatus.readError);
       expect(p.errors['items'], WidgetDomainStatus.empty);
       expect(p.errors['ledger'], WidgetDomainStatus.empty);
@@ -923,8 +969,9 @@ void main() {
       );
       final session = await _newLoadedSession(store);
       final reader = WidgetProjectionReader(session: session);
-      final p =
-          WidgetProjection.tryDecode(await reader.readJson(now: DateTime.now()))!;
+      final p = WidgetProjection.tryDecode(
+        await reader.readJson(now: DateTime.now()),
+      )!;
       expect(p.errors['items'], WidgetDomainStatus.readError);
       expect(p.errors['ledger'], WidgetDomainStatus.readError);
       expect(p.errors['weight'], WidgetDomainStatus.readError);
@@ -944,8 +991,11 @@ void main() {
       final session = await _newLoadedSession(store);
       final reader = WidgetProjectionReader(session: session);
       final json = await reader.readJson(now: DateTime.now());
-      expect(json.contains('SECRET_AI_KEY_SENTINEL_ZZ9'), isFalse,
-          reason: '密钥不进投影（§5.2：投影是 launcher 进程可读的最小摘要）');
+      expect(
+        json.contains('SECRET_AI_KEY_SENTINEL_ZZ9'),
+        isFalse,
+        reason: '密钥不进投影（§5.2：投影是 launcher 进程可读的最小摘要）',
+      );
     });
   });
 
@@ -980,62 +1030,70 @@ WidgetProjection _compute(WidgetSourceSnapshot source, String iso) {
 }
 
 WidgetProjectionTheme _theme() => const WidgetProjectionTheme(
-      isDark: false,
-      surface: '#fffdfa',
-      text: '#29251f',
-      textSub: '#6a635a',
-      line: '#ded5c8',
-      danger: '#a5463d',
-      ok: '#436d54',
-    );
+  isDark: false,
+  surface: '#fffdfa',
+  text: '#29251f',
+  textSub: '#6a635a',
+  line: '#ded5c8',
+  danger: '#a5463d',
+  ok: '#436d54',
+);
 
 WidgetSourceSnapshot _emptySnapshot() => const WidgetSourceSnapshot(
-      todoState: 'empty',
-      todoOpen: <TodoRecord>[],
-      todoOverdue: <TodoRecord>[],
-      todoToday: <TodoRecord>[],
-      items: <ExpiryRecord>[],
-      notesState: 'empty',
-      notes: <Note>[],
-      habitsState: 'empty',
-      habits: <Habit>[],
-      checkins: <CheckIn>[],
-      ledgerMonth: <LedgerRecord>[],
-      hasAnyLedgerEntry: false,
-      weights: <WeightEntry>[],
-      weightUnit: 'kg',
-      monthKey: '2026-11',
-    );
+  todoState: 'empty',
+  todoOpen: <TodoRecord>[],
+  todoOverdue: <TodoRecord>[],
+  todoToday: <TodoRecord>[],
+  items: <ExpiryRecord>[],
+  notesState: 'empty',
+  notes: <Note>[],
+  habitsState: 'empty',
+  habits: <Habit>[],
+  checkins: <CheckIn>[],
+  ledgerMonth: <LedgerRecord>[],
+  hasAnyLedgerEntry: false,
+  weights: <WeightEntry>[],
+  weightUnit: 'kg',
+  monthKey: '2026-11',
+);
 
 WidgetSourceSnapshot _failedSnapshot() => const WidgetSourceSnapshot(
-      todoState: 'corrupted',
-      todoOpen: <TodoRecord>[],
-      todoOverdue: <TodoRecord>[],
-      todoToday: <TodoRecord>[],
-      items: <ExpiryRecord>[],
-      itemsReadFailed: true,
-      notesState: 'ioError',
-      notes: <Note>[],
-      habitsState: 'badVersion',
-      habits: <Habit>[],
-      checkins: <CheckIn>[],
-      ledgerMonth: <LedgerRecord>[],
-      hasAnyLedgerEntry: false,
-      ledgerReadFailed: true,
-      weights: <WeightEntry>[],
-      weightUnit: 'kg',
-      weightReadFailed: true,
-      monthKey: '2026-11',
-    );
+  todoState: 'corrupted',
+  todoOpen: <TodoRecord>[],
+  todoOverdue: <TodoRecord>[],
+  todoToday: <TodoRecord>[],
+  items: <ExpiryRecord>[],
+  itemsReadFailed: true,
+  notesState: 'ioError',
+  notes: <Note>[],
+  habitsState: 'badVersion',
+  habits: <Habit>[],
+  checkins: <CheckIn>[],
+  ledgerMonth: <LedgerRecord>[],
+  hasAnyLedgerEntry: false,
+  ledgerReadFailed: true,
+  weights: <WeightEntry>[],
+  weightUnit: 'kg',
+  weightReadFailed: true,
+  monthKey: '2026-11',
+);
 
 /// 待办域覆盖（其余域保持空档）。
-WidgetSourceSnapshot _withTodos(WidgetSourceSnapshot base, List<TodoRecord> open) {
+WidgetSourceSnapshot _withTodos(
+  WidgetSourceSnapshot base,
+  List<TodoRecord> open,
+) {
   final today = _todayIso();
   return WidgetSourceSnapshot(
     todoState: open.isEmpty ? 'empty' : 'ok',
     todoOpen: open,
     todoOverdue: open
-        .where((t) => t.completedAt == null && t.dueDate != null && t.dueDate!.compareTo(today) < 0)
+        .where(
+          (t) =>
+              t.completedAt == null &&
+              t.dueDate != null &&
+              t.dueDate!.compareTo(today) < 0,
+        )
         .toList(),
     todoToday: open
         .where((t) => t.completedAt == null && t.dueDate == today)
@@ -1059,16 +1117,17 @@ WidgetSourceSnapshot _withNotes(WidgetSourceSnapshot base, List<Note> notes) =>
     _rebind(base, notes: notes);
 
 /// 物品域覆盖。
-WidgetSourceSnapshot _withItems(WidgetSourceSnapshot base, List<ExpiryRecord> items) =>
-    _rebind(base, items: items, monthKey: _todayIso());
+WidgetSourceSnapshot _withItems(
+  WidgetSourceSnapshot base,
+  List<ExpiryRecord> items,
+) => _rebind(base, items: items, monthKey: _todayIso());
 
 /// 习惯域覆盖。
 WidgetSourceSnapshot _withHabits(
   WidgetSourceSnapshot base,
   List<Habit> habits,
   List<CheckIn> checkins,
-) =>
-    _rebind(base, habits: habits, checkins: checkins);
+) => _rebind(base, habits: habits, checkins: checkins);
 
 /// 记账域覆盖。
 WidgetSourceSnapshot _withLedger(
@@ -1076,15 +1135,18 @@ WidgetSourceSnapshot _withLedger(
   required bool hasAny,
   List<LedgerRecord> month = const <LedgerRecord>[],
   String monthKey = '2026-11',
-}) =>
-    _rebind(base, ledgerMonth: month, hasAnyLedgerEntry: hasAny, monthKey: monthKey);
+}) => _rebind(
+  base,
+  ledgerMonth: month,
+  hasAnyLedgerEntry: hasAny,
+  monthKey: monthKey,
+);
 
 /// 体重域覆盖。
 WidgetSourceSnapshot _withWeights(
   WidgetSourceSnapshot base,
   List<WeightEntry> weights,
-) =>
-    _rebind(base, weights: weights);
+) => _rebind(base, weights: weights);
 
 /// 域重绑（**按仓储 scope 同一规则**派生 todoOverdue/todoToday）。
 WidgetSourceSnapshot _rebind(
@@ -1105,8 +1167,12 @@ WidgetSourceSnapshot _rebind(
     todoState: open.isEmpty ? 'empty' : 'ok',
     todoOpen: open,
     todoOverdue: open
-        .where((t) =>
-            t.completedAt == null && t.dueDate != null && t.dueDate!.compareTo(today) < 0)
+        .where(
+          (t) =>
+              t.completedAt == null &&
+              t.dueDate != null &&
+              t.dueDate!.compareTo(today) < 0,
+        )
         .toList(),
     todoToday: open
         .where((t) => t.completedAt == null && t.dueDate == today)

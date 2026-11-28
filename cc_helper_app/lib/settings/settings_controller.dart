@@ -17,6 +17,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/domain_models.dart';
 import '../chat/chat_controller.dart';
+import '../notify/reminder_commander.dart' show ReminderCommander;
+import '../notify/reminder_zone_tz.dart' show buildDeviceReminderZone;
+import '../notify/todo_alarm_bridge.dart'
+    show TodoAlarmDeps, buildSessionTodoAlarmDeps;
 import 'key_store.dart';
 import 'settings_models.dart';
 import 'settings_store.dart';
@@ -26,13 +30,28 @@ final settingsStoreProvider = Provider<SettingsStore>((ref) {
   return SettingsStore(session: ref.read(storageSessionProvider));
 });
 
+/// **待办 alarm 依赖束构建口**（批 10 · AD-030：总开关切换时收敛排程）。
+///
+/// ⚠️ 独立成 Provider 的唯一目的：**单测可注入 fake 桥 + fake 发布口**，
+///   从而断言「关 → 每条 cancel / 开 → 每条重建」的真实效果（生产默认走
+///   `buildSessionTodoAlarmDeps` = 真实桥与真实通知口）。
+final todoAlarmConvergenceDepsProvider = FutureProvider<TodoAlarmDeps>((
+  Ref ref,
+) async {
+  final session = ref.read(storageSessionProvider);
+  final zone = await buildDeviceReminderZone();
+  return buildSessionTodoAlarmDeps(session: session, zone: zone);
+});
+
 /// ⚠️ 轻偏好 Provider **已上移到 `settings_store.dart`**（批 6 / client-notify-b6）：
 ///   通知编排层也要读轻偏好（免打扰时段 / 简报频控），而上移后依赖方向仍是
 ///   `settings → agent / storage`，**不与 `chat_controller.dart` 成环**。
 
 /// 设置页状态 Provider。
 final settingsProvider =
-    AsyncNotifierProvider<SettingsController, SettingsState>(SettingsController.new);
+    AsyncNotifierProvider<SettingsController, SettingsState>(
+      SettingsController.new,
+    );
 
 /// 设置页控制器（**读 = 信封 / 偏好 / 密钥文件；写 = 各自通道**）。
 class SettingsController extends AsyncNotifier<SettingsState> {
@@ -47,11 +66,25 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   }
 
   /// 读一遍信封与密钥（**任何一处读不出来 → 如实报错**，不伪装默认值）。
+  ///
+  /// ⚠️ **批 10 · C09-1**：旧实现只靠 `try/catch` 兜异常，但**存储降级不抛**
+  ///   ——`ioError` / 恢复失败的 `corrupted` / `badVersion` 会返回一个
+  ///   「能读、但读到的是兜底默认库」的装载态（`StorageReadState.loadError`）
+  ///   → 设置页照渲染「密钥未配置 / 阈值 7 天」的**默认值假象**，而密钥文件
+  ///   其实还在。现在**先看装载态**：只有 `ok` / `empty` 才算读得出来。
+  ///   catch 仍保留（密钥文件读抛错等）；页面按 `loadError` 渲染失败态。
   Future<SettingsState> _load() async {
     final store = ref.read(settingsStoreProvider);
     final keyStore = ref.read(fileKeyStoreProvider);
     try {
       await store.ensureReady();
+      final loaded = await store.session.load();
+      // ⚠️ 只有 ok / empty 是「真的读出来了」；其余三态（corrupted /
+      //   badVersion / ioError）一律如实报失败 —— 恢复成功的 corrupted
+      //   会由存储层翻成 ok（`_recoverCorrupted`），故此判不误伤。
+      if (loaded.state != 'ok' && loaded.state != 'empty') {
+        return const SettingsState(loading: false, loadError: '设置读取失败，请重试');
+      }
       await keyStore.load();
       final profile = await store.weightProfile();
       final secret = keyStore.currentKey;
@@ -68,10 +101,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         targetDate: profile.targetDate,
       );
     } on Object {
-      return const SettingsState(
-        loading: false,
-        loadError: '设置读取失败，请重试',
-      );
+      return const SettingsState(loading: false, loadError: '设置读取失败，请重试');
     }
   }
 
@@ -84,13 +114,23 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       if (current == null) return;
       state = AsyncValue<SettingsState>.data(
         current.copyWith(
-          dndStart: prefs.getString(SettingsPrefKeys.dndStart) ?? current.dndStart,
+          dndStart:
+              prefs.getString(SettingsPrefKeys.dndStart) ?? current.dndStart,
           dndEnd: prefs.getString(SettingsPrefKeys.dndEnd) ?? current.dndEnd,
           briefingEnabled:
-              prefs.getBool(SettingsPrefKeys.briefingEnabled) ?? current.briefingEnabled,
-          todoSoundDefault: _normalizeTodoSound(
-            prefs.getString(SettingsPrefKeys.todoSoundDefault),
-          ) ?? current.todoSoundDefault,
+              prefs.getBool(SettingsPrefKeys.briefingEnabled) ??
+              current.briefingEnabled,
+          todoSoundDefault:
+              _normalizeTodoSound(
+                prefs.getString(SettingsPrefKeys.todoSoundDefault),
+              ) ??
+              current.todoSoundDefault,
+          todoReminderEnabled:
+              prefs.getBool(SettingsPrefKeys.todoReminderEnabled) ??
+              current.todoReminderEnabled,
+          todoDefaultTiming: resolveTodoDefaultTiming(
+            prefs.getString(SettingsPrefKeys.todoDefaultTiming),
+          ),
           language: InterfaceLanguage.fromCode(
             prefs.getString(SettingsPrefKeys.language) ?? current.language.code,
           ),
@@ -106,14 +146,24 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     state = const AsyncValue<SettingsState>.loading();
     state = AsyncValue<SettingsState>.data(await _load());
   }
+
+  /// **静默重读**（清空成功后用；批 10 · C09-4）。
+  ///
+  /// ⚠️ 与 [reload] 的唯一差别：**不先置 loading** → 页面不会被换成中央
+  ///   「正在读取设置…」再换回来（整页闪一下）。读失败时 `_load` 自带
+  ///   `loadError` → 页面照旧渲染失败态（如实，不假报成功）。
+  Future<void> refreshSilently() async {
+    final next = await _load();
+    if (!ref.mounted) return;
+    state = AsyncValue<SettingsState>.data(next);
+  }
+
   /// 写入密钥（AUX-AC-01）。
   Future<void> saveKey(String secret) async {
     await _write(
       () => ref.read(fileKeyStoreProvider).save(secret),
-      (current) => current.copyWith(
-        keyConfigured: true,
-        keyMask: maskSecret(secret),
-      ),
+      (current) =>
+          current.copyWith(keyConfigured: true, keyMask: maskSecret(secret)),
     );
     // D-B3-03：保存成功即时通知降级状态机（横幅立即消失，不等下一条消息）。
     if (state.value?.keyConfigured ?? false) {
@@ -125,10 +175,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   Future<void> clearKey() async {
     await _write(
       () => ref.read(fileKeyStoreProvider).clear(),
-      (current) => current.copyWith(
-        keyConfigured: false,
-        clearKeyMask: true,
-      ),
+      (current) => current.copyWith(keyConfigured: false, clearKeyMask: true),
     );
     // D-B3-03：清除成功即时回到降级引导态（横幅立即回来）。
     if (!(state.value?.keyConfigured ?? true)) {
@@ -163,26 +210,20 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   /// 写免打扰时段（默认 22:00–08:00）。
   Future<void> setDndWindow(String start, String end) async {
     final prefs = await ref.read(settingsPrefsProvider.future);
-    await _write(
-      () async {
-        await prefs.setString(SettingsPrefKeys.dndStart, start);
-        await prefs.setString(SettingsPrefKeys.dndEnd, end);
-        return true;
-      },
-      (current) => current.copyWith(dndStart: start, dndEnd: end),
-    );
+    await _write(() async {
+      await prefs.setString(SettingsPrefKeys.dndStart, start);
+      await prefs.setString(SettingsPrefKeys.dndEnd, end);
+      return true;
+    }, (current) => current.copyWith(dndStart: start, dndEnd: end));
   }
 
   /// 写今日简报开关（默认开；行为归批 6）。
   Future<void> setBriefingEnabled(bool enabled) async {
     final prefs = await ref.read(settingsPrefsProvider.future);
-    await _write(
-      () async {
-        await prefs.setBool(SettingsPrefKeys.briefingEnabled, enabled);
-        return true;
-      },
-      (current) => current.copyWith(briefingEnabled: enabled),
-    );
+    await _write(() async {
+      await prefs.setBool(SettingsPrefKeys.briefingEnabled, enabled);
+      return true;
+    }, (current) => current.copyWith(briefingEnabled: enabled));
   }
 
   /// 写 todo 提醒**全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
@@ -190,13 +231,71 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   Future<void> setTodoSoundDefault(String value) async {
     final normalized = value == 'sound' ? 'sound' : 'silent';
     final prefs = await ref.read(settingsPrefsProvider.future);
-    await _write(
-      () async {
-        await prefs.setString(SettingsPrefKeys.todoSoundDefault, normalized);
-        return true;
-      },
-      (current) => current.copyWith(todoSoundDefault: normalized),
-    );
+    await _write(() async {
+      await prefs.setString(SettingsPrefKeys.todoSoundDefault, normalized);
+      return true;
+    }, (current) => current.copyWith(todoSoundDefault: normalized));
+  }
+
+  /// 写**「待办到期提醒」总开关**（批 10 · AD-030 · AUX-AC-19；默认开）。
+  ///
+  /// ⚠️ 只管 todo 发布链（物品链的「物品到期提醒」是信封 `db['notify']`）。
+  ///   关闭后**不投递、不改账**（候下次开启；不补发历史）。
+  /// ⚠️ **切换后同步收敛既有排程**（见 [_convergeTodoAlarms]）：关 → 撤掉全部
+  ///   待办 alarm；开 → 按规则重建（否则「关了仍有 alarm 到点被门丢弃」的
+  ///   空跑与「开了等下一次业务写才恢复」的滞后都会出现）。
+  Future<void> setTodoReminderEnabled(bool enabled) async {
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setBool(SettingsPrefKeys.todoReminderEnabled, enabled);
+      return true;
+    }, (current) => current.copyWith(todoReminderEnabled: enabled));
+    if (state.value?.actionError != null) return; // 落盘失败 → 不冒出收敛动作
+    await _convergeTodoAlarms(enabled: enabled);
+  }
+
+  /// **按总开关收敛待办 alarm**（批 10 · AD-030）。
+  ///
+  /// · 关 → 逐条 `bridge.cancel`（撤排程；账不动、通知在栏由引擎的可见面
+  ///   对账收敛）；
+  /// · 开 → `syncTask(forceRearmBridge: true)` 逐条重建（同 id 幂等覆盖，
+  ///   generation 不加额度）；
+  /// · 任一步失败 → **吞掉不假报**（引擎故障不反推设置保存；下一次业务写 /
+  ///   扫描对账会再收敛）。
+  ///
+  /// ⚠️ 只用既有公开面（`ReminderCommander.syncTask` / `deps.bridge.cancel`），
+  ///   不改指挥器内部判定（门 / 补投 / 指挥器三处一致的总开关判定已各自就位）。
+  Future<void> _convergeTodoAlarms({required bool enabled}) async {
+    try {
+      // 类型由 provider 推断（analysis_options: omit_local_variable_types）。
+      final deps = await ref.read(todoAlarmConvergenceDepsProvider.future);
+      final session = deps.session;
+      final read = await session.service.todoStore.loadState();
+      if (read.state != 'ok' && read.state != 'empty') return; // 读不出来就不动
+      final commander = ReminderCommander(deps);
+      for (final task in read.tasks) {
+        final id = task['id'];
+        if (!enabled) {
+          if (id is String && id.isNotEmpty) await deps.bridge.cancel(id);
+          continue;
+        }
+        await commander.syncTask(task, forceRearmBridge: true);
+      }
+    } on Object {
+      // 如实吞掉（不反推设置保存失败；下次业务写 / 扫描对账再收敛）。
+    }
+  }
+
+  /// 写**全局默认提醒时机**（批 10 · AD-030 / AD-018：`10m` / `1h` / `1d` / `7d`）。
+  ///
+  /// ⚠️ 集外值一律归 `1d`（产品默认，不猜）；单条任务仍可覆盖本行。
+  Future<void> setTodoDefaultTiming(String lead) async {
+    final normalized = resolveTodoDefaultTiming(lead);
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setString(SettingsPrefKeys.todoDefaultTiming, normalized);
+      return true;
+    }, (current) => current.copyWith(todoDefaultTiming: normalized));
   }
 
   /// 写体重显示单位（**只改展示单位，历史不重算**；AUX-AC-04）。
@@ -204,13 +303,10 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     final store = ref.read(settingsStoreProvider);
     final current = state.value;
     if (current == null) return;
-    await _write(
-      () async {
-        final profile = await store.weightProfile();
-        return store.saveWeightProfile(profile.copyWith(unit: unit));
-      },
-      (value) => value.copyWith(weightUnit: unit),
-    );
+    await _write(() async {
+      final profile = await store.weightProfile();
+      return store.saveWeightProfile(profile.copyWith(unit: unit));
+    }, (value) => value.copyWith(weightUnit: unit));
   }
 
   /// 写身高（厘米；null = 清除）。
@@ -223,10 +319,8 @@ class SettingsController extends AsyncNotifier<SettingsState> {
           profile.copyWith(heightCm: heightCm, clearHeight: heightCm == null),
         );
       },
-      (current) => current.copyWith(
-        heightCm: heightCm,
-        clearHeight: heightCm == null,
-      ),
+      (current) =>
+          current.copyWith(heightCm: heightCm, clearHeight: heightCm == null),
     );
   }
 
@@ -257,7 +351,10 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       () async {
         final profile = await store.weightProfile();
         return store.saveWeightProfile(
-          profile.copyWith(targetDate: targetDate, clearTargetDate: targetDate == null),
+          profile.copyWith(
+            targetDate: targetDate,
+            clearTargetDate: targetDate == null,
+          ),
         );
       },
       (current) => current.copyWith(
@@ -270,13 +367,10 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   /// 写界面语言（**对话语言跟随界面语言**，OQ-05）。
   Future<void> setLanguage(InterfaceLanguage language) async {
     final prefs = await ref.read(settingsPrefsProvider.future);
-    await _write(
-      () async {
-        await prefs.setString(SettingsPrefKeys.language, language.code);
-        return true;
-      },
-      (current) => current.copyWith(language: language),
-    );
+    await _write(() async {
+      await prefs.setString(SettingsPrefKeys.language, language.code);
+      return true;
+    }, (current) => current.copyWith(language: language));
   }
 
   /// 统一的写入通道（**失败不改可见数据、不假报成功**；OV-2）。

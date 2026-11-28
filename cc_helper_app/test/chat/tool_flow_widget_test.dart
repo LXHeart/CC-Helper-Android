@@ -32,8 +32,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/mocks.dart';
 
 void main() {
-  testWidgets('记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）',
-      (tester) async {
+  testWidgets('记一笔：tool_calls → 落库 → 结果卡（CHAT-AC-20 / TOOL-AC-02）', (
+    tester,
+  ) async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -87,8 +88,7 @@ void main() {
     expect(find.byKey(const Key('card-action-edit')), findsOneWidget);
   });
 
-  testWidgets('删除：确认门 → 确认 → 原地迁移为结果卡（CHAT-AC-11）',
-      (tester) async {
+  testWidgets('删除：确认门 → 确认 → 原地迁移为结果卡（CHAT-AC-11）', (tester) async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         toolCallEvents('c1', 'expiry.delete', <String, Object>{'id': 'E1'}),
@@ -102,7 +102,12 @@ void main() {
     );
     final expiry = InMemoryExpiryRepository(
       items: <ExpiryRecord>[
-        const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
+        const ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+        ),
       ],
     );
     final services = ToolServices(
@@ -146,15 +151,32 @@ void main() {
   testWidgets('多候选：列出候选让用户选，不猜（TOOL-AC-01）', (tester) async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
-        toolCallEvents('c1', 'expiry.delete', <String, Object>{'keyword': '牛奶'}),
+        toolCallEvents('c1', 'expiry.delete', <String, Object>{
+          'keyword': '牛奶',
+        }),
         <LlmEvent>[const TextDelta('选一件'), const Done()],
       ],
     );
     final expiry = InMemoryExpiryRepository(
       items: <ExpiryRecord>[
-        const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
-        const ExpiryRecord(id: 'E2', name: '牛奶', categoryId: 'c_daily', categoryName: '日用'),
-        const ExpiryRecord(id: 'E3', name: '牛奶', categoryId: 'c_other', categoryName: '其他'),
+        const ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+        ),
+        const ExpiryRecord(
+          id: 'E2',
+          name: '牛奶',
+          categoryId: 'c_daily',
+          categoryName: '日用',
+        ),
+        const ExpiryRecord(
+          id: 'E3',
+          name: '牛奶',
+          categoryId: 'c_other',
+          categoryName: '其他',
+        ),
       ],
     );
     final services = ToolServices(
@@ -189,12 +211,68 @@ void main() {
     expect((await expiry.list()).length, 3, reason: '未选之前无数据变更');
     expect(find.byType(ResultCard), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(ResultCard),
-        matching: find.text('待选择'),
-      ),
+      find.descendant(of: find.byType(ResultCard), matching: find.text('待选择')),
       findsOneWidget,
     );
     expect(CardKind.candidates, CardKind.candidates);
+
+    // ── 批 10 · B05-1 / C03-1 钉住：候选「确定」按**发起工具**重放 ——
+    //    旧实现不分来源一律派发 `$module.delete`（改哪一条的候选也会被带进
+    //    删除门）；现行口径是 `originToolId + {…originArgs, id: 选中项}`。
+    //    ⚠️ 本用例的发起工具**正是 `expiry.delete`**（脚本 tool_calls 传的就是
+    //      它），所以重放后落进的仍是同一个删除确认门——语义正确：
+    //        · 未点确定前：3 件都在、无确认卡（TOOL-AC-01「不猜」）；
+    //        · 点确定后：只出**一扇**确认门、仍未删除（确认门不是删除）。
+    //    （旧形态「无来源工具」的兜底纪律另由 test/chat/card_action_routing_test
+    //      的桩工具用例钉住 —— 生产工具侧已全部补 originToolId，旧形态不可达。）
+    // ⚠️ 候选卡 3 行 + 动作行在默认 800×600 视口下会落到折叠线外 →
+    //   直接 tap 命中不了（hit-test 失败）→ 先 ensureVisible 再点。
+    final row0 = find.byKey(const Key('card-row-0'));
+    await tester.ensureVisible(row0);
+    await tester.pumpAndSettle();
+    await tester.tap(row0);
+    await tester.pumpAndSettle();
+    final confirmButton = find.byKey(
+      const Key('card-action-candidates_confirm'),
+    );
+    await tester.ensureVisible(confirmButton);
+    await tester.pumpAndSettle();
+    await tester.tap(confirmButton);
+    await tester.pumpAndSettle();
+
+    // ① 按原工具（expiry.delete）重放 → 落进既有确认门（不直接删）。
+    expect(
+      (await expiry.list()).length,
+      3,
+      reason: '重放删除类 → 走确认门，确认前绝不删（OV-6）',
+    );
+    expect(
+      find.textContaining('待确认'),
+      findsOneWidget,
+      reason: '确定 → 重放 expiry.delete → 出删除确认门',
+    );
+    expect(
+      find.textContaining('不可撤销'),
+      findsOneWidget,
+      reason: '确认门附不可逆提示（§2.5）',
+    );
+    // ② 不再是「一律 delete 一条静默执行」：确认门只出现一张、且只针对
+    //    选中的那一件（E1）；另外两件不被牵连。
+    expect(
+      find.textContaining('要删除「牛奶」这件物品吗？'),
+      findsOneWidget,
+      reason: '确认门问句只一条（不重复派发、也不串到其它候选）',
+    );
+    final confirmCards = tester
+        .widgetList<ResultCard>(find.byType(ResultCard))
+        .where((card) => card.card.kind == CardKind.confirm)
+        .toList();
+    expect(confirmCards, hasLength(1), reason: '确认卡只有一张');
+    // ③ 旧形态兜底引导不该出现（本路径来源工具已知）。
+    expect(
+      find.textContaining('没有带上来源操作'),
+      findsNothing,
+      reason: '来源工具已知 → 走重放，不走旧形态兜底引导',
+    );
   });
 }

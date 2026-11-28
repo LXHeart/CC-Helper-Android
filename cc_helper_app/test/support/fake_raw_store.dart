@@ -86,7 +86,9 @@ class FakeRawStore implements RawStore {
   @override
   Future<bool> write(String key, Object value) async {
     writeLog.add(key);
-    writeOrderLog.add(syncChannelKeys.contains(key) ? 'sync:$key' : 'async:$key');
+    writeOrderLog.add(
+      syncChannelKeys.contains(key) ? 'sync:$key' : 'async:$key',
+    );
     if (failWriteKeys.contains(key)) return false;
     _disk[key] = value;
     return true;

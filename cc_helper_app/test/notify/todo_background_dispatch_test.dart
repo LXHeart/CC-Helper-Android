@@ -14,10 +14,14 @@
 
 import 'dart:convert';
 
-import 'package:cc_helper_app/notify/background_scan.dart' show isAckActionResponse;
+import 'package:cc_helper_app/notify/background_scan.dart'
+    show isAckActionResponse;
 import 'package:cc_helper_app/notify/notify_copy.dart';
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart'
-    show loadTodoSettingsPrefs, todoGroupSummaryNotificationId, todoNotificationIdFor;
+    show
+        loadTodoSettingsPrefs,
+        todoGroupSummaryNotificationId,
+        todoNotificationIdFor;
 import 'package:cc_helper_app/notify/todo_complete_action.dart';
 import 'package:cc_helper_app/notify/todo_reminder_publisher.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -30,17 +34,21 @@ void main() {
 
   group('路由判定（纯函数 · 三路互不吞）', () {
     test('complete 动作 → todoComplete', () {
-      final route = todoBackgroundRouteOf(const NotificationResponse(
-        notificationResponseType: NotificationResponseType.selectedNotificationAction,
-        actionId: NotifyCopy.todoCompleteActionId,
-        payload: 'todo-reminder|t-1|1|1',
-      ));
+      final route = todoBackgroundRouteOf(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: NotifyCopy.todoCompleteActionId,
+          payload: 'todo-reminder|t-1|1|1',
+        ),
+      );
       expect(route, 'todoComplete');
     });
 
     test('ack 动作 → expiryAck（批 6 链路不变；PRO-AC-40）', () {
       const response = NotificationResponse(
-        notificationResponseType: NotificationResponseType.selectedNotificationAction,
+        notificationResponseType:
+            NotificationResponseType.selectedNotificationAction,
         actionId: NotifyCopy.ackActionId,
         payload: 'expiry|item-1|bucket-a',
       );
@@ -50,25 +58,34 @@ void main() {
 
     test('划掉 → todoDismissed（正文点击/其它动作 → ignore）', () {
       expect(
-        todoBackgroundRouteOf(const NotificationResponse(
-          notificationResponseType: NotificationResponseType.notificationDismissed,
-          id: 7,
-        )),
+        todoBackgroundRouteOf(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.notificationDismissed,
+            id: 7,
+          ),
+        ),
         'todoDismissed',
       );
       expect(
-        todoBackgroundRouteOf(const NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotification,
-          payload: 'todo-reminder|t-1|1|1',
-        )),
+        todoBackgroundRouteOf(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotification,
+            payload: 'todo-reminder|t-1|1|1',
+          ),
+        ),
         'ignore',
         reason: '正文点击走收件箱深链，不进后台链',
       );
       expect(
-        todoBackgroundRouteOf(const NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotificationAction,
-          actionId: 'snooze',
-        )),
+        todoBackgroundRouteOf(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotificationAction,
+            actionId: 'snooze',
+          ),
+        ),
         'ignore',
         reason: '无稍后/再次提醒动作（U20）：不认识的动作不处理',
       );
@@ -79,12 +96,22 @@ void main() {
     test('dismissed 子通知 → 台账移除（任务面不动，PRO-AC-60 组件面）', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         SettingsPrefKeys.todoNotifyChildren: jsonEncode(<Object?>[
-          <String, Object?>{'todoId': 'a', 'notificationId': todoNotificationIdFor('a'), 'title': 'A'},
-          <String, Object?>{'todoId': 'b', 'notificationId': todoNotificationIdFor('b'), 'title': 'B'},
+          <String, Object?>{
+            'todoId': 'a',
+            'notificationId': todoNotificationIdFor('a'),
+            'title': 'A',
+          },
+          <String, Object?>{
+            'todoId': 'b',
+            'notificationId': todoNotificationIdFor('b'),
+            'title': 'B',
+          },
         ]),
       });
       // 直接打生产维护口（dispatcher 的 dismissed 分支目标）。
-      final publisher = GroupedTodoReminderPublisher(prefs: await loadTodoSettingsPrefs());
+      final publisher = GroupedTodoReminderPublisher(
+        prefs: await loadTodoSettingsPrefs(),
+      );
       await publisher.handleDismissed(todoNotificationIdFor('a'));
       final registry = TodoNotifyChildRegistry(await loadTodoSettingsPrefs());
       final entries = await registry.read();
@@ -94,10 +121,16 @@ void main() {
     test('dismissed 摘要 → 台账不动', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         SettingsPrefKeys.todoNotifyChildren: jsonEncode(<Object?>[
-          <String, Object?>{'todoId': 'a', 'notificationId': todoNotificationIdFor('a'), 'title': 'A'},
+          <String, Object?>{
+            'todoId': 'a',
+            'notificationId': todoNotificationIdFor('a'),
+            'title': 'A',
+          },
         ]),
       });
-      final publisher = GroupedTodoReminderPublisher(prefs: await loadTodoSettingsPrefs());
+      final publisher = GroupedTodoReminderPublisher(
+        prefs: await loadTodoSettingsPrefs(),
+      );
       await publisher.handleDismissed(todoGroupSummaryNotificationId());
       final registry = TodoNotifyChildRegistry(await loadTodoSettingsPrefs());
       expect(await registry.read(), hasLength(1));

@@ -6,6 +6,7 @@
 // ============================================================================
 
 import 'dart:async';
+
 import 'package:cc_helper_app/core_logic/ledger/ledger.dart';
 
 /// 金样本路由体（**同步或异步皆可**；消费方统一 `await`）。
@@ -51,11 +52,15 @@ Map<String, GoldenRunner> ledgerRunners() {
     return ledgerIsCategory(l[0], l.length > 1 ? l[1]?.toString() : null);
   };
 
-  map['defaultCategoryId'] = (input) => ledgerDefaultCategoryId(input?.toString());
+  map['defaultCategoryId'] = (input) =>
+      ledgerDefaultCategoryId(input?.toString());
 
   map['normalizeCategory'] = (input) {
     final l = _list(input);
-    return ledgerNormalizeCategory(l[0], l.length > 1 ? l[1]?.toString() : null);
+    return ledgerNormalizeCategory(
+      l[0],
+      l.length > 1 ? l[1]?.toString() : null,
+    );
   };
 
   map['isRealDate'] = (input) => ledgerIsRealDate(input);
@@ -84,7 +89,10 @@ Map<String, GoldenRunner> ledgerRunners() {
 
   map['validateEntry'] = (input) {
     final l = _list(input);
-    return ledgerValidateEntry(_map(l[0]), l.length > 1 ? l[1]?.toString() : null);
+    return ledgerValidateEntry(
+      _map(l[0]),
+      l.length > 1 ? l[1]?.toString() : null,
+    );
   };
 
   map['isReadableEntry'] = (input) => ledgerIsReadableEntry(input);
@@ -104,35 +112,46 @@ Map<String, GoldenRunner> ledgerRunners() {
   };
 
   map['entryListOrder'] = (input) =>
-      ledgerEntryListOrder(input).map((Map<String, dynamic> e) => e['id']).toList();
+      ledgerEntryListOrder(input)
+          .map((Map<String, dynamic> e) => e['id'])
+          .toList();
 
   map['groupByDate'] = (input) => ledgerGroupByDate(input, _today)
-      .map((Map<String, dynamic> g) => <String, dynamic>{
-            'date': g['date'],
-            'key': g['key'],
-            'items': (g['items'] as List)
-                .map((dynamic i) => (i as Map<String, dynamic>)['id'])
-                .toList(),
-            'expenseFen': g['expenseFen'],
-            'count': g['count'],
-          })
+      .map(
+        (Map<String, dynamic> g) => <String, dynamic>{
+          'date': g['date'],
+          'key': g['key'],
+          'items': (g['items'] as List)
+              .map((dynamic i) => (i as Map<String, dynamic>)['id'])
+              .toList(),
+          'expenseFen': g['expenseFen'],
+          'count': g['count'],
+        },
+      )
       .toList();
 
   map['monthEntries'] = (input) {
     final l = _list(input);
-    return ledgerMonthEntries(l.isEmpty ? null : l[0], l.length > 1 ? l[1] : null)
-        .map((Map<String, dynamic> e) => e['id'])
-        .toList();
+    return ledgerMonthEntries(
+      l.isEmpty ? null : l[0],
+      l.length > 1 ? l[1] : null,
+    ).map((Map<String, dynamic> e) => e['id']).toList();
   };
 
   map['monthSummary'] = (input) {
     final l = _list(input);
-    return ledgerMonthSummary(l.isEmpty ? null : l[0], l.length > 1 ? l[1] : null);
+    return ledgerMonthSummary(
+      l.isEmpty ? null : l[0],
+      l.length > 1 ? l[1] : null,
+    );
   };
 
   map['daySummary'] = (input) {
     final l = _list(input);
-    return ledgerDaySummary(l.isEmpty ? null : l[0], l.length > 1 ? l[1] : null);
+    return ledgerDaySummary(
+      l.isEmpty ? null : l[0],
+      l.length > 1 ? l[1] : null,
+    );
   };
 
   map['categoryShare'] = (input) {

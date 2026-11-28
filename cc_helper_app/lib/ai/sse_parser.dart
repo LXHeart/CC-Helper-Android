@@ -60,7 +60,8 @@ class _CollectingSink implements Sink<String> {
 class SseParser {
   /// 构造解析器。
   SseParser() {
-    _decoder = const Utf8Decoder(allowMalformed: true).startChunkedConversion(_sink);
+    _decoder = const Utf8Decoder(allowMalformed: true)
+        .startChunkedConversion(_sink);
   }
 
   /// 未闭合的半行缓冲（跨块切断时保留）。

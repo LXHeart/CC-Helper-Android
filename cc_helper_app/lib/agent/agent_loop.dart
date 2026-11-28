@@ -108,7 +108,11 @@ class AgentLoop {
         content: '',
         toolCalls: <ChatToolCall>[
           for (final call in calls)
-            ChatToolCall(id: call.callId, name: call.toolId, arguments: call.rawArgs),
+            ChatToolCall(
+              id: call.callId,
+              name: call.toolId,
+              arguments: call.rawArgs,
+            ),
         ],
       ),
       for (final item in results)
@@ -269,7 +273,11 @@ class AgentLoop {
   static List<ToolSchema> toolSchemas(ToolRegistry registry) {
     return <ToolSchema>[
       for (final spec in registry.tools)
-        ToolSchema(id: spec.id, description: spec.description, jsonSchema: spec.jsonSchema),
+        ToolSchema(
+          id: spec.id,
+          description: spec.description,
+          jsonSchema: spec.jsonSchema,
+        ),
     ];
   }
 }

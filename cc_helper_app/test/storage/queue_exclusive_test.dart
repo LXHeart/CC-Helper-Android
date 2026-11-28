@@ -48,9 +48,15 @@ void main() {
 
       await Future.wait<void>(<Future<void>>[inflight, after]);
 
-      expect(log.indexOf('inflight-end'), lessThan(log.indexOf('after-start')),
-          reason: '外部 submit 必须**排在在途任务之后**（发起顺序 = 完成顺序）');
-      expect(log.indexOf('after-end'), greaterThan(log.indexOf('inflight-end')));
+      expect(
+        log.indexOf('inflight-end'),
+        lessThan(log.indexOf('after-start')),
+        reason: '外部 submit 必须**排在在途任务之后**（发起顺序 = 完成顺序）',
+      );
+      expect(
+        log.indexOf('after-end'),
+        greaterThan(log.indexOf('inflight-end')),
+      );
     });
 
     test('Q2 任务体内嵌套 submit → 直接执行（不死锁）', () async {
@@ -72,8 +78,11 @@ void main() {
       final result = await outer.timeout(const Duration(seconds: 5));
 
       expect(result, 'outer(inner-done)');
-      expect(log, <String>['outer-start', 'inner', 'outer-end'],
-          reason: '嵌套 submit 在外层任务**结束前**就执行了（没有排队等待）');
+      expect(log, <String>[
+        'outer-start',
+        'inner',
+        'outer-end',
+      ], reason: '嵌套 submit 在外层任务**结束前**就执行了（没有排队等待）');
     });
 
     test('Q3 发起顺序 = 完成顺序（多个 submit 依次完成）', () async {

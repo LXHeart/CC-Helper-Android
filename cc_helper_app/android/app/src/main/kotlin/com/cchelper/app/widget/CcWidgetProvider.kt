@@ -64,10 +64,45 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         renderAll(context, appWidgetManager, intArrayOf(appWidgetId))
     }
 
-    /** 最后一个实例被移除 → 投影失效（「最后一个移除后取消」的系统侧落点）。 */
+    /**
+     * 本 provider 的**最后一个实例**被移除 → 只有在**全 app 六个 provider 都
+     * 没有实例**时才让投影失效。
+     *
+     * ⚠️ **批 10 S10-7 · C10-3（缺陷修复）**：`onDisabled` 的语义是
+     *   「**该 provider** 的最后一个实例被删除」（AppWidgetProvider 官方文档），
+     *   **不是**「全 app 最后一个 widget 被删除」。投影文件
+     *   `widget_projection.json` 是**六类 widget 共用的唯一文件**（
+     *   `WidgetProjectionNative.invalidate` 注释亦自述「最后一个 widget 被移除时
+     *   清文件」）→ 早期实现在这里直调 invalidate：
+     *   用户同时放了「待办 + 笔记」两类 widget，**移除待办**就把笔记 widget 也
+     *   打回「打开应用后更新」占位（周期重画重读不到文件），要等下一次业务写入
+     *   或回前台才恢复。
+     *   → 改为：先查**六个 provider 的 appWidgetIds 是否全空**；全空才
+     *     invalidate（真·最后一个 widget 移除）；否则只把**其余类**重画一遍
+     *     （让还活着的 widget 立刻按现存投影重渲染，不吃占位）。
+     */
     override fun onDisabled(context: Context) {
-        WidgetProjectionNative.invalidate(context)
-        Log.i(TAG, "onDisabled: projection invalidated ($domainKey)")
+        val manager = AppWidgetManager.getInstance(context)
+        if (manager == null) {
+            // 取不到 AppWidgetManager → 保守**不删**共享文件（宁留不误删；
+            //   下一次业务写入或周期重画会自然覆盖）。
+            Log.w(TAG, "onDisabled: AppWidgetManager unavailable; projection kept")
+            return
+        }
+        var remaining = 0
+        for (provider in CcWidgetProviders.all) {
+            val componentName = ComponentName(context, provider.javaClass)
+            remaining += manager.getAppWidgetIds(componentName).size
+        }
+        if (remaining == 0) {
+            // 真·最后一个 widget 也没了 → 投影失效（下次打开应用会重算）。
+            WidgetProjectionNative.invalidate(context)
+            Log.i(TAG, "onDisabled: last widget removed; projection invalidated")
+            return
+        }
+        // 还有别的类活着 → **保留共享投影**，只重画其余类（本类已无 id）。
+        Log.i(TAG, "onDisabled: $remaining widget(s) remain; projection kept ($domainKey)")
+        WidgetProjectionNative.updateAllWidgets(context)
     }
 
     /** 渲染给定 ids（读同一份投影文件；逐 id 按可用高度挑行数）。 */
@@ -265,10 +300,28 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
             two(c.get(java.util.Calendar.DAY_OF_MONTH))
     }
 
+    /**
+     * computedAt → 「日期 + 时刻」文本（**含日期**，S04-4）。
+     *
+     * ⚠️ **批 10 S10-7 · S04-4（一致性修复）**：早期只用
+     *   `DateFormat.getTimeFormat(context)` → 输出「8:33 PM」式**纯时刻**。
+     *   design-spec §6.4 要求「更新于 = 真实数据计算时间 computedAt（**含日期**/
+     *   必要时区）」；陈旧态下页脚会拼成
+     *   「更新于 8:33 PM · 上次计算于 2026-11-27，可能不是当前数据」——前半句
+     *   没有日期，**易被读成当天时刻**（正是要防的误读）。
+     *   → 改为 **`getDateFormat` + `getTimeFormat` 按 locale 拼接**（不写死
+     *     `M/d HH:mm`：跟随用户系统 locale 的日期/时间顺序与 12/24 小时制，
+     *     与系统其余位置一致）。
+     *   资源占位符不变（`widget_updated_at` 仍是 `更新于 %1$s`）。
+     */
     private fun formatMillis(context: Context, millis: Long): String {
         return try {
-            android.text.format.DateFormat.getTimeFormat(context)
-                .format(java.util.Date(millis))
+            val date = java.util.Date(millis)
+            val dateText = android.text.format.DateFormat.getDateFormat(context).format(date)
+            val timeText = android.text.format.DateFormat.getTimeFormat(context).format(date)
+            // ⚠️ 少数 locale 的 getDateFormat 已含年份外的完整日期 → 两段拼起来
+            //   一定同时有日期与时刻（重复分隔符用单空格，不引入新资源串）。
+            "$dateText $timeText"
         } catch (error: Exception) {
             millis.toString()
         }

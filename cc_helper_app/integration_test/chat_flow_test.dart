@@ -48,7 +48,9 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
-          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-integration-test')),
+          keyStoreProvider.overrideWithValue(
+            FakeKeyStore('sk-integration-test'),
+          ),
         ],
         child: const CcHelperApp(),
       ),
@@ -130,7 +132,11 @@ void main() {
     // ⚠️ **批 2 口径**：规则模式=「按规则句式解析并**执行对应工具**」（agent-chat
     //    §2）→ 除应答文案外还有**结果卡片**（AD-007）→ 金额会出现多处。
     //    断言收窄：卡片金额（精确匹配）+ 落库确认文案（覆盖外应答不含）。
-    expect(find.text('¥35.00'), findsOneWidget, reason: '结果卡片金额（批2：规则模式执行工具出卡）');
+    expect(
+      find.text('¥35.00'),
+      findsOneWidget,
+      reason: '结果卡片金额（批2：规则模式执行工具出卡）',
+    );
     expect(find.textContaining('已经记上了'), findsOneWidget, reason: '落库确认文案');
   });
 }

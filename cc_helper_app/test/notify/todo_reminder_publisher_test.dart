@@ -19,7 +19,8 @@ import 'package:cc_helper_app/core_logic/todo/todo.dart';
 import 'package:cc_helper_app/notify/notify_copy.dart';
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart'
     show todoGroupSummaryNotificationId, todoNotificationIdFor;
-import 'package:cc_helper_app/notify/todo_complete_action.dart' show TodoReminderPayload;
+import 'package:cc_helper_app/notify/todo_complete_action.dart'
+    show TodoReminderPayload;
 import 'package:cc_helper_app/notify/todo_reminder_publisher.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -50,17 +51,19 @@ void main() {
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      invoked.add((method: call.method, args: call.arguments));
-      // responder 优先（失败注入位）；缺省一律成功。
-      if (responder != null) {
-        return responder!.call(call.method, call.arguments);
-      }
-      if (call.method == 'getActiveNotifications') {
-        // ⚠️ S5b（D-B9-01）：shade 核账的活跃 id 注入位。
-        return <Object?>[for (final id in activeShadeIds) <String, Object?>{'id': id}];
-      }
-      return true;
-    });
+          invoked.add((method: call.method, args: call.arguments));
+          // responder 优先（失败注入位）；缺省一律成功。
+          if (responder != null) {
+            return responder!.call(call.method, call.arguments);
+          }
+          if (call.method == 'getActiveNotifications') {
+            // ⚠️ S5b（D-B9-01）：shade 核账的活跃 id 注入位。
+            return <Object?>[
+              for (final id in activeShadeIds) <String, Object?>{'id': id},
+            ];
+          }
+          return true;
+        });
   });
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -79,7 +82,10 @@ void main() {
   List<Map<Object?, Object?>> shows() {
     return invoked
         .where((({String method, Object? args}) i) => i.method == 'show')
-        .map((({String method, Object? args}) i) => i.args! as Map<Object?, Object?>)
+        .map(
+          (({String method, Object? args}) i) =>
+              i.args! as Map<Object?, Object?>,
+        )
         .toList();
   }
 
@@ -95,16 +101,24 @@ void main() {
       );
     });
     test('inherit → 全局默认；未设置 → 产品默认静默（U12）', () {
-      expect(todoChannelIdFor(sound: 'inherit', globalDefault: 'sound'),
-          kTodoSoundChannelId);
-      expect(todoChannelIdFor(sound: 'inherit', globalDefault: null),
-          kTodoSilentChannelId);
-      expect(todoChannelIdFor(sound: 'inherit', globalDefault: 'silent'),
-          kTodoSilentChannelId);
+      expect(
+        todoChannelIdFor(sound: 'inherit', globalDefault: 'sound'),
+        kTodoSoundChannelId,
+      );
+      expect(
+        todoChannelIdFor(sound: 'inherit', globalDefault: null),
+        kTodoSilentChannelId,
+      );
+      expect(
+        todoChannelIdFor(sound: 'inherit', globalDefault: 'silent'),
+        kTodoSilentChannelId,
+      );
     });
     test('闭集外脏值回落静默（不猜）', () {
-      expect(todoChannelIdFor(sound: 'loud', globalDefault: 'sound'),
-          kTodoSilentChannelId);
+      expect(
+        todoChannelIdFor(sound: 'loud', globalDefault: 'sound'),
+        kTodoSilentChannelId,
+      );
     });
   });
 
@@ -115,14 +129,16 @@ void main() {
           SettingsPrefKeys.todoSoundDefault: 'sound', // 全局有声；单条显式静默要赢。
         }),
       );
-      final ok = await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 't-1',
-        deadlineRevision: 2,
-        generation: 3,
-        title: '买菜',
-        body: '截止 2030-06-20',
-        sound: 'silent',
-      ));
+      final ok = await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 't-1',
+          deadlineRevision: 2,
+          generation: 3,
+          title: '买菜',
+          body: '截止 2030-06-20',
+          sound: 'silent',
+        ),
+      );
       expect(ok, isTrue);
       expect(shows(), hasLength(2), reason: '子通知 + 组摘要');
       final details = showDetails(0);
@@ -157,14 +173,18 @@ void main() {
     });
 
     test('sound 显式 → 有声渠道（playSound；Importance.default）', () async {
-      final publisher = GroupedTodoReminderPublisher(prefs: MemorySettingsPrefs());
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 't-2',
-        deadlineRevision: 1,
-        generation: 1,
-        title: '交作业',
-        sound: 'sound',
-      ));
+      final publisher = GroupedTodoReminderPublisher(
+        prefs: MemorySettingsPrefs(),
+      );
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 't-2',
+          deadlineRevision: 1,
+          generation: 1,
+          title: '交作业',
+          sound: 'sound',
+        ),
+      );
       final details = showDetails(0);
       expect(details['channelId'], kTodoSoundChannelId);
       expect(details['playSound'], isTrue);
@@ -177,12 +197,14 @@ void main() {
           SettingsPrefKeys.todoSoundDefault: 'sound',
         }),
       );
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 't-3',
-        deadlineRevision: 1,
-        generation: 1,
-        title: '取快递',
-      ));
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 't-3',
+          deadlineRevision: 1,
+          generation: 1,
+          title: '取快递',
+        ),
+      );
       expect(showDetails(0)['channelId'], kTodoSoundChannelId);
     });
 
@@ -195,12 +217,14 @@ void main() {
       };
       final prefs = MemorySettingsPrefs();
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
-      final ok = await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 't-4',
-        deadlineRevision: 1,
-        generation: 1,
-        title: '会失败',
-      ));
+      final ok = await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 't-4',
+          deadlineRevision: 1,
+          generation: 1,
+          title: '会失败',
+        ),
+      );
       expect(ok, isFalse);
       final registry = TodoNotifyChildRegistry(prefs);
       expect(await registry.read(), isEmpty, reason: '台账回滚生效');
@@ -209,18 +233,34 @@ void main() {
 
   group('组摘要（PRO-AC-62 组件面：摘要永远静默、按有效子项计数）', () {
     test('摘要走专用静默渠道 + setAsGroupSummary；计数 = 台账子项数', () async {
-      final publisher = GroupedTodoReminderPublisher(prefs: MemorySettingsPrefs());
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'a', deadlineRevision: 1, generation: 1, title: 'A',
-      ));
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'b', deadlineRevision: 1, generation: 1, title: 'B',
-      ));
+      final publisher = GroupedTodoReminderPublisher(
+        prefs: MemorySettingsPrefs(),
+      );
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'a',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'A',
+        ),
+      );
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'b',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'B',
+        ),
+      );
       final summaryShows = shows()
-          .where((Map<Object?, Object?> e) => e['id'] == todoGroupSummaryNotificationId())
+          .where(
+            (Map<Object?, Object?> e) =>
+                e['id'] == todoGroupSummaryNotificationId(),
+          )
           .toList();
       expect(summaryShows, hasLength(2), reason: '每次发布后重绘摘要');
-      final details = summaryShows.last['platformSpecifics']! as Map<Object?, Object?>;
+      final details =
+          summaryShows.last['platformSpecifics']! as Map<Object?, Object?>;
       expect(details['channelId'], kTodoSummaryChannelId);
       expect(details['setAsGroupSummary'], isTrue);
       expect(details['playSound'], isFalse);
@@ -246,24 +286,42 @@ void main() {
 
     test('retireChild：撤子通知 + 台账移除 + 摘要重绘（计数-1）', () async {
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'a', deadlineRevision: 1, generation: 1, title: 'A',
-      ));
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'b', deadlineRevision: 1, generation: 1, title: 'B',
-      ));
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'a',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'A',
+        ),
+      );
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'b',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'B',
+        ),
+      );
       final before = invoked.length;
       await publisher.retireChild('a');
       final cancels = invoked
           .where((({String method, Object? args}) i) => i.method == 'cancel')
-          .map((({String method, Object? args}) i) => i.args! as Map<Object?, Object?>)
+          .map(
+            (({String method, Object? args}) i) =>
+                i.args! as Map<Object?, Object?>,
+          )
           .toList();
       expect(
-        cancels.any((Map<Object?, Object?> e) => e['id'] == todoNotificationIdFor('a')),
+        cancels.any(
+          (Map<Object?, Object?> e) => e['id'] == todoNotificationIdFor('a'),
+        ),
         isTrue,
       );
       final summaryShows = shows()
-          .where((Map<Object?, Object?> e) => e['id'] == todoGroupSummaryNotificationId())
+          .where(
+            (Map<Object?, Object?> e) =>
+                e['id'] == todoGroupSummaryNotificationId(),
+          )
           .toList();
       expect(summaryShows.last['body'], NotifyCopy.todoGroupSummaryBody(1));
       // 台账同步收敛（独立实例读同一 prefs）。
@@ -275,17 +333,27 @@ void main() {
 
     test('末条移除 → 撤销空摘要（§4.1）', () async {
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'a', deadlineRevision: 1, generation: 1, title: 'A',
-      ));
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'a',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'A',
+        ),
+      );
       await publisher.retireChild('a');
       final cancels = invoked
           .where((({String method, Object? args}) i) => i.method == 'cancel')
-          .map((({String method, Object? args}) i) => i.args! as Map<Object?, Object?>)
+          .map(
+            (({String method, Object? args}) i) =>
+                i.args! as Map<Object?, Object?>,
+          )
           .toList();
       expect(
-        cancels.any((Map<Object?, Object?> e) =>
-            e['id'] == todoGroupSummaryNotificationId()),
+        cancels.any(
+          (Map<Object?, Object?> e) =>
+              e['id'] == todoGroupSummaryNotificationId(),
+        ),
         isTrue,
         reason: '空台账 → 撤摘要',
       );
@@ -293,16 +361,34 @@ void main() {
 
     test('handleDismissed：划掉子通知 → 台账移除 + 摘要重绘；**不动任务**（PRO-AC-60）', () async {
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'a', deadlineRevision: 1, generation: 1, title: 'A',
-      ));
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'b', deadlineRevision: 1, generation: 1, title: 'B',
-      ));
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'a',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'A',
+        ),
+      );
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'b',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'B',
+        ),
+      );
       final store = FakeRawStore();
       final todoStore = TodoStore(rawStore: store);
-      await seedTask(todoStore, id: 'a', reminder: <String, dynamic>{'mode': 'atDeadline'});
-      await seedTask(todoStore, id: 'b', reminder: <String, dynamic>{'mode': 'atDeadline'});
+      await seedTask(
+        todoStore,
+        id: 'a',
+        reminder: <String, dynamic>{'mode': 'atDeadline'},
+      );
+      await seedTask(
+        todoStore,
+        id: 'b',
+        reminder: <String, dynamic>{'mode': 'atDeadline'},
+      );
       await publisher.handleDismissed(todoNotificationIdFor('a'));
       // 任务保持未完成（划掉 = 仅移除显示）。
       expect((await taskOf(todoStore, 'a'))?['done'], isNot(true));
@@ -313,9 +399,14 @@ void main() {
 
     test('handleDismissed：摘要自身被划 → 子项台账不动', () async {
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
-      await publisher.publish(const TodoReminderPublishRequest(
-        todoId: 'a', deadlineRevision: 1, generation: 1, title: 'A',
-      ));
+      await publisher.publish(
+        const TodoReminderPublishRequest(
+          todoId: 'a',
+          deadlineRevision: 1,
+          generation: 1,
+          title: 'A',
+        ),
+      );
       await publisher.handleDismissed(todoGroupSummaryNotificationId());
       final registry = TodoNotifyChildRegistry(prefs);
       expect(await registry.read(), hasLength(1));
@@ -324,8 +415,16 @@ void main() {
     test('reconcileVisible：已完成/已删除的子项撤通知；其余保留（应用内完成路径）', () async {
       final store = FakeRawStore();
       final todoStore = TodoStore(rawStore: store);
-      await seedTask(todoStore, id: 'a', reminder: <String, dynamic>{'mode': 'atDeadline'});
-      await seedTask(todoStore, id: 'b', reminder: <String, dynamic>{'mode': 'atDeadline'});
+      await seedTask(
+        todoStore,
+        id: 'a',
+        reminder: <String, dynamic>{'mode': 'atDeadline'},
+      );
+      await seedTask(
+        todoStore,
+        id: 'b',
+        reminder: <String, dynamic>{'mode': 'atDeadline'},
+      );
       // a 完成；b 活着；c 删除后残留台账。
       final result = await todoStore.mutate((List<TodoTask> tasks) {
         final idx = tasks.indexWhere((TodoTask t) => t['id'] == 'a');
@@ -334,19 +433,37 @@ void main() {
       });
       expect(result['ok'], true);
       final registry = TodoNotifyChildRegistry(prefs);
-      await registry.upsert(const TodoNotifyChildEntry(
-          todoId: 'a', notificationId: 111, title: 'A'));
-      await registry.upsert(const TodoNotifyChildEntry(
-          todoId: 'b', notificationId: 222, title: 'B'));
-      await registry.upsert(const TodoNotifyChildEntry(
-          todoId: 'gone', notificationId: 333, title: 'G'));
+      await registry.upsert(
+        const TodoNotifyChildEntry(
+          todoId: 'a',
+          notificationId: 111,
+          title: 'A',
+        ),
+      );
+      await registry.upsert(
+        const TodoNotifyChildEntry(
+          todoId: 'b',
+          notificationId: 222,
+          title: 'B',
+        ),
+      );
+      await registry.upsert(
+        const TodoNotifyChildEntry(
+          todoId: 'gone',
+          notificationId: 333,
+          title: 'G',
+        ),
+      );
 
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
       await publisher.reconcileVisible(todoStore);
 
       final cancels = invoked
           .where((({String method, Object? args}) i) => i.method == 'cancel')
-          .map((({String method, Object? args}) i) => i.args! as Map<Object?, Object?>)
+          .map(
+            (({String method, Object? args}) i) =>
+                i.args! as Map<Object?, Object?>,
+          )
           .map((Map<Object?, Object?> e) => e['id'])
           .toSet();
       expect(cancels, contains(111));
@@ -355,7 +472,10 @@ void main() {
       final entries = await registry.read();
       expect(entries.map((TodoNotifyChildEntry e) => e.todoId), <String>['b']);
       final summaryShows = shows()
-          .where((Map<Object?, Object?> e) => e['id'] == todoGroupSummaryNotificationId())
+          .where(
+            (Map<Object?, Object?> e) =>
+                e['id'] == todoGroupSummaryNotificationId(),
+          )
           .toList();
       expect(summaryShows.last['body'], NotifyCopy.todoGroupSummaryBody(1));
     });
@@ -375,7 +495,9 @@ void main() {
         title: 'T',
         atMs: 1795731600000,
       );
-      final decoded = TodoNotifyChildEntry.tryDecode(jsonDecode(jsonEncode(entry.encode())));
+      final decoded = TodoNotifyChildEntry.tryDecode(
+        jsonDecode(jsonEncode(entry.encode())),
+      );
       expect(decoded?.todoId, 't');
       expect(decoded?.notificationId, 42);
       expect(decoded?.atMs, 1795731600000);
@@ -386,7 +508,10 @@ void main() {
         'title': '',
       });
       expect(legacy?.atMs, 0);
-      expect(TodoNotifyChildEntry.tryDecode(<String, Object?>{'todoId': 'x'}), isNull);
+      expect(
+        TodoNotifyChildEntry.tryDecode(<String, Object?>{'todoId': 'x'}),
+        isNull,
+      );
     });
   });
 
@@ -400,8 +525,16 @@ void main() {
     Future<TodoStore> seedTwoLiveTasks() async {
       final store = FakeRawStore();
       final todoStore = TodoStore(rawStore: store);
-      await seedTask(todoStore, id: 'a', reminder: <String, dynamic>{'mode': 'atDeadline'});
-      await seedTask(todoStore, id: 'b', reminder: <String, dynamic>{'mode': 'atDeadline'});
+      await seedTask(
+        todoStore,
+        id: 'a',
+        reminder: <String, dynamic>{'mode': 'atDeadline'},
+      );
+      await seedTask(
+        todoStore,
+        id: 'b',
+        reminder: <String, dynamic>{'mode': 'atDeadline'},
+      );
       return todoStore;
     }
 
@@ -410,26 +543,45 @@ void main() {
       final staleAt = coreNow().millisecondsSinceEpoch - 60000;
       final registry = TodoNotifyChildRegistry(prefs);
       // 两条都带**过期**登记时刻（宽限期外），栏上只有 b。
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'a', notificationId: 111, title: 'A', atMs: staleAt));
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'b', notificationId: 222, title: 'B', atMs: staleAt));
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'a',
+          notificationId: 111,
+          title: 'A',
+          atMs: staleAt,
+        ),
+      );
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'b',
+          notificationId: 222,
+          title: 'B',
+          atMs: staleAt,
+        ),
+      );
       activeShadeIds = <int>[222];
 
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
       await publisher.reconcileVisible(todoStore);
 
       final entries = await registry.read();
-      expect(entries.map((TodoNotifyChildEntry e) => e.todoId), <String>['b'],
-          reason: 'a 已不在栏（被划掉）→ 台账摘除；b 在栏 → 保留');
+      expect(entries.map((TodoNotifyChildEntry e) => e.todoId), <String>[
+        'b',
+      ], reason: 'a 已不在栏（被划掉）→ 台账摘除；b 在栏 → 保留');
       final cancels = invoked
           .where((({String method, Object? args}) i) => i.method == 'cancel')
-          .map((({String method, Object? args}) i) => i.args! as Map<Object?, Object?>)
+          .map(
+            (({String method, Object? args}) i) =>
+                i.args! as Map<Object?, Object?>,
+          )
           .map((Map<Object?, Object?> e) => e['id'])
           .toSet();
       expect(cancels, isNot(contains(111)), reason: '通知本就不在，不再发撤');
       final summaryShows = shows()
-          .where((Map<Object?, Object?> e) => e['id'] == todoGroupSummaryNotificationId())
+          .where(
+            (Map<Object?, Object?> e) =>
+                e['id'] == todoGroupSummaryNotificationId(),
+          )
           .toList();
       expect(summaryShows.last['body'], NotifyCopy.todoGroupSummaryBody(1));
     });
@@ -438,10 +590,22 @@ void main() {
       final todoStore = await seedTwoLiveTasks();
       final freshAt = coreNow().millisecondsSinceEpoch - 500;
       final registry = TodoNotifyChildRegistry(prefs);
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'a', notificationId: 111, title: 'A', atMs: freshAt));
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'b', notificationId: 222, title: 'B', atMs: freshAt));
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'a',
+          notificationId: 111,
+          title: 'A',
+          atMs: freshAt,
+        ),
+      );
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'b',
+          notificationId: 222,
+          title: 'B',
+          atMs: freshAt,
+        ),
+      );
       activeShadeIds = <int>[]; // 栏上此刻还没有（刚登记，宽限内）。
 
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
@@ -455,10 +619,22 @@ void main() {
       final todoStore = await seedTwoLiveTasks();
       final staleAt = coreNow().millisecondsSinceEpoch - 60000;
       final registry = TodoNotifyChildRegistry(prefs);
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'a', notificationId: 111, title: 'A', atMs: staleAt));
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'b', notificationId: 222, title: 'B', atMs: staleAt));
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'a',
+          notificationId: 111,
+          title: 'A',
+          atMs: staleAt,
+        ),
+      );
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'b',
+          notificationId: 222,
+          title: 'B',
+          atMs: staleAt,
+        ),
+      );
       responder = (method, args) {
         if (method == 'getActiveNotifications') {
           throw PlatformException(code: 'shapshot_failed');
@@ -477,18 +653,32 @@ void main() {
       final todoStore = await seedTwoLiveTasks();
       final staleAt = coreNow().millisecondsSinceEpoch - 60000;
       final registry = TodoNotifyChildRegistry(prefs);
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'a', notificationId: 111, title: 'A', atMs: staleAt));
-      await registry.upsert(TodoNotifyChildEntry(
-        todoId: 'b', notificationId: 222, title: 'B', atMs: staleAt));
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'a',
+          notificationId: 111,
+          title: 'A',
+          atMs: staleAt,
+        ),
+      );
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: 'b',
+          notificationId: 222,
+          title: 'B',
+          atMs: staleAt,
+        ),
+      );
       activeShadeIds = <int>[111, 222];
 
       final publisher = GroupedTodoReminderPublisher(prefs: prefs);
       // 第一次对账：确保就绪（initialize / 建渠道）+ 无变化。
       await publisher.reconcileVisible(todoStore);
       int writeCalls() => invoked
-          .where((({String method, Object? args}) i) =>
-              i.method == 'show' || i.method == 'cancel')
+          .where(
+            (({String method, Object? args}) i) =>
+                i.method == 'show' || i.method == 'cancel',
+          )
           .length;
       final before = writeCalls();
       // 第二次对账（轮询语义）：无变化 → 零写调用（shade 快照读不算 churn）。
@@ -504,7 +694,10 @@ void main() {
       //   不会因此更新 → 划掉对账读到陈旧空账 → 不摘除。修正 = 读前 reload。
       const key = 'cc_helper.todo_notify_children';
       final entryA = <String, Object?>{
-        'todoId': 'a', 'notificationId': 111, 'title': 'A', 'atMs': 0,
+        'todoId': 'a',
+        'notificationId': 111,
+        'title': 'A',
+        'atMs': 0,
       };
       SharedPreferences.setMockInitialValues(<String, Object>{
         key: jsonEncode(<Object?>[entryA]),
@@ -515,33 +708,46 @@ void main() {
 
       // 模拟 headless isolate 的写入直接落「平台侧」（主 isolate 缓存外）。
       final entryB = <String, Object?>{
-        'todoId': 'b', 'notificationId': 222, 'title': 'B',
+        'todoId': 'b',
+        'notificationId': 222,
+        'title': 'B',
         'atMs': coreNow().millisecondsSinceEpoch,
       };
       SharedPreferences.setMockInitialValues(<String, Object>{
         key: jsonEncode(<Object?>[entryA, entryB]),
       });
       // 未 reload 的缓存 getString 仍返回旧值 → 这里读到 1 条即陈旧缓存证据。
-      expect(shared.getString(key), jsonEncode(<Object?>[entryA]),
-          reason: '平台侧更新不会自动进入本 isolate 缓存（缺陷复现前提）');
+      expect(
+        shared.getString(key),
+        jsonEncode(<Object?>[entryA]),
+        reason: '平台侧更新不会自动进入本 isolate 缓存（缺陷复现前提）',
+      );
 
       // 修正后：read() 内部先 reload → 看到 headless 写入的 B。
       final entries = await registry.read();
-      expect(entries.map((TodoNotifyChildEntry e) => e.todoId), <String>['a', 'b'],
-          reason: '读前 reload → 跨 isolate 写入可见（对账不再摘空跑）');
+      expect(entries.map((TodoNotifyChildEntry e) => e.todoId), <String>[
+        'a',
+        'b',
+      ], reason: '读前 reload → 跨 isolate 写入可见（对账不再摘空跑）');
     });
 
     test('S5b 修正补充：MemorySettingsPrefs（测试替身）无 reload 语义 → 读路径直读', () async {
       final prefs = MemorySettingsPrefs(<String, Object>{
         'cc_helper.todo_notify_children': jsonEncode(<Object?>[
           <String, Object?>{
-            'todoId': 'a', 'notificationId': 111, 'title': 'A', 'atMs': 0,
+            'todoId': 'a',
+            'notificationId': 111,
+            'title': 'A',
+            'atMs': 0,
           },
         ]),
       });
       final registry = TodoNotifyChildRegistry(prefs);
-      expect(await registry.read(), hasLength(1),
-          reason: '非 SharedSettingsPrefs 跳过 reload，行为不变');
+      expect(
+        await registry.read(),
+        hasLength(1),
+        reason: '非 SharedSettingsPrefs 跳过 reload，行为不变',
+      );
     });
   });
 }

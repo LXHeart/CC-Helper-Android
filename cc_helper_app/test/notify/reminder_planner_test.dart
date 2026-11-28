@@ -60,7 +60,11 @@ void main() {
 
     test('表：默认 / 10m / 1h / 截止时 / 自定义 → 五个确定基础点', () {
       final cases = <String, ReminderPlan>{
-        'default': plan(dueDate: due, reminder: const ReminderConfigSpec(mode: 'default'), now: now),
+        'default': plan(
+          dueDate: due,
+          reminder: const ReminderConfigSpec(mode: 'default'),
+          now: now,
+        ),
         '10m': plan(
           dueDate: due,
           reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
@@ -89,7 +93,10 @@ void main() {
       // ⚠️ **日期-only + 显式偏移以 D 23:59 为隐含截止**（U16）：
       //   10m → D 23:49；1h → D 22:59；截止时 → D 23:59（[S,E) = 一分钟槽）。
       final expected = <String, (int, int)>{
-        'default': (local(2030, 6, 19, 7, 0), local(2030, 6, 20, 23, 59)), // D-1 07:00，不由 23:59 推导
+        'default': (
+          local(2030, 6, 19, 7, 0),
+          local(2030, 6, 20, 23, 59),
+        ), // D-1 07:00，不由 23:59 推导
         '10m': (local(2030, 6, 20, 23, 49), local(2030, 6, 20, 23, 59)),
         '1h': (local(2030, 6, 20, 22, 59), local(2030, 6, 20, 23, 59)),
         'atDeadline': (local(2030, 6, 20, 23, 59), local(2030, 6, 20, 23, 59)),
@@ -125,8 +132,16 @@ void main() {
         now: now,
       );
       expect(p.state, 'deferred');
-      expect(p.basePointEpoch, local(2030, 6, 19, 7, 0), reason: '基础点 = D-1 07:00');
-      expect(p.deferredToEpoch, local(2030, 6, 19, 8, 5), reason: '顺延目标 = **随后 08:05**');
+      expect(
+        p.basePointEpoch,
+        local(2030, 6, 19, 7, 0),
+        reason: '基础点 = D-1 07:00',
+      );
+      expect(
+        p.deferredToEpoch,
+        local(2030, 6, 19, 8, 5),
+        reason: '顺延目标 = **随后 08:05**',
+      );
       expect(p.deferralReason, 'dnd');
       // 08:05 执行时仍在所属模式有效窗（now < D 23:59）→ 可发布（**非必达**断言）。
       expect(p.isPublishableAt(local(2030, 6, 19, 8, 5)), isTrue);
@@ -141,7 +156,11 @@ void main() {
         settings: dndOn,
         now: local(2030, 6, 18, 12, 0),
       );
-      expect(evening.state, 'deferred', reason: 'D 23:49 在 22:00–08:00 内（跨午夜窗）');
+      expect(
+        evening.state,
+        'deferred',
+        reason: 'D 23:49 在 22:00–08:00 内（跨午夜窗）',
+      );
       final daytime = plan(
         dueDate: '2030-06-20',
         dueTime: '19:00',
@@ -154,7 +173,11 @@ void main() {
     });
 
     test('更严窗（结束晚于 08:05）→ 顺延目标 = **窗结束时刻**（合取规则）', () {
-      const strict = ReminderGlobalSettings(dndEnabled: true, dndStartMinute: 1 * 60, dndEndMinute: 9 * 60 + 30);
+      const strict = ReminderGlobalSettings(
+        dndEnabled: true,
+        dndStartMinute: 1 * 60,
+        dndEndMinute: 9 * 60 + 30,
+      );
       final p = plan(
         dueDate: due,
         reminder: const ReminderConfigSpec(mode: 'default'),
@@ -162,8 +185,11 @@ void main() {
         now: now,
       );
       expect(p.state, 'deferred');
-      expect(p.deferredToEpoch, local(2030, 6, 19, 9, 30),
-          reason: '窗结束 09:30 晚于 08:05 → 目标 = 窗结束（不可绕免打扰 ∧ 随后 08:05 的合取）');
+      expect(
+        p.deferredToEpoch,
+        local(2030, 6, 19, 9, 30),
+        reason: '窗结束 09:30 晚于 08:05 → 目标 = 窗结束（不可绕免打扰 ∧ 随后 08:05 的合取）',
+      );
     });
   });
 
@@ -233,37 +259,54 @@ void main() {
         dueDate: due,
         dueTime: time,
         reminder: const ReminderConfigSpec(mode: 'default'),
-        settings: const ReminderGlobalSettings(defaultLead: '1h', dndEnabled: false),
+        settings: const ReminderGlobalSettings(
+          defaultLead: '1h',
+          dndEnabled: false,
+        ),
         now: now,
       );
-      expect(defaultPlan.basePointEpoch, local(2030, 6, 20, 18, 0),
-          reason: '新建按全局默认 1h 现算');
+      expect(
+        defaultPlan.basePointEpoch,
+        local(2030, 6, 20, 18, 0),
+        reason: '新建按全局默认 1h 现算',
+      );
       final explicitPlan = plan(
         dueDate: due,
         dueTime: time,
         reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
-        settings: const ReminderGlobalSettings(defaultLead: '1h', dndEnabled: false),
+        settings: const ReminderGlobalSettings(
+          defaultLead: '1h',
+          dndEnabled: false,
+        ),
         now: now,
       );
-      expect(explicitPlan.basePointEpoch, local(2030, 6, 20, 18, 50),
-          reason: '**显式 10m 不被全局默认改写**');
+      expect(
+        explicitPlan.basePointEpoch,
+        local(2030, 6, 20, 18, 50),
+        reason: '**显式 10m 不被全局默认改写**',
+      );
     });
 
     test('日期-only 的默认**恒为 D-1 07:00**（不由全局提前量 / 23:59 推导）', () {
       final p = plan(
         dueDate: due,
         reminder: const ReminderConfigSpec(mode: 'default'),
-        settings: const ReminderGlobalSettings(defaultLead: '1h', dndEnabled: false),
+        settings: const ReminderGlobalSettings(
+          defaultLead: '1h',
+          dndEnabled: false,
+        ),
         now: now,
       );
-      expect(p.basePointEpoch, local(2030, 6, 19, 7, 0),
-          reason: 'AD-018：仅日期任务默认 D-1 07:00（产品固定）');
+      expect(
+        p.basePointEpoch,
+        local(2030, 6, 19, 7, 0),
+        reason: 'AD-018：仅日期任务默认 D-1 07:00（产品固定）',
+      );
     });
   });
 
   group('PRO-AC-21 / 47 / 48 / 20 · 过点不排（顺延救不了）', () {
-    test('PRO-AC-21：现在 10:00，新建明天日期-only（默认）→ 基础点今天 07:00 已过 → unplanned',
-        () {
+    test('PRO-AC-21：现在 10:00，新建明天日期-only（默认）→ 基础点今天 07:00 已过 → unplanned', () {
       final p = plan(
         dueDate: '2030-06-11',
         reminder: const ReminderConfigSpec(mode: 'default'),
@@ -271,7 +314,11 @@ void main() {
         now: local(2030, 6, 10, 10, 0),
       );
       expect(p.state, 'unplanned');
-      expect(p.basePointEpoch, local(2030, 6, 10, 7, 0), reason: '基础点算得出，但**不建立排程**');
+      expect(
+        p.basePointEpoch,
+        local(2030, 6, 10, 7, 0),
+        reason: '基础点算得出，但**不建立排程**',
+      );
       expect(p.deferredToEpoch, isNull, reason: '**挂起不产生**（已过点连挂起资格都没有）');
     });
 
@@ -282,20 +329,27 @@ void main() {
         settings: dndOn,
         now: local(2030, 6, 10, 7, 30),
       );
-      expect(p.state, 'unplanned', reason: '基础点 07:00 已过 → 顺延目标 08:05 未到**也救不了**');
+      expect(
+        p.state,
+        'unplanned',
+        reason: '基础点 07:00 已过 → 顺延目标 08:05 未到**也救不了**',
+      );
     });
 
     test('PRO-AC-48：现在 18:30，截止今天 19:00 → default/1h 过点不排；10m 可排', () {
       const now = 0;
       ReminderPlan mk(ReminderConfigSpec r) => plan(
-            dueDate: '2030-06-10',
-            dueTime: '19:00',
-            reminder: r,
-            settings: const ReminderGlobalSettings(dndEnabled: false),
-            now: local(2030, 6, 10, 18, 30),
-          );
-      expect(mk(const ReminderConfigSpec(mode: 'default')).state, 'unplanned',
-          reason: '基础点 D-1 19:00 已过');
+        dueDate: '2030-06-10',
+        dueTime: '19:00',
+        reminder: r,
+        settings: const ReminderGlobalSettings(dndEnabled: false),
+        now: local(2030, 6, 10, 18, 30),
+      );
+      expect(
+        mk(const ReminderConfigSpec(mode: 'default')).state,
+        'unplanned',
+        reason: '基础点 D-1 19:00 已过',
+      );
       expect(
         mk(const ReminderConfigSpec(mode: 'offset', offset: '1h')).state,
         'unplanned',
@@ -332,8 +386,7 @@ void main() {
     );
     final s = local(2030, 6, 20, 15, 0);
 
-    test('表：14:59:59.999 / 15:00:00 / 15:00:20 / 15:00:59.999 / 15:01:00 / 15:01:00.001',
-        () {
+    test('表：14:59:59.999 / 15:00:00 / 15:00:20 / 15:00:59.999 / 15:01:00 / 15:01:00.001', () {
       final expected = <int, bool>{
         local(2030, 6, 20, 14, 59, 59, 999): false, // **不提前**
         local(2030, 6, 20, 15, 0, 0, 0): true, // S 含
@@ -422,8 +475,14 @@ void main() {
   group('DST 挂起分支（**注入假 zone**；真实 tzdata 属 S4 / §8.3）', () {
     /// 假 zone：deadline 墙钟有效，但 **1d 回退产物落在 gap**（PRO-AC-72）。
     final derivedGapZone = _ScriptedZone({
-      ('2030-06-20', '19:00'): const ReminderWallClockValid(epochMs: 1000, offsetMinutes: 0),
-      ('2030-06-19', '19:00'): const ReminderWallClockGap(dateKey: '2030-06-19', time: '19:00'),
+      ('2030-06-20', '19:00'): const ReminderWallClockValid(
+        epochMs: 1000,
+        offsetMinutes: 0,
+      ),
+      ('2030-06-19', '19:00'): const ReminderWallClockGap(
+        dateKey: '2030-06-19',
+        time: '19:00',
+      ),
     });
 
     test('PRO-AC-72：派生墙钟 gap → **挂起该条**（不静默平移 02:30→03:30）', () {
@@ -446,16 +505,22 @@ void main() {
     ///   两次候选 = 完整瞬间（epoch + 各自偏移），**按发生先后排列**
     ///   （第一次 = 较早瞬间：偏移 -240；第二次 = 偏移 -300）。
     final ambiguousZone = _ScriptedZone({
-      ('2030-06-20', '19:00'): ReminderWallClockAmbiguous(candidates: <ReminderWallClockValid>[
-        ReminderWallClockValid(
-          epochMs: DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 240 * 60000,
-          offsetMinutes: -240,
-        ),
-        ReminderWallClockValid(
-          epochMs: DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 300 * 60000,
-          offsetMinutes: -300,
-        ),
-      ]),
+      ('2030-06-20', '19:00'): ReminderWallClockAmbiguous(
+        candidates: <ReminderWallClockValid>[
+          ReminderWallClockValid(
+            epochMs:
+                DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch +
+                240 * 60000,
+            offsetMinutes: -240,
+          ),
+          ReminderWallClockValid(
+            epochMs:
+                DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch +
+                300 * 60000,
+            offsetMinutes: -300,
+          ),
+        ],
+      ),
     });
 
     test('PRO-AC-68：overlap 未选 → 挂起（**不暗用库默认**）', () {
@@ -486,15 +551,20 @@ void main() {
         nowMs: 0,
       );
       // 第二次 = 偏移 -300 的那次出现 → S = 该候选的瞬间。
-      final second = DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 300 * 60000;
+      final second =
+          DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 300 * 60000;
       expect(p.state, 'scheduled');
       expect(p.windowStartEpoch, second, reason: '只按**已选 occurrence** 的瞬间区间');
       expect(p.windowEndEpoch, second + 60 * 1000);
       // 第一次的那一瞬**不提前发**（错过已选窗不转到另一次，PRO-AC-71）。
-      final first = DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 240 * 60000;
+      final first =
+          DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 240 * 60000;
       expect(first, lessThan(second));
-      expect(p.isPublishableAt(first + 30 * 1000), isFalse,
-          reason: '第一次同名分钟的窗内时刻不属已选 [S,E) → 不发');
+      expect(
+        p.isPublishableAt(first + 30 * 1000),
+        isFalse,
+        reason: '第一次同名分钟的窗内时刻不属已选 [S,E) → 不发',
+      );
     });
   });
 }

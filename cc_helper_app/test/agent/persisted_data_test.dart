@@ -57,20 +57,23 @@ void main() {
 
   group('账目仓储', () {
     test('新增 → 真的落进主信封（读盘核对）', () async {
-      final created = await services.ledger.add(const LedgerRecord(
-        id: '',
-        amountCents: 3500,
-        direction: LedgerDirection.out,
-        categoryId: 'food',
-        categoryName: '餐饮',
-        dateKey: '2026-11-22',
-        note: '午餐',
-      ));
+      final created = await services.ledger.add(
+        const LedgerRecord(
+          id: '',
+          amountCents: 3500,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: '2026-11-22',
+          note: '午餐',
+        ),
+      );
 
       expect(created.amountCents, 3500);
       expect(created.id, isNotEmpty);
 
-      final disk = jsonDecode(store.disk[kMainKey]! as String) as Map<String, dynamic>;
+      final disk =
+          jsonDecode(store.disk[kMainKey]! as String) as Map<String, dynamic>;
       final entries = disk['ledgerEntries']! as List<dynamic>;
       expect(entries.length, 1);
       final raw = Map<String, dynamic>.from(entries.first as Map);
@@ -86,15 +89,19 @@ void main() {
     });
 
     test('修改 / 删除 / 清空', () async {
-      final created = await services.ledger.add(const LedgerRecord(
-        id: '',
-        amountCents: 1000,
-        direction: LedgerDirection.out,
-        categoryId: 'food',
-        categoryName: '餐饮',
-        dateKey: '2026-11-22',
-      ));
-      final updated = await services.ledger.update(created.copyWith(amountCents: 2000));
+      final created = await services.ledger.add(
+        const LedgerRecord(
+          id: '',
+          amountCents: 1000,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: '2026-11-22',
+        ),
+      );
+      final updated = await services.ledger.update(
+        created.copyWith(amountCents: 2000),
+      );
       expect(updated.amountCents, 2000);
       expect(updated.edited, isTrue, reason: '编辑要置 edited');
       expect((await services.ledger.find(created.id))!.amountCents, 2000);
@@ -102,14 +109,16 @@ void main() {
       expect(await services.ledger.remove(created.id), isTrue);
       expect(await services.ledger.list(), isEmpty);
 
-      await services.ledger.add(const LedgerRecord(
-        id: '',
-        amountCents: 100,
-        direction: LedgerDirection.out,
-        categoryId: 'food',
-        categoryName: '餐饮',
-        dateKey: '2026-11-22',
-      ));
+      await services.ledger.add(
+        const LedgerRecord(
+          id: '',
+          amountCents: 100,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: '2026-11-22',
+        ),
+      );
       await services.ledger.clear();
       expect(await services.ledger.list(), isEmpty);
     });
@@ -118,14 +127,16 @@ void main() {
       store.failWriteKeys.add(kMainKey);
       var failed = false;
       try {
-        await services.ledger.add(const LedgerRecord(
-          id: '',
-          amountCents: 8800,
-          direction: LedgerDirection.out,
-          categoryId: 'food',
-          categoryName: '餐饮',
-          dateKey: '2026-11-22',
-        ));
+        await services.ledger.add(
+          const LedgerRecord(
+            id: '',
+            amountCents: 8800,
+            direction: LedgerDirection.out,
+            categoryId: 'food',
+            categoryName: '餐饮',
+            dateKey: '2026-11-22',
+          ),
+        );
       } on ToolWriteException {
         failed = true;
       }
@@ -137,15 +148,17 @@ void main() {
 
   group('保质期仓储', () {
     test('新增物品 → 分类自动登记（不留孤儿）', () async {
-      final created = await services.expiry.add(const ExpiryRecord(
-        id: '',
-        name: '牛奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        productionDate: '2026-11-01',
-        shelfLifeValue: 30,
-        shelfLifeUnit: 'd',
-      ));
+      final created = await services.expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          productionDate: '2026-11-01',
+          shelfLifeValue: 30,
+          shelfLifeUnit: 'd',
+        ),
+      );
       expect(created.name, '牛奶');
 
       final categories = await services.expiry.categories();
@@ -158,37 +171,50 @@ void main() {
     });
 
     test('三态统计（已处理的不计入）', () async {
-      await services.expiry.add(const ExpiryRecord(
-        id: '',
-        name: '过期件',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: '2026-11-01',
-      ));
+      await services.expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '过期件',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: '2026-11-01',
+        ),
+      );
       final counts = await services.expiry.stats();
-      expect(counts.expired + counts.expiring + counts.managed + counts.invalid, 1);
+      expect(
+        counts.expired + counts.expiring + counts.managed + counts.invalid,
+        1,
+      );
     });
 
     test('静默（ack）/ 恢复 / 终局归档（handle）三态往返', () async {
-      final created = await services.expiry.add(const ExpiryRecord(
-        id: '',
-        name: '牛奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: '2026-12-01',
-      ));
+      final created = await services.expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: '2026-12-01',
+        ),
+      );
 
       // 静默：仍在台账里（TOOL-AC-09「不是删除」）。
-      final acked = await services.expiry.update(created.copyWith(ackAt: '2026-11-22'));
+      final acked = await services.expiry.update(
+        created.copyWith(ackAt: '2026-11-22'),
+      );
       expect(acked.ackAt, '2026-11-22');
       expect((await services.expiry.list()).length, 1);
 
       // 恢复：清掉静默位。
-      final restored = await services.expiry.update(acked.copyWith(clearAckAt: true));
+      final restored = await services.expiry.update(
+        acked.copyWith(clearAckAt: true),
+      );
       expect(restored.ackAt, isNull);
 
       // 终局归档：默认列表里不再出现，但**记录仍在**。
-      final handled = await services.expiry.update(restored.copyWith(handledAt: '2026-11-23'));
+      final handled = await services.expiry.update(
+        restored.copyWith(handledAt: '2026-11-23'),
+      );
       expect(handled.handledAt, '2026-11-23');
       expect(await services.expiry.list(), isEmpty);
       final all = await services.expiry.list(includeHandled: true);
@@ -223,12 +249,14 @@ void main() {
       // ⚠️ **受控时钟**：重复下一条的到期日按「提交时今天」顺推（L1 确定性
       //   规则）——本用例断言冻结在 2026-11-26，真实日历翻天后暴露（S3 修复）。
       coreNow = () => DateTime(2026, 11, 26, 9);
-      final created = await services.todo.add(const TodoRecord(
-        id: '',
-        title: '交周报',
-        dueDate: '2026-11-25',
-        repeat: 'daily',
-      ));
+      final created = await services.todo.add(
+        const TodoRecord(
+          id: '',
+          title: '交周报',
+          dueDate: '2026-11-25',
+          repeat: 'daily',
+        ),
+      );
       expect(created.title, '交周报');
 
       final next = await services.todo.complete(created.id);
@@ -242,10 +270,9 @@ void main() {
     });
 
     test('清除已完成', () async {
-      final created = await services.todo.add(const TodoRecord(
-        id: '',
-        title: '倒垃圾',
-      ));
+      final created = await services.todo.add(
+        const TodoRecord(id: '', title: '倒垃圾'),
+      );
       await services.todo.complete(created.id);
       expect((await services.todo.list(scope: 'done')).length, 1);
       expect(await services.todo.clearCompleted(), 1);
@@ -266,12 +293,14 @@ void main() {
 
   group('体重仓储', () {
     test('新增 / 查询 / 最新一条', () async {
-      final created = await services.weight.add(const WeightEntry(
-        id: '',
-        grams: 70000,
-        dateKey: '2026-11-22',
-        unit: 'kg',
-      ));
+      final created = await services.weight.add(
+        const WeightEntry(
+          id: '',
+          grams: 70000,
+          dateKey: '2026-11-22',
+          unit: 'kg',
+        ),
+      );
       expect(created.grams, 70000);
 
       final listed = await services.weight.list();
@@ -281,11 +310,9 @@ void main() {
     });
 
     test('设置读写（身高 / 目标体重）', () async {
-      await services.weight.saveProfile(const WeightProfile(
-        unit: 'kg',
-        heightCm: 175,
-        targetWeightKg: 65,
-      ));
+      await services.weight.saveProfile(
+        const WeightProfile(unit: 'kg', heightCm: 175, targetWeightKg: 65),
+      );
       final profile = await services.weight.profile();
       expect(profile.heightCm, 175);
       expect(profile.targetWeightKg, 65);
@@ -296,35 +323,48 @@ void main() {
     test('追加 → 分页读取（升序 + 有无更早）', () async {
       final history = PersistedChatHistorySource(rawStore: store);
       for (var i = 1; i <= 5; i++) {
-        await history.append(ChatHistoryEntry(
-          id: 'm$i',
-          role: i.isEven ? 'agent' : 'user',
-          text: '第 $i 条',
-          createdAt: DateTime(2026, 11, 22, 9, i),
-        ));
+        await history.append(
+          ChatHistoryEntry(
+            id: 'm$i',
+            role: i.isEven ? 'agent' : 'user',
+            text: '第 $i 条',
+            createdAt: DateTime(2026, 11, 22, 9, i),
+          ),
+        );
       }
 
       final latest = await history.loadOlder(limit: 2);
-      expect(latest.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>['m4', 'm5']);
+      expect(
+        latest.entries.map((ChatHistoryEntry e) => e.id).toList(),
+        <String>['m4', 'm5'],
+      );
       expect(latest.hasMore, isTrue);
 
       final older = await history.loadOlder(beforeId: 'm4', limit: 2);
-      expect(older.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>['m2', 'm3']);
+      expect(older.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>[
+        'm2',
+        'm3',
+      ]);
       expect(older.hasMore, isTrue);
 
       final oldest = await history.loadOlder(beforeId: 'm2', limit: 2);
-      expect(oldest.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>['m1']);
+      expect(
+        oldest.entries.map((ChatHistoryEntry e) => e.id).toList(),
+        <String>['m1'],
+      );
       expect(oldest.hasMore, isFalse);
     });
 
     test('**不进导出备份**（导出 12 键里没有对话）', () async {
       final history = PersistedChatHistorySource(rawStore: store);
-      await history.append(ChatHistoryEntry(
-        id: 'm1',
-        role: 'user',
-        text: '记一笔午餐 35',
-        createdAt: DateTime(2026, 11, 22, 9),
-      ));
+      await history.append(
+        ChatHistoryEntry(
+          id: 'm1',
+          role: 'user',
+          text: '记一笔午餐 35',
+          createdAt: DateTime(2026, 11, 22, 9),
+        ),
+      );
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
@@ -334,12 +374,14 @@ void main() {
 
     test('**不归 clearAll 管**（清空全部不动对话历史）', () async {
       final history = PersistedChatHistorySource(rawStore: store);
-      await history.append(ChatHistoryEntry(
-        id: 'm1',
-        role: 'user',
-        text: '记一笔午餐 35',
-        createdAt: DateTime(2026, 11, 22, 9),
-      ));
+      await history.append(
+        ChatHistoryEntry(
+          id: 'm1',
+          role: 'user',
+          text: '记一笔午餐 35',
+          createdAt: DateTime(2026, 11, 22, 9),
+        ),
+      );
       final cleared = await service.clearAll();
       expect(cleared.ok, isTrue);
       expect(store.disk.containsKey(StorageKeys.chat), isTrue);

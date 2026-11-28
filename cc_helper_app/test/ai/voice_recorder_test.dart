@@ -73,17 +73,17 @@ void main() {
     // 插件的通道在单测里没有实现 → 挂一个空响应（避免「未处理异步异常」）。
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.llfbandit.record/messages'),
-      (MethodCall call) async => null,
-    );
+          const MethodChannel('com.llfbandit.record/messages'),
+          (MethodCall call) async => null,
+        );
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.llfbandit.record/messages'),
-      null,
-    );
+          const MethodChannel('com.llfbandit.record/messages'),
+          null,
+        );
   });
 
   group('RecordVoiceRecorder', () {

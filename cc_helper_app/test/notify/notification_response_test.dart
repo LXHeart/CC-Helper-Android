@@ -20,29 +20,38 @@ void main() {
   group('动作响应 · actionId 校验', () {
     test('`ack` → 是动作响应', () {
       expect(
-        isAckActionResponse(const NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotificationAction,
-          actionId: NotifyCopy.ackActionId,
-        )),
+        isAckActionResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotificationAction,
+            actionId: NotifyCopy.ackActionId,
+          ),
+        ),
         isTrue,
       );
     });
 
     test('别的 actionId → **不是**动作响应（未来加动作不会误 ack）', () {
       expect(
-        isAckActionResponse(const NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotificationAction,
-          actionId: 'snooze',
-        )),
+        isAckActionResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotificationAction,
+            actionId: 'snooze',
+          ),
+        ),
         isFalse,
       );
     });
 
     test('通知体点击（无 actionId）→ **不是**动作响应（走落点路径）', () {
       expect(
-        isAckActionResponse(const NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotification,
-        )),
+        isAckActionResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotification,
+          ),
+        ),
         isFalse,
       );
     });
@@ -58,17 +67,23 @@ void main() {
         inbox.reset();
       });
 
-      inbox.push(const NotificationResponse(
-        notificationResponseType: NotificationResponseType.notificationDismissed,
-        payload: 'expiry-alert|i1|2026-11-26|three',
-      ));
+      inbox.push(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.notificationDismissed,
+          payload: 'expiry-alert|i1|2026-11-26|three',
+        ),
+      );
       await Future<void>.delayed(Duration.zero);
       expect(received, isEmpty, reason: '划掉通知 ≠ 点开通知');
 
-      inbox.push(const NotificationResponse(
-        notificationResponseType: NotificationResponseType.selectedNotification,
-        payload: 'expiry-alert|i1|2026-11-26|three',
-      ));
+      inbox.push(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: 'expiry-alert|i1|2026-11-26|three',
+        ),
+      );
       await Future<void>.delayed(Duration.zero);
       expect(received.length, 1, reason: '点开通知照常进收件箱');
     });

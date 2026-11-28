@@ -36,16 +36,16 @@ class HabitsCommands {
     if (failure != null) return CommandOutcome.failOf(failure);
     final now = coreNow().millisecondsSinceEpoch;
     final today = habitTodayKey();
-    final result = await store.mutate((List<Habit> habits, List<CheckIn> checkins) {
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
       final habit = Habit(
         id: 'h$now-n${_habitSeq++}',
         name: name.trim(),
         createdAtLocalDay: today,
       );
-      return (
-        habits: <Habit>[...habits, habit],
-        checkins: checkins,
-      );
+      return (habits: <Habit>[...habits, habit], checkins: checkins);
     });
     if (result['ok'] != true) {
       return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
@@ -56,10 +56,15 @@ class HabitsCommands {
 
   /// 改名（id / 创建日不变；校验同新建）。
   Future<CommandOutcome> rename(String habitId, {required String name}) async {
-    if (habitId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     final failure = validateHabitName(name);
     if (failure != null) return CommandOutcome.failOf(failure);
-    final result = await store.mutate((List<Habit> habits, List<CheckIn> checkins) {
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
       final idx = habits.indexWhere((Habit h) => h.id == habitId);
       if (idx < 0) return null;
       final before = habits[idx];
@@ -69,17 +74,25 @@ class HabitsCommands {
         createdAtLocalDay: before.createdAtLocalDay,
       );
       return (
-        habits: <Habit>[...habits.sublist(0, idx), renamed, ...habits.sublist(idx + 1)],
+        habits: <Habit>[
+          ...habits.sublist(0, idx),
+          renamed,
+          ...habits.sublist(idx + 1),
+        ],
         checkins: checkins,
       );
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    final updated = (result['habits']! as List<Habit>)
-        .firstWhere((Habit h) => h.id == habitId, orElse: () => _emptyHabit);
+    final updated = (result['habits']! as List<Habit>).firstWhere(
+      (Habit h) => h.id == habitId,
+      orElse: () => _emptyHabit,
+    );
     return CommandOutcome.okOf(<String, dynamic>{'habit': updated.toMap()});
   }
 
@@ -88,9 +101,14 @@ class HabitsCommands {
   /// ⚠️ today 在**队列临界区内**现取（提交时设备本地日；跨日提交重核，
   ///   HABIT-AC-11）：fn 内调用 [habitTodayKey]。
   Future<CommandOutcome> checkIn(String habitId) async {
-    if (habitId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     var alreadyChecked = false;
-    final result = await store.mutate((List<Habit> habits, List<CheckIn> checkins) {
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
       if (!habits.any((Habit h) => h.id == habitId)) return null;
       final today = habitTodayKey();
       final exists = checkins.any(
@@ -105,14 +123,13 @@ class HabitsCommands {
         dateKey: today,
         updatedAt: coreNow().millisecondsSinceEpoch,
       );
-      return (
-        habits: habits,
-        checkins: <CheckIn>[...checkins, checkin],
-      );
+      return (habits: habits, checkins: <CheckIn>[...checkins, checkin]);
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{
@@ -123,9 +140,14 @@ class HabitsCommands {
 
   /// 撤销**今天**的打卡（重复撤销幂等；未打如实说明；过去 / 未来不能撤，§15.2）。
   Future<CommandOutcome> uncheckToday(String habitId) async {
-    if (habitId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     var wasChecked = false;
-    final result = await store.mutate((List<Habit> habits, List<CheckIn> checkins) {
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
       if (!habits.any((Habit h) => h.id == habitId)) return null;
       final today = habitTodayKey();
       final exists = checkins.any(
@@ -144,7 +166,9 @@ class HabitsCommands {
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{
@@ -155,22 +179,29 @@ class HabitsCommands {
 
   /// 删除习惯（**连带全部打卡**在同一提交内；强确认在入口层，HABIT-AC-05）。
   Future<CommandOutcome> delete(String habitId) async {
-    if (habitId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     var removedCheckins = 0;
-    final result = await store.mutate((List<Habit> habits, List<CheckIn> checkins) {
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
       final idx = habits.indexWhere((Habit h) => h.id == habitId);
       if (idx < 0) return null;
-      removedCheckins =
-          checkins.where((CheckIn c) => c.habitId == habitId).length;
+      removedCheckins = checkins
+          .where((CheckIn c) => c.habitId == habitId)
+          .length;
       return (
         habits: <Habit>[...habits.sublist(0, idx), ...habits.sublist(idx + 1)],
-        checkins:
-            checkins.where((CheckIn c) => c.habitId != habitId).toList(),
+        checkins: checkins.where((CheckIn c) => c.habitId != habitId).toList(),
       );
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{
@@ -193,8 +224,12 @@ String habitTodayKey() {
 String? validateHabitName(String name) {
   final trimmed = name.trim();
   if (trimmed.isEmpty) return errHabitNameEmpty;
-  if (trimmed.contains('\n') || trimmed.contains('\r')) return errHabitNameMultiline;
-  if (trimmed.runes.length > kHabitNameMaxCodePoints) return errHabitNameTooLong;
+  if (trimmed.contains('\n') || trimmed.contains('\r')) {
+    return errHabitNameMultiline;
+  }
+  if (trimmed.runes.length > kHabitNameMaxCodePoints) {
+    return errHabitNameTooLong;
+  }
   return null;
 }
 

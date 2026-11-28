@@ -28,7 +28,8 @@ import 'notification_service.dart';
 import 'todo_complete_action.dart' show TodoReminderPayload;
 
 /// 深链导航用的**全局 Navigator key**（app.dart 挂到 MaterialApp）。
-final GlobalKey<NavigatorState> todoDeepLinkNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<NavigatorState> todoDeepLinkNavigatorKey =
+    GlobalKey<NavigatorState>();
 
 /// 订阅收件箱并把 todo 子通知正文点击推到**本地详情**的挂件。
 ///
@@ -63,7 +64,8 @@ class _TodoDeepLinkScopeState extends State<TodoDeepLinkScope> {
 
   void _onResponse(NotificationResponse response) {
     // 只认 todo 子通知的**正文点击**（动作按钮走后台完成事务，不进收件箱链）。
-    if (response.notificationResponseType != NotificationResponseType.selectedNotification) {
+    if (response.notificationResponseType !=
+        NotificationResponseType.selectedNotification) {
       return;
     }
     final payload = TodoReminderPayload.tryParse(response.payload);
@@ -81,7 +83,8 @@ void openTodoDetail({required String todoId}) {
   if (navigator == null) return;
   navigator.push(
     MaterialPageRoute<void>(
-      builder: (_) => ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
+      builder: (_) =>
+          ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
     ),
   );
 }

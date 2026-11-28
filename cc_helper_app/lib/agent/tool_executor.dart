@@ -28,6 +28,38 @@ import 'execution_ledger.dart';
 import 'json_utils.dart';
 import 'tool_registry.dart';
 
+// ============================================================================
+// 多候选卡「确定」的**原工具重放**契约（B05-1 / C03-1 · 批 10）
+// ----------------------------------------------------------------------------
+// 候选行 payload 携带发起工具的来源信息：
+//   · [kCandidateOriginToolId] —— 发起工具 id（如 ledger.update / notes.delete）；
+//   · [kCandidateOriginArgs]  —— 发起工具的原始参数（剥离目标字段，见
+//     [originArgsOf]）；重放时由调用方回填选中项 id：
+//     `{…originArgs, 'id': 选中项}` → 按原工具语义执行（删除类自然落入既有
+//     确认门），不再一律派发 `$module.delete`。
+// ============================================================================
+
+/// 候选行 payload 里的**发起工具 id** 键。
+const String kCandidateOriginToolId = 'originToolId';
+
+/// 候选行 payload 里的**原始参数**键。
+const String kCandidateOriginArgs = 'originArgs';
+
+/// 候选定位用的**目标字段**（构造 originArgs 时剥离；重放时由选中项回填 id）。
+const Set<String> kCandidateTargetArgKeys = <String>{
+  'id',
+  'keyword',
+  'name',
+  'title',
+  'date',
+};
+
+/// 发起工具的原始参数 → 候选行 payload 的 `originArgs`（剥离目标字段）。
+Map<String, Object> originArgsOf(Map<String, Object> args) => <String, Object>{
+  for (final entry in args.entries)
+    if (!kCandidateTargetArgKeys.contains(entry.key)) entry.key: entry.value,
+};
+
 /// 一次工具调用的请求。
 class ToolInvocation {
   /// 构造调用请求。
@@ -115,7 +147,8 @@ class ToolExecutor {
     var scope = invocation.scope;
     final aliasScopes = <String>[...invocation.aliasScopes];
     var ctx = invocation.ctx;
-    final hasConfirmation = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final hasConfirmation =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!hasConfirmation && (asBool(invocation.args['confirmed']) ?? false)) {
       final pending = confirmations.match(spec.id, invocation.args);
       if (pending != null) {
@@ -139,7 +172,11 @@ class ToolExecutor {
     }
 
     // ② 写类工具：同作用域同工具的**同一笔生意** → 不重复添加
-    //    （TOOL-AC-06「多笔只取第一笔」的执行层兜底）。
+    //    （只消解「重试 / 规则与 LLM 路径对同一笔账措辞不同」的双写；
+    //    「同一笔生意」判据由各工具 isSameBusiness 给出——ledger.add 现为
+    //    金额+日期+解析后分类+收支方向+备注。同句同额两笔判据不命中 →
+    //    **逐笔落库**（AD-017 修订；旧 TOOL-AC-06「多笔只取第一笔」已推翻，
+    //    勿回引旧口径）。
     if (spec.isWrite) {
       for (final item in scopes) {
         for (final existing in ledger.recordsOf(item, spec.id)) {
@@ -186,7 +223,8 @@ class ToolExecutor {
 
     // ④ 待确认 → 登记待确认单（确认后才执行）。
     final followUp = result.followUp;
-    if (result.status == ToolStatus.confirmPending && followUp is ConfirmFollowUp) {
+    if (result.status == ToolStatus.confirmPending &&
+        followUp is ConfirmFollowUp) {
       confirmations.put(
         PendingConfirmation(
           confirmationId: followUp.confirmationId,

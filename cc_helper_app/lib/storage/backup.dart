@@ -158,9 +158,9 @@ Future<bool> saveDocumentViaSaf({
   try {
     final ok = await const MethodChannel(kSafDocumentChannel)
         .invokeMethod<bool>(kSafCreateDocumentMethod, <String, Object?>{
-      'fileName': fileName,
-      'content': content,
-    });
+          'fileName': fileName,
+          'content': content,
+        });
     return ok == true;
   } on MissingPluginException {
     // 平台通道未实现（Kotlin 侧未落 / 非 Android）→ 如实失败。

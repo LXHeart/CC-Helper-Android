@@ -42,8 +42,7 @@ class ChatCopy {
   /// ⚠️ **只承诺规则模式真能做的事**（OV-3）：
   ///   规则模式只有三个写入口——`expiry.add`（登记物品）/ `ledger.add`（记账）/
   ///   `weight.add`（记体重）；**没有查询分支**，所以这里**不出现「查」字**。
-  static const String noKeyGuide =
-      '对话能力需要先配置模型密钥；没有密钥时，我可以按固定句式帮你记账、记体重、登记物品。';
+  static const String noKeyGuide = '对话能力需要先配置模型密钥；没有密钥时，我可以按固定句式帮你记账、记体重、登记物品。';
 
   /// 无 key 时的隐私说明（**密钥只存本机**；OV-1 / OV-7）。
   static const String noKeyPrivacy = '密钥只存本机，设备直连服务商。';
@@ -55,20 +54,16 @@ class ChatCopy {
   // ── 语音输入（AD-011 / AD-012 ⑫⑬ · CHAT-AC-22~34 · 批 5）────────────
 
   /// 语音入口置灰 · 未配置密钥（AD-011 ③ / AD-012 ⑩）。
-  static const String voiceBlockedNoKey =
-      '未配置密钥，语音不可用；可以先用文字输入。';
+  static const String voiceBlockedNoKey = '未配置密钥，语音不可用；可以先用文字输入。';
 
   /// 语音入口置灰 · 网络不通（AD-011 ③ / AD-012 ⑩）。
-  static const String voiceBlockedOffline =
-      '网络不通，语音不可用；可以先用文字输入。';
+  static const String voiceBlockedOffline = '网络不通，语音不可用；可以先用文字输入。';
 
   /// 语音入口置灰 · 输入框已有手打文本（AD-012 ⑬ 规则①）。
-  static const String voiceBlockedHandTyped =
-      '输入框已有手打文本，语音不可用；整段清空后可再说。';
+  static const String voiceBlockedHandTyped = '输入框已有手打文本，语音不可用；整段清空后可再说。';
 
   /// 语音入口置灰 · 麦克风权限被拒（CHAT-AC-27 → 就地引导去系统设置）。
-  static const String voiceBlockedPermission =
-      '麦克风权限未开启，语音不可用；点此去系统设置开启。';
+  static const String voiceBlockedPermission = '麦克风权限未开启，语音不可用；点此去系统设置开启。';
 
   /// 「去系统设置」跳不动时的手动路径（**如实说跳不动**）。
   static const String voicePermissionManualPath =
@@ -90,27 +85,22 @@ class ChatCopy {
   static const String voiceRecordFailed = '麦克风没启动成功，请再试一次，或直接打字。';
 
   /// 识别失败 · 无有效语音（CHAT-AC-28：空文本 / 静音）。
-  static const String voiceNoValidSpeech =
-      '没听清，没有识别到内容。再按住说一次，或直接打字。';
+  static const String voiceNoValidSpeech = '没听清，没有识别到内容。再按住说一次，或直接打字。';
 
   /// 识别失败 · 网络类（连不上）。
-  static const String voiceNetworkFailed =
-      '网络连不上，识别没成功。再按住说一次，或直接打字。';
+  static const String voiceNetworkFailed = '网络连不上，识别没成功。再按住说一次，或直接打字。';
 
   /// 识别失败 · 超时。
-  static const String voiceTimeoutFailed =
-      '识别超时了。再按住说一次，或直接打字。';
+  static const String voiceTimeoutFailed = '识别超时了。再按住说一次，或直接打字。';
 
   /// 识别失败 · 鉴权类（密钥无效 / 未配置）。
-  static const String voiceAuthFailed =
-      '密钥无效或未配置，识别没成功。到设置里检查一下密钥。';
+  static const String voiceAuthFailed = '密钥无效或未配置，识别没成功。到设置里检查一下密钥。';
 
   /// 识别失败 · 超限类（时长 / 体积）。
   static const String voiceLimitFailed = '这段录音超出识别上限，没能识别。';
 
   /// 识别失败 · 其它（结构错 / 未知）。
-  static const String voiceFailed =
-      '语音识别没成功。再按住说一次，或直接打字。';
+  static const String voiceFailed = '语音识别没成功。再按住说一次，或直接打字。';
 
   /// 识别错误分类 → **面向用户的中文原因**（CHAT-AC-28：如实、可读）。
   ///

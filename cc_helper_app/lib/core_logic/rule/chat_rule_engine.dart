@@ -145,8 +145,7 @@ class ChatRuleEngine implements RuleFallback {
   (RuleParseResult, String)? _parseLedger(String text) {
     // ⚠️ **必须出现记账动作词**才走记账路径（L1 兜底只负责「抽字段」，
     //   「这句话是不是在记账」由本层判定 —— 与小程序「用户点了记账入口」的口径同源）。
-    if (!RegExp(r'记|记一笔|花了|花掉|花费|付了|消费|买了|买了|买|收入|工资|报销')
-        .hasMatch(text)) {
+    if (!RegExp(r'记|记一笔|花了|花掉|花费|付了|消费|买了|买了|买|收入|工资|报销').hasMatch(text)) {
       return null;
     }
     final parsed = ruleLedgerFallback(text, today);
@@ -159,7 +158,9 @@ class ChatRuleEngine implements RuleFallback {
     // ⚠️ L1 的兜底结果**不含**匹配到的关键词 → 单独取一次（供卡片标题复述）。
     final word = ruleLedgerMatchCategory(text)['word'] ?? '';
     final title = word.isNotEmpty ? word : categoryName;
-    final date = (parsed['date'] as String).isNotEmpty ? parsed['date'] as String : today;
+    final date = (parsed['date'] as String).isNotEmpty
+        ? parsed['date'] as String
+        : today;
 
     final amount = fen / 100;
     final result = RuleParseResult(
@@ -172,12 +173,17 @@ class ChatRuleEngine implements RuleFallback {
         'title': title,
         'date': date,
         'source': 'manual',
-        'direction': type == ledgerTypeIncome ? 'in' : 'out',
+        // ⚠️ direction 字面量必须是 ledger.add schema 认可的 `out` / `income`
+        //   （枚举校验在执行器前置层）。旧值 `in` 不在枚举内 → 收入类规则句
+        //   （工资 / 奖金 / 兼职…命中收入词）在落库前就被 schema 校验拒卡，
+        //   一笔都记不上（批 10 相邻修复，随 C05-3 让位一并收口）。
+        'direction': type == ledgerTypeIncome ? 'income' : 'out',
       },
       confidence: parsed['categoryMapped'] == true ? 0.6 : 0.9,
     );
     final dirLabel = type == ledgerTypeIncome ? '收入' : '支出';
-    final reply = '本地规则模式（能力受限）已识别：记一笔$dirLabel · $title'
+    final reply =
+        '本地规则模式（能力受限）已识别：记一笔$dirLabel · $title'
         ' ${_money(amount)} · 分类 $categoryName · $date。';
     return (result, reply);
   }
@@ -193,7 +199,9 @@ class ChatRuleEngine implements RuleFallback {
     if (grams < weightMinG || grams > weightMaxG) return null;
 
     final kg = grams / weightGPerKg;
-    final unitLabel = unit == 'kg' ? '公斤' : (unit == 'jin' ? '斤' : (unit == 'lb' ? '磅' : '克'));
+    final unitLabel = unit == 'kg'
+        ? '公斤'
+        : (unit == 'jin' ? '斤' : (unit == 'lb' ? '磅' : '克'));
     final result = RuleParseResult(
       toolId: 'weight.add',
       args: <String, Object>{
@@ -205,7 +213,8 @@ class ChatRuleEngine implements RuleFallback {
       },
       confidence: 0.9,
     );
-    final reply = '本地规则模式（能力受限）已识别：记一次体重 · $value $unitLabel'
+    final reply =
+        '本地规则模式（能力受限）已识别：记一次体重 · $value $unitLabel'
         ' → ${kg.toStringAsFixed(1)} 公斤 · $today。当前只做规则解析，暂不落库。';
     return (result, reply);
   }
@@ -247,10 +256,19 @@ class ChatRuleEngine implements RuleFallback {
     );
     final parts = <String>[];
     if (hasProd) parts.add('生产日期 ${parsed['prod']}');
-    if (hasShelf) parts.add('保质期 ${parsed['shelfVal']} ${_shelfUnitLabel(parsed['shelfUnit'])}');
-    if (hasOpen) parts.add('开封后 ${parsed['openVal']} ${_shelfUnitLabel(parsed['openUnit'])}');
+    if (hasShelf) {
+      parts.add(
+        '保质期 ${parsed['shelfVal']} ${_shelfUnitLabel(parsed['shelfUnit'])}',
+      );
+    }
+    if (hasOpen) {
+      parts.add(
+        '开封后 ${parsed['openVal']} ${_shelfUnitLabel(parsed['openUnit'])}',
+      );
+    }
     if (hasDirect) parts.add('直填到期日 ${parsed['direct']}');
-    final reply = '本地规则模式（能力受限）已识别：记一件物品 · $name'
+    final reply =
+        '本地规则模式（能力受限）已识别：记一件物品 · $name'
         '（${parts.join('、')}）。';
     return (result, reply);
   }
@@ -264,9 +282,21 @@ class ChatRuleEngine implements RuleFallback {
   }
 
   /// 范围外话题（CHAT-AC-16）。
+  ///
+  /// ⚠️ C05-3 **让位条件**：「基金 / 股票」等词同时是记账 invest 类关键词；
+  ///   句中同时命中**记账动作词**与**金额数字**时不判范围外（「买基金花了
+  ///   五百块」是记账句，不是行情问句）→ 交记账路径按金额判定；纯行情问句
+  ///   （「今天股市怎么样」）仍礼貌引导。
   bool _matchesOutOfScope(String text) {
-    return RegExp(r'股市|股票|行情|涨跌|天气|新闻|汇率|油价|基金|彩票|球赛|明星')
+    if (!RegExp(r'股市|股票|行情|涨跌|天气|新闻|汇率|油价|基金|彩票|球赛|明星').hasMatch(text)) {
+      return false;
+    }
+    // 记账动作词（与 _parseLedger 入口同一张表，保持让位与接管一致）。
+    final hasLedgerAction = RegExp(r'记|记一笔|花了|花掉|花费|付了|消费|买了|买|收入|工资|报销')
         .hasMatch(text);
+    // 金额数字：阿拉伯数字或中文数词 / 货币单位（「五百块」「500」「花了50」）。
+    final hasAmount = RegExp(r'\d|[零一二两三四五六七八九十百千万]|[块元]钱?').hasMatch(text);
+    return !(hasLedgerAction && hasAmount);
   }
 }
 
@@ -294,8 +324,7 @@ const String _notUnderstood =
     '也可以去数据中心核对，或到设置配置密钥后使用完整对话。';
 
 /// 范围外话题的礼貌引导（CHAT-AC-16）。
-const String _outOfScope =
-    '我主要负责物品保质期、记账、待办、体重和小工具计算，行情类问题答不了，怕说错。先记点什么吗？';
+const String _outOfScope = '我主要负责物品保质期、记账、待办、体重和小工具计算，行情类问题答不了，怕说错。先记点什么吗？';
 
 /// 密钥相关请求的回应（CHAT-AC-17，**不明文回显**）。
 const String _secret = '密钥不能在对话里显示。到「设置 · AI 能力」可以查看掩码或更换。';

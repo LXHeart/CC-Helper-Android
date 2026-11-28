@@ -81,7 +81,7 @@ Element? _groupOf(WidgetTester tester, Finder row) {
 void main() {
   testWidgets('主题行：值随档位联动；选中即生效并关闭对话框', (tester) async {
     // 高视口：八分组一次全渲染（默认 800×600 只露头两组）。
-    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.physicalSize = const Size(900, 3400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     setDB(null);
@@ -115,12 +115,19 @@ void main() {
 
     // 选中即生效并关闭（无「确定/取消」；design-spec §3.3）。
     expect(find.text('浅色'), findsNothing, reason: '对话框已关闭');
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
-    expect(container.read(appThemeModeProvider), AppThemeMode.dark,
-        reason: '选中即生效（AUX-AC-16）');
-    expect(prefs.getString(ThemePrefKeys.themeMode), 'dark',
-        reason: '档位落轻偏好独立键（重启保持，AUX-AC-18）');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsPage)),
+    );
+    expect(
+      container.read(appThemeModeProvider),
+      AppThemeMode.dark,
+      reason: '选中即生效（AUX-AC-16）',
+    );
+    expect(
+      prefs.getString(ThemePrefKeys.themeMode),
+      'dark',
+      reason: '档位落轻偏好独立键（重启保持，AUX-AC-18）',
+    );
     expect(find.text('深色'), findsOneWidget, reason: '值行回显所选档');
 
     // 主题行的提示贴在**主题行所在组**（D-B3-05 同路径一并修）。
@@ -133,8 +140,7 @@ void main() {
     );
   });
 
-  testWidgets('D-B3-05 回归：远组操作的提示贴在操作行下方（同一视口可见）',
-      (tester) async {
+  testWidgets('D-B3-05 回归：远组操作的提示贴在操作行下方（同一视口可见）', (tester) async {
     // 常规视口（不是「全都露出来」的大屏）→ 可见性断言才有意义。
     tester.view.physicalSize = const Size(900, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -171,20 +177,29 @@ void main() {
     expect(find.text(note), findsOneWidget, reason: '操作后有事实提示');
 
     // ① 提示落在**操作行所在的组**（不是通知组末尾）。
-    expect(_groupOf(tester, find.text(note)), same(rowGroup),
-        reason: '跨组操作的提示必须贴在触发操作的那一行所在组（D-B3-05）');
+    expect(
+      _groupOf(tester, find.text(note)),
+      same(rowGroup),
+      reason: '跨组操作的提示必须贴在触发操作的那一行所在组（D-B3-05）',
+    );
     expect(find.text('显示单位已切换为斤（历史记录未重算）。'), findsOneWidget);
 
     // ② 提示在**操作行下方**（紧邻，不是页面别处）。
     final noteRect = tester.getRect(find.text(note));
-    expect(noteRect.top, greaterThanOrEqualTo(rowRect.bottom - 1),
-        reason: '提示紧跟操作行');
+    expect(
+      noteRect.top,
+      greaterThanOrEqualTo(rowRect.bottom - 1),
+      reason: '提示紧跟操作行',
+    );
 
     // ③ 提示**在视口内可见**（不滚动）。
     final viewportHeight =
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(noteRect.top, greaterThanOrEqualTo(0));
-    expect(noteRect.bottom, lessThanOrEqualTo(viewportHeight),
-        reason: '提示必须在操作行所在视口内可见（D-B3-05）');
+    expect(
+      noteRect.bottom,
+      lessThanOrEqualTo(viewportHeight),
+      reason: '提示必须在操作行所在视口内可见（D-B3-05）',
+    );
   });
 }

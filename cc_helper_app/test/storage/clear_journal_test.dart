@@ -22,7 +22,10 @@
 //      **跨重启面**三条：① 影子**存在**→删→重写→冷启动重载逐值保留（临时态取
 //      **非零前置** → 归零可证伪）；② 影子**缺失**→删(no-op)→重写（新建）；
 //      ③ 影子**写失败**→清空仍成功 + 留痕（**残余限制**：重载会回落默认，
-//      **不在该用例断言为成功**）。
+//      **不在该用例断言为成功**）；批 9 收口补「影子首写失败→同队列内重试」；
+//      批 10 S10-3（C06-2）补**体重单位/身高/目标跨清空保留**（非默认前置
+//      → 「保留」可证伪；体重**记录**照清；含**跨重启面**——影子键携带
+//      `weightSettings`，清空后未再写盘即冷启动也保留，AD-014 收口）。
 //   J13 旧键名密钥文件的一次性迁移（F3）。
 //
 // 【夹具】沿用 `test/support/fake_raw_store.dart` 的 `FakeRawStore`；
@@ -65,13 +68,13 @@ Map<String, dynamic> _envelope({
 
 /// 一条物品记录。
 Map<String, dynamic> _item(String id, String name) => <String, dynamic>{
-      'id': id,
-      'name': name,
-      'categoryId': 'c1',
-      'createdAt': 0,
-      'expiresAt': 0,
-      'status': 'fresh',
-    };
+  'id': id,
+  'name': name,
+  'categoryId': 'c1',
+  'createdAt': 0,
+  'expiresAt': 0,
+  'status': 'fresh',
+};
 
 /// 槽位表（**与 `clearSlots` 同序**；测试自建一份 → 免得两边一起漂）。
 const List<List<String>> _slotTable = <List<String>>[
@@ -97,7 +100,10 @@ List<Map<String, dynamic>> _entries(Map<String, Object?> present) {
 }
 
 /// 造一份合法 journal（**模拟上次清空中途断电**留下的东西）。
-String _journalJson(Map<String, Object?> present, {String operationId = 'clear-test-1'}) {
+String _journalJson(
+  Map<String, Object?> present, {
+  String operationId = 'clear-test-1',
+}) {
   return jsonEncode(<String, dynamic>{
     'version': 1,
     'kind': 'clearAllUndo',
@@ -122,8 +128,11 @@ class _TamperJournalStore extends FakeRawStore {
   @override
   Future<bool> write(String key, Object value) async {
     if (key == 'shelf-life-manager-v1_clear_undo') {
-      return super.write(key, '{"version":1,"kind":"clearAllUndo",'
-          '"operationId":"tampered","createdAt":1,"entries":[]}');
+      return super.write(
+        key,
+        '{"version":1,"kind":"clearAllUndo",'
+        '"operationId":"tampered","createdAt":1,"entries":[]}',
+      );
     }
     return super.write(key, value);
   }
@@ -209,33 +218,57 @@ void main() {
   group('J1 正常清空（删 journal = 提交）', () {
     test('7 槽全清（含批 9 notes/habits）+ journal 键不留在盘上 + 状态 cleared', () async {
       final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      store.seed('shelf-life-manager-v1_todo', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'tasks': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_todo',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       store.seed('shelf-life-manager-v1_corrupted', '{ 坏副本');
       // ⚠️ **批 9 新增两槽**：笔记 / 习惯也要真的被清掉（非空断言）。
-      store.seed('shelf-life-manager-v1_notes', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'notes': <dynamic>[
-          <String, dynamic>{'id': 'n1', 'title': null, 'body': '充电器', 'createdAt': 0, 'updatedAt': 0, 'source': 'manual'},
-        ],
-        'updatedAt': 0,
-      }));
-      store.seed('shelf-life-manager-v1_habits', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'habits': <dynamic>[
-          <String, dynamic>{'id': 'h1', 'name': '跑步', 'createdAtLocalDay': '2026-11-01'},
-        ],
-        'checkins': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_notes',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'notes': <dynamic>[
+            <String, dynamic>{
+              'id': 'n1',
+              'title': null,
+              'body': '充电器',
+              'createdAt': 0,
+              'updatedAt': 0,
+              'source': 'manual',
+            },
+          ],
+          'updatedAt': 0,
+        }),
+      );
+      store.seed(
+        'shelf-life-manager-v1_habits',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'habits': <dynamic>[
+            <String, dynamic>{
+              'id': 'h1',
+              'name': '跑步',
+              'createdAtLocalDay': '2026-11-01',
+            },
+          ],
+          'checkins': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -244,21 +277,50 @@ void main() {
       expect(cleared.status, 'cleared');
       expect(cleared.mainDeleted, isTrue);
       expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主槽位删了');
-      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽位删了');
-      expect(store.has('shelf-life-manager-v1_todo'), isFalse, reason: '待办槽位删了');
-      expect(store.has('shelf-life-manager-v1_corrupted'), isFalse, reason: '损坏副本槽位删了');
-      expect(store.has('shelf-life-manager-v1_notes'), isFalse, reason: '**笔记槽位删了（批 9）**');
-      expect(store.has('shelf-life-manager-v1_habits'), isFalse, reason: '**习惯槽位删了（批 9）**');
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
-          reason: '**journal 键也删了**（删 journal = 提交）');
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isFalse,
+        reason: '密钥槽位删了',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_todo'),
+        isFalse,
+        reason: '待办槽位删了',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_corrupted'),
+        isFalse,
+        reason: '损坏副本槽位删了',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_notes'),
+        isFalse,
+        reason: '**笔记槽位删了（批 9）**',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_habits'),
+        isFalse,
+        reason: '**习惯槽位删了（批 9）**',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: '**journal 键也删了**（删 journal = 提交）',
+      );
       // ⚠️ **D-B8-02 · AD-014**：唯一留在盘上的是**偏好影子**（只含偏好、**不含数据**）
       //   → 冷启动才不会被回落成默认偏好（阈值 30→7、deviceId 重生）。
-      expect(store.disk.keys.toSet(), <String>{'shelf-life-manager-v1_prefs'},
-          reason: '7 个槽位都删了，journal 键也删了；**只剩按 AD-014 保留的偏好影子**');
-      final shadow = jsonDecode(store.disk['shelf-life-manager-v1_prefs']! as String)
-          as Map<String, dynamic>;
+      expect(store.disk.keys.toSet(), <String>{
+        'shelf-life-manager-v1_prefs',
+      }, reason: '7 个槽位都删了，journal 键也删了；**只剩按 AD-014 保留的偏好影子**');
+      final shadow = jsonDecode(
+        store.disk['shelf-life-manager-v1_prefs']! as String,
+      ) as Map<String, dynamic>;
       expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
-      expect(shadow['deviceId'], 'd-test0001', reason: '影子里保留 deviceId（AD-014）');
+      expect(
+        shadow['deviceId'],
+        'd-test0001',
+        reason: '影子里保留 deviceId（AD-014）',
+      );
       expect(service.readState, 'empty');
       expect(service.gate.isOpen, isTrue);
     });
@@ -267,9 +329,10 @@ void main() {
   group('J2 journal 写失败（写不进）', () {
     test('→ failed/journalWriteFailed + 磁盘原样保留 + gate 开放', () async {
       final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -280,8 +343,11 @@ void main() {
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'journalWriteFailed');
       expect(cleared.failures, <String>['journal']);
-      expect(store.has('shelf-life-manager-v1'), isTrue,
-          reason: 'journal 没落盘 → **什么都不删**（磁盘原样）');
+      expect(
+        store.has('shelf-life-manager-v1'),
+        isTrue,
+        reason: 'journal 没落盘 → **什么都不删**（磁盘原样）',
+      );
       expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
       expect(service.gate.isOpen, isTrue, reason: '失败 → gate 重新开放');
     });
@@ -290,9 +356,10 @@ void main() {
   group('J3 journal 读回不一致', () {
     test('→ pending recoveryRequired/journalVerifyFailed（不猜、不继续删）', () async {
       final store = _TamperJournalStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -301,8 +368,11 @@ void main() {
       expect(cleared.status, 'recoveryRequired');
       expect(cleared.reason, 'journalVerifyFailed');
       expect(cleared.recoveryRequired, isTrue);
-      expect(service.gate.phase, MaintenancePhase.recoveryRequired,
-          reason: '待恢复 → 不可写');
+      expect(
+        service.gate.phase,
+        MaintenancePhase.recoveryRequired,
+        reason: '待恢复 → 不可写',
+      );
       expect(service.canWrite, isFalse);
     });
   });
@@ -310,16 +380,23 @@ void main() {
   group('J4 删槽失败 → 按 journal 回滚', () {
     test('已删的槽位被还原 + journal 被删 + status failed/deleteFailed', () async {
       final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      store.seed('shelf-life-manager-v1_todo', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'tasks': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_todo',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -330,12 +407,18 @@ void main() {
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'deleteFailed');
       expect(cleared.failures, <String>['shelf-life-manager-v1_todo']);
-      expect(store.has('shelf-life-manager-v1'), isTrue,
-          reason: '**按 journal 回滚**：主键被还原');
+      expect(
+        store.has('shelf-life-manager-v1'),
+        isTrue,
+        reason: '**按 journal 回滚**：主键被还原',
+      );
       expect(store.has('shelf-life-manager-v1_prefs'), isTrue);
       expect(store.has('shelf-life-manager-v1_aikey'), isTrue);
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
-          reason: '回滚完成后 journal 必须删掉');
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: '回滚完成后 journal 必须删掉',
+      );
       expect(service.gate.isOpen, isTrue);
     });
   });
@@ -343,9 +426,10 @@ void main() {
   group('J5 删 journal 时 IO_ERROR', () {
     test('→ pending outcomeUnknown/commitUnconfirmed（不谎报清空成功）', () async {
       final store = _JournalRemoveIoErrorStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -358,8 +442,9 @@ void main() {
       // ⚠️ **期望值 = Node 基线实跑输出**（小程序权威实现同款分支：
       //   删 journal 失败 **且回读也读不出来** → IO_ERROR → outcomeUnknown；
       //   实跑输出 remainingKeys = 仅剩 journal 本身）。
-      expect(store.disk.keys.toList()..sort(), <String>['shelf-life-manager-v1_clear_undo'],
-          reason: '槽位都删掉了、journal 还在（删不掉）→ **与 Node 基线逐字一致**');
+      expect(store.disk.keys.toList()..sort(), <String>[
+        'shelf-life-manager-v1_clear_undo',
+      ], reason: '槽位都删掉了、journal 还在（删不掉）→ **与 Node 基线逐字一致**');
     });
   });
 
@@ -367,58 +452,89 @@ void main() {
     test('上次清空中途断电 → 冷启动自动按 journal 还原（不弹确认）', () async {
       final store = FakeRawStore();
       // 断电时的盘面：journal 在、主键**已被删**、其余键还在。
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      store.seed('shelf-life-manager-v1_clear_undo', _journalJson(<String, Object?>{
-        'shelf-life-manager-v1': jsonEncode(_envelope(
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
-        'shelf-life-manager-v1_prefs': jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
-        'shelf-life-manager-v1_aikey': 'sk-secret',
-      }));
+      store.seed(
+        'shelf-life-manager-v1_clear_undo',
+        _journalJson(<String, Object?>{
+          'shelf-life-manager-v1': jsonEncode(
+            _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+          ),
+          'shelf-life-manager-v1_prefs': jsonEncode(<String, dynamic>{
+            'deviceId': 'd-test0001',
+          }),
+          'shelf-life-manager-v1_aikey': 'sk-secret',
+        }),
+      );
 
       final service = _newService(store);
       final state = await service.load();
 
       expect(state.state, 'ok', reason: '还原后重读盘 → 正常可写');
-      expect(store.has('shelf-life-manager-v1'), isTrue,
-          reason: '**按 journal 还原**：主键回来了');
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
-          reason: 'journal 被消费掉了');
-      expect((getDB()!['items']! as List<dynamic>).length, 1,
-          reason: '还原的是**断电前**的数据');
+      expect(
+        store.has('shelf-life-manager-v1'),
+        isTrue,
+        reason: '**按 journal 还原**：主键回来了',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: 'journal 被消费掉了',
+      );
+      expect(
+        (getDB()!['items']! as List<dynamic>).length,
+        1,
+        reason: '还原的是**断电前**的数据',
+      );
       expect(service.lastRecovery, isNotNull, reason: '恢复结果如实上报');
-      expect(service.lastRecovery!.ok, isFalse,
-          reason: '恢复是**消费** journal，不重复报「清空成功」');
+      expect(
+        service.lastRecovery!.ok,
+        isFalse,
+        reason: '恢复是**消费** journal，不重复报「清空成功」',
+      );
     });
 
-    test('journal 非法 → pending recoveryRequired/journalInvalid（不按半份快照还原）',
-        () async {
-      final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
-      store.seed('shelf-life-manager-v1_clear_undo', '{ 这不是合法 journal');
+    test(
+      'journal 非法 → pending recoveryRequired/journalInvalid（不按半份快照还原）',
+      () async {
+        final store = FakeRawStore();
+        store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
+        store.seed('shelf-life-manager-v1_clear_undo', '{ 这不是合法 journal');
 
-      final service = _newService(store);
-      final state = await service.load();
+        final service = _newService(store);
+        final state = await service.load();
 
-      expect(state.state, 'ioError', reason: '如实进入读不出来态（不假装空库）');
-      expect(service.lastRecovery!.status, 'recoveryRequired');
-      expect(service.lastRecovery!.reason, 'journalInvalid');
-      expect(service.gate.phase, MaintenancePhase.recoveryRequired);
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isTrue,
-          reason: '非法 journal **不删**（留给人工/下次排查）');
-    });
+        expect(state.state, 'ioError', reason: '如实进入读不出来态（不假装空库）');
+        expect(service.lastRecovery!.status, 'recoveryRequired');
+        expect(service.lastRecovery!.reason, 'journalInvalid');
+        expect(service.gate.phase, MaintenancePhase.recoveryRequired);
+        expect(
+          store.has('shelf-life-manager-v1_clear_undo'),
+          isTrue,
+          reason: '非法 journal **不删**（留给人工/下次排查）',
+        );
+      },
+    );
   });
 
   group('J7 入口 prior 存在 → 恢复优先于一切用户操作', () {
     test('clearAll 先还原旧 journal（本次清空被消费掉，数据不被清）', () async {
       final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
-      store.seed('shelf-life-manager-v1_clear_undo', _journalJson(<String, Object?>{
-        'shelf-life-manager-v1': jsonEncode(_envelope(
-          items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-        )),
-      }));
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
+      store.seed(
+        'shelf-life-manager-v1_clear_undo',
+        _journalJson(<String, Object?>{
+          'shelf-life-manager-v1': jsonEncode(
+            _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+          ),
+        }),
+      );
 
       final service = _newService(store);
       // ⚠️ **不装载**：`load()` 会先做**启动恢复**把 journal 消费掉 →
@@ -428,10 +544,16 @@ void main() {
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'restored');
       expect(store.has('shelf-life-manager-v1'), isTrue);
-      expect((getDB()!['items']! as List<dynamic>).length, 1,
-          reason: '**恢复优先**：旧数据被还原，本次清空没有执行');
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
-          reason: 'journal 被消费掉（不重复弹确认）');
+      expect(
+        (getDB()!['items']! as List<dynamic>).length,
+        1,
+        reason: '**恢复优先**：旧数据被还原，本次清空没有执行',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: 'journal 被消费掉（不重复弹确认）',
+      );
     });
   });
 
@@ -447,8 +569,11 @@ void main() {
       expect(cleared.ok, isFalse);
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'snapshotUnsupported');
-      expect(store.has('shelf-life-manager-v1'), isTrue,
-          reason: '快照不合格 → **什么都不删**');
+      expect(
+        store.has('shelf-life-manager-v1'),
+        isTrue,
+        reason: '快照不合格 → **什么都不删**',
+      );
       expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
     });
   });
@@ -457,22 +582,31 @@ void main() {
     test('journal 键不属 CLEAR_SLOTS；chat 键不入 clearAll', () async {
       final store = FakeRawStore();
       store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
-      store.seed('shelf-life-manager-v1_chat', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'entries': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_chat',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'entries': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
       expect(clearSlots.length, 7);
+      expect(clearSlots.map((ClearSlot s) => s.slot).toList(), <String>[
+        'main',
+        'prefs',
+        'aiKey',
+        'todo',
+        'corrupted',
+        'notes',
+        'habits',
+      ], reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽（§2.6 · 同序，新槽在尾）');
       expect(
-        clearSlots.map((ClearSlot s) => s.slot).toList(),
-        <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted', 'notes', 'habits'],
-        reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽（§2.6 · 同序，新槽在尾）',
-      );
-      expect(
-        clearSlots.any((ClearSlot s) => s.key == 'shelf-life-manager-v1_clear_undo'),
+        clearSlots.any(
+          (ClearSlot s) => s.key == 'shelf-life-manager-v1_clear_undo',
+        ),
         isFalse,
         reason: '**journal 键不属被清槽位**（它是 undo 记录）',
       );
@@ -484,76 +618,94 @@ void main() {
 
       final cleared = await service.clearAll();
       expect(cleared.ok, isTrue);
-      expect(store.has('shelf-life-manager-v1_chat'), isTrue,
-          reason: '清空全部**不动对话历史**');
+      expect(
+        store.has('shelf-life-manager-v1_chat'),
+        isTrue,
+        reason: '清空全部**不动对话历史**',
+      );
     });
   });
 
   group('J10 14 键不变量（导出信封；批 9 §2.6）', () {
     test('导出键集 = 冻结清单（14 键 · 不含密钥 · 不含对话）', () async {
       final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
       // ⚠️ 批 9：预置笔记 / 习惯数据 → 14 键各自有内容（不是空数组冒充）。
-      store.seed('shelf-life-manager-v1_notes', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'notes': <dynamic>[
-          <String, dynamic>{
-            'id': 'n1',
-            'title': null,
-            'body': '充电器在抽屉',
-            'createdAt': 0,
-            'updatedAt': 0,
-            'source': 'manual',
-          },
-        ],
-        'updatedAt': 0,
-      }));
-      store.seed('shelf-life-manager-v1_habits', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'habits': <dynamic>[
-          <String, dynamic>{'id': 'h1', 'name': '跑步', 'createdAtLocalDay': '2026-11-01'},
-        ],
-        'checkins': <dynamic>[
-          <String, dynamic>{'habitId': 'h1', 'dateKey': '2026-11-20', 'updatedAt': 0},
-        ],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_notes',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'notes': <dynamic>[
+            <String, dynamic>{
+              'id': 'n1',
+              'title': null,
+              'body': '充电器在抽屉',
+              'createdAt': 0,
+              'updatedAt': 0,
+              'source': 'manual',
+            },
+          ],
+          'updatedAt': 0,
+        }),
+      );
+      store.seed(
+        'shelf-life-manager-v1_habits',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'habits': <dynamic>[
+            <String, dynamic>{
+              'id': 'h1',
+              'name': '跑步',
+              'createdAtLocalDay': '2026-11-01',
+            },
+          ],
+          'checkins': <dynamic>[
+            <String, dynamic>{
+              'habitId': 'h1',
+              'dateKey': '2026-11-20',
+              'updatedAt': 0,
+            },
+          ],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
+      expect(payload.keys.toSet(), <String>{
+        'schemaVersion',
+        'exportedAt',
+        'threshold',
+        'notify',
+        'dnd',
+        'analytics',
+        'categories',
+        'items',
+        'weights',
+        'weightSettings',
+        'ledgerEntries',
+        'todo',
+        'notes',
+        'habits',
+      }, reason: '导出 = **14 键**（12 键 + `notes` + `habits`，批 9 §2.6 逐键核对）');
       expect(
-        payload.keys.toSet(),
-        <String>{
-          'schemaVersion',
-          'exportedAt',
-          'threshold',
-          'notify',
-          'dnd',
-          'analytics',
-          'categories',
-          'items',
-          'weights',
-          'weightSettings',
-          'ledgerEntries',
-          'todo',
-          'notes',
-          'habits',
-        },
-        reason: '导出 = **14 键**（12 键 + `notes` + `habits`，批 9 §2.6 逐键核对）',
+        backup.json!.contains('sk-secret'),
+        isFalse,
+        reason: '**不含密钥**（OV-7）',
       );
-      expect(backup.json!.contains('sk-secret'), isFalse,
-          reason: '**不含密钥**（OV-7）');
-      expect(payload.containsKey('chat'), isFalse,
-          reason: '**不含对话**（独立键）');
+      expect(payload.containsKey('chat'), isFalse, reason: '**不含对话**（独立键）');
       // ⚠️ 新域键携带真实数据（不是空数组冒充，AUX-AC-23）。
-      expect((payload['notes']! as Map<String, dynamic>)['notes']! as List<dynamic>,
-          hasLength(1));
+      expect(
+        (payload['notes']! as Map<String, dynamic>)['notes']! as List<dynamic>,
+        hasLength(1),
+      );
       final habitsPayload = payload['habits']! as Map<String, dynamic>;
       expect(habitsPayload['habits']! as List<dynamic>, hasLength(1));
       expect(habitsPayload['checkins']! as List<dynamic>, hasLength(1));
@@ -589,18 +741,24 @@ void main() {
     test('批 9 · **习惯读失败 → 整体导出失败**（不以空数组冒充，AUX-AC-23）', () async {
       final store = FakeRawStore();
       store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
-      store.seed('shelf-life-manager-v1_notes', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'notes': <dynamic>[],
-        'updatedAt': 0,
-      }));
-      store.seed('shelf-life-manager-v1_habits', jsonEncode(<String, dynamic>{
-        'version': 1,
-        // ⚠️ 结构非法（habits 不是数组）→ corrupted。
-        'habits': '不是数组',
-        'checkins': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_notes',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'notes': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
+      store.seed(
+        'shelf-life-manager-v1_habits',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          // ⚠️ 结构非法（habits 不是数组）→ corrupted。
+          'habits': '不是数组',
+          'checkins': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -630,33 +788,40 @@ void main() {
       expect(cleared.ok, isFalse);
       expect(cleared.status, 'failed');
       expect(cleared.reason, 'snapshotReadFailed');
-      expect(cleared.failures, <String>['main'],
-          reason: '快照读失败记的是**槽位名**（删除失败才记键名）');
+      expect(cleared.failures, <String>[
+        'main',
+      ], reason: '快照读失败记的是**槽位名**（删除失败才记键名）');
     });
 
-    test('入口读 journal 失败（IO_ERROR）→ recoveryRequired/journalReadFailed', () async {
-      final store = FakeRawStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
-      final service = _newService(store);
-      await service.load();
+    test(
+      '入口读 journal 失败（IO_ERROR）→ recoveryRequired/journalReadFailed',
+      () async {
+        final store = FakeRawStore();
+        store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
+        final service = _newService(store);
+        await service.load();
 
-      store.failReadKeys.add('shelf-life-manager-v1_clear_undo');
-      final cleared = await service.clearAll();
-      expect(cleared.ok, isFalse);
-      expect(cleared.status, 'recoveryRequired');
-      expect(cleared.reason, 'journalReadFailed');
-      expect(cleared.failures, <String>['journal']);
-      expect(service.gate.phase, MaintenancePhase.recoveryRequired);
-    });
+        store.failReadKeys.add('shelf-life-manager-v1_clear_undo');
+        final cleared = await service.clearAll();
+        expect(cleared.ok, isFalse);
+        expect(cleared.status, 'recoveryRequired');
+        expect(cleared.reason, 'journalReadFailed');
+        expect(cleared.failures, <String>['journal']);
+        expect(service.gate.phase, MaintenancePhase.recoveryRequired);
+      },
+    );
 
     test('回滚写不回（槽位还原失败）→ recoveryRequired/restoreFailed', () async {
       final store = FakeRawStore();
       store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
-      store.seed('shelf-life-manager-v1_todo', jsonEncode(<String, dynamic>{
-        'version': 1,
-        'tasks': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        'shelf-life-manager-v1_todo',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -667,34 +832,41 @@ void main() {
       expect(cleared.ok, isFalse);
       expect(cleared.status, 'recoveryRequired');
       expect(cleared.reason, 'restoreFailed');
-      expect(cleared.failures, <String>['main'],
-          reason: '还原失败记的是**槽位名**');
+      expect(cleared.failures, <String>['main'], reason: '还原失败记的是**槽位名**');
     });
 
-    test('journal 写**报失败但读回看着对** → 按 journal 回滚（failed/journalWriteFailed）',
-        () async {
-      final store = _FalseWriteJournalStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
-      final service = _newService(store);
-      await service.load();
+    test(
+      'journal 写**报失败但读回看着对** → 按 journal 回滚（failed/journalWriteFailed）',
+      () async {
+        final store = _FalseWriteJournalStore();
+        store.seed(
+          'shelf-life-manager-v1',
+          jsonEncode(
+            _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+          ),
+        );
+        final service = _newService(store);
+        await service.load();
 
-      final cleared = await service.clearAll();
-      expect(cleared.ok, isFalse);
-      expect(cleared.status, 'failed');
-      expect(cleared.reason, 'journalWriteFailed');
-      expect(store.has('shelf-life-manager-v1'), isTrue,
-          reason: '写失败 → **按 journal 回滚**（数据还原，不是清空）');
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
-    });
+        final cleared = await service.clearAll();
+        expect(cleared.ok, isFalse);
+        expect(cleared.status, 'failed');
+        expect(cleared.reason, 'journalWriteFailed');
+        expect(
+          store.has('shelf-life-manager-v1'),
+          isTrue,
+          reason: '写失败 → **按 journal 回滚**（数据还原，不是清空）',
+        );
+        expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
+      },
+    );
 
-    test('提交未确认（journal 消失且某槽位还在）→ outcomeUnknown/clearUnconfirmed',
-        () async {
+    test('提交未确认（journal 消失且某槽位还在）→ outcomeUnknown/clearUnconfirmed', () async {
       final store = _JournalBranchStore();
-      store.seed('shelf-life-manager-v1', jsonEncode(_envelope(
-        items: <Map<String, dynamic>>[_item('i1', '牛奶')],
-      )));
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -709,7 +881,7 @@ void main() {
       //    `busy`（与 JS 同款：JS 也要靠 `recoverPendingClear` 这类**显式恢复口**
       //    才能重试）。本测试用 `gate.open()` **模拟「恢复口被触发」**，
       //    让 `_unresolved == 'commit'` 的未决状态进入下一次判定。
-    service.gate.open();
+      service.gate.open();
       store.journalRemoveIoError = false;
       store.journalVanishes = true;
       store.seed('shelf-life-manager-v1', jsonEncode(_envelope()));
@@ -717,8 +889,7 @@ void main() {
       expect(second.ok, isFalse);
       expect(second.status, 'outcomeUnknown');
       expect(second.reason, 'clearUnconfirmed');
-      expect(second.failures, <String>['main'],
-          reason: '指认**哪个槽位**还没清掉');
+      expect(second.failures, <String>['main'], reason: '指认**哪个槽位**还没清掉');
     });
   });
 
@@ -770,33 +941,48 @@ void main() {
       db['deviceId'] = 'd-b8-seed';
       // ⚠️ 体重 / 账目各放 1 条 → 「数据照清」是**非空断言**（不是空断言）。
       db['weights'] = <dynamic>[
-        <String, dynamic>{'id': 'w1', 'weightG': 65000, 'unit': 'kg', 'date': '2026-08-08'},
+        <String, dynamic>{
+          'id': 'w1',
+          'weightG': 65000,
+          'unit': 'kg',
+          'date': '2026-08-08',
+        },
       ];
       db['ledgerEntries'] = <dynamic>[
-        <String, dynamic>{'id': 'l1', 'amountFen': 3500, 'type': 'expense', 'date': '2026-08-08'},
+        <String, dynamic>{
+          'id': 'l1',
+          'amountFen': 3500,
+          'type': 'expense',
+          'date': '2026-08-08',
+        },
       ];
       store.seed('shelf-life-manager-v1', jsonEncode(db));
       // 偏好影子（**非默认** · 与主信封同值）：真实设备上清空前它就在盘上。
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{
-        'analytics': false,
-        'continuousMode': false,
-        'notify': false,
-        'dnd': true,
-        'threshold': 30,
-        'everAdded': 7,
-        'favHintOff': true,
-        'deviceId': 'd-b8-seed',
-      }));
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{
+          'analytics': false,
+          'continuousMode': false,
+          'notify': false,
+          'dnd': true,
+          'threshold': 30,
+          'everAdded': 7,
+          'favHintOff': true,
+          'deviceId': 'd-b8-seed',
+        }),
+      );
       // 密钥槽也预置 → 清空后**必须不存在**（清空全部 = 密钥真的没了）。
       store.seed('shelf-life-manager-v1_aikey', 'sk-user-key');
 
       final service = _newService(store);
       await service.load();
       expect(getDB()!['threshold'], 30, reason: '前置：阈值已是**非默认** 30');
-      expect(service.everAdded, 7,
-          reason: '前置：**临时态非零**（曾录入 7 件）→ 「归零」才可证伪');
-      expect(service.favHintOff, isTrue,
-          reason: '前置：**临时态非零**（引导条已关）→ 「归零」才可证伪');
+      expect(service.everAdded, 7, reason: '前置：**临时态非零**（曾录入 7 件）→ 「归零」才可证伪');
+      expect(
+        service.favHintOff,
+        isTrue,
+        reason: '前置：**临时态非零**（引导条已关）→ 「归零」才可证伪',
+      );
 
       final writesBefore = store.writeLog.length;
       final cleared = await service.clearAll();
@@ -805,19 +991,29 @@ void main() {
       expect(cleared.mainDeleted, isTrue);
 
       // ⚠️ **「删 → 重写」两步都要看得见**（否则「没重写」也能蒙混过关）。
-      expect(store.removeLog, contains('shelf-life-manager-v1_prefs'),
-          reason: '影子键在清空时被**删**（5 槽协议）');
-      expect(store.writeLog.sublist(writesBefore), contains('shelf-life-manager-v1_prefs'),
-          reason: '清空后**重写**影子键（AD-014 · 同一写队列临界体内）');
+      expect(
+        store.removeLog,
+        contains('shelf-life-manager-v1_prefs'),
+        reason: '影子键在清空时被**删**（5 槽协议）',
+      );
+      expect(
+        store.writeLog.sublist(writesBefore),
+        contains('shelf-life-manager-v1_prefs'),
+        reason: '清空后**重写**影子键（AD-014 · 同一写队列临界体内）',
+      );
 
       // 临时态归零（**可证伪**：前置 7 / true）。
       expect(service.everAdded, 0, reason: '**临时态**（曾录入件数）照清（前置 7 → 0）');
-      expect(service.favHintOff, isFalse,
-          reason: '**临时态**（引导条）照清（前置 true → false）');
+      expect(
+        service.favHintOff,
+        isFalse,
+        reason: '**临时态**（引导条）照清（前置 true → false）',
+      );
 
       // 影子内容 = **按 AD-014 保留的偏好** + **已清零的临时态**（**不含数据**）。
-      final shadow = jsonDecode(store.disk['shelf-life-manager-v1_prefs']! as String)
-          as Map<String, dynamic>;
+      final shadow = jsonDecode(
+        store.disk['shelf-life-manager-v1_prefs']! as String,
+      ) as Map<String, dynamic>;
       expect(shadow['threshold'], 30, reason: '影子保留阈值');
       expect(shadow['notify'], false, reason: '影子保留到期提醒开关');
       expect(shadow['dnd'], true, reason: '影子保留免打扰');
@@ -838,18 +1034,32 @@ void main() {
       expect(after['dnd'], true, reason: '**跨重启保留免打扰**（AD-014）');
       expect(after['analytics'], false, reason: '**跨重启保留匿名统计**（AD-014）');
       expect(after['continuousMode'], false, reason: '**跨重启保留连续模式**（AD-014）');
-      expect(after['deviceId'], 'd-b8-seed', reason: '**跨重启 deviceId 不变**（不被重生）');
+      expect(
+        after['deviceId'],
+        'd-b8-seed',
+        reason: '**跨重启 deviceId 不变**（不被重生）',
+      );
 
       expect((after['items']! as List<dynamic>).length, 0, reason: '**物品**照清');
-      expect((after['ledgerEntries']! as List<dynamic>).length, 0,
-          reason: '**账目**照清（前置 1 条 → 非空断言）');
-      expect((after['weights']! as List<dynamic>).length, 0,
-          reason: '**体重**照清（前置 1 条 → 非空断言）');
+      expect(
+        (after['ledgerEntries']! as List<dynamic>).length,
+        0,
+        reason: '**账目**照清（前置 1 条 → 非空断言）',
+      );
+      expect(
+        (after['weights']! as List<dynamic>).length,
+        0,
+        reason: '**体重**照清（前置 1 条 → 非空断言）',
+      );
       expect(reloaded.everAdded, 0, reason: '**临时态**（曾录入件数）照清');
       expect(reloaded.favHintOff, isFalse, reason: '**临时态**（引导条）照清');
 
       // 密钥槽：清空后**不存在**（AD-014 只保留偏好，不保留密钥）。
-      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isFalse,
+        reason: '密钥槽清空后不存在',
+      );
       expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主键清空后不存在');
     });
 
@@ -872,8 +1082,11 @@ void main() {
       final service = _newService(store);
       await service.load();
       expect(getDB()!['threshold'], 30, reason: '前置：阈值已是**非默认** 30');
-      expect(store.has('shelf-life-manager-v1_prefs'), isFalse,
-          reason: '前置：盘上**没有**偏好影子');
+      expect(
+        store.has('shelf-life-manager-v1_prefs'),
+        isFalse,
+        reason: '前置：盘上**没有**偏好影子',
+      );
 
       final cleared = await service.clearAll();
       expect(cleared.ok, isTrue, reason: '清空本身成功（数据清掉）');
@@ -888,7 +1101,11 @@ void main() {
       expect(after['dnd'], true, reason: '**跨重启保留免打扰**（AD-014）');
       expect(after['analytics'], false, reason: '**跨重启保留匿名统计**（AD-014）');
       expect(after['continuousMode'], false, reason: '**跨重启保留连续模式**（AD-014）');
-      expect(after['deviceId'], 'd-b8-seed', reason: '**跨重启 deviceId 不变**（不被重生）');
+      expect(
+        after['deviceId'],
+        'd-b8-seed',
+        reason: '**跨重启 deviceId 不变**（不被重生）',
+      );
 
       expect((after['items']! as List<dynamic>).length, 0, reason: '**数据**照清');
       expect((after['ledgerEntries']! as List<dynamic>).length, 0);
@@ -897,7 +1114,11 @@ void main() {
       expect(reloaded.favHintOff, isFalse, reason: '**临时态**（引导条）照清');
 
       // 密钥槽：清空后**不存在**（AD-014 只保留偏好，不保留密钥）。
-      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isFalse,
+        reason: '密钥槽清空后不存在',
+      );
       expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主键清空后不存在');
     });
 
@@ -919,16 +1140,19 @@ void main() {
       db['continuousMode'] = false;
       db['deviceId'] = 'd-b8-seed';
       store.seed('shelf-life-manager-v1', jsonEncode(db));
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{
-        'analytics': false,
-        'continuousMode': false,
-        'notify': false,
-        'dnd': true,
-        'threshold': 30,
-        'everAdded': 7,
-        'favHintOff': true,
-        'deviceId': 'd-b8-seed',
-      }));
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{
+          'analytics': false,
+          'continuousMode': false,
+          'notify': false,
+          'dnd': true,
+          'threshold': 30,
+          'everAdded': 7,
+          'favHintOff': true,
+          'deviceId': 'd-b8-seed',
+        }),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-user-key');
 
       final service = _newService(store);
@@ -942,18 +1166,39 @@ void main() {
       expect(cleared.ok, isTrue, reason: '**不谎报清空失败**（数据确实清掉了）');
       expect(cleared.status, 'cleared');
       expect(cleared.mainDeleted, isTrue);
-      expect(service.lastWarn, contains('storageWriteFailed'),
-          reason: '**留痕**（失败不吞、不静默）');
-      expect(store.has('shelf-life-manager-v1_prefs'), isFalse,
-          reason: '影子**确实没写成**（失败分支被真实触发，不是空跑）');
+      expect(
+        service.lastWarn,
+        contains('storageWriteFailed'),
+        reason: '**留痕**（失败不吞、不静默）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_prefs'),
+        isFalse,
+        reason: '影子**确实没写成**（失败分支被真实触发，不是空跑）',
+      );
 
       // 数据键：照清（清空语义不受影子写失败影响）。
       expect(store.has('shelf-life-manager-v1'), isFalse, reason: '主键清空后不存在');
-      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
-      expect(store.has('shelf-life-manager-v1_todo'), isFalse, reason: '待办槽清空后不存在');
-      expect(store.has('shelf-life-manager-v1_corrupted'), isFalse,
-          reason: '损坏副本槽清空后不存在');
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse, reason: 'journal 键删了（删 journal = 提交）');
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isFalse,
+        reason: '密钥槽清空后不存在',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_todo'),
+        isFalse,
+        reason: '待办槽清空后不存在',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_corrupted'),
+        isFalse,
+        reason: '损坏副本槽清空后不存在',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: 'journal 键删了（删 journal = 提交）',
+      );
 
       // 内存侧：偏好照旧（AD-014 的内存语义不受影子写失败影响）。
       expect(getDB()!['threshold'], 30, reason: '内存侧偏好照旧（AD-014）');
@@ -966,12 +1211,14 @@ void main() {
       //   ⚠️ **不把「回落默认」写成通过**（该 AC 子句在写失败分支不满足 → 遗留风险）。
       final reloaded = _newService(store);
       final state = await reloaded.load();
-      expect(state.state, 'empty',
-          reason: '重载**不崩**（读盘正常；偏好回落默认属**已登记残余限制**，非本用例的成功断言）');
+      expect(
+        state.state,
+        'empty',
+        reason: '重载**不崩**（读盘正常；偏好回落默认属**已登记残余限制**，非本用例的成功断言）',
+      );
     });
 
-    test('D-B8-02 · 批 9 收口：影子**第一次写失败 → 同一临界体内重试成功** → 冷启动仍保留偏好',
-        () async {
+    test('D-B8-02 · 批 9 收口：影子**第一次写失败 → 同一临界体内重试成功** → 冷启动仍保留偏好', () async {
       // ⚠️ **为什么必须有这条**：批 8 的实现只写一次（失败即留痕 → 残余限制 P3
       //   「重载回落默认」）；批 9 S1 收口加**同队列内重试一次**——
       //   「第一次失败、重试成功」这条路径此前零覆盖。
@@ -986,16 +1233,19 @@ void main() {
       db['continuousMode'] = false;
       db['deviceId'] = 'd-b8-retry';
       store.seed('shelf-life-manager-v1', jsonEncode(db));
-      store.seed('shelf-life-manager-v1_prefs', jsonEncode(<String, dynamic>{
-        'analytics': false,
-        'continuousMode': false,
-        'notify': false,
-        'dnd': true,
-        'threshold': 30,
-        'everAdded': 7,
-        'favHintOff': true,
-        'deviceId': 'd-b8-retry',
-      }));
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{
+          'analytics': false,
+          'continuousMode': false,
+          'notify': false,
+          'dnd': true,
+          'threshold': 30,
+          'everAdded': 7,
+          'favHintOff': true,
+          'deviceId': 'd-b8-retry',
+        }),
+      );
       store.seed('shelf-life-manager-v1_aikey', 'sk-user-key');
 
       final service = _newService(store);
@@ -1005,15 +1255,22 @@ void main() {
       final cleared = await service.clearAll();
       expect(cleared.ok, isTrue, reason: '清空成功（数据清掉；影子重试成功不改变清空语义）');
       expect(cleared.status, 'cleared');
-      expect(service.prefsWriteAttempts, 2,
-          reason: '**影子重写恰好尝试了两次**（第一次失败 → 同一队列临界体内重试）');
-      expect(store.has('shelf-life-manager-v1_prefs'), isTrue,
-          reason: '**重试成功**：影子键落盘（不再触发 lastWarn 留痕）');
+      expect(
+        service.prefsWriteAttempts,
+        2,
+        reason: '**影子重写恰好尝试了两次**（第一次失败 → 同一队列临界体内重试）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_prefs'),
+        isTrue,
+        reason: '**重试成功**：影子键落盘（不再触发 lastWarn 留痕）',
+      );
       expect(service.lastWarn, isNull, reason: '重试成功 → **无失败留痕**（与两次都失败相区分）');
 
       // 影子内容 = 按 AD-014 保留的偏好（跨重启面）。
-      final shadow = jsonDecode(store.disk['shelf-life-manager-v1_prefs']! as String)
-          as Map<String, dynamic>;
+      final shadow = jsonDecode(
+        store.disk['shelf-life-manager-v1_prefs']! as String,
+      ) as Map<String, dynamic>;
       expect(shadow['threshold'], 30);
       expect(shadow['notify'], false);
       expect(shadow['deviceId'], 'd-b8-retry');
@@ -1025,8 +1282,108 @@ void main() {
       expect(after['threshold'], 30, reason: '**跨重启保留阈值**（AD-014）');
       expect(after['notify'], false, reason: '**跨重启保留到期提醒开关**（AD-014）');
       expect(after['dnd'], true, reason: '**跨重启保留免打扰**（AD-014）');
-      expect(after['deviceId'], 'd-b8-retry', reason: '**跨重启 deviceId 不变**（不被重生）');
-      expect(store.has('shelf-life-manager-v1_aikey'), isFalse, reason: '密钥槽清空后不存在');
+      expect(
+        after['deviceId'],
+        'd-b8-retry',
+        reason: '**跨重启 deviceId 不变**（不被重生）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isFalse,
+        reason: '密钥槽清空后不存在',
+      );
+    });
+
+    test('批 10 S10-3 · C06-2 · 体重单位/身高/目标**跨清空保留**（AD-014：偏好不是数据）', () async {
+      // ⚠️ **为什么必须有这条**：_finishCleared 旧口径把 weightSettings 一律
+      //   `weightNormSettings(null)`（对照 :1274 fresh 分支）——显示单位、身高、
+      //   目标体重、目标日期被静默重置为默认（单位回落公斤）。AD-014 的裁定
+      //   「偏好是用户配置而非业务数据，静默重置等于替用户改了设置」对这四个
+      //   字段同样成立。⚠️ 前置取**非默认**配置（斤 + 170 + 目标 65kg）→
+      //   「保留」才是可证伪断言（默认 kg/空 → 保留与重置不可区分）。
+      final store = FakeRawStore();
+      final db = _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]);
+      db['weightSettings'] = <String, dynamic>{
+        'unit': 'jin',
+        'heightCm': 170,
+        'targetWeightG': 65000,
+        'targetDate': '2026-12-31',
+        'onboarded': true,
+      };
+      // ⚠️ 体重**记录**放 1 条 → 「数据照清」是非空断言（保留的是偏好不是数据）。
+      db['weights'] = <dynamic>[
+        <String, dynamic>{
+          'id': 'w1',
+          'weightG': 65000,
+          'unit': 'jin',
+          'date': '2026-08-08',
+        },
+      ];
+      store.seed('shelf-life-manager-v1', jsonEncode(db));
+
+      final service = _newService(store);
+      await service.load();
+      final before = getDB()!['weightSettings'] as Map<String, dynamic>;
+      expect(before['unit'], 'jin', reason: '前置：装载后显示单位已是**斤**');
+      expect(before['targetWeightG'], 65000, reason: '前置：目标体重已配置');
+
+      final cleared = await service.clearAll();
+      expect(cleared.ok, isTrue);
+
+      final after = getDB()!;
+      final settings = after['weightSettings'] as Map<String, dynamic>;
+      expect(settings['unit'], 'jin', reason: '**保留显示单位**（不再回落公斤）');
+      expect(settings['heightCm'], 170, reason: '**保留身高**');
+      expect(settings['targetWeightG'], 65000, reason: '**保留目标体重**');
+      expect(settings['targetDate'], '2026-12-31', reason: '**保留目标日期**');
+      expect(settings['onboarded'], isTrue, reason: '**保留引导态**（同为用户配置）');
+      expect(
+        (after['weights']! as List<dynamic>).length,
+        0,
+        reason: '体重**记录**照清（保留的是「偏好」，不是「数据」）',
+      );
+      expect((after['items']! as List<dynamic>).length, 0, reason: '物品照清');
+
+      // ⚠️ **跨重启面（AD-014 收口）**：影子键现**携带 weightSettings** →
+      //   「清空 → 未再写盘即冷启动」也不回落默认（主键已删，只能靠影子救回）。
+      //   手法同 D-B8-02：先断言**重写的影子**逐值带着保留的偏好，
+      //   再对同一 FakeRawStore 新建 service 装载 = 冷启动语义。
+      final shadowAfter = jsonDecode(
+        store.disk['shelf-life-manager-v1_prefs']! as String,
+      ) as Map<String, dynamic>;
+      final shadowSettings =
+          shadowAfter['weightSettings'] as Map<String, dynamic>;
+      expect(
+        shadowSettings['unit'],
+        'jin',
+        reason: '清空重写的影子**携带保留的显示单位**（_writePrefs）',
+      );
+      expect(shadowSettings['targetWeightG'], 65000, reason: '影子携带保留的目标体重');
+      expect(
+        shadowAfter.containsKey('items'),
+        isFalse,
+        reason: '影子仍**不含数据**（weightSettings 是偏好，weights 才是数据）',
+      );
+
+      final reloaded = _newService(store);
+      await reloaded.load();
+      final acrossRestart = getDB()!;
+      final restartSettings =
+          acrossRestart['weightSettings'] as Map<String, dynamic>;
+      expect(restartSettings['unit'], 'jin', reason: '**跨重启保留显示单位**');
+      expect(restartSettings['heightCm'], 170, reason: '**跨重启保留身高**');
+      expect(restartSettings['targetWeightG'], 65000, reason: '**跨重启保留目标体重**');
+      expect(
+        restartSettings['targetDate'],
+        '2026-12-31',
+        reason: '**跨重启保留目标日期**',
+      );
+      expect(restartSettings['onboarded'], isTrue, reason: '**跨重启保留引导态**');
+      expect(
+        (acrossRestart['weights']! as List<dynamic>).length,
+        0,
+        reason: '体重**记录**跨重启仍照清（偏好≠数据，重启不放大数据回来）',
+      );
     });
   });
 
@@ -1039,11 +1396,21 @@ void main() {
 
       await service.load();
 
-      expect(store.has('shelf-life-manager-v1_aikey'), isTrue, reason: '**迁移到新名**');
-      expect(store.disk['shelf-life-manager-v1_aikey'], 'sk-legacy-user-key',
-          reason: '**用户已配的密钥保住了**（不是删掉）');
-      expect(store.has('shelf-life-manager-v1_ai_key'), isFalse,
-          reason: '迁移后**旧名不再存在**（明文不残留）');
+      expect(
+        store.has('shelf-life-manager-v1_aikey'),
+        isTrue,
+        reason: '**迁移到新名**',
+      );
+      expect(
+        store.disk['shelf-life-manager-v1_aikey'],
+        'sk-legacy-user-key',
+        reason: '**用户已配的密钥保住了**（不是删掉）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_ai_key'),
+        isFalse,
+        reason: '迁移后**旧名不再存在**（明文不残留）',
+      );
     });
 
     test('新旧都在 → **保留新名**、删掉旧名残留', () async {
@@ -1055,9 +1422,16 @@ void main() {
 
       await service.load();
 
-      expect(store.disk['shelf-life-manager-v1_aikey'], 'sk-current-key',
-          reason: '新名才是当前真相 → **不覆盖**');
-      expect(store.has('shelf-life-manager-v1_ai_key'), isFalse, reason: '旧名残留被清掉');
+      expect(
+        store.disk['shelf-life-manager-v1_aikey'],
+        'sk-current-key',
+        reason: '新名才是当前真相 → **不覆盖**',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_ai_key'),
+        isFalse,
+        reason: '旧名残留被清掉',
+      );
     });
 
     test('只有新名 → **不动**（迁移是幂等的 no-op）', () async {
@@ -1081,8 +1455,11 @@ void main() {
       store.failWriteKeys.add('shelf-life-manager-v1_aikey');
       await service.load();
 
-      expect(store.disk['shelf-life-manager-v1_ai_key'], 'sk-legacy-user-key',
-          reason: '**旧名原样保留**（宁可多留一份，也不丢密钥）');
+      expect(
+        store.disk['shelf-life-manager-v1_ai_key'],
+        'sk-legacy-user-key',
+        reason: '**旧名原样保留**（宁可多留一份，也不丢密钥）',
+      );
       expect(store.has('shelf-life-manager-v1_aikey'), isFalse);
     });
   });

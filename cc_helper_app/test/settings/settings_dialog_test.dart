@@ -23,7 +23,7 @@ import '../support/fake_raw_store.dart';
 
 void main() {
   testWidgets('D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器', (tester) async {
-    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.physicalSize = const Size(900, 3400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     setDB(null);
@@ -69,8 +69,9 @@ void main() {
     expect(find.text('更换密钥'), findsOneWidget, reason: '配置后行文案切换');
     expect(find.text('清除密钥'), findsOneWidget, reason: '配置后出现清除行');
     // 掩码行可能滚出视口 → 读状态断言（界面永不回显明文）。
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsPage)),
+    );
     final state = container.read(settingsProvider).value!;
     expect(state.keyConfigured, isTrue);
     expect(state.keyMask, 'sk-d••••6789');

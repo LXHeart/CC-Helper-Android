@@ -17,7 +17,9 @@
 //       计划点仍未来 → 重排（generation+1）；已过计划点但仍在所属模式有效窗 →
 //       受控迟发评估（过全门后发布，无固定小时宽限，PRO-AC-30/44/50）；
 //       超窗 → skipped；DND → deferred（挂起不消费）；DST 无效/歧义 → 挂起；
-//       consumed+publishFailed 且仍在窗 → 同周期投递重试一次；已消费已发布 → 不动。
+//       consumed+publishFailed 且仍在窗 → 同周期投递重试一次（落免打扰窗则
+//       保持账态 + 排窗尾顺延 alarm 届时再投，B04-2 不绕 DND）；已消费已发布
+//       → 不动。
 //   B 旧 revision / canceled / 已完成 / 已删除 → 取消残留 alarm，不发布。
 //   C 备份恢复 → 一律按 A 的门重新评估；ledger 仅参考，不当作「曾排程」证据。
 //
@@ -152,12 +154,21 @@ RecoveryDecision decideRecovery(RecoveryFacts f) {
     }
     if (!f.plan.isPublishableAt(f.nowMs)) {
       // 超窗 → 补投放弃并标 skipped（PRO-AC-29/30）。
-      return const RecoveryDecision(action: 'skip', reason: 'republishOutOfWindow');
+      return const RecoveryDecision(
+        action: 'skip',
+        reason: 'republishOutOfWindow',
+      );
     }
     if (f.retryAttempted) {
-      return const RecoveryDecision(action: 'noop', reason: 'republishAlreadyAttempted');
+      return const RecoveryDecision(
+        action: 'noop',
+        reason: 'republishAlreadyAttempted',
+      );
     }
-    return const RecoveryDecision(action: 'republish', reason: 'consumed:publishFailed');
+    return const RecoveryDecision(
+      action: 'republish',
+      reason: 'consumed:publishFailed',
+    );
   }
 
   // ── A 类活周期：DST 挂起优先（重算变无效/歧义 → 仅该条挂起，U22）──────
@@ -176,9 +187,15 @@ RecoveryDecision decideRecovery(RecoveryFacts f) {
         // 基础点已过：窗内仍可恢复（迟发），超窗跳过（不 unplan——这不是
         // 新建过点；PRO-AC-70「有效者可恢复，超窗跳过」）。
         if (f.plan.isPublishableAt(f.nowMs)) {
-          return const RecoveryDecision(action: 'latePublish', reason: 'disambiguated');
+          return const RecoveryDecision(
+            action: 'latePublish',
+            reason: 'disambiguated',
+          );
         }
-        return const RecoveryDecision(action: 'skip', reason: 'disambiguatedOutOfWindow');
+        return const RecoveryDecision(
+          action: 'skip',
+          reason: 'disambiguatedOutOfWindow',
+        );
       default:
         return const RecoveryDecision(action: 'noop');
     }
@@ -189,12 +206,18 @@ RecoveryDecision decideRecovery(RecoveryFacts f) {
     // 计划点**仍未来**（planner 资格门给出 scheduled / deferred）→ 重排
     // （generation+1；§3.4「计划点仍未来 → 重排」）。
     if (f.plan.state == 'scheduled' || f.plan.state == 'deferred') {
-      return const RecoveryDecision(action: 'rearm', reason: 'plannedStillFuture');
+      return const RecoveryDecision(
+        action: 'rearm',
+        reason: 'plannedStillFuture',
+      );
     }
     // 基础点已过（planner → unplanned；截止时在触发时刻本就如此）：
     // 有效窗判定（截止时 [S,E)；其它 now < D；S1 Planner 唯一口径）。
     if (f.plan.isPublishableAt(f.nowMs)) {
-      return const RecoveryDecision(action: 'latePublish', reason: 'withinWindow');
+      return const RecoveryDecision(
+        action: 'latePublish',
+        reason: 'withinWindow',
+      );
     }
     // 计划点已过且超所属模式有效窗 → skipped（无固定小时宽限，PRO-AC-30/50）。
     return const RecoveryDecision(action: 'skip', reason: 'outOfWindow');
@@ -248,10 +271,18 @@ class RecoveryReconciler {
   ///
   /// ⚠️ 构造时把自己接成 Commander 的**消歧恢复钩子**（PRO-AC-70：用户消歧
   ///   后基础点已过的既有周期，由本对账器按窗口口径重评——窗内迟发/超窗跳过）。
-  RecoveryReconciler({required TodoAlarmDeps deps, TodoPublishGate? gate})
-      : _deps = deps,
-        _gate = gate ?? TodoPublishGate(deps),
-        _commander = ReminderCommander(deps) {
+  ///
+  /// [switchReader] = 「待办到期提醒」总开关读取口（批 10 · AD-030）。
+  ///   null → 生产口径 [readTodoReminderSwitch]；单测注入固定值
+  ///   （补投分支是本对账器唯一直接投递的面，故需单独的读取口）。
+  RecoveryReconciler({
+    required TodoAlarmDeps deps,
+    TodoPublishGate? gate,
+    Future<bool> Function()? switchReader,
+  }) : _deps = deps,
+       _gate = gate ?? TodoPublishGate(deps),
+       _switchReader = switchReader ?? readTodoReminderSwitch,
+       _commander = ReminderCommander(deps) {
     _commander.recoveryHook = (String todoId) {
       unawaited(_hookReconcile(todoId));
     };
@@ -269,6 +300,7 @@ class RecoveryReconciler {
   final TodoAlarmDeps _deps;
   final TodoPublishGate _gate;
   final ReminderCommander _commander;
+  final Future<bool> Function() _switchReader;
 
   /// 本进程已补投过的周期（`todoId|revision`；「同周期投递重试一次」收敛位）。
   final Set<String> _republishAttempted = <String>{};
@@ -290,14 +322,17 @@ class RecoveryReconciler {
     final resolvedSource = kReconcileSources.contains(source) ? source : 'scan';
     final read = await _store.loadState();
     if (TodoStore.isReadError(read.state)) {
-      return ReconcileReport(source: resolvedSource, entries: <ReconcileEntry>[
-        ReconcileEntry(
-          todoId: todoId ?? '*',
-          source: resolvedSource,
-          action: 'noop',
-          reason: 'readFailed',
-        ),
-      ]);
+      return ReconcileReport(
+        source: resolvedSource,
+        entries: <ReconcileEntry>[
+          ReconcileEntry(
+            todoId: todoId ?? '*',
+            source: resolvedSource,
+            action: 'noop',
+            reason: 'readFailed',
+          ),
+        ],
+      );
     }
     final entries = <ReconcileEntry>[];
     for (final task in read.tasks) {
@@ -310,12 +345,14 @@ class RecoveryReconciler {
     if (todoId != null && entries.isEmpty) {
       // 目标已不存在（已删除）→ B 类：撤残留桥，不产生任何发布。
       await _deps.bridge.cancel(todoId);
-      entries.add(ReconcileEntry(
-        todoId: todoId,
-        source: resolvedSource,
-        action: 'noop',
-        reason: 'inactive',
-      ));
+      entries.add(
+        ReconcileEntry(
+          todoId: todoId,
+          source: resolvedSource,
+          action: 'noop',
+          reason: 'inactive',
+        ),
+      );
     }
     return ReconcileReport(source: resolvedSource, entries: entries);
   }
@@ -336,17 +373,18 @@ class RecoveryReconciler {
     );
     final ledger = ledgerOf(task);
     final revision = todoNormalizeDeadlineRevision(task['deadlineRevision']);
-    final decision = decideRecovery(RecoveryFacts(
-      taskExists: true,
-      done: task['done'] == true,
-      reminderConfigured: task['reminder'] != null,
-      plan: plan,
-      ledgerState: ledger?['state'] as String?,
-      ledgerPublishState: ledger?['publishState'] as String?,
-      nowMs: nowMs,
-      retryAttempted:
-          _republishAttempted.contains('$todoId|$revision'),
-    ));
+    final decision = decideRecovery(
+      RecoveryFacts(
+        taskExists: true,
+        done: task['done'] == true,
+        reminderConfigured: task['reminder'] != null,
+        plan: plan,
+        ledgerState: ledger?['state'] as String?,
+        ledgerPublishState: ledger?['publishState'] as String?,
+        nowMs: nowMs,
+        retryAttempted: _republishAttempted.contains('$todoId|$revision'),
+      ),
+    );
     switch (decision.action) {
       case 'noop':
         // B 类 / 终局：尽力撤残留 alarm，不产生任何发布。
@@ -354,9 +392,12 @@ class RecoveryReconciler {
         break;
       case 'rearm':
       case 'defer':
-        // 计划点仍未来 / DND 挂起 → 重排（generation+1）并重排桥
-        // （boot 清掉了 PendingIntent；exact 恢复 → 重新按授权态选 exact）。
-        await _commander.syncTask(task);
+        // 计划点仍未来 / DND 挂起 → 重排（generation+1）并重排桥。
+        // ⚠️ **C07-1**：boot / 强停后系统清掉全部 PendingIntent，「账同态」
+        //   不代表桥在位 → forceRearmBridge = true（sameTarget 短路时也强制
+        //   重发一次 bridge.schedule，同 id 幂等覆盖；exact 恢复 → 重新按
+        //   授权态选 exact）。
+        await _commander.syncTask(task, forceRearmBridge: true);
         break;
       case 'suspend':
         // 仅该条挂起（U22）：撤无效桥 + 账态挂起，保留原数据不消费。
@@ -370,40 +411,82 @@ class RecoveryReconciler {
       case 'unplan':
         await _deps.bridge.cancel(todoId);
         await mutateTaskLedger(_store, todoId, (current) {
-          return mergeLedgerPatch(current, <String, dynamic>{'state': 'unplanned'});
+          return mergeLedgerPatch(current, <String, dynamic>{
+            'state': 'unplanned',
+          });
         });
         break;
       case 'skip':
         await _deps.bridge.cancel(todoId);
         await mutateTaskLedger(_store, todoId, (current) {
-          return mergeLedgerPatch(current, <String, dynamic>{'state': 'skipped'});
+          return mergeLedgerPatch(current, <String, dynamic>{
+            'state': 'skipped',
+          });
         });
         break;
       case 'latePublish':
         // 受控迟发评估：交发布门**全门**评估（§3.4；PRO-AC-44/50——
         // 无固定小时宽限；门内仍会再过 DND / 消费 / 版本关）。
-        await _gate.handleCallback(TodoAlarmPayload(
-          source: 'alarm',
-          todoId: todoId,
-          deadlineRevision: revision,
-          generation: ledgerGenerationOf(ledger),
-        ));
+        await _gate.handleCallback(
+          TodoAlarmPayload(
+            source: 'alarm',
+            todoId: todoId,
+            deadlineRevision: revision,
+            generation: ledgerGenerationOf(ledger),
+          ),
+        );
         break;
       case 'republish':
+        // ⚠️ **批 10 · AD-030 · S10-6**：「待办到期提醒」总开关**关** → 补投
+        //   也不投（本分支直接调发布口、不过发布门，是唯一绕过门的投递面）。
+        //   不投、不改账（保持 consumed + publishFailed）→ 候下次开启。
+        //   ⚠️ **不登记本次尝试**（`_republishAttempted` 在守卫之后才记）——
+        //   否则「关开关期间的一次扫描」会把同周期唯一的投递重试额度烧掉，
+        //   重新开启后再也补不上（违背「候下次开启」的语义）。
+        if (!await _switchReader()) break;
         // 同周期投递重试一次（补投 ≠ 第二次消费；§3.5 / PRO-AC-29/30）。
         _republishAttempted.add('$todoId|$revision');
         final allowed = await _deps.publisher.canNotify();
         if (!allowed) break; // 仍受阻 → 保留资格，不认领不重试计数回滚（如实可查）。
-        final ok = await _deps.publisher.publish(TodoReminderPublishRequest(
-          todoId: todoId,
-          deadlineRevision: revision,
-          generation: ledgerGenerationOf(ledger),
-          title: task['title'] is String ? task['title']! as String : '',
-        ));
+        // ⚠️ **B04-2 补投也过免打扰门**（发布门第 6 关同款；U10/U18「所有落
+        //   窗提醒挂起至随后 08:05，不能绕过免打扰」）：落窗 → **保持
+        //   consumed+publishFailed 不改账**，并排一条窗尾顺延 alarm（scan 源
+        //   载荷 → 届时走本对账器重评：窗内再补投 / 超窗如实 skipped——
+        //   AD-018「顺延后仍受截止约束」）。顺延目标不可用 → 不排不投
+        //   （不猜假目标；周期扫描兜底会再评）。
+        if (isWithinDndAt(atMs: nowMs, settings: settings, zone: _deps.zone)) {
+          final target = dndDeferralTargetAt(
+            atMs: nowMs,
+            settings: settings,
+            zone: _deps.zone,
+          );
+          if (target != null && target > nowMs) {
+            await _deps.bridge.schedule(
+              TodoAlarmPayload(
+                source: 'scan',
+                todoId: todoId,
+                deadlineRevision: revision,
+                generation: ledgerGenerationOf(ledger),
+              ),
+              target,
+            );
+          }
+          break;
+        }
+        final ok = await _deps.publisher.publish(
+          TodoReminderPublishRequest(
+            todoId: todoId,
+            deadlineRevision: revision,
+            generation: ledgerGenerationOf(ledger),
+            title: task['title'] is String ? task['title']! as String : '',
+          ),
+        );
         if (ok) {
           await mutateTaskLedger(_store, todoId, (current) {
             if (current == null) return current;
-            return mergeLedgerPatch(current, <String, dynamic>{'publishState': 'ok'});
+            return mergeLedgerPatch(current, <String, dynamic>{
+              'publishState': 'ok',
+            });
           });
         }
         break;
@@ -411,9 +494,11 @@ class RecoveryReconciler {
         break;
     }
     assert(() {
-      debugPrint('[reminder-reconcile] $todoId src=$source '
-          '${decision.action} ${decision.reason ?? ''} '
-          'plan=${plan.state} ledger=${ledger?['state']} ');
+      debugPrint(
+        '[reminder-reconcile] $todoId src=$source '
+        '${decision.action} ${decision.reason ?? ''} '
+        'plan=${plan.state} ledger=${ledger?['state']} ',
+      );
       return true;
     }());
     return ReconcileEntry(

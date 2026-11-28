@@ -111,19 +111,25 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(gateway),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
-          settingsPrefsProvider.overrideWith((ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (ref) async => MemorySettingsPrefs(),
+          ),
         ],
       );
       addTearDown(container.dispose);
 
       final services = container.read(toolServicesProvider);
-      await services.expiry.add(ExpiryRecord(
-        id: 'E1',
-        name: '牛奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: _dateOf(DateTime.now().add(const Duration(days: 3))),
-      ));
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: _dateOf(
+            DateTime.now().add(const Duration(days: 3)),
+          ),
+        ),
+      );
 
       await container.read(chatControllerProvider.notifier).runReminderScan();
       await settle();
@@ -143,7 +149,9 @@ void main() {
     });
 
     test('拒权 → **不投递** + 对话里出现补报条目（不谎称已通知）', () async {
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.denied);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.denied,
+      );
       final session = await _buildSession();
       final container = ProviderContainer(
         overrides: [
@@ -152,19 +160,25 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(gateway),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
-          settingsPrefsProvider.overrideWith((ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (ref) async => MemorySettingsPrefs(),
+          ),
         ],
       );
       addTearDown(container.dispose);
 
       final services = container.read(toolServicesProvider);
-      await services.expiry.add(ExpiryRecord(
-        id: 'E1',
-        name: '牛奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: _dateOf(DateTime.now().add(const Duration(days: 3))),
-      ));
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'E1',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: _dateOf(
+            DateTime.now().add(const Duration(days: 3)),
+          ),
+        ),
+      );
 
       await container.read(chatControllerProvider.notifier).runReminderScan();
       await settle();
@@ -204,19 +218,25 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
-          settingsPrefsProvider.overrideWith((ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (ref) async => MemorySettingsPrefs(),
+          ),
         ],
       );
       addTearDown(container.dispose);
 
       final services = container.read(toolServicesProvider);
-      await services.expiry.add(ExpiryRecord(
-        id: 'E9',
-        name: '酸奶',
-        categoryId: 'c_food',
-        categoryName: '食品',
-        directExpiryDate: _dateOf(DateTime.now().add(const Duration(days: 2))),
-      ));
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'E9',
+          name: '酸奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: _dateOf(
+            DateTime.now().add(const Duration(days: 2)),
+          ),
+        ),
+      );
 
       final payload = AlertPayloadCodec.encode(
         const AlertPayload(
@@ -227,7 +247,9 @@ void main() {
           bucket: AlertBucket.three,
         ),
       );
-      await container.read(chatControllerProvider.notifier).handleNotificationPayload(payload);
+      await container
+          .read(chatControllerProvider.notifier)
+          .handleNotificationPayload(payload);
       await settle();
 
       final state = container.read(chatControllerProvider);
@@ -237,11 +259,7 @@ void main() {
           .firstWhere((CardPayload item) => item.module == CardModule.expiry);
       expect(card.summary, '酸奶', reason: '落点卡呈现该物品');
       final remain = card.fields.firstWhere((CardField f) => f.label == '剩余');
-      expect(
-        remain.value,
-        contains('2 天'),
-        reason: '落点卡**剩余天数值**断言（测试审 P3-4）',
-      );
+      expect(remain.value, contains('2 天'), reason: '落点卡**剩余天数值**断言（测试审 P3-4）');
       final focus = container.read(alertFocusProvider);
       expect(focus, isNotNull, reason: '落点后聚焦到该条目');
       expect(state.entries.any((ChatEntry e) => e.id == focus), isTrue);
@@ -256,7 +274,9 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
-          settingsPrefsProvider.overrideWith((ref) async => MemorySettingsPrefs()),
+          settingsPrefsProvider.overrideWith(
+            (ref) async => MemorySettingsPrefs(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -292,7 +312,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container.read(chatControllerProvider.notifier).deliverBriefingIfNeeded();
+      await container
+          .read(chatControllerProvider.notifier)
+          .deliverBriefingIfNeeded();
       await settle();
 
       final state = container.read(chatControllerProvider);
@@ -307,7 +329,8 @@ void main() {
       expect(
         card.pageHint,
         contains('整理'),
-        reason: '引导句**同时走 pageHint 通道**（卡片条目只画卡片、不画气泡文本 → '
+        reason:
+            '引导句**同时走 pageHint 通道**（卡片条目只画卡片、不画气泡文本 → '
             '只写 entry.text 的话**设备上不可见** · D-B6-05；渲染级断言见 '
             'test/chat/briefing_render_test.dart）',
       );
@@ -371,7 +394,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container.read(chatControllerProvider.notifier).deliverBriefingIfNeeded();
+      await container
+          .read(chatControllerProvider.notifier)
+          .deliverBriefingIfNeeded();
       await settle();
 
       final count = container
@@ -429,12 +454,16 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container.read(chatControllerProvider.notifier).deliverBriefingIfNeeded();
+      await container
+          .read(chatControllerProvider.notifier)
+          .deliverBriefingIfNeeded();
       await settle();
 
       final state = container.read(chatControllerProvider);
       expect(
-        state.entries.where((ChatEntry e) => e.card?.module == CardModule.briefing).isEmpty,
+        state.entries
+            .where((ChatEntry e) => e.card?.module == CardModule.briefing)
+            .isEmpty,
         isTrue,
         reason: '开关关 → 整段跳过',
       );

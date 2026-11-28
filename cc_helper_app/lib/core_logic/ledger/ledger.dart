@@ -176,7 +176,9 @@ bool ledgerIsCategory(Object? id, [String? type]) {
     return ledgerCategories.any((Map<String, String> c) => c['id'] == s);
   }
   final t = type == ledgerTypeIncome ? ledgerTypeIncome : ledgerTypeExpense;
-  return ledgerCategories.any((Map<String, String> c) => c['id'] == s && c['type'] == t);
+  return ledgerCategories.any(
+    (Map<String, String> c) => c['id'] == s && c['type'] == t,
+  );
 }
 
 /// 该收支类型的兜底分类。
@@ -271,9 +273,14 @@ int? ledgerToIntFen(Object? v) {
 }
 
 /// 校验一条账目的入参。
-Map<String, dynamic> ledgerValidateEntry(Map<String, dynamic>? p, String? todayIso) {
+Map<String, dynamic> ledgerValidateEntry(
+  Map<String, dynamic>? p,
+  String? todayIso,
+) {
   final o = p ?? <String, dynamic>{};
-  final type = o['type'] == ledgerTypeIncome ? ledgerTypeIncome : ledgerTypeExpense;
+  final type = o['type'] == ledgerTypeIncome
+      ? ledgerTypeIncome
+      : ledgerTypeExpense;
   final fen = ledgerToIntFen(o['amountFen']);
   if (fen == null || fen < ledgerMinFen || fen > ledgerMaxFen) {
     return <String, dynamic>{'ok': false, 'err': ledgerErr['amountRange']};
@@ -286,7 +293,9 @@ Map<String, dynamic> ledgerValidateEntry(Map<String, dynamic>? p, String? todayI
     return <String, dynamic>{'ok': false, 'err': ledgerErr['noteTooLong']};
   }
   final cat = o['categoryId'];
-  if (cat != null && cat.toString() != '' && !ledgerIsCategory(cat.toString(), type)) {
+  if (cat != null &&
+      cat.toString() != '' &&
+      !ledgerIsCategory(cat.toString(), type)) {
     return <String, dynamic>{'ok': false, 'err': ledgerErr['categoryInvalid']};
   }
   return <String, dynamic>{'ok': true};
@@ -339,7 +348,9 @@ bool ledgerIsValidSummaryEntry(Object? entry) {
 /// 构造一条账目（**入参不合法 → 返回 null**，不落脏账目）。
 Map<String, dynamic>? ledgerMakeEntry(Map<String, dynamic>? p) {
   final o = p ?? <String, dynamic>{};
-  final type = o['type'] == ledgerTypeIncome ? ledgerTypeIncome : ledgerTypeExpense;
+  final type = o['type'] == ledgerTypeIncome
+      ? ledgerTypeIncome
+      : ledgerTypeExpense;
   final fen = ledgerToIntFen(o['amountFen']);
   if (fen == null || fen < ledgerMinFen || fen > ledgerMaxFen) return null;
   final date = o['date'] == null ? '' : o['date'].toString();
@@ -348,12 +359,17 @@ Map<String, dynamic>? ledgerMakeEntry(Map<String, dynamic>? p) {
   if (note.length > ledgerNoteMax) return null;
   final cat = ledgerNormalizeCategory(o['categoryId'], type);
   final sourceRaw = o['source'];
-  final source = (sourceRaw == ledgerSourceVoice || sourceRaw == ledgerSourceImage)
+  final source =
+      (sourceRaw == ledgerSourceVoice || sourceRaw == ledgerSourceImage)
       ? sourceRaw.toString()
       : ledgerSourceManual;
   final nowRaw = o['now'];
-  final nowNum = nowRaw == null ? coreNow().millisecondsSinceEpoch : coreJsNumber(nowRaw);
-  final createdAt = nowNum.isFinite ? nowNum.toInt() : coreNow().millisecondsSinceEpoch;
+  final nowNum = nowRaw == null
+      ? coreNow().millisecondsSinceEpoch
+      : coreJsNumber(nowRaw);
+  final createdAt = nowNum.isFinite
+      ? nowNum.toInt()
+      : coreNow().millisecondsSinceEpoch;
   final idRaw = o['id'];
   final id = (idRaw != null && idRaw.toString() != '')
       ? idRaw.toString()
@@ -388,7 +404,9 @@ Map<String, dynamic> ledgerEditEntry(
   out['type'] = type;
   if (p['amountFen'] != null) {
     final fen = ledgerToIntFen(p['amountFen']);
-    if (fen != null && fen >= ledgerMinFen && fen <= ledgerMaxFen) out['amountFen'] = fen;
+    if (fen != null && fen >= ledgerMinFen && fen <= ledgerMaxFen) {
+      out['amountFen'] = fen;
+    }
   }
   if (p['categoryId'] != null) {
     out['categoryId'] = ledgerNormalizeCategory(p['categoryId'], type)['id'];
@@ -424,7 +442,7 @@ List<Map<String, dynamic>> ledgerEntryListOrder(Object? entries) {
   list.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
     final da = (a['date'] ?? '').toString();
     final db = (b['date'] ?? '').toString();
-    if (da != db) return da.compareTo(db) < 0 ? 1 : -1;   // 日期降序
+    if (da != db) return da.compareTo(db) < 0 ? 1 : -1; // 日期降序
     final ta = coreJsNumber(a['createdAt'] ?? 0);
     final tb = coreJsNumber(b['createdAt'] ?? 0);
     if (ta != tb) return tb.compareTo(ta);
@@ -437,7 +455,10 @@ List<Map<String, dynamic>> ledgerEntryListOrder(Object? entries) {
 }
 
 /// 按日期分组（**分组顺序 = 日期倒序**）。
-List<Map<String, dynamic>> ledgerGroupByDate(Object? entries, String? todayIso) {
+List<Map<String, dynamic>> ledgerGroupByDate(
+  Object? entries,
+  String? todayIso,
+) {
   final byDate = <String, List<Map<String, dynamic>>>{};
   for (final e in _asEntries(entries)) {
     final d = (e['date'] ?? '').toString();
@@ -450,7 +471,8 @@ List<Map<String, dynamic>> ledgerGroupByDate(Object? entries, String? todayIso) 
     if (d != null) yesterday = coreToIso(coreAddDays(d, -1));
   }
   final thisYear = today.isEmpty ? '' : today.substring(0, 4);
-  final dates = byDate.keys.toList()..sort((String a, String b) => b.compareTo(a));
+  final dates = byDate.keys.toList()
+    ..sort((String a, String b) => b.compareTo(a));
   return dates.map((String date) {
     final items = ledgerEntryListOrder(byDate[date]);
     var expenseFen = 0;
@@ -514,7 +536,10 @@ Map<String, dynamic> ledgerDaySummary(Object? entries, Object? dateIso) {
     return <String, dynamic>{'expenseFen': 0, 'incomeFen': 0, 'count': 0};
   }
   final list = _asEntries(entries)
-      .where((Map<String, dynamic> e) => (e['date'] ?? '').toString().substring(0, 10) == d)
+      .where(
+        (Map<String, dynamic> e) =>
+            (e['date'] ?? '').toString().substring(0, 10) == d,
+      )
       .toList();
   var expenseFen = 0;
   var incomeFen = 0;
@@ -540,9 +565,10 @@ List<Map<String, dynamic>> ledgerCategoryShare(
   String? type,
 }) {
   final t = type == ledgerTypeIncome ? ledgerTypeIncome : ledgerTypeExpense;
-  final list = ledgerMonthEntries(entries, mKey)
-      .where((Map<String, dynamic> e) => e['type'] == t)
-      .toList();
+  final list = ledgerMonthEntries(
+    entries,
+    mKey,
+  ).where((Map<String, dynamic> e) => e['type'] == t).toList();
   final byCat = <String, Map<String, dynamic>>{};
   for (final e in list) {
     final id = (e['categoryId'] ?? '').toString();
@@ -550,7 +576,8 @@ List<Map<String, dynamic>> ledgerCategoryShare(
       id,
       () => <String, dynamic>{'categoryId': id, 'amountFen': 0, 'count': 0},
     );
-    row['amountFen'] = (row['amountFen'] as int) + coreJsNumber(e['amountFen']).toInt();
+    row['amountFen'] =
+        (row['amountFen'] as int) + coreJsNumber(e['amountFen']).toInt();
     row['count'] = (row['count'] as int) + 1;
   }
   final rows = byCat.values.toList();
@@ -567,7 +594,10 @@ List<Map<String, dynamic>> ledgerCategoryShare(
   if (total == 0) return <Map<String, dynamic>>[];
   // 百分比：整数「十分位」→ 尾差由最大项吸收 → 合计恰好 100.0。
   final tenths = rows
-      .map((Map<String, dynamic> r) => coreJsRound((r['amountFen'] as int) * 1000 / total))
+      .map(
+        (Map<String, dynamic> r) =>
+            coreJsRound((r['amountFen'] as int) * 1000 / total),
+      )
       .toList();
   var sum = 0;
   for (final t2 in tenths) {
@@ -575,7 +605,9 @@ List<Map<String, dynamic>> ledgerCategoryShare(
   }
   var maxIdx = 0;
   for (var i = 1; i < rows.length; i++) {
-    if ((rows[i]['amountFen'] as int) > (rows[maxIdx]['amountFen'] as int)) maxIdx = i;
+    if ((rows[i]['amountFen'] as int) > (rows[maxIdx]['amountFen'] as int)) {
+      maxIdx = i;
+    }
   }
   tenths[maxIdx] = tenths[maxIdx] + (1000 - sum);
   for (var i = 0; i < rows.length; i++) {
@@ -604,10 +636,17 @@ Map<String, dynamic> ledgerMergeCategoryShare(Object? shares) {
     'kind': 'merged',
   };
   for (final r in rest) {
-    merged['amountFen'] = (merged['amountFen'] as int) + coreJsNumber(r['amountFen']).toInt();
-    merged['count'] = (merged['count'] as int) + coreJsNumber(r['count']).toInt();
+    merged['amountFen'] =
+        (merged['amountFen'] as int) + coreJsNumber(r['amountFen']).toInt();
+    merged['count'] =
+        (merged['count'] as int) + coreJsNumber(r['count']).toInt();
     merged['percent'] =
-        coreJsRound(((merged['percent'] as double) + coreJsNumber(r['percent']).toDouble()) * 10) / 10;
+        coreJsRound(
+          ((merged['percent'] as double) +
+                  coreJsNumber(r['percent']).toDouble()) *
+              10,
+        ) /
+        10;
     final id = (r['categoryId'] ?? '').toString();
     (merged['names'] as List).add(id);
     (merged['categoryIds'] as List).add(id);
@@ -616,10 +655,18 @@ Map<String, dynamic> ledgerMergeCategoryShare(Object? shares) {
 }
 
 /// 近 6 个月趋势（**含当前月**，按时间升序；无数据月 = 0）。
-List<Map<String, dynamic>> ledgerTrendMonths(Object? entries, String? todayIso) {
+List<Map<String, dynamic>> ledgerTrendMonths(
+  Object? entries,
+  String? todayIso,
+) {
   final today = todayIso ?? '';
-  if (today.isEmpty || !ledgerIsRealDate(today)) return <Map<String, dynamic>>[];
-  final cur = int.parse(today.substring(0, 4)) * 12 + int.parse(today.substring(5, 7)) - 1;
+  if (today.isEmpty || !ledgerIsRealDate(today)) {
+    return <Map<String, dynamic>>[];
+  }
+  final cur =
+      int.parse(today.substring(0, 4)) * 12 +
+      int.parse(today.substring(5, 7)) -
+      1;
   final list = entries is List ? entries.cast<dynamic>() : <dynamic>[];
   final out = <Map<String, dynamic>>[];
   for (var i = ledgerTrendMonthCount - 1; i >= 0; i--) {
@@ -652,7 +699,9 @@ List<Map<String, dynamic>> ledgerTrendMonths(Object? entries, String? todayIso) 
 String ledgerClassifyPickFail(Object? err) {
   final raw = (err is Map) ? err['errMsg'] : null;
   final msg = raw is String ? raw.toLowerCase() : '';
-  if (msg.isEmpty || RegExp(r'cancel').hasMatch(msg)) return ledgerPickFailCancel;
+  if (msg.isEmpty || RegExp(r'cancel').hasMatch(msg)) {
+    return ledgerPickFailCancel;
+  }
   if (RegExp(r'auth|permission|privacy|deny|denied|scope').hasMatch(msg)) {
     return ledgerPickFailDenied;
   }

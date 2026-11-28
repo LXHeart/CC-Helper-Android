@@ -18,7 +18,9 @@
 import 'package:cc_helper_app/agent/commands/notes_commands.dart';
 import 'package:cc_helper_app/agent/tools/notes_tools.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
+
 import '../support/fake_raw_store.dart';
+
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,8 +40,11 @@ void main() {
 
     final over = await commands.add(body: '${'内' * 4998}\n\n内');
     expect(over.reason, errNoteBodyTooLong);
-    expect(store.has('shelf-life-manager-v1_notes'), isTrue,
-        reason: '第一条已落库；第二条拒绝不影响既有数据');
+    expect(
+      store.has('shelf-life-manager-v1_notes'),
+      isTrue,
+      reason: '第一条已落库；第二条拒绝不影响既有数据',
+    );
   });
 
   test('【候选层 NOTE-AC-16】派生首行超 50 码点不被当非法显式标题（原文完整）', () async {
@@ -49,7 +54,8 @@ void main() {
     final body = '${'首' * 60}\n后续正文';
     final outcome = await commands.add(title: null, body: body);
     expect(outcome.ok, isTrue, reason: '派生首行不套显式标题 50 字规则');
-    final note = (outcome.data! as Map<String, dynamic>)['note'] as Map<String, dynamic>;
+    final note =
+        (outcome.data! as Map<String, dynamic>)['note'] as Map<String, dynamic>;
     expect(note['title'], isNull, reason: '派生标题不落库');
     expect(note['body'], body, reason: '原文完整（不偷裁）');
 
@@ -67,7 +73,8 @@ void main() {
     final store = FakeRawStore();
     final commands = _commands(store);
     final empty = await commands.add(title: '', body: '正文');
-    final emptyNote = (empty.data! as Map<String, dynamic>)['note'] as Map<String, dynamic>;
+    final emptyNote =
+        (empty.data! as Map<String, dynamic>)['note'] as Map<String, dynamic>;
     expect(emptyNote['title'], isNull, reason: '空串标题 = 派生路径');
 
     final exact = await commands.add(title: '标' * 50, body: '正文');

@@ -90,14 +90,14 @@ class WidgetProjectionTheme {
 
   /// 序列化（**白名单**：只有这七个键）。
   Map<String, Object?> toMap() => <String, Object?>{
-        'isDark': isDark,
-        'surface': surface,
-        'text': text,
-        'textSub': textSub,
-        'line': line,
-        'danger': danger,
-        'ok': ok,
-      };
+    'isDark': isDark,
+    'surface': surface,
+    'text': text,
+    'textSub': textSub,
+    'line': line,
+    'danger': danger,
+    'ok': ok,
+  };
 
   /// 反序列化（缺键 → null，调用方决定兜底）。
   static WidgetProjectionTheme? fromMap(Object? raw) {
@@ -142,12 +142,12 @@ class TodoProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'status': status,
-        'overdue': overdue,
-        'today': today,
-        'openTotal': openTotal,
-        'rows': <Object?>[for (final row in rows) row.toMap()],
-      };
+    'status': status,
+    'overdue': overdue,
+    'today': today,
+    'openTotal': openTotal,
+    'rows': <Object?>[for (final row in rows) row.toMap()],
+  };
 }
 
 /// 待办标题行（**只有标题与日期派生**，无备注 / 提醒配置等）。
@@ -174,11 +174,11 @@ class TodoRowProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'id': id,
-        'title': title,
-        'overdue': overdue,
-        'dueDate': dueDate,
-      };
+    'id': id,
+    'title': title,
+    'overdue': overdue,
+    'dueDate': dueDate,
+  };
 }
 
 /// 物品域投影（最近到期的管理中物品：名称 + 剩余天数；已过期在前、到期日升序）。
@@ -201,10 +201,10 @@ class ItemsProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'status': status,
-        'total': total,
-        'rows': <Object?>[for (final row in rows) row.toMap()],
-      };
+    'status': status,
+    'total': total,
+    'rows': <Object?>[for (final row in rows) row.toMap()],
+  };
 }
 
 /// 物品行（`days` < 0 = 已过期；**不伪造到期日**——日期无效的物品不进投影）。
@@ -231,11 +231,11 @@ class ItemRowProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'id': id,
-        'name': name,
-        'dateKey': dateKey,
-        'days': days,
-      };
+    'id': id,
+    'name': name,
+    'dateKey': dateKey,
+    'days': days,
+  };
 }
 
 /// 笔记域投影（最近更新的**派生标题**；**正文永不进投影**）。
@@ -258,10 +258,10 @@ class NotesProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'status': status,
-        'total': total,
-        'rows': <Object?>[for (final row in rows) row.toMap()],
-      };
+    'status': status,
+    'total': total,
+    'rows': <Object?>[for (final row in rows) row.toMap()],
+  };
 }
 
 /// 笔记行（标题 = 显式标题或正文首行派生；**无正文字段**——结构白名单）。
@@ -284,10 +284,10 @@ class NoteRowProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'id': id,
-        'title': title,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'title': title,
+    'updatedAt': updatedAt,
+  };
 }
 
 /// 习惯域投影（今日状态 + 当前连续天数；与习惯模块同一 streak 算法）。
@@ -314,11 +314,11 @@ class HabitsProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'status': status,
-        'total': total,
-        'dateKey': dateKey,
-        'rows': <Object?>[for (final row in rows) row.toMap()],
-      };
+    'status': status,
+    'total': total,
+    'dateKey': dateKey,
+    'rows': <Object?>[for (final row in rows) row.toMap()],
+  };
 }
 
 /// 习惯行（布尔 + 连续数；**不是桌面打卡按钮**，只读文字 / 图形）。
@@ -345,11 +345,11 @@ class HabitRowProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'id': id,
-        'name': name,
-        'doneToday': doneToday,
-        'streak': streak,
-      };
+    'id': id,
+    'name': name,
+    'doneToday': doneToday,
+    'streak': streak,
+  };
 }
 
 /// 记账域投影（**设备当前本月支出** 1 组；沿 F-05 不混收入、不变成今日收支）。
@@ -373,10 +373,10 @@ class LedgerProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'status': status,
-        'monthKey': monthKey,
-        'expenseFen': expenseFen,
-      };
+    'status': status,
+    'monthKey': monthKey,
+    'expenseFen': expenseFen,
+  };
 }
 
 /// 体重域投影（最新值及真实变化；只有 1 条不造变化，无红绿好坏）。
@@ -411,13 +411,13 @@ class WeightProjection {
 
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
-        'status': status,
-        'latestDisplay': latestDisplay,
-        'unit': unit,
-        'latestDateKey': latestDateKey,
-        'hasDelta': hasDelta,
-        'deltaDisplay': deltaDisplay,
-      };
+    'status': status,
+    'latestDisplay': latestDisplay,
+    'unit': unit,
+    'latestDateKey': latestDateKey,
+    'hasDelta': hasDelta,
+    'deltaDisplay': deltaDisplay,
+  };
 }
 
 /// 六域投影根（**一个投影文件整体原子写**，§5.3 单文件单次提交）。
@@ -487,32 +487,32 @@ class WidgetProjection {
   /// ⚠️ 原生**只信这一张表**渲染空 / 错态，不自行从 rows 推断（防止
   ///   「读失败但残留 rows」这类中间态被画成假空）。
   Map<String, String> get errors => <String, String>{
-        'todo': todo.status,
-        'items': items.status,
-        'notes': notes.status,
-        'habits': habits.status,
-        'ledger': ledger.status,
-        'weight': weight.status,
-      };
+    'todo': todo.status,
+    'items': items.status,
+    'notes': notes.status,
+    'habits': habits.status,
+    'ledger': ledger.status,
+    'weight': weight.status,
+  };
 
   /// 序列化（**字段白名单**——这里没有的键就不会出现在文件里）。
   Map<String, Object?> toMap() => <String, Object?>{
-        'schemaVersion': schemaVersion,
-        'revision': revision,
-        'computedAt': computedAt,
-        'computedAtMillis': computedAtMillis,
-        'dateKey': dateKey,
-        'monthKey': monthKey,
-        'zone': zone,
-        'theme': theme.toMap(),
-        'todo': todo.toMap(),
-        'items': items.toMap(),
-        'notes': notes.toMap(),
-        'habits': habits.toMap(),
-        'ledger': ledger.toMap(),
-        'weight': weight.toMap(),
-        'errors': errors,
-      };
+    'schemaVersion': schemaVersion,
+    'revision': revision,
+    'computedAt': computedAt,
+    'computedAtMillis': computedAtMillis,
+    'dateKey': dateKey,
+    'monthKey': monthKey,
+    'zone': zone,
+    'theme': theme.toMap(),
+    'todo': todo.toMap(),
+    'items': items.toMap(),
+    'notes': notes.toMap(),
+    'habits': habits.toMap(),
+    'ledger': ledger.toMap(),
+    'weight': weight.toMap(),
+    'errors': errors,
+  };
 
   /// 编码为 JSON 文本（原生侧持久化 + 渲染的**唯一载荷**）。
   String encode() => jsonEncode(toMap());

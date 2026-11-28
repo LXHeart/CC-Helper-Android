@@ -25,9 +25,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/commands/todo_commands.dart' show kTodoNewTaskDefaultReminder;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
+import '../core_logic/core/core.dart' show coreNow;
+import '../core_logic/expiry/expiry_guard.dart' as expiry_fn;
 import '../core_logic/weight/weight.dart' as weight_fn;
+import '../notify/reminder_planner.dart'
+    show ReminderConfigSpec, ReminderTaskSpec;
+import '../notify/reminder_preview.dart';
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showSettingsDate, showSettingsTime;
 import '../storage/envelope.dart' show Habit, Note;
@@ -48,7 +54,14 @@ class ModuleFormPage extends ConsumerStatefulWidget {
   /// 构造表单页。
   ///
   /// [id] = null 表示新增；非空表示编辑该条。
-  const ModuleFormPage({super.key, required this.module, this.id});
+  /// [previewInputsLoader] = 提醒预览的输入装载器（**仅测试注入**；生产 =
+  ///   [loadReminderPreviewInputs]，与发布门同一读取路径）。
+  const ModuleFormPage({
+    super.key,
+    required this.module,
+    this.id,
+    this.previewInputsLoader,
+  });
 
   /// 所属模块。
   final DataCenterModule module;
@@ -56,12 +69,20 @@ class ModuleFormPage extends ConsumerStatefulWidget {
   /// 编辑目标的业务 id（新增时为 null）。
   final String? id;
 
+  /// 预览输入装载器（null = 生产实现）。
+  ///
+  /// ⚠️ 组件测试环境没有平台通道（设备时区）与偏好后端 → 不注入就只能靠
+  ///   隐式降级，预览会**静默消失**（用户/测试都看不到）。注入点让「同源数字」
+  ///   可被确定性断言（与 [ModuleDetailPage.journalFactory] 同一先例）。
+  final Future<ReminderPreviewInputs> Function()? previewInputsLoader;
+
   @override
   ConsumerState<ModuleFormPage> createState() => _ModuleFormPageState();
 }
 
 class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
-  final Map<String, TextEditingController> _text = <String, TextEditingController>{};
+  final Map<String, TextEditingController> _text =
+      <String, TextEditingController>{};
   final Map<String, String?> _choice = <String, String?>{};
 
   /// 初始快照（脏稿判定基准；进入时记录一次）。
@@ -70,10 +91,34 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   bool _busy = false;
   String? _errorText;
+
+  /// 编辑载入是否失败（批 10 · C08-3：失败 → 如实失败态，**不渲染空表单
+  /// 和保存条**；返回不弹脏稿保护框 —— 一个字段都没动过）。
+  bool _loadFailed = false;
   bool _loaded = false;
+
+  /// 体重编辑的**同源单位**（批 10 · B02-2 / C08-1）。
+  ///
+  /// ⚠️ 三处（标签 / 回填 / 保存）必须取**同一个单位**：编辑模式 = 被编辑
+  ///   记录的录入单位（weight PRD B1.7「编辑既有记录时表单单位取该记录自身
+  ///   存储单位」），仅新增时用设置显示单位。否则「按记录单位回填、按显示
+  ///   单位保存」会把旧记录数值静默换算错（kg↔斤差 2 倍）。
+  String? _weightUnit;
 
   /// 基线快照是否已记录（见 [_ctrl]：build 阶段新建的字段登记创建时文本）。
   bool _snapshotted = false;
+
+  /// 预览运行期输入（设置 / 时区 / 总开关；批 10 · S10-8）。
+  ///
+  /// ⚠️ **只读不写、不碰偏好库的写面**：读取走 `loadReminderPreviewInputs`
+  ///   （与发布门同一合并函数 → 全局默认时机 / DND 时段 / 总开关**同源**）。
+  ///   读不出来 → 保持 null（预览不显示，绝不编数字）。
+  ReminderPreviewInputs? _previewInputs;
+
+  /// 输入装载是否失败（失败 → 渲染 [kReminderPreviewUnavailable]，不静默消失）。
+  bool _previewInputsFailed = false;
+
+  bool _previewInputsLoading = false;
 
   @override
   void initState() {
@@ -84,6 +129,189 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     } else {
       _seedNewDraft();
     }
+    if (widget.module == DataCenterModule.todo) {
+      _loadPreviewInputs();
+    }
+  }
+
+  /// 读一次预览输入（异步；失败 → 保留 null，由 [_reminderPreview] 渲染
+  /// **如实的「算不出来」行**，不整块消失）。
+  Future<void> _loadPreviewInputs() async {
+    if (_previewInputsLoading) return;
+    _previewInputsLoading = true;
+    try {
+      final loader = widget.previewInputsLoader ?? loadReminderPreviewInputs;
+      final inputs = await loader();
+      if (!mounted) return;
+      setState(() {
+        _previewInputs = inputs;
+        _previewInputsFailed = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _previewInputs = null;
+        _previewInputsFailed = true;
+      });
+    } finally {
+      _previewInputsLoading = false;
+    }
+  }
+
+  /// 当前草稿的提醒规格（**已解析形态**；只读投影，不落库）。
+  ///
+  /// ⚠️ **新建未配置 → 按命令层落库形态算**（`kTodoNewTaskDefaultReminder`
+  ///   `mode:'default'`，AD-018 / B04-1）：表单里的「跟随全局」在新增路径实际
+  ///   会落默认配置 → 预览必须展示**保存后的真实形态**，不能拿 null 说
+  ///   「不提醒」（那会把默认路径误标成零追发）。
+  /// ⚠️ 编辑路径的「跟随全局」则会**清空**本条配置（`_reminderPayload` 返 null）
+  ///   → 按 null 算，如实写「不提醒」。
+  ReminderTaskSpec _previewTaskSpec() {
+    final reminder = _reminderPayload();
+    final effectiveReminder =
+        reminder ?? (widget.id == null ? kTodoNewTaskDefaultReminder : null);
+    final dueDate = _draftText('due');
+    final dueTime = _draftText('dueTime');
+    final spec = reminderTaskSpecOfFields(
+      dueDate: dueDate.isEmpty ? null : dueDate,
+      dueTime: dueTime.isEmpty ? null : dueTime,
+      reminder: effectiveReminder,
+    );
+    if (spec.reminder != null) return spec;
+    // ⚠️ 草稿可能「选了自定义但日期 / 时刻还没填完」：归一化会把这种半组判成
+    //   null（= 未配置）→ 预览就会谎称「不提醒」。这里按 planner 既有的
+    //   `invalidInput` 挂起口径如实透传（planner 见 customAt 缺字段即挂起，
+    //   不另立校验）；保存仍被表单 / 命令层拒绝（同一套规则）。
+    if (effectiveReminder?['mode'] == 'custom') {
+      return ReminderTaskSpec(
+        dueDate: dueDate.isEmpty ? null : dueDate,
+        dueTime: dueTime.isEmpty ? null : dueTime,
+        reminder: const ReminderConfigSpec(mode: 'custom'),
+      );
+    }
+    return spec;
+  }
+
+  /// 读草稿文本（**不创建控制器**）。
+  ///
+  /// ⚠️ build 阶段绝不能经 [_ctrl] 取字段：`putIfAbsent` 会用空文本先建出
+  ///   控制器，随后 `_loadForEdit` 的 `_ctrl(key, 回填值)` 见已存在就**不再
+  ///   赋值** → 编辑表单丢回填值（预览只是读，不能有这种副作用）。
+  String _draftText(String key) => _text[key]?.text.trim() ?? '';
+
+  /// 待办提醒预览的三行（**同源**：planner 唯一口径 + §4.7 状态表）。
+  ///
+  /// ⚠️ **输入读不到也要出声**：`_previewInputs == null` 时渲染标题 + 一行
+  ///   [kReminderPreviewUnavailable]，**不整块消失**（§4.7「选择后立即给可读
+  ///   预览」；静默消失会被读成「没有提醒计划」）。装载中则先给标题 + 占位。
+  Widget _reminderPreview(AppTokenSet tokens) {
+    final inputs = _previewInputs;
+    if (inputs == null) {
+      return _previewShell(
+        tokens,
+        warn: false,
+        lines: <Widget>[
+          Text(
+            _previewInputsFailed
+                ? kReminderPreviewUnavailable
+                : '正在按当前设备时区与全局设置计算…',
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: 1.45,
+              color: tokens.color('text-sub'),
+            ),
+          ),
+        ],
+      );
+    }
+    final preview = buildReminderPreview(
+      task: _previewTaskSpec(),
+      settings: inputs.settings,
+      zone: inputs.zone,
+      nowMs: coreNow().millisecondsSinceEpoch,
+      draft: true,
+      reminderSwitchOn: inputs.reminderSwitchOn,
+    );
+    final warn = preview.statusKind == 'timeNeedsConfirmation';
+    return _previewShell(
+      tokens,
+      warn: warn,
+      lines: <Widget>[
+        for (final ReminderPreviewRow row in preview.rows)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SizedBox(
+                  width: 88,
+                  child: Text(
+                    row.label,
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      color: tokens.color('text-sub'),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    row.value,
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      height: 1.45,
+                      color: warn
+                          ? tokens.color('warn')
+                          : tokens.color('text-2'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (preview.note != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sp1),
+          Text(
+            preview.note!,
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: 1.45,
+              color: tokens.color('text-sub'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 预览容器外壳（标题 + 内容行；内容由调用方给）。
+  Widget _previewShell(
+    AppTokenSet tokens, {
+    required bool warn,
+    required List<Widget> lines,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sp3),
+      padding: const EdgeInsets.all(AppSpacing.sp3),
+      decoration: BoxDecoration(
+        color: warn ? tokens.color('warn-bg') : tokens.color('label-bg'),
+        borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            kReminderPreviewTitle,
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              fontWeight: FontWeight.w600,
+              color: tokens.color('text'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sp1),
+          ...lines,
+        ],
+      ),
+    );
   }
 
   @override
@@ -200,13 +428,22 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           _ctrl('name', record.name);
           _pickPut('categoryId', record.categoryId);
           _ctrl('prod', record.productionDate ?? '');
-          _ctrl('shelfValue',
-              record.shelfLifeValue == null ? '' : '${record.shelfLifeValue}');
+          _ctrl(
+            'shelfValue',
+            record.shelfLifeValue == null ? '' : '${record.shelfLifeValue}',
+          );
           _pickPut('shelfUnit', record.shelfLifeUnit ?? 'm');
           _ctrl('openDate', record.openDate ?? '');
-          _ctrl('openValue',
-              record.openLifeValue == null ? '' : '${record.openLifeValue}');
-          _pickPut('openUnit', record.openLifeUnit ?? 'm');
+          _ctrl(
+            'openValue',
+            record.openLifeValue == null ? '' : '${record.openLifeValue}',
+          );
+          // ⚠️ **批 10 · B01-2**：存量 openUnit 'y' 按导入容错口径读作「月」
+          //   （PRD §7.1 只有 m/d；引擎口径本就按月）→ 编辑保存即自愈为 'm'。
+          _pickPut(
+            'openUnit',
+            expiry_fn.normalizeOpenLifeUnit(record.openLifeUnit),
+          );
           _ctrl('directDate', record.directExpiryDate ?? '');
           break;
         case DataCenterModule.ledger:
@@ -219,8 +456,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           );
           if (record == null) throw StateError('gone');
           _ctrl('amount', (record.amountCents / 100).toStringAsFixed(2));
-          _pickPut('direction',
-              record.direction == LedgerDirection.income ? 'in' : 'out');
+          _pickPut(
+            'direction',
+            record.direction == LedgerDirection.income ? 'in' : 'out',
+          );
           _pickPut('categoryId', record.categoryId);
           _ctrl('date', record.dateKey);
           _ctrl('note', record.note);
@@ -228,8 +467,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         case DataCenterModule.todo:
           final list = await ref.read(todoListProvider.future);
           if (list.failed) throw StateError(list.error ?? '读取失败');
-          final record =
-              _findById<TodoRecord>(list.value!, widget.id!, (TodoRecord r) => r.id);
+          final record = _findById<TodoRecord>(
+            list.value!,
+            widget.id!,
+            (TodoRecord r) => r.id,
+          );
           if (record == null) throw StateError('gone');
           _ctrl('title', record.title);
           _ctrl('due', record.dueDate ?? '');
@@ -254,16 +496,27 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             (WeightEntry e) => e.id,
           );
           if (record == null) throw StateError('gone');
+          // ⚠️ **批 10 · B02-2 / C08-1**：编辑单位 = 记录录入单位（标签 / 回填 /
+          //   保存三处同源；新增时 _weightUnit 为 null → 用显示单位）。
+          _weightUnit = record.unit;
           final value = weight_fn.weightFromGrams(record.grams, record.unit);
-          _ctrl('value',
-              value == null ? '' : value.toStringAsFixed(record.unit == 'lb' ? 2 : 1));
+          _ctrl(
+            'value',
+            value == null
+                ? ''
+                : value.toStringAsFixed(record.unit == 'lb' ? 2 : 1),
+          );
           _ctrl('date', record.dateKey);
           _ctrl('note', record.note);
           break;
         case DataCenterModule.notes:
           final list = await ref.read(notesListProvider.future);
           if (list.failed) throw StateError(list.error ?? '读取失败');
-          final record = _findById<Note>(list.value!, widget.id!, (Note n) => n.id);
+          final record = _findById<Note>(
+            list.value!,
+            widget.id!,
+            (Note n) => n.id,
+          );
           if (record == null) throw StateError('gone');
           _ctrl('title', record.title ?? '');
           _ctrl('body', record.body);
@@ -271,8 +524,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         case DataCenterModule.habits:
           final list = await ref.read(habitsListProvider.future);
           if (list.failed) throw StateError(list.error ?? '读取失败');
-          final record =
-              _findById<Habit>(list.value!.habits, widget.id!, (Habit h) => h.id);
+          final record = _findById<Habit>(
+            list.value!.habits,
+            widget.id!,
+            (Habit h) => h.id,
+          );
           if (record == null) throw StateError('gone');
           _ctrl('name', record.name);
           break;
@@ -284,17 +540,39 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         });
       }
     } on Object {
+      // ⚠️ **批 10 · C08-3**：载入失败 → 如实失败态（无字段、无保存条、
+      //   可重试重载），不再伪装空表单；也不登记基线（字段一个没动过，
+      //   返回不该弹「放弃本次修改？」——脏稿保护只保护真的改过的稿）。
       if (mounted) {
         setState(() {
           _errorText = '这条记录读不出来，没法编辑。';
+          _loadFailed = true;
           _loaded = true;
         });
       }
     }
   }
 
+  /// 失败态的重试（重新载入；仍在读不出 / 记录已不在 → 继续如实失败态）。
+  void _retryLoad() {
+    setState(() {
+      _loadFailed = false;
+      _loaded = false;
+      _errorText = null;
+    });
+    _loadForEdit();
+  }
+
+  /// 编辑装载的到期方式（批 10 · S03-4 / C08-2）。
+  ///
+  /// ⚠️ **直填到期日优先判**：表单只能表达单模式（既有设计，多组并存待
+  ///   另行裁定），而保存会把非当前模式的组对称置空 —— 直填组最容易被
+  ///   productionDate 残留误判回旧模式（S03-4），故直填非空即 direct。
   String _dateModeOf(ExpiryRecord record) {
-    if (record.productionDate != null || record.shelfLifeValue != null) return 'prod';
+    if (record.directExpiryDate != null) return 'direct';
+    if (record.productionDate != null || record.shelfLifeValue != null) {
+      return 'prod';
+    }
     if (record.openDate != null || record.openLifeValue != null) return 'open';
     return 'direct';
   }
@@ -374,6 +652,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         }
         if (mode == 'prod') {
           if (_ctrl('prod').text.trim().isEmpty) return '生产日期还没填。';
+          // ⚠️ **批 10 · B01-3（表单侧）**：§6.4「生产 / 开封日期 ≤ 今天」——
+          //   与对话工具**同一套校验、同一口径**（`expiry_guard.isDateAfterToday`），
+          //   否则手填错年份也能存，埋下永不提醒的错档（直填到期日不在此限：
+          //   到期日本来就在未来）。
+          if (expiry_fn.isDateAfterToday(
+            _ctrl('prod').text.trim(),
+            todayIso(),
+          )) {
+            return '生产日期不能晚于今天，这条没加上。';
+          }
           final value = int.tryParse(_ctrl('shelfValue').text.trim());
           if (value == null || value < 1 || value > 9999) {
             return '保质期要是 1 到 9999 之间的整数。';
@@ -381,6 +669,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         }
         if (mode == 'open') {
           if (_ctrl('openDate').text.trim().isEmpty) return '开封日期还没填。';
+          // ⚠️ 同上（B01-3 表单侧；两入口同因失败 AUX-AC-31）。
+          if (expiry_fn.isDateAfterToday(
+            _ctrl('openDate').text.trim(),
+            todayIso(),
+          )) {
+            return '开封日期不能晚于今天，这条没加上。';
+          }
           final value = int.tryParse(_ctrl('openValue').text.trim());
           if (value == null || value < 1 || value > 9999) {
             return '开封后期限要是 1 到 9999 之间的整数。';
@@ -397,6 +692,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         }
         return null;
       case DataCenterModule.todo:
+        // ⚠️ **批 10 · B03-1（表单侧）**：标题必填就地校验（与 expiry 分支
+        //   同型；字段标注「必填，1–50 字」——空标题落库会让下次 loadState
+        //   把整库判损坏，待办 / 对话工具 / 提醒引擎全部不可读写）。
+        final title = _ctrl('title').text.trim();
+        if (title.isEmpty) return '标题必填（1–50 字），不能是空的。';
         final dueTime = _ctrl('dueTime').text.trim();
         if (dueTime.isNotEmpty && _ctrl('due').text.trim().isEmpty) {
           return '有截止时刻必须先有截止日期。';
@@ -481,6 +781,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       failure = '保存失败，内容仍保留。点击保存重试，不会重复新增。';
     }
     if (!mounted) return;
+    // ⚠️ **批 10 · C08-2**：用户在「将清除隐藏组」确认框取消 → 静默中止
+    //   （不落库、不报错、解除处理中态，输入全部保留）。
+    if (failure == _kSaveCancelled) {
+      setState(() {
+        _busy = false;
+      });
+      return;
+    }
     if (failure != null) {
       setState(() {
         _busy = false;
@@ -511,20 +819,36 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             widget.id!,
             (ExpiryRecord r) => r.id,
           );
+    // ⚠️ **批 10 · C08-2**：表单只表达单模式（既有设计），保存会把非当前
+    //   模式的组清掉；对话侧允许多组并存 → 编辑前若存在将被清除的隐藏组，
+    //   就地提示将清除哪些字段，取消则不落库（不静默丢数据）。
+    if (existing != null) {
+      final hidden = _hiddenGroupsOf(existing, mode);
+      if (hidden.isNotEmpty) {
+        final allowed = await _confirmClearHiddenGroups(hidden);
+        if (!allowed) return _kSaveCancelled;
+      }
+    }
+    // ⚠️ **批 10 · S03-4**：productionDate 与其余组**对称**——非 prod 模式
+    //   一并置空（原先反常保留 → 模式被误判回 prod、直填日期看不见）。
     final record = ExpiryRecord(
       id: widget.id ?? '',
       name: _ctrl('name').text.trim(),
       categoryId: categoryId,
       categoryName: categoryName,
-      productionDate: mode == 'prod' ? _ctrl('prod').text.trim() : existing?.productionDate,
-      shelfLifeValue:
-          mode == 'prod' ? int.tryParse(_ctrl('shelfValue').text.trim()) : null,
+      productionDate: mode == 'prod' ? _ctrl('prod').text.trim() : null,
+      shelfLifeValue: mode == 'prod'
+          ? int.tryParse(_ctrl('shelfValue').text.trim())
+          : null,
       shelfLifeUnit: mode == 'prod' ? (_pick('shelfUnit') ?? 'm') : null,
       openDate: mode == 'open' ? _ctrl('openDate').text.trim() : null,
-      openLifeValue:
-          mode == 'open' ? int.tryParse(_ctrl('openValue').text.trim()) : null,
+      openLifeValue: mode == 'open'
+          ? int.tryParse(_ctrl('openValue').text.trim())
+          : null,
       openLifeUnit: mode == 'open' ? (_pick('openUnit') ?? 'm') : null,
-      directExpiryDate: mode == 'direct' ? _ctrl('directDate').text.trim() : null,
+      directExpiryDate: mode == 'direct'
+          ? _ctrl('directDate').text.trim()
+          : null,
       ackAt: existing?.ackAt,
       handledAt: existing?.handledAt,
     );
@@ -534,6 +858,82 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       await repo.update(record);
     }
     return null;
+  }
+
+  /// 用户在「将清除隐藏组」确认框点了取消（静默中止保存，不报错）。
+  static const String _kSaveCancelled = '__cancelled__';
+
+  /// 编辑记录里**会被当前模式清除的组**描述（C08-2 保存前提示的数据源）。
+  List<String> _hiddenGroupsOf(ExpiryRecord existing, String mode) {
+    final hidden = <String>[];
+    if (mode != 'prod' &&
+        (existing.productionDate != null || existing.shelfLifeValue != null)) {
+      hidden.add(
+        '生产日期 + 保质期'
+        '${existing.productionDate == null ? '' : '（原 ${existing.productionDate}）'}',
+      );
+    }
+    if (mode != 'open' &&
+        (existing.openDate != null || existing.openLifeValue != null)) {
+      hidden.add(
+        '开封日期 + 开封后期限'
+        '${existing.openDate == null ? '' : '（原 ${existing.openDate}）'}',
+      );
+    }
+    if (mode != 'direct' && existing.directExpiryDate != null) {
+      hidden.add('直填到期日（原 ${existing.directExpiryDate}）');
+    }
+    return hidden;
+  }
+
+  /// 「保存会清除以下原有到期信息」确认框（取消 = 零变更）。
+  Future<bool> _confirmClearHiddenGroups(List<String> hidden) async {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('保存会清除原有的其他到期信息'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (final line in hidden) ...<Widget>[
+                Text(line),
+                const SizedBox(height: AppSpacing.sp1),
+              ],
+              const SizedBox(height: AppSpacing.sp2),
+              Text(
+                '表单一次只保留一种到期方式；被清除的信息不再参与到期计算。',
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  color: tokens.color('text-sub'),
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('text-sub'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('primary-deep'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('继续保存'),
+            ),
+          ],
+        );
+      },
+    );
+    return allowed ?? false;
   }
 
   Future<String?> _saveLedger() async {
@@ -577,21 +977,23 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       );
       return outcome.ok ? null : todoReasonText(outcome.reason);
     }
-    final outcome = await commands.edit(
-      widget.id!,
-      <String, dynamic>{
-        'title': _ctrl('title').text.trim(),
-        'dueISO': _ctrl('due').text.trim(),
-        'repeat': _pick('repeat') ?? '',
-        'note': _ctrl('note').text.trim(),
-        'dueTime': dueTime,
-        'reminder': reminder,
-      },
-    );
+    final outcome = await commands.edit(widget.id!, <String, dynamic>{
+      'title': _ctrl('title').text.trim(),
+      'dueISO': _ctrl('due').text.trim(),
+      'repeat': _pick('repeat') ?? '',
+      'note': _ctrl('note').text.trim(),
+      'dueTime': dueTime,
+      'reminder': reminder,
+    });
     return outcome.ok ? null : todoReasonText(outcome.reason);
   }
 
   /// 提醒模式选择 → 命令层 payload（inherit → null = 未配置，U16 区分保存）。
+  ///
+  /// ⚠️ 文本一律经 [_draftText]（**不创建控制器**）：本方法也会在 build 阶段被
+  ///   预览调用，而 `_ctrl` 的 `putIfAbsent` 会先建出空控制器 → 随后
+  ///   `_loadForEdit` 的回填见已存在就不再赋值（编辑表单丢值）。
+  ///   字段不存在时 `_draftText` 返回空串，与「新建空控制器」等价。
   Map<String, dynamic>? _reminderPayload() {
     final sound = _pick('sound') ?? 'inherit';
     switch (_pick('reminderMode') ?? 'inherit') {
@@ -606,8 +1008,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           'mode': 'custom',
           'sound': sound,
           'customAt': <String, dynamic>{
-            'dateKey': _ctrl('customDate').text.trim(),
-            'time': _ctrl('customTime').text.trim(),
+            'dateKey': _draftText('customDate'),
+            'time': _draftText('customTime'),
           },
         };
       case 'default':
@@ -628,9 +1030,18 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   Future<String?> _saveWeight() async {
     final repo = ref.read(weightRepositoryProvider);
-    final unit = await ref
-        .read(weightDisplayUnitProvider.future)
-        .then((DataCenterRead<String> read) => read.value ?? 'kg');
+    // ⚠️ **批 10 · B02-2 / C08-1**：保存单位与回填 / 标签同源——编辑用
+    //   记录录入单位，新增用显示单位（不再一律按显示单位换算回克）。
+    //   ⚠️ 显式两条分支各自给非空 `unit` 赋值（声明即非空类型，不靠类型提升、
+    //   也不用 `!` 强压）——编辑单位优先，缺省回落显示单位。
+    final String unit;
+    final editingUnit = _weightUnit;
+    if (editingUnit != null) {
+      unit = editingUnit;
+    } else {
+      final read = await ref.read(weightDisplayUnitProvider.future);
+      unit = read.value ?? 'kg';
+    }
     final grams = weight_fn.weightToGrams(_ctrl('value').text.trim(), unit);
     if (grams == null) return '体重要在 10.0 到 500.0 公斤之间。';
     final entry = WeightEntry(
@@ -701,6 +1112,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         body: SafeArea(
           child: !_loaded
               ? const DataCenterSkeleton(rows: 4)
+              // ⚠️ **批 10 · C08-3**：编辑载入失败 → 如实失败态（无字段、
+              //   无保存条、重试重载），不伪装空表单。
+              : _loadFailed
+              ? DataCenterErrorState(
+                  message: _errorText ?? '这条记录读不出来，没法编辑。',
+                  onRetry: _retryLoad,
+                )
               : Column(
                   children: <Widget>[
                     Expanded(
@@ -714,8 +1132,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                               padding: const EdgeInsets.all(AppSpacing.sp2),
                               decoration: BoxDecoration(
                                 color: tokens.color('danger-bg'),
-                                borderRadius:
-                                    BorderRadius.all(tokens.radius('r-sm')),
+                                borderRadius: BorderRadius.all(
+                                  tokens.radius('r-sm'),
+                                ),
                               ),
                               child: Text(
                                 _errorText!,
@@ -764,7 +1183,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ),
           child: _busy
               ? const Text('正在保存…')
-              : const Text('保存', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              : const Text(
+                  '保存',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
         ),
       ),
     );
@@ -817,7 +1239,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             controller: _ctrl(key),
             enabled: enabled,
             maxLines: multiline ? 6 : 1,
-            keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
+            keyboardType: multiline
+                ? TextInputType.multiline
+                : TextInputType.text,
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               color: tokens.color('text'),
@@ -1001,7 +1425,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         color: value.isEmpty
                             ? tokens.color('text-disabled')
                             : tokens.color('text'),
-                        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
                       ),
                     ),
                   ),
@@ -1090,7 +1516,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         color: value.isEmpty
                             ? tokens.color('text-disabled')
                             : tokens.color('text'),
-                        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
                       ),
                     ),
                   ),
@@ -1112,15 +1540,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   List<Widget> _expiryFields(BuildContext context, AppTokenSet tokens) {
     final categories =
-        ref.watch(expiryCategoriesProvider).value?.value ?? const <ExpiryCategory>[];
+        ref.watch(expiryCategoriesProvider).value?.value ??
+        const <ExpiryCategory>[];
     final mode = _pick('dateMode') ?? 'direct';
     final fields = <Widget>[
-      _textField(
-        tokens,
-        label: '物品名（必填，1–30 字）',
-        key: 'name',
-        hint: '如：牛奶',
-      ),
+      _textField(tokens, label: '物品名（必填，1–30 字）', key: 'name', hint: '如：牛奶'),
       _choiceField(
         context,
         tokens,
@@ -1128,8 +1552,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         key: 'categoryId',
         options: <(String, String)>[
           ('', '未分类'),
-          for (final category in categories)
-            (category.id, category.name),
+          for (final category in categories) (category.id, category.name),
         ],
       ),
       _choiceField(
@@ -1146,45 +1569,54 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     ];
     if (mode == 'direct') {
       fields.add(
-        _dateField(
-          context,
-          tokens,
-          label: '到期日（必填）',
-          key: 'directDate',
-        ),
+        _dateField(context, tokens, label: '到期日（必填）', key: 'directDate'),
       );
     } else if (mode == 'prod') {
       fields
         ..add(_dateField(context, tokens, label: '生产日期（必填）', key: 'prod'))
-        ..add(_textField(
-          tokens,
-          label: '保质期（必填，1–9999 的整数）',
-          key: 'shelfValue',
-          hint: '如：7',
-        ))
-        ..add(_choiceField(
-          context,
-          tokens,
-          label: '保质期单位',
-          key: 'shelfUnit',
-          options: const <(String, String)>[('y', '年'), ('m', '个月'), ('d', '天')],
-        ));
+        ..add(
+          _textField(
+            tokens,
+            label: '保质期（必填，1–9999 的整数）',
+            key: 'shelfValue',
+            hint: '如：7',
+          ),
+        )
+        ..add(
+          _choiceField(
+            context,
+            tokens,
+            label: '保质期单位',
+            key: 'shelfUnit',
+            options: const <(String, String)>[
+              ('y', '年'),
+              ('m', '个月'),
+              ('d', '天'),
+            ],
+          ),
+        );
     } else {
       fields
         ..add(_dateField(context, tokens, label: '开封日期（必填）', key: 'openDate'))
-        ..add(_textField(
-          tokens,
-          label: '开封后期限（必填，1–9999 的整数）',
-          key: 'openValue',
-          hint: '如：3',
-        ))
-        ..add(_choiceField(
-          context,
-          tokens,
-          label: '开封后期限单位',
-          key: 'openUnit',
-          options: const <(String, String)>[('y', '年'), ('m', '个月'), ('d', '天')],
-        ));
+        ..add(
+          _textField(
+            tokens,
+            label: '开封后期限（必填，1–9999 的整数）',
+            key: 'openValue',
+            hint: '如：3',
+          ),
+        )
+        // ⚠️ **批 10 · B01-2**：开封后期限单位收敛 m/d（PRD §7.1；原选项
+        //   含「年」→ 展示按加年、提醒引擎按加月，同一物品两条到期日）。
+        ..add(
+          _choiceField(
+            context,
+            tokens,
+            label: '开封后期限单位（个月 / 天）',
+            key: 'openUnit',
+            options: const <(String, String)>[('m', '个月'), ('d', '天')],
+          ),
+        );
     }
     return fields;
   }
@@ -1194,9 +1626,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   List<Widget> _ledgerFields(BuildContext context, AppTokenSet tokens) {
     final direction = _pick('direction') ?? 'out';
     final options = kLedgerCategories
-        .where((LedgerCategoryDef c) =>
-            c.direction ==
-            (direction == 'in' ? LedgerDirection.income : LedgerDirection.out))
+        .where(
+          (LedgerCategoryDef c) =>
+              c.direction ==
+              (direction == 'in'
+                  ? LedgerDirection.income
+                  : LedgerDirection.out),
+        )
         .map((LedgerCategoryDef c) => (c.id, c.name))
         .toList();
     final current = _pick('categoryId') ?? '';
@@ -1218,7 +1654,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         key: 'direction',
         options: const <(String, String)>[('out', '支出'), ('in', '收入')],
       ),
-      _choiceField(context, tokens, label: '分类', key: 'categoryId', options: options),
+      _choiceField(
+        context,
+        tokens,
+        label: '分类',
+        key: 'categoryId',
+        options: options,
+      ),
       _dateField(context, tokens, label: '日期（默认今天；不能记未来）', key: 'date'),
       _textField(tokens, label: '备注（可空）', key: 'note', hint: '如：午餐'),
     ];
@@ -1230,7 +1672,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final mode = _pick('reminderMode') ?? 'inherit';
     final fields = <Widget>[
       _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：领快递'),
-      _dateField(context, tokens, label: '截止日期（可空）', key: 'due', clearable: true),
+      _dateField(
+        context,
+        tokens,
+        label: '截止日期（可空）',
+        key: 'due',
+        clearable: true,
+      ),
       _timeField(context, tokens, label: '截止时刻（可空；有时刻必须有日期）', key: 'dueTime'),
       _choiceField(
         context,
@@ -1267,38 +1715,48 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     if (mode == 'custom') {
       fields
         ..add(_dateField(context, tokens, label: '自定义提醒日期', key: 'customDate'))
-        ..add(_timeField(
-          context,
-          tokens,
-          label: '自定义提醒时刻',
-          key: 'customTime',
-          clearable: false,
-        ));
+        ..add(
+          _timeField(
+            context,
+            tokens,
+            label: '自定义提醒时刻',
+            key: 'customTime',
+            clearable: false,
+          ),
+        );
     }
-    fields.add(_choiceField(
-      context,
-      tokens,
-      label: '提醒声音（受系统渠道与静音设置约束）',
-      key: 'sound',
-      options: const <(String, String)>[
-        ('inherit', '跟随全局'),
-        ('silent', '静默'),
-        ('sound', '有声'),
-      ],
-    ));
-    fields.add(_hintLine(
-      tokens,
-      '提醒选择保存后按命令层重新计划；计划是否建立由提醒引擎判定，'
-      '「待办已保存」不等于「提醒已安排」。',
-    ));
+    fields.add(
+      _choiceField(
+        context,
+        tokens,
+        label: '提醒声音（受系统渠道与静音设置约束）',
+        key: 'sound',
+        options: const <(String, String)>[
+          ('inherit', '跟随全局'),
+          ('silent', '静默'),
+          ('sound', '有声'),
+        ],
+      ),
+    );
+    // ⚠️ **批 10 · S10-8 / S03-2**：截止 / 提醒任一变化后**实时**展示同源
+    //   三行预览（基础提醒点 / 免打扰后目标 / 当前状态），替换原先那条只有
+    //   「计划是否建立由提醒引擎判定」的静态免责说明——用户能提前看到提醒
+    //   到底会不会建立、顺延到哪、为什么不会建立。
+    fields.add(_reminderPreview(tokens));
+    fields.add(_hintLine(tokens, '预览按当前设备时区与全局设置现算；保存后按命令层重新计划。'));
     return fields;
   }
 
   // ── 体重 ──────────────────────────────────────────────────────────────
 
   List<Widget> _weightFields(BuildContext context, AppTokenSet tokens) {
+    // ⚠️ **批 10 · B02-2 / C08-1**：编辑模式取被编辑记录的录入单位（与
+    //   回填 / 保存同源）；仅新增时用设置显示单位。三处不同源会把旧记录
+    //   数值按错误单位换算（kg↔斤恰差 2 倍）。
     final unit =
-        ref.watch(weightDisplayUnitProvider).value?.value ?? 'kg';
+        _weightUnit ??
+        ref.watch(weightDisplayUnitProvider).value?.value ??
+        'kg';
     return <Widget>[
       _textField(
         tokens,

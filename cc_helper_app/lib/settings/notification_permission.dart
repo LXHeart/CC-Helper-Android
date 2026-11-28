@@ -68,7 +68,8 @@ class PluginNotificationActions implements NotificationActions {
       NotificationPermission.requestExactAlarmsPermission();
 
   @override
-  Future<bool> openNotificationSettings() => NotificationPermission.openNotificationSettings();
+  Future<bool> openNotificationSettings() =>
+      NotificationPermission.openNotificationSettings();
 }
 
 /// 通知授权**动作口** provider（测试可 override → 两分支可控）。
@@ -88,10 +89,10 @@ enum NotificationPermissionState {
 
   /// 状态文案。
   String get label => switch (this) {
-        NotificationPermissionState.allowed => '已允许',
-        NotificationPermissionState.denied => '未允许',
-        NotificationPermissionState.unknown => '状态未知',
-      };
+    NotificationPermissionState.allowed => '已允许',
+    NotificationPermissionState.denied => '未允许',
+    NotificationPermissionState.unknown => '状态未知',
+  };
 }
 
 /// 系统通知权限 / 准点授权的读取与跳转。
@@ -102,7 +103,8 @@ class NotificationPermission {
   static AndroidFlutterLocalNotificationsPlugin? _android() {
     return FlutterLocalNotificationsPlugin()
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
   }
 
   /// 读通知权限状态（**读不出来 = unknown**，不假装）。
@@ -136,7 +138,8 @@ class NotificationPermission {
   ///
   /// 返回请求后的**真实状态**：已允许 = `allowed`；用户拒绝或弹不出来 = `denied`；
   /// 平台通道不可用 = `unknown`（**不假装已允许**）。
-  static Future<NotificationPermissionState> requestNotificationsPermission() async {
+  static Future<NotificationPermissionState>
+  requestNotificationsPermission() async {
     try {
       final android = _android();
       if (android == null) return NotificationPermissionState.unknown;
@@ -218,12 +221,16 @@ class NotificationPermission {
   ///   → 中性说明，**不报红色失败**（OV-2：失败才用失败样式）。
   static PermissionFeedback exactAlarmFeedback(ExactAlarmJumpResult result) {
     return switch (result) {
-      ExactAlarmJumpResult.granted =>
-        const PermissionFeedback(exactAlarmGrantedCopy),
-      ExactAlarmJumpResult.returnedWithoutGrant =>
-        const PermissionFeedback(exactAlarmNotGrantedCopy),
-      ExactAlarmJumpResult.failed =>
-        const PermissionFeedback(manualPathHint, danger: true),
+      ExactAlarmJumpResult.granted => const PermissionFeedback(
+        exactAlarmGrantedCopy,
+      ),
+      ExactAlarmJumpResult.returnedWithoutGrant => const PermissionFeedback(
+        exactAlarmNotGrantedCopy,
+      ),
+      ExactAlarmJumpResult.failed => const PermissionFeedback(
+        manualPathHint,
+        danger: true,
+      ),
     };
   }
 }

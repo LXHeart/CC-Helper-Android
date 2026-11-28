@@ -104,7 +104,10 @@ class DataOps {
   Future<ClearOutcome> clearAll() async {
     final result = await clearer.clearAllDetailed();
     if (!result.ok) {
-      return ClearOutcome(ok: false, reason: _clearReason(result.status, result.reason));
+      return ClearOutcome(
+        ok: false,
+        reason: _clearReason(result.status, result.reason),
+      );
     }
     return const ClearOutcome(ok: true, removed: null);
   }

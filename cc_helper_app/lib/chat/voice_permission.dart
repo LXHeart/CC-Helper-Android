@@ -22,8 +22,8 @@ const String kAppSettingsChannel = 'cc_helper/app_settings';
 /// 打开本应用的系统设置页（**跳不动就如实返回 false**）。
 Future<bool> openAppSettings() async {
   try {
-    final opened =
-        await const MethodChannel(kAppSettingsChannel).invokeMethod<bool>('open');
+    final opened = await const MethodChannel(kAppSettingsChannel)
+        .invokeMethod<bool>('open');
     return opened == true;
   } on MissingPluginException {
     // 平台通道未实现（Kotlin 侧未落 / 非 Android）→ 如实返回 false。

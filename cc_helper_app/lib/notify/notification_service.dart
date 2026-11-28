@@ -76,14 +76,17 @@ class NotificationInbox {
   /// ⚠️ **批 6 · 顺手修 12**：**过滤 dismissed 响应**（用户划掉通知 ≠ 点开通知
   ///   → 不触发落点链；S5 的划掉维护走后台分发器，不进本收件箱）。
   void push(NotificationResponse response) {
-    if (response.notificationResponseType == NotificationResponseType.notificationDismissed) {
+    if (response.notificationResponseType ==
+        NotificationResponseType.notificationDismissed) {
       return;
     }
     _buffer.add(response);
     if (_buffer.length > _maxBuffer) {
       _buffer.removeAt(0);
     }
-    for (final listener in List<StreamController<NotificationResponse>>.of(_listeners)) {
+    for (final listener in List<StreamController<NotificationResponse>>.of(
+      _listeners,
+    )) {
       listener.add(response);
     }
   }
@@ -105,7 +108,9 @@ class NotificationInbox {
 ///     划掉 → todo 台账；`complete` → todo 完成事务；`ack` → expiry「知道了」）。
 ///   ⚠️ **PRO-AC-40**：todo 代码不改写 expiry 的渠道配置/回调行为——本函数
 ///     是唯一注册位，改动必须两链同时复核。
-Future<bool> initializeNotificationPlugin(FlutterLocalNotificationsPlugin plugin) async {
+Future<bool> initializeNotificationPlugin(
+  FlutterLocalNotificationsPlugin plugin,
+) async {
   const android = AndroidInitializationSettings('ic_notification');
   const darwin = DarwinInitializationSettings();
   const settings = InitializationSettings(
@@ -118,7 +123,8 @@ Future<bool> initializeNotificationPlugin(FlutterLocalNotificationsPlugin plugin
     // 运行中点击 / 动作（带界面）→ 收件箱（todo 深链订阅同一广播流）。
     onDidReceiveNotificationResponse: NotificationInbox.instance.push,
     // 后台 isolate：完成动作 / 「知道了」/ 划掉维护（共享分发器）。
-    onDidReceiveBackgroundNotificationResponse: notificationBackgroundDispatcher,
+    onDidReceiveBackgroundNotificationResponse:
+        notificationBackgroundDispatcher,
   );
   return ok == true;
 }
@@ -127,7 +133,7 @@ Future<bool> initializeNotificationPlugin(FlutterLocalNotificationsPlugin plugin
 class NotificationService implements NotifyGateway, ReminderScheduler {
   /// 构造通知服务。
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   /// 生产单例（**主 isolate**；后台 isolate 另建一份）。
   static final NotificationService instance = NotificationService();
@@ -241,10 +247,7 @@ class NotificationService implements NotifyGateway, ReminderScheduler {
   @override
   Future<NotifyResult> post(AlertPayload payload) async {
     final ok = await show(payload);
-    return NotifyResult(
-      delivered: ok,
-      reason: ok ? null : '未发出（权限未授予或平台失败）',
-    );
+    return NotifyResult(delivered: ok, reason: ok ? null : '未发出（权限未授予或平台失败）');
   }
 
   /// 通知详情（**渠道 + 动作按钮「知道了」**）。
@@ -274,8 +277,10 @@ class NotificationService implements NotifyGateway, ReminderScheduler {
   /// 建通知渠道（Android 8+ 强制；渠道创建后不可改名）。
   Future<void> _createChannel() async {
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       await android?.createNotificationChannel(
         const AndroidNotificationChannel(
           NotifyCopy.channelId,

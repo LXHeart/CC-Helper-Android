@@ -24,7 +24,8 @@ import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 /// 可控的假 LLM 客户端。
 class _FakeLlmClient implements LlmClient {
-  final List<StreamController<LlmEvent>> controllers = <StreamController<LlmEvent>>[];
+  final List<StreamController<LlmEvent>> controllers =
+      <StreamController<LlmEvent>>[];
 
   @override
   Stream<LlmEvent> chat(LlmRequest req) {
@@ -102,7 +103,10 @@ void main() {
       llm.controllers.first.add(const Done());
       await Future<void>.delayed(Duration.zero);
 
-      final deltas = replies.whereType<QueueTextDelta>().map((e) => e.text).toList();
+      final deltas = replies
+          .whereType<QueueTextDelta>()
+          .map((e) => e.text)
+          .toList();
       expect(deltas, <String>['记好', '了']);
       final done = replies.whereType<QueueTextDone>().single;
       expect(done.text, '记好了');
@@ -205,9 +209,14 @@ void main() {
       queue.enqueue(message);
       await Future<void>.delayed(Duration.zero);
       llm.controllers.first.add(const ToolCallStart(callId: 'c1', toolId: ''));
-      llm.controllers.first.add(const ToolCallName(callId: 'c1', toolId: 'kit.lunar'));
       llm.controllers.first.add(
-        const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"date":"2026-11-22"}'),
+        const ToolCallName(callId: 'c1', toolId: 'kit.lunar'),
+      );
+      llm.controllers.first.add(
+        const ToolCallArgsDelta(
+          callId: 'c1',
+          argsDelta: '{"date":"2026-11-22"}',
+        ),
       );
       llm.controllers.first.add(const ToolCallEnd(callId: 'c1'));
       llm.controllers.first.add(const Done());
@@ -225,10 +234,15 @@ void main() {
       queue.enqueue(message);
       await Future<void>.delayed(Duration.zero);
       llm.controllers.first.add(const ToolCallStart(callId: 'c1', toolId: ''));
-      llm.controllers.first.add(const ToolCallName(callId: 'c1', toolId: 'kit.lunar'));
+      llm.controllers.first.add(
+        const ToolCallName(callId: 'c1', toolId: 'kit.lunar'),
+      );
       await Future<void>.delayed(Duration.zero);
 
-      final traces = replies.whereType<QueueToolCall>().map((e) => e.trace).toList();
+      final traces = replies
+          .whereType<QueueToolCall>()
+          .map((e) => e.trace)
+          .toList();
       expect(traces.last.toolId, 'kit.lunar');
     });
 
@@ -236,10 +250,16 @@ void main() {
       const message = ChatMessage(role: 'user', content: '农历');
       queue.enqueue(message);
       await Future<void>.delayed(Duration.zero);
-      llm.controllers.first.add(const ToolCallStart(callId: 'c2', toolId: 'kit.lunar'));
-      llm.controllers.first.add(const ToolCallArgsDelta(callId: 'c2', argsDelta: '{"date":'));
+      llm.controllers.first.add(
+        const ToolCallStart(callId: 'c2', toolId: 'kit.lunar'),
+      );
+      llm.controllers.first.add(
+        const ToolCallArgsDelta(callId: 'c2', argsDelta: '{"date":'),
+      );
       // 网关重复下发 id 的分片：不得把名字抹成空、不得清掉已累积的参数。
-      llm.controllers.first.add(const ToolCallStart(callId: 'c2', toolId: 'kit.lunar'));
+      llm.controllers.first.add(
+        const ToolCallStart(callId: 'c2', toolId: 'kit.lunar'),
+      );
       llm.controllers.first.add(
         const ToolCallArgsDelta(callId: 'c2', argsDelta: '"2026-11-22"}'),
       );
@@ -265,10 +285,14 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       final controller = llm.controllers.first;
       controller.add(const ToolCallStart(callId: 'c1', toolId: 'ledger.add'));
-      controller.add(const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"amount":35}'));
+      controller.add(
+        const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"amount":35}'),
+      );
       controller.add(const ToolCallEnd(callId: 'c1'));
       controller.add(const ToolCallStart(callId: 'c2', toolId: 'todo.add'));
-      controller.add(const ToolCallArgsDelta(callId: 'c2', argsDelta: '{"title":"取件"}'));
+      controller.add(
+        const ToolCallArgsDelta(callId: 'c2', argsDelta: '{"title":"取件"}'),
+      );
       controller.add(const ToolCallEnd(callId: 'c2'));
       controller.add(const Done());
       await Future<void>.delayed(Duration.zero);
@@ -294,15 +318,23 @@ void main() {
       controller.add(const ToolCallArgsDelta(callId: '', argsDelta: '{"x":1}'));
       // 正常调用照常到达。
       controller.add(const ToolCallStart(callId: 'c1', toolId: 'kit.lunar'));
-      controller.add(const ToolCallArgsDelta(callId: 'c1', argsDelta: '{"date":"2026-11-22"}'));
+      controller.add(
+        const ToolCallArgsDelta(
+          callId: 'c1',
+          argsDelta: '{"date":"2026-11-22"}',
+        ),
+      );
       controller.add(const ToolCallEnd(callId: 'c1'));
       controller.add(const Done());
       await Future<void>.delayed(Duration.zero);
 
       final ready = replies.whereType<QueueToolCallsReady>().single;
       expect(ready.calls.length, 1, reason: '空名轨迹不产出第二个（空名）调用');
-      expect(ready.calls.single.toolId, 'kit.lunar',
-          reason: '不会出现「「」不在当前可用的工具清单里」的空名失败卡来源');
+      expect(
+        ready.calls.single.toolId,
+        'kit.lunar',
+        reason: '不会出现「「」不在当前可用的工具清单里」的空名失败卡来源',
+      );
     });
   });
 }

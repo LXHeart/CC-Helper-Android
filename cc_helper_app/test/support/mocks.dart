@@ -46,7 +46,8 @@ class ScriptedLlmClient implements LlmClient {
   final List<LlmRequest> requests = <LlmRequest>[];
 
   /// 手动控制器（autoClose = false 时用于手动收尾）。
-  final List<StreamController<LlmEvent>> controllers = <StreamController<LlmEvent>>[];
+  final List<StreamController<LlmEvent>> controllers =
+      <StreamController<LlmEvent>>[];
 
   @override
   Stream<LlmEvent> chat(LlmRequest req) {
@@ -56,7 +57,9 @@ class ScriptedLlmClient implements LlmClient {
         .toList();
     if (userText.isNotEmpty) received.add(userText.last);
     requests.add(req);
-    final index = callCount < responses.length ? callCount : responses.length - 1;
+    final index = callCount < responses.length
+        ? callCount
+        : responses.length - 1;
     callCount += 1;
     final controller = StreamController<LlmEvent>();
     controllers.add(controller);

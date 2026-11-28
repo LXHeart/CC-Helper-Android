@@ -68,7 +68,9 @@ class NotesCommands {
   ///
   /// ⚠️ 追加后整篇仍受 5000 码点上限（超限整次拒绝、原文不动）。
   Future<CommandOutcome> append(String noteId, {required String text}) async {
-    if (noteId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (noteId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     if (noteIsBlank(text)) return CommandOutcome.failOf(errNoteBodyEmpty);
     final result = await store.mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
@@ -98,20 +100,30 @@ class NotesCommands {
           return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
         }
         final exists = state.notes.any((Note n) => n.id == noteId);
-        return CommandOutcome.failOf(exists ? errNoteBodyTooLong : CommandOutcome.reasonNotFound);
+        return CommandOutcome.failOf(
+          exists ? errNoteBodyTooLong : CommandOutcome.reasonNotFound,
+        );
       }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    final updated = (result['notes']! as List<Note>)
-        .firstWhere((Note n) => n.id == noteId, orElse: () => _emptyNote);
+    final updated = (result['notes']! as List<Note>).firstWhere(
+      (Note n) => n.id == noteId,
+      orElse: () => _emptyNote,
+    );
     return CommandOutcome.okOf(<String, dynamic>{'note': updated.toMap()});
   }
 
   /// 更新（显式标题 / 正文；未提及字段保持；更新时间推进）。
   ///
   /// ⚠️ `title: ''` / null = **清空显式标题**（回到派生标题路径，U3）。
-  Future<CommandOutcome> update(String noteId, {String? title, String? body}) async {
-    if (noteId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+  Future<CommandOutcome> update(
+    String noteId, {
+    String? title,
+    String? body,
+  }) async {
+    if (noteId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     final wantsBody = body != null;
     final wantsTitle = title != null;
     if (!wantsBody && !wantsTitle) {
@@ -138,17 +150,23 @@ class NotesCommands {
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    final updated = (result['notes']! as List<Note>)
-        .firstWhere((Note n) => n.id == noteId, orElse: () => _emptyNote);
+    final updated = (result['notes']! as List<Note>).firstWhere(
+      (Note n) => n.id == noteId,
+      orElse: () => _emptyNote,
+    );
     return CommandOutcome.okOf(<String, dynamic>{'note': updated.toMap()});
   }
 
   /// 删除一条（**强确认在入口层**；命令只执行已确认的删除）。
   Future<CommandOutcome> delete(String noteId) async {
-    if (noteId.isEmpty) return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (noteId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     final result = await store.mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
@@ -156,7 +174,9 @@ class NotesCommands {
     });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
-      if (reason == 'notFound') return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{'deletedId': noteId});
@@ -166,10 +186,14 @@ class NotesCommands {
   String? _validateNote({String? title, String? body}) {
     if (body != null) {
       if (noteIsBlank(body)) return errNoteBodyEmpty;
-      if (noteCodePoints(body) > kNoteBodyMaxCodePoints) return errNoteBodyTooLong;
+      if (noteCodePoints(body) > kNoteBodyMaxCodePoints) {
+        return errNoteBodyTooLong;
+      }
     }
     if (title != null && !noteIsBlank(title)) {
-      if (noteCodePoints(title) > kNoteTitleMaxCodePoints) return errNoteTitleTooLong;
+      if (noteCodePoints(title) > kNoteTitleMaxCodePoints) {
+        return errNoteTitleTooLong;
+      }
     }
     return null;
   }
@@ -188,8 +212,7 @@ const Note _emptyNote = Note(
 );
 
 /// 来源归一化（**写侧只产生 manual / voice**；集外收敛 manual）。
-String _normSource(Object? source) =>
-    source == 'voice' ? 'voice' : 'manual';
+String _normSource(Object? source) => source == 'voice' ? 'voice' : 'manual';
 
 /// 原因码：正文全空白（NOTE-AC-16）。
 const String errNoteBodyEmpty = 'note_body_empty';

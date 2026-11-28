@@ -82,22 +82,34 @@ void main() {
     test('setMode 落轻偏好独立键（不进主信封）', () async {
       final prefs = MemoryThemePrefs();
       final container = _themeContainer(prefs, AppThemeMode.system);
-      await container.read(appThemeModeProvider.notifier).setMode(AppThemeMode.dark);
+      await container
+          .read(appThemeModeProvider.notifier)
+          .setMode(AppThemeMode.dark);
       expect(prefs.getString(ThemePrefKeys.themeMode), 'dark');
-      expect(ThemePrefKeys.themeMode, isNot(contains('envelope')),
-          reason: '主题档是独立键，不进主信封');
+      expect(
+        ThemePrefKeys.themeMode,
+        isNot(contains('envelope')),
+        reason: '主题档是独立键，不进主信封',
+      );
     });
 
     test('重启保持：冷启动初值从偏好读回，仍是手动所选档（AUX-AC-18）', () async {
       final prefs = MemoryThemePrefs();
       final first = _themeContainer(prefs, AppThemeMode.system);
-      await first.read(appThemeModeProvider.notifier).setMode(AppThemeMode.dark);
+      await first
+          .read(appThemeModeProvider.notifier)
+          .setMode(AppThemeMode.dark);
 
       // 模拟重启：新容器 + 用偏好里的档位作初值（生产 = main.dart 的接法）。
-      final restored = AppThemeMode.fromName(prefs.getString(ThemePrefKeys.themeMode));
+      final restored = AppThemeMode.fromName(
+        prefs.getString(ThemePrefKeys.themeMode),
+      );
       final second = _themeContainer(prefs, restored);
-      expect(second.read(appThemeModeProvider), AppThemeMode.dark,
-          reason: '重启后保持手动所选档，不重置为默认跟随系统');
+      expect(
+        second.read(appThemeModeProvider),
+        AppThemeMode.dark,
+        reason: '重启后保持手动所选档，不重置为默认跟随系统',
+      );
     });
 
     test('bootstrapTheme：读偏好拿初值；脏值 / 空值回落跟随系统', () async {
@@ -142,8 +154,7 @@ void main() {
   });
 
   group('三档状态机（界面渲染）', () {
-    testWidgets('跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）',
-        (tester) async {
+    testWidgets('跟随档：系统深色 → 界面深色；系统转浅 → 即时转浅（AUX-AC-17）', (tester) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
@@ -185,8 +196,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      container = ProviderScope.containerOf(tester.element(find.byType(ChatPage)));
-      await container.read(appThemeModeProvider.notifier).setMode(AppThemeMode.dark);
+      container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatPage)),
+      );
+      await container
+          .read(appThemeModeProvider.notifier)
+          .setMode(AppThemeMode.dark);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(
@@ -203,7 +218,9 @@ void main() {
         Theme.of(tester.element(find.byType(ChatPage))).brightness,
         Brightness.dark,
       );
-      await container.read(appThemeModeProvider.notifier).setMode(AppThemeMode.light);
+      await container
+          .read(appThemeModeProvider.notifier)
+          .setMode(AppThemeMode.light);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(

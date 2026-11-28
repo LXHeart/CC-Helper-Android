@@ -41,60 +41,69 @@ const String _aiKey = 'shelf-life-manager-v1_aikey';
 /// 一份**四模块都有数据 + 有密钥**的盘面。
 FakeRawStore _seededStore() {
   final store = FakeRawStore();
-  store.seed(_lsKey, jsonEncode(<String, dynamic>{
-    'schemaVersion': 5,
-    'threshold': 7,
-    'notify': true,
-    'dnd': false,
-    'analytics': true,
-    'continuousMode': true,
-    'categories': <dynamic>[],
-    'items': <dynamic>[
-      <String, dynamic>{
-        'id': 'i1',
-        'name': '牛奶',
-        'categoryId': 'c1',
-        'createdAt': 0,
-        'expiresAt': 0,
-        'status': 'fresh',
-      },
-    ],
-    'weights': <dynamic>[
-      <String, dynamic>{
-        'id': 'w1',
-        'weightG': 65000,
-        'unit': 'kg',
-        'date': '2026-08-08',
-        'note': '',
-        'source': 'manual',
-        'edited': false,
-        'createdAt': 0,
-      },
-    ],
-    'ledgerEntries': <dynamic>[
-      <String, dynamic>{
-        'id': 'l1',
-        'amountFen': 3500,
-        'type': 'expense',
-        'categoryId': 'food',
-        'date': '2026-08-08',
-        'note': '午餐',
-        'source': 'manual',
-        'edited': false,
-        'createdAt': 0,
-      },
-    ],
-    'weightSettings': <String, dynamic>{'unit': 'kg'},
-    'deviceId': 'd-test0001',
-    'lastCategory': null,
-    'lastShelfByCat': <String, dynamic>{},
-  }));
-  store.seed(_prefsKey, jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}));
-  store.seed(_todoKey, jsonEncode(<String, dynamic>{
-    'version': 1,
-    'tasks': <dynamic>[],
-    'updatedAt': 0,
-  }));
+  store.seed(
+    _lsKey,
+    jsonEncode(<String, dynamic>{
+      'schemaVersion': 5,
+      'threshold': 7,
+      'notify': true,
+      'dnd': false,
+      'analytics': true,
+      'continuousMode': true,
+      'categories': <dynamic>[],
+      'items': <dynamic>[
+        <String, dynamic>{
+          'id': 'i1',
+          'name': '牛奶',
+          'categoryId': 'c1',
+          'createdAt': 0,
+          'expiresAt': 0,
+          'status': 'fresh',
+        },
+      ],
+      'weights': <dynamic>[
+        <String, dynamic>{
+          'id': 'w1',
+          'weightG': 65000,
+          'unit': 'kg',
+          'date': '2026-08-08',
+          'note': '',
+          'source': 'manual',
+          'edited': false,
+          'createdAt': 0,
+        },
+      ],
+      'ledgerEntries': <dynamic>[
+        <String, dynamic>{
+          'id': 'l1',
+          'amountFen': 3500,
+          'type': 'expense',
+          'categoryId': 'food',
+          'date': '2026-08-08',
+          'note': '午餐',
+          'source': 'manual',
+          'edited': false,
+          'createdAt': 0,
+        },
+      ],
+      'weightSettings': <String, dynamic>{'unit': 'kg'},
+      'deviceId': 'd-test0001',
+      'lastCategory': null,
+      'lastShelfByCat': <String, dynamic>{},
+    }),
+  );
+  store.seed(
+    _prefsKey,
+    jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+  );
+  store.seed(
+    _todoKey,
+    jsonEncode(<String, dynamic>{
+      'version': 1,
+      'tasks': <dynamic>[],
+      'updatedAt': 0,
+    }),
+  );
   store.seed(_aiKey, 'sk-secret');
   return store;
 }
@@ -114,7 +123,7 @@ Future<StorageSession> _buildSession(FakeRawStore store) async {
 
 /// 打开设置页（高视口 → 八分组全渲染）。
 Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
-  tester.view.physicalSize = const Size(900, 2600);
+  tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -148,8 +157,11 @@ void main() {
       // ⚠️ 批 9 · AD-019：数据组扩为六行（清空笔记 / 清空习惯，习惯含打卡）。
       expect(find.text('清空笔记'), findsOneWidget, reason: 'AUX-AC-21 新行');
       expect(find.text('清空习惯'), findsOneWidget, reason: 'AUX-AC-21 新行');
-      expect(find.textContaining('含全部打卡记录'), findsOneWidget,
-          reason: '清空习惯行的说明写明范围（HABIT-AC-05）');
+      expect(
+        find.textContaining('含全部打卡记录'),
+        findsOneWidget,
+        reason: '清空习惯行的说明写明范围（HABIT-AC-05）',
+      );
       expect(find.text('清空全部数据'), findsOneWidget);
     });
   });
@@ -165,9 +177,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('要清空全部数据吗？'), findsOneWidget);
       // ⚠️ 批 9 六类化：范围文案含笔记与习惯（习惯写明含全部打卡）。
-      expect(
-          find.textContaining('物品、记账、待办、体重记录、笔记、习惯（含全部打卡）'),
-          findsOneWidget);
+      expect(find.textContaining('物品、记账、待办、体重记录、笔记、习惯（含全部打卡）'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
@@ -189,8 +199,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('要清空物品吗？'), findsOneWidget);
       // ⚠️ 批 9 S3 复核：「不会被清掉」清单如实补上笔记 / 习惯。
-      expect(find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯与密钥'),
-          findsOneWidget);
+      expect(find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯与密钥'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
@@ -200,8 +209,9 @@ void main() {
   });
 
   group('D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06）', () {
-    testWidgets('确认 → 主键 / 待办 / 密钥 / 损坏副本 / journal 全清（偏好按 AD-014 保留、临时态清零）',
-        (tester) async {
+    testWidgets('确认 → 主键 / 待办 / 密钥 / 损坏副本 / journal 全清（偏好按 AD-014 保留、临时态清零）', (
+      tester,
+    ) async {
       final store = _seededStore();
       store.seed('shelf-life-manager-v1_corrupted', '{ 坏副本');
       final session = await _buildSession(store);
@@ -215,15 +225,25 @@ void main() {
       expect(store.has(_lsKey), isFalse, reason: '主键清空');
       expect(store.has(_todoKey), isFalse, reason: '待办清空');
       expect(store.has(_aiKey), isFalse, reason: '**密钥清除**');
-      expect(store.has('shelf-life-manager-v1_corrupted'), isFalse,
-          reason: '损坏副本一起删（隐私承诺）');
-      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse,
-          reason: 'journal 也删了（删 journal = 提交）');
+      expect(
+        store.has('shelf-life-manager-v1_corrupted'),
+        isFalse,
+        reason: '损坏副本一起删（隐私承诺）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: 'journal 也删了（删 journal = 提交）',
+      );
       // ⚠️ **D-B8-02 · AD-014**：偏好**影子键被重写回来**（只含偏好、**临时态归零**）
       //   → 冷启动才不会把用户偏好回落成默认（阈值 30→7、deviceId 重生）。
-      expect(store.has(_prefsKey), isTrue,
-          reason: '偏好影子重写回来（AD-014：清数据 ≠ 恢复出厂）');
-      final shadow = jsonDecode(store.disk[_prefsKey]! as String) as Map<String, dynamic>;
+      expect(
+        store.has(_prefsKey),
+        isTrue,
+        reason: '偏好影子重写回来（AD-014：清数据 ≠ 恢复出厂）',
+      );
+      final shadow =
+          jsonDecode(store.disk[_prefsKey]! as String) as Map<String, dynamic>;
       expect(shadow['everAdded'], 0, reason: '**临时态**（曾录入件数）清零');
       expect(shadow['favHintOff'], isFalse, reason: '**临时态**（引导条）清零');
       expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
@@ -240,8 +260,11 @@ void main() {
       final outcome = await ops.clearAll();
       expect(outcome.ok, isTrue);
       expect(store.has(_aiKey), isFalse, reason: '盘上密钥已删');
-      expect(keyStore.currentKey, isNull,
-          reason: '**内存缓存也清掉**（否则界面还显示掩码 = 「清空了却还像配着」）');
+      expect(
+        keyStore.currentKey,
+        isNull,
+        reason: '**内存缓存也清掉**（否则界面还显示掩码 = 「清空了却还像配着」）',
+      );
     });
   });
 }

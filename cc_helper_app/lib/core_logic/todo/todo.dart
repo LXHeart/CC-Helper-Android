@@ -237,7 +237,9 @@ int todoDayDiffIso(Object? a, Object? b) {
   if (pa == null || pb == null) return 0;
   final ta = DateTime.utc(pa['y']!, pa['m']!, pa['d']!);
   final tb = DateTime.utc(pb['y']!, pb['m']!, pb['d']!);
-  return todoJsRound((tb.difference(ta).inMilliseconds / todoMsPerDay).toDouble());
+  return todoJsRound(
+    (tb.difference(ta).inMilliseconds / todoMsPerDay).toDouble(),
+  );
 }
 
 /// JS `Math.round` 语义（**半值朝 +∞**）。
@@ -304,8 +306,9 @@ Map<String, dynamic>? todoNormalizeReminder(Object? raw) {
   final modeStr = mode is String ? mode : '';
   if (!todoReminderModes.contains(modeStr)) return null;
   final sound = raw['sound'];
-  final soundStr =
-      todoReminderSounds.contains(sound is String ? sound : '') ? sound as String : 'inherit';
+  final soundStr = todoReminderSounds.contains(sound is String ? sound : '')
+      ? sound as String
+      : 'inherit';
   final out = <String, dynamic>{'mode': modeStr, 'sound': soundStr};
   if (modeStr == 'offset') {
     final offset = raw['offset'];
@@ -319,7 +322,10 @@ Map<String, dynamic>? todoNormalizeReminder(Object? raw) {
     final dateKey = customAt['dateKey'];
     final time = todoNormalizeDueTime(customAt['time']);
     if (!todoIsRealDate(dateKey) || time == null) return null;
-    out['customAt'] = <String, dynamic>{'dateKey': dateKey.toString(), 'time': time};
+    out['customAt'] = <String, dynamic>{
+      'dateKey': dateKey.toString(),
+      'time': time,
+    };
   }
   final occurrence = raw['occurrence'];
   if (occurrence is num && (occurrence == 1 || occurrence == 2)) {
@@ -349,10 +355,7 @@ Map<String, dynamic>? todoNormalizeLedger(Object? raw) {
   }
   int? epochOf(Object? v) => v is num && v.isFinite ? v.toInt() : null;
   String? stringOf(Object? v) => v is String && v.isNotEmpty ? v : null;
-  final out = <String, dynamic>{
-    'generation': gen,
-    'state': stateStr,
-  };
+  final out = <String, dynamic>{'generation': gen, 'state': stateStr};
   final plannedAtEpoch = epochOf(raw['plannedAtEpoch']);
   final plannedAtZone = stringOf(raw['plannedAtZone']);
   // ⚠️ 基础点 **epoch + IANA zone 双存**（防单库漂移，§2.2）：一半缺失 → 不补另一半。
@@ -399,8 +402,9 @@ TodoTask? todoMigrateTaskToV2(Object? raw, [int? seq, Object? now]) {
   if (base == null) return null;
   base['dueTime'] = todoNormalizeDueTime(raw is Map ? raw['dueTime'] : null);
   base['reminder'] = todoNormalizeReminder(raw is Map ? raw['reminder'] : null);
-  base['deadlineRevision'] =
-      todoNormalizeDeadlineRevision(raw is Map ? raw['deadlineRevision'] : null);
+  base['deadlineRevision'] = todoNormalizeDeadlineRevision(
+    raw is Map ? raw['deadlineRevision'] : null,
+  );
   base['ledger'] = todoNormalizeLedger(raw is Map ? raw['ledger'] : null);
   return base;
 }
@@ -439,7 +443,9 @@ Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) {
   return <String, dynamic>{
     'version': todoSchemaVersion,
     'tasks': migrated,
-    'updatedAt': raw['updatedAt'] is num ? (raw['updatedAt']! as num).toInt() : 0,
+    'updatedAt': raw['updatedAt'] is num
+        ? (raw['updatedAt']! as num).toInt()
+        : 0,
   };
 }
 
@@ -465,7 +471,9 @@ int _seq = 0;
 Map<String, dynamic> todoValidateTask(Map<String, dynamic>? input) {
   final o = input ?? <String, dynamic>{};
   final title = todoTidyText(o['title']);
-  if (title.isEmpty) return <String, dynamic>{'ok': false, 'err': todoErr['titleEmpty']};
+  if (title.isEmpty) {
+    return <String, dynamic>{'ok': false, 'err': todoErr['titleEmpty']};
+  }
   if (title.length > todoTitleMax) {
     return <String, dynamic>{'ok': false, 'err': todoErr['titleTooLong']};
   }
@@ -500,7 +508,9 @@ TodoTask todoMakeTask(Map<String, dynamic>? input) {
         : 't${todoToMillis(o['now'])}n${_seq++}',
     'title': title,
     'dueISO': dueIso,
-    'repeat': (repeat != todoRepeatNone && dueIso.isEmpty) ? todoRepeatNone : repeat,
+    'repeat': (repeat != todoRepeatNone && dueIso.isEmpty)
+        ? todoRepeatNone
+        : repeat,
     'note': note,
     'source': todoNormalizeSource(o['source']),
     'done': false,
@@ -514,7 +524,8 @@ TodoTask todoMakeTask(Map<String, dynamic>? input) {
 
 /// 改一条待办（**id / createdAt 不变**；未提及的字段保持原样）。
 TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
-  final t = todoNormTask(task) ??
+  final t =
+      todoNormTask(task) ??
       <String, dynamic>{
         'id': (task is Map && task['id'] != null) ? task['id'].toString() : '',
         'title': '',
@@ -535,7 +546,9 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
     'dueISO': !p.containsKey('dueISO')
         ? t['dueISO']
         : (todoIsRealDate(p['dueISO']) ? p['dueISO'].toString() : ''),
-    'repeat': !p.containsKey('repeat') ? t['repeat'] : todoNormalizeRepeat(p['repeat']),
+    'repeat': !p.containsKey('repeat')
+        ? t['repeat']
+        : todoNormalizeRepeat(p['repeat']),
     'note': !p.containsKey('note')
         ? t['note']
         : todoClip(todoTidyText(p['note']), todoNoteMax),
@@ -544,15 +557,16 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
     'doneAt': !p.containsKey('doneAt')
         ? t['doneAt']
         : (p['doneAt'] == null || p['doneAt'] == false
-            ? null
-            : todoToTimestamp(p['doneAt'])),
+              ? null
+              : todoToTimestamp(p['doneAt'])),
     'createdAt': t['createdAt'],
   };
   // ⚠️ **v2 提醒字段**（批 9）：patch 提到才改（归一化收敛）；
   //   未提到 → 原样保留（**完成 / 撤销完成不得扰动提醒配置与账**，PRO-AC-42）。
   //   ⚠️ **deadlineRevision 不在这里动**：仅当用户**显式修改 dueDate / dueTime**
   //     时 +1（§2.2），判断「是否显式修改」属命令层职责（编辑资格语义）。
-  final hasV2 = todoHasV2ReminderFields(t) ||
+  final hasV2 =
+      todoHasV2ReminderFields(t) ||
       p.containsKey('dueTime') ||
       p.containsKey('reminder');
   if (hasV2) {
@@ -561,11 +575,15 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
     if (p.containsKey('reminder')) merged['reminder'] = p['reminder'];
     next['dueTime'] = todoNormalizeDueTime(merged['dueTime']);
     next['reminder'] = todoNormalizeReminder(merged['reminder']);
-    next['deadlineRevision'] = todoNormalizeDeadlineRevision(merged['deadlineRevision']);
+    next['deadlineRevision'] = todoNormalizeDeadlineRevision(
+      merged['deadlineRevision'],
+    );
     next['ledger'] = todoNormalizeLedger(merged['ledger']);
   }
   final rawText = t['rawText'];
-  if (rawText != null && (rawText as String).isNotEmpty) next['rawText'] = rawText;
+  if (rawText != null && (rawText as String).isNotEmpty) {
+    next['rawText'] = rawText;
+  }
   final nextRepeat = next['repeat'] as String;
   if (nextRepeat != todoRepeatNone && (next['dueISO'] as String).isEmpty) {
     next['repeat'] = todoRepeatNone;
@@ -594,14 +612,16 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
         : 't_auto_${seq ?? 0}',
     'title': title,
     'dueISO': dueIso,
-    'repeat': (repeat != todoRepeatNone && dueIso.isEmpty) ? todoRepeatNone : repeat,
+    'repeat': (repeat != todoRepeatNone && dueIso.isEmpty)
+        ? todoRepeatNone
+        : repeat,
     'note': todoClip(todoTidyText(raw['note']), todoNoteMax),
     'source': todoNormalizeSource(raw['source']),
     'done': done,
     'doneAt': done
         ? (raw['doneAt'] != null && raw['doneAt'] != ''
-            ? todoToTimestamp(raw['doneAt'])
-            : null)
+              ? todoToTimestamp(raw['doneAt'])
+              : null)
         : null,
     'createdAt': createdAt,
   };
@@ -615,7 +635,9 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
   if (todoHasV2ReminderFields(raw)) {
     task['dueTime'] = todoNormalizeDueTime(raw['dueTime']);
     task['reminder'] = todoNormalizeReminder(raw['reminder']);
-    task['deadlineRevision'] = todoNormalizeDeadlineRevision(raw['deadlineRevision']);
+    task['deadlineRevision'] = todoNormalizeDeadlineRevision(
+      raw['deadlineRevision'],
+    );
     task['ledger'] = todoNormalizeLedger(raw['ledger']);
   }
   return task;
@@ -653,7 +675,12 @@ List<TodoTask> todoUsableTasks(Object? tasks) {
 }
 
 /// 录入顺序比较（createdAt 升序 → 数组下标升序）。
-int _byCreatedAt(Map<String, dynamic> a, Map<String, dynamic> b, int ia, int ib) {
+int _byCreatedAt(
+  Map<String, dynamic> a,
+  Map<String, dynamic> b,
+  int ia,
+  int ib,
+) {
   final ta = todoToMillis(a['createdAt']);
   final tb = todoToMillis(b['createdAt']);
   if (ta != tb) return ta - tb;
@@ -675,8 +702,12 @@ int _byDueThenCreated(
 
 /// 到期状态（`overdue` / `today` / `later` / `none`）。
 Map<String, dynamic> todoDueStatus(Object? iso, Object? todayIso) {
-  if (!todoIsRealDate(iso)) return <String, dynamic>{'status': 'none', 'days': 0};
-  if (!todoIsRealDate(todayIso)) return <String, dynamic>{'status': 'later', 'days': 0};
+  if (!todoIsRealDate(iso)) {
+    return <String, dynamic>{'status': 'none', 'days': 0};
+  }
+  if (!todoIsRealDate(todayIso)) {
+    return <String, dynamic>{'status': 'later', 'days': 0};
+  }
   final diff = todoDayDiffIso(todayIso, iso);
   if (diff < 0) return <String, dynamic>{'status': 'overdue', 'days': -diff};
   if (diff == 0) return <String, dynamic>{'status': 'today', 'days': 0};
@@ -694,7 +725,9 @@ Map<String, List<TodoTask>> todoGroupTasks(Object? tasks, Object? todayIso) {
     'done': <Map<String, dynamic>>[],
   };
   final today = todoIsRealDate(todayIso) ? todayIso.toString() : '';
-  final keepFrom = today.isNotEmpty ? todoAddDaysIso(today, -todoDoneKeepDays) : '';
+  final keepFrom = today.isNotEmpty
+      ? todoAddDaysIso(today, -todoDoneKeepDays)
+      : '';
   final indexed = <Map<String, dynamic>>[];
   for (var i = 0; i < list.length; i++) {
     indexed.add(<String, dynamic>{'t': list[i], 'i': i});
@@ -720,31 +753,65 @@ Map<String, List<TodoTask>> todoGroupTasks(Object? tasks, Object? todayIso) {
       out['later']!.add(x);
     }
   }
-  out['overdue']!.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-      _byDueThenCreated(a['t'] as Map<String, dynamic>, b['t'] as Map<String, dynamic>,
-          (a['i'] as num).toInt(), (b['i'] as num).toInt()));
-  out['later']!.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-      _byDueThenCreated(a['t'] as Map<String, dynamic>, b['t'] as Map<String, dynamic>,
-          (a['i'] as num).toInt(), (b['i'] as num).toInt()));
-  out['today']!.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-      _byCreatedAt(a['t'] as Map<String, dynamic>, b['t'] as Map<String, dynamic>,
-          (a['i'] as num).toInt(), (b['i'] as num).toInt()));
-  out['someday']!.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
-      _byCreatedAt(a['t'] as Map<String, dynamic>, b['t'] as Map<String, dynamic>,
-          (a['i'] as num).toInt(), (b['i'] as num).toInt()));
+  out['overdue']!.sort(
+    (Map<String, dynamic> a, Map<String, dynamic> b) => _byDueThenCreated(
+      a['t'] as Map<String, dynamic>,
+      b['t'] as Map<String, dynamic>,
+      (a['i'] as num).toInt(),
+      (b['i'] as num).toInt(),
+    ),
+  );
+  out['later']!.sort(
+    (Map<String, dynamic> a, Map<String, dynamic> b) => _byDueThenCreated(
+      a['t'] as Map<String, dynamic>,
+      b['t'] as Map<String, dynamic>,
+      (a['i'] as num).toInt(),
+      (b['i'] as num).toInt(),
+    ),
+  );
+  out['today']!.sort(
+    (Map<String, dynamic> a, Map<String, dynamic> b) => _byCreatedAt(
+      a['t'] as Map<String, dynamic>,
+      b['t'] as Map<String, dynamic>,
+      (a['i'] as num).toInt(),
+      (b['i'] as num).toInt(),
+    ),
+  );
+  out['someday']!.sort(
+    (Map<String, dynamic> a, Map<String, dynamic> b) => _byCreatedAt(
+      a['t'] as Map<String, dynamic>,
+      b['t'] as Map<String, dynamic>,
+      (a['i'] as num).toInt(),
+      (b['i'] as num).toInt(),
+    ),
+  );
   out['done']!.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
     final ta = todoToMillis((a['t'] as Map<String, dynamic>)['doneAt']);
     final tb = todoToMillis((b['t'] as Map<String, dynamic>)['doneAt']);
     if (ta != tb) return tb - ta; // 完成时间倒序
-    return _byCreatedAt(a['t'] as Map<String, dynamic>, b['t'] as Map<String, dynamic>,
-        (a['i'] as num).toInt(), (b['i'] as num).toInt());
+    return _byCreatedAt(
+      a['t'] as Map<String, dynamic>,
+      b['t'] as Map<String, dynamic>,
+      (a['i'] as num).toInt(),
+      (b['i'] as num).toInt(),
+    );
   });
   return <String, List<TodoTask>>{
-    'overdue': out['overdue']!.map((Map<String, dynamic> x) => x['t'] as TodoTask).toList(),
-    'today': out['today']!.map((Map<String, dynamic> x) => x['t'] as TodoTask).toList(),
-    'someday': out['someday']!.map((Map<String, dynamic> x) => x['t'] as TodoTask).toList(),
-    'later': out['later']!.map((Map<String, dynamic> x) => x['t'] as TodoTask).toList(),
-    'done': out['done']!.map((Map<String, dynamic> x) => x['t'] as TodoTask).toList(),
+    'overdue': out['overdue']!
+        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
+        .toList(),
+    'today': out['today']!
+        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
+        .toList(),
+    'someday': out['someday']!
+        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
+        .toList(),
+    'later': out['later']!
+        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
+        .toList(),
+    'done': out['done']!
+        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
+        .toList(),
   };
 }
 
@@ -847,12 +914,19 @@ Map<String, dynamic> todoUndoComplete(
   String? generatedId,
 ]) {
   final list = todoUsableTasks(tasks).where((TodoTask t) {
-    if (generatedId != null && generatedId.isNotEmpty && t['id'] == generatedId) return false;
+    if (generatedId != null &&
+        generatedId.isNotEmpty &&
+        t['id'] == generatedId) {
+      return false;
+    }
     return true;
   }).toList();
   final idx = list.indexWhere((TodoTask t) => t['id'] == taskId);
   if (idx < 0) return <String, dynamic>{'ok': false, 'err': 'not_found'};
-  final back = todoEditTask(list[idx], <String, dynamic>{'done': false, 'doneAt': null});
+  final back = todoEditTask(list[idx], <String, dynamic>{
+    'done': false,
+    'doneAt': null,
+  });
   list[idx] = back;
   return <String, dynamic>{'ok': true, 'tasks': list, 'task': back};
 }
@@ -862,15 +936,17 @@ Map<String, dynamic> todoUncompleteTask(Object? tasks, String taskId) {
   final list = todoUsableTasks(tasks);
   final idx = list.indexWhere((TodoTask t) => t['id'] == taskId);
   if (idx < 0) return <String, dynamic>{'ok': false, 'err': 'not_found'};
-  final back = todoEditTask(list[idx], <String, dynamic>{'done': false, 'doneAt': null});
+  final back = todoEditTask(list[idx], <String, dynamic>{
+    'done': false,
+    'doneAt': null,
+  });
   list[idx] = back;
   return <String, dynamic>{'ok': true, 'tasks': list, 'task': back};
 }
 
 /// 清除已完成（**只删已完成**；未完成条目不受影响）。
-List<TodoTask> todoClearDone(Object? tasks) => todoUsableTasks(tasks)
-    .where((TodoTask t) => t['done'] != true)
-    .toList();
+List<TodoTask> todoClearDone(Object? tasks) =>
+    todoUsableTasks(tasks).where((TodoTask t) => t['done'] != true).toList();
 
 /// 撤销条是否还有效（**5 秒窗口**）。
 bool todoUndoActive(Object? state, [Object? now]) {
@@ -890,9 +966,14 @@ bool todoUndoActive(Object? state, [Object? now]) {
 ///
 /// ⚠️ 条目数与传入不一致 → **抛错**（`todo_export_incomplete`）——
 ///   「导出的待办不完整」必须失败退出，**不得**以空数组冒充完整备份。
-Map<String, dynamic> todoExportTasksPayload(Object? tasks, [Map<String, dynamic>? opts]) {
+Map<String, dynamic> todoExportTasksPayload(
+  Object? tasks, [
+  Map<String, dynamic>? opts,
+]) {
   final o = opts ?? <String, dynamic>{};
-  final nowOpt = o.containsKey('now') && o['now'] != null ? o['now'] : o['updatedAt'];
+  final nowOpt = o.containsKey('now') && o['now'] != null
+      ? o['now']
+      : o['updatedAt'];
   final normalized = todoNormTasks(tasks, nowOpt);
   if (tasks is! List || normalized.length != tasks.length) {
     throw StateError('todo_export_incomplete');
@@ -915,7 +996,9 @@ Map<String, dynamic> todoExportTasksPayload(Object? tasks, [Map<String, dynamic>
 /// ⚠️ **数字形状（过渡兼容）**：视为「导出时刻」→ 落到 `exportedAt`，`updatedAt` 留 `null`。
 String todoExportTasksJson(Object? tasks, [Object? opts]) {
   final legacy = opts is num;
-  final o = (opts is Map) ? Map<String, dynamic>.from(opts) : <String, dynamic>{};
+  final o = (opts is Map)
+      ? Map<String, dynamic>.from(opts)
+      : <String, dynamic>{};
   final payload = todoExportTasksPayload(tasks, <String, dynamic>{
     'updatedAt': legacy ? null : o['updatedAt'],
     'exportedAt': legacy ? opts : o['exportedAt'],

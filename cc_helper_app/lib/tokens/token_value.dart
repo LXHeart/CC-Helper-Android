@@ -74,9 +74,8 @@ double parsePixel(String raw) {
 ///   - 135deg → 左上→右下（`Alignment.topLeft` → `Alignment.bottomRight`）
 /// ⚠️ 源文档约束（B.0 约束 2/3）：两端实色、无中间透明 → 停靠点仅 0.0 / 1.0。
 LinearGradient parseLinearGradient(String raw) {
-  final match = RegExp(
-    r'^linear-gradient\(\s*(\d+)deg\s*,\s*(.+)\s*\)$',
-  ).firstMatch(raw.trim());
+  final match = RegExp(r'^linear-gradient\(\s*(\d+)deg\s*,\s*(.+)\s*\)$')
+      .firstMatch(raw.trim());
   if (match == null) {
     throw FormatException('不是合法的 linear-gradient() 值', raw);
   }
@@ -138,9 +137,8 @@ List<(Color, double)> _parseGradientStops(String body) {
 ///   （本项目 8 个阴影令牌均为「x=0、y=位移、blur=模糊、无 spread」的形态；
 ///     若后续出现带 spread 或 inset 的形态，本解析器会显式报错而非静默丢字段。）
 List<BoxShadow> parseShadowToken(String raw) {
-  final match = RegExp(
-    r'^(\S+)\s+(\S+)\s+(\S+)\s+(rgba\(.*\))$',
-  ).firstMatch(raw.trim());
+  final match = RegExp(r'^(\S+)\s+(\S+)\s+(\S+)\s+(rgba\(.*\))$')
+      .firstMatch(raw.trim());
   if (match == null) {
     throw FormatException('不是合法的阴影整串（期望 4 段）', raw);
   }
@@ -149,11 +147,7 @@ List<BoxShadow> parseShadowToken(String raw) {
   final blur = _length(match.group(3)!);
   final color = parseRgbaColor(match.group(4)!);
   return <BoxShadow>[
-    BoxShadow(
-      color: color,
-      offset: Offset(dx, dy),
-      blurRadius: blur,
-    ),
+    BoxShadow(color: color, offset: Offset(dx, dy), blurRadius: blur),
   ];
 }
 

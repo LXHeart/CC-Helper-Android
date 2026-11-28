@@ -27,7 +27,8 @@ class _Recorder {
 /// 造一条物品（**直填到期日**）。
 ExpiryRecord _record(String id, String name) {
   final now = DateTime.now();
-  final expiry = '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+  final expiry =
+      '${now.year}-${now.month.toString().padLeft(2, '0')}-'
       '${now.day.toString().padLeft(2, '0')}';
   return ExpiryRecord(
     id: id,
@@ -62,10 +63,10 @@ void main() {
     final services = buildDefaultToolServices();
     await services.expiry.add(_record('E1', '牛奶'));
 
-    final result = await const ExpiryUpdateTool().execute(
-      <String, Object>{'id': 'E1', 'name': '纯牛奶'},
-      _context(services),
-    );
+    final result = await const ExpiryUpdateTool().execute(<String, Object>{
+      'id': 'E1',
+      'name': '纯牛奶',
+    }, _context(services));
 
     expect(result.status, ToolStatus.ok);
     expect(recorder.calls, contains('E1'), reason: '物品变更 → 撤掉该物品的准点预排');
@@ -79,10 +80,9 @@ void main() {
     final services = buildDefaultToolServices();
     await services.expiry.add(_record('E1', '牛奶'));
 
-    final result = await const ExpiryAckTool().execute(
-      <String, Object>{'id': 'E1'},
-      _context(services),
-    );
+    final result = await const ExpiryAckTool().execute(<String, Object>{
+      'id': 'E1',
+    }, _context(services));
 
     expect(result.status, ToolStatus.ok);
     expect(recorder.calls, contains('E1'));
@@ -96,10 +96,9 @@ void main() {
     final services = buildDefaultToolServices();
     await services.expiry.add(_record('E1', '牛奶'));
 
-    final result = await const ExpiryHandleTool().execute(
-      <String, Object>{'id': 'E1'},
-      _context(services, confirmationId: 'expiry.handle:E1'),
-    );
+    final result = await const ExpiryHandleTool().execute(<String, Object>{
+      'id': 'E1',
+    }, _context(services, confirmationId: 'expiry.handle:E1'));
 
     expect(result.status, ToolStatus.ok);
     expect(recorder.calls, contains('E1'));
@@ -113,10 +112,9 @@ void main() {
     final services = buildDefaultToolServices();
     await services.expiry.add(_record('E1', '牛奶'));
 
-    final result = await const ExpiryDeleteTool().execute(
-      <String, Object>{'id': 'E1'},
-      _context(services, confirmationId: 'expiry.delete:E1'),
-    );
+    final result = await const ExpiryDeleteTool().execute(<String, Object>{
+      'id': 'E1',
+    }, _context(services, confirmationId: 'expiry.delete:E1'));
 
     expect(result.status, ToolStatus.ok);
     expect(recorder.calls, contains('E1'));
@@ -126,10 +124,9 @@ void main() {
     final services = buildDefaultToolServices();
     await services.expiry.add(_record('E1', '牛奶'));
 
-    final result = await const ExpiryAckTool().execute(
-      <String, Object>{'id': 'E1'},
-      _context(services),
-    );
+    final result = await const ExpiryAckTool().execute(<String, Object>{
+      'id': 'E1',
+    }, _context(services));
 
     expect(result.status, ToolStatus.ok, reason: '没装钩子不影响工具执行');
   });

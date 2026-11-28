@@ -54,7 +54,11 @@ class ToolReadException implements Exception {
 /// 记账分类（**固定 16 类**，B2.2~B2.4：不可自定义、不可删除）。
 class LedgerCategoryDef {
   /// 构造分类定义。
-  const LedgerCategoryDef({required this.id, required this.name, required this.direction});
+  const LedgerCategoryDef({
+    required this.id,
+    required this.name,
+    required this.direction,
+  });
 
   /// 分类 id（照搬 L1 `LEDGER_CATEGORIES` 的 id）。
   final String id;
@@ -69,21 +73,49 @@ class LedgerCategoryDef {
 /// 固定 16 类（顺序 = L1 常量表顺序；兜底类固定在最后）。
 const List<LedgerCategoryDef> kLedgerCategories = <LedgerCategoryDef>[
   LedgerCategoryDef(id: 'food', name: '餐饮', direction: LedgerDirection.out),
-  LedgerCategoryDef(id: 'transport', name: '交通', direction: LedgerDirection.out),
+  LedgerCategoryDef(
+    id: 'transport',
+    name: '交通',
+    direction: LedgerDirection.out,
+  ),
   LedgerCategoryDef(id: 'shopping', name: '购物', direction: LedgerDirection.out),
   LedgerCategoryDef(id: 'daily', name: '日用', direction: LedgerDirection.out),
   LedgerCategoryDef(id: 'housing', name: '居家', direction: LedgerDirection.out),
   LedgerCategoryDef(id: 'medical', name: '医疗', direction: LedgerDirection.out),
-  LedgerCategoryDef(id: 'entertainment', name: '娱乐', direction: LedgerDirection.out),
+  LedgerCategoryDef(
+    id: 'entertainment',
+    name: '娱乐',
+    direction: LedgerDirection.out,
+  ),
   LedgerCategoryDef(id: 'telecom', name: '通信', direction: LedgerDirection.out),
   LedgerCategoryDef(id: 'study', name: '学习', direction: LedgerDirection.out),
   LedgerCategoryDef(id: 'social', name: '人情', direction: LedgerDirection.out),
-  LedgerCategoryDef(id: 'otherExpense', name: '其他支出', direction: LedgerDirection.out),
-  LedgerCategoryDef(id: 'salary', name: '工资', direction: LedgerDirection.income),
+  LedgerCategoryDef(
+    id: 'otherExpense',
+    name: '其他支出',
+    direction: LedgerDirection.out,
+  ),
+  LedgerCategoryDef(
+    id: 'salary',
+    name: '工资',
+    direction: LedgerDirection.income,
+  ),
   LedgerCategoryDef(id: 'bonus', name: '奖金', direction: LedgerDirection.income),
-  LedgerCategoryDef(id: 'parttime', name: '兼职', direction: LedgerDirection.income),
-  LedgerCategoryDef(id: 'invest', name: '理财', direction: LedgerDirection.income),
-  LedgerCategoryDef(id: 'otherIncome', name: '其他收入', direction: LedgerDirection.income),
+  LedgerCategoryDef(
+    id: 'parttime',
+    name: '兼职',
+    direction: LedgerDirection.income,
+  ),
+  LedgerCategoryDef(
+    id: 'invest',
+    name: '理财',
+    direction: LedgerDirection.income,
+  ),
+  LedgerCategoryDef(
+    id: 'otherIncome',
+    name: '其他收入',
+    direction: LedgerDirection.income,
+  ),
 ];
 
 /// 按 id 取分类定义；未登记返回 null。
@@ -193,7 +225,11 @@ abstract class TodoRepository {
 /// 体重仓储（工具层端口）。
 abstract class WeightRepository {
   /// 列记录（可按某日 / 区间过滤）。
-  Future<List<WeightEntry>> list({String? dateKey, String? fromDate, String? toDate});
+  Future<List<WeightEntry>> list({
+    String? dateKey,
+    String? fromDate,
+    String? toDate,
+  });
 
   /// 按 id 取一条。
   Future<WeightEntry?> find(String id);
@@ -220,7 +256,11 @@ abstract class WeightRepository {
 /// kit 纯计算服务（端口；**零出网、输入输出皆文本**）。
 abstract class KitService {
   /// 单位换算（长度 / 重量 / 面积 / 体积 / 温度 / 存储 / 时间；**不含汇率**）。
-  KitOutcome convert({required String from, required String to, required double value});
+  KitOutcome convert({
+    required String from,
+    required String to,
+    required double value,
+  });
 
   /// 日期间隔（自然日口径）。
   KitOutcome dateDiff({required String from, required String to});

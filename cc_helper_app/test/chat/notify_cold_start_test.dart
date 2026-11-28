@@ -95,13 +95,15 @@ void main() {
 
     final session = await _buildSession();
     final services = buildPersistedToolServices(session: session);
-    await services.expiry.add(ExpiryRecord(
-      id: 'E9',
-      name: '酸奶',
-      categoryId: 'c_food',
-      categoryName: '食品',
-      directExpiryDate: _dateOf(DateTime.now().add(const Duration(days: 2))),
-    ));
+    await services.expiry.add(
+      ExpiryRecord(
+        id: 'E9',
+        name: '酸奶',
+        categoryId: 'c_food',
+        categoryName: '食品',
+        directExpiryDate: _dateOf(DateTime.now().add(const Duration(days: 2))),
+      ),
+    );
 
     // ⚠️ **先**把冷启动响应推进收件箱（模拟「通知拉起应用」）→ 首帧时缓冲。
     NotificationInbox.instance.push(
@@ -134,7 +136,9 @@ void main() {
         chatHistoryProvider.overrideWithValue(history),
         notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
         notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
-        settingsPrefsProvider.overrideWith((ref) async => MemorySettingsPrefs()),
+        settingsPrefsProvider.overrideWith(
+          (ref) async => MemorySettingsPrefs(),
+        ),
       ],
     );
     addTearDown(container.dispose);

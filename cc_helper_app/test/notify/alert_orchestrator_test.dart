@@ -24,7 +24,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'notify_fakes.dart';
 
 /// 造一条物品（**直填到期日**；`days` = 距到期天数）。
-Map<String, dynamic> _item(String id, String name, int days, {bool acked = false}) {
+Map<String, dynamic> _item(
+  String id,
+  String name,
+  int days, {
+  bool acked = false,
+}) {
   final today = coreToday();
   final expiry = today.add(Duration(days: days));
   return <String, dynamic>{
@@ -102,12 +107,18 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final first = await orchestrator.scan(settings: _settings(), foreground: true);
+      final first = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown.length, 1, reason: '首次扫描发一条');
       expect(first.delivered.length, 1);
       expect(_alertedOf('i1'), contains('3'), reason: '档位已置位');
 
-      final second = await orchestrator.scan(settings: _settings(), foreground: true);
+      final second = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown.length, 1, reason: '重扫**不重发**（PRO-AC-02）');
       expect(second.delivered, isEmpty);
     });
@@ -167,7 +178,10 @@ void main() {
         prefs: MemoryNotifyPrefs(),
         clock: () => DateTime(2026, 11, 26, 8, 5),
       );
-      await later.scan(settings: _settings(canScheduleExact: true), foreground: true);
+      await later.scan(
+        settings: _settings(canScheduleExact: true),
+        foreground: true,
+      );
       expect(gateway2.shown, isEmpty, reason: '预排即置位 → 到达当天不双发');
     });
 
@@ -198,7 +212,10 @@ void main() {
         prefs: prefs,
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
-      await orchestrator.scan(settings: _settings(canScheduleExact: true), foreground: true);
+      await orchestrator.scan(
+        settings: _settings(canScheduleExact: true),
+        foreground: true,
+      );
       expect(_alertedOf('i1'), contains('T7'));
 
       await orchestrator.cancelScheduledFor('i1');
@@ -231,7 +248,9 @@ void main() {
 
     test('拒权：全渠道静默 + 应用内补报 + **一次性**引导', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.denied);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.denied,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -240,7 +259,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown, isEmpty, reason: '拒权 → 全渠道静默');
       expect(outcome.permissionDenied, isTrue);
       expect(outcome.catchUp.length, 1, reason: '应用内补报（不谎称已通知）');
@@ -249,14 +271,19 @@ void main() {
       expect(gateway.permissionRequests, 1, reason: '首次需要时请求一次');
 
       // 再扫一次 → **不再索权**、不再重复引导。
-      final again = await orchestrator.scan(settings: _settings(), foreground: true);
+      final again = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.permissionRequests, 1, reason: '再次被拒不反复索权');
       expect(again.permissionGuideNeeded, isFalse, reason: '一次性引导');
     });
 
     test('后台扫描（拒权）→ 台账留账 → 前台扫描补报', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.denied);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.denied,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -271,7 +298,10 @@ void main() {
       expect(pending.first.reason, PendingReason.undelivered);
 
       // 前台扫描 → 补报（并在对话里呈现）。
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(outcome.catchUp.length, 1, reason: '下次打开应用补报');
       expect(outcome.catchUp.first.itemId, 'i1');
       expect(await prefs.loadPending(), isEmpty, reason: '补报后台账清空');
@@ -287,7 +317,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown, isEmpty, reason: '位没落盘 → 不投递');
       expect(outcome.delivered, isEmpty);
     });
@@ -302,7 +335,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown, isEmpty);
       expect(outcome.catchUp.length, 1, reason: '没发出去 → 应用内补报');
     });
@@ -320,7 +356,11 @@ void main() {
       );
 
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 10 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 10 * 60,
+        ),
         foreground: true,
       );
 
@@ -341,7 +381,11 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 10 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 10 * 60,
+        ),
         foreground: true,
       );
       expect(gateway.scheduled.length, 1);
@@ -349,7 +393,11 @@ void main() {
 
       // 窗改成默认 22:00–08:00 → 目标时刻回到 08:00 → 对账重排。
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 8 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 8 * 60,
+        ),
         foreground: true,
       );
 
@@ -369,12 +417,20 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 10 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 10 * 60,
+        ),
         foreground: true,
       );
       final before = _alertedOf('i1');
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 8 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 8 * 60,
+        ),
         foreground: true,
       );
       expect(_alertedOf('i1'), before, reason: '对账只改投递时刻，不改档位账');
@@ -390,14 +446,22 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 10 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 10 * 60,
+        ),
         foreground: true,
       );
       final cancelsBefore = gateway.cancelled.length;
 
       gateway.pendingReadable = false;
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 8 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 8 * 60,
+        ),
         foreground: true,
       );
       expect(gateway.cancelled.length, cancelsBefore, reason: '读不到 → 不动');
@@ -436,7 +500,9 @@ void main() {
   group('缺陷修复回归 · D-B6-02（权限三态：unknown ≠ denied）', () {
     test('unknown（读不出来）→ **保持挂起**，不降级为 undelivered（后台）', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.unknown);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.unknown,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -445,7 +511,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: false);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: false,
+      );
       expect(gateway.shown, isEmpty, reason: 'unknown → 不发（读不出权限）');
       expect(outcome.permissionDenied, isFalse, reason: 'unknown ≠ 拒权');
       expect(outcome.permissionUnknown, isTrue);
@@ -460,7 +529,9 @@ void main() {
 
     test('unknown（读不出来）→ 前台也**保持挂起**（应用内可见，不谎称拒权）', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.unknown);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.unknown,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -469,7 +540,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown, isEmpty);
       expect(outcome.catchUp, isEmpty, reason: 'unknown → 不算「补报」（没确定没发出去）');
       expect(outcome.inApp.length, 1, reason: '应用内照常可见（打开即见）');
@@ -479,7 +553,9 @@ void main() {
 
     test('unknown → **不烧掉一次性引导标志**（S-B6-02）', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.unknown);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.unknown,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -488,7 +564,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(outcome.permissionGuideNeeded, isFalse, reason: 'unknown → 不展示引导');
       expect(
         await prefs.hasShownPermissionGuide(),
@@ -510,7 +589,11 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 10 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 10 * 60,
+        ),
         foreground: true,
       );
       expect(gateway.scheduled.length, 1);
@@ -523,7 +606,11 @@ void main() {
         clock: () => DateTime(2026, 11, 26, 12, 0),
       );
       await later.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 8 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 8 * 60,
+        ),
         foreground: true,
       );
 
@@ -542,7 +629,11 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
       await orchestrator.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 10 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 10 * 60,
+        ),
         foreground: true,
       );
       expect(_alertedOf('i1'), contains('T7'), reason: '预排即置位');
@@ -557,7 +648,11 @@ void main() {
         clock: () => DateTime(2026, 11, 24, 9, 0),
       );
       await later.scan(
-        settings: _settings(canScheduleExact: true, dndEnabled: true, dndEnd: 8 * 60),
+        settings: _settings(
+          canScheduleExact: true,
+          dndEnabled: true,
+          dndEnd: 8 * 60,
+        ),
         foreground: true,
       );
 
@@ -573,8 +668,9 @@ void main() {
   group('缺陷修复回归 · P1-1（编排层拒权闸自己有钉子）', () {
     test('fake 拆掉自己的权限闸后，**编排层仍拦住拒权**（不发出）', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.denied)
-        ..permissionAgnostic = true; // 拆掉 fake 的闸 → 只剩编排层的闸
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.denied,
+      )..permissionAgnostic = true; // 拆掉 fake 的闸 → 只剩编排层的闸
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
         gateway: gateway,
@@ -582,7 +678,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(gateway.shown, isEmpty, reason: '编排层自己拦住拒权（**全渠道静默**）');
       expect(outcome.permissionDenied, isTrue);
       expect(outcome.catchUp.length, 1, reason: '拒权 → 应用内如实补报');
@@ -590,7 +689,9 @@ void main() {
 
     test('拒权 × 免打扰挂起 → 出窗冲刷（**前台**：当场补报）', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.denied);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.denied,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -627,7 +728,9 @@ void main() {
 
     test('拒权 × 免打扰挂起 → 出窗冲刷（**后台**：转未送达，等前台补报）', () async {
       _seedDb(<Map<String, dynamic>>[_item('i1', '牛奶', 3)]);
-      final gateway = FakeNotifyGateway(permission: NotificationPermissionState.denied);
+      final gateway = FakeNotifyGateway(
+        permission: NotificationPermissionState.denied,
+      );
       final prefs = MemoryNotifyPrefs();
       final orchestrator = AlertOrchestrator(
         storage: FakeAlertStorage(),
@@ -669,7 +772,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      final outcome = await orchestrator.scan(settings: _settings(), foreground: true);
+      final outcome = await orchestrator.scan(
+        settings: _settings(),
+        foreground: true,
+      );
       expect(outcome.finalsScanned, isTrue);
       expect(gateway.shown.length, 1, reason: '**恰一条**终局提示');
       expect(gateway.shown.first.title, contains('过期牛奶'), reason: '含物品名');
@@ -712,7 +818,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      await orchestrator.scan(settings: _settings(canScheduleExact: true), foreground: true);
+      await orchestrator.scan(
+        settings: _settings(canScheduleExact: true),
+        foreground: true,
+      );
 
       expect(
         gateway.cancelled.length,
@@ -748,7 +857,10 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 10, 0),
       );
 
-      await orchestrator.scan(settings: _settings(canScheduleExact: true), foreground: true);
+      await orchestrator.scan(
+        settings: _settings(canScheduleExact: true),
+        foreground: true,
+      );
 
       expect(gateway.cancelled, isEmpty, reason: '档位一致 → 不取消');
       final scheduled = await prefs.loadScheduled();

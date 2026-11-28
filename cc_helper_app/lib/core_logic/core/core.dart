@@ -121,20 +121,20 @@ const Map<String, dynamic> coreDefaultWeightSettings = <String, dynamic>{
 ///
 /// 照搬 `DEFAULTS`（schemaVersion = 5 / 14 键）。
 Map<String, dynamic> coreDefaults() => <String, dynamic>{
-      'schemaVersion': 5,
-      'threshold': 7,
-      'notify': true,
-      'dnd': false,
-      'analytics': true,
-      'continuousMode': true,
-      'categories': coreDefaultCategories
-          .map((Map<String, dynamic> c) => Map<String, dynamic>.from(c))
-          .toList(),
-      'items': <dynamic>[],
-      'weights': <dynamic>[],
-      'weightSettings': Map<String, dynamic>.from(coreDefaultWeightSettings),
-      'ledgerEntries': <dynamic>[],
-    };
+  'schemaVersion': 5,
+  'threshold': 7,
+  'notify': true,
+  'dnd': false,
+  'analytics': true,
+  'continuousMode': true,
+  'categories': coreDefaultCategories
+      .map((Map<String, dynamic> c) => Map<String, dynamic>.from(c))
+      .toList(),
+  'items': <dynamic>[],
+  'weights': <dynamic>[],
+  'weightSettings': Map<String, dynamic>.from(coreDefaultWeightSettings),
+  'ledgerEntries': <dynamic>[],
+};
 
 // ---------------------------------------------------------------------------
 // 全局库状态（照搬 `core.js` 的模块级 `DB`）
@@ -327,7 +327,8 @@ Map<String, dynamic>? coreEffectiveExpiry(CoreRecord item) {
       ? coreCalcExpiry(
           prod,
           coreJsNumber(item['shelfVal'] ?? 0),
-          shelfUnit is String && shelfUnit.isNotEmpty ? shelfUnit : 'd')
+          shelfUnit is String && shelfUnit.isNotEmpty ? shelfUnit : 'd',
+        )
       : null;
   final open = coreOpenExpiryOf(item);
   final direct = coreValidDirectExpiry(item['directExpiry']);
@@ -439,11 +440,13 @@ bool coreIsHalfGroup(CoreRecord it) {
   final shelfHasDate = (it['prod'] ?? '').toString() != '';
   final shelfHasVal = coreGroupHasValue(it['shelfVal']);
   final shelfHalf =
-      !coreGroupComplete(it['prod'], it['shelfVal']) && (shelfHasDate || shelfHasVal);
+      !coreGroupComplete(it['prod'], it['shelfVal']) &&
+      (shelfHasDate || shelfHasVal);
   final openHasDate = (it['openDate'] ?? '').toString() != '';
   final openHasVal = coreGroupHasValue(it['openVal']);
   final openHalf =
-      !coreGroupComplete(it['openDate'], it['openVal']) && (openHasDate || openHasVal);
+      !coreGroupComplete(it['openDate'], it['openVal']) &&
+      (openHasDate || openHasVal);
   return shelfHalf || openHalf;
 }
 
@@ -523,13 +526,13 @@ String coreIsoFromCn(Object? ys, Object? ms, Object? ds) {
 bool coreCompoundTail(String text, RegExpMatch? m) {
   if (m == null) return false;
   final tail = text.substring(m.end);
-  if (RegExp(r'^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*年\s*'
-          r'[零〇一二三四五六七八九十两0-9]{1,3}\s*个?\s*月')
-      .hasMatch(tail)) {
+  if (RegExp(
+    r'^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*年\s*'
+    r'[零〇一二三四五六七八九十两0-9]{1,3}\s*个?\s*月',
+  ).hasMatch(tail)) {
     return false;
   }
-  return RegExp(r'^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*(年|月|天|日)')
-      .hasMatch(tail);
+  return RegExp(r'^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*(年|月|天|日)').hasMatch(tail);
 }
 
 /// 数「抽到了几个可用字段」（照搬 `countExtracted`；**唯一一份实现**）。
@@ -597,9 +600,10 @@ Map<String, dynamic> coreParseVoiceText(Object? raw) {
 
   // ① 日期（必须带关键词才采纳）
   final dateRe = RegExp(
-      r'([零〇一二三四五六七八九十两百千万0-9]{2,8})\s*年\s*'
-      r'([零〇一二三四五六七八九十两百千万0-9]{1,3})\s*月\s*'
-      r'([零〇一二三四五六七八九十两百千万0-9]{1,3})\s*日');
+    r'([零〇一二三四五六七八九十两百千万0-9]{2,8})\s*年\s*'
+    r'([零〇一二三四五六七八九十两百千万0-9]{1,3})\s*月\s*'
+    r'([零〇一二三四五六七八九十两百千万0-9]{1,3})\s*日',
+  );
   for (final m in dateRe.allMatches(t)) {
     final iso = coreIsoFromCn(m.group(1), m.group(2), m.group(3));
     if (iso.isEmpty) continue;
@@ -614,7 +618,8 @@ Map<String, dynamic> coreParseVoiceText(Object? raw) {
 
   // ② 保质期
   final shelfRe = RegExp(
-      r'(保质期|保质|有效期)\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)');
+    r'(保质期|保质|有效期)\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)',
+  );
   final sm = shelfRe.firstMatch(t);
   if (sm != null) {
     if (coreCompoundTail(t, sm)) {
@@ -631,8 +636,9 @@ Map<String, dynamic> coreParseVoiceText(Object? raw) {
 
   // ③ 开封后期限（`openUnit` 只允许 m/d）
   final openRe = RegExp(
-      r'(开封后|开封以后|开封之后|开封)\s*(期限)?\s*(能放|可放|可以放|还能用|能使用)?\s*'
-      r'(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)');
+    r'(开封后|开封以后|开封之后|开封)\s*(期限)?\s*(能放|可放|可以放|还能用|能使用)?\s*'
+    r'(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)',
+  );
   final om = openRe.firstMatch(t);
   if (om != null) {
     if (coreCompoundTail(t, om)) {
@@ -648,9 +654,11 @@ Map<String, dynamic> coreParseVoiceText(Object? raw) {
   }
 
   // ④ 名称 = 第一个「不是关键词、也不是纯数字、也不是规格词」的片段
-  const keywords = '生产日期|生产日|开封日期|开封日|开封后|开封|保质期|保质|有效期'
+  const keywords =
+      '生产日期|生产日|开封日期|开封日|开封后|开封|保质期|保质|有效期'
       '|日期|期限|到期|个月|年|天';
-  const specWords = '净含量|净重|毛重|规格|容量|重量|体积|产地|储存|贮存|配料|营养'
+  const specWords =
+      '净含量|净重|毛重|规格|容量|重量|体积|产地|储存|贮存|配料|营养'
       '|条形码|许可证|执行标准';
   final keywordRe = RegExp(keywords);
   final specRe = RegExp(specWords);
@@ -717,15 +725,24 @@ List<String> coreApplyVoiceToForm(CoreRecord f, Map<String, dynamic>? parsed) {
   // 录入方式分组随识别结果切换（只控制渲染哪一组，另一组的值保留）
   final shelfDate = _parsedDate(parsed, 'prod', 'shelfVal', 'shelfUnit');
   final openDate = _parsedDate(parsed, 'openDate', 'openVal', 'openUnit');
-  final directDate = parsed['direct'] == null ? '' : parsed['direct'].toString();
+  final directDate = parsed['direct'] == null
+      ? ''
+      : parsed['direct'].toString();
   final hasShelf = coreTruthy(parsed['prod']) || coreTruthy(parsed['shelfVal']);
-  final hasOpen = coreTruthy(parsed['openDate']) || coreTruthy(parsed['openVal']);
+  final hasOpen =
+      coreTruthy(parsed['openDate']) || coreTruthy(parsed['openVal']);
   final hasDirect = directDate.isNotEmpty;
   if (hasShelf && hasOpen && shelfDate.isNotEmpty && openDate.isNotEmpty) {
     f['mode'] = openDate.compareTo(shelfDate) <= 0 ? 'open' : 'shelf';
-  } else if (hasShelf && hasDirect && shelfDate.isNotEmpty && directDate.isNotEmpty) {
+  } else if (hasShelf &&
+      hasDirect &&
+      shelfDate.isNotEmpty &&
+      directDate.isNotEmpty) {
     f['mode'] = directDate.compareTo(shelfDate) <= 0 ? 'direct' : 'shelf';
-  } else if (hasOpen && hasDirect && openDate.isNotEmpty && directDate.isNotEmpty) {
+  } else if (hasOpen &&
+      hasDirect &&
+      openDate.isNotEmpty &&
+      directDate.isNotEmpty) {
     f['mode'] = directDate.compareTo(openDate) <= 0 ? 'direct' : 'open';
   } else if (hasOpen) {
     f['mode'] = 'open';
@@ -748,7 +765,11 @@ String _parsedDate(
   final val = parsed[valKey];
   if (!coreTruthy(date) || !coreTruthy(val)) return '';
   final unit = parsed[unitKey];
-  final r = coreCalcExpiry(date.toString(), coreJsNumber(val), unit is String ? unit : 'm');
+  final r = coreCalcExpiry(
+    date.toString(),
+    coreJsNumber(val),
+    unit is String ? unit : 'm',
+  );
   return r == null ? '' : coreToIso(r);
 }
 
@@ -762,7 +783,9 @@ Map<String, dynamic> coreNormalizeExtracted(Object? raw) {
   if (rawName is String) {
     var nm = rawName.trim();
     if (nm.length > 30) nm = nm.substring(0, 30);
-    if (nm.isNotEmpty && RegExp(r'[\u4E00-\u9FA5]').hasMatch(nm)) out['name'] = nm;
+    if (nm.isNotEmpty && RegExp(r'[\u4E00-\u9FA5]').hasMatch(nm)) {
+      out['name'] = nm;
+    }
   }
 
   // ② 日期：一律过客户端校验
@@ -780,10 +803,10 @@ Map<String, dynamic> coreNormalizeExtracted(Object? raw) {
       return '$y-${corePad(mo)}-${corePad(da)}';
     }
     final cn = RegExp(
-        r'([零〇一二三四五六七八九十两百千万0-9]{2,8})年\s*'
-        r'([零〇一二三四五六七八九十两百千万0-9]{1,3})月\s*'
-        r'([零〇一二三四五六七八九十两百千万0-9]{1,3})[日号]')
-        .firstMatch(s);
+      r'([零〇一二三四五六七八九十两百千万0-9]{2,8})年\s*'
+      r'([零〇一二三四五六七八九十两百千万0-9]{1,3})月\s*'
+      r'([零〇一二三四五六七八九十两百千万0-9]{1,3})[日号]',
+    ).firstMatch(s);
     if (cn != null) return coreIsoFromCn(cn.group(1), cn.group(2), cn.group(3));
     return '';
   }
@@ -886,9 +909,11 @@ Map<String, dynamic> coreMergeExtracted(Object? llm, Object? fallback) {
     out['usedLlm'] = true;
   }
   out['compoundShelf'] =
-      (a != null && a['compoundShelf'] == true) || (b != null && b['compoundShelf'] == true);
+      (a != null && a['compoundShelf'] == true) ||
+      (b != null && b['compoundShelf'] == true);
   out['compoundOpen'] =
-      (a != null && a['compoundOpen'] == true) || (b != null && b['compoundOpen'] == true);
+      (a != null && a['compoundOpen'] == true) ||
+      (b != null && b['compoundOpen'] == true);
   if (out['compoundShelf'] == true) out['shelfVal'] = '';
   if (out['compoundOpen'] == true) out['openVal'] = '';
   out['extracted'] = coreCountExtracted(out);
@@ -898,7 +923,11 @@ Map<String, dynamic> coreMergeExtracted(Object? llm, Object? fallback) {
 /// 识别结果分类（五类；照搬 `classifyVoiceResult`）。
 ///
 /// 返回 `filled` / `no_field` / `not_extracted` / `empty`。
-String coreClassifyVoiceResult(Object? parsed, List<String>? filled, bool hasText) {
+String coreClassifyVoiceResult(
+  Object? parsed,
+  List<String>? filled,
+  bool hasText,
+) {
   if (!hasText) return 'empty';
   final extracted = parsed is Map && parsed['extracted'] is num
       ? (parsed['extracted'] as num).toInt()
@@ -964,7 +993,8 @@ String coreClassifyAiError(Object? code) {
 CoreRecord coreDecorate(CoreRecord it) {
   final db = _db;
   final eff = coreEffectiveExpiry(it);
-  final outOfRange = eff != null &&
+  final outOfRange =
+      eff != null &&
       eff['date'] is DateTime &&
       (eff['date'] as DateTime).year > 9999;
   final expiryISO = (eff != null && !outOfRange)
@@ -1119,20 +1149,20 @@ Map<String, String> coreDaysParts(int? d) {
 
 /// 空表单（照搬 `blankForm`）。
 CoreRecord coreBlankForm() => <String, dynamic>{
-      'cat': '',
-      'name': '',
-      'prod': '',
-      'shelfVal': '',
-      'shelfUnit': 'm',
-      'openDate': '',
-      'openVal': '',
-      'openUnit': 'm',
-      'directExpiry': '',
-      'note': '',
-      'mode': 'shelf',
-      'errors': <String, dynamic>{},
-      'fromVoice': <String, dynamic>{},
-    };
+  'cat': '',
+  'name': '',
+  'prod': '',
+  'shelfVal': '',
+  'shelfUnit': 'm',
+  'openDate': '',
+  'openVal': '',
+  'openUnit': 'm',
+  'directExpiry': '',
+  'note': '',
+  'mode': 'shelf',
+  'errors': <String, dynamic>{},
+  'fromVoice': <String, dynamic>{},
+};
 
 /// 相对时间文案（照搬 `relDays`）。
 String coreRelDays(int ts) {
@@ -1155,12 +1185,15 @@ Map<String, dynamic>? coreLastShelfOf(Object? catId) {
   if (!v.isFinite || v <= 0) return null;
   final at = entry['at'];
   if (coreTruthy(at) &&
-      (coreNow().millisecondsSinceEpoch - coreJsNumber(at).toInt()) > coreSuggestMaxAge) {
+      (coreNow().millisecondsSinceEpoch - coreJsNumber(at).toInt()) >
+          coreSuggestMaxAge) {
     return null;
   }
   return <String, dynamic>{
     'v': v,
-    'u': (entry['u'] == null || (entry['u'] as String).isEmpty) ? 'm' : entry['u'],
+    'u': (entry['u'] == null || (entry['u'] as String).isEmpty)
+        ? 'm'
+        : entry['u'],
     'name': entry['name'] ?? '',
     'at': entry['at'] ?? 0,
   };
@@ -1181,7 +1214,7 @@ CoreRecord coreApplyBatchDefaults(CoreRecord f) {
     final cn = _categoryNameOrDefault(db, f['cat']);
     final src = coreTruthy(ls['name'])
         ? ' · 来自「${ls['name']}」'
-            '${coreTruthy(ls['at']) ? ' · ${coreRelDays(coreJsNumber(ls['at']).toInt())}' : ''}'
+              '${coreTruthy(ls['at']) ? ' · ${coreRelDays(coreJsNumber(ls['at']).toInt())}' : ''}'
         : '';
     f['lastShelfText'] = '上次用（$cn）：${coreFmtShelf(ls['v'], ls['u'])}$src（点击采用）';
     f['shelfUnit'] = ls['u'];
@@ -1198,7 +1231,9 @@ String _categoryNameOrDefault(CoreDb? db, Object? catId) {
     for (final c in categories) {
       if (c is Map && c['id'] == catId) {
         final name = c['name'];
-        return (name == null || (name as String).isEmpty) ? '该分类' : name.toString();
+        return (name == null || (name as String).isEmpty)
+            ? '该分类'
+            : name.toString();
       }
     }
   }
@@ -1222,7 +1257,9 @@ String coreExportPayload() {
     'categories': db['categories'],
     'items': db['items'],
     'weights': db['weights'] ?? <dynamic>[],
-    'weightSettings': db['weightSettings'] ?? Map<String, dynamic>.from(coreDefaultWeightSettings),
+    'weightSettings':
+        db['weightSettings'] ??
+        Map<String, dynamic>.from(coreDefaultWeightSettings),
     'ledgerEntries': db['ledgerEntries'] ?? <dynamic>[],
   };
   return coreJsonEncode(payload);
@@ -1291,7 +1328,6 @@ String _jsonQuote(String s) {
   return out.toString();
 }
 
-
 // ---------------------------------------------------------------------------
 // 埋点上报白名单（照搬 `TRACK_ALLOWED` / `TRACK_ENUMS`）
 // ---------------------------------------------------------------------------
@@ -1301,7 +1337,14 @@ String _jsonQuote(String s) {
 /// ⚠️ **它只回答「什么能报」** —— 上报动作本身在页面层。
 /// ⚠️ **落点是数据、不是纪律**：不在白名单里的字段**直接丢弃**。
 const Map<String, List<String>> coreTrackAllowed = <String, List<String>>{
-  'home_view': <String>['item_count', 'filter', 'expired', 'expiring', 'normal', 'unread_count'],
+  'home_view': <String>[
+    'item_count',
+    'filter',
+    'expired',
+    'expiring',
+    'normal',
+    'unread_count',
+  ],
   'filter_tap': <String>['filter_type', 'filter_value'],
   'filter_clear': <String>['from_filter'],
   'bell_click': <String>['unread_count'],
@@ -1309,11 +1352,24 @@ const Map<String, List<String>> coreTrackAllowed = <String, List<String>>{
   'ack_item': <String>['item_id', 'bucket'],
   'ack_all': <String>['count'],
   'add_start': <String>['from', 'last_category'],
-  'add_success': <String>['category', 'has_open_date', 'has_direct_expiry', 'shelf_unit', 'is_expiring', 'editing'],
+  'add_success': <String>[
+    'category',
+    'has_open_date',
+    'has_direct_expiry',
+    'shelf_unit',
+    'is_expiring',
+    'editing',
+  ],
   'add_fail': <String>['fail_field'],
   'voice_example_view': <String>[],
   'voice_record': <String>['skipped_example'],
-  'voice_result': <String>['result', 'text_len', 'duration_ms', 'filled', 'err'],
+  'voice_result': <String>[
+    'result',
+    'text_len',
+    'duration_ms',
+    'filled',
+    'err',
+  ],
   'ocr_result': <String>['result', 'text_len', 'filled', 'err'],
   'detail_view': <String>['item_id', 'remaining_days', 'status'],
   'item_delete': <String>['item_id', 'status', 'age_days'],
@@ -1362,9 +1418,28 @@ const Map<String, List<String>> coreTrackEnums = <String, List<String>>{
   'filter_clear.from_filter': <String>['cat', 'status'],
   'add_start.from': <String>['fab', 'edit'],
   'add_success.shelf_unit': <String>['y', 'm', 'd'],
-  'add_fail.fail_field': <String>['cat', 'name', 'prod', 'shelf', 'open', 'form'],
-  'voice_result.result': <String>['filled', 'no_field', 'not_extracted', 'empty', 'error'],
-  'ocr_result.result': <String>['filled', 'no_field', 'not_extracted', 'empty', 'error'],
+  'add_fail.fail_field': <String>[
+    'cat',
+    'name',
+    'prod',
+    'shelf',
+    'open',
+    'form',
+  ],
+  'voice_result.result': <String>[
+    'filled',
+    'no_field',
+    'not_extracted',
+    'empty',
+    'error',
+  ],
+  'ocr_result.result': <String>[
+    'filled',
+    'no_field',
+    'not_extracted',
+    'empty',
+    'error',
+  ],
   'voice_result.err': coreAiErrorKinds,
   'ocr_result.err': coreAiErrorKinds,
   'ack_item.bucket': <String>['T3', 'T7', 'T15', 'T30', '3', '1', '0', 'E'],
@@ -1383,10 +1458,34 @@ const Map<String, List<String>> coreTrackEnums = <String, List<String>>{
   'ledger_image_result.result': <String>['ok', 'fallback', 'empty', 'error'],
   'ledger_image_result.kind': <String>['screenshot', 'receipt', 'unknown'],
   'todo_task_create.source': <String>['manual', 'voice', 'repeat'],
-  'todo_task_create.repeat': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
-  'todo_task_edit.repeat': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
-  'todo_task_complete.repeat': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
-  'todo_task_undo.repeat': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
+  'todo_task_create.repeat': <String>[
+    'none',
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly',
+  ],
+  'todo_task_edit.repeat': <String>[
+    'none',
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly',
+  ],
+  'todo_task_complete.repeat': <String>[
+    'none',
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly',
+  ],
+  'todo_task_undo.repeat': <String>[
+    'none',
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly',
+  ],
   'todo_voice_result.result': <String>['ok', 'fallback', 'empty', 'error'],
 };
 
@@ -1408,7 +1507,9 @@ String coreSolveBack(DateTime target, Object? val, String unit) {
   final n = coreJsNumber(val);
   final base = unit == 'y'
       ? coreAddYears(t, -n.toInt())
-      : (unit == 'm' ? coreAddMonths(t, -n.toInt()) : coreAddDays(t, -n.toInt()));
+      : (unit == 'm'
+            ? coreAddMonths(t, -n.toInt())
+            : coreAddDays(t, -n.toInt()));
   for (var k = 0; k <= 60; k++) {
     final cand = coreAddDays(base, -k);
     final ex = coreCalcExpiry(coreToIso(cand), n, unit);
@@ -1470,7 +1571,8 @@ List<CoreRecord> coreBuildSeed() {
     <Object>['鸡蛋', 'c_food', 20, 30, 'd'],
     <Object>['奶粉', 'c_food', 500, 2, 'y'],
   ];
-  final batch = 'b${coreNow().millisecondsSinceEpoch.toRadixString(36)}'
+  final batch =
+      'b${coreNow().millisecondsSinceEpoch.toRadixString(36)}'
       '${coreNow().microsecond.toRadixString(36).substring(1)}';
   final out = <CoreRecord>[];
   for (var i = 0; i < specs.length; i++) {
@@ -1479,7 +1581,11 @@ List<CoreRecord> coreBuildSeed() {
       'id': 'seed_${batch}_$i',
       'name': spec[0].toString(),
       'cat': spec[1].toString(),
-      'prod': coreSolveProd((spec[2] as num).toInt(), spec[3], spec[4].toString()),
+      'prod': coreSolveProd(
+        (spec[2] as num).toInt(),
+        spec[3],
+        spec[4].toString(),
+      ),
       'shelfVal': spec[3],
       'shelfUnit': spec[4].toString(),
       'openDate': '',
@@ -1487,7 +1593,8 @@ List<CoreRecord> coreBuildSeed() {
       'openUnit': 'm',
       'directExpiry': '',
       'note': '',
-      'createdAt': coreNow().millisecondsSinceEpoch - (specs.length - i) * 3600000,
+      'createdAt':
+          coreNow().millisecondsSinceEpoch - (specs.length - i) * 3600000,
     });
   }
   for (final item in out) {

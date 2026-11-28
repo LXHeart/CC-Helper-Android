@@ -53,7 +53,8 @@ Future<StorageSession> _buildSession(FakeRawStore store) async {
 }
 
 /// 造一条账目（L1 信封字段）。
-Map<String, dynamic> _ledgerEntry(int index, String dateKey) => <String, dynamic>{
+Map<String, dynamic> _ledgerEntry(int index, String dateKey) =>
+    <String, dynamic>{
       'id': 'led_$index',
       'type': 'out',
       'amountFen': 1000 + index,
@@ -67,20 +68,20 @@ Map<String, dynamic> _ledgerEntry(int index, String dateKey) => <String, dynamic
 
 /// 造一件物品（L1 信封字段）。
 Map<String, dynamic> _expiryItem() => <String, dynamic>{
-      'id': 'it_1',
-      'name': '牛奶',
-      'cat': 'dairy',
-      'prod': '2026-11-01',
-      'shelfVal': 30,
-      'shelfUnit': 'd',
-      'openDate': '',
-      'openVal': '',
-      'openUnit': 'm',
-      'directExpiry': '',
-      'note': '',
-      'demo': false,
-      'createdAt': 0,
-    };
+  'id': 'it_1',
+  'name': '牛奶',
+  'cat': 'dairy',
+  'prod': '2026-11-01',
+  'shelfVal': 30,
+  'shelfUnit': 'd',
+  'openDate': '',
+  'openVal': '',
+  'openUnit': 'm',
+  'directExpiry': '',
+  'note': '',
+  'demo': false,
+  'createdAt': 0,
+};
 
 /// 等异步读取落定（**provider 的 future 不会自动排新帧** → 手动泵几帧）。
 Future<void> _settle(WidgetTester tester) async {
@@ -93,23 +94,22 @@ Future<void> _settle(WidgetTester tester) async {
 Map<String, dynamic> _mainEnvelope({
   List<Map<String, dynamic>> ledger = const <Map<String, dynamic>>[],
   List<Map<String, dynamic>> items = const <Map<String, dynamic>>[],
-}) =>
-    <String, dynamic>{
-      'schemaVersion': 5,
-      'threshold': 7,
-      'notify': true,
-      'dnd': false,
-      'analytics': true,
-      'continuousMode': true,
-      'categories': <dynamic>[],
-      'items': items,
-      'weights': <dynamic>[],
-      'ledgerEntries': ledger,
-      'weightSettings': <String, dynamic>{'unit': 'kg'},
-      'deviceId': 'd-test0001',
-      'lastCategory': null,
-      'lastShelfByCat': <String, dynamic>{},
-    };
+}) => <String, dynamic>{
+  'schemaVersion': 5,
+  'threshold': 7,
+  'notify': true,
+  'dnd': false,
+  'analytics': true,
+  'continuousMode': true,
+  'categories': <dynamic>[],
+  'items': items,
+  'weights': <dynamic>[],
+  'ledgerEntries': ledger,
+  'weightSettings': <String, dynamic>{'unit': 'kg'},
+  'deviceId': 'd-test0001',
+  'lastCategory': null,
+  'lastShelfByCat': <String, dynamic>{},
+};
 
 void main() {
   setUp(() {
@@ -159,8 +159,11 @@ void main() {
       //   库里其实有 25 条。
       expect(find.text('上拉加载更多'), findsOneWidget);
       expect(find.text('已经到底'), findsNothing);
-      expect(find.textContaining('第1笔'), findsNothing,
-          reason: '最旧那条还没进模型（首屏只出 20 条）');
+      expect(
+        find.textContaining('第1笔'),
+        findsNothing,
+        reason: '最旧那条还没进模型（首屏只出 20 条）',
+      );
 
       // 上滚 → 加载更多。
       await tester.drag(
@@ -213,8 +216,11 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.text('上拉加载更多'), findsOneWidget,
-          reason: '200 条也不一次全进模型（分页步长 20）');
+      expect(
+        find.text('上拉加载更多'),
+        findsOneWidget,
+        reason: '200 条也不一次全进模型（分页步长 20）',
+      );
       expect(find.text('已经到底'), findsNothing);
     });
   });
@@ -235,17 +241,23 @@ void main() {
       expect(find.text('记账读取失败'), findsNothing);
       // ⚠️ 批 9 · AD-019 修订旧「回对话记一笔」：空态给**本地新增**入口
       //   （副文案沿原型 `app.js`：可以手动新增；无需密钥或网络）。
-      expect(find.text('回对话记一笔'), findsNothing,
-          reason: '旧只读空态文案已被 AD-019 修订');
+      expect(find.text('回对话记一笔'), findsNothing, reason: '旧只读空态文案已被 AD-019 修订');
       expect(find.text('可以手动新增；无需密钥或网络。'), findsOneWidget);
-      expect(find.text('新增记账'), findsOneWidget, reason: '空态有「新增××」入口（AUX-AC-32）');
+      expect(
+        find.text('新增记账'),
+        findsOneWidget,
+        reason: '空态有「新增××」入口（AUX-AC-32）',
+      );
 
       // 点空态「新增记账」→ 打开**本地新增表单**（不是回对话）。
       await tester.tap(find.text('新增记账'));
       await _settle(tester);
       expect(find.text('保存'), findsOneWidget, reason: '进入表单页（保存即提交，§4.4）');
-      expect(find.textContaining('金额'), findsOneWidget,
-          reason: '表单是本地录入面，不依赖对话');
+      expect(
+        find.textContaining('金额'),
+        findsOneWidget,
+        reason: '表单是本地录入面，不依赖对话',
+      );
     });
 
     testWidgets('损坏态 → 读取失败卡，**不伪装空库**（AUX-AC-10）', (tester) async {
@@ -265,8 +277,11 @@ void main() {
       );
       await _settle(tester);
       expect(find.text('记账读取失败'), findsOneWidget);
-      expect(find.text('还没有记账'), findsNothing,
-          reason: '读不出来不许伪装成空库（AUX-AC-10）');
+      expect(
+        find.text('还没有记账'),
+        findsNothing,
+        reason: '读不出来不许伪装成空库（AUX-AC-10）',
+      );
       expect(find.byType(DataCenterErrorState), findsOneWidget);
     });
 
@@ -323,15 +338,19 @@ void main() {
       expect(find.text('1'), findsOneWidget, reason: '物品计数 = 1');
       expect(find.text('3'), findsOneWidget, reason: '账目计数 = 3');
       // 待办 / 体重 / 笔记 / 习惯 都没数据 → 四个「0」（真实计数，不造数）。
-      expect(find.text('0'), findsNWidgets(4), reason: '待办 / 体重 / 笔记 / 习惯 计数 = 0');
+      expect(
+        find.text('0'),
+        findsNWidgets(4),
+        reason: '待办 / 体重 / 笔记 / 习惯 计数 = 0',
+      );
       expect(find.text('读取失败'), findsNothing);
     });
   });
 
   group('详情可写（AD-019 修订旧 AUX-AC-09 · §4.3 / §2.5）', () {
-    testWidgets(
-        '详情字段可见 + 有编辑 / 删除 + 删除强确认文案=对象名 + 取消零变更 + 确认后删除',
-        (tester) async {
+    testWidgets('详情字段可见 + 有编辑 / 删除 + 删除强确认文案=对象名 + 取消零变更 + 确认后删除', (
+      tester,
+    ) async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys.main,
@@ -373,21 +392,26 @@ void main() {
       await tester.pumpAndSettle();
       final draft = container.read(chatControllerProvider).draft;
       expect(draft, contains('牛奶'));
-      expect(container.read(chatControllerProvider).entries, isEmpty,
-          reason: '不自动发送任何消息');
+      expect(
+        container.read(chatControllerProvider).entries,
+        isEmpty,
+        reason: '不自动发送任何消息',
+      );
 
       // 回详情 → 删除走**强确认**：标题写明对象名（§2.5 不泛「确定」）。
       await tester.tap(find.text('牛奶'));
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
-      expect(find.text('删除「牛奶」？'), findsOneWidget,
-          reason: '强确认标题 = 对象名（AUX-AC-34 / §2.5）');
+      expect(
+        find.text('删除「牛奶」？'),
+        findsOneWidget,
+        reason: '强确认标题 = 对象名（AUX-AC-34 / §2.5）',
+      );
       expect(find.text('将删除物品「牛奶」，它的到期提醒一并停止。'), findsOneWidget);
       expect(find.text('此操作不可撤销。'), findsOneWidget);
       expect(find.text('取消'), findsOneWidget);
-      expect(find.text('删除这件物品'), findsOneWidget,
-          reason: '危险按钮文案写明对象，不是泛「确定」');
+      expect(find.text('删除这件物品'), findsOneWidget, reason: '危险按钮文案写明对象，不是泛「确定」');
 
       // 取消 → **零变更**（AUX-AC-34）。
       await tester.tap(find.text('取消'));

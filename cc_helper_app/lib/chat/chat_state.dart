@@ -184,7 +184,9 @@ class ChatState {
       unread: unread ?? this.unread,
       hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,
       loadingOlder: loadingOlder ?? this.loadingOlder,
-      historyError: clearHistoryError ? null : (historyError ?? this.historyError),
+      historyError: clearHistoryError
+          ? null
+          : (historyError ?? this.historyError),
       processing: processing ?? this.processing,
     );
   }

@@ -29,8 +29,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/fake_raw_store.dart';
 
 /// 分享通道（share_plus 的通道名）。
-const MethodChannel _shareChannel =
-    MethodChannel('dev.fluttercommunity.plus/share');
+const MethodChannel _shareChannel = MethodChannel(
+  'dev.fluttercommunity.plus/share',
+);
 
 /// SAF 通道（与 Kotlin 侧同名）。
 const MethodChannel _safChannel = MethodChannel('cc_helper/saf_document');
@@ -51,28 +52,31 @@ Future<StorageSession> _buildSession(FakeRawStore store) async {
 /// 一份有数据的盘面。
 FakeRawStore _seededStore() {
   final store = FakeRawStore();
-  store.seed('shelf-life-manager-v1', jsonEncode(<String, dynamic>{
-    'schemaVersion': 5,
-    'threshold': 7,
-    'notify': true,
-    'dnd': false,
-    'analytics': true,
-    'continuousMode': true,
-    'categories': <dynamic>[],
-    'items': <dynamic>[],
-    'weights': <dynamic>[],
-    'ledgerEntries': <dynamic>[],
-    'weightSettings': <String, dynamic>{'unit': 'kg'},
-    'deviceId': 'd-test0001',
-    'lastCategory': null,
-    'lastShelfByCat': <String, dynamic>{},
-  }));
+  store.seed(
+    'shelf-life-manager-v1',
+    jsonEncode(<String, dynamic>{
+      'schemaVersion': 5,
+      'threshold': 7,
+      'notify': true,
+      'dnd': false,
+      'analytics': true,
+      'continuousMode': true,
+      'categories': <dynamic>[],
+      'items': <dynamic>[],
+      'weights': <dynamic>[],
+      'ledgerEntries': <dynamic>[],
+      'weightSettings': <String, dynamic>{'unit': 'kg'},
+      'deviceId': 'd-test0001',
+      'lastCategory': null,
+      'lastShelfByCat': <String, dynamic>{},
+    }),
+  );
   return store;
 }
 
 /// 打开设置页（高视口 → 八分组全渲染）。
 Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
-  tester.view.physicalSize = const Size(900, 2600);
+  tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -113,8 +117,7 @@ void main() {
       expect(find.text('复制到剪贴板'), findsOneWidget);
       expect(find.text('系统分享'), findsOneWidget);
       expect(find.text('保存为文件'), findsOneWidget);
-      expect(find.textContaining('不含密钥'), findsWidgets,
-          reason: '文案如实（备份不含密钥）');
+      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（备份不含密钥）');
     });
   });
 
@@ -122,12 +125,15 @@ void main() {
     testWidgets('复制到剪贴板 → 提示说清去了哪儿', (tester) async {
       String? copied;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (MethodCall call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
-        }
-        return null;
-      });
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            if (call.method == 'Clipboard.setData') {
+              copied =
+                  (call.arguments as Map<Object?, Object?>)['text'] as String?;
+            }
+            return null;
+          });
 
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
@@ -139,7 +145,11 @@ void main() {
 
       expect(copied, isNotNull);
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 14, reason: '**14 键**（批 9 §2.6：12 键 + notes + habits）');
+      expect(
+        payload.keys.length,
+        14,
+        reason: '**14 键**（批 9 §2.6：12 键 + notes + habits）',
+      );
       expect(find.textContaining('已导出备份'), findsOneWidget);
       expect(find.textContaining('剪贴板'), findsOneWidget);
     });
@@ -148,13 +158,15 @@ void main() {
   group('S3 通道失败 → 如实失败提示', () {
     testWidgets('剪贴板写不进 → 就地报错（不假报成功）', (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (MethodCall call) async {
-        // ⚠️ **只让剪贴板失败**（别的平台调用照常放行 → 不产生无关异常）。
-        if (call.method == 'Clipboard.setData') {
-          throw PlatformException(code: 'FAIL');
-        }
-        return null;
-      });
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            // ⚠️ **只让剪贴板失败**（别的平台调用照常放行 → 不产生无关异常）。
+            if (call.method == 'Clipboard.setData') {
+              throw PlatformException(code: 'FAIL');
+            }
+            return null;
+          });
 
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
@@ -164,8 +176,11 @@ void main() {
       await tester.tap(find.text('复制到剪贴板'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('已导出备份'), findsNothing,
-          reason: '**不出现成功文案**（OV-2）');
+      expect(
+        find.textContaining('已导出备份'),
+        findsNothing,
+        reason: '**不出现成功文案**（OV-2）',
+      );
       expect(find.textContaining('没能复制到剪贴板'), findsOneWidget);
     });
   });
@@ -174,8 +189,8 @@ void main() {
     testWidgets('系统分享失败 → 就地报错（无成功文案）', (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        throw PlatformException(code: 'FAIL');
-      });
+            throw PlatformException(code: 'FAIL');
+          });
 
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
@@ -185,16 +200,19 @@ void main() {
       await tester.tap(find.text('系统分享'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('已导出备份'), findsNothing,
-          reason: '**不出现成功文案**（OV-2）');
+      expect(
+        find.textContaining('已导出备份'),
+        findsNothing,
+        reason: '**不出现成功文案**（OV-2）',
+      );
       expect(find.textContaining('系统分享没能调起来'), findsOneWidget);
     });
 
     testWidgets('SAF 保存失败 → 就地报错（无成功文案）', (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_safChannel, (MethodCall call) async {
-        return false;
-      });
+            return false;
+          });
 
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
@@ -204,8 +222,11 @@ void main() {
       await tester.tap(find.text('保存为文件'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('已导出备份'), findsNothing,
-          reason: '**不出现成功文案**（OV-2）');
+      expect(
+        find.textContaining('已导出备份'),
+        findsNothing,
+        reason: '**不出现成功文案**（OV-2）',
+      );
       expect(find.textContaining('没能存成文件'), findsOneWidget);
     });
   });
@@ -214,10 +235,12 @@ void main() {
     testWidgets('关掉通道选择 → 不复制、不报成功', (tester) async {
       var clipboardCalls = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (MethodCall call) async {
-        if (call.method == 'Clipboard.setData') clipboardCalls++;
-        return null;
-      });
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            if (call.method == 'Clipboard.setData') clipboardCalls++;
+            return null;
+          });
 
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);

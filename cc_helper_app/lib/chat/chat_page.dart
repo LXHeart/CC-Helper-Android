@@ -37,6 +37,22 @@ import 'widgets/processing_indicator.dart';
 import 'widgets/result_card.dart';
 import 'widgets/scroll_to_latest_fab.dart';
 
+/// todo「撤销完成」的 5 秒硬窗口（AD-032；命令层同窗校验 0≤elapsed<5000ms，
+/// UI 侧置灰只是提前提示，两侧不一致时以命令层拒绝为准）。
+const Duration _undoWindow = Duration(seconds: 5);
+
+/// 超窗后的置灰提示（AD-032 · B08-3 UI 侧；文案与 S10-2 契约定稿对齐）。
+const String _undoExpiredHint = '已超时，可在数据中心编辑这条待办。';
+
+/// 有 key 空流的中性欢迎句（B05-3 / C03-4：不提「配置模型密钥」）。
+///
+/// ⚠️ 文案落位说明：引导句常量按惯例应在 `ChatCopy`（prompts.dart），
+///   但该文件不在 S10-5 可写清单内 → 本批先落本文件私有常量，待主理人
+///   授权后再折入 ChatCopy。
+const String _emptyGuideWithKey =
+    '你好，我是 CC Helper。可以让我记账、记体重、登记物品、记待办，'
+    '或者把想说的话直接发给我。';
+
 /// 对话主界面。
 class ChatPage extends ConsumerStatefulWidget {
   /// 构造对话页。
@@ -49,7 +65,8 @@ class ChatPage extends ConsumerStatefulWidget {
 /// 溢出菜单项 id：**清空对话历史**（批 7 · CHAT-AC-08）。
 const String _menuClearHistory = 'clearChatHistory';
 
-class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver {
+class _ChatPageState extends ConsumerState<ChatPage>
+    with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
   double? _historyAnchor;
@@ -83,7 +100,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
     // 通知点击落点（**运行中**路径；冷启动路径由 `NotificationService.init` 缓冲）。
-    _notifySub = NotificationInbox.instance.responses.listen(_onNotificationResponse);
+    _notifySub = NotificationInbox.instance.responses.listen(
+      _onNotificationResponse,
+    );
     // 进入对话页读第一页历史（上滚分页的第一页）。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -137,7 +156,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       return;
     }
     unawaited(
-      ref.read(chatControllerProvider.notifier).handleNotificationPayload(payload),
+      ref
+          .read(chatControllerProvider.notifier)
+          .handleNotificationPayload(payload),
     );
   }
 
@@ -234,7 +255,8 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       if (previous == null) return;
       final grew = next.entries.length > previous.entries.length;
       if (!grew) return;
-      final prepended = previous.entries.isNotEmpty &&
+      final prepended =
+          previous.entries.isNotEmpty &&
           next.entries.first.id != previous.entries.first.id;
       if (prepended) {
         _keepScrollAnchor();
@@ -267,6 +289,11 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       _focusEntry(next);
     });
 
+    final hasFailedEntry = state.entries.any(
+      (entry) =>
+          entry.role == ChatRole.user && entry.status == ChatStatus.failed,
+    );
+
     return Scaffold(
       backgroundColor: tokens.color('bg'),
       appBar: _buildAppBar(context, tokens),
@@ -274,23 +301,19 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
         children: <Widget>[
           DegradationBanner(
             availability: availability,
+            // ⚠️ **B05-2 / S05-5**：「重试」只在**确有失败条目可重发**时可见
+            //   （按钮可见即有效；没有失败条目时不摆一个点了没反应的死按钮）。
+            retryAvailable: hasFailedEntry,
             onAction: () => _onBannerAction(context, availability),
           ),
-          Expanded(
-            child: Stack(
-              children: <Widget>[
-                Positioned.fill(child: _buildFlow(state, tokens)),
-                Positioned(
-                  right: 12,
-                  bottom: 12,
-                  child: ScrollToLatestFab(
-                    visible: !_nearBottom && state.entries.isNotEmpty,
-                    unread: state.unread,
-                    onPressed: _scrollToBottom,
-                  ),
-                ),
-              ],
-            ),
+          Expanded(child: _buildFlow(state, availability, tokens)),
+          // ⚠️ **S02-1（AD-028）**：浮钮从覆盖层改为消息流与输入区之间的
+          //   **固定停靠带**——不参与滚动、不覆盖消息流与卡头右缘胶囊；
+          //   可见时占 40 视觉 + 12dp 底距（§2.7），水平随 16dp 页边距。
+          _buildFabDock(
+            visible: !_nearBottom && state.entries.isNotEmpty,
+            unread: state.unread,
+            onPressed: _scrollToBottom,
           ),
           ChatComposer(
             initialText: state.draft,
@@ -317,6 +340,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
   ///
   /// ⚠️ **批 7 · CHAT-AC-08/09**：溢出菜单里放「清空对话历史」。
   ///   ⚠️ **设置页不出现该入口**（AUX-AC-14 反向断言）——只在这里。
+  /// ⚠️ **S01-2**：品牌字与另两处页头（SettingsPageTitle / DataCenterAppBar）
+  ///   同写法——衬线 `fontFamily:'serif'` + `serifStack`；顶栏补下缘 1dp `--line`
+  ///   （design-spec §2.1「顶栏56dp：底--bg、下缘--line」）。
   PreferredSizeWidget _buildAppBar(BuildContext context, AppTokenSet tokens) {
     return AppBar(
       backgroundColor: tokens.color('bg'),
@@ -324,23 +350,35 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: 16,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(height: 1, color: tokens.color('line')),
+      ),
       title: Text(
         'CC Helper',
         style: TextStyle(
           fontSize: AppFontScale.h2.size,
           fontWeight: FontWeight.w700,
           color: tokens.color('text'),
+          fontFamily: 'serif',
+          fontFamilyFallback: AppFontScale.serifStack,
         ),
       ),
       actions: <Widget>[
         IconButton(
           tooltip: '数据中心',
-          icon: Icon(Icons.storage_outlined, color: tokens.color('primary-deep')),
+          icon: Icon(
+            Icons.storage_outlined,
+            color: tokens.color('primary-deep'),
+          ),
           onPressed: () => _open(context, '/data-center'),
         ),
         IconButton(
           tooltip: '设置',
-          icon: Icon(Icons.settings_outlined, color: tokens.color('primary-deep')),
+          icon: Icon(
+            Icons.settings_outlined,
+            color: tokens.color('primary-deep'),
+          ),
           onPressed: () => _open(context, '/settings'),
         ),
         PopupMenuButton<String>(
@@ -391,6 +429,10 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       _showChatError('对话历史没清掉（保存失败）；历史原样保留。');
       return;
     }
+    // ⚠️ **B05-6**：待确认单登记随历史一起清——问句卡片已随流消失，
+    //   残留登记会让下一句「确认」命中一条已不可见的不可逆操作
+    //   （OV-6「确认文案写清范围」：此时范围行已不可见）。
+    ref.read(confirmationRegistryProvider).clear();
     // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
     //   空态如实回到「你好，我是 CC Helper」。
     //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原。
@@ -422,22 +464,34 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
     Navigator.of(context).pushNamed(route);
   }
 
-  /// 横幅动作：无 key → 去设置；断网 / 降级 → 重试。
+  /// 横幅动作：无 key → 去设置；断网 / 降级 → **重发最近一条失败消息**。
+  ///
+  /// ⚠️ **B05-2 / S05-5**：旧实现只 `markRead()` 清未读角标（死按钮）；
+  ///   现接控制器真实重试。没有失败条目时该按钮已被 `retryAvailable=false`
+  ///   隐藏（见 build），不会走到空分支。
   void _onBannerAction(BuildContext context, AgentAvailability availability) {
     switch (availability) {
       case AgentAvailability.noKey:
         _open(context, '/settings');
       case AgentAvailability.offline:
       case AgentAvailability.llmDegraded:
-        ref.read(chatControllerProvider.notifier).markRead();
+        ref.read(chatControllerProvider.notifier).retryLatestFailed();
       case AgentAvailability.normal:
         break;
     }
   }
 
   /// 消息流（顶部 = 更早历史提示，其后 = 消息，末尾 = 进行中指示）。
-  Widget _buildFlow(ChatState state, AppTokenSet tokens) {
-    final guideCount = state.entries.isEmpty ? 1 : 0;
+  Widget _buildFlow(
+    ChatState state,
+    AgentAvailability availability,
+    AppTokenSet tokens,
+  ) {
+    // ⚠️ **B05-3 / C03-4**：空流引导按可用性与读取状态分态——
+    //   只在「条目为空 **且** 历史读取没有失败」时渲染引导；
+    //   读失败只留错误行（§2.7「不说空会话」，错误行与引导同屏互相矛盾）。
+    final showGuide = state.entries.isEmpty && state.historyError == null;
+    final guideCount = showGuide ? 1 : 0;
     final extra = state.processing ? 1 : 0;
     return ListView.builder(
       controller: _scrollController,
@@ -445,7 +499,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       itemCount: state.entries.length + 1 + extra + guideCount,
       itemBuilder: (context, index) {
         if (index == 0) return _buildHistoryHeader(state, tokens);
-        if (guideCount == 1 && index == 1) return _buildEmptyGuide(tokens);
+        if (guideCount == 1 && index == 1) {
+          return _buildEmptyGuide(availability, tokens);
+        }
         final offset = index - 1 - guideCount;
         if (offset >= state.entries.length) return const ProcessingIndicator();
         final entry = state.entries[offset];
@@ -455,14 +511,17 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
         }
         final previous = offset >= 1 ? state.entries[offset - 1] : null;
         final showAvatar =
-            entry.role == ChatRole.agent && (previous == null || previous.role != ChatRole.agent);
+            entry.role == ChatRole.agent &&
+            (previous == null || previous.role != ChatRole.agent);
         return _highlight(
           entry.id,
           MessageBubble(
             entry: entry,
             showAvatar: showAvatar,
-            onRetry: () => ref.read(chatControllerProvider.notifier).retry(entry.id),
-            onAbandon: () => ref.read(chatControllerProvider.notifier).abandon(entry.id),
+            onRetry: () =>
+                ref.read(chatControllerProvider.notifier).retry(entry.id),
+            onAbandon: () =>
+                ref.read(chatControllerProvider.notifier).abandon(entry.id),
           ),
           tokens,
         );
@@ -537,7 +596,38 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
   }
 
   /// 结果卡片（结果 / 查询 / 多候选 / 待确认 / kit）。
+  ///
+  /// ⚠️ **B08-3（AD-032）**：todo「撤销完成」卡接 **5 秒硬窗口**——
+  ///   窗口内可点（控制器走 `todo.uncomplete`，命令层同窗校验）；
+  ///   超窗置灰并提示「已超时，可在数据中心编辑这条待办」（S10-2 契约定稿
+  ///   文案；置灰只是提前提示，两侧不一致时以命令层拒绝为准）。窗口判定用
+  ///   **卡片条目完成时刻**（条目 createdAt ≈ 工具落库完成时刻）。
   Widget _buildCard(ChatEntry entry, CardPayload card) {
+    final isTodoUndoCard = card.actions.any(
+      (action) =>
+          action.id == 'undo' && action.payload['module']?.toString() == 'todo',
+    );
+    if (!isTodoUndoCard) {
+      return _resultCard(entry, card);
+    }
+    return _UndoWindowGate(
+      completedAt: entry.createdAt,
+      builder: (bool withinWindow) => _resultCard(
+        entry,
+        card,
+        disabledActionIds: withinWindow ? null : const <String>{'undo'},
+        disabledHint: withinWindow ? null : _undoExpiredHint,
+      ),
+    );
+  }
+
+  /// 组装 ResultCard（撤销窗口态的置灰参数可缺省）。
+  Widget _resultCard(
+    ChatEntry entry,
+    CardPayload card, {
+    Set<String>? disabledActionIds,
+    String? disabledHint,
+  }) {
     return ResultCard(
       card: card,
       selectedRowIndex: _selectedCandidate[entry.id],
@@ -545,6 +635,34 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
         setState(() => _selectedCandidate[entry.id] = index);
       },
       onAction: (action) => _onCardAction(entry, action),
+      disabledActionIds: disabledActionIds,
+      disabledHint: disabledHint,
+    );
+  }
+
+  /// 「回到最新」浮钮的**固定停靠带**（S02-1 · AD-028）。
+  ///
+  /// 位置 = 消息流与 ChatComposer 之间（Column 兄弟节点）：不参与滚动、
+  /// 不覆盖消息流内容与卡头右缘胶囊；可见时占 40 视觉 + 12dp 底距（§2.7），
+  /// 不可见时零占位；水平右边距随对话页 16dp 边距。
+  Widget _buildFabDock({
+    required bool visible,
+    required int unread,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      height: visible ? 52 : 0, // 可见 = 40 视觉 + 12dp 底距（§2.7）。
+      child: Padding(
+        padding: const EdgeInsets.only(right: 16, bottom: 12),
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: ScrollToLatestFab(
+            visible: visible,
+            unread: unread,
+            onPressed: onPressed,
+          ),
+        ),
+      ),
     );
   }
 
@@ -559,7 +677,8 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       if (target != null && id.isNotEmpty) {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (BuildContext context) => ModuleDetailPage(module: target, id: id),
+            builder: (BuildContext context) =>
+                ModuleDetailPage(module: target, id: id),
           ),
         );
         return;
@@ -570,7 +689,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
     if (action.id == 'candidates_confirm') {
       final index = _selectedCandidate[entry.id];
       if (index == null) return;
-      ref.read(chatControllerProvider.notifier).onSelectCandidate(entry.id, index);
+      ref
+          .read(chatControllerProvider.notifier)
+          .onSelectCandidate(entry.id, index);
       return;
     }
     ref.read(chatControllerProvider.notifier).onCardAction(action);
@@ -619,8 +740,11 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
     return const SizedBox(height: 12);
   }
 
-  /// 空流引导（无 key 时的固定引导消息，CHAT-AC-01）。
-  Widget _buildEmptyGuide(AppTokenSet tokens) {
+  /// 空流引导（**按可用性分态** · B05-3 / C03-4）：
+  /// 无 key → 完整引导（说明规则模式能力 + 去设置，CHAT-AC-01 前置=未配 key）；
+  /// 有 key → 中性欢迎句（**不含**「需要先配置模型密钥」——OV-3 界面不说谎）。
+  Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
+    final noKey = availability == AgentAvailability.noKey;
     return Padding(
       padding: const EdgeInsets.only(top: 40),
       child: Column(
@@ -633,7 +757,11 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
               color: tokens.color('tag-bg'),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.notifications_none, size: 16, color: tokens.color('primary-deep')),
+            child: Icon(
+              Icons.notifications_none,
+              size: 16,
+              color: tokens.color('primary-deep'),
+            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -646,35 +774,41 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
           ),
           const SizedBox(height: 8),
           Text(
-            ChatCopy.noKeyGuide,
+            noKey ? ChatCopy.noKeyGuide : _emptyGuideWithKey,
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               color: tokens.color('text-sub'),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            ChatCopy.noKeyPrivacy,
-            style: TextStyle(
-              fontSize: AppFontScale.body.size,
-              color: tokens.color('text-sub'),
+          if (noKey) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              ChatCopy.noKeyPrivacy,
+              style: TextStyle(
+                fontSize: AppFontScale.body.size,
+                color: tokens.color('text-sub'),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextButton(
-            onPressed: () => _open(context, '/settings'),
-            style: TextButton.styleFrom(
-              foregroundColor: tokens.color('primary-deep'),
-              minimumSize: const Size(44, 44),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => _open(context, '/settings'),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('primary-deep'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('去设置'),
             ),
-            child: const Text('去设置'),
-          ),
+          ],
         ],
       ),
     );
   }
 
   /// 卡片模块名 → 数据中心模块（**不认识的一律回首页**）。
+  ///
+  /// ⚠️ **S05-1**：补 notes / habits 分支——批 9 两个新域的「查看」
+  ///   从「落六入口首页」改为**直达该条详情**（§2.3 第 6 条 / §4.1；
+  ///   ModuleDetailPage 六模块均支持按 id 定位）。
   DataCenterModule? _moduleOf(String module) {
     switch (module) {
       case 'expiry':
@@ -685,6 +819,10 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
         return DataCenterModule.todo;
       case 'weight':
         return DataCenterModule.weight;
+      case 'notes':
+        return DataCenterModule.notes;
+      case 'habits':
+        return DataCenterModule.habits;
       default:
         return null;
     }
@@ -700,5 +838,62 @@ class _ChatPageState extends ConsumerState<ChatPage> with WidgetsBindingObserver
       final delta = position.maxScrollExtent - anchor;
       if (delta > 0) position.jumpTo(position.pixels + delta);
     });
+  }
+}
+
+/// todo「撤销完成」的 5 秒硬窗口闸（B08-3 · AD-032 UI 侧）。
+///
+/// 窗口内 `builder(true)`（可点）；窗口到点自动重建 → `builder(false)`
+/// （置灰 + 提示）。窗口基准 = 卡片条目的完成时刻（`completedAt`）。
+class _UndoWindowGate extends StatefulWidget {
+  /// 构造窗口闸。
+  const _UndoWindowGate({required this.completedAt, required this.builder});
+
+  /// 卡片条目完成时刻（窗口起点）。
+  final DateTime completedAt;
+
+  /// 窗口状态 → 卡片（true = 窗口内可点）。
+  final Widget Function(bool withinWindow) builder;
+
+  @override
+  State<_UndoWindowGate> createState() => _UndoWindowGateState();
+}
+
+class _UndoWindowGateState extends State<_UndoWindowGate> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  @override
+  void didUpdateWidget(covariant _UndoWindowGate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.completedAt != widget.completedAt) _arm();
+  }
+
+  /// 到点再置灰（已过窗的卡片直接呈现置灰态，不空排计时器）。
+  void _arm() {
+    _timer?.cancel();
+    final elapsed = DateTime.now().difference(widget.completedAt);
+    if (elapsed >= _undoWindow) return;
+    _timer = Timer(_undoWindow - elapsed, () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final withinWindow =
+        DateTime.now().difference(widget.completedAt) < _undoWindow;
+    return widget.builder(withinWindow);
   }
 }

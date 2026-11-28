@@ -22,7 +22,6 @@
 //    （AUX-AC-18）；读取失败 → 默认「跟随系统」，不阻断启动（AUX-AC-15）。
 // ============================================================================
 
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

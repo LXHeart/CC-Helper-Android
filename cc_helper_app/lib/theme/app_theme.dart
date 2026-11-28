@@ -38,17 +38,17 @@ enum AppThemeMode {
 
   /// 转 Flutter 内建 [ThemeMode]。
   ThemeMode get themeMode => switch (this) {
-        AppThemeMode.system => ThemeMode.system,
-        AppThemeMode.light => ThemeMode.light,
-        AppThemeMode.dark => ThemeMode.dark,
-      };
+    AppThemeMode.system => ThemeMode.system,
+    AppThemeMode.light => ThemeMode.light,
+    AppThemeMode.dark => ThemeMode.dark,
+  };
 
   /// 由 Flutter 内建 [ThemeMode] 转回（用于偏好持久化）。
   static AppThemeMode fromThemeMode(ThemeMode mode) => switch (mode) {
-        ThemeMode.system => AppThemeMode.system,
-        ThemeMode.light => AppThemeMode.light,
-        ThemeMode.dark => AppThemeMode.dark,
-      };
+    ThemeMode.system => AppThemeMode.system,
+    ThemeMode.light => AppThemeMode.light,
+    ThemeMode.dark => AppThemeMode.dark,
+  };
 
   /// 由**偏好串**转回（**脏值 / 空值 = 跟随系统**；AUX-AC-15 的默认档）。
   ///
@@ -63,9 +63,14 @@ enum AppThemeMode {
 }
 
 /// 按亮度解析 effective 主题（跟随档实时取 platformBrightness）。
-AppThemeMode effectiveThemeMode(AppThemeMode mode, Brightness platformBrightness) {
+AppThemeMode effectiveThemeMode(
+  AppThemeMode mode,
+  Brightness platformBrightness,
+) {
   if (mode != AppThemeMode.system) return mode;
-  return platformBrightness == Brightness.dark ? AppThemeMode.dark : AppThemeMode.light;
+  return platformBrightness == Brightness.dark
+      ? AppThemeMode.dark
+      : AppThemeMode.light;
 }
 
 /// 构建某套令牌对应的 [ThemeData]。
@@ -73,24 +78,25 @@ AppThemeMode effectiveThemeMode(AppThemeMode mode, Brightness platformBrightness
 /// 色板全部来自 [AppTokens]（**零裸色值**）；组件级细节（按钮 / 输入框 / 卡片等）
 /// 由批 4 依 design-spec §7.3 深色要点逐项补齐。
 ThemeData buildTheme(AppTokenSet tokens) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: tokens.color('primary'),
-    brightness: tokens.id == 'dark' ? Brightness.dark : Brightness.light,
-  ).copyWith(
-    primary: tokens.color('primary'),
-    onPrimary: tokens.color('chart-text'),
-    surface: tokens.color('surface'),
-    onSurface: tokens.color('text'),
-    // ⚠️ **批 4 主理人裁定（面底对齐令牌）**：AlertDialog / TimePicker 等 M3
-    //   组件的默认面底取 `surfaceContainerHigh`——不覆盖时是 seed 派生色
-    //   （带紫调、脱离令牌体系；实测值见批 4 交付文档 DELIVERY §六.2）。
-    //   design-spec §7.3.3 要求面底 `--surface` → 统一对齐（主理人核收
-    //   client-theme-b4 交付时裁定落地，非席位遗漏）。
-    surfaceContainerHigh: tokens.color('surface'),
-    error: tokens.color('danger'),
-    onError: tokens.color('chart-text'),
-    outline: tokens.color('line-input'),
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: tokens.color('primary'),
+        brightness: tokens.id == 'dark' ? Brightness.dark : Brightness.light,
+      ).copyWith(
+        primary: tokens.color('primary'),
+        onPrimary: tokens.color('chart-text'),
+        surface: tokens.color('surface'),
+        onSurface: tokens.color('text'),
+        // ⚠️ **批 4 主理人裁定（面底对齐令牌）**：AlertDialog / TimePicker 等 M3
+        //   组件的默认面底取 `surfaceContainerHigh`——不覆盖时是 seed 派生色
+        //   （带紫调、脱离令牌体系；实测值见批 4 交付文档 DELIVERY §六.2）。
+        //   design-spec §7.3.3 要求面底 `--surface` → 统一对齐（主理人核收
+        //   client-theme-b4 交付时裁定落地，非席位遗漏）。
+        surfaceContainerHigh: tokens.color('surface'),
+        error: tokens.color('danger'),
+        onError: tokens.color('chart-text'),
+        outline: tokens.color('line-input'),
+      );
 
   return ThemeData(
     useMaterial3: true,
@@ -132,9 +138,9 @@ TextTheme _buildTextTheme(AppTokenSet tokens) {
 
 /// 把一档 [FontLevel] 转成 [TextStyle]（含颜色）。
 TextStyle _textStyle(FontLevel level, Color color) => TextStyle(
-      fontSize: level.size,
-      fontWeight: level.weight,
-      height: level.lineHeight,
-      letterSpacing: level.letterSpacing,
-      color: color,
-    );
+  fontSize: level.size,
+  fontWeight: level.weight,
+  height: level.lineHeight,
+  letterSpacing: level.letterSpacing,
+  color: color,
+);

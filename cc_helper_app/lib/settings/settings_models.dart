@@ -76,6 +76,51 @@ String weightUnitLabel(String unit) {
   }
 }
 
+/// 待办**全局默认提醒时机**的合法取值（批 10 · AD-030 行 · AD-018 口径）。
+///
+/// ⚠️ **为什么只有四项**：全局默认时机在规划层（`ReminderGlobalSettings.defaultLead`）
+///   只能表达「提前量」——`10m` / `1h` 按实际时长回退、`1d` / `7d` 按日历日回退
+///   （AD-018）。`custom`（自定义日期时刻）是**单条**语义、`atDeadline` 与 `off`
+///   是**排程/模式**语义，都不能作为新建任务的全局提前量 → 全局行只给四项；
+///   单条编辑仍是 AD-018 全七项（表单侧归数据中心）。
+const List<String> kTodoDefaultTimingOptions = <String>[
+  '10m',
+  '1h',
+  '1d',
+  '7d',
+];
+
+/// 全局默认提醒时机的产品默认（AD-018：有时刻任务默认提前 1 天）。
+const String kDefaultTodoTimingLead = '1d';
+
+/// 全局默认提醒时机的显示名。
+String todoTimingLabel(String lead) {
+  switch (lead) {
+    case '10m':
+      return '提前 10 分钟';
+    case '1h':
+      return '提前 1 小时';
+    case '1d':
+      return '提前 1 天';
+    case '7d':
+      return '提前 7 天';
+    default:
+      return '提前 1 天';
+  }
+}
+
+/// 全局默认提醒时机的**闭集解析**（**唯一口径**：设置页写入、规划层读取共用）。
+///
+/// 脏值 / 未设置 → 产品默认 `1d`（AD-018；不猜）。
+String resolveTodoDefaultTiming(Object? raw) {
+  if (raw is String && kTodoDefaultTimingOptions.contains(raw)) return raw;
+  return kDefaultTodoTimingLead;
+}
+
+/// 目标体重的**存储粒度**（0.1 公斤 = 100 克；批 10 · S10-1 登记的
+///   `weight.settings` 既有存储口径——设置页接线**沿用不扩大**）。
+const int kSettingsTargetWeightPrecisionG = 100;
+
 /// 免打扰时段默认值（proactive §1.2：22:00–08:00）。
 const String kDefaultDndStart = '22:00';
 
@@ -83,7 +128,10 @@ const String kDefaultDndStart = '22:00';
 const String kDefaultDndEnd = '08:00';
 
 /// 应用版本（**与 pubspec.yaml 的 version 保持一致**；改动时两处同步）。
-const String kAppVersion = '0.1.0';
+///
+/// ⚠️ **批 10 · C12-7**：pubspec 已提到 `0.2.0+9`（versionName=0.2.0），
+///   本常量只写 versionName 部分。
+const String kAppVersion = '0.2.0';
 
 /// 设置页状态（**从信封 / 偏好 / 密钥文件读出的真实值**）。
 ///
@@ -103,6 +151,8 @@ class SettingsState {
     this.dndEnd = kDefaultDndEnd,
     this.briefingEnabled = true,
     this.todoSoundDefault = 'silent',
+    this.todoReminderEnabled = true,
+    this.todoDefaultTiming = kDefaultTodoTimingLead,
     this.weightUnit = 'kg',
     this.heightCm,
     this.targetWeightKg,
@@ -146,6 +196,18 @@ class SettingsState {
   ///   未设置默认静默，U12；单条配置可覆盖）。
   final String todoSoundDefault;
 
+  /// todo 提醒 · **「待办到期提醒」总开关**（批 10 · AD-030 · AUX-AC-19；默认开）。
+  ///
+  /// ⚠️ 语义收窄的对照：信封 `db['notify']` 的「**物品**到期提醒」只管物品扫描
+  ///   链（`alert_orchestrator.dart`）→ 待办链的开关是**独立偏好**
+  ///   [SettingsPrefKeys.todoReminderEnabled]，在发布门前置判定（关闭 → 不投递、
+  ///   不改账、不消费，候下次开启）。
+  final bool todoReminderEnabled;
+
+  /// todo 提醒 · **全局默认提醒时机**（批 10 · AD-030 / AD-018：
+  ///   `10m` / `1h` / `1d` / `7d`；默认 `1d`；单条配置可覆盖）。
+  final String todoDefaultTiming;
+
   /// 体重显示单位（kg / jin / lb）。
   final String weightUnit;
 
@@ -181,6 +243,8 @@ class SettingsState {
     String? dndEnd,
     bool? briefingEnabled,
     String? todoSoundDefault,
+    bool? todoReminderEnabled,
+    String? todoDefaultTiming,
     String? weightUnit,
     double? heightCm,
     double? targetWeightKg,
@@ -206,9 +270,13 @@ class SettingsState {
       dndEnd: dndEnd ?? this.dndEnd,
       briefingEnabled: briefingEnabled ?? this.briefingEnabled,
       todoSoundDefault: todoSoundDefault ?? this.todoSoundDefault,
+      todoReminderEnabled: todoReminderEnabled ?? this.todoReminderEnabled,
+      todoDefaultTiming: todoDefaultTiming ?? this.todoDefaultTiming,
       weightUnit: weightUnit ?? this.weightUnit,
       heightCm: clearHeight ? null : (heightCm ?? this.heightCm),
-      targetWeightKg: clearTargetWeight ? null : (targetWeightKg ?? this.targetWeightKg),
+      targetWeightKg: clearTargetWeight
+          ? null
+          : (targetWeightKg ?? this.targetWeightKg),
       targetDate: clearTargetDate ? null : (targetDate ?? this.targetDate),
       language: language ?? this.language,
       busy: busy ?? this.busy,
@@ -252,12 +320,9 @@ ExportChannelFeedback exportChannelFeedback({
   if (ok) {
     return ExportChannelFeedback(
       text: switch (channel) {
-        ExportChannel.clipboard =>
-          '已导出备份（$byteSize 字节）并复制到剪贴板；备份不含密钥。',
-        ExportChannel.share =>
-          '已导出备份（$byteSize 字节）并调起系统分享；备份不含密钥。',
-        ExportChannel.file =>
-          '已导出备份（$byteSize 字节）并存成文件；备份不含密钥。',
+        ExportChannel.clipboard => '已导出备份（$byteSize 字节）并复制到剪贴板；备份不含密钥。',
+        ExportChannel.share => '已导出备份（$byteSize 字节）并调起系统分享；备份不含密钥。',
+        ExportChannel.file => '已导出备份（$byteSize 字节）并存成文件；备份不含密钥。',
       },
       danger: false,
     );

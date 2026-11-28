@@ -55,10 +55,7 @@ class _FakeAdapter implements HttpClientAdapter {
 /// 造一个客户端。
 DioLlmClient _client(_FakeAdapter adapter, {String? key = 'sk-test'}) {
   final dio = Dio()..httpClientAdapter = adapter;
-  return DioLlmClient(
-    keyProvider: () => key,
-    dio: dio,
-  );
+  return DioLlmClient(keyProvider: () => key, dio: dio);
 }
 
 /// 一条请求。
@@ -158,7 +155,9 @@ void main() {
 
     test('流中断（没有 [DONE] 就结束）→ 网络失败', () async {
       final adapter = _FakeAdapter(
-        bytes: utf8.encode('data: {"choices":[{"delta":{"content":"半句"}}]}\n\n'),
+        bytes: utf8.encode(
+          'data: {"choices":[{"delta":{"content":"半句"}}]}\n\n',
+        ),
       );
       final client = _client(adapter);
       final events = await client.chat(_request()).toList();
@@ -320,7 +319,11 @@ void main() {
       final starts = events.whereType<ToolCallStart>().toList();
       expect(starts.length, 1);
       expect(starts.single.callId, 'call_3');
-      expect(starts.single.toolId, 'kit.lunar', reason: '名字先到 → 按 index 记住，后到的 id 配上前面的名字');
+      expect(
+        starts.single.toolId,
+        'kit.lunar',
+        reason: '名字先到 → 按 index 记住，后到的 id 配上前面的名字',
+      );
       expect(
         events.whereType<ToolCallName>().length,
         0,
@@ -448,7 +451,10 @@ void main() {
             <String, Object?>{
               'index': 0,
               'id': 'call_9',
-              'function': <String, Object?>{'name': 'kit.lunar', 'arguments': ''},
+              'function': <String, Object?>{
+                'name': 'kit.lunar',
+                'arguments': '',
+              },
             },
           ]),
           // 网关非单调回发一个「旧前缀」（比累计值短）→ 没有新信息。
@@ -463,10 +469,12 @@ void main() {
       );
       final client = _client(adapter);
       final events = await client.chat(_request()).toList();
-      final names = events.whereType<ToolCallName>().map((e) => e.toolId).toList();
+      final names = events
+          .whereType<ToolCallName>()
+          .map((e) => e.toolId)
+          .toList();
       for (final name in names) {
-        expect(name, 'kit.lunar',
-            reason: '不出现 kit.lunarkit. 之类的垃圾名（旧前缀回发被忽略）');
+        expect(name, 'kit.lunar', reason: '不出现 kit.lunarkit. 之类的垃圾名（旧前缀回发被忽略）');
       }
     });
 
@@ -477,7 +485,10 @@ void main() {
             <String, Object?>{
               'index': 0,
               'id': 'call_10',
-              'function': <String, Object?>{'name': 'kit.lunar', 'arguments': ''},
+              'function': <String, Object?>{
+                'name': 'kit.lunar',
+                'arguments': '',
+              },
             },
           ]),
           // 脏帧：name 是数字（不是 String）→ 解析器按非 String 分片忽略。
@@ -494,9 +505,11 @@ void main() {
       final events = await client.chat(_request()).toList();
       final starts = events.whereType<ToolCallStart>().toList();
       expect(starts.single.toolId, 'kit.lunar', reason: '脏分片不改写累计名');
-      final updates = events.whereType<ToolCallName>().map((e) => e.toolId).toList();
-      expect(updates, everyElement('kit.lunar'),
-          reason: '名称更新事件只出现真实名字，不含 42');
+      final updates = events
+          .whereType<ToolCallName>()
+          .map((e) => e.toolId)
+          .toList();
+      expect(updates, everyElement('kit.lunar'), reason: '名称更新事件只出现真实名字，不含 42');
     });
 
     test('空 name 分片 → 不产生名称更新（名字未知就保持未知）', () async {

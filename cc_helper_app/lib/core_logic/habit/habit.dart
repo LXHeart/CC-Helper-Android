@@ -101,7 +101,11 @@ int habitStreak(HabitRecord habit, List<HabitCheckin> checkins, String today) {
 }
 
 /// 某习惯某一天是否已打卡（`(habitId, dateKey)` 唯一 → 存在即已打）。
-bool habitHasCheckedOn(HabitRecord habit, List<HabitCheckin> checkins, String dateKey) {
+bool habitHasCheckedOn(
+  HabitRecord habit,
+  List<HabitCheckin> checkins,
+  String dateKey,
+) {
   final id = habit['id'];
   if (id is! String) return false;
   for (final c in checkins) {

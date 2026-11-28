@@ -110,12 +110,15 @@ class StorageSession {
       return Future<StorageReadState>.value(_currentState());
     }
     _initialLoadInFlight = true;
-    final future = service.load().then<StorageReadState>((StorageReadState state) {
-      _lastState = state;
-      return state;
-    }).whenComplete(() {
-      _initialLoadInFlight = false;
-    });
+    final future = service
+        .load()
+        .then<StorageReadState>((StorageReadState state) {
+          _lastState = state;
+          return state;
+        })
+        .whenComplete(() {
+          _initialLoadInFlight = false;
+        });
     _loading = future;
     return future;
   }
@@ -353,7 +356,8 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
       if (dateKey != null && record.dateKey != dateKey) continue;
       if (direction != null && record.direction != direction) continue;
       if (keyword != null && keyword.isNotEmpty) {
-        final hit = record.categoryName.contains(keyword) ||
+        final hit =
+            record.categoryName.contains(keyword) ||
             record.note.contains(keyword) ||
             record.dateKey.contains(keyword);
         if (!hit) continue;
@@ -473,18 +477,18 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
 
   /// 工具层模型 → L1 条目（写回用；字段名照搬 L1）。
   Map<String, dynamic> _toEntry(LedgerRecord record) => <String, dynamic>{
-        'id': record.id,
-        'type': record.direction == LedgerDirection.income
-            ? ledgerTypeIncome
-            : ledgerTypeExpense,
-        'amountFen': record.amountCents,
-        'categoryId': record.categoryId,
-        'date': record.dateKey,
-        'note': record.note,
-        'source': _sourceName(record.source),
-        'edited': record.edited,
-        'createdAt': 0,
-      };
+    'id': record.id,
+    'type': record.direction == LedgerDirection.income
+        ? ledgerTypeIncome
+        : ledgerTypeExpense,
+    'amountFen': record.amountCents,
+    'categoryId': record.categoryId,
+    'date': record.dateKey,
+    'note': record.note,
+    'source': _sourceName(record.source),
+    'edited': record.edited,
+    'createdAt': 0,
+  };
 }
 
 // ============================================================================
@@ -522,11 +526,15 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       final record = _toRecord(item);
       if (!includeHandled && record.handledAt != null) continue;
       if (categoryId != null && record.categoryId != categoryId) continue;
-      if (keyword != null && keyword.isNotEmpty && !record.name.contains(keyword)) {
+      if (keyword != null &&
+          keyword.isNotEmpty &&
+          !record.name.contains(keyword)) {
         continue;
       }
       if (status != null) {
-        if (expiryStatusLabel(statusOf(record, today, threshold)) != status) continue;
+        if (expiryStatusLabel(statusOf(record, today, threshold)) != status) {
+          continue;
+        }
       }
       if (withinDays != null) {
         final days = remainingDaysOf(record, today);
@@ -554,7 +562,10 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   }
 
   @override
-  Future<List<ExpiryRecord>> findByKeyword(String keyword, {int limit = 20}) async {
+  Future<List<ExpiryRecord>> findByKeyword(
+    String keyword, {
+    int limit = 20,
+  }) async {
     await ensureReady();
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
     ensureReadable(_moduleKey);
@@ -587,7 +598,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       'createdAt': coreNow().millisecondsSinceEpoch,
     };
     if (record.ackAt != null) item['ackAt'] = _dayMillis(record.ackAt!);
-    if (record.handledAt != null) item['handledAt'] = _dayMillis(record.handledAt!);
+    if (record.handledAt != null) {
+      item['handledAt'] = _dayMillis(record.handledAt!);
+    }
     await commit((db) {
       // ⚠️ 分类必须真实存在（否则物品成孤儿）→ 缺则**补登记**。
       _ensureCategory(db, record.categoryId, record.categoryName);
@@ -603,6 +616,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (current == null) {
       throw const ToolWriteException('这件物品已经不在了，修改没落上。');
     }
+    // ⚠️ **批 10 收尾 · B01-1（仓储撤位）**：旧「有效到期日」必须在**覆盖字段
+    //   之前**、用**读到的旧记录**算（在覆盖后的 item 上算就等于拿新值比新值）。
+    final dateBefore = effectiveExpiryDate(current);
     final item = _toItem(current)
       ..['name'] = record.name
       ..['cat'] = record.categoryId
@@ -621,6 +637,18 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (record.handledAt != null) {
       item['handledAt'] = _dayMillis(record.handledAt!);
     } else {
+      item.remove('handledAt');
+    }
+    // ⚠️ **PRD §7.4「到期日变了 → 提醒档位与状态都要重走」**：有效到期日真的
+    //   变了（两边都非 null 且不等）→ **就地撤位**：档位去重位 `alerted` 与
+    //   `ackAt` / `handledAt` 一并清掉。覆盖**两条** update 入口（对话工具与
+    //   数据中心表单都经本方法），不依赖调用方记得先清。
+    //   ⚠️ 编辑成「日期无效」（新值为 null）**不撤位**：与工具层既有判据同形
+    //      （`dateBefore != null && dateAfter != null`），避免清空组时误清。
+    final dateAfter = effectiveExpiryDate(record);
+    if (dateBefore != null && dateAfter != null && dateBefore != dateAfter) {
+      item.remove('alerted');
+      item.remove('ackAt');
       item.remove('handledAt');
     }
     await commit((db) {
@@ -659,10 +687,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     await ensureReady();
     final out = <ExpiryCategory>[];
     for (final raw in listOf('categories')) {
-      out.add(ExpiryCategory(
-        id: _strOf(raw['id']),
-        name: _strOf(raw['name']),
-      ));
+      out.add(ExpiryCategory(id: _strOf(raw['id']), name: _strOf(raw['name'])));
     }
     return out;
   }
@@ -736,9 +761,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     // ⚠️ 删除判据用 L1 的 `coreCanDeleteCategory`（默认分类不可删 + 有物品不可删）。
     final check = coreCanDeleteCategory(id);
     if (check['ok'] != true) {
-      throw ToolWriteException(_strOf(check['reason']).isEmpty
-          ? '这个分类删不掉。'
-          : _strOf(check['reason']));
+      throw ToolWriteException(
+        _strOf(check['reason']).isEmpty ? '这个分类删不掉。' : _strOf(check['reason']),
+      );
     }
     var removed = false;
     await commit((db) {
@@ -908,7 +933,9 @@ class PersistedTodoRepository extends PersistedRepositoryBase
     final out = <TodoRecord>[];
     for (final task in tasks) {
       final record = _toRecord(task);
-      if (keyword != null && keyword.isNotEmpty && !record.title.contains(keyword)) {
+      if (keyword != null &&
+          keyword.isNotEmpty &&
+          !record.title.contains(keyword)) {
         continue;
       }
       if (!_inScope(record, scope, today)) continue;
@@ -987,8 +1014,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
 
   /// 提醒配置是否变化（null 与 null = 没变；形状以命令层归一化为准）。
   static bool _reminderChanged(Object? before, Map<String, dynamic>? after) {
-    final beforeNorm =
-        before == null ? null : todoNormalizeReminder(before);
+    final beforeNorm = before == null ? null : todoNormalizeReminder(before);
     if (beforeNorm == null && after == null) return false;
     if (beforeNorm == null || after == null) return true;
     return beforeNorm.toString() != after.toString();
@@ -997,59 +1023,140 @@ class PersistedTodoRepository extends PersistedRepositoryBase
   @override
   Future<TodoRecord?> complete(String id) async {
     await ensureReady();
-    final tasks = await _readTasks();
-    final today = _todayIso();
-    final now = coreNow().millisecondsSinceEpoch;
-    final outcome = todoCompleteTask(tasks, id, today, now);
-    if (outcome['ok'] != true) {
-      final err = _strOf(outcome['err']);
-      if (err == 'already_done') return null;
-      throw const ToolWriteException('这条待办已经不在了。');
-    }
-    final next = List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
-    final result = await storage.todoStore.mutate((List<TodoTask> _) => next);
+    Map<String, dynamic>? generated;
+    String? rejected;
+    final result = await storage.todoStore.mutate((List<TodoTask> tasks) {
+      // ⚠️ **队列纪律（批 10 收尾 · 发现自 S10-3）**：**读权威读数 → 算 next**
+      //   必须整体发生在**出队时**（queue.dart 纪律②「任务出队时才基于当时
+      //   状态计算下一状态」）。旧写法在 mutate **之外**读盘、再把整包 next
+      //   写回 → 「A 队列外读之后、写回之前 B 插入一次写」时 B 的写被覆盖
+      //   （丢更新）。今日 / 时钟也在队列内取（跨零点不裂）。
+      final today = _todayIso();
+      final now = coreNow().millisecondsSinceEpoch;
+      final outcome = todoCompleteTask(tasks, id, today, now);
+      if (outcome['ok'] != true) {
+        rejected = _strOf(outcome['err']);
+        return null;
+      }
+      final next = List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
+      final spawned = outcome['generated'];
+      if (spawned is Map) {
+        final gid = _strOf(spawned['id']);
+        final gidx = gid.isEmpty
+            ? -1
+            : next.indexWhere((TodoTask t) => _strOf(t['id']) == gid);
+        if (gidx >= 0) {
+          // ⚠️ **AD-031**：下一期**原样继承父代提醒配置**（父代 null → 子代
+          //   null，不另配默认；与「迁移不赋予新提醒资格」AD-029② 一致）。
+          //   core_logic 的 spawn 不复制该字段 → 在**落库点**补齐（命令层
+          //   `TodoCommands.complete` 同一修法；本仓储是**另一条入口**，
+          //   数据中心 / 通知走命令层，聊天工具走本层）。
+          final migrated =
+              todoMigrateTaskToV2(next[gidx]) ??
+              Map<String, dynamic>.from(next[gidx]);
+          final parentIdx = next.indexWhere(
+            (TodoTask t) => _strOf(t['id']) == id,
+          );
+          migrated['reminder'] = parentIdx < 0
+              ? null
+              : todoNormalizeReminder(next[parentIdx]['reminder']);
+          next[gidx] = migrated;
+          generated = migrated;
+        } else {
+          // ⚠️ 防御分支：spawn 的条目不在返回列表里（形状异常）→ 仍把生成结果
+          //   交回调用方（旧契约：生成了就返回它，不谎报「没生成」）。
+          generated = Map<String, dynamic>.from(spawned);
+        }
+      }
+      return next;
+    });
     if (result['ok'] != true) {
+      // 队列内读不出来 → 如实抛（不伪装成「这条待办不在了」）。
+      if (rejected == null && _strOf(result['reason']) == 'readFailed') {
+        throw await _readFailedException();
+      }
+      if (rejected == 'already_done') return null;
+      if (rejected != null) {
+        throw const ToolWriteException('这条待办已经不在了。');
+      }
       throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
     }
-    final generated = outcome['generated'];
-    if (generated is Map) {
-      _generatedBy[id] = _strOf(generated['id']);
-      return _toRecord(Map<String, dynamic>.from(generated));
-    }
-    return null;
+    final created = generated;
+    if (created == null) return null;
+    _generatedBy[id] = _strOf(created['id']);
+    return _toRecord(created);
   }
 
   @override
   Future<bool> undo(String id) async {
     await ensureReady();
-    final tasks = await _readTasks();
-    final current = _findTask(tasks, id);
-    if (current == null) return false;
-    if (current['done'] != true) return false;
-    final generatedId = _generatedBy.remove(id) ?? _findGeneratedId(tasks, current);
-    final outcome = todoUndoComplete(tasks, id, generatedId);
-    if (outcome['ok'] != true) return false;
-    final next = List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
-    final result = await storage.todoStore.mutate((List<TodoTask> _) => next);
+    var rejected = false;
+    final result = await storage.todoStore.mutate((List<TodoTask> tasks) {
+      // ⚠️ **队列纪律（同上）**：定位 / 反查下一期 / 算 next 全在**出队时**做。
+      final current = _findTask(tasks, id);
+      if (current == null || current['done'] != true) {
+        rejected = true;
+        return null;
+      }
+      final generatedId = _generatedBy[id] ?? _findGeneratedId(tasks, current);
+      final outcome = todoUndoComplete(tasks, id, generatedId);
+      if (outcome['ok'] != true) {
+        rejected = true;
+        return null;
+      }
+      return List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
+    });
     if (result['ok'] != true) {
+      if (rejected) return false;
+      if (_strOf(result['reason']) == 'readFailed') {
+        throw await _readFailedException();
+      }
       throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
     }
+    // ⚠️ 只有**真写成功**才丢弃「下一期 id」记录（写失败保留，便于下次重试反查）。
+    _generatedBy.remove(id);
     return true;
   }
 
   @override
   Future<int> clearCompleted() async {
     await ensureReady();
-    final tasks = await _readTasks();
-    final before = tasks.length;
-    final next = todoClearDone(tasks);
-    final removed = before - next.length;
-    if (removed == 0) return 0;
-    final result = await storage.todoStore.mutate((List<TodoTask> _) => next);
+    var removed = 0;
+    var rejected = false;
+    final result = await storage.todoStore.mutate((List<TodoTask> tasks) {
+      // ⚠️ **队列纪律（同上）**：清空条数从**队列内权威读数**统计（旧写法在
+      //   队列外读完再整包写回 → 可覆盖在途新增）。
+      final before = tasks.length;
+      final next = todoClearDone(tasks);
+      removed = before - next.length;
+      if (removed == 0) {
+        rejected = true; // 没有已完成 = 合法空态（不写盘）
+        return null;
+      }
+      return next;
+    });
     if (result['ok'] != true) {
+      if (rejected) return 0;
+      if (_strOf(result['reason']) == 'readFailed') {
+        throw await _readFailedException();
+      }
       throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
     }
     return removed;
+  }
+
+  /// 队列内读失败 → 构造**带具体状态**的 [ToolReadException]（调用方 `throw`）。
+  ///
+  /// ⚠️ `mutate` 在读失败时**不进 fn、不写盘**，外层只拿得到
+  ///   `reason = readFailed`；这里再读一次只为复用 [_readTasks] 的同一句
+  ///   带状态文案（读已恢复 → 兜底仍按读失败报，不伪装成功）。
+  Future<ToolReadException> _readFailedException() async {
+    try {
+      await _readTasks();
+    } on ToolReadException catch (error) {
+      return error;
+    }
+    return const ToolReadException('待办数据读不出来。');
   }
 
   /// 读待办（**读不出来 → 如实报错**，不伪装成「没有待办」）。
@@ -1131,8 +1238,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       completedAt: done ? todoToMillis(task['doneAt']) : null,
       // ⚠️ 批 9 v2 字段（§2.2）：null = 仅日期任务 / 未配置提醒（迁移零追发）。
       dueTime: todoNormalizeDueTime(task['dueTime']),
-      reminder:
-          reminder is Map ? todoNormalizeReminder(reminder) : null,
+      reminder: reminder is Map ? todoNormalizeReminder(reminder) : null,
     );
   }
 }
@@ -1154,7 +1260,11 @@ class PersistedWeightRepository extends PersistedRepositoryBase
   static const int defaultPrecision = 1;
 
   @override
-  Future<List<WeightEntry>> list({String? dateKey, String? fromDate, String? toDate}) async {
+  Future<List<WeightEntry>> list({
+    String? dateKey,
+    String? fromDate,
+    String? toDate,
+  }) async {
     await ensureReady();
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装 0 条）。
     ensureReadable(_moduleKey);

@@ -38,6 +38,7 @@ Map<String, dynamic> _item(String id, String name, int days, {String? ackAt}) {
     'ackAt': ?ackAt,
   };
 }
+
 /// 运行时设置（**默认**：提醒开、免打扰关、阈值 7、无准点）。
 NotifyRuntimeSettings _settings({
   bool notifyEnabled = true,
@@ -82,11 +83,11 @@ void main() {
   group('免打扰窗口 · 判定（isWithinDndWindow）', () {
     test('默认窗 22:00–08:00：22:00 含、08:00 不含', () {
       bool inDnd(int minute) => isWithinDndWindow(
-            enabled: true,
-            startMinute: kDefaultDndStartMinute,
-            endMinute: kDefaultDndEndMinute,
-            nowMinute: minute,
-          );
+        enabled: true,
+        startMinute: kDefaultDndStartMinute,
+        endMinute: kDefaultDndEndMinute,
+        nowMinute: minute,
+      );
 
       expect(inDnd(22 * 60), isTrue, reason: '22:00（含）→ 时段内');
       expect(inDnd(23 * 60 + 30), isTrue);
@@ -97,11 +98,11 @@ void main() {
 
     test('自定义窗（白天 12:00–13:00）', () {
       bool inDnd(int minute) => isWithinDndWindow(
-            enabled: true,
-            startMinute: 12 * 60,
-            endMinute: 13 * 60,
-            nowMinute: minute,
-          );
+        enabled: true,
+        startMinute: 12 * 60,
+        endMinute: 13 * 60,
+        nowMinute: minute,
+      );
 
       expect(inDnd(11 * 60 + 59), isFalse);
       expect(inDnd(12 * 60), isTrue);
@@ -234,7 +235,11 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 23, 30),
       );
       await orchestrator.scan(
-        settings: _settings(dndEnabled: true, dndStart: 22 * 60, dndEnd: 2 * 60),
+        settings: _settings(
+          dndEnabled: true,
+          dndStart: 22 * 60,
+          dndEnd: 2 * 60,
+        ),
         foreground: true,
       );
       expect(gateway.shown, isEmpty, reason: '落在自定义窗内 → 挂起');
@@ -250,7 +255,11 @@ void main() {
         clock: () => DateTime(2026, 11, 23, 23, 30),
       );
       await orchestrator2.scan(
-        settings: _settings(dndEnabled: true, dndStart: 12 * 60, dndEnd: 13 * 60),
+        settings: _settings(
+          dndEnabled: true,
+          dndStart: 12 * 60,
+          dndEnd: 13 * 60,
+        ),
         foreground: true,
       );
       expect(gateway2.shown.length, 1, reason: '不在自定义窗内 → 照常送达');

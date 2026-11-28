@@ -59,45 +59,59 @@ const String _undoKey = 'shelf-life-manager-v1_clear_undo';
 /// 与 Node 探针**同款**的种子盘（字段逐字一致）。
 FakeRawStore _seedDisk({bool withExtras = false}) {
   final store = FakeRawStore();
-  store.seed(_lsKey, jsonEncode(<String, dynamic>{
-    'schemaVersion': 5,
-    'threshold': 15,
-    'notify': true,
-    'dnd': false,
-    'analytics': false,
-    'continuousMode': true,
-    'categories': <dynamic>[
-      <String, dynamic>{'id': 'c_cos', 'name': '化妆品', 'def': true, 'order': 1},
-    ],
-    'items': <dynamic>[
-      <String, dynamic>{
-        'id': 'i1',
-        'name': '牛奶',
-        'cat': 'c_food',
-        'prod': '2026-11-01',
+  store.seed(
+    _lsKey,
+    jsonEncode(<String, dynamic>{
+      'schemaVersion': 5,
+      'threshold': 15,
+      'notify': true,
+      'dnd': false,
+      'analytics': false,
+      'continuousMode': true,
+      'categories': <dynamic>[
+        <String, dynamic>{
+          'id': 'c_cos',
+          'name': '化妆品',
+          'def': true,
+          'order': 1,
+        },
+      ],
+      'items': <dynamic>[
+        <String, dynamic>{
+          'id': 'i1',
+          'name': '牛奶',
+          'cat': 'c_food',
+          'prod': '2026-11-01',
+        },
+      ],
+      'weights': <dynamic>[],
+      'weightSettings': <String, dynamic>{
+        'unit': 'kg',
+        'heightCm': null,
+        'targetWeightG': null,
+        'targetDate': '',
       },
-    ],
-    'weights': <dynamic>[],
-    'weightSettings': <String, dynamic>{
-      'unit': 'kg',
-      'heightCm': null,
-      'targetWeightG': null,
-      'targetDate': '',
-    },
-    'ledgerEntries': <dynamic>[],
-    'deviceId': 'd-nodebase01',
-    'lastCategory': null,
-    'lastShelfByCat': <String, dynamic>{},
-  }));
-  store.seed(_prefsKey, jsonEncode(<String, dynamic>{'deviceId': 'd-nodebase01'}));
+      'ledgerEntries': <dynamic>[],
+      'deviceId': 'd-nodebase01',
+      'lastCategory': null,
+      'lastShelfByCat': <String, dynamic>{},
+    }),
+  );
+  store.seed(
+    _prefsKey,
+    jsonEncode(<String, dynamic>{'deviceId': 'd-nodebase01'}),
+  );
   if (withExtras) {
     store.seed(_corruptedKey, '{ 坏副本');
     store.seed(_aiKey, 'sk-secret');
-    store.seed(_todoKey, jsonEncode(<String, dynamic>{
-      'version': 1,
-      'tasks': <dynamic>[],
-      'updatedAt': 0,
-    }));
+    store.seed(
+      _todoKey,
+      jsonEncode(<String, dynamic>{
+        'version': 1,
+        'tasks': <dynamic>[],
+        'updatedAt': 0,
+      }),
+    );
   }
   return store;
 }
@@ -144,10 +158,7 @@ Future<StorageService> _newService(FakeRawStore store) async {
 ///   → 两者在「成功清空后的剩余键」上**有意不同**。
 /// ⚠️ **只豁免成功清空**：失败 / 回滚路径上 `prefs` 槽由 journal **原样还原**
 ///   → 仍与 Node 基线**逐值对照**（不削弱覆盖面）。
-Map<String, dynamic> _shape(
-  StorageClearResult r,
-  FakeRawStore store,
-) {
+Map<String, dynamic> _shape(StorageClearResult r, FakeRawStore store) {
   final remaining = store.disk.keys.toList()..sort();
   if (r.ok && r.status == 'cleared') {
     remaining.remove(_prefsKey);
@@ -193,7 +204,8 @@ void main() {
       expect(store.has(_corruptedKey), isFalse, reason: '损坏副本槽删了');
       expect(store.has(_undoKey), isFalse, reason: 'journal 键删了');
       expect(store.has(_prefsKey), isTrue, reason: '偏好影子被**重写回来**（AD-014）');
-      final shadow = jsonDecode(store.disk[_prefsKey]! as String) as Map<String, dynamic>;
+      final shadow =
+          jsonDecode(store.disk[_prefsKey]! as String) as Map<String, dynamic>;
       expect(shadow['threshold'], 15, reason: '影子保留阈值');
       expect(shadow['deviceId'], 'd-nodebase01', reason: '影子保留 deviceId');
       expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
@@ -219,11 +231,14 @@ void main() {
     test('S3 删附属键失败 → failed/deleteFailed；**按 journal 回滚**', () async {
       final store = _seedDisk();
       store.seed(_aiKey, 'sk-secret');
-      store.seed(_todoKey, jsonEncode(<String, dynamic>{
-        'version': 1,
-        'tasks': <dynamic>[],
-        'updatedAt': 0,
-      }));
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
       final service = await _newService(store);
       store.failRemoveKeys.add(_todoKey);
 
@@ -256,24 +271,27 @@ void main() {
       });
     });
 
-    test('S5 删 journal 失败 → recoveryRequired/journalCleanupFailed（回滚后仍删不掉）',
-        () async {
-      final store = _seedDisk();
-      store.seed(_aiKey, 'sk-secret');
-      final service = await _newService(store);
-      store.failRemoveKeys.add(_undoKey);
+    test(
+      'S5 删 journal 失败 → recoveryRequired/journalCleanupFailed（回滚后仍删不掉）',
+      () async {
+        final store = _seedDisk();
+        store.seed(_aiKey, 'sk-secret');
+        final service = await _newService(store);
+        store.failRemoveKeys.add(_undoKey);
 
-      final r = await service.clearAll();
-      expect(_shape(r, store), <String, dynamic>{
-        'ok': false,
-        'mainDeleted': false,
-        'status': 'recoveryRequired',
-        'reason': 'journalCleanupFailed',
-        'failures': <String>['journal'],
-        'recoveryRequired': true,
-        'remainingKeys': <String>[_lsKey, _aiKey, _undoKey, _prefsKey]..sort(),
-      });
-    });
+        final r = await service.clearAll();
+        expect(_shape(r, store), <String, dynamic>{
+          'ok': false,
+          'mainDeleted': false,
+          'status': 'recoveryRequired',
+          'reason': 'journalCleanupFailed',
+          'failures': <String>['journal'],
+          'recoveryRequired': true,
+          'remainingKeys': <String>[_lsKey, _aiKey, _undoKey, _prefsKey]
+            ..sort(),
+        });
+      },
+    );
 
     test('S6 入口 prior journal 存在 → **恢复优先**（本次清空被消费掉）', () async {
       final store = _seedDisk();
@@ -301,8 +319,7 @@ void main() {
       });
     });
 
-    test('S7 冷启动恢复 → journal 被消费 + 数据被还原（Android 特有触发时机）',
-        () async {
+    test('S7 冷启动恢复 → journal 被消费 + 数据被还原（Android 特有触发时机）', () async {
       final store = _seedDisk();
       final mainValue = store.disk[_lsKey];
       await store.remove(_lsKey);

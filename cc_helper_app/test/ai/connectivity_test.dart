@@ -66,19 +66,25 @@ void main() {
 
     test('快照：无 key 优先于网络状态', () {
       final machine = AppConnectivityStateMachine(hasKey: true);
-      machine.update(const ConnectivitySnapshot(hasKey: false, networkReachable: true));
+      machine.update(
+        const ConnectivitySnapshot(hasKey: false, networkReachable: true),
+      );
       expect(machine.availability, AgentAvailability.noKey);
     });
 
     test('快照：断网 → offline', () {
       final machine = AppConnectivityStateMachine(hasKey: true);
-      machine.update(const ConnectivitySnapshot(hasKey: true, networkReachable: false));
+      machine.update(
+        const ConnectivitySnapshot(hasKey: true, networkReachable: false),
+      );
       expect(machine.availability, AgentAvailability.offline);
     });
 
     test('快照：有 key 且网络可达 → normal', () {
       final machine = AppConnectivityStateMachine();
-      machine.update(const ConnectivitySnapshot(hasKey: true, networkReachable: true));
+      machine.update(
+        const ConnectivitySnapshot(hasKey: true, networkReachable: true),
+      );
       expect(machine.availability, AgentAvailability.normal);
     });
   });

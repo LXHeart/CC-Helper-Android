@@ -105,9 +105,13 @@ Directory _findRepoRoot() {
 ///
 /// [module] 模块 id（如 `core`）。
 GoldenFixture loadGoldenFixture(String module) {
-  final file = File('${_findRepoRoot().path}/tools/node_golden/fixtures/$module.json');
+  final file = File(
+    '${_findRepoRoot().path}/tools/node_golden/fixtures/$module.json',
+  );
   if (!file.existsSync()) {
-    throw StateError('金样本 fixture 不存在：${file.path}（先跑 node tools/node_golden/export_golden.mjs --all）');
+    throw StateError(
+      '金样本 fixture 不存在：${file.path}（先跑 node tools/node_golden/export_golden.mjs --all）',
+    );
   }
   final decoded = jsonDecode(file.readAsStringSync());
   if (decoded is! Map) {
@@ -115,7 +119,9 @@ GoldenFixture loadGoldenFixture(String module) {
   }
   final version = decoded['schemaVersion'];
   if (version != goldenSchemaVersion) {
-    throw StateError('金样本 schemaVersion 不匹配：期望 $goldenSchemaVersion，实得 $version');
+    throw StateError(
+      '金样本 schemaVersion 不匹配：期望 $goldenSchemaVersion，实得 $version',
+    );
   }
   final rawCases = decoded['cases'];
   if (rawCases is! List) {
@@ -124,12 +130,14 @@ GoldenFixture loadGoldenFixture(String module) {
   final cases = <GoldenCase>[];
   for (final raw in rawCases) {
     if (raw is! Map) continue;
-    cases.add(GoldenCase(
-      id: raw['id'].toString(),
-      input: raw['input'],
-      output: raw['output'],
-      kind: (raw['kind'] ?? 'normal').toString(),
-    ));
+    cases.add(
+      GoldenCase(
+        id: raw['id'].toString(),
+        input: raw['input'],
+        output: raw['output'],
+        kind: (raw['kind'] ?? 'normal').toString(),
+      ),
+    );
   }
   return GoldenFixture(
     schemaVersion: version as int,
@@ -146,7 +154,11 @@ GoldenFixture loadGoldenFixture(String module) {
 Object? goldenComparable(Object? value) {
   if (value is DateTime) {
     final h = value.hour, m = value.minute, s = value.second;
-    if (h == 0 && m == 0 && s == 0 && value.millisecond == 0 && value.microsecond == 0) {
+    if (h == 0 &&
+        m == 0 &&
+        s == 0 &&
+        value.millisecond == 0 &&
+        value.microsecond == 0) {
       final mm = value.month.toString().padLeft(2, '0');
       final dd = value.day.toString().padLeft(2, '0');
       return '${value.year}-$mm-$dd';
@@ -208,7 +220,11 @@ String? goldenDiff(Object? actual, Object? expected, [String path = r'$']) {
 /// 断言「Dart 实际输出」与「金样本期望输出」逐值一致。
 ///
 /// 失败即**移植缺陷**（原 JS 实现是权威；**不许改 fixture 凑绿**）。
-void expectMatchesGolden(Object? actual, Object? expected, {String path = r'$'}) {
+void expectMatchesGolden(
+  Object? actual,
+  Object? expected, {
+  String path = r'$',
+}) {
   final diff = goldenDiff(actual, expected, path);
   if (diff != null) {
     throw StateError('金样本不一致（移植缺陷）：$diff');

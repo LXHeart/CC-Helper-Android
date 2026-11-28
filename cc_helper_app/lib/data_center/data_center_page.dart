@@ -42,10 +42,9 @@ class DataCenterPage extends ConsumerWidget {
                 message: read.error!,
                 // ⚠️ **业务失败态** → 走共享助手（**先重读盘、后失效重算**；
                 //   D-B3-01：重试必须真正触达磁盘）。
-                onRetry: () => reloadStorageAndRefresh(
-                  ref,
-                  <ProviderOrFamily>[dataCenterCountsProvider],
-                ),
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  dataCenterCountsProvider,
+                ]),
               );
             }
             return _buildEntries(context, tokens, read.value!);
@@ -62,7 +61,11 @@ class DataCenterPage extends ConsumerWidget {
   }
 
   /// 四模块入口列表。
-  Widget _buildEntries(BuildContext context, AppTokenSet tokens, DataCenterCounts counts) {
+  Widget _buildEntries(
+    BuildContext context,
+    AppTokenSet tokens,
+    DataCenterCounts counts,
+  ) {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
       children: <Widget>[
@@ -107,7 +110,11 @@ class DataCenterPage extends ConsumerWidget {
                 borderRadius: BorderRadius.all(tokens.radius('r-sm')),
                 border: Border.all(color: tokens.color(module.accentToken)),
               ),
-              child: Icon(module.icon, size: 20, color: tokens.color(module.accentToken)),
+              child: Icon(
+                module.icon,
+                size: 20,
+                color: tokens.color(module.accentToken),
+              ),
             ),
             const SizedBox(width: AppSpacing.sp3),
             Expanded(
@@ -151,7 +158,11 @@ class DataCenterPage extends ConsumerWidget {
                 ),
               ),
             const SizedBox(width: 2),
-            Icon(Icons.chevron_right, size: 16, color: tokens.color('text-sub')),
+            Icon(
+              Icons.chevron_right,
+              size: 16,
+              color: tokens.color('text-sub'),
+            ),
           ],
         ),
       ),

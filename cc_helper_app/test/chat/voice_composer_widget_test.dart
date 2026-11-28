@@ -73,7 +73,10 @@ Future<void> _releaseVoice(WidgetTester tester) async {
 
 /// 输入框当前文本。
 String _inputText(WidgetTester tester) {
-  return tester.widget<TextField>(find.byKey(const Key('chat-input'))).controller!.text;
+  return tester
+      .widget<TextField>(find.byKey(const Key('chat-input')))
+      .controller!
+      .text;
 }
 
 /// 让事件循环把挂起的微任务跑完（控制器内部有 `unawaited` 的异步路径）。
@@ -85,8 +88,7 @@ Future<void> _settle() async {
 
 void main() {
   group('语音钮 · 互斥与置灰（AD-012 ⑬⑩）', () {
-    testWidgets('手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）',
-        (tester) async {
+    testWidgets('手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient();
       await tester.pumpWidget(
@@ -126,8 +128,7 @@ void main() {
       expect(restored.onPointerDown, isNotNull);
     });
 
-    testWidgets('语音稿在框 → 语音钮**保持可用**（可重说覆盖，CHAT-AC-32）',
-        (tester) async {
+    testWidgets('语音稿在框 → 语音钮**保持可用**（可重说覆盖，CHAT-AC-32）', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       await tester.pumpWidget(
@@ -200,8 +201,7 @@ void main() {
   });
 
   group('语音钮 · 按住说话与回填（CHAT-AC-22）', () {
-    testWidgets('按住 → 松手 → 识别文本回填输入框（**不自动发送**）',
-        (tester) async {
+    testWidgets('按住 → 松手 → 识别文本回填输入框（**不自动发送**）', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       final sent = <String>[];
@@ -230,8 +230,7 @@ void main() {
       expect(find.text(ChatCopy.voiceFilled), findsOneWidget);
     });
 
-    testWidgets('手指滑出按钮再松手 → 录音**正常收尾**（不留悬空录音）',
-        (tester) async {
+    testWidgets('手指滑出按钮再松手 → 录音**正常收尾**（不留悬空录音）', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       await tester.pumpWidget(
@@ -264,8 +263,7 @@ void main() {
       expect(_inputText(tester), '记一笔午餐 35');
     });
 
-    testWidgets('录音中：输入框位置换成「松手结束 · 正在听」提示条',
-        (tester) async {
+    testWidgets('录音中：输入框位置换成「松手结束 · 正在听」提示条', (tester) async {
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -289,7 +287,11 @@ void main() {
 
   group('识别失败 · 全错误类（CHAT-AC-28）', () {
     /// 跑一次失败，断言「如实提示 + 输入框不变 + 不入流」。
-    Future<void> expectFailure(WidgetTester tester, AsrError error, String copy) async {
+    Future<void> expectFailure(
+      WidgetTester tester,
+      AsrError error,
+      String copy,
+    ) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient()..error = error;
       await tester.pumpWidget(
@@ -362,8 +364,7 @@ void main() {
   });
 
   group('权限被拒（CHAT-AC-27）', () {
-    testWidgets('拒绝 RECORD_AUDIO → 语音置灰 + 就地引导去系统设置',
-        (tester) async {
+    testWidgets('拒绝 RECORD_AUDIO → 语音置灰 + 就地引导去系统设置', (tester) async {
       final recorder = FakeVoiceRecorder(granted: false);
       final asr = FakeAsrClient();
       var opened = 0;
@@ -430,8 +431,7 @@ void main() {
   });
 
   group('D-B5-01（C1 · P1）· 识别在途销毁控件', () {
-    testWidgets('识别在途时移除输入区 → 识别完成**不抛**（不写已释放控件）',
-        (tester) async {
+    testWidgets('识别在途时移除输入区 → 识别完成**不抛**（不写已释放控件）', (tester) async {
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       asr.gate = Completer<void>(); // 挂起识别 → 复现「在途」窗口
       await tester.pumpWidget(
@@ -470,8 +470,7 @@ void main() {
   });
 
   group('端到端 · 落库来源（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33）', () {
-    testWidgets('识别成功 → 回填 → 编辑 → 发送 → 落库 source=voice',
-        (tester) async {
+    testWidgets('识别成功 → 回填 → 编辑 → 发送 → 落库 source=voice', (tester) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -535,16 +534,17 @@ void main() {
       expect(records.length, 1);
       expect(records.first.source, RecordSource.voice);
       expect(records.first.amountCents, 3500, reason: '工具入参决定金额；来源标记独立');
+      expect(llm.received.last, '记一笔午餐 36', reason: 'CHAT-AC-23：实际发送=编辑后文本');
       expect(
-        llm.received.last,
-        '记一笔午餐 36',
-        reason: 'CHAT-AC-23：实际发送=编辑后文本',
+        find.byType(ResultCard),
+        findsOneWidget,
+        reason: 'CHAT-AC-24：出结果卡片',
       );
-      expect(find.byType(ResultCard), findsOneWidget, reason: 'CHAT-AC-24：出结果卡片');
     });
 
-    testWidgets('语音稿整段清空 → 再语音 → 发送 → 落库 source=voice（CHAT-AC-34）',
-        (tester) async {
+    testWidgets('语音稿整段清空 → 再语音 → 发送 → 落库 source=voice（CHAT-AC-34）', (
+      tester,
+    ) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -594,8 +594,7 @@ void main() {
       expect(records.first.source, RecordSource.voice);
     });
 
-    testWidgets('整段清空后手打 → 落库 source=manual（CHAT-AC-33）',
-        (tester) async {
+    testWidgets('整段清空后手打 → 落库 source=manual（CHAT-AC-33）', (tester) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -701,10 +700,10 @@ void main() {
 
       final records = await ledger.list();
       expect(records.length, 2, reason: '两条都正确落库');
-      expect(
-        records.map((LedgerRecord r) => r.source).toSet(),
-        <RecordSource>{RecordSource.voice, RecordSource.manual},
-      );
+      expect(records.map((LedgerRecord r) => r.source).toSet(), <RecordSource>{
+        RecordSource.voice,
+        RecordSource.manual,
+      });
     });
 
     test('TOOL-AC-06 语音路径复验：一句话两笔 → **只取第一笔**', () async {

@@ -62,24 +62,24 @@ enum DataCenterModule {
 
   /// 模块图标（40dp 图标位；笔记 / 习惯沿 S2 结果卡的图标形）。
   IconData get icon => switch (this) {
-        DataCenterModule.expiry => Icons.inventory_2_outlined,
-        DataCenterModule.ledger => Icons.account_balance_wallet_outlined,
-        DataCenterModule.todo => Icons.checklist_outlined,
-        DataCenterModule.weight => Icons.monitor_weight_outlined,
-        DataCenterModule.notes => Icons.sticky_note_2_outlined,
-        DataCenterModule.habits => Icons.event_available_outlined,
-      };
+    DataCenterModule.expiry => Icons.inventory_2_outlined,
+    DataCenterModule.ledger => Icons.account_balance_wallet_outlined,
+    DataCenterModule.todo => Icons.checklist_outlined,
+    DataCenterModule.weight => Icons.monitor_weight_outlined,
+    DataCenterModule.notes => Icons.sticky_note_2_outlined,
+    DataCenterModule.habits => Icons.event_available_outlined,
+  };
 
   /// 详情页标题（「物品详情 / 账目详情 / 待办详情 / 记录详情 / 笔记详情 /
   /// 习惯详情」）。
   String get detailTitle => switch (this) {
-        DataCenterModule.expiry => '物品详情',
-        DataCenterModule.ledger => '记账详情',
-        DataCenterModule.todo => '待办详情',
-        DataCenterModule.weight => '记录详情',
-        DataCenterModule.notes => '笔记详情',
-        DataCenterModule.habits => '习惯详情',
-      };
+    DataCenterModule.expiry => '物品详情',
+    DataCenterModule.ledger => '记账详情',
+    DataCenterModule.todo => '待办详情',
+    DataCenterModule.weight => '记录详情',
+    DataCenterModule.notes => '笔记详情',
+    DataCenterModule.habits => '习惯详情',
+  };
 
   /// 列表页标题。
   String get listTitle => title;
@@ -126,7 +126,11 @@ class DataCenterRow {
 /// 详情字段行（label 13dp `--text-sub` / value 15dp `--text`）。
 class DataCenterField {
   /// 构造字段行。
-  const DataCenterField({required this.label, required this.value, this.numeric = false});
+  const DataCenterField({
+    required this.label,
+    required this.value,
+    this.numeric = false,
+  });
 
   /// 字段名。
   final String label;

@@ -39,14 +39,14 @@ Map<String, dynamic> _map(Object? value) {
 
 /// 一条合法待办（与 Node 侧同形）。
 Map<String, dynamic> _oneTask([String id = 't1']) => <String, dynamic>{
-      'id': id,
-      'title': '买菜',
-      'dueISO': '2026-10-30',
-      'repeat': '',
-      'note': '',
-      'done': false,
-      'source': 'manual',
-    };
+  'id': id,
+  'title': '买菜',
+  'dueISO': '2026-10-30',
+  'repeat': '',
+  'note': '',
+  'done': false,
+  'source': 'manual',
+};
 
 /// 按场景造盘（与 Node 侧 `todo-store_cases.mjs` 同形）。
 FakeRawStore _disk(String scenario) {
@@ -203,7 +203,11 @@ Map<String, GoldenRunner> todoStoreRunners() {
 
   map['load'] = (input) async {
     final m = _map(input);
-    final store = _disk((m['disk'] ?? 'empty') == 'ok' ? 'loadOk' : (m['disk'] ?? 'empty') as String);
+    final store = _disk(
+      (m['disk'] ?? 'empty') == 'ok'
+          ? 'loadOk'
+          : (m['disk'] ?? 'empty') as String,
+    );
     final todoStore = TodoStore(rawStore: store);
     final tasks = await todoStore.load();
     return <String, dynamic>{
@@ -214,8 +218,11 @@ Map<String, GoldenRunner> todoStoreRunners() {
 
   map['countPending'] = (input) async {
     final m = _map(input);
-    final store =
-        _disk((m['disk'] ?? 'empty') == 'ok' ? 'countOk' : (m['disk'] ?? 'empty') as String);
+    final store = _disk(
+      (m['disk'] ?? 'empty') == 'ok'
+          ? 'countOk'
+          : (m['disk'] ?? 'empty') as String,
+    );
     final todoStore = TodoStore(rawStore: store);
     return <String, dynamic>{'count': await todoStore.countPending()};
   };

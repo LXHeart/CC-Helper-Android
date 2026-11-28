@@ -12,16 +12,25 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('toolRules 静态断言（批 9 修订）', () {
     test('AD-017：不再要求「多笔只取第一笔」（TOOL-AC-32 静态证据）', () {
-      expect(AppPrompts.toolRules.contains('只取第一笔'), isFalse,
-          reason: '与 AD-017 冲突的旧规则必须移除');
-      expect(AppPrompts.toolRules.contains('逐笔'), isTrue,
-          reason: '改为逐笔落库 + 逐笔说明');
+      expect(
+        AppPrompts.toolRules.contains('只取第一笔'),
+        isFalse,
+        reason: '与 AD-017 冲突的旧规则必须移除',
+      );
+      expect(
+        AppPrompts.toolRules.contains('逐笔'),
+        isTrue,
+        reason: '改为逐笔落库 + 逐笔说明',
+      );
     });
 
     test('D00b / F-03：只调用必需工具（不为取日期单独调用小工具）', () {
       expect(AppPrompts.toolRules.contains('不要为了取日期单独调用小工具'), isTrue);
-      expect(AppPrompts.toolRules.contains('客户端会换算'), isTrue,
-          reason: '相对词交给工具参数，由客户端按设备今天换算');
+      expect(
+        AppPrompts.toolRules.contains('客户端会换算'),
+        isTrue,
+        reason: '相对词交给工具参数，由客户端按设备今天换算',
+      );
     });
 
     test('CHAT-AC-38 / TOOL-AC-26：说不准的日期先追问，未答不落库', () {
@@ -31,8 +40,11 @@ void main() {
 
     test('CHAT-AC-43：无上下午的时刻词先追问，不静默丢时刻', () {
       expect(AppPrompts.toolRules.contains('早上还是晚上'), isTrue);
-      expect(AppPrompts.toolRules.contains('不要把时刻悄悄丢掉'), isTrue,
-          reason: '不得把无法识别的时刻静默丢掉（不删时刻降成日期-only）');
+      expect(
+        AppPrompts.toolRules.contains('不要把时刻悄悄丢掉'),
+        isTrue,
+        reason: '不得把无法识别的时刻静默丢掉（不删时刻降成日期-only）',
+      );
     });
 
     test('CHAT-AC-46：习惯 / 重复待办路由 —— 歧义先追问，未答两类都不创建', () {

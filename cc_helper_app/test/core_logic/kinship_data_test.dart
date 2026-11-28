@@ -70,11 +70,7 @@ void main() {
         isEmpty,
         reason: '别名指向了不存在的原子',
       );
-      expect(
-        targets.length,
-        kinAtoms.length,
-        reason: '别名表应覆盖全部 12 个原子',
-      );
+      expect(targets.length, kinAtoms.length, reason: '别名表应覆盖全部 12 个原子');
       // ⚠️ **一个词只对应一个原子**（Map 天然保证）；**同一个原子可以有多个词**
       //   （「丈夫」/「老公」都指 `h`）→ 别名条数可以多于原子数。
       expect(
@@ -85,10 +81,12 @@ void main() {
     });
 
     test('错误码中文覆盖 L1 的四个错误码', () {
-      expect(
-        kinErrText.keys.toSet(),
-        <String>{kinErrChain, kinErrAtom, kinErrDepth, kinErrUnsupported},
-      );
+      expect(kinErrText.keys.toSet(), <String>{
+        kinErrChain,
+        kinErrAtom,
+        kinErrDepth,
+        kinErrUnsupported,
+      });
     });
 
     test('**L1 层零中文字面量**：中文只在 kinship_data.dart', () {

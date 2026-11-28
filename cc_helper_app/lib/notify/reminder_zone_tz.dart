@@ -121,8 +121,10 @@ class TzdataReminderZone implements ReminderZone {
     final candidates = <int>{};
     final probeLocal = _location.timeZoneFromLocal(wallAsUtc).offset.inMinutes;
     candidates.add(probeLocal);
-    final probeAdjusted =
-        _location.timeZone(wallAsUtc - probeLocal * 60000).offset.inMinutes;
+    final probeAdjusted = _location
+        .timeZone(wallAsUtc - probeLocal * 60000)
+        .offset
+        .inMinutes;
     candidates.add(probeAdjusted);
     const windowMs = 30 * 60 * 60000;
     final transitions = _location.transitionAt;

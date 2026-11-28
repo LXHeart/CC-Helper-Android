@@ -286,8 +286,7 @@ class AppTokens {
       brightness == Brightness.dark ? dark : light;
 
   /// 全部令牌名（71 基表 ＋ 4 批 9 增量；浅色表键序 = 源文档声明序）。
-  static List<String> get names =>
-      _lightValues.keys.toList(growable: false);
+  static List<String> get names => _lightValues.keys.toList(growable: false);
 }
 
 /// 间距尺度常量（`--sp-1..8`）——**不计入 71 令牌**（design-tokens §2.7）。

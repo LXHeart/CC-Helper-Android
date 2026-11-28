@@ -70,11 +70,14 @@ class InMemoryLedgerRepository implements LedgerRepository {
     String? keyword,
   }) async {
     final result = _records.where((record) {
-      if (monthKey != null && !record.dateKey.startsWith(monthKey)) return false;
+      if (monthKey != null && !record.dateKey.startsWith(monthKey)) {
+        return false;
+      }
       if (dateKey != null && record.dateKey != dateKey) return false;
       if (direction != null && record.direction != direction) return false;
       if (keyword != null && keyword.isNotEmpty) {
-        final hit = record.categoryName.contains(keyword) ||
+        final hit =
+            record.categoryName.contains(keyword) ||
             record.note.contains(keyword) ||
             record.dateKey.contains(keyword);
         if (!hit) return false;
@@ -174,7 +177,9 @@ class InMemoryExpiryRepository implements ExpiryRepository {
     final result = _items.where((item) {
       if (!includeHandled && item.handledAt != null) return false;
       if (categoryId != null && item.categoryId != categoryId) return false;
-      if (keyword != null && keyword.isNotEmpty && !item.name.contains(keyword)) {
+      if (keyword != null &&
+          keyword.isNotEmpty &&
+          !item.name.contains(keyword)) {
         return false;
       }
       if (status != null) {
@@ -204,7 +209,10 @@ class InMemoryExpiryRepository implements ExpiryRepository {
   }
 
   @override
-  Future<List<ExpiryRecord>> findByKeyword(String keyword, {int limit = 20}) async {
+  Future<List<ExpiryRecord>> findByKeyword(
+    String keyword, {
+    int limit = 20,
+  }) async {
     final hits = _items.where((item) => item.name.contains(keyword)).toList();
     return hits.take(limit).toList();
   }
@@ -226,7 +234,9 @@ class InMemoryExpiryRepository implements ExpiryRepository {
             directExpiryDate: record.directExpiryDate,
             ackAt: record.ackAt,
             handledAt: record.handledAt,
-            createdAt: record.createdAt.isEmpty ? todayIso(_clock()) : record.createdAt,
+            createdAt: record.createdAt.isEmpty
+                ? todayIso(_clock())
+                : record.createdAt,
           )
         : record;
     _items.add(created);
@@ -251,7 +261,8 @@ class InMemoryExpiryRepository implements ExpiryRepository {
   }
 
   @override
-  Future<List<ExpiryCategory>> categories() async => List<ExpiryCategory>.of(_categories);
+  Future<List<ExpiryCategory>> categories() async =>
+      List<ExpiryCategory>.of(_categories);
 
   @override
   Future<ExpiryCategory> addCategory(String name) async {
@@ -325,7 +336,8 @@ class InMemoryExpiryRepository implements ExpiryRepository {
 /// 内存待办仓储。
 class InMemoryTodoRepository implements TodoRepository {
   /// 构造仓储。
-  InMemoryTodoRepository({List<TodoRecord>? seed, Clock? clock}) : _clock = clock ?? _systemClock {
+  InMemoryTodoRepository({List<TodoRecord>? seed, Clock? clock})
+    : _clock = clock ?? _systemClock {
     if (seed != null) _tasks.addAll(seed);
   }
 
@@ -338,7 +350,9 @@ class InMemoryTodoRepository implements TodoRepository {
   Future<List<TodoRecord>> list({String? scope, String? keyword}) async {
     final today = todayIso(_clock());
     final result = _tasks.where((task) {
-      if (keyword != null && keyword.isNotEmpty && !task.title.contains(keyword)) {
+      if (keyword != null &&
+          keyword.isNotEmpty &&
+          !task.title.contains(keyword)) {
         return false;
       }
       switch (scope) {
@@ -384,7 +398,9 @@ class InMemoryTodoRepository implements TodoRepository {
             dueDate: record.dueDate,
             repeat: record.repeat,
             source: record.source,
-            createdAt: record.createdAt == 0 ? _clock().millisecondsSinceEpoch : record.createdAt,
+            createdAt: record.createdAt == 0
+                ? _clock().millisecondsSinceEpoch
+                : record.createdAt,
             dueTime: record.dueTime,
             reminder: record.reminder,
           )
@@ -411,7 +427,9 @@ class InMemoryTodoRepository implements TodoRepository {
     }
     final task = _tasks[index];
     if (task.completedAt != null) return null;
-    final completed = task.copyWith(completedAt: _clock().millisecondsSinceEpoch);
+    final completed = task.copyWith(
+      completedAt: _clock().millisecondsSinceEpoch,
+    );
     _tasks[index] = completed;
     final repeat = task.repeat;
     if (repeat == null || repeat == 'none') return null;
@@ -478,7 +496,7 @@ class InMemoryTodoRepository implements TodoRepository {
 class InMemoryWeightRepository implements WeightRepository {
   /// 构造仓储。
   InMemoryWeightRepository({List<WeightEntry>? seed, WeightProfile? profile})
-      : _profile = profile ?? const WeightProfile() {
+    : _profile = profile ?? const WeightProfile() {
     if (seed != null) _entries.addAll(seed);
   }
 
@@ -487,10 +505,16 @@ class InMemoryWeightRepository implements WeightRepository {
   WeightProfile _profile;
 
   @override
-  Future<List<WeightEntry>> list({String? dateKey, String? fromDate, String? toDate}) async {
+  Future<List<WeightEntry>> list({
+    String? dateKey,
+    String? fromDate,
+    String? toDate,
+  }) async {
     final result = _entries.where((entry) {
       if (dateKey != null && entry.dateKey != dateKey) return false;
-      if (fromDate != null && entry.dateKey.compareTo(fromDate) < 0) return false;
+      if (fromDate != null && entry.dateKey.compareTo(fromDate) < 0) {
+        return false;
+      }
       if (toDate != null && entry.dateKey.compareTo(toDate) > 0) return false;
       return true;
     }).toList();
@@ -576,7 +600,6 @@ ToolServices buildDefaultToolServices({Clock? clock}) {
     weight: InMemoryWeightRepository(),
     kit: const TransitionalKitService(),
     notesCommands: NotesCommands(NotesStore(rawStore: memory, queue: queue)),
-    habitsCommands:
-        HabitsCommands(HabitsStore(rawStore: memory, queue: queue)),
+    habitsCommands: HabitsCommands(HabitsStore(rawStore: memory, queue: queue)),
   );
 }

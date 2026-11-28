@@ -198,8 +198,7 @@ Map<String, GoldenRunner> todoRunners() {
       'ok': r['ok'],
       'err': r.containsKey('err') ? r['err'] : null,
       'task': r.containsKey('task') ? _pick(r['task'], _taskKeys) : null,
-      'generated':
-          generated is Map ? _pick(generated, _taskKeys) : null,
+      'generated': generated is Map ? _pick(generated, _taskKeys) : null,
       'taskCount': (r['tasks'] as List?)?.length ?? 0,
     };
     return out;
@@ -246,9 +245,7 @@ Map<String, GoldenRunner> todoRunners() {
 
   map['undoActive'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{
-      'active': todoUndoActive(m['state'], m['now']),
-    };
+    return <String, dynamic>{'active': todoUndoActive(m['state'], m['now'])};
   };
 
   map['repeatLabelKey'] = (input) {
@@ -342,8 +339,8 @@ Map<String, GoldenRunner> todoRunners() {
       'promptHasRelative': p.contains('相对日期不要换算'),
       'promptHasEmpty': p.contains('留空'),
       'promptHasRepeats': p.contains('daily / weekly / monthly / yearly'),
-      'withTodayHasToday':
-          todoAiBuildExtractPrompt('2026-10-25').contains('2026-10-25'),
+      'withTodayHasToday': todoAiBuildExtractPrompt('2026-10-25')
+          .contains('2026-10-25'),
       'withoutTodaySame': todoAiBuildExtractPrompt() == p,
     };
   };

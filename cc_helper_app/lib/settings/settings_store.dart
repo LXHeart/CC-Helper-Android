@@ -56,7 +56,8 @@ class SettingsPrefKeys {
   static const String scheduledAlerts = 'cc_helper.scheduled_alerts';
 
   /// 通知域 · **是否已请求过通知权限**（再次被拒不反复索权 · PRO-AC-05）。
-  static const String notifyPermissionRequested = 'cc_helper.notify_permission_requested';
+  static const String notifyPermissionRequested =
+      'cc_helper.notify_permission_requested';
 
   /// 通知域 · **一次性引导是否已展示**（PRO-AC-05）。
   static const String notifyGuideShown = 'cc_helper.notify_guide_shown';
@@ -64,6 +65,18 @@ class SettingsPrefKeys {
   /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：全局默认+单条覆盖；
   ///   值闭集 `silent` / `sound`，未设置 → 产品默认静默，U12）。
   static const String todoSoundDefault = 'cc_helper.todo_sound_default';
+
+  /// todo 提醒 · **「待办到期提醒」总开关**（批 10 · AD-030 · AUX-AC-19；
+  ///   未设置 → **开**）。
+  ///
+  /// ⚠️ 与信封 `db['notify']` 的「**物品**到期提醒」**分键**：那一键只管物品
+  ///   扫描链（`alert_orchestrator.dart`），本键只管 todo 发布链 → 两条链
+  ///   各自可关、互不误伤（AD-030：行改标「物品到期提醒」）。
+  static const String todoReminderEnabled = 'cc_helper.todo_reminder_enabled';
+
+  /// todo 提醒 · **全局默认提醒时机**（批 10 · AD-030 / AD-018：值闭集
+  ///   `10m` / `1h` / `1d` / `7d`；未设置 / 非法 → 产品默认 `1d`）。
+  static const String todoDefaultTiming = 'cc_helper.todo_default_timing';
 
   /// todo 提醒 · **可见通知子项台账**（批 9 S5 · §4.1 分条分组：组摘要按
   ///   当前有效子项数重建；内容 = JSON 数组 `{todoId, notificationId, title}`。
@@ -242,7 +255,9 @@ class SettingsStore {
   ///
   /// ⚠️ **一切写走 `StorageService.commit`**：改内存库 → `save()` 落盘 →
   ///   失败**快照回滚**（OV-2：不改可见数据、不假报成功）。
-  Future<bool> patchEnvelope(void Function(Map<String, dynamic> db) apply) async {
+  Future<bool> patchEnvelope(
+    void Function(Map<String, dynamic> db) apply,
+  ) async {
     final service = storage;
     return service.commit(() async {
       final db = getDB();
@@ -254,7 +269,9 @@ class SettingsStore {
 
   /// 写临期阈值。
   Future<bool> saveThreshold(int days) {
-    if (!kExpiryThresholdOptions.contains(days)) return Future<bool>.value(false);
+    if (!kExpiryThresholdOptions.contains(days)) {
+      return Future<bool>.value(false);
+    }
     return patchEnvelope((db) => db['threshold'] = days);
   }
 

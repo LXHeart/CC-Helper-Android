@@ -34,7 +34,10 @@ void main() {
 
   group('通知正文 · 口径', () {
     test('普通档：含分类、到期日与动作提示', () {
-      final body = NotifyCopy.bodyFor(categoryName: '食品', expiryIso: '2026-11-26');
+      final body = NotifyCopy.bodyFor(
+        categoryName: '食品',
+        expiryIso: '2026-11-26',
+      );
       expect(body, contains('食品'));
       expect(body, contains('2026-11-26'));
       expect(body, contains('知道了'), reason: '正文提示了动作按钮');

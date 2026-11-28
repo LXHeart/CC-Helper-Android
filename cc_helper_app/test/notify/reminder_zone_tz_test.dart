@@ -37,7 +37,10 @@ void main() {
       final clock = ny.resolve('2027-03-14', '07:00');
       expect(clock, isA<ReminderWallClockValid>());
       final valid = clock as ReminderWallClockValid;
-      expect(valid.epochMs, DateTime.utc(2027, 3, 14, 11).millisecondsSinceEpoch);
+      expect(
+        valid.epochMs,
+        DateTime.utc(2027, 3, 14, 11).millisecondsSinceEpoch,
+      );
       expect(valid.offsetMinutes, -240);
     });
 
@@ -79,16 +82,16 @@ void main() {
 
     test('选定 occurrence → 消歧后只用该次的瞬间（经 Planner，occurrence 1 / 2）', () {
       ReminderPlan planOf(int occurrence) => planTodoReminder(
-            task: ReminderTaskSpec(
-              dueDate: '2027-11-07',
-              dueTime: '01:30',
-              reminder: const ReminderConfigSpec(mode: 'atDeadline'),
-              occurrence: occurrence,
-            ),
-            settings: const ReminderGlobalSettings(dndEnabled: false),
-            zone: ny,
-            nowMs: DateTime.utc(2027, 11, 1).millisecondsSinceEpoch,
-          );
+        task: ReminderTaskSpec(
+          dueDate: '2027-11-07',
+          dueTime: '01:30',
+          reminder: const ReminderConfigSpec(mode: 'atDeadline'),
+          occurrence: occurrence,
+        ),
+        settings: const ReminderGlobalSettings(dndEnabled: false),
+        zone: ny,
+        nowMs: DateTime.utc(2027, 11, 1).millisecondsSinceEpoch,
+      );
       final first = planOf(1);
       final second = planOf(2);
       expect(first.state, 'scheduled');
@@ -146,8 +149,9 @@ void main() {
     test('valid → decompose 回到原墙钟（含偏移换算）', () {
       final clock = ny.resolve('2027-11-07', '01:30');
       expect(clock, isA<ReminderWallClockAmbiguous>());
-      final valid =
-          (clock as ReminderWallClockAmbiguous).candidates.first; // 第一次 = 05:30Z
+      final valid = (clock as ReminderWallClockAmbiguous)
+          .candidates
+          .first; // 第一次 = 05:30Z
       final wall = ny.decompose(valid.epochMs);
       expect(wall.dateKey, '2027-11-07');
       expect(wall.minuteOfDay, 1 * 60 + 30);
@@ -181,19 +185,25 @@ void main() {
     const settings = ReminderGlobalSettings(dndEnabled: true);
     test('07:00 在默认窗内 → 顺延目标 08:05', () {
       const zone = FixedOffsetZone(offsetMinutes: 8 * 60);
-      final seven = zone.resolve('2030-06-20', '07:00') as ReminderWallClockValid;
+      final seven =
+          zone.resolve('2030-06-20', '07:00') as ReminderWallClockValid;
       expect(
         isWithinDndAt(atMs: seven.epochMs, settings: settings, zone: zone),
         isTrue,
       );
       expect(
-        dndDeferralTargetAt(atMs: seven.epochMs, settings: settings, zone: zone),
+        dndDeferralTargetAt(
+          atMs: seven.epochMs,
+          settings: settings,
+          zone: zone,
+        ),
         (zone.resolve('2030-06-20', '08:05') as ReminderWallClockValid).epochMs,
       );
     });
     test('08:00（窗尾）不在窗内（半开区间）；更严窗结束更晚 → 目标=窗结束', () {
       const zone = FixedOffsetZone(offsetMinutes: 8 * 60);
-      final eight = zone.resolve('2030-06-20', '08:00') as ReminderWallClockValid;
+      final eight =
+          zone.resolve('2030-06-20', '08:00') as ReminderWallClockValid;
       expect(
         isWithinDndAt(atMs: eight.epochMs, settings: settings, zone: zone),
         isFalse,
@@ -204,9 +214,14 @@ void main() {
         dndStartMinute: 22 * 60,
         dndEndMinute: 9 * 60,
       );
-      final seven = zone.resolve('2030-06-20', '07:00') as ReminderWallClockValid;
+      final seven =
+          zone.resolve('2030-06-20', '07:00') as ReminderWallClockValid;
       expect(
-        dndDeferralTargetAt(atMs: seven.epochMs, settings: stricter, zone: zone),
+        dndDeferralTargetAt(
+          atMs: seven.epochMs,
+          settings: stricter,
+          zone: zone,
+        ),
         (zone.resolve('2030-06-20', '09:00') as ReminderWallClockValid).epochMs,
       );
     });

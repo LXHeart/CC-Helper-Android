@@ -5,7 +5,9 @@
 //
 // 【三态】
 //   · 无 key（含全新安装）→「本地规则模式（能力受限）· 只能识别固定句式」+「去设置」；
-//   · 断网 / LLM 不可达（有 key）→「连接不上服务，已切本地规则模式」+「重试」；
+//   · 断网 / LLM 不可达（有 key）→「连接不上服务，已切本地规则模式」+「重试」
+//     （⚠️ B05-2/S05-5：「重试」= 重发最近一条 failed 用户条目；无失败条目时
+//     `retryAvailable=false` 隐藏按钮——按钮可见即有效，不做死按钮）；
 //   · 恢复 → 横幅**自动消失**（不占位）。
 //
 // 【纪律】
@@ -26,6 +28,7 @@ class DegradationBanner extends StatelessWidget {
     super.key,
     required this.availability,
     this.onAction,
+    this.retryAvailable = true,
   });
 
   /// 当前可用性。
@@ -33,6 +36,11 @@ class DegradationBanner extends StatelessWidget {
 
   /// 动作回调（去设置 / 重试）。
   final VoidCallback? onAction;
+
+  /// 「重试」是否可用（**B05-2 / S05-5**：只在确有失败条目可重发时可见——
+  ///   按钮可见即有效，不摆点了没反应的死按钮；仅约束 offline/llmDegraded
+  ///   两态，「去设置」不受影响）。
+  final bool retryAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +68,8 @@ class DegradationBanner extends StatelessWidget {
               ),
             ),
           ),
-          if (spec.actionLabel != null)
+          if (spec.actionLabel != null &&
+              (availability == AgentAvailability.noKey || retryAvailable))
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
@@ -91,10 +100,7 @@ class DegradationBanner extends StatelessWidget {
           actionLabel: '去设置',
         );
       case AgentAvailability.offline:
-        return const _BannerSpec(
-          message: '连接不上服务，已切本地规则模式',
-          actionLabel: '重试',
-        );
+        return const _BannerSpec(message: '连接不上服务，已切本地规则模式', actionLabel: '重试');
       case AgentAvailability.llmDegraded:
         return const _BannerSpec(
           message: '大模型这条没能正常回应，已切本地规则模式',

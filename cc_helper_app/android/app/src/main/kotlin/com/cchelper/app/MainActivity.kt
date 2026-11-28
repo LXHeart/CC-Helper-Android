@@ -60,10 +60,19 @@ class MainActivity : FlutterActivity() {
         //   `TodoAlarmNative.startHeadless` 另行挂同一处理器（DND 顺延路径）。
         TodoAlarmNative.attachAlarmChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // ⚠️ **批 9 S6 · 第四个职责**：桌面小组件投影通道（commit/configureHeadless/
-        //   consumeLaunchTarget/openModule）。冷启动 intent 里带的 widget 深链
-        //   目标在此暂存（Dart 引擎就绪后经 consumeLaunchTarget 取走）。
+        //   consumeLaunchTarget/openModule）。
         WidgetProjectionNative.attachMainChannel(this, flutterEngine.dartExecutor.binaryMessenger)
-        consumeWidgetTargetFromIntent(intent)
+        // ⚠️ **批 10 S10-7 · C10-2：冷启动**只暂存、不推送**。
+        //   本方法在 `configureFlutterEngine` 里跑，此时 **Dart 还没开始执行**
+        //   （FlutterActivity 的 Dart 入口在 onStart 才跑）→ 早期实现在这里
+        //   直接 `sink.invokeMethod("openModule", …)`，落在「通道活着但没有
+        //   Dart 处理器」的状态上被**静默丢弃**（两参 invokeMethod 对无处理器
+        //   不抛异常）→ `pendingLaunchTarget` 的暂存分支实际不可达 → 冷启动
+        //   点 widget 的深链**落空**。
+        //   → 冷启动一律**只暂存**：Dart 侧 `WidgetProjectionEngine.install()`
+        //     会调 `consumeLaunchTarget` 取走（该契约既有，见
+        //     `lib/widgets/widget_projection_channel.dart`）。
+        stashWidgetTargetFromIntent(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_APP_SETTINGS)
             .setMethodCallHandler { call, result ->
                 if (call.method != METHOD_OPEN) {
@@ -214,8 +223,8 @@ class MainActivity : FlutterActivity() {
      * 运行中收到 widget 深链（singleTop → onNewIntent）。
      *
      * ⚠️ **批 9 S6**：转发给投影引擎（WDG-AC-08「点击进入应用对应页面」）——
-     *   Dart 通道已挂（`openModule` 推送）；通道未就绪 → 暂存
-     *   （冷启动路径由 `consumeLaunchTarget` 取走）。
+     *   此时 **Dart 早已就绪**（Activity 是活的）→ 直接 `openModule` 推送；
+     *   推送失败（引擎断开）才退回暂存。
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -223,10 +232,35 @@ class MainActivity : FlutterActivity() {
         consumeWidgetTargetFromIntent(intent)
     }
 
-    /** 从 intent 取 widget 深链目标并转发（无目标 → no-op）。 */
+    /**
+     * **冷启动**路径：只把 intent 里的 widget 深链目标暂存，不推送
+     * （C10-2：Dart 在 `configureFlutterEngine` 阶段还没跑起来）。
+     *
+     * 暂存口 = [WidgetProjectionNative.pendingLaunchTarget]，Dart 侧
+     * `WidgetProjectionEngine.install()` 经 `consumeLaunchTarget` 取走（取后即清）。
+     * 无目标 → no-op。
+     *
+     * ⚠️ 取走后**把 extra 抹掉**：Activity 可能因配置变化被重建
+     *   （`configureFlutterEngine` 重跑、引擎也重建），残留的同一 extra 会
+     *   二次暂存一个 Dart 本轮不再取的目标（`consumeLaunchTarget` 只在
+     *   install 时读一次）→ 抹掉即幂等。
+     */
+    private fun stashWidgetTargetFromIntent(intent: Intent?) {
+        val target = takeWidgetTarget(intent) ?: return
+        // 已有未取走的暂存目标 → 不覆盖（取走语义是「一次一个」）。
+        if (WidgetProjectionNative.pendingLaunchTarget == null) {
+            WidgetProjectionNative.pendingLaunchTarget = target
+        }
+    }
+
+    /**
+     * **运行中**路径：取 widget 深链目标并推送；推送不进才暂存（无目标 → no-op）。
+     *
+     * ⚠️ **C10-2 口径**：暂存分支在这里才**可能**走到（`sink == null` = 引擎
+     *   刚重建 / 已断；`invokeMethod` 抛 = 通道已失效）。冷启动不走本方法。
+     */
     private fun consumeWidgetTargetFromIntent(intent: Intent?) {
-        val target = intent?.getStringExtra(CcWidgetProvider.EXTRA_WIDGET_TARGET) ?: return
-        if (target.isEmpty()) return
+        val target = takeWidgetTarget(intent) ?: return
         val sink = WidgetProjectionNative.mainChannelSink
         if (sink != null) {
             try {
@@ -237,6 +271,25 @@ class MainActivity : FlutterActivity() {
             }
         }
         WidgetProjectionNative.pendingLaunchTarget = target
+    }
+
+    /**
+     * 取出 intent 里的 widget 深链目标串，并**抹掉 extra**（无 / 空 → null）。
+     *
+     * ⚠️ **抹掉是必须的**：Activity 可能因配置变化被重建
+     *   （`configureFlutterEngine` 重跑、引擎也重建）→ 残留的同一 extra 会
+     *   **二次深链**（冷启动路径二次暂存、运行中路径二次 push）。
+     *   取走即清 = 两条路径都幂等。
+     *
+     * ⚠️ 抽成单一取值口便于单独核对「取哪一段、空串怎么处理」——
+     *   `Kotlin` 侧当前**没有 unit test 源集**（`android/app/src/test` 不存在），
+     *   故这段的正确性只能靠代码审读 + 模拟器走查（NR 清单）承接。
+     */
+    private fun takeWidgetTarget(intent: Intent?): String? {
+        if (intent == null) return null
+        val target = intent.getStringExtra(CcWidgetProvider.EXTRA_WIDGET_TARGET) ?: return null
+        intent.removeExtra(CcWidgetProvider.EXTRA_WIDGET_TARGET)
+        return if (target.isEmpty()) null else target
     }
 
     private companion object {

@@ -64,11 +64,11 @@ class PendingAlert {
 
   /// 序列化成 JSON（**存轻偏好**）。
   Map<String, Object?> toJson() => <String, Object?>{
-        'itemId': itemId,
-        'dateKey': dateKey,
-        'bucket': bucket.name,
-        'reason': reason.name,
-      };
+    'itemId': itemId,
+    'dateKey': dateKey,
+    'bucket': bucket.name,
+    'reason': reason.name,
+  };
 
   /// 反序列化（**不认识的一律丢弃**；不猜、不抛）。
   static PendingAlert? fromJson(Object? raw) {
@@ -130,11 +130,11 @@ class ScheduledAlert {
 
   /// 序列化成 JSON。
   Map<String, Object?> toJson() => <String, Object?>{
-        'itemId': itemId,
-        'bucket': bucket.name,
-        'arrivalDateKey': arrivalDateKey,
-        'atMinute': atMinute,
-      };
+    'itemId': itemId,
+    'bucket': bucket.name,
+    'arrivalDateKey': arrivalDateKey,
+    'atMinute': atMinute,
+  };
 
   /// 反序列化（不认识的一律丢弃）。
   static ScheduledAlert? fromJson(Object? raw) {
@@ -152,7 +152,9 @@ class ScheduledAlert {
     return ScheduledAlert(
       itemId: itemId,
       bucket: bucket,
-      arrivalDateKey: raw['arrivalDateKey'] is String ? raw['arrivalDateKey'] as String : '',
+      arrivalDateKey: raw['arrivalDateKey'] is String
+          ? raw['arrivalDateKey'] as String
+          : '',
       atMinute: atMinute is num ? atMinute.toInt() : 0,
     );
   }
@@ -268,7 +270,8 @@ class PrefsNotifyPrefs implements NotifyPrefs {
 }
 
 /// 进程内实现（**单测用**；也作偏好通道不可用时的兜底）。
-class MemoryNotifyPrefs implements NotifyPrefs {  /// 构造内存实现。
+class MemoryNotifyPrefs implements NotifyPrefs {
+  /// 构造内存实现。
   MemoryNotifyPrefs([Map<String, Object>? initial]) {
     if (initial != null) _values.addAll(initial);
   }

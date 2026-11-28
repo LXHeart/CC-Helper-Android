@@ -61,7 +61,15 @@ const String kSentinelX2 = 'SENX2-书单里还有半本三体没看完';
 
 /// 全部哨兵串（抓取层「不含」断言的总表）。
 const List<String> kAllSentinels = <String>[
-  'SENF1', 'SENB1', 'SENB2', 'SENF2', 'SENJ1', 'SENJ2', 'SENJ3', 'SENX1', 'SENX2',
+  'SENF1',
+  'SENB1',
+  'SENB2',
+  'SENF2',
+  'SENJ1',
+  'SENJ2',
+  'SENJ3',
+  'SENX1',
+  'SENX2',
 ];
 
 // ── 假传输层（捕获实际请求体） ────────────────────────────────────────────
@@ -118,12 +126,14 @@ List<int> sseBytes(List<Map<String, Object?>> chunks) {
 
 /// 文本回复帧。
 List<int> sseText(String text) => sseBytes(<Map<String, Object?>>[
+  <String, Object?>{
+    'choices': <Object?>[
       <String, Object?>{
-        'choices': <Object?>[
-          <String, Object?>{'delta': <String, Object?>{'content': text}},
-        ],
+        'delta': <String, Object?>{'content': text},
       },
-    ]);
+    ],
+  },
+]);
 
 /// tool_calls 回复帧（start → args → finish_reason）。
 List<int> sseToolCall(String callId, String toolId, Map<String, Object> args) =>
@@ -234,13 +244,15 @@ class Harness {
         storageSessionProvider.overrideWithValue(session),
         notesEgressStoreProvider.overrideWith((ref) async => egressStore),
         // 端点身份可注入（换端点重新说明的对照实验用；默认 = 真实常量端点）。
-        if (endpoint != null) notesEgressEndpointProvider.overrideWithValue(endpoint),
+        if (endpoint != null)
+          notesEgressEndpointProvider.overrideWithValue(endpoint),
       ],
     );
     return Harness._(adapter, recording, container, egressStore);
   }
 
-  ChatController get controller => container.read(chatControllerProvider.notifier);
+  ChatController get controller =>
+      container.read(chatControllerProvider.notifier);
 
   ChatState get state => container.read(chatControllerProvider);
 
@@ -257,7 +269,8 @@ class Harness {
       final card = entry.card;
       if (card == null) continue;
       final ids = card.actions.map((action) => action.id);
-      if (ids.contains('notes_egress_allow') || ids.contains('notes_egress_deny')) {
+      if (ids.contains('notes_egress_allow') ||
+          ids.contains('notes_egress_deny')) {
         return entry;
       }
     }
@@ -269,7 +282,10 @@ class Harness {
     final entry = consentCardEntry();
     if (entry == null) fail('没有找到出网说明卡');
     controller.onCardAction(
-      CardAction(id: allow ? 'notes_egress_allow' : 'notes_egress_deny', label: allow ? '允许发送' : '本次不发'),
+      CardAction(
+        id: allow ? 'notes_egress_allow' : 'notes_egress_deny',
+        label: allow ? '允许发送' : '本次不发',
+      ),
     );
   }
 
@@ -278,7 +294,9 @@ class Harness {
 
 /// 找用户条目 id（重试 / 放弃入口用）。
 String userEntryIdOf(ChatState state, {int index = 0}) {
-  final users = state.entries.where((entry) => entry.role == ChatRole.user).toList();
+  final users = state.entries
+      .where((entry) => entry.role == ChatRole.user)
+      .toList();
   return users[index].id;
 }
 
@@ -302,10 +320,12 @@ void main() {
 
   // ── 已定层 · NOTE-AC-07 ────────────────────────────────────────────────
   test('NOTE-AC-07 普通检索：本地卡展示命中；回填与模型请求无已存哨兵标题/正文', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseToolCall('c1', 'notes.query', <String, Object>{'keyword': '充电器'}),
-      sseText('本机找到了 2 条充电器相关的笔记，在卡片上。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[
+        sseToolCall('c1', 'notes.query', <String, Object>{'keyword': '充电器'}),
+        sseText('本机找到了 2 条充电器相关的笔记，在卡片上。'),
+      ],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelBody1); // 标题派生 = SENB1-…首行
     await harness.seedNote(kSentinelTitle1, kSentinelBody1);
@@ -316,7 +336,9 @@ void main() {
 
     // 本地卡展示命中条目（含哨兵标题 → 本机可见）。
     final queryCardText = harness.state.entries
-        .map((entry) => entry.card?.rows.map((row) => row.title).join('|') ?? '')
+        .map(
+          (entry) => entry.card?.rows.map((row) => row.title).join('|') ?? '',
+        )
         .join();
     expect(queryCardText.contains('SENF'), isTrue, reason: '命中条目在本机卡上可见');
 
@@ -333,25 +355,35 @@ void main() {
     expect(harness.adapter.bodyJson(0).contains('充电器'), isTrue);
 
     // 续跑的 notes 回填是白名单最小集（结构性断言面）。
-    final continuation = jsonDecode(harness.adapter.bodyJson(1)) as Map<String, Object?>;
+    final continuation =
+        jsonDecode(harness.adapter.bodyJson(1)) as Map<String, Object?>;
     final messages = continuation['messages']! as List<Object?>;
     final toolMessages = messages
         .whereType<Map<String, Object?>>()
         .where((message) => message['role'] == 'tool')
         .toList();
     expect(toolMessages, hasLength(1));
-    final backfill = jsonDecode(toolMessages.first['content']! as String) as Map<String, Object?>;
+    final backfill = jsonDecode(
+      toolMessages.first['content']! as String,
+    ) as Map<String, Object?>;
     expect(backfill.keys.toSet(), <String>{'status', 'matchedCount', 'note'});
     expect(backfill['matchedCount'], 3, reason: '播种的 3 条充电器笔记全部命中（数量在回填，内容不在）');
   });
 
   // ── 已定层 · NOTE-AC-08 ────────────────────────────────────────────────
   test('NOTE-AC-08 无关轮次（记一笔 / 问待办）：请求内容与工具结果均不含笔记内容', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseToolCall('c1', 'ledger.add', <String, Object>{'direction': 'out', 'amount': 20, 'category': '餐饮', 'date': '2026-11-27'}),
-      sseText('记好了。'),
-      sseText('今天没有到期提醒。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[
+        sseToolCall('c1', 'ledger.add', <String, Object>{
+          'direction': 'out',
+          'amount': 20,
+          'category': '餐饮',
+          'date': '2026-11-27',
+        }),
+        sseText('记好了。'),
+        sseText('今天没有到期提醒。'),
+      ],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelJ1);
     await harness.seedNote(null, kSentinelJ2);
@@ -365,17 +397,25 @@ void main() {
     for (var i = 0; i < harness.adapter.bodies.length; i++) {
       final body = harness.adapter.bodyJson(i);
       for (final sentinel in kAllSentinels) {
-        expect(body.contains(sentinel), isFalse, reason: '请求 $i 不含哨兵 $sentinel');
+        expect(
+          body.contains(sentinel),
+          isFalse,
+          reason: '请求 $i 不含哨兵 $sentinel',
+        );
       }
-      expect(hasNotesContextSegment(body), isFalse, reason: '无关轮不注入 notesContext');
+      expect(
+        hasNotesContextSegment(body),
+        isFalse,
+        reason: '无关轮不注入 notesContext',
+      );
     }
   });
 
   // ── 已定层 · NOTE-AC-10 ────────────────────────────────────────────────
   test('NOTE-AC-10 首次明确按笔记回答：发送前给出说明；取消则不发笔记内容', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseText('（未使用笔记内容的普通回复）'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[sseText('（未使用笔记内容的普通回复）')],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelJ1);
     await harness.seedNote(null, kSentinelJ2);
@@ -391,8 +431,10 @@ void main() {
     expect(card, isNotNull, reason: '首次按笔记回答 → 先出说明卡');
     expect(harness.adapter.bodies, isEmpty, reason: '说明之前零出站');
     final cardPayload = card!.card!;
-    expect(cardPayload.disclosures.map((d) => d.text).join(),
-        contains('已存笔记内容将发往当前配置的模型服务商'));
+    expect(
+      cardPayload.disclosures.map((d) => d.text).join(),
+      contains('已存笔记内容将发往当前配置的模型服务商'),
+    );
     expect(cardPayload.summary, contains('允许发送笔记内容'));
 
     // 【候选层 NOTE-AC-14】用户取消 → 本轮请求不带任何笔记内容出站。
@@ -413,9 +455,9 @@ void main() {
 
   // ── 已定层 · NOTE-AC-09 ────────────────────────────────────────────────
   test('NOTE-AC-09 明确请求：说明后仅发命中的 3 条，不发无关的 2 条', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseText('你下次体检是 2026-12-15 周三上午（SENJ1）。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[sseText('你下次体检是 2026-12-15 周三上午（SENJ1）。')],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelJ1);
     await harness.seedNote(null, kSentinelJ2);
@@ -458,21 +500,27 @@ void main() {
     // ① 普通检索：卡上有哨兵（本机）。
     harness.controller.send('找一下体检');
     await settle();
-    final cards = harness.state.entries.map((entry) => entry.card).whereType<CardPayload>().toList();
-    expect(cards.map((card) => card.rows.map((row) => row.title).join()).join(), contains('SENJ1'));
+    final cards = harness.state.entries
+        .map((entry) => entry.card)
+        .whereType<CardPayload>()
+        .toList();
+    expect(
+      cards.map((card) => card.rows.map((row) => row.title).join()).join(),
+      contains('SENJ1'),
+    );
 
     // ② 同会话普通聊天：请求不带哨兵。
     harness.controller.send('帮我记一笔晚餐 30');
     await settle();
-    final lastBody = harness.adapter.bodyJson(harness.adapter.bodies.length - 1);
+    final lastBody = harness.adapter.bodyJson(
+      harness.adapter.bodies.length - 1,
+    );
     expect(lastBody.contains('SENJ1'), isFalse, reason: '普通轮不回带已存标题/正文');
     expect(lastBody.contains('SENX1'), isFalse);
 
     // ③ 重启重载历史后普通轮：仍不回带。
     final harness2 = await Harness.build(
-      responses: <List<int>?>[
-        sseText('记好了（重启后）。'),
-      ],
+      responses: <List<int>?>[sseText('记好了（重启后）。')],
       store: store,
       egress: harness.egressStore,
     );
@@ -508,22 +556,34 @@ void main() {
     await settle();
 
     // 派生回复已在会话流 + 持久历史里打标记。
-    final derivedEntry = harness.state.entries
-        .lastWhere((entry) => entry.role == ChatRole.agent && entry.text.isNotEmpty);
+    final derivedEntry = harness.state.entries.lastWhere(
+      (entry) => entry.role == ChatRole.agent && entry.text.isNotEmpty,
+    );
     expect(derivedEntry.notesDerived, isTrue, reason: '授权轮 assistant 派生回复打标记');
     final rawEnvelope = await store.read(StorageKeys.chat);
-    final decoded = jsonDecode(rawEnvelope.value! as String) as Map<String, Object?>;
+    final decoded =
+        jsonDecode(rawEnvelope.value! as String) as Map<String, Object?>;
     final derivedPersisted = (decoded['entries']! as List<Object?>)
         .whereType<Map<String, Object?>>()
-        .any((entry) => entry['notesDerived'] == true && (entry['text']! as String).contains('SENJ1'));
+        .any(
+          (entry) =>
+              entry['notesDerived'] == true &&
+              (entry['text']! as String).contains('SENJ1'),
+        );
     expect(derivedPersisted, isTrue, reason: '持久信封含 notesDerived 标记');
 
     // 同会话普通轮：派生文本按当前轮授权裁剪为占位（Q3 推荐口径）。
     harness.controller.send('好的，谢谢');
     await settle();
-    final sameBody = harness.adapter.bodyJson(harness.adapter.bodies.length - 1);
+    final sameBody = harness.adapter.bodyJson(
+      harness.adapter.bodies.length - 1,
+    );
     expect(sameBody.contains('SENJ1'), isFalse, reason: '未授权轮派生文本不回带');
-    expect(sameBody.contains(kNotesDerivedPlaceholder), isTrue, reason: '占位替换（Q3）');
+    expect(
+      sameBody.contains(kNotesDerivedPlaceholder),
+      isTrue,
+      reason: '占位替换（Q3）',
+    );
 
     // 重启重载：派生文本不随普通轮回带，占位说明保留轮次结构。
     final harness2 = await Harness.build(
@@ -539,15 +599,21 @@ void main() {
     expect(body.contains('SENJ1'), isFalse, reason: '派生回复不回带（NOTE-AC-12）');
     expect(body.contains('SENJ3'), isFalse, reason: '派生回复不回带（NOTE-AC-12）');
     expect(body.contains('2026-12-15'), isFalse, reason: '派生摘要亦不回带');
-    expect(body.contains(kNotesDerivedPlaceholder), isTrue, reason: '占位替换保留轮次结构（Q3）');
+    expect(
+      body.contains(kNotesDerivedPlaceholder),
+      isTrue,
+      reason: '占位替换保留轮次结构（Q3）',
+    );
   });
 
   // ── 已定层 · NOTE-AC-13（含重试复用同一请求） ──────────────────────────
   test('NOTE-AC-13 成功/失败/重试：日志异常文案与请求不含哨兵；重试复用同一请求不扩大命中', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      null, // 第 1 次：网络异常（哨兵注入的假异常，非真实上游报文）。
-      sseText('你下次体检是 2026-12-15（SENJ1）。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[
+        null, // 第 1 次：网络异常（哨兵注入的假异常，非真实上游报文）。
+        sseText('你下次体检是 2026-12-15（SENJ1）。'),
+      ],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelJ1);
     await harness.seedNote('爬山计划', kSentinelX1);
@@ -558,11 +624,16 @@ void main() {
     await settle();
 
     // 失败轮：就地失败 + 规则兜底；可见失败原因不夹带哨兵。
-    final userEntry = harness.state.entries
-        .firstWhere((entry) => entry.role == ChatRole.user && entry.text.contains('体检'));
+    final userEntry = harness.state.entries.firstWhere(
+      (entry) => entry.role == ChatRole.user && entry.text.contains('体检'),
+    );
     expect(userEntry.status, ChatStatus.failed);
     for (final entry in harness.state.entries) {
-      expect((entry.reason ?? '').contains('SENJ1'), isFalse, reason: '失败文案白名单化');
+      expect(
+        (entry.reason ?? '').contains('SENJ1'),
+        isFalse,
+        reason: '失败文案白名单化',
+      );
       expect((entry.reason ?? '').contains('SENX1'), isFalse);
     }
 
@@ -571,21 +642,28 @@ void main() {
     harness.controller.retry(userEntry.id);
     await settle();
     expect(harness.recording.requests.length, 2);
-    expect(identical(harness.recording.requests[1], firstRequest), isTrue,
-        reason: '重试复用同一请求对象（§6.2 重试隔离点）');
-    final retryBody = harness.adapter.bodyJson(harness.adapter.bodies.length - 1);
+    expect(
+      identical(harness.recording.requests[1], firstRequest),
+      isTrue,
+      reason: '重试复用同一请求对象（§6.2 重试隔离点）',
+    );
+    final retryBody = harness.adapter.bodyJson(
+      harness.adapter.bodies.length - 1,
+    );
     expect(retryBody.contains('SENJ1'), isTrue, reason: '授权范围内的命中集合不变');
     expect(retryBody.contains('SENX1'), isFalse, reason: '重试不扩大命中范围');
   });
 
   // ── 已定层 · NOTE-AC-15 ────────────────────────────────────────────────
   test('NOTE-AC-15 授权只算当前轮：授权轮之后普通轮不自动继续发送；模型自发索取不构成授权', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseText('你下次体检是 2026-12-15（SENJ1）。'),
-      // 普通轮：模型**自发**调用 notes.query（索取）。
-      sseToolCall('c2', 'notes.query', <String, Object>{'keyword': '全部'}),
-      sseText('我在本机帮你查了，结果在卡片上；要看内容请明确说按笔记回答。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[
+        sseText('你下次体检是 2026-12-15（SENJ1）。'),
+        // 普通轮：模型**自发**调用 notes.query（索取）。
+        sseToolCall('c2', 'notes.query', <String, Object>{'keyword': '全部'}),
+        sseText('我在本机帮你查了，结果在卡片上；要看内容请明确说按笔记回答。'),
+      ],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelJ1);
     await harness.seedNote('爬山计划', kSentinelX1);
@@ -602,10 +680,8 @@ void main() {
     harness.controller.send('好了谢谢');
     await settle();
     final normalBody = harness.adapter.bodyJson(1);
-    expect(hasNotesContextSegment(normalBody), isFalse,
-        reason: '普通轮不自动继续发送');
-    expect(normalBody.contains('SENJ1'), isFalse,
-        reason: '普通轮历史中派生文本按当前轮授权裁剪');
+    expect(hasNotesContextSegment(normalBody), isFalse, reason: '普通轮不自动继续发送');
+    expect(normalBody.contains('SENJ1'), isFalse, reason: '普通轮历史中派生文本按当前轮授权裁剪');
     final continuationBody = harness.adapter.bodyJson(2);
     expect(continuationBody.contains('SENJ1'), isFalse, reason: '自发索取的回填无内容');
     final continuation = jsonDecode(continuationBody) as Map<String, Object?>;
@@ -614,17 +690,21 @@ void main() {
         .where((message) => message['role'] == 'tool')
         .toList();
     expect(toolMessages, hasLength(1));
-    final backfill = jsonDecode(toolMessages.first['content']! as String) as Map<String, Object?>;
+    final backfill = jsonDecode(
+      toolMessages.first['content']! as String,
+    ) as Map<String, Object?>;
     expect(backfill.keys.toSet(), <String>{'status', 'matchedCount', 'note'});
   });
 
   // ── 已定层 · CHAT-AC-45 ────────────────────────────────────────────────
   test('CHAT-AC-45 普通检索本地展示不出网；说明后明确请求仅发命中内容（组件断言）', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseToolCall('c1', 'notes.query', <String, Object>{'keyword': '充电器'}),
-      sseText('本机找到 1 条充电器相关笔记，在卡片上。'),
-      sseText('你的体检是 2026-12-15（SENJ1）。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[
+        sseToolCall('c1', 'notes.query', <String, Object>{'keyword': '充电器'}),
+        sseText('本机找到 1 条充电器相关笔记，在卡片上。'),
+        sseText('你的体检是 2026-12-15（SENJ1）。'),
+      ],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(kSentinelTitle1, kSentinelBody1);
     await harness.seedNote(null, kSentinelJ1);
@@ -704,9 +784,9 @@ void main() {
 
   // ── 【候选层 NOTE-AC-14】说明在途时放弃消息 → 不出网、不挂死 ──────────
   test('【候选层 NOTE-AC-14】说明在途时放弃该消息：请求不发出、无残留挂起', () async {
-    final harness = await Harness.build(responses: <List<int>?>[
-      sseText('不应被调用。'),
-    ]);
+    final harness = await Harness.build(
+      responses: <List<int>?>[sseText('不应被调用。')],
+    );
     addTearDown(harness.dispose);
     await harness.seedNote(null, kSentinelJ1);
 
@@ -721,7 +801,9 @@ void main() {
     // 不出网；消息按放弃结算；端点保持未说明。
     expect(harness.adapter.bodies, isEmpty, reason: '放弃 → 请求终止，不出网');
     expect(
-      harness.state.entries.firstWhere((entry) => entry.role == ChatRole.user).status,
+      harness.state.entries
+          .firstWhere((entry) => entry.role == ChatRole.user)
+          .status,
       ChatStatus.abandoned,
     );
     expect(await harness.egressStore.explainedCount(), 0);
@@ -729,9 +811,11 @@ void main() {
 
   // ── 已定层 · NOTE-AC-13 失败默认不出网（队列级） ────────────────────────
   test('NOTE-AC-13 失败默认不放行：组装出口守卫违规 → 结算 OutboundBlocked、零出站', () async {
-    final llm = ScriptedLlmClient(responses: <List<LlmEvent>>[
-      <LlmEvent>[const TextDelta('不应被发出')],
-    ]);
+    final llm = ScriptedLlmClient(
+      responses: <List<LlmEvent>>[
+        <LlmEvent>[const TextDelta('不应被发出')],
+      ],
+    );
     final queue = SerialSendQueue(
       llm: llm,
       requestBuilder: (message) async {

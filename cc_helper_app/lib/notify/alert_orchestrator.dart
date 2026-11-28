@@ -107,7 +107,8 @@ class AlertScanOutcome {
   bool get permissionDenied => permission == NotificationPermissionState.denied;
 
   /// 通知权限是否**读不出来**（`unknown`；瞬态，下个窗口再试）。
-  bool get permissionUnknown => permission == NotificationPermissionState.unknown;
+  bool get permissionUnknown =>
+      permission == NotificationPermissionState.unknown;
 
   /// 是否需要展示**一次性**「去系统设置开启通知」引导。
   final bool permissionGuideNeeded;
@@ -200,8 +201,12 @@ class AlertOrchestrator {
     //    是瞬态 → 不弹系统框（也不假装用户拒权）。
     //    ⚠️ **批 6 · C-B6-05**：索权标志**会话内兜底**（偏好写失败也不反复索权）。
     var permission = await gateway.readPermission();
-    if (foreground && fresh.isNotEmpty && permission == NotificationPermissionState.denied) {
-      final asked = await prefs.hasRequestedPermission() || NotifySessionMemory.permissionRequested;
+    if (foreground &&
+        fresh.isNotEmpty &&
+        permission == NotificationPermissionState.denied) {
+      final asked =
+          await prefs.hasRequestedPermission() ||
+          NotifySessionMemory.permissionRequested;
       if (!asked) {
         NotifySessionMemory.permissionRequested = true;
         await prefs.markPermissionRequested();
@@ -254,12 +259,14 @@ class AlertOrchestrator {
     for (final payload in fresh) {
       if (inDnd) {
         heldCount += 1;
-        pending.add(PendingAlert(
-          itemId: payload.itemId,
-          dateKey: payload.dateKey,
-          bucket: payload.bucket,
-          reason: PendingReason.dnd,
-        ));
+        pending.add(
+          PendingAlert(
+            itemId: payload.itemId,
+            dateKey: payload.dateKey,
+            bucket: payload.bucket,
+            reason: PendingReason.dnd,
+          ),
+        );
         // 免打扰时段内**应用内可见不受限**（扫描照跑、卡片照显）。
         inApp.add(payload);
         continue;
@@ -275,12 +282,14 @@ class AlertOrchestrator {
         // ⚠️ **D-B6-02**：权限**读不出来**（瞬态）→ 不谎称拒权 → **保持挂起**
         //   （下个扫描窗口再试）；应用内照常可见。
         heldCount += 1;
-        pending.add(PendingAlert(
-          itemId: payload.itemId,
-          dateKey: payload.dateKey,
-          bucket: payload.bucket,
-          reason: PendingReason.dnd,
-        ));
+        pending.add(
+          PendingAlert(
+            itemId: payload.itemId,
+            dateKey: payload.dateKey,
+            bucket: payload.bucket,
+            reason: PendingReason.dnd,
+          ),
+        );
         inApp.add(payload);
         continue;
       }
@@ -290,12 +299,14 @@ class AlertOrchestrator {
       // ⚠️ **前台已当场呈现 → 不再进台账**（否则下次扫描重复补报）；
       //   后台扫描无处呈现 → 记台账，等用户下次打开应用补报。
       if (!foreground) {
-        pending.add(PendingAlert(
-          itemId: payload.itemId,
-          dateKey: payload.dateKey,
-          bucket: payload.bucket,
-          reason: PendingReason.undelivered,
-        ));
+        pending.add(
+          PendingAlert(
+            itemId: payload.itemId,
+            dateKey: payload.dateKey,
+            bucket: payload.bucket,
+            reason: PendingReason.undelivered,
+          ),
+        );
       }
     }
 
@@ -316,7 +327,9 @@ class AlertOrchestrator {
     var guideNeeded = false;
     if (permission == NotificationPermissionState.denied &&
         (inApp.isNotEmpty || catchUp.isNotEmpty)) {
-      final shown = await prefs.hasShownPermissionGuide() || NotifySessionMemory.guideShown;
+      final shown =
+          await prefs.hasShownPermissionGuide() ||
+          NotifySessionMemory.guideShown;
       if (!shown) {
         NotifySessionMemory.guideShown = true;
         await prefs.markPermissionGuideShown();
@@ -363,9 +376,16 @@ class AlertOrchestrator {
   ///
   /// ⚠️ **批 6 · D-B6-02**：`unknown`（读不出来，瞬态）**不等于** `denied`
   ///   → 调用方据此**保持挂起**（下窗再试），不降级为「未送达」。
-  Future<_Delivery> _deliver(AlertPayload payload, NotificationPermissionState permission) async {
-    if (permission == NotificationPermissionState.denied) return _Delivery.permissionDenied;
-    if (permission == NotificationPermissionState.unknown) return _Delivery.permissionUnknown;
+  Future<_Delivery> _deliver(
+    AlertPayload payload,
+    NotificationPermissionState permission,
+  ) async {
+    if (permission == NotificationPermissionState.denied) {
+      return _Delivery.permissionDenied;
+    }
+    if (permission == NotificationPermissionState.unknown) {
+      return _Delivery.permissionUnknown;
+    }
     try {
       final ok = await gateway.show(payload);
       return ok ? _Delivery.delivered : _Delivery.failed;
@@ -388,7 +408,9 @@ class AlertOrchestrator {
   }) {
     final itemId = '${record['id'] ?? ''}';
     if (itemId.isEmpty) return null;
-    final currentDays = record['days'] is num ? (record['days'] as num).toInt() : 0;
+    final currentDays = record['days'] is num
+        ? (record['days'] as num).toInt()
+        : 0;
     final days = daysOverride ?? currentDays;
     final expiryIso = '${record['expiryISO'] ?? ''}';
     final name = '${record['name'] ?? ''}';
@@ -439,7 +461,9 @@ class AlertOrchestrator {
       if (raw is! Map) continue;
       if ('${raw['id'] ?? ''}' != itemId) continue;
       final record = coreDecorate(coreAsRecord(raw));
-      if (coreTruthy(record['ackAt']) || coreTruthy(record['handledAt'])) return null;
+      if (coreTruthy(record['ackAt']) || coreTruthy(record['handledAt'])) {
+        return null;
+      }
       if (record['status'] == 'invalid') return null;
       return _payloadOf(
         record,
@@ -462,7 +486,10 @@ class AlertOrchestrator {
   /// ⚠️ **预排即置位**（去重位语义 = 该档提醒已安排）→ 到达当天扫描不再即时补发。
   /// ⚠️ **预排目标时刻 = max(定时点, 扫描时免打扰窗结束时刻)** 的快照
   ///   （定时点落在免打扰窗内时后移到窗后 → PRO-AC-06 不被绕过）。
-  Future<int> _scheduleExact(NotifyRuntimeSettings settings, String todayKey) async {
+  Future<int> _scheduleExact(
+    NotifyRuntimeSettings settings,
+    String todayKey,
+  ) async {
     final db = getDB();
     if (db == null) return 0;
     final items = db['items'];
@@ -474,7 +501,9 @@ class AlertOrchestrator {
     for (final raw in items) {
       if (raw is! Map) continue;
       final record = coreAsRecord(raw);
-      if (coreTruthy(record['ackAt']) || coreTruthy(record['handledAt'])) continue;
+      if (coreTruthy(record['ackAt']) || coreTruthy(record['handledAt'])) {
+        continue;
+      }
       final decorated = coreDecorate(record);
       if (decorated['status'] == 'invalid') continue;
       final days = decorated['days'];
@@ -485,7 +514,11 @@ class AlertOrchestrator {
       if (bucket == null) continue;
       final bit = alertBucketBit(bucket, settings.thresholdDays);
       if (coreHasBit(raw['alerted'], bit)) continue; // 已置位 → 已有安排
-      final arrival = today.add(Duration(days: remaining - alertBucketDays(bucket, settings.thresholdDays)));
+      final arrival = today.add(
+        Duration(
+          days: remaining - alertBucketDays(bucket, settings.thresholdDays),
+        ),
+      );
       final at = DateTime(
         arrival.year,
         arrival.month,
@@ -507,13 +540,17 @@ class AlertOrchestrator {
       if (!ok) continue; // 没排上 → 不置位 → 回落扫描驱动（不丢提醒）
       await _setBucketBit('${raw['id'] ?? ''}', bucket, settings.thresholdDays);
       final scheduled = await prefs.loadScheduled();
-      scheduled.removeWhere((item) => item.itemId == payload.itemId && item.bucket == bucket);
-      scheduled.add(ScheduledAlert(
-        itemId: payload.itemId,
-        bucket: bucket,
-        arrivalDateKey: coreToIso(arrival),
-        atMinute: atMinute,
-      ));
+      scheduled.removeWhere(
+        (item) => item.itemId == payload.itemId && item.bucket == bucket,
+      );
+      scheduled.add(
+        ScheduledAlert(
+          itemId: payload.itemId,
+          bucket: bucket,
+          arrivalDateKey: coreToIso(arrival),
+          atMinute: atMinute,
+        ),
+      );
       await prefs.saveScheduled(scheduled);
       count += 1;
     }
@@ -526,7 +563,9 @@ class AlertOrchestrator {
   ///   → 定时点落在免打扰窗内时**后移到窗后**（插件闹钟直发、不经编排层外闸）。
   int _scheduledMinute(NotifyRuntimeSettings settings) {
     if (!settings.dndEnabled) return kExactDeliveryMinute;
-    if (settings.dndEndMinute > kExactDeliveryMinute) return settings.dndEndMinute;
+    if (settings.dndEndMinute > kExactDeliveryMinute) {
+      return settings.dndEndMinute;
+    }
     return kExactDeliveryMinute;
   }
 
@@ -537,7 +576,10 @@ class AlertOrchestrator {
   /// · **按新快照重排缺失项**（台账有、插件没有 → 重排；时刻变了 → 重排）；
   /// · **对账只改投递时刻，不改档位账**（`alerted` 不动）→ **不产生双发**；
   /// · 插件 pending **读不出来** → 整体跳过（不因读不到就误撤已排好的提醒）。
-  Future<int> _reconcileScheduled(NotifyRuntimeSettings settings, String todayKey) async {
+  Future<int> _reconcileScheduled(
+    NotifyRuntimeSettings settings,
+    String todayKey,
+  ) async {
     final snapshot = await gateway.pendingScheduled();
     if (!snapshot.readable) return 0;
     final ledger = await prefs.loadScheduled();
@@ -603,7 +645,8 @@ class AlertOrchestrator {
         entry.atMinute ~/ 60,
         entry.atMinute % 60,
       );
-      final restored = oldAt.isAfter(now) && await gateway.scheduleExact(payload, oldAt);
+      final restored =
+          oldAt.isAfter(now) && await gateway.scheduleExact(payload, oldAt);
       if (restored) {
         kept.add(entry); // 旧时刻恢复成功 → 保留旧账（下一扫描再试）
         continue;
@@ -644,7 +687,9 @@ class AlertOrchestrator {
       }
       // ⚠️ **批 6 · C-B6-04**：收养前**校验档位与当前物品数据一致**
       //   （改期后旧档位不再合法 → 按失效取消，**不得让旧通知合法化弹过期内容**）。
-      final expected = days < 1 ? null : _nextFutureBucket(days, settings.thresholdDays);
+      final expected = days < 1
+          ? null
+          : _nextFutureBucket(days, settings.thresholdDays);
       if (expected == null || expected != bucket) {
         await gateway.cancel(item.id);
         changed += 1;
@@ -653,12 +698,14 @@ class AlertOrchestrator {
       final arrival = _parseDateKey(todayKey).add(
         Duration(days: days - alertBucketDays(bucket, settings.thresholdDays)),
       );
-      kept.add(ScheduledAlert(
-        itemId: item.itemId,
-        bucket: bucket,
-        arrivalDateKey: coreToIso(arrival),
-        atMinute: atMinute,
-      ));
+      kept.add(
+        ScheduledAlert(
+          itemId: item.itemId,
+          bucket: bucket,
+          arrivalDateKey: coreToIso(arrival),
+          atMinute: atMinute,
+        ),
+      );
     }
 
     await prefs.saveScheduled(kept);
@@ -703,7 +750,11 @@ class AlertOrchestrator {
   }
 
   /// 置位某物品的档位去重位（**就地改原对象**，与 L1 同款纪律）。
-  Future<void> _setBucketBit(String itemId, AlertBucket bucket, int threshold) async {
+  Future<void> _setBucketBit(
+    String itemId,
+    AlertBucket bucket,
+    int threshold,
+  ) async {
     if (itemId.isEmpty) return;
     final bit = alertBucketBit(bucket, threshold);
     await storage.commitInternal(() async {

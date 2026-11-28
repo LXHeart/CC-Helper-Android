@@ -41,8 +41,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/fake_raw_store.dart';
 
 /// 分享通道（share_plus 的通道名）。
-const MethodChannel _shareChannel =
-    MethodChannel('dev.fluttercommunity.plus/share');
+const MethodChannel _shareChannel = MethodChannel(
+  'dev.fluttercommunity.plus/share',
+);
 
 /// SAF 通道（与 Kotlin 侧同名）。
 const MethodChannel _safChannel = MethodChannel('cc_helper/saf_document');
@@ -63,28 +64,31 @@ Future<StorageSession> _buildSession(FakeRawStore store) async {
 /// 一份有数据的盘面。
 FakeRawStore _seededStore() {
   final store = FakeRawStore();
-  store.seed('shelf-life-manager-v1', jsonEncode(<String, dynamic>{
-    'schemaVersion': 5,
-    'threshold': 7,
-    'notify': true,
-    'dnd': false,
-    'analytics': true,
-    'continuousMode': true,
-    'categories': <dynamic>[],
-    'items': <dynamic>[],
-    'weights': <dynamic>[],
-    'ledgerEntries': <dynamic>[],
-    'weightSettings': <String, dynamic>{'unit': 'kg'},
-    'deviceId': 'd-test0001',
-    'lastCategory': null,
-    'lastShelfByCat': <String, dynamic>{},
-  }));
+  store.seed(
+    'shelf-life-manager-v1',
+    jsonEncode(<String, dynamic>{
+      'schemaVersion': 5,
+      'threshold': 7,
+      'notify': true,
+      'dnd': false,
+      'analytics': true,
+      'continuousMode': true,
+      'categories': <dynamic>[],
+      'items': <dynamic>[],
+      'weights': <dynamic>[],
+      'ledgerEntries': <dynamic>[],
+      'weightSettings': <String, dynamic>{'unit': 'kg'},
+      'deviceId': 'd-test0001',
+      'lastCategory': null,
+      'lastShelfByCat': <String, dynamic>{},
+    }),
+  );
   return store;
 }
 
 /// 打开设置页（高视口 → 八分组全渲染）。
 Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
-  tester.view.physicalSize = const Size(900, 2600);
+  tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -198,13 +202,12 @@ void main() {
   });
 
   group('F3/F4/F5/F6 页面级（呈现级）', () {
-    testWidgets('分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）',
-        (tester) async {
+    testWidgets('分享被取消 → 中性文案 + 非危险色（**没说没能调起来**）', (tester) async {
       // ⚠️ share_plus 的状态映射：`''` = dismissed（用户关掉面板）。
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        return '';
-      });
+            return '';
+          });
 
       final session = await _buildSession(_seededStore());
       final (text, color) = await _runShareExport(tester, session);
@@ -212,16 +215,19 @@ void main() {
       expect(text, contains('已取消分享'), reason: '取消 → 如实说取消');
       expect(text, contains('备份已生成'), reason: '备份本体确实生成了');
       expect(text, isNot(contains('没能调起来')), reason: '**反向断言**（D-B7-03）');
-      expect(color, AppTokens.of(Brightness.light).color('text-sub'),
-          reason: '取消 → **普通样式**（不是告警色）');
+      expect(
+        color,
+        AppTokens.of(Brightness.light).color('text-sub'),
+        reason: '取消 → **普通样式**（不是告警色）',
+      );
       expect(color, isNot(AppTokens.of(Brightness.light).color('danger-deep')));
     });
 
     testWidgets('分享完成 → 成功文案 + 普通样式', (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        return 'success';
-      });
+            return 'success';
+          });
 
       final session = await _buildSession(_seededStore());
       final (text, color) = await _runShareExport(tester, session);
@@ -235,23 +241,26 @@ void main() {
     testWidgets('分享调起失败 → 失败文案 + 告警色', (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        throw PlatformException(code: 'FAIL');
-      });
+            throw PlatformException(code: 'FAIL');
+          });
 
       final session = await _buildSession(_seededStore());
       final (text, color) = await _runShareExport(tester, session);
 
       expect(text, contains('系统分享没能调起来'));
       expect(text, isNot(contains('已取消分享')));
-      expect(color, AppTokens.of(Brightness.light).color('danger-deep'),
-          reason: '失败 → 告警样式保留');
+      expect(
+        color,
+        AppTokens.of(Brightness.light).color('danger-deep'),
+        reason: '失败 → 告警样式保留',
+      );
     });
 
     testWidgets('分享结果无法确认 → 如实文案 + 告警色', (tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_shareChannel, (MethodCall call) async {
-        return 'dev.fluttercommunity.plus/share/unavailable';
-      });
+            return 'dev.fluttercommunity.plus/share/unavailable';
+          });
 
       final session = await _buildSession(_seededStore());
       final (text, color) = await _runShareExport(tester, session);
@@ -263,8 +272,7 @@ void main() {
   });
 
   group('F7 同族核对 · 通知授权口径不被破坏', () {
-    testWidgets('准点提醒授权：回来了但没授权 → 中性文案（不走危险色）',
-        (tester) async {
+    testWidgets('准点提醒授权：回来了但没授权 → 中性文案（不走危险色）', (tester) async {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
@@ -279,8 +287,11 @@ void main() {
       final returnedWithoutGrant = NotificationPermission.exactAlarmFeedback(
         ExactAlarmJumpResult.returnedWithoutGrant,
       );
-      expect(returnedWithoutGrant.danger, isFalse,
-          reason: '回来了但没授权 → **中性**（不假装跳不过去）');
+      expect(
+        returnedWithoutGrant.danger,
+        isFalse,
+        reason: '回来了但没授权 → **中性**（不假装跳不过去）',
+      );
 
       final failed = NotificationPermission.exactAlarmFeedback(
         ExactAlarmJumpResult.failed,

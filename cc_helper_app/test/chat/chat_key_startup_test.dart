@@ -35,8 +35,7 @@ void main() {
     return session;
   }
 
-  testWidgets('D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报',
-      (tester) async {
+  testWidgets('D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报', (tester) async {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final store = FakeRawStore();
@@ -48,7 +47,9 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
-          keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
+          keyStoreProvider.overrideWith(
+            (ref) => ref.read(fileKeyStoreProvider),
+          ),
         ],
         child: const CcHelperApp(),
       ),
@@ -58,8 +59,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
     }
 
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(ChatPage)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatPage)),
+    );
     expect(
       container.read(keyStoreProvider),
       isA<FileKeyStore>(),
@@ -82,7 +84,9 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
-          keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
+          keyStoreProvider.overrideWith(
+            (ref) => ref.read(fileKeyStoreProvider),
+          ),
         ],
         child: const CcHelperApp(),
       ),

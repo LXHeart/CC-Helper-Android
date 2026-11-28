@@ -51,7 +51,9 @@ class ConfirmationRegistry {
   /// 登记一张待确认卡。
   void put(PendingConfirmation confirmation) {
     // 同一确认单 id 只留一条（重复登记 → 覆盖）。
-    _pending.removeWhere((item) => item.confirmationId == confirmation.confirmationId);
+    _pending.removeWhere(
+      (item) => item.confirmationId == confirmation.confirmationId,
+    );
     _pending.add(confirmation);
   }
 
@@ -99,7 +101,8 @@ class ConfirmationRegistry {
 /// ⚠️ **D-B8-04**：确认单只对**它签发时的那次调用**有效 → 参数必须一致
 ///   （否则模型可以拿别处的确认单去动另一条记录）。
 bool _sameArgs(Map<String, Object> a, Map<String, Object> b) {
-  return canonicalJson(_withoutConfirmed(a)) == canonicalJson(_withoutConfirmed(b));
+  return canonicalJson(_withoutConfirmed(a)) ==
+      canonicalJson(_withoutConfirmed(b));
 }
 
 /// 去掉确认标记（`confirmed`）后的参数。

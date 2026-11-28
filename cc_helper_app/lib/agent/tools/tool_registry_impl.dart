@@ -53,5 +53,6 @@ ToolRegistry buildDefaultToolRegistry() {
 }
 
 /// 已注册工具的 id 清单（测试与文档用）。
-List<String> registeredToolIds() =>
-    buildDefaultToolRegistry().tools.map((spec) => spec.id).toList(growable: false);
+List<String> registeredToolIds() => buildDefaultToolRegistry().tools
+    .map((spec) => spec.id)
+    .toList(growable: false);

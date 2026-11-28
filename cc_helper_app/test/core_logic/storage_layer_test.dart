@@ -35,8 +35,11 @@ void main() {
       expect((await store.read('k2')).state, RawReadState.absent);
 
       store.failReadKeys.add('k3');
-      expect((await store.read('k3')).state, RawReadState.ioError,
-          reason: '读取失败**不得**伪装成 absent（IF-project-05）');
+      expect(
+        (await store.read('k3')).state,
+        RawReadState.ioError,
+        reason: '读取失败**不得**伪装成 absent（IF-project-05）',
+      );
     });
 
     test('文件实现：写 → 读回一致；删后枚举证明 absent', () async {
@@ -56,7 +59,9 @@ void main() {
     });
 
     test('文件实现：写是**原子替换**（temp + rename），不留半截文件', () async {
-      final dir = await Directory.systemTemp.createTemp('cc_helper_raw_store_atomic');
+      final dir = await Directory.systemTemp.createTemp(
+        'cc_helper_raw_store_atomic',
+      );
       try {
         final store = FileRawStore(dir);
         await store.write('k1', 'first');
@@ -76,15 +81,27 @@ void main() {
 
   group('sameRaw · 深比较', () {
     test('结构相同即等价；键集合不同即不等价', () {
-      expect(sameRaw(<String, dynamic>{'a': 1}, <String, dynamic>{'a': 1}), isTrue);
-      expect(sameRaw(<String, dynamic>{'a': 1}, <String, dynamic>{'a': 2}), isFalse);
-      expect(sameRaw(<String, dynamic>{'a': 1}, <String, dynamic>{'b': 1}), isFalse);
       expect(
-        sameRaw(<String, dynamic>{
-          'a': <dynamic>[1, 2],
-        }, <String, dynamic>{
-          'a': <dynamic>[1, 2],
-        }),
+        sameRaw(<String, dynamic>{'a': 1}, <String, dynamic>{'a': 1}),
+        isTrue,
+      );
+      expect(
+        sameRaw(<String, dynamic>{'a': 1}, <String, dynamic>{'a': 2}),
+        isFalse,
+      );
+      expect(
+        sameRaw(<String, dynamic>{'a': 1}, <String, dynamic>{'b': 1}),
+        isFalse,
+      );
+      expect(
+        sameRaw(
+          <String, dynamic>{
+            'a': <dynamic>[1, 2],
+          },
+          <String, dynamic>{
+            'a': <dynamic>[1, 2],
+          },
+        ),
         isTrue,
       );
     });
@@ -110,7 +127,9 @@ void main() {
       final gate = MaintenanceGate();
       final release = gate.admit()!;
       var closed = false;
-      final future = gate.close(MaintenancePhase.preparing).then((_) => closed = true);
+      final future = gate
+          .close(MaintenancePhase.preparing)
+          .then((_) => closed = true);
       await Future<void>.delayed(Duration.zero);
       expect(closed, isFalse, reason: '有在途任务 → 不立刻兑现');
       release();
@@ -120,8 +139,11 @@ void main() {
       gate.remember('k', <String, Object?>{'state': 'present'});
       gate.open();
       expect(gate.isOpen, isTrue);
-      expect((gate.view('k') as Map)['state'], 'ioError',
-          reason: 'open 后读视图清空 → 未记住的键一律按 ioError 视图');
+      expect(
+        (gate.view('k') as Map)['state'],
+        'ioError',
+        reason: 'open 后读视图清空 → 未记住的键一律按 ioError 视图',
+      );
     });
   });
 
@@ -210,21 +232,28 @@ void main() {
       expect(item['openUnit'], 'm');
     });
 
-    test('v3 → v4：新增顶层 ledgerEntries；v2 → v3：新增 weights + 归一化 weightSettings', () async {
-      final result = await migrator.migrate(<String, Object?>{
-        'schemaVersion': 2,
-        'threshold': 7,
-        'items': <Object?>[],
-        'weightSettings': <String, Object?>{'unit': 'jin', 'heightCm': 999, 'targetWeightG': 0},
-      });
-      final db = result.db!;
-      expect(db['weights'], isA<List<Object?>>());
-      expect(db['ledgerEntries'], isA<List<Object?>>());
-      final settings = db['weightSettings'] as Map<String, dynamic>;
-      expect(settings['unit'], 'jin');
-      expect(settings['heightCm'], isNull, reason: '越界身高收敛为未设');
-      expect(settings['targetWeightG'], isNull);
-    });
+    test(
+      'v3 → v4：新增顶层 ledgerEntries；v2 → v3：新增 weights + 归一化 weightSettings',
+      () async {
+        final result = await migrator.migrate(<String, Object?>{
+          'schemaVersion': 2,
+          'threshold': 7,
+          'items': <Object?>[],
+          'weightSettings': <String, Object?>{
+            'unit': 'jin',
+            'heightCm': 999,
+            'targetWeightG': 0,
+          },
+        });
+        final db = result.db!;
+        expect(db['weights'], isA<List<Object?>>());
+        expect(db['ledgerEntries'], isA<List<Object?>>());
+        final settings = db['weightSettings'] as Map<String, dynamic>;
+        expect(settings['unit'], 'jin');
+        expect(settings['heightCm'], isNull, reason: '越界身高收敛为未设');
+        expect(settings['targetWeightG'], isNull);
+      },
+    );
 
     test('v4 → v5：**删掉「默认工具」那个键**，其余键原样透传', () async {
       final result = await migrator.migrate(<String, Object?>{

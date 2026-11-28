@@ -26,6 +26,10 @@
          = **清空 undo journal**（批 7 · D-221）。
          ⚠️ **journal 是 5 槽明文快照，含 aiKey 槽** → 同样是明文密钥载体
          → **必须排除**（F2）。
+
+      ⚠️ **批 10 S10-3 · C06-3 追加（④⑤）**：原子写 = 先落 `<key>.json.tmp`
+         再 rename → **写入窗口里 tmp 是明文**（密钥 tmp = 明文 key；
+         journal tmp = 含 aiKey 槽的明文快照）→ 两个 tmp 名与 ①~③ 同口径排除。
   ============================================================================
 -->
 <full-backup-content>
@@ -35,4 +39,9 @@
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
     <!-- ③ 排除清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
+    <!-- ④⑤ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp
+         （写 = 先落 <key>.json.tmp 再 rename，采样窗口里 tmp 是明文 key /
+           含 aiKey 槽的明文快照 → 与 ①~③ 同口径排除） -->
+    <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
+    <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
 </full-backup-content>

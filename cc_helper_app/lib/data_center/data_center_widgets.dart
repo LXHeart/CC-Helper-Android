@@ -83,11 +83,17 @@ class DataCenterRowTile extends StatelessWidget {
                 value,
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
-                  color: row.danger ? tokens.color('danger') : tokens.color('text-2'),
+                  color: row.danger
+                      ? tokens.color('danger')
+                      : tokens.color('text-2'),
                 ),
               ),
               const SizedBox(width: 2),
-              Icon(Icons.chevron_right, size: 16, color: tokens.color('text-sub')),
+              Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: tokens.color('text-sub'),
+              ),
             ],
           ],
         ),
@@ -192,7 +198,11 @@ class DataCenterEmptyState extends StatelessWidget {
               color: tokens.color('tag-bg'),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.inbox_outlined, size: 28, color: tokens.color('primary-deep')),
+            child: Icon(
+              Icons.inbox_outlined,
+              size: 28,
+              color: tokens.color('primary-deep'),
+            ),
           ),
           const SizedBox(height: AppSpacing.sp3),
           Text(
@@ -233,11 +243,7 @@ class DataCenterEmptyState extends StatelessWidget {
 /// 失败态（**读取失败不伪装空库**；AUX-AC-10）。
 class DataCenterErrorState extends StatelessWidget {
   /// 构造失败态。
-  const DataCenterErrorState({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const DataCenterErrorState({super.key, required this.message, this.onRetry});
 
   /// 失败原因（可读中文）。
   final String message;
@@ -263,7 +269,11 @@ class DataCenterErrorState extends StatelessWidget {
               color: tokens.color('danger-bg'),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.error_outline, size: 28, color: tokens.color('danger')),
+            child: Icon(
+              Icons.error_outline,
+              size: 28,
+              color: tokens.color('danger'),
+            ),
           ),
           const SizedBox(height: AppSpacing.sp3),
           Text(
@@ -389,7 +399,9 @@ class DataCenterChip extends StatelessWidget {
             color: selected ? tokens.color('primary') : tokens.color('surface'),
             borderRadius: BorderRadius.all(tokens.radius('r-sm')),
             border: Border.all(
-              color: selected ? tokens.color('primary') : tokens.color('line-2'),
+              color: selected
+                  ? tokens.color('primary')
+                  : tokens.color('line-2'),
             ),
           ),
           child: Text(
@@ -397,7 +409,9 @@ class DataCenterChip extends StatelessWidget {
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected ? tokens.color('chart-text') : tokens.color('text-2'),
+              color: selected
+                  ? tokens.color('chart-text')
+                  : tokens.color('text-2'),
             ),
           ),
         ),

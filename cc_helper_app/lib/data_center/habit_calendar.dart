@@ -74,8 +74,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       ny -= 1;
       nm = 12;
     }
-    final candidate =
-        '$ny-${nm.toString().padLeft(2, '0')}';
+    final candidate = '$ny-${nm.toString().padLeft(2, '0')}';
     return candidate.compareTo(floor) < 0 ? null : candidate;
   }
 
@@ -92,8 +91,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       ny += 1;
       nm = 1;
     }
-    final candidate =
-        '$ny-${nm.toString().padLeft(2, '0')}';
+    final candidate = '$ny-${nm.toString().padLeft(2, '0')}';
     return candidate.compareTo(ceiling) > 0 ? null : candidate;
   }
 
@@ -113,8 +111,9 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
     final monthNum = int.parse(month.substring(5, 7));
     final firstWeekday = DateTime(year, monthNum, 1).weekday; // 1=周一 … 7=周日
     const dayNames = <String>['一', '二', '三', '四', '五', '六', '日'];
-    final todayMonth =
-        widget.todayKey.length >= 7 ? widget.todayKey.substring(0, 7) : '';
+    final todayMonth = widget.todayKey.length >= 7
+        ? widget.todayKey.substring(0, 7)
+        : '';
 
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.sp3),
@@ -147,7 +146,9 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                 icon: Icon(
                   Icons.chevron_left,
                   size: 20,
-                  color: tokens.color(prev == null ? 'text-disabled' : 'text-sub'),
+                  color: tokens.color(
+                    prev == null ? 'text-disabled' : 'text-sub',
+                  ),
                 ),
                 tooltip: '上个月',
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
@@ -160,7 +161,9 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                     fontSize: AppFontScale.body.size,
                     fontWeight: FontWeight.w600,
                     color: tokens.color('text'),
-                    fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
                   ),
                 ),
               ),
@@ -173,7 +176,9 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                 icon: Icon(
                   Icons.chevron_right,
                   size: 20,
-                  color: tokens.color(next == null ? 'text-disabled' : 'text-sub'),
+                  color: tokens.color(
+                    next == null ? 'text-disabled' : 'text-sub',
+                  ),
                 ),
                 tooltip: '下个月',
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
@@ -198,7 +203,13 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
             ],
           ),
           const SizedBox(height: 2),
-          _buildGrid(tokens, month, checkedSet, month == todayMonth, firstWeekday),
+          _buildGrid(
+            tokens,
+            month,
+            checkedSet,
+            month == todayMonth,
+            firstWeekday,
+          ),
           const SizedBox(height: AppSpacing.sp2),
           _buildTextEquivalents(tokens, month, checkedSet, firstWeekday),
           const SizedBox(height: AppSpacing.sp1),
@@ -234,8 +245,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       cells.add(const Expanded(child: SizedBox.shrink()));
     }
     for (var day = 1; day <= daysInMonth; day++) {
-      final dateKey =
-          '$month-${day.toString().padLeft(2, '0')}';
+      final dateKey = '$month-${day.toString().padLeft(2, '0')}';
       final checked = checkedSet.contains(dateKey);
       final isToday = isCurrentMonth && dateKey == widget.todayKey;
       final beforeCreation = dateKey.compareTo(creationDay) < 0;
@@ -247,20 +257,18 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
             margin: const EdgeInsets.all(1),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: checked
-                  ? tokens.color('ok-bg')
-                  : tokens.color('bg'),
+              color: checked ? tokens.color('ok-bg') : tokens.color('bg'),
               borderRadius: BorderRadius.all(tokens.radius('r-xs')),
               border: Border.all(
-                color: isToday ? tokens.color('primary-deep') : tokens.color('line-2'),
+                color: isToday
+                    ? tokens.color('primary-deep')
+                    : tokens.color('line-2'),
               ),
             ),
             child: checked
                 ? Icon(Icons.check, size: 16, color: tokens.color('ok'))
                 : Text(
-                    beforeCreation
-                        ? '·'
-                        : day.toString(),
+                    beforeCreation ? '·' : day.toString(),
                     style: TextStyle(
                       fontSize: AppFontScale.micro.size,
                       color: beforeCreation || inFuture
@@ -310,7 +318,9 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
         type: MaterialType.transparency,
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp1),
-          childrenPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp1),
+          childrenPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sp1,
+          ),
           title: Text(
             '查看按日文本',
             style: TextStyle(

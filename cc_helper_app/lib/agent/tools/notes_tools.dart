@@ -19,6 +19,7 @@ import '../card_helpers.dart';
 import '../data_repositories.dart';
 import '../domain_models.dart';
 import '../json_utils.dart' show asString;
+import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
 import '../commands/command_outcome.dart';
 import '../commands/notes_commands.dart';
@@ -30,12 +31,12 @@ class NotesTools {
 
   /// 全部笔记工具。
   List<ToolSpec> specs() => const <ToolSpec>[
-        NotesAddTool(),
-        NotesAppendTool(),
-        NotesQueryTool(),
-        NotesUpdateTool(),
-        NotesDeleteTool(),
-      ];
+    NotesAddTool(),
+    NotesAppendTool(),
+    NotesQueryTool(),
+    NotesUpdateTool(),
+    NotesDeleteTool(),
+  ];
 }
 
 /// 笔记工具基类（命令层取用 + 目标定位 + 原因码渲染）。
@@ -84,13 +85,13 @@ abstract class _NotesTool extends ToolSpec {
 
   /// 命令失败 → 失败卡（OV-2：如实失败，无成功文案）。
   ToolResult failOf(String code) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.notes,
-          summary: '这条笔记没记上',
-          reason: reasonText(code),
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.notes,
+      summary: '这条笔记没记上',
+      reason: reasonText(code),
+    ),
+  );
 
   /// 读侧（检索 / 定位）：损坏 / 读失败 → [ToolReadException]（不伪装空库）。
   Future<List<NotesNoteView>> readAll(NotesCommands commands) async {
@@ -99,12 +100,14 @@ abstract class _NotesTool extends ToolSpec {
       throw const ToolReadException('笔记数据读不出来（存储可能损坏）。');
     }
     final notes = state.notes
-        .map((n) => NotesNoteView(
-              id: n.id,
-              title: n.title,
-              body: n.body,
-              updatedAt: n.updatedAt,
-            ))
+        .map(
+          (n) => NotesNoteView(
+            id: n.id,
+            title: n.title,
+            body: n.body,
+            updatedAt: n.updatedAt,
+          ),
+        )
         .toList();
     notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return notes;
@@ -113,10 +116,14 @@ abstract class _NotesTool extends ToolSpec {
   /// 按关键词定位一条（0 → 失败；1 → 命中；多 → 候选卡，不猜）。
   ///
   /// 命中顺序：id 精确命中优先；否则关键词搜「显式标题 / 派生标题 / 正文」。
+  /// ⚠️ 候选行 payload 携带**发起工具来源**（`originToolId` + 剥离目标字段后的
+  ///   `originArgs`），候选卡「确定」按原工具重放（B05-1/C03-1），不再一律派发
+  ///   `$module.delete`——与 ledger / weight 的 `resolveTarget` 同源同形。
   Future<(NotesNoteView?, ToolResult?)> resolveTarget(
     NotesCommands commands,
     Map<String, Object> args,
   ) async {
+    final toolId = this.id;
     final all = await readAll(commands);
     final id = asString(args['id']);
     if (id != null && id.isNotEmpty) {
@@ -138,7 +145,11 @@ abstract class _NotesTool extends ToolSpec {
           title: note.displayTitle,
           tag: note.firstLine,
           value: formatStamp(note.updatedAt),
-          payload: <String, Object>{'id': note.id},
+          payload: <String, Object>{
+            'id': note.id,
+            'originToolId': toolId,
+            'originArgs': originArgsOf(args),
+          },
         ),
     ];
     return (
@@ -158,28 +169,28 @@ abstract class _NotesTool extends ToolSpec {
   }
 
   ToolResult _notFound(String what) => ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.notes,
-          summary: '没有找到相关笔记',
-          reason: '没有找到「$what」相关的笔记。',
-        ),
-      );
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.notes,
+      summary: '没有找到相关笔记',
+      reason: '没有找到「$what」相关的笔记。',
+    ),
+  );
 
   ToolResult _needTarget() => ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.notes,
-          summary: '要处理哪一条笔记？',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: const MissingFieldFollowUp(
-          field: 'target',
-          question: '要处理哪一条笔记？说个标题里的词就行。',
-        ),
-      );
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.notes,
+      summary: '要处理哪一条笔记？',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+    ),
+    followUp: const MissingFieldFollowUp(
+      field: 'target',
+      question: '要处理哪一条笔记？说个标题里的词就行。',
+    ),
+  );
 }
 
 /// 读侧笔记视图（列表 / 检索用；标题派生不落库、现算）。
@@ -208,7 +219,8 @@ class NotesNoteView {
   String get firstLine => notesFirstLineOf(body);
 
   /// 展示标题（显式标题优先，否则派生首行）。
-  String get displayTitle => (title == null || title!.isEmpty) ? firstLine : title!;
+  String get displayTitle =>
+      (title == null || title!.isEmpty) ? firstLine : title!;
 
   /// 关键词是否命中（显式标题 / 派生首行 / 正文都参与，本机检索）。
   bool matches(String keyword) =>
@@ -234,31 +246,41 @@ String formatStamp(int ms) {
 
 // ⚠️ 命令层 outcome.data 形状：`{'note': Note.toMap()}`（裸 Map，字段见存储层）。
 NotesNoteView _viewOfMap(Map<String, dynamic> map) => NotesNoteView(
-      id: map['id']! as String,
-      title: map['title'] as String?,
-      body: map['body']! as String,
-      updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
-    );
+  id: map['id']! as String,
+  title: map['title'] as String?,
+  body: map['body']! as String,
+  updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+);
 
-Map<String, dynamic> _dataOf(CommandOutcome outcome) => outcome.data! as Map<String, dynamic>;
+Map<String, dynamic> _dataOf(CommandOutcome outcome) =>
+    outcome.data! as Map<String, dynamic>;
 
 /// `notes.add` —— 新建一条笔记（NOTE-AC-01：直接落库 + 结果卡）。
 class NotesAddTool extends _NotesTool {
   /// 构造工具。
   const NotesAddTool()
-      : super(
-          id: 'notes.add',
-          description: '新建一条笔记。正文必填（纯文本）；标题可选（留空就自动用正文'
-              '第一行当标题）。直接落库，不用确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'notes.add',
+        description:
+            '新建一条笔记。正文必填（纯文本）；标题可选（留空就自动用正文'
+            '第一行当标题）。直接落库，不用确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        // ⚠️ C01-1：写类工具的出站策略**显式标注为 full**（回填全量）——
+        //   OutboundGuard 断言①按注册面只约束 countOnly 工具（notes.query），
+        //   写类全量回填放行续跑（AD-024 的约束面是「已存内容不随检索回传」，
+        //   不是拦截写类结果）。
+        outboundPolicy: kOutboundPolicyFull,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'body': <String, Object>{'type': 'string', 'description': '正文（必填，纯文本）。'},
-      'title': <String, Object>{'type': 'string', 'description': '显式标题（可选，≤50 字）。'},
+      'title': <String, Object>{
+        'type': 'string',
+        'description': '显式标题（可选，≤50 字）。',
+      },
     },
     'required': <String>['body'],
   };
@@ -305,7 +327,8 @@ class NotesAddTool extends _NotesTool {
         fields: <CardField>[
           field('标题', note.displayTitle),
           field('字数', '${note.body.runes.length}', numeric: true),
-          if (note.title == null) const CardField(label: '标题来源', value: '正文首行（派生）'),
+          if (note.title == null)
+            const CardField(label: '标题来源', value: '正文首行（派生）'),
         ],
         actions: <CardAction>[
           viewAction('notes', note.id),
@@ -321,13 +344,16 @@ class NotesAddTool extends _NotesTool {
 class NotesAppendTool extends _NotesTool {
   /// 构造工具。
   const NotesAppendTool()
-      : super(
-          id: 'notes.append',
-          description: '给一条已有的笔记追加一段文字（接在正文末尾）。整篇仍受 5000 字'
-              '上限，超了会如实拒绝、原文不动。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'notes.append',
+        description:
+            '给一条已有的笔记追加一段文字（接在正文末尾）。整篇仍受 5000 字'
+            '上限，超了会如实拒绝、原文不动。',
+        jsonSchema: _schema,
+        isWrite: true,
+        // ⚠️ C01-1：写类回填全量放行（见 NotesAddTool 标注）。
+        outboundPolicy: kOutboundPolicyFull,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -367,7 +393,9 @@ class NotesAppendTool extends _NotesTool {
     if (note == null) return failOf(CommandOutcome.reasonNotFound);
     final outcome = await commands.append(note.id, text: text);
     if (!outcome.ok) return failOf(outcome.reason);
-    final updated = _viewOfMap(_dataOf(outcome)['note']! as Map<String, dynamic>);
+    final updated = _viewOfMap(
+      _dataOf(outcome)['note']! as Map<String, dynamic>,
+    );
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -396,13 +424,14 @@ class NotesAppendTool extends _NotesTool {
 class NotesQueryTool extends _NotesTool {
   /// 构造工具。
   const NotesQueryTool()
-      : super(
-          id: 'notes.query',
-          description: '在本机搜索笔记（按标题或正文关键词）。检索只在本机完成；'
-              '命中条目在卡片上展示，回传给模型的只有命中数量，不含笔记内容。',
-          jsonSchema: _schema,
-          outboundPolicy: kOutboundPolicyCountOnly,
-        );
+    : super(
+        id: 'notes.query',
+        description:
+            '在本机搜索笔记（按标题或正文关键词）。检索只在本机完成；'
+            '命中条目在卡片上展示，回传给模型的只有命中数量，不含笔记内容。',
+        jsonSchema: _schema,
+        outboundPolicy: kOutboundPolicyCountOnly,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -451,10 +480,14 @@ class NotesQueryTool extends _NotesTool {
               title: note.displayTitle,
               tag: note.title == null ? '标题取首行' : null,
               value: formatStamp(note.updatedAt),
+              // ⚠️ 查询卡（CardKind.query）不参与候选重放（无 candidates_confirm
+              //   动作、点行只置选中态）→ 只带 id，无需 originToolId/originArgs。
               payload: <String, Object>{'id': note.id},
             ),
         ],
-        pageHint: hits.length > shown.length ? '只显示最近 ${shown.length} 条，可以说得更具体一点。' : null,
+        pageHint: hits.length > shown.length
+            ? '只显示最近 ${shown.length} 条，可以说得更具体一点。'
+            : null,
       ),
       data: <String, Object>{'module': 'notes', 'count': hits.length},
       // ⚠️ U8 / AD-024：回填最小集（encodeToolResult 按此只回命中数量）。
@@ -467,20 +500,26 @@ class NotesQueryTool extends _NotesTool {
 class NotesUpdateTool extends _NotesTool {
   /// 构造工具。
   const NotesUpdateTool()
-      : super(
-          id: 'notes.update',
-          description: '修改一条已有的笔记：改显式标题或改正文。标题传空 = 清掉显式标题'
-              '（回到「正文首行当标题」）。未提到的部分保持不变。',
-          jsonSchema: _schema,
-          isWrite: true,
-        );
+    : super(
+        id: 'notes.update',
+        description:
+            '修改一条已有的笔记：改显式标题或改正文。标题传空 = 清掉显式标题'
+            '（回到「正文首行当标题」）。未提到的部分保持不变。',
+        jsonSchema: _schema,
+        isWrite: true,
+        // ⚠️ C01-1：写类回填全量放行（见 NotesAddTool 标注）。
+        outboundPolicy: kOutboundPolicyFull,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
       'id': <String, Object>{'type': 'string', 'description': '目标笔记 id。'},
       'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
-      'title': <String, Object>{'type': 'string', 'description': '新标题（空串 = 清掉显式标题）。'},
+      'title': <String, Object>{
+        'type': 'string',
+        'description': '新标题（空串 = 清掉显式标题）。',
+      },
       'body': <String, Object>{'type': 'string', 'description': '新正文（整篇替换）。'},
     },
   };
@@ -505,7 +544,9 @@ class NotesUpdateTool extends _NotesTool {
       body: hasBody ? (asString(args['body']) ?? '') : null,
     );
     if (!outcome.ok) return failOf(outcome.reason);
-    final updated = _viewOfMap(_dataOf(outcome)['note']! as Map<String, dynamic>);
+    final updated = _viewOfMap(
+      _dataOf(outcome)['note']! as Map<String, dynamic>,
+    );
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -533,13 +574,15 @@ class NotesUpdateTool extends _NotesTool {
 class NotesDeleteTool extends _NotesTool {
   /// 构造工具。
   const NotesDeleteTool()
-      : super(
-          id: 'notes.delete',
-          description: '删除一条笔记。不可撤销，必须先经用户确认。',
-          jsonSchema: _schema,
-          isWrite: true,
-          needsConfirm: true,
-        );
+    : super(
+        id: 'notes.delete',
+        description: '删除一条笔记。不可撤销，必须先经用户确认。',
+        jsonSchema: _schema,
+        isWrite: true,
+        needsConfirm: true,
+        // ⚠️ C01-1：写类回填全量放行（见 NotesAddTool 标注）。
+        outboundPolicy: kOutboundPolicyFull,
+      );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
@@ -558,7 +601,8 @@ class NotesDeleteTool extends _NotesTool {
     final (note, cardResult) = await resolveTarget(commands, args);
     if (cardResult != null) return cardResult;
     if (note == null) return failOf(CommandOutcome.reasonNotFound);
-    final confirmed = ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
+    final confirmed =
+        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
       final confirmationId = 'notes.delete:${note.id}';
       final info = ConfirmInfo(

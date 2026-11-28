@@ -49,12 +49,12 @@ class KitItem {
 
   /// 转成 Map（**键序照搬 JS**）。
   Map<String, dynamic> toMap() => <String, dynamic>{
-        'id': id,
-        'cat': cat,
-        'route': route,
-        'mode': mode,
-        'status': status,
-      };
+    'id': id,
+    'cat': cat,
+    'route': route,
+    'mode': mode,
+    'status': status,
+  };
 }
 
 /// 百宝箱作为一个**工具**的描述。
@@ -65,39 +65,201 @@ const Map<String, dynamic> kitTool = <String, dynamic>{
 };
 
 /// 分类 id（名字走 i18n `kit.cats.*`）。
-const List<String> kitCats = <String>['image', 'collage', 'calc', 'other', 'dev'];
+const List<String> kitCats = <String>[
+  'image',
+  'collage',
+  'calc',
+  'other',
+  'dev',
+];
 
 /// 目录表（**只放结构**）。
 const List<KitItem> kitItems = <KitItem>[
-  KitItem(id: 'compress', cat: 'image', route: 'img', mode: 'compress', status: 'live'),
-  KitItem(id: 'resize', cat: 'image', route: 'img', mode: 'resize', status: 'live'),
-  KitItem(id: 'watermark', cat: 'image', route: 'img', mode: 'watermark', status: 'live'),
-  KitItem(id: 'grid', cat: 'collage', route: 'collage', mode: 'grid', status: 'live'),
-  KitItem(id: 'stitch', cat: 'collage', route: 'collage', mode: 'stitch', status: 'live'),
+  KitItem(
+    id: 'compress',
+    cat: 'image',
+    route: 'img',
+    mode: 'compress',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'resize',
+    cat: 'image',
+    route: 'img',
+    mode: 'resize',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'watermark',
+    cat: 'image',
+    route: 'img',
+    mode: 'watermark',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'grid',
+    cat: 'collage',
+    route: 'collage',
+    mode: 'grid',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'stitch',
+    cat: 'collage',
+    route: 'collage',
+    mode: 'stitch',
+    status: 'live',
+  ),
   KitItem(id: 'unit', cat: 'calc', route: 'calc', mode: 'unit', status: 'live'),
-  KitItem(id: 'datediff', cat: 'calc', route: 'calc', mode: 'datediff', status: 'live'),
-  KitItem(id: 'choose', cat: 'calc', route: 'calc', mode: 'choose', status: 'live'),
+  KitItem(
+    id: 'datediff',
+    cat: 'calc',
+    route: 'calc',
+    mode: 'datediff',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'choose',
+    cat: 'calc',
+    route: 'calc',
+    mode: 'choose',
+    status: 'live',
+  ),
   KitItem(id: 'bmi', cat: 'calc', route: 'calc', mode: 'bmi', status: 'live'),
-  KitItem(id: 'mortgage', cat: 'calc', route: 'calc', mode: 'mortgage', status: 'live'),
-  KitItem(id: 'invest', cat: 'calc', route: 'calc', mode: 'invest', status: 'live'),
-  KitItem(id: 'photo', cat: 'image', route: 'photo', mode: 'bgcolor', status: 'live'),
-  KitItem(id: 'printsheet', cat: 'image', route: 'photo', mode: 'print', status: 'live'),
-  KitItem(id: 'beads', cat: 'image', route: 'beads', mode: 'pattern', status: 'live'),
-  KitItem(id: 'jsonfmt', cat: 'dev', route: 'devtool', mode: 'json', status: 'live'),
-  KitItem(id: 'base64', cat: 'dev', route: 'devtool', mode: 'base64', status: 'live'),
-  KitItem(id: 'urlcode', cat: 'dev', route: 'devtool', mode: 'url', status: 'live'),
-  KitItem(id: 'timestamp', cat: 'dev', route: 'devtool', mode: 'time', status: 'live'),
-  KitItem(id: 'cron', cat: 'dev', route: 'devtool', mode: 'cron', status: 'live'),
-  KitItem(id: 'colorconv', cat: 'dev', route: 'devtool', mode: 'color', status: 'live'),
+  KitItem(
+    id: 'mortgage',
+    cat: 'calc',
+    route: 'calc',
+    mode: 'mortgage',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'invest',
+    cat: 'calc',
+    route: 'calc',
+    mode: 'invest',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'photo',
+    cat: 'image',
+    route: 'photo',
+    mode: 'bgcolor',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'printsheet',
+    cat: 'image',
+    route: 'photo',
+    mode: 'print',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'beads',
+    cat: 'image',
+    route: 'beads',
+    mode: 'pattern',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'jsonfmt',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'json',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'base64',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'base64',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'urlcode',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'url',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'timestamp',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'time',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'cron',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'cron',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'colorconv',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'color',
+    status: 'live',
+  ),
   KitItem(id: 'qr', cat: 'other', route: 'qrcode', mode: 'qr', status: 'live'),
-  KitItem(id: 'kinship', cat: 'other', route: 'kinship', mode: 'kin', status: 'live'),
-  KitItem(id: 'lunar', cat: 'other', route: 'lunar', mode: 'lunar', status: 'live'),
-  KitItem(id: 'hash', cat: 'dev', route: 'devtool', mode: 'hash', status: 'live'),
-  KitItem(id: 'uuid', cat: 'dev', route: 'devtool', mode: 'uuid', status: 'live'),
-  KitItem(id: 'radix', cat: 'dev', route: 'devtool', mode: 'radix', status: 'live'),
-  KitItem(id: 'fullwidth', cat: 'dev', route: 'devtool', mode: 'fullwidth', status: 'live'),
-  KitItem(id: 'dedupe', cat: 'dev', route: 'devtool', mode: 'dedupe', status: 'live'),
-  KitItem(id: 'charcount', cat: 'dev', route: 'devtool', mode: 'charcount', status: 'live'),
+  KitItem(
+    id: 'kinship',
+    cat: 'other',
+    route: 'kinship',
+    mode: 'kin',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'lunar',
+    cat: 'other',
+    route: 'lunar',
+    mode: 'lunar',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'hash',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'hash',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'uuid',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'uuid',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'radix',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'radix',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'fullwidth',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'fullwidth',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'dedupe',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'dedupe',
+    status: 'live',
+  ),
+  KitItem(
+    id: 'charcount',
+    cat: 'dev',
+    route: 'devtool',
+    mode: 'charcount',
+    status: 'live',
+  ),
 ];
 
 /// 找目录项（找不到 → null）。
@@ -118,9 +280,11 @@ List<Map<String, dynamic>> _kitAsMaps(Object? list) {
     return kitItems.map((KitItem i) => i.toMap()).toList();
   }
   return list
-      .map((dynamic e) => e is Map
-          ? e.map((Object? k, Object? v) => MapEntry(k.toString(), v))
-          : <String, dynamic>{})
+      .map(
+        (dynamic e) => e is Map
+            ? e.map((Object? k, Object? v) => MapEntry(k.toString(), v))
+            : <String, dynamic>{},
+      )
       .toList();
 }
 
@@ -349,8 +513,8 @@ Map<String, dynamic>? kitBmiLevel(Object? bmi) {
 
 /// 把 `YYYY-MM-DD` 解析成「本地零点」（非法日历日 → null）。
 DateTime? kitParseYmd(Object? s) {
-  final m =
-      RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s == null ? '' : s.toString());
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$')
+      .firstMatch(s == null ? '' : s.toString());
   if (m == null) return null;
   final y = int.parse(m.group(1)!);
   final mo = int.parse(m.group(2)!);
@@ -629,7 +793,9 @@ Map<String, dynamic>? kitMortgagePlan(Map<String, dynamic>? o) {
   if (rate < 0 || rate > kitMortgageMaxRate) return null;
   final n = coreJsRound(y * 12);
   final i = rate / 100 / 12;
-  final method = (o != null && o['method'] == 'principal') ? 'principal' : 'equal';
+  final method = (o != null && o['method'] == 'principal')
+      ? 'principal'
+      : 'equal';
   final schedule = <Map<String, dynamic>>[];
   if (method == 'equal') {
     // 等额本息：M = P·i·(1+i)^n / ((1+i)^n − 1)；**i = 0 时退化成 P/n**（不除零）
@@ -688,7 +854,11 @@ Map<String, dynamic>? kitInvestPlan(Map<String, dynamic>? o) {
   final y = _kitField(o, 'years');
   final r = _kitField(o, 'annualRate');
   if (!m.isFinite || !y.isFinite || !r.isFinite) return null;
-  if (m < 0 || y <= 0 || y > kitInvestMaxYears || r < 0 || r > kitInvestMaxRate) {
+  if (m < 0 ||
+      y <= 0 ||
+      y > kitInvestMaxYears ||
+      r < 0 ||
+      r > kitInvestMaxRate) {
     return null;
   }
   final n = coreJsRound(y * 12);
@@ -723,7 +893,11 @@ Map<String, dynamic>? kitInvestTarget(Map<String, dynamic>? o) {
   final y = _kitField(o, 'years');
   final r = _kitField(o, 'annualRate');
   if (!target.isFinite || !y.isFinite || !r.isFinite) return null;
-  if (target <= 0 || y <= 0 || y > kitInvestMaxYears || r < 0 || r > kitInvestMaxRate) {
+  if (target <= 0 ||
+      y <= 0 ||
+      y > kitInvestMaxYears ||
+      r < 0 ||
+      r > kitInvestMaxRate) {
     return null;
   }
   final n = coreJsRound(y * 12);
