@@ -193,6 +193,6 @@
 ## 七、遗留与移交
 
 1. **门禁终值**：全量测试 **1398 全过**、`dart format` **0/300**、release **0.2.0+9 / SHA d5f879b2…66283 / 61,050,412 B**、aapt2 **ic_notification 与 ic_launcher 均在**、模拟器走查 **12 项 PASS**（integration_test 3 败另记）、`npm test` **1051 全过** + miniprogram 自检 **三绿**、真实 LLM 探针 **4 项 PASS**——均已回填至 §二/§四。**仍未验**：App 内完整真实 LLM 链路、ASR、多轮 tool_calls、集成测试 3 败根因、真机 6 类清空（NR-W1~W8）、miniprogram 逐页评审。
-2. **真机**：`REAL-DEVICE-MATRIX.md` §十二 新增承接行（NR-W1~W8）+ 基线两红项记录 + 「本轮不验」清单。
+2. **真机**：`REAL-DEVICE-MATRIX.md` §十二 新增承接行（NR-W1~W8）+ 基线两红项记录 + 「本轮不验」清单。**2026-11-28 真机验收已完成：16/16 PASS**（真我 Neo7，主理人 adb/MCP 操作 + 用户人手复核两条），逐项判定/证据/新发现见 `DEVICE-RUN-2026-11-28.md`；integration_test 3 败已定位为空气泡同源回归并修复（`DEVICE-SUPPLEMENT.md`），App 内真实 LLM 链路已在真机实证（NR-5 十二条话术）。仍未验：ASR 链路、真机 6 类清空（NR-W7/W8，破坏性待授权）。
 3. **未实装**：物品分类管理入口（F-04）——登记未覆盖，并入 aux-ui §6 B1。
 4. **提交策略**：批 9 工作区已整体落盘基线 `72048c6`（未推送）；批 10 改动仍在工作区未提交，由主理人裁定。
