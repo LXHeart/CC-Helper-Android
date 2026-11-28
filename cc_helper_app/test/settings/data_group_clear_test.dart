@@ -23,6 +23,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/settings_controller.dart' show settingsProvider;
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -265,6 +266,48 @@ void main() {
         isNull,
         reason: '**内存缓存也清掉**（否则界面还显示掩码 = 「清空了却还像配着」）',
       );
+    });
+  });
+
+  // =========================================================================
+  group('D5 C09-4：清空成功后**不闪加载态**（refreshSilently 不置 loading）', () {
+    /// ⚠️ 断言口径：`refreshSilently()`（settings_controller.dart:157-162）直接赋
+    ///   `AsyncValue.data`、**从不置 loading**；`reload()` 才会先置 loading
+    ///   （:145-148）。若实现退回 `reload()`，逐帧采样必捕获到 loading → 红。
+    testWidgets('模块级清空确认后：provider 全程非 loading，且页面不出现加载文案',
+        (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      await _pumpSettings(tester, session);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettingsPage)),
+      );
+      expect(container.read(settingsProvider).isLoading, isFalse,
+          reason: '前提：首帧已 data（不是还在首读）');
+
+      await tester.tap(find.text('清空物品'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('清空物品').last);
+
+      // ⚠️ 逐帧采样（不用 pumpAndSettle 一次到底——那会跳过中间的 loading 帧）。
+      var sawLoading = false;
+      var sawLoadingText = false;
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (container.read(settingsProvider).isLoading) sawLoading = true;
+        if (find.text('正在读取设置…').evaluate().isNotEmpty) {
+          sawLoadingText = true;
+        }
+      }
+      await tester.pumpAndSettle();
+
+      expect(sawLoading, isFalse,
+          reason: 'C09-4：清空后**不得**出现 AsyncValue.loading（refreshSilently 不置 loading）');
+      expect(sawLoadingText, isFalse,
+          reason: 'C09-4：页面不得闪「正在读取设置…」（整页加载态）');
+      expect(find.byType(SettingsPage), findsOneWidget, reason: '仍在设置页（没被换成加载态）');
+      expect(container.read(settingsProvider).hasValue, isTrue, reason: '结束后仍是 data');
     });
   });
 }

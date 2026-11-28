@@ -21,27 +21,28 @@
 
 ## 二、工程门禁实测
 
-> **来源说明**：下表「已有值」全部转引自主理人在波间串行执行的记录（[WORKING-CONTEXT.md](../../../android/WORKING-CONTEXT.md) 批 10 进度条，2026-11-28 07:45 条），**分析师本人未执行任何 flutter/dart 命令**。凡进度条未给终值者一律「待主理人回填」。
+> **来源说明**：静态检查 / 两守卫 转引自主理人在波间串行执行的记录（[WORKING-CONTEXT.md](../../../android/WORKING-CONTEXT.md) 批 10 进度条，2026-11-28 07:45 条）；其余门（全量测试 / format / release / aapt2 / 走查 / npm / LLM 探针）为**批 10 收尾后主理人实测值**，由 QA 席位（2026-11-28，静态审查）按主理人口述回填。**分析师与 QA 席位均未执行任何 flutter/dart/gradle/npm/adb 命令**。
 
 | 门 | 命令 | 结果 | 时点 / 证据 |
 | --- | --- | --- | --- |
 | 静态检查 | `flutter analyze --no-pub cc_helper_app` | **No issues found!（0）** | 主理人波间执行；记录于 WORKING-CONTEXT 批 10 进度条 |
-| 全量测试 | `flutter test`（工程目录内） | **待主理人回填**（批 10 收尾后最后一轮完整数字；文档折入时点未获最终数） | **中间态实测**（主理人 2026-11-28 07:45 记录）：**1384 过 / 11 败**——首轮 15 败已全部闭环，新增 11 败 = S10-8 预览测试 10 + 设置行连带 1，已回派修复。此为**中间态，不是终值**，不写为通过 |
+| 全量测试 | `flutter test`（工程目录内） | **1398 全过 / 0 失败** | 主理人实测（批 10 收尾后完整一轮）；**中间态 1384 过 / 11 败已作废**（首轮 15 败 + 中间 11 败均已闭环，不写为通过） |
 | 裸色守卫 | `dart run tool/scan_bare_colors.dart` | **0 违规（绿）** | 同进度条；正则按 C12-2 修复（3/4 位须含至少一个 a–f），`#738` / `#123` / `#0000` 不再误报；14 形态单测在档 |
 | 令牌守卫 | `dart run tool/check_tokens.dart` | **71×2 一致、差异 0（绿）** | 同进度条 |
-| `dart format` | `dart format --output=none --set-exit-if-changed cc_helper_app/lib cc_helper_app/test cc_helper_app/integration_test` | **待主理人回填**（代码实例全收工后一次性执行；基线 240/270 不合标准，见 §三 基线两红项） | 修复片纪律禁止实例自行跑 format；主理人计划全收工后统一格式化 |
-| 小程序侧回归 | `npm test`（miniprogram） | **待回填**（基线 1051 通过 / 0 失败；本批未改 miniprogram/） | 梳理报告 §二 基线 |
-| release 构建 | `flutter build apk --release` | **待回填（本批尚未跑）** | 归第五波验收门 |
-| aapt2 图标门禁 | `aapt2 dump resources` + badging | **待回填（本批尚未跑）** | 同上；版本已提 `0.2.0+9`（C12-7），badging 需按新版本登记 |
-| 模拟器走查 | `~/.local/bin/fused-android-start` + integration_test | **待回填（本批尚未跑）** | 第五波；含 `integration_test/` 三件（`app_test.dart`/`chat_flow_test.dart`/`tool_flow_test.dart`） |
-| 真实 LLM 探针 | — | **待回填（无用户 key）** | 归 NR-5，与批 9 同口径 |
+| `dart format` | `dart format --output=none --set-exit-if-changed cc_helper_app/lib cc_helper_app/test cc_helper_app/integration_test` | **0 / 300 差异（绿）** | 主理人全收工后统一执行（基线 240/270 不合标准，见 §三 基线两红项） |
+| 小程序侧回归 | `npm test`（miniprogram） | **1051 全过 / 0 失败** | 主理人实测；本批未改 `miniprogram/`，与梳理报告 §二 基线同值 |
+| release 构建 | `flutter build apk --release` | **通过**：`0.2.0+9` / SHA-256 `d5f879b29238b777c9bf10cb11915ecacef543cc7d7f010fd1b909f849966283` / **61,050,412 B** | 第五波验收门；与 `WALKTHROUGH.md` 首行同一构建 |
+| aapt2 图标门禁 | `aapt2 dump resources` + badging | **通过**：`ic_notification` 与 `ic_launcher` 均在 | 同上；版本按新版本 `0.2.0+9` 登记 |
+| 模拟器走查 | `~/.local/bin/fused-android-start` + integration_test | **12 项 PASS**（明细见 `WALKTHROUGH.md` §一；未覆盖 6 项见 §二，integration_test 3 败如实登记 §四） | `WALKTHROUGH.md`（release 包直装 AVD，mobile-mcp 真实 GUI） |
+| 真实 LLM 探针 | — | **4 项 PASS**（非流式 / 流式 SSE / tool_calls 分片 / 收入方向契约；见 `LLM-PROBE.md` §一） | `LLM-PROBE.md`；**App 内完整链路仍未验**（§三） |
+| miniprogram 自检 | `selfcheck` / `minicheck` / `dod_coverage` | **三绿** | 主理人实测 |
 
 ## 三、基线两红项（梳理报告 §二）
 
 | 红项 | 基线事实 | 批 10 处置 | 复测 |
 | --- | --- | --- | --- |
 | 裸色守卫（scan_bare_colors 红态 1 处） | `lib/notify/todo_alarm_bridge.dart:322` 注释含 `#738`（issue 号）被 3 位十六进制正则误报 | **已修**：`tool/scan_bare_colors.dart` 3/4 位须含至少一个 `a`–`f` 字母（6/8 位不变）；补 14 形态单测 `test/tool/scan_bare_colors_test.dart`；两守卫登记回 `cc_helper_app/README.md:31-32` 与根 `README.md:14`、RESULTS 门表 | **0 违规（绿）**（本节与 §二 同源）；单测在档 |
-| `dart format` 240/270 不合标准 | 基线 `240 / 270` 文件不一致（退出码 1） | **处置中**：修复片期间不允许跑 format（避免与并行写冲突），主理人定为「代码实例全收工后一次性执行」；中间态 269/300（新增文件计入分母） | **待主理人回填**——若已全量格式化则记「批 10 已全量格式化至 0 差异」，否则如实记剩余数与原因 |
+| `dart format` 240/270 不合标准 | 基线 `240 / 270` 文件不一致（退出码 1） | **已修**：修复片全收工后由主理人一次性执行全量格式化 | **0 / 300 差异（绿）**——批 10 已全量格式化至 0 差异 |
 
 > **不在本批修复**：批 9 交付门的 aapt2 口径差异（资源表条目在档，zip 路径计数在 release 缩短文件名后为 0）——维持批 9 口径说明，本批 release 重跑时按新版本复记。
 
@@ -49,11 +50,11 @@
 
 | 项 | 状态 |
 | --- | --- |
-| release 构建 + aapt2 图标门禁 | **未执行**（本批尚未跑；留第五波） |
-| 模拟器走查 + `integration_test/` 三件 | **未执行**（同上） |
-| 真实 LLM 探针（CHAT/TOOL/NOTE 真实轮次） | **未执行**（无用户 key；归 NR-5） |
-| `miniprogram/` 前端逐页评审 + `npm run check` 系列 | **未执行**（本批未改小程序；回归源仅作口径对照） |
-| `dart format` 全量一致性 | **未执行**（见 §三 红项 2） |
+| release 构建 + aapt2 图标门禁 | **已执行（绿）**：`0.2.0+9` / SHA `d5f879b2…66283` / 61,050,412 B；`ic_notification` 与 `ic_launcher` 均在（§二） |
+| 模拟器走查 + `integration_test/` 三件 | **部分执行**：走查 12 项 PASS（`WALKTHROUGH.md` §一）；`integration_test` 三件 2 过 / 3 败（§四，根因未定位，**不声称通过**） |
+| 真实 LLM 探针（CHAT/TOOL/NOTE 真实轮次） | **部分执行**：4 项 PASS（`LLM-PROBE.md` §一，主理人直连 curl）；**App 内完整链路仍未验**（§三） |
+| `miniprogram/` 前端逐页评审 + `npm run check` 系列 | **未执行**（本批未改小程序；`npm test` 1051 全过 + selfcheck/minicheck/dod_coverage 三绿 仅为回归口径，**不等于逐页评审**） |
+| `dart format` 全量一致性 | **已执行（绿）**：0 / 300 差异（§二、§三） |
 
 ## 五、72 条发现逐条处置状态
 
@@ -170,7 +171,7 @@
 
 ## 七、遗留与移交
 
-1. **门禁终值**（全量测试 / format / release / aapt2 / 模拟器 / 真实 LLM）全部**待回填**，由主理人在第五波验收门给出；本文件不写中间态为通过。
+1. **门禁终值**：全量测试 **1398 全过**、`dart format` **0/300**、release **0.2.0+9 / SHA d5f879b2…66283 / 61,050,412 B**、aapt2 **ic_notification 与 ic_launcher 均在**、模拟器走查 **12 项 PASS**（integration_test 3 败另记）、`npm test` **1051 全过** + miniprogram 自检 **三绿**、真实 LLM 探针 **4 项 PASS**——均已回填至 §二/§四。**仍未验**：App 内完整真实 LLM 链路、ASR、多轮 tool_calls、集成测试 3 败根因、真机 6 类清空（NR-W1~W8）、miniprogram 逐页评审。
 2. **真机**：`REAL-DEVICE-MATRIX.md` §十二 新增承接行（NR-W1~W8）+ 基线两红项记录 + 「本轮不验」清单。
 3. **未实装**：物品分类管理入口（F-04）——登记未覆盖，并入 aux-ui §6 B1。
 4. **提交策略**：批 9 工作区已整体落盘基线 `72048c6`（未推送）；批 10 改动仍在工作区未提交，由主理人裁定。

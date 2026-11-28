@@ -32,6 +32,9 @@ const FixedOffsetZone zone = FixedOffsetZone(offsetMinutes: 8 * 60);
 /// 无免打扰。
 const ReminderGlobalSettings noDnd = ReminderGlobalSettings(dndEnabled: false);
 
+/// 开免打扰（默认 22:00–08:00，顺延目标 08:05；B04-2 补投门用）。
+const ReminderGlobalSettings dndOn = ReminderGlobalSettings(dndEnabled: true);
+
 int local(int y, int m, int d, int hh, int mm, [int ss = 0]) {
   final utc = DateTime.utc(y, m, d, hh, mm, ss);
   return utc.millisecondsSinceEpoch - 8 * 60 * 60000;
@@ -404,6 +407,7 @@ void main() {
       String? publishState,
       String dueTime = '15:00',
       String dueDate = '2030-06-20',
+      Map<String, dynamic>? reminder,
     }) async {
       final result = await todoStore.mutate((List<Map<String, dynamic>> tasks) {
         final task = todoMakeTaskV2(<String, dynamic>{
@@ -416,10 +420,8 @@ void main() {
           'now': DateTime.now(),
         });
         task['dueTime'] = dueTime;
-        task['reminder'] = <String, dynamic>{
-          'mode': 'atDeadline',
-          'sound': 'inherit',
-        };
+        task['reminder'] =
+            reminder ?? <String, dynamic>{'mode': 'atDeadline', 'sound': 'inherit'};
         task['deadlineRevision'] = 1;
         task['ledger'] = <String, dynamic>{
           'generation': generation,
@@ -574,6 +576,126 @@ void main() {
       expect(report.entries.single.reason, 'freshPlan');
       final ledger = ledgerOf(await taskById(todoStore, 't-backup'));
       expect(ledger?['generation'], 1, reason: '从无账重建：代从 1 起（不重置既有消费）');
+    });
+
+    // ── B04-2：补投也过免打扰门（U10/U18「不能绕过免打扰」）──────────────
+    //   实现位：recovery_reconciler.dart case 'republish' 内 isWithinDndAt 分支。
+    //   这三条删掉该分支即红（QA 复核确认原为零断言）。
+    //   ⚠️ 模式选择：补投窗判定走 `plan.isPublishableAt`（截止时只有 60 秒 [S,E)；
+    //     其它模式是 `now < D`）。要「DND 窗内但又仍在有效窗」只能靠**非截止时
+    //     模式 + 长截止**（atDeadline 在 08:05 早已超窗 → 会落到 skip 而非 republish）。
+
+    test('B04-2①：DND 窗内补投 → 不发布、账保持 consumed+publishFailed、排 08:05 顺延', () async {
+      await seedScheduled(
+        id: 't-dnd-republish',
+        ledgerState: 'consumed',
+        publishState: 'publishFailed',
+        dueDate: '2030-06-20',
+        dueTime: '19:00',
+        // offset 1h：基础点 18:00 已过，但 now < D(19:00) → 仍在有效窗。
+        reminder: <String, dynamic>{'mode': 'offset', 'offset': '1h', 'sound': 'inherit'},
+      );
+      // 07:00:20 既在 DND（22:00–08:00），又满足 now < D(19:00)。
+      nowMs = local(2030, 6, 20, 7, 0, 20);
+      final dndDeps = TodoAlarmDeps(
+        session: session,
+        zone: zone,
+        settings: () => dndOn,
+        bridge: bridge,
+        publisher: publisher,
+        now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+      );
+      final reconciler = RecoveryReconciler(deps: dndDeps);
+      final report = await reconciler.reconcile(source: 'appStart');
+      expect(report.entries.single.action, 'republish',
+          reason: '仍在有效窗 → 补投资格成立（只是不许当场投）');
+      expect(publisher.published, isEmpty, reason: '**落窗不投递**（U10/U18 不得绕过免打扰）');
+      final ledger = ledgerOf(await taskById(todoStore, 't-dnd-republish'));
+      expect(ledger?['state'], 'consumed', reason: '账不改：仍是 consumed');
+      expect(ledger?['publishState'], 'publishFailed',
+          reason: '账不改：补投资格保留，等窗尾再投');
+      expect(bridge.scheduled, hasLength(1), reason: '排一条顺延 alarm');
+      expect(bridge.scheduled.single.atMs, local(2030, 6, 20, 8, 5),
+          reason: '顺延目标 = 随后 08:05（窗尾）');
+      expect(bridge.scheduled.single.payload.source, 'scan',
+          reason: 'scan 源 → 届时走对账器重评（窗内再投 / 超窗 skip）');
+      expect(bridge.scheduled.single.payload.todoId, 't-dnd-republish');
+      expect(bridge.scheduled.single.payload.generation, 1,
+          reason: '顺延不改代（重排不加额度，PRO-AC-22）');
+    });
+
+    test('B04-2②：窗外（10:00）补投 → 直接发布成功、账翻 publishState=ok', () async {
+      await seedScheduled(
+        id: 't-republish-outside-dnd',
+        ledgerState: 'consumed',
+        publishState: 'publishFailed',
+        dueDate: '2030-06-20',
+        dueTime: '19:00',
+        reminder: <String, dynamic>{'mode': 'offset', 'offset': '1h', 'sound': 'inherit'},
+      );
+      nowMs = local(2030, 6, 20, 10, 0); // 10:00 不在 22:00–08:00；且 now < D(19:00)
+      final dndDeps = TodoAlarmDeps(
+        session: session,
+        zone: zone,
+        settings: () => dndOn, // 总开关开，但此刻不在窗内
+        bridge: bridge,
+        publisher: publisher,
+        now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+      );
+      final reconciler = RecoveryReconciler(deps: dndDeps);
+      final report = await reconciler.reconcile(source: 'appStart');
+      expect(report.entries.single.action, 'republish');
+      expect(publisher.published, hasLength(1), reason: '窗外 → 照常补投（免打扰只拦落窗时刻）');
+      expect(bridge.scheduled, isEmpty, reason: '不排顺延（无需顺延）');
+      final ledger = ledgerOf(await taskById(todoStore, 't-republish-outside-dnd'));
+      expect(ledger?['state'], 'consumed');
+      expect(ledger?['publishState'], 'ok', reason: '补投成功 → publishState 翻 ok');
+    });
+
+    test('B04-2③：顺延 alarm 触发时仍在 DND → 不投递且不烧重试额度（可再顺延）', () async {
+      await seedScheduled(
+        id: 't-dnd-still',
+        ledgerState: 'consumed',
+        publishState: 'publishFailed',
+        // 截止 19:00（次日不跨）：08:05 与 12:00 都仍满足 now < D → 能再顺延而非 skip。
+        dueDate: '2030-06-20',
+        dueTime: '19:00',
+        reminder: <String, dynamic>{'mode': 'offset', 'offset': '1h', 'sound': 'inherit'},
+      );
+      // 第一次对账（窗内判定）→ 排 08:05 顺延。
+      nowMs = local(2030, 6, 20, 7, 0, 20);
+      var settings = dndOn;
+      final dndDeps = TodoAlarmDeps(
+        session: session,
+        zone: zone,
+        settings: () => settings,
+        bridge: bridge,
+        publisher: publisher,
+        now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+      );
+      await RecoveryReconciler(deps: dndDeps).reconcile(source: 'appStart');
+      expect(publisher.published, isEmpty);
+      expect(bridge.scheduled, hasLength(1));
+
+      // 顺延 alarm 到点触发 —— 但用户把免打扰窗改成 22:00–12:00（08:05 仍在窗内）。
+      // ⚠️ 生产形态每次触发都**新建 reconciler**（background_scan.dart:200 /
+      //   todo_alarm_bridge.dart:392 / reminder_engine.dart:191）→ 重试额度
+      //   集合也随实例复位；这里同样新建实例以匹配真实触发链。
+      nowMs = local(2030, 6, 20, 8, 5);
+      settings = const ReminderGlobalSettings(
+        dndEnabled: true,
+        dndEndMinute: 12 * 60, // 窗尾 12:00 → 顺延目标 12:00
+      );
+      final report = await RecoveryReconciler(deps: dndDeps).reconcile(source: 'scan');
+      expect(report.entries.single.action, 'republish');
+      expect(publisher.published, isEmpty, reason: '**仍在 DND → 依旧不投递**');
+      final ledger = ledgerOf(await taskById(todoStore, 't-dnd-still'));
+      expect(ledger?['state'], 'consumed');
+      expect(ledger?['publishState'], 'publishFailed',
+          reason: '不烧重试额度：账保持，未翻 ok 也未标 skipped');
+      expect(bridge.scheduled, hasLength(2), reason: '再排一条新的顺延 alarm');
+      expect(bridge.scheduled.last.atMs, local(2030, 6, 20, 12, 0),
+          reason: '顺延到**新**窗尾 12:00（不是死守 08:05）');
     });
   });
 }
