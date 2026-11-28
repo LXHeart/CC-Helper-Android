@@ -91,7 +91,7 @@ void main() {
         ),
       };
       // ⚠️ **日期-only + 显式偏移以 D 23:59 为隐含截止**（U16）：
-      //   10m → D 23:49；1h → D 22:59；截止时 → D 23:59（[S,E) = 一分钟槽）。
+      //   10m → D 23:49；1h → D 22:59；截止时 → D 23:59（[S,E) = 三分钟槽）。
       final expected = <String, (int, int)>{
         'default': (
           local(2030, 6, 19, 7, 0),
@@ -108,13 +108,13 @@ void main() {
         expect(p.basePointEpoch, times.$1, reason: 'mode=$mode 基础点');
         expect(p.deadlineEpoch, times.$2, reason: 'mode=$mode 隐含截止 / 截止');
       });
-      // 截止时的 [S,E) 分钟槽：E = S + 60 秒。
+      // 截止时的 [S,E) 分钟槽：E = S + 180 秒。
       expect(
         cases['atDeadline']!.windowEndEpoch,
-        local(2030, 6, 20, 23, 59) + 60 * 1000,
-        reason: '截止时模式 = [S, S+60s)（AD-026①）',
+        local(2030, 6, 20, 23, 59) + 180 * 1000,
+        reason: '截止时模式 = [S, S+180s)（AD-033 修订 AD-026①）',
       );
-      // 其它模式**没有**分钟槽（严格截止，不套一分钟例外）。
+      // 其它模式**没有**分钟槽（严格截止，不套三分钟例外）。
       expect(cases['1h']!.windowStartEpoch, isNull);
       expect(cases['1h']!.windowEndEpoch, isNull);
     });
@@ -377,7 +377,7 @@ void main() {
     });
   });
 
-  group('PRO-AC-63 · 截止时 [S,E) 六个边界（分钟槽，isPublishableAt）', () {
+  group('PRO-AC-63 · 截止时 [S,E) 边界（三分钟槽，AD-033 修订 AD-026①；isPublishableAt）', () {
     final p = plan(
       dueDate: '2030-06-20',
       dueTime: '15:00',
@@ -386,14 +386,16 @@ void main() {
     );
     final s = local(2030, 6, 20, 15, 0);
 
-    test('表：14:59:59.999 / 15:00:00 / 15:00:20 / 15:00:59.999 / 15:01:00 / 15:01:00.001', () {
+    test('表：14:59:59.999 / 15:00:00 / 15:00:20 / 15:01:00 / 15:02:59（S+179s）/ 15:02:59.999 / 15:03:00（S+180s）/ 15:03:00.001', () {
       final expected = <int, bool>{
         local(2030, 6, 20, 14, 59, 59, 999): false, // **不提前**
         local(2030, 6, 20, 15, 0, 0, 0): true, // S 含
         local(2030, 6, 20, 15, 0, 20, 0): true,
-        local(2030, 6, 20, 15, 0, 59, 999): true,
-        local(2030, 6, 20, 15, 1, 0, 0): false, // E 起跳过
-        local(2030, 6, 20, 15, 1, 0, 1): false,
+        local(2030, 6, 20, 15, 1, 0, 0): true, // 旧 60s 槽外、180s 槽内（AD-033 放宽）
+        local(2030, 6, 20, 15, 2, 59, 0): true, // S+179s 仍槽内（AD-033 边界内）
+        local(2030, 6, 20, 15, 2, 59, 999): true,
+        local(2030, 6, 20, 15, 3, 0, 0): false, // E = S+180s 起跳过（排除上界）
+        local(2030, 6, 20, 15, 3, 0, 1): false,
       };
       expected.forEach((int t, bool ok) {
         expect(p.isPublishableAt(t), ok, reason: 't=$t（相对 S 的毫秒 ${t - s}）');
@@ -401,7 +403,7 @@ void main() {
     });
   });
 
-  group('PRO-AC-64 · 提前量 / 自定义模式严格截止（无一分钟例外）', () {
+  group('PRO-AC-64 · 提前量 / 自定义模式严格截止（无三分钟例外）', () {
     final offsetPlan = plan(
       dueDate: '2030-06-20',
       dueTime: '15:00',
@@ -555,7 +557,7 @@ void main() {
           DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 300 * 60000;
       expect(p.state, 'scheduled');
       expect(p.windowStartEpoch, second, reason: '只按**已选 occurrence** 的瞬间区间');
-      expect(p.windowEndEpoch, second + 60 * 1000);
+      expect(p.windowEndEpoch, second + 180 * 1000, reason: '槽宽 180 秒（AD-033）');
       // 第一次的那一瞬**不提前发**（错过已选窗不转到另一次，PRO-AC-71）。
       final first =
           DateTime.utc(2030, 6, 20, 19, 0).millisecondsSinceEpoch + 240 * 60000;

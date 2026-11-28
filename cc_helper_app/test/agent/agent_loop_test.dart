@@ -143,9 +143,9 @@ void main() {
 
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
-    // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50
-    //   （工程设计 §2.6 + 批 10 C02-1/AD-032）。
-    expect(schemas.length, 50);
+    // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50；
+    //   批 11 +alarm.set = 51（工程设计 §2.6 + 批 11 AD-036）。
+    expect(schemas.length, 51);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
     // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);

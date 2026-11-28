@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/tools/alarm_tools.dart';
 import '../agent/tools/expiry_tools.dart' show guardedStatusOf;
 import '../agent/tools/ledger_tools.dart';
 import '../core_logic/core/core.dart';
@@ -66,7 +67,13 @@ class _DetailAction {
 /// 解析后的详情（展示数据 + 动作行 + 可选正文，如笔记正文）。
 class _ResolvedDetail {
   /// 构造解析结果。
-  const _ResolvedDetail(this.detail, this.actions, [this.body, this.todoDone]);
+  const _ResolvedDetail(
+    this.detail,
+    this.actions, [
+    this.body,
+    this.todoDone,
+    this.alarmPrefill,
+  ]);
 
   /// 详情数据。
   final DataCenterDetail detail;
@@ -79,6 +86,42 @@ class _ResolvedDetail {
 
   /// todo 域：任务当前是否已完成（「通知完成」状态行的掩蔽条件；其余域 null）。
   final bool? todoDone;
+
+  /// 「设为系统闹钟」的预填（批 11 S11-4 · AD-036）。
+  ///
+  /// ⚠️ 仅 todo 且**有截止时刻**的条目才给（`dueTime` 非空且能解析成
+  ///   HH:mm）；仅日期条目为 null → 页脚不出按钮。
+  final _AlarmPrefill? alarmPrefill;
+}
+
+/// 「设为系统闹钟」按钮的预填参数（时刻 + 标签；批 11 S11-4 · AD-036）。
+class _AlarmPrefill {
+  /// 构造预填。
+  const _AlarmPrefill({
+    required this.hour,
+    required this.minute,
+    required this.label,
+  });
+
+  /// 小时（0-23，取自 `dueTime`）。
+  final int hour;
+
+  /// 分钟（0-59，取自 `dueTime`）。
+  final int minute;
+
+  /// 闹钟标签（= 待办标题）。
+  final String label;
+}
+
+/// 「HH:mm」→ (hour, minute)（认不出 → null，出按钮的前提是时刻可解析）。
+(int, int)? _parseDueTimeParts(String? dueTime) {
+  if (dueTime == null) return null;
+  final m = RegExp(r'^(\d{1,2}):(\d{1,2})$').firstMatch(dueTime.trim());
+  if (m == null) return null;
+  final hour = int.parse(m.group(1)!);
+  final minute = int.parse(m.group(2)!);
+  if (hour > 23 || minute > 59) return null;
+  return (hour, minute);
 }
 
 /// 详情页预览的占位值（**不编数字**；与 `_kNotComputable` 同一语义）。
@@ -280,6 +323,17 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             final record = _find(records, widget.id, (TodoRecord r) => r.id);
             if (record == null) return null;
             final done = record.completedAt != null;
+            // ⚠️ **批 11 S11-4 · AD-036**：有截止时刻的条目 → 页脚给
+            //   「设为系统闹钟」（用截止时刻 + 标题预填拉起系统时钟，保存与否
+            //   由用户在系统 UI 决定）；仅日期条目（dueTime 为空）不出按钮。
+            final parts = _parseDueTimeParts(record.dueTime);
+            final alarmPrefill = parts == null
+                ? null
+                : _AlarmPrefill(
+                    hour: parts.$1,
+                    minute: parts.$2,
+                    label: record.title,
+                  );
             return _ResolvedDetail(
               _todoDetail(record),
               <_DetailAction>[
@@ -292,6 +346,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               ],
               null,
               done,
+              alarmPrefill,
             );
           },
           retryTargets: <ProviderOrFamily>[todoListProvider],
@@ -400,6 +455,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           resolved.actions,
           resolved.body,
           resolved.todoDone,
+          resolved.alarmPrefill,
         );
       },
       loading: () => const DataCenterSkeleton(rows: 5),
@@ -418,6 +474,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     List<_DetailAction> actions, [
     String? body,
     bool? todoDone,
+    _AlarmPrefill? alarmPrefill,
   ]) {
     return Column(
       children: <Widget>[
@@ -484,7 +541,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         ),
         if (_errorText != null || _noticeText != null) _feedbackBar(tokens),
         _actionBar(tokens, actions),
-        _footer(context, ref, tokens, detail),
+        _footer(context, ref, tokens, detail, alarmPrefill),
       ],
     );
   }
@@ -961,7 +1018,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   }
 
   /// 取消完成（批 10 · C02-1 改线：走 `TodoDcWrites.uncomplete`，**只回退
-  /// 本条完成状态**；不动已生成的下一期、不增提醒额度；命令层 5 秒硬窗口，
+  /// 本条完成状态**；不动已生成的下一期、不增提醒额度；命令层撤销硬窗口（AD-034 起 15 秒），
   /// 超窗拒绝按诚实失败态展示）。
   Future<void> _undoCompleteTodo() async {
     setState(() {
@@ -1331,11 +1388,17 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   // ── 页脚（次要可选出口） ───────────────────────────────────────────────
 
   /// 页脚固定条（**次要可选出口**：到对话中修改这条；只填输入框，不自动发送）。
+  ///
+  /// ⚠️ **批 11 S11-4 · AD-036**：todo 且有截止时刻的条目追加次级按钮
+  ///   「设为系统闹钟」（截止时刻 + 标题预填拉起系统时钟，保存与否由用户在
+  ///   系统 UI 决定）；仅日期条目（[alarmPrefill] 为 null）不出该按钮。
+  ///   窄屏 / 大字号下用 Wrap（放不下自动换行，与动作行同口径）。
   Widget _footer(
     BuildContext context,
     WidgetRef ref,
     AppTokenSet tokens,
     DataCenterDetail detail,
+    _AlarmPrefill? alarmPrefill,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -1348,28 +1411,74 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         AppSpacing.sp4,
         AppSpacing.sp4,
       ),
-      child: SizedBox(
-        height: 44,
-        child: OutlinedButton(
-          onPressed: () {
-            final draft = detail.guideDraft;
-            if (draft == null) return;
-            backToChatWithDraft(context, ref, draft);
-          },
-          style: OutlinedButton.styleFrom(
-            foregroundColor: tokens.color('primary-deep'),
-            side: BorderSide(color: tokens.color('line-btn')),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          OutlinedButton(
+            onPressed: () {
+              final draft = detail.guideDraft;
+              if (draft == null) return;
+              backToChatWithDraft(context, ref, draft);
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: tokens.color('primary-deep'),
+              side: BorderSide(color: tokens.color('line-btn')),
+              minimumSize: const Size(0, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+              ),
+            ),
+            child: const Text(
+              '到对话中修改这条',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
-          child: const Text(
-            '到对话中修改这条',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-        ),
+          if (alarmPrefill != null)
+            OutlinedButton(
+              onPressed: () => _launchSystemAlarm(alarmPrefill),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: tokens.color('primary-deep'),
+                side: BorderSide(color: tokens.color('line-btn')),
+                minimumSize: const Size(0, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                ),
+              ),
+              child: const Text(
+                '设为系统闹钟',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+        ],
       ),
     );
+  }
+
+  /// 「设为系统闹钟」→ 预填拉起系统时钟（fire-and-forget；**如实反馈**）。
+  ///
+  /// ⚠️ 保存与否由用户在系统 UI 决定：打开成功只说「已打开 + 待确认保存」，
+  ///   不说「已设好」（AD-036 / OV-2）；打不开如实报错并留手动路径。
+  Future<void> _launchSystemAlarm(_AlarmPrefill prefill) async {
+    final launched = await launchSystemAlarmClock(
+      hour: prefill.hour,
+      minute: prefill.minute,
+      label: prefill.label,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (launched) {
+        final time = alarmTimeLabel(prefill.hour, prefill.minute);
+        _noticeText =
+            '已为你打开系统闹钟（$time 预填「${prefill.label}」），'
+            '确认保存后生效。';
+        _errorText = null;
+      } else {
+        _errorText = '没能打开系统时钟应用，请手动到系统时钟里设置。';
+        _noticeText = null;
+      }
+    });
   }
 
   // ── 工具 ──────────────────────────────────────────────────────────────

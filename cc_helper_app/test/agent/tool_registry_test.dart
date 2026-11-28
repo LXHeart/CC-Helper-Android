@@ -51,15 +51,19 @@ const List<String> _idsAddedInBatch9 = <String>[
   'habit.stats', 'habit.update', 'habit.delete',
 ];
 
-/// 批 10 新增的 id（C02-1 / AD-032：取消完成=只回退本条 + 5 秒硬窗口；
+/// 批 10 新增的 id（C02-1 / AD-032：取消完成=只回退本条 + 撤销硬窗口（AD-034 放宽 15 秒）；
 /// 聊天「撤销完成」入口按同契约接线）。
 const List<String> _idsAddedInBatch10 = <String>['todo.uncomplete'];
 
+/// 批 11 新增的 id（AD-036：系统闹钟拉起 —— 拉起系统时钟新建闹钟界面预填，
+/// 用户在系统 UI 确认保存；不落库，模块归属记在 todo 域）。
+const List<String> _idsAddedInBatch11 = <String>['alarm.set'];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 50 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete）', () {
+    test('全量注册 51 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 50);
+      expect(registry.tools.length, 51);
     });
 
     test('七个模块的工具族齐备', () {
@@ -76,8 +80,8 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 9/10 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
-        'notes/habit + 批 10 的 todo.uncomplete', () {
+    test('批 9/10/11 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+        'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set', () {
       final ids = registeredToolIds().toSet();
       final missing = _idsBeforeBatch9
           .where((String id) => !ids.contains(id))
@@ -85,8 +89,14 @@ void main() {
       expect(missing, isEmpty, reason: '既有工具被误删：$missing');
       expect(
         ids.difference(_idsBeforeBatch9.toSet()),
-        {..._idsAddedInBatch9, ..._idsAddedInBatch10}.toSet(),
-        reason: '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 todo.uncomplete',
+        {
+          ..._idsAddedInBatch9,
+          ..._idsAddedInBatch10,
+          ..._idsAddedInBatch11,
+        }.toSet(),
+        reason:
+            '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
+            'todo.uncomplete；批 11 只新增 alarm.set',
       );
     });
 

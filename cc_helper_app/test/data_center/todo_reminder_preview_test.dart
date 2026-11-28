@@ -371,9 +371,9 @@ void main() {
         reason: '截止时模式基础点 = 截止时刻（不暗换提前 1 分钟）',
       );
       expect(
-        find.textContaining('只在截止那一分钟内尝试'),
+        find.textContaining('只在截止后三分钟内尝试'),
         findsOneWidget,
-        reason: '§4.7「截止时」披露：系统可能错过',
+        reason: '§4.7「截止时」披露：系统可能错过（AD-033 窗口放宽到 3 分钟）',
       );
       expect(
         find.textContaining('按提前 10 分钟的显式提前量'),

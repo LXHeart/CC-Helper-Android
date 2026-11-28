@@ -3,6 +3,7 @@ package com.cchelper.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.provider.AlarmClock
 import android.provider.Settings
 import com.cchelper.app.notify.TodoAlarmNative
 import com.cchelper.app.widget.CcWidgetProvider
@@ -38,6 +39,23 @@ import java.nio.charset.StandardCharsets
  *     用 `ContentResolver` 写入 UTF-8 字节 → `true`。
  *   · ⚠️ **零新增依赖**（不引 SAF 插件包；pubspec 依赖表零变更）。
  *   · ⚠️ **不需要权限**：`ACTION_CREATE_DOCUMENT` 自带授权，写的是用户自己选的文件。
+ *
+ * 【通道三：系统闹钟拉起】（批 11 S11-4 · AD-036；
+ *   与 Dart 侧 `lib/agent/tools/alarm_tools.dart` **同名同方法**）
+ *   · 通道名：`cc_helper/alarm_clock`
+ *   · 方法名：`set` → 入参 `{hour: Int?, minute: Int?, label: String?, days: List<Int>?}`
+ *     → 返回 `true` = 已发起跳转：系统时钟的「新建闹钟」界面，预填字段由时钟 App
+ *       呈现，**用户在系统 UI 确认保存才生效**（不用 SKIP_UI 静默建，AD-036）；
+ *     `false` = **没打开成**（设备无可处理 ACTION_SET_ALARM 的时钟应用 / 参数非法
+ *     —— 一律如实，不崩、不谎报）。
+ *   · Intent：`AlarmClock.ACTION_SET_ALARM` + EXTRA_HOUR / EXTRA_MINUTES /
+ *     EXTRA_MESSAGE / EXTRA_DAYS（Calendar 常量口径 **1=周日 … 7=周六**；缺省
+ *     = 一次性闹钟）+ EXTRA_VIBRATE=true（预填默认开震动，用户可在系统 UI 改）；
+ *     `FLAG_ACTIVITY_NEW_TASK`（时钟应用是独立任务栈）。
+ *   · manifest：`com.android.alarm.permission.SET_ALARM`（普通权限）+
+ *     `<queries>` 的 SET_ALARM intent 声明（Android 11+ 包可见性）。
+ *   · 参数校验：Dart 侧**已先校验一道**（hour 0-23 / minute 0-59 / days 1-7），
+ *     此处**兜底再校验一道** —— 非法一律 `false`，不猜、不改写。
  *
  * 【边界】
  *   · **只加这两个最小 handler**：不动 Manifest（SAF 无需权限）、不动其他
@@ -88,6 +106,17 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 handleCreateDocument(call, result)
+            }
+        // ⚠️ **批 11 S11-4 · 第五个职责**：系统闹钟拉起通道（AD-036）——
+        //   构造 ACTION_SET_ALARM intent 拉起系统时钟新建闹钟界面（预填），
+        //   保存与否由用户在系统 UI 决定；只发起、不等待结果。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_ALARM_CLOCK)
+            .setMethodCallHandler { call, result ->
+                if (call.method != METHOD_SET_ALARM) {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                result.success(handleSetAlarm(call))
             }
     }
 
@@ -202,6 +231,89 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
+     * 系统闹钟拉起（发起系统时钟「新建闹钟」界面；批 11 S11-4 · AD-036）。
+     *
+     * ⚠️ **同步返回**：`startActivity` 只是把界面拉起来（fire-and-forget），
+     *   闹钟保存与否由用户在系统 UI 决定，本通道**不等待**那个结果。
+     *
+     * ⚠️ **兜底校验**（Dart 侧已先校验一道，见 `alarm_tools.dart`）：
+     *   · 每个字段**给了就必须合法**：hour/minute 必须是整数（`1.5` 这类
+     *     非整数**不取整**，如实拒绝）、hour 0-23 / minute 0-59；minute 单独
+     *     出现（缺 hour）不收；label 必须是字符串；days 每项必须是 1-7 的整数
+     *     （Calendar 常量：1=周日 … 7=周六），空表视同「一次性闹钟」。
+     *   非法（缺类型 / 越界）一律如实回 `false` —— **不静默丢字段、不改写参数**。
+     *
+     * @return `true` = 已发起跳转；`false` = **没打开成**（参数非法 / 无时钟应用）。
+     */
+    private fun handleSetAlarm(call: MethodCall): Boolean {
+        val hourRaw = call.argument<Any?>("hour")
+        val hour = when {
+            hourRaw == null -> null
+            hourRaw is Number && hourRaw.toDouble() % 1.0 == 0.0 &&
+                hourRaw.toInt() in 0..23 -> hourRaw.toInt()
+            else -> return false
+        }
+        val minuteRaw = call.argument<Any?>("minute")
+        val minute = when {
+            minuteRaw == null -> null
+            minuteRaw is Number && minuteRaw.toDouble() % 1.0 == 0.0 &&
+                minuteRaw.toInt() in 0..59 -> minuteRaw.toInt()
+            else -> return false
+        }
+        val labelRaw = call.argument<Any?>("label")
+        val label = when {
+            labelRaw == null -> null
+            labelRaw is String -> {
+                val trimmed = labelRaw.trim()
+                // 长度上限对齐 Dart `kAlarmLabelMaxLength`（=100，alarm_tools.dart）：
+                // 超限如实拒绝（不截断）；空白串仍视同未提供。
+                if (trimmed.length > 100) return false
+                trimmed.takeIf { it.isNotEmpty() }
+            }
+            else -> return false
+        }
+        val daysRaw = call.argument<Any?>("days")
+        var days: ArrayList<Int>? = null
+        if (daysRaw != null) {
+            if (daysRaw !is List<*>) return false
+            if (daysRaw.isNotEmpty()) {
+                val parsed = ArrayList<Int>(daysRaw.size)
+                for (item in daysRaw) {
+                    val day = if (item is Number && item.toDouble() % 1.0 == 0.0) {
+                        item.toInt()
+                    } else {
+                        return false
+                    }
+                    if (day !in 1..7) return false
+                    parsed.add(day)
+                }
+                days = parsed
+            }
+        }
+        if (minute != null && hour == null) return false
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+            // 本应用与时钟应用不在同一任务栈 → NEW_TASK 保证拉得起。
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // 有哪个字段就预填哪个（AD-036：预填，不 SKIP_UI）。
+            if (hour != null) putExtra(AlarmClock.EXTRA_HOUR, hour)
+            if (minute != null) putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            if (label != null) putExtra(AlarmClock.EXTRA_MESSAGE, label)
+            if (days != null) {
+                putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, days)
+            }
+            // 预填默认开震动（普通提醒口径；用户可在系统 UI 里改）。
+            putExtra(AlarmClock.EXTRA_VIBRATE, true)
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (error: Exception) {
+            // 设备没有能处理 ACTION_SET_ALARM 的时钟应用（或被禁用）→ 如实回 false。
+            false
+        }
+    }
+
+    /**
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。
      */
     override fun onDestroy() {
@@ -302,8 +414,14 @@ class MainActivity : FlutterActivity() {
         /** 通道名（与 Dart 侧 `kSafDocumentChannel` 一致）。 */
         const val CHANNEL_SAF_DOCUMENT = "cc_helper/saf_document"
 
-        /** 方法名（与 Dart 侧 `kSafCreateDocumentMethod` 一致）。 */
+        /** 方法名（与 Dart 侧调用一致）。 */
         const val METHOD_CREATE_DOCUMENT = "createDocument"
+
+        /** 通道名（与 Dart 侧 `kAlarmClockChannel` 一致；批 11 S11-4）。 */
+        const val CHANNEL_ALARM_CLOCK = "cc_helper/alarm_clock"
+
+        /** 方法名（与 Dart 侧 `kAlarmSetMethod` 一致）。 */
+        const val METHOD_SET_ALARM = "set"
 
         /** SAF 请求码（**避开插件请求码区间**：Flutter 插件从 0 递增）。 */
         const val REQUEST_CREATE_DOCUMENT = 0x5AF1

@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../agent/cards.dart';
 import '../agent/chat_history.dart';
 import '../agent/domain_models.dart';
+import '../core_logic/todo/todo.dart';
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
@@ -37,9 +38,10 @@ import 'widgets/processing_indicator.dart';
 import 'widgets/result_card.dart';
 import 'widgets/scroll_to_latest_fab.dart';
 
-/// todo「撤销完成」的 5 秒硬窗口（AD-032；命令层同窗校验 0≤elapsed<5000ms，
-/// UI 侧置灰只是提前提示，两侧不一致时以命令层拒绝为准）。
-const Duration _undoWindow = Duration(seconds: 5);
+/// todo「撤销完成」的撤销硬窗口（AD-032 引入 5 秒；AD-034 放宽为 15 秒，
+/// 与命令层 `todoUndoMs` **同源引用**（0≤elapsed<todoUndoMs）。UI 侧置灰只是
+/// 提前提示，两侧不一致时以命令层拒绝为准；三入口（聊天/数据中心/通知）一致。
+const Duration _undoWindow = Duration(milliseconds: todoUndoMs);
 
 /// 超窗后的置灰提示（AD-032 · B08-3 UI 侧；文案与 S10-2 契约定稿对齐）。
 const String _undoExpiredHint = '已超时，可在数据中心编辑这条待办。';
@@ -597,7 +599,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
 
   /// 结果卡片（结果 / 查询 / 多候选 / 待确认 / kit）。
   ///
-  /// ⚠️ **B08-3（AD-032）**：todo「撤销完成」卡接 **5 秒硬窗口**——
+  /// ⚠️ **B08-3（AD-032 引入 5 秒，AD-034 放宽为 15 秒）**：todo「撤销完成」卡接
+  ///   **撤销硬窗口**——
   ///   窗口内可点（控制器走 `todo.uncomplete`，命令层同窗校验）；
   ///   超窗置灰并提示「已超时，可在数据中心编辑这条待办」（S10-2 契约定稿
   ///   文案；置灰只是提前提示，两侧不一致时以命令层拒绝为准）。窗口判定用
@@ -841,7 +844,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
   }
 }
 
-/// todo「撤销完成」的 5 秒硬窗口闸（B08-3 · AD-032 UI 侧）。
+/// todo「撤销完成」的撤销硬窗口闸（B08-3 · AD-032 UI 侧；AD-034 放宽 15 秒）。
 ///
 /// 窗口内 `builder(true)`（可点）；窗口到点自动重建 → `builder(false)`
 /// （置灰 + 提示）。窗口基准 = 卡片条目的完成时刻（`completedAt`）。

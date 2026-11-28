@@ -274,6 +274,16 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                     _visibleCount = kDataCenterPageSize;
                   }),
                 ),
+              // ⚠️ **AD-037 / 批 11 · S11-5**：分类管理入口（新增 / 改名 / 删除）。
+              //   放分类 chips 行尾（列表页顶部口径，DISPATCH §S11-5「列表页
+              //   顶部或表单内」取其一，克制不加第二入口）；读失败整行不出现
+              //   → 管理也不可达（读失败不开放写，§4.2 同一口径）。
+              DataCenterChip(
+                key: const Key('dc-category-manage'),
+                label: '管理分类',
+                selected: false,
+                onTap: () => _openCategoryManager(context),
+              ),
             ],
           ),
         _searchField(context, tokens),
@@ -917,5 +927,476 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       }
       _visibleCount = kDataCenterPageSize;
     });
+  }
+
+  // ── 分类管理（AD-037 / 批 11 · S11-5） ──────────────────────────────────
+
+  /// 打开「管理分类」弹层；关闭后**对账筛选**——当前分类筛选若已不在
+  /// 分类列表里（被删）→ 回「全部分类」（不让筛选停在幽灵 id 上）。
+  Future<void> _openCategoryManager(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) => const _CategoryManageDialog(),
+    );
+    if (!mounted) return;
+    final categories =
+        ref.read(expiryCategoriesProvider).value?.value ??
+        const <ExpiryCategory>[];
+    final selected = _expiryFilter.categoryId;
+    if (selected.isNotEmpty &&
+        !categories.any((ExpiryCategory c) => c.id == selected)) {
+      setState(() {
+        _expiryFilter = ExpiryFilter(
+          status: _expiryFilter.status,
+          keyword: _expiryFilter.keyword,
+        );
+        _visibleCount = kDataCenterPageSize;
+      });
+    }
+  }
+}
+
+/// 「管理分类」弹层（AD-037 / 批 11 · S11-5）。
+///
+/// 口径（克制，DISPATCH §S11-5）：只做**新增 / 改名 / 删除**三动作，
+/// 不做归档模型、不做排序拖拽；
+/// · 命名校验只在仓储一份（trim / 1–10 字 / 不重名；`PersistedExpiryRepository`
+///   抛 [ToolWriteException] → 文案原样透传，两入口同因 AUX-AC-31）；
+/// · 删除 = **先挡默认分类、再清物后删类**：默认分类先行拦下（失败路径
+///   不动任何数据），其余分类把该分类下物品（含已处理 / 先别提醒）逐条
+///   置空 `cat`（走既有仓储 update）后再删分类——物品保留、归类改
+///   「未分类」，**不删物**；中途失败则删类被既有校验拒绝（该分类下还有
+///   物品），不产生悬空物品；
+/// · 默认分类不可删沿用既有 L1 口径（拒绝文案原样透传，不另设 UI 门）；
+/// · 强确认文案写明对象与连带范围（design-spec §2.5，不泛「确定」）。
+class _CategoryManageDialog extends ConsumerStatefulWidget {
+  const _CategoryManageDialog();
+
+  @override
+  ConsumerState<_CategoryManageDialog> createState() =>
+      _CategoryManageDialogState();
+}
+
+class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
+  /// 操作失败的就地报错（弹层不关，输入 / 列表保留）。
+  String? _errorText;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    // ⚠️ 弹层内容 watch 分类 provider：新增 / 改名 / 删除落库后由域版本
+    //   信号（D-B7-02）驱动重算，列表**自动跟随**，无需手动维护副本。
+    final read = ref.watch(expiryCategoriesProvider).value;
+    final categories = read?.value ?? const <ExpiryCategory>[];
+    return AlertDialog(
+      title: const Text('管理分类'),
+      // ⚠️ 照 `showSettingsChoice` 既有弹层形态（SingleChildScrollView +
+      //   Column min）：AlertDialog 的 IntrinsicWidth 里塞 Flexible/ListView
+      //   会算出天文数字高度（组件测试实测 overflow 9 万像素）。
+      content: SizedBox(
+        width: 320,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (read == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sp3),
+                  child: Text('分类读取中…'),
+                )
+              else if (read.failed) ...<Widget>[Text(read.error!)] else
+                for (final ExpiryCategory category in categories)
+                  ConstrainedBox(
+                    key: Key('dc-category-row-${category.id}'),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            category.name,
+                            style: TextStyle(
+                              fontSize: AppFontScale.body.size,
+                              color: tokens.color('text'),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _showNameDialog(
+                            title: '重命名分类「${category.name}」',
+                            initial: category.name,
+                            confirmLabel: '保存',
+                            action: (String name) => ref
+                                .read(expiryRepositoryProvider)
+                                .renameCategory(category.id, name),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: tokens.color('primary-deep'),
+                            minimumSize: const Size(44, 44),
+                          ),
+                          child: const Text('改名'),
+                        ),
+                        TextButton(
+                          onPressed: () => _delete(category),
+                          style: TextButton.styleFrom(
+                            foregroundColor: tokens.color('danger-deep'),
+                            minimumSize: const Size(44, 44),
+                          ),
+                          child: const Text('删除'),
+                        ),
+                      ],
+                    ),
+                  ),
+              if (_errorText != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.sp2),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sp2),
+                  decoration: BoxDecoration(
+                    color: tokens.color('danger-bg'),
+                    borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+                  ),
+                  child: Text(
+                    _errorText!,
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('danger-deep'),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sp2),
+              TextButton(
+                key: const Key('dc-category-add'),
+                onPressed: () => _showNameDialog(
+                  title: '新增分类',
+                  helper: '1–10 个字，不与现有分类重名。',
+                  confirmLabel: '新增',
+                  action: (String name) =>
+                      ref.read(expiryRepositoryProvider).addCategory(name),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: tokens.color('primary-deep'),
+                  minimumSize: const Size(44, 44),
+                ),
+                child: const Text('新增分类'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: TextButton.styleFrom(
+            foregroundColor: tokens.color('primary-deep'),
+            minimumSize: const Size(44, 44),
+          ),
+          child: const Text('完成'),
+        ),
+      ],
+    );
+  }
+
+  /// 新增 / 改名的输入弹层（校验只在仓储一份：空输入禁用确认，
+  /// 长度 / 重名由仓储抛错、就地显示，弹层不关、输入保留）。
+  Future<void> _showNameDialog({
+    required String title,
+    String initial = '',
+    String helper = '',
+    required String confirmLabel,
+    required Future<Object> Function(String name) action,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => _CategoryNameDialog(
+        title: title,
+        initial: initial,
+        helper: helper,
+        confirmLabel: confirmLabel,
+        action: action,
+      ),
+    );
+    if (ok == true && mounted) {
+      setState(() {
+        _errorText = null;
+      });
+    }
+  }
+
+  /// 删除一个分类：**先清物后删类**（物品保留、`cat` 置空 → 显示「未分类」）。
+  ///
+  /// 连带说明的数据源 = 该分类下的物品数（含已处理 / 先别提醒——它们同样
+  /// 保留置空）；物品读不出来就**不删**（顺序保证：清不干净时既有校验会
+  /// 拒绝删类，不会留下悬空物品）。
+  Future<void> _delete(ExpiryCategory category) async {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    // ⚠️ **默认分类先挡在确认之前**（沿用 L1 `canDeleteCategory` 的 `def`
+    //   口径）：否则「先清物后删类」会在默认分类上**先置空物品、再被仓储
+    //   拒绝**——失败的操作还改了数据。这里只读 `def` 标记做前置挡板，
+    //   仓储判据仍是权威（重复拒绝无害）；`getDB()` 直读的先例 = 控制器读
+    //   `threshold`（data_center_controller.dart 物品列表）。
+    if (_isDefaultCategory(category.id)) {
+      setState(() {
+        _errorText = '默认分类不可删除';
+      });
+      return;
+    }
+    List<ExpiryRecord> inCategory;
+    try {
+      final list = await ref.read(expiryListProvider.future);
+      if (list.failed) throw StateError(list.error ?? '读取失败');
+      inCategory = list.value!.records
+          .where((ExpiryRecord record) => record.categoryId == category.id)
+          .toList();
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '物品数据读不出来，暂不能删这个分类。';
+      });
+      return;
+    }
+    if (!mounted) return;
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text('删除「${category.name}」？'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('将删除分类「${category.name}」。'),
+              const SizedBox(height: AppSpacing.sp1),
+              Text(
+                inCategory.isEmpty
+                    ? '分类下当前没有物品。'
+                    : '分类下的 ${inCategory.length} 件物品会保留，归类改为「未分类」。',
+              ),
+              const SizedBox(height: AppSpacing.sp1),
+              const Text('此操作不可撤销。'),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('text-sub'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              key: const Key('dc-category-delete-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('danger-deep'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('删除这个分类'),
+            ),
+          ],
+        );
+      },
+    );
+    if (allowed != true) return;
+    try {
+      final repo = ref.read(expiryRepositoryProvider);
+      // ① 先置空该分类下所有物品（含已处理 / 先别提醒；逐条走既有 update，
+      //   分类变更不动到期组 → 不触发提醒撤位）。逐条 update 非事务：中途失败
+      //   会留「部分已置空 + 分类还在」的中间态（数据仍一致：无悬空物品、分类
+      //   未删，重试自愈）；失败即中止，错误文案原样透传。
+      for (final record in inCategory) {
+        await repo.update(record.copyWith(categoryId: '', categoryName: '未分类'));
+      }
+      // ② 再删分类（清物不净 → 既有校验拒绝，文案原样透传）。
+      final removed = await repo.removeCategory(category.id);
+      if (!mounted) return;
+      setState(() {
+        _errorText = removed ? null : '这个分类没能删掉。';
+      });
+    } on ToolWriteException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorText = error.reason;
+      });
+    } on ToolReadException {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '数据读不出来，这次没有改动任何数据。';
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '这个分类没能删掉，可以再试一次。';
+      });
+    }
+  }
+
+  /// 分类是否默认（`def == true`；**只读标记**，不复制仓储的删除判据）。
+  bool _isDefaultCategory(String id) {
+    final categories = getDB()?['categories'];
+    if (categories is! List) return false;
+    for (final raw in categories) {
+      if (raw is Map && raw['id'] == id) return raw['def'] == true;
+    }
+    return false;
+  }
+}
+
+/// 新增 / 改名的输入弹层（校验只在仓储一份：空输入禁用确认，
+/// 长度 / 重名由仓储抛错、就地显示，弹层不关、输入保留）。
+///
+/// ⚠️ 控制器由**本 State 持有**（dispose 走 State 生命周期，路由退场动画
+///   结束后才真正卸载）——不能在 `showDialog` 返回后立即 dispose：此时
+///   退场动画还在跑，TextField / ValueListenableBuilder 仍引用控制器
+///   （组件测试实测「used after being disposed」）。
+class _CategoryNameDialog extends StatefulWidget {
+  const _CategoryNameDialog({
+    required this.title,
+    required this.initial,
+    required this.helper,
+    required this.confirmLabel,
+    required this.action,
+  });
+
+  final String title;
+  final String initial;
+  final String helper;
+  final String confirmLabel;
+  final Future<Object> Function(String name) action;
+
+  @override
+  State<_CategoryNameDialog> createState() => _CategoryNameDialogState();
+}
+
+class _CategoryNameDialogState extends State<_CategoryNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  bool _busy = false;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// 提交（仓储是唯一校验源；失败就地显示，弹层不关、输入保留）。
+  Future<void> _submit() async {
+    if (_busy) return;
+    final name = _controller.text.trim();
+    if (name.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _errorText = null;
+    });
+    try {
+      await widget.action(name);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on ToolWriteException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _errorText = error.reason;
+      });
+    } on ToolReadException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _errorText = error.reason;
+      });
+    } on Object {
+      // 非 Tool* 异常（存储层意外等）也如实就地显示并解除忙态（与 `_delete`
+      // 的兜底同构）——否则「正在保存…」禁用态会卡死，只能点取消恢复。
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _errorText = '没能保存，请再试一次。';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          TextField(
+            key: const Key('dc-category-name-input'),
+            controller: _controller,
+            style: TextStyle(
+              fontSize: AppFontScale.body.size,
+              color: tokens.color('text'),
+            ),
+            decoration: InputDecoration(
+              hintText: '分类名',
+              helperText: widget.helper.isEmpty ? null : widget.helper,
+              isDense: true,
+              filled: true,
+              fillColor: tokens.color('surface'),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sp3,
+                vertical: AppSpacing.sp3,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                borderSide: BorderSide(color: tokens.color('line-2')),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                borderSide: BorderSide(color: tokens.color('primary-deep')),
+              ),
+            ),
+          ),
+          if (_errorText != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sp2),
+            Text(
+              _errorText!,
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                color: tokens.color('danger-deep'),
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          style: TextButton.styleFrom(
+            foregroundColor: tokens.color('text-sub'),
+            minimumSize: const Size(44, 44),
+          ),
+          child: const Text('取消'),
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder:
+              (
+                BuildContext buildContext,
+                TextEditingValue value,
+                Widget? child,
+              ) => TextButton(
+                key: const Key('dc-category-save'),
+                // 空输入直接禁用（其余校验以仓储抛错为准，不复制第二套）。
+                onPressed: (value.text.trim().isEmpty || _busy)
+                    ? null
+                    : _submit,
+                style: TextButton.styleFrom(
+                  foregroundColor: tokens.color('primary-deep'),
+                  minimumSize: const Size(44, 44),
+                ),
+                child: Text(_busy ? '正在保存…' : widget.confirmLabel),
+              ),
+        ),
+      ],
+    );
   }
 }

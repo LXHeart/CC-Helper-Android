@@ -17,6 +17,8 @@
 //   M6  edit 的 revision 语义：**仅显式改 dueDate/dueTime 时 +1**（PRO-AC-42）；
 //       complete 生成的下一期 = 新 task、revision 1（PRO-AC-28/57）；
 //   M7  迁移后的任务参与 Planner：reminder=null → none；配置后按当前时间重算。
+//   S11-2 AD-035 下一期继承截止时刻：spawn 同推 dueTime（有时刻父代 → 日期
+//       按重复规则推进且时刻保留；仅日期 / v2 显式 null / 脏时刻父代 → 不添键）。
 // ============================================================================
 
 import 'dart:convert';
@@ -354,6 +356,125 @@ void main() {
         reason: '**不继承本期单条覆盖**（§15.2 候选：下一条按届时全局默认派生，由命令层落）；**不继承账**',
       );
       expect(migrated['id'] != 't1', isTrue);
+    });
+  });
+
+  group('S11-2 · AD-035 下一期继承截止时刻（spawn 同推 dueTime）', () {
+    test('有时刻父代（daily）→ 下一期 = 日期 +1 天且时刻原样保留', () {
+      final parent = <String, dynamic>{
+        ..._v1Task('t1', due: '2030-06-20'),
+        'repeat': 'daily',
+        'dueTime': '19:15',
+        'reminder': <String, dynamic>{
+          'mode': 'offset',
+          'offset': '10m',
+          'sound': 'inherit',
+        },
+      };
+      final r = todoCompleteTask(
+        <TodoTask>[parent],
+        't1',
+        '2030-06-20', // today
+        '2030-06-20T11:00:00.000Z',
+      );
+      expect(r['ok'], isTrue);
+      final child = r['generated']! as Map<String, dynamic>;
+      expect(child['dueISO'], '2030-06-21', reason: 'daily 下一期 = +1 天（既有口径）');
+      expect(child['dueTime'], '19:15', reason: 'AD-035：时刻原样保留（不再漂移）');
+      // ⚠️ core spawn 只补 `dueTime` 键（「在场才携带」）→ 不把 v1 输出撑成
+      //   四字段齐全（reminder 继承归命令层 AD-031，core 不复制）。
+      expect(
+        child.containsKey('reminder'),
+        isFalse,
+        reason: 'core 不复制 reminder（AD-031 分层）',
+      );
+      // 经迁移归一（命令层落库点同款）→ 四字段齐全、时刻不丢、新 revision、无账。
+      final migrated = todoMigrateTaskToV2(child)!;
+      expect(migrated['dueTime'], '19:15');
+      expect(migrated['reminder'], isNull, reason: 'core 层不继承（命令层补齐，AD-031）');
+      expect(
+        migrated['deadlineRevision'],
+        1,
+        reason: '下一期 = 新 revision（PRO-AC-28）',
+      );
+      expect(migrated['ledger'], isNull);
+    });
+
+    test('有时刻父代（weekly）→ 下一期 = +7 天且保留时刻（日期仍按重复规则推进）', () {
+      final parent = <String, dynamic>{
+        ..._v1Task('t1', due: '2030-01-05'),
+        'repeat': 'weekly',
+        'dueTime': '07:30',
+      };
+      final r = todoCompleteTask(
+        <TodoTask>[parent],
+        't1',
+        '2030-01-06', // today（到期日已过一天）
+        '2030-01-06T09:00:00.000Z',
+      );
+      final child = r['generated']! as Map<String, dynamic>;
+      expect(child['dueISO'], '2030-01-12', reason: 'weekly 顺延 7 天、日号不漂移');
+      expect(child['dueTime'], '07:30', reason: '时刻保留 —— 消除 19:15→23:49 类漂移');
+    });
+
+    test('存量 v1 仅日期父代 → 下一期键集**逐键不变**（spawn 行为回归钉住）', () {
+      final parent = _v1Task('t1', due: '2030-06-20');
+      parent['repeat'] = 'daily';
+      parent['doneAt'] = null; // 与 `todoMakeTask` 输出同形（否则键集比较无意义）
+      final r = todoCompleteTask(
+        <TodoTask>[Map<String, dynamic>.of(parent)],
+        't1',
+        '2030-06-20',
+        '2030-06-20T11:00:00.000Z',
+      );
+      final child = r['generated']! as Map<String, dynamic>;
+      // ⚠️ v1 输出逐键一致（金样本 `keys` 断言同口径）：**不添加任何 v2 键**。
+      expect(
+        child.keys.toSet(),
+        parent.keys.toSet(),
+        reason: '仅日期父代 → 下一期维持仅日期、不添 dueTime 键（存量 spawn 不变）',
+      );
+      expect(child['dueISO'], '2030-06-21');
+      expect(child['repeat'], 'daily');
+    });
+
+    test('v2 显式 dueTime=null（迁移存量形态）与脏时刻 → 下一期均不添键（不猜）', () {
+      final nullTime = <String, dynamic>{
+        ..._v1Task('t1', due: '2030-06-20'),
+        'repeat': 'daily',
+        'dueTime': null,
+        'reminder': null,
+        'deadlineRevision': 1,
+        'ledger': null,
+      };
+      final dirty = <String, dynamic>{
+        ..._v1Task('t2', due: '2030-06-20'),
+        'repeat': 'daily',
+        'dueTime': '25:99', // 非法 → 归一 null（脏数据收敛）
+      };
+      final r = todoCompleteTask(
+        <TodoTask>[nullTime, dirty],
+        't1',
+        '2030-06-20',
+        '2030-06-20T11:00:00.000Z',
+      );
+      expect(r['ok'], isTrue);
+      final child1 = r['generated']! as Map<String, dynamic>;
+      expect(
+        child1.containsKey('dueTime'),
+        isFalse,
+        reason: 'dueTime=null → 不添键',
+      );
+      expect(child1['dueISO'], '2030-06-21');
+
+      final r2 = todoCompleteTask(
+        <TodoTask>[dirty],
+        't2',
+        '2030-06-20',
+        '2030-06-20T11:00:00.000Z',
+      );
+      final child2 = r2['generated']! as Map<String, dynamic>;
+      expect(child2.containsKey('dueTime'), isFalse, reason: '非法时刻不猜、不继承');
     });
   });
 

@@ -245,7 +245,19 @@ Map<String, GoldenRunner> todoRunners() {
 
   map['undoActive'] = (input) {
     final m = _map(input);
-    return <String, dynamic>{'active': todoUndoActive(m['state'], m['now'])};
+    // ⚠️ **AD-034 有意修订映射**（fixture 不动，手法同 AD-018 版本字段的
+    //   路由层豁免）：JS 权威仍按 5000ms 判窗，Dart 侧 `todoUndoMs` 已改
+    //   15000ms。把用例的流逝时长 ×3 后进 Dart 判定——边界形态逐值保留
+    //   （窗内 → true、恰窗整 → false；#95 3000→9000、#96 4999→14997、
+    //   #97 5000→15000）。
+    final state = m['state'];
+    final now = m['now'];
+    if (state is Map && state['ts'] is num && now is num) {
+      final ts = (state['ts']! as num).toInt();
+      final scaled = ts + ((now.toInt() - ts) * 3);
+      return <String, dynamic>{'active': todoUndoActive(state, scaled)};
+    }
+    return <String, dynamic>{'active': todoUndoActive(state, now)};
   };
 
   map['repeatLabelKey'] = (input) {

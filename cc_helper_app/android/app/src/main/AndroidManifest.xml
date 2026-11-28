@@ -36,6 +36,11 @@
          ⚠️ 本条**不在** §1.2 权限表内，但为功能必需项（§1.2 表列的是「需用户授权的敏感权限」）。
             调试包由 Flutter 工具自动注入，此处显式声明以保证 release 包同样可用。 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 批 11 S11-4 · 系统闹钟拉起（AD-036）：
+         经标准 AlarmClock.ACTION_SET_ALARM 拉起系统时钟「新建闹钟」界面并预填，
+         用户在系统 UI 确认保存才生效（不用 SKIP_UI 静默建）。
+         SET_ALARM 是普通权限（normal，安装即授、无需运行时请求）。 -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <application
         android:label="CC Helper"
@@ -223,6 +228,13 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- 批 11 S11-4 · 系统闹钟拉起（AD-036）：Android 11+ 包可见性声明 ——
+             startActivity(AlarmClock.ACTION_SET_ALARM) 前/后查询能处理该 intent
+             的系统时钟包需要本声明（缺失不影响 startActivity 本身，但会影响
+             resolveActivity 类查询；声明后两类都可用）。 -->
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM"/>
         </intent>
     </queries>
 </manifest>

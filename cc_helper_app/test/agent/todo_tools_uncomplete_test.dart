@@ -1,11 +1,12 @@
 // ============================================================================
 // test/agent/todo_tools_uncomplete_test.dart —— todo.uncomplete 工具级回归
 // ----------------------------------------------------------------------------
-// 【覆盖】（C02-1 + B08-3 · AD-032）
+// 【覆盖】（C02-1 + B08-3 · AD-032 立规、AD-034 修订数值 5s→15s）
 //   · 工具注册：todo.uncomplete 在默认工具面（聊天「撤销完成」入口的契约 id，
 //     payload {id}）；
 //   · 窗口内调用 → 成功卡「已取消完成」；只回退本条，已生成的下一期不动；
-//   · 超 5 秒硬窗口 → 失败卡「已超时，可在数据中心编辑这条待办。」
+//   · 撤销窗边界（AD-034）：14.9s 可撤 / 恰 15s 拒 / 16s 拒；
+//   · 超窗 → 失败卡「已超时，可在数据中心编辑这条待办。」
 //     （S10-5 聊天侧置灰提示同口径）；
 //   · 未完成 → 如实 cancelled；
 //   · B04-1 文案如实：todoReminderLabel(null) = 「不提醒」；
@@ -44,8 +45,9 @@ void main() {
   /// 钉住时钟并**逐测试还原**（`addTearDown`，不受全局 tearDown 顺序影响）。
   ///
   /// ⚠️ 窗口用例一律走本方法注入固定时刻，**不依赖真实时钟**：`doneAt` 经
-  ///   `todoToTimestamp`（ISO 串）往返，贴 4999ms 这类边界会因任何一次
-  ///   秒/毫秒截断翻成超窗 → 正例取 1000ms 留足余量，负例才用 ≥5000ms。
+  ///   `todoToTimestamp`（ISO 串）往返（毫秒精度），本文件基准 `_t0` 恰在整秒
+  ///   → 注入时刻按毫秒整取值即可精确贴边（14.9s / 恰 15s / 16s）；正例另取
+  ///   1000ms 留足余量。
   void pinClock(DateTime at) {
     coreNow = () => at;
     addTearDown(() {
@@ -125,7 +127,7 @@ void main() {
     expect(
       result.status,
       ToolStatus.ok,
-      reason: '窗口内（1000ms < 5000ms）应成功；失败即窗口判定/时钟源问题',
+      reason: '窗口内（1000ms < 15000ms）应成功；失败即窗口判定/时钟源问题',
     );
     expect(result.card.summary, contains('已取消完成'));
 
@@ -141,7 +143,7 @@ void main() {
     expect(others.single.completedAt, isNull);
   });
 
-  test('超 5 秒硬窗口：失败卡给明确文案「已超时，可在数据中心编辑这条待办。」', () async {
+  test('撤销窗边界 ①（AD-034）：14.9s（14900ms < 15000ms）→ 可撤', () async {
     final (executor, services, todoRepo) = await rig();
     await executor.execute(
       invoke('todo.add', <String, Object>{
@@ -153,8 +155,52 @@ void main() {
     await executor.execute(
       invoke('todo.complete', <String, Object>{'id': target.id}, services),
     );
-    // 恰 5 秒整 = 已超窗（0 ≤ elapsed < 5000ms；负例贴边界正是要钉的语义）。
-    pinClock(_t0().add(const Duration(seconds: 5)));
+    // ⚠️ 完成时刻钉回 `_t0`（`doneAt` 由 coreNow 写入），撤销注入 +14900ms 贴边。
+    pinClock(_t0().add(const Duration(milliseconds: 14900)));
+    final result = await executor.execute(
+      invoke('todo.uncomplete', <String, Object>{'id': target.id}, services),
+    );
+    expect(result.status, ToolStatus.ok, reason: '14900ms < 15000ms → 可撤');
+    final reverted = await todoRepo.find(target.id);
+    expect(reverted?.completedAt, isNull, reason: '窗内撤销：回到未完成');
+  });
+
+  test('撤销窗边界 ②（AD-034）：恰 15 秒整 = 超窗拒绝，失败卡给明确文案', () async {
+    final (executor, services, todoRepo) = await rig();
+    await executor.execute(
+      invoke('todo.add', <String, Object>{
+        'title': '交报告',
+        'dueDate': '2030-06-20',
+      }, services),
+    );
+    final target = (await todoRepo.list()).single;
+    await executor.execute(
+      invoke('todo.complete', <String, Object>{'id': target.id}, services),
+    );
+    // 恰 15 秒整（0 ≤ elapsed < 15000ms；负例贴边界正是要钉的语义）。
+    pinClock(_t0().add(const Duration(seconds: 15)));
+    final result = await executor.execute(
+      invoke('todo.uncomplete', <String, Object>{'id': target.id}, services),
+    );
+    expect(result.status, ToolStatus.failed);
+    expect(result.card.failureReason, '已超时，可在数据中心编辑这条待办。');
+    final still = await todoRepo.find(target.id);
+    expect(still?.completedAt, isNotNull, reason: '超窗拒绝：完成态不动');
+  });
+
+  test('撤销窗边界 ③（AD-034）：16s → 同样拒', () async {
+    final (executor, services, todoRepo) = await rig();
+    await executor.execute(
+      invoke('todo.add', <String, Object>{
+        'title': '交报告',
+        'dueDate': '2030-06-20',
+      }, services),
+    );
+    final target = (await todoRepo.list()).single;
+    await executor.execute(
+      invoke('todo.complete', <String, Object>{'id': target.id}, services),
+    );
+    pinClock(_t0().add(const Duration(seconds: 16)));
     final result = await executor.execute(
       invoke('todo.uncomplete', <String, Object>{'id': target.id}, services),
     );

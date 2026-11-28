@@ -17,7 +17,9 @@
 //   · 日期加减**按 UTC 日历算**（不受夏令时影响）；**今天以设备本地日期为准**；
 //   · **重复规则必须有到期日**才生效（否则清空）；
 //   · 重复的下一条**每次都从原到期日重算**（日号不漂移）；
-//   · 撤销窗口 **5 秒**（`TODO_UNDO_MS`）；已完成只留 **最近 7 天**。
+//   · 撤销窗口 **15 秒**（`TODO_UNDO_MS`；AD-034 修订 AD-032 的 5 秒——
+//     真机实测聊天路径多轮工具调用物理耗时 9~20s，5s 窗下撤销卡出现即超时）；
+//     已完成只留 **最近 7 天**。
 // ============================================================================
 
 /// 一条待办条目。
@@ -65,7 +67,12 @@ const int todoNoteMax = 200;
 const int todoDoneKeepDays = 7;
 
 /// 撤销窗口（毫秒）。
-const int todoUndoMs = 5000;
+///
+/// ⚠️ **AD-034 修订 AD-032**：5000 → **15000**（三入口同口径：数据中心 /
+/// 通知 / 聊天）。超窗拒绝、只回退本条、不动已生成下一期的语义不变；
+/// 超窗文案不变。JS 权威金样本仍按 5000 判（fixture 不动，路由层做有意
+/// 修订映射并留档，手法同 AD-014 豁免）。
+const int todoUndoMs = 15000;
 
 /// 待办信封结构版本（`{version, tasks, updatedAt}`）。
 ///
@@ -876,6 +883,16 @@ TodoTask? todoSpawnRepeatTask(Object? task, Object? todayIso, [Object? now]) {
     'now': now,
   });
   next['source'] = todoSourceRepeat;
+  // ⚠️ **AD-035 下一期同推截止时刻**：父代带合法 `dueTime` → 下一期**原样
+  //   保留**（时刻不再漂移）。日期仍由 [todoNextDue] 按重复规则从原到期日
+  //   推进——daily 即 +1 天、weekly/monthly 照旧 +7 天 / 顺月，**日号不漂移**
+  //   的既有口径不动；本处只补时刻。父代仅日期（`dueTime` 缺失 / 非法归一
+  //   为 null，含 v1 迁移存量与 v2 显式 null）→ 下一期维持仅日期、**不添加
+  //   键**（输出保持 v1 形状，金样本 `keys` 断言与存量 spawn 行为不受扰动）。
+  //   ⚠️ reminder 继承（AD-031）归命令层落库点（`TodoCommands.complete`），
+  //     这里**不复制** reminder；下一期 = 新 task、revision 1、无账不变。
+  final dueTime = todoNormalizeDueTime(task['dueTime']);
+  if (dueTime != null) next['dueTime'] = dueTime;
   return next;
 }
 
@@ -907,7 +924,10 @@ Map<String, dynamic> todoCompleteTask(
   };
 }
 
-/// 撤销完成（**5 秒窗口内**；自动生成的下一条一并撤销）。
+/// 撤销完成（**15 秒窗口内**，AD-034 修订 AD-032 的 5 秒；自动生成的下一条一并撤销）。
+///
+/// ⚠️ 本体不带窗口判定（金样本钉住语义）；硬窗口在命令层
+///   `TodoCommands.uncomplete` 强制（`todoUndoMs`）。
 Map<String, dynamic> todoUndoComplete(
   Object? tasks,
   String taskId, [
@@ -948,7 +968,7 @@ Map<String, dynamic> todoUncompleteTask(Object? tasks, String taskId) {
 List<TodoTask> todoClearDone(Object? tasks) =>
     todoUsableTasks(tasks).where((TodoTask t) => t['done'] != true).toList();
 
-/// 撤销条是否还有效（**5 秒窗口**）。
+/// 撤销条是否还有效（**15 秒窗口**，AD-034 修订 AD-032 的 5 秒）。
 bool todoUndoActive(Object? state, [Object? now]) {
   if (state is! Map) return false;
   final ts = state['ts'];

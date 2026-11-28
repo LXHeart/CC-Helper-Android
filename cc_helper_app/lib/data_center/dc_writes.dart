@@ -106,7 +106,7 @@ String todoReasonText(String code) {
     case 'reminder_invalid':
       return '提醒配置没被认出来，没有写入。';
     case errUndoWindowExpired:
-      // ⚠️ AD-032 / B08-3：5 秒撤销硬窗口的超窗文案（与聊天侧同口径）。
+      // ⚠️ AD-032 / B08-3：撤销硬窗口的超窗文案（15 秒，AD-034 修订；与聊天侧同口径）。
       return '已超时，可在数据中心编辑这条待办。';
     case 'todo_not_done':
       return '这条待办本来就没完成，不用取消。';
@@ -226,7 +226,7 @@ class TodoDcWrites {
   Future<CommandOutcome> complete(String taskId) => _commands.complete(taskId);
 
   /// 取消完成（**AD-032 / C02-1**：只回退本条完成状态；不动已生成的下一期、
-  /// 不增提醒额度；**5 秒硬窗口**，超窗拒绝 `undo_window_expired`）。
+  /// 不增提醒额度；**15 秒硬窗口**（AD-034），超窗拒绝 `undo_window_expired`）。
   ///
   /// ⚠️ 详情页「取消完成」按钮经 module_detail_page 调本通道（改线已落，
   ///   文案与行为一致）；超窗失败文案与聊天侧 `todo.uncomplete` 同口径。

@@ -14,8 +14,9 @@
 //   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
 //   notes   5 项（add/append/query/update/delete）
 //   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
+//   alarm   1 项（批 11 S11-4 · AD-036：set —— 拉起系统时钟新建闹钟界面）
 //   ────────────────────────────────
-//   合计 **49 项**（37 + 12；工程设计 §2.6 工具注册表面）
+//   合计 **51 项**（37 + 12 + todo.uncomplete + alarm.set；工程设计 §2.6 注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
@@ -30,6 +31,7 @@
 // ============================================================================
 
 import '../tool_registry.dart';
+import 'alarm_tools.dart';
 import 'expiry_tools.dart';
 import 'habit_tools.dart';
 import 'kit_tools.dart';
@@ -48,6 +50,8 @@ ToolRegistry buildDefaultToolRegistry() {
     ...const KitTools().specs(),
     ...const NotesTools().specs(),
     ...const HabitTools().specs(),
+    // 批 11 S11-4 · AD-036：系统闹钟拉起（拉起系统时钟界面预填，不落库）。
+    ...const AlarmTools().specs(),
   ];
   return InMemoryToolRegistry(specs);
 }

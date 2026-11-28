@@ -309,7 +309,7 @@ ReminderPlanPreview buildReminderPreview({
     notes.add('这条提醒曾被记为过点：只有改截止 / 时刻或提醒方式才会重新计算。');
   }
   if (config != null && config.mode == 'atDeadline') {
-    notes.add('截止时模式只在截止那一分钟内尝试（[截止, 截止+1 分钟)），系统可能错过。');
+    notes.add('截止时模式只在截止后三分钟内尝试（[截止, 截止+3 分钟)），系统可能错过。');
   } else if (config != null && config.mode == 'default') {
     if (task.dueTime == null) {
       notes.add('按产品默认：仅日期任务在 D−1 07:00 提醒。');

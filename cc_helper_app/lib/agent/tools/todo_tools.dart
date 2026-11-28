@@ -914,7 +914,7 @@ class TodoCompleteTool extends _TodoTool {
 /// `todo.undo` —— 撤销完成（**AD-032 修订**：与 `todo.uncomplete` 同语义）。
 ///
 /// ⚠️ **批 10 审查修正（REVIEW-CORRECT P2）**：旧实现走 `TodoRepository.undo`
-///   → `todoUndoComplete`，会**删掉已生成的下一期**且**全链无 5 秒窗口校验**；
+///   → `todoUndoComplete`，会**删掉已生成的下一期**且**全链无撤销窗口校验**；
 ///   Chat/DC 两入口虽已改线，但本工具仍在 LLM 工具面，模型可直接调用绕过
 ///   AD-032。现改为与 `todo.uncomplete` 同一命令（窗口校验 + 只回退本条）。
 ///   保留该 tool id 仅为兼容既有调用与注册面，行为不再是「整体回滚」。
@@ -923,7 +923,7 @@ class TodoUndoTool extends _TodoTool {
   const TodoUndoTool()
     : super(
         id: 'todo.undo',
-        description: '撤销一次「完成」，只回退这一条（不动已生成的下一期；完成 5 秒内可撤）。',
+        description: '撤销一次「完成」，只回退这一条（不动已生成的下一期；完成 15 秒内可撤，AD-034）。',
         jsonSchema: _schema,
         isWrite: true,
       );
@@ -1014,12 +1014,12 @@ class TodoUndoTool extends _TodoTool {
   }
 }
 
-/// `todo.uncomplete` —— 取消完成（**AD-032 / C02-1**：只回退本条 + 5 秒硬窗口）。
+/// `todo.uncomplete` —— 取消完成（**AD-032 / C02-1**：只回退本条 + 15 秒硬窗口（AD-034 修订 AD-032））。
 ///
 /// ⚠️ 与 `todo.undo`（整体回滚，含已生成的下一条）分工：本工具**不动已生成
 ///   的下一期、不增提醒额度**；聊天「撤销完成」入口按同契约接线
 ///   （工具 id `todo.uncomplete`，payload `{id}`，超窗失败文案见下）。
-/// ⚠️ 5 秒窗口在命令层强制（`TodoCommands.uncomplete`）；本工具只如实转述。
+/// ⚠️ 15 秒窗口在命令层强制（AD-034）（`TodoCommands.uncomplete`）；本工具只如实转述。
 class TodoUncompleteTool extends _TodoTool {
   /// 构造工具。
   const TodoUncompleteTool()
@@ -1027,7 +1027,7 @@ class TodoUncompleteTool extends _TodoTool {
         id: 'todo.uncomplete',
         description:
             '取消完成一条待办：只把这一条改回未完成，不动自动生成的下一条。'
-            '完成后的 5 秒内才能取消；超时了就直接说要改哪里。',
+            '完成后的 15 秒内才能取消；超时了就直接说要改哪里。',
         jsonSchema: _schema,
         isWrite: true,
       );

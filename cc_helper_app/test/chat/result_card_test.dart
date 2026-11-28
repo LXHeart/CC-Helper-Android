@@ -484,7 +484,11 @@ void main() {
     // 置灰钮不可点：点击不触发回调。
     await tester.tap(find.byKey(const Key('card-action-undo')));
     await tester.pumpAndSettle();
-    expect(actions, isEmpty, reason: '超窗后撤销不可点（5 秒硬窗口 · AD-032）');
+    expect(
+      actions,
+      isEmpty,
+      reason: '超窗后撤销不可点（15 秒硬窗口 · AD-032 引入 / AD-034 放宽）',
+    );
 
     // 置灰有伴随提示（不只靠颜色表意，§7.5；文案与 S10-2 契约定稿对齐）。
     expect(find.text('已超时，可在数据中心编辑这条待办。'), findsOneWidget);

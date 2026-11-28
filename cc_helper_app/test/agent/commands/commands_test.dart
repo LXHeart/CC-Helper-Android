@@ -818,97 +818,142 @@ void main() {
         reason: 'AD-031：null 继承 null（不按新任务默认另配）',
       );
     });
-  });
 
-  group('B4 取消完成（C02-1 + B08-3 · AD-032：只回退本条 + 5 秒硬窗口）', () {
-    Future<(TodoCommands, String, String?)> weeklyDone(
-      FakeRawStore store,
-    ) async {
+    test('AD-035 协同：父代带时刻 → 下一期同推时刻（reminder 继承 AD-031 不变）', () async {
+      final store = FakeRawStore();
       final commands = _todoCommands(TodoStore(rawStore: store));
       final created = await commands.add(
-        title: '跑步',
+        title: '浇花',
         dueISO: '2030-06-20',
-        repeat: 'weekly',
+        dueTime: '19:15',
+        repeat: 'daily',
+        reminder: <String, dynamic>{
+          'mode': 'offset',
+          'offset': '10m',
+          'sound': 'inherit',
+        },
       );
       final id =
           ((created.data! as Map<String, dynamic>)['task']
                   as Map<String, dynamic>)['id']!
               as String;
       final done = await commands.complete(id);
+      expect(done.ok, isTrue);
       final generatedId =
           (done.data! as Map<String, dynamic>)['generatedId'] as String?;
-      return (commands, id, generatedId);
-    }
-
-    test('窗口内取消：本条回未完成；下一期原样保留（不动、不删）', () async {
-      final (commands, id, generatedId) = await weeklyDone(FakeRawStore());
-      final r = await commands.uncomplete(
-        id,
-        clock: () => _fixedNow().add(const Duration(milliseconds: 4999)),
-      );
-      expect(r.ok, isTrue);
       final state = await commands.store.loadState();
-      expect(state.tasks.firstWhere((t) => t['id'] == id)['done'], isFalse);
-      expect(state.tasks.firstWhere((t) => t['id'] == id)['doneAt'], isNull);
+      final child = state.tasks.firstWhere((t) => t['id'] == generatedId);
       expect(
-        state.tasks.where((t) => t['id'] == generatedId).length,
+        child['dueISO'],
+        '2030-06-21',
+        reason: 'daily 下一期 = 日期 +1 天（`todoNextDue` 既有口径不动）',
+      );
+      expect(child['dueTime'], '19:15', reason: 'AD-035：时刻原样保留（不再漂移数小时）');
+      expect(child['reminder'], <String, dynamic>{
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'inherit',
+      }, reason: 'AD-031：reminder 继承不受 AD-035 影响（分层协同）');
+      expect(
+        child['deadlineRevision'],
         1,
-        reason: '只回退本条：已生成的下一期不动（C02-1）',
+        reason: '下一期 = 新 task、新 revision（PRO-AC-28）',
       );
-    });
-
-    test('恰 5 秒整 = 超窗拒绝；超窗后下一期与本条完成态都不动', () async {
-      final (commands, id, generatedId) = await weeklyDone(FakeRawStore());
-      final r = await commands.uncomplete(
-        id,
-        clock: () => _fixedNow().add(const Duration(seconds: 5)),
-      );
-      expect(r.ok, isFalse);
-      expect(
-        r.reason,
-        errUndoWindowExpired,
-        reason: '0 ≤ elapsed < 5000ms（AD-032 硬窗口）',
-      );
-      final state = await commands.store.loadState();
-      expect(state.tasks.firstWhere((t) => t['id'] == id)['done'], isTrue);
-      expect(state.tasks.where((t) => t['id'] == generatedId).length, 1);
-    });
-
-    test('缺 doneAt 的历史完成条 → 拒绝（无法证明窗口，不猜）', () async {
-      final store = FakeRawStore();
-      final commands = _todoCommands(TodoStore(rawStore: store));
-      await commands.store.mutate((List<TodoTask> tasks) {
-        final task = todoMakeTaskV2(<String, dynamic>{
-          'id': 't-legacy',
-          'title': '旧完成条',
-          'source': todoSourceManual,
-          'createdAt': 0,
-          'dueISO': '2030-06-20',
-          'now': DateTime.now(),
-        });
-        task['done'] = true;
-        task['doneAt'] = null;
-        return <TodoTask>[...tasks, task];
-      });
-      final r = await commands.uncomplete('t-legacy');
-      expect(r.ok, isFalse);
-      expect(r.reason, errUndoWindowExpired);
-    });
-
-    test('未完成 → todo_not_done；不存在 → not_found', () async {
-      final store = FakeRawStore();
-      final commands = _todoCommands(TodoStore(rawStore: store));
-      final created = await commands.add(title: '买菜');
-      final id =
-          ((created.data! as Map<String, dynamic>)['task']
-                  as Map<String, dynamic>)['id']!
-              as String;
-      final notDone = await commands.uncomplete(id);
-      expect(notDone.ok, isFalse);
-      expect(notDone.reason, 'todo_not_done');
-      final gone = await commands.uncomplete('t-ghost');
-      expect(gone.ok, isFalse);
-      expect(gone.reason, CommandOutcome.reasonNotFound);
     });
   });
+
+  group(
+    'B4 取消完成（C02-1 + B08-3 · AD-032 立规、AD-034 修订 5s→15s：只回退本条 + 15 秒硬窗口）',
+    () {
+      Future<(TodoCommands, String, String?)> weeklyDone(
+        FakeRawStore store,
+      ) async {
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final created = await commands.add(
+          title: '跑步',
+          dueISO: '2030-06-20',
+          repeat: 'weekly',
+        );
+        final id =
+            ((created.data! as Map<String, dynamic>)['task']
+                    as Map<String, dynamic>)['id']!
+                as String;
+        final done = await commands.complete(id);
+        final generatedId =
+            (done.data! as Map<String, dynamic>)['generatedId'] as String?;
+        return (commands, id, generatedId);
+      }
+
+      test('窗口内取消：本条回未完成；下一期原样保留（不动、不删）', () async {
+        final (commands, id, generatedId) = await weeklyDone(FakeRawStore());
+        final r = await commands.uncomplete(
+          id,
+          clock: () => _fixedNow().add(const Duration(milliseconds: 4999)),
+        );
+        expect(r.ok, isTrue);
+        final state = await commands.store.loadState();
+        expect(state.tasks.firstWhere((t) => t['id'] == id)['done'], isFalse);
+        expect(state.tasks.firstWhere((t) => t['id'] == id)['doneAt'], isNull);
+        expect(
+          state.tasks.where((t) => t['id'] == generatedId).length,
+          1,
+          reason: '只回退本条：已生成的下一期不动（C02-1）',
+        );
+      });
+
+      test('恰 15 秒整 = 超窗拒绝（AD-034 修订）；超窗后下一期与本条完成态都不动', () async {
+        final (commands, id, generatedId) = await weeklyDone(FakeRawStore());
+        final r = await commands.uncomplete(
+          id,
+          clock: () => _fixedNow().add(const Duration(seconds: 15)),
+        );
+        expect(r.ok, isFalse);
+        expect(
+          r.reason,
+          errUndoWindowExpired,
+          reason: '0 ≤ elapsed < 15000ms（AD-034 硬窗口，恰窗整 = 已超窗）',
+        );
+        final state = await commands.store.loadState();
+        expect(state.tasks.firstWhere((t) => t['id'] == id)['done'], isTrue);
+        expect(state.tasks.where((t) => t['id'] == generatedId).length, 1);
+      });
+
+      test('缺 doneAt 的历史完成条 → 拒绝（无法证明窗口，不猜）', () async {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        await commands.store.mutate((List<TodoTask> tasks) {
+          final task = todoMakeTaskV2(<String, dynamic>{
+            'id': 't-legacy',
+            'title': '旧完成条',
+            'source': todoSourceManual,
+            'createdAt': 0,
+            'dueISO': '2030-06-20',
+            'now': DateTime.now(),
+          });
+          task['done'] = true;
+          task['doneAt'] = null;
+          return <TodoTask>[...tasks, task];
+        });
+        final r = await commands.uncomplete('t-legacy');
+        expect(r.ok, isFalse);
+        expect(r.reason, errUndoWindowExpired);
+      });
+
+      test('未完成 → todo_not_done；不存在 → not_found', () async {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final created = await commands.add(title: '买菜');
+        final id =
+            ((created.data! as Map<String, dynamic>)['task']
+                    as Map<String, dynamic>)['id']!
+                as String;
+        final notDone = await commands.uncomplete(id);
+        expect(notDone.ok, isFalse);
+        expect(notDone.reason, 'todo_not_done');
+        final gone = await commands.uncomplete('t-ghost');
+        expect(gone.ok, isFalse);
+        expect(gone.reason, CommandOutcome.reasonNotFound);
+      });
+    },
+  );
 }

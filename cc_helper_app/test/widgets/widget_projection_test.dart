@@ -1012,6 +1012,137 @@ void main() {
       expect(WidgetLaunchTarget.tryParse('unknown')?.module, isNull);
     });
   });
+
+  // =========================================================================
+  // B7 月份键同源与边界（批 11 S11-6 · AD-038① 复现尝试：受控时钟）
+  // -------------------------------------------------------------------------
+  // 【目击疑点】2026-11-28 真机桌面「本月支出」卡显示「¥126.15 / 2025-11」，
+  //   而页脚「更新于 2026/11/28 18:20」正确（仅目击一次，截图未留档）。
+  // 【审查结论】Dart 侧月份推导只有一处（reader `_monthKeyOf`）：
+  //   `'${now.year}-${pad2(now.month)}'`，取**设备本地** DateTime 字段，
+  //   无 UTC/本地混用、无 off-by-one；标签（原生按 `ledger.monthKey` 原文
+  //   渲染）与金额（同一 monthKey `startsWith` 过滤后整数分累加）**同一
+  //   字符串同源**——「数值是 11 月的、标签是 12 月的」这类错位在结构上
+  //   不可能（除非整键一起错，则页脚也会同错）。
+  // 【本组断言】用受控时钟把事发时刻与全部月/年边界钉死：任一处推导回归
+  //   （跨年回退、月份补零丢失、窗口与标签脱钩）都会在此红。
+  // =========================================================================
+  group('B7 月份键同源与边界（S11-6 · AD-038①）', () {
+    /// 种一份记账库 → 按注入时钟跑**完整 reader 链路**（monthKey 推导点）。
+    Future<(String, String, int)> readLedgerAt(
+      DateTime now,
+      List<Map<String, dynamic>> entries,
+    ) async {
+      final store = FakeRawStore();
+      store.seed(StorageKeys2.main, jsonEncode(_mainEnvelope(ledger: entries)));
+      final session = await _newLoadedSession(store);
+      final p = WidgetProjection.tryDecode(
+        await WidgetProjectionReader(session: session).readJson(now: now),
+      )!;
+      return (p.ledger.monthKey, p.monthKey, p.ledger.expenseFen);
+    }
+
+    test('事发时钟 2026-11-28 18:20 → monthKey=2026-11；标签与金额同窗同源', () async {
+      final (label, rootMonthKey, expenseFen) = await readLedgerAt(
+        DateTime(2026, 11, 28, 18, 20), // 目击时刻的页脚时刻。
+        [
+          _ledgerEntry('l1', 'expense', 5000, '2026-11-03'),
+          _ledgerEntry('l2', 'expense', 7615, '2026-11-27'),
+          _ledgerEntry('l3', 'expense', 10000, '2025-11-30'), // 去年同月：不混入。
+          _ledgerEntry('l4', 'expense', 777, '2026-12-01'), // 下月：不混入。
+          _ledgerEntry('l5', 'income', 999999, '2026-11-10'), // 收入：不混入 F-05。
+        ],
+      );
+      expect(label, '2026-11', reason: '事发时刻的月键必须是 2026-11（复现失败=代码正确）');
+      expect(rootMonthKey, '2026-11');
+      expect(rootMonthKey, label, reason: 'AD-038① 错位排除：根键/标签同一字符串');
+      expect(expenseFen, 5000 + 7615, reason: '窗口=本月 out（去年/下月/收入不混）');
+    });
+
+    test('跨年边界：2026-12-31 深夜 → 2027-01-01 零点，键与窗口同步跨年', () async {
+      final entries = [
+        _ledgerEntry('a', 'expense', 1200, '2026-12-31'),
+        _ledgerEntry('b', 'expense', 3400, '2027-01-01'),
+      ];
+      final (lastLabel, _, lastFen) = await readLedgerAt(
+        DateTime(2026, 12, 31, 23, 59, 59),
+        entries,
+      );
+      expect(lastLabel, '2026-12');
+      expect(lastFen, 1200);
+
+      final (firstLabel, _, firstFen) = await readLedgerAt(
+        DateTime(2027, 1, 1, 0, 0, 1),
+        entries,
+      );
+      expect(firstLabel, '2027-01', reason: '跨年不得回退/滞留去年');
+      expect(firstFen, 3400, reason: '窗口随键同步移动（数值/标签不错位）');
+    });
+
+    test('月界与格式：1 日零点 / 末日 23:59 / 闰年 02-29 / 个位月补零', () async {
+      final cases = <(DateTime, String, String)>[
+        // （注入时钟, 期望月键, 该月唯一一笔支出的日期）。
+        (DateTime(2026, 11, 1), '2026-11', '2026-11-01'), // 月初零点。
+        (DateTime(2026, 11, 30, 23, 59, 59), '2026-11', '2026-11-30'), // 小月末日。
+        (DateTime(2028, 2, 29, 12), '2028-02', '2028-02-29'), // 闰日。
+        (DateTime(2027, 3, 5, 8, 30), '2027-03', '2027-03-05'), // 个位月补零。
+        (DateTime(2026, 12, 31, 12), '2026-12', '2026-12-31'), // 大月+跨年前夜。
+      ];
+      for (final (now, expectedKey, entryDate) in cases) {
+        final (label, _, fen) = await readLedgerAt(now, [
+          _ledgerEntry('x', 'expense', 456, entryDate),
+        ]);
+        expect(label, expectedKey, reason: '时钟 $now → 月键');
+        expect(fen, 456, reason: '时钟 $now → 窗口含 $entryDate');
+      }
+    });
+
+    test('纯函数层钉死：标签=快照 monthKey 原样透传，绝不自造第二个月份', () {
+      final p = _compute(
+        _withLedger(
+          _emptySnapshot(),
+          hasAny: true,
+          month: [_ledger('l1', LedgerDirection.out, 12615, '2026-12-05')],
+          monthKey: '2026-12',
+        ),
+        '2026-12-28 18:20:00',
+      );
+      expect(p.monthKey, '2026-12');
+      expect(p.ledger.monthKey, '2026-12');
+      expect(p.ledger.expenseFen, 12615);
+      // 读失败态下标签同样透传（不换标签只换数值的中间态不存在）。
+      final base = _withLedger(
+        _emptySnapshot(),
+        hasAny: true,
+        month: [_ledger('l1', LedgerDirection.out, 12615, '2026-12-05')],
+        monthKey: '2026-12',
+      );
+      final failed = _compute(
+        WidgetSourceSnapshot(
+          todoState: base.todoState,
+          todoOpen: base.todoOpen,
+          todoOverdue: base.todoOverdue,
+          todoToday: base.todoToday,
+          items: base.items,
+          notesState: base.notesState,
+          notes: base.notes,
+          habitsState: base.habitsState,
+          habits: base.habits,
+          checkins: base.checkins,
+          ledgerMonth: base.ledgerMonth,
+          hasAnyLedgerEntry: base.hasAnyLedgerEntry,
+          ledgerReadFailed: true,
+          weights: base.weights,
+          weightUnit: base.weightUnit,
+          monthKey: base.monthKey,
+        ),
+        '2026-12-28 18:20:00',
+      );
+      expect(failed.ledger.status, WidgetDomainStatus.readError);
+      expect(failed.ledger.monthKey, '2026-12');
+      expect(failed.ledger.expenseFen, 0);
+    });
+  });
 }
 
 // ============================================================================

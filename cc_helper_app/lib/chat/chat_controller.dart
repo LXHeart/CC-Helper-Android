@@ -346,6 +346,16 @@ class ChatController extends Notifier<ChatState> {
   /// 批 9 S7 · NOTE-AC-15：模型自发索取不构成授权，授权只按用户当前请求算）。
   final Set<String> _notesAuthorizedTurns = <String>{};
 
+  /// 「本轮确有工具执行」标记（用户条目 id，**一次性消费**；
+  /// 批 11 S11-3 · AD-038③）。
+  ///
+  /// 工具轮真正执行到业务结果时登记（成功 / 失败 / 幂等取消，口径见
+  /// `_onToolCalls` 的 `onResult`）；结算（`QueueTextDone`）空串且气泡仍空
+  /// 时消费一次 → 落占位文案（消除真机实测的空白气泡）。
+  /// ⚠️ 占位**只影响气泡显示，不入历史**；门槛三态（待确认 / 补答 / 多候选）
+  /// **不登记**——操作尚未发生，不得谎报「已执行」。
+  final Set<String> _turnsWithToolExecution = <String>{};
+
   /// 首次出网说明的**在途决策**（说明卡 → 用户点选；null = 无在途说明）。
   ///
   /// 【候选层】说明的确认 / 记忆交互 = NOTE-AC-14 专业候选（按候选口径落码）；
@@ -913,11 +923,32 @@ class ChatController extends Notifier<ChatState> {
         //   轮的 assistant 派生回复在持久化时打标记；后续请求组装按**当前轮
         //   授权**裁剪（占位替换，Q3 推荐口径）。
         final derived = _notesAuthorizedTurns.contains(id);
+        // ⚠️ **批 11 S11-3 · AD-038③（6A）**：空串结算的占位判定——本轮
+        //   **确有工具执行**（成功 / 失败 / 幂等取消已出结果卡，标记见
+        //   `_onToolCalls` 的 `onResult`）且气泡仍空 → 落占位文案，消除空白
+        //   气泡（真机实测症状）。三条走向：
+        //   ① 气泡已有流式累积文本 → 维持（批 10 语义，不覆盖、不落占位）；
+        //   ② 气泡仍空 + 有工具执行 → 落占位（只影响气泡显示）；
+        //   ③ 气泡仍空 + 无工具执行 → 维持空（没有卡片可指，不谎称有操作）。
+        final toolExecuted = _turnsWithToolExecution.remove(id);
+        final agentEntry = _find(agentId);
+        final bubbleStillEmpty =
+            agentEntry == null || agentEntry.text.trim().isEmpty;
+        final usePlaceholder = !hasText && toolExecuted && bubbleStillEmpty;
+        // `copyWith(text: null)` = 维持现有气泡文本（批 10 语义的显式形态）。
+        final String? nextText;
+        if (hasText) {
+          nextText = text;
+        } else if (usePlaceholder) {
+          nextText = kToolOnlyTurnPlaceholder;
+        } else {
+          nextText = null;
+        }
         if (derived) {
           _update(
             agentId,
             (entry) => entry.copyWith(
-              text: hasText ? text : entry.text,
+              text: nextText,
               status: ChatStatus.done,
               notesDerived: true,
             ),
@@ -925,17 +956,15 @@ class ChatController extends Notifier<ChatState> {
         } else {
           _update(
             agentId,
-            (entry) => entry.copyWith(
-              text: hasText ? text : entry.text,
-              status: ChatStatus.done,
-            ),
+            (entry) => entry.copyWith(text: nextText, status: ChatStatus.done),
           );
         }
         // ⚠️ **LLM 回复也要进历史**（agent-chat §2.4「历史消息保存在本机，可回看」）
         //   —— 否则冷启动后只剩用户那半截对话。
-        //   空文本（本轮由结果卡承载）不写空历史条目，避免回看时出现空白气泡。
+        //   空文本（本轮由结果卡承载）不写空历史条目，避免回看时出现空白气泡；
+        //   **批 11 S11-3（AD-038③）**：占位文案同样**不入历史**——口径仍按
+        //   结算串 `hasText` 判（占位只改气泡显示，历史持久层不含占位）。
         if (hasText) {
-          final agentEntry = _find(agentId);
           _historyAppend(
             agentId,
             'agent',
@@ -977,7 +1006,20 @@ class ChatController extends Notifier<ChatState> {
             request: request,
             calls: calls,
             ctx: ctx,
-            onResult: (result) => _onToolResult(result),
+            onResult: (result) {
+              // ⚠️ **批 11 S11-3 · AD-038③**：登记「本轮确有工具执行」——
+              //   只有真正执行到业务结果的态算数：成功（结果 / 查询 / 计算卡）、
+              //   失败（执行了但没成功，失败卡会如实解释）、幂等取消（复述既有
+              //   卡片）。待确认 / 补答 / 多候选是**等用户表态**的门槛卡，
+              //   操作尚未发生 → 不登记，结算空串时不落「已执行」占位
+              //   （避免谎报；气泡维持空，见 `QueueTextDone` 分支）。
+              if (result.status == ToolStatus.ok ||
+                  result.status == ToolStatus.failed ||
+                  result.status == ToolStatus.cancelled) {
+                _turnsWithToolExecution.add(id);
+              }
+              _onToolResult(result);
+            },
             notesAuthorized: _notesAuthorizedTurns.contains(id),
           );
     } on OutboundViolation {
@@ -1677,7 +1719,7 @@ String _errorKind(LlmError error) {
 ///
 /// · habits：注册表没有 `habits.undo` → 习惯撤销 = `habit.uncheck`；
 /// · todo：AD-032 取消完成 = `todo.uncomplete`（只回退本条，不删下一期；
-///   S10-2 同波已落码注册，命令层自带 5 秒硬窗口校验）；
+///   S10-2 同波已落码注册，命令层自带撤销硬窗口校验（AD-034 起 15 秒）；
 /// · 其余模块沿 `$module.undo`（如 `todo.undo` 的旧入口不动）。
 String undoToolIdFor(String module) {
   return switch (module) {
@@ -1759,6 +1801,16 @@ CardPayload notesEgressConsentCard(NotesEgressEndpoint endpoint) {
 /// 续跑被出站守卫拦截时的**诚实反馈**（固定短语，不夹带任何内容 · NOTE-AC-13）。
 const String kOutboundBlockedNotice =
     '这条的后续请求没有发出：出站检查发现未获当前授权的笔记内容，已按默认不放行处理。';
+
+/// 空串结算且本轮有工具执行时的**气泡占位文案**（批 11 S11-3 · AD-038③）。
+///
+/// 口径（AD-038 用户裁决原文）：温和、不啰嗦；指向本轮结果卡片而非复述内容。
+/// ⚠️ 方向 = **下方**：agent 气泡在 `Started` 时先建、结果卡在工具轮执行时
+///   后追加 → 列表序里卡片恒在气泡**下方**（`chat_page` 按列表序渲染），
+///   与 decisions.md AD-038③ 原文一致。
+/// ⚠️ 只影响气泡显示，**不入历史持久层**（历史仍按结算串判空，见
+/// `QueueTextDone` 分支的 `if (hasText)` 口径）。
+const String kToolOnlyTurnPlaceholder = '（已执行操作，见下方卡片）';
 
 /// 用户放弃等说明的消息 → 请求组装终止信号（不出网、不结算失败态）。
 class _SupersededTurn implements Exception {

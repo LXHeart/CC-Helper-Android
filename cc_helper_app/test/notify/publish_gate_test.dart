@@ -102,17 +102,18 @@ void main() {
   setUp(resetCoreDb);
 
   // =========================================================================
-  group('门 5 · 时间有效窗（PRO-AC-63 截止时 [S,E) 六边界 · 确定性层）', () {
-    // 截止 15:00 → S = 15:00:00，E = 15:01:00（UTC+8）。
+  group('门 5 · 时间有效窗（PRO-AC-63 截止时 [S,E) 边界，AD-033 三分钟槽 · 确定性层）', () {
+    // 截止 15:00 → S = 15:00:00，E = 15:03:00（UTC+8；AD-033 修订 AD-026①）。
     const due = '2030-06-20';
     final s = local(2030, 6, 20, 15, 0);
     final samples = <String, (int, bool)>{
       'S-1ms 不提前': (s - 1, false),
       'S 包含起点': (s, true),
       'S+20s 槽内': (s + 20 * 1000, true),
-      'S+59.999s 槽内': (s + 59 * 1000 + 999, true),
-      'S+60s (=E) 排除上界': (s + 60 * 1000, false),
-      'E+1ms 跳过': (s + 60 * 1000 + 1, false),
+      'S+179s 槽内（AD-033 边界内）': (s + 179 * 1000, true),
+      'S+179.999s 槽内': (s + 179 * 1000 + 999, true),
+      'S+180s (=E) 排除上界': (s + 180 * 1000, false),
+      'E+1ms 跳过': (s + 180 * 1000 + 1, false),
     };
     for (final entry in samples.entries) {
       test('表：${entry.key}', () {
@@ -124,7 +125,11 @@ void main() {
           now: s - 60 * 60 * 1000,
         );
         expect(plan.windowStartEpoch, s, reason: '槽起点 = 截止瞬间');
-        expect(plan.windowEndEpoch, s + 60 * 1000, reason: '槽宽 60 秒（AD-026①）');
+        expect(
+          plan.windowEndEpoch,
+          s + 180 * 1000,
+          reason: '槽宽 180 秒（AD-033 修订 AD-026①）',
+        );
         final verdict = evaluatePublishGate(
           facts(plan: plan, nowMs: entry.value.$1),
         );
@@ -213,6 +218,25 @@ void main() {
       expect(verdict.verdict, 'skip');
       expect(verdict.reason, 'outOfWindow');
     });
+    test('放宽后的槽内（S+179s）仍先受免打扰 → defer（AD-033 不放松 DND 约束）', () {
+      final s = local(2030, 6, 20, 7, 0);
+      final plan = planOf(
+        dueDate: '2030-06-20',
+        dueTime: '07:00',
+        reminder: const ReminderConfigSpec(mode: 'atDeadline'),
+        settings: dndOn,
+        now: local(2030, 6, 19, 12, 0),
+      );
+      final verdict = evaluatePublishGate(
+        facts(plan: plan, nowMs: s + 179 * 1000, settings: dndOn),
+      );
+      expect(verdict.verdict, 'defer', reason: '槽放宽不改变免打扰优先');
+      expect(
+        verdict.deferredToEpoch,
+        local(2030, 6, 20, 8, 5),
+        reason: '顺延目标不变',
+      );
+    });
   });
 
   group('门 5+4 · overlap 截止槽按已选 occurrence（PRO-AC-71 · 真 tzdata）', () {
@@ -223,7 +247,7 @@ void main() {
     setUp(() {
       ny = TzdataReminderZone.tryOf('America/New_York')!;
     });
-    test('第一次：只认 [05:30Z, 05:31Z)；另一发生不是第二机会', () {
+    test('第一次：只认 [05:30Z, 05:33Z)（AD-033 三分钟槽）；另一发生不是第二机会', () {
       // 纽约 2027-11-07 01:30：第一次 = -04:00 = 05:30Z，第二次 = -05:00 = 06:30Z。
       final now = DateTime.utc(2027, 11, 6, 12).millisecondsSinceEpoch;
       final plan = planOf(
@@ -254,7 +278,7 @@ void main() {
         reason: '错过已选窗不转到另一次同名 HH:mm（PRO-AC-71）',
       );
     });
-    test('第二次：只认 [06:30Z, 06:31Z)', () {
+    test('第二次：只认 [06:30Z, 06:33Z)（AD-033 三分钟槽）', () {
       final now = DateTime.utc(2027, 11, 6, 12).millisecondsSinceEpoch;
       final plan = planOf(
         dueDate: '2027-11-07',
@@ -270,7 +294,8 @@ void main() {
       );
       expect(
         plan.windowEndEpoch,
-        DateTime.utc(2027, 11, 7, 6, 31).millisecondsSinceEpoch,
+        DateTime.utc(2027, 11, 7, 6, 33).millisecondsSinceEpoch,
+        reason: '槽宽 180 秒（AD-033 修订 AD-026①）',
       );
     });
   });
@@ -365,6 +390,17 @@ void main() {
     test('门 7：账已 consumed → drop(alreadyConsumed)（双发第二发丢弃）', () {
       final verdict = evaluatePublishGate(
         facts(plan: basePlan, nowMs: inSlot, ledgerState: 'consumed'),
+      );
+      expect(verdict.verdict, 'drop');
+      expect(verdict.reason, 'alreadyConsumed');
+    });
+    test('门 7：放宽后的槽内边缘（S+179s）二次触发 → drop(alreadyConsumed)（AD-033 仍只消费一次）', () {
+      final verdict = evaluatePublishGate(
+        facts(
+          plan: basePlan,
+          nowMs: local(2030, 6, 20, 15, 2, 59),
+          ledgerState: 'consumed',
+        ),
       );
       expect(verdict.verdict, 'drop');
       expect(verdict.reason, 'alreadyConsumed');
@@ -483,7 +519,9 @@ void main() {
 
     test('超窗 skip：账 skipped（如实可查；PRO-AC-65/32）', () async {
       const id = 't-skip';
-      final st = await stack(nowMs: local(2030, 6, 20, 15, 1, 0, 1));
+      // ⚠️ AD-033 槽宽 180s：超窗样本 = S+180s+1ms = 15:03:00.001
+      //   （旧 60s 槽的 15:01:00.001 现已落在放宽后的槽内，不再超窗）。
+      final st = await stack(nowMs: local(2030, 6, 20, 15, 3, 0, 1));
       await seedAtDeadline(st.store, id);
       final verdict = await st.gate.handleCallback(alarmPayload(id));
       expect(verdict.verdict, 'skip');

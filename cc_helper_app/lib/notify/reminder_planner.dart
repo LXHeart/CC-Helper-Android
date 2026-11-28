@@ -257,7 +257,7 @@ class ReminderPlan {
   ///   严格 `now < D`）。
   final int? windowStartEpoch;
 
-  /// 截止时模式的有效窗终点 **E = S + 60s**（[S,E) 分钟槽，AD-026①）。
+  /// 截止时模式的有效窗终点 **E = S + 180s**（[S,E) 分钟槽，AD-033 修订 AD-026①）。
   final int? windowEndEpoch;
 
   /// DND 顺延目标（随后 08:05；用户窗结束更晚 → 窗结束时刻，U18）。
@@ -471,7 +471,7 @@ ReminderPlan planTodoReminder({
     );
   }
 
-  // ── ⑦ 截止时模式的有效窗 [S, E)（AD-026①：S = 截止，E = S + 60 秒）────
+  // ── ⑦ 截止时模式的有效窗 [S, E)（AD-033 修订 AD-026①：S = 截止，E = S + 180 秒）──
   final windowStart = effectiveMode == 'atDeadline' ? deadlineEpoch : null;
   final windowEnd = effectiveMode == 'atDeadline'
       ? deadlineEpoch + kAtDeadlineSlotMs
@@ -510,8 +510,8 @@ ReminderPlan planTodoReminder({
   );
 }
 
-/// 截止时模式的分钟槽宽（**60 秒**；AD-026① [S,E)）。
-const int kAtDeadlineSlotMs = 60 * 1000;
+/// 截止时模式的分钟槽宽（**180 秒**；AD-033 修订 AD-026①，[S,E)）。
+const int kAtDeadlineSlotMs = 180 * 1000;
 
 /// 挂起结果（不排、不消费；仅该条挂起）。
 ReminderPlan _suspended(String mode, String reason, (String, String)? wall) {

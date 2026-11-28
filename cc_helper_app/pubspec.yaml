@@ -9,7 +9,7 @@ publish_to: 'none'
 #    versionCode=9；此后每批递增 versionCode）。依赖清单不动。
 #    同步口径：`lib/settings/settings_models.dart` 的 `kAppVersion` 只写
 #    versionName（`0.2.0`），两处一起改。
-version: 0.2.0+9
+version: 0.2.0+10
 
 environment:
   sdk: ^3.14.0

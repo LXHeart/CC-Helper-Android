@@ -582,8 +582,8 @@ void main() {
     // ── B04-2：补投也过免打扰门（U10/U18「不能绕过免打扰」）──────────────
     //   实现位：recovery_reconciler.dart case 'republish' 内 isWithinDndAt 分支。
     //   这三条删掉该分支即红（QA 复核确认原为零断言）。
-    //   ⚠️ 模式选择：补投窗判定走 `plan.isPublishableAt`（截止时只有 60 秒 [S,E)；
-    //     其它模式是 `now < D`）。要「DND 窗内但又仍在有效窗」只能靠**非截止时
+    //   ⚠️ 模式选择：补投窗判定走 `plan.isPublishableAt`（截止时只有 180 秒 [S,E)，
+    //     AD-033；其它模式是 `now < D`）。要「DND 窗内但又仍在有效窗」只能靠**非截止时
     //     模式 + 长截止**（atDeadline 在 08:05 早已超窗 → 会落到 skip 而非 republish）。
 
     test(

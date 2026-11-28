@@ -1,0 +1,531 @@
+// ============================================================================
+// test/data_center/expiry_category_manage_test.dart —— 批 11 S11-5 分类管理回归
+// ----------------------------------------------------------------------------
+// 依据：docs/development/handoffs/2026-11-28-batch11/DISPATCH.md §S11-5
+//       + AD-037（物品分类管理入口实装；删分类不删物、归类置空）
+//
+// 【覆盖】
+//   · **新增**：管理弹层新增分类 → 筛选 chips 与表单分类选项同步出现；
+//   · **命名边界**：空输入禁用确认；>10 字 / 重名 → 仓储文案就地透传；
+//     首尾空白 trim 后落库；
+//   · **改名**：chips、仓储分类名、物品展示名（读取时派生）同步；
+//   · **删分类不删物**：先清物（cat 置空 → 「未分类」）后删类；已处理件
+//     同样保留；强确认连带说明带件数；取消零变更；删除当前筛选中的分类
+//     → 关闭弹层后筛选回「全部分类」；
+//   · **默认分类不可删**（既有 L1 口径，拒绝文案原样透传）；
+//   · **表单归类联动**：编辑物品换分类保存 → 落库 categoryId / categoryName。
+// ============================================================================
+
+import 'dart:convert';
+
+import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
+import 'package:cc_helper_app/chat/chat_controller.dart'
+    show storageSessionProvider;
+import 'package:cc_helper_app/data_center/data_center_controller.dart';
+import 'package:cc_helper_app/data_center/data_center_models.dart';
+import 'package:cc_helper_app/data_center/data_center_widgets.dart'
+    show DataCenterChip;
+import 'package:cc_helper_app/data_center/module_form_page.dart';
+import 'package:cc_helper_app/data_center/module_list_page.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/storage/envelope.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_raw_store.dart';
+
+/// 构造一个**内存后端**的存储会话（不碰真实文件）。
+Future<StorageSession> _buildSession(FakeRawStore store) async {
+  final queue = SerialWriteQueue();
+  final service = StorageService(
+    rawStore: store,
+    todoStore: TodoStore(rawStore: store, queue: queue),
+    queue: queue,
+  );
+  final session = StorageSession(service);
+  await session.load();
+  return session;
+}
+
+/// 等异步读取落定。
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+}
+
+/// 主信封（字段照搬 C-1；分类含默认 / 自建两类）。
+Map<String, dynamic> _mainEnvelope({
+  List<Map<String, dynamic>> items = const <Map<String, dynamic>>[],
+}) => <String, dynamic>{
+  'schemaVersion': 5,
+  'threshold': 7,
+  'notify': true,
+  'dnd': false,
+  'analytics': true,
+  'continuousMode': true,
+  'categories': <dynamic>[
+    <String, dynamic>{'id': 'c_food', 'name': '食品', 'def': true, 'order': 1},
+    <String, dynamic>{'id': 'c_med', 'name': '药品', 'def': true, 'order': 2},
+    <String, dynamic>{'id': 'c_snack', 'name': '零食', 'def': false, 'order': 3},
+  ],
+  'items': items,
+  'weights': <dynamic>[],
+  'ledgerEntries': <dynamic>[],
+  'weightSettings': <String, dynamic>{'unit': 'kg'},
+  'deviceId': 'd-test0001',
+  'lastCategory': null,
+  'lastShelfByCat': <String, dynamic>{},
+};
+
+/// 直填到期日的普通物品（远未来 → 状态无关断言）。
+Map<String, dynamic> _item({
+  required String id,
+  required String name,
+  required String cat,
+  String? handledAtMs,
+}) => <String, dynamic>{
+  'id': id,
+  'name': name,
+  'cat': cat,
+  'prod': '',
+  'shelfVal': '',
+  'shelfUnit': 'm',
+  'openDate': '',
+  'openVal': '',
+  'openUnit': 'm',
+  'directExpiry': '2099-01-01',
+  'note': '',
+  'demo': false,
+  'createdAt': 0,
+  if (handledAtMs != null)
+    'handledAt': DateTime(2026, 11, 20).millisecondsSinceEpoch,
+};
+
+/// 打开管理弹层（列表页 chips 行尾入口）。
+Future<void> _openManager(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('dc-category-manage')));
+  await _settle(tester);
+}
+
+/// 关闭管理弹层（「完成」）。
+Future<void> _closeManager(WidgetTester tester) async {
+  await tester.tap(find.text('完成'));
+  await _settle(tester);
+}
+
+void main() {
+  setUp(() {
+    // ⚠️ `core.getDB()` 是模块级状态 → 每个用例重置。
+    setDB(null);
+  });
+
+  group('S11-5 · 分类管理（新增 / 命名边界 / 表单联动）', () {
+    testWidgets('新增分类：chips 与表单选项同步出现；空输入禁用；超长 / 重名就地拒绝；'
+        'trim 后落库', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_2', name: '薯片', cat: 'c_snack'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.expiry),
+          ),
+        ),
+      );
+      await _settle(tester);
+      expect(find.text('管理分类'), findsOneWidget);
+
+      await _openManager(tester);
+      // 既有三行都在（默认分类 + 自建分类一并可见）。
+      expect(find.text('食品'), findsWidgets);
+      expect(find.byKey(const Key('dc-category-row-c_snack')), findsOneWidget);
+
+      // 新增 → 空输入禁用确认（其余校验以仓储为唯一来源）。
+      await tester.tap(find.byKey(const Key('dc-category-add')));
+      await _settle(tester);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('dc-category-save')))
+            .onPressed,
+        isNull,
+        reason: '空输入禁用确认',
+      );
+
+      // 超 10 字 → 仓储文案就地透传，弹层不关、输入保留。
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '一二三四五六七八九十一',
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-save')));
+      await _settle(tester);
+      expect(find.text('分类名要是 1 到 10 个字。'), findsOneWidget);
+      expect(
+        find.byKey(const Key('dc-category-name-input')),
+        findsOneWidget,
+        reason: '失败弹层不关，输入保留',
+      );
+
+      // 重名 → 就地拒绝。
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '食品',
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-save')));
+      await _settle(tester);
+      expect(find.text('已经有同名的分类了。'), findsOneWidget);
+
+      // 首尾空白 trim 后成功落库（输入弹层关闭）。
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '  饲料  ',
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-save')));
+      await _settle(tester);
+      expect(find.byKey(const Key('dc-category-name-input')), findsNothing);
+
+      // 管理弹层行 + 页面 chip 同步出现（弹层开着 → 页面 chip 也在树里）。
+      expect(find.text('饲料'), findsNWidgets(2));
+      final names =
+          (await container.read(expiryRepositoryProvider).categories())
+              .map((category) => category.name)
+              .toList();
+      expect(names, contains('饲料'), reason: 'trim 后落库');
+
+      await _closeManager(tester);
+      // 弹层关闭后只剩页面 chip。
+      expect(find.text('饲料'), findsOneWidget);
+
+      // 表单联动：新增分类出现在表单分类选项里，可选为当前值。
+      await tester.tap(find.byKey(const Key('dc-add')));
+      await _settle(tester);
+      await tester.tap(find.text('未分类'));
+      await _settle(tester);
+      expect(find.text('饲料'), findsOneWidget, reason: '表单分类选项含新分类');
+      await tester.tap(find.text('饲料'));
+      await _settle(tester);
+      expect(find.text('饲料'), findsOneWidget, reason: '选为当前值');
+    });
+
+    testWidgets('改名：chips / 仓储分类名 / 物品展示名同步（读取时派生）', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_2', name: '薯片', cat: 'c_snack'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.expiry),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      await _openManager(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_snack')),
+          matching: find.text('改名'),
+        ),
+      );
+      await _settle(tester);
+      // 输入预填当前名 → 改为新名。
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('dc-category-name-input')))
+            .controller!
+            .text,
+        '零食',
+      );
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '膨化食品',
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-save')));
+      await _settle(tester);
+
+      final names =
+          (await container.read(expiryRepositoryProvider).categories())
+              .map((category) => category.name)
+              .toList();
+      expect(names, contains('膨化食品'));
+      expect(names, isNot(contains('零食')));
+      // 物品本身不改：分类名读取时派生 → 展示名自动跟随。
+      final record = await container
+          .read(expiryRepositoryProvider)
+          .find('it_2');
+      expect(record, isNotNull);
+      expect(record!.categoryId, 'c_snack');
+      expect(record.categoryName, '膨化食品', reason: '展示名派生自动跟随');
+
+      await _closeManager(tester);
+      expect(find.text('膨化食品'), findsWidgets, reason: 'chip 与行标签都改名');
+      expect(find.textContaining('零食'), findsNothing);
+    });
+  });
+
+  group('S11-5 · 删分类不删物（AD-037：物品保留、归类置空）', () {
+    testWidgets('先清物后删类：确认连带说明带件数；取消零变更；已处理件同样保留；'
+        '筛选停在已删分类 → 关闭弹层回「全部分类」', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_1', name: '牛奶', cat: 'c_food'),
+              _item(id: 'it_2', name: '薯片', cat: 'c_snack'),
+              _item(id: 'it_3', name: '火腿肠', cat: 'c_snack', handledAtMs: '1'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.expiry),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      // 先把筛选停在「零食」上（验证删除后的筛选对账）。
+      // ⚠️ 「零食」同时出现在筛选 chip 与物品行标签上 → 点 chip 那一个。
+      await tester.tap(
+        find
+            .ancestor(
+              of: find.text('零食'),
+              matching: find.byType(DataCenterChip),
+            )
+            .first,
+      );
+      await _settle(tester);
+      expect(find.text('薯片'), findsOneWidget);
+      expect(find.text('牛奶'), findsNothing);
+
+      await _openManager(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_snack')),
+          matching: find.text('删除'),
+        ),
+      );
+      await _settle(tester);
+
+      // 强确认：对象名 + 连带说明（含已处理件 → 2 件）+ 不可撤销。
+      expect(find.text('删除「零食」？'), findsOneWidget);
+      expect(find.text('将删除分类「零食」。'), findsOneWidget);
+      expect(find.text('分类下的 2 件物品会保留，归类改为「未分类」。'), findsOneWidget);
+      expect(find.text('此操作不可撤销。'), findsOneWidget);
+
+      // 取消 → 零变更。
+      await tester.tap(find.text('取消'));
+      await _settle(tester);
+      expect(
+        await container.read(expiryRepositoryProvider).find('it_2'),
+        isNotNull,
+      );
+      expect(
+        (await container.read(expiryRepositoryProvider).categories()).any(
+          (category) => category.id == 'c_snack',
+        ),
+        isTrue,
+        reason: '取消零变更',
+      );
+
+      // 再删 → 确认 → 分类消失，物品保留、cat 置空。
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_snack')),
+          matching: find.text('删除'),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-delete-confirm')));
+      await _settle(tester);
+
+      final repo = container.read(expiryRepositoryProvider);
+      expect(
+        (await repo.categories()).any((category) => category.id == 'c_snack'),
+        isFalse,
+        reason: '分类已删',
+      );
+      final kept = await repo.list(includeHandled: true);
+      expect(kept, hasLength(3), reason: '三件物品都保留（不删物）');
+      final chips = await repo.find('it_2');
+      expect(chips!.categoryId, '', reason: '归类置空');
+      expect(chips.categoryName, '未分类');
+      final handled = await repo.find('it_3');
+      expect(handled!.categoryId, '', reason: '已处理件同样置空保留');
+      expect(handled.handledAt, isNotNull, reason: '已处理位不被动');
+      expect(
+        (await repo.find('it_1'))!.categoryId,
+        'c_food',
+        reason: '其他分类物品不受影响',
+      );
+
+      // 管理行已消失（chips 行的「零食」也随之消失）。
+      expect(find.byKey(const Key('dc-category-row-c_snack')), findsNothing);
+      expect(find.text('零食'), findsNothing);
+
+      await _closeManager(tester);
+      // 筛选对账：原筛选分类已删 → 回「全部分类」，牛奶重新可见。
+      expect(find.text('牛奶'), findsOneWidget);
+      expect(find.text('薯片'), findsOneWidget);
+      expect(find.text('未分类'), findsOneWidget, reason: '行标签如实显示未分类');
+
+      // 已处理件仍在台账里（经「已处理」chip 可见）。
+      await tester.tap(find.text('已处理'));
+      await _settle(tester);
+      expect(find.text('火腿肠'), findsOneWidget);
+      expect(find.text('薯片'), findsNothing, reason: '未处理件不混在已处理列表');
+    });
+
+    testWidgets('默认分类不可删：拒绝文案原样透传，分类与物品不动', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_1', name: '牛奶', cat: 'c_food'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.expiry),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      await _openManager(tester);
+      // ⚠️ 默认分类在确认之前就被挡下（失败路径不动任何数据：若先清物再被
+      //   仓储拒绝，物品归类已被破坏）。
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_food')),
+          matching: find.text('删除'),
+        ),
+      );
+      await _settle(tester);
+
+      expect(find.text('默认分类不可删除'), findsOneWidget, reason: '既有 L1 口径文案透传');
+      expect(find.text('删除「食品」？'), findsNothing, reason: '不进强确认');
+      expect(
+        find.byKey(const Key('dc-category-row-c_food')),
+        findsOneWidget,
+        reason: '分类还在',
+      );
+      final record = await container
+          .read(expiryRepositoryProvider)
+          .find('it_1');
+      expect(record!.categoryId, 'c_food', reason: '物品归类不动');
+      expect(record.categoryName, '食品');
+    });
+  });
+
+  group('S11-5 · 表单归类联动（编辑物品换分类落库）', () {
+    testWidgets('编辑物品选另一分类保存 → categoryId / categoryName 落库', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_2', name: '薯片', cat: 'c_snack'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            // ⚠️ 直推编辑表单（到期日预填 → 不碰日历选择器；同 S10-4 先例）。
+            home: ModuleFormPage(module: DataCenterModule.expiry, id: 'it_2'),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      // 当前分类显示「零食」→ 换成「食品」。
+      await tester.tap(find.text('零食'));
+      await _settle(tester);
+      await tester.tap(find.text('食品'));
+      await _settle(tester);
+      expect(find.text('食品'), findsOneWidget);
+
+      // 保存（编辑态日期已预填；同模式 → 不弹隐藏组确认）。
+      await tester.tap(find.text('保存'));
+      await _settle(tester);
+
+      final record = await container
+          .read(expiryRepositoryProvider)
+          .find('it_2');
+      expect(record!.categoryId, 'c_food');
+      expect(record.categoryName, '食品');
+      expect(record.name, '薯片');
+      expect(record.directExpiryDate, '2099-01-01', reason: '到期组不被动');
+    });
+  });
+}

@@ -258,7 +258,7 @@ void main() {
     });
 
     test('过点但活账仍在有效窗 → lateWithinWindow（迟发归对账器，不抢先作废）', () {
-      // 截止 15:00 截止时模式：[S,E) = [15:00, 15:01)；now = 15:00:20 在窗内。
+      // 截止 15:00 截止时模式：[S,E) = [15:00, 15:03)（AD-033）；now = 15:00:20 在窗内。
       final now = local(2030, 6, 20, 15, 0) + 20 * 1000;
       final p = preview(
         dueTime: '15:00',
@@ -400,13 +400,14 @@ void main() {
 
   // =========================================================================
   group('提醒选择说明（§4.7「提醒选择」信息落到说明行）', () {
-    test('截止时模式 → 披露「只在截止那一分钟内尝试」', () {
+    test('截止时模式 → 披露「只在截止后三分钟内尝试」（AD-033 口径）', () {
       final p = preview(
         dueTime: '16:30',
         reminder: const ReminderConfigSpec(mode: 'atDeadline'),
         now: local(2030, 6, 20, 9, 0),
       );
-      expect(p.note, contains('只在截止那一分钟内尝试'));
+      expect(p.note, contains('只在截止后三分钟内尝试'));
+      expect(p.note, contains('[截止, 截止+3 分钟)'));
       expect(p.basePointText, '2030-06-20 16:30', reason: '截止时模式基础点 = 截止时刻');
     });
 

@@ -2,8 +2,9 @@
 // agent/commands/todo_commands.dart —— todo 域权威写入口（批 9 · §2.4）
 // ----------------------------------------------------------------------------
 // 【命令集】add / edit（含时刻、提醒配置）/ complete /
-//           uncomplete（取消完成：只回退本条 + 5 秒硬窗口，AD-032——批 10
-//           收口后**唯一撤销语义**，undoComplete 已删）/ delete
+//           uncomplete（取消完成：只回退本条 + 15 秒硬窗口，AD-032 立规、
+//           AD-034 修订数值——批 10 收口后**唯一撤销语义**，undoComplete 已删）/
+//           delete
 //           （数据中心手动删除，Android 增量）/ setReminder /
 //           resolveReminderAmbiguity（DST 消歧）
 //
@@ -261,6 +262,10 @@ class TodoCommands {
   ///   同样不提醒且文案如实；**不按新任务默认另配**——与 AD-029②「迁移不
   ///   赋予新提醒资格」一致）。core_logic 的 spawn 不复制该字段，继承在
   ///   命令层落库点补齐（经本命令生成下一期的唯一落库路径）。
+  /// ⚠️ **AD-035 下一期继承截止时刻**：`dueTime` 由 core_logic 的 spawn
+  ///   （`todoCompleteTask` → `todoSpawnRepeatTask`）同推——父代有时刻则
+  ///   下一期保留时刻，仅日期父代维持仅日期；本层不经手（与 AD-031 的
+  ///   reminder 继承分层：时刻在 core、提醒配置在命令层）。
   Future<CommandOutcome> complete(String taskId) async {
     String? l1Err;
     String? generatedId;
@@ -318,8 +323,9 @@ class TodoCommands {
   ///   已删——数据中心与聊天撤销统一走本命令，**只回退本条**——不动已生成
   ///   的下一期、不增提醒额度（PRO-AC-42 不追历史额度；下一期若需撤走删除
   ///   入口，不借撤销）。L1 `todoUndoComplete` 保留 core_logic（金样本钉住）。
-  /// ⚠️ **5 秒硬窗口（B08-3 / AD-032）**：完成时刻起 `todoUndoMs`（5 秒）内
-  ///   才可撤销（`0 ≤ now − doneAt < 5000`；恰 5 秒整 = 已超窗）。超窗如实
+  /// ⚠️ **15 秒硬窗口（B08-3 / AD-032 立规、AD-034 修订数值）**：完成时刻起
+  ///   `todoUndoMs`（15 秒）内才可撤销（`0 ≤ now − doneAt < 15000`；恰
+  ///   15 秒整 = 已超窗）。超窗如实
   ///   拒绝（[errUndoWindowExpired]），**只回退本条的语义不变**。完成时刻以
   ///   落库 `doneAt` 为准（**ISO 时间戳串**，`todoCompleteTask` 经
   ///   `todoToTimestamp` 写入；读取统一走 L1 `todoToMillis`，与
@@ -346,7 +352,7 @@ class TodoCommands {
       //   写入；`todoNormTask` 亦归一化为同一形态）→ 统一走 L1 `todoToMillis`
       //   解析（num / ISO 串都吃；无法解析 → 0 = 无法证明窗口）。
       final ts = todoToMillis(doneAt);
-      // ⚠️ 窗口判定：`0 ≤ elapsed < 5s`；负值（时钟回拨）/ 恰 5 秒整 / 缺
+      // ⚠️ 窗口判定：`0 ≤ elapsed < 15s`；负值（时钟回拨）/ 恰 15 秒整 / 缺
       //   doneAt → 一律按超窗拒绝（不猜、不放宽）。
       if (ts <= 0 || atMs < ts || atMs - ts >= todoUndoMs) {
         err = errUndoWindowExpired;
@@ -528,7 +534,7 @@ const String errAlreadyDone = 'already_done';
 /// 原因码：目标不在完成状态（取消完成无处可回退）。
 const String _errNotDone = 'todo_not_done';
 
-/// 原因码：超过 5 秒撤销硬窗口（AD-032 / B08-3；只回退本条的语义不变）。
+/// 原因码：超过 15 秒撤销硬窗口（AD-032 立规、AD-034 修订数值；只回退本条的语义不变）。
 const String errUndoWindowExpired = 'undo_window_expired';
 
 /// **AD-018 新任务默认提醒配置**（B04-1）：`mode:'default'` → planner 按全局
