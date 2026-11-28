@@ -305,8 +305,8 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
      *
      * ⚠️ **批 10 S10-7 · S04-4（一致性修复）**：早期只用
      *   `DateFormat.getTimeFormat(context)` → 输出「8:33 PM」式**纯时刻**。
-     *   design-spec §6.4 要求「更新于 = 真实数据计算时间 computedAt（**含日期**/
-     *   必要时区）」；陈旧态下页脚会拼成
+     *   design-spec §6.4 要求「更新于 = 真实数据计算时间 computedAt（**含日期**
+     *   与必要时区）」；陈旧态下页脚会拼成
      *   「更新于 8:33 PM · 上次计算于 2026-11-27，可能不是当前数据」——前半句
      *   没有日期，**易被读成当天时刻**（正是要防的误读）。
      *   → 改为 **`getDateFormat` + `getTimeFormat` 按 locale 拼接**（不写死
