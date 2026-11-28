@@ -326,6 +326,10 @@ class SerialSendQueue implements SendQueue {
       round += 1;
       final next = await onToolCalls!(message, request, calls);
       if (next == null) {
+        // 工具结果已由 `onResult` 直接出卡（设计意图：不再问模型）→ 本轮结束。
+        // 仍需 `_settleSuccess` 释放队列锁（`_active`/`_running`/`_pump`）；
+        // 空 `buffer` 的「不覆盖已有气泡」由消费者侧处理（见 chat_controller
+        // `QueueTextDone` 的空串分支）。
         _settleSuccess(message, buffer.toString());
         return;
       }

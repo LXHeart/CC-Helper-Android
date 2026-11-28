@@ -902,6 +902,13 @@ class ChatController extends Notifier<ChatState> {
         if (id == null) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
+        // ⚠️ **批 10 真机补充验证修复（DEVICE-SUPPLEMENT §三/§四）**：
+        //   带 tools 时模型只发 tool_calls、`content` 为空
+        //   （MiniMax-M3.1-Flash 实测 0 片段 / 4 tool_calls 帧）→ 结算文本为空串。
+        //   若照常 `copyWith(text: '')` 会**清空**已流式累积的正文，生成一条
+        //   空白气泡（真机实测：发消息后只见空白气泡）。空串时保留现有文本、
+        //   只把状态收口为 done。
+        final hasText = text.isNotEmpty;
         // ⚠️ **批 9 S7 · notesDerived 标记**（§6.2 隔离点）：「明确按笔记回答」
         //   轮的 assistant 派生回复在持久化时打标记；后续请求组装按**当前轮
         //   授权**裁剪（占位替换，Q3 推荐口径）。
@@ -910,7 +917,7 @@ class ChatController extends Notifier<ChatState> {
           _update(
             agentId,
             (entry) => entry.copyWith(
-              text: text,
+              text: hasText ? text : entry.text,
               status: ChatStatus.done,
               notesDerived: true,
             ),
@@ -918,19 +925,25 @@ class ChatController extends Notifier<ChatState> {
         } else {
           _update(
             agentId,
-            (entry) => entry.copyWith(text: text, status: ChatStatus.done),
+            (entry) => entry.copyWith(
+              text: hasText ? text : entry.text,
+              status: ChatStatus.done,
+            ),
           );
         }
         // ⚠️ **LLM 回复也要进历史**（agent-chat §2.4「历史消息保存在本机，可回看」）
         //   —— 否则冷启动后只剩用户那半截对话。
-        final agentEntry = _find(agentId);
-        _historyAppend(
-          agentId,
-          'agent',
-          text,
-          agentEntry?.createdAt ?? DateTime.now(),
-          notesDerived: derived,
-        );
+        //   空文本（本轮由结果卡承载）不写空历史条目，避免回看时出现空白气泡。
+        if (hasText) {
+          final agentEntry = _find(agentId);
+          _historyAppend(
+            agentId,
+            'agent',
+            text,
+            agentEntry?.createdAt ?? DateTime.now(),
+            notesDerived: derived,
+          );
+        }
       case QueueToolCall():
         // 工具调用的**结构**在批 1 只透传；批 2 的执行发生在
         // [QueueToolCallsReady]（一轮结束时统一交给 agent loop）。
