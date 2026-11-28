@@ -228,6 +228,30 @@ void main() {
         find.textContaining('物品、记账、待办、体重、笔记、习惯等业务数据只存在这台设备上'),
         findsOneWidget,
       );
+      // ⚠️ 批 10 安全审查 §3：文案必须**如实**说明系统备份可能包含业务数据
+      //   （原来写死的「不自动上传、不做云同步」与 allowBackup=true 矛盾）。
+      expect(
+        find.textContaining('系统的自动备份（云备份 / 设备迁移）可能包含这些业务数据'),
+        findsOneWidget,
+        reason: '不得再用「不做云同步」掩盖系统备份带走的可能',
+      );
+      expect(
+        find.textContaining('取决于你的系统备份设置'),
+        findsOneWidget,
+        reason: '交由用户的系统备份设置决定，并给关闭路径',
+      );
+      expect(
+        find.textContaining('系统设置 → 系统 → 备份'),
+        findsOneWidget,
+        reason: '给可执行的关闭路径',
+      );
+      // 反向断言：旧的绝对化口径不得再出现（不实披露回归门）。
+      expect(
+        find.textContaining('不自动上传、不做云同步'),
+        findsNothing,
+        reason: '原句与 allowBackup 实况矛盾（OV-3/OV-6）',
+      );
+      expect(find.textContaining('模型密钥不在备份范围内'), findsOneWidget);
     });
   });
 

@@ -110,11 +110,14 @@ abstract class _HabitTool extends ToolSpec {
   ///   · `originToolId` —— 发起工具自身 id（取 `this.id`：共享方法按调用
   ///     实例自动区分，check_in / uncheck / update / delete 等各调用点无需
   ///     逐个传参、不会漂移）；
-  ///   · `originArgs` —— 原参数**去目标定位字段**（id / keyword / name /
-  ///     title / date；date 同步剥除——打卡只许今天，重放不该继承旧 date）。
-  ///   复用 [originArgsOf]（与 ledger / weight / notes / expiry / todo 同一份
-  ///   剥离口径，`kCandidateTargetArgKeys` 唯一来源）。聊天侧
-  ///   `candidateReplayOf`（chat_controller）按
+  ///   · `originArgs` —— 原参数去目标定位字段后复用 [originArgsOf]
+  ///     （**共享口径只剥 `id`**，REVIEW-CORRECT P2：`name` / `title` 等可能
+  ///     同时是 update 的**新值**，一律剥掉会让重放假成功）。
+  ///   ⚠️ **habit 侧额外剥 `date`**（本文件局部行为，非共享口径）：`date`
+  ///     在习惯域只用于「只许今天」闸（[guardTodayOnly]），不承载用户要写的
+  ///     新值。保留它会在**跨午夜确认**时把旧日期带进重放 → 与新一天的
+  ///     `ctx.todayIso()` 不等而被拒（用户在候选卡上选的意图无法完成）。
+  ///   聊天侧 `candidateReplayOf`（chat_controller）按
   ///   `originToolId + {…originArgs, id: 选中项}` 重放；选中后由 `id` 定位
   ///   （本方法首段 `id` 分支不读 name）→ 剥除定位字段不影响重放。
   ///   旧形态（缺 originToolId）一律不代执行。
@@ -123,7 +126,9 @@ abstract class _HabitTool extends ToolSpec {
     Map<String, Object> args,
   ) async {
     final originToolId = this.id;
-    final originArgs = originArgsOf(args);
+    // ⚠️ 剥 `date`：习惯域的选择器只有 name/id，date 仅作「只许今天」闸的
+    //   输入；重放时按当时的今天现判（不带旧日期），避免跨午夜误拒。
+    final originArgs = originArgsOf(args)..remove('date');
     final (habits, _) = await readAll(commands);
     final id = asString(args['id']);
     if (id != null && id.isNotEmpty) {

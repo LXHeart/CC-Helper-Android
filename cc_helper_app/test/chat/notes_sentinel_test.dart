@@ -411,6 +411,72 @@ void main() {
     }
   });
 
+  // ── 已定层 · NOTE-AC-07 补充：写类回填不夹带已存内容（安全审查 §1）──────
+  test('写类工具回填最小化：append 多候选轮（未授权）请求体不含已存标题/首行，本机卡仍显示标题', () async {
+    // ⚠️ 安全审查 REVIEW-SECURITY §1：写类工具的**旧**回填是全量 payload →
+    //   summary 带 displayTitle、候选卡 tag 带正文首行，且未授权轮也一样。
+    //   本用例走**真实抓取层**（假 dio 捕获实际请求体）钉住修复后的口径。
+    final harness = await Harness.build(
+      responses: <List<int>?>[
+        sseToolCall('c1', 'notes.append', <String, Object>{
+          'keyword': '充电器', // 命中 2 条 → 候选卡（不猜）
+          'text': '补一句',
+        }),
+        sseText('有两条都像，选一条吧。'),
+      ],
+    );
+    addTearDown(harness.dispose);
+    // 两条都含 SENF，且正文首行各不相同（候选卡 tag 会带首行）。
+    await harness.seedNote('SENF1-充电器购买记录', kSentinelBody1);
+    await harness.seedNote('SENF2-充电器清单', kSentinelBody2);
+
+    harness.controller.send('给充电器那条补一句「已换成新线」');
+    await settle();
+
+    // ① 本地卡片仍显示标题（修复只动出网内容，不动卡片——§1 判据 d(ii)）。
+    final cardTitles = harness.state.entries
+        .map((entry) => entry.card?.rows.map((row) => row.title).join('|') ?? '')
+        .join();
+    expect(
+      cardTitles.contains('SENF1'),
+      isTrue,
+      reason: '本机候选卡仍显示已存标题（卡片读 CardPayload，不读回填）',
+    );
+
+    // ② 每一次实际出站请求体都不含已存标题 / 正文首行。
+    expect(harness.adapter.bodies, isNotEmpty, reason: '至少首请求已出站');
+    for (var i = 0; i < harness.adapter.bodies.length; i++) {
+      final body = harness.adapter.bodyJson(i);
+      expect(body.contains('SENF1'), isFalse, reason: '请求 $i 不含已存标题 SENF1');
+      expect(body.contains('SENF2'), isFalse, reason: '请求 $i 不含已存标题 SENF2');
+      expect(body.contains('SENB1'), isFalse, reason: '请求 $i 不含已存正文首行 SENB1');
+      expect(body.contains('SENB2'), isFalse, reason: '请求 $i 不含已存正文首行 SENB2');
+    }
+
+    // ③ 续跑的写类回填是白名单最小集（结构性断言面）。
+    expect(harness.adapter.bodies.length, greaterThanOrEqualTo(2),
+        reason: '首请求 + 工具回填续跑');
+    final continuation =
+        jsonDecode(harness.adapter.bodyJson(1)) as Map<String, Object?>;
+    final messages = continuation['messages']! as List<Object?>;
+    final toolMessage = messages
+        .whereType<Map<String, Object?>>()
+        .firstWhere((message) => message['role'] == 'tool');
+    final backfill = jsonDecode(
+      toolMessage['content']! as String,
+    ) as Map<String, Object?>;
+    for (final key in backfill.keys) {
+      expect(
+        kNotesWriteBackfillKeys.contains(key.toString()),
+        isTrue,
+        reason: '写类回填键 $key 不在最小集白名单内',
+      );
+    }
+    expect(backfill['matchedCount'], 2, reason: '只回候选条数，不回候选内容');
+    expect(backfill.containsKey('summary'), isFalse);
+    expect(backfill.containsKey('followUp'), isFalse, reason: '候选卡问句/首行不回填');
+  });
+
   // ── 已定层 · NOTE-AC-10 ────────────────────────────────────────────────
   test('NOTE-AC-10 首次明确按笔记回答：发送前给出说明；取消则不发笔记内容', () async {
     final harness = await Harness.build(

@@ -436,11 +436,15 @@ class LedgerAddTool extends _LedgerTool {
   }
 
   /// 「同一笔生意」判据（B02-1 / C01-2 · **AD-017 修订**）：
-  /// 金额（整数分）+ 业务日期 + **解析后分类 id + 收支方向 + 备注**全部一致
-  /// 才算同一笔 → 只消解「重试 / 规则与 LLM 路径对同一笔账措辞不同」的双写；
-  /// 同一句里的同额两笔（如「午饭 20 咖啡 20」分类不同、「红包 500 午饭 500」
-  /// 方向或备注不同）判据**不命中** → 逐笔落库。
+  /// 金额（整数分）+ 业务日期 + **解析后分类 id + 收支方向**一致，且**备注不冲突**
+  /// 才算同一笔 → 消解「重试 / 规则与 LLM 路径对同一笔账措辞不同」的双写；
+  /// 同一句里的同额两笔（分类不同、方向不同、或备注不同）判据**不命中** → 逐笔落库。
   /// （旧 TOOL-AC-06「多笔只取第一笔」口径已被 AD-017 推翻，勿回引。）
+  ///
+  /// ⚠️ **备注用弱比较**（批 10 审查修正 · REVIEW-CORRECT P2）：规则路径
+  ///   （`chat_rule_engine`）产出的 args **没有** `note`，LLM 路径通常有。严格相等
+  ///   会让「LLM 失败 → 规则落库 → 重试 LLM 成功」两条路径的判据都不命中 →
+  ///   **重复落库**（本批修复前的去重能力回归）。→ 一方为空不比较；两侧都有才要求相等。
   @override
   bool isSameBusiness(Map<String, Object> a, Map<String, Object> b) {
     final aCents = centsOf(a);
@@ -453,10 +457,9 @@ class LedgerAddTool extends _LedgerTool {
     final bCategory = resolveCategoryOf(b);
     if ((aCategory?.id ?? '') != (bCategory?.id ?? '')) return false;
     if (directionOf(a, aCategory) != directionOf(b, bCategory)) return false;
-    if ((asString(a['note']) ?? '').trim() !=
-        (asString(b['note']) ?? '').trim()) {
-      return false;
-    }
+    final aNote = (asString(a['note']) ?? '').trim();
+    final bNote = (asString(b['note']) ?? '').trim();
+    if (aNote.isNotEmpty && bNote.isNotEmpty && aNote != bNote) return false;
     return true;
   }
 

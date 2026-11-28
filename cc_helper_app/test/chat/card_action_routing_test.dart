@@ -84,10 +84,14 @@ void main() {
       expect(replay!.toolId, 'ledger.update');
       expect(replay.args['id'], 'L2');
       expect(replay.args['amount'], 50.0);
+      // ⚠️ 批 10 审查修正（REVIEW-CORRECT P2）：`keyword` 现在**保留**。
+      //   旧实现兜底剥掉 keyword/name/title/date，把 update 的**新值**当选择器
+      //   丢掉 → 工具回「已修改」但实际没改（假成功）。各工具 `resolveTarget`
+      //   首分支即 `id`（命中后直接 find 返回，不读 keyword），故保留不会落歧义。
       expect(
-        replay.args.containsKey('keyword'),
-        isFalse,
-        reason: '残留关键词会再次落进多候选歧义 → 兜底剥离',
+        replay.args['keyword'],
+        '午餐',
+        reason: '目标以选中项 id 为准；keyword 作为原参数保留（不再当选择器剥除）',
       );
     });
 

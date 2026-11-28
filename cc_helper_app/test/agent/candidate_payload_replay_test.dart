@@ -3,9 +3,12 @@
 // ----------------------------------------------------------------------------
 // 【覆盖】（B05-1 / C03-1 配套 · 工具侧）
 //   · todo / habit 共享 resolveTarget 产出的候选行带新形态 payload：
-//     `originToolId`（发起工具自身 id）+ `originArgs`（原参数去目标定位字段
-//     id/keyword/name/title/date）——与聊天侧 `candidateReplayOf`
+//     `originToolId`（发起工具自身 id）+ `originArgs`（原参数，**只剥 `id`**；
+//     REVIEW-CORRECT P2 修正：`keyword`/`name`/`title` 可能同时是 update 的
+//     新值，保留才能重放真实意图）——与聊天侧 `candidateReplayOf`
 //     （chat_controller）的重放契约逐键一致；
+//   · habit 侧**额外剥 `date`**（习惯域 `date` 仅作「只许今天」闸输入，
+//     不带旧日期以免跨午夜重放被误拒）——见 habit_tools.dart resolveTarget；
 //   · 「新形态 payload 重放命中正确工具」：按契约重放
 //     `originToolId + {…originArgs, id: 选中项}` → 由**原工具**执行且只命中
 //     选中项（另一候选不受影响）。
@@ -66,7 +69,8 @@ void main() {
   }
 
   group('候选 payload 新形态（originToolId + originArgs）', () {
-    test('todo.complete：候选行带发起工具 id；按契约重放 → 只完成选中项', () async {
+    test('todo.complete：候选行带发起工具 id；originArgs 只剥 id（keyword 保留）；'
+        '按契约重放 → 只完成选中项', () async {
       final todoRepo = InMemoryTodoRepository();
       final services = ToolServices(
         ledger: InMemoryLedgerRepository(),
@@ -105,16 +109,21 @@ void main() {
         'todo.complete',
         reason: '候选行携带发起工具自身 id（B05-1 契约键）',
       );
-      // ⚠️ `keyword` 是**选择器定位信息**，选中后由 `id` 接手：
-      //   `TodoCompleteTool` → `_TodoTool.resolveTarget`（todo_tools.dart）
-      //   首段 `id` 分支 `repo.find(id)` 命中即返回记录，**不读 keyword**
-      //   → 剥除 keyword 不影响重放（下方向 id 重放断言钉住）。
+      // ⚠️ **只剥 `id`**（REVIEW-CORRECT P2 修正）：`keyword` 是选择器，但
+      //   它同时也可能是 update 的**新值**载体（title 兼作选择器即同源问题），
+      //   一律剥掉会让 update 假成功。各工具 `resolveTarget` 首分支即 `id`
+      //   （`TodoCompleteTool` → `_TodoTool.resolveTarget`，todo_tools.dart
+      //   首段 `repo.find(id)` 命中即返回、**不读 keyword**）→ 保留安全。
       expect(
         rowB.payload['originArgs'],
-        <String, Object>{},
-        reason: '原参数去目标定位字段（id/keyword/name/title/date 全剥；重放靠 id）',
+        <String, Object>{'keyword': '买菜'},
+        reason: '只剥 id：keyword 作为原参数保留（重放靠 id 定位，keyword 不再当选择器）',
       );
-      // 结果卡与 followUp 的候选行同源（candidatesCard 直接收同一 rows）。
+      expect(
+        (rowB.payload['originArgs']! as Map).containsKey('id'),
+        isFalse,
+        reason: 'id 必须剥（由选中项回填，避免残留旧目标）',
+      );      // 结果卡与 followUp 的候选行同源（candidatesCard 直接收同一 rows）。
       expect(
         result.card.rows.every(
           (row) => row.payload['originToolId'] == 'todo.complete',
@@ -141,7 +150,8 @@ void main() {
       expect(a.completedAt, isNull, reason: '另一候选不受影响');
     });
 
-    test('habit.check_in：候选行带发起工具 id；按契约重放 → 只给选中项打卡', () async {
+    test('habit.check_in：候选行带发起工具 id；originArgs 保留 name、额外剥 date；'
+        '按契约重放 → 只给选中项打卡', () async {
       final raw = FakeRawStore();
       final habitsCommands = HabitsCommands(HabitsStore(rawStore: raw));
       final services = ToolServices(
@@ -163,8 +173,13 @@ void main() {
         invoke('habit.add', <String, Object>{'name': '跑步B'}, services),
       );
 
+      // ⚠️ 带 `date=今天` 触发候选（能过「只许今天」闸），用于验证
+      //   **habit 侧额外剥 date**：重放时不该把这一天的日期带到新一天去。
       final result = await executor.execute(
-        invoke('habit.check_in', <String, Object>{'name': '跑步'}, services),
+        invoke('habit.check_in', <String, Object>{
+          'name': '跑步',
+          'date': '2026-11-28',
+        }, services),
       );
       expect(result.status, ToolStatus.candidates);
       final followUp = result.followUp! as CandidatesFollowUp;
@@ -176,14 +191,26 @@ void main() {
         'habit.check_in',
         reason: '候选行携带发起工具自身 id（B05-1 契约键）',
       );
-      // ⚠️ `name` 是**选择器定位信息**，选中后由 `id` 接手：
-      //   `HabitCheckInTool` → `_HabitTool.resolveTarget`（habit_tools.dart）
-      //   首段 `id` 分支遍历 `habits` 命中即返回，**不读 name**
-      //   → 剥除 name 不影响重放（下方向 id 重放断言钉住）。
+      // ⚠️ **只剥 `id`**（REVIEW-CORRECT P2）：`name` 保留（它也可能是
+      //   `habit.update` 的新名）。`HabitCheckInTool` → `_HabitTool.resolveTarget`
+      //   （habit_tools.dart）首段 `id` 分支命中即返回、**不读 name** → 保留安全。
       expect(
         rowB.payload['originArgs'],
-        <String, Object>{},
-        reason: '原参数去目标定位字段（id/name/keyword/title/date 全剥；重放靠 id）',
+        <String, Object>{'name': '跑步'},
+        reason: '只剥 id：name 作为原参数保留（重放靠 id 定位）',
+      );
+      expect(
+        (rowB.payload['originArgs']! as Map).containsKey('id'),
+        isFalse,
+        reason: 'id 必须剥（由选中项回填）',
+      );
+      // ⚠️ **habit 侧额外剥 date**（本文件局部行为，共享口径只剥 id）：
+      //   date 在习惯域只作「只许今天」闸的输入，不承载新值；带着旧日期重放
+      //   会在跨午夜时被 `guardTodayOnly` 误拒（habit_tools.dart:196-206）。
+      expect(
+        (rowB.payload['originArgs']! as Map).containsKey('date'),
+        isFalse,
+        reason: 'habit 侧单独剥 date（重放按届时今天现判，不继承旧日期）',
       );
 
       // 按契约重放：originToolId + {…originArgs, id: 选中项} → 原工具执行。

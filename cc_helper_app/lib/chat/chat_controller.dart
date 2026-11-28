@@ -1688,14 +1688,14 @@ String undoToolIdFor(String module) {
   final args = <String, Object>{
     for (final item in _originArgsOf(row.payload).entries) item.key: item.value,
   };
-  // 目标字段以「选中项」为准（防御：工具侧应去目标字段，这里兜底再清一次，
-  // 避免残留 keyword/name 让重放再次落进多候选歧义）。
-  args
-    ..remove('keyword')
-    ..remove('name')
-    ..remove('title')
-    ..remove('date')
-    ..['id'] = targetId;
+  // 目标字段以「选中项」为准：只覆盖 `id`。
+  //
+  // ⚠️ **批 10 审查修正（REVIEW-CORRECT P2）**：早前这里还兜底移除
+  //   `keyword` / `name` / `title` / `date`，把 update 工具的**新值**当选择器
+  //   清掉 → `expiry.update` / `todo.update` 回「已修改」但实际未改（假成功），
+  //   `notes.update` 必失败。各工具 `resolveTarget` 首分支即 `id`，命中后不再读
+  //   其它选择器，因此保留这些字段既不会误选，又保住了用户要写的新值。
+  args['id'] = targetId;
   return (toolId: originToolId, args: args);
 }
 

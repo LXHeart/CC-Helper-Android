@@ -4,15 +4,17 @@
 // ----------------------------------------------------------------------------
 // 【覆盖】
 //   · ledger / weight / notes 三个共享 resolveTarget 产出的候选行 payload 携带
-//     `originToolId`（发起工具 id）与 `originArgs`（原始参数，剥离目标字段
-//     id / keyword / name / title / date —— 与聊天侧 candidateReplayOf 的
-//     防御性剥离同一张表）；
+//     `originToolId`（发起工具 id）与 `originArgs`（原始参数，**只剥 `id`**）。
 //   · 按 `{…originArgs, 'id': 选中项}` 重放 → 命中**正确工具**并按原语义生效
-//     （ledger.update 真改金额、weight.update 真改克数、notes.append 真追加，
-//     另一条候选不受影响）。
-// 【已知口径（登记，不在本批修）】
-//   · notes.update 的 `title` 兼作选择器 → 按｢目标字段｣剥离后，经候选卡重放
-//     的 notes.update 只剩 {id} → 工具如实报「缺要改的内容」；聊天侧同口径。
+//     （ledger.update 真改金额、weight.update 真改克数、notes.append 真追加、
+//     notes.update 真改标题，另一条候选不受影响）。
+//
+// 【口径（批 10 审查修正 · REVIEW-CORRECT P2）】
+//   早前 `originArgs` 把 keyword/name/title/date 一并剥离，把 update 工具的
+//   **新值**当选择器丢掉 → expiry.update / todo.update 重放后回「已修改」却
+//   未改（假成功）、notes.update 必失败。现只剥 `id`：各工具 resolveTarget
+//   首分支即 `id`（命中即返回、不读其它选择器），保留这些字段既不会误选，
+//   又能把用户要写的新值带进重放。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/data_repositories.dart';
@@ -73,7 +75,7 @@ void main() {
       Map<String, Object>.of(row.payload['originArgs']! as Map<String, Object>);
 
   group('ledger 候选行 payload（resolveTarget 共享产出）', () {
-    test('originToolId=发起工具；keyword 剥离、amount 载荷保留；'
+    test('originToolId=发起工具；keyword 保留（只剥 id）、amount 载荷保留；'
         '按原工具重放只改选中那条', () async {
       await ledgerRepo.add(
         const LedgerRecord(
@@ -113,7 +115,10 @@ void main() {
         reason: '携带发起工具 id，供「确定」按原工具重放',
       );
       final originArgs = originArgsOfRow(row);
-      expect(originArgs.containsKey('keyword'), isFalse, reason: '目标字段剥离');
+      // ⚠️ 只剥 `id`（REVIEW-CORRECT P2）：`keyword` 保留 —— 重放时 id 分支
+      //   先命中、不读 keyword，既不会误选也不丢任何信息。
+      expect(originArgs.containsKey('id'), isFalse, reason: '仅目标 id 剥离');
+      expect(originArgs['keyword'], '餐饮', reason: 'keyword 保留');
       expect(originArgs['amount'], 99.99, reason: '业务载荷保留');
 
       // 重放：{…originArgs, id: 选中项} → 命中 ledger.update，而非删除。
@@ -136,7 +141,7 @@ void main() {
   });
 
   group('weight 候选行 payload（同日多记录）', () {
-    test('originToolId=发起工具；date 选择器剥离、value 载荷保留；'
+    test('originToolId=发起工具；date 保留（只剥 id）、value 载荷保留；'
         '按原工具重放只改选中那条', () async {
       await weightRepo.add(
         const WeightEntry(id: 'W1', grams: 70000, dateKey: kToday),
@@ -156,7 +161,10 @@ void main() {
       expect(row.payload['id'], 'W2');
       expect(row.payload['originToolId'], 'weight.update');
       final originArgs = originArgsOfRow(row);
-      expect(originArgs.containsKey('date'), isFalse, reason: '目标字段剥离');
+      // ⚠️ 只剥 `id`（REVIEW-CORRECT P2）：weight.update 的 `date` 既是选择器
+      //   也用于「改到某天」，保留由 id 分支优先命中，不误选。
+      expect(originArgs.containsKey('id'), isFalse, reason: '仅目标 id 剥离');
+      expect(originArgs['date'], kToday, reason: 'date 保留');
       expect(originArgs['value'], 66.5, reason: '业务载荷保留');
 
       final replay = await run(
@@ -177,7 +185,7 @@ void main() {
   });
 
   group('notes 候选行 payload（关键词多命中）', () {
-    test('originToolId=发起工具；keyword/title 剥离；append 的 text 载荷保留；'
+    test('originToolId=发起工具；keyword 保留（只剥 id）；append 的 text 载荷保留；'
         '按原工具重放只改选中那条', () async {
       final notesServices = buildDefaultToolServices();
       final notesExecutor = ToolExecutor(
@@ -229,7 +237,9 @@ void main() {
       final row = result.card.rows.firstWhere((r) => r.payload['id'] == id2);
       expect(row.payload['originToolId'], 'notes.append');
       final originArgs = originArgsOfRow(row);
-      expect(originArgs.containsKey('keyword'), isFalse, reason: '目标字段剥离');
+      // ⚠️ 只剥 `id`（REVIEW-CORRECT P2）：keyword 保留，重放由 id 分支定位。
+      expect(originArgs.containsKey('id'), isFalse, reason: '仅目标 id 剥离');
+      expect(originArgs['keyword'], '充电器', reason: 'keyword 保留');
       expect(originArgs['text'], '（补充）', reason: '业务载荷保留');
 
       final replay = await runNotes(
@@ -251,7 +261,7 @@ void main() {
       );
     });
 
-    test('notes.update 的 title 兼作选择器 → originArgs 一律剥离（登记口径）', () async {
+    test('notes.update 的 title 保留（只剥 id）→ 重放真能改标题（原必失败）', () async {
       final notesServices = buildDefaultToolServices();
       final notesExecutor = ToolExecutor(
         registry: buildDefaultToolRegistry(),
@@ -262,16 +272,21 @@ void main() {
         today: kToday,
         now: DateTime(2026, 11, 22, 9),
       );
-      await notesServices.notesCommands!.add(
+      final add1 = await notesServices.notesCommands!.add(
         title: '充电器A',
         body: '桌上白色充电器',
         source: 'manual',
       );
-      await notesServices.notesCommands!.add(
+      final id1 = ((add1.data! as Map<String, dynamic>)['note']! as Map)['id']!
+          as String;
+      final add2 = await notesServices.notesCommands!.add(
         title: '充电器B',
         body: '包里备用充电器',
         source: 'manual',
       );
+      final id2 = ((add2.data! as Map<String, dynamic>)['note']! as Map)['id']!
+          as String;
+
       final result = await notesExecutor.execute(
         ToolInvocation(
           toolId: 'notes.update',
@@ -281,17 +296,37 @@ void main() {
         ),
       );
       expect(result.status, ToolStatus.candidates);
-      for (final row in result.card.rows) {
-        final originArgs = originArgsOfRow(row);
-        expect(originArgs.containsKey('keyword'), isFalse);
-        expect(
-          originArgs.containsKey('title'),
-          isFalse,
-          reason:
-              'title 兼作选择器 → 按目标字段剥离（已知口径：'
-              '经候选卡重放的 notes.update 只剩 id，由工具如实报缺参）',
-        );
-      }
+      final row = result.card.rows.firstWhere((r) => r.payload['id'] == id2);
+      expect(row.payload['originToolId'], 'notes.update');
+      final originArgs = originArgsOfRow(row);
+      // ⚠️ REVIEW-CORRECT P2：title 是 notes.update 的**新值**，必须保留；
+      //   早前误当选择器剥离 → 重放只剩 {id}，工具报「缺要改的内容」必失败。
+      expect(originArgs.containsKey('id'), isFalse, reason: '仅目标 id 剥离');
+      expect(originArgs['keyword'], '充电器', reason: 'keyword 保留');
+      expect(originArgs['title'], '新标题', reason: 'title 是新值，必须保留');
+
+      // 重放 → 真改标题（正向验证）。
+      final replay = await notesExecutor.execute(
+        ToolInvocation(
+          toolId: row.payload['originToolId']! as String,
+          args: <String, Object>{...originArgs, 'id': id2},
+          ctx: notesCtx,
+          scope: ExecutionScope.message('cpn-upd-replay'),
+        ),
+      );
+      expect(replay.status, ToolStatus.ok, reason: '不再因缺新值而失败');
+      expect(replay.card.status, ToolStatus.ok);
+      final state = await notesServices.notesCommands!.store.loadState();
+      expect(
+        state.notes.firstWhere((n) => n.id == id2).title,
+        '新标题',
+        reason: 'notes.update 真改了选中笔记的标题',
+      );
+      expect(
+        state.notes.firstWhere((n) => n.id == id1).title,
+        '充电器A',
+        reason: '另一条候选不受影响',
+      );
     });
   });
 }

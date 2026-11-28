@@ -46,13 +46,15 @@ const String kCandidateOriginToolId = 'originToolId';
 const String kCandidateOriginArgs = 'originArgs';
 
 /// 候选定位用的**目标字段**（构造 originArgs 时剥离；重放时由选中项回填 id）。
-const Set<String> kCandidateTargetArgKeys = <String>{
-  'id',
-  'keyword',
-  'name',
-  'title',
-  'date',
-};
+///
+/// ⚠️ **只剥 `id`**（批 10 审查修正 · REVIEW-CORRECT P2）：早前把
+///   `keyword` / `name` / `title` / `date` 一并剥离，导致 `expiry.update` /
+///   `todo.update` 的**新名称/新标题/新日期**被当成选择器丢掉 → 重放时只剩
+///   `id`，工具判定「没有要改的字段」却仍回「已修改」（假成功）；
+///   `notes.update` 更是必失败。
+///   各工具的 `resolveTarget` 首分支即 `id`（命中即返回，不读其它选择器），
+///   因此保留这些字段既不会误选，又能把用户的新值带进重放。
+const Set<String> kCandidateTargetArgKeys = <String>{'id'};
 
 /// 发起工具的原始参数 → 候选行 payload 的 `originArgs`（剥离目标字段）。
 Map<String, Object> originArgsOf(Map<String, Object> args) => <String, Object>{

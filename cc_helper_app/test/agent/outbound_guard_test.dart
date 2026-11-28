@@ -107,8 +107,8 @@ void main() {
     });
   });
 
-  group('OutboundGuard · C01-1 白名单按注册面收窄（写类回填放行）', () {
-    test('notes.add 全量回填（summary/fields/data）→ 放行并续跑', () {
+  group('OutboundGuard · notes 写类回填最小化（安全审查 §1 修复）', () {
+    test('notes.add 全量回填（summary/fields/data）→ 放行，但已存标题被剥除', () {
       final backfill = ChatMessage(
         role: 'tool',
         content: jsonEncode(<String, Object?>{
@@ -120,26 +120,111 @@ void main() {
         toolCallId: 'c3',
         name: 'notes.add',
       );
-      OutboundGuard().verify(
-        requestOf(<ChatMessage>[backfill]),
-        notesAuthorized: false,
-      );
+      final request = requestOf(<ChatMessage>[backfill]);
+      OutboundGuard().verify(request, notesAuthorized: false);
+      final scrubbed = request.messages.single.content;
+      expect(scrubbed.contains('体检报告'), isFalse, reason: '已存标题不出网');
+      final decoded = jsonDecode(scrubbed) as Map;
+      expect(decoded['status'], 'ok');
+      expect(decoded['note'], kNotesWriteBackfillNotice);
+      expect(decoded['data'], <String, Object?>{'module': 'notes', 'id': 'n1'});
+      expect(decoded.containsKey('summary'), isFalse);
+      expect(decoded.containsKey('fields'), isFalse);
     });
 
-    test('notes 写类回填夹带 rows 等富字段 → 照常放行（不在白名单约束面）', () {
+    test('notes 写类候选卡（title + tag 正文首行）→ 剥除后放行，只回条数', () {
       final backfill = ChatMessage(
         role: 'tool',
         content: jsonEncode(<String, Object?>{
           'status': 'candidates',
           'summary': '找到 2 条相关的笔记',
-          'rows': <Object>['哨兵标题A', '哨兵标题B'],
+          'followUp': <String, Object?>{
+            'kind': 'candidates',
+            'question': '是哪一条？',
+            'candidates': <Object>[
+              <String, Object?>{
+                'title': '哨兵标题A',
+                'tag': '哨兵正文首行A',
+                'payload': <String, Object>{'id': 'n1'},
+              },
+              <String, Object?>{
+                'title': '哨兵标题B',
+                'tag': '哨兵正文首行B',
+                'payload': <String, Object>{'id': 'n2'},
+              },
+            ],
+          },
         }),
         toolCallId: 'c4',
         name: 'notes.update',
       );
-      OutboundGuard().verify(
-        requestOf(<ChatMessage>[backfill]),
-        notesAuthorized: false,
+      final request = requestOf(<ChatMessage>[backfill]);
+      OutboundGuard().verify(request, notesAuthorized: false);
+      final scrubbed = request.messages.single.content;
+      for (final leak in <String>['哨兵标题A', '哨兵正文首行A', '哨兵标题B', '哨兵正文首行B']) {
+        expect(scrubbed.contains(leak), isFalse, reason: '写类回填不得夹带 $leak');
+      }
+      final decoded = jsonDecode(scrubbed) as Map;
+      expect(decoded['matchedCount'], 2, reason: '只回候选条数，不回候选内容');
+    });
+
+    test('notes.delete 确认卡回填（question 拼了标题）→ 问句不出网', () {
+      final backfill = ChatMessage(
+        role: 'tool',
+        content: jsonEncode(<String, Object?>{
+          'status': 'confirmPending',
+          'summary': '要删掉「哨兵标题C」这条笔记吗？',
+          'data': <String, Object?>{'module': 'notes', 'id': 'n3'},
+          'followUp': <String, Object?>{
+            'kind': 'confirm',
+            'confirmationId': 'notes.delete:n3',
+            'question': '要删掉「哨兵标题C」这条笔记吗？',
+            'scope': '只删这一条笔记，其他笔记不受影响。',
+            'irreversible': '此操作不可撤销。',
+          },
+        }),
+        toolCallId: 'c4b',
+        name: 'notes.delete',
+      );
+      final request = requestOf(<ChatMessage>[backfill]);
+      OutboundGuard().verify(request, notesAuthorized: false);
+      expect(
+        request.messages.single.content.contains('哨兵标题C'),
+        isFalse,
+        reason: '确认问句里的标题也不得出网（本机卡片上有）',
+      );
+    });
+
+    test('最小化幂等：已最小集的回填再验一次内容不变', () {
+      final minimal = ChatMessage(
+        role: 'tool',
+        content: jsonEncode(<String, Object?>{
+          'status': 'ok',
+          'note': kNotesWriteBackfillNotice,
+          'data': <String, Object?>{'module': 'notes', 'id': 'n1'},
+        }),
+        toolCallId: 'c4c',
+        name: 'notes.add',
+      );
+      final request = requestOf(<ChatMessage>[minimal]);
+      OutboundGuard().verify(request, notesAuthorized: false);
+      OutboundGuard().verify(request, notesAuthorized: false);
+      expect(request.messages.single.content, minimal.content);
+    });
+
+    test('畸形写类回填（非 JSON）→ 不放行（失败默认不放行）', () {
+      const broken = ChatMessage(
+        role: 'tool',
+        content: '这不是 JSON',
+        toolCallId: 'c4d',
+        name: 'notes.append',
+      );
+      expect(
+        () => OutboundGuard().verify(
+          requestOf(<ChatMessage>[broken]),
+          notesAuthorized: false,
+        ),
+        throwsA(isA<OutboundViolation>()),
       );
     });
 
@@ -221,10 +306,21 @@ void main() {
       final backfill = next!.messages.lastWhere((m) => m.role == 'tool');
       expect(backfill.name, 'notes.add');
       final decoded = jsonDecode(backfill.content) as Map;
-      expect(decoded.containsKey('summary'), isTrue, reason: '写类回填是全量 payload');
-      // 工具先落库（守卫不再在落库后拦死续跑）。
+      // ⚠️ 安全审查 §1 修复：写类回填经守卫最小化 → 不再带 summary / fields。
+      expect(
+        decoded.containsKey('summary'),
+        isFalse,
+        reason: '写类回填已最小化：已存标题 / 首行不出网',
+      );
+      expect(decoded.containsKey('fields'), isFalse);
+      expect(decoded['note'], kNotesWriteBackfillNotice);
+      final data = decoded['data']! as Map;
+      expect(data['module'], 'notes');
+      expect(data['id'], isA<String>());
+      // 落库照常（守卫只改出网内容，不动业务结果）。
       final state = await services.notesCommands!.store.loadState();
       expect(state.notes, hasLength(1));
+      expect(state.notes.single.body, '明天带充电器');
     });
 
     test('notes.query 走同一条管线 → countOnly 最小集回填仍过守卫', () async {

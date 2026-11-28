@@ -41,7 +41,11 @@
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
     <!-- ④⑤ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp
          （写 = 先落 <key>.json.tmp 再 rename，采样窗口里 tmp 是明文 key /
-           含 aiKey 槽的明文快照 → 与 ①~③ 同口径排除） -->
+           含 aiKey 槽的明文快照 → 与 ①~③ 同口径排除）
+         ⚠️ 批 10 安全审查 §4 补 ⑥ **旧名密钥的 tmp**：表面「旧名已无代码写入」
+            看似不可达，但批 3~6 期间若在写旧名密钥时崩在 rename 前，升级设备
+            上就留着明文 key 的 tmp 残留 —— 与 ② 的「升级设备残留」双保险同源。 -->
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
+    <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
 </full-backup-content>

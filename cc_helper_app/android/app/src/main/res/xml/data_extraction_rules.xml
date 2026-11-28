@@ -40,12 +40,14 @@
         <!-- ③ 清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
         <!-- ④⑤ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp
-             （写 = 先落 <key>.json.tmp 再 rename，采样窗口里 tmp 是明文 → 同口径排除） -->
+             （写 = 先落 <key>.json.tmp 再 rename，采样窗口里 tmp 是明文 → 同口径排除）
+             ⚠️ 批 10 安全审查 §4 补 ⑥ 旧名密钥的 tmp（批 3~6 崩溃残留可达）。 -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
     </cloud-backup>
 
-    <!-- 设备到设备迁移：同口径（五名齐全），排除敏感文件 -->
+    <!-- 设备到设备迁移：同口径（六名齐全），排除敏感文件 -->
     <device-transfer>
         <!-- ① 当前键名的密钥文件 -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json" />
@@ -53,8 +55,10 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
         <!-- ③ 清空 undo journal（5 槽明文快照 · 含 aiKey 槽） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json" />
-        <!-- ④⑤ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp -->
+        <!-- ④⑤⑥ 批 10 S10-3 · C06-3：密钥 / journal 原子写窗口的明文 tmp
+             （⑥ = 旧名密钥的 tmp，安全审查 §4 补） -->
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
     </device-transfer>
 </data-extraction-rules>

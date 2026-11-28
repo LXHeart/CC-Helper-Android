@@ -139,12 +139,14 @@ abstract class _TodoTool extends ToolSpec {
   ///   · `originToolId` —— 发起工具自身 id（取 `this.id`：共享方法按调用
   ///     实例自动区分，todo.update / complete / undo / uncomplete 各调用点
   ///     无需逐个传参、不会漂移）；
-  ///   · `originArgs` —— 原参数**去目标定位字段**（id / keyword / name /
-  ///     title / date）——复用 [originArgsOf]（与 ledger / weight / notes /
-  ///     expiry 四模块**同一份**剥离口径，`kCandidateTargetArgKeys` 唯一来源）。
+  ///   · `originArgs` —— 原参数**只剥 `id`**（复用 [originArgsOf]；与
+  ///     ledger / weight / notes / expiry 四模块同一份口径，
+  ///     `kCandidateTargetArgKeys` 唯一来源）。⚠️ `keyword` / `title` 等**保留**：
+  ///     它们可能同时是 update 的**新值**（REVIEW-CORRECT P2：一并剥掉会让
+  ///     `todo.update` 假成功、`notes.update` 必失败）。
   ///   聊天侧 `candidateReplayOf`（chat_controller）按
   ///   `originToolId + {…originArgs, id: 选中项}` 重放；选中后由 `id` 定位
-  ///   （本方法首段 `id` 分支不读 keyword）→ 剥除定位字段不影响重放。
+  ///   （本方法首段 `id` 分支不读 keyword）→ 保留选择器不会误选。
   ///   旧形态（缺 originToolId）一律不代执行。
   Future<(TodoRecord?, ToolResult?)> resolveTarget(
     TodoRepository repo,
@@ -909,13 +911,19 @@ class TodoCompleteTool extends _TodoTool {
   }
 }
 
-/// `todo.undo` —— 撤销完成（TOOL-AC-12：整体回滚，含已生成的下一条）。
+/// `todo.undo` —— 撤销完成（**AD-032 修订**：与 `todo.uncomplete` 同语义）。
+///
+/// ⚠️ **批 10 审查修正（REVIEW-CORRECT P2）**：旧实现走 `TodoRepository.undo`
+///   → `todoUndoComplete`，会**删掉已生成的下一期**且**全链无 5 秒窗口校验**；
+///   Chat/DC 两入口虽已改线，但本工具仍在 LLM 工具面，模型可直接调用绕过
+///   AD-032。现改为与 `todo.uncomplete` 同一命令（窗口校验 + 只回退本条）。
+///   保留该 tool id 仅为兼容既有调用与注册面，行为不再是「整体回滚」。
 class TodoUndoTool extends _TodoTool {
   /// 构造工具。
   const TodoUndoTool()
     : super(
         id: 'todo.undo',
-        description: '撤销一次「完成」，连同自动生成的下一条一起回滚。',
+        description: '撤销一次「完成」，只回退这一条（不动已生成的下一期；完成 5 秒内可撤）。',
         jsonSchema: _schema,
         isWrite: true,
       );
@@ -959,7 +967,35 @@ class TodoUndoTool extends _TodoTool {
         data: <String, Object>{'module': 'todo', 'id': record.id},
       );
     }
-    await services.todo.undo(record.id);
+    // ⚠️ AD-032：走 uncomplete（窗口校验 + 只回退本条），不再整体回滚删下一期。
+    final commands = services.todoCommands;
+    if (commands == null) {
+      // 过渡期内存数据层未接命令层 → 如实降级失败（不冒称已撤销）。
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '这条没能撤销完成',
+          reason: '当前会话的数据层不支持撤销完成，请在数据中心操作。',
+        ),
+      );
+    }
+    final outcome = await commands.uncomplete(record.id);
+    if (!outcome.ok) {
+      final reason = outcome.reason;
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: reason == errUndoWindowExpired ? '已超过撤销窗口' : '这条没能撤销完成',
+          reason: switch (reason) {
+            errUndoWindowExpired => '已超时，可在数据中心编辑这条待办。',
+            'todo_not_done' => '这条本来就没完成，不用撤销。',
+            _ => '这条没能撤销完成（${reason.isEmpty ? '未知原因' : reason}）。',
+          },
+        ),
+      );
+    }
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -970,7 +1006,7 @@ class TodoUndoTool extends _TodoTool {
         status: ToolStatus.ok,
         fields: <CardField>[field('标题', record.title)],
         disclosures: const <CardDisclosure>[
-          CardDisclosure(text: '这次完成和自动生成的下一条都一起回滚了。', tone: 'hint'),
+          CardDisclosure(text: '只回退了这一条，已生成的下一期保留。', tone: 'hint'),
         ],
       ),
       data: <String, Object>{'module': 'todo', 'id': record.id},

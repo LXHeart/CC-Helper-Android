@@ -261,10 +261,26 @@ void main() {
         }),
         isFalse,
       );
-      // 备注不同。
+      // 备注不同（**两侧都有值**才参与判定）。
+      //
+      // ⚠️ 批 10 审查修正（REVIEW-CORRECT P2）：备注改为**弱比较**——规则路径
+      //   （chat_rule_engine）产出的 args 没有 `note`；严格比较会让
+      //   「LLM 失败 → 规则落库 → 重试 LLM 成功」两条路径都判不等 → 重复落库。
+      //   故这里用「两侧都有备注且不同」验证备注是区分因素。
+      final withNote = <String, Object>{...base, 'note': '午饭'};
+      expect(
+        tool.isSameBusiness(withNote, <String, Object>{
+          ...withNote,
+          'note': '咖啡',
+        }),
+        isFalse,
+        reason: '两侧都有备注且不同 → 不是同一笔',
+      );
+      // 一侧未提供备注（规则路径形态）→ 不因子备注判不等。
       expect(
         tool.isSameBusiness(base, <String, Object>{...base, 'note': '咖啡'}),
-        isFalse,
+        isTrue,
+        reason: '一侧未提供备注 → 不比较备注（跨路径去重所需）',
       );
       // 金额不同。
       expect(
