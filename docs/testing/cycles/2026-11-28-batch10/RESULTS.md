@@ -26,7 +26,7 @@
 | 门 | 命令 | 结果 | 时点 / 证据 |
 | --- | --- | --- | --- |
 | 静态检查 | `flutter analyze --no-pub cc_helper_app` | **No issues found!（0）** | 主理人波间执行；记录于 WORKING-CONTEXT 批 10 进度条 |
-| 全量测试 | `flutter test`（工程目录内） | **1398 全过 / 0 失败** | 主理人实测（批 10 收尾后完整一轮）；**中间态 1384 过 / 11 败已作废**（首轮 15 败 + 中间 11 败均已闭环，不写为通过） |
+| 全量测试 | `flutter test`（工程目录内） | **1409 全过 / 0 失败** | 主理人实测（三审修复后终态）；**中间态 1398 过 / 0 败、1384 过 / 11 败均已作废**。相对批 9 的 1092 净增 317 条 |
 | 裸色守卫 | `dart run tool/scan_bare_colors.dart` | **0 违规（绿）** | 同进度条；正则按 C12-2 修复（3/4 位须含至少一个 a–f），`#738` / `#123` / `#0000` 不再误报；14 形态单测在档 |
 | 令牌守卫 | `dart run tool/check_tokens.dart` | **71×2 一致、差异 0（绿）** | 同进度条 |
 | `dart format` | `dart format --output=none --set-exit-if-changed cc_helper_app/lib cc_helper_app/test cc_helper_app/integration_test` | **0 / 300 差异（绿）** | 主理人全收工后统一执行（基线 240/270 不合标准，见 §三 基线两红项） |
@@ -35,7 +35,28 @@
 | aapt2 图标门禁 | `aapt2 dump resources` + badging | **通过**：`ic_notification` 与 `ic_launcher` 均在 | 同上；版本按新版本 `0.2.0+9` 登记 |
 | 模拟器走查 | `~/.local/bin/fused-android-start` + integration_test | **12 项 PASS**（明细见 `WALKTHROUGH.md` §一；未覆盖 6 项见 §二，integration_test 3 败如实登记 §四） | `WALKTHROUGH.md`（release 包直装 AVD，mobile-mcp 真实 GUI） |
 | 真实 LLM 探针 | — | **4 项 PASS**（非流式 / 流式 SSE / tool_calls 分片 / 收入方向契约；见 `LLM-PROBE.md` §一） | `LLM-PROBE.md`；**App 内完整链路仍未验**（§三） |
-| miniprogram 自检 | `selfcheck` / `minicheck` / `dod_coverage` | **三绿** | 主理人实测 |
+| miniprogram 自检 | `npm run check`（selfcheck → mutation-check → dod_coverage → minicheck 四道闸） | **exit 0，四闸全绿**（`✅ 小程序守卫全部通过`） | 主理人实测完整链路（mutation-check 约 35 分钟，串行） |
+
+## 二·补、三审与审查修复（2026-11-28）
+
+三席独立审查全部回收，报告在同目录：`QA-REVIEW.md`、`REVIEW-CORRECT.md`、`REVIEW-SECURITY.md`。
+
+- **QA**：72 条中 **56 有测试钉住 / 5 部分 / 7 无 / 4 文档面**；用「删掉代码测试还全过吗」找出 B04-2 免打扰分支 30 行零断言。
+- **正确性**：9 项 5 正确 / 4 有问题，**三条 P2 均为本批修复引入的新缺陷**。
+- **安全**：三 P2/P3，其中笔记标题经写类回填出站是修 C01-1 时引入的副作用。
+
+| 问题 | 级别 | 处置 |
+| --- | --- | --- |
+| 候选重放假成功（`kCandidateTargetArgKeys` 剥掉 title/name/date） | P2 | 收窄为只剥 `id`；controller 同改；habit 侧单独剥 `date`（跨午夜会被 `guardTodayOnly` 拒） |
+| `todo.undo` 绕过 AD-032（删下一期+无窗口） | P2 | 改走 `TodoCommands.uncomplete`（窗口校验+只回退本条），保 id 兼容 |
+| businessKey 备注严格比较致跨路径重复落库 | P2 | 备注改弱比较（一侧为空不比较） |
+| 笔记标题经写类回填出站 | P2 | OutboundGuard 出网侧剥除（卡片直读 `CardPayload`，本地显示不受影响）+ 5 条哨兵测试 |
+| 隐私文案称「不做云同步」但 `allowBackup=true` | P2 | 改为如实说明系统备份可能含业务数据 + 关闭路径 |
+| 备份 `.tmp` 排除漏 `*_ai_key.json.tmp` | P3 | 两份 xml 共 3 处补齐 |
+| B04-2 免打扰 30 行零断言 | — | 补三态用例（窗内不投/窗外投/顺延仍窗内再排） |
+| S05-1 / C09-4 / S01-2 零断言 | — | 各补一条 |
+
+**教训**：`1398 测试全绿` 未拦住这三条 P2——测试断言了「重放没删错」，没断言「重放真的改了」；断言了「白名单收窄」，没断言「收窄后没漏内容」。独立审查不可替代。
 
 ## 三、基线两红项（梳理报告 §二）
 
