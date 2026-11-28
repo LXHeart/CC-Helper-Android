@@ -92,6 +92,22 @@ if (next == null) {
 | 密钥配置链路（读写+UI 分态） | **PASS**（App 内实证） |
 | 带 tools 的 LLM 协议行为 | **已实证**（content 为空是正常的） |
 | App 内完整对话链路（发消息→出卡） | **PASS（修复后）**；修复前为空白气泡 |
+| widget 六类注册 + 选择器可见 + 页脚含日期 | **PASS**（但仅限选择器预览内，见 §六） |
+| NR-W1 冷启动深链 / NR-W2 移除最后一类 | **无法验证**（见 §六） |
 | integration_test 3 败 | **判定为真实回归**，与本条同源（`chat_flow_test` 断言「记好了」找不到，正是空气泡症状） |
 
 **这条缺陷不在原 72 条范围内**，是本次真机补充验证新发现的，已修复并有真机证据。
+
+## 六、NR-W1/W2 为何在本环境做不了（如实）
+
+尝试过的三条路径，全部失败：
+
+1. **`cmd appwidget`** → Android 16 返回 `No shell command implementation`（子命令已移除）。
+2. **`service call appwidget <code>`** → 返回 `-4` + `Attempt to invoke virtual method on a null object`（事务码/参数与服务实现不匹配，该接口非稳定 ABI）。
+3. **Launcher 拖拽（`adb shell input swipe` 长按+拖放）** → widget 能被拎起（进入拖拽态、桌面预览可见），松手后**未落位**：`favorites` 表始终只有 6 条应用图标记录（无 `itemType=4` 的 widget 行），`dumpsys appwidget` 无任何 `appWidgetId` 绑定实例。
+
+**一次误判已纠正**：中途截图显示桌面出现「CC Helper 习惯」widget 且页脚正常，我一度判为落位成功；随后用 `favorites` 表与 `dumpsys appwidget` 双向核对，确认那是 **widget 选择器的预览层叠在桌面之上**，并未真正绑定。**该结论已撤回**——NR-W3 的证据只能采信「选择器预览内的页脚文本（`更新于 11月28日 12:45`）」，不能算「桌面实例上的页脚」。
+
+**根因**：`appWidgetId` 必须由 `AppWidgetService` 在 Launcher 的绑定流程中分配，手工插 DB 无法伪造；Launcher 的拖放判定依赖真实持续触摸序列，`adb input` 合成的 swipe 在其拖拽态下不被接受。
+
+**结论**：NR-W1/W2 属**必须由用户在真实设备上操作**的项。C10-2/C10-3 两个 Kotlin 改动因此**既无自动化证据、也无设备证据**，是本批唯一完全未验的实现面。
