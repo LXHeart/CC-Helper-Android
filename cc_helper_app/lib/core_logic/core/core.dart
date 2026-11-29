@@ -1095,6 +1095,22 @@ bool coreCategoryExists(Object? id) {
   return false;
 }
 
+/// 分类是否默认分类（读分类记录的 `def` 标志；S11-7 新增只读判据——
+/// 对话删类挡板用，避免对 `canDeleteCategory` 的中文 reason 串做相等
+/// 匹配：文案一改即静默失效。无金样本用例 = 不改 JS 存量行为与形状）。
+bool coreCategoryIsDefault(Object? id) {
+  final db = _db;
+  final categories = db?['categories'];
+  if (categories is List) {
+    for (final c in categories) {
+      if (c is Map && c['id'] == id) {
+        return coreAsRecord(c)['def'] == true;
+      }
+    }
+  }
+  return false;
+}
+
 /// 分类能否删除（照搬 `canDeleteCategory`）。
 Map<String, dynamic> coreCanDeleteCategory(Object? id) {
   final db = _db;

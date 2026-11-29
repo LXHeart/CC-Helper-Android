@@ -75,6 +75,9 @@ const String weightSourceManual = 'manual';
 /// 记录来源：语音。
 const String weightSourceVoice = 'voice';
 
+/// 记录来源：对话轮（AD-039①：聊天里打字创建的体重记录）。
+const String weightSourceChat = 'chat';
+
 /// 录音时长上限（毫秒）。
 const int weightVoiceMaxMs = 30000;
 
@@ -343,8 +346,10 @@ bool weightIsValidSummaryRecord(Object? record) {
 
 /// 构造一条记录（B3.1 **一天多条** → 同一天再次记录**直接新增**）。
 Map<String, dynamic> weightMakeRecord(Map<String, dynamic> p) {
-  final src = p['source'] == weightSourceVoice
-      ? weightSourceVoice
+  // ⚠️ 白名单含 `chat`（AD-039①：对话轮打字创建；集外收敛 manual）。
+  final src =
+      p['source'] == weightSourceVoice || p['source'] == weightSourceChat
+      ? p['source'].toString()
       : weightSourceManual;
   final n = weightNormalizeInput(p['text'], (p['unit'] ?? '').toString());
   if (n['ok'] != true) return <String, dynamic>{'ok': false, 'code': n['code']};

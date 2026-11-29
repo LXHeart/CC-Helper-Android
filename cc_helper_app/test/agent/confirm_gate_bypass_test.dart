@@ -19,8 +19,12 @@
 //   ③ todo / weight：同款「模型自填 confirmed → 仍出确认卡、数据未删」；
 //   ④ 执行器层（设备复现链路）：
 //      · **无**待确认单时模型直传 confirmed:true → 出确认卡、**不删**（新会话）；
-//      · 有待确认单且**同目标** → 执行一次、已删（文字确认通道仍通）；
-//      · 有待确认单但**换目标** → 不执行（确认单只对签发它的那次调用有效）。
+//      · 有待确认单且**同目标**（跨消息）→ 执行一次、已删（文字确认通道仍通）；
+//      · 有待确认单但**换目标** → 不执行（确认单只对签发它的那次调用有效）；
+//   ⑤ 同轮自证绕过（安全审 S11-7 F-01）：**同一条消息**内模型先拿
+//      confirmPending（登记确认单）再自填 confirmed:true 重发同参调用
+//      → **拒绑**（再次 confirmPending、数据不动）——确认单只对更晚的
+//      用户消息生效，同一轮里登记+消费=无用户在环。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/confirmations.dart';
@@ -60,15 +64,18 @@ LedgerRecord _bill(String id, String category) => LedgerRecord(
   dateKey: kToday,
 );
 
-/// 工具上下文（内存仓储 + 可选确认单）。
-ToolContext _ctx(ToolServices services, {String? confirmationId}) =>
-    ToolContext(
-      services: services,
-      today: kToday,
-      now: DateTime(2026, 11, 25, 9),
-      messageId: 'm1',
-      confirmationId: confirmationId,
-    );
+/// 工具上下文（内存仓储 + 可选确认单 + 可选消息 id——同轮/跨消息判据用）。
+ToolContext _ctx(
+  ToolServices services, {
+  String? confirmationId,
+  String messageId = 'm1',
+}) => ToolContext(
+  services: services,
+  today: kToday,
+  now: DateTime(2026, 11, 25, 9),
+  messageId: messageId,
+  confirmationId: confirmationId,
+);
 
 /// 造一套内存服务包（两件物品 + 两笔账目 + 一条已完成待办 + 一条体重）。
 ToolServices _services() => ToolServices(
@@ -93,18 +100,19 @@ ToolServices _services() => ToolServices(
 
 void main() {
   group('构造层：模型看不见 confirmed（D-B8-04 根因直锁）', () {
-    test('六个确认门工具的 schema 不再暴露 confirmed（模型不可见、不可传）', () {
-      final specs = <ToolSpec>[
-        const ExpiryDeleteTool(),
-        const ExpiryHandleTool(),
-        const LedgerDeleteTool(),
-        const LedgerClearTool(),
-        const TodoClearCompletedTool(),
-        const WeightDeleteTool(),
-      ];
-      expect(specs.length, 6);
+    test('全部确认门工具（注册表枚举）的 schema 不暴露 confirmed（模型不可见、不可传）', () {
+      // ⚠️ 安全审 F-05：从注册表枚举 needsConfirm 工具，不再手抄清单——
+      //    新增确认门工具（如 S11-7 的 expiry.category.delete）自动纳入护栏。
+      final specs = buildDefaultToolRegistry().tools
+          .where((ToolSpec spec) => spec.needsConfirm)
+          .toList();
+      expect(specs, isNotEmpty, reason: '确认门工具清单不应为空');
+      expect(
+        specs.map((ToolSpec spec) => spec.id),
+        contains('expiry.category.delete'),
+        reason: 'S11-7 补门工具必须在护栏清单里（F-05 缺口回归）',
+      );
       for (final spec in specs) {
-        expect(spec.needsConfirm, isTrue, reason: '${spec.id} 是不可逆工具');
         final properties = spec.jsonSchema['properties'];
         expect(properties, isA<Map<String, Object>>(), reason: spec.id);
         final map = properties! as Map<String, Object>;
@@ -233,31 +241,103 @@ void main() {
       expect((await services.expiry.list()).length, 2, reason: '设备实证场景：不得直删');
     });
 
-    test('有待确认单且同目标 → 执行一次、数据已删（文字确认通道仍通）', () async {
+    test('有待确认单且同目标（**跨消息**）→ 执行一次、数据已删（文字确认通道仍通）', () async {
       final first = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1'},
-          ctx: _ctx(services),
+          ctx: _ctx(services, messageId: 'm-1'),
           scope: ExecutionScope.message('m-1'),
         ),
       );
       expect(first.status, ToolStatus.confirmPending);
       expect(confirmations.pending.length, 1, reason: '确认卡已登记待确认单');
 
+      // 用户看到确认卡后回复「确认」= **新**消息（messageId 不同）→ 放行。
       final second = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: _ctx(services),
+          ctx: _ctx(services, messageId: 'm-2'),
           scope: ExecutionScope.message('m-2'),
         ),
       );
 
-      expect(second.status, ToolStatus.ok, reason: '有同目标的确认单 → 放行');
+      expect(second.status, ToolStatus.ok, reason: '跨消息 + 同目标确认单 → 放行');
       expect((await services.expiry.list()).length, 1);
       expect(confirmations.pending, isEmpty, reason: '确认单被消费');
     });
+
+    test(
+      '同轮自证：同一消息内先 confirmPending 再 confirmed:true 重发 → 拒绑不执行（F-01）',
+      () async {
+        // 第一通调用：登记确认单（messageId = m-self）。
+        final first = await executor.execute(
+          ToolInvocation(
+            toolId: 'expiry.delete',
+            args: <String, Object>{'id': 'E1'},
+            ctx: _ctx(services, messageId: 'm-self'),
+            scope: ExecutionScope.message('m-self'),
+          ),
+        );
+        expect(first.status, ToolStatus.confirmPending);
+        expect(confirmations.pending.length, 1);
+
+        // 第二通调用：同一条消息（模型同轮自填 confirmed:true 重发同参）。
+        final second = await executor.execute(
+          ToolInvocation(
+            toolId: 'expiry.delete',
+            args: <String, Object>{'id': 'E1', 'confirmed': true},
+            ctx: _ctx(services, messageId: 'm-self'),
+            scope: ExecutionScope.message('m-self'),
+          ),
+        );
+
+        expect(
+          second.status,
+          ToolStatus.confirmPending,
+          reason: '同一消息内登记+消费 = 无用户在环 → 拒绑（S11-7 F-01）',
+        );
+        expect((await services.expiry.list()).length, 2, reason: '数据未动');
+        expect(confirmations.pending.length, 1, reason: '确认单被重登记覆盖，仍待用户确认');
+      },
+    );
+
+    test(
+      '同轮自证（category.delete）：登记后同消息 confirmed:true 重发 → 拒绑（F-01 放大面回归）',
+      () async {
+        // S11-7 补门的工具走同款判据（AD-039② 置空+删类不可被同轮自证直删）。
+        // 「食品」= 内存仓储种子默认分类（同 expiry_category_delete 判据）。
+        final first = await executor.execute(
+          ToolInvocation(
+            toolId: 'expiry.category.delete',
+            args: <String, Object>{'name': '食品'},
+            ctx: _ctx(services, messageId: 'm-cat'),
+            scope: ExecutionScope.message('m-cat'),
+          ),
+        );
+        expect(first.status, ToolStatus.confirmPending);
+
+        final second = await executor.execute(
+          ToolInvocation(
+            toolId: 'expiry.category.delete',
+            args: <String, Object>{'name': '食品', 'confirmed': true},
+            ctx: _ctx(services, messageId: 'm-cat'),
+            scope: ExecutionScope.message('m-cat'),
+          ),
+        );
+
+        expect(second.status, ToolStatus.confirmPending, reason: '同轮自证 → 拒绑');
+        // 分类还在、物品未被置空（门挡在置空之前）。
+        expect(
+          (await services.expiry.categories()).any(
+            (ExpiryCategory c) => c.name == '食品',
+          ),
+          isTrue,
+        );
+        expect((await services.expiry.list()).length, 2);
+      },
+    );
 
     test('有待确认单但换目标 → 不执行（确认单只对签发它的那次调用有效）', () async {
       await executor.execute(

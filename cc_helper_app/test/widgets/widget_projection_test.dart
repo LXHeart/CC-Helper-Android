@@ -562,11 +562,11 @@ void main() {
     test('todo：逾期在前、到期日升序、稳定 id 打平', () {
       final p = _compute(
         _withTodos(_emptySnapshot(), [
-          _todo('t-b', 'later', dueDate: _dayShift(3)),
-          _todo('t-a', 'later', dueDate: _dayShift(3)),
-          _todo('t-c', 'overdue2', dueDate: _dayShift(-2)),
-          _todo('t-d', 'overdue1', dueDate: _dayShift(-1)),
-          _todo('t-e', 'today', dueDate: _todayIso()),
+          _todo('t-b', 'later', dueDate: '2026-11-30'),
+          _todo('t-a', 'later', dueDate: '2026-11-30'),
+          _todo('t-c', 'overdue2', dueDate: '2026-11-25'),
+          _todo('t-d', 'overdue1', dueDate: '2026-11-26'),
+          _todo('t-e', 'today', dueDate: '2026-11-27'),
         ]),
         '2026-11-27 10:00:00',
       );

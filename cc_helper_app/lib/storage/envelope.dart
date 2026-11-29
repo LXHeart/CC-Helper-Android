@@ -10,8 +10,9 @@
 //   · 待办信封 `version` 当前值 **1**（TODO_SCHEMA_VERSION）。
 //   · `exportedAt` **仅导出副本带**；`TodoEnvelope.updatedAt` 是**存储原值**、非导出时刻。
 //   · source 枚举三值共用（manual / voice / image）；
-//     **读侧容忍全枚举，写侧首期仅产生 manual / voice**（无图片入口，AD-009）；
-//     **不新增 `chat` 值**（agent-tools §8）。
+//     **读侧容忍全枚举**（无图片入口，AD-009）；
+//     ⚠️ **AD-039① 修订 agent-tools §8**：写侧另产生 `chat`（对话轮来源，
+//     L1 侧以来源串承载，`EntrySource` 枚举本批不扩）。
 //   · 备份 JSON = **12 键**（11 键源 + todo）；todo 读取失败则**整体导出失败**
 //     （不得以空数组冒充）。
 //   · **批 9（AD-020 / 工程设计 §2.1）**：新增笔记、习惯两个**独立键信封**
@@ -21,7 +22,8 @@
 
 /// 三模块共用的来源枚举（ledger / todo / weight 各自常量族照搬）。
 ///
-/// 写侧纪律：首期只产生 [manual] 与 [voice]；[image] 仅读侧容忍。
+/// 写侧纪律：首期只产生 [manual] 与 [voice]；[image] 仅读侧容忍；
+/// `chat`（AD-039①）以 L1 来源串承载，**不经本枚举**。
 enum EntrySource {
   /// 手动录入。
   manual,
@@ -370,7 +372,8 @@ class Note {
   /// 最近更新时刻（列表按此**倒序**）。
   final int updatedAt;
 
-  /// 来源（manual / voice；**不新增 chat 值**，沿 [EntrySource] 口径）。
+  /// 来源（manual / voice / chat；`chat` = AD-039① 对话轮来源，自由 String
+  /// 由命令层 `_normSource` 白名单收敛，**不扩** [EntrySource] 枚举）。
   final String source;
 
   /// 存储形态（与信封 JSON 同构）。

@@ -322,15 +322,16 @@ class _ChatPageState extends ConsumerState<ChatPage>
             voiceAvailability: availability,
             onDraftChanged: (value, _) =>
                 ref.read(chatControllerProvider.notifier).setDraft(value),
-            // ⚠️ **来源按发起通道判定**（AD-012 ⑬）：语音稿（含部分编辑）→ `voice`；
-            //   手打 → `manual`；整段清空后按新发起通道重判。
+            // ⚠️ **来源按发起通道判定**（AD-012 ⑬；AD-039① 修订）：语音稿
+            //   （含部分编辑）→ `voice`；手打 → `chat`（对话轮，不再记 manual，
+            //   详见 AD-039①）；整段清空后按新发起通道重判。
             onSend: (value, origin) => ref
                 .read(chatControllerProvider.notifier)
                 .send(
                   value,
                   source: origin == DraftOrigin.voice
                       ? RecordSource.voice
-                      : RecordSource.manual,
+                      : RecordSource.chat,
                 ),
           ),
         ],

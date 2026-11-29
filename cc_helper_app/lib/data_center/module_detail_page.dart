@@ -1318,7 +1318,14 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       module: DataCenterModule.notes,
       // ⚠️ 空显式标题 → 派生标题 = 正文首行（不落库，NOTE-AC-06）。
       title: noteDisplayTitle(record),
-      statusLabel: record.source == 'voice' ? '语音' : null,
+      // ⚠️ AD-039①：笔记 source 是自由 String（manual / voice / chat）。
+      //   statusLabel 与下方「来源」行/列表徽标同口径（chat 不再缺标——
+      //   正确性审 F-03：voice 有标而 chat 无标不一致）。
+      statusLabel: record.source == 'voice'
+          ? '语音'
+          : record.source == 'chat'
+          ? '对话'
+          : null,
       guideDraft: DataCenterModule.notes.guideDraft(noteDisplayTitle(record)),
       fields: <DataCenterField>[
         DataCenterField(
@@ -1326,10 +1333,15 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           value: explicitTitle ? record.title! : '未填（按正文首行显示）',
         ),
         DataCenterField(label: '更新时间', value: _millisLabel(record.updatedAt)),
-        // ⚠️ Note.source 是 String（manual / voice），与 RecordSource 不是一套枚举。
+        // ⚠️ Note.source 是 String（manual / voice / chat），与 RecordSource
+        //   不是一套枚举；标签映射与 `_sourceLabel` 同口径（AD-039①）。
         DataCenterField(
           label: '来源',
-          value: record.source == 'voice' ? '语音' : '手动',
+          value: record.source == 'voice'
+              ? '语音'
+              : record.source == 'chat'
+              ? '对话'
+              : '手动',
         ),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
       ],
@@ -1497,9 +1509,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     return value is num ? value.toInt() : 7;
   }
 
-  /// 来源标签。
-  String _sourceLabel(RecordSource source) =>
-      source == RecordSource.voice ? '语音' : '手动';
+  /// 来源标签（AD-039①：chat = 对话）。
+  String _sourceLabel(RecordSource source) => switch (source) {
+    RecordSource.voice => '语音',
+    RecordSource.chat => '对话',
+    RecordSource.manual => '手动',
+  };
 
   /// 重复规则标签。
   String _repeatLabel(String? repeat) {

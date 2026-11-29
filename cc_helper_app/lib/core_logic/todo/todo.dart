@@ -54,6 +54,9 @@ const String todoSourceManual = 'manual';
 /// 来源：语音。
 const String todoSourceVoice = 'voice';
 
+/// 来源：对话轮（AD-039①：聊天里打字创建的待办）。
+const String todoSourceChat = 'chat';
+
 /// 来源：重复自动生成。
 const String todoSourceRepeat = 'repeat';
 
@@ -267,10 +270,12 @@ String todoNormalizeRepeat(Object? r) {
   return todoRepeats.contains(s) ? s : todoRepeatNone;
 }
 
-/// 来源归一化（**集外 → 手动**）。
+/// 来源归一化（**集外 → 手动**；白名单含 `chat` = AD-039① 对话轮来源）。
 String todoNormalizeSource(Object? s) {
   final v = s == null ? '' : s.toString().trim().toLowerCase();
-  if (v == todoSourceVoice || v == todoSourceRepeat) return v;
+  if (v == todoSourceVoice || v == todoSourceChat || v == todoSourceRepeat) {
+    return v;
+  }
   return todoSourceManual;
 }
 

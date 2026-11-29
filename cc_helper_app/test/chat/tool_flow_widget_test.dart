@@ -77,7 +77,8 @@ void main() {
     expect(records.length, 1, reason: '记录类直接落库');
     expect(records.first.amountCents, 3500);
     expect(records.first.categoryName, '餐饮');
-    expect(records.first.source, RecordSource.manual, reason: '键盘文本录入记 manual');
+    // ⚠️ AD-039①：键盘对话轮录入记 `chat`（不再记 manual）。
+    expect(records.first.source, RecordSource.chat, reason: '键盘文本录入记 chat');
 
     // ② 结果卡：摘要行 + 字段 + 动作（CHAT-AC-10）。
     expect(find.byType(ResultCard), findsOneWidget);

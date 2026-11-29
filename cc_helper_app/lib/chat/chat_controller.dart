@@ -405,9 +405,10 @@ class ChatController extends Notifier<ChatState> {
   /// · 超过 2000 字 → **不发送**（CHAT-AC-04；输入内容保留在输入框里）；
   /// · 未配 key → **不发请求**，直接走本地规则模式（DoD 98）。
   ///
-  /// [source] = 录入来源标记（agent-tools §8）：键盘文本 = `manual`，
-  /// 语音发起 = `voice`（语音链路由批 5 接 UI，本批留标记通路）。
-  void send(String raw, {RecordSource source = RecordSource.manual}) {
+  /// [source] = 录入来源标记：语音发起 = `voice`（AD-011；语音稿经输入框
+  /// 编辑仍记 voice）；**默认 `chat`** = 对话轮打字发送（AD-039① 修订
+  /// agent-tools §8：对话创建的业务数据不再记 `manual`）。
+  void send(String raw, {RecordSource source = RecordSource.chat}) {
     final composer = evaluateComposer(text: raw, voiceAvailable: false);
     if (!composer.canSend) return;
     final text = raw.trim();
@@ -1180,9 +1181,12 @@ class ChatController extends Notifier<ChatState> {
     final pending = registry.byId(confirmationId);
     if (pending == null) return;
     final args = Map<String, Object>.of(pending.args)..['confirmed'] = true;
+    // ⚠️ **AD-039①**：确认执行的是**对话轮发起**的工具 → 来源沿用原消息
+    //   条目（打字轮 = chat / 语音轮 = voice）；原条目已不在（异常兜底）→
+    //   保持旧的 manual 兜底，不猜。
     final ctx = _toolContext(
       messageId: pending.messageId.isEmpty ? _nextId() : pending.messageId,
-      source: RecordSource.manual,
+      source: _find(pending.messageId)?.source ?? RecordSource.manual,
       confirmationId: confirmationId,
     );
     final result = await ref

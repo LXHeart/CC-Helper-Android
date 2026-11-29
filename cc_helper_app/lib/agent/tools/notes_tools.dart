@@ -312,7 +312,13 @@ class NotesAddTool extends _NotesTool {
     final outcome = await commands.add(
       title: (title == null || title.isEmpty) ? null : title,
       body: body,
-      source: ctx.source == RecordSource.voice ? 'voice' : 'manual',
+      // ⚠️ AD-039①：对话轮来源如实落库（voice=语音轮 / chat=打字轮 /
+      //   manual=卡片动作等兜底），不再一律压成 manual。
+      source: switch (ctx.source) {
+        RecordSource.voice => 'voice',
+        RecordSource.chat => 'chat',
+        RecordSource.manual => 'manual',
+      },
     );
     if (!outcome.ok) return failOf(outcome.reason);
     final note = _viewOfMap(_dataOf(outcome)['note']! as Map<String, dynamic>);

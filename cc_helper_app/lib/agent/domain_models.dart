@@ -12,6 +12,8 @@
 //   映射口径登记：
 //     · 录入来源 [RecordSource.manual] → C-1 `EntrySource.manual`；
 //     · 录入来源 [RecordSource.voice]  → C-1 `EntrySource.voice`；
+//     · 录入来源 [RecordSource.chat]   → L1 来源串 `'chat'`（AD-039①：打字
+//       对话轮产物；C-1 `EntrySource` 枚举首期未扩，落库为来源串）；
 //     · 金额一律**分**存储（`amountCents`），日期一律 `YYYY-MM-DD` 业务归属；
 //     · `image` 仅读侧容忍，**写侧首期不产生**（agent-tools §8）。
 //
@@ -20,13 +22,21 @@
 //   · 数值口径取确定性算法，工具层**不自算统计叙述**（agent-tools §8）。
 // ============================================================================
 
-/// 录入来源（agent-tools §8：写侧首期仅 `manual` / `voice`）。
+/// 录入来源。
+///
+/// ⚠️ **AD-039①** 修订 agent-tools §8「写侧首期仅 `manual` / `voice`」：
+///   增加第三值 `chat`——打字对话轮产生的业务数据落库 `source=chat`；
+///   语音发起轮仍记 `voice`（AD-011 / AD-012 口径不变）；
+///   表单 / 数据中心录入仍 `manual`。存量数据不迁移。
 enum RecordSource {
-  /// 键盘文本录入。
+  /// 键盘文本录入（表单 / 数据中心等**非对话**入口；对话轮打字记 [chat]）。
   manual,
 
   /// 语音发起录入（语音稿经输入框编辑后仍记 voice；整段清空后按新通道重判）。
   voice,
+
+  /// 对话轮录入（AD-039①：聊天里打字发送 → 工具写侧落库为「对话」）。
+  chat,
 }
 
 /// 收支方向。

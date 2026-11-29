@@ -574,7 +574,12 @@ DataCenterRow noteRow(Note note) {
     id: note.id,
     title: noteDisplayTitle(note),
     subtitle: '更新于 ${_millisLabel(note.updatedAt)}',
-    value: note.source == 'voice' ? '语音' : null,
+    // ⚠️ AD-039①：chat = 对话（与详情页同口径）。
+    value: note.source == 'voice'
+        ? '语音'
+        : note.source == 'chat'
+        ? '对话'
+        : null,
   );
 }
 

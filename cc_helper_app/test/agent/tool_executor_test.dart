@@ -73,15 +73,17 @@ void main() {
     );
   });
 
-  /// 造一个执行上下文。
+  /// 造一个执行上下文（messageId 默认 m0；确认单跨消息判据 S11-7 F-01）。
   ToolContext ctx({
     RecordSource source = RecordSource.manual,
     String? confirmationId,
+    String messageId = 'm0',
   }) => ToolContext(
     services: services,
     source: source,
     today: kToday,
     now: DateTime(2026, 11, 22, 9),
+    messageId: messageId,
     confirmationId: confirmationId,
   );
 
@@ -387,7 +389,7 @@ void main() {
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1'},
-          ctx: ctx(),
+          ctx: ctx(messageId: 'm10'),
           scope: ExecutionScope.message('m10'),
         ),
       );
@@ -396,12 +398,12 @@ void main() {
       expect(pending.card.confirm!.irreversible, contains('不可撤销'));
       expect((await expiry.list()).length, 3, reason: '未同意前不删');
 
-      // 确认后执行。
+      // 确认后执行（用户回复 = 新消息 m11，跨消息放行——S11-7 F-01 口径）。
       final done = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: ctx(),
+          ctx: ctx(messageId: 'm11'),
           scope: ExecutionScope.message('m11'),
         ),
       );
@@ -414,15 +416,16 @@ void main() {
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1'},
-          ctx: ctx(),
+          ctx: ctx(messageId: 'm12'),
           scope: ExecutionScope.message('m12'),
         ),
       );
+      // 用户确认 = 新消息 m13（与登记消息不同 → match 放行，S11-7 F-01）。
       final first = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: ctx(),
+          ctx: ctx(messageId: 'm13'),
           scope: ExecutionScope.confirmation('expiry.delete:E1'),
         ),
       );
@@ -430,7 +433,7 @@ void main() {
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: ctx(),
+          ctx: ctx(messageId: 'm13'),
           scope: ExecutionScope.confirmation('expiry.delete:E1'),
         ),
       );

@@ -13,7 +13,9 @@
 //     由适配器实现同一组端口，**provider 绑定换一处即可**（无工具层改动）。
 //
 // 【落库口径】
-//   · 写侧只产生 `manual` / `voice`（agent-tools §8，无 `chat` 值）；
+//   · 写侧产生 `manual` / `voice` / `chat`（AD-039①：打字对话轮=chat、
+//     语音发起轮=voice、表单/数据中心=manual；来源由接线注入 ctx，
+//     不在模型 schema、不可被模型自填）；
 //   · 金额一律**分**存储；日期一律 `YYYY-MM-DD` 业务归属；
 //   · 写盘失败必须**如实失败**（不落库、不给成功文案），由实现方抛
 //     [ToolWriteException]（工具层映射为失败卡片，OV-2 / TOOL-AC-24）。

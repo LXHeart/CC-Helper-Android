@@ -12,7 +12,8 @@
 //   ③ **识别失败全错误类** → 如实提示 + 输入框不变 + **无消息入流**（CHAT-AC-28）；
 //   ④ 权限被拒 → 置灰 + **就地引导**去系统设置（CHAT-AC-27）；
 //   ⑤ 端到端：识别成功 → 回填 → 编辑 → 发送 → **落库 source=voice**
-//      （CHAT-AC-23 / CHAT-AC-29）；整段清空后手打 → source=manual（CHAT-AC-33）。
+//      （CHAT-AC-23 / CHAT-AC-29）；整段清空后手打 → source=chat
+//      （CHAT-AC-33 通道重判口径不变；manual→chat 修订见 AD-039①）。
 // ============================================================================
 
 import 'dart:async';
@@ -594,7 +595,9 @@ void main() {
       expect(records.first.source, RecordSource.voice);
     });
 
-    testWidgets('整段清空后手打 → 落库 source=manual（CHAT-AC-33）', (tester) async {
+    testWidgets('整段清空后手打 → 落库 source=chat（CHAT-AC-33 重判口径；AD-039①）', (
+      tester,
+    ) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -641,11 +644,12 @@ void main() {
 
       final records = await ledger.list();
       expect(records.length, 1);
-      expect(records.first.source, RecordSource.manual);
+      // ⚠️ AD-039①：打字对话轮记 `chat`（不再记 manual）。
+      expect(records.first.source, RecordSource.chat);
     });
 
-    testWidgets('同一句分别经语音与键盘各发一次 → 两条都落库、来源分别 voice/manual'
-        '（CHAT-AC-29）', (tester) async {
+    testWidgets('同一句分别经语音与键盘各发一次 → 两条都落库、来源分别 voice/chat'
+        '（CHAT-AC-29；manual→chat 修订见 AD-039①）', (tester) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -692,7 +696,7 @@ void main() {
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
 
-      // ② 键盘输入同一句再发一次 → source=manual。
+      // ② 键盘输入同一句再发一次 → source=chat（AD-039①）。
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-send-button')));
@@ -702,7 +706,7 @@ void main() {
       expect(records.length, 2, reason: '两条都正确落库');
       expect(records.map((LedgerRecord r) => r.source).toSet(), <RecordSource>{
         RecordSource.voice,
-        RecordSource.manual,
+        RecordSource.chat,
       });
     });
 

@@ -299,12 +299,24 @@ String _strOf(Object? value) => value == null ? '' : value.toString();
 bool _boolOf(Object? value) => value == true;
 
 /// 来源映射（工具层 `RecordSource` ↔ L1 来源串）。
-String _sourceName(RecordSource source) =>
-    source == RecordSource.voice ? 'voice' : 'manual';
+///
+/// ⚠️ **AD-039①**：`chat` 与 `voice` / `manual` 一样**原样落库**；
+///   旧备份（只含 manual / voice）照常读入；新导出 → 再导入**往返无损**。
+String _sourceName(RecordSource source) => switch (source) {
+  RecordSource.voice => 'voice',
+  RecordSource.chat => 'chat',
+  RecordSource.manual => 'manual',
+};
 
 /// 来源映射（L1 来源串 → 工具层 `RecordSource`）。
-RecordSource _sourceOf(Object? value) =>
-    _strOf(value) == 'voice' ? RecordSource.voice : RecordSource.manual;
+///
+/// ⚠️ 旧数据无 `chat` → manual / voice 照旧；不认识的串收敛 manual
+///   （**存量数据不迁移**，历史 chat 产物保持 manual 如实展示）。
+RecordSource _sourceOf(Object? value) => switch (_strOf(value)) {
+  'voice' => RecordSource.voice,
+  'chat' => RecordSource.chat,
+  _ => RecordSource.manual,
+};
 
 /// 「YYYY-MM-DD」→ **本地零点**毫秒（L1 的 `ackAt` / `handledAt` 口径）。
 int _dayMillis(String iso) {

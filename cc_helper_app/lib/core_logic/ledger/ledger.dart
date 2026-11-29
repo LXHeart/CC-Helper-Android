@@ -34,6 +34,9 @@ const String ledgerSourceManual = 'manual';
 /// 来源：语音。
 const String ledgerSourceVoice = 'voice';
 
+/// 来源：对话轮（AD-039①：聊天里打字创建的账目）。
+const String ledgerSourceChat = 'chat';
+
 /// 来源：图片。
 const String ledgerSourceImage = 'image';
 
@@ -359,8 +362,11 @@ Map<String, dynamic>? ledgerMakeEntry(Map<String, dynamic>? p) {
   if (note.length > ledgerNoteMax) return null;
   final cat = ledgerNormalizeCategory(o['categoryId'], type);
   final sourceRaw = o['source'];
+  // ⚠️ 白名单含 `chat`（AD-039①：对话轮打字创建的账目；集外收敛 manual）。
   final source =
-      (sourceRaw == ledgerSourceVoice || sourceRaw == ledgerSourceImage)
+      (sourceRaw == ledgerSourceVoice ||
+          sourceRaw == ledgerSourceChat ||
+          sourceRaw == ledgerSourceImage)
       ? sourceRaw.toString()
       : ledgerSourceManual;
   final nowRaw = o['now'];

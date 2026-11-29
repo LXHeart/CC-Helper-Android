@@ -153,7 +153,17 @@ class ToolExecutor {
         ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!hasConfirmation && (asBool(invocation.args['confirmed']) ?? false)) {
       final pending = confirmations.match(spec.id, invocation.args);
-      if (pending != null) {
+      // ⚠️ **安全审 S11-7 F-01（同轮自证绕过）**：确认单只对**更晚的用户
+      //   消息**生效——`match` 命中还要求待确认单的发起消息 ≠ 本次调用
+      //   的消息。同一条消息的同一轮里，模型先发一次拿到 confirmPending
+      //   （登记确认单）、再自填 `confirmed:true` 重发同参调用即可命中
+      //   自己刚登记的确认单，全程无用户在环（实测可复现直删）。
+      //   拒绑后本次调用按无确认走工具门 → 工具再回 confirmPending（原
+      //   确认单被覆盖重登记）→ 用户仍须跨消息确认。合法通道不受影响：
+      //   确认卡「确认执行」走控制器 `byId` 注入；文字「确认」是**新**
+      //   消息（messageId 不同）→ match 正常放行。
+      if (pending != null &&
+          pending.messageId != (invocation.ctx.messageId ?? '')) {
         ctx = ctx.copyWith(confirmationId: pending.confirmationId);
         scope = ExecutionScope.confirmation(pending.confirmationId);
         if (!aliasScopes.contains(invocation.scope)) {

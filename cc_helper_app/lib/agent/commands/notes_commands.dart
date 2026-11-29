@@ -9,7 +9,8 @@
 //   · **超限不静默裁剪**（校验失败整次拒绝、保留输入，NOTE-AC-16）；
 //   · **派生标题不落库**：title 为空 / null → 列表与卡片按正文首行现算
 //     （§2.1；派生首行不套显式标题 50 字拒绝规则，其呈现归读侧）；
-//   · source：写侧只产生 manual / voice（agent-tools §8；不新增 chat 值）。
+//   · source：写侧产生 manual / voice / chat（agent-tools §8 经 AD-039①
+//     修订：chat = 对话轮打字创建；表单 / 数据中心录入仍 manual）。
 // ============================================================================
 
 import '../../core_logic/core/core.dart';
@@ -211,8 +212,13 @@ const Note _emptyNote = Note(
   source: 'manual',
 );
 
-/// 来源归一化（**写侧只产生 manual / voice**；集外收敛 manual）。
-String _normSource(Object? source) => source == 'voice' ? 'voice' : 'manual';
+/// 来源归一化（**写侧只产生 manual / voice / chat**；`chat` = AD-039①
+/// 对话轮来源；集外收敛 manual）。
+String _normSource(Object? source) => source == 'voice'
+    ? 'voice'
+    : source == 'chat'
+    ? 'chat'
+    : 'manual';
 
 /// 原因码：正文全空白（NOTE-AC-16）。
 const String errNoteBodyEmpty = 'note_body_empty';
