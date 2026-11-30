@@ -30,6 +30,7 @@ import '../tool_registry.dart';
 import 'date_arg.dart';
 // ⚠️ **批 6 / client-notify-b6**：取消预排钩子（**顶层函数** → 工具层零结构改动）。
 import '../../notify/notify_hooks.dart';
+import '../commands/expiry_commands.dart';
 
 /// 保质期工具族。
 class ExpiryTools {
@@ -1366,13 +1367,36 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final services = ctx.requireServices();
     final name = (asString(args['name']) ?? '').trim();
-    var targetId = '';
-    for (final item in await services.expiry.categories()) {
-      if (item.name == name) targetId = item.id;
+    final categories = await services.expiry.categories();
+    final confirmationId = ctx.confirmationId;
+    final isConfirmed = confirmationId != null && confirmationId.isNotEmpty;
+    late final ExpiryCategory target;
+    final boundId = isConfirmed ? asString(args['id']) : null;
+    if (boundId != null && boundId.isNotEmpty) {
+      // Executor-confirmed calls carry the id injected from the pending card;
+      // never resolve the mutable name selector again at execution time.
+      final boundMatches = categories
+          .where((item) => item.id == boundId)
+          .toList();
+      if (boundMatches.length != 1) return _confirmationExpired();
+      target = boundMatches.single;
+    } else {
+      // ToolExecutor rejects a category-delete confirmation whose registered
+      // PendingConfirmation has no target id. This unique-name path also keeps
+      // direct low-level tool use deterministic; it cannot bypass the executor
+      // confirmation gate used by the application.
+      final matches = categories.where((item) => item.name == name).toList();
+      if (matches.isEmpty) {
+        return isConfirmed
+            ? _confirmationExpired()
+            : _fail('没找到叫「$name」的分类。');
+      }
+      if (matches.length > 1) {
+        return _fail('存在多个同名分类，无法确定要删除哪一个。');
+      }
+      target = matches.single;
     }
-    if (targetId.isEmpty) {
-      return _fail('没找到叫「$name」的分类。');
-    }
+    final targetId = target.id;
     // ① 默认分类前置挡板（判据 = L1 `coreCategoryIsDefault`，读分类记录的
     //    `def` 标志——与仓储 removeCategory 用的同一份数据同源；不再对
     //    reason 中文串做相等匹配，文案改动不再静默失效挡板。⚠️ 内存仓储
@@ -1392,13 +1416,11 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
     //    ——本工具 schema 只暴露 name，无 confirmed 可传（防御纵深）。
     //    UI 路径同有确认弹层，对话路径此门前无任何确认（正确性审 F-01：
     //    旧语义「非空拒删」是天然保险，AD-039② 改编排后破坏面放大）。
-    final confirmed =
-        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
-    if (!confirmed) {
+    if (!isConfirmed) {
       final count = inCategory.length;
-      final confirmationId = 'expiry.category.delete:$targetId';
+      final issuedConfirmationId = 'expiry.category.delete:$targetId';
       final info = ConfirmInfo(
-        confirmationId: confirmationId,
+        confirmationId: issuedConfirmationId,
         question: '要删除分类「$name」吗？',
         scope: count == 0 ? '分类下没有物品，将直接删除分类。' : '分类下 $count 件物品会保留，归类改为「未分类」。',
         irreversible: '分类删除后需重新创建；物品本身保留、不受影响。',
@@ -1407,29 +1429,42 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
         status: ToolStatus.confirmPending,
         card: confirmCard(module: CardModule.expiry, confirm: info),
         followUp: ConfirmFollowUp(
-          confirmationId: confirmationId,
+          confirmationId: issuedConfirmationId,
           question: info.question,
           scope: info.scope,
           irreversible: info.irreversible,
         ),
-        data: <String, Object>{'module': 'expiry', 'categoryId': targetId},
+        data: <String, Object>{
+          'module': 'expiry',
+          'id': targetId,
+          'categoryId': targetId,
+        },
       );
     }
-    // ③ 置空该分类下所有物品（逐条走既有 update，物品保留、归「未分类」）。
-    //    非事务：中途失败如实抛（见类注释 ⑤）。确认到执行之间分类内容可能
-    //    变化，这里以**执行时**实数为准（结果卡披露=落库口径）。
-    //    ⚠️ 安全审 F-02 修复：此处曾因补门编辑残留**两段相同循环**——置空
-    //    跑两遍=2N 次 update + 2N 次整库快照落盘（写放大），已并回一段。
-    for (final record in inCategory) {
-      await services.expiry.update(
-        record.copyWith(categoryId: '', categoryName: '未分类'),
+    // ③ 统一走领域命令：分类与物品归属在一个操作边界内提交。
+    //    持久化适配器实现 AtomicExpiryRepository 时由存储层提供真正事务
+    //    （物品置空与删分类同一次提交）；兼容适配器失败会恢复已改记录，
+    //    **失败一律只报失败**，绝不把部分成功报成成功。
+    //    AD-041③：失败文案不再出现「已将 N 件改为未分类」这类部分成功表述。
+    final outcome = await ExpiryCommands(services.expiry).deleteCategory(
+      categoryId: targetId,
+    );
+    if (!outcome.ok) {
+      return _fail(
+        outcome.reason == 'category_delete_rolled_back'
+            ? '分类删除失败，已回滚本次改动。'
+            : outcome.reason == 'category_delete_rollback_incomplete'
+                ? '分类删除失败，回滚未完整完成，请检查数据。'
+                : outcome.reason == 'category_delete_failed'
+                    ? '这个分类没能删掉。'
+                : '分类删除失败，请稍后重试。',
       );
     }
-    // ④ 再删分类（清物不净 → 仓储既有校验拒绝，原因如实透传）。
-    final removed = await services.expiry.removeCategory(targetId);
-    if (!removed) {
-      return _fail('这个分类没能删掉。');
-    }
+    final clearedCount = outcome.data is Map
+        ? (outcome.data! as Map)['clearedCount'] as int?
+        : null;
+    // ⚠️ 披露与数据一律用命令返回值（实际提交数），不用确认前的预估扫描数：
+    //    两者不一致时以提交结果为准（AD-041③）。
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -1440,11 +1475,13 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
         status: ToolStatus.ok,
         fields: <CardField>[field('分类', name)],
         // ② AD-039②：置空数如实披露（空分类无披露行）。
-        disclosures: inCategory.isEmpty
+        //    ⚠️ AD-041③：披露的是**实际已提交**的置空条数（命令返回值），
+        //    不是确认前的预估扫描数——两者不一致时以提交结果为准。
+        disclosures: clearedCount == null || clearedCount <= 0
             ? const <CardDisclosure>[]
             : <CardDisclosure>[
                 CardDisclosure(
-                  text: '${inCategory.length} 件物品已保留，归类改为未分类',
+                  text: '$clearedCount 件物品已保留，归类改为未分类',
                   tone: 'hint',
                 ),
               ],
@@ -1452,6 +1489,16 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
       data: <String, Object>{'module': 'expiry', 'categoryId': targetId},
     );
   }
+
+  /// 目标 id 已失效，禁止回退到名称重新解析。
+  ToolResult _confirmationExpired() => ToolResult(
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.expiry,
+      summary: '确认已失效',
+      reason: '请从当前确认卡重新确认这项操作。',
+    ),
+  );
 
   /// 失败。
   ToolResult _fail(String reason) => ToolResult(

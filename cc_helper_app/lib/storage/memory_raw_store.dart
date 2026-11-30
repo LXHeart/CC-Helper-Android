@@ -22,6 +22,8 @@
 //   · `absent` 由**键枚举**证明（不靠「读失败」推断）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'raw_store.dart';
 
 /// 进程内内存后端（**默认绑定**；生产用 [FileRawStore] 覆盖）。
@@ -32,6 +34,20 @@ class MemoryRawStore implements RawStore {
   }
 
   final Map<String, Object> _disk = <String, Object>{};
+  Future<void> _transactionTail = Future<void>.value();
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _transactionTail = _transactionTail.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stack) {
+        completer.completeError(error, stack);
+      }
+    });
+    return completer.future;
+  }
 
   /// 直接看盘（只读视图；**拷贝**）。
   Map<String, Object> get disk => Map<String, Object>.from(_disk);

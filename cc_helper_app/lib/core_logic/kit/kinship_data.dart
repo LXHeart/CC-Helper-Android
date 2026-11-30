@@ -1,7 +1,7 @@
 // ============================================================================
 // lib/core_logic/kit/kinship_data.dart —— 亲戚关系族的**词表与文案数据**
 // ----------------------------------------------------------------------------
-// 【对应】miniprogram/i18n/kinship-data.js（小程序 i18n 词表，本批移植）。
+// 【对应】cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js（小程序 i18n 词表，本批移植）。
 //
 // 【为什么中文只在这里】
 //   `kinship.dart` 是 L1 层：**零中文字面量**（只认原子 id 与词条 id）；
@@ -146,11 +146,11 @@ const Map<String, String> kinChainAliases = <String, String>{
 };
 
 /// 常见**称呼别名** → 词条 id（供「按称呼反查」用；逐条照搬
-/// `miniprogram/i18n/kinship-data.js` 的 `ALIASES`，见 C04-1）。
+/// `cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js` 的 `ALIASES`，见 C04-1）。
 ///
 /// ⚠️ **别名不得与 `kinTerms` 的正式中文称谓撞名**（撞了 → 反查会命中两个
-///   id → 结果打架）。小程序的守卫（`miniprogram/tests/kit.test.js` r47 段）
-///   是把别名键去比 `Object.values(TERMS)`；Dart 侧同口径守卫见
+///   id → 结果打架）。历史守卫按同一口径把别名键与 `Object.values(TERMS)` 对比；
+///   Dart 侧同口径守卫见
 ///   `test/core_logic/kinship_aliases_test.dart`。
 /// ⚠️ **别名是「称呼」，不是「步进词」**：命中后经 `kinChainOfTerm(词条 id)`
 ///   展开成**原子链**再交给 `kinResolve`（与「爸爸」「哥哥」这类步进词走的是
@@ -158,7 +158,7 @@ const Map<String, String> kinChainAliases = <String, String>{
 /// ⚠️ 词条 id **必须在 `kinRoleChains` 里**（否则展开不出链 → 死数据）。
 /// ⚠️ **条数口径**：本表 **25 个键**。批 10 发现单写「24 条」是数法差异
 ///   （「姥娘」与「姥姥」两个键同指 `K.ANC_MM`：只数不重复目标 id 得 24）。
-///   以 `miniprogram/i18n/kinship-data.js` 的键为准（25）；内容与该文件**全等**
+///   以 `cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js` 的键为准（25）；内容与该文件**全等**
 ///   （守卫 `test/core_logic/kinship_aliases_test.dart` 钉住全等 + 条数）。
 const Map<String, String> kinTermAliases = <String, String>{
   '父亲': 'K.FATHER',

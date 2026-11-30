@@ -10,8 +10,8 @@
 //   · 原 JS 实现是**权威**：Dart 输出必须与金样本**逐值一致**，
 //     不一致即移植缺陷（**不是改 fixture 凑绿**，quality 纪律）。
 //
-// 【映射来源】miniprogram/utils/core.js
-// 【护栏】tools/node_golden/fixtures/core.json ⇄ test/l1_golden/
+// 【映射来源】tool/l1_golden/source/utils/core.js（历史业务规则兼容快照）
+// 【护栏】tool/l1_golden/fixtures/core.json ⇄ test/l1_golden/
 //
 // 【数据形态】原 JS 用「平面对象 + 动态键」表达库与条目；移植**保持同一形态**
 //   （`Map<String, dynamic>`）—— 这是**逐值一致**的前提：换成强类型模型会引入

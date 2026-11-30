@@ -508,8 +508,12 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
 // ============================================================================
 
 /// 真实保质期仓储（物品落主信封的 `items`；分类落 `categories`）。
+///
+/// ⚠️ **AD-041③ 单一提交边界**：分类删除实现 [AtomicExpiryRepository]，
+///   物品归属置空与分类删除在**同一次 `commit`（同一次 save）**内完成——
+///   要么全提交、要么全不提交，失败如实抛，不留部分改动。
 class PersistedExpiryRepository extends PersistedRepositoryBase
-    implements ExpiryRepository {
+    implements ExpiryRepository, AtomicExpiryRepository {
   /// 构造仓储。
   PersistedExpiryRepository({required super.session});
 
@@ -789,6 +793,68 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       }
     });
     return removed;
+  }
+
+  /// **分类删除（单一提交边界 · AD-041③）**。
+  ///
+  /// 口径：把该分类下**全部**物品（含已处理 / 先别提醒）的归类置空为
+  /// 「未分类」，并在**同一次 `commit`** 里删掉分类 → 同一次 `save` 落盘。
+  ///
+  /// · 成功：返回 `clearedCount` = 本次实际提交的置空条数；
+  /// · 默认分类 → [ToolWriteException]（挡在一切写入之前，数据零改动）；
+  /// · 目标分类不在库中 → `failOf(reasonNotFound)`，**在任何写入之前返回**
+  ///   （连物品归类都不置空：报失败就必须零改动）；
+  /// · 落盘失败 → `commit` 抛 [ToolWriteException]（快照回滚 → 内存与磁盘
+  ///   都不留部分改动），错误原样上抛由命令层收敛为失败结果。
+  ///
+  /// ⚠️ **存在性判定前移（AD-041③「失败不留部分改动」）**：判定顺序固定为
+  ///   空 id → 默认分类挡板 → **目标分类是否在库（不写盘，纯读 `getDB()`）**
+  ///   → 单次 `commit` 内「置空 + 删类」。绝不先置空物品再回头发现分类不存在。
+  ///
+  /// ⚠️ **不在写前做「分类下无物品」判据**：命令语义本就是先置空再删类；
+  ///   `removeCategory` 的 `coreCanDeleteCategory` 判据只用于**独立删类**。
+  @override
+  Future<CommandOutcome> deleteCategoryAtomic(String categoryId) async {
+    await ensureReady();
+    ensureReadable(_moduleKey);
+    if (categoryId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    if (coreCategoryIsDefault(categoryId)) {
+      throw const ToolWriteException('默认分类不可删除');
+    }
+    if (!_categoryExistsInDb(categoryId)) {
+      // 目标分类不在已装载的库里（并发删除 / 信封里根本没有该分类）→
+      // 如实报找不到，且**一条物品都不置空**（不进入 commit，零写入）。
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    var cleared = 0;
+    await commit((db) {
+      final items = mutableListOf(db, 'items');
+      for (var i = 0; i < items.length; i++) {
+        final raw = items[i];
+        if (raw is! Map || _strOf(raw['cat']) != categoryId) continue;
+        // 只改归类字段，其余（名称 / 期限 / ackAt / handledAt …）原样保留。
+        items[i] = <String, dynamic>{...Map<String, dynamic>.from(raw), 'cat': ''};
+        cleared += 1;
+      }
+      final categories = mutableListOf(db, 'categories');
+      for (var i = categories.length - 1; i >= 0; i--) {
+        final raw = categories[i];
+        if (raw is Map && _strOf(raw['id']) == categoryId) {
+          categories.removeAt(i);
+        }
+      }
+    });
+    return CommandOutcome.okOf(<String, Object>{'clearedCount': cleared});
+  }
+
+  /// 目标分类是否在**当前已装载的库**里（纯读，不写盘）。
+  bool _categoryExistsInDb(String categoryId) {
+    for (final category in listOf('categories')) {
+      if (_strOf(category['id']) == categoryId) return true;
+    }
+    return false;
   }
 
   @override

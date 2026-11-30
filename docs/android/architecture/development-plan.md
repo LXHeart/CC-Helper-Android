@@ -6,13 +6,15 @@
 | 版本 | **2026-11-25-1**（C-3 流事件扩展 D-B8-01 + 清空偏好影子重写 D-B8-02；见 §5 变更记录） |
 | 任务 | 分解-Flutter开发计划-2026-11-22（fused-android-architect · 立得稳） |
 | 性质 | 架构师技术分解文档。用户已确认范围仅 AD-001~AD-013（客户端=Flutter、ASR=云端 MiniMax `asr-1.0`、minSdk 26/targetSdk 36、AF-9 实现规范、无自有后端）；本文其余决定（状态管理、L1 资产处置、依赖清单、批次划分）为**架构师按 AD-013 授权定夺**，非用户逐项确认，标注「定夺」字样 |
-| 输入基线 | 需求稿 2026-11-22-2（AC 92：CHAT 34 / TOOL 25 / PRO 15 / AUX 18）；design-spec 2026-11-22-1 + design-tokens（§2.1 浅色 71 令牌、附录 B 暗色 71 令牌）；原型 2026-11-22-2；[tech-stack-comparison.md](../research/tech-stack-comparison.md) 2026-11-22-1（已核插件事实与 7 条未核项）；[platform-feasibility.md](../research/platform-feasibility.md)（AF-1~9）；[2026-11-21-deferred-plan-archive.md](../history/2026-11-21-deferred-plan-archive.md) 摸底事实；本仓 `miniprogram/utils/` 代码实点（2026-11-22 本席复核：L1 五件套 7416 行/355 导出零宿主依赖、storage-runtime 4 raw IO、ai.js ASR 实测口径、exportBackup 12 键、58 测试文件依赖图谱） |
+| 输入基线 | 需求稿 2026-11-22-2（AC 92：CHAT 34 / TOOL 25 / PRO 15 / AUX 18）；design-spec 2026-11-22-1 + design-tokens（§2.1 浅色 71 令牌、附录 B 暗色 71 令牌）；原型 2026-11-22-2；[tech-stack-comparison.md](../research/tech-stack-comparison.md) 2026-11-22-1（已核插件事实与 7 条未核项）；[platform-feasibility.md](../research/platform-feasibility.md)（AF-1~9）；[2026-11-21-deferred-plan-archive.md](../history/2026-11-21-deferred-plan-archive.md) 摸底事实；2026-11-22 曾核查本仓小程序源码（L1 五件套 7416 行/355 导出零宿主依赖、storage-runtime 4 raw IO、ai.js ASR 实测口径、exportBackup 12 键、58 测试文件依赖图谱）；其中 Android 金样本所需纯逻辑快照现存于 `cc_helper_app/tool/l1_golden/source/`，小程序工程已于 2026-11-30 清理 |
 | 阶段边界 | **本文只出计划，不写代码、不装 SDK、不起环境**。批 0 起的开发任务由主理人按 §4 派发 |
 | 恢复入口 | [../WORKING-CONTEXT.md](../WORKING-CONTEXT.md)（A-C01 阶段 4） |
 
 ---
 
 ## 0. 结论速览
+
+> **工程现状更新（2026-11-30）**：本文下方目录树、Node 58 项套件与批次说明记录的是迁移计划历史。当前仓库仅交付 Android 工程；兼容性金样本快照、生成器和 fixtures 位于 `cc_helper_app/tool/l1_golden/`，旧小程序 UI、IDE 工程与页面测试工具已移除。
 
 | 决策点 | 结论 | 定夺依据 |
 | --- | --- | --- |
@@ -29,7 +31,7 @@
 
 ### 1.1 项目骨架（目录分层）
 
-Flutter 工程落仓库新目录 `cc_helper_app/`（repo 根、与 `miniprogram/` 平级；`miniprogram/` 保留为业务规则权威与金样本源，不改动）：
+Flutter 工程落仓库新目录 `cc_helper_app/`。当时它与 `miniprogram/` 平级，后者曾保留为业务规则权威与金样本源；小程序工程已于 2026-11-30 清理，Android 兼容测试所需的纯逻辑快照现存于 `cc_helper_app/tool/l1_golden/source/`：
 
 ```
 cc_helper_app/
@@ -140,7 +142,7 @@ tools/
 | `alerts.js`（156/3） | `core_logic/alerts/` | **全量** | scanAlerts/scanFinals/scanAll（判定复用 core；落盘改经 storage 层接口注入） |
 | `storage.js`（926）+ `storage-runtime.js`（100） | `storage/` | **语义对照重写**（非逐行翻译）：写队列/快照回滚/journal/影子键/migrate（schemaVersion→5）/exportBackup 12 键 | JS Promise 队列语义映射 Dart async；§2.4 |
 | `ai.js`（348） | **不移植**；`ai/llm_client.dart`+`ai/asr_client.dart` 重写 | 协议语义对照其 §14.6 实测注释（端点/模型/base_resp 错误通道/超时纪律） | Dart 客户端契约见 §4.2/§4.3 |
-| 页面层（`miniprogram/pages/`） | 不迁 | AD-002 对话为主；35 页迁移论据已失效 | UI 全新写 |
+| 历史小程序页面层（原 `miniprogram/pages/`，2026-11-30 已清理） | 不迁 | AD-002 对话为主；35 页迁移论据已失效 | UI 全新写 |
 
 ### 2.3 测试护栏迁移方案（58 测试文件 / 1051 断言怎么跟）
 

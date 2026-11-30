@@ -3,7 +3,7 @@
 //                        **逐条守卫的有效覆盖**
 // ----------------------------------------------------------------------------
 // 依据：docs/development/handoffs/2026-11-24-batch7/DISPATCH-data.md §五.1
-//       + miniprogram/utils/storage.js 的 `decodeJournal`（:587-601）
+//       + cc_helper_app/tool/l1_golden/source/utils/storage.js 的 `decodeJournal`（:587-601）
 //       + 三审回传 F6（测试 T-P2-1）：原覆盖**零有效**——唯一那条非法用例
 //         在 **parse 步**就失败了（根本没进结构校验）→ 摘掉 `entries` 长度守卫
 //         后 67 例仍全绿。

@@ -1,8 +1,8 @@
 // ============================================================================
 // test/core_logic/kinship_aliases_test.dart —— **称呼别名表**（`kinTermAliases`）守卫
 // ----------------------------------------------------------------------------
-// 依据：miniprogram/i18n/kinship-data.js 的 `ALIASES` + `miniprogram/tests/
-//       kit.test.js` 的 r47 段纪律（照搬同口径）；C04-1（批 10 S10-7）。
+// 依据：cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js 的 `ALIASES`；
+//       C04-1（批 10 S10-7）。
 //
 // 【三条纪律（缺一条就是坏数据）】
 //   ① **别名不得与正式词条的中文撞名**：撞了 → 按称呼反查会命中两个 id →
@@ -58,7 +58,7 @@ void main() {
 
     test('③ 条数与小程序 ALIASES 一致（**25 条**）', () {
       // ⚠️ **口径修正**：批 10 发现单（C04-1）与 S10-7 简报都写「24 条」，
-      //   但逐条数 `miniprogram/i18n/kinship-data.js` 的 `ALIASES` 实际是
+      //   但逐条数 `cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js` 的 `ALIASES` 实际是
       //   **25 条键值对**（24 个 vs 25 个的差别来自「姥娘 / 姥姥」两个键同指
       //   `K.ANC_MM`，只数目标 id 或只数「不重复的叫法」都会少 1）。
       //   本条按**键的条数**钉（这才是移植量的真相）。
@@ -70,7 +70,7 @@ void main() {
     });
 
     test('③-b **逐条**与小程序表一致（键集 + 目标 id 全等）', () {
-      // 源：miniprogram/i18n/kinship-data.js 的 ALIASES（逐字抄录）。
+      // 源：cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js 的 ALIASES（逐字抄录）。
       const expected = <String, String>{
         '父亲': 'K.FATHER',
         '母亲': 'K.MOTHER',

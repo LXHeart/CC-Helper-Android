@@ -17,6 +17,8 @@
 //   归 tools 实例，**勿动**。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/storage/raw_store.dart';
 
 /// 内存版 [RawStore]（可编排故障）。
@@ -27,6 +29,22 @@ class FakeRawStore implements RawStore {
   }
 
   final Map<String, Object> _disk = <String, Object>{};
+  Future<void> _transactionTail = Future<void>.value();
+
+  /// 与 MemoryRawStore 同形：同一实例的事务按提交顺序串行执行。
+  /// 回调失败只拒绝本次结果，不阻断后续事务；读写仍走可注入故障的公开方法。
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _transactionTail = _transactionTail.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stack) {
+        completer.completeError(error, stack);
+      }
+    });
+    return completer.future;
+  }
 
   /// 写入失败的键（写入时返回 false）。
   final Set<String> failWriteKeys = <String>{};

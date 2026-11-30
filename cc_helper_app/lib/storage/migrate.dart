@@ -3,7 +3,7 @@
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §3 C-1「迁移/恢复口径」
 //       + §2.2（`storage.js` → `storage/` **语义对照重写**）。
-// 【映射来源】miniprogram/utils/storage.js 的 `migrate(db)`
+// 【映射来源】cc_helper_app/tool/l1_golden/source/utils/storage.js 的 `migrate(db)`
 //
 // 【迁移口径】
 //   · `schemaVersion` **低于当前值（5）** → 跑迁移链后入库；

@@ -200,9 +200,17 @@ class TodoCompleteJournal {
     final done = <Map<String, dynamic>>[
       ...entries.where((Map<String, dynamic> e) => e['status'] == 'done'),
     ];
+    // Pending intents are never evicted: they are the recovery source for an
+    // interrupted completion. Only completed history is bounded. When there
+    // are fewer than [_maxEntries] completed records, keep them all (calling
+    // sublist with a negative start used to throw for 33 pending intents and
+    // zero completed records).
+    final completedToKeep = done.length <= _maxEntries
+        ? done
+        : done.sublist(done.length - _maxEntries);
     return <Map<String, dynamic>>[
       ...intents,
-      ...done.sublist(done.length - _maxEntries),
+      ...completedToKeep,
     ];
   }
 }

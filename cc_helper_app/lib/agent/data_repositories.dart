@@ -22,6 +22,7 @@
 // ============================================================================
 
 import 'commands/habit_commands.dart';
+import 'commands/command_outcome.dart';
 import 'commands/notes_commands.dart';
 import 'commands/todo_commands.dart';
 import 'domain_models.dart';
@@ -198,6 +199,15 @@ abstract class ExpiryRepository {
 
   /// 三态统计（口径同首页统计卡；已处理与日期无效不计入）。
   Future<ExpiryCounts> stats({String? categoryId});
+}
+
+/// 可在单次持久化提交中完成物品归类清空与分类删除的仓储。
+///
+/// 持久化实现用此能力落实 AD-041③ 的单一提交边界；不具备该能力的适配器
+/// 由 [ExpiryCommands] 通过逐项补偿提供兼容路径。
+abstract interface class AtomicExpiryRepository {
+  /// 清空分类下所有物品的分类并删除该分类，成功时返回实际清空数。
+  Future<CommandOutcome> deleteCategoryAtomic(String categoryId);
 }
 
 /// 待办仓储（工具层端口）。

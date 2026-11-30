@@ -14,14 +14,15 @@
 //   ② 空分类 → 确认后直接删（无披露行）；
 //   ③ 非空分类 → 确认后先置空（含已处理 / 先别提醒，物品保留归「未分类」）再删，
 //     结果卡披露「N 件物品已保留，归类改为未分类」；
-//   ④ 中途置空失败 → 如实抛错（不假报成功），分类仍在、未置空物品原样
-//     （逐条 update 非事务的中间态登记，与 UI 侧注释同口径）。
+//   ④ 中途置空失败 → 如实抛错（不假报成功），失败文案**不含任何部分成功
+//     表述**，分类仍在、物品全部回到原分类（补偿分支回滚口径 · AD-041③）。
 //
 // 【判据同源说明】默认分类判据 = 仓储 removeCategory 用的同一 L1 函数
 //   `coreCanDeleteCategory`（读 L1 全局库）；单测里用 `setDB(...)` 挂一份
 //   形状一致的库来驱动判据（生产由 StorageService.load 挂真库）。
 // ============================================================================
 
+import 'package:cc_helper_app/agent/commands/command_outcome.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
@@ -69,6 +70,51 @@ Future<ToolServices> _seed({
 }
 
 /// 中途失败仓储：第 `failOn` 次 update 抛 ToolWriteException（其余照常）。
+/// 适配器在写入已生效后才抛错：验证快照必须在写入前登记。
+class _MutateThenThrowRepo extends InMemoryExpiryRepository {
+  _MutateThenThrowRepo({required super.items, required super.categories});
+  bool _thrown = false;
+
+  @override
+  Future<ExpiryRecord> update(ExpiryRecord record) async {
+    final updated = await super.update(record);
+    if (!_thrown && record.categoryId.isEmpty) {
+      _thrown = true;
+      throw const ToolWriteException('写入后抛错（测试注入）');
+    }
+    return updated;
+  }
+}
+
+/// removeCategory 已经删掉分类却返回 false，模拟删除侧部分失败。
+class _RemoveAfterMutationFailureRepo extends InMemoryExpiryRepository {
+  _RemoveAfterMutationFailureRepo({required super.items, required super.categories});
+
+  @override
+  Future<bool> removeCategory(String id) async {
+    await super.removeCategory(id);
+    return false;
+  }
+
+  @override
+  Future<ExpiryRecord> update(ExpiryRecord record) async {
+    if (record.categoryId.isNotEmpty) {
+      throw const ToolWriteException('回滚失败（测试注入）');
+    }
+    return super.update(record);
+  }
+}
+
+/// 原子命令成功但故意不带 clearedCount，确认工具不以扫描预估数冒充实际数。
+class _AtomicWithoutCountRepo extends InMemoryExpiryRepository
+    implements AtomicExpiryRepository {
+  _AtomicWithoutCountRepo({required super.items, required super.categories});
+
+  @override
+  Future<CommandOutcome> deleteCategoryAtomic(String categoryId) async =>
+      CommandOutcome.okOf(<String, Object>{});
+}
+
 class _FailOnNthUpdateRepo extends InMemoryExpiryRepository {
   /// 构造（继承种子物品 / 分类）。
   _FailOnNthUpdateRepo({required this.failOn, super.items, super.categories});
@@ -77,16 +123,29 @@ class _FailOnNthUpdateRepo extends InMemoryExpiryRepository {
   final int failOn;
 
   int _calls = 0;
+  int _clearWrites = 0;
+  int _rollbackWrites = 0;
+  String? _failedRecordId;
 
-  /// update 实际被调次数（测试有效性审 F-06：把写放大钉成回归项——
-  /// 若置空循环被重复编排（安全审 F-02 残留形态），calls 会翻倍暴露）。
-  int get updateCalls => _calls;
+  /// 分别观察置空轮次与补偿回滚，避免把两类写入混为一谈。
+  int get clearWrites => _clearWrites;
+  int get rollbackWrites => _rollbackWrites;
 
   @override
   Future<ExpiryRecord> update(ExpiryRecord record) async {
     _calls += 1;
+    if (record.categoryId.isEmpty) {
+      _clearWrites += 1;
+    } else if (record.id != _failedRecordId) {
+      _rollbackWrites += 1;
+    }
     if (_calls == failOn) {
+      _failedRecordId = record.id;
       throw const ToolWriteException('模拟第 2 件置空失败（测试注入）');
+    }
+    if (record.categoryId.isNotEmpty && record.id == _failedRecordId) {
+      // 失败注入发生在写入前，该记录没有成功置空，不应被计入回滚写入。
+      return super.update(record);
     }
     return super.update(record);
   }
@@ -313,8 +372,11 @@ void main() {
       expect(acked.ackAt, isNotNull);
     });
 
-    test('④ 中途置空失败 → 如实抛错（不假报成功），分类仍在、剩余物品原样', () async {
+    test('④ 中途置空失败 → 如实抛错（不假报成功），分类仍在、物品归原样', () async {
       final seeded = await _seed(categoryName: '图书', itemCount: 3);
+      final target = (await seeded.expiry.categories()).firstWhere(
+        (ExpiryCategory c) => c.name == '图书',
+      );
       final failingRepo = _FailOnNthUpdateRepo(
         failOn: 2,
         items: await seeded.expiry.list(includeHandled: true),
@@ -328,21 +390,20 @@ void main() {
         kit: seeded.kit,
       );
 
-      // 工具不吞错 → 异常原样抛给执行器（执行器转失败卡，如实报「没写进去」）。
-      await expectLater(
-        const ExpiryCategoryDeleteTool().execute(<String, Object>{
-          'name': '图书',
-        }, _context(services, confirmationId: 'test:fail')),
-        throwsA(
-          isA<ToolWriteException>().having(
-            (ToolWriteException e) => e.reason,
-            'reason',
-            '模拟第 2 件置空失败（测试注入）',
-          ),
-        ),
+      // 工具返回失败卡：AD-041③ 单一提交边界 → 失败即如实失败，**不得**再出现
+      // 「已将 N 件物品改为未分类，但后续写入失败」这类部分成功文案。
+      final result = await const ExpiryCategoryDeleteTool().execute(
+        <String, Object>{'name': '图书'},
+        _context(services, confirmationId: 'test:fail'),
       );
+      expect(result.status, ToolStatus.failed);
+      final reason = result.card.failureReason!;
+      expect(reason.contains('已将'), isFalse, reason: '不得披露部分成功');
+      expect(reason.contains('改为未分类'), isFalse, reason: '不得披露部分成功');
+      expect(reason.contains('后续写入失败'), isFalse, reason: '不得披露部分成功');
+      expect(reason, '分类删除失败，已回滚本次改动。');
 
-      // 中间态如实登记：分类还在（没删）；第 1 件已置空、第 2/3 件未动。
+      // 补偿分支已恢复快照：分类还在（没删）、物品**全部**回到原分类。
       expect(
         (await services.expiry.categories()).any(
           (ExpiryCategory c) => c.name == '图书',
@@ -351,16 +412,89 @@ void main() {
       );
       final items = await services.expiry.list(includeHandled: true);
       expect(items, hasLength(3));
-      final cleared = items.where((ExpiryRecord r) => r.categoryId.isEmpty);
-      expect(cleared, hasLength(1), reason: '只有置空成功的那件被改');
       expect(
-        items.where((ExpiryRecord r) => r.categoryName == '图书'),
-        hasLength(2),
-        reason: '其余两件原样保留',
+        items.where((ExpiryRecord r) => r.categoryId.isEmpty),
+        isEmpty,
+        reason: '补偿分支回滚后不留部分置空',
       );
-      // F-06：失败即停——第 1 件成功、第 2 件抛错后不再继续（calls==2）。
-      // 若循环被重复编排（F-02 形态）会变成 3+，写放大在此现形。
-      expect(failingRepo.updateCalls, 2, reason: '失败即停，无第二轮置空');
+      expect(
+        items.where((ExpiryRecord r) => r.categoryId == target.id),
+        hasLength(3),
+        reason: '三件物品都回到原分类',
+      );
+      // F-06：失败即停——置空尝试恰好 2 次（第 1 件成功、第 2 件抛错），
+      // 且补偿回滚恰好写回 1 次；回滚不计入置空轮次。
+      expect(failingRepo.clearWrites, 2, reason: '失败即停，无第二轮置空');
+      expect(failingRepo.rollbackWrites, 1, reason: '仅回滚已成功置空的第 1 件');
+    });
+
+    test('④b 兼容分支：写入生效后抛错仍恢复物品；删除侧部分失败如实报告未完整回滚', () async {
+      final seeded = await _seed(categoryName: '照片', itemCount: 2);
+      final repo = _MutateThenThrowRepo(
+        items: await seeded.expiry.list(includeHandled: true),
+        categories: await seeded.expiry.categories(),
+      );
+      final services = ToolServices(
+        ledger: seeded.ledger,
+        expiry: repo,
+        todo: seeded.todo,
+        weight: seeded.weight,
+        kit: seeded.kit,
+      );
+      final result = await const ExpiryCategoryDeleteTool().execute(
+        <String, Object>{'name': '照片'},
+        _context(services, confirmationId: 'test:write-after-throw'),
+      );
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.failureReason, '分类删除失败，已回滚本次改动。');
+      expect((await repo.categories()).any((c) => c.name == '照片'), isTrue);
+      expect((await repo.list(includeHandled: true)).every((r) => r.categoryId.isNotEmpty), isTrue);
+
+      final seededRemove = await _seed(categoryName: '归档', itemCount: 1);
+      final removeRepo = _RemoveAfterMutationFailureRepo(
+        items: await seededRemove.expiry.list(includeHandled: true),
+        categories: await seededRemove.expiry.categories(),
+      );
+      final removeServices = ToolServices(
+        ledger: seededRemove.ledger,
+        expiry: removeRepo,
+        todo: seededRemove.todo,
+        weight: seededRemove.weight,
+        kit: seededRemove.kit,
+      );
+      final removeResult = await const ExpiryCategoryDeleteTool().execute(
+        <String, Object>{'name': '归档'},
+        _context(removeServices, confirmationId: 'test:remove-partial'),
+      );
+      expect(removeResult.status, ToolStatus.failed);
+      expect(removeResult.card.failureReason, '分类删除失败，回滚未完整完成，请检查数据。');
+      // removeCategory 已发生不可逆的部分变更；文案必须如实反映限制，不能宣称已回滚。
+      expect((await removeRepo.categories()).any((c) => c.name == '归档'), isFalse);
+      expect((await removeRepo.list(includeHandled: true)).single.categoryId, isEmpty);
+    });
+
+    test('④c 缺少 clearedCount 时不披露确认前预估件数', () async {
+      final seeded = await _seed(categoryName: '无数量', itemCount: 3);
+      final repo = _AtomicWithoutCountRepo(
+        items: await seeded.expiry.list(includeHandled: true),
+        categories: await seeded.expiry.categories(),
+      );
+      final services = ToolServices(
+        ledger: seeded.ledger,
+        expiry: repo,
+        todo: seeded.todo,
+        weight: seeded.weight,
+        kit: seeded.kit,
+      );
+      final result = await const ExpiryCategoryDeleteTool().execute(
+        <String, Object>{'name': '无数量'},
+        _context(services, confirmationId: 'test:missing-count'),
+      );
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.disclosures, isEmpty);
+      final rendered = result.card.disclosures.map((d) => d.text).join(' ');
+      expect(rendered.contains('3'), isFalse);
+      expect(rendered.contains('实际'), isFalse);
     });
 
     test('②b 工具 description 已对齐新编排（确认门 + 未分类，不再写「拒绝删除并报数量」）', () {

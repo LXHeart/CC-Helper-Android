@@ -21,17 +21,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../settings/settings_store.dart' show SettingsPrefKeys;
 import 'app_theme.dart';
 
 /// 主题偏好冷启动装载的**超时上限**（**不白屏阻塞**；同 bootstrap.dart 口径）。
 const Duration kThemeBootstrapTimeout = Duration(seconds: 2);
 
-/// 主题档位偏好键（**独立键**，不进主信封）。
+/// 主题档位偏好键的兼容入口（唯一键值由 [SettingsPrefKeys] 集中登记）。
 class ThemePrefKeys {
   const ThemePrefKeys._();
 
-  /// 主题档位（`system` / `light` / `dark`）。
-  static const String themeMode = 'cc_helper.theme_mode';
+  /// 主题档位（`system` / `light` / `dark`；独立键，不进主信封）。
+  static const String themeMode = SettingsPrefKeys.themeMode;
 }
 
 /// 主题偏好读写口（**读不出来 = 默认档，不抛异常**）。

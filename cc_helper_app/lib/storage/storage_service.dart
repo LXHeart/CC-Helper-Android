@@ -6,8 +6,8 @@
 //       + §3 C-1「六模块存储信封 Dart schema」+ §2.4「RawStore 抽象 + 三态 +
 //       sameRaw + maintenance gate 语义原样」。
 //
-// 【映射来源】miniprogram/utils/storage.js
-// 【护栏】tools/node_golden/fixtures/storage.json ⇄ test/l1_golden/
+// 【映射来源】tool/l1_golden/source/utils/storage.js（历史存储语义兼容快照）
+// 【护栏】tool/l1_golden/fixtures/storage.json ⇄ test/l1_golden/
 //
 // 【重写说明（JS Promise 队列 → Dart async）】
 //   · JS 的 `wx.setStorage`（异步）+ `wx.setStorageSync`（同步）→ Dart 的
@@ -432,6 +432,7 @@ class TodoStore {
     List<TodoTask>? Function(List<TodoTask> tasks) fn,
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
+      return rawStore.transaction<Map<String, dynamic>>(() async {
       final r = await loadState();
       if (isReadError(r.state)) {
         return <String, dynamic>{
@@ -464,6 +465,7 @@ class TodoStore {
         'reason': ok ? '' : 'saveFailed',
         'tasks': ok ? next : <TodoTask>[],
       };
+      });
     });
     // ⚠️ **D-B7-02**：**真写成功才发变更信号**（失败 → 不发 → 读侧保持原值）。
     //   **在队列临界段之外发**（与 [StorageService.commit] 同款纪律）：

@@ -5,8 +5,8 @@
 //       （`ledger-ai.js` → `core_logic/rule/`；**全量**：提示词常量 + parseExtract +
 //       ruleFallback）。
 //
-// 【映射来源】miniprogram/utils/ledger-ai.js
-// 【护栏】tools/node_golden/fixtures/rule.json ⇄ test/l1_golden/
+// 【映射来源】tool/l1_golden/source/utils/ledger-ai.js（历史业务规则兼容快照）
+// 【护栏】tool/l1_golden/fixtures/rule.json ⇄ test/l1_golden/
 //
 // 【职责】
 //   · `ruleLedgerFallback` —— **规则兜底**：大模型不可用时，从中文口语里抽

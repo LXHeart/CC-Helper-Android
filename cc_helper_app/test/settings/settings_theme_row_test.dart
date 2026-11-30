@@ -15,9 +15,13 @@
 // 【覆盖】
 //   · 主题行：值随档位联动；单选**选中即生效并关闭**；档位落偏好；
 //   · 主题行的提示贴在**主题行所在组**（同路径一并修）；
+//   · 取消保留三档原值且不写偏好；写入失败 / 超时保持即时界面且可再切档；
+//   · 真实 CcHelperApp 路由联动 MaterialApp；system 跟随 / 显式档固定双向亮度；
 //   · D-B3-05 回归：**远组**操作（瘦了么组「显示单位」）后的提示
 //     ① 在操作行所在组、② 在操作行下方、③ 视口内可见（不滚动）。
 // ============================================================================
+
+import 'dart:async';
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/app.dart';
@@ -78,7 +82,241 @@ Element? _groupOf(WidgetTester tester, Finder row) {
   return groups.isEmpty ? null : groups.first;
 }
 
+/// 写入可暂停并注入异常；成功前保留旧偏好，避免把界面生效当成落盘成功。
+class _PendingThemePrefs extends MemoryThemePrefs {
+  _PendingThemePrefs(AppThemeMode mode)
+    : super(<String, Object>{ThemePrefKeys.themeMode: mode.name});
+
+  final write = Completer<void>();
+  int writeCount = 0;
+
+  @override
+  Future<void> setString(String key, String value) async {
+    writeCount++;
+    await write.future;
+    await super.setString(key, value);
+  }
+}
+
+/// 使用真实根应用与 /settings 路由，验证设置页到 MaterialApp 的生产接线。
+Future<ProviderContainer> _pumpAppSettings(
+  WidgetTester tester, {
+  required ThemePrefs prefs,
+  AppThemeMode initialMode = AppThemeMode.system,
+}) async {
+  tester.view.physicalSize = const Size(900, 3400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  setDB(null);
+  addTearDown(() => setDB(null));
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final session = await _buildSession(FakeRawStore());
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        themePrefsProvider.overrideWith((ref) async => prefs),
+        appThemeModeProvider.overrideWith(
+          () => AppThemeModeNotifier(initialMode: initialMode),
+        ),
+      ],
+      child: const CcHelperApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  unawaited(navigator.pushNamed<void>('/settings'));
+  await tester.pumpAndSettle();
+  return ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+}
+
+Future<void> _chooseTheme(WidgetTester tester, String label) async {
+  await tester.tap(find.text('主题'));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(of: find.byType(AlertDialog), matching: find.text(label)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void _expectAppTheme(
+  WidgetTester tester,
+  AppThemeMode mode,
+  Brightness brightness,
+) {
+  final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+  expect(app.themeMode, mode.themeMode);
+  expect(app.theme!.brightness, Brightness.light);
+  expect(app.darkTheme!.brightness, Brightness.dark);
+  expect(
+    Theme.of(tester.element(find.byType(SettingsPage))).brightness,
+    brightness,
+  );
+  expect(tester.takeException(), isNull);
+}
+
 void main() {
+  for (final mode in AppThemeMode.values) {
+    testWidgets('主题弹层取消：保留 ${mode.name} 档且不写偏好', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final prefs = _PendingThemePrefs(mode);
+      final container = await _pumpAppSettings(
+        tester,
+        prefs: prefs,
+        initialMode: mode,
+      );
+
+      await tester.tap(find.text('主题'));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      for (final label in <String>['浅色', '深色', '跟随系统']) {
+        expect(
+          find.descendant(of: dialog, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+
+      expect(dialog, findsNothing);
+      expect(container.read(appThemeModeProvider), mode);
+      expect(prefs.getString(ThemePrefKeys.themeMode), mode.name);
+      expect(prefs.writeCount, 0);
+      expect(find.textContaining('主题已切到'), findsNothing);
+      _expectAppTheme(
+        tester,
+        mode,
+        mode == AppThemeMode.dark ? Brightness.dark : Brightness.light,
+      );
+    });
+  }
+
+  for (final failure in <Object>[
+    StateError('主题偏好写入失败'),
+    TimeoutException('主题偏好写入超时'),
+  ]) {
+    testWidgets('主题写入 ${failure.runtimeType}：界面保持新档且不崩溃', (tester) async {
+      final prefs = _PendingThemePrefs(AppThemeMode.system);
+      final container = await _pumpAppSettings(tester, prefs: prefs);
+
+      await _chooseTheme(tester, '深色');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(container.read(appThemeModeProvider), AppThemeMode.dark);
+      expect(prefs.writeCount, 1);
+      expect(prefs.getString(ThemePrefKeys.themeMode), 'system');
+      _expectAppTheme(tester, AppThemeMode.dark, Brightness.dark);
+
+      // 运行期没有自动写入时限；等待超过冷启动时限也应保持已生效界面。
+      await tester.pump(kThemeBootstrapTimeout + const Duration(seconds: 1));
+      _expectAppTheme(tester, AppThemeMode.dark, Brightness.dark);
+      prefs.write.completeError(failure);
+      await tester.pumpAndSettle();
+
+      expect(container.read(appThemeModeProvider), AppThemeMode.dark);
+      expect(prefs.getString(ThemePrefKeys.themeMode), 'system');
+      expect(find.text('深色'), findsOneWidget);
+      expect(find.text('主题已切到深色。'), findsOneWidget);
+      _expectAppTheme(tester, AppThemeMode.dark, Brightness.dark);
+
+      await _chooseTheme(tester, '浅色');
+      expect(container.read(appThemeModeProvider), AppThemeMode.light);
+      expect(prefs.writeCount, 2);
+      _expectAppTheme(tester, AppThemeMode.light, Brightness.light);
+    });
+  }
+
+  testWidgets('设置页选档联动真实 MaterialApp，反馈紧贴主题行下方', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final prefs = MemoryThemePrefs();
+    final container = await _pumpAppSettings(tester, prefs: prefs);
+    final pageState = tester.state(find.byType(SettingsPage));
+    _expectAppTheme(tester, AppThemeMode.system, Brightness.light);
+
+    for (final entry in <AppThemeMode, String>{
+      AppThemeMode.dark: '深色',
+      AppThemeMode.light: '浅色',
+      AppThemeMode.system: '跟随系统',
+    }.entries) {
+      await _chooseTheme(tester, entry.value);
+      expect(container.read(appThemeModeProvider), entry.key);
+      expect(prefs.getString(ThemePrefKeys.themeMode), entry.key.name);
+      expect(tester.state(find.byType(SettingsPage)), same(pageState));
+      _expectAppTheme(
+        tester,
+        entry.key,
+        entry.key == AppThemeMode.dark ? Brightness.dark : Brightness.light,
+      );
+      final row = find.ancestor(
+        of: find.text('主题'),
+        matching: find.byType(SettingsRow),
+      );
+      final note = find.text('主题已切到${entry.value}。');
+      expect(note, findsOneWidget);
+      expect(_groupOf(tester, note), same(_groupOf(tester, row)));
+      expect(
+        tester.getRect(note).top,
+        greaterThanOrEqualTo(tester.getRect(row).bottom),
+      );
+    }
+  });
+
+  testWidgets('跟随系统：平台亮度双向切换后渲染同步，档位与偏好保持 system', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final prefs = MemoryThemePrefs();
+    final container = await _pumpAppSettings(
+      tester,
+      prefs: prefs,
+      initialMode: AppThemeMode.dark,
+    );
+    await _chooseTheme(tester, '跟随系统');
+
+    for (final brightness in <Brightness>[
+      Brightness.light,
+      Brightness.dark,
+      Brightness.light,
+    ]) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      await tester.pumpAndSettle();
+      expect(container.read(appThemeModeProvider), AppThemeMode.system);
+      expect(prefs.getString(ThemePrefKeys.themeMode), 'system');
+      expect(find.text('跟随系统'), findsOneWidget);
+      _expectAppTheme(tester, AppThemeMode.system, brightness);
+    }
+  });
+
+  for (final entry in <AppThemeMode, String>{
+    AppThemeMode.dark: '深色',
+    AppThemeMode.light: '浅色',
+  }.entries) {
+    testWidgets('显式 ${entry.key.name} 档：不随平台亮度双向切换', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final prefs = MemoryThemePrefs();
+      final container = await _pumpAppSettings(tester, prefs: prefs);
+      await _chooseTheme(tester, entry.value);
+
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+        Brightness.light,
+      ]) {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        await tester.pumpAndSettle();
+        expect(container.read(appThemeModeProvider), entry.key);
+        expect(prefs.getString(ThemePrefKeys.themeMode), entry.key.name);
+        _expectAppTheme(
+          tester,
+          entry.key,
+          entry.key == AppThemeMode.dark ? Brightness.dark : Brightness.light,
+        );
+      }
+    });
+  }
+
   testWidgets('主题行：值随档位联动；选中即生效并关闭对话框', (tester) async {
     // 高视口：八分组一次全渲染（默认 800×600 只露头两组）。
     tester.view.physicalSize = const Size(900, 3400);
@@ -113,7 +351,7 @@ void main() {
     await tester.tap(find.text('深色'));
     await tester.pumpAndSettle();
 
-    // 选中即生效并关闭（无「确定/取消」；design-spec §3.3）。
+    // 选中即生效并关闭，无需再点「确定」（design-spec §3.3）。
     expect(find.text('浅色'), findsNothing, reason: '对话框已关闭');
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SettingsPage)),

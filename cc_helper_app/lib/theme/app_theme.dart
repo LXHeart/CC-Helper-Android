@@ -75,8 +75,8 @@ AppThemeMode effectiveThemeMode(
 
 /// 构建某套令牌对应的 [ThemeData]。
 ///
-/// 色板全部来自 [AppTokens]（**零裸色值**）；组件级细节（按钮 / 输入框 / 卡片等）
-/// 由批 4 依 design-spec §7.3 深色要点逐项补齐。
+/// 常用组件统一使用平面底色、轻描边和令牌圆角；浅/深色共用同一映射。
+/// 页面保留专属的危险态、布局和热区覆盖，禁用文字使用实色而非透明度。
 ThemeData buildTheme(AppTokenSet tokens) {
   final scheme =
       ColorScheme.fromSeed(
@@ -85,40 +85,212 @@ ThemeData buildTheme(AppTokenSet tokens) {
       ).copyWith(
         primary: tokens.color('primary'),
         onPrimary: tokens.color('chart-text'),
+        primaryContainer: tokens.color('tag-bg'),
+        onPrimaryContainer: tokens.color('primary-deep'),
+        secondary: tokens.color('primary'),
+        onSecondary: tokens.color('chart-text'),
+        secondaryContainer: tokens.color('tag-bg'),
+        onSecondaryContainer: tokens.color('primary-deep'),
         surface: tokens.color('surface'),
         onSurface: tokens.color('text'),
-        // ⚠️ **批 4 主理人裁定（面底对齐令牌）**：AlertDialog / TimePicker 等 M3
-        //   组件的默认面底取 `surfaceContainerHigh`——不覆盖时是 seed 派生色
-        //   （带紫调、脱离令牌体系；实测值见批 4 交付文档 DELIVERY §六.2）。
-        //   design-spec §7.3.3 要求面底 `--surface` → 统一对齐（主理人核收
-        //   client-theme-b4 交付时裁定落地，非席位遗漏）。
+        onSurfaceVariant: tokens.color('text-sub'),
+        surfaceDim: tokens.color('surface-sunken'),
+        surfaceBright: tokens.color('surface'),
+        surfaceContainerLowest: tokens.color('bg'),
+        surfaceContainerLow: tokens.color('surface-2'),
+        surfaceContainer: tokens.color('surface'),
+        // AlertDialog / TimePicker 的默认面底也必须来自令牌。
         surfaceContainerHigh: tokens.color('surface'),
+        surfaceContainerHighest: tokens.color('surface-2'),
         error: tokens.color('danger'),
         onError: tokens.color('chart-text'),
+        errorContainer: tokens.color('danger-bg'),
+        onErrorContainer: tokens.color('danger-deep'),
         outline: tokens.color('line-input'),
+        outlineVariant: tokens.color('line'),
       );
-
-  return ThemeData(
+  final controlShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+  );
+  final cardShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+    side: BorderSide(color: tokens.color('line')),
+  );
+  OutlineInputBorder inputBorder(String color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.all(tokens.radius('r-md')),
+        borderSide: BorderSide(color: tokens.color(color), width: width),
+      );
+  WidgetStateProperty<Color> controlColor(String enabled, String disabled) =>
+      WidgetStateProperty.resolveWith((states) {
+        return tokens.color(
+          states.contains(WidgetState.disabled) ? disabled : enabled,
+        );
+      });
+  final buttonStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+    tapTargetSize: MaterialTapTargetSize.padded,
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(
+        horizontal: AppSpacing.sp4,
+        vertical: AppSpacing.sp3,
+      ),
+    ),
+    shape: WidgetStatePropertyAll(controlShape),
+    // 包括按下、悬停和聚焦状态，均不以抬高阴影表达交互。
+    elevation: const WidgetStatePropertyAll(0),
+    foregroundColor: controlColor('primary-deep', 'text-disabled'),
+    textStyle: WidgetStatePropertyAll(
+      TextStyle(
+        fontSize: AppFontScale.bodySmall.size,
+        fontWeight: FontWeight.w600,
+        height: AppFontScale.bodySmall.lineHeight,
+      ),
+    ),
+  );
+  final solidButtonStyle = buttonStyle.copyWith(
+    foregroundColor: controlColor('chart-text', 'text-disabled'),
+    backgroundColor: controlColor('primary', 'surface-sunken'),
+    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+  );
+  final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: tokens.color('bg'),
     canvasColor: tokens.color('bg'),
     cardColor: tokens.color('surface'),
     dividerColor: tokens.color('line'),
+    disabledColor: tokens.color('text-disabled'),
+    hintColor: tokens.color('text-sub'),
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     splashColor: tokens.mask('mask'),
     highlightColor: tokens.mask('mask'),
-    // ⚠️ **批 4 主理人裁定（对话框对齐令牌）**：design-spec §7.3.3「强确认
-    //   对话框：面底 `--surface` + 1dp `--line` 描边」+ §3.1 密钥输入对话框
-    //   r-md 圆角。不落 dialogTheme 时 AlertDialog 用 M3 默认（seed 派生面
-    //   底 + 28dp 圆角 + 无描边）——统一按令牌收口（浅/深两套同构）。
     dialogTheme: DialogThemeData(
       backgroundColor: tokens.color('surface'),
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(tokens.radius('r-md')),
         side: BorderSide(width: 1, color: tokens.color('line')),
       ),
     ),
     textTheme: _buildTextTheme(tokens),
+  );
+  return base.copyWith(
+    appBarTheme: base.appBarTheme.copyWith(
+      backgroundColor: tokens.color('bg'),
+      foregroundColor: tokens.color('text'),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleSpacing: AppSpacing.sp4,
+    ),
+    cardTheme: base.cardTheme.copyWith(
+      color: tokens.color('surface'),
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: cardShape,
+    ),
+    dividerTheme: base.dividerTheme.copyWith(
+      color: tokens.color('line'),
+      thickness: 1,
+    ),
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      filled: true,
+      fillColor: tokens.color('surface-2'),
+      contentPadding: const EdgeInsets.all(AppSpacing.sp3),
+      hintStyle: TextStyle(color: tokens.color('text-sub')),
+      labelStyle: TextStyle(color: tokens.color('text-sub')),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) {
+        return TextStyle(
+          color: tokens.color(
+            states.contains(WidgetState.disabled)
+                ? 'text-disabled'
+                : states.contains(WidgetState.error)
+                ? 'danger'
+                : states.contains(WidgetState.focused)
+                ? 'primary-deep'
+                : 'text-sub',
+          ),
+        );
+      }),
+      helperStyle: TextStyle(color: tokens.color('text-sub')),
+      errorStyle: TextStyle(color: tokens.color('danger-deep')),
+      border: inputBorder('line-input'),
+      enabledBorder: inputBorder('line-input'),
+      focusedBorder: inputBorder('primary-deep', width: 2),
+      disabledBorder: inputBorder('line-disabled'),
+      errorBorder: inputBorder('line-danger'),
+      focusedErrorBorder: inputBorder('danger', width: 2),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: solidButtonStyle),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: solidButtonStyle),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: buttonStyle.copyWith(
+        side: WidgetStateProperty.resolveWith((states) {
+          return BorderSide(
+            color: tokens.color(
+              states.contains(WidgetState.disabled)
+                  ? 'line-disabled'
+                  : states.contains(WidgetState.focused)
+                  ? 'primary-deep'
+                  : 'line-btn',
+            ),
+          );
+        }),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(style: buttonStyle),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        foregroundColor: controlColor('primary-deep', 'text-disabled'),
+      ),
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: tokens.color('surface'),
+      selectedColor: tokens.color('tag-bg'),
+      disabledColor: tokens.color('surface-sunken'),
+      checkmarkColor: tokens.color('primary-deep'),
+      labelStyle: WidgetStateTextStyle.resolveWith((states) {
+        return TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          color: tokens.color(
+            states.contains(WidgetState.disabled)
+                ? 'text-disabled'
+                : states.contains(WidgetState.selected)
+                ? 'primary-deep'
+                : 'text-2',
+          ),
+        );
+      }),
+      side: WidgetStateBorderSide.resolveWith((states) {
+        return BorderSide(
+          color: tokens.color(
+            states.contains(WidgetState.disabled)
+                ? 'line-disabled'
+                : states.contains(WidgetState.selected)
+                ? 'primary-deep'
+                : 'line',
+          ),
+        );
+      }),
+      shape: controlShape,
+      elevation: 0,
+      pressElevation: 0,
+    ),
+    bottomSheetTheme: base.bottomSheetTheme.copyWith(
+      backgroundColor: tokens.color('surface'),
+      modalBackgroundColor: tokens.color('surface'),
+      elevation: 0,
+      modalElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: tokens.radius('r-xl')),
+        side: BorderSide(color: tokens.color('line')),
+      ),
+    ),
   );
 }
 

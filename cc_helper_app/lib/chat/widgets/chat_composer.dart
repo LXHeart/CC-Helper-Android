@@ -349,20 +349,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                               color: tokens.color('text-sub'),
                             ),
                             isDense: true,
-                            filled: true,
-                            fillColor: tokens.color('surface-2'),
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 11,
-                            ),
-                            border: _border(tokens, tokens.color('line-input')),
-                            enabledBorder: _border(
-                              tokens,
-                              tokens.color('line-input'),
-                            ),
-                            focusedBorder: _border(
-                              tokens,
-                              tokens.color('primary-deep'),
                             ),
                           ),
                         ),
@@ -406,14 +395,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             ),
         ],
       ),
-    );
-  }
-
-  /// 输入框描边。
-  OutlineInputBorder _border(AppTokenSet tokens, Color color) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: color, width: 1),
     );
   }
 
@@ -504,7 +485,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: tokens.color('surface-note'),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.all(tokens.radius('r-md')),
         border: Border.all(color: tokens.color('line-mark-warn'), width: 1),
       ),
       child: Row(

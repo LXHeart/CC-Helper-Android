@@ -2,7 +2,7 @@
 // test/storage/clear_journal_test.dart —— 批 7 · D-221 **持久 undo journal**
 // ----------------------------------------------------------------------------
 // 依据：docs/development/handoffs/2026-11-24-batch7/DISPATCH-data.md §二.B
-//       + miniprogram/utils/storage.js 的 `clearAll()`（:753-832）、
+//       + cc_helper_app/tool/l1_golden/source/utils/storage.js 的 `clearAll()`（:753-832）、
 //         `decodeJournal`（:587-601）、`restoreJournal`（:692+）、`CLEAR_SLOTS`（:561）
 //       + requirements/overview.md OV-2（失败不假报成功）
 //

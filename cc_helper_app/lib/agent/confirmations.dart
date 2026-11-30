@@ -6,10 +6,11 @@
 //
 // 【口径】
 //   · 不可逆操作（删除 / 清空 / 终局归档）先回**待确认卡**（含范围 + 不可撤销提示），
-//     用户明确同意后才执行；取消或未决**不执行**（OV-6 / PE-6）；
-//   · **同一确认单只能执行一次**（幂等作用域 = `confirm:<确认单 id>`）：
-//     用户连说两次「确认」→ 第二次复述既有结果，不重复删；
-//   · 用户转而发送无关消息 → **不执行**，原确认问句保持可见可回达（CHAT-AC-12）。
+//     用户明确点选确认卡后才执行；取消或未决**不执行**（OV-6 / PE-6）；
+//   · **同一确认单只能执行一次**（幂等作用域 = `confirm:<确认单 id>`）；
+//   · 用户转而发送无关消息 → **不执行**，原确认问句保持可见可回达（CHAT-AC-12）；
+//   · 授权凭证只来自应用确认卡事件携带的 confirmationId。普通消息和工具参数
+//     不参与待确认单匹配。
 // ============================================================================
 
 import 'json_utils.dart';
@@ -23,6 +24,7 @@ class PendingConfirmation {
     required this.args,
     required this.messageId,
     required this.question,
+    this.targetId,
   });
 
   /// 确认单 id（幂等作用域）。
@@ -39,6 +41,9 @@ class PendingConfirmation {
 
   /// 确认问句（回显用）。
   final String question;
+
+  /// 生成确认单时解析出的实体 ID；执行期必须按该 ID 复核，防止同名目标漂移。
+  final String? targetId;
 }
 
 /// 待确认单登记（会话内有效）。
@@ -65,22 +70,19 @@ class ConfirmationRegistry {
     return null;
   }
 
-  /// 匹配一次「已确认」的调用：同工具 + **同目标**。
+  /// 校验应用确认卡事件是否仍绑定这一次待确认操作。
   ///
-  /// ⚠️ **D-B8-04**（模型自填 `confirmed:true` 绕过确认卡）：命中条件收紧为
-  ///   「同工具 + 参数一致（**忽略** `confirmed` 这一确认标记本身）」→
-  ///   模型拿**别处**的待确认单去动**另一条**记录时**匹配不上** → 不绑定确认单
-  ///   → 不执行（宁可不执行，也不替用户同意别的目标）。
-  ///   · 确认卡「确认执行」/ 规则路径文字确认走控制器注入的 `ctx.confirmationId`
-  ///     → 本方法**不参与**（参数本就取自该待确认单，天然一致）；
-  ///   · 整集合类工具（`ledger.clear` / `todo.clear_completed`）没有目标参数 →
-  ///     去掉 `confirmed` 后参数集为空 → 一致 ✓。
-  PendingConfirmation? match(String toolId, Map<String, Object> args) {
-    for (final item in _pending.reversed) {
-      if (item.toolId != toolId) continue;
-      if (_sameArgs(item.args, args)) return item;
-    }
-    return null;
+  /// 这不是从普通消息或工具参数推导凭证；调用方必须已经持有由确认卡
+  /// 注入的 confirmationId。校验同时锁定工具和原目标，避免把一张卡串到
+  /// 另一张同类卡或另一个实体。
+  bool bindsInvocation(
+    String confirmationId,
+    String toolId,
+    Map<String, Object> args,
+  ) {
+    final pending = byId(confirmationId);
+    if (pending == null || pending.toolId != toolId) return false;
+    return _sameBoundOperation(pending, args);
   }
 
   /// 消费（执行完毕后移除）。
@@ -96,16 +98,24 @@ class ConfirmationRegistry {
   void clear() => _pending.clear();
 }
 
-/// 两次调用的参数是否一致（**忽略** `confirmed` 这一确认标记本身）。
+/// 确认单与应用确认卡重放参数的绑定校验。
 ///
-/// ⚠️ **D-B8-04**：确认单只对**它签发时的那次调用**有效 → 参数必须一致
-///   （否则模型可以拿别处的确认单去动另一条记录）。
-bool _sameArgs(Map<String, Object> a, Map<String, Object> b) {
-  return canonicalJson(_withoutConfirmed(a)) ==
-      canonicalJson(_withoutConfirmed(b));
+/// 实体型操作在确认卡点击时会把解析出的稳定 id 注入参数；其它参数仍须
+/// 与发起确认时一致。集合型操作没有 targetId，则要求整组参数一致。
+bool _sameBoundOperation(
+  PendingConfirmation pending,
+  Map<String, Object> args,
+) {
+  final targetId = pending.targetId;
+  if (targetId != null && targetId.isNotEmpty) {
+    final requestedId = args['id']?.toString();
+    if (requestedId != targetId) return false;
+    return canonicalJson(_withoutId(pending.args)) ==
+        canonicalJson(_withoutId(args));
+  }
+  return canonicalJson(pending.args) == canonicalJson(args);
 }
 
-/// 去掉确认标记（`confirmed`）后的参数。
-Map<String, Object> _withoutConfirmed(Map<String, Object> args) {
-  return Map<String, Object>.of(args)..remove('confirmed');
+Map<String, Object> _withoutId(Map<String, Object> args) {
+  return Map<String, Object>.of(args)..remove('id');
 }

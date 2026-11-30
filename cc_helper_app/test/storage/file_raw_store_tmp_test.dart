@@ -6,11 +6,11 @@
 //         残留不清理）。
 //
 // 【钉住的行为】（真实文件 IO，手法同 test/core_logic/storage_layer_test.dart）
-//   T1 写失败（rename 被目标路径占用挡下）→ **不留 .tmp 残留**（catch 里清理）；
-//   T2 写成功 → 不留 .tmp（既有原子替换行为，回归护栏）；
-//   T3 remove → **顺带清掉同名 .tmp 残留**（主文件在 / 已不在两形态）；
-//   T4 只有 .tmp 残留（主文件从未写成）→ remove 照常报 absent 且 tmp 消失；
-//   T5 .tmp 不参与键枚举 / 缺席证明（listKeys / read 的 absent 判定不受污染）。
+//   T1 写失败（rename 被目标路径占用挡下）→ **清理本次唯一 .tmp**，保留其他写者文件；
+//   T2 单次 / 并发写成功 → 不留 .tmp（既有原子替换行为，回归护栏）；
+//   T3 remove → **顺带清掉 legacy 同名 .tmp**（主文件在 / 已不在两形态）；
+//   T4 legacy / 唯一 .tmp 不参与键枚举或缺席证明；remove 只清 legacy，
+//      不清理归属其他写者的唯一 .tmp。
 //
 // 【备份排除】`<key>.json.tmp` 进 `backup_rules.xml` / `data_extraction_rules.xml`
 //   的具体改动由主理人协调（android/ 下 xml 本包不改）——见 S10-3 回传清单。
@@ -51,17 +51,58 @@ void main() {
     }
   });
 
+  test('T1 写失败只清自己的唯一 tmp，保留其他写者和 legacy 文件', () async {
+    final dir = await Directory.systemTemp.createTemp('cc_helper_tmp_owned');
+    try {
+      final store = FileRawStore(dir);
+      Directory('${dir.path}/k1.json').createSync();
+      final otherWriter = File('${dir.path}/k1.json.other-writer.tmp');
+      final legacy = File('${dir.path}/k1.json.tmp');
+      otherWriter.writeAsStringSync('other-writer-in-progress');
+      legacy.writeAsStringSync('legacy-unknown-owner');
+
+      expect(await store.write('k1', '{"a":1}'), isFalse);
+
+      expect(otherWriter.readAsStringSync(), 'other-writer-in-progress');
+      expect(legacy.readAsStringSync(), 'legacy-unknown-owner');
+      expect(
+        _names(dir).where((name) => name.endsWith('.tmp')),
+        unorderedEquals(<String>['k1.json.other-writer.tmp', 'k1.json.tmp']),
+        reason: '失败写入自己的唯一 tmp 必须消失，不能扫掉未知归属的文件',
+      );
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
   test('T2 写成功 → 不留 .tmp（原子替换回归护栏）', () async {
     final dir = await Directory.systemTemp.createTemp('cc_helper_tmp_ok');
     try {
       final store = FileRawStore(dir);
       expect(await store.write('k1', 'first'), isTrue);
       expect(await store.write('k1', 'second'), isTrue);
+      expect((await store.read('k1')).value, 'second');
       expect(
         _names(dir).where((n) => n.endsWith('.tmp')),
         isEmpty,
         reason: 'temp 必须已被 rename 消费',
       );
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('T2 同一 isolate 多实例并发写成功后无唯一 tmp 残留', () async {
+    final dir = await Directory.systemTemp.createTemp('cc_helper_tmp_concurrent');
+    try {
+      final values = List<String>.generate(12, (index) => 'value-$index');
+      final writes = await Future.wait(
+        values.map((value) => FileRawStore(dir).write('k1', value)),
+      );
+
+      expect(writes, everyElement(isTrue));
+      expect(values, contains((await FileRawStore(dir).read('k1')).value));
+      expect(_names(dir).where((name) => name.endsWith('.tmp')), isEmpty);
     } finally {
       await dir.delete(recursive: true);
     }
@@ -74,7 +115,13 @@ void main() {
       // 形态一：主文件 + 残留 tmp（写中断的经典残留）。
       await store.write('aikey', 'sk-user-key');
       File('${dir.path}/aikey.json.tmp').writeAsStringSync('sk-half-written');
+      final otherWriter = File('${dir.path}/aikey.json.other-writer.tmp');
+      final otherKey = File('${dir.path}/unrelated.json.tmp');
+      otherWriter.writeAsStringSync('other-writer-in-progress');
+      otherKey.writeAsStringSync('other-key-residue');
       expect(await store.remove('aikey'), isTrue);
+      expect(otherWriter.readAsStringSync(), 'other-writer-in-progress');
+      expect(otherKey.readAsStringSync(), 'other-key-residue');
       expect(
         File('${dir.path}/aikey.json.tmp').existsSync(),
         isFalse,
@@ -102,11 +149,17 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('cc_helper_tmp_absent');
     try {
       final store = FileRawStore(dir);
-      File('${dir.path}/k1.json.tmp').writeAsStringSync('residue');
+      final legacy = File('${dir.path}/k1.json.tmp');
+      final otherWriter = File('${dir.path}/k1.json.other-writer.tmp');
+      legacy.writeAsStringSync('residue');
+      otherWriter.writeAsStringSync('other-writer-in-progress');
 
       expect(store.listKeys(), isEmpty, reason: '键枚举只认 .json（tmp 不算键）');
       final read = await store.read('k1');
       expect(read.state, RawReadState.absent, reason: '「只有枚举证明缺席」不受 tmp 干扰');
+      expect(await store.remove('k1'), isTrue);
+      expect(legacy.existsSync(), isFalse, reason: '首次写未完成的 legacy tmp 仍可清理');
+      expect(otherWriter.readAsStringSync(), 'other-writer-in-progress');
     } finally {
       await dir.delete(recursive: true);
     }

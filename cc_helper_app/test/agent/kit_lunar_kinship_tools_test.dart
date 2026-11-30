@@ -5,7 +5,7 @@
 //       · **TOOL-AC-20**：「2 月 30 日换算农历」→ 表外 / 不存在日期**如实报
 //         不支持，不猜**；
 //       + docs/android/architecture/development-plan.md §2.2（L1 移植口径）
-//       + miniprogram/utils/kit.js（亲戚关系族的**权威语义**）。
+//       + cc_helper_app/tool/l1_golden/source/utils/kit.js（亲戚关系族的**权威语义**）。
 //
 // 【覆盖】
 //   · `kit.lunar`：正常查 / 缺省按设备本地今天 / 格式非法追问一次 /
@@ -377,7 +377,7 @@ void main() {
   // --------------------------------------------------------------------------
   // 金样本源 = 小程序同名实现（`pages/kit/kinship.js#onSearch`：别名 → 词条 id
   //   → `kinshipChainOfTerm` 展开 → `kinshipResolve`）。词条 id → 链的对应
-  //   关系在 `miniprogram/tests/kit.test.js` 的 PAIRS 里也有钉住。
+  //   关系在历史 kit 兼容性测试的 PAIRS 里也有钉住。
   // ==========================================================================
   group('kit.kinship · 称呼别名反查（C04-1）', () {
     test('「姥爷」= 外公（m,f）：别名 → 词条 id → 原子链展开', () async {

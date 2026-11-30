@@ -140,46 +140,66 @@ class ToolExecutor {
       );
     }
 
-    // 确认门（**内部**再执行通道）：`args['confirmed']` 只是**触发器**，不是凭证 ——
-    //   模型自填 true **不构成**「用户已同意」（D-B8-04：模型可借此绕过确认卡直删）。
-    //   真正的凭证是**登记在册的待确认单** → 命中才绑定 `ctx.confirmationId`
-    //   （工具门只认确认单；且待确认单必须与本次调用**同目标**才命中）。
-    //   ⚠️ `ctx.confirmationId` 已由控制器注入（确认卡「确认执行」/ 规则路径文字确认）
-    //   → 以控制器给的确认单为准，不再另行绑定。
+    // 确认门只接受应用确认卡事件注入的 confirmationId。
+    // 工具参数中的任何授权标记都不参与认证；从转发参数中剥离后再交给工具，
+    // 防止模型控制字段进入业务执行层。
     var scope = invocation.scope;
     final aliasScopes = <String>[...invocation.aliasScopes];
-    var ctx = invocation.ctx;
-    final hasConfirmation =
-        ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
-    if (!hasConfirmation && (asBool(invocation.args['confirmed']) ?? false)) {
-      final pending = confirmations.match(spec.id, invocation.args);
-      // ⚠️ **安全审 S11-7 F-01（同轮自证绕过）**：确认单只对**更晚的用户
-      //   消息**生效——`match` 命中还要求待确认单的发起消息 ≠ 本次调用
-      //   的消息。同一条消息的同一轮里，模型先发一次拿到 confirmPending
-      //   （登记确认单）、再自填 `confirmed:true` 重发同参调用即可命中
-      //   自己刚登记的确认单，全程无用户在环（实测可复现直删）。
-      //   拒绑后本次调用按无确认走工具门 → 工具再回 confirmPending（原
-      //   确认单被覆盖重登记）→ 用户仍须跨消息确认。合法通道不受影响：
-      //   确认卡「确认执行」走控制器 `byId` 注入；文字「确认」是**新**
-      //   消息（messageId 不同）→ match 正常放行。
-      if (pending != null &&
-          pending.messageId != (invocation.ctx.messageId ?? '')) {
-        ctx = ctx.copyWith(confirmationId: pending.confirmationId);
-        scope = ExecutionScope.confirmation(pending.confirmationId);
-        if (!aliasScopes.contains(invocation.scope)) {
-          aliasScopes.add(invocation.scope);
-        }
+    final ctx = invocation.ctx;
+    final executionArgs = Map<String, Object>.of(invocation.args)
+      ..remove('confirmed');
+    final confirmationId = ctx.confirmationId;
+    final hasConfirmation = confirmationId != null && confirmationId.isNotEmpty;
+    if (confirmationId != null && confirmationId.isNotEmpty) {
+      scope = ExecutionScope.confirmation(confirmationId);
+      if (!aliasScopes.contains(invocation.scope)) {
+        aliasScopes.add(invocation.scope);
       }
     }
     final scopes = <String>[scope, ...aliasScopes];
 
-    final businessKey = spec.businessKey(invocation.args);
+    final businessKey = spec.businessKey(executionArgs);
 
-    // ① 精确命中已执行标记 → 复述既有结果（TOOL-AC-21）。
-    for (final item in scopes) {
+    // ① 精确命中已执行标记 → 复述既有结果（TOOL-AC-21 / AD-041①）。
+    // 已消费的确认单仍可复述，但必须命中该确认单本身及完整参数；
+    // 消息别名或仅业务键相同都不能替代确认凭证。
+    final replayScopes = hasConfirmation ? <String>[scope] : scopes;
+    for (final item in replayScopes) {
       final existing = ledger.lookup(item, spec.id, businessKey);
-      if (existing != null) {
+      if (existing != null &&
+          (!hasConfirmation ||
+              canonicalJson(existing.args) == canonicalJson(executionArgs))) {
         return _replay(existing, kReplayDisclosure);
+      }
+    }
+
+    if (confirmationId != null && confirmationId.isNotEmpty) {
+      final pending = confirmations.byId(confirmationId);
+      if (pending == null ||
+          pending.toolId != spec.id ||
+          (spec.id == 'expiry.category.delete' &&
+              (pending.targetId == null || pending.targetId!.isEmpty)) ||
+          !confirmations.bindsInvocation(
+            confirmationId,
+            spec.id,
+            executionArgs,
+          )) {
+        return ToolResult(
+          status: ToolStatus.failed,
+          card: failureCard(
+            module: spec.module,
+            summary: '确认已失效',
+            reason: '请从当前确认卡重新确认这项操作。',
+          ),
+        );
+      }
+
+      // Confirmation credentials bind the originally resolved entity, not a
+      // mutable name/keyword selector. Replaying by the captured id prevents
+      // target drift.
+      final boundId = pending.targetId;
+      if (boundId != null && boundId.isNotEmpty) {
+        executionArgs['id'] = boundId;
       }
     }
 
@@ -192,7 +212,7 @@ class ToolExecutor {
     if (spec.isWrite) {
       for (final item in scopes) {
         for (final existing in ledger.recordsOf(item, spec.id)) {
-          if (spec.isSameBusiness(existing.args, invocation.args)) {
+          if (spec.isSameBusiness(existing.args, executionArgs)) {
             return _replay(existing, kDuplicateWriteDisclosure);
           }
         }
@@ -202,7 +222,7 @@ class ToolExecutor {
     // ③ 执行。
     ToolResult result;
     try {
-      result = await spec.execute(invocation.args, ctx);
+      result = await spec.execute(executionArgs, ctx);
     } on ToolReadException catch (error) {
       // ⚠️ **读不出来 ≠ 没写进去** → 单独一句文案（不谎报「已保存」）。
       return ToolResult(
@@ -241,9 +261,10 @@ class ToolExecutor {
         PendingConfirmation(
           confirmationId: followUp.confirmationId,
           toolId: spec.id,
-          args: Map<String, Object>.of(invocation.args),
+          args: Map<String, Object>.of(executionArgs),
           messageId: ctx.messageId ?? '',
           question: followUp.question,
+          targetId: result.data?['id']?.toString(),
         ),
       );
     }
@@ -261,7 +282,7 @@ class ToolExecutor {
         toolId: spec.id,
         businessKey: businessKey,
         result: result,
-        args: invocation.args,
+        args: executionArgs,
       );
     }
     return ToolResult(

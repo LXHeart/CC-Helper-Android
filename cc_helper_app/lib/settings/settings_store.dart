@@ -91,6 +91,9 @@ class SettingsPrefKeys {
 
   /// 界面语言代码。
   static const String language = 'cc_helper.language';
+
+  /// 主题档位（`system` / `light` / `dark`；独立键，不进主信封）。
+  static const String themeMode = 'cc_helper.theme_mode';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。

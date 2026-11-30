@@ -2,7 +2,7 @@
 // test/l1_golden/kinship_terms_runner.dart —— 亲戚关系**中文词表**的金样本路由
 // ----------------------------------------------------------------------------
 // 【契约】fixture 的 `id` 形态 = `kinship-terms/<fn>[#<序号>]`。
-// 【权威】fixture 由 `miniprogram/i18n/kinship-data.js`（小程序 i18n 词表）
+// 【权威】fixture 由 `cc_helper_app/tool/l1_golden/source/i18n/kinship-data.js`（小程序 i18n 词表）
 //   **脚本生成** → Dart 侧逐值断言（值漂移即红灯）。
 // 【纪律】只读 `lib/core_logic/kit/kinship_data.dart` 的公开表。
 // ============================================================================

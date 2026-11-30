@@ -184,6 +184,49 @@ void main() {
       await File(bad.path).writeAsString('[broken');
       expect(await bad.hasPendingIntent('t-1'), isFalse);
     });
+
+    test('连续写入 33 个未完成 intent 不抛 RangeError，且全部保留', () async {
+      for (var i = 0; i < 33; i++) {
+        expect(
+          await journal.writeIntent(
+            opId: 'pending-$i',
+            todoId: 'pending-todo-$i',
+            deadlineRevision: 1,
+            generation: 1,
+          ),
+          isTrue,
+        );
+      }
+      for (var i = 0; i < 33; i++) {
+        expect(await journal.statusOf('pending-$i'), 'intent');
+        expect(await journal.hasPendingIntent('pending-todo-$i'), isTrue);
+      }
+    });
+
+    test('pending 与 done 混合压缩时不丢未决项，completed 历史最多保留 32 条', () async {
+      for (var i = 0; i < 32; i++) {
+        await journal.writeIntent(
+          opId: 'done-$i',
+          todoId: 'done-todo-$i',
+          deadlineRevision: 1,
+          generation: 1,
+        );
+        expect(await journal.markDone('done-$i'), isTrue);
+      }
+      for (var i = 0; i < 33; i++) {
+        await journal.writeIntent(
+          opId: 'mixed-pending-$i',
+          todoId: 'mixed-todo-$i',
+          deadlineRevision: 1,
+          generation: 1,
+        );
+      }
+      // The final write triggers compaction after the pending records exist.
+      expect(await journal.statusOf('mixed-pending-0'), 'intent');
+      expect(await journal.statusOf('mixed-pending-32'), 'intent');
+      expect(await journal.statusOf('done-0'), 'done');
+      expect(await journal.statusOf('done-31'), 'done');
+    });
   });
 
   group('完成事务 · 通过与幂等（PRO-AC-51/53/55）', () {

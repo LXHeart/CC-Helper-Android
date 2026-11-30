@@ -18,12 +18,15 @@ import 'dart:convert';
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
+import 'package:cc_helper_app/storage/raw_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
 
 /// 对话键（与 `StorageKeys.chat` 同名；测试自备字面量免耦合）。
 const String chatKey = 'shelf-life-manager-v1_chat';
+
+const String chatBackupKey = '$chatKey.corrupt-backup';
 
 /// 一份**好的**对话信封（两条旧消息）。
 String _goodEnvelope() => jsonEncode(<String, dynamic>{
@@ -52,6 +55,39 @@ ChatHistoryEntry _newEntry() => ChatHistoryEntry(
   text: '再记一笔晚饭 60',
   createdAt: DateTime.fromMillisecondsSinceEpoch(1700000002000),
 );
+
+/// 两条可恢复消息中混有一条字段损坏的消息。
+String _partialEnvelope() {
+  final envelope = jsonDecode(_goodEnvelope()) as Map<String, dynamic>;
+  final entries = envelope['entries'] as List<dynamic>;
+  entries.insert(1, <String, dynamic>{
+    'id': 'broken',
+    'role': 'user',
+    'text': '损坏条目',
+    'createdAt': 'not-a-timestamp',
+  });
+  return jsonEncode(envelope);
+}
+
+/// 只替换留底时的第二次读取，保留盘面以核验不会覆盖主历史。
+class _PreserveReadStore extends FakeRawStore {
+  _PreserveReadStore(this.preserveRead);
+
+  final RawRead preserveRead;
+  int _chatReads = 0;
+
+  @override
+  Future<RawRead> read(String key) async {
+    if (key == chatKey) {
+      _chatReads += 1;
+      if (_chatReads == 2) {
+        readLog.add(key);
+        return preserveRead;
+      }
+    }
+    return super.read(key);
+  }
+}
 
 void main() {
   group('C01-3 · append 遇坏档不覆盖（坏档留底）', () {
@@ -116,7 +152,151 @@ void main() {
     });
   });
 
+  group('AUDIT-REGRESSION-HISTORY-NULL-R1 · 部分损坏留底', () {
+    test('部分条目损坏 → 原始字符串完整留副本，主历史仍禁止覆盖', () async {
+      final store = FakeRawStore();
+      final broken = _partialEnvelope();
+      store.seed(chatKey, broken);
+      final history = PersistedChatHistorySource(rawStore: store);
+
+      await history.append(_newEntry());
+
+      expect(store.disk, <String, Object>{
+        chatKey: broken,
+        chatBackupKey: broken,
+      });
+      expect(store.writeLog, <String>[chatBackupKey]);
+      expect(history.lastError, contains('已保留原始文件'));
+      expect(history.lastError, contains('暂不可追加'));
+      await expectLater(
+        history.loadOlder(),
+        throwsA(isA<ToolReadException>()),
+        reason: '留底不把部分损坏伪装成成功读取或静默丢弃坏条目',
+      );
+    });
+
+    test('原始值为 Map → 按原始类型留副本，不只保存可恢复条目', () async {
+      final store = FakeRawStore();
+      final broken = jsonDecode(_partialEnvelope()) as Map<String, dynamic>;
+      store.seed(chatKey, broken);
+      final history = PersistedChatHistorySource(rawStore: store);
+
+      await history.append(_newEntry());
+
+      expect(store.disk, <String, Object>{
+        chatKey: broken,
+        chatBackupKey: broken,
+      });
+      expect(store.disk[chatBackupKey], isA<Map<String, dynamic>>());
+      expect(store.writeLog, <String>[chatBackupKey]);
+      expect(history.lastError, contains('已保留原始文件'));
+    });
+
+    const unavailableReads = <String, RawRead>{
+      'present 但值为 null': RawRead(RawReadState.present),
+      'absent': RawRead(RawReadState.absent),
+      'IO 错误': RawRead(RawReadState.ioError),
+    };
+    for (final scenario in unavailableReads.entries) {
+      test('留底重读为 ${scenario.key} → 不发起写，不伪报副本留存成功', () async {
+        final store = _PreserveReadStore(scenario.value);
+        final broken = _partialEnvelope();
+        store.seed(chatKey, broken);
+        final history = PersistedChatHistorySource(rawStore: store);
+
+        await history.append(_newEntry());
+
+        expect(store.readLog, <String>[chatKey, chatKey]);
+        expect(store.disk, <String, Object>{chatKey: broken});
+        expect(store.writeLog, isEmpty);
+        expect(history.lastError, contains('原始副本留存失败'));
+        expect(history.lastError, contains('已阻止追加'));
+        expect(history.lastError, isNot(contains('已保留原始文件')));
+      });
+    }
+
+    test('副本写入返回 false → 如实留错；重试成功后仍只写副本', () async {
+      final store = FakeRawStore();
+      final broken = _partialEnvelope();
+      const previousBackup = 'previous-corrupt-backup';
+      store.seed(chatKey, broken);
+      store.seed(chatBackupKey, previousBackup);
+      store.failWriteKeys.add(chatBackupKey);
+      final history = PersistedChatHistorySource(rawStore: store);
+
+      await history.append(_newEntry());
+
+      expect(store.disk, <String, Object>{
+        chatKey: broken,
+        chatBackupKey: previousBackup,
+      });
+      expect(store.writeLog, <String>[chatBackupKey]);
+      expect(history.lastError, contains('原始副本留存失败'));
+      expect(history.lastError, contains('已阻止追加'));
+      expect(history.lastError, isNot(contains('已保留原始文件')));
+
+      store.failWriteKeys.remove(chatBackupKey);
+      await history.append(_newEntry());
+
+      expect(store.disk, <String, Object>{
+        chatKey: broken,
+        chatBackupKey: broken,
+      });
+      expect(store.writeLog, <String>[chatBackupKey, chatBackupKey]);
+      expect(history.lastError, contains('已保留原始文件'));
+      expect(history.lastError, contains('暂不可追加'));
+    });
+
+    test('未来版本即使混有坏条目 → 保持只读，不写主历史或副本', () async {
+      final store = FakeRawStore();
+      final envelope = jsonDecode(_partialEnvelope()) as Map<String, dynamic>;
+      envelope['version'] = chatHistoryVersion + 1;
+      final original = jsonEncode(envelope);
+      store.seed(chatKey, original);
+      final history = PersistedChatHistorySource(rawStore: store);
+
+      await history.append(_newEntry());
+
+      expect(store.disk, <String, Object>{chatKey: original});
+      expect(store.writeLog, isEmpty);
+      expect(history.lastError, contains('版本较新'));
+      expect(history.lastError, contains('只读保护'));
+    });
+  });
+
   group('C01-3 · 不回归面', () {
+    test('有效条目仍完整解码，最新页与向前分页保持不变', () async {
+      final store = FakeRawStore();
+      final envelope = jsonDecode(_goodEnvelope()) as Map<String, dynamic>;
+      final entries = envelope['entries'] as List<dynamic>;
+      (entries[1] as Map<String, dynamic>)['notesDerived'] = true;
+      store.seed(chatKey, jsonEncode(envelope));
+      final history = PersistedChatHistorySource(rawStore: store);
+
+      final latest = await history.loadOlder(limit: 1);
+
+      expect(latest.entries, hasLength(1));
+      final agent = latest.entries.single;
+      expect(agent.id, 'm2');
+      expect(agent.role, 'agent');
+      expect(agent.text, '记好了。');
+      expect(agent.createdAt.millisecondsSinceEpoch, 1700000001000);
+      expect(agent.notesDerived, isTrue);
+      expect(latest.hasMore, isTrue);
+
+      final older = await history.loadOlder(beforeId: agent.id, limit: 1);
+
+      expect(older.entries, hasLength(1));
+      final user = older.entries.single;
+      expect(user.id, 'm1');
+      expect(user.role, 'user');
+      expect(user.text, '记一笔午餐 35');
+      expect(user.createdAt.millisecondsSinceEpoch, 1700000000000);
+      expect(user.notesDerived, isFalse);
+      expect(older.hasMore, isFalse);
+      expect(store.writeLog, isEmpty);
+    });
+
     test('好档 → append 照常追加（原条目 + 新条目）+ lastError 清空', () async {
       final store = FakeRawStore();
       store.seed(chatKey, _goodEnvelope());

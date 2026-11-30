@@ -1,12 +1,13 @@
 # cc_helper_app —— CC Helper Android 客户端（Flutter）
 
 > 唯一依据：`docs/android/architecture/development-plan.md`（2026-11-25-1）
-> 本仓 `miniprogram/` 是业务规则权威与金样本源，**不改动**；本工程是 Android 客户端（**当前主线**）。
+> 本工程是 CC Helper 的 Android 客户端。`tool/l1_golden/source/` 仅保留历史纯逻辑 JavaScript，作为兼容性金样本生成输入，不包含小程序页面或工程配置。
 
 ## 现状（批 10 · 全项目梳理修复轮）
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
-桌面小组件；批 10 按全项目梳理报告（72 条已核实发现）分层修复，**版本号提到 `0.2.0+9`**（C12-7）。
+桌面小组件；批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
+**当前实际应用版本为 `0.2.0+11`**（以 [pubspec.yaml](pubspec.yaml) 为准：versionName `0.2.0`、versionCode `10`）。
 
 | 已落定 | 内容 |
 | --- | --- |
@@ -21,6 +22,8 @@
 
 ## 常用命令
 
+以下命令在本 Flutter 工程目录执行（从仓库根目录先 `cd cc_helper_app`）：
+
 ```bash
 flutter pub get                # 依赖解析
 flutter analyze                # 静态检查（交付门基线：0 error / 0 warning / 0 info）
@@ -34,6 +37,23 @@ dart run tool/scan_bare_colors.dart    # 裸色值扫描（白名单仅 tokens/a
 
 > 两个守卫退出码一致：`0 = 绿` / `1 = 有违规` / `2 = 执行错误`。
 > 裸色扫描的 3 位 / 4 位简写**必须含 a–f 字母**才算色值（`#738` 这类 issue 号不再误报）。
+
+仓库根 [package.json](../package.json) 提供默认 Android 入口（先在本工程执行 `flutter pub get`，
+并确保 Flutter / Dart 在 PATH 中，再回仓库根目录运行）：
+
+```bash
+npm test                 # test:android → flutter test
+npm run check            # check:android → flutter analyze + flutter test + 两个守卫
+```
+
+默认工程检查不包含 APK 构建或真实 Android GUI 验收。旧小程序 UI、微信 IDE 配置与专用测试工具已从工程中移除。
+
+兼容性金样本由 [Node 生成器](tool/l1_golden/export_golden.mjs) 从 `tool/l1_golden/source/` 读取，Dart 测试消费 `tool/l1_golden/fixtures/`。需要重建 fixture 时，从仓库根运行：
+
+```bash
+node cc_helper_app/tool/l1_golden/export_golden.mjs --selfcheck
+node cc_helper_app/tool/l1_golden/export_golden.mjs --all
+```
 
 ## 分层纪律（计划 §1.1 末段）
 

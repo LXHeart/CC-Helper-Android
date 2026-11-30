@@ -162,7 +162,7 @@ AD-011③ 已定：语音依赖**已配置 LLM key**+网络；无 key（含规�
 
 ### 5.2 决定性查证：本仓已在用 MiniMax 自家 ASR
 
-〔本仓〕`miniprogram/utils/ai.js` §14.6 实测记录（代码注释+已跑通链路）：
+〔本仓历史核查〕`cc_helper_app/tool/l1_golden/source/utils/ai.js` §14.6 实测记录（代码注释+已跑通链路；纯逻辑快照）：
 
 - 端点 `POST https://api.minimaxi.com/v1/speech_to_text`（国内域名），model **`asr-1.0`**（该端点唯一接受的模型，传他模型返回 400）；multipart 字段 `file`，`Authorization: Bearer <用户key>`，formData `language=zh`、`response_format=json`；音频格式 aac；HTTP 200 下业务错误经 `base_resp.status_code` 表达。
 - 边界纪律（DoD 98 全套：无 key 不发请求、音频不落盘不入库不进导出、识别文本只用于回填）已是现成代码语义。

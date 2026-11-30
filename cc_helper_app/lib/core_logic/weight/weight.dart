@@ -10,8 +10,8 @@
 //   · 原 JS 实现是**权威**：Dart 输出必须与金样本**逐值一致**，
 //     不一致即移植缺陷（**不是改 fixture 凑绿**，quality 纪律）。
 //
-// 【映射来源】miniprogram/utils/weight.js
-// 【护栏】tools/node_golden/fixtures/weight.json ⇄ test/l1_golden/
+// 【映射来源】tool/l1_golden/source/utils/weight.js（历史业务规则兼容快照）
+// 【护栏】tool/l1_golden/fixtures/weight.json ⇄ test/l1_golden/
 //
 // 【数据形态】记录 = `Map<String, dynamic>`（与 core 层同形，理由见 core.dart 头注）。
 // ============================================================================

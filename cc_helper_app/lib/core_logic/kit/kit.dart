@@ -8,7 +8,7 @@
 //
 // 【权威】原 JS 实现是权威；本文件逐值对齐（**不一致即移植缺陷**）。
 // 【不含】图像族（压缩 / 拼图 / 证件照 / 拼豆 / 二维码）—— 按 §2.2 **本批不迁**，
-//   其断言在 `tools/node_golden/A_CLASS_INVENTORY.md` 登记为「剔除项」。
+//   其兼容性范围登记在 `tool/l1_golden/SOURCE-INVENTORY.md`。
 //
 // 【JS 语义要点（照搬，不得简化）】
 //   · `Number(x)` 强制数值化（复用 `core.dart` 的 `coreJsNumber`）；

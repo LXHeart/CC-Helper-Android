@@ -30,6 +30,25 @@ enum RawReadState {
   ioError,
 }
 
+/// 文件事务失败；通过 [code] 区分锁等待超时与 IO / 回调错误。
+///
+/// 失败不代表事务内已完成的写入被回滚；调用方须回读确认实际状态。
+class RawStoreTransactionException implements Exception {
+  /// 构造带诊断码的事务异常；[cause] 可供受控诊断使用。
+  RawStoreTransactionException(this.code, [this.cause]);
+
+  /// 文件实现获取锁超时使用 `lockTimeout`（此时回调未执行），
+  /// 其他 IO / 回调异常包装为 `ioError`；回调自行抛出的本类型异常原样传播。
+  final String code;
+
+  /// 原始异常（如有）；可能含路径或业务数据，不应直接写入日志。
+  final Object? cause;
+
+  /// 默认诊断文本只输出错误码，不输出原始异常或存储值。
+  @override
+  String toString() => 'RawStoreTransactionException($code)';
+}
+
 /// 一次原始读取的结果。
 class RawRead {
   /// 构造读取结果。
@@ -62,6 +81,17 @@ abstract class RawStore {
 
   /// 删除并返回其**状态**（供调用方区分「删掉了」与「本来就没有」）。
   Future<RawReadState> removeState(String key);
+
+  /// 在实现提供的互斥域内串行执行完整的读－改－写 [action]，直至回调完成。
+  ///
+  /// 共享文件目录的实现须协调不同实例；独立内存后端的互斥域为同一实例。
+  /// 实现必须提供实际串行化，不能直接调用回调充当事务。参与同一互斥约定的
+  /// 读－改－写须放在回调内；单独调用 [read] / [write] / [remove] 不会自动获锁。
+  ///
+  /// 返回回调的结果；回调失败后仍须放行后续事务。不提供多键原子提交或自动
+  /// 回滚，已完成的写入仍可能存在。事务不可重入，回调内不得等待同域的嵌套事务。
+  /// 文件实现可能抛 [RawStoreTransactionException]；内存实现保留原始回调异常。
+  Future<T> transaction<T>(Future<T> Function() action);
 }
 
 /// 深比较两个原始值是否等价（照搬 `sameRaw` 语义）。

@@ -30,6 +30,12 @@ import 'data_center_models.dart';
 
 // ── 原因码 → 可读文案（两入口同因；字面对齐对话工具） ──────────────────────
 
+/// 撤销超窗的用户提示（聊天置灰与数据中心失败结果共用）。
+///
+/// 已完成待办详情页不提供编辑入口，因此只陈述撤销不可用，不承诺不可达操作
+///（AUDIT-09）。
+const String todoUndoExpiredCopy = '已超时，无法撤销这条已完成待办。';
+
 /// 笔记域原因码 → 文案。
 ///
 /// ⚠️ **字面与 `lib/agent/tools/notes_tools.dart` 的 `reasonText` 逐条一致**
@@ -107,7 +113,7 @@ String todoReasonText(String code) {
       return '提醒配置没被认出来，没有写入。';
     case errUndoWindowExpired:
       // ⚠️ AD-032 / B08-3：撤销硬窗口的超窗文案（15 秒，AD-034 修订；与聊天侧同口径）。
-      return '已超时，可在数据中心编辑这条待办。';
+      return todoUndoExpiredCopy;
     case 'todo_not_done':
       return '这条待办本来就没完成，不用取消。';
     default:

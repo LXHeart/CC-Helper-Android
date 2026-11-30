@@ -10,7 +10,7 @@
 //     2026-11-25-1 增补 `ToolCallName`（D-B8-01 流式 tool_calls 名称分片）——
 //     既有事件字段与语义未改；本文件是该契约的**实现**（接口在前、实现在后）。
 //
-// 【端点口径】（照搬 miniprogram/utils/ai.js 实测注释）
+// 【端点口径】（照搬 cc_helper_app/tool/l1_golden/source/utils/ai.js 实测注释）
 //   · `POST https://api.minimaxi.com/v1/chat/completions`（国内域名、OpenAI 兼容）；
 //   · `Authorization: Bearer <用户自配 key>`；
 //   · 模型默认 `MiniMax-M3.1-Flash`（ai.js `EXTRACT_MODEL` 实测口径）。

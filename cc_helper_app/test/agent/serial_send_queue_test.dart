@@ -172,6 +172,27 @@ void main() {
       expect(events.whereType<Failed>().length, 0, reason: '取消不是失败');
     });
 
+    test('异步请求构造尚未完成时放弃 → 不发起 LLM 请求', () async {
+      final prepared = Completer<LlmRequest>();
+      var builds = 0;
+      final local = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (_) {
+          builds++;
+          return prepared.future;
+        },
+      );
+      const message = ChatMessage(role: 'user', content: '异步准备');
+      local.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      local.abandon(message);
+      prepared.complete(_request('late'));
+      await Future<void>.delayed(Duration.zero);
+      expect(builds, 1);
+      expect(llm.controllers, isEmpty);
+      await local.dispose();
+    });
+
     test('流异常结束（无 Done）→ 映射为失败（中断）', () async {
       const message = ChatMessage(role: 'user', content: '断流');
       queue.enqueue(message);

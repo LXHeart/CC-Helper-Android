@@ -4,7 +4,7 @@
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-2（2026-11-22-1）
 // 本批（批 0）只落**签名级 stub**，不写实现。
 //
-// 【端点口径】（照搬 miniprogram/utils/ai.js 实测注释）
+// 【端点口径】（照搬 cc_helper_app/tool/l1_golden/source/utils/ai.js 实测注释）
 //   · `POST https://api.minimaxi.com/v1/speech_to_text`（国内域名）；
 //   · multipart 字段名 `file`，Bearer 用户 key；
 //   · formData：`model=asr-1.0` & `language=zh` & `response_format=json`；

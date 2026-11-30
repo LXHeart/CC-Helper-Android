@@ -9,7 +9,7 @@
 //   五个确认门工具把 `confirmed` 暴露进**模型可见 schema**，`execute` 里只信
 //   `args['confirmed']` → 模型自行传 true 就能越过确认卡直删。
 //   真正的「用户已同意」凭证是**确认单**（`ctx.confirmationId`：由系统登记，
-//   由确认卡「确认执行」/ 规则路径文字确认注入）→ 修复后门只认确认单。
+//   只由确认卡「确认执行」事件注入）→ 修复后门只认确认单。
 //
 // 【覆盖】
 //   ① 构造层：六个确认门工具的 schema **不再有** `confirmed` 属性（模型不可见）；
@@ -19,12 +19,12 @@
 //   ③ todo / weight：同款「模型自填 confirmed → 仍出确认卡、数据未删」；
 //   ④ 执行器层（设备复现链路）：
 //      · **无**待确认单时模型直传 confirmed:true → 出确认卡、**不删**（新会话）；
-//      · 有待确认单且**同目标**（跨消息）→ 执行一次、已删（文字确认通道仍通）；
-//      · 有待确认单但**换目标** → 不执行（确认单只对签发它的那次调用有效）；
+//      · 后续消息即使同工具同参数并带 confirmed:true → 仍待确认、**不删**；
+//      · 只有应用确认卡注入 confirmationId + 同目标 → 执行一次、已删；
+//      · confirmationId 串目标或重复消费 → 拒绝，不串卡、不重复执行；
 //   ⑤ 同轮自证绕过（安全审 S11-7 F-01）：**同一条消息**内模型先拿
 //      confirmPending（登记确认单）再自填 confirmed:true 重发同参调用
-//      → **拒绑**（再次 confirmPending、数据不动）——确认单只对更晚的
-//      用户消息生效，同一轮里登记+消费=无用户在环。
+//      → **拒绑**（再次 confirmPending、数据不动）。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/confirmations.dart';
@@ -241,7 +241,7 @@ void main() {
       expect((await services.expiry.list()).length, 2, reason: '设备实证场景：不得直删');
     });
 
-    test('有待确认单且同目标（**跨消息**）→ 执行一次、数据已删（文字确认通道仍通）', () async {
+    test('后续消息即使同工具同参数带 confirmed:true 也不能授权', () async {
       final first = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
@@ -253,7 +253,7 @@ void main() {
       expect(first.status, ToolStatus.confirmPending);
       expect(confirmations.pending.length, 1, reason: '确认卡已登记待确认单');
 
-      // 用户看到确认卡后回复「确认」= **新**消息（messageId 不同）→ 放行。
+      // 后续消息不是应用确认卡事件；工具参数不签发授权。
       final second = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
@@ -263,9 +263,86 @@ void main() {
         ),
       );
 
-      expect(second.status, ToolStatus.ok, reason: '跨消息 + 同目标确认单 → 放行');
+      expect(second.status, ToolStatus.confirmPending, reason: '无 confirmationId → 仍待确认');
+      expect((await services.expiry.list()).length, 2, reason: '模型参数不得删除目标');
+      expect(confirmations.pending, hasLength(1), reason: '确认单仍等待应用事件');
+    });
+
+    test('只有当前确认单的 confirmationId 能授权，重复或串目标均拒绝', () async {
+      final first = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: _ctx(services, messageId: 'm-1'),
+          scope: ExecutionScope.message('m-1'),
+        ),
+      );
+      final firstId = confirmations.pending.single.confirmationId;
+      expect(first.status, ToolStatus.confirmPending);
+
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E2'},
+          ctx: _ctx(services, messageId: 'm-2'),
+          scope: ExecutionScope.message('m-2'),
+        ),
+      );
+      final secondId = confirmations.pending
+          .firstWhere((item) => item.confirmationId != firstId)
+          .confirmationId;
+      expect(second.status, ToolStatus.confirmPending);
+
+      final crossed = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E2'},
+          ctx: _ctx(services, messageId: 'card-1', confirmationId: firstId),
+          scope: ExecutionScope.confirmation(firstId),
+        ),
+      );
+      expect(crossed.status, ToolStatus.failed, reason: '确认卡不可串到另一目标');
+      expect((await services.expiry.list()).length, 2);
+
+      final accepted = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: _ctx(services, messageId: 'card-1', confirmationId: firstId),
+          scope: ExecutionScope.confirmation(firstId),
+        ),
+      );
+      expect(accepted.status, ToolStatus.ok);
       expect((await services.expiry.list()).length, 1);
-      expect(confirmations.pending, isEmpty, reason: '确认单被消费');
+
+      final lengthBeforeReplay = (await services.expiry.list()).length;
+      final repeated = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: _ctx(services, messageId: 'card-1', confirmationId: firstId),
+          scope: ExecutionScope.confirmation(firstId),
+        ),
+      );
+      expect(repeated.status, ToolStatus.ok, reason: '重复注入复述既有结果');
+      expect(
+        repeated.card.disclosures.map((item) => item.text),
+        contains(kReplayDisclosure),
+        reason: '结果卡披露本次为复述',
+      );
+      expect((await services.expiry.list()).length, lengthBeforeReplay);
+      expect((await services.expiry.list()).length, 1, reason: 'E1 已删，仅 E2 保留');
+
+      final acceptedSecond = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E2'},
+          ctx: _ctx(services, messageId: 'card-2', confirmationId: secondId),
+          scope: ExecutionScope.confirmation(secondId),
+        ),
+      );
+      expect(acceptedSecond.status, ToolStatus.ok);
+      expect((await services.expiry.list()).length, 0);
     });
 
     test(

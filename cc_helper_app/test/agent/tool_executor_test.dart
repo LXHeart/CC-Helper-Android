@@ -73,7 +73,7 @@ void main() {
     );
   });
 
-  /// 造一个执行上下文（messageId 默认 m0；确认单跨消息判据 S11-7 F-01）。
+  /// 造一个执行上下文；确认凭证只由应用确认卡事件注入。
   ToolContext ctx({
     RecordSource source = RecordSource.manual,
     String? confirmationId,
@@ -398,21 +398,127 @@ void main() {
       expect(pending.card.confirm!.irreversible, contains('不可撤销'));
       expect((await expiry.list()).length, 3, reason: '未同意前不删');
 
-      // 确认后执行（用户回复 = 新消息 m11，跨消息放行——S11-7 F-01 口径）。
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+      final registered = executor.confirmations.byId(confirmationId)!;
+      expect(pending.card.confirm!.confirmationId, confirmationId);
+      expect(registered.toolId, 'expiry.delete');
+      expect(registered.messageId, 'm10');
+      expect(registered.targetId, pending.data!['id']);
+      expect(registered.targetId, 'E1');
+      expect(registered.args, <String, Object>{'id': 'E1'});
+
+      // 应用确认卡事件注入真实确认单；消息本身不提供授权。
       final done = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
-          args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: ctx(messageId: 'm11'),
+          args: <String, Object>{
+            ...registered.args,
+            'id': registered.targetId!,
+          },
+          ctx: ctx(messageId: 'm11', confirmationId: confirmationId),
           scope: ExecutionScope.message('m11'),
         ),
       );
       expect(done.status, ToolStatus.ok);
-      expect((await expiry.list()).length, 2);
+      expect(
+        (await expiry.list()).map((item) => item.id),
+        unorderedEquals(<String>['E2', 'E3']),
+      );
+      expect(executor.confirmations.byId(confirmationId), isNull);
+      final record = ledgerBook.lookup(
+        ExecutionScope.confirmation(confirmationId),
+        'expiry.delete',
+        executor.registry.byId('expiry.delete')!.businessKey(
+          <String, Object>{'id': 'E1'},
+        ),
+      );
+      expect(record, isNotNull, reason: '执行器将消息作用域改写为确认单作用域');
+      expect(record!.scope, ExecutionScope.confirmation(confirmationId));
+      expect(record.args, <String, Object>{'id': 'E1'});
     });
 
-    test('同一确认单执行两次 → 第二次复述，不重复删（确认门幂等）', () async {
-      await executor.execute(
+    test('参数 confirmed 不授权：已有待确认卡，换消息仍不能删除', () async {
+      final pending = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(messageId: 'm-unconfirmed'),
+          scope: ExecutionScope.message('m-unconfirmed'),
+        ),
+      );
+      expect(pending.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1', 'confirmed': true},
+          ctx: ctx(messageId: 'm-unrelated'),
+          scope: ExecutionScope.message('m-unrelated'),
+        ),
+      );
+      expect(result.status, ToolStatus.confirmPending);
+      expect(result.card.kind, CardKind.confirm);
+      expect((await expiry.list()).length, 3);
+      expect(ledgerBook.length, 0, reason: '模型参数不能授权或登记成功执行');
+      expect(
+        executor.confirmations.byId(confirmationId)!.args,
+        <String, Object>{'id': 'E1'},
+        reason: 'confirmed 被剥离，不进入待确认业务参数',
+      );
+    });
+
+    for (final invalid in <String>['未登记', '未执行即移除', '工具不符', '目标不符', '参数不符']) {
+      test('确认单失效：$invalid → 失败且无数据变更', () async {
+        final pending = await executor.execute(
+          ToolInvocation(
+            toolId: 'expiry.delete',
+            args: <String, Object>{'id': 'E1'},
+            ctx: ctx(messageId: 'm-invalid-request'),
+            scope: ExecutionScope.message('m-invalid-request'),
+          ),
+        );
+        expect(pending.status, ToolStatus.confirmPending);
+        final confirmationId =
+            (pending.followUp! as ConfirmFollowUp).confirmationId;
+        if (invalid == '未执行即移除') {
+          executor.confirmations.consume(confirmationId);
+        }
+        final result = await executor.execute(
+          ToolInvocation(
+            toolId: invalid == '工具不符' ? 'expiry.handle' : 'expiry.delete',
+            args: <String, Object>{
+              'id': invalid == '目标不符' ? 'E2' : 'E1',
+              if (invalid == '参数不符') 'keyword': '已更改的选择条件',
+            },
+            ctx: ctx(
+              messageId: 'm-invalid-event',
+              confirmationId: invalid == '未登记'
+                  ? '$confirmationId:missing'
+                  : confirmationId,
+            ),
+            scope: ExecutionScope.message('m-invalid-event'),
+          ),
+        );
+        expect(result.status, ToolStatus.failed);
+        expect(result.card.summary, '确认已失效');
+        expect(
+          (await expiry.list()).map((item) => item.id),
+          unorderedEquals(<String>['E1', 'E2', 'E3']),
+        );
+        expect(ledgerBook.length, 0);
+        expect(
+          executor.confirmations.byId(confirmationId),
+          invalid == '未执行即移除' ? isNull : isNotNull,
+          reason: '失败不消费仍有效的原确认单',
+        );
+      });
+    }
+
+    test('已成功确认单的账本作用域重试 → 复述，不重复删', () async {
+      final pending = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
           args: <String, Object>{'id': 'E1'},
@@ -420,26 +526,154 @@ void main() {
           scope: ExecutionScope.message('m12'),
         ),
       );
-      // 用户确认 = 新消息 m13（与登记消息不同 → match 放行，S11-7 F-01）。
+      expect(pending.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
       final first = await executor.execute(
         ToolInvocation(
           toolId: 'expiry.delete',
-          args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: ctx(messageId: 'm13'),
-          scope: ExecutionScope.confirmation('expiry.delete:E1'),
-        ),
-      );
-      final second = await executor.execute(
-        ToolInvocation(
-          toolId: 'expiry.delete',
-          args: <String, Object>{'id': 'E1', 'confirmed': true},
-          ctx: ctx(messageId: 'm13'),
-          scope: ExecutionScope.confirmation('expiry.delete:E1'),
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(messageId: 'm13', confirmationId: confirmationId),
+          scope: ExecutionScope.message('m13'),
         ),
       );
       expect(first.status, ToolStatus.ok);
+      expect(executor.confirmations.byId(confirmationId), isNull);
+      final recordCount = ledgerBook.length;
+
+      // 本例直接按确认单作用域重放；凭证再注入场景由下方用例覆盖。
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(messageId: 'm14'),
+          scope: ExecutionScope.confirmation(confirmationId),
+        ),
+      );
       expect(second.status, ToolStatus.ok);
+      expect(second.card.summary, first.card.summary);
+      expect(second.data, first.data);
+      expect(
+        second.card.disclosures.map((item) => item.text),
+        contains(kReplayDisclosure),
+      );
       expect((await expiry.list()).length, 2, reason: '只删一条');
+      expect(ledgerBook.length, recordCount, reason: '复述不新增执行记录');
+    });
+
+    test('已消费的确认卡凭证再次注入 → 复述既有结果，不重新执行', () async {
+      final pending = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(messageId: 'm-consumed-request'),
+          scope: ExecutionScope.message('m-consumed-request'),
+        ),
+      );
+      expect(pending.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+      final invocation = ToolInvocation(
+        toolId: 'expiry.delete',
+        args: <String, Object>{'id': 'E1'},
+        ctx: ctx(
+          messageId: 'm-consumed-event',
+          confirmationId: confirmationId,
+        ),
+        scope: ExecutionScope.message('m-consumed-event'),
+      );
+      final first = await executor.execute(invocation);
+      expect(first.status, ToolStatus.ok);
+      expect(executor.confirmations.byId(confirmationId), isNull);
+      final recordCount = ledgerBook.length;
+      final remaining = await expiry.list();
+      expect(remaining.map((item) => item.id), <String>['E2', 'E3']);
+      final second = await executor.execute(invocation);
+      expect(second.status, ToolStatus.ok);
+      expect(second.card.summary, first.card.summary);
+      expect(second.data, first.data);
+      expect(
+        second.card.disclosures.map((item) => item.text),
+        contains(kReplayDisclosure),
+      );
+      expect(await expiry.list(), remaining, reason: '复述不改动业务数据');
+      expect(ledgerBook.length, recordCount, reason: '复述不新增执行记录');
+    });
+
+    test('已执行后移除的确认单换消息再注入 → 按确认单作用域精确复述', () async {
+      final pending = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(messageId: 'm-removed-request'),
+          scope: ExecutionScope.message('m-removed-request'),
+        ),
+      );
+      expect(pending.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+      final first = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(
+            messageId: 'm-removed-event',
+            confirmationId: confirmationId,
+          ),
+          scope: ExecutionScope.message('m-removed-event'),
+        ),
+      );
+      expect(first.status, ToolStatus.ok);
+      expect(executor.confirmations.byId(confirmationId), isNull);
+      final recordCount = ledgerBook.length;
+      final remaining = await expiry.list();
+      expect(remaining.map((item) => item.id), <String>['E2', 'E3']);
+
+      // 已存在的消息别名不能为另一张确认单或不同操作提供复述授权。
+      for (final invalid in <String>['未登记', '工具不符', '目标不符', '参数不符']) {
+        final rejected = await executor.execute(
+          ToolInvocation(
+            toolId: invalid == '工具不符' ? 'expiry.handle' : 'expiry.delete',
+            args: <String, Object>{
+              'id': invalid == '目标不符' ? 'E2' : 'E1',
+              if (invalid == '参数不符') 'keyword': '已更改的选择条件',
+            },
+            ctx: ctx(
+              messageId: 'm-removed-event',
+              confirmationId: invalid == '未登记'
+                  ? '$confirmationId:missing'
+                  : confirmationId,
+            ),
+            scope: ExecutionScope.message('m-removed-event'),
+          ),
+        );
+        expect(rejected.status, ToolStatus.failed, reason: invalid);
+        expect(rejected.card.summary, '确认已失效', reason: invalid);
+        expect(await expiry.list(), remaining, reason: invalid);
+        expect(ledgerBook.length, recordCount, reason: invalid);
+      }
+
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(
+            messageId: 'm-removed-retry',
+            confirmationId: confirmationId,
+          ),
+          scope: ExecutionScope.message('m-removed-retry'),
+        ),
+      );
+      expect(second.status, ToolStatus.ok);
+      expect(second.card.summary, first.card.summary);
+      expect(second.data, first.data);
+      expect(
+        second.card.disclosures.map((item) => item.text),
+        contains(kReplayDisclosure),
+      );
+      expect(await expiry.list(), remaining, reason: '换消息复述不改动业务数据');
+      expect(ledgerBook.length, recordCount, reason: '换消息复述不新增执行记录');
+      expect(executor.confirmations.byId(confirmationId), isNull);
     });
   });
 
@@ -591,13 +825,16 @@ void main() {
       expect(pending.status, ToolStatus.confirmPending);
       expect(pending.card.confirm!.question, contains('清空全部记账'));
       expect((await ledger.list()).length, 2, reason: '未同意前无变更');
-      // ② 确认（确认单注入 ctx）→ 清空成功，清除笔数如实。
+      // ② 从真实待确认卡取凭证注入 ctx → 清空成功，清除笔数如实。
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+      expect(executor.confirmations.byId(confirmationId)!.targetId, isNull);
       final confirmed = await executor.execute(
         ToolInvocation(
           toolId: 'ledger.clear',
-          args: <String, Object>{'confirmed': true},
-          ctx: ctx(confirmationId: 'ledger.clear'),
-          scope: ExecutionScope.confirmation('ledger.clear'),
+          args: <String, Object>{},
+          ctx: ctx(confirmationId: confirmationId),
+          scope: ExecutionScope.message('m-ac22-confirm'),
         ),
       );
       expect(confirmed.status, ToolStatus.ok);

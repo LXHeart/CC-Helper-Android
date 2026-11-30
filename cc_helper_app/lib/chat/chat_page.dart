@@ -22,6 +22,7 @@ import '../agent/chat_history.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/todo/todo.dart';
 import '../data_center/data_center_models.dart';
+import '../data_center/dc_writes.dart' show todoUndoExpiredCopy;
 import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
@@ -43,8 +44,11 @@ import 'widgets/scroll_to_latest_fab.dart';
 /// 提前提示，两侧不一致时以命令层拒绝为准；三入口（聊天/数据中心/通知）一致。
 const Duration _undoWindow = Duration(milliseconds: todoUndoMs);
 
-/// 超窗后的置灰提示（AD-032 · B08-3 UI 侧；文案与 S10-2 契约定稿对齐）。
-const String _undoExpiredHint = '已超时，可在数据中心编辑这条待办。';
+/// 超窗后的置灰提示（AD-032 · B08-3 UI 侧；与数据中心写入侧同源口径）。
+///
+/// 已完成待办详情页不提供编辑入口，因此只陈述撤销不可用，不承诺不可达操作
+///（AUDIT-09）。
+const String _undoExpiredHint = todoUndoExpiredCopy;
 
 /// 有 key 空流的中性欢迎句（B05-3 / C03-4：不提「配置模型密钥」）。
 ///

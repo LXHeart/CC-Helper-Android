@@ -2,7 +2,7 @@
 // agent/expiry_rules.dart —— 保质期状态判定（派生值实时算，不落库）
 // ----------------------------------------------------------------------------
 // 依据：docs/requirements/expiry/prd.md §7.1（派生字段表）
-//       + miniprogram/utils/core.js `statusOf`（口径照搬：days<0 → expired，
+//       + cc_helper_app/tool/l1_golden/source/utils/core.js `statusOf`（口径照搬：days<0 → expired，
 //         days<=threshold → expiring，否则 normal）
 //
 // 【口径】

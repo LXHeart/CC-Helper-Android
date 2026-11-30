@@ -17,9 +17,12 @@
 //     **客户端侧**的流式 / 失败 / 重试链路正确。
 // ============================================================================
 
+import 'package:cc_helper_app/agent/chat_history.dart';
+import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
 import 'package:flutter/widgets.dart' show Key, ListView;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +35,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('对话一轮：流式回复 → 完成 → 失败 → 重试', (tester) async {
+    final history = InMemoryChatHistorySource();
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         <LlmEvent>[
@@ -48,6 +52,8 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          chatHistoryProvider.overrideWithValue(history),
+          toolServicesProvider.overrideWithValue(buildDefaultToolServices()),
           keyStoreProvider.overrideWithValue(
             FakeKeyStore('sk-integration-test'),
           ),
@@ -82,6 +88,20 @@ void main() {
     expect(find.textContaining('网络不通'), findsOneWidget);
     expect(llm.callCount, 2);
 
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(CcHelperApp)),
+      listen: false,
+    );
+    final usersBeforeRetry = container
+        .read(chatControllerProvider)
+        .entries
+        .where((entry) => entry.role == ChatRole.user)
+        .toList();
+    expect(usersBeforeRetry, hasLength(2));
+    final failedMessage = usersBeforeRetry.last;
+    expect(failedMessage.text, '记一笔地铁 6');
+    expect(failedMessage.status, ChatStatus.failed);
+
     // ③ 重试：同一条重跑 → 成功（重试钮在视口内直接点）。
     await tester.tap(find.byKey(const Key('chat-retry-button')));
     await tester.pumpAndSettle();
@@ -89,7 +109,42 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -800));
     await tester.pumpAndSettle();
     expect(find.textContaining('这次补上了'), findsOneWidget);
-    expect(llm.callCount, 3, reason: '重试是同一条消息重跑，不产生第二条记录');
+    expect(llm.callCount, 3, reason: '首次成功、失败和重试各发起一次请求');
+    final settledState = container.read(chatControllerProvider);
+    final usersAfterRetry = settledState.entries
+        .where((entry) => entry.role == ChatRole.user)
+        .toList();
+    expect(
+      usersAfterRetry.map((entry) => entry.id),
+      orderedEquals(usersBeforeRetry.map((entry) => entry.id)),
+      reason: '重试保留同一组用户消息 ID，不能追加或替换用户消息',
+    );
+    expect(usersAfterRetry.last.text, failedMessage.text);
+    expect(usersAfterRetry.last.createdAt, failedMessage.createdAt);
+    expect(usersAfterRetry.last.source, failedMessage.source);
+    expect(usersAfterRetry.last.status, ChatStatus.done);
+    expect(settledState.processing, isFalse, reason: '重试成功必须释放处理中状态');
+    expect(
+      llm.requests[2],
+      same(llm.requests[1]),
+      reason: '失败和重试复用队列按消息身份缓存的同一请求',
+    );
+    expect(
+      llm.received,
+      orderedEquals(<String>['记一笔午餐 35', '记一笔地铁 6', '记一笔地铁 6']),
+    );
+    final savedHistory = await history.loadOlder();
+    expect(
+      savedHistory.entries
+          .where((entry) => entry.role == 'user')
+          .map((entry) => entry.id),
+      orderedEquals(usersBeforeRetry.map((entry) => entry.id)),
+      reason: '历史中的用户消息也只能有原来的两条',
+    );
+    expect(
+      savedHistory.entries.where((entry) => entry.text == '这次补上了'),
+      hasLength(1),
+    );
     // 恢复后降级横幅自动消失。
     // ⚠️ **不能**用全局 `find.textContaining('连接不上服务')`：按 CHAT-AC-06/26 的口径，
     //    失败消息会**同时**走「规则兜底接管」，接管回复里也含「连接不上服务」这句
@@ -111,11 +166,14 @@ void main() {
   });
 
   testWidgets('规则模式：未配 key 时零请求并给出规则应答', (tester) async {
+    final history = InMemoryChatHistorySource();
     final llm = ScriptedLlmClient();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          chatHistoryProvider.overrideWithValue(history),
+          toolServicesProvider.overrideWithValue(buildDefaultToolServices()),
           keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
         ],
         child: const CcHelperApp(),

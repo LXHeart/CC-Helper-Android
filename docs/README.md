@@ -1,11 +1,11 @@
 # CC-Helper-Android 文档入口
 
-本项目原为微信小程序 CC Helper（五模块工具箱：保质期管家 expiry / 百宝箱 kit / 记账 ledger / 待办 todo / 瘦了么 weight），现正改造为 **Android persona agent 应用**（agent 对话为主形态，AD-002）。
+本仓库当前只包含 **CC Helper Android persona agent 应用**（agent 对话为主形态，AD-002）。小程序 UI 与微信 IDE 工程文件已清理；保留的产品需求与历史文档仅作 Android 业务规则来源和决策追溯。
 
 ## 当前方向（进行中）
 
 - 唯一工作共识与恢复入口：[docs/android/WORKING-CONTEXT.md](android/WORKING-CONTEXT.md)
-- Android 需求文档：`docs/android/requirements/`；批 9 当前入口：[需求草稿](android/requirements/batch9-draft/01-analyst-requirements.md)（尚未整稿确认，已答选择见 AD-018~026）
+- Android 需求文档：`docs/android/requirements/`；当前契约见[当前产品契约](current-product-contract.md)；批 9 需求与实现状态见[需求草稿](android/requirements/batch9-draft/01-analyst-requirements.md)（历史状态已在原文标注）
 - 平台可行性查证：`docs/android/research/`；批 9 增量：[本地提醒/桌面小组件/自然日研究](android/research/batch9-feasibility.md)（研究不等于构建或实测通过）
 - 决定台账：[docs/android/history/decisions.md](android/history/decisions.md)（AD-001 起）
 - 当前设计候选：[design-spec.md](design/design-spec.md)（2026-11-26-b9，非已确认定稿）
@@ -16,6 +16,6 @@
 - 小程序工作共识（C-001~C-022 各周期）：[docs/requirements/WORKING-CONTEXT.md](requirements/WORKING-CONTEXT.md)
 - 业务规则权威（Android 需求引用，不重写）：`docs/requirements/{project,expiry,kit,ledger,todo,weight}/prd.md` 及各 `requirements/F-*.md`（expiry/ledger/project/weight=2026-11-16-4，todo=2026-11-06-3，kit=2026-11-03-7 v0.11 未定稿——以各 prd 文内版本行为准）
 - 术语表：`docs/requirements/GLOSSARY.md`
-- 小程序原型（UI 参照）：`prototype/index.html`（2026-11-06-4 修订1）
+- Android 原型：[`design/prototypes/index.html`](design/prototypes/index.html)
 - 小程序开发/测试档案：`docs/development/`、`docs/testing/`
-- 小程序侧权威仍在原仓 `/Users/LXH/claude/CC Helper`；本仓 `miniprogram/` 保留作 UI 翻译参照，小程序六闸工具链随改造退役
+- 旧小程序页面、Node 回归套件与微信专用工具链已从本仓移除。Android 金样本继续使用 [`cc_helper_app/tool/l1_golden/`](../cc_helper_app/tool/l1_golden/) 内保留的纯逻辑 JS 快照；其作用仅为兼容性测试，不是小程序工程。

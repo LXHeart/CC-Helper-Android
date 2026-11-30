@@ -81,10 +81,10 @@ class _ResultCardState extends State<ResultCard> {
           color: tokens.color('surface'),
           // ⚠️ **S01-5**：圆角走令牌（r-xl=22），不再裸数字。
           borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-          boxShadow: tokens.shadow('shadow-e1'),
-          border: failed
-              ? Border.all(color: tokens.color('line-danger'), width: 1)
-              : null,
+          border: Border.all(
+            color: tokens.color(failed ? 'line-danger' : 'line'),
+            width: 1,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

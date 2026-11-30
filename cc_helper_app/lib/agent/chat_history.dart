@@ -227,9 +227,18 @@ class PersistedChatHistorySource
         //   **显式动作**处置（clear 走 remove，坏档随键一起消失）。
         final fault = read.fault;
         if (fault != null) {
-          lastError = fault == _ChatReadFault.ioError
-              ? '历史档读不出来（IO 错误）——跳过本次落盘，坏档留底'
-              : '历史档损坏——跳过本次落盘，坏档留底';
+          if (fault == _ChatReadFault.partial) {
+            final preserved = await _preserveOriginal();
+            lastError = preserved
+                ? '历史档部分损坏——已保留原始文件，暂不可追加；请恢复后重试'
+                : '历史档部分损坏，原始副本留存失败；已阻止追加';
+          } else if (fault == _ChatReadFault.futureVersion) {
+            lastError = '历史档版本较新——只读保护，暂不可追加或降格重写';
+          } else {
+            lastError = fault == _ChatReadFault.ioError
+                ? '历史档读不出来（IO 错误）——跳过本次落盘，坏档留底'
+                : '历史档损坏——跳过本次落盘，坏档留底';
+          }
           return;
         }
         final entries = read.entries..add(entry);
@@ -259,8 +268,8 @@ class PersistedChatHistorySource
     return read.entries;
   }
 
-  /// 追加路径的**软读**：坏档时**不伪装成空表**——如实带出 [fault] 标记，
-  /// 由调用方（[append]）决定跳过落盘（C01-3）。
+  /// 追加路径的软读。结构损坏仍阻止追加；条目级损坏则返回可恢复条目，
+  /// 由调用方先留底原件再阻止覆盖（不能把宽容解码变成静默丢失）。
   Future<({List<ChatHistoryEntry> entries, _ChatReadFault? fault})>
   _readEntriesForAppend() async {
     final raw = await rawStore.read(key);
@@ -280,39 +289,64 @@ class PersistedChatHistorySource
     if (decoded is! Map) {
       return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.corrupted);
     }
+    final version = decoded['version'];
+    if (version is num && version.toInt() > chatHistoryVersion) {
+      return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.futureVersion);
+    }
     final list = decoded['entries'];
     if (list is! List) {
       return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.corrupted);
     }
-    return (entries: _decodeEntries(list), fault: null);
+    final decodedEntries = _decodeEntriesWithFault(list);
+    return (
+      entries: decodedEntries.entries,
+      fault: decodedEntries.partial
+          ? _ChatReadFault.partial
+          : null,
+    );
   }
 
-  /// 信封 `entries` 数组 → 条目（**宽容解码**：坏条目跳过，不吞整份）。
-  List<ChatHistoryEntry> _decodeEntries(List<dynamic> list) {
+  /// 信封 `entries` 数组 → 条目（读取侧宽容，保留可恢复条目）。
+  ({List<ChatHistoryEntry> entries, bool partial}) _decodeEntriesWithFault(
+    List<dynamic> list,
+  ) {
     final out = <ChatHistoryEntry>[];
+    var partial = false;
     for (final item in list) {
-      if (item is! Map) continue;
+      if (item is! Map) {
+        partial = true;
+        continue;
+      }
       final id = item['id'];
       final role = item['role'];
       final text = item['text'];
       final createdAt = item['createdAt'];
-      if (id == null || role == null || text == null || createdAt == null) {
+      if (id == null || role == null || text == null || createdAt == null ||
+          createdAt is! num || role is! String || id is! String || text is! String) {
+        partial = true;
         continue;
       }
       out.add(
         ChatHistoryEntry(
-          id: id.toString(),
-          role: role.toString(),
-          text: text.toString(),
-          createdAt: DateTime.fromMillisecondsSinceEpoch(
-            createdAt is num ? createdAt.toInt() : 0,
-          ),
-          // ⚠️ 批 9 S7：可选字段（旧信封缺省 = false；只认布尔真值）。
+          id: id,
+          role: role,
+          text: text,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
           notesDerived: item['notesDerived'] == true,
         ),
       );
     }
-    return out;
+    return (entries: out, partial: partial);
+  }
+
+  /// 留存损坏原件的副本；使用独立键，绝不覆盖主历史文件。
+  /// 原件不可读、值为 null 或副本写入失败时返回 false，不伪报留存成功。
+  Future<bool> _preserveOriginal() async {
+    final raw = await rawStore.read(key);
+    final value = raw.value;
+    if (raw.state != RawReadState.present || value == null) return false;
+    final backupKey = '$key.corrupt-backup';
+    return rawStore.write(backupKey, value);
   }
 
   /// 条目 → 信封 JSON。
@@ -367,4 +401,10 @@ enum _ChatReadFault {
 
   /// 内容损坏（JSON 解析失败 / 结构不对）。
   corrupted,
+
+  /// 条目部分损坏：读取可恢复条目，但禁止覆盖原件。
+  partial,
+
+  /// 未来版本：只读保护，禁止降格重写。
+  futureVersion,
 }

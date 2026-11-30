@@ -289,6 +289,14 @@ class TodoCommands {
             : list.indexWhere((TodoTask t) => t['id'] == gid);
         if (idx >= 0) {
           list[idx] = todoMigrateTaskToV2(list[idx])!;
+          // Series identity belongs to the v2 persistence boundary; the core
+          // spawn remains v1-shaped for the L1 golden contract.
+          final parent = list.firstWhere((t) => t['id'] == taskId);
+          final series = parent['seriesId'];
+          list[idx]['seriesId'] = series is String && series.isNotEmpty
+              ? series
+              : taskId;
+          list[idx]['occurrenceId'] = list[idx]['dueISO'];
           // ⚠️ AD-031：原样继承父代提醒配置（null 仍 null = 不提醒，不另配默认）。
           final parentIdx = list.indexWhere((TodoTask t) => t['id'] == taskId);
           if (parentIdx >= 0) {

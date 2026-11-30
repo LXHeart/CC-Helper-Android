@@ -5,7 +5,7 @@
 //       §2.5（强确认对话框）、§2.6（输入框规格）
 //
 // 【视觉口径】
-//   · 分组卡：底 `--surface`、圆角 22dp（`r-xl`）、`--shadow-e1`、组间 16dp、
+//   · 分组卡：底 `--surface`、圆角 22dp（`r-xl`）、1dp `--line` 描边、组间 16dp、
 //     页面左右 16dp；组标题 16dp/600 `--text`，下带 1dp `--line-2` 分隔；
 //   · 设置行：min-height 48dp（热区 ≥44dp）；标题 15dp `--text`；
 //     说明 13dp `--text-sub` 自然换行；右侧 = 值+chevron / 开关 / 文本钮；
@@ -59,7 +59,11 @@ class SettingsGroup extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.color('surface'),
         borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        boxShadow: tokens.shadow('shadow-e1'),
+      ),
+      // 描边只绘制，不增加内边距；行分隔线和原有整行热区位置保持不变。
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        border: Border.all(color: tokens.color('line')),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -486,24 +490,6 @@ class _SettingsInputFieldState extends State<_SettingsInputField> {
       decoration: InputDecoration(
         hintText: widget.hintText,
         isDense: true,
-        filled: true,
-        fillColor: tokens.color('surface-2'),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sp3,
-          vertical: AppSpacing.sp3,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(tokens.radius('r-md')),
-          borderSide: BorderSide(color: tokens.color('line-input')),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(tokens.radius('r-md')),
-          borderSide: BorderSide(color: tokens.color('line-input')),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(tokens.radius('r-md')),
-          borderSide: BorderSide(color: tokens.color('primary-deep')),
-        ),
       ),
     );
   }

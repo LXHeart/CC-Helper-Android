@@ -441,7 +441,7 @@ Map<String, GoldenRunner> storageRunners() {
   };
 
   // ── clearJournal：D-221 持久 undo journal 的**六个分支** ─────────────────
-  // 【批 7 · F5】与 Node 侧 `tools/node_golden/cases/storage_cases.mjs` 的
+  // 【批 7 · F5】与 Node 侧 `cc_helper_app/tool/l1_golden/cases/storage_cases.mjs` 的
   //   `clearJournal` 用例**逐字对齐**（期望值 = JS 权威实现实跑输出）。
   //
   // ⚠️ **偏好字段不进对照（AD-014）**：Android 的「清空全部」**保留用户偏好**

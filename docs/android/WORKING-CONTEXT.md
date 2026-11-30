@@ -1,5 +1,7 @@
 # Android 改造工作共识（唯一恢复入口）
 
+> **工程边界更新（2026-11-30）**：本仓清理了小程序页面、微信 IDE 工程配置（本机忽略文件除外）、旧 Node 页面回归套件和专属工具链。Android L1 金样本所需的纯逻辑 JS 与词表已归档至 `cc_helper_app/tool/l1_golden/source/`，Node 生成器和 fixtures 均位于 `cc_helper_app/tool/l1_golden/`。这份快照只服务兼容性对照；历史小程序规则继续由 `docs/requirements/` 中的 PRD/F-AC 提供，不代表小程序工程仍在本仓运行。
+
 ## A-C01 周期启动 · Android persona agent 改造（2026-11-21 发起；进行中）
 
 - 当前任务：把本仓（原小程序 CC Helper 副本）改造为 **Android persona agent 应用**。用户指定流程：**需求梳理 → 原型调整 → 技术选型 → 开发改造与测试**，由 fused-android-team 主理（本会话=主理人）。
@@ -57,6 +59,8 @@
 - **批 11 真机执行（2026-11-29，回执已落档）**：设备换为小米 Mi 10 Ultra（M2007J1SC / Android 15 / `b395b4ae`，非批 10 的真我 Neo7），应用 0.2.0+10 与交付物逐字节核对一致。12 项清单：**PASS 9**（14A 六断言 / 13 对话+详情页双路径闹钟预填 / 1A 小米延迟 ≤21s 远优于 realme，附 Milk 物品提醒实证 / 2A 窗口内撤销成功且备份 JSON 持久证 / 7A 喝水下期 11-30+19:15 无漂移 / 3A widget 月份 2026-11 正确——S11-6 渲染缓存疑点排除 / 10A ASR 全链 / 12A 守卫拒发不取正文 / 11A 三态）+ **登记 1**（6A 空文本真机未复现，组件层桩测试已钉）+ **待授权 1**（9A 清空全部：备份已导出存 `~/Downloads/cc-helper-backup-20261129-1958.json` 无密钥、模块级清空笔记隔离性 ✓，清空全部含密钥清除副作用，等用户明确授权）+ **待用户 1**（16A 候选回执）。过程备忘：提醒卡不跨重启=设计内；WeType 拦 input text（通路=剪贴板粘贴/英文模式）；MIUI 屏蔽 uiautomator dump；工具幂等诚实 no-op；详情页「来源」对聊天创建待办显示「手动」（登记后续核对）。系统设置全部还原。回执与 6 截图：[DEVICE-RUN-2026-11-29.md](../testing/cycles/2026-11-28-batch11/DEVICE-RUN-2026-11-29.md)。**推送未做**（待用户指示）；工作区另有交付后未提交改动（主题精修/补测/DSH 线）不在批 11 范围，处置待用户。
 
 - **可复用教训**：作者局部更新后需扫全稿的状态表/建议值/AC/自检，不能只核新增段；原生通知投递有效性门不可由 Dart 创建时检查替代；已答业务决定与整稿/原型确认是不同门（证据见上述两稿及 AD-018~026）。
+
+- **批 12 检查点（2026-11-30，门禁回归与缺口对账）**：用户裁决主题按未交付处理并在本批补齐交付面（AD-040）；主题偏好键已并入 `SettingsPrefKeys` 集中表，主题用例 23+11 例；integration 入口对照已落在 `integration_test/tool_flow_test.dart`。门禁已归零：`flutter analyze --no-pub` exit 0，run `123f1606-a76d-434c-a51e-2807641bff88`，No issues found；全量 `flutter test` exit 0，1577 过 / 0 败 / 0 跳过，run `1179147b-9851-4296-a47d-4cf9432d8263`。旧缺口 7 项失败已逐条定位并修复，含 AD-041 四点口径：确认只认 `ctx.confirmationId`、v1 键集不变、分类删除单次提交失败回滚、重复确认单复述且不重复落库；另修复撤销完成后再完成不生成下一期。独立 QA 已完成（AC-QA-A1/A2/B1/B2 PASS），登记真机 integration 未执行、fake/fallback 与身份字段断言缺口。多模型评审子系统本批 5 个批次均 4/4 成员失败，属交付风险；三审与最终裁决尚未完成。`integration_test/chat_flow_test.dart`、`integration_test/tool_flow_test.dart` 需真机且未执行；release/真机验收未做。批 11 的 6 个 commit 仍由用户自行推送；9A 清空全部待明确授权；16A 候选待用户回执。恢复指针为当前项目根 `/Users/LXH/claude/CC-Helper-Android`，代码基线 `e396c5b3`，批 12 两片未提交。
 
 ### 批 8 历史过程（2026-11-25～26，已交付并落账；以下为过程证据，不是当前待办）
 

@@ -193,6 +193,13 @@ class SerialSendQueue implements SendQueue {
   final Map<ChatMessage, LlmRequest> _requestCache =
       <ChatMessage, LlmRequest>{};
 
+  // 每次处理尝试都有独立代次；放弃会使旧代次立即失效，避免异步准备
+  // 完成后重新进入网络请求或工具轮。取消信号同时负责唤醒等待中的 Future。
+  int _nextGeneration = 0;
+  int? _activeGeneration;
+  final Map<ChatMessage, Completer<void>> _cancelSignals =
+      <ChatMessage, Completer<void>>{};
+
   StreamSubscription<LlmEvent>? _subscription;
   ChatMessage? _active;
   bool _running = false;
@@ -244,6 +251,11 @@ class SerialSendQueue implements SendQueue {
     }
     if (_active == m) {
       // 处理中放弃 = **取消**当前请求（取消不是失败 → 不发 Failed）。
+      // 先使代次失效并完成取消信号，再取消流订阅；这样 requestBuilder / 工具
+      // 回调在任意 await 返回后都能观察到取消，不会再发起下一步副作用。
+      _activeGeneration = null;
+      _cancelSignals[m]?.complete();
+      _cancelSignals.remove(m);
       _active = null;
       _running = false;
       _requestCache.remove(m);
@@ -277,24 +289,39 @@ class SerialSendQueue implements SendQueue {
     _running = true;
     final message = _pending.removeAt(0);
     _active = message;
+    _activeGeneration = ++_nextGeneration;
+    _cancelSignals[message] = Completer<void>();
     _events.add(Started(message));
-    unawaited(_process(message));
+    unawaited(_process(message, _activeGeneration!));
   }
 
   /// 处理一条消息（可能包含多轮工具续跑）。
-  Future<void> _process(ChatMessage message) async {
+  /// 世代判定只由 [_isCurrent] 与取消信号提供，无独立的「等待准备」旁路。
+  bool _isCurrent(ChatMessage message, int generation) =>
+      !_closed && identical(_active, message) && _activeGeneration == generation;
+
+  Future<void> _process(ChatMessage message, int generation) async {
     // ⚠️ **批 9 S7 · 重试隔离点**：同一条消息**复用缓存的同一请求对象**
     //   （不重新调用 requestBuilder → 不二次取数 / 不重新检索 / 不重新弹
     //   首次说明）。首请求组装失败（含出站守卫拦截）不进缓存 → 重试会重新
     //   组装（守卫按当下事实重新判定）。
     final cached = _requestCache[message];
     if (cached != null) {
-      await _runMessage(message, cached);
+      if (!_isCurrent(message, generation)) return;
+      await _runMessage(message, cached, generation);
       return;
     }
     LlmRequest request;
     try {
-      request = await requestBuilder(message);
+      final prepared = Future<LlmRequest>.value(requestBuilder(message));
+      final signal = _cancelSignals[message];
+      if (signal == null) return;
+      final result = await Future.any<Object?>(<Future<Object?>>[
+        prepared,
+        signal.future.then<Object?>((_) => null),
+      ]);
+      if (!_isCurrent(message, generation) || result == null) return;
+      request = result as LlmRequest;
     } on OutboundViolation {
       // 出站守卫拦截（失败默认不放行）→ 诚实结算，请求没有发出。
       _settleFailure(message, const OutboundBlocked());
@@ -303,16 +330,22 @@ class SerialSendQueue implements SendQueue {
       _settleFailure(message, const Unknown());
       return;
     }
+    if (!_isCurrent(message, generation)) return;
     _requestCache[message] = request;
-    await _runMessage(message, request);
+    await _runMessage(message, request, generation);
   }
 
   /// 用已组装的请求跑完一条消息（多轮工具续跑）。
-  Future<void> _runMessage(ChatMessage message, LlmRequest request) async {
+  Future<void> _runMessage(
+    ChatMessage message,
+    LlmRequest request,
+    int generation,
+  ) async {
     final buffer = StringBuffer();
     var round = 0;
     while (true) {
-      final outcome = await _runTurn(message, request, buffer);
+      if (!_isCurrent(message, generation)) return;
+      final outcome = await _runTurn(message, request, buffer, generation);
       final error = outcome.error;
       if (error != null) {
         _settleFailure(message, error);
@@ -324,7 +357,9 @@ class SerialSendQueue implements SendQueue {
         return;
       }
       round += 1;
+      if (!_isCurrent(message, generation)) return;
       final next = await onToolCalls!(message, request, calls);
+      if (!_isCurrent(message, generation)) return;
       if (next == null) {
         // 工具结果已由 `onResult` 直接出卡（设计意图：不再问模型）→ 本轮结束。
         // 仍需 `_settleSuccess` 释放队列锁（`_active`/`_running`/`_pump`）；
@@ -342,7 +377,11 @@ class SerialSendQueue implements SendQueue {
     ChatMessage message,
     LlmRequest request,
     StringBuffer buffer,
+    int generation,
   ) async {
+    if (!_isCurrent(message, generation)) {
+      return (error: null, calls: const <ToolCallRequest>[]);
+    }
     final traces = <String, ToolCallTrace>{};
     final completer =
         Completer<({LlmError? error, List<ToolCallRequest> calls})>();
@@ -448,7 +487,16 @@ class SerialSendQueue implements SendQueue {
     }
 
     _subscription = subscription;
-    final outcome = await completer.future;
+    final cancelSignal = _cancelSignals[message];
+    final outcome = cancelSignal == null
+        ? await completer.future
+        : await Future.any<({LlmError? error, List<ToolCallRequest> calls})>([
+            completer.future,
+            cancelSignal.future.then((_) => (
+                  error: null,
+                  calls: const <ToolCallRequest>[],
+                )),
+          ]);
     // ⚠️ **不 await 取消**：取消 future 的完成时机依赖宿主事件循环
     // （fake async 下要等下一次时钟推进），await 它会把本轮的结算拖后。
     // 本轮已结束 → 监听器用 [settled] 挡住后续事件，取消 fire-and-forget。
@@ -501,8 +549,10 @@ class SerialSendQueue implements SendQueue {
   void _settleSuccess(ChatMessage message, String text) {
     if (_active != message) return;
     _active = null;
+    _activeGeneration = null;
     _running = false;
     _subscription = null;
+    _cancelSignals.remove(message);
     _requestCache.remove(message);
     _replies.add(QueueTextDone(message: message, text: text));
     _events.add(Succeeded(message));
@@ -516,8 +566,10 @@ class SerialSendQueue implements SendQueue {
   void _settleFailure(ChatMessage message, LlmError error) {
     if (_active != message) return;
     _active = null;
+    _activeGeneration = null;
     _running = false;
     _subscription = null;
+    _cancelSignals.remove(message);
     onLlmOutcome?.call(error);
     _events.add(Failed(message, error));
     _pump();

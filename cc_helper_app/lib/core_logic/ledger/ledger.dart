@@ -10,8 +10,8 @@
 //   · 原 JS 实现是**权威**：Dart 输出必须与金样本**逐值一致**，
 //     不一致即移植缺陷（**不是改 fixture 凑绿**，quality 纪律）。
 //
-// 【映射来源】miniprogram/utils/ledger.js
-// 【护栏】tools/node_golden/fixtures/ledger.json ⇄ test/l1_golden/
+// 【映射来源】tool/l1_golden/source/utils/ledger.js（历史业务规则兼容快照）
+// 【护栏】tool/l1_golden/fixtures/ledger.json ⇄ test/l1_golden/
 //
 // 【口径要点】
 //   · 金额**全程整数「分」**（不经过浮点）；

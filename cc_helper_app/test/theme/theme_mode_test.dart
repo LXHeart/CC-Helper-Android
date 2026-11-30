@@ -11,7 +11,8 @@
 //   · **重启保持**（AUX-AC-18）：档位落**轻偏好独立键** → 冷启动初值注入，
 //     首帧即按所选档渲染（不闪白）；
 //   · **跟随档实时响应 platformBrightness**（AUX-AC-17）；
-//   · **脏偏好回落默认档**（不猜、不抛）。
+//   · **脏偏好回落默认档**（不猜、不抛）；读偏好类型错误降级为内存偏好；
+//   · 集中键兼容、写入失败 / 超时不回滚、不抛，写入中同档防重复提交。
 //
 // 【接线纪律】
 //   · 覆盖一律放**根层**（D-B3-03 实证：嵌套 ProviderScope 的覆盖对依赖解析
@@ -19,14 +20,31 @@
 //   · 主题偏好用 `MemoryThemePrefs` 替身（不碰真实平台通道）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/theme/theme_preferences.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// 可控写入：测试显式结束写入或注入异常，不依赖真实磁盘与计时器。
+class _ControlledThemePrefs extends MemoryThemePrefs {
+  final write = Completer<void>();
+  int writeCount = 0;
+
+  @override
+  Future<void> setString(String key, String value) async {
+    writeCount++;
+    await write.future;
+    await super.setString(key, value);
+  }
+}
 
 /// 造一个**带主题接线**的容器（与生产 `main.dart` 同接线：偏好实例 + 初始档）。
 ProviderContainer _themeContainer(ThemePrefs prefs, AppThemeMode initialMode) {
@@ -56,6 +74,141 @@ Widget _themeScope(ThemePrefs prefs, AppThemeMode initialMode, Widget child) {
 }
 
 void main() {
+  group('现代扁平主题默认值', () {
+    for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
+      test('${tokens.id}：平面层级与面底使用语义令牌', () {
+        final theme = buildTheme(tokens);
+        final scheme = theme.colorScheme;
+        expect(theme.scaffoldBackgroundColor, tokens.color('bg'));
+        expect(scheme.surface, tokens.color('surface'));
+        expect(scheme.onSurface, tokens.color('text'));
+        expect(scheme.onSurfaceVariant, tokens.color('text-sub'));
+        expect(scheme.surfaceContainerHigh, tokens.color('surface'));
+        expect(scheme.surfaceContainerLow, tokens.color('surface-2'));
+        expect(scheme.surfaceDim, tokens.color('surface-sunken'));
+        expect(scheme.error, tokens.color('danger'));
+        expect(scheme.errorContainer, tokens.color('danger-bg'));
+        expect(scheme.onErrorContainer, tokens.color('danger-deep'));
+        expect(scheme.outlineVariant, tokens.color('line'));
+        expect(theme.appBarTheme.backgroundColor, tokens.color('bg'));
+        expect(theme.appBarTheme.elevation, 0);
+        expect(theme.appBarTheme.scrolledUnderElevation, 0);
+        expect(theme.cardTheme.elevation, 0);
+        expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
+        final shape = theme.cardTheme.shape! as RoundedRectangleBorder;
+        expect(shape.borderRadius, BorderRadius.all(tokens.radius('r-xl')));
+        expect(shape.side.color, tokens.color('line'));
+        expect(shape.side.width, 1);
+        expect(theme.dividerTheme.thickness, 1);
+        expect(theme.dividerTheme.color, tokens.color('line'));
+        expect(theme.dialogTheme.elevation, 0);
+        expect(theme.dialogTheme.surfaceTintColor, Colors.transparent);
+        expect(theme.bottomSheetTheme.elevation, 0);
+        expect(theme.bottomSheetTheme.modalElevation, 0);
+      });
+
+      test('${tokens.id}：按钮所有交互态无抬高、禁用实色且热区不缩水', () {
+        final theme = buildTheme(tokens);
+        final styles = <ButtonStyle>[
+          theme.filledButtonTheme.style!,
+          theme.elevatedButtonTheme.style!,
+          theme.outlinedButtonTheme.style!,
+          theme.textButtonTheme.style!,
+        ];
+        for (final style in styles) {
+          for (final states in <Set<WidgetState>>[
+            <WidgetState>{},
+            <WidgetState>{WidgetState.hovered},
+            <WidgetState>{WidgetState.focused},
+            <WidgetState>{WidgetState.pressed},
+            <WidgetState>{WidgetState.disabled},
+          ]) {
+            expect(style.elevation!.resolve(states), 0);
+            final size = style.minimumSize!.resolve(states)!;
+            expect(size.width, greaterThanOrEqualTo(44));
+            expect(size.height, greaterThanOrEqualTo(44));
+          }
+          expect(
+            style.foregroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
+            tokens.color('text-disabled'),
+          );
+          expect(style.tapTargetSize, MaterialTapTargetSize.padded);
+        }
+        for (final style in styles.take(2)) {
+          expect(style.backgroundColor!.resolve(<WidgetState>{}),
+              tokens.color('primary'));
+          expect(style.foregroundColor!.resolve(<WidgetState>{}),
+              tokens.color('chart-text'));
+          expect(
+            style.backgroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
+            tokens.color('surface-sunken'),
+          );
+        }
+        expect(
+          theme.iconButtonTheme.style!.foregroundColor!
+              .resolve(<WidgetState>{WidgetState.disabled}),
+          tokens.color('text-disabled'),
+        );
+      });
+
+      test('${tokens.id}：输入框聚焦、错误、禁用均有明确描边', () {
+        final input = buildTheme(tokens).inputDecorationTheme;
+        expect(input.filled, isTrue);
+        expect(input.fillColor, tokens.color('surface-2'));
+        final borders = <InputBorder?, String>{
+          input.enabledBorder: 'line-input',
+          input.focusedBorder: 'primary-deep',
+          input.disabledBorder: 'line-disabled',
+          input.errorBorder: 'line-danger',
+          input.focusedErrorBorder: 'danger',
+        };
+        for (final entry in borders.entries) {
+          final border = entry.key! as OutlineInputBorder;
+          expect(border.borderRadius, BorderRadius.all(tokens.radius('r-md')));
+          expect(border.borderSide.color, tokens.color(entry.value));
+        }
+        expect(input.focusedBorder!.borderSide.width, 2);
+        expect(input.focusedErrorBorder!.borderSide.width, 2);
+        expect(input.errorStyle!.color, tokens.color('danger-deep'));
+        for (final state in <WidgetState, String>{
+          WidgetState.disabled: 'text-disabled',
+          WidgetState.error: 'danger',
+          WidgetState.focused: 'primary-deep',
+        }.entries) {
+          final style = WidgetStateProperty.resolveAs<TextStyle>(
+            input.floatingLabelStyle!,
+            <WidgetState>{state.key},
+          );
+          expect(style.color, tokens.color(state.value));
+        }
+      });
+
+      test('${tokens.id}：chip 选择与禁用态仍有文字、勾选和描边线索', () {
+        final chip = buildTheme(tokens).chipTheme;
+        expect(chip.elevation, 0);
+        expect(chip.pressElevation, 0);
+        expect(chip.selectedColor, tokens.color('tag-bg'));
+        expect(chip.disabledColor, tokens.color('surface-sunken'));
+        expect(chip.checkmarkColor, tokens.color('primary-deep'));
+        for (final entry in <WidgetState, String>{
+          WidgetState.selected: 'primary-deep',
+          WidgetState.disabled: 'text-disabled',
+        }.entries) {
+          final label = WidgetStateProperty.resolveAs<TextStyle>(
+            chip.labelStyle!,
+            <WidgetState>{entry.key},
+          );
+          expect(label.color, tokens.color(entry.value));
+        }
+        final disabledSide = WidgetStateProperty.resolveAs<BorderSide?>(
+          chip.side,
+          <WidgetState>{WidgetState.disabled},
+        );
+        expect(disabledSide!.color, tokens.color('line-disabled'));
+      });
+    }
+  });
+
   group('三档状态机（单元）', () {
     test('默认档 = 跟随系统（全新安装未手动选过）', () {
       final container = ProviderContainer();
@@ -67,6 +220,9 @@ void main() {
       expect(AppThemeMode.system.themeMode, ThemeMode.system);
       expect(AppThemeMode.light.themeMode, ThemeMode.light);
       expect(AppThemeMode.dark.themeMode, ThemeMode.dark);
+      for (final mode in AppThemeMode.values) {
+        expect(AppThemeMode.fromThemeMode(mode.themeMode), mode);
+      }
     });
 
     test('setMode 即时切换（状态同步变化，不等落盘）', () async {
@@ -77,6 +233,53 @@ void main() {
       expect(container.read(appThemeModeProvider), AppThemeMode.dark);
       await notifier.setMode(AppThemeMode.light);
       expect(container.read(appThemeModeProvider), AppThemeMode.light);
+    });
+
+    test('主题键只从 SettingsPrefKeys 取值，兼容入口保持既有键名', () {
+      expect(SettingsPrefKeys.themeMode, 'cc_helper.theme_mode');
+      expect(ThemePrefKeys.themeMode, SettingsPrefKeys.themeMode);
+    });
+
+    for (final failure in <Object>[
+      StateError('主题偏好写入失败'),
+      TimeoutException('主题偏好写入超时'),
+    ]) {
+      test('偏好写入 ${failure.runtimeType}：状态即时生效且完成不抛异常', () async {
+        final prefs = _ControlledThemePrefs();
+        final container = _themeContainer(prefs, AppThemeMode.system);
+        await container.read(themePrefsProvider.future);
+
+        final setting = container
+            .read(appThemeModeProvider.notifier)
+            .setMode(AppThemeMode.dark);
+        expect(container.read(appThemeModeProvider), AppThemeMode.dark);
+        await Future<void>.value();
+        expect(prefs.writeCount, 1);
+        expect(prefs.getString(ThemePrefKeys.themeMode), isNull);
+
+        prefs.write.completeError(failure);
+        await expectLater(setting, completes);
+        expect(container.read(appThemeModeProvider), AppThemeMode.dark);
+        expect(prefs.getString(ThemePrefKeys.themeMode), isNull);
+      });
+    }
+
+    test('写入未完成时重复选同档不重复提交，完成后保持所选档', () async {
+      final prefs = _ControlledThemePrefs();
+      final container = _themeContainer(prefs, AppThemeMode.system);
+      await container.read(themePrefsProvider.future);
+      final notifier = container.read(appThemeModeProvider.notifier);
+
+      final first = notifier.setMode(AppThemeMode.dark);
+      await notifier.setMode(AppThemeMode.dark);
+      expect(container.read(appThemeModeProvider), AppThemeMode.dark);
+      expect(prefs.writeCount, 1);
+      expect(prefs.getString(ThemePrefKeys.themeMode), isNull);
+
+      prefs.write.complete();
+      await first;
+      expect(prefs.getString(ThemePrefKeys.themeMode), 'dark');
+      expect(container.read(appThemeModeProvider), AppThemeMode.dark);
     });
 
     test('setMode 落轻偏好独立键（不进主信封）', () async {
@@ -129,6 +332,17 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final empty = await bootstrapTheme();
       expect(empty.mode, AppThemeMode.system, reason: '未手动选过 = 跟随系统');
+    });
+
+    test('bootstrapTheme：偏好类型错误时回落跟随系统与内存偏好', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ThemePrefKeys.themeMode: true,
+      });
+      final boot = await bootstrapTheme();
+      expect(boot.mode, AppThemeMode.system);
+      expect(boot.prefs, isA<MemoryThemePrefs>());
+      await boot.prefs.setString(ThemePrefKeys.themeMode, 'light');
+      expect(boot.prefs.getString(ThemePrefKeys.themeMode), 'light');
     });
 
     test('跟随档映射：effective 按 platformBrightness 解析（手动档不受系统影响）', () {

@@ -484,11 +484,6 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return AppBar(
-      backgroundColor: tokens.color('bg'),
-      foregroundColor: tokens.color('text'),
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      titleSpacing: 16,
       actions: actions,
       title: Text(
         title,

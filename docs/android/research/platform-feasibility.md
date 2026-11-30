@@ -3,7 +3,7 @@
 > 任务：android-platform-research-1（fused-android-architect）· 2026-11-21
 > 性质：**平台事实查证，非技术选型**。uni-app/Flutter/原生对比留给第三阶段选型报告；涉及栈差异处仅简短注记。
 > 输入基线：commit `0526acc` 工作区；[WORKING-CONTEXT](../WORKING-CONTEXT.md) A-C01；[暂缓方案存档摸底事实](../history/2026-11-21-deferred-plan-archive.md)；AD-001~AD-004。
-> 业务锚点（本仓只读核实）：`miniprogram/utils/alerts.js`（纯函数扫描+`alerted` 去重位，幂等）、`miniprogram/utils/ai.js`（MiniMax 直连、密钥独立 storage key、DoD 98 边界）、`miniprogram/utils/storage-runtime.js`（4 个 raw IO 唯一存储适配点）、`miniprogram/utils/storage.js:832`（`exportBackup` 12 键 JSON 契约）、触发点 `pages/home/index.js:128` / `pages/alert/index.js:80`（`scanAll`）。
+> 业务锚点（2026-11-21 本仓核查；纯逻辑文件已归档）：`cc_helper_app/tool/l1_golden/source/utils/alerts.js`（纯函数扫描+`alerted` 去重位，幂等）、`cc_helper_app/tool/l1_golden/source/utils/ai.js`（MiniMax 直连、密钥独立 storage key、DoD 98 边界）、`cc_helper_app/tool/l1_golden/source/utils/storage-runtime.js`（4 个 raw IO 唯一存储适配点）、`cc_helper_app/tool/l1_golden/source/utils/storage.js:832`（`exportBackup` 12 键 JSON 契约）。页面触发点 `pages/home/index.js:128` / `pages/alert/index.js:80` 是当时核查记录；页面源码未纳入兼容快照。
 
 ## 查证方法与环境声明
 

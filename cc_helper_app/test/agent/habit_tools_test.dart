@@ -231,17 +231,34 @@ void main() {
       expect(query.card.summary, contains('1 个习惯'));
     });
 
-    test('确认后删除连带打卡', () async {
+    test('真实待确认卡注入 confirmationId 后删除习惯及连带打卡', () async {
       final added = await run('habit.add', <String, Object>{'name': '跑步'});
       final id = added.data!['id']! as String;
-      await run('habit.check_in', <String, Object>{'name': '跑步'});
+      final checked = await run('habit.check_in', <String, Object>{'name': '跑步'});
+      expect(checked.status, ToolStatus.ok);
+      final pending = await run('habit.delete', <String, Object>{'name': '跑步'});
+      expect(pending.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+      final registered = executor.confirmations.byId(confirmationId)!;
+      expect(pending.card.confirm!.confirmationId, confirmationId);
+      expect(registered.toolId, 'habit.delete');
+      expect(registered.targetId, id);
+      expect(registered.targetId, pending.data!['id']);
+      expect(registered.args, <String, Object>{'name': '跑步'});
+
       final result = await run('habit.delete', <String, Object>{
-        'id': id,
-      }, confirmationId: 'habit.delete:$id');
+        ...registered.args,
+        'id': registered.targetId!,
+      }, confirmationId: confirmationId);
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已删除'));
+      expect(result.data!['id'], id);
+      expect(executor.confirmations.byId(confirmationId), isNull);
       final removed = result.card.fields.firstWhere((f) => f.label == '连带打卡');
       expect(removed.value, '1 条');
+      final query = await run('habit.query', <String, Object>{});
+      expect(query.card.rows, isEmpty);
     });
   });
 }

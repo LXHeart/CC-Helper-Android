@@ -161,14 +161,30 @@ void main() {
       expect(query.data!['count'], 1);
     });
 
-    test('确认后删除（confirmationId 注入）', () async {
+    test('真实待确认卡注入 confirmationId 后按绑定 id 删除', () async {
       final added = await run('notes.add', <String, Object>{'body': '删除目标'});
       final id = added.data!['id']! as String;
+      final pending = await run('notes.delete', <String, Object>{
+        'keyword': '删除目标',
+      });
+      expect(pending.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (pending.followUp! as ConfirmFollowUp).confirmationId;
+      final registered = executor.confirmations.byId(confirmationId)!;
+      expect(pending.card.confirm!.confirmationId, confirmationId);
+      expect(registered.toolId, 'notes.delete');
+      expect(registered.targetId, id);
+      expect(registered.targetId, pending.data!['id']);
+      expect(registered.args, <String, Object>{'keyword': '删除目标'});
+
       final result = await run('notes.delete', <String, Object>{
-        'id': id,
-      }, confirmationId: 'notes.delete:$id');
+        ...registered.args,
+        'id': registered.targetId!,
+      }, confirmationId: confirmationId);
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已删除'));
+      expect(result.data!['id'], id);
+      expect(executor.confirmations.byId(confirmationId), isNull);
       final query = await run('notes.query', <String, Object>{
         'keyword': '删除目标',
       });

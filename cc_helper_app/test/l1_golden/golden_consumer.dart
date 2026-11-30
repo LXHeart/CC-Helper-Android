@@ -2,7 +2,7 @@
 // test/l1_golden/golden_consumer.dart —— 金样本消费方（批 2 实现）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.3「双层护栏」
-//       ① **金样本对照（硬护栏）**：Dart 侧消费 `tools/node_golden/fixtures/*.json`
+//       ① **金样本对照（硬护栏）**：Dart 侧消费 `cc_helper_app/tool/l1_golden/fixtures/*.json`
 //          逐值断言；**不一致即移植缺陷**（不是改 fixture 凑绿）。
 //       ② **Dart 镜像断言（软护栏）**：A 类测试中有业务语义的断言在 Dart 侧
 //          等价重述，覆盖金样本外的可读性回归。
@@ -21,7 +21,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// 一条金样本用例（与 `tools/node_golden/` 的 fixture schema 对齐）。
+/// 一条金样本用例（与 `cc_helper_app/tool/l1_golden/` 的 fixture schema 对齐）。
 class GoldenCase {
   /// 构造一条金样本用例。
   const GoldenCase({
@@ -58,7 +58,7 @@ class GoldenCase {
   }
 }
 
-/// 一份金样本 fixture（与 `tools/node_golden/` 的 fixture schema 对齐）。
+/// 一份金样本 fixture（与 `cc_helper_app/tool/l1_golden/` 的 fixture schema 对齐）。
 class GoldenFixture {
   /// 构造一份金样本 fixture。
   const GoldenFixture({
@@ -82,15 +82,15 @@ const int goldenSchemaVersion = 1;
 
 /// 金样本与 Node 侧共用的**固定时钟**（ISO 串）。
 ///
-/// ⚠️ 必须与 `tools/node_golden/export_golden.mjs` 的 `FIXED_CLOCK_ISO` **逐字一致** ——
+/// ⚠️ 必须与 `cc_helper_app/tool/l1_golden/export_golden.mjs` 的 `FIXED_CLOCK_ISO` **逐字一致** ——
 //:   两侧注入同一时刻，时间相关输出（`today` / `exportedAt` / `relDays`）才可比。
 const String goldenFixedClockIso = '2026-11-22T10:00:00.000Z';
 
-/// 定位仓库根（向上找同时含 `tools/node_golden` 与 `cc_helper_app` 的目录）。
+/// 定位仓库根（向上找同时含金样本目录与 `cc_helper_app` 的目录）。
 Directory _findRepoRoot() {
   var dir = Directory.current.absolute;
   for (var i = 0; i < 8; i++) {
-    if (Directory('${dir.path}/tools/node_golden/fixtures').existsSync() &&
+    if (Directory('${dir.path}/cc_helper_app/tool/l1_golden/fixtures').existsSync() &&
         Directory('${dir.path}/cc_helper_app').existsSync()) {
       return dir;
     }
@@ -98,7 +98,7 @@ Directory _findRepoRoot() {
     if (parent.path == dir.path) break;
     dir = parent;
   }
-  throw StateError('未能定位仓库根（找不到 tools/node_golden/fixtures 与 cc_helper_app）');
+  throw StateError('未能定位仓库根（找不到 cc_helper_app/tool/l1_golden/fixtures）');
 }
 
 /// 加载一份金样本 fixture。
@@ -106,11 +106,11 @@ Directory _findRepoRoot() {
 /// [module] 模块 id（如 `core`）。
 GoldenFixture loadGoldenFixture(String module) {
   final file = File(
-    '${_findRepoRoot().path}/tools/node_golden/fixtures/$module.json',
+    '${_findRepoRoot().path}/cc_helper_app/tool/l1_golden/fixtures/$module.json',
   );
   if (!file.existsSync()) {
     throw StateError(
-      '金样本 fixture 不存在：${file.path}（先跑 node tools/node_golden/export_golden.mjs --all）',
+      '金样本 fixture 不存在：${file.path}（先跑 node cc_helper_app/tool/l1_golden/export_golden.mjs --all）',
     );
   }
   final decoded = jsonDecode(file.readAsStringSync());

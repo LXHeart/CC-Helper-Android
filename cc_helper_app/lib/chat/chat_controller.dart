@@ -1030,12 +1030,15 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
+  /// 正在执行的确认单（防止快速重复点击造成并发执行）。
+  final Set<String> _confirmationInFlight = <String>{};
+
   /// 工具结果 → 对话流里的**结果卡片**。
   ///
   /// · 待确认卡 → 新起一条卡片条目（不可逆操作**未同意前无任何数据变更**）；
   /// · 已确认的执行结果 → **原地迁移**那张确认卡（design-spec §2.5：
   ///   「执行后卡片原地迁移为结果卡片，不另发一条」）。
-  void _onToolResult(ToolResult result) {
+  void _onToolResult(ToolResult result, {String? confirmationId}) {
     final card = result.card;
     final followUp = result.followUp;
     if (result.status == ToolStatus.confirmPending &&
@@ -1057,15 +1060,29 @@ class ChatController extends Notifier<ChatState> {
       );
       return;
     }
-    // 原地迁移：同一工具的确认卡 → 结果卡。
-    final toolId = result.toolId;
-    if (toolId != null && toolId.isNotEmpty) {
-      for (final entry in _cardEntryByConfirmation.entries.toList()) {
-        if (entry.value.toolId != toolId) continue;
-        _cardEntryByConfirmation.remove(entry.key);
-        _update(entry.value.entryId, (item) => item.copyWith(card: card));
-        return;
+    // 原地迁移：优先按确认单身份精确定位；绝不按 toolId 命中第一张同类卡。
+    final exactId = confirmationId;
+    if (exactId != null && exactId.isNotEmpty) {
+      final target = _cardEntryByConfirmation.remove(exactId);
+      if (target != null) {
+        _update(target.entryId, (item) => item.copyWith(card: card));
       }
+      // 显式确认单但卡片已取消/消费：丢弃迟到结果，绝不污染其他同类卡。
+      return;
+    }
+    // 兼容未携带 confirmationId 的普通结果：只有存在唯一同工具待确认卡时才迁移；
+    // 多张同类卡时宁可新增结果卡，也不猜测目标。
+    final toolId = result.toolId;
+    final matches = toolId == null || toolId.isEmpty
+        ? <MapEntry<String, ({String entryId, String toolId})>>[]
+        : _cardEntryByConfirmation.entries
+            .where((entry) => entry.value.toolId == toolId)
+            .toList();
+    if (matches.length == 1) {
+      final target = matches.single;
+      _cardEntryByConfirmation.remove(target.key);
+      _update(target.value.entryId, (item) => item.copyWith(card: card));
+      return;
     }
     final entryId = _nextId();
     _append(
@@ -1175,31 +1192,40 @@ class ChatController extends Notifier<ChatState> {
     _onToolResult(result);
   }
 
-  /// 用户同意确认 → 执行原工具（同一确认单只执行一次）。
+  /// 用户点确认卡 → 执行原工具（同一确认单只执行一次）。
   Future<void> _confirmAndRun(String confirmationId) async {
-    final registry = ref.read(confirmationRegistryProvider);
-    final pending = registry.byId(confirmationId);
-    if (pending == null) return;
-    final args = Map<String, Object>.of(pending.args)..['confirmed'] = true;
-    // ⚠️ **AD-039①**：确认执行的是**对话轮发起**的工具 → 来源沿用原消息
-    //   条目（打字轮 = chat / 语音轮 = voice）；原条目已不在（异常兜底）→
-    //   保持旧的 manual 兜底，不猜。
-    final ctx = _toolContext(
-      messageId: pending.messageId.isEmpty ? _nextId() : pending.messageId,
-      source: _find(pending.messageId)?.source ?? RecordSource.manual,
-      confirmationId: confirmationId,
-    );
-    final result = await ref
-        .read(toolExecutorProvider)
-        .execute(
-          ToolInvocation(
-            toolId: pending.toolId,
-            args: args,
-            ctx: ctx,
-            scope: ExecutionScope.confirmation(confirmationId),
-          ),
-        );
-    _onToolResult(result);
+    if (!_confirmationInFlight.add(confirmationId)) return;
+    try {
+      final registry = ref.read(confirmationRegistryProvider);
+      final pending = registry.byId(confirmationId);
+      if (pending == null) return;
+      final args = Map<String, Object>.of(pending.args);
+      // Reuse the entity identity captured when the confirmation card was issued;
+      // never re-resolve a mutable name/keyword at click time.
+      final boundId = pending.targetId;
+      if (boundId != null && boundId.isNotEmpty) args['id'] = boundId;
+      // ⚠️ **AD-039①**：确认执行的是**对话轮发起**的工具 → 来源沿用原消息
+      //   条目（打字轮 = chat / 语音轮 = voice）；原条目已不在（异常兜底）→
+      //   保持旧的 manual 兜底，不猜。
+      final ctx = _toolContext(
+        messageId: pending.messageId.isEmpty ? _nextId() : pending.messageId,
+        source: _find(pending.messageId)?.source ?? RecordSource.manual,
+        confirmationId: confirmationId,
+      );
+      final result = await ref
+          .read(toolExecutorProvider)
+          .execute(
+            ToolInvocation(
+              toolId: pending.toolId,
+              args: args,
+              ctx: ctx,
+              scope: ExecutionScope.confirmation(confirmationId),
+            ),
+          );
+      _onToolResult(result, confirmationId: confirmationId);
+    } finally {
+      _confirmationInFlight.remove(confirmationId);
+    }
   }
 
   /// 用户取消确认 → 卡片原地迁移为「已取消」，不执行。
@@ -1232,11 +1258,11 @@ class ChatController extends Notifier<ChatState> {
   }) async {
     final prefix = degradedKind == null ? '' : _degradedPrefix(degradedKind);
 
-    // ① 确认门：用户在回应待确认卡（「确认 / 好 / 可以」等）。
+    // ① 确认门：普通消息（包括「确认 / 好 / 可以」）不签发授权。
+    // 只有确认卡的 confirm_accept 事件会把 confirmationId 注入执行上下文。
     final pending = _latestPending();
     if (pending != null && _isConfirmIntent(text)) {
-      await _confirmAndRun(pending.confirmationId);
-      _appendAgentReply('$prefix已按你的确认执行。');
+      _appendAgentReply('$prefix请点击确认卡上的“确认执行”按钮后再继续。');
       return;
     }
     if (pending != null && _isCancelIntent(text)) {

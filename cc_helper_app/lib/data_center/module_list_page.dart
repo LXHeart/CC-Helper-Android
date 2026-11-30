@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/data_repositories.dart';
+import '../agent/commands/expiry_commands.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
 import '../core_logic/core/core.dart';
@@ -1201,33 +1202,40 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
     if (allowed != true) return;
     try {
       final repo = ref.read(expiryRepositoryProvider);
-      // ① 先置空该分类下所有物品（含已处理 / 先别提醒；逐条走既有 update，
-      //   分类变更不动到期组 → 不触发提醒撤位）。逐条 update 非事务：中途失败
-      //   会留「部分已置空 + 分类还在」的中间态（数据仍一致：无悬空物品、分类
-      //   未删，重试自愈）；失败即中止，错误文案原样透传。
-      for (final record in inCategory) {
-        await repo.update(record.copyWith(categoryId: '', categoryName: '未分类'));
+      final outcome = await ExpiryCommands(repo)
+          .deleteCategory(categoryId: category.id);
+      if (!outcome.ok) {
+        if (outcome.reason == 'category_delete_rollback_incomplete') {
+          throw const _CategoryDeleteRollbackIncomplete();
+        }
+        throw StateError(outcome.reason);
       }
-      // ② 再删分类（清物不净 → 既有校验拒绝，文案原样透传）。
-      final removed = await repo.removeCategory(category.id);
       if (!mounted) return;
       setState(() {
-        _errorText = removed ? null : '这个分类没能删掉。';
+        _errorText = null;
       });
     } on ToolWriteException catch (error) {
+      // ⚠️ AD-041③：删除分类是**单一提交边界**（置空与删类同一次提交）——
+      //    失败即整体未提交，不再有「已将 N 件改为未分类」的部分成功文案。
       if (!mounted) return;
       setState(() {
-        _errorText = error.reason;
+        _errorText = '分类没删掉，本次没有改动任何物品：${error.reason}';
       });
     } on ToolReadException {
       if (!mounted) return;
       setState(() {
         _errorText = '数据读不出来，这次没有改动任何数据。';
       });
+    } on _CategoryDeleteRollbackIncomplete {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '分类删除失败，回滚未完整完成，请检查数据。';
+      });
     } on Object {
       if (!mounted) return;
       setState(() {
-        _errorText = '这个分类没能删掉，可以再试一次。';
+        // 命令返回失败（含并发删除 / 已不存在的分类）同样不改任何物品。
+        _errorText = '这个分类没能删掉，本次没有改动任何物品。';
       });
     }
   }
@@ -1241,6 +1249,11 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
     }
     return false;
   }
+}
+
+/// 兼容仓储发生部分回滚时，向页面提供可区分的失败分支。
+class _CategoryDeleteRollbackIncomplete implements Exception {
+  const _CategoryDeleteRollbackIncomplete();
 }
 
 /// 新增 / 改名的输入弹层（校验只在仓储一份：空输入禁用确认，

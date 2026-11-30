@@ -4,7 +4,7 @@
 // 依据：docs/android/architecture/development-plan.md §3 C-2（冻结契约）
 //       + requirements/agent-chat.md §2.5（CHAT-AC-22~28/30）
 //       + docs/android/architecture/development-plan.md §4 批 5
-//       + 端点口径照搬 miniprogram/utils/ai.js 实测注释
+//       + 端点口径照搬 cc_helper_app/tool/l1_golden/source/utils/ai.js 实测注释
 //
 // 【与冻结契约的关系】
 //   · 冻结契约在 `asr_client.dart`（`AsrClient` / `AsrRequest` / `AsrResult` /

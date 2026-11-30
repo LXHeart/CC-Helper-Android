@@ -10,8 +10,8 @@
 //   · 原 JS 实现是**权威**：Dart 输出必须与金样本**逐值一致**，
 //     不一致即移植缺陷（**不是改 fixture 凑绿**，quality 纪律）。
 //
-// 【映射来源】miniprogram/utils/todo.js
-// 【护栏】tools/node_golden/fixtures/todo.json ⇄ test/l1_golden/
+// 【映射来源】tool/l1_golden/source/utils/todo.js（历史业务规则兼容快照）
+// 【护栏】tool/l1_golden/fixtures/todo.json ⇄ test/l1_golden/
 //
 // 【口径要点】
 //   · 日期加减**按 UTC 日历算**（不受夏令时影响）；**今天以设备本地日期为准**；
@@ -467,8 +467,23 @@ Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) {
 ///   v2 字段由本包装统一补齐 —— 新任务从创建起就是 v2 形状，且
 ///   **默认无提醒账**（是否排程由命令层按基础点资格决定，§3.3）。
 TodoTask todoMakeTaskV2(Map<String, dynamic>? input) {
-  final task = todoMakeTask(input);
-  return todoMigrateTaskToV2(task)!;
+  final task = todoMigrateTaskToV2(todoMakeTask(input))!;
+  // Series identity is a v2 concern; keep the v1 constructor byte-for-byte
+  // compatible with the L1 golden shape.
+  final repeat = todoNormalizeRepeat(task['repeat']);
+  if (repeat != todoRepeatNone && task['dueISO'] is String &&
+      (task['dueISO'] as String).isNotEmpty) {
+    final raw = input ?? <String, dynamic>{};
+    final series = raw['seriesId'];
+    final occurrence = raw['occurrenceId'];
+    task['seriesId'] = series is String && series.isNotEmpty
+        ? series
+        : task['id'];
+    task['occurrenceId'] = occurrence is String && occurrence.isNotEmpty
+        ? occurrence
+        : task['dueISO'];
+  }
+  return task;
 }
 
 /// 重复规则 → i18n 键后缀（**空串 = 不重复**）。
@@ -573,6 +588,16 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
               : todoToTimestamp(p['doneAt'])),
     'createdAt': t['createdAt'],
   };
+  // Repeating identity and generation markers are persisted across edits and
+  // completion toggles; they are not user-editable fields.
+  for (final key in <String>[
+    'seriesId',
+    'occurrenceId',
+    'nextOccurrenceId',
+    'nextTaskId',
+  ]) {
+    if (t.containsKey(key)) next[key] = t[key];
+  }
   // ⚠️ **v2 提醒字段**（批 9）：patch 提到才改（归一化收敛）；
   //   未提到 → 原样保留（**完成 / 撤销完成不得扰动提醒配置与账**，PRO-AC-42）。
   //   ⚠️ **deadlineRevision 不在这里动**：仅当用户**显式修改 dueDate / dueTime**
@@ -637,6 +662,15 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
         : null,
     'createdAt': createdAt,
   };
+  for (final key in <String>[
+    'seriesId',
+    'occurrenceId',
+    'nextOccurrenceId',
+    'nextTaskId',
+  ]) {
+    final value = raw[key];
+    if (value is String && value.isNotEmpty) task[key] = value;
+  }
   final rawText = raw['rawText'];
   if (rawText is String && rawText.isNotEmpty) task['rawText'] = rawText;
   // ⚠️ **v2 提醒字段按「在场才携带」**（批 9 · 金样本安全）：
@@ -888,6 +922,8 @@ TodoTask? todoSpawnRepeatTask(Object? task, Object? todayIso, [Object? now]) {
     'now': now,
   });
   next['source'] = todoSourceRepeat;
+  // Identity fields are attached by the v2/command persistence boundary,
+  // not by this v1-compatible constructor.
   // ⚠️ **AD-035 下一期同推截止时刻**：父代带合法 `dueTime` → 下一期**原样
   //   保留**（时刻不再漂移）。日期仍由 [todoNextDue] 按重复规则从原到期日
   //   推进——daily 即 +1 天、weekly/monthly 照旧 +7 天 / 顺月，**日号不漂移**
@@ -919,8 +955,49 @@ Map<String, dynamic> todoCompleteTask(
     'doneAt': todoToTimestamp(now),
   });
   list[idx] = done;
-  final generated = todoSpawnRepeatTask(list[idx], todayIso, now);
-  if (generated != null) list.add(generated);
+  TodoTask? generated;
+  final parent = list[idx];
+  final repeat = todoNormalizeRepeat(parent['repeat']);
+  if (repeat != todoRepeatNone) {
+    final due = todoNextDue(parent['dueISO'], repeat, todayIso);
+    final existingNextId = parent['nextTaskId'];
+    if (existingNextId is String && existingNextId.isNotEmpty) {
+      // Reuse a claim only when it still points at this series/occurrence and
+      // the target is actionable. Stale, cross-occurrence, completed, or
+      // cancelled claims fall through to matching or spawning below.
+      final existingIndex = list.indexWhere((t) => t['id'] == existingNextId);
+      if (existingIndex >= 0) {
+        final candidate = list[existingIndex];
+        final cancelled = candidate['cancelled'] == true ||
+            candidate['canceled'] == true || candidate['status'] == 'cancelled' ||
+            candidate['status'] == 'canceled';
+        if (candidate['seriesId'] == parent['seriesId'] &&
+            candidate['occurrenceId'] == due && candidate['done'] != true &&
+            !cancelled) {
+          generated = candidate;
+        }
+      }
+    }
+    if (generated == null) {
+      for (final candidate in list) {
+        if (candidate['seriesId'] == parent['seriesId'] &&
+            candidate['occurrenceId'] == due &&
+            candidate['done'] != true && candidate['cancelled'] != true &&
+            candidate['canceled'] != true && candidate['status'] != 'cancelled' &&
+            candidate['status'] != 'canceled') {
+          generated = candidate;
+          break;
+        }
+      }
+      generated ??= todoSpawnRepeatTask(parent, todayIso, now);
+      final generatedId = generated?['id'];
+      if (generated != null && !list.any((t) => t['id'] == generatedId)) {
+        list.add(generated);
+      }
+    }
+    parent['nextTaskId'] = generated?['id'];
+    parent['nextOccurrenceId'] = due;
+  }
   return <String, dynamic>{
     'ok': true,
     'tasks': list,
@@ -952,6 +1029,12 @@ Map<String, dynamic> todoUndoComplete(
     'done': false,
     'doneAt': null,
   });
+  // Undoing an auto-generated occurrence also releases the parent claim.  Only
+  // remove identity keys that were present, preserving the v1 output shape.
+  if (generatedId != null && generatedId.isNotEmpty) {
+    if (back['nextTaskId'] == generatedId) back.remove('nextTaskId');
+    if (back['nextOccurrenceId'] != null) back.remove('nextOccurrenceId');
+  }
   list[idx] = back;
   return <String, dynamic>{'ok': true, 'tasks': list, 'task': back};
 }

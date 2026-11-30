@@ -61,11 +61,12 @@ class MessageBubble extends StatelessWidget {
           decoration: BoxDecoration(
             color: tokens.color(isUser ? 'primary' : 'surface'),
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16),
-              topRight: const Radius.circular(16),
-              bottomLeft: Radius.circular(isUser ? 16 : 8),
-              bottomRight: Radius.circular(isUser ? 8 : 16),
+              topLeft: tokens.radius('r-md'),
+              topRight: tokens.radius('r-md'),
+              bottomLeft: tokens.radius(isUser ? 'r-md' : 'r-xs'),
+              bottomRight: tokens.radius(isUser ? 'r-xs' : 'r-md'),
             ),
+            border: isUser ? null : Border.all(color: tokens.color('line')),
           ),
           child: Stack(
             children: <Widget>[
@@ -205,7 +206,7 @@ class MessageBubble extends StatelessWidget {
     return InkWell(
       key: actionKey,
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.all(tokens.radius('r-xs')),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         child: Center(
@@ -227,7 +228,7 @@ class MessageBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: tokens.color('label-bg'),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
       child: Text(
         label,
