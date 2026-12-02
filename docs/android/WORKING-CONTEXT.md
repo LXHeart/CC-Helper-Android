@@ -70,6 +70,19 @@
 
 - **批 12 检查点（2026-11-30，门禁回归与缺口对账）**：用户裁决主题按未交付处理并在本批补齐交付面（AD-040）；主题偏好键已并入 `SettingsPrefKeys` 集中表，主题用例 23+11 例；integration 入口对照已落在 `integration_test/tool_flow_test.dart`。门禁已归零：`flutter analyze --no-pub` exit 0，run `123f1606-a76d-434c-a51e-2807641bff88`，No issues found；全量 `flutter test` exit 0，1577 过 / 0 败 / 0 跳过，run `1179147b-9851-4296-a47d-4cf9432d8263`。旧缺口 7 项失败已逐条定位并修复，含 AD-041 四点口径：确认只认 `ctx.confirmationId`、v1 键集不变、分类删除单次提交失败回滚、重复确认单复述且不重复落库；另修复撤销完成后再完成不生成下一期。独立 QA 已完成（AC-QA-A1/A2/B1/B2 PASS），登记真机 integration 未执行、fake/fallback 与身份字段断言缺口。多模型评审子系统本批 5 个批次均 4/4 成员失败，属交付风险；三审与最终裁决尚未完成。`integration_test/chat_flow_test.dart`、`integration_test/tool_flow_test.dart` 需真机且未执行；release/真机验收未做。批 11 的 6 个 commit 仍由用户自行推送；9A 清空全部待明确授权；16A 候选待用户回执。恢复指针为当前项目根 `/Users/LXH/claude/CC-Helper-Android`，代码基线 `e396c5b3`，批 12 两片未提交。
 
+### B 方向改造本机开发收口检查点（2026-12-03）
+
+- **用户最新指令**：「我手机已经连上电脑了，等你完成所有开发工作后可以直接实机进行测试」。
+- **本机开发全部落地并线性快进至 `main`（无合并提交、未推送）**：
+  - `a1d273ca` / `46ee8193`：AD-042 方向 B 授权与 AD-043 两项身份色候选 B 裁决（浅记账 `#66658E`、深体重 `#9E7DCC`）。
+  - `4358e62a`：B 方向唯一设计真源、令牌（57 颜色 + 18 非颜色 = 75 项）、主题与守卫基础。
+  - `9ebc3a16` / `3cc3b5dc`：全部 4 个 Android 页面切片改造（聊天、设置、数据中心基础、详情/表单/月历）与独立审查修复。
+  - `990dd1f8`：Android 可点击原型切换 B 方向并接入唯一令牌真源（`npm run prototype:selfcheck` `--readonly` 23 项 ALL PASS、`selfcheck-output.txt` 字节未变；含非作者 7 张代表截图独立目视复核与 `WALKTHROUGH-B-2026-12-02.md`）。
+  - `259018da`：B 方向桌面启动图标落地（独立设计师产出同一 SVG 矢量源 + `generate.sh` + 5 档 RGBA PNG 48/72/96/144/192 px，经非作者逐张看图评审 PASS 后仅替换 5 个 `mipmap-*/ic_launcher.png`，未动任何冻结原生/XML/Kotlin/构建文件）。
+  - `24997b67`：关闭独立审查遗留真实 P2——恢复 `showStrongConfirm` 默认点遮罩取消契约，并补全点击遮罩与 `handlePopRoute()` 系统返回取消及焦点归还回归测试。
+- **最终本机串行门禁（全部实跑通过）**：`flutter analyze --no-pub` 0 问题；`flutter test --concurrency=1` **1570/1570 全绿**；`check_tokens.dart` 75×浅/深一致；`check_contrast.dart` 582 判定项 PASS 582 / FAIL 0；`scan_bare_colors.dart` 0 违规；`node cc_helper_app/tool/check_android_design_spec.mjs` 与 `node --test cc_helper_app/test/tool/check_android_design_spec_test.mjs` 4/4 PASS；`npm run prototype:selfcheck` 23/23 PASS；5 个 `ic_launcher.png` 经 `file` 与 `sips` 核验尺寸与 RGBA 正确。
+- **未验收项（即将进入真机阶段）**：真机实测（页面、浅/深/跟随系统三档、主要交互与桌面启动图标）、保留应用数据的安装路径核验、release APK 构建与 `aapt2` 资源核对（当前本机 swap ~5.5GB，构建前须评估内存压力）；按 AD-042 冻结的原生启动页与桌面小组件保持原样；既有 `.gitignore` 修改与 379 个未跟踪保护文件保持未触碰。
+
 ### B 方向改造检查点（2026-12-02）
 
 - **授权**：AD-042 与 AD-043 见 [决定台账](history/decisions.md)；用户最新指令逐字引用：「批准，你使用workflow工具去开发，所有内容都开发完成之后你告诉我，我给你连接真机，你使用真机去测试」——开发与本机验证完成后才请用户连接真机。
