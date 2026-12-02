@@ -70,6 +70,18 @@
 
 - **批 12 检查点（2026-11-30，门禁回归与缺口对账）**：用户裁决主题按未交付处理并在本批补齐交付面（AD-040）；主题偏好键已并入 `SettingsPrefKeys` 集中表，主题用例 23+11 例；integration 入口对照已落在 `integration_test/tool_flow_test.dart`。门禁已归零：`flutter analyze --no-pub` exit 0，run `123f1606-a76d-434c-a51e-2807641bff88`，No issues found；全量 `flutter test` exit 0，1577 过 / 0 败 / 0 跳过，run `1179147b-9851-4296-a47d-4cf9432d8263`。旧缺口 7 项失败已逐条定位并修复，含 AD-041 四点口径：确认只认 `ctx.confirmationId`、v1 键集不变、分类删除单次提交失败回滚、重复确认单复述且不重复落库；另修复撤销完成后再完成不生成下一期。独立 QA 已完成（AC-QA-A1/A2/B1/B2 PASS），登记真机 integration 未执行、fake/fallback 与身份字段断言缺口。多模型评审子系统本批 5 个批次均 4/4 成员失败，属交付风险；三审与最终裁决尚未完成。`integration_test/chat_flow_test.dart`、`integration_test/tool_flow_test.dart` 需真机且未执行；release/真机验收未做。批 11 的 6 个 commit 仍由用户自行推送；9A 清空全部待明确授权；16A 候选待用户回执。恢复指针为当前项目根 `/Users/LXH/claude/CC-Helper-Android`，代码基线 `e396c5b3`，批 12 两片未提交。
 
+### B 方向真机实测与布局回归修复收口（2026-12-03）
+
+- **测试设备与保数据升级路径**：Xiaomi 10 Ultra（`b395b4ae`，Android 15，`arm64-v8a`）。预检确认本机 `~/.android/debug.keystore` 签名哈希 `9eeb8bf9` 与真机已装 `com.cchelper.app` `0.2.0+11`（release、非 debuggable）完全一致；串行构建 `arm64-v8a` release APK（`21.8MB`，编完即停 Gradle daemon），经 `aapt2` 与 `apksigner` 核验 `drawable/ic_notification` 保活及 5 档 `mipmap-*/ic_launcher.png`（48/72/96/144/192 RGBA）完整打包；以 `adb -s b395b4ae install -r` 原地覆盖安装两次，`firstInstallTime` 始终保持 `2026-11-29 00:24:11`，历史对话、脱敏模型密钥、六域业务数据及 `POST_NOTIFICATIONS`/`RECORD_AUDIO` 权限 100% 保留（未卸载、未 `pm clear`、未启模拟器）。
+- **真机发现的 3 处本轮布局回归及闭环修复**：
+  1. `SettingsRow`（`lib/settings/settings_widgets.dart`）与 `DataCenterRowTile`（`lib/data_center/data_center_widgets.dart`）在 `Row` 内将左侧 `Expanded` 与右侧 `Flexible` 1:1 并列，导致右侧 Switch/值/箭头停在页面中线 → 改为受控最大宽度的 `ConstrainedBox`，右侧严格贴右对齐；
+  2. `ModuleDetailPage`（`lib/data_center/module_detail_page.dart`）中 `_StatusPill` 作为 `ListView` 直接子项被拉伸为整行全宽横条，且 `dc-detail-fields-card` 内 `Column` 缺少 `crossAxisAlignment: CrossAxisAlignment.stretch` 导致字段居中 → 外包 `Align(Alignment.centerLeft)` 并补 `CrossAxisAlignment.stretch`；
+  3. `DataCenterFieldTile`（`lib/data_center/data_center_widgets.dart`）堆叠阈值 `maxWidth < 400` 令标准 392dp 手机（卡片内宽 ~328dp）全部误入堆叠 → 收敛为 `maxWidth < 260`（320dp 窄屏与 `>=1.5×` 字号仍堆叠，标准手机整齐横排两列）。
+- **修复后全量验证与真机复验**：补齐 3 条标准手机宽（392dp）几何对齐回归用例；全量 `npm run check` 全绿（`flutter analyze` 0、`flutter test --concurrency=1` **1573/1573**、75 令牌一致、582 对比度 0 FAIL、裸色 0 违规）；重编 `arm64-v8a` release APK 原地安装并实机目视复验通过：小米桌面第 3 屏新钴蓝双 C 启动图标（无白边锯齿）、聊天页（浅/深、用户气泡、简报卡、底栏）、设置页（浅/深、单选弹窗、强确认点遮罩与 Android 系统返回取消、三档主题切换并还原「跟随系统」）、数据中心首页（浅/深六域身份色含 AD-043）、物品/记账/待办/习惯空态、物品详情与编辑表单全部通过。
+- **次要观察项与未覆盖边界（诚实登记）**：
+  - 物品详情页底部「到对话中修改这条」页脚色块未满宽（左右留白边，次要视觉细节，未阻塞功能）；
+  - 未在真机执行：发送真实对话触发 LLM/ASR 网络写回、高字号（2.0×）系统级设置切换、通知推送到达触发与冻结项（原生启动页/桌面小组件仍为旧方向，按 AD-042 未改）；未运行 `integration_test/` 或旧 capture/sweep 脚本。
+
 ### B 方向改造本机开发收口检查点（2026-12-03）
 
 - **用户最新指令**：「我手机已经连上电脑了，等你完成所有开发工作后可以直接实机进行测试」。
