@@ -307,6 +307,12 @@ void main() {
         expect(fieldValue.style!.fontSize, AppFontScale.body.size);
         final labelRect = tester.getRect(fieldLabelFinder);
         final valueRect = tester.getRect(fieldValueFinder);
+        final cardRect = tester.getRect(fieldsCardFinder);
+        expect(
+          labelRect.left - cardRect.left,
+          lessThanOrEqualTo(AppSpacing.sp4 + 2),
+          reason: '堆叠态字段标签也必须贴卡片左内边距，不可居中',
+        );
         expect(
           valueRect.top,
           greaterThanOrEqualTo(labelRect.bottom),
@@ -319,6 +325,76 @@ void main() {
         expect(actionBar.decoration, isNull, reason: '动作栏不再使用上缘描边');
         expect(tester.takeException(), isNull);
       }
+    });
+
+    testWidgets('标准手机宽度下详情状态胶囊不拉伸全宽，字段卡横排两列且左对齐', (tester) async {
+      tester.view.physicalSize = const Size(392, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(_mainEnvelope(items: <Map<String, dynamic>>[_item()])),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.dark),
+            home: const ModuleDetailPage(
+              module: DataCenterModule.expiry,
+              id: 'it_1',
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      final fieldsCardFinder = find.byKey(const Key('dc-detail-fields-card'));
+      final cardRect = tester.getRect(fieldsCardFinder);
+      final labelRect = tester.getRect(
+        find.descendant(of: fieldsCardFinder, matching: find.text('分类')),
+      );
+      final valueRect = tester.getRect(
+        find.descendant(of: fieldsCardFinder, matching: find.text('未分类')),
+      );
+      expect(
+        labelRect.left - cardRect.left,
+        lessThanOrEqualTo(AppSpacing.sp4 + 2),
+        reason: '字段标签紧贴卡片左内边距',
+      );
+      expect(
+        valueRect.left,
+        greaterThan(labelRect.right),
+        reason: '392dp 标准手机下字段标签与值应左右横排',
+      );
+
+      final statusPillFinder = find.byWidgetPredicate(
+        (Widget w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).borderRadius ==
+                BorderRadius.all(AppTokens.dark.radius('r-pill')),
+      );
+      expect(statusPillFinder, findsOneWidget);
+      final pillRect = tester.getRect(statusPillFinder);
+      expect(
+        pillRect.width,
+        lessThan(cardRect.width * 0.5),
+        reason: '状态胶囊应按文案自适应宽度而非拉成整行横幅',
+      );
+      expect(
+        pillRect.left,
+        closeTo(cardRect.left, 2),
+        reason: '状态胶囊靠左对齐',
+      );
     });
   });
 

@@ -514,7 +514,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               ),
               if (detail.statusLabel != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.sp2),
-                _StatusPill(label: detail.statusLabel!, danger: detail.danger),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _StatusPill(
+                    label: detail.statusLabel!,
+                    danger: detail.danger,
+                  ),
+                ),
               ],
               const SizedBox(height: AppSpacing.sp3),
               Container(
@@ -528,28 +534,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   borderRadius: BorderRadius.all(tokens.radius('r-xl')),
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     for (var i = 0; i < detail.fields.length; i++) ...<Widget>[
                       if (i > 0)
-                        LayoutBuilder(
-                          builder:
-                              (
-                                BuildContext context,
-                                BoxConstraints constraints,
-                              ) {
-                                final stacked =
-                                    MediaQuery.textScalerOf(context).scale(1) >=
-                                        1.5 ||
-                                    constraints.maxWidth < 400;
-                                return Container(
-                                  height: 1,
-                                  margin: EdgeInsets.only(
-                                    left: stacked ? 0 : AppSpacing.sp4,
-                                  ),
-                                  color: tokens.color('line-2'),
-                                );
-                              },
-                        ),
+                        Container(height: 1, color: tokens.color('line-2')),
                       DataCenterFieldTile(field: detail.fields[i]),
                     ],
                   ],

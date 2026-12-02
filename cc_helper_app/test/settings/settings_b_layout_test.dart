@@ -227,4 +227,60 @@ void main() {
       semanticsHandle.dispose();
     });
   }
+
+  testWidgets('标准手机宽度下 SettingsRow 右侧控件与值+箭头贴右对齐（不落到中线）', (tester) async {
+    tester.view.physicalSize = const Size(392, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+            child: SettingsGroup(
+              title: '显示',
+              children: <Widget>[
+                SettingsRow(
+                  key: const Key('align-switch-row'),
+                  title: '今日简报',
+                  description: '每个自然日的首次进入给一份本地汇总',
+                  trailing: Switch(value: true, onChanged: (_) {}),
+                ),
+                SettingsRow(
+                  key: const Key('align-value-row'),
+                  title: '主题',
+                  description: '跟随系统时随系统深浅色自动切换',
+                  valueText: '跟随系统',
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final switchRowRect = tester.getRect(
+      find.byKey(const Key('align-switch-row')),
+    );
+    final switchRect = tester.getRect(find.byType(Switch));
+    expect(
+      switchRowRect.right - switchRect.right,
+      lessThanOrEqualTo(AppSpacing.sp4 + 4),
+      reason: 'Switch 应贴近设置行右内边距而非停在中线',
+    );
+
+    final valueRowRect = tester.getRect(
+      find.byKey(const Key('align-value-row')),
+    );
+    final chevronRect = tester.getRect(find.byIcon(Icons.chevron_right));
+    expect(
+      valueRowRect.right - chevronRect.right,
+      lessThanOrEqualTo(AppSpacing.sp4 + 4),
+      reason: '右侧值与箭头应贴近设置行右内边距而非停在中线',
+    );
+  });
 }

@@ -264,7 +264,12 @@ class SettingsRow extends StatelessWidget {
               Expanded(child: text),
               if (right != null) ...<Widget>[
                 const SizedBox(width: AppSpacing.sp2),
-                Flexible(child: right),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.48,
+                  ),
+                  child: right,
+                ),
               ],
             ],
           );

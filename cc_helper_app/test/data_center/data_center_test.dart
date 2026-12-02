@@ -809,6 +809,38 @@ void main() {
         semanticsEnabled.dispose();
       }
     });
+
+    testWidgets('标准手机宽度下 DataCenterRowTile 右侧状态值与箭头贴右对齐', (tester) async {
+      tester.view.physicalSize = const Size(392, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      const row = DataCenterRow(
+        id: 'align-row',
+        title: 'Milk',
+        subtitle: '未分类 · 已过期 3 天',
+        tag: '未分类',
+        value: '已过期',
+        danger: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(AppTokens.dark),
+          home: const Scaffold(body: DataCenterRowTile(row: row)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final rowRect = tester.getRect(
+        find.byKey(const Key('dc-row-container-align-row')),
+      );
+      final chevronRect = tester.getRect(find.byIcon(Icons.chevron_right));
+      expect(
+        rowRect.right - chevronRect.right,
+        lessThanOrEqualTo(AppSpacing.sp4 + 4),
+        reason: '行尾状态与箭头应贴近右内边距而非被 Flexible 推到中线',
+      );
+    });
   });
 
   group('首页（六入口 · 真实计数）', () {

@@ -59,75 +59,87 @@ class DataCenterRowTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.sp2,
-                        runSpacing: AppSpacing.sp1,
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final maxValueWidth = constraints.maxWidth * 0.42;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.sp2,
+                            runSpacing: AppSpacing.sp1,
+                            children: <Widget>[
+                              Text(
+                                row.title,
+                                style: TextStyle(
+                                  fontSize: AppFontScale.body.size,
+                                  fontWeight: FontWeight.w500,
+                                  height: AppFontScale.body.lineHeight,
+                                  color: tokens.color('text'),
+                                ),
+                              ),
+                              if (tag != null) _Tag(text: tag),
+                            ],
+                          ),
+                          SizedBox(
+                            height: compactTrailing ? AppSpacing.sp1 : 2,
+                          ),
                           Text(
-                            row.title,
+                            row.subtitle,
                             style: TextStyle(
-                              fontSize: AppFontScale.body.size,
-                              fontWeight: FontWeight.w500,
-                              height: AppFontScale.body.lineHeight,
-                              color: tokens.color('text'),
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('text-sub'),
                             ),
                           ),
-                          if (tag != null) _Tag(text: tag),
                         ],
                       ),
-                      SizedBox(height: compactTrailing ? AppSpacing.sp1 : 2),
-                      Text(
-                        row.subtitle,
-                        style: TextStyle(
-                          fontSize: AppFontScale.bodySmall.size,
-                          color: tokens.color('text-sub'),
+                    ),
+                    if (value != null && !compactTrailing) ...<Widget>[
+                      const SizedBox(width: AppSpacing.sp3),
+                      if (hasExpiryStatus)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: valueColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      if (hasExpiryStatus) const SizedBox(width: AppSpacing.sp1),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxValueWidth),
+                        child: Text(
+                          value,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            color: valueColor,
+                            fontFeatures: isDateValue
+                                ? const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ]
+                                : null,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: AppSpacing.sp1),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: tokens.color('text-sub'),
+                      ),
                     ],
-                  ),
-                ),
-                if (value != null && !compactTrailing) ...<Widget>[
-                  const SizedBox(width: AppSpacing.sp3),
-                  if (hasExpiryStatus)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: valueColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  if (hasExpiryStatus) const SizedBox(width: AppSpacing.sp1),
-                  Flexible(
-                    child: Text(
-                      value,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        color: valueColor,
-                        fontFeatures: isDateValue
-                            ? const <FontFeature>[FontFeature.tabularFigures()]
-                            : null,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sp1),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: tokens.color('text-sub'),
-                  ),
-                ],
-              ],
+                  ],
+                );
+              },
             ),
             if (value != null && compactTrailing) ...<Widget>[
               const SizedBox(height: AppSpacing.sp1),
@@ -539,7 +551,7 @@ class DataCenterFieldTile extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final stacked = scale >= 1.5 || constraints.maxWidth < 400;
+        final stacked = scale >= 1.5 || constraints.maxWidth < 260;
         final label = Text(
           field.label,
           style: TextStyle(
