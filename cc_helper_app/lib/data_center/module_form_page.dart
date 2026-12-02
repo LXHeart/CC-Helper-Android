@@ -83,6 +83,7 @@ class ModuleFormPage extends ConsumerStatefulWidget {
 class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   final Map<String, TextEditingController> _text =
       <String, TextEditingController>{};
+  final Map<String, FocusNode> _focus = <String, FocusNode>{};
   final Map<String, String?> _choice = <String, String?>{};
 
   /// 初始快照（脏稿判定基准；进入时记录一次）。
@@ -91,6 +92,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   bool _busy = false;
   String? _errorText;
+  String? _errorFieldKey;
 
   /// 编辑载入是否失败（批 10 · C08-3：失败 → 如实失败态，**不渲染空表单
   /// 和保存条**；返回不弹脏稿保护框 —— 一个字段都没动过）。
@@ -319,8 +321,39 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     for (final controller in _text.values) {
       controller.dispose();
     }
+    for (final node in _focus.values) {
+      node.dispose();
+    }
     super.dispose();
   }
+
+  /// 取（或建）表单控件焦点节点。
+  FocusNode _focusNode(String key) => _focus.putIfAbsent(key, () {
+    final node = FocusNode(debugLabel: 'module-form-$key');
+    node.addListener(() {
+      if (mounted && _loaded) setState(() {});
+    });
+    return node;
+  });
+
+  /// 取表单控件当前焦点态。
+  bool _isFocused(String key) => _focus[key]?.hasFocus ?? false;
+
+  /// 字段错误焦点；文本字段交给 InputDecorator 绘制聚焦错误边界。
+  bool _hasFieldError(String key) => _errorFieldKey == key;
+
+  /// 控件边界颜色：错误优先，其次聚焦，最后静息。
+  Color _fieldSideColor(AppTokenSet tokens, String key) {
+    final hasError = _hasFieldError(key);
+    final focused = _isFocused(key);
+    if (hasError) {
+      return tokens.color(focused ? 'danger' : 'line-danger');
+    }
+    return tokens.color(focused ? 'primary-deep' : 'line-input');
+  }
+
+  /// 控件边界宽度：聚焦（含聚焦错误）为 2dp，其余 1dp。
+  double _fieldSideWidth(String key) => _isFocused(key) ? 2 : 1;
 
   /// 取（或建）字段控制器。
   ///
@@ -343,6 +376,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     setState(() {
       _choice[key] = value;
       _errorText = null;
+      _errorFieldKey = null;
     });
   }
 
@@ -734,18 +768,125 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     return fen;
   }
 
+  /// 当前校验首错对应的表单字段（与 `_prevalidate` 的检查顺序一致）。
+  String? _firstInvalidFieldKey() {
+    switch (widget.module) {
+      case DataCenterModule.expiry:
+        final name = _ctrl('name').text.trim();
+        if (name.isEmpty || name.length > 30) return 'name';
+        final mode = _pick('dateMode') ?? 'direct';
+        if (mode == 'direct' && _ctrl('directDate').text.trim().isEmpty) {
+          return 'directDate';
+        }
+        if (mode == 'prod') {
+          final prod = _ctrl('prod').text.trim();
+          if (prod.isEmpty || expiry_fn.isDateAfterToday(prod, todayIso())) {
+            return 'prod';
+          }
+          final shelfValue = int.tryParse(_ctrl('shelfValue').text.trim());
+          if (shelfValue == null || shelfValue < 1 || shelfValue > 9999) {
+            return 'shelfValue';
+          }
+        }
+        if (mode == 'open') {
+          final openDate = _ctrl('openDate').text.trim();
+          if (openDate.isEmpty ||
+              expiry_fn.isDateAfterToday(openDate, todayIso())) {
+            return 'openDate';
+          }
+          final openValue = int.tryParse(_ctrl('openValue').text.trim());
+          if (openValue == null || openValue < 1 || openValue > 9999) {
+            return 'openValue';
+          }
+        }
+        return 'name';
+      case DataCenterModule.ledger:
+        if (_parseAmountFen(_ctrl('amount').text) == null) return 'amount';
+        if (_ctrl('date').text.trim().isEmpty ||
+            _ctrl('date').text.trim().compareTo(todayIso()) > 0) {
+          return 'date';
+        }
+        return 'amount';
+      case DataCenterModule.todo:
+        if (_ctrl('title').text.trim().isEmpty) return 'title';
+        if (_ctrl('dueTime').text.trim().isNotEmpty &&
+            _ctrl('due').text.trim().isEmpty) {
+          return 'due';
+        }
+        final mode = _pick('reminderMode') ?? 'inherit';
+        if (mode == 'custom' && _ctrl('customDate').text.trim().isEmpty) {
+          return 'customDate';
+        }
+        if (mode == 'custom' && _ctrl('customTime').text.trim().isEmpty) {
+          return 'customTime';
+        }
+        return 'title';
+      case DataCenterModule.weight:
+        return 'date';
+      case DataCenterModule.notes:
+        return 'body';
+      case DataCenterModule.habits:
+        return 'name';
+    }
+  }
+
+  /// 命令 / 仓储写入校验失败 → 首个相关字段（只作定位，不复刻校验规则）。
+  String? _fieldKeyForSaveFailure(String failure) {
+    switch (widget.module) {
+      case DataCenterModule.notes:
+        if (failure.contains('标题最多')) return 'title';
+        return 'body';
+      case DataCenterModule.habits:
+        return 'name';
+      case DataCenterModule.todo:
+        if (failure.contains('标题')) return 'title';
+        if (failure.contains('截止时刻')) return 'dueTime';
+        if (failure.contains('截止日期') || failure.contains('到期日期')) {
+          return 'due';
+        }
+        if (failure.contains('提醒')) return 'reminderMode';
+        return null;
+      case DataCenterModule.expiry:
+        return switch (failure) {
+          '物品名不能是空的。' || '物品名最多 30 个字，这条没加上。' => 'name',
+          '生产日期还没填。' || '生产日期不能晚于今天，这条没加上。' => 'prod',
+          '保质期要是 1 到 9999 之间的整数。' => 'shelfValue',
+          '开封日期还没填。' || '开封日期不能晚于今天，这条没加上。' => 'openDate',
+          '开封后期限要是 1 到 9999 之间的整数。' => 'openValue',
+          '要给一个到期来源：直填到期日，或生产 / 开封日期加期限。' => 'directDate',
+          _ => null,
+        };
+      case DataCenterModule.ledger:
+        if (failure.contains('金额')) return 'amount';
+        if (failure.contains('选日期') || failure.contains('未来的账')) {
+          return 'date';
+        }
+        return null;
+      case DataCenterModule.weight:
+        if (failure.contains('选日期')) return 'date';
+        if (failure.contains('体重')) return 'value';
+        return null;
+    }
+  }
+
   // ── 保存（同源校验 → 持久化 → 成功返回） ────────────────────────────────
 
   Future<void> _save() async {
     if (_busy) return;
     setState(() {
       _errorText = null;
+      _errorFieldKey = null;
     });
     final preError = _prevalidate();
     if (preError != null) {
       setState(() {
         _errorText = preError;
+        _errorFieldKey = _firstInvalidFieldKey();
       });
+      final fieldKey = _errorFieldKey;
+      if (fieldKey != null) {
+        _focusNode(fieldKey).requestFocus();
+      }
       return;
     }
     setState(() {
@@ -790,10 +931,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       return;
     }
     if (failure != null) {
+      final errorMessage = failure;
       setState(() {
         _busy = false;
-        _errorText = failure;
+        _errorText = errorMessage;
+        _errorFieldKey = _fieldKeyForSaveFailure(errorMessage);
       });
+      final fieldKey = _errorFieldKey;
+      if (fieldKey != null) _focusNode(fieldKey).requestFocus();
       return;
     }
     Navigator.of(context).pop(true);
@@ -1159,10 +1304,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   /// 底部保存条（主按钮 56dp；失败不清输入，可重试）。
   Widget _buildSaveBar(AppTokenSet tokens) {
     return Container(
-      decoration: BoxDecoration(
-        color: tokens.color('surface'),
-        border: Border(top: BorderSide(color: tokens.color('line'))),
-      ),
+      key: const Key('dc-form-save-bar'),
+      color: tokens.color('surface'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
         AppSpacing.sp3,
@@ -1177,16 +1320,15 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           style: FilledButton.styleFrom(
             backgroundColor: tokens.color('primary'),
             foregroundColor: tokens.color('chart-text'),
+            textStyle: TextStyle(
+              fontSize: AppFontScale.body.size,
+              fontWeight: FontWeight.w600,
+            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.all(tokens.radius('r-pill')),
             ),
           ),
-          child: _busy
-              ? const Text('正在保存…')
-              : const Text(
-                  '保存',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
+          child: Text(_busy ? '正在保存…' : '保存'),
         ),
       ),
     );
@@ -1222,6 +1364,25 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     Widget? suffix,
     bool enabled = true,
   }) {
+    final hasError = _hasFieldError(key);
+    final restingSide = BorderSide(
+      color: hasError
+          ? tokens.color('line-danger')
+          : tokens.color('line-input'),
+      width: 1,
+    );
+    final activeSide = BorderSide(
+      color: hasError ? tokens.color('danger') : tokens.color('primary-deep'),
+      width: 2,
+    );
+    final restingBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+      borderSide: restingSide,
+    );
+    final activeBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+      borderSide: activeSide,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
       child: Column(
@@ -1236,8 +1397,18 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ),
           const SizedBox(height: AppSpacing.sp1),
           TextField(
+            key: ValueKey<String>('module-form-input-$key'),
             controller: _ctrl(key),
+            focusNode: _focusNode(key),
             enabled: enabled,
+            onChanged: (_) {
+              if (_hasFieldError(key)) {
+                setState(() {
+                  _errorText = null;
+                  _errorFieldKey = null;
+                });
+              }
+            },
             maxLines: multiline ? 6 : 1,
             keyboardType: multiline
                 ? TextInputType.multiline
@@ -1256,22 +1427,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               isDense: true,
               filled: true,
               fillColor: tokens.color('surface'),
+              error: hasError ? const SizedBox.shrink() : null,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sp3,
                 vertical: AppSpacing.sp3,
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                borderSide: BorderSide(color: tokens.color('line-2')),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                borderSide: BorderSide(color: tokens.color('line-2')),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                borderSide: BorderSide(color: tokens.color('primary-deep')),
-              ),
+              border: restingBorder,
+              enabledBorder: restingBorder,
+              focusedBorder: activeBorder,
+              errorBorder: restingBorder,
+              focusedErrorBorder: activeBorder,
             ),
           ),
           if (helper != null) ...<Widget>[
@@ -1318,51 +1483,59 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
-          InkWell(
-            onTap: () async {
-              final selected = await showSettingsChoice<String>(
-                context,
-                title: label,
-                options: options.map(((String, String) o) => o.$1).toList(),
-                selected: current ?? '',
-                labelOf: (String value) => options
-                    .firstWhere(
-                      ((String, String) o) => o.$1 == value,
-                      orElse: () => ('', value),
-                    )
-                    .$2,
-              );
-              if (selected != null) _setChoice(key, selected);
-            },
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sp3,
-                vertical: AppSpacing.sp2,
-              ),
-              decoration: BoxDecoration(
-                color: tokens.color('surface'),
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                border: Border.all(color: tokens.color('line-2')),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      display,
-                      style: TextStyle(
-                        fontSize: AppFontScale.body.size,
-                        color: tokens.color('text'),
+          Focus(
+            focusNode: _focusNode(key),
+            child: InkWell(
+              onTap: () async {
+                _focusNode(key).requestFocus();
+                final selected = await showSettingsChoice<String>(
+                  context,
+                  title: label,
+                  options: options.map(((String, String) o) => o.$1).toList(),
+                  selected: current ?? '',
+                  labelOf: (String value) => options
+                      .firstWhere(
+                        ((String, String) o) => o.$1 == value,
+                        orElse: () => ('', value),
+                      )
+                      .$2,
+                );
+                if (selected != null) _setChoice(key, selected);
+              },
+              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              child: Container(
+                key: ValueKey<String>('module-form-choice-$key'),
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp3,
+                  vertical: AppSpacing.sp2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.color('surface'),
+                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                  border: Border.all(
+                    color: _fieldSideColor(tokens, key),
+                    width: _fieldSideWidth(key),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        display,
+                        style: TextStyle(
+                          fontSize: AppFontScale.body.size,
+                          color: tokens.color('text'),
+                        ),
                       ),
                     ),
-                  ),
-                  Icon(
-                    Icons.expand_more,
-                    size: 18,
-                    color: tokens.color('text-sub'),
-                  ),
-                ],
+                    Icon(
+                      Icons.expand_more,
+                      size: 18,
+                      color: tokens.color('text-sub'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1393,63 +1566,72 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
-          InkWell(
-            onTap: () async {
-              final picked = await showSettingsDate(context, initial: value);
-              if (picked != null) {
-                setState(() {
-                  _ctrl(key).text = picked;
-                  _errorText = null;
-                });
-              }
-            },
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sp3,
-                vertical: AppSpacing.sp2,
-              ),
-              decoration: BoxDecoration(
-                color: tokens.color('surface'),
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                border: Border.all(color: tokens.color('line-2')),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      value.isEmpty ? '未选' : value,
-                      style: TextStyle(
-                        fontSize: AppFontScale.body.size,
-                        color: value.isEmpty
-                            ? tokens.color('text-disabled')
-                            : tokens.color('text'),
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
+          Focus(
+            focusNode: _focusNode(key),
+            child: InkWell(
+              onTap: () async {
+                _focusNode(key).requestFocus();
+                final picked = await showSettingsDate(context, initial: value);
+                if (picked != null) {
+                  setState(() {
+                    _ctrl(key).text = picked;
+                    _errorText = null;
+                    _errorFieldKey = null;
+                  });
+                }
+              },
+              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              child: Container(
+                key: ValueKey<String>('module-form-date-$key'),
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp3,
+                  vertical: AppSpacing.sp2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.color('surface'),
+                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                  border: Border.all(
+                    color: _fieldSideColor(tokens, key),
+                    width: _fieldSideWidth(key),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        value.isEmpty ? '未选' : value,
+                        style: TextStyle(
+                          fontSize: AppFontScale.body.size,
+                          color: value.isEmpty
+                              ? tokens.color('text-disabled')
+                              : tokens.color('text'),
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (clearable && value.isNotEmpty)
-                    IconButton(
-                      onPressed: () => setState(() {
-                        _ctrl(key).text = '';
-                      }),
-                      icon: Icon(
-                        Icons.close,
+                    if (clearable && value.isNotEmpty)
+                      IconButton(
+                        onPressed: () => setState(() {
+                          _ctrl(key).text = '';
+                        }),
+                        icon: Icon(
+                          Icons.close,
+                          size: 18,
+                          color: tokens.color('text-sub'),
+                        ),
+                        tooltip: '清除',
+                      )
+                    else
+                      Icon(
+                        Icons.event_outlined,
                         size: 18,
                         color: tokens.color('text-sub'),
                       ),
-                      tooltip: '清除',
-                    )
-                  else
-                    Icon(
-                      Icons.event_outlined,
-                      size: 18,
-                      color: tokens.color('text-sub'),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1480,54 +1662,63 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
-          InkWell(
-            onTap: () async {
-              final picked = await showSettingsTime(
-                context,
-                title: label,
-                initial: value,
-              );
-              if (picked != null) {
-                setState(() {
-                  _ctrl(key).text = picked;
-                  _errorText = null;
-                });
-              }
-            },
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sp3,
-                vertical: AppSpacing.sp2,
-              ),
-              decoration: BoxDecoration(
-                color: tokens.color('surface'),
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                border: Border.all(color: tokens.color('line-2')),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      value.isEmpty ? '未选' : value,
-                      style: TextStyle(
-                        fontSize: AppFontScale.body.size,
-                        color: value.isEmpty
-                            ? tokens.color('text-disabled')
-                            : tokens.color('text'),
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
+          Focus(
+            focusNode: _focusNode(key),
+            child: InkWell(
+              onTap: () async {
+                _focusNode(key).requestFocus();
+                final picked = await showSettingsTime(
+                  context,
+                  title: label,
+                  initial: value,
+                );
+                if (picked != null) {
+                  setState(() {
+                    _ctrl(key).text = picked;
+                    _errorText = null;
+                    _errorFieldKey = null;
+                  });
+                }
+              },
+              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              child: Container(
+                key: ValueKey<String>('module-form-time-$key'),
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp3,
+                  vertical: AppSpacing.sp2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.color('surface'),
+                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                  border: Border.all(
+                    color: _fieldSideColor(tokens, key),
+                    width: _fieldSideWidth(key),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        value.isEmpty ? '未选' : value,
+                        style: TextStyle(
+                          fontSize: AppFontScale.body.size,
+                          color: value.isEmpty
+                              ? tokens.color('text-disabled')
+                              : tokens.color('text'),
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  Icon(
-                    Icons.schedule_outlined,
-                    size: 18,
-                    color: tokens.color('text-sub'),
-                  ),
-                ],
+                    Icon(
+                      Icons.schedule_outlined,
+                      size: 18,
+                      color: tokens.color('text-sub'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

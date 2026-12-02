@@ -12,8 +12,13 @@
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_page.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
+import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
+import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:cc_helper_app/chat/widgets/scroll_to_latest_fab.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
@@ -69,20 +74,36 @@ void main() {
       expect(find.byIcon(Icons.close), findsNothing, reason: '降级横幅不提供关闭叉');
     });
 
-    testWidgets('断网：显示「连接不上服务」+ 「重试」', (tester) async {
+    testWidgets('断网横幅具有 16dp 页边距、令牌圆角且动作热区不缩小', (tester) async {
       await tester.pumpWidget(
         _themed(
           const DegradationBanner(availability: AgentAvailability.offline),
         ),
       );
+      final banner = find.byType(DegradationBanner);
       expect(
-        find.descendant(
-          of: find.byType(DegradationBanner),
-          matching: find.textContaining('连接不上服务'),
-        ),
+        find.descendant(of: banner, matching: find.textContaining('连接不上服务')),
         findsOneWidget,
       );
       expect(find.text('重试'), findsOneWidget);
+      final bannerPadding = tester.widget<Padding>(
+        find.descendant(of: banner, matching: find.byType(Padding)).first,
+      );
+      expect(bannerPadding.padding, const EdgeInsets.symmetric(horizontal: 16));
+      final container = tester.widget<Container>(
+        find.descendant(of: banner, matching: find.byType(Container)).first,
+      );
+      final decoration = container.decoration! as BoxDecoration;
+      expect(
+        (decoration.borderRadius! as BorderRadius).topLeft,
+        AppTokens.light.radius('r-md'),
+      );
+      expect(decoration.border, isNull);
+      expect(tester.getSize(banner).height, greaterThanOrEqualTo(44));
+      expect(
+        tester.getSize(find.byType(TextButton)).height,
+        greaterThanOrEqualTo(44),
+      );
     });
 
     testWidgets('恢复：横幅自动消失（不占位）', (tester) async {
@@ -111,6 +132,121 @@ void main() {
   });
 
   group('对话页', () {
+    testWidgets('聊天页 B 样式：浅深主题与 320dp / 2× 大字布局', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+              keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+            ],
+            child: MaterialApp(
+              theme: buildTheme(tokens),
+              home: const MediaQuery(
+                data: MediaQueryData(
+                  size: Size(320, 800),
+                  textScaler: TextScaler.linear(2),
+                ),
+                child: ChatPage(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('CC Helper'), findsOneWidget);
+        for (final tooltip in <String>['数据中心', '设置', '更多']) {
+          final icon = tester.widget<Icon>(
+            find
+                .descendant(
+                  of: find.byTooltip(tooltip),
+                  matching: find.byType(Icon),
+                )
+                .first,
+          );
+          expect(icon.color, tokens.color('text-2'));
+        }
+        final inputDecoration = tester
+            .widget<TextField>(find.byKey(const Key('chat-input')))
+            .decoration!;
+        expect(inputDecoration.filled, isTrue);
+        expect(inputDecoration.fillColor, tokens.color('bg'));
+        final composerDecoration =
+            tester
+                    .widget<Container>(find.byKey(const Key('chat-composer')))
+                    .decoration!
+                as BoxDecoration;
+        expect(composerDecoration.color, tokens.color('surface'));
+        expect(composerDecoration.border, isNull);
+        expect(
+          tester.getRect(find.byKey(const Key('chat-send-button'))).right,
+          lessThanOrEqualTo(320),
+        );
+        expect(tester.takeException(), isNull, reason: '窄屏大字聊天布局不溢出');
+        const bubbleText = '这是一条助手消息，用于检查气泡的表面层级和正文排版。';
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(tokens),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 800),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: Scaffold(
+                body: MessageBubble(
+                  entry: ChatEntry(
+                    id: 'style-entry',
+                    role: ChatRole.agent,
+                    text: bubbleText,
+                    status: ChatStatus.done,
+                    createdAt: DateTime.utc(2026, 12, 2, 10),
+                  ),
+                  showAvatar: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final bubbleFinder = find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.padding ==
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        );
+        expect(bubbleFinder, findsOneWidget);
+        final bubbleDecoration =
+            tester.widget<Container>(bubbleFinder).decoration! as BoxDecoration;
+        expect(bubbleDecoration.color, tokens.color('surface'));
+        expect(bubbleDecoration.border, isNull, reason: '助手气泡无描边');
+        expect(
+          (bubbleDecoration.borderRadius! as BorderRadius).bottomLeft,
+          tokens.radius('r-xs'),
+        );
+        final bodyFinder = find.descendant(
+          of: bubbleFinder,
+          matching: find.byType(SelectableText),
+        );
+        final body = tester.widget<SelectableText>(bodyFinder);
+        expect(body.data, bubbleText);
+        expect(tester.getRect(bodyFinder).right, lessThanOrEqualTo(320));
+        final style = body.style!;
+        expect(style.fontSize, AppFontScale.body.size);
+        final defaultStyle = DefaultTextStyle.of(tester.element(bodyFinder));
+        expect(
+          defaultStyle.style.merge(style).fontWeight,
+          AppFontScale.body.weight,
+        );
+        expect(style.height, AppFontScale.body.lineHeight);
+        expect(style.color, tokens.color('text'));
+        expect(tester.takeException(), isNull, reason: '窄屏大字气泡自然换行');
+      }
+    });
+
     testWidgets('无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -340,6 +476,90 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('第一条的回复'), findsOneWidget);
       expect(llm.callCount, 2, reason: '第二条按序开始处理');
+    });
+
+    testWidgets('结果卡和趋势图展示使用浅深主题令牌', (tester) async {
+      for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(tokens),
+            home: const Scaffold(
+              body: ResultCard(
+                card: CardPayload(
+                  kind: CardKind.result,
+                  module: CardModule.ledger,
+                  summary: '已记一笔支出',
+                  statusLabel: '成功',
+                  status: ToolStatus.ok,
+                  trend: <TrendPoint>[
+                    TrendPoint(month: '2026-01', amountFen: 100000),
+                    TrendPoint(month: '2026-02', amountFen: 200000),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final cardContainer = tester.widget<Container>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.padding ==
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          ),
+        );
+        final cardDecoration = cardContainer.decoration! as BoxDecoration;
+        expect(cardDecoration.color, tokens.color('surface'));
+        expect(cardDecoration.border, isNull);
+        expect(find.text('已记一笔支出'), findsOneWidget);
+        expect(find.text('26-01'), findsOneWidget);
+        expect(find.text('26-02'), findsOneWidget);
+        expect(find.byType(CustomPaint), findsWidgets);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('回到最新浮钮浅深主题均有 1dp line 内描边', (tester) async {
+      for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(tokens),
+            home: const Scaffold(
+              body: Center(
+                child: ScrollToLatestFab(
+                  visible: true,
+                  unread: 0,
+                  onPressed: _noop,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final visualFinder = find.descendant(
+          of: find.byType(ScrollToLatestFab),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
+          ),
+        );
+        expect(visualFinder, findsOneWidget);
+        expect(tester.getSize(visualFinder), const Size(40, 40));
+        final visual = tester.widget<Container>(visualFinder);
+        final decoration = visual.decoration! as BoxDecoration;
+        expect(decoration.color, tokens.color('surface'));
+        expect((decoration.border! as Border).top.color, tokens.color('line'));
+        expect((decoration.border! as Border).top.width, 1);
+        final shadows = decoration.boxShadow!;
+        final expectedShadow = tokens.shadow('shadow-float').single;
+        expect(shadows, hasLength(1));
+        expect(shadows.single.color, expectedShadow.color);
+        expect(shadows.single.blurRadius, expectedShadow.blurRadius);
+        expect(shadows.single.offset, expectedShadow.offset);
+      }
     });
 
     testWidgets('回到最新浮动钮：可见性与未读角标（>9 显示 9+）', (tester) async {
@@ -848,7 +1068,7 @@ void main() {
         ),
       );
       final text = tester.widget<Text>(find.text('3'));
-      expect(text.style!.color, const Color(0xFFFFFFFF));
+      expect(text.style!.color, AppTokens.light.color('chart-text'));
       final badge = tester.widget<Container>(
         find
             .ancestor(of: find.text('3'), matching: find.byType(Container))

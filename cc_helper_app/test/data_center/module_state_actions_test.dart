@@ -23,6 +23,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
+import 'package:cc_helper_app/data_center/habit_calendar.dart';
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
@@ -31,6 +32,8 @@ import 'package:cc_helper_app/notify/todo_complete_action.dart'
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -237,6 +240,141 @@ void main() {
             .handledAt,
         isNull,
       );
+    });
+  });
+
+  group('B 方向详情布局', () {
+    testWidgets('字段 surface、动作栏分层及字段换行在两主题和 320dp / 2×下成立', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(_mainEnvelope(items: <Map<String, dynamic>>[_item()])),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+      ]) {
+        final tokens = AppTokens.of(brightness);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              builder: (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const ModuleDetailPage(
+                module: DataCenterModule.expiry,
+                id: 'it_1',
+              ),
+            ),
+          ),
+        );
+        await _settle(tester);
+        final fieldsCardFinder = find.byKey(const Key('dc-detail-fields-card'));
+        final fieldsCard = tester.widget<Container>(fieldsCardFinder);
+        final fieldsDecoration = fieldsCard.decoration! as BoxDecoration;
+        expect(fieldsDecoration.color, tokens.color('surface'));
+        expect(fieldsDecoration.border, isNull);
+        final fieldLabelFinder = find.descendant(
+          of: fieldsCardFinder,
+          matching: find.text('分类'),
+        );
+        final fieldValueFinder = find.descendant(
+          of: fieldsCardFinder,
+          matching: find.text('未分类'),
+        );
+        final fieldLabel = tester.widget<Text>(fieldLabelFinder);
+        expect(fieldLabel.style!.fontSize, AppFontScale.bodySmall.size);
+        expect(fieldLabel.style!.color, tokens.color('text-sub'));
+        final fieldValue = tester.widget<Text>(fieldValueFinder);
+        expect(fieldValue.style!.fontSize, AppFontScale.body.size);
+        final labelRect = tester.getRect(fieldLabelFinder);
+        final valueRect = tester.getRect(fieldValueFinder);
+        expect(
+          valueRect.top,
+          greaterThanOrEqualTo(labelRect.bottom),
+          reason: '320dp / 2×时标签与字段值纵向堆叠，保证自然换行',
+        );
+
+        final actionBarFinder = find.byKey(const Key('dc-detail-action-bar'));
+        final actionBar = tester.widget<Container>(actionBarFinder);
+        expect(actionBar.color, tokens.color('surface'));
+        expect(actionBar.decoration, isNull, reason: '动作栏不再使用上缘描边');
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+
+  group('习惯月历样式语义', () {
+    testWidgets('格子无默认边框，打卡与今日仅用对应令牌状态', (tester) async {
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+      ]) {
+        final tokens = AppTokens.of(brightness);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(tokens),
+            home: const Scaffold(
+              body: HabitHistoryCalendar(
+                habitId: 'h-1',
+                createdAtLocalDay: '2026-11-01',
+                checkins: <Map<String, dynamic>>[
+                  <String, dynamic>{'habitId': 'h-1', 'dateKey': '2026-11-02'},
+                ],
+                todayKey: '2026-11-03',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final ordinary = tester.widget<Container>(
+          find.byKey(const Key('habit-calendar-day-2026-11-01')),
+        );
+        final ordinaryDecoration = ordinary.decoration! as BoxDecoration;
+        expect(ordinaryDecoration.border, isNull);
+        expect(ordinaryDecoration.color, isNull);
+        final checked = tester.widget<Container>(
+          find.byKey(const Key('habit-calendar-day-2026-11-02')),
+        );
+        final checkedDecoration = checked.decoration! as BoxDecoration;
+        expect(checkedDecoration.color, tokens.color('ok-bg'));
+        expect(checkedDecoration.border, isNull);
+        final today = tester.widget<Container>(
+          find.byKey(const Key('habit-calendar-day-2026-11-03')),
+        );
+        final todayDecoration = today.decoration! as BoxDecoration;
+        expect(todayDecoration.border, isNotNull);
+        expect(
+          (todayDecoration.border! as Border).top.color,
+          tokens.color('primary-deep'),
+        );
+        expect((todayDecoration.border! as Border).top.width, 2);
+        expect(tester.takeException(), isNull);
+
+        // Each iteration replaces the MaterialApp root with another app theme.
+        // Unmount the prior Navigator before the next MaterialApp reuses its
+        // framework GlobalObjectKey.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      }
     });
   });
 

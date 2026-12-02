@@ -127,7 +127,7 @@ void main() {
 
       final row = find.text('待办提醒方式');
       expect(row, findsOneWidget);
-      // 该行在「通知」组卡内（组标题与其同卡）。
+      // 该行在「通知」组的面色卡片内。
       final notifyGroup = find.ancestor(
         of: row,
         matching: find.byType(SettingsGroup),

@@ -31,6 +31,8 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,6 +126,98 @@ void main() {
   });
 
   group('S11-5 · 分类管理（新增 / 命名边界 / 表单联动）', () {
+    testWidgets('分类管理两主题 320dp / 2.0 字号下无溢出且取消保留原分类', (tester) async {
+      final store = FakeRawStore();
+      store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+      expect(
+        (await container.read(expiryCategoriesProvider.future)).value!.length,
+        3,
+        reason: '前置：分类 provider 预加载完成并有三类可管理项',
+      );
+      final view = tester.view;
+      view.physicalSize = const Size(320, 800);
+      view.devicePixelRatio = 1;
+      addTearDown(view.resetPhysicalSize);
+      addTearDown(view.resetDevicePixelRatio);
+
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+      ]) {
+        final tokens = AppTokens.of(brightness);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: buildTheme(tokens),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              builder: (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const ModuleListPage(module: DataCenterModule.expiry),
+            ),
+          ),
+        );
+        await _settle(tester);
+        final categoryChipRows = find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is ListView && widget.scrollDirection == Axis.horizontal,
+        );
+        expect(categoryChipRows, findsNWidgets(2));
+        final categoryChipList = categoryChipRows.at(1);
+        await tester.drag(categoryChipList, const Offset(-1000, 0));
+        await _settle(tester);
+        expect(find.byKey(const Key('dc-category-manage')), findsOneWidget);
+        expect(find.text('管理分类'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('dc-category-manage')));
+        await _settle(tester);
+        expect(find.byKey(const Key('dc-category-name-input')), findsNothing);
+        expect(find.byKey(const Key('dc-category-add')), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final dialogTitleFinder = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('管理分类'),
+        );
+        expect(dialogTitleFinder, findsOneWidget);
+        final categoryRow = find.byKey(const Key('dc-category-row-c_snack'));
+        expect(categoryRow, findsOneWidget);
+        expect(tester.getSize(categoryRow).height, greaterThanOrEqualTo(44));
+        final dialogTitleStyle = Theme.of(
+          tester.element(find.byType(AlertDialog)),
+        ).dialogTheme.titleTextStyle!;
+        expect(dialogTitleStyle.fontSize, AppFontScale.h3.size);
+        expect(dialogTitleStyle.fontFamilyFallback, AppFontScale.sansStack);
+        final manageButton = tester.widget<TextButton>(
+          find.byKey(const Key('dc-category-add')),
+        );
+        expect(manageButton.onPressed, isNotNull);
+        expect(
+          tester.getSize(find.byKey(const Key('dc-category-add'))).height,
+          greaterThanOrEqualTo(44),
+        );
+        await tester.tap(find.text('完成'));
+        await _settle(tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(
+          (await container.read(expiryRepositoryProvider).categories()).length,
+          3,
+          reason: '返回取消不写分类变更',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('新增分类：chips 与表单选项同步出现；空输入禁用；超长 / 重名就地拒绝；'
         'trim 后落库', (tester) async {
       final store = FakeRawStore();

@@ -51,6 +51,7 @@ class _DetailAction {
   const _DetailAction({
     required this.label,
     required this.onTap,
+    this.primary = false,
     this.danger = false,
   });
 
@@ -59,6 +60,9 @@ class _DetailAction {
 
   /// 点击回调。
   final VoidCallback onTap;
+
+  /// 是否主动作（primary 实底）。
+  final bool primary;
 
   /// 是否危险动作（删除 → 危险色 + 文字）。
   final bool danger;
@@ -285,6 +289,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                       _DetailAction(
                         label: record.handledAt == null ? '标记已处理' : '恢复管理',
                         onTap: _toggleExpiryHandled,
+                        primary: record.handledAt == null,
                       ),
                       _deleteAction(),
                     ],
@@ -338,7 +343,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               _todoDetail(record),
               <_DetailAction>[
                 if (!done)
-                  _DetailAction(label: '完成', onTap: _completeTodo)
+                  _DetailAction(
+                    label: '完成',
+                    onTap: _completeTodo,
+                    primary: true,
+                  )
                 else
                   _DetailAction(label: '取消完成', onTap: _undoCompleteTodo),
                 if (!done) _editAction(),
@@ -405,8 +414,16 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             );
             return _ResolvedDetail(_habitsDetail(record, data), <_DetailAction>[
               checkedToday
-                  ? _DetailAction(label: '撤销今天打卡', onTap: _uncheckToday)
-                  : _DetailAction(label: '今天打卡', onTap: _checkInToday),
+                  ? _DetailAction(
+                      label: '撤销今天打卡',
+                      onTap: _uncheckToday,
+                      danger: true,
+                    )
+                  : _DetailAction(
+                      label: '今天打卡',
+                      onTap: _checkInToday,
+                      primary: true,
+                    ),
               _DetailAction(label: '改名', onTap: () => _openForm(context)),
               _deleteAction(checkinCount: _checkinCount(data.checkins)),
             ]);
@@ -500,9 +517,44 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 _StatusPill(label: detail.statusLabel!, danger: detail.danger),
               ],
               const SizedBox(height: AppSpacing.sp3),
-              Container(height: 1, color: tokens.color('line-2')),
-              for (final DataCenterField field in detail.fields)
-                DataCenterFieldTile(field: field),
+              Container(
+                key: const Key('dc-detail-fields-card'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp4,
+                  vertical: AppSpacing.sp2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.color('surface'),
+                  borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    for (var i = 0; i < detail.fields.length; i++) ...<Widget>[
+                      if (i > 0)
+                        LayoutBuilder(
+                          builder:
+                              (
+                                BuildContext context,
+                                BoxConstraints constraints,
+                              ) {
+                                final stacked =
+                                    MediaQuery.textScalerOf(context).scale(1) >=
+                                        1.5 ||
+                                    constraints.maxWidth < 400;
+                                return Container(
+                                  height: 1,
+                                  margin: EdgeInsets.only(
+                                    left: stacked ? 0 : AppSpacing.sp4,
+                                  ),
+                                  color: tokens.color('line-2'),
+                                );
+                              },
+                        ),
+                      DataCenterFieldTile(field: detail.fields[i]),
+                    ],
+                  ],
+                ),
+              ),
               // ⚠️ **批 9 S5b · D-B9-02**：todo 的「通知完成」未确认状态行
               //   （处理中 / 失败可重试的详情内诚实呈现）。整行可点 = 接既有
               //   「完成」写路径（TodoCommands，不另起第二落库口）；任务已完成
@@ -615,11 +667,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   /// 动作行（同排横排、宽随文字、间距 ≥12；放不下整体换行）。
   Widget _actionBar(AppTokenSet tokens, List<_DetailAction> actions) {
     return Container(
+      key: const Key('dc-detail-action-bar'),
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: tokens.color('surface'),
-        border: Border(top: BorderSide(color: tokens.color('line'))),
-      ),
+      color: tokens.color('surface'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
         AppSpacing.sp2,
@@ -627,34 +677,68 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         AppSpacing.sp2,
       ),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 8,
+        spacing: AppSpacing.sp3,
+        runSpacing: AppSpacing.sp2,
         children: <Widget>[
           for (final _DetailAction action in actions)
-            OutlinedButton(
-              onPressed: _busy ? null : action.onTap,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: action.danger
-                    ? tokens.color('danger')
-                    : tokens.color('primary-deep'),
-                minimumSize: const Size(44, 44),
-                side: BorderSide(
-                  color: action.danger
-                      ? tokens.color('line-danger')
-                      : tokens.color('line-btn'),
+            if (action.primary)
+              FilledButton(
+                onPressed: _busy ? null : action.onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.color('primary'),
+                  foregroundColor: tokens.color('chart-text'),
+                  minimumSize: const Size(44, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                child: Text(
+                  action.label,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            else if (action.danger)
+              FilledButton.tonal(
+                onPressed: _busy ? null : action.onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.color('danger-bg'),
+                  foregroundColor: tokens.color('danger'),
+                  minimumSize: const Size(44, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                  ),
+                ),
+                child: Text(
+                  action.label,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            else
+              OutlinedButton(
+                onPressed: _busy ? null : action.onTap,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: tokens.color('text'),
+                  backgroundColor: tokens.color('surface'),
+                  minimumSize: const Size(44, 44),
+                  side: BorderSide(color: tokens.color('line-btn')),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                  ),
+                ),
+                child: Text(
+                  action.label,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              child: Text(
-                action.label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -1413,10 +1497,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     _AlarmPrefill? alarmPrefill,
   ) {
     return Container(
-      decoration: BoxDecoration(
-        color: tokens.color('surface'),
-        border: Border(top: BorderSide(color: tokens.color('line'))),
-      ),
+      color: tokens.color('surface'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
         AppSpacing.sp3,

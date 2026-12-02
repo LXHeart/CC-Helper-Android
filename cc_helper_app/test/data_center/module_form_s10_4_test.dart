@@ -31,6 +31,8 @@ import 'package:cc_helper_app/core_logic/expiry/expiry_guard.dart'
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -446,6 +448,136 @@ void main() {
       expect(find.text('保存'), findsOneWidget, reason: '就地报错，留在表单');
       final tasks = await container.read(todoRepositoryProvider).list();
       expect(tasks, isEmpty, reason: '空标题不落库');
+    });
+  });
+
+  group('B 方向表单控件与窄屏布局', () {
+    testWidgets('文本 / 日期 / 选择 / 时刻边界使用对应主题令牌，错误焦点仍可定位', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final store = FakeRawStore();
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+      ]) {
+        final tokens = AppTokens.of(brightness);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              builder: (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const ModuleFormPage(module: DataCenterModule.todo),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(find.text('标题（必填，1–50 字）'), findsOneWidget);
+        expect(find.text('截止日期（可空）'), findsOneWidget);
+        expect(find.byKey(const Key('dc-form-save-bar')), findsOneWidget);
+        final saveBar = tester.widget<Container>(
+          find.byKey(const Key('dc-form-save-bar')),
+        );
+        expect(saveBar.color, tokens.color('surface'));
+        expect(saveBar.decoration, isNull, reason: '保存条不再使用上缘描边');
+        final fieldTheme = Theme.of(
+          tester.element(
+            find.byKey(const ValueKey<String>('module-form-input-title')),
+          ),
+        ).inputDecorationTheme;
+        final restingBorder = fieldTheme.enabledBorder! as OutlineInputBorder;
+        expect(restingBorder.borderSide.color, tokens.color('line-input'));
+        expect(restingBorder.borderSide.width, 1);
+        final focusedBorder = fieldTheme.focusedBorder! as OutlineInputBorder;
+        expect(focusedBorder.borderSide.color, tokens.color('primary-deep'));
+        expect(focusedBorder.borderSide.width, 2);
+        final unfocusedErrorBorder =
+            fieldTheme.errorBorder! as OutlineInputBorder;
+        expect(unfocusedErrorBorder.borderSide.color, tokens.color('line-danger'));
+        expect(unfocusedErrorBorder.borderSide.width, 1);
+        final focusedErrorThemeBorder =
+            fieldTheme.focusedErrorBorder! as OutlineInputBorder;
+        expect(focusedErrorThemeBorder.borderSide.color, tokens.color('danger'));
+        expect(focusedErrorThemeBorder.borderSide.width, 2);
+        for (final key in <String>['due', 'dueTime', 'repeat']) {
+          final controlKey = switch (key) {
+            'repeat' => 'module-form-choice-$key',
+            'due' => 'module-form-date-$key',
+            _ => 'module-form-time-$key',
+          };
+          final control = tester.widget<Container>(
+            find.byKey(ValueKey<String>(controlKey)),
+          );
+          final controlBorder =
+              (control.decoration! as BoxDecoration).border! as Border;
+          expect(controlBorder.top.color, tokens.color('line-input'));
+          expect(controlBorder.top.width, 1);
+        }
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('保存'));
+        await _settle(tester);
+
+        // The title field is the focused first invalid field and is still in
+        // the built viewport here. Inspect it before scrolling the lazy list to
+        // its trailing error summary, which would evict the field widget.
+        final titleInputFinder = find.byKey(
+          const ValueKey<String>('module-form-input-title'),
+        );
+        final invalidInput = tester.widget<TextField>(titleInputFinder);
+        expect(
+          invalidInput.focusNode!.hasFocus,
+          isTrue,
+          reason: '校验错误将焦点送至标题字段',
+        );
+        final focusedErrorBorder =
+            invalidInput.decoration!.focusedErrorBorder! as OutlineInputBorder;
+        expect(focusedErrorBorder.borderSide.color, tokens.color('danger'));
+        expect(focusedErrorBorder.borderSide.width, 2);
+        final restingErrorBorder =
+            invalidInput.decoration!.enabledBorder! as OutlineInputBorder;
+        expect(
+          restingErrorBorder.borderSide.color,
+          tokens.color('line-danger'),
+        );
+        expect(restingErrorBorder.borderSide.width, 1);
+
+        final scrollable = find
+            .descendant(
+              of: find.byType(ModuleFormPage),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.text('标题必填（1–50 字），不能是空的。'),
+          200,
+          scrollable: scrollable,
+        );
+        await _settle(tester);
+        expect(find.text('标题必填（1–50 字），不能是空的。'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // The next theme iteration updates the same MaterialApp route. Restore
+        // the retained ListView position so its first field is mounted again.
+        await tester.drag(scrollable, const Offset(0, 1200));
+        await tester.pumpAndSettle();
+      }
     });
   });
 

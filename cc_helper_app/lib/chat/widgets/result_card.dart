@@ -9,7 +9,7 @@
 // 【纪律】
 //   · 卡片在流中**占满内容宽**，不用气泡包裹（design-spec §2.3）；
 //   · 状态**不得只靠颜色**表意 → 每处都带文字（胶囊文字 / 原因行）；
-//   · 禁用态换色**不用 opacity**（V10）；深底纯白字写字面量 `#FFFFFF`（V22）；
+//   · 禁用态换色**不用 opacity**（V10）；主色实底上的文字使用 `chart-text`；
 //   · 字段默认显示 ≤3 行 + 「展开全部字段」（CHAT-AC-18）；
 //   · 动作热区 ≥44dp、间距 ≥12dp；**卡片本体不是整卡按钮**（design-spec §4.6）。
 // ============================================================================
@@ -79,12 +79,11 @@ class _ResultCardState extends State<ResultCard> {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         decoration: BoxDecoration(
           color: tokens.color('surface'),
-          // ⚠️ **S01-5**：圆角走令牌（r-xl=22），不再裸数字。
+          // 卡片圆角使用方向 B 卡片令牌 r-xl。
           borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-          border: Border.all(
-            color: tokens.color(failed ? 'line-danger' : 'line'),
-            width: 1,
-          ),
+          border: failed
+              ? Border.all(color: tokens.color('line-danger'), width: 1)
+              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,7 +95,8 @@ class _ResultCardState extends State<ResultCard> {
               Text(
                 card.summary,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFontScale.body.size,
+                  height: AppFontScale.body.lineHeight,
                   fontWeight: FontWeight.w700,
                   color: tokens.color('text'),
                 ),
@@ -114,7 +114,8 @@ class _ResultCardState extends State<ResultCard> {
               Text(
                 card.failureReason!,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontScale.bodySmall.size,
+                  height: AppFontScale.bodySmall.lineHeight,
                   color: tokens.color('danger-deep'),
                 ),
               ),
@@ -123,7 +124,11 @@ class _ResultCardState extends State<ResultCard> {
               const SizedBox(height: 6),
               Text(
                 card.pageHint!,
-                style: TextStyle(fontSize: 12, color: tokens.color('text-sub')),
+                style: TextStyle(
+                  fontSize: AppFontScale.micro.size,
+                  height: AppFontScale.micro.lineHeight,
+                  color: tokens.color('text-sub'),
+                ),
               ),
             ],
             if (card.actions.isNotEmpty) ..._actions(context, tokens),
@@ -133,57 +138,69 @@ class _ResultCardState extends State<ResultCard> {
     );
   }
 
-  /// 卡头行：模块归属标记 + 模块名 + 状态胶囊（+「已修改」mini 标记）。
+  /// 卡头行：模块归属标记、名称与可换行状态胶囊。
   Widget _head(BuildContext context, AppTokenSet tokens, String accent) {
     final card = widget.card;
+    final pills = <Widget>[
+      if (card.edited)
+        _pill(
+          tokens,
+          '已修改',
+          tokens.color('hint'),
+          tokens.color('surface-note'),
+        ),
+      _statusPill(tokens),
+    ];
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         _moduleBadge(tokens, accent),
-        const SizedBox(width: 8),
-        Text(
-          _moduleName(card.module),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: tokens.color('text-2'),
+        const SizedBox(width: AppSpacing.sp2),
+        Expanded(
+          child: Text(
+            _moduleName(card.module),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontScale.action.size,
+              fontWeight: AppFontScale.action.weight,
+              color: tokens.color('text-2'),
+            ),
           ),
         ),
-        const Spacer(),
-        if (card.edited) ...<Widget>[
-          _pill(
-            tokens,
-            '已修改',
-            tokens.color('hint'),
-            tokens.color('surface-note'),
+        const SizedBox(width: AppSpacing.sp2),
+        Flexible(
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            runAlignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: pills,
           ),
-          const SizedBox(width: 6),
-        ],
-        _statusPill(tokens),
+        ),
       ],
     );
   }
 
-  /// 模块图标位（20dp 圆角矩形：accent-bg 底 + accent 描边 + 14dp glyph）。
+  /// 模块身份徽章（24dp；身份色描边与图形）。简报使用无描边品牌徽章。
   Widget _moduleBadge(AppTokenSet tokens, String accent) {
-    // ⚠️ **批 6 / client-notify-b6**：数字档的底色令牌名是 `accent-bg-<n>`，
-    //   而 `planned` 档的既有令牌名是 `accent-planned-bg` → 这里分流取名
-    //   （**不新增令牌**；`lib/tokens/**` 不在本批可写范围）。
-    final bgToken = accent == 'planned'
-        ? 'accent-planned-bg'
-        : 'accent-bg-$accent';
+    final isBriefing = accent == 'brand';
+    final bgToken = isBriefing ? 'tag-bg' : 'accent-bg-$accent';
+    final glyphToken = isBriefing ? 'primary-deep' : 'accent-$accent';
     return Container(
-      width: 20,
-      height: 20,
+      width: 24,
+      height: 24,
       decoration: BoxDecoration(
         color: tokens.color(bgToken),
-        // ⚠️ **S01-5**：卡头 6dp 不在圆角六档内 → 收敛到 r-xs（8）。
         borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-        border: Border.all(color: tokens.color('accent-$accent'), width: 1),
+        border: isBriefing
+            ? null
+            : Border.all(color: tokens.color(glyphToken), width: 1),
       ),
       child: Icon(
         _moduleIcon(widget.card.module),
         size: 14,
-        color: tokens.color('accent-$accent'),
+        color: tokens.color(glyphToken),
       ),
     );
   }
@@ -219,7 +236,12 @@ class _ResultCardState extends State<ResultCard> {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg),
+        style: TextStyle(
+          fontSize: AppFontScale.micro.size,
+          fontWeight: AppFontScale.micro.weight,
+          height: AppFontScale.micro.lineHeight,
+          color: fg,
+        ),
       ),
     );
   }
@@ -270,15 +292,21 @@ class _ResultCardState extends State<ResultCard> {
                 Text(
                   item.label,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: AppFontScale.micro.size,
+                    fontWeight: FontWeight.w500,
+                    height: AppFontScale.micro.lineHeight,
                     color: tokens.color('text-sub'),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   item.value,
-                  style: TextStyle(fontSize: 14, color: tokens.color('text')),
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    fontWeight: AppFontScale.micro.weight,
+                    height: AppFontScale.micro.lineHeight,
+                    color: tokens.color('text'),
+                  ),
                 ),
               ],
             ),
@@ -303,7 +331,11 @@ class _ResultCardState extends State<ResultCard> {
           Expanded(
             child: Text(
               item.label,
-              style: TextStyle(fontSize: 13, color: tokens.color('text-sub')),
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                height: AppFontScale.bodySmall.lineHeight,
+                color: tokens.color('text-sub'),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -312,7 +344,8 @@ class _ResultCardState extends State<ResultCard> {
               item.value,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: AppFontScale.bodySmall.size,
+                height: AppFontScale.bodySmall.lineHeight,
                 color: tokens.color('text'),
                 fontFeatures: item.numeric
                     ? const <FontFeature>[FontFeature.tabularFigures()]
@@ -340,8 +373,9 @@ class _ResultCardState extends State<ResultCard> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontSize: AppFontScale.action.size,
+                fontWeight: AppFontScale.action.weight,
+                height: AppFontScale.action.lineHeight,
                 color: tokens.color('primary-deep'),
               ),
             ),
@@ -373,7 +407,11 @@ class _ResultCardState extends State<ResultCard> {
           padding: const EdgeInsets.only(top: 2, bottom: 2),
           child: Text(
             item.text,
-            style: TextStyle(fontSize: 13, color: tokens.color('hint')),
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: AppFontScale.micro.lineHeight,
+              color: tokens.color('hint'),
+            ),
           ),
         ),
     ];
@@ -433,7 +471,8 @@ class _ResultCardState extends State<ResultCard> {
                         child: Text(
                           row.title,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: AppFontScale.body.size,
+                            height: AppFontScale.body.lineHeight,
                             color: tokens.color('text'),
                           ),
                         ),
@@ -448,7 +487,8 @@ class _ResultCardState extends State<ResultCard> {
                     Text(
                       row.desc!,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontScale.bodySmall.size,
+                        height: AppFontScale.bodySmall.lineHeight,
                         color: tokens.color('text-sub'),
                       ),
                     ),
@@ -459,7 +499,11 @@ class _ResultCardState extends State<ResultCard> {
               const SizedBox(width: 8),
               Text(
                 row.value!,
-                style: TextStyle(fontSize: 14, color: tokens.color('text')),
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  height: AppFontScale.bodySmall.lineHeight,
+                  color: tokens.color('text'),
+                ),
               ),
             ],
           ],
@@ -479,7 +523,12 @@ class _ResultCardState extends State<ResultCard> {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, color: tokens.color('label-fg')),
+        style: TextStyle(
+          fontSize: AppFontScale.micro.size,
+          fontWeight: AppFontScale.micro.weight,
+          height: AppFontScale.micro.lineHeight,
+          color: tokens.color('label-fg'),
+        ),
       ),
     );
   }
@@ -493,7 +542,8 @@ class _ResultCardState extends State<ResultCard> {
       Text(
         confirm.question,
         style: TextStyle(
-          fontSize: 15,
+          fontSize: AppFontScale.body.size,
+          height: AppFontScale.body.lineHeight,
           fontWeight: FontWeight.w700,
           color: tokens.color('text'),
         ),
@@ -501,12 +551,20 @@ class _ResultCardState extends State<ResultCard> {
       const SizedBox(height: 6),
       Text(
         confirm.scope,
-        style: TextStyle(fontSize: 13, color: tokens.color('text-sub')),
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          height: AppFontScale.bodySmall.lineHeight,
+          color: tokens.color('text-sub'),
+        ),
       ),
       const SizedBox(height: 4),
       Text(
         confirm.irreversible,
-        style: TextStyle(fontSize: 13, color: tokens.color('danger')),
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          height: AppFontScale.bodySmall.lineHeight,
+          color: tokens.color('danger'),
+        ),
       ),
     ];
   }
@@ -546,7 +604,14 @@ class _ResultCardState extends State<ResultCard> {
       ),
       if (hasDisabled && hint != null) ...<Widget>[
         const SizedBox(height: 4),
-        Text(hint, style: TextStyle(fontSize: 13, color: tokens.color('hint'))),
+        Text(
+          hint,
+          style: TextStyle(
+            fontSize: AppFontScale.micro.size,
+            height: AppFontScale.micro.lineHeight,
+            color: tokens.color('hint'),
+          ),
+        ),
       ],
     ];
   }
@@ -582,8 +647,9 @@ class _ResultCardState extends State<ResultCard> {
             action.label,
             maxLines: 1,
             style: TextStyle(
-              fontSize: isDangerPrimary ? 14 : 13,
-              fontWeight: FontWeight.w600,
+              fontSize: AppFontScale.action.size,
+              fontWeight: AppFontScale.action.weight,
+              height: AppFontScale.action.lineHeight,
               color: color,
             ),
           ),
@@ -591,22 +657,21 @@ class _ResultCardState extends State<ResultCard> {
       ),
     );
     if (isDangerPrimary) {
-      // 危险按钮规格：50dp 高、999 圆角、1dp danger 描边、surface 底；
-      // minWidth 96 只约束**热区下限**，不把钮撑满整行（D00a）。
+      // 危险动作规格：danger-bg 色调底、120×50dp 最小点击尺寸与 pill 圆角；
+      // 最小尺寸只提供可点热区下限，不把按钮撑满整行（D00a）。
       return InkWell(
         key: Key('card-action-${action.id}'),
         onTap: disabled ? null : () => widget.onAction?.call(action),
         // ⚠️ **S01-5**：圆角走令牌（r-pill=999）。
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 50, minWidth: 96),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          constraints: const BoxConstraints(minHeight: 50, minWidth: 120),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp5),
           decoration: BoxDecoration(
             color: disabled
                 ? tokens.color('surface-sunken')
-                : tokens.color('surface'),
+                : tokens.color('danger-bg'),
             borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-            border: Border.all(color: tokens.color('line-danger'), width: 1),
           ),
           child: child,
         ),
@@ -628,8 +693,7 @@ class _ResultCardState extends State<ResultCard> {
     );
   }
 
-  /// 模块 → 强调色序号（design-spec §2.3：物品=1 / 小工具=2 / 体重=3 /
-  /// 记账=4 / 待办=5；§1.5 批 9 增量：笔记=6 / 习惯=7）。
+  /// 模块 → 身份色序号；今日简报使用品牌徽章。
   String _accentOf(CardModule module) {
     switch (module) {
       case CardModule.expiry:
@@ -649,10 +713,9 @@ class _ResultCardState extends State<ResultCard> {
         return '6';
       case CardModule.habits:
         return '7';
-      // ⚠️ 批 6 / client-notify-b6：今日简报卡 → 复用**既有** `accent-planned`
-      //   令牌（**不新增色值**；`lib/tokens/**` 不在本批可写范围）。
+      // 今日简报卡使用品牌徽章，不使用预留的 accent-planned 身份色。
       case CardModule.briefing:
-        return 'planned';
+        return 'brand';
     }
   }
 

@@ -34,6 +34,88 @@ const List<TrendPoint> _sixMonths = <TrendPoint>[
 ];
 
 void main() {
+  testWidgets('趋势图浅深主题与 320dp / 2× 大字下保留文字等价物', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(tokens),
+          home: Scaffold(
+            body: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 800),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: TrendLineChart(points: _sixMonths, tokens: tokens),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('trend-chart-months')),
+          matching: find.text('26-04'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(CustomPaint), findsWidgets);
+      expect(tester.takeException(), isNull, reason: '窄屏大字趋势图不溢出');
+
+      expect(find.byKey(const Key('trend-chart-expand')), findsOneWidget);
+      final semantics = tester.widget<Semantics>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              (widget.properties.label ?? '').contains('26-05 ¥1,200.00') &&
+              (widget.properties.label ?? '').contains('26-06 无支出'),
+        ),
+      );
+      expect(semantics.properties.label, contains('26-09 ¥2,100.00'));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('同一趋势图在浅深主题切换时按令牌重绘', (tester) async {
+    const chartKey = Key('theme-switch-trend-chart');
+    Widget buildChart(AppTokenSet tokens) => MaterialApp(
+      theme: buildTheme(tokens),
+      home: Scaffold(
+        body: TrendLineChart(key: chartKey, points: _sixMonths, tokens: tokens),
+      ),
+    );
+    final chartPaint = find.descendant(
+      of: find.byKey(chartKey),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter != null,
+      ),
+    );
+    CustomPainter chartPainter() =>
+        tester.widget<CustomPaint>(chartPaint).painter!;
+
+    await tester.pumpWidget(buildChart(AppTokens.light));
+    final lightPainter = chartPainter();
+    await tester.pumpWidget(buildChart(AppTokens.dark));
+    await tester.pumpAndSettle();
+    expect(chartPainter().shouldRepaint(lightPainter), isTrue);
+
+    // 与原始浅色 painter 比较，仅网格色变化，不靠折线 / 文字颜色触发。
+    final gridOnlyTokens = AppTokenSet('grid-only', <String, String>{
+      ...AppTokens.light.values,
+      'track-bg': AppTokens.dark.raw('track-bg'),
+    });
+    await tester.pumpWidget(buildChart(gridOnlyTokens));
+    await tester.pumpAndSettle();
+    expect(
+      chartPainter().shouldRepaint(lightPainter),
+      isTrue,
+      reason: '只改变 track-bg 也应重绘',
+    );
+  });
+
   testWidgets('折线图：月份在下方、升序 6 位、含跨年能力', (tester) async {
     await tester.pumpWidget(
       _themed(

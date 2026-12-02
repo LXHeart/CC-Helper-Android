@@ -77,6 +77,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
     final lineColor = tokens.color('accent-4');
     final textMain = tokens.color('text');
     final textSub = tokens.color('text-sub');
+    final gridColor = tokens.color('track-bg');
 
     return Semantics(
       label: '趋势折线图，${_semanticsSummary(points)}',
@@ -92,11 +93,13 @@ class _TrendLineChartState extends State<TrendLineChart> {
                 lineColor: lineColor,
                 labelColor: textMain,
                 zeroColor: textSub,
+                gridColor: gridColor,
               ),
             ),
           ),
           const SizedBox(height: 4),
           Row(
+            key: const Key('trend-chart-months'),
             children: <Widget>[
               for (final point in points)
                 Expanded(
@@ -104,7 +107,11 @@ class _TrendLineChartState extends State<TrendLineChart> {
                     trendMonthLabel(point.month),
                     textAlign: TextAlign.center,
                     maxLines: 1,
-                    style: TextStyle(fontSize: 11, color: textSub),
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      height: AppFontScale.micro.lineHeight,
+                      color: textSub,
+                    ),
                   ),
                 ),
             ],
@@ -114,7 +121,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
           InkWell(
             key: const Key('trend-chart-expand'),
             onTap: () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.all(tokens.radius('r-xs')),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Row(
@@ -123,8 +130,9 @@ class _TrendLineChartState extends State<TrendLineChart> {
                   Text(
                     _expanded ? '收起逐月金额' : '逐月金额',
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontSize: AppFontScale.action.size,
+                      fontWeight: AppFontScale.action.weight,
+                      height: AppFontScale.action.lineHeight,
                       color: tokens.color('primary-deep'),
                     ),
                   ),
@@ -152,14 +160,19 @@ class _TrendLineChartState extends State<TrendLineChart> {
                           Expanded(
                             child: Text(
                               trendMonthLabel(point.month),
-                              style: TextStyle(fontSize: 13, color: textSub),
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                height: AppFontScale.bodySmall.lineHeight,
+                                color: textSub,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Text(
                             trendFullAmount(point.amountFen),
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppFontScale.bodySmall.size,
+                              height: AppFontScale.bodySmall.lineHeight,
                               color: textMain,
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),
@@ -195,12 +208,14 @@ class _TrendPainter extends CustomPainter {
     required this.lineColor,
     required this.labelColor,
     required this.zeroColor,
+    required this.gridColor,
   });
 
   final List<TrendPoint> points;
   final Color lineColor;
   final Color labelColor;
   final Color zeroColor;
+  final Color gridColor;
 
   static const double _topPad = 22; // 点上金额标签的净空
   static const double _bottomPad = 4; // 基线净空
@@ -227,7 +242,7 @@ class _TrendPainter extends CustomPainter {
     });
 
     final gridPaint = Paint()
-      ..color = zeroColor.withValues(alpha: 0.35)
+      ..color = gridColor
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
 
@@ -303,7 +318,12 @@ class _TrendPainter extends CustomPainter {
   }) {
     painter.text = TextSpan(
       text: text,
-      style: TextStyle(fontSize: 10, color: color),
+      style: TextStyle(
+        fontSize: AppFontScale.micro.size,
+        fontWeight: AppFontScale.micro.weight,
+        height: AppFontScale.micro.lineHeight,
+        color: color,
+      ),
     );
     painter.layout();
     final x = (anchor.dx - painter.width / 2).clamp(
@@ -319,5 +339,6 @@ class _TrendPainter extends CustomPainter {
       oldDelegate.points != points ||
       oldDelegate.lineColor != lineColor ||
       oldDelegate.labelColor != labelColor ||
-      oldDelegate.zeroColor != zeroColor;
+      oldDelegate.zeroColor != zeroColor ||
+      oldDelegate.gridColor != gridColor;
 }

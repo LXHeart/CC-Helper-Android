@@ -47,46 +47,50 @@ class DegradationBanner extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final spec = _specFor(availability);
     if (spec == null) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 44),
-      decoration: BoxDecoration(
-        color: tokens.color('surface-note'),
-        border: Border.all(color: tokens.color('line-mark-warn'), width: 1),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.info_outline, size: 16, color: tokens.color('hint')),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              spec.message,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color('hint'),
-              ),
-            ),
-          ),
-          if (spec.actionLabel != null &&
-              (availability == AgentAvailability.noKey || retryAvailable))
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 44),
+        decoration: BoxDecoration(
+          color: tokens.color('surface-note'),
+          borderRadius: BorderRadius.all(tokens.radius('r-md')),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.info_outline, size: 16, color: tokens.color('hint')),
+            const SizedBox(width: 8),
+            Expanded(
               child: Text(
-                spec.actionLabel!,
+                spec.message,
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.color('primary-deep'),
+                  height: AppFontScale.bodySmall.lineHeight,
+                  color: tokens.color('hint'),
                 ),
               ),
             ),
-        ],
+            if (spec.actionLabel != null &&
+                (availability == AgentAvailability.noKey || retryAvailable))
+              TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  foregroundColor: tokens.color('primary-deep'),
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: Text(
+                  spec.actionLabel!,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.color('primary-deep'),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

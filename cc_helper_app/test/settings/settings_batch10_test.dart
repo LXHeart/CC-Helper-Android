@@ -9,7 +9,7 @@
 //   · **B07-4 / S05-8** 清空全部确认框写明「设置与偏好」保留（AD-014）；
 //   · **S04-6** 导出说明补「不含对话历史」（行描述 + 通道 sheet）；
 //   · **C09-1** 读取失败态可达（存储降级 → 「设置读取失败」+ 重试）；
-//   · **S01-1** 强确认对话框按 §2.5 排版（标题 17/700、正文 13、不可逆行 --danger）。
+//   · **S01-1** 强确认对话框按 B 排版（标题 h3 字号 / 700、正文 bodySmall、不可逆行 --danger）。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -330,7 +330,7 @@ void main() {
 
   // =========================================================================
   group('S01-1 · 强确认按 §2.5 排版', () {
-    testWidgets('标题 17/700；正文 13；「不可撤销」行 --danger', (tester) async {
+    testWidgets('标题 h3/700；范围 bodySmall；「不可撤销」行 --danger', (tester) async {
       _bigViewport(tester);
       late bool confirmed;
       await tester.pumpWidget(
@@ -357,20 +357,19 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      // 标题 17 / 700。
+      // 对话框标题采用 h3 字号与 700 标题字重。
       final titleWidget = tester.widget<Text>(find.text('要清空记账吗？'));
       final titleStyle = titleWidget.style!;
-      expect(titleStyle.fontSize, 17);
+      expect(titleStyle.fontSize, AppFontScale.h3.size);
       expect(titleStyle.fontWeight, FontWeight.w700);
 
       final tokens = AppTokens.of(
         Theme.of(tester.element(find.text('要清空记账吗？'))).brightness,
       );
 
-      // 正文 13；普通范围行 --text-sub。
+      // 范围正文 bodySmall；普通范围行 `text-sub`。
       final normal = tester.widget<Text>(find.text('会被清掉：全部记账记录。'));
       expect(normal.style!.fontSize, AppFontScale.bodySmall.size);
-      expect(normal.style!.fontSize, 14);
       expect(normal.style!.color, tokens.color('text-sub'));
 
       // 不可逆行 --danger（默认按关键字识别，调用方无需改）。
@@ -382,9 +381,20 @@ void main() {
       );
       expect(irreversible.style!.fontWeight, FontWeight.w600);
 
-      // 危险钮仍在（描边 + 最小高 50），取消热区 ≥44。
+      // 危险钮保持 OutlinedButton 类型与 B 色调填充，最小高 50；取消热区 ≥44。
       final dangerButton = find.widgetWithText(OutlinedButton, '清空记账');
       expect(dangerButton, findsOneWidget);
+      final dangerStyle = tester.widget<OutlinedButton>(dangerButton).style!;
+      expect(
+        dangerStyle.backgroundColor?.resolve(const <WidgetState>{}),
+        tokens.color('danger-bg'),
+        reason: '方向 B 危险钮使用 danger-bg 色调填充',
+      );
+      expect(
+        dangerStyle.side?.resolve(const <WidgetState>{}),
+        BorderSide.none,
+        reason: '危险钮无描边，同时保留 OutlinedButton 类型',
+      );
       expect(tester.getSize(dangerButton).height, greaterThanOrEqualTo(50));
       expect(
         tester.getSize(find.widgetWithText(TextButton, '取消')).height,

@@ -361,36 +361,34 @@ class _ChatPageState extends ConsumerState<ChatPage>
         preferredSize: const Size.fromHeight(1),
         child: Container(height: 1, color: tokens.color('line')),
       ),
-      title: Text(
-        'CC Helper',
-        style: TextStyle(
-          fontSize: AppFontScale.h2.size,
-          fontWeight: FontWeight.w700,
-          color: tokens.color('text'),
-          fontFamily: 'serif',
-          fontFamilyFallback: AppFontScale.serifStack,
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'CC Helper',
+          style: TextStyle(
+            fontSize: AppFontScale.h2.size,
+            fontWeight: FontWeight.w700,
+            color: tokens.color('text'),
+            fontFamily: 'serif',
+            fontFamilyFallback: AppFontScale.serifStack,
+          ),
         ),
       ),
       actions: <Widget>[
         IconButton(
           tooltip: '数据中心',
-          icon: Icon(
-            Icons.storage_outlined,
-            color: tokens.color('primary-deep'),
-          ),
+          icon: Icon(Icons.storage_outlined, color: tokens.color('text-2')),
           onPressed: () => _open(context, '/data-center'),
         ),
         IconButton(
           tooltip: '设置',
-          icon: Icon(
-            Icons.settings_outlined,
-            color: tokens.color('primary-deep'),
-          ),
+          icon: Icon(Icons.settings_outlined, color: tokens.color('text-2')),
           onPressed: () => _open(context, '/settings'),
         ),
         PopupMenuButton<String>(
           tooltip: '更多',
-          icon: Icon(Icons.more_vert, color: tokens.color('primary-deep')),
+          icon: Icon(Icons.more_vert, color: tokens.color('text-2')),
           onSelected: (String value) {
             if (value == _menuClearHistory) {
               unawaited(_clearChatHistory());
@@ -543,7 +541,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
     final body = key == null ? child : KeyedSubtree(key: key, child: child);
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.all(tokens.radius('r-md')),
         border: Border.all(color: tokens.color('primary-deep'), width: 1.5),
         color: tokens.color('surface-note'),
       ),

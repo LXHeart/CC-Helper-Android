@@ -119,9 +119,8 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       margin: const EdgeInsets.only(top: AppSpacing.sp3),
       padding: const EdgeInsets.all(AppSpacing.sp3),
       decoration: BoxDecoration(
-        color: tokens.color('surface'),
-        borderRadius: BorderRadius.all(tokens.radius('r-md')),
-        border: Border.all(color: tokens.color('line-2')),
+        color: tokens.color('surface-2'),
+        borderRadius: BorderRadius.all(tokens.radius('r-lg')),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,17 +252,16 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       cells.add(
         Expanded(
           child: Container(
+            key: ValueKey<String>('habit-calendar-day-$dateKey'),
             height: 40,
             margin: const EdgeInsets.all(1),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: checked ? tokens.color('ok-bg') : tokens.color('bg'),
+              color: checked ? tokens.color('ok-bg') : null,
               borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-              border: Border.all(
-                color: isToday
-                    ? tokens.color('primary-deep')
-                    : tokens.color('line-2'),
-              ),
+              border: isToday
+                  ? Border.all(color: tokens.color('primary-deep'), width: 2)
+                  : null,
             ),
             child: checked
                 ? Icon(Icons.check, size: 16, color: tokens.color('ok'))

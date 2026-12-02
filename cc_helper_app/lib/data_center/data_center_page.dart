@@ -60,7 +60,7 @@ class DataCenterPage extends ConsumerWidget {
     );
   }
 
-  /// 四模块入口列表。
+  /// 六模块入口列表。
   Widget _buildEntries(
     BuildContext context,
     AppTokenSet tokens,
@@ -74,14 +74,14 @@ class DataCenterPage extends ConsumerWidget {
           Container(
             height: 1,
             margin: const EdgeInsets.only(left: AppSpacing.sp4),
-            color: tokens.color('line-2'),
+            color: tokens.color('line'),
           ),
         ],
       ],
     );
   }
 
-  /// 单个模块入口行（min-height 72dp、整行单一按钮）。
+  /// 单个模块入口行（min-height 76dp、整行单一按钮）。
   Widget _buildEntry(
     BuildContext context,
     AppTokenSet tokens,
@@ -95,7 +95,8 @@ class DataCenterPage extends ConsumerWidget {
         ),
       ),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 72),
+        key: Key('dc-entry-row-${module.name}'),
+        constraints: const BoxConstraints(minHeight: 76),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sp4,
           vertical: AppSpacing.sp3,
@@ -103,16 +104,20 @@ class DataCenterPage extends ConsumerWidget {
         child: Row(
           children: <Widget>[
             Container(
-              width: 40,
-              height: 40,
+              key: Key('dc-entry-icon-${module.name}'),
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 color: tokens.color(module.accentBgToken),
                 borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-                border: Border.all(color: tokens.color(module.accentToken)),
+                border: Border.all(
+                  color: tokens.color(module.accentToken),
+                  width: 1,
+                ),
               ),
               child: Icon(
                 module.icon,
-                size: 20,
+                size: 22,
                 color: tokens.color(module.accentToken),
               ),
             ),
@@ -125,16 +130,16 @@ class DataCenterPage extends ConsumerWidget {
                   Text(
                     module.title,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppFontScale.body.size,
+                      fontWeight: FontWeight.w600,
                       color: tokens.color('text'),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.sp1),
                   Text(
                     module.subtitle,
                     style: TextStyle(
-                      fontSize: AppFontScale.micro.size,
+                      fontSize: AppFontScale.bodySmall.size,
                       color: tokens.color('text-sub'),
                     ),
                   ),
@@ -145,7 +150,7 @@ class DataCenterPage extends ConsumerWidget {
               Text(
                 '读取失败',
                 style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
+                  fontSize: AppFontScale.bodySmall.size,
                   color: tokens.color('danger'),
                 ),
               )
@@ -160,7 +165,7 @@ class DataCenterPage extends ConsumerWidget {
             const SizedBox(width: 2),
             Icon(
               Icons.chevron_right,
-              size: 16,
+              size: 18,
               color: tokens.color('text-sub'),
             ),
           ],

@@ -28,11 +28,11 @@ class ProcessingIndicator extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(left: 36, bottom: 12),
         child: Container(
-          height: 20,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          constraints: const BoxConstraints(minHeight: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
           decoration: BoxDecoration(
             color: tokens.color('surface'),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.all(tokens.radius('r-pill')),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -52,7 +52,8 @@ class ProcessingIndicator extends StatelessWidget {
               Text(
                 '正在处理…',
                 style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
+                  fontSize: AppFontScale.bodySmall.size,
+                  height: AppFontScale.bodySmall.lineHeight,
                   color: tokens.color('text-sub'),
                 ),
               ),

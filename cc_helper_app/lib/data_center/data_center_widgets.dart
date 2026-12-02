@@ -33,66 +33,138 @@ class DataCenterRowTile extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final tag = row.tag;
     final value = row.value;
+    final valueColor = switch (value) {
+      '已过期' => tokens.color('danger'),
+      '即将到期' => tokens.color('warn'),
+      _ => row.danger ? tokens.color('danger') : tokens.color('text-2'),
+    };
+    final isDateValue =
+        value != null && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value);
+    final compactTrailing =
+        value != null && MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final hasExpiryStatus = switch (value) {
+      '已过期' || '即将到期' || '时间充足' || '已处理' || '先别提醒' || '日期无效' => true,
+      _ => false,
+    };
     return InkWell(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
+        key: Key('dc-row-container-${row.id}'),
+        constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sp4,
           vertical: AppSpacing.sp3,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          row.title,
-                          style: TextStyle(
-                            fontSize: AppFontScale.body.size,
-                            color: tokens.color('text'),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sp2,
+                        runSpacing: AppSpacing.sp1,
+                        children: <Widget>[
+                          Text(
+                            row.title,
+                            style: TextStyle(
+                              fontSize: AppFontScale.body.size,
+                              fontWeight: FontWeight.w500,
+                              height: AppFontScale.body.lineHeight,
+                              color: tokens.color('text'),
+                            ),
                           ),
+                          if (tag != null) _Tag(text: tag),
+                        ],
+                      ),
+                      SizedBox(height: compactTrailing ? AppSpacing.sp1 : 2),
+                      Text(
+                        row.subtitle,
+                        style: TextStyle(
+                          fontSize: AppFontScale.bodySmall.size,
+                          color: tokens.color('text-sub'),
                         ),
                       ),
-                      if (tag != null) ...<Widget>[
-                        const SizedBox(width: AppSpacing.sp2),
-                        _Tag(text: tag),
-                      ],
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    row.subtitle,
-                    style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('text-sub'),
+                ),
+                if (value != null && !compactTrailing) ...<Widget>[
+                  const SizedBox(width: AppSpacing.sp3),
+                  if (hasExpiryStatus)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: valueColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  if (hasExpiryStatus) const SizedBox(width: AppSpacing.sp1),
+                  Flexible(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: AppFontScale.bodySmall.size,
+                        color: valueColor,
+                        fontFeatures: isDateValue
+                            ? const <FontFeature>[FontFeature.tabularFigures()]
+                            : null,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sp1),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: tokens.color('text-sub'),
+                  ),
                 ],
-              ),
+              ],
             ),
-            if (value != null) ...<Widget>[
-              const SizedBox(width: AppSpacing.sp3),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  color: row.danger
-                      ? tokens.color('danger')
-                      : tokens.color('text-2'),
-                ),
-              ),
-              const SizedBox(width: 2),
-              Icon(
-                Icons.chevron_right,
-                size: 16,
-                color: tokens.color('text-sub'),
+            if (value != null && compactTrailing) ...<Widget>[
+              const SizedBox(height: AppSpacing.sp1),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: <Widget>[
+                  if (hasExpiryStatus)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: valueColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  if (hasExpiryStatus) const SizedBox(width: AppSpacing.sp1),
+                  Flexible(
+                    child: Text(
+                      value,
+                      key: const Key('dc-row-value'),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: AppFontScale.bodySmall.size,
+                        color: valueColor,
+                        fontFeatures: isDateValue
+                            ? const <FontFeature>[FontFeature.tabularFigures()]
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sp1),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: tokens.color('text-sub'),
+                  ),
+                ],
               ),
             ],
           ],
@@ -128,7 +200,7 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// 分组标题（体重按日期倒序分组；13dp `--text-sub`）。
+/// 分组标题（体重按日期倒序分组；12/600 `text-sub`）。
 class DataCenterGroupLabel extends StatelessWidget {
   /// 构造分组标题。
   const DataCenterGroupLabel({super.key, required this.text});
@@ -142,14 +214,15 @@ class DataCenterGroupLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
-        AppSpacing.sp3,
+        AppSpacing.sp4,
         AppSpacing.sp4,
         AppSpacing.sp1,
       ),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: AppFontScale.bodySmall.size,
+          fontSize: AppFontScale.micro.size,
+          fontWeight: FontWeight.w600,
           color: tokens.color('text-sub'),
         ),
       ),
@@ -157,7 +230,7 @@ class DataCenterGroupLabel extends StatelessWidget {
   }
 }
 
-/// 空态（**不给「新增」按钮**；只读页给「回对话」文本钮）。
+/// 空态（动作入口由调用方按列表 / 只读页契约提供）。
 class DataCenterEmptyState extends StatelessWidget {
   /// 构造空态。
   const DataCenterEmptyState({
@@ -168,10 +241,10 @@ class DataCenterEmptyState extends StatelessWidget {
     this.onAction,
   });
 
-  /// 主文案（15dp/600）。
+  /// 主文案（16/600 `text`）。
   final String title;
 
-  /// 副文案（13dp）。
+  /// 副文案（14 `text-sub`）。
   final String subtitle;
 
   /// 动作文案（可空）。
@@ -185,19 +258,20 @@ class DataCenterEmptyState extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sp6,
+        horizontal: AppSpacing.sp4,
         vertical: AppSpacing.sp8,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Container(
-            width: 64,
-            height: 64,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
               color: tokens.color('tag-bg'),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.all(tokens.radius('r-lg')),
             ),
+            key: const Key('dc-empty-icon'),
             child: Icon(
               Icons.inbox_outlined,
               size: 28,
@@ -211,7 +285,7 @@ class DataCenterEmptyState extends StatelessWidget {
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               fontWeight: FontWeight.w600,
-              color: tokens.color('text-2'),
+              color: tokens.color('text'),
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
@@ -225,9 +299,11 @@ class DataCenterEmptyState extends StatelessWidget {
           ),
           if (actionLabel != null && onAction != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sp3),
-            TextButton(
+            FilledButton.tonal(
+              key: const Key('dc-empty-action'),
               onPressed: onAction,
-              style: TextButton.styleFrom(
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.color('tag-bg'),
                 foregroundColor: tokens.color('primary-deep'),
                 minimumSize: const Size(44, 44),
               ),
@@ -256,19 +332,20 @@ class DataCenterErrorState extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sp6,
+        horizontal: AppSpacing.sp4,
         vertical: AppSpacing.sp8,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Container(
-            width: 64,
-            height: 64,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
               color: tokens.color('danger-bg'),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.all(tokens.radius('r-lg')),
             ),
+            key: const Key('dc-error-icon'),
             child: Icon(
               Icons.error_outline,
               size: 28,
@@ -280,7 +357,7 @@ class DataCenterErrorState extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: AppFontScale.body.size,
+              fontSize: AppFontScale.bodySmall.size,
               fontWeight: FontWeight.w600,
               color: tokens.color('danger-deep'),
             ),
@@ -296,9 +373,11 @@ class DataCenterErrorState extends StatelessWidget {
           ),
           if (onRetry != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sp3),
-            TextButton(
+            FilledButton.tonal(
+              key: const Key('dc-retry'),
               onPressed: onRetry,
-              style: TextButton.styleFrom(
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.color('tag-bg'),
                 foregroundColor: tokens.color('primary-deep'),
                 minimumSize: const Size(44, 44),
               ),
@@ -359,7 +438,7 @@ class DataCenterSkeleton extends StatelessWidget {
   }
 }
 
-/// 筛选 chip（**视觉高 35dp、热区 ≥44dp、圆角 12dp、选中 plum 底白字 600**）。
+/// 筛选 chip（**视觉最小高 32dp、热区 ≥44dp、胶囊形**）。
 class DataCenterChip extends StatelessWidget {
   /// 构造 chip。
   const DataCenterChip({
@@ -381,37 +460,58 @@ class DataCenterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    return InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
       onTap: onTap,
-      borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sp3,
-          vertical: AppSpacing.sp2,
-        ),
+      child: InkWell(
+        excludeFromSemantics: true,
+        onTap: onTap,
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
         child: Container(
-          height: 35,
+          constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
-          decoration: BoxDecoration(
-            color: selected ? tokens.color('primary') : tokens.color('surface'),
-            borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-            border: Border.all(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sp3,
+            vertical: AppSpacing.sp1,
+          ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 32),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
+            decoration: BoxDecoration(
               color: selected
                   ? tokens.color('primary')
-                  : tokens.color('line-2'),
+                  : tokens.color('surface'),
+              borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+              border: selected
+                  ? null
+                  : Border.all(color: tokens.color('line-input')),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected
-                  ? tokens.color('chart-text')
-                  : tokens.color('text-2'),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (selected) ...<Widget>[
+                  Icon(
+                    Icons.check,
+                    key: const Key('dc-chip-checkmark'),
+                    size: 16,
+                    color: tokens.color('chart-text'),
+                  ),
+                  const SizedBox(width: AppSpacing.sp1),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected
+                        ? tokens.color('chart-text')
+                        : tokens.color('text-2'),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -420,7 +520,7 @@ class DataCenterChip extends StatelessWidget {
   }
 }
 
-/// 详情字段行（label 13dp `--text-sub` / value 15dp `--text`）。
+/// 详情字段行（标签次文字 + 正文值；窄屏 / 大字号自然纵向堆叠）。
 class DataCenterFieldTile extends StatelessWidget {
   /// 构造字段行。
   const DataCenterFieldTile({super.key, required this.field});
@@ -431,42 +531,62 @@ class DataCenterFieldTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 96,
-            child: Text(
-              field.label,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color('text-sub'),
-              ),
-            ),
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final stacked = scale >= 1.5 || constraints.maxWidth < 400;
+        final label = Text(
+          field.label,
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            height: AppFontScale.bodySmall.lineHeight,
+            color: tokens.color('text-sub'),
           ),
-          const SizedBox(width: AppSpacing.sp3),
-          Expanded(
-            child: Text(
-              field.value,
-              style: TextStyle(
-                fontSize: AppFontScale.body.size,
-                height: AppFontScale.body.lineHeight,
-                color: tokens.color('text'),
-                fontFeatures: field.numeric
-                    ? const <FontFeature>[FontFeature.tabularFigures()]
-                    : null,
-              ),
-            ),
+        );
+        final value = Text(
+          field.value,
+          style: TextStyle(
+            fontSize: AppFontScale.body.size,
+            height: AppFontScale.body.lineHeight,
+            color: tokens.color('text'),
+            fontFeatures: field.numeric
+                ? const <FontFeature>[FontFeature.tabularFigures()]
+                : null,
           ),
-        ],
-      ),
+        );
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
+          child: stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    label,
+                    const SizedBox(height: AppSpacing.sp1),
+                    value,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * 0.42 < 96 * scale
+                            ? constraints.maxWidth * 0.42
+                            : 96 * scale,
+                      ),
+                      child: label,
+                    ),
+                    const SizedBox(width: AppSpacing.sp3),
+                    Expanded(child: value),
+                  ],
+                ),
+        );
+      },
     );
   }
 }
 
-/// 顶栏（**返回 + 标题 + 可选动作**；标题用衬线 20dp/700）。
+/// 顶栏（**返回 + 标题 + 可选动作**；标题使用主题 `h1`）。
 class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 构造顶栏。
   const DataCenterAppBar({super.key, required this.title, this.actions});
@@ -482,19 +602,13 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final theme = Theme.of(context);
+    final tokens = AppTokens.of(theme.brightness);
     return AppBar(
       actions: actions,
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: AppFontScale.h2.size,
-          fontWeight: AppFontScale.h2.weight,
-          fontFamily: 'serif',
-          fontFamilyFallback: AppFontScale.serifStack,
-          color: tokens.color('text'),
-        ),
-      ),
+      key: const Key('dc-app-bar'),
+      title: Text(title, style: theme.appBarTheme.titleTextStyle),
+      shape: Border(bottom: BorderSide(color: tokens.color('line'))),
     );
   }
 }

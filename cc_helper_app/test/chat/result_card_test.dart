@@ -217,6 +217,17 @@ void main() {
     expect(find.text('此操作不可撤销。'), findsOneWidget);
     expect(find.text('确认执行'), findsOneWidget);
     expect(find.text('取消'), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(const Key('card-action-confirm_accept'))).width,
+      greaterThanOrEqualTo(120),
+      reason: '破坏性确认主动作满足最小 120×50dp 点击尺寸',
+    );
+    expect(
+      tester
+          .getRect(find.byKey(const Key('card-action-confirm_accept')))
+          .height,
+      greaterThanOrEqualTo(50),
+    );
 
     await tester.tap(find.byKey(const Key('card-action-confirm_accept')));
     await tester.pumpAndSettle();
@@ -451,6 +462,143 @@ void main() {
       AppTokens.light.radius('r-sm').x,
       reason: '12dp 圆角走 r-sm 令牌（S01-5）',
     );
+  });
+
+  testWidgets('B 方向卡片层级与 320dp / 2× 大字布局（浅深主题）', (tester) async {
+    tester.view.physicalSize = const Size(320, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(tokens),
+          home: const Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(
+                size: Size(320, 1000),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: Center(
+                child: SizedBox(
+                  width: 320,
+                  child: ResultCard(
+                    card: CardPayload(
+                      kind: CardKind.result,
+                      module: CardModule.ledger,
+                      summary: '已记一笔支出 · ¥35.00',
+                      statusLabel: '需要用户确认',
+                      status: ToolStatus.confirmPending,
+                      edited: true,
+                      fields: <CardField>[
+                        CardField(label: '分类', value: '外出用餐'),
+                        CardField(label: '金额', value: '¥35.00', numeric: true),
+                      ],
+                      actions: <CardAction>[
+                        CardAction(id: 'view', label: '查看完整记录'),
+                        CardAction(id: 'edit', label: '修改这条记录'),
+                        CardAction(
+                          id: 'delete',
+                          label: '删除这条记录',
+                          destructive: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cardContainer = tester.widget<Container>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.padding ==
+                  const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        ),
+      );
+      final cardDecoration = cardContainer.decoration! as BoxDecoration;
+      expect(cardDecoration.color, tokens.color('surface'));
+      expect(
+        (cardDecoration.borderRadius! as BorderRadius).topLeft,
+        tokens.radius('r-xl'),
+      );
+      expect(cardDecoration.border, isNull, reason: '普通卡无外框');
+      final badgeFinder = find.descendant(
+        of: find.byType(ResultCard),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.child is Icon &&
+              (widget.child! as Icon).size == 14 &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).border != null &&
+              (widget.decoration! as BoxDecoration).color ==
+                  tokens.color('accent-bg-4'),
+        ),
+      );
+      expect(badgeFinder, findsOneWidget, reason: '模块身份徽章包含 14dp 图标与身份色描边');
+      final badgeRect = tester.getRect(badgeFinder);
+      expect(badgeRect.width, 24);
+      expect(badgeRect.height, 24);
+      final badgeDecoration =
+          tester.widget<Container>(badgeFinder).decoration! as BoxDecoration;
+      expect(badgeDecoration.color, tokens.color('accent-bg-4'));
+      expect(
+        (badgeDecoration.border! as Border).top.color,
+        tokens.color('accent-4'),
+      );
+      expect((badgeDecoration.border! as Border).top.width, 1);
+      final summary = tester.widget<Text>(find.text('已记一笔支出 · ¥35.00'));
+      expect(summary.style!.fontSize, AppFontScale.body.size);
+      expect(summary.style!.fontWeight, FontWeight.w700);
+      expect(
+        tester.getRect(find.byKey(const Key('card-action-delete'))).bottom,
+        lessThanOrEqualTo(1000),
+        reason: '2× 大字下动作区仍在 320dp viewport 内',
+      );
+      expect(find.text('需要用户确认'), findsOneWidget);
+      expect(find.text('已修改'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '窄屏大字卡头/动作不溢出');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(tokens),
+          home: const Scaffold(
+            body: ResultCard(
+              card: CardPayload(
+                kind: CardKind.result,
+                module: CardModule.ledger,
+                summary: '这条没记上',
+                statusLabel: '失败',
+                status: ToolStatus.failed,
+                failureReason: '写盘失败',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final failedContainer = tester.widget<Container>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.padding ==
+                  const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        ),
+      );
+      final failedDecoration = failedContainer.decoration! as BoxDecoration;
+      expect(failedDecoration.border, isA<Border>(), reason: '失败卡保留危险描边');
+      expect(
+        (failedDecoration.border! as Border).top.color,
+        tokens.color('line-danger'),
+      );
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('置灰动作：不可点 + 提示行（B08-3 UI 侧 · AD-032）', (tester) async {

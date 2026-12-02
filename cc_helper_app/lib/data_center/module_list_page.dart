@@ -114,10 +114,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       appBar: DataCenterAppBar(
         title: widget.module.listTitle,
         actions: <Widget>[
-          TextButton(
+          FilledButton.tonal(
             key: const Key('dc-add'),
             onPressed: () => _openForm(context),
-            style: TextButton.styleFrom(
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.color('tag-bg'),
               foregroundColor: tokens.color('primary-deep'),
               minimumSize: const Size(44, 44),
             ),
@@ -199,11 +200,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-2')),
+            borderSide: BorderSide(color: tokens.color('line-input')),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-2')),
+            borderSide: BorderSide(color: tokens.color('line-input')),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
@@ -323,11 +324,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-2')),
+            borderSide: BorderSide(color: tokens.color('line-input')),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-2')),
+            borderSide: BorderSide(color: tokens.color('line-input')),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
@@ -853,7 +854,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                     Container(
                       height: 1,
                       margin: const EdgeInsets.only(left: AppSpacing.sp4),
-                      color: tokens.color('line-2'),
+                      color: tokens.color('line'),
                     ),
                   ],
                 );
@@ -1360,7 +1361,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                borderSide: BorderSide(color: tokens.color('line-2')),
+                borderSide: BorderSide(color: tokens.color('line-input')),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.all(tokens.radius('r-md')),

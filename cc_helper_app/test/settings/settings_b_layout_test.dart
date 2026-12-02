@@ -1,0 +1,208 @@
+import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/settings/settings_widgets.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/theme/theme_preferences.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_raw_store.dart';
+
+Future<StorageSession> _buildSession() async {
+  final store = FakeRawStore();
+  final queue = SerialWriteQueue();
+  final service = StorageService(
+    rawStore: store,
+    todoStore: TodoStore(rawStore: store, queue: queue),
+    queue: queue,
+  );
+  final session = StorageSession(service);
+  await session.load();
+  return session;
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('B 设置页布局遵循 ${brightness.name} 令牌并保持行文案可见', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      setDB(null);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final tokens = AppTokens.of(brightness);
+      final session = await _buildSession();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            themePrefsProvider.overrideWith((ref) async => MemoryThemePrefs()),
+          ],
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            darkTheme: buildTheme(AppTokens.dark),
+            themeMode: brightness == Brightness.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const SettingsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        Theme.of(tester.element(find.byType(SettingsPage))).brightness,
+        brightness,
+      );
+      final pageTitle = tester.widget<Text>(find.text('设置'));
+      expect(pageTitle.style!.fontSize, AppFontScale.h1.size);
+      expect(pageTitle.style!.fontWeight, AppFontScale.h1.weight);
+      expect(pageTitle.style!.fontFamily, isNot('serif'));
+      expect(pageTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
+
+      await tester.scrollUntilVisible(
+        find.text('模型密钥'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      final groupTitle = tester.widget<Text>(find.text('AI 能力'));
+      expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
+      expect(groupTitle.style!.fontWeight, FontWeight.w600);
+      expect(groupTitle.style!.color, tokens.color('text-sub'));
+      final card = tester.widget<Container>(
+        find.byKey(const ValueKey<String>('settings-group-card-AI 能力')),
+      );
+      final decoration = card.decoration! as BoxDecoration;
+      expect(decoration.color, tokens.color('surface'));
+      expect(decoration.border, isNull, reason: 'B 分组卡以 surface 色阶呈现，不画外框');
+
+      final title = tester.widget<Text>(find.text('模型密钥'));
+      expect(title.style!.fontSize, AppFontScale.body.size);
+      expect(title.style!.fontWeight, FontWeight.w500);
+      expect(title.style!.color, tokens.color('text'));
+      expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
+      final description = tester.widget<Text>(find.text('未配置 · 对话能力需要先配置密钥'));
+      expect(description.style!.fontSize, AppFontScale.bodySmall.size);
+      expect(description.style!.color, tokens.color('text-sub'));
+      final value = tester.widget<Text>(find.text('未配置'));
+      expect(value.style!.fontSize, AppFontScale.bodySmall.size);
+      expect(
+        value.style!.color,
+        tokens.color('text-2'),
+        reason: '设置行右值沿 B 真源用 text-2',
+      );
+      final chevron = tester.widget<Icon>(
+        find.byIcon(Icons.chevron_right).first,
+      );
+      expect(chevron.size, 18);
+      expect(chevron.color, tokens.color('text-sub'));
+      final row = find.ancestor(
+        of: find.text('模型密钥'),
+        matching: find.byType(SettingsRow),
+      );
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(56));
+      expect(tester.takeException(), isNull, reason: '320dp 与 2.0 倍字号首屏不溢出');
+
+      final scrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('待办到期提醒'),
+        120,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      final reminderDescription = find.text('关闭后不再推送待办提醒；重新开启后按当时计划再排');
+      expect(reminderDescription, findsOneWidget);
+      expect(tester.getRect(reminderDescription).right, lessThanOrEqualTo(320));
+      expect(tester.getRect(reminderDescription).left, greaterThanOrEqualTo(0));
+      expect(tester.takeException(), isNull, reason: '通知组 320dp 与 2.0 倍字号不溢出');
+    });
+
+    testWidgets('B 强确认在 ${brightness.name} 窄屏大字号下可滚动且取消先于执行', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      setDB(null);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final session = await _buildSession();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            themePrefsProvider.overrideWith((ref) async => MemoryThemePrefs()),
+          ],
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            darkTheme: buildTheme(AppTokens.dark),
+            themeMode: brightness == Brightness.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const SettingsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final clearAllRow = find.ancestor(
+        of: find.text('清空全部数据'),
+        matching: find.byType(SettingsRow),
+      );
+      await tester.scrollUntilVisible(
+        clearAllRow,
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(clearAllRow);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.text('会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、模型密钥与临时状态。'),
+        findsOneWidget,
+      );
+      final cancel = tester.getRect(find.widgetWithText(TextButton, '取消'));
+      final confirm = tester.getRect(
+        find.widgetWithText(OutlinedButton, '清空全部数据'),
+      );
+      expect(cancel.top, lessThan(confirm.top), reason: '窄屏大字号按钮顺序为取消后执行');
+      expect(cancel.left, greaterThanOrEqualTo(0));
+      expect(cancel.right, lessThanOrEqualTo(320));
+      expect(cancel.width, greaterThanOrEqualTo(44));
+      expect(cancel.height, greaterThanOrEqualTo(44));
+      expect(confirm.left, greaterThanOrEqualTo(0));
+      expect(confirm.right, lessThanOrEqualTo(320));
+      expect(confirm.width, greaterThanOrEqualTo(120));
+      expect(confirm.height, greaterThanOrEqualTo(50));
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '强确认在 320dp 与 2.0 倍字号下无溢出',
+      );
+
+      expect(find.byType(Focus), findsWidgets, reason: '确认框保持 Material 键盘焦点树');
+      await tester.tap(find.widgetWithText(TextButton, '取消'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tester.takeException(), isNull, reason: '取消路径关闭对话框且不崩溃');
+    });
+  }
+}

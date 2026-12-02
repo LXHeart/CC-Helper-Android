@@ -9,7 +9,7 @@
 //     **不自绘 sheet**（AD-012 ⑨；原型里的复制 sheet 只是演示件）；
 //   · 失败态**不整泡变红**（设计规范 §2.2）：16dp 感叹图标 + 下方文字动作行；
 //   · 排队态 = 气泡下方 micro 胶囊「排队中」；放弃态 = 胶囊「已放弃」；
-//   · 状态**不只靠颜色**（V9）→ 每处都带文字。
+//   · 状态**不只靠颜色**（V9）→ 每处都带文字；正文使用 `body` 字阶。
 // ============================================================================
 
 import 'dart:math' as math;
@@ -66,7 +66,6 @@ class MessageBubble extends StatelessWidget {
               bottomLeft: tokens.radius(isUser ? 'r-md' : 'r-xs'),
               bottomRight: tokens.radius(isUser ? 'r-xs' : 'r-md'),
             ),
-            border: isUser ? null : Border.all(color: tokens.color('line')),
           ),
           child: Stack(
             children: <Widget>[
@@ -76,10 +75,8 @@ class MessageBubble extends StatelessWidget {
                   entry.text,
                   style: TextStyle(
                     fontSize: AppFontScale.body.size,
-                    height: 1.5,
-                    color: isUser
-                        ? const Color(0xFFFFFFFF)
-                        : tokens.color('text'),
+                    height: AppFontScale.body.lineHeight,
+                    color: tokens.color(isUser ? 'chart-text' : 'text'),
                   ),
                 ),
               ),
@@ -113,6 +110,7 @@ class MessageBubble extends StatelessWidget {
               textAlign: isUser ? TextAlign.right : TextAlign.left,
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
+                height: AppFontScale.bodySmall.lineHeight,
                 color: tokens.color('danger-deep'),
               ),
             ),
@@ -213,7 +211,9 @@ class MessageBubble extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
+              fontSize: AppFontScale.action.size,
+              fontWeight: AppFontScale.action.weight,
+              height: AppFontScale.action.lineHeight,
               color: color,
             ),
           ),
@@ -234,6 +234,8 @@ class MessageBubble extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: AppFontScale.micro.size,
+          fontWeight: AppFontScale.micro.weight,
+          height: AppFontScale.micro.lineHeight,
           color: tokens.color('label-fg'),
         ),
       ),

@@ -21,6 +21,7 @@
 // ============================================================================
 
 import 'dart:convert';
+import 'dart:ui' show Tristate;
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
@@ -29,15 +30,20 @@ import 'package:cc_helper_app/data_center/data_center_page.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/data_center_widgets.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
+
+void _noop() {}
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -297,6 +303,503 @@ void main() {
       final settled = container.read(ledgerListProvider);
       expect(settled.hasValue, isTrue);
       expect(settled.value!.value!.records, isEmpty, reason: '真的是空库');
+    });
+  });
+
+  group('B 方向呈现与响应式布局', () {
+    testWidgets('首页与列表页在两主题及 320dp / 2.0 字号下遵循令牌且无溢出', (tester) async {
+      const tokens = AppTokens.light;
+      const appBar = DataCenterAppBar(title: '数据中心');
+      const lightTokens = AppTokens.light;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(tokens),
+          home: const Scaffold(appBar: appBar),
+        ),
+      );
+      final title = tester.widget<Text>(find.text('数据中心'));
+      expect(title.style!.fontSize, AppFontScale.h1.size);
+      expect(title.style!.fontFamily, isNot('serif'));
+      expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
+      expect(title.style!.color, lightTokens.color('text'));
+      expect(tester.takeException(), isNull);
+
+      const baseTokens = AppTokens.light;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(baseTokens),
+          builder: (context, child) =>
+              Theme(data: buildTheme(baseTokens), child: child!),
+          home: const Scaffold(
+            body: DataCenterChip(label: '普通筛选', selected: false, onTap: _noop),
+          ),
+        ),
+      );
+      final unselectedChipFinder = find
+          .ancestor(of: find.text('普通筛选'), matching: find.byType(Container))
+          .first;
+      final unselectedChip = tester.widget<Container>(unselectedChipFinder);
+      final chipDecoration = unselectedChip.decoration! as BoxDecoration;
+      expect(
+        tester.getSize(unselectedChipFinder).height,
+        greaterThanOrEqualTo(32),
+      );
+      expect(chipDecoration.color, baseTokens.color('surface'));
+      expect(chipDecoration.border, isNotNull);
+      expect(
+        (chipDecoration.border! as Border).top.color,
+        baseTokens.color('line-input'),
+      );
+      expect((chipDecoration.border! as Border).top.width, 1);
+
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+      ]) {
+        final selectedTokens = AppTokens.of(brightness);
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            darkTheme: buildTheme(AppTokens.dark),
+            themeMode: brightness == Brightness.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            builder: (context, child) =>
+                Theme(data: buildTheme(selectedTokens), child: child!),
+            home: const Scaffold(
+              body: DataCenterChip(label: '已选筛选', selected: true, onTap: _noop),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<Theme>(
+                find
+                    .ancestor(
+                      of: find.byType(DataCenterChip),
+                      matching: find.byType(Theme),
+                    )
+                    .first,
+              )
+              .data
+              .brightness,
+          brightness,
+        );
+        final selectedChip = tester.widget<Container>(
+          find
+              .ancestor(of: find.text('已选筛选'), matching: find.byType(Container))
+              .first,
+        );
+        final selectedDecoration = selectedChip.decoration! as BoxDecoration;
+        expect(selectedDecoration.color, selectedTokens.color('primary'));
+        expect(selectedDecoration.border, isNull);
+        expect(
+          selectedDecoration.borderRadius,
+          BorderRadius.all(selectedTokens.radius('r-pill')),
+        );
+        final selectedLabel = tester.widget<Text>(find.text('已选筛选'));
+        expect(selectedLabel.style!.color, selectedTokens.color('chart-text'));
+        expect(selectedLabel.style!.fontWeight, FontWeight.w600);
+        final selectedCheckmark = tester.widget<Icon>(
+          find.byKey(const Key('dc-chip-checkmark')),
+        );
+        expect(selectedCheckmark.icon, Icons.check);
+        expect(selectedCheckmark.color, selectedTokens.color('chart-text'));
+        final selectedChipFinder = find.byType(DataCenterChip);
+        expect(
+          tester
+              .getSemantics(selectedChipFinder)
+              .getSemanticsData()
+              .flagsCollection
+              .isSelected,
+          Tristate.isTrue,
+        );
+        expect(
+          tester.getSize(selectedChipFinder).height,
+          greaterThanOrEqualTo(44),
+        );
+      }
+
+      const row = DataCenterRow(
+        id: 'r1',
+        title: '超长列表标题用于验证窄屏自然换行和标签布局',
+        subtitle: '食品 · 还剩 2 天',
+        tag: '食品分类',
+        value: '2099-12-31',
+      );
+      final view = tester.view;
+      view.physicalSize = const Size(320, 800);
+      view.devicePixelRatio = 1;
+      addTearDown(view.resetPhysicalSize);
+      addTearDown(view.resetDevicePixelRatio);
+      final session = await newSession();
+      for (final brightness in <Brightness>[
+        Brightness.light,
+        Brightness.dark,
+      ]) {
+        final themeTokens = AppTokens.of(brightness);
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [storageSessionProvider.overrideWithValue(session)],
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              home: const DataCenterPage(),
+            ),
+          ),
+        );
+        await _settle(tester);
+        final entryIconFinder = find.byKey(const Key('dc-entry-icon-expiry'));
+        final entryIcon = tester.widget<Container>(entryIconFinder);
+        final entryIconSize = tester.getSize(entryIconFinder);
+        expect(entryIconSize.width, 48);
+        expect(entryIconSize.height, 48);
+        final entryDecoration = entryIcon.decoration! as BoxDecoration;
+        expect(entryDecoration.color, themeTokens.color('accent-bg-1'));
+        expect(
+          (entryDecoration.border! as Border).top.color,
+          themeTokens.color('accent-1'),
+        );
+        expect((entryDecoration.border! as Border).top.width, 1);
+        final entryGlyph = tester.widget<Icon>(
+          find.descendant(of: entryIconFinder, matching: find.byType(Icon)),
+        );
+        expect(entryGlyph.size, 22);
+        expect(entryGlyph.color, themeTokens.color('accent-1'));
+        final pageTitle = tester.widget<Text>(
+          find.descendant(
+            of: find.byType(DataCenterAppBar),
+            matching: find.text('数据中心'),
+          ),
+        );
+        final appBarFinder = find.byType(AppBar);
+        final appBarHeight = tester.getSize(appBarFinder).height;
+        final declaredAppBarHeight = tester
+            .widget<DataCenterAppBar>(find.byType(DataCenterAppBar))
+            .preferredSize
+            .height;
+        expect(appBarHeight, greaterThanOrEqualTo(declaredAppBarHeight));
+        expect(pageTitle.style!.fontSize, AppFontScale.h1.size);
+        expect(pageTitle.style!.color, themeTokens.color('text'));
+        expect(pageTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
+        final appBar = tester.widget<AppBar>(find.byType(AppBar));
+        expect(appBar.shape, isA<Border>());
+        expect(
+          (appBar.shape! as Border).bottom.color,
+          themeTokens.color('line'),
+        );
+        final entryRowFinder = find.byKey(const Key('dc-entry-row-expiry'));
+        expect(tester.getSize(entryRowFinder).height, greaterThanOrEqualTo(76));
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [storageSessionProvider.overrideWithValue(session)],
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              builder: (context, child) =>
+                  Theme(data: buildTheme(themeTokens), child: child!),
+              home: const ModuleListPage(module: DataCenterModule.expiry),
+            ),
+          ),
+        );
+        await _settle(tester);
+        final addButton = tester.widget<FilledButton>(
+          find.byKey(const Key('dc-add')),
+        );
+        expect(addButton.onPressed, isNotNull);
+        expect(
+          addButton.style!.backgroundColor!.resolve(const <WidgetState>{}),
+          themeTokens.color('tag-bg'),
+        );
+        expect(
+          addButton.style!.foregroundColor!.resolve(const <WidgetState>{}),
+          themeTokens.color('primary-deep'),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('dc-add'))).height,
+          greaterThanOrEqualTo(44),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [storageSessionProvider.overrideWithValue(session)],
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              builder: (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const DataCenterPage(),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(find.text('物品'), findsOneWidget);
+        expect(find.text('习惯'), findsOneWidget);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '首页 $brightness / 320dp / 2.0 字号不溢出',
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [storageSessionProvider.overrideWithValue(session)],
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              darkTheme: buildTheme(AppTokens.dark),
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              builder: (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const ModuleListPage(module: DataCenterModule.expiry),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(find.byKey(const Key('dc-add')), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('dc-add')))
+              .onPressed,
+          isNotNull,
+        );
+        expect(find.text('全部'), findsOneWidget);
+        expect(find.text('还没有物品'), findsOneWidget);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '列表页 $brightness / 320dp / 2.0 字号不溢出',
+        );
+
+        var ordinarySelected = false;
+        final semanticsEnabled = tester.ensureSemantics();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            darkTheme: buildTheme(AppTokens.dark),
+            themeMode: brightness == Brightness.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            builder: (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: Scaffold(
+              appBar: const DataCenterAppBar(title: '数据中心'),
+              body: ListView(
+                children: <Widget>[
+                  Container(
+                    width: 320,
+                    color: themeTokens.color('bg'),
+                    child: Column(
+                      children: <Widget>[
+                        const DataCenterRowTile(row: row),
+                        DataCenterChip(
+                          label: '即将到期筛选',
+                          selected: true,
+                          onTap: () {},
+                        ),
+                        DataCenterChip(
+                          label: '普通筛选',
+                          selected: ordinarySelected,
+                          onTap: () {
+                            ordinarySelected = true;
+                          },
+                        ),
+                        DataCenterEmptyState(
+                          title: '还没有记录',
+                          subtitle: '可以手动新增并稍后返回。',
+                          actionLabel: '新增记录',
+                          onAction: () {},
+                        ),
+                        DataCenterErrorState(message: '记录读取失败', onRetry: () {}),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '$brightness 主题布局不溢出');
+        final compactRowFinder = find.byKey(const Key('dc-row-container-r1'));
+        final compactValueFinder = find.byKey(const Key('dc-row-value'));
+        expect(compactRowFinder, findsOneWidget);
+        expect(compactValueFinder, findsOneWidget);
+        final compactValuePosition = tester.getTopLeft(compactValueFinder);
+        final compactRowPosition = tester.getTopLeft(compactRowFinder);
+        final compactRowSize = tester.getSize(compactRowFinder);
+        expect(
+          compactValuePosition.dy,
+          greaterThanOrEqualTo(
+            compactRowPosition.dy + compactRowSize.height / 2,
+          ),
+        );
+        expect(
+          tester.getTopLeft(compactValueFinder).dx,
+          greaterThan(tester.getTopLeft(compactRowFinder).dx),
+        );
+
+        final expiryChipFinder = find.ancestor(
+          of: find.text('即将到期筛选'),
+          matching: find.byType(DataCenterChip),
+        );
+        expect(expiryChipFinder, findsOneWidget);
+        expect(
+          tester.getSize(expiryChipFinder).height,
+          greaterThanOrEqualTo(44),
+        );
+        final chipText = tester.widget<Text>(find.text('即将到期筛选'));
+        expect(chipText.style!.fontSize, AppFontScale.bodySmall.size);
+        expect(chipText.style!.fontWeight, FontWeight.w600);
+        expect(chipText.style!.color, themeTokens.color('chart-text'));
+        final chipCheckmark = tester.widget<Icon>(
+          find.byKey(const Key('dc-chip-checkmark')),
+        );
+        expect(chipCheckmark.color, themeTokens.color('chart-text'));
+        expect(chipCheckmark.icon, Icons.check);
+        final selectedExpiryChipFinder = find.ancestor(
+          of: find.text('即将到期筛选'),
+          matching: find.byWidgetPredicate((Widget widget) {
+            if (widget is! Container || widget.decoration is! BoxDecoration) {
+              return false;
+            }
+            final decoration = widget.decoration! as BoxDecoration;
+            return decoration.color == themeTokens.color('primary') &&
+                decoration.borderRadius ==
+                    BorderRadius.all(themeTokens.radius('r-pill'));
+          }),
+        );
+        expect(selectedExpiryChipFinder, findsOneWidget);
+        final selectedExpiryChip = tester.widget<Container>(
+          selectedExpiryChipFinder,
+        );
+        final chipDecoration = selectedExpiryChip.decoration! as BoxDecoration;
+        expect(chipDecoration.color, themeTokens.color('primary'));
+        expect(
+          chipDecoration.borderRadius,
+          BorderRadius.all(themeTokens.radius('r-pill')),
+        );
+        expect(chipDecoration.border, isNull);
+        expect(chipDecoration.borderRadius, isNotNull);
+        final selectedSemantics = tester.getSemantics(expiryChipFinder);
+        expect(
+          selectedSemantics.getSemanticsData().flagsCollection.isButton,
+          isTrue,
+        );
+        expect(
+          selectedSemantics.getSemanticsData().flagsCollection.isSelected,
+          Tristate.isTrue,
+        );
+        expect(
+          selectedSemantics.getSemanticsData().actions &
+              SemanticsAction.tap.index,
+          isNonZero,
+          reason: '选中 chip 向辅助技术公开可执行 tap 动作',
+        );
+        await tester.ensureVisible(find.text('普通筛选'));
+        await tester.pumpAndSettle();
+        await tester.pump();
+        final chipInk = tester.widget<InkWell>(
+          find
+              .ancestor(of: find.text('普通筛选'), matching: find.byType(InkWell))
+              .first,
+        );
+        expect(chipInk.onTap, isNotNull);
+        final unselectedSemantics = tester.getSemantics(
+          find.ancestor(
+            of: find.text('普通筛选'),
+            matching: find.byType(DataCenterChip),
+          ),
+        );
+        expect(
+          unselectedSemantics.getSemanticsData().flagsCollection.isButton,
+          isTrue,
+        );
+        expect(
+          unselectedSemantics.getSemanticsData().flagsCollection.isSelected,
+          Tristate.isFalse,
+        );
+        expect(
+          unselectedSemantics.getSemanticsData().actions &
+              SemanticsAction.tap.index,
+          isNonZero,
+        );
+        unselectedSemantics.owner!.performAction(
+          unselectedSemantics.id,
+          SemanticsAction.tap,
+        );
+        await tester.pump();
+        expect(ordinarySelected, isTrue, reason: '通过读屏 tap action 也执行筛选回调');
+        expect(find.text('还没有记录'), findsOneWidget);
+        final emptyIconFinder = find.byKey(const Key('dc-empty-icon'));
+        final emptyIconContainer = tester.widget<Container>(emptyIconFinder);
+        final emptyIconDecoration =
+            emptyIconContainer.decoration! as BoxDecoration;
+        expect(tester.getSize(emptyIconFinder), const Size(56, 56));
+        expect(emptyIconDecoration.color, themeTokens.color('tag-bg'));
+        expect(
+          emptyIconDecoration.borderRadius,
+          BorderRadius.all(themeTokens.radius('r-lg')),
+        );
+        final errorIconFinder = find.byKey(const Key('dc-error-icon'));
+        final errorIconContainer = tester.widget<Container>(errorIconFinder);
+        expect(tester.getSize(errorIconFinder), const Size(56, 56));
+        expect(
+          (errorIconContainer.decoration! as BoxDecoration).color,
+          themeTokens.color('danger-bg'),
+        );
+        final emptyAction = tester.widget<FilledButton>(
+          find.byKey(const Key('dc-empty-action')),
+        );
+        expect(emptyAction.onPressed, isNotNull);
+        expect(
+          emptyAction.style!.backgroundColor!.resolve(const <WidgetState>{}),
+          themeTokens.color('tag-bg'),
+        );
+        expect(
+          emptyAction.style!.foregroundColor!.resolve(const <WidgetState>{}),
+          themeTokens.color('primary-deep'),
+        );
+
+        final retryAction = tester.widget<FilledButton>(
+          find.byKey(const Key('dc-retry')),
+        );
+        expect(retryAction.onPressed, isNotNull);
+        expect(
+          retryAction.style!.backgroundColor!.resolve(const <WidgetState>{}),
+          themeTokens.color('tag-bg'),
+        );
+        expect(
+          retryAction.style!.foregroundColor!.resolve(const <WidgetState>{}),
+          themeTokens.color('primary-deep'),
+        );
+        semanticsEnabled.dispose();
+      }
     });
   });
 

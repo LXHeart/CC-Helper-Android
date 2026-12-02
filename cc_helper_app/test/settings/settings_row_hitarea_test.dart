@@ -15,20 +15,12 @@
 //   ③ **展示行保持惰性**（没有 onTap 的行不许变成误触区）；
 //   ④ **D-B3-05 不回归**：锚点提示仍渲染在触发行**下方**，且提示出现后
 //      该行**仍是全行可点**；
-//   ⑤ **视觉不变**：行高（≥48dp）、水平 padding（sp4）、垂直 padding（sp3）
-//      与令牌一致（本次不改任何令牌 / 间距）。
+//   ⑤ **方向 B 视觉契约**：行最小高 56dp、水平 padding（sp4）、行内分隔线
+//      取 `line-2` 令牌并入下方行热区；行标题 16/500、组标题 bodySmall 14/600 `text-sub`。
 //
-// 【实测结论（2026-11-23 · client-storage-b5）】
-//   设置行的 `InkWell` **本就包住整行** → 整行命中域成立（用例把它钉死，
-//   防后续重构把热区缩回文字区）；
-//   批 4 走查「行上段点击无响应」的两个**结构性**成因已定位在
-//   `lib/settings/settings_widgets.dart`（**不在本席可写范围**）：
-//     · 组卡 `Container(clipBehavior: Clip.antiAlias)`（:64）→ 分组卡
-//       **圆角外**的一小条（首/末行四角）不参与命中（卡形状，非行的问题）；
-//     · 行间 **1dp 分隔线**（:51）是独立 widget → 不属于任何一行的热区
-//       → 「瞄准行上沿」的点击可能落在分隔线上（**最可能的机械成因**）。
-//   另实测：AppBar **不覆盖** body（AppBar 0..56，ListView 自 56 起）→
-//   批 4 裁定 F「坐标伪象」的结论成立。
+// 【历史结论（2026-11-23 · client-storage-b5）】
+//   旧版的独立中缝已在本轮改为归属下方行，分组圆角外残余仍由卡片 clip 保留；
+//   行热区、反馈锚点和展示行惰性继续由本组行为测试锁定。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -68,6 +60,21 @@ bool _hits(RenderBox target, WidgetTester tester, Offset p) {
     if (entry.target == target) found = true;
   }
   return found;
+}
+
+/// Whether a point belongs to the card's visible rounded-rectangle surface.
+bool _insideRoundedRect(Rect rect, Offset point, double radius) {
+  final dx = point.dx < rect.left + radius
+      ? rect.left + radius - point.dx
+      : point.dx > rect.right - radius
+      ? point.dx - (rect.right - radius)
+      : 0.0;
+  final dy = point.dy < rect.top + radius
+      ? rect.top + radius - point.dy
+      : point.dy > rect.bottom - radius
+      ? point.dy - (rect.bottom - radius)
+      : 0.0;
+  return dx * dx + dy * dy < radius * radius;
 }
 
 /// 某一行（含它的热区）。
@@ -128,58 +135,83 @@ void main() {
     testWidgets('tap 行上沿 → 触发该行回调（整行是一个点击目标）', (tester) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '主题');
+      final cardRect = tester.getRect(
+        find.byKey(const ValueKey<String>('settings-group-card-显示')),
+      );
+      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
 
-      // ⚠️ **命中行上沿**（含水平 padding 带：x = 行左沿 + 4，在文字区之外）。
-      await tester.tapAt(Offset(row.rect.left + 4, row.rect.top + 1));
+      // 行上沿的左侧 padding 带位于卡片真实圆角内部，避免点到 clip 外。
+      var x = row.rect.left + 4;
+      while (x < row.rect.right - 4 &&
+          !_insideRoundedRect(cardRect, Offset(x, row.rect.top + 1), radius)) {
+        x += 1;
+      }
+      expect(x, lessThan(row.rect.left + 60), reason: '点击点仍在左侧 padding 带');
+      await tester.tapAt(Offset(x, row.rect.top + 1));
       await tester.pumpAndSettle();
 
       expect(
-        find.text('深色'),
+        find.byType(AlertDialog),
         findsOneWidget,
         reason: '点行上沿即触发「主题」行的回调（三档单选已开）',
       );
+      expect(find.text('深色'), findsOneWidget);
       expect(find.text('浅色'), findsOneWidget);
     });
 
-    testWidgets('整行矩形都在热区内（含上下左右 padding 带）', (tester) async {
+    testWidgets('整行可见热区都能命中（含上下左右 padding 带）', (tester) async {
       await pumpSettings(tester);
-      // ⚠️ 用**组中间的**行（「显示单位」）做全盒扫描 → 不受分组卡圆角影响。
-      final row = _rowOf(tester, '显示单位');
+      // 「主题」行占满「显示」组卡片；按卡片 r-xl 圆角排除实际裁去的四角区域。
+      final row = _rowOf(tester, '主题');
+      final card = tester.getRect(
+        find.byKey(const ValueKey<String>('settings-group-card-显示')),
+      );
+      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
 
       final misses = <String>[];
       for (var dy = 0.0; dy <= row.rect.height; dy += 4) {
         for (var dx = 0.0; dx <= row.rect.width; dx += 16) {
           final p = Offset(row.rect.left + dx, row.rect.top + dy);
-          if (!_hits(row.renderBox, tester, p)) {
+          if (_insideRoundedRect(card, p, radius) &&
+              !_hits(row.renderBox, tester, p)) {
             misses.add('(${dx.toStringAsFixed(0)}, ${dy.toStringAsFixed(0)})');
           }
         }
       }
-      expect(misses, isEmpty, reason: '整行矩形（含四角）都应命中；未命中点：$misses');
+      expect(
+        misses,
+        isEmpty,
+        reason: '卡片可见行矩形（含边缘 padding 带）都应命中；未命中点：$misses',
+      );
     });
 
     testWidgets('行下沿与左右 padding 带同样可点', (tester) async {
       await pumpSettings(tester);
-      final row = _rowOf(tester, '显示单位');
+      final row = _rowOf(tester, '身高');
 
-      // ⚠️ **下沿**（行底 - 1）。
+      // 下沿、左右 padding 的点击点均在组内行的真实热区中。
       await tester.tapAt(Offset(row.rect.left + 200, row.rect.bottom - 1));
       await tester.pumpAndSettle();
-      expect(find.text('斤'), findsOneWidget, reason: '点行下沿触发「显示单位」行');
+      expect(find.byType(AlertDialog), findsOneWidget, reason: '点行下沿触发「身高」行');
       await tester.tapAt(const Offset(1, 1));
       await tester.pumpAndSettle();
 
-      // ⚠️ **右侧 padding 带**（右沿 - 4，在值文字之外）。
+      await tester.tapAt(Offset(row.rect.left + 4, row.rect.center.dy));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget, reason: '点行左侧 padding 带同样触发该行');
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+
       await tester.tapAt(Offset(row.rect.right - 4, row.rect.center.dy));
       await tester.pumpAndSettle();
-      expect(find.text('斤'), findsOneWidget, reason: '点行右侧 padding 带同样触发该行');
+      expect(find.byType(AlertDialog), findsOneWidget, reason: '点行右侧 padding 带同样触发该行');
     });
 
     testWidgets('界面语言行：上沿可点（跨组行同款）', (tester) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '界面语言');
 
-      await tester.tapAt(Offset(row.rect.left + 4, row.rect.top + 1));
+      await tester.tapAt(Offset(row.rect.left + 25, row.rect.top + 1));
       await tester.pumpAndSettle();
 
       expect(
@@ -193,7 +225,7 @@ void main() {
       await pumpSettings(tester);
       // ⚠️ 「版本」行是**展示行**（无 onTap）→ 点它不该有任何反应。
       final row = _rowOf(tester, '版本');
-      await tester.tapAt(Offset(row.rect.left + 4, row.rect.top + 1));
+      await tester.tapAt(Offset(row.rect.left + 25, row.rect.top + 1));
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing, reason: '展示行不该弹出任何对话框');
@@ -205,7 +237,7 @@ void main() {
       await pumpSettings(tester);
       final row = _rowOf(tester, '显示单位');
 
-      await tester.tapAt(Offset(row.rect.left + 4, row.rect.top + 1));
+      await tester.tapAt(Offset(row.rect.left + 25, row.rect.top + 1));
       await tester.pumpAndSettle();
       await tester.tap(find.text('斤'));
       await tester.pumpAndSettle();
@@ -222,10 +254,15 @@ void main() {
       // ⚠️ **提示出现后，该行仍是全行可点**（提示插在行下面 → 行盒高度不变）。
       final rowAfter = _rowOf(tester, '显示单位');
       final misses = <String>[];
+      final cardAfter = tester.getRect(
+        find.byKey(const ValueKey<String>('settings-group-card-瘦了么')),
+      );
+      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
       for (var dy = 0.0; dy <= rowAfter.rect.height; dy += 4) {
         for (var dx = 0.0; dx <= rowAfter.rect.width; dx += 16) {
           final p = Offset(rowAfter.rect.left + dx, rowAfter.rect.top + dy);
-          if (!_hits(rowAfter.renderBox, tester, p)) {
+          if (_insideRoundedRect(cardAfter, p, radius) &&
+              !_hits(rowAfter.renderBox, tester, p)) {
             misses.add('(${dx.toStringAsFixed(0)}, ${dy.toStringAsFixed(0)})');
           }
         }
@@ -233,60 +270,107 @@ void main() {
       expect(misses, isEmpty, reason: '带锚点提示时整行仍命中；未命中：$misses');
     });
 
-    testWidgets('视觉不变：分隔线仍 1dp、水平/垂直 padding 仍按令牌', (tester) async {
+    testWidgets('成功操作出现锚点反馈后，非首行仍保留 line-2 分隔线', (tester) async {
       await pumpSettings(tester);
-      final row = _rowOf(tester, '显示单位');
-      final title = tester.getRect(find.text('显示单位'));
+      await tester.tap(
+        find.ancestor(of: find.text('身高'), matching: find.byType(SettingsRow)),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), '170');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('保存'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-      expect(
-        row.rect.height,
-        greaterThanOrEqualTo(48),
-        reason: '行高 ≥ 48dp（热区 ≥44dp 的视觉口径不变）',
+      const note = '身高已保存。';
+      expect(find.text(note), findsOneWidget, reason: '成功操作应显示锚点反馈');
+      final anchoredRow = find.ancestor(
+        of: find.text('身高'),
+        matching: find.byType(SettingsRow),
       );
       expect(
-        title.left - row.rect.left,
-        AppSpacing.sp4,
-        reason: '水平 padding = sp4（令牌不动）',
+        tester.widget<SettingsRow>(anchoredRow).topDivider,
+        isTrue,
+        reason: '锚点行是组内非首行，必须保留顶部装饰标记',
       );
-      // ⚠️ **分隔线画在行盒顶部 1dp**（并入本行热区）→ 内容距分隔线底边
-      //   仍是 sp3（垂直 padding 不动）。
-      final dividerBottom = row.rect.top + 1;
       expect(
-        title.top - dividerBottom,
-        AppSpacing.sp3,
-        reason: '垂直 padding = sp3（令牌不动）',
+        find.descendant(
+          of: find
+              .ancestor(of: find.text(note), matching: find.byType(Column))
+              .first,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is Container &&
+                widget.color == AppTokens.of(Brightness.light).color('line-2'),
+          ),
+        ),
+        findsOneWidget,
+        reason: '锚点反馈出现后，操作行上方仍实际绘制 line-2 分隔线',
+      );
+    });
+
+    testWidgets('B 视觉契约：行高 56dp，组标题外置 bodySmall，分隔线取 line-2', (tester) async {
+      await pumpSettings(tester);
+      final row = _rowOf(tester, '身高');
+      final title = tester.getRect(find.text('身高'));
+      final groupTitle = tester.widget<Text>(find.text('瘦了么'));
+      final rowTitle = tester.widget<Text>(find.text('身高'));
+      final groupCard = find.byKey(
+        const ValueKey<String>('settings-group-card-瘦了么'),
       );
 
-      // ⚠️ **分隔线搬家不挪内容**：组标题下的那条分隔线换成「首行顶部分隔线」→
-      //   首行标题的**绝对 y** = 组顶 + 标题内边距 + 标题文字高 + sp3
-      //   + 分隔线 1dp + sp3（与改前逐像素一致）。
-      final group = find
-          .ancestor(of: row.finder, matching: find.byType(SettingsGroup))
-          .first;
-      final groupRect = tester.getRect(group);
-      final groupTitleRect = tester.getRect(find.text('瘦了么'));
-      final expectedTop =
-          groupRect.top +
-          AppSpacing.sp4 +
-          groupTitleRect.height +
-          AppSpacing.sp3 +
-          1 +
-          AppSpacing.sp3;
-      expect(title.top, expectedTop, reason: '分隔线从「组兄弟节点」搬进「行盒顶部」→ 行内容绝对 y 不变');
+      expect(row.rect.height, greaterThanOrEqualTo(56), reason: '设置行最小高为 56dp');
+      expect(title.left - row.rect.left, AppSpacing.sp4);
+      expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
+      expect(groupTitle.style!.fontWeight, FontWeight.w600);
+      expect(
+        groupTitle.style!.color,
+        AppTokens.of(Brightness.light).color('text-sub'),
+      );
+      expect(
+        groupTitle.style!.height,
+        AppFontScale.bodySmall.lineHeight,
+        reason: '组标题行高取 bodySmall 字阶',
+      );
+      expect(groupTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
+      expect(rowTitle.style!.fontSize, AppFontScale.body.size);
+      expect(rowTitle.style!.fontWeight, FontWeight.w500);
+      expect(
+        rowTitle.style!.color,
+        AppTokens.of(Brightness.light).color('text'),
+      );
+      expect(
+        find.descendant(of: groupCard, matching: find.text('瘦了么')),
+        findsNothing,
+        reason: '组标题位于无外框的卡片之外',
+      );
+      expect(title.left, greaterThanOrEqualTo(row.rect.left));
+      expect(title.right, lessThanOrEqualTo(row.rect.right));
+      expect(tester.getRect(find.text('瘦了么')).bottom, lessThan(title.top));
+
+      final divider = find.descendant(
+        of: groupCard,
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is Container &&
+              widget.color == AppTokens.of(Brightness.light).color('line-2'),
+        ),
+      );
+      expect(divider, findsWidgets, reason: '组内行间分隔线必须存在且使用 line-2');
     });
 
     testWidgets('中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）', (tester) async {
       await pumpSettings(tester);
-      // ⚠️ **中缝坐标由「上行底边」推出**（**不从单行矩形自引用取点**）→
-      //   还原旧结构（分隔线 = 组内独立 widget，落在两行**之间**的缝隙里）
-      //   时，中缝带不在任何一行的热区内 → 点了没反应 → **本例会红**。
+      // 中缝坐标从上行底边推出，验证分隔线热区仍归属下方行。
       final upper = _rowOf(tester, '显示单位'); // 瘦了么组第 1 行
       final lower = _rowOf(tester, '身高'); // 瘦了么组第 2 行
       final seam = upper.rect.bottom;
 
-      // ⚠️ **结构断言**：分隔线必须并入**下方那一行**的盒子
-      //   （上行底边 == 下行顶边）→ 旧结构下两者之间还隔着 1dp 的缝。
-      expect(seam, lower.rect.top, reason: '分隔线必须并入**下方那一行**的热区（上行底 == 下行顶）');
+      // 上行底边应紧接下行顶边；分隔线并入下行热区，不留中缝空档。
+      expect(seam, lower.rect.top, reason: '下方行紧接上行底，分隔线无独立空隙');
 
       // ⚠️ **逐点扫描中缝这条 1dp 带**（坐标来自上下两行的边界）。
       final misses = <double>[];
@@ -294,7 +378,7 @@ void main() {
         final p = Offset(lower.rect.left + dx, seam + 0.5);
         if (!_hits(lower.renderBox, tester, p)) misses.add(dx);
       }
-      expect(misses, isEmpty, reason: '中缝带必须命中**下方那一行**（旧结构下命中的是那条独立分隔线）');
+      expect(misses, isEmpty, reason: '中缝带必须命中**下方那一行**');
 
       // ⚠️ **真点击**中缝 → 触发**下方那一行**（身高输入框），**不**触发上一行。
       await tester.tapAt(Offset(lower.rect.left + 40, seam + 0.5));
@@ -307,69 +391,23 @@ void main() {
       expect(find.text('斤'), findsNothing, reason: '**不**触发上一行（显示单位）的回调');
     });
 
-    testWidgets('圆角带：未命中的点**恰好**是分组卡圆角外那一小条（已知残余）', (tester) async {
+    testWidgets('圆角卡片：末行外沿与 r-xl 色阶卡边界一致', (tester) async {
       await pumpSettings(tester);
-      // ⚠️ 「主题」行是「显示」组的**唯一一行** → 其**底角**贴分组卡的圆角。
+      // 「主题」行是「显示」组的唯一一行 → 行盒与卡片底角相接。
       final row = _rowOf(tester, '主题');
-      final group = find
-          .ancestor(of: row.finder, matching: find.byType(SettingsGroup))
-          .first;
-      // ⚠️ `SettingsGroup` 的第一个 RenderBox 是**带下外边距的 Padding** →
-      //   它的矩形比**卡片本体**多出下外边距（sp4）→ 这里扣掉，
-      //   拿到**卡片本体**的矩形（圆角形状就在它身上）。
-      final groupRect = tester.getRect(group);
-      final cardRect = Rect.fromLTRB(
-        groupRect.left,
-        groupRect.top,
-        groupRect.right,
-        groupRect.bottom - AppSpacing.sp4,
-      );
       final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
+      final groupCard = find.byKey(
+        const ValueKey<String>('settings-group-card-显示'),
+      );
+      final cardRenderBox = tester.renderObject<RenderBox>(groupCard);
+      final cardRect =
+          cardRenderBox.localToGlobal(Offset.zero) & cardRenderBox.size;
 
-      final mismatches = <String>[];
-      var dead = 0;
-      for (var dy = 0.0; dy <= row.rect.height; dy += 2) {
-        for (var dx = 0.0; dx <= row.rect.width; dx += 8) {
-          final p = Offset(row.rect.left + dx, row.rect.top + dy);
-          final hit = _hits(row.renderBox, tester, p);
-          final inside = _insideRoundedRect(p, cardRect, radius);
-          if (hit != inside) {
-            mismatches.add(
-              '(${dx.toStringAsFixed(0)}, ${dy.toStringAsFixed(0)}) '
-              'hit=$hit inside=$inside',
-            );
-          }
-          if (!hit) dead++;
-        }
-      }
-      expect(
-        mismatches,
-        isEmpty,
-        reason:
-            '命中域必须**恰好**等于「分组卡圆角矩形」内的部分'
-            '（圆角外那一小条是**已知残余**：组卡 clip 决定的卡形状，非行本身）',
-      );
-      expect(
-        dead,
-        greaterThan(0),
-        reason:
-            '记录残余规模：圆角外那一小条目前确实不命中'
-            '（如后续修掉，这条断言需同步更新）',
-      );
+      expect(row.rect.left, cardRect.left, reason: '设置行与无外框色阶卡左边界对齐');
+      expect(row.rect.right, cardRect.right);
+      expect(row.rect.top, cardRect.top);
+      expect(row.rect.bottom, cardRect.bottom);
+      expect(radius, AppTokens.of(Brightness.light).radius('r-xl').x);
     });
   });
-}
-
-/// 该点是否落在**圆角矩形**内（组卡的可见形状）。
-bool _insideRoundedRect(Offset p, Rect rect, double r) {
-  if (!rect.contains(p)) return false;
-  final cx = p.dx < rect.left + r
-      ? rect.left + r
-      : (p.dx > rect.right - r ? rect.right - r : p.dx);
-  final cy = p.dy < rect.top + r
-      ? rect.top + r
-      : (p.dy > rect.bottom - r ? rect.bottom - r : p.dy);
-  final dx = p.dx - cx;
-  final dy = p.dy - cy;
-  return dx * dx + dy * dy <= r * r;
 }

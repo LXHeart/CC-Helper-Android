@@ -4,13 +4,12 @@
 // 依据：docs/design/design-spec.md §3.2（布局模式）、§3.3（各分组内容与特殊行）、
 //       §2.5（强确认对话框）、§2.6（输入框规格）
 //
-// 【视觉口径】
-//   · 分组卡：底 `--surface`、圆角 22dp（`r-xl`）、1dp `--line` 描边、组间 16dp、
-//     页面左右 16dp；组标题 16dp/600 `--text`，下带 1dp `--line-2` 分隔；
-//   · 设置行：min-height 48dp（热区 ≥44dp）；标题 15dp `--text`；
-//     说明 13dp `--text-sub` 自然换行；右侧 = 值+chevron / 开关 / 文本钮；
-//     行分隔 1dp `--line-2`（末行无）；值 14dp `--text-2`；chevron 16dp `--text-sub`；
-//   · 危险行：标题 `--danger`（说明照常 `--text-sub`）。
+// 【视觉口径 · 方向 B】
+//   · 分组标题置于卡片外，bodySmall 14/600 `text-sub`；无外框 surface 色阶卡，r-xl；
+//   · 设置行最小高 56dp；标题 body 16/500 `text`，说明 bodySmall 14/400 `text-sub`；
+//     右值 bodySmall 14 `text-2` + 18dp chevron `text-sub`；行顶分隔 1dp `line-2`，
+//     并入下方行热区；窄屏 / 大字号时右侧控件换行；
+//   · 危险行标题 `danger`（说明照常 `text-sub`）。
 //
 // 【纪律】
 //   · **零裸色值**：颜色一律取自 `tokens/app_tokens.dart`（V 纪律）；
@@ -22,9 +21,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
 
-/// 设置分组卡（**组标题 + 行列表**）。
+/// 设置分组（**标题在色阶卡外；卡片本身无外框**）。
 class SettingsGroup extends StatelessWidget {
-  /// 构造分组卡。
+  /// 构造设置分组。
   const SettingsGroup({
     super.key,
     required this.title,
@@ -32,10 +31,10 @@ class SettingsGroup extends StatelessWidget {
     this.note,
   });
 
-  /// 组标题（16dp/600）。
+  /// 组标题（bodySmall 14/600 `text-sub`）。
   final String title;
 
-  /// 组内行（**行间自动加 1dp 分隔线；末行无**）。
+  /// 组内行（行间分隔线并入下方行热区；首行无分隔线）。
   final List<Widget> children;
 
   /// 组级说明（如密钥的备份排除说明）。
@@ -46,77 +45,74 @@ class SettingsGroup extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
-      // ⚠️ **分隔线并入该行的热区**（OBS-B4-01）：分隔线原本是组内的**独立
-      //   widget** → 不属于任何一行的热区 → 「瞄准行上沿」的点击落在分隔线上
-      //   就**无响应**。现在每行自己带 1dp 顶部分隔线（**在行的 InkWell 内**）
-      //   → 点分隔线 = 点**下方那一行**（不误触发上一行）。
-      //   ⚠️ **视觉不变**：分隔线仍是 1dp `--line-2` 全宽细线，位置逐像素不变
-      //   （从「组的兄弟节点」搬进「行的盒子顶部」→ 行盒 +1dp，位置不变）。
-      rows.add(_withTopDivider(children[i]));
+      // 行间线属于下方行的 InkWell，点中缝仍触发下方行；首行没有顶部线。
+      rows.add(_withTopDivider(children[i], topDivider: i > 0));
     }
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sp4),
-      decoration: BoxDecoration(
-        color: tokens.color('surface'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-      ),
-      // 描边只绘制，不增加内边距；行分隔线和原有整行热区位置保持不变。
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        border: Border.all(color: tokens.color('line')),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sp5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sp4,
-              AppSpacing.sp4,
-              AppSpacing.sp4,
-              AppSpacing.sp3,
+            padding: const EdgeInsets.only(
+              left: AppSpacing.sp4,
+              bottom: AppSpacing.sp2,
             ),
             child: Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: AppFontScale.bodySmall.size,
                 fontWeight: FontWeight.w600,
-                color: tokens.color('text'),
+                height: AppFontScale.bodySmall.lineHeight,
+                color: tokens.color('text-sub'),
+                fontFamilyFallback: AppFontScale.sansStack,
               ),
             ),
           ),
-          // ⚠️ **组标题下的分隔线 = 第一行的顶部分隔线**（由行自己画）→
-          //   这里不再单独画一条（否则会多出一条线）。
-          if (children.isEmpty)
-            Container(height: 1, color: tokens.color('line-2')),
-          ...rows,
-          if (note != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sp4,
-                AppSpacing.sp3,
-                AppSpacing.sp4,
-                AppSpacing.sp4,
-              ),
-              child: Text(
-                note!,
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('text-sub'),
-                ),
-              ),
+          Container(
+            key: ValueKey<String>('settings-group-card-$title'),
+            decoration: BoxDecoration(
+              color: tokens.color('surface'),
+              borderRadius: BorderRadius.all(tokens.radius('r-xl')),
             ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                ...rows,
+                if (note != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sp4,
+                      AppSpacing.sp3,
+                      AppSpacing.sp4,
+                      AppSpacing.sp4,
+                    ),
+                    child: Text(
+                      note!,
+                      style: TextStyle(
+                        fontSize: AppFontScale.bodySmall.size,
+                        height: AppFontScale.bodySmall.lineHeight,
+                        color: tokens.color('text-sub'),
+                        fontFamilyFallback: AppFontScale.sansStack,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// 给行补上「顶部分隔线」（**并入该行热区**；OBS-B4-01）。
-  ///
-  /// ⚠️ 非 [SettingsRow] 的子节点保持原样（不强行加线）。
-  Widget _withTopDivider(Widget child) {
-    if (child is SettingsRow) return child.copyWith(topDivider: true);
+  /// 给行补上顶部分隔线；线保留在该行命中区域内。
+  Widget _withTopDivider(Widget child, {required bool topDivider}) {
+    if (child is SettingsRow) {
+      return child.copyWith(topDivider: topDivider);
+    }
     return child;
   }
 }
@@ -135,10 +131,10 @@ class SettingsRow extends StatelessWidget {
     this.topDivider = false,
   });
 
-  /// 行标题（15dp）。
+  /// 行标题（body 16/500）。
   final String title;
 
-  /// 行说明（13dp `--text-sub`；可空）。
+  /// 行说明（bodySmall 14/400 `text-sub`；可空）。
   final String? description;
 
   /// 右侧控件（开关 / 文本钮 / null）。
@@ -150,19 +146,18 @@ class SettingsRow extends StatelessWidget {
   /// 是否是危险行（标题走 `--danger`）。
   final bool danger;
 
-  /// 右侧值文本（14dp `--text-2`；与 chevron 一起出现）。
+  /// 右侧值文本（bodySmall 14 `text-2`；与 chevron 一起出现）。
   final String? valueText;
 
-  /// 行**上方**的 1dp 分隔线（**并入本行热区**；OBS-B4-01）。
+  /// 行**上方**的 1dp `line-2` 分隔线（**并入本行热区**；OBS-B4-01）。
   ///
   /// ⚠️ **为什么分隔线要归到「下方那一行」**：分隔线原本是组内的**独立
   ///   widget** → 不属于任何一行的热区 → 「瞄准行上沿」的点击落在分隔线上
   ///   就**无响应**（批 4 走查「行上段点击无响应」的机械成因）。
   ///   现在分隔线画在**本行的热区内部**（行盒顶部 1dp）→
   ///   · 点行上沿（含分隔线）→ 命中**本行**（不误触发上一行）；
-  ///   · 命中域**只增不减**；视觉仍是 1dp `--line-2` 全宽细线。
-  /// ⚠️ **布局不变**：分隔线从「组的兄弟节点」搬进「行的盒子里」→
-  ///   总高与各行内容的 y 位置**逐像素不变**（行盒 +1dp，分隔线占那 1dp）。
+  ///   · 命中域**只增不减**；视觉为 1dp `line-2` 全宽细线。
+  ///   组首行不绘分隔线；其余行线高计入该行 56dp 最小高。
   final bool topDivider;
 
   /// 复制一份（**只改分隔线**；组构建器用它给各行补上分隔线）。
@@ -191,18 +186,21 @@ class SettingsRow extends StatelessWidget {
           title,
           style: TextStyle(
             fontSize: AppFontScale.body.size,
+            fontWeight: FontWeight.w500,
             height: AppFontScale.body.lineHeight,
             color: titleColor,
+            fontFamilyFallback: AppFontScale.sansStack,
           ),
         ),
         if (description != null) ...<Widget>[
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpacing.sp1),
           Text(
             description!,
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               height: AppFontScale.bodySmall.lineHeight,
               color: tokens.color('text-sub'),
+              fontFamilyFallback: AppFontScale.sansStack,
             ),
           ),
         ],
@@ -220,45 +218,65 @@ class SettingsRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
+                height: AppFontScale.bodySmall.lineHeight,
                 color: tokens.color('text-2'),
+                fontFamilyFallback: AppFontScale.sansStack,
               ),
             ),
           ),
-          const SizedBox(width: 4),
-          Icon(Icons.chevron_right, size: 16, color: tokens.color('text-sub')),
+          const SizedBox(width: AppSpacing.sp1),
+          Icon(Icons.chevron_right, size: 18, color: tokens.color('text-sub')),
         ],
       );
     }
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sp4,
         vertical: AppSpacing.sp3,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Expanded(child: text),
-          if (right != null) ...<Widget>[
-            const SizedBox(width: AppSpacing.sp3),
-            right,
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final stackTrailing =
+              right != null && (constraints.maxWidth < 280 || textScale >= 1.5);
+          if (stackTrailing) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                text,
+                const SizedBox(height: AppSpacing.sp1),
+                Align(alignment: Alignment.centerRight, child: right),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(child: text),
+              if (right != null) ...<Widget>[
+                const SizedBox(width: AppSpacing.sp2),
+                Flexible(child: right),
+              ],
+            ],
+          );
+        },
       ),
     );
-    // ⚠️ **分隔线画在行的热区内部**（行盒顶部 1dp）→ 点它 = 点本行。
+    // 分隔线画在行的热区内部；中缝因此仍属于下方这一行。
     final body = topDivider
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Container(height: 1, color: tokens.color('line-2')),
               ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
+                constraints: const BoxConstraints(minHeight: 56),
                 child: content,
               ),
             ],
           )
         : ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: 56),
             child: content,
           );
     if (onTap == null) {
@@ -307,41 +325,93 @@ Future<T?> showSettingsChoice<T>(
   final tokens = AppTokens.of(Theme.of(context).brightness);
   final result = await showDialog<T>(
     context: context,
+    barrierColor: tokens.mask('mask-strong'),
     builder: (BuildContext dialogContext) {
       return AlertDialog(
-        title: Text(title),
+        backgroundColor: tokens.color('surface'),
+        scrollable: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(tokens.radius('r-lg')),
+        ),
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: AppSpacing.sp6,
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+          0,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp3,
+          AppSpacing.sp4,
+          0,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp2,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontSize: AppFontScale.h3.size,
+            fontWeight: FontWeight.w700,
+            height: AppFontScale.h3.lineHeight,
+            color: tokens.color('text'),
+            fontFamilyFallback: AppFontScale.sansStack,
+          ),
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               if (description != null) ...<Widget>[
-                Text(description),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    height: AppFontScale.bodySmall.lineHeight,
+                    color: tokens.color('text-sub'),
+                    fontFamilyFallback: AppFontScale.sansStack,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.sp2),
               ],
               for (final option in options)
                 InkWell(
+                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
                   onTap: () => Navigator.of(dialogContext).pop(option),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            labelOf(option),
-                            style: TextStyle(
-                              fontSize: AppFontScale.body.size,
-                              color: tokens.color('text'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sp2,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              labelOf(option),
+                              style: TextStyle(
+                                fontSize: AppFontScale.body.size,
+                                color: tokens.color('text'),
+                                fontFamilyFallback: AppFontScale.sansStack,
+                              ),
                             ),
                           ),
-                        ),
-                        if (option == selected)
-                          Icon(
-                            Icons.check,
-                            size: 20,
-                            color: tokens.color('primary-deep'),
-                          ),
-                      ],
+                          if (option == selected)
+                            Icon(
+                              Icons.check,
+                              size: 20,
+                              color: tokens.color('primary-deep'),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -386,15 +456,60 @@ Future<String?> showSettingsTextInput(
   final inputKey = GlobalKey<_SettingsInputFieldState>();
   return showDialog<String>(
     context: context,
+    barrierColor: tokens.mask('mask-strong'),
     builder: (BuildContext dialogContext) {
       return AlertDialog(
-        title: Text(title),
+        backgroundColor: tokens.color('surface'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(tokens.radius('r-lg')),
+        ),
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: AppSpacing.sp6,
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+          0,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp3,
+          AppSpacing.sp4,
+          0,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp2,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontSize: AppFontScale.h3.size,
+            fontWeight: FontWeight.w700,
+            height: AppFontScale.h3.lineHeight,
+            color: tokens.color('text'),
+            fontFamilyFallback: AppFontScale.sansStack,
+          ),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (description != null) ...<Widget>[
-              Text(description),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  height: AppFontScale.bodySmall.lineHeight,
+                  color: tokens.color('text-sub'),
+                  fontFamilyFallback: AppFontScale.sansStack,
+                ),
+              ),
               const SizedBox(height: AppSpacing.sp3),
             ],
             if (label != null) ...<Widget>[
@@ -402,7 +517,9 @@ Future<String?> showSettingsTextInput(
                 label,
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
+                  height: AppFontScale.bodySmall.lineHeight,
                   color: tokens.color('text-sub'),
+                  fontFamilyFallback: AppFontScale.sansStack,
                 ),
               ),
               const SizedBox(height: AppSpacing.sp1),
@@ -490,6 +607,7 @@ class _SettingsInputFieldState extends State<_SettingsInputField> {
       decoration: InputDecoration(
         hintText: widget.hintText,
         isDense: true,
+        fillColor: tokens.color('bg'),
       ),
     );
   }
@@ -544,15 +662,10 @@ Future<String?> showSettingsDate(
 /// ⚠️ 危险按钮**文案必须写明对象**（不写「确定」）；范围正文逐行列出
 ///   受影响数据与不受影响项（OV-6）。
 ///
-/// 【批 10 · S01-1 排版对齐 §2.5】
-///   · 对话框：宽 `min(360dp, 屏宽−32dp)`、内边距 16、面底 `--surface` + `--line`；
-///   · 标题 **17 / 700 / `--text`**；范围正文 **13 / `--text-sub`**；
-///   · **不可逆行**（「此操作不可撤销」一类）走 **`--danger`**——由调用方经
-///     [irreversibleLines] 显式标出；**未传时按关键字自动识别**（含「不可撤销」
-///     的行）→ 数据中心删除 / 清空对话历史等**不在本包可写范围**的调用点
-///     不需改动也拿到同一排版（同一句规格只表达一次）。
-///   · 危险执行钮仍为 `--danger` 描边 + `--line-danger`（最小高 50）；
-///     取消热区 ≥44。
+/// 方向 B 表现：`surface` / `r-lg`、h3 18/700 标题、bodySmall 14 范围正文；
+/// 不可逆行维持 `danger` 600。危险执行钮维持 OutlinedButton 语义，视觉使用
+/// `danger-bg` 色调填充、无描边，最小高 50；取消热区 ≥44。确认范围、返回值与取消
+/// 路径保持既有契约。
 Future<bool> showStrongConfirm(
   BuildContext context, {
   required String title,
@@ -574,20 +687,12 @@ Future<bool> showStrongConfirm(
   final dialogWidth = mediaSize.width - 32 < 360 ? mediaSize.width - 32 : 360.0;
   final result = await showDialog<bool>(
     context: context,
+    barrierColor: tokens.mask('mask-strong'),
     builder: (BuildContext dialogContext) {
       return AlertDialog(
         backgroundColor: tokens.color('surface'),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(tokens.radius('r-lg')),
-          side: BorderSide(color: tokens.color('line')),
-        ),
-        insetPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sp4,
-          vertical: AppSpacing.sp6,
-        ),
-        constraints: BoxConstraints(
-          minWidth: dialogWidth,
-          maxWidth: dialogWidth,
         ),
         titlePadding: const EdgeInsets.fromLTRB(
           AppSpacing.sp4,
@@ -601,15 +706,28 @@ Future<bool> showStrongConfirm(
           AppSpacing.sp4,
           0,
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          AppSpacing.sp2,
+          AppSpacing.sp4,
+          AppSpacing.sp4,
+        ),
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: AppSpacing.sp6,
+        ),
+        constraints: BoxConstraints(
+          minWidth: dialogWidth,
+          maxWidth: dialogWidth,
+        ),
         title: Text(
           title,
           style: TextStyle(
-            // §2.5：标题 **17 / 700 / `--text`**（对话框标题不套衬线栈——
-            // 衬线是页面/卡片标题的字体，对话框沿用正文无衬线）。
-            fontSize: 17,
+            fontSize: AppFontScale.h3.size,
             fontWeight: FontWeight.w700,
-            height: 1.35,
+            height: AppFontScale.h3.lineHeight,
             color: tokens.color('text'),
+            fontFamilyFallback: AppFontScale.sansStack,
           ),
         ),
         content: SingleChildScrollView(
@@ -634,6 +752,7 @@ Future<bool> showStrongConfirm(
                     fontWeight: irreversible.contains(index)
                         ? FontWeight.w600
                         : FontWeight.w400,
+                    fontFamilyFallback: AppFontScale.sansStack,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sp1),
@@ -641,46 +760,56 @@ Future<bool> showStrongConfirm(
             ],
           ),
         ),
-        actionsPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.sp4,
-          AppSpacing.sp2,
-          AppSpacing.sp4,
-          AppSpacing.sp4,
-        ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            style: TextButton.styleFrom(
-              foregroundColor: tokens.color('text-sub'),
-              minimumSize: const Size(44, 44),
-            ),
-            child: const Text('取消'),
-          ),
-          if (destructive)
-            OutlinedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: tokens.color('danger'),
-                minimumSize: const Size(120, 50),
-                side: BorderSide(color: tokens.color('line-danger')),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+          Builder(
+            builder: (BuildContext actionsContext) {
+              final stackActions =
+                  mediaSize.width < 300 ||
+                  MediaQuery.textScalerOf(actionsContext).scale(1) >= 1.5;
+              final cancel = TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                style: TextButton.styleFrom(
+                  foregroundColor: tokens.color('text-sub'),
+                  minimumSize: const Size(44, 44),
                 ),
-              ),
-              child: Text(
-                confirmLabel,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            )
-          else
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
-                minimumSize: const Size(44, 44),
-              ),
-              child: Text(confirmLabel),
-            ),
+                child: const Text('取消'),
+              );
+              final confirm = destructive
+                  ? OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: tokens.color('danger'),
+                        backgroundColor: tokens.color('danger-bg'),
+                        minimumSize: const Size(120, 50),
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(
+                            tokens.radius('r-pill'),
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        confirmLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    )
+                  : FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      child: Text(confirmLabel),
+                    );
+              if (stackActions) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[cancel, confirm],
+                );
+              }
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[cancel, confirm],
+              );
+            },
+          ),
         ],
       );
     },
@@ -688,7 +817,7 @@ Future<bool> showStrongConfirm(
   return result ?? false;
 }
 
-/// 顶部标题（**衬线 20dp/700**；design-spec §3.2）。
+/// 设置页标题（使用主题 h1：22/700 无衬线）。
 class SettingsPageTitle extends StatelessWidget {
   /// 构造标题。
   const SettingsPageTitle({super.key, required this.text});
@@ -702,10 +831,11 @@ class SettingsPageTitle extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        fontSize: AppFontScale.h2.size,
-        fontWeight: AppFontScale.h2.weight,
-        fontFamily: 'serif',
-        fontFamilyFallback: AppFontScale.serifStack,
+        fontSize: AppFontScale.h1.size,
+        fontWeight: AppFontScale.h1.weight,
+        height: AppFontScale.h1.lineHeight,
+        letterSpacing: AppFontScale.h1.letterSpacing,
+        fontFamilyFallback: AppFontScale.sansStack,
         color: tokens.color('text'),
       ),
     );

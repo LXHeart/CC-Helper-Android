@@ -159,7 +159,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
-        AppSpacing.sp3,
+        AppSpacing.sp2,
         AppSpacing.sp4,
         AppSpacing.sp8,
       ),
@@ -464,10 +464,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   ///   任何一行的热区 → 「瞄准行上沿」的点击落在分隔线上就**无响应**
   ///   （走查「行上段点击无响应」的机械成因）→ 现在分隔线画在**该行盒顶部
   ///   1dp、在行的 InkWell 内**（`settings_widgets.dart`）→ 点分隔线 = 点
-  ///   **下方那一行**（不误触发上一行）；**视觉逐像素不变**（1dp `--line-2`
-  ///   全宽细线，位置不变）。
+  ///   **下方那一行**（不误触发上一行）；视觉使用 1dp `line-2` 全宽细线。
+
   ///   ⚠️ **已知残余**：分组卡 `Container(clipBehavior: Clip.antiAlias)`
-  ///   → **卡片圆角外**的一小条（每组末行四角，约 22dp 半径的楔形）不参与
+  ///   → **卡片圆角外**的一小条（每组末行四角，`r-xl` 半径的楔形）不参与
   ///   命中（属**卡形状**，非行本身）；去掉它需要放开组卡的 clip → 会让
   ///   涟漪溢出圆角 → **扭曲视觉** → 本批**如实留档**，不强行改。
   ///   ⚠️ **本方法不改动行的命中结构**（行组件在 `settings_widgets.dart`）；
@@ -480,13 +480,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     }
     final out = <Widget>[];
     var placed = false;
-    for (final row in rows) {
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
       if (anchor == '$groupId.${row.id}') {
         placed = true;
+        // SettingsGroup 只能给直接子节点 SettingsRow 注入分隔线；先给锚点行
+        // 设置正确的组内位置，再包入反馈 Column，避免非首行反馈期间丢失线条。
+        final anchoredRow = row.widget is SettingsRow
+            ? (row.widget as SettingsRow).copyWith(topDivider: i > 0)
+            : row.widget;
         out.add(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[row.widget, _feedbackBlock()],
+            children: <Widget>[anchoredRow, _feedbackBlock()],
           ),
         );
         continue;
@@ -1055,6 +1061,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return showModalBottomSheet<ExportChannel>(
       context: context,
+      barrierColor: tokens.mask('mask'),
       backgroundColor: tokens.color('surface'),
       showDragHandle: true,
       builder: (BuildContext sheetContext) {
@@ -1064,18 +1071,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sp4,
+                  0,
+                  AppSpacing.sp4,
+                  AppSpacing.sp1,
+                ),
                 child: Text(
                   '备份要放到哪儿？',
                   style: TextStyle(
                     fontSize: AppFontScale.h3.size,
-                    fontWeight: AppFontScale.h3.weight,
+                    fontWeight: FontWeight.w700,
+                    height: AppFontScale.h3.lineHeight,
                     color: tokens.color('text'),
+                    fontFamilyFallback: AppFontScale.sansStack,
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sp4,
+                  0,
+                  AppSpacing.sp4,
+                  AppSpacing.sp2,
+                ),
                 child: Text(
                   // ⚠️ **批 10 · S04-6**：与行描述同口径（不含对话历史）。
                   '备份是 JSON 文本，含六类业务数据与偏好；不含密钥与对话历史。',
@@ -1092,18 +1111,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                     style: TextStyle(
                       fontSize: AppFontScale.body.size,
                       color: tokens.color('text'),
+                      fontFamilyFallback: AppFontScale.sansStack,
                     ),
                   ),
                   subtitle: Text(
                     _exportChannelHint(option),
                     style: TextStyle(
                       fontSize: AppFontScale.bodySmall.size,
+                      height: AppFontScale.bodySmall.lineHeight,
                       color: tokens.color('text-sub'),
+                      fontFamilyFallback: AppFontScale.sansStack,
                     ),
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(option),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sp2),
             ],
           ),
         );

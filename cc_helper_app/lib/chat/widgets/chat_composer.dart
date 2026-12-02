@@ -6,11 +6,11 @@
 //       + AD-012 ⑩⑫⑬
 //
 // 【布局口径】
-//   · 底部固定条：底 `--surface`、上缘 1dp `--line`、内边距 8dp（纵）×16dp（横）
+//   · 底部固定条：底 `--surface`、无描边、内边距 8dp（纵）×16dp（横）
 //     + 底部安全区 inset；
-//   · 输入框：底 `--surface-2`、1dp `--line-input` 描边、圆角 16dp、
+//   · 输入框：底 `--bg`、1dp `--line-input` 描边、圆角 16dp,
 //     min-height 44dp、max 120dp 后**内部滚动**；
-//   · 发送钮：44dp 圆；可发送 = 底 `--primary` + `#FFFFFF` 图标；
+//   · 发送钮：44dp 圆；可发送 = 底 `--primary` + `--chart-text` 图标；
 //     不可发送 = 底 `--surface-sunken` + `--text-disabled` 图标（**换色不用 opacity**，V10）；
 //   · **语音钮**（44dp 圆，位于输入框与发送钮之间）：按住录音、松手识别。
 //
@@ -25,8 +25,8 @@
 //   ⑥ 无密钥 / 断网 / 麦克风权限被拒 → **同样置灰而非隐藏**，文本输入始终兜底。
 //
 // 【录音态】（原型 2026-11-22-2）
-//   录音时输入框位置换成「松手结束 · 正在听」提示条（底 `--surface-note` +
-//   `--line-mark-warn` 虚线描边），语音钮转深梅实心。
+//   录音时输入框位置换成「松手结束 · 正在听」提示条（底 `--surface-note`，
+//   无描边），语音钮转 `--primary` 实心。
 //
 // 【纪律】
 //   · 语音只**回填输入框**，**不自动发送**（AD-011 ②）；
@@ -311,10 +311,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final voice = _voice;
     final recording = voice?.state.phase == VoiceInputPhase.recording;
     return Container(
-      decoration: BoxDecoration(
-        color: tokens.color('surface'),
-        border: Border(top: BorderSide(color: tokens.color('line'), width: 1)),
-      ),
+      key: const Key('chat-composer'),
+      decoration: BoxDecoration(color: tokens.color('surface')),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -343,6 +341,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                             color: tokens.color('text'),
                           ),
                           decoration: InputDecoration(
+                            filled: true,
+                            fillColor: tokens.color('bg'),
                             hintText: '和 CC Helper 说点什么',
                             hintStyle: TextStyle(
                               fontSize: AppFontScale.body.size,
@@ -419,9 +419,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           child: Icon(
             Icons.arrow_upward,
             size: 20,
-            color: enabled
-                ? const Color(0xFFFFFFFF)
-                : tokens.color('text-disabled'),
+            color: tokens.color(enabled ? 'chart-text' : 'text-disabled'),
           ),
         ),
       ),
@@ -456,20 +454,21 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               recording
                   ? 'primary'
                   : enabled
-                  ? 'surface-2'
+                  ? 'surface'
                   : 'surface-sunken',
             ),
             shape: BoxShape.circle,
-            border: Border.all(
-              color: tokens.color(enabled ? 'line' : 'line-disabled'),
-              width: 1,
-            ),
+            border: recording
+                ? null
+                : enabled
+                ? Border.all(color: tokens.color('line-input'), width: 1)
+                : Border.all(color: tokens.color('line-disabled'), width: 1),
           ),
           child: Icon(
             Icons.mic_none,
             size: 20,
             color: recording
-                ? const Color(0xFFFFFFFF)
+                ? tokens.color('chart-text')
                 : tokens.color(enabled ? 'primary-deep' : 'text-disabled'),
           ),
         ),
@@ -486,7 +485,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       decoration: BoxDecoration(
         color: tokens.color('surface-note'),
         borderRadius: BorderRadius.all(tokens.radius('r-md')),
-        border: Border.all(color: tokens.color('line-mark-warn'), width: 1),
       ),
       child: Row(
         children: <Widget>[

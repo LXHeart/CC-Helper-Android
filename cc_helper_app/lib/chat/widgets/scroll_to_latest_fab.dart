@@ -58,6 +58,7 @@ class ScrollToLatestFab extends StatelessWidget {
                 color: tokens.color('surface'),
                 shape: BoxShape.circle,
                 boxShadow: tokens.shadow('shadow-float'),
+                border: Border.all(color: tokens.color('line'), width: 1),
               ),
               child: Stack(
                 clipBehavior: Clip.none,
@@ -98,7 +99,7 @@ class ScrollToLatestFab extends StatelessWidget {
     } else {
       // 浅色档：--danger 底 + 纯白字（V22 深底纯白字字面量）。
       bg = tokens.color('danger');
-      fg = const Color(0xFFFFFFFF);
+      fg = tokens.color('chart-text');
       border = null;
     }
     return Container(
@@ -107,7 +108,7 @@ class ScrollToLatestFab extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         border: border,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
       child: Text(
         unread > 9 ? '9+' : '$unread',
