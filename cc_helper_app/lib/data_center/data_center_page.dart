@@ -72,9 +72,10 @@ class DataCenterPage extends ConsumerWidget {
         for (final module in DataCenterModule.values) ...<Widget>[
           _buildEntry(context, tokens, module, counts.of(module)),
           Container(
+            key: Key('dc-entry-divider-${module.name}'),
             height: 1,
             margin: const EdgeInsets.only(left: AppSpacing.sp4),
-            color: tokens.color('line'),
+            color: tokens.color('line-2'),
           ),
         ],
       ],

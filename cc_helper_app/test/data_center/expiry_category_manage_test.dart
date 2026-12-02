@@ -440,7 +440,8 @@ void main() {
       expect(find.text('薯片'), findsOneWidget);
       expect(find.text('牛奶'), findsNothing);
 
-      await _openManager(tester);
+      await tester.tap(find.byKey(const Key('dc-category-manage')));
+      await _settle(tester);
       await tester.tap(
         find.descendant(
           of: find.byKey(const Key('dc-category-row-c_snack')),
@@ -454,6 +455,15 @@ void main() {
       expect(find.text('将删除分类「零食」。'), findsOneWidget);
       expect(find.text('分类下的 2 件物品会保留，归类改为「未分类」。'), findsOneWidget);
       expect(find.text('此操作不可撤销。'), findsOneWidget);
+      final initialCancel = tester.widget<TextButton>(
+        find.byKey(const Key('strong-confirm-cancel')),
+      );
+      final initialConfirm = tester.widget<OutlinedButton>(
+        find.byKey(const Key('dc-category-delete-confirm')),
+      );
+      expect(tester.binding.focusManager.primaryFocus, initialCancel.focusNode);
+      expect(initialConfirm.autofocus, isFalse);
+      expect(initialConfirm.focusNode!.hasFocus, isFalse);
 
       // 取消 → 零变更。
       await tester.tap(find.text('取消'));
@@ -469,6 +479,46 @@ void main() {
         isTrue,
         reason: '取消零变更',
       );
+
+      // 系统返回同样取消删除；关闭后焦点回到管理弹窗中的完成入口。
+      final managerReturnSemantics = tester.ensureSemantics();
+      final managerReturn = tester.widget<TextButton>(
+        find.descendant(
+          of: find.byType(AlertDialog).first,
+          matching: find.widgetWithText(TextButton, '完成'),
+        ),
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_snack')),
+          matching: find.text('删除'),
+        ),
+      );
+      await _settle(tester);
+      final systemReturnCancel = tester.widget<TextButton>(
+        find.byKey(const Key('strong-confirm-cancel')),
+      );
+      expect(
+        tester.binding.focusManager.primaryFocus,
+        systemReturnCancel.focusNode,
+      );
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('删除「零食」？'), findsNothing);
+      expect(managerReturn.focusNode!.hasPrimaryFocus, isTrue);
+      expect(
+        await container.read(expiryRepositoryProvider).find('it_2'),
+        isNotNull,
+        reason: '系统返回取消时物品零变更',
+      );
+      expect(
+        (await container.read(expiryRepositoryProvider).categories()).any(
+          (category) => category.id == 'c_snack',
+        ),
+        isTrue,
+        reason: '系统返回取消时分类零变更',
+      );
+      managerReturnSemantics.dispose();
 
       // 再删 → 确认 → 分类消失，物品保留、cat 置空。
       await tester.tap(

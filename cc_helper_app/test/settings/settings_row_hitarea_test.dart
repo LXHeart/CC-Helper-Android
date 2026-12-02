@@ -198,13 +198,21 @@ void main() {
 
       await tester.tapAt(Offset(row.rect.left + 4, row.rect.center.dy));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget, reason: '点行左侧 padding 带同样触发该行');
+      expect(
+        find.byType(AlertDialog),
+        findsOneWidget,
+        reason: '点行左侧 padding 带同样触发该行',
+      );
       await tester.tapAt(const Offset(1, 1));
       await tester.pumpAndSettle();
 
       await tester.tapAt(Offset(row.rect.right - 4, row.rect.center.dy));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget, reason: '点行右侧 padding 带同样触发该行');
+      expect(
+        find.byType(AlertDialog),
+        findsOneWidget,
+        reason: '点行右侧 padding 带同样触发该行',
+      );
     });
 
     testWidgets('界面语言行：上沿可点（跨组行同款）', (tester) async {
@@ -408,6 +416,32 @@ void main() {
       expect(row.rect.top, cardRect.top);
       expect(row.rect.bottom, cardRect.bottom);
       expect(radius, AppTokens.of(Brightness.light).radius('r-xl').x);
+
+      final outsideCorner = Offset(cardRect.left + 1, cardRect.bottom - 1);
+      final visibleCorner = Offset(
+        cardRect.left + radius + 1,
+        cardRect.bottom - 1,
+      );
+      expect(
+        _insideRoundedRect(cardRect, outsideCorner, radius),
+        isFalse,
+        reason: '矩形边界内但圆角裁剪外的点不属于可见热区',
+      );
+      expect(
+        _hits(row.renderBox, tester, outsideCorner),
+        isFalse,
+        reason: '圆角卡片裁剪外沿不能命中隐藏行',
+      );
+      expect(
+        _insideRoundedRect(cardRect, visibleCorner, radius),
+        isTrue,
+        reason: '紧邻圆角的卡片可见区域用于验证实际命中',
+      );
+      expect(
+        _hits(row.renderBox, tester, visibleCorner),
+        isTrue,
+        reason: '圆角内可见热区应命中整行',
+      );
     });
   });
 }

@@ -17,6 +17,14 @@
 //   · 不用 opacity 表达禁用（V10）。
 // ============================================================================
 
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
+import 'package:flutter/services.dart'
+    show
+        HardwareKeyboard,
+        KeyEvent,
+        KeyDownEvent,
+        KeyRepeatEvent,
+        LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
@@ -673,9 +681,8 @@ Future<bool> showStrongConfirm(
   required String confirmLabel,
   bool destructive = true,
   Set<int> irreversibleLines = const <int>{},
-}) async {
-  final tokens = AppTokens.of(Theme.of(context).brightness);
-  // 不可逆行 = 调用方显式给的行号；未给 → 按关键字识别（「不可撤销」）。
+  Key? confirmButtonKey,
+}) {
   final irreversible = irreversibleLines.isNotEmpty
       ? irreversibleLines
       : <int>{
@@ -685,11 +692,89 @@ Future<bool> showStrongConfirm(
   final mediaSize = MediaQuery.sizeOf(context);
   // 宽 min(360dp, 屏宽 − 32dp)：两侧各留 16dp 边距（§2.5）。
   final dialogWidth = mediaSize.width - 32 < 360 ? mediaSize.width - 32 : 360.0;
-  final result = await showDialog<bool>(
+  return showDialog<bool>(
     context: context,
-    barrierColor: tokens.mask('mask-strong'),
-    builder: (BuildContext dialogContext) {
-      return AlertDialog(
+    barrierDismissible: false,
+    barrierColor: AppTokens.of(Theme.of(context).brightness)
+        .mask('mask-strong'),
+    requestFocus: true,
+    builder: (BuildContext dialogContext) => _StrongConfirmDialog(
+      title: title,
+      scopeLines: scopeLines,
+      confirmLabel: confirmLabel,
+      destructive: destructive,
+      irreversibleLines: irreversible,
+      dialogWidth: dialogWidth,
+      confirmButtonKey: confirmButtonKey,
+    ),
+  ).then((bool? result) => result ?? false);
+}
+
+class _StrongConfirmDialog extends StatefulWidget {
+  const _StrongConfirmDialog({
+    required this.title,
+    required this.scopeLines,
+    required this.confirmLabel,
+    required this.destructive,
+    required this.irreversibleLines,
+    required this.dialogWidth,
+    this.confirmButtonKey,
+  });
+
+  final String title;
+  final List<String> scopeLines;
+  final String confirmLabel;
+  final bool destructive;
+  final Set<int> irreversibleLines;
+  final double dialogWidth;
+  final Key? confirmButtonKey;
+
+  @override
+  State<_StrongConfirmDialog> createState() => _StrongConfirmDialogState();
+}
+
+class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
+  late final FocusNode _cancelFocusNode = FocusNode(
+    debugLabel: 'strong-confirm-cancel',
+  );
+  late final FocusNode _confirmFocusNode = FocusNode(
+    debugLabel: 'strong-confirm-execute',
+  );
+
+  @override
+  void dispose() {
+    _cancelFocusNode.dispose();
+    _confirmFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final mediaSize = MediaQuery.sizeOf(context);
+    return Focus(
+      onKeyEvent: (FocusNode node, KeyEvent event) {
+        if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
+            event.logicalKey == LogicalKeyboardKey.escape) {
+          Navigator.of(context).pop(false);
+          return KeyEventResult.handled;
+        }
+        if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
+            event.logicalKey == LogicalKeyboardKey.tab) {
+          if (HardwareKeyboard.instance.isShiftPressed &&
+              _cancelFocusNode.hasPrimaryFocus) {
+            _confirmFocusNode.requestFocus();
+            return KeyEventResult.handled;
+          }
+          if (!HardwareKeyboard.instance.isShiftPressed &&
+              _confirmFocusNode.hasPrimaryFocus) {
+            _cancelFocusNode.requestFocus();
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
+      child: AlertDialog(
         backgroundColor: tokens.color('surface'),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(tokens.radius('r-lg')),
@@ -717,11 +802,11 @@ Future<bool> showStrongConfirm(
           vertical: AppSpacing.sp6,
         ),
         constraints: BoxConstraints(
-          minWidth: dialogWidth,
-          maxWidth: dialogWidth,
+          minWidth: widget.dialogWidth,
+          maxWidth: widget.dialogWidth,
         ),
         title: Text(
-          title,
+          widget.title,
           style: TextStyle(
             fontSize: AppFontScale.h3.size,
             fontWeight: FontWeight.w700,
@@ -738,7 +823,7 @@ Future<bool> showStrongConfirm(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               for (final (int index, String line)
-                  in scopeLines.indexed) ...<Widget>[
+                  in widget.scopeLines.indexed) ...<Widget>[
                 Text(
                   line,
                   style: TextStyle(
@@ -746,10 +831,10 @@ Future<bool> showStrongConfirm(
                     height: AppFontScale.bodySmall.lineHeight,
                     // ⚠️ 不可逆行走 `--danger`（§2.5「区间内 --danger」）；
                     //   其余范围行 `--text-sub`。
-                    color: irreversible.contains(index)
+                    color: widget.irreversibleLines.contains(index)
                         ? tokens.color('danger')
                         : tokens.color('text-sub'),
-                    fontWeight: irreversible.contains(index)
+                    fontWeight: widget.irreversibleLines.contains(index)
                         ? FontWeight.w600
                         : FontWeight.w400,
                     fontFamilyFallback: AppFontScale.sansStack,
@@ -766,17 +851,30 @@ Future<bool> showStrongConfirm(
               final stackActions =
                   mediaSize.width < 300 ||
                   MediaQuery.textScalerOf(actionsContext).scale(1) >= 1.5;
-              final cancel = TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('text-sub'),
-                  minimumSize: const Size(44, 44),
+              final cancel = FocusTraversalOrder(
+                order: const NumericFocusOrder(0),
+                child: Semantics(
+                  key: const Key('strong-confirm-cancel-semantics'),
+                  sortKey: const OrdinalSortKey(0),
+                  child: TextButton(
+                    key: const Key('strong-confirm-cancel'),
+                    focusNode: _cancelFocusNode,
+                    autofocus: true,
+                    onPressed: () => Navigator.of(context).pop(false),
+                    style: TextButton.styleFrom(
+                      foregroundColor: tokens.color('text-sub'),
+                      minimumSize: const Size(44, 44),
+                    ),
+                    child: const Text('取消'),
+                  ),
                 ),
-                child: const Text('取消'),
               );
-              final confirm = destructive
+              final confirmChild = widget.destructive
                   ? OutlinedButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      key: widget.confirmButtonKey,
+                      focusNode: _confirmFocusNode,
+                      autofocus: false,
+                      onPressed: () => Navigator.of(context).pop(true),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: tokens.color('danger'),
                         backgroundColor: tokens.color('danger-bg'),
@@ -789,32 +887,44 @@ Future<bool> showStrongConfirm(
                         ),
                       ),
                       child: Text(
-                        confirmLabel,
+                        widget.confirmLabel,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     )
                   : FilledButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(true),
-                      child: Text(confirmLabel),
+                      key: widget.confirmButtonKey,
+                      focusNode: _confirmFocusNode,
+                      autofocus: false,
+                      onPressed: () => Navigator.of(context).pop(true),
+                      child: Text(widget.confirmLabel),
                     );
-              if (stackActions) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[cancel, confirm],
-                );
-              }
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[cancel, confirm],
+              final confirm = FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: Semantics(
+                  key: const Key('strong-confirm-execute-semantics'),
+                  sortKey: const OrdinalSortKey(1),
+                  child: confirmChild,
+                ),
+              );
+              return FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: stackActions
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[cancel, confirm],
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[cancel, confirm],
+                      ),
               );
             },
           ),
         ],
-      );
-    },
-  );
-  return result ?? false;
+      ),
+    );
+  }
 }
 
 /// 设置页标题（使用主题 h1：22/700 无衬线）。

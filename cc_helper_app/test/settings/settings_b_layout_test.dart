@@ -8,6 +8,7 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/theme/theme_preferences.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,6 +133,7 @@ void main() {
     });
 
     testWidgets('B 强确认在 ${brightness.name} 窄屏大字号下可滚动且取消先于执行', (tester) async {
+      final semanticsHandle = tester.ensureSemantics();
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -192,17 +194,37 @@ void main() {
       expect(confirm.right, lessThanOrEqualTo(320));
       expect(confirm.width, greaterThanOrEqualTo(120));
       expect(confirm.height, greaterThanOrEqualTo(50));
-      expect(
-        tester.takeException(),
-        isNull,
-        reason: '强确认在 320dp 与 2.0 倍字号下无溢出',
+      final cancelButton = tester.widget<TextButton>(
+        find.byKey(const Key('strong-confirm-cancel')),
       );
-
-      expect(find.byType(Focus), findsWidgets, reason: '确认框保持 Material 键盘焦点树');
+      final confirmButton = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, '清空全部数据'),
+      );
+      expect(tester.binding.focusManager.primaryFocus, cancelButton.focusNode);
+      expect(cancelButton.focusNode!.hasPrimaryFocus, isTrue);
+      expect(confirmButton.autofocus, isFalse);
+      expect(confirmButton.focusNode?.hasFocus ?? false, isFalse);
+      expect(
+        tester.semantics.simulatedAccessibilityTraversal(),
+        containsAllInOrder(<Matcher>[
+          isSemantics(label: '取消'),
+          isSemantics(label: '清空全部数据'),
+        ]),
+        reason: '读屏顺序从取消开始，再到危险执行',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(confirmButton.focusNode?.hasPrimaryFocus, isTrue);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.pump();
+      expect(cancelButton.focusNode!.hasPrimaryFocus, isTrue);
       await tester.tap(find.widgetWithText(TextButton, '取消'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.takeException(), isNull, reason: '取消路径关闭对话框且不崩溃');
+      semanticsHandle.dispose();
     });
   }
 }

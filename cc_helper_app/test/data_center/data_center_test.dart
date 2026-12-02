@@ -497,6 +497,14 @@ void main() {
         );
         final entryRowFinder = find.byKey(const Key('dc-entry-row-expiry'));
         expect(tester.getSize(entryRowFinder).height, greaterThanOrEqualTo(76));
+        final entryDivider = tester.widget<Container>(
+          find.byKey(const Key('dc-entry-divider-expiry')),
+        );
+        expect(
+          entryDivider.color,
+          themeTokens.color('line-2'),
+          reason: '数据中心首页行间分隔线按 dc-home 规格使用 line-2',
+        );
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(

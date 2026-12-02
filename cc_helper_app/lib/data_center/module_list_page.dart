@@ -32,6 +32,7 @@ import 'data_center_models.dart';
 import 'data_center_widgets.dart';
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
+import '../settings/settings_widgets.dart' show showStrongConfirm;
 
 /// 每页条数（**分页步长**；AUX-AC-08）。
 const int kDataCenterPageSize = 20;
@@ -50,6 +51,9 @@ class ModuleListPage extends ConsumerStatefulWidget {
 
 class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   final ScrollController _scrollController = ScrollController();
+  final FocusNode _categoryManageFocusNode = FocusNode(
+    debugLabel: 'category-manage-entry',
+  );
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _notesSearchController = TextEditingController();
 
@@ -76,6 +80,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _categoryManageFocusNode.dispose();
     _searchController.dispose();
     _notesSearchController.dispose();
     super.dispose();
@@ -284,6 +289,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                 key: const Key('dc-category-manage'),
                 label: '管理分类',
                 selected: false,
+                focusNode: _categoryManageFocusNode,
                 onTap: () => _openCategoryManager(context),
               ),
             ],
@@ -936,10 +942,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   /// 打开「管理分类」弹层；关闭后**对账筛选**——当前分类筛选若已不在
   /// 分类列表里（被删）→ 回「全部分类」（不让筛选停在幽灵 id 上）。
   Future<void> _openCategoryManager(BuildContext context) async {
+    _categoryManageFocusNode.requestFocus();
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => const _CategoryManageDialog(),
     );
+    if (_categoryManageFocusNode.canRequestFocus && mounted) {
+      _categoryManageFocusNode.requestFocus();
+    }
     if (!mounted) return;
     final categories =
         ref.read(expiryCategoriesProvider).value?.value ??
@@ -982,6 +992,17 @@ class _CategoryManageDialog extends ConsumerStatefulWidget {
 class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
   /// 操作失败的就地报错（弹层不关，输入 / 列表保留）。
   String? _errorText;
+
+  /// 管理弹层的「完成」入口焦点，用于新增 / 改名对话框关闭后归还焦点。
+  final FocusNode _managerReturnFocusNode = FocusNode(
+    debugLabel: 'category-manager-entry',
+  );
+
+  @override
+  void dispose() {
+    _managerReturnFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1088,6 +1109,8 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
       ),
       actions: <Widget>[
         TextButton(
+          focusNode: _managerReturnFocusNode,
+          autofocus: true,
           onPressed: () => Navigator.of(context).pop(),
           style: TextButton.styleFrom(
             foregroundColor: tokens.color('primary-deep'),
@@ -1118,6 +1141,9 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
         action: action,
       ),
     );
+    if (_managerReturnFocusNode.canRequestFocus && mounted) {
+      _managerReturnFocusNode.requestFocus();
+    }
     if (ok == true && mounted) {
       setState(() {
         _errorText = null;
@@ -1131,7 +1157,6 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
   /// 保留置空）；物品读不出来就**不删**（顺序保证：清不干净时既有校验会
   /// 拒绝删类，不会留下悬空物品）。
   Future<void> _delete(ExpiryCategory category) async {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
     // ⚠️ **默认分类先挡在确认之前**（沿用 L1 `canDeleteCategory` 的 `def`
     //   口径）：否则「先清物后删类」会在默认分类上**先置空物品、再被仓储
     //   拒绝**——失败的操作还改了数据。这里只读 `def` 标记做前置挡板，
@@ -1158,47 +1183,18 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
       return;
     }
     if (!mounted) return;
-    final allowed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: Text('删除「${category.name}」？'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('将删除分类「${category.name}」。'),
-              const SizedBox(height: AppSpacing.sp1),
-              Text(
-                inCategory.isEmpty
-                    ? '分类下当前没有物品。'
-                    : '分类下的 ${inCategory.length} 件物品会保留，归类改为「未分类」。',
-              ),
-              const SizedBox(height: AppSpacing.sp1),
-              const Text('此操作不可撤销。'),
-            ],
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              style: TextButton.styleFrom(
-                foregroundColor: tokens.color('text-sub'),
-                minimumSize: const Size(44, 44),
-              ),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              key: const Key('dc-category-delete-confirm'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: tokens.color('danger-deep'),
-                minimumSize: const Size(44, 44),
-              ),
-              child: const Text('删除这个分类'),
-            ),
-          ],
-        );
-      },
+    final allowed = await showStrongConfirm(
+      context,
+      title: '删除「${category.name}」？',
+      scopeLines: <String>[
+        '将删除分类「${category.name}」。',
+        inCategory.isEmpty
+            ? '分类下当前没有物品。'
+            : '分类下的 ${inCategory.length} 件物品会保留，归类改为「未分类」。',
+        '此操作不可撤销。',
+      ],
+      confirmLabel: '删除这个分类',
+      confirmButtonKey: const Key('dc-category-delete-confirm'),
     );
     if (allowed != true) return;
     try {

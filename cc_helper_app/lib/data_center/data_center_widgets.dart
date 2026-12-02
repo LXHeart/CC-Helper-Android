@@ -446,6 +446,7 @@ class DataCenterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.focusNode,
   });
 
   /// chip 文案。
@@ -457,6 +458,9 @@ class DataCenterChip extends StatelessWidget {
   /// 点击回调。
   final VoidCallback onTap;
 
+  /// 键盘焦点节点（可选）。
+  final FocusNode? focusNode;
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
@@ -467,6 +471,7 @@ class DataCenterChip extends StatelessWidget {
       onTap: onTap,
       child: InkWell(
         excludeFromSemantics: true,
+        focusNode: focusNode,
         onTap: onTap,
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),
         child: Container(

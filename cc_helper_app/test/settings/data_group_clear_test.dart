@@ -169,6 +169,24 @@ void main() {
   });
 
   group('D2 清空全部 → 取消 = 无任何变更（AUX-AC-07）', () {
+    testWidgets('强确认 → 系统返回取消 → 磁盘原样', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      await _pumpSettings(tester, session);
+      final before = Map<String, Object>.from(store.disk);
+
+      await tester.tap(find.text('清空全部数据'));
+      await tester.pumpAndSettle();
+      expect(find.text('要清空全部数据吗？'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(store.disk, before, reason: '系统返回 = 取消，持久数据原样');
+      expect(store.has(_lsKey), isTrue);
+      expect(store.has(_aiKey), isTrue, reason: '密钥保留');
+    });
+
     testWidgets('强确认 → 取消 → 磁盘原样', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
