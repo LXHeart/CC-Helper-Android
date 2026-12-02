@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ============================================================
    CC Helper · Android 对话原型 · 机械自检
-   版本 2026-11-22-2（android-prototype-1）
+   B「清透钴蓝」 · 机械自检
    两层检查：
      A. 静态检查（不依赖 DOM）：文件、令牌、裸色、emoji、关键元素/文案存在性
      B. 运行检查（依赖本仓 node_modules 里的 jsdom，只读使用；缺省时跳过并标注）
@@ -13,9 +13,12 @@ const fs = require('fs');
 const path = require('path');
 
 const DIR = __dirname;
+const REPO = path.resolve(DIR, '../../..');
+const TOKEN_SOURCE = path.join(REPO, 'docs/android/design/android-design-tokens.md');
 const OUTPATH = path.join(DIR, 'selfcheck-output.txt');
-const VERSION = '2026-11-22-2';
-const RUN_LABEL_HEAD = '2026-11-22-2 轮，深色三档 + 打字语音互斥（AD-012）';
+const READONLY = process.argv.includes('--readonly');
+const VERSION = '2026-11-26-b9';
+const RUN_LABEL_HEAD = 'Android B 清透钴蓝原型自检';
 const OUT = [];
 let failed = 0;
 
@@ -23,6 +26,69 @@ function line(s) { OUT.push(s); console.log(s); }
 function check(name, ok, detail) {
   if (ok) { line('PASS  ' + name + (detail ? '  -- ' + detail : '')); }
   else { failed++; line('FAIL  ' + name + (detail ? '  -- ' + detail : '')); }
+}
+
+// 按 cc_helper_app/tool/design_tokens_source.dart 的 §0.2 解析口径读取唯一真源。
+function parseTokenSource(markdown) {
+  const sections = [
+    ['基础色', 'baseColors'],
+    ['身份色', 'identityColors'],
+    ['非颜色', 'nonColors'],
+  ];
+  const tables = {};
+  for (const [keyword, key] of sections) {
+    const headings = Array.from(markdown.matchAll(/^## .*$/gm));
+    const heading = headings.find(match => match[0].includes(keyword));
+    if (!heading) throw new Error('缺少二级小节「' + keyword + '」');
+    const next = headings.find(match => match.index > heading.index);
+    const section = markdown.slice(heading.index, next ? next.index : markdown.length);
+    const lines = section.split('\n');
+    const headerIndex = lines.findIndex(value => /^\|\s*令牌\s*\|\s*浅色\s*\|\s*深色\s*\|/.test(value));
+    if (headerIndex < 0 || !/^\|\s*-{3,}/.test(lines[headerIndex + 1] || '')) {
+      throw new Error('「' + keyword + '」表头或分隔行无效');
+    }
+    const rows = new Map();
+    for (let i = headerIndex + 2; i < lines.length && lines[i].startsWith('|'); i++) {
+      const match = /^\|\s*`([a-z0-9-]+)`\s*\|\s*`([^`|]*)`\s*\|\s*`([^`|]*)`\s*\|/.exec(lines[i]);
+      if (!match) throw new Error('「' + keyword + '」令牌行格式无效：' + lines[i].trim());
+      if (rows.has(match[1])) throw new Error('「' + keyword + '」令牌重复：' + match[1]);
+      rows.set(match[1], { light: match[2].trim(), dark: match[3].trim() });
+    }
+    tables[key] = rows;
+  }
+  const all = new Map();
+  for (const [, key] of sections) {
+    for (const [name, value] of tables[key]) {
+      if (all.has(name)) throw new Error('跨表令牌重复：' + name);
+      all.set(name, value);
+    }
+  }
+  return { ...tables, all };
+}
+
+function parseCssScope(source, selector) {
+  const pattern = selector === ':root'
+    ? /^:root\s*\{([^}]*)\}/m
+    : /^:root\[data-theme="dark"\]\s*\{([^}]*)\}/m;
+  const match = pattern.exec(source);
+  if (!match) throw new Error('CSS 缺少令牌作用域 ' + selector);
+  const values = new Map();
+  for (const declaration of match[1].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    const variable = declaration[1];
+    if (variable === '--font-serif' || variable === '--font-sans') continue;
+    const name = variable.slice(2);
+    if (values.has(name)) throw new Error(selector + ' 中令牌重复：' + name);
+    values.set(name, declaration[2].trim());
+  }
+  return values;
+}
+
+let tokenSource = null;
+let tokenSourceError = '';
+try {
+  tokenSource = parseTokenSource(fs.readFileSync(TOKEN_SOURCE, 'utf8'));
+} catch (error) {
+  tokenSourceError = error.message;
 }
 
 /* ---------- A. 静态检查 ---------- */
@@ -36,139 +102,60 @@ line('== A. 静态检查 ==');
 check('A1 doctype / lang / viewport / title', /^<!DOCTYPE html>/.test(html) && html.includes('lang="zh-CN"') && html.includes('width=device-width') && html.includes('<title>'));
 check('A1 引用 styles.css 与 app.js', html.includes('styles.css') && html.includes('app.js'));
 
-// A2 71 令牌逐名存在（值以 design-tokens §2 为准，逐名逐值比对）
-const TOKENS = {
-  '--bg': '#f5f0e8', '--bg2': '#efe8dc', '--surface': '#fffdfa', '--surface-2': '#faf7f2',
-  '--surface-sunken': '#f2ece3', '--surface-note': '#f3e9d8', '--primary': '#4d3045', '--primary-deep': '#3d2537',
-  '--tag-bg': '#e8dfe5', '--label-bg': '#efe9e0', '--label-fg': '#6b6157', '--text': '#29251f',
-  '--text-2': '#4a443c', '--text-sub': '#6a635a', '--text-disabled': '#6a635b', '--hint': '#6b5a48',
-  '--danger': '#a5463d', '--danger-bg': '#f3dfd6', '--danger-deep': '#8f3d33', '--warn': '#7e5e34',
-  '--warn-bg': '#f7ecdb', '--ok': '#436d54', '--ok-bg': '#dfe8df', '--line': '#ded5c8', '--line-2': '#e8dfd1',
-  '--line-input': '#917d6d', '--line-check': '#917d6d', '--line-btn': '#917d6d', '--line-mark': '#917d6d',
-  '--line-danger': '#b96c5c', '--line-warn': '#dcc9a8', '--line-disabled': '#cdc2b4', '--line-mark-warn': '#c3b8a8',
-  '--track-bg': '#eee7dd', '--chart-art': '#cdc2b4', '--chart-text': '#FFFFFF',
-  '--band-1': '#f2ece3', '--band-2': '#e5dccf', '--band-3': '#d5c8b6', '--band-4': '#c2b19b', '--band-5': '#a8997f',
-  '--accent-1': '#3F8265', '--accent-2': '#3C7E9A', '--accent-3': '#2B2B82', '--accent-4': '#8A6A2F', '--accent-5': '#955D98',
-  '--accent-bg-1': '#E8F2EC', '--accent-bg-2': '#EAEFF1', '--accent-bg-3': '#E9E9F1', '--accent-bg-4': '#F1EEE9', '--accent-bg-5': '#EFEBEF',
-  '--accent-planned': '#C6D2CB', '--accent-planned-bg': '#F1F5F2',
-  '--mask': 'rgba(41,37,31,.35)', '--mask-strong': 'rgba(41,37,31,.42)',
-  '--r-xs': '8px', '--r-sm': '12px', '--r-md': '16px', '--r-lg': '20px', '--r-xl': '22px', '--r-pill': '999px',
-};
-// 暗色令牌值集（design-tokens 附录 B.2/B.5 · 2026-11-22-2）——同名 71 令牌的第二组值，逐名逐值钉死
-const DARK_TOKENS = {
-  '--bg': '#1C1917',
-  '--bg2': '#171410',
-  '--bg-grad': 'linear-gradient(180deg,#1C1917 0%,#171410 100%)',
-  '--surface': '#262220',
-  '--surface-2': '#211D1B',
-  '--surface-sunken': '#191615',
-  '--surface-note': '#3A2E24',
-  '--primary': '#7A5570',
-  '--primary-deep': '#C89BC0',
-  '--primary-grad': 'linear-gradient(135deg,#7A5570,#5E3F58)',
-  '--tag-bg': '#3A2C36',
-  '--label-bg': '#2C2A27',
-  '--label-fg': '#C6BCAE',
-  '--text': '#F0EAE1',
-  '--text-2': '#DED5C8',
-  '--text-sub': '#BCB2A4',
-  '--text-disabled': '#ADA399',
-  '--hint': '#C9B49A',
-  '--danger': '#E08C82',
-  '--danger-bg': '#3A2320',
-  '--danger-deep': '#F2ABA1',
-  '--warn': '#E0B27A',
-  '--warn-bg': '#46351A',
-  '--ok': '#8FC3A0',
-  '--ok-bg': '#22322A',
-  '--line': '#332E29',
-  '--line-2': '#3B342E',
-  '--line-input': '#9A8E80',
-  '--line-check': '#9A8E80',
-  '--line-btn': '#9A8E80',
-  '--line-mark': '#9A8E80',
-  '--line-danger': '#C98074',
-  '--line-warn': '#6B5A3E',
-  '--line-disabled': '#4A423A',
-  '--line-mark-warn': '#5A4E42',
-  '--track-bg': '#2A2624',
-  '--chart-art': '#4A423B',
-  '--chart-text': '#FFFFFF',
-  '--band-1': '#2E2823',
-  '--band-2': '#3C342C',
-  '--band-3': '#4E4339',
-  '--band-4': '#635548',
-  '--band-5': '#7C6C5C',
-  '--accent-1': '#3E9A6A',
-  '--accent-2': '#7FBBD3',
-  '--accent-3': '#6364CF',
-  '--accent-4': '#C9A05E',
-  '--accent-5': '#CE9BCF',
-  '--accent-bg-1': '#1A241E',
-  '--accent-bg-2': '#152128',
-  '--accent-bg-3': '#1B1B2B',
-  '--accent-bg-4': '#241F18',
-  '--accent-bg-5': '#231B23',
-  '--accent-planned': '#7E9C8A',
-  '--accent-planned-bg': '#1E2622',
-  '--mask': 'rgba(8,6,5,.62)',
-  '--mask-strong': 'rgba(4,3,2,.78)',
-  '--r-xs': '8px',
-  '--r-sm': '12px',
-  '--r-md': '16px',
-  '--r-lg': '20px',
-  '--r-xl': '22px',
-  '--r-pill': '999px',
-  '--shadow-e1': '0 1px 2px rgba(0,0,0,.45)',
-  '--shadow-e2': '0 4px 16px rgba(0,0,0,.50)',
-  '--shadow-e3': '0 10px 22px rgba(0,0,0,.60)',
-  '--shadow-e4': '0 16px 40px rgba(0,0,0,.55)',
-  '--shadow-seg': '0 2px 6px rgba(0,0,0,.45)',
-  '--shadow-card-legacy': '0 4px 18px rgba(0,0,0,.45)',
-  '--shadow-fab': '0 8px 20px rgba(0,0,0,.65)',
-  '--shadow-float': '0 8px 24px rgba(0,0,0,.62)',
-};
-const darkTokenCount = Object.keys(DARK_TOKENS).length;   // 应为 71（64 新值 + 7 沿用）
-
-const shadowDefs = {
-  '--shadow-e1': '0 1px 2px rgba(63,48,36,.05)', '--shadow-e2': '0 4px 16px rgba(63,48,36,.08)',
-  '--shadow-e3': '0 10px 22px rgba(63,48,36,.24)', '--shadow-e4': '0 16px 40px rgba(63,48,36,.10)',
-  '--shadow-seg': '0 2px 6px rgba(63,48,36,.08)', '--shadow-card-legacy': '0 4px 18px rgba(63,48,36,.06)',
-  '--shadow-fab': '0 8px 20px rgba(63,48,36,.28)', '--shadow-float': '0 8px 24px rgba(63,48,36,.22)',
-};
-const grads = { '--bg-grad': 'linear-gradient(180deg,#f5f0e8 0%,#efe8dc 100%)', '--primary-grad': 'linear-gradient(135deg,#4d3045,#3d2537)' };
-const allTokens = Object.assign({}, TOKENS, shadowDefs, grads);
-const tokenCount = Object.keys(allTokens).length; // 53色+2遮罩+2渐变+8阴影+6圆角 = 71
-check('A2 令牌总数 = 71', tokenCount === 71, '实际 ' + tokenCount);
-let tokenMiss = [];
-for (const [k, v] of Object.entries(allTokens)) {
-  const re = new RegExp(k.replace(/[-]/g, '\\-') + '\\s*:\\s*' + v.replace(/[#().,%\s]/g, function (c) { return '\\' + c; }));
-  if (!re.test(css)) tokenMiss.push(k);
+// A2 唯一真源的 75 项（57 色 + 18 非颜色）逐名逐值核对，分别检查浅 / 深作用域。
+const expectedNames = tokenSource ? Array.from(tokenSource.all.keys()) : [];
+const lightTokens = parseCssScope(css, ':root');
+const darkTokens = parseCssScope(css, ':root[data-theme="dark"]');
+function compareTokens(actual, theme) {
+  const misses = [];
+  for (const [name, expected] of tokenSource.all) {
+    const value = theme === 'light' ? expected.light : expected.dark;
+    const actualValue = actual.get(name);
+    if (actualValue !== value) misses.push(name + '=' + actualValue + ' (期望 ' + value + ')');
+  }
+  const extras = Array.from(actual.keys()).filter(name => !expectedNames.includes(name));
+  return { misses, extras };
 }
-check('A2 71 令牌逐名逐值一致', tokenMiss.length === 0, tokenMiss.length ? '缺失/不一致: ' + tokenMiss.join(',') : '全部一致');
+const lightCompare = tokenSource ? compareTokens(lightTokens, 'light') : { misses: [], extras: [] };
+const darkCompare = tokenSource ? compareTokens(darkTokens, 'dark') : { misses: [], extras: [] };
+const tokenShapeOk = !!tokenSource && tokenSource.baseColors.size === 53 &&
+  tokenSource.identityColors.size === 4 && tokenSource.nonColors.size === 18 && tokenSource.all.size === 75;
+check('A2 唯一令牌真源结构 = 53 基础色 + 4 身份色 + 18 非颜色 = 75', tokenShapeOk,
+  tokenSourceError || ('实际 ' + (tokenSource ? tokenSource.all.size : 0) + ' 项'));
+check('A2 浅色作用域 75 项逐名逐值一致', tokenShapeOk && lightTokens.size === 75 && !lightCompare.misses.length && !lightCompare.extras.length,
+  '实际 ' + lightTokens.size + ' 项；不一致=' + lightCompare.misses.slice(0, 5).join(' ; ') + '；多余=' + lightCompare.extras.join(','));
+check('A2 深色作用域 75 项逐名逐值一致', tokenShapeOk && darkTokens.size === 75 && !darkCompare.misses.length && !darkCompare.extras.length,
+  '实际 ' + darkTokens.size + ' 项；不一致=' + darkCompare.misses.slice(0, 5).join(' ; ') + '；多余=' + darkCompare.extras.join(','));
 
-// A3 令牌值集合外裸色（styles.css 的令牌作用域之外只允许 #FFFFFF 与 Toast 暖墨 rgba(41,37,31,.90)）
-// 2026-11-22-2：原型新增第二个令牌作用域 :root[data-theme="dark"]{}（design-tokens 附录 B.5，原样转写），
-// 故「作用域外」= 全部令牌作用域（浅色 :root + 暗色 :root[...]）之外，而非仅首个 :root 之后；
-// 暗色作用域的 71 个值由 B30 逐名逐值钉死（值集不外借），A3 的守卫意图不变、覆盖更严。
+
+// A3 所有组件颜色必须引用令牌；仅 --chart-text 对应纯白字形允许字面量，Toast 暖墨作为同一语义例外。
 const stripTokenScopes = c => c.replace(/^:root[^{]*\{[^}]*\}/gm, '');
 const cssBody = stripTokenScopes(css);
 const hexes = cssBody.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
 const badHex = hexes.filter(h => h.toUpperCase() !== '#FFFFFF');
-check('A3 :root 外无裸 hex（#FFFFFF 除外）', badHex.length === 0, badHex.join(',') || '0 处');
+check('A3 令牌作用域外无裸 hex（纯白除外）', badHex.length === 0, badHex.join(',') || '0 处');
 const rgbas = cssBody.match(/rgba?\([^)]*\)/g) || [];
-const badRgba = rgbas.filter(r => r.replace(/\s/g, '') !== 'rgba(41,37,31,.90)');
-check('A3 :root 外无令牌外 rgba（Toast 暖墨除外）', badRgba.length === 0, badRgba.join(',') || '0 处');
+const badRgba = rgbas;
+check('A3 令牌作用域外无裸 rgba', badRgba.length === 0, badRgba.join(',') || '0 处');
 
-// A4 身份色不进文字 color: 通道（J1/J2）。
-// 允许的例外：模块图标位 .mb1~.mb5（容器内只有 SVG glyph，无文字；design-spec §2.3 要求 glyph 用 --accent-N，§7.2 已测图标对比度）
+// A4 身份色不进文字 color: 通道；仅徽章容器上的 SVG glyph 允许使用身份色。
 const ruleRe = /([^{}]+)\{([^}]*)\}/g;
 let rr, accentColorRules = [];
 while ((rr = ruleRe.exec(cssBody)) !== null) {
   if (/color\s*:[^;}]*--accent/.test(rr[2])) accentColorRules.push(rr[1].trim());
 }
-const iconOnlyAllowed = accentColorRules.every(sel => sel.split(',').every(x => /^\.mb[1-5]$/.test(x.trim())));
-check('A4 color: 不引用身份色（图标位 .mb1~.mb5 例外）', iconOnlyAllowed, accentColorRules.join(' ; ').slice(0, 100));
+const badgeSelector = selector => /^\.mb[1-5]$/.test(selector) || /^\.mb-(notes|habits)$/.test(selector);
+const iconOnlyAllowed = accentColorRules.every(sel => sel.split(',').every(x => badgeSelector(x.trim())));
+check('A4 color: 身份色仅用于模块图形徽章（物品/小工具/体重/记账/待办/笔记/习惯）', iconOnlyAllowed, accentColorRules.join(' ; ').slice(0, 160));
+const moduleBadgeMappings = [
+  ["item: { name: '物品'", "cls: 'mb1'"], ["kit: { name: '小工具'", "cls: 'mb2'"],
+  ["weight: { name: '体重'", "cls: 'mb3'"], ["ledger: { name: '记账'", "cls: 'mb4'"],
+  ["todo: { name: '待办'", "cls: 'mb5'"], ["notes:{name:'笔记'", "cls:'mb-notes'"],
+  ["habits:{name:'习惯'", "cls:'mb-habits'"],
+];
+const moduleMappingsOk = moduleBadgeMappings.every(([moduleText, classText]) =>
+  js.includes(moduleText) && js.slice(js.indexOf(moduleText), js.indexOf(moduleText) + 110).includes(classText));
+check('A4 模块徽章映射与 accentToken 对齐（物品1/小工具2/体重3/记账4/待办5/笔记6/习惯7）', moduleMappingsOk);
 
 // A5 不用 opacity 表达禁用/弱化（V10）；@keyframes 内亦未使用
 const opacityUse = cssBody.match(/[^-\w]opacity\s*:/g);
@@ -180,16 +167,17 @@ const emojiHit = [html, css, js].filter(t => emojiRe.test(t));
 check('A6 三文件无 emoji 字符', emojiHit.length === 0);
 
 // A7 关键视图与元素存在
-const ids = ['view-chat', 'view-settings', 'view-dc', 'view-dc-list', 'view-dc-detail', 'msg-flow', 'chat-input', 'send-btn', 'banner', 'fab-latest', 'quick-bar', 'menu-pop', 'notify-card', 'toast', 'demo-panel', 'set-key-input', 'set-clear-all', 'set-export', 'dc-detail-gochat'];
+const ids = ['view-chat', 'view-settings', 'view-dc', 'view-dc-list', 'view-dc-detail', 'msg-flow', 'chat-input', 'send-btn', 'banner', 'fab-latest', 'quick-bar', 'menu-pop', 'notify-card', 'toast', 'demo-panel', 'set-key-input', 'set-clear-all', 'set-export'];
 const idsMiss = ids.filter(id => !html.includes('id="' + id + '"'));
 check('A7 关键元素 id 齐全', idsMiss.length === 0, idsMiss.join(',') || ids.length + ' 个全在');
+check('A7 动态详情保留「到对话中修改这条」入口及草稿回填', js.includes("button('到对话中修改这条'") && js.includes("prefillDraft('修改'+DC_META[m].name"));
 
 // A8 关键文案存在（横幅三态 / 输入限制 / 危险按钮对象化等）
 const mustHaveJS = [
   '本地规则模式（能力受限）', '连接不上服务', '排队中', '正在处理', '超出上限，请精简', '重试', '放弃',
-  '待确认', '已取消', '读取失败', '听到 135 斤 → 记为 67.5 公斤', '此操作不可撤销', '展开全部字段',
-  '清空对话历史', '清空对话', '清空全部数据', '到对话中修改这条', '回对话记一笔', '可以说「继续」',
-  '今日简报', 'BMI 仅呈现数值与所在区间', '密钥不能在对话里显示', '句式', 'nokey', 'offline', 'notify',
+  '待确认', '已取消', '读取失败', '我今天 135 斤', '此操作不可撤销', '展开全部字段',
+  '清空对话历史', '清空对话', '清空全部数据', '到对话中修改这条', '逐笔处理，共', '可以问我：哪几件快到期',
+  '今日简报', '只呈现数值，不作健康评价', '本页不会接收真实密钥', '句式', 'nokey', 'offline', 'notify',
 ];
 const missTxt = mustHaveJS.filter(t => !js.includes(t) && !html.includes(t));
 check('A8 关键文案/场景齐全', missTxt.length === 0, missTxt.join(',') || '全部在');
@@ -204,6 +192,14 @@ check('A10 设置页无「使用数据」虚设开关', !html.includes('使用�
 
 // A11 数字排版 tabular-nums 存在
 check('A11 tabular-nums 已声明（.num）', /font-variant-numeric\s*:\s*tabular-nums/.test(css));
+check('A11 页面背景引用 body --bg（符合唯一真源）', /body\s*\{[^}]*background\s*:\s*var\(--bg\)/s.test(css));
+const largePreviewCss = css.includes('.demo-large.view{font-size:16px}') && css.includes('font-size:32px!important;line-height:1.5') &&
+  css.includes('.demo-large.view .msg-flow{flex:1 1 auto;min-height:0;overflow-y:auto}') && css.includes('.demo-large.view .bubble{white-space:pre-wrap;overflow-wrap:anywhere}') && css.includes('.demo-large.view .brief-grid{grid-template-columns:minmax(0,1fr)}');
+check('A11 大字预览正文字号为 200%、流容器可滚动', html.includes('200%，非系统字号证明') && largePreviewCss);
+const panelRules = css.match(/\.demo-panel\s*\{[^}]*\}/g) || [];
+check('A11 演示面板桌面固定在画布外，窄屏回流且可滚动', panelRules.some(rule => /position\s*:\s*fixed/.test(rule) && /right\s*:\s*16px/.test(rule)) &&
+  css.includes('.demo-panel{position:static;width:min(375px,calc(100vw - 16px));margin:0 auto 16px;max-height:55vh;overflow:auto}') &&
+  /@media\s*\(max-width:\s*880px\)\s*\{/.test(css) && css.includes('.phone-wrap{padding-top:40px}'));
 
 // A12 reduced-motion 有文字替代
 check('A12 prefers-reduced-motion 处理存在', css.includes('prefers-reduced-motion') && js.includes('正在处理'));
@@ -212,7 +208,7 @@ check('A12 prefers-reduced-motion 处理存在', css.includes('prefers-reduced-m
 let wt = '';
 try { wt = fs.readFileSync(path.join(DIR, 'WALKTHROUGH.md'), 'utf8'); } catch (e) { /* absent */ }
 check('A13 WALKTHROUGH.md 存在', wt.length > 0);
-const wtNeed = ['打开方式', '2026-11-21-3', '模拟边界', 'NOT-VERIFIED', '待决问题', '演示控制', '无真 NLU', '代表流程'];
+const wtNeed = ['打开方式', '2026-11-26-b9', '模拟边界', 'NOT-RUN', '仍未验', '演示控制', 'LLM、ASR', '六类数据中心与表单'];
 const wtMiss = wt ? wtNeed.filter(t => !wt.includes(t)) : wtNeed;
 check('A13 WALKTHROUGH 必备章节齐全', wtMiss.length === 0, wtMiss.join(',') || '全部在');
 
@@ -528,45 +524,21 @@ if (JSDOM) {
       vBtn.disabled === false && !vBtn.classList.contains('off') && vTokenColors,
       'available=' + (vBtn.disabled === false) + ' offRule=' + vOffRule.replace(/\s+/g, ' '));
 
-    // ============ B30~B37：深色三档 + 打字语音互斥（2026-11-22-2 · AD-012） ============
-    // 口径：主题三档（浅色/深色/跟随系统，默认跟随系统）由应用层解析后写根节点 data-theme；
-    //       打字与语音互斥——手打文本在→语音钮置灰、整段清空恢复、语音稿可重说覆盖（仍 voice）、清空后再语音=voice。
-    // jsdom 支持 :root[...] 作用域匹配与自定义属性读取，故令牌翻转为实测量（非文本断言）。
+    // ============ B30~B37：唯一真源令牌、主题三档 + 打字语音互斥 ==========
+    // B30 已由静态层逐名逐值核对 75 项 × 浅 / 深；jsdom 可用时实际测主题切换。
+    // 主题三档和语音互斥断言保持原样，以保护既有行为合同。
 
-    // B30 暗色令牌作用域：71 个同名令牌逐名逐值与附录 B.5 一致
-    const darkBlock = (cssTextV.match(/^:root\[data-theme="dark"\]\{[\s\S]*?\n\}/m) || [''])[0];
-    const darkTokens = {};
-    darkBlock.replace(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g, (m2, k, v) => { darkTokens[k] = v.trim(); return m2; });
-    const darkNames = Object.keys(darkTokens);
-    const darkMiss = [];
-    for (const [k, v] of Object.entries(DARK_TOKENS)) {
-      if (darkTokens[k] !== v) darkMiss.push(k + '=' + darkTokens[k] + ' (期望 ' + v + ')');
-    }
-    const darkExtra = darkNames.filter(n => !(n in DARK_TOKENS));
-    check('B30 暗色令牌作用域：71 个同名令牌逐名逐值与附录 B.5 一致（不新增/不删/不改名）',
-      darkBlock.length > 0 && darkNames.length === 71 && darkTokenCount === 71 &&
-      darkMiss.length === 0 && darkExtra.length === 0,
-      '作用域令牌数=' + darkNames.length + ' / 期望表=' + darkTokenCount + ' 不一致=' + darkMiss.slice(0, 3).join(' ; ') + ' 多余=' + darkExtra.join(','));
-
-    // B31 data-theme 切换生效：令牌值实际翻转为暗色值（jsdom 实测）
-    // 注：jsdom 在 runScripts:'outside-only' 下不加载外部样式表 → 先把 styles.css 文本注入 <style> 再测
+    // B31 data-theme 切换生效：逐项读取真源期望值，不在脚本内复制令牌真值表。
     let cssInjected = false;
     try { const st = doc.createElement('style'); st.textContent = css; doc.head.appendChild(st); cssInjected = true; } catch (e) { cssInjected = false; }
     const rootEl = doc.documentElement;
-    const readTok = nm => win.getComputedStyle(rootEl).getPropertyValue(nm).trim();
+    const readTok = nm => win.getComputedStyle(rootEl).getPropertyValue('--' + nm).trim().toUpperCase();
     rootEl.setAttribute('data-theme', 'dark');
-    const dBg = readTok('--bg'), dSurf = readTok('--surface'), dPDeep = readTok('--primary-deep');
-    const dText = readTok('--text'), dDanger = readTok('--danger'), dAcc3 = readTok('--accent-3');
-    const dBand1 = readTok('--band-1'), dBand5 = readTok('--band-5');
+    const darkThemeOk = !!tokenSource && Array.from(tokenSource.all).every(([name, row]) => readTok(name) === row.dark.toUpperCase());
     rootEl.setAttribute('data-theme', 'light');
-    const lBg = readTok('--bg'), lPDeep = readTok('--primary-deep');
-    check('B31 data-theme 切换生效（令牌值实测量翻转为暗色值 / 切回还原浅色值）',
-      cssInjected && dBg === '#1C1917' && dSurf === '#262220' && dPDeep === '#C89BC0' && dText === '#F0EAE1' &&
-      dDanger === '#E08C82' && dAcc3 === '#6364CF' && dBand1 === '#2E2823' && dBand5 === '#7C6C5C' &&
-      lBg === '#f5f0e8' && lPDeep === '#3d2537',
-      'cssInjected=' + cssInjected + ' dark: --bg=' + dBg + ' --surface=' + dSurf + ' --primary-deep=' + dPDeep + ' --text=' + dText +
-      ' --danger=' + dDanger + ' --accent-3=' + dAcc3 + ' --band-1=' + dBand1 + ' --band-5=' + dBand5 +
-      ' | light: --bg=' + lBg + ' --primary-deep=' + lPDeep);
+    const lightThemeOk = !!tokenSource && Array.from(tokenSource.all).every(([name, row]) => readTok(name) === row.light.toUpperCase());
+    check('B31 data-theme 切换实测 75 项逐名逐值翻转后还原', cssInjected && darkThemeOk && lightThemeOk,
+      'cssInjected=' + cssInjected + ' 深色=' + darkThemeOk + ' 浅色=' + lightThemeOk);
 
     // B32 三档默认 = 跟随系统
     const themeValEl = doc.querySelector('#set-theme-val');
@@ -682,11 +654,11 @@ if (JSDOM) {
       srcManual.indexOf('对话录入（manual）') >= 0 && srcVoice.indexOf('语音（voice）') >= 0,
       'manual="' + srcManual + '" voice="' + srcVoice + '"');
 
-    // B29 版本一致：四个原型文件均标 2026-11-22-2
-    const verOk = html.indexOf(VERSION) >= 0 && js.indexOf(VERSION) >= 0 &&
-      css.indexOf(VERSION) >= 0 && wt.indexOf(VERSION) >= 0;
-    check('B29 版本一致（index/app/styles/WALKTHROUGH 均标 ' + VERSION + '）', verOk,
-      'html=' + (html.indexOf(VERSION) >= 0) + ' js=' + (js.indexOf(VERSION) >= 0) + ' css=' + (css.indexOf(VERSION) >= 0) + ' wt=' + (wt.indexOf(VERSION) >= 0));
+    // B29 原型资源版本一致；WALKTHROUGH 是历史冻结记录，单独核验历史版本存在。
+    const verOk = html.indexOf(VERSION) >= 0 && js.indexOf(VERSION) >= 0 && css.indexOf(VERSION) >= 0;
+    check('B29 index/app/styles 版本一致（' + VERSION + '）', verOk,
+      'html=' + (html.indexOf(VERSION) >= 0) + ' js=' + (js.indexOf(VERSION) >= 0) + ' css=' + (css.indexOf(VERSION) >= 0));
+    check('B29 历史 WALKTHROUGH 标明 2026-11-26-b9', wt.indexOf('2026-11-26-b9') >= 0);
 
     if (errors.length) { errors.forEach(e => line('RUNTIME-ERROR ' + e)); failed++; }
     finish();
@@ -735,9 +707,15 @@ function finish() {
   line('');
   line('== 汇总 ==');
   const passCount = OUT.filter(l => l.indexOf('PASS') === 0).length;
-  line(failed === 0 ? 'ALL PASS（' + passCount + ' 项 · 原型 ' + VERSION + ' 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）' : failed + ' 项 FAIL（原型 ' + VERSION + '）');
+  line(failed === 0 ? 'ALL PASS（' + passCount + ' 项 · 视觉与真实点击 NOT-VERIFIED）' : failed + ' 项 FAIL');
 
-  // 写入 selfcheck-output.txt：既有输出整段保留（上一轮「当前输出」降级为「历史输出」），本轮追加新段
+  if (READONLY) {
+    line('READONLY 只读模式：未读写历史输出文件');
+    process.exit(failed === 0 ? 0 : 1);
+    return;
+  }
+
+  // 非只读兼容路径仍保留既有 append 归档语义；--readonly 不进入该写文件分支。
   const runBlock = OUT.join('\n');
   let prev = '';
   try { prev = fs.readFileSync(OUTPATH, 'utf8'); } catch (e) { /* 首次运行无历史 */ }

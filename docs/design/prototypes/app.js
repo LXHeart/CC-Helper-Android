@@ -1112,7 +1112,7 @@ const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!Number.isNaN(Date.parse(d
 const recordTitle=(m,r)=>m==='notes'?(r.title||r.body.split('\n')[0]):m==='weight'?weightDisp(r.kg):(r.name||r.title);
 function button(text,fn,cls='act'){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;}
 function help(text,cls='field-help'){return el('p',cls,text);}
-function infoCard(title,text){const b=el('div','card');b.append(el('div','sum serif',title),help(text));return b;}
+function infoCard(title,text){const b=el('div','card');b.append(el('div','info-title',title),help(text));return b;}
 function done(t){return t.seg==='done';}
 function todoSegment(t){return done(t)?'done':(!t.due||t.due<=TODAY?'today':'later');}
 function todoCounts(){const r=DB.todos.filter(t=>!done(t));return{today:r.filter(t=>t.due===TODAY).length,overdue:r.filter(t=>t.due&&t.due<TODAY).length};}
@@ -1133,7 +1133,7 @@ function diagnostics(text){$('#demo-status').textContent=text;}
 function writeOK(){if(!sim.writeFail)return true;sim.writeFail=false;$('#demo-writefail').checked=false;return false;}
 function changed(){sim.revision++;recomputeWidget();const brief=$('#card-briefing');if(brief)brief.replaceWith(buildBriefingCard());$$('#msg-flow [data-record-id]').forEach(card=>{const m=card.dataset.recordMod,id=card.dataset.recordId;card.replaceWith(findRecord(m,id)?recordCard(m,id):buildResultCard({mod:m,sum:'这条记录已删除',statusLabel:'已失效',status:''}));});refreshSettingsValues();}
 function refreshVisible(){if($('#view-dc').classList.contains('active'))renderDCHome();if($('#view-dc-list').classList.contains('active'))renderList(currentMod);if($('#view-dc-detail').classList.contains('active')&&currentDetail)renderDetail();if($('#view-system').classList.contains('active'))renderSystem();}
-function renderDCHome(){const host=$('#dc-home');host.replaceChildren();host.append(help('六类数据均可本地管理。无密钥、断网仍可新增与修改。'));MODS.forEach(m=>{const meta=DC_META[m],b=button('',()=>openList(m),'dcrow'),ico=modBadge(m),main=el('div','dmain');ico.classList.add('dcico');main.append(el('div','dname serif',meta.name),el('div','dsub',m==='notes'?'单一纯文本列表':m==='habits'?'今日打卡 · 只读历史':'新增、查看与本地管理'));b.append(ico,main,el('span','dcount num'+(sim.readFail.has(m)?' fail':''),sim.readFail.has(m)?'读取失败':String(rowsOf(m).length)),svgIcon('i-chevr'));host.append(b);});}
+function renderDCHome(){const host=$('#dc-home');host.replaceChildren();host.append(help('六类数据均可本地管理。无密钥、断网仍可新增与修改。'));MODS.forEach(m=>{const meta=DC_META[m],b=button('',()=>openList(m),'dcrow'),ico=modBadge(m),main=el('div','dmain');ico.classList.add('dcico');main.append(el('div','dname',meta.name),el('div','dsub',m==='notes'?'单一纯文本列表':m==='habits'?'今日打卡 · 只读历史':'新增、查看与本地管理'));b.append(ico,main,el('span','dcount num'+(sim.readFail.has(m)?' fail':''),sim.readFail.has(m)?'读取失败':String(rowsOf(m).length)),svgIcon('i-chevr'));host.append(b);});}
 function openList(m,from='dc'){currentMod=m;state.navFrom.list=from;showView('view-dc-list');$('#dc-list-title').textContent=DC_META[m].name;renderList(m);$('#dc-list-body').scrollTop=0;}
 function chipBar(host,chips,current,pick){const bar=el('div','chips');chips.forEach(([v,t])=>bar.append(button(t,()=>pick(v),'chip'+(v===current?' on':''))));host.append(bar);}
 function buildEmpty(main,sub,cta,fn){const b=el('div','empty'),ico=el('div','eico');ico.append(svgIcon('i-doc'));b.append(ico,el('div','emain',main),el('div','esub',sub));if(cta)b.append(button(cta,fn,'ecta'));return b;}
@@ -1406,7 +1406,12 @@ function wireDemoPanel(){
  $('#demo-load').addEventListener('click',()=>guardScene(()=>setScenario($('#demo-scenario').value)));
  $('#dp-sysdark').addEventListener('change',e=>{state.systemDark=e.target.checked;if(state.theme==='system')applyTheme();});
  $('#demo-width').addEventListener('change',e=>$('.phone').style.width=e.target.value+'px');
- $('#demo-large').addEventListener('change',e=>$('.phone').classList.toggle('demo-large',e.target.checked));$('#demo-widget-size').addEventListener('change',e=>{sim.widgetSize=e.target.value;if(systemKind==='widgets')renderWidgetPanel();});
+ $('#demo-large').addEventListener('change',e=>{
+  $('.phone').classList.toggle('demo-large',e.target.checked);
+  $$('.view').forEach(v=>v.classList.toggle('demo-large',e.target.checked));
+  if(systemKind==='widgets')renderWidgetPanel();
+ });
+ $('#demo-widget-size').addEventListener('change',e=>{sim.widgetSize=e.target.value;if(systemKind==='widgets')renderWidgetPanel();});
  // 演示时钟（step=0.001，字段值可带秒/毫秒）：改字段只提示、不生效；点「应用时钟」才经 normalizeSimClock 统一归一化后写入 sim.now
  $('#demo-now').addEventListener('change',()=>diagnostics('模拟时钟输入已修改，尚未应用；点「应用时钟 / 重算已有提醒」后生效。'));
  $('#demo-zone').addEventListener('change',e=>sim.zone=e.target.value);
