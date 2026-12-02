@@ -106,10 +106,16 @@ FakeRawStore _seededStore() {
 
 /// 读盘上的对话条目数。
 int _chatEntryCount(FakeRawStore store) {
-  final raw = store.disk['shelf-life-manager-v1_chat'];
+  final raw = store.disk['shelf-life-manager-v1_chat_chat'];
   if (raw == null) return 0;
   final decoded = jsonDecode(raw as String) as Map<String, dynamic>;
   return (decoded['entries']! as List<dynamic>).length;
+}
+
+/// 冷启动按 G-02 定位最新；回看历史断言前先滚回列表顶部。
+Future<void> _scrollHistoryToTop(WidgetTester tester) async {
+  await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -248,6 +254,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _scrollHistoryToTop(tester);
       expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '历史在场');
       // ⚠️ 取**当下**的条数做基线（批 6 的「今日简报」启动时也会写一条历史）。
       final before = _chatEntryCount(store);
@@ -258,6 +265,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
+      await _scrollHistoryToTop(tester);
 
       expect(_chatEntryCount(store), before, reason: '**取消 = 历史保留不变**');
       expect(store.has('shelf-life-manager-v1'), isTrue, reason: '业务数据不动');
@@ -277,6 +285,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _scrollHistoryToTop(tester);
       expect(find.text('记一笔午餐 35'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.more_vert));
@@ -351,6 +360,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _scrollHistoryToTop(tester);
 
       // ⚠️ **注入删除失败**（对话键删不掉）→ 清空没成。
       store.failRemoveKeys.add('shelf-life-manager-v1_chat');
@@ -372,6 +382,7 @@ void main() {
         isTrue,
         reason: '没清成 → 历史**原样保留**',
       );
+      await _scrollHistoryToTop(tester);
       expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '可见流也不变');
     });
   });

@@ -1,5 +1,7 @@
 # 当前视觉方向（项目级 · 暖纸调性）
 
+> **适用范围声明（2026-12-02，AD-042 方向 B）**：自 Android 工程 `cc_helper_app` 改用方向 B「清透钴蓝」起，本文件（暖纸调性）对 Android 只是历史 / 通用来源，**当前 Android 工程不再以其为准**；Android 的设计方向与令牌唯一真源是 [`docs/android/design/android-design-tokens.md`](../../../android/design/android-design-tokens.md)（§1 方向、§2–§4 令牌）。本文件的方向描述与值一律未改，小程序与展示原型继续沿用。
+
 适用范围：CC Helper 程序级今日总览、expiry / kit / ledger / todo / weight；仓库根展示原型 `prototype/index.html`，品牌值与微信小程序 `miniprogram/` 共用。本轮只调整需求和原型。
 当前版本：**2026-11-06-3**。当前范围为程序总览与既有模块方向、单返回、统一应用设置、记账备注弹窗、待办按钮对齐及保质期有限优化。
 

@@ -23,18 +23,19 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
   });
 
-  test('令牌：浅色/深色各 71+4 项且名称集合一致', () {
-    // 71 = design-tokens.md 基表；4 = 批 9 增量（笔记/习惯 accent-6/7 族，
-    // design-spec §1.5 · 2026-11-26-b9-3，真源同步前以该节为准）。
+  test('令牌：基础表 71 + 身份色表 4 = 75 项，浅深名称集合一致', () {
+    // 真源 docs/android/design/android-design-tokens.md：53 基础色 + 4 身份色 + 18 非颜色 = 75。
     expect(appTokenLightValues.length, 71);
     expect(appTokenDarkValues.length, 71);
+    expect(appTokenBatch9LightValues.length, 4);
+    expect(appTokenBatch9DarkValues.length, 4);
     expect(AppTokens.light.values.length, 75);
     expect(AppTokens.dark.values.length, 75);
     expect(
       AppTokens.light.values.keys.toSet(),
       equals(AppTokens.dark.values.keys.toSet()),
     );
-    // 批 9 增量四名在两主题都可解析（浅/深取 §1.5 同名异值）。
+    // 身份色表四名在两主题都可解析（浅 / 深取唯一真源 §3 同名异值）。
     for (final name in const <String>[
       'accent-6',
       'accent-bg-6',

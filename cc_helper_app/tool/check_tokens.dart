@@ -1,38 +1,53 @@
 // ============================================================================
-// tool/check_tokens.dart —— 令牌逐名逐值对源文档核对
+// tool/check_tokens.dart —— 令牌逐名逐值对 Android 唯一设计真源核对
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §1.4「lint 与测试基建」
-//       + §3 C-4（单源纪律：工程侧以**校验脚本对源文档核对**保证一致）
+//       + §3 C-4（单源纪律：工程侧以**校验脚本对真源核对**保证一致）
 //
 // 【核对口径】
-//   源文档：docs/requirements/project/prototypes/design-tokens.md
-//     · 浅色 71 值 = §2.1「原型端 :root{}」
-//     · 深色 71 值 = 附录 B.2「Android 深色令牌集」
-//   工程侧：lib/tokens/app_tokens.dart 的 `appTokenLightValues` / `appTokenDarkValues`
-//   核对项：**71 个令牌名 + 71×2 个值，逐名逐值**（名称集合 + 每个值）。
-//
-// 【本批状态】
-//   批 0 的目标之一是「校验脚本输出 71×2 一致」。本脚本实现完整核对逻辑；
-//   批 0 跑通的是**骨架态基线**（app_tokens.dart 骨架已立、值表已机械抽取），
-//   令牌**任何变更**后必须重跑本脚本（§1.4「批 0 与每次令牌变更时跑」）。
+//   真源：docs/android/design/android-design-tokens.md（经 design_tokens_source.dart 解析）
+//     · 基础表 71 项 = §2 基础色（53）∪ §4 非颜色（18）
+//     · 身份色表 4 项 = §3 身份色
+//     · 全量 = 75 项 = 57 个颜色令牌（53 基础色 + 4 身份色）+ 18 个非颜色令牌
+//   工程侧：lib/tokens/app_tokens.dart
+//     · 基础表  → `appTokenLightValues` / `appTokenDarkValues`
+//     · 身份色表 → `appTokenBatch9LightValues` / `appTokenBatch9DarkValues`
+//   核对项：**75 个令牌名 + 75×2 个值，逐名逐值**（名称集合 + 每个值），
+//   外加三张表的行数契约（53 / 4 / 18）。缺名 / 多名 / 值不符 / 行数不符
+//   一律非零退出；不比较声明顺序。
 //
 // 【用法】
 //   dart run tool/check_tokens.dart            # 人读输出
 //   dart run tool/check_tokens.dart --json     # 机器可读输出
 //
-// 退出码：0 = 全部一致；1 = 存在差异；2 = 执行错误。
+// 退出码：0 = 全部一致；1 = 存在差异；2 = 执行错误（真源结构不符 / 文件缺失）。
 // ============================================================================
 
 import 'dart:io';
 
-/// 源文档相对仓库根的路径。
-const String _sourceDocPath = 'docs/requirements/project/prototypes/design-tokens.md';
+import 'design_tokens_source.dart';
 
-/// 工程令牌文件相对工程根的路径。
-const String _tokensFilePath = 'lib/tokens/app_tokens.dart';
+/// 真源文档相对仓库根的路径。
+const String designTokensDocPath =
+    'docs/android/design/android-design-tokens.md';
 
-/// 令牌总数（53 色 + 2 遮罩 + 2 渐变 + 8 阴影 + 6 圆角）。
-const int _expectedTokenCount = 71;
+/// 工程令牌文件相对工程根（`cc_helper_app/`）的路径。
+const String appTokensFilePath = 'lib/tokens/app_tokens.dart';
+
+/// 契约：基础色行数（真源 §2）。
+const int kBaseColorCount = 53;
+
+/// 契约：身份色行数（真源 §3）。
+const int kIdentityColorCount = 4;
+
+/// 契约：非颜色行数（真源 §4）。
+const int kNonColorCount = 18;
+
+/// 契约：基础表行数 = 基础色 + 非颜色。
+const int kBaseTableCount = kBaseColorCount + kNonColorCount;
+
+/// 契约：全量令牌数 = 基础表 + 身份色表（57 个颜色令牌 + 18 个非颜色令牌）。
+const int kAllTokenCount = kBaseTableCount + kIdentityColorCount;
 
 /// 一处差异。
 class Difference {
@@ -44,7 +59,7 @@ class Difference {
   });
 
   /// 差异类型：`missing-in-tokens` / `extra-in-tokens` / `value-mismatch` /
-  /// `count-mismatch` / `doc-missing`。
+  /// `count-mismatch` / `duplicate-in-tokens`。
   final String kind;
 
   /// 涉及的令牌名（count 类差异为空串）。
@@ -52,90 +67,61 @@ class Difference {
 
   /// 差异详情。
   final String detail;
+
+  @override
+  String toString() => '[$kind] ${token.isEmpty ? '' : '$token：'}$detail';
 }
 
 /// 核对结果。
 class CheckResult {
   /// 构造核对结果。
   const CheckResult({
-    required this.lightTokenCount,
-    required this.darkTokenCount,
+    required this.docCount,
+    required this.dartCount,
     required this.differences,
   });
 
-  /// 工程侧浅色令牌数。
-  final int lightTokenCount;
+  /// 真源全量令牌数（三张表去重后的行数）。
+  final int docCount;
 
-  /// 工程侧深色令牌数。
-  final int darkTokenCount;
+  /// 工程侧全量令牌数（基础表 ∪ 身份色表的键数，浅色）。
+  final int dartCount;
 
-  /// 全部差异。
+  /// 全部差异（按发现顺序）。
   final List<Difference> differences;
 
   /// 是否全部一致。
   bool get ok => differences.isEmpty;
 }
 
-/// 读源文档：浅色（§2.1）与深色（附录 B.2）。
+/// 工程侧四个 map 常量解析后的结果。
+class DartTokenTables {
+  /// 构造工程侧令牌表。
+  const DartTokenTables({
+    required this.baseLight,
+    required this.baseDark,
+    required this.identityLight,
+    required this.identityDark,
+  });
+
+  /// `appTokenLightValues`（基础表 · 浅色）。
+  final Map<String, String> baseLight;
+
+  /// `appTokenDarkValues`（基础表 · 深色）。
+  final Map<String, String> baseDark;
+
+  /// `appTokenBatch9LightValues`（身份色表 · 浅色）。
+  final Map<String, String> identityLight;
+
+  /// `appTokenBatch9DarkValues`（身份色表 · 深色）。
+  final Map<String, String> identityDark;
+}
+
+/// 从 Dart 源码里抽出某个 `const AppTokenValues <name> = {...};` 的字面量内容。
 ///
-/// 返回 `(light, dark)` 两个「令牌名 → 值」表；解析失败抛 [FormatException]。
-(Map<String, String>, Map<String, String>) parseSourceDoc(String markdown) {
-  final light = _parseLightSection(markdown);
-  final dark = _parseDarkSection(markdown);
-  return (light, dark);
-}
-
-/// 解析 §2.1「原型端 :root{}」的 CSS 块。
-Map<String, String> _parseLightSection(String markdown) {
-  final sectionIndex = markdown.indexOf('### 2.1 原型端');
-  if (sectionIndex < 0) {
-    throw FormatException('源文档缺少「### 2.1 原型端」小节');
-  }
-  final fenceIndex = markdown.indexOf('```css', sectionIndex);
-  if (fenceIndex < 0) {
-    throw FormatException('源文档 §2.1 缺少 css 代码块');
-  }
-  final bodyStart = fenceIndex + '```css'.length;
-  final bodyEnd = markdown.indexOf('```', bodyStart);
-  if (bodyEnd < 0) {
-    throw FormatException('源文档 §2.1 的 css 代码块未闭合');
-  }
-  final css = markdown.substring(bodyStart, bodyEnd);
-  final tokens = <String, String>{};
-  for (final match in RegExp(r'--([a-z0-9-]+)\s*:\s*([^;]+);').allMatches(css)) {
-    tokens[match.group(1)!] = match.group(2)!.trim();
-  }
-  return tokens;
-}
-
-/// 解析附录 B.2 的暗色值表。
-Map<String, String> _parseDarkSection(String markdown) {
-  final sectionIndex = markdown.indexOf('### B.2 71 个令牌的暗色值集');
-  if (sectionIndex < 0) {
-    throw FormatException('源文档缺少「### B.2 71 个令牌的暗色值集」小节');
-  }
-  final table = markdown.substring(sectionIndex);
-  final rowPattern = RegExp(
-    r'^\|\s*`--([a-z0-9-]+)`\s*\|\s*`([^`]*)`\s*\|\s*`([^`]*)`\s*\|',
-    multiLine: true,
-  );
-  final tokens = <String, String>{};
-  for (final match in rowPattern.allMatches(table)) {
-    tokens[match.group(1)!] = match.group(3)!.trim();
-  }
-  return tokens;
-}
-
-/// 读工程侧令牌文件：解析 `appTokenLightValues` / `appTokenDarkValues` 两个 map。
-(Map<String, String>, Map<String, String>) parseTokensFile(String dartSource) {
-  return (
-    _parseMapLiteral(dartSource, 'appTokenLightValues'),
-    _parseMapLiteral(dartSource, 'appTokenDarkValues'),
-  );
-}
-
-/// 从 Dart 源码里抽出某个 map 常量的字面量内容。
-Map<String, String> _parseMapLiteral(String dartSource, String constantName) {
+/// 缺常量、声明不完整都抛 [FormatException]；同一常量里出现重复键也抛
+/// （Dart const map 重复键本身编译不过，这里只是把错误提前到守卫）。
+Map<String, String> parseMapLiteral(String dartSource, String constantName) {
   final declIndex = dartSource.indexOf('const AppTokenValues $constantName');
   if (declIndex < 0) {
     throw FormatException('令牌文件缺少常量 $constantName');
@@ -148,162 +134,189 @@ Map<String, String> _parseMapLiteral(String dartSource, String constantName) {
   final body = dartSource.substring(openIndex + 1, closeIndex);
   final tokens = <String, String>{};
   for (final match in RegExp(r"'([^']*)'\s*:\s*'([^']*)'").allMatches(body)) {
-    tokens[match.group(1)!] = match.group(2)!;
+    final key = match.group(1)!;
+    if (tokens.containsKey(key)) {
+      throw FormatException('$constantName 内令牌重复：$key');
+    }
+    tokens[key] = match.group(2)!;
   }
   return tokens;
 }
 
-/// 执行核对。
-CheckResult checkTokens({
-  required Map<String, String> docLight,
-  required Map<String, String> docDark,
-  required Map<String, String> tokensLight,
-  required Map<String, String> tokensDark,
+/// 读工程侧令牌文件：解析基础表与身份色表各浅 / 深两个 map。
+DartTokenTables parseTokenTables(String dartSource) => DartTokenTables(
+  baseLight: parseMapLiteral(dartSource, 'appTokenLightValues'),
+  baseDark: parseMapLiteral(dartSource, 'appTokenDarkValues'),
+  identityLight: parseMapLiteral(dartSource, 'appTokenBatch9LightValues'),
+  identityDark: parseMapLiteral(dartSource, 'appTokenBatch9DarkValues'),
+);
+
+/// 逐名逐值比较一张表（[label] 用于差异说明）。
+///
+/// 真源有、工程无 → `missing-in-tokens`；工程有、真源无 → `extra-in-tokens`；
+/// 两边都有但值不同 → `value-mismatch`。返回新增的差异条数。
+int compareTokenTables(
+  String label,
+  Map<String, String> doc,
+  Map<String, String> tokens,
+  List<Difference> differences,
+) {
+  final int before = differences.length;
+  for (final String name in doc.keys) {
+    if (!tokens.containsKey(name)) {
+      differences.add(
+        Difference(
+          kind: 'missing-in-tokens',
+          token: name,
+          detail: '$label：真源有「$name」，工程令牌表缺失',
+        ),
+      );
+    }
+  }
+  for (final String name in tokens.keys) {
+    if (!doc.containsKey(name)) {
+      differences.add(
+        Difference(
+          kind: 'extra-in-tokens',
+          token: name,
+          detail: '$label：工程令牌表多出「$name」，真源无此名',
+        ),
+      );
+    }
+  }
+  for (final MapEntry<String, String> entry in doc.entries) {
+    final String? actual = tokens[entry.key];
+    if (actual == null) continue;
+    if (actual != entry.value) {
+      differences.add(
+        Difference(
+          kind: 'value-mismatch',
+          token: entry.key,
+          detail:
+              '$label：「${entry.key}」真源「${entry.value}」，'
+              '工程「$actual」',
+        ),
+      );
+    }
+  }
+  return differences.length - before;
+}
+
+/// 执行核对：真源三张表 ↔ 工程侧四个 map。
+///
+/// 不抛异常；所有问题都以 [Difference] 返回。真源结构错误（缺小节 / 重名）
+/// 在解析阶段（[parseDesignTokensDoc]）就已抛出，不会走到这里。计数可选参数
+/// 默认锁定正式契约；小型单测可缩小期望行数，同时复用逐名逐值逻辑。
+CheckResult checkTokenDoc(
+  DesignTokensDoc doc,
+  DartTokenTables dart, {
+  int expectedBaseColors = kBaseColorCount,
+  int expectedIdentityColors = kIdentityColorCount,
+  int expectedNonColors = kNonColorCount,
+  int expectedTotal = kAllTokenCount,
 }) {
   final differences = <Difference>[];
 
-  void compareSet(
-    String label,
-    Map<String, String> doc,
-    Map<String, String> tokens,
-  ) {
-    for (final name in doc.keys) {
-      if (!tokens.containsKey(name)) {
-        differences.add(
-          Difference(
-            kind: 'missing-in-tokens',
-            token: name,
-            detail: '$label：源文档有「--$name」，工程令牌表缺失',
-          ),
-        );
-      }
-    }
-    for (final name in tokens.keys) {
-      if (!doc.containsKey(name)) {
-        differences.add(
-          Difference(
-            kind: 'extra-in-tokens',
-            token: name,
-            detail: '$label：工程令牌表多出「--$name」，源文档无此名',
-          ),
-        );
-      }
-    }
-    for (final entry in doc.entries) {
-      final actual = tokens[entry.key];
-      if (actual == null) continue;
-      if (actual != entry.value) {
-        differences.add(
-          Difference(
-            kind: 'value-mismatch',
-            token: entry.key,
-            detail: '$label：--${entry.key} 期望「${entry.value}」，实际「$actual」',
-          ),
-        );
-      }
+  void expectCount(String what, int actual, int expected) {
+    if (actual != expected) {
+      differences.add(
+        Difference(
+          kind: 'count-mismatch',
+          token: '',
+          detail: '$what = $actual，契约期望 $expected',
+        ),
+      );
     }
   }
 
-  compareSet('浅色', docLight, tokensLight);
-  compareSet('深色', docDark, tokensDark);
+  // 1) 真源行数契约。
+  expectCount('真源基础色行数', doc.baseColors.length, expectedBaseColors);
+  expectCount('真源身份色行数', doc.identityColors.length, expectedIdentityColors);
+  expectCount('真源非颜色行数', doc.nonColors.length, expectedNonColors);
 
-  if (docLight.length != _expectedTokenCount) {
-    differences.add(
-      Difference(
-        kind: 'count-mismatch',
-        token: '',
-        detail: '源文档浅色令牌数 = ${docLight.length}，期望 $_expectedTokenCount',
-      ),
-    );
-  }
-  if (docDark.length != _expectedTokenCount) {
-    differences.add(
-      Difference(
-        kind: 'count-mismatch',
-        token: '',
-        detail: '源文档深色令牌数 = ${docDark.length}，期望 $_expectedTokenCount',
-      ),
-    );
-  }
-  if (tokensLight.length != _expectedTokenCount) {
-    differences.add(
-      Difference(
-        kind: 'count-mismatch',
-        token: '',
-        detail: '工程浅色令牌数 = ${tokensLight.length}，期望 $_expectedTokenCount',
-      ),
-    );
-  }
-  if (tokensDark.length != _expectedTokenCount) {
-    differences.add(
-      Difference(
-        kind: 'count-mismatch',
-        token: '',
-        detail: '工程深色令牌数 = ${tokensDark.length}，期望 $_expectedTokenCount',
-      ),
-    );
-  }
+  // 2) 基础表（71）逐名逐值。
+  final Map<String, DesignTokenRow> base = doc.base;
+  compareTokenTables(
+    '浅色基础表',
+    <String, String>{
+      for (final DesignTokenRow r in base.values) r.name: r.light,
+    },
+    dart.baseLight,
+    differences,
+  );
+  compareTokenTables(
+    '深色基础表',
+    <String, String>{
+      for (final DesignTokenRow r in base.values) r.name: r.dark,
+    },
+    dart.baseDark,
+    differences,
+  );
+
+  // 3) 身份色表（4）逐名逐值。
+  compareTokenTables(
+    '浅色身份色表',
+    <String, String>{
+      for (final DesignTokenRow r in doc.identityColors.values) r.name: r.light,
+    },
+    dart.identityLight,
+    differences,
+  );
+  compareTokenTables(
+    '深色身份色表',
+    <String, String>{
+      for (final DesignTokenRow r in doc.identityColors.values) r.name: r.dark,
+    },
+    dart.identityDark,
+    differences,
+  );
+
+  // 4) 全量计数（两侧都必须恰为 75）。两张表串名（基础表里混进身份色名、
+  //    或反之）已由上面的逐表比较以 missing / extra 报出，这里不重复。
+  expectCount('真源全量令牌数', doc.all.length, expectedTotal);
+  expectCount(
+    '工程侧全量令牌数（浅色）',
+    dart.baseLight.length + dart.identityLight.length,
+    expectedTotal,
+  );
+  expectCount(
+    '工程侧全量令牌数（深色）',
+    dart.baseDark.length + dart.identityDark.length,
+    expectedTotal,
+  );
 
   return CheckResult(
-    lightTokenCount: tokensLight.length,
-    darkTokenCount: tokensDark.length,
+    docCount: doc.all.length,
+    dartCount: dart.baseLight.length + dart.identityLight.length,
     differences: differences,
   );
 }
 
+// ============================================================================
+// CLI
+// ============================================================================
+
 Future<void> main(List<String> args) async {
-  final asJson = args.contains('--json');
-  final repoRoot = _resolveRepoRoot();
+  final bool asJson = args.contains('--json');
   try {
-    final docFile = File('$repoRoot/$_sourceDocPath');
+    final String repoRoot = _resolveRepoRoot();
+    final File docFile = File('$repoRoot/$designTokensDocPath');
+    final File dartFile = File('$repoRoot/cc_helper_app/$appTokensFilePath');
     if (!docFile.existsSync()) {
-      throw StateError('找不到源文档：${docFile.path}');
+      throw StateError('找不到真源文档：${docFile.path}');
     }
-    final tokensFile = File('$repoRoot/cc_helper_app/$_tokensFilePath');
-    if (!tokensFile.existsSync()) {
-      throw StateError('找不到令牌文件：${tokensFile.path}');
+    if (!dartFile.existsSync()) {
+      throw StateError('找不到工程令牌文件：${dartFile.path}');
     }
-
-    final (docLight, docDark) = parseSourceDoc(docFile.readAsStringSync());
-    final (tokensLight, tokensDark) = parseTokensFile(tokensFile.readAsStringSync());
-    final result = checkTokens(
-      docLight: docLight,
-      docDark: docDark,
-      tokensLight: tokensLight,
-      tokensDark: tokensDark,
+    final DesignTokensDoc doc = parseDesignTokensDoc(
+      docFile.readAsStringSync(),
     );
-
+    final DartTokenTables dart = parseTokenTables(dartFile.readAsStringSync());
+    final CheckResult result = checkTokenDoc(doc, dart);
     if (asJson) {
-      stdout.writeln(
-        _toJson(<String, Object>{
-          'sourceDoc': _sourceDocPath,
-          'tokensFile': 'cc_helper_app/$_tokensFilePath',
-          'lightTokenCount': result.lightTokenCount,
-          'darkTokenCount': result.darkTokenCount,
-          'differenceCount': result.differences.length,
-          'differences': result.differences
-              .map(
-                (d) => <String, Object>{
-                  'kind': d.kind,
-                  'token': d.token,
-                  'detail': d.detail,
-                },
-              )
-              .toList(),
-        }),
-      );
+      stdout.writeln(_toJson(result, doc, dart));
     } else {
-      stdout.writeln('令牌核对 · 源文档 $_sourceDocPath');
-      stdout.writeln('  源文档：浅色 ${docLight.length} 项 / 深色 ${docDark.length} 项');
-      stdout.writeln('  工程侧：浅色 ${result.lightTokenCount} 项 / 深色 ${result.darkTokenCount} 项');
-      if (result.ok) {
-        stdout.writeln('  结果：✅ 71×2 = 142 项逐名逐值一致');
-      } else {
-        stdout.writeln('  结果：❌ ${result.differences.length} 处差异');
-        for (final d in result.differences) {
-          stdout.writeln('    [${d.kind}] ${d.detail}');
-        }
-      }
+      _printReport(result, doc, dart);
     }
     exit(result.ok ? 0 : 1);
   } on Object catch (error) {
@@ -312,23 +325,84 @@ Future<void> main(List<String> args) async {
   }
 }
 
+/// 人读报告。
+void _printReport(
+  CheckResult result,
+  DesignTokensDoc doc,
+  DartTokenTables dart,
+) {
+  stdout.writeln(
+    '令牌逐名逐值核对 · 真源 $designTokensDocPath ↔ cc_helper_app/$appTokensFilePath',
+  );
+  stdout.writeln(
+    '  真源：基础色 ${doc.baseColors.length} ＋ 身份色 ${doc.identityColors.length} '
+    '＋ 非颜色 ${doc.nonColors.length} ＝ ${doc.all.length} 项'
+    '（$kBaseColorCount 基础色 ＋ $kIdentityColorCount 身份色 ＝ '
+    '${kBaseColorCount + kIdentityColorCount} 个颜色令牌；$kNonColorCount 个非颜色令牌）',
+  );
+  stdout.writeln(
+    '  工程：基础表 ${dart.baseLight.length}（appTokenLightValues / '
+    'appTokenDarkValues ${dart.baseDark.length}）＋ 身份色表 '
+    '${dart.identityLight.length}（appTokenBatch9*Values '
+    '${dart.identityDark.length}）＝ ${dart.baseLight.length + dart.identityLight.length} 项',
+  );
+  if (result.ok) {
+    stdout.writeln(
+      '结果：✅ $kAllTokenCount 项 × light/dark = $kAllTokenCount×2 值逐名逐值全部一致',
+    );
+  } else {
+    stdout.writeln('结果：❌ ${result.differences.length} 处差异');
+    for (final Difference d in result.differences) {
+      stdout.writeln('    $d');
+    }
+  }
+}
+
+/// 机器可读输出。
+String _toJson(CheckResult result, DesignTokensDoc doc, DartTokenTables dart) {
+  final Map<String, Object> json = <String, Object>{
+    'sourceDoc': designTokensDocPath,
+    'tokensFile': 'cc_helper_app/$appTokensFilePath',
+    'docCounts': <String, int>{
+      'baseColors': doc.baseColors.length,
+      'identityColors': doc.identityColors.length,
+      'nonColors': doc.nonColors.length,
+      'all': doc.all.length,
+    },
+    'dartCounts': <String, int>{
+      'baseLight': dart.baseLight.length,
+      'baseDark': dart.baseDark.length,
+      'identityLight': dart.identityLight.length,
+      'identityDark': dart.identityDark.length,
+    },
+    'ok': result.ok,
+    'differences': <Map<String, String>>[
+      for (final Difference d in result.differences)
+        <String, String>{'kind': d.kind, 'token': d.token, 'detail': d.detail},
+    ],
+  };
+  return _encode(json);
+}
+
 /// 定位仓库根（脚本位于 `cc_helper_app/tool/` → 上两级即仓库根）。
 String _resolveRepoRoot() {
-  final scriptDir = File.fromUri(Platform.script).parent.path;
+  final String scriptDir = File.fromUri(Platform.script).parent.path;
   return Directory(scriptDir).parent.parent.path;
 }
 
 /// 极简 JSON 序列化（避免为脚本引入额外依赖）。
-String _toJson(Object? value) {
-  if (value == null) return 'null';
-  if (value is String) {
-    return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
-  }
-  if (value is num || value is bool) return '$value';
-  if (value is List) return '[${value.map(_toJson).join(',')}]';
+String _encode(Object? value) {
   if (value is Map) {
-    final entries = value.entries.map((e) => '"${e.key}":${_toJson(e.value)}').join(',');
+    final String entries = value.entries
+        .map((MapEntry<Object?, Object?> e) => '"${e.key}":${_encode(e.value)}')
+        .join(',');
     return '{$entries}';
   }
-  return '"${value.toString()}"';
+  if (value is List) {
+    return '[${value.map(_encode).join(',')}]';
+  }
+  if (value is String) {
+    return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', r'\n')}"';
+  }
+  return '$value';
 }

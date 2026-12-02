@@ -4,10 +4,12 @@
   "private": true,
   "description": "CC Helper —— Flutter/Android 客户端",
   "scripts": {
+    "analyze:android": "cd cc_helper_app && flutter analyze --no-pub",
     "test": "npm run test:android",
-    "test:android": "cd cc_helper_app && flutter test",
+    "test:android": "cd cc_helper_app && flutter test --concurrency=1",
     "check": "npm run check:android",
-    "check:android": "cd cc_helper_app && flutter analyze && flutter test && dart run tool/check_tokens.dart && dart run tool/scan_bare_colors.dart",
+    "check:android": "npm run analyze:android && npm run test:android && cd cc_helper_app && dart run tool/check_tokens.dart && dart run tool/check_contrast.dart && dart run tool/scan_bare_colors.dart",
+    "build:android:release": "cd cc_helper_app && flutter build apk --release",
     "golden:selfcheck": "node cc_helper_app/tool/l1_golden/export_golden.mjs --selfcheck",
     "golden:export": "node cc_helper_app/tool/l1_golden/export_golden.mjs --all"
   },

@@ -370,7 +370,7 @@ void main() {
       // 正文 13；普通范围行 --text-sub。
       final normal = tester.widget<Text>(find.text('会被清掉：全部记账记录。'));
       expect(normal.style!.fontSize, AppFontScale.bodySmall.size);
-      expect(normal.style!.fontSize, 13);
+      expect(normal.style!.fontSize, 14);
       expect(normal.style!.color, tokens.color('text-sub'));
 
       // 不可逆行 --danger（默认按关键字识别，调用方无需改）。

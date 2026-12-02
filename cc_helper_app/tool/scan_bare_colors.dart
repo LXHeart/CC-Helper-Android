@@ -15,11 +15,15 @@
 //   这是小程序端「两端逐名逐值对账」闸门在 Android 的等价守卫（§1.4）。
 //
 // 【扫描口径】
-//   · 命中 `#RRGGBB` / `#AARRGGBB` 形式的十六进制色值字面量；
+//   · 命中 `#RRGGBB` / `#RRGGBBAA` 形式的十六进制色值字面量；
 //   · **不**命中 `#RRGGBB` 出现在注释里的情形？——**会命中**：
 //     注释里写色值同样会诱发"就地抄值"的坏习惯，故注释内命中同样计入违规。
 //     （白名单文件 `tokens/app_tokens.dart` 的注释与值表均在白名单内。）
 //   · `#FFFFFF`（大小写不敏感）→ 豁免（深底纯白字，V22）。
+//   · 方向 B 起新增第二种形态：Dart 构造 `Color(0xAARRGGBB)`（精确到括号闭合，
+//     免得「写成 0x 字面量」绕过 `#` 形态的扫描）；`Color(0xFFFFFFFF)` 同样豁免。
+//     `Color(0xFF000000 | value)`（token_value.dart 的解析式）**不命中**——
+//     括号内不止一个字面量。
 //
 // 【用法】
 //   dart run tool/scan_bare_colors.dart          # 扫描 lib/
@@ -41,20 +45,25 @@ import 'dart:io';
 ///   · 6 位 / 8 位**不变**（完整色值纯数字也是合法颜色，如 `#FFFFFF`）；
 ///   · 3 位 / 4 位要求至少一个 `[a-fA-F]` → `#fff` / `#0a0` / `#F0F8` 照扫，
 ///     `#738` / `#123` / `#0000` 不再误报。
-final RegExp _hexColorPattern = RegExp(
+final RegExp hexColorPattern = RegExp(
   r'#(?:[0-9a-fA-F]{8}'
   r'|[0-9a-fA-F]{6}'
   r'|(?=[0-9a-fA-F]{0,3}[a-fA-F])[0-9a-fA-F]{4}'
   r'|(?=[0-9a-fA-F]{0,2}[a-fA-F])[0-9a-fA-F]{3})\b',
 );
 
-/// 白名单路径（令牌唯一载体，§1.4）。
-const List<String> _whitelistPaths = <String>[
-  'lib/tokens/app_tokens.dart',
-];
+/// Dart 构造形态的字面色值：`Color(0xAARRGGBB)`（括号内只有这一个字面量）。
+///
+/// `\bColor\(` 同时命中 `const Color(...)` 与省略 `const` 的 `Color(...)`、
+/// `ui.Color(...)`；`Color.fromRGBO(` / `Color.fromARGB(` 不命中（括号内不是
+/// 单个 0x 字面量）。
+final RegExp dartColorPattern = RegExp(r'\bColor\(\s*0x[0-9A-Fa-f]{8}\s*\)');
 
-/// 深底纯白字豁免值（V22）。
-const Set<String> _exemptValues = <String>{'#ffffff'};
+/// 白名单路径（令牌唯一载体，§1.4）。
+const List<String> _whitelistPaths = <String>['lib/tokens/app_tokens.dart'];
+
+/// 深底纯白字豁免值（V22）：`#FFFFFF` 与 `Color(0xFFFFFFFF)` 两种形态。
+final Set<String> _exemptHexDigits = <String>{'ffffff', 'ffffffff'};
 
 /// 一条违规记录。
 class Violation {
@@ -65,6 +74,7 @@ class Violation {
     required this.column,
     required this.text,
     required this.value,
+    required this.kind,
   });
 
   /// 相对工程根的文件路径。
@@ -79,8 +89,11 @@ class Violation {
   /// 命中处的原始文本片段。
   final String text;
 
-  /// 命中的色值。
+  /// 命中的色值（`#` 形态给原串；`Color(0xAARRGGBB)` 给 `#RRGGBB`，去掉 alpha 位）。
   final String value;
+
+  /// 命中形态：`hex`（`#RRGGBB` 字面量）/ `dart-color`（`Color(0xAARRGGBB)`）。
+  final String kind;
 }
 
 /// 扫描 [root] 下的 `lib/` 目录，返回全部违规。
@@ -94,7 +107,9 @@ List<Violation> scanBareColors(String root) {
     if (!file.path.endsWith('.dart')) continue;
     final relative = _relativePath(root, file.path);
     if (_whitelistPaths.contains(relative)) continue;
-    violations.addAll(_scanFile(relative, file.readAsStringSync()));
+    violations.addAll(
+      scanBareColorsInSource(relative, file.readAsStringSync()),
+    );
   }
   violations.sort((a, b) {
     final byFile = a.file.compareTo(b.file);
@@ -103,15 +118,17 @@ List<Violation> scanBareColors(String root) {
   return violations;
 }
 
-/// 扫描单个文件内容。
-List<Violation> _scanFile(String relativePath, String content) {
+/// 扫描单个文件内容（不含白名单判断；供 CLI 与单测共用同一份实现）。
+///
+/// [relativePath] 只用于回填违规位置。
+List<Violation> scanBareColorsInSource(String relativePath, String content) {
   final violations = <Violation>[];
   final lines = content.split('\n');
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
-    for (final match in _hexColorPattern.allMatches(line)) {
+    for (final match in hexColorPattern.allMatches(line)) {
       final value = match.group(0)!;
-      if (_exemptValues.contains(value.toLowerCase())) continue;
+      if (_exemptHexDigits.contains(value.substring(1).toLowerCase())) continue;
       violations.add(
         Violation(
           file: relativePath,
@@ -119,6 +136,26 @@ List<Violation> _scanFile(String relativePath, String content) {
           column: match.start + 1,
           text: line.trim(),
           value: value,
+          kind: 'hex',
+        ),
+      );
+    }
+    for (final match in dartColorPattern.allMatches(line)) {
+      final digits = match
+          .group(0)!
+          .substring('Color('.length)
+          .replaceAll(RegExp(r'[\s)]'), '');
+      // digits = 0xAARRGGBB；纯白（alpha 位 ff、rgb 全 f）豁免。
+      if (_exemptHexDigits.contains(digits.substring(2).toLowerCase()))
+        continue;
+      violations.add(
+        Violation(
+          file: relativePath,
+          line: i + 1,
+          column: match.start + 1,
+          text: line.trim(),
+          value: '#${digits.substring(4)}',
+          kind: 'dart-color',
         ),
       );
     }
@@ -150,6 +187,7 @@ Future<void> main(List<String> args) async {
                 'file': v.file,
                 'line': v.line,
                 'column': v.column,
+                'kind': v.kind,
                 'value': v.value,
                 'text': v.text,
               },
@@ -159,13 +197,19 @@ Future<void> main(List<String> args) async {
       stdout.writeln(_toJson(payload));
     } else {
       stdout.writeln('裸色值扫描 · 根目录 $root/lib');
-      stdout.writeln('白名单：${_whitelistPaths.join(', ')}；豁免值：${_exemptValues.join(', ')}');
+      stdout.writeln(
+        '白名单：${_whitelistPaths.join(', ')}；'
+        '豁免值：#FFFFFF 与 Color(0xFFFFFFFF)（深底纯白字，V22）；'
+        '形态：#RRGGBB / #AARRGGBB 字面量 ＋ Color(0xAARRGGBB) 构造',
+      );
       if (violations.isEmpty) {
-        stdout.writeln('结果：✅ 0 违规（lib/ 内无令牌表外的十六进制色值字面量）');
+        stdout.writeln('结果：✅ 0 违规（lib/ 内无令牌表外的裸色值字面量）');
       } else {
         stdout.writeln('结果：❌ ${violations.length} 条违规');
         for (final v in violations) {
-          stdout.writeln('  ${v.file}:${v.line}:${v.column}  ${v.value}  |  ${v.text}');
+          stdout.writeln(
+            '  ${v.file}:${v.line}:${v.column}  [${v.kind}] ${v.value}  |  ${v.text}',
+          );
         }
       }
     }
@@ -185,13 +229,16 @@ String _resolveProjectRoot() {
 /// 极简 JSON 序列化（避免为脚本引入额外依赖）。
 String _toJson(Object? value) {
   if (value == null) return 'null';
-  if (value is String) return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+  if (value is String)
+    return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
   if (value is num || value is bool) return '$value';
   if (value is List) {
     return '[${value.map(_toJson).join(',')}]';
   }
   if (value is Map) {
-    final entries = value.entries.map((e) => '"${e.key}":${_toJson(e.value)}').join(',');
+    final entries = value.entries
+        .map((e) => '"${e.key}":${_toJson(e.value)}')
+        .join(',');
     return '{$entries}';
   }
   return '"${value.toString()}"';

@@ -12,33 +12,16 @@
 //   · 6 位 / 8 位**不变**（完整色值纯数字也合法，如 `#FFFFFF`）；
 //   · `#FFFFFF`（大小写不敏感）仍走豁免（V22 深底纯白字）。
 //
-// ⚠️ 这里**复刻** tool 脚本里的正则（tool/ 不属 lib，测试不能 import 它）：
-//   两侧同步修改，本文件即「口径变更留痕」。
+// ⚠️ 本测试直接 import tool 脚本的纯函数，避免复制一份正则导致两侧漂移。
 // ============================================================================
+
+import '../../tool/scan_bare_colors.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 与 `tool/scan_bare_colors.dart` 的 `_hexColorPattern` **逐字一致**。
-final RegExp hexColorPattern = RegExp(
-  r'#(?:[0-9a-fA-F]{8}'
-  r'|[0-9a-fA-F]{6}'
-  r'|(?=[0-9a-fA-F]{0,3}[a-fA-F])[0-9a-fA-F]{4}'
-  r'|(?=[0-9a-fA-F]{0,2}[a-fA-F])[0-9a-fA-F]{3})\b',
-);
-
-/// 深底纯白字豁免（与脚本 `_exemptValues` 一致）。
-const Set<String> exemptValues = <String>{'#ffffff'};
-
 /// 模拟脚本对单行的一次扫描（白名单不含本行 → 直接判）。
-List<String> scanLine(String line) {
-  final out = <String>[];
-  for (final match in hexColorPattern.allMatches(line)) {
-    final value = match.group(0)!;
-    if (exemptValues.contains(value.toLowerCase())) continue;
-    out.add(value);
-  }
-  return out;
-}
+List<String> scanLine(String line) =>
+    scanBareColorsInSource('test.dart', line).map((v) => v.value).toList();
 
 void main() {
   group('C12-2 · 3 位 / 4 位简写必须含 a–f 字母', () {
@@ -64,10 +47,30 @@ void main() {
       expect(scanLine('color: "#f0f")'), <String>['#f0f']);
     });
 
-    test('6 位 / 8 位口径不变（完整色值纯数字也合法）', () {
+    test('6 位 / 8 位 hex 口径不变（完整色值纯数字也合法）', () {
       expect(scanLine('#123456'), <String>['#123456']);
       expect(scanLine('#12345678'), <String>['#12345678']);
       expect(scanLine('#deadbeef'), <String>['#deadbeef']);
+    });
+
+    test('完整色值的 Color 构造命中；纯白豁免；解析表达式不误报', () {
+      final hits = scanBareColorsInSource(
+        'sample.dart',
+        'const Color(0xFF123456); Color(0x80112233); '
+            'const Color(0xFFFFFFFF); Color(0xFF000000 | value); '
+            'Color.fromRGBO(1, 2, 3, .5);',
+      );
+      expect(hits.map((v) => v.value), <String>['#123456', '#112233']);
+      expect(hits.map((v) => v.kind), <String>['dart-color', 'dart-color']);
+    });
+
+    test('hex 与 Color 构造的列号及文件路径保留', () {
+      final hits = scanBareColorsInSource(
+        'foo.dart',
+        '  #123456 Color(0xFFABCDEF)',
+      );
+      expect(hits.map((v) => v.column), <int>[3, 11]);
+      expect(hits.map((v) => v.file), everyElement('foo.dart'));
     });
 
     test('#FFFFFF 仍豁免（大小写不敏感，V22）', () {

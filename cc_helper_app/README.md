@@ -7,7 +7,7 @@
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
 桌面小组件；批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
-**当前实际应用版本为 `0.2.0+11`**（以 [pubspec.yaml](pubspec.yaml) 为准：versionName `0.2.0`、versionCode `10`）。
+**当前实际应用版本为 `0.2.0+11`**（以 [pubspec.yaml](pubspec.yaml) 为准：versionName `0.2.0`、versionCode `11`）。
 
 | 已落定 | 内容 |
 | --- | --- |
@@ -18,21 +18,22 @@
 | 桌面小组件 | 六域本机投影（不含密钥与笔记正文）；本机生成、不联网 |
 | 存储 | 信封 JSON 模型 + 串行写队列；密钥独立文件并排除系统备份（AF-3） |
 | Android 基线 | compileSdk 37 / targetSdk 36 / minSdk 26、portrait 锁定、forceDarkAllowed=false（计划 §1.2） |
-| 令牌与守卫 | `lib/tokens/app_tokens.dart`（71 令牌 × light/dark）+ 两个校验脚本（见下） |
+| 令牌与守卫 | `lib/tokens/app_tokens.dart`（75 项 × light/dark；57 个颜色令牌 + 18 个非颜色令牌）+ 四个校验入口（见下） |
 
 ## 常用命令
 
 以下命令在本 Flutter 工程目录执行（从仓库根目录先 `cd cc_helper_app`）：
 
 ```bash
-flutter pub get                # 依赖解析
-flutter analyze                # 静态检查（交付门基线：0 error / 0 warning / 0 info）
-flutter test                   # 单元与组件测试
-flutter build apk --debug      # 构建冒烟（重型；按 AGENTS.md 串行）
+flutter analyze --no-pub                # 静态检查（交付门基线：0 error / 0 warning / 0 info）
+flutter test --concurrency=1             # 单元与组件测试（串行）
+flutter build apk --debug                # 构建冒烟（重型；按 AGENTS.md 串行）
 
-# 守卫脚本（development-plan §1.4「关键守卫」；每片检查点与交付门都要重跑）
-dart run tool/check_tokens.dart        # 令牌逐名逐值对源文档核对（71×2，一致才绿）
-dart run tool/scan_bare_colors.dart    # 裸色值扫描（白名单仅 tokens/app_tokens.dart；#FFFFFF 豁免）
+# 守卫脚本（development-plan §1.4；每片检查点与交付门都要重跑）
+dart run tool/check_tokens.dart          # 75 项逐名逐值核对 docs/android/design/android-design-tokens.md
+dart run tool/check_contrast.dart        # 只读唯一真源；对比度 / 色差判定，用户裁决后的候选需重跑确认
+dart run tool/scan_bare_colors.dart      # lib/ 裸色扫描（# / Color(0x…) 形态；纯白豁免）
+node tool/check_android_design_spec.mjs  # design-spec.md 正文只引用真源、不重复规范性色值
 ```
 
 > 两个守卫退出码一致：`0 = 绿` / `1 = 有违规` / `2 = 执行错误`。
@@ -42,8 +43,10 @@ dart run tool/scan_bare_colors.dart    # 裸色值扫描（白名单仅 tokens/a
 并确保 Flutter / Dart 在 PATH 中，再回仓库根目录运行）：
 
 ```bash
-npm test                 # test:android → flutter test
-npm run check            # check:android → flutter analyze + flutter test + 两个守卫
+npm test                 # test:android → flutter test --concurrency=1
+npm run check            # check:android → flutter analyze --no-pub + flutter test --concurrency=1 + 令牌/对比度/裸色守卫
+npm run analyze:android  # flutter analyze --no-pub
+npm run build:android:release # flutter build apk --release（debug signing，不等于商店发布资格）
 ```
 
 默认工程检查不包含 APK 构建或真实 Android GUI 验收。旧小程序 UI、微信 IDE 配置与专用测试工具已从工程中移除。
@@ -76,4 +79,4 @@ node cc_helper_app/tool/l1_golden/export_golden.mjs --all
 
 - 架构与批次计划：`docs/android/architecture/development-plan.md`
 - 需求：`docs/android/requirements/overview.md`
-- 设计令牌源（**唯一权威**）：`docs/requirements/project/prototypes/design-tokens.md`
+- Android 令牌唯一真源：[`docs/android/design/android-design-tokens.md`](../docs/android/design/android-design-tokens.md)（57 个颜色令牌 + 18 个非颜色令牌 = 75 项；基础表 71 + 身份色表 4）；原型侧暖纸令牌文档仅是历史 / 通用来源，不再作为 Android 取值依据。

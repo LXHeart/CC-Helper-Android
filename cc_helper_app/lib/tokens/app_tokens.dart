@@ -2,42 +2,45 @@
 // app_tokens.dart —— 设计令牌单源（工程内唯一实现载体）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §3 C-4（主题令牌映射）
-// 源文档：docs/requirements/project/prototypes/design-tokens.md
-//         · 浅色 71 值 = §2.1「原型端 :root{}」
-//         · 深色 71 值 = 附录 B.2「Android 深色令牌集」
+// 源文档（唯一设计真源）：docs/android/design/android-design-tokens.md —— 方向 B「清透钴蓝」
+//         · 基础表 71 项 = §2 基础色（53）∪ §4 非颜色（18）
+//           → 本文件 `appTokenLightValues` / `appTokenDarkValues`
+//         · 身份色表 4 项 = §3 身份色（accent-6 / accent-bg-6 / accent-7 / accent-bg-7）
+//           → 本文件 `appTokenBatch9LightValues` / `appTokenBatch9DarkValues`
+//           （常量名沿用历史，内容已并入真源 §3；不再是「增量」）
+//         · 运行时取值表 = 基础表 ∪ 身份色表 = 75 项
+//           = 57 个颜色令牌（53 基础色 + 4 身份色）+ 18 个非颜色令牌
 //
 // 【单源纪律】（development-plan.md §1.4）
-//   工程内 **本文件是令牌的唯一实现载体**；规范/原型内不得再抄第三份色值表。
-//   一致性由校验脚本 `tool/check_tokens.dart` 对源文档**逐名逐值**核对保证
-//   （71 令牌名 × light/dark = 71×2 值），批 0 与每次令牌变更时跑。
+//   工程内 **本文件是令牌的唯一实现载体**；规范 / 原型内不得再抄第二份色值表。
+//   一致性由守卫 `tool/check_tokens.dart` 对真源**逐名逐值**核对保证
+//   （75 项 × light / dark = 75×2 值；缺名 / 多名 / 值不符一律非零退出），
+//   `tool/check_contrast.dart` 只读真源做对比度与色差判定，
+//   `tool/scan_bare_colors.dart` 保证 lib/ 其它文件不写裸色值。
 //
 // 【值形态】
-//   71 个令牌 = 53 色（单 hex）+ 2 遮罩（rgba）+ 2 渐变（linear-gradient）
-//              + 8 阴影（整串）+ 6 圆角（px）
-//   · 阴影令牌是**整串**（design-tokens §2.5：替换时必须整串匹配）→ 本文件原样保留
+//   18 个非颜色令牌 = 2 遮罩（rgba）+ 2 渐变（linear-gradient）
+//                   + 8 阴影（整串）+ 6 圆角（px）
+//   · 阴影令牌是**整串**（真源 §4：替换时必须整串匹配）→ 本文件原样保留
 //     源串，解析在 token_value.dart 内做，**不做拆分再重组**。
-//   · 渐变两端实色、无中间透明（B.0 约束 2/3）。
-//   · 间距 `--sp-1..8` 与字阶 `--fs-*` 属**尺度常量**，不计入 71（§2.7），
-//     同文件组给出（AppSpacing / AppFontScale）。
+//   · 两条渐变已停用（两端同色平涂，工程内零引用），名称保留。
+//   · 间距 `AppSpacing` 与字阶 `AppFontScale` 属**尺度常量**，不计入 75 项
+//     （真源 §6），同文件组给出。
 //
-// 【深色角色翻转提醒】（附录 B.3，最易错）
-//   · `--primary` 暗色为**中亮紫实底**（白字 6.25:1），不是深梅紫。
-//   · `--primary-deep` 暗色为**亮紫文字/描边**，**不作实底**（白字仅 2.36:1）。
-//   · `--danger` / `--warn` / `--ok` 暗色为**浅字 on 深染底**。
-//   · 深底纯白字恒写字面量 `#FFFFFF`（B.3 末行），不用半透明白。
+// 【AD-043】浅色记账身份色 #66658E；深色体重身份色 #9E7DCC。
+//   两值经用户选择并记入决定台账；浅色记账对 warn、深色体重对 primary
+//   的标准 OKLab 区分度由 tool/check_contrast.dart 守卫复验。
 //
-// 【生成说明】
-//   基表（71 令牌）由 design-tokens.md §2.1 / 附录 B.2 **机械抽取**生成，
-//   禁止手工编辑值——改值应改源文档后重跑 `tool/check_tokens.dart` 校验。
+// 【深色角色翻转提醒】（真源 §1，最易错）
+//   · `primary` 两套主题都是**实底 ＋ 纯白字**（深色稍亮）；`chart-text` 恒为纯白。
+//   · `primary-deep` 只作文字 / 图标 / 焦点环，深色**不作实底**。
+//   · `danger` / `warn` / `ok` 深色是**亮字**，不作实底（浅色 `danger` 兼未读角标实底）。
+//   · `surface-sunken` 在两套主题里都**比 `surface` 暗**（语义不翻转）。
 //
-// 【批 9 令牌增量】（design-spec §1.5 · 2026-11-26-b9-3，唯一令牌增量）
-//   笔记 / 习惯域专属强调色 4 令牌：accent-6 / accent-7 / accent-bg-6 / accent-bg-7。
-//   · 登记值以 design-spec §1.5 为准（design-tokens.md 真源**下轮同步**，
-//     同步前以该节为准；同步后并回基表并重跑校验脚本）；
-//   · 增量单独登记在 `appTokenBatch9*Values`，**不混入 71 令牌基表** →
-//     `tool/check_tokens.dart` 的 71×2 逐名逐值核对不受影响、保持绿灯；
-//   · [AppTokens.light] / [AppTokens.dark] 的**运行时取值表** = 基表 ∪ 增量表
-//     （75 名）；既有 71 令牌一个值不改（§0 纪律）。
+// 【改值流程】
+//   改真源 `docs/android/design/android-design-tokens.md` → 同步本文件 → 依次重跑
+//   `check_tokens`（必须全绿）、`check_contrast`、`scan_bare_colors`。
+//   禁止只改一侧；本文件的值不得手工「微调」。
 // ============================================================================
 
 import 'package:flutter/foundation.dart' show Brightness;
@@ -45,61 +48,60 @@ import 'package:flutter/painting.dart';
 
 import 'token_value.dart';
 
-/// 令牌值表：令牌名 → 源文档原始值串。
+/// 令牌值表：令牌名 → 真源原始值串。
 ///
-/// 令牌名 = design-tokens.md 的 CSS 变量名去掉 `--` 前缀
-/// （例：`--bg` → `bg`、`--shadow-e1` → `shadow-e1`、`--r-xs` → `r-xs`）。
+/// 令牌名 = 真源表格第一列（例：`bg`、`surface-sunken`、`shadow-e1`、`r-xs`）。
 typedef AppTokenValues = Map<String, String>;
 
-/// 浅色令牌源值（71 项）—— 对 design-tokens.md §2.1「原型端 :root{}」逐名逐值。
+/// 浅色 · 基础表（71 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
 const AppTokenValues appTokenLightValues = <String, String>{
-  'bg': '#f5f0e8',
-  'bg2': '#efe8dc',
-  'bg-grad': 'linear-gradient(180deg,#f5f0e8 0%,#efe8dc 100%)',
-  'surface': '#fffdfa',
-  'surface-2': '#faf7f2',
-  'surface-sunken': '#f2ece3',
-  'surface-note': '#f3e9d8',
-  'primary': '#4d3045',
-  'primary-deep': '#3d2537',
-  'primary-grad': 'linear-gradient(135deg,#4d3045,#3d2537)',
-  'tag-bg': '#e8dfe5',
-  'label-bg': '#efe9e0',
-  'label-fg': '#6b6157',
-  'text': '#29251f',
-  'text-2': '#4a443c',
-  'text-sub': '#6a635a',
-  'text-disabled': '#6a635b',
-  'hint': '#6b5a48',
-  'danger': '#a5463d',
-  'danger-bg': '#f3dfd6',
-  'danger-deep': '#8f3d33',
-  'warn': '#7e5e34',
-  'warn-bg': '#f7ecdb',
-  'ok': '#436d54',
-  'ok-bg': '#dfe8df',
-  'line': '#ded5c8',
-  'line-2': '#e8dfd1',
-  'line-input': '#917d6d',
-  'line-check': '#917d6d',
-  'line-btn': '#917d6d',
-  'line-mark': '#917d6d',
-  'line-danger': '#b96c5c',
-  'line-warn': '#dcc9a8',
-  'line-disabled': '#cdc2b4',
-  'line-mark-warn': '#c3b8a8',
-  'track-bg': '#eee7dd',
-  'chart-art': '#cdc2b4',
+  'bg': '#FBFCFE',
+  'bg2': '#F3F5FA',
+  'bg-grad': 'linear-gradient(180deg,#FBFCFE 0%,#FBFCFE 100%)',
+  'surface': '#ECF1FA',
+  'surface-2': '#DFE6F3',
+  'surface-sunken': '#D0D9E8',
+  'surface-note': '#F5F0E6',
+  'primary': '#2563EB',
+  'primary-deep': '#1E40AF',
+  'primary-grad': 'linear-gradient(135deg,#2563EB,#2563EB)',
+  'tag-bg': '#DCE6FB',
+  'label-bg': '#D9DEE8',
+  'label-fg': '#454D5C',
+  'text': '#151922',
+  'text-2': '#343B48',
+  'text-sub': '#4A5262',
+  'text-disabled': '#545C6C',
+  'hint': '#6B5B47',
+  'danger': '#B3261E',
+  'danger-bg': '#F9E3E0',
+  'danger-deep': '#8A1C16',
+  'warn': '#855000',
+  'warn-bg': '#FBEDCF',
+  'ok': '#176A41',
+  'ok-bg': '#DCF0E3',
+  'line': '#C5CCDA',
+  'line-2': '#CFD6E2',
+  'line-input': '#667085',
+  'line-check': '#667085',
+  'line-btn': '#667085',
+  'line-mark': '#667085',
+  'line-danger': '#A85A52',
+  'line-warn': '#E7C78E',
+  'line-disabled': '#BFC5D0',
+  'line-mark-warn': '#D9CDB6',
+  'track-bg': '#DCE1EA',
+  'chart-art': '#C5CBD7',
   'chart-text': '#FFFFFF',
-  'band-1': '#f2ece3',
-  'band-2': '#e5dccf',
-  'band-3': '#d5c8b6',
-  'band-4': '#c2b19b',
-  'band-5': '#a8997f',
+  'band-1': '#E4E8F0',
+  'band-2': '#D4DAE6',
+  'band-3': '#C0C8D7',
+  'band-4': '#A8B2C3',
+  'band-5': '#8A96AA',
   'accent-1': '#3F8265',
   'accent-2': '#3C7E9A',
   'accent-3': '#2B2B82',
-  'accent-4': '#8A6A2F',
+  'accent-4': '#66658E',
   'accent-5': '#955D98',
   'accent-bg-1': '#E8F2EC',
   'accent-bg-2': '#EAEFF1',
@@ -108,72 +110,72 @@ const AppTokenValues appTokenLightValues = <String, String>{
   'accent-bg-5': '#EFEBEF',
   'accent-planned': '#C6D2CB',
   'accent-planned-bg': '#F1F5F2',
-  'mask': 'rgba(41,37,31,.35)',
-  'mask-strong': 'rgba(41,37,31,.42)',
+  'mask': 'rgba(16,24,40,.35)',
+  'mask-strong': 'rgba(16,24,40,.42)',
   'r-xs': '8px',
   'r-sm': '12px',
   'r-md': '16px',
   'r-lg': '20px',
-  'r-xl': '22px',
+  'r-xl': '28px',
   'r-pill': '999px',
-  'shadow-e1': '0 1px 2px rgba(63,48,36,.05)',
-  'shadow-e2': '0 4px 16px rgba(63,48,36,.08)',
-  'shadow-e3': '0 10px 22px rgba(63,48,36,.24)',
-  'shadow-e4': '0 16px 40px rgba(63,48,36,.10)',
-  'shadow-seg': '0 2px 6px rgba(63,48,36,.08)',
-  'shadow-card-legacy': '0 4px 18px rgba(63,48,36,.06)',
-  'shadow-fab': '0 8px 20px rgba(63,48,36,.28)',
-  'shadow-float': '0 8px 24px rgba(63,48,36,.22)',
+  'shadow-e1': '0 1px 2px rgba(24,39,75,.05)',
+  'shadow-e2': '0 4px 16px rgba(24,39,75,.08)',
+  'shadow-e3': '0 10px 22px rgba(24,39,75,.24)',
+  'shadow-e4': '0 16px 40px rgba(24,39,75,.10)',
+  'shadow-seg': '0 2px 6px rgba(24,39,75,.08)',
+  'shadow-card-legacy': '0 4px 18px rgba(24,39,75,.06)',
+  'shadow-fab': '0 8px 20px rgba(24,39,75,.28)',
+  'shadow-float': '0 8px 24px rgba(24,39,75,.22)',
 };
 
-/// 深色令牌源值（71 项）—— 对 design-tokens.md 附录 B.2「Android 深色令牌集」逐名逐值。
+/// 深色 · 基础表（71 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
 const AppTokenValues appTokenDarkValues = <String, String>{
-  'bg': '#1C1917',
-  'bg2': '#171410',
-  'bg-grad': 'linear-gradient(180deg,#1C1917 0%,#171410 100%)',
-  'surface': '#262220',
-  'surface-2': '#211D1B',
-  'surface-sunken': '#191615',
-  'surface-note': '#3A2E24',
-  'primary': '#7A5570',
-  'primary-deep': '#C89BC0',
-  'primary-grad': 'linear-gradient(135deg,#7A5570,#5E3F58)',
-  'tag-bg': '#3A2C36',
-  'label-bg': '#2C2A27',
-  'label-fg': '#C6BCAE',
-  'text': '#F0EAE1',
-  'text-2': '#DED5C8',
-  'text-sub': '#BCB2A4',
-  'text-disabled': '#ADA399',
-  'hint': '#C9B49A',
-  'danger': '#E08C82',
-  'danger-bg': '#3A2320',
-  'danger-deep': '#F2ABA1',
-  'warn': '#E0B27A',
-  'warn-bg': '#46351A',
-  'ok': '#8FC3A0',
-  'ok-bg': '#22322A',
-  'line': '#332E29',
-  'line-2': '#3B342E',
-  'line-input': '#9A8E80',
-  'line-check': '#9A8E80',
-  'line-btn': '#9A8E80',
-  'line-mark': '#9A8E80',
-  'line-danger': '#C98074',
-  'line-warn': '#6B5A3E',
-  'line-disabled': '#4A423A',
+  'bg': '#12141A',
+  'bg2': '#0E1015',
+  'bg-grad': 'linear-gradient(180deg,#12141A 0%,#12141A 100%)',
+  'surface': '#1C2029',
+  'surface-2': '#262B36',
+  'surface-sunken': '#171A21',
+  'surface-note': '#2C2621',
+  'primary': '#3D6DED',
+  'primary-deep': '#9FBCFF',
+  'primary-grad': 'linear-gradient(135deg,#3D6DED,#3D6DED)',
+  'tag-bg': '#1E2B4C',
+  'label-bg': '#2C323E',
+  'label-fg': '#C6CCD8',
+  'text': '#EEF1F6',
+  'text-2': '#D4D9E2',
+  'text-sub': '#AFB6C3',
+  'text-disabled': '#9EA6B6',
+  'hint': '#D2C0A4',
+  'danger': '#FFB4AB',
+  'danger-bg': '#55201B',
+  'danger-deep': '#FFDAD5',
+  'warn': '#FFC96B',
+  'warn-bg': '#463712',
+  'ok': '#7FDBA1',
+  'ok-bg': '#1C3A2A',
+  'line': '#353B48',
+  'line-2': '#2E3440',
+  'line-input': '#98A1B3',
+  'line-check': '#98A1B3',
+  'line-btn': '#98A1B3',
+  'line-mark': '#98A1B3',
+  'line-danger': '#F08C82',
+  'line-warn': '#6E5A36',
+  'line-disabled': '#4A5160',
   'line-mark-warn': '#5A4E42',
-  'track-bg': '#2A2624',
-  'chart-art': '#4A423B',
+  'track-bg': '#272D38',
+  'chart-art': '#3E4552',
   'chart-text': '#FFFFFF',
-  'band-1': '#2E2823',
-  'band-2': '#3C342C',
-  'band-3': '#4E4339',
-  'band-4': '#635548',
-  'band-5': '#7C6C5C',
+  'band-1': '#1A1E27',
+  'band-2': '#2A303C',
+  'band-3': '#3C4452',
+  'band-4': '#525C6C',
+  'band-5': '#6E7A8C',
   'accent-1': '#3E9A6A',
   'accent-2': '#7FBBD3',
-  'accent-3': '#6364CF',
+  'accent-3': '#9E7DCC',
   'accent-4': '#C9A05E',
   'accent-5': '#CE9BCF',
   'accent-bg-1': '#1A241E',
@@ -189,7 +191,7 @@ const AppTokenValues appTokenDarkValues = <String, String>{
   'r-sm': '12px',
   'r-md': '16px',
   'r-lg': '20px',
-  'r-xl': '22px',
+  'r-xl': '28px',
   'r-pill': '999px',
   'shadow-e1': '0 1px 2px rgba(0,0,0,.45)',
   'shadow-e2': '0 4px 16px rgba(0,0,0,.50)',
@@ -201,10 +203,10 @@ const AppTokenValues appTokenDarkValues = <String, String>{
   'shadow-float': '0 8px 24px rgba(0,0,0,.62)',
 };
 
-/// 批 9 增量 · 浅色值（4 项）—— 对 design-spec §1.5（2026-11-26-b9-3）逐名逐值。
+/// 浅色 · 身份色表（4 项）—— 对真源 §3 逐名逐值。
 ///
-/// 笔记（莓红）/ 习惯（苔绿）域专属强调色；纪律沿既有身份色：只作图标底 /
-/// 描边 / 图形，不进任何文字通道。真源 design-tokens.md 同步前以 §1.5 为准。
+/// 笔记（莓红）/ 习惯（苔绿）域专属强调色；纪律同 `accent-1..5`：只作图标底 /
+/// 描边 / 图形，不进任何文字通道。常量名沿用批 9 交付时的历史名，值以真源 §3 为准。
 const AppTokenValues appTokenBatch9LightValues = <String, String>{
   'accent-6': '#823553',
   'accent-bg-6': '#F4EBEF',
@@ -212,7 +214,7 @@ const AppTokenValues appTokenBatch9LightValues = <String, String>{
   'accent-bg-7': '#ECF1E3',
 };
 
-/// 批 9 增量 · 深色值（4 项）—— 对 design-spec §1.5（2026-11-26-b9-3）逐名逐值。
+/// 深色 · 身份色表（4 项）—— 对真源 §3 逐名逐值。
 const AppTokenValues appTokenBatch9DarkValues = <String, String>{
   'accent-6': '#C85F88',
   'accent-bg-6': '#301A22',
@@ -225,13 +227,13 @@ const AppTokenValues appTokenBatch9DarkValues = <String, String>{
 /// [AppTokens.light] / [AppTokens.dark] 是全局唯二实例；
 /// 按 [Brightness] 选择见 [AppTokens.of]。
 class AppTokenSet {
-  /// 以源值表构造（仅供测试/校验脚本构造异常输入使用）。
+  /// 以源值表构造（仅供测试 / 校验脚本构造异常输入使用）。
   const AppTokenSet(this.id, this.values);
 
   /// 主题标识：`light` / `dark`。
   final String id;
 
-  /// 令牌源值（71 基表 ＋ 批 9 增量 4 项；值形态见文件头说明）。
+  /// 令牌源值（基础表 71 ＋ 身份色表 4 = 75 项；值形态见文件头说明）。
   final AppTokenValues values;
 
   /// 取某个令牌的源值串；未登记的令牌名抛 [ArgumentError]。
@@ -243,7 +245,7 @@ class AppTokenSet {
     return value;
   }
 
-  /// 颜色令牌（53 个单 hex 值）→ [Color]。
+  /// 颜色令牌（57 个单 hex 值）→ [Color]。
   Color color(String name) => parseHexColor(raw(name));
 
   /// 遮罩令牌（2 个 rgba 值）→ [Color]（含 alpha）。
@@ -263,64 +265,64 @@ class AppTokenSet {
 class AppTokens {
   const AppTokens._();
 
-  /// 浅色运行时取值表 = 71 令牌基表 ∪ 批 9 增量表（design-spec §1.5）。
+  /// 浅色运行时取值表 = 基础表 ∪ 身份色表（真源 §2 ∪ §3 ∪ §4）。
   static const AppTokenValues _lightValues = <String, String>{
     ...appTokenLightValues,
     ...appTokenBatch9LightValues,
   };
 
-  /// 深色运行时取值表 = 71 令牌基表 ∪ 批 9 增量表（design-spec §1.5）。
+  /// 深色运行时取值表 = 基础表 ∪ 身份色表（真源 §2 ∪ §3 ∪ §4）。
   static const AppTokenValues _darkValues = <String, String>{
     ...appTokenDarkValues,
     ...appTokenBatch9DarkValues,
   };
 
-  /// 浅色令牌集（design-tokens.md §2.1 ＋ 批 9 §1.5 增量）。
+  /// 浅色令牌集（真源 §2 / §3 / §4 浅色列）。
   static const AppTokenSet light = AppTokenSet('light', _lightValues);
 
-  /// 深色令牌集（design-tokens.md 附录 B.2 ＋ 批 9 §1.5 增量）。
+  /// 深色令牌集（真源 §2 / §3 / §4 深色列）。
   static const AppTokenSet dark = AppTokenSet('dark', _darkValues);
 
   /// 按 [Brightness] 取对应令牌集。
   static AppTokenSet of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  /// 全部令牌名（71 基表 ＋ 4 批 9 增量；浅色表键序 = 源文档声明序）。
+  /// 全部令牌名（基础表 71 ＋ 身份色表 4 = 75；键序 = 本文件声明序）。
   static List<String> get names => _lightValues.keys.toList(growable: false);
 }
 
-/// 间距尺度常量（`--sp-1..8`）——**不计入 71 令牌**（design-tokens §2.7）。
+/// 间距尺度常量——**不计入 75 项令牌**（真源 §6）。
 ///
 /// px 值：4 / 8 / 12 / 16 / 20 / 24 / 28 / 32。
 class AppSpacing {
   const AppSpacing._();
 
-  /// `--sp-1` = 4px（图标与文字的间距、chip 内微间距）。
+  /// `sp1` = 4px（图标与文字的间距、chip 内微间距）。
   static const double sp1 = 4;
 
-  /// `--sp-2` = 8px（元素内间距、标签间隙）。
+  /// `sp2` = 8px（元素内间距、标签间隙）。
   static const double sp2 = 8;
 
-  /// `--sp-3` = 12px（卡片内元素间距、统计卡间距）。
+  /// `sp3` = 12px（卡片内元素间距、统计卡间距）。
   static const double sp3 = 12;
 
-  /// `--sp-4` = 16px（页面左右边距、卡片内边距）。
+  /// `sp4` = 16px（页面左右边距、卡片内边距）。
   static const double sp4 = 16;
 
-  /// `--sp-5` = 20px（卡片内边距纵向）。
+  /// `sp5` = 20px（卡片内边距纵向）。
   static const double sp5 = 20;
 
-  /// `--sp-6` = 24px（区块间距·紧）。
+  /// `sp6` = 24px（区块间距·紧）。
   static const double sp6 = 24;
 
-  /// `--sp-7` = 28px（区块间距）。
+  /// `sp7` = 28px（区块间距）。
   static const double sp7 = 28;
 
-  /// `--sp-8` = 32px（区块间距·松、页面顶部留白）。
+  /// `sp8` = 32px（区块间距·松、页面顶部留白）。
   static const double sp8 = 32;
 }
 
-/// 字阶层级的一档规格（design-tokens §4.1 层级表）。
+/// 字阶层级的一档规格（真源 §6 字阶表）。
 class FontLevel {
   /// 构造字阶层级。
   const FontLevel({
@@ -343,19 +345,20 @@ class FontLevel {
   /// 字距（em）。
   final double letterSpacing;
 
-  /// 是否用衬线字体栈（design-tokens §4.3：标题用衬线，正文不用）。
+  /// 是否用衬线字体栈（真源 §6：仅品牌字 `h2` 会在运行时使用）。
   final bool serif;
 }
 
-/// 字阶层级（design-tokens §4.1 层级表）——**不计入 71 令牌**（§2.7）。
+/// 字阶层级（真源 §6）——**不计入 75 项令牌**，共 11 级（方向 B 新增 `action`）。
 ///
-/// ⚠️ §2.7 的令牌表头写「字阶 `--fs-*` 8 档」，但同条注明
-///    「字阶以 §4.1 层级表为准（原视觉定稿 §6.1 的 8 档表已随快照归档，不再作为规格）」；
-///    §4.1 实际列出 **10 级**。此处以 §4.1 为准（10 级），差异已登记。
+/// 方向 B 的改值：`h1` 25/700 衬线 → 22/700 无衬线；`h3` 17/700 衬线 →
+/// 18/600 无衬线；`body` 15 → 16；`bodySmall` 13 → 14；`micro` 11 → 12。
+/// 其中 `h1` / `h3` 去衬线依据 AD-042 明确授权的 B 字体范围「衬线只留品牌字 CC Helper」；
+/// 不设页标题衬线回退，若要扩大衬线范围须另行授权。
 class AppFontScale {
   const AppFontScale._();
 
-  /// 衬线字体栈（标题专用；design-tokens §4.2，含 Android 可落的回退）。
+  /// 衬线字体栈（仅品牌字 `h2` 使用；真源 §6，含 Android 可落的回退）。
   static const List<String> serifStack = <String>[
     'Songti SC',
     'STSong',
@@ -365,7 +368,7 @@ class AppFontScale {
     'serif',
   ];
 
-  /// 无衬线字体栈（正文；design-tokens §4.2）。
+  /// 无衬线字体栈（正文与标题；真源 §6）。
   static const List<String> sansStack = <String>[
     'Inter',
     '-apple-system',
@@ -376,25 +379,25 @@ class AppFontScale {
     'sans-serif',
   ];
 
-  /// Display —— 衬线 34px / 700 / 行高 1.2 / 字距 .01em。
+  /// Display —— 无衬线 34px / 700 / 行高 1.2 / 字距 .01em；衬线只用于品牌字。
   static const FontLevel display = FontLevel(
     size: 34,
     weight: FontWeight.w700,
     lineHeight: 1.2,
     letterSpacing: 0.01,
-    serif: true,
+    serif: false,
   );
 
-  /// H1 页面主标题 —— 衬线 25px / 700 / 行高 1.25 / 字距 .02em。
+  /// H1 页面标题 —— 无衬线 22px / 700 / 行高 1.30 / 字距 0。
   static const FontLevel h1 = FontLevel(
-    size: 25,
+    size: 22,
     weight: FontWeight.w700,
-    lineHeight: 1.25,
-    letterSpacing: 0.02,
-    serif: true,
+    lineHeight: 1.30,
+    letterSpacing: 0,
+    serif: false,
   );
 
-  /// H2 区块标题 —— 衬线 20px / 700 / 行高 1.35 / 字距 .01em。
+  /// H2 品牌字「CC Helper」—— 衬线 20px / 700 / 行高 1.35 / 字距 .01em（不变）。
   static const FontLevel h2 = FontLevel(
     size: 20,
     weight: FontWeight.w700,
@@ -403,16 +406,16 @@ class AppFontScale {
     serif: true,
   );
 
-  /// H3 卡片标题 —— 衬线 17px / 700 / 行高 1.35 / 字距 .01em。
+  /// H3 对象标题 —— 无衬线 18px / 600 / 行高 1.35 / 字距 0。
   static const FontLevel h3 = FontLevel(
-    size: 17,
-    weight: FontWeight.w700,
+    size: 18,
+    weight: FontWeight.w600,
     lineHeight: 1.35,
-    letterSpacing: 0.01,
-    serif: true,
+    letterSpacing: 0,
+    serif: false,
   );
 
-  /// Eyebrow 小标签 —— 无衬线 10px / 700 / 行高 1.2 / 字距 .18em。
+  /// Eyebrow 小标签 —— 无衬线 10px / 700 / 行高 1.2 / 字距 .18em（不变）。
   static const FontLevel eyebrow = FontLevel(
     size: 10,
     weight: FontWeight.w700,
@@ -421,29 +424,41 @@ class AppFontScale {
     serif: false,
   );
 
-  /// Body 正文 —— 无衬线 15px / 400 / 行高 1.55。
+  /// Body 正文 —— 无衬线 16px / 400 / 行高 1.60。
   static const FontLevel body = FontLevel(
-    size: 15,
+    size: 16,
     weight: FontWeight.w400,
-    lineHeight: 1.55,
+    lineHeight: 1.60,
     letterSpacing: 0,
     serif: false,
   );
 
-  /// Body-S 次正文 —— 无衬线 13px / 400 / 行高 1.5。
+  /// Body-S 次正文 —— 无衬线 14px / 400 / 行高 1.50。
   static const FontLevel bodySmall = FontLevel(
-    size: 13,
+    size: 14,
     weight: FontWeight.w400,
-    lineHeight: 1.5,
+    lineHeight: 1.50,
     letterSpacing: 0,
     serif: false,
   );
 
-  /// Micro 徽标 —— 无衬线 11px / 500 / 行高 1.4。
+  /// Micro 胶囊 / 时间戳 —— 无衬线 12px / 500 / 行高 1.40。
   static const FontLevel micro = FontLevel(
-    size: 11,
+    size: 12,
     weight: FontWeight.w500,
-    lineHeight: 1.4,
+    lineHeight: 1.40,
+    letterSpacing: 0,
+    serif: false,
+  );
+
+  /// Action 动作钮文字 —— 无衬线 13px / 600 / 行高 1.2（方向 B 新增）。
+  ///
+  /// 只给结果卡 / 候选卡的动作钮，钉在 design-spec §2.3 的「13/600」，不随
+  /// `bodySmall` 变大。
+  static const FontLevel action = FontLevel(
+    size: 13,
+    weight: FontWeight.w600,
+    lineHeight: 1.2,
     letterSpacing: 0,
     serif: false,
   );
