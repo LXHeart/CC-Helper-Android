@@ -694,7 +694,6 @@ Future<bool> showStrongConfirm(
   final dialogWidth = mediaSize.width - 32 < 360 ? mediaSize.width - 32 : 360.0;
   return showDialog<bool>(
     context: context,
-    barrierDismissible: false,
     barrierColor: AppTokens.of(Theme.of(context).brightness)
         .mask('mask-strong'),
     requestFocus: true,

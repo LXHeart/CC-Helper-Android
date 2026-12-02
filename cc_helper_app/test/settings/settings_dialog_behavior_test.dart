@@ -162,4 +162,30 @@ void main() {
     expect(beforePrimaryFocus, isNot(state.entryFocus));
     expect(state.entryFocus.hasFocus, isTrue, reason: 'Escape 后焦点还给触发入口');
   });
+
+  testWidgets('点击遮罩关闭强确认作为取消，焦点归还入口且不确认', (tester) async {
+    final state = await pumpStrongConfirm(
+      tester,
+      confirmButtonKey: const Key('barrier-confirm-button'),
+    );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(state.result(), isFalse, reason: '点击遮罩关闭强确认返回 false');
+    expect(state.entryFocus.hasFocus, isTrue, reason: '点遮罩关闭后焦点还给触发入口');
+  });
+
+  testWidgets('Android 系统返回（handlePopRoute）关闭强确认作为取消，焦点归还入口且不确认', (tester) async {
+    final state = await pumpStrongConfirm(
+      tester,
+      confirmButtonKey: const Key('poproute-confirm-button'),
+    );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(state.result(), isFalse, reason: '系统返回关闭强确认返回 false');
+    expect(state.entryFocus.hasFocus, isTrue, reason: '系统返回后焦点还给触发入口');
+  });
 }
