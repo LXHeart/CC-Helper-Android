@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CC Helper Android Launcher Icon — Direction B「清透钴蓝」Candidate
+  Canvas: 192 x 192 (viewBox="0 0 192 192"), full-bleed opaque cobalt field.
+  Safe zone: Core foreground symbol fits within center ~61.9% circle (diameter ~118.8px, max radius ~59.4px from 96,96).
+
+  Color tokens (100% strictly from docs/android/design/android-design-tokens.md):
+    - primary (dark):       #3D6DED  (upper-left luminous cobalt stop)
+    - primary (light):      #2563EB  (core brand clear cobalt mid stop)
+    - primary-deep (light): #1E40AF  (lower-right grounded deep cobalt stop)
+    - primary-deep (dark):  #9FBCFF  (soft upper-left clarity radial wash, 0.16 opacity)
+    - chart-text:           #FFFFFF  (outer C primary emblem + right focal node)
+    - tag-bg (light):       #DCE6FB  (inner C secondary layered emblem)
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="cobaltField" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3D6DED"/>
+      <stop offset="48%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+    <radialGradient id="clarityWash" cx="18%" cy="14%" r="86%">
+      <stop offset="0%" stop-color="#9FBCFF" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#3D6DED" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#1E40AF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed opaque cobalt canvas (safe under any Android launcher mask without white/black edge bleed) -->
+  <rect x="0" y="0" width="192" height="192" fill="url(#cobaltField)"/>
+  <rect x="0" y="0" width="192" height="192" fill="url(#clarityWash)"/>
+
+  <!--
+    Foreground Emblem: Concentric Architectural Twin-C + Orderly Focal Node
+    Shifted +1.5px horizontally for exact optical centering (left outer edge 48.75, right outer edge 144.0).
+    All arcs share exact geometric centers (93,85)/(93,107)/(105,85)/(105,107) with uniform 11.5px cobalt channel.
+    Stroke widths: outer C 15.5px (3.88px @48px), inner C 13.5px (3.38px @48px), focal node 16px (4.0px @48px).
+  -->
+  <g transform="translate(1.5, 0)">
+    <!-- Outer C: Pure white (chart-text #FFFFFF), rounded-square architectural C -->
+    <path d="M 134.11 60.57
+             A 38 38 0 0 0 105 47
+             L 93 47
+             A 38 38 0 0 0 55 85
+             L 55 107
+             A 38 38 0 0 0 93 145
+             L 105 145
+             A 38 38 0 0 0 134.11 131.43"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="15.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Inner C: Clear ice blue (tag-bg #DCE6FB), concentric dialogue echo -->
+    <path d="M 114.19 77.29
+             A 12 12 0 0 0 105 73
+             L 93 73
+             A 12 12 0 0 0 81 85
+             L 81 107
+             A 12 12 0 0 0 93 119
+             L 105 119
+             A 12 12 0 0 0 114.19 114.71"
+          fill="none"
+          stroke="#DCE6FB"
+          stroke-width="13.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Orderly focal node: Pure white (chart-text #FFFFFF), aligned with outer C right terminals -->
+    <circle cx="134.5" cy="96" r="8" fill="#FFFFFF"/>
+  </g>
+</svg>
