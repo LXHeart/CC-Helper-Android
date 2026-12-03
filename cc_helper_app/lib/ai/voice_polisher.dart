@@ -1,0 +1,135 @@
+import 'dart:async';
+
+import 'dio_llm_client.dart' show kLlmModel;
+import 'llm_client.dart';
+
+/// A component that streams progressively polished voice transcript text.
+abstract interface class VoicePolisher {
+  /// Polishes [text], yielding the accumulated transcript as it arrives.
+  ///
+  /// Cancelling the returned stream cancels the underlying LLM subscription.
+  Stream<String> polish(
+    String text, {
+    Duration timeout = const Duration(seconds: 8),
+  });
+}
+
+/// A fixed, user-safe failure from voice transcript polishing.
+class PolisherError implements Exception {
+  /// Creates a polishing error with a safe message.
+  const PolisherError(this.message);
+
+  /// A user-safe description of the failure.
+  final String message;
+
+  @override
+  String toString() => 'PolisherError: $message';
+}
+
+/// Polishes transcripts through the configured [LlmClient].
+class LlmVoicePolisher implements VoicePolisher {
+  /// Creates a polisher backed by an [LlmClient].
+  LlmVoicePolisher({required this._client});
+
+  final LlmClient _client;
+
+  @override
+  Stream<String> polish(
+    String text, {
+    Duration timeout = const Duration(seconds: 8),
+  }) {
+    late final StreamController<String> output;
+    StreamSubscription<LlmEvent>? subscription;
+    Timer? timeoutTimer;
+    var cancelled = false;
+    var finished = false;
+    var accumulated = '';
+    late final Future<void> Function() finish;
+    late final Future<void> Function(String message) failAndCancel;
+
+    finish = () async {
+      if (cancelled || finished) return;
+      finished = true;
+      timeoutTimer?.cancel();
+      await subscription?.cancel();
+      if (!cancelled && !output.isClosed) await output.close();
+    };
+
+    failAndCancel = (String message) async {
+      if (cancelled || finished) return;
+      finished = true;
+      timeoutTimer?.cancel();
+      await subscription?.cancel();
+      if (cancelled || output.isClosed) return;
+      output.addError(PolisherError(message));
+      await output.close();
+    };
+
+    output = StreamController<String>(
+      onListen: () {
+        timeoutTimer = Timer(timeout, () {
+          unawaited(failAndCancel('整理超时，请重试。'));
+        });
+        final request = LlmRequest(
+          model: kLlmModel,
+          messages: <ChatMessage>[
+            const ChatMessage(
+              role: 'system',
+              content:
+                  '请整理下面的中文语音转写：去掉语气词，纠正明显口误；'
+                  '保留原意、否定、动作与所有数字。只输出整理后的文本。',
+            ),
+            ChatMessage(role: 'user', content: text),
+          ],
+          tools: const <ToolSchema>[],
+          stream: true,
+        );
+        try {
+          subscription = _client
+              .chat(request)
+              .listen(
+                (event) {
+                  if (cancelled || finished || output.isClosed) return;
+                  switch (event) {
+                    case TextDelta(:final text):
+                      accumulated += text;
+                      output.add(accumulated);
+                    case Done():
+                      unawaited(finish());
+                    case Fail():
+                      unawaited(failAndCancel('整理失败，请重试。'));
+                    case ToolCallStart() ||
+                        ToolCallName() ||
+                        ToolCallArgsDelta() ||
+                        ToolCallEnd():
+                      unawaited(failAndCancel('整理结果无效，请重试。'));
+                  }
+                },
+                onError: (Object _) {
+                  unawaited(failAndCancel('整理失败，请重试。'));
+                },
+                onDone: () {
+                  if (!finished && !cancelled) {
+                    if (accumulated.isEmpty) {
+                      unawaited(failAndCancel('整理结果为空，请重试。'));
+                    } else {
+                      unawaited(finish());
+                    }
+                  }
+                },
+              );
+        } on Object catch (_) {
+          unawaited(failAndCancel('整理失败，请重试。'));
+        }
+      },
+      onCancel: () async {
+        cancelled = true;
+        finished = true;
+        timeoutTimer?.cancel();
+        await subscription?.cancel();
+      },
+    );
+
+    return output.stream;
+  }
+}

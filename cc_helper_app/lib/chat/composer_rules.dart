@@ -20,7 +20,18 @@
 //   → 转移表见 [resolveDraftOrigin]（纯函数 → **可全枚举单测**）。
 // ============================================================================
 
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
+
 import '../ai/llm_client.dart';
+
+/// 长按启动语音的等待时间，与 Flutter 长按手势识别器一致。
+const Duration kVoiceHoldDelay = kLongPressTimeout;
+
+/// 长按录音向上滑入取消区的阈值（dp）。
+const double kVoiceCancelArmDistance = 56;
+
+/// 长按录音向上滑出取消区的阈值（dp）。
+const double kVoiceCancelDisarmDistance = 32;
 
 /// 单条消息的字数上限（需求硬值）。
 const int kMaxInputChars = 2000;

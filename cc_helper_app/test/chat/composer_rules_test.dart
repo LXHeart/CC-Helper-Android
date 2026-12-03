@@ -516,4 +516,12 @@ void main() {
       );
     });
   });
+
+  group('语音长按规则常量', () {
+    test('长按时延、取消阈值遵循手势规格', () {
+      expect(kVoiceHoldDelay, const Duration(milliseconds: 500));
+      expect(kVoiceCancelArmDistance, 56);
+      expect(kVoiceCancelDisarmDistance, 32);
+    });
+  });
 }
