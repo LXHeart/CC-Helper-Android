@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../chat/chat_controller.dart';
+import '../chat/clear_chat_history.dart';
 import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
 import '../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
@@ -910,10 +911,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   // ── 数据 ──────────────────────────────────────────────────────────────
-  /// 数据组（**导出 + 模块级清空六行 + 清空全部**；批 9 AD-019 扩自四行）。
+  /// 数据组（**导出 + 模块级清空六行 + 清空对话历史 + 清空全部**）。
   ///
-  /// ⚠️ **AUX-AC-14 反向断言**：本页**不得**出现「清空对话历史」入口
-  ///   （那个入口在**对话顶栏溢出菜单**；CHAT-AC-08/09）。
+  /// ⚠️ **AUX-AC-14 口径更新（胶囊输入栏 M8）**：「清空对话历史」入口**从对话
+  ///   顶栏溢出菜单迁到本组**（对话页去顶栏后原入口不可达）。清空对话仍是
+  ///   **独立动作**（只清对话那一个键；强确认 AD-007 保留；CHAT-AC-08/09）。
+  ///   ⚠️ 迁到本组是**主控默认，待用户裁决**——不代表用户已选定入口位置。
   /// ⚠️ 清空笔记 / 清空习惯走 S1 的 `ModuleKey.notes / habits` 分派
   ///   （习惯清空**含全部打卡**，HABIT-AC-05；AUX-AC-21 候选口径）。
   Widget _dataGroup(AppTokenSet tokens, SettingsState state) {
@@ -983,6 +986,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             description: '含全部打卡记录',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.habits),
+          ),
+        ),
+        // ⚠️ **胶囊输入栏 M8**：「清空对话历史」入口从对话顶栏溢出菜单迁到这里
+        //   （**主控默认，待用户裁决**）。它是**独立动作**——不属于六模块，
+        //   不走 `DataOps.clearModule`；实现见 chat/clear_chat_history.dart。
+        _Row(
+          'clearChatHistory',
+          SettingsRow(
+            title: '清空对话历史',
+            description: '只清这段对话的消息记录；记账、物品、待办、体重、笔记、习惯与密钥都不动',
+            danger: true,
+            onTap: _busy ? null : _clearChatHistory,
           ),
         ),
         _Row(
@@ -1190,6 +1205,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     if (outcome.ok) await ref.read(settingsProvider.notifier).refreshSilently();
   }
 
+  /// 清空对话历史（CHAT-AC-08/09；与 [_clearModule] **同构**）。
+  ///
+  /// ⚠️ **强确认保留**（AD-007 确认门）：取消 = 什么都不做（CHAT-AC-09）。
+  /// ⚠️ **失败如实报错**（OV-2：不假报成功）——没清成时历史原样保留，
+  ///    反馈贴在本行下方（锚点 `data.clearChatHistory`）。
+  /// ⚠️ 入口在本组是**主控默认，待用户裁决**（见 [_dataGroup]）。
+  /// ⚠️ 不走 `refreshSilently()`：清对话不触碰任何设置状态。
+  Future<void> _clearChatHistory() async {
+    final confirmed = await showStrongConfirm(
+      context,
+      title: kClearChatTitle,
+      scopeLines: kClearChatScopeLines,
+      confirmLabel: kClearChatConfirmLabel,
+    );
+    if (!mounted || !confirmed) return;
+    setState(() {
+      _busy = true;
+      _clearFeedback();
+    });
+    final outcome = await clearChatHistory(ref);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _feedbackAnchor = 'data.clearChatHistory';
+      _feedbackDanger = outcome != ChatHistoryClearOutcome.ok;
+      _feedbackText = outcome == ChatHistoryClearOutcome.ok
+          ? '对话历史已清空。'
+          : '对话历史没清掉（保存失败）；历史原样保留。';
+    });
+  }
+
   /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含六类业务数据）。
   Future<void> _clearAll() async {
     final confirmed = await showStrongConfirm(
@@ -1199,8 +1245,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、模型密钥与临时状态。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
-        //   「全清了」= 对话也没了（之后在对话顶栏找不到入口）。
-        '不会被清掉：应用本身与对话历史（对话历史要单独在对话顶栏的菜单里清）。',
+        //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
+        //   「数据」组 → 指路同步改写（原文指向已移除的对话顶栏菜单）。
+        '不会被清掉：应用本身与对话历史（对话历史要单独在本页「数据」组的「清空对话历史」里清）。',
         // ⚠️ **批 10 · B07-4 / S05-8（AD-014）**：清空全部 = **清数据，但保留
         //   用户偏好**（有意语义，与小程序 `finishCleared` 相反）。范围说明
         //   不写这条 → 用户只能推知「阈值/免打扰/各开关也一起没了」→ 与实现
@@ -1386,9 +1433,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '语音出网口径',
             // agent-chat §语音：音频出网面须应用内明示；云端 ASR 依赖 key+网络+麦克风。
+            // ⚠️ **胶囊输入栏 M8（语音直发口径）**：识别出的文字不再回填输入框，
+            //   而是先经**你配置的模型**整理一遍再直接发送 → 整理这一步同样出网，
+            //   必须在此披露（只有超长稿才回到输入框由你编辑）。
             description:
                 '按住说话的录音会上传到你配置的语音识别服务（云端识别），需联网。'
-                '识别出的文字先填进输入框、可编辑再发送；不承诺离线识别。',
+                '识别出的文字会先交给你配置的模型整理，再直接发送（超长时改为回到输入框由你编辑）；'
+                '不承诺离线识别。',
           ),
         ),
         const _Row(

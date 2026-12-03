@@ -6,12 +6,12 @@
 //   · **S05-1**（chat_page.dart `_moduleOf`）：notes / habits 卡的「查看」
 //     必须**直达该条详情**（ModuleDetailPage，module + id 正确），不是落
 //     数据中心首页。批 9 前 `_moduleOf` 只认四模块 → 两个新域一律回首页。
-//   · **S01-2**（chat_page.dart `_buildAppBar`）：品牌字走衬线
-//     （`fontFamily:'serif'` + `fontFamilyFallback: AppFontScale.serifStack`），
-//     顶栏补下缘 1dp `--line`（design-spec §2.1）——与 SettingsPageTitle /
-//     DataCenterAppBar 同写法。
+//   · **S01-2**（chat_page.dart 页面外壳）：对话页**不再有顶栏**（品牌字与
+//     数据中心 / 设置 / 「更多」入口整体移除）——原来由 AppBar 写入的状态栏
+//     样式改由包住 Scaffold 的 `AnnotatedRegion<SystemUiOverlayStyle>` 接管
+//     （浅色主题暗字 / 深色主题亮字、背景透明、不碰系统导航栏颜色）。
 //
-// 【口径】只断言可观察事实（落哪个页面 / 哪个条 id / 文本样式），
+// 【口径】只断言可观察事实（落哪个页面 / 哪个条 id / 文本样式 / 状态栏样式），
 //        不锁私有方法名。
 // ============================================================================
 
@@ -23,12 +23,15 @@ import 'package:cc_helper_app/agent/kit_service.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart'
     show DataCenterModule;
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -172,43 +175,66 @@ void main() {
     expect(detail.id, isNotEmpty, reason: 'S05-1：深链带业务 id（直达该条，非首页）');
   });
 
-  /// S01-2：品牌字衬线 + 顶栏下缘线。
-  testWidgets(
-    'S01-2：AppBar 品牌字 fontFamily=serif（含 serifStack 兜底）+ 下缘 1dp line',
-    (tester) async {
+  /// S01-2（页面外壳改版）：对话页无顶栏 + 状态栏样式由对话页自己接管。
+  ///
+  /// 顶栏移除后，原来由 AppBar 内 `AnnotatedRegion` 写入的状态栏样式没有着落
+  /// （全应用此前只有 AppBar 在写）→ 必须由包住 Scaffold 的
+  /// `AnnotatedRegion<SystemUiOverlayStyle>` 接管，且**只复刻状态栏四字段**：
+  /// 整份套用 `SystemUiOverlayStyle.light / dark` 会带上
+  /// `systemNavigationBarColor`，改动系统导航栏颜色。
+  testWidgets('S01-2：对话页无 AppBar；状态栏样式随主题且不改系统导航栏', (tester) async {
+    const cases = <(AppTokenSet, Brightness)>[
+      (AppTokens.light, Brightness.dark),
+      (AppTokens.dark, Brightness.light),
+    ];
+    for (final (AppTokenSet tokens, Brightness iconBrightness) in cases) {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
-          child: const CcHelperApp(),
+          child: MaterialApp(theme: buildTheme(tokens), home: const ChatPage()),
         ),
       );
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpAndSettle();
+
+      // ① 无顶栏：品牌字与数据中心 / 设置 / 「更多」三个入口都不在了。
+      expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
+      expect(find.text('CC Helper'), findsNothing, reason: '品牌字随顶栏移除');
+      for (final tooltip in <String>['数据中心', '设置', '更多']) {
+        expect(find.byTooltip(tooltip), findsNothing);
       }
+      expect(find.byIcon(Icons.more_vert), findsNothing);
 
-      // ① 品牌字样式：fontFamily 非 null（serif）+ fallback = AppFontScale.serifStack。
-      final brand = tester.widget<Text>(find.text('CC Helper'));
+      // ② 状态栏样式：取对话页 build 出来的那一层 AnnotatedRegion（后代，不是祖先）。
+      final regionFinder = find
+          .descendant(
+            of: find.byType(ChatPage),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          )
+          .first;
+      final style = tester
+          .widget<AnnotatedRegion<SystemUiOverlayStyle>>(regionFinder)
+          .value;
+      expect(style.statusBarColor, Colors.transparent, reason: 'bg 铺到状态栏后面');
       expect(
-        brand.style?.fontFamily,
-        'serif',
-        reason: 'S01-2：品牌字必须走衬线（与 SettingsPageTitle/DataCenterAppBar 同写法）',
+        style.statusBarIconBrightness,
+        iconBrightness,
+        reason: 'Android：浅色主题暗字 / 深色主题亮字',
       );
       expect(
-        brand.style?.fontFamilyFallback,
-        AppFontScale.serifStack,
-        reason: 'S01-2：serifStack 兜底（跨平台衬线族）',
+        style.statusBarBrightness,
+        iconBrightness == Brightness.dark ? Brightness.light : Brightness.dark,
+        reason: 'iOS 口径相反（浅色主题 = 亮的状态栏）',
       );
-
-      // ② 顶栏下缘线：AppBar.bottom 存在且高 1dp。
-      final appBar = tester.widget<AppBar>(find.byType(AppBar).first);
       expect(
-        appBar.bottom,
-        isNotNull,
-        reason: 'S01-2：顶栏补下缘 1dp --line（design-spec §2.1）',
+        style.systemNavigationBarColor,
+        isNull,
+        reason: '不套用 .light / .dark 常量（它们带导航栏颜色）',
       );
-      expect(appBar.bottom!.preferredSize.height, 1, reason: '下缘线高 1dp');
-    },
-  );
+      expect(style.systemNavigationBarIconBrightness, isNull);
+      expect(style.systemNavigationBarDividerColor, isNull);
+    }
+  });
 }

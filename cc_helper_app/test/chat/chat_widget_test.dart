@@ -158,32 +158,93 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('CC Helper'), findsOneWidget);
+        // ① 无顶栏：品牌字、数据中心 / 设置 / 「更多」三个入口与溢出菜单整体移除。
+        expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
+        expect(find.text('CC Helper'), findsNothing, reason: '品牌字随顶栏移除');
         for (final tooltip in <String>['数据中心', '设置', '更多']) {
-          final icon = tester.widget<Icon>(
-            find
-                .descendant(
-                  of: find.byTooltip(tooltip),
-                  matching: find.byType(Icon),
-                )
-                .first,
+          expect(
+            find.byTooltip(tooltip),
+            findsNothing,
+            reason: '顶栏入口「$tooltip」已移除',
           );
-          expect(icon.color, tokens.color('text-2'));
         }
+        expect(find.byIcon(Icons.more_vert), findsNothing);
+        expect(find.byIcon(Icons.storage_outlined), findsNothing);
+        expect(find.byIcon(Icons.settings_outlined), findsNothing);
+
+        // ② 底部胶囊输入栏：左相机槽钮 → 中间输入框 → 右槽（空稿 = 加号）。
+        final capsuleFinder = find.byKey(const Key('chat-capsule'));
+        expect(capsuleFinder, findsOneWidget);
+        final capsuleRect = tester.getRect(capsuleFinder);
+        final cameraRect = tester.getRect(
+          find.byKey(const Key('chat-camera-button')),
+        );
+        final inputRect = tester.getRect(find.byKey(const Key('chat-input')));
+        final attachRect = tester.getRect(
+          find.byKey(const Key('chat-attach-button')),
+        );
+        expect(
+          find.byKey(const Key('chat-send-button')),
+          findsNothing,
+          reason: '空稿时右槽是加号，不是发送钮',
+        );
+        expect(
+          cameraRect.right,
+          lessThanOrEqualTo(inputRect.left + 0.5),
+          reason: '相机槽钮在输入框左侧',
+        );
+        expect(
+          inputRect.right,
+          lessThanOrEqualTo(attachRect.left + 0.5),
+          reason: '右槽在输入框右侧',
+        );
+        for (final rect in <Rect>[cameraRect, attachRect, inputRect]) {
+          expect(
+            rect.left,
+            greaterThanOrEqualTo(capsuleRect.left - 0.5),
+            reason: '槽钮与输入框不出胶囊左缘',
+          );
+          expect(
+            rect.right,
+            lessThanOrEqualTo(capsuleRect.right + 0.5),
+            reason: '槽钮与输入框不出胶囊右缘',
+          );
+        }
+        for (final rect in <Rect>[cameraRect, attachRect]) {
+          expect(
+            rect.width,
+            greaterThanOrEqualTo(44),
+            reason: '槽钮命中区 ≥44dp（design-spec §7.1）',
+          );
+          expect(rect.height, greaterThanOrEqualTo(44));
+        }
+        expect(
+          capsuleRect.right,
+          lessThanOrEqualTo(320),
+          reason: '胶囊不出 320dp 窄屏',
+        );
+
+        // ③ 令牌：胶囊底 = bg、未聚焦描边 = line-input；输入框自身无底色。
+        final capsule = tester.widget<Container>(capsuleFinder);
+        final capsuleDecoration = capsule.decoration! as BoxDecoration;
+        expect(capsuleDecoration.color, tokens.color('bg'));
+        expect(
+          (capsuleDecoration.border! as Border).top.color,
+          tokens.color('line-input'),
+        );
         final inputDecoration = tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
             .decoration!;
-        expect(inputDecoration.filled, isTrue);
-        expect(inputDecoration.fillColor, tokens.color('bg'));
-        final composerDecoration =
-            tester
-                    .widget<Container>(find.byKey(const Key('chat-composer')))
-                    .decoration!
-                as BoxDecoration;
-        expect(composerDecoration.color, tokens.color('surface'));
-        expect(composerDecoration.border, isNull);
+        expect(inputDecoration.filled, isFalse, reason: '底色由胶囊承担，输入框不再 filled');
+        expect(inputDecoration.fillColor, isNull);
+        // 输入区外层：surface 底、无描边（Container.color，不是 decoration）。
+        final composer = tester.widget<Container>(
+          find.byKey(const Key('chat-composer')),
+        );
+        expect(composer.color, tokens.color('surface'));
+        expect(composer.decoration, isNull);
         expect(
-          tester.getRect(find.byKey(const Key('chat-send-button'))).right,
+          tester.getRect(find.byKey(const Key('chat-camera-button'))).right,
           lessThanOrEqualTo(320),
         );
         expect(tester.takeException(), isNull, reason: '窄屏大字聊天布局不溢出');
@@ -278,10 +339,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('chat-input')), '    ');
       await tester.pumpAndSettle();
-      final send = tester.widget<InkWell>(
+      // 胶囊输入栏：空稿（含纯空白）时右槽是「加号」而不是发送钮
+      //   → 页面上没有可点的发送入口，空白不可能被发出去。
+      expect(
         find.byKey(const Key('chat-send-button')),
+        findsNothing,
+        reason: '纯空白时没有发送钮（CHAT-AC-03）',
       );
-      expect(send.onTap, isNull, reason: '纯空白时发送钮不可点');
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
       expect(llm.callCount, 0);
     });
 
@@ -349,7 +414,25 @@ void main() {
       //   「网络不通，语音不可用」提示 → 失败原因断言改用**精确文案**，
       //   避免与语音提示撞词。
       expect(find.text('网络不通，连不上服务。'), findsOneWidget);
-      expect(find.text(ChatCopy.voiceBlockedOffline), findsOneWidget);
+      // 胶囊输入栏（M6 已提交口径 · CHAT-AC-26）：断网只拦语音——提示行**常驻**阻断
+      //   原因（与 test/chat/voice_composer_widget_test.dart「断网 → …不录音、
+      //   不识别」同口径；五种置灰原因文案不变），**文字输入照常可发**。
+      //   这里输入一字 → 发送钮可用 → 再清空，不改变后续重试流程的草稿状态。
+      expect(
+        find.text(ChatCopy.voiceBlockedOffline),
+        findsOneWidget,
+        reason: '断网后语音入口置灰且有原因提示（CHAT-AC-26）',
+      );
+      await tester.enterText(find.byKey(const Key('chat-input')), '还能接着输');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<InkWell>(find.byKey(const Key('chat-send-button'))).onTap,
+        isNotNull,
+        reason: '断网态下文字输入可继续（发送钮可用）',
+      );
+      expect(llm.callCount, 1, reason: '只验证可输入，没有真的发出去');
+      await tester.enterText(find.byKey(const Key('chat-input')), '');
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('chat-retry-button')), findsOneWidget);
       expect(find.byKey(const Key('chat-abandon-button')), findsOneWidget);
 
@@ -597,7 +680,9 @@ void main() {
       expect(container.read(chatControllerProvider).unread, 0);
     });
 
-    testWidgets('键盘弹出：输入区与发送钮不被键盘遮挡（CHAT-AC-21）', (tester) async {
+    testWidgets('键盘弹出：空稿时胶囊在键盘上沿之上；有稿时输入区与发送钮不被键盘遮挡（CHAT-AC-21）', (
+      tester,
+    ) async {
       const keyboardHeight = 300.0;
       await tester.pumpWidget(
         MediaQuery(
@@ -617,6 +702,23 @@ void main() {
       await tester.pumpAndSettle();
       final screenHeight =
           tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      // 胶囊输入栏：空稿时右槽是加号（没有发送钮）→ 断言**整条胶囊**在键盘上沿之上。
+      expect(
+        find.byKey(const Key('chat-send-button')),
+        findsNothing,
+        reason: '空稿时右槽是加号',
+      );
+      final capsuleRect = tester.getRect(find.byKey(const Key('chat-capsule')));
+      expect(
+        capsuleRect.bottom,
+        lessThanOrEqualTo(screenHeight - keyboardHeight),
+        reason: '空稿时胶囊不被键盘遮挡',
+      );
+      expect(capsuleRect.height, greaterThan(0));
+
+      // 有稿：输入区与发送钮不被键盘遮挡（原断言保留）。
+      await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
+      await tester.pumpAndSettle();
       final inputRect = tester.getRect(find.byKey(const Key('chat-input')));
       final sendRect = tester.getRect(
         find.byKey(const Key('chat-send-button')),

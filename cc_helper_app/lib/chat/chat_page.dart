@@ -9,16 +9,26 @@
 //     （development-plan.md §1.1 分层纪律）；
 //   · edge-to-edge：target 35+ 由 Flutter 引擎承接 → 消费 `MediaQuery.padding`
 //     + Scaffold 的 inset 收缩，输入区**不被键盘/系统栏遮挡**（CHAT-AC-21）。
+//
+// 【页面外壳（无顶栏）】
+//   · 本页**不设 AppBar**：品牌字与数据中心 / 设置 / 「更多」溢出菜单已整体移除，
+//     `bg` 底色铺到状态栏后面；状态栏样式改由包住 Scaffold 的
+//     `AnnotatedRegion<SystemUiOverlayStyle>` 接管，顶部安全区由 body 外的
+//     `SafeArea(top: true, bottom: false)` 承接；
+//   · 设置 / 数据中心的进入路径：对话命令「打开设置」「打开数据中心」
+//     （本地文法识别，见 `nav_intent.dart`）+ 无密钥降级横幅与空态引导的「去设置」
+//     + 结果卡「查看」；「清空对话历史」迁到设置页「数据」组
+//     （`clear_chat_history.dart`；**主控默认，待用户裁决**）。
 // ============================================================================
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
-import '../agent/chat_history.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/todo/todo.dart';
 import '../data_center/data_center_models.dart';
@@ -26,7 +36,6 @@ import '../data_center/dc_writes.dart' show todoUndoExpiredCopy;
 import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
-import '../settings/settings_widgets.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
@@ -59,6 +68,22 @@ const String _emptyGuideWithKey =
     '你好，我是 CC Helper。可以让我记账、记体重、登记物品、记待办，'
     '或者把想说的话直接发给我。';
 
+/// 空态引导里的**页面入口提示行**（无密钥与有密钥两种空态都常驻）。
+///
+/// ⚠️ 顶栏移除后，设置 / 数据中心的入口藏进对话 → 用一句固定提示保证入口
+///   仍可发现。与 [ChatCopy] 的落位口径同上：先落本文件私有常量。
+const String _emptyGuideNavHint = '直接对我说「打开设置」或「打开数据中心」，我来帮你打开。';
+
+/// 输入超限的**就地提示**（CHAT-AC-04 / design-spec §2.7：输入上限 2000，超限
+/// 就地提示「超出上限，请精简」、保留输入、禁发）。
+///
+/// ⚠️ **落位说明**：这句原本由输入区自己的计数行渲染（与「2001/2000」同行）；
+///   胶囊输入栏 M6 重写 `chat_composer.dart` 时该分支被移除，而输入区不在本波
+///   可写清单内 → 先由本页在**胶囊正上方**恢复同一句提示。判定仍走
+///   `evaluateComposer`（输入区同一条纯规则，不另抄阈值）。待输入区所有者把
+///   提示收回计数行后，本页这一行即可删除。
+const String _overLimitHint = '超出上限，请精简';
+
 /// 对话主界面。
 class ChatPage extends ConsumerStatefulWidget {
   /// 构造对话页。
@@ -67,9 +92,6 @@ class ChatPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
-
-/// 溢出菜单项 id：**清空对话历史**（批 7 · CHAT-AC-08）。
-const String _menuClearHistory = 'clearChatHistory';
 
 class _ChatPageState extends ConsumerState<ChatPage>
     with WidgetsBindingObserver {
@@ -299,173 +321,128 @@ class _ChatPageState extends ConsumerState<ChatPage>
       (entry) =>
           entry.role == ChatRole.user && entry.status == ChatStatus.failed,
     );
+    // 超限判定走输入区同一条纯规则（`evaluateComposer`；语音可用性不参与超限
+    // 判定，按 false 传入）——本页只负责把这句就地提示显示出来，见
+    // [_overLimitHint] 的落位说明。
+    final overLimit = evaluateComposer(
+      text: state.draft,
+      voiceAvailable: false,
+    ).overLimit;
 
-    return Scaffold(
-      backgroundColor: tokens.color('bg'),
-      appBar: _buildAppBar(context, tokens),
-      body: Column(
-        children: <Widget>[
-          DegradationBanner(
-            availability: availability,
-            // ⚠️ **B05-2 / S05-5**：「重试」只在**确有失败条目可重发**时可见
-            //   （按钮可见即有效；没有失败条目时不摆一个点了没反应的死按钮）。
-            retryAvailable: hasFailedEntry,
-            onAction: () => _onBannerAction(context, availability),
-          ),
-          Expanded(child: _buildFlow(state, availability, tokens)),
-          // ⚠️ **S02-1（AD-028）**：浮钮从覆盖层改为消息流与输入区之间的
-          //   **固定停靠带**——不参与滚动、不覆盖消息流与卡头右缘胶囊；
-          //   可见时占 40 视觉 + 12dp 底距（§2.7），水平随 16dp 页边距。
-          _buildFabDock(
-            visible: !_nearBottom && state.entries.isNotEmpty,
-            unread: state.unread,
-            onPressed: _scrollToBottom,
-          ),
-          ChatComposer(
-            initialText: state.draft,
-            voiceAvailability: availability,
-            onDraftChanged: (value, _) =>
-                ref.read(chatControllerProvider.notifier).setDraft(value),
-            // ⚠️ **来源按发起通道判定**（AD-012 ⑬；AD-039① 修订）：语音稿
-            //   （含部分编辑）→ `voice`；手打 → `chat`（对话轮，不再记 manual，
-            //   详见 AD-039①）；整段清空后按新发起通道重判。
-            onSend: (value, origin) => ref
-                .read(chatControllerProvider.notifier)
-                .send(
-                  value,
-                  source: origin == DraftOrigin.voice
-                      ? RecordSource.voice
-                      : RecordSource.chat,
+    // ⚠️ **无顶栏**：状态栏样式由这里接管（原 AppBar 内的 AnnotatedRegion 随
+    //   顶栏一起移除；全应用此前只有 AppBar 在写状态栏样式）。
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _statusBarStyle(context),
+      child: Scaffold(
+        backgroundColor: tokens.color('bg'),
+        body: SafeArea(
+          // 只吃**顶部**状态栏：消息流从状态栏下沿开始。
+          // ⚠️ **bottom 必须保持 false**：输入区自己按
+          //   `MediaQuery.paddingOf(context).bottom` 处理底部安全区
+          //   （chat_composer.dart），这里再吃一次会把输入区顶高。
+          top: true,
+          bottom: false,
+          left: false,
+          right: false,
+          child: Column(
+            children: <Widget>[
+              DegradationBanner(
+                availability: availability,
+                // ⚠️ **B05-2 / S05-5**：「重试」只在**确有失败条目可重发**时可见
+                //   （按钮可见即有效；没有失败条目时不摆一个点了没反应的死按钮）。
+                retryAvailable: hasFailedEntry,
+                onAction: () => _onBannerAction(context, availability),
+              ),
+              Expanded(child: _buildFlow(state, availability, tokens)),
+              // ⚠️ **S02-1（AD-028）**：浮钮从覆盖层改为消息流与输入区之间的
+              //   **固定停靠带**——不参与滚动、不覆盖消息流与卡头右缘胶囊；
+              //   可见时占 40 视觉 + 12dp 底距（§2.7），水平随 16dp 页边距。
+              _buildFabDock(
+                visible: !_nearBottom && state.entries.isNotEmpty,
+                unread: state.unread,
+                onPressed: _scrollToBottom,
+              ),
+              // 超限就地提示：只在草稿超限时出现，紧贴胶囊上方（平时不占位；
+              // 与胶囊之间只隔输入区自己的 8dp 上内边距）。
+              if (overLimit)
+                Padding(
+                  key: const Key('chat-overlimit-hint'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      _overLimitHint,
+                      style: TextStyle(
+                        fontSize: AppFontScale.bodySmall.size,
+                        color: tokens.color('danger'),
+                      ),
+                    ),
+                  ),
                 ),
+              ChatComposer(
+                initialText: state.draft,
+                voiceAvailability: availability,
+                onDraftChanged: (value, _) =>
+                    ref.read(chatControllerProvider.notifier).setDraft(value),
+                // ⚠️ **来源按发起通道判定**（AD-012 ⑬；AD-039① 修订）：语音稿
+                //   （含部分编辑）→ `voice`；手打 → `chat`（对话轮，不再记 manual，
+                //   详见 AD-039①）；整段清空后按新发起通道重判。
+                //   手打与语音直发共用 `_onSend`（导航命令两条通道同样生效）。
+                onSend: (value, origin) => _onSend(context, value, origin),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  /// 顶栏（品牌字 + 数据中心 / 设置 / **溢出菜单**）。
+  /// 状态栏样式（**顶栏移除后由本页接管**；四字段写法与原 AppBar 同源）。
   ///
-  /// ⚠️ **批 7 · CHAT-AC-08/09**：溢出菜单里放「清空对话历史」。
-  ///   ⚠️ **设置页不出现该入口**（AUX-AC-14 反向断言）——只在这里。
-  /// ⚠️ **S01-2**：品牌字与另两处页头（SettingsPageTitle / DataCenterAppBar）
-  ///   同写法——衬线 `fontFamily:'serif'` + `serifStack`；顶栏补下缘 1dp `--line`
-  ///   （design-spec §2.1「顶栏56dp：底--bg、下缘--line」）。
-  PreferredSizeWidget _buildAppBar(BuildContext context, AppTokenSet tokens) {
-    return AppBar(
-      backgroundColor: tokens.color('bg'),
-      foregroundColor: tokens.color('text'),
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      titleSpacing: 16,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(height: 1, color: tokens.color('line')),
-      ),
-      title: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          'CC Helper',
-          style: TextStyle(
-            fontSize: AppFontScale.h2.size,
-            fontWeight: FontWeight.w700,
-            color: tokens.color('text'),
-            fontFamily: 'serif',
-            fontFamilyFallback: AppFontScale.serifStack,
-          ),
-        ),
-      ),
-      actions: <Widget>[
-        IconButton(
-          tooltip: '数据中心',
-          icon: Icon(Icons.storage_outlined, color: tokens.color('text-2')),
-          onPressed: () => _open(context, '/data-center'),
-        ),
-        IconButton(
-          tooltip: '设置',
-          icon: Icon(Icons.settings_outlined, color: tokens.color('text-2')),
-          onPressed: () => _open(context, '/settings'),
-        ),
-        PopupMenuButton<String>(
-          tooltip: '更多',
-          icon: Icon(Icons.more_vert, color: tokens.color('text-2')),
-          onSelected: (String value) {
-            if (value == _menuClearHistory) {
-              unawaited(_clearChatHistory());
-            }
-          },
-          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-            const PopupMenuItem<String>(
-              value: _menuClearHistory,
-              child: Text('清空对话历史'),
-            ),
-          ],
-        ),
-        const SizedBox(width: 4),
-      ],
-    );
-  }
-
-  /// 清空对话历史（CHAT-AC-08/09）。
+  /// · `statusBarColor` 透明 → `bg` 底色铺到状态栏后面；
+  /// · 图标 / 文字明暗随主题（深色主题亮字、浅色主题暗字）；
+  /// · 对比度加制取基线常量的同名字段。
   ///
-  /// ⚠️ **强确认**：写清「只清对话记录，不影响物品 / 账目 / 待办 / 体重与密钥」；
-  ///   **取消 = 什么都不做**（CHAT-AC-09）。
-  /// ⚠️ **只删对话那一个键**（`StorageKeys.chat`）→ 业务数据与密钥**完全不受影响**。
-  /// ⚠️ **失败如实报错**（OV-2：不假报成功）。
-  Future<void> _clearChatHistory() async {
-    final confirmed = await showStrongConfirm(
-      context,
-      title: '要清空对话历史吗？',
-      scopeLines: const <String>[
-        '会被清掉：这段对话的全部消息记录。',
-        '不会被清掉：物品、记账、待办、体重记录与模型密钥。',
-        '此操作不可撤销。',
-      ],
-      confirmLabel: '清空对话历史',
-    );
-    if (!mounted || !confirmed) return;
-    final source = ref.read(chatHistoryProvider);
-    var ok = false;
-    if (source case final ChatHistoryClearer clearer) {
-      ok = await clearer.clear();
-    }
-    if (!mounted) return;
-    if (!ok) {
-      _showChatError('对话历史没清掉（保存失败）；历史原样保留。');
-      return;
-    }
-    // ⚠️ **B05-6**：待确认单登记随历史一起清——问句卡片已随流消失，
-    //   残留登记会让下一句「确认」命中一条已不可见的不可逆操作
-    //   （OV-6「确认文案写清范围」：此时范围行已不可见）。
-    ref.read(confirmationRegistryProvider).clear();
-    // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
-    //   空态如实回到「你好，我是 CC Helper」。
-    //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原。
-    final draft = ref.read(chatControllerProvider).draft;
-    ref.invalidate(chatControllerProvider);
-    final controller = ref.read(chatControllerProvider.notifier);
-    if (draft.isNotEmpty) controller.setDraft(draft);
-  }
-
-  /// 对话页的失败提示（**如实**；不用成功提示假装）。
-  void _showChatError(String message) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: tokens.color('danger-bg'),
-        content: Text(
-          message,
-          style: TextStyle(
-            fontSize: AppFontScale.bodySmall.size,
-            color: tokens.color('danger-deep'),
-          ),
-        ),
-      ),
+  /// ⚠️ **不得整份套用** `SystemUiOverlayStyle.light / dark`：两个常量都带
+  ///   `systemNavigationBarColor`，会改动系统导航栏颜色（超出本页职责）。
+  SystemUiOverlayStyle _statusBarStyle(BuildContext context) {
+    final base = Theme.of(context).brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: base.statusBarIconBrightness,
+      statusBarBrightness: base.statusBarBrightness,
+      systemStatusBarContrastEnforced: base.systemStatusBarContrastEnforced,
     );
   }
 
-  /// 跳转占位路由。
+  /// 发送入口（**手打与语音直发共用**）。
+  ///
+  /// ⚠️ **本地导航命令先行**：`send()` 在入口同步做本地文法识别（纯本地正则 +
+  ///   词表，零模型、零网络 → 无密钥与离线均可用）——命中时控制器**不追加消息、
+  ///   不写历史、不动待确认项、不进 LLM 队列**，只返回目标 → 这里直接跳转；
+  ///   未命中按普通对话发送，行为不变。
+  /// ⚠️ 导航**不产生任何对话消息或卡片**（避免留下无意义历史）；草稿由输入区
+  ///   既有路径清空（`_send` 先调 onSend 再清控制器）。
+  void _onSend(BuildContext context, String value, DraftOrigin origin) {
+    final target = ref
+        .read(chatControllerProvider.notifier)
+        .send(
+          value,
+          source: origin == DraftOrigin.voice
+              ? RecordSource.voice
+              : RecordSource.chat,
+        );
+    if (target != null) _open(context, target.route);
+  }
+
+  /// 跳转到命名路由（设置 / 数据中心）。
+  ///
+  /// ⚠️ **只在对话页仍是当前路由时入栈**：同一句导航命令连发（或转场期间重复
+  ///   触发）时 `isCurrent` 已为 false → 不叠出第二页（导航只跳一次）。
   void _open(BuildContext context, String route) {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     Navigator.of(context).pushNamed(route);
   }
 
@@ -749,6 +726,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// 空流引导（**按可用性分态** · B05-3 / C03-4）：
   /// 无 key → 完整引导（说明规则模式能力 + 去设置，CHAT-AC-01 前置=未配 key）；
   /// 有 key → 中性欢迎句（**不含**「需要先配置模型密钥」——OV-3 界面不说谎）。
+  ///
+  /// 两种状态都带一行**页面入口提示**（[_emptyGuideNavHint]）：顶栏移除后
+  /// 设置 / 数据中心靠对话命令进入，提示常驻保证入口可发现。
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
     final noKey = availability == AgentAvailability.noKey;
     return Padding(
@@ -783,6 +763,15 @@ class _ChatPageState extends ConsumerState<ChatPage>
             noKey ? ChatCopy.noKeyGuide : _emptyGuideWithKey,
             style: TextStyle(
               fontSize: AppFontScale.body.size,
+              color: tokens.color('text-sub'),
+            ),
+          ),
+          // 页面入口提示行（两种空态都有；无密钥与离线同样可用）。
+          const SizedBox(height: 8),
+          Text(
+            _emptyGuideNavHint,
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
               color: tokens.color('text-sub'),
             ),
           ),
