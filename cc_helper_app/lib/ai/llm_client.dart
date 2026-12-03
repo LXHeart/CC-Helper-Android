@@ -21,6 +21,9 @@
 //   · **2026-11-27-1：批 9 S7（AD-024）→ `ChatMessage` 增补 [ChatMessage.notesDerived]
 //     （仅内存的结构标记，不进请求体序列化）；`LlmError` 增补 [OutboundBlocked]
 //     （出站守卫拦截 = 请求未发出，不驱动降级）。既有事件与字段语义未改。**
+//   · **2026-12-04：拍照与单文件附件（方案 A）→ `ChatMessage` 增补 [ChatMessage.images]
+//     （可选，默认空；仅 user 消息使用）。既有字段与构造方式未改；没有任何图片时
+//     `dio_llm_client._buildBody` 产出的请求体与增补前完全一致。**
 //
 // 【降级状态机】（CHAT-F05）
 //   noKey --配置key--> normal
@@ -70,6 +73,7 @@ class ChatMessage {
     this.toolCalls = const <ChatToolCall>[],
     this.name,
     this.notesDerived = false,
+    this.images = const <String>[],
   });
 
   /// 消息角色（`system` / `user` / `assistant` / `tool`）。
@@ -94,6 +98,16 @@ class ChatMessage {
   ///   字段）；持久化面走 `ChatHistoryEntry.notesDerived`（独立键信封的可选
   ///   字段，旧版本读侧容忍未知键）。
   final bool notesDerived;
+
+  /// 附件图片（`role == 'user'` 时使用；每项是一个 data URL，如
+  /// `data:image/jpeg;base64,…`）。默认空 = 与增补前完全一致。
+  ///
+  /// 【契约版本】C-3 **2026-12-04**（拍照与单文件附件 · 方案 A）：`ChatMessage`
+  /// 增补 [images]。⚠️ 只有**发送当轮**的那条 user 消息携带；写进历史的条目
+  /// **不存**图片数据，所以历史回放不再带图。请求体里只有**最后一条 user 消息**
+  /// 的图片会被序列化（更早的 user 消息即使带 images 也只发文本），见
+  /// `dio_llm_client._buildBody`。
+  final List<String> images;
 }
 
 /// 工具 schema（OpenAI 兼容 function 定义；C-6 的 [ToolSpec] 为其注册源）。

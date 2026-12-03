@@ -213,14 +213,35 @@ class DioLlmClient implements LlmClient {
   }
 
   /// 组装请求体（OpenAI 兼容）。
+  ///
+  /// 【附件图片】没有任何图片时请求体与增补前**完全一致**（`content` 恒为字符串）。
+  /// 有图片时，只有请求里**最后一条 user 消息**（且它带了非空 images）的 `content`
+  /// 序列化成 OpenAI 兼容数组：`[{type:"text",text:正文},{type:"image_url",
+  /// image_url:{url:dataURL}}, …]`；更早的 user 消息即使带 images 也只发文本。
   Map<String, Object?> _buildBody(LlmRequest req) {
+    var lastUserIndex = -1;
+    for (var index = req.messages.length - 1; index >= 0; index -= 1) {
+      if (req.messages[index].role == 'user') {
+        lastUserIndex = index;
+        break;
+      }
+    }
     final body = <String, Object?>{
       'model': req.model.isEmpty ? model : req.model,
       'messages': <Map<String, Object?>>[
-        for (final message in req.messages)
+        for (final (index, message) in req.messages.indexed)
           <String, Object?>{
             'role': message.role,
-            'content': message.content,
+            'content': index == lastUserIndex && message.images.isNotEmpty
+                ? <Map<String, Object?>>[
+                    <String, Object?>{'type': 'text', 'text': message.content},
+                    for (final image in message.images)
+                      <String, Object?>{
+                        'type': 'image_url',
+                        'image_url': <String, Object?>{'url': image},
+                      },
+                  ]
+                : message.content,
             if (message.toolCallId != null) 'tool_call_id': message.toolCallId,
             if (message.name != null) 'name': message.name,
             if (message.toolCalls.isNotEmpty)

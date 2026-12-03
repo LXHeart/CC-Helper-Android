@@ -10,14 +10,104 @@
 //   · 失败态**不整泡变红**（设计规范 §2.2）：16dp 感叹图标 + 下方文字动作行；
 //   · 排队态 = 气泡下方 micro 胶囊「排队中」；放弃态 = 胶囊「已放弃」；
 //   · 状态**不只靠颜色**（V9）→ 每处都带文字；正文使用 `body` 字阶。
+//   · 带附件的用户消息：正文上方一行**紧凑附件行**（缩略图 / 类型图标 +
+//     文件名）；缓存文件已被系统清掉 → 只显示文件名（第二层契约）。
 // ============================================================================
 
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/app_tokens.dart';
+import '../attachment.dart';
+import '../capsule_state.dart';
 import '../chat_state.dart';
+
+/// 附件类型图标（缩略图不可用时的替代；文本类附件本来就没有缩略图）。
+IconData attachmentTypeIcon(ChatAttachment attachment) {
+  return switch (attachment.kind) {
+    AttachmentKind.image => Icons.image_outlined,
+    AttachmentKind.pdf => Icons.picture_as_pdf_outlined,
+    _ => Icons.description_outlined,
+  };
+}
+
+/// 附件缩略图（输入区附件条与消息气泡共用）。
+///
+/// · 图片 → 图片本身；PDF → 首页；
+/// · 文本类没有缩略图 → 类型图标；
+/// · 缓存文件已不在（系统清过缓存）或解码失败 → [fallbackToIcon] 为 true
+///   时退回类型图标，为 false 时**不占位**（气泡据此只显示文件名）。
+///
+/// ⚠️ 只读 `cacheDir/attachments/` 里的本地产物，**不出网**；按 [size]
+///   解码（`cacheWidth` / `cacheHeight`），不把原图整个读进内存。
+class AttachmentThumb extends StatelessWidget {
+  /// 构造缩略图。
+  const AttachmentThumb({
+    super.key,
+    required this.attachment,
+    this.size = 40,
+    this.fallbackToIcon = true,
+  });
+
+  /// 附件元数据。
+  final ChatAttachment attachment;
+
+  /// 边长（正方形）。
+  final double size;
+
+  /// 缩略图不可用时是否退回类型图标（false = 不占位）。
+  final bool fallbackToIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final textual = attachment.isTextual();
+    final fileExists = attachmentThumbFileExists(attachment);
+    if (fileExists) {
+      // 按显示尺寸 × 屏幕密度解码（原图 1500px 级，整张解码占内存）。
+      final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+      final file = File(attachmentThumbPath(attachment)!);
+      return ClipRRect(
+        key: const Key('attachment-thumb'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+        child: Image.file(
+          file,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          cacheWidth: pixels,
+          cacheHeight: pixels,
+          excludeFromSemantics: true,
+          errorBuilder: (context, error, stackTrace) =>
+              _icon(tokens, fallbackToIcon),
+        ),
+      );
+    }
+    // 图片 / PDF 的文件已丢失：气泡里只留文件名，不占位。
+    if (!textual && !fallbackToIcon) return const SizedBox.shrink();
+    return _icon(tokens, true);
+  }
+
+  Widget _icon(AppTokenSet tokens, bool show) {
+    if (!show) return const SizedBox.shrink();
+    return Container(
+      key: const Key('attachment-type-icon'),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: tokens.color('tag-bg'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+      ),
+      child: Icon(
+        attachmentTypeIcon(attachment),
+        size: size * 0.55,
+        color: tokens.color('primary-deep'),
+      ),
+    );
+  }
+}
 
 /// 单条消息气泡。
 class MessageBubble extends StatelessWidget {
@@ -71,13 +161,24 @@ class MessageBubble extends StatelessWidget {
             children: <Widget>[
               Padding(
                 padding: EdgeInsets.only(right: failed ? 20 : 0),
-                child: SelectableText(
-                  entry.text,
-                  style: TextStyle(
-                    fontSize: AppFontScale.body.size,
-                    height: AppFontScale.body.lineHeight,
-                    color: tokens.color(isUser ? 'chart-text' : 'text'),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    // 带附件的用户消息：正文上方一行紧凑附件行（只显示元数据）。
+                    if (entry.attachment case final attachment?) ...<Widget>[
+                      _attachmentRow(tokens, attachment),
+                      const SizedBox(height: 4),
+                    ],
+                    SelectableText(
+                      entry.text,
+                      style: TextStyle(
+                        fontSize: AppFontScale.body.size,
+                        height: AppFontScale.body.lineHeight,
+                        color: tokens.color(isUser ? 'chart-text' : 'text'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (failed)
@@ -163,6 +264,38 @@ class MessageBubble extends StatelessWidget {
           Expanded(child: body),
         ],
       ),
+    );
+  }
+
+  /// 紧凑附件行：缩略图（图片 / PDF 首页）或类型图标 + 文件名。
+  ///
+  /// 缓存文件已被系统清掉 → 图片 / PDF **只显示文件名**（不占位）。
+  Widget _attachmentRow(AppTokenSet tokens, ChatAttachment attachment) {
+    final textual = attachment.isTextual();
+    final showLeading = textual || attachmentThumbFileExists(attachment);
+    return Row(
+      key: const Key('chat-attachment-row'),
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        AttachmentThumb(
+          attachment: attachment,
+          size: 28,
+          fallbackToIcon: textual,
+        ),
+        if (showLeading) const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            attachment.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: AppFontScale.micro.lineHeight,
+              color: tokens.color('chart-text'),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

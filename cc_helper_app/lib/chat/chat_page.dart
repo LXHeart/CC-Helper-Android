@@ -37,6 +37,7 @@ import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
 import '../tokens/app_tokens.dart';
+import 'attachment.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
 import 'prompts.dart';
@@ -120,6 +121,12 @@ class _ChatPageState extends ConsumerState<ChatPage>
 
   /// 历史是否已装载完成（**落点处理的前置**：有卡必有滚动高亮）。
   bool _historyReady = false;
+
+  /// 输入区当前的**待发送附件**（输入区经 `onAttachmentChanged` 回报；
+  /// 发送时随 `send(attachment:)` 交给控制器，发完即清）。
+  ///
+  /// ⚠️ 只存元数据；正文与图片由控制器在发送当轮现读。
+  ChatAttachment? _pendingAttachment;
 
   @override
   void initState() {
@@ -389,6 +396,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 //   详见 AD-039①）；整段清空后按新发起通道重判。
                 //   手打与语音直发共用 `_onSend`（导航命令两条通道同样生效）。
                 onSend: (value, origin) => _onSend(context, value, origin),
+                // 待发送附件经**新增的可选回调**交给页面（onSend 类型不变）。
+                onAttachmentChanged: (attachment) =>
+                    _pendingAttachment = attachment,
               ),
             ],
           ),
@@ -425,7 +435,11 @@ class _ChatPageState extends ConsumerState<ChatPage>
   ///   未命中按普通对话发送，行为不变。
   /// ⚠️ 导航**不产生任何对话消息或卡片**（避免留下无意义历史）；草稿由输入区
   ///   既有路径清空（`_send` 先调 onSend 再清控制器）。
+  /// ⚠️ 带附件时控制器**不识别导航指令**（按普通消息发送）；附件随发送交给
+  ///   控制器后即清（手打与语音直发同一条路径）。
   void _onSend(BuildContext context, String value, DraftOrigin origin) {
+    final attachment = _pendingAttachment;
+    _pendingAttachment = null;
     final target = ref
         .read(chatControllerProvider.notifier)
         .send(
@@ -433,6 +447,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
           source: origin == DraftOrigin.voice
               ? RecordSource.voice
               : RecordSource.chat,
+          attachment: attachment,
         );
     if (target != null) _open(context, target.route);
   }

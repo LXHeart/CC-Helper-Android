@@ -11,8 +11,8 @@ void main() {
       expect(resolveRightSlot(hasText: true), CapsuleRightSlot.send);
     });
 
-    test('当前附件动作默认不可用', () {
-      expect(kAttachmentsEnabled, isFalse);
+    test('附件动作已打开（拍照与选文件的原生通道已接入）', () {
+      expect(kAttachmentsEnabled, isTrue);
       expect(AttachmentSource.values, <AttachmentSource>[
         AttachmentSource.camera,
         AttachmentSource.gallery,

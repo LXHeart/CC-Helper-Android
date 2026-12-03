@@ -12,6 +12,7 @@
 
 import '../agent/cards.dart';
 import '../agent/domain_models.dart';
+import 'attachment.dart';
 
 /// 消息角色。
 enum ChatRole {
@@ -54,6 +55,7 @@ class ChatEntry {
     this.card,
     this.source = RecordSource.manual,
     this.notesDerived = false,
+    this.attachment,
   });
 
   /// 条目 id。
@@ -91,6 +93,13 @@ class ChatEntry {
   ///   与历史回看完全不变。持久化面 = `ChatHistoryEntry.notesDerived`。
   final bool notesDerived;
 
+  /// 附件元数据（类型 / 文件名 / 大小 / 缓存路径 / 尺寸 / 页数；**缺省为空**）。
+  ///
+  /// ⚠️ 只有**用户消息**可能带。这里**只存元数据**：附件正文与图片数据不进
+  ///   界面状态、不进历史（契约：正文只在发送当轮现读现拼；回放历史不带图片）。
+  ///   持久化面 = `ChatHistoryEntry.attachment`。
+  final ChatAttachment? attachment;
+
   /// 复制一份并替换给定字段。
   ChatEntry copyWith({
     String? text,
@@ -100,6 +109,7 @@ class ChatEntry {
     CardPayload? card,
     RecordSource? source,
     bool? notesDerived,
+    ChatAttachment? attachment,
   }) {
     return ChatEntry(
       id: id,
@@ -112,6 +122,7 @@ class ChatEntry {
       card: card ?? this.card,
       source: source ?? this.source,
       notesDerived: notesDerived ?? this.notesDerived,
+      attachment: attachment ?? this.attachment,
     );
   }
 }

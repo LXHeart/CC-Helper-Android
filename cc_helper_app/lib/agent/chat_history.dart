@@ -35,6 +35,7 @@ class ChatHistoryEntry {
     required this.text,
     required this.createdAt,
     this.notesDerived = false,
+    this.attachment,
   });
 
   /// 条目 id（同一会话内单调递增）。
@@ -55,6 +56,15 @@ class ChatHistoryEntry {
   ///   布尔真值；后续请求组装时按**当前轮授权**裁剪为占位说明（§9 Q3 推荐
   ///   口径：占位替换、保留轮次结构）。
   final bool notesDerived;
+
+  /// 附件元数据（**JSON 形态的可选字段**；缺省为空 = 没带附件）。
+  ///
+  /// ⚠️ 信封里的**可选字段**（带了才写；旧信封缺省 = 没带附件，读成空；旧版本
+  ///   读侧忽略这个未知键，前向兼容）。只放元数据（类型 / 文件名 / 大小 /
+  ///   路径 / 尺寸 / 页数），**不放**附件正文与图片数据。形态用 JSON 而不是
+  ///   `chat/` 的模型，是为了不让 `agent/` 反向依赖 `chat/`（分层纪律）；
+  ///   字段解释权在 `chat/attachment.dart` 的 `ChatAttachment.fromJson`。
+  final Map<String, Object?>? attachment;
 }
 
 /// 一页历史消息。
@@ -333,10 +343,23 @@ class PersistedChatHistorySource
           text: text,
           createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
           notesDerived: item['notesDerived'] == true,
+          attachment: _decodeAttachment(item['attachment']),
         ),
       );
     }
     return (entries: out, partial: partial);
+  }
+
+  /// 信封里的附件元数据 → JSON 形态（**读取侧宽容**）。
+  ///
+  /// 不是对象（缺失 / 类型不对）→ 当作没带附件，条目本身照常恢复、不算损坏；
+  /// 对象里的字段是否合法交给 `ChatAttachment.fromJson` 判定。
+  static Map<String, Object?>? _decodeAttachment(Object? raw) {
+    if (raw is! Map) return null;
+    return <String, Object?>{
+      for (final entry in raw.entries)
+        if (entry.key is String) entry.key as String: entry.value,
+    };
   }
 
   /// 留存损坏原件的副本；使用独立键，绝不覆盖主历史文件。
@@ -353,6 +376,7 @@ class PersistedChatHistorySource
   ///
   /// ⚠️ `notesDerived` **只在 true 时写**（非派生条目的信封与历史版本逐字节
   ///   同形；旧版本读侧忽略未知键，前向兼容）。
+  /// ⚠️ `attachment` 同理**只在带了附件时写**（不带附件的条目逐字节同形）。
   String _encode(List<ChatHistoryEntry> entries) {
     return jsonEncode(<String, dynamic>{
       'version': chatHistoryVersion,
@@ -364,6 +388,7 @@ class PersistedChatHistorySource
             'text': entry.text,
             'createdAt': entry.createdAt.millisecondsSinceEpoch,
             if (entry.notesDerived) 'notesDerived': true,
+            if (entry.attachment != null) 'attachment': entry.attachment,
           },
       ],
       'updatedAt': DateTime.now().millisecondsSinceEpoch,

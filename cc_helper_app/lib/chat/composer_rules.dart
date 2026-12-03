@@ -144,7 +144,7 @@ class ComposerState {
   /// 是否超限（> 2000）。
   final bool overLimit;
 
-  /// 是否可发送（非纯空白 + 未超限）。
+  /// 是否可发送（非纯空白 + 未超限；**带了附件时空白也可发送**）。
   final bool canSend;
 
   /// 语音入口是否可用（**批 5 起由语音互斥状态机给出**）。
@@ -157,9 +157,12 @@ class ComposerState {
 /// 依据当前文本计算输入区状态。
 ///
 /// [voiceAvailable] 由调用方给出（语音互斥状态机见 [resolveVoiceBlock]）。
+/// [hasAttachment] = 输入区是否已带待发送附件（**可选**，缺省不带）：带了附件
+/// 时文本可以为空（契约：有附件时即使文本为空也可发送）；超限规则不变。
 ComposerState evaluateComposer({
   required String text,
   required bool voiceAvailable,
+  bool hasAttachment = false,
 }) {
   final length = text.runes.length;
   final trimmed = text.trim();
@@ -169,7 +172,7 @@ ComposerState evaluateComposer({
     length: length,
     showCounter: length > kCounterThreshold,
     overLimit: overLimit,
-    canSend: trimmed.isNotEmpty && !overLimit,
+    canSend: (trimmed.isNotEmpty || hasAttachment) && !overLimit,
     voiceEnabled: voiceAvailable,
   );
 }

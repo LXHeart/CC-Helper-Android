@@ -17,7 +17,9 @@
 //   · 未配 key → **不发任何请求**，直接走本地规则模式（DoD 98）；
 //   · LLM 失败 → 规则兜底**接管可覆盖的指令**（CHAT-F05）；
 //   · 草稿存在控制器里 → 切到设置页再回来仍在（CHAT-AC-19）；
-//   · 记录类工具**直接落库 + 结果卡片**（AD-007）；删除 / 清空**走确认门**（OV-6）。
+//   · 记录类工具**直接落库 + 结果卡片**（AD-007）；删除 / 清空**走确认门**（OV-6）；
+//   · 带附件的消息：历史与条目**只存原话 + 附件元数据**，正文 / 图片只在发送
+//     当轮现读现拼（`_buildRequest`），回放历史不再携带图片（第二层契约）。
 //
 // 【批 2 · 双写风险消解（批 1 遗留 TODO 的落点）】
 //   批 1 在本文件留过 TODO：「规则接管 + 用户随后重试 LLM 成功 → 同一条输入走
@@ -80,10 +82,13 @@ import '../settings/settings_store.dart';
 import '../storage/memory_raw_store.dart';
 import '../storage/queue.dart';
 import '../storage/storage_service.dart';
+import 'attachment.dart';
+import 'attachment_payload.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
 import 'nav_intent.dart';
 import 'notes_egress_prefs.dart';
+import 'prompts.dart';
 
 /// 密钥来源（批 3 覆盖为读信封文件的真实实现）。
 final keyStoreProvider = Provider<KeyStore>(
@@ -357,6 +362,19 @@ class ChatController extends Notifier<ChatState> {
   /// **不登记**——操作尚未发生，不得谎报「已执行」。
   final Set<String> _turnsWithToolExecution = <String>{};
 
+  /// 附件读不出来（或没有可发内容）的用户条目（id → 原因；**一次性消费**）。
+  ///
+  /// ⚠️ 附件在**组装请求时**才现读（队列在途）→ 读不出来只能让组装失败，
+  ///   队列按 `Unknown` 结算。但那**不是服务商故障**（请求根本没发出）：
+  ///   不驱动降级状态机、不走规则兜底，就地标失败并写明附件原因。
+  ///   `Failed` 事件结算时取走；条目已被放弃的不登记（见 [_failAttachment]）。
+  final Map<String, AttachmentFailure> _attachmentFailures =
+      <String, AttachmentFailure>{};
+
+  /// 刚登记了一条附件失败、队列马上会按 `Unknown` 回报 outcome（**恰好消费
+  ///   一次**：组装抛出 → `_settleFailure` → `onLlmOutcome(Unknown)` 同步相连）。
+  bool _attachmentOutcomePending = false;
+
   /// 首次出网说明的**在途决策**（说明卡 → 用户点选；null = 无在途说明）。
   ///
   /// 【候选层】说明的确认 / 记忆交互 = NOTE-AC-14 专业候选（按候选口径落码）；
@@ -412,8 +430,19 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// 返回导航目标表示输入被本地识别为页面跳转指令；普通消息或不可发送文本
   /// 返回 null。
-  ChatNavTarget? send(String raw, {RecordSource source = RecordSource.chat}) {
-    final navIntent = parseNavIntent(raw);
+  ///
+  /// [attachment] = 随消息发送的附件（**可选**；缺省不带）：
+  /// · 带附件时原话可以为空（历史与气泡存「[附件：文件名]」占位）；
+  /// · 带附件时**不识别本地导航指令**，按普通消息发送；
+  /// · 条目与历史**只存原话 + 附件元数据**；正文 / 图片在发送当轮现读
+  ///   （见 [_buildRequest]），回放历史不再携带图片。
+  ChatNavTarget? send(
+    String raw, {
+    RecordSource source = RecordSource.chat,
+    ChatAttachment? attachment,
+  }) {
+    // 带附件 → 不识别本地导航指令，按普通消息发送（契约）。
+    final navIntent = attachment == null ? parseNavIntent(raw) : null;
     if (navIntent != null) {
       // 本地导航不进入消息流，也不经过历史、确认门、LLM 或规则引擎。
       // 单次状态替换同时清空草稿并通知观察者。
@@ -421,9 +450,16 @@ class ChatController extends Notifier<ChatState> {
       return navIntent.target;
     }
 
-    final composer = evaluateComposer(text: raw, voiceAvailable: false);
+    final composer = evaluateComposer(
+      text: raw,
+      voiceAvailable: false,
+      hasAttachment: attachment != null,
+    );
     if (!composer.canSend) return null;
-    final text = raw.trim();
+    // 原话为空（只发了附件）→ 存「[附件：文件名]」占位。
+    final text = raw.trim().isEmpty && attachment != null
+        ? ChatCopy.attachmentPlaceholder(attachment.name)
+        : raw.trim();
     final id = _nextId();
     final now = DateTime.now();
     _append(
@@ -434,9 +470,10 @@ class ChatController extends Notifier<ChatState> {
         status: ChatStatus.queued,
         createdAt: now,
         source: source,
+        attachment: attachment,
       ),
     );
-    _historyAppend(id, 'user', text, now);
+    _historyAppend(id, 'user', text, now, attachment: attachment?.toJson());
     state = state.copyWith(draft: '');
 
     // ⚠️ **D-B5-03（P1）· 根因修复**：判定改读 **live** `connectivityProvider`
@@ -566,6 +603,11 @@ class ChatController extends Notifier<ChatState> {
             // ⚠️ 批 9 S7：重启重载后派生标记**随历史回来**（NOTE-AC-12：
             //   快照载入后发普通轮，派生文本仍不得回带）。
             notesDerived: item.notesDerived,
+            // 附件**只回来元数据**（正文 / 图片不在历史里）；旧数据没有这个
+            // 字段 → 读成空（没带附件）。
+            attachment: item.attachment == null
+                ? null
+                : ChatAttachment.fromJson(item.attachment!),
           ),
         );
       }
@@ -646,6 +688,14 @@ class ChatController extends Notifier<ChatState> {
         ? dialogEntries
         : dialogEntries.sublist(dialogEntries.length - 12);
 
+    // 当轮附件（契约）：当前这条用户消息带附件 → 正文 / 图片**只在发送当轮**
+    // 现读现拼，拼进本轮的 user 内容；窗口里更早的条目（包括带过附件的）
+    // 回放时只带原话，**不再携带图片**。正文与图片**不写历史**。
+    final currentEntry = currentId == null
+        ? null
+        : dialogEntries.where((entry) => entry.id == currentId).firstOrNull;
+    final payload = await _loadTurnPayload(currentEntry);
+
     // ① 意图门（保守白名单；模型自发索取不构成授权，NOTE-AC-15）。
     final intent = NotesIntentGate.detect(message.content);
     final notesAuthorized = intent.authorized;
@@ -663,10 +713,17 @@ class ChatController extends Notifier<ChatState> {
             AppPrompts.toolRules +
             AppPrompts.todayBlock(todayIso()),
       ),
-      // ② 历史裁剪：派生回复只在**当前轮授权**时保留（否则占位替换，
-      //    Q3 推荐口径——保留轮次结构，不静默丢整轮语义）。
+      // ⓪ 当轮附件：user 内容 = 原话 + 附件内容；图片 / PDF 走 images。
       for (final entry in recent)
-        if (entry.notesDerived && !notesAuthorized)
+        if (entry.id == currentId && payload != null)
+          ChatMessage(
+            role: 'user',
+            content: _attachmentTurnContent(entry, payload),
+            images: payload.images,
+          )
+        // ② 历史裁剪：派生回复只在**当前轮授权**时保留（否则占位替换，
+        //    Q3 推荐口径——保留轮次结构，不静默丢整轮语义）。
+        else if (entry.notesDerived && !notesAuthorized)
           ChatMessage(
             role: entry.role == ChatRole.user ? 'user' : 'assistant',
             content: kNotesDerivedPlaceholder,
@@ -725,6 +782,87 @@ class ChatController extends Notifier<ChatState> {
         .read(outboundGuardProvider)
         .verify(request, notesAuthorized: notesAuthorized);
     return request;
+  }
+
+  /// 读当前这条消息的附件 → 发送当轮的正文 / 图片（不带附件返回 null）。
+  ///
+  /// 读不出来 / 没有可发内容 → 登记原因并抛出，让本次组装失败（队列按
+  /// `Unknown` 结算；`Failed` 事件里换成附件原因，见 [_onQueueEvent]）。
+  Future<AttachmentPayload?> _loadTurnPayload(ChatEntry? entry) async {
+    final attachment = entry?.attachment;
+    if (entry == null || attachment == null) return null;
+    final AttachmentLoadResult result;
+    try {
+      result = await ref.read(attachmentPayloadProvider).load(attachment);
+    } on Object {
+      // 读取器契约内不抛；真抛了也按附件失败处理（不让队列误报成模型故障）。
+      _failAttachment(
+        entry.id,
+        const AttachmentFailure(
+          code: AttachmentErrorCode.failed,
+          message: ChatCopy.attachmentFailed,
+        ),
+      );
+    }
+    final failure = result.failure;
+    if (failure != null) _failAttachment(entry.id, failure);
+    final payload = result.payload!;
+    // 原话与附件内容都为空（如图片整体超限被丢）→ 没有可发的东西，不发送。
+    if (payload.isEmpty() && _wordsOf(entry).isEmpty) {
+      _failAttachment(
+        entry.id,
+        const AttachmentFailure(
+          code: AttachmentErrorCode.failed,
+          message: ChatCopy.attachmentNothingToSend,
+        ),
+      );
+    }
+    return payload;
+  }
+
+  /// 这条用户消息的**原话**（条目文本是占位「[附件：文件名]」= 原话为空）。
+  static String _wordsOf(ChatEntry entry) {
+    final text = entry.text.trim();
+    final placeholder = ChatCopy.attachmentPlaceholder(entry.attachment!.name);
+    return text == placeholder ? '' : text;
+  }
+
+  /// 发送当轮的 user 内容 = 用户原话 + 附件内容（契约）。
+  ///
+  /// · 文本类附件：正文（以「【附件：文件名】」开头）接在原话之后；原话为空时
+  ///   只发正文（它自带文件名）；
+  /// · 图片 / PDF：图片走 `images`；原话为空时文字部分用占位
+  ///   「[附件：文件名]」，让模型知道附的是什么；说明（丢页等）接在末尾。
+  String _attachmentTurnContent(ChatEntry entry, AttachmentPayload payload) {
+    final words = _wordsOf(entry);
+    final buffer = StringBuffer();
+    if (payload.text.isNotEmpty) {
+      buffer.write(words.isEmpty ? payload.text : '$words\n\n${payload.text}');
+    } else {
+      buffer.write(
+        words.isEmpty
+            ? ChatCopy.attachmentPlaceholder(entry.attachment!.name)
+            : words,
+      );
+    }
+    if (payload.notes.isNotEmpty) {
+      if (buffer.isNotEmpty) buffer.write('\n\n');
+      buffer.write(payload.notes.join('\n'));
+    }
+    return buffer.toString();
+  }
+
+  /// 登记一条附件失败并让本次组装失败。
+  ///
+  /// ⚠️ 读取在途时用户可能已经点了「放弃」（队列按放弃结算，不会再有
+  ///   `Failed` 事件）→ 这条不登记，免得留下没人消费的记录。
+  Never _failAttachment(String entryId, AttachmentFailure failure) {
+    final entry = _find(entryId);
+    if (entry != null && entry.status != ChatStatus.abandoned) {
+      _attachmentFailures[entryId] = failure;
+      _attachmentOutcomePending = true;
+    }
+    throw _AttachmentUnavailable(failure);
   }
 
   /// 本机检索命中集合（**读取失败 → 空集**，如实不发内容、不伪装命中）。
@@ -814,6 +952,12 @@ class ChatController extends Notifier<ChatState> {
 
   /// LLM 错误分类 → 降级状态机。
   void _onLlmOutcome(LlmError error) {
+    // 附件读不出来 → 请求根本没发出：队列按 `Unknown` 结算，但那不是服务商
+    // 故障，不驱动降级状态机（横幅不乱报）。
+    if (error is Unknown && _attachmentOutcomePending) {
+      _attachmentOutcomePending = false;
+      return;
+    }
     final notifier = ref.read(connectivityProvider.notifier);
     switch (error) {
       case Network():
@@ -868,12 +1012,15 @@ class ChatController extends Notifier<ChatState> {
         final id = _entryIdByMessage[message];
         if (id == null) return;
         final kind = _errorKind(error);
-        final reason = AppPrompts.failureReason(kind);
+        // 附件读不出来（组装失败，请求没发出）→ 原因写附件的那句，不走规则兜底。
+        final attachmentFailure = _attachmentFailures.remove(id);
+        final reason =
+            attachmentFailure?.message ?? AppPrompts.failureReason(kind);
         _update(
           id,
           (entry) => entry.copyWith(
             status: ChatStatus.failed,
-            errorKind: kind,
+            errorKind: attachmentFailure == null ? kind : 'attachment',
             reason: reason,
           ),
         );
@@ -891,6 +1038,10 @@ class ChatController extends Notifier<ChatState> {
           }
         }
         state = state.copyWith(processing: false);
+        if (attachmentFailure != null) {
+          // 规则模式读不了附件，原话也不是给规则引擎的 → 不兜底、不落库。
+          return;
+        }
         // 【批 2 · 双写消解】LLM 失败 → 规则兜底接管。规则路径与 LLM 路径
         // **共用同一个执行器 + 同一个消息 id 作为幂等作用域** →
         // 用户随后点「重试」且 LLM 成功时，命中「消息级已执行标记」
@@ -906,6 +1057,7 @@ class ChatController extends Notifier<ChatState> {
       case Abandoned(:final message):
         final id = _entryIdByMessage[message];
         if (id == null) return;
+        _attachmentFailures.remove(id);
         _update(id, (entry) => entry.copyWith(status: ChatStatus.abandoned));
         _dropAgentEntry(id);
         state = state.copyWith(processing: false);
@@ -1271,6 +1423,15 @@ class ChatController extends Notifier<ChatState> {
   }) async {
     final prefix = degradedKind == null ? '' : _degradedPrefix(degradedKind);
 
+    // ⓪ 附件消息：本地规则模式读不了附件 → 如实说明这条没处理，不拿原话去
+    //    猜指令（更不落库）。没配 key 时等配好密钥后重发；降级时点「重试」。
+    if (_find(entryId)?.attachment != null) {
+      _appendAgentReply(
+        '$prefix${degradedKind == null ? ChatCopy.attachmentRuleMode : ChatCopy.attachmentRuleFallback}',
+      );
+      return;
+    }
+
     // ① 确认门：普通消息（包括「确认 / 好 / 可以」）不签发授权。
     // 只有确认卡的 confirm_accept 事件会把 confirmationId 注入执行上下文。
     final pending = _latestPending();
@@ -1449,12 +1610,16 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// [notesDerived] = 「按笔记生成」的派生回复标记（批 9 S7 · AD-024）；
   /// 后续请求组装据此按当前轮授权裁剪（占位替换）。
+  ///
+  /// [attachment] = 附件元数据的 JSON 形态（带了附件才给；**只存元数据**，
+  /// 正文与图片不进历史）。
   void _historyAppend(
     String id,
     String role,
     String text,
     DateTime createdAt, {
     bool notesDerived = false,
+    Map<String, Object?>? attachment,
   }) {
     final source = ref.read(chatHistoryProvider);
     // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
@@ -1467,6 +1632,7 @@ class ChatController extends Notifier<ChatState> {
             text: text,
             createdAt: createdAt,
             notesDerived: notesDerived,
+            attachment: attachment,
           ),
         ),
       );
@@ -1858,4 +2024,19 @@ const String kToolOnlyTurnPlaceholder = '（已执行操作，见下方卡片）
 /// 用户放弃等说明的消息 → 请求组装终止信号（不出网、不结算失败态）。
 class _SupersededTurn implements Exception {
   const _SupersededTurn();
+}
+
+/// 附件读不出来 / 没有可发内容 → 请求组装终止信号（不出网）。
+///
+/// ⚠️ 队列不认识这个类型 → 按 `Unknown` 结算；控制器在 `Failed` 事件里换成
+///   附件原因（见 `ChatController._onQueueEvent`），不走规则兜底。
+class _AttachmentUnavailable implements Exception {
+  /// 构造信号（带失败原因，便于排查）。
+  const _AttachmentUnavailable(this.failure);
+
+  /// 附件失败原因。
+  final AttachmentFailure failure;
+
+  @override
+  String toString() => '_AttachmentUnavailable(${failure.code})';
 }

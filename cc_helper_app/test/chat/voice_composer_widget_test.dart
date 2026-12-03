@@ -24,6 +24,8 @@ import 'package:cc_helper_app/ai/llm_client.dart'
     hide Auth, BadResponse, HttpOther, Network, NoKey, Timeout, Unknown;
 import 'package:cc_helper_app/ai/voice_polisher.dart';
 import 'package:cc_helper_app/app.dart';
+import 'package:cc_helper_app/chat/attachment.dart';
+import 'package:cc_helper_app/chat/attachment_channel.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
@@ -43,16 +45,52 @@ import '../support/mocks.dart';
 import 'voice_fakes.dart';
 
 /// 包一层主题 + ProviderScope（**根层覆盖**：批 2 D-B3-03 实证）。
-Widget _host(Widget child, {VoicePolisher? polisher}) {
+///
+/// [attachmentChannel] = 附件通道替身（可选；只有「通道缺失」兜底那条用例需要——
+/// 默认的 MethodChannel 实现在 widget 测试里要等真实事件循环才回
+/// `MissingPluginException`，`pumpAndSettle` 等不到）。
+Widget _host(
+  Widget child, {
+  VoicePolisher? polisher,
+  AttachmentChannel? attachmentChannel,
+}) {
   return ProviderScope(
     overrides: [
       voicePolisherProvider.overrideWithValue(polisher ?? FakeVoicePolisher()),
+      if (attachmentChannel != null)
+        attachmentChannelProvider.overrideWithValue(attachmentChannel),
     ],
     child: MaterialApp(
       theme: buildTheme(AppTokens.light),
       home: Scaffold(body: child),
     ),
   );
+}
+
+/// 「通道缺失」的附件通道替身：两个方法都回 `unavailable`（= 生产环境里原生
+/// 没接入时 `MissingPluginException` 的映射结果，见 attachment_channel.dart）。
+class _ChannelMissing implements AttachmentChannel {
+  const _ChannelMissing();
+
+  @override
+  Future<AttachmentPickResult> takePhoto() async {
+    return const AttachmentPickResult.failed(
+      AttachmentFailure(
+        code: AttachmentErrorCode.unavailable,
+        message: ChatCopy.cameraNotAvailable,
+      ),
+    );
+  }
+
+  @override
+  Future<AttachmentPickResult> pickFile() async {
+    return const AttachmentPickResult.failed(
+      AttachmentFailure(
+        code: AttachmentErrorCode.unavailable,
+        message: ChatCopy.attachNotAvailable,
+      ),
+    );
+  }
 }
 
 /// 按住语音区域 500ms 后松手，等待语音直发完成。
@@ -543,6 +581,7 @@ void main() {
 
     testWidgets('附件入口显示暂不可用提示且不发送', (tester) async {
       var sends = 0;
+      // 通道缺失（原生没接入）→ 走 cameraNotAvailable / attachNotAvailable 兜底。
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -553,6 +592,7 @@ void main() {
             onSend: (String _, DraftOrigin _) => sends++,
             onDraftChanged: (String _, DraftOrigin _) {},
           ),
+          attachmentChannel: const _ChannelMissing(),
         ),
       );
       await tester.pumpAndSettle();

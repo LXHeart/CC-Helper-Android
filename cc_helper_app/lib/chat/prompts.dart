@@ -84,6 +84,104 @@ class ChatCopy {
   /// 文件入口暂不可用（授权冻结项）。
   static const String attachNotAvailable = '添加文件暂不可用。';
 
+  // ── 拍照与单文件附件（第二层契约 · 方案 A · 2026-12-04）──────────────────
+  //
+  // 【失败文案】前 8 条与原生错误码一一对应（见 attachment_channel.dart 的映射）；
+  // 后 4 条只在 Dart 侧产生。一句话、可直接读出、不回显内部细节。
+
+  /// 原生已有在途调用（`busy`）。
+  static const String attachmentBusy = '上一个附件还没处理完，请稍候再试。';
+
+  /// 设备上没有能拍照的应用（`no_camera`）。
+  static const String attachmentNoCamera = '没有可用的相机应用。';
+
+  /// 不在白名单里的文件，含压缩包（`unsupported_type`）。
+  static const String attachmentUnsupportedType =
+      '不支持的文件类型：目前可以添加图片、PDF、文本（txt / md / csv / json）和 Word（docx）文档；压缩包请先解压再选。';
+
+  /// 源文件超过 20MB（`too_large`）。
+  static const String attachmentTooLarge = '文件超过 20MB，添加不了。';
+
+  /// 图片解码失败，含内存不足（`decode_failed`）。
+  static const String attachmentDecodeFailed = '这张图片读不出来，请换一张再试。';
+
+  /// PDF 需要密码（`pdf_encrypted`）。
+  static const String attachmentPdfEncrypted = '这份 PDF 加了密，请先解除密码再添加。';
+
+  /// PDF 已损坏或不是有效的 PDF（`pdf_damaged`）。
+  static const String attachmentPdfDamaged = '这份 PDF 打不开，可能已损坏或不是有效的 PDF。';
+
+  /// 读写失败（`io_failed`）。
+  static const String attachmentIoFailed = '附件没读取成功，请再试一次。';
+
+  /// 整体超时：2 分钟内原生没有回结果。
+  static const String attachmentTimeout = '读取附件超时了，请再试一次。';
+
+  /// 其它未归类失败，或原生返回的结构不符合契约。
+  static const String attachmentFailed = '附件没添加成功，请再试一次。';
+
+  /// 发送时缓存文件已经不在了（系统清过缓存）。
+  static const String attachmentFileMissing = '附件文件已失效，请移除后重新添加。';
+
+  /// PDF 里没有可读取的页面。
+  static const String attachmentPdfNoPages = '这份 PDF 里没有可读取的页面。';
+
+  /// 文本类附件没有抽出任何文字。
+  static const String attachmentTextEmpty = '这个文件里没有可读取的文字。';
+
+  // 【输入区与发送链路】（任务三：接入聊天）
+
+  /// 调起相机 / 文件选择器期间（原生在途）：两个入口置灰的原因（不只靠颜色）。
+  static const String attachmentReading = '正在读取附件，稍等一下。';
+
+  /// 附件条的移除钮（无障碍标签）。
+  static const String attachmentRemove = '移除附件';
+
+  /// 附件条的「点一下重新选文件」（无障碍标签；已有附件 → 替换）。
+  static const String attachmentReplace = '更换附件，重新选文件';
+
+  /// 附件条的无障碍读法：`附件：文件名，大小或页数`。
+  static String attachmentBarLabel(String name, String detail) =>
+      '附件：$name，$detail';
+
+  /// PDF 的页数读法（附件条副标题用）。
+  static String attachmentPagesLabel(int pages) => '$pages 页';
+
+  /// 原话为空（只发了附件）时用的占位：`[附件：文件名]`。
+  ///
+  /// 历史与气泡里存的就是它；图片 / PDF 发送当轮的文字部分也用它
+  /// （让模型知道附的是什么）。
+  static String attachmentPlaceholder(String name) => '[附件：$name]';
+
+  /// 附件读出来了，但原话为空、附件里也没有可发的内容（如图片整体超限被丢）。
+  static const String attachmentNothingToSend = '附件里没有可发送的内容，请换一个再试。';
+
+  /// 没配密钥时发了带附件的消息：本地规则模式读不了附件，如实说明没处理。
+  static const String attachmentRuleMode =
+      '本地规则模式读不了附件，这条消息没有处理；配好模型密钥后重新发送就可以了。';
+
+  /// 模型降级时带附件的消息没有被规则兜底接管，如实说明没处理。
+  static const String attachmentRuleFallback =
+      '这条消息带了附件，本地规则模式读不了，所以没有处理；稍后点「重试」。';
+
+  // 【发给模型的说明文字】（出现在发送当轮的 user 内容里，不进历史）
+  //   `{name}` 等占位符由 attachment_rules.dart 的纯函数替换。
+
+  /// 文本类附件正文的开头：`【附件：文件名】`。
+  static const String attachmentTextHeader = '【附件：{name}】';
+
+  /// 文本被截断时接在正文末尾的说明（`{total}` = 原文字数，`{kept}` = 保留字数）。
+  static const String attachmentTextTruncatedNote =
+      '（内容过长，已截断：原文共 {total} 字，这里只保留前 {kept} 字。）';
+
+  /// PDF 页数超过上限、后面的页没有附上时的说明。
+  static const String attachmentPagesDroppedNote =
+      '（这份 PDF 共 {total} 页，只附上了前 {kept} 页。）';
+
+  /// 图片 / PDF 页因为总量超过上限、从末尾丢掉时的说明。
+  static const String attachmentImagesDroppedNote =
+      '（图片内容超过上限，有 {dropped} 张没能附上，只附了前 {kept} 张。）';
+
   /// 手势中断（**丢弃本次录音**，不发识别请求）。
   static const String voiceCancelled = '已取消这次录音。';
 
