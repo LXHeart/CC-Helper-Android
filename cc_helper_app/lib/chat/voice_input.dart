@@ -12,8 +12,8 @@
 //
 // 【关键口径】
 //   · 按下 → 权限检查（未授权先申请；**被拒不碰麦克风**）→ 开始录音；
-//   · 60s 到点 → **自动收尾**（无需松手）→ 整段照常送识别并回填（AD-012 ⑫）；
-//   · 松手 → 停止 → 送识别 → **只回填输入框，不自动发送**（AD-011 ②）；
+//   · 60s 到点 → 自动收尾 → 识别、整理后直发（AD-012 ⑫）；
+//   · 松手 → 停止 → 识别 → 整理 → 直发；整理失败时回退本地清理；
 //   · 识别失败 → **如实提示 + 可读原因**，**不落库、无消息入流、无错误卡片**
 //     （CHAT-AC-28 / OV-5 / OV-3）；失败后**丢弃音频**（不留在内存里更久），
 //     「再按住说一次」即重试路径；
@@ -29,8 +29,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../ai/asr_client.dart';
+import '../ai/voice_polisher.dart';
 import '../ai/voice_recorder.dart';
+import 'composer_rules.dart' show kMaxInputChars;
 import 'prompts.dart';
+import 'voice_clean.dart';
 
 /// 语音输入阶段。
 enum VoiceInputPhase {
@@ -42,6 +45,9 @@ enum VoiceInputPhase {
 
   /// 识别中（已松手，音频在上传）。
   recognizing,
+
+  /// 整理识别文本（整理器可能正在请求模型）。
+  polishing,
 
   /// 失败（识别失败 / 权限被拒 / 录音启动失败）。
   failed,
@@ -109,6 +115,7 @@ class VoiceInputController extends ChangeNotifier {
   VoiceInputController({
     required this.recorder,
     required this.asrClient,
+    this.polisher,
     this.maxDuration = const Duration(seconds: kVoiceMaxDurationSec),
     VoiceTimerFactory? timerFactory,
   }) : _timerFactory = timerFactory ?? defaultVoiceTimerFactory;
@@ -119,6 +126,9 @@ class VoiceInputController extends ChangeNotifier {
   /// 识别客户端。
   final AsrClient asrClient;
 
+  /// 可选语音整理器；未注入时只做本地清理。
+  final VoicePolisher? polisher;
+
   /// 单次录音上限。
   final Duration maxDuration;
 
@@ -126,13 +136,22 @@ class VoiceInputController extends ChangeNotifier {
 
   VoiceInputState _state = VoiceInputState.idle;
 
+  /// Whether the last delivered transcript exceeded the compose length limit.
+  bool _lastTranscriptTooLong = false;
+
   /// 当前状态。
   VoiceInputState get state => _state;
 
-  /// 识别成功回调（**只回填输入框，不自动发送**；AD-011 ②）。
+  /// Whether the last delivered transcript exceeded the compose limit.
+  bool get transcriptTooLong => _lastTranscriptTooLong;
+
+  /// 识别与整理成功回调；由界面接入直发并清空草稿。
   void Function(String text)? onRecognized;
 
   VoiceTimer? _timer;
+
+  StreamSubscription<String>? _polishSubscription;
+  Completer<String?>? _polishCompletion;
 
   bool _busy = false;
 
@@ -156,9 +175,11 @@ class VoiceInputController extends ChangeNotifier {
     if (_busy) return;
     if (_state.phase == VoiceInputPhase.recording) return;
     if (_state.phase == VoiceInputPhase.recognizing) return;
+    if (_state.phase == VoiceInputPhase.polishing) return;
 
     _pressed = true;
     _busy = true;
+    _lastTranscriptTooLong = false;
     try {
       var granted = await recorder.hasPermission();
       if (!granted) {
@@ -251,7 +272,7 @@ class VoiceInputController extends ChangeNotifier {
     }
   }
 
-  /// 停止录音 → 送识别 → 回填 / 失败提示。
+  /// 停止录音 → 识别 → 整理与回退 → 交付 / 失败提示。
   Future<void> _recognize() async {
     Uint8List audio;
     try {
@@ -276,6 +297,7 @@ class VoiceInputController extends ChangeNotifier {
       return;
     }
     _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
+    if (_disposed) return;
     AsrResult result;
     try {
       result = await asrClient.recognize(
@@ -298,8 +320,8 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     }
-    final text = result.text.trim();
-    if (text.isEmpty) {
+    final source = cleanVoiceText(result.text);
+    if (source.isEmpty) {
       _emit(
         const VoiceInputState(
           phase: VoiceInputPhase.failed,
@@ -308,18 +330,76 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     }
-    // 成功：**只回填输入框**（不自动发送、不落库）。
+
+    final text = await _polishOrFallback(source);
+    if (_disposed || text == null || text.isEmpty) return;
+
+    _lastTranscriptTooLong = text.runes.length > kMaxInputChars;
     _emit(
-      const VoiceInputState(
+      VoiceInputState(
         phase: VoiceInputPhase.idle,
-        message: ChatCopy.voiceFilled,
+        message: _lastTranscriptTooLong
+            ? ChatCopy.voiceTooLongFilled
+            : ChatCopy.voicePolishedAndSent,
       ),
     );
-    // ⚠️ **D-B5-01（C1 · P1）**：识别在途时组件可能已销毁 → 此时**不得**再回调
-    //   （回调会写已释放的 TextEditingController + setState → debug 必抛）。
-    //   `_emit` 有 `_disposed` 守卫，但**回调在 `_emit` 之外** → 这里补同款守卫。
+    // Recognition and polishing produce exactly one delivery. Never call back
+    // after disposal because the consumer may own already-disposed controllers.
     if (_disposed) return;
     onRecognized?.call(text);
+  }
+
+  Future<String?> _polishOrFallback(String source) async {
+    final activePolisher = polisher;
+    if (activePolisher == null) return source;
+
+    _emit(const VoiceInputState(phase: VoiceInputPhase.polishing));
+    if (_disposed) return null;
+
+    final completion = Completer<String?>();
+    _polishCompletion = completion;
+    var latest = '';
+    try {
+      _polishSubscription = activePolisher
+          .polish(source)
+          .listen(
+            (value) => latest = value,
+            onError: (Object _) {
+              if (!completion.isCompleted) completion.complete(null);
+            },
+            onDone: () {
+              if (completion.isCompleted) return;
+              final candidate = latest.trim();
+              completion.complete(
+                candidate.isNotEmpty &&
+                        validatePolishedText(
+                          original: source,
+                          polished: candidate,
+                        )
+                    ? candidate
+                    : null,
+              );
+            },
+            cancelOnError: true,
+          );
+      final candidate = await completion.future;
+      if (_disposed) return null;
+      if (candidate != null &&
+          validatePolishedText(original: source, polished: candidate)) {
+        return candidate;
+      }
+    } on Object {
+      // Provider/model failures deliberately fall through to deterministic
+      // local cleanup; voice capture must remain useful offline too.
+      if (_disposed) return null;
+    } finally {
+      // ⚠️ 已结束的 async* 流再 `await cancel()` **永不返回**（流正常走完时 cancelOnError
+      //   未触发，订阅仍挂起）→ 整理成功后卡在 polishing、永不直发。取消只做尽力释放。
+      unawaited(_polishSubscription?.cancel());
+      _polishSubscription = null;
+      if (identical(_polishCompletion, completion)) _polishCompletion = null;
+    }
+    return source;
   }
 
   /// 60s 到点 → **自动收尾**（无需松手；AD-012 ⑫）。
@@ -344,6 +424,13 @@ class VoiceInputController extends ChangeNotifier {
     _pressed = false;
     _timer?.cancel();
     _timer = null;
+    unawaited(_polishSubscription?.cancel());
+    _polishSubscription = null;
+    final pendingPolish = _polishCompletion;
+    if (pendingPolish != null && !pendingPolish.isCompleted) {
+      pendingPolish.complete(null);
+    }
+    _polishCompletion = null;
     // ⚠️ **D-B5-01（C1 · P1）**：**清空回调** → 识别在途完成后不会再去碰
     //   已销毁的界面（与 `_disposed` 守卫双管）。
     onRecognized = null;

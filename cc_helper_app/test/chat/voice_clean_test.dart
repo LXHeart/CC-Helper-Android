@@ -18,12 +18,20 @@ void main() {
     test('空白和标点间隔统一为空格', () {
       expect(cleanVoiceText('  记一笔，\n午餐。 35  '), '记一笔 午餐 35');
     });
+
+    test('保留“然后”等可能承载顺序语义的连接词', () {
+      expect(cleanVoiceText('然后记一笔午餐 35'), '然后记一笔午餐 35');
+    });
   });
 
   group('validatePolishedText', () {
-    test('合理清理与动作词纠音可以通过', () {
+    test('合理清理与已知同音动作纠音可以通过', () {
       expect(
         validatePolishedText(original: '嗯，寄一笔午餐 35', polished: '记一笔午餐 35'),
+        isTrue,
+      );
+      expect(
+        validatePolishedText(original: '寄一笔午餐 35', polished: '记一笔午餐 35'),
         isTrue,
       );
     });
@@ -50,10 +58,11 @@ void main() {
       );
     });
 
-    test('不要求整理稿新增的安全动作词与原文集合完全相同', () {
+    test('拒绝整理稿新增动作指令', () {
       expect(
         validatePolishedText(original: '记一笔午餐 35', polished: '记一笔并提醒我午餐 35'),
-        isTrue,
+        isFalse,
+        reason: '原文没有提醒意图时必须拒绝模型增加的新动作',
       );
     });
 

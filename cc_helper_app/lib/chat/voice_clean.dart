@@ -5,7 +5,7 @@
 /// words. Numeric values, negations, and action phrases are retained.
 String cleanVoiceText(String raw) {
   var text = raw.replaceAll(RegExp(r'…+'), ' ');
-  const fillers = <String>['嗯', '啊', '呃', '额', '那个', '就是', '然后'];
+  const fillers = <String>['嗯', '啊', '呃', '额', '那个', '就是'];
   for (final filler in fillers) {
     final escaped = RegExp.escape(filler);
     text = text.replaceAll(
@@ -22,9 +22,9 @@ String cleanVoiceText(String raw) {
 
 /// Validates that a polished transcript preserves safety-critical meaning.
 ///
-/// The validator preserves the count of negation characters, ensures every
-/// action term recognized in the source remains present, retains numeric
-/// strings, rejects empty drafts, and bounds the output length ratio to 0.4–1.5.
+/// The validator preserves negation counts and the normalized action set,
+/// retains numeric strings, rejects empty drafts, and bounds the output length
+/// ratio to 0.4–1.5.
 bool validatePolishedText({
   required String original,
   required String polished,
@@ -45,7 +45,7 @@ bool validatePolishedText({
 
   final sourceActions = _actionTerms(source);
   final resultActions = _actionTerms(result);
-  if (!resultActions.containsAll(sourceActions)) return false;
+  if (!_sameActions(sourceActions, resultActions)) return false;
   return true;
 }
 
@@ -94,5 +94,14 @@ Set<String> _numericStrings(String text) {
 }
 
 Set<String> _actionTerms(String text) {
-  return _recognizedActionTerms.where((term) => text.contains(term)).toSet();
+  final terms = _recognizedActionTerms
+      .where((term) => text.contains(term))
+      .toSet();
+  // Normalize a known ASR homophone so it matches its corrected action term.
+  if (text.contains('寄一笔')) terms.add('记一笔');
+  return terms;
+}
+
+bool _sameActions(Set<String> source, Set<String> result) {
+  return source.length == result.length && source.containsAll(result);
 }

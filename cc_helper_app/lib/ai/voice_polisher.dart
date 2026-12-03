@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'dio_llm_client.dart' show kLlmModel;
 import 'llm_client.dart';
+import 'prompts.dart' show AppPrompts;
 
 /// A component that streams progressively polished voice transcript text.
 abstract interface class VoicePolisher {
@@ -29,7 +30,7 @@ class PolisherError implements Exception {
 /// Polishes transcripts through the configured [LlmClient].
 class LlmVoicePolisher implements VoicePolisher {
   /// Creates a polisher backed by an [LlmClient].
-  LlmVoicePolisher({required this._client});
+  LlmVoicePolisher({required LlmClient client}) : _client = client;
 
   final LlmClient _client;
 
@@ -75,9 +76,7 @@ class LlmVoicePolisher implements VoicePolisher {
           messages: <ChatMessage>[
             const ChatMessage(
               role: 'system',
-              content:
-                  '请整理下面的中文语音转写：去掉语气词，纠正明显口误；'
-                  '保留原意、否定、动作与所有数字。只输出整理后的文本。',
+              content: AppPrompts.voicePolishSystem,
             ),
             ChatMessage(role: 'user', content: text),
           ],
@@ -95,7 +94,11 @@ class LlmVoicePolisher implements VoicePolisher {
                       accumulated += text;
                       output.add(accumulated);
                     case Done():
-                      unawaited(finish());
+                      if (accumulated.trim().isEmpty) {
+                        unawaited(failAndCancel('整理结果为空，请重试。'));
+                      } else {
+                        unawaited(finish());
+                      }
                     case Fail():
                       unawaited(failAndCancel('整理失败，请重试。'));
                     case ToolCallStart() ||

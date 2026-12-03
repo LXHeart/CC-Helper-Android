@@ -14,6 +14,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cc_helper_app/ai/asr_client.dart';
+import 'package:cc_helper_app/ai/voice_polisher.dart';
 import 'package:cc_helper_app/ai/voice_recorder.dart';
 import 'package:cc_helper_app/chat/voice_input.dart';
 
@@ -115,6 +116,38 @@ class FakeAsrClient implements AsrClient {
     final failure = error;
     if (failure != null) throw failure;
     return AsrResult(text: text, durationSec: 3);
+  }
+}
+
+/// Scripted voice polisher for deterministic flow tests.
+class FakeVoicePolisher implements VoicePolisher {
+  /// Uses [text] as the polished transcript, or throws [error].
+  FakeVoicePolisher({this.text, this.error, this.gate});
+
+  /// Polished output; null emits no chunks.
+  String? text;
+
+  /// Optional failure emitted by the stream.
+  Object? error;
+
+  /// Optional gate for lifecycle tests.
+  Completer<void>? gate;
+
+  /// Number of polish requests.
+  int callCount = 0;
+
+  @override
+  Stream<String> polish(
+    String source, {
+    Duration timeout = const Duration(seconds: 8),
+  }) async* {
+    callCount++;
+    final pending = gate;
+    if (pending != null) await pending.future;
+    final failure = error;
+    if (failure != null) throw failure;
+    final value = text;
+    if (value != null) yield value;
   }
 }
 

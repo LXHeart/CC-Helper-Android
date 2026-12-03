@@ -114,17 +114,19 @@ void main() {
       controller.dispose();
     });
 
-    test('到点自动收尾（**无需松手**）→ 整段照常送识别并回填', () async {
+    test('到点自动收尾（**无需松手**）→ 识别、整理后交付一次', () async {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         recorder: recorder,
         asrClient: asr,
+        polisher: polisher,
         timerFactory: clock.factory,
       );
-      String? filled;
-      controller.onRecognized = (String text) => filled = text;
+      final filled = <String>[];
+      controller.onRecognized = filled.add;
 
       await controller.press();
       clock.timer!.fire();
@@ -133,8 +135,10 @@ void main() {
       expect(recorder.stopCalls, 1, reason: '到点自动停录');
       expect(asr.callCount, 1, reason: '整段照常送识别');
       expect(asr.received, _audio());
-      expect(filled, '记一笔午餐 35', reason: '已识别部分照常回填');
+      expect(filled, <String>['记一笔午餐 35'], reason: '整理结果交付一次');
+      expect(polisher.callCount, 1);
       expect(controller.state.phase, VoiceInputPhase.idle);
+      expect(controller.state.message, ChatCopy.voicePolishedAndSent);
       controller.dispose();
     });
 
@@ -153,27 +157,30 @@ void main() {
       // 采集侧上限 60s ≪ 上游 500s → 上游只会回正常结果，不会是「超限」类错误。
       expect(asr.callCount, 1);
       expect(controller.state.phase, VoiceInputPhase.idle);
-      expect(controller.state.message, ChatCopy.voiceFilled);
+      expect(controller.state.message, ChatCopy.voicePolishedAndSent);
       controller.dispose();
     });
   });
 
   group('识别结果流转（CHAT-AC-22 / AD-011 ②）', () {
-    test('成功 → **只回填**，不自动发送（无消息入流）', () async {
+    test('成功 → 识别后整理并交付一次（不保留确认步骤）', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
-      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final asr = FakeAsrClient(text: '嗯，寄一笔午餐 35');
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         recorder: recorder,
         asrClient: asr,
+        polisher: polisher,
       );
-      final filled = <String>[];
-      controller.onRecognized = filled.add;
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
 
       await controller.press();
       await controller.release();
 
-      expect(filled, <String>['记一笔午餐 35']);
-      expect(controller.state.message, ChatCopy.voiceFilled);
+      expect(polisher.callCount, 1);
+      expect(delivered, <String>['记一笔午餐 35']);
+      expect(controller.state.message, ChatCopy.voicePolishedAndSent);
       controller.dispose();
     });
 
@@ -210,6 +217,106 @@ void main() {
       expect(asr.callCount, 0, reason: '没有音频就不该发识别请求');
       expect(controller.state.phase, VoiceInputPhase.failed);
       expect(controller.state.message, ChatCopy.voiceNoValidSpeech);
+      controller.dispose();
+    });
+  });
+
+  group('语音整理降级与安全校验', () {
+    test('整理失败 → 本地清理后交付', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '嗯，记一笔午餐 35');
+      final polisher = FakeVoicePolisher()..error = StateError('offline');
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        polisher: polisher,
+      );
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(delivered, <String>['记一笔午餐 35']);
+      expect(controller.state.message, ChatCopy.voicePolishedAndSent);
+      controller.dispose();
+    });
+
+    test('整理中 dispose → 取消整理且不回调', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35')
+        ..gate = Completer<void>();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+        polisher: polisher,
+      );
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
+
+      await controller.press();
+      unawaited(controller.release());
+      await pumpEventQueue();
+      expect(controller.state.phase, VoiceInputPhase.polishing);
+
+      controller.dispose();
+      polisher.gate!.complete();
+      await pumpEventQueue();
+
+      expect(delivered, isEmpty);
+    });
+
+    test('只含标点和语气词 → 没听清', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: FakeAsrClient(text: '嗯，啊……。'),
+      );
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(delivered, isEmpty);
+      expect(controller.state.message, ChatCopy.voiceNoValidSpeech);
+      controller.dispose();
+    });
+
+    test('整理稿丢失否定词 → 拒绝模型稿并交付本地清理稿', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: FakeAsrClient(text: '不要删除物品'),
+        polisher: FakeVoicePolisher(text: '删除物品'),
+      );
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(delivered, <String>['不要删除物品']);
+      controller.dispose();
+    });
+
+    test('整理结果超过 2000 字 → 标记为超限草稿并交付', () async {
+      final longText = '请记录${'物品' * 1000}';
+      final controller = VoiceInputController(
+        recorder: FakeVoiceRecorder(audio: _audio()),
+        asrClient: FakeAsrClient(text: longText),
+        polisher: FakeVoicePolisher(text: longText),
+      );
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(controller.transcriptTooLong, isTrue);
+      expect(controller.state.message, ChatCopy.voiceTooLongFilled);
+      expect(delivered.single, longText);
       controller.dispose();
     });
   });
@@ -345,9 +452,11 @@ void main() {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         recorder: recorder,
         asrClient: asr,
+        polisher: polisher,
         timerFactory: clock.factory,
       );
       final filled = <String>[];
@@ -362,7 +471,8 @@ void main() {
 
       expect(recorder.stopCalls, 1, reason: '同一段录音只允许一路 stop');
       expect(asr.callCount, 1, reason: '只发一次识别请求');
-      expect(filled.length, 1, reason: '只回填一次');
+      expect(polisher.callCount, 1, reason: '只发一次整理请求');
+      expect(filled.length, 1, reason: '只交付一次');
       controller.dispose();
     });
 
@@ -384,13 +494,15 @@ void main() {
       controller.dispose();
     });
 
-    test('自动收尾与松手同拍 → **成功回填不被「没听清」覆盖**', () async {
+    test('自动收尾与松手同拍 → 成功交付不被「没听清」覆盖', () async {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         recorder: recorder,
         asrClient: asr,
+        polisher: polisher,
         timerFactory: clock.factory,
       );
       final filled = <String>[];
@@ -402,10 +514,11 @@ void main() {
       await controller.release();
       await pumpEventQueue();
 
-      expect(filled, <String>['记一笔午餐 35'], reason: '成功回填必须保留');
+      expect(filled, <String>['记一笔午餐 35'], reason: '成功交付必须保留');
+      expect(polisher.callCount, 1);
       expect(
         controller.state.message,
-        ChatCopy.voiceFilled,
+        ChatCopy.voicePolishedAndSent,
         reason: '不得被第二路的「没听清」失败态覆盖',
       );
       expect(controller.state.phase, VoiceInputPhase.idle);

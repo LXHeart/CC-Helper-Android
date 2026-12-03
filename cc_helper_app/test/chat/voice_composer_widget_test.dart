@@ -5,15 +5,12 @@
 //       + docs/design/design-spec.md §2.6（语音钮互斥与置灰口径）
 //
 // 【覆盖】
-//   ① 按住 → 松手 → 识别文本**回填输入框**（不自动发送；CHAT-AC-22）；
-//   ② **互斥状态机**在界面上的表现：
-//      手打文本 → 语音钮置灰（CHAT-AC-31）/ 语音稿在框 → 仍可用（CHAT-AC-32）/
-//      整段清空 → 恢复可用（CHAT-AC-33）；
+//   ① 长按 → ASR → 整理 → 直接发送（CHAT-AC-22）；
+//   ② 手打文本互斥、语音直发后空稿可再次录音（CHAT-AC-31/32）；
 //   ③ **识别失败全错误类** → 如实提示 + 输入框不变 + **无消息入流**（CHAT-AC-28）；
 //   ④ 权限被拒 → 置灰 + **就地引导**去系统设置（CHAT-AC-27）；
-//   ⑤ 端到端：识别成功 → 回填 → 编辑 → 发送 → **落库 source=voice**
-//      （CHAT-AC-23 / CHAT-AC-29）；整段清空后手打 → source=chat
-//      （CHAT-AC-33 通道重判口径不变；manual→chat 修订见 AD-039①）。
+//   ⑤ 端到端：语音整理后直发 → **落库 source=voice**；后续手打 → source=chat
+//      （CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33；manual→chat 修订见 AD-039①）。
 // ============================================================================
 
 import 'dart:async';
@@ -25,13 +22,16 @@ import 'package:cc_helper_app/agent/kit_service.dart';
 import 'package:cc_helper_app/ai/asr_client.dart';
 import 'package:cc_helper_app/ai/llm_client.dart'
     hide Auth, BadResponse, HttpOther, Network, NoKey, Timeout, Unknown;
+import 'package:cc_helper_app/ai/voice_polisher.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
+import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
+import 'package:cc_helper_app/chat/widgets/composer_capsule.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
@@ -43,8 +43,11 @@ import '../support/mocks.dart';
 import 'voice_fakes.dart';
 
 /// 包一层主题 + ProviderScope（**根层覆盖**：批 2 D-B3-03 实证）。
-Widget _host(Widget child) {
+Widget _host(Widget child, {VoicePolisher? polisher}) {
   return ProviderScope(
+    overrides: [
+      voicePolisherProvider.overrideWithValue(polisher ?? FakeVoicePolisher()),
+    ],
     child: MaterialApp(
       theme: buildTheme(AppTokens.light),
       home: Scaffold(body: child),
@@ -52,21 +55,12 @@ Widget _host(Widget child) {
   );
 }
 
-/// 按住语音钮（**不等松手**）。
-Future<void> _pressVoice(WidgetTester tester) async {
-  await tester.startGesture(
-    tester.getCenter(find.byKey(const Key('chat-voice-button'))),
-  );
-  await tester.pump();
-  await tester.pump();
-}
-
-/// 松手（→ 停止录音并识别）。
+/// 按住语音区域 500ms 后松手，等待语音直发完成。
 Future<void> _releaseVoice(WidgetTester tester) async {
   final gesture = await tester.startGesture(
-    tester.getCenter(find.byKey(const Key('chat-voice-button'))),
+    tester.getCenter(find.byKey(const Key('chat-input'))),
   );
-  await tester.pump();
+  await tester.pump(kVoiceHoldDelay);
   await tester.pump();
   await gesture.up();
   await tester.pumpAndSettle();
@@ -88,8 +82,17 @@ Future<void> _settle() async {
 }
 
 void main() {
+  test('无密钥时 polisher provider 可安全构造且不发起请求', () {
+    final container = ProviderContainer(
+      overrides: [keyStoreProvider.overrideWithValue(FakeKeyStore(null))],
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(voicePolisherProvider), isNotNull);
+  });
+
   group('语音钮 · 互斥与置灰（AD-012 ⑬⑩）', () {
-    testWidgets('手打文本存在 → 语音钮置灰 + 说明文案（CHAT-AC-31）', (tester) async {
+    testWidgets('有手打文字时长按 500ms 不录音并提示原因（CHAT-AC-31）', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient();
       await tester.pumpWidget(
@@ -108,28 +111,34 @@ void main() {
 
       // 空框 → 可用。
       expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('按住说话')), findsOneWidget);
+      expect(find.bySemanticsLabel('拍照'), findsOneWidget);
+      expect(find.bySemanticsLabel('添加文件'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐');
       await tester.pumpAndSettle();
 
       // 手打文本 → 置灰（**非颜色线索**：说明文案出现）。
       expect(find.text(ChatCopy.voiceBlockedHandTyped), findsOneWidget);
-      final listener = tester.widget<Listener>(
-        find.byKey(const Key('chat-voice-button')),
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
       );
-      expect(listener.onPointerDown, isNull, reason: '置灰态不可点（不触发录音）');
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      expect(recorder.startCalls, 0, reason: '手打稿阻断录音');
+      expect(find.text(ChatCopy.voiceBlockedHandTyped), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(asr.callCount, 0);
 
       // 整段清空 → 恢复可用。
       await tester.enterText(find.byKey(const Key('chat-input')), '');
       await tester.pumpAndSettle();
       expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
-      final restored = tester.widget<Listener>(
-        find.byKey(const Key('chat-voice-button')),
-      );
-      expect(restored.onPointerDown, isNotNull);
+      expect(find.byKey(const Key('chat-voice-button')), findsOneWidget);
     });
 
-    testWidgets('语音稿在框 → 语音钮**保持可用**（可重说覆盖，CHAT-AC-32）', (tester) async {
+    testWidgets('语音直发后输入框为空、可再次长按（CHAT-AC-32）', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       await tester.pumpWidget(
@@ -147,29 +156,30 @@ void main() {
       await tester.pumpAndSettle();
 
       await _releaseVoice(tester);
-      expect(_inputText(tester), '记一笔午餐 35');
-      expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
+      expect(_inputText(tester), isEmpty);
+      expect(find.byKey(const Key('chat-send-button')), findsNothing);
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
 
-      // 语音稿在框 → 语音钮仍可点（**重录覆盖**，非拼接）。
-      final listener = tester.widget<Listener>(
-        find.byKey(const Key('chat-voice-button')),
-      );
-      expect(listener.onPointerDown, isNotNull);
-
-      // 再按住重说 → **覆盖**原语音稿（非拼接）。
+      // 语音直发后可再次录音。
       asr.text = '记一笔晚餐 28';
       await _releaseVoice(tester);
-      expect(_inputText(tester), '记一笔晚餐 28');
+      expect(recorder.startCalls, 2);
+      expect(asr.callCount, 2);
+      expect(_inputText(tester), isEmpty);
     });
 
-    testWidgets('未配置 key → 语音钮置灰（CHAT-AC-25）', (tester) async {
+    testWidgets('未配置 key → 长按 500ms 就地提示原因且不录音、不识别（CHAT-AC-25）', (
+      tester,
+    ) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient();
       await tester.pumpWidget(
         _host(
           ChatComposer(
             initialText: '',
             voiceAvailability: AgentAvailability.noKey,
-            voiceRecorder: FakeVoiceRecorder(),
-            asrClient: FakeAsrClient(),
+            voiceRecorder: recorder,
+            asrClient: asr,
             onSend: (String _, DraftOrigin _) {},
             onDraftChanged: (String _, DraftOrigin _) {},
           ),
@@ -177,35 +187,54 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(ChatCopy.voiceBlockedNoKey), findsOneWidget);
-      final listener = tester.widget<Listener>(
-        find.byKey(const Key('chat-voice-button')),
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
       );
-      expect(listener.onPointerDown, isNull, reason: '置灰态不触发录音');
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      expect(recorder.startCalls, 0);
+      expect(asr.callCount, 0);
+      expect(find.text(ChatCopy.voiceBlockedNoKey), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
 
-    testWidgets('断网 → 语音钮置灰（CHAT-AC-26）', (tester) async {
+    testWidgets('断网 → 长按 500ms 就地提示原因且不录音、不识别（CHAT-AC-26）', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient();
       await tester.pumpWidget(
         _host(
           ChatComposer(
             initialText: '',
             voiceAvailability: AgentAvailability.offline,
-            voiceRecorder: FakeVoiceRecorder(),
-            asrClient: FakeAsrClient(),
+            voiceRecorder: recorder,
+            asrClient: asr,
             onSend: (String _, DraftOrigin _) {},
             onDraftChanged: (String _, DraftOrigin _) {},
           ),
         ),
       );
       await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
       expect(find.text(ChatCopy.voiceBlockedOffline), findsOneWidget);
+      expect(recorder.startCalls, 0);
+      expect(asr.callCount, 0);
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
   });
 
-  group('语音钮 · 按住说话与回填（CHAT-AC-22）', () {
-    testWidgets('按住 → 松手 → 识别文本回填输入框（**不自动发送**）', (tester) async {
+  group('语音钮 · 长按直发与胶囊交互（CHAT-AC-22）', () {
+    testWidgets('按住 500ms 后启动一次录音并触发一次 haptic', (tester) async {
       final recorder = FakeVoiceRecorder();
-      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final asr = FakeAsrClient(text: '记一笔 午餐 35');
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final sent = <String>[];
+      var hapticCalls = 0;
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -213,6 +242,8 @@ void main() {
             voiceAvailability: AgentAvailability.normal,
             voiceRecorder: recorder,
             asrClient: asr,
+            voicePolisher: polisher,
+            onHoldHaptic: () => hapticCalls++,
             onSend: (String text, DraftOrigin origin) =>
                 sent.add('$origin:$text'),
             onDraftChanged: (String _, DraftOrigin _) {},
@@ -224,14 +255,41 @@ void main() {
       await _releaseVoice(tester);
 
       expect(recorder.startCalls, 1);
+      expect(hapticCalls, 1);
       expect(recorder.stopCalls, 1);
       expect(asr.callCount, 1);
-      expect(_inputText(tester), '记一笔午餐 35');
-      expect(sent, isEmpty, reason: '识别文本只回填，**不自动发送**');
-      expect(find.text(ChatCopy.voiceFilled), findsOneWidget);
+      expect(polisher.callCount, 1);
+      expect(_inputText(tester), isEmpty);
+      expect(sent, <String>['${DraftOrigin.voice}:记一笔午餐 35']);
     });
 
-    testWidgets('手指滑出按钮再松手 → 录音**正常收尾**（不留悬空录音）', (tester) async {
+    testWidgets('widget 从 voicePolisherProvider 注入整理器并直发整理稿', (tester) async {
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: FakeAsrClient(text: '嗯，寄一笔午餐 35'),
+            onSend: (String text, DraftOrigin origin) =>
+                sent.add('$origin:$text'),
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+          polisher: polisher,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _releaseVoice(tester);
+
+      expect(polisher.callCount, 1);
+      expect(sent, <String>['${DraftOrigin.voice}:记一笔午餐 35']);
+      expect(_inputText(tester), isEmpty);
+    });
+
+    testWidgets('上滑至少 56dp 后松手 → 取消录音且 ASR 未调用', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       await tester.pumpWidget(
@@ -251,9 +309,131 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('chat-voice-button'))),
       );
+      await tester.pump(kVoiceHoldDelay);
       await tester.pump();
+      // 按下后上移超过 56dp，松手应取消且不触发识别。
+      await gesture.moveBy(const Offset(0, -60));
       await tester.pump();
-      // 滑出按钮（超出 44dp 热区）→ 控件自身不再收到事件。
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(recorder.cancelCalls, 1);
+      expect(asr.callCount, 0);
+    });
+
+    testWidgets('上滑后回落到 32dp 以下再松手 → 正常直发', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-voice-button'))),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -60));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 35));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(recorder.stopCalls, 1);
+      expect(asr.callCount, 1);
+    });
+
+    testWidgets('PointerCancel → 取消录音，不发识别请求', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-voice-button'))),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+
+      expect(recorder.cancelCalls, 1);
+      expect(asr.callCount, 0);
+    });
+
+    testWidgets('按下后移动超过 touch slop、500ms 前取消长按定时器', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
+      );
+      await gesture.moveBy(const Offset(20, 0));
+      await tester.pump();
+      await tester.pump(kVoiceHoldDelay);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(recorder.startCalls, 0);
+      expect(recorder.stopCalls, 0);
+      expect(recorder.cancelCalls, 0);
+      expect(asr.callCount, 0);
+    });
+
+    testWidgets('滑出控件 160dp 松手仍能收尾', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      // 手势追踪即使滑出胶囊也由全局指针路由收尾。
       await gesture.moveBy(const Offset(0, 160));
       await tester.pump();
       await gesture.up();
@@ -261,10 +441,10 @@ void main() {
 
       expect(recorder.stopCalls, 1, reason: '滑出后松手仍要收尾（不得悬空到 60s）');
       expect(asr.callCount, 1);
-      expect(_inputText(tester), '记一笔午餐 35');
+      expect(_inputText(tester), isEmpty);
     });
 
-    testWidgets('录音中：输入框位置换成「松手结束 · 正在听」提示条', (tester) async {
+    testWidgets('录音中提示单行', (tester) async {
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -279,10 +459,142 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _pressVoice(tester);
-      expect(find.byKey(const Key('chat-voice-recording')), findsOneWidget);
-      expect(find.text(ChatCopy.voiceRecording), findsOneWidget);
-      expect(find.byKey(const Key('chat-input')), findsNothing);
+      final inputFinder = find.byKey(const Key('chat-input'));
+      final inputController = tester.widget<TextField>(inputFinder).controller;
+      final capsuleBeforeHold = tester.getRect(
+        find.byKey(const Key('chat-capsule')),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(inputFinder));
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      expect(find.text('松开发送 · 上滑取消'), findsOneWidget);
+      final prompt = tester.widget<Text>(find.text('松开发送 · 上滑取消'));
+      expect(prompt.maxLines, 1);
+      final retainedInput = find.byKey(
+        const Key('chat-input'),
+        skipOffstage: false,
+      );
+      expect(retainedInput, findsOneWidget);
+      expect(
+        tester.widget<TextField>(retainedInput).controller,
+        inputController,
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('chat-capsule'))),
+        capsuleBeforeHold,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('输入胶囊布局、提示和附件入口', () {
+    testWidgets('空态加号，输入后发送钮出现、清空后恢复加号；槽位热区至少 44dp', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: FakeAsrClient(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('chat-capsule')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('chat-capsule'))).width,
+        greaterThan(0),
+      );
+      expect(find.byKey(const Key('chat-send-button')), findsNothing);
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+      for (final key in <Key>[
+        const Key('chat-camera-button'),
+        const Key('chat-attach-button'),
+      ]) {
+        expect(tester.getSize(find.byKey(key)).width, greaterThanOrEqualTo(44));
+        expect(
+          tester.getSize(find.byKey(key)).height,
+          greaterThanOrEqualTo(44),
+        );
+      }
+
+      await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-send-button')), findsOneWidget);
+      expect(find.byKey(const Key('chat-attach-button')), findsNothing);
+      expect(
+        tester.getSize(find.byKey(const Key('chat-send-button'))).width,
+        greaterThanOrEqualTo(44),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('chat-send-button'))).height,
+        greaterThanOrEqualTo(44),
+      );
+
+      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-send-button')), findsNothing);
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+    });
+
+    testWidgets('附件入口显示暂不可用提示且不发送', (tester) async {
+      var sends = 0;
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: FakeAsrClient(),
+            onSend: (String _, DraftOrigin _) => sends++,
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('chat-camera-button')));
+      await tester.pumpAndSettle();
+      expect(find.text(ChatCopy.cameraNotAvailable), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chat-attach-button')));
+      await tester.pumpAndSettle();
+      expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
+      expect(sends, 0);
+    });
+
+    testWidgets('聚焦时胶囊使用 primary-deep 描边且输入装饰无底色边框', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: FakeAsrClient(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-input')));
+      await tester.pumpAndSettle();
+
+      final decoration = tester
+          .widget<TextField>(find.byKey(const Key('chat-input')))
+          .decoration!;
+      expect(decoration.filled, isFalse);
+      expect(decoration.fillColor, isNull);
+      expect(decoration.border, InputBorder.none);
+      expect(decoration.enabledBorder, InputBorder.none);
+      expect(decoration.focusedBorder, InputBorder.none);
+      final capsule = tester.widget<ComposerCapsule>(
+        find.byType(ComposerCapsule),
+      );
+      expect(capsule.focused, isTrue);
     });
   });
 
@@ -314,6 +626,83 @@ void main() {
       expect(find.text(copy), findsOneWidget, reason: '如实提示可读原因');
       expect(_inputText(tester), isEmpty, reason: '失败不得回填（不猜值）');
     }
+
+    testWidgets('整理器失败 → 本地清理稿直发', (tester) async {
+      final asr = FakeAsrClient(text: '嗯，记一笔午餐 35');
+      final polisher = FakeVoicePolisher()..error = StateError('offline');
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: asr,
+            voicePolisher: polisher,
+            onSend: (String text, DraftOrigin origin) =>
+                sent.add('$origin:$text'),
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _releaseVoice(tester);
+
+      expect(sent, <String>['${DraftOrigin.voice}:记一笔午餐 35']);
+      expect(_inputText(tester), isEmpty);
+    });
+
+    testWidgets('超过 2000 字 → 回填且发送钮禁用、提示 voiceTooLongFilled', (tester) async {
+      final longText = '请记录${'物品' * 1000}';
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: FakeAsrClient(text: longText),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _releaseVoice(tester);
+
+      expect(_inputText(tester), longText);
+      expect(find.text(ChatCopy.voiceTooLongFilled), findsOneWidget);
+      expect(find.byKey(const Key('chat-send-button')), findsOneWidget);
+      expect(
+        tester.widget<InkWell>(find.byKey(const Key('chat-send-button'))).onTap,
+        isNull,
+      );
+    });
+
+    testWidgets('整理稿只有语气词与标点 → 提示没听清且不发送', (tester) async {
+      final asr = FakeAsrClient(text: '嗯，啊……。');
+      var sends = 0;
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) => sends++,
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _releaseVoice(tester);
+
+      expect(find.text(ChatCopy.voiceNoValidSpeech), findsOneWidget);
+      expect(sends, 0);
+      expect(_inputText(tester), isEmpty);
+    });
 
     testWidgets('NoKey → 鉴权类文案', (tester) async {
       await expectFailure(tester, const NoKey(), ChatCopy.voiceAuthFailed);
@@ -365,7 +754,7 @@ void main() {
   });
 
   group('权限被拒（CHAT-AC-27）', () {
-    testWidgets('拒绝 RECORD_AUDIO → 语音置灰 + 就地引导去系统设置', (tester) async {
+    testWidgets('拒绝 RECORD_AUDIO → 常驻可点引导去系统设置', (tester) async {
       final recorder = FakeVoiceRecorder(granted: false);
       final asr = FakeAsrClient();
       var opened = 0;
@@ -394,19 +783,13 @@ void main() {
       expect(asr.callCount, 0, reason: '未授权不发任何识别请求');
       expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
 
-      // 置灰：不可点。
-      final listener = tester.widget<Listener>(
-        find.byKey(const Key('chat-voice-button')),
-      );
-      expect(listener.onPointerDown, isNull);
-
       // 就地引导可点 → 跳系统设置。
       await tester.tap(find.text(ChatCopy.voiceBlockedPermission));
       await tester.pumpAndSettle();
       expect(opened, 1);
     });
 
-    testWidgets('跳不动 → 如实给手动路径（不说谎）', (tester) async {
+    testWidgets('权限拒绝后仍可点常驻引导；跳不动时给手动路径', (tester) async {
       final recorder = FakeVoiceRecorder(granted: false);
       await tester.pumpWidget(
         _host(
@@ -431,10 +814,11 @@ void main() {
     });
   });
 
-  group('D-B5-01（C1 · P1）· 识别在途销毁控件', () {
-    testWidgets('识别在途时移除输入区 → 识别完成**不抛**（不写已释放控件）', (tester) async {
+  group('D-B5-01（C1 · P1）· 整理在途销毁控件', () {
+    testWidgets('整理在途时移除输入区 → 整理完成不发送、不抛', (tester) async {
       final asr = FakeAsrClient(text: '记一笔午餐 35');
-      asr.gate = Completer<void>(); // 挂起识别 → 复现「在途」窗口
+      final polisher = FakeVoicePolisher(text: '记一笔午餐 35')
+        ..gate = Completer<void>();
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -442,6 +826,7 @@ void main() {
             voiceAvailability: AgentAvailability.normal,
             voiceRecorder: FakeVoiceRecorder(),
             asrClient: asr,
+            voicePolisher: polisher,
             onSend: (String _, DraftOrigin _) {},
             onDraftChanged: (String _, DraftOrigin _) {},
           ),
@@ -449,29 +834,28 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 按住 → 松手 → 识别在途。
+      // 按住 500ms → 松手 → 整理在途。
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byKey(const Key('chat-voice-button'))),
+        tester.getCenter(find.byKey(const Key('chat-input'))),
       );
-      await tester.pump();
+      await tester.pump(kVoiceHoldDelay);
       await tester.pump();
       await gesture.up();
       await tester.pump();
-      expect(asr.callCount, 1, reason: '识别请求已在途');
+      expect(polisher.callCount, 1, reason: '整理请求已在途');
 
       // 移除输入区（模拟退出对话页 / 页面重建）。
       await tester.pumpWidget(_host(const SizedBox.shrink()));
       await tester.pump();
 
-      // 放行在途识别 → 若回调未受守卫，会写已释放的 TextEditingController
-      // + setState → debug 必抛 FlutterError（测试框架会捕获 → 用例红）。
-      asr.completeGate();
+      // 放行在途整理；组件 dispose 后绝不向已销毁的输入区发送。
+      polisher.gate!.complete();
       await tester.pumpAndSettle();
     });
   });
 
-  group('端到端 · 落库来源（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33）', () {
-    testWidgets('识别成功 → 回填 → 编辑 → 发送 → 落库 source=voice', (tester) async {
+  group('端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33）', () {
+    testWidgets('语音直发 → onSend 收到整理稿、输入框为空且落库 source=voice', (tester) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -492,7 +876,7 @@ void main() {
         kit: const TransitionalKitService(),
       );
       final recorder = FakeVoiceRecorder();
-      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final asr = FakeAsrClient(text: '嗯，寄一笔午餐 35');
 
       await tester.pumpWidget(
         ProviderScope(
@@ -502,15 +886,18 @@ void main() {
             toolServicesProvider.overrideWithValue(services),
             asrClientProvider.overrideWithValue(asr),
             voiceRecorderProvider.overrideWithValue(recorder),
+            voicePolisherProvider.overrideWithValue(
+              FakeVoicePolisher(text: '记一笔午餐 35'),
+            ),
           ],
           child: const CcHelperApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // ① 按住说话 → 松手 → 识别文本回填输入框（**消息流无新消息**）。
+      // ① 按住说话 → 松手 → 识别、整理后直发。
       await _releaseVoice(tester);
-      expect(_inputText(tester), '记一笔午餐 35');
+      expect(_inputText(tester), isEmpty);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(ChatPage)),
       );
@@ -520,22 +907,19 @@ void main() {
             .entries
             .where((ChatEntry entry) => entry.role == ChatRole.user)
             .toList(),
-        isEmpty,
-        reason: '不自动发送 → 不入流（CHAT-AC-22）',
+        isNotEmpty,
+        reason: '语音整理完成后立即发送（CHAT-AC-22）',
       );
 
-      // ② 编辑识别文本（35 → 36）后点发送（CHAT-AC-23）。
-      await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 36');
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+      // 自动直发已到达对话控制器。
       await tester.pumpAndSettle();
 
-      // ③ 落库：来源仍是 voice（**部分编辑不改标**）。
+      // 落库：语音直发的来源是 voice。
       final records = await ledger.list();
       expect(records.length, 1);
       expect(records.first.source, RecordSource.voice);
       expect(records.first.amountCents, 3500, reason: '工具入参决定金额；来源标记独立');
-      expect(llm.received.last, '记一笔午餐 36', reason: 'CHAT-AC-23：实际发送=编辑后文本');
+      expect(llm.received.last, '记一笔午餐 35', reason: 'ASR 整理稿直接进入对话');
       expect(
         find.byType(ResultCard),
         findsOneWidget,
@@ -543,11 +927,11 @@ void main() {
       );
     });
 
-    testWidgets('语音稿整段清空 → 再语音 → 发送 → 落库 source=voice（CHAT-AC-34）', (
-      tester,
-    ) async {
+    testWidgets('语音直发不占用输入框，后续键盘发送渠道重判成立（CHAT-AC-34）', (tester) async {
+      // 第 1 轮剧本由语音直发那句话消耗（纯文本、不落库）；记账轮留给手打消息。
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
+          <LlmEvent>[const TextDelta('记好了'), const Done()],
           toolCallEvents('c1', 'ledger.add', <String, Object>{
             'amount': 35.0,
             'category': '餐饮',
@@ -574,32 +958,32 @@ void main() {
             toolServicesProvider.overrideWithValue(services),
             asrClientProvider.overrideWithValue(FakeAsrClient()),
             voiceRecorderProvider.overrideWithValue(FakeVoiceRecorder()),
+            voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
           ],
           child: const CcHelperApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // ① 语音稿 → 整段清空 → ② 再语音 → 发送（**按新发起通道重判 = voice**）。
+      // 语音直发后不残留草稿；之后键盘发送仍按 chat 来源落库。
       await _releaseVoice(tester);
-      expect(_inputText(tester), '记一笔午餐 35');
-      await tester.enterText(find.byKey(const Key('chat-input')), '');
+      expect(_inputText(tester), isEmpty);
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('chat-input')), '记一笔早餐 12');
       await tester.pumpAndSettle();
-      await _releaseVoice(tester);
-      expect(_inputText(tester), '记一笔午餐 35');
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
 
       final records = await ledger.list();
       expect(records.length, 1);
-      expect(records.first.source, RecordSource.voice);
+      expect(records.first.source, RecordSource.chat);
     });
 
-    testWidgets('整段清空后手打 → 落库 source=chat（CHAT-AC-33 重判口径；AD-039①）', (
-      tester,
-    ) async {
+    testWidgets('直发不占输入框，后续手打按 chat 渠道发送（CHAT-AC-33；AD-039①）', (tester) async {
+      // 第 1 轮剧本由语音直发那句话消耗（纯文本、不落库）；记账轮留给手打消息。
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
+          <LlmEvent>[const TextDelta('记好了'), const Done()],
           toolCallEvents('c1', 'ledger.add', <String, Object>{
             'amount': 12.0,
             'category': '餐饮',
@@ -626,17 +1010,16 @@ void main() {
             toolServicesProvider.overrideWithValue(services),
             asrClientProvider.overrideWithValue(FakeAsrClient()),
             voiceRecorderProvider.overrideWithValue(FakeVoiceRecorder()),
+            voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
           ],
           child: const CcHelperApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // 语音稿 → 整段清空 → 手打 → 发送（**按新发起通道重判**）。
+      // 语音直发后输入框为空；手打消息随后以 chat 渠道发送。
       await _releaseVoice(tester);
-      expect(_inputText(tester), '记一笔午餐 35');
-      await tester.enterText(find.byKey(const Key('chat-input')), '');
-      await tester.pumpAndSettle();
+      expect(_inputText(tester), isEmpty);
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔早餐 12');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-send-button')));
@@ -648,8 +1031,8 @@ void main() {
       expect(records.first.source, RecordSource.chat);
     });
 
-    testWidgets('同一句分别经语音与键盘各发一次 → 两条都落库、来源分别 voice/chat'
-        '（CHAT-AC-29；manual→chat 修订见 AD-039①）', (tester) async {
+    testWidgets('语音直发与键盘发送渠道分开：source 分别为 voice/chat'
+        '（CHAT-AC-29；AD-039①）', (tester) async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           toolCallEvents('c1', 'ledger.add', <String, Object>{
@@ -685,15 +1068,15 @@ void main() {
             toolServicesProvider.overrideWithValue(services),
             asrClientProvider.overrideWithValue(FakeAsrClient()),
             voiceRecorderProvider.overrideWithValue(FakeVoiceRecorder()),
+            voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
           ],
           child: const CcHelperApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // ① 语音确认发送 → source=voice。
+      // ① 语音整理后直接发送 → source=voice。
       await _releaseVoice(tester);
-      await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
 
       // ② 键盘输入同一句再发一次 → source=chat（AD-039①）。
@@ -758,6 +1141,7 @@ void main() {
             toolServicesProvider.overrideWithValue(services),
             asrClientProvider.overrideWithValue(asr),
             voiceRecorderProvider.overrideWithValue(FakeVoiceRecorder()),
+            voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
           ],
           child: const CcHelperApp(),
         ),

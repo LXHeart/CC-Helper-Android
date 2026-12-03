@@ -69,17 +69,26 @@ class ChatCopy {
   static const String voicePermissionManualPath =
       '本机暂时跳不过去，请手动到「设置 → 应用 → CC Helper → 权限」里开启麦克风。';
 
-  /// 录音中提示（**松手结束**；AD-011 交互形态）。
-  static const String voiceRecording = '松手结束 · 正在听…';
-
   /// 识别中提示。
   static const String voiceRecognizing = '正在识别…';
 
-  /// 识别成功（**只回填输入框，不自动发送**；AD-011 ②）。
-  static const String voiceFilled = '已识别并填入输入框，可编辑后点发送。';
+  /// 整理中提示。
+  static const String voicePolishing = '正在整理语音…';
+
+  /// 语音整理完成并直发。
+  static const String voicePolishedAndSent = '语音已整理并发送。';
+
+  /// 相机入口暂不可用（授权冻结项）。
+  static const String cameraNotAvailable = '拍照暂不可用。';
+
+  /// 文件入口暂不可用（授权冻结项）。
+  static const String attachNotAvailable = '添加文件暂不可用。';
 
   /// 手势中断（**丢弃本次录音**，不发识别请求）。
   static const String voiceCancelled = '已取消这次录音。';
+
+  /// 语音内容超过输入长度限制，回填草稿供用户精简。
+  static const String voiceTooLongFilled = '语音内容超过 2000 字，已填入输入框；请精简后发送。';
 
   /// 录音启动失败。
   static const String voiceRecordFailed = '麦克风没启动成功，请再试一次，或直接打字。';
