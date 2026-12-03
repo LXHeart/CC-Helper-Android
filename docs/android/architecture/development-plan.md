@@ -53,7 +53,7 @@ cc_helper_app/
 │   ├── agent/                         # agent loop、tool_registry.dart（§4.6 C-6）、
 │   │                                  # send_queue.dart（排队）、briefing.dart（今日简报本地聚合）、
 │   │                                  # cards.dart（结果卡片 payload 模型）
-│   ├── chat/                          # 对话页：消息流、输入区（含语音钮/互斥态）、卡片组件、溢出菜单
+│   ├── chat/                          # 对话页：消息流、胶囊输入区（含语音长按/互斥态）、卡片组件、对话命令跳转（AD-044，无顶栏）
 │   ├── settings/                      # 设置页八分组（含显示组、数据组）
 │   ├── data_center/                   # 只读数据中心（首页四入口/列表/详情）
 │   ├── notify/                        # 通知排程、boot 重注册、免打扰、点击落点路由
@@ -74,7 +74,7 @@ tools/
 | --- | --- | --- |
 | compileSdk / targetSdk / minSdk | **37 / 36 / 26** | AD-013；compileSdk 37=flutter_local_notifications v23 前提（选型报告 §7 已核） |
 | 屏幕方向 | portrait 锁定 | AD-012 ⑦（横屏首期不支持） |
-| 权限声明 | `RECORD_AUDIO`、`POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`（+`RECEIVE_BOOT_COMPLETED`、`VIBRATE`） | AF-4、AF-1、proactive §1.2 |
+| 权限声明 | `RECORD_AUDIO`、`POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`（+`RECEIVE_BOOT_COMPLETED`、`VIBRATE`）；**2026-12-04（AD-044）：本轮不新增权限；相机 / 文件 / PDF 待授权后再评估**（依赖 `android/` 原生改动，AD-042 ⑧ 冻结未解） | AF-4、AF-1、proactive §1.2 |
 | 备份规则 | allowBackup 保留，`dataExtractionRules`/`fullBackupContent` **排除密钥文件** | AF-3 已核口径（恢复后密钥不在，界面说明已入需求） |
 | Force Dark | `android:forceDarkAllowed="false"` | AF-9 核验结论：应用自备暗色令牌，防系统叠色 |
 | target 35+ edge-to-edge | Flutter 引擎官方承接（target 35 无退出路径），消费 `MediaQuery.padding/viewInsets`+`SafeArea` | 选型报告 §3.2 已核；CHAT-AC-21 必做 |
@@ -230,8 +230,8 @@ sealed class AsrError {          // 需求四分类 + 代码级细分（ai.js �
 ```
 
 - 端点 `POST https://api.minimaxi.com/v1/speech_to_text`（国内域名，本仓 ai.js 已实测）；multipart 字段 `file`，Bearer 用户 key，formData `model=asr-1.0&language=zh&response_format=json`；HTTP 200 下业务错误经 `base_resp.status_code` 表达（照搬）。
-- `stream=true` 不用（按住-松手-整段回填模式）。引擎接口隔离（后备引擎留位不实现，选型报告 §5.3 工程建议）。
-- 边界纪律照搬 ai.js：无 key 不发请求；音频不落业务库、不进导出、识别文本只用于回填输入框。
+- `stream=true` 不用（按住-松手-整段返回模式；AD-044 起返回的识别文本经整理后直接发送）。引擎接口隔离（后备引擎留位不实现，选型报告 §5.3 工程建议）。
+- 边界纪律照搬 ai.js：无 key 不发请求；音频不落业务库、不进导出、识别文本只用于**整理后直接发送**（AD-044：先本地清理，再交同一 LLM 服务商 / 同一模型做一次轻量文本整理，不带工具、不触发记录类工具；整理失败回退本地清理稿；唯一例外是整理稿超过 2000 字时回填输入框，由用户精简后手动发送）。无 key / 断网时长按不启动录音，声学与整理请求都不发。
 
 ### C-3 LLM 客户端接口（SSE + tool_calls、排队、断网降级状态机）
 
@@ -250,7 +250,7 @@ class SendQueue {              // 排队式（AD-012 ②）：处理中允许继
 enum AgentAvailability { normal, noKey, offline, llmDegraded }   // 降级状态机（CHAT-F05）
 // 转移：noKey --配置key--> normal；normal --网络失败--> offline（规则兜底接管可覆盖指令）--> 恢复--> normal；
 //       normal --LLM坏结构/不可达--> llmDegraded（合并规则兜底，主路径优先）；
-// noKey/offline 下语音入口同置灰（AD-011③）；规则模式=事实本地路径，不设独立开关
+// noKey/offline 下语音不可用（AD-011③；呈现随 AD-044 由置灰改为长按不启动录音＋原因行）；规则模式=事实本地路径，不设独立开关
 ```
 
 - MiniMax 国内域名 OpenAI 兼容端点，Bearer 用户 key；SSE+tool_calls 组合行为=**AF-2 保留子项，批 1 首切片联调核验**——通过前流式呈现不作承诺（验收只认「回复完整到达」），通过后流式为可选增强。
@@ -494,3 +494,4 @@ abstract class DataClear {
 | 2026-11-26-1 | 2026-11-26 | **批 9 工程设计登记（AD-027 进入实现后）**：批 9 工程设计另立 [batch9-engineering-design.md](batch9-engineering-design.md)（架构师席，2026-11-26-1）——独立键新域（notes/habits）、todo 信封 v2（时刻+提醒账+迁移零追发）、备份 12→14 键、六域权威命令层、自建原生 alarm 桥（todo 触发通道）、发布门八关与消费补偿序、完成事务幂等、DST 挂起态机、RemoteViews widget 路线与投影、笔记出网隐私门、S1~S8 切片。本表既有批 0~8 条目与 C-1~C-8 契约**全部维持不动**；批 9 对冻结契约的修订（todo v2、备份键数、ModuleKey 六值）以该文件 §2 为准，版本化登记在其变更记录内 |
 | 2026-12-02-b-2 | 2026-12-02 | 完成本阶段门禁：`npm run check` exit 0，Flutter analyze 无问题、1548 个串行测试通过；75 项令牌、对比度、裸色和 design-spec 守卫均通过。 |
 | 2026-12-02-b-1 | 2026-12-02 | 按 AD-042 方向 B 更新 §1.4：Android 令牌源改为 `docs/android/design/android-design-tokens.md`；令牌契约从旧「71×2」修正为 75 项（57 个颜色令牌 + 18 个非颜色令牌），守卫序为 `check_tokens` → `check_contrast` → `scan_bare_colors`，并登记 design-spec 只引用真源的 Node 检查；`check_contrast` 对未裁决且不达标的 PENDING 以退出码 1 阻断。历史批次 / C-4 旧实现叙述未改 |
+| 2026-12-04-1 | 2026-12-04 | 按 AD-044 做文档同步：§1.2 权限声明基线补注「本轮不新增权限；相机 / 文件 / PDF 待授权后再评估」；C-2 边界纪律的识别文本用途由「只用于回填输入框」改为「整理后直接发送」（超过 2000 字回填是唯一例外），并把 C-2 流式说明、C-3 降级注释里的「回填」「置灰」措辞与目录树 `chat/` 注释对齐 AD-044。登记已落代码的契约面：`lib/ai/voice_polisher.dart`（`LlmVoicePolisher` 复用 `llmClientProvider` 与同一模型、`tools: []`、默认 8 秒超时、失败回退本地清理稿）、`lib/chat/nav_intent.dart`（`parseNavIntent` 本地语法）、`ChatController.send()` 返回 `ChatNavTarget?`（命中即跳转、不入流）、`lib/chat/clear_chat_history.dart`。§3 AF-2 保留子项与 §4 批 0~8 切片描述维持不动（批 5「回填」、批 7「顶栏溢出菜单」是当时计划，现行口径以 AD-044 为准） | AD-044（修订 AD-010 ③ / AD-011 ② / AD-012 ④ 的入口与流转；AD-042 ⑧ 原生冻结不动，本次未改 `android/` 与 pubspec）；本行只登记文档同步，未运行测试 / analyze / 构建 / 守卫，不构成 Android 验收；「清空对话历史」迁设置页数据组是主控默认、待用户裁决 |
