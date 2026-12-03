@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+  拍照附件的 FileProvider 共享目录（契约：拍照与单文件附件 · 方案 A）
+  唯一使用方：com.cchelper.app.AttachmentNative（通道 cc_helper/attachment · takePhoto）
+  对应清单节点：application/provider[androidx.core.content.FileProvider]，
+    authorities = com.cchelper.app.fileprovider。
+
+  ⚠️ 只有下面这一条 cache-path：只暴露 cacheDir/attachments/ 一个目录，相机只能写这个目录里的文件。
+     该目录同时是 AttachmentNative 的工作目录：拍照输出、选中文件的落地副本、
+     压缩后的图片、PDF 页面、提取出的文本都放在这里。
+  ============================================================================
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path
+        name="attachments"
+        path="attachments/" />
+</paths>

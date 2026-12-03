@@ -74,6 +74,16 @@
             </intent-filter>
         </activity>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.cchelper.app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/attach_paths" />
+        </provider>
+
         <!-- ===== flutter_local_notifications 23.0.3 所需的清单声明 =====
              来源：插件 README「AndroidManifest.xml setup」（v16 起插件只自带最小权限，
              广播接收器须由 App 侧声明）。对应计划 §3 C-5 通知契约。 -->

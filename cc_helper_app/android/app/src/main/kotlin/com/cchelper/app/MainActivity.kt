@@ -118,6 +118,7 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(handleSetAlarm(call))
             }
+        AttachmentNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     /**
@@ -183,6 +184,7 @@ class MainActivity : FlutterActivity() {
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (AttachmentNative.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode != REQUEST_CREATE_DOCUMENT) return
         val result = pendingDocumentResult
         val content = pendingDocumentContent
