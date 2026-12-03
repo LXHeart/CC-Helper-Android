@@ -82,6 +82,7 @@ import '../storage/queue.dart';
 import '../storage/storage_service.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
+import 'nav_intent.dart';
 import 'notes_egress_prefs.dart';
 
 /// 密钥来源（批 3 覆盖为读信封文件的真实实现）。
@@ -408,9 +409,20 @@ class ChatController extends Notifier<ChatState> {
   /// [source] = 录入来源标记：语音发起 = `voice`（AD-011；语音稿经输入框
   /// 编辑仍记 voice）；**默认 `chat`** = 对话轮打字发送（AD-039① 修订
   /// agent-tools §8：对话创建的业务数据不再记 `manual`）。
-  void send(String raw, {RecordSource source = RecordSource.chat}) {
+  ///
+  /// 返回导航目标表示输入被本地识别为页面跳转指令；普通消息或不可发送文本
+  /// 返回 null。
+  ChatNavTarget? send(String raw, {RecordSource source = RecordSource.chat}) {
+    final navIntent = parseNavIntent(raw);
+    if (navIntent != null) {
+      // 本地导航不进入消息流，也不经过历史、确认门、LLM 或规则引擎。
+      // 单次状态替换同时清空草稿并通知观察者。
+      state = state.copyWith(draft: '');
+      return navIntent.target;
+    }
+
     final composer = evaluateComposer(text: raw, voiceAvailable: false);
-    if (!composer.canSend) return;
+    if (!composer.canSend) return null;
     final text = raw.trim();
     final id = _nextId();
     final now = DateTime.now();
@@ -436,11 +448,12 @@ class ChatController extends Notifier<ChatState> {
       // 本地规则模式：完全本地，**零网络请求**。
       _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
       unawaited(_handleRuleMessage(id, text, source));
-      return;
+      return null;
     }
     final message = ChatMessage(role: 'user', content: text);
     _entryIdByMessage[message] = id;
     _queue.enqueue(message);
+    return null;
   }
 
   /// 重试一条失败的消息（**同一条**重跑，不产生第二条记录）。
@@ -1076,8 +1089,8 @@ class ChatController extends Notifier<ChatState> {
     final matches = toolId == null || toolId.isEmpty
         ? <MapEntry<String, ({String entryId, String toolId})>>[]
         : _cardEntryByConfirmation.entries
-            .where((entry) => entry.value.toolId == toolId)
-            .toList();
+              .where((entry) => entry.value.toolId == toolId)
+              .toList();
     if (matches.length == 1) {
       final target = matches.single;
       _cardEntryByConfirmation.remove(target.key);
