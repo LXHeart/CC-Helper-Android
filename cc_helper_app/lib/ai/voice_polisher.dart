@@ -30,7 +30,7 @@ class PolisherError implements Exception {
 /// Polishes transcripts through the configured [LlmClient].
 class LlmVoicePolisher implements VoicePolisher {
   /// Creates a polisher backed by an [LlmClient].
-  LlmVoicePolisher({required LlmClient client}) : _client = client;
+  LlmVoicePolisher({required this._client});
 
   final LlmClient _client;
 

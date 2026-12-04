@@ -647,7 +647,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   }
 
   Widget _hintRow(AppTokenSet tokens, VoiceInputPhase phase) {
-    String? text = _actionHint.isNotEmpty ? _actionHint : null;
+    var text = _actionHint.isNotEmpty ? _actionHint : null;
     var color = tokens.color('text-sub');
     var tappable = false;
 
@@ -666,8 +666,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     } else if (text == null && _voiceBlock != VoiceBlockReason.none) {
       text = _blockText(_voiceBlock);
       tappable = _voiceBlock == VoiceBlockReason.permissionDenied;
-    } else if (text == null) {
-      text = _voice?.state.message;
+    } else {
+      text ??= _voice?.state.message;
     }
 
     if (_permissionHint.isNotEmpty) {

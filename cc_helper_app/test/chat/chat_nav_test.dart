@@ -120,10 +120,10 @@ void main() {
       ruleEngine: ruleEngine,
     );
     addTearDown(container.dispose);
-    final pending = PendingConfirmation(
+    const pending = PendingConfirmation(
       confirmationId: 'confirm-1',
       toolId: 'expiry.delete',
-      args: const <String, Object>{'id': 'item-1'},
+      args: <String, Object>{'id': 'item-1'},
       messageId: 'message-1',
       question: '要删除这件物品吗？',
       targetId: 'item-1',

@@ -38,13 +38,13 @@ enum VoiceHoldPhase {
 class VoiceHoldTracker {
   /// Creates a tracker with injectable timing and gesture callbacks.
   VoiceHoldTracker({
-    required VoiceHoldTimerFactory createTimer,
+    required this._createTimer,
     required this.onTap,
     required this.onHold,
     required this.onRelease,
     required this.onCancel,
     this.onCancelArmedChanged,
-  }) : _createTimer = createTimer;
+  });
 
   final VoiceHoldTimerFactory _createTimer;
   Timer? _timer;
