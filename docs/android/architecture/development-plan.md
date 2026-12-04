@@ -53,7 +53,8 @@ cc_helper_app/
 │   ├── agent/                         # agent loop、tool_registry.dart（§4.6 C-6）、
 │   │                                  # send_queue.dart（排队）、briefing.dart（今日简报本地聚合）、
 │   │                                  # cards.dart（结果卡片 payload 模型）
-│   ├── chat/                          # 对话页：消息流、胶囊输入区（含语音长按/互斥态）、卡片组件、对话命令跳转（AD-044，无顶栏）
+│   ├── chat/                          # 对话页：消息流、胶囊输入区（含语音长按/互斥态）、卡片组件、对话命令跳转（AD-044，无顶栏）、
+│   │                                  # 拍照与单文件附件（attachment*.dart：通道封装 / 复核限幅 / 载荷，AD-044）
 │   ├── settings/                      # 设置页八分组（含显示组、数据组）
 │   ├── data_center/                   # 只读数据中心（首页四入口/列表/详情）
 │   ├── notify/                        # 通知排程、boot 重注册、免打扰、点击落点路由
@@ -61,7 +62,7 @@ cc_helper_app/
 ├── test/                              # Dart 单测（含 l1_golden/ 金样本消费）
 ├── integration_test/                  # 集成测试（mock LLM/ASR/存储）
 └── android/                           # compileSdk 37 / targetSdk 36 / minSdk 26、竖屏锁定、
-                                       # 权限声明、boot receiver、dataExtractionRules（排除密钥）
+                                       # 权限声明、boot receiver、dataExtractionRules（排除密钥）、附件原生通道（AD-044）
 tools/
 └── node_golden/                       # Node 侧金样本导出脚本（跑原 L1 生成 fixture JSON；repo 根）
 ```
@@ -74,7 +75,7 @@ tools/
 | --- | --- | --- |
 | compileSdk / targetSdk / minSdk | **37 / 36 / 26** | AD-013；compileSdk 37=flutter_local_notifications v23 前提（选型报告 §7 已核） |
 | 屏幕方向 | portrait 锁定 | AD-012 ⑦（横屏首期不支持） |
-| 权限声明 | `RECORD_AUDIO`、`POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`（+`RECEIVE_BOOT_COMPLETED`、`VIBRATE`）；**2026-12-04（AD-044）：本轮不新增权限；相机 / 文件 / PDF 待授权后再评估**（依赖 `android/` 原生改动，AD-042 ⑧ 冻结未解） | AF-4、AF-1、proactive §1.2 |
+| 权限声明 | `RECORD_AUDIO`、`POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`（+`RECEIVE_BOOT_COMPLETED`、`VIBRATE`）；**2026-12-04（AD-044）：拍照与单文件附件仍不新增权限**——拍照走系统 `ACTION_IMAGE_CAPTURE`（不声明 `CAMERA`），选文件走 `ACTION_OPEN_DOCUMENT` 系统选择器（不申请存储权限），`AndroidManifest.xml` 只新增一处 `FileProvider` 声明（authority `com.cchelper.app.fileprovider`，只暴露 `cacheDir/attachments/`）；方案 A 由用户授权为该用途解冻 `MainActivity.kt`（只加两行：注册通道、转发 onActivityResult）与 `AndroidManifest.xml`，AD-042 ⑧ 其余冻结件不动 | AF-4、AF-1、proactive §1.2；AD-044 |
 | 备份规则 | allowBackup 保留，`dataExtractionRules`/`fullBackupContent` **排除密钥文件** | AF-3 已核口径（恢复后密钥不在，界面说明已入需求） |
 | Force Dark | `android:forceDarkAllowed="false"` | AF-9 核验结论：应用自备暗色令牌，防系统叠色 |
 | target 35+ edge-to-edge | Flutter 引擎官方承接（target 35 无退出路径），消费 `MediaQuery.padding/viewInsets`+`SafeArea` | 选型报告 §3.2 已核；CHAT-AC-21 必做 |
@@ -96,7 +97,7 @@ tools/
 | flutter_localizations + intl | ✎批0 锁 | 界面 i18n（语言跟随界面语言，OQ-05） | Flutter 标准路径 |
 | flutter_lints | ✎批0 锁 | lint 基线 + 追加规则（§1.4） | Flutter 官方基线 |
 
-**明确不引入**：`speech_to_text`（ASR 已定云端 MiniMax，系统引擎不启用——AD-013）；`flutter_js`（§2.1 定夺排除 QuickJS 路线）；`drift`/`sqflite` 等 ORM（存储=信封 JSON 模型，不建 SQL 层）；`flutter_secure_storage`（密钥=应用文档目录单独文件+备份排除为底线，Android Keystore at-rest 加密留实现层可选增强，AF-3 口径「更高要求留开发」）。
+**明确不引入**：`speech_to_text`（ASR 已定云端 MiniMax，系统引擎不启用——AD-013）；`flutter_js`（§2.1 定夺排除 QuickJS 路线）；`drift`/`sqflite` 等 ORM（存储=信封 JSON 模型，不建 SQL 层）；`flutter_secure_storage`（密钥=应用文档目录单独文件+备份排除为底线，Android Keystore at-rest 加密留实现层可选增强，AF-3 口径「更高要求留开发」）；拍照 / 选文件不引入 `image_picker`、`file_picker` 类插件（AD-044 方案 A：自研 `MethodChannel` 通道 + 系统相机 / 系统文件选择器，pubspec 未改）。
 
 ### 1.4 lint 与测试基建
 
@@ -255,6 +256,7 @@ enum AgentAvailability { normal, noKey, offline, llmDegraded }   // 降级状态
 
 - MiniMax 国内域名 OpenAI 兼容端点，Bearer 用户 key；SSE+tool_calls 组合行为=**AF-2 保留子项，批 1 首切片联调核验**——通过前流式呈现不作承诺（验收只认「回复完整到达」），通过后流式为可选增强。
 - 上下文注入最小化口径（AD-013/OQ-13）：`LlmRequest.messages` 构造器职责=仅拉取与当前问题相关记录；此约束写进接口契约注释。
+- **拍照与单文件附件的契约面登记（2026-12-04，AD-044 方案 A；已实现并通过自动化门禁、未做真机验收）**：`lib/ai/llm_client.dart` 的 `ChatMessage` 新增可选 `images`（data URL 列表），`lib/ai/dio_llm_client.dart` 只把 `images` 放进最后一条 user 消息（OpenAI 兼容 `image_url`），历史回放不带图片；`lib/agent/chat_history.dart` 的历史记录新增可选 `attachment` 元数据字段（旧版本写回会丢该字段）；原生通道 `MethodChannel('cc_helper/attachment')`（`takePhoto` / `pickFile`，无参数，Dart 侧整体 2 分钟超时）封装在 `lib/chat/attachment_channel.dart`（可注入，测试用假通道），复核与限幅在 `attachment_rules.dart`（纯函数），发给模型的载荷在 `attachment_payload.dart`（当轮 user 内容＝原话＋「【附件：文件名】」开头的附件正文），`ChatController.send()` 接受可选附件（带附件不识别对话命令；附件读不出就地标失败、不发请求、不走规则兜底；无 key 的规则模式读不了附件）；未新增依赖与权限。自动化用例以假通道 / 假读取器覆盖 Dart 侧，原生真实 `MethodChannel` 路径与真机未验；附件内容会随请求发给用户配置的 LLM 服务商。
 
 ### C-4 主题令牌映射（71 令牌 + 暗色 → Flutter 三档）
 
@@ -494,4 +496,5 @@ abstract class DataClear {
 | 2026-11-26-1 | 2026-11-26 | **批 9 工程设计登记（AD-027 进入实现后）**：批 9 工程设计另立 [batch9-engineering-design.md](batch9-engineering-design.md)（架构师席，2026-11-26-1）——独立键新域（notes/habits）、todo 信封 v2（时刻+提醒账+迁移零追发）、备份 12→14 键、六域权威命令层、自建原生 alarm 桥（todo 触发通道）、发布门八关与消费补偿序、完成事务幂等、DST 挂起态机、RemoteViews widget 路线与投影、笔记出网隐私门、S1~S8 切片。本表既有批 0~8 条目与 C-1~C-8 契约**全部维持不动**；批 9 对冻结契约的修订（todo v2、备份键数、ModuleKey 六值）以该文件 §2 为准，版本化登记在其变更记录内 |
 | 2026-12-02-b-2 | 2026-12-02 | 完成本阶段门禁：`npm run check` exit 0，Flutter analyze 无问题、1548 个串行测试通过；75 项令牌、对比度、裸色和 design-spec 守卫均通过。 |
 | 2026-12-02-b-1 | 2026-12-02 | 按 AD-042 方向 B 更新 §1.4：Android 令牌源改为 `docs/android/design/android-design-tokens.md`；令牌契约从旧「71×2」修正为 75 项（57 个颜色令牌 + 18 个非颜色令牌），守卫序为 `check_tokens` → `check_contrast` → `scan_bare_colors`，并登记 design-spec 只引用真源的 Node 检查；`check_contrast` 对未裁决且不达标的 PENDING 以退出码 1 阻断。历史批次 / C-4 旧实现叙述未改 |
-| 2026-12-04-1 | 2026-12-04 | 按 AD-044 做文档同步：§1.2 权限声明基线补注「本轮不新增权限；相机 / 文件 / PDF 待授权后再评估」；C-2 边界纪律的识别文本用途由「只用于回填输入框」改为「整理后直接发送」（超过 2000 字回填是唯一例外），并把 C-2 流式说明、C-3 降级注释里的「回填」「置灰」措辞与目录树 `chat/` 注释对齐 AD-044。登记已落代码的契约面：`lib/ai/voice_polisher.dart`（`LlmVoicePolisher` 复用 `llmClientProvider` 与同一模型、`tools: []`、默认 8 秒超时、失败回退本地清理稿）、`lib/chat/nav_intent.dart`（`parseNavIntent` 本地语法）、`ChatController.send()` 返回 `ChatNavTarget?`（命中即跳转、不入流）、`lib/chat/clear_chat_history.dart`。§3 AF-2 保留子项与 §4 批 0~8 切片描述维持不动（批 5「回填」、批 7「顶栏溢出菜单」是当时计划，现行口径以 AD-044 为准） | AD-044（修订 AD-010 ③ / AD-011 ② / AD-012 ④ 的入口与流转；AD-042 ⑧ 原生冻结不动，本次未改 `android/` 与 pubspec）；本行只登记文档同步，未运行测试 / analyze / 构建 / 守卫，不构成 Android 验收；「清空对话历史」迁设置页数据组是主控默认、待用户裁决 |
+| 2026-12-04-1 | 2026-12-04 | 按 AD-044 做文档同步：§1.2 权限声明基线补注本轮不新增权限（相机 / 文件当时按「待授权后再评估」登记，已由 2026-12-04-2 按用户裁决改写）；C-2 边界纪律的识别文本用途由「只用于回填输入框」改为「整理后直接发送」（超过 2000 字回填是唯一例外），并把 C-2 流式说明、C-3 降级注释里的「回填」「置灰」措辞与目录树 `chat/` 注释对齐 AD-044。登记已落代码的契约面：`lib/ai/voice_polisher.dart`（`LlmVoicePolisher` 复用 `llmClientProvider` 与同一模型、`tools: []`、默认 8 秒超时、失败回退本地清理稿）、`lib/chat/nav_intent.dart`（`parseNavIntent` 本地语法）、`ChatController.send()` 返回 `ChatNavTarget?`（命中即跳转、不入流）、`lib/chat/clear_chat_history.dart`。§3 AF-2 保留子项与 §4 批 0~8 切片描述维持不动（批 5「回填」、批 7「顶栏溢出菜单」是当时计划，现行口径以 AD-044 为准）。依据：AD-044（修订 AD-010 ③ / AD-011 ② / AD-012 ④ 的入口与流转；AD-042 ⑧ 原生冻结不动，本次未改 `android/` 与 pubspec）；本行只登记文档同步，未运行测试 / analyze / 构建 / 守卫，不构成 Android 验收；「清空对话历史」迁设置页数据组当时按主控默认、待用户裁决登记（已由 2026-12-04-2 按用户裁决改写） |
+| 2026-12-04-2 | 2026-12-04 | 按 AD-044 用户 2026-12-04 裁决两条做文档同步：①「清空对话历史」迁设置页数据组由「主控默认、待用户裁决」改为**用户确认的决定**；②拍照与单文件附件走方案 A——§1.1 目录树 `chat/` 与 `android/` 注释补附件原生通道，§1.2 权限声明改写为「仍不新增权限」的实现事实（系统相机 / 系统文件选择器 / 仅新增 FileProvider 声明；用户授权解冻 `MainActivity.kt` 与 `AndroidManifest.xml`），§1.3「明确不引入」补不引入选图 / 选文件类插件，C-3 登记附件契约面（`ChatMessage.images`、历史可选 `attachment` 字段、通道 `cc_helper/attachment`、`lib/chat/attachment*.dart`）。依据：AD-044（用户 2026-12-04 裁决两条，经主控转述落账）；实现状态按工程师回报登记为「已实现并通过自动化门禁、未做真机验收」，自动化用例用假通道 / 假读取器，原生真实路径未经真机验证；本行只登记文档同步，未运行测试 / analyze / 构建 / 守卫，不构成 Android 验收；附件交互五条为主控默认，待用户确认 |
