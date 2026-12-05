@@ -264,7 +264,10 @@ class LineIconPainter extends CustomPainter {
     final scale = size.width / 24;
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth * scale
+      // 保持 24 栅格名义值，宽度交给下方 canvas.scale 随变换线性放大：
+      // 原型 viewBox 缩放即等效 1.8·(size/24)；若在此再乘 scale，会二次平方
+      // 成 1.8·(size/24)²（22px 实得 ≈1.51 而非 1.65）。
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = color;
