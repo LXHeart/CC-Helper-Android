@@ -8,6 +8,7 @@
 // ============================================================================
 
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -21,31 +22,31 @@ void main() {
     });
 
     test('C1/C3 底色阶与主色关键值（浅 / 深）', () {
-      expect(AppTokens.light.color('bg').value, 0xFFF5F6F8);
-      expect(AppTokens.dark.color('bg').value, 0xFF0E0F12);
-      expect(AppTokens.light.color('bg-chat').value, 0xFFFFFFFF);
-      expect(AppTokens.light.color('card').value, 0xFFFFFFFF);
-      expect(AppTokens.dark.color('card').value, 0xFF1A1C20);
-      expect(AppTokens.light.color('block').value, 0xFFF3F4F6);
+      expect(AppTokens.light.color('bg').toARGB32(), 0xFFF5F6F8);
+      expect(AppTokens.dark.color('bg').toARGB32(), 0xFF0E0F12);
+      expect(AppTokens.light.color('bg-chat').toARGB32(), 0xFFFFFFFF);
+      expect(AppTokens.light.color('card').toARGB32(), 0xFFFFFFFF);
+      expect(AppTokens.dark.color('card').toARGB32(), 0xFF1A1C20);
+      expect(AppTokens.light.color('block').toARGB32(), 0xFFF3F4F6);
       // C3：主色两主题同值。
-      expect(AppTokens.light.color('blue').value, 0xFF2563EB);
-      expect(AppTokens.dark.color('blue').value, 0xFF2563EB);
-      expect(AppTokens.dark.color('blue-d').value, 0xFF9DBBFF);
+      expect(AppTokens.light.color('blue').toARGB32(), 0xFF2563EB);
+      expect(AppTokens.dark.color('blue').toARGB32(), 0xFF2563EB);
+      expect(AppTokens.dark.color('blue-d').toARGB32(), 0xFF9DBBFF);
     });
 
     test('取消态 / 关态轨 / 面纱等新增槽位入真源（含深色推导标注）', () {
-      expect(AppTokens.light.color('cancel-bg').value, 0xFFFFE7E5);
-      expect(AppTokens.dark.color('cancel-bg').value, 0xFF3A1E20);
-      expect(AppTokens.light.color('cancel-fg').value, 0xFFC62828);
-      expect(AppTokens.dark.color('cancel-fg').value, 0xFFFF7A7E);
-      expect(AppTokens.light.color('sw-off').value, 0xFFD9DCE2);
-      expect(AppTokens.dark.color('sw-off').value, 0xFF3A3E46);
-      expect(AppTokens.light.mask('veil').opacity, closeTo(0.76, 1e-9));
-      expect(AppTokens.dark.mask('veil').opacity, closeTo(0.78, 1e-9));
+      expect(AppTokens.light.color('cancel-bg').toARGB32(), 0xFFFFE7E5);
+      expect(AppTokens.dark.color('cancel-bg').toARGB32(), 0xFF3A1E20);
+      expect(AppTokens.light.color('cancel-fg').toARGB32(), 0xFFC62828);
+      expect(AppTokens.dark.color('cancel-fg').toARGB32(), 0xFFFF7A7E);
+      expect(AppTokens.light.color('sw-off').toARGB32(), 0xFFD9DCE2);
+      expect(AppTokens.dark.color('sw-off').toARGB32(), 0xFF3A3E46);
+      expect(AppTokens.light.mask('veil').a, closeTo(0.76, 1e-9));
+      expect(AppTokens.dark.mask('veil').a, closeTo(0.78, 1e-9));
     });
 
     test('B 词汇不在 C 表内（改名 / 删除后的旧名不再占位）', () {
-      for (final String legacy in <String>[
+      for (final legacy in <String>[
         'surface',
         'text-sub',
         'primary',
@@ -152,7 +153,7 @@ void main() {
       expect(appTokenBatch9LightValues.containsKey('accent-2'), isFalse);
       expect(appTokenBatch9LightValues.containsKey('accent-bg-2'), isFalse);
       // 通道纪律之外的读法照常可用（图标位 / 徽章消费点）。
-      expect(AppTokens.dark.color('accent-6').value, 0xFFC85F88);
+      expect(AppTokens.dark.color('accent-6').toARGB32(), 0xFFC85F88);
     });
   });
 }

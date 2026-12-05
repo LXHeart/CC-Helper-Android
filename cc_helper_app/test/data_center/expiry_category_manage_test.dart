@@ -196,7 +196,11 @@ void main() {
         final dialogTitleStyle = Theme.of(
           tester.element(find.byType(AlertDialog)),
         ).dialogTheme.titleTextStyle!;
-        expect(dialogTitleStyle.fontSize, AppFontScale.h3.size);
+        expect(
+          dialogTitleStyle.fontSize,
+          AppFontScale.h1.size,
+          reason: '弹层标题 18/700（真源 §8 dialogTheme；h3 是页面级对象标题）',
+        );
         expect(dialogTitleStyle.fontFamilyFallback, AppFontScale.sansStack);
         final manageButton = tester.widget<TextButton>(
           find.byKey(const Key('dc-category-add')),

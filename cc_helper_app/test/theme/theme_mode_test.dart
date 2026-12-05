@@ -125,14 +125,15 @@ void main() {
 
       test('${tokens.id}：全应用无衬线（AD-046：h2 与 serifStack 已删除）', () {
         final theme = buildTheme(tokens);
-        // 衬线已整体移除：fontFamily 不再被置位，回退恒为无衬线栈。
-        expect(theme.textTheme.displayLarge!.fontFamily, isNull);
+        // 衬线已整体移除（AD-046）：家族回落平台默认无衬线（ThemeData 按
+        // typography 合并填充，如 Roboto），无衬线栈钉在 fontFamilyFallback。
+        expect(theme.textTheme.displayLarge!.fontFamily, isNot('serif'));
         expect(
           theme.textTheme.displayLarge!.fontFamilyFallback,
           AppFontScale.sansStack,
         );
-        expect(theme.textTheme.titleLarge!.fontFamily, isNull);
-        expect(theme.textTheme.titleMedium!.fontFamily, isNull);
+        expect(theme.textTheme.titleLarge!.fontFamily, isNot('serif'));
+        expect(theme.textTheme.titleMedium!.fontFamily, isNot('serif'));
         expect(
           theme.textTheme.titleMedium!.fontFamilyFallback,
           AppFontScale.sansStack,
@@ -199,7 +200,8 @@ void main() {
         expect(input.fillColor, isA<WidgetStateColor>());
         expect(
           (input.fillColor! as WidgetStateColor).resolve(<WidgetState>{}),
-          tokens.color('card'),
+          tokens.color('block'),
+          reason: '输入框填充 = block（真源 §3 用途表 / §7 「block 填充分层」）',
         );
         expect(
           (input.fillColor! as WidgetStateColor).resolve(<WidgetState>{

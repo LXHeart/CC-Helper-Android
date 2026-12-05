@@ -22,7 +22,7 @@
 //   裸色纪律：本文件不含任何色值字面量（scan_bare_colors 覆盖）。
 // ============================================================================
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
 
@@ -215,7 +215,7 @@ class LineIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final Color effective =
+    final effective =
         color ?? IconTheme.of(context).color ?? tokens.color('text');
     return CustomPaint(
       size: Size.square(size),
@@ -250,16 +250,19 @@ class LineIconPainter extends CustomPainter {
 
   /// 解析并缓存某图标的 [Path] 列表；未知 key 回退 `info`。
   static List<Path> pathsFor(String key) {
-    return _cache.putIfAbsent(key, () {
-      final List<String> ds = lineIconPaths[key] ?? lineIconPaths['info']!;
-      return <Path>[for (final String d in ds) parseSvgPathData(d)];
+    // 与原型 `ICONS[name] || ICONS.info` 同口径：回退共享 info 的同一缓存
+    // （同一 Path 列表对象），不再按未知名各自建一份。
+    final resolved = lineIconPaths.containsKey(key) ? key : 'info';
+    return _cache.putIfAbsent(resolved, () {
+      final ds = lineIconPaths[resolved] ?? lineIconPaths['info']!;
+      return <Path>[for (final d in ds) parseSvgPathData(d)];
     });
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double scale = size.width / 24;
-    final Paint paint = Paint()
+    final scale = size.width / 24;
+    final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth * scale
       ..strokeCap = StrokeCap.round
@@ -267,7 +270,7 @@ class LineIconPainter extends CustomPainter {
       ..color = color;
     canvas.save();
     canvas.scale(scale, scale);
-    for (final Path path in pathsFor(name)) {
+    for (final path in pathsFor(name)) {
       canvas.drawPath(path, paint);
     }
     canvas.restore();
@@ -287,8 +290,8 @@ class LineIconPainter extends CustomPainter {
 /// 省略分隔符的数值（`2.6-5.9`）。弧线 `A/a` 走 [Path.arcToPoint]
 /// （与 SVG 端点参数化同口径；本表数据 rotation 恒为 0）。
 Path parseSvgPathData(String d) {
-  final Path path = Path();
-  final _PathCursor cursor = _PathCursor(d);
+  final path = Path();
+  final cursor = _PathCursor(d);
   double x = 0, y = 0; // 当前点
   double sx = 0, sy = 0; // 当前子路径起点（z 回落点）
   double? lastCubicX, lastCubicY; // 上一三次控制点 2（S 反射用）
@@ -357,8 +360,8 @@ Path parseSvgPathData(String d) {
           lastQuadX = null;
           break;
         case 'C':
-          final double c1x = cursor.next();
-          final double c1y = cursor.next();
+          final c1x = cursor.next();
+          final c1y = cursor.next();
           lastCubicX = cursor.next();
           lastCubicY = cursor.next();
           x = cursor.next();
@@ -366,8 +369,8 @@ Path parseSvgPathData(String d) {
           path.cubicTo(c1x, c1y, lastCubicX!, lastCubicY!, x, y);
           break;
         case 'c':
-          final double c1x = x + cursor.next();
-          final double c1y = y + cursor.next();
+          final c1x = x + cursor.next();
+          final c1y = y + cursor.next();
           lastCubicX = x + cursor.next();
           lastCubicY = y + cursor.next();
           x += cursor.next();
@@ -377,8 +380,8 @@ Path parseSvgPathData(String d) {
         case 'S':
           {
             // S 的反射控制点：上一指令不是 C/c/S/s 时（控制点已清空）＝ 当前点。
-            final double rx = lastCubicX ?? x;
-            final double ry = lastCubicY ?? y;
+            final rx = lastCubicX ?? x;
+            final ry = lastCubicY ?? y;
             lastCubicX = cursor.next();
             lastCubicY = cursor.next();
             x = cursor.next();
@@ -388,8 +391,8 @@ Path parseSvgPathData(String d) {
           }
         case 's':
           {
-            final double rx = 2 * x - (lastCubicX ?? x);
-            final double ry = 2 * y - (lastCubicY ?? y);
+            final rx = 2 * x - (lastCubicX ?? x);
+            final ry = 2 * y - (lastCubicY ?? y);
             lastCubicX = x + cursor.next();
             lastCubicY = y + cursor.next();
             x += cursor.next();
@@ -413,8 +416,8 @@ Path parseSvgPathData(String d) {
           break;
         case 'T':
           {
-            final double qx = 2 * x - (lastQuadX ?? x);
-            final double qy = 2 * y - (lastQuadY ?? y);
+            final qx = 2 * x - (lastQuadX ?? x);
+            final qy = 2 * y - (lastQuadY ?? y);
             lastQuadX = qx;
             lastQuadY = qy;
             x = cursor.next();
@@ -424,8 +427,8 @@ Path parseSvgPathData(String d) {
           }
         case 't':
           {
-            final double qx = 2 * x - (lastQuadX ?? x);
-            final double qy = 2 * y - (lastQuadY ?? y);
+            final qx = 2 * x - (lastQuadX ?? x);
+            final qy = 2 * y - (lastQuadY ?? y);
             lastQuadX = qx;
             lastQuadY = qy;
             x += cursor.next();
@@ -436,13 +439,13 @@ Path parseSvgPathData(String d) {
         case 'A':
         case 'a':
           {
-            final double rx = cursor.next();
-            final double ry = cursor.next();
-            final double rotation = cursor.next();
-            final double largeArc = cursor.next();
-            final double sweep = cursor.next();
-            final double ex = cmd == 'a' ? x + cursor.next() : cursor.next();
-            final double ey = cmd == 'a' ? y + cursor.next() : cursor.next();
+            final rx = cursor.next();
+            final ry = cursor.next();
+            final rotation = cursor.next();
+            final largeArc = cursor.next();
+            final sweep = cursor.next();
+            final ex = cmd == 'a' ? x + cursor.next() : cursor.next();
+            final ey = cmd == 'a' ? y + cursor.next() : cursor.next();
             if (rx == 0 || ry == 0) {
               path.lineTo(ex, ey);
             } else {
@@ -475,7 +478,7 @@ Path parseSvgPathData(String d) {
   }
 
   while (!cursor.atEnd()) {
-    final String? next = cursor.peekCommand();
+    final next = cursor.peekCommand();
     if (next != null) {
       cursor.advance();
       cmd = next;
@@ -508,7 +511,7 @@ class _PathCursor {
   /// 跳过空白与逗号。
   void _skipSeparators() {
     while (_pos < _source.length) {
-      final String ch = _source[_pos];
+      final ch = _source[_pos];
       if (ch == ' ' || ch == ',' || ch == '\n' || ch == '\t' || ch == '\r') {
         _pos += 1;
       } else {
@@ -521,7 +524,7 @@ class _PathCursor {
   String? peekCommand() {
     _skipSeparators();
     if (_pos >= _source.length) return null;
-    final String ch = _source[_pos];
+    final ch = _source[_pos];
     return _commandChar.hasMatch(ch) ? ch : null;
   }
 
@@ -538,7 +541,7 @@ class _PathCursor {
   /// 读一个数值并消费。
   double next() {
     _skipSeparators();
-    final RegExpMatch? match = _number.firstMatch(_source.substring(_pos));
+    final match = _number.firstMatch(_source.substring(_pos));
     if (match == null || match.start != 0) {
       throw FormatException('SVG path 期望数值，实际：${_source.substring(_pos)}');
     }

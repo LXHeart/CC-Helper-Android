@@ -23,14 +23,14 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
   });
 
-  test('令牌：基础表 73 + 身份色表 4 = 77 项，浅深名称集合一致', () {
-    // 真源 docs/android/design/android-design-tokens.md：55 基础色 + 4 身份色 + 18 非颜色 = 77。
-    expect(appTokenLightValues.length, 73);
-    expect(appTokenDarkValues.length, 73);
-    expect(appTokenBatch9LightValues.length, 4);
-    expect(appTokenBatch9DarkValues.length, 4);
-    expect(AppTokens.light.values.length, 77);
-    expect(AppTokens.dark.values.length, 77);
+  test('令牌：基础表 38 + 身份色表 12 = 50 项，浅深名称集合一致', () {
+    // 真源 docs/android/design/android-design-tokens.md：25 基础色 + 12 身份色 + 13 非颜色 = 50。
+    expect(appTokenLightValues.length, 38);
+    expect(appTokenDarkValues.length, 38);
+    expect(appTokenBatch9LightValues.length, 12);
+    expect(appTokenBatch9DarkValues.length, 12);
+    expect(AppTokens.light.values.length, 50);
+    expect(AppTokens.dark.values.length, 50);
     expect(
       AppTokens.light.values.keys.toSet(),
       equals(AppTokens.dark.values.keys.toSet()),

@@ -53,7 +53,8 @@ void main() {
             finding.against == 'blue' &&
             finding.metric == guard.ContrastMetric.deok,
       );
-      expect(money.value, closeTo(0.1352, 0.0001));
+      // 校准值按 2026-12-06-c-1 的 C 值实跑重录（参照色 warn/blue 随 C 改值）。
+      expect(money.value, closeTo(0.1733, 0.0001));
       expect(weight.value, closeTo(0.1794, 0.0001));
       expect(money.value, greaterThanOrEqualTo(0.085));
       expect(weight.value, greaterThanOrEqualTo(0.085));

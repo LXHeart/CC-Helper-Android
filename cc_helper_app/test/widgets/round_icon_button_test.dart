@@ -9,7 +9,7 @@ import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:cc_helper_app/widgets/round_icon_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget child) => MaterialApp(
@@ -34,15 +34,15 @@ void main() {
       ),
     );
 
-    final Size hit = tester.getSize(find.byType(InkWell));
+    final hit = tester.getSize(find.byType(InkWell));
     expect(hit.width, 44, reason: '热区 ≥44（O-2 口径）');
     expect(hit.height, 44);
 
-    final Container visual = _visualContainer(tester);
+    final visual = _visualContainer(tester);
     expect(visual.constraints?.maxWidth, 40, reason: '视觉 40');
     expect(visual.constraints?.maxHeight, 40);
-    final BoxDecoration decoration = visual.decoration! as BoxDecoration;
-    final tokens = AppTokens.light;
+    final decoration = visual.decoration! as BoxDecoration;
+    const tokens = AppTokens.light;
     expect(decoration.color, tokens.color('card'));
     expect(decoration.shape, BoxShape.circle);
     expect(decoration.border, isNull, reason: 'C 卡底圆钮无边框');
@@ -50,8 +50,7 @@ void main() {
   });
 
   testWidgets('默认图标 back 22px；点击回调触发；语义标签在场', (tester) async {
-    final SemanticsHandle semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
+    final semantics = tester.ensureSemantics();
     var taps = 0;
     await tester.pumpWidget(
       _host(
@@ -62,7 +61,7 @@ void main() {
         ),
       ),
     );
-    final LineIcon line = tester.widget<LineIcon>(find.byType(LineIcon));
+    final line = tester.widget<LineIcon>(find.byType(LineIcon));
     expect(line.name, 'back');
     expect(line.size, 22, reason: '与原型 .backbtn 的 ic(back,22) 一致');
 
@@ -70,17 +69,18 @@ void main() {
     expect(taps, 1);
 
     expect(find.bySemanticsLabel('返回'), findsOneWidget, reason: '按钮无文字，语义标签必达');
+    semantics.dispose(); // 校验点收尾即释放（检核先于 addTearDown 执行）。
   });
 
   testWidgets('禁用态：不响应点击，内容走置灰图形通道 faint', (tester) async {
-    var taps = 0;
+    const taps = 0;
     await tester.pumpWidget(
-      _host(RoundIconButton(icon: 'refresh', semanticLabel: '刷新')),
+      _host(const RoundIconButton(icon: 'refresh', semanticLabel: '刷新')),
     );
     await tester.tap(find.byType(InkWell));
     expect(taps, 0, reason: 'onPressed 为 null 即禁用');
 
-    final LineIcon line = tester.widget<LineIcon>(find.byType(LineIcon));
+    final line = tester.widget<LineIcon>(find.byType(LineIcon));
     expect(line.color, AppTokens.light.color('faint'));
   });
 

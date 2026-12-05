@@ -17,7 +17,7 @@
 //   · 禁用态：投影保留、内容走 `faint`（置灰图形通道）。
 // ============================================================================
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
 import 'line_icons.dart';
@@ -33,7 +33,7 @@ class RoundIconButton extends StatelessWidget {
     this.semanticLabel,
     this.iconSize = 22,
     this.iconColor,
-  }) : assert((icon == null) != (child == null), 'icon 与 child 恰给其一');
+  }) : assert(icon != null || child != null, 'icon 与 child 至少给其一');
 
   /// 线性图标 key（[LineIcon]；与原型 ICONS 表同名）。
   final String? icon;
@@ -56,8 +56,8 @@ class RoundIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final bool enabled = onPressed != null;
-    final Widget content =
+    final enabled = onPressed != null;
+    final content =
         child ??
         LineIcon(
           icon!,

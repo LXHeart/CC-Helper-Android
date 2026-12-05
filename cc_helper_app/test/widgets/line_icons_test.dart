@@ -9,7 +9,7 @@
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:cc_helper_app/widgets/line_icons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -17,10 +17,10 @@ void main() {
     test('53 个 key，全部非空且可解析成 Path（未知指令会抛）', () {
       expect(lineIconPaths, isNotEmpty);
       expect(lineIconPaths.length, 53, reason: '与原型 ICONS 表同数');
-      for (final String key in lineIconPaths.keys) {
-        final List<String> ds = lineIconPaths[key]!;
+      for (final key in lineIconPaths.keys) {
+        final ds = lineIconPaths[key]!;
         expect(ds, isNotEmpty, reason: '$key 至少一笔');
-        for (final String d in ds) {
+        for (final d in ds) {
           expect(
             () => LineIconPainter.pathsFor(key),
             returnsNormally,
@@ -31,8 +31,8 @@ void main() {
     });
 
     test('已知图标几何：back 落在 24 栅格内且为左向箭头', () {
-      final Path back = LineIconPainter.pathsFor('back').single;
-      final Rect bounds = back.getBounds();
+      final back = LineIconPainter.pathsFor('back').single;
+      final bounds = back.getBounds();
       expect(bounds.left, closeTo(8, 0.01));
       expect(bounds.top, closeTo(5, 0.01));
       expect(bounds.right, closeTo(15, 0.01));
@@ -58,10 +58,13 @@ void main() {
 
     testWidgets('渲染为 CustomPaint，painter 记录 key 与 1.8 描边', (tester) async {
       await tester.pumpWidget(host(const LineIcon('back', size: 22)));
-      final CustomPaint paint = tester.widget<CustomPaint>(
-        find.byType(CustomPaint),
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(
+          of: find.byType(LineIcon),
+          matching: find.byType(CustomPaint),
+        ),
       );
-      final LineIconPainter painter = paint.painter! as LineIconPainter;
+      final painter = paint.painter! as LineIconPainter;
       expect(painter.name, 'back');
       expect(painter.strokeWidth, 1.8);
       expect(paint.size, const Size(22, 22), reason: '24 栅格等比缩放到 size');
@@ -77,7 +80,14 @@ void main() {
         ),
       );
       expect(
-        (tester.widget<CustomPaint>(find.byType(CustomPaint)).painter!
+        (tester
+                    .widget<CustomPaint>(
+                      find.descendant(
+                        of: find.byType(LineIcon),
+                        matching: find.byType(CustomPaint),
+                      ),
+                    )
+                    .painter!
                 as LineIconPainter)
             .color,
         const Color(0xFF123456),
@@ -88,7 +98,14 @@ void main() {
         host(const LineIcon('check', color: Color(0xFFABCDEF))),
       );
       expect(
-        (tester.widget<CustomPaint>(find.byType(CustomPaint)).painter!
+        (tester
+                    .widget<CustomPaint>(
+                      find.descendant(
+                        of: find.byType(LineIcon),
+                        matching: find.byType(CustomPaint),
+                      ),
+                    )
+                    .painter!
                 as LineIconPainter)
             .color,
         const Color(0xFFABCDEF),
@@ -96,10 +113,7 @@ void main() {
     });
 
     test('换 key 或颜色触发重绘', () {
-      const LineIconPainter a = LineIconPainter(
-        name: 'back',
-        color: Color(0xFF16181C),
-      );
+      const a = LineIconPainter(name: 'back', color: Color(0xFF16181C));
       expect(
         a.shouldRepaint(
           const LineIconPainter(name: 'send', color: Color(0xFF16181C)),
