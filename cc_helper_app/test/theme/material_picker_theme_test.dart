@@ -19,9 +19,9 @@ void main() {
     group('${tokens.id} · Material 3 Picker 主题映射', () {
       test('DatePicker 的选中优先、禁用不透明映射与今日边界', () {
         final picker = buildTheme(tokens).datePickerTheme;
-        expect(picker.backgroundColor, tokens.color('surface'));
+        expect(picker.backgroundColor, tokens.color('card'));
         expect(picker.elevation, 6);
-        expect(picker.shadowColor, tokens.shadow('shadow-e2').first.color);
+        expect(picker.shadowColor, tokens.shadow('sh3').first.color);
         expect(
           (picker.shape! as RoundedRectangleBorder).borderRadius,
           BorderRadius.all(tokens.radius('r-lg')),
@@ -37,7 +37,7 @@ void main() {
           _resolve(picker.dayForegroundColor, <WidgetState>{
             WidgetState.disabled,
           }),
-          tokens.color('text-disabled'),
+          tokens.color('sub'),
         );
         expect(
           _resolve(picker.dayForegroundColor, <WidgetState>{
@@ -53,25 +53,25 @@ void main() {
         );
         expect(
           _resolve(picker.yearForegroundColor, <WidgetState>{}),
-          tokens.color('text-sub'),
+          tokens.color('sub'),
         );
         expect(
           _resolve(picker.todayForegroundColor, <WidgetState>{}),
-          tokens.color('primary-deep'),
+          tokens.color('blue-d'),
         );
         expect(
           _resolve(picker.todayForegroundColor, <WidgetState>{
             WidgetState.disabled,
           }),
-          tokens.color('text-disabled'),
+          tokens.color('sub'),
         );
-        expect(picker.todayBorder!.color, tokens.color('primary-deep'));
+        expect(picker.todayBorder!.color, tokens.color('blue-d'));
         expect(picker.todayBorder!.width, 2);
         expect(
           _resolve(picker.dayBackgroundColor, <WidgetState>{
             WidgetState.selected,
           }),
-          tokens.color('primary'),
+          tokens.color('blue'),
         );
         expect(
           _resolve(picker.dayBackgroundColor, <WidgetState>{}),
@@ -84,7 +84,7 @@ void main() {
       test('TimePicker 时分 / AM-PM / dial / 输入 hint 都按状态取令牌', () {
         final theme = buildTheme(tokens);
         final picker = theme.timePickerTheme;
-        expect(picker.backgroundColor, tokens.color('surface'));
+        expect(picker.backgroundColor, tokens.color('card'));
         expect(picker.elevation, 6);
         expect(
           (picker.shape! as RoundedRectangleBorder).borderRadius,
@@ -95,21 +95,21 @@ void main() {
             picker.hourMinuteColor as WidgetStateProperty<Color?>?,
             <WidgetState>{WidgetState.selected},
           ),
-          tokens.color('tag-bg'),
+          tokens.color('blue-bg'),
         );
         expect(
           _resolve(
             picker.hourMinuteColor as WidgetStateProperty<Color?>?,
             <WidgetState>{},
           ),
-          tokens.color('surface-2'),
+          tokens.color('block'),
         );
         expect(
           _resolve(
             picker.hourMinuteTextColor as WidgetStateProperty<Color?>?,
             <WidgetState>{WidgetState.selected},
           ),
-          tokens.color('primary-deep'),
+          tokens.color('blue-d'),
         );
         expect(
           _resolve(
@@ -123,7 +123,7 @@ void main() {
             picker.dayPeriodColor as WidgetStateProperty<Color?>?,
             <WidgetState>{WidgetState.selected},
           ),
-          tokens.color('tag-bg'),
+          tokens.color('blue-bg'),
         );
         expect(
           _resolve(
@@ -137,14 +137,14 @@ void main() {
             picker.dayPeriodTextColor as WidgetStateProperty<Color?>?,
             <WidgetState>{WidgetState.selected},
           ),
-          tokens.color('primary-deep'),
+          tokens.color('blue-d'),
         );
         expect(
           _resolve(
             picker.dayPeriodTextColor as WidgetStateProperty<Color?>?,
             <WidgetState>{},
           ),
-          tokens.color('text-sub'),
+          tokens.color('sub'),
         );
         expect(
           _resolve(
@@ -160,8 +160,8 @@ void main() {
           ),
           tokens.color('text'),
         );
-        expect(picker.dialBackgroundColor, tokens.color('surface-2'));
-        expect(picker.dialHandColor, tokens.color('primary'));
+        expect(picker.dialBackgroundColor, tokens.color('block'));
+        expect(picker.dialHandColor, tokens.color('blue'));
         expect(picker.inputDecorationTheme, isA<InputDecorationThemeData>());
         final input = picker.inputDecorationTheme!;
         expect(input.fillColor, isA<WidgetStateColor>());
@@ -169,23 +169,17 @@ void main() {
           (input.fillColor as WidgetStateColor).resolve(<WidgetState>{
             WidgetState.selected,
           }),
-          tokens.color('tag-bg'),
+          tokens.color('blue-bg'),
         );
         expect(
           (input.fillColor as WidgetStateColor).resolve(<WidgetState>{}),
-          tokens.color('surface-2'),
+          tokens.color('block'),
         );
-        expect(input.hintStyle!.color, tokens.color('text-sub'));
+        expect(input.hintStyle!.color, tokens.color('sub'));
         expect(input.hintStyle!.fontFamily, isNull);
         expect(input.hintStyle!.fontFamilyFallback, AppFontScale.sansStack);
-        expect(
-          input.focusedBorder!.borderSide.color,
-          tokens.color('primary-deep'),
-        );
-        expect(
-          input.errorBorder!.borderSide.color,
-          tokens.color('line-danger'),
-        );
+        expect(input.focusedBorder!.borderSide.color, tokens.color('blue-d'));
+        expect(input.errorBorder!.borderSide.color, tokens.color('danger'));
         expect(
           input.focusedErrorBorder!.borderSide.color,
           tokens.color('danger'),

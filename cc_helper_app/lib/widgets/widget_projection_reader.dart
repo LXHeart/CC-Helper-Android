@@ -64,9 +64,9 @@ class WidgetProjectionReader {
       zone: await _zoneName(),
       theme: WidgetProjectionTheme(
         isDark: mode == AppThemeMode.dark,
-        surface: tokens.raw('surface'),
+        surface: tokens.raw('card'),
         text: tokens.raw('text'),
-        textSub: tokens.raw('text-sub'),
+        textSub: tokens.raw('sub'),
         line: tokens.raw('line'),
         danger: tokens.raw('danger'),
         ok: tokens.raw('ok'),

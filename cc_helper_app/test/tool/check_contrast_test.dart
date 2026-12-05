@@ -31,7 +31,7 @@ void main() {
       expect(guard.okLabDistance('#000000', '#FFFFFF'), greaterThan(0.9));
     });
 
-    test('AD-043 裁决后的真实真源无阻断且身份色距离符合阈值', () {
+    test('方向 C 真源无阻断且身份色距离符合阈值（AD-043 两项值冻结、参照色随 C 改值）', () {
       final doc = _realDoc();
       final findings = guard.evaluateContrast(light: doc.light, dark: doc.dark);
       expect(guard.contrastPendingRulings(findings), isEmpty);
@@ -50,11 +50,11 @@ void main() {
         (finding) =>
             finding.theme == 'dark' &&
             finding.subject == 'accent-3' &&
-            finding.against == 'primary' &&
+            finding.against == 'blue' &&
             finding.metric == guard.ContrastMetric.deok,
       );
-      expect(money.value, closeTo(0.1673, 0.0001));
-      expect(weight.value, closeTo(0.1493, 0.0001));
+      expect(money.value, closeTo(0.1352, 0.0001));
+      expect(weight.value, closeTo(0.1794, 0.0001));
       expect(money.value, greaterThanOrEqualTo(0.085));
       expect(weight.value, greaterThanOrEqualTo(0.085));
     });
@@ -79,10 +79,10 @@ void main() {
         isNotEmpty,
       );
 
-      // 恢复文字值，但令白字 primary 对比不足。
+      // 恢复文字值，但令白字 blue 对比不足。
       final light2 = _values(doc, dark: false);
       final dark2 = _values(doc, dark: true);
-      light2['primary'] = '#FFFFFF';
+      light2['blue'] = '#FFFFFF';
       findings = guard.evaluateContrast(light: light2, dark: dark2);
       expect(
         guard
@@ -90,16 +90,16 @@ void main() {
             .where(
               (f) =>
                   f.rule == guard.ContrastRule.r3SolidWithWhite &&
-                  f.against == 'primary',
+                  f.against == 'blue',
             ),
         isNotEmpty,
       );
 
-      // 凹陷面比 surface 更亮，并且与 surface 无色差：两条判定都必须失败。
+      // 置灰面与容器同色：两主题的方向与色差判定都必须失败。
       final light3 = _values(doc, dark: false);
       final dark3 = _values(doc, dark: true);
-      light3['surface-sunken'] = light3['surface']!;
-      dark3['surface-sunken'] = dark3['surface']!;
+      light3['sw-off'] = light3['card']!;
+      dark3['sw-off'] = dark3['card']!;
       findings = guard.evaluateContrast(light: light3, dark: dark3);
       expect(
         guard
@@ -113,8 +113,8 @@ void main() {
       final doc = _realDoc();
       final light = _values(doc, dark: false);
       final dark = _values(doc, dark: true);
-      light['text-disabled'] = light['text-sub']!;
-      dark['text-disabled'] = dark['text-sub']!;
+      light['faint'] = light['sub']!;
+      dark['faint'] = dark['sub']!;
       final findings = guard.evaluateContrast(light: light, dark: dark);
       expect(
         guard

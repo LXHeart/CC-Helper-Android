@@ -1,0 +1,123 @@
+// ============================================================================
+// test/widgets/line_icons_test.dart —— 方向 C 共享线性图标表契约
+// ----------------------------------------------------------------------------
+// 钉住：① 表内 53 个 key 与原型 ICONS 表一致、每表项可解析；
+//       ② 未知 key 回退 info（与原型 `ICONS[name] || ICONS.info` 同口径）；
+//       ③ 24 栅格等比缩放与 1.8 描边；④ currentColor 语义（IconTheme → text）。
+// ============================================================================
+
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('路径表', () {
+    test('53 个 key，全部非空且可解析成 Path（未知指令会抛）', () {
+      expect(lineIconPaths, isNotEmpty);
+      expect(lineIconPaths.length, 53, reason: '与原型 ICONS 表同数');
+      for (final String key in lineIconPaths.keys) {
+        final List<String> ds = lineIconPaths[key]!;
+        expect(ds, isNotEmpty, reason: '$key 至少一笔');
+        for (final String d in ds) {
+          expect(
+            () => LineIconPainter.pathsFor(key),
+            returnsNormally,
+            reason: '$key 的 d 串必须可解析：$d',
+          );
+        }
+      }
+    });
+
+    test('已知图标几何：back 落在 24 栅格内且为左向箭头', () {
+      final Path back = LineIconPainter.pathsFor('back').single;
+      final Rect bounds = back.getBounds();
+      expect(bounds.left, closeTo(8, 0.01));
+      expect(bounds.top, closeTo(5, 0.01));
+      expect(bounds.right, closeTo(15, 0.01));
+      expect(bounds.bottom, closeTo(19, 0.01));
+    });
+
+    test('未知 key 回退 info（与原型同口径）', () {
+      expect(
+        identical(
+          LineIconPainter.pathsFor('不存在的图标'),
+          LineIconPainter.pathsFor('info'),
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('LineIcon 渲染', () {
+    Widget host(Widget child) => MaterialApp(
+      theme: buildTheme(AppTokens.light),
+      home: Scaffold(body: Center(child: child)),
+    );
+
+    testWidgets('渲染为 CustomPaint，painter 记录 key 与 1.8 描边', (tester) async {
+      await tester.pumpWidget(host(const LineIcon('back', size: 22)));
+      final CustomPaint paint = tester.widget<CustomPaint>(
+        find.byType(CustomPaint),
+      );
+      final LineIconPainter painter = paint.painter! as LineIconPainter;
+      expect(painter.name, 'back');
+      expect(painter.strokeWidth, 1.8);
+      expect(paint.size, const Size(22, 22), reason: '24 栅格等比缩放到 size');
+    });
+
+    testWidgets('颜色缺省取 IconTheme（currentColor 语义）；显式色覆盖', (tester) async {
+      await tester.pumpWidget(
+        host(
+          IconTheme.merge(
+            data: const IconThemeData(color: Color(0xFF123456)),
+            child: const LineIcon('check'),
+          ),
+        ),
+      );
+      expect(
+        (tester.widget<CustomPaint>(find.byType(CustomPaint)).painter!
+                as LineIconPainter)
+            .color,
+        const Color(0xFF123456),
+        reason: '缺省走 IconTheme（Flutter 的 currentColor 等价物）',
+      );
+
+      await tester.pumpWidget(
+        host(const LineIcon('check', color: Color(0xFFABCDEF))),
+      );
+      expect(
+        (tester.widget<CustomPaint>(find.byType(CustomPaint)).painter!
+                as LineIconPainter)
+            .color,
+        const Color(0xFFABCDEF),
+      );
+    });
+
+    test('换 key 或颜色触发重绘', () {
+      const LineIconPainter a = LineIconPainter(
+        name: 'back',
+        color: Color(0xFF16181C),
+      );
+      expect(
+        a.shouldRepaint(
+          const LineIconPainter(name: 'send', color: Color(0xFF16181C)),
+        ),
+        isTrue,
+      );
+      expect(
+        a.shouldRepaint(
+          const LineIconPainter(name: 'back', color: Color(0xFF2E3138)),
+        ),
+        isTrue,
+      );
+      expect(
+        a.shouldRepaint(
+          const LineIconPainter(name: 'back', color: Color(0xFF16181C)),
+        ),
+        isFalse,
+      );
+    });
+  });
+}

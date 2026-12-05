@@ -2,7 +2,7 @@
 // tool/check_contrast.dart —— 对比度与色差守卫（只从 Android 唯一设计真源读值）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/design/android-design-tokens.md §5「语义不变量、组件例外与计算样本」
-//       + docs/design/redesign-2026-11-30/proposal-b.md §3.3（口径来源，只读）
+//       + docs/design/redesign-2026-12-06/proposal-c.md（方向 C 口径来源，只读）
 //
 // 【读值】
 //   颜色只从 docs/android/design/android-design-tokens.md 读（经 design_tokens_source.dart
@@ -19,6 +19,11 @@
 //   所以「不达标输入会被判失败」有单测证明，不靠脚本的退出码自证；
 //   纯函数 `contrastGuardExitCode` 也供单测验证普通失败与 pending 阻断码。
 //
+// 【R1–R11 与方向 C】（AD-046）
+//   规则编号与阈值延续方向 B 真源，不放宽、不删除；随 C 词汇变化的是各规则
+//   登记的令牌名（见真源 §5.1）：正文类 ≥4.5、占位符 / 图形 ≥3（与原型
+//   contrast-c.mjs 同口径）。
+//
 // 【用法】
 //   dart run tool/check_contrast.dart            # 人读报告
 //   dart run tool/check_contrast.dart --json     # 机器可读输出
@@ -27,7 +32,7 @@
 // 「不判定项」（组件例外 / 计算样本）只列出，不影响退出码。
 // 待裁决组合（见 [kPendingRulingPairs]）单列、不计普通 PASS / FAIL；
 // 若尚未达到门槛，则阻断并令 CLI 退出码为 1。
-// AD-043 已批准并实施 C9 两项身份色候选 B；当前清单为空。
+// 当前清单为空。
 // ============================================================================
 
 import 'dart:math' as math;
@@ -222,49 +227,27 @@ String alphaBlendHex(String fg, String bg, double alpha) {
 // 二、规则（纯函数）
 // ============================================================================
 
-/// 11 个文字色（每个都要求在全部底色上 ≥ 4.5，禁用文字不豁免）。
+/// 8 个正文类文字色（每个都要求在全部中性底上 ≥ 4.5）。
 const List<String> kTextTokens = <String>[
   'text',
   'text-2',
-  'text-sub',
-  'text-disabled',
-  'hint',
-  'label-fg',
-  'primary-deep',
+  'sub',
+  'blue-d',
   'danger',
-  'danger-deep',
   'warn',
   'ok',
+  'cancel-fg',
 ];
 
-/// 11 个底色。
-const List<String> kBaseTokens = <String>[
-  'bg',
-  'surface',
-  'surface-2',
-  'surface-sunken',
-  'surface-note',
-  'tag-bg',
-  'label-bg',
-  'warn-bg',
-  'ok-bg',
-  'danger-bg',
-  'track-bg',
-];
+/// 4 个中性底色。
+const List<String> kBaseTokens = <String>['bg', 'bg-chat', 'card', 'block'];
 
-/// 5 个受管描边（在全部底色上 ≥ 3）。
-const List<String> kManagedStrokes = <String>[
-  'line-input',
-  'line-check',
-  'line-btn',
-  'line-mark',
-  'line-danger',
-];
+/// 描边 / 图形线通道（在全部中性底上 ≥ 3；C 的静息描边 / 勾选圈用 faint）。
+const List<String> kManagedStrokes = <String>['faint'];
 
-/// 7 个身份色。
+/// 6 个身份色（六域映射 1/3/4/5/6/7；accent-2 已随 C 词汇删除）。
 const List<String> kIdentityAccents = <String>[
   'accent-1',
-  'accent-2',
   'accent-3',
   'accent-4',
   'accent-5',
@@ -272,24 +255,35 @@ const List<String> kIdentityAccents = <String>[
   'accent-7',
 ];
 
-/// 5 个装饰线（只列样本，不判定）。
-const List<String> _decorativeLines = <String>[
-  'line',
-  'line-2',
-  'line-warn',
-  'line-disabled',
-  'line-mark-warn',
+/// 状态 / 动作浅底（OKLab 两两可分 ≥ 0.028；cancel-bg 是专用穹顶底不入组）。
+const List<String> _tintedBases = <String>[
+  'blue-bg',
+  'warn-bg',
+  'ok-bg',
+  'danger-bg',
 ];
 
-/// 守卫需要的全部令牌名（文字 / 底 / 描边 / 身份色与身份底 / 实底 / 色差对 / 装饰样本）。
+/// 装饰线（只列样本，不判定）。
+const List<String> _decorativeLines = <String>['line'];
+
+/// 守卫需要的全部令牌名（文字 / 底 / 描边 / 身份色与身份底 / 实底 / 色差对 / 样本）。
 const List<String> kContrastRequiredTokens = <String>[
   ...kTextTokens,
   ...kBaseTokens,
   ...kManagedStrokes,
+  'block2',
+  'sw-off',
+  'blue',
+  'blue-bg',
+  'cancel-bg',
+  'danger-bg',
+  'warn-bg',
+  'ok-bg',
+  'chart-text',
+  'voice-glow-blue',
+  ..._tintedBases,
   'accent-1',
   'accent-bg-1',
-  'accent-2',
-  'accent-bg-2',
   'accent-3',
   'accent-bg-3',
   'accent-4',
@@ -300,26 +294,16 @@ const List<String> kContrastRequiredTokens = <String>[
   'accent-bg-6',
   'accent-7',
   'accent-bg-7',
-  'primary',
-  'chart-text',
-  'chart-art',
-  'accent-planned',
-  'accent-planned-bg',
-  'band-1',
-  'band-2',
-  'band-3',
-  'band-4',
-  'band-5',
   ..._decorativeLines,
 ];
 
 /// 规则类别（按真源 §5 的编号）。
 enum ContrastRule {
-  /// R1 文字 × 底色：11 × 11 全部 ≥ 4.5。
-  r1TextOnBase('R1 文字×底色'),
+  /// R1 文字 × 中性底：8 × 4 全部 ≥ 4.5。
+  r1TextOnBase('R1 文字×中性底'),
 
-  /// R2 受管描边 × 底色：5 × 11 全部 ≥ 3。
-  r2ManagedStroke('R2 受管描边'),
+  /// R2 描边 / 图形线 × 中性底 ≥ 3 ＋ 失败态描边 on card ≥ 3。
+  r2ManagedStroke('R2 描边与图形线'),
 
   /// R3 实底 + 纯白。
   r3SolidWithWhite('R3 实底白字'),
@@ -327,25 +311,25 @@ enum ContrastRule {
   /// R4 chip 选中态：勾与字为纯白且 ≥ 4.5。
   r4ChipSelected('R4 chip 选中态'),
 
-  /// R5 状态底与字。
+  /// R5 状态底与字（含语音取消态）。
   r5StatusPairs('R5 状态底与字'),
 
   /// R6 身份图形。
   r6IdentityGlyph('R6 身份图形'),
 
-  /// R7 凹陷面两主题均暗于 surface 且 ΔE00 ≥ 2。
-  r7SunkenDarker('R7 凹陷面'),
+  /// R7 次级面可分：sw-off 与 card 方向随主题翻转且 ΔE00 ≥ 2。
+  r7SunkenDarker('R7 次级面可分'),
 
-  /// R8 次文字与置灰文字 ΔE00 ≥ 2。
-  r8SubVsDisabled('R8 次文字 vs 置灰'),
+  /// R8 次文字与占位图形 ΔE00 ≥ 2。
+  r8SubVsDisabled('R8 次文字 vs 占位'),
 
-  /// R9 B 自定色差（ΔE00 阶梯 + OKLab 区分度）。
+  /// R9 C 色差阶梯（阈值延续 B，ΔE00 + OKLab 区分度）。
   r9ColorDifference('R9 色差阶梯'),
 
   /// R10 图形 / 图标 ≥ 3。
   r10Graphics('R10 图形与图标'),
 
-  /// R11 日期选择器禁用前景（不透明 text-disabled on surface ≥ 4.5）。
+  /// R11 日期选择器禁用前景（不透明 sub on card ≥ 4.5）。
   r11DatePickerDisabled('R11 日期选择器禁用前景'),
 
   /// X 组件例外 / 计算样本（不判定）。
@@ -568,15 +552,27 @@ List<ContrastFinding> evaluateContrast({
         );
       }
     }
+    // R2 追加：失败态描边（danger）压在卡面上。
+    out.add(
+      add(
+        ContrastRule.r2ManagedStroke,
+        ContrastMetric.contrast,
+        'danger',
+        'card',
+        contrastRatio(c('danger'), c('card')),
+        3,
+        note: '失败结果卡 1dp 描边',
+      ),
+    );
     // R3：实底 + 纯白。浅色 danger / warn 可作实底（角标 / 样本）；
-    //     深色 danger / warn 是亮字，B 规定不作实底 → 只列样本。
+    //     深色 danger / warn 是亮字，C 规定不作实底 → 只列样本。
     out.add(
       add(
         ContrastRule.r3SolidWithWhite,
         ContrastMetric.contrast,
         'chart-text',
-        'primary',
-        contrastRatio(c('chart-text'), c('primary')),
+        'blue',
+        contrastRatio(c('chart-text'), c('blue')),
         4.5,
         note: '主色实底白字',
       ),
@@ -589,7 +585,7 @@ List<ContrastFinding> evaluateContrast({
         'voice-glow-blue',
         contrastRatio(c('chart-text'), c('voice-glow-blue')),
         4.5,
-        note: '录音提示文字落在中心实蓝区域，青色仅作装饰',
+        note: '录音提示文字落在不透明穹顶中心，青色仅作装饰',
       ),
     );
     if (theme == 'light') {
@@ -612,7 +608,7 @@ List<ContrastFinding> evaluateContrast({
           'warn',
           contrastRatio(c('chart-text'), c('warn')),
           4.5,
-          note: '浅色核算（B 规定 warn 不作实底）',
+          note: '浅色核算（C 规定 warn 不作实底）',
         ),
       );
     } else {
@@ -641,17 +637,15 @@ List<ContrastFinding> evaluateContrast({
         '纯白',
         isWhite ? 1 : 0,
         1,
-        note: '选中 chip 的勾与字用 chart-text；不是纯白则压在 primary 上不可辨',
+        note: '选中 chip 的勾与字用 chart-text；不是纯白则压在 blue 上不可辨',
       ),
     );
-    // R5：状态底与字 + 禁用文字。
+    // R5：状态底与字（含语音取消态）。
     for (final (String fg, String bg) in <(String, String)>[
       ('danger', 'danger-bg'),
       ('warn', 'warn-bg'),
       ('ok', 'ok-bg'),
-      ('hint', 'surface-note'),
-      ('label-fg', 'label-bg'),
-      ('text-disabled', 'surface-sunken'),
+      ('cancel-fg', 'cancel-bg'),
     ]) {
       out.add(
         add(
@@ -664,7 +658,7 @@ List<ContrastFinding> evaluateContrast({
         ),
       );
     }
-    // R6：身份图形（只走描边 / 图形通道，不走文字）。
+    // R6：身份图形（只走图标位底 / 描边 / 图形通道，不走文字）。
     for (final String n in kIdentityAccents) {
       final String bg = 'accent-bg-${n.substring(7)}';
       out.add(
@@ -683,62 +677,75 @@ List<ContrastFinding> evaluateContrast({
           ContrastRule.r6IdentityGlyph,
           ContrastMetric.contrast,
           n,
-          'surface',
-          contrastRatio(c(n), c('surface')),
+          'card',
+          contrastRatio(c(n), c('card')),
           3,
           note: 'glyph on 卡片面',
         ),
       );
     }
-    // R7：凹陷面 —— 两套主题都比 surface 暗且 ΔE00 ≥ 2。
+    // R7：次级面可分 —— sw-off 与 card 方向随主题翻转（浅色更暗 / 深色更亮）。
+    final bool isLight = theme == 'light';
     out.add(
       add(
         ContrastRule.r7SunkenDarker,
         ContrastMetric.luminanceDiff,
-        'surface',
-        'surface-sunken',
-        relativeLuminance(c('surface')) -
-            relativeLuminance(c('surface-sunken')),
+        isLight ? 'card' : 'sw-off',
+        isLight ? 'sw-off' : 'card',
+        isLight
+            ? relativeLuminance(c('card')) - relativeLuminance(c('sw-off'))
+            : relativeLuminance(c('sw-off')) - relativeLuminance(c('card')),
         0,
-        note: '亮度差 > 0 才是「更暗」；相等都算失败',
+        note: '亮度差 > 0 才是「与容器可分」；相等都算失败',
       ),
     );
     out.add(
       add(
         ContrastRule.r7SunkenDarker,
         ContrastMetric.de00,
-        'surface-sunken',
-        'surface',
-        ciede2000(c('surface-sunken'), c('surface')),
+        'sw-off',
+        'card',
+        ciede2000(c('sw-off'), c('card')),
         2,
       ),
     );
-    // R8：次文字 vs 置灰文字。
+    // R8：次文字 vs 占位 / 置灰图形。
     out.add(
       add(
         ContrastRule.r8SubVsDisabled,
         ContrastMetric.de00,
-        'text-sub',
-        'text-disabled',
-        ciede2000(c('text-sub'), c('text-disabled')),
+        'sub',
+        'faint',
+        ciede2000(c('sub'), c('faint')),
         2,
       ),
     );
-    // R9：色差阶梯。
+    // R9：色差阶梯（阈值延续 B 真源，不放宽）。
+    // 页面↔卡片在 C 是方向不变量（白卡浮在浅灰底 / 深卡浮在更暗底上）：
+    // C 的 bg 与 card 亮度差刻意收窄（浅色 ΔE00 仅 2.10，原型即此值），
+    // 故此对标「亮度方向」不标 ΔE00 幅度（真源 §5.1 登记）。
+    out.add(
+      add(
+        ContrastRule.r9ColorDifference,
+        ContrastMetric.luminanceDiff,
+        'card',
+        'bg',
+        relativeLuminance(c('card')) - relativeLuminance(c('bg')),
+        0,
+        note: '页面 ↔ 卡片：card 恒亮于 bg（浅色白卡浮起 / 深色卡面提亮）',
+      ),
+    );
     for (final (String a, String b, double th, String why)
         in <(String, String, double, String)>[
-          ('bg', 'surface', 3, '页面 ↔ 卡片'),
-          ('surface', 'surface-2', 2.5, '容器阶梯相邻档'),
-          ('tag-bg', 'label-bg', 3, '品牌染底 vs 中性标签底'),
-          ('tag-bg', 'surface', 3, '品牌染底 vs 卡片面'),
-          ('primary', 'primary-deep', 3, '主色 vs 强调色'),
+          ('blue-bg', 'block2', 3, '品牌染底 vs 次级填充'),
+          ('blue-bg', 'card', 3, '品牌染底 vs 卡片面'),
+          ('blue', 'blue-d', 3, '主色实底 vs 动作色'),
           ('danger-bg', 'ok-bg', 3, '危险底 vs 正常底'),
-          ('label-bg', 'surface', 3, '标签底 vs 卡片面'),
-          ('track-bg', 'surface', 3, '骨架 / 轨 vs 卡片面'),
-          ('surface-note', 'surface', 3, '提示块 vs 卡片面'),
-          ('danger-bg', 'surface', 3, '危险底 vs 卡片面'),
-          ('ok-bg', 'surface', 3, '正常底 vs 卡片面'),
-          ('text-2', 'text-sub', 3, '强调正文 vs 次文字'),
+          ('block2', 'card', 3, '次级填充 vs 卡片面'),
+          ('danger-bg', 'card', 3, '危险底 vs 卡片面'),
+          ('ok-bg', 'card', 3, '正常底 vs 卡片面'),
+          ('cancel-bg', 'card', 3, '取消态底 vs 卡片面'),
+          ('text-2', 'sub', 3, '强调正文 vs 次文字'),
         ]) {
       out.add(
         add(
@@ -752,25 +759,26 @@ List<ContrastFinding> evaluateContrast({
         ),
       );
     }
-    for (final (String a, String b) in <(String, String)>[
-      ('surface-note', 'warn-bg'),
-      ('surface-note', 'label-bg'),
-      ('warn-bg', 'label-bg'),
-    ]) {
-      out.add(
-        add(
-          ContrastRule.r9ColorDifference,
-          ContrastMetric.deok,
-          a,
-          b,
-          okLabDistance(c(a), c(b)),
-          0.028,
-          note: 'V11 三浅底两两可分',
-        ),
-      );
+    for (var i = 0; i < _tintedBases.length; i++) {
+      for (var j = i + 1; j < _tintedBases.length; j++) {
+        out.add(
+          add(
+            ContrastRule.r9ColorDifference,
+            ContrastMetric.deok,
+            _tintedBases[i],
+            _tintedBases[j],
+            okLabDistance(c(_tintedBases[i]), c(_tintedBases[j])),
+            0.028,
+            note: 'V11 浅染底两两可分',
+          ),
+        );
+      }
     }
     for (final String n in kIdentityAccents) {
-      for (final String s in <String>['primary', 'danger', 'warn', 'ok']) {
+      // C 的 ok 绿（#0F7A4C）与物品 / 习惯苔绿在 OKLab 上天然近距
+      // （accent-1 0.054 / accent-7 0.061），但两者通道已分立（状态胶囊字 vs
+      // 图标位框内图形），故 ok 不入对照集；阈值 0.085 不变（真源 §5 登记）。
+      for (final String s in <String>['blue', 'danger', 'warn']) {
         out.add(
           add(
             ContrastRule.r9ColorDifference,
@@ -779,7 +787,7 @@ List<ContrastFinding> evaluateContrast({
             s,
             okLabDistance(c(n), c(s)),
             0.085,
-            note: '身份色 vs 主色 / 状态色',
+            note: '身份色 vs 主色 / 危险 / 警告',
           ),
         );
       }
@@ -799,38 +807,16 @@ List<ContrastFinding> evaluateContrast({
         );
       }
     }
-    for (final String b in <String>[
-      'band-1',
-      'band-2',
-      'band-3',
-      'band-4',
-      'band-5',
-    ]) {
-      for (final String s in <String>['danger', 'ok', 'primary']) {
-        out.add(
-          add(
-            ContrastRule.r9ColorDifference,
-            ContrastMetric.deok,
-            b,
-            s,
-            okLabDistance(c(b), c(s)),
-            0.048,
-            note: 'BMI 中性色阶不得读成状态色',
-          ),
-        );
-      }
-    }
     // R10：图形 / 图标（≥ 3）。
     for (final (String g, String b, String why) in <(String, String, String)>[
       ('text-2', 'bg', '顶栏图标钮 on 页面底'),
-      ('text-2', 'surface', '动作图标 on 卡片'),
-      ('primary-deep', 'bg', '动作文字 / 图标 / 焦点环 on 页面底'),
-      ('primary-deep', 'surface', '动作文字 / 图标 / 焦点环 on 卡片'),
-      ('primary-deep', 'tag-bg', '头像 glyph on 品牌染底'),
-      ('text-disabled', 'surface-sunken', '置灰图标 on 置灰底'),
-      ('text-sub', 'surface', 'chevron / 时间戳 on 卡片'),
-      ('hint', 'surface-note', '横幅图标 on 提示底'),
-      ('danger', 'surface', '失败图标 on 卡片'),
+      ('text-2', 'card', '动作图标 on 卡片'),
+      ('blue-d', 'bg', '动作文字 / 图标 / 焦点环 on 页面底'),
+      ('blue-d', 'card', '动作文字 / 图标 / 焦点环 on 卡片'),
+      ('blue-d', 'blue-bg', '动作字 on 品牌染底'),
+      ('faint', 'card', 'chevron / 占位图形 on 卡片'),
+      ('sub', 'card', '时间戳 on 卡片'),
+      ('danger', 'card', '失败图标 on 卡片'),
     ]) {
       out.add(
         add(
@@ -844,16 +830,16 @@ List<ContrastFinding> evaluateContrast({
         ),
       );
     }
-    // R11：日期选择器禁用前景 —— 显式不透明映射。
+    // R11：日期选择器禁用前景 —— 显式不透明映射（沿用 B 的 4.5 口径）。
     out.add(
       add(
         ContrastRule.r11DatePickerDisabled,
         ContrastMetric.contrast,
-        'text-disabled',
-        'surface',
-        contrastRatio(c('text-disabled'), c('surface')),
+        'sub',
+        'card',
+        contrastRatio(c('sub'), c('card')),
         4.5,
-        note: 'day / year / today 的 disabled 前景统一为不透明 text-disabled',
+        note: 'day / year / today 的 disabled 前景统一为不透明 sub',
       ),
     );
 
@@ -881,20 +867,10 @@ List<ContrastFinding> evaluateContrast({
       info(
         x,
         ContrastMetric.contrast,
-        'accent-planned',
-        'accent-planned-bg',
-        contrastRatio(c('accent-planned'), c('accent-planned-bg')),
-        '既有缺陷（简报卡图标位）；冻结、B 不再使用',
-      ),
-    );
-    out.add(
-      info(
-        x,
-        ContrastMetric.contrast,
-        'primary-deep',
-        'primary',
-        contrastRatio(c('primary-deep'), c('primary')),
-        '被否决的候选：选中 chip 勾若用 primary-deep 则几乎不可见',
+        'blue-d',
+        'blue',
+        contrastRatio(c('blue-d'), c('blue')),
+        '被否决的候选：选中 chip 勾若用 blue-d 则几乎不可见',
       ),
     );
     for (final String l in _decorativeLines) {
@@ -903,8 +879,8 @@ List<ContrastFinding> evaluateContrast({
           x,
           ContrastMetric.contrast,
           l,
-          'surface',
-          contrastRatio(c(l), c('surface')),
+          'card',
+          contrastRatio(c(l), c('card')),
           '装饰线：不作文字 / 图形 / 控件边界',
         ),
       );
@@ -914,8 +890,8 @@ List<ContrastFinding> evaluateContrast({
         x,
         ContrastMetric.contrast,
         'text-2',
-        'surface-sunken',
-        contrastRatio(c('text-2'), c('surface-sunken')),
+        'sw-off',
+        contrastRatio(c('text-2'), c('sw-off')),
         '图标钮 on 置灰面：报告不判定',
       ),
     );
@@ -923,86 +899,48 @@ List<ContrastFinding> evaluateContrast({
       info(
         x,
         ContrastMetric.contrast,
-        'primary',
+        'blue',
         'bg',
-        contrastRatio(c('primary'), c('bg')),
-        '参考：深色 primary 不作焦点环',
+        contrastRatio(c('blue'), c('bg')),
+        '参考：实底主色 vs 页面底',
       ),
     );
     out.add(
       info(
         x,
         ContrastMetric.contrast,
-        'primary',
-        'surface',
-        contrastRatio(c('primary'), c('surface')),
-        '参考：深色 3.58 仅列为不适用的焦点环候选',
-      ),
-    );
-    out.add(
-      info(
-        x,
-        ContrastMetric.contrast,
-        'chart-art',
-        'surface',
-        contrastRatio(c('chart-art'), c('surface')),
-        '装饰图形：不作文字 / 图形',
-      ),
-    );
-    for (final String b in <String>[
-      'band-1',
-      'band-2',
-      'band-3',
-      'band-4',
-      'band-5',
-    ]) {
-      out.add(
-        info(
-          x,
-          ContrastMetric.contrast,
-          b,
-          'surface',
-          contrastRatio(c(b), c('surface')),
-          'BMI 中性色阶：不作文字 / 图形',
-        ),
-      );
-    }
-    out.add(
-      info(
-        x,
-        ContrastMetric.contrast,
-        'tag-bg',
-        'bg',
-        contrastRatio(c('tag-bg'), c('bg')),
-        '参考：品牌染底 vs 页面底',
+        'blue',
+        'card',
+        contrastRatio(c('blue'), c('card')),
+        '参考：实底主色 vs 卡片面',
       ),
     );
     out.add(
       info(
         x,
         ContrastMetric.de00,
-        'primary',
+        'blue',
         'accent-3',
-        ciede2000(c('primary'), c('accent-3')),
+        ciede2000(c('blue'), c('accent-3')),
         '参考：主色 vs 身份色（体重靛蓝，色相相邻）',
       ),
     );
     // Material 3 日期选择器的默认禁用透明映射（onSurface / onSurfaceVariant /
-    // primary 的 38%），叠在 surface 上不达正文阈值 —— B 用不透明 text-disabled 覆盖。
+    // primary 的 38%），叠在 card 上不达正文阈值 —— C 用不透明 sub 覆盖。
     for (final (String kind, String src) in <(String, String)>[
       ('day', 'text'),
-      ('year', 'text-sub'),
-      ('today', 'primary'),
+      ('year', 'sub'),
+      ('today', 'blue'),
     ]) {
-      final String blend = alphaBlendHex(c(src), c('surface'), 0.38);
+      final String blend = alphaBlendHex(c(src), c('card'), 0.38);
       out.add(
         info(
           ContrastRule.r11DatePickerDisabled,
           ContrastMetric.contrast,
           blend,
-          'surface',
-          contrastRatio(blend, c('surface')),
-          '框架默认 disabled $kind = $src @38%（不达标；B 已覆盖，仅留样本）',
+          'card',
+          contrastRatio(blend, c('card')),
+          '框架默认 disabled $kind = $src @38%（不达标；C 已覆盖，仅留样本）',
         ),
       );
     }

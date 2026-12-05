@@ -80,27 +80,29 @@ void main() {
         final theme = buildTheme(tokens);
         final scheme = theme.colorScheme;
         expect(theme.scaffoldBackgroundColor, tokens.color('bg'));
-        expect(scheme.surface, tokens.color('surface'));
+        expect(scheme.surface, tokens.color('card'));
         expect(scheme.onSurface, tokens.color('text'));
-        expect(scheme.onSurfaceVariant, tokens.color('text-sub'));
-        expect(scheme.surfaceContainerHigh, tokens.color('surface'));
-        expect(scheme.surfaceContainerLow, tokens.color('surface-2'));
-        expect(scheme.secondaryContainer, tokens.color('label-bg'));
-        expect(scheme.onSecondaryContainer, tokens.color('label-fg'));
-        expect(scheme.tertiaryContainer, tokens.color('tag-bg'));
-        expect(scheme.onTertiaryContainer, tokens.color('primary-deep'));
+        expect(scheme.onSurfaceVariant, tokens.color('sub'));
+        expect(scheme.surfaceContainerHigh, tokens.color('card'));
+        expect(scheme.surfaceContainerLow, tokens.color('block'));
+        expect(scheme.secondaryContainer, tokens.color('block2'));
+        expect(scheme.onSecondaryContainer, tokens.color('text-2'));
+        expect(scheme.tertiaryContainer, tokens.color('blue-bg'));
+        expect(scheme.onTertiaryContainer, tokens.color('blue-d'));
         expect(scheme.inverseSurface, tokens.color('text'));
         expect(scheme.onInverseSurface, tokens.color('bg'));
-        expect(scheme.inversePrimary, tokens.color('primary-deep'));
-        expect(scheme.surfaceDim, tokens.color('surface-sunken'));
+        expect(scheme.inversePrimary, tokens.color('blue-d'));
+        expect(scheme.surfaceDim, tokens.color('sw-off'));
         expect(scheme.error, tokens.color('danger'));
         expect(scheme.errorContainer, tokens.color('danger-bg'));
-        expect(scheme.onErrorContainer, tokens.color('danger-deep'));
+        expect(scheme.onErrorContainer, tokens.color('danger'));
         expect(scheme.outlineVariant, tokens.color('line'));
         expect(theme.appBarTheme.backgroundColor, tokens.color('bg'));
         expect(theme.appBarTheme.foregroundColor, tokens.color('text-2'));
         expect(theme.appBarTheme.elevation, 0);
         expect(theme.appBarTheme.scrolledUnderElevation, 0);
+        // C6 / AD-046：页面标题全局居中（真源 §8 appBarTheme）。
+        expect(theme.appBarTheme.centerTitle, isTrue);
         expect(theme.cardTheme.elevation, 0);
         expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
         final shape = theme.cardTheme.shape! as RoundedRectangleBorder;
@@ -116,23 +118,29 @@ void main() {
           BorderRadius.all(tokens.radius('r-lg')),
         );
         expect(dialogShape.side, BorderSide.none);
-        expect(theme.dialogTheme.barrierColor, tokens.mask('mask-strong'));
+        expect(theme.dialogTheme.barrierColor, tokens.mask('mask'));
         expect(theme.bottomSheetTheme.elevation, 0);
         expect(theme.bottomSheetTheme.modalElevation, 0);
       });
 
-      test('${tokens.id}：主题仅品牌字使用衬线字体栈', () {
+      test('${tokens.id}：全应用无衬线（AD-046：h2 与 serifStack 已删除）', () {
         final theme = buildTheme(tokens);
-        expect(theme.textTheme.displayLarge!.fontFamily, isNot('serif'));
+        // 衬线已整体移除：fontFamily 不再被置位，回退恒为无衬线栈。
+        expect(theme.textTheme.displayLarge!.fontFamily, isNull);
         expect(
           theme.textTheme.displayLarge!.fontFamilyFallback,
           AppFontScale.sansStack,
         );
-        expect(theme.textTheme.titleLarge!.fontFamily, isNot('serif'));
-        expect(theme.textTheme.titleMedium!.fontFamily, isNot('serif'));
+        expect(theme.textTheme.titleLarge!.fontFamily, isNull);
+        expect(theme.textTheme.titleMedium!.fontFamily, isNull);
         expect(
           theme.textTheme.titleMedium!.fontFamilyFallback,
           AppFontScale.sansStack,
+        );
+        expect(
+          theme.appBarTheme.titleTextStyle!.fontSize,
+          AppFontScale.h1.size,
+          reason: 'AppBar 标题 = h1（C：18/600 居中）',
         );
       });
 
@@ -159,14 +167,14 @@ void main() {
           }
           expect(
             style.foregroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
-            tokens.color('text-disabled'),
+            tokens.color('faint'),
           );
           expect(style.tapTargetSize, MaterialTapTargetSize.padded);
         }
         for (final style in styles.take(2)) {
           expect(
             style.backgroundColor!.resolve(<WidgetState>{}),
-            tokens.color('primary'),
+            tokens.color('blue'),
           );
           expect(
             style.foregroundColor!.resolve(<WidgetState>{}),
@@ -174,14 +182,14 @@ void main() {
           );
           expect(
             style.backgroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
-            tokens.color('surface-sunken'),
+            tokens.color('sw-off'),
           );
         }
         expect(
           theme.iconButtonTheme.style!.foregroundColor!.resolve(<WidgetState>{
             WidgetState.disabled,
           }),
-          tokens.color('text-disabled'),
+          tokens.color('faint'),
         );
       });
 
@@ -191,13 +199,13 @@ void main() {
         expect(input.fillColor, isA<WidgetStateColor>());
         expect(
           (input.fillColor! as WidgetStateColor).resolve(<WidgetState>{}),
-          tokens.color('surface'),
+          tokens.color('card'),
         );
         expect(
           (input.fillColor! as WidgetStateColor).resolve(<WidgetState>{
             WidgetState.disabled,
           }),
-          tokens.color('surface-sunken'),
+          tokens.color('sw-off'),
         );
         final hintStyle = input.hintStyle! as WidgetStateTextStyle;
         expect(
@@ -205,19 +213,19 @@ void main() {
             hintStyle,
             <WidgetState>{},
           ).color,
-          tokens.color('text-sub'),
+          tokens.color('sub'),
         );
         expect(
           WidgetStateProperty.resolveAs<TextStyle>(hintStyle, <WidgetState>{
             WidgetState.disabled,
           }).color,
-          tokens.color('text-disabled'),
+          tokens.color('faint'),
         );
         final borders = <InputBorder?, String>{
-          input.enabledBorder: 'line-input',
-          input.focusedBorder: 'primary-deep',
-          input.disabledBorder: 'line-disabled',
-          input.errorBorder: 'line-danger',
+          input.enabledBorder: 'faint',
+          input.focusedBorder: 'blue-d',
+          input.disabledBorder: 'faint',
+          input.errorBorder: 'danger',
           input.focusedErrorBorder: 'danger',
         };
         for (final entry in borders.entries) {
@@ -227,11 +235,11 @@ void main() {
         }
         expect(input.focusedBorder!.borderSide.width, 2);
         expect(input.focusedErrorBorder!.borderSide.width, 2);
-        expect(input.errorStyle!.color, tokens.color('danger-deep'));
+        expect(input.errorStyle!.color, tokens.color('danger'));
         for (final state in <WidgetState, String>{
-          WidgetState.disabled: 'text-disabled',
+          WidgetState.disabled: 'faint',
           WidgetState.error: 'danger',
-          WidgetState.focused: 'primary-deep',
+          WidgetState.focused: 'blue-d',
         }.entries) {
           final style = WidgetStateProperty.resolveAs<TextStyle>(
             input.floatingLabelStyle!,
@@ -245,12 +253,12 @@ void main() {
         final chip = buildTheme(tokens).chipTheme;
         expect(chip.elevation, 0);
         expect(chip.pressElevation, 0);
-        expect(chip.selectedColor, tokens.color('primary'));
-        expect(chip.disabledColor, tokens.color('surface-sunken'));
+        expect(chip.selectedColor, tokens.color('blue'));
+        expect(chip.disabledColor, tokens.color('sw-off'));
         expect(chip.checkmarkColor, tokens.color('chart-text'));
         for (final entry in <WidgetState, String>{
           WidgetState.selected: 'chart-text',
-          WidgetState.disabled: 'text-disabled',
+          WidgetState.disabled: 'faint',
           WidgetState.dragged: 'text-2',
         }.entries) {
           final label = WidgetStateProperty.resolveAs<TextStyle>(
@@ -268,12 +276,12 @@ void main() {
           chip.side,
           <WidgetState>{},
         );
-        expect(restingSide!.color, tokens.color('line-input'));
+        expect(restingSide!.color, tokens.color('faint'));
         final disabledSide = WidgetStateProperty.resolveAs<BorderSide?>(
           chip.side,
           <WidgetState>{WidgetState.disabled},
         );
-        expect(disabledSide!.color, tokens.color('line-disabled'));
+        expect(disabledSide!.color, tokens.color('faint'));
       });
     }
   });

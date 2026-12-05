@@ -103,16 +103,18 @@ void main() {
     expect(chartPainter().shouldRepaint(lightPainter), isTrue);
 
     // 与原始浅色 painter 比较，仅网格色变化，不靠折线 / 文字颜色触发。
+    // （方向 C：track-bg 已并入 block2；painter 经别名桥读 'track-bg'，
+    //   所以覆盖键要落在 C 名 block2 上。）
     final gridOnlyTokens = AppTokenSet('grid-only', <String, String>{
       ...AppTokens.light.values,
-      'track-bg': AppTokens.dark.raw('track-bg'),
+      'block2': AppTokens.dark.raw('block2'),
     });
     await tester.pumpWidget(buildChart(gridOnlyTokens));
     await tester.pumpAndSettle();
     expect(
       chartPainter().shouldRepaint(lightPainter),
       isTrue,
-      reason: '只改变 track-bg 也应重绘',
+      reason: '只改变网格底色（block2）也应重绘',
     );
   });
 
