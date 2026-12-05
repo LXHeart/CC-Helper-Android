@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../composer_rules.dart';
+import '../voice_hold_tracker.dart';
 
 /// Adds the delayed press-and-hold voice gesture without replacing text input.
 class VoiceHoldSurface extends StatefulWidget {
@@ -17,7 +17,10 @@ class VoiceHoldSurface extends StatefulWidget {
     required this.onRelease,
     required this.onCancel,
     this.onCancelArmedChanged,
+    this.onBlockedHold,
     this.enabled = true,
+    this.holdDelay = kVoiceHoldDelay,
+    this.canStartHold,
     this.semanticLabel = '按住说话',
     this.semanticHint = '长按开始录音，松开发送，上滑取消',
   });
@@ -40,8 +43,17 @@ class VoiceHoldSurface extends StatefulWidget {
   /// Called when upward movement toggles the cancel zone.
   final ValueChanged<bool>? onCancelArmedChanged;
 
+  /// Explains unavailable voice on an intentional hold without recording.
+  final VoidCallback? onBlockedHold;
+
   /// Whether voice capture is available.
   final bool enabled;
+
+  /// Delay before voice capture begins.
+  final Duration holdDelay;
+
+  /// Optional check that the hold is still intentional at timeout.
+  final bool Function()? canStartHold;
 
   /// Accessible description of the hold interaction.
   final String semanticLabel;
@@ -54,106 +66,85 @@ class VoiceHoldSurface extends StatefulWidget {
 }
 
 class _VoiceHoldSurfaceState extends State<VoiceHoldSurface> {
-  int? _pointer;
-  Offset _start = Offset.zero;
-  Timer? _timer;
-  bool _waiting = false;
-  bool _holding = false;
-  bool _cancelArmed = false;
+  late final VoiceHoldTracker _tracker = VoiceHoldTracker(
+    createTimer: (delay, callback) => Timer(delay, callback),
+    onTap: () => widget.onTap(),
+    onHold: () {
+      if (!widget.enabled) {
+        widget.onBlockedHold?.call();
+        return;
+      }
+      _holdStarted = true;
+      widget.onHold();
+    },
+    onRelease: () {
+      if (!_holdStarted) return;
+      _holdStarted = false;
+      widget.onRelease();
+    },
+    onCancel: () {
+      if (_holdStarted) widget.onCancel();
+      _holdStarted = false;
+    },
+    onCancelArmedChanged: (armed) => widget.onCancelArmedChanged?.call(armed),
+    canStartHold: () =>
+        (widget.enabled || widget.onBlockedHold != null) &&
+        (widget.canStartHold?.call() ?? true),
+  );
+  bool _holdStarted = false;
+  bool _globalRouteRegistered = false;
   bool _disposed = false;
 
   @override
   void dispose() {
     _disposed = true;
-    _clear();
+    _tracker.dispose();
+    _removeGlobalPointerRoute();
     super.dispose();
   }
 
+  void _removeGlobalPointerRoute() {
+    if (!_globalRouteRegistered) return;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
+    _globalRouteRegistered = false;
+  }
+
   void _onDown(PointerDownEvent event) {
-    if (event.buttons != kPrimaryButton || _pointer != null) return;
-    _pointer = event.pointer;
-    _start = event.position;
-    _waiting = true;
-    GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
-    if (!widget.enabled) return;
-    _timer = Timer(kVoiceHoldDelay, () {
-      if (!mounted || !_waiting || _pointer == null) return;
-      _timer = null;
-      _waiting = false;
-      _holding = true;
-      if (!widget.enabled) return;
-      widget.onHold();
-    });
+    if (event.buttons != kPrimaryButton) return;
+    _tracker.pointerDown(
+      pointer: event.pointer,
+      isPrimary: event.buttons == kPrimaryButton,
+      globalX: event.position.dx,
+      globalY: event.position.dy,
+      holdEnabled: widget.enabled || widget.onBlockedHold != null,
+      holdDelay: widget.holdDelay,
+    );
+    if (_tracker.tracksPointer(event.pointer)) {
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
+      _globalRouteRegistered = true;
+      if ((!widget.enabled && widget.onBlockedHold == null) ||
+          widget.canStartHold?.call() == false) {
+        _tracker.cancelPendingHold();
+      }
+    }
   }
 
   void _onGlobalPointer(PointerEvent event) {
-    if (event.pointer != _pointer) return;
+    if (_disposed || !_tracker.tracksPointer(event.pointer)) return;
     if (event is PointerMoveEvent) {
-      _onMove(event);
+      _tracker.pointerMove(
+        pointer: event.pointer,
+        globalX: event.position.dx,
+        globalY: event.position.dy,
+      );
     } else if (event is PointerUpEvent) {
-      _onUp();
+      _tracker.pointerUp(pointer: event.pointer);
+      _removeGlobalPointerRoute();
     } else if (event is PointerCancelEvent) {
-      _onCancelPointer();
+      _tracker.pointerCancel(pointer: event.pointer);
+      _holdStarted = false;
+      _removeGlobalPointerRoute();
     }
-  }
-
-  void _onMove(PointerMoveEvent event) {
-    if (_waiting) {
-      if (!widget.enabled) return;
-      final delta = event.position - _start;
-      if (math.sqrt(delta.dx * delta.dx + delta.dy * delta.dy) > kTouchSlop) {
-        _waiting = false;
-        _timer?.cancel();
-        _timer = null;
-      }
-      return;
-    }
-    if (!_holding) return;
-    final upwardDistance = _start.dy - event.position.dy;
-    if (!_cancelArmed && upwardDistance >= kVoiceCancelArmDistance) {
-      _cancelArmed = true;
-      widget.onCancelArmedChanged?.call(true);
-    } else if (_cancelArmed && upwardDistance < kVoiceCancelDisarmDistance) {
-      _cancelArmed = false;
-      widget.onCancelArmedChanged?.call(false);
-    }
-  }
-
-  void _onUp() {
-    final wasWaiting = _waiting;
-    final wasHolding = _holding;
-    final wasCancelled = _pointer != null && !_waiting && !_holding;
-    final cancelArmed = _cancelArmed;
-    _clear();
-    if (wasWaiting) {
-      widget.onTap();
-    } else if (wasHolding && cancelArmed) {
-      widget.onCancel();
-    } else if (wasHolding) {
-      widget.onRelease();
-    } else if (wasCancelled) {
-      widget.onCancel();
-    }
-  }
-
-  void _onCancelPointer() {
-    final wasHolding = _holding;
-    _clear();
-    if (wasHolding) widget.onCancel();
-  }
-
-  void _clear() {
-    _timer?.cancel();
-    _timer = null;
-    if (_pointer != null) {
-      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
-    }
-    _pointer = null;
-    _waiting = false;
-    _holding = false;
-    final wasArmed = _cancelArmed;
-    _cancelArmed = false;
-    if (wasArmed && !_disposed) widget.onCancelArmedChanged?.call(false);
   }
 
   @override

@@ -13,6 +13,9 @@
 import '../agent/cards.dart';
 import '../agent/domain_models.dart';
 import 'attachment.dart';
+import 'voice_submission.dart';
+
+export 'voice_submission.dart' show VoiceMessageStatus;
 
 /// 消息角色。
 enum ChatRole {
@@ -55,7 +58,10 @@ class ChatEntry {
     this.card,
     this.source = RecordSource.manual,
     this.notesDerived = false,
+    this.memoryDerived = false,
     this.attachment,
+    this.voiceDuration,
+    this.voiceStatus,
   });
 
   /// 条目 id。
@@ -93,12 +99,22 @@ class ChatEntry {
   ///   与历史回看完全不变。持久化面 = `ChatHistoryEntry.notesDerived`。
   final bool notesDerived;
 
+  /// A reply made with personal memory. It remains visible locally but is never
+  /// replayed to the model; each new request reads the current consented facts.
+  final bool memoryDerived;
+
   /// 附件元数据（类型 / 文件名 / 大小 / 缓存路径 / 尺寸 / 页数；**缺省为空**）。
   ///
   /// ⚠️ 只有**用户消息**可能带。这里**只存元数据**：附件正文与图片数据不进
   ///   界面状态、不进历史（契约：正文只在发送当轮现读现拼；回放历史不带图片）。
   ///   持久化面 = `ChatHistoryEntry.attachment`。
   final ChatAttachment? attachment;
+
+  /// Recording duration only; audio bytes are never part of chat/history.
+  final Duration? voiceDuration;
+
+  /// Transcript preparation, independent of subsequent agent execution.
+  final VoiceMessageStatus? voiceStatus;
 
   /// 复制一份并替换给定字段。
   ChatEntry copyWith({
@@ -109,7 +125,10 @@ class ChatEntry {
     CardPayload? card,
     RecordSource? source,
     bool? notesDerived,
+    bool? memoryDerived,
     ChatAttachment? attachment,
+    Duration? voiceDuration,
+    VoiceMessageStatus? voiceStatus,
   }) {
     return ChatEntry(
       id: id,
@@ -122,7 +141,10 @@ class ChatEntry {
       card: card ?? this.card,
       source: source ?? this.source,
       notesDerived: notesDerived ?? this.notesDerived,
+      memoryDerived: memoryDerived ?? this.memoryDerived,
       attachment: attachment ?? this.attachment,
+      voiceDuration: voiceDuration ?? this.voiceDuration,
+      voiceStatus: voiceStatus ?? this.voiceStatus,
     );
   }
 }

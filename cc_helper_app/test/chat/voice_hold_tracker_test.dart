@@ -35,7 +35,7 @@ class _TrackerHarness {
   int cancels = 0;
   final List<bool> armChanges = <bool>[];
 
-  VoiceHoldTracker create() {
+  VoiceHoldTracker create({bool Function()? canStartHold}) {
     return VoiceHoldTracker(
       createTimer: (delay, callback) {
         expect(delay, kVoiceHoldDelay);
@@ -48,6 +48,7 @@ class _TrackerHarness {
       onRelease: () => releases++,
       onCancel: () => cancels++,
       onCancelArmedChanged: armChanges.add,
+      canStartHold: canStartHold,
     );
   }
 
@@ -102,7 +103,7 @@ void main() {
 
       expect(harness.holds, 0);
       expect(harness.taps, 0);
-      expect(harness.cancels, 1);
+      expect(harness.cancels, 0);
     });
 
     test('向上 56dp 进入取消态，40dp 保持，低于 32dp 解除', () {
@@ -120,9 +121,14 @@ void main() {
       expect(harness.armChanges, <bool>[true, false]);
     });
 
-    test('PointerCancel 取消当前序列', () {
+    test('PointerCancel 取消当前 hold，但不把等待期当作录音取消', () {
       final harness = _TrackerHarness();
       final tracker = harness.create();
+      harness.down(tracker);
+      tracker.pointerCancel(pointer: 1);
+      expect(harness.cancels, 0);
+      expect(tracker.phase, VoiceHoldPhase.idle);
+
       harness.down(tracker);
       harness.hold();
       tracker.pointerCancel(pointer: 1);
@@ -141,6 +147,34 @@ void main() {
       expect(tracker.phase, VoiceHoldPhase.waiting);
       expect(harness.taps, 0);
       tracker.dispose();
+    });
+
+    test('选择在计时到期时仍活动就阻断 hold 和 tap', () {
+      var canHold = true;
+      final harness = _TrackerHarness();
+      final tracker = harness.create(canStartHold: () => canHold);
+      harness.down(tracker);
+      canHold = false;
+      harness.hold();
+      tracker.pointerUp(pointer: 1);
+
+      expect(harness.holds, 0);
+      expect(harness.taps, 0);
+      expect(harness.releases, 0);
+      expect(harness.cancels, 0);
+    });
+
+    test('按下时存在选择区就取消 hold 并仍可点按', () {
+      final harness = _TrackerHarness();
+      final tracker = harness.create();
+      harness.down(tracker);
+      tracker.cancelPendingHold();
+      harness.hold();
+      tracker.pointerUp(pointer: 1);
+
+      expect(harness.holds, 0);
+      expect(harness.taps, 1);
+      expect(harness.cancels, 0);
     });
 
     test('dispose 后取消定时器，手动触发也不再回调', () {

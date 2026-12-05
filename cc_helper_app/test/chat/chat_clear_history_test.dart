@@ -20,12 +20,24 @@
 //   C4 **取消 → 历史保留不变**（CHAT-AC-09）；
 //   C5 内存流同步重置（回到对话页：可见条目归零 · 空态引导 · 分页游标归零）；
 //   C5b 清空失败 → 设置页就地如实报错（不假报成功）· 历史原样保留；
+//   C5c 附件缓存清理失败 → 就地区分反馈（不假报「全部清空」）；
 //   C6 历史层 clear 能力 + 未决确认单登记同步清空（B05-6）；
-//   C7 清空对话不丢没发出去的草稿。
+//   C7 清空对话不丢没发出去的草稿（含清空在途期间继续输入的那一段）；
+//   C8 确认后立刻返回离开设置页 → 不抛 StateError · 对话内存流仍被重置。
+//
+// 【真实 IO 纪律】
+//   清附件缓存走 dart:io（`Directory.exists` / `delete`）——`testWidgets` 的
+//   FakeAsync 下真实 IO **不返回**：点确认后会走到附件清理的用例，必须经
+//   `_settleClearChatRealIo`（`runAsync` 让出真实事件循环 → `pump()` 刷续体，
+//   交替）落定，否则 `clearChatHistory` 的续体（内存流重置 / 草稿还原）在
+//   用例里根本不执行。
+//   缓存根一律用 `_createCacheRoot` 的 **createTemp 隔离目录**（绝不把
+//   `Directory.systemTemp` 本身当缓存根：清附件缓存会递归删 `<根>/attachments`）。
 // ============================================================================
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/execution_ledger.dart' show ExecutionScope;
@@ -33,8 +45,11 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/agent/tool_executor.dart' show ToolInvocation;
 import 'package:cc_helper_app/agent/tool_registry.dart' show ToolContext;
 import 'package:cc_helper_app/app.dart';
+import 'package:cc_helper_app/chat/attachment_cache.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart' show SettingsRow;
@@ -47,6 +62,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
+
+/// Look for actual chat history, excluding the same text in first-use examples.
+Finder _userMessage(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is MessageBubble &&
+      widget.entry.role == ChatRole.user &&
+      widget.entry.text == text,
+);
 
 /// 构造一个**内存后端**的存储会话。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -167,6 +190,72 @@ Future<void> _backToChat(WidgetTester tester) async {
   expect(find.byType(SettingsPage), findsNothing);
 }
 
+/// 点「清空对话历史」确认后，让**清附件缓存的真实 IO 走完**再落定。
+///
+/// ⚠️ `clearChatHistory → clearAttachmentArtifacts` 里有 dart:io 真实 IO
+///    （`Directory.exists`）。`testWidgets` 的 FakeAsync 下它的续体刷不出来
+///    → 成功提示「对话历史与附件缓存已清空。」从不出现。每轮：`runAsync`
+///    让出真实事件循环（IO 响应送达）→ `pump()` 刷出续体（可能发起下一次
+///    真实 IO）；最后 `pumpAndSettle()` 收掉确认框动画。
+Future<void> _settleClearChatRealIo(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// 建一个**隔离的**缓存根目录（供用例注入 `attachmentCacheDirectoryProvider`）。
+///
+/// ⚠️ **绝不把 `Directory.systemTemp` 本身当缓存根**：清附件缓存会递归删
+///    `<缓存根>/attachments`（`clearAttachmentArtifacts`）→ 那会删到本机共享的
+///    `$TMPDIR/attachments`。一律 `createTemp` 隔离目录，用完整目录回收。
+/// ⚠️ FakeAsync 下 `createTemp` 是真实 IO、不返回 → 必须走 `runAsync`。
+Future<Directory> _createCacheRoot(WidgetTester tester) async {
+  late Directory cacheRoot;
+  await tester.runAsync(() async {
+    cacheRoot = await Directory.systemTemp.createTemp('cch_clear_history_');
+  });
+  addTearDown(() => cacheRoot.delete(recursive: true));
+  return cacheRoot;
+}
+
+/// 在缓存根下预置一个**真实的**附件缓存文件（`<根>/attachments/<name>`）。
+///
+/// ⚠️ 空目录下「`attachments` 本就不存在」也算清理成功 → 不预置文件的话，
+///    「附件缓存已清空」的断言就是空过（删掉实现里的清理分支也不会红）。
+/// ⚠️ 建目录 / 写文件 / 回读都是真实 IO → 必须走 `runAsync`。
+Future<File> _seedAttachmentCache(
+  WidgetTester tester,
+  Directory cacheRoot,
+  String name,
+) async {
+  late File file;
+  var seeded = false;
+  await tester.runAsync(() async {
+    final attachments = Directory(
+      '${cacheRoot.path}${Platform.pathSeparator}attachments',
+    );
+    await attachments.create(recursive: true);
+    file = File('${attachments.path}${Platform.pathSeparator}$name');
+    await file.writeAsString('attachment-cache');
+    seeded = await file.exists();
+  });
+  expect(seeded, isTrue, reason: '前提：点确认前缓存文件已在盘上');
+  return file;
+}
+
+/// 真实 IO 的 `exists()`（走 `runAsync`；FakeAsync 下直接 `await` 不返回）。
+Future<bool> _cacheFileExists(WidgetTester tester, File file) async {
+  var exists = false;
+  await tester.runAsync(() async {
+    exists = await file.exists();
+  });
+  return exists;
+}
+
 void main() {
   setUp(() {
     setDB(null);
@@ -177,11 +266,15 @@ void main() {
     testWidgets('对话页不再有溢出菜单；设置页「数据」组里有「清空对话历史」行', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
@@ -237,10 +330,16 @@ void main() {
       addTearDown(tester.view.reset);
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [storageSessionProvider.overrideWithValue(session)],
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
+          ],
           child: const MaterialApp(home: SettingsPage()),
         ),
       );
@@ -278,11 +377,15 @@ void main() {
     testWidgets('点入口 → 弹强确认；写清「只清对话记录」与不受影响项', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
@@ -292,7 +395,7 @@ void main() {
       await _openClearChatConfirm(tester);
 
       expect(find.text('要清空对话历史吗？'), findsOneWidget);
-      expect(find.textContaining('这段对话的全部消息记录'), findsOneWidget);
+      expect(find.textContaining('这段对话的全部消息记录和附件缓存文件'), findsOneWidget);
       expect(
         find.textContaining('物品、记账、待办、体重记录、笔记、习惯与模型密钥'),
         findsOneWidget,
@@ -314,18 +417,27 @@ void main() {
     testWidgets('取消 → 历史保留不变（CHAT-AC-09）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'cancel.jpg',
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
       );
       await tester.pumpAndSettle();
       await _scrollHistoryToTop(tester);
-      expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '历史在场');
+      expect(_userMessage('记一笔午餐 35'), findsOneWidget, reason: '历史在场');
       // ⚠️ 取**当下**的条数做基线（批 6 的「今日简报」启动时也会写一条历史）。
       final before = _chatEntryCount(store);
 
@@ -335,40 +447,67 @@ void main() {
 
       expect(_chatEntryCount(store), before, reason: '**取消 = 历史保留不变**');
       expect(store.has('shelf-life-manager-v1'), isTrue, reason: '业务数据不动');
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isTrue,
+        reason: '取消 = 什么都不做：附件缓存文件也不动',
+      );
       // 取消 = 什么都不做：强确认已关，设置页不出任何成功 / 失败反馈。
       expect(find.text('要清空对话历史吗？'), findsNothing, reason: '强确认已关');
-      expect(find.text('对话历史已清空。'), findsNothing);
+      expect(find.text('对话历史与附件缓存已清空。'), findsNothing);
+      expect(find.text('对话历史已清空，但附件缓存未能全部删除。'), findsNothing);
       expect(find.textContaining('没清掉'), findsNothing);
       // 回到对话页：可见流也不变。
       await _backToChat(tester);
       await _scrollHistoryToTop(tester);
-      expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '可见流也不变');
+      expect(_userMessage('记一笔午餐 35'), findsOneWidget, reason: '可见流也不变');
     });
 
     testWidgets('确认 → 对话键清空 + 业务数据完全不受影响（CHAT-AC-08）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      // ⚠️ 预置**真实**缓存文件：空目录下「`attachments` 本就不存在」也算成功 →
+      //    不预置的话，删掉实现里的附件缓存清理分支全文件也不会红。
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'history.jpg',
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
       );
       await tester.pumpAndSettle();
       await _scrollHistoryToTop(tester);
-      expect(find.text('记一笔午餐 35'), findsOneWidget);
+      expect(_userMessage('记一笔午餐 35'), findsOneWidget);
 
       await _openClearChatConfirm(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
-      await tester.pumpAndSettle();
+      await _settleClearChatRealIo(tester);
 
       expect(
         store.has('shelf-life-manager-v1_chat'),
         isFalse,
         reason: '**只删对话那一个键**',
+      );
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '**附件缓存文件一并删除**（预置文件确实被清，不是空目录空过）',
+      );
+      expect(
+        find.text('对话历史与附件缓存已清空。'),
+        findsOneWidget,
+        reason: '成功提示同时明确附件缓存清理完成',
       );
       expect(
         store.has('shelf-life-manager-v1'),
@@ -384,11 +523,21 @@ void main() {
     testWidgets('确认 → 内存流同步重置（回到对话页：空态引导 · 分页游标归零）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      // ⚠️ 预置**真实**缓存文件（同 C3：空目录下「目录本就不存在」也算成功）。
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'stream.jpg',
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
@@ -397,17 +546,22 @@ void main() {
 
       await _openClearChatConfirm(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
-      await tester.pumpAndSettle();
+      await _settleClearChatRealIo(tester);
 
       expect(
-        find.text('对话历史已清空。'),
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '附件缓存文件一并删除（预置文件确实被清，不是空目录空过）',
+      );
+      expect(
+        find.text('对话历史与附件缓存已清空。'),
         findsOneWidget,
         reason: 'M8：清空发生在设置页 → 就地反馈如实说明已清空',
       );
       // M8：入口迁到设置页 → 回到对话页再看内存流。
       await _backToChat(tester);
 
-      expect(find.text('记一笔午餐 35'), findsNothing, reason: '可见流已清');
+      expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
       expect(
         find.text('你好，我是 CC Helper。'),
         findsOneWidget,
@@ -430,11 +584,20 @@ void main() {
     testWidgets('对话键删不掉 → 行下就地失败提示 + 历史原样保留', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'keep.jpg',
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
@@ -459,7 +622,12 @@ void main() {
         findsOneWidget,
         reason: '失败文案逐字',
       );
-      expect(find.text('对话历史已清空。'), findsNothing, reason: '不假报成功');
+      expect(find.text('对话历史与附件缓存已清空。'), findsNothing, reason: '不假报成功');
+      expect(
+        find.text('对话历史已清空，但附件缓存未能全部删除。'),
+        findsNothing,
+        reason: '保留原保存失败场景的既有断言口径',
+      );
       // 就地反馈贴在触发的那一行下方（D-B3-05 锚点 `data.clearChatHistory`）。
       expect(
         tester.getTopLeft(find.text('对话历史没清掉（保存失败）；历史原样保留。')).dy,
@@ -473,10 +641,71 @@ void main() {
         isTrue,
         reason: '没清成 → 历史**原样保留**',
       );
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isTrue,
+        reason: '没清成 → **什么都不改**：附件缓存文件原样保留',
+      );
       // 回到对话页：可见流也不变。
       await _backToChat(tester);
       await _scrollHistoryToTop(tester);
-      expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '可见流也不变');
+      expect(_userMessage('记一笔午餐 35'), findsOneWidget, reason: '可见流也不变');
+    });
+  });
+
+  group('C5c 附件缓存清理失败 → 如实区分反馈（不假报「全部清空」）', () {
+    testWidgets('对话键已清、附件缓存清理失败 → 就地提示「已清空，但附件缓存未能全部删除」', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      // ⚠️ **注入附件缓存清理失败**：`clearChatHistory` 只经
+      //    `attachmentCacheDirectoryProvider` 这一个口触达附件清理 → 让缓存目录
+      //    解析抛 `FileSystemException`。它与「删除时抛 FileSystemException」在
+      //    `clearAttachmentArtifacts` 里走同一条 `on Object → false` 分支，落到
+      //    同一个 `attachmentCleanupFailed`。（本路径不触达 dart:io，故不建缓存根。）
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => throw const FileSystemException('注入：附件缓存目录不可用'),
+            ),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _openClearChatConfirm(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
+      // 与成功路径同口径落定（本例在解析处即抛、不触达真实 IO；统一走 helper，
+      // 免得注入方式一改就挂死在 FakeAsync 上）。
+      await _settleClearChatRealIo(tester);
+
+      expect(
+        store.has('shelf-life-manager-v1_chat'),
+        isFalse,
+        reason: '历史键已删（不是「保存失败」那一支）',
+      );
+      expect(
+        find.text('对话历史已清空，但附件缓存未能全部删除。'),
+        findsOneWidget,
+        reason: '**附件缓存没清干净 → 如实区分反馈**（OV-2：不假报成功）',
+      );
+      expect(
+        find.text('对话历史与附件缓存已清空。'),
+        findsNothing,
+        reason: '附件缓存没清干净 → 不假报「全部清空」',
+      );
+      expect(
+        find.text('对话历史没清掉（保存失败）；历史原样保留。'),
+        findsNothing,
+        reason: '不是「保存失败」那一支',
+      );
+      // 这一支的历史键与内存状态都已清理 → 回到对话页：内存流照样重置。
+      await _backToChat(tester);
+      expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已重置');
+      expect(find.text('你好，我是 CC Helper。'), findsOneWidget, reason: '空态如实');
     });
   });
 
@@ -495,10 +724,19 @@ void main() {
     testWidgets('清空历史后，未决确认单登记同步清空（B05-6）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'confirm.jpg',
+      );
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           storageSessionProvider.overrideWithValue(session),
+          attachmentCacheDirectoryProvider.overrideWithValue(
+            () async => cacheRoot,
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -533,15 +771,28 @@ void main() {
       // 清空对话历史（强确认 → 执行）。
       await _openClearChatConfirm(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
-      await tester.pumpAndSettle();
+      // ⚠️ 清空要等附件缓存的**真实 IO**（FakeAsync 下不返回）→ 必须经 runAsync
+      //    落定；只 pumpAndSettle 的话续体（内存流重置）在本用例里根本不执行。
+      await _settleClearChatRealIo(tester);
 
       expect(
         container.read(confirmationRegistryProvider).pending,
         isEmpty,
         reason: '问句卡已随流消失 → 登记同步清（OV-6 范围行不可见即不可回达）',
       );
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '附件缓存文件已删——清空确实走完（不是卡在真实 IO 上的假通过）',
+      );
 
       // 兜底断言：此刻再说「确认」也不会执行（物品仍在）。
+      // ⚠️ 跑在**重建后**的控制器上：清空已真正完成、内存流已被重置。
+      expect(
+        container.read(chatControllerProvider).entries,
+        isEmpty,
+        reason: '前提：内存流已重置（下面的兜底断言跑在重建后的控制器上）',
+      );
       final notifier = container.read(chatControllerProvider.notifier);
       notifier.send('确认');
       await tester.pumpAndSettle();
@@ -577,11 +828,20 @@ void main() {
     testWidgets('输入框里有草稿时清空历史 → 回到对话页草稿还在', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'draft.jpg',
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
           ],
           child: const CcHelperApp(),
         ),
@@ -593,6 +853,11 @@ void main() {
       // ⚠️ 对话命令要占用输入框（有草稿时用不了）→ 这里直接按路由进设置页。
       _useTallViewport(tester);
       await tester.pump();
+      expect(
+        find.text('你好，我是 CC Helper。'),
+        findsNothing,
+        reason: '前提：清空前可见流里有历史（空态引导不在场）',
+      );
       unawaited(
         Navigator.of(tester.element(find.byType(ChatPage)))
             .pushNamed('/settings'),
@@ -602,14 +867,32 @@ void main() {
       await tester.tap(find.text('清空对话历史'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
-      await tester.pumpAndSettle();
+      // ⚠️ 清空要等附件缓存的**真实 IO**（FakeAsync 下不返回）→ 必须经 runAsync
+      //    落定。只 pumpAndSettle 的话续体（内存流重置 + 草稿还原）在本用例里
+      //    根本不执行，「草稿还在」就只是控制器没被重建的空过。
+      await _settleClearChatRealIo(tester);
       expect(
         store.has('shelf-life-manager-v1_chat'),
         isFalse,
         reason: '前提：历史已清',
       );
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '前提：清空**真正走完**（附件缓存已删）——下面的断言发生在它之后',
+      );
 
       await _backToChat(tester);
+      expect(
+        _userMessage('记一笔午餐 35'),
+        findsNothing,
+        reason: '前提：内存流**已被重置**（否则「草稿还在」只是控制器没被重建的空过）',
+      );
+      expect(
+        find.text('你好，我是 CC Helper。'),
+        findsOneWidget,
+        reason: '前提：空态如实（可见条目已归零）',
+      );
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
@@ -617,6 +900,198 @@ void main() {
             .text,
         '还没发的草稿',
         reason: '清对话 ≠ 丢草稿（先记住再还原）',
+      );
+    });
+
+    // 缺陷背景：草稿若在**第一个 await 之前**读取，清空在途（真实 IO）期间用户
+    // 回到对话页继续输入的内容，会在内存流重置时被旧草稿覆盖——「草稿保留」
+    // 变成「丢掉清空在途期间的新输入」。草稿必须在重置前一刻现读。
+    testWidgets('清空在途时回到对话页继续输入 → 重置后这段新输入还在（还原的是最新草稿）', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'inflight.jpg',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _openClearChatConfirm(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
+      // 确认框关闭；清空在途——卡在附件缓存的真实 IO 上（FakeAsync 下不推进）。
+      await tester.pumpAndSettle();
+
+      // 清空在途：**不等它完成**，立刻回到对话页继续输入。
+      await _backToChat(tester);
+      await tester.enterText(
+        find.byKey(const Key('chat-input')),
+        '清空在途时继续输入的草稿',
+      );
+      await tester.pumpAndSettle();
+
+      // 让真实 IO 走完 → 内存流的重置发生在上面这段输入**之后**。
+      await _settleClearChatRealIo(tester);
+
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '前提：清空确实走完（附件缓存已删）',
+      );
+      expect(
+        store.has('shelf-life-manager-v1_chat'),
+        isFalse,
+        reason: '前提：历史已清',
+      );
+      expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已被重置');
+      expect(
+        find.text('你好，我是 CC Helper。'),
+        findsOneWidget,
+        reason: '前提：空态如实（可见条目已归零）',
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('chat-input')))
+            .controller!
+            .text,
+        '清空在途时继续输入的草稿',
+        reason: '清对话 ≠ 丢草稿：还原的必须是**重置一刻**的最新草稿（不是确认那一刻的旧值）',
+      );
+    });
+  });
+
+  group('C8 确认后立刻返回离开设置页（第一个 await 之后不得再碰 ref）', () {
+    // 缺陷背景：清附件缓存是 `await` 的真实 IO。用户确认后立刻返回离开设置页 →
+    // 设置页 Element 卸载、`ref` 不可用 → 续体再读 `ref` 抛 StateError
+    // （flutter_riverpod：WidgetRef 随 Element 卸载即不可用）——历史键已删、
+    // 内存流却没重置。
+    testWidgets('确认后立刻返回离开设置页 → 不抛 StateError；对话内存流仍被重置', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'leave.jpg',
+      );
+      final container = ProviderContainer(
+        overrides: [
+          llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          storageSessionProvider.overrideWithValue(session),
+          attachmentCacheDirectoryProvider.overrideWithValue(
+            () async => cacheRoot,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _openClearChatConfirm(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
+      // 确认框关闭；清空已在途——卡在附件缓存的真实 IO 上（FakeAsync 下不推进）。
+      await tester.pumpAndSettle();
+      expect(find.text('要清空对话历史吗？'), findsNothing, reason: '前提：已确认');
+
+      // **不等清空完成**，立刻返回离开设置页。
+      await _backToChat(tester);
+      expect(
+        container.read(chatControllerProvider).entries,
+        isNotEmpty,
+        reason: '前提：清空仍在途，内存流尚未重置',
+      );
+
+      // 让真实 IO 走完 → `clearChatHistory` 的续体在设置页**已卸载**之后才执行。
+      await _settleClearChatRealIo(tester);
+
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '设置页已卸载 → 续体不得再经 ref 读写（StateError）',
+      );
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '前提：清空确实走完（附件缓存已删）',
+      );
+      expect(store.has('shelf-life-manager-v1_chat'), isFalse, reason: '历史键已删');
+      final state = container.read(chatControllerProvider);
+      expect(state.entries, isEmpty, reason: '对话控制器仍被重置（不因离开设置页而漏掉）');
+      expect(state.hasMoreHistory, isFalse, reason: '分页游标归零');
+      expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
+      expect(
+        find.text('你好，我是 CC Helper。'),
+        findsOneWidget,
+        reason: '空态如实回到引导语',
+      );
+    });
+
+    testWidgets('清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'teardown.jpg',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _openClearChatConfirm(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
+      // 清空在途：历史键已删（内存写，微任务即完成），卡在附件缓存的真实 IO 上。
+      await tester.pumpAndSettle();
+      expect(
+        store.has('shelf-life-manager-v1_chat'),
+        isFalse,
+        reason: '前提：清空在途（存储已清、附件 IO 未回）',
+      );
+
+      // 应用在清空完成前被整体收掉 → `ProviderScope` 随之释放。
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(find.byType(CcHelperApp), findsNothing, reason: '前提：整棵树已卸载');
+
+      // 让真实 IO 走完 → 续体在**容器已释放**之后才执行。
+      await _settleClearChatRealIo(tester);
+
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '前提：清空确实走完（附件缓存已删）',
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '容器已释放 → 没有内存流可重置，不得抛 StateError',
       );
     });
   });

@@ -26,6 +26,7 @@ import 'dart:async';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/widgets/voice_hold_surface.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart';
@@ -156,7 +157,27 @@ void _expectAppTheme(
   expect(tester.takeException(), isNull);
 }
 
+void _noop() {}
+
 void main() {
+  testWidgets('VoiceHoldSurface 未按下时 dispose 不注销未注册的全局路由', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: VoiceHoldSurface(
+          onTap: _noop,
+          onHold: _noop,
+          onRelease: _noop,
+          onCancel: _noop,
+          child: SizedBox.shrink(),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
+
   for (final mode in AppThemeMode.values) {
     testWidgets('主题弹层取消：保留 ${mode.name} 档且不写偏好', (tester) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
@@ -430,13 +451,13 @@ void main() {
       reason: '提示紧跟操作行',
     );
 
-    // ③ 提示**在视口内可见**（不滚动）。
-    final viewportHeight =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    expect(noteRect.top, greaterThanOrEqualTo(0));
+    // ③ 提示**在视口内可见**（不滚动）；边界取设置列表自己的 viewport，
+    //    不以包含 AppBar / SafeArea 的整屏高度代替。
+    final viewportRect = tester.getRect(find.byType(Scrollable).first);
+    expect(noteRect.top, greaterThanOrEqualTo(viewportRect.top));
     expect(
       noteRect.bottom,
-      lessThanOrEqualTo(viewportHeight),
+      lessThanOrEqualTo(viewportRect.bottom),
       reason: '提示必须在操作行所在视口内可见（D-B3-05）',
     );
   });

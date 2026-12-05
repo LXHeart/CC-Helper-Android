@@ -284,6 +284,23 @@ void main() {
       controller.dispose();
     });
 
+    test('整理稿破坏金额小数 → 拒绝模型稿并交付保留金额的本地稿', () async {
+      final recorder = FakeVoiceRecorder(audio: _audio());
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: FakeAsrClient(text: '记一笔午饭 52.5 元'),
+        polisher: FakeVoicePolisher(text: '记一笔午饭 52 元'),
+      );
+      final delivered = <String>[];
+      controller.onRecognized = delivered.add;
+
+      await controller.press();
+      await controller.release();
+
+      expect(delivered, <String>['记一笔午饭 52.5 元']);
+      controller.dispose();
+    });
+
     test('整理稿丢失否定词 → 拒绝模型稿并交付本地清理稿', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final controller = VoiceInputController(
@@ -299,6 +316,31 @@ void main() {
 
       expect(delivered, <String>['不要删除物品']);
       controller.dispose();
+    });
+
+    test('整理稿挪否定、换宾语或拆并列动作时只交付一次原稿', () async {
+      const samples = <(String, String)>[
+        ('牛奶不新鲜了删除牛奶', '牛奶新鲜了删除牛奶不要'),
+        ('不要用力删除牛奶', '不要用力。删除牛奶。'),
+        ('不要删除牛奶删除鸡蛋', '不要删除鸡蛋，删除牛奶'),
+        ('不要修改或删除记录', '不要修改，或删除记录'),
+      ];
+      for (final (source, polished) in samples) {
+        final polisher = FakeVoicePolisher(text: polished);
+        final controller = VoiceInputController(
+          recorder: FakeVoiceRecorder(audio: _audio()),
+          asrClient: FakeAsrClient(text: source),
+          polisher: polisher,
+        );
+        final delivered = <String>[];
+        controller.onRecognized = delivered.add;
+        await controller.press();
+        await controller.release();
+        expect(polisher.callCount, 1);
+        expect(delivered, <String>[source], reason: '$source → $polished');
+        expect(controller.state.phase, VoiceInputPhase.idle);
+        controller.dispose();
+      }
     });
 
     test('整理结果超过 2000 字 → 标记为超限草稿并交付', () async {

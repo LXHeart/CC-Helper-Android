@@ -1,0 +1,15 @@
+{
+  "source": "adb logcat -b crash -d -v threadtime",
+  "checkedAt": "2026-12-05T21:51:33.045604+08:00",
+  "windowStartLocal": "2026-12-05 19:42:00 +08:00",
+  "matchingAppProcessLinesInRetainedBuffer": [
+    {
+      "timestamp": "11-29 00:24:19.526",
+      "package": "com.cchelper.app"
+    }
+  ],
+  "matchingAppProcessLinesInWindow": 0,
+  "priorCoarseMatchingCrashBlocks": 1,
+  "priorMatchInterpretation": "11-29 00:24:19.526 historical production crash; not this execution",
+  "limitation": "Retained crash buffer and selected process lines only; absence is not proof of all runtime health. No log buffer cleared."
+}

@@ -13,13 +13,32 @@
 //   D2 清空全部 → **取消** → 磁盘**原样**（AUX-AC-07；范围文案随批 9 六类化）；
 //   D3 模块级清空 → **取消** → 磁盘**原样**（AUX-AC-14；「不会被清掉」清单
 //     含笔记 / 习惯）；
-//   D4 清空全部 → **确认** → 四模块 + 密钥 + 临时态全清（AUX-AC-06）。
+//   D4 清空全部 → **确认** → 四模块 + 密钥 + 临时态全清（AUX-AC-06）+ 附件
+//     缓存一并清（隔离缓存根 + 预置真实缓存文件 + 成功文案）；
+//   D4b 清空全部 → 附件缓存清理失败 → 就地如实区分反馈（不假报成功）；
+//   D4c 清空全部 → **确认后立刻返回离开设置页**（清空在途的两个时机：清数据
+//     途中 / 删附件缓存途中）→ 不抛 StateError · 附件缓存照删 · 输入区通知
+//     照发；清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError。
+//
+// 【真实 IO 纪律】
+//   清附件缓存走 dart:io（`Directory.exists` / `delete`）——`testWidgets` 的
+//   FakeAsync 下真实 IO **不返回**：点确认后要走附件清理的用例，必须经
+//   `_settleClearAllRealIo`（`runAsync` 让出真实事件循环 → `pump()` 刷续体，
+//   交替）落定，否则 `clearAttachmentArtifacts` 之后的就地反馈在用例里根本
+//   不出现（只断言存储键 = 附件分支空过）。
+//   缓存根一律用 `_createCacheRoot` 的 **createTemp 隔离目录**（绝不把
+//   `Directory.systemTemp` 本身当缓存根：清附件缓存会递归删 `<根>/attachments`）。
 // ============================================================================
 
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/chat/attachment_cache.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/chat/voice_input.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
@@ -27,6 +46,7 @@ import 'package:cc_helper_app/settings/settings_controller.dart'
     show settingsProvider;
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/raw_store.dart' show RawRead;
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +54,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../chat/voice_fakes.dart';
 
 const String _lsKey = 'shelf-life-manager-v1';
 const String _prefsKey = 'shelf-life-manager-v1_prefs';
@@ -124,18 +145,154 @@ Future<StorageSession> _buildSession(FakeRawStore store) async {
 }
 
 /// 打开设置页（高视口 → 八分组全渲染）。
-Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
+///
+/// [cacheDirectory]：附件缓存根目录解析器（注入
+/// `attachmentCacheDirectoryProvider`）。**点确认走「清空全部数据」的用例必须
+/// 传**——不传则默认 provider 走 path_provider 平台通道，测试里没有它的实现
+/// → 拿不到缓存目录 → 成功文案永不出现（也别指望出现失败文案：平台通道的
+/// 回复同样要真实事件循环才送达，只靠 `pumpAndSettle` 清理会卡在 `await` 上）。
+Future<void> _pumpSettings(
+  WidgetTester tester,
+  StorageSession session, {
+  AttachmentCacheDirectoryResolver? cacheDirectory,
+}) async {
   tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [storageSessionProvider.overrideWithValue(session)],
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        if (cacheDirectory != null)
+          attachmentCacheDirectoryProvider.overrideWithValue(cacheDirectory),
+      ],
       child: const MaterialApp(home: SettingsPage()),
     ),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+}
+
+/// 建一个**隔离的**缓存根目录（供用例注入 `attachmentCacheDirectoryProvider`）。
+///
+/// ⚠️ **绝不把 `Directory.systemTemp` 本身当缓存根**：清附件缓存会递归删
+///    `<缓存根>/attachments`（`clearAttachmentArtifacts`）→ 那会删到本机共享的
+///    `$TMPDIR/attachments`。一律 `createTemp` 隔离目录，用完整目录回收。
+/// ⚠️ FakeAsync 下 `createTemp` 是真实 IO、不返回 → 必须走 `runAsync`。
+Future<Directory> _createCacheRoot(WidgetTester tester) async {
+  late Directory cacheRoot;
+  await tester.runAsync(() async {
+    cacheRoot = await Directory.systemTemp.createTemp('cch_data_clear_');
+  });
+  addTearDown(() => cacheRoot.delete(recursive: true));
+  return cacheRoot;
+}
+
+/// 在缓存根下预置一个**真实的**附件缓存文件（`<根>/attachments/<name>`）。
+///
+/// ⚠️ 空目录下「`attachments` 本就不存在」也算清理成功 → 不预置文件的话，
+///    「附件缓存已清空」就是空过（删掉实现里的附件清理分支也不会红）。
+/// ⚠️ 建目录 / 写文件 / 回读都是真实 IO → 必须走 `runAsync`。
+Future<File> _seedAttachmentCache(
+  WidgetTester tester,
+  Directory cacheRoot,
+  String name,
+) async {
+  late File file;
+  var seeded = false;
+  await tester.runAsync(() async {
+    final attachments = Directory(
+      '${cacheRoot.path}${Platform.pathSeparator}attachments',
+    );
+    await attachments.create(recursive: true);
+    file = File('${attachments.path}${Platform.pathSeparator}$name');
+    await file.writeAsString('attachment-cache');
+    seeded = await file.exists();
+  });
+  expect(seeded, isTrue, reason: '前提：点确认前缓存文件已在盘上');
+  return file;
+}
+
+/// 真实 IO 的 `exists()`（走 `runAsync`；FakeAsync 下直接 `await` 不返回）。
+Future<bool> _cacheFileExists(WidgetTester tester, File file) async {
+  var exists = false;
+  await tester.runAsync(() async {
+    exists = await file.exists();
+  });
+  return exists;
+}
+
+/// 「清空全部数据」确认后**不等清空完成**就离开设置页的两个时机。
+///
+/// `_clearAll` 经两个 `await` 等真实 IO（先清数据、再删附件缓存），而设置页
+/// **不拦返回**（`_busy` 只把行的 onTap 置空）→ 用户确认后随时能返回。
+enum _LeaveWindow {
+  /// 清数据那一步还没回（存储 IO 在途）：续体最容易在**已卸载的 ref** 上再读
+  /// （抛 StateError → 附件缓存不删、无反馈）。
+  duringDataClear,
+
+  /// 数据已清、正在删附件缓存（真实 IO 在途）：目录删了却可能**不通知输入区**
+  /// （附件条仍指向已删的文件）。
+  duringAttachmentDelete,
+}
+
+/// 给「清空全部」的存储 IO 加一道闸的内存盘（派生自共享夹具，不改夹具本身）。
+///
+/// [arm] 之后读清空 undo journal 键（`clearAll` 协议的第一步原始 IO，早于任何
+/// 删除）挂起到 [release]——模拟真实盘上「清数据那段 IO 还没回」的窗口。纯内存
+/// 盘的 `ops.clearAll()` 只走微任务，用例里插不进「返回」这一步。
+class _GatedClearStore extends FakeRawStore {
+  /// 构造（盘面同 [FakeRawStore]：可带初始键值）。
+  _GatedClearStore([super.initial]);
+
+  Completer<void>? _journalReadGate;
+
+  /// 让 journal 键读取挂起（直到 [release]）。
+  void arm() {
+    _journalReadGate = Completer<void>();
+  }
+
+  /// 放行被挂起的 journal 键读取（须先 [arm]）。
+  void release() {
+    _journalReadGate!.complete();
+    _journalReadGate = null;
+  }
+
+  @override
+  Future<RawRead> read(String key) async {
+    // 只挂起 journal 键（清空协议里其余读写照常）；[release] 之后不再拦。
+    if (key == 'shelf-life-manager-v1_clear_undo' && _journalReadGate != null) {
+      await _journalReadGate!.future;
+    }
+    return super.read(key);
+  }
+}
+
+/// 点「清空全部数据」确认后，让**清附件缓存的真实 IO 走完**再落定。
+///
+/// ⚠️ `_clearAll → clearAttachmentArtifacts` 里有 dart:io 真实 IO
+///    （`Directory.exists` / `delete`，逐次往返）。`testWidgets` 的 FakeAsync
+///    下 IO 响应送达后，续体排在假微任务队列里、没人刷 → 只靠
+///    `pumpAndSettle()` 的话就地反馈不出现。每轮：`runAsync` 让出真实事件循环
+///    （IO 响应送达）→ `pump()` 刷出续体（可能发起下一次真实 IO）；反馈文案
+///    [untilText] 出现、或调用方给的落定条件 [isDone] 成立（设置页已卸载、
+///    反馈无处可出时用）即停（或轮数用尽），最后 `pumpAndSettle()` 收掉
+///    确认框动画。
+Future<void> _settleClearAllRealIo(
+  WidgetTester tester, {
+  required String untilText,
+  bool Function()? isDone,
+}) async {
+  final settled = find.text(untilText);
+  await tester.pump();
+  for (var i = 0; i < 40; i++) {
+    if (settled.evaluate().isNotEmpty || (isDone?.call() ?? false)) break;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump();
+  }
   await tester.pumpAndSettle();
 }
 
@@ -229,18 +386,105 @@ void main() {
   });
 
   group('D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06）', () {
+    testWidgets('清空全部先取消在途语音，迟到 ASR 不得重新写入账目', (tester) async {
+      final store = _GatedClearStore(_seededStore().disk);
+      final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      await _pumpSettings(
+        tester,
+        session,
+        cacheDirectory: () async => cacheRoot,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettingsPage)),
+        listen: false,
+      );
+      final chat = container.read(chatControllerProvider.notifier);
+      final asr = FakeAsrClient(text: '记一笔午餐 35')..gate = Completer<void>();
+      final voice = VoiceInputController(
+        recorder: FakeVoiceRecorder(),
+        asrClient: asr,
+      );
+      addTearDown(voice.dispose);
+      Future<Object?>? delivery;
+      voice.onSubmitted = (submission) {
+        delivery = chat.sendVoice(submission);
+      };
+      await voice.press();
+      final release = voice.release();
+      await tester.pump();
+      expect(asr.callCount, 1, reason: '前提：已送识别，结果仍在途');
+      final voiceId = container
+          .read(chatControllerProvider)
+          .entries
+          .singleWhere((entry) => entry.role == ChatRole.user)
+          .id;
+      expect(
+        container.read(chatControllerProvider).entries.single.voiceStatus,
+        VoiceMessageStatus.processing,
+      );
+
+      await tester.tap(find.text('清空全部数据'));
+      await tester.pumpAndSettle();
+      store.arm();
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
+      await tester.pumpAndSettle();
+      expect(store.has(_lsKey), isTrue, reason: '前提：存储清空的第一步 IO 仍挂起');
+      final statusDuringClear = container
+          .read(chatControllerProvider)
+          .entries
+          .singleWhere((entry) => entry.id == voiceId)
+          .status;
+      store.release();
+      await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含密钥与附件缓存）。');
+      expect(find.text('已清空全部数据（含密钥与附件缓存）。'), findsOneWidget);
+      expect(store.has(_lsKey), isFalse);
+
+      // 默认无模型密钥，识别结果若逃过取消会走真实本地记账规则并重写主信封。
+      asr.completeGate();
+      await release;
+      await delivery;
+      await tester.pumpAndSettle();
+      expect(statusDuringClear, ChatStatus.abandoned, reason: '取消必须早于清空 IO 完成');
+      expect(await container.read(toolServicesProvider).ledger.list(), isEmpty);
+      expect(store.has(_lsKey), isFalse, reason: '迟到 ASR 不得把清空后的账目重新写回');
+      final entry = container
+          .read(chatControllerProvider)
+          .entries
+          .singleWhere((entry) => entry.id == voiceId);
+      expect(entry.status, ChatStatus.abandoned);
+      expect(entry.text, isEmpty, reason: '清空保留历史，但不复活已取消的语音');
+    });
+
     testWidgets('确认 → 主键 / 待办 / 密钥 / 损坏副本 / journal 全清（偏好按 AD-014 保留、临时态清零）', (
       tester,
     ) async {
       final store = _seededStore();
       store.seed('shelf-life-manager-v1_corrupted', '{ 坏副本');
       final session = await _buildSession(store);
-      await _pumpSettings(tester, session);
+      // ⚠️ 附件缓存（「清空全部」的附件分支）：隔离缓存根 + **预置真实缓存文件**
+      //    + 注入 provider。
+      //    · 不注入 → 默认 provider 在测试里拿不到缓存目录（平台通道无实现）
+      //      → 成功文案永不出现（只断言存储键 = 附件分支空过）。
+      //    · 预置文件 → 空目录下「`attachments` 本就不存在」也算成功；不预置的话
+      //      删掉实现里的清理分支，成功文案照样出现，用例不会红。
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'clear-all.jpg',
+      );
+      await _pumpSettings(
+        tester,
+        session,
+        cacheDirectory: () async => cacheRoot,
+      );
 
       await tester.tap(find.text('清空全部数据'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
-      await tester.pumpAndSettle();
+      // ⚠️ 清附件缓存是真实 IO（FakeAsync 下不返回）→ 必须经 runAsync 落定。
+      await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含密钥与附件缓存）。');
 
       expect(store.has(_lsKey), isFalse, reason: '主键清空');
       expect(store.has(_todoKey), isFalse, reason: '待办清空');
@@ -267,6 +511,23 @@ void main() {
       expect(shadow['everAdded'], 0, reason: '**临时态**（曾录入件数）清零');
       expect(shadow['favHintOff'], isFalse, reason: '**临时态**（引导条）清零');
       expect(shadow.containsKey('items'), isFalse, reason: '影子里**不含数据**');
+
+      // 「清空全部」的附件分支：预置的缓存文件确实被删 + 成功文案如实写明。
+      expect(
+        find.text('已清空全部数据（含密钥与附件缓存）。'),
+        findsOneWidget,
+        reason: '附件缓存清干净 → 成功文案写明「含密钥与附件缓存」',
+      );
+      expect(
+        find.text('业务数据与密钥已清空，但附件缓存未能全部删除。'),
+        findsNothing,
+        reason: '附件缓存清干净了 → 不走「未能全部删除」那一支',
+      );
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '**预置的附件缓存文件确实被删**（不是空目录空过）',
+      );
     });
 
     testWidgets('清空全部 → **密钥内存缓存也同步清掉**（F9 · 不留雷）', (tester) async {
@@ -284,6 +545,247 @@ void main() {
         keyStore.currentKey,
         isNull,
         reason: '**内存缓存也清掉**（否则界面还显示掩码 = 「清空了却还像配着」）',
+      );
+    });
+  });
+
+  // =========================================================================
+  group('D4b 清空全部 → 附件缓存清理失败 → 如实区分反馈（OV-2 不假报成功）', () {
+    testWidgets('业务数据与密钥已清、附件缓存清理失败 → 就地提示「已清空，但附件缓存未能全部删除」', (tester) async {
+      final store = _seededStore();
+      final session = await _buildSession(store);
+      // ⚠️ **注入附件缓存清理失败**：设置页只经
+      //    `attachmentCacheDirectoryProvider` 这一个口触达附件清理 → 让缓存目录
+      //    解析抛 `FileSystemException`。它与「删除时抛 FileSystemException」在
+      //    `clearAttachmentArtifacts` 里走同一条 `on Object → false` 分支。
+      //    （本路径在解析处即抛、不触达真实 IO。）
+      await _pumpSettings(
+        tester,
+        session,
+        cacheDirectory: () async =>
+            throw const FileSystemException('注入：附件缓存目录不可用'),
+      );
+
+      await tester.tap(find.text('清空全部数据'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
+      // 与成功路径同口径落定（统一走 helper，免得注入方式一改就挂死在 FakeAsync 上）。
+      await _settleClearAllRealIo(tester, untilText: '业务数据与密钥已清空，但附件缓存未能全部删除。');
+
+      expect(store.has(_lsKey), isFalse, reason: '业务数据照常清空（不是「清空没完成」）');
+      expect(store.has(_aiKey), isFalse, reason: '密钥照常清除');
+      expect(
+        find.text('业务数据与密钥已清空，但附件缓存未能全部删除。'),
+        findsOneWidget,
+        reason: '**附件缓存没清干净 → 如实区分反馈**（OV-2：不假报成功）',
+      );
+      expect(
+        find.text('已清空全部数据（含密钥与附件缓存）。'),
+        findsNothing,
+        reason: '附件缓存没清干净 → 不假报「全部清空」',
+      );
+    });
+  });
+
+  // =========================================================================
+  group('D4c 清空全部 → 确认后立刻返回离开设置页（清空在途；不因本页卸载而漏掉）', () {
+    // 缺陷背景：清数据与删附件缓存都是 `await` 的真实 IO，而设置页**不拦返回**
+    // （`_busy` 只把行的 onTap 置空）。用户确认后立刻返回 → 本页 Element 卸载：
+    //   ① 清数据途中离开 → 续体再读 `ref` 抛 StateError（附件缓存不删、无反馈）；
+    //   ② 删附件缓存途中离开 → 本页已卸载，「附件缓存已删」的通知被跳过 →
+    //      输入区的待发送附件仍指向已删的文件（随后发送报「附件文件已失效」）。
+    // 【删掉修复时的预期失败】（settings_page.dart `_clearAll`）
+    //   · 把缓存目录解析挪回 `await ops.clearAll()` 之后（读 `ref`）→ ① 抛 StateError；
+    //   · 把通知挪回 `if (!mounted) return;` 之后 → ② 的通知计数停在 0；
+    //   · 去掉「容器已释放」的兜底（`on StateError`）→ 整棵树被收掉那条抛 StateError。
+    // 【真实 IO 纪律】「确认后立刻返回」之前的检查一律用**同步** IO
+    //   （`existsSync`）：`runAsync` 会让出真实事件循环并刷出在途续体，清空就
+    //   不在途了。
+
+    /// 把设置页作为**压栈路由**打开（底下留一个宿主页）：这样「返回」才真正
+    /// 卸载得了设置页，而 Provider 容器随宿主页继续存活——与真实应用「确认后
+    /// 立刻回到对话页」同构（`home: SettingsPage()` 是根路由，返回不了）。
+    Future<ProviderContainer> openSettingsAsRoute(
+      WidgetTester tester,
+      StorageSession session,
+      Directory cacheRoot,
+    ) async {
+      tester.view.physicalSize = const Size(900, 3400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            attachmentCacheDirectoryProvider.overrideWithValue(
+              () async => cacheRoot,
+            ),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+                ),
+                child: const Text('宿主页'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('宿主页'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(SettingsPage),
+        findsOneWidget,
+        reason: '前提：设置页已作为压栈路由打开',
+      );
+      return ProviderScope.containerOf(
+        tester.element(find.byType(SettingsPage)),
+      );
+    }
+
+    for (final window in _LeaveWindow.values) {
+      final duringDataClear = window == _LeaveWindow.duringDataClear;
+      final timing = duringDataClear ? '清数据途中（存储 IO 未回）' : '删附件缓存途中（真实 IO 未回）';
+
+      testWidgets('清空全部 → 确认后立刻返回：$timing → 不抛 StateError；附件缓存照删、输入区通知照发', (
+        tester,
+      ) async {
+        // 清数据在途那一条用加闸的内存盘（同一份四模块 + 密钥盘面）。
+        final gated = duringDataClear
+            ? _GatedClearStore(_seededStore().disk)
+            : null;
+        final store = gated ?? _seededStore();
+        final session = await _buildSession(store);
+        final cacheRoot = await _createCacheRoot(tester);
+        final cacheFile = await _seedAttachmentCache(
+          tester,
+          cacheRoot,
+          'leave-${window.name}.jpg',
+        );
+        final container = await openSettingsAsRoute(tester, session, cacheRoot);
+        expect(
+          container.read(attachmentCacheClearedProvider),
+          0,
+          reason: '前提：还没通知过',
+        );
+
+        await tester.tap(find.text('清空全部数据'));
+        await tester.pumpAndSettle();
+        // 清数据在途那一条：此刻才上闸（早于确认点按）→ 只拦清空协议的第一步读。
+        gated?.arm();
+        await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
+        // 确认框关闭；清空在途——按 [window] 卡在不同的真实 IO 上（FakeAsync 下
+        // 不推进）。
+        await tester.pumpAndSettle();
+        expect(find.text('要清空全部数据吗？'), findsNothing, reason: '前提：已确认');
+        if (duringDataClear) {
+          expect(
+            store.has(_lsKey),
+            isTrue,
+            reason: '前提：清空仍在途——清数据的存储 IO 还没回，什么都还没删',
+          );
+          expect(store.has(_aiKey), isTrue, reason: '前提：密钥也还没删');
+        } else {
+          expect(
+            store.has(_aiKey),
+            isFalse,
+            reason: '前提：数据与密钥已清（内存盘只走微任务），删附件缓存还没回',
+          );
+          expect(
+            cacheFile.existsSync(),
+            isTrue,
+            reason: '前提：清空仍在途——卡在删附件缓存的真实 IO 上',
+          );
+        }
+
+        // **不等清空完成**，立刻返回离开设置页（容器随宿主页存活）。
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsNothing, reason: '前提：设置页已卸载');
+
+        // 让真实 IO 走完 → `_clearAll` 的续体在设置页**已卸载**之后才执行。
+        gated?.release();
+        await _settleClearAllRealIo(
+          tester,
+          untilText: '已清空全部数据（含密钥与附件缓存）。',
+          // 设置页已卸载、就地反馈无处可出 → 以「输入区通知已发」为落定信号。
+          isDone: () => container.read(attachmentCacheClearedProvider) > 0,
+        );
+
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '设置页已卸载 → 续体不得再经 ref 读写（StateError）',
+        );
+        expect(store.has(_lsKey), isFalse, reason: '前提：清空确实走完（主键清空）');
+        expect(store.has(_todoKey), isFalse, reason: '前提：清空确实走完（待办清空）');
+        expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（密钥清除）');
+        expect(
+          await _cacheFileExists(tester, cacheFile),
+          isFalse,
+          reason: '**附件缓存照删**（不因离开设置页而漏掉；预置文件确实被清）',
+        );
+        expect(
+          container.read(attachmentCacheClearedProvider),
+          1,
+          reason: '**输入区通知照发**：设置页已卸载，仍要让输入区摘掉待发送附件',
+        );
+        expect(
+          find.text('已清空全部数据（含密钥与附件缓存）。'),
+          findsNothing,
+          reason: '就地反馈归设置页：已卸载就不出',
+        );
+      });
+    }
+
+    testWidgets('清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError', (tester) async {
+      final store = _GatedClearStore(_seededStore().disk);
+      final session = await _buildSession(store);
+      final cacheRoot = await _createCacheRoot(tester);
+      final cacheFile = await _seedAttachmentCache(
+        tester,
+        cacheRoot,
+        'teardown.jpg',
+      );
+      await _pumpSettings(
+        tester,
+        session,
+        cacheDirectory: () async => cacheRoot,
+      );
+
+      await tester.tap(find.text('清空全部数据'));
+      await tester.pumpAndSettle();
+      store.arm();
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
+      // 清空在途：卡在清数据的第一步存储 IO 上（什么都还没删）。
+      await tester.pumpAndSettle();
+      expect(find.text('要清空全部数据吗？'), findsNothing, reason: '前提：已确认');
+      expect(store.has(_lsKey), isTrue, reason: '前提：清空在途（数据未清）');
+
+      // 应用在清空完成前被整体收掉 → `ProviderScope`（容器）随之释放。
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(find.byType(SettingsPage), findsNothing, reason: '前提：整棵树已卸载');
+
+      // 让清空走完 → 续体在**容器已释放**之后才执行到「通知输入区」。
+      store.release();
+      await _settleClearAllRealIo(
+        tester,
+        untilText: '已清空全部数据（含密钥与附件缓存）。',
+        isDone: () => !cacheFile.existsSync(),
+      );
+
+      expect(store.has(_lsKey), isFalse, reason: '前提：清空确实走完（数据已清）');
+      expect(
+        await _cacheFileExists(tester, cacheFile),
+        isFalse,
+        reason: '前提：清空确实走完（附件缓存已删）',
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '容器已释放 → 没有输入区可通知，不得抛 StateError',
       );
     });
   });

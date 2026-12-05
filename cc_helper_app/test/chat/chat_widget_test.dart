@@ -410,19 +410,11 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, 600));
       await tester.pumpAndSettle();
       expect(find.text('记一笔午餐 35'), findsOneWidget);
-      // ⚠️ **批 5**：断网后语音入口也置灰（CHAT-AC-26）→ 输入区下方多一条
-      //   「网络不通，语音不可用」提示 → 失败原因断言改用**精确文案**，
-      //   避免与语音提示撞词。
       expect(find.text('网络不通，连不上服务。'), findsOneWidget);
-      // 胶囊输入栏（M6 已提交口径 · CHAT-AC-26）：断网只拦语音——提示行**常驻**阻断
-      //   原因（与 test/chat/voice_composer_widget_test.dart「断网 → …不录音、
-      //   不识别」同口径；五种置灰原因文案不变），**文字输入照常可发**。
-      //   这里输入一字 → 发送钮可用 → 再清空，不改变后续重试流程的草稿状态。
-      expect(
-        find.text(ChatCopy.voiceBlockedOffline),
-        findsOneWidget,
-        reason: '断网后语音入口置灰且有原因提示（CHAT-AC-26）',
-      );
+      // AD-045：失败仍在消息中，语音阻断原因只在长按时短暂反馈；
+      // 输入框下没有常驻提示，文字可继续输入。
+      expect(find.text(ChatCopy.voiceBlockedOffline), findsNothing);
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
       await tester.enterText(find.byKey(const Key('chat-input')), '还能接着输');
       await tester.pumpAndSettle();
       expect(

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-05",
+  "package": "com.cchelper.app",
+  "versionName": "0.2.0",
+  "versionCode": 12,
+  "path": "/Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/app/outputs/flutter-apk/app-release.apk",
+  "bytes": 62823916,
+  "sha256": "5cc4d1e723698eb7da6e64599303b11826f1d1850a739105e0144b898183a062",
+  "buildExitCode": 0,
+  "gateExitCode": 0,
+  "testsPassed": 1996,
+  "deviceInstalled": false,
+  "realModelRequests": false
+}

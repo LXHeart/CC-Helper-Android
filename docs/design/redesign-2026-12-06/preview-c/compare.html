@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向 C · 决策对比</title>
+<style>
+  body { margin: 0; padding: 20px; background: #E9EBEE; font-family: -apple-system, "PingFang SC", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { font-size: 12px; color: #5A5F68; margin: 0 0 16px; line-height: 1.7; }
+  .grid { display: grid; grid-template-columns: repeat(3, 206px); gap: 16px; }
+  .cell { width: 206px; }
+  .win { width: 206px; height: 447px; overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 1px rgba(20,24,32,.12); background: #fff; }
+  iframe { width: 375px; height: 812px; border: 0; transform: scale(0.55); transform-origin: 0 0; display: block; }
+  .cap { font-size: 11px; font-weight: 600; margin-top: 6px; color: #2E3138; }
+  .cap small { display: block; font-weight: 400; color: #6B7079; font-family: ui-monospace, Menlo, monospace; }
+  .dark { background: #08090B; margin: 20px -20px -20px; padding: 20px; }
+  .dark h1, .dark .cap { color: #F3F4F6; }
+  .dark .cap small, .dark p { color: #8B909A; }
+  .gap { height: 28px; }
+</style>
+</head>
+<body>
+<h1>决策对比 · 六域身份色三变体</h1>
+<p>三个变体各画「数据中心六入口」与「对话结果卡」，其余完全相同。单镜头：index.html#shot=cmp-accent-a / -b / -c</p>
+<div class="grid" id="accent-light"></div>
+<div class="dark"><h1>身份色 · 深色</h1><div class="grid" id="accent-dark"></div></div>
+<div class="gap"></div>
+<h1>决策对比 · 品牌字两变体</h1>
+<p>品牌字出现在三处：空态标题、语音浮层胶囊、启动页字标。单镜头：index.html#shot=cmp-font-serif / cmp-font-sans</p>
+<div class="grid" id="font-light"></div>
+<div class="dark"><h1>品牌字 · 深色</h1><div class="grid" id="font-dark"></div></div>
+<script>
+var ACCENT = [
+  ['cmp-accent-a', 'A · 只用在六入口图标'],
+  ['cmp-accent-b', 'B · 全部删掉'],
+  ['cmp-accent-c', 'C · 按现有实现']
+];
+var FONT = [
+  ['cmp-font-serif', '衬线'],
+  ['cmp-font-sans', '无衬线']
+];
+function fill(el, list, theme) {
+  list.forEach(function (it) {
+    var cell = document.createElement('div');
+    cell.className = 'cell';
+    var win = document.createElement('div');
+    win.className = 'win';
+    var f = document.createElement('iframe');
+    f.src = 'index.html#shot=' + it[0] + '-' + theme;
+    win.appendChild(f);
+    cell.appendChild(win);
+    var cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = it[1];
+    var sm = document.createElement('small');
+    sm.textContent = it[0] + '-' + theme;
+    cap.appendChild(sm);
+    cell.appendChild(cap);
+    el.appendChild(cell);
+  });
+}
+fill(document.getElementById('accent-light'), ACCENT, 'light');
+fill(document.getElementById('accent-dark'), ACCENT, 'dark');
+fill(document.getElementById('font-light'), FONT, 'light');
+fill(document.getElementById('font-dark'), FONT, 'dark');
+</script>
+</body>
+</html>

@@ -146,8 +146,10 @@ class MethodChannelAttachmentChannel implements AttachmentChannel {
       return AttachmentPickResult.failed(
         attachmentFailureOf(AttachmentErrorCode.timeout),
       );
-    } on PlatformException catch (error) {
-      return AttachmentPickResult.failed(attachmentFailureOf(error.code));
+      } on PlatformException catch (error) {
+      return error.code == 'error'
+          ? _failed(AttachmentErrorCode.failed)
+          : AttachmentPickResult.failed(attachmentFailureOf(error.code));
     } on MissingPluginException {
       return AttachmentPickResult.failed(
         AttachmentFailure(

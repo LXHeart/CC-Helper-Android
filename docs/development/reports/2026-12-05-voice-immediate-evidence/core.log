@@ -1,0 +1,23 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart
+00:00 +0: release submits synchronously before stop returns; ASR waits and same ID delivers once
+00:00 +1: 60 second auto stop and release submit exactly once at the duration cap
+00:00 +2: polishing keeps the same pending bubble and completes only once
+00:00 +3: disposing voice while stop is pending settles submission without cancelling stop twice
+00:00 +4: permission failure and gesture cancellation do not submit
+00:00 +5: ASR failure settles the existing bubble and cannot retry its placeholder
+00:00 +6: voice then text preserves online delivery and history order
+00:00 +7: voice then text executes each local ledger mutation once in order
+00:00 +8: later voice may recognize first but cannot execute ahead of earlier voice
+00:00 +9: failed first voice releases later text without a model placeholder
+00:00 +10: abandon unready voice releases text and ignores late successful transcript
+00:00 +11: clear cancellation removes in-flight voice and waiting text without revival
+00:00 +12: clear while recognized voice LLM is hanging cannot append a late reply
+00:00 +13: clear does not undo an already-started voice write, but drops its late receipt
+00:00 +14: clear voice cancellation leaves an already-submitted ordinary text turn alone
+00:00 +15: controller disposal resolves pending delivery and cannot run business later
+00:00 +16: overlong transcript stays editable on failed message and never executes
+00:00 +17: voice navigation removes only its placeholder and never replays to model
+00:00 +18: attachment is bound at submission and suppresses local navigation
+00:00 +19: cold start restores unfinished voice as failure, keeps completed voice metadata
+00:00 +20: history replacement updates once in place and cannot recreate cleared IDs
+00:00 +21: All tests passed!

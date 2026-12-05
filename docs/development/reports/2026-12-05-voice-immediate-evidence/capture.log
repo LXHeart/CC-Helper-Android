@@ -1,0 +1,10 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: light recording component capture
+00:01 +1: light cancel component capture
+00:01 +2: light processing component capture
+00:01 +3: dark recording component capture
+00:01 +4: dark cancel component capture
+00:01 +5: dark processing component capture
+00:01 +6: (tearDownAll)
+00:01 +6: All tests passed!

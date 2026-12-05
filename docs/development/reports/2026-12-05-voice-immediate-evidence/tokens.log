@@ -1,0 +1,4 @@
+令牌逐名逐值核对 · 真源 docs/android/design/android-design-tokens.md ↔ cc_helper_app/lib/tokens/app_tokens.dart
+  真源：基础色 55 ＋ 身份色 4 ＋ 非颜色 18 ＝ 77 项（55 基础色 ＋ 4 身份色 ＝ 59 个颜色令牌；18 个非颜色令牌）
+  工程：基础表 73（appTokenLightValues / appTokenDarkValues 73）＋ 身份色表 4（appTokenBatch9*Values 4）＝ 77 项
+结果：✅ 77 项 × light/dark = 77×2 值逐名逐值全部一致

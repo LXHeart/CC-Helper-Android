@@ -12,6 +12,8 @@
 
 ---
 
+**2026-12-05 本轮有限验证**：聊天输入 19 项独立截图裁决为 **15 pass / 4 blocked / 0 fail**（通过项为 2–16）；长 PDF 发送前截页披露缺陷已修复并在新包复验。四项 blocked 为第 1 项顶部旧入口移除缺少图证、第 17 项「打开设置」、第 18 项「打开数据中心」、第 19 项设置页「清空对话历史」入口；后三项因未见「未配置密钥」前置提示而未执行。原生选文件、解析、替换、错误与超时路径及相机调起/取消已有本轮证据；实际按快门拍照、录音/ASR、真实模型整理与附件发送、设置清空动作未覆盖，不构成整个 Android 产品验收通过。详见[本轮收口报告](../../development/reports/2026-12-05-chat-input-closeout.md)。
+
 ## 0. 结论速览
 
 > **工程现状更新（2026-11-30）**：本文下方目录树、Node 58 项套件与批次说明记录的是迁移计划历史。当前仓库仅交付 Android 工程；兼容性金样本快照、生成器和 fixtures 位于 `cc_helper_app/tool/l1_golden/`，旧小程序 UI、IDE 工程与页面测试工具已移除。
@@ -232,7 +234,7 @@ sealed class AsrError {          // 需求四分类 + 代码级细分（ai.js �
 
 - 端点 `POST https://api.minimaxi.com/v1/speech_to_text`（国内域名，本仓 ai.js 已实测）；multipart 字段 `file`，Bearer 用户 key，formData `model=asr-1.0&language=zh&response_format=json`；HTTP 200 下业务错误经 `base_resp.status_code` 表达（照搬）。
 - `stream=true` 不用（按住-松手-整段返回模式；AD-044 起返回的识别文本经整理后直接发送）。引擎接口隔离（后备引擎留位不实现，选型报告 §5.3 工程建议）。
-- 边界纪律照搬 ai.js：无 key 不发请求；音频不落业务库、不进导出、识别文本只用于**整理后直接发送**（AD-044：先本地清理，再交同一 LLM 服务商 / 同一模型做一次轻量文本整理，不带工具、不触发记录类工具；整理失败回退本地清理稿；唯一例外是整理稿超过 2000 字时回填输入框，由用户精简后手动发送）。无 key / 断网时长按不启动录音，声学与整理请求都不发。
+- 边界纪律照搬 ai.js：无 key 不发请求；音频不落业务库、不进导出、识别文本只用于**整理后直接发送**（AD-044：先本地清理，再交同一 LLM 服务商 / 同一模型做一次轻量文本整理，不带工具、不触发记录类工具；`voice_input.dart` 先清理识别稿，再用 `validatePolishedText` 的有限词表/结构规则核对数字、否定与动作关系，整理失败或校验不通过均回退本地清理稿；这些保守规则不证明任意改写语义等价，N3/N4 的把字/全部语序、K 类人名跨子句及多个修饰语重排仍可能误拒；动作宾语保留时间/人称文字及本地清理稿中仍在的内部符号/空白，前缀仅有限省略；既有清理已归一化的普通点号等身份无法由校验恢复（见 agent-chat §2.5）；唯一例外是整理稿超过 2000 字时回填输入框，由用户精简后手动发送）。无 key / 断网时长按不启动录音，声学与整理请求都不发。
 
 ### C-3 LLM 客户端接口（SSE + tool_calls、排队、断网降级状态机）
 
@@ -256,7 +258,7 @@ enum AgentAvailability { normal, noKey, offline, llmDegraded }   // 降级状态
 
 - MiniMax 国内域名 OpenAI 兼容端点，Bearer 用户 key；SSE+tool_calls 组合行为=**AF-2 保留子项，批 1 首切片联调核验**——通过前流式呈现不作承诺（验收只认「回复完整到达」），通过后流式为可选增强。
 - 上下文注入最小化口径（AD-013/OQ-13）：`LlmRequest.messages` 构造器职责=仅拉取与当前问题相关记录；此约束写进接口契约注释。
-- **拍照与单文件附件的契约面登记（2026-12-04，AD-044 方案 A；已实现并通过自动化门禁、未做真机验收）**：`lib/ai/llm_client.dart` 的 `ChatMessage` 新增可选 `images`（data URL 列表），`lib/ai/dio_llm_client.dart` 只把 `images` 放进最后一条 user 消息（OpenAI 兼容 `image_url`），历史回放不带图片；`lib/agent/chat_history.dart` 的历史记录新增可选 `attachment` 元数据字段（旧版本写回会丢该字段）；原生通道 `MethodChannel('cc_helper/attachment')`（`takePhoto` / `pickFile`，无参数，Dart 侧整体 2 分钟超时）封装在 `lib/chat/attachment_channel.dart`（可注入，测试用假通道），复核与限幅在 `attachment_rules.dart`（纯函数），发给模型的载荷在 `attachment_payload.dart`（当轮 user 内容＝原话＋「【附件：文件名】」开头的附件正文），`ChatController.send()` 接受可选附件（带附件不识别对话命令；附件读不出就地标失败、不发请求、不走规则兜底；无 key 的规则模式读不了附件）；未新增依赖与权限。自动化用例以假通道 / 假读取器覆盖 Dart 侧，原生真实 `MethodChannel` 路径与真机未验；附件内容会随请求发给用户配置的 LLM 服务商。
+- **拍照与单文件附件的契约面登记（2026-12-04，AD-044 方案 A；已实现并通过自动化门禁；2026-12-05 真机有限验证为 15 pass / 4 blocked / 0 fail（范围见本轮报告））**：`lib/ai/llm_client.dart` 的 `ChatMessage` 新增可选 `images`（data URL 列表），`lib/ai/dio_llm_client.dart` 只把 `images` 放进最后一条 user 消息（OpenAI 兼容 `image_url`），历史回放不带图片；`lib/agent/chat_history.dart` 的历史记录新增可选 `attachment` 元数据字段（旧版本写回会丢该字段）；原生通道 `MethodChannel('cc_helper/attachment')`（`takePhoto` / `pickFile`，无参数，Dart 侧整体 2 分钟超时）封装在 `lib/chat/attachment_channel.dart`（可注入，测试用假通道），复核与限幅在 `attachment_rules.dart`（纯函数），发给模型的载荷在 `attachment_payload.dart`（不含文件名 header），`ChatController` 把当轮正文置于随机编号的不可信资料块，先中和正文边界词并避开已出现的编号；元数据文件名不自动拼入出网正文，空原话的附件在历史回放时同样改用通用占位，`ChatController.send()` 接受可选附件（带附件不识别对话命令；附件读不出就地标失败、不发请求、不走规则兜底；无 key 的规则模式读不了附件）；未新增依赖与权限。自动化用例以假通道 / 假读取器覆盖 Dart 侧；2026-12-05 已另行验证原生选文件、图片/PDF/TXT/DOCX解析与替换、错误/超时及相机调起/取消路径，实际拍照、录音与真实模型请求未覆盖。完整门禁 gate-05 为 analyze 0、1847 tests 通过，release-04 已构建并同签名保数据更新；19 项独立截图裁决为 15 pass / 4 blocked / 0 fail，范围见上方本轮报告；长 PDF 的总页数与实际限页数由输入区复用附件规则，在发送前于附件条常驻披露，失败保留/替换重算/移除清除；附件内容会随请求发给用户配置的 LLM 服务商；设置页「对话出网口径」已明确披露。缓存生命周期实现：模型成功与无 key 规则回复后清理，模型失败保留供重试、重试成功再清理；一般放弃只撤销登记，不承诺立即删产物，读取在途被放弃则读完后尝试删除；清空对话历史/全部数据均清附件目录并在成功后通知输入区移除待发附件，失败如实报部分完成。
 
 ### C-4 主题令牌映射（71 令牌 + 暗色 → Flutter 三档）
 

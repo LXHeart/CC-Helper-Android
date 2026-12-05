@@ -134,8 +134,8 @@ void main() {
   });
 
   group('G1 version', () {
-    test('version = 3 → null（**批 9**：2 是合法版本，3 不认识）', () {
-      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 3);
+    test('version = 4 → null（当前只认识 v1/v2/v3）', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 4);
       expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 

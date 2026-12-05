@@ -218,6 +218,13 @@ void main() {
       expect(find.textContaining('已存笔记默认只在本机'), findsOneWidget);
       expect(find.textContaining('明确要求「按笔记回答」'), findsOneWidget);
 
+      // 附件图片、PDF 页图与文档正文也会随当次问题发往服务商。
+      expect(find.text('对话出网口径'), findsOneWidget);
+      expect(
+        find.textContaining('当次附上的照片、PDF 页面图和文档正文也会随问题发送'),
+        findsOneWidget,
+      );
+
       // 桌面小组件 / 通知可见性（本机投影、不含密钥与笔记正文）。
       expect(find.text('桌面小组件与通知可见性'), findsOneWidget);
       expect(find.textContaining('锁屏与桌面上别人可能看到'), findsOneWidget);
@@ -270,8 +277,12 @@ void main() {
         findsOneWidget,
         reason: 'AD-014：清数据但保留偏好，范围必须写明',
       );
-      // 原有两条「不会清掉」仍在（对话历史 + 应用本身）。
-      expect(find.textContaining('应用本身与对话历史'), findsOneWidget);
+      // 原有两条「不会清掉」仍在（应用本身 + 对话历史），且保留指路句
+      //（对话历史不随清空全部清除 → 写明去本页「数据」组单独清）。
+      expect(
+        find.textContaining('应用本身与对话历史（对话历史要单独在本页「数据」组的「清空对话历史」里清）'),
+        findsOneWidget,
+      );
       expect(find.textContaining('此操作不可撤销'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
@@ -296,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('备份要放到哪儿？'), findsOneWidget);
       expect(
-        find.textContaining('备份是 JSON 文本，含六类业务数据与偏好；不含密钥与对话历史'),
+        find.textContaining('备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史'),
         findsOneWidget,
         reason: '通道 sheet 说明同口径',
       );
@@ -323,8 +334,8 @@ void main() {
         reason: 'C09-1：loadError 非空 → 失败态（OV-3 读不出来就说读不出来）',
       );
       expect(find.text('重试'), findsOneWidget);
-      expect(find.text('AI 能力'), findsNothing, reason: '不渲染八分组的默认值假象');
-      expect(find.text('模型密钥'), findsNothing);
+      expect(find.text('智能助手'), findsNothing, reason: '不渲染八分组的默认值假象');
+      expect(find.text('AI 服务'), findsNothing);
     });
   });
 

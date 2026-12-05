@@ -11,15 +11,15 @@
 //
 // 【解析口径】（与真源 §0.2 逐字一致）
 //   真源有三张表，每张表位于一个二级标题（`## N. …`）之下：
-//     · 基础色表   —— 标题含「基础色」   → 53 行
+//     · 基础色表   —— 标题含「基础色」   → 55 行
 //     · 身份色表   —— 标题含「身份色」   → 4 行
 //     · 非颜色表   —— 标题含「非颜色」   → 18 行
 //   行格式：`| \`令牌名\` | \`浅色值\` | \`深色值\` | 语义 | 用途 | 来源 |`
 //   前三格必须用反引号包住；值内不得出现反引号与竖线。
 //
-//   「基础表」= 基础色 ∪ 非颜色（71，对应 app_tokens.dart 的
+//   「基础表」= 基础色 ∪ 非颜色（73，对应 app_tokens.dart 的
 //   `appTokenLightValues` / `appTokenDarkValues`）；
-//   「全量」= 基础色 ∪ 身份色 ∪ 非颜色（75）。
+//   「全量」= 基础色 ∪ 身份色 ∪ 非颜色（77）。
 //
 // 本文件只做解析与分表，不做任何判定；判定在 check_tokens / check_contrast。
 // ============================================================================
@@ -56,7 +56,7 @@ class DesignTokensDoc {
     required this.nonColors,
   });
 
-  /// 基础色表（53 行）。
+  /// 基础色表（55 行）。
   final Map<String, DesignTokenRow> baseColors;
 
   /// 身份色表（4 行）。
@@ -65,13 +65,13 @@ class DesignTokensDoc {
   /// 非颜色表（18 行）。
   final Map<String, DesignTokenRow> nonColors;
 
-  /// 基础表 = 基础色 ∪ 非颜色（71）——与 `appToken*Values` 两张 Dart 表对应。
+  /// 基础表 = 基础色 ∪ 非颜色（73）——与 `appToken*Values` 两张 Dart 表对应。
   Map<String, DesignTokenRow> get base => <String, DesignTokenRow>{
     ...baseColors,
     ...nonColors,
   };
 
-  /// 全量 = 基础色 ∪ 身份色 ∪ 非颜色（75）。
+  /// 全量 = 基础色 ∪ 身份色 ∪ 非颜色（77）。
   Map<String, DesignTokenRow> get all => <String, DesignTokenRow>{
     ...baseColors,
     ...identityColors,

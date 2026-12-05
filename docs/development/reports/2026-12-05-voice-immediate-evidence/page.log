@@ -1,0 +1,5 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart
+00:00 +0: real page submits a voice bubble before ASR finishes, then updates its id
+00:01 +1: sliding up cancels through the overlay without creating a message
+00:01 +2: ASR failure stays on the submitted message and never reaches business tools
+00:01 +3: All tests passed!

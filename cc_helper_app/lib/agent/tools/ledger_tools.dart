@@ -571,7 +571,9 @@ class LedgerQueryTool extends _LedgerTool {
         id: 'ledger.query',
         description:
             '查账目。可按月份、某一天、收支方向、关键词过滤；'
-            '「今天花了多少」= 当日支出合计。',
+            '「今天花了多少」= 当日支出合计；'
+            '「最近/上次一笔消费多少钱」传 latest=true、direction=out，'
+            '未指定时间时不要猜月份或日期。',
         jsonSchema: _schema,
       );
 
@@ -592,6 +594,10 @@ class LedgerQueryTool extends _LedgerTool {
         'type': 'string',
         'description': '分类 / 备注关键词。',
       },
+      'latest': <String, Object>{
+        'type': 'boolean',
+        'description': '只取筛选后的最新一笔：业务日期倒序，同日按录入时间倒序。',
+      },
     },
   };
 
@@ -606,6 +612,7 @@ class LedgerQueryTool extends _LedgerTool {
       _ => null,
     };
     final keyword = asString(args['keyword']);
+    final latest = args['latest'] == true;
     final records = await services.ledger.list(
       monthKey: month,
       dateKey: date,
@@ -618,10 +625,43 @@ class LedgerQueryTool extends _LedgerTool {
         card: CardPayload(
           kind: CardKind.query,
           module: CardModule.ledger,
-          summary: '这段时间没有记账',
+          summary: latest
+              ? '没有符合条件的${direction == null ? '记账' : directionLabel(direction)}记录'
+              : '这段时间没有记账',
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
         ),
+        data: <String, Object>{
+          'module': 'ledger',
+          'count': 0,
+          'records': <Map<String, Object>>[],
+        },
+      );
+    }
+    if (latest) {
+      // 仓储已按业务日期倒序、同日创建时间倒序排列；筛选发生在取首条之前。
+      final record = records.first;
+      return ToolResult(
+        status: ToolStatus.ok,
+        card: CardPayload(
+          kind: CardKind.query,
+          module: CardModule.ledger,
+          summary:
+              '最近一笔${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
+          statusLabel: statusLabelFor(ToolStatus.ok),
+          status: ToolStatus.ok,
+          fields: <CardField>[
+            numberField('金额', formatMoney(record.amountCents)),
+            field('日期', record.dateKey),
+            field('分类', record.categoryName),
+            if (record.note.isNotEmpty) field('备注', record.note),
+          ],
+        ),
+        data: <String, Object>{
+          'module': 'ledger',
+          'count': 1,
+          'records': <Map<String, Object>>[_recordData(record)],
+        },
       );
     }
     var outTotal = 0;
@@ -667,9 +707,22 @@ class LedgerQueryTool extends _LedgerTool {
         'count': records.length,
         'outCents': outTotal,
         'incomeCents': incomeTotal,
+        // 回填必须带可定位的单笔金额和日期，不能只让模型看到合计再猜。
+        // 常规查询最多回填 50 条，避免把大账本整批带入续轮上下文。
+        'records': records.take(50).map(_recordData).toList(),
+        'hasMore': records.length > 50,
       },
     );
   }
+
+  Map<String, Object> _recordData(LedgerRecord record) => <String, Object>{
+    'id': record.id,
+    'date': record.dateKey,
+    'amountCents': record.amountCents,
+    'direction': record.direction == LedgerDirection.out ? 'out' : 'income',
+    'category': record.categoryName,
+    if (record.note.isNotEmpty) 'note': record.note,
+  };
 }
 
 /// `ledger.update` —— 修改账目（TOOL-AC-10 的修改入口）。

@@ -30,6 +30,9 @@ config/minimax.local.json
 *.secret.json
 *key*.json
 *secret*.json
+MiniMax-key.md
+*-api-key.md
+*-secret.md
 
 # Local workflow state
 .zcode/

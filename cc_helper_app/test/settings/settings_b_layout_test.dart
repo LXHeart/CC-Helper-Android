@@ -74,29 +74,29 @@ void main() {
       expect(pageTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
 
       await tester.scrollUntilVisible(
-        find.text('模型密钥'),
+        find.text('AI 服务'),
         120,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
 
-      final groupTitle = tester.widget<Text>(find.text('AI 能力'));
+      final groupTitle = tester.widget<Text>(find.text('智能助手'));
       expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
       expect(groupTitle.style!.fontWeight, FontWeight.w600);
       expect(groupTitle.style!.color, tokens.color('text-sub'));
       final card = tester.widget<Container>(
-        find.byKey(const ValueKey<String>('settings-group-card-AI 能力')),
+        find.byKey(const ValueKey<String>('settings-group-card-智能助手')),
       );
       final decoration = card.decoration! as BoxDecoration;
       expect(decoration.color, tokens.color('surface'));
       expect(decoration.border, isNull, reason: 'B 分组卡以 surface 色阶呈现，不画外框');
 
-      final title = tester.widget<Text>(find.text('模型密钥'));
+      final title = tester.widget<Text>(find.text('AI 服务'));
       expect(title.style!.fontSize, AppFontScale.body.size);
       expect(title.style!.fontWeight, FontWeight.w500);
       expect(title.style!.color, tokens.color('text'));
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
-      final description = tester.widget<Text>(find.text('未配置 · 对话能力需要先配置密钥'));
+      final description = tester.widget<Text>(find.text('配置 MiniMax，开启 AI 对话'));
       expect(description.style!.fontSize, AppFontScale.bodySmall.size);
       expect(description.style!.color, tokens.color('text-sub'));
       final value = tester.widget<Text>(find.text('未配置'));
@@ -112,7 +112,7 @@ void main() {
       expect(chevron.size, 18);
       expect(chevron.color, tokens.color('text-sub'));
       final row = find.ancestor(
-        of: find.text('模型密钥'),
+        of: find.text('AI 服务'),
         matching: find.byType(SettingsRow),
       );
       expect(tester.getSize(row).height, greaterThanOrEqualTo(56));
@@ -178,7 +178,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
-        find.text('会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、模型密钥与临时状态。'),
+        find.text('会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、个人记忆、模型密钥、临时状态与附件缓存文件。'),
         findsOneWidget,
       );
       final cancel = tester.getRect(find.widgetWithText(TextButton, '取消'));

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "today-chat",
+    "source_url": "https://today.ai/",
+    "asset_url": "https://today.ai/_next/static/media/mobile-tab-chat.15k6m0aw5gyr4.png?dpl=bf1cf435c43240eeb9cedecf7cda6879",
+    "local_file": "assets/international-resumed-today-chat.png",
+    "sha256": "54389523bb51a99f64d8d0d86a4dc9573a4743fbc1174454f735597b311b9cba",
+    "accessed_at": "2026-12-04",
+    "viewed_in_this_resume": true,
+    "evidence_level": "official product illustration, not installed application runtime",
+    "method": "reuse same-day pre-existing image; visually inspected via view_image"
+  },
+  {
+    "id": "muse-goals",
+    "source_url": "https://muse.ai/blog/how-we-designed-muse",
+    "asset_url": "https://muse.ai/_next/image?url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fgoals.0afs6w3eczjsr.png&w=3840&q=75",
+    "local_file": "assets/international-resumed-muse-goals.png",
+    "sha256": "529a6a8312aa2f30a62d8449dd7989e83a2f269b04492cf9dad6f45e06f5466d",
+    "accessed_at": "2026-12-04",
+    "viewed_in_this_resume": true,
+    "evidence_level": "official product illustration, not installed application runtime",
+    "method": "reuse same-day pre-existing image; visually inspected via view_image"
+  },
+  {
+    "id": "muse-approval",
+    "source_url": "https://muse.ai/blog/how-we-designed-muse",
+    "asset_url": "https://muse.ai/_next/image?url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fcheckout.0nx6hmfxq6ara.png&w=3840&q=75",
+    "local_file": "assets/international-resumed-muse-approval.png",
+    "sha256": "2317f5e4d09f04a6652a24707e939cbc3bee8d6b871f6fe37f14773d901057e6",
+    "accessed_at": "2026-12-04",
+    "viewed_in_this_resume": true,
+    "evidence_level": "official product illustration, not installed application runtime",
+    "method": "reuse same-day pre-existing image; visually inspected via view_image"
+  },
+  {
+    "id": "cue-group",
+    "source_url": "https://cue.im/",
+    "asset_url": "https://cue.im/_next/static/media/groupChat-1600.2622jx85vawac.webp",
+    "local_file": "assets/international-resumed-cue-group.webp",
+    "sha256": "147517ce2ffaf4c6b09fb4fc525a82c55e37f8ed105675ad61114aa3802ed1c9",
+    "accessed_at": "2026-12-04",
+    "viewed_in_this_resume": true,
+    "evidence_level": "official product illustration, not installed application runtime",
+    "method": "reuse same-day pre-existing image; visually inspected via view_image"
+  },
+  {
+    "id": "ohai-calendar",
+    "source_url": "https://www.ohai.ai/",
+    "asset_url": "https://www.ohai.ai/_next/image/?url=%2Fimages%2Fvhp%2Ffeatures-app%2Fphone-cal.png&w=3840&q=75",
+    "local_file": "assets/international-resumed-ohai-calendar.png",
+    "sha256": "cbf90ab3b890e0bd71a36b357ad1bd79bc9d61b42ab8539f4c896ba69f4f0e7d",
+    "accessed_at": "2026-12-04",
+    "viewed_in_this_resume": true,
+    "evidence_level": "official product illustration, not installed application runtime",
+    "method": "reuse same-day pre-existing image; visually inspected via view_image"
+  },
+  {
+    "id": "structured-phone",
+    "source_url": "https://structured.app/",
+    "asset_url": "https://structured.app/_next/image?url=%2Fassets%2Fphone-mockup.webp&w=3840&q=75&dpl=dpl_Dk9dCVmARckFzndMS92ymMpLQj91",
+    "local_file": "assets/international-resumed-structured-phone.webp",
+    "sha256": "3354ca9052e08a7fdff641b9007dbf46d0da9d2c9576106bb346e3be2abbdf84",
+    "accessed_at": "2026-12-04",
+    "viewed_in_this_resume": true,
+    "evidence_level": "official product illustration, not installed application runtime",
+    "method": "reuse same-day pre-existing image; visually inspected via view_image"
+  }
+]

@@ -118,11 +118,12 @@ void main() {
       expect(result.ok, isTrue);
       expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(
-        payload.keys.length,
-        14,
-        reason: '**14 键**（批 9 §2.6：12 键 + notes + habits）',
-      );
+      expect(payload.keys.length, 15, reason: '15 键：原 14 键 + personalMemory');
+      expect(payload['personalMemory'], <String, Object>{
+        'version': 1,
+        'items': <Object>[],
+        'updatedAt': 0,
+      });
     });
   });
 

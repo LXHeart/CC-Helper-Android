@@ -13,14 +13,15 @@
 // 【端点口径】（照搬 cc_helper_app/tool/l1_golden/source/utils/ai.js 实测注释）
 //   · `POST https://api.minimaxi.com/v1/chat/completions`（国内域名、OpenAI 兼容）；
 //   · `Authorization: Bearer <用户自配 key>`；
-//   · 模型默认 `MiniMax-M3.1-Flash`（ai.js `EXTRACT_MODEL` 实测口径）。
+//   · 模型默认 `MiniMax-M2.7`（2026-12-05 用户指定）。
 //
 // 【降级纪律】
 //   · **未配 key 不发请求**（DoD 98）→ 直接产出 `Fail(NoKey)`，零网络动作；
 //   · HTTP 401/403 → `Auth`；超时 → `Timeout`；连不上 → `Network`；
 //     其他 HTTP 码 → `HttpOther(code)`；帧结构不可解析 → `BadResponse`；
 //   · **用户主动取消** → 流静默结束（不报失败）：取消不是失败，是用户的选择；
-//   · 流**异常中断**（未收到 `[DONE]` 就结束）→ `Network`（中断映射到失败态）。
+//   · `[DONE]` 或完整的 `stop` / `tool_calls` 终帧结束流；
+//     两者都没有就断流 → `Network`，不把半截响应当作完成。
 //
 // 【tool_calls 口径】
 //   本批**只解析并透传结构化**（`ToolCallStart` / `ToolCallName` /
@@ -55,8 +56,8 @@ const String kLlmProviderId = 'minimax';
 /// LLM 服务商基址（国内域名；ai.js 实测口径）。
 const String kLlmBaseUrl = 'https://api.minimaxi.com/v1';
 
-/// 默认对话模型（ai.js `EXTRACT_MODEL` 实测口径）。
-const String kLlmModel = 'MiniMax-M3.1-Flash';
+/// 默认对话模型（2026-12-05 用户指定；设置展示与连接检查使用同一值）。
+const String kLlmModel = 'MiniMax-M2.7';
 
 /// 流结束哨兵（OpenAI 兼容 SSE 口径）。
 const String kSseDone = '[DONE]';
@@ -171,6 +172,7 @@ class DioLlmClient implements LlmClient {
             if (event is Done) done = true;
             if (event is Fail) failed = true;
           }
+          if (done || failed) break;
         }
         if (done || failed) break;
       }
@@ -182,11 +184,12 @@ class DioLlmClient implements LlmClient {
             if (event is Done) done = true;
             if (event is Fail) failed = true;
           }
+          if (done || failed) break;
         }
       }
 
       if (done || failed) {
-        // 正常结束（[DONE]）或**已报失败**（坏帧）→ 直接收流，不再叠加「中断」。
+        // 已到正常终态或失败态，直接收流，不再叠加「中断」。
         await controller.close();
         return;
       }
@@ -195,7 +198,7 @@ class DioLlmClient implements LlmClient {
         await controller.close();
         return;
       }
-      // 流异常中断（没收到 [DONE] 就结束）→ 映射到失败态。
+      // 流结束却没有明确终态 → 映射到失败态。
       controller.add(const Fail(LlmError.network));
       await controller.close();
     } on DioException catch (error) {
@@ -259,6 +262,9 @@ class DioLlmClient implements LlmClient {
           },
       ],
       'stream': req.stream,
+      // MiniMax M2.7 can embed thinking in content as <think>...</think>.
+      // Request separate reasoning fields so only answer text reaches TextDelta.
+      'reasoning_split': true,
     };
     if (req.tools.isNotEmpty) {
       body['tools'] = <Map<String, Object?>>[
@@ -305,8 +311,8 @@ class DioLlmClient implements LlmClient {
     final delta = choice['delta'];
     final finishReason = choice['finish_reason'];
     if (delta is Map<String, Object?>) {
-      // ⚠️ 只取 `content`：`reasoning_content`（思维链）**不进气泡**，
-      //    否则用户会看到模型的思考过程（ai.js 同款纪律）。
+      // The request separates thinking. Ignore reasoning_content and the alternate
+      // reasoning_details shape; content is answer text, including literal tags.
       final content = delta['content'];
       if (content is String && content.isNotEmpty) {
         events.add(TextDelta(content));
@@ -364,7 +370,13 @@ class DioLlmClient implements LlmClient {
       final callId = tracker.lastCallId;
       if (callId != null) {
         events.add(ToolCallEnd(callId: callId));
+        // MiniMax M2.7 可用 finish_reason 结束 SSE，不再追加 [DONE]。
+        events.add(const Done());
+      } else {
+        events.add(const Fail(LlmError.badResponse));
       }
+    } else if (finishReason == 'stop') {
+      events.add(const Done());
     }
     return events;
   }

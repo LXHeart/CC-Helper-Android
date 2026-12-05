@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向 C · 全部镜头总览</title>
+<style>
+  body { margin: 0; padding: 20px; background: #E9EBEE; font-family: -apple-system, "PingFang SC", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { font-size: 12px; color: #5A5F68; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 206px); gap: 16px; }
+  .cell { width: 206px; }
+  .win { width: 206px; height: 447px; overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 1px rgba(20,24,32,.12); background: #fff; }
+  iframe { width: 375px; height: 812px; border: 0; transform: scale(0.55); transform-origin: 0 0; display: block; }
+  .cap { font-size: 11px; font-weight: 600; margin-top: 6px; color: #2E3138; }
+  .cap small { display: block; font-weight: 400; color: #6B7079; font-family: ui-monospace, Menlo, monospace; }
+  .dark { background: #08090B; margin: 20px -20px -20px; padding: 20px; }
+  .dark h1, .dark .cap { color: #F3F4F6; }
+  .dark .cap small, .dark p { color: #8B909A; }
+</style>
+</head>
+<body>
+<h1>方向 C「留白极简」· 浅色</h1>
+<p>每个窗口 = index.html#shot=&lt;id&gt;-light，375×812 缩放 0.55</p>
+<div class="grid" id="light"></div>
+<div class="dark">
+  <h1>深色</h1>
+  <div class="grid" id="dark"></div>
+</div>
+<script>
+var IDS = [
+  ['chat', '对话 · 正常流'], ['chat-empty', '对话 · 空态引导'], ['chat-cards', '对话 · 结果卡族'],
+  ['chat-voice', '对话 · 按住说话（松手发送）'], ['chat-voice-cancel', '对话 · 按住说话（上移取消）'],
+  ['chat-attach', '对话 · 附件条'], ['today', '今天'],
+  ['dc-home', '数据中心 · 六入口'], ['dc-list-items', '物品 · 列表'], ['dc-list-todo', '待办 · 列表'],
+  ['dc-list-ledger', '记账 · 列表'], ['dc-list-weight', '体重 · 列表'], ['dc-notes', '笔记 · 列表'],
+  ['dc-detail', '物品 · 详情'], ['dc-detail-weight', '体重 · 详情'],
+  ['dc-form', '物品 · 新增表单'], ['dc-habit', '习惯 · 详情与日历'], ['dc-category', '分类管理 · 删除确认'],
+  ['settings', '设置 · 九分组'], ['settings-ai', 'AI 服务'], ['settings-memory', '个人记忆'],
+  ['settings-dialogs', '设置 · 主题选择'], ['strong-confirm', '清空全部 · 强确认'],
+  ['widget-home', '桌面小组件 · 六类（只读现状）'],
+  ['widget-actions', '桌面小组件 · 可操作版六类'], ['widget-closeup', '桌面小组件 · 待办与习惯原尺寸'],
+  ['widget-states', '桌面小组件 · 操作后的状态'],
+  ['widget-gallery', '设置 · 桌面小组件（全部六类）'], ['widget-gallery-pick', '设置 · 桌面小组件（已选待办）'],
+  ['widget-gallery-pin', '设置 · 桌面小组件（系统确认框）'], ['widget-gallery-done', '设置 · 桌面小组件（已添加）'],
+  ['widget-gallery-manual', '设置 · 桌面小组件（手动添加）'],
+  ['launcher-icon-longpress', '桌面 · 长按图标出现「对话」'],
+  ['splash', '启动页']
+];
+function fill(el, theme) {
+  IDS.forEach(function (it) {
+    var cell = document.createElement('div');
+    cell.className = 'cell';
+    var win = document.createElement('div');
+    win.className = 'win';
+    var f = document.createElement('iframe');
+    f.src = 'index.html#shot=' + it[0] + '-' + theme;
+    win.appendChild(f);
+    cell.appendChild(win);
+    var cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = it[1];
+    var sm = document.createElement('small');
+    sm.textContent = it[0] + '-' + theme;
+    cap.appendChild(sm);
+    cell.appendChild(cap);
+    el.appendChild(cell);
+  });
+}
+fill(document.getElementById('light'), 'light');
+fill(document.getElementById('dark'), 'dark');
+</script>
+</body>
+</html>

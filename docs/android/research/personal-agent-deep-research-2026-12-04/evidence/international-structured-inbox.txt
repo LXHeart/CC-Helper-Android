@@ -1,0 +1,95 @@
+How to Use the Inbox
+Structured Help Center
+Website
+Contact Us
+How can we help?
+Results
+No results found
+More results
+We use cookies to analyze website traffic and help improve our visitor experience. Privacy Policy
+Reject
+Accept
+In this article (1) Where is the Inbox? (2) Create an Inbox Task on Phone (3) Create an Inbox Task on Mac and iPad (3.1) Drag and Drop (3.2) Use Shortcut (4) Mark Inbox Tasks Complete (4.1) Check off Inbox Tasks (4.2) Hide / Delete Completed Inbox Tasks (5) Move Tasks Between Inbox & Timeline (5.1) Add Inbox Tasks to Your Timeline (5.2) Add Inbox Tasks Without Deleting Them (5.3) Move Timeline Tasks to Inbox (6) Import Reminders to the Inbox
+Home
+How Tos
+Tasks & Timeline
+Timelines & Inbox
+How to Use the Inbox
+Edited Friday, September 25 2026
+The 📥 inbox is the perfect place for your to-do list. You can use it to store any task without a specific time or date .
+This article covers information about:
+(1) Where is the Inbox?
+(2) Create an Inbox Task on Phone
+(3) Create an Inbox Task on Mac and iPad
+(4) Mark Inbox Tasks Complete
+(5) Move Tasks Between Inbox & Timeline
+(6) Import Reminders to the Inbox
+(1) Where is the Inbox?
+On iPhone and Android devices, the inbox can be found in the tab bar . Simply tap Inbox to access it.
+On Structured for Mac , iPad, or Structured Web , the inbox is located in the top-left corner . Once you tap or click it, the inbox will unfold itself, providing a split - screen view of your inbox next to your timeline.
+(2) Create an Inbox Task on Phone
+Inbox tasks are similar to any other task, just without an assigned date or time . To create an inbox task:
+Open your Inbox .
+Tap the plus button in the bottom-right corner of the inbox which opens the task editor.
+Type a title for your task, select an icon, and choose the length of time the task will probably take you to accomplish.
+Tap Create Task to add the task to your Inbox.
+(3) Create an Inbox Task on Mac and iPad
+You might have noticed that there's no specific plus button for the inbox on Mac or iPad . But of course, you can also add tasks to your inbox on Mac and iPad. Following, you will learn the different options on how to add inbox tasks quickly on iPad and Mac.
+(3.1) Drag and Drop
+To use drag and drop to quickly add an inbox task, drag the plus button in the bottom-right corner and drop it into the inbox view. Now, you create a New Task that's automatically added to your inbox .
+(3.2) Use Shortcut
+Mac: On Mac, you can use the following shortcut on your keyboard to quickly add an inbox task: ⌘ + ⇧ + N
+Structured Web: On Structured Web, you can use the following shortcut on your keyboard to quickly add an inbox task: I
+(4) Mark Inbox Tasks Complete
+(4.1) Check off Inbox Tasks
+There are different ways to check off inbox tasks:
+Swipe the inbox task to the right to mark it complete (only available on Apple devices).
+Drag the inbox task in down to the completed tasks section.
+Tap the inbox task and select the toggle next to the task's title.
+(4.2) Hide / Delete Completed Inbox Tasks
+There is no distinct feature to hide completed inbox tasks. However, you can always delete (completed) inbox tasks:
+Swipe the inbox task to the left to delete it (only available on Apple devices).
+Drag the inbox task in down to the plus button in the bottom right corner, which will convert into a bin .
+Tap the inbox task and select the Delete Task.
+To delete multiple inbox tasks at once, use Structured AI or bulk-edit on Structured Web .
+(5) Move Tasks Between Inbox & Timeline
+You can also move tasks between your inbox and your timeline. This can be useful to schedule tasks from your inbox at a certain time or day, or if you want to store an unfinished task in your inbox to schedule it at another time.
+(5.1) Add Inbox Tasks to Your Timeline
+Once you know when you intend to accomplish a task from your inbox, you can add it to your timeline. To do so:
+Tap the plus sign next to the title of the task, which will open the Task Editor .
+You can tap Date and Time to schedule your task in your timeline.
+Once you're done scheduling, tap the checkmark icon in the top-right corner. This will remove the respective inbox task from your inbox to your timeline.
+💡 You can also move a task from your inbox to the timeline via drag & drop .
+(5.2) Add Inbox Tasks Without Deleting Them
+You may have tasks that you have to do on an irregular basis. Instead of creating a new task every time or using recurring tasks, you can just create a template task in your inbox and copy it into your timeline when you need it.
+To achieve this, simply create a normal task in the inbox. Whenever you want to add that task to your timeline:
+Tap the respective task to open the task editor .
+Tap the three buttons in the top-right corner and choose Duplicate .
+This will automatically open the duplicated task, where you can tap Date and Time to schedule your task in your timeline.
+As soon as you are done with scheduling, tap on Create Task .
+This way, your duplicated task will be scheduled in your timeline, the template task will remain in the Inbox, and you can do this process over and over again.
+(5.3) Move Timeline Tasks to Inbox
+You can also move an existing task from your timeline into your inbox, e.g., if you didn't accomplish a to-do but want to save it for later. There are different ways to do so:
+Drag & Drop : Drag the respective timeline task to your inbox.
+Edit Task : Tap the respective task, select the three dots in the top right corner, and select Move to Inbox .
+Remove Day : Tap the respective task, slide the date to the left to remove the date, and move it to the inbox (iPhone & iPad).
+(6) Import Reminders to the Inbox
+If you're using ⭐️ Structured Pro , you can import your to-do list from the Reminders app into your Inbox . Then you can add the imported tasks to your schedule like tasks created in Structured.
+To learn how to enable the Reminders integration, check out How to Import Your To-Do Lists into Structured .
+journal
+inbox
+without due
+template
+template task
+Was this article helpful?
+Yes
+No
+Sorry about that! Care to tell us more?
+What was unhelpful?
+Submit
+Thanks for the feedback!
+There was an issue submitting your feedback
+Please check your connection and try again.
+Cookie preferences
+Website App Store Play Store
+Blog Press Kit Privacy

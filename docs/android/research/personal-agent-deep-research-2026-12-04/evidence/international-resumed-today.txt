@@ -1,0 +1,392 @@
+Today AI
+Memories
+Proactive
+Capabilities
+Use Cases
+Log in
+Download
+Download App
+M
+e
+e
+t
+T
+o
+d
+a
+y
+Y
+o
+u
+r
+p
+e
+r
+s
+o
+n
+a
+l
+a
+s
+s
+i
+s
+t
+a
+n
+t
+t
+h
+a
+t
+a
+c
+t
+u
+a
+l
+l
+y
+k
+n
+o
+w
+s
+y
+o
+u
+—
+a
+n
+d
+a
+c
+t
+s
+b
+e
+f
+o
+r
+e
+y
+o
+u
+a
+s
+k
+.
+Today
+Working on: First Impression · Launch Page Visual Design
+Working on: First Impression · Launch Page Visual Design
+Nice to meet you here, April. I'm Today. Every day starts here.
+I already know a bit about you. What should I focus on first?
+What would you like Today to help with?
+Keep design work organized
+Plan trips I'll actually take
+Health, without the pressure
+Spanish practice
+Think through creative decisions
+Ask Today...
+Today
+Tasks
+Memories
+Capabilities
+8
+:
+00
+Morning Brief
+Body Signals
+Sleep
+8h 14min
+HRV
+83.6 ms
+Movement
+2.8k steps
+HRR
+44 bpm
+Launch Page Visual Design
+Tuesday's launch review needs  3 directions. You have the references and product shots - just need to lay them out.
+9 am
+Due 6 pm
+1
+Figma → new file
+2
+Import refs + shots
+Trip to Camino Francés
+Sarria
+5
+days
+115
+km
+15–25°C
+weather
+Santiago
+Albergue tips
+Packing list
+Chat
+Today
+Memories
+Tasks
+Capabilities
+T
+o
+d
+a
+y
+l
+e
+a
+r
+n
+s
+y
+o
+u
+r
+d
+a
+y
+,
+b
+u
+i
+l
+d
+s
+a
+l
+i
+v
+i
+n
+g
+m
+e
+m
+o
+r
+y
+o
+f
+w
+h
+a
+t
+m
+a
+t
+t
+e
+r
+s
+,
+a
+n
+d
+t
+u
+r
+n
+s
+t
+h
+a
+t
+c
+o
+n
+t
+e
+x
+t
+i
+n
+t
+o
+t
+i
+m
+e
+l
+y
+h
+e
+l
+p
+a
+c
+r
+o
+s
+s
+a
+l
+l
+y
+o
+u
+r
+d
+e
+v
+i
+c
+e
+s
+.
+Memories
+It remembers what matters.
+Today has a living memory system that keeps your days, your people, your preferences, and the goals you keep coming back to in context, with you in control.
+Hoy [OY]
+¡Hoy es tu día!
+adverbio
+Learning Spanish
+Camino Frances
+5-day route guide
+Albergue tips
+Packinglist
+Travel Plan
+Weekly Meal
+11:50
+Evening walk
+20:00
+Learn Spanish
+21:00
+Todos
+Design Moodboards
+Sleep
+8h 14min
+HRV
+83.6 ms
+Movement
+2.8k steps
+Health
+Moonlit Arete V6
+Silver Lining V5
+Sunset Slab V3
+Finger recovery
+Climbing Plan
+Knee care
+8:30
+Tax Documents
+10:00
+Weekend hikes
+15:00
+Todos
+Hiking Photos
+Refill litter
+Vet check-up
+Morning walk
+Pet Care
+Market notes
+Product Ideas
+Onboarding flow
+Customer trends
+Research Directions
+Team Standup
+10:00
+Investor Update
+15:00
+Vet Checkup
+18:00
+Todos
+Maya
+Co-founder
+Rohan
+Design Advisor
+Jess
+Investor
+Key People
+April
+Designer
+Kelly
+Producer
+Leo
+Founder
+Proactive
+It helps before you ask.
+Today pays attention to what may matter next, then steps in when there is something useful to know, decide, or do.
+You slept under six hours and have a brand review at 10. Want me to move today’s long walk to evening and prep the review notes now?
+Brand launch page — requirements changed. Your creative director and teammates now want a warmer hero, fewer technical details, and product photos that show the lamp in a real home.
+Organize changes
+Email triage
+Every 2h
+Campaign references
+Weekdays at 9:00
+Spanish practice
+Tue/Thu at 20:30
+Evening walk
+Daily at 18:30
+Today helped a
+writer
+rebuild a research trail.
+Today helped a
+cat mom
+spot a quiet health pattern.
+Today helped a
+teacher
+make room for rest.
+Today helped a
+marathoner
+keep race prep honest.
+Today helped
+young parents
+calm the daily routine
+Today helped a
+freelancer
+prepare for tax season.
+Today helped a
+couple
+track savings goals.
+Today helped a
+musician
+keep practice moving.
+Today helped a
+founder
+turn chaos into next steps.
+Use Cases
+Today walks with you toward the life you want — the work you care about, the things you want to learn, the people you love, and the everyday moments that shape your days.
+Capabilities
+Built to actually work.
+Today is backed by serious, ongoing infrastructure work: better models, stronger task execution, reliable compute, richer integrations, and systems that keep improving in real use.
+Frontier models
+Today’s model layer is continually optimized to combine frontier intelligence with the right fit for each task, so the help you get feels both smart and well-matched.
+Harness Layer
+Frontier Interaction Model
+Today Bench
+Powerful task execution
+It can plan the work, use tools, check progress, and report back, so a request can become a finished result, not just advice.
+Understand requests
+Plan and use tools
+Deliver results
+A growing connector ecosystem
+Today connects with the apps and services your life already runs on, from calendar, mail, notes, and files to messaging, project tools, and more.
+Always-on cloud computers
+Today has stable computers in the cloud, so it can open browsers, work with files, run code, and keep handling tasks whenever you need it.
+Operate Applications
+24 Hours Available
+Work with files
+Cross-device control
+Today can work with the devices you already use, so the next step can happen on the right place at the right time.
+Community Skills
+Skills from the community can work in Today, giving you more workflows to choose from and an easier path to bring what you already use.
+Deep Research
+Research
+HRV Analyze
+Health
+Meeting Summarizer
+Marketing
+Product
+Downloads
+Log in
+Legal
+Privacy
+Terms
+Socials
+Language
+Your personal assistant that actually knows you — and acts before you ask.
+© Today AI 2026
+Your personal assistant that actually knows you — and acts before you ask.
+© Today AI 2026

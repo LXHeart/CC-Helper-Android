@@ -362,5 +362,6 @@ CardPayload briefingCard(Briefing briefing) {
     //   → 只写进 entry.text 的话**设备上零呈现**（走查 TC-B6-101 实测）。
     //   → 与提醒卡 / 落点卡同通道（`result_card` 渲染 `card.pageHint`）。
     pageHint: briefing.guidance,
+    actions: const <CardAction>[CardAction(id: 'open_today', label: '查看今天的事项')],
   );
 }

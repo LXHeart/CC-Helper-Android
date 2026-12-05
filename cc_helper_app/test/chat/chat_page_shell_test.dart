@@ -367,10 +367,13 @@ void main() {
         lessThanOrEqualTo(capsuleRect.top),
         reason: '提示行在胶囊上方',
       );
+      final counterRect = tester.getRect(find.text('2001/2000'));
+      expect(counterRect.top, greaterThanOrEqualTo(hintRect.bottom));
+      expect(counterRect.bottom, lessThanOrEqualTo(capsuleRect.top));
       expect(
-        capsuleRect.top - hintRect.bottom,
+        capsuleRect.top - counterRect.bottom,
         lessThanOrEqualTo(8.5),
-        reason: '紧贴胶囊（只隔输入区自己的 8dp 上内边距）',
+        reason: 'AD-045：提示和计数均在胶囊上方，计数紧贴胶囊',
       );
       expect(
         hintRect.bottom,

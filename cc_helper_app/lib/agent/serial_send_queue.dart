@@ -160,6 +160,7 @@ class SerialSendQueue implements SendQueue {
     this.onLlmOutcome,
     this.onToolCalls,
     this.maxToolRounds = 4,
+    this.prepareForSend,
   });
 
   /// LLM 客户端。
@@ -176,6 +177,11 @@ class SerialSendQueue implements SendQueue {
 
   /// 单条消息内最多续跑几轮工具（防跑飞）。
   final int maxToolRounds;
+
+  /// Revalidates revocable context immediately before every network attempt,
+  /// including cached retries and tool continuations. Other context stays frozen.
+  final Future<LlmRequest> Function(ChatMessage message, LlmRequest request)?
+  prepareForSend;
 
   final StreamController<QueueEvent> _events =
       StreamController<QueueEvent>.broadcast();
@@ -298,7 +304,9 @@ class SerialSendQueue implements SendQueue {
   /// 处理一条消息（可能包含多轮工具续跑）。
   /// 世代判定只由 [_isCurrent] 与取消信号提供，无独立的「等待准备」旁路。
   bool _isCurrent(ChatMessage message, int generation) =>
-      !_closed && identical(_active, message) && _activeGeneration == generation;
+      !_closed &&
+      identical(_active, message) &&
+      _activeGeneration == generation;
 
   Future<void> _process(ChatMessage message, int generation) async {
     // ⚠️ **批 9 S7 · 重试隔离点**：同一条消息**复用缓存的同一请求对象**
@@ -345,6 +353,24 @@ class SerialSendQueue implements SendQueue {
     var round = 0;
     while (true) {
       if (!_isCurrent(message, generation)) return;
+      final prepare = prepareForSend;
+      if (prepare != null) {
+        try {
+          final signal = _cancelSignals[message];
+          if (signal == null) return;
+          final prepared = await Future.any<LlmRequest?>([
+            prepare(message, request),
+            signal.future.then<LlmRequest?>((_) => null),
+          ]);
+          if (!_isCurrent(message, generation) || prepared == null) return;
+          request = prepared;
+        } on Object {
+          if (_isCurrent(message, generation)) {
+            _settleFailure(message, const Unknown());
+          }
+          return;
+        }
+      }
       final outcome = await _runTurn(message, request, buffer, generation);
       final error = outcome.error;
       if (error != null) {
@@ -492,10 +518,9 @@ class SerialSendQueue implements SendQueue {
         ? await completer.future
         : await Future.any<({LlmError? error, List<ToolCallRequest> calls})>([
             completer.future,
-            cancelSignal.future.then((_) => (
-                  error: null,
-                  calls: const <ToolCallRequest>[],
-                )),
+            cancelSignal.future.then(
+              (_) => (error: null, calls: const <ToolCallRequest>[]),
+            ),
           ]);
     // ⚠️ **不 await 取消**：取消 future 的完成时机依赖宿主事件循环
     // （fake async 下要等下一次时钟推进），await 它会把本轮的结算拖后。

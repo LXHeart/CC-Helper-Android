@@ -1,0 +1,20 @@
+Analyzing cc_helper_app...                                      
+
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/agent/chat_history.dart:79:17 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/agent/chat_history.dart:80:17 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/agent/chat_history.dart:81:14 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/agent/chat_history.dart:125:16 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/chat_controller.dart:359:7 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:2:27 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:2:39 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:2:46 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:6:9 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:8:18 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:9:39 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:14:31 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:17:31 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:21:16 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:22:17 • public_member_api_docs
+   info • Missing documentation for a public member. Try adding documentation for the member • lib/chat/voice_submission.dart:23:14 • public_member_api_docs
+
+16 issues found. (ran in 5.0s)

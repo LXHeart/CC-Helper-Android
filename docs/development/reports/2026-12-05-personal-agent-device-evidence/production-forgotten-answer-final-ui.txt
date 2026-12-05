@@ -1,0 +1,16 @@
+Captured 2026-12-05 after theme restore. Production +13. Current retained chat; no new model request.
+One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]
+@e1 FrameLayout id="android:id/content" at=0,0 size=1080x2340
+@e2 FrameLayout at=0,0 size=1080x2340 focused
+@e3 View text="当前没有携带任何个人记忆段，所以我这边没有任何可用的个人记忆内容。\n\n不知道 PA1205 测试偏好保存了什么。按你的要求，这次没有查询笔记、习惯、物品等任何业务数据，也没有新增或修改记录。" at=44,90 size=992x493
+@e4 View text="记一笔今天的支出3.50元，分类餐饮，备注PA1205真机验证。只新增这一笔。" at=44,583 size=992x363
+@e5 View text="已记一笔支出：¥3.50，分类餐饮，日期 2026-12-05（今天），备注「PA1205真机验证」。只新增了这一笔。" at=44,946 size=992x434
+@e6 View label="记账\n成功\n已记一笔支出 · ¥3.50\n收支\n支出\n分类\n餐饮\n金额\n¥3.50" at=44,1380 size=992x735
+@e7 View label="展开全部字段" at=88,1840 size=270x121
+@e8 View label="查看" at=88,1996 size=116x119
+@e9 View label="修改" at=237,1996 size=115x119
+@e10 View label="删除" at=385,1996 size=116x119
+@e11 Button label="拍照" at=47,2145 size=121x121
+@e12 EditText at=168,2139 size=744x132 focused
+@e13 Button label="添加文件" at=912,2145 size=121x121
+@e14 View id="android:id/navigationBarBackground" at=0,2296 size=1080x44

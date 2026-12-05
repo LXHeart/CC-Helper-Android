@@ -121,7 +121,11 @@ class ChatCopy {
   static const String attachmentFailed = '附件没添加成功，请再试一次。';
 
   /// 发送时缓存文件已经不在了（系统清过缓存）。
-  static const String attachmentFileMissing = '附件文件已失效，请移除后重新添加。';
+  ///
+  /// ⚠️ 这句只在发送 / 重试时落到**失败气泡**上：那时输入区的附件条已随发送
+  ///    清空，气泡上只有「重试 / 放弃」→ 文案只指向做得到的事（重新添加附件），
+  ///    不叫用户去点一个此刻并不存在的「移除」。
+  static const String attachmentFileMissing = '附件文件已失效，请重新添加附件后再发送。';
 
   /// PDF 里没有可读取的页面。
   static const String attachmentPdfNoPages = '这份 PDF 里没有可读取的页面。';
@@ -167,7 +171,7 @@ class ChatCopy {
   // 【发给模型的说明文字】（出现在发送当轮的 user 内容里，不进历史）
   //   `{name}` 等占位符由 attachment_rules.dart 的纯函数替换。
 
-  /// 文本类附件正文的开头：`【附件：文件名】`。
+  /// Text attachment header (kept for attachment rules and display-only references).
   static const String attachmentTextHeader = '【附件：{name}】';
 
   /// 文本被截断时接在正文末尾的说明（`{total}` = 原文字数，`{kept}` = 保留字数）。

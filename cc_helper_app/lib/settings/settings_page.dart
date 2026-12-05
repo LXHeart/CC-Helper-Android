@@ -1,18 +1,18 @@
 // ============================================================================
 // settings/settings_page.dart —— 设置页（**八分组**）
 // ----------------------------------------------------------------------------
-// 依据：docs/android/requirements/aux-ui.md §2（八分组：AI 能力 / 通知 / 瘦了么 /
+// 依据：docs/android/requirements/aux-ui.md §2（八分组：智能助手 / 通知 / 瘦了么 /
 //         保质期 / 显示 / 语言 / 数据 / 隐私与关于）
 //       + docs/design/design-spec.md §3（信息架构顺序、布局模式、各分组内容）
 //       + docs/android/architecture/development-plan.md §4 批 3
 //
 // 【分组顺序（design-spec §3.1 定稿）】
-//   AI 能力 → 通知 → 瘦了么 → 保质期 → 显示 → 语言 → 数据 → 隐私与关于
+//   智能助手 → 通知 → 瘦了么 → 保质期 → 显示 → 语言 → 数据 → 隐私与关于
 //
 // 【纪律】
 //   · **本页不产生任何业务记录**（aux-ui §2）；
-//   · 密钥**只显示掩码**、可一键清除（OV-7 / AUX-AC-01/02）；
-//   · 密钥行带**备份排除说明**（AF-3：密钥不随系统自动备份迁移）；
+//   · 密钥管理与检查位于独立 AI 服务页，**只显示掩码**（OV-7 / AUX-AC-01/02）；
+//   · AI 服务页提供可展开的**备份排除说明**（AF-3：密钥不随系统自动备份迁移）；
 //   · 单位切换 = **显示换算不重算**（B1.2/B1.7 / AUX-AC-04）；
 //   · 失败**就地报错**，不用成功提示假装（OV-2 / design-spec §3.4）；
 //   · 「使用数据」开关**不出现**（OQ-12：不虚设）。
@@ -32,7 +32,9 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../chat/chat_controller.dart';
 import '../chat/clear_chat_history.dart';
+import '../chat/attachment_cache.dart';
 import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
+import '../memory/personal_memory_page.dart';
 import '../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
 import '../storage/backup.dart';
@@ -40,6 +42,8 @@ import '../theme/app_theme.dart';
 import '../tokens/app_tokens.dart';
 import 'data_ops.dart';
 import 'key_store.dart';
+import 'ai_service_controller.dart';
+import 'ai_service_page.dart';
 import 'notification_permission.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
@@ -223,90 +227,40 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     );
   }
 
-  // ── AI 能力 ────────────────────────────────────────────────────────────
+  // ── AI 服务 ────────────────────────────────────────────────────────────
 
-  /// AI 能力组（**密钥行 = 本机存储 + 掩码 + 备份排除说明**）。
   Widget _aiGroup(AppTokenSet tokens, SettingsState state) {
+    final check = ref.watch(aiServiceProvider);
+    final availability = ref.watch(connectivityProvider);
     return SettingsGroup(
-      title: 'AI 能力',
-      note:
-          '密钥只保存在这台设备上，不进导出备份、不进日志。'
-          '系统自动备份也已把它排除在外——恢复到新设备或重装后需要重新配置。',
-      children: _rows('ai', <_Row>[
-        _Row(
-          'key',
-          SettingsRow(
-            title: '模型密钥',
-            description: state.keyConfigured ? '已配置' : '未配置 · 对话能力需要先配置密钥',
-            valueText: state.keyConfigured ? state.keyMask : '未配置',
-          ),
+      title: '智能助手',
+      children: <Widget>[
+        SettingsRow(
+          title: 'AI 服务',
+          description: state.keyConfigured
+              ? 'MiniMax · 管理连接、密钥与能力'
+              : '配置 MiniMax，开启 AI 对话',
+          valueText: check.statusLabel(state.keyConfigured, availability),
+          onTap: _busy
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AiServicePage(),
+                  ),
+                ),
         ),
-        _Row(
-          'editKey',
-          SettingsRow(
-            title: state.keyConfigured ? '更换密钥' : '输入密钥',
-            description: '保存后对话界面会退出降级引导态',
-            onTap: _busy ? null : () => _editKey(state),
-            trailing: Text(
-              state.keyConfigured ? '更换' : '输入',
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                fontWeight: FontWeight.w600,
-                color: tokens.color('primary-deep'),
-              ),
-            ),
-          ),
+        SettingsRow(
+          title: '个人记忆',
+          description: '查看、修改或忘记；逐条选择是否用于 AI 对话',
+          onTap: _busy
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PersonalMemoryPage(),
+                  ),
+                ),
         ),
-        if (state.keyConfigured)
-          _Row(
-            'clearKey',
-            SettingsRow(
-              title: '清除密钥',
-              description: '清除后对话进入降级引导态',
-              danger: true,
-              onTap: _busy ? null : _clearKey,
-            ),
-          ),
-      ]),
-    );
-  }
-
-  /// 输入 / 更换密钥（AUX-AC-01）。
-  Future<void> _editKey(SettingsState state) async {
-    final entered = await showSettingsTextInput(
-      context,
-      title: state.keyConfigured ? '更换密钥' : '输入密钥',
-      description: '密钥只存在这台设备上，不进备份、不进日志。',
-      label: '模型密钥',
-      hintText: '粘贴你的密钥',
-      obscure: true,
-      confirmLabel: '保存',
-    );
-    if (!mounted || entered == null || entered.isEmpty) return;
-    await _runAction(
-      () => ref.read(settingsProvider.notifier).saveKey(entered),
-      anchor: 'ai.editKey',
-      successNote: '密钥已保存。',
-    );
-  }
-
-  /// 清除密钥（AUX-AC-02）。
-  Future<void> _clearKey() async {
-    final confirmed = await showStrongConfirm(
-      context,
-      title: '要清除模型密钥吗？',
-      scopeLines: const <String>[
-        '清除后：对话进入降级引导态（只能按固定句式记录）。',
-        '不受影响：物品、记账、待办、体重数据都保留。',
-        '此操作不可撤销。',
       ],
-      confirmLabel: '清除密钥',
-    );
-    if (!mounted || !confirmed) return;
-    await _runAction(
-      () => ref.read(settingsProvider.notifier).clearKey(),
-      anchor: 'ai.clearKey',
-      successNote: '密钥已清除。',
     );
   }
 
@@ -932,7 +886,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             //   既有偏好、**不含 key / 对话历史**」）：对话历史是用户最在意的
             //   数据，漏写易被当成「已随备份导出」→ 与清空全部确认框的如实
             //   口径对齐，一并写明。
-            description: 'JSON 信封含六类业务数据与偏好；不含密钥与对话历史',
+            description: 'JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -1112,7 +1066,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
                 child: Text(
                   // ⚠️ **批 10 · S04-6**：与行描述同口径（不含对话历史）。
-                  '备份是 JSON 文本，含六类业务数据与偏好；不含密钥与对话历史。',
+                  '备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('text-sub'),
@@ -1230,19 +1184,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _busy = false;
       _feedbackAnchor = 'data.clearChatHistory';
       _feedbackDanger = outcome != ChatHistoryClearOutcome.ok;
-      _feedbackText = outcome == ChatHistoryClearOutcome.ok
-          ? '对话历史已清空。'
-          : '对话历史没清掉（保存失败）；历史原样保留。';
+      _feedbackText = switch (outcome) {
+        ChatHistoryClearOutcome.ok => '对话历史与附件缓存已清空。',
+        ChatHistoryClearOutcome.attachmentCleanupFailed =>
+          '对话历史已清空，但附件缓存未能全部删除。',
+        ChatHistoryClearOutcome.failed => '对话历史没清掉（保存失败）；历史原样保留。',
+      };
     });
   }
 
   /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含六类业务数据）。
+  ///
+  /// ⚠️ **第一个 `await` 之后不再碰 `ref`**（与 [clearChatHistory] 同口径）：
+  ///    清空在途时用户可能已经返回离开本页。附件缓存删成后**先经事先取出的
+  ///    容器通知输入区、再判 `mounted`**——就地反馈才归本页（卸载了就不出）。
   Future<void> _clearAll() async {
     final confirmed = await showStrongConfirm(
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、模型密钥与临时状态。',
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、个人记忆、模型密钥、临时状态与附件缓存文件。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
@@ -1258,6 +1219,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       confirmLabel: '清空全部数据',
     );
     if (!mounted || !confirmed) return;
+    // ⚠️ **先取后等**（与 `clearChatHistory` 同口径）：`ref` 绑定在本页 Element
+    //   上，下面的 `await`（清数据 + 删附件缓存，都是真实 IO）期间用户可能已经
+    //   返回离开设置页 → 之后再用 `ref` 会抛 `StateError`（数据已清、附件缓存
+    //   却不删、无反馈）。对 `ref` 的读取**全部**放在第一个 `await` 之前：
+    //   `container` 随应用存活、不随本页卸载而失效。
+    // ⚠️ 这些读取里只有取容器要碰 `BuildContext`，而它已在确认对话框的 `await`
+    //   之后 → 用本页的 `context`（与 `ref.context` 是同一个 Element），由上面
+    //   的 `mounted` 守卫兜底：lint `use_build_context_synchronously` 只认
+    //   「`State.context` + `State.mounted`」，`ref.context` 配不上会报。
+    final container = ProviderScope.containerOf(context, listen: false);
+    // 确认后立即截断在途语音，避免清空 IO 期间或完成后迟到的识别结果重新写入。
+    container
+        .read(chatControllerProvider.notifier)
+        .cancelPendingVoiceSubmissions();
+    final cacheDirectory = ref.read(attachmentCacheDirectoryProvider);
     final ops = DataOps(
       session: ref.read(storageSessionProvider),
       keyStore: ref.read(fileKeyStoreProvider),
@@ -1267,14 +1243,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _clearFeedback();
     });
     final outcome = await ops.clearAll();
+    var attachmentsCleared = true;
+    if (outcome.ok) {
+      attachmentsCleared = await clearAttachmentArtifacts(
+        cacheDirectory: cacheDirectory,
+      );
+    }
+    // 附件缓存目录已删 → 输入区待发送附件的缓存文件已不存在：通知输入区同步
+    // 摘掉附件条（见 `chat/attachment_cache.dart` 的
+    // `attachmentCacheClearedProvider`；清空失败或缓存没删净时不通知）。
+    // ⚠️ **先通知、再判 `mounted`**：删附件缓存是真实 IO，走完时用户可能已经
+    //   返回对话页（本页已卸载）——那时输入区还在，附件条却指向已删的文件。
+    //   通知只经**事先取出的容器**发（不经本页的 `ref`）；就地反馈才归本页。
+    // ⚠️ 只兜「容器已随整棵树释放」这一种情况（那时输入区已不在，无从也无需
+    //   通知），不吞其它异常（与 `clear_chat_history.dart` 同口径）。
+    if (outcome.ok && attachmentsCleared) {
+      try {
+        container.read(attachmentCacheClearedProvider.notifier).noteCleared();
+      } on StateError {
+        // 容器已释放 → 输入区已不在，没有可摘的附件条。
+      }
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
       _feedbackAnchor = 'data.clearAll';
-      _feedbackDanger = !outcome.ok;
-      _feedbackText = outcome.ok
-          ? '已清空全部数据（含密钥）。'
-          : (outcome.reason ?? '清空没完成。');
+      _feedbackDanger = !outcome.ok || !attachmentsCleared;
+      _feedbackText = !outcome.ok
+          ? (outcome.reason ?? '清空没完成。')
+          : attachmentsCleared
+          ? '已清空全部数据（含密钥与附件缓存）。'
+          : '业务数据与密钥已清空，但附件缓存未能全部删除。';
     });
     // ⚠️ **批 10 · C09-4**：清空全部会清密钥与临时态（设置状态真的变了）→
     //   仍然走 `refreshSilently()`：直接赋 `AsyncValue.data`，**跳过 loading**，
@@ -1421,11 +1420,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '对话出网口径',
             // ⚠️ **批 10 · B07-3**（design-spec §3.2 隐私与关于行完整清单）：
-            //   出网面已扩到语音与笔记 → 常驻披露必须跟上，否则用户按旧文案
+            //   出网面已扩到语音、笔记与附件 → 常驻披露必须跟上，否则用户按旧文案
             //   以为「只有打的字会出去」。
             description:
                 '你发的消息与相关上下文会发给你自配的模型服务商，设备直连、不经过我们的服务器。'
-                '只带当次问题需要的上下文。',
+                '当次附上的照片、PDF 页面图和文档正文也会随问题发送；只带当次问题需要的上下文。'
+                '个人记忆默认仅在本机保存，只有你逐条启用后，相关内容才会用于 AI 对话。',
           ),
         ),
         const _Row(

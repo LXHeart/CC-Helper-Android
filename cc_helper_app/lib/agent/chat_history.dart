@@ -35,7 +35,12 @@ class ChatHistoryEntry {
     required this.text,
     required this.createdAt,
     this.notesDerived = false,
+    this.memoryDerived = false,
     this.attachment,
+    this.voiceDurationMs,
+    this.voiceStatus,
+    this.voiceFailureReason,
+    this.voiceDeliveryPending = false,
   });
 
   /// 条目 id（同一会话内单调递增）。
@@ -57,6 +62,9 @@ class ChatHistoryEntry {
   ///   口径：占位替换、保留轮次结构）。
   final bool notesDerived;
 
+  /// Personal-memory-derived replies are only for local history, never replay.
+  final bool memoryDerived;
+
   /// 附件元数据（**JSON 形态的可选字段**；缺省为空 = 没带附件）。
   ///
   /// ⚠️ 信封里的**可选字段**（带了才写；旧信封缺省 = 没带附件，读成空；旧版本
@@ -65,6 +73,18 @@ class ChatHistoryEntry {
   ///   `chat/` 的模型，是为了不让 `agent/` 反向依赖 `chat/`（分层纪律）；
   ///   字段解释权在 `chat/attachment.dart` 的 `ChatAttachment.fromJson`。
   final Map<String, Object?>? attachment;
+
+  /// Optional local voice metadata. No audio or upload URL is stored.
+  final int? voiceDurationMs;
+
+  /// Local transcript state: processing, ready, or failed.
+  final String? voiceStatus;
+
+  /// User-readable transcript failure, without upstream diagnostic content.
+  final String? voiceFailureReason;
+
+  /// True until an accepted voice turn has reached a terminal outcome.
+  final bool voiceDeliveryPending;
 }
 
 /// 一页历史消息。
@@ -106,6 +126,15 @@ abstract class ChatHistoryWriter {
   Future<void> append(ChatHistoryEntry entry);
 }
 
+/// Replaces an existing entry in place; never inserts a missing/cleared entry.
+abstract class ChatHistoryUpdater {
+  /// Replaces this ID only; missing IDs are never added again.
+  Future<void> replace(ChatHistoryEntry entry);
+
+  /// Removes only this entry, for a voice transcript resolved as local navigation.
+  Future<void> remove(String id);
+}
+
 /// 会话历史**清空口**（批 7 · CHAT-AC-08/09；与读口 / 写口分开）。
 ///
 /// ⚠️ **只删对话那一个键**（`StorageKeys.chat`）→ 物品 / 账目 / 待办 / 体重
@@ -123,7 +152,11 @@ abstract class ChatHistoryClearer {
 /// 语义：保存本次会话的完整消息日志；窗口（UI 可见部分）满时，
 /// 旧消息仍留在日志里 → 上滚可**分页**取回（机制与真实落库一致）。
 class InMemoryChatHistorySource
-    implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
+    implements
+        ChatHistorySource,
+        ChatHistoryWriter,
+        ChatHistoryUpdater,
+        ChatHistoryClearer {
   /// 构造内存历史源。
   InMemoryChatHistorySource();
 
@@ -136,6 +169,17 @@ class InMemoryChatHistorySource
   @override
   Future<void> append(ChatHistoryEntry entry) async {
     _log.add(entry);
+  }
+
+  @override
+  Future<void> replace(ChatHistoryEntry entry) async {
+    final index = _log.indexWhere((item) => item.id == entry.id);
+    if (index >= 0) _log[index] = entry;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    _log.removeWhere((entry) => entry.id == id);
   }
 
   /// 清空全部历史（**只清对话**；内存表整体作废）。
@@ -181,7 +225,11 @@ const int chatHistoryVersion = 1;
 ///     **跳过本次落盘**（不整份重写覆盖坏档），只记 `lastError`；
 ///     坏档留给「清空对话历史」等显式动作处置。
 class PersistedChatHistorySource
-    implements ChatHistorySource, ChatHistoryWriter, ChatHistoryClearer {
+    implements
+        ChatHistorySource,
+        ChatHistoryWriter,
+        ChatHistoryUpdater,
+        ChatHistoryClearer {
   /// 构造持久历史源。
   PersistedChatHistorySource({
     required this.rawStore,
@@ -223,7 +271,28 @@ class PersistedChatHistorySource
   }
 
   @override
-  Future<void> append(ChatHistoryEntry entry) async {
+  Future<void> append(ChatHistoryEntry entry) => _writeEntry(entry);
+
+  @override
+  Future<void> replace(ChatHistoryEntry entry) =>
+      _writeEntry(entry, replaceExisting: true);
+
+  @override
+  Future<void> remove(String id) => _writeEntry(
+    ChatHistoryEntry(
+      id: id,
+      role: 'user',
+      text: '',
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+    ),
+    removeExisting: true,
+  );
+
+  Future<void> _writeEntry(
+    ChatHistoryEntry entry, {
+    bool replaceExisting = false,
+    bool removeExisting = false,
+  }) async {
     final completer = Completer<void>();
     _writeChain = _writeChain.then((_) async {
       try {
@@ -251,7 +320,20 @@ class PersistedChatHistorySource
           }
           return;
         }
-        final entries = read.entries..add(entry);
+        final entries = read.entries;
+        if (replaceExisting || removeExisting) {
+          final index = entries.indexWhere((item) => item.id == entry.id);
+          // clear() shares this write chain. A delayed completion cannot put a
+          // removed message back into the history after clear has succeeded.
+          if (index < 0) return;
+          if (removeExisting) {
+            entries.removeAt(index);
+          } else {
+            entries[index] = entry;
+          }
+        } else {
+          entries.add(entry);
+        }
         final ok = await rawStore.write(key, _encode(entries));
         lastError = ok ? null : '写入失败';
       } on Object catch (error) {
@@ -301,7 +383,10 @@ class PersistedChatHistorySource
     }
     final version = decoded['version'];
     if (version is num && version.toInt() > chatHistoryVersion) {
-      return (entries: <ChatHistoryEntry>[], fault: _ChatReadFault.futureVersion);
+      return (
+        entries: <ChatHistoryEntry>[],
+        fault: _ChatReadFault.futureVersion,
+      );
     }
     final list = decoded['entries'];
     if (list is! List) {
@@ -310,9 +395,7 @@ class PersistedChatHistorySource
     final decodedEntries = _decodeEntriesWithFault(list);
     return (
       entries: decodedEntries.entries,
-      fault: decodedEntries.partial
-          ? _ChatReadFault.partial
-          : null,
+      fault: decodedEntries.partial ? _ChatReadFault.partial : null,
     );
   }
 
@@ -331,8 +414,14 @@ class PersistedChatHistorySource
       final role = item['role'];
       final text = item['text'];
       final createdAt = item['createdAt'];
-      if (id == null || role == null || text == null || createdAt == null ||
-          createdAt is! num || role is! String || id is! String || text is! String) {
+      if (id == null ||
+          role == null ||
+          text == null ||
+          createdAt == null ||
+          createdAt is! num ||
+          role is! String ||
+          id is! String ||
+          text is! String) {
         partial = true;
         continue;
       }
@@ -343,7 +432,21 @@ class PersistedChatHistorySource
           text: text,
           createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
           notesDerived: item['notesDerived'] == true,
+          memoryDerived: item['memoryDerived'] == true,
           attachment: _decodeAttachment(item['attachment']),
+          voiceDurationMs: item['voiceDurationMs'] is int
+              ? (item['voiceDurationMs'] as int).clamp(0, 60000).toInt()
+              : null,
+          voiceStatus: switch (item['voiceStatus']) {
+            'processing' => 'processing',
+            'ready' => 'ready',
+            'failed' => 'failed',
+            _ => null,
+          },
+          voiceFailureReason: item['voiceFailureReason'] is String
+              ? item['voiceFailureReason'] as String
+              : null,
+          voiceDeliveryPending: item['voiceDeliveryPending'] == true,
         ),
       );
     }
@@ -388,7 +491,14 @@ class PersistedChatHistorySource
             'text': entry.text,
             'createdAt': entry.createdAt.millisecondsSinceEpoch,
             if (entry.notesDerived) 'notesDerived': true,
+            if (entry.memoryDerived) 'memoryDerived': true,
             if (entry.attachment != null) 'attachment': entry.attachment,
+            if (entry.voiceDurationMs != null)
+              'voiceDurationMs': entry.voiceDurationMs,
+            if (entry.voiceStatus != null) 'voiceStatus': entry.voiceStatus,
+            if (entry.voiceFailureReason != null)
+              'voiceFailureReason': entry.voiceFailureReason,
+            if (entry.voiceDeliveryPending) 'voiceDeliveryPending': true,
           },
       ],
       'updatedAt': DateTime.now().millisecondsSinceEpoch,

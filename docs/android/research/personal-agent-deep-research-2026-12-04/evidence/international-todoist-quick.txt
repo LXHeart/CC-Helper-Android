@@ -1,0 +1,141 @@
+Use Task Quick Add in Todoist
+help
+Log in
+Contact us
+cs da de en es fi fr it ja ko nb nl pl pt-BR ru sv tr zh-CN zh-TW
+cs da de en es fi fr it ja ko nb nl pl pt-BR ru sv tr zh-CN zh-TW
+Get Started
+Features
+Billing
+Teams
+Todoist & AI
+Integrations
+Troubleshooting
+Product Updates
+Automations
+Help Center
+Todoist
+Features
+Learn about
+Todoist
+Todoist
+Automations
+Account & billing
+Comms
+Use Task Quick Add in Todoist
+Available for
+Business
+Pro
+Beginner
+Platforms
+All platforms
+Table of Contents
+Instructions
+Use Quick Add
+Add a description
+Set a global Quick Add shortcut
+Get in touch
+Related articles
+Introduction to tasks
+Add a task description in Todoist
+Introduction to filters
+Turn smart date recognition on or off
+Last updated by
+Rachel
+November 23, 2026
+We haven’t come up with a way to add tasks telepathically (yet), but the Todoist Quick Add is the next best thing. Quick Add is the fastest way to add a new task, complete with dates, labels, reminders, and more.
+Note
+We currently don’t support writing dates in Czech and Turkish. Let us know if you'd like us to add these languages in the future.
+Use Quick Add
+Select Platform:
+Web, macOS, Windows 10/11 iOS, iPadOS Android
+Click Add task or press the keyboard shortcut Q to open Quick Add. Then, enter the task details into the task name field. As you start typing, task actions will begin to show. You can also click + in Quick Add to open task actions.
+Tap or drag the Dynamic Add button to any spot in your project or display. Then, enter the task details in the task name field. As you start typing, task actions will begin to show.
+Tap or drag the Dynamic Add button to any spot in your project or display. Then, enter any task details in the task name field. As you start typing, task actions will begin to show.
+Add task details
+Add By typing Date or due time The date and time into the task field using natural language like tomorrow at 4 PM or every other Tuesday starting March 3 . Here’s a list of example date formats you can use. Deadline Use natural language to add a deadline, for example, {march 30} . You can learn more about the deadlines feature in this article . Labels % followed by the label name. For example, %email . You’ll be able to choose from a list of existing labels, or create an entirely new one. @ also works for now, but is planned to be retired by the end of 2026. Priority p1 , p2 , or p3 to indicate the priority level of the task. Reminders ! in the task name field, directly followed by the desired time for the reminder. For example !14:00 or !30 min before . Learn more about reminders . Assignee + immediately followed by the person’s name. For example, +Lucile . You’ll be able to choose from a list of current project collaborators. (This is only possible in shared projects so you’ll need to specify a shared project using the # symbol first and then add an assignee.) Project # immediately followed by the project name. For example, #Work . You’ll be able to choose from a list of existing projects, or create an entirely new one. Section Once you've assigned your task to a project, you can also specify which section the task should go under. You just have to type in the symbol / immediately followed by the section name. For example, if you want your task to go under the section Admin in your Work project, you can type #Work /Admin .
+You can also attach files directly in Quick Add. Learn how to attach files when creating tasks in Todoist .
+Quick Add can also turn text, images, or documents into multiple tasks at once. Learn how to capture tasks from text, images, and documents .
+Quick tip
+The smart Quick Add might recognize part of your task name as a date, like “monthly” in “Create monthly report.” Just click or tap the word to turn it into plain text. Learn how to turn off smart date recognition entirely.
+Add a description
+To add a description to your task:
+Select Platform:
+Web, macOS, Windows 10/11 iOS, iPadOS Android
+Open Quick Add and enter your task name.
+Click the + icon, or press ↓ , to reveal the description field.
+Type your description, then add your task as usual.
+Open Quick Add and enter your task name.
+Tap the + icon to reveal the description field.
+Type your description, then add your task as usual.
+Open Quick Add and enter your task name.
+Tap the + icon to reveal the description field.
+Type your description, then add your task as usual.
+Quick tip
+To have the description field visible by default, toggle on Show description under Quick Add settings. Personalize your Quick Add for more options.
+Set a global Quick Add shortcut
+Context switching can quickly disrupt your focus, especially when work’s spread out across different apps.
+The global Quick Add shortcut is a powerhouse for capturing ideas and tasks the moment they strike. Use it to jot down tasks without breaking stride in your work – even if you’re in a different app.
+In the Todoist desktop app, use the global keyboard shortcut to open Quick Add while the app is minimized. Use the default keyboard shortcuts or set your own in the Advanced settings:
+Select Platform:
+macOS, Windows 10/11 Web iOS, iPadOS Android
+Open the Todoist desktop app .
+Click your avatar at the top-left.
+Select Settings .
+Click the Desktop tab .
+Find the Quick Add global shortcut .
+Click the dismiss icon .
+Set your unique global keyboard shortcut to open Quick Add.
+Global Quick Add is only available on the desktop apps. Try out the desktop app .
+Global Quick Add is only available on the desktop apps. If you're looking for a quick way to add tasks on iOS, add the Todoist widget instead .
+Global Quick Add is only available on the desktop apps. If you're looking for a quick way to add tasks on Android, add the Todoist widget instead .
+Get in touch
+If you're having trouble using Quick Add or using your global keyboard shortcut in Todoist, get in touch with us .
+Table of Contents
+Instructions
+Use Quick Add
+Add a description
+Set a global Quick Add shortcut
+Get in touch
+Get started
+Download apps
+Pricing
+Templates
+Teams Toolkit
+Help center
+Compare
+Import from Microsoft To Do
+Use cases
+For individuals
+For businesses
+Real estate
+Agencies
+Law firms
+For founders
+Integrations & AI
+AI tools
+AI agents
+Integrations
+Developer API
+Status
+Resources
+Productivity quiz
+Customer stories
+Inspiration Hub
+Task management
+Time management
+Habit forming
+Company
+About us
+Careers We’re hiring!
+Press
+Channel partners
+Join millions of people who organize work and life with Todoist.
+Security
+Trust center
+Privacy
+Terms
+Cookie preferences
+Your Privacy Choices
+© Todoist Inc.
+Čeština Dansk Deutsch English Español Suomi Français Italiano 日本語 한국어 Norsk Nederlands Polski Português (Brazil) Pусский (Russian) Svenska Türkçe 中文 (简体) 中文 (繁體)

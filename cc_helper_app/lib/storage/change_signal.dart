@@ -41,6 +41,9 @@ enum StorageChangeScope {
   /// 习惯域（独立键，含打卡；**批 9 S1 新增**）。
   habits,
 
+  /// User-authored personal memories.
+  personalMemory,
+
   /// 全部业务域（清空全部 / 保守取值）。
   all;
 

@@ -14,17 +14,23 @@ import '../../ai/voice_polisher.dart';
 import '../../ai/voice_recorder.dart';
 import '../../tokens/app_tokens.dart';
 import '../attachment.dart';
+import '../attachment_cache.dart';
 import '../attachment_channel.dart';
+import '../attachment_rules.dart';
 import '../capsule_state.dart';
 import '../chat_controller.dart';
+import '../chat_state.dart';
 import '../composer_rules.dart';
+import '../nav_intent.dart';
 import '../prompts.dart';
 import '../voice_input.dart';
 import '../voice_permission.dart';
 import '../voice_polish_providers.dart';
+import '../voice_submission.dart';
 import 'composer_capsule.dart';
 import 'message_bubble.dart' show AttachmentThumb;
 import 'voice_hold_surface.dart';
+import 'voice_recording_overlay.dart';
 
 /// Bottom conversation input with a capsule layout and press-and-hold voice.
 class ChatComposer extends ConsumerStatefulWidget {
@@ -41,6 +47,8 @@ class ChatComposer extends ConsumerStatefulWidget {
     this.onOpenAppSettings,
     this.onHoldHaptic,
     this.onAttachmentChanged,
+    this.onVoiceSubmitted,
+    this.onRecordingChanged,
   });
 
   /// Initial draft restored from the chat controller.
@@ -76,6 +84,12 @@ class ChatComposer extends ConsumerStatefulWidget {
   /// 函数类型不变**（现有调用点与测试不用改）。不给 = 输入区不向外报附件。
   final ValueChanged<ChatAttachment?>? onAttachmentChanged;
 
+  /// Receives a voice message synchronously on release, before ASR completes.
+  final ValueChanged<VoiceSubmission>? onVoiceSubmitted;
+
+  /// Drives the page-level glow without resizing the original gesture surface.
+  final ValueChanged<VoiceRecordingDisplay>? onRecordingChanged;
+
   @override
   ConsumerState<ChatComposer> createState() => _ChatComposerState();
 }
@@ -95,13 +109,15 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   bool _suppressListener = false;
   bool _permissionDenied = false;
   bool _cancelArmed = false;
-  String _actionHint = '';
-  String _permissionHint = '';
+  bool _holdingVoice = false;
+  bool _submissionInFlight = false;
+  int _draftRevision = 0;
+  VoiceRecordingDisplay _lastRecordingDisplay = VoiceRecordingDisplay.hidden;
 
   /// 待发送附件（**单附件**：再次拍照 / 选文件 = 替换）。
   ChatAttachment? _attachment;
 
-  /// 原生拍照 / 选文件在途（期间相机钮与加号置灰，提示行说明原因）。
+  /// 原生拍照 / 选文件在途（期间相机钮与加号置灰）。
   bool _attachmentBusy = false;
 
   @override
@@ -114,12 +130,20 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       polisher: widget.voicePolisher ?? ref.read(voicePolisherProvider),
     )..addListener(_onVoiceStateChanged);
     _voice!.onRecognized = _onVoiceRecognized;
+    _voice!.sendsAsMessage = _sendsAsMessage;
+    _voice!.onSubmitted = widget.onVoiceSubmitted == null
+        ? null
+        : _onVoiceSubmitted;
   }
 
   @override
   void didUpdateWidget(ChatComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _voice!.onSubmitted = widget.onVoiceSubmitted == null
+        ? null
+        : _onVoiceSubmitted;
     if (widget.initialText != _controller.text) {
+      _draftRevision++;
       _suppressListener = true;
       _controller.value = TextEditingValue(
         text: widget.initialText,
@@ -150,11 +174,15 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   void _onChanged() {
     if (_suppressListener) return;
+    _draftRevision++;
     _origin = resolveDraftOrigin(text: _controller.text, current: _origin);
+    final wasOverLimit = _state.overLimit;
     setState(() {
       _state = _evaluate(_controller.text);
-      _actionHint = '';
     });
+    if (_state.overLimit && !wasOverLimit) {
+      _showFeedback('单条消息最多 $kMaxInputChars 字，请缩短后再发送。');
+    }
     widget.onDraftChanged(_controller.text, _origin);
   }
 
@@ -178,6 +206,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   }
 
   void _setDraft(String text, {DraftOrigin? origin}) {
+    _draftRevision++;
     _suppressListener = true;
     _controller.value = TextEditingValue(
       text: text,
@@ -211,15 +240,15 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   /// 拍照 / 选文件 → 得到附件就放上附件条（已有附件 = **替换**）。
   ///
-  /// · 在途期间相机钮与加号置灰，提示行说明「正在读取」；
-  /// · 失败 / 超时 → 用现有提示行给一句中文（**不弹对话框**）；
+  /// · 在途期间相机钮与加号置灰；
+  /// · 失败 / 超时 → 用临时 SnackBar 给出可读原因；
   /// · 用户取消 → 什么都不提示，原有附件保持不动。
   Future<void> _pickAttachment(AttachmentSource source) async {
     if (_attachmentBusy) return;
     setState(() {
       _attachmentBusy = true;
-      _actionHint = ChatCopy.attachmentReading;
     });
+    _clearFeedback();
     AttachmentPickResult result;
     try {
       final channel = ref.read(attachmentChannelProvider);
@@ -237,13 +266,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final attachment = result.attachment;
     setState(() {
       _attachmentBusy = false;
-      _actionHint = failure?.message ?? '';
       if (attachment != null) {
         // 单附件：已有的直接被替换。
         _attachment = attachment;
         _state = _evaluate(_controller.text);
       }
     });
+    if (failure != null) _showFeedback(failure.message);
     if (attachment != null) widget.onAttachmentChanged?.call(attachment);
   }
 
@@ -258,36 +287,76 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   }
 
   void _onVoiceHold() {
-    if (_voiceBlock != VoiceBlockReason.none) {
-      setState(() {});
+    _clearFeedback();
+    final phase = _voice?.state.phase;
+    if (phase == VoiceInputPhase.recognizing ||
+        phase == VoiceInputPhase.polishing ||
+        (_submissionInFlight && phase == VoiceInputPhase.recording)) {
+      _showFeedback('上一条语音正在转成文字，请稍候。');
       return;
     }
+    if (_voiceBlock != VoiceBlockReason.none) {
+      _showBlockedVoice();
+      return;
+    }
+    _holdingVoice = true;
+    _submissionInFlight = false;
     widget.onHoldHaptic?.call();
     if (widget.onHoldHaptic == null) unawaited(HapticFeedback.selectionClick());
     unawaited(_voice?.press());
   }
 
   void _onVoiceRelease() {
+    _holdingVoice = false;
     _cancelArmed = false;
+    _reportRecording();
+    if (mounted) setState(() {});
     unawaited(_voice?.release());
   }
 
   void _onVoiceCancel() {
+    _holdingVoice = false;
     _cancelArmed = false;
+    _reportRecording();
+    _clearFeedback();
+    if (mounted) setState(() {});
     unawaited(_voice?.cancel());
+  }
+
+  void _onVoiceSubmitted(VoiceSubmission submission) {
+    if (!mounted) return;
+    _holdingVoice = false;
+    _cancelArmed = false;
+    _submissionInFlight = true;
+    _reportRecording();
+    // Page captures its attachment snapshot before this composer clears it.
+    widget.onVoiceSubmitted?.call(submission);
+    _setDraft('');
+    widget.onDraftChanged('', DraftOrigin.none);
+    _clearAttachment();
+    final submittedRevision = _draftRevision;
+    unawaited(
+      submission.result.then((result) {
+        if (!mounted || !result.tooLong) return;
+        // Do not overwrite any typing started while recognition was pending.
+        if (_draftRevision == submittedRevision &&
+            _controller.text.isEmpty &&
+            _attachment == null) {
+          _setDraft(result.text, origin: voiceFilledOrigin);
+          widget.onDraftChanged(result.text, voiceFilledOrigin);
+          _showFeedback(ChatCopy.voiceTooLongFilled);
+        }
+      }),
+    );
   }
 
   void _onVoiceRecognized(String text) {
     if (!mounted) return;
     final tooLong = text.runes.length > kMaxInputChars;
-    if (tooLong) {
+    if (tooLong || _voice?.transcriptTooLong == true) {
       _setDraft(text, origin: voiceFilledOrigin);
       widget.onDraftChanged(text, voiceFilledOrigin);
-      return;
-    }
-    if (_voice?.transcriptTooLong == true) {
-      _setDraft(text, origin: voiceFilledOrigin);
-      widget.onDraftChanged(text, voiceFilledOrigin);
+      _showFeedback(ChatCopy.voiceTooLongFilled);
       return;
     }
     widget.onSend(text, DraftOrigin.voice);
@@ -297,12 +366,45 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _clearAttachment();
   }
 
+  /// 这次语音交付会不会真的作为消息发出。
+  ///
+  /// 与页面同一口径（`ChatPage._onSend` → `ChatController.send`）：**不带附件**
+  /// 且命中本地导航命令（「打开设置」「打开数据中心」）时只跳页、不入流 ——
+  /// 那不是「发送」，语音流程就不该提示「语音已整理并发送。」。
+  bool _sendsAsMessage(String text) =>
+      _attachment != null || parseNavIntent(text) == null;
+
   void _onVoiceStateChanged() {
     final voice = _voice;
     if (voice == null) return;
     if (voice.state.permissionDenied) _permissionDenied = true;
     if (!mounted) return;
+    _reportRecording();
+    if (voice.state.phase == VoiceInputPhase.idle && !voice.transcriptTooLong) {
+      _clearFeedback();
+    }
+    if (voice.state.phase == VoiceInputPhase.failed &&
+        !_submissionInFlight &&
+        voice.state.message != null) {
+      _showFeedback(
+        voice.state.message!,
+        openSettings: voice.state.permissionDenied,
+      );
+    }
     setState(() {});
+  }
+
+  void _reportRecording() {
+    final recording =
+        _holdingVoice && _voice?.state.phase == VoiceInputPhase.recording;
+    final display = !recording
+        ? VoiceRecordingDisplay.hidden
+        : _cancelArmed
+        ? VoiceRecordingDisplay.cancelArmed
+        : VoiceRecordingDisplay.recording;
+    if (display == _lastRecordingDisplay) return;
+    _lastRecordingDisplay = display;
+    widget.onRecordingChanged?.call(display);
   }
 
   VoiceBlockReason get _voiceBlock => resolveVoiceBlock(
@@ -314,21 +416,72 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   Future<void> _openAppSettings() async {
     final opened = await (widget.onOpenAppSettings ?? openAppSettings)();
     if (!mounted) return;
-    setState(() {
-      _permissionHint = opened ? '' : ChatCopy.voicePermissionManualPath;
-    });
+    if (opened) {
+      setState(() => _permissionDenied = false);
+    } else {
+      _showFeedback(ChatCopy.voicePermissionManualPath);
+    }
   }
 
   void _showActionHint(String text) {
-    setState(() => _actionHint = text);
+    _showFeedback(text);
+  }
+
+  void _clearFeedback() {
+    ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+  }
+
+  void _showFeedback(String message, {bool openSettings = false}) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 4),
+          behavior: SnackBarBehavior.floating,
+          action: openSettings
+              ? SnackBarAction(label: '去设置', onPressed: _openAppSettings)
+              : null,
+        ),
+      );
+  }
+
+  void _showBlockedVoice() {
+    _showFeedback(
+      _blockText(_voiceBlock),
+      openSettings: _voiceBlock == VoiceBlockReason.permissionDenied,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    // 附件缓存整目录被删（清空对话历史 / 清空全部数据）→ 待发送附件的缓存文件
+    // 已不存在：同步移除附件条并回报页面。不摘的话附件条照旧显示，随后发送
+    // 必报「附件文件已失效」。
+    ref.listen<int>(attachmentCacheClearedProvider, (previous, next) {
+      // Invalidate late transcripts even when there is no pending attachment.
+      _draftRevision++;
+      _clearAttachment();
+    });
+    ref.listen<ChatState>(chatControllerProvider, (previous, next) {
+      if (previous == null) return;
+      final nextById = {for (final entry in next.entries) entry.id: entry};
+      final interrupted = previous.entries.any(
+        (entry) =>
+            entry.voiceStatus == VoiceMessageStatus.processing &&
+            (nextById[entry.id] == null ||
+                nextById[entry.id]!.status == ChatStatus.abandoned),
+      );
+      // Clear-history cancels before its first await, including failed clears.
+      if (interrupted) _draftRevision++;
+    });
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final voice = _voice;
     final phase = voice?.state.phase ?? VoiceInputPhase.idle;
-    final recording = phase == VoiceInputPhase.recording;
+    final recording = _holdingVoice && phase == VoiceInputPhase.recording;
+    final captureBusy = _holdingVoice || phase == VoiceInputPhase.recording;
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
     final bottomInset = keyboardHeight > 0
         ? 0.0
@@ -347,6 +500,23 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             _attachmentBar(tokens, attachment),
             const SizedBox(height: 6),
           ],
+          if (_state.showCounter)
+            Padding(
+              key: const Key('chat-counter'),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  _state.counterText,
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    color: _state.overLimit
+                        ? tokens.color('danger')
+                        : tokens.color('text-sub'),
+                  ),
+                ),
+              ),
+            ),
           ComposerCapsule(
             focused: _focusNode.hasFocus,
             child: Row(
@@ -356,20 +526,32 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   key: const Key('chat-camera-button'),
                   label: '拍照',
                   icon: Icons.photo_camera_outlined,
-                  onTap: _attachmentBusy ? null : _onCameraTap,
+                  onTap: _attachmentBusy || captureBusy ? null : _onCameraTap,
                 ),
                 Expanded(
                   child: VoiceHoldSurface(
                     enabled: _voiceBlock == VoiceBlockReason.none,
+                    onBlockedHold: _voiceBlock == VoiceBlockReason.handTyped
+                        ? null
+                        : _showBlockedVoice,
+                    holdDelay: _origin == DraftOrigin.voice
+                        ? kVoiceHoldDelay + const Duration(milliseconds: 150)
+                        : kVoiceHoldDelay,
+                    canStartHold: () =>
+                        _origin != DraftOrigin.voice ||
+                        _controller.selection.isCollapsed,
                     onTap: () => _focusNode.requestFocus(),
                     onHold: _onVoiceHold,
                     onRelease: _onVoiceRelease,
                     onCancel: _onVoiceCancel,
-                    onCancelArmedChanged: (armed) => setState(() {
-                      _cancelArmed = armed;
-                    }),
+                    onCancelArmedChanged: (armed) {
+                      setState(() => _cancelArmed = armed);
+                      _reportRecording();
+                    },
                     semanticHint: recording
                         ? '正在录音，${_cancelArmed ? '松开取消' : '松开发送，上滑取消'}'
+                        : _voiceBlock != VoiceBlockReason.none
+                        ? _blockText(_voiceBlock)
                         : '长按开始录音，松开发送，上滑取消',
                     // 高度由输入框决定：外层 Row 的高度无上界，StackFit.expand 会断言无限高。
                     child: Stack(
@@ -426,7 +608,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                           child: IgnorePointer(
                             ignoring: !recording,
                             child: Opacity(
-                              opacity: recording ? 1 : 0,
+                              opacity:
+                                  recording && widget.onRecordingChanged == null
+                                  ? 1
+                                  : 0,
                               child: _recordingPrompt(tokens),
                             ),
                           ),
@@ -446,31 +631,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                     key: const Key('chat-attach-button'),
                     label: '添加文件',
                     icon: Icons.add_circle_outline,
-                    onTap: _attachmentBusy ? null : _onAttachTap,
+                    onTap: _attachmentBusy || captureBusy ? null : _onAttachTap,
                   )
                 else
                   _sendButton(tokens),
               ],
             ),
           ),
-          _hintRow(tokens, phase),
-          if (_state.showCounter)
-            Padding(
-              key: const Key('chat-counter'),
-              padding: const EdgeInsets.only(top: 6),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _state.counterText,
-                  style: TextStyle(
-                    fontSize: AppFontScale.micro.size,
-                    color: _state.overLimit
-                        ? tokens.color('danger')
-                        : tokens.color('text-sub'),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -511,7 +678,14 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   /// 点缩略图 / 文件名 = 重新选文件（已有附件 → 替换）；原生在途时不可点。
   Widget _attachmentBar(AppTokenSet tokens, ChatAttachment attachment) {
     final detail = attachmentSubtitle(attachment);
-    final replaceable = kAttachmentsEnabled && !_attachmentBusy;
+    final totalPages = attachmentPdfTotalPages(attachment);
+    final keptPages = capAttachmentPages(attachment.pages).length;
+    final pageNote =
+        attachment.kind == AttachmentKind.pdf && totalPages > keptPages
+        ? attachmentPagesDroppedNote(totalPages, keptPages)
+        : null;
+    final replaceable =
+        kAttachmentsEnabled && !_attachmentBusy && !_holdingVoice;
     return Row(
       key: const Key('chat-attachment-bar'),
       children: <Widget>[
@@ -530,10 +704,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Semantics(
-                      label: ChatCopy.attachmentBarLabel(
-                        attachment.name,
-                        detail,
-                      ),
+                      label: <String>[
+                        ChatCopy.attachmentBarLabel(attachment.name, detail),
+                        ?pageNote,
+                      ].join('，'),
                       excludeSemantics: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,6 +735,16 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                               color: tokens.color('text-sub'),
                             ),
                           ),
+                          if (pageNote != null)
+                            Text(
+                              pageNote,
+                              key: const Key('chat-attachment-note'),
+                              style: TextStyle(
+                                fontSize: AppFontScale.micro.size,
+                                height: AppFontScale.micro.lineHeight,
+                                color: tokens.color('text-sub'),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -576,7 +760,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           label: ChatCopy.attachmentRemove,
           child: InkWell(
             key: const Key('chat-attachment-remove'),
-            onTap: _clearAttachment,
+            onTap: _holdingVoice ? null : _clearAttachment,
             customBorder: const CircleBorder(),
             child: SizedBox(
               width: 44,
@@ -643,48 +827,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _hintRow(AppTokenSet tokens, VoiceInputPhase phase) {
-    var text = _actionHint.isNotEmpty ? _actionHint : null;
-    var color = tokens.color('text-sub');
-    var tappable = false;
-
-    if (text == null &&
-        _actionHint.isEmpty &&
-        phase == VoiceInputPhase.polishing) {
-      text = ChatCopy.voicePolishing;
-      color = tokens.color('hint');
-    } else if (text == null && phase == VoiceInputPhase.recognizing) {
-      text = ChatCopy.voiceRecognizing;
-      color = tokens.color('hint');
-    } else if (text == null && phase == VoiceInputPhase.failed) {
-      text = _voice?.state.message;
-      color = tokens.color('danger');
-      tappable = _voice?.state.permissionDenied == true;
-    } else if (text == null && _voiceBlock != VoiceBlockReason.none) {
-      text = _blockText(_voiceBlock);
-      tappable = _voiceBlock == VoiceBlockReason.permissionDenied;
-    } else {
-      text ??= _voice?.state.message;
-    }
-
-    if (_permissionHint.isNotEmpty) {
-      text = _permissionHint;
-      tappable = false;
-    }
-    if (text == null || text.isEmpty) return const SizedBox.shrink();
-    final label = Text(
-      text,
-      style: TextStyle(fontSize: AppFontScale.bodySmall.size, color: color),
-    );
-    return Padding(
-      key: const Key('chat-voice-hint'),
-      padding: const EdgeInsets.only(top: 6),
-      child: tappable
-          ? GestureDetector(onTap: _openAppSettings, child: label)
-          : label,
     );
   }
 

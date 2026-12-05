@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-12-05T21:51:33.045604+08:00",
+  "sourceFileCount": 173,
+  "sourceHashMismatches": [],
+  "apkBadging": "package: name='com.cchelper.app' versionCode='13' versionName='0.2.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'",
+  "apkSha256": "c3f0cacc4227bd9170e7a8bf0586a811509d838ed92d7b35afa96d71ab7162a5",
+  "installedVersionCode": 13,
+  "installMode": "adb install -r; initial firstInstallTime unchanged",
+  "isolatedInstalled": false
+}

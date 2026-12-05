@@ -20,6 +20,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_ai_service_checker.dart';
+
+import 'package:cc_helper_app/settings/ai_service_controller.dart';
 
 void main() {
   testWidgets('D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器', (tester) async {
@@ -40,19 +43,18 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          aiServiceCheckerProvider.overrideWithValue(FakeAiServiceChecker()),
+        ],
         child: const MaterialApp(home: SettingsPage()),
       ),
     );
     await tester.pumpAndSettle();
 
-    // 打开「输入密钥」对话框。
-    await tester.scrollUntilVisible(
-      find.text('输入密钥'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('输入密钥'));
+    await tester.tap(find.text('AI 服务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('配置 API 密钥'));
     await tester.pumpAndSettle();
     expect(find.text('粘贴你的密钥'), findsOneWidget, reason: '对话框已开');
 
@@ -60,17 +62,20 @@ void main() {
       find.byType(EditableText),
       'sk-dummy-batch3-not-a-real-key-0123456789',
     );
-    await tester.tap(find.text('保存'));
+    await tester.tap(find.text('检查并保存'));
     // 关键帧：退出动画进行中（旧实现此刻抛「used after being disposed」）。
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull, reason: '保存后整树不应崩（D-B3-02）');
-    expect(find.text('更换密钥'), findsOneWidget, reason: '配置后行文案切换');
-    expect(find.text('清除密钥'), findsOneWidget, reason: '配置后出现清除行');
+    expect(find.text('已保存 · sk-d••••6789'), findsOneWidget);
+    await tester.tap(find.text('管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('更换密钥'), findsOneWidget, reason: '配置后可从二级管理更换');
+    expect(find.text('移除密钥'), findsOneWidget, reason: '移除入口收至二级管理');
     // 掩码行可能滚出视口 → 读状态断言（界面永不回显明文）。
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(SettingsPage)),
+      tester.element(find.byType(SettingsPage, skipOffstage: false)),
     );
     final state = container.read(settingsProvider).value!;
     expect(state.keyConfigured, isTrue);

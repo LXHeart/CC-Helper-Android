@@ -1,0 +1,32 @@
+Analysis of sampling gen_snapshot (pid 64198) every 1 millisecond
+Process:         gen_snapshot [64198]
+Path:            /opt/homebrew/*/gen_snapshot
+Load Address:    0x100050000
+Identifier:      gen_snapshot
+Version:         ???
+Code Type:       ARM64
+Parent Process:  dartvm [64087]
+Target Type:     live task
+
+Date/Time:       2026-12-05 22:56:23.876 +0800
+Launch Time:     2026-12-05 22:53:54.389 +0800
+OS Version:      macOS 27.2.1 (26B131)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         96K
+Physical footprint (peak):  96K
+Idle exit:                  untracked
+----
+
+Call graph:
+    782 Thread_8202613: Main Thread   DispatchQueue_<multiple>
+      782 _dyld_start  (in dyld) + 0  [0x1008e4bf0]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Sort by top of stack, same collapsed (when >= 5):
+        _dyld_start  (in dyld)        782
+
+Binary images description not available
+

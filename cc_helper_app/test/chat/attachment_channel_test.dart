@@ -279,6 +279,21 @@ void main() {
       }
     });
 
+    test('处理器抛出 PlatformException 之外的异常 → 不抛出，回通用失败文案', () async {
+      // 原生处理器若抛了 Kotlin 侧未兜住的异常，引擎回的是 code=error 的信封，
+      // 不是契约里的 8 个错误码；通道封装必须把它收成一句可读的失败。
+      messenger.setMockMethodCallHandler(_platformChannel, (call) async {
+        throw StateError('engine exploded');
+      });
+
+      final result = await const MethodChannelAttachmentChannel().takePhoto();
+
+      expect(result.isFailed(), isTrue);
+      expect(result.attachment, isNull);
+      expect(result.failure!.code, AttachmentErrorCode.failed);
+      expect(result.failure!.message, ChatCopy.attachmentFailed);
+    });
+
     testWidgets('超时：2 分钟内没有结果 → 超时文案；之后迟到的结果被丢弃', (tester) async {
       final completer = Completer<Object?>();
       var invoked = 0;

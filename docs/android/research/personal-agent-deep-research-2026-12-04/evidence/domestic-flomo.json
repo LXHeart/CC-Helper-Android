@@ -1,0 +1,404 @@
+{
+  "url": "https://flomoapp.com/",
+  "text": "flomo · 浮墨笔记\nflomo 101\n下载\n会员\n联系我们\n|\n登录\n免费注册\n登录\nflomo 101\n下载\n会员\n联系我们\n持续不断记录，\n意义自然浮现\n持续不断记录\n意义自然浮现\nflomo 浮墨笔记，不仅能帮你快速记录，还能帮你更好回顾\n快速记录想法，及时回顾笔记。\n从一张卡片开始，打造你的知识川流。\n免费注册\n已经有账号？点此登录\n更快记录\n无需格式、无需排版、无需分类，通过微信、APP、网页、插件等方式\n随时随地记录你的想法，就像微信聊天一样简单\n💡\n在哪有灵感\n就在哪里记\n极简输入，全平台支持，甚至能在微信内输入\n了解详情\n🥳\n怎样更顺手\n那就怎样记\n文字、拍照、扫描……\n了解详情\n更好回顾\n通过标签与搜索，让你回顾过往记录时井井有条\n通过桌面小部件、推送、微信提醒等多种方式，让你的过往记录发挥更大价值\n🎉\n每次解锁手机\n都是一次回顾\n多种回顾方式，让过往记录发挥更大价值\n了解详情\n🪄\n连点成线\n启发新视角\n相关笔记，帮你探索笔记间隐藏的联系\n了解详情\n🗂️\n用标签与搜索\n回顾不成难题\n通过标签与搜索，找到过往记录很容易\n了解详情\n📊\n多维度统计\n让习惯自然养成\n多达八个维度统计分析，让你更了解自己\n了解详情\n全平台同步，随时记录\n全平台同步\n从手机到桌面端，flomo 现已覆盖主流平台，不止如此，多设备永久免费同步\n利用 API 打造个人工作流\n打造个人工作流\n使用 API 可以方便导入微信读书、得到读书、即刻动态等。\n目前已和数十款产品进行联动，更多产品陆续对接中\n我们不擅长\nflomo 只专注于记录与整理想法，拒绝 All in one\n不贩卖个人隐私数据\n不贩卖隐私数据\n保护用户隐私永远是最重要的事情。我们不会通过贩卖隐私数据获得利润。\n因此，你的订阅将支持我们做得更好。\n打造知识川流，从此刻开始\n打造知识川流\n从此刻开始\n在这里，我们只关注能否帮你记录更多想法，打造知识川流。\nflomo = flow + memo\n免费注册\n产品\n桌面端\n手机端\n网页插件\n隐私协议\n用户协议\n资源\nflomo 101\n快速上手\n常见用法\n思维方式\nAPI 文档\n联系我们\n微博\n即刻\n小红书\n联系我们\n团队\n关于我们\n产品起源\n上海仙蒂网络科技有限公司\n沪ICP备17043019号-3\n沪公安31010102007209",
+  "images": [
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/logo.png!webp",
+        "width": "120",
+        "height": "26",
+        "alt": "flomo"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/202203/product.png!webp",
+        "srcset": "/images/home/hero-zh-640.webp 640w,\n/images/home/hero-zh-1200.webp 1200w,\nhttps://resource.flomoapp.com/home/202203/product.png!webp 2196w",
+        "sizes": "(max-width: 1111px) 90vw, 1000px",
+        "width": "2196",
+        "height": "1616",
+        "fetchpriority": "high",
+        "alt": "",
+        "style": "width:1000px; max-width:100%; height:auto;"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "./images/arrow.png",
+        "width": "18",
+        "height": "18",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/20230109/faster/zh/1.png!webp",
+        "width": "1202",
+        "height": "802",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "./images/arrow.png",
+        "width": "18",
+        "height": "18",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/20230109/faster/zh/2.png!webp",
+        "width": "1200",
+        "height": "800",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "./images/arrow.png",
+        "width": "18",
+        "height": "18",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/20230109/review/zh/1.png!webp",
+        "width": "1200",
+        "height": "800",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": "每日回顾"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "./images/arrow.png",
+        "width": "18",
+        "height": "18",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/20230109/review/zh/4.png!webp",
+        "width": "1200",
+        "height": "800",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": "相关笔记"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "./images/arrow.png",
+        "width": "18",
+        "height": "18",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/20230109/review/zh/2.png!webp",
+        "width": "1200",
+        "height": "800",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": "每日回顾-标签搜索"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "./images/arrow.png",
+        "width": "18",
+        "height": "18",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/20230109/review/zh/3.png!webp",
+        "width": "1200",
+        "height": "800",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": ""
+      }
+    ],
+    [
+      "source",
+      {
+        "media": "(max-device-width: 800px)",
+        "srcset": "https://resource.flomoapp.com/home/202203/sync_m.png!webp",
+        "width": "532",
+        "height": "548"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/202203/sync.png!webp",
+        "width": "1358",
+        "height": "234",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": ""
+      }
+    ],
+    [
+      "source",
+      {
+        "media": "(max-device-width: 800px)",
+        "srcset": "https://resource.flomoapp.com/home/202203/api_m.png!webp",
+        "width": "640",
+        "height": "1012"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/202203/api.png!webp",
+        "width": "2020",
+        "height": "832",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": ""
+      }
+    ],
+    [
+      "source",
+      {
+        "media": "(max-device-width: 800px)",
+        "srcset": "https://resource.flomoapp.com/home/20230109/otherapp-m.png!webp",
+        "width": "610",
+        "height": "254"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/202203/otherapp.png!webp",
+        "width": "2021",
+        "height": "108",
+        "loading": "lazy",
+        "decoding": "async",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "https://resource.flomoapp.com/home/logo.png!webp",
+        "width": "120",
+        "height": "26",
+        "loading": "lazy",
+        "alt": "flomo"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "/images/ga.png",
+        "width": "14",
+        "height": "14",
+        "loading": "lazy",
+        "alt": ""
+      }
+    ]
+  ],
+  "links": [
+    [
+      "/",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/",
+      null
+    ],
+    [
+      "/download",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/membership/pro.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/community/wechat-group.html",
+      null
+    ],
+    [
+      "javascript:;",
+      null
+    ],
+    [
+      "https://v.flomoapp.com/login/",
+      null
+    ],
+    [
+      "https://v.flomoapp.com/register/",
+      null
+    ],
+    [
+      "https://v.flomoapp.com/login/",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/",
+      null
+    ],
+    [
+      "/download",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/membership/pro.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/community/wechat-group.html",
+      null
+    ],
+    [
+      "https://v.flomoapp.com/register/",
+      null
+    ],
+    [
+      "https://v.flomoapp.com/login/",
+      null
+    ],
+    [
+      "/download",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/basic/quick-input.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/advance/lucky.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/basic/xgbj.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/basic/tag.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/advance/notes-graph.html",
+      null
+    ],
+    [
+      "https://v.flomoapp.com/register/",
+      null
+    ],
+    [
+      "/",
+      null
+    ],
+    [
+      "/download",
+      null
+    ],
+    [
+      "/download",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/advance/extension/",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/privacy.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/legal/",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/how-to-use.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/best-practices.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/thinking/pkm.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/advance/api.html",
+      null
+    ],
+    [
+      "https://weibo.com/flomoapp",
+      null
+    ],
+    [
+      "https://m.okjike.com/users/79AB033A-F19D-404B-8C1E-8E010E032198",
+      null
+    ],
+    [
+      "https://www.xiaohongshu.com/user/profile/60e3ff1700000000200261e8",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/community/wechat-group.html",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/about-us/",
+      null
+    ],
+    [
+      "https://help.flomoapp.com/about-us/about-us/flomo-origin.html",
+      null
+    ],
+    [
+      "javascript:;",
+      null
+    ],
+    [
+      "https://beian.miit.gov.cn/",
+      null
+    ],
+    [
+      "http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=31010102007209",
+      null
+    ]
+  ]
+}

@@ -142,7 +142,7 @@ String attachmentTextTruncatedNote(AttachmentTextClip clip) {
       .replaceAll('{kept}', '${clip.text.length}');
 }
 
-/// 文本类附件正文的开头（模板见 `ChatCopy.attachmentTextHeader`）。
+/// Display-only attachment name header (not used for model context).
 String attachmentTextHeader(String name) {
   return ChatCopy.attachmentTextHeader.replaceAll('{name}', name);
 }

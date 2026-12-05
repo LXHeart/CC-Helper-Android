@@ -1,0 +1,224 @@
+Schedule a date and time for your Todoist tasks
+help
+Log in
+Contact us
+cs da de en es fi fr it ja ko nb nl pl pt-BR ru sv tr zh-CN zh-TW
+cs da de en es fi fr it ja ko nb nl pl pt-BR ru sv tr zh-CN zh-TW
+Get Started
+Features
+Billing
+Teams
+Todoist & AI
+Integrations
+Troubleshooting
+Product Updates
+Automations
+Help Center
+Todoist
+Features
+Learn about
+Todoist
+Todoist
+Automations
+Account & billing
+Comms
+Schedule a date and time for your Todoist tasks
+Available for
+Beginner
+Pro
+Business
+Platforms
+All platforms
+Table of Contents
+Instructions
+Add a date
+Add a deadline
+Add a date using the scheduler
+Add time
+Understand date colors
+Write dates in natural language
+Change Next week and Weekend settings
+Reschedule a date
+Remove a date
+Get started
+Related articles
+Introduction to recurring dates
+Introduction to filters
+Does Todoist support start dates?
+Introduction to reminders
+Last updated by
+Keita
+November 23, 2026
+In Todoist, add a date to a task to plan when you’ll work on it. Add a time to give the task a specific slot in your day. If your plans change, you can reschedule the task or remove its date. Type dates in natural language, or pick them in the scheduler.
+Play
+Create recurring dates for tasks that repeat on a regular basis, like “Send Mom a birthday card every July 19” and “Take out the recycling every other Wednesday”.
+Add a date
+The easiest way to add a date is to type the task name and the date into the task field. The smart Quick Add will automatically recognize the date, highlight it, and add it when you save the task.
+Use natural language to describe almost any date – a simple tomorrow at 4 pm to a super specific recurring date like every 3rd Tuesday starting Aug 29 ending in 6 months . Dates can go up to 150 characters long.
+Pierre ·
+Customer Experience Specialist
+Dates in Czech and Turkish aren't supported yet. Use this form to request support for these languages in Todoist.
+When using smart date recognition, you'll find that a date can sometimes be part of a task name. For example, for the task “Create monthly report”, “monthly” will automatically be highlighted as a date. Just click or tap the word to unhighlight it. You can also turn off automatic date recognition entirely.
+Add a deadline
+If you need to finish a task before a specific date, consider adding a deadline (deadlines are available on the Pro plan ). For example, create a recurring date every 2 days at 12:00 and add a deadline {Feb 28} . As you work on this task, you will always see its deadline, while the recurring date will change. To learn more about deadlines, check this article .
+Add a date using the scheduler
+If you need to assign a date to an existing task, use the scheduler:
+Play
+Select Platform:
+Web, macOS, Windows 10/11 iOS Android
+Click a task. The task view will open with all the task details.
+Click Date on the right-hand side. The scheduler will appear.
+Scroll through the calendar and select the date for the task.
+Quick tip
+Use natural language to type the date in the date field at the top of the scheduler. Then, press ↵ Return (macOS) or Enter (Windows) to schedule the date.
+Tap a task. The task view will open with all the task details.
+Tap Date . The scheduler will appear.
+Tap Type a date and enter the date using natural language. You’ll see the date and the number of tasks already scheduled on that date.
+Tap Done at the top-right to confirm.
+Quick tip
+In the scheduler, you'll see a colored bar above the calendar that represents the number of tasks scheduled for that day and which project they belong to. If the bar's quite long, spread out your workload by rescheduling tasks to future dates.
+Tap a task. The task view will open with all the task details.
+Tap Date . The scheduler will appear.
+Tap the pencil icon and enter the date using natural language. You’ll see the date in day and month format, as well as the number of tasks already scheduled on that date.
+Tap the submit icon to confirm.
+Quick tip
+In the scheduler, you'll see a colored bar above the calendar that represents the number of tasks scheduled for that day and which project they belong to. If the bar's quite long, spread out your workload by rescheduling tasks to future dates.
+Add time
+Time gives each task a specific time slot in your schedule. Add time alongside the date (for example: Buy milk tomorrow 9am ), or select the appropriate time using the scheduler:
+Select Platform:
+Web, macOS, Windows 10/11 iOS Android
+Click a task. The task view will open with all the task details.
+Click Date on the right-hand side. The scheduler will appear.
+Click Time .
+Enter the time for the task.
+Click Save to confirm.
+Tap a task. The task view will open with all the task details.
+Tap Date . The scheduler will appear.
+Select Time .
+Add a time to the task.
+Tap the checkmark icon to confirm.
+Tap a task. The task view will open with all the task details.
+Tap Date . The scheduler will appear.
+Select Add time .
+Add a time to the task.
+Tap Okay to confirm.
+Note
+Todoist won't recognize military time (for example: 1300 or 2330 ) when typing it into the Time field of the scheduler. You'll need to enter it with a colon, such as 13:00 or 23:30 .
+Understand date colors
+Todoist displays dates in a variety of colors depending on how soon a task is scheduled. Here’s a breakdown:
+Color Meaning Red Overdue tasks Green Tasks scheduled today that haven't passed their time yet Brown Tasks scheduled tomorrow Purple Tasks scheduled in the next 2-7 days No color Tasks scheduled in 8 days and onwards
+These colors are fixed and can’t be customized.
+Write dates in natural language
+Todoist understands many date formats in natural language. Type a date after the task name, and Todoist schedules the task for that date. If you’re not sure a format will work, try it. Todoist will likely know what you mean.
+One-time dates
+Type these natural language terms when adding a task in Todoist to schedule the task to the specified date.
+What you type: What Todoist understands: today Today ( tod also works) tomorrow Tomorrow ( tom also works) next week The next Monday by default (this can be changed in your Settings ) next month On the same date, one month later next weekday The following week's version of that weekday (see note below) jan 27 Jan 27 ( 27 jan , 27/1 also work) 01/27/2023 January 27, 2023 ( 27/01/2023 , 2023/01/27 , 2023-01-27 also work) 27th 27th day of the current month mid January January 15th end of month Last day of the current month today at 10 Today at 10 AM tomorrow at 16:00 Tomorrow at 4 PM Fri 7pm Friday at 7 PM ( Fri at 7pm or Fri at 19:00 also work) 6pm Today at 6 PM (unless 6 PM has passed, in which case tomorrow) in 5 days 5 days from today ( +5 days also works) in 3 weeks 3 weeks from today in 2 hours 2 hours from now in the morning At 9 AM in the afternoon At noon in the evening At 7 PM someday Two months later no date Useful for adding a task when either the Today view or Upcoming view is active (both default to today's date), but you don't want to set a date. The query no due date also works. later this week Assigns a day later in the week. The day depends on which day of the week you add the task. Friday The next Friday to occur next Friday The second Friday to occur next weekend The second-next Saturday to occur this weekend The upcoming Saturday next year Jan 1 of next year 27/1 Jan 27 3rd friday jan The third Friday in next January tom morning Tomorrow at 9 AM ( tommorning also works) tom afternoon Tomorrow at noon ( tomafternoon also works) tom evening Tomorrow at 7 PM ( tomevening also works) tom night Tomorrow at 10 PM ( tomnight also works) 50 days before new year's eve 11 November (this is particularly useful for setting Reminders ) 6 weeks before 21 Jul 9 June 28 days after 21 July 18 August
+How Todoist interprets “next [weekday]”
+Todoist interprets “next [weekday]” based on where you are in the week.
+If the weekday you mention hasn’t happened yet this week, Todoist understands “next” as the one in the following week. If the weekday has already passed, Todoist schedules it for the next upcoming occurrence.
+For example, if today is Monday, October 20, and you type “next Tuesday,” Todoist will skip the Tuesday of this week (October 21) and schedule it for October 28, which is the Tuesday of the next week.
+Recurring dates
+When you need a task to repeat daily, weekly, monthly, or on any other schedule, set a recurring date. Learn how to set recurring dates like daily , weekly , or every 3 months .
+Samara ·
+Customer Experience Specialist
+Huge thanks to our Todoist ambassador Leighton Price for providing some examples for this article.
+Change Next week and Weekend settings
+You can change the day Todoist interprets as next week or this weekend.
+Select Platform:
+Web, macOS, Windows 10/11 iOS Android
+Click your avatar in the top-left.
+Select Settings .
+Open the General tab.
+Scroll down to the Date & time section.
+Click the Next week or Weekend menus and select the days you want Todoist to interpret as next week or this weekend.
+In Todoist, tap the Browse tab in the navigation bar.
+Tap the gear icon at the top-right.
+Select General .
+Scroll down to the Date & time section.
+Tap either the Interpret "Next Week" As or Interpret "Weekend" As options to change the day Todoist interprets as next week or this weekend.
+In Todoist, tap the Browse tab in the navigation bar.
+Tap the gear icon .
+Select General .
+Scroll down to the Date & time section.
+Tap either the Interpret "Next Week" As or Interpret "Weekend" As options to change the day Todoist interprets as next week or this weekend.
+Reschedule a date
+Select Platform:
+Web, macOS, Windows 10/11 iOS Android
+Existing tasks : Hover your cursor over the task. Click the scheduler icon and pick a new date.
+Overdue tasks : Click Reschedule to the right of the Overdue section .
+Existing tasks : Tap a task to open the task view. Tap Date to open the scheduler and choose a new date.
+Overdue tasks : Tap Reschedule at the top-right.
+Existing tasks : Tap a task to open the task view. Tap Date to open the scheduler and choose a new date.
+Overdue tasks : Tap Reschedule at the top-right.
+Note
+In a filter or label view, the Reschedule button appears at the top-right of the task list only when tasks are grouped by Date . If you apply any other grouping option, you won’t see the Reschedule button , even if you have overdue tasks.
+Remove a date
+Select Platform:
+Web, macOS, Windows 10/11 iOS Android
+Click a task. The task view will open with all the task details.
+Click Date on the right-hand side. The scheduler will appear.
+Select No Date to remove the date.
+Quick tip
+Type no date or no due date in the Date field. Then, press ↵ Return (macOS) or Enter (Windows) to remove the date from the task.
+Tap a task. The task view will open with all the task details.
+Tap the existing date. The scheduler will appear.
+Select No Date to remove the date.
+Tap a task. The task view will open with all the task details.
+Tap the existing date. The scheduler will appear.
+Select No date to remove the date.
+Get started
+Set your projects up for success by adding dates and times to your tasks. If you’re having trouble scheduling dates or times, or using the scheduler, get in touch with us .
+Table of Contents
+Instructions
+Add a date
+Add a deadline
+Add a date using the scheduler
+Add time
+Understand date colors
+Write dates in natural language
+Change Next week and Weekend settings
+Reschedule a date
+Remove a date
+Get started
+Get started
+Download apps
+Pricing
+Templates
+Teams Toolkit
+Help center
+Compare
+Import from Microsoft To Do
+Use cases
+For individuals
+For businesses
+Real estate
+Agencies
+Law firms
+For founders
+Integrations & AI
+AI tools
+AI agents
+Integrations
+Developer API
+Status
+Resources
+Productivity quiz
+Customer stories
+Inspiration Hub
+Task management
+Time management
+Habit forming
+Company
+About us
+Careers We’re hiring!
+Press
+Channel partners
+Join millions of people who organize work and life with Todoist.
+Security
+Trust center
+Privacy
+Terms
+Cookie preferences
+Your Privacy Choices
+© Todoist Inc.
+Čeština Dansk Deutsch English Español Suomi Français Italiano 日本語 한국어 Norsk Nederlands Polski Português (Brazil) Pусский (Russian) Svenska Türkçe 中文 (简体) 中文 (繁體)

@@ -1,0 +1,158 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: release submits synchronously before stop returns; ASR waits and same ID delivers once
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: 60 second auto stop and release submit exactly once at the duration cap
+00:00 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: polishing keeps the same pending bubble and completes only once
+00:00 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: disposing voice while stop is pending settles submission without cancelling stop twice
+00:00 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: permission failure and gesture cancellation do not submit
+00:00 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: ASR failure settles the existing bubble and cannot retry its placeholder
+00:00 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: voice then text preserves online delivery and history order
+00:00 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: voice then text executes each local ledger mutation once in order
+00:00 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: later voice may recognize first but cannot execute ahead of earlier voice
+00:00 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: failed first voice releases later text without a model placeholder
+00:00 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: abandon unready voice releases text and ignores late successful transcript
+00:00 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: clear cancellation removes in-flight voice and waiting text without revival
+00:00 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: controller disposal resolves pending delivery and cannot run business later
+00:00 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: overlong transcript stays editable on failed message and never executes
+00:00 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: voice navigation removes only its placeholder and never replays to model
+00:00 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: attachment is bound at submission and suppresses local navigation
+00:00 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: cold start restores unfinished voice as failure, keeps completed voice metadata
+00:00 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_test.dart: history replacement updates once in place and cannot recreate cleared IDs
+00:00 +18: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart
+test/chat/voice_submission_page_test.dart:168:35: Error: Undefined name 'ledgerRepositoryProvider'.
+      expect(await container.read(ledgerRepositoryProvider).list(), isEmpty);
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^
+00:00 +18 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart [E]
+  Failed to load "/Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart":
+  Compilation failed for testPath=/Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart: test/chat/voice_submission_page_test.dart:168:35: Error: Undefined name 'ledgerRepositoryProvider'.
+        expect(await container.read(ledgerRepositoryProvider).list(), isEmpty);
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +18 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart
+00:02 +18 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 权限流（CHAT-AC-27） 未授权 → 申请授权；被拒 → **不录音、不发请求**，提示去开启
+00:02 +19 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 权限流（CHAT-AC-27） 已授权 → 直接开始录音（不弹框）
+00:02 +20 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 权限流（CHAT-AC-27） 麦克风启动失败 → 如实提示（不假装成功）
+00:02 +21 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 60s 计时自动收尾（AD-012 ⑫ / CHAT-AC-30） 默认上限 = 60 秒
+00:02 +22 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 60s 计时自动收尾（AD-012 ⑫ / CHAT-AC-30） 计时入参原样透传（59.9s 档位）→ 未到点不收尾
+00:02 +23 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 60s 计时自动收尾（AD-012 ⑫ / CHAT-AC-30） 到点自动收尾（**无需松手**）→ 识别、整理后交付一次
+00:02 +24 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 60s 计时自动收尾（AD-012 ⑫ / CHAT-AC-30） 到点自动收尾：**60s 客户端先行截断 → 不触达上游 500s 上限**
+00:02 +25 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别结果流转（CHAT-AC-22 / AD-011 ②） 成功 → 识别后整理并交付一次（不保留确认步骤）
+00:02 +26 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别结果流转（CHAT-AC-22 / AD-011 ②） 空文本 → 「没听清」（不是服务坏了）
+00:02 +27 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别结果流转（CHAT-AC-22 / AD-011 ②） 没录到音频（0 字节）→ 「没听清」，不发识别请求
+00:02 +28 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 整理失败 → 本地清理后交付
+00:02 +29 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 整理中 dispose → 取消整理且不回调
+00:02 +30 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 只含标点和语气词 → 没听清
+00:02 +31 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 整理稿破坏金额小数 → 拒绝模型稿并交付保留金额的本地稿
+00:02 +32 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 整理稿丢失否定词 → 拒绝模型稿并交付本地清理稿
+00:02 +33 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 整理稿挪否定、换宾语或拆并列动作时只交付一次原稿
+00:02 +34 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 语音整理降级与安全校验 整理结果超过 2000 字 → 标记为超限草稿并交付
+00:02 +35 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） NoKey → 鉴权类文案
+00:02 +36 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） Auth → 鉴权类文案
+00:02 +37 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） Network → 网络类文案
+00:02 +38 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） Timeout → 超时文案
+00:02 +39 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） NoValidSpeech → 没听清文案
+00:02 +40 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） TooLong → 超限文案
+00:02 +41 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） PayloadTooLarge → 超限文案
+00:02 +42 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） HttpOther → 其它文案
+00:02 +43 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） BadResponse → 其它文案
+00:02 +44 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） Unknown → 其它文案
+00:02 +45 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 识别失败 · 十个错误类逐类断言（CHAT-AC-28） 非 AsrError 的意外异常 → 其它文案（不崩、不静默）
+00:02 +46 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: D-B5-01（C1 · P1）· 生命周期守卫 识别在途时 dispose → 识别完成**不触发回调**、不抛
+00:02 +47 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: D-B5-01（C1 · P1）· 生命周期守卫 dispose 后识别完成：不抛 FlutterError（回调指向已销毁界面）
+00:02 +48 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: D-B5-02（C2 · P2）· 收尾重入闸 60s 自动收尾与松手同拍 → 只走一路（stop 只调一次）
+00:02 +49 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: D-B5-02（C2 · P2）· 收尾重入闸 连续两次 release() → 只走一路（审查席复现口径：stopCalls == 2 → 1）
+00:02 +50 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: D-B5-02（C2 · P2）· 收尾重入闸 自动收尾与松手同拍 → 成功交付不被「没听清」覆盖
+00:02 +51 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 手势中断（口径：丢弃本次录音） pointercancel → 丢弃音频、**不发识别请求**
+00:02 +52 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_input_test.dart: 手势中断（口径：丢弃本次录音） 松手早于录音启动（权限弹窗期间松手）→ **不留悬空录音**
+00:02 +53 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart
+00:03 +53 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 无密钥时 polisher provider 可安全构造且不发起请求
+00:03 +54 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 有手打文字时长按 500ms 不录音并提示原因（CHAT-AC-31）
+00:05 +55 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 语音直发后输入框为空、可再次长按（CHAT-AC-32）
+00:05 +56 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 未配置 key → 长按 500ms 就地提示原因且不录音、不识别（CHAT-AC-25）
+00:05 +57 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 互斥与置灰（AD-012 ⑬⑩） 断网 → 长按 500ms 就地提示原因且不录音、不识别（CHAT-AC-26）
+00:05 +58 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 附件失败提示后长按语音：识别失败原因覆盖旧附件错误
+00:05 +59 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 语音识别失败后紧接着添加附件：显示新的附件报错，不是旧语音报错
+00:05 +60 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 附件失败反馈后开始按住录音：反馈清掉且无底部提示行
+00:05 +61 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 按住 500ms 后启动一次录音并触发一次 haptic
+00:05 +62 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） widget 从 voicePolisherProvider 注入整理器并直发整理稿
+00:05 +63 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 上滑至少 56dp 后松手 → 取消录音且 ASR 未调用
+00:05 +64 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 上滑后回落到 32dp 以下再松手 → 正常直发
+00:05 +65 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） PointerCancel → 取消录音，不发识别请求
+00:06 +66 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 按下后移动超过 touch slop、500ms 前取消长按定时器
+00:06 +67 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 500ms 到点前收到 PointerCancel → 不录音；之后一次正常长按仍能录音
+00:06 +68 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 滑出控件 160dp 松手仍能收尾
+00:06 +69 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音钮 · 长按直发与胶囊交互（CHAT-AC-22） 录音中提示单行
+00:06 +70 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 输入胶囊布局、提示和附件入口 空态加号，输入后发送钮出现、清空后恢复加号；槽位热区至少 44dp
+00:06 +71 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 输入胶囊布局、提示和附件入口 附件入口显示暂不可用提示且不发送
+00:06 +72 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 输入胶囊布局、提示和附件入口 聚焦时胶囊使用 primary-deep 描边且输入装饰无底色边框
+00:06 +73 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） 整理器失败 → 本地清理稿直发
+00:06 +74 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） 语音稿回填后长按不启动新录音，草稿不被覆盖
+00:06 +75 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） 超过 2000 字 → 回填且发送钮禁用、提示 voiceTooLongFilled
+00:06 +76 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） 整理稿只有语气词与标点 → 提示没听清且不发送
+00:06 +77 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） NoKey → 鉴权类文案
+00:06 +78 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） Auth → 鉴权类文案
+00:06 +79 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） Network → 网络类文案
+00:06 +80 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） Timeout → 超时文案
+00:06 +81 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） NoValidSpeech → 没听清文案
+00:06 +82 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） TooLong → 超限文案
+00:06 +83 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） PayloadTooLarge → 超限文案
+00:06 +84 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） HttpOther → 其它文案
+00:06 +85 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） BadResponse → 其它文案
+00:07 +86 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 识别失败 · 全错误类（CHAT-AC-28） Unknown → 其它文案
+00:07 +87 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 权限被拒（CHAT-AC-27） 拒绝 RECORD_AUDIO → 临时反馈含去设置操作
+00:07 +88 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 权限被拒（CHAT-AC-27） 权限反馈可点去设置；跳不动时给手动路径
+00:07 +89 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 权限被拒（CHAT-AC-27） 权限被拒停在失败态：随后的附件失败原因照样可见，不被权限引导顶替
+00:07 +90 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: D-B5-01（C1 · P1）· 整理在途销毁控件 整理在途时移除输入区 → 整理完成不发送、不抛
+00:07 +91 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33） 语音直发 → onSend 收到整理稿、输入框为空且落库 source=voice
+00:07 +92 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33） 语音直发不占用输入框，后续键盘发送渠道重判成立（CHAT-AC-34）
+00:07 +93 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33） 直发不占输入框，后续手打按 chat 渠道发送（CHAT-AC-33；AD-039①）
+00:08 +94 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33） 语音直发与键盘发送渠道分开：source 分别为 voice/chat（CHAT-AC-29；AD-039①）
+00:08 +95 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33） TOOL-AC-06 语音路径复验：一句话两笔 → **只取第一笔**
+00:08 +96 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 端到端 · 语音直发与手打渠道（CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33） 识别失败 → 保留本条语音失败气泡，不落库也不发模型
+00:08 +97 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音直发 · 本地导航命令不发消息，也不提示「已发送」 输入区：导航与普通语音稿均不残留成功提示
+00:08 +98 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_composer_widget_test.dart: 语音直发 · 本地导航命令不发消息，也不提示「已发送」 说「打开设置」只跳页不发消息：不写「语音已整理并发送。」，返回对话页提示行是空的
+00:08 +99 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart
+00:09 +99 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: overlay preserves hold geometry and disappears before stop completes
+00:10 +100 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: global pointer moves through overlay into cancel with no residue
+00:10 +101 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: reduced motion overlay settles and keeps cancellation instructions
+00:10 +102 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: overlong async transcript never replaces newer typing
+00:10 +103 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: overlong counter appears above input and failure stays temporary
+00:10 +104 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice bubble VoiceMessageStatus.processing has honest local status and safe actions
+00:10 +105 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice bubble VoiceMessageStatus.ready has honest local status and safe actions
+00:10 +106 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice bubble VoiceMessageStatus.failed has honest local status and safe actions
+00:10 +107 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/composer_capsule_test.dart
+00:11 +107 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/composer_capsule_test.dart: 320dp 宽与 2× 字号：胶囊无溢出且右缘不超过 320dp
+00:12 +108 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/composer_capsule_test.dart: 胶囊拥有胶囊语义圆角与主题色底
+00:12 +109 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart
+00:13 +109 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 渲染 拍照得到图片 → 胶囊上方显示附件条：文件名 + 大小 + 移除钮
+00:13 +110 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 渲染 文本为空也显示发送钮（加号让位）
+00:14 +111 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 渲染 缓存文件不在 → 缩略图位退回类型图标；PDF 显示页数，文本显示大小
+00:14 +112 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 渲染 长 PDF 发送前披露截页，取消或失败保留，替换或移除后同步
+00:14 +113 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 渲染 缩略图文件还在 → 显示图片缩略图（不依赖解码结果）
+00:14 +114 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 渲染 PDF 首页文件还在 → 显示首页缩略图
+00:14 +115 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 移除 移除钮热区不小于 44dp；点击后附件条消失并回报空
+00:14 +116 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件条 · 移除 移除后不影响输入框里已有的文字
+00:14 +117 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 替换与取消 已有附件时再次拍照 → 替换（只有一条附件条）
+00:14 +118 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 替换与取消 用户取消 → 不提示、不上附件条；原有附件保持不动
+00:14 +119 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 原生在途 在途期间相机钮与加号置灰、不可点，提示行说明原因
+00:14 +120 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 原生在途 已有附件时在途：附件条保持，更换入口同样不可点
+00:15 +121 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 失败 → 临时SnackBar给可读原因；无底部提示行；不上附件条
+00:15 +122 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 超时 → 超时文案
+00:15 +123 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 通道实装抛了异常 → 也只提示一句，输入区不崩
+00:15 +124 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 失败不清掉已有附件
+00:15 +125 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 输入框已有手打文字：拍照失败显示附件失败原因，不是语音置灰文案
+00:15 +126 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 未配置 key：选文件失败显示附件失败原因，不是语音置灰文案
+00:15 +127 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 失败提示 离线：拍照在途与失败原因都照常显示，不是语音置灰文案
+00:15 +128 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 发送 文本为空 + 有附件 → 可发送；发送后清空附件
+00:15 +129 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 发送 文字 + 附件 → 发送原话，附件随发送清空
+00:15 +130 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 发送 语音直发同样带上待发送附件，发完清空
+00:15 +131 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 附件 · 发送 语音稿命中「打开设置」但带着附件：照常发送且无成功提示残留
+00:15 +132 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 纯规则 右槽：文本为空但带了附件 → 发送
+00:15 +133 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 纯规则 可发送：有附件时空白可发；超限规则不变
+00:15 +134 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 纯规则 副标题：图片 / 文本 = 大小，PDF = 页数 · 大小
+00:15 +135 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 纯规则 缩略图路径：图片本身 / PDF 首页 / 文本类没有
+00:15 +136 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 纯规则 占位与页数读法逐字一致
+00:15 +137 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 不传 onAttachmentChanged 时附件照样能带上、能发送（可选回调）
+00:15 +138 -1: Some tests failed.
+
+Failing tests:
+  /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_submission_page_test.dart

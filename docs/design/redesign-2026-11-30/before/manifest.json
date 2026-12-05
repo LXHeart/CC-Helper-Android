@@ -1,0 +1,1514 @@
+{
+  "capturedAt": "2026-12-01T07:40:41.632394",
+  "platform": "android sdk_gphone64_arm64-userdebug 16 BE2A.250530.026.F3 13894323 dev-keys",
+  "physicalWidth": 1080.0,
+  "physicalHeight": 2400.0,
+  "devicePixelRatio": 2.625,
+  "logicalWidth": 411.42857142857144,
+  "logicalHeight": 914.2857142857143,
+  "apiKeyState": "A 阶段无密钥；B 阶段与扫描阶段为假密钥 sk-capture-dummy-key-0000（LLM 为脚本替身）",
+  "normalSizeOverflowCount": 0,
+  "stations": [
+    {
+      "id": "chat-home-first-run",
+      "state": "首次进入（空库 · 未配置密钥）：今日简报零数据卡 + 无密钥降级横幅",
+      "light": {
+        "file": "chat-home-first-run.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 140407,
+        "textLines": 21
+      },
+      "dark": {
+        "file": "chat-home-first-run-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 139931,
+        "textLines": 21
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-composer-nokey",
+      "state": "未配置密钥时的输入区（空输入 · 发送钮置灰 · 语音钮置灰 + 原因提示行）",
+      "light": {
+        "file": "chat-composer-nokey.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 140407,
+        "textLines": 21
+      },
+      "dark": {
+        "file": "chat-composer-nokey-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 139931,
+        "textLines": 21
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-menu",
+      "state": "顶栏「更多」溢出菜单展开（仅「清空对话历史」一项）",
+      "light": {
+        "file": "chat-home-menu.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 144774,
+        "textLines": 22
+      },
+      "dark": {
+        "file": "chat-home-menu-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 142842,
+        "textLines": 22
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-clear-confirm",
+      "state": "「清空对话历史」强确认弹层",
+      "light": {
+        "file": "chat-home-clear-confirm.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 149041,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "chat-home-clear-confirm-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 147325,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-empty-nokey",
+      "state": "空流 · 无密钥引导（铃铛图标 +「你好，我是 CC Helper。」+ 引导正文 + 隐私说明 +「去设置」）",
+      "light": {
+        "file": "chat-home-empty-nokey.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 122994,
+        "textLines": 13
+      },
+      "dark": {
+        "file": "chat-home-empty-nokey-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 122999,
+        "textLines": 13
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-composer-nokey-typed",
+      "state": "未配置密钥时输入了文字（发送钮点亮 · 规则模式）",
+      "light": {
+        "file": "chat-composer-nokey-typed.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 122920,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "chat-composer-nokey-typed-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 122809,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-nokey",
+      "state": "设置页首屏（未配置密钥：「输入密钥」行，无「清除密钥」行）",
+      "light": {
+        "file": "settings-nokey.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 210243,
+        "textLines": 24
+      },
+      "dark": {
+        "file": "settings-nokey-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 208619,
+        "textLines": 24
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-nokey-lower",
+      "state": "设置页下半屏（瘦了么 / 保质期 / 显示 / 语言 / 数据 / 隐私与关于）",
+      "light": {
+        "file": "settings-nokey-lower.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 312454,
+        "textLines": 18
+      },
+      "dark": {
+        "file": "settings-nokey-lower-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 310111,
+        "textLines": 18
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-home-empty",
+      "state": "数据中心首页（空库：六入口计数全为 0）",
+      "light": {
+        "file": "dc-home-empty.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 66134,
+        "textLines": 21
+      },
+      "dark": {
+        "file": "dc-home-empty-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 66215,
+        "textLines": 21
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-empty",
+      "state": "物品列表空库态（筛选 chips + 搜索框 + 空态引导）",
+      "light": {
+        "file": "dc-list-empty.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 67895,
+        "textLines": 16
+      },
+      "dark": {
+        "file": "dc-list-empty-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 68742,
+        "textLines": 16
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home",
+      "state": "对话首页顶部（衬线品牌字顶栏 + 历史头 + 昨天的 3 轮用户 / 助手气泡）",
+      "light": {
+        "file": "chat-home.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 135753,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "chat-home-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 132572,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-alert",
+      "state": "进入对话时的到期提醒卡（应用内「打开即见」）",
+      "light": {
+        "file": "chat-cards-alert.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 170423,
+        "textLines": 34
+      },
+      "dark": {
+        "file": "chat-cards-alert-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 169037,
+        "textLines": 34
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-briefing",
+      "state": "今日简报卡（物品 / 记账 / 待办 / 体重四块）",
+      "light": {
+        "file": "chat-cards-briefing.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 184366,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "chat-cards-briefing-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 182689,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-composer",
+      "state": "输入区（已配置密钥 · 空输入 · 发送钮置灰 · 语音钮可用）",
+      "light": {
+        "file": "chat-composer.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 184366,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "chat-composer-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 182689,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-composer-typed",
+      "state": "输入区有文字（发送钮点亮 · 计数行 · 多行换行）",
+      "light": {
+        "file": "chat-composer-typed.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 204513,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "chat-composer-typed-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 203449,
+        "textLines": 35
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-composer-recording",
+      "state": "按住语音钮：输入框被录音条替换（「松手结束 · 正在听」+ 静态波形）",
+      "light": {
+        "file": "chat-composer-recording.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 182590,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "chat-composer-recording-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 181132,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-composer-voice-result",
+      "state": "松手识别后：语音稿回填输入框",
+      "light": {
+        "file": "chat-composer-voice-result.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 195050,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "chat-composer-voice-result-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 193323,
+        "textLines": 35
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-processing",
+      "state": "「正在处理…」处理中指示（请求挂起）",
+      "light": {
+        "file": "chat-home-processing.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 174764,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "chat-home-processing-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 173135,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-queued",
+      "state": "处理中继续发送 → 后一条带「排队中」胶囊",
+      "light": {
+        "file": "chat-home-queued.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 162331,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "chat-home-queued-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 161133,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-fab",
+      "state": "上滚离开底部 →「回到最新消息」浮钮（含未读角标）",
+      "light": {
+        "file": "chat-home-fab.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 142999,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "chat-home-fab-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 139718,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-failed",
+      "state": "气泡失败态（error_outline + 原因行 +「重试」/「放弃」）",
+      "light": {
+        "file": "chat-home-failed.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 168181,
+        "textLines": 23
+      },
+      "dark": {
+        "file": "chat-home-failed-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 167598,
+        "textLines": 23
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-abandoned",
+      "state": "放弃后气泡带「已放弃」状态胶囊",
+      "light": {
+        "file": "chat-home-abandoned.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 161728,
+        "textLines": 22
+      },
+      "dark": {
+        "file": "chat-home-abandoned-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 161321,
+        "textLines": 22
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-success",
+      "state": "「记一笔」成功结果卡（用户气泡 + 助手文字 + 卡片动作）",
+      "light": {
+        "file": "chat-cards-success.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 160683,
+        "textLines": 28
+      },
+      "dark": {
+        "file": "chat-cards-success-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 159772,
+        "textLines": 28
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-expanded",
+      "state": "成功结果卡「展开全部字段」",
+      "light": {
+        "file": "chat-cards-expanded.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 163519,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "chat-cards-expanded-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 162351,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-todo",
+      "state": "「加待办」成功结果卡 + 助手文字",
+      "light": {
+        "file": "chat-cards-todo.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 152236,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "chat-cards-todo-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 150801,
+        "textLines": 35
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-trend",
+      "state": "「花了多少」统计结果卡（趋势折线 + 分类汇总）",
+      "light": {
+        "file": "chat-cards-trend.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 154461,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "chat-cards-trend-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 152979,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-failed",
+      "state": "「删除」失败结果卡（line-danger 描边 + 失败原因 + 页面提示）",
+      "light": {
+        "file": "chat-cards-failed.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 166348,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "chat-cards-failed-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 164627,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-select",
+      "state": "多候选「待选择」卡（两件牛奶 · 可选行）",
+      "light": {
+        "file": "chat-cards-select.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 170281,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "chat-cards-select-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 169027,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-confirm",
+      "state": "「待确认」卡（问句 + 范围 + 不可逆提示 + 危险主钮）",
+      "light": {
+        "file": "chat-cards-confirm.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 170476,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "chat-cards-confirm-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 168712,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards-undo",
+      "state": "「完成待办」成功卡（撤销窗口内「撤销」可点）",
+      "light": {
+        "file": "chat-cards-undo.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 162821,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "chat-cards-undo-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 161824,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-cards",
+      "state": "对话底部（候选卡 / 待确认卡 / 完成卡同屏）",
+      "light": {
+        "file": "chat-cards.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 162821,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "chat-cards-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 161824,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "chat-home-empty-key",
+      "state": "空流 · 已配置密钥的中性欢迎语（无「去设置」）",
+      "light": {
+        "file": "chat-home-empty-key.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 93058,
+        "textLines": 9
+      },
+      "dark": {
+        "file": "chat-home-empty-key-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 93064,
+        "textLines": 9
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-home",
+      "state": "数据中心首页（六入口 + 真实计数）",
+      "light": {
+        "file": "dc-home.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 66361,
+        "textLines": 21
+      },
+      "dark": {
+        "file": "dc-home-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 66603,
+        "textLines": 21
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list",
+      "state": "物品列表「全部」（状态 chips + 分类 chips + 搜索框 + 行）",
+      "light": {
+        "file": "dc-list.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 162038,
+        "textLines": 46
+      },
+      "dark": {
+        "file": "dc-list-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 163092,
+        "textLines": 46
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-expired",
+      "state": "物品列表筛「已过期」（含「先别提醒」行）",
+      "light": {
+        "file": "dc-list-expired.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 75238,
+        "textLines": 22
+      },
+      "dark": {
+        "file": "dc-list-expired-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 75160,
+        "textLines": 22
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-handled",
+      "state": "物品列表筛「已处理」（已归档物品）",
+      "light": {
+        "file": "dc-list-handled.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 75039,
+        "textLines": 22
+      },
+      "dark": {
+        "file": "dc-list-handled-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 75105,
+        "textLines": 22
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-filter-empty",
+      "state": "筛选条件下无记录（「这个条件下没有记录」+「清除筛选」）",
+      "light": {
+        "file": "dc-list-filter-empty.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 74664,
+        "textLines": 23
+      },
+      "dark": {
+        "file": "dc-list-filter-empty-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 74843,
+        "textLines": 23
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-category-manager",
+      "state": "「管理分类」弹层（默认分类 + 自定义分类 · 改名 / 删除 · 新增 / 完成）",
+      "light": {
+        "file": "dc-category-manager.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 128805,
+        "textLines": 65
+      },
+      "dark": {
+        "file": "dc-category-manager-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 129660,
+        "textLines": 65
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-category-manager-add",
+      "state": "分类管理 →「新增分类」命名弹层（输入框 + 取消 / 保存）",
+      "light": {
+        "file": "dc-category-manager-add.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 117226,
+        "textLines": 70
+      },
+      "dark": {
+        "file": "dc-category-manager-add-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 116870,
+        "textLines": 70
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-category-manager-delete",
+      "state": "分类管理 → 删除分类强确认（「分类下 N 件物品会保留」+「此操作不可撤销。」）",
+      "light": {
+        "file": "dc-category-manager-delete.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 131846,
+        "textLines": 71
+      },
+      "dark": {
+        "file": "dc-category-manager-delete-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 131464,
+        "textLines": 71
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail",
+      "state": "物品详情「酸奶 500g」（已过期 · 状态胶囊 + 12 字段 + 编辑 / 先别提醒 / 标记已处理 / 删除）",
+      "light": {
+        "file": "dc-detail.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 116690,
+        "textLines": 34
+      },
+      "dark": {
+        "file": "dc-detail-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 116981,
+        "textLines": 34
+      },
+      "errors": []
+    },
+    {
+      "id": "strong-confirm-dialog",
+      "state": "物品详情「删除」强确认弹层（影响范围逐行 + 不可逆 + 危险色执行钮）",
+      "light": {
+        "file": "strong-confirm-dialog.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 130811,
+        "textLines": 39
+      },
+      "dark": {
+        "file": "strong-confirm-dialog-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 130510,
+        "textLines": 39
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail-actions",
+      "state": "物品详情底部操作区 + 页脚「到对话中修改这条」",
+      "light": {
+        "file": "dc-detail-actions.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 116690,
+        "textLines": 34
+      },
+      "dark": {
+        "file": "dc-detail-actions-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 116981,
+        "textLines": 34
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-edit",
+      "state": "编辑物品表单（预填「酸奶 500g」）",
+      "light": {
+        "file": "dc-form-edit.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 58245,
+        "textLines": 13
+      },
+      "dark": {
+        "file": "dc-form-edit-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 58137,
+        "textLines": 13
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form",
+      "state": "新增物品空表单（名称 / 分类 / 到期方式 / 日期 + 底部保存条）",
+      "light": {
+        "file": "dc-form.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 57329,
+        "textLines": 12
+      },
+      "dark": {
+        "file": "dc-form-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 57095,
+        "textLines": 12
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-choice",
+      "state": "表单单选弹层（「分类」→ showSettingsChoice）",
+      "light": {
+        "file": "dc-form-choice.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 70409,
+        "textLines": 20
+      },
+      "dark": {
+        "file": "dc-form-choice-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 70786,
+        "textLines": 20
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-date",
+      "state": "表单日期选择器（showSettingsDate；标题写死为「目标日期」）",
+      "light": {
+        "file": "dc-form-date.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 78789,
+        "textLines": 58
+      },
+      "dark": {
+        "file": "dc-form-date-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 79908,
+        "textLines": 58
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-todo",
+      "state": "待办列表「今天」分段（今天到期 / 已逾期）",
+      "light": {
+        "file": "dc-list-todo.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 60559,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "dc-list-todo-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 60797,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-todo-done",
+      "state": "待办列表「已完成」分段",
+      "light": {
+        "file": "dc-list-todo-done.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 41947,
+        "textLines": 12
+      },
+      "dark": {
+        "file": "dc-list-todo-done-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 42090,
+        "textLines": 12
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail-todo",
+      "state": "待办详情「周五站会准备」（截止时刻 / 提醒配置 / 提醒预览 + 设为系统闹钟页脚）",
+      "light": {
+        "file": "dc-detail-todo.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 160344,
+        "textLines": 36
+      },
+      "dark": {
+        "file": "dc-detail-todo-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 161083,
+        "textLines": 36
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-todo",
+      "state": "新增待办空表单（标题 / 截止日期 / 截止时刻 / 重复 / 备注 / 提醒 / 提醒声音 / 预览）",
+      "light": {
+        "file": "dc-form-todo.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 133047,
+        "textLines": 25
+      },
+      "dark": {
+        "file": "dc-form-todo-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 133541,
+        "textLines": 25
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-time",
+      "state": "表单时间选择器（showSettingsTime ·「截止时刻」）",
+      "light": {
+        "file": "dc-form-time.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 105898,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "dc-form-time-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 104334,
+        "textLines": 35
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-dirty-confirm",
+      "state": "脏稿返回保护弹层「放弃本次修改？」",
+      "light": {
+        "file": "dc-form-dirty-confirm.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 159559,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "dc-form-dirty-confirm-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 160563,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-ledger",
+      "state": "记账列表（月份切换 + 方向 / 分类 chips + 按日分组行）",
+      "light": {
+        "file": "dc-list-ledger.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 153963,
+        "textLines": 49
+      },
+      "dark": {
+        "file": "dc-list-ledger-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 155561,
+        "textLines": 49
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail-ledger",
+      "state": "记账详情（对话来源的午餐 ¥35.00）",
+      "light": {
+        "file": "dc-detail-ledger.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 70256,
+        "textLines": 21
+      },
+      "dark": {
+        "file": "dc-detail-ledger-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 70137,
+        "textLines": 21
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-ledger",
+      "state": "新增记账空表单（金额 / 方向 / 分类 / 日期 / 备注）",
+      "light": {
+        "file": "dc-form-ledger.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 76586,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "dc-form-ledger-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 76543,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-weight",
+      "state": "体重记录列表（按日期分组 + 目标概览）",
+      "light": {
+        "file": "dc-list-weight.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 85750,
+        "textLines": 23
+      },
+      "dark": {
+        "file": "dc-list-weight-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 86206,
+        "textLines": 23
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail-weight",
+      "state": "体重记录详情（今天的 71.5 公斤 + BMI）",
+      "light": {
+        "file": "dc-detail-weight.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 64665,
+        "textLines": 19
+      },
+      "dark": {
+        "file": "dc-detail-weight-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 64592,
+        "textLines": 19
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-notes",
+      "state": "笔记列表（本地查找框 + 纯文本行 + 来源标签）",
+      "light": {
+        "file": "dc-list-notes.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 209468,
+        "textLines": 16
+      },
+      "dark": {
+        "file": "dc-list-notes-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 210118,
+        "textLines": 16
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail-note",
+      "state": "笔记详情（标题 + 多行正文）",
+      "light": {
+        "file": "dc-detail-note.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 99048,
+        "textLines": 17
+      },
+      "dark": {
+        "file": "dc-detail-note-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 98799,
+        "textLines": 17
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-detail-note-long",
+      "state": "笔记详情（无标题长正文 · 窄屏换行）",
+      "light": {
+        "file": "dc-detail-note-long.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 314585,
+        "textLines": 18
+      },
+      "dark": {
+        "file": "dc-detail-note-long-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 314621,
+        "textLines": 18
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-form-note",
+      "state": "新增笔记空表单（标题 + 6 行正文）",
+      "light": {
+        "file": "dc-form-note.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 56802,
+        "textLines": 7
+      },
+      "dark": {
+        "file": "dc-form-note-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 56911,
+        "textLines": 7
+      },
+      "errors": []
+    },
+    {
+      "id": "dc-list-habits",
+      "state": "习惯列表（今天已打卡 / 未打卡 + 当前连续天数）",
+      "light": {
+        "file": "dc-list-habits.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 63105,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "dc-list-habits-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 63705,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "habit-calendar",
+      "state": "习惯详情「晨间拉伸 10 分钟」（历史日历 · 连续 40 天 + 今天打卡 / 改名 / 删除）",
+      "light": {
+        "file": "habit-calendar.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 112597,
+        "textLines": 60
+      },
+      "dark": {
+        "file": "habit-calendar-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 113058,
+        "textLines": 60
+      },
+      "errors": []
+    },
+    {
+      "id": "habit-calendar-prev",
+      "state": "习惯日历翻到上月（有打卡 / 缺卡混合）",
+      "light": {
+        "file": "habit-calendar-prev.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 105662,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "habit-calendar-prev-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 105025,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "habit-calendar-text",
+      "state": "习惯日历「查看按日文本」展开（逐日状态）",
+      "light": {
+        "file": "habit-calendar-text.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 98036,
+        "textLines": 41
+      },
+      "dark": {
+        "file": "habit-calendar-text-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 97365,
+        "textLines": 41
+      },
+      "errors": []
+    },
+    {
+      "id": "habit-calendar-empty",
+      "state": "习惯详情「23 点前放下手机」（无打卡记录的空日历 · 创建前「·」）",
+      "light": {
+        "file": "habit-calendar-empty.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 111157,
+        "textLines": 61
+      },
+      "dark": {
+        "file": "habit-calendar-empty-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 111523,
+        "textLines": 61
+      },
+      "errors": []
+    },
+    {
+      "id": "settings",
+      "state": "设置页首屏（AI 能力：密钥已配置掩码 + 通知组上半）",
+      "light": {
+        "file": "settings.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 211329,
+        "textLines": 24
+      },
+      "dark": {
+        "file": "settings-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 209768,
+        "textLines": 24
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-notify",
+      "state": "设置页「通知」组下半（今日简报 / 提醒方式 / 权限 / 准时提醒）",
+      "light": {
+        "file": "settings-notify.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 165877,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "settings-notify-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 165096,
+        "textLines": 35
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-weight",
+      "state": "设置页「瘦了么」（显示单位 / 身高 / 目标体重 / 目标日期）+「保质期」组",
+      "light": {
+        "file": "settings-weight.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 139206,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "settings-weight-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 138635,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-display",
+      "state": "设置页下半（显示 / 语言 / 数据：七个危险行）",
+      "light": {
+        "file": "settings-display.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 189303,
+        "textLines": 23
+      },
+      "dark": {
+        "file": "settings-display-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 187712,
+        "textLines": 23
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-about",
+      "state": "设置页「隐私与关于」组（多行长说明 + 版本）",
+      "light": {
+        "file": "settings-about.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 312454,
+        "textLines": 18
+      },
+      "dark": {
+        "file": "settings-about-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 310111,
+        "textLines": 18
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-dialogs",
+      "state": "「主题」三档单选弹层（跟随系统 / 浅色 / 深色 + 取消）",
+      "light": {
+        "file": "settings-dialogs.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 119969,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "settings-dialogs-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 118116,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-dialogs-input",
+      "state": "「身高」文本输入弹层（说明 + label + 预填 175 + 取消 / 保存）",
+      "light": {
+        "file": "settings-dialogs-input.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 76250,
+        "textLines": 31
+      },
+      "dark": {
+        "file": "settings-dialogs-input-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 75265,
+        "textLines": 31
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-dialogs-date",
+      "state": "「目标日期」日期选择器（showSettingsDate）",
+      "light": {
+        "file": "settings-dialogs-date.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 82942,
+        "textLines": 75
+      },
+      "dark": {
+        "file": "settings-dialogs-date-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 81778,
+        "textLines": 75
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-dialogs-time",
+      "state": "「免打扰开始」时间选择器（showSettingsTime）",
+      "light": {
+        "file": "settings-dialogs-time.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 95365,
+        "textLines": 43
+      },
+      "dark": {
+        "file": "settings-dialogs-time-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 92588,
+        "textLines": 43
+      },
+      "errors": []
+    },
+    {
+      "id": "settings-dialogs-sheet",
+      "state": "「备份要放到哪儿？」底部面板（复制 / 分享 / 保存为文件）",
+      "light": {
+        "file": "settings-dialogs-sheet.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 154791,
+        "textLines": 31
+      },
+      "dark": {
+        "file": "settings-dialogs-sheet-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 152860,
+        "textLines": 31
+      },
+      "errors": []
+    },
+    {
+      "id": "strong-confirm-dialog-clear-all",
+      "state": "「清空全部数据」强确认弹层（四行范围 · 正文可滚动）",
+      "light": {
+        "file": "strong-confirm-dialog-clear-all.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 281119,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "strong-confirm-dialog-clear-all-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 277326,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "strong-confirm-dialog-clear-key",
+      "state": "设置「清除密钥」强确认弹层（三行范围）",
+      "light": {
+        "file": "strong-confirm-dialog-clear-key.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 202359,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "strong-confirm-dialog-clear-key-dark.png",
+        "width": 823,
+        "height": 1829,
+        "bytes": 199617,
+        "textLines": 35
+      },
+      "errors": []
+    }
+  ]
+}

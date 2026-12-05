@@ -19,6 +19,9 @@ enum VoiceHoldPhase {
   /// Waiting for the long-press delay to elapse.
   waiting,
 
+  /// The press can still be a tap, but must not start a voice hold.
+  tapOnly,
+
   /// A voice hold has started and is not armed for cancellation.
   holding,
 
@@ -44,6 +47,7 @@ class VoiceHoldTracker {
     required this.onRelease,
     required this.onCancel,
     this.onCancelArmedChanged,
+    this.canStartHold,
   });
 
   final VoiceHoldTimerFactory _createTimer;
@@ -68,6 +72,9 @@ class VoiceHoldTracker {
   /// Invoked when upward movement arms or disarms the cancellation area.
   final void Function(bool armed)? onCancelArmedChanged;
 
+  /// Optional check that the hold is still intentional at timeout.
+  final bool Function()? canStartHold;
+
   VoiceHoldPhase _phase = VoiceHoldPhase.idle;
 
   /// The current gesture phase.
@@ -80,6 +87,17 @@ class VoiceHoldTracker {
   /// Whether upward movement currently arms cancellation.
   bool get isCancelArmed => _phase == VoiceHoldPhase.cancelArmed;
 
+  /// Whether [pointer] owns the active pointer sequence.
+  bool tracksPointer(int pointer) => _activePointer == pointer;
+
+  /// Cancels the pending hold without discarding the tap interaction.
+  void cancelPendingHold() {
+    if (_phase != VoiceHoldPhase.waiting) return;
+    _timer?.cancel();
+    _timer = null;
+    _phase = VoiceHoldPhase.tapOnly;
+  }
+
   /// Starts tracking a pointer-down event.
   ///
   /// Non-primary pointers and additional pointers are ignored.
@@ -88,13 +106,15 @@ class VoiceHoldTracker {
     required bool isPrimary,
     required double globalX,
     required double globalY,
+    bool holdEnabled = true,
+    Duration holdDelay = kVoiceHoldDelay,
   }) {
     if (_disposed || !isPrimary || _activePointer != null) return;
     _activePointer = pointer;
     _startX = globalX;
     _startY = globalY;
     _phase = VoiceHoldPhase.waiting;
-    _timer = _createTimer(kVoiceHoldDelay, _startHold);
+    if (holdEnabled) _timer = _createTimer(holdDelay, _startHold);
   }
 
   /// Updates the active pointer position.
@@ -104,6 +124,7 @@ class VoiceHoldTracker {
     required double globalY,
   }) {
     if (_disposed || pointer != _activePointer) return;
+    if (_phase == VoiceHoldPhase.tapOnly) return;
     if (_phase == VoiceHoldPhase.waiting) {
       final dx = globalX - _startX;
       final dy = globalY - _startY;
@@ -111,7 +132,6 @@ class VoiceHoldTracker {
         _timer?.cancel();
         _timer = null;
         _phase = VoiceHoldPhase.cancelled;
-        onCancel();
       }
       return;
     }
@@ -136,6 +156,7 @@ class VoiceHoldTracker {
     _clearSequence();
     switch (phase) {
       case VoiceHoldPhase.waiting:
+      case VoiceHoldPhase.tapOnly:
         onTap();
         break;
       case VoiceHoldPhase.holding:
@@ -144,8 +165,9 @@ class VoiceHoldTracker {
       case VoiceHoldPhase.cancelArmed:
         onCancel();
         break;
-      case VoiceHoldPhase.idle:
       case VoiceHoldPhase.cancelled:
+        break;
+      case VoiceHoldPhase.idle:
         break;
     }
   }
@@ -154,8 +176,9 @@ class VoiceHoldTracker {
   void pointerCancel({required int pointer}) {
     if (_disposed || pointer != _activePointer) return;
     final alreadyCancelled = _phase == VoiceHoldPhase.cancelled;
+    final wasHolding = isHolding;
     _clearSequence();
-    if (!alreadyCancelled) onCancel();
+    if (!alreadyCancelled && wasHolding) onCancel();
   }
 
   /// Stops tracking and prevents any pending timer callback from firing.
@@ -168,6 +191,10 @@ class VoiceHoldTracker {
   void _startHold() {
     if (_disposed || _phase != VoiceHoldPhase.waiting) return;
     _timer = null;
+    if (canStartHold?.call() == false) {
+      _phase = VoiceHoldPhase.cancelled;
+      return;
+    }
     _phase = VoiceHoldPhase.holding;
     onHold();
   }

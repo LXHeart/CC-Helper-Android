@@ -1,5 +1,6 @@
 // ============================================================================
 // C-1 · 六模块存储信封 Dart schema
+// 2026-12-05：另加个人记忆独立键，备份扩为 15 键，主信封版本保持不变。
 // ----------------------------------------------------------------------------
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-1（2026-11-22-1）
 // 本批（批 0）只落**签名级 stub**：字段名与版本口径照搬，不写实现。
@@ -275,6 +276,9 @@ class StorageKeys {
 
   /// 待办信封键（version = 1）。
   static const String todo = 'shelf-life-manager-v1_todo';
+
+  /// User-authored personal memories; included in explicit backup and clear-all.
+  static const String personalMemory = 'shelf-life-manager-v1_personal_memory';
 
   /// **会话历史键**（批 2 收尾新增；**独立键**，不属六模块信封）。
   ///

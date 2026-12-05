@@ -1,0 +1,43 @@
+{
+  "xiaodou-proactive": "https://www.doubao.com/xiaodou/static/image/feature-proactive.be760f13.png",
+  "xiaodou-interests": "https://www.doubao.com/xiaodou/static/image/feature-interests.97befd2d.png",
+  "xiaodou-multitask": "https://www.doubao.com/xiaodou/static/image/feature-multitask.6f7c5640.png",
+  "flomo-home": "https://resource.flomoapp.com/home/202203/product.png!webp",
+  "flomo-review": "https://resource.flomoapp.com/home/20230109/review/zh/1.png!webp",
+  "lingguang-store-1": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/14/e3/20/14e32000-e883-94bf-07f6-03c33fd68f7e/1.png/600x1334bb.webp",
+  "lingguang-store-2": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/bd/8c/d2/bd8cd209-1f74-0d27-0ffd-403ae8a25fdf/2.png/600x1334bb.webp",
+  "lingguang-store-3": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/4e/8b/64/4e8b642a-b76d-34ca-760c-3c43c284ee68/3.png/600x1334bb.webp",
+  "lingguang-store-4": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/86/bd/a4/86bda4af-cbfa-d895-514f-80333bfe6de1/4.png/600x1334bb.webp",
+  "lingguang-store-5": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/49/d2/0e/49d20ea2-5681-0b77-7d8d-26e33ec705a2/5.png/600x1334bb.webp",
+  "lingguang-store-6": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/71/cf/89/71cf89f0-2a83-4c88-8a5e-72084ae7a3b8/6.png/600x1334bb.webp",
+  "xiaodou-store-1": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0a/7d/9e/0a7d9e83-a869-a397-efa4-abef4ab8ac5b/oAuPgAV7Os1wF7rwiAIApxaKByEAngc1hiAAU.jpg/600x1300bb.webp",
+  "xiaodou-store-2": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/d2/bc/e5d2bc82-7f48-b4c5-f42d-2111def9c97c/o8rADeK1cCvITCFJkA1A4jhAABzHgEfAXEYDEw.jpg/600x1300bb.webp",
+  "xiaodou-store-3": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/23/f7/c0/23f7c0e7-1194-aac5-3b6a-eab9fb4d5122/ogvBDfhKzESDA5VSGArgFCSKIeJSCAASAASAUr.jpg/600x1300bb.webp",
+  "xiaodou-store-4": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3e/9f/ab/3e9fab00-13e7-06ad-c05d-321a8f000d08/ogAmGIADEEsAtmM9AIFAEILAhFf4KCeKeILGej.jpg/600x1300bb.webp",
+  "xiaodou-store-5": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7e/a3/7b/7ea37b0b-3555-6f06-bcf8-2224d962dbc7/ooC2CKoB6FAAezSAErEDl9f7AAnBgvkOADFZOJ.jpg/600x1300bb.webp",
+  "xiaodou-store-6": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/cf/2d/76/cf2d7638-a8d9-9521-948a-cdf1a759dcbd/oQdhASCJAzJSPADgAAgF9BejIfV6riECIAvkKC.jpg/600x1300bb.webp",
+  "flomo-memory-overview": "https://flomo-resource.oss-cn-shanghai.aliyuncs.com/101/ai/memory-overview.png",
+  "flomo-agent-hero": "https://resource.flomoapp.com/101/agent-hero.jpg!webp",
+  "lingguang-web-home": {
+    "url": "https://www.lingguang.com/chat",
+    "type": "CUA browser screenshot",
+    "access_date": "2026-12-04"
+  },
+  "lingguang-login-boundary": {
+    "url": "https://www.lingguang.com/chat",
+    "type": "CUA browser screenshot after clicking 帮我管",
+    "access_date": "2026-12-04",
+    "login_performed": false
+  },
+  "xiaodou-web-features": {
+    "url": "https://www.doubao.com/xiaodou/#details",
+    "type": "CUA browser screenshot",
+    "access_date": "2026-12-04"
+  },
+  "ima-web-home": {
+    "url": "https://ima.qq.com/",
+    "type": "CUA browser screenshot after closing login prompt",
+    "access_date": "2026-12-04",
+    "login_performed": false
+  }
+}

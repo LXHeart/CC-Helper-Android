@@ -1,0 +1,112 @@
+Toki - AI agent that advances what matters
+Toki
+Features
+Matters Auto-discover & handle important matters
+Natural Interaction Use voice, image, & text
+Call Me Call alerts for important matters
+Wiki Personal wiki about you and your world
+Pages Shareable details for every matter
+Pricing
+Updates
+Blog
+Business Toki
+Features
+Pricing
+Updates
+Blog
+Business
+English English Español Português Français Deutsch Italiano Русский 日本語 简体中文 繁體中文 Get Started
+Keep what matters moving
+Toki is the AI agent that discovers and handles matters important to you.
+Download Open Web App
+5M+ Users
+4.9 App Rating
+Matters Toki Q4 board deck — final review Series B data room — 3 contracts missing signatures Analytics vendor renewal — 18% increase Lisbon offsite — hotel and flights Senior PM hire — final round Harbor Freightline escalation — API outage credit Toki Morning, Alex. I’d put two things at the top of your list.
+The Series B data room is still waiting on 3 customer contracts to be countersigned. Investors get access on Friday, so it’s worth nudging the account owners today to get the signed copies uploaded by Thursday.
+The board pack goes out Wednesday at 18:00. Priya has updated the revenue slides. The churn metric and the hiring numbers still need a final check.
+I’d send the contract reminders first, then block some time to review the board deck. Q4 board deck — final review 16:41 Priya sent the revised revenue slides (16:41) — slides 4–9 now include October actuals. Two things are still open: the churn chart on slide 11 uses gross churn, and the hiring plan on slide 14 doesn't match the budget Finance approved last week.
+The board pack goes out Wednesday at 18:00. I can ask Priya to switch the chart to net churn and email Marcus to reconcile the hiring numbers. Series B data room — 3 contracts missing signatures 14:47 Dana wrote today (17 Nov) — legal has finished the data room review. Everything is in place except three customer contracts still missing countersignatures: Harbor Freightline, Kestrel Health and Orbit Labs.
+Investors get access on Friday 21 Nov, so the signed copies need to be uploaded by Thursday. I've drafted a note to each account owner. Confirm and I'll send all three. Analytics vendor renewal — 18% increase yesterday Their account manager replied this morning — the renewal goes up 18% to $46,800 a year. If we sign a two-year term, they'll cap the increase at 8% ($42,800 a year).
+The contract auto-renews on 30 Nov. Finance noted usage is down 22% since event tracking moved in-house, so the Growth tier at about $31,000 a year may also work. Lisbon offsite — hotel and flights Nov 15 Calendar changes: the offsite moved one day later, to 3–5 Dec. The hotel is holding 14 rooms on the original dates until Friday.
+11 of 14 people have booked flights. Still missing: Jun, Grace and Tomás. Senior PM hire — final round Nov 13 Both panelists submitted feedback on Maya Okafor's final round. Sofia rated her a strong hire; Ben leaned hire but wants a reference check on stakeholder management.
+The hiring committee meets Thursday at 11:00. Maya has another offer that expires Monday. Harbor Freightline escalation — API outage credit Nov 10 Answering the question you actually asked: under their SLA, the credit is capped at 10% of monthly fees, which comes to $4,200 for October's outage.
+Their VP of Operations is asking for a full month's credit ($42,000). Support drafted a reply offering the SLA credit plus three months of priority support at no charge. Confirm and I'll send it from your account.
+AT Alex Thompson
+Series B data room — chase 3 missing contract signatures before Friday Overview
+Dana wrote today (17 Nov) — legal has finished the data room review. Everything is in place except three customer contracts still missing countersignatures: Harbor Freightline, Kestrel Health and Orbit Labs.
+Investors get access on Friday 21 Nov, so the signed copies need to be uploaded by Thursday. I've drafted a note to each account owner. Confirm and I'll send all three.
+Chat with Toki about your own matters
+Download Toki or open the web app to let Toki discover and handle the matters important to you.
+Download Open Web App
+Featured in Forbes, AP, The Verge, Nikkei, Yahoo, ZDNet, Benzinga, Fast Company, and The Guardian.
+Work with Toki like a teammate
+Toki connects to your email, calendar, Slack, Notion, and more, finds your important matters, and moves them forward.
+It takes matters from start to finish, learns how you work, and checks in when your approval is needed.
+Play
+Discover Your Matters
+Sync your email, calendars, Slack and more. Toki finds the tasks and goals that matter to you and brings the most important ones to your attention.
+Advance Your Matters
+Toki takes each matter from start to finish: drafting, scheduling, chasing replies. It keeps you posted until it's done and checks with you before things go out.
+Doing the work for you
+Toki gathers what it needs, does the work, and follows up so you don't have to.
+You're in control
+You approve actions Toki takes on your behalf before it continues to speed along.
+Natural Interaction
+Chat with Toki like you would with others, by voice, image or text. Toki will answer naturally, and when something important needs you, it calls.
+Get Started
+Works where you work
+Connect your apps and devices once. The more Toki can see, the better it knows what matters.
+FAQs
+How is Toki different from ChatGPT, Grok, Claude, or more traditional services like Microsoft Office, Slack, or Notion?
+Those generally wait for you to tell them what to do and what your most important matters are. Toki specializes in finding the matters on its own, handles them with your approval, and follows up until they're done.
+Will Toki act without asking me?
+Toki checks with you before taking actions on your behalf, like sending an email or moving a meeting.
+Where can I use Toki?
+iPhone, iPad, Apple Watch, Mac, Android, PC, and the web.
+Is my data safe?
+Data is encrypted in transit and at rest, and no one at Toki accesses it without your explicit consent.
+What matter can I handle for you?
+Focus on what matters. Let Toki handle the rest.
+Get started for free Open the web app
+Product
+Matters
+Natural Interaction
+Call Me
+Wiki
+Pages
+Who it's for
+AI for small business
+AI executive assistant
+Small business owners
+Freelancers
+Automate your routine
+Guides
+Time blocking
+Follow-up email
+AI personal assistant
+ChatGPT alternatives
+Best calendar apps
+Compare Toki
+ChatGPT vs Toki
+Motion vs Toki
+Grok Bot vs Toki
+Google Calendar vs Toki
+Calendly vs Toki
+Tools & AI Prompts
+Text to calendar
+To-do list template
+Weekly schedule template
+Meeting agenda template
+Company
+Contact
+Brand
+Discord
+News & Help
+Updates
+Blog
+FAQs
+Terms of Use
+Privacy Policy
+llms.txt
+Toki
+© 2026 Orion Arm Pte. Ltd.

@@ -12,10 +12,9 @@
 //
 // 【关键口径】
 //   · 按下 → 权限检查（未授权先申请；**被拒不碰麦克风**）→ 开始录音；
-//   · 60s 到点 → 自动收尾 → 识别、整理后直发（AD-012 ⑫）；
-//   · 松手 → 停止 → 识别 → 整理 → 直发；整理失败时回退本地清理；
-//   · 识别失败 → **如实提示 + 可读原因**，**不落库、无消息入流、无错误卡片**
-//     （CHAT-AC-28 / OV-5 / OV-3）；失败后**丢弃音频**（不留在内存里更久），
+//   · 松手 / 60s 到点 → 同步提交语音消息 → 停止 → 识别 → 整理；
+//   · 结果原地更新；整理失败时回退本地清理；
+//   · 识别失败 → 同一消息显示可读原因，不执行业务；音频不持久化，
 //     「再按住说一次」即重试路径；
 //   · 手势中断（pointercancel / 组件销毁）→ **丢弃本次录音**，不发识别请求。
 //
@@ -34,6 +33,7 @@ import '../ai/voice_recorder.dart';
 import 'composer_rules.dart' show kMaxInputChars;
 import 'prompts.dart';
 import 'voice_clean.dart';
+import 'voice_submission.dart';
 
 /// 语音输入阶段。
 enum VoiceInputPhase {
@@ -148,6 +148,23 @@ class VoiceInputController extends ChangeNotifier {
   /// 识别与整理成功回调；由界面接入直发并清空草稿。
   void Function(String text)? onRecognized;
 
+  /// Called before the first asynchronous stop/recognition operation. When set,
+  /// this replaces [onRecognized]; its result future completes exactly once.
+  void Function(VoiceSubmission submission)? onSubmitted;
+
+  Completer<VoiceSubmissionResult>? _submissionCompletion;
+  DateTime? _recordingStartedAt;
+  bool _submittedImmediately = false;
+  bool _durationLimitReached = false;
+
+  /// 交付前询问界面：这段文本**会不会真的作为消息发出**（不设 = 会）。
+  ///
+  /// 返回 false = 这次交付不产生消息——例如命中本地导航命令「打开设置」，页面
+  /// 只跳转、不入流（见 `ChatController.send`）。此时**不写**「语音已整理并发送。」：
+  /// 那句话与事实不符（OV-3），而且会一直留在提示行里（下一次语音流程或改
+  /// 输入框文字才会换掉），用户从设置页回来还能看到。
+  bool Function(String text)? sendsAsMessage;
+
   VoiceTimer? _timer;
 
   StreamSubscription<String>? _polishSubscription;
@@ -172,6 +189,7 @@ class VoiceInputController extends ChangeNotifier {
   ///   之后都复查 `_pressed`：已松手就**不开始录音**（不留下"录上了却停不掉"
   ///   的悬空录音）。
   Future<void> press() async {
+    if (_disposed) return;
     if (_busy) return;
     if (_state.phase == VoiceInputPhase.recording) return;
     if (_state.phase == VoiceInputPhase.recognizing) return;
@@ -214,6 +232,8 @@ class VoiceInputController extends ChangeNotifier {
         await recorder.cancel();
         return;
       }
+      _recordingStartedAt = DateTime.now();
+      _durationLimitReached = false;
       _timer?.cancel();
       _timer = _timerFactory(maxDuration, _onMaxDurationReached);
       _emit(const VoiceInputState(phase: VoiceInputPhase.recording));
@@ -237,9 +257,31 @@ class VoiceInputController extends ChangeNotifier {
     _stopping = true;
     _timer?.cancel();
     _timer = null;
+    final elapsed = DateTime.now().difference(
+      _recordingStartedAt ?? DateTime.now(),
+    );
+    final duration = _durationLimitReached || elapsed > maxDuration
+        ? maxDuration
+        : elapsed.isNegative
+        ? Duration.zero
+        : elapsed;
+    final completion = Completer<VoiceSubmissionResult>();
+    _submissionCompletion = completion;
+    _submittedImmediately = onSubmitted != null;
+    onSubmitted?.call(
+      VoiceSubmission(duration: duration, result: completion.future),
+    );
     try {
       await _recognize();
     } finally {
+      if (!completion.isCompleted) {
+        completion.complete(
+          const VoiceSubmissionResult.failure('语音处理已中断，请重新说一次。'),
+        );
+      }
+      if (identical(_submissionCompletion, completion)) {
+        _submissionCompletion = null;
+      }
       _stopping = false;
     }
   }
@@ -286,6 +328,7 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     }
+    if (_disposed) return;
     if (audio.isEmpty) {
       // 没录到声音 → 「没听清」（**不是**「服务坏了」；CHAT-AC-28）。
       _emit(
@@ -320,6 +363,7 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     }
+    if (_disposed) return;
     final source = cleanVoiceText(result.text);
     if (source.isEmpty) {
       _emit(
@@ -335,18 +379,30 @@ class VoiceInputController extends ChangeNotifier {
     if (_disposed || text == null || text.isEmpty) return;
 
     _lastTranscriptTooLong = text.runes.length > kMaxInputChars;
+    // 「已发送」只说真的发了消息的交付：超长稿是回填（另一句提示）；界面判定这次
+    // 不作为消息发出（如本地导航只跳页）时提示留空，不谎报。
+    final sentAsMessage =
+        !_lastTranscriptTooLong && (sendsAsMessage?.call(text) ?? true);
     _emit(
       VoiceInputState(
         phase: VoiceInputPhase.idle,
         message: _lastTranscriptTooLong
             ? ChatCopy.voiceTooLongFilled
-            : ChatCopy.voicePolishedAndSent,
+            : sentAsMessage
+            ? ChatCopy.voicePolishedAndSent
+            : null,
       ),
     );
     // Recognition and polishing produce exactly one delivery. Never call back
     // after disposal because the consumer may own already-disposed controllers.
     if (_disposed) return;
-    onRecognized?.call(text);
+    final completion = _submissionCompletion;
+    if (completion != null && !completion.isCompleted) {
+      completion.complete(
+        VoiceSubmissionResult.success(text, tooLong: _lastTranscriptTooLong),
+      );
+    }
+    if (!_submittedImmediately) onRecognized?.call(text);
   }
 
   Future<String?> _polishOrFallback(String source) async {
@@ -404,6 +460,7 @@ class VoiceInputController extends ChangeNotifier {
 
   /// 60s 到点 → **自动收尾**（无需松手；AD-012 ⑫）。
   void _onMaxDurationReached() {
+    _durationLimitReached = true;
     unawaited(release());
   }
 
@@ -412,6 +469,14 @@ class VoiceInputController extends ChangeNotifier {
     // ⚠️ dispose 之后**不得**再通知（ChangeNotifier 会断言）。
     if (_disposed) return;
     _state = next;
+    if (next.phase == VoiceInputPhase.failed) {
+      final pending = _submissionCompletion;
+      if (pending != null && !pending.isCompleted) {
+        pending.complete(
+          VoiceSubmissionResult.failure(next.message ?? ChatCopy.voiceFailed),
+        );
+      }
+    }
     notifyListeners();
   }
 
@@ -434,6 +499,14 @@ class VoiceInputController extends ChangeNotifier {
     // ⚠️ **D-B5-01（C1 · P1）**：**清空回调** → 识别在途完成后不会再去碰
     //   已销毁的界面（与 `_disposed` 守卫双管）。
     onRecognized = null;
+    onSubmitted = null;
+    final pendingSubmission = _submissionCompletion;
+    if (pendingSubmission != null && !pendingSubmission.isCompleted) {
+      pendingSubmission.complete(
+        const VoiceSubmissionResult.failure('语音处理已中断，请重新说一次。'),
+      );
+    }
+    _submissionCompletion = null;
     // 释放时**只丢录音**，不发状态变更（避免 dispose 后 notifyListeners）。
     unawaited(_discard());
     super.dispose();
@@ -442,6 +515,7 @@ class VoiceInputController extends ChangeNotifier {
   /// 丢弃当前录音（**不发状态变更**；供 dispose 使用）。
   Future<void> _discard() async {
     if (_state.phase != VoiceInputPhase.recording) return;
+    if (_stopping) return;
     try {
       await recorder.cancel();
     } on Object {

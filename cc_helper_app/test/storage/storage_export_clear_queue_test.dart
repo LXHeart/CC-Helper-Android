@@ -411,8 +411,8 @@ void main() {
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        14,
-        reason: '导出 = 14 键（批 9 §2.6：12 键 + notes + habits；完整，不撕裂）',
+        15,
+        reason: '导出 = 15 键（含个人记忆）（批 9 §2.6：12 键 + notes + habits；完整，不撕裂）',
       );
       expect(
         (payload['items']! as List<dynamic>).length,
@@ -436,8 +436,8 @@ void main() {
     });
   });
 
-  group('D4 行为不变量（断言随批 9 §2.6 升 14 键）', () {
-    test('导出 = 14 键（逐键核对；12 键 + notes + habits）', () async {
+  group('D4 行为不变量（断言随批 9 §2.6 升 15 键（含个人记忆））', () {
+    test('导出 = 15 键（含个人记忆）（逐键核对；12 键 + notes + habits）', () async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
@@ -470,9 +470,9 @@ void main() {
           'todo',
           'notes',
           'habits',
+          'personalMemory',
         },
-        reason:
-            '导出 = L1 的 11 键 + todo + notes + habits = **14 键**（批 9 §2.6 逐键核对）',
+        reason: '导出 = L1 的 11 键 + todo + notes + habits = **15 键（含个人记忆）**（批 9 §2.6 逐键核对）',
       );
       expect(payload['todo'], isA<Map<String, dynamic>>());
       // ⚠️ 批 9：新域键恒在（本用例盘上没有 notes/habits → 合法空信封，不是缺键）。

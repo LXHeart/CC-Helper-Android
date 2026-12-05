@@ -1,0 +1,18 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart
+tool/voice_recording_capture_test.dart:215:38: Error: The getter 'AgentAvailability' isn't defined for the type '_CaptureConversationState'.
+ - '_CaptureConversationState' is from 'tool/voice_recording_capture_test.dart'.
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'AgentAvailability'.
+                  voiceAvailability: AgentAvailability.normal,
+                                     ^^^^^^^^^^^^^^^^^
+00:00 +0 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart [E]
+  Failed to load "/Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart":
+  Compilation failed for testPath=/Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart: tool/voice_recording_capture_test.dart:215:38: Error: The getter 'AgentAvailability' isn't defined for the type '_CaptureConversationState'.
+   - '_CaptureConversationState' is from 'tool/voice_recording_capture_test.dart'.
+  Try correcting the name to the name of an existing getter, or defining a getter or field named 'AgentAvailability'.
+                    voiceAvailability: AgentAvailability.normal,
+                                       ^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/tool/voice_recording_capture_test.dart

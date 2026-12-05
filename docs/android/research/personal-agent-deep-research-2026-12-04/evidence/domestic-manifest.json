@@ -1,0 +1,302 @@
+[
+  {
+    "path": "evidence/domestic-flomo.json",
+    "size": 10562,
+    "sha256": "265c4ba9265628044884ffd238a8290c138c5de776f0c90a1a41af29b3a6a8a5"
+  },
+  {
+    "path": "evidence/domestic-ima.json",
+    "size": 521,
+    "sha256": "54eeedca048905d424779e598a7f06475a0d931594bd7718d748bc38ec156939"
+  },
+  {
+    "path": "evidence/domestic-flomo-memory.html",
+    "size": 26752,
+    "sha256": "971b1129a6d4e197d4303d97f3a1df839869852faa4fe85c0d565187fabdf0d2"
+  },
+  {
+    "path": "evidence/domestic-resumed-xiaowei.json",
+    "size": 11549,
+    "sha256": "1d35e029596df6ad02b494bdb849d9d972777a831ba4baf5380c5ad07952abfe"
+  },
+  {
+    "path": "evidence/domestic-xiaodou-appstore.html",
+    "size": 698422,
+    "sha256": "a4a2bd7d375d210c5d9cc87e36f58e95b1100fcb843fa2b42ddbb01dfac905a6"
+  },
+  {
+    "path": "evidence/domestic-ant-lingguang.json",
+    "size": 156,
+    "sha256": "3d07547821aa86147c32b9244a27d1c0a28858a54a87fcda3c9b55a2dc080ccf"
+  },
+  {
+    "path": "evidence/domestic-xiaodou-privacy.json",
+    "size": 38624,
+    "sha256": "b453f10a2466cdfc1cff585fcbf1c8a355251e0b6aaf60690cd8ca48027dcb46"
+  },
+  {
+    "path": "evidence/domestic-image-sources.json",
+    "size": 3410,
+    "sha256": "f5e3d5a2afc507534755a13adf77d38d1d79ebff02601eac010e467c065ce667"
+  },
+  {
+    "path": "evidence/domestic-resumed-lingguang-release.json",
+    "size": 247,
+    "sha256": "94e043afff9b548c46a3fe122c2b4e87724c05fd249c8563eb83584f189b324b"
+  },
+  {
+    "path": "evidence/domestic-lingguang.json",
+    "size": 130,
+    "sha256": "288f03de5054e52e5d6af062635bb940faf51e541c28e8b17026e7edf7273a43"
+  },
+  {
+    "path": "evidence/domestic-xiaowei-20260620.html",
+    "size": 27702,
+    "sha256": "68b86f2d543b7351536569d5417b4b87696f83dd8d3b4d311f2d59042820d4d9"
+  },
+  {
+    "path": "evidence/domestic-resumed-flomo-agent.json",
+    "size": 13919,
+    "sha256": "a13b98b48148c54a2c4a21a8fc68a60e981ea3d62c5f6036ae192749854dfdc3"
+  },
+  {
+    "path": "evidence/domestic-xiaodou-memory.json",
+    "size": 4759,
+    "sha256": "dd495528dcc0f47e11bbad92430200cc89a94d30e1d9f37536fbd5bf2ac42703"
+  },
+  {
+    "path": "evidence/domestic-flomo-review.json",
+    "size": 8119,
+    "sha256": "ef0f5875e22cd8bc19cedc84720d57c2c52b43b83c446ceef1121af76360d28e"
+  },
+  {
+    "path": "evidence/domestic-flomo-agent.html",
+    "size": 33915,
+    "sha256": "98443a4352f71294371726ca2ea42897149f526f0be6d10146e7c50c95c388e6"
+  },
+  {
+    "path": "evidence/domestic-xiaodou.json",
+    "size": 7112,
+    "sha256": "61cf5f0f4b84cec3093f72764820238632fb7e465074fe9243cc27f198428012"
+  },
+  {
+    "path": "evidence/domestic-lingguang-appstore.html",
+    "size": 624333,
+    "sha256": "ded5e5074f04c90ce2a39756e401a532a756780e42dcffb5d56c79e3ad216183"
+  },
+  {
+    "path": "evidence/domestic-resumed-flomo-memory.json",
+    "size": 7909,
+    "sha256": "59d6db602a908082d8516c34764d9c1e0d310aaeacb7046ca9cf10da44c4035a"
+  },
+  {
+    "path": "evidence/domestic-lingguang-appstore.json",
+    "size": 56775,
+    "sha256": "7a098c9ff71dcda3538ac5988c9ef4fb0598b92570fd047860290a0d3794d97d"
+  },
+  {
+    "path": "evidence/domestic-xiaodou.html",
+    "size": 101774,
+    "sha256": "747693a8d4313e1646a460322e0abcdcd888cbb84a1f5942c34d584ed14c42a7"
+  },
+  {
+    "path": "evidence/domestic-flomo-review.html",
+    "size": 29934,
+    "sha256": "0aa39e1f839c8b8af68894566daf6851f55f80ad9bf566f5bd0b57ea245e46eb"
+  },
+  {
+    "path": "evidence/domestic-flomo-agent.json",
+    "size": 11778,
+    "sha256": "b630e4b05af4995fbb8e8ead366b45251a48a6521ef2198a5e03adf00af17880"
+  },
+  {
+    "path": "evidence/domestic-xiaodou-memory.html",
+    "size": 8832,
+    "sha256": "45ee59cebfebfa96b6e3b97cb2f2261ed9eb827e82a16343c049405e494687b3"
+  },
+  {
+    "path": "evidence/domestic-resumed-xiaodou.json",
+    "size": 5802,
+    "sha256": "fa27e0e05ba7cccf67d4d82755271c18e25c0349492283d80442c61826c6c595"
+  },
+  {
+    "path": "evidence/domestic-lingguang.html",
+    "size": 22006,
+    "sha256": "abf33564d6a33b042f54a4651f7a63ee9542b0479e2394d760b8ad7aabc37370"
+  },
+  {
+    "path": "evidence/domestic-xiaodou-privacy.html",
+    "size": 51466,
+    "sha256": "f5f466fdcc29d527d075c259ee4ad146db2424ab17111ada37b27fb6b0ebadbc"
+  },
+  {
+    "path": "evidence/domestic-ant-lingguang.html",
+    "size": 35894,
+    "sha256": "7e6e4197de8f55bbf7793fcac6da6b041034c6aa6d9b0fc6ae4c9cceac896d46"
+  },
+  {
+    "path": "evidence/domestic-resumed-flomo-quick.json",
+    "size": 8643,
+    "sha256": "fba7c7acc178cd371911e8e770541dbba784d6a84b86cac744e6d03326091b7c"
+  },
+  {
+    "path": "evidence/domestic-xiaodou-appstore.json",
+    "size": 63974,
+    "sha256": "4fe51dae8edf1fff45b6f440f7d9a1759f49feb580853ae9bff66d00bdb003e0"
+  },
+  {
+    "path": "evidence/domestic-resumed-lingguang-appstore.json",
+    "size": 30754,
+    "sha256": "82b99c7812404c3563096be89d660422fd8a368298a75812d2dbd7c59518df8b"
+  },
+  {
+    "path": "evidence/domestic-flomo-memory.json",
+    "size": 5732,
+    "sha256": "171089f9c9c6e2899556b685ab41bb7da0df818c77a6b3a46acf3503672336e1"
+  },
+  {
+    "path": "evidence/domestic-resumed-dida.json",
+    "size": 48828,
+    "sha256": "16846d2d4cc876846b6e0a4578679eab6c601cd6524f7ee8368b44f394064c31"
+  },
+  {
+    "path": "evidence/domestic-ima-appstore-api.json",
+    "size": 57760,
+    "sha256": "b3f86b4f1d45d73413c0f6f43a0a92a714e85db5a2dbaac0543866bdea41a6de"
+  },
+  {
+    "path": "evidence/domestic-ima.html",
+    "size": 54572,
+    "sha256": "5791d3e2d5052d1afc8e7d7f1650d74bd2170dd61c7b121101fe151a53b76cf9"
+  },
+  {
+    "path": "evidence/domestic-flomo.html",
+    "size": 22403,
+    "sha256": "73eabc06abd5bd1bfa2ac3213b8f7db41ffcd1c4691d6d48a3ec940d3d191828"
+  },
+  {
+    "path": "assets/domestic-flomo-memory-overview.png",
+    "size": 209858,
+    "sha256": "9792cdff5a2de8b20bfb8fb6c4b565fa544c0825c8c5b2248336aa7825ee16ca"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-1.webp",
+    "size": 47364,
+    "sha256": "13cfa9ed7bd0085955c597787a7fe98deecb2ea272cda9bf396c340fd906e626"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-6.webp",
+    "size": 27802,
+    "sha256": "170e24d0073d89267d08d32e70b789f146f590032c80049ddb2764a8d7856b20"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-1.webp",
+    "size": 51436,
+    "sha256": "4d7c5e096fbb4748b04eb137ac3d267ab270a00ac77ffb0d098f35569281036e"
+  },
+  {
+    "path": "assets/domestic-xiaodou-multitask.png",
+    "size": 1146776,
+    "sha256": "91cfb1e06e915b7f86ebb11fc0b5ba534a4847e6c188eaf1b2d2fd42654a132a"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-6.webp",
+    "size": 38728,
+    "sha256": "a21d4c1f5cab15d7ea50c94943c407dac8e38f25317384a6870dbd429a7728fa"
+  },
+  {
+    "path": "assets/domestic-xiaodou-interests.png",
+    "size": 1627296,
+    "sha256": "6bceb00f1e067f3ef9c5c017aa4c9bf4cfb9a63728ab100ee8aab38ea7ee1500"
+  },
+  {
+    "path": "assets/domestic-xiaodou-web-features.jpg",
+    "size": 76230,
+    "sha256": "5c482469d795b96b714b1e98ce20a2b47dda5ce172b44e09d462822bbef275b2"
+  },
+  {
+    "path": "assets/domestic-ima-web-home.jpg",
+    "size": 36338,
+    "sha256": "a260d5b7fffed9cb36ad51f351d9facc1796521023affaa6fb97d845b7af8ae9"
+  },
+  {
+    "path": "assets/domestic-flomo-review.webp",
+    "size": 75590,
+    "sha256": "82e6efb174b96a28257f890b9c7f566c551681176cee9d70141459f5f3fa9844"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-4.webp",
+    "size": 50642,
+    "sha256": "620789e5d0d9702ab3206d7313e02a3ade99132b7614aa82456465f63046dd2a"
+  },
+  {
+    "path": "assets/domestic-flomo-agent-hero.webp",
+    "size": 85450,
+    "sha256": "3bf51b3905cf38ed859c98015d755c1500f68079145c9defe0251c8af7306e02"
+  },
+  {
+    "path": "assets/domestic-flomo-home.webp",
+    "size": 254804,
+    "sha256": "9a8bed7c4c7b95d5c1cf1dec4b0b8fe4774a54e845fe8c10790089710c920e19"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-3.webp",
+    "size": 40008,
+    "sha256": "1b68e72e525d9178e4ae2c127d4b85373feb1ea2c00646909761f7e65068802b"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-2.webp",
+    "size": 41594,
+    "sha256": "a0ce000ca6d9ae158e1162b063d296a0b606564904c0ab7d67eb2ec4450fdc8b"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-5.webp",
+    "size": 34662,
+    "sha256": "67ec7196bcc239f116414e0089f53fa67223b825bd0d1605030eb1ca9e8d19d6"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-2.webp",
+    "size": 49478,
+    "sha256": "31ce72647864357446b29ef2a2cc3d13314774a69020d22275f4c508b776322c"
+  },
+  {
+    "path": "assets/domestic-xiaodou-proactive.png",
+    "size": 942829,
+    "sha256": "ed24ba6588e63fc74c99bff7685442ede1486dd885a02527fe4d65232a48d23a"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-contact-sheet.jpg",
+    "size": 235842,
+    "sha256": "820266944e9f4dc162624155e43741ef43bc493a0fddff9b5f8d29d0b6bae69d"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-5.webp",
+    "size": 49230,
+    "sha256": "b9134161d5e307731208aca123bf0d3a65f1b0a31786d86039c6c40b3a2cea2c"
+  },
+  {
+    "path": "assets/domestic-lingguang-login-boundary.jpg",
+    "size": 59904,
+    "sha256": "502397ef15421332b2a43c9ece0dbbb01a7a78533ca54adbeaea614ed198ff21"
+  },
+  {
+    "path": "assets/domestic-lingguang-web-home.jpg",
+    "size": 32233,
+    "sha256": "94dffa216d6eab536baf569f06d7fc0a17a68b3a810bbffb1d3ace543a84cd33"
+  },
+  {
+    "path": "assets/domestic-xiaodou-store-4.webp",
+    "size": 28698,
+    "sha256": "e62de6c3571576475862bf3da0075048c0be1f42a9c78b03da5d52419a06e440"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-contact-sheet.jpg",
+    "size": 267922,
+    "sha256": "524878d63ca4a2baed59e47ba6dd1463e3ad80dabbdbe28355e09f1644463eb6"
+  },
+  {
+    "path": "assets/domestic-lingguang-store-3.webp",
+    "size": 36170,
+    "sha256": "d0edcc413c34be1bf899cc3644d4358c241e88c5da0e30e8719e3f1a92d7c253"
+  }
+]

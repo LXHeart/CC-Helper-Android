@@ -1,0 +1,278 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cc_helper_app/memory/personal_memory.dart';
+import 'package:cc_helper_app/memory/personal_memory_store.dart';
+import 'package:cc_helper_app/storage/envelope.dart';
+import 'package:cc_helper_app/storage/maintenance_gate.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_raw_store.dart';
+
+void main() {
+  late FakeRawStore raw;
+  late StorageService service;
+  late PersonalMemoryStore memories;
+  setUp(() async {
+    raw = FakeRawStore();
+    final queue = SerialWriteQueue();
+    service = StorageService(
+      rawStore: raw,
+      todoStore: TodoStore(rawStore: raw, queue: queue),
+      queue: queue,
+    );
+    await service.load();
+    memories = service.personalMemoryStore;
+  });
+
+  Matcher fails(String code) => throwsA(
+    isA<PersonalMemoryException>().having((error) => error.code, 'code', code),
+  );
+
+  test('local by default, explicit enable survives reopen; update and forget revoke old values', () async {
+    await memories.save(title: '鞋码', content: '42 码');
+    var item = (await memories.loadState()).items.single;
+    expect(await memories.readEnabled(), isEmpty);
+    expect(item.source, 'manual');
+    await memories.setEnabled(item, true);
+    final reopened = PersonalMemoryStore(
+      rawStore: raw,
+      queue: SerialWriteQueue(),
+      gate: MaintenanceGate(),
+    );
+    item = (await reopened.readEnabled()).single;
+    expect(item.content, '42 码');
+    await reopened.save(
+      id: item.id,
+      expectedRevision: item.revision,
+      title: '鞋码',
+      content: '43 码',
+      enabled: true,
+    );
+    item = (await memories.readEnabled()).single;
+    expect(item.content, '43 码');
+    expect(item.revision, 3);
+    await memories.setEnabled(item, false);
+    expect(await reopened.readEnabled(), isEmpty);
+    item = (await memories.loadState()).items.single;
+    await memories.forget(item);
+    expect((await reopened.loadState()).items, isEmpty);
+  });
+
+  test(
+    'stale editors and stale deletion cannot overwrite another saved revision',
+    () async {
+      await memories.save(title: '饮食偏好', content: '少辣');
+      final old = (await memories.loadState()).items.single;
+      await memories.save(
+        id: old.id,
+        expectedRevision: old.revision,
+        title: old.title,
+        content: '不吃辣',
+      );
+      await expectLater(memories.setEnabled(old, true), fails('stale'));
+      await expectLater(memories.forget(old), fails('stale'));
+      expect((await memories.loadState()).items.single.content, '不吃辣');
+    },
+  );
+
+  test(
+    'failed persistence preserves previous data and emits no success signal',
+    () async {
+      await memories.save(title: '鞋码', content: '42 码');
+      final previous = (await memories.loadState()).items.single;
+      var changed = 0;
+      memories.onChanged = () => changed++;
+      raw.failWriteKeys.add(StorageKeys.personalMemory);
+      await expectLater(
+        memories.setEnabled(previous, true),
+        fails('saveFailed'),
+      );
+      expect(changed, 0);
+      expect((await memories.loadState()).items.single.enabled, isFalse);
+    },
+  );
+
+  test('corrupt, unsupported and IO failures cannot be silently replaced or exported', () async {
+    for (final value in <Object>[
+      'broken json',
+      jsonEncode(<String, Object>{
+        'version': 9,
+        'items': <Object>[],
+        'updatedAt': 0,
+      }),
+      jsonEncode(<String, Object>{
+        'version': 1,
+        'items': <Object>[
+          <String, Object>{'id': 'bad'},
+        ],
+        'updatedAt': 0,
+      }),
+    ]) {
+      raw.seed(StorageKeys.personalMemory, value);
+      await expectLater(
+        memories.save(title: '鞋码', content: '42 码'),
+        fails('readFailed'),
+      );
+      await expectLater(memories.readEnabled(), fails('readFailed'));
+      expect((await service.exportBackup()).reason, 'personalMemoryReadFailed');
+      expect(raw.disk[StorageKeys.personalMemory], value);
+    }
+    raw.failReadKeys.add(StorageKeys.personalMemory);
+    expect((await memories.loadState()).state, 'ioError');
+    await expectLater(
+      memories.save(title: '鞋码', content: '42'),
+      fails('readFailed'),
+    );
+  });
+
+  test(
+    'same-title duplicate and app-setting names do not create divergent facts',
+    () async {
+      await memories.save(title: '鞋码', content: '42');
+      await expectLater(
+        memories.save(title: ' 鞋码 ', content: '43'),
+        fails('duplicateTitle'),
+      );
+      await expectLater(
+        memories.save(title: '体重单位', content: '斤'),
+        fails('appSetting'),
+      );
+      expect((await memories.loadState()).items, hasLength(1));
+    },
+  );
+
+  test(
+    'two stores with independent queues serialize through raw transaction',
+    () async {
+      final second = PersonalMemoryStore(
+        rawStore: raw,
+        queue: SerialWriteQueue(),
+        gate: MaintenanceGate(),
+        now: () => DateTime(2026, 12, 5),
+      );
+      await Future.wait(<Future<void>>[
+        memories.save(title: '鞋码', content: '42'),
+        second.save(title: '饮食偏好', content: '少辣'),
+      ]);
+      expect(
+        (await memories.loadState()).items.map((item) => item.title).toSet(),
+        {'鞋码', '饮食偏好'},
+      );
+    },
+  );
+
+  test('blocked maintenance and outstanding clear journal block mutations and AI snapshots', () async {
+    await memories.save(title: '鞋码', content: '42', enabled: true);
+    service.gate.setPhase(MaintenancePhase.recoveryRequired);
+    await expectLater(memories.readEnabled(), fails('busy'));
+    await expectLater(memories.save(title: '偏好', content: '少辣'), fails('busy'));
+    service.gate.open();
+    raw.seed(StorageKeys.clearUndo, 'pending');
+    await expectLater(memories.readEnabled(), fails('busy'));
+    await expectLater(memories.save(title: '偏好', content: '少辣'), fails('busy'));
+  });
+
+  test('backup includes actual opt-ins; clear-all removes memories, not app preferences', () async {
+    await memories.save(title: '鞋码', content: '42', enabled: true);
+    final json = jsonDecode((await service.exportBackup()).json!) as Map;
+    expect(json.length, 15);
+    expect((json['personalMemory']['items'] as List).single['content'], '42');
+    expect((json['personalMemory']['items'] as List).single['enabled'], true);
+    expect(json.containsKey('aiKey'), isFalse);
+    expect((await service.clearAll()).ok, isTrue);
+    expect(raw.has(StorageKeys.personalMemory), isFalse);
+    expect(await memories.readEnabled(), isEmpty);
+  });
+
+  test(
+    'memory-slot deletion failure rolls back the full clear transaction',
+    () async {
+      await memories.save(title: '鞋码', content: '42', enabled: true);
+      raw.failRemoveKeys.add(StorageKeys.personalMemory);
+      final result = await service.clearAll();
+      expect(result.ok, isFalse);
+      expect((await memories.loadState()).items.single.content, '42');
+      expect(
+        raw.has(StorageKeys.clearUndo),
+        isFalse,
+        reason: 'rollback completed',
+      );
+    },
+  );
+
+  test(
+    'v3 recovery restores memory, v1/v2 journal shapes stay valid',
+    () async {
+      await memories.save(title: '鞋码', content: '42', enabled: true);
+      final before = raw.disk[StorageKeys.personalMemory]!;
+      final entries = <Map<String, Object>>[
+        for (final slot in clearSlots)
+          <String, Object>{
+            'slot': slot.slot,
+            'present': raw.has(slot.key),
+            if (raw.has(slot.key)) 'value': raw.disk[slot.key]!,
+          },
+      ];
+      final journal = <String, Object>{
+        'version': 3,
+        'kind': 'clearAllUndo',
+        'operationId': 'test-recovery',
+        'createdAt': 1,
+        'entries': entries,
+      };
+      expect(StorageService.decodeClearJournal(journal), isNotNull);
+      for (final count in [5, 7]) {
+        expect(
+          StorageService.decodeClearJournal(<String, Object>{
+            ...journal,
+            'version': count == 5 ? 1 : 2,
+            'entries': entries.take(count).toList(),
+          }),
+          isNotNull,
+        );
+      }
+      raw.seed(StorageKeys.clearUndo, jsonEncode(journal));
+      await raw.remove(StorageKeys.personalMemory);
+      final queue = SerialWriteQueue();
+      final reopened = StorageService(
+        rawStore: raw,
+        todoStore: TodoStore(rawStore: raw, queue: queue),
+        queue: queue,
+      );
+      await reopened.load();
+      expect(raw.disk[StorageKeys.personalMemory], before);
+      expect(
+        (await reopened.personalMemoryStore.readEnabled()).single.content,
+        '42',
+      );
+    },
+  );
+
+  test('memory writes use the resolved shared service queue even without explicit queue', () async {
+    final noExplicitQueue = StorageService(
+      rawStore: raw,
+      todoStore: TodoStore(rawStore: raw),
+    );
+    await noExplicitQueue.load();
+    final started = Completer<void>();
+    final release = Completer<void>();
+    final barrier = noExplicitQueue.queue.submit(() async {
+      started.complete();
+      await release.future;
+    });
+    await started.future;
+    final write = noExplicitQueue.personalMemoryStore.save(
+      title: '鞋码',
+      content: '42',
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(raw.has(StorageKeys.personalMemory), isFalse);
+    release.complete();
+    await barrier;
+    await write;
+    expect(raw.has(StorageKeys.personalMemory), isTrue);
+  });
+}

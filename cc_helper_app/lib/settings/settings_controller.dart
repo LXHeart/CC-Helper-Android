@@ -159,28 +159,32 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   }
 
   /// 写入密钥（AUX-AC-01）。
-  Future<void> saveKey(String secret) async {
-    await _write(
-      () => ref.read(fileKeyStoreProvider).save(secret),
+  Future<bool> saveKey(String secret) async {
+    final value = secret.trim();
+    if (value.isEmpty) return clearKey();
+    final ok = await _write(
+      () => ref.read(fileKeyStoreProvider).save(value),
       (current) =>
-          current.copyWith(keyConfigured: true, keyMask: maskSecret(secret)),
+          current.copyWith(keyConfigured: true, keyMask: maskSecret(value)),
     );
     // D-B3-03：保存成功即时通知降级状态机（横幅立即消失，不等下一条消息）。
-    if (state.value?.keyConfigured ?? false) {
+    if (ok && ref.mounted) {
       ref.read(connectivityProvider.notifier).reportKeyConfigured();
     }
+    return ok;
   }
 
   /// 清除密钥（AUX-AC-02）。
-  Future<void> clearKey() async {
-    await _write(
+  Future<bool> clearKey() async {
+    final ok = await _write(
       () => ref.read(fileKeyStoreProvider).clear(),
       (current) => current.copyWith(keyConfigured: false, clearKeyMask: true),
     );
     // D-B3-03：清除成功即时回到降级引导态（横幅立即回来）。
-    if (!(state.value?.keyConfigured ?? true)) {
+    if (ok && ref.mounted) {
       ref.read(connectivityProvider.notifier).reportKeyCleared();
     }
+    return ok;
   }
 
   /// 写临期阈值（3/7/15/30）。
@@ -374,12 +378,14 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   }
 
   /// 统一的写入通道（**失败不改可见数据、不假报成功**；OV-2）。
-  Future<void> _write(
+  Future<bool> _write(
     Future<bool> Function() action,
     SettingsState Function(SettingsState current) apply,
   ) async {
     final current = state.value;
-    if (current == null || current.busy) return;
+    if (current == null || current.busy || current.loadError != null) {
+      return false;
+    }
     state = AsyncValue<SettingsState>.data(
       current.copyWith(busy: true, clearActionError: true),
     );
@@ -389,13 +395,14 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     } on Object {
       ok = false;
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted) return false;
     final base = state.value ?? current;
     state = AsyncValue<SettingsState>.data(
       ok
           ? apply(base).copyWith(busy: false)
           : base.copyWith(busy: false, actionError: '保存失败，请重试'),
     );
+    return ok;
   }
 }
 

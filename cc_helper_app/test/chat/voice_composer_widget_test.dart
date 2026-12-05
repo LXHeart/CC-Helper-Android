@@ -10,11 +10,15 @@
 //   ③ **识别失败全错误类** → 如实提示 + 输入框不变 + **无消息入流**（CHAT-AC-28）；
 //   ④ 权限被拒 → 置灰 + **就地引导**去系统设置（CHAT-AC-27）；
 //   ⑤ 端到端：语音整理后直发 → **落库 source=voice**；后续手打 → source=chat
-//      （CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33；manual→chat 修订见 AD-039①）。
+//      （CHAT-AC-23 / CHAT-AC-29 / CHAT-AC-33；manual→chat 修订见 AD-039①）；
+//   ⑥ 提示行优先级：旧的附件提示在语音流程开始时清掉、让位给语音状态；语音失败
+//      （含权限被拒）后添加附件失败 → 显示新的附件报错，不被旧语音报错顶替；
+//   ⑦ 语音命中本地导航命令（「打开设置」）只跳页、不发消息 → 不提示「已整理并发送」。
 // ============================================================================
 
 import 'dart:async';
 
+import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
@@ -35,10 +39,12 @@ import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/chat/widgets/composer_capsule.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
+import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 import '../support/mocks.dart';
@@ -157,14 +163,24 @@ void main() {
       await tester.pumpAndSettle();
 
       // 手打文本 → 置灰（**非颜色线索**：说明文案出现）。
-      expect(find.text(ChatCopy.voiceBlockedHandTyped), findsOneWidget);
+      expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+      expect(
+        tester.getSemantics(find.byKey(const Key('chat-voice-button'))).hint,
+        contains(ChatCopy.voiceBlockedHandTyped),
+      );
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('chat-input'))),
       );
       await tester.pump(kVoiceHoldDelay);
       await tester.pump();
       expect(recorder.startCalls, 0, reason: '手打稿阻断录音');
-      expect(find.text(ChatCopy.voiceBlockedHandTyped), findsOneWidget);
+      expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+      expect(
+        tester.getSemantics(find.byKey(const Key('chat-voice-button'))).hint,
+        contains(ChatCopy.voiceBlockedHandTyped),
+      );
       await gesture.up();
       await tester.pumpAndSettle();
       expect(asr.callCount, 0);
@@ -224,7 +240,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(ChatCopy.voiceBlockedNoKey), findsOneWidget);
+      expect(find.text(ChatCopy.voiceBlockedNoKey), findsNothing);
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('chat-input'))),
       );
@@ -267,6 +283,133 @@ void main() {
   });
 
   group('语音钮 · 长按直发与胶囊交互（CHAT-AC-22）', () {
+    testWidgets('附件失败提示后长按语音：识别失败原因覆盖旧附件错误', (tester) async {
+      const channel = _ChannelMissing();
+
+      final asr = FakeAsrClient()..error = const NoValidSpeech();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: asr,
+            voicePolisher: FakeVoicePolisher(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+          attachmentChannel: channel,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('chat-attach-button')));
+      await tester.pumpAndSettle();
+      expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(find.text(ChatCopy.attachNotAvailable), findsNothing);
+      expect(find.text(ChatCopy.voiceNoValidSpeech), findsOneWidget);
+    });
+
+    testWidgets('语音识别失败后紧接着添加附件：显示新的附件报错，不是旧语音报错', (tester) async {
+      const channel = _ChannelMissing();
+
+      final asr = FakeAsrClient()..error = const NoValidSpeech();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: asr,
+            voicePolisher: FakeVoicePolisher(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+          attachmentChannel: channel,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 语音失败 → 停在失败态，旧语音报错通过临时反馈显示。
+      await _releaseVoice(tester);
+      expect(find.text(ChatCopy.voiceNoValidSpeech), findsOneWidget);
+
+      // 紧接着添加附件也失败 → 临时反馈换成新的附件报错。
+      await tester.tap(find.byKey(const Key('chat-attach-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
+      expect(
+        find.text(ChatCopy.voiceNoValidSpeech),
+        findsNothing,
+        reason: '停在语音失败态时，附件失败原因照样可见（不被旧语音报错顶替）',
+      );
+      expect(asr.callCount, 1, reason: '添加附件不会再触发识别');
+    });
+
+    testWidgets('附件失败反馈后开始按住录音：反馈清掉且无底部提示行', (tester) async {
+      // 识别挂起闸：松手后停在「正在识别…」，好断言在途提示；最后放行 → 正常直发。
+      final asr = FakeAsrClient()..gate = Completer<void>();
+      final recorder = FakeVoiceRecorder();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: asr,
+            voicePolisher: FakeVoicePolisher(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+          attachmentChannel: const _ChannelMissing(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('chat-attach-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+      expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
+
+      // 按住满 500ms：语音流程**一开始**（onHold）就清掉旧的附件提示，让位给语音状态。
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      expect(recorder.startCalls, 1, reason: '前提：录音已启动');
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+      expect(find.text(ChatCopy.attachNotAvailable), findsNothing);
+      // 录音中提示不透明度 = 1（平时是 0）= 提示行让位给了语音状态。
+      final recordingPrompt = find.ancestor(
+        of: find.text('松开发送 · 上滑取消'),
+        matching: find.byType(Opacity),
+      );
+      expect(tester.widget<Opacity>(recordingPrompt.first).opacity, 1);
+
+      // 松手 → 识别在途：输入区没有提示行，旧附件反馈没有回来。
+      await gesture.up();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(ChatCopy.voiceRecognizing), findsNothing);
+      expect(find.text(ChatCopy.attachNotAvailable), findsNothing);
+
+      asr.completeGate();
+      await tester.pumpAndSettle();
+      expect(find.text(ChatCopy.voicePolishedAndSent), findsNothing);
+      expect(find.text(ChatCopy.attachNotAvailable), findsNothing);
+    });
+
     testWidgets('按住 500ms 后启动一次录音并触发一次 haptic', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔 午餐 35');
@@ -448,6 +591,41 @@ void main() {
       expect(recorder.stopCalls, 0);
       expect(recorder.cancelCalls, 0);
       expect(asr.callCount, 0);
+    });
+
+    testWidgets('500ms 到点前收到 PointerCancel → 不录音；之后一次正常长按仍能录音', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // 等待期被系统抢走指针（来电 / 弹窗）→ 长按定时器必须一并作废。
+      final cancelled = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-voice-button'))),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await cancelled.cancel();
+      await tester.pump();
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      expect(recorder.startCalls, 0, reason: '已取消的那次按下不得在到点后启动录音');
+      expect(asr.callCount, 0);
+      expect(recorder.cancelCalls, 0, reason: '还没开始录音，不应有取消录音的调用');
+
+      // 同一控件再按一次：指针路由与定时器没有被上一次取消弄坏。
+      await _releaseVoice(tester);
+      expect(recorder.startCalls, 1, reason: '取消之后的正常长照样能录音');
+      expect(asr.callCount, 1);
     });
 
     testWidgets('滑出控件 160dp 松手仍能收尾', (tester) async {
@@ -635,6 +813,17 @@ void main() {
         find.byType(ComposerCapsule),
       );
       expect(capsule.focused, isTrue);
+      // 描边色断言落在真实渲染的 Container 上：聚焦态必须是 primary-deep。
+      final capsuleDecoration =
+          tester
+                  .widget<Container>(find.byKey(const Key('chat-capsule')))
+                  .decoration!
+              as BoxDecoration;
+      expect(
+        (capsuleDecoration.border! as Border).top.color,
+        AppTokens.light.color('primary-deep'),
+        reason: '聚焦时描边取 primary-deep',
+      );
     });
   });
 
@@ -691,6 +880,38 @@ void main() {
 
       expect(sent, <String>['${DraftOrigin.voice}:记一笔午餐 35']);
       expect(_inputText(tester), isEmpty);
+    });
+
+    testWidgets('语音稿回填后长按不启动新录音，草稿不被覆盖', (tester) async {
+      final longText = '请记录${'物品' * 1000}';
+      final recorder = FakeVoiceRecorder();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: FakeAsrClient(text: longText),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _releaseVoice(tester);
+      expect(_inputText(tester), longText);
+
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.byKey(const Key('chat-input'))) +
+            const Offset(32, 12),
+      );
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump(const Duration(milliseconds: 150));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(recorder.startCalls, 1, reason: '选择语音稿不得启动第二次录音');
+      expect(_inputText(tester), longText, reason: '原语音稿必须保留');
     });
 
     testWidgets('超过 2000 字 → 回填且发送钮禁用、提示 voiceTooLongFilled', (tester) async {
@@ -794,7 +1015,7 @@ void main() {
   });
 
   group('权限被拒（CHAT-AC-27）', () {
-    testWidgets('拒绝 RECORD_AUDIO → 常驻可点引导去系统设置', (tester) async {
+    testWidgets('拒绝 RECORD_AUDIO → 临时反馈含去设置操作', (tester) async {
       final recorder = FakeVoiceRecorder(granted: false);
       final asr = FakeAsrClient();
       var opened = 0;
@@ -824,12 +1045,12 @@ void main() {
       expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
 
       // 就地引导可点 → 跳系统设置。
-      await tester.tap(find.text(ChatCopy.voiceBlockedPermission));
+      await tester.tap(find.text('去设置'));
       await tester.pumpAndSettle();
       expect(opened, 1);
     });
 
-    testWidgets('权限拒绝后仍可点常驻引导；跳不动时给手动路径', (tester) async {
+    testWidgets('权限反馈可点去设置；跳不动时给手动路径', (tester) async {
       final recorder = FakeVoiceRecorder(granted: false);
       await tester.pumpWidget(
         _host(
@@ -847,10 +1068,42 @@ void main() {
       await tester.pumpAndSettle();
 
       await _releaseVoice(tester);
-      await tester.tap(find.text(ChatCopy.voiceBlockedPermission));
+      await tester.tap(find.text('去设置'));
       await tester.pumpAndSettle();
 
       expect(find.text(ChatCopy.voicePermissionManualPath), findsOneWidget);
+    });
+
+    testWidgets('权限被拒停在失败态：随后的附件失败原因照样可见，不被权限引导顶替', (tester) async {
+      const channel = _ChannelMissing();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(granted: false),
+            asrClient: FakeAsrClient(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+          attachmentChannel: channel,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 权限被拒 → 停在失败态，临时反馈提供去设置操作。
+      await _releaseVoice(tester);
+      expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('chat-attach-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
+      expect(
+        find.text(ChatCopy.voiceBlockedPermission),
+        findsNothing,
+        reason: '权限被拒的置灰引导让位给附件失败原因',
+      );
     });
   });
 
@@ -1161,7 +1414,7 @@ void main() {
       expect(records.first.amountCents, 2000, reason: '取的是**第一笔**');
     });
 
-    testWidgets('识别失败 → **无消息入流、无落库**（CHAT-AC-28）', (tester) async {
+    testWidgets('识别失败 → 保留本条语音失败气泡，不落库也不发模型', (tester) async {
       final llm = ScriptedLlmClient();
       final ledger = InMemoryLedgerRepository();
       final services = ToolServices(
@@ -1192,10 +1445,117 @@ void main() {
 
       // 如实提示失败与可读原因。
       expect(find.text(ChatCopy.voiceNetworkFailed), findsOneWidget);
-      // 无消息入流 / 无落库 / 不发 LLM 请求。
+      // 失败在已提交语音气泡内说明；不落业务库、不发 LLM 请求。
       expect(llm.callCount, 0);
       expect((await ledger.list()).length, 0);
-      expect(find.text('你好，我是 CC Helper。'), findsOneWidget, reason: '消息流仍为空态');
+      expect(find.byKey(const Key('chat-voice-failed')), findsOneWidget);
+      expect(find.byKey(const Key('chat-retry-button')), findsNothing);
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+    });
+  });
+
+  group('语音直发 · 本地导航命令不发消息，也不提示「已发送」', () {
+    testWidgets('输入区：导航与普通语音稿均不残留成功提示', (tester) async {
+      // 整理器不给稿 → 一律回退本地清理稿（两次交付的文本都等于识别文本）。
+      final asr = FakeAsrClient(text: '打开设置');
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(),
+            asrClient: asr,
+            voicePolisher: FakeVoicePolisher(),
+            onSend: (String text, DraftOrigin origin) =>
+                sent.add('$origin:$text'),
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // ① 命中本地导航命令：文本照常交给页面去跳页，但不作为消息发出。
+      await _releaseVoice(tester);
+      expect(sent, <String>['${DraftOrigin.voice}:打开设置']);
+      expect(
+        find.text(ChatCopy.voicePolishedAndSent),
+        findsNothing,
+        reason: '没发消息就不写「语音已整理并发送。」',
+      );
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+
+      // ② 普通语音稿：发送后也不残留成功提示。。
+      asr.text = '记一笔午餐 35';
+      await _releaseVoice(tester);
+      expect(sent, <String>[
+        '${DraftOrigin.voice}:打开设置',
+        '${DraftOrigin.voice}:记一笔午餐 35',
+      ]);
+      expect(find.text(ChatCopy.voicePolishedAndSent), findsNothing);
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+    });
+
+    testWidgets('说「打开设置」只跳页不发消息：不写「语音已整理并发送。」，返回对话页提示行是空的', (tester) async {
+      // 设置页会读轻偏好 → 换成内存实现（与 chat_nav_command_test 同口径）。
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final llm = ScriptedLlmClient();
+      final history = InMemoryChatHistorySource();
+      final asr = FakeAsrClient(text: '打开设置');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(llm),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+            chatHistoryProvider.overrideWithValue(history),
+            voiceRecorderProvider.overrideWithValue(FakeVoiceRecorder()),
+            asrClientProvider.overrideWithValue(asr),
+            voicePolisherProvider.overrideWithValue(
+              FakeVoicePolisher(text: '打开设置'),
+            ),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatPage)),
+      );
+      final historyBefore = history.length;
+
+      await _releaseVoice(tester);
+
+      // 命中导航：跳页并收回即时占位；不保留用户消息或历史。
+      expect(asr.callCount, 1, reason: '前提：识别确实跑过');
+      expect(find.byType(SettingsPage), findsOneWidget, reason: '进入设置页');
+      expect(
+        container
+            .read(chatControllerProvider)
+            .entries
+            .where((ChatEntry entry) => entry.role == ChatRole.user),
+        isEmpty,
+        reason: '导航命令不作为消息入流',
+      );
+      expect(history.length, historyBefore, reason: '不写历史');
+      expect(llm.callCount, 0, reason: '全程不发任何模型请求');
+
+      // 没发消息就不写「已发送」：设置页盖着时，到对话页的子树里也找不到这句。
+      expect(
+        find.text(ChatCopy.voicePolishedAndSent, skipOffstage: false),
+        findsNothing,
+      );
+
+      // 返回对话页：提示行没有残留。
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsNothing);
+      expect(find.byType(ChatPage), findsOneWidget);
+      expect(
+        find.text(ChatCopy.voicePolishedAndSent),
+        findsNothing,
+        reason: '只跳页、没发消息，不该说「语音已整理并发送。」',
+      );
+      expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
     });
   });
 }

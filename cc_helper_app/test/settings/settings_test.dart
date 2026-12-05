@@ -255,7 +255,7 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final group in <String>[
-        'AI 能力',
+        '智能助手',
         '通知',
         '瘦了么',
         '保质期',
@@ -266,9 +266,15 @@ void main() {
       ]) {
         expect(find.text(group), findsOneWidget, reason: '八分组之一：$group');
       }
-      expect(find.text('模型密钥'), findsOneWidget);
+      expect(find.text('AI 服务'), findsOneWidget);
       expect(find.text('未配置'), findsOneWidget);
-      // 备份排除说明（AF-3）在页面上有交代。
+      // 备份排除说明移动到详情页的可展开区域，覆盖仍保留。
+      await tester.tap(find.text('AI 服务'));
+      await tester.pumpAndSettle();
+      expect(find.text('API 密钥'), findsOneWidget);
+      expect(find.text('尚未配置'), findsOneWidget);
+      await tester.tap(find.text('隐私与备份'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('系统自动备份'), findsOneWidget);
     });
   });

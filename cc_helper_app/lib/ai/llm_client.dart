@@ -73,6 +73,7 @@ class ChatMessage {
     this.toolCalls = const <ChatToolCall>[],
     this.name,
     this.notesDerived = false,
+    this.personalMemoryContext = false,
     this.images = const <String>[],
   });
 
@@ -98,6 +99,9 @@ class ChatMessage {
   ///   字段）；持久化面走 `ChatHistoryEntry.notesDerived`（独立键信封的可选
   ///   字段，旧版本读侧容忍未知键）。
   final bool notesDerived;
+
+  /// Local-only marker for explicitly shared personal memory; never serialized.
+  final bool personalMemoryContext;
 
   /// 附件图片（`role == 'user'` 时使用；每项是一个 data URL，如
   /// `data:image/jpeg;base64,…`）。默认空 = 与增补前完全一致。
@@ -140,6 +144,7 @@ class LlmRequest {
     required this.messages,
     this.tools = const <ToolSchema>[],
     this.stream = true,
+    this.personalMemorySnapshot,
   });
 
   /// 模型标识（照搬 ai.js 实测口径）。
@@ -153,6 +158,10 @@ class LlmRequest {
 
   /// 是否流式（SSE）。
   final bool stream;
+
+  /// Local-only consent snapshot used to stop a stale multi-step continuation.
+  /// This value is never serialized into the provider's request body.
+  final String? personalMemorySnapshot;
 }
 
 /// LLM 流事件（`chat()` 的流元素）。

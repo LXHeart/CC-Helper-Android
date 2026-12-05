@@ -23,6 +23,7 @@ import '../../tokens/app_tokens.dart';
 import '../attachment.dart';
 import '../capsule_state.dart';
 import '../chat_state.dart';
+import '../composer_rules.dart' show kMaxInputChars;
 
 /// 附件类型图标（缩略图不可用时的替代；文本类附件本来就没有缩略图）。
 IconData attachmentTypeIcon(ChatAttachment attachment) {
@@ -137,6 +138,8 @@ class MessageBubble extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final isUser = entry.role == ChatRole.user;
     final failed = entry.status == ChatStatus.failed;
+    final voicePending = entry.voiceStatus == VoiceMessageStatus.processing;
+    final voiceFailed = entry.voiceStatus == VoiceMessageStatus.failed;
 
     // 气泡最大宽 = 内容宽 76%（上限 300dp）——design-spec §2.2。
     final bubble = LayoutBuilder(
@@ -170,14 +173,33 @@ class MessageBubble extends StatelessWidget {
                       _attachmentRow(tokens, attachment),
                       const SizedBox(height: 4),
                     ],
-                    SelectableText(
-                      entry.text,
-                      style: TextStyle(
-                        fontSize: AppFontScale.body.size,
-                        height: AppFontScale.body.lineHeight,
-                        color: tokens.color(isUser ? 'chart-text' : 'text'),
+                    if (entry.voiceStatus != null) ...<Widget>[
+                      _voiceHeader(tokens, isUser, voicePending),
+                      const SizedBox(height: 6),
+                    ],
+                    if (voicePending || (voiceFailed && entry.text.isEmpty))
+                      Text(
+                        voicePending ? '正在转成文字…' : '语音未能处理',
+                        key: Key(
+                          voicePending
+                              ? 'chat-voice-processing'
+                              : 'chat-voice-failed',
+                        ),
+                        style: TextStyle(
+                          fontSize: AppFontScale.bodySmall.size,
+                          height: AppFontScale.bodySmall.lineHeight,
+                          color: tokens.color(isUser ? 'chart-text' : 'text'),
+                        ),
+                      )
+                    else
+                      SelectableText(
+                        entry.text,
+                        style: TextStyle(
+                          fontSize: AppFontScale.body.size,
+                          height: AppFontScale.body.lineHeight,
+                          color: tokens.color(isUser ? 'chart-text' : 'text'),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -213,6 +235,21 @@ class MessageBubble extends StatelessWidget {
                 fontSize: AppFontScale.bodySmall.size,
                 height: AppFontScale.bodySmall.lineHeight,
                 color: tokens.color('danger-deep'),
+              ),
+            ),
+          ),
+        if (voiceFailed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              entry.text.isEmpty
+                  ? '请再按住说一次。'
+                  : entry.text.runes.length > kMaxInputChars
+                  ? '请缩短文字后再发送。'
+                  : '请核对记录后重新发送。',
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                color: tokens.color('text-sub'),
               ),
             ),
           ),
@@ -267,6 +304,34 @@ class MessageBubble extends StatelessWidget {
     );
   }
 
+  Widget _voiceHeader(AppTokenSet tokens, bool isUser, bool processing) {
+    final color = tokens.color(isUser ? 'chart-text' : 'text');
+    final seconds = math.max(
+      1,
+      ((entry.voiceDuration?.inMilliseconds ?? 0) / 1000).ceil(),
+    );
+    return Semantics(
+      label: '语音，$seconds 秒${processing ? '，正在转成文字' : ''}',
+      child: ExcludeSemantics(
+        child: Row(
+          key: const Key('chat-voice-message-header'),
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(Icons.graphic_eq, size: 22, color: color),
+            const SizedBox(width: 6),
+            Text(
+              '$seconds″',
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 紧凑附件行：缩略图（图片 / PDF 首页）或类型图标 + 文件名。
   ///
   /// 缓存文件已被系统清掉 → 图片 / PDF **只显示文件名**（不占位）。
@@ -304,15 +369,17 @@ class MessageBubble extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _textAction(
-          context,
-          tokens,
-          '重试',
-          tokens.color('primary-deep'),
-          onRetry,
-          actionKey: const Key('chat-retry-button'),
-        ),
-        const SizedBox(width: 12),
+        if (entry.voiceStatus != VoiceMessageStatus.failed) ...<Widget>[
+          _textAction(
+            context,
+            tokens,
+            '重试',
+            tokens.color('primary-deep'),
+            onRetry,
+            actionKey: const Key('chat-retry-button'),
+          ),
+          const SizedBox(width: 12),
+        ],
         _textAction(
           context,
           tokens,

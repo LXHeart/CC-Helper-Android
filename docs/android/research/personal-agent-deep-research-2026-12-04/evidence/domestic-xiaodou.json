@@ -1,0 +1,137 @@
+{
+  "url": "https://www.doubao.com/xiaodou/",
+  "text": "小豆\n小豆\n认识小豆\n小豆，一个懂你还能主动帮你办事的豆包\n主动消息\n小豆会结合聊过的事和已连接的应用，替你留意身边的变化，有需要时主动提醒你。\n猜你想要\n小豆会结合你的兴趣和在豆包里的部分记忆，推荐值得一看的资讯、去处和好物，看中了直接让它去办。\n帮你跟进\n每日简报、降价提醒、运动目标，一句话交代给小豆，它会按你的节奏执行、到点提醒，随时可改可停。\n连上常用应用，小豆更懂你\n抖音、飞书、日历、健康、地理位置等应用，授权后小豆就能直接用上：从抖音收藏里挑一家餐厅聚餐，把飞书文档整理成会前清单，按日程提醒你出门。连哪个、断哪个，都由你决定。\n看看小豆怎么帮你办事\n从打电话订位，到整理飞书待办、跟进你的长期目标：交代一句，剩下的小豆接着办。\n小豆\n服务条款\n隐私政策\n北京春田知韵科技有限公司\n京ICP备2023020373号-1\n京公网安备11010202010719\n京B2-20241987\n京网文【2024】4578-215号",
+  "images": [
+    [
+      "img",
+      {
+        "class": "mark",
+        "src": "/xiaodou/static/image/nav-mark.1f90954b.png",
+        "alt": ""
+      }
+    ],
+    [
+      "video",
+      {
+        "class": "backdrop hero-video",
+        "src": "/xiaodou/static/media/cover.4007d880.mp4",
+        "muted": "",
+        "playsinline": "",
+        "preload": "auto"
+      }
+    ],
+    [
+      "video",
+      {
+        "class": "backdrop hero-video",
+        "src": "/xiaodou/static/media/sport.3c11780f.mp4",
+        "muted": "",
+        "playsinline": "",
+        "preload": "none"
+      }
+    ],
+    [
+      "video",
+      {
+        "class": "backdrop hero-video",
+        "src": "/xiaodou/static/media/travel.14321e62.mp4",
+        "muted": "",
+        "playsinline": "",
+        "preload": "none"
+      }
+    ],
+    [
+      "video",
+      {
+        "class": "backdrop hero-video",
+        "src": "/xiaodou/static/media/work.00944b7b.mp4",
+        "muted": "",
+        "playsinline": "",
+        "preload": "none"
+      }
+    ],
+    [
+      "img",
+      {
+        "class": "proactive",
+        "src": "/xiaodou/static/image/feature-proactive.be760f13.png",
+        "alt": "",
+        "decoding": "async",
+        "data-active": "true",
+        "aria-hidden": "false"
+      }
+    ],
+    [
+      "img",
+      {
+        "class": "proactive",
+        "alt": "",
+        "decoding": "async",
+        "data-active": "false",
+        "aria-hidden": "true"
+      }
+    ],
+    [
+      "img",
+      {
+        "class": "proactive",
+        "alt": "",
+        "decoding": "async",
+        "data-active": "false",
+        "aria-hidden": "true"
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjExNSAyNTcuNSA0MCA0MCI+CiAgPHBhdGggZD0iTTEyMy44NjcgMjYxLjcwNEMxMjUuMjM4IDI2MS41MzggMTI2LjQ4MyAyNjIuNTE0IDEyNi42NDkgMjYzLjg4NUMxMjYuOTA1IDI2NiAxMjcuOTI1IDI2Ny45NSAxMjkuNTE2IDI2OS4zNjdDMTMxLjEwNiAyNzAuNzg0IDEzMy4xNiAyNzEuNTczIDEzNS4yOSAyNzEuNTg0QzEzNy40MjEgMjcxLjU5NSAxMzkuNDgyIDI3MC44MjggMTQxLjA4OCAyNjkuNDI3QzE0Mi42OTMgMjY4LjAyNyAxNDMuNzMyIDI2Ni4wODggMTQ0LjAxMSAyNjMuOTc2QzE0NC4xOTEgMjYyLjYwNyAxNDUuNDQ4IDI2MS42NDQgMTQ2LjgxNiAyNjEuODI0QzE0OC4xODUgMjYyLjAwNSAxNDkuMTQ5IDI2My4yNiAxNDguOTY5IDI2NC42MjlDMTQ4LjUzMiAyNjcuOTQ4IDE0Ni44OTggMjcwLjk5NCAxNDQuMzc1IDI3My4xOTVDMTQ0LjEyMyAyNzMuNDE1IDE0My44NjQgMjczLjYyNCAxNDMuNTk5IDI3My44MjNDMTQyLjU2MyAyNzQuNiAxNDIuMDQ1IDI3NC45ODggMTQxLjg3IDI3NS40MDdDMTQxLjY5NSAyNzUuODI3IDE0MS43NjggMjc2LjM1OCAxNDEuOTE0IDI3Ny40MkwxNDQuMDM5IDI5Mi44MjFDMTQ0LjI4MyAyOTQuNTkgMTQyLjkwOSAyOTYuMTY3IDE0MS4xMjQgMjk2LjE2N0MxMzkuNzAyIDI5Ni4xNjcgMTM4LjQ4MyAyOTUuMTQ5IDEzOC4yMjkgMjkzLjc1TDEzNy4yOTkgMjg4LjY0QzEzNy4yNTMgMjg4LjM4MyAxMzcuMjI5IDI4OC4yNTUgMTM3LjE5MyAyODguMTQ2QzEzNi45OTQgMjg3LjU0MSAxMzYuNDY5IDI4Ny4xMDMgMTM1LjgzOSAyODcuMDE2QzEzNS43MjUgMjg3IDEzNS41OTUgMjg3IDEzNS4zMzQgMjg3QzEzNS4wNzMgMjg3IDEzNC45NDMgMjg3IDEzNC44MjkgMjg3LjAxNkMxMzQuMTk5IDI4Ny4xMDMgMTMzLjY3NCAyODcuNTQyIDEzMy40NzUgMjg4LjE0NkMxMzMuNDM5IDI4OC4yNTUgMTMzLjQxNiAyODguMzgzIDEzMy4zNjkgMjg4LjY0TDEzMi40NCAyOTMuNzVDMTMyLjE4NiAyOTUuMTQ5IDEzMC45NjcgMjk2LjE2NyAxMjkuNTQ1IDI5Ni4xNjdDMTI3Ljc2IDI5Ni4xNjcgMTI2LjM4NSAyOTQuNTkgMTI2LjYyOSAyOTIuODIxTDEyOC43NTMgMjc3LjQxN0MxMjguODk5IDI3Ni4zNTUgMTI4Ljk3MiAyNzUuODI0IDEyOC43OTggMjc1LjQwNUMxMjguNjIzIDI3NC45ODYgMTI4LjEwNSAyNzQuNTk3IDEyNy4wNyAyNzMuODIxQzEyNi43NjggMjczLjU5NCAxMjYuNDc0IDI3My4zNTQgMTI2LjE4OSAyNzMuMUMxMjMuNjkgMjcwLjg3MyAxMjIuMDg4IDI2Ny44MSAxMjEuNjg2IDI2NC40ODZDMTIxLjUyIDI2My4xMTUgMTIyLjQ5NiAyNjEuODcgMTIzLjg2NyAyNjEuNzA0Wk0xMzUuMzM2IDI1OC42NjdDMTM4LjA5NyAyNTguNjY3IDE0MC4zMzYgMjYwLjkwNSAxNDAuMzM2IDI2My42NjdDMTQwLjMzNiAyNjYuNDI4IDEzOC4wOTcgMjY4LjY2NyAxMzUuMzM2IDI2OC42NjdDMTMyLjU3NSAyNjguNjY3IDEzMC4zMzYgMjY2LjQyOCAxMzAuMzM2IDI2My42NjdDMTMwLjMzNiAyNjAuOTA1IDEzMi41NzUgMjU4LjY2NyAxMzUuMzM2IDI1OC42NjdaIi8+Cjwvc3ZnPgo=",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "class": "app-grid",
+        "src": "/xiaodou/static/image/apps.ad0d0f7a.png",
+        "alt": "常用应用"
+      }
+    ],
+    [
+      "video",
+      {
+        "poster": "/xiaodou/static/image/demo.efce0b03.png",
+        "preload": "auto",
+        "playsinline": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "src": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iNDAiIGN5PSI0MCIgcj0iNDAiIGZpbGw9ImJsYWNrIiBmaWxsLW9wYWNpdHk9IjAuNiIgc3R5bGU9ImZpbGw6YmxhY2s7ZmlsbC1vcGFjaXR5OjAuNjsiLz4KPHBhdGggZD0iTTM0LjE0MTEgMjQuNDg5OUMzMS40MzMgMjQuMDc2NCAyOC45MDI0IDI1LjkzNjUgMjguNDg4OCAyOC42NDQ2TDI4LjQwMjkgMjkuMjM4NEMyOC4wMTU4IDMyLjA2MzkgMjcuODIyMyAzNS42NTQ4IDI3LjgyMjMgNDAuMDExMUMyNy44MjIzIDQ0LjY2NTcgMjguMDQzMiA0OC40NDY0IDI4LjQ4NTEgNTEuMzUzM0MyOC41MzQyIDUxLjY3NjQgMjguNjE1MiA1MS45OTM4IDI4LjcyNjcgNTIuMzAxQzI5LjY2MTkgNTQuODc2IDMyLjUwNzQgNTYuMjA1MyAzNS4wODI0IDU1LjI3MDJMMzUuNjcxMSA1NS4wNTAzQzM4LjQ0ODYgNTMuOTg1MSA0MS42NDQ2IDUyLjM3MjUgNDUuMjU5MyA1MC4yMTI1QzQ4LjcyMiA0OC4xNDMzIDUxLjUxMDIgNDYuMjA0MyA1My42MjM3IDQ0LjM5NTdDNTMuODQ4NiA0NC4yMDMzIDU0LjA1ODMgNDMuOTk0IDU0LjI1MTEgNDMuNzY5NUM1Ni4zMzM2IDQxLjM0NTEgNTYuMDU2NSAzNy42OTE0IDUzLjYzMiAzNS42MDg4TDUzLjEzMjIgMzUuMTg3NkM1MS4wODQ5IDMzLjQ5MzQgNDguNDYwNiAzMS42ODk4IDQ1LjI1OTMgMjkuNzc2N0M0MS4zODA1IDI3LjQ1ODkgMzcuOTg1MyAyNS43NzU1IDM1LjA3MzUgMjQuNzI2NkMzNC43NzExIDI0LjYxNzcgMzQuNDU4OSAyNC41Mzg0IDM0LjE0MTEgMjQuNDg5OVoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSJ3aGl0ZSIgc3R5bGU9ImZpbGw6d2hpdGU7ZmlsbC1vcGFjaXR5OjE7Ii8+Cjwvc3ZnPgo=",
+        "alt": ""
+      }
+    ],
+    [
+      "img",
+      {
+        "class": "mark",
+        "src": "/xiaodou/static/image/footer-mark.2e996386.png",
+        "alt": ""
+      }
+    ]
+  ],
+  "links": [
+    [
+      "#details",
+      null
+    ],
+    [
+      "https://www.doubao.com/xiaodou/legal/xiaodou_terms",
+      null
+    ],
+    [
+      "https://www.doubao.com/xiaodou/legal/xiaodou_privacy",
+      null
+    ]
+  ]
+}

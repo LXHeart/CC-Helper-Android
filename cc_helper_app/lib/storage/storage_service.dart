@@ -1,5 +1,6 @@
 // ============================================================================
 // storage/storage_service.dart —— 存储编排层（`storage.js` 的语义对照重写）
+// 2026-12-05：个人记忆独立信封加入导出（15 键）与清空（8 槽，journal v3）。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
@@ -39,6 +40,7 @@ import 'package:flutter/foundation.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
+import '../memory/personal_memory_store.dart';
 import 'change_signal.dart';
 import 'device_id.dart';
 import 'envelope.dart';
@@ -110,7 +112,7 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（**逐槽核对过键名**；D-B7-01）。
+/// 清空全部的槽位表（当前八槽，含个人记忆；逐槽核对键名）。
 ///
 /// ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：5 槽 → **7 槽**
 ///   （追加 `notes` / `habits` 两个独立键；**顺序即语义**：先删主键、后删附属，
@@ -125,14 +127,26 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('corrupted', StorageKeys.corrupted),
   ClearSlot('notes', StorageKeys.notes),
   ClearSlot('habits', StorageKeys.habits),
+  ClearSlot('personalMemory', StorageKeys.personalMemory),
 ];
 
-/// 清空 journal 的**当前版本**（批 9：槽位表 5 → 7，journal 随之升版）。
+/// 清空 journal 当前版本：v3 八槽，新增个人记忆。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
-///   **journal version 2 = 当前 7 槽表**（新清空一律写 v2）。
-const int kClearJournalVersion = 2;
+///   journal v2 为旧七槽；v3 为当前八槽，新清空写 v3。
+const int kClearJournalVersion = 3;
+
+/// Version 2 used seven slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV2SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+];
 
 /// **旧**清空 journal 版本（**只用于解码在途 v1 journal**；新 journal 不再写它）。
 const int kClearJournalLegacyVersion = 1;
@@ -241,7 +255,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（**14 键**信封；批 9 §2.6）。
+/// 备份结果（当前 15 键信封：批 9 的 14 键 + 个人记忆）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -256,7 +270,7 @@ class StorageBackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 14 键 JSON 文本。
+  /// 15 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
@@ -1039,6 +1053,13 @@ class StorageService {
         notesStore ?? NotesStore(rawStore: rawStore, queue: queue);
     this.habitsStore =
         habitsStore ?? HabitsStore(rawStore: rawStore, queue: queue);
+    personalMemoryStore = PersonalMemoryStore(
+      rawStore: rawStore,
+      queue: this.queue,
+      gate: this.gate,
+    );
+    personalMemoryStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.personalMemory);
     // ⚠️ **D-B7-02**：各域的变更信号**由这里接上**（域写入走各自的 Store，
     //   不经 [commit]）→ 读侧不必挨个写路径去通知。
     todoStore.onChanged = () => changeSignal.emit(StorageChangeScope.todo);
@@ -1059,6 +1080,9 @@ class StorageService {
 
   /// 习惯存储层（**批 9**；构造时未注入 → 就地构造）。
   late final HabitsStore habitsStore;
+
+  /// Explicit personal memories, sharing the resolved queue and gate.
+  late final PersonalMemoryStore personalMemoryStore;
 
   /// 迁移器。
   final EnvelopeMigrator migrator;
@@ -1813,11 +1837,11 @@ class StorageService {
   /// 强随机源（**进程级单例**；只在生成 `operationId` 时用）。
   static final Random _secureRandom = Random.secure();
 
-  /// 解码并校验 journal（**照搬 JS 的 `decodeJournal`；不合格一律 null**）。
+  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3）。
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
-  /// ⚠️ **批 9 · 版本双轨**：v1（旧 5 槽表，升级设备在途）与 v2（当前 7 槽表）
-  ///   都合法；entries 的长度 / 槽位名 / 顺序必须与**各自版本的槽位表**逐一对齐。
+  /// v1（五槽）、v2（七槽）和 v3（八槽）均合法；entries 长度、
+  /// 槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
     try {
@@ -1829,7 +1853,8 @@ class StorageService {
     final version = journal['version'];
     if (version is! int) return null;
     if (version != kClearJournalVersion &&
-        version != kClearJournalLegacyVersion) {
+        version != kClearJournalLegacyVersion &&
+        version != 2) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -1840,6 +1865,8 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 2
+        ? kClearJournalV2SlotNames
         : kClearJournalLegacySlotNames;
     if (entries is! List || entries.length != slotNames.length) return null;
     for (var i = 0; i < slotNames.length; i++) {
@@ -2223,6 +2250,13 @@ class StorageService {
           habitsState: habitsRes.state,
         );
       }
+      final memoryRes = await personalMemoryStore.loadState();
+      if (!memoryRes.readable) {
+        return const StorageBackupResult(
+          ok: false,
+          reason: 'personalMemoryReadFailed',
+        );
+      }
       final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
       if (now != null) {
         payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
@@ -2232,6 +2266,7 @@ class StorageService {
       payload['todo'] = todoExportTasksPayload(todoRes.tasks, <String, dynamic>{
         'updatedAt': (todoRes.envelope?['updatedAt'] ?? 0),
       });
+      payload['personalMemory'] = memoryRes.toJson();
       payload['notes'] = NotesStore.exportEnvelope(
         notesRes.notes,
         updatedAt: (notesRes.envelope?['updatedAt'] ?? 0) as int,

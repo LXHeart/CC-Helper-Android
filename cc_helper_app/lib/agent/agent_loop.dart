@@ -25,6 +25,7 @@ import 'dart:convert';
 
 import '../ai/llm_client.dart';
 import 'execution_ledger.dart';
+import 'latest_ledger_query.dart';
 import 'outbound_guard.dart';
 import 'serial_send_queue.dart';
 import 'tool_executor.dart';
@@ -70,7 +71,28 @@ class AgentLoop {
     required ToolContext ctx,
     required void Function(ToolResult result) onResult,
     bool notesAuthorized = false,
+    LatestLedgerQuery? latestLedgerQuery,
+    Future<void> Function()? beforeEachTool,
   }) async {
+    // 单一、无额外条件的「最近一笔」有确定性答案。模型有时会按不同月份
+    // 反复试查；在执行前收敛为一次查询，出最终卡后结束本轮。只处理纯查账
+    // 调用集合，混合工具任务仍逐项执行，不能吞掉写入、确认或其他查询。
+    if (latestLedgerQuery != null &&
+        calls.isNotEmpty &&
+        calls.every((call) => call.toolId == 'ledger.query')) {
+      await beforeEachTool?.call();
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.query',
+          args: latestLedgerQuery.args,
+          ctx: ctx.copyWith(messageId: messageId),
+          scope: ExecutionScope.message(messageId),
+        ),
+      );
+      onResult(result);
+      return null;
+    }
+
     // ⚠️ AD-023 / U2（kit 精简卡 · 同轮判定）：**同一轮** calls 集合里既有
     //   `kit.lunar`（为解析日期）又有**写类工具**（正在办的正事）→ lunar 卡
     //   精简为「原句 + 解析出的日期」（不再展示农历 / 干支 / 生肖 / 节气 /
@@ -86,6 +108,7 @@ class AgentLoop {
     final simplifyLunar = _shouldSimplifyLunar(calls);
     final results = <({ToolCallRequest call, ToolResult result})>[];
     for (final call in calls) {
+      await beforeEachTool?.call();
       var result = await executor.execute(
         ToolInvocation(
           toolId: call.toolId,
@@ -128,6 +151,7 @@ class AgentLoop {
       messages: messages,
       tools: request.tools,
       stream: request.stream,
+      personalMemorySnapshot: request.personalMemorySnapshot,
     );
     // ⚠️ **批 9 S7 · 续跑组装出口的最终防线**（工程设计 §6.2）：工具回填 /
     //   派生历史保留经守卫复验；违规抛 OutboundViolation → 调用方默认不放行

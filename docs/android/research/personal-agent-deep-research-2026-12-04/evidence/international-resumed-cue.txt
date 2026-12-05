@@ -1,0 +1,215 @@
+Cue AI – Personal AI Agents With Their Own Identity
+Skip to content
+by Manus
+Your personal
+agents
+,
+on
+Cue
+.
+Download for macOS
+Mobile app
+Or chat with Cue on
+Apple Messages
+WhatsApp
+Each agent has an identity
+Set the tools and permissions it needs.
+Phone
+Make calls, take calls, and send messages from its own number.
+Wallet
+Make payments with permissions you control.
+Computer
+Work in a dedicated workspace with the apps and tools it needs.
+Mail
+Send and receive email from its own address.
+An agent with its own phone, email, wallet and computer
+It takes the calls you forward to it, emails from its own address, pays with its own card, and keeps working after you log off.
+Bookings & travel
+Shopping
+Communication & admin
+Money management
+Daily life
+Work & creativity
+Book and pay for airport parking for my travel dates, choosing the best spot for charging my Tesla. Also suggest flights for the kids' fall break.
+For a family reunion we need three connecting rooms. Find a few suitable hotels on Trip, email them to ask which can guarantee connecting rooms, and tell me what they say.
+My kid has a 102°F fever in the middle of the night, and we're in San Jose. Find urgent care clinics that are open now and take Aetna, sorted by driving distance.
+My water heater is showing an error; the code is in the photo I sent you. Find out what it means and whether I can fix it myself. If not, find two pros on Taskrabbit who can come tomorrow.
+The clinic said they'd call back today to confirm my MRI. Answer, find out the date and time, whether I need to fast, and what to bring. Add it to my calendar and let me know.
+My IKEA PAX wardrobe arrives Saturday, and the model and assembly instructions are in the photos I sent you. Book someone on Taskrabbit to put it together Saturday afternoon. Charge it to my Link.
+Our LG washer is out of warranty. Is LG's own repair service or a local shop the better call? Compare the cost and the warranty on the repair.
+From the party venues I saved in Notion, pick a few near Palo Alto that can fit 20 kids, and check prices and November availability.
+We're taking my parents and the kids to dinner in San Mateo on Sunday. Find a few quiet places that are easy with a wheelchair and have parking.
+We have a 20-person work dinner next month. Which group menu at House of Prime Rib works best? Include the minimum spend, drinks, and service charge in the total.
+I have a table for 6 at State Bird Provisions on Saturday. Email the restaurant about a high chair, wheelchair access, and our food restrictions.
+Arrange cleaning for my apartment every other Friday.
+Find a pediatrician accepting new patients and book my daughter's first visit.
+Email the hotel to ask about a 10 a.m. check-in and request a quiet room.
+Ask the hotel to put a crib in our room.
+Book a flu shot at the nearest pharmacy this week.
+Find a therapist who takes my insurance and offers evening appointments.
+Book an eye exam and order new contact lenses.
+Find a dermatologist who takes my insurance and book a skin check.
+Book my annual blood test and remind me to fast the night before.
+I want to take my two kids to the new Pixar movie on Saturday afternoon. Find a theater near me on Fandango and book four seats together.
+We want to camp at Lake Tahoe for two nights on the second weekend of October. Book a site on Recreation.gov where we can park right at the site and there is water and a restroom. Pay with my Link.
+Plan a trip from France to Hokkaido, including flight and hotel options.
+Book and pay for airport parking for my travel dates, choosing the best spot for charging my Tesla. Also suggest flights for the kids' fall break.
+For a family reunion we need three connecting rooms. Find a few suitable hotels on Trip, email them to ask which can guarantee connecting rooms, and tell me what they say.
+My kid has a 102°F fever in the middle of the night, and we're in San Jose. Find urgent care clinics that are open now and take Aetna, sorted by driving distance.
+My water heater is showing an error; the code is in the photo I sent you. Find out what it means and whether I can fix it myself. If not, find two pros on Taskrabbit who can come tomorrow.
+The clinic said they'd call back today to confirm my MRI. Answer, find out the date and time, whether I need to fast, and what to bring. Add it to my calendar and let me know.
+My IKEA PAX wardrobe arrives Saturday, and the model and assembly instructions are in the photos I sent you. Book someone on Taskrabbit to put it together Saturday afternoon. Charge it to my Link.
+Our LG washer is out of warranty. Is LG's own repair service or a local shop the better call? Compare the cost and the warranty on the repair.
+From the party venues I saved in Notion, pick a few near Palo Alto that can fit 20 kids, and check prices and November availability.
+We're taking my parents and the kids to dinner in San Mateo on Sunday. Find a few quiet places that are easy with a wheelchair and have parking.
+We have a 20-person work dinner next month. Which group menu at House of Prime Rib works best? Include the minimum spend, drinks, and service charge in the total.
+I have a table for 6 at State Bird Provisions on Saturday. Email the restaurant about a high chair, wheelchair access, and our food restrictions.
+Arrange cleaning for my apartment every other Friday.
+Find a pediatrician accepting new patients and book my daughter's first visit.
+Email the hotel to ask about a 10 a.m. check-in and request a quiet room.
+Ask the hotel to put a crib in our room.
+Book a flu shot at the nearest pharmacy this week.
+Find a therapist who takes my insurance and offers evening appointments.
+Book an eye exam and order new contact lenses.
+Find a dermatologist who takes my insurance and book a skin check.
+Book my annual blood test and remind me to fast the night before.
+I want to take my two kids to the new Pixar movie on Saturday afternoon. Find a theater near me on Fandango and book four seats together.
+We want to camp at Lake Tahoe for two nights on the second weekend of October. Book a site on Recreation.gov where we can park right at the site and there is water and a restroom. Pay with my Link.
+Plan a trip from France to Hokkaido, including flight and hotel options.
+Plan a team trip: start a poll in our Slack channel to pick the destination, then find hotels on Trip and post the links in the channel. For meals, keep in mind I'm gluten-free and dairy-free.
+Find good flights for about a month in Japan. My dates are flexible; work around the San Francisco Unified School District calendar.
+I'll be in Lisbon on a weekend next month and want to take a local class on my own, like making pastéis de nata or surfing. Beginner-friendly and taught in English.
+I have half a day free in Uji. Plan an easy route from Uji Station with a good spot for real matcha, back by 5.
+The airline emailed me that my flight time changed. Check whether I can still make my connection and what free rebooking options I have.
+I'm flying to New York tonight and can't take calls in the air. Answer them and find out who's calling and why. When I land, tell me about anything from the airline or hotel first, and sort the rest by how urgent they are.
+I'm meeting a client in Chicago next Wednesday. Find hotels on Trip.com within a 10-minute walk of their office, and after I book, add the address and confirmation number from the email to my calendar.
+I'm in Tokyo this week and the time difference is rough. Answer my calls from the US and find out who's calling and why. Send anything urgent to my Slack right away, and save the rest for the next morning.
+We're taking the family to Tokyo for 5 days next month, two adults and two kids. On Trip, find hotels near a subway station that sleep four, plus Disney tickets and a Narita airport transfer. Send me the links and I'll book.
+I'm taking my parents to Chiang Mai for 5 days, and they can't walk much. Find a hotel near the Old City with an elevator on Trip.com, plan an easy pace, and tell us what to know before visiting temples.
+I'm going from Paris to London next month. Compare the Eurostar with flying, counting the trip to the airport, security, and bag fees, and tell me which makes more sense.
+I'm volunteering in Kenya next month. Use World Bank data to give me a picture of schooling, access to electricity, and income there, and tell me which topics to be careful with when talking to locals.
+Find a good-value hotel on Trip for my dates, and keep an eye on the airfare. Tell me if it drops.
+Using the itinerary from our travel agent that I sent you, make a day-by-day table and flag any time conflicts.
+Find this weekend's hotel booking in my Gmail and send me the confirmation number, free-cancellation deadline, and front desk number.
+I fly to Seattle next Friday. Check the weather for those days and tell me what to pack and when to leave for the airport.
+I'm in London December 23 to 26. Check whether the British Museum, the Tower of London, and Sky Garden are open those days and whether I need to book.
+I'm in Seoul October 5 to 9. Find shows or cultural events I can still get tickets for and pick a few that fit my schedule and budget.
+Two adults and two kids flying San Francisco to Tokyo in December. Find the three cheapest nonstops and the three cheapest Star Alliance options, with the total for the whole family.
+I have a meeting in LA next week. Find cheap flights that land in the morning and come back that night. Oakland or San Jose is fine, nonstop only.
+Look up Emirates economy round trip from San Francisco to Dubai in December on Trip.com, taxes included.
+I'm in Tokyo for 5 days next week, staying in Shinjuku. Work out whether Suica, a 24-hour subway pass, or a 72-hour pass is cheapest, including getting in from Narita.
+Plan a team trip: start a poll in our Slack channel to pick the destination, then find hotels on Trip and post the links in the channel. For meals, keep in mind I'm gluten-free and dairy-free.
+Find good flights for about a month in Japan. My dates are flexible; work around the San Francisco Unified School District calendar.
+I'll be in Lisbon on a weekend next month and want to take a local class on my own, like making pastéis de nata or surfing. Beginner-friendly and taught in English.
+I have half a day free in Uji. Plan an easy route from Uji Station with a good spot for real matcha, back by 5.
+The airline emailed me that my flight time changed. Check whether I can still make my connection and what free rebooking options I have.
+I'm flying to New York tonight and can't take calls in the air. Answer them and find out who's calling and why. When I land, tell me about anything from the airline or hotel first, and sort the rest by how urgent they are.
+I'm meeting a client in Chicago next Wednesday. Find hotels on Trip.com within a 10-minute walk of their office, and after I book, add the address and confirmation number from the email to my calendar.
+I'm in Tokyo this week and the time difference is rough. Answer my calls from the US and find out who's calling and why. Send anything urgent to my Slack right away, and save the rest for the next morning.
+We're taking the family to Tokyo for 5 days next month, two adults and two kids. On Trip, find hotels near a subway station that sleep four, plus Disney tickets and a Narita airport transfer. Send me the links and I'll book.
+I'm taking my parents to Chiang Mai for 5 days, and they can't walk much. Find a hotel near the Old City with an elevator on Trip.com, plan an easy pace, and tell us what to know before visiting temples.
+I'm going from Paris to London next month. Compare the Eurostar with flying, counting the trip to the airport, security, and bag fees, and tell me which makes more sense.
+I'm volunteering in Kenya next month. Use World Bank data to give me a picture of schooling, access to electricity, and income there, and tell me which topics to be careful with when talking to locals.
+Find a good-value hotel on Trip for my dates, and keep an eye on the airfare. Tell me if it drops.
+Using the itinerary from our travel agent that I sent you, make a day-by-day table and flag any time conflicts.
+Find this weekend's hotel booking in my Gmail and send me the confirmation number, free-cancellation deadline, and front desk number.
+I fly to Seattle next Friday. Check the weather for those days and tell me what to pack and when to leave for the airport.
+I'm in London December 23 to 26. Check whether the British Museum, the Tower of London, and Sky Garden are open those days and whether I need to book.
+I'm in Seoul October 5 to 9. Find shows or cultural events I can still get tickets for and pick a few that fit my schedule and budget.
+Two adults and two kids flying San Francisco to Tokyo in December. Find the three cheapest nonstops and the three cheapest Star Alliance options, with the total for the whole family.
+I have a meeting in LA next week. Find cheap flights that land in the morning and come back that night. Oakland or San Jose is fine, nonstop only.
+Look up Emirates economy round trip from San Francisco to Dubai in December on Trip.com, taxes included.
+I'm in Tokyo for 5 days next week, staying in Shinjuku. Work out whether Suica, a 24-hour subway pass, or a 72-hour pass is cheapest, including getting in from Narita.
+I'm in Seoul for 7 days next week. Pick an airport pickup and an eSIM with enough data on Trip, and send me the links so I can book them myself.
+I'm already in Thailand. Can I still buy travel insurance? Find two or three I can get and compare coverage and deductibles.
+I want to hike Half Dome tomorrow. Check the weather, closures, and whether I need a permit, what to bring, and when I should switch trails.
+Find a flight to Tokyo in April for under $1,200, with no more than one stop.
+Which week in March is cheapest to fly to Mexico City?
+Find boutique hotels in Paris under $250 a night.
+Find ski-in, ski-out accommodation in Park City for February.
+I'm going to Japan in December. Let me know when the dollar reaches 160 yen so I can exchange money early.
+If a site opens up at Yosemite's Upper Pines campground for July 18 to 20, book it right away.
+I want to hike Half Dome next year. As soon as the preseason lottery opens on Recreation.gov, enter us for a June weekend, two people, and send me the confirmation.
+My California DMV driving test is booked for late November, and the confirmation is in my Gmail. Check the three nearest DMV offices every day for an earlier slot. If one opens up, move my appointment and add the new time to my calendar.
+The AI founders' breakfast in San Francisco fills up within minutes every time registration opens on Eventbrite. Sign me up the moment the next one opens, then add it to my calendar.
+My dad is 70 and wants an RSV vaccine, but the Walgreens stores near us are booked for the next two weeks. Check every day, grab the earliest opening for him, and let me know once it's booked.
+If Taylor Swift announces an extra Bay Area show, I want to know right away. Watch what @taylornation13 posts on X, and as soon as there's news of an added date or a presale sign-up, tell me and send the link.
+UK advance train tickets usually go on sale about 12 weeks out. Watch the London to Edinburgh trains on the morning of August 15, and as soon as they go on sale, tell me which one is cheapest.
+Palm Springs hotels are almost fully booked for the first weekend of Coachella. Check Trip every day and tell me right away if a room opens up for four nights at $1,200 or less in total.
+I didn't win the lottery for an August Mount Whitney permit. Check Recreation.gov every day for released spots, and if any August date has room for two, book it right away. Pay with Link, and I'll confirm on my phone.
+Tell me as soon as tickets for Dune: Part Three go on sale. I want an IMAX showing.
+Tell me the moment registration opens for my son's summer camp.
+Move my dermatologist appointment earlier if a slot opens up.
+Sign me up for the city marathon as soon as registration opens.
+Tell me when round-trip flights from San Francisco to Hawaii drop below $400.
+Outside Lands early-bird tickets sell out fast every year. Watch the festival website, tell me as soon as the on-sale date is announced, and remind me again the day before.
+I'm in Seoul for 7 days next week. Pick an airport pickup and an eSIM with enough data on Trip, and send me the links so I can book them myself.
+I'm already in Thailand. Can I still buy travel insurance? Find two or three I can get and compare coverage and deductibles.
+I want to hike Half Dome tomorrow. Check the weather, closures, and whether I need a permit, what to bring, and when I should switch trails.
+Find a flight to Tokyo in April for under $1,200, with no more than one stop.
+Which week in March is cheapest to fly to Mexico City?
+Find boutique hotels in Paris under $250 a night.
+Find ski-in, ski-out accommodation in Park City for February.
+I'm going to Japan in December. Let me know when the dollar reaches 160 yen so I can exchange money early.
+If a site opens up at Yosemite's Upper Pines campground for July 18 to 20, book it right away.
+I want to hike Half Dome next year. As soon as the preseason lottery opens on Recreation.gov, enter us for a June weekend, two people, and send me the confirmation.
+My California DMV driving test is booked for late November, and the confirmation is in my Gmail. Check the three nearest DMV offices every day for an earlier slot. If one opens up, move my appointment and add the new time to my calendar.
+The AI founders' breakfast in San Francisco fills up within minutes every time registration opens on Eventbrite. Sign me up the moment the next one opens, then add it to my calendar.
+My dad is 70 and wants an RSV vaccine, but the Walgreens stores near us are booked for the next two weeks. Check every day, grab the earliest opening for him, and let me know once it's booked.
+If Taylor Swift announces an extra Bay Area show, I want to know right away. Watch what @taylornation13 posts on X, and as soon as there's news of an added date or a presale sign-up, tell me and send the link.
+UK advance train tickets usually go on sale about 12 weeks out. Watch the London to Edinburgh trains on the morning of August 15, and as soon as they go on sale, tell me which one is cheapest.
+Palm Springs hotels are almost fully booked for the first weekend of Coachella. Check Trip every day and tell me right away if a room opens up for four nights at $1,200 or less in total.
+I didn't win the lottery for an August Mount Whitney permit. Check Recreation.gov every day for released spots, and if any August date has room for two, book it right away. Pay with Link, and I'll confirm on my phone.
+Tell me as soon as tickets for Dune: Part Three go on sale. I want an IMAX showing.
+Tell me the moment registration opens for my son's summer camp.
+Move my dermatologist appointment earlier if a slot opens up.
+Sign me up for the city marathon as soon as registration opens.
+Tell me when round-trip flights from San Francisco to Hawaii drop below $400.
+Outside Lands early-bird tickets sell out fast every year. Watch the festival website, tell me as soon as the on-sale date is announced, and remind me again the day before.
+Group chat
+Bring your agents together to collaborate in one conversation.
+Scan & create
+Scan to create an agent.
+Connect tools. Run routines
+Bring connected life into repeatable flows.
+Trip.com
+Plan and organize your trips.
+oura
+Understand your wellness trends.
+Gmail
+Get the highlights from your inbox
+MyFitnessPal
+Track nutrition and fitness goals.
+More apps
+Automate your everyday tasks.
+Frequently asked questions
+What is Cue AI?
+Cue AI is a personal AI agent app from Manus. Each agent has its own email, phone number, wallet and computer, and keeps working after you log off. Use Cue on web, macOS, Windows, iOS and Android, or chat via Apple Messages and WhatsApp.
+How do I give an agent a job?
+Set its responsibility and give it the context it needs. Review the work as it moves forward.
+Can I work with more than one agent?
+Yes. Create distinct agents for different responsibilities and keep their work in one workspace.
+What does an agent identity include?
+An agent can have its own email address, computer workspace, phone number, and wallet. You control what it can access and which actions need approval.
+How do connectors and routines work?
+Connect the services that hold the work, then define a routine for the steps you repeat.
+When does an agent need my approval?
+You set the review boundaries. The agent brings work back when a decision needs you.
+Your personal
+agents
+, on
+Cue
+.
+Download for macOS
+Mobile app
+Apple Messages
+WhatsApp
+©
+2026
+Manus AI
+English
+Feedback
+Terms of service
+Privacy policy
+Usage policy
+Content policy

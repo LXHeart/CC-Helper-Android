@@ -240,7 +240,7 @@ void main() {
       expect(payload.isEmpty(), isTrue);
     });
 
-    test('文本：以「【附件：文件名】」开头，后接正文', () async {
+    test('文本：payload.text 只包含正文，不含文件名', () async {
       final path = await writeFile('a.txt', utf8.encode('第一行\n第二行：预算 ¥35'));
 
       final result = await loader.load(
@@ -253,7 +253,7 @@ void main() {
       );
 
       expect(result.isFailed(), isFalse);
-      expect(result.payload!.text, '【附件：备注.txt】\n第一行\n第二行：预算 ¥35');
+      expect(result.payload!.text, '第一行\n第二行：预算 ¥35');
       expect(result.payload!.images, isEmpty);
     });
 
@@ -272,7 +272,7 @@ void main() {
 
       expect(
         payload.text,
-        '【附件：long.txt】\n${'字' * 100}\n'
+        '${'字' * 100}\n'
         '（内容过长，已截断：原文共 500 字，这里只保留前 100 字。）',
       );
     });
@@ -291,7 +291,7 @@ void main() {
 
       expect(
         payload.text,
-        '【附件：long.txt】\n${'a' * 12000}\n'
+        '${'a' * 12000}\n'
         '（内容过长，已截断：原文共 12050 字，这里只保留前 12000 字。）',
       );
     });
@@ -308,7 +308,7 @@ void main() {
         ),
       )).payload!;
 
-      expect(payload.text, '【附件：说明.docx】\n正文');
+      expect(payload.text, '正文');
     });
 
     test('文件里没有文字 → 如实失败，不是空载荷', () async {
@@ -387,7 +387,7 @@ void main() {
   // 请求体：DioLlmClient._buildBody（经 chat() 检查 RequestOptions.data）
   // ==========================================================================
   group('DioLlmClient · 请求体与附件图片', () {
-    test('没有任何图片：请求体与增补前完全一致（逐键、逐字）', () async {
+    test('没有任何图片：保留文本和工具消息结构，并请求思考分离（逐键、逐字）', () async {
       final adapter = _FakeAdapter();
       final body = await _bodyOf(
         adapter,
@@ -447,6 +447,7 @@ void main() {
           <String, Object?>{'role': 'user', 'content': ''},
         ],
         'stream': true,
+        'reasoning_split': true,
         'tools': <Object?>[
           <String, Object?>{
             'type': 'function',
@@ -486,6 +487,7 @@ void main() {
             {'role': 'user', 'content': ''},
           ],
           'stream': true,
+          'reasoning_split': true,
           'tools': <Object?>[
             {
               'type': 'function',
@@ -525,6 +527,7 @@ void main() {
         'model',
         'messages',
         'stream',
+        'reasoning_split',
       }, reason: '图片进 content，不新增顶层键');
     });
 

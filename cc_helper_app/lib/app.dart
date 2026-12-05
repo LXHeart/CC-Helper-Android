@@ -31,6 +31,8 @@ import 'data_center/data_center_page.dart';
 import 'notify/todo_deep_link.dart'
     show TodoDeepLinkScope, todoDeepLinkNavigatorKey;
 import 'settings/settings_page.dart';
+import 'today/today_page.dart';
+import 'memory/personal_memory_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_preferences.dart';
 import 'tokens/app_tokens.dart';
@@ -71,6 +73,8 @@ class CcHelperApp extends ConsumerWidget {
         routes: <String, WidgetBuilder>{
           '/settings': (_) => const SettingsPage(),
           '/data-center': (_) => const DataCenterPage(),
+          '/today': (_) => const TodayPage(),
+          '/personal-memory': (_) => const PersonalMemoryPage(),
         },
       ),
     );

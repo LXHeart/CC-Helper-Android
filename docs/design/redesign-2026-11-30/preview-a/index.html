@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC Helper · 方向 A「暖纸 · 新序」预览</title>
+<style>
+:root{
+  --bg: #131110;
+  --bg2: #0e0c0b;
+  --surface: #221e1b;
+  --surface-2: #2b2624;
+  --surface-sunken: #131110;
+  --surface-note: #3a2e22;
+  --primary: #8d627b;
+  --primary-deep: #d3a5ca;
+  --tag-bg: #3b2d38;
+  --label-bg: #2c2926;
+  --label-fg: #c4baae;
+  --text: #f2ece4;
+  --text-2: #ded6cb;
+  --text-sub: #bab0a4;
+  --text-disabled: #a89e94;
+  --hint: #cbb79c;
+  --danger: #e58f85;
+  --danger-bg: #3d2421;
+  --danger-deep: #f4aea5;
+  --warn: #e2b57d;
+  --warn-bg: #43321a;
+  --ok: #92c6a3;
+  --ok-bg: #22332a;
+  --line: #332e2a;
+  --line-2: #3c3631;
+  --line-input: #9c9083;
+  --line-check: #9c9083;
+  --line-btn: #9c9083;
+  --line-mark: #9c9083;
+  --line-danger: #cb8377;
+  --line-warn: #6b5a3e;
+  --line-disabled: #4a423a;
+  --line-mark-warn: #5a4e42;
+  --track-bg: #332d2a;
+  --chart-art: #4a423b;
+  --chart-text: #ffffff;
+  --band-1: #2e2823;
+  --band-2: #3c342c;
+  --band-3: #4e4339;
+  --band-4: #635548;
+  --band-5: #7c6c5c;
+  --accent-1: #3e9a6a;
+  --accent-2: #7fbbd3;
+  --accent-3: #6364cf;
+  --accent-4: #c9a05e;
+  --accent-5: #ce9bcf;
+  --accent-bg-1: #1a241e;
+  --accent-bg-2: #152128;
+  --accent-bg-3: #1b1b2b;
+  --accent-bg-4: #241f18;
+  --accent-bg-5: #231b23;
+  --accent-planned: #7e9c8a;
+  --accent-planned-bg: #1e2622;
+  --accent-6: #c85f88;
+  --accent-7: #7fbc38;
+  --accent-bg-6: #301a22;
+  --accent-bg-7: #1d2313;
+  --mask: rgba(8,6,5,.62);
+  --mask-strong: rgba(4,3,2,.78);
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+  --shadow-e1: 0 1px 2px rgba(0,0,0,.45);
+  --shadow-e2: 0 4px 16px rgba(0,0,0,.50);
+  --shadow-e3: 0 10px 22px rgba(0,0,0,.60);
+  --shadow-e4: 0 16px 40px rgba(0,0,0,.55);
+  --shadow-fab: 0 8px 20px rgba(0,0,0,.65);
+  --shadow-float: 0 8px 24px rgba(0,0,0,.62);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;background:var(--bg2);color:var(--text)}
+.serif{font-family:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.ic{display:block;flex:none}
+.grow{flex:1;min-width:0}
+
+/* ---------- 手机框（浅 / 深两套变量） ---------- */
+.phone{position:relative;width:375px;height:812px;overflow:hidden;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;display:flex;flex-direction:column;padding-bottom:24px}
+.system-status{height:24px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 9px;font-size:11px;font-weight:600;line-height:1;color:var(--text)}
+.status-icons{display:flex;align-items:center;gap:4px;font-size:10px;letter-spacing:-1px}
+.status-signal{width:12px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:skewY(-28deg)}
+.status-wifi{width:10px;height:8px;border-top:2px solid currentColor;border-radius:50%}
+.status-battery{width:14px;height:7px;border:1px solid currentColor;border-radius:2px;position:relative}
+.status-battery:after{content:"";position:absolute;left:2px;right:2px;top:1px;bottom:1px;background:currentColor}
+.phone:after{content:"";position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:108px;height:4px;border-radius:999px;background:var(--text)}
+.launcher-page{padding:0 0 24px;background:var(--bg)}
+.launcher-grid{flex:1;height:auto;padding:24px 16px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.35fr 1fr;gap:12px;min-height:0}
+.launcher-widget{min-width:0;min-height:0;overflow:hidden;padding:12px;background:var(--surface);color:var(--text);font-family:Roboto,"Arial",sans-serif;display:flex;flex-direction:column;gap:6px}
+.widget-tall{grid-row:1 / span 2}
+.widget-head{display:flex;flex-direction:column;gap:3px;font-size:15px;font-weight:700;line-height:1.25}
+.widget-head span{font-size:12px;font-weight:400;color:var(--danger)}
+.widget-rule{height:1px;flex:none;background:var(--line);margin:2px 0}
+.widget-row{min-height:44px;display:flex;flex-direction:column;justify-content:center;gap:2px;border-bottom:1px solid var(--line);padding:4px 0}
+.widget-row b{font-size:14px;line-height:1.2;font-weight:500;overflow-wrap:anywhere}
+.widget-row small{font-size:12px;line-height:1.2;color:var(--text-2)}
+.widget-spacer{flex:1;min-height:4px}
+.widget-tall>small{font-size:12px;line-height:1.25;color:var(--text-2)}
+.widget-tall .widget-footer,.widget-small .widget-footer{font-size:11px;line-height:1.25;color:var(--text-2);margin-top:auto}
+.widget-small{gap:4px}
+.widget-small>b{font-size:15px;font-weight:700;line-height:1.2}
+.widget-value{font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.widget-small>small{font-size:12px;line-height:1.25;color:var(--text-2);overflow-wrap:anywhere}
+.home-indicator{position:absolute;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;justify-content:center}
+.home-indicator i{width:108px;height:4px;background:var(--text);border-radius:999px}
+.splash-page{padding:0 0 24px;justify-content:space-between;align-items:stretch}
+.splash-center{flex:1;display:grid;place-items:center}
+.cc-mark{width:112px;height:112px;border-radius:50%;background:var(--tag-bg);color:var(--primary-deep);display:grid;place-items:center}
+.cc-mark span{font-size:34px;font-family:Roboto,"Arial",sans-serif;font-weight:700;letter-spacing:-3px}
+.phone.light{
+  --bg: #f3ebe0;
+  --bg2: #ebe2d4;
+  --surface: #fffcf7;
+  --surface-2: #f7f1e9;
+  --surface-sunken: #ece5d9;
+  --surface-note: #f5e8d3;
+  --primary: #56364c;
+  --primary-deep: #3f2739;
+  --tag-bg: #ebdfe7;
+  --label-bg: #ece6db;
+  --label-fg: #5f574d;
+  --text: #27231e;
+  --text-2: #45403a;
+  --text-sub: #66605a;
+  --text-disabled: #68625e;
+  --hint: #6a5745;
+  --danger: #a23f35;
+  --danger-bg: #f5e1d9;
+  --danger-deep: #8a372d;
+  --warn: #78572a;
+  --warn-bg: #f8edd8;
+  --ok: #3a6b4f;
+  --ok-bg: #e0ebdf;
+  --line: #e2d9cb;
+  --line-2: #ebe3d6;
+  --line-input: #857364;
+  --line-check: #857364;
+  --line-btn: #857364;
+  --line-mark: #857364;
+  --line-danger: #af5f4f;
+  --line-warn: #dcc9a8;
+  --line-disabled: #cdc2b4;
+  --line-mark-warn: #c3b8a8;
+  --track-bg: #eae2d6;
+  --chart-art: #cdc2b4;
+  --chart-text: #ffffff;
+  --band-1: #f2ece3;
+  --band-2: #e5dccf;
+  --band-3: #d5c8b6;
+  --band-4: #c2b19b;
+  --band-5: #a8997f;
+  --accent-1: #3f8265;
+  --accent-2: #3c7e9a;
+  --accent-3: #2b2b82;
+  --accent-4: #8a6a2f;
+  --accent-5: #955d98;
+  --accent-bg-1: #e8f2ec;
+  --accent-bg-2: #eaeff1;
+  --accent-bg-3: #e9e9f1;
+  --accent-bg-4: #f1eee9;
+  --accent-bg-5: #efebef;
+  --accent-planned: #c6d2cb;
+  --accent-planned-bg: #f1f5f2;
+  --accent-6: #823553;
+  --accent-7: #597b32;
+  --accent-bg-6: #f4ebef;
+  --accent-bg-7: #ecf1e3;
+  --mask: rgba(41,37,31,.35);
+  --mask-strong: rgba(41,37,31,.42);
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+  --shadow-e1: 0 1px 2px rgba(63,48,36,.05);
+  --shadow-e2: 0 4px 16px rgba(63,48,36,.08);
+  --shadow-e3: 0 10px 22px rgba(63,48,36,.24);
+  --shadow-e4: 0 16px 40px rgba(63,48,36,.10);
+  --shadow-fab: 0 8px 20px rgba(63,48,36,.28);
+  --shadow-float: 0 8px 24px rgba(63,48,36,.22);
+}
+.phone.dark{
+  --bg: #131110;
+  --bg2: #0e0c0b;
+  --surface: #221e1b;
+  --surface-2: #2b2624;
+  --surface-sunken: #131110;
+  --surface-note: #3a2e22;
+  --primary: #8d627b;
+  --primary-deep: #d3a5ca;
+  --tag-bg: #3b2d38;
+  --label-bg: #2c2926;
+  --label-fg: #c4baae;
+  --text: #f2ece4;
+  --text-2: #ded6cb;
+  --text-sub: #bab0a4;
+  --text-disabled: #a89e94;
+  --hint: #cbb79c;
+  --danger: #e58f85;
+  --danger-bg: #3d2421;
+  --danger-deep: #f4aea5;
+  --warn: #e2b57d;
+  --warn-bg: #43321a;
+  --ok: #92c6a3;
+  --ok-bg: #22332a;
+  --line: #332e2a;
+  --line-2: #3c3631;
+  --line-input: #9c9083;
+  --line-check: #9c9083;
+  --line-btn: #9c9083;
+  --line-mark: #9c9083;
+  --line-danger: #cb8377;
+  --line-warn: #6b5a3e;
+  --line-disabled: #4a423a;
+  --line-mark-warn: #5a4e42;
+  --track-bg: #332d2a;
+  --chart-art: #4a423b;
+  --chart-text: #ffffff;
+  --band-1: #2e2823;
+  --band-2: #3c342c;
+  --band-3: #4e4339;
+  --band-4: #635548;
+  --band-5: #7c6c5c;
+  --accent-1: #3e9a6a;
+  --accent-2: #7fbbd3;
+  --accent-3: #6364cf;
+  --accent-4: #c9a05e;
+  --accent-5: #ce9bcf;
+  --accent-bg-1: #1a241e;
+  --accent-bg-2: #152128;
+  --accent-bg-3: #1b1b2b;
+  --accent-bg-4: #241f18;
+  --accent-bg-5: #231b23;
+  --accent-planned: #7e9c8a;
+  --accent-planned-bg: #1e2622;
+  --accent-6: #c85f88;
+  --accent-7: #7fbc38;
+  --accent-bg-6: #301a22;
+  --accent-bg-7: #1d2313;
+  --mask: rgba(8,6,5,.62);
+  --mask-strong: rgba(4,3,2,.78);
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+  --shadow-e1: 0 1px 2px rgba(0,0,0,.45);
+  --shadow-e2: 0 4px 16px rgba(0,0,0,.50);
+  --shadow-e3: 0 10px 22px rgba(0,0,0,.60);
+  --shadow-e4: 0 16px 40px rgba(0,0,0,.55);
+  --shadow-fab: 0 8px 20px rgba(0,0,0,.65);
+  --shadow-float: 0 8px 24px rgba(0,0,0,.62);
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar{height:56px;flex:none;display:flex;align-items:center;padding:0 6px 0 2px;background:var(--bg)}
+.topbar.compact{height:44px}
+.topbar .title{flex:1;min-width:0;padding:0 8px;font-size:20px;font-weight:700;line-height:1.2;color:var(--text);white-space:normal;overflow-wrap:anywhere}
+.iconbtn{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--primary-deep);border-radius:999px}
+.iconbtn-ph{width:44px;height:44px;flex:none}
+.tbtn{height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--primary-deep);font-size:14px;font-weight:600;line-height:1;border-radius:8px;flex:none;white-space:nowrap}
+.tbtn.muted{color:var(--text-2)}
+
+/* ---------- 页面与卡片 ---------- */
+.page{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 16px 8px;display:flex;flex-direction:column;gap:12px}
+.page.tight{padding-top:4px;gap:10px}
+.card{background:var(--surface);border-radius:22px;padding:8px 16px}
+.card.list{padding:0}
+.card-head{display:flex;align-items:center;gap:10px;min-height:24px}
+.card-name{font-size:11px;font-weight:600;color:var(--text-2);line-height:1.2}
+.card-title{margin-top:4px;font-size:15px;font-weight:700;line-height:1.3;color:var(--text)}
+.card-title.inline{margin-top:0}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;flex:none}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.danger{background:var(--danger-bg);color:var(--danger)}
+.pill.neutral{background:var(--label-bg);color:var(--label-fg)}
+.tile{width:28px;height:28px;border-radius:var(--r-xs);background:var(--tb);color:var(--tf);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tile.lg{width:40px;height:40px;border-radius:12px}
+
+/* ---------- 对话 ---------- */
+.chat{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 16px;display:flex;flex-direction:column;gap:3px}
+.card.brief{padding:8px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+.well{background:var(--surface-2);border-radius:12px;padding:4px 8px;display:flex;flex-direction:column;gap:2px}
+.well.block{margin-top:6px;padding:10px 12px;border-radius:var(--r-md);font-size:13px;line-height:1.45;color:var(--text)}
+.w-label{font-size:11px;font-weight:600;line-height:1.2;color:var(--text-sub)}
+.w-value{font-size:11px;line-height:1.25;color:var(--text-2)}
+.msg{display:flex;margin-top:2px}
+.msg.user{justify-content:flex-end}
+.bubble{max-width:min(76%,300px);padding:5px 12px;font-size:15px;line-height:1.4;border-radius:16px}
+.bubble.user{background:var(--primary);color:var(--chart-text);border-bottom-right-radius:8px}
+.msg.agent{gap:6px;align-items:flex-start}
+.avatar{width:28px;height:28px;flex:none;border-radius:50%;background:var(--tag-bg);color:var(--primary-deep);display:flex;align-items:center;justify-content:center;margin-top:2px}
+.bubble.agent{flex:1;background:var(--surface);color:var(--text);font-size:15px;line-height:1.45;padding:6px 12px;border-bottom-left-radius:8px}
+.fields{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+.field{display:flex;flex-direction:column;gap:2px;min-width:0;flex:none}
+.f-label{font-size:13px;font-weight:600;line-height:1.2;color:var(--text-sub)}
+.f-value{font-size:14px;line-height:1.3;color:var(--text);word-break:break-all}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px;margin-top:4px}
+.actions .tbtn{height:44px;min-height:44px;padding:0 8px;font-size:13px}
+.reason{display:flex;align-items:center;gap:6px;margin-top:6px;padding:7px 10px;border-radius:12px;background:var(--danger-bg);color:var(--danger-deep);font-size:13px;line-height:1.45}
+.reason.block-reason{margin:0;border-radius:12px;padding:10px 12px;align-items:flex-start}
+
+/* ---------- 输入坞 / 动作坞 / 保存坞 ---------- */
+.voice-hint{padding:0 20px 4px;font-size:11px;line-height:1.3;color:var(--text-sub)}
+.dock{flex:none;margin:0 12px 12px;padding:6px 6px 6px 8px;background:var(--surface);border-radius:22px;box-shadow:var(--shadow-e1);display:flex;align-items:center;gap:6px}
+.dock .input{flex:1;min-width:0}
+.input{min-height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;background:var(--surface-2);border-radius:16px;font-size:15px;line-height:1.2;color:var(--text-sub)}
+.input .ph{color:var(--text-disabled)}
+.input.choice{color:var(--text);font-size:15px}
+.input.choice .ic{color:var(--text-sub)}
+.input.err{background:var(--danger-bg);box-shadow:inset 0 0 0 1px var(--line-danger)}
+.cbtn{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cbtn.primary{background:var(--primary);color:var(--chart-text)}
+.cbtn.well{background:var(--surface-2);color:var(--primary-deep)}
+.cbtn.off{background:var(--surface-sunken);color:var(--text-disabled);box-shadow:inset 0 0 0 1px var(--line-disabled)}
+.dock.actions-dock{padding:8px;gap:12px}
+.dock.save-dock{padding:8px}
+.solid-btn{flex:1;height:56px;border-radius:999px;background:var(--primary);color:var(--chart-text);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;line-height:1}
+.tonal-btn{height:44px;padding:0 16px;border-radius:999px;background:var(--tag-bg);color:var(--primary-deep);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;line-height:1;white-space:nowrap}
+.outline-btn{height:44px;padding:0 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line-btn);color:var(--primary-deep);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;line-height:1;white-space:nowrap}
+.outline-btn.danger{box-shadow:inset 0 0 0 1px var(--line-danger);color:var(--danger)}
+.outline-btn.big{height:50px;min-width:120px;padding:0 16px}
+
+/* ---------- 横幅 / 空态引导 ---------- */
+.banner{flex:none;margin:4px 16px 0;min-height:44px;padding:4px 12px;border-radius:20px;background:var(--surface-note);border:1px dashed var(--line-mark-warn);color:var(--hint);display:flex;align-items:center;gap:8px}
+.banner .grow{font-size:13px;line-height:1.3}
+.banner .tbtn{color:var(--primary-deep)}
+.guide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px;gap:12px}
+.hero{width:56px;height:56px;border-radius:50%;background:var(--tag-bg);color:var(--primary-deep);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.g-title{font-size:17px;font-weight:700;line-height:1.3;color:var(--text)}
+.g-text{font-size:15px;line-height:1.5;color:var(--text-2)}
+.g-privacy{font-size:13px;line-height:1.45;color:var(--text-sub)}
+
+/* ---------- 列表 ---------- */
+.row{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 16px}
+.row.divided{box-shadow:inset 0 1px 0 var(--line-2)}
+.row.entry{min-height:76px;padding:12px 16px}
+.row.item{min-height:72px;padding:10px 16px}
+.col{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.r-title{font-size:15px;font-weight:400;line-height:1.4;color:var(--text)}
+.r-title.danger{color:var(--danger)}
+.entry .r-title{font-size:16px;font-weight:700;line-height:1.3}
+.r-sub{font-size:13px;line-height:1.4;color:var(--text-sub)}
+.entry .r-sub{font-size:13px;line-height:1.4}
+.r-value{font-size:13px;line-height:1.3;color:var(--text-2);white-space:nowrap;flex:none}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:6px;background:var(--label-bg);color:var(--label-fg);font-size:11px;font-weight:600;line-height:1;vertical-align:middle;margin-left:4px;border-radius:var(--r-xs)}
+.chev{color:var(--text-sub);flex:none;display:flex}
+.foot{text-align:center;font-size:11px;font-weight:600;line-height:1.3;color:var(--text-sub);padding:4px 0 0}
+.foot.left{text-align:left;font-size:13px;font-weight:400;color:var(--text-sub)}
+.chips{position:relative;flex:none;height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}.chips::-webkit-scrollbar{height:3px}.chips::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:999px}.chips:after{content:"滑动 ›";position:sticky;right:0;flex:none;width:52px;height:32px;margin-left:-52px;display:flex;align-items:center;justify-content:flex-end;padding-right:3px;background:linear-gradient(90deg,transparent,var(--bg) 34%);color:var(--primary-deep);font-size:10px;font-weight:700;pointer-events:none}
+.chips.second{height:48px}
+.chip{position:relative;isolation:isolate;height:44px;min-height:44px;padding:0 12px;border-radius:999px;background:transparent;color:var(--text-2);font-size:13px;font-weight:400;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.chip:before{content:"";position:absolute;z-index:-1;left:0;right:0;top:6px;height:32px;border-radius:999px;background:var(--surface)}
+.chip.on{background:transparent;color:var(--chart-text);font-weight:600}.chip.on:before{background:var(--primary)}
+.chip.manage{color:var(--primary-deep);font-weight:600}
+.search{height:44px;padding:0 12px;border-radius:16px;background:var(--surface-2);color:var(--text-sub);display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2}
+
+/* ---------- 详情 ---------- */
+.detail-head{display:flex;align-items:center;gap:10px;padding:0 4px}
+.d-title{font-size:22px;font-weight:700;line-height:1.25;color:var(--text)}
+.row.field-row{min-height:0;padding:6px 16px;align-items:flex-start}
+.field-row .f-label{font-size:13px;color:var(--text-sub)}
+.field-row .f-value{font-size:15px;line-height:1.5}
+
+/* ---------- 表单 ---------- */
+.card.form{padding:16px;display:flex;flex-direction:column;gap:20px}
+.form-label{font-size:13px;font-weight:600;line-height:1.3;color:var(--text-2);margin-bottom:6px}
+.err-text{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;line-height:1.45;color:var(--danger-deep)}
+
+/* ---------- 设置 ---------- */
+.gtitle{padding:12px 16px 0;font-size:13px;font-weight:600;line-height:1.3;color:var(--text-sub)}
+.page .gtitle:first-child{padding-top:8px}
+.row.srow{min-height:52px;padding:8px 16px}
+.gnote{padding:0 16px;font-size:13px;line-height:1.45;color:var(--text-sub);margin-top:-6px}
+.sw{width:52px;height:32px;border-radius:999px;background:var(--surface-sunken);box-shadow:inset 0 0 0 1px var(--line);position:relative;flex:none}
+.sw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--text-2)}
+.sw.on{background:var(--primary);box-shadow:none}
+.sw.on i{left:24px;background:var(--chart-text)}
+
+/* ---------- 对话框 ---------- */
+.scrim{position:absolute;inset:0;background:var(--mask-strong)}
+.dialog{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-58%);background:var(--surface);border-radius:16px;box-shadow:var(--shadow-e3);padding:24px;color:var(--text)}
+.d-icon{width:40px;height:40px;border-radius:12px;background:var(--danger-bg);color:var(--danger);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.dlg-title{font-size:17px;font-weight:700;line-height:1.3;margin-bottom:12px}
+.dlg-line{font-size:13px;line-height:1.5;color:var(--text-sub);margin-top:4px}
+.dlg-line.danger{color:var(--danger);font-weight:600}
+.dlg-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:20px -8px -8px 0}
+
+/* ---------- 日历 ---------- */
+.row.cal-block{flex-direction:column;align-items:stretch;gap:6px;padding:0 16px 4px}
+.cal-head{display:flex;align-items:center;min-height:44px;margin-top:-10px}
+.cal-title{font-size:13px;font-weight:400;line-height:1.3;color:var(--text-2)}
+.cal-nav{display:flex;align-items:center;gap:2px;height:44px;color:var(--text-sub);font-size:13px;font-weight:600}
+.cal-nav .nv{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.cal-nav .num{color:var(--text);padding:0 2px}
+.cal-nav .nav-off{color:var(--text-disabled);display:flex}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:600;line-height:1.3;color:var(--text-sub)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0}
+.cal{height:44px;display:flex;align-items:center;justify-content:center}
+.cal b{width:100%;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:400;line-height:1;color:var(--text-2);background:var(--bg)}
+.cal.empty b{background:none}
+.cal.on b{background:var(--ok-bg);color:var(--ok)}
+.cal.today b{box-shadow:inset 0 0 0 2px var(--primary-deep)}
+.cal-note{font-size:13px;line-height:1.45;color:var(--text-sub)}
+.cal-expand{height:44px;justify-content:flex-start;padding:0;color:var(--primary-deep)}
+
+/* ---------- 画廊模式（默认） ---------- */
+.gallery-head{max-width:1280px;margin:0 auto;padding:28px 24px 8px}
+.gallery-head h1{font-size:22px;font-weight:700;line-height:1.3;margin-bottom:8px}
+.gallery-head p{font-size:13px;line-height:1.6;color:var(--text-2);max-width:900px}
+.gallery-head a{color:var(--primary-deep)}
+.gallery{max-width:1280px;margin:0 auto;padding:8px 24px 40px;display:flex;flex-direction:column;gap:8px}
+.group-title{font-size:14px;font-weight:700;line-height:1.3;padding:20px 0 4px;color:#f0eae1}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,375px);gap:28px 32px;justify-content:start}
+.shot{display:flex;flex-direction:column;gap:10px}
+.phone-wrap{padding:10px;border-radius:30px;background:#1b1816}
+.phone-wrap .phone{box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.shot-title{font-size:14px;font-weight:700;line-height:1.4}
+.shot-note{font-size:12px;line-height:1.5;color:var(--text-sub);min-height:36px}
+.shot-title a{color:var(--primary-deep);text-decoration:none;font-size:12px;font-weight:500;margin-left:8px}
+.missing{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--danger);font-size:14px}
+
+/* ---------- 单镜头模式（#shot=id）：只显示一个镜头，贴 (0,0)，可视区恰好 375×812 ---------- */
+html.single,html.single body{width:375px;height:812px;overflow:hidden;background:transparent}
+body.single{margin:0;padding:0}
+body.single .gallery-head,body.single .group-title,body.single .shot-title,body.single .shot-note{display:none}
+body.single .gallery{display:block;margin:0;padding:0;max-width:none}
+body.single .shots{display:block}
+body.single .shot{display:none}
+body.single .shot.target{display:block;position:fixed;left:0;top:0;margin:0;padding:0}
+body.single .phone-wrap{padding:0;background:none}
+body.single .phone-wrap .phone{box-shadow:none}
+
+</style>
+</head>
+<body>
+<header class="gallery-head">
+  <h1>CC Helper · 方向 A「暖纸 · 新序」</h1>
+  <p>静态方向样稿：应用区域颜色来自方案 §3.2 令牌表，画廊外壳不进方案。浅深各 9 个镜头，画布 375×812；14 个 App 镜头带有 9:41 状态栏和底部手势条的静态模拟（底部布局预留 24px），不是真实 Android 系统栏截图。widget 与 splash 镜头为 RemoteViews / Android splash 方向示意，不是实际 Launcher 或系统窗口渲染。URL 加 <code>#shot=&lt;镜头id&gt;</code> 可单独打开一个镜头。共 18 个镜头；本预览未在浏览器或设备上目视验收。</p>
+</header>
+<main class="gallery">
+  <div class="group"><h2 class="group-title">浅色</h2><div class="shots">
+      <section class="shot" id="chat-light" data-id="chat-light">
+        <div class="shot-title">对话页 · 浅色<a href="#shot=chat-light">#shot=chat-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar compact"><div class="title serif brand">CC Helper</div><span class="iconbtn"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"/></svg></span><span class="iconbtn"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.61 3.61 0 0 1 8.4 12c0-1.98 1.62-3.6 3.6-3.6s3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span><span class="iconbtn"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span></div>
+<div class="chat">
+  <div class="card brief">
+    <div class="card-head"><span class="tile" style="--tb:var(--tag-bg);--tf:var(--primary-deep)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 13H5c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2zm-8 4H5v-2h2v2zm8 0h-6v-2h6v2zM15 3H5c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 4H5V5h2v2zm8 0h-6V5h6v2z"/></svg></span><span class="card-title inline">今日简报 · 2026-11-28</span><span class="grow"></span><span class="pill ok"><i class="dot"></i>已汇总</span></div>
+    <div class="grid2">
+      <div class="well"><span class="w-label">物品</span><span class="w-value">已过期 1 件 · 即将到期 2 件 · 管理中 23 件</span></div>
+      <div class="well"><span class="w-label">今日记账</span><span class="w-value">支出 36.00 · 收入 0.00 · 2 笔</span></div>
+      <div class="well"><span class="w-label">待办</span><span class="w-value">今日到期 1 项 · 已逾期 0 项</span></div>
+      <div class="well"><span class="w-label">瘦了么</span><span class="w-value">今日体重 62.5 kg · 较上次 -0.3 kg</span></div>
+    </div>
+  </div>
+  <div class="msg user"><div class="bubble user">记一笔午饭 28 块</div></div>
+  <div class="msg agent"><span class="avatar"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg></span><div class="bubble agent">本地规则模式（能力受限）已识别：已记一笔支出 · ¥28.00。已经记上了。</div></div>
+  <div class="card">
+    <div class="card-head"><span class="tile" style="--tb:var(--accent-bg-4);--tf:var(--accent-4)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/></svg></span><span class="card-name">记账</span><span class="grow"></span><span class="pill ok"><i class="dot"></i>成功</span></div>
+    <div class="card-title">已记一笔支出 · ¥28.00</div>
+    <div class="fields"><div class="field"><span class="f-label">收支</span><span class="f-value">支出</span></div><div class="field"><span class="f-label">分类</span><span class="f-value">餐饮</span></div><div class="field"><span class="f-label">金额</span><span class="f-value num">¥28.00</span></div><div class="field"><span class="f-label">日期</span><span class="f-value num">2026-11-28</span></div></div>
+    <div class="actions"><span class="tbtn">查看</span><span class="tbtn">修改</span><span class="tbtn">删除</span></div>
+  </div>
+  <div class="msg user"><div class="bubble user">加一条待办买盐，再加一件酸奶</div></div>
+  <div class="card">
+    <div class="card-head"><span class="tile" style="--tb:var(--accent-bg-5);--tf:var(--accent-5)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 7h-9v2h9V7zm0 10h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 10L2 17.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 21z"/></svg></span><span class="card-name">待办</span><span class="grow"></span><span class="pill ok"><i class="dot"></i>成功</span></div>
+    <div class="card-title">已加一条待办 · 买盐</div>
+    <div class="fields"><div class="field"><span class="f-label">标题</span><span class="f-value">买盐</span></div><div class="field"><span class="f-label">到期</span><span class="f-value">未定日期</span></div><div class="field"><span class="f-label">重复</span><span class="f-value">不重复</span></div><div class="field"><span class="f-label">提醒</span><span class="f-value">按全局默认策略</span></div></div>
+    <div class="actions"><span class="tbtn">查看</span><span class="tbtn">修改</span><span class="tbtn">删除</span></div>
+  </div>
+  <div class="card failed">
+    <div class="card-head"><span class="tile" style="--tb:var(--accent-bg-1);--tf:var(--accent-1)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-.9-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z"/></svg></span><span class="card-name">物品</span><span class="grow"></span><span class="pill danger"><i class="dot"></i>失败</span></div>
+    <div class="card-title">这件没加上</div>
+    <div class="reason"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg><span>保质期要是 1 到 9999 之间的整数。</span></div>
+    
+  </div>
+</div>
+<div class="dock"><div class="input">和 CC Helper 说点什么</div><span class="cbtn well"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></span><span class="cbtn primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg></span></div></div></div>
+        <p class="shot-note">简报卡（井面小块 + 「已汇总」胶囊）、两条用户气泡（primary 实底白字）、助手文字（surface 卡面无描边）、两张成功卡（字段「标签上值下」，按内容宽同排）、一张失败卡（「失败」胶囊 + danger-bg 原因块，无整卡描边）、底部输入坞（浮岛 + 井面输入框 + 语音 / 发送 44 圆钮）。</p>
+      </section>
+      <section class="shot" id="data-center-light" data-id="data-center-light">
+        <div class="shot-title">数据中心入口 · 浅色<a href="#shot=data-center-light">#shot=data-center-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">数据中心</div></div>
+<div class="page">
+  <div class="card list entries">
+    <div class="row entry"><span class="tile lg" style="--tb:var(--accent-bg-1);--tf:var(--accent-1)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-.9-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z"/></svg></span><div class="col"><div class="r-title">物品</div><div class="r-sub">保质期与到期</div></div><span class="pill neutral">26</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-4);--tf:var(--accent-4)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/></svg></span><div class="col"><div class="r-title">记账</div><div class="r-sub">收支明细</div></div><span class="pill neutral">12</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-5);--tf:var(--accent-5)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 7h-9v2h9V7zm0 10h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 10L2 17.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 21z"/></svg></span><div class="col"><div class="r-title">待办</div><div class="r-sub">要做的事</div></div><span class="pill neutral">5</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-3);--tf:var(--accent-3)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.38 0 2.5 1.12 2.5 2.5S13.38 11 12 11s-2.5-1.12-2.5-2.5S10.62 6 12 6zm3 10H9v-1c0-1.66 1.34-3 3-3s3 1.34 3 3v1z"/></svg></span><div class="col"><div class="r-title">体重</div><div class="r-sub">体重记录</div></div><span class="pill neutral">5</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-6);--tf:var(--accent-6)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h9l7-7V5c0-1.1-.9-2-2-2zm-6 16v-5h5l-5 5zm1-9H7V8h7v2zm3-2h-1V8h1v2zm-9 4h3v2H8v-2zm0-4v2H7V8h1z"/></svg></span><div class="col"><div class="r-title">笔记</div><div class="r-sub">单一纯文本列表</div></div><span class="pill neutral">3</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-7);--tf:var(--accent-7)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.53 11.06 15.47 10l-4.88 4.88-2.12-2.12-1.06 1.06L10.59 17l5.94-5.94zM19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg></span><div class="col"><div class="r-title">习惯</div><div class="r-sub">今日打卡 · 只读历史</div></div><span class="pill danger">读取失败</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+  </div>
+</div></div></div>
+        <p class="shot-note">六入口收进一张 surface 组卡：图标位 40 accent-bg 实底无描边、名 16/700、说明 bodySmall 13 text-sub、计数色调胶囊；单域「读取失败」用 danger-bg 胶囊（与计数 0 分开）。</p>
+      </section>
+      <section class="shot" id="items-light" data-id="items-light">
+        <div class="shot-title">物品列表（已过期 / 即将到期） · 浅色<a href="#shot=items-light">#shot=items-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">物品</div><span class="tbtn">新增</span></div>
+<div class="chips"><span class="chip on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>全部</span><span class="chip">已过期</span><span class="chip">即将到期</span><span class="chip">时间充足</span><span class="chip">已处理</span></div>
+<div class="chips second"><span class="chip on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>全部分类</span><span class="chip">默认分类</span><span class="chip manage"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.61 3.61 0 0 1 8.4 12c0-1.98 1.62-3.6 3.6-3.6s3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>管理分类</span></div>
+<div class="page tight">
+  <div class="search"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>搜物品名</span></div>
+  <div class="card list">
+    <div class="row item"><div class="col"><div class="r-title">酸奶 <span class="tag">默认分类</span></div><div class="r-sub">已过期 2 天</div></div><span class="pill danger">已过期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">牛奶（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 3 天</div></div><span class="pill warn">即将到期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">生抽（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 45 天</div></div><span class="r-value">时间充足</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+  </div>
+  <div class="foot">已经到底</div>
+</div></div></div>
+        <p class="shot-note">筛选 chip 改胶囊：选中 primary 实底白字 + check，未选 surface 无描边；横向滚动可继续浏览，右缘明确提示「滑动 ›」，不会静默裁掉；设计命中区 44dp，图中视觉 chip 高 32px。列表进 surface 组卡；分类只在标题行 tag 出现，副行只留时间；右值按状态走文字和色调。</p>
+      </section>
+      <section class="shot" id="todo-detail-light" data-id="todo-detail-light">
+        <div class="shot-title">待办详情 · 浅色<a href="#shot=todo-detail-light">#shot=todo-detail-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">待办详情</div></div>
+<div class="page">
+  <div class="detail-head"><span class="d-title">买盐</span><span class="pill neutral">未完成</span></div>
+  <div class="card list">
+    <div class="row field-row"><div class="col"><span class="f-label">到期日</span><span class="f-value">未定日期</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">截止时刻</span><span class="f-value">仅日期，未定时刻</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">提醒</span><span class="f-value">按全局默认策略</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">当前状态</span><span class="f-value">没有可用的截止日期，不排提醒（任务仍可保存，补上日期后才会算）。</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">基础提醒点</span><span class="f-value">—</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">免打扰后目标</span><span class="f-value">—</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">提醒声音</span><span class="f-value">跟随全局</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">重复规则</span><span class="f-value">不重复</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">来源</span><span class="f-value">对话</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">完成时刻</span><span class="f-value">未完成</span></div></div>
+  </div>
+  <div class="foot left">到对话中修改这条</div>
+</div>
+<div class="dock actions-dock"><span class="tonal-btn">完成</span><span class="outline-btn">编辑</span><span class="outline-btn danger">删除</span></div></div></div>
+        <p class="shot-note">标题 22/700 + 「未完成」胶囊；字段改「标签上 / 值下」堆叠，长值完整换行；提醒预览三行（基础提醒点 / 免打扰后目标 / 当前状态，无值时占位「—」）；底部动作坞（完成 = 色调钮、编辑 = 描边钮、删除 = 危险描边钮，全部 44 高胶囊）。</p>
+      </section>
+      <section class="shot" id="item-form-light" data-id="item-form-light">
+        <div class="shot-title">新增物品表单（校验错误） · 浅色<a href="#shot=item-form-light">#shot=item-form-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">新增物品</div></div>
+<div class="page">
+  <div class="card form">
+    <div class="fgroup"><div class="form-label">物品名（必填，1–30 字）</div><div class="input err"><span class="ph">如：牛奶</span></div><div class="err-text"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg>物品名不能是空的。</div></div>
+    <div class="fgroup"><div class="form-label">分类</div><div class="input choice"><span>默认分类</span><span class="grow"></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></div></div>
+    <div class="fgroup"><div class="form-label">到期方式</div><div class="input choice"><span>直填到期日</span><span class="grow"></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></div></div>
+    <div class="fgroup"><div class="form-label">到期日（必填）</div><div class="input choice"><span class="ph">未选</span><span class="grow"></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></div></div>
+  </div>
+  <div class="reason block-reason"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg><span>要给一个到期来源：直填到期日，或生产 / 开封日期加期限。</span></div>
+</div>
+<div class="dock save-dock"><span class="solid-btn">保存</span></div></div></div>
+        <p class="shot-note">字段进 surface 卡，输入框为井面（无描边）；物品名出错：井面换 danger-bg + line-danger 边 + 图标 + 文字三重表达；表单底部保留汇总错误块；保存栏为底部浮岛 + 56 高 primary 实色钮。</p>
+      </section>
+      <section class="shot" id="settings-light" data-id="settings-light">
+        <div class="shot-title">设置首屏 · 浅色<a href="#shot=settings-light">#shot=settings-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">设置</div></div>
+<div class="page">
+  <div class="gtitle">AI 能力</div>
+  <div class="card list">
+    <div class="row srow"><div class="col"><div class="r-title">模型密钥</div><div class="r-sub">已配置</div></div><span class="r-value">sk-a••••9K2f</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">更换密钥</div><div class="r-sub">保存后对话界面会退出降级引导态</div></div><span class="r-value">更换</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title danger">清除密钥</div><div class="r-sub">清除后对话进入降级引导态</div></div></div>
+  </div>
+  <div class="gnote">密钥只保存在这台设备上，不进导出备份、不进日志。系统自动备份也已把它排除在外——恢复到新设备或重装后需要重新配置。</div>
+  <div class="gtitle">通知</div>
+  <div class="card list">
+    <div class="row srow"><div class="col"><div class="r-title">物品到期提醒</div><div class="r-sub">关闭后不再推送物品到期提醒与补报（不影响待办提醒）</div></div><span class="sw on"><i></i></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">待办到期提醒</div><div class="r-sub">关闭后不再推送待办提醒；重新开启后按当时计划再排</div></div><span class="sw on"><i></i></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">待办默认提醒时机</div><div class="r-sub">新建待办没单独设提醒时用这个提前量；单条任务可在待办表单里选更细的时机（含截止时/关闭）</div></div><span class="r-value">提前 1 小时</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">免打扰时段</div><div class="r-sub">时段内静默，解除后按下一个扫描窗口送达</div></div><span class="r-value">22:00–07:00</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">免打扰开关</div><div class="r-sub">开启后按上面的时段静默</div></div><span class="sw"><i></i></span></div>
+  </div>
+</div></div></div>
+        <p class="shot-note">组标题移到卡外上方（13/600 text-sub）；分组卡无描边；行 ≥52，标题 / 描述 / 右值层级清楚；开关开态 primary + 白坨，关态凹陷底 + 描边；「清除密钥」危险行标题 danger。</p>
+      </section>
+      <section class="shot" id="confirm-light" data-id="confirm-light">
+        <div class="shot-title">列表上的强确认对话框 · 浅色<a href="#shot=confirm-light">#shot=confirm-light</a></div>
+        <div class="phone-wrap"><div class="phone light"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">物品</div><span class="tbtn">新增</span></div>
+<div class="chips"><span class="chip on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>全部</span><span class="chip">已过期</span><span class="chip">即将到期</span></div>
+<div class="page tight">
+  <div class="card list">
+    <div class="row item"><div class="col"><div class="r-title">酸奶 <span class="tag">TestCat</span></div><div class="r-sub">已过期 2 天</div></div><span class="pill danger">已过期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">牛奶（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 3 天</div></div><span class="pill warn">即将到期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">生抽（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 45 天</div></div><span class="r-value">时间充足</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+  </div>
+</div>
+<div class="scrim"></div>
+<div class="dialog">
+  <span class="d-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg></span>
+  <div class="dlg-title">删除「TestCat」？</div>
+  <p class="dlg-line">将删除分类「TestCat」。</p>
+  <p class="dlg-line">分类下的 1 件物品会保留，归类改为「未分类」。</p>
+  <p class="dlg-line danger">此操作不可撤销。</p>
+  <div class="dlg-actions"><span class="tbtn muted">取消</span><span class="outline-btn danger big">删除这个分类</span></div>
+</div></div></div>
+        <p class="shot-note">物品列表上弹出强确认：danger-bg 图标位 + 17/700 标题 + 范围行 + 「此操作不可撤销。」danger 600；取消为文字钮，执行钮为危险描边钮（≥120×50）；对话框 surface 无描边 + shadow-e3，遮罩 mask-strong。</p>
+      </section>
+      <section class="shot" id="widget-home-light" data-id="widget-home-light">
+        <div class="shot-title">桌面小组件 · 4×4 待办 + 4×2 记账 / 体重 · 浅色<a href="#shot=widget-home-light">#shot=widget-home-light</a></div>
+        <div class="phone-wrap"><div class="phone light launcher-page"><div class="system-status"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="launcher-grid">
+          <div class="launcher-widget widget-tall"><div class="widget-head"><b>待办</b><span>逾期 1 · 今天 2</span></div><div class="widget-rule"></div><div class="widget-row"><b>缴水电费</b><small>2026-12-01</small></div><div class="widget-row"><b>预约牙医</b><small>2026-12-01</small></div><div class="widget-row"><b>取快递</b><small>2026-12-02</small></div><div class="widget-spacer"></div><small>另有 3 条，打开查看</small><small class="widget-footer">更新于 2026-12-01 09:41</small></div>
+          <div class="launcher-widget widget-small"><b>本月支出</b><div class="widget-value">¥386.50</div><small>2026-12</small><small class="widget-footer">更新于 2026-12-01 09:41</small></div>
+          <div class="launcher-widget widget-small"><b>体重</b><div class="widget-value">62.5 kg</div><small>2026-11-30 · 较上次 -0.3 kg</small><small class="widget-footer">更新于 2026-12-01 09:41</small></div>
+        </div></div></div>
+        <p class="shot-note">真实 RemoteViews 画布样稿：4×4 待办摘要 + 3 行 + 尾注，4×2 记账 / 体重保留完整值与日期；仅展示已存在的 surface / text / textSub / line 角色，不虚构圆角、投影、渐变。静态投影值仅用于布局演示。</p>
+      </section>
+      <section class="shot" id="launch-splash-light" data-id="launch-splash-light">
+        <div class="shot-title">冷启动窗口 · 浅色<a href="#shot=launch-splash-light">#shot=launch-splash-light</a></div>
+        <div class="phone light splash-page"><div class="system-status"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="splash-center"><div class="cc-mark"><span>CC</span></div></div></div>
+        <p class="shot-note">Android system splash 的窗口画面建议：暖纸 bg、无额外文案与动效、居中单色 CC mark；同一标记用于 Android 12+ icon。标记是新提案，当前 launcher 仍是 Flutter 默认图标，正式绘制与切换须品牌确认及主控解冻。</p>
+      </section>
+      </div></div>
+  <div class="group"><h2 class="group-title">深色</h2><div class="shots">
+      <section class="shot" id="chat-dark" data-id="chat-dark">
+        <div class="shot-title">对话页 · 深色<a href="#shot=chat-dark">#shot=chat-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar compact"><div class="title serif brand">CC Helper</div><span class="iconbtn"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"/></svg></span><span class="iconbtn"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.61 3.61 0 0 1 8.4 12c0-1.98 1.62-3.6 3.6-3.6s3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span><span class="iconbtn"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span></div>
+<div class="chat">
+  <div class="card brief">
+    <div class="card-head"><span class="tile" style="--tb:var(--tag-bg);--tf:var(--primary-deep)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 13H5c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2zm-8 4H5v-2h2v2zm8 0h-6v-2h6v2zM15 3H5c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 4H5V5h2v2zm8 0h-6V5h6v2z"/></svg></span><span class="card-title inline">今日简报 · 2026-11-28</span><span class="grow"></span><span class="pill ok"><i class="dot"></i>已汇总</span></div>
+    <div class="grid2">
+      <div class="well"><span class="w-label">物品</span><span class="w-value">已过期 1 件 · 即将到期 2 件 · 管理中 23 件</span></div>
+      <div class="well"><span class="w-label">今日记账</span><span class="w-value">支出 36.00 · 收入 0.00 · 2 笔</span></div>
+      <div class="well"><span class="w-label">待办</span><span class="w-value">今日到期 1 项 · 已逾期 0 项</span></div>
+      <div class="well"><span class="w-label">瘦了么</span><span class="w-value">今日体重 62.5 kg · 较上次 -0.3 kg</span></div>
+    </div>
+  </div>
+  <div class="msg user"><div class="bubble user">记一笔午饭 28 块</div></div>
+  <div class="msg agent"><span class="avatar"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg></span><div class="bubble agent">本地规则模式（能力受限）已识别：已记一笔支出 · ¥28.00。已经记上了。</div></div>
+  <div class="card">
+    <div class="card-head"><span class="tile" style="--tb:var(--accent-bg-4);--tf:var(--accent-4)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/></svg></span><span class="card-name">记账</span><span class="grow"></span><span class="pill ok"><i class="dot"></i>成功</span></div>
+    <div class="card-title">已记一笔支出 · ¥28.00</div>
+    <div class="fields"><div class="field"><span class="f-label">收支</span><span class="f-value">支出</span></div><div class="field"><span class="f-label">分类</span><span class="f-value">餐饮</span></div><div class="field"><span class="f-label">金额</span><span class="f-value num">¥28.00</span></div><div class="field"><span class="f-label">日期</span><span class="f-value num">2026-11-28</span></div></div>
+    <div class="actions"><span class="tbtn">查看</span><span class="tbtn">修改</span><span class="tbtn">删除</span></div>
+  </div>
+  <div class="msg user"><div class="bubble user">加一条待办买盐，再加一件酸奶</div></div>
+  <div class="card">
+    <div class="card-head"><span class="tile" style="--tb:var(--accent-bg-5);--tf:var(--accent-5)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 7h-9v2h9V7zm0 10h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 10L2 17.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 21z"/></svg></span><span class="card-name">待办</span><span class="grow"></span><span class="pill ok"><i class="dot"></i>成功</span></div>
+    <div class="card-title">已加一条待办 · 买盐</div>
+    <div class="fields"><div class="field"><span class="f-label">标题</span><span class="f-value">买盐</span></div><div class="field"><span class="f-label">到期</span><span class="f-value">未定日期</span></div><div class="field"><span class="f-label">重复</span><span class="f-value">不重复</span></div><div class="field"><span class="f-label">提醒</span><span class="f-value">按全局默认策略</span></div></div>
+    <div class="actions"><span class="tbtn">查看</span><span class="tbtn">修改</span><span class="tbtn">删除</span></div>
+  </div>
+  <div class="card failed">
+    <div class="card-head"><span class="tile" style="--tb:var(--accent-bg-1);--tf:var(--accent-1)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-.9-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z"/></svg></span><span class="card-name">物品</span><span class="grow"></span><span class="pill danger"><i class="dot"></i>失败</span></div>
+    <div class="card-title">这件没加上</div>
+    <div class="reason"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg><span>保质期要是 1 到 9999 之间的整数。</span></div>
+    
+  </div>
+</div>
+<div class="dock"><div class="input">和 CC Helper 说点什么</div><span class="cbtn well"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></span><span class="cbtn primary"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg></span></div></div></div>
+        <p class="shot-note">简报卡（井面小块 + 「已汇总」胶囊）、两条用户气泡（primary 实底白字）、助手文字（surface 卡面无描边）、两张成功卡（字段「标签上值下」，按内容宽同排）、一张失败卡（「失败」胶囊 + danger-bg 原因块，无整卡描边）、底部输入坞（浮岛 + 井面输入框 + 语音 / 发送 44 圆钮）。</p>
+      </section>
+      <section class="shot" id="data-center-dark" data-id="data-center-dark">
+        <div class="shot-title">数据中心入口 · 深色<a href="#shot=data-center-dark">#shot=data-center-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">数据中心</div></div>
+<div class="page">
+  <div class="card list entries">
+    <div class="row entry"><span class="tile lg" style="--tb:var(--accent-bg-1);--tf:var(--accent-1)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-.9-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z"/></svg></span><div class="col"><div class="r-title">物品</div><div class="r-sub">保质期与到期</div></div><span class="pill neutral">26</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-4);--tf:var(--accent-4)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/></svg></span><div class="col"><div class="r-title">记账</div><div class="r-sub">收支明细</div></div><span class="pill neutral">12</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-5);--tf:var(--accent-5)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 7h-9v2h9V7zm0 10h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 10L2 17.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 21z"/></svg></span><div class="col"><div class="r-title">待办</div><div class="r-sub">要做的事</div></div><span class="pill neutral">5</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-3);--tf:var(--accent-3)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.38 0 2.5 1.12 2.5 2.5S13.38 11 12 11s-2.5-1.12-2.5-2.5S10.62 6 12 6zm3 10H9v-1c0-1.66 1.34-3 3-3s3 1.34 3 3v1z"/></svg></span><div class="col"><div class="r-title">体重</div><div class="r-sub">体重记录</div></div><span class="pill neutral">5</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-6);--tf:var(--accent-6)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h9l7-7V5c0-1.1-.9-2-2-2zm-6 16v-5h5l-5 5zm1-9H7V8h7v2zm3-2h-1V8h1v2zm-9 4h3v2H8v-2zm0-4v2H7V8h1z"/></svg></span><div class="col"><div class="r-title">笔记</div><div class="r-sub">单一纯文本列表</div></div><span class="pill neutral">3</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+<div class="row entry divided"><span class="tile lg" style="--tb:var(--accent-bg-7);--tf:var(--accent-7)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.53 11.06 15.47 10l-4.88 4.88-2.12-2.12-1.06 1.06L10.59 17l5.94-5.94zM19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg></span><div class="col"><div class="r-title">习惯</div><div class="r-sub">今日打卡 · 只读历史</div></div><span class="pill danger">读取失败</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+  </div>
+</div></div></div>
+        <p class="shot-note">六入口收进一张 surface 组卡：图标位 40 accent-bg 实底无描边、名 16/700、说明 bodySmall 13 text-sub、计数色调胶囊；单域「读取失败」用 danger-bg 胶囊（与计数 0 分开）。</p>
+      </section>
+      <section class="shot" id="items-dark" data-id="items-dark">
+        <div class="shot-title">物品列表（已过期 / 即将到期） · 深色<a href="#shot=items-dark">#shot=items-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">物品</div><span class="tbtn">新增</span></div>
+<div class="chips"><span class="chip on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>全部</span><span class="chip">已过期</span><span class="chip">即将到期</span><span class="chip">时间充足</span><span class="chip">已处理</span></div>
+<div class="chips second"><span class="chip on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>全部分类</span><span class="chip">默认分类</span><span class="chip manage"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.61 3.61 0 0 1 8.4 12c0-1.98 1.62-3.6 3.6-3.6s3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>管理分类</span></div>
+<div class="page tight">
+  <div class="search"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>搜物品名</span></div>
+  <div class="card list">
+    <div class="row item"><div class="col"><div class="r-title">酸奶 <span class="tag">默认分类</span></div><div class="r-sub">已过期 2 天</div></div><span class="pill danger">已过期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">牛奶（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 3 天</div></div><span class="pill warn">即将到期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">生抽（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 45 天</div></div><span class="r-value">时间充足</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+  </div>
+  <div class="foot">已经到底</div>
+</div></div></div>
+        <p class="shot-note">筛选 chip 改胶囊：选中 primary 实底白字 + check，未选 surface 无描边；横向滚动可继续浏览，右缘明确提示「滑动 ›」，不会静默裁掉；设计命中区 44dp，图中视觉 chip 高 32px。列表进 surface 组卡；分类只在标题行 tag 出现，副行只留时间；右值按状态走文字和色调。</p>
+      </section>
+      <section class="shot" id="todo-detail-dark" data-id="todo-detail-dark">
+        <div class="shot-title">待办详情 · 深色<a href="#shot=todo-detail-dark">#shot=todo-detail-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">待办详情</div></div>
+<div class="page">
+  <div class="detail-head"><span class="d-title">买盐</span><span class="pill neutral">未完成</span></div>
+  <div class="card list">
+    <div class="row field-row"><div class="col"><span class="f-label">到期日</span><span class="f-value">未定日期</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">截止时刻</span><span class="f-value">仅日期，未定时刻</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">提醒</span><span class="f-value">按全局默认策略</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">当前状态</span><span class="f-value">没有可用的截止日期，不排提醒（任务仍可保存，补上日期后才会算）。</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">基础提醒点</span><span class="f-value">—</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">免打扰后目标</span><span class="f-value">—</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">提醒声音</span><span class="f-value">跟随全局</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">重复规则</span><span class="f-value">不重复</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">来源</span><span class="f-value">对话</span></div></div>
+    <div class="row field-row"><div class="col"><span class="f-label">完成时刻</span><span class="f-value">未完成</span></div></div>
+  </div>
+  <div class="foot left">到对话中修改这条</div>
+</div>
+<div class="dock actions-dock"><span class="tonal-btn">完成</span><span class="outline-btn">编辑</span><span class="outline-btn danger">删除</span></div></div></div>
+        <p class="shot-note">标题 22/700 + 「未完成」胶囊；字段改「标签上 / 值下」堆叠，长值完整换行；提醒预览三行（基础提醒点 / 免打扰后目标 / 当前状态，无值时占位「—」）；底部动作坞（完成 = 色调钮、编辑 = 描边钮、删除 = 危险描边钮，全部 44 高胶囊）。</p>
+      </section>
+      <section class="shot" id="item-form-dark" data-id="item-form-dark">
+        <div class="shot-title">新增物品表单（校验错误） · 深色<a href="#shot=item-form-dark">#shot=item-form-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">新增物品</div></div>
+<div class="page">
+  <div class="card form">
+    <div class="fgroup"><div class="form-label">物品名（必填，1–30 字）</div><div class="input err"><span class="ph">如：牛奶</span></div><div class="err-text"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg>物品名不能是空的。</div></div>
+    <div class="fgroup"><div class="form-label">分类</div><div class="input choice"><span>默认分类</span><span class="grow"></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></div></div>
+    <div class="fgroup"><div class="form-label">到期方式</div><div class="input choice"><span>直填到期日</span><span class="grow"></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></div></div>
+    <div class="fgroup"><div class="form-label">到期日（必填）</div><div class="input choice"><span class="ph">未选</span><span class="grow"></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></div></div>
+  </div>
+  <div class="reason block-reason"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg><span>要给一个到期来源：直填到期日，或生产 / 开封日期加期限。</span></div>
+</div>
+<div class="dock save-dock"><span class="solid-btn">保存</span></div></div></div>
+        <p class="shot-note">字段进 surface 卡，输入框为井面（无描边）；物品名出错：井面换 danger-bg + line-danger 边 + 图标 + 文字三重表达；表单底部保留汇总错误块；保存栏为底部浮岛 + 56 高 primary 实色钮。</p>
+      </section>
+      <section class="shot" id="settings-dark" data-id="settings-dark">
+        <div class="shot-title">设置首屏 · 深色<a href="#shot=settings-dark">#shot=settings-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">设置</div></div>
+<div class="page">
+  <div class="gtitle">AI 能力</div>
+  <div class="card list">
+    <div class="row srow"><div class="col"><div class="r-title">模型密钥</div><div class="r-sub">已配置</div></div><span class="r-value">sk-a••••9K2f</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">更换密钥</div><div class="r-sub">保存后对话界面会退出降级引导态</div></div><span class="r-value">更换</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title danger">清除密钥</div><div class="r-sub">清除后对话进入降级引导态</div></div></div>
+  </div>
+  <div class="gnote">密钥只保存在这台设备上，不进导出备份、不进日志。系统自动备份也已把它排除在外——恢复到新设备或重装后需要重新配置。</div>
+  <div class="gtitle">通知</div>
+  <div class="card list">
+    <div class="row srow"><div class="col"><div class="r-title">物品到期提醒</div><div class="r-sub">关闭后不再推送物品到期提醒与补报（不影响待办提醒）</div></div><span class="sw on"><i></i></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">待办到期提醒</div><div class="r-sub">关闭后不再推送待办提醒；重新开启后按当时计划再排</div></div><span class="sw on"><i></i></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">待办默认提醒时机</div><div class="r-sub">新建待办没单独设提醒时用这个提前量；单条任务可在待办表单里选更细的时机（含截止时/关闭）</div></div><span class="r-value">提前 1 小时</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">免打扰时段</div><div class="r-sub">时段内静默，解除后按下一个扫描窗口送达</div></div><span class="r-value">22:00–07:00</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row srow divided"><div class="col"><div class="r-title">免打扰开关</div><div class="r-sub">开启后按上面的时段静默</div></div><span class="sw"><i></i></span></div>
+  </div>
+</div></div></div>
+        <p class="shot-note">组标题移到卡外上方（13/600 text-sub）；分组卡无描边；行 ≥52，标题 / 描述 / 右值层级清楚；开关开态 primary + 白坨，关态凹陷底 + 描边；「清除密钥」危险行标题 danger。</p>
+      </section>
+      <section class="shot" id="confirm-dark" data-id="confirm-dark">
+        <div class="shot-title">列表上的强确认对话框 · 深色<a href="#shot=confirm-dark">#shot=confirm-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark"><div class="system-status" aria-label="模拟系统状态栏"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="topbar"><span class="iconbtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><div class="title serif">物品</div><span class="tbtn">新增</span></div>
+<div class="chips"><span class="chip on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>全部</span><span class="chip">已过期</span><span class="chip">即将到期</span></div>
+<div class="page tight">
+  <div class="card list">
+    <div class="row item"><div class="col"><div class="r-title">酸奶 <span class="tag">TestCat</span></div><div class="r-sub">已过期 2 天</div></div><span class="pill danger">已过期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">牛奶（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 3 天</div></div><span class="pill warn">即将到期</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+    <div class="row item divided"><div class="col"><div class="r-title">生抽（常温） <span class="tag">默认分类</span></div><div class="r-sub">还剩 45 天</div></div><span class="r-value">时间充足</span><span class="chev"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></span></div>
+  </div>
+</div>
+<div class="scrim"></div>
+<div class="dialog">
+  <span class="d-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg></span>
+  <div class="dlg-title">删除「TestCat」？</div>
+  <p class="dlg-line">将删除分类「TestCat」。</p>
+  <p class="dlg-line">分类下的 1 件物品会保留，归类改为「未分类」。</p>
+  <p class="dlg-line danger">此操作不可撤销。</p>
+  <div class="dlg-actions"><span class="tbtn muted">取消</span><span class="outline-btn danger big">删除这个分类</span></div>
+</div></div></div>
+        <p class="shot-note">物品列表上弹出强确认：danger-bg 图标位 + 17/700 标题 + 范围行 + 「此操作不可撤销。」danger 600；取消为文字钮，执行钮为危险描边钮（≥120×50）；对话框 surface 无描边 + shadow-e3，遮罩 mask-strong。</p>
+      </section>
+      <section class="shot" id="widget-home-dark" data-id="widget-home-dark">
+        <div class="shot-title">桌面小组件 · 4×4 待办 + 4×2 记账 / 体重 · 深色<a href="#shot=widget-home-dark">#shot=widget-home-dark</a></div>
+        <div class="phone-wrap"><div class="phone dark launcher-page"><div class="system-status"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="launcher-grid">
+          <div class="launcher-widget widget-tall"><div class="widget-head"><b>待办</b><span>逾期 1 · 今天 2</span></div><div class="widget-rule"></div><div class="widget-row"><b>缴水电费</b><small>2026-12-01</small></div><div class="widget-row"><b>预约牙医</b><small>2026-12-01</small></div><div class="widget-row"><b>取快递</b><small>2026-12-02</small></div><div class="widget-spacer"></div><small>另有 3 条，打开查看</small><small class="widget-footer">更新于 2026-12-01 09:41</small></div>
+          <div class="launcher-widget widget-small"><b>本月支出</b><div class="widget-value">¥386.50</div><small>2026-12</small><small class="widget-footer">更新于 2026-12-01 09:41</small></div>
+          <div class="launcher-widget widget-small"><b>体重</b><div class="widget-value">62.5 kg</div><small>2026-11-30 · 较上次 -0.3 kg</small><small class="widget-footer">更新于 2026-12-01 09:41</small></div>
+        </div></div></div>
+        <p class="shot-note">深色投影值与应用档一致：矩形深 surface、纯白主信息、textSub 次信息、line 分隔；过期摘要等仍保留文字 + 状态色。RemoteViews 不绘制自定义圆角与阴影。</p>
+      </section>
+      <section class="shot" id="launch-splash-dark" data-id="launch-splash-dark">
+        <div class="shot-title">冷启动窗口 · 深色<a href="#shot=launch-splash-dark">#shot=launch-splash-dark</a></div>
+        <div class="phone dark splash-page"><div class="system-status"><span>9:41</span><span class="status-icons"><i class="status-signal"></i><i class="status-wifi"></i><i class="status-battery"></i></span></div><div class="splash-center"><div class="cc-mark"><span>CC</span></div></div></div>
+        <p class="shot-note">应用内深色档 / 系统浅色时同样应呈现此深 bg，而不是跟随 system uiMode；需要 native 首帧偏好读取。若冷启动无法读到偏好则 fallback system，并明确记录首帧色差，不能谎称完全一致。</p>
+      </section>
+      </div></div>
+</main>
+<script>
+(function () {
+  var m = location.hash.match(/^#shot=([a-z0-9-]+)$/);
+  if (!m) return;
+  var id = m[1];
+  var el = document.getElementById(id);
+  document.documentElement.classList.add('single');
+  document.body.classList.add('single');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'phone light';
+    el.innerHTML = '<div class="missing">没有这个镜头：' + id + '</div>';
+    el.style.position = 'fixed';
+    el.style.left = '0';
+    el.style.top = '0';
+    document.body.appendChild(el);
+    return;
+  }
+  el.classList.add('target');
+  var t = el.querySelector('.shot-title');
+  document.title = t ? t.textContent.split('#')[0].trim() : id;
+})();
+</script>
+</body>
+</html>

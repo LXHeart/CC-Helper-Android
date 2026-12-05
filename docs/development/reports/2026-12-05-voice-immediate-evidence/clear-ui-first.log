@@ -1,0 +1,98 @@
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.0 available)
+  flutter_local_notifications 23.0.3 (23.0.4 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.11.1 (1.12.0 available)
+  petitparser 7.1.0 (7.2.0 available)
+  sync_http 0.3.1 (0.3.2 available)
+  test_api 0.7.14 (0.7.15 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  vector_math 2.4.3 (2.4.4 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+10 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: overlay preserves hold geometry and disappears before stop completes
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: global pointer moves through overlay into cancel with no residue
+00:01 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: reduced motion overlay settles and keeps cancellation instructions
+00:01 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: overlong async transcript never replaces newer typing
+00:01 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: overlong counter appears above input and failure stays temporary
+00:01 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: clear invalidates late draft; before storage result=false
+00:01 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: clear invalidates late draft; before storage result=true
+00:01 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice failure guidance follows actual length 7
+00:01 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice failure guidance follows actual length 2001
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3064 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///Users/LXH/claude/CC-Helper-Android/cc_helper_app/lib/chat/widgets/message_bubble.dart:222:18
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#00c19 relayoutBoundary=up3 OVERFLOWING:
+  needs compositing
+  creator: Column ← Flexible ← Row ← Padding ← MessageBubble ← KeyedSubtree-[GlobalKey#ecada] ←
+    _BodyBuilder ← MediaQuery ← LayoutId-[<_ScaffoldSlot.body>] ← CustomMultiChildLayout ←
+    _ActionsScope ← Actions ← ⋯
+  parentData: offset=Offset(500.0, 0.0); flex=1; fit=FlexFit.loose (can use size)
+  constraints: BoxConstraints(0.0<=w<=800.0, 0.0<=h<=588.0)
+  size: Size(300.0, 588.0)
+  direction: vertical
+  mainAxisAlignment: start
+  mainAxisSize: max
+  crossAxisAlignment: end
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +8 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice failure guidance follows actual length 2001 [E]
+  Test failed. See exception logs above.
+  The test description was: voice failure guidance follows actual length 2001
+  
+00:01 +8 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice bubble VoiceMessageStatus.processing has honest local status and safe actions
+00:01 +9 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice bubble VoiceMessageStatus.ready has honest local status and safe actions
+00:01 +10 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice bubble VoiceMessageStatus.failed has honest local status and safe actions
+00:01 +11 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart
+00:03 +11 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C1 入口位置（设置页「数据」组 · 对话页无溢出菜单） 对话页不再有溢出菜单；设置页「数据」组里有「清空对话历史」行
+00:05 +12 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C1 入口位置（设置页「数据」组 · 对话页无溢出菜单） 设置页里可点的「对话历史」入口恰好一处 = 「清空对话历史」（全树扫描）
+00:05 +13 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C2 强确认（写清范围） 点入口 → 弹强确认；写清「只清对话记录」与不受影响项
+00:06 +14 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C3/C4 确认清空 / 取消保留 取消 → 历史保留不变（CHAT-AC-09）
+00:06 +15 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C3/C4 确认清空 / 取消保留 确认 → 对话键清空 + 业务数据完全不受影响（CHAT-AC-08）
+00:08 +16 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C3/C4 确认清空 / 取消保留 确认 → 内存流同步重置（回到对话页：空态引导 · 分页游标归零）
+00:10 +17 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C5b 清空失败 → 如实报错（设置页就地反馈 · 不假报成功） 对话键删不掉 → 行下就地失败提示 + 历史原样保留
+00:10 +18 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C5c 附件缓存清理失败 → 如实区分反馈（不假报「全部清空」） 对话键已清、附件缓存清理失败 → 就地提示「已清空，但附件缓存未能全部删除」
+00:12 +19 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C6 历史层 clear 能力 `PersistedChatHistorySource.clear()` → 只删对话那一个键
+00:12 +20 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C6 历史层 clear 能力 清空历史后，未决确认单登记同步清空（B05-6）
+00:13 +21 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C6 历史层 clear 能力 `InMemoryChatHistorySource.clear()` → 内存表整体作废
+00:13 +22 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C7 清空对话不丢没发出去的草稿 输入框里有草稿时清空历史 → 回到对话页草稿还在
+00:15 +23 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C7 清空对话不丢没发出去的草稿 清空在途时回到对话页继续输入 → 重置后这段新输入还在（还原的是最新草稿）
+00:16 +24 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C8 确认后立刻返回离开设置页（第一个 await 之后不得再碰 ref） 确认后立刻返回离开设置页 → 不抛 StateError；对话内存流仍被重置
+00:18 +25 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_clear_history_test.dart: C8 确认后立刻返回离开设置页（第一个 await 之后不得再碰 ref） 清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError
+00:19 +26 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart
+00:20 +26 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D1 数据组的行 导出 + 六行模块清空 + 清空全部都在（AUX-AC-21）
+00:22 +27 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D2 清空全部 → 取消 = 无任何变更（AUX-AC-07） 强确认 → 系统返回取消 → 磁盘原样
+00:22 +28 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D2 清空全部 → 取消 = 无任何变更（AUX-AC-07） 强确认 → 取消 → 磁盘原样
+00:22 +29 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D3 模块级清空 → 取消 = 全保留（AUX-AC-14） 清空物品 → 强确认 → 取消 → 磁盘原样
+00:22 +30 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06） 确认 → 主键 / 待办 / 密钥 / 损坏副本 / journal 全清（偏好按 AD-014 保留、临时态清零）
+00:23 +31 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06） 清空全部 → **密钥内存缓存也同步清掉**（F9 · 不留雷）
+00:23 +32 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D4b 清空全部 → 附件缓存清理失败 → 如实区分反馈（OV-2 不假报成功） 业务数据与密钥已清、附件缓存清理失败 → 就地提示「已清空，但附件缓存未能全部删除」
+00:23 +33 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D4c 清空全部 → 确认后立刻返回离开设置页（清空在途；不因本页卸载而漏掉） 清空全部 → 确认后立刻返回：清数据途中（存储 IO 未回） → 不抛 StateError；附件缓存照删、输入区通知照发
+00:24 +34 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D4c 清空全部 → 确认后立刻返回离开设置页（清空在途；不因本页卸载而漏掉） 清空全部 → 确认后立刻返回：删附件缓存途中（真实 IO 未回） → 不抛 StateError；附件缓存照删、输入区通知照发
+00:25 +35 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D4c 清空全部 → 确认后立刻返回离开设置页（清空在途；不因本页卸载而漏掉） 清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError
+00:26 +36 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/data_group_clear_test.dart: D5 C09-4：清空成功后**不闪加载态**（refreshSilently 不置 loading） 模块级清空确认后：provider 全程非 loading，且页面不出现加载文案
+00:26 +37 -1: Some tests failed.
+
+Failing tests:
+  /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_ui_widget_test.dart: voice failure guidance follows actual length 2001

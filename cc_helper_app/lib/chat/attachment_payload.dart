@@ -7,8 +7,8 @@
 // 【输出】[AttachmentPayload]
 //   · image：本身一张图 → `images` 一项；
 //   · pdf：逐页 → `images`（最多 8 页；data URL 总量超 8MiB 时从末尾丢页并注明）；
-//   · text / docx：读 UTF-8 文本 → `text`（以「【附件：文件名】」开头，
-//     截断到 12000 字符并注明已截断）。
+//   · text / docx：读 UTF-8 文本 → `text`（截断到 12000 字符并注明已截断；
+//     文件正文的定界与指令隔离由发送层统一处理）。
 //   `images` 一律是 `data:image/jpeg;base64,…` 形式的 data URL。
 //
 // 【口径】
@@ -28,7 +28,7 @@ import 'attachment.dart';
 import 'attachment_rules.dart';
 import 'prompts.dart';
 
-/// 一个附件变成的、可直接拼进 user 消息的内容。
+/// 一个附件变成的、供发送层作为不可信资料定界后拼入 user 消息的内容。
 class AttachmentPayload {
   /// 构造载荷。
   const AttachmentPayload({
@@ -37,7 +37,7 @@ class AttachmentPayload {
     required this.notes,
   });
 
-  /// 文本类附件的正文（以「【附件：文件名】」开头，已截断并注明）；图片 / PDF 为空串。
+  /// 文本类附件的正文（已截断并注明；不含文件名 header）；图片 / PDF 为空串。
   final String text;
 
   /// 图片 data URL：图片本身，或 PDF 的各页。
@@ -175,10 +175,7 @@ class AttachmentPayloadLoader {
       limit: textLimit,
     );
     if (clip.text.trim().isEmpty) return _failed(ChatCopy.attachmentTextEmpty);
-    final body = StringBuffer()
-      ..write(attachmentTextHeader(attachment.name))
-      ..write('\n')
-      ..write(clip.text);
+    final body = StringBuffer(clip.text);
     if (clip.isTruncated()) {
       body
         ..write('\n')

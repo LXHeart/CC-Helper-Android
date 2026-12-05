@@ -1,0 +1,22 @@
+[
+  {
+    "event": "pointer_down",
+    "wall_time": 1796482997.631041
+  },
+  {
+    "event": "recording_capture",
+    "wall_time": 1796482999.5558221
+  },
+  {
+    "event": "cancel_capture",
+    "wall_time": 1796483000.416481
+  },
+  {
+    "event": "pointer_up_cancel",
+    "wall_time": 1796483000.523582
+  },
+  {
+    "event": "cancelled_capture",
+    "wall_time": 1796483001.197152
+  }
+]

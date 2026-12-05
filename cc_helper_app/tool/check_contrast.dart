@@ -581,6 +581,17 @@ List<ContrastFinding> evaluateContrast({
         note: '主色实底白字',
       ),
     );
+    out.add(
+      add(
+        ContrastRule.r3SolidWithWhite,
+        ContrastMetric.contrast,
+        'chart-text',
+        'voice-glow-blue',
+        contrastRatio(c('chart-text'), c('voice-glow-blue')),
+        4.5,
+        note: '录音提示文字落在中心实蓝区域，青色仅作装饰',
+      ),
+    );
     if (theme == 'light') {
       out.add(
         add(

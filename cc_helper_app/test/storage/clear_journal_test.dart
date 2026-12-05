@@ -593,7 +593,7 @@ void main() {
       final service = _newService(store);
       await service.load();
 
-      expect(clearSlots.length, 7);
+      expect(clearSlots.length, 8);
       expect(clearSlots.map((ClearSlot s) => s.slot).toList(), <String>[
         'main',
         'prefs',
@@ -602,6 +602,7 @@ void main() {
         'corrupted',
         'notes',
         'habits',
+        'personalMemory',
       ], reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽（§2.6 · 同序，新槽在尾）');
       expect(
         clearSlots.any(
@@ -626,15 +627,15 @@ void main() {
     });
   });
 
-  group('J10 14 键不变量（导出信封；批 9 §2.6）', () {
-    test('导出键集 = 冻结清单（14 键 · 不含密钥 · 不含对话）', () async {
+  group('J10 15 键（含个人记忆）不变量（导出信封；批 9 §2.6）', () {
+    test('导出键集 = 冻结清单（15 键（含个人记忆） · 不含密钥 · 不含对话）', () async {
       final store = FakeRawStore();
       store.seed(
         'shelf-life-manager-v1',
         jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      // ⚠️ 批 9：预置笔记 / 习惯数据 → 14 键各自有内容（不是空数组冒充）。
+      // ⚠️ 批 9：预置笔记 / 习惯数据 → 15 键（含个人记忆）各自有内容（不是空数组冒充）。
       store.seed(
         'shelf-life-manager-v1_notes',
         jsonEncode(<String, dynamic>{
@@ -679,22 +680,27 @@ void main() {
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.keys.toSet(), <String>{
-        'schemaVersion',
-        'exportedAt',
-        'threshold',
-        'notify',
-        'dnd',
-        'analytics',
-        'categories',
-        'items',
-        'weights',
-        'weightSettings',
-        'ledgerEntries',
-        'todo',
-        'notes',
-        'habits',
-      }, reason: '导出 = **14 键**（12 键 + `notes` + `habits`，批 9 §2.6 逐键核对）');
+      expect(
+        payload.keys.toSet(),
+        <String>{
+          'schemaVersion',
+          'exportedAt',
+          'threshold',
+          'notify',
+          'dnd',
+          'analytics',
+          'categories',
+          'items',
+          'weights',
+          'weightSettings',
+          'ledgerEntries',
+          'todo',
+          'notes',
+          'habits',
+          'personalMemory',
+        },
+        reason: '导出 = **15 键（含个人记忆）**（12 键 + `notes` + `habits`，批 9 §2.6 逐键核对）',
+      );
       expect(
         backup.json!.contains('sk-secret'),
         isFalse,

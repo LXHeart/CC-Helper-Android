@@ -22,16 +22,23 @@ import 'dart:typed_data';
 
 import 'package:cc_helper_app/ai/dio_llm_client.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
+import 'package:cc_helper_app/ai/service_check.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 /// 假适配器（按字节流回包，或直接抛 dio 异常）。
 class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter({this.bytes, this.statusCode = 200, this.error});
+  _FakeAdapter({
+    this.bytes,
+    this.statusCode = 200,
+    this.error,
+    this.oneByteChunks = false,
+  });
 
   final List<int>? bytes;
   final int statusCode;
   final DioException? error;
+  final bool oneByteChunks;
   int callCount = 0;
   RequestOptions? lastOptions;
 
@@ -45,6 +52,14 @@ class _FakeAdapter implements HttpClientAdapter {
     lastOptions = options;
     final failure = error;
     if (failure != null) throw failure;
+    if (oneByteChunks) {
+      return ResponseBody(
+        Stream<Uint8List>.fromIterable([
+          for (final byte in bytes ?? const <int>[]) Uint8List.fromList([byte]),
+        ]),
+        statusCode,
+      );
+    }
     return ResponseBody.fromBytes(bytes ?? const <int>[], statusCode);
   }
 
@@ -61,7 +76,7 @@ DioLlmClient _client(_FakeAdapter adapter, {String? key = 'sk-test'}) {
 /// 一条请求。
 LlmRequest _request([String content = '记一笔午餐 35']) {
   return LlmRequest(
-    model: 'MiniMax-M3.1-Flash',
+    model: kLlmModel,
     messages: <ChatMessage>[ChatMessage(role: 'user', content: content)],
   );
 }
@@ -71,12 +86,12 @@ List<int> _fixtureBytes() =>
     File('test/fixtures/sse_openai_compatible_sample.txt').readAsBytesSync();
 
 /// 造一条 SSE 字节流（每条一帧，末尾附 `[DONE]`）。
-List<int> _sseBytes(List<Map<String, Object?>> chunks) {
+List<int> _sseBytes(List<Map<String, Object?>> chunks, {bool withDone = true}) {
   final buffer = StringBuffer();
   for (final chunk in chunks) {
     buffer.write('data: ${jsonEncode(chunk)}\n\n');
   }
-  buffer.write('data: [DONE]\n\n');
+  if (withDone) buffer.write('data: [DONE]\n\n');
   return utf8.encode(buffer.toString());
 }
 
@@ -153,7 +168,7 @@ void main() {
       expect((events.single as Fail).error, isA<BadResponse>());
     });
 
-    test('流中断（没有 [DONE] 就结束）→ 网络失败', () async {
+    test('流中断（没有终帧或 [DONE] 就结束）→ 网络失败', () async {
       final adapter = _FakeAdapter(
         bytes: utf8.encode(
           'data: {"choices":[{"delta":{"content":"半句"}}]}\n\n',
@@ -192,10 +207,213 @@ void main() {
       final headers = options.headers;
       expect(headers['Authorization'], 'Bearer sk-test');
       final body = options.data! as Map<String, Object?>;
-      expect(body['model'], 'MiniMax-M3.1-Flash');
+      expect(body['model'], 'MiniMax-M2.7');
       expect(body['stream'], true);
       final messages = body['messages']! as List<Object?>;
       expect((messages.first! as Map<String, Object?>)['role'], 'user');
+    });
+  });
+
+  group('MiniMax 思考内容与答案分离', () {
+    Map<String, Object?> textFrame(
+      Map<String, Object?> delta, {
+      String? finish,
+    }) => {
+      'choices': <Object?>[
+        {'delta': delta, 'finish_reason': finish},
+      ],
+    };
+
+    test('请求显式拆分思考；逐字节 SSE 只输出完整答案', () async {
+      final adapter = _FakeAdapter(
+        oneByteChunks: true,
+        bytes: _sseBytes([
+          textFrame({'role': 'assistant', 'content': null}),
+          textFrame({'reasoning_content': 'THOUGHT-ONLY'}),
+          textFrame({'reasoning_content': 'THOUGHT-NULL', 'content': null}),
+          textFrame({'reasoning_content': 'THOUGHT-EMPTY', 'content': ''}),
+          textFrame({
+            'reasoning_details': <Object?>[
+              {'type': 'reasoning.text', 'text': 'THOUGHT-DETAILS'},
+            ],
+            'content': null,
+          }),
+          textFrame({'content': '记住了，'}),
+          textFrame({
+            'reasoning_content': 'THOUGHT-MIXED',
+            'content': '出门带雨衣。',
+          }, finish: 'stop'),
+        ], withDone: false),
+      );
+      final events = await _client(adapter).chat(_request()).toList();
+      expect(
+        (adapter.lastOptions!.data! as Map<String, Object?>)['reasoning_split'],
+        isTrue,
+        reason: 'MiniMax must put thinking in reasoning_content, not content',
+      );
+      expect(events.whereType<TextDelta>().map((event) => event.text), <String>[
+        '记住了，',
+        '出门带雨衣。',
+      ]);
+      expect(events.whereType<Done>(), hasLength(1));
+      expect(events.whereType<Fail>(), isEmpty);
+    });
+
+    test('正常答案中的标签示例按原文保留，不用正则吞掉正文', () async {
+      const answer = '示例：<think>这是一段标签说明</think>，正文仍应完整。';
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes([
+          textFrame({'reasoning_content': 'THOUGHT-ONLY'}),
+          textFrame({'content': answer}, finish: 'stop'),
+        ]),
+      );
+      final events = await _client(adapter).chat(_request('解释标签格式')).toList();
+      expect(events.whereType<TextDelta>().single.text, answer);
+      expect(events.whereType<Done>(), hasLength(1));
+      expect(events.whereType<Fail>(), isEmpty);
+    });
+
+    test('同帧思考不遮挡工具参数或正常文字，工具终帧照常结束', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes([
+          textFrame({
+            'reasoning_content': 'THOUGHT-BEFORE-TOOL',
+            'content': '我先查询。',
+            'tool_calls': <Object?>[
+              {
+                'index': 0,
+                'id': 'call_reasoning',
+                'function': {'name': 'ledger.query', 'arguments': '{'},
+              },
+            ],
+          }),
+          textFrame({
+            'reasoning_content': 'THOUGHT-DURING-TOOL',
+            'content': null,
+            'tool_calls': <Object?>[
+              {
+                'index': 0,
+                'function': {'arguments': '"date":"2026-12-05"}'},
+              },
+            ],
+          }, finish: 'tool_calls'),
+        ], withDone: false),
+      );
+      final events = await _client(adapter).chat(_request()).toList();
+      expect(events.whereType<TextDelta>().single.text, '我先查询。');
+      expect(events.whereType<ToolCallStart>().single.toolId, 'ledger.query');
+      expect(
+        events
+            .whereType<ToolCallArgsDelta>()
+            .map((event) => event.argsDelta)
+            .join(),
+        '{"date":"2026-12-05"}',
+      );
+      expect(events.whereType<ToolCallEnd>().single.callId, 'call_reasoning');
+      expect(events.whereType<Done>(), hasLength(1));
+      expect(events.whereType<Fail>(), isEmpty);
+    });
+  });
+
+  group('MiniMax M2.7 终帧兼容', () {
+    List<Map<String, Object?>> checkFrames({String? finish = 'tool_calls'}) => [
+      _toolChunk([
+        {
+          'index': 0,
+          'id': 'call_check',
+          'function': {'name': 'ai_connection_check', 'arguments': ''},
+        },
+      ]),
+      _toolChunk([
+        {
+          'index': 0,
+          'function': {'arguments': '{"echo":"cc-helper-'},
+        },
+      ]),
+      _toolChunk([
+        {
+          'index': 0,
+          'function': {'arguments': 'connection-check"}'},
+        },
+      ]),
+      if (finish != null) _toolChunk([], finishReason: finish),
+    ];
+
+    for (final withDone in [false, true]) {
+      test('完整工具终帧只发一次完成（追加哨兵：$withDone）', () async {
+        final adapter = _FakeAdapter(
+          bytes: _sseBytes(checkFrames(), withDone: withDone),
+        );
+        final events = await _client(adapter).chat(_request()).toList();
+        expect(events.whereType<ToolCallEnd>().single.callId, 'call_check');
+        expect(events.whereType<Done>(), hasLength(1));
+        expect(events.whereType<Fail>(), isEmpty);
+        expect(events[events.length - 2], isA<ToolCallEnd>());
+        expect(events.last, isA<Done>());
+      });
+    }
+
+    test('真实客户端到连接检查器：无哨兵的合成调用通过', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(checkFrames(), withDone: false),
+      );
+      final checker = AiServiceChecker(
+        clientFactory: (key) => _client(adapter, key: key),
+      );
+      final result = await checker.check('test-candidate-key');
+      expect(result.isSuccess, isTrue);
+      expect(adapter.callCount, 1);
+      final body = adapter.lastOptions!.data! as Map<String, Object?>;
+      expect(body['model'], 'MiniMax-M2.7');
+      expect(body['tools'], hasLength(1));
+    });
+
+    test('普通文字 stop 终帧无哨兵且末尾无空行仍完成', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode(
+          'data: {"choices":[{"delta":{"content":"检查完成"},'
+          '"finish_reason":"stop"}]}',
+        ),
+      );
+      final events = await _client(adapter).chat(_request()).toList();
+      expect(events.whereType<TextDelta>().single.text, '检查完成');
+      expect(events.whereType<Done>(), hasLength(1));
+      expect(events.whereType<Fail>(), isEmpty);
+    });
+
+    for (final finish in [null, 'length', 'content_filter', 'unknown']) {
+      test('工具参数已到但没有成功终帧仍失败：$finish', () async {
+        final adapter = _FakeAdapter(
+          bytes: _sseBytes(checkFrames(finish: finish), withDone: false),
+        );
+        final events = await _client(adapter).chat(_request()).toList();
+        expect(events.whereType<Done>(), isEmpty);
+        expect(events.whereType<ToolCallEnd>(), isEmpty);
+        expect(events.whereType<Fail>().single.error, isA<Network>());
+      });
+    }
+
+    test('tool_calls 终帧没有实际调用不能通过', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes([
+          _toolChunk([], finishReason: 'tool_calls'),
+        ], withDone: false),
+      );
+      final events = await _client(adapter).chat(_request()).toList();
+      expect(events.whereType<Done>(), isEmpty);
+      expect(events.whereType<Fail>().single.error, isA<BadResponse>());
+    });
+
+    test('stop 不能代替工具结束，检查器仍拒绝缺失工具终态', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes(checkFrames(finish: 'stop'), withDone: false),
+      );
+      final checker = AiServiceChecker(
+        clientFactory: (key) => _client(adapter, key: key),
+      );
+      final result = await checker.check('test-candidate-key');
+      expect(result.isSuccess, isFalse);
+      expect(result.failure, AiCheckFailure.badResponse);
     });
   });
 

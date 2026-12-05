@@ -1,0 +1,253 @@
+对比度与色差守卫 · 真源 docs/android/design/android-design-tokens.md
+  判定项 584（PASS 584 / FAIL 0）；未解决阻断 0（退出码 1）；不判定项 44
+
+── LIGHT ──
+R1 文字×底色（121 项，列出最差）
+  PASS  text on surface-sunken = 12.37:1 ≥ 4.5
+  PASS  text-2 on surface-sunken = 7.92:1 ≥ 4.5
+  PASS  text-sub on surface-sunken = 5.52:1 ≥ 4.5
+  PASS  text-disabled on surface-sunken = 4.73:1 ≥ 4.5
+  PASS  hint on surface-sunken = 4.60:1 ≥ 4.5
+  PASS  label-fg on surface-sunken = 5.98:1 ≥ 4.5
+  PASS  primary-deep on surface-sunken = 6.14:1 ≥ 4.5
+  PASS  danger on surface-sunken = 4.60:1 ≥ 4.5
+  PASS  danger-deep on surface-sunken = 6.54:1 ≥ 4.5
+  PASS  warn on surface-sunken = 4.70:1 ≥ 4.5
+  PASS  ok on surface-sunken = 4.65:1 ≥ 4.5
+R2 受管描边（55 项，列出最差）
+  PASS  line-input on surface-sunken = 3.50:1 ≥ 3
+  PASS  line-check on surface-sunken = 3.50:1 ≥ 3
+  PASS  line-btn on surface-sunken = 3.50:1 ≥ 3
+  PASS  line-mark on surface-sunken = 3.50:1 ≥ 3
+  PASS  line-danger on surface-sunken = 3.48:1 ≥ 3
+R3 实底白字（4 项，列出最差）
+  PASS  chart-text on primary = 5.17:1 ≥ 4.5 ｜ 主色实底白字
+  PASS  chart-text on voice-glow-blue = 4.70:1 ≥ 4.5 ｜ 录音提示文字落在中心实蓝区域，青色仅作装饰
+  PASS  chart-text on danger = 6.54:1 ≥ 4.5 ｜ 浅色未读角标实底
+  PASS  chart-text on warn = 6.68:1 ≥ 4.5 ｜ 浅色核算（B 规定 warn 不作实底）
+R4 chip 选中态（1 项，列出最差）
+  PASS  chart-text on 纯白 = 1.00 ≥ 1 ｜ 选中 chip 的勾与字用 chart-text；不是纯白则压在 primary 上不可辨
+R5 状态底与字（6 项，列出最差）
+  PASS  danger on danger-bg = 5.32:1 ≥ 4.5
+  PASS  warn on warn-bg = 5.76:1 ≥ 4.5
+  PASS  ok on ok-bg = 5.55:1 ≥ 4.5
+  PASS  hint on surface-note = 5.76:1 ≥ 4.5
+  PASS  label-fg on label-bg = 6.30:1 ≥ 4.5
+  PASS  text-disabled on surface-sunken = 4.73:1 ≥ 4.5
+R6 身份图形（14 项，列出最差）
+  PASS  accent-1 on accent-bg-1 = 3.99:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-1 on surface = 4.03:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-2 on accent-bg-2 = 3.90:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-2 on surface = 3.99:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-3 on accent-bg-3 = 9.82:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-3 on surface = 10.46:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-4 on accent-bg-4 = 4.75:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-4 on surface = 4.85:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-5 on accent-bg-5 = 4.14:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-5 on surface = 4.31:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-6 on accent-bg-6 = 6.96:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-6 on surface = 7.17:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-7 on accent-bg-7 = 4.24:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-7 on surface = 4.31:1 ≥ 3 ｜ glyph on 卡片面
+R7 凹陷面（2 项，列出最差）
+  PASS  surface on surface-sunken = 0.1878 Y（> 0） ｜ 亮度差 > 0 才是「更暗」；相等都算失败
+  PASS  surface-sunken on surface = 5.98 ΔE00 ≥ 2
+R8 次文字 vs 置灰（1 项，列出最差）
+  PASS  text-sub on text-disabled = 3.53 ΔE00 ≥ 2
+R9 色差阶梯（79 项，列出最差）
+  PASS  bg on surface = 4.09 ΔE00 ≥ 3 ｜ 页面 ↔ 卡片
+  PASS  surface on surface-2 = 2.94 ΔE00 ≥ 2.5 ｜ 容器阶梯相邻档
+  PASS  tag-bg on label-bg = 4.61 ΔE00 ≥ 3 ｜ 品牌染底 vs 中性标签底
+  PASS  tag-bg on surface = 5.31 ΔE00 ≥ 3 ｜ 品牌染底 vs 卡片面
+  PASS  primary on primary-deep = 13.19 ΔE00 ≥ 3 ｜ 主色 vs 强调色
+  PASS  danger-bg on ok-bg = 21.14 ΔE00 ≥ 3 ｜ 危险底 vs 正常底
+  PASS  label-bg on surface = 4.13 ΔE00 ≥ 3 ｜ 标签底 vs 卡片面
+  PASS  track-bg on surface = 3.45 ΔE00 ≥ 3 ｜ 骨架 / 轨 vs 卡片面
+  PASS  surface-note on surface = 9.59 ΔE00 ≥ 3 ｜ 提示块 vs 卡片面
+  PASS  danger-bg on surface = 11.93 ΔE00 ≥ 3 ｜ 危险底 vs 卡片面
+  PASS  ok-bg on surface = 12.88 ΔE00 ≥ 3 ｜ 正常底 vs 卡片面
+  PASS  text-2 on text-sub = 7.80 ΔE00 ≥ 3 ｜ 强调正文 vs 次文字
+  PASS  surface-note on warn-bg = 0.0286 ΔEok ≥ 0.028 ｜ V11 三浅底两两可分
+  PASS  warn-bg on label-bg = 0.0755 ΔEok ≥ 0.028 ｜ V11 三浅底两两可分
+  PASS  accent-1 on ok = 0.0913 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-2 on ok = 0.1449 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-3 on primary = 0.2135 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-4 on primary = 0.1592 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-5 on danger = 0.1733 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-6 on danger = 0.1153 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-7 on ok = 0.0889 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-1 on accent-7 = 0.0616 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-2 on accent-4 = 0.0791 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-3 on accent-4 = 0.1917 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-4 on accent-5 = 0.0821 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-5 on accent-6 = 0.1334 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-6 on accent-7 = 0.2226 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  band-1 on primary = 0.4347 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-2 on primary = 0.3942 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-3 on primary = 0.3439 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-4 on primary = 0.2859 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-5 on primary = 0.2207 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+R10 图形与图标（9 项，列出最差）
+  PASS  text-2 on bg = 10.97:1 ≥ 3 ｜ 顶栏图标钮 on 页面底
+  PASS  text-2 on surface = 9.93:1 ≥ 3 ｜ 动作图标 on 卡片
+  PASS  primary-deep on bg = 8.50:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 页面底
+  PASS  primary-deep on surface = 7.70:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 卡片
+  PASS  primary-deep on tag-bg = 6.96:1 ≥ 3 ｜ 头像 glyph on 品牌染底
+  PASS  text-disabled on surface-sunken = 4.73:1 ≥ 3 ｜ 置灰图标 on 置灰底
+  PASS  text-sub on surface = 6.93:1 ≥ 3 ｜ chevron / 时间戳 on 卡片
+  PASS  hint on surface-note = 5.76:1 ≥ 3 ｜ 横幅图标 on 提示底
+  PASS  danger on surface = 5.77:1 ≥ 3 ｜ 失败图标 on 卡片
+R11 日期选择器禁用前景（4 项，列出最差）
+  PASS  text-disabled on surface = 5.93:1 ≥ 4.5 ｜ day / year / today 的 disabled 前景统一为不透明 text-disabled
+  INFO  #9A9FA8 on surface = 2.35:1 ≥ 0 ｜ 框架默认 disabled day = text @38%（不达标；B 已覆盖，仅留样本）
+  INFO  #AEB5C0 on surface = 1.82:1 ≥ 0 ｜ 框架默认 disabled year = text-sub @38%（不达标；B 已覆盖，仅留样本）
+  INFO  #A0BBF4 on surface = 1.70:1 ≥ 0 ｜ 框架默认 disabled today = primary @38%（不达标；B 已覆盖，仅留样本）
+
+── DARK ──
+R1 文字×底色（121 项，列出最差）
+  PASS  text on warn-bg = 10.22:1 ≥ 4.5
+  PASS  text-2 on warn-bg = 8.16:1 ≥ 4.5
+  PASS  text-sub on warn-bg = 5.67:1 ≥ 4.5
+  PASS  text-disabled on warn-bg = 4.73:1 ≥ 4.5
+  PASS  hint on warn-bg = 6.51:1 ≥ 4.5
+  PASS  label-fg on warn-bg = 7.18:1 ≥ 4.5
+  PASS  primary-deep on warn-bg = 6.12:1 ≥ 4.5
+  PASS  danger on warn-bg = 6.81:1 ≥ 4.5
+  PASS  danger-deep on warn-bg = 8.95:1 ≥ 4.5
+  PASS  warn on warn-bg = 7.61:1 ≥ 4.5
+  PASS  ok on warn-bg = 6.91:1 ≥ 4.5
+R2 受管描边（55 项，列出最差）
+  PASS  line-input on warn-bg = 4.45:1 ≥ 3
+  PASS  line-check on warn-bg = 4.45:1 ≥ 3
+  PASS  line-btn on warn-bg = 4.45:1 ≥ 3
+  PASS  line-mark on warn-bg = 4.45:1 ≥ 3
+  PASS  line-danger on warn-bg = 4.84:1 ≥ 3
+R3 实底白字（4 项，列出最差）
+  PASS  chart-text on primary = 4.56:1 ≥ 4.5 ｜ 主色实底白字
+  PASS  chart-text on voice-glow-blue = 4.70:1 ≥ 4.5 ｜ 录音提示文字落在中心实蓝区域，青色仅作装饰
+  INFO  chart-text on warn = 1.52:1 ≥ 0 ｜ 深色为亮字、不作实底；仅列样本
+R4 chip 选中态（1 项，列出最差）
+  PASS  chart-text on 纯白 = 1.00 ≥ 1 ｜ 选中 chip 的勾与字用 chart-text；不是纯白则压在 primary 上不可辨
+R5 状态底与字（6 项，列出最差）
+  PASS  danger on danger-bg = 7.69:1 ≥ 4.5
+  PASS  warn on warn-bg = 7.61:1 ≥ 4.5
+  PASS  ok on ok-bg = 7.43:1 ≥ 4.5
+  PASS  hint on surface-note = 8.40:1 ≥ 4.5
+  PASS  label-fg on label-bg = 7.98:1 ≥ 4.5
+  PASS  text-disabled on surface-sunken = 7.12:1 ≥ 4.5
+R6 身份图形（14 项，列出最差）
+  PASS  accent-1 on accent-bg-1 = 4.59:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-1 on surface = 4.69:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-2 on accent-bg-2 = 7.77:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-2 on surface = 7.73:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-3 on accent-bg-3 = 5.05:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-3 on surface = 4.86:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-4 on accent-bg-4 = 6.75:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-4 on surface = 6.73:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-5 on accent-bg-5 = 7.36:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-5 on surface = 7.15:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-6 on accent-bg-6 = 4.20:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-6 on surface = 4.23:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-7 on accent-bg-7 = 7.03:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-7 on surface = 7.11:1 ≥ 3 ｜ glyph on 卡片面
+R7 凹陷面（2 项，列出最差）
+  PASS  surface on surface-sunken = 0.0041 Y（> 0） ｜ 亮度差 > 0 才是「更暗」；相等都算失败
+  PASS  surface-sunken on surface = 2.16 ΔE00 ≥ 2
+R8 次文字 vs 置灰（1 项，列出最差）
+  PASS  text-sub on text-disabled = 4.72 ΔE00 ≥ 2
+R9 色差阶梯（79 项，列出最差）
+  PASS  bg on surface = 4.08 ΔE00 ≥ 3 ｜ 页面 ↔ 卡片
+  PASS  surface on surface-2 = 3.57 ΔE00 ≥ 2.5 ｜ 容器阶梯相邻档
+  PASS  tag-bg on label-bg = 9.04 ΔE00 ≥ 3 ｜ 品牌染底 vs 中性标签底
+  PASS  tag-bg on surface = 10.72 ΔE00 ≥ 3 ｜ 品牌染底 vs 卡片面
+  PASS  primary on primary-deep = 23.73 ΔE00 ≥ 3 ｜ 主色 vs 强调色
+  PASS  danger-bg on ok-bg = 37.85 ΔE00 ≥ 3 ｜ 危险底 vs 正常底
+  PASS  label-bg on surface = 5.81 ΔE00 ≥ 3 ｜ 标签底 vs 卡片面
+  PASS  track-bg on surface = 4.17 ΔE00 ≥ 3 ｜ 骨架 / 轨 vs 卡片面
+  PASS  surface-note on surface = 10.06 ΔE00 ≥ 3 ｜ 提示块 vs 卡片面
+  PASS  danger-bg on surface = 23.72 ΔE00 ≥ 3 ｜ 危险底 vs 卡片面
+  PASS  ok-bg on surface = 20.11 ΔE00 ≥ 3 ｜ 正常底 vs 卡片面
+  PASS  text-2 on text-sub = 8.96 ΔE00 ≥ 3 ｜ 强调正文 vs 次文字
+  PASS  surface-note on label-bg = 0.0556 ΔEok ≥ 0.028 ｜ V11 三浅底两两可分
+  PASS  warn-bg on label-bg = 0.0848 ΔEok ≥ 0.028 ｜ V11 三浅底两两可分
+  PASS  accent-1 on ok = 0.2009 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-2 on ok = 0.1316 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-3 on primary = 0.1493 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-4 on danger = 0.1359 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-5 on danger = 0.1247 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-6 on danger = 0.2274 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-7 on ok = 0.1202 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 状态色
+  PASS  accent-1 on accent-7 = 0.1400 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-2 on accent-5 = 0.1264 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-3 on accent-5 = 0.1139 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-4 on accent-7 = 0.1380 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-5 on accent-6 = 0.1518 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-6 on accent-7 = 0.3064 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  band-1 on primary = 0.3856 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-2 on primary = 0.3199 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-3 on primary = 0.2578 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-4 on primary = 0.2001 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+  PASS  band-5 on primary = 0.1693 ΔEok ≥ 0.048 ｜ BMI 中性色阶不得读成状态色
+R10 图形与图标（9 项，列出最差）
+  PASS  text-2 on bg = 12.99:1 ≥ 3 ｜ 顶栏图标钮 on 页面底
+  PASS  text-2 on surface = 11.51:1 ≥ 3 ｜ 动作图标 on 卡片
+  PASS  primary-deep on bg = 9.74:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 页面底
+  PASS  primary-deep on surface = 8.63:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 卡片
+  PASS  primary-deep on tag-bg = 7.38:1 ≥ 3 ｜ 头像 glyph on 品牌染底
+  PASS  text-disabled on surface-sunken = 7.12:1 ≥ 3 ｜ 置灰图标 on 置灰底
+  PASS  text-sub on surface = 8.00:1 ≥ 3 ｜ chevron / 时间戳 on 卡片
+  PASS  hint on surface-note = 8.40:1 ≥ 3 ｜ 横幅图标 on 提示底
+  PASS  danger on surface = 9.60:1 ≥ 3 ｜ 失败图标 on 卡片
+R11 日期选择器禁用前景（4 项，列出最差）
+  PASS  text-disabled on surface = 6.66:1 ≥ 4.5 ｜ day / year / today 的 disabled 前景统一为不透明 text-disabled
+  INFO  #6C6F77 on surface = 3.24:1 ≥ 0 ｜ 框架默认 disabled day = text @38%（不达标；B 已覆盖，仅留样本）
+  INFO  #545964 on surface = 2.32:1 ≥ 0 ｜ 框架默认 disabled year = text-sub @38%（不达标；B 已覆盖，仅留样本）
+  INFO  #293D73 on surface = 1.56:1 ≥ 0 ｜ 框架默认 disabled today = primary @38%（不达标；B 已覆盖，仅留样本）
+
+── 组件例外与计算样本（不判定）──
+  INFO  [light] accent-planned on accent-planned-bg = 1.42:1 ｜ 既有缺陷（简报卡图标位）；冻结、B 不再使用
+  INFO  [light] primary-deep on primary = 1.69:1 ｜ 被否决的候选：选中 chip 勾若用 primary-deep 则几乎不可见
+  INFO  [light] line on surface = 1.42:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [light] line-2 on surface = 1.29:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [light] line-warn on surface = 1.43:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [light] line-disabled on surface = 1.53:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [light] line-mark-warn on surface = 1.39:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [light] text-2 on surface-sunken = 7.92:1 ｜ 图标钮 on 置灰面：报告不判定
+  INFO  [light] primary on bg = 5.03:1 ｜ 参考：深色 primary 不作焦点环
+  INFO  [light] primary on surface = 4.56:1 ｜ 参考：深色 3.58 仅列为不适用的焦点环候选
+  INFO  [light] chart-art on surface = 1.44:1 ｜ 装饰图形：不作文字 / 图形
+  INFO  [light] band-1 on surface = 1.08:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [light] band-2 on surface = 1.24:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [light] band-3 on surface = 1.48:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [light] band-4 on surface = 1.89:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [light] band-5 on surface = 2.64:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [light] tag-bg on bg = 1.22:1 ｜ 参考：品牌染底 vs 页面底
+  INFO  [light] primary on accent-3 = 21.46 ΔE00 ｜ 参考：主色 vs 身份色（体重靛蓝，色相相邻）
+  INFO  [light] #9A9FA8 on surface = 2.35:1 ｜ 框架默认 disabled day = text @38%（不达标；B 已覆盖，仅留样本）
+  INFO  [light] #AEB5C0 on surface = 1.82:1 ｜ 框架默认 disabled year = text-sub @38%（不达标；B 已覆盖，仅留样本）
+  INFO  [light] #A0BBF4 on surface = 1.70:1 ｜ 框架默认 disabled today = primary @38%（不达标；B 已覆盖，仅留样本）
+  INFO  [dark] chart-text on danger = 1.70:1 ｜ 深色为亮字、不作实底；仅列样本
+  INFO  [dark] chart-text on warn = 1.52:1 ｜ 深色为亮字、不作实底；仅列样本
+  INFO  [dark] accent-planned on accent-planned-bg = 5.17:1 ｜ 既有缺陷（简报卡图标位）；冻结、B 不再使用
+  INFO  [dark] primary-deep on primary = 2.41:1 ｜ 被否决的候选：选中 chip 勾若用 primary-deep 则几乎不可见
+  INFO  [dark] line on surface = 1.45:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [dark] line-2 on surface = 1.31:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [dark] line-warn on surface = 2.47:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [dark] line-disabled on surface = 2.05:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [dark] line-mark-warn on surface = 2.02:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [dark] text-2 on surface-sunken = 12.29:1 ｜ 图标钮 on 置灰面：报告不判定
+  INFO  [dark] primary on bg = 4.04:1 ｜ 参考：深色 primary 不作焦点环
+  INFO  [dark] primary on surface = 3.58:1 ｜ 参考：深色 3.58 仅列为不适用的焦点环候选
+  INFO  [dark] chart-art on surface = 1.69:1 ｜ 装饰图形：不作文字 / 图形
+  INFO  [dark] band-1 on surface = 1.02:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [dark] band-2 on surface = 1.23:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [dark] band-3 on surface = 1.66:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [dark] band-4 on surface = 2.41:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [dark] band-5 on surface = 3.75:1 ｜ BMI 中性色阶：不作文字 / 图形
+  INFO  [dark] tag-bg on bg = 1.32:1 ｜ 参考：品牌染底 vs 页面底
+  INFO  [dark] primary on accent-3 = 18.51 ΔE00 ｜ 参考：主色 vs 身份色（体重靛蓝，色相相邻）
+  INFO  [dark] #6C6F77 on surface = 3.24:1 ｜ 框架默认 disabled day = text @38%（不达标；B 已覆盖，仅留样本）
+  INFO  [dark] #545964 on surface = 2.32:1 ｜ 框架默认 disabled year = text-sub @38%（不达标；B 已覆盖，仅留样本）
+  INFO  [dark] #293D73 on surface = 1.56:1 ｜ 框架默认 disabled today = primary @38%（不达标；B 已覆盖，仅留样本）
+
+结果：✅ 全部判定项达标，且无待裁决阻断项

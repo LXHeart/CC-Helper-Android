@@ -1,0 +1,102 @@
+[
+  {
+    "id": "today",
+    "url": "https://today.ai/",
+    "final_url": "https://today.ai/",
+    "status": 200,
+    "sha256": "9278da057f963e6a0cf99664feb9abb19e36b7966f5391e44b92b3ad42e3d922",
+    "access_date": "2026-12-04",
+    "links": [
+      "/privacy",
+      "/terms",
+      "https://x.com/todayaiofficial",
+      "https://www.instagram.com/todayai_official/",
+      "https://www.tiktok.com/@todayaiofficial"
+    ]
+  },
+  {
+    "id": "today-terms",
+    "url": "https://today.ai/terms",
+    "final_url": "https://today.ai/terms",
+    "status": 200,
+    "sha256": "d6e8a2b26f1e6fa68b66fcc81f1371e320172415331176075b5064bdc6c5fc28",
+    "access_date": "2026-12-04",
+    "links": [
+      "mailto:legal@today.ai",
+      "/privacy?language=en",
+      "mailto:legal@today.ai"
+    ]
+  },
+  {
+    "id": "muse",
+    "url": "https://muse.ai/",
+    "final_url": "https://muse.ai/",
+    "status": 200,
+    "sha256": "42a09b3b971810b91609df66edf5294103b4946a87eeb4da7597967df7812128",
+    "access_date": "2026-12-04",
+    "links": [
+      "https://www.meta.com/help/artificial-intelligence/31983416211257755/",
+      "/security-and-privacy",
+      "https://muse.ai/privacy",
+      "https://www.facebook.com/privacy/policies/cookies/",
+      "https://muse.ai/terms"
+    ]
+  },
+  {
+    "id": "muse-meta",
+    "url": "https://about.fb.com/news/2026/11/introducing-spaces-customize-muse-app/",
+    "final_url": "https://about.fb.com/news/2026/11/introducing-spaces-customize-muse-app/",
+    "status": 200,
+    "sha256": "137a37bf913969a0861d4957a12ee90504de03169f38dbdd2cc0f94bd3f1fd90",
+    "access_date": "2026-12-04",
+    "links": [
+      "https://about.meta.com/",
+      "https://www.meta.com/ai-glasses/",
+      "https://www.meta.com/quest/",
+      "https://www.meta.com/about/",
+      "https://www.meta.com/help/",
+      "https://www.meta.com/ai-glasses/meta-glasses/",
+      "https://www.meta.com/ai-glasses/ray-ban-meta/",
+      "https://www.meta.com/ai-glasses/oakley-meta/",
+      "https://www.meta.com/ai-glasses/meta-ray-ban-display/",
+      "https://www.meta.com/ai-glasses/",
+      "https://www.meta.com/ai-glasses/compare/",
+      "https://www.meta.com/ai-glasses/shop-all/",
+      "https://www.meta.com/refurbished/ai-glasses/",
+      "https://www.meta.com/ai-glasses/prescription/",
+      "https://www.meta.com/ai-glasses/meta-glasses/",
+      "https://www.meta.com/ai-glasses/ray-ban-meta/",
+      "https://www.meta.com/ai-glasses/oakley-meta/",
+      "https://www.meta.com/ai-glasses/meta-ray-ban-display/",
+      "https://www.meta.com/ai-glasses/",
+      "https://www.meta.com/ai-glasses/compare/",
+      "https://www.meta.com/ai-glasses/shop-all/",
+      "https://www.meta.com/refurbished/ai-glasses/",
+      "https://www.meta.com/ai-glasses/prescription/",
+      "https://www.meta.com/ai-glasses/meta-glasses/adventurer/",
+      "https://www.meta.com/ai-glasses/meta-glasses/adventurer/",
+      "https://www.meta.com/ai-glasses/meta-glasses/starfire-kylie-edition/",
+      "https://www.meta.com/ai-glasses/meta-glasses/starfire-kylie-edition/",
+      "https://www.meta.com/ai-glasses/ray-ban-meta-wayfarer-gen-2/",
+      "https://www.meta.com/ai-glasses/ray-ban-meta-wayfarer-gen-2/",
+      "https://www.meta.com/quest/",
+      "https://www.meta.com/quest/quest-3s/",
+      "https://www.meta.com/quest/quest-3/",
+      "https://www.meta.com/quest/compare/",
+      "https://www.meta.com/quest/accessories/",
+      "https://www.meta.com/quest/play-now-pay-later/"
+    ]
+  },
+  {
+    "id": "cue",
+    "url": "https://cue.im/",
+    "final_url": "https://cue.im/",
+    "status": 200,
+    "sha256": "bb25e058f897e5c82a847d2cd37bf09e62f61546e6384be7a37fbdb2e940e256",
+    "access_date": "2026-12-04",
+    "links": [
+      "/terms",
+      "/privacy"
+    ]
+  }
+]

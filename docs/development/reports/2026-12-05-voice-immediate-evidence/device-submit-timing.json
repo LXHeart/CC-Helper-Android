@@ -1,0 +1,72 @@
+[
+  {
+    "event": "screenrecord_started",
+    "monotonic": 299772.432757416,
+    "wall_time": 1796483052.01074
+  },
+  {
+    "event": "pointer_down",
+    "monotonic": 299773.226208416,
+    "wall_time": 1796483052.804168
+  },
+  {
+    "event": "tts_play_started",
+    "monotonic": 299774.341580958,
+    "wall_time": 1796483053.919551
+  },
+  {
+    "event": "device-speaking.png_start",
+    "monotonic": 299774.341599958,
+    "wall_time": 1796483053.919561
+  },
+  {
+    "event": "device-speaking.png_end",
+    "monotonic": 299774.768931666,
+    "wall_time": 1796483054.346894
+  },
+  {
+    "event": "tts_play_completed",
+    "monotonic": 299779.021859041,
+    "wall_time": 1796483058.59983
+  },
+  {
+    "event": "pointer_up_start",
+    "monotonic": 299779.276903666,
+    "wall_time": 1796483058.8548758
+  },
+  {
+    "event": "pointer_up_end",
+    "monotonic": 299779.391836458,
+    "wall_time": 1796483058.9698088
+  },
+  {
+    "event": "device-release-first.png_start",
+    "monotonic": 299779.391851333,
+    "wall_time": 1796483058.969823
+  },
+  {
+    "event": "device-release-first.png_end",
+    "monotonic": 299779.737471375,
+    "wall_time": 1796483059.315445
+  },
+  {
+    "event": "device-release-1s.png_start",
+    "monotonic": 299780.743703875,
+    "wall_time": 1796483060.3216798
+  },
+  {
+    "event": "device-release-1s.png_end",
+    "monotonic": 299781.087571666,
+    "wall_time": 1796483060.665548
+  },
+  {
+    "event": "device-release-7s.png_start",
+    "monotonic": 299787.09330575,
+    "wall_time": 1796483066.671298
+  },
+  {
+    "event": "device-release-7s.png_end",
+    "monotonic": 299787.436138958,
+    "wall_time": 1796483067.014129
+  }
+]

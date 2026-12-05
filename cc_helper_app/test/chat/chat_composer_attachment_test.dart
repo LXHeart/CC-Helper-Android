@@ -70,6 +70,14 @@ const ChatAttachment _text = ChatAttachment(
   path: '$_missingDir/notes.txt',
 );
 
+/// 「文件超过 20MB」的失败结果（提示行优先级用例共用）。
+const AttachmentPickResult _tooLarge = AttachmentPickResult.failed(
+  AttachmentFailure(
+    code: AttachmentErrorCode.tooLarge,
+    message: ChatCopy.attachmentTooLarge,
+  ),
+);
+
 /// 假的附件通道（经 Provider 注入；可挂闸模拟原生在途；可抛异常）。
 class _FakeChannel implements AttachmentChannel {
   /// 拍照的结果脚本（按调用次序取用；用尽 = 用户取消）。
@@ -128,10 +136,14 @@ class _Page {
   ChatAttachment? pending;
 
   /// 造一个输入区（接上本页面的回调）。
-  ChatComposer composer({FakeVoiceRecorder? recorder, FakeAsrClient? asr}) {
+  ChatComposer composer({
+    FakeVoiceRecorder? recorder,
+    FakeAsrClient? asr,
+    AgentAvailability voiceAvailability = AgentAvailability.normal,
+  }) {
     return ChatComposer(
       initialText: '',
-      voiceAvailability: AgentAvailability.normal,
+      voiceAvailability: voiceAvailability,
       voiceRecorder: recorder ?? FakeVoiceRecorder(),
       asrClient: asr ?? FakeAsrClient(text: '记一笔午餐 35'),
       onSend: (String text, DraftOrigin origin) {
@@ -194,9 +206,10 @@ Future<void> _pickFile(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// 输入区提示行里的文字（没有提示行 = 空串）。
-String _hintText(WidgetTester tester) {
-  final finder = find.byKey(const Key('chat-voice-hint'));
+/// 临时 SnackBar 的反馈（没有反馈 = 空串），输入框下不保留提示行。
+String _feedbackText(WidgetTester tester) {
+  expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
+  final finder = find.byType(SnackBar);
   if (finder.evaluate().isEmpty) return '';
   return tester
           .widget<Text>(
@@ -281,6 +294,60 @@ void main() {
       expect(find.text('512 B'), findsOneWidget);
       expect(find.text('合同.pdf'), findsNothing);
       expect(page.reported, <ChatAttachment?>[_pdf, _text]);
+    });
+
+    testWidgets('长 PDF 发送前披露截页，取消或失败保留，替换或移除后同步', (tester) async {
+      final pages = List<AttachmentPage>.generate(
+        8,
+        (index) => AttachmentPage(
+          path: '$_missingDir/long-$index.jpg',
+          width: 904,
+          height: 1280,
+        ),
+      );
+      final longPdf = _pdf.copyWith(
+        name: 'long.pdf',
+        pages: pages,
+        totalPages: 12,
+      );
+      final fullPdf = longPdf.copyWith(name: 'full.pdf', totalPages: 8);
+      channel.files.addAll(<AttachmentPickResult>[
+        AttachmentPickResult.attached(longPdf),
+        const AttachmentPickResult.cancelled(),
+        _tooLarge,
+        AttachmentPickResult.attached(fullPdf),
+        AttachmentPickResult.attached(longPdf),
+      ]);
+      await pump(tester);
+      await _pickFile(tester);
+      const note = '（这份 PDF 共 12 页，只附上了前 8 页。）';
+      expect(find.text(note), findsOneWidget);
+      expect(page.sent, isEmpty);
+
+      await tester.tap(find.byKey(_replace));
+      await tester.pumpAndSettle();
+      expect(find.text(note), findsOneWidget);
+      expect(find.text('long.pdf'), findsOneWidget);
+
+      await tester.tap(find.byKey(_replace));
+      await tester.pumpAndSettle();
+      expect(find.text(note), findsOneWidget);
+      expect(_feedbackText(tester), ChatCopy.attachmentTooLarge);
+
+      await tester.tap(find.byKey(_replace));
+      await tester.pumpAndSettle();
+      expect(find.text('full.pdf'), findsOneWidget);
+      expect(find.text(note), findsNothing);
+      expect(find.byKey(const Key('chat-attachment-note')), findsNothing);
+
+      await tester.tap(find.byKey(_replace));
+      await tester.pumpAndSettle();
+      expect(find.text(note), findsOneWidget);
+      await tester.tap(find.byKey(_remove));
+      await tester.pumpAndSettle();
+      expect(find.text(note), findsNothing);
+      expect(find.byKey(_bar), findsNothing);
+      expect(page.sent, isEmpty);
     });
 
     testWidgets('缩略图文件还在 → 显示图片缩略图（不依赖解码结果）', (tester) async {
@@ -392,13 +459,13 @@ void main() {
       expect(channel.photoCalls, callsBefore + 1);
       expect(find.byKey(_bar), findsOneWidget);
       expect(find.text('IMG_1.jpg'), findsOneWidget);
-      expect(_hintText(tester), isEmpty);
+      expect(_feedbackText(tester), isEmpty);
       expect(page.reported, <ChatAttachment?>[image]);
     });
   });
 
   group('附件 · 原生在途', () {
-    testWidgets('在途期间相机钮与加号置灰、不可点，提示行说明原因', (tester) async {
+    testWidgets('在途期间相机钮与加号禁用且不增加底部提示行', (tester) async {
       channel
         ..gate = Completer<void>()
         ..photos.add(AttachmentPickResult.attached(_image()));
@@ -412,7 +479,7 @@ void main() {
       // 置灰：不可点（不只靠颜色）。
       expect(_tappable(tester, _camera), isFalse);
       expect(_tappable(tester, _attach), isFalse);
-      expect(_hintText(tester), ChatCopy.attachmentReading);
+      expect(_feedbackText(tester), isEmpty);
       expect(
         tester
             .widget<Icon>(
@@ -437,7 +504,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_tappable(tester, _camera), isTrue);
       expect(find.byKey(_bar), findsOneWidget);
-      expect(_hintText(tester), isEmpty);
+      expect(_feedbackText(tester), isEmpty);
     });
 
     testWidgets('已有附件时在途：附件条保持，更换入口同样不可点', (tester) async {
@@ -463,7 +530,7 @@ void main() {
   });
 
   group('附件 · 失败提示', () {
-    testWidgets('失败 → 用现有提示行给一句中文；不弹对话框；不上附件条', (tester) async {
+    testWidgets('失败 → 临时SnackBar给可读原因；无底部提示行；不上附件条', (tester) async {
       channel.photos.add(
         const AttachmentPickResult.failed(
           AttachmentFailure(
@@ -479,7 +546,7 @@ void main() {
       expect(find.text(ChatCopy.attachmentTooLarge), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const Key('chat-voice-hint')),
+          of: find.byType(SnackBar),
           matching: find.text(ChatCopy.attachmentTooLarge),
         ),
         findsOneWidget,
@@ -501,7 +568,7 @@ void main() {
 
       await _pickFile(tester);
 
-      expect(_hintText(tester), ChatCopy.attachmentTimeout);
+      expect(_feedbackText(tester), ChatCopy.attachmentTimeout);
       expect(find.byKey(_bar), findsNothing);
     });
 
@@ -511,7 +578,7 @@ void main() {
 
       await _takePhoto(tester);
 
-      expect(_hintText(tester), ChatCopy.attachmentFailed);
+      expect(_feedbackText(tester), ChatCopy.attachmentFailed);
       expect(find.byKey(const Key('chat-input')), findsOneWidget);
       expect(_tappable(tester, _camera), isTrue);
     });
@@ -528,10 +595,91 @@ void main() {
       await _takePhoto(tester);
       await _takePhoto(tester);
 
-      expect(_hintText(tester), ChatCopy.attachmentIoFailed);
+      expect(_feedbackText(tester), ChatCopy.attachmentIoFailed);
       expect(find.byKey(_bar), findsOneWidget);
       expect(find.text('IMG_1.jpg'), findsOneWidget);
       expect(page.reported, <ChatAttachment?>[image]);
+    });
+
+    // 附件失败通过临时反馈可见，不受当前语音可用性影响。
+
+    testWidgets('输入框已有手打文字：拍照失败显示附件失败原因，不是语音置灰文案', (tester) async {
+      channel.photos.add(_tooLarge);
+      await pump(tester);
+      await tester.enterText(find.byKey(const Key('chat-input')), '帮我看看');
+      await tester.pumpAndSettle();
+      expect(_feedbackText(tester), isEmpty, reason: '手打稿不增加底部常驻提示');
+
+      await _takePhoto(tester);
+
+      expect(channel.photoCalls, 1);
+      expect(_feedbackText(tester), ChatCopy.attachmentTooLarge);
+      expect(find.text(ChatCopy.attachmentTooLarge), findsOneWidget);
+      expect(
+        find.text(ChatCopy.voiceBlockedHandTyped),
+        findsNothing,
+        reason: '语音置灰说明给附件失败原因让位',
+      );
+      expect(find.byKey(_bar), findsNothing);
+      expect(_tappable(tester, _camera), isTrue, reason: '失败后恢复可点');
+    });
+
+    testWidgets('未配置 key：选文件失败显示附件失败原因，不是语音置灰文案', (tester) async {
+      channel.files.add(_tooLarge);
+      final composer = page.composer(
+        voiceAvailability: AgentAvailability.noKey,
+      );
+      await tester.pumpWidget(_host(composer, channel));
+      await tester.pumpAndSettle();
+      expect(_feedbackText(tester), isEmpty, reason: '未尝试录音时不显示反馈');
+
+      await _pickFile(tester);
+
+      expect(channel.fileCalls, 1);
+      expect(_feedbackText(tester), ChatCopy.attachmentTooLarge);
+      expect(find.text(ChatCopy.attachmentTooLarge), findsOneWidget);
+      expect(
+        find.text(ChatCopy.voiceBlockedNoKey),
+        findsNothing,
+        reason: '语音置灰说明给附件失败原因让位',
+      );
+      expect(find.byKey(_bar), findsNothing);
+    });
+
+    testWidgets('离线：拍照在途与失败原因都照常显示，不是语音置灰文案', (tester) async {
+      channel
+        ..gate = Completer<void>()
+        ..photos.add(_tooLarge);
+      final composer = page.composer(
+        voiceAvailability: AgentAvailability.offline,
+      );
+      await tester.pumpWidget(_host(composer, channel));
+      await tester.pumpAndSettle();
+      expect(_feedbackText(tester), isEmpty, reason: '离线不增加底部常驻提示');
+
+      await tester.tap(find.byKey(_camera));
+      await tester.pump();
+
+      // 在途：按钮置灰，原因照常说明（置灰不只靠颜色）。
+      expect(_tappable(tester, _camera), isFalse);
+      expect(_feedbackText(tester), isEmpty);
+      expect(
+        find.text(ChatCopy.voiceBlockedOffline),
+        findsNothing,
+        reason: '在途说明不被语音置灰文案顶替',
+      );
+
+      channel.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(channel.photoCalls, 1);
+      expect(_feedbackText(tester), ChatCopy.attachmentTooLarge);
+      expect(
+        find.text(ChatCopy.voiceBlockedOffline),
+        findsNothing,
+        reason: '语音置灰说明给附件失败原因让位',
+      );
+      expect(_tappable(tester, _camera), isTrue, reason: '失败后恢复可点');
     });
   });
 
@@ -584,6 +732,27 @@ void main() {
       expect(find.byKey(_bar), findsNothing);
       expect(page.pending, isNull);
       expect(page.reported, <ChatAttachment?>[image, null]);
+    });
+
+    testWidgets('语音稿命中「打开设置」但带着附件：照常发送且无成功提示残留', (tester) async {
+      // 页面在带附件时不识别导航指令（按普通消息发送）→ 这稿确实发了消息，
+      // 输入区不能因为文本像导航命令就不提示「已整理并发送」。
+      channel.files.add(const AttachmentPickResult.attached(_text));
+      await tester.pumpWidget(
+        _host(page.composer(asr: FakeAsrClient(text: '打开设置')), channel),
+      );
+      await tester.pumpAndSettle();
+      await _pickFile(tester);
+      expect(find.byKey(_bar), findsOneWidget);
+
+      await _releaseVoice(tester);
+
+      expect(page.sent, <String>['${DraftOrigin.voice}:打开设置']);
+      expect(page.sentWith, <ChatAttachment?>[
+        _text,
+      ], reason: '带附件 → 页面不识别导航指令，按普通消息发送');
+      expect(find.byKey(_bar), findsNothing);
+      expect(_feedbackText(tester), isEmpty);
     });
   });
 

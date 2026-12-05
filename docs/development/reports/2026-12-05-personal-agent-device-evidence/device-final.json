@@ -1,0 +1,18 @@
+{
+  "package": [
+    "versionCode=13 minSdk=26 targetSdk=36",
+    "versionName=0.2.0",
+    "lastUpdateTime=2026-12-05 20:03:55",
+    "firstInstallTime=2026-11-29 00:24:11",
+    "firstInstallTime=1970-01-01 08:00:00"
+  ],
+  "isolatedInstalled": false,
+  "screenOffTimeout": "2147483647",
+  "checkedAt": "2026-12-05T21:51:33.045604+08:00",
+  "testMemory": "forgotten; empty page after restart",
+  "testLedger": "deleted through detail confirmation; all-month/all-category list has only 3 older records",
+  "history": "5 synthetic model turns retained; existing history not cleared",
+  "theme": "system restored again; production-theme-restored-final.png",
+  "clipboard": "cleared again after final navigation; never held credentials",
+  "finalUi": "production-final-chat-stable.png; empty input and keyboard closed"
+}

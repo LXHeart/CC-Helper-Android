@@ -65,5 +65,22 @@ void main() {
     );
     expect(capsule.focused, isFalse);
     expect(find.byKey(const Key('chat-capsule')), findsOneWidget);
+    // 装饰断言落在真实渲染的 Container 上（不是替身）：改圆角 / 底色 / 描边令牌，
+    // 这里必须失败。
+    const tokens = AppTokens.light;
+    final decoration =
+        tester
+                .widget<Container>(find.byKey(const Key('chat-capsule')))
+                .decoration!
+            as BoxDecoration;
+    expect(
+      decoration.borderRadius,
+      BorderRadius.all(tokens.radius('r-pill')),
+      reason: '左右完全半圆 = 胶囊语义圆角 r-pill',
+    );
+    expect(decoration.color, tokens.color('bg'), reason: '浅底取主题令牌 bg');
+    final border = decoration.border! as Border;
+    expect(border.top.color, tokens.color('line-input'), reason: '未聚焦细描边');
+    expect(border.top.width, 1);
   });
 }
