@@ -39,13 +39,16 @@ class SettingsGroup extends StatelessWidget {
   /// 构造设置分组。
   const SettingsGroup({
     super.key,
-    required this.title,
+    this.title,
     required this.children,
     this.note,
   });
 
   /// 组标题（bodySmall 14/600 `text-sub`；卡内首行，原型 `.sec-title` 样式）。
-  final String title;
+  ///
+  /// 可空：无标题白卡（原型 `.grp` 不带标题）——「桌面小组件」入口等
+  /// **单行独立卡**用 `title: null` 直出（方向 C 波次）。
+  final String? title;
 
   /// 组内行（行间分隔线并入下方行热区；首行无分隔线）。
   final List<Widget> children;
@@ -73,27 +76,29 @@ class SettingsGroup extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            // 组标题弱化为卡内首行（原型 `.sec-title`：上 18 / 左右 16 / 下 8）。
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sp4,
-                AppSpacing.sp5,
-                AppSpacing.sp4,
-                AppSpacing.sp2,
-              ),
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  fontWeight: FontWeight.w600,
-                  height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('text-sub'),
-                  fontFamilyFallback: AppFontScale.sansStack,
+            // 组标题弱化为卡内首行（原型 `.sec-title`：上 18 / 左右 16 / 下 8）；
+            // 无标题卡（`title: null`）不占首行。
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sp4,
+                  AppSpacing.sp5,
+                  AppSpacing.sp4,
+                  AppSpacing.sp2,
+                ),
+                child: Text(
+                  title!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    fontWeight: FontWeight.w600,
+                    height: AppFontScale.bodySmall.lineHeight,
+                    color: tokens.color('text-sub'),
+                    fontFamilyFallback: AppFontScale.sansStack,
+                  ),
                 ),
               ),
-            ),
             ...rows,
             if (note != null)
               Padding(

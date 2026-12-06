@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面快捷方式文案（方向 C · proposal-c §5.3：长按图标出「对话」）。 -->
+<resources>
+    <string name="shortcut_chat_label">对话</string>
+</resources>

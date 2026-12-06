@@ -51,7 +51,15 @@ class WidgetProjectionReader {
   ///   返回的 JSON 总是可提交的（引擎 / headless 不需要再判空）。
   /// ⚠️ 亮度取 `PlatformDispatcher.instance`（不依赖 WidgetsBinding——
   ///   headless isolate 与纯 Dart 单测都没有引擎绑定）。
-  Future<String> readJson({required DateTime now, int revision = 0}) async {
+  Future<String> readJson({required DateTime now, int revision = 0}) async =>
+      (await readObject(now: now, revision: revision)).encode();
+
+  /// 读取 + 计算（不编码；方向 C 可操作版：actions 层要在编码前对
+  ///   失败行置写 `writeError`，用同一读取器拿投影对象再加工）。
+  Future<WidgetProjection> readObject({
+    required DateTime now,
+    int revision = 0,
+  }) async {
     final snapshot = await _readSnapshot(now);
     final mode = effectiveThemeMode(
       themeModeOf(),
@@ -70,9 +78,15 @@ class WidgetProjectionReader {
         line: tokens.raw('line'),
         danger: tokens.raw('danger'),
         ok: tokens.raw('ok'),
+        // 方向 C 可操作版五色（勾选圈 / 打卡钮 / 撤销链接 / 置灰 / 已打卡灰底）。
+        blue: tokens.raw('blue'),
+        blueD: tokens.raw('blue-d'),
+        faint: tokens.raw('faint'),
+        block2: tokens.raw('block2'),
+        text2: tokens.raw('text-2'),
       ),
       revision: revision,
-    ).encode();
+    );
   }
 
   /// **六域同源读取**（各域独立捕获读失败，不互相牵连——模块级隔离
@@ -131,11 +145,14 @@ class WidgetProjectionReader {
     var todoOpen = <TodoRecord>[];
     var todoOverdue = <TodoRecord>[];
     var todoToday = <TodoRecord>[];
+    var todoDone = <TodoRecord>[];
     try {
       final todo = services.todo;
       todoOpen = await todo.list(scope: 'open');
       todoOverdue = await todo.list(scope: 'overdue');
       todoToday = await todo.list(scope: 'today');
+      // 已完成（撤销窗口行来源；方向 C 可操作版）。
+      todoDone = await todo.list(scope: 'done');
       todoState = todoOpen.isEmpty ? 'empty' : 'ok';
     } on ToolReadException {
       todoState = 'ioError';
@@ -168,6 +185,7 @@ class WidgetProjectionReader {
       todoOpen: todoOpen,
       todoOverdue: todoOverdue,
       todoToday: todoToday,
+      todoDone: todoDone,
       items: items,
       itemsReadFailed: itemsFailed,
       notesState: notesState,

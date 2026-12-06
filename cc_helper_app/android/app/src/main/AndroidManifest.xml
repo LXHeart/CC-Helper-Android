@@ -68,6 +68,12 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- 方向 C §5.3 · 桌面静态快捷方式「对话」（长按图标弹出；
+                 对话 = 应用默认落点，MainActivity 不加分发分支；
+                 AD-042⑧ 清单冻结件已按用户 2026-12-06 指示解冻）。 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -134,8 +140,11 @@
             </intent-filter>
         </receiver>
 
-        <!-- ===== 批 9 S6 · 六类只读桌面小组件（工程设计 §5.1/§5.3） =====
-             六 provider 均只读固定摘要 + 点击深链（WDG-AC-08 无桌面写控件）；
+        <!-- ===== 批 9 S6 · 六类桌面小组件（工程设计 §5.1/§5.3；
+             方向 C 可操作版修订 · proposal-c 2026-12-06 §5.2） =====
+             点击深链不变（WDG-AC-02~07）；原 AD-021/WDG-AC-08「六类只读」口径
+             随用户 2026-12-06 采纳修订：待办勾选 / 习惯打卡两类带写入口，
+             经 WidgetActionReceiver → headless → Dart 命令层（唯一校验）落库；
              updatePeriodMillis=1800000 = 单一 30 分钟系统周期（选择记录见
              WidgetProjectionNative 头注）；权限零新增。 -->
 
@@ -149,6 +158,14 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- 方向 C §5.2 · 小组件写动作 receiver（勾完成 / 打卡 / 撤销 / 重试）：
+             exported=false 仅本 app PendingIntent 可达；动作码闭集校验在
+             receiver 内，业务校验（15 秒撤销窗口 / 习惯只许当天）全在 Dart
+             命令层（候选 B 前台 Activity 中转已裁决不采纳）。 -->
+        <receiver
+            android:name="com.cchelper.app.widget.WidgetActionReceiver"
+            android:exported="false" />
 
         <receiver
             android:name="com.cchelper.app.widget.TodoWidgetProvider"

@@ -21,6 +21,12 @@
 //     只有一个投影文件写入者（§5.3 单文件原子提交）；
 //   · headless ~10 秒边界（Q4 同款）：超时由原生侧收尾，本轮放弃——
 //     周期重画按陈旧标注如实显示，下次任意前台触发再补真算。
+//
+// 【方向 C 可操作版（2026-12-06 §5.2）】`run` 载荷扩展为
+//   `{action: String?, id: String?}`（逐字契约见
+//   widget_projection_actions.dart）：action 缺省 = 纯重算（日期 / 时区 /
+//   开机事件）；带 action = 小组件写动作（命令层执行后重算 + 失败行
+//   writeError 置写）。
 // ============================================================================
 
 import 'dart:async';
@@ -30,6 +36,8 @@ import 'package:flutter/services.dart'
 import 'package:flutter/widgets.dart';
 
 import '../bootstrap.dart';
+import 'widget_projection_actions.dart'
+    show runWidgetActionAndRecompute, kWidgetActions;
 import 'widget_projection_reader.dart';
 
 /// 后台投影通道（与原生 `WidgetProjectionNative.CHANNEL_BG` 一致）。
@@ -52,7 +60,17 @@ Future<void> widgetProjectionHeadlessEntry() async {
         'widget-projection bg: unknown method ${call.method}',
       );
     }
-    return runWidgetProjectionHeadless();
+    // 载荷 {action: String?, id: String?}（缺 / 形状不符 → 纯重算，不炸）。
+    final args = call.arguments;
+    final map = args is Map ? args : null;
+    final action = map?['action'];
+    final id = map?['id'];
+    return runWidgetProjectionHeadless(
+      action: action is String && kWidgetActions.contains(action)
+          ? action
+          : null,
+      id: id is String ? id : null,
+    );
   });
   // 告知原生：处理器已就位，可以送载荷了（不 await——native 侧等这条调用回）。
   unawaited(
@@ -62,22 +80,44 @@ Future<void> widgetProjectionHeadlessEntry() async {
   );
 }
 
-/// headless 重算体（自举存储 → 同源读取 → 经 bg 通道交原生原子写）。
+/// headless 重算 / 写动作体（自举存储 → 命令层 + 同源读取 → 经 bg 通道
+///   交原生原子写）。
 ///
-/// 返回报告 Map（`ok` / `reason`）——原生侧只用于日志；投影以原生文件为准。
-Future<Map<String, Object?>> runWidgetProjectionHeadless() async {
+/// 返回报告 Map（`ok` / `reason` / `action` / `id`）——原生侧只用于日志；
+/// 投影以原生文件为准。
+Future<Map<String, Object?>> runWidgetProjectionHeadless({
+  String? action,
+  String? id,
+}) async {
   try {
     final boot = await bootstrapStorage();
     final reader = WidgetProjectionReader(session: boot.session);
-    final json = await reader.readJson(now: DateTime.now());
+    final report = await runWidgetActionAndRecompute(
+      reader: reader,
+      services: reader.services,
+      action: action,
+      id: id,
+      now: DateTime.now(),
+    );
     final accepted = await kWidgetProjectionBackgroundChannel
-        .invokeMethod<bool>('commit', <String, Object?>{'json': json});
+        .invokeMethod<bool>('commit', <String, Object?>{
+          'json': report.projectionJson,
+        });
     return <String, Object?>{
-      'ok': accepted == true,
-      'reason': accepted == true ? 'committed' : 'nativeRejected',
+      'ok': accepted == true && report.ok,
+      'reason': accepted == true
+          ? report.reason
+          : (report.ok ? 'nativeRejected' : report.reason),
+      'action': action,
+      'id': id,
     };
   } on Object catch (error) {
     // 后台任何异常 → 如实回 false（不假报已刷新；原生保留上次投影文件）。
-    return <String, Object?>{'ok': false, 'reason': 'headless_failed: $error'};
+    return <String, Object?>{
+      'ok': false,
+      'reason': 'headless_failed: $error',
+      'action': action,
+      'id': id,
+    };
   }
 }

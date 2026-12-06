@@ -33,6 +33,11 @@
 //
 // 【computedAt 真实性】computedAt = 调用方注入的 now（引擎传真实计算时刻，
 //   绝不伪造；测试注入固定值可断言真实性）。
+//
+// 【方向 C 可操作版增补（2026-12-06 §5.2）】待办行新增撤销窗口行
+//   （completedAt/undoExpiresAt，`todoUndoMs` 15 秒同一边界）；习惯 /
+//   待办行新增 writeError（小组件写失败如实标记，由 actions 层在
+//   命令层失败后置写）；物品域新增 todayCount（标题计数同源派生）。
 // ============================================================================
 
 import '../agent/domain_models.dart'
@@ -40,6 +45,7 @@ import '../agent/domain_models.dart'
 import '../agent/expiry_rules.dart' show effectiveExpiryDate, remainingDaysOf;
 import '../agent/date_utils.dart' show todayIso;
 import '../core_logic/habit/habit.dart' show habitHasCheckedOn, habitStreak;
+import '../core_logic/todo/todo.dart' show todoUndoMs;
 import '../core_logic/weight/weight.dart' show weightFromGrams;
 import '../storage/envelope.dart' show CheckIn, Habit, Note;
 import 'widget_projection.dart';
@@ -66,6 +72,7 @@ class WidgetSourceSnapshot {
     required this.weights,
     required this.weightUnit,
     required this.monthKey,
+    this.todoDone = const <TodoRecord>[],
     this.itemsReadFailed = false,
     this.ledgerReadFailed = false,
     this.weightReadFailed = false,
@@ -84,6 +91,12 @@ class WidgetSourceSnapshot {
 
   /// 今日到期（仓储 `list(scope: 'today')`；F-02 口径）。
   final List<TodoRecord> todoToday;
+
+  /// 已完成全部（仓储 `list(scope: 'done')`；撤销窗口行的来源——
+  ///   方向 C 可操作版：小组件上勾选完成后 15 秒内（AD-034 `todoUndoMs`）
+  ///   该行带 completedAt/undoExpiresAt 留在投影里供撤销，超窗后由
+  ///   原生按 `undoExpiresAt` 置灰，下一次重算不再收进行）。
+  final List<TodoRecord> todoDone;
 
   // ---- 物品 ----
 
@@ -161,7 +174,7 @@ WidgetProjection computeWidgetProjection({
     monthKey: source.monthKey,
     zone: zone,
     theme: theme,
-    todo: _computeTodo(source, dateKey),
+    todo: _computeTodo(source, dateKey, now.millisecondsSinceEpoch),
     items: _computeItems(source, dateKey),
     notes: _computeNotes(source),
     habits: _computeHabits(source, dateKey),
@@ -175,7 +188,13 @@ WidgetProjection computeWidgetProjection({
 // ============================================================================
 
 /// 待办域（逾期 N + 今日到期 N + 少量标题；计数沿仓储 scope **同源**）。
-TodoProjection _computeTodo(WidgetSourceSnapshot source, String dateKey) {
+///
+/// [nowMs] = 计算时刻毫秒（`now` 同源；撤销窗口行按它判定收不收）。
+TodoProjection _computeTodo(
+  WidgetSourceSnapshot source,
+  String dateKey,
+  int nowMs,
+) {
   // 读失败：TodoStore.isReadError 同口径（五态收敛，不伪装空库）。
   final failed = !(source.todoState == 'ok' || source.todoState == 'empty');
   if (failed) {
@@ -187,10 +206,12 @@ TodoProjection _computeTodo(WidgetSourceSnapshot source, String dateKey) {
       rows: <TodoRowProjection>[],
     );
   }
+  final undoRows = _undoWindowRows(source.todoDone, dateKey, nowMs);
   final empty =
       source.todoOpen.isEmpty &&
       source.todoOverdue.isEmpty &&
-      source.todoToday.isEmpty;
+      source.todoToday.isEmpty &&
+      undoRows.isEmpty;
   if (empty) {
     return const TodoProjection(
       status: WidgetDomainStatus.empty,
@@ -202,6 +223,7 @@ TodoProjection _computeTodo(WidgetSourceSnapshot source, String dateKey) {
   }
   // ⚠️ 计数取**仓储 scope 列表长度**（与今日简报 `_todoItem` 完全同一调用），
   //    不在本函数里按日期重判（不造第二套「逾期」分组算法，§6.5）。
+  //    ⚠️ openTotal 不含撤销窗口内的已完成行（尾注分母 = 未完成总数）。
   return TodoProjection(
     status: WidgetDomainStatus.ok,
     overdue: source.todoOverdue.length,
@@ -209,13 +231,56 @@ TodoProjection _computeTodo(WidgetSourceSnapshot source, String dateKey) {
     openTotal: source.todoOpen.length,
     rows: _sortedTodoRows(
       source.todoOpen,
+      undoRows,
       dateKey,
     ).take(kWidgetProjectionMaxRows).toList(),
   );
 }
 
-/// 待办标题行排序（design-spec §6.5 候选：逾期在前、到期日升序、稳定 id 打平）。
-List<TodoRowProjection> _sortedTodoRows(List<TodoRecord> open, String dateKey) {
+/// 撤销窗口内的已完成行（widget-states 状态 A/B：完成行带勾选 + 撤销入口）。
+///
+/// ⚠️ 只收「能证明窗口」的行：`completedAt` 缺 / ≤0 / 在未来（时钟回拨 / 伪造）
+///   不收；`now − completedAt ≥ todoUndoMs` 不收（恰 15 秒整 = 已超窗，与命令层
+///   `todoUndoMs` 窗口同一边界）。`undoExpiresAt` = completedAt + 窗口——
+///   原生按它与当前时刻比较置灰（周期重画只重读文件也能正确置灰）。
+List<TodoRowProjection> _undoWindowRows(
+  List<TodoRecord> done,
+  String dateKey,
+  int nowMs,
+) {
+  final rows = <TodoRowProjection>[];
+  for (final task in done) {
+    final completedAt = task.completedAt;
+    if (completedAt == null || completedAt <= 0 || completedAt > nowMs)
+      continue;
+    if (nowMs - completedAt >= todoUndoMs) continue;
+    rows.add(
+      TodoRowProjection(
+        id: task.id,
+        title: deriveProjectionTitle(task.title, ''),
+        overdue: task.dueDate != null && task.dueDate!.compareTo(dateKey) < 0,
+        dueDate: task.dueDate,
+        completedAt: completedAt,
+        undoExpiresAt: completedAt + todoUndoMs,
+      ),
+    );
+  }
+  // 刚完成在上（completedAt 倒序），id 打平（候选口径）。
+  rows.sort((TodoRowProjection a, TodoRowProjection b) {
+    final byTime = (b.completedAt ?? 0).compareTo(a.completedAt ?? 0);
+    if (byTime != 0) return byTime;
+    return a.id.compareTo(b.id);
+  });
+  return rows;
+}
+
+/// 待办标题行排序（撤销窗口行在前，其余沿 design-spec §6.5 候选：
+/// 逾期在前、到期日升序、稳定 id 打平）。
+List<TodoRowProjection> _sortedTodoRows(
+  List<TodoRecord> open,
+  List<TodoRowProjection> undoRows,
+  String dateKey,
+) {
   final rows = <TodoRowProjection>[
     for (final task in open)
       TodoRowProjection(
@@ -233,7 +298,7 @@ List<TodoRowProjection> _sortedTodoRows(List<TodoRecord> open, String dateKey) {
     if (byDue != 0) return byDue;
     return a.id.compareTo(b.id);
   });
-  return rows;
+  return <TodoRowProjection>[...undoRows, ...rows];
 }
 
 /// 物品域（最近到期的管理中物品；已过期在前、到期日升序；**不伪造到期日**）。
@@ -274,9 +339,15 @@ ItemsProjection _computeItems(WidgetSourceSnapshot source, String dateKey) {
       rows: <ItemRowProjection>[],
     );
   }
+  // 标题计数（今天到期 N）：全量行内剩余 0 天的条数（非截断行），
+  // 同源 = 仓储 `remainingDaysOf` 同一规则层（原生不自算，方向 C 重画 §5.2）。
+  final todayCount = rows
+      .where((ItemRowProjection row) => row.days == 0)
+      .length;
   return ItemsProjection(
     status: WidgetDomainStatus.ok,
     total: rows.length,
+    todayCount: todayCount,
     rows: rows.take(kWidgetProjectionMaxRows).toList(),
   );
 }

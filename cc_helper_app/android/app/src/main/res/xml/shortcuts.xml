@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面静态快捷方式（方向 C · proposal-c §5.3 launcher-icon-longpress 镜头）：
+     长按应用图标弹「对话」项，点按直接进入对话页。
+     ⚠️「对话」是应用默认落点 → intent 与启动器点图标同形（MAIN/LAUNCHER），
+        MainActivity 不加分发分支（proposal-c §5.3 实现口径）。
+     ⚠️ 菜单卡片样式由启动器决定，本应用只提供这一项（AD-042 清单已按需解冻）。 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="chat"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_chat"
+        android:shortcutShortLabel="@string/shortcut_chat_label"
+        android:shortcutLongLabel="@string/shortcut_chat_label">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.cchelper.app"
+            android:targetClass="com.cchelper.app.MainActivity">
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </shortcut>
+</shortcuts>

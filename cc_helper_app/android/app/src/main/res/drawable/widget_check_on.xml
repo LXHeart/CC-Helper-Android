@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 待办已完成勾选（方向 C §5.2：蓝实底 + 白勾；blue #2563EB 浅深两主题同值
+     （真源 §2），故可静态资源不染色；白字/白勾 = 深底纯白豁免（design-spec §1.1 / V22）。
+     勾路径取自 preview-c index.html 图标表 check（14px 框，居中于 24 圆内）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,0 a12,12 0 1 0 0,24 a12,12 0 1 0 0,-24 z"
+        android:fillColor="#FF2563EB" />
+    <path
+        android:pathData="M5,12.5 l4.5,4.5 9.5,-9.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>

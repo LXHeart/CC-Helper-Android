@@ -1,13 +1,16 @@
 // ============================================================================
-// settings/settings_page.dart —— 设置页（**八分组**）
+// settings/settings_page.dart —— 设置页（**九分组**）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/aux-ui.md §2（八分组：智能助手 / 通知 / 瘦了么 /
 //         保质期 / 显示 / 语言 / 数据 / 隐私与关于）
 //       + docs/design/design-spec.md §3（信息架构顺序、布局模式、各分组内容）
+//       + docs/design/redesign-2026-12-06/proposal-c.md §5.3（方向 C 波次：
+//         「临期阈值」后新增第九分组「桌面小组件」入口 → 画廊页）
 //       + docs/android/architecture/development-plan.md §4 批 3
 //
-// 【分组顺序（design-spec §3.1 定稿）】
-//   智能助手 → 通知 → 瘦了么 → 保质期 → 显示 → 语言 → 数据 → 隐私与关于
+// 【分组顺序（design-spec §3.1 定稿 + 方向 C §5.3 增补）】
+//   智能助手 → 通知 → 瘦了么 → 保质期 → 桌面小组件 → 显示 → 语言 → 数据 →
+//   隐私与关于
 //
 // 【纪律】
 //   · **本页不产生任何业务记录**（aux-ui §2）；
@@ -50,6 +53,7 @@ import 'notification_permission.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
 import 'settings_widgets.dart';
+import 'widget_gallery_page.dart';
 
 /// 组内的一行（**带行 id** → 就地反馈的锚点；D-B3-05）。
 ///
@@ -66,7 +70,7 @@ class _Row {
   final Widget widget;
 }
 
-/// 设置页（**八分组**）。
+/// 设置页（**九分组**；方向 C §5.3 增补「桌面小组件」入口）。
 class SettingsPage extends ConsumerStatefulWidget {
   /// 构造设置页。
   const SettingsPage({super.key});
@@ -169,6 +173,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _notifyGroup(tokens, state),
         _weightGroup(tokens, state),
         _expiryGroup(tokens, state),
+        _widgetGroup(),
         _displayGroup(tokens, state),
         _languageGroup(tokens, state),
         _dataGroup(tokens, state),
@@ -744,6 +749,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       () => ref.read(settingsProvider.notifier).setThreshold(picked),
       anchor: 'expiry.threshold',
       successNote: '临期阈值已改为 $picked 天。',
+    );
+  }
+
+  // ── 桌面小组件 ────────────────────────────────────────────────────────
+
+  /// 桌面小组件组（**第九分组入口**；方向 C · 提案 §5.3）。
+  ///
+  /// ⚠️ 原型 `.grp` 无组标题（shots-settings.js:27 单行独立卡）→ 本组
+  ///   `title: null` 直出无标题白卡；「6 个」= 注册在案的六类小组件
+  ///   （[kWidgetGalleryItems]），与隐私口径行「桌面小组件与通知可见性」
+  ///   （[_aboutGroup]）**并存不互替**——那行讲锁屏可见性，本行进画廊。
+  Widget _widgetGroup() {
+    return SettingsGroup(
+      children: <Widget>[
+        SettingsRow(
+          title: '桌面小组件',
+          icon: 'widgets',
+          valueText: '${kWidgetGalleryItems.length} 个',
+          onTap: _busy
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const WidgetGalleryPage(),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 

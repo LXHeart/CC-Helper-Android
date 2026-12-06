@@ -1,22 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 物品小组件（最近到期：名称+剩余天数；已过期在前；WDG-AC-03 候选/WDG-AC-08）。
-     骨架与 widget_todo 同构（标题/分隔线/行容器/尾注/页脚），无计数摘要行。 -->
+<!-- 物品小组件（方向 C 重画 · proposal-c §5.2：白卡、标题行线性图标、
+     「今天到期 N」计数右上、行式列表 + 细分隔线；只读 + 整卡深链，无写控件）。
+     色值由 provider 按投影 theme 动态设置（应用令牌真源随投影下发）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
 
-    <TextView
-        android:id="@+id/widget_title"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:text="@string/widget_title_items" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/widget_title_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/widget_ic_items"
+            android:importantForAccessibility="no"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:text="@string/widget_title_items" />
+
+        <TextView
+            android:id="@+id/widget_summary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- ⚠️ RemoteViews 白名单不含 android.view.View → 分隔线用 1px TextView -->
     <TextView
@@ -24,11 +52,12 @@
         android:layout_width="match_parent"
         android:layout_height="1px"
         android:layout_marginTop="6dp"
-        android:layout_marginBottom="4dp"
+        android:layout_marginBottom="2dp"
         android:clickable="false"
         android:focusable="false"
         android:text="" />
 
+    <!-- 行容器（RemoteViews addView；行=widget_row_two_line） -->
     <LinearLayout
         android:id="@+id/widget_row_container"
         android:layout_width="match_parent"
@@ -36,6 +65,7 @@
         android:layout_weight="1"
         android:orientation="vertical" />
 
+    <!-- 空态 / 读失败 / 「另有 N 条」尾注 -->
     <TextView
         android:id="@+id/widget_body"
         android:layout_width="match_parent"
@@ -44,12 +74,13 @@
         android:ellipsize="end"
         android:textSize="12sp" />
 
+    <!-- 更新于 computedAt（真实计算时刻）+ 陈旧标注 -->
     <TextView
         android:id="@+id/widget_footer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:maxLines="2"
         android:ellipsize="end"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:layout_marginTop="4dp" />
 </LinearLayout>

@@ -126,16 +126,52 @@ object WidgetProjectionNative {
     }
 
     // ------------------------------------------------------------------
-    // 后台通道（headless 重算 isolate）
+    // 后台通道（headless 重算 isolate + 可选写动作载荷）
     // ------------------------------------------------------------------
 
-    /** 在 headless 引擎上挂 `cc_helper/widget_bg` 处理器（startHeadless 专用）。 */
-    private fun attachBackgroundChannel(context: Context, messenger: BinaryMessenger) {
+    /**
+     * 在 headless 引擎上挂 `cc_helper/widget_bg` 处理器（startHeadless 专用）。
+     *
+     * ⚠️ 方向 C 可操作版（proposal-c §5.2）：Dart 侧登记 `run` 处理器并回
+     *   ready 后，原生**把载荷送进来**（`run` {action, id}）——与
+     *   TodoAlarmNative 同款「先登记后送载荷」纪律；action=null = 纯重算，
+     *   带 action = 小组件写动作。`run` 回包（成功 / 失败 / 未实现）都触发
+     *   finishOnce（正常路径不必吃满 9 秒超时）。
+     */
+    private fun attachBackgroundChannel(
+        context: Context,
+        messenger: BinaryMessenger,
+        action: String?,
+        id: String?,
+        onRunReplied: () -> Unit,
+    ) {
         val appContext = context.applicationContext
-        MethodChannel(messenger, CHANNEL_BG).setMethodCallHandler { call, result ->
+        val bgChannel = MethodChannel(messenger, CHANNEL_BG)
+        bgChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "ready" -> {
                     result.success(true)
+                    // 处理器已就位（Dart 先登记后发 ready，无竞态）→ 送载荷。
+                    bgChannel.invokeMethod(
+                        "run",
+                        mapOf("action" to action, "id" to id),
+                        object : MethodChannel.Result {
+                            override fun success(p0: Any?) {
+                                Log.i(TAG, "headless run finished ($action)")
+                                onRunReplied()
+                            }
+
+                            override fun error(p0: String, p1: String?, p2: Any?) {
+                                Log.w(TAG, "headless run error: $p0")
+                                onRunReplied()
+                            }
+
+                            override fun notImplemented() {
+                                Log.w(TAG, "headless run notImplemented")
+                                onRunReplied()
+                            }
+                        },
+                    )
                 }
                 "commit" -> {
                     val json = call.argument<String>("json")
@@ -159,15 +195,26 @@ object WidgetProjectionNative {
     // ------------------------------------------------------------------
 
     /**
-     * 启动 headless 引擎跑 Dart 重算入口（`widgetProjectionHeadlessEntry`）。
+     * 启动 headless 引擎跑 Dart 入口（`widgetProjectionHeadlessEntry`）。
+     *
+     * ⚠️ 方向 C 可操作版（proposal-c §5.2）：[action] / [id] = 小组件写动作
+     *   载荷（`todo.complete` / `todo.uncomplete` / `habit.checkin` /
+     *   `habit.undoCheckin` + 记录 id；逐字契约与 WidgetActionReceiver 一致），
+     *   null = 纯重算（receiver 事件面同链路复用）。
      *
      * @return false = 没能启动（未登记句柄 / 引擎起不来）→ 调用方立即 finish
-     *   （周期重画的陈旧标注兜底，下次前台触发再补真算）。
+     *   （周期重画的陈旧标注兜底，下次前台触发再补真算；写动作本轮放弃，
+     *   桌面按钮保持原状，如实不刷新）。
      */
-    fun startHeadless(context: Context, onDone: () -> Unit): Boolean {
+    fun startHeadless(
+        context: Context,
+        action: String? = null,
+        id: String? = null,
+        onDone: () -> Unit,
+    ): Boolean {
         val appContext = context.applicationContext
         val handle = callbackHandle(appContext)
-        Log.i(TAG, "startHeadless: handle=$handle")
+        Log.i(TAG, "startHeadless: handle=$handle action=$action")
         if (handle == 0L) {
             Log.w(TAG, "no callback handle; skip headless recompute")
             onDone()
@@ -183,14 +230,6 @@ object WidgetProjectionNative {
                 var engine: FlutterEngine? = null
                 try {
                     engine = FlutterEngine(appContext)
-                    attachBackgroundChannel(appContext, engine.dartExecutor.binaryMessenger)
-                    val info = FlutterCallbackInformation.lookupCallbackInformation(handle)
-                    if (info == null) {
-                        Log.w(TAG, "callback info not found for handle $handle")
-                        engine.destroy()
-                        onDone()
-                        return@ensureInitializationCompleteAsync
-                    }
                     val finished = AtomicBoolean(false)
                     val finishOnce = Runnable {
                         if (finished.compareAndSet(false, true)) {
@@ -201,6 +240,22 @@ object WidgetProjectionNative {
                             }
                             onDone()
                         }
+                    }
+                    attachBackgroundChannel(
+                        appContext,
+                        engine.dartExecutor.binaryMessenger,
+                        action,
+                        id,
+                        // run 回包 = Dart 已跑完（commit 在 run 内部 await 完）→
+                        //   提前收尾，正常路径不吃满 9 秒超时（TodoAlarmNative 同款）。
+                        onRunReplied = finishOnce::run,
+                    )
+                    val info = FlutterCallbackInformation.lookupCallbackInformation(handle)
+                    if (info == null) {
+                        Log.w(TAG, "callback info not found for handle $handle")
+                        engine.destroy()
+                        onDone()
+                        return@ensureInitializationCompleteAsync
                     }
                     // Q4 超时守卫：9 秒还没跑完 → 主动收尾（本轮放弃，如实不刷新）。
                     mainHandler.postDelayed(finishOnce, HEADLESS_TIMEOUT_MS)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 习惯打卡钮底（方向 C §5.2：32dp 高胶囊，radius 999 → 16dp 半圆角）。
+     白色基底 → provider setColorFilter 染 blue（打卡）/ block2（已打卡）主题值；
+     静态资源无主题能力，白 = 染色基色（SRC_ATOP 全覆盖）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <solid android:color="#FFFFFFFF" />
+</shape>

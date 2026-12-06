@@ -1,33 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- widget 行（两列：主文字 + 次信息；只读，无任何写控件——WDG-AC-08）。
-     文字颜色由 provider 按投影 theme 动态 setTextColor（行复用同一布局）。 -->
+<!-- widget 行（方向 C 重画 · proposal-c §5.2：行标题 15/500 + 次信息 12 +
+     行间细分隔线 1px；只读，无写控件——物品 / 笔记行复用）。
+     文字颜色由 provider 按投影 theme 动态 setTextColor（行复用同一布局）；
+     首行分隔线由 provider 置 GONE。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_row_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="44dp"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:orientation="vertical">
 
+    <!-- ⚠️ RemoteViews 白名单不含 android.view.View → 分隔线用 1px TextView -->
     <TextView
-        android:id="@+id/widget_row_title"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:maxLines="2"
-        android:ellipsize="end"
-        android:textSize="14sp" />
+        android:id="@+id/widget_row_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1px"
+        android:clickable="false"
+        android:focusable="false"
+        android:text="" />
 
-    <TextView
-        android:id="@+id/widget_row_sub"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textSize="12sp" />
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/widget_row_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium" />
+
+        <TextView
+            android:id="@+id/widget_row_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="12sp" />
+    </LinearLayout>
 </LinearLayout>

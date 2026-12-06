@@ -55,6 +55,10 @@ class WidgetDomainStatus {
 /// 投影**主题令牌**（Dart 侧按应用三档解析出的色值子集；§6.4「主题候选：
 /// 继承应用三档解析结果」——三档共用同一令牌真源 `app_tokens.dart`，
 /// 投影只带六个 widget 用得到的令牌，原生不自带第二套色值）。
+///
+/// ⚠️ 方向 C 可操作版（2026-12-06 §5.2）新增五键：`blue` / `blueD` / `faint` /
+///   `block2` / `text2`——勾选圈描边、「打卡」实底、「已打卡」灰底、撤销链接、
+///   置灰态的取值；缺键（旧投影文件）由原生按 C 浅色兜底，向后兼容。
 class WidgetProjectionTheme {
   /// 构造主题令牌。
   const WidgetProjectionTheme({
@@ -65,6 +69,11 @@ class WidgetProjectionTheme {
     required this.line,
     required this.danger,
     required this.ok,
+    this.blue = '',
+    this.blueD = '',
+    this.faint = '',
+    this.block2 = '',
+    this.text2 = '',
   });
 
   /// 是否深色（显式浅 / 深沿用户选择；跟随系统 = 提交时解析系统深浅）。
@@ -88,7 +97,22 @@ class WidgetProjectionTheme {
   /// `--ok`（完成 / 正常态文字）。
   final String ok;
 
-  /// 序列化（**白名单**：只有这七个键）。
+  /// `--blue`（主色实底：勾选完成 / 打卡钮；浅深同值）。
+  final String blue;
+
+  /// `--blue-d`（动作链接文字：撤销）。
+  final String blueD;
+
+  /// `--faint`（占位 / 置灰：未完成勾选圈描边、超窗撤销）。
+  final String faint;
+
+  /// `--block2`（次级面：已打卡灰底钮）。
+  final String block2;
+
+  /// `--text-2`（强调正文：已打卡钮文字）。
+  final String text2;
+
+  /// 序列化（**白名单**：只有这十二个键）。
   Map<String, Object?> toMap() => <String, Object?>{
     'isDark': isDark,
     'surface': surface,
@@ -97,6 +121,11 @@ class WidgetProjectionTheme {
     'line': line,
     'danger': danger,
     'ok': ok,
+    'blue': blue,
+    'blueD': blueD,
+    'faint': faint,
+    'block2': block2,
+    'text2': text2,
   };
 
   /// 反序列化（缺键 → null，调用方决定兜底）。
@@ -110,6 +139,11 @@ class WidgetProjectionTheme {
       line: _str(raw['line']),
       danger: _str(raw['danger']),
       ok: _str(raw['ok']),
+      blue: _str(raw['blue']),
+      blueD: _str(raw['blueD']),
+      faint: _str(raw['faint']),
+      block2: _str(raw['block2']),
+      text2: _str(raw['text2']),
     );
   }
 }
@@ -151,6 +185,16 @@ class TodoProjection {
 }
 
 /// 待办标题行（**只有标题与日期派生**，无备注 / 提醒配置等）。
+///
+/// ⚠️ 方向 C 可操作版（§5.2）行级字段：`completedAt` / `undoExpiresAt` /
+///   `writeError`——
+///   · `completedAt` 非空 = 该行为「撤销窗口内的已完成行」（勾选完成 +
+///     撤销入口；窗口过了由原生按 `undoExpiresAt` 对当前时刻置灰，
+///     周期重画只重读文件也能正确置灰）；
+///   · `undoExpiresAt` = completedAt + `todoUndoMs`（15 秒硬窗口，AD-034）；
+///   · `writeError` 非空 = 小组件发起的写入失败，原生如实渲染「没打上，
+///     重试」并允许原按钮重试同一动作；成功后的重算天然不带此字段。
+///   缺键（旧投影）→ null，向后兼容。
 class TodoRowProjection {
   /// 构造待办标题行。
   const TodoRowProjection({
@@ -158,6 +202,9 @@ class TodoRowProjection {
     required this.title,
     required this.overdue,
     this.dueDate,
+    this.completedAt,
+    this.undoExpiresAt,
+    this.writeError,
   });
 
   /// 稳定 id（点击深链到该条详情用）。
@@ -172,12 +219,24 @@ class TodoRowProjection {
   /// 到期日（`YYYY-MM-DD`；可空）。
   final String? dueDate;
 
+  /// 完成时刻（毫秒；null = 未完成行）。
+  final int? completedAt;
+
+  /// 撤销窗口截止（毫秒；null = 无撤销入口）。
+  final int? undoExpiresAt;
+
+  /// 行级写失败标记（稳定原因码；null = 无失败）。
+  final String? writeError;
+
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
     'id': id,
     'title': title,
     'overdue': overdue,
     'dueDate': dueDate,
+    'completedAt': completedAt,
+    'undoExpiresAt': undoExpiresAt,
+    'writeError': writeError,
   };
 }
 
@@ -188,6 +247,7 @@ class ItemsProjection {
     required this.status,
     required this.total,
     required this.rows,
+    this.todayCount = 0,
   });
 
   /// 域状态。
@@ -199,10 +259,15 @@ class ItemsProjection {
   /// 行（≤ [kWidgetProjectionMaxRows]）。
   final List<ItemRowProjection> rows;
 
+  /// 今天到期数（剩余 0 天的行数，全量行内统计非截断行；标题计数右上角用，
+  /// 方向 C 重画 §5.2；同源 = 仓储剩余天数同一规则层，原生不自算）。
+  final int todayCount;
+
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
     'status': status,
     'total': total,
+    'todayCount': todayCount,
     'rows': <Object?>[for (final row in rows) row.toMap()],
   };
 }
@@ -321,7 +386,9 @@ class HabitsProjection {
   };
 }
 
-/// 习惯行（布尔 + 连续数；**不是桌面打卡按钮**，只读文字 / 图形）。
+/// 习惯行（今日状态 + 连续数；方向 C 可操作版：行即打卡入口——
+///   `writeError` 非空 = 小组件打卡 / 撤卡写入失败，原生如实渲染
+///   「没打上，重试」并允许重试同一动作；缺键（旧投影）→ null 兼容）。
 class HabitRowProjection {
   /// 构造习惯行。
   const HabitRowProjection({
@@ -329,6 +396,7 @@ class HabitRowProjection {
     required this.name,
     required this.doneToday,
     required this.streak,
+    this.writeError,
   });
 
   /// 稳定 id。
@@ -343,12 +411,16 @@ class HabitRowProjection {
   /// 当前连续天数（`habitStreak` 候选算法同源）。
   final int streak;
 
+  /// 行级写失败标记（稳定原因码；null = 无失败）。
+  final String? writeError;
+
   /// 序列化。
   Map<String, Object?> toMap() => <String, Object?>{
     'id': id,
     'name': name,
     'doneToday': doneToday,
     'streak': streak,
+    'writeError': writeError,
   };
 }
 
@@ -563,6 +635,7 @@ class WidgetProjection {
       items: ItemsProjection(
         status: _str(items['status']),
         total: _int(items['total']),
+        todayCount: _int(items['todayCount']),
         rows: _rows(items['rows'], _itemRowFromMap),
       ),
       notes: NotesProjection(
@@ -599,7 +672,7 @@ class WidgetProjection {
 // 行反序列化（tryDecode 用；与 toMap 一一对应）
 // ============================================================================
 
-/// TodoRowProjection 反序列化（形状不符 → null）。
+/// TodoRowProjection 反序列化（形状不符 → null；方向 C 行级字段缺键 → null 兼容）。
 TodoRowProjection? _todoRowFromMap(Object? raw) {
   if (raw is! Map) return null;
   final id = raw['id'];
@@ -610,6 +683,11 @@ TodoRowProjection? _todoRowFromMap(Object? raw) {
     title: title,
     overdue: raw['overdue'] == true,
     dueDate: raw['dueDate'] is String ? raw['dueDate'] as String : null,
+    completedAt: _nullableInt(raw['completedAt']),
+    undoExpiresAt: _nullableInt(raw['undoExpiresAt']),
+    writeError: raw['writeError'] is String
+        ? raw['writeError'] as String
+        : null,
   );
 }
 
@@ -641,7 +719,7 @@ NoteRowProjection? _noteRowFromMap(Object? raw) {
   );
 }
 
-/// HabitRowProjection 反序列化（形状不符 → null）。
+/// HabitRowProjection 反序列化（形状不符 → null；writeError 缺键 → null 兼容）。
 HabitRowProjection? _habitRowFromMap(Object? raw) {
   if (raw is! Map) return null;
   final id = raw['id'];
@@ -652,6 +730,9 @@ HabitRowProjection? _habitRowFromMap(Object? raw) {
     name: name,
     doneToday: raw['doneToday'] == true,
     streak: _int(raw['streak']),
+    writeError: raw['writeError'] is String
+        ? raw['writeError'] as String
+        : null,
   );
 }
 
@@ -690,3 +771,6 @@ List<R> _rows<R>(Object? raw, R? Function(Object?) parse) {
 
 String _str(Object? v) => v is String ? v : '';
 int _int(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
+
+/// 可空整数（缺键 / 形状不符 → null；行级时间字段向后兼容用）。
+int? _nullableInt(Object? v) => v is num && v.isFinite ? v.toInt() : null;

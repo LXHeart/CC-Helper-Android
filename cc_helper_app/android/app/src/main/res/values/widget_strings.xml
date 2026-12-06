@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件文案（批 9 S6；design-spec §6.4/§6.5 空态/读失败/尾注/陈旧口径）。
-     ⚠️ 全部如实表达：不伪造 0 值、读失败不转假空、陈旧快照明示上次计算。 -->
+<!-- 桌面小组件文案（批 9 S6；design-spec §6.4/§6.5 空态/读失败/尾注/陈旧口径；
+     方向 C 可操作版增补 · proposal-c 2026-12-06 §5.2:108 + widget-states 镜头）。
+     ⚠️ 全部如实表达：不伪造 0 值、读失败不转假空、陈旧快照明示上次计算、
+        写失败如实显示（不假装已打卡 / 已撤销）。 -->
 <resources>
     <string name="widget_title_todo">待办</string>
     <string name="widget_title_items">物品</string>
@@ -38,12 +40,25 @@
     <!-- 体重变化（较上次；无红绿好坏评价） -->
     <string name="widget_weight_delta">较上次 %1$s%2$s</string>
 
-    <!-- 物品剩余天数口径（与数据中心同措辞） -->
+    <!-- 物品剩余天数口径（与数据中心同措辞）+ 标题计数（方向 C 计数右上） -->
     <string name="widget_days_expired">已过期 %1$d 天</string>
     <string name="widget_days_today">今天到期</string>
     <string name="widget_days_left">还剩 %1$d 天</string>
+    <string name="widget_items_due_today">今天到期 %1$d</string>
 
-    <!-- 习惯今日状态（文字/图形，非打卡按钮） -->
+    <!-- 习惯今日状态（方向 C 可操作版：同一行内即打卡 / 撤卡入口；
+         原「文字/图形，非打卡按钮」口径随用户 2026-12-06 采纳修订） -->
     <string name="widget_habit_done">今天已打卡 · 连续 %1$d 天</string>
     <string name="widget_habit_not_done">今天未打卡 · 连续 %1$d 天</string>
+
+    <!-- 方向 C 可操作版新增（文案逐字按 proposal-c §5.2:108 与
+         shots-widgets.js:89/94/102）：打卡 / 已打卡 / 撤销 / 没打上，重试，
+         及 widget-states 卡脚注三句（撤销窗口 / 置灰 / 写失败说明）。 -->
+    <string name="widget_habit_checkin">打卡</string>
+    <string name="widget_habit_checkin_done">已打卡</string>
+    <string name="widget_action_undo">撤销</string>
+    <string name="widget_write_failed">没打上，重试</string>
+    <string name="widget_undo_window_note">撤销只在完成后 15 秒内可用</string>
+    <string name="widget_undo_expired_note">超过 15 秒：撤销置灰、不可点</string>
+    <string name="widget_write_failed_note">写失败如实显示，不假装已打卡</string>
 </resources>

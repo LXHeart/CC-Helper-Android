@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动画面主题属性（方向 C · proposal-c §5.4 splash 镜头：纯白底居中品牌标，
+     深色按 bg-chat 推导）。drawable 经 ?attr 引用 → 随 values / values-night
+     的 LaunchTheme / NormalTheme 切换浅深（值 = 真源 bg-chat 浅 #FFFFFF /
+     深 #0E0F12）。 -->
+<resources>
+    <attr name="launchBackground" format="color" />
+</resources>

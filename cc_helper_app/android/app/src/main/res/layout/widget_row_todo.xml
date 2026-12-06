@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget 待办行（方向 C 可操作版 · proposal-c §5.2）：主文字列 + 右侧
+     24dp 圆形勾选（44dp 热区）+「撤销」链接；完成 = 蓝实底白勾（RemoteViews
+     白名单不保证删除线 → 灰字 + 蓝勾表达，不画删除线）；写失败行 = 行内
+     「没打上，重试」。勾选圈 / 撤销的动态色由 provider 按投影 theme 设置
+     （白底静态资源 + setColorFilter 染色 / setTextColor）。首行分隔线由 provider 置 GONE。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- ⚠️ RemoteViews 白名单不含 android.view.View → 分隔线用 1px TextView -->
+    <TextView
+        android:id="@+id/widget_row_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1px"
+        android:clickable="false"
+        android:focusable="false"
+        android:text="" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_row_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/widget_row_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp" />
+
+            <!-- 写失败行（writeError 非空才显示；文案=没打上，重试 §5.2） -->
+            <TextView
+                android:id="@+id/widget_row_fail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 未完成勾选圈（24dp 视觉 + 44dp 热区；描边色 = faint 染色） -->
+        <ImageView
+            android:id="@+id/widget_check_off"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="10dp"
+            android:padding="10dp"
+            android:src="@drawable/widget_check_ring"
+            android:importantForAccessibility="no"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <!-- 已完成（蓝实底白勾；blue 浅深同值 → 静态资源，不染色） -->
+        <ImageView
+            android:id="@+id/widget_check_on"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="10dp"
+            android:padding="10dp"
+            android:src="@drawable/widget_check_on"
+            android:importantForAccessibility="no"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <!-- 撤销（窗口内可点：blue-d；超窗置灰：faint，均由 provider 设置） -->
+        <TextView
+            android:id="@+id/widget_undo_on"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:maxLines="1"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="@string/widget_action_undo"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_undo_off"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:maxLines="1"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="@string/widget_action_undo"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

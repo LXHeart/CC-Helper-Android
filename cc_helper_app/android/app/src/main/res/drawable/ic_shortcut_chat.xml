@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面快捷方式「对话」徽章图标（proposal-c §5.3 launcher-icon-longpress 镜头：
+     圆角徽章底 + 白 chat 图形；徽章底取原型实测 #555555（照微信画仅示意，
+     菜单卡片样式由启动器决定，不像素复刻）。静态快捷方式 icon 由启动器渲染，
+     深底徽章在浅 / 深壁纸上均可辨识。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="12dp" />
+            <solid android:color="#FF555555" />
+        </shape>
+    </item>
+    <item
+        android:gravity="center"
+        android:width="24dp"
+        android:height="24dp"
+        android:drawable="@drawable/widget_ic_chat" />
+</layer-list>

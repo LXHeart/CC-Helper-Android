@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动页品牌 spark 图形（方向 C · proposal-c §5.4 splash 镜头：蓝色圆角方标内
+     白色 spark；路径取自 preview-c index.html 图标表 spark；白 = 深底纯白豁免）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3.5 l1.8,4.7 4.7,1.8 -4.7,1.8 -1.8,4.7 -1.8,-4.7 -4.7,-1.8 4.7,-1.8 z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M18.5,15.5 l0.7,1.8 1.8,0.7 -1.8,0.7 -0.7,1.8 -0.7,-1.8 -1.8,-0.7 1.8,-0.7 z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

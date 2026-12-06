@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动页品牌标（方向 C · proposal-c §5.4 splash 镜头：88px 蓝色圆角方标 + spark；
+     外层 88dp 尺寸由 launch_background 的 layer-list item 给定。
+     底色 = 真源 blue #2563EB（浅深两主题同值 → 静态可 baked）；圆角沿原型
+     30px/88px 比例 → 26dp（真源 r-lg）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <solid android:color="#FF2563EB" />
+        </shape>
+    </item>
+    <item
+        android:gravity="center"
+        android:width="44dp"
+        android:height="44dp"
+        android:drawable="@drawable/launch_spark" />
+</layer-list>

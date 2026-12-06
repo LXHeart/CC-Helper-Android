@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- 启动画面（API 21+ 实际生效档；方向 C · proposal-c §5.4 splash 镜头：
+     纯底居中品牌标，底色经 ?attr/launchBackground 随主题浅 / 深切换）。
+     ⚠️ 平台行为（如实记录）：Android 12+（targetSdk 36）冷启动画面由系统
+        SplashScreen 模板接管（应用图标居中）→ 本自由排版对 Android 11- 生效，
+        12+ 接受系统模板降级（proposal-c §6 验证边界同口径）。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item android:drawable="?attr/launchBackground" />
+    <item
+        android:gravity="center"
+        android:width="88dp"
+        android:height="88dp"
+        android:drawable="@drawable/launch_logo" />
 </layer-list>

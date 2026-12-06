@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget 习惯行（方向 C 可操作版 · proposal-c §5.2）：主文字列 + 右侧
+     「打卡」（blue 实底钮）/「已打卡」（block2 灰底钮）+「撤销」链接（当天可撤
+     无窗口）；写失败行 = 行内「没打上，重试」。钮底色 = 白底静态资源 +
+     setColorFilter 染色（白名单无 setBackgroundResource）；钮文字 / 撤销色由
+     provider 按投影 theme 设置。热区 44dp、钮视觉 32dp（§5.2 原尺寸镜头）。
+     首行分隔线由 provider 置 GONE。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- ⚠️ RemoteViews 白名单不含 android.view.View → 分隔线用 1px TextView -->
+    <TextView
+        android:id="@+id/widget_row_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1px"
+        android:clickable="false"
+        android:focusable="false"
+        android:text="" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_row_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/widget_row_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp" />
+
+            <!-- 写失败行（writeError 非空才显示；文案=没打上，重试 §5.2） -->
+            <TextView
+                android:id="@+id/widget_row_fail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 「打卡」钮（点击热区 44dp；钮底 = 白 pill 资源 + blue 染色） -->
+        <FrameLayout
+            android:id="@+id/widget_habit_check"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="44dp"
+            android:minHeight="44dp"
+            android:layout_marginStart="10dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_habit_check_bg"
+                android:layout_width="52dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pill_bg"
+                android:importantForAccessibility="no"
+                android:clickable="false"
+                android:focusable="false" />
+
+            <TextView
+                android:id="@+id/widget_habit_check_label"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:text="@string/widget_habit_checkin" />
+        </FrameLayout>
+
+        <!-- 「已打卡」钮（灰底 block2 + text2 字；不可点，撤销走右侧链接） -->
+        <FrameLayout
+            android:id="@+id/widget_habit_check_done"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="44dp"
+            android:minHeight="44dp"
+            android:layout_marginStart="10dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_habit_check_done_bg"
+                android:layout_width="76dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pill_bg"
+                android:importantForAccessibility="no"
+                android:clickable="false"
+                android:focusable="false" />
+
+            <TextView
+                android:id="@+id/widget_habit_check_done_label"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:text="@string/widget_habit_checkin_done" />
+        </FrameLayout>
+
+        <!-- 撤销（blue-d；习惯当天可撤、无窗口 → 无置灰态，色由 provider 设置） -->
+        <TextView
+            android:id="@+id/widget_undo_on"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:maxLines="1"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="@string/widget_action_undo"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

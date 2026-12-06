@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 待办标题行线性图标（方向 C §2 C2：24 栅格 / 1.8 描边 / 纯线性；路径取自
+     preview-c index.html 图标表 todo。白色基底 → provider setColorFilter 染
+     主题文字色；真源色 = text。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M8.5,4.5 h11 a4,4 0 0 1 4,4 v11 a4,4 0 0 1 -4,4 h-11 a4,4 0 0 1 -4,-4 v-11 a4,4 0 0 1 4,-4 z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M8.5,12.2 l2.6,2.6 4.6,-5.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>

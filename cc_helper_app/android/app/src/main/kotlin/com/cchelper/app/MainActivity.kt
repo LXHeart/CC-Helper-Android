@@ -1,12 +1,20 @@
 package com.cchelper.app
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.Settings
 import com.cchelper.app.notify.TodoAlarmNative
 import com.cchelper.app.widget.CcWidgetProvider
+import com.cchelper.app.widget.HabitsWidgetProvider
+import com.cchelper.app.widget.ItemsWidgetProvider
+import com.cchelper.app.widget.LedgerWidgetProvider
+import com.cchelper.app.widget.NotesWidgetProvider
+import com.cchelper.app.widget.TodoWidgetProvider
+import com.cchelper.app.widget.WeightWidgetProvider
 import com.cchelper.app.widget.WidgetProjectionNative
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -56,6 +64,24 @@ import java.nio.charset.StandardCharsets
  *     `<queries>` 的 SET_ALARM intent 声明（Android 11+ 包可见性）。
  *   · 参数校验：Dart 侧**已先校验一道**（hour 0-23 / minute 0-59 / days 1-7），
  *     此处**兜底再校验一道** —— 非法一律 `false`，不猜、不改写。
+ *
+ * 【通道四：桌面小组件画廊钉选】（方向 C 波次 · 提案 §5.3；
+ *   与 Dart 侧 `lib/settings/widget_gallery_channel.dart` **同名同方法**）
+ *   · 通道名：`cc_helper/widget_gallery`
+ *   · 方法名：`isPinSupported`（无参）→ `true` = 启动器支持一键钉选
+ *     （`AppWidgetManager.isRequestPinAppWidgetSupported`）；
+ *   · 方法名：`pinWidget` → 入参 `{providerClass: String}` → `true` =
+ *     **已发起系统钉选请求**（用户必须在启动器弹出的确认框里确认，**应用
+ *     不能静默添加**，AD-021 口径下桌面写入面不变） / `false` =
+ *     **不支持或请求失败**（不谎报已添加）；
+ *   · 方法名：`addedWidgetCount` → 入参 `{providerClass: String}` → 该
+ *     provider 已添加到桌面的小组件个数（`AppWidgetManager.getAppWidgetIds`
+ *     长度；0 = 未添加），用于画廊页「已添加态」。
+ *   · providerClass 白名单严格 = AndroidManifest 注册的**六个**小组件
+ *     （与 `CcWidgetProviders.all` 同一清单，不新增第七类）；未知类名一律
+ *     如实回 `false` / `0`，不猜、不改写。
+ *   · minSdk = 26（build.gradle.kts）→ `requestPinAppWidget` 在全部支持
+ *     机型可调；只剩「启动器是否支持」一个分支，由 `isPinSupported` 如实上报。
  *
  * 【边界】
  *   · **只加这两个最小 handler**：不动 Manifest（SAF 无需权限）、不动其他
@@ -117,6 +143,17 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 result.success(handleSetAlarm(call))
+            }
+        // ⚠️ **方向 C 波次 · 第六个职责**：桌面小组件画廊钉选通道（提案 §5.3）
+        //   —— 一键钉选只是**发起**系统钉选请求，添加与否由用户在启动器确认。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_WIDGET_GALLERY)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    METHOD_IS_PIN_SUPPORTED -> result.success(handleIsPinSupported())
+                    METHOD_PIN_WIDGET -> result.success(handlePinWidget(call))
+                    METHOD_ADDED_WIDGET_COUNT -> result.success(handleAddedWidgetCount(call))
+                    else -> result.notImplemented()
+                }
             }
         AttachmentNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
     }
@@ -316,6 +353,82 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
+     * 启动器是否支持一键钉选（`isRequestPinAppWidgetSupported`）。
+     *
+     * @return `true` = 支持；`false` = **不支持 / 读不到**（Dart 侧据此给手动路径）。
+     */
+    private fun handleIsPinSupported(): Boolean {
+        return try {
+            val manager = AppWidgetManager.getInstance(this) ?: return false
+            manager.isRequestPinAppWidgetSupported
+        } catch (error: Exception) {
+            // 读不到就**如实返回 false**（不崩、不假装支持）。
+            false
+        }
+    }
+
+    /**
+     * 发起系统钉选请求（`requestPinAppWidget`；方向 C 波次 · 提案 §5.3）。
+     *
+     * ⚠️ **同步返回**：`true` 只表示**请求已发起**（启动器随即弹确认框），
+     *   添加与否由用户在启动器里决定，本通道**不等待**那个结果——
+     *   **应用不能静默添加**。
+     *
+     * ⚠️ **兜底校验**：providerClass 必须在六类白名单内（[resolveWidgetProvider]）；
+     *   未知类名一律如实回 `false` —— 不反射任意类、不改写参数。
+     *
+     * @return `true` = 已发起请求；`false` = **不支持 / 请求被拒 / 参数非法**。
+     */
+    private fun handlePinWidget(call: MethodCall): Boolean {
+        val providerClass = call.argument<String>("providerClass") ?: return false
+        val provider = resolveWidgetProvider(providerClass) ?: return false
+        return try {
+            val manager = AppWidgetManager.getInstance(this) ?: return false
+            if (!manager.isRequestPinAppWidgetSupported) return false
+            manager.requestPinAppWidget(ComponentName(this, provider), null, null)
+        } catch (error: Exception) {
+            // 启动器拒收 / 起不来 → **如实返回 false**（不崩、不谎报已发起）。
+            false
+        }
+    }
+
+    /**
+     * 某类小组件已添加到桌面的个数（`getAppWidgetIds` 长度；0 = 未添加）。
+     *
+     * ⚠️ **兜底校验**同 [handlePinWidget]：未知类名如实回 `0`。
+     */
+    private fun handleAddedWidgetCount(call: MethodCall): Int {
+        val providerClass = call.argument<String>("providerClass") ?: return 0
+        val provider = resolveWidgetProvider(providerClass) ?: return 0
+        return try {
+            val manager = AppWidgetManager.getInstance(this) ?: return 0
+            manager.getAppWidgetIds(ComponentName(this, provider)).size
+        } catch (error: Exception) {
+            // 读不到就**如实回 0**（不崩、不编个数）。
+            0
+        }
+    }
+
+    /**
+     * providerClass 全限定名 → provider Class（**白名单**；与 AndroidManifest
+     * 注册的六类一一对应，与 `CcWidgetProviders.all` 同一清单）。
+     *
+     * ⚠️ 不走反射 `Class.forName`：白名单枚举既挡住任意类名，也免了
+     *   反射失败分支；未知值 → null（调用方如实回 `false` / `0`）。
+     */
+    private fun resolveWidgetProvider(providerClass: String): Class<*>? {
+        return when (providerClass) {
+            PROVIDER_CLASS_TODO -> TodoWidgetProvider::class.java
+            PROVIDER_CLASS_ITEMS -> ItemsWidgetProvider::class.java
+            PROVIDER_CLASS_NOTES -> NotesWidgetProvider::class.java
+            PROVIDER_CLASS_HABITS -> HabitsWidgetProvider::class.java
+            PROVIDER_CLASS_LEDGER -> LedgerWidgetProvider::class.java
+            PROVIDER_CLASS_WEIGHT -> WeightWidgetProvider::class.java
+            else -> null
+        }
+    }
+
+    /**
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。
      */
     override fun onDestroy() {
@@ -424,6 +537,32 @@ class MainActivity : FlutterActivity() {
 
         /** 方法名（与 Dart 侧 `kAlarmSetMethod` 一致）。 */
         const val METHOD_SET_ALARM = "set"
+
+        /** 通道名（与 Dart 侧 `kWidgetGalleryChannel` 一致；方向 C 波次）。 */
+        const val CHANNEL_WIDGET_GALLERY = "cc_helper/widget_gallery"
+
+        /** 方法名（与 Dart 侧 `kWidgetGalleryIsPinSupportedMethod` 一致）。 */
+        const val METHOD_IS_PIN_SUPPORTED = "isPinSupported"
+
+        /** 方法名（与 Dart 侧 `kWidgetGalleryPinWidgetMethod` 一致）。 */
+        const val METHOD_PIN_WIDGET = "pinWidget"
+
+        /** 方法名（与 Dart 侧 `kWidgetGalleryAddedCountMethod` 一致）。 */
+        const val METHOD_ADDED_WIDGET_COUNT = "addedWidgetCount"
+
+        /** 六类小组件白名单（AndroidManifest 注册顺序；与 Dart 侧常量逐字一致）。 */
+        const val PROVIDER_CLASS_TODO =
+            "com.cchelper.app.widget.TodoWidgetProvider"
+        const val PROVIDER_CLASS_ITEMS =
+            "com.cchelper.app.widget.ItemsWidgetProvider"
+        const val PROVIDER_CLASS_NOTES =
+            "com.cchelper.app.widget.NotesWidgetProvider"
+        const val PROVIDER_CLASS_HABITS =
+            "com.cchelper.app.widget.HabitsWidgetProvider"
+        const val PROVIDER_CLASS_LEDGER =
+            "com.cchelper.app.widget.LedgerWidgetProvider"
+        const val PROVIDER_CLASS_WEIGHT =
+            "com.cchelper.app.widget.WeightWidgetProvider"
 
         /** SAF 请求码（**避开插件请求码区间**：Flutter 插件从 0 递增）。 */
         const val REQUEST_CREATE_DOCUMENT = 0x5AF1

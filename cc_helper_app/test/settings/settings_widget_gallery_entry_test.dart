@@ -1,0 +1,117 @@
+// ============================================================================
+// test/settings/settings_widget_gallery_entry_test.dart —— 设置第九分组入口
+// ----------------------------------------------------------------------------
+// 依据：proposal-c.md §5.3（「临期阈值」组后新增独立分组「桌面小组件 · 6 个」
+//       → 画廊页；shots-settings.js:26-27）。
+//
+// 【覆盖】
+//   · 入口行位于「临期阈值」组之后（分组顺序：保质期 → 桌面小组件 → 显示）；
+//   · 行值「6 个」= 注册在案的六类；
+//   · 点行 → 推入画廊页（六类预览可达）；
+//   · 与隐私口径行「桌面小组件与通知可见性」并存不互替。
+// ============================================================================
+
+import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/settings/settings_widgets.dart';
+import 'package:cc_helper_app/settings/widget_gallery_page.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/theme/theme_preferences.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_raw_store.dart';
+
+Future<StorageSession> _buildSession() async {
+  final store = FakeRawStore();
+  final queue = SerialWriteQueue();
+  final service = StorageService(
+    rawStore: store,
+    todoStore: TodoStore(rawStore: store, queue: queue),
+    queue: queue,
+  );
+  final session = StorageSession(service);
+  await session.load();
+  return session;
+}
+
+void main() {
+  testWidgets('临期阈值组后有「桌面小组件 · 6 个」独立入口且可进画廊', (tester) async {
+    tester.view.physicalSize = const Size(392, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    setDB(null);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final session = await _buildSession();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          themePrefsProvider.overrideWith((ref) async => MemoryThemePrefs()),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const SettingsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 分组顺序（原型 shots-settings.js:26-28）：保质期 → 桌面小组件（无
+    // 标题独立卡）→ 显示；九分组口径。经 ListView 子委托断言（不经滚动，
+    // 不受视口懒加载影响）。
+    final delegate = tester
+        .widget<ListView>(find.byType(ListView).first)
+        .childrenDelegate as SliverChildListDelegate;
+    final groups = delegate.children.whereType<SettingsGroup>().toList();
+    expect(groups, hasLength(9), reason: '八分组 → 九分组');
+    expect(
+      groups.map((group) => group.title).toList(),
+      <String?>[
+        '智能助手',
+        '通知',
+        '瘦了么',
+        '保质期',
+        null, // 「桌面小组件」：原型 .grp 无标题单行独立卡。
+        '显示',
+        '语言',
+        '数据',
+        '隐私与关于',
+      ],
+      reason: '入口组位于临期阈值组之后、显示组之前',
+    );
+
+    // 入口行：自定义 SettingsRow、标题「桌面小组件」、值「6 个」（注册六类）。
+    final entryRow = groups[4].children.whereType<SettingsRow>().single;
+    expect(entryRow.title, '桌面小组件');
+    expect(entryRow.valueText, '6 个');
+    expect(entryRow.icon, 'widgets');
+
+    // 与隐私口径行并存不互替（行集检查）。
+    final aboutRows = groups
+        .last
+        .children
+        .whereType<SettingsRow>()
+        .map((row) => row.title)
+        .toList();
+    expect(aboutRows, contains('桌面小组件与通知可见性'));
+
+    // 点入口行 → 画廊页（通道未挂 mock → 如实走手动引导分支）。
+    await tester.scrollUntilVisible(
+      find.text('桌面小组件'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('桌面小组件'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WidgetGalleryPage), findsOneWidget);
+    expect(find.text('预览示意，实际以桌面渲染为准。'), findsOneWidget);
+    expect(find.byKey(const Key('widget-gallery-item-todo')), findsOneWidget);
+  });
+}
