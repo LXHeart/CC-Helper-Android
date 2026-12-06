@@ -30,6 +30,10 @@
 //   ⑦ **批 9（AD-020 / AD-029①）**：笔记、习惯 = **独立键信封**（NotesStore /
 //      HabitsStore），与主信封、todo **共用同一条写队列**；跨 isolate 互斥**不加
 //      文件锁**（按「重读权威 + 队列内存在性检查」收敛，AD-029①）。
+//      ⚠️ **收窄（批 12 + 2026-12-06 方向 C 复审修复）**：todo / habits 的
+//        mutate 整段读改写改包 `rawStore.transaction`（跨引擎文件锁）——
+//        小组件 headless 每次广播起新引擎，旧口径拦不住两个引擎并发
+//        读改写互相覆盖（打卡静默丢失）；主信封 / notes 仍按 AD-029① 队列收敛。
 // ============================================================================
 
 import 'dart:convert';
@@ -940,6 +944,11 @@ class HabitsStore {
   ///
   /// ⚠️ fn 拿到的 `(habits, checkins)` 是**同一份权威读数**；习惯删除连带打卡
   ///   在**同一个提交**内完成（信封两数组同键 → 天然原子）。
+  ///
+  /// ⚠️ **跨引擎互斥（2026-12-06 方向 C 复审修复）**：整段读改写包在
+  ///   `rawStore.transaction` 内（同 [TodoStore.mutate]）——小组件 headless
+  ///   每次广播起一个新引擎，只靠本 isolate 的写队列拦不住「前台 + headless
+  ///   各自读旧盘面再整包写回」的互相覆盖（打卡静默丢失）。
   Future<Map<String, dynamic>> mutate(
     ({List<Habit>? habits, List<CheckIn>? checkins})? Function(
       List<Habit> habits,
@@ -948,43 +957,45 @@ class HabitsStore {
     fn,
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
-      final r = await loadState();
-      if (isReadError(r.state)) {
+      return rawStore.transaction<Map<String, dynamic>>(() async {
+        final r = await loadState();
+        if (isReadError(r.state)) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'readFailed',
+            'habits': <Habit>[],
+            'checkins': <CheckIn>[],
+          };
+        }
+        ({List<Habit>? habits, List<CheckIn>? checkins})? next;
+        try {
+          next = fn(r.habits, r.checkins);
+        } catch (_) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'saveFailed',
+            'habits': <Habit>[],
+            'checkins': <CheckIn>[],
+          };
+        }
+        if (next == null) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'notFound',
+            'habits': <Habit>[],
+            'checkins': <CheckIn>[],
+          };
+        }
+        final habits = next.habits ?? r.habits;
+        final checkins = next.checkins ?? r.checkins;
+        final ok = await _write(habits, checkins);
         return <String, dynamic>{
-          'ok': false,
-          'reason': 'readFailed',
-          'habits': <Habit>[],
-          'checkins': <CheckIn>[],
+          'ok': ok,
+          'reason': ok ? '' : 'saveFailed',
+          'habits': ok ? habits : <Habit>[],
+          'checkins': ok ? checkins : <CheckIn>[],
         };
-      }
-      ({List<Habit>? habits, List<CheckIn>? checkins})? next;
-      try {
-        next = fn(r.habits, r.checkins);
-      } catch (_) {
-        return <String, dynamic>{
-          'ok': false,
-          'reason': 'saveFailed',
-          'habits': <Habit>[],
-          'checkins': <CheckIn>[],
-        };
-      }
-      if (next == null) {
-        return <String, dynamic>{
-          'ok': false,
-          'reason': 'notFound',
-          'habits': <Habit>[],
-          'checkins': <CheckIn>[],
-        };
-      }
-      final habits = next.habits ?? r.habits;
-      final checkins = next.checkins ?? r.checkins;
-      final ok = await _write(habits, checkins);
-      return <String, dynamic>{
-        'ok': ok,
-        'reason': ok ? '' : 'saveFailed',
-        'habits': ok ? habits : <Habit>[],
-        'checkins': ok ? checkins : <CheckIn>[],
-      };
+      });
     });
     if (result['ok'] == true) onChanged?.call();
     return result;
