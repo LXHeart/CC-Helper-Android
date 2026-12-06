@@ -15,8 +15,9 @@
 //   ③ **展示行保持惰性**（没有 onTap 的行不许变成误触区）；
 //   ④ **D-B3-05 不回归**：锚点提示仍渲染在触发行**下方**，且提示出现后
 //      该行**仍是全行可点**；
-//   ⑤ **方向 B 视觉契约**：行最小高 56dp、水平 padding（sp4）、行内分隔线
-//      取 `line-2` 令牌并入下方行热区；行标题 16/500、组标题 bodySmall 14/600 `text-sub`。
+//   ⑤ **方向 C 视觉契约**：行最小高 58dp、24dp 线性 leading 图标后接标题、
+//      行内分隔线取 `line-2` 令牌并入下方行热区（有图标时从图标后起线）；
+//      行标题 rowTitle 17/500、组标题弱化为卡内首行 bodySmall 14/600 `text-sub`。
 //
 // 【历史结论（2026-11-23 · client-storage-b5）】
 //   旧版的独立中缝已在本轮改为归属下方行，分组圆角外残余仍由卡片 clip 保留；
@@ -320,7 +321,9 @@ void main() {
       );
     });
 
-    testWidgets('B 视觉契约：行高 56dp，组标题外置 bodySmall，分隔线取 line-2', (tester) async {
+    testWidgets('方向 C 视觉契约：行高 58dp，24dp 图标后接标题，组标题卡内首行，分隔线取 line-2', (
+      tester,
+    ) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '身高');
       final title = tester.getRect(find.text('身高'));
@@ -330,8 +333,9 @@ void main() {
         const ValueKey<String>('settings-group-card-瘦了么'),
       );
 
-      expect(row.rect.height, greaterThanOrEqualTo(56), reason: '设置行最小高为 56dp');
-      expect(title.left - row.rect.left, AppSpacing.sp4);
+      expect(row.rect.height, greaterThanOrEqualTo(58), reason: '设置行最小高为 58dp');
+      // 24dp 线性图标 + sp3 间距 → 标题左沿 = sp4 + 24 + sp3（原型行内 54px 同口径）。
+      expect(title.left - row.rect.left, AppSpacing.sp4 + 24 + AppSpacing.sp3);
       expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
       expect(groupTitle.style!.fontWeight, FontWeight.w600);
       expect(
@@ -344,7 +348,7 @@ void main() {
         reason: '组标题行高取 bodySmall 字阶',
       );
       expect(groupTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
-      expect(rowTitle.style!.fontSize, AppFontScale.body.size);
+      expect(rowTitle.style!.fontSize, AppFontScale.rowTitle.size);
       expect(rowTitle.style!.fontWeight, FontWeight.w500);
       expect(
         rowTitle.style!.color,
@@ -352,8 +356,8 @@ void main() {
       );
       expect(
         find.descendant(of: groupCard, matching: find.text('瘦了么')),
-        findsNothing,
-        reason: '组标题位于无外框的卡片之外',
+        findsOneWidget,
+        reason: '方向 C 组标题弱化为卡内首行（原型 .grp 无外置标题）',
       );
       expect(title.left, greaterThanOrEqualTo(row.rect.left));
       expect(title.right, lessThanOrEqualTo(row.rect.right));

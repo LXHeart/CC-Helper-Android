@@ -3,6 +3,8 @@
 // ----------------------------------------------------------------------------
 // 依据：docs/design/design-spec.md §2.2（消息气泡 / 发送失败态 / 排队态）
 //       + requirements/agent-chat.md §2.1（长按复制 = 系统文本选择菜单）
+//       + 方向 C 重排（AD-046 §四④：design-spec §2.2 头像/时间戳行被 C 覆盖
+//         —— 对话页**无头像**、每条 micro 时间戳改**居中分割行**（页面层））
 //
 // 【纪律】
 //   · **长按复制走系统文本选择菜单**（`SelectableText` → 平台选择工具栏），
@@ -12,6 +14,8 @@
 //   · 状态**不只靠颜色**（V9）→ 每处都带文字；正文使用 `body` 字阶。
 //   · 带附件的用户消息：正文上方一行**紧凑附件行**（缩略图 / 类型图标 +
 //     文件名）；缓存文件已被系统清掉 → 只显示文件名（第二层契约）。
+//   · 方向 C 形态：agent = 整块浅灰 block 卡（r-blk 20、无头像、通栏）；
+//     用户 = 蓝底泡（r-blk 20、右下 8）；颜色随真源 C 词汇。
 // ============================================================================
 
 import 'dart:io';
@@ -98,13 +102,13 @@ class AttachmentThumb extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: tokens.color('tag-bg'),
+        color: tokens.color('blue-bg'),
         borderRadius: BorderRadius.all(tokens.radius('r-xs')),
       ),
       child: Icon(
         attachmentTypeIcon(attachment),
         size: size * 0.55,
-        color: tokens.color('primary-deep'),
+        color: tokens.color('blue-d'),
       ),
     );
   }
@@ -116,16 +120,12 @@ class MessageBubble extends StatelessWidget {
   const MessageBubble({
     super.key,
     required this.entry,
-    required this.showAvatar,
     this.onRetry,
     this.onAbandon,
   });
 
   /// 消息条目。
   final ChatEntry entry;
-
-  /// 是否显示 agent 头像（每组首条）。
-  final bool showAvatar;
 
   /// 重试回调（仅失败态）。
   final VoidCallback? onRetry;
@@ -141,7 +141,8 @@ class MessageBubble extends StatelessWidget {
     final voicePending = entry.voiceStatus == VoiceMessageStatus.processing;
     final voiceFailed = entry.voiceStatus == VoiceMessageStatus.failed;
 
-    // 气泡最大宽 = 内容宽 76%（上限 300dp）——design-spec §2.2。
+    // 用户泡最大宽 = 内容宽 76%（上限 300dp）——design-spec §2.2；
+    // agent 消息是整块通栏 block 卡（方向 C 原型 .blk），不限宽。
     final bubble = LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth.isFinite
@@ -149,16 +150,18 @@ class MessageBubble extends StatelessWidget {
             : 300.0;
         final maxWidth = math.min(available * 0.76, 300.0);
         return Container(
-          constraints: BoxConstraints(maxWidth: maxWidth),
+          constraints: isUser ? BoxConstraints(maxWidth: maxWidth) : null,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: tokens.color(isUser ? 'primary' : 'surface'),
-            borderRadius: BorderRadius.only(
-              topLeft: tokens.radius('r-md'),
-              topRight: tokens.radius('r-md'),
-              bottomLeft: tokens.radius(isUser ? 'r-md' : 'r-xs'),
-              bottomRight: tokens.radius(isUser ? 'r-xs' : 'r-md'),
-            ),
+            color: tokens.color(isUser ? 'blue' : 'block'),
+            borderRadius: isUser
+                ? BorderRadius.only(
+                    topLeft: tokens.radius('r-blk'),
+                    topRight: tokens.radius('r-blk'),
+                    bottomLeft: tokens.radius('r-blk'),
+                    bottomRight: tokens.radius('r-xs'),
+                  )
+                : BorderRadius.all(tokens.radius('r-blk')),
           ),
           child: Stack(
             children: <Widget>[
@@ -234,7 +237,7 @@ class MessageBubble extends StatelessWidget {
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
                 height: AppFontScale.bodySmall.lineHeight,
-                color: tokens.color('danger-deep'),
+                color: tokens.color('danger'),
               ),
             ),
           ),
@@ -249,7 +252,7 @@ class MessageBubble extends StatelessWidget {
                   : '请核对记录后重新发送。',
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color('text-sub'),
+                color: tokens.color('sub'),
               ),
             ),
           ),
@@ -268,16 +271,8 @@ class MessageBubble extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: _pill(context, tokens, '已放弃'),
           ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            _formatTime(entry.createdAt),
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              color: tokens.color('text-sub'),
-            ),
-          ),
-        ),
+        // ⚠️ 方向 C：每条气泡不再带 micro 时间戳——时间呈**居中分割行**，
+        //   由页面层按天插入（chat_page.dart `chatDayDividerLabel`；AD-046 §四④）。
       ],
     );
 
@@ -291,17 +286,8 @@ class MessageBubble extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(width: 28, child: showAvatar ? _avatar(tokens) : null),
-          const SizedBox(width: 8),
-          Expanded(child: body),
-        ],
-      ),
-    );
+    // agent = 整块通栏 block 卡（无头像；方向 C 原型 .blk）。
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: body);
   }
 
   Widget _voiceHeader(AppTokenSet tokens, bool isUser, bool processing) {
@@ -374,7 +360,7 @@ class MessageBubble extends StatelessWidget {
             context,
             tokens,
             '重试',
-            tokens.color('primary-deep'),
+            tokens.color('blue-d'),
             onRetry,
             actionKey: const Key('chat-retry-button'),
           ),
@@ -384,7 +370,7 @@ class MessageBubble extends StatelessWidget {
           context,
           tokens,
           '放弃',
-          tokens.color('text-sub'),
+          tokens.color('sub'),
           onAbandon,
           actionKey: const Key('chat-abandon-button'),
         ),
@@ -427,7 +413,7 @@ class MessageBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: tokens.color('label-bg'),
+        color: tokens.color('block2'),
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
       child: Text(
@@ -436,33 +422,9 @@ class MessageBubble extends StatelessWidget {
           fontSize: AppFontScale.micro.size,
           fontWeight: AppFontScale.micro.weight,
           height: AppFontScale.micro.lineHeight,
-          color: tokens.color('label-fg'),
+          color: tokens.color('text-2'),
         ),
       ),
     );
-  }
-
-  /// agent 头像（28dp 圆，底 `--tag-bg`，glyph `--primary-deep`）。
-  Widget _avatar(AppTokenSet tokens) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: tokens.color('tag-bg'),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        Icons.notifications_none,
-        size: 16,
-        color: tokens.color('primary-deep'),
-      ),
-    );
-  }
-
-  /// 时间戳（`HH:mm`）。
-  static String _formatTime(DateTime time) {
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
   }
 }

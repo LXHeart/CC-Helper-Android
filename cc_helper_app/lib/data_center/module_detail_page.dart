@@ -53,6 +53,7 @@ class _DetailAction {
     required this.onTap,
     this.primary = false,
     this.danger = false,
+    this.enabled = true,
   });
 
   /// 动作文案（**有文字**，不只靠颜色）。
@@ -66,6 +67,9 @@ class _DetailAction {
 
   /// 是否危险动作（删除 → 危险色 + 文字）。
   final bool danger;
+
+  /// 是否可点（不可用时**置灰但仍渲染**；如习惯今日状态二选一的另一端）。
+  final bool enabled;
 }
 
 /// 解析后的详情（展示数据 + 动作行 + 可选正文，如笔记正文）。
@@ -252,9 +256,92 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: DataCenterAppBar(title: widget.module.detailTitle),
+      // dc-detail 镜头：「编辑」（习惯 =「改名」）移到顶栏右侧；对象不在
+      // （加载 / 失败 / 已删）时不给编辑入口，避免对着失效对象开表单。
+      appBar: DataCenterAppBar(
+        title: widget.module.detailTitle,
+        actions: _alive()
+            ? <Widget>[
+                TextButton(
+                  key: const Key('dc-detail-edit'),
+                  onPressed: _busy ? null : () => _openForm(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: tokens.color('blue-d'),
+                    minimumSize: const Size(44, 44),
+                  ),
+                  child: Text(
+                    widget.module == DataCenterModule.habits ? '改名' : '编辑',
+                  ),
+                ),
+              ]
+            : null,
+      ),
       body: SafeArea(child: _buildBody(context, tokens)),
     );
+  }
+
+  /// 当前对象是否可编辑（同步探针：provider 已落定且记录还在）。
+  bool _alive() {
+    final String id = widget.id;
+    switch (widget.module) {
+      case DataCenterModule.expiry:
+        return _findInRead<ExpiryListData>(
+          expiryListProvider,
+          id,
+          (ExpiryRecord r) => r.id,
+          (ExpiryListData d) => d.records,
+        );
+      case DataCenterModule.ledger:
+        return _findInRead<LedgerListData>(
+          ledgerListProvider,
+          id,
+          (LedgerRecord r) => r.id,
+          (LedgerListData d) => d.records,
+        );
+      case DataCenterModule.todo:
+        return _findInRead<List<TodoRecord>>(
+          todoListProvider,
+          id,
+          (TodoRecord r) => r.id,
+          (List<TodoRecord> d) => d,
+        );
+      case DataCenterModule.weight:
+        return _findInRead<WeightListData>(
+          weightListProvider,
+          id,
+          (WeightEntry r) => r.id,
+          (WeightListData d) => d.entries,
+        );
+      case DataCenterModule.notes:
+        return _findInRead<List<Note>>(
+          notesListProvider,
+          id,
+          (Note r) => r.id,
+          (List<Note> d) => d,
+        );
+      case DataCenterModule.habits:
+        return _findInRead<HabitsListData>(
+          habitsListProvider,
+          id,
+          (Habit r) => r.id,
+          (HabitsListData d) => d.habits,
+        );
+    }
+  }
+
+  /// 从已落定的读结果里找 id（读失败 / 加载中 / 已删 → 假）。
+  bool _findInRead<D, R>(
+    FutureProvider<DataCenterRead<D>> provider,
+    String id,
+    String Function(R record) keyOf,
+    List<R> Function(D data) recordsOf,
+  ) {
+    final read = ref.watch(provider).value;
+    if (read == null || read.failed || read.value == null) return false;
+    for (final R record in recordsOf(read.value!)) {
+      if (keyOf(record) == id) return true;
+    }
+    return false;
   }
 
   // ── 主体（按模块取详情） ──────────────────────────────────────────────
@@ -281,7 +368,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                     //   无 key / 断网用户没有任何可用入口）。走既有仓储 update
                     //   （与对话 expiry.ack / restore / handle 同一落库口）。
                     <_DetailAction>[
-                      _editAction(),
+                      // ⚠️ 「编辑」已移到顶栏右侧（dc-detail 镜头），不再入动作区。
                       _DetailAction(
                         label: record.ackAt == null ? '先别提醒' : '恢复提醒',
                         onTap: _toggleExpiryAck,
@@ -312,7 +399,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             return record == null
                 ? null
                 : _ResolvedDetail(_ledgerDetail(record), <_DetailAction>[
-                    _editAction(),
                     _deleteAction(),
                   ]);
           },
@@ -350,7 +436,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   )
                 else
                   _DetailAction(label: '取消完成', onTap: _undoCompleteTodo),
-                if (!done) _editAction(),
                 _deleteAction(),
               ],
               null,
@@ -376,7 +461,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 ? null
                 : _ResolvedDetail(
                     _weightDetail(record, data.unit),
-                    <_DetailAction>[_editAction(), _deleteAction()],
+                    <_DetailAction>[_deleteAction()],
                   );
           },
           retryTargets: <ProviderOrFamily>[weightListProvider],
@@ -392,7 +477,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             return record == null
                 ? null
                 : _ResolvedDetail(_notesDetail(record), <_DetailAction>[
-                    _editAction(),
                     _deleteAction(),
                   ], record.body);
           },
@@ -413,18 +497,20 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               data.todayKey,
             );
             return _ResolvedDetail(_habitsDetail(record, data), <_DetailAction>[
-              checkedToday
-                  ? _DetailAction(
-                      label: '撤销今天打卡',
-                      onTap: _uncheckToday,
-                      danger: true,
-                    )
-                  : _DetailAction(
-                      label: '今天打卡',
-                      onTap: _checkInToday,
-                      primary: true,
-                    ),
-              _DetailAction(label: '改名', onTap: () => _openForm(context)),
+              // ⚠️ dc-habit 镜头：动作区同排画「撤销今天打卡」+「今天打卡」
+              //   两个钮，但语义保持 checkedToday **互斥**——不可用的一端置灰
+              //   仍渲染，不出现双活钮（「改名」已移顶栏右侧）。
+              _DetailAction(
+                label: '撤销今天打卡',
+                onTap: _uncheckToday,
+                enabled: checkedToday,
+              ),
+              _DetailAction(
+                label: '今天打卡',
+                onTap: _checkInToday,
+                primary: true,
+                enabled: !checkedToday,
+              ),
               _deleteAction(checkinCount: _checkinCount(data.checkins)),
             ]);
           },
@@ -483,7 +569,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     );
   }
 
-  /// 详情内容 + 动作行 + 页脚固定引导。
+  /// 详情内容 + 动作区（随内容滚动）+ 页脚固定引导。
   Widget _buildDetail(
     BuildContext context,
     AppTokenSet tokens,
@@ -493,35 +579,62 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     bool? todoDone,
     _AlarmPrefill? alarmPrefill,
   ]) {
+    final pillKind = detail.pillKind ??
+        (detail.danger ? DataCenterPillKind.danger : DataCenterPillKind.neutral);
     return Column(
       children: <Widget>[
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.sp4,
-              AppSpacing.sp4,
+              AppSpacing.sp2,
               AppSpacing.sp4,
               AppSpacing.sp8,
             ),
             children: <Widget>[
-              Text(
-                detail.title,
-                style: TextStyle(
-                  fontSize: AppFontScale.h3.size,
-                  fontWeight: AppFontScale.h3.weight,
-                  color: tokens.color('text'),
-                ),
-              ),
-              if (detail.statusLabel != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.sp2),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _StatusPill(
-                    label: detail.statusLabel!,
-                    danger: detail.danger,
+              // dc-detail 镜头 dhead：对象标题 24/700 + 副行（胶囊 + 到期日 /
+              // 日期等说明）。
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    detail.title,
+                    style: TextStyle(
+                      fontSize: AppFontScale.h3.size,
+                      fontWeight: AppFontScale.h3.weight,
+                      color: tokens.color('text'),
+                    ),
                   ),
-                ),
-              ],
+                  if (detail.statusLabel != null ||
+                      detail.headlineNote != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sp2),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        if (detail.statusLabel != null) ...<Widget>[
+                          DataCenterPill(
+                            label: detail.statusLabel!,
+                            kind: pillKind,
+                          ),
+                          const SizedBox(width: AppSpacing.sp2),
+                        ],
+                        Flexible(
+                          child: Text(
+                            detail.headlineNote ?? '',
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('sub'),
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
               const SizedBox(height: AppSpacing.sp3),
               Container(
                 key: const Key('dc-detail-fields-card'),
@@ -530,7 +643,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('surface'),
+                  color: tokens.color('card'),
                   borderRadius: BorderRadius.all(tokens.radius('r-xl')),
                 ),
                 child: Column(
@@ -538,7 +651,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   children: <Widget>[
                     for (var i = 0; i < detail.fields.length; i++) ...<Widget>[
                       if (i > 0)
-                        Container(height: 1, color: tokens.color('line-2')),
+                        Container(height: 1, color: tokens.color('line')),
                       DataCenterFieldTile(field: detail.fields[i]),
                     ],
                   ],
@@ -554,13 +667,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 _todoPendingCompleteRow(tokens),
               if (body != null && body.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.sp3),
-                Container(height: 1, color: tokens.color('line-2')),
+                Container(height: 1, color: tokens.color('line')),
                 const SizedBox(height: AppSpacing.sp3),
                 Text(
                   '正文',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sp1),
@@ -577,11 +690,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               // 习惯：只读历史月历（复用 habit.dart 纯函数）。
               if (widget.module == DataCenterModule.habits)
                 _habitCalendarSection(tokens),
+              // dc-detail 镜头：动作钮随内容滚动（ghost 胶囊同排 + 删除整宽）。
+              _actionsSection(tokens, actions),
             ],
           ),
         ),
         if (_errorText != null || _noticeText != null) _feedbackBar(tokens),
-        _actionBar(tokens, actions),
         _footer(context, ref, tokens, detail, alarmPrefill),
       ],
     );
@@ -592,7 +706,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.sp3),
       decoration: BoxDecoration(
-        color: tokens.color('tag-bg'),
+        color: tokens.color('blue-bg'),
         borderRadius: BorderRadius.all(tokens.radius('r-md')),
       ),
       child: InkWell(
@@ -627,8 +741,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   fontSize: AppFontScale.bodySmall.size,
                   fontWeight: FontWeight.w600,
                   color: _busy
-                      ? tokens.color('text-sub')
-                      : tokens.color('primary-deep'),
+                      ? tokens.color('sub')
+                      : tokens.color('blue-d'),
                 ),
               ),
             ],
@@ -653,81 +767,96 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     );
   }
 
-  /// 动作行（同排横排、宽随文字、间距 ≥12；放不下整体换行）。
-  Widget _actionBar(AppTokenSet tokens, List<_DetailAction> actions) {
+  /// 动作区（dc-detail 镜头：随内容滚动；ghost 无描边胶囊与 primary 同排、
+  /// 放不下整体换行；删除 danger 整宽在最下）。
+  Widget _actionsSection(AppTokenSet tokens, List<_DetailAction> actions) {
+    final ghosts = actions
+        .where((_DetailAction a) => !a.primary && !a.danger)
+        .toList();
+    final primaries = actions
+        .where((_DetailAction a) => a.primary)
+        .toList();
+    final dangers = actions.where((_DetailAction a) => a.danger).toList();
+    final hasRow = ghosts.isNotEmpty || primaries.isNotEmpty;
     return Container(
       key: const Key('dc-detail-action-bar'),
-      width: double.infinity,
-      color: tokens.color('surface'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        AppSpacing.sp2,
-        AppSpacing.sp4,
-        AppSpacing.sp2,
-      ),
-      child: Wrap(
-        spacing: AppSpacing.sp3,
-        runSpacing: AppSpacing.sp2,
+      padding: const EdgeInsets.only(top: AppSpacing.sp3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final _DetailAction action in actions)
-            if (action.primary)
-              FilledButton(
+          if (hasRow)
+            Wrap(
+              spacing: AppSpacing.sp3,
+              runSpacing: AppSpacing.sp2,
+              children: <Widget>[
+                for (final _DetailAction action in ghosts)
+                  FilledButton(
+                    onPressed:
+                        (_busy || !action.enabled) ? null : action.onTap,
+                    style: FilledButton.styleFrom(
+                      // .btn.ghost：block 底、无描边、纯文字（C4）。
+                      backgroundColor: tokens.color('block'),
+                      foregroundColor: tokens.color('text'),
+                      disabledForegroundColor: tokens.color('faint'),
+                      minimumSize: const Size(48, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                      ),
+                    ),
+                    child: Text(
+                      action.label,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                for (final _DetailAction action in primaries)
+                  FilledButton(
+                    onPressed:
+                        (_busy || !action.enabled) ? null : action.onTap,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.color('blue'),
+                      foregroundColor: tokens.color('chart-text'),
+                      disabledForegroundColor: tokens.color('faint'),
+                      minimumSize: const Size(48, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                      ),
+                    ),
+                    child: Text(
+                      action.label,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          for (final _DetailAction action in dangers) ...<Widget>[
+            if (hasRow) const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
                 onPressed: _busy ? null : action.onTap,
                 style: FilledButton.styleFrom(
-                  backgroundColor: tokens.color('primary'),
-                  foregroundColor: tokens.color('chart-text'),
-                  minimumSize: const Size(44, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                  ),
-                ),
-                child: Text(
-                  action.label,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              )
-            else if (action.danger)
-              FilledButton.tonal(
-                onPressed: _busy ? null : action.onTap,
-                style: FilledButton.styleFrom(
+                  // .btn.danger：danger-bg 底、danger 字、整宽。
                   backgroundColor: tokens.color('danger-bg'),
                   foregroundColor: tokens.color('danger'),
-                  minimumSize: const Size(44, 44),
+                  disabledForegroundColor: tokens.color('faint'),
+                  minimumSize: const Size(48, 48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(tokens.radius('r-pill')),
                   ),
                 ),
                 child: Text(
                   action.label,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              )
-            else
-              OutlinedButton(
-                onPressed: _busy ? null : action.onTap,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: tokens.color('text'),
-                  backgroundColor: tokens.color('surface'),
-                  minimumSize: const Size(44, 44),
-                  side: BorderSide(color: tokens.color('line-btn')),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                  ),
-                ),
-                child: Text(
-                  action.label,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
+            ),
+          ],
         ],
       ),
     );
@@ -746,7 +875,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     }
     return Container(
       width: double.infinity,
-      color: danger ? tokens.color('danger-bg') : tokens.color('tag-bg'),
+      color: danger ? tokens.color('danger-bg') : tokens.color('blue-bg'),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sp4,
         vertical: AppSpacing.sp2,
@@ -755,20 +884,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         text,
         style: TextStyle(
           fontSize: AppFontScale.bodySmall.size,
-          color: danger ? tokens.color('danger-deep') : tokens.color('text-2'),
+          color: danger ? tokens.color('danger') : tokens.color('text-2'),
         ),
       ),
     );
   }
 
   // ── 写动作 ────────────────────────────────────────────────────────────
-
-  _DetailAction _editAction() {
-    return _DetailAction(
-      label: widget.module == DataCenterModule.habits ? '改名' : '编辑',
-      onTap: () => _openForm(context),
-    );
-  }
 
   _DetailAction _deleteAction({int checkinCount = 0}) {
     return _DetailAction(
@@ -1195,6 +1317,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       title: record.name,
       statusLabel: expiryStatusLabel(status),
       danger: status == ExpiryStatus.expired,
+      // dc-detail 镜头副行：胶囊 + 「到期 2026-12-07」。
+      headlineNote: '到期 ${expiryDate ?? '未填到期日'}',
       guideDraft: DataCenterModule.expiry.guideDraft(record.name),
       fields: <DataCenterField>[
         DataCenterField(label: '分类', value: record.categoryName),
@@ -1232,6 +1356,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       title:
           '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
       statusLabel: record.edited ? '已修改' : null,
+      headlineNote: record.dateKey,
       guideDraft: DataCenterModule.ledger.guideDraft(
         formatMoney(record.amountCents),
       ),
@@ -1260,6 +1385,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       module: DataCenterModule.todo,
       title: record.title,
       statusLabel: done ? '已完成' : '未完成',
+      headlineNote: record.dueDate ?? '未定日期',
       guideDraft: DataCenterModule.todo.guideDraft(record.title),
       fields: <DataCenterField>[
         DataCenterField(label: '到期日', value: record.dueDate ?? '未定日期'),
@@ -1363,6 +1489,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           ? '—'
           : '${value.toStringAsFixed(unit == 'lb' ? 2 : 1)} ${_unitLabel(unit)}',
       statusLabel: record.edited ? '已修改' : null,
+      // dc-detail-weight 镜头副行：日期（无状态胶囊时只给日期）。
+      headlineNote: record.dateKey,
       guideDraft: DataCenterModule.weight.guideDraft(record.dateKey),
       fields: <DataCenterField>[
         DataCenterField(
@@ -1399,6 +1527,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           : record.source == 'chat'
           ? '对话'
           : null,
+      headlineNote: '更新于 ${_millisLabel(record.updatedAt)}',
       guideDraft: DataCenterModule.notes.guideDraft(noteDisplayTitle(record)),
       fields: <DataCenterField>[
         DataCenterField(
@@ -1438,13 +1567,17 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       module: DataCenterModule.habits,
       title: record.name,
       statusLabel: checkedToday ? '今天已打卡' : '今天未打卡',
+      // dc-habit 镜头：胶囊用 ok 系；副行 = 连续天数。
+      pillKind: checkedToday ? DataCenterPillKind.ok : DataCenterPillKind.neutral,
+      headlineNote: '连续 $streak 天',
       guideDraft: DataCenterModule.habits.guideDraft(record.name),
+      // ⚠️ dc-habit 镜头字段集：今日状态 / 连续天数 / 创建日期（无「名称」行
+      //   ——标题已承载名称）。
       fields: <DataCenterField>[
-        DataCenterField(label: '名称', value: record.name),
-        DataCenterField(label: '创建日', value: record.createdAtLocalDay),
-        DataCenterField(label: '今天状态', value: checkedToday ? '已打卡' : '未打卡'),
+        DataCenterField(label: '今日状态', value: checkedToday ? '已打卡' : '未打卡'),
         // ⚠️ 连续 = 派生值不落盘，查询时现算（复用 habit.dart，不另算第二套）。
-        DataCenterField(label: '当前连续', value: '$streak 天'),
+        DataCenterField(label: '连续天数', value: '$streak 天', numeric: true),
+        DataCenterField(label: '创建日期', value: record.createdAtLocalDay),
       ],
     );
   }
@@ -1486,7 +1619,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     _AlarmPrefill? alarmPrefill,
   ) {
     return Container(
-      color: tokens.color('surface'),
+      color: tokens.color('card'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
         AppSpacing.sp3,
@@ -1505,8 +1638,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               backToChatWithDraft(context, ref, draft);
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: tokens.color('primary-deep'),
-              side: BorderSide(color: tokens.color('line-btn')),
+              foregroundColor: tokens.color('blue-d'),
+              side: BorderSide(color: tokens.color('faint')),
               minimumSize: const Size(0, 44),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(tokens.radius('r-pill')),
@@ -1521,8 +1654,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             OutlinedButton(
               onPressed: () => _launchSystemAlarm(alarmPrefill),
               style: OutlinedButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
-                side: BorderSide(color: tokens.color('line-btn')),
+                foregroundColor: tokens.color('blue-d'),
+                side: BorderSide(color: tokens.color('faint')),
                 minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.all(tokens.radius('r-pill')),
@@ -1643,36 +1776,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     final hh = at.hour.toString().padLeft(2, '0');
     final mm = at.minute.toString().padLeft(2, '0');
     return '$y-$m-$d $hh:$mm';
-  }
-}
-
-/// 状态胶囊（**必有文字**，不只靠颜色；V9）。
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.danger});
-
-  final String label;
-  final bool danger;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sp2,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: danger ? tokens.color('danger-bg') : tokens.color('label-bg'),
-        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: AppFontScale.micro.size,
-          color: danger ? tokens.color('danger') : tokens.color('label-fg'),
-        ),
-      ),
-    );
   }
 }
 

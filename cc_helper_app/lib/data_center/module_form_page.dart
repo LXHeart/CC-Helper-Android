@@ -220,7 +220,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             style: TextStyle(
               fontSize: AppFontScale.micro.size,
               height: 1.45,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
         ],
@@ -251,7 +251,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                     row.label,
                     style: TextStyle(
                       fontSize: AppFontScale.micro.size,
-                      color: tokens.color('text-sub'),
+                      color: tokens.color('sub'),
                     ),
                   ),
                 ),
@@ -277,7 +277,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             style: TextStyle(
               fontSize: AppFontScale.micro.size,
               height: 1.45,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
         ],
@@ -295,7 +295,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       margin: const EdgeInsets.only(bottom: AppSpacing.sp3),
       padding: const EdgeInsets.all(AppSpacing.sp3),
       decoration: BoxDecoration(
-        color: warn ? tokens.color('warn-bg') : tokens.color('label-bg'),
+        color: warn ? tokens.color('warn-bg') : tokens.color('block2'),
         borderRadius: BorderRadius.all(tokens.radius('r-sm')),
       ),
       child: Column(
@@ -336,24 +336,21 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     return node;
   });
 
-  /// 取表单控件当前焦点态。
-  bool _isFocused(String key) => _focus[key]?.hasFocus ?? false;
-
   /// 字段错误焦点；文本字段交给 InputDecorator 绘制聚焦错误边界。
   bool _hasFieldError(String key) => _errorFieldKey == key;
 
-  /// 控件边界颜色：错误优先，其次聚焦，最后静息。
-  Color _fieldSideColor(AppTokenSet tokens, String key) {
-    final hasError = _hasFieldError(key);
-    final focused = _isFocused(key);
-    if (hasError) {
-      return tokens.color(focused ? 'danger' : 'line-danger');
-    }
-    return tokens.color(focused ? 'primary-deep' : 'line-input');
+  /// 控件边界颜色：**只在字段错误时给 danger 描边**（dc-form 镜头的输入
+  /// 静息 / 聚焦都无描边——block 底 r14；错误态保留可见警示）。
+  Color? _fieldSideColor(AppTokenSet tokens, String key) {
+    if (!_hasFieldError(key)) return null;
+    return tokens.color('danger');
   }
 
-  /// 控件边界宽度：聚焦（含聚焦错误）为 2dp，其余 1dp。
-  double _fieldSideWidth(String key) => _isFocused(key) ? 2 : 1;
+  /// 选择 / 日期 / 时刻行的错误描边（无错误 = 无描边）。
+  Border? _fieldBorder(AppTokenSet tokens, String key) {
+    final side = _fieldSideColor(tokens, key);
+    return side == null ? null : Border.all(color: side);
+  }
 
   /// 取（或建）字段控制器。
   ///
@@ -651,7 +648,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               style: TextButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
+                foregroundColor: tokens.color('blue-d'),
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('继续编辑'),
@@ -659,7 +656,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: TextButton.styleFrom(
-                foregroundColor: tokens.color('text-sub'),
+                foregroundColor: tokens.color('sub'),
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('放弃本次修改'),
@@ -1052,7 +1049,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                 '表单一次只保留一种到期方式；被清除的信息不再参与到期计算。',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
-                  color: tokens.color('text-sub'),
+                  color: tokens.color('sub'),
                 ),
               ),
             ],
@@ -1061,7 +1058,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               style: TextButton.styleFrom(
-                foregroundColor: tokens.color('text-sub'),
+                foregroundColor: tokens.color('sub'),
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('取消'),
@@ -1069,7 +1066,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: TextButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
+                foregroundColor: tokens.color('blue-d'),
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('继续保存'),
@@ -1253,7 +1250,24 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       },
       child: Scaffold(
         backgroundColor: tokens.color('bg'),
-        appBar: DataCenterAppBar(title: '$verb${widget.module.title}'),
+        // dc-form 镜头：保存 = 顶栏「保存」tbtn + 内容底部整宽主钮**两处**，
+        // 共用同一 `_save`（同源校验、同一次提交）；载入失败不给任何保存口。
+        appBar: DataCenterAppBar(
+          title: '$verb${widget.module.title}',
+          actions: (!_loaded || _loadFailed)
+              ? null
+              : <Widget>[
+                  TextButton(
+                    key: const Key('dc-form-save-top'),
+                    onPressed: _busy ? null : _save,
+                    style: TextButton.styleFrom(
+                      foregroundColor: tokens.color('blue-d'),
+                      minimumSize: const Size(44, 44),
+                    ),
+                    child: const Text('保存'),
+                  ),
+                ],
+        ),
         body: SafeArea(
           child: !_loaded
               ? const DataCenterSkeleton(rows: 4)
@@ -1271,6 +1285,19 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         padding: const EdgeInsets.all(AppSpacing.sp4),
                         children: <Widget>[
                           ..._buildFields(context, tokens),
+                          // dc-form 镜头常驻提示（shots-data.js:181）；与
+                          // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
+                          // 提交。」措辞不同场景、不混淆（§4.4）。
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                            child: Text(
+                              '保存即校验并落盘，不再多问一次；未保存内容只在本页保留。',
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                color: tokens.color('sub'),
+                              ),
+                            ),
+                          ),
                           if (_errorText != null) ...<Widget>[
                             const SizedBox(height: AppSpacing.sp2),
                             Container(
@@ -1285,7 +1312,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                                 _errorText!,
                                 style: TextStyle(
                                   fontSize: AppFontScale.bodySmall.size,
-                                  color: tokens.color('danger-deep'),
+                                  color: tokens.color('danger'),
                                 ),
                               ),
                             ),
@@ -1301,11 +1328,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     );
   }
 
-  /// 底部保存条（主按钮 56dp；失败不清输入，可重试）。
+  /// 底部保存条（主按钮 56dp；失败不清输入，可重试；与顶栏「保存」同一
+  /// `_save` 命令与校验——两入口同因失败 AUX-AC-31）。
   Widget _buildSaveBar(AppTokenSet tokens) {
     return Container(
       key: const Key('dc-form-save-bar'),
-      color: tokens.color('surface'),
+      color: tokens.color('card'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
         AppSpacing.sp3,
@@ -1316,9 +1344,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         height: 56,
         width: double.infinity,
         child: FilledButton(
+          key: const Key('dc-form-save'),
           onPressed: _busy ? null : _save,
           style: FilledButton.styleFrom(
-            backgroundColor: tokens.color('primary'),
+            backgroundColor: tokens.color('blue'),
             foregroundColor: tokens.color('chart-text'),
             textStyle: TextStyle(
               fontSize: AppFontScale.body.size,
@@ -1354,6 +1383,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   }
 
   /// 可见 label + 输入框（**label 不靠 placeholder 代替**，§4.4）。
+  ///
+  /// ⚠️ dc-form 镜头：输入无描边、block 底 r14（index.html:232）；错误态
+  ///   保留 danger 描边做可见警示（`_fieldSideColor`）。
   Widget _textField(
     AppTokenSet tokens, {
     required String label,
@@ -1365,24 +1397,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     bool enabled = true,
   }) {
     final hasError = _hasFieldError(key);
-    final restingSide = BorderSide(
-      color: hasError
-          ? tokens.color('line-danger')
-          : tokens.color('line-input'),
-      width: 1,
-    );
-    final activeSide = BorderSide(
-      color: hasError ? tokens.color('danger') : tokens.color('primary-deep'),
-      width: 2,
-    );
-    final restingBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.all(tokens.radius('r-md')),
-      borderSide: restingSide,
-    );
-    final activeBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.all(tokens.radius('r-md')),
-      borderSide: activeSide,
-    );
+    final errorSide = _fieldSideColor(tokens, key);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
       child: Column(
@@ -1392,51 +1407,59 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             label,
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
-          TextField(
-            key: ValueKey<String>('module-form-input-$key'),
-            controller: _ctrl(key),
-            focusNode: _focusNode(key),
-            enabled: enabled,
-            onChanged: (_) {
-              if (_hasFieldError(key)) {
-                setState(() {
-                  _errorText = null;
-                  _errorFieldKey = null;
-                });
-              }
-            },
-            maxLines: multiline ? 6 : 1,
-            keyboardType: multiline
-                ? TextInputType.multiline
-                : TextInputType.text,
-            style: TextStyle(
-              fontSize: AppFontScale.body.size,
-              color: tokens.color('text'),
+          Container(
+            decoration: BoxDecoration(
+              color: tokens.color('block'),
+              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              border: errorSide == null
+                  ? null
+                  : Border.all(color: errorSide),
             ),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
+            child: TextField(
+              key: ValueKey<String>('module-form-input-$key'),
+              controller: _ctrl(key),
+              focusNode: _focusNode(key),
+              enabled: enabled,
+              onChanged: (_) {
+                if (_hasFieldError(key)) {
+                  setState(() {
+                    _errorText = null;
+                    _errorFieldKey = null;
+                  });
+                }
+              },
+              maxLines: multiline ? 6 : 1,
+              keyboardType: multiline
+                  ? TextInputType.multiline
+                  : TextInputType.text,
+              style: TextStyle(
                 fontSize: AppFontScale.body.size,
-                color: tokens.color('text-disabled'),
+                color: tokens.color('text'),
               ),
-              suffixIcon: suffix,
-              isDense: true,
-              filled: true,
-              fillColor: tokens.color('surface'),
-              error: hasError ? const SizedBox.shrink() : null,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sp3,
-                vertical: AppSpacing.sp3,
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(
+                  fontSize: AppFontScale.body.size,
+                  color: tokens.color('faint'),
+                ),
+                suffixIcon: suffix,
+                isDense: true,
+                filled: false,
+                error: hasError ? const SizedBox.shrink() : null,
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.sp3,
+                ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
               ),
-              border: restingBorder,
-              enabledBorder: restingBorder,
-              focusedBorder: activeBorder,
-              errorBorder: restingBorder,
-              focusedErrorBorder: activeBorder,
             ),
           ),
           if (helper != null) ...<Widget>[
@@ -1445,10 +1468,48 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               helper,
               style: TextStyle(
                 fontSize: AppFontScale.micro.size,
-                color: tokens.color('text-sub'),
+                color: tokens.color('sub'),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// 行内 seg chips 直选（dc-form 镜头 `.seg`：选中蓝底白字、可换行）。
+  Widget _segField(
+    AppTokenSet tokens, {
+    required String label,
+    required String key,
+    required List<(String, String)> options, // (value, 显示名)
+  }) {
+    final current = _pick(key);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              color: tokens.color('sub'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sp1),
+          Wrap(
+            spacing: AppSpacing.sp2,
+            runSpacing: AppSpacing.sp2,
+            children: <Widget>[
+              for (final (String, String) option in options)
+                DataCenterChip(
+                  label: option.$2,
+                  selected: current == option.$1,
+                  onTap: () => _setChoice(key, option.$1),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -1479,7 +1540,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             label,
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
@@ -1511,12 +1572,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('surface'),
+                  color: tokens.color('block'),
                   borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  border: Border.all(
-                    color: _fieldSideColor(tokens, key),
-                    width: _fieldSideWidth(key),
-                  ),
+                  border: _fieldBorder(tokens, key),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -1532,7 +1590,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                     Icon(
                       Icons.expand_more,
                       size: 18,
-                      color: tokens.color('text-sub'),
+                      color: tokens.color('sub'),
                     ),
                   ],
                 ),
@@ -1562,7 +1620,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             label,
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
@@ -1589,12 +1647,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('surface'),
+                  color: tokens.color('block'),
                   borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  border: Border.all(
-                    color: _fieldSideColor(tokens, key),
-                    width: _fieldSideWidth(key),
-                  ),
+                  border: _fieldBorder(tokens, key),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -1604,7 +1659,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         style: TextStyle(
                           fontSize: AppFontScale.body.size,
                           color: value.isEmpty
-                              ? tokens.color('text-disabled')
+                              ? tokens.color('faint')
                               : tokens.color('text'),
                           fontFeatures: const <FontFeature>[
                             FontFeature.tabularFigures(),
@@ -1620,7 +1675,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         icon: Icon(
                           Icons.close,
                           size: 18,
-                          color: tokens.color('text-sub'),
+                          color: tokens.color('sub'),
                         ),
                         tooltip: '清除',
                       )
@@ -1628,7 +1683,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                       Icon(
                         Icons.event_outlined,
                         size: 18,
-                        color: tokens.color('text-sub'),
+                        color: tokens.color('sub'),
                       ),
                   ],
                 ),
@@ -1658,7 +1713,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             label,
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
           const SizedBox(height: AppSpacing.sp1),
@@ -1689,12 +1744,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('surface'),
+                  color: tokens.color('block'),
                   borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  border: Border.all(
-                    color: _fieldSideColor(tokens, key),
-                    width: _fieldSideWidth(key),
-                  ),
+                  border: _fieldBorder(tokens, key),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -1704,7 +1756,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         style: TextStyle(
                           fontSize: AppFontScale.body.size,
                           color: value.isEmpty
-                              ? tokens.color('text-disabled')
+                              ? tokens.color('faint')
                               : tokens.color('text'),
                           fontFeatures: const <FontFeature>[
                             FontFeature.tabularFigures(),
@@ -1715,7 +1767,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                     Icon(
                       Icons.schedule_outlined,
                       size: 18,
-                      color: tokens.color('text-sub'),
+                      color: tokens.color('sub'),
                     ),
                   ],
                 ),
@@ -1736,8 +1788,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final mode = _pick('dateMode') ?? 'direct';
     final fields = <Widget>[
       _textField(tokens, label: '物品名（必填，1–30 字）', key: 'name', hint: '如：牛奶'),
-      _choiceField(
-        context,
+      // ⚠️ dc-form 镜头：分类与到期方式改**行内 seg chips 直选**；
+      //   showSettingsChoice 居中选择器保留给其余域（方向 / 单位 / 提醒 /
+      //   声音）不改。
+      _segField(
         tokens,
         label: '分类',
         key: 'categoryId',
@@ -1746,8 +1800,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           for (final category in categories) (category.id, category.name),
         ],
       ),
-      _choiceField(
-        context,
+      _segField(
         tokens,
         label: '到期方式',
         key: 'dateMode',
@@ -2006,7 +2059,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         text,
         style: TextStyle(
           fontSize: AppFontScale.micro.size,
-          color: tokens.color('text-sub'),
+          color: tokens.color('sub'),
         ),
       ),
     );

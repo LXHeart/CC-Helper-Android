@@ -115,116 +115,130 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
         ? widget.todayKey.substring(0, 7)
         : '';
 
-    return Container(
-      margin: const EdgeInsets.only(top: AppSpacing.sp3),
-      padding: const EdgeInsets.all(AppSpacing.sp3),
-      decoration: BoxDecoration(
-        color: tokens.color('surface-2'),
-        borderRadius: BorderRadius.all(tokens.radius('r-lg')),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            '历史日历 · 只读',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // dc-habit 镜头：日历段标题为卡外 `.sec-title`（14/600 `sub`）。
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+          child: Text(
+            '打卡历史（只读）',
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               fontWeight: FontWeight.w600,
-              color: tokens.color('text-2'),
+              color: tokens.color('sub'),
             ),
           ),
-          const SizedBox(height: AppSpacing.sp2),
-          Row(
-            children: <Widget>[
-              IconButton(
-                onPressed: prev == null
-                    ? null
-                    : () => setState(() {
-                        _month = prev;
-                      }),
-                icon: Icon(
-                  Icons.chevron_left,
-                  size: 20,
-                  color: tokens.color(
-                    prev == null ? 'text-disabled' : 'text-sub',
-                  ),
-                ),
-                tooltip: '上个月',
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              ),
-              Expanded(
-                child: Text(
-                  '$year 年 $monthNum 月',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: AppFontScale.body.size,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.color('text'),
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: next == null
-                    ? null
-                    : () => setState(() {
-                        _month = next;
-                      }),
-                icon: Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: tokens.color(
-                    next == null ? 'text-disabled' : 'text-sub',
-                  ),
-                ),
-                tooltip: '下个月',
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              ),
-            ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.sp3),
+          decoration: BoxDecoration(
+            color: tokens.color('card'),
+            borderRadius: BorderRadius.all(tokens.radius('r-xl')),
           ),
-          const SizedBox(height: AppSpacing.sp1),
-          // 星期表头（周一至周日 7 列；画法候选）。
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              for (final String name in dayNames)
-                Expanded(
-                  child: Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: AppFontScale.micro.size,
-                      color: tokens.color('text-sub'),
+              Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: prev == null
+                        ? null
+                        : () => setState(() {
+                            _month = prev;
+                          }),
+                    icon: Icon(
+                      Icons.chevron_left,
+                      size: 20,
+                      color: tokens.color(
+                        prev == null ? 'faint' : 'sub',
+                      ),
+                    ),
+                    tooltip: '上个月',
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
                     ),
                   ),
+                  Expanded(
+                    child: Text(
+                      '$year 年 $monthNum 月',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: AppFontScale.body.size,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.color('text'),
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: next == null
+                        ? null
+                        : () => setState(() {
+                            _month = next;
+                          }),
+                    icon: Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: tokens.color(
+                        next == null ? 'faint' : 'sub',
+                      ),
+                    ),
+                    tooltip: '下个月',
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sp1),
+              // 星期表头（周一至周日 7 列；画法候选）。
+              Row(
+                children: <Widget>[
+                  for (final String name in dayNames)
+                    Expanded(
+                      child: Text(
+                        name,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              _buildGrid(
+                tokens,
+                month,
+                checkedSet,
+                month == todayMonth,
+                firstWeekday,
+              ),
+              const SizedBox(height: AppSpacing.sp2),
+              _buildTextEquivalents(tokens, month, checkedSet, firstWeekday),
+              const SizedBox(height: AppSpacing.sp1),
+              Text(
+                '日历格没有点击动作，不能补记或修改过去 / 未来日期。',
+                style: TextStyle(
+                  fontSize: AppFontScale.micro.size,
+                  color: tokens.color('sub'),
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: 2),
-          _buildGrid(
-            tokens,
-            month,
-            checkedSet,
-            month == todayMonth,
-            firstWeekday,
-          ),
-          const SizedBox(height: AppSpacing.sp2),
-          _buildTextEquivalents(tokens, month, checkedSet, firstWeekday),
-          const SizedBox(height: AppSpacing.sp1),
-          Text(
-            '日历格没有点击动作，不能补记或修改过去 / 未来日期。',
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              color: tokens.color('text-sub'),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  /// 月格子（**只读展示**；已打=勾形、今天=描边、创建前 / 未来=中性灰字）。
+  /// 月格子（**只读展示**；dc-habit 镜头蓝系：已打卡 = blue-bg 蓝字、
+  /// 今天 = blue 实底白字、创建前 / 未来 = 中性灰字；格 36px、圆角 12）。
   Widget _buildGrid(
     AppTokenSet tokens,
     String month,
@@ -253,30 +267,35 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
         Expanded(
           child: Container(
             key: ValueKey<String>('habit-calendar-day-$dateKey'),
-            height: 40,
+            height: 36,
             margin: const EdgeInsets.all(1),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: checked ? tokens.color('ok-bg') : null,
-              borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-              border: isToday
-                  ? Border.all(color: tokens.color('primary-deep'), width: 2)
+              // ok/ok-bg 令牌仍在真源，但本卡按镜头改用蓝系（提案 §5-4）。
+              color: checked
+                  ? tokens.color('blue-bg')
+                  : isToday
+                  ? tokens.color('blue')
                   : null,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: checked
-                ? Icon(Icons.check, size: 16, color: tokens.color('ok'))
-                : Text(
-                    beforeCreation ? '·' : day.toString(),
-                    style: TextStyle(
-                      fontSize: AppFontScale.micro.size,
-                      color: beforeCreation || inFuture
-                          ? tokens.color('text-disabled')
-                          : tokens.color('text-2'),
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
+            child: Text(
+              beforeCreation ? '·' : day.toString(),
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                fontWeight: checked || isToday ? FontWeight.w600 : null,
+                color: isToday
+                    ? tokens.color('chart-text')
+                    : checked
+                    ? tokens.color('blue-d')
+                    : beforeCreation || inFuture
+                    ? tokens.color('faint')
+                    : tokens.color('text-2'),
+                fontFeatures: const <FontFeature>[
+                  FontFeature.tabularFigures(),
+                ],
+              ),
+            ),
           ),
         ),
       );
@@ -308,7 +327,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
     final daysInMonth = monthNum == 2 ? (isLeap ? 29 : 28) : dim[monthNum - 1];
     final creationDay = widget.createdAtLocalDay;
     return Theme(
-      data: Theme.of(context).copyWith(dividerColor: tokens.color('line-2')),
+      data: Theme.of(context).copyWith(dividerColor: tokens.color('line')),
       // ⚠️ ExpansionTile 内部的 **ListTile 需要最近的 Material 祖先**：外层
       //   Container 有底色（`--surface`）会把 ListTile 的背景 / 墨水飞溅盖住
       //   （框架 debug 断言，S3 组件测试发现）→ 自带一层透明 Material。
@@ -326,8 +345,8 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
               color: tokens.color('text-2'),
             ),
           ),
-          iconColor: tokens.color('text-sub'),
-          collapsedIconColor: tokens.color('text-sub'),
+          iconColor: tokens.color('sub'),
+          collapsedIconColor: tokens.color('sub'),
           children: <Widget>[
             for (var day = 1; day <= daysInMonth; day++)
               Align(
@@ -340,7 +359,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                   ),
                   style: TextStyle(
                     fontSize: AppFontScale.micro.size,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                   ),
                 ),
               ),

@@ -151,6 +151,12 @@ class ChatCopy {
   /// PDF 的页数读法（附件条副标题用）。
   static String attachmentPagesLabel(int pages) => '$pages 页';
 
+  /// 附件条副标题尾注：附件内容会随请求发给用户配置的服务商（方向 C 原型文案）。
+  static const String attachmentEgressNote = '随问题发送给你配置的 AI 服务';
+
+  /// 输入区下方的免责文案（方向 C 原型 `disc()`；提案 §5 第 5 条已裁决「添加」）。
+  static const String aiDisclaimer = 'AI 生成可能有误，注意核实';
+
   /// 原话为空（只发了附件）时用的占位：`[附件：文件名]`。
   ///
   /// 历史与气泡里存的就是它；图片 / PDF 发送当轮的文字部分也用它

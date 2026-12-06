@@ -53,13 +53,13 @@ class DegradationBanner extends StatelessWidget {
         width: double.infinity,
         constraints: const BoxConstraints(minHeight: 44),
         decoration: BoxDecoration(
-          color: tokens.color('surface-note'),
+          color: tokens.color('block'),
           borderRadius: BorderRadius.all(tokens.radius('r-md')),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: <Widget>[
-            Icon(Icons.info_outline, size: 16, color: tokens.color('hint')),
+            Icon(Icons.info_outline, size: 16, color: tokens.color('faint')),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -67,7 +67,7 @@ class DegradationBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('hint'),
+                  color: tokens.color('faint'),
                 ),
               ),
             ),
@@ -76,7 +76,7 @@ class DegradationBanner extends StatelessWidget {
               TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('primary-deep'),
+                  foregroundColor: tokens.color('blue-d'),
                   minimumSize: const Size(44, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
@@ -85,7 +85,7 @@ class DegradationBanner extends StatelessWidget {
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     fontWeight: FontWeight.w600,
-                    color: tokens.color('primary-deep'),
+                    color: tokens.color('blue-d'),
                   ),
                 ),
               ),

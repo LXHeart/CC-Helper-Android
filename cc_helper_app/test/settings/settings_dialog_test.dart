@@ -68,11 +68,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull, reason: '保存后整树不应崩（D-B3-02）');
-    expect(find.text('已保存 · sk-d••••6789'), findsOneWidget);
-    await tester.tap(find.text('管理'));
+    // 方向 C：密钥直排行右值直接给掩码（不再走「已保存 · 掩码」描述）。
+    expect(find.text('sk-d••••6789'), findsOneWidget);
+    await tester.tap(find.text('密钥'));
     await tester.pumpAndSettle();
-    expect(find.text('更换密钥'), findsOneWidget, reason: '配置后可从二级管理更换');
-    expect(find.text('移除密钥'), findsOneWidget, reason: '移除入口收至二级管理');
+    expect(find.text('更换密钥'), findsOneWidget, reason: '配置后可从管理 sheet 更换');
+    expect(
+      find.text('移除密钥'),
+      findsNWidgets(2),
+      reason: '移除入口在管理 sheet 内；页面另有直排「移除密钥」行',
+    );
     // 掩码行可能滚出视口 → 读状态断言（界面永不回显明文）。
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SettingsPage, skipOffstage: false)),

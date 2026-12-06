@@ -27,6 +27,7 @@ import '../voice_input.dart';
 import '../voice_permission.dart';
 import '../voice_polish_providers.dart';
 import '../voice_submission.dart';
+import '../../widgets/line_icons.dart';
 import 'composer_capsule.dart';
 import 'message_bubble.dart' show AttachmentThumb;
 import 'voice_hold_surface.dart';
@@ -489,7 +490,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
     return Container(
       key: const Key('chat-composer'),
-      color: tokens.color('surface'),
+      // 方向 C：对话页底 bg-chat 纯白（原型 composer-wrap 透明、页面底透出）。
+      color: tokens.color('bg-chat'),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -512,20 +514,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                     fontSize: AppFontScale.micro.size,
                     color: _state.overLimit
                         ? tokens.color('danger')
-                        : tokens.color('text-sub'),
+                        : tokens.color('sub'),
                   ),
                 ),
               ),
             ),
           ComposerCapsule(
-            focused: _focusNode.hasFocus,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 _capsuleAction(
                   key: const Key('chat-camera-button'),
                   label: '拍照',
-                  icon: Icons.photo_camera_outlined,
+                  icon: 'camera',
                   onTap: _attachmentBusy || captureBusy ? null : _onCameraTap,
                 ),
                 Expanded(
@@ -591,7 +592,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                     hintText: '发消息或按住说话',
                                     hintStyle: TextStyle(
                                       fontSize: AppFontScale.body.size,
-                                      color: tokens.color('text-sub'),
+                                      color: tokens.color('faint'),
                                     ),
                                     isDense: true,
                                     contentPadding: const EdgeInsets.symmetric(
@@ -630,12 +631,27 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   _capsuleAction(
                     key: const Key('chat-attach-button'),
                     label: '添加文件',
-                    icon: Icons.add_circle_outline,
+                    icon: 'plus',
                     onTap: _attachmentBusy || captureBusy ? null : _onAttachTap,
                   )
                 else
                   _sendButton(tokens),
               ],
+            ),
+          ),
+          // 免责文案（方向 C 原型 disc()；提案 §5 第 5 条已裁决「添加」）。
+          // 落在本 Column 内：底部安全区由本容器的 padding 承接，页面层不被顶位。
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+              ChatCopy.aiDisclaimer,
+              key: const Key('chat-ai-disclaimer'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppFontScale.micro.size,
+                height: AppFontScale.micro.lineHeight,
+                color: tokens.color('sub'),
+              ),
             ),
           ),
         ],
@@ -646,7 +662,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   Widget _capsuleAction({
     required Key key,
     required String label,
-    required IconData icon,
+    required String icon,
     VoidCallback? onTap,
   }) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
@@ -662,10 +678,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(
-            icon,
-            size: 20,
-            color: tokens.color(enabled ? 'primary-deep' : 'text-disabled'),
+          // C2：24 栅格纯黑线性图标（随主题 text 令牌），置灰换 faint。
+          child: Center(
+            child: LineIcon(
+              icon,
+              size: 24,
+              color: tokens.color(enabled ? 'text' : 'faint'),
+            ),
           ),
         ),
       ),
@@ -686,97 +705,110 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         : null;
     final replaceable =
         kAttachmentsEnabled && !_attachmentBusy && !_holdingVoice;
-    return Row(
+    // 方向 C 原型 .att：白卡 + r-sm 圆角 + sh1（附件条属「卡上小件」，AD-046 §五）。
+    return Container(
       key: const Key('chat-attachment-bar'),
-      children: <Widget>[
-        Expanded(
-          child: Semantics(
-            button: true,
-            enabled: replaceable,
-            label: ChatCopy.attachmentReplace,
-            child: InkWell(
-              key: const Key('chat-attachment-replace'),
-              onTap: replaceable ? _onAttachTap : null,
-              borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-              child: Row(
-                children: <Widget>[
-                  AttachmentThumb(attachment: attachment, size: 44),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Semantics(
-                      label: <String>[
-                        ChatCopy.attachmentBarLabel(attachment.name, detail),
-                        ?pageNote,
-                      ].join('，'),
-                      excludeSemantics: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            attachment.name,
-                            key: const Key('chat-attachment-name'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              height: AppFontScale.bodySmall.lineHeight,
-                              color: tokens.color('text'),
-                            ),
-                          ),
-                          Text(
-                            detail,
-                            key: const Key('chat-attachment-detail'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: AppFontScale.micro.size,
-                              height: AppFontScale.micro.lineHeight,
-                              color: tokens.color('text-sub'),
-                            ),
-                          ),
-                          if (pageNote != null)
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+        boxShadow: tokens.shadow('sh1'),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Semantics(
+              button: true,
+              enabled: replaceable,
+              label: ChatCopy.attachmentReplace,
+              child: InkWell(
+                key: const Key('chat-attachment-replace'),
+                onTap: replaceable ? _onAttachTap : null,
+                borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+                child: Row(
+                  children: <Widget>[
+                    AttachmentThumb(attachment: attachment, size: 44),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Semantics(
+                        label: <String>[
+                          ChatCopy.attachmentBarLabel(attachment.name, detail),
+                          ?pageNote,
+                        ].join('，'),
+                        excludeSemantics: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
                             Text(
-                              pageNote,
-                              key: const Key('chat-attachment-note'),
+                              attachment.name,
+                              key: const Key('chat-attachment-name'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                height: AppFontScale.bodySmall.lineHeight,
+                                color: tokens.color('text'),
+                              ),
+                            ),
+                            Text(
+                              detail,
+                              key: const Key('chat-attachment-detail'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: AppFontScale.micro.size,
                                 height: AppFontScale.micro.lineHeight,
-                                color: tokens.color('text-sub'),
+                                color: tokens.color('sub'),
                               ),
                             ),
-                        ],
+                            if (pageNote != null)
+                              Text(
+                                pageNote,
+                                key: const Key('chat-attachment-note'),
+                                style: TextStyle(
+                                  fontSize: AppFontScale.micro.size,
+                                  height: AppFontScale.micro.lineHeight,
+                                  color: tokens.color('sub'),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Semantics(
+            button: true,
+            label: ChatCopy.attachmentRemove,
+            child: InkWell(
+              key: const Key('chat-attachment-remove'),
+              onTap: _holdingVoice ? null : _clearAttachment,
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: LineIcon(
+                    'close',
+                    size: 20,
+                    color: tokens.color('sub'),
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 4),
-        Semantics(
-          button: true,
-          label: ChatCopy.attachmentRemove,
-          child: InkWell(
-            key: const Key('chat-attachment-remove'),
-            onTap: _holdingVoice ? null : _clearAttachment,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(
-                Icons.close,
-                size: 20,
-                color: tokens.color('text-sub'),
-              ),
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
+  /// 发送钮（方向 C 原型 .cbtn.send）：蓝底白箭头圆钮；禁用时去掉实底、
+  /// 图标换 faint（禁用换色不用 opacity）。
   Widget _sendButton(AppTokenSet tokens) {
     final enabled = _state.canSend;
     return Semantics(
@@ -787,15 +819,20 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         key: const Key('chat-send-button'),
         onTap: enabled ? _send : null,
         customBorder: const CircleBorder(),
-        child: SizedBox(
+        child: Container(
           width: 44,
           height: 44,
-          child: Center(
-            child: Icon(
-              Icons.arrow_upward,
-              size: 22,
-              color: tokens.color(enabled ? 'primary-deep' : 'text-disabled'),
-            ),
+          alignment: Alignment.center,
+          decoration: enabled
+              ? BoxDecoration(
+                  color: tokens.color('blue'),
+                  shape: BoxShape.circle,
+                )
+              : null,
+          child: LineIcon(
+            'send',
+            size: 20,
+            color: tokens.color(enabled ? 'chart-text' : 'faint'),
           ),
         ),
       ),

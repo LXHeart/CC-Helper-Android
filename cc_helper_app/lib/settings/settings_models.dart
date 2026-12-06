@@ -129,9 +129,9 @@ const String kDefaultDndEnd = '08:00';
 
 /// 应用版本（**与 pubspec.yaml 的 version 保持一致**；改动时两处同步）。
 ///
-/// ⚠️ **批 10 · C12-7**：pubspec 已提到 `0.2.0+9`（versionName=0.2.0），
-///   本常量只写 versionName 部分。
-const String kAppVersion = '0.2.0';
+/// ⚠️ **方向 C（原型版本行「0.2.0+14」含 build 号）**：本常量改含 build 号
+///   的完整版本串；升版时须与 `pubspec.yaml` 的 `version:` **两处人工同步**。
+const String kAppVersion = '0.2.0+14';
 
 /// 设置页状态（**从信封 / 偏好 / 密钥文件读出的真实值**）。
 ///

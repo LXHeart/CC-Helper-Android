@@ -27,12 +27,15 @@ import '../core_logic/core/core.dart';
 import '../core_logic/expiry/expiry_guard.dart' show expiryDateYearOutOfRange;
 import '../storage/envelope.dart' show Habit, Note;
 import '../tokens/app_tokens.dart';
+import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
+import 'dc_writes.dart' show TodoDcWrites, todoReasonText;
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
-import '../settings/settings_widgets.dart' show showStrongConfirm;
+import '../settings/settings_widgets.dart'
+    show showSettingsChoice, showStrongConfirm;
 
 /// 每页条数（**分页步长**；AUX-AC-08）。
 const int kDataCenterPageSize = 20;
@@ -71,6 +74,17 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
 
   /// 笔记本地关键词。
   String _notesQuery = '';
+
+  /// 待办行内完成的**命令层通道**（与详情页同一 `TodoDcWrites`，§2.4）。
+  late final TodoDcWrites _todoWrites = TodoDcWrites(
+    ref.read(todoCommandsProvider),
+  );
+
+  /// 行内完成是否在途（同一时刻只放行一个写请求）。
+  bool _inlineCompleting = false;
+
+  /// 行内完成的**就地失败**（写失败如实显示，不伪装完成）。
+  String? _inlineError;
 
   @override
   void initState() {
@@ -123,18 +137,36 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             key: const Key('dc-add'),
             onPressed: () => _openForm(context),
             style: FilledButton.styleFrom(
-              backgroundColor: tokens.color('tag-bg'),
-              foregroundColor: tokens.color('primary-deep'),
+              backgroundColor: tokens.color('blue-bg'),
+              foregroundColor: tokens.color('blue-d'),
               minimumSize: const Size(44, 44),
             ),
             child: const Text('新增'),
           ),
         ],
       ),
+      floatingActionButton: _buildFab(context, tokens),
       body: SafeArea(
         child: Column(
           children: <Widget>[
             _buildFilters(context, tokens),
+            if (_inlineError != null)
+              Container(
+                key: const Key('dc-inline-error'),
+                width: double.infinity,
+                color: tokens.color('danger-bg'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp4,
+                  vertical: AppSpacing.sp2,
+                ),
+                child: Text(
+                  _inlineError!,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    color: tokens.color('danger'),
+                  ),
+                ),
+              ),
             Expanded(child: _buildBody(context, tokens)),
           ],
         ),
@@ -142,7 +174,38 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     );
   }
 
-  /// 打开新增表单（顶栏「新增」/ 空态动作共用）。
+  /// 右下角 54px 蓝色圆形 FAB（dc-list 五镜头：物品 / 记账 / 待办 / 体重 /
+  /// 笔记；习惯列表镜头未画，不给）。
+  ///
+  /// ⚠️ 与顶栏「新增」、空态动作**三入口并存**（不删既有入口，AUX-AC-32）；
+  ///   读失败时沿用顶栏口径照常可达——写入口的准入裁决在表单 /
+  ///   命令层（读失败的域打开表单即见失败态，不基于未知库写入）。
+  Widget? _buildFab(BuildContext context, AppTokenSet tokens) {
+    if (widget.module == DataCenterModule.habits) return null;
+    return Semantics(
+      button: true,
+      label: '新增',
+      child: InkWell(
+        key: const Key('dc-fab'),
+        onTap: () => _openForm(context),
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: tokens.color('blue'),
+            boxShadow: tokens.shadow('sh2'),
+          ),
+          child: Center(
+            child: LineIcon('plus', size: 26, color: tokens.color('chart-text')),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 打开新增表单（顶栏「新增」/ 空态动作 / FAB 共用）。
   void _openForm(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -150,6 +213,27 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             ModuleFormPage(module: widget.module),
       ),
     );
+  }
+
+  /// 待办行内完成（dc-list-todo 行首勾选圈）。
+  ///
+  /// ⚠️ 与详情页「完成」**同一命令层**（`TodoDcWrites.complete`，聊天路径
+  ///   同因失败 AUX-AC-31）；撤销不在列表内提供（镜头未画），仍走详情页
+  ///   「取消完成」→ 同一 `uncomplete` 通道、遵守 AD-032 / AD-034 的
+  ///   `todoUndoMs` = 15 秒硬窗口（超窗由命令层拒绝）。状态刷新走既有
+  ///   provider 链（写成功 → storage 信号 → 列表重算），无手动副本。
+  Future<void> _completeTodoInline(String id) async {
+    if (_inlineCompleting) return;
+    setState(() {
+      _inlineCompleting = true;
+      _inlineError = null;
+    });
+    final outcome = await _todoWrites.complete(id);
+    if (!mounted) return;
+    setState(() {
+      _inlineCompleting = false;
+      if (!outcome.ok) _inlineError = todoReasonText(outcome.reason);
+    });
   }
 
   // ── 筛选区 ────────────────────────────────────────────────────────────
@@ -195,25 +279,26 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           prefixIcon: Icon(
             Icons.search,
             size: 18,
-            color: tokens.color('text-sub'),
+            color: tokens.color('sub'),
           ),
           filled: true,
-          fillColor: tokens.color('surface'),
+          // dc 镜头 .search：白卡底 r14、无描边（C4：描边只给必要边界）。
+          fillColor: tokens.color('card'),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.sp3,
             vertical: AppSpacing.sp3,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-input')),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-input')),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('primary-deep')),
+            borderSide: BorderSide.none,
           ),
         ),
         onChanged: (String value) => setState(() {
@@ -320,25 +405,26 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           prefixIcon: Icon(
             Icons.search,
             size: 18,
-            color: tokens.color('text-sub'),
+            color: tokens.color('sub'),
           ),
           filled: true,
-          fillColor: tokens.color('surface'),
+          // dc 镜头 .search：白卡底 r14、无描边（C4）。
+          fillColor: tokens.color('card'),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.sp3,
             vertical: AppSpacing.sp3,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-input')),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('line-input')),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide(color: tokens.color('primary-deep')),
+            borderSide: BorderSide.none,
           ),
         ),
         onChanged: (String value) => setState(() {
@@ -353,20 +439,23 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     );
   }
 
-  /// 账目筛选（月份切换 + 收支 chips + 分类 chips）。
+  /// `YYYY-MM` → 「YYYY年M月」。
+  String _ledgerMonthLabel(String monthKey) =>
+      '${monthKey.substring(0, 4)}年${int.parse(monthKey.substring(5))}月';
+
+  /// 账目筛选（dc-list-ledger：月份卡行 + 一排 chips 全部 / 支出 / 收入 /
+  /// 全部分类）。
+  ///
+  /// 月份与分类都改走既有居中选择器（`showSettingsChoice`）——功能与旧
+  /// ◀ 月份 ▶ / 分类 chips 行一致，只是入口收敛。
   Widget _buildLedgerFilters(BuildContext context, AppTokenSet tokens) {
-    final months =
-        ref.watch(ledgerListProvider).value?.value?.months ?? const <String>[];
+    final data = ref.watch(ledgerListProvider).value?.value;
+    final months = data?.months ?? const <String>[];
     final current = _ledgerFilter.monthKey;
-    final index = current.isEmpty ? -1 : months.indexOf(current);
-    final label = current.isEmpty
-        ? '全部月份'
-        : '${current.substring(0, 4)}年${int.parse(current.substring(5))}月';
-    // ⚠️ 月份倒序（新的在前）：◀ = 更早的一个月，▶ = 更近的一个月。
-    final older = index < 0
-        ? (months.isEmpty ? null : months.first)
-        : (index + 1 < months.length ? months[index + 1] : null);
-    final newer = index <= 0 ? null : months[index - 1];
+    final title = current.isEmpty
+        ? (months.isEmpty ? '全部月份' : _ledgerMonthLabel(months.first))
+        : _ledgerMonthLabel(current);
+    final valueLabel = current.isEmpty ? '全部月份' : _ledgerMonthLabel(current);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -377,72 +466,54 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             AppSpacing.sp4,
             AppSpacing.sp1,
           ),
-          child: Row(
-            children: <Widget>[
-              IconButton(
-                onPressed: older == null
-                    ? null
-                    : () => setState(() {
-                        _ledgerFilter = LedgerFilter(
-                          monthKey: older,
-                          direction: _ledgerFilter.direction,
-                          categoryId: _ledgerFilter.categoryId,
-                        );
-                        _visibleCount = kDataCenterPageSize;
-                      }),
-                icon: Icon(
-                  Icons.chevron_left,
-                  size: 20,
-                  color: tokens.color('text-sub'),
+          child: DataCenterCard(
+            margin: EdgeInsets.zero,
+            child: InkWell(
+              key: const Key('dc-ledger-month-card'),
+              borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+              onTap: () => _pickLedgerMonth(context, months),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 58),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp4,
+                  vertical: AppSpacing.sp2,
                 ),
-                tooltip: '上个月',
-              ),
-              Expanded(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: AppFontScale.body.size,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.color('text'),
-                  ),
+                child: Row(
+                  children: <Widget>[
+                    LineIcon('calendar', size: 24, color: tokens.color('text')),
+                    const SizedBox(width: AppSpacing.sp3),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: AppFontScale.rowTitle.size,
+                          fontWeight: AppFontScale.rowTitle.weight,
+                          height: AppFontScale.rowTitle.lineHeight,
+                          color: tokens.color('text'),
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Text(
+                      valueLabel,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: tokens.color('sub'),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    LineIcon('chev', size: 18, color: tokens.color('faint')),
+                  ],
                 ),
               ),
-              IconButton(
-                onPressed: newer == null
-                    ? null
-                    : () => setState(() {
-                        _ledgerFilter = LedgerFilter(
-                          monthKey: newer,
-                          direction: _ledgerFilter.direction,
-                          categoryId: _ledgerFilter.categoryId,
-                        );
-                        _visibleCount = kDataCenterPageSize;
-                      }),
-                icon: Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: tokens.color('text-sub'),
-                ),
-                tooltip: '下个月',
-              ),
-            ],
+            ),
           ),
         ),
         _chipRow(
           context,
           children: <Widget>[
-            DataCenterChip(
-              label: '全部月份',
-              selected: current.isEmpty,
-              onTap: () => setState(() {
-                _ledgerFilter = LedgerFilter(
-                  direction: _ledgerFilter.direction,
-                  categoryId: _ledgerFilter.categoryId,
-                );
-                _visibleCount = kDataCenterPageSize;
-              }),
-            ),
             DataCenterChip(
               label: '全部',
               selected: _ledgerFilter.direction == null,
@@ -478,52 +549,64 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                 _visibleCount = kDataCenterPageSize;
               }),
             ),
+            DataCenterChip(
+              label: '全部分类',
+              selected: _ledgerFilter.categoryId.isEmpty,
+              onTap: () => _pickLedgerCategory(context),
+            ),
           ],
         ),
-        _categoryChips(context),
       ],
     );
   }
 
-  /// 账目分类 chips（**取列表里出现过的分类**）。
-  Widget _categoryChips(BuildContext context) {
+  /// 月份选择器（既有居中选择器；空值 = 全部月份）。
+  Future<void> _pickLedgerMonth(BuildContext context, List<String> months) async {
+    final selected = await showSettingsChoice<String>(
+      context,
+      title: '选择月份',
+      options: <String>['', ...months],
+      selected: _ledgerFilter.monthKey,
+      labelOf: (String value) =>
+          value.isEmpty ? '全部月份' : _ledgerMonthLabel(value),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _ledgerFilter = LedgerFilter(
+        monthKey: selected,
+        direction: _ledgerFilter.direction,
+        categoryId: _ledgerFilter.categoryId,
+      );
+      _visibleCount = kDataCenterPageSize;
+    });
+  }
+
+  /// 分类选择器（**取列表里出现过的分类**；空值 = 全部分类）。
+  Future<void> _pickLedgerCategory(BuildContext context) async {
     final records =
-        ref.watch(ledgerListProvider).value?.value?.records ??
+        ref.read(ledgerListProvider).value?.value?.records ??
         const <LedgerRecord>[];
     final ids = <String>{};
     for (final record in records) {
       ids.add(record.categoryId);
     }
-    if (ids.isEmpty) return const SizedBox.shrink();
-    return _chipRow(
+    final selected = await showSettingsChoice<String>(
       context,
-      children: <Widget>[
-        DataCenterChip(
-          label: '全部分类',
-          selected: _ledgerFilter.categoryId.isEmpty,
-          onTap: () => setState(() {
-            _ledgerFilter = LedgerFilter(
-              monthKey: _ledgerFilter.monthKey,
-              direction: _ledgerFilter.direction,
-            );
-            _visibleCount = kDataCenterPageSize;
-          }),
-        ),
-        for (final String id in ids.toList()..sort())
-          DataCenterChip(
-            label: ledgerCategoryName(id) ?? id,
-            selected: _ledgerFilter.categoryId == id,
-            onTap: () => setState(() {
-              _ledgerFilter = LedgerFilter(
-                monthKey: _ledgerFilter.monthKey,
-                direction: _ledgerFilter.direction,
-                categoryId: id,
-              );
-              _visibleCount = kDataCenterPageSize;
-            }),
-          ),
-      ],
+      title: '选择分类',
+      options: <String>['', ...ids.toList()..sort()],
+      selected: _ledgerFilter.categoryId,
+      labelOf: (String value) =>
+          value.isEmpty ? '全部分类' : (ledgerCategoryName(value) ?? value),
     );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _ledgerFilter = LedgerFilter(
+        monthKey: _ledgerFilter.monthKey,
+        direction: _ledgerFilter.direction,
+        categoryId: selected,
+      );
+      _visibleCount = kDataCenterPageSize;
+    });
   }
 
   /// 待办分段（今天 / 以后 / 已完成）。
@@ -662,7 +745,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             final rows = records
                 .map((TodoRecord record) => todoRow(record, today))
                 .toList();
-            return _buildRows(context, tokens, rows, '还没有待办');
+            return _buildRows(
+              context,
+              tokens,
+              rows,
+              '还没有待办',
+              onRowCheck: (DataCenterRow row) =>
+                  row.checkDone == false ? () => _completeTodoInline(row.id) : null,
+            );
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
@@ -759,9 +849,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
 
   /// 物品 → 列表行（**带状态值补写**；批 10 · S03-1 / B01-3）。
   ///
-  /// 基行来自控制器同源 [expiryRow]；行值再按状态补写：
-  /// 已处理（handledAt）→「已处理」；先别提醒（ackAt）→「先别提醒」；
-  /// 到期日年份 >9999 →「日期无效」（与 core / 工具层同源判据）。
+  /// 基行来自控制器同源 [expiryRow]；行值与胶囊再按状态补写：
+  /// 已处理（handledAt）→ 值与胶囊都写「已处理」（中性，dc-list-items 镜头
+  ///   同款）；先别提醒（ackAt）→ 值与胶囊都写「先别提醒」（中性）；
+  /// 到期日年份 >9999 → 胶囊「日期无效」（与 core / 工具层同源判据）。
   DataCenterRow _expiryRowFor(
     ExpiryRecord record,
     DateTime today,
@@ -769,14 +860,18 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   ) {
     final base = expiryRow(record, today, threshold);
     var value = base.value;
+    var pill = base.pill;
     var danger = base.danger;
     if (record.handledAt != null) {
       value = '已处理';
+      pill = const DataCenterPillData('已处理');
       danger = false;
     } else if (record.ackAt != null) {
       value = '先别提醒';
+      pill = const DataCenterPillData('先别提醒');
     } else if (expiryDateYearOutOfRange(effectiveExpiryDate(record) ?? '')) {
       value = expiryStatusLabel(ExpiryStatus.invalid);
+      pill = expiryStatusPill(ExpiryStatus.invalid);
       danger = false;
     }
     return DataCenterRow(
@@ -787,16 +882,19 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       value: value,
       danger: danger,
       groupLabel: base.groupLabel,
+      pill: pill,
     );
   }
 
-  /// 行列表 + 分页反馈条。
+  /// 行列表 + 分页反馈条（dc-list 镜头：行装白卡、卡间 inset 分隔线、
+  /// 体重每个日期一张独立卡、底部反馈 14px）。
   Widget _buildRows(
     BuildContext context,
     AppTokenSet tokens,
     List<DataCenterRow> rows,
-    String emptyText,
-  ) {
+    String emptyText, {
+    VoidCallback? Function(DataCenterRow row)? onRowCheck,
+  }) {
     if (rows.isEmpty) {
       final filtered = _hasFilter();
       return ListView(
@@ -837,34 +935,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             child: ListView.builder(
               key: const Key('data-center-list'),
               controller: _scrollController,
-              padding: const EdgeInsets.only(bottom: AppSpacing.sp2),
+              // 底部留出 FAB 不遮内容的余量（原型列表尾部 90px 空档）。
+              padding: const EdgeInsets.only(bottom: 96),
               itemCount: visible.length,
-              itemBuilder: (BuildContext context, int index) {
-                final row = visible[index];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (row.groupLabel != null)
-                      DataCenterGroupLabel(text: row.groupLabel!),
-                    DataCenterRowTile(
-                      row: row,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (BuildContext context) => ModuleDetailPage(
-                            module: widget.module,
-                            id: row.id,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Container(
-                      height: 1,
-                      margin: const EdgeInsets.only(left: AppSpacing.sp4),
-                      color: tokens.color('line'),
-                    ),
-                  ],
-                );
-              },
+              itemBuilder: (BuildContext context, int index) =>
+                  _listItem(context, tokens, visible, index, onRowCheck),
             ),
           ),
         ),
@@ -879,12 +954,78 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             hasMore ? '上拉加载更多' : '已经到底',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              color: tokens.color('text-sub'),
+              // dc-list 镜头：底部「已经到底」为 14px（.hint）。
+              fontSize: AppFontScale.bodySmall.size,
+              color: tokens.color('sub'),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  /// 单个列表项：体重（带日期分组）= 组标题 + 独立一张卡；其余模块 =
+  /// **一张连续白卡**（首行上圆角、末行下圆角、行间 inset 分隔线）。
+  Widget _listItem(
+    BuildContext context,
+    AppTokenSet tokens,
+    List<DataCenterRow> visible,
+    int index,
+    VoidCallback? Function(DataCenterRow row)? onRowCheck,
+  ) {
+    final row = visible[index];
+    void openDetail() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            ModuleDetailPage(module: widget.module, id: row.id),
+      ),
+    );
+    final radius = tokens.radius('r-xl');
+    if (row.groupLabel != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DataCenterGroupLabel(text: row.groupLabel!),
+            DataCenterCard(
+              child: DataCenterRowTile(
+                row: row,
+                onTap: openDetail,
+                onCheck: onRowCheck?.call(row),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final isFirst = index == 0 || visible[index - 1].groupLabel != null;
+    final isLast = index == visible.length - 1;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+      decoration: BoxDecoration(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.vertical(
+          top: isFirst ? radius : Radius.zero,
+          bottom: isLast ? radius : Radius.zero,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          DataCenterRowTile(
+            row: row,
+            onTap: openDetail,
+            onCheck: onRowCheck?.call(row),
+          ),
+          if (!isLast)
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+              color: tokens.color('line'),
+            ),
+        ],
+      ),
     );
   }
 
@@ -939,13 +1080,15 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
 
   // ── 分类管理（AD-037 / 批 11 · S11-5） ──────────────────────────────────
 
-  /// 打开「管理分类」弹层；关闭后**对账筛选**——当前分类筛选若已不在
-  /// 分类列表里（被删）→ 回「全部分类」（不让筛选停在幽灵 id 上）。
+  /// 打开「管理分类」整页（dc-category 镜头：返回 + 标题 +「完成」）；
+  /// 关闭后**对账筛选**——当前分类筛选若已不在分类列表里（被删）→
+  /// 回「全部分类」（不让筛选停在幽灵 id 上）。
   Future<void> _openCategoryManager(BuildContext context) async {
     _categoryManageFocusNode.requestFocus();
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) => const _CategoryManageDialog(),
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const _CategoryManagePage(),
+      ),
     );
     if (_categoryManageFocusNode.canRequestFocus && mounted) {
       _categoryManageFocusNode.requestFocus();
@@ -968,32 +1111,36 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   }
 }
 
-/// 「管理分类」弹层（AD-037 / 批 11 · S11-5）。
+/// 「管理分类」整页（dc-category 镜头：返回 + 标题 +「完成」；AD-037 /
+/// 批 11 · S11-5）。
 ///
 /// 口径（克制，DISPATCH §S11-5）：只做**新增 / 改名 / 删除**三动作，
 /// 不做归档模型、不做排序拖拽；
 /// · 命名校验只在仓储一份（trim / 1–10 字 / 不重名；`PersistedExpiryRepository`
 ///   抛 [ToolWriteException] → 文案原样透传，两入口同因 AUX-AC-31）；
-/// · 删除 = **先挡默认分类、再清物后删类**：默认分类先行拦下（失败路径
-///   不动任何数据），其余分类把该分类下物品（含已处理 / 先别提醒）逐条
-///   置空 `cat`（走既有仓储 update）后再删分类——物品保留、归类改
-///   「未分类」，**不删物**；中途失败则删类被既有校验拒绝（该分类下还有
-///   物品），不产生悬空物品；
-/// · 默认分类不可删沿用既有 L1 口径（拒绝文案原样透传，不另设 UI 门）；
+/// · 删除 = **先挡默认分类、再清物后删类**：默认分类不给改名 / 删除链接、
+///   就地标「· 默认分类不可删除」（dc-category 镜头；仓储判据仍是权威），
+///   其余分类把该分类下物品（含已处理 / 先别提醒）逐条置空 `cat`
+///   （走既有仓储 update）后再删分类——物品保留、归类改「未分类」，
+///   **不删物**；中途失败则删类被既有校验拒绝（该分类下还有物品），
+///   不产生悬空物品；
+/// · 每行「N 件」计数取自 `expiryListProvider`（含已处理 / 先别提醒——
+///   它们同样保留置空，与删除确认范围同一口径）；
+/// · 「新增分类」入口保留（AD-037）；
 /// · 强确认文案写明对象与连带范围（design-spec §2.5，不泛「确定」）。
-class _CategoryManageDialog extends ConsumerStatefulWidget {
-  const _CategoryManageDialog();
+class _CategoryManagePage extends ConsumerStatefulWidget {
+  const _CategoryManagePage();
 
   @override
-  ConsumerState<_CategoryManageDialog> createState() =>
-      _CategoryManageDialogState();
+  ConsumerState<_CategoryManagePage> createState() =>
+      _CategoryManagePageState();
 }
 
-class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
-  /// 操作失败的就地报错（弹层不关，输入 / 列表保留）。
+class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
+  /// 操作失败的就地报错（页面不关，输入 / 列表保留）。
   String? _errorText;
 
-  /// 管理弹层的「完成」入口焦点，用于新增 / 改名对话框关闭后归还焦点。
+  /// 「完成」入口焦点，用于新增 / 改名对话框关闭后归还焦点。
   final FocusNode _managerReturnFocusNode = FocusNode(
     debugLabel: 'category-manager-entry',
   );
@@ -1007,88 +1154,102 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    // ⚠️ 弹层内容 watch 分类 provider：新增 / 改名 / 删除落库后由域版本
-    //   信号（D-B7-02）驱动重算，列表**自动跟随**，无需手动维护副本。
+    // ⚠️ 页面内容 watch 分类 / 列表 provider：新增 / 改名 / 删除落库后由
+    //   域版本信号（D-B7-02）驱动重算，行与计数**自动跟随**。
     final read = ref.watch(expiryCategoriesProvider).value;
     final categories = read?.value ?? const <ExpiryCategory>[];
-    return AlertDialog(
-      title: const Text('管理分类'),
-      // ⚠️ 照 `showSettingsChoice` 既有弹层形态（SingleChildScrollView +
-      //   Column min）：AlertDialog 的 IntrinsicWidth 里塞 Flexible/ListView
-      //   会算出天文数字高度（组件测试实测 overflow 9 万像素）。
-      content: SizedBox(
-        width: 320,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (read == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sp3),
-                  child: Text('分类读取中…'),
-                )
-              else if (read.failed) ...<Widget>[Text(read.error!)] else
-                for (final ExpiryCategory category in categories)
-                  ConstrainedBox(
-                    key: Key('dc-category-row-${category.id}'),
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            category.name,
-                            style: TextStyle(
-                              fontSize: AppFontScale.body.size,
-                              color: tokens.color('text'),
-                            ),
+    final records =
+        ref.watch(expiryListProvider).value?.value?.records ??
+        const <ExpiryRecord>[];
+    final countsByCategory = <String, int>{};
+    for (final ExpiryRecord record in records) {
+      countsByCategory[record.categoryId] =
+          (countsByCategory[record.categoryId] ?? 0) + 1;
+    }
+    return Scaffold(
+      backgroundColor: tokens.color('bg'),
+      appBar: DataCenterAppBar(
+        title: '管理分类',
+        actions: <Widget>[
+          TextButton(
+            key: const Key('dc-category-done'),
+            focusNode: _managerReturnFocusNode,
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(),
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.color('blue-d'),
+              minimumSize: const Size(44, 44),
+            ),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sp4,
+            AppSpacing.sp2,
+            AppSpacing.sp4,
+            AppSpacing.sp8,
+          ),
+          children: <Widget>[
+            // dc-category 镜头提示行（.hint 14px `sub`）。
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, AppSpacing.sp3),
+              child: Text(
+                '删除分类后，分类下的物品会保留并归为「未分类」。',
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  color: tokens.color('sub'),
+                ),
+              ),
+            ),
+            if (read == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.sp3),
+                child: Text('分类读取中…'),
+              )
+            else if (read.failed) ...<Widget>[Text(read.error!)] else
+              DataCenterCard(
+                child: Column(
+                  children: <Widget>[
+                    for (var i = 0; i < categories.length; i++) ...<Widget>[
+                      if (i > 0)
+                        Container(
+                          height: 1,
+                          margin: const EdgeInsets.only(
+                            left: 54,
+                            right: AppSpacing.sp4,
                           ),
+                          color: tokens.color('line'),
                         ),
-                        TextButton(
-                          onPressed: () => _showNameDialog(
-                            title: '重命名分类「${category.name}」',
-                            initial: category.name,
-                            confirmLabel: '保存',
-                            action: (String name) => ref
-                                .read(expiryRepositoryProvider)
-                                .renameCategory(category.id, name),
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: tokens.color('primary-deep'),
-                            minimumSize: const Size(44, 44),
-                          ),
-                          child: const Text('改名'),
-                        ),
-                        TextButton(
-                          onPressed: () => _delete(category),
-                          style: TextButton.styleFrom(
-                            foregroundColor: tokens.color('danger-deep'),
-                            minimumSize: const Size(44, 44),
-                          ),
-                          child: const Text('删除'),
-                        ),
-                      ],
-                    ),
-                  ),
-              if (_errorText != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.sp2),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sp2),
-                  decoration: BoxDecoration(
-                    color: tokens.color('danger-bg'),
-                    borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-                  ),
-                  child: Text(
-                    _errorText!,
-                    style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('danger-deep'),
-                    ),
+                      _categoryRow(tokens, categories[i],
+                          countsByCategory[categories[i].id] ?? 0),
+                    ],
+                  ],
+                ),
+              ),
+            if (_errorText != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sp2),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sp2),
+                decoration: BoxDecoration(
+                  color: tokens.color('danger-bg'),
+                  borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+                ),
+                child: Text(
+                  _errorText!,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    color: tokens.color('danger'),
                   ),
                 ),
-              ],
-              const SizedBox(height: AppSpacing.sp2),
-              TextButton(
+              ),
+            ],
+            const SizedBox(height: AppSpacing.sp2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
                 key: const Key('dc-category-add'),
                 onPressed: () => _showNameDialog(
                   title: '新增分类',
@@ -1098,27 +1259,93 @@ class _CategoryManageDialogState extends ConsumerState<_CategoryManageDialog> {
                       ref.read(expiryRepositoryProvider).addCategory(name),
                 ),
                 style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('primary-deep'),
+                  foregroundColor: tokens.color('blue-d'),
                   minimumSize: const Size(44, 44),
                 ),
                 child: const Text('新增分类'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-      actions: <Widget>[
-        TextButton(
-          focusNode: _managerReturnFocusNode,
-          autofocus: true,
-          onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(
-            foregroundColor: tokens.color('primary-deep'),
-            minimumSize: const Size(44, 44),
+    );
+  }
+
+  /// 单个分类行（dc-category：tag 线性图标 + 名称 + 「N 件」小字 +
+  /// 改名 / 删除链接；默认分类不给链接、就地标「· 默认分类不可删除」）。
+  Widget _categoryRow(
+    AppTokenSet tokens,
+    ExpiryCategory category,
+    int count,
+  ) {
+    final isDefault = _isDefaultCategory(category.id);
+    final small = isDefault
+        ? '$count 件 · 默认分类不可删除'
+        : '$count 件';
+    return ConstrainedBox(
+      key: Key('dc-category-row-${category.id}'),
+      constraints: const BoxConstraints(minHeight: 58),
+      child: Row(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.sp4),
+            child: LineIcon('tag', size: 24, color: tokens.color('text')),
           ),
-          child: const Text('完成'),
-        ),
-      ],
+          const SizedBox(width: AppSpacing.sp3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  category.name,
+                  style: TextStyle(
+                    fontSize: AppFontScale.rowTitle.size,
+                    fontWeight: AppFontScale.rowTitle.weight,
+                    height: AppFontScale.rowTitle.lineHeight,
+                    color: tokens.color('text'),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  small,
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    color: tokens.color('sub'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!isDefault) ...<Widget>[
+            TextButton(
+              onPressed: () => _showNameDialog(
+                title: '重命名分类「${category.name}」',
+                initial: category.name,
+                confirmLabel: '保存',
+                action: (String name) => ref
+                    .read(expiryRepositoryProvider)
+                    .renameCategory(category.id, name),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('blue-d'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('改名'),
+            ),
+            TextButton(
+              onPressed: () => _delete(category),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('danger'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('删除'),
+            ),
+            const SizedBox(width: AppSpacing.sp2),
+          ] else
+            const SizedBox(width: AppSpacing.sp4),
+        ],
+      ),
     );
   }
 
@@ -1350,18 +1577,18 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
               helperText: widget.helper.isEmpty ? null : widget.helper,
               isDense: true,
               filled: true,
-              fillColor: tokens.color('surface'),
+              fillColor: tokens.color('card'),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sp3,
                 vertical: AppSpacing.sp3,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                borderSide: BorderSide(color: tokens.color('line-input')),
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                borderSide: BorderSide(color: tokens.color('primary-deep')),
+                borderSide: BorderSide.none,
               ),
             ),
           ),
@@ -1371,7 +1598,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
               _errorText!,
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color('danger-deep'),
+                color: tokens.color('danger'),
               ),
             ),
           ],
@@ -1381,7 +1608,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           style: TextButton.styleFrom(
-            foregroundColor: tokens.color('text-sub'),
+            foregroundColor: tokens.color('sub'),
             minimumSize: const Size(44, 44),
           ),
           child: const Text('取消'),
@@ -1400,7 +1627,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
                     ? null
                     : _submit,
                 style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('primary-deep'),
+                  foregroundColor: tokens.color('blue-d'),
                   minimumSize: const Size(44, 44),
                 ),
                 child: Text(_busy ? '正在保存…' : widget.confirmLabel),

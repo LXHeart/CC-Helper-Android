@@ -132,7 +132,7 @@ void main() {
   });
 
   group('对话页', () {
-    testWidgets('聊天页 B 样式：浅深主题与 320dp / 2× 大字布局', (tester) async {
+    testWidgets('聊天页 C 样式：浅深主题与 320dp / 2× 大字布局', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -158,9 +158,19 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // ① 无顶栏：品牌字、数据中心 / 设置 / 「更多」三个入口与溢出菜单整体移除。
+        // ① 无顶栏：数据中心 / 设置 / 「更多」三个入口与溢出菜单整体移除；
+        //    AD-042 修订（AD-046 §一）后品牌字随方向 C 空态 hero 回归。
         expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
-        expect(find.text('CC Helper'), findsNothing, reason: '品牌字随顶栏移除');
+        expect(
+          find.text('我是 CC Helper'),
+          findsOneWidget,
+          reason: '空态 hero 标题在场（品牌字口径已反转）',
+        );
+        expect(
+          find.text('CC Helper'),
+          findsNothing,
+          reason: '不再有孤立的顶栏品牌字（hero 是整句「我是 CC Helper」）',
+        );
         for (final tooltip in <String>['数据中心', '设置', '更多']) {
           expect(
             find.byTooltip(tooltip),
@@ -224,24 +234,27 @@ void main() {
           reason: '胶囊不出 320dp 窄屏',
         );
 
-        // ③ 令牌：胶囊底 = bg、未聚焦描边 = line-input；输入框自身无底色。
+        // ③ 令牌（方向 C）：胶囊 = card 白卡底 + r-composer 30 圆角 + 无描边 +
+        //    常驻 sh2 投影；输入框自身无底色。
         final capsule = tester.widget<Container>(capsuleFinder);
         final capsuleDecoration = capsule.decoration! as BoxDecoration;
-        expect(capsuleDecoration.color, tokens.color('bg'));
+        expect(capsuleDecoration.color, tokens.color('card'));
+        expect(capsuleDecoration.border, isNull, reason: '方向 C 胶囊无描边');
         expect(
-          (capsuleDecoration.border! as Border).top.color,
-          tokens.color('line-input'),
+          capsuleDecoration.borderRadius,
+          BorderRadius.all(tokens.radius('r-composer')),
         );
+        expect(capsuleDecoration.boxShadow, tokens.shadow('sh2'));
         final inputDecoration = tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
             .decoration!;
         expect(inputDecoration.filled, isFalse, reason: '底色由胶囊承担，输入框不再 filled');
         expect(inputDecoration.fillColor, isNull);
-        // 输入区外层：surface 底、无描边（Container.color，不是 decoration）。
+        // 输入区外层：bg-chat 纯白底、无描边（Container.color，不是 decoration）。
         final composer = tester.widget<Container>(
           find.byKey(const Key('chat-composer')),
         );
-        expect(composer.color, tokens.color('surface'));
+        expect(composer.color, tokens.color('bg-chat'));
         expect(composer.decoration, isNull);
         expect(
           tester.getRect(find.byKey(const Key('chat-camera-button'))).right,
@@ -266,7 +279,6 @@ void main() {
                     status: ChatStatus.done,
                     createdAt: DateTime.utc(2026, 12, 2, 10),
                   ),
-                  showAvatar: true,
                 ),
               ),
             ),
@@ -282,11 +294,35 @@ void main() {
         expect(bubbleFinder, findsOneWidget);
         final bubbleDecoration =
             tester.widget<Container>(bubbleFinder).decoration! as BoxDecoration;
-        expect(bubbleDecoration.color, tokens.color('surface'));
+        expect(
+          bubbleDecoration.color,
+          tokens.color('block'),
+          reason: '方向 C：agent 消息 = 整块浅灰 block 卡',
+        );
         expect(bubbleDecoration.border, isNull, reason: '助手气泡无描边');
         expect(
           (bubbleDecoration.borderRadius! as BorderRadius).bottomLeft,
-          tokens.radius('r-xs'),
+          tokens.radius('r-blk'),
+          reason: '消息块圆角 = r-blk 20',
+        );
+        expect(
+          (bubbleDecoration.borderRadius! as BorderRadius).bottomRight,
+          tokens.radius('r-blk'),
+        );
+        // 方向 C：agent 消息无头像、无每条时间戳（时间呈页面层居中分割行）。
+        expect(
+          find.byIcon(Icons.notifications_none),
+          findsNothing,
+          reason: 'AD-046 §四④：对话页无头像',
+        );
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Text &&
+                RegExp(r'^\d{2}:\d{2}$').hasMatch(widget.data ?? ''),
+          ),
+          findsNothing,
+          reason: '气泡下不再有 HH:mm 时间戳',
         );
         final bodyFinder = find.descendant(
           of: bubbleFinder,
@@ -322,7 +358,9 @@ void main() {
       expect(find.textContaining('本地规则模式（能力受限）'), findsOneWidget);
       // 横幅动作 + 空流引导各有一个「去设置」入口（互达）。
       expect(find.text('去设置'), findsNWidgets(2));
-      expect(find.text('你好，我是 CC Helper。'), findsOneWidget);
+      expect(find.text('我是 CC Helper'), findsOneWidget, reason: '空态 hero 在场');
+      // noKey 分态保留规则模式引导（原型未画该分支，不得删成单一形态）。
+      expect(find.textContaining('按固定句式'), findsOneWidget);
     });
 
     testWidgets('纯空白不可发送（CHAT-AC-03）', (tester) async {
@@ -585,7 +623,13 @@ void main() {
           ),
         );
         final cardDecoration = cardContainer.decoration! as BoxDecoration;
-        expect(cardDecoration.color, tokens.color('surface'));
+        expect(cardDecoration.color, tokens.color('card'));
+        expect(
+          (cardDecoration.borderRadius! as BorderRadius).topLeft,
+          tokens.radius('r-sm'),
+          reason: '方向 C 结果卡 = 白卡 16 圆角',
+        );
+        expect(cardDecoration.boxShadow, tokens.shadow('sh1'));
         expect(cardDecoration.border, isNull);
         expect(find.text('已记一笔支出'), findsOneWidget);
         expect(find.text('26-01'), findsOneWidget);
@@ -1009,11 +1053,11 @@ void main() {
         findsNothing,
         reason: '有 key 的空态出现「缺密钥」引导 = 与事实矛盾（OV-3）',
       );
-      expect(find.text('你好，我是 CC Helper。'), findsOneWidget, reason: '空态引导在场');
+      expect(find.text('我是 CC Helper'), findsOneWidget, reason: '空态 hero 在场');
       expect(
-        find.textContaining('可以让我记账'),
+        find.text('记账、待办、物品保质期、体重、笔记、习惯，都可以直接对我说。'),
         findsOneWidget,
-        reason: '中性欢迎句（不含密钥文案）',
+        reason: 'hero 副标（方向 C 原型 .hs）',
       );
       expect(find.text('去设置'), findsNothing, reason: '有 key 不需要去设置入口');
     });
@@ -1038,7 +1082,7 @@ void main() {
         reason: '读失败态不叠加空流引导',
       );
       expect(
-        find.textContaining('你好，我是 CC Helper。'),
+        find.textContaining('我是 CC Helper'),
         findsNothing,
         reason: '读失败不说空会话',
       );

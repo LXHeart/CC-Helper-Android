@@ -34,6 +34,8 @@ import '../chat/chat_controller.dart';
 import '../chat/clear_chat_history.dart';
 import '../chat/attachment_cache.dart';
 import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
+import '../memory/personal_memory_controller.dart'
+    show personalMemoriesProvider;
 import '../memory/personal_memory_page.dart';
 import '../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
@@ -135,13 +137,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final async = ref.watch(settingsProvider);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: AppBar(
-        backgroundColor: tokens.color('bg'),
-        foregroundColor: tokens.color('text'),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const SettingsPageTitle(text: '设置'),
-      ),
+      appBar: const SettingsTopBar(title: '设置'),
       body: SafeArea(
         child: async.when(
           // ⚠️ **批 10 · C09-1**：`_load` 的 catch 返回**带 `loadError` 的 data**
@@ -232,11 +228,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   Widget _aiGroup(AppTokenSet tokens, SettingsState state) {
     final check = ref.watch(aiServiceProvider);
     final availability = ref.watch(connectivityProvider);
+    // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
+    //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
+    final memories = ref.watch(personalMemoriesProvider);
+    final memoryRead = memories.asData?.value;
+    final memoryCount = memoryRead != null && memoryRead.readable
+        ? '${memoryRead.items.length} 条'
+        : null;
     return SettingsGroup(
       title: '智能助手',
       children: <Widget>[
         SettingsRow(
           title: 'AI 服务',
+          icon: 'spark',
           description: state.keyConfigured
               ? 'MiniMax · 管理连接、密钥与能力'
               : '配置 MiniMax，开启 AI 对话',
@@ -251,7 +255,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ),
         SettingsRow(
           title: '个人记忆',
+          icon: 'brain',
           description: '查看、修改或忘记；逐条选择是否用于 AI 对话',
+          valueText: memoryCount,
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
@@ -281,6 +287,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'reminder',
           SettingsRow(
             title: '物品到期提醒',
+            icon: 'box',
             description: '关闭后不再推送物品到期提醒与补报（不影响待办提醒）',
             trailing: _switch(
               tokens,
@@ -297,6 +304,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'todoReminder',
           SettingsRow(
             title: '待办到期提醒',
+            icon: 'todo',
             description: '关闭后不再推送待办提醒；重新开启后按当时计划再排',
             trailing: _switch(
               tokens,
@@ -314,6 +322,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'todoDefaultTiming',
           SettingsRow(
             title: '待办默认提醒时机',
+            icon: 'clock',
             description:
                 '新建待办没单独设提醒时用这个提前量；'
                 '单条任务可在待办表单里选更细的时机（含截止时/关闭）',
@@ -325,6 +334,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'dndWindow',
           SettingsRow(
             title: '免打扰时段',
+            icon: 'moon',
             description: '时段内静默，解除后按下一个扫描窗口送达',
             valueText: '${state.dndStart}–${state.dndEnd}',
             onTap: _busy ? null : () => _editDndWindow(state),
@@ -334,6 +344,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'dnd',
           SettingsRow(
             title: '免打扰开关',
+            icon: 'moon',
             description: '开启后按上面的时段静默',
             trailing: _switch(
               tokens,
@@ -349,6 +360,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'briefing',
           SettingsRow(
             title: '今日简报',
+            icon: 'sun',
             description: '每个自然日的首次进入给一份本地汇总',
             trailing: _switch(
               tokens,
@@ -369,6 +381,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'todoSoundDefault',
           SettingsRow(
             title: '待办提醒方式',
+            icon: 'speaker',
             description: '待办到期提醒的默认响铃方式（单条可另配）',
             valueText: state.todoSoundDefault == 'sound' ? '有声' : '静默',
             onTap: _busy ? null : () => _editTodoSoundDefault(state),
@@ -378,6 +391,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'permission',
           SettingsRow(
             title: '系统通知权限',
+            icon: 'bell',
             description: '未允许时收不到通知（提醒数据仍照常记录）',
             // ⚠️ **批 6 / client-notify-b6**：状态**如实显示**（三态），
             //   返回设置页时重读（OV-3：读不出来就说读不出来）。
@@ -389,6 +403,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'exactAlarm',
           SettingsRow(
             title: '准时提醒',
+            icon: 'alert',
             description: '可选增强：到点准时送达；未授权仍按当日送达',
             // ⚠️ **批 6 · S-B6-03**：三态与权限行一致（null = 「状态未知」，
             //   **不假装未授权**；OV-3）。
@@ -550,6 +565,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'unit',
           SettingsRow(
             title: '显示单位',
+            icon: 'scale',
             description: '历史记录不重算，按新单位换算显示',
             valueText: weightUnitLabel(state.weightUnit),
             onTap: _busy ? null : () => _editWeightUnit(state),
@@ -559,6 +575,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'height',
           SettingsRow(
             title: '身高',
+            icon: 'user',
             valueText: state.heightCm == null
                 ? '未设置'
                 : '${state.heightCm!.toStringAsFixed(0)} 厘米',
@@ -569,6 +586,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'targetWeight',
           SettingsRow(
             title: '目标体重',
+            icon: 'chart',
             valueText: state.targetWeightKg == null
                 ? '未设置'
                 : '${state.targetWeightKg!.toStringAsFixed(1)} 公斤',
@@ -579,6 +597,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'targetDate',
           SettingsRow(
             title: '目标日期',
+            icon: 'calendar',
             valueText: state.targetDate ?? '未设置',
             onTap: _busy ? null : () => _editTargetDate(state),
           ),
@@ -701,6 +720,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'threshold',
           SettingsRow(
             title: '临期阈值',
+            icon: 'box',
             description: '剩余天数不超过这个数就算「即将到期」',
             valueText: '${state.threshold} 天',
             onTap: _busy ? null : () => _editThreshold(state),
@@ -739,6 +759,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'theme',
           SettingsRow(
             title: '主题',
+            icon: 'sun',
             description: '跟随系统时随系统深浅色自动切换',
             valueText: _themeLabel(mode),
             onTap: _busy ? null : () => _editTheme(mode),
@@ -795,6 +816,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'interface',
           SettingsRow(
             title: '界面语言',
+            icon: 'globe',
             description: '对话语言跟随界面语言；会话里临时换语言只对当次有效',
             valueText: state.language.label,
             onTap: _busy ? null : () => _editLanguage(state),
@@ -882,6 +904,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'export',
           SettingsRow(
             title: '导出 App 备份',
+            icon: 'down',
             // ⚠️ **批 10 · S04-6**（design-spec §3.2：App 备份「含六类业务数据与
             //   既有偏好、**不含 key / 对话历史**」）：对话历史是用户最在意的
             //   数据，漏写易被当成「已随备份导出」→ 与清空全部确认框的如实
@@ -895,6 +918,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearLedger',
           SettingsRow(
             title: '清空记账',
+            icon: 'trash',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.ledger),
           ),
@@ -903,6 +927,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearCompletedTodos',
           SettingsRow(
             title: '清除已完成待办',
+            icon: 'trash',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.completedTodos),
           ),
@@ -911,6 +936,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearItems',
           SettingsRow(
             title: '清空物品',
+            icon: 'trash',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.items),
           ),
@@ -919,6 +945,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearWeights',
           SettingsRow(
             title: '清空体重记录',
+            icon: 'trash',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.weights),
           ),
@@ -929,6 +956,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearNotes',
           SettingsRow(
             title: '清空笔记',
+            icon: 'trash',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.notes),
           ),
@@ -937,6 +965,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearHabits',
           SettingsRow(
             title: '清空习惯',
+            icon: 'trash',
             description: '含全部打卡记录',
             danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.habits),
@@ -949,6 +978,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearChatHistory',
           SettingsRow(
             title: '清空对话历史',
+            icon: 'history',
             description: '只清这段对话的消息记录；记账、物品、待办、体重、笔记、习惯与密钥都不动',
             danger: true,
             onTap: _busy ? null : _clearChatHistory,
@@ -958,6 +988,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'clearAll',
           SettingsRow(
             title: '清空全部数据',
+            icon: 'alert',
             description: '含六模块数据、密钥与临时态',
             danger: true,
             onTap: _busy ? null : _clearAll,
@@ -1419,6 +1450,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'egressScope',
           SettingsRow(
             title: '对话出网口径',
+            icon: 'shield',
             // ⚠️ **批 10 · B07-3**（design-spec §3.2 隐私与关于行完整清单）：
             //   出网面已扩到语音、笔记与附件 → 常驻披露必须跟上，否则用户按旧文案
             //   以为「只有打的字会出去」。
@@ -1432,6 +1464,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'egressVoice',
           SettingsRow(
             title: '语音出网口径',
+            icon: 'mic',
             // agent-chat §语音：音频出网面须应用内明示；云端 ASR 依赖 key+网络+麦克风。
             // ⚠️ **胶囊输入栏 M8（语音直发口径）**：识别出的文字不再回填输入框，
             //   而是先经**你配置的模型**整理一遍再直接发送 → 整理这一步同样出网，
@@ -1446,6 +1479,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'egressNotes',
           SettingsRow(
             title: '笔记出网口径',
+            icon: 'note',
             // AD-024：默认本地、明确请求（「按笔记回答」）才按命中出网、首次说明。
             description:
                 '已存笔记默认只在本机；只有你明确要求「按笔记回答」时，'
@@ -1457,6 +1491,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'egressWidget',
           SettingsRow(
             title: '桌面小组件与通知可见性',
+            icon: 'home',
             // design-spec §3.2：提醒锁屏与 widget 桌面内容可见，受系统设置影响，
             // 不谎称「永不离开设备」；同时如实说明投影内容范围（不含密钥/笔记正文）。
             description:
@@ -1469,6 +1504,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'notesEgressReset',
           SettingsRow(
             title: '笔记出网说明重置',
+            icon: 'refresh',
             description: '清除「按笔记回答」的已说明记录，下次会重新说明再发送',
             onTap: _busy ? null : _resetNotesEgress,
           ),
@@ -1477,6 +1513,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'localData',
           SettingsRow(
             title: '本机数据声明',
+            icon: 'lock',
             // ⚠️ **批 10 · B07-3**：点名六类（原句「物品、记账、待办、体重等」
             //   漏了批 9 新增的笔记与习惯 → 用户不知道它们也在本机、也不上传）。
             // ⚠️ **批 10 安全审查 §3 修复**：原句「不自动上传、不做云同步」与
@@ -1495,7 +1532,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 '模型密钥不在备份范围内。',
           ),
         ),
-        const _Row('version', SettingsRow(title: '版本', valueText: kAppVersion)),
+        // 原型版本行 `chev:false`（shots-settings.js:47）→ 无 chevron。
+        const _Row(
+          'version',
+          SettingsRow(
+            title: '版本',
+            icon: 'info',
+            valueText: kAppVersion,
+            showChevron: false,
+          ),
+        ),
       ]),
     );
   }

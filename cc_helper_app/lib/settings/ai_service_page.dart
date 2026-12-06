@@ -50,13 +50,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
       },
       child: Scaffold(
         backgroundColor: tokens.color('bg'),
-        appBar: AppBar(
-          backgroundColor: tokens.color('bg'),
-          foregroundColor: tokens.color('text'),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          title: const SettingsPageTitle(text: 'AI 服务'),
-        ),
+        appBar: const SettingsTopBar(title: 'AI 服务'),
         body: SafeArea(
           child: settings.when(
             data: (value) => value.loadError == null
@@ -106,6 +100,8 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: <Widget>[
+        // 连接卡（方向 C 四字段式：服务 / 模型 / 状态 / 最近检查，原型
+        // settings-ai 镜头）；状态仍出自 statusLabel 六态如实渲染。
         Container(
           key: const Key('ai-connection-card'),
           padding: const EdgeInsets.all(AppSpacing.sp5),
@@ -116,37 +112,40 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text('MiniMax', style: _style(tokens, level: AppFontScale.h3)),
-              const SizedBox(height: AppSpacing.sp1),
-              Text(kLlmModel, style: _style(tokens, role: 'text-sub')),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp4),
-                child: Divider(height: 1, color: tokens.color('line-2')),
-              ),
+              _field(tokens, '服务', 'MiniMax'),
+              _fieldDivider(tokens),
+              _field(tokens, '模型', kLlmModel),
+              _fieldDivider(tokens),
               Semantics(
                 liveRegion: true,
-                child: Text(
+                child: _field(
+                  tokens,
+                  '状态',
                   check.checking ? '正在检查连接…' : status,
-                  style: _style(
-                    tokens,
-                    level: AppFontScale.h3,
-                    role: statusColor,
-                  ),
+                  valueRole: statusColor,
+                  valueKey: const Key('ai-connection-status'),
                 ),
               ),
-              const SizedBox(height: AppSpacing.sp2),
-              Text(description, style: _style(tokens, role: 'text-sub')),
-              if (check.checkedAt != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.sp2),
-                Text(
-                  '最近检查 ${_formatTime(check.checkedAt!)} · 仅代表当时结果',
+              _fieldDivider(tokens),
+              _field(
+                tokens,
+                '最近检查',
+                check.checkedAt == null
+                    ? '尚未检查'
+                    : '${_formatTime(check.checkedAt!)} · 仅代表当时结果',
+              ),
+              // 状态细情（如实：检查未通过给原因、待检查给现状）保持在卡内。
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sp3),
+                child: Text(
+                  description,
                   style: _style(
                     tokens,
-                    level: AppFontScale.micro,
+                    level: AppFontScale.bodySmall,
                     role: 'text-sub',
                   ),
                 ),
-              ],
+              ),
               const SizedBox(height: AppSpacing.sp4),
               FilledButton(
                 key: const Key('ai-check-button'),
@@ -162,6 +161,10 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
                   backgroundColor: tokens.color('primary'),
                   foregroundColor: tokens.color('chart-text'),
                   minimumSize: const Size(44, 48),
+                  // 整宽胶囊主钮（方向 C：r-pill 999）。
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -204,56 +207,77 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
               child: Text(_message!, style: _style(tokens)),
             ),
           ),
+        // API 密钥直排两行（方向 C 原型；交互契约不变：密钥行=管理 sheet、
+        // 移除行=既有强确认）。
         SettingsGroup(
-          title: '访问凭据',
+          title: 'API 密钥',
           children: <Widget>[
             SettingsRow(
-              title: 'API 密钥',
-              description: settings.keyConfigured
-                  ? '已保存 · ${settings.keyMask}'
-                  : '尚未配置',
-              valueText: settings.keyConfigured ? '管理' : '配置',
+              title: '密钥',
+              icon: 'lock',
+              valueText: settings.keyConfigured
+                  ? (settings.keyMask ?? '已保存')
+                  : '未配置',
+              showChevron: false,
               onTap: busy
                   ? null
                   : settings.keyConfigured
                   ? _manageKey
                   : _editKey,
             ),
+            if (settings.keyConfigured)
+              SettingsRow(
+                title: '移除密钥',
+                icon: 'trash',
+                danger: true,
+                onTap: busy ? null : _removeKey,
+              ),
           ],
         ),
+        // 能力状态 5 项（**含「操作调用」披露与「文档读取」原命名**，不照
+        // 原型删披露项），行列表呈现。
         SettingsGroup(
           title: '能力状态',
           children: <Widget>[
-            _Capability(
+            SettingsRow(
               title: '文字对话',
+              icon: 'spark',
               description: '理解消息与生成回复',
-              status: verified ? '基础连接已验证' : '待检查',
-              verified: verified,
+              valueText: verified ? '基础连接已验证' : '待检查',
+              showChevron: false,
             ),
-            _Capability(
+            SettingsRow(
               title: '操作调用',
+              icon: 'db',
               description: '按请求查询或记录数据；检查时不会执行真实操作',
-              status: verified ? '已通过检查' : '待检查',
-              verified: verified,
+              valueText: verified ? '已通过检查' : '待检查',
+              showChevron: false,
             ),
-            const _Capability(
+            const SettingsRow(
               title: '语音识别',
+              icon: 'mic',
               description: '使用独立的语音接口，需要实际语音验证',
-              status: '待验证',
+              valueText: '待验证',
+              showChevron: false,
             ),
-            const _Capability(
+            const SettingsRow(
               title: '图片理解',
+              icon: 'image',
               description: '能添加图片不代表模型能够理解图片内容',
-              status: '待验证',
+              valueText: '待验证',
+              showChevron: false,
             ),
-            const _Capability(
+            const SettingsRow(
               title: '文档读取',
+              icon: 'file',
               description: '本机解析支持的文件；模型理解效果需用实际文件验证',
-              status: '待验证',
+              valueText: '待验证',
+              showChevron: false,
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.sp5),
+        // ⚠️ AF-3：备份排除完整口径**保持可展开**（不照原型压成单行 sub）。
         Theme(
           data: Theme.of(context).copyWith(dividerColor: tokens.color('bg')),
           child: ExpansionTile(
@@ -280,6 +304,34 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
       ],
     );
   }
+
+  /// 连接卡字段（原型 `.field`：13px 标签 + 17px 值）。
+  Widget _field(
+    AppTokenSet tokens,
+    String label,
+    String value, {
+    String valueRole = 'text',
+    Key? valueKey,
+  }) {
+    return Column(
+      key: valueKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          label,
+          style: _style(tokens, level: AppFontScale.micro, role: 'text-sub'),
+        ),
+        Text(value, style: _style(tokens, role: valueRole)),
+      ],
+    );
+  }
+
+  /// 连接卡字段间发丝线（原型 `.field + .field::before`）。
+  Widget _fieldDivider(AppTokenSet tokens) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp3),
+    child: Divider(height: 1, color: tokens.color('line-2')),
+  );
 
   Future<void> _editKey() async {
     setState(() => _message = null);
@@ -309,11 +361,13 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
               const SizedBox(height: AppSpacing.sp3),
               SettingsRow(
                 title: '更换密钥',
+                icon: 'edit',
                 description: '新密钥检查通过后才替换原密钥',
                 onTap: () => Navigator.pop(context, 'replace'),
               ),
               SettingsRow(
                 title: '移除密钥',
+                icon: 'trash',
                 description: '停止连接 AI 服务，已有记录仍保留',
                 danger: true,
                 onTap: () => Navigator.pop(context, 'remove'),
@@ -347,59 +401,6 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
     final removed = await ref.read(aiServiceProvider.notifier).removeKey();
     if (!mounted) return;
     setState(() => _message = removed ? '密钥已移除。' : '密钥未能移除，请重试。');
-  }
-}
-
-class _Capability extends StatelessWidget {
-  const _Capability({
-    required this.title,
-    required this.description,
-    required this.status,
-    this.verified = false,
-  });
-
-  final String title;
-  final String description;
-  final String status;
-  final bool verified;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.sp4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sp3,
-            runSpacing: AppSpacing.sp1,
-            children: <Widget>[
-              Text(title, style: _style(tokens)),
-              Text(
-                status,
-                style: _style(
-                  tokens,
-                  level: AppFontScale.bodySmall,
-                  role: verified ? 'ok' : 'text-sub',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sp1),
-          Text(
-            description,
-            style: _style(
-              tokens,
-              level: AppFontScale.bodySmall,
-              role: 'text-sub',
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

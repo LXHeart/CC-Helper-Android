@@ -71,7 +71,7 @@ Future<void> _pump(WidgetTester tester, ChatEntry entry) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: buildTheme(AppTokens.light),
-      home: Scaffold(body: MessageBubble(entry: entry, showAvatar: false)),
+      home: Scaffold(body: MessageBubble(entry: entry)),
     ),
   );
   await tester.pumpAndSettle();

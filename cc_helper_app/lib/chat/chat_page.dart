@@ -39,6 +39,7 @@ import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
 import '../tokens/app_tokens.dart';
+import '../widgets/line_icons.dart';
 import 'attachment.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
@@ -66,20 +67,48 @@ const Duration _undoWindow = Duration(milliseconds: todoUndoMs);
 ///（AUDIT-09）。
 const String _undoExpiredHint = todoUndoExpiredCopy;
 
-/// 有 key 空流的中性欢迎句（B05-3 / C03-4：不提「配置模型密钥」）。
-///
-/// ⚠️ 文案落位说明：引导句常量按惯例应在 `ChatCopy`（prompts.dart），
-///   但该文件不在 S10-5 可写清单内 → 本批先落本文件私有常量，待主理人
-///   授权后再折入 ChatCopy。
-const String _emptyGuideWithKey =
-    '你好，我是 CC Helper。可以让我记账、记体重、登记物品、记待办，'
-    '或者把想说的话直接发给我。';
+/// 有 key 空流的中性欢迎句已被方向 C 空态 hero 替代（原型 `chat-empty`：
+/// 居中 logo + 「我是 CC Helper」+ 副标），无密钥引导文案仍在 `ChatCopy.noKeyGuide`。
 
 /// 空态引导里的**页面入口提示行**（无密钥与有密钥两种空态都常驻）。
 ///
 /// ⚠️ 顶栏移除后，设置 / 数据中心的入口藏进对话 → 用一句固定提示保证入口
 ///   仍可发现。与 [ChatCopy] 的落位口径同上：先落本文件私有常量。
 const String _emptyGuideNavHint = '直接对我说「打开设置」或「打开数据中心」，我来帮你打开。';
+
+/// 空态 hero 副标（方向 C 原型 `chat-empty` `.hs`；六域口径如实列举）。
+const String _emptyGuideSubtitle = '记账、待办、物品保质期、体重、笔记、习惯，都可以直接对我说。';
+
+/// 居中时间分割行的标签（方向 C 原型 `.ts`；AD-046 §四④ 覆盖 design-spec
+/// §2.2 的「每条泡下时间戳」）。
+///
+/// 语义定版：当日 = 「今天 HH:mm」；非当日 = 「M月d日 HH:mm」。
+String chatDayDividerLabel(DateTime now, DateTime time) {
+  final sameDay =
+      time.year == now.year && time.month == now.month && time.day == now.day;
+  final hour = time.hour.toString().padLeft(2, '0');
+  final minute = time.minute.toString().padLeft(2, '0');
+  return sameDay
+      ? '今天 $hour:$minute'
+      : '${time.month}月${time.day}日 $hour:$minute';
+}
+
+/// 两个时刻是否同一自然日。
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// 消息流的一个槽位：要么是时间分割行，要么是条目（指向 [ChatState.entries]
+/// 的下标）。条目序号与高亮 / 落点定位保持 1:1。
+class _FlowItem {
+  const _FlowItem.entry(this.entryIndex) : dividerLabel = null;
+  const _FlowItem.divider(this.dividerLabel) : entryIndex = null;
+
+  /// 条目下标（分割行槽位为 null）。
+  final int? entryIndex;
+
+  /// 分割行标签（条目槽位为 null）。
+  final String? dividerLabel;
+}
 
 /// 输入超限的**就地提示**（CHAT-AC-04 / design-spec §2.7：输入上限 2000，超限
 /// 就地提示「超出上限，请精简」、保留输入、禁发）。
@@ -363,7 +392,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _statusBarStyle(context),
       child: Scaffold(
-        backgroundColor: tokens.color('bg'),
+        // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
+        backgroundColor: tokens.color('bg-chat'),
         body: SafeArea(
           // 只吃**顶部**状态栏：消息流从状态栏下沿开始。
           // ⚠️ **bottom 必须保持 false**：输入区自己按
@@ -436,10 +466,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 ],
               ),
               if (_recordingDisplay != VoiceRecordingDisplay.hidden)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
+                // 方向 C：浮层整屏（遮罩 + 顶部头像胶囊 + 底部穹顶），指针穿透。
+                Positioned.fill(
                   child: VoiceRecordingOverlay(
                     cancelArmed:
                         _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
@@ -538,7 +566,11 @@ class _ChatPageState extends ConsumerState<ChatPage>
     }
   }
 
-  /// 消息流（顶部 = 更早历史提示，其后 = 消息，末尾 = 进行中指示）。
+  /// 消息流（顶部 = 更早历史提示，其后 = 按天时间分割行 + 消息，末尾 = 进行中
+  /// 指示 / 空流引导）。
+  ///
+  /// ⚠️ **方向 C（AD-046 §四④）**：每条气泡不再带 micro 时间戳，时间呈
+  ///   **居中分割行**——按天边界插入（[chatDayDividerLabel]）。
   Widget _buildFlow(
     ChatState state,
     AgentAvailability availability,
@@ -556,31 +588,44 @@ class _ChatPageState extends ConsumerState<ChatPage>
         !state.entries.any((entry) => entry.role == ChatRole.user);
     final guideCount = showGuide ? 1 : 0;
     final extra = state.processing ? 1 : 0;
+    final items = _flowItems(state);
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      itemCount: state.entries.length + 1 + extra + guideCount,
+      itemCount: items.length + 1 + extra + guideCount,
       itemBuilder: (context, index) {
         if (index == 0) return _buildHistoryHeader(state, tokens);
-        if (guideCount == 1 && index == state.entries.length + 1) {
+        if (guideCount == 1 && index == items.length + 1) {
           return _buildEmptyGuide(availability, tokens);
         }
-        final offset = index - 1;
-        if (offset >= state.entries.length) return const ProcessingIndicator();
+        final slot = index - 1;
+        if (slot >= items.length) return const ProcessingIndicator();
+        final item = items[slot];
+        final label = item.dividerLabel;
+        if (label != null) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 10),
+            child: Text(
+              label,
+              key: Key('chat-day-divider-$slot'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppFontScale.micro.size,
+                color: tokens.color('sub'),
+              ),
+            ),
+          );
+        }
+        final offset = item.entryIndex!;
         final entry = state.entries[offset];
         // 结果卡片：**占满内容宽，不用气泡包裹**（design-spec §2.3）。
         if (entry.card != null) {
           return _highlight(entry.id, _buildCard(entry, entry.card!), tokens);
         }
-        final previous = offset >= 1 ? state.entries[offset - 1] : null;
-        final showAvatar =
-            entry.role == ChatRole.agent &&
-            (previous == null || previous.role != ChatRole.agent);
         return _highlight(
           entry.id,
           MessageBubble(
             entry: entry,
-            showAvatar: showAvatar,
             onRetry: () =>
                 ref.read(chatControllerProvider.notifier).retry(entry.id),
             onAbandon: () =>
@@ -592,6 +637,25 @@ class _ChatPageState extends ConsumerState<ChatPage>
     );
   }
 
+  /// 消息流槽位：按天边界在条目前插入分割行（首条仅在没有更早历史时起天——
+  /// 还有更早分页时它不是会话起点，不标天）。分割行不改变条目与落点/高亮的
+  /// 1:1 对应（[_focusEntry] 用条目 id 与 GlobalKey，不经槽位序号）。
+  List<_FlowItem> _flowItems(ChatState state) {
+    final now = coreNow();
+    final items = <_FlowItem>[];
+    for (var i = 0; i < state.entries.length; i++) {
+      final created = state.entries[i].createdAt;
+      final startsDay = i == 0
+          ? !state.hasMoreHistory
+          : !_sameDay(state.entries[i - 1].createdAt, created);
+      if (startsDay) {
+        items.add(_FlowItem.divider(chatDayDividerLabel(now, created)));
+      }
+      items.add(_FlowItem.entry(i));
+    }
+    return items;
+  }
+
   /// 落点**高亮**（短暂；通知点击落点后标出那一条 · PRO-AC-03）。
   Widget _highlight(String entryId, Widget child, AppTokenSet tokens) {
     if (_highlightedEntryId != entryId) return child;
@@ -600,8 +664,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.all(tokens.radius('r-md')),
-        border: Border.all(color: tokens.color('primary-deep'), width: 1.5),
-        color: tokens.color('surface-note'),
+        border: Border.all(color: tokens.color('blue-d'), width: 1.5),
+        color: tokens.color('block'),
       ),
       padding: const EdgeInsets.all(4),
       child: body,
@@ -817,7 +881,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: AppFontScale.bodySmall.size,
-            color: tokens.color('text-sub'),
+            color: tokens.color('sub'),
           ),
         ),
       );
@@ -830,7 +894,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: AppFontScale.bodySmall.size,
-            color: tokens.color('text-sub'),
+            color: tokens.color('sub'),
           ),
         ),
       );
@@ -838,49 +902,67 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return const SizedBox(height: 12);
   }
 
-  /// 空流引导（**按可用性分态** · B05-3 / C03-4）：
-  /// 无 key → 完整引导（说明规则模式能力 + 去设置，CHAT-AC-01 前置=未配 key）；
-  /// 有 key → 中性欢迎句（**不含**「需要先配置模型密钥」——OV-3 界面不说谎）。
-  ///
-  /// 两种状态都带一行**页面入口提示**（[_emptyGuideNavHint]）：顶栏移除后
-  /// 设置 / 数据中心靠对话命令进入，提示常驻保证入口可发现。
+  /// 空流引导（**按可用性分态** · B05-3 / C03-4 · 方向 C 空态 hero）：
+  /// 居中 hero（76dp 蓝色 logo + 「我是 CC Helper」+ 副标，原型 `chat-empty`）
+  /// + 例句卡 + 入口提示行；无 key 分态**保留**规则模式引导、隐私行与「去设置」
+  /// （CHAT-AC-01；原型未画该分支，不得删成单一形态）。
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
     final noKey = availability == AgentAvailability.noKey;
     return Padding(
-      padding: const EdgeInsets.only(top: 40),
+      padding: const EdgeInsets.only(top: 32),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
+          // 76px 蓝色 logo（原型 .logo：r-lg 圆角蓝底 + spark 白图标）。
           Container(
-            width: 28,
-            height: 28,
+            key: const Key('chat-empty-logo'),
+            width: 76,
+            height: 76,
             decoration: BoxDecoration(
-              color: tokens.color('tag-bg'),
-              shape: BoxShape.circle,
+              color: tokens.color('blue'),
+              borderRadius: BorderRadius.all(tokens.radius('r-lg')),
             ),
-            child: Icon(
-              Icons.notifications_none,
-              size: 16,
-              color: tokens.color('primary-deep'),
+            child: Center(
+              child: LineIcon(
+                'spark',
+                size: 40,
+                color: tokens.color('chart-text'),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
-            '你好，我是 CC Helper。',
+            '我是 CC Helper',
+            key: const Key('chat-empty-title'),
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: AppFontScale.h3.size,
               fontWeight: AppFontScale.h3.weight,
               color: tokens.color('text'),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            noKey ? ChatCopy.noKeyGuide : _emptyGuideWithKey,
+            _emptyGuideSubtitle,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: AppFontScale.body.size,
-              color: tokens.color('text-sub'),
+              fontSize: AppFontScale.bodySmall.size,
+              height: AppFontScale.bodySmall.lineHeight,
+              color: tokens.color('sub'),
             ),
           ),
+          if (noKey) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              ChatCopy.noKeyGuide,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                height: AppFontScale.bodySmall.lineHeight,
+                color: tokens.color('sub'),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.sp4),
           StarterScenarios(
             scenarios: starterScenarios(
@@ -903,12 +985,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
           const SizedBox(height: 8),
           Text(
             _emptyGuideNavHint,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
             ),
           ),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: AppSpacing.sp2,
             children: <Widget>[
               for (final (label, route) in <(String, String)>[
@@ -918,7 +1002,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 TextButton(
                   onPressed: () => _open(context, route),
                   style: TextButton.styleFrom(
-                    foregroundColor: tokens.color('primary-deep'),
+                    foregroundColor: tokens.color('blue-d'),
                     minimumSize: const Size(44, 44),
                   ),
                   child: Text(label),
@@ -929,16 +1013,17 @@ class _ChatPageState extends ConsumerState<ChatPage>
             const SizedBox(height: 4),
             Text(
               ChatCopy.noKeyPrivacy,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: AppFontScale.body.size,
-                color: tokens.color('text-sub'),
+                color: tokens.color('sub'),
               ),
             ),
             const SizedBox(height: 16),
             TextButton(
               onPressed: () => _open(context, '/settings'),
               style: TextButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
+                foregroundColor: tokens.color('blue-d'),
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('去设置'),

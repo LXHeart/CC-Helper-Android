@@ -14,6 +14,7 @@ import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,10 +79,8 @@ class _ComposerHostState extends State<_ComposerHost> {
         ),
       ),
       if (display != VoiceRecordingDisplay.hidden)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
+        // 方向 C：浮层整屏（遮罩 + 顶部头像胶囊 + 底部穹顶）。
+        Positioned.fill(
           child: VoiceRecordingOverlay(
             cancelArmed: display == VoiceRecordingDisplay.cancelArmed,
           ),
@@ -188,10 +187,8 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         _app(
-          const Align(
-            alignment: Alignment.bottomCenter,
-            child: VoiceRecordingOverlay(cancelArmed: true),
-          ),
+          // 整屏浮层需要满幅紧约束（Scaffold body），不再用 Align 缩到内容大小。
+          const VoiceRecordingOverlay(cancelArmed: true),
           reducedMotion: true,
         ),
       );
@@ -200,6 +197,69 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     },
   );
+
+  group('方向 C 浮层（提案 §5.1 第 8 条）', () {
+    testWidgets('整屏遮罩 + 品牌头像 +「CC Helper · 聆听中」状态胶囊', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          // 整屏浮层需要满幅紧约束（Scaffold body）。
+          const VoiceRecordingOverlay(cancelArmed: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 整屏遮罩盖满视口（提案：按参考图做成整屏淡化遮罩）。
+      final veilRect = tester.getRect(
+        find.byKey(const Key('voice-recording-veil')),
+      );
+      expect(veilRect.top, lessThanOrEqualTo(0));
+      expect(
+        veilRect.bottom,
+        greaterThanOrEqualTo(
+          tester.view.physicalSize.height / tester.view.devicePixelRatio,
+        ),
+      );
+      // 根节点仍是 IgnorePointer（指针穿透契约不变）。
+      expect(
+        tester
+            .widget<IgnorePointer>(
+              find.byKey(const Key('voice-recording-overlay')),
+            )
+            .ignoring,
+        isTrue,
+      );
+      // 顶部品牌头像（蓝圆 spark）+ 状态胶囊。
+      expect(find.byKey(const Key('voice-recording-avatar')), findsOneWidget);
+      expect(find.byKey(const Key('voice-recording-pill')), findsOneWidget);
+      expect(find.text('CC Helper'), findsOneWidget);
+      expect(find.text('聆听中'), findsOneWidget);
+      final lineIcons = tester
+          .widgetList<LineIcon>(find.byType(LineIcon))
+          .map((icon) => icon.name)
+          .toList();
+      expect(lineIcons, containsAll(<String>['spark', 'mic']));
+      // 发送态提示文案一字不差 + 纯白前景。
+      final instruction = tester.widget<Text>(find.text('松手发送，上移取消'));
+      expect(instruction.style!.color, AppTokens.light.color('chart-text'));
+    });
+
+    testWidgets('取消态：提示与点阵转 cancel-fg，头像胶囊仍在', (tester) async {
+      await tester.pumpWidget(
+        _app(const VoiceRecordingOverlay(cancelArmed: true)),
+      );
+      await tester.pumpAndSettle();
+
+      // 提示文案一字不差（既有断言兼容），颜色取取消红（用户裁决：淡粉底 + 红字）。
+      final instruction = tester.widget<Text>(find.text('松手取消，移回继续'));
+      expect(instruction.style!.color, AppTokens.light.color('cancel-fg'));
+      expect(instruction.style!.fontWeight, FontWeight.w600);
+      expect(find.byKey(const Key('voice-recording-avatar')), findsOneWidget);
+      expect(find.text('聆听中'), findsOneWidget);
+      // 点阵画笔与提示共用同一前景色（cancel-fg），颜色契约由上方提示样式断言；
+      // 点阵仍在场且保持压平几何由 _RecordingRhythmPainter 的 cancelArmed 分支承担。
+      expect(find.byKey(const Key('voice-recording-rhythm')), findsOneWidget);
+    });
+  });
 
   testWidgets('overlong async transcript never replaces newer typing', (
     tester,
@@ -306,7 +366,6 @@ void main() {
                   voiceDuration: const Duration(seconds: 2),
                   reason: '上次处理未完成。',
                 ),
-                showAvatar: false,
                 onAbandon: () {},
               ),
             ],
@@ -343,7 +402,6 @@ void main() {
                 voiceDuration: const Duration(milliseconds: 2500),
                 voiceStatus: status,
               ),
-              showAvatar: false,
               onRetry: () =>
                   fail('failed voice must never retry placeholder text'),
               onAbandon: () {},

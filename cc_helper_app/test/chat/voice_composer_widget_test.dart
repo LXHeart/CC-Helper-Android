@@ -784,7 +784,7 @@ void main() {
       expect(sends, 0);
     });
 
-    testWidgets('聚焦时胶囊使用 primary-deep 描边且输入装饰无底色边框', (tester) async {
+    testWidgets('聚焦不改变胶囊装饰（方向 C 无聚焦描边）且输入装饰无底色边框', (tester) async {
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -809,21 +809,16 @@ void main() {
       expect(decoration.border, InputBorder.none);
       expect(decoration.enabledBorder, InputBorder.none);
       expect(decoration.focusedBorder, InputBorder.none);
-      final capsule = tester.widget<ComposerCapsule>(
-        find.byType(ComposerCapsule),
-      );
-      expect(capsule.focused, isTrue);
-      // 描边色断言落在真实渲染的 Container 上：聚焦态必须是 primary-deep。
+      // 方向 C：胶囊无描边、聚焦不变色（line-input 描边与 primary-deep 聚焦已删）。
+      // 装饰断言落在真实渲染的 Container 上：改底色 / 描边 / 投影令牌这里必须失败。
       final capsuleDecoration =
           tester
                   .widget<Container>(find.byKey(const Key('chat-capsule')))
                   .decoration!
               as BoxDecoration;
-      expect(
-        (capsuleDecoration.border! as Border).top.color,
-        AppTokens.light.color('primary-deep'),
-        reason: '聚焦时描边取 primary-deep',
-      );
+      expect(capsuleDecoration.border, isNull, reason: '聚焦态同样无描边');
+      expect(capsuleDecoration.color, AppTokens.light.color('card'));
+      expect(capsuleDecoration.boxShadow, AppTokens.light.shadow('sh2'));
     });
   });
 

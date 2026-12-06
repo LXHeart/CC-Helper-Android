@@ -1,5 +1,6 @@
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
+import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/chat/widgets/composer_capsule.dart';
 import 'package:cc_helper_app/chat/voice_polish_providers.dart';
@@ -55,17 +56,13 @@ void main() {
     expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
   });
 
-  testWidgets('胶囊拥有胶囊语义圆角与主题色底', (tester) async {
+  testWidgets('方向 C 胶囊：白卡底、r-composer 圆角、无描边、常驻 sh2 投影', (tester) async {
     await tester.pumpWidget(_host(width: 360, textScale: 1));
     await tester.pumpAndSettle();
 
     expect(find.byType(ComposerCapsule), findsOneWidget);
-    final capsule = tester.widget<ComposerCapsule>(
-      find.byType(ComposerCapsule),
-    );
-    expect(capsule.focused, isFalse);
     expect(find.byKey(const Key('chat-capsule')), findsOneWidget);
-    // 装饰断言落在真实渲染的 Container 上（不是替身）：改圆角 / 底色 / 描边令牌，
+    // 装饰断言落在真实渲染的 Container 上（不是替身）：改圆角 / 底色 / 投影令牌，
     // 这里必须失败。
     const tokens = AppTokens.light;
     final decoration =
@@ -75,12 +72,31 @@ void main() {
             as BoxDecoration;
     expect(
       decoration.borderRadius,
-      BorderRadius.all(tokens.radius('r-pill')),
-      reason: '左右完全半圆 = 胶囊语义圆角 r-pill',
+      BorderRadius.all(tokens.radius('r-composer')),
+      reason: '方向 C 输入胶囊 = 30 圆角（r-composer）',
     );
-    expect(decoration.color, tokens.color('bg'), reason: '浅底取主题令牌 bg');
-    final border = decoration.border! as Border;
-    expect(border.top.color, tokens.color('line-input'), reason: '未聚焦细描边');
-    expect(border.top.width, 1);
+    expect(decoration.color, tokens.color('card'), reason: '白卡底取 card 令牌');
+    expect(decoration.border, isNull, reason: '方向 C 胶囊无描边（去掉聚焦变色）');
+    expect(
+      decoration.boxShadow,
+      tokens.shadow('sh2'),
+      reason: '常驻 sh2 投影（提案 C4：投影只给浮层与输入胶囊）',
+    );
+  });
+
+  testWidgets('输入区下方常驻免责文案「AI 生成可能有误，注意核实」', (tester) async {
+    await tester.pumpWidget(_host(width: 360, textScale: 1));
+    await tester.pumpAndSettle();
+
+    // 提案 §5 第 5 条已裁决「添加」；文案唯一来源 ChatCopy.aiDisclaimer。
+    expect(find.text(ChatCopy.aiDisclaimer), findsOneWidget);
+    expect(find.byKey(const Key('chat-ai-disclaimer')), findsOneWidget);
+    // 免责行在胶囊下方（原型 disc 在 composer 之后）。
+    expect(
+      tester.getTopLeft(find.byKey(const Key('chat-ai-disclaimer'))).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(find.byKey(const Key('chat-capsule'))).dy,
+      ),
+    );
   });
 }

@@ -36,6 +36,8 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
+import 'package:cc_helper_app/widgets/round_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -258,7 +260,12 @@ void main() {
       // 点空态「新增记账」→ 打开**本地新增表单**（不是回对话）。
       await tester.tap(find.text('新增记账'));
       await _settle(tester);
-      expect(find.text('保存'), findsOneWidget, reason: '进入表单页（保存即提交，§4.4）');
+      // dc-form：保存 = 顶栏「保存」+ 底部整宽主钮**两处**（同一 `_save`）。
+      expect(
+        find.text('保存'),
+        findsNWidgets(2),
+        reason: '进入表单页（保存即提交，§4.4；双保存入口）',
+      );
       expect(
         find.textContaining('金额'),
         findsOneWidget,
@@ -306,7 +313,7 @@ void main() {
     });
   });
 
-  group('B 方向呈现与响应式布局', () {
+  group('C 方向呈现与响应式布局', () {
     testWidgets('首页与列表页在两主题及 320dp / 2.0 字号下遵循令牌且无溢出', (tester) async {
       const tokens = AppTokens.light;
       const appBar = DataCenterAppBar(title: '数据中心');
@@ -342,15 +349,15 @@ void main() {
       final chipDecoration = unselectedChip.decoration! as BoxDecoration;
       expect(
         tester.getSize(unselectedChipFinder).height,
-        greaterThanOrEqualTo(32),
+        greaterThanOrEqualTo(34),
+        reason: 'dc 镜头 chip 视觉 34px（热区仍 ≥44）',
       );
-      expect(chipDecoration.color, baseTokens.color('surface'));
-      expect(chipDecoration.border, isNotNull);
+      expect(chipDecoration.color, baseTokens.color('card'));
       expect(
-        (chipDecoration.border! as Border).top.color,
-        baseTokens.color('line-input'),
+        chipDecoration.border,
+        isNull,
+        reason: 'dc 镜头 chip 未选中白底无描边',
       );
-      expect((chipDecoration.border! as Border).top.width, 1);
 
       for (final brightness in <Brightness>[
         Brightness.light,
@@ -393,20 +400,21 @@ void main() {
               .first,
         );
         final selectedDecoration = selectedChip.decoration! as BoxDecoration;
-        expect(selectedDecoration.color, selectedTokens.color('primary'));
+        // dc 镜头 chip 选中 = 蓝底白字、无勾图标（index.html:212-213）。
+        expect(selectedDecoration.color, selectedTokens.color('blue'));
         expect(selectedDecoration.border, isNull);
         expect(
           selectedDecoration.borderRadius,
           BorderRadius.all(selectedTokens.radius('r-pill')),
         );
+        expect(
+          find.byKey(const Key('dc-chip-checkmark')),
+          findsNothing,
+          reason: '选中 chip 不再带 16px 勾图标',
+        );
         final selectedLabel = tester.widget<Text>(find.text('已选筛选'));
         expect(selectedLabel.style!.color, selectedTokens.color('chart-text'));
         expect(selectedLabel.style!.fontWeight, FontWeight.w600);
-        final selectedCheckmark = tester.widget<Icon>(
-          find.byKey(const Key('dc-chip-checkmark')),
-        );
-        expect(selectedCheckmark.icon, Icons.check);
-        expect(selectedCheckmark.color, selectedTokens.color('chart-text'));
         final selectedChipFinder = find.byType(DataCenterChip);
         expect(
           tester
@@ -490,20 +498,22 @@ void main() {
         expect(pageTitle.style!.color, themeTokens.color('text'));
         expect(pageTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
         final appBar = tester.widget<AppBar>(find.byType(AppBar));
-        expect(appBar.shape, isA<Border>());
-        expect(
-          (appBar.shape! as Border).bottom.color,
-          themeTokens.color('line'),
-        );
+        // dc 镜头顶栏：无底部分隔线 + 40px 圆形卡底返回钮（sh1）。
+        expect(appBar.shape, isNull, reason: 'dc 顶栏无底部分隔线（C）');
+        expect(find.byType(RoundIconButton), findsOneWidget);
         final entryRowFinder = find.byKey(const Key('dc-entry-row-expiry'));
-        expect(tester.getSize(entryRowFinder).height, greaterThanOrEqualTo(76));
+        expect(
+          tester.getSize(entryRowFinder).height,
+          greaterThanOrEqualTo(58),
+          reason: 'dc-home 入口行 min-height 58',
+        );
         final entryDivider = tester.widget<Container>(
           find.byKey(const Key('dc-entry-divider-expiry')),
         );
         expect(
           entryDivider.color,
-          themeTokens.color('line-2'),
-          reason: '数据中心首页行间分隔线按 dc-home 规格使用 line-2',
+          themeTokens.color('line'),
+          reason: 'dc-home 卡内行间分隔线使用 line 令牌（inset 分隔）',
         );
         expect(tester.takeException(), isNull);
 
@@ -529,11 +539,11 @@ void main() {
         expect(addButton.onPressed, isNotNull);
         expect(
           addButton.style!.backgroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('tag-bg'),
+          themeTokens.color('blue-bg'),
         );
         expect(
           addButton.style!.foregroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('primary-deep'),
+          themeTokens.color('blue-d'),
         );
         expect(
           tester.getSize(find.byKey(const Key('dc-add'))).height,
@@ -685,11 +695,11 @@ void main() {
         expect(chipText.style!.fontSize, AppFontScale.bodySmall.size);
         expect(chipText.style!.fontWeight, FontWeight.w600);
         expect(chipText.style!.color, themeTokens.color('chart-text'));
-        final chipCheckmark = tester.widget<Icon>(
+        expect(
           find.byKey(const Key('dc-chip-checkmark')),
+          findsNothing,
+          reason: 'dc 镜头选中 chip 无勾图标',
         );
-        expect(chipCheckmark.color, themeTokens.color('chart-text'));
-        expect(chipCheckmark.icon, Icons.check);
         final selectedExpiryChipFinder = find.ancestor(
           of: find.text('即将到期筛选'),
           matching: find.byWidgetPredicate((Widget widget) {
@@ -697,7 +707,7 @@ void main() {
               return false;
             }
             final decoration = widget.decoration! as BoxDecoration;
-            return decoration.color == themeTokens.color('primary') &&
+            return decoration.color == themeTokens.color('blue') &&
                 decoration.borderRadius ==
                     BorderRadius.all(themeTokens.radius('r-pill'));
           }),
@@ -707,7 +717,7 @@ void main() {
           selectedExpiryChipFinder,
         );
         final chipDecoration = selectedExpiryChip.decoration! as BoxDecoration;
-        expect(chipDecoration.color, themeTokens.color('primary'));
+        expect(chipDecoration.color, themeTokens.color('blue'));
         expect(
           chipDecoration.borderRadius,
           BorderRadius.all(themeTokens.radius('r-pill')),
@@ -764,15 +774,13 @@ void main() {
         await tester.pump();
         expect(ordinarySelected, isTrue, reason: '通过读屏 tap action 也执行筛选回调');
         expect(find.text('还没有记录'), findsOneWidget);
+        // dc 空态件：40px 裸线性图标（无 56px 图标底盒）。
         final emptyIconFinder = find.byKey(const Key('dc-empty-icon'));
-        final emptyIconContainer = tester.widget<Container>(emptyIconFinder);
-        final emptyIconDecoration =
-            emptyIconContainer.decoration! as BoxDecoration;
-        expect(tester.getSize(emptyIconFinder), const Size(56, 56));
-        expect(emptyIconDecoration.color, themeTokens.color('tag-bg'));
+        expect(tester.getSize(emptyIconFinder), const Size(40, 40));
         expect(
-          emptyIconDecoration.borderRadius,
-          BorderRadius.all(themeTokens.radius('r-lg')),
+          find.descendant(of: emptyIconFinder, matching: find.byType(LineIcon)),
+          findsOneWidget,
+          reason: '空态图标 = 裸线性 LineIcon（无底盒）',
         );
         final errorIconFinder = find.byKey(const Key('dc-error-icon'));
         final errorIconContainer = tester.widget<Container>(errorIconFinder);
@@ -787,11 +795,11 @@ void main() {
         expect(emptyAction.onPressed, isNotNull);
         expect(
           emptyAction.style!.backgroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('tag-bg'),
+          themeTokens.color('blue-bg'),
         );
         expect(
           emptyAction.style!.foregroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('primary-deep'),
+          themeTokens.color('blue-d'),
         );
 
         final retryAction = tester.widget<FilledButton>(
@@ -800,17 +808,17 @@ void main() {
         expect(retryAction.onPressed, isNotNull);
         expect(
           retryAction.style!.backgroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('tag-bg'),
+          themeTokens.color('blue-bg'),
         );
         expect(
           retryAction.style!.foregroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('primary-deep'),
+          themeTokens.color('blue-d'),
         );
         semanticsEnabled.dispose();
       }
     });
 
-    testWidgets('标准手机宽度下 DataCenterRowTile 右侧状态值与箭头贴右对齐', (tester) async {
+    testWidgets('标准手机宽度下 DataCenterRowTile 右侧值贴右对齐且无 chevron（dc 行去箭头）', (tester) async {
       tester.view.physicalSize = const Size(392, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -834,11 +842,16 @@ void main() {
       final rowRect = tester.getRect(
         find.byKey(const Key('dc-row-container-align-row')),
       );
-      final chevronRect = tester.getRect(find.byIcon(Icons.chevron_right));
+      final valueRect = tester.getRect(find.byKey(const Key('dc-row-value')));
       expect(
-        rowRect.right - chevronRect.right,
+        rowRect.right - valueRect.right,
         lessThanOrEqualTo(AppSpacing.sp4 + 4),
-        reason: '行尾状态与箭头应贴近右内边距而非被 Flexible 推到中线',
+        reason: '行尾状态值应贴近右内边距而非被 Flexible 推到中线',
+      );
+      expect(
+        find.byIcon(Icons.chevron_right),
+        findsNothing,
+        reason: 'dc 镜头列表行尾无 chevron',
       );
     });
   });
@@ -878,6 +891,12 @@ void main() {
       expect(find.text('体重'), findsOneWidget);
       expect(find.text('笔记'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
       expect(find.text('习惯'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
+      // dc-home 提示文案（shots-data.js:24）。
+      expect(
+        find.text('六类数据都在本机，无密钥、断网也能用。'),
+        findsOneWidget,
+        reason: '列表上方新增本机口径提示',
+      );
       expect(find.text('1'), findsOneWidget, reason: '物品计数 = 1');
       expect(find.text('3'), findsOneWidget, reason: '账目计数 = 3');
       // 待办 / 体重 / 笔记 / 习惯 都没数据 → 四个「0」（真实计数，不造数）。
@@ -942,7 +961,17 @@ void main() {
       );
 
       // 回详情 → 删除走**强确认**：标题写明对象名（§2.5 不泛「确定」）。
+      // ⚠️ dc 镜头动作随内容滚动（不再固定底栏）→ 先滚到删除钮再点。
       await tester.tap(find.text('牛奶'));
+      await _settle(tester);
+      final detailScrollable = find
+          .descendant(
+            of: find.byType(ModuleDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('删除'), 200,
+          scrollable: detailScrollable);
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);

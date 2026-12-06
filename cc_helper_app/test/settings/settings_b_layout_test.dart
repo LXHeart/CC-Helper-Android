@@ -89,10 +89,22 @@ void main() {
       );
       final decoration = card.decoration! as BoxDecoration;
       expect(decoration.color, tokens.color('surface'));
-      expect(decoration.border, isNull, reason: 'B 分组卡以 surface 色阶呈现，不画外框');
+      expect(
+        decoration.border,
+        isNull,
+        reason: '分组卡为无外框 surface 色阶卡（r-xl=22px）',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('settings-group-card-智能助手')),
+          matching: find.text('智能助手'),
+        ),
+        findsOneWidget,
+        reason: '方向 C 组标题弱化为卡内首行（原型 .grp 无外置标题）',
+      );
 
       final title = tester.widget<Text>(find.text('AI 服务'));
-      expect(title.style!.fontSize, AppFontScale.body.size);
+      expect(title.style!.fontSize, AppFontScale.rowTitle.size);
       expect(title.style!.fontWeight, FontWeight.w500);
       expect(title.style!.color, tokens.color('text'));
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
@@ -100,22 +112,30 @@ void main() {
       expect(description.style!.fontSize, AppFontScale.bodySmall.size);
       expect(description.style!.color, tokens.color('text-sub'));
       final value = tester.widget<Text>(find.text('未配置'));
-      expect(value.style!.fontSize, AppFontScale.bodySmall.size);
+      expect(value.style!.fontSize, 15);
       expect(
         value.style!.color,
-        tokens.color('text-2'),
-        reason: '设置行右值沿 B 真源用 text-2',
+        tokens.color('text-sub'),
+        reason: '方向 C 设置行右值用 15px 次文字色（原型 .row .rv）',
       );
       final chevron = tester.widget<Icon>(
         find.byIcon(Icons.chevron_right).first,
       );
       expect(chevron.size, 18);
-      expect(chevron.color, tokens.color('text-sub'));
+      expect(
+        chevron.color,
+        tokens.color('faint'),
+        reason: '方向 C chevron 用 faint',
+      );
       final row = find.ancestor(
         of: find.text('AI 服务'),
         matching: find.byType(SettingsRow),
       );
-      expect(tester.getSize(row).height, greaterThanOrEqualTo(56));
+      expect(
+        tester.getSize(row).height,
+        greaterThanOrEqualTo(58),
+        reason: '方向 C 设置行最小高 58dp',
+      );
       expect(tester.takeException(), isNull, reason: '320dp 与 2.0 倍字号首屏不溢出');
 
       final scrollable = find.byType(Scrollable).first;

@@ -70,6 +70,13 @@ const ChatAttachment _text = ChatAttachment(
   path: '$_missingDir/notes.txt',
 );
 
+const ChatAttachment _docx = ChatAttachment(
+  kind: AttachmentKind.docx,
+  name: '记录.docx',
+  bytes: 2048,
+  path: '$_missingDir/record.txt',
+);
+
 /// 「文件超过 20MB」的失败结果（提示行优先级用例共用）。
 const AttachmentPickResult _tooLarge = AttachmentPickResult.failed(
   AttachmentFailure(
@@ -250,8 +257,19 @@ void main() {
 
       expect(channel.photoCalls, 1);
       expect(find.byKey(_bar), findsOneWidget);
+      // 方向 C：附件条 = 白卡（card）+ r-sm 圆角 + sh1 卡上小件投影（AD-046 §五）。
+      final barDecoration =
+          tester.widget<Container>(find.byKey(_bar)).decoration!
+              as BoxDecoration;
+      expect(barDecoration.color, AppTokens.light.color('card'));
+      expect(
+        barDecoration.borderRadius,
+        BorderRadius.all(AppTokens.light.radius('r-sm')),
+      );
+      expect(barDecoration.boxShadow, AppTokens.light.shadow('sh1'));
       expect(find.text('IMG_1.jpg'), findsOneWidget);
-      expect(find.text('1.5 MB'), findsOneWidget);
+      // 方向 C 副标：{类型计数} · {大小} · 出网口径（ChatCopy.attachmentEgressNote）。
+      expect(find.text('1 张图片 · 1.5 MB · 随问题发送给你配置的 AI 服务'), findsOneWidget);
       expect(find.byKey(_remove), findsOneWidget);
       expect(page.reported, <ChatAttachment?>[image]);
       // 附件条在胶囊上方。
@@ -284,14 +302,17 @@ void main() {
       expect(find.byKey(_typeIcon), findsOneWidget);
       expect(find.byKey(_thumb), findsNothing);
       expect(find.text('合同.pdf'), findsOneWidget);
-      expect(find.text('3 页 · 245 KB'), findsOneWidget);
+      expect(
+        find.text('1 份 PDF · 3 页 · 245 KB · 随问题发送给你配置的 AI 服务'),
+        findsOneWidget,
+      );
 
       // 点附件条 = 重新选文件（替换）。
       await tester.tap(find.byKey(_replace));
       await tester.pumpAndSettle();
       expect(find.byKey(_typeIcon), findsOneWidget);
       expect(find.text('notes.md'), findsOneWidget);
-      expect(find.text('512 B'), findsOneWidget);
+      expect(find.text('1 个文本 · 512 B · 随问题发送给你配置的 AI 服务'), findsOneWidget);
       expect(find.text('合同.pdf'), findsNothing);
       expect(page.reported, <ChatAttachment?>[_pdf, _text]);
     });
@@ -800,10 +821,17 @@ void main() {
       );
     });
 
-    test('副标题：图片 / 文本 = 大小，PDF = 页数 · 大小', () {
-      expect(attachmentSubtitle(_image()), '1.5 MB');
-      expect(attachmentSubtitle(_pdf), '3 页 · 245 KB');
-      expect(attachmentSubtitle(_text), '512 B');
+    test('副标题：类型计数 · 大小或页数 · 出网口径（方向 C）', () {
+      expect(attachmentSubtitle(_image()), '1 张图片 · 1.5 MB · 随问题发送给你配置的 AI 服务');
+      expect(
+        attachmentSubtitle(_pdf),
+        '1 份 PDF · 3 页 · 245 KB · 随问题发送给你配置的 AI 服务',
+      );
+      expect(attachmentSubtitle(_text), '1 个文本 · 512 B · 随问题发送给你配置的 AI 服务');
+      expect(attachmentTypeCountLabel(_image()), '1 张图片');
+      expect(attachmentTypeCountLabel(_pdf), '1 份 PDF');
+      expect(attachmentTypeCountLabel(_text), '1 个文本');
+      expect(attachmentTypeCountLabel(_docx), '1 个文档');
       expect(attachmentSizeLabel(0), '0 B');
       expect(attachmentSizeLabel(1024), '1 KB');
       expect(attachmentSizeLabel(12345), '12.1 KB');

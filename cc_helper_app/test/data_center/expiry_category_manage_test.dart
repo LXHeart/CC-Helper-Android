@@ -24,7 +24,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/data_center_widgets.dart'
-    show DataCenterChip;
+    show DataCenterAppBar, DataCenterChip;
 import 'package:cc_helper_app/data_center/module_form_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
@@ -181,27 +181,27 @@ void main() {
         expect(find.text('管理分类'), findsOneWidget);
         await tester.tap(find.byKey(const Key('dc-category-manage')));
         await _settle(tester);
+        // dc-category 镜头：分类管理是**整页**（返回 + 标题 +「完成」），
+        // 不再是 AlertDialog。
         expect(find.byKey(const Key('dc-category-name-input')), findsNothing);
         expect(find.byKey(const Key('dc-category-add')), findsOneWidget);
-        expect(find.byType(AlertDialog), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        final dialogTitleFinder = find.descendant(
-          of: find.byType(AlertDialog),
+        expect(find.byType(AlertDialog), findsNothing, reason: '整页化后无弹层');
+        expect(find.byKey(const Key('dc-category-done')), findsOneWidget);
+        final pageTitleFinder = find.descendant(
+          of: find.byType(DataCenterAppBar),
           matching: find.text('管理分类'),
         );
-        expect(dialogTitleFinder, findsOneWidget);
+        expect(pageTitleFinder, findsOneWidget);
         final categoryRow = find.byKey(const Key('dc-category-row-c_snack'));
         expect(categoryRow, findsOneWidget);
         expect(tester.getSize(categoryRow).height, greaterThanOrEqualTo(44));
-        final dialogTitleStyle = Theme.of(
-          tester.element(find.byType(AlertDialog)),
-        ).dialogTheme.titleTextStyle!;
+        final pageTitleStyle = tester.widget<Text>(pageTitleFinder).style;
         expect(
-          dialogTitleStyle.fontSize,
+          pageTitleStyle!.fontSize,
           AppFontScale.h1.size,
-          reason: '弹层标题 18/700（真源 §8 dialogTheme；h3 是页面级对象标题）',
+          reason: '整页顶栏标题 18/600（appBarTheme / h1）',
         );
-        expect(dialogTitleStyle.fontFamilyFallback, AppFontScale.sansStack);
+        expect(pageTitleStyle.fontFamilyFallback, AppFontScale.sansStack);
         final manageButton = tester.widget<TextButton>(
           find.byKey(const Key('dc-category-add')),
         );
@@ -212,7 +212,7 @@ void main() {
         );
         await tester.tap(find.text('完成'));
         await _settle(tester);
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byKey(const Key('dc-category-done')), findsNothing);
         expect(
           (await container.read(expiryRepositoryProvider).categories()).length,
           3,
@@ -484,13 +484,10 @@ void main() {
         reason: '取消零变更',
       );
 
-      // 系统返回同样取消删除；关闭后焦点回到管理弹窗中的完成入口。
+      // 系统返回同样取消删除；关闭后焦点回到管理页顶栏的「完成」入口。
       final managerReturnSemantics = tester.ensureSemantics();
       final managerReturn = tester.widget<TextButton>(
-        find.descendant(
-          of: find.byType(AlertDialog).first,
-          matching: find.widgetWithText(TextButton, '完成'),
-        ),
+        find.byKey(const Key('dc-category-done')),
       );
       await tester.tap(
         find.descendant(
@@ -563,7 +560,12 @@ void main() {
       // 筛选对账：原筛选分类已删 → 回「全部分类」，牛奶重新可见。
       expect(find.text('牛奶'), findsOneWidget);
       expect(find.text('薯片'), findsOneWidget);
-      expect(find.text('未分类'), findsOneWidget, reason: '行标签如实显示未分类');
+      // dc 行副行 =「分类 · 到期 日期」→ 归类置空后副行如实写「未分类」。
+      expect(
+        find.textContaining('未分类'),
+        findsOneWidget,
+        reason: '行副行如实显示未分类',
+      );
 
       // 已处理件仍在台账里（经「已处理」chip 可见）。
       await tester.tap(find.text('已处理'));
@@ -601,28 +603,42 @@ void main() {
       await _settle(tester);
 
       await _openManager(tester);
-      // ⚠️ 默认分类在确认之前就被挡下（失败路径不动任何数据：若先清物再被
-      //   仓储拒绝，物品归类已被破坏）。
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('dc-category-row-c_food')),
-          matching: find.text('删除'),
-        ),
+      // ⚠️ dc-category 镜头：默认分类行不给改名 / 删除链接，就地标
+      //   「· 默认分类不可删除」（失败路径前置到不可点，数据不会被先清）。
+      final defaultRowFinder = find.byKey(const Key('dc-category-row-c_food'));
+      expect(
+        find.descendant(of: defaultRowFinder, matching: find.textContaining('默认分类不可删除')),
+        findsOneWidget,
+        reason: '默认分类行就地标注（dc-category 镜头）',
       );
-      await _settle(tester);
-
-      expect(find.text('默认分类不可删除'), findsOneWidget, reason: '既有 L1 口径文案透传');
+      expect(
+        find.descendant(of: defaultRowFinder, matching: find.text('删除')),
+        findsNothing,
+        reason: '默认分类不给删除链接',
+      );
+      expect(
+        find.descendant(of: defaultRowFinder, matching: find.text('改名')),
+        findsNothing,
+        reason: '默认分类不给改名链接',
+      );
       expect(find.text('删除「食品」？'), findsNothing, reason: '不进强确认');
       expect(
         find.byKey(const Key('dc-category-row-c_food')),
         findsOneWidget,
         reason: '分类还在',
       );
+      // 计数：默认分类下 1 件（dc-category「N 件」）。
+      expect(
+        find.descendant(of: defaultRowFinder, matching: find.textContaining('1 件')),
+        findsOneWidget,
+      );
       final record = await container
           .read(expiryRepositoryProvider)
           .find('it_1');
       expect(record!.categoryId, 'c_food', reason: '物品归类不动');
       expect(record.categoryName, '食品');
+
+      await _closeManager(tester);
     });
   });
 
@@ -664,7 +680,8 @@ void main() {
       expect(find.text('食品'), findsOneWidget);
 
       // 保存（编辑态日期已预填；同模式 → 不弹隐藏组确认）。
-      await tester.tap(find.text('保存'));
+      // ⚠️ dc-form 双保存入口 → 用底部主钮的 key 定位，语义不变。
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       final record = await container

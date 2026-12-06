@@ -78,12 +78,14 @@ class _ResultCardState extends State<ResultCard> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         decoration: BoxDecoration(
-          color: tokens.color('surface'),
-          // 卡片圆角使用方向 B 卡片令牌 r-xl。
-          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+          color: tokens.color('card'),
+          // 方向 C：白卡 r-sm 16 圆角；失败态描边定版 1dp（AD-046 §五，
+          // 不采纳原型 .rc.fail 的 1.5px inset）；sh1 = 卡上小件投影（真源 §4）。
+          borderRadius: BorderRadius.all(tokens.radius('r-sm')),
           border: failed
-              ? Border.all(color: tokens.color('line-danger'), width: 1)
+              ? Border.all(color: tokens.color('danger'), width: 1)
               : null,
+          boxShadow: tokens.shadow('sh1'),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +118,7 @@ class _ResultCardState extends State<ResultCard> {
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('danger-deep'),
+                  color: tokens.color('danger'),
                 ),
               ),
             ],
@@ -127,7 +129,7 @@ class _ResultCardState extends State<ResultCard> {
                 style: TextStyle(
                   fontSize: AppFontScale.micro.size,
                   height: AppFontScale.micro.lineHeight,
-                  color: tokens.color('text-sub'),
+                  color: tokens.color('sub'),
                 ),
               ),
             ],
@@ -143,12 +145,7 @@ class _ResultCardState extends State<ResultCard> {
     final card = widget.card;
     final pills = <Widget>[
       if (card.edited)
-        _pill(
-          tokens,
-          '已修改',
-          tokens.color('hint'),
-          tokens.color('surface-note'),
-        ),
+        _pill(tokens, '已修改', tokens.color('faint'), tokens.color('block')),
       _statusPill(tokens),
     ];
     return Row(
@@ -161,10 +158,11 @@ class _ResultCardState extends State<ResultCard> {
             _moduleName(card.module),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            // 方向 C 原型 .rc .rh：头行 13/600 `--sub`。
             style: TextStyle(
               fontSize: AppFontScale.action.size,
               fontWeight: AppFontScale.action.weight,
-              color: tokens.color('text-2'),
+              color: tokens.color('sub'),
             ),
           ),
         ),
@@ -211,10 +209,7 @@ class _ResultCardState extends State<ResultCard> {
     final (Color fg, Color bg) = switch (card.status) {
       ToolStatus.ok => (tokens.color('ok'), tokens.color('ok-bg')),
       ToolStatus.failed => (tokens.color('danger'), tokens.color('danger-bg')),
-      ToolStatus.cancelled => (
-        tokens.color('label-fg'),
-        tokens.color('label-bg'),
-      ),
+      ToolStatus.cancelled => (tokens.color('text-2'), tokens.color('block2')),
       ToolStatus.confirmPending => (
         tokens.color('warn'),
         tokens.color('warn-bg'),
@@ -282,8 +277,8 @@ class _ResultCardState extends State<ResultCard> {
             width: blockWidth,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: tokens.color('surface-2'),
-              // ⚠️ **S01-5**：12dp 圆角 = r-sm 令牌（§2.4）。
+              color: tokens.color('block'),
+              // ⚠️ **S01-5**：内部块圆角 = r-sm 令牌（方向 C 下值为 16）。
               borderRadius: BorderRadius.all(tokens.radius('r-sm')),
             ),
             child: Column(
@@ -295,7 +290,7 @@ class _ResultCardState extends State<ResultCard> {
                     fontSize: AppFontScale.micro.size,
                     fontWeight: FontWeight.w500,
                     height: AppFontScale.micro.lineHeight,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -334,7 +329,7 @@ class _ResultCardState extends State<ResultCard> {
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
                 height: AppFontScale.bodySmall.lineHeight,
-                color: tokens.color('text-sub'),
+                color: tokens.color('sub'),
               ),
             ),
           ),
@@ -376,14 +371,14 @@ class _ResultCardState extends State<ResultCard> {
                 fontSize: AppFontScale.action.size,
                 fontWeight: AppFontScale.action.weight,
                 height: AppFontScale.action.lineHeight,
-                color: tokens.color('primary-deep'),
+                color: tokens.color('blue-d'),
               ),
             ),
             const SizedBox(width: 4),
             Icon(
               _expanded ? Icons.expand_less : Icons.expand_more,
               size: 16,
-              color: tokens.color('primary-deep'),
+              color: tokens.color('blue-d'),
             ),
           ],
         ),
@@ -410,7 +405,7 @@ class _ResultCardState extends State<ResultCard> {
             style: TextStyle(
               fontSize: AppFontScale.micro.size,
               height: AppFontScale.micro.lineHeight,
-              color: tokens.color('hint'),
+              color: tokens.color('faint'),
             ),
           ),
         ),
@@ -446,7 +441,7 @@ class _ResultCardState extends State<ResultCard> {
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         decoration: BoxDecoration(
-          color: selected ? tokens.color('tag-bg') : null,
+          color: selected ? tokens.color('blue-bg') : null,
           borderRadius: BorderRadius.all(tokens.radius('r-sm')),
         ),
         child: Row(
@@ -456,8 +451,8 @@ class _ResultCardState extends State<ResultCard> {
                 selected ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 18,
                 color: selected
-                    ? tokens.color('primary-deep')
-                    : tokens.color('text-disabled'),
+                    ? tokens.color('blue-d')
+                    : tokens.color('faint'),
               ),
               const SizedBox(width: 8),
             ],
@@ -489,7 +484,7 @@ class _ResultCardState extends State<ResultCard> {
                       style: TextStyle(
                         fontSize: AppFontScale.bodySmall.size,
                         height: AppFontScale.bodySmall.lineHeight,
-                        color: tokens.color('text-sub'),
+                        color: tokens.color('sub'),
                       ),
                     ),
                 ],
@@ -517,7 +512,7 @@ class _ResultCardState extends State<ResultCard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: tokens.color('label-bg'),
+        color: tokens.color('block2'),
         // ⚠️ **S01-5**：圆角走令牌（r-pill=999）。
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
@@ -527,7 +522,7 @@ class _ResultCardState extends State<ResultCard> {
           fontSize: AppFontScale.micro.size,
           fontWeight: AppFontScale.micro.weight,
           height: AppFontScale.micro.lineHeight,
-          color: tokens.color('label-fg'),
+          color: tokens.color('text-2'),
         ),
       ),
     );
@@ -554,7 +549,7 @@ class _ResultCardState extends State<ResultCard> {
         style: TextStyle(
           fontSize: AppFontScale.bodySmall.size,
           height: AppFontScale.bodySmall.lineHeight,
-          color: tokens.color('text-sub'),
+          color: tokens.color('sub'),
         ),
       ),
       const SizedBox(height: 4),
@@ -578,13 +573,10 @@ class _ResultCardState extends State<ResultCard> {
   /// 让钮收缩到文字宽。
   List<Widget> _actions(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
-    final isConfirm = card.kind == CardKind.confirm;
     final buttons = <Widget>[];
     for (final action in card.actions) {
       final destructive = action.destructive;
-      buttons.add(
-        _actionButton(context, tokens, action, destructive, isConfirm),
-      );
+      buttons.add(_actionButton(context, tokens, action, destructive));
     }
     // ⚠️ **B08-3（AD-032）**：置灰动作的伴随提示行（如「已超时，可在数据中心
     //   编辑。」）——超窗不只靠置灰表意，配文字说明去处（§7.5 状态不只颜色）。
@@ -609,86 +601,57 @@ class _ResultCardState extends State<ResultCard> {
           style: TextStyle(
             fontSize: AppFontScale.micro.size,
             height: AppFontScale.micro.lineHeight,
-            color: tokens.color('hint'),
+            color: tokens.color('faint'),
           ),
         ),
       ],
     ];
   }
 
-  /// 单个动作钮（钮宽随文字；高度即热区，≥44dp / 危险主钮 ≥50dp）。
+  /// 单个动作（方向 C 原型 `.link`：**纯文字链接**——无底座、无实底，
+  /// 蓝色动作 `blue-d`、危险 `danger`、置灰 `faint` + 不可点）。
   ///
-  /// ⚠️ **B08-3**：置灰态 = `--text-disabled` 文字 + `--surface-sunken` 底 +
-  ///   不可点（§7.3 置灰不用 opacity；热区不缩水）。
+  /// ⚠️ 热区与语义不缩水：保留 ≥44dp 高度热区与 InkWell（含 Semantics）；
+  ///   置灰不使用 opacity（§7.3）。
   Widget _actionButton(
     BuildContext context,
     AppTokenSet tokens,
     CardAction action,
     bool destructive,
-    bool isConfirm,
   ) {
     final disabled = widget.isActionDisabled(action);
     final color = disabled
-        ? tokens.color('text-disabled')
+        ? tokens.color('faint')
         : destructive
         ? tokens.color('danger')
-        : tokens.color('primary-deep');
-    final isDangerPrimary = isConfirm && destructive;
-    // ⚠️ D00a：不用 `Center`（有界宽度下会撑满）→ 用 `Row(mainAxisSize:min)`
-    //   收缩到文字宽，垂直居中交给 `crossAxisAlignment`（minHeight 保证热区）。
-    final child = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: isDangerPrimary ? 50 : 44),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Text(
-            action.label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: AppFontScale.action.size,
-              fontWeight: AppFontScale.action.weight,
-              height: AppFontScale.action.lineHeight,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-    if (isDangerPrimary) {
-      // 危险动作规格：danger-bg 色调底、120×50dp 最小点击尺寸与 pill 圆角；
-      // 最小尺寸只提供可点热区下限，不把按钮撑满整行（D00a）。
-      return InkWell(
-        key: Key('card-action-${action.id}'),
-        onTap: disabled ? null : () => widget.onAction?.call(action),
-        // ⚠️ **S01-5**：圆角走令牌（r-pill=999）。
-        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 50, minWidth: 120),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp5),
-          decoration: BoxDecoration(
-            color: disabled
-                ? tokens.color('surface-sunken')
-                : tokens.color('danger-bg'),
-            borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-          ),
-          child: child,
-        ),
-      );
-    }
+        : tokens.color('blue-d');
+    // 链接字号沿 bodySmall（14）；C 字阶无 15 档，取最接近档 + .link 的 600 字重。
     return InkWell(
       key: Key('card-action-${action.id}'),
       onTap: disabled ? null : () => widget.onAction?.call(action),
-      // ⚠️ **S01-5**：圆角走令牌（r-xs=8）。
       borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: disabled ? tokens.color('surface-sunken') : null,
-          borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                action.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  fontWeight: FontWeight.w600,
+                  height: AppFontScale.action.lineHeight,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
         ),
-        child: child,
       ),
     );
   }

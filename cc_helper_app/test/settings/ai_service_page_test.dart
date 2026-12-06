@@ -95,13 +95,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('MiniMax-M2.7'), findsOneWidget);
     expect(find.text('密钥已保存，尚未检查连接。'), findsOneWidget);
-    expect(find.text('已保存 · test••••cret'), findsOneWidget);
+    // 方向 C 直排行：掩码作右值（界面永不回显明文）。
+    expect(find.text('test••••cret'), findsOneWidget);
     expect(find.text('test-existing-secret'), findsNothing);
     expect(find.textContaining('系统自动备份'), findsNothing);
     await tester.scrollUntilVisible(find.text('隐私与备份'), 250);
     await tester.tap(find.text('隐私与备份'));
     await tester.pumpAndSettle();
     expect(find.textContaining('系统自动备份'), findsOneWidget);
+    // 方向 C：返回钮 = RoundIconButton（Tooltip 同 'Back' → pageBack 仍兼容）。
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(fixture.checker.calls, 0);
@@ -136,7 +138,8 @@ void main() {
     addTearDown(fixture.container.dispose);
     fixture.checker.result = const AiCheckResult.failure(AiCheckFailure.auth);
     await _mount(tester, fixture.container);
-    await tester.tap(find.text('管理'));
+    // 方向 C：密钥行点击 = 打开管理 sheet（更换密钥路径保留）。
+    await tester.tap(find.text('密钥'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('更换密钥'));
     await tester.pumpAndSettle();
@@ -157,26 +160,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('移除藏在管理内，强确认取消保留，确认才移除', (tester) async {
+  testWidgets('移除密钥直排行：强确认取消保留，确认才移除（方向 C）', (tester) async {
     tester.view.physicalSize = const Size(500, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final fixture = await _fixture(key: 'test-existing-secret');
     addTearDown(fixture.container.dispose);
     await _mount(tester, fixture.container);
-    expect(find.text('移除密钥'), findsNothing);
     for (final confirm in <bool>[false, true]) {
-      await tester.tap(find.text('管理'));
-      await tester.pumpAndSettle();
+      // 直排危险行触发既有强确认（与原「管理 → 移除」同一契约）。
       await tester.tap(find.text('移除密钥'));
       await tester.pumpAndSettle();
       expect(find.text('要移除 API 密钥吗？'), findsOneWidget);
       expect(fixture.store.has(StorageKeys.aiKey), isTrue);
-      await tester.tap(find.text(confirm ? '移除密钥' : '取消'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(confirm ? '移除密钥' : '取消'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(fixture.store.has(StorageKeys.aiKey), !confirm);
     }
-    expect(find.text('未配置'), findsOneWidget);
+    // 状态字段与密钥行右值都如实回「未配置」（两处各一）。
+    expect(find.text('未配置'), findsNWidgets(2));
     expect(fixture.checker.calls, 0);
   });
 
@@ -218,8 +225,8 @@ void main() {
     final fixture = await _fixture(key: 'test-existing-secret');
     addTearDown(fixture.container.dispose);
     await _mount(tester, fixture.container);
-    await tester.scrollUntilVisible(find.text('管理'), 150);
-    await tester.tap(find.text('管理'));
+    await tester.scrollUntilVisible(find.text('密钥'), 150);
+    await tester.tap(find.text('密钥'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('更换密钥'));
     await tester.pumpAndSettle();

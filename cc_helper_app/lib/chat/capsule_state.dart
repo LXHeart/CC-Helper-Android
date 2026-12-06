@@ -63,14 +63,23 @@ bool attachmentThumbFileExists(ChatAttachment attachment) {
   return path != null && File(path).existsSync();
 }
 
-/// 附件条副标题：图片 / 文本类 = 大小；PDF = 「N 页 · 大小」。
+/// 附件条副标题（方向 C 原型）：
+/// `{类型计数} · {大小或页数} · 随问题发送给你配置的 AI 服务`。
 String attachmentSubtitle(ChatAttachment attachment) {
   final size = attachmentSizeLabel(attachment.bytes);
   final pages = attachment.totalPages;
-  if (attachment.isPdf() && pages != null && pages > 0) {
-    return '${ChatCopy.attachmentPagesLabel(pages)} · $size';
-  }
-  return size;
+  final detail = attachment.isPdf() && pages != null && pages > 0
+      ? '${ChatCopy.attachmentPagesLabel(pages)} · $size'
+      : size;
+  return '${attachmentTypeCountLabel(attachment)} · $detail · '
+      '${ChatCopy.attachmentEgressNote}';
+}
+
+/// 附件的类型计数读法（单附件）：`1 张图片` / `1 份 PDF` / `1 个文本` / `1 个文档`。
+String attachmentTypeCountLabel(ChatAttachment attachment) {
+  if (attachment.isImage()) return '1 张图片';
+  if (attachment.isPdf()) return '1 份 PDF';
+  return attachment.kind == AttachmentKind.docx ? '1 个文档' : '1 个文本';
 }
 
 /// 文件大小的读法：`512 B` / `12.3 KB` / `1.2 MB`（不进位到 GB）。

@@ -9,7 +9,8 @@
 //   · **B07-4 / S05-8** 清空全部确认框写明「设置与偏好」保留（AD-014）；
 //   · **S04-6** 导出说明补「不含对话历史」（行描述 + 通道 sheet）；
 //   · **C09-1** 读取失败态可达（存储降级 → 「设置读取失败」+ 重试）；
-//   · **S01-1** 强确认对话框按 B 排版（标题 h3 字号 / 700、正文 bodySmall、不可逆行 --danger）。
+//   · **S01-1** 强确认对话框按方向 C 排版（标题 18/600 居中、范围圆点列表
+//     统一 text-2、危险执行钮红字整宽纵排；焦点/键/Semantics 契约不变）。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -340,8 +341,8 @@ void main() {
   });
 
   // =========================================================================
-  group('S01-1 · 强确认按 §2.5 排版', () {
-    testWidgets('标题 h3/700；范围 bodySmall；「不可撤销」行 --danger', (tester) async {
+  group('S01-1 · 强确认按方向 C 排版（原型 strong-confirm 镜头）', () {
+    testWidgets('标题 18/600 居中；范围圆点列表统一 text-2；危险执行钮红字整宽纵排', (tester) async {
       _bigViewport(tester);
       late bool confirmed;
       await tester.pumpWidget(
@@ -368,38 +369,49 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      // 对话框标题采用 h3 字号与 700 标题字重。
+      // 对话框标题 18/600 居中（与页面标题同档；原型 `.dlg .dt`）。
       final titleWidget = tester.widget<Text>(find.text('要清空记账吗？'));
       final titleStyle = titleWidget.style!;
-      expect(titleStyle.fontSize, AppFontScale.h3.size);
-      expect(titleStyle.fontWeight, FontWeight.w700);
+      expect(titleStyle.fontSize, AppFontScale.h1.size);
+      expect(titleStyle.fontWeight, FontWeight.w600);
+      expect(titleWidget.textAlign, TextAlign.center);
 
       final tokens = AppTokens.of(
         Theme.of(tester.element(find.text('要清空记账吗？'))).brightness,
       );
 
-      // 范围正文 bodySmall；普通范围行 `text-sub`。
+      // 范围正文 15px 圆点列表；统一强调色 `text-2`，无逐行危险色（方向 C）。
       final normal = tester.widget<Text>(find.text('会被清掉：全部记账记录。'));
-      expect(normal.style!.fontSize, AppFontScale.bodySmall.size);
-      expect(normal.style!.color, tokens.color('text-sub'));
-
-      // 不可逆行 --danger（默认按关键字识别，调用方无需改）。
+      expect(normal.style!.fontSize, 15);
+      expect(normal.style!.color, tokens.color('text-2'));
       final irreversible = tester.widget<Text>(find.text('此操作不可撤销。'));
       expect(
         irreversible.style!.color,
-        tokens.color('danger'),
-        reason: '§2.5「此操作不可撤销」行内 --danger',
+        tokens.color('text-2'),
+        reason: '方向 C：范围正文统一强调色，「不可撤销」行不再单独走 --danger',
       );
-      expect(irreversible.style!.fontWeight, FontWeight.w600);
+      // 每行正文前有 4dp 圆点（原型 `.dlg .db li::before`）。
+      final dots = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byWidgetPredicate(
+          (Widget widget) => widget is Container && widget.width == 4,
+        ),
+      );
+      expect(dots, findsNWidgets(3), reason: '范围正文逐行带圆点');
 
-      // 危险钮保持 OutlinedButton 类型与 B 色调填充，最小高 50；取消热区 ≥44。
+      // 危险执行钮：红字、无填充、无描边，整宽纵排在取消之下（方向 C）。
       final dangerButton = find.widgetWithText(OutlinedButton, '清空记账');
       expect(dangerButton, findsOneWidget);
       final dangerStyle = tester.widget<OutlinedButton>(dangerButton).style!;
       expect(
+        dangerStyle.foregroundColor?.resolve(const <WidgetState>{}),
+        tokens.color('danger'),
+        reason: '方向 C 危险执行钮红字（原型 .dbtn.danger）',
+      );
+      expect(
         dangerStyle.backgroundColor?.resolve(const <WidgetState>{}),
-        tokens.color('danger-bg'),
-        reason: '方向 B 危险钮使用 danger-bg 色调填充',
+        Colors.transparent,
+        reason: '方向 C 无 danger-bg 色调填充',
       );
       expect(
         dangerStyle.side?.resolve(const <WidgetState>{}),
@@ -407,10 +419,10 @@ void main() {
         reason: '危险钮无描边，同时保留 OutlinedButton 类型',
       );
       expect(tester.getSize(dangerButton).height, greaterThanOrEqualTo(50));
-      expect(
-        tester.getSize(find.widgetWithText(TextButton, '取消')).height,
-        greaterThanOrEqualTo(44),
-      );
+      final cancel = tester.getRect(find.widgetWithText(TextButton, '取消'));
+      final confirmRect = tester.getRect(dangerButton);
+      expect(cancel.top, lessThan(confirmRect.top), reason: '取消在上、执行在下（整宽纵排）');
+      expect(cancel.height, greaterThanOrEqualTo(44));
 
       // 取消 → 不执行。
       await tester.tap(find.text('取消'));
@@ -418,7 +430,7 @@ void main() {
       expect(confirmed, isFalse);
     });
 
-    testWidgets('显式 irreversibleLines 优先（可标任意行）', (tester) async {
+    testWidgets('范围正文颜色与「不可撤销」关键字无关（统一强调色）', (tester) async {
       _bigViewport(tester);
       await tester.pumpWidget(
         MaterialApp(
@@ -429,7 +441,6 @@ void main() {
                 title: '自定义',
                 scopeLines: const <String>['第一行（不可撤销）', '第二行'],
                 confirmLabel: '执行',
-                irreversibleLines: const <int>{1},
               ),
               child: const Text('open2'),
             ),
@@ -444,12 +455,12 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.text('第一行（不可撤销）')).style!.color,
-        tokens.color('text-sub'),
-        reason: '显式给了行号 → 关键字自动识别不覆盖调用方意图',
+        tokens.color('text-2'),
+        reason: '方向 C：含「不可撤销」关键字的行也走统一强调色',
       );
       expect(
         tester.widget<Text>(find.text('第二行')).style!.color,
-        tokens.color('danger'),
+        tokens.color('text-2'),
       );
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();

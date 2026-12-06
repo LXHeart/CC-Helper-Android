@@ -32,43 +32,51 @@ class StarterScenarios extends StatelessWidget {
           disabled ? '先处理输入框里的内容，再选一个例句。' : '选一个例句，改成自己的内容再发送。',
           style: TextStyle(
             fontSize: AppFontScale.bodySmall.size,
-            color: tokens.color('text-sub'),
+            color: tokens.color('sub'),
           ),
         ),
         for (final scenario in scenarios) ...<Widget>[
           const SizedBox(height: AppSpacing.sp2),
-          TextButton(
-            key: Key('starter-${scenario.id}'),
-            onPressed: disabled ? null : () => onSelected(scenario),
-            style: TextButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              backgroundColor: tokens.color('surface'),
-              padding: const EdgeInsets.all(AppSpacing.sp3),
-              minimumSize: const Size(44, 64),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-              ),
+          // 方向 C 定版（AD-046 §五）：.scn 例句卡带 sh1 卡上小件投影；
+          // 投影用整串令牌（sh1），故卡壳用 Container、按钮只留交互语义。
+          Container(
+            decoration: BoxDecoration(
+              color: tokens.color('card'),
+              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              boxShadow: tokens.shadow('sh1'),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  scenario.title,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    color: tokens.color(disabled ? 'text-sub' : 'primary-deep'),
-                  ),
+            child: TextButton(
+              key: Key('starter-${scenario.id}'),
+              onPressed: disabled ? null : () => onSelected(scenario),
+              style: TextButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.all(AppSpacing.sp3),
+                minimumSize: const Size(44, 64),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
                 ),
-                const SizedBox(height: AppSpacing.sp1),
-                Text(
-                  scenario.draft,
-                  style: TextStyle(
-                    fontSize: AppFontScale.body.size,
-                    fontWeight: AppFontScale.body.weight,
-                    color: tokens.color(disabled ? 'text-sub' : 'text'),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    scenario.title,
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color(disabled ? 'sub' : 'blue-d'),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.sp1),
+                  Text(
+                    scenario.draft,
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      fontWeight: AppFontScale.body.weight,
+                      color: tokens.color(disabled ? 'sub' : 'text'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

@@ -27,12 +27,8 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       canPop: !_busy,
       child: Scaffold(
         backgroundColor: tokens.color('bg'),
-        appBar: AppBar(
-          backgroundColor: tokens.color('bg'),
-          foregroundColor: tokens.color('text'),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          title: const SettingsPageTitle(text: '个人记忆'),
+        appBar: SettingsTopBar(
+          title: '个人记忆',
           actions: <Widget>[
             TextButton(
               key: const Key('memory-add'),
@@ -154,6 +150,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       color: tokens.color('surface'),
       borderRadius: BorderRadius.all(tokens.radius('r-xl')),
     ),
+    clipBehavior: Clip.antiAlias,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -186,12 +183,14 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             ],
           ),
         ),
-        Material(
-          color: tokens.color('surface'),
-          child: SwitchListTile(
+        // 开关行（方向 C：spark 线性图标 + 标题/说明 + 开关；原型
+        // settings-memory 记忆卡第二行）。
+        SettingsRow(
+          title: '用于 AI 对话',
+          icon: 'spark',
+          description: item.enabled ? '已允许发送相关内容；关闭可停用' : '仅保存在本机',
+          trailing: Switch(
             key: ValueKey('memory-enabled-${item.id}'),
-            title: const Text('用于 AI 对话'),
-            subtitle: Text(item.enabled ? '已允许发送相关内容；关闭可停用' : '仅保存在本机'),
             value: item.enabled,
             onChanged: _busy
                 ? null
@@ -203,20 +202,24 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
                   ),
           ),
         ),
+        // 操作行（方向 C 行内链接样式：编辑 blue-d / 忘记 danger；发丝线分隔）。
+        Container(
+          height: 1,
+          margin: const EdgeInsets.only(left: 52),
+          color: tokens.color('line-2'),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-          child: Wrap(
-            spacing: 8,
+          child: Row(
             children: <Widget>[
               TextButton(
                 onPressed: _busy ? null : () => _edit(item),
+                style: _linkStyle(tokens, 'primary-deep'),
                 child: const Text('编辑'),
               ),
               TextButton(
                 onPressed: _busy ? null : () => _forget(item),
-                style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('danger'),
-                ),
+                style: _linkStyle(tokens, 'danger'),
                 child: const Text('忘记'),
               ),
             ],
@@ -225,6 +228,20 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       ],
     ),
   );
+
+  /// 行内链接钮样式（原型 `.link`：15px/600，动作 blue-d、危险 danger）。
+  ButtonStyle _linkStyle(AppTokenSet tokens, String role) {
+    return TextButton.styleFrom(
+      foregroundColor: tokens.color(role),
+      textStyle: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        fontFamilyFallback: AppFontScale.sansStack,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(44, 48),
+    );
+  }
 
   Future<void> _run(Future<void> Function() operation, String success) async {
     setState(() {

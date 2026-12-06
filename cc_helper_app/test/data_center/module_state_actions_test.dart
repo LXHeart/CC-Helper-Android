@@ -111,6 +111,18 @@ void main() {
     setDB(null);
   });
 
+  /// 详情动作随内容滚动（dc 镜头）→ 先滚到目标钮再交互。
+  Future<void> _revealAction(WidgetTester tester, String label) async {
+    final scrollable = find
+        .descendant(
+          of: find.byType(ModuleDetailPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(find.text(label), 200, scrollable: scrollable);
+    await _settle(tester);
+  }
+
   group('S03-1 · 物品详情状态操作（先别提醒 / 恢复提醒 / 标记已处理）', () {
     testWidgets('状态切换钮可用：ack 写 / 清 + handle 强确认（取消零变更、确认落库）+ '
         '列表已处理 chip 与行值状态', (tester) async {
@@ -138,6 +150,9 @@ void main() {
       await _settle(tester);
 
       // ⚠️ S03-1：详情此前只有编辑 / 删除两动作 → 状态操作入口补齐。
+      //   「编辑」已移顶栏（dc 镜头）；状态动作在滚动内容里。
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('编辑')), findsOneWidget);
+      await _revealAction(tester, '先别提醒');
       expect(find.text('先别提醒'), findsOneWidget);
       expect(find.text('标记已处理'), findsOneWidget);
       expect(find.text('恢复提醒'), findsNothing);
@@ -153,14 +168,15 @@ void main() {
       );
       expect(find.text('恢复提醒'), findsOneWidget);
 
-      // 列表行值补「先别提醒」状态。
+      // 列表行值补「先别提醒」状态（dc 行：值 + 底色胶囊都写「先别提醒」）。
       await tester.pageBack();
       await _settle(tester);
-      expect(find.text('先别提醒'), findsOneWidget, reason: '行值状态如实');
+      expect(find.text('先别提醒'), findsNWidgets(2), reason: '行值状态如实（值 + 胶囊）');
 
       // 回详情 → 恢复提醒。
       await tester.tap(find.text('牛奶'));
       await _settle(tester);
+      await _revealAction(tester, '恢复提醒');
       await tester.tap(find.text('恢复提醒'));
       await _settle(tester);
       expect(find.text('已恢复提醒。'), findsOneWidget);
@@ -170,6 +186,7 @@ void main() {
       );
 
       // 标记已处理 → 强确认 + 后果说明（对话 expiry.handle 口径）。
+      await _revealAction(tester, '标记已处理');
       await tester.tap(find.text('标记已处理'));
       await _settle(tester);
       expect(find.text('要把「牛奶」标记为已处理吗？'), findsOneWidget);
@@ -186,6 +203,7 @@ void main() {
       );
 
       // 确认 → handledAt 落库 + 退出统计和提醒的后果已说明。
+      await _revealAction(tester, '标记已处理');
       await tester.tap(find.text('标记已处理'));
       await _settle(tester);
       await tester.tap(find.text('标记为已处理'));
@@ -204,7 +222,8 @@ void main() {
       await tester.tap(find.text('已处理'));
       await _settle(tester);
       expect(find.text('牛奶'), findsOneWidget, reason: '「已处理」chip 可见');
-      expect(find.text('已处理'), findsNWidgets(2), reason: 'chip + 行值状态都写「已处理」');
+      // chip + 行值 + 行胶囊都写「已处理」（dc-list-items 镜头同款）。
+      expect(find.text('已处理'), findsNWidgets(3));
     });
 
     testWidgets('已处理物品详情出「恢复管理」，恢复后回到统计与提醒', (tester) async {
@@ -231,6 +250,7 @@ void main() {
       );
       await _settle(tester);
 
+      await _revealAction(tester, '恢复管理');
       expect(find.text('恢复管理'), findsOneWidget);
       await tester.tap(find.text('恢复管理'));
       await _settle(tester);
@@ -243,8 +263,8 @@ void main() {
     });
   });
 
-  group('B 方向详情布局', () {
-    testWidgets('字段 surface、动作栏分层及字段换行在两主题和 320dp / 2×下成立', (tester) async {
+  group('C 方向详情布局', () {
+    testWidgets('字段卡 card 白底、动作随内容滚动（ghost/primary/删除整宽）在两主题和 320dp / 2×下成立', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -290,7 +310,7 @@ void main() {
         final fieldsCardFinder = find.byKey(const Key('dc-detail-fields-card'));
         final fieldsCard = tester.widget<Container>(fieldsCardFinder);
         final fieldsDecoration = fieldsCard.decoration! as BoxDecoration;
-        expect(fieldsDecoration.color, tokens.color('surface'));
+        expect(fieldsDecoration.color, tokens.color('card'));
         expect(fieldsDecoration.border, isNull);
         final fieldLabelFinder = find.descendant(
           of: fieldsCardFinder,
@@ -301,8 +321,8 @@ void main() {
           matching: find.text('未分类'),
         );
         final fieldLabel = tester.widget<Text>(fieldLabelFinder);
-        expect(fieldLabel.style!.fontSize, AppFontScale.bodySmall.size);
-        expect(fieldLabel.style!.color, tokens.color('text-sub'));
+        expect(fieldLabel.style!.fontSize, AppFontScale.micro.size);
+        expect(fieldLabel.style!.color, tokens.color('sub'));
         final fieldValue = tester.widget<Text>(fieldValueFinder);
         expect(fieldValue.style!.fontSize, AppFontScale.body.size);
         final labelRect = tester.getRect(fieldLabelFinder);
@@ -319,11 +339,55 @@ void main() {
           reason: '320dp / 2×时标签与字段值纵向堆叠，保证自然换行',
         );
 
-        final actionBarFinder = find.byKey(const Key('dc-detail-action-bar'));
-        final actionBar = tester.widget<Container>(actionBarFinder);
-        expect(actionBar.color, tokens.color('surface'));
-        expect(actionBar.decoration, isNull, reason: '动作栏不再使用上缘描边');
+        // dc 镜头：动作区随内容滚动 → 先滚到底再断言按钮样式。
+        final scrollable = find
+            .descendant(
+              of: find.byType(ModuleDetailPage),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+        await _settle(tester);
+        final ghostButton = tester.widget<FilledButton>(
+          find
+              .ancestor(
+                of: find.text('先别提醒'),
+                matching: find.byType(FilledButton),
+              )
+              .first,
+        );
+        expect(
+          ghostButton.style!.backgroundColor!.resolve(const <WidgetState>{}),
+          tokens.color('block'),
+          reason: 'ghost 无描边胶囊用 block 底',
+        );
+        expect(
+          ghostButton.style!.side?.resolve(const <WidgetState{}>)?.width ?? 0,
+          0,
+          reason: 'ghost 胶囊无描边',
+        );
+        final deleteRect = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('删除'),
+                matching: find.byType(FilledButton),
+              )
+              .first,
+        );
+        expect(
+          deleteRect.width,
+          greaterThanOrEqualTo(320 - AppSpacing.sp4 * 2 - 2),
+          reason: '删除为 danger 整宽钮',
+        );
+        expect(
+          deleteRect.height,
+          greaterThanOrEqualTo(48),
+        );
         expect(tester.takeException(), isNull);
+
+        // 下一主题迭代重建 MaterialApp：滚回顶部，保证首屏字段可达。
+        await tester.drag(scrollable, const Offset(0, 12000));
+        await _settle(tester);
       }
     });
 
@@ -393,13 +457,13 @@ void main() {
       expect(
         pillRect.left,
         closeTo(cardRect.left, 2),
-        reason: '状态胶囊靠左对齐',
+        reason: '状态胶囊靠左对齐（dhead 与字段卡同一页边距）',
       );
     });
   });
 
-  group('习惯月历样式语义', () {
-    testWidgets('格子无默认边框，打卡与今日仅用对应令牌状态', (tester) async {
+  group('习惯月历样式语义（dc-habit 蓝系）', () {
+    testWidgets('格 36px r12：打卡日 = blue-bg、今天 = blue 实底、普通日无底色', (tester) async {
       for (final brightness in <Brightness>[
         Brightness.light,
         Brightness.dark,
@@ -421,6 +485,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text('打卡历史（只读）'), findsOneWidget);
         final ordinary = tester.widget<Container>(
           find.byKey(const Key('habit-calendar-day-2026-11-01')),
         );
@@ -431,18 +496,24 @@ void main() {
           find.byKey(const Key('habit-calendar-day-2026-11-02')),
         );
         final checkedDecoration = checked.decoration! as BoxDecoration;
-        expect(checkedDecoration.color, tokens.color('ok-bg'));
+        expect(checkedDecoration.color, tokens.color('blue-bg'));
         expect(checkedDecoration.border, isNull);
+        expect(
+          checkedDecoration.borderRadius,
+          BorderRadius.circular(12),
+          reason: 'dc-habit 月历格 r12',
+        );
         final today = tester.widget<Container>(
           find.byKey(const Key('habit-calendar-day-2026-11-03')),
         );
         final todayDecoration = today.decoration! as BoxDecoration;
-        expect(todayDecoration.border, isNotNull);
+        expect(todayDecoration.color, tokens.color('blue'), reason: '今天 = blue 实底');
+        expect(todayDecoration.border, isNull);
+        // 格高 36（dc-habit 镜头）。
         expect(
-          (todayDecoration.border! as Border).top.color,
-          tokens.color('primary-deep'),
+          tester.getSize(find.byKey(const Key('habit-calendar-day-2026-11-03'))).height,
+          36,
         );
-        expect((todayDecoration.border! as Border).top.width, 2);
         expect(tester.takeException(), isNull);
 
         // Each iteration replaces the MaterialApp root with another app theme.
@@ -503,6 +574,15 @@ void main() {
       // 窗口内 1 秒撤销（钉住的时钟，与真实耗时无关）。
       now = now.add(const Duration(seconds: 1));
 
+      // dc 镜头：动作随内容滚动 → 先滚到「取消完成」再点（窗口判定不受影响）。
+      final scrollable = find
+          .descendant(
+            of: find.byType(ModuleDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('取消完成'), 200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('取消完成'), findsOneWidget);
       await tester.tap(find.text('取消完成'));
       await _settle(tester);

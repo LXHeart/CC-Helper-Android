@@ -76,8 +76,9 @@ void main() {
       expect(find.text('42 码'), findsOneWidget);
       expect(saved().where((item) => item.enabled).toList(), isEmpty);
       expect(find.textContaining('来源：你手动保存'), findsOneWidget);
-      await tester.ensureVisible(find.byType(SwitchListTile));
-      await tester.tap(find.byType(SwitchListTile));
+      // 方向 C：开关行走 SettingsRow + Switch（不再用 SwitchListTile）。
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
       expect(
         (saved().where((item) => item.enabled).toList()).single.content,
@@ -93,8 +94,8 @@ void main() {
         (saved().where((item) => item.enabled).toList()).single.content,
         '43 码',
       );
-      await tester.ensureVisible(find.byType(SwitchListTile));
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
       expect(saved().where((item) => item.enabled).toList(), isEmpty);
       await tester.ensureVisible(find.text('忘记'));

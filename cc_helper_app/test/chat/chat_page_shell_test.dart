@@ -99,7 +99,11 @@ void main() {
       expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
       final scaffold = tester.widget<Scaffold>(_chatScaffold());
       expect(scaffold.appBar, isNull);
-      expect(find.text('CC Helper'), findsNothing, reason: '品牌字随顶栏移除');
+      expect(
+        find.text('CC Helper'),
+        findsNothing,
+        reason: '顶栏不再有孤立品牌字（AD-042 修订后品牌字在空态 hero「我是 CC Helper」与语音胶囊）',
+      );
       for (final tooltip in <String>['数据中心', '设置', '更多']) {
         expect(
           find.byTooltip(tooltip),
@@ -304,7 +308,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_navHint), findsOneWidget, reason: '入口藏进对话后仍可发现');
-      expect(find.text('你好，我是 CC Helper。'), findsOneWidget);
+      expect(find.text('我是 CC Helper'), findsOneWidget);
       expect(
         find.text('去设置'),
         findsNWidgets(2),

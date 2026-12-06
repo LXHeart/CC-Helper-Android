@@ -6,11 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/date_utils.dart';
 import '../chat/chat_controller.dart' show storageSessionProvider;
 import '../data_center/data_center_controller.dart' hide todayIso;
+import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../tokens/app_tokens.dart';
+import '../widgets/line_icons.dart';
+import '../widgets/round_icon_button.dart';
 import 'today_items.dart';
 
 /// Local, source-linked view of things the user can handle today.
+///
+/// 视觉依据：docs/design/redesign-2026-12-06/proposal-c.md §2 C2 / C4 / C5
+/// 与原型镜头 today（preview-c/index.html:75-85，shots-chat.js:145-165）——
+/// 每段一张无描边白卡（card / r-xl 22）、行间分隔线左缩进 54、
+/// 行图标 todo/box/flame 纯黑线性、底栏 ghost 胶囊整宽钮。
 class TodayPage extends ConsumerStatefulWidget {
   /// Creates the today page without making any model request.
   const TodayPage({super.key});
@@ -85,23 +93,46 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final expiry = ref.watch(expiryListProvider);
     final habits = ref.watch(habitsListProvider);
     return Scaffold(
+      // 标题走全局 appBarTheme（18/600 居中，app_theme.dart 波次1已改）。
       appBar: AppBar(
         title: const Text('今天'),
+        // 原型 topbar 左侧是 40px 圆形卡底返回钮；本页经 chat pushNamed
+        // 进入才是二级页，作根路由（如测试）时不出现，保持 AppBar 原行为。
+        leading: Navigator.of(context).canPop()
+            ? RoundIconButton(
+                icon: 'back',
+                semanticLabel: '返回',
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
         actions: <Widget>[
-          IconButton(
-            tooltip: '刷新今天',
+          RoundIconButton(
+            icon: 'refresh',
+            iconSize: 20,
+            semanticLabel: '刷新今天',
             onPressed: _refresh,
-            icon: const Icon(Icons.refresh),
           ),
         ],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.sp4),
+          // 横向边距交给各块自理（原型 .scroll 无横向 padding）。
+          padding: const EdgeInsets.only(top: 4),
           children: <Widget>[
-            Text(_dateKey, style: TextStyle(color: tokens.color('text-sub'))),
-            const SizedBox(height: AppSpacing.sp2),
-            const Text('从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(_dateKey, style: TextStyle(color: tokens.color('sub'))),
+                  const SizedBox(height: AppSpacing.sp2),
+                  Text(
+                    '从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。',
+                    style: TextStyle(color: tokens.color('text-2')),
+                  ),
+                ],
+              ),
+            ),
             _section(
               '到期与逾期待办',
               todos.when(
@@ -153,9 +184,34 @@ class _TodayPageState extends ConsumerState<TodayPage>
                 error: (_, _) => _error('习惯读取失败'),
               ),
             ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pushNamed('/data-center'),
-              child: const Text('查看全部记录与未安排待办'),
+            Padding(
+              // 原型底部 .pad：6px 16px 28px（shots-chat.js:162）。
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sp4,
+                6,
+                AppSpacing.sp4,
+                28,
+              ),
+              child: TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pushNamed('/data-center'),
+                // ghost：bg block、r999、高 48、16/600 主文字色（index.html:98-103）。
+                style: TextButton.styleFrom(
+                  backgroundColor: tokens.color('block'),
+                  foregroundColor: tokens.color('text'),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+                  ),
+                  textStyle: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.color('text'),
+                  ),
+                ),
+                child: const Text('查看全部记录与未安排待办'),
+              ),
             ),
           ],
         ),
@@ -163,65 +219,151 @@ class _TodayPageState extends ConsumerState<TodayPage>
     );
   }
 
-  Widget _section(String title, Widget content) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.sp6),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+  Widget _section(String title, Widget content) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      // .sec-title：14/600、sub 色、padding 18px 16px 8px（index.html:75）。
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          18,
+          AppSpacing.sp4,
+          AppSpacing.sp2,
         ),
-        const SizedBox(height: AppSpacing.sp2),
-        content,
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            fontWeight: FontWeight.w600,
+            // 原型 letter-spacing .02em（随字号换算）。
+            letterSpacing: AppFontScale.bodySmall.size * 0.02,
+            color: AppTokens.of(Theme.of(context).brightness).color('sub'),
+          ),
+        ),
+      ),
+      content,
+    ],
+  );
+
+  Widget _loading() => const Padding(
+    padding: EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+    child: Text('正在读取…'),
+  );
+
+  Widget _error(String message) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+    child: Row(
+      children: <Widget>[
+        Expanded(child: Text(message)),
+        TextButton(onPressed: _refresh, child: const Text('重试')),
       ],
     ),
   );
 
-  Widget _loading() => const Padding(
-    padding: EdgeInsets.all(AppSpacing.sp4),
-    child: Text('正在读取…'),
-  );
-
-  Widget _error(String message) => Row(
-    children: <Widget>[
-      Expanded(child: Text(message)),
-      TextButton(onPressed: _refresh, child: const Text('重试')),
-    ],
-  );
-
   Widget _rows(List<TodayItem>? items, String? error, String empty) {
     if (error != null) return _error(error);
-    if (items == null || items.isEmpty) return Text(empty);
+    if (items == null || items.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+        child: Text(empty),
+      );
+    }
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Column(
-      children: <Widget>[
-        for (final item in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sp2),
-            child: Material(
-              color: tokens.color('surface'),
-              borderRadius: BorderRadius.all(tokens.radius('r-lg')),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                key: ValueKey<String>('today-${item.module.name}-${item.id}'),
-                contentPadding: const EdgeInsets.all(AppSpacing.sp4),
-                title: Text(item.title),
-                subtitle: Text('${item.reason}\n查看并处理'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  await Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ModuleDetailPage(module: item.module, id: item.id),
+    return Padding(
+      // .grp 下边距 14（index.html:78）。
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final (index, item) in items.indexed) ...<Widget>[
+                if (index > 0) _divider(tokens),
+                _row(item, tokens),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 行间分隔线：左缩进 54（= 行左 16 + 图标 24 + 间距 14）、右 16（index.html:80）。
+  Widget _divider(AppTokenSet tokens) => Padding(
+    padding: const EdgeInsets.only(
+      left: AppSpacing.sp4 + 24 + 14,
+      right: AppSpacing.sp4,
+    ),
+    child: Container(height: 1, color: tokens.color('line')),
+  );
+
+  Widget _row(TodayItem item, AppTokenSet tokens) {
+    // 行图标键取自原型镜头 today（todo/box/flame，shots-chat.js:149-159）；
+    // 其余模块不会进今天页（TodayItem 只产自三段投影）。
+    final icon = switch (item.module) {
+      DataCenterModule.todo => 'todo',
+      DataCenterModule.expiry => 'box',
+      _ => 'flame',
+    };
+    return InkWell(
+      key: ValueKey<String>('today-${item.module.name}-${item.id}'),
+      onTap: () async {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => ModuleDetailPage(module: item.module, id: item.id),
+          ),
+        );
+        if (mounted) await _refresh();
+      },
+      // .row：最小高 58、左右 16、上下 10（index.html:79）。
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: 10,
+        ),
+        child: Row(
+          children: <Widget>[
+            // C2：24 栅格线性图标，色跟主文字（shots-chat.js:149-159）。
+            LineIcon(icon, color: tokens.color('text')),
+            // 图标–文字间距 14（原型 gap；54 分隔缩进即由它构成）。
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    item.title,
+                    style: TextStyle(
+                      fontSize: AppFontScale.rowTitle.size,
+                      fontWeight: AppFontScale.rowTitle.weight,
+                      height: AppFontScale.rowTitle.lineHeight,
+                      color: tokens.color('text'),
                     ),
-                  );
-                  if (mounted) await _refresh();
-                },
+                  ),
+                  // .rt small：13px、sub 色、上距 2（index.html:83）。
+                  const SizedBox(height: 2),
+                  Text(
+                    item.reason,
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      height: 1.45,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-      ],
+            // .rchev：18px、faint 色（index.html:85）。
+            LineIcon('chev', size: 18, color: tokens.color('faint')),
+          ],
+        ),
+      ),
     );
   }
 }

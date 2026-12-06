@@ -40,6 +40,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/dc_writes.dart';
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -104,7 +105,7 @@ void main() {
       // 标题留空，正文两行 → 派生标题 = 首行（U3 / NOTE-AC-06）。
       await _enterAt(tester, 0, '');
       await _enterAt(tester, 1, '下周三体检\n带好医保卡');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       // 回列表：标题 = 正文首行（不落库，读侧现算）。
@@ -126,7 +127,7 @@ void main() {
       await tester.tap(find.text('编辑'));
       await _settle(tester);
       await _enterAt(tester, 1, '下周四体检\n带好医保卡');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('下周四体检'), findsOneWidget, reason: '派生标题随首行更新');
     });
@@ -151,7 +152,7 @@ void main() {
 
       await _enterAt(tester, 0, '字' * 51);
       await _enterAt(tester, 1, '正文内容');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       // ⚠️ 与对话工具同因同文案（AUX-AC-31 码表；逐字断言）。
@@ -193,7 +194,7 @@ void main() {
       final title = '𠀀' * 50;
       await _enterAt(tester, 0, title);
       await _enterAt(tester, 1, '正文');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       expect(find.text(title), findsOneWidget, reason: '50 码点显式标题正常落库');
@@ -217,7 +218,7 @@ void main() {
       await _settle(tester);
 
       await _enterAt(tester, 1, '   ');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text(notesReasonText(errNoteBodyEmpty)), findsOneWidget);
     });
@@ -243,13 +244,13 @@ void main() {
 
       // ① 31 码点。
       await _enterAt(tester, 0, '跑' * 31);
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('习惯名称最多 30 个字，这条没有写入。'), findsOneWidget);
 
       // ② 纯空白。
       await _enterAt(tester, 0, '   ');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('习惯名称不能是空的。'), findsOneWidget);
       expect(find.text('还没有习惯。'), findsNothing, reason: '此时还在表单页（不因失败退出）');
@@ -281,7 +282,7 @@ void main() {
       await tester.tap(find.text('新增习惯'));
       await _settle(tester);
       await _enterAt(tester, 0, '跑步');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       // 列表：今天未打卡 + 当前连续 0 天。
@@ -289,15 +290,27 @@ void main() {
       await tester.tap(find.text('跑步'));
       await _settle(tester);
 
-      // 详情动作：今天打卡 / 改名 / 删除（§4.6；打卡是主操作、有文字）。
+      // 详情动作：今天打卡 / 改名（顶栏）/ 删除（§4.6；打卡是主操作、有文字）。
+      // ⚠️ dc-habit 镜头：两钮同排渲染、checkedToday 互斥——未打时「撤销」
+      //   置灰在场、可点的「今天打卡」唯一。
       expect(find.text('今天打卡'), findsOneWidget);
       expect(find.text('改名'), findsOneWidget);
       expect(find.text('删除'), findsOneWidget);
       // 历史日历：只读 + 中性 + 无补记入口（HABIT-AC-08 / §4.6）。
-      expect(find.text('历史日历 · 只读'), findsOneWidget);
+      expect(find.text('打卡历史（只读）'), findsOneWidget);
       expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), findsOneWidget);
 
-      // 打卡 → 「今天已打卡。」+ 动作换为撤销；连续字段值刷新为 1 天。
+      // 滚到动作区（dc 镜头动作随内容滚动）。
+      final scrollable = find
+          .descendant(
+            of: find.byType(ModuleDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
+      await _settle(tester);
+
+      // 打卡 → 「今天已打卡。」+「撤销今天打卡」转可用（另一端置灰）。
       await tester.tap(find.text('今天打卡'));
       await _settle(tester);
       expect(find.text('今天已打卡。'), findsOneWidget);
@@ -328,13 +341,23 @@ void main() {
       await tester.tap(find.text('新增习惯'));
       await _settle(tester);
       await _enterAt(tester, 0, '跑步');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       await tester.tap(find.text('跑步'));
       await _settle(tester);
 
-      // 打卡一次 → 范围文案要如实写「1 条」。
+      // 打卡一次 → 范围文案要如实写「1 条」（先滚到动作区）。
+      final scrollable = find
+          .descendant(
+            of: find.byType(ModuleDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
+      await _settle(tester);
       await tester.tap(find.text('今天打卡'));
+      await _settle(tester);
+      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
@@ -349,12 +372,15 @@ void main() {
       expect(find.text('此操作不可撤销。'), findsOneWidget);
       expect(find.text('删除这个习惯'), findsOneWidget, reason: '危险按钮写明对象');
 
-      // 取消 → 零变更（详情页仍在：标题 + 「名称」字段值各一处「跑步」）。
+      // 取消 → 零变更（详情页仍在；dc-habit 字段集已无「名称」行 →
+      // 详情里只有标题一处「跑步」）。
       await tester.tap(find.text('取消'));
       await _settle(tester);
-      expect(find.text('跑步'), findsNWidgets(2), reason: '取消后习惯还在（详情标题 + 名称字段）');
+      expect(find.text('跑步'), findsOneWidget, reason: '取消后习惯还在（详情标题）');
 
       // 确认 → 删除成功，回合法空列表。
+      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
       await tester.tap(find.text('删除这个习惯'));
@@ -388,8 +414,17 @@ void main() {
       await _settle(tester);
 
       // §4.3 矩阵：未完成待办可编辑、可完成、可删（不强加归档状态）。
-      expect(find.text('编辑'), findsOneWidget);
+      // 「编辑」在顶栏（dc 镜头）；完成 / 删除随内容滚动。
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('编辑')), findsOneWidget);
       expect(find.text('完成'), findsOneWidget);
+      final scrollable = find
+          .descendant(
+            of: find.byType(ModuleDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('删除'), findsOneWidget);
 
       await tester.tap(find.text('删除'));
@@ -414,6 +449,8 @@ void main() {
       expect(find.text('交周报'), findsOneWidget, reason: '取消后待办还在');
 
       // 确认 → 删除，回合法空列表。
+      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
       await tester.tap(find.text('删除这条待办'));
@@ -498,7 +535,7 @@ void main() {
       // 同一非法输入（51 码点标题）。
       await _enterAt(tester, 0, '字' * 51);
       await _enterAt(tester, 1, '正文内容');
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       // ⚠️ AUX-AC-31：表单就地文案 = 对话工具失败卡原因（同码表，两入口同因）。

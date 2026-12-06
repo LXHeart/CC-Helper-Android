@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
+import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
@@ -61,29 +62,60 @@ class DataCenterPage extends ConsumerWidget {
     );
   }
 
-  /// 六模块入口列表。
+  /// 六模块入口列表（dc-home：顶部提示 + 六入口收进白底 22 圆角卡）。
   Widget _buildEntries(
     BuildContext context,
     AppTokenSet tokens,
     DataCenterCounts counts,
   ) {
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sp4,
+        AppSpacing.sp2,
+        AppSpacing.sp4,
+        AppSpacing.sp8,
+      ),
       children: <Widget>[
-        for (final module in DataCenterModule.values) ...<Widget>[
-          _buildEntry(context, tokens, module, counts.of(module)),
-          Container(
-            key: Key('dc-entry-divider-${module.name}'),
-            height: 1,
-            margin: const EdgeInsets.only(left: AppSpacing.sp4),
-            color: tokens.color('line-2'),
+        // dc-home 提示文案（shots-data.js:24；.hint 14px `sub`）。
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 2, 4, AppSpacing.sp3),
+          child: Text(
+            '六类数据都在本机，无密钥、断网也能用。',
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              color: tokens.color('sub'),
+            ),
           ),
-        ],
+        ),
+        DataCenterCard(
+          child: Column(
+            children: <Widget>[
+              for (var i = 0; i < DataCenterModule.values.length; i++) ...<Widget>[
+                if (i > 0)
+                  Container(
+                    key: Key(
+                      'dc-entry-divider-${DataCenterModule.values[i].name}',
+                    ),
+                    height: 1,
+                    margin: const EdgeInsets.only(left: 54, right: 16),
+                    color: tokens.color('line'),
+                  ),
+                _buildEntry(
+                  context,
+                  tokens,
+                  DataCenterModule.values[i],
+                  counts.of(DataCenterModule.values[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  /// 单个模块入口行（min-height 76dp、整行单一按钮）。
+  /// 单个模块入口行（dc-home：min-height 58、整行单一按钮；
+  /// ⚠️ 48px 身份色图标位按 §5-2 裁决保持现有实现不动）。
   Widget _buildEntry(
     BuildContext context,
     AppTokenSet tokens,
@@ -98,10 +130,10 @@ class DataCenterPage extends ConsumerWidget {
       ),
       child: Container(
         key: Key('dc-entry-row-${module.name}'),
-        constraints: const BoxConstraints(minHeight: 76),
+        constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sp4,
-          vertical: AppSpacing.sp3,
+          vertical: AppSpacing.sp2,
         ),
         child: Row(
           children: <Widget>[
@@ -132,17 +164,18 @@ class DataCenterPage extends ConsumerWidget {
                   Text(
                     module.title,
                     style: TextStyle(
-                      fontSize: AppFontScale.body.size,
-                      fontWeight: FontWeight.w600,
+                      fontSize: AppFontScale.rowTitle.size,
+                      fontWeight: AppFontScale.rowTitle.weight,
+                      height: AppFontScale.rowTitle.lineHeight,
                       color: tokens.color('text'),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sp1),
+                  const SizedBox(height: 2),
                   Text(
                     module.subtitle,
                     style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('text-sub'),
+                      fontSize: AppFontScale.micro.size,
+                      color: tokens.color('sub'),
                     ),
                   ),
                 ],
@@ -160,16 +193,12 @@ class DataCenterPage extends ConsumerWidget {
               Text(
                 '${count.count}',
                 style: TextStyle(
-                  fontSize: AppFontScale.body.size,
-                  color: tokens.color('text-2'),
+                  fontSize: 15,
+                  color: tokens.color('sub'),
                 ),
               ),
             const SizedBox(width: 2),
-            Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: tokens.color('text-sub'),
-            ),
+            LineIcon('chev', size: 18, color: tokens.color('faint')),
           ],
         ),
       ),

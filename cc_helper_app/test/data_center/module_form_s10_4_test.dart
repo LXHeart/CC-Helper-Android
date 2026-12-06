@@ -199,7 +199,7 @@ void main() {
       expect(find.text('生产日期（必填）'), findsNothing);
 
       // 保存 → 存在被隐藏的生产组 → 就地提示（C08-2 不静默丢组）。
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('保存会清除原有的其他到期信息'), findsOneWidget);
       expect(find.textContaining('生产日期 + 保质期'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
       expect(before.directExpiryDate, '2027-06-01');
 
       // 再保存 → 继续保存 → 落库：prod 组对称清空、直填保留。
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       await tester.tap(find.text('继续保存'));
       await _settle(tester);
@@ -253,7 +253,7 @@ void main() {
       await _settle(tester);
 
       expect(find.text('生产日期（必填）'), findsOneWidget);
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(
         find.text('保存会清除原有的其他到期信息'),
@@ -306,7 +306,7 @@ void main() {
       await tester.tap(find.text('编辑'));
       await _settle(tester);
 
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       // ⚠️ 错误条渲染在字段列表**末尾**（列表含 6 行：物品名 / 分类 / 到期方式 /
@@ -404,7 +404,7 @@ void main() {
       );
 
       // 不改任何内容直接保存 → 克数不变、录入单位不变（旧实现会翻倍成 135000g）。
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       final saved = await container.read(weightRepositoryProvider).find('w1');
@@ -425,7 +425,7 @@ void main() {
       await tester.tap(find.text('新增待办'));
       await _settle(tester);
 
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
       // ⚠️ 错误条渲染在字段列表**末尾**（且 ListView 懒建）→ 测试面 800×600
@@ -445,14 +445,16 @@ void main() {
       await _settle(tester);
 
       expect(find.text('标题必填（1–50 字），不能是空的。'), findsOneWidget);
-      expect(find.text('保存'), findsOneWidget, reason: '就地报错，留在表单');
+      // dc-form 双保存入口（顶栏 + 底部主钮）都在 → 就地报错、留在表单。
+      expect(find.byKey(const Key('dc-form-save')), findsOneWidget);
+      expect(find.byKey(const Key('dc-form-save-top')), findsOneWidget);
       final tasks = await container.read(todoRepositoryProvider).list();
       expect(tasks, isEmpty, reason: '空标题不落库');
     });
   });
 
-  group('B 方向表单控件与窄屏布局', () {
-    testWidgets('文本 / 日期 / 选择 / 时刻边界使用对应主题令牌，错误焦点仍可定位', (tester) async {
+  group('C 方向表单控件与窄屏布局', () {
+    testWidgets('输入无描边 block 底、错误态 danger 描边、错误焦点仍可定位', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -494,27 +496,20 @@ void main() {
         final saveBar = tester.widget<Container>(
           find.byKey(const Key('dc-form-save-bar')),
         );
-        expect(saveBar.color, tokens.color('surface'));
+        expect(saveBar.color, tokens.color('card'));
         expect(saveBar.decoration, isNull, reason: '保存条不再使用上缘描边');
-        final fieldTheme = Theme.of(
-          tester.element(
-            find.byKey(const ValueKey<String>('module-form-input-title')),
-          ),
-        ).inputDecorationTheme;
-        final restingBorder = fieldTheme.enabledBorder! as OutlineInputBorder;
-        expect(restingBorder.borderSide.color, tokens.color('line-input'));
-        expect(restingBorder.borderSide.width, 1);
-        final focusedBorder = fieldTheme.focusedBorder! as OutlineInputBorder;
-        expect(focusedBorder.borderSide.color, tokens.color('primary-deep'));
-        expect(focusedBorder.borderSide.width, 2);
-        final unfocusedErrorBorder =
-            fieldTheme.errorBorder! as OutlineInputBorder;
-        expect(unfocusedErrorBorder.borderSide.color, tokens.color('line-danger'));
-        expect(unfocusedErrorBorder.borderSide.width, 1);
-        final focusedErrorThemeBorder =
-            fieldTheme.focusedErrorBorder! as OutlineInputBorder;
-        expect(focusedErrorThemeBorder.borderSide.color, tokens.color('danger'));
-        expect(focusedErrorThemeBorder.borderSide.width, 2);
+
+        // dc-form 输入：无描边（InputDecorator 各态均 InputBorder.none）。
+        final titleInputFinder = find.byKey(
+          const ValueKey<String>('module-form-input-title'),
+        );
+        final titleInput = tester.widget<TextField>(titleInputFinder);
+        expect(titleInput.decoration!.border, InputBorder.none);
+        expect(titleInput.decoration!.enabledBorder, InputBorder.none);
+        expect(titleInput.decoration!.focusedBorder, InputBorder.none);
+        expect(titleInput.decoration!.errorBorder, InputBorder.none);
+        expect(titleInput.decoration!.focusedErrorBorder, InputBorder.none);
+        // 日期 / 时刻 / 选择行：block 底、静息无描边（错误才给 danger）。
         for (final key in <String>['due', 'dueTime', 'repeat']) {
           final controlKey = switch (key) {
             'repeat' => 'module-form-choice-$key',
@@ -524,39 +519,40 @@ void main() {
           final control = tester.widget<Container>(
             find.byKey(ValueKey<String>(controlKey)),
           );
-          final controlBorder =
-              (control.decoration! as BoxDecoration).border! as Border;
-          expect(controlBorder.top.color, tokens.color('line-input'));
-          expect(controlBorder.top.width, 1);
+          final decoration = control.decoration! as BoxDecoration;
+          expect(decoration.color, tokens.color('block'));
+          expect(decoration.border, isNull);
         }
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('保存'));
+        await tester.tap(find.byKey(const Key('dc-form-save')));
         await _settle(tester);
 
         // The title field is the focused first invalid field and is still in
         // the built viewport here. Inspect it before scrolling the lazy list to
         // its trailing error summary, which would evict the field widget.
-        final titleInputFinder = find.byKey(
-          const ValueKey<String>('module-form-input-title'),
-        );
         final invalidInput = tester.widget<TextField>(titleInputFinder);
         expect(
           invalidInput.focusNode!.hasFocus,
           isTrue,
           reason: '校验错误将焦点送至标题字段',
         );
-        final focusedErrorBorder =
-            invalidInput.decoration!.focusedErrorBorder! as OutlineInputBorder;
-        expect(focusedErrorBorder.borderSide.color, tokens.color('danger'));
-        expect(focusedErrorBorder.borderSide.width, 2);
-        final restingErrorBorder =
-            invalidInput.decoration!.enabledBorder! as OutlineInputBorder;
+        // 错误警示移到容器层（dc-form 输入本体无描边）：外包 Container 出
+        // danger 描边。
+        final titleWrapperFinder = find
+            .ancestor(
+              of: titleInputFinder,
+              matching: find.byType(Container),
+            )
+            .first;
+        final errorDecoration =
+            tester.widget<Container>(titleWrapperFinder).decoration!
+                as BoxDecoration;
         expect(
-          restingErrorBorder.borderSide.color,
-          tokens.color('line-danger'),
+          (errorDecoration.border! as Border).top.color,
+          tokens.color('danger'),
+          reason: '错误态容器给 danger 描边',
         );
-        expect(restingErrorBorder.borderSide.width, 1);
 
         final scrollable = find
             .descendant(
@@ -571,6 +567,11 @@ void main() {
         );
         await _settle(tester);
         expect(find.text('标题必填（1–50 字），不能是空的。'), findsOneWidget);
+        expect(
+          find.text('保存即校验并落盘，不再多问一次；未保存内容只在本页保留。'),
+          findsOneWidget,
+          reason: 'dc-form 常驻提示（shots-data.js:181）',
+        );
         expect(tester.takeException(), isNull);
 
         // The next theme iteration updates the same MaterialApp route. Restore
@@ -606,7 +607,7 @@ void main() {
       expect(find.text('个月'), findsOneWidget, reason: '存量 y 按月解释（PRD §7.1）');
       expect(find.text('年'), findsNothing);
 
-      await tester.tap(find.text('保存'));
+      await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('保存会清除原有的其他到期信息'), findsNothing);
 

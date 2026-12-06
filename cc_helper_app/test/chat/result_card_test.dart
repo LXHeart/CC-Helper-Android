@@ -217,16 +217,19 @@ void main() {
     expect(find.text('此操作不可撤销。'), findsOneWidget);
     expect(find.text('确认执行'), findsOneWidget);
     expect(find.text('取消'), findsOneWidget);
-    expect(
-      tester.getRect(find.byKey(const Key('card-action-confirm_accept'))).width,
-      greaterThanOrEqualTo(120),
-      reason: '破坏性确认主动作满足最小 120×50dp 点击尺寸',
+    // 方向 C：动作改纯文字链接（.link），破坏性动作不再有 120×50 danger-bg
+    // 底座——但 ≥44dp 热区高度与 danger 色语义保留。
+    final destructiveRect = tester.getRect(
+      find.byKey(const Key('card-action-confirm_accept')),
+    );
+    expect(destructiveRect.height, greaterThanOrEqualTo(44));
+    final destructiveContext = tester.element(
+      find.byKey(const Key('card-action-confirm_accept')),
     );
     expect(
-      tester
-          .getRect(find.byKey(const Key('card-action-confirm_accept')))
-          .height,
-      greaterThanOrEqualTo(50),
+      tester.widget<Text>(find.text('确认执行')).style!.color,
+      AppTokens.of(Theme.of(destructiveContext).brightness).color('danger'),
+      reason: '破坏性链接 = danger 色（不只靠位置）',
     );
 
     await tester.tap(find.byKey(const Key('card-action-confirm_accept')));
@@ -449,22 +452,22 @@ void main() {
     expect(find.text('体重'), findsOneWidget);
     // 简报卡专用路径：不给「展开全部字段」（§2.4 无折叠语义）。
     expect(find.text('展开全部字段'), findsNothing);
-    // 块底 = --surface-2、12dp 圆角（令牌 r-sm）。
+    // 块底 = block（C 词汇）、内部块圆角（令牌 r-sm）。
     final block = tester.widget<Container>(
       find
           .ancestor(of: find.text('体重'), matching: find.byType(Container))
           .first,
     );
     final decoration = block.decoration! as BoxDecoration;
-    expect(decoration.color, AppTokens.light.color('surface-2'));
+    expect(decoration.color, AppTokens.light.color('block'));
     expect(
       (decoration.borderRadius! as BorderRadius).topLeft.x,
       AppTokens.light.radius('r-sm').x,
-      reason: '12dp 圆角走 r-sm 令牌（S01-5）',
+      reason: '内部块圆角走 r-sm 令牌（方向 C 下值 = 16）',
     );
   });
 
-  testWidgets('B 方向卡片层级与 320dp / 2× 大字布局（浅深主题）', (tester) async {
+  testWidgets('方向 C 卡片层级与 320dp / 2× 大字布局（浅深主题）', (tester) async {
     tester.view.physicalSize = const Size(320, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -522,12 +525,18 @@ void main() {
         ),
       );
       final cardDecoration = cardContainer.decoration! as BoxDecoration;
-      expect(cardDecoration.color, tokens.color('surface'));
+      expect(cardDecoration.color, tokens.color('card'));
       expect(
         (cardDecoration.borderRadius! as BorderRadius).topLeft,
-        tokens.radius('r-xl'),
+        tokens.radius('r-sm'),
+        reason: '方向 C：结果卡 = 白卡 16 圆角（r-sm）',
       );
       expect(cardDecoration.border, isNull, reason: '普通卡无外框');
+      expect(
+        cardDecoration.boxShadow,
+        tokens.shadow('sh1'),
+        reason: 'sh1 卡上小件投影（AD-046 §五定版）',
+      );
       final badgeFinder = find.descendant(
         of: find.byType(ResultCard),
         matching: find.byWidgetPredicate(
@@ -595,7 +604,8 @@ void main() {
       expect(failedDecoration.border, isA<Border>(), reason: '失败卡保留危险描边');
       expect(
         (failedDecoration.border! as Border).top.color,
-        tokens.color('line-danger'),
+        tokens.color('danger'),
+        reason: '失败描边定版 1dp danger（不采纳原型 1.5px inset）',
       );
       expect(tester.takeException(), isNull);
     }

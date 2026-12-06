@@ -569,17 +569,21 @@ String noteDisplayTitle(Note note) {
 }
 
 /// 笔记列表行。
+///
+/// ⚠️ dc-notes 镜头：行右值不再放来源——语音 / 对话来源**并入副行标签化**
+///   （「更新于 … · 来源 语音」），信息不丢；手动来源本就无标，不追加。
 DataCenterRow noteRow(Note note) {
+  final sourceLabel = note.source == 'voice'
+      ? '语音'
+      : note.source == 'chat'
+      ? '对话'
+      : null;
   return DataCenterRow(
     id: note.id,
     title: noteDisplayTitle(note),
-    subtitle: '更新于 ${_millisLabel(note.updatedAt)}',
-    // ⚠️ AD-039①：chat = 对话（与详情页同口径）。
-    value: note.source == 'voice'
-        ? '语音'
-        : note.source == 'chat'
-        ? '对话'
-        : null,
+    subtitle: sourceLabel == null
+        ? '更新于 ${_millisLabel(note.updatedAt)}'
+        : '更新于 ${_millisLabel(note.updatedAt)} · 来源 $sourceLabel',
   );
 }
 
@@ -935,56 +939,116 @@ List<TodoRecord> filterTodo(List<TodoRecord> records, TodoFilter filter) {
   }
 }
 
+/// 物品状态 → 底色胶囊（dc-list-items：warn/danger/ok/neutral）。
+DataCenterPillData expiryStatusPill(ExpiryStatus status) => switch (status) {
+  ExpiryStatus.expired =>
+    const DataCenterPillData('已过期', kind: DataCenterPillKind.danger),
+  ExpiryStatus.expiring =>
+    const DataCenterPillData('即将到期', kind: DataCenterPillKind.warn),
+  ExpiryStatus.normal =>
+    const DataCenterPillData('时间充足', kind: DataCenterPillKind.ok),
+  ExpiryStatus.invalid =>
+    const DataCenterPillData('日期无效', kind: DataCenterPillKind.warn),
+};
+
 /// 物品 → 列表行。
+///
+/// ⚠️ dc-list-items 镜头排布：副行 =「分类 · 到期 日期」、右侧值 = 天数
+///   （「还剩 N 天 / 已过期 N 天」）、状态改标题旁底色胶囊（V9 仍有文字）。
 DataCenterRow expiryRow(ExpiryRecord record, DateTime today, int threshold) {
   final status = statusOf(record, today, threshold);
   final days = remainingDaysOf(record, today);
+  final expiryDate = effectiveExpiryDate(record);
   return DataCenterRow(
     id: record.id,
     title: record.name,
-    subtitle: '${record.categoryName} · ${remainingDaysLabel(days)}',
-    tag: record.categoryName,
-    value: expiryStatusLabel(status),
+    subtitle:
+        '${record.categoryName} · 到期 ${expiryDate ?? '未填到期日'}',
+    value: remainingDaysLabel(days),
+    pill: expiryStatusPill(status),
     danger: status == ExpiryStatus.expired,
   );
 }
 
+/// 账目行右侧的**带符号金额**（dc-list-ledger：`-28.00` / `+8,500.00`；
+/// 千位分隔沿 [formatMoney] 同一份格式，去掉 ¥ 前缀、以符号表达方向）。
+String ledgerSignedAmount(LedgerRecord record) {
+  final money = formatMoney(record.amountCents).replaceFirst('¥', '');
+  return record.direction == LedgerDirection.out ? '-$money' : '+$money';
+}
+
 /// 账目 → 列表行。
+///
+/// ⚠️ dc-list-ledger 镜头排布：标题 = 条目名（备注优先，空则用分类名）、
+///   副行 =「MM-dd · 分类 · 支出/收入」、右值 = 带符号金额；
+///   修改过的行带「已修改」中性胶囊（`LedgerRecord.edited`）。备注即条目名
+///   时不再重复进副行（信息不丢）。
 DataCenterRow ledgerRow(LedgerRecord record) {
+  final dateKey = record.dateKey;
+  final shortDate = dateKey.length >= 10 ? dateKey.substring(5) : dateKey;
+  final direction = directionLabel(record.direction);
+  final note = record.note.trim();
+  final title = note.isEmpty ? record.categoryName : note;
+  final subtitle = note.isEmpty
+      ? '$shortDate · ${record.categoryName} · $direction'
+      : '$shortDate · ${record.categoryName} · $direction · $note';
   return DataCenterRow(
     id: record.id,
-    title:
-        '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
-    subtitle: record.note.isEmpty
-        ? record.categoryName
-        : '${record.categoryName} · ${record.note}',
-    tag: record.categoryName,
-    value: record.dateKey,
+    title: title,
+    subtitle: subtitle,
+    value: ledgerSignedAmount(record),
+    pill: record.edited
+        ? const DataCenterPillData('已修改')
+        : null,
   );
 }
 
+/// 待办提醒配置 → 副行短标签（dc-list-todo：「提醒：提前 30 分钟」/「无提醒」）。
+String _todoReminderShort(Map<String, dynamic>? reminder) {
+  if (reminder == null) return '无提醒';
+  switch (reminder['mode']) {
+    case 'off':
+      return '不提醒';
+    case 'default':
+      return '按全局默认';
+    default:
+      return '提醒：${reminderLabel(reminder)}';
+  }
+}
+
 /// 待办 → 列表行。
+///
+/// ⚠️ dc-list-todo 镜头排布：副行 = 时刻 / 提醒信息（「今天 15:00 · 提醒：
+///   提前 30 分钟」），状态（今天到期 / 已逾期）改标题旁底色胶囊；
+///   [checkDone] 供行首勾选圈（完成走命令层，列表不提供撤销）。
 DataCenterRow todoRow(TodoRecord record, String today) {
   final due = record.dueDate;
-  String subtitle;
-  if (record.completedAt != null) {
-    subtitle = '已完成';
-  } else if (due == null) {
-    subtitle = '未定日期';
-  } else if (due.compareTo(today) < 0) {
-    subtitle = '已逾期 ${_daysBetween(due, today)} 天';
-  } else if (due == today) {
-    subtitle = '今天到期';
-  } else {
-    subtitle = '$due 到期';
+  final done = record.completedAt != null;
+  final dueTime = record.dueTime;
+  final datePart = due == null
+      ? '未定日期'
+      : '${due == today ? '今天' : due}'
+          '${dueTime == null || dueTime.isEmpty ? '' : ' $dueTime'}';
+  final tail = done ? '已完成' : _todoReminderShort(record.reminder);
+  DataCenterPillData? pill;
+  if (!done && due != null) {
+    if (due.compareTo(today) < 0) {
+      pill = DataCenterPillData(
+        '已逾期 ${_daysBetween(due, today)} 天',
+        kind: DataCenterPillKind.danger,
+      );
+    } else if (due == today) {
+      pill = const DataCenterPillData('今天到期', kind: DataCenterPillKind.warn);
+    }
   }
   return DataCenterRow(
     id: record.id,
     title: record.title,
-    subtitle: subtitle,
+    subtitle: '$datePart · $tail',
     value: record.repeat == null ? null : _repeatLabel(record.repeat!),
-    danger:
-        record.completedAt == null && due != null && due.compareTo(today) < 0,
+    pill: pill,
+    checkDone: done,
+    danger: !done && due != null && due.compareTo(today) < 0,
   );
 }
 

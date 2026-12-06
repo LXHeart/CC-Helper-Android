@@ -88,7 +88,37 @@ enum DataCenterModule {
   String guideDraft(String name) => '把「$name」这条$title记录改一下：';
 }
 
-/// 列表行（**四模块统一形态**；design-spec §4.2）。
+/// 行内状态胶囊的色系（底色胶囊 `.pill`；**必带文字**，不只靠颜色，V9）。
+enum DataCenterPillKind {
+  /// 成功（`ok-bg` / `ok`）。
+  ok,
+
+  /// 警告（`warn-bg` / `warn`）。
+  warn,
+
+  /// 危险（`danger-bg` / `danger`）。
+  danger,
+
+  /// 中性（`block2` / `text-2`）。
+  neutral,
+
+  /// 品牌染底（`blue-bg` / `blue-d`）。
+  blue,
+}
+
+/// 行内状态胶囊（**纯数据**；渲染在 `data_center_widgets.dart`）。
+class DataCenterPillData {
+  /// 构造胶囊。
+  const DataCenterPillData(this.label, {this.kind = DataCenterPillKind.neutral});
+
+  /// 胶囊文字。
+  final String label;
+
+  /// 色系。
+  final DataCenterPillKind kind;
+}
+
+/// 列表行（**六模块统一形态**；design-spec §4.2 + 方向 C dc-list 镜头）。
 class DataCenterRow {
   /// 构造列表行。
   const DataCenterRow({
@@ -99,28 +129,36 @@ class DataCenterRow {
     this.value,
     this.danger = false,
     this.groupLabel,
+    this.pill,
+    this.checkDone,
   });
 
   /// 业务 id（进详情页用）。
   final String id;
 
-  /// 主字段（15dp `--text`）。
+  /// 主字段（17dp `--text`）。
   final String title;
 
-  /// 次字段（13dp `--text-sub`）。
+  /// 次字段（14dp `--sub`）。
   final String subtitle;
 
   /// 分类标签（`.tag` 小标签；可空）。
   final String? tag;
 
-  /// 右侧数值 / 状态（**必带文字**，不只靠颜色；V9）。
+  /// 右侧数值（17/600 `--text-2`；可空）。
   final String? value;
 
-  /// 右侧数值是否走危险色。
+  /// 右侧数值是否走危险色（状态色已由 [pill] 承载，仅留作语义标记）。
   final bool danger;
 
   /// 分组标题（体重按日期倒序分组；可空）。
   final String? groupLabel;
+
+  /// 行内状态胶囊（标题旁底色胶囊；可空）。
+  final DataCenterPillData? pill;
+
+  /// 待办行首勾选圈状态（null = 不显示勾选圈；true 已完成 / false 待完成）。
+  final bool? checkDone;
 }
 
 /// 详情字段行（label 13dp `--text-sub` / value 15dp `--text`）。
@@ -152,6 +190,8 @@ class DataCenterDetail {
     this.statusLabel,
     this.danger = false,
     this.guideDraft,
+    this.headlineNote,
+    this.pillKind,
   });
 
   /// 所属模块。
@@ -166,11 +206,17 @@ class DataCenterDetail {
   /// 状态胶囊文字（可空）。
   final String? statusLabel;
 
-  /// 状态是否走危险色。
+  /// 状态是否走危险色（胶囊色系未显式给 [pillKind] 时据此推导）。
   final bool danger;
 
   /// 「到对话中修改这条」的引导语（**填进输入框，不自动发送**）。
   final String? guideDraft;
+
+  /// 标题副行的说明文字（到期日 / 日期 / 连续天数等；可空）。
+  final String? headlineNote;
+
+  /// 状态胶囊色系（null = 按 [danger] 推导 danger / neutral）。
+  final DataCenterPillKind? pillKind;
 }
 
 /// 读取状态（**三态分开表达**；空 ≠ 载 ≠ 败）。
