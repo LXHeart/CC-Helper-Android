@@ -270,8 +270,13 @@ class _TodayPageState extends ConsumerState<TodayPage>
     }
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Padding(
-      // .grp 下边距 14（index.html:78）。
-      padding: const EdgeInsets.only(bottom: 14),
+      // .grp margin：左右 16、下 14（index.html:78），与提示行/底钮同一版心。
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sp4,
+        0,
+        AppSpacing.sp4,
+        14,
+      ),
       child: Material(
         color: tokens.color('card'),
         borderRadius: BorderRadius.all(tokens.radius('r-xl')),

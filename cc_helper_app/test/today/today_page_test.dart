@@ -328,11 +328,8 @@ void main() {
       );
       final ghostSize = tester.getSize(ghostButtonFinder.first);
       expect(ghostSize.height, 48);
-      // 整宽（block）：钮内容宽 = 分组卡宽 − 两侧 16（同一版心）。
-      expect(
-        ghostSize.width,
-        tester.getSize(find.byWidget(card1)).width - AppSpacing.sp4 * 2,
-      );
+      // 整宽（block）：ghost 经 .pad 左右 16 与卡 .grp margin 左右 16 同版心，等宽。
+      expect(ghostSize.width, tester.getSize(find.byWidget(card1)).width);
       final ghostTextStyle = DefaultTextStyle.of(tester.element(ghostLabel))
           .style;
       expect(ghostTextStyle.fontSize, 16);
