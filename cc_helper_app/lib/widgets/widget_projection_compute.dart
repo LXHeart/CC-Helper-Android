@@ -239,10 +239,14 @@ TodoProjection _computeTodo(
 
 /// 撤销窗口内的已完成行（widget-states 状态 A/B：完成行带勾选 + 撤销入口）。
 ///
-/// ⚠️ 只收「能证明窗口」的行：`completedAt` 缺 / ≤0 / 在未来（时钟回拨 / 伪造）
-///   不收；`now − completedAt ≥ todoUndoMs` 不收（恰 15 秒整 = 已超窗，与命令层
-///   `todoUndoMs` 窗口同一边界）。`undoExpiresAt` = completedAt + 窗口——
-///   原生按它与当前时刻比较置灰（周期重画只重读文件也能正确置灰）。
+/// ⚠️ 只收「能证明窗口」的行：`completedAt` 缺 / ≤0 / 超过一整个窗口的未来
+///   （时钟回拨 / 伪造）不收；`now − completedAt ≥ todoUndoMs` 不收（恰 15 秒
+///   整 = 已超窗，与命令层 `todoUndoMs` 窗口同一边界）。允许一个窗口内的
+///   「未来」：动作路径命令先落库（completedAt=命令执行时刻）、重算时钟由
+///   调用方注入（headless 在命令前取 now，差毫秒级）——按行自身
+///   `undoExpiresAt` 判窗如实显示，原生重画时再按当前时刻置灰；否则勾选
+///   完成的撤销窗口行会被误判丢弃（widget 显示空库，A1 契约破）。
+///   `undoExpiresAt` = completedAt + 窗口。
 List<TodoRowProjection> _undoWindowRows(
   List<TodoRecord> done,
   String dateKey,
@@ -251,8 +255,11 @@ List<TodoRowProjection> _undoWindowRows(
   final rows = <TodoRowProjection>[];
   for (final task in done) {
     final completedAt = task.completedAt;
-    if (completedAt == null || completedAt <= 0 || completedAt > nowMs)
+    if (completedAt == null ||
+        completedAt <= 0 ||
+        completedAt > nowMs + todoUndoMs) {
       continue;
+    }
     if (nowMs - completedAt >= todoUndoMs) continue;
     rows.add(
       TodoRowProjection(

@@ -48,12 +48,6 @@ String _todayIso() {
   return '${now.year}-${two(now.month)}-${two(now.day)}';
 }
 
-String _dayShift(int days) {
-  final d = DateTime.now().add(Duration(days: days));
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${d.year}-${two(d.month)}-${two(d.day)}';
-}
-
 Map<String, dynamic> _mainEnvelope() => <String, dynamic>{
   'schemaVersion': 5,
   'threshold': 7,
@@ -472,7 +466,7 @@ void main() {
         source: _snapshotWithUndoRow(now.millisecondsSinceEpoch - 3000),
         now: now,
         zone: '',
-        theme: WidgetProjectionTheme(
+        theme: const WidgetProjectionTheme(
           isDark: false,
           surface: '#FFFFFF',
           text: '#16181C',
@@ -771,7 +765,7 @@ WidgetProjection _computeAt(WidgetSourceSnapshot source, DateTime now) =>
       source: source,
       now: now,
       zone: '',
-      theme: WidgetProjectionTheme(
+      theme: const WidgetProjectionTheme(
         isDark: false,
         surface: '#FFFFFF',
         text: '#16181C',

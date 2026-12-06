@@ -117,9 +117,27 @@ void main() {
   testWidgets('支出 / 体重按 widget_*.xml 实值显示 4×2 格', (tester) async {
     await _pumpGallery(tester, _FakeGalleryChannel());
 
+    // 支出 / 体重两卡在 392×800 首屏之外（卡 5 起 y>800，直接 tap 落空）：
+    // 先滚到可点再选中（与 settings_widget_gallery_entry_test 同款滚动口径）。
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('widget-gallery-item-ledger')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('widget-gallery-item-ledger')));
     await tester.pumpAndSettle();
     expect(find.text('已选 本月支出 · 4×2 格'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('widget-gallery-item-weight')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('widget-gallery-item-weight')));
+    await tester.pumpAndSettle();
+    expect(find.text('已选 体重 · 4×2 格'), findsOneWidget);
   });
 
   testWidgets('点「添加到桌面」→ 以正确 providerClass 发起钉选请求', (tester) async {

@@ -74,7 +74,10 @@ class WidgetGalleryItem {
 }
 
 /// 画廊六类（顺序与 AndroidManifest 注册 / Kotlin 白名单一致）。
-const List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
+///
+/// `final` 而非 `const`：`providerClass` 按下标取自 [kWidgetProviderClasses]，
+/// 而 Dart 常量表达式不支持 const 列表下标（真源单份、不复制串）。
+final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'todo',
     name: '待办',

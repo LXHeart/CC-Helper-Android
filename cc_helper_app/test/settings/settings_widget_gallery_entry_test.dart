@@ -12,6 +12,8 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart';
 import 'package:cc_helper_app/settings/widget_gallery_page.dart';
@@ -19,9 +21,10 @@ import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/theme/theme_preferences.dart';
-import 'package:flutter/material.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
@@ -41,7 +44,10 @@ Future<StorageSession> _buildSession() async {
 
 void main() {
   testWidgets('临期阈值组后有「桌面小组件 · 6 个」独立入口且可进画廊', (tester) async {
-    tester.view.physicalSize = const Size(392, 800);
+    // 500 宽 = 既有设置页整页测试口径（ai_service_page_test 500×1800）：
+    // 392 宽下 SettingsRow 值区上限 48%×328≈157px，勿扰「22:00–07:00」在
+    // 测试方字字体（每字=字号方块）下 187px 溢出 30px（真机数字窄字形不触发）。
+    tester.view.physicalSize = const Size(500, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     setDB(null);
