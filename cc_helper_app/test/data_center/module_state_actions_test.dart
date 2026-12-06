@@ -112,14 +112,18 @@ void main() {
   });
 
   /// 详情动作随内容滚动（dc 镜头）→ 先滚到目标钮再交互。
-  Future<void> _revealAction(WidgetTester tester, String label) async {
+  Future<void> revealAction(WidgetTester tester, String label) async {
     final scrollable = find
         .descendant(
           of: find.byType(ModuleDetailPage),
           matching: find.byType(Scrollable),
         )
         .first;
-    await tester.scrollUntilVisible(find.text(label), 200, scrollable: scrollable);
+    await tester.scrollUntilVisible(
+      find.text(label),
+      200,
+      scrollable: scrollable,
+    );
     await _settle(tester);
   }
 
@@ -151,8 +155,11 @@ void main() {
 
       // ⚠️ S03-1：详情此前只有编辑 / 删除两动作 → 状态操作入口补齐。
       //   「编辑」已移顶栏（dc 镜头）；状态动作在滚动内容里。
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text('编辑')), findsOneWidget);
-      await _revealAction(tester, '先别提醒');
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('编辑')),
+        findsOneWidget,
+      );
+      await revealAction(tester, '先别提醒');
       expect(find.text('先别提醒'), findsOneWidget);
       expect(find.text('标记已处理'), findsOneWidget);
       expect(find.text('恢复提醒'), findsNothing);
@@ -166,6 +173,10 @@ void main() {
         (await container.read(expiryRepositoryProvider).find('it_1'))!.ackAt,
         isNotNull,
       );
+      // ⚠️ 动作区随内容滚动且滚动列表懒建：ack 落库后详情页重算回顶，
+      //   「恢复提醒」钮在视野外还没被建出 → 先滚到它再断言（与下方
+      //   revealAction 同一纪律）。
+      await revealAction(tester, '恢复提醒');
       expect(find.text('恢复提醒'), findsOneWidget);
 
       // 列表行值补「先别提醒」状态（dc 行：值 + 底色胶囊都写「先别提醒」）。
@@ -176,7 +187,7 @@ void main() {
       // 回详情 → 恢复提醒。
       await tester.tap(find.text('牛奶'));
       await _settle(tester);
-      await _revealAction(tester, '恢复提醒');
+      await revealAction(tester, '恢复提醒');
       await tester.tap(find.text('恢复提醒'));
       await _settle(tester);
       expect(find.text('已恢复提醒。'), findsOneWidget);
@@ -186,7 +197,7 @@ void main() {
       );
 
       // 标记已处理 → 强确认 + 后果说明（对话 expiry.handle 口径）。
-      await _revealAction(tester, '标记已处理');
+      await revealAction(tester, '标记已处理');
       await tester.tap(find.text('标记已处理'));
       await _settle(tester);
       expect(find.text('要把「牛奶」标记为已处理吗？'), findsOneWidget);
@@ -203,7 +214,7 @@ void main() {
       );
 
       // 确认 → handledAt 落库 + 退出统计和提醒的后果已说明。
-      await _revealAction(tester, '标记已处理');
+      await revealAction(tester, '标记已处理');
       await tester.tap(find.text('标记已处理'));
       await _settle(tester);
       await tester.tap(find.text('标记为已处理'));
@@ -250,7 +261,7 @@ void main() {
       );
       await _settle(tester);
 
-      await _revealAction(tester, '恢复管理');
+      await revealAction(tester, '恢复管理');
       expect(find.text('恢复管理'), findsOneWidget);
       await tester.tap(find.text('恢复管理'));
       await _settle(tester);
@@ -264,7 +275,9 @@ void main() {
   });
 
   group('C 方向详情布局', () {
-    testWidgets('字段卡 card 白底、动作随内容滚动（ghost/primary/删除整宽）在两主题和 320dp / 2×下成立', (tester) async {
+    testWidgets('字段卡 card 白底、动作随内容滚动（ghost/primary/删除整宽）在两主题和 320dp / 2×下成立', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -346,7 +359,11 @@ void main() {
               matching: find.byType(Scrollable),
             )
             .first;
-        await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+        await tester.scrollUntilVisible(
+          find.text('删除'),
+          200,
+          scrollable: scrollable,
+        );
         await _settle(tester);
         final ghostButton = tester.widget<FilledButton>(
           find
@@ -362,7 +379,7 @@ void main() {
           reason: 'ghost 无描边胶囊用 block 底',
         );
         expect(
-          ghostButton.style!.side?.resolve(const <WidgetState{}>)?.width ?? 0,
+          ghostButton.style!.side?.resolve(const <WidgetState>{})?.width ?? 0,
           0,
           reason: 'ghost 胶囊无描边',
         );
@@ -379,10 +396,7 @@ void main() {
           greaterThanOrEqualTo(320 - AppSpacing.sp4 * 2 - 2),
           reason: '删除为 danger 整宽钮',
         );
-        expect(
-          deleteRect.height,
-          greaterThanOrEqualTo(48),
-        );
+        expect(deleteRect.height, greaterThanOrEqualTo(48));
         expect(tester.takeException(), isNull);
 
         // 下一主题迭代重建 MaterialApp：滚回顶部，保证首屏字段可达。
@@ -507,11 +521,28 @@ void main() {
           find.byKey(const Key('habit-calendar-day-2026-11-03')),
         );
         final todayDecoration = today.decoration! as BoxDecoration;
-        expect(todayDecoration.color, tokens.color('blue'), reason: '今天 = blue 实底');
-        expect(todayDecoration.border, isNull);
-        // 格高 36（dc-habit 镜头）。
         expect(
-          tester.getSize(find.byKey(const Key('habit-calendar-day-2026-11-03'))).height,
+          todayDecoration.color,
+          tokens.color('blue'),
+          reason: '今天 = blue 实底',
+        );
+        expect(todayDecoration.border, isNull);
+        // 格高 36（dc-habit 镜头）。格 Container 自带 1px 沟槽 margin（上下
+        // 共 2px）→ getSize 量到的是带沟槽的 38；要量画出来的那 36px 得
+        // 找格内的 DecoratedBox。
+        expect(
+          tester
+              .getSize(
+                find
+                    .descendant(
+                      of: find.byKey(
+                        const Key('habit-calendar-day-2026-11-03'),
+                      ),
+                      matching: find.byType(DecoratedBox),
+                    )
+                    .first,
+              )
+              .height,
           36,
         );
         expect(tester.takeException(), isNull);
@@ -581,7 +612,11 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(find.text('取消完成'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('取消完成'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('取消完成'), findsOneWidget);
       await tester.tap(find.text('取消完成'));

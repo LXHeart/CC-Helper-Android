@@ -191,7 +191,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final tokens = AppTokens.light;
+      const tokens = AppTokens.light;
       final row1 = find.byKey(ValueKey<String>('today-todo-${first.id}'));
       final row2 = find.byKey(ValueKey<String>('today-todo-${second.id}'));
       expect(row1, findsOneWidget);

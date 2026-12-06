@@ -267,7 +267,7 @@ class _RecordingGlowPainter extends CustomPainter {
     canvas.scale(rx, ry);
     canvas.drawRect(
       // 缩放后坐标系：可见区域约 x ∈ ±0.42、y ∈ [-1.13, 0]；取裕量画满。
-      Rect.fromLTRB(-2, -2, 2, 0),
+      const Rect.fromLTRB(-2, -2, 2, 0),
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
@@ -278,7 +278,8 @@ class _RecordingGlowPainter extends CustomPainter {
             base.withValues(alpha: 0),
           ],
           stops: const <double>[0, 0.68, 0.77, 0.85, 1],
-        ).createShader(const Rect.fromCircle(center: Offset.zero, radius: 1)),
+          // Rect.fromCircle 是 factory 构造（非 const）→ 这里不能带 const。
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1)),
     );
     canvas.restore();
   }

@@ -37,7 +37,6 @@ import 'package:cc_helper_app/chat/composer_rules.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
-import 'package:cc_helper_app/chat/widgets/composer_capsule.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';

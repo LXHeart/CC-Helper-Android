@@ -738,10 +738,16 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: actions,
       key: const Key('dc-app-bar'),
       automaticallyImplyLeading: false,
-      leading: RoundIconButton(
-        icon: 'back',
-        semanticLabel: '返回',
-        onPressed: () => Navigator.of(context).maybePop(),
+      // 与 SettingsTopBar 同款：Tooltip('Back') 是给 `tester.pageBack()` 的
+      // 兼容层（本应用未配 MaterialLocalizations；settings_widgets.dart:1033
+      // 同一约定），无视觉、不影响方向 C 的 40px 圆形返回钮。
+      leading: Tooltip(
+        message: 'Back',
+        child: RoundIconButton(
+          icon: 'back',
+          semanticLabel: '返回',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
       ),
       title: Text(title, style: theme.appBarTheme.titleTextStyle),
     );

@@ -284,18 +284,18 @@ class SettingsRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                if (leading != null) leading,
+                ?leading,
                 text,
                 const SizedBox(height: AppSpacing.sp1),
-                if (right != null)
-                  Align(alignment: Alignment.centerRight, child: right),
+                // stackTrailing 分支里 right 已被布尔提升为非空（281 行判过）。
+                Align(alignment: Alignment.centerRight, child: right),
               ],
             );
           }
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              if (leading != null) leading,
+              ?leading,
               Expanded(child: text),
               if (right != null) ...<Widget>[
                 const SizedBox(width: AppSpacing.sp2),

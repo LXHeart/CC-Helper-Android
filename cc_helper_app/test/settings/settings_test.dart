@@ -272,7 +272,10 @@ void main() {
       await tester.tap(find.text('AI 服务'));
       await tester.pumpAndSettle();
       expect(find.text('API 密钥'), findsOneWidget);
-      expect(find.text('尚未配置'), findsOneWidget);
+      // ⚠️ 方向 C 状态走 statusLabel 六态闭集（ai_service_controller.dart:45）
+      //   → 未配置密钥的如实文案 =「未配置」（旧「尚未配置」并入闭集）；
+      //   详情页密钥行值与验证状态行都用同一闭集词 → 2 处。
+      expect(find.text('未配置'), findsNWidgets(2));
       await tester.tap(find.text('隐私与备份'));
       await tester.pumpAndSettle();
       expect(find.textContaining('系统自动备份'), findsOneWidget);

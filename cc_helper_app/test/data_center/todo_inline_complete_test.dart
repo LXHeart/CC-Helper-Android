@@ -67,7 +67,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [storageSessionProvider.overrideWithValue(session)],
-        child: MaterialApp(
+        child: const MaterialApp(
           home: ModuleListPage(module: DataCenterModule.todo),
         ),
       ),
@@ -79,7 +79,7 @@ void main() {
     final circle = tester.widget<InkWell>(
       find
           .descendant(
-            of: find.byKey(const Key('dc-row-check-$id')),
+            of: find.byKey(Key('dc-row-check-$id')),
             matching: find.byType(InkWell),
           )
           .first,
@@ -87,7 +87,7 @@ void main() {
     expect(circle.onTap, isNotNull, reason: '未完成行勾选圈可点');
 
     // 行内完成（不进详情页）。
-    await tester.tap(find.byKey(const Key('dc-row-check-$id')));
+    await tester.tap(find.byKey(Key('dc-row-check-$id')));
     await _settle(tester);
 
     // 命令层落库：done = true + daily 生成下一期（与详情页「完成」同果）。
@@ -106,7 +106,7 @@ void main() {
     final doneCircle = tester.widget<InkWell>(
       find
           .descendant(
-            of: find.byKey(const Key('dc-row-check-$id')),
+            of: find.byKey(Key('dc-row-check-$id')),
             matching: find.byType(InkWell),
           )
           .first,

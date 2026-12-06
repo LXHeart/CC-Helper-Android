@@ -206,7 +206,9 @@ void main() {
           const VoiceRecordingOverlay(cancelArmed: false),
         ),
       );
-      await tester.pumpAndSettle();
+      // ⚠️ 录音律动是 repeat() 常转动画（overlay:57）→ pumpAndSettle 永不落定；
+      //   固定推进 300ms 让入场动画播完即可，断言不依赖静止。
+      await tester.pump(const Duration(milliseconds: 300));
 
       // 整屏遮罩盖满视口（提案：按参考图做成整屏淡化遮罩）。
       final veilRect = tester.getRect(
@@ -247,7 +249,8 @@ void main() {
       await tester.pumpWidget(
         _app(const VoiceRecordingOverlay(cancelArmed: true)),
       );
-      await tester.pumpAndSettle();
+      // ⚠️ 同上：律动 repeat() 不落定 → 固定推进时间。
+      await tester.pump(const Duration(milliseconds: 300));
 
       // 提示文案一字不差（既有断言兼容），颜色取取消红（用户裁决：淡粉底 + 红字）。
       final instruction = tester.widget<Text>(find.text('松手取消，移回继续'));

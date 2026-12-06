@@ -417,7 +417,13 @@ void main() {
 
       expect(row.rect.left, cardRect.left, reason: '设置行与无外框色阶卡左边界对齐');
       expect(row.rect.right, cardRect.right);
-      expect(row.rect.top, cardRect.top);
+      // ⚠️ 方向 C：组标题弱化为**卡内首行**（SettingsGroup，原型 .sec-title）
+      //   → 卡顶属于标题行，末行顶边不再贴卡顶；末行仍贴卡底角（bottom 断言）。
+      final titleTop = tester
+          .getTopLeft(find.descendant(of: groupCard, matching: find.text('显示')))
+          .dy;
+      expect(titleTop, greaterThan(cardRect.top), reason: '组标题为卡内首行（在卡内）');
+      expect(row.rect.top, greaterThan(titleTop), reason: '组标题在末行之上');
       expect(row.rect.bottom, cardRect.bottom);
       expect(radius, AppTokens.of(Brightness.light).radius('r-xl').x);
 

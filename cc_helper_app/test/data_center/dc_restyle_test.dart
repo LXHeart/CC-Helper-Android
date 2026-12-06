@@ -59,6 +59,7 @@ Future<void> _settle(WidgetTester tester) async {
 Map<String, dynamic> _mainEnvelope({
   List<Map<String, dynamic>> ledger = const <Map<String, dynamic>>[],
   List<Map<String, dynamic>> categories = const <Map<String, dynamic>>[],
+  List<Map<String, dynamic>> items = const <Map<String, dynamic>>[],
 }) => <String, dynamic>{
   'schemaVersion': 5,
   'threshold': 7,
@@ -67,7 +68,7 @@ Map<String, dynamic> _mainEnvelope({
   'analytics': true,
   'continuousMode': true,
   'categories': categories,
-  'items': <dynamic>[],
+  'items': items,
   'weights': <dynamic>[],
   'ledgerEntries': ledger,
   'weightSettings': <String, dynamic>{'unit': 'kg'},
@@ -85,7 +86,7 @@ void main() {
   group('行数据重排（dc-list 镜头排布 · 纯展示映射）', () {
     test('expiryRow：副行 =「分类 · 到期 日期」，右值 = 天数，状态 = 底色胶囊', () {
       final today = DateTime(2026, 12, 6);
-      final record = ExpiryRecord(
+      const record = ExpiryRecord(
         id: 'it_1',
         name: '牛奶',
         categoryId: 'dairy',
@@ -175,7 +176,7 @@ void main() {
       expect(voice.value, isNull);
 
       final chat = noteRow(
-        Note(
+        const Note(
           id: 'n2',
           body: 'x',
           createdAt: 1,
@@ -187,7 +188,7 @@ void main() {
       expect(chat.value, isNull);
 
       final manual = noteRow(
-        Note(id: 'n3', body: 'x', createdAt: 1, updatedAt: 2, source: 'manual'),
+        const Note(id: 'n3', body: 'x', createdAt: 1, updatedAt: 2, source: 'manual'),
       );
       expect(manual.subtitle, isNot(contains('来源')));
       expect(manual.value, isNull);
@@ -195,7 +196,7 @@ void main() {
 
     test('todoRow：副行 = 日期时刻 · 提醒信息，状态胶囊 = 今天到期 / 已逾期；完成行 checkDone', () {
       final row = todoRow(
-        TodoRecord(
+        const TodoRecord(
           id: 't1',
           title: '取快递',
           dueDate: '2026-12-06',
@@ -304,7 +305,9 @@ void main() {
               },
               <String, dynamic>{
                 'id': 'led_2',
-                'type': 'in',
+                // ⚠️ L1 线上值是 'income' / 'expense'（ledger.dart:26-29）；
+                // 'in' 会被解析兜底成支出，行值就出不了 +8,500.00。
+                'type': 'income',
                 'amountFen': 850000,
                 'categoryId': 'salary',
                 'date': '2026-11-01',
@@ -366,11 +369,11 @@ void main() {
         StorageKeys.main,
         jsonEncode(
           _mainEnvelope(
-            categories: <dynamic>[
+            categories: <Map<String, dynamic>>[
               <String, dynamic>{'id': 'c_food', 'name': '食品', 'def': true, 'order': 1},
               <String, dynamic>{'id': 'c_snack', 'name': '零食', 'def': false, 'order': 2},
             ],
-            items: <dynamic>[
+            items: <Map<String, dynamic>>[
               <String, dynamic>{
                 'id': 'it_1',
                 'name': '牛奶',

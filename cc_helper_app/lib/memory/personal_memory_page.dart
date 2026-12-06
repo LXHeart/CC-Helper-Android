@@ -233,7 +233,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
   ButtonStyle _linkStyle(AppTokenSet tokens, String role) {
     return TextButton.styleFrom(
       foregroundColor: tokens.color(role),
-      textStyle: TextStyle(
+      textStyle: const TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
         fontFamilyFallback: AppFontScale.sansStack,

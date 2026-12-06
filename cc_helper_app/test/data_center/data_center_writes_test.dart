@@ -293,35 +293,55 @@ void main() {
       // 详情动作：今天打卡 / 改名（顶栏）/ 删除（§4.6；打卡是主操作、有文字）。
       // ⚠️ dc-habit 镜头：两钮同排渲染、checkedToday 互斥——未打时「撤销」
       //   置灰在场、可点的「今天打卡」唯一。
-      expect(find.text('今天打卡'), findsOneWidget);
       expect(find.text('改名'), findsOneWidget);
-      expect(find.text('删除'), findsOneWidget);
-      // 历史日历：只读 + 中性 + 无补记入口（HABIT-AC-08 / §4.6）。
-      expect(find.text('打卡历史（只读）'), findsOneWidget);
-      expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), findsOneWidget);
-
-      // 滚到动作区（dc 镜头动作随内容滚动）。
+      // ⚠️ dc 镜头动作随内容滚动且滚动列表**懒建**（视野外不进树）→
+      //   断言跟随版式自上而下逐段滚到位再做。
       final scrollable = find
           .descendant(
             of: find.byType(ModuleDetailPage),
             matching: find.byType(Scrollable),
           )
           .first;
+
+      // 历史日历：只读 + 中性 + 无补记入口（HABIT-AC-08 / §4.6）。
+      await tester.scrollUntilVisible(find.text('打卡历史（只读）'), 200, scrollable: scrollable);
+      await _settle(tester);
+      expect(find.text('打卡历史（只读）'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), 200, scrollable: scrollable);
+      await _settle(tester);
+      expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), findsOneWidget);
+
+      // 动作区（日历之下）→ 滚到再断言。
       await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
       await _settle(tester);
+      expect(find.text('今天打卡'), findsOneWidget);
+      expect(find.text('删除'), findsOneWidget);
 
       // 打卡 → 「今天已打卡。」+「撤销今天打卡」转可用（另一端置灰）。
+      // ⚠️ 落库重算会让详情滚回顶部 → 动作区又回到视野下方，往下滚到位。
       await tester.tap(find.text('今天打卡'));
       await _settle(tester);
       expect(find.text('今天已打卡。'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('撤销今天打卡'), 200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('撤销今天打卡'), findsOneWidget);
+      // 连续字段在版式顶部 → 滚回去断言。
+      await tester.scrollUntilVisible(find.text('1 天'), -200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('1 天'), findsOneWidget, reason: '打卡后连续 = 1（今天已打从今天向前数）');
 
       // 撤销 → 如实说明；连续回 0；当天可再打（仍唯一）。
+      await tester.scrollUntilVisible(find.text('撤销今天打卡'), 200, scrollable: scrollable);
+      await _settle(tester);
       await tester.tap(find.text('撤销今天打卡'));
       await _settle(tester);
       expect(find.text('已撤销今天打卡。'), findsOneWidget);
+      // ⚠️ 撤销重算又滚回顶部 → 再往下滚到动作区断言「今天打卡」回来了。
+      await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('今天打卡'), findsOneWidget, reason: '撤销后可再打（当天仍唯一）');
+      await tester.scrollUntilVisible(find.text('0 天'), -200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('0 天'), findsOneWidget, reason: '撤销今天后连续重算为 0');
     });
 
@@ -376,6 +396,9 @@ void main() {
       // 详情里只有标题一处「跑步」）。
       await tester.tap(find.text('取消'));
       await _settle(tester);
+      // ⚠️ 懒建列表：滚到底后标题不在树里 → 滚回顶部断言（下方再滚回删除钮）。
+      await tester.scrollUntilVisible(find.text('跑步'), -200, scrollable: scrollable);
+      await _settle(tester);
       expect(find.text('跑步'), findsOneWidget, reason: '取消后习惯还在（详情标题）');
 
       // 确认 → 删除成功，回合法空列表。
@@ -414,15 +437,17 @@ void main() {
       await _settle(tester);
 
       // §4.3 矩阵：未完成待办可编辑、可完成、可删（不强加归档状态）。
-      // 「编辑」在顶栏（dc 镜头）；完成 / 删除随内容滚动。
+      // 「编辑」在顶栏（dc 镜头）；完成 / 删除随内容滚动且懒建 → 逐一滚到。
       expect(find.descendant(of: find.byType(AppBar), matching: find.text('编辑')), findsOneWidget);
-      expect(find.text('完成'), findsOneWidget);
       final scrollable = find
           .descendant(
             of: find.byType(ModuleDetailPage),
             matching: find.byType(Scrollable),
           )
           .first;
+      await tester.scrollUntilVisible(find.text('完成'), 200, scrollable: scrollable);
+      await _settle(tester);
+      expect(find.text('完成'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
       await _settle(tester);
       expect(find.text('删除'), findsOneWidget);
@@ -445,6 +470,9 @@ void main() {
 
       // 取消 → 零变更。
       await tester.tap(find.text('取消'));
+      await _settle(tester);
+      // ⚠️ 懒建列表：滚到底后标题不在树里 → 滚回顶部断言。
+      await tester.scrollUntilVisible(find.text('交周报'), -200, scrollable: scrollable);
       await _settle(tester);
       expect(find.text('交周报'), findsOneWidget, reason: '取消后待办还在');
 

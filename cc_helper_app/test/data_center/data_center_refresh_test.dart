@@ -845,7 +845,8 @@ void main() {
 
       await tester.tap(find.text('进账目列表'));
       await _settle(tester);
-      expect(find.textContaining('第1笔'), findsOneWidget, reason: '清空前能看到账目');
+      // ⚠️ 方向 C 把 note 并进副行 → 用精确标题匹配，避免副行双命中。
+      expect(find.text('第1笔'), findsOneWidget, reason: '清空前能看到账目');
 
       await tester.pageBack();
       await _settle(tester);
@@ -855,7 +856,7 @@ void main() {
 
       await tester.tap(find.text('进账目列表'));
       await _settle(tester);
-      expect(find.textContaining('第1笔'), findsNothing, reason: '列表不再显示清空前的记录');
+      expect(find.text('第1笔'), findsNothing, reason: '列表不再显示清空前的记录');
       expect(find.text('还没有记账'), findsOneWidget, reason: '空态如实');
     });
   });

@@ -29,6 +29,7 @@ import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_page.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/data_center_widgets.dart';
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
@@ -168,7 +169,7 @@ void main() {
       expect(find.text('上拉加载更多'), findsOneWidget);
       expect(find.text('已经到底'), findsNothing);
       expect(
-        find.textContaining('第1笔'),
+        find.text('第1笔'),
         findsNothing,
         reason: '最旧那条还没进模型（首屏只出 20 条）',
       );
@@ -188,7 +189,9 @@ void main() {
         const Offset(0, -4000),
       );
       await _settle(tester);
-      expect(find.textContaining('第1笔'), findsOneWidget, reason: '最旧那条也翻到了');
+      // ⚠️ 方向 C 把 note 并进副行（「12-01 · 餐饮 · 支出 · 第1笔」）→
+      //   断言用**精确标题匹配**，避免副行造成双命中。
+      expect(find.text('第1笔'), findsOneWidget, reason: '最旧那条也翻到了');
     });
 
     testWidgets('200+ 条账目：列表按页出，首页计数是真实条数', (tester) async {
@@ -507,8 +510,10 @@ void main() {
           greaterThanOrEqualTo(58),
           reason: 'dc-home 入口行 min-height 58',
         );
+        // ⚠️ dc-home 改版后分隔线只在**行与行之间**建（首行上方没有）→
+        //   expiry 是首行，取它后面的第一根：ledger 行上的分隔线。
         final entryDivider = tester.widget<Container>(
-          find.byKey(const Key('dc-entry-divider-expiry')),
+          find.byKey(const Key('dc-entry-divider-ledger')),
         );
         expect(
           entryDivider.color,
@@ -945,8 +950,9 @@ void main() {
       expect(find.text('剩余天数'), findsOneWidget);
 
       // ⚠️ AD-019 修订旧只读纪律：详情页**有编辑 / 删除**按钮（§4.3 矩阵）。
+      //   「编辑」在顶栏立即可见；「删除」随内容滚动且滚动列表懒建 →
+      //   断言并入下方「滚到删除钮」的步骤。
       expect(find.text('编辑'), findsOneWidget);
-      expect(find.text('删除'), findsOneWidget);
 
       // 次要可选出口保留：到对话中修改这条（**只填输入框，不自动发送**）。
       expect(find.text('到对话中修改这条'), findsOneWidget);
@@ -973,6 +979,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('删除'), 200,
           scrollable: detailScrollable);
       await _settle(tester);
+      // AD-019 的「有删除」断言（滚到后可查；与编辑一起构成完整证据）。
+      expect(find.text('删除'), findsOneWidget);
       await tester.tap(find.text('删除'));
       await _settle(tester);
       expect(
@@ -989,9 +997,17 @@ void main() {
       await tester.tap(find.text('取消'));
       await _settle(tester);
       expect(find.text('删除「牛奶」？'), findsNothing);
+      // ⚠️ 懒建列表：刚才滚到底部时标题已不在树里 → 滚回顶部再断言。
+      await tester.scrollUntilVisible(find.text('牛奶'), -200,
+          scrollable: detailScrollable);
+      await _settle(tester);
       expect(find.text('牛奶'), findsOneWidget, reason: '取消后对象还在');
 
       // 再删 → 确认 → 删除成功，返回列表且该条不在（§4.4 成功后返回合法列表）。
+      // （滚回顶部又离开了删除钮 → 再滚下去。）
+      await tester.scrollUntilVisible(find.text('删除'), 200,
+          scrollable: detailScrollable);
+      await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
       await tester.tap(find.text('删除这件物品'));

@@ -29,6 +29,7 @@ import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
@@ -501,16 +502,18 @@ void main() {
       expect(_tappable(tester, _camera), isFalse);
       expect(_tappable(tester, _attach), isFalse);
       expect(_feedbackText(tester), isEmpty);
+      // ⚠️ C2：胶囊钮 = 24 栅格线性图标（LineIcon），置灰走 faint 令牌
+      //   （chat_composer._capsuleAction），不再是旧 Material Icon。
       expect(
         tester
-            .widget<Icon>(
+            .widget<LineIcon>(
               find.descendant(
                 of: find.byKey(_camera),
-                matching: find.byType(Icon),
+                matching: find.byType(LineIcon),
               ),
             )
             .color,
-        AppTokens.light.color('text-disabled'),
+        AppTokens.light.color('faint'),
       );
       // 点了也不发起调用。
       await tester.tap(find.byKey(_attach));

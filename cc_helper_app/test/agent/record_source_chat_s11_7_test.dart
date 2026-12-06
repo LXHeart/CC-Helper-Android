@@ -418,7 +418,7 @@ void main() {
       expect(find.text('对话'), findsNWidgets(2));
     });
 
-    test('笔记列表徽标：chat → 对话（与详情同口径）', () {
+    test('笔记列表副行来源标签：chat → 对话（与详情同口径）', () {
       const note = Note(
         id: 'n1',
         body: '正文',
@@ -426,7 +426,10 @@ void main() {
         updatedAt: 0,
         source: 'chat',
       );
-      expect(noteRow(note).value, '对话');
+      // ⚠️ 方向 C：来源并入副行「来源 对话」（dc-list-notes 镜头），
+      //   右值不再出来源 → 旧行值徽标断言随镜头改写（dc_restyle_test 同口径）。
+      expect(noteRow(note).value, isNull);
+      expect(noteRow(note).subtitle, contains(' · 来源 对话'));
       expect(
         noteRow(
           const Note(
@@ -436,8 +439,8 @@ void main() {
             updatedAt: 0,
             source: 'voice',
           ),
-        ).value,
-        '语音',
+        ).subtitle,
+        contains(' · 来源 语音'),
       );
       expect(
         noteRow(
@@ -448,8 +451,8 @@ void main() {
             updatedAt: 0,
             source: 'manual',
           ),
-        ).value,
-        isNull,
+        ).subtitle,
+        isNot(contains('来源')),
       );
     });
   });

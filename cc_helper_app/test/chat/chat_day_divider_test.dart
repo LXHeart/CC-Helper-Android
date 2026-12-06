@@ -8,11 +8,11 @@
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/app.dart';
-import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/mocks.dart';

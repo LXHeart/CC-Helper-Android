@@ -394,7 +394,8 @@ void main() {
       final dots = find.descendant(
         of: find.byType(AlertDialog),
         matching: find.byWidgetPredicate(
-          (Widget widget) => widget is Container && widget.width == 4,
+          (Widget widget) =>
+              widget is Container && widget.constraints?.maxWidth == 4,
         ),
       );
       expect(dots, findsNWidgets(3), reason: '范围正文逐行带圆点');

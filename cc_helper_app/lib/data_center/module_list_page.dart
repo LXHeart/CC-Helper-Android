@@ -1162,7 +1162,7 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
         ref.watch(expiryListProvider).value?.value?.records ??
         const <ExpiryRecord>[];
     final countsByCategory = <String, int>{};
-    for (final ExpiryRecord record in records) {
+    for (final record in records) {
       countsByCategory[record.categoryId] =
           (countsByCategory[record.categoryId] ?? 0) + 1;
     }

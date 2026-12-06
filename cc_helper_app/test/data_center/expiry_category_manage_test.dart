@@ -303,8 +303,11 @@ void main() {
       await _settle(tester);
       expect(find.byKey(const Key('dc-category-name-input')), findsNothing);
 
-      // 管理弹层行 + 页面 chip 同步出现（弹层开着 → 页面 chip 也在树里）。
-      expect(find.text('饲料'), findsNWidgets(2));
+      // ⚠️ dc-category 改为**整页路由**（opaque MaterialPageRoute，
+      //   module_list_page._openCategoryManager）→ 弹层开着时底下列表路由
+      //   被收进 Offstage，页面 chip 不进查找树：此刻只有管理行一处「饲料」。
+      //   页面 chip 的同步证据在关闭后（下方 findsOneWidget）+ 仓储落库核对。
+      expect(find.text('饲料'), findsOneWidget);
       final names =
           (await container.read(expiryRepositoryProvider).categories())
               .map((category) => category.name)
@@ -561,11 +564,7 @@ void main() {
       expect(find.text('牛奶'), findsOneWidget);
       expect(find.text('薯片'), findsOneWidget);
       // dc 行副行 =「分类 · 到期 日期」→ 归类置空后副行如实写「未分类」。
-      expect(
-        find.textContaining('未分类'),
-        findsOneWidget,
-        reason: '行副行如实显示未分类',
-      );
+      expect(find.textContaining('未分类'), findsOneWidget, reason: '行副行如实显示未分类');
 
       // 已处理件仍在台账里（经「已处理」chip 可见）。
       await tester.tap(find.text('已处理'));
@@ -607,7 +606,10 @@ void main() {
       //   「· 默认分类不可删除」（失败路径前置到不可点，数据不会被先清）。
       final defaultRowFinder = find.byKey(const Key('dc-category-row-c_food'));
       expect(
-        find.descendant(of: defaultRowFinder, matching: find.textContaining('默认分类不可删除')),
+        find.descendant(
+          of: defaultRowFinder,
+          matching: find.textContaining('默认分类不可删除'),
+        ),
         findsOneWidget,
         reason: '默认分类行就地标注（dc-category 镜头）',
       );
@@ -629,7 +631,10 @@ void main() {
       );
       // 计数：默认分类下 1 件（dc-category「N 件」）。
       expect(
-        find.descendant(of: defaultRowFinder, matching: find.textContaining('1 件')),
+        find.descendant(
+          of: defaultRowFinder,
+          matching: find.textContaining('1 件'),
+        ),
         findsOneWidget,
       );
       final record = await container

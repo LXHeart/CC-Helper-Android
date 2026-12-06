@@ -282,45 +282,45 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
 
   /// 当前对象是否可编辑（同步探针：provider 已落定且记录还在）。
   bool _alive() {
-    final String id = widget.id;
+    final id = widget.id;
     switch (widget.module) {
       case DataCenterModule.expiry:
-        return _findInRead<ExpiryListData>(
+        return _findInRead(
           expiryListProvider,
           id,
           (ExpiryRecord r) => r.id,
           (ExpiryListData d) => d.records,
         );
       case DataCenterModule.ledger:
-        return _findInRead<LedgerListData>(
+        return _findInRead(
           ledgerListProvider,
           id,
           (LedgerRecord r) => r.id,
           (LedgerListData d) => d.records,
         );
       case DataCenterModule.todo:
-        return _findInRead<List<TodoRecord>>(
+        return _findInRead(
           todoListProvider,
           id,
           (TodoRecord r) => r.id,
           (List<TodoRecord> d) => d,
         );
       case DataCenterModule.weight:
-        return _findInRead<WeightListData>(
+        return _findInRead(
           weightListProvider,
           id,
           (WeightEntry r) => r.id,
           (WeightListData d) => d.entries,
         );
       case DataCenterModule.notes:
-        return _findInRead<List<Note>>(
+        return _findInRead(
           notesListProvider,
           id,
           (Note r) => r.id,
           (List<Note> d) => d,
         );
       case DataCenterModule.habits:
-        return _findInRead<HabitsListData>(
+        return _findInRead(
           habitsListProvider,
           id,
           (Habit r) => r.id,
@@ -330,6 +330,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   }
 
   /// 从已落定的读结果里找 id（读失败 / 加载中 / 已删 → 假）。
+  /// 泛型 D / R 均由 provider 与闭包实参推断（显式只给一个类型实参是编译错）。
   bool _findInRead<D, R>(
     FutureProvider<DataCenterRead<D>> provider,
     String id,
@@ -337,8 +338,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     List<R> Function(D data) recordsOf,
   ) {
     final read = ref.watch(provider).value;
-    if (read == null || read.failed || read.value == null) return false;
-    for (final R record in recordsOf(read.value!)) {
+    if (read == null || read.failed) return false;
+    final data = read.value;
+    if (data == null) return false;
+    for (final record in recordsOf(data)) {
       if (keyOf(record) == id) return true;
     }
     return false;
@@ -805,7 +808,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                     ),
                     child: Text(
                       action.label,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -826,7 +829,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                     ),
                     child: Text(
                       action.label,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -852,7 +855,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 ),
                 child: Text(
                   action.label,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),

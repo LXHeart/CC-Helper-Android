@@ -192,6 +192,21 @@ void main() {
       await tester.tap(find.text('编辑'));
       await _settle(tester);
 
+      // ⚠️ dc-form 镜头：表单字段列表是**懒建 ListView**（B03-1 同坑）——
+      //   首屏装不下全部字段，模式字段没滚到就不进树 → 先滚到位再断言。
+      final formScrollable = find
+          .descendant(
+            of: find.byType(ModuleFormPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('到期日（必填）'),
+        200,
+        scrollable: formScrollable,
+      );
+      await _settle(tester);
+
       // ⚠️ S03-4：_dateModeOf 优先判 directExpiryDate → 直填日期可见，
       //   不再被 productionDate 残留误判回 prod 模式。
       expect(find.text('到期日（必填）'), findsOneWidget);
@@ -202,7 +217,16 @@ void main() {
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('保存会清除原有的其他到期信息'), findsOneWidget);
-      expect(find.textContaining('生产日期 + 保质期'), findsOneWidget);
+      // ⚠️ dc-form 镜头把「到期方式」改为行内 seg chips → 表单底层也有一枚
+      //   「生产日期 + 保质期」chip；断言锚在**对话框内**的那行（列将被清除
+      //   的隐藏组，含原值），不被底层 chip 双命中。
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining('生产日期 + 保质期'),
+        ),
+        findsOneWidget,
+      );
 
       // 取消 → 零变更（仍在表单，库还是原样）。
       await tester.tap(find.text('取消'));
@@ -229,8 +253,21 @@ void main() {
       expect(saved.shelfLifeValue, isNull);
       expect(saved.directExpiryDate, '2027-06-01', reason: '当前模式的组保留');
 
-      // 重开表单 → 仍是直填模式、原样显示（不回跳 prod）。
+      // 重开表单 → 仍是直填模式、原样显示（不回跳 prod）。懒建列表同坑 →
+      //   重开后再滚到位（新路由新列表）。
       await tester.tap(find.text('编辑'));
+      await _settle(tester);
+      final reopenScrollable = find
+          .descendant(
+            of: find.byType(ModuleFormPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('到期日（必填）'),
+        200,
+        scrollable: reopenScrollable,
+      );
       await _settle(tester);
       expect(find.text('到期日（必填）'), findsOneWidget);
       expect(find.text('2027-06-01'), findsOneWidget);
@@ -252,6 +289,19 @@ void main() {
       await tester.tap(find.text('编辑'));
       await _settle(tester);
 
+      // ⚠️ 懒建 ListView（B03-1 同坑）→ 先滚到模式字段再断言。
+      final formScrollable = find
+          .descendant(
+            of: find.byType(ModuleFormPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('生产日期（必填）'),
+        200,
+        scrollable: formScrollable,
+      );
+      await _settle(tester);
       expect(find.text('生产日期（必填）'), findsOneWidget);
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
@@ -540,10 +590,7 @@ void main() {
         // 错误警示移到容器层（dc-form 输入本体无描边）：外包 Container 出
         // danger 描边。
         final titleWrapperFinder = find
-            .ancestor(
-              of: titleInputFinder,
-              matching: find.byType(Container),
-            )
+            .ancestor(of: titleInputFinder, matching: find.byType(Container))
             .first;
         final errorDecoration =
             tester.widget<Container>(titleWrapperFinder).decoration!
@@ -600,6 +647,21 @@ void main() {
       await tester.tap(find.text('面膜'));
       await _settle(tester);
       await tester.tap(find.text('编辑'));
+      await _settle(tester);
+
+      // ⚠️ 懒建 ListView（B03-1 同坑）→ 滚到开封组最末的单位行，让整组
+      //   字段（开封日期 / 期限 / 单位）都进构建窗口再断言。
+      final formScrollable = find
+          .descendant(
+            of: find.byType(ModuleFormPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('开封后期限单位（个月 / 天）'),
+        200,
+        scrollable: formScrollable,
+      );
       await _settle(tester);
 
       // 开封组是当前模式；单位行显示收敛后的「个月」。
