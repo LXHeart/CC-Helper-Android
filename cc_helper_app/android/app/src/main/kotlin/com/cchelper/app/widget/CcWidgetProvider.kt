@@ -441,7 +441,12 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_row_fail, View.GONE)
         } else {
             views.setViewVisibility(R.id.widget_row_fail, View.VISIBLE)
-            views.setTextViewText(R.id.widget_row_fail, context.getString(R.string.widget_write_failed))
+            val message = if (spec.writeError == "undo_window_expired") {
+                R.string.widget_undo_expired_error
+            } else {
+                R.string.widget_write_failed
+            }
+            views.setTextViewText(R.id.widget_row_fail, context.getString(message))
             views.setTextColor(R.id.widget_row_fail, danger)
         }
     }

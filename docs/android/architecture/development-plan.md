@@ -57,7 +57,7 @@ cc_helper_app/
 │   │                                  # cards.dart（结果卡片 payload 模型）
 │   ├── chat/                          # 对话页：消息流、胶囊输入区（含语音长按/互斥态）、卡片组件、对话命令跳转（AD-044，无顶栏）、
 │   │                                  # 拍照与单文件附件（attachment*.dart：通道封装 / 复核限幅 / 载荷，AD-044）
-│   ├── settings/                      # 设置页八分组（含显示组、数据组）
+│   ├── settings/                      # 设置页九分组（含显示、数据、桌面小组件组）
 │   ├── data_center/                   # 只读数据中心（首页四入口/列表/详情）
 │   ├── notify/                        # 通知排程、boot 重注册、免打扰、点击落点路由
 │   └── i18n/                          # 界面文案资源（语言跟随，OQ-05）
@@ -104,7 +104,7 @@ tools/
 ### 1.4 lint 与测试基建
 
 - **lint**：`analysis_options.yaml` = flutter_lints + 项目附加规则。关键守卫：**裸色值扫描脚本** `tool/scan_bare_colors.dart`（批 0 建）——扫描 `lib/` 内十六进制色值字面量（`#RRGGBB` / `#AARRGGBB` 字面量与 `Color(0xAARRGGBB)` 构造两种形态），白名单仅 `tokens/app_tokens.dart`（生成产物）与深底纯白字（`#FFFFFF` / `Color(0xFFFFFFFF)`）豁免（design-spec §1.1/J 纪律）。这是小程序「两端逐名逐值对账」闸门在 Android 的等价守卫（design-spec §1.2 建议）。
-- **令牌单源纪律**（2026-12-02 起，AD-042 方向 B）：Android 唯一设计真源是 [`docs/android/design/android-design-tokens.md`](../design/android-design-tokens.md)（57 个颜色令牌 = 53 基础色 + 4 身份色，加 18 个非颜色令牌，共 75 项）。工程内 `app_tokens.dart` 是必然的实现载体；规范 / 原型内不得抄第二份，工程侧以**守卫脚本对真源核对**保证一致，每次令牌变更时依次跑：`tool/check_tokens.dart`（75 项逐名逐值，缺名 / 多名 / 值不符非零退出）→ `tool/check_contrast.dart`（只从真源读值做对比度与色差判定；未裁决且不达标的 PENDING 单列但阻断，退出码 1）→ `tool/scan_bare_colors.dart`；另有 `tool/check_android_design_spec.mjs`（node）证明 `docs/design/design-spec.md` 正文对令牌只有引用。原型侧 `docs/requirements/project/prototypes/design-tokens.md` 自此对 Android 只是历史 / 通用来源。
+- **令牌单源纪律**（2026-12-06 当前为 AD-046/047 方向 C）：Android 唯一设计真源是 [`docs/android/design/android-design-tokens.md`](../design/android-design-tokens.md)（37 个颜色令牌 = 25 基础色 + 12 身份色，加 14 个非颜色令牌，共 51 项）。工程内 `app_tokens.dart` 是必然的实现载体；规范 / 原型内不得抄第二份，工程侧以**守卫脚本对真源核对**保证一致，每次令牌变更时依次跑：`tool/check_tokens.dart`（51 项逐名逐值，缺名 / 多名 / 值不符非零退出）→ `tool/check_contrast.dart`（只从真源读值做对比度与色差判定；未裁决且不达标的 PENDING 单列但阻断，退出码 1）→ `tool/scan_bare_colors.dart`；另有 `tool/check_android_design_spec.mjs`（node）证明 `docs/design/design-spec.md` 正文对令牌只有引用。原型侧 `docs/requirements/project/prototypes/design-tokens.md` 自此对 Android 只是历史 / 通用来源。
 - **测试三层**：①`flutter_test` 纯 Dart 单测（L1 移植镜像+金样本、状态机、契约解析）；②`integration_test`（mock LlmClient/AsrClient/RawStore 的端到端）；③模拟器 UI 走查=Android MCP（quality.md「GUI 走真实 MCP」；单 AVD 单操作者，parallel.md）。Node 侧原 58 个 node:test 保留可跑（迁移期权威+金样本源，`tools/node_golden/` 导出 fixture）。
 - **CI**：不建（单机开发环境）；重型任务（构建/测试/AVD）串行，遵守全局 AGENTS.md 单栈与重型串行约束。
 

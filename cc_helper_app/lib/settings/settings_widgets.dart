@@ -69,7 +69,7 @@ class SettingsGroup extends StatelessWidget {
       child: Container(
         key: ValueKey<String>('settings-group-card-$title'),
         decoration: BoxDecoration(
-          color: tokens.color('surface'),
+          color: tokens.color('card'),
           borderRadius: BorderRadius.all(tokens.radius('r-xl')),
         ),
         clipBehavior: Clip.antiAlias,
@@ -94,7 +94,7 @@ class SettingsGroup extends StatelessWidget {
                     fontSize: AppFontScale.bodySmall.size,
                     fontWeight: FontWeight.w600,
                     height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                     fontFamilyFallback: AppFontScale.sansStack,
                   ),
                 ),
@@ -113,7 +113,7 @@ class SettingsGroup extends StatelessWidget {
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                     fontFamilyFallback: AppFontScale.sansStack,
                   ),
                 ),
@@ -229,7 +229,7 @@ class SettingsRow extends StatelessWidget {
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               height: AppFontScale.bodySmall.lineHeight,
-              color: tokens.color('text-sub'),
+              color: tokens.color('sub'),
               fontFamilyFallback: AppFontScale.sansStack,
             ),
           ),
@@ -250,20 +250,20 @@ class SettingsRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 height: AppFontScale.bodySmall.lineHeight,
-                color: tokens.color('text-sub'),
+                color: tokens.color('sub'),
                 fontFamilyFallback: AppFontScale.sansStack,
               ),
             ),
           ),
           if (showChevron) ...<Widget>[
             const SizedBox(width: AppSpacing.sp1),
-            Icon(Icons.chevron_right, size: 18, color: tokens.color('faint')),
+            LineIcon('chev', size: 18, color: tokens.color('faint')),
           ],
         ],
       );
     } else if (right == null && showChevron) {
       // 无右值也保留 chevron 的行（纯导航行；原型 `.rchev` faint）。
-      right = Icon(Icons.chevron_right, size: 18, color: tokens.color('faint'));
+      right = LineIcon('chev', size: 18, color: tokens.color('faint'));
     }
     final leading = icon == null
         ? null
@@ -323,7 +323,7 @@ class SettingsRow extends StatelessWidget {
       margin: EdgeInsets.only(
         left: icon == null ? 0 : AppSpacing.sp4 + 24 + AppSpacing.sp3,
       ),
-      color: tokens.color('line-2'),
+      color: tokens.color('line'),
     );
     final body = topDivider
         ? Column(
@@ -366,7 +366,7 @@ class SettingsNoteText extends StatelessWidget {
       style: TextStyle(
         fontSize: AppFontScale.bodySmall.size,
         height: AppFontScale.bodySmall.lineHeight,
-        color: danger ? tokens.color('danger-deep') : tokens.color('text-sub'),
+        color: danger ? tokens.color('danger') : tokens.color('sub'),
       ),
     );
   }
@@ -390,10 +390,10 @@ Future<T?> showSettingsChoice<T>(
   final tokens = AppTokens.of(Theme.of(context).brightness);
   final result = await showDialog<T>(
     context: context,
-    barrierColor: tokens.mask('mask-strong'),
+    barrierColor: tokens.mask('mask'),
     builder: (BuildContext dialogContext) {
       return AlertDialog(
-        backgroundColor: tokens.color('surface'),
+        backgroundColor: tokens.color('card'),
         scrollable: true,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(tokens.radius('r-lg')),
@@ -436,7 +436,7 @@ Future<T?> showSettingsChoice<T>(
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                     fontFamilyFallback: AppFontScale.sansStack,
                   ),
                 ),
@@ -465,8 +465,8 @@ Future<T?> showSettingsChoice<T>(
                             ),
                           ),
                           if (option == selected)
-                            Icon(
-                              Icons.check,
+                            LineIcon(
+                              'check',
                               size: 20,
                               color: tokens.color('blue'),
                             ),
@@ -476,13 +476,13 @@ Future<T?> showSettingsChoice<T>(
                   ),
                 ),
               const SizedBox(height: AppSpacing.sp3),
-              Divider(height: 1, color: tokens.color('line-2')),
+              Divider(height: 1, color: tokens.color('line')),
               SizedBox(
                 height: 52,
                 child: TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   style: TextButton.styleFrom(
-                    foregroundColor: tokens.color('primary-deep'),
+                    foregroundColor: tokens.color('blue-d'),
                     minimumSize: const Size(44, 44),
                     textStyle: TextStyle(
                       fontSize: AppFontScale.body.size,
@@ -524,10 +524,10 @@ Future<String?> showSettingsTextInput(
   final inputKey = GlobalKey<_SettingsInputFieldState>();
   return showDialog<String>(
     context: context,
-    barrierColor: tokens.mask('mask-strong'),
+    barrierColor: tokens.mask('mask'),
     builder: (BuildContext dialogContext) {
       return AlertDialog(
-        backgroundColor: tokens.color('surface'),
+        backgroundColor: tokens.color('card'),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(tokens.radius('r-lg')),
         ),
@@ -574,7 +574,7 @@ Future<String?> showSettingsTextInput(
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('text-sub'),
+                  color: tokens.color('sub'),
                   fontFamilyFallback: AppFontScale.sansStack,
                 ),
               ),
@@ -586,7 +586,7 @@ Future<String?> showSettingsTextInput(
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('text-sub'),
+                  color: tokens.color('sub'),
                   fontFamilyFallback: AppFontScale.sansStack,
                 ),
               ),
@@ -604,7 +604,7 @@ Future<String?> showSettingsTextInput(
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             style: TextButton.styleFrom(
-              foregroundColor: tokens.color('text-sub'),
+              foregroundColor: tokens.color('sub'),
               minimumSize: const Size(44, 44),
             ),
             child: const Text('取消'),
@@ -614,7 +614,7 @@ Future<String?> showSettingsTextInput(
                 Navigator.of(dialogContext)
                     .pop(inputKey.currentState?.text.trim()),
             style: TextButton.styleFrom(
-              foregroundColor: tokens.color('primary-deep'),
+              foregroundColor: tokens.color('blue-d'),
               minimumSize: const Size(44, 44),
             ),
             child: Text(confirmLabel),
@@ -748,8 +748,7 @@ Future<bool> showStrongConfirm(
   final dialogWidth = mediaSize.width - 32 < 360 ? mediaSize.width - 32 : 360.0;
   return showDialog<bool>(
     context: context,
-    barrierColor: AppTokens.of(Theme.of(context).brightness)
-        .mask('mask-strong'),
+    barrierColor: AppTokens.of(Theme.of(context).brightness).mask('mask'),
     requestFocus: true,
     builder: (BuildContext dialogContext) => _StrongConfirmDialog(
       title: title,
@@ -824,7 +823,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
         return KeyEventResult.ignored;
       },
       child: AlertDialog(
-        backgroundColor: tokens.color('surface'),
+        backgroundColor: tokens.color('card'),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(tokens.radius('r-lg')),
         ),
@@ -920,7 +919,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Divider(height: 1, color: tokens.color('line-2')),
+                Divider(height: 1, color: tokens.color('line')),
                 FocusTraversalGroup(
                   policy: OrderedTraversalPolicy(),
                   child: Column(
@@ -938,7 +937,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
                             autofocus: true,
                             onPressed: () => Navigator.of(context).pop(false),
                             style: TextButton.styleFrom(
-                              foregroundColor: tokens.color('primary-deep'),
+                              foregroundColor: tokens.color('blue-d'),
                               minimumSize: const Size(44, 52),
                               textStyle: TextStyle(
                                 fontSize: AppFontScale.body.size,
@@ -950,7 +949,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
                           ),
                         ),
                       ),
-                      Divider(height: 1, color: tokens.color('line-2')),
+                      Divider(height: 1, color: tokens.color('line')),
                       FocusTraversalOrder(
                         order: const NumericFocusOrder(1),
                         child: Semantics(

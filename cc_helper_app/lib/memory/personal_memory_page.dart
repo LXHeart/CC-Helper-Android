@@ -76,7 +76,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       Text(
         '只记住你明确保存的事',
         style: TextStyle(
-          fontSize: AppFontScale.h3.size,
+          fontSize: AppFontScale.h1.size,
           fontWeight: FontWeight.w600,
           color: tokens.color('text'),
         ),
@@ -87,9 +87,9 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         '相关内容会随问题发送给你配置的 AI 服务。随时可停用或忘记。'
         '提问时可带上记忆名称；匹配不到时不会使用。',
         style: TextStyle(
-          fontSize: AppFontScale.body.size,
+          fontSize: AppFontScale.bodySmall.size,
           height: 1.5,
-          color: tokens.color('text-sub'),
+          color: tokens.color('sub'),
         ),
       ),
       const SizedBox(height: 8),
@@ -98,7 +98,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         style: TextStyle(
           fontSize: AppFontScale.bodySmall.size,
           height: 1.5,
-          color: tokens.color('text-sub'),
+          color: tokens.color('sub'),
         ),
       ),
       if (_feedback != null)
@@ -123,7 +123,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               const SizedBox(height: 8),
               Text(
                 '点右上角「新增」，写下一条希望以后找得到的信息。',
-                style: TextStyle(color: tokens.color('text-sub')),
+                style: TextStyle(color: tokens.color('sub')),
               ),
             ],
           ),
@@ -137,7 +137,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         style: TextStyle(
           fontSize: AppFontScale.bodySmall.size,
           height: 1.5,
-          color: tokens.color('text-sub'),
+          color: tokens.color('sub'),
         ),
       ),
     ],
@@ -147,7 +147,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     key: ValueKey('memory-${item.id}'),
     margin: const EdgeInsets.only(bottom: 12),
     decoration: BoxDecoration(
-      color: tokens.color('surface'),
+      color: tokens.color('card'),
       borderRadius: BorderRadius.all(tokens.radius('r-xl')),
     ),
     clipBehavior: Clip.antiAlias,
@@ -177,7 +177,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
                 '来源：你手动保存 · 更新于 ${_date(item.updatedAt)}',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
-                  color: tokens.color('text-sub'),
+                  color: tokens.color('sub'),
                 ),
               ),
             ],
@@ -206,7 +206,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         Container(
           height: 1,
           margin: const EdgeInsets.only(left: 52),
-          color: tokens.color('line-2'),
+          color: tokens.color('line'),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
@@ -214,7 +214,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             children: <Widget>[
               TextButton(
                 onPressed: _busy ? null : () => _edit(item),
-                style: _linkStyle(tokens, 'primary-deep'),
+                style: _linkStyle(tokens, 'blue-d'),
                 child: const Text('编辑'),
               ),
               TextButton(

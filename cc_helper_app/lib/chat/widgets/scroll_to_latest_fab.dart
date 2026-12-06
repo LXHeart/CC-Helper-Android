@@ -17,6 +17,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/app_tokens.dart';
+import '../../widgets/line_icons.dart';
 
 /// 回到最新浮动钮。
 class ScrollToLatestFab extends StatelessWidget {
@@ -55,19 +56,18 @@ class ScrollToLatestFab extends StatelessWidget {
               width: 40, // 视觉 40（§2.7「视觉40、热区≥44」）。
               height: 40,
               decoration: BoxDecoration(
-                color: tokens.color('surface'),
+                color: tokens.color('card'),
                 shape: BoxShape.circle,
-                boxShadow: tokens.shadow('shadow-float'),
-                border: Border.all(color: tokens.color('line'), width: 1),
+                boxShadow: tokens.shadow('sh2'),
               ),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: <Widget>[
                   Center(
-                    child: Icon(
-                      Icons.arrow_downward,
+                    child: LineIcon(
+                      'arrowDown',
                       size: 20,
-                      color: tokens.color('primary-deep'),
+                      color: tokens.color('blue-d'),
                     ),
                   ),
                   if (unread > 0)
@@ -95,7 +95,7 @@ class ScrollToLatestFab extends StatelessWidget {
       // 深色档：--danger-bg 底 + --danger 字 + --line-danger 描边（§7.3）。
       bg = tokens.color('danger-bg');
       fg = tokens.color('danger');
-      border = Border.all(color: tokens.color('line-danger'), width: 1);
+      border = Border.all(color: tokens.color('danger'), width: 1);
     } else {
       // 浅色档：--danger 底 + 纯白字（V22 深底纯白字字面量）。
       bg = tokens.color('danger');

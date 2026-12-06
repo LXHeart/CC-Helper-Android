@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../agent/cards.dart';
 import '../../agent/tools/ledger_tools.dart' as ledger show formatMoney;
 import '../../tokens/app_tokens.dart';
+import '../../widgets/line_icons.dart';
 
 /// 点上金额的 k 缩写（F05-B12：k = 千元；达到 1000 元才用 k；最多 1 位小数；
 /// 缩写不参与汇总）。零月返回空串（由「无支出」标签替代）。
@@ -76,8 +77,8 @@ class _TrendLineChartState extends State<TrendLineChart> {
     final points = widget.points;
     final lineColor = tokens.color('accent-4');
     final textMain = tokens.color('text');
-    final textSub = tokens.color('text-sub');
-    final gridColor = tokens.color('track-bg');
+    final textSub = tokens.color('sub');
+    final gridColor = tokens.color('block2');
 
     return Semantics(
       label: '趋势折线图，${_semanticsSummary(points)}',
@@ -133,14 +134,17 @@ class _TrendLineChartState extends State<TrendLineChart> {
                       fontSize: AppFontScale.action.size,
                       fontWeight: AppFontScale.action.weight,
                       height: AppFontScale.action.lineHeight,
-                      color: tokens.color('primary-deep'),
+                      color: tokens.color('blue-d'),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(
-                    _expanded ? Icons.expand_less : Icons.expand_more,
-                    size: 16,
-                    color: tokens.color('primary-deep'),
+                  RotatedBox(
+                    quarterTurns: _expanded ? 2 : 0,
+                    child: LineIcon(
+                      'chevDown',
+                      size: 16,
+                      color: tokens.color('blue-d'),
+                    ),
                   ),
                 ],
               ),

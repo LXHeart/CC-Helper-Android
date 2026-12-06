@@ -941,14 +941,22 @@ List<TodoRecord> filterTodo(List<TodoRecord> records, TodoFilter filter) {
 
 /// 物品状态 → 底色胶囊（dc-list-items：warn/danger/ok/neutral）。
 DataCenterPillData expiryStatusPill(ExpiryStatus status) => switch (status) {
-  ExpiryStatus.expired =>
-    const DataCenterPillData('已过期', kind: DataCenterPillKind.danger),
-  ExpiryStatus.expiring =>
-    const DataCenterPillData('即将到期', kind: DataCenterPillKind.warn),
-  ExpiryStatus.normal =>
-    const DataCenterPillData('时间充足', kind: DataCenterPillKind.ok),
-  ExpiryStatus.invalid =>
-    const DataCenterPillData('日期无效', kind: DataCenterPillKind.warn),
+  ExpiryStatus.expired => const DataCenterPillData(
+    '已过期',
+    kind: DataCenterPillKind.danger,
+  ),
+  ExpiryStatus.expiring => const DataCenterPillData(
+    '即将到期',
+    kind: DataCenterPillKind.warn,
+  ),
+  ExpiryStatus.normal => const DataCenterPillData(
+    '时间充足',
+    kind: DataCenterPillKind.ok,
+  ),
+  ExpiryStatus.invalid => const DataCenterPillData(
+    '日期无效',
+    kind: DataCenterPillKind.warn,
+  ),
 };
 
 /// 物品 → 列表行。
@@ -962,8 +970,7 @@ DataCenterRow expiryRow(ExpiryRecord record, DateTime today, int threshold) {
   return DataCenterRow(
     id: record.id,
     title: record.name,
-    subtitle:
-        '${record.categoryName} · 到期 ${expiryDate ?? '未填到期日'}',
+    subtitle: '${record.categoryName} · 到期 ${expiryDate ?? '未填到期日'}',
     value: remainingDaysLabel(days),
     pill: expiryStatusPill(status),
     danger: status == ExpiryStatus.expired,
@@ -997,9 +1004,7 @@ DataCenterRow ledgerRow(LedgerRecord record) {
     title: title,
     subtitle: subtitle,
     value: ledgerSignedAmount(record),
-    pill: record.edited
-        ? const DataCenterPillData('已修改')
-        : null,
+    pill: record.edited ? const DataCenterPillData('已修改') : null,
   );
 }
 
@@ -1028,15 +1033,12 @@ DataCenterRow todoRow(TodoRecord record, String today) {
   final datePart = due == null
       ? '未定日期'
       : '${due == today ? '今天' : due}'
-          '${dueTime == null || dueTime.isEmpty ? '' : ' $dueTime'}';
+            '${dueTime == null || dueTime.isEmpty ? '' : ' $dueTime'}';
   final tail = done ? '已完成' : _todoReminderShort(record.reminder);
   DataCenterPillData? pill;
   if (!done && due != null) {
     if (due.compareTo(today) < 0) {
-      pill = DataCenterPillData(
-        '已逾期 ${_daysBetween(due, today)} 天',
-        kind: DataCenterPillKind.danger,
-      );
+      pill = const DataCenterPillData('已逾期', kind: DataCenterPillKind.danger);
     } else if (due == today) {
       pill = const DataCenterPillData('今天到期', kind: DataCenterPillKind.warn);
     }
@@ -1073,14 +1075,6 @@ DataCenterRow weightRow(WeightEntry entry, String unit) {
 void backToChatWithDraft(BuildContext context, WidgetRef ref, String draft) {
   ref.read(chatControllerProvider.notifier).setDraft(draft);
   Navigator.of(context).popUntil((Route<void> route) => route.isFirst);
-}
-
-/// 「YYYY-MM-DD」之间的自然日差（`to - from`）。
-int _daysBetween(String from, String to) {
-  final a = DateTime.tryParse(from);
-  final b = DateTime.tryParse(to);
-  if (a == null || b == null) return 0;
-  return b.difference(a).inDays;
 }
 
 /// 重复规则的显示名。

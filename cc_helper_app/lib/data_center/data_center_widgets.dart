@@ -45,8 +45,7 @@ class DataCenterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Container(
-      margin:
-          margin ?? const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+      margin: margin ?? const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
       decoration: BoxDecoration(
         color: tokens.color('card'),
         borderRadius: borderRadius ?? BorderRadius.all(tokens.radius('r-xl')),
@@ -354,12 +353,7 @@ class DataCenterGroupLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        18,
-        AppSpacing.sp4,
-        8,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 18, AppSpacing.sp4, 8),
       child: Text(
         text,
         style: TextStyle(
@@ -481,10 +475,8 @@ class DataCenterErrorState extends StatelessWidget {
               borderRadius: BorderRadius.all(tokens.radius('r-lg')),
             ),
             key: const Key('dc-error-icon'),
-            child: Icon(
-              Icons.error_outline,
-              size: 28,
-              color: tokens.color('danger'),
+            child: Center(
+              child: LineIcon('alert', size: 28, color: tokens.color('danger')),
             ),
           ),
           const SizedBox(height: AppSpacing.sp3),

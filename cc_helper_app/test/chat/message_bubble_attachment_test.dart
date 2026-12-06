@@ -141,8 +141,8 @@ void main() {
   });
 
   test('类型图标：图片 / PDF / 文本类各有一种', () {
-    expect(attachmentTypeIcon(_image), Icons.image_outlined);
-    expect(attachmentTypeIcon(_pdf), Icons.picture_as_pdf_outlined);
-    expect(attachmentTypeIcon(_text), Icons.description_outlined);
+    expect(attachmentTypeIcon(_image), 'image');
+    expect(attachmentTypeIcon(_pdf), 'file');
+    expect(attachmentTypeIcon(_text), 'file');
   });
 }

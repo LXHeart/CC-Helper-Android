@@ -125,7 +125,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(_dateKey, style: TextStyle(color: tokens.color('sub'))),
-                  const SizedBox(height: AppSpacing.sp2),
+                  const SizedBox(height: 6),
                   Text(
                     '从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。',
                     style: TextStyle(color: tokens.color('text-2')),
@@ -271,12 +271,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Padding(
       // .grp margin：左右 16、下 14（index.html:78），与提示行/底钮同一版心。
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        0,
-        AppSpacing.sp4,
-        14,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 0, AppSpacing.sp4, 14),
       child: Material(
         color: tokens.color('card'),
         borderRadius: BorderRadius.all(tokens.radius('r-xl')),

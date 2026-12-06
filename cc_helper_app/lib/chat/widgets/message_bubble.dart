@@ -24,17 +24,18 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/app_tokens.dart';
+import '../../widgets/line_icons.dart';
 import '../attachment.dart';
 import '../capsule_state.dart';
 import '../chat_state.dart';
 import '../composer_rules.dart' show kMaxInputChars;
 
 /// 附件类型图标（缩略图不可用时的替代；文本类附件本来就没有缩略图）。
-IconData attachmentTypeIcon(ChatAttachment attachment) {
+String attachmentTypeIcon(ChatAttachment attachment) {
   return switch (attachment.kind) {
-    AttachmentKind.image => Icons.image_outlined,
-    AttachmentKind.pdf => Icons.picture_as_pdf_outlined,
-    _ => Icons.description_outlined,
+    AttachmentKind.image => 'image',
+    AttachmentKind.pdf => 'file',
+    _ => 'file',
   };
 }
 
@@ -105,10 +106,12 @@ class AttachmentThumb extends StatelessWidget {
         color: tokens.color('blue-bg'),
         borderRadius: BorderRadius.all(tokens.radius('r-xs')),
       ),
-      child: Icon(
-        attachmentTypeIcon(attachment),
-        size: size * 0.55,
-        color: tokens.color('blue-d'),
+      child: Center(
+        child: LineIcon(
+          attachmentTypeIcon(attachment),
+          size: size * 0.55,
+          color: tokens.color('blue-d'),
+        ),
       ),
     );
   }
@@ -210,8 +213,8 @@ class MessageBubble extends StatelessWidget {
                 Positioned(
                   top: 0,
                   right: 0,
-                  child: Icon(
-                    Icons.error_outline,
+                  child: LineIcon(
+                    'alert',
                     size: 16,
                     color: tokens.color('danger'),
                   ),
@@ -303,7 +306,7 @@ class MessageBubble extends StatelessWidget {
           key: const Key('chat-voice-message-header'),
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.graphic_eq, size: 22, color: color),
+            LineIcon('voice', size: 22, color: color),
             const SizedBox(width: 6),
             Text(
               '$seconds″',

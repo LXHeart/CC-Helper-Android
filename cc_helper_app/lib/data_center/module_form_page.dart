@@ -38,6 +38,7 @@ import '../settings/settings_widgets.dart'
     show showSettingsChoice, showSettingsDate, showSettingsTime;
 import '../storage/envelope.dart' show Habit, Note;
 import '../tokens/app_tokens.dart';
+import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
@@ -1415,9 +1416,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             decoration: BoxDecoration(
               color: tokens.color('block'),
               borderRadius: BorderRadius.all(tokens.radius('r-md')),
-              border: errorSide == null
-                  ? null
-                  : Border.all(color: errorSide),
+              border: errorSide == null ? null : Border.all(color: errorSide),
             ),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
             child: TextField(
@@ -1587,10 +1586,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         ),
                       ),
                     ),
-                    Icon(
-                      Icons.expand_more,
-                      size: 18,
-                      color: tokens.color('sub'),
+                    RotatedBox(
+                      quarterTurns: 1,
+                      child: LineIcon(
+                        'chev',
+                        size: 18,
+                        color: tokens.color('sub'),
+                      ),
                     ),
                   ],
                 ),
@@ -1672,16 +1674,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         onPressed: () => setState(() {
                           _ctrl(key).text = '';
                         }),
-                        icon: Icon(
-                          Icons.close,
+                        icon: LineIcon(
+                          'close',
                           size: 18,
                           color: tokens.color('sub'),
                         ),
                         tooltip: '清除',
                       )
                     else
-                      Icon(
-                        Icons.event_outlined,
+                      LineIcon(
+                        'calendar',
                         size: 18,
                         color: tokens.color('sub'),
                       ),
@@ -1764,11 +1766,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         ),
                       ),
                     ),
-                    Icon(
-                      Icons.schedule_outlined,
-                      size: 18,
-                      color: tokens.color('sub'),
-                    ),
+                    LineIcon('clock', size: 18, color: tokens.color('sub')),
                   ],
                 ),
               ),

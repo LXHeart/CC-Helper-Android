@@ -1,10 +1,10 @@
 // ============================================================================
 // test/tokens/app_tokens_direction_c_test.dart —— 方向 C 令牌契约
 // ----------------------------------------------------------------------------
-// 依据：docs/android/design/android-design-tokens.md（2026-12-06-c-1）§0.2 / §2 / §3 /
+// 依据：docs/android/design/android-design-tokens.md（2026-12-06-c-2）§0.2 / §2 / §3 /
 //       §4 / §6 / §9 + AD-046。
-// 钉住四件事：① 50 项计数与 C 词汇关键值；② 圆角 / 阴影 / 遮罩新档；
-// ③ 别名桥（B 旧名 → C 名，值即 C 值）；④ 字阶 C6 重排与身份色冻结。
+// 钉住四件事：① 51 项计数与 C 词汇关键值；② 圆角 / 阴影 / 遮罩新档；
+// ③ 旧名明确拒绝（页面迁移完成后删除别名桥）；④ 字阶 C6 重排与身份色冻结。
 // ============================================================================
 
 import 'package:cc_helper_app/tokens/app_tokens.dart';
@@ -13,12 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('方向 C 计数与关键值（真源 §0.2 / §2）', () {
-    test('全量 50 项 = 基础表 38 ＋ 身份色 12', () {
-      expect(appTokenLightValues.length, 38);
-      expect(appTokenDarkValues.length, 38);
+    test('全量 51 项 = 基础表 39 ＋ 身份色 12', () {
+      expect(appTokenLightValues.length, 39);
+      expect(appTokenDarkValues.length, 39);
       expect(appTokenBatch9LightValues.length, 12);
       expect(appTokenBatch9DarkValues.length, 12);
-      expect(AppTokens.names.length, 50);
+      expect(AppTokens.names.length, 51);
     });
 
     test('C1/C3 底色阶与主色关键值（浅 / 深）', () {
@@ -61,14 +61,14 @@ void main() {
         expect(
           appTokenLightValues.containsKey(legacy),
           isFalse,
-          reason: '旧名 $legacy 应只经别名桥解析，不在 C 值表内',
+          reason: '旧名 $legacy 不在 C 值表内且不可再经别名桥读取',
         );
       }
     });
   });
 
   group('圆角 / 阴影 / 遮罩新档（真源 §4）', () {
-    test('圆角八档按 C5 改值', () {
+    test('圆角九档按 C5 改值', () {
       for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
         expect(tokens.radius('r-xs').x, 8);
         expect(tokens.radius('r-sm').x, 16, reason: '内部块 16');
@@ -77,6 +77,7 @@ void main() {
         expect(tokens.radius('r-xl').x, 22, reason: '卡片 22（反转 B 的 28）');
         expect(tokens.radius('r-blk').x, 20, reason: '消息块 20（新档）');
         expect(tokens.radius('r-composer').x, 30, reason: '输入胶囊 30（新档）');
+        expect(tokens.radius('r-scenario').x, 18, reason: '场景例句卡 18');
         expect(tokens.radius('r-pill').x, 999);
       }
     });
@@ -90,34 +91,65 @@ void main() {
     });
   });
 
-  group('别名桥（真源 §9；页面波次收口后整表删除）', () {
-    test('B 旧名解析到 C 名且值即 C 值', () {
-      expect(AppTokens.light.raw('surface'), AppTokens.light.raw('card'));
-      expect(AppTokens.light.raw('surface-2'), AppTokens.light.raw('block'));
-      expect(
-        AppTokens.light.raw('surface-sunken'),
-        AppTokens.light.raw('sw-off'),
-      );
-      expect(AppTokens.light.raw('text-sub'), AppTokens.light.raw('sub'));
-      expect(AppTokens.light.raw('primary'), AppTokens.light.raw('blue'));
-      expect(
-        AppTokens.light.raw('primary-deep'),
-        AppTokens.light.raw('blue-d'),
-      );
-      expect(AppTokens.light.raw('tag-bg'), AppTokens.light.raw('blue-bg'));
-      expect(AppTokens.light.raw('track-bg'), AppTokens.light.raw('block2'));
-      expect(AppTokens.light.raw('mask-strong'), AppTokens.light.raw('mask'));
-    });
-
-    test('阴影旧名映射到收敛后的三档（e2→sh3、float→sh2、e1→sh1）', () {
-      expect(AppTokens.light.raw('shadow-e2'), AppTokens.light.raw('sh3'));
-      expect(AppTokens.light.raw('shadow-float'), AppTokens.light.raw('sh2'));
-      expect(AppTokens.light.raw('shadow-e1'), AppTokens.light.raw('sh1'));
-    });
-
-    test('停用渐变不在桥内；未登记名抛 ArgumentError', () {
-      expect(appTokenLegacyNames.containsKey('bg-grad'), isFalse);
-      expect(() => AppTokens.light.raw('no-such-token'), throwsArgumentError);
+  group('页面迁移收口后拒绝旧名', () {
+    test('所有已退役旧名在浅深主题均抛错，避免静默错配身份色', () {
+      const legacyNames = <String>[
+        'bg2',
+        'surface',
+        'surface-2',
+        'surface-sunken',
+        'surface-note',
+        'text-sub',
+        'text-disabled',
+        'hint',
+        'label-bg',
+        'label-fg',
+        'primary',
+        'primary-deep',
+        'tag-bg',
+        'danger-deep',
+        'line-2',
+        'line-input',
+        'line-check',
+        'line-btn',
+        'line-mark',
+        'line-danger',
+        'line-warn',
+        'line-disabled',
+        'line-mark-warn',
+        'track-bg',
+        'chart-art',
+        'accent-2',
+        'accent-bg-2',
+        'accent-planned',
+        'accent-planned-bg',
+        'band-1',
+        'band-2',
+        'band-3',
+        'band-4',
+        'band-5',
+        'mask-strong',
+        'shadow-e1',
+        'shadow-e2',
+        'shadow-e3',
+        'shadow-e4',
+        'shadow-seg',
+        'shadow-card-legacy',
+        'shadow-fab',
+        'shadow-float',
+        'bg-grad',
+        'primary-grad',
+        'no-such-token',
+      ];
+      for (final tokens in [AppTokens.light, AppTokens.dark]) {
+        for (final name in legacyNames) {
+          expect(
+            () => tokens.raw(name),
+            throwsArgumentError,
+            reason: '${tokens.id}: $name',
+          );
+        }
+      }
     });
   });
 

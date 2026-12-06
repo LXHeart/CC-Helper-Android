@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../agent/cards.dart';
 import '../../tokens/app_tokens.dart';
+import '../../widgets/line_icons.dart';
 import 'trend_line_chart.dart';
 
 /// 单条结果卡片。
@@ -145,7 +146,7 @@ class _ResultCardState extends State<ResultCard> {
     final card = widget.card;
     final pills = <Widget>[
       if (card.edited)
-        _pill(tokens, '已修改', tokens.color('faint'), tokens.color('block')),
+        _pill(tokens, '已修改', tokens.color('text-2'), tokens.color('block')),
       _statusPill(tokens),
     ];
     return Row(
@@ -183,22 +184,33 @@ class _ResultCardState extends State<ResultCard> {
   /// 模块身份徽章（24dp；身份色描边与图形）。简报使用无描边品牌徽章。
   Widget _moduleBadge(AppTokenSet tokens, String accent) {
     final isBriefing = accent == 'brand';
-    final bgToken = isBriefing ? 'tag-bg' : 'accent-bg-$accent';
-    final glyphToken = isBriefing ? 'primary-deep' : 'accent-$accent';
+    final isNeutral = accent == 'neutral';
+    final bgToken = isBriefing
+        ? 'blue-bg'
+        : isNeutral
+        ? 'block'
+        : 'accent-bg-$accent';
+    final glyphToken = isBriefing
+        ? 'blue-d'
+        : isNeutral
+        ? 'text-2'
+        : 'accent-$accent';
     return Container(
       width: 24,
       height: 24,
       decoration: BoxDecoration(
         color: tokens.color(bgToken),
         borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-        border: isBriefing
+        border: isBriefing || isNeutral
             ? null
             : Border.all(color: tokens.color(glyphToken), width: 1),
       ),
-      child: Icon(
-        _moduleIcon(widget.card.module),
-        size: 14,
-        color: tokens.color(glyphToken),
+      child: Center(
+        child: LineIcon(
+          _moduleIcon(widget.card.module),
+          size: 14,
+          color: tokens.color(glyphToken),
+        ),
       ),
     );
   }
@@ -375,10 +387,13 @@ class _ResultCardState extends State<ResultCard> {
               ),
             ),
             const SizedBox(width: 4),
-            Icon(
-              _expanded ? Icons.expand_less : Icons.expand_more,
-              size: 16,
-              color: tokens.color('blue-d'),
+            RotatedBox(
+              quarterTurns: _expanded ? 2 : 0,
+              child: LineIcon(
+                'chevDown',
+                size: 16,
+                color: tokens.color('blue-d'),
+              ),
             ),
           ],
         ),
@@ -405,7 +420,7 @@ class _ResultCardState extends State<ResultCard> {
             style: TextStyle(
               fontSize: AppFontScale.micro.size,
               height: AppFontScale.micro.lineHeight,
-              color: tokens.color('faint'),
+              color: tokens.color('sub'),
             ),
           ),
         ),
@@ -447,12 +462,26 @@ class _ResultCardState extends State<ResultCard> {
         child: Row(
           children: <Widget>[
             if (isCandidates) ...<Widget>[
-              Icon(
-                selected ? Icons.check_circle : Icons.radio_button_unchecked,
-                size: 18,
-                color: selected
-                    ? tokens.color('blue-d')
-                    : tokens.color('faint'),
+              Container(
+                key: Key('card-row-selection-$index'),
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: tokens.color(selected ? 'blue-d' : 'faint'),
+                    width: 1.8,
+                  ),
+                ),
+                child: selected
+                    ? Center(
+                        child: LineIcon(
+                          'check',
+                          size: 12,
+                          color: tokens.color('blue-d'),
+                        ),
+                      )
+                    : null,
               ),
               const SizedBox(width: 8),
             ],
@@ -574,7 +603,16 @@ class _ResultCardState extends State<ResultCard> {
   List<Widget> _actions(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
     final buttons = <Widget>[];
-    for (final action in card.actions) {
+    final orderedActions = card.confirm == null
+        ? card.actions
+        : <CardAction>[
+            ...card.actions.where((a) => a.id == 'confirm_cancel'),
+            ...card.actions.where(
+              (a) => a.id != 'confirm_cancel' && a.id != 'confirm_accept',
+            ),
+            ...card.actions.where((a) => a.id == 'confirm_accept'),
+          ];
+    for (final action in orderedActions) {
       final destructive = action.destructive;
       buttons.add(_actionButton(context, tokens, action, destructive));
     }
@@ -601,18 +639,15 @@ class _ResultCardState extends State<ResultCard> {
           style: TextStyle(
             fontSize: AppFontScale.micro.size,
             height: AppFontScale.micro.lineHeight,
-            color: tokens.color('faint'),
+            color: tokens.color('sub'),
           ),
         ),
       ],
     ];
   }
 
-  /// 单个动作（方向 C 原型 `.link`：**纯文字链接**——无底座、无实底，
-  /// 蓝色动作 `blue-d`、危险 `danger`、置灰 `faint` + 不可点）。
-  ///
-  /// ⚠️ 热区与语义不缩水：保留 ≥44dp 高度热区与 InkWell（含 Semantics）；
-  ///   置灰不使用 opacity（§7.3）。
+  /// 普通动作用主/次文本链接；破坏性确认保留危险描边按钮。
+  /// 每个按钮作为完整单元自然换行，不裁执行对象与动作标签。
   Widget _actionButton(
     BuildContext context,
     AppTokenSet tokens,
@@ -620,36 +655,60 @@ class _ResultCardState extends State<ResultCard> {
     bool destructive,
   ) {
     final disabled = widget.isActionDisabled(action);
-    final color = disabled
-        ? tokens.color('faint')
-        : destructive
-        ? tokens.color('danger')
-        : tokens.color('blue-d');
-    // 链接字号沿 bodySmall（14）；C 字阶无 15 档，取最接近档 + .link 的 600 字重。
+    final dangerConfirm =
+        widget.card.confirm != null &&
+        action.id == 'confirm_accept' &&
+        destructive;
+    final secondary = const <String>{
+      'edit',
+      'confirm_cancel',
+      'abandon',
+      'notes_egress_deny',
+    }.contains(action.id);
+    final color = tokens.color(
+      disabled
+          ? 'faint'
+          : destructive
+          ? 'danger'
+          : secondary
+          ? 'sub'
+          : 'blue-d',
+    );
+    final radius = BorderRadius.all(
+      tokens.radius(dangerConfirm ? 'r-pill' : 'r-xs'),
+    );
     return InkWell(
       key: Key('card-action-${action.id}'),
       onTap: disabled ? null : () => widget.onAction?.call(action),
-      borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Text(
-                action.label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  fontWeight: FontWeight.w600,
-                  height: AppFontScale.action.lineHeight,
-                  color: color,
-                ),
-              ),
-            ],
+      borderRadius: radius,
+      child: Container(
+        constraints: BoxConstraints(
+          minWidth: 44,
+          minHeight: dangerConfirm ? 50 : 44,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: dangerConfirm ? 16 : 8,
+          vertical: 8,
+        ),
+        decoration: dangerConfirm
+            ? BoxDecoration(
+                color: tokens.color(disabled ? 'block2' : 'card'),
+                borderRadius: radius,
+                border: Border.all(color: color),
+              )
+            : null,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            action.label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              fontWeight: secondary ? FontWeight.w500 : FontWeight.w600,
+              height: AppFontScale.action.lineHeight,
+              color: color,
+            ),
           ),
         ),
       ),
@@ -662,7 +721,7 @@ class _ResultCardState extends State<ResultCard> {
       case CardModule.expiry:
         return '1';
       case CardModule.kit:
-        return '2';
+        return 'neutral';
       case CardModule.weight:
         return '3';
       case CardModule.ledger:
@@ -707,26 +766,26 @@ class _ResultCardState extends State<ResultCard> {
   }
 
   /// 模块图标。
-  IconData _moduleIcon(CardModule module) {
+  String _moduleIcon(CardModule module) {
     switch (module) {
       case CardModule.expiry:
-        return Icons.inventory_2_outlined;
+        return 'box';
       case CardModule.kit:
-        return Icons.build_outlined;
+        return 'widgets';
       case CardModule.weight:
-        return Icons.monitor_weight_outlined;
+        return 'scale';
       case CardModule.ledger:
-        return Icons.receipt_long_outlined;
+        return 'yen';
       case CardModule.todo:
-        return Icons.checklist_outlined;
+        return 'todo';
       // ⚠️ 批 9 S2：新增模块分支（编译必需）。
       case CardModule.notes:
-        return Icons.sticky_note_2_outlined;
+        return 'note';
       case CardModule.habits:
-        return Icons.event_available_outlined;
+        return 'flame';
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
-        return Icons.summarize_outlined;
+        return 'spark';
     }
   }
 }

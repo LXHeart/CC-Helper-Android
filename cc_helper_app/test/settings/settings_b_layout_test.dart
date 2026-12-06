@@ -8,6 +8,7 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/theme/theme_preferences.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,12 +84,12 @@ void main() {
       final groupTitle = tester.widget<Text>(find.text('智能助手'));
       expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
       expect(groupTitle.style!.fontWeight, FontWeight.w600);
-      expect(groupTitle.style!.color, tokens.color('text-sub'));
+      expect(groupTitle.style!.color, tokens.color('sub'));
       final card = tester.widget<Container>(
         find.byKey(const ValueKey<String>('settings-group-card-智能助手')),
       );
       final decoration = card.decoration! as BoxDecoration;
-      expect(decoration.color, tokens.color('surface'));
+      expect(decoration.color, tokens.color('card'));
       expect(
         decoration.border,
         isNull,
@@ -110,16 +111,20 @@ void main() {
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
       final description = tester.widget<Text>(find.text('配置 MiniMax，开启 AI 对话'));
       expect(description.style!.fontSize, AppFontScale.bodySmall.size);
-      expect(description.style!.color, tokens.color('text-sub'));
+      expect(description.style!.color, tokens.color('sub'));
       final value = tester.widget<Text>(find.text('未配置'));
       expect(value.style!.fontSize, 15);
       expect(
         value.style!.color,
-        tokens.color('text-sub'),
+        tokens.color('sub'),
         reason: '方向 C 设置行右值用 15px 次文字色（原型 .row .rv）',
       );
-      final chevron = tester.widget<Icon>(
-        find.byIcon(Icons.chevron_right).first,
+      final chevron = tester.widget<LineIcon>(
+        find
+            .byWidgetPredicate(
+              (widget) => widget is LineIcon && widget.name == 'chev',
+            )
+            .first,
       );
       expect(chevron.size, 18);
       expect(
@@ -147,6 +152,27 @@ void main() {
       await tester.pumpAndSettle();
       final reminderDescription = find.text('关闭后不再推送待办提醒；重新开启后按当时计划再排');
       expect(reminderDescription, findsOneWidget);
+      final reminderSwitch = find.descendant(
+        of: find.ancestor(
+          of: find.text('待办到期提醒'),
+          matching: find.byType(SettingsRow),
+        ),
+        matching: find.byType(Switch),
+      );
+      final control = tester.widget<Switch>(reminderSwitch);
+      final outline =
+          control.trackOutlineColor ??
+          SwitchTheme.of(tester.element(reminderSwitch)).trackOutlineColor;
+      for (final states in <Set<WidgetState>>[
+        <WidgetState>{},
+        <WidgetState>{WidgetState.selected},
+      ]) {
+        expect(
+          outline!.resolve(states),
+          Colors.transparent,
+          reason: '设置开关开态与关态均继承方向 C 的无描边主题',
+        );
+      }
       expect(tester.getRect(reminderDescription).right, lessThanOrEqualTo(320));
       expect(tester.getRect(reminderDescription).left, greaterThanOrEqualTo(0));
       expect(tester.takeException(), isNull, reason: '通知组 320dp 与 2.0 倍字号不溢出');
@@ -296,7 +322,11 @@ void main() {
     final valueRowRect = tester.getRect(
       find.byKey(const Key('align-value-row')),
     );
-    final chevronRect = tester.getRect(find.byIcon(Icons.chevron_right));
+    final chevronRect = tester.getRect(
+      find.byWidgetPredicate(
+        (widget) => widget is LineIcon && widget.name == 'chev',
+      ),
+    );
     expect(
       valueRowRect.right - chevronRect.right,
       lessThanOrEqualTo(AppSpacing.sp4 + 4),

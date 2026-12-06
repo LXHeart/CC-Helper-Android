@@ -12,7 +12,7 @@
 //     `TodoCommands` / `HabitsCommands` 并读取结构化结果，不改命令层；
 //   · **复用同一读取器**（前台 / headless / 写路径同一口径）+ 同一原子写
 //     提交链（原生单写者）；写失败**不假装成功**：把稳定原因码置写目标行
-//     `writeError`，随同一份投影提交 → 原生如实渲染「没打上，重试」；
+//     `writeError`，随同一份投影提交 → 原生如实渲染操作失败提示（过期撤销只解释原因，不引导重试）；
 //   · 失败的投影仍然提交（数据没动 + 失败标记如实上桌）；下一次任意重算
 //     （不带 writeError）天然清除该标记；
 //   · 本文件**零 IO、零时钟**：now / 读取器 / 命令层全部注入（纯分发 +
@@ -69,7 +69,7 @@ class WidgetActionReport {
 ///
 /// ⚠️ [action] 为 null / 空 = 纯重算（日期 / 时区 / 开机事件与动作同链路复用）。
 /// ⚠️ 命令层失败时：重算结果**不改数据**，但对 [id] 行置写 `writeError`
-///   （稳定原因码逐字透传）后再编码——「没打上，重试」如实上桌。
+///   （稳定原因码逐字透传）后再编码——操作失败提示（过期撤销只解释原因，不引导重试）如实上桌。
 Future<WidgetActionReport> runWidgetActionAndRecompute({
   required WidgetProjectionReader reader,
   required ToolServices services,
@@ -89,7 +89,13 @@ Future<WidgetActionReport> runWidgetActionAndRecompute({
   final reason = await _runCommand(services, action, id);
   // ⚠️ 无论成败都重算：成功 → 新投影（行离开 / 状态翻转）；失败 → 数据
   //    没动，但对目标行置写失败标记（如实显示，不假装已打卡 / 已撤销）。
-  final projection = await reader.readObject(now: now);
+  final projection = await reader.readObject(
+    now: now,
+    expiredUndoFeedbackId:
+        action == kWidgetActionTodoUncomplete && reason == 'undo_window_expired'
+        ? id
+        : null,
+  );
   var json = projection.encode();
   if (reason != null) {
     json = _withRowWriteError(json, action: action, id: id, reason: reason);

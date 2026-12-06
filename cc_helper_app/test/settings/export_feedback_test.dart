@@ -217,10 +217,10 @@ void main() {
       expect(text, isNot(contains('没能调起来')), reason: '**反向断言**（D-B7-03）');
       expect(
         color,
-        AppTokens.of(Brightness.light).color('text-sub'),
+        AppTokens.of(Brightness.light).color('sub'),
         reason: '取消 → **普通样式**（不是告警色）',
       );
-      expect(color, isNot(AppTokens.of(Brightness.light).color('danger-deep')));
+      expect(color, isNot(AppTokens.of(Brightness.light).color('danger')));
     });
 
     testWidgets('分享完成 → 成功文案 + 普通样式', (tester) async {
@@ -235,7 +235,7 @@ void main() {
       expect(text, contains('已导出备份'));
       expect(text, contains('不含密钥'));
       expect(text, isNot(contains('已取消分享')));
-      expect(color, AppTokens.of(Brightness.light).color('text-sub'));
+      expect(color, AppTokens.of(Brightness.light).color('sub'));
     });
 
     testWidgets('分享调起失败 → 失败文案 + 告警色', (tester) async {
@@ -251,7 +251,7 @@ void main() {
       expect(text, isNot(contains('已取消分享')));
       expect(
         color,
-        AppTokens.of(Brightness.light).color('danger-deep'),
+        AppTokens.of(Brightness.light).color('danger'),
         reason: '失败 → 告警样式保留',
       );
     });
@@ -267,7 +267,7 @@ void main() {
 
       expect(text, contains('没能确认分享结果'));
       expect(text, isNot(contains('已取消分享')));
-      expect(color, AppTokens.of(Brightness.light).color('danger-deep'));
+      expect(color, AppTokens.of(Brightness.light).color('danger'));
     });
   });
 

@@ -19,6 +19,7 @@ import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -217,19 +218,35 @@ void main() {
     expect(find.text('此操作不可撤销。'), findsOneWidget);
     expect(find.text('确认执行'), findsOneWidget);
     expect(find.text('取消'), findsOneWidget);
-    // 方向 C：动作改纯文字链接（.link），破坏性动作不再有 120×50 danger-bg
-    // 底座——但 ≥44dp 热区高度与 danger 色语义保留。
+    // 破坏性确认保持危险描边和≥50dp高度，普通动作仍是文本链接。
     final destructiveRect = tester.getRect(
       find.byKey(const Key('card-action-confirm_accept')),
     );
-    expect(destructiveRect.height, greaterThanOrEqualTo(44));
+    expect(destructiveRect.height, greaterThanOrEqualTo(50));
     final destructiveContext = tester.element(
       find.byKey(const Key('card-action-confirm_accept')),
     );
     expect(
       tester.widget<Text>(find.text('确认执行')).style!.color,
       AppTokens.of(Theme.of(destructiveContext).brightness).color('danger'),
-      reason: '破坏性链接 = danger 色（不只靠位置）',
+      reason: '破坏性确认使用danger色+描边底座',
+    );
+
+    final cancelRect = tester.getRect(
+      find.byKey(const Key('card-action-confirm_cancel')),
+    );
+    expect(cancelRect.left, lessThan(destructiveRect.left));
+    final buttonContainer = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byKey(const Key('card-action-confirm_accept')),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(
+      (buttonContainer.decoration! as BoxDecoration).border,
+      Border.all(color: AppTokens.light.color('danger')),
     );
 
     await tester.tap(find.byKey(const Key('card-action-confirm_accept')));
@@ -542,15 +559,25 @@ void main() {
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is Container &&
-              widget.child is Icon &&
-              (widget.child! as Icon).size == 14 &&
               widget.decoration is BoxDecoration &&
               (widget.decoration! as BoxDecoration).border != null &&
               (widget.decoration! as BoxDecoration).color ==
                   tokens.color('accent-bg-4'),
         ),
       );
-      expect(badgeFinder, findsOneWidget, reason: '模块身份徽章包含 14dp 图标与身份色描边');
+      expect(badgeFinder, findsOneWidget, reason: '模块身份徽章包含身份色描边');
+      final badgeIcon = tester.widget<LineIcon>(
+        find.descendant(of: badgeFinder, matching: find.byType(LineIcon)),
+      );
+      expect(badgeIcon.name, 'yen');
+      expect(badgeIcon.size, 14);
+      expect(badgeIcon.color, tokens.color('accent-4'));
+      expect(
+        tester.getSize(
+          find.descendant(of: badgeFinder, matching: find.byType(LineIcon)),
+        ),
+        const Size(14, 14),
+      );
       final badgeRect = tester.getRect(badgeFinder);
       expect(badgeRect.width, 24);
       expect(badgeRect.height, 24);

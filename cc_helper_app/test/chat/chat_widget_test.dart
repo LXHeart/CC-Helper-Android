@@ -1,3 +1,4 @@
+import 'package:cc_helper_app/widgets/line_icons.dart';
 // ============================================================================
 // test/chat/chat_widget_test.dart —— 对话页 widget 测试
 // ----------------------------------------------------------------------------
@@ -96,7 +97,7 @@ void main() {
       final decoration = container.decoration! as BoxDecoration;
       expect(
         (decoration.borderRadius! as BorderRadius).topLeft,
-        AppTokens.light.radius('r-md'),
+        AppTokens.light.radius('r-sm'),
       );
       expect(decoration.border, isNull);
       expect(tester.getSize(banner).height, greaterThanOrEqualTo(44));
@@ -639,7 +640,7 @@ void main() {
       }
     });
 
-    testWidgets('回到最新浮钮浅深主题均有 1dp line 内描边', (tester) async {
+    testWidgets('回到最新浮钮浅深主题均为卡底投影且无描边', (tester) async {
       for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
         await tester.pumpWidget(
           MaterialApp(
@@ -669,11 +670,10 @@ void main() {
         expect(tester.getSize(visualFinder), const Size(40, 40));
         final visual = tester.widget<Container>(visualFinder);
         final decoration = visual.decoration! as BoxDecoration;
-        expect(decoration.color, tokens.color('surface'));
-        expect((decoration.border! as Border).top.color, tokens.color('line'));
-        expect((decoration.border! as Border).top.width, 1);
+        expect(decoration.color, tokens.color('card'));
+        expect(decoration.border, isNull, reason: '方向C浮钮靠sh2与卡底分层，不额外描边');
         final shadows = decoration.boxShadow!;
-        final expectedShadow = tokens.shadow('shadow-float').single;
+        final expectedShadow = tokens.shadow('sh2').single;
         expect(shadows, hasLength(1));
         expect(shadows.single.color, expectedShadow.color);
         expect(shadows.single.blurRadius, expectedShadow.blurRadius);
@@ -688,7 +688,10 @@ void main() {
         ),
       );
       expect(find.text('9+'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is LineIcon && w.name == 'arrowDown'),
+        findsOneWidget,
+      );
 
       await tester.pumpWidget(
         _themed(
@@ -696,7 +699,10 @@ void main() {
         ),
       );
       expect(find.text('3'), findsNothing, reason: '不可见时不显示角标');
-      expect(find.byIcon(Icons.arrow_downward), findsNothing);
+      expect(
+        find.byWidgetPredicate((w) => w is LineIcon && w.name == 'arrowDown'),
+        findsNothing,
+      );
     });
 
     test('未读计数：不在底部时新消息累加未读', () {
@@ -1187,7 +1193,7 @@ void main() {
       final decoration = badge.decoration! as BoxDecoration;
       expect(decoration.color, AppTokens.dark.color('danger-bg'));
       final border = decoration.border! as Border;
-      expect(border.top.color, AppTokens.dark.color('line-danger'));
+      expect(border.top.color, AppTokens.dark.color('danger'));
     });
 
     testWidgets('未读角标浅色档：danger 底 + 纯白字保持（V22）', (tester) async {

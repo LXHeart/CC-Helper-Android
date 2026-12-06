@@ -77,6 +77,23 @@ void main() {
     );
     expect(decoration.color, tokens.color('card'), reason: '白卡底取 card 令牌');
     expect(decoration.border, isNull, reason: '方向 C 胶囊无描边（去掉聚焦变色）');
+    final capsuleRect = tester.getRect(find.byKey(const Key('chat-capsule')));
+    final cameraRect = tester.getRect(
+      find.byKey(const Key('chat-camera-button')),
+    );
+    final attachRect = tester.getRect(
+      find.byKey(const Key('chat-attach-button')),
+    );
+    expect(capsuleRect.height, greaterThanOrEqualTo(58));
+    expect(
+      capsuleRect.height,
+      lessThanOrEqualTo(60),
+      reason: '单行胶囊维持原型比例，字体取整允许1-2dp',
+    );
+    expect(cameraRect.left - capsuleRect.left, 14);
+    expect(capsuleRect.right - attachRect.right, 8);
+    expect(cameraRect.height, greaterThanOrEqualTo(44));
+    expect(attachRect.height, greaterThanOrEqualTo(44));
     expect(
       decoration.boxShadow,
       tokens.shadow('sh2'),

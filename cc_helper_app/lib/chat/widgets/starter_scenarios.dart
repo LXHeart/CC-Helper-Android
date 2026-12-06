@@ -30,6 +30,7 @@ class StarterScenarios extends StatelessWidget {
       children: <Widget>[
         Text(
           disabled ? '先处理输入框里的内容，再选一个例句。' : '选一个例句，改成自己的内容再发送。',
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: AppFontScale.bodySmall.size,
             color: tokens.color('sub'),
@@ -42,7 +43,7 @@ class StarterScenarios extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: tokens.color('card'),
-              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              borderRadius: BorderRadius.all(tokens.radius('r-scenario')),
               boxShadow: tokens.shadow('sh1'),
             ),
             child: TextButton(
@@ -53,7 +54,7 @@ class StarterScenarios extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.sp3),
                 minimumSize: const Size(44, 64),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                  borderRadius: BorderRadius.all(tokens.radius('r-scenario')),
                 ),
               ),
               child: Column(
@@ -62,7 +63,8 @@ class StarterScenarios extends StatelessWidget {
                   Text(
                     scenario.title,
                     style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
+                      fontSize: AppFontScale.action.size,
+                      fontWeight: AppFontScale.action.weight,
                       color: tokens.color(disabled ? 'sub' : 'blue-d'),
                     ),
                   ),

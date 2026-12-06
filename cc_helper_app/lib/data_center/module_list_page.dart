@@ -198,7 +198,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             boxShadow: tokens.shadow('sh2'),
           ),
           child: Center(
-            child: LineIcon('plus', size: 26, color: tokens.color('chart-text')),
+            child: LineIcon(
+              'plus',
+              size: 26,
+              color: tokens.color('chart-text'),
+            ),
           ),
         ),
       ),
@@ -276,10 +280,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
         decoration: InputDecoration(
           hintText: '本地查找笔记',
           isDense: true,
-          prefixIcon: Icon(
-            Icons.search,
-            size: 18,
-            color: tokens.color('sub'),
+          prefixIcon: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: LineIcon('search', size: 18, color: tokens.color('sub')),
           ),
           filled: true,
           // dc 镜头 .search：白卡底 r14、无描边（C4：描边只给必要边界）。
@@ -402,10 +406,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
         decoration: InputDecoration(
           hintText: '搜物品名',
           isDense: true,
-          prefixIcon: Icon(
-            Icons.search,
-            size: 18,
-            color: tokens.color('sub'),
+          prefixIcon: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: LineIcon('search', size: 18, color: tokens.color('sub')),
           ),
           filled: true,
           // dc 镜头 .search：白卡底 r14、无描边（C4）。
@@ -561,7 +565,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   }
 
   /// 月份选择器（既有居中选择器；空值 = 全部月份）。
-  Future<void> _pickLedgerMonth(BuildContext context, List<String> months) async {
+  Future<void> _pickLedgerMonth(
+    BuildContext context,
+    List<String> months,
+  ) async {
     final selected = await showSettingsChoice<String>(
       context,
       title: '选择月份',
@@ -750,8 +757,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
               tokens,
               rows,
               '还没有待办',
-              onRowCheck: (DataCenterRow row) =>
-                  row.checkDone == false ? () => _completeTodoInline(row.id) : null,
+              onRowCheck: (DataCenterRow row) => row.checkDone == false
+                  ? () => _completeTodoInline(row.id)
+                  : null,
             );
           },
           loading: () => const DataCenterSkeleton(),
@@ -1223,8 +1231,11 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
                           ),
                           color: tokens.color('line'),
                         ),
-                      _categoryRow(tokens, categories[i],
-                          countsByCategory[categories[i].id] ?? 0),
+                      _categoryRow(
+                        tokens,
+                        categories[i],
+                        countsByCategory[categories[i].id] ?? 0,
+                      ),
                     ],
                   ],
                 ),
@@ -1273,15 +1284,9 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
 
   /// 单个分类行（dc-category：tag 线性图标 + 名称 + 「N 件」小字 +
   /// 改名 / 删除链接；默认分类不给链接、就地标「· 默认分类不可删除」）。
-  Widget _categoryRow(
-    AppTokenSet tokens,
-    ExpiryCategory category,
-    int count,
-  ) {
+  Widget _categoryRow(AppTokenSet tokens, ExpiryCategory category, int count) {
     final isDefault = _isDefaultCategory(category.id);
-    final small = isDefault
-        ? '$count 件 · 默认分类不可删除'
-        : '$count 件';
+    final small = isDefault ? '$count 件 · 默认分类不可删除' : '$count 件';
     return ConstrainedBox(
       key: Key('dc-category-row-${category.id}'),
       constraints: const BoxConstraints(minHeight: 58),

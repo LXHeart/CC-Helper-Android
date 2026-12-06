@@ -177,13 +177,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     if (_suppressListener) return;
     _draftRevision++;
     _origin = resolveDraftOrigin(text: _controller.text, current: _origin);
-    final wasOverLimit = _state.overLimit;
     setState(() {
       _state = _evaluate(_controller.text);
     });
-    if (_state.overLimit && !wasOverLimit) {
-      _showFeedback('单条消息最多 $kMaxInputChars 字，请缩短后再发送。');
-    }
     widget.onDraftChanged(_controller.text, _origin);
   }
 
@@ -580,7 +576,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                   keyboardType: TextInputType.multiline,
                                   textInputAction: TextInputAction.newline,
                                   style: TextStyle(
-                                    fontSize: AppFontScale.body.size,
+                                    fontSize: AppFontScale.bodySmall.size,
                                     color: tokens.color('text'),
                                   ),
                                   decoration: InputDecoration(
@@ -591,7 +587,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                     focusedBorder: InputBorder.none,
                                     hintText: '发消息或按住说话',
                                     hintStyle: TextStyle(
-                                      fontSize: AppFontScale.body.size,
+                                      fontSize: AppFontScale.bodySmall.size,
                                       color: tokens.color('faint'),
                                     ),
                                     isDense: true,
@@ -754,8 +750,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                             Text(
                               detail,
                               key: const Key('chat-attachment-detail'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: AppFontScale.micro.size,
                                 height: AppFontScale.micro.lineHeight,
@@ -844,10 +838,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: <Widget>[
-          Icon(
-            _cancelArmed ? Icons.close : Icons.graphic_eq,
+          LineIcon(
+            _cancelArmed ? 'close' : 'voice',
             size: 20,
-            color: tokens.color(_cancelArmed ? 'danger' : 'primary-deep'),
+            color: tokens.color(_cancelArmed ? 'danger' : 'blue-d'),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -858,7 +852,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               softWrap: false,
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color(_cancelArmed ? 'danger' : 'text-sub'),
+                color: tokens.color(_cancelArmed ? 'danger' : 'sub'),
               ),
             ),
           ),

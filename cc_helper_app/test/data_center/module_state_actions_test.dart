@@ -477,7 +477,9 @@ void main() {
   });
 
   group('习惯月历样式语义（dc-habit 蓝系）', () {
-    testWidgets('格 36px r12：打卡日 = blue-bg、今天 = blue 实底、普通日无底色', (tester) async {
+    testWidgets('格 36px r-xs：打卡日 = blue-bg、今天 = blue 实底、普通日无底色', (
+      tester,
+    ) async {
       for (final brightness in <Brightness>[
         Brightness.light,
         Brightness.dark,
@@ -514,8 +516,8 @@ void main() {
         expect(checkedDecoration.border, isNull);
         expect(
           checkedDecoration.borderRadius,
-          BorderRadius.circular(12),
-          reason: 'dc-habit 月历格 r12',
+          BorderRadius.all(tokens.radius('r-xs')),
+          reason: '日历格使用真源 r-xs',
         );
         final today = tester.widget<Container>(
           find.byKey(const Key('habit-calendar-day-2026-11-03')),

@@ -204,7 +204,7 @@ void main() {
       expect(row.undoExpiresAt, isNull);
     });
 
-    test('超窗 → 命令层拒绝（undo_window_expired）；数据不被改动', () async {
+    test('超窗拒绝保留真实反馈行，计数与落盘不变，普通重算清除', () async {
       final store = FakeRawStore();
       store.seed(StorageKeys2.main, jsonEncode(_mainEnvelope()));
       store.seed(
@@ -226,10 +226,19 @@ void main() {
       );
       expect(report.ok, isFalse);
       expect(report.reason, 'undo_window_expired', reason: '命令层原因码逐字透传');
-      // 超窗行已不进投影（窗口行只收窗内）→ 无行可标记，数据原样。
       final p = WidgetProjection.tryDecode(report.projectionJson)!;
-      expect(p.todo.rows, isEmpty);
+      expect(p.todo.status, WidgetDomainStatus.ok);
+      expect(p.todo.rows.single.id, 't1');
+      expect(p.todo.rows.single.writeError, 'undo_window_expired');
+      expect(
+        p.todo.rows.single.undoExpiresAt,
+        lessThan(DateTime.now().millisecondsSinceEpoch),
+      );
       expect(p.todo.openTotal, 0);
+      expect((await services.todo.find('t1'))!.completedAt, isNotNull);
+      final refreshed = await reader.readObject(now: DateTime.now());
+      expect(refreshed.todo.rows, isEmpty);
+      expect(refreshed.todo.status, WidgetDomainStatus.empty);
     });
   });
 

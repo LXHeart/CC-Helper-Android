@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ai/llm_client.dart';
 import '../../ai/prompts.dart';
 import '../../tokens/app_tokens.dart';
+import '../../widgets/line_icons.dart';
 
 /// 降级横幅。
 class DegradationBanner extends StatelessWidget {
@@ -54,12 +55,12 @@ class DegradationBanner extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         decoration: BoxDecoration(
           color: tokens.color('block'),
-          borderRadius: BorderRadius.all(tokens.radius('r-md')),
+          borderRadius: BorderRadius.all(tokens.radius('r-sm')),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: <Widget>[
-            Icon(Icons.info_outline, size: 16, color: tokens.color('faint')),
+            LineIcon('info', size: 16, color: tokens.color('text-2')),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -67,7 +68,7 @@ class DegradationBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('faint'),
+                  color: tokens.color('text-2'),
                 ),
               ),
             ),

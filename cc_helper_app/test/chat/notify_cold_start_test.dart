@@ -172,7 +172,7 @@ void main() {
 
     // ⚠️ **高亮确实被视图消费**：找那个带「主色描边」的落点高亮容器。
     //   （修复前：响应在**首帧 build 之前**处理 → 聚焦事件丢失 → **不高亮**。）
-    final highlightColor = AppTokens.light.color('primary-deep');
+    final highlightColor = AppTokens.light.color('blue-d');
     final highlighted = tester
         .widgetList<Container>(find.byType(Container))
         .where((Container box) {

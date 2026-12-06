@@ -248,6 +248,38 @@ void main() {
   }
 
   group('附件条 · 渲染', () {
+    testWidgets('320dp与2倍字号：出网说明自然换行完整显示，移除仍可操作', (tester) async {
+      tester.view.physicalSize = const Size(320, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      channel.photos.add(AttachmentPickResult.attached(_image()));
+      await tester.pumpWidget(
+        _host(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: page.composer(),
+          ),
+          channel,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _takePhoto(tester);
+      final detail = tester.widget<Text>(
+        find.byKey(const Key('chat-attachment-detail')),
+      );
+      expect(detail.maxLines, isNull);
+      expect(detail.overflow, isNot(TextOverflow.ellipsis));
+      expect(detail.data, contains('随问题发送给你配置的 AI 服务'));
+      expect(
+        tester.getSize(find.byKey(const Key('chat-attachment-detail'))).height,
+        greaterThan(36),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(_remove));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_bar), findsNothing);
+    });
+
     testWidgets('拍照得到图片 → 胶囊上方显示附件条：文件名 + 大小 + 移除钮', (tester) async {
       final image = _image();
       channel.photos.add(AttachmentPickResult.attached(image));

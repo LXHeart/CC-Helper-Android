@@ -16,14 +16,22 @@
 //   ⑦ 输入超限的就地提示行（CHAT-AC-04：紧贴胶囊上方，降回上限内即消失）。
 // ============================================================================
 
+import 'dart:async';
+
+import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/chat/composer_rules.dart';
+import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
+import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -31,16 +39,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/mocks.dart';
+import 'voice_fakes.dart';
 
 /// 空态引导里的页面入口提示行（chat_page.dart 私有常量的对外可观察文案）。
 const String _navHint = '直接对我说「打开设置」或「打开数据中心」，我来帮你打开。';
 
 /// 包一层主题 + ProviderScope（**根层覆盖**：批 2 D-B3-03 实证）。
-Widget _host({required ThemeMode themeMode}) {
+Widget _host({
+  required ThemeMode themeMode,
+  ScriptedLlmClient? llm,
+  List<Override> overrides = const <Override>[],
+}) {
   return ProviderScope(
     overrides: <Override>[
-      llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+      llmClientProvider.overrideWithValue(llm ?? ScriptedLlmClient()),
       keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+      chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
+      ...overrides,
     ],
     child: MaterialApp(
       theme: buildTheme(AppTokens.light),
@@ -89,7 +104,206 @@ void _useDprOne(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// 检查实际送入 RenderParagraph 的合并样式，而不只检查 Text 自己的局部 style。
+void _expectOverlayTextStyle(WidgetTester tester) {
+  final paragraphs = find.descendant(
+    of: find.byType(VoiceRecordingOverlay),
+    matching: find.byType(RichText),
+  );
+  expect(paragraphs, findsNWidgets(3));
+  for (final element in paragraphs.evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    expect(
+      paragraph.text.style!.decoration,
+      anyOf(isNull, TextDecoration.none),
+      reason: '${paragraph.text.toPlainText()} 不得继承 Scaffold 外的诊断下划线',
+    );
+    expect(
+      DefaultTextStyle.of(element).style,
+      Theme.of(element).textTheme.bodyMedium,
+      reason: '浮层中的文字从应用主题继承基线样式',
+    );
+  }
+}
+
 void main() {
+  testWidgets('录音面纱覆盖状态栏与IME区域，输入命中位置保持不变', (tester) async {
+    _useDprOne(tester);
+    tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 24);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpWidget(_host(themeMode: ThemeMode.light));
+    await tester.pumpAndSettle();
+    final before = tester.getRect(_capsule());
+    tester.widget<ChatComposer>(find.byType(ChatComposer)).onRecordingChanged!(
+      VoiceRecordingDisplay.recording,
+    );
+    await tester.pump();
+    final screen = tester.getRect(find.byKey(const Key('chat-page-layers')));
+    expect(
+      tester.getRect(find.byKey(const Key('voice-recording-veil'))),
+      screen,
+    );
+    expect(screen.top, 0);
+    expect(screen.bottom, 1280);
+    expect(tester.getRect(_capsule()), before, reason: '显示浮层不改变输入栏与当前指针几何');
+    expect(
+      tester.getTopLeft(find.byKey(const Key('voice-recording-avatar'))).dy,
+      104,
+    );
+    expect(
+      tester
+          .widget<IgnorePointer>(
+            find.byKey(const Key('voice-recording-overlay')),
+          )
+          .ignoring,
+      isTrue,
+    );
+    _expectOverlayTextStyle(tester);
+    tester.widget<ChatComposer>(find.byType(ChatComposer)).onRecordingChanged!(
+      VoiceRecordingDisplay.hidden,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(VoiceRecordingOverlay), findsNothing);
+    expect(tester.getRect(_capsule()), before);
+  });
+
+  testWidgets('深色录音与取消态文字使用主题基线，无诊断下划线', (tester) async {
+    await tester.pumpWidget(_host(themeMode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    for (final display in [
+      VoiceRecordingDisplay.recording,
+      VoiceRecordingDisplay.cancelArmed,
+    ]) {
+      tester
+          .widget<ChatComposer>(find.byType(ChatComposer))
+          .onRecordingChanged!(display);
+      await tester.pump();
+      _expectOverlayTextStyle(tester);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final cancel in [false, true]) {
+    testWidgets('已聚焦输入框长按录音，IME退场后${cancel ? '上滑取消不入流' : '原指针释放只发送一次'}', (
+      tester,
+    ) async {
+      _useDprOne(tester);
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 24);
+      final recorder = FakeVoiceRecorder();
+      final asr = FakeAsrClient(text: '这是一条语音消息')..gate = Completer<void>();
+      final polisher = FakeVoicePolisher(text: '这是一条语音消息');
+      final llm = ScriptedLlmClient(
+        responses: const [
+          [TextDelta('收到这条语音消息。'), Done()],
+        ],
+      );
+      addTearDown(asr.completeGate);
+      await tester.pumpWidget(
+        _host(
+          themeMode: ThemeMode.light,
+          llm: llm,
+          overrides: [
+            voiceRecorderProvider.overrideWithValue(recorder),
+            asrClientProvider.overrideWithValue(asr),
+            voicePolisherProvider.overrideWithValue(polisher),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final input = find.byKey(const Key('chat-input'));
+      await tester.tap(input);
+      await tester.pump();
+      expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      final inputWithKeyboard = tester.getRect(input);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatPage)),
+      );
+      expect(container.read(chatControllerProvider).entries, isEmpty);
+
+      final gesture = await tester.startGesture(inputWithKeyboard.center);
+      await tester.pump(kVoiceHoldDelay);
+      await tester.pump();
+      expect(recorder.startCalls, 1);
+      expect(find.byType(VoiceRecordingOverlay), findsOneWidget);
+      expect(tester.widget<TextField>(input).focusNode!.hasFocus, isFalse);
+
+      // 模拟系统键盘退场；输入框移走后，原来按住的指针仍应被全局路由追踪。
+      tester.view.viewInsets = const FakeViewPadding();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        tester.getRect(input).top,
+        greaterThan(inputWithKeyboard.top + 200),
+        reason: '必须实际发生输入区位移，才能覆盖浮层与 IME 的手势回归',
+      );
+      expect(find.byType(VoiceRecordingOverlay), findsOneWidget);
+      expect(
+        tester
+            .widget<VoiceRecordingOverlay>(find.byType(VoiceRecordingOverlay))
+            .cancelArmed,
+        isFalse,
+        reason: '输入区因 IME 移动不能自行触发取消',
+      );
+      expect(recorder.stopCalls, 0);
+      expect(recorder.cancelCalls, 0);
+      _expectOverlayTextStyle(tester);
+
+      if (cancel) {
+        await gesture.moveBy(const Offset(0, -70));
+        await tester.pump();
+        expect(
+          tester
+              .widget<VoiceRecordingOverlay>(find.byType(VoiceRecordingOverlay))
+              .cancelArmed,
+          isTrue,
+        );
+      }
+      await gesture.up();
+      await tester.pump();
+      expect(find.byType(VoiceRecordingOverlay), findsNothing);
+      if (cancel) {
+        await tester.pumpAndSettle();
+        expect(recorder.cancelCalls, 1);
+        expect(recorder.stopCalls, 0);
+        expect(asr.callCount, 0);
+        expect(polisher.callCount, 0);
+        expect(llm.callCount, 0);
+        expect(container.read(chatControllerProvider).entries, isEmpty);
+      } else {
+        final submitted = container.read(chatControllerProvider).entries;
+        expect(submitted, hasLength(1));
+        expect(submitted.single.role, ChatRole.user);
+        expect(submitted.single.voiceStatus, VoiceMessageStatus.processing);
+        expect(recorder.stopCalls, 1);
+        expect(recorder.cancelCalls, 0);
+        expect(asr.callCount, 1);
+        final voiceId = submitted.single.id;
+
+        asr.completeGate();
+        await tester.pumpAndSettle();
+        final userEntries = container
+            .read(chatControllerProvider)
+            .entries
+            .where((entry) => entry.role == ChatRole.user);
+        expect(userEntries, hasLength(1));
+        expect(userEntries.single.id, voiceId);
+        expect(userEntries.single.text, '这是一条语音消息');
+        expect(userEntries.single.voiceStatus, VoiceMessageStatus.ready);
+        expect(recorder.startCalls, 1);
+        expect(recorder.stopCalls, 1);
+        expect(asr.callCount, 1);
+        expect(polisher.callCount, 1);
+        expect(llm.callCount, 1);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   group('对话页外壳 · 无顶栏', () {
     testWidgets('没有 AppBar、品牌字与顶栏三入口；Scaffold.appBar 为 null', (tester) async {
       await tester.pumpWidget(_app());
@@ -353,6 +567,7 @@ void main() {
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();
       expect(_overLimitHint(), findsNothing, reason: '平时不占位');
+      expect(find.text('没有更早的消息了'), findsNothing, reason: '空态不显示历史结束提示');
 
       await tester.enterText(find.byKey(const Key('chat-input')), 'a' * 2001);
       await tester.pumpAndSettle();
@@ -363,6 +578,7 @@ void main() {
       );
       // ⚠️ 提示只能在胶囊**上方**：输入区自己处理底部安全区，提示放到胶囊
       //    下方会把它挤进安全区（CHAT-AC-21）。
+      expect(find.byType(SnackBar), findsNothing, reason: '已有就地反馈与计数，不重复短暂提示');
       final hintRect = tester.getRect(_overLimitHint());
       final capsuleRect = tester.getRect(_capsule());
       expect(hintRect.height, greaterThan(0));

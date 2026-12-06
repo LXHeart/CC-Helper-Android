@@ -572,11 +572,11 @@ void main() {
         findsOneWidget,
         reason: '空态引导带页面入口提示行（M7：入口藏进对话后仍可发现）',
       );
-      expect(
-        find.text('没有更早的消息了'),
-        findsOneWidget,
-        reason: '**分页游标归零**（没有更早的历史）',
-      );
+      expect(find.text('没有更早的消息了'), findsNothing, reason: '清空后的引导不显示历史结束提示');
+      final state = ProviderScope.containerOf(
+        tester.element(find.byType(ChatPage)),
+      ).read(chatControllerProvider);
+      expect(state.hasMoreHistory, isFalse, reason: '分页游标真实归零');
     });
   });
 

@@ -82,15 +82,20 @@ const String _emptyGuideSubtitle = '记账、待办、物品保质期、体重�
 /// 居中时间分割行的标签（方向 C 原型 `.ts`；AD-046 §四④ 覆盖 design-spec
 /// §2.2 的「每条泡下时间戳」）。
 ///
-/// 语义定版：当日 = 「今天 HH:mm」；非当日 = 「M月d日 HH:mm」。
-String chatDayDividerLabel(DateTime now, DateTime time) {
-  final sameDay =
-      time.year == now.year && time.month == now.month && time.day == now.day;
+/// 每组用户消息与回复共享一行；昨天用相对日期，同日后续组省去“今天”。
+String chatDayDividerLabel(
+  DateTime now,
+  DateTime time, {
+  bool includeToday = true,
+}) {
   final hour = time.hour.toString().padLeft(2, '0');
   final minute = time.minute.toString().padLeft(2, '0');
-  return sameDay
-      ? '今天 $hour:$minute'
-      : '${time.month}月${time.day}日 $hour:$minute';
+  final clock = '$hour:$minute';
+  if (_sameDay(time, now)) return includeToday ? '今天 $clock' : clock;
+  final yesterday = DateTime(now.year, now.month, now.day - 1);
+  if (_sameDay(time, yesterday)) return '昨天 $clock';
+  final year = time.year == now.year ? '' : '${time.year}年';
+  return '$year${time.month}月${time.day}日 $clock';
 }
 
 /// 两个时刻是否同一自然日。
@@ -391,22 +396,23 @@ class _ChatPageState extends ConsumerState<ChatPage>
     //   顶栏一起移除；全应用此前只有 AppBar 在写状态栏样式）。
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _statusBarStyle(context),
-      child: Scaffold(
-        // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
-        backgroundColor: tokens.color('bg-chat'),
-        body: SafeArea(
-          // 只吃**顶部**状态栏：消息流从状态栏下沿开始。
-          // ⚠️ **bottom 必须保持 false**：输入区自己按
-          //   `MediaQuery.paddingOf(context).bottom` 处理底部安全区
-          //   （chat_composer.dart），这里再吃一次会把输入区顶高。
-          top: true,
-          bottom: false,
-          left: false,
-          right: false,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              Column(
+      child: Stack(
+        key: const Key('chat-page-layers'),
+        fit: StackFit.expand,
+        children: <Widget>[
+          Scaffold(
+            // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
+            backgroundColor: tokens.color('bg-chat'),
+            body: SafeArea(
+              // 只吃**顶部**状态栏：消息流从状态栏下沿开始。
+              // ⚠️ **bottom 必须保持 false**：输入区自己按
+              //   `MediaQuery.paddingOf(context).bottom` 处理底部安全区
+              //   （chat_composer.dart），这里再吃一次会把输入区顶高。
+              top: true,
+              bottom: false,
+              left: false,
+              right: false,
+              child: Column(
                 children: <Widget>[
                   DegradationBanner(
                     availability: availability,
@@ -465,17 +471,21 @@ class _ChatPageState extends ConsumerState<ChatPage>
                   ),
                 ],
               ),
-              if (_recordingDisplay != VoiceRecordingDisplay.hidden)
-                // 方向 C：浮层整屏（遮罩 + 顶部头像胶囊 + 底部穹顶），指针穿透。
-                Positioned.fill(
-                  child: VoiceRecordingOverlay(
-                    cancelArmed:
-                        _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
-                  ),
-                ),
-            ],
+            ),
           ),
-        ),
+          if (_recordingDisplay != VoiceRecordingDisplay.hidden)
+            // 方向 C：浮层整屏（遮罩 + 顶部头像胶囊 + 底部穹顶），指针穿透。
+            Positioned.fill(
+              // 浮层位于 Scaffold 外，显式提供主题文字基线，避免继承诊断下划线。
+              child: DefaultTextStyle(
+                style: Theme.of(context).textTheme.bodyMedium!,
+                child: VoiceRecordingOverlay(
+                  cancelArmed:
+                      _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -594,7 +604,11 @@ class _ChatPageState extends ConsumerState<ChatPage>
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       itemCount: items.length + 1 + extra + guideCount,
       itemBuilder: (context, index) {
-        if (index == 0) return _buildHistoryHeader(state, tokens);
+        if (index == 0) {
+          return showGuide
+              ? const SizedBox.shrink()
+              : _buildHistoryHeader(state, tokens);
+        }
         if (guideCount == 1 && index == items.length + 1) {
           return _buildEmptyGuide(availability, tokens);
         }
@@ -637,19 +651,27 @@ class _ChatPageState extends ConsumerState<ChatPage>
     );
   }
 
-  /// 消息流槽位：按天边界在条目前插入分割行（首条仅在没有更早历史时起天——
-  /// 还有更早分页时它不是会话起点，不标天）。分割行不改变条目与落点/高亮的
-  /// 1:1 对应（[_focusEntry] 用条目 id 与 GlobalKey，不经槽位序号）。
+  /// 用户消息开始一组；助手文本与结果卡随组。分页首项也标时间，
+  /// 助手回复跨自然日时额外分隔，条目 id 与落点定位仍保持一一对应。
   List<_FlowItem> _flowItems(ChatState state) {
     final now = coreNow();
     final items = <_FlowItem>[];
     for (var i = 0; i < state.entries.length; i++) {
-      final created = state.entries[i].createdAt;
-      final startsDay = i == 0
-          ? !state.hasMoreHistory
-          : !_sameDay(state.entries[i - 1].createdAt, created);
-      if (startsDay) {
-        items.add(_FlowItem.divider(chatDayDividerLabel(now, created)));
+      final entry = state.entries[i];
+      final created = entry.createdAt;
+      final first = i == 0;
+      final crossedDay =
+          !first && !_sameDay(state.entries[i - 1].createdAt, created);
+      if (first || entry.role == ChatRole.user || crossedDay) {
+        items.add(
+          _FlowItem.divider(
+            chatDayDividerLabel(
+              now,
+              created,
+              includeToday: first || crossedDay,
+            ),
+          ),
+        );
       }
       items.add(_FlowItem.entry(i));
     }

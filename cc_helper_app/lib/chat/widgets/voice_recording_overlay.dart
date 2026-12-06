@@ -91,7 +91,7 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
               Positioned(
                 left: 0,
                 right: 0,
-                top: 64,
+                top: 104,
                 child: Column(
                   children: <Widget>[
                     Container(

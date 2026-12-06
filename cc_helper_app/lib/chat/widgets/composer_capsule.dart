@@ -18,6 +18,8 @@ class ComposerCapsule extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Container(
       key: const Key('chat-capsule'),
+      constraints: const BoxConstraints(minHeight: 58),
+      padding: const EdgeInsets.fromLTRB(14, 7, 8, 7),
       decoration: BoxDecoration(
         color: tokens.color('card'),
         borderRadius: BorderRadius.all(tokens.radius('r-composer')),

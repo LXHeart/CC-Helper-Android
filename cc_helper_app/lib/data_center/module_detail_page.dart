@@ -582,8 +582,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     bool? todoDone,
     _AlarmPrefill? alarmPrefill,
   ]) {
-    final pillKind = detail.pillKind ??
-        (detail.danger ? DataCenterPillKind.danger : DataCenterPillKind.neutral);
+    final pillKind =
+        detail.pillKind ??
+        (detail.danger
+            ? DataCenterPillKind.danger
+            : DataCenterPillKind.neutral);
     return Column(
       children: <Widget>[
         Expanded(
@@ -743,9 +746,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   fontWeight: FontWeight.w600,
-                  color: _busy
-                      ? tokens.color('sub')
-                      : tokens.color('blue-d'),
+                  color: _busy ? tokens.color('sub') : tokens.color('blue-d'),
                 ),
               ),
             ],
@@ -776,9 +777,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     final ghosts = actions
         .where((_DetailAction a) => !a.primary && !a.danger)
         .toList();
-    final primaries = actions
-        .where((_DetailAction a) => a.primary)
-        .toList();
+    final primaries = actions.where((_DetailAction a) => a.primary).toList();
     final dangers = actions.where((_DetailAction a) => a.danger).toList();
     final hasRow = ghosts.isNotEmpty || primaries.isNotEmpty;
     return Container(
@@ -794,8 +793,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               children: <Widget>[
                 for (final _DetailAction action in ghosts)
                   FilledButton(
-                    onPressed:
-                        (_busy || !action.enabled) ? null : action.onTap,
+                    onPressed: (_busy || !action.enabled) ? null : action.onTap,
                     style: FilledButton.styleFrom(
                       // .btn.ghost：block 底、无描边、纯文字（C4）。
                       backgroundColor: tokens.color('block'),
@@ -816,8 +814,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   ),
                 for (final _DetailAction action in primaries)
                   FilledButton(
-                    onPressed:
-                        (_busy || !action.enabled) ? null : action.onTap,
+                    onPressed: (_busy || !action.enabled) ? null : action.onTap,
                     style: FilledButton.styleFrom(
                       backgroundColor: tokens.color('blue'),
                       foregroundColor: tokens.color('chart-text'),
@@ -1329,7 +1326,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       fields: <DataCenterField>[
         DataCenterField(label: '分类', value: record.categoryName),
         DataCenterField(label: '状态', value: expiryStatusLabel(status)),
-        DataCenterField(label: '剩余天数', value: remainingDaysLabel(days)),
+        DataCenterField(
+          label: '剩余天数',
+          value: remainingDaysLabel(days),
+          numeric: true,
+        ),
         DataCenterField(label: '到期日', value: expiryDate ?? '未填到期日'),
         DataCenterField(label: '生产日期', value: record.productionDate ?? '未填'),
         DataCenterField(
@@ -1574,7 +1575,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       title: record.name,
       statusLabel: checkedToday ? '今天已打卡' : '今天未打卡',
       // dc-habit 镜头：胶囊用 ok 系；副行 = 连续天数。
-      pillKind: checkedToday ? DataCenterPillKind.ok : DataCenterPillKind.neutral,
+      pillKind: checkedToday
+          ? DataCenterPillKind.ok
+          : DataCenterPillKind.neutral,
       headlineNote: '连续 $streak 天',
       guideDraft: DataCenterModule.habits.guideDraft(record.name),
       // ⚠️ dc-habit 镜头字段集：今日状态 / 连续天数 / 创建日期（无「名称」行

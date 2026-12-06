@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core_logic/habit/habit.dart' as habit_fn;
 import '../tokens/app_tokens.dart';
+import '../widgets/line_icons.dart';
 
 /// 习惯只读历史月历。
 class HabitHistoryCalendar extends ConsumerStatefulWidget {
@@ -147,12 +148,10 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                         : () => setState(() {
                             _month = prev;
                           }),
-                    icon: Icon(
-                      Icons.chevron_left,
+                    icon: LineIcon(
+                      'back',
                       size: 20,
-                      color: tokens.color(
-                        prev == null ? 'faint' : 'sub',
-                      ),
+                      color: tokens.color(prev == null ? 'faint' : 'sub'),
                     ),
                     tooltip: '上个月',
                     constraints: const BoxConstraints(
@@ -180,12 +179,10 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                         : () => setState(() {
                             _month = next;
                           }),
-                    icon: Icon(
-                      Icons.chevron_right,
+                    icon: LineIcon(
+                      'chev',
                       size: 20,
-                      color: tokens.color(
-                        next == null ? 'faint' : 'sub',
-                      ),
+                      color: tokens.color(next == null ? 'faint' : 'sub'),
                     ),
                     tooltip: '下个月',
                     constraints: const BoxConstraints(
@@ -238,7 +235,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
   }
 
   /// 月格子（**只读展示**；dc-habit 镜头蓝系：已打卡 = blue-bg 蓝字、
-  /// 今天 = blue 实底白字、创建前 / 未来 = 中性灰字；格 36px、圆角 12）。
+  /// 今天 = blue 实底白字、创建前 / 未来 = 中性灰字；格 36px、圆角沿真源 r-xs）。
   Widget _buildGrid(
     AppTokenSet tokens,
     String month,
@@ -272,12 +269,12 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               // ok/ok-bg 令牌仍在真源，但本卡按镜头改用蓝系（提案 §5-4）。
-              color: checked
-                  ? tokens.color('blue-bg')
-                  : isToday
+              color: isToday
                   ? tokens.color('blue')
+                  : checked
+                  ? tokens.color('blue-bg')
                   : null,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.all(tokens.radius('r-xs')),
             ),
             child: Text(
               beforeCreation ? '·' : day.toString(),
@@ -291,9 +288,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                     : beforeCreation || inFuture
                     ? tokens.color('faint')
                     : tokens.color('text-2'),
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
           ),

@@ -57,8 +57,14 @@
     <string name="widget_habit_checkin">打卡</string>
     <string name="widget_habit_checkin_done">已打卡</string>
     <string name="widget_action_undo">撤销</string>
-    <string name="widget_write_failed">没打上，重试</string>
+    <string name="widget_write_failed">操作失败，请重试</string>
+    <string name="widget_undo_expired_error">撤销时间已过</string>
+    <string name="widget_todo_just_completed">刚刚完成</string>
+    <string name="widget_todo_completed">已完成</string>
+    <string name="widget_todo_complete_action">标记完成</string>
+    <string name="widget_todo_undo_action">撤销完成</string>
+    <string name="widget_todo_view_completed_action">查看已完成待办</string>
     <string name="widget_undo_window_note">撤销只在完成后 15 秒内可用</string>
     <string name="widget_undo_expired_note">超过 15 秒：撤销置灰、不可点</string>
-    <string name="widget_write_failed_note">写失败如实显示，不假装已打卡</string>
+    <string name="widget_write_failed_note">操作未完成，请重试</string>
 </resources>

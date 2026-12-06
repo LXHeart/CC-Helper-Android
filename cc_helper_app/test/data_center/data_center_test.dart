@@ -168,11 +168,7 @@ void main() {
       //   库里其实有 25 条。
       expect(find.text('上拉加载更多'), findsOneWidget);
       expect(find.text('已经到底'), findsNothing);
-      expect(
-        find.text('第1笔'),
-        findsNothing,
-        reason: '最旧那条还没进模型（首屏只出 20 条）',
-      );
+      expect(find.text('第1笔'), findsNothing, reason: '最旧那条还没进模型（首屏只出 20 条）');
 
       // 上滚 → 加载更多。
       await tester.drag(
@@ -317,6 +313,44 @@ void main() {
   });
 
   group('C 方向呈现与响应式布局', () {
+    for (final brightness in Brightness.values) {
+      for (final module in <DataCenterModule>[
+        DataCenterModule.expiry,
+        DataCenterModule.notes,
+      ]) {
+        testWidgets('${module.name} 搜索图标在 ${brightness.name} 下实际绘制为 18dp', (
+          tester,
+        ) async {
+          final session = await newSession();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [storageSessionProvider.overrideWithValue(session)],
+              child: MaterialApp(
+                theme: buildTheme(AppTokens.light),
+                darkTheme: buildTheme(AppTokens.dark),
+                themeMode: brightness == Brightness.dark
+                    ? ThemeMode.dark
+                    : ThemeMode.light,
+                home: ModuleListPage(module: module),
+              ),
+            ),
+          );
+          await _settle(tester);
+          final searchPaint = find.descendant(
+            of: find.byType(TextField),
+            matching: find.byWidgetPredicate((widget) {
+              if (widget is! CustomPaint) return false;
+              final painter = widget.painter;
+              return painter is LineIconPainter && painter.name == 'search';
+            }),
+          );
+          expect(searchPaint, findsOneWidget);
+          expect(tester.getSize(searchPaint), const Size(18, 18));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     testWidgets('首页与列表页在两主题及 320dp / 2.0 字号下遵循令牌且无溢出', (tester) async {
       const tokens = AppTokens.light;
       const appBar = DataCenterAppBar(title: '数据中心');
@@ -356,11 +390,7 @@ void main() {
         reason: 'dc 镜头 chip 视觉 34px（热区仍 ≥44）',
       );
       expect(chipDecoration.color, baseTokens.color('card'));
-      expect(
-        chipDecoration.border,
-        isNull,
-        reason: 'dc 镜头 chip 未选中白底无描边',
-      );
+      expect(chipDecoration.border, isNull, reason: 'dc 镜头 chip 未选中白底无描边');
 
       for (final brightness in <Brightness>[
         Brightness.light,
@@ -479,11 +509,17 @@ void main() {
           themeTokens.color('accent-1'),
         );
         expect((entryDecoration.border! as Border).top.width, 1);
-        final entryGlyph = tester.widget<Icon>(
-          find.descendant(of: entryIconFinder, matching: find.byType(Icon)),
+        final entryGlyph = tester.widget<LineIcon>(
+          find.descendant(of: entryIconFinder, matching: find.byType(LineIcon)),
         );
-        expect(entryGlyph.size, 22);
         expect(entryGlyph.color, themeTokens.color('accent-1'));
+        for (final module in DataCenterModule.values) {
+          final glyphPaint = find.descendant(
+            of: find.byKey(Key('dc-entry-icon-${module.name}')),
+            matching: find.byType(CustomPaint),
+          );
+          expect(tester.getSize(glyphPaint), const Size(22, 22));
+        }
         final pageTitle = tester.widget<Text>(
           find.descendant(
             of: find.byType(DataCenterAppBar),
@@ -787,9 +823,28 @@ void main() {
           findsOneWidget,
           reason: '空态图标 = 裸线性 LineIcon（无底盒）',
         );
+        expect(
+          tester.getSize(
+            find.descendant(
+              of: emptyIconFinder,
+              matching: find.byType(CustomPaint),
+            ),
+          ),
+          const Size(40, 40),
+        );
         final errorIconFinder = find.byKey(const Key('dc-error-icon'));
         final errorIconContainer = tester.widget<Container>(errorIconFinder);
         expect(tester.getSize(errorIconFinder), const Size(56, 56));
+        expect(
+          tester.getSize(
+            find.descendant(
+              of: errorIconFinder,
+              matching: find.byType(CustomPaint),
+            ),
+          ),
+          const Size(28, 28),
+          reason: '56dp 图标壳不得把 28dp 画布拉伸到壳尺寸',
+        );
         expect(
           (errorIconContainer.decoration! as BoxDecoration).color,
           themeTokens.color('danger-bg'),
@@ -823,7 +878,9 @@ void main() {
       }
     });
 
-    testWidgets('标准手机宽度下 DataCenterRowTile 右侧值贴右对齐且无 chevron（dc 行去箭头）', (tester) async {
+    testWidgets('标准手机宽度下 DataCenterRowTile 右侧值贴右对齐且无 chevron（dc 行去箭头）', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(392, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -854,7 +911,9 @@ void main() {
         reason: '行尾状态值应贴近右内边距而非被 Flexible 推到中线',
       );
       expect(
-        find.byIcon(Icons.chevron_right),
+        find.byWidgetPredicate(
+          (widget) => widget is LineIcon && widget.name == 'chev',
+        ),
         findsNothing,
         reason: 'dc 镜头列表行尾无 chevron',
       );
@@ -976,8 +1035,11 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(find.text('删除'), 200,
-          scrollable: detailScrollable);
+      await tester.scrollUntilVisible(
+        find.text('删除'),
+        200,
+        scrollable: detailScrollable,
+      );
       await _settle(tester);
       // AD-019 的「有删除」断言（滚到后可查；与编辑一起构成完整证据）。
       expect(find.text('删除'), findsOneWidget);
@@ -998,15 +1060,21 @@ void main() {
       await _settle(tester);
       expect(find.text('删除「牛奶」？'), findsNothing);
       // ⚠️ 懒建列表：刚才滚到底部时标题已不在树里 → 滚回顶部再断言。
-      await tester.scrollUntilVisible(find.text('牛奶'), -200,
-          scrollable: detailScrollable);
+      await tester.scrollUntilVisible(
+        find.text('牛奶'),
+        -200,
+        scrollable: detailScrollable,
+      );
       await _settle(tester);
       expect(find.text('牛奶'), findsOneWidget, reason: '取消后对象还在');
 
       // 再删 → 确认 → 删除成功，返回列表且该条不在（§4.4 成功后返回合法列表）。
       // （滚回顶部又离开了删除钮 → 再滚下去。）
-      await tester.scrollUntilVisible(find.text('删除'), 200,
-          scrollable: detailScrollable);
+      await tester.scrollUntilVisible(
+        find.text('删除'),
+        200,
+        scrollable: detailScrollable,
+      );
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);

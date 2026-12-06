@@ -72,9 +72,10 @@
             android:layout_marginStart="10dp"
             android:padding="10dp"
             android:src="@drawable/widget_check_ring"
-            android:importantForAccessibility="no"
-            android:clickable="false"
-            android:focusable="false" />
+            android:contentDescription="@string/widget_todo_complete_action"
+            android:importantForAccessibility="yes"
+            android:clickable="true"
+            android:focusable="true" />
 
         <!-- 已完成（蓝实底白勾；blue 浅深同值 → 静态资源，不染色） -->
         <ImageView
@@ -84,9 +85,10 @@
             android:layout_marginStart="10dp"
             android:padding="10dp"
             android:src="@drawable/widget_check_on"
-            android:importantForAccessibility="no"
-            android:clickable="false"
-            android:focusable="false" />
+            android:contentDescription="@string/widget_todo_view_completed_action"
+            android:importantForAccessibility="yes"
+            android:clickable="true"
+            android:focusable="true" />
 
         <!-- 撤销（窗口内可点：blue-d；超窗置灰：faint，均由 provider 设置） -->
         <TextView

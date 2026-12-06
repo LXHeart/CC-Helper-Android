@@ -191,7 +191,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           '正在读取设置…',
           style: TextStyle(
             fontSize: AppFontScale.body.size,
-            color: tokens.color('text-sub'),
+            color: tokens.color('sub'),
           ),
         ),
       ),
@@ -217,7 +217,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             TextButton(
               onPressed: () => ref.read(settingsProvider.notifier).reload(),
               style: TextButton.styleFrom(
-                foregroundColor: tokens.color('primary-deep'),
+                foregroundColor: tokens.color('blue-d'),
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('重试'),
@@ -951,7 +951,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空记账',
             icon: 'trash',
-            danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.ledger),
           ),
         ),
@@ -960,7 +959,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清除已完成待办',
             icon: 'trash',
-            danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.completedTodos),
           ),
         ),
@@ -969,7 +967,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空物品',
             icon: 'trash',
-            danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.items),
           ),
         ),
@@ -978,7 +975,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空体重记录',
             icon: 'trash',
-            danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.weights),
           ),
         ),
@@ -989,7 +985,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空笔记',
             icon: 'trash',
-            danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.notes),
           ),
         ),
@@ -999,7 +994,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             title: '清空习惯',
             icon: 'trash',
             description: '含全部打卡记录',
-            danger: true,
             onTap: _busy ? null : () => _clearModule(ModuleKey.habits),
           ),
         ),
@@ -1094,7 +1088,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     return showModalBottomSheet<ExportChannel>(
       context: context,
       barrierColor: tokens.mask('mask'),
-      backgroundColor: tokens.color('surface'),
+      backgroundColor: tokens.color('card'),
       showDragHandle: true,
       builder: (BuildContext sheetContext) {
         return SafeArea(
@@ -1132,7 +1126,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                   '备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
-                    color: tokens.color('text-sub'),
+                    color: tokens.color('sub'),
                   ),
                 ),
               ),
@@ -1151,7 +1145,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                     style: TextStyle(
                       fontSize: AppFontScale.bodySmall.size,
                       height: AppFontScale.bodySmall.lineHeight,
-                      color: tokens.color('text-sub'),
+                      color: tokens.color('sub'),
                       fontFamilyFallback: AppFontScale.sansStack,
                     ),
                   ),
@@ -1603,12 +1597,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   // ── 通用件 ────────────────────────────────────────────────────────────
 
-  /// 开关（**选中态轨道主题化**；design-spec §3.2）。
-  ///
-  /// ⚠️ **批 4 · 暗色要点修正**（design-spec §7.3.3 开关）：关态按规范取
-  ///   轨道 `--surface-sunken` + 1dp `--line` 描边 + 滑块 `--text-2`。
-  ///   旧值（轨道 `track-bg` + 滑块 `surface`）在**暗色下几乎同色**
-  ///   （两色明度差可忽略 → 滑块看不见）→ 属暗色下的实缺陷。
+  /// 开关：选中态蓝轨白滑块，关态 sw-off 轨道配 text-2 滑块。
+  /// 描边继承全局无描边主题（方向 C 真源 §8）。
   Widget _switch(
     AppTokenSet tokens, {
     required bool value,
@@ -1617,13 +1607,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     return Switch(
       value: value,
       onChanged: _busy ? null : onChanged,
-      // 选中：轨道 `--primary` + 滑块 `#FFFFFF`（深底纯白字豁免 V22）。
+      // 选中：蓝色轨道 + 白色滑块（深底纯白字豁免 V22）。
       activeThumbColor: tokens.color('chart-text'),
-      activeTrackColor: tokens.color('primary'),
-      // 关态：轨道 `--surface-sunken` + 1dp `--line` 描边 + 滑块 `--text-2`。
+      activeTrackColor: tokens.color('blue'),
+      // 关态：sw-off 轨道 + text-2 滑块，无描边。
       inactiveThumbColor: tokens.color('text-2'),
-      inactiveTrackColor: tokens.color('surface-sunken'),
-      trackOutlineColor: WidgetStatePropertyAll<Color>(tokens.color('line')),
+      inactiveTrackColor: tokens.color('sw-off'),
     );
   }
 

@@ -29,9 +29,8 @@ class WidgetProjectionReceiver : BroadcastReceiver() {
             else -> return
         }
         val pending = goAsync()
-        val started = WidgetProjectionNative.startHeadless(
+        WidgetProjectionNative.startHeadless(
             context.applicationContext,
         ) { pending.finish() }
-        if (!started) pending.finish()
     }
 }

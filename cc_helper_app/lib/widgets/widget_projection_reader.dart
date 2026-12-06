@@ -59,6 +59,7 @@ class WidgetProjectionReader {
   Future<WidgetProjection> readObject({
     required DateTime now,
     int revision = 0,
+    String? expiredUndoFeedbackId,
   }) async {
     final snapshot = await _readSnapshot(now);
     final mode = effectiveThemeMode(
@@ -86,6 +87,7 @@ class WidgetProjectionReader {
         text2: tokens.raw('text-2'),
       ),
       revision: revision,
+      expiredUndoFeedbackId: expiredUndoFeedbackId,
     );
   }
 

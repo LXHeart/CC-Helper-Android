@@ -15,8 +15,6 @@
 //   · **加载态 ≠ 空态**（ux-spec 铁律 1）。
 // ============================================================================
 
-import 'package:material_ui/material_ui.dart';
-
 /// 数据中心的六个模块（**首页六入口**；AD-019 扩自旧四入口）。
 enum DataCenterModule {
   /// 物品（保质期）。
@@ -60,14 +58,14 @@ enum DataCenterModule {
   String get accentBgToken =>
       'accent-bg-${accentToken.substring(accentToken.length - 1)}';
 
-  /// 模块图标（40dp 图标位；笔记 / 习惯沿 S2 结果卡的图标形）。
-  IconData get icon => switch (this) {
-    DataCenterModule.expiry => Icons.inventory_2_outlined,
-    DataCenterModule.ledger => Icons.account_balance_wallet_outlined,
-    DataCenterModule.todo => Icons.checklist_outlined,
-    DataCenterModule.weight => Icons.monitor_weight_outlined,
-    DataCenterModule.notes => Icons.sticky_note_2_outlined,
-    DataCenterModule.habits => Icons.event_available_outlined,
+  /// 方向 C 线性图标键（只改变图形，模块身份、路由与身份色不变）。
+  String get iconKey => switch (this) {
+    DataCenterModule.expiry => 'box',
+    DataCenterModule.ledger => 'yen',
+    DataCenterModule.todo => 'todo',
+    DataCenterModule.weight => 'scale',
+    DataCenterModule.notes => 'note',
+    DataCenterModule.habits => 'flame',
   };
 
   /// 详情页标题（「物品详情 / 账目详情 / 待办详情 / 记录详情 / 笔记详情 /
@@ -109,7 +107,10 @@ enum DataCenterPillKind {
 /// 行内状态胶囊（**纯数据**；渲染在 `data_center_widgets.dart`）。
 class DataCenterPillData {
   /// 构造胶囊。
-  const DataCenterPillData(this.label, {this.kind = DataCenterPillKind.neutral});
+  const DataCenterPillData(
+    this.label, {
+    this.kind = DataCenterPillKind.neutral,
+  });
 
   /// 胶囊文字。
   final String label;

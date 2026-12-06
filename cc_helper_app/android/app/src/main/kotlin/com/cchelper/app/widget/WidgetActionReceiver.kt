@@ -30,12 +30,11 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(EXTRA_ID)
         if (id.isNullOrEmpty()) return
         val pending = goAsync()
-        val started = WidgetProjectionNative.startHeadless(
+        WidgetProjectionNative.startHeadless(
             context.applicationContext,
             action,
             id,
         ) { pending.finish() }
-        if (!started) pending.finish()
     }
 
     companion object {

@@ -24,6 +24,8 @@
 //   · 状态不只靠颜色：已添加态有文字说明，不只给徽章。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -143,7 +145,8 @@ class WidgetGalleryPage extends ConsumerStatefulWidget {
   ConsumerState<WidgetGalleryPage> createState() => _WidgetGalleryPageState();
 }
 
-class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
+class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
+    with WidgetsBindingObserver {
   /// 预览等比缩放（原型 `.wscale` scale(.66)；250dp 卡缩到 165dp 宽）。
   static const double _previewScale = 0.66;
 
@@ -162,10 +165,27 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
   /// 已发起钉选请求、用户尚未（或未）在启动器确认。
   bool _pinInitiated = false;
 
+  /// 选中、钉选后和回前台的读数共享代次，旧请求不能覆盖新状态。
+  int _countRequest = 0;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _readPinSupport();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshSelectedCount());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   /// 读启动器钉选支持（读不到通道会如实回 false → 手动引导）。
@@ -179,17 +199,25 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
 
   /// 选中某类（读「已添加态」个数；如实 0）。
   Future<void> _select(int index) async {
+    if (_busy) return;
     setState(() {
       _selected = index;
       _pinInitiated = false;
       // 上一条目的个数不能带到新条目上（读数回来前如实按「未添加」显示）。
       _addedCount = 0;
     });
+    await _refreshSelectedCount();
+  }
+
+  Future<void> _refreshSelectedCount() async {
+    final index = _selected;
+    if (index == null) return;
+    final request = ++_countRequest;
     final count = await ref
         .read(widgetGalleryChannelProvider)
         .addedWidgetCount(kWidgetGalleryItems[index].providerClass);
-    // 等待期间用户可能已改选 / 离开：只认仍选中的这一次读数。
-    if (!mounted || _selected != index) return;
+    // 同项 A→B→A、钉选后读取与 resume 交错时，也只认最新请求。
+    if (!mounted || _selected != index || request != _countRequest) return;
     setState(() => _addedCount = count);
   }
 
@@ -204,24 +232,22 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
     final item = kWidgetGalleryItems[index];
     final channel = ref.read(widgetGalleryChannelProvider);
     setState(() => _busy = true);
-    final initiated = await channel.pinWidget(item.providerClass);
-    if (!mounted) return;
-    if (!initiated) {
-      setState(() {
-        _busy = false;
-        _pinSupported = false;
-        _pinInitiated = false;
-      });
-      return;
+    try {
+      final initiated = await channel.pinWidget(item.providerClass);
+      if (!mounted || _selected != index) return;
+      if (!initiated) {
+        setState(() {
+          _pinSupported = false;
+          _pinInitiated = false;
+        });
+        return;
+      }
+      setState(() => _pinInitiated = true);
+      // 请求发起不等于添加成功；系统确认后回前台还会重新读取。
+      await _refreshSelectedCount();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    // 已发起 → 重读个数（确认完成则计数会涨；未确认如实 0）。
-    final count = await channel.addedWidgetCount(item.providerClass);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _pinInitiated = true;
-      _addedCount = count;
-    });
   }
 
   @override
@@ -275,7 +301,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
                       style: TextStyle(
                         fontSize: AppFontScale.micro.size,
                         height: AppFontScale.micro.lineHeight,
-                        color: tokens.color('faint'),
+                        color: tokens.color('sub'),
                         fontFamilyFallback: AppFontScale.sansStack,
                       ),
                     ),
@@ -369,16 +395,20 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
           const gap = 12.0;
           // 每列宽 = 剩余宽减列距对半；比例不超 0.66（原型画法），320dp 再收。
           final columnWidth = (constraints.maxWidth - gap) / 2;
-          final scale = columnWidth / kWidgetGalleryItems.first.designWidth;
-          final effectiveScale =
-              scale < _previewScale ? scale : _previewScale;
+          // 选中环两边各 2dp 也属于列宽，不能在预览宽之外再次加宽。
+          final scale =
+              (columnWidth - 4) / kWidgetGalleryItems.first.designWidth;
+          final effectiveScale = scale < _previewScale ? scale : _previewScale;
           return Wrap(
             spacing: gap,
             runSpacing: 20,
             crossAxisAlignment: WrapCrossAlignment.start,
             children: <Widget>[
               for (var i = 0; i < kWidgetGalleryItems.length; i++)
-                _gridItem(tokens, i, effectiveScale),
+                SizedBox(
+                  width: columnWidth,
+                  child: _gridItem(tokens, i, effectiveScale),
+                ),
             ],
           );
         },
@@ -392,11 +422,12 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
     final on = _selected == index;
     return Semantics(
       button: true,
+      enabled: !_busy,
       selected: on,
       label: '${item.name}小组件',
       child: InkWell(
         key: Key('widget-gallery-item-${item.key}'),
-        onTap: () => _select(index),
+        onTap: _busy ? null : () => _select(index),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -427,6 +458,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
             const SizedBox(height: AppSpacing.sp2),
             Text(
               item.name,
+              textAlign: TextAlign.center,
               // 原型 .wname：13px；选中 text + 600，未选 sub。
               style: TextStyle(
                 fontSize: 13,
@@ -452,7 +484,9 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
         shape: BoxShape.circle,
         border: Border.all(color: tokens.color('bg'), width: 2),
       ),
-      child: Center(child: LineIcon('check', size: 14, color: tokens.color('chart-text'))),
+      child: Center(
+        child: LineIcon('check', size: 14, color: tokens.color('chart-text')),
+      ),
     );
   }
 
@@ -469,9 +503,8 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
       child: ClipRRect(
         borderRadius: BorderRadius.all(tokens.radius('r-sm')),
         child: MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.noScaling),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.noScaling),
           child: OverflowBox(
             alignment: Alignment.topLeft,
             minWidth: item.designWidth,
@@ -731,7 +764,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage> {
                           style: TextStyle(
                             fontSize: AppFontScale.micro.size,
                             height: AppFontScale.micro.lineHeight,
-                            color: tokens.color('faint'),
+                            color: tokens.color('sub'),
                             fontFamilyFallback: AppFontScale.sansStack,
                           ),
                         ),

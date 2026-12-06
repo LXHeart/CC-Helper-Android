@@ -220,6 +220,7 @@ void main() {
       );
       expect(overdue.subtitle, '2026-12-05 · 无提醒');
       expect(overdue.pill!.kind, DataCenterPillKind.danger);
+      expect(overdue.pill!.label, '已逾期');
 
       final later = todoRow(
         const TodoRecord(id: 't3', title: '买猫粮', dueDate: '2026-12-09'),

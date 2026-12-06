@@ -19,6 +19,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
+import 'package:cc_helper_app/storage/envelope.dart' show StorageKeys;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,13 +54,63 @@ void main() {
     setDB(null);
   });
 
+  testWidgets('行内完成写失败保留待办并显示原因，恢复写盘后可重试成功', (tester) async {
+    final store = FakeRawStore();
+    final session = await _buildSession(store);
+    final commands = TodoCommands(session.service.todoStore);
+    final created = await commands.add(title: '失败后可重试', dueISO: '2026-12-06');
+    expect(created.ok, isTrue);
+    final before = await commands.store.loadState();
+    final id = before.tasks.single['id']! as String;
+    final diskBefore = store.disk[StorageKeys.todo];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+        child: const MaterialApp(
+          home: ModuleListPage(module: DataCenterModule.todo),
+        ),
+      ),
+    );
+    await _settle(tester);
+    store.failWriteKeys.add(StorageKeys.todo);
+    await tester.tap(find.byKey(Key('dc-row-check-$id')));
+    await _settle(tester);
+    expect(find.byKey(const Key('dc-inline-error')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('dc-inline-error')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      isNotEmpty,
+    );
+    expect(find.text('失败后可重试'), findsOneWidget);
+    expect(store.disk[StorageKeys.todo], diskBefore, reason: '失败不改原存储');
+    final failed = await commands.store.loadState();
+    expect(failed.tasks.single['done'], isFalse);
+    store.failWriteKeys.remove(StorageKeys.todo);
+    await tester.tap(find.byKey(Key('dc-row-check-$id')));
+    await _settle(tester);
+    final after = await commands.store.loadState();
+    expect(after.tasks.single['done'], isTrue);
+    expect(find.byKey(const Key('dc-inline-error')), findsNothing);
+    expect(find.text('失败后可重试'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('行首勾选圈完成待办：命令层落库 + 下一期生成 + 列表随 provider 链刷新', (tester) async {
     final store = FakeRawStore();
     final session = await _buildSession(store);
     // 造数走真实命令层（与聊天同一条落库通道；daily → 完成时生成下一期）。
     final commands = TodoCommands(session.service.todoStore);
-    final created =
-        await commands.add(title: '取快递', dueISO: '2026-12-06', repeat: 'daily');
+    final created = await commands.add(
+      title: '取快递',
+      dueISO: '2026-12-06',
+      repeat: 'daily',
+    );
     expect(created.ok, true, reason: '造数成功（命令层直接落库）');
     final seeded = await commands.store.loadState();
     final id = seeded.tasks.first['id']! as String;

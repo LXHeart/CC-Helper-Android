@@ -301,6 +301,13 @@ Path parseSvgPathData(String d) {
   double? lastQuadX, lastQuadY; // 上一二次控制点（T 反射用）
   String? cmd;
 
+  void resetControls() {
+    lastCubicX = null;
+    lastCubicY = null;
+    lastQuadX = null;
+    lastQuadY = null;
+  }
+
   void consume() {
     while (cursor.hasMoreNumbers()) {
       switch (cmd) {
@@ -310,8 +317,7 @@ Path parseSvgPathData(String d) {
           path.moveTo(x, y);
           sx = x;
           sy = y;
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           cmd = 'L'; // SVG：M 后隐式重复按 L 处理
           break;
         case 'm':
@@ -320,49 +326,44 @@ Path parseSvgPathData(String d) {
           path.moveTo(x, y);
           sx = x;
           sy = y;
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           cmd = 'l';
           break;
         case 'L':
           x = cursor.next();
           y = cursor.next();
           path.lineTo(x, y);
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           break;
         case 'l':
           x += cursor.next();
           y += cursor.next();
           path.lineTo(x, y);
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           break;
         case 'H':
           x = cursor.next();
           path.lineTo(x, y);
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           break;
         case 'h':
           x += cursor.next();
           path.lineTo(x, y);
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           break;
         case 'V':
           y = cursor.next();
           path.lineTo(x, y);
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           break;
         case 'v':
           y += cursor.next();
           path.lineTo(x, y);
-          lastCubicX = null;
-          lastQuadX = null;
+          resetControls();
           break;
         case 'C':
+          lastQuadX = null;
+          lastQuadY = null;
           final c1x = cursor.next();
           final c1y = cursor.next();
           lastCubicX = cursor.next();
@@ -372,6 +373,8 @@ Path parseSvgPathData(String d) {
           path.cubicTo(c1x, c1y, lastCubicX!, lastCubicY!, x, y);
           break;
         case 'c':
+          lastQuadX = null;
+          lastQuadY = null;
           final c1x = x + cursor.next();
           final c1y = y + cursor.next();
           lastCubicX = x + cursor.next();
@@ -383,8 +386,10 @@ Path parseSvgPathData(String d) {
         case 'S':
           {
             // S 的反射控制点：上一指令不是 C/c/S/s 时（控制点已清空）＝ 当前点。
-            final rx = lastCubicX ?? x;
-            final ry = lastCubicY ?? y;
+            lastQuadX = null;
+            lastQuadY = null;
+            final rx = 2 * x - (lastCubicX ?? x);
+            final ry = 2 * y - (lastCubicY ?? y);
             lastCubicX = cursor.next();
             lastCubicY = cursor.next();
             x = cursor.next();
@@ -394,6 +399,8 @@ Path parseSvgPathData(String d) {
           }
         case 's':
           {
+            lastQuadX = null;
+            lastQuadY = null;
             final rx = 2 * x - (lastCubicX ?? x);
             final ry = 2 * y - (lastCubicY ?? y);
             lastCubicX = x + cursor.next();
@@ -404,6 +411,8 @@ Path parseSvgPathData(String d) {
             break;
           }
         case 'Q':
+          lastCubicX = null;
+          lastCubicY = null;
           lastQuadX = cursor.next();
           lastQuadY = cursor.next();
           x = cursor.next();
@@ -411,6 +420,8 @@ Path parseSvgPathData(String d) {
           path.quadraticBezierTo(lastQuadX!, lastQuadY!, x, y);
           break;
         case 'q':
+          lastCubicX = null;
+          lastCubicY = null;
           lastQuadX = x + cursor.next();
           lastQuadY = y + cursor.next();
           x += cursor.next();
@@ -419,6 +430,8 @@ Path parseSvgPathData(String d) {
           break;
         case 'T':
           {
+            lastCubicX = null;
+            lastCubicY = null;
             final qx = 2 * x - (lastQuadX ?? x);
             final qy = 2 * y - (lastQuadY ?? y);
             lastQuadX = qx;
@@ -430,6 +443,8 @@ Path parseSvgPathData(String d) {
           }
         case 't':
           {
+            lastCubicX = null;
+            lastCubicY = null;
             final qx = 2 * x - (lastQuadX ?? x);
             final qy = 2 * y - (lastQuadY ?? y);
             lastQuadX = qx;
@@ -462,18 +477,9 @@ Path parseSvgPathData(String d) {
             }
             x = ex;
             y = ey;
-            lastCubicX = null;
-            lastQuadX = null;
+            resetControls();
             break;
           }
-        case 'Z':
-        case 'z':
-          path.close();
-          x = sx;
-          y = sy;
-          lastCubicX = null;
-          lastQuadX = null;
-          return;
         default:
           throw FormatException('不支持的 SVG path 指令：$cmd（源串：$d）');
       }
@@ -482,13 +488,26 @@ Path parseSvgPathData(String d) {
 
   while (!cursor.atEnd()) {
     final next = cursor.peekCommand();
+    if (cursor.atEnd()) break; // peekCommand 已消费尾部空白。
     if (next != null) {
       cursor.advance();
       cmd = next;
     }
+    // Z/z 无参数，必须在数值循环之外处理；同时重置相对坐标和反射控制点。
+    if (cmd == 'Z' || cmd == 'z') {
+      path.close();
+      x = sx;
+      y = sy;
+      resetControls();
+      cmd = null; // close 后不能隐式重复，下一段必须给显式指令。
+      continue;
+    }
     // 没有显式指令时沿用上一指令（隐式重复）；首个 token 必须是指令。
     if (cmd == null) {
       throw FormatException('SVG path 必须以指令开头（源串：$d）');
+    }
+    if (!cursor.hasMoreNumbers()) {
+      throw FormatException('SVG path 指令 $cmd 缺少参数（源串：$d）');
     }
     consume();
   }

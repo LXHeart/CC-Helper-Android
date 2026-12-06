@@ -14,6 +14,7 @@ import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/chat/widgets/trend_line_chart.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -90,7 +91,10 @@ void main() {
     final chartPaint = find.descendant(
       of: find.byKey(chartKey),
       matching: find.byWidgetPredicate(
-        (widget) => widget is CustomPaint && widget.painter != null,
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter != null &&
+            widget.painter is! LineIconPainter,
       ),
     );
     CustomPainter chartPainter() =>
@@ -103,8 +107,7 @@ void main() {
     expect(chartPainter().shouldRepaint(lightPainter), isTrue);
 
     // 与原始浅色 painter 比较，仅网格色变化，不靠折线 / 文字颜色触发。
-    // （方向 C：track-bg 已并入 block2；painter 经别名桥读 'track-bg'，
-    //   所以覆盖键要落在 C 名 block2 上。）
+    // 方向 C 网格直接读取 block2，不再依赖旧名别名桥。
     final gridOnlyTokens = AppTokenSet('grid-only', <String, String>{
       ...AppTokens.light.values,
       'block2': AppTokens.dark.raw('block2'),

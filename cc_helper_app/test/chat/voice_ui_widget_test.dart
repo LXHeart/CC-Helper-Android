@@ -258,9 +258,30 @@ void main() {
       expect(instruction.style!.fontWeight, FontWeight.w600);
       expect(find.byKey(const Key('voice-recording-avatar')), findsOneWidget);
       expect(find.text('聆听中'), findsOneWidget);
-      // 点阵画笔与提示共用同一前景色（cancel-fg），颜色契约由上方提示样式断言；
-      // 点阵仍在场且保持压平几何由 _RecordingRhythmPainter 的 cancelArmed 分支承担。
-      expect(find.byKey(const Key('voice-recording-rhythm')), findsOneWidget);
+      final paint = tester.widget<CustomPaint>(
+        find.byKey(const Key('voice-recording-rhythm')),
+      );
+      var dots = 0;
+      var allCorrect = true;
+      expect(
+        (Canvas canvas) => paint.painter!.paint(canvas, const Size(272, 20)),
+        paints..everything((method, args) {
+          if (method != #drawRRect) return true;
+          dots++;
+          final rect = args[0] as RRect;
+          final color = (args[1] as Paint).color;
+          final expected = AppTokens.light.color('cancel-fg');
+          allCorrect =
+              allCorrect &&
+              (rect.height - 5).abs() < .001 &&
+              (rect.width - 2.6).abs() < .001 &&
+              (color.toARGB32() & 0x00FFFFFF) ==
+                  (expected.toARGB32() & 0x00FFFFFF);
+          return true;
+        }),
+      );
+      expect(dots, 57);
+      expect(allCorrect, isTrue, reason: '取消态57个短圆点的几何和前景色直接验证');
     });
   });
 
@@ -288,7 +309,7 @@ void main() {
   });
 
   testWidgets(
-    'overlong counter appears above input and failure stays temporary',
+    'overlong counter appears above input without duplicate temporary feedback',
     (tester) async {
       await tester.pumpWidget(
         _app(
@@ -303,7 +324,7 @@ void main() {
           tester.getTopLeft(find.byKey(const Key('chat-capsule'))).dy,
         ),
       );
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
       expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
     },
   );

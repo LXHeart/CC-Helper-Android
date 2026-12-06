@@ -90,7 +90,11 @@ class DataCenterPage extends ConsumerWidget {
         DataCenterCard(
           child: Column(
             children: <Widget>[
-              for (var i = 0; i < DataCenterModule.values.length; i++) ...<Widget>[
+              for (
+                var i = 0;
+                i < DataCenterModule.values.length;
+                i++
+              ) ...<Widget>[
                 if (i > 0)
                   Container(
                     key: Key(
@@ -149,10 +153,12 @@ class DataCenterPage extends ConsumerWidget {
                   width: 1,
                 ),
               ),
-              child: Icon(
-                module.icon,
-                size: 22,
-                color: tokens.color(module.accentToken),
+              child: Center(
+                child: LineIcon(
+                  module.iconKey,
+                  size: 22,
+                  color: tokens.color(module.accentToken),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.sp3),
@@ -192,10 +198,7 @@ class DataCenterPage extends ConsumerWidget {
             else if (count.count != null)
               Text(
                 '${count.count}',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: tokens.color('sub'),
-                ),
+                style: TextStyle(fontSize: 15, color: tokens.color('sub')),
               ),
             const SizedBox(width: 2),
             LineIcon('chev', size: 18, color: tokens.color('faint')),

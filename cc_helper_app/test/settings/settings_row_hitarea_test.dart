@@ -313,7 +313,7 @@ void main() {
           matching: find.byWidgetPredicate(
             (Widget widget) =>
                 widget is Container &&
-                widget.color == AppTokens.of(Brightness.light).color('line-2'),
+                widget.color == AppTokens.of(Brightness.light).color('line'),
           ),
         ),
         findsOneWidget,
@@ -340,7 +340,7 @@ void main() {
       expect(groupTitle.style!.fontWeight, FontWeight.w600);
       expect(
         groupTitle.style!.color,
-        AppTokens.of(Brightness.light).color('text-sub'),
+        AppTokens.of(Brightness.light).color('sub'),
       );
       expect(
         groupTitle.style!.height,
@@ -368,7 +368,7 @@ void main() {
         matching: find.byWidgetPredicate(
           (Widget widget) =>
               widget is Container &&
-              widget.color == AppTokens.of(Brightness.light).color('line-2'),
+              widget.color == AppTokens.of(Brightness.light).color('line'),
         ),
       );
       expect(divider, findsWidgets, reason: '组内行间分隔线必须存在且使用 line-2');

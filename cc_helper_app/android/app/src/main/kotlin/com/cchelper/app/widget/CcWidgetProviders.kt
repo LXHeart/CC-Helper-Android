@@ -62,7 +62,7 @@ class TodoWidgetProvider : CcWidgetProvider() {
         val total = todo.optInt("openTotal", 0)
         // 标题计数（方向 C：计数置右上；逾期用 --danger，数字不截断 §6.4）。
         views.setTextViewText(R.id.widget_summary, "今天 $today · 逾期 $overdue")
-        views.setTextColor(R.id.widget_summary, if (overdue > 0) palette.danger else palette.okColor)
+        views.setTextColor(R.id.widget_summary, palette.textSub)
         renderRows(
             context, views, todo.optJSONArray("rows"), total, capacity,
             R.layout.widget_row_todo, "todo", palette,
@@ -112,6 +112,10 @@ class TodoWidgetProvider : CcWidgetProvider() {
             views.setViewVisibility(R.id.widget_check_on, View.GONE)
             views.setViewVisibility(R.id.widget_check_off, View.VISIBLE)
             views.setInt(R.id.widget_check_off, "setColorFilter", palette.faint)
+            views.setContentDescription(
+                R.id.widget_check_off,
+                context.getString(R.string.widget_todo_complete_action),
+            )
             views.setOnClickPendingIntent(
                 R.id.widget_check_off,
                 actionIntent(context, ACTION_TODO_COMPLETE, spec.rowId),
@@ -120,10 +124,15 @@ class TodoWidgetProvider : CcWidgetProvider() {
         // 撤销：仅完成行有撤销入口——15 秒窗口内可点（blue-d），超窗置灰不可点
         // （faint，不接 PendingIntent——置灰判定在渲染时对比当前时刻，周期重画
         // 只重读文件也正确，§5.2）；未完成行无撤销入口（双视图都隐藏）。
-        val undoInWindow = done && spec.undoExpiresAt > 0L &&
-            System.currentTimeMillis() <= spec.undoExpiresAt
+        val undoInWindow = done && spec.writeError != "undo_window_expired" &&
+            spec.undoExpiresAt > 0L &&
+            System.currentTimeMillis() < spec.undoExpiresAt
         when {
             undoInWindow -> {
+                views.setContentDescription(
+                    R.id.widget_check_on,
+                    context.getString(R.string.widget_todo_undo_action),
+                )
                 views.setViewVisibility(R.id.widget_undo_on, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_undo_off, View.GONE)
                 views.setTextColor(R.id.widget_undo_on, palette.blueD)
@@ -138,6 +147,10 @@ class TodoWidgetProvider : CcWidgetProvider() {
                 )
             }
             done -> {
+                views.setContentDescription(
+                    R.id.widget_check_on,
+                    context.getString(R.string.widget_todo_view_completed_action),
+                )
                 views.setViewVisibility(R.id.widget_undo_off, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_undo_on, View.GONE)
                 views.setTextColor(R.id.widget_undo_off, palette.faint)
@@ -177,7 +190,7 @@ class TodoWidgetProvider : CcWidgetProvider() {
         }
         return when {
             firstUndoExpiresAt >= 0L ->
-                if (nowMillis <= firstUndoExpiresAt) {
+                if (nowMillis < firstUndoExpiresAt) {
                     context.getString(R.string.widget_undo_window_note)
                 } else {
                     context.getString(R.string.widget_undo_expired_note)
@@ -188,8 +201,13 @@ class TodoWidgetProvider : CcWidgetProvider() {
     }
 
     private fun rowSubtitle(context: Context, row: JSONObject): String {
-        val dueDate = row.optString("dueDate", "")
-        return if (dueDate.isEmpty()) "未定日期" else dueDate
+        val dueDate = row.optString("dueDate", "").ifEmpty { "未定日期" }
+        if (row.optLong("completedAt", 0L) <= 0L) return dueDate
+        val recent = System.currentTimeMillis() < row.optLong("undoExpiresAt", 0L)
+        val suffix = context.getString(
+            if (recent) R.string.widget_todo_just_completed else R.string.widget_todo_completed,
+        )
+        return "$dueDate · $suffix"
     }
 
     companion object {
@@ -296,7 +314,11 @@ class NotesWidgetProvider : CcWidgetProvider() {
                 RowSpec(
                     rowId = id,
                     title = title,
-                    subtitle = "",
+                    subtitle = row.optLong("updatedAt", 0L).takeIf { it > 0L }?.let {
+                        val date = java.text.SimpleDateFormat("MM-dd", java.util.Locale.ROOT)
+                            .format(java.util.Date(it))
+                        context.getString(R.string.widget_updated_at, date)
+                    } ?: "",
                     titleColor = palette.text,
                     subtitleColor = palette.textSub,
                     dangerColor = palette.danger,
@@ -463,10 +485,11 @@ class LedgerWidgetProvider : CcWidgetProvider() {
 
     /** 分 → 元（整数分换算，无浮点累加；负值如实带负号）。 */
     private fun formatYuan(fen: Long): String {
-        val negative = fen < 0
-        val abs = if (negative) -fen else fen
-        val text = "${abs / 100}.${(abs % 100).toString().padStart(2, '0')}"
-        return if (negative) "-¥$text" else "¥$text"
+        // 字符串分组保持整数分精度，Long.MIN_VALUE 也不走 abs 溢出。
+        val digits = fen.toString().removePrefix("-").padStart(3, '0')
+        val yuan = digits.dropLast(2).reversed().chunked(3).joinToString(",").reversed()
+        val text = "$yuan.${digits.takeLast(2)}"
+        return if (fen < 0) "-¥$text" else "¥$text"
     }
 }
 

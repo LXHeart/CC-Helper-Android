@@ -3,35 +3,32 @@
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §3 C-4（主题令牌映射）
 // 源文档（唯一设计真源）：docs/android/design/android-design-tokens.md —— 方向 C「留白极简」
-//         · 基础表 38 项 = §2 基础色（25）∪ §4 非颜色（13）
+//         · 基础表 39 项 = §2 基础色（25）∪ §4 非颜色（14）
 //           → 本文件 `appTokenLightValues` / `appTokenDarkValues`
 //         · 身份色表 12 项 = §3 身份色（accent-1/3/4/5/6/7 与 accent-bg-*）
 //           → 本文件 `appTokenBatch9LightValues` / `appTokenBatch9DarkValues`
 //           （常量名沿用历史；AD-046：六域身份色值冻结不动）
-//         · 运行时取值表 = 基础表 ∪ 身份色表 = 50 项
-//           = 37 个颜色令牌（25 基础色 + 12 身份色）+ 13 个非颜色令牌
+//         · 运行时取值表 = 基础表 ∪ 身份色表 = 51 项
+//           = 37 个颜色令牌（25 基础色 + 12 身份色）+ 14 个非颜色令牌
 //
 // 【单源纪律】（development-plan.md §1.4）
 //   工程内 **本文件是令牌的唯一实现载体**；规范 / 原型内不得再抄第二份色值表。
 //   一致性由守卫 `tool/check_tokens.dart` 对真源**逐名逐值**核对保证
-//   （50 项 × light / dark = 50×2 值；缺名 / 多名 / 值不符一律非零退出），
+//   （51 项 × light / dark = 51×2 值；缺名 / 多名 / 值不符一律非零退出），
 //   `tool/check_contrast.dart` 只读真源做对比度与色差判定，
 //   `tool/scan_bare_colors.dart` 保证 lib/ 其它文件不写裸色值。
 //
-// 【别名桥 · AD-046 页面波次过渡】
-//   方向 C 改写了令牌词汇（surface→card、text-sub→sub、primary→blue 等，
-//   完整映射见真源 §9）。页面级调用点属页面波次收口；在收口前，
-//   `appTokenLegacyNames` 把 B 旧名解析到 C 名——**值即 C 值**，页面立刻
-//   生效新视觉、编译不受影响。别名桥不进真源表、不占守卫计数；
-//   页面波次把调用点改写为 C 名后**删除本表**（届时仅存 50 个 C 名）。
+// 【旧名迁移 · AD-047 收口】
+//   页面/角色/动态身份色已迁移为 C 名；兼容桥及 raw 回退已删除。
+//   运行时仅接受下列 51 个令牌，旧名拒绝契约由测试锁定。
 //
 // 【值形态】
-//   13 个非颜色令牌 = 2 遮罩/面纱（rgba）+ 3 阴影（整串）+ 8 圆角（px）
+//   14 个非颜色令牌 = 2 遮罩/面纱（rgba）+ 3 阴影（整串）+ 9 圆角（px）
 //   · 阴影令牌是**整串**（真源 §4：替换时必须整串匹配）→ 本文件原样保留
 //     源串，解析在 token_value.dart 内做，**不做拆分再重组**。
 //   · 方向 C 无渐变令牌（B 的两条平涂渐变已删除）；`gradient()` 保留但
 //     真源无此形态值（零调用点）。
-//   · 间距 `AppSpacing` 与字阶 `AppFontScale` 属**尺度常量**，不计入 50 项
+//   · 间距 `AppSpacing` 与字阶 `AppFontScale` 属**尺度常量**，不计入 51 项
 //     （真源 §6），同文件组给出。
 //
 // 【深色角色翻转提醒】（真源 §1，最易错）
@@ -58,7 +55,7 @@ import 'token_value.dart';
 /// 令牌名 = 真源表格第一列（例：`bg`、`sw-off`、`sh1`、`r-xl`）。
 typedef AppTokenValues = Map<String, String>;
 
-/// 浅色 · 基础表（38 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
+/// 浅色 · 基础表（39 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
 const AppTokenValues appTokenLightValues = <String, String>{
   'bg': '#F5F6F8',
   'bg-chat': '#FFFFFF',
@@ -92,6 +89,7 @@ const AppTokenValues appTokenLightValues = <String, String>{
   'r-xl': '22px',
   'r-blk': '20px',
   'r-composer': '30px',
+  'r-scenario': '18px',
   'r-pill': '999px',
   'sh1': '0 1px 2px rgba(16,24,40,.04)',
   'sh2': '0 8px 28px rgba(16,24,40,.10)',
@@ -100,7 +98,7 @@ const AppTokenValues appTokenLightValues = <String, String>{
   'veil': 'rgba(255,255,255,.76)',
 };
 
-/// 深色 · 基础表（38 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
+/// 深色 · 基础表（39 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
 const AppTokenValues appTokenDarkValues = <String, String>{
   'bg': '#0E0F12',
   'bg-chat': '#0E0F12',
@@ -134,6 +132,7 @@ const AppTokenValues appTokenDarkValues = <String, String>{
   'r-xl': '22px',
   'r-blk': '20px',
   'r-composer': '30px',
+  'r-scenario': '18px',
   'r-pill': '999px',
   'sh1': '0 1px 2px rgba(0,0,0,.40)',
   'sh2': '0 8px 28px rgba(0,0,0,.50)',
@@ -179,66 +178,6 @@ const AppTokenValues appTokenBatch9DarkValues = <String, String>{
   'accent-bg-7': '#1D2313',
 };
 
-/// 方向 B 旧令牌名 → C 令牌名（别名桥；映射依据 = 真源 §9）。
-///
-/// ⚠️ 过渡件：页面级调用点在页面波次改写为 C 名后**整表删除**。
-/// 别名桥只做「名字解析」，值永远来自上方两张 C 值表——旧名消费点拿到
-/// 的就是 C 值。`bg-grad` / `primary-grad`（停用渐变）不在桥内：
-/// `gradient()` 解析只认 linear-gradient 串，且工程内零调用点。
-const Map<String, String> appTokenLegacyNames = <String, String>{
-  // 底色阶
-  'bg2': 'bg',
-  'surface': 'card',
-  'surface-2': 'block',
-  'surface-sunken': 'sw-off',
-  'surface-note': 'block',
-  // 文字
-  'text-sub': 'sub',
-  'text-disabled': 'faint',
-  'hint': 'text-2',
-  'label-bg': 'block2',
-  'label-fg': 'text-2',
-  // 主色族
-  'primary': 'blue',
-  'primary-deep': 'blue-d',
-  'tag-bg': 'blue-bg',
-  // 状态
-  'danger-deep': 'danger',
-  // 线与描边
-  'line-2': 'line',
-  'line-input': 'faint',
-  'line-check': 'faint',
-  'line-btn': 'faint',
-  'line-mark': 'faint',
-  'line-danger': 'danger',
-  'line-warn': 'warn',
-  'line-disabled': 'faint',
-  'line-mark-warn': 'block2',
-  'track-bg': 'block2',
-  'chart-art': 'faint',
-  // 身份色裁撤域（零引用；进桥只为映射完整）
-  'accent-2': 'accent-1',
-  'accent-bg-2': 'accent-bg-1',
-  'accent-planned': 'block2',
-  'accent-planned-bg': 'block2',
-  // BMI 色阶（零引用，随 C 词汇裁撤）
-  'band-1': 'block2',
-  'band-2': 'block2',
-  'band-3': 'block2',
-  'band-4': 'block2',
-  'band-5': 'block2',
-  // 遮罩 / 阴影
-  'mask-strong': 'mask',
-  'shadow-e1': 'sh1',
-  'shadow-e2': 'sh3',
-  'shadow-e3': 'sh3',
-  'shadow-e4': 'sh3',
-  'shadow-seg': 'sh1',
-  'shadow-card-legacy': 'sh1',
-  'shadow-fab': 'sh2',
-  'shadow-float': 'sh2',
-};
-
 /// 一套主题的令牌（源值 + 类型化读取）。
 ///
 /// [AppTokens.light] / [AppTokens.dark] 是全局唯二实例；
@@ -250,14 +189,12 @@ class AppTokenSet {
   /// 主题标识：`light` / `dark`。
   final String id;
 
-  /// 令牌源值（基础表 38 ＋ 身份色表 12 = 50 项；值形态见文件头说明）。
+  /// 令牌源值（基础表 39 ＋ 身份色表 12 = 51 项；值形态见文件头说明）。
   final AppTokenValues values;
 
   /// 取某个令牌的源值串；未登记的令牌名抛 [ArgumentError]。
-  ///
-  /// 先按 C 名直查；未命中再经 [appTokenLegacyNames] 别名桥解析（B 旧名）。
   String raw(String name) {
-    final value = values[name] ?? values[appTokenLegacyNames[name]];
+    final value = values[name];
     if (value == null) {
       throw ArgumentError.value(name, 'name', '未登记的令牌名（$id 主题）');
     }
@@ -306,11 +243,11 @@ class AppTokens {
   static AppTokenSet of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  /// 全部令牌名（基础表 38 ＋ 身份色表 12 = 50；键序 = 本文件声明序）。
+  /// 全部令牌名（基础表 39 ＋ 身份色表 12 = 51；键序 = 本文件声明序）。
   static List<String> get names => _lightValues.keys.toList(growable: false);
 }
 
-/// 间距尺度常量——**不计入 50 项令牌**（真源 §6）。
+/// 间距尺度常量——**不计入 51 项令牌**（真源 §6）。
 ///
 /// px 值：4 / 8 / 12 / 16 / 20 / 24 / 28 / 32。
 class AppSpacing {
@@ -364,7 +301,7 @@ class FontLevel {
   final double letterSpacing;
 }
 
-/// 字阶层级（真源 §6）——**不计入 50 项令牌**，共 10 级（方向 C 重排）。
+/// 字阶层级（真源 §6）——**不计入 51 项令牌**，共 10 级（方向 C 重排）。
 ///
 /// 方向 C 的改值：`h1` 22/700 → 18/600（页面标题，AppBar 全局居中）；
 /// `h3` 18/600 → 24/700（对象标题）；`body` 16/1.60 → 17/1.65；

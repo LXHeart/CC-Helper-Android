@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.util.AtomicFile
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -41,7 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   · 全部主线程操作（MethodChannel @UiThread）；
  *   · 文件 IO 在后台线程（长 JSON 不卡主线程；同 MainActivity SAF 先例）；
  *   · 失败如实回 false（不谎报已受理；Dart 侧保留上次投影）；
- *   · headless ~10 秒边界（Q4 同款）：9 秒超时主动收尾，本轮放弃。
+ *   · headless ~10 秒边界（Q4 同款）：9 秒超时主动结束等待；不据此推断在途写操作未执行。
  */
 object WidgetProjectionNative {
     const val CHANNEL_MAIN = "cc_helper/widget"
@@ -202,9 +203,9 @@ object WidgetProjectionNative {
      *   `habit.undoCheckin` + 记录 id；逐字契约与 WidgetActionReceiver 一致），
      *   null = 纯重算（receiver 事件面同链路复用）。
      *
-     * @return false = 没能启动（未登记句柄 / 引擎起不来）→ 调用方立即 finish
-     *   （周期重画的陈旧标注兜底，下次前台触发再补真算；写动作本轮放弃，
-     *   桌面按钮保持原状，如实不刷新）。
+     * @return false = 没能启动（未登记句柄 / 引擎起不来）；onDone 始终恰好一次，调用方不可另行 finish
+     *   （周期重画的陈旧标注兜底，下次前台触发再补真算；
+     *   异步超时只结束等待，不声称已回滚可能落盘的写动作）。
      */
     fun startHeadless(
         context: Context,
@@ -212,54 +213,54 @@ object WidgetProjectionNative {
         id: String? = null,
         onDone: () -> Unit,
     ): Boolean {
-        val appContext = context.applicationContext
-        val handle = callbackHandle(appContext)
-        Log.i(TAG, "startHeadless: handle=$handle action=$action")
-        if (handle == 0L) {
-            Log.w(TAG, "no callback handle; skip headless recompute")
-            onDone()
-            return false
-        }
         val mainHandler = Handler(Looper.getMainLooper())
-        val loader: FlutterLoader = FlutterInjector.instance().flutterLoader()
-        if (!loader.initialized()) {
-            loader.startInitialization(appContext)
-        }
-        return try {
-            loader.ensureInitializationCompleteAsync(appContext, null, mainHandler) {
-                var engine: FlutterEngine? = null
+        val finished = AtomicBoolean(false)
+        var engine: FlutterEngine? = null
+        lateinit var finishOnce: Runnable
+        finishOnce = Runnable {
+            if (finished.compareAndSet(false, true)) {
+                mainHandler.removeCallbacks(finishOnce)
                 try {
-                    engine = FlutterEngine(appContext)
-                    val finished = AtomicBoolean(false)
-                    val finishOnce = Runnable {
-                        if (finished.compareAndSet(false, true)) {
-                            try {
-                                engine?.destroy()
-                            } catch (error: Exception) {
-                                Log.w(TAG, "engine destroy failed: $error")
-                            }
-                            onDone()
-                        }
-                    }
+                    engine?.destroy()
+                } catch (error: Exception) {
+                    Log.w(TAG, "engine destroy failed: $error")
+                } finally {
+                    onDone()
+                }
+            }
+        }
+        // 初始化等待也计入广播预算；所有失败及正常回包共用同一个完成门。
+        mainHandler.postDelayed(finishOnce, HEADLESS_TIMEOUT_MS)
+        return try {
+            val appContext = context.applicationContext
+            val handle = callbackHandle(appContext)
+            if (handle == 0L) {
+                Log.w(TAG, "no callback handle; skip headless recompute")
+                finishOnce.run()
+                return false
+            }
+            val loader: FlutterLoader = FlutterInjector.instance().flutterLoader()
+            if (!loader.initialized()) loader.startInitialization(appContext)
+            loader.ensureInitializationCompleteAsync(appContext, null, mainHandler) {
+                // 初始化回调可能晚于超时，不能重新创建已经完成的广播任务。
+                if (finished.get()) return@ensureInitializationCompleteAsync
+                try {
+                    val activeEngine = FlutterEngine(appContext)
+                    engine = activeEngine
                     attachBackgroundChannel(
                         appContext,
-                        engine.dartExecutor.binaryMessenger,
+                        activeEngine.dartExecutor.binaryMessenger,
                         action,
                         id,
-                        // run 回包 = Dart 已跑完（commit 在 run 内部 await 完）→
-                        //   提前收尾，正常路径不吃满 9 秒超时（TodoAlarmNative 同款）。
                         onRunReplied = finishOnce::run,
                     )
                     val info = FlutterCallbackInformation.lookupCallbackInformation(handle)
                     if (info == null) {
                         Log.w(TAG, "callback info not found for handle $handle")
-                        engine.destroy()
-                        onDone()
+                        finishOnce.run()
                         return@ensureInitializationCompleteAsync
                     }
-                    // Q4 超时守卫：9 秒还没跑完 → 主动收尾（本轮放弃，如实不刷新）。
-                    mainHandler.postDelayed(finishOnce, HEADLESS_TIMEOUT_MS)
-                    engine.dartExecutor.executeDartCallback(
+                    activeEngine.dartExecutor.executeDartCallback(
                         DartExecutor.DartCallback(
                             appContext.assets,
                             loader.findAppBundlePath(),
@@ -268,18 +269,13 @@ object WidgetProjectionNative {
                     )
                 } catch (error: Exception) {
                     Log.w(TAG, "headless start failed: $error")
-                    try {
-                        engine?.destroy()
-                    } catch (inner: Exception) {
-                        Log.w(TAG, "engine destroy failed: $inner")
-                    }
-                    onDone()
+                    finishOnce.run()
                 }
             }
             true
         } catch (error: Exception) {
             Log.w(TAG, "headless init failed: $error")
-            onDone()
+            finishOnce.run()
             false
         }
     }
@@ -289,53 +285,60 @@ object WidgetProjectionNative {
     // ------------------------------------------------------------------
 
     /**
-     * 原子写投影文件（temp+rename；写失败/读回失败 → 删临时文件并如实回 false，
-     * 旧文件不动 → 上次投影与 computedAt 原样保留）。
+     * 同进程前后台提交共用对象锁及 AtomicFile，读取/失效也遵守同一把锁。
+     * 提交前异常调用 failWrite 保留旧投影；提交后回读失败只报告未确认成功，
+     * 不声称已回滚已完成的提交。这里只写派生投影，不写业务信封。
      */
+    @Synchronized
     fun writeProjectionAtomic(context: Context, json: String): Boolean {
-        val target = projectionFile(context)
-        val tmp = File(target.parentFile, "$PROJECTION_FILE.tmp")
+        val atomic = AtomicFile(projectionFile(context))
+        var output: java.io.FileOutputStream? = null
+        var committed = false
         return try {
-            tmp.writeText(json, Charsets.UTF_8)
-            // 读回验证（写成功 ≠ 内容落盘；不假报）。
-            if (tmp.readText(Charsets.UTF_8) != json) {
-                tmp.delete()
-                return false
-            }
-            if (target.exists() && !target.delete()) {
-                tmp.delete()
-                return false
-            }
-            val renamed = tmp.renameTo(target)
-            if (!renamed) tmp.delete()
-            renamed
+            // 校验在开始覆盖前完成，非法载荷不得替换上一份可读投影。
+            JSONObject(json)
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            output = atomic.startWrite()
+            output.write(bytes)
+            output.flush()
+            check(output.channel.position() == bytes.size.toLong())
+            atomic.finishWrite(output)
+            committed = true
+            // AtomicFile 部分底层失败只记日志，实际读回相同才报告接受。
+            atomic.readFully().contentEquals(bytes)
         } catch (error: Exception) {
             Log.w(TAG, "writeProjectionAtomic failed: $error")
-            try {
-                tmp.delete()
-            } catch (inner: Exception) {
-                Log.w(TAG, "tmp cleanup failed: $inner")
+            if (!committed) {
+                try {
+                    atomic.failWrite(output)
+                } catch (inner: Exception) {
+                    Log.w(TAG, "projection rollback failed: $inner")
+                }
             }
             false
         }
     }
 
-    /** 读投影文件（无文件 / 读失败 → null；JSON 非法 → null，调用方按「未生成」渲染）。 */
+    /** 必须经 AtomicFile 读，以兼容中断写入后的备份恢复。 */
+    @Synchronized
     fun readProjection(context: Context): JSONObject? {
         return try {
-            val file = projectionFile(context)
-            if (!file.exists()) return null
-            JSONObject(file.readText(Charsets.UTF_8))
+            val json = AtomicFile(projectionFile(context)).openRead()
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            JSONObject(json)
+        } catch (_: java.io.FileNotFoundException) {
+            null
         } catch (error: Exception) {
             Log.w(TAG, "readProjection failed: $error")
             null
         }
     }
 
-    /** 投影失效（最后一个 widget 被移除时清文件；恢复备份等场景也可显式调用）。 */
+    /** 只失效派生投影，同时清理 AtomicFile 自己管理的中间文件。 */
+    @Synchronized
     fun invalidate(context: Context) {
         try {
-            projectionFile(context).delete()
+            AtomicFile(projectionFile(context)).delete()
         } catch (error: Exception) {
             Log.w(TAG, "invalidate failed: $error")
         }

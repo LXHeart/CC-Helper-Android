@@ -156,6 +156,8 @@ class WidgetSourceSnapshot {
 /// [now] = 真实计算时刻（computedAt 唯一时间源；引擎传时钟值、测试注入固定值）。
 /// [zone] = 设备 IANA 时区（取不到传空串；原生只按 dateKey 判陈旧）。
 /// [theme] = 应用三档解析出的主题令牌（§6.4 主题候选）。
+/// [expiredUndoFeedbackId] 只用于本次已确认超窗失败的行反馈；取真实完成行，
+/// 不延长撤销窗口、不改未完成计数，普通重算清除。
 /// [revision] = 提交序号（引擎自增；可观测「同内容也提交了新投影」）。
 WidgetProjection computeWidgetProjection({
   required WidgetSourceSnapshot source,
@@ -163,6 +165,7 @@ WidgetProjection computeWidgetProjection({
   required String zone,
   required WidgetProjectionTheme theme,
   int revision = 0,
+  String? expiredUndoFeedbackId,
 }) {
   final dateKey = todayIso(now);
   return WidgetProjection(
@@ -174,7 +177,12 @@ WidgetProjection computeWidgetProjection({
     monthKey: source.monthKey,
     zone: zone,
     theme: theme,
-    todo: _computeTodo(source, dateKey, now.millisecondsSinceEpoch),
+    todo: _computeTodo(
+      source,
+      dateKey,
+      now.millisecondsSinceEpoch,
+      expiredUndoFeedbackId,
+    ),
     items: _computeItems(source, dateKey),
     notes: _computeNotes(source),
     habits: _computeHabits(source, dateKey),
@@ -194,6 +202,7 @@ TodoProjection _computeTodo(
   WidgetSourceSnapshot source,
   String dateKey,
   int nowMs,
+  String? expiredUndoFeedbackId,
 ) {
   // 读失败：TodoStore.isReadError 同口径（五态收敛，不伪装空库）。
   final failed = !(source.todoState == 'ok' || source.todoState == 'empty');
@@ -206,7 +215,12 @@ TodoProjection _computeTodo(
       rows: <TodoRowProjection>[],
     );
   }
-  final undoRows = _undoWindowRows(source.todoDone, dateKey, nowMs);
+  final undoRows = _undoWindowRows(
+    source.todoDone,
+    dateKey,
+    nowMs,
+    expiredUndoFeedbackId,
+  );
   final empty =
       source.todoOpen.isEmpty &&
       source.todoOverdue.isEmpty &&
@@ -224,16 +238,20 @@ TodoProjection _computeTodo(
   // ⚠️ 计数取**仓储 scope 列表长度**（与今日简报 `_todoItem` 完全同一调用），
   //    不在本函数里按日期重判（不造第二套「逾期」分组算法，§6.5）。
   //    ⚠️ openTotal 不含撤销窗口内的已完成行（尾注分母 = 未完成总数）。
+  final rows = _sortedTodoRows(source.todoOpen, undoRows, dateKey);
+  // 本次过期撤销失败行排首位，保证最小桌面容量也能看到真实失败原因。
+  // 普通重算不传该 id，仍只保留合法撤销窗口行。
+  final feedback = rows.where((row) => row.id == expiredUndoFeedbackId);
+  final visibleRows = [
+    ...feedback,
+    ...rows.where((row) => row.id != expiredUndoFeedbackId),
+  ];
   return TodoProjection(
     status: WidgetDomainStatus.ok,
     overdue: source.todoOverdue.length,
     today: source.todoToday.length,
     openTotal: source.todoOpen.length,
-    rows: _sortedTodoRows(
-      source.todoOpen,
-      undoRows,
-      dateKey,
-    ).take(kWidgetProjectionMaxRows).toList(),
+    rows: visibleRows.take(kWidgetProjectionMaxRows).toList(),
   );
 }
 
@@ -251,6 +269,7 @@ List<TodoRowProjection> _undoWindowRows(
   List<TodoRecord> done,
   String dateKey,
   int nowMs,
+  String? expiredUndoFeedbackId,
 ) {
   final rows = <TodoRowProjection>[];
   for (final task in done) {
@@ -260,7 +279,9 @@ List<TodoRowProjection> _undoWindowRows(
         completedAt > nowMs + todoUndoMs) {
       continue;
     }
-    if (nowMs - completedAt >= todoUndoMs) continue;
+    if (nowMs - completedAt >= todoUndoMs && task.id != expiredUndoFeedbackId) {
+      continue;
+    }
     rows.add(
       TodoRowProjection(
         id: task.id,

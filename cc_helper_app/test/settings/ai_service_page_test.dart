@@ -261,7 +261,7 @@ void main() {
                   )
                   .decoration!
               as BoxDecoration;
-      expect(decoration.color, tokens.color('surface'));
+      expect(decoration.color, tokens.color('card'));
       expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(find.text('文档读取'), 180);
       expect(tester.getRect(find.text('文档读取')).right, lessThanOrEqualTo(320));

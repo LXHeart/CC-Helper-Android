@@ -106,7 +106,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
           key: const Key('ai-connection-card'),
           padding: const EdgeInsets.all(AppSpacing.sp5),
           decoration: BoxDecoration(
-            color: tokens.color('surface'),
+            color: tokens.color('card'),
             borderRadius: BorderRadius.all(tokens.radius('r-xl')),
           ),
           child: Column(
@@ -142,7 +142,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
                   style: _style(
                     tokens,
                     level: AppFontScale.bodySmall,
-                    role: 'text-sub',
+                    role: 'sub',
                   ),
                 ),
               ),
@@ -158,7 +158,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
                       }
                     : _editKey,
                 style: FilledButton.styleFrom(
-                  backgroundColor: tokens.color('primary'),
+                  backgroundColor: tokens.color('blue'),
                   foregroundColor: tokens.color('chart-text'),
                   minimumSize: const Size(44, 48),
                   // 整宽胶囊主钮（方向 C：r-pill 999）。
@@ -193,7 +193,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
                 style: _style(
                   tokens,
                   level: AppFontScale.bodySmall,
-                  role: 'text-sub',
+                  role: 'sub',
                 ),
               ),
             ],
@@ -207,33 +207,6 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
               child: Text(_message!, style: _style(tokens)),
             ),
           ),
-        // API 密钥直排两行（方向 C 原型；交互契约不变：密钥行=管理 sheet、
-        // 移除行=既有强确认）。
-        SettingsGroup(
-          title: 'API 密钥',
-          children: <Widget>[
-            SettingsRow(
-              title: '密钥',
-              icon: 'lock',
-              valueText: settings.keyConfigured
-                  ? (settings.keyMask ?? '已保存')
-                  : '未配置',
-              showChevron: false,
-              onTap: busy
-                  ? null
-                  : settings.keyConfigured
-                  ? _manageKey
-                  : _editKey,
-            ),
-            if (settings.keyConfigured)
-              SettingsRow(
-                title: '移除密钥',
-                icon: 'trash',
-                danger: true,
-                onTap: busy ? null : _removeKey,
-              ),
-          ],
-        ),
         // 能力状态 5 项（**含「操作调用」披露与「文档读取」原命名**，不照
         // 原型删披露项），行列表呈现。
         SettingsGroup(
@@ -276,6 +249,33 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
             ),
           ],
         ),
+        // API 密钥直排两行（方向 C 原型；交互契约不变：密钥行=管理 sheet、
+        // 移除行=既有强确认）。
+        SettingsGroup(
+          title: 'API 密钥',
+          children: <Widget>[
+            SettingsRow(
+              title: '密钥',
+              icon: 'lock',
+              valueText: settings.keyConfigured
+                  ? (settings.keyMask ?? '已保存')
+                  : '未配置',
+              showChevron: false,
+              onTap: busy
+                  ? null
+                  : settings.keyConfigured
+                  ? _manageKey
+                  : _editKey,
+            ),
+            if (settings.keyConfigured)
+              SettingsRow(
+                title: '移除密钥',
+                icon: 'trash',
+                danger: true,
+                onTap: busy ? null : _removeKey,
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.sp5),
         // ⚠️ AF-3：备份排除完整口径**保持可展开**（不照原型压成单行 sub）。
         Theme(
@@ -285,8 +285,8 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
             tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             title: Text('隐私与备份', style: _style(tokens)),
-            iconColor: tokens.color('text-sub'),
-            collapsedIconColor: tokens.color('text-sub'),
+            iconColor: tokens.color('sub'),
+            collapsedIconColor: tokens.color('sub'),
             children: <Widget>[
               Text(
                 '密钥只保存在这台设备上，不进导出备份、不进日志。系统自动备份也已排除密钥，换设备或重装后需要重新配置。\n\n'
@@ -295,7 +295,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
                 style: _style(
                   tokens,
                   level: AppFontScale.bodySmall,
-                  role: 'text-sub',
+                  role: 'sub',
                 ),
               ),
             ],
@@ -320,7 +320,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
       children: <Widget>[
         Text(
           label,
-          style: _style(tokens, level: AppFontScale.micro, role: 'text-sub'),
+          style: _style(tokens, level: AppFontScale.micro, role: 'sub'),
         ),
         Text(value, style: _style(tokens, role: valueRole)),
       ],
@@ -330,7 +330,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
   /// 连接卡字段间发丝线（原型 `.field + .field::before`）。
   Widget _fieldDivider(AppTokenSet tokens) => Padding(
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp3),
-    child: Divider(height: 1, color: tokens.color('line-2')),
+    child: Divider(height: 1, color: tokens.color('line')),
   );
 
   Future<void> _editKey() async {
@@ -349,7 +349,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final action = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: tokens.color('surface'),
+      backgroundColor: tokens.color('card'),
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.sp4),
@@ -459,7 +459,7 @@ class _KeyEditorState extends ConsumerState<_KeyEditor> {
         }
       },
       child: AlertDialog(
-        backgroundColor: tokens.color('surface'),
+        backgroundColor: tokens.color('card'),
         scrollable: true,
         title: Text(widget.replacing ? '更换 API 密钥' : '配置 API 密钥'),
         content: Column(
@@ -470,11 +470,7 @@ class _KeyEditorState extends ConsumerState<_KeyEditor> {
               widget.replacing
                   ? '新密钥检查通过后才会保存。检查失败会保留原密钥。'
                   : '使用 MiniMax API 密钥连接服务，检查通过后保存到本机。',
-              style: _style(
-                tokens,
-                level: AppFontScale.bodySmall,
-                role: 'text-sub',
-              ),
+              style: _style(tokens, level: AppFontScale.bodySmall, role: 'sub'),
             ),
             const SizedBox(height: AppSpacing.sp4),
             TextField(
@@ -509,11 +505,7 @@ class _KeyEditorState extends ConsumerState<_KeyEditor> {
             const SizedBox(height: AppSpacing.sp3),
             Text(
               '检查会发送少量测试内容，可能产生 API 费用。密钥不进备份、不进日志。',
-              style: _style(
-                tokens,
-                level: AppFontScale.bodySmall,
-                role: 'text-sub',
-              ),
+              style: _style(tokens, level: AppFontScale.bodySmall, role: 'sub'),
             ),
           ],
         ),
