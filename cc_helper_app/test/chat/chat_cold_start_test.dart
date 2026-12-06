@@ -18,13 +18,16 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/chat_history.dart';
+import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/widgets/scroll_to_latest_fab.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
 
 /// 假历史源（**分页**：每页 20 条；首页是最新一页，`hasMore = true`）。
@@ -93,6 +96,10 @@ void main() {
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+          settingsPrefsProvider.overrideWith(
+            (ref) async =>
+                MemorySettingsPrefs({SettingsPrefKeys.briefingEnabled: false}),
+          ),
           chatHistoryProvider.overrideWithValue(history),
         ],
         child: const CcHelperApp(),
@@ -133,6 +140,10 @@ void main() {
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+          settingsPrefsProvider.overrideWith(
+            (ref) async =>
+                MemorySettingsPrefs({SettingsPrefKeys.briefingEnabled: false}),
+          ),
           chatHistoryProvider.overrideWithValue(history),
         ],
         child: const CcHelperApp(),
@@ -146,5 +157,74 @@ void main() {
     final position = scrollable.position;
     expect(position.pixels, position.maxScrollExtent);
     expect(find.text('唯一一条'), findsOneWidget);
+  });
+
+  testWidgets('冷启动恢复卡片展示数据，但确认操作不恢复', (tester) async {
+    final disk = FakeRawStore();
+    final previousProcess = PersistedChatHistorySource(
+      rawStore: disk,
+      key: 'chat',
+    );
+    await previousProcess.append(
+      ChatHistoryEntry(
+        id: 'user-entry',
+        role: 'user',
+        text: '记一笔午餐35元',
+        createdAt: DateTime(2026, 12, 6, 14),
+      ),
+    );
+    await previousProcess.append(
+      ChatHistoryEntry(
+        id: 'card-entry',
+        role: 'agent',
+        text: '操作结果',
+        createdAt: DateTime(2026, 12, 6, 15),
+        card: const CardPayload(
+          kind: CardKind.result,
+          module: CardModule.ledger,
+          summary: '已记一笔支出',
+          statusLabel: '已完成',
+          fields: <CardField>[CardField(label: '金额', value: '35元')],
+          actions: <CardAction>[CardAction(id: 'delete', label: '删除')],
+        ),
+      ),
+    );
+    // A new history source over the same raw storage models a process restart.
+    final history = PersistedChatHistorySource(rawStore: disk, key: 'chat');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+          settingsPrefsProvider.overrideWith(
+            (ref) async =>
+                MemorySettingsPrefs({SettingsPrefKeys.briefingEnabled: false}),
+          ),
+          chatHistoryProvider.overrideWithValue(history),
+        ],
+        child: const CcHelperApp(),
+      ),
+    );
+    await _settle(tester);
+
+    final restoredState = ProviderScope.containerOf(
+      tester.element(find.byType(CcHelperApp)),
+    ).read(chatControllerProvider);
+    expect(restoredState.entries, hasLength(2));
+    final restoredCardEntry = restoredState.entries.singleWhere(
+      (entry) => entry.card != null,
+    );
+    expect(
+      restoredCardEntry.card?.summary,
+      '已记一笔支出',
+      reason: '历史卡片在本次 controller 重建后恢复',
+    );
+    expect(restoredCardEntry.historyReadOnly, isTrue);
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(find.text('已记一笔支出'), findsOneWidget);
+    expect(find.text('35元'), findsOneWidget);
+    expect(find.text('删除'), findsNothing);
   });
 }

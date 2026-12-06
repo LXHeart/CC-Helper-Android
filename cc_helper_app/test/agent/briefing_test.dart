@@ -73,7 +73,7 @@ class _FailingExpiryRepository implements ExpiryRepository {
     String? keyword,
     int? withinDays,
     bool includeHandled = false,
-    int limit = 50,
+    int? limit = 50,
   }) async {
     throw const ToolReadException('物品读不出来');
   }

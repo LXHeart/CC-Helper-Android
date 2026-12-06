@@ -56,6 +56,7 @@ class ChatEntry {
     this.errorKind,
     this.reason,
     this.card,
+    this.historyReadOnly = false,
     this.source = RecordSource.manual,
     this.notesDerived = false,
     this.memoryDerived = false,
@@ -88,6 +89,9 @@ class ChatEntry {
   /// 结果卡片（**非空 = 这条消息用卡片呈现**，不用气泡包裹；
   /// design-spec §2.3：卡片在流中占满内容宽）。
   final CardPayload? card;
+
+  /// Loaded from persisted history: its card snapshot has no live controls.
+  final bool historyReadOnly;
 
   /// 录入来源标记（agent-tools §8：写侧首期仅 `manual` / `voice`；
   /// 语音链路由批 5 接 UI，本批留标记通路）。
@@ -123,6 +127,7 @@ class ChatEntry {
     String? errorKind,
     String? reason,
     CardPayload? card,
+    bool? historyReadOnly,
     RecordSource? source,
     bool? notesDerived,
     bool? memoryDerived,
@@ -139,6 +144,7 @@ class ChatEntry {
       errorKind: errorKind ?? this.errorKind,
       reason: reason ?? this.reason,
       card: card ?? this.card,
+      historyReadOnly: historyReadOnly ?? this.historyReadOnly,
       source: source ?? this.source,
       notesDerived: notesDerived ?? this.notesDerived,
       memoryDerived: memoryDerived ?? this.memoryDerived,

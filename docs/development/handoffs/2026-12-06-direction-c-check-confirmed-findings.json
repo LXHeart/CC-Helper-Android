@@ -1,0 +1,308 @@
+[
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/android/history/decisions.md:52",
+    "what": "AD-042⑧ 原生冻结件已被方向 C 波次大量修改，但台账无任何一条决定记录「解冻」，AD-046 §五承诺的「届时 done 注明」未兑现",
+    "severity": "medium",
+    "evidence": "亲自实跑 `git diff --stat 64a1d71e cc8cd9dc -- cc_helper_app/android/` 输出 36 files changed, 1571 insertions(+), 269 deletions(-)，与检查员数字逐字一致；含 AndroidManifest.xml、MainActivity.kt、widget/CcWidgetProvider.kt、CcWidgetProviders.kt、widget_*.xml、launch_background.xml（drawable 与 drawable-v21）、styles.xml/values-night/styles.xml，新增 res/xml/shortcuts.xml、ic_shortcut_chat.xml 等；`git diff --stat cc8cd9dc d8adfcb6 -- cc_helper_app/android/` 再改 11 个原生文件，也一致。`grep -n 解冻 docs/android/history/decisions.md` 仅命中 48/49/50/52 行（AD-042/043/044/046），AD-047（:53）全文无「解冻」与 done 注明。AD-046 §五（:52）原文「本波不动，留待波次 3 按需解冻（届时 done 注明）」与实况矛盾。proposal-c.md:99「要改需你另行授权解冻」、:127「需你另行授权解冻」、:139「仍需你另行授权…本次未跑，因为没有动代码」均已亲读属实。补一处细化：AD-044 二（二）② 曾为附件链路单独解冻 MainActivity.kt 与 AndroidManifest.xml，但小组件/启动页/快捷方式文件的改动无任何解冻记录，结论不变",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/android/design/android-design-tokens.md:325",
+    "what": "真源 §10「原生兜底色对照」整节与实际不符：声称原生文件冻结未改、把已同步成 C 值的兜底色标成「仍是暖纸值未同步」、漏登记新增 5 个色键、启动页行也失真",
+    "severity": "medium",
+    "evidence": "亲读 tokens.md:325「按 AD-042 ⑧ / AD-044，原生文件本轮冻结、未改；下表登记方向 C 值（波次 3 按需解冻时同步）」、:329-334 六行「现状」列全为「仍是方向 B 之前的暖纸值，未同步/同上」、:335 启动页「冻结，未改；浅色窗口白恰与 C 一致，深色不一致」、:337「6 个色键由 Flutter 侧下发」。实读 CcWidgetProvider.kt paletteOf（约 :224-234）：parseColor 兜底已是 C 浅色值 #FFFFFF/#16181C/#6B7079/#EEF0F3/#C62828/#0F7A4C/#2563EB/#1F52E0/#878C95/#EAECEF/#2E3138 共 11 键，注释自写「投影缺失 → C 浅色兜底裸值」；widget_projection.dart:59-60 注释「新增五键 blue/blueD/faint/block2/text2」、toMap 序列化含这 11 个色键；widget_projection_reader.dart 约 :76-87 按 C 令牌名（card/text/sub/line/danger/ok/blue/blue-d/faint/block2/text-2）下发。实读 styles.xml 与 values-night/styles.xml：launchBackground 分别 #FFFFFF 与 #0E0F12（恰为 bg-chat 两值），两个 launch_background.xml 均 `?attr/launchBackground`。表中 6 行恰好只登记 surface/text/textSub/line/danger/ok，缺 blue/blueD/faint/block2/text2 五键",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/android/WORKING-CONTEXT.md:92",
+    "what": "自称「唯一恢复入口」的文档内「当前设计与令牌守卫状态（2026-12-02 · AD-042）」一节仍把当前方向写成 B「清透钴蓝」、令牌 77 项/75 项，与文首方向 C 段及真源矛盾，且文首免责句未覆盖该节",
+    "severity": "medium",
+    "evidence": "亲读 WORKING-CONTEXT.md:1「唯一恢复入口」、:92 节标题、:94「当前 Android 方向：AD-042 已授权采用 B「清透钴蓝」并开始改造」、:95「共 77 项」、:97「令牌 75 项×浅深一致」、:98「check_tokens.dart（75 项浅 / 深逐名逐值）」；:17 免责句只写「下方12月5日release阻塞和旧测试数量均属历史时点」，未提 2026-12-02 这一节；:13 写「现行真源c-2共51项，删除运行期旧令牌桥」。tokens.md:26「51 项 = 37 个颜色令牌（25 基础色 + 12 身份色）+ 14 个非颜色令牌」。检查员引用行号（:86-92）因该文件有未提交改动整体偏移约 6 行，内容逐字一致",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/design/design-spec.md:201",
+    "what": "已实装的桌面小组件画廊页、选中添加、长按图标出对话、启动捷径/splash 在 design-spec 无任何交互条款，而真源规定交互条款以 design-spec 为准；§3.2 表缺「桌面小组件」行、§10.2 仍写「原八组」",
+    "severity": "medium",
+    "evidence": "亲读 design-spec.md:193 §3「九分组」、:197 §3.1 声明新增「桌面小组件」组与入口行「桌面小组件 · 6 个」；:199-210 §3.2 表只有 智能助手/通知/瘦了么/保质期/显示/语言/数据/隐私与关于 八行，无小组件行；:534 §10.2「设置 | 原八组＋todo默认/声音/权限诚实态」。自己执行 `grep -n \"画廊\\|快捷\\|shortcut\\|启动页\\|splash\\|长按.*图标\" docs/design/design-spec.md` 零命中（比检查员所述「命中 :197/:588」更彻底——现稿连变更记录里都无这些词，缺口略大于原报告）。交互优先级依据 tokens.md:21「交互条款以 design-spec.md 为准」；实装依据 1d862466 提交信息与 `git diff --stat` 见新增 res/xml/shortcuts.xml；aux-ui.md:3 亲读「保质期之后新增桌面小组件画廊」；AD-046 §四③（decisions.md:52）「画廊页、选中添加、长按图标出「对话」属后续波次」与已实装现状不符",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/design/design-spec.md:434",
+    "what": "design-spec §7.3 对未选中 chip 与深色 Toast 底色的规定与真源 §8 主题映射契约冲突，实现跟的是真源；另 §1.1 只写「--sh1至--sh2」漏了真源 sh3",
+    "severity": "low",
+    "evidence": "亲读 design-spec.md:431「色值唯一来源是 Android 设计真源 §2–4」、:434「chips…未选=`--block`＋`--line`＋`--text-2`」、:435「深色Toast用`--block`实底＋`--line`＋`--text`」；tokens.md §8 chipTheme「未选：底 `card` ＋ `text-2` ＋ 1dp `faint`」、snackBarTheme「底 `text`；文字 `bodySmall`(`bg`)；动作字 `bg`」；实读 app_theme.dart:492 `backgroundColor: tokens.color('card')`、:512 `BorderSide(color: tokens.color('faint'))`、snackBarTheme `backgroundColor: tokens.color('text')` / `actionTextColor: tokens.color('bg')` / `contentTextStyle … tokens.color('bg')`（约 :563-567）——实现与真源一致、与 design-spec 不一致；:35 §1.1「`--sh1`至`--sh2`既有层级」与真源 §4 sh3（亲读 tokens.md sh3 行）不符",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/design/design-spec.md:103",
+    "what": "design-spec §2.2 气泡表仍用运行时会抛 ArgumentError 的 B 令牌名，并保留与同文 §1.3 冲突的旧圆角与旧字号，表下「现行覆盖」注只覆盖头像与时间戳",
+    "severity": "low",
+    "evidence": "亲读 design-spec.md:103-107「`--primary`实底」「`--surface`」「`--text`，15/400」「16dp、右下8dp」「`--text-sub`」「`--tag-bg`底、`--primary-deep`矢量图标」；tokens.md:33「`AppTokenSet.raw()` 只查询 C 值表；B 旧名与未登记名称均抛 `ArgumentError`」；亲读真源 §9.1 映射 primary→blue、surface→card、text-sub→sub、tag-bg→blue-bg、primary-deep→blue-d；design-spec.md:50 §1.3「圆角 `--r-blk`」与 §2.2 的 16dp/8dp 矛盾，tokens.md `r-blk` = 20px；:113 覆盖注原文只提头像与时间戳布局。AD-046 §四④「原表不再回改」是已定裁决，本条的可动手点只是把 :113 覆盖注扩到配色令牌/圆角/字号并指向 AD-046 §四④与真源 §9，与裁决不冲突",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/design/redesign-2026-12-06/proposal-c.md:6",
+    "what": "提案的状态头、§3 标题、§5.4 仍写「待用户授权 / 未改动任何代码 / 仍然只改原型 / 本次未跑」，与同文实装补记及真源 §11 的实跑记录矛盾",
+    "severity": "low",
+    "evidence": "亲读 proposal-c.md:6「**视觉探索稿 / 待用户授权**。未改动任何 Dart 代码、测试与既有令牌真源」、:28「（本方向取值，尚未写入真源）」、:135「③**仍然只改原型，不动代码**」、:139「采纳不等于授权改代码…仍需你另行授权…本次未跑，因为没有动代码」；:70 已有「2026-12-06 实装补记（AD-046）…50 项…守卫四条实跑全绿」，该补记的 c-1/50 项已被 tokens.md:6 的 2026-12-06-c-2 与 :26 的 51 项取代（亲读）。tokens.md:8 把本提案标为「设计依据…（只读）」，后来者会按其取值与裁决读",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/android/requirements/batch9-draft/01-analyst-requirements.md:730",
+    "what": "批 9 需求稿 §10.1/§10.3 仍无条件写「六类只读、固定摘要」「只读：无勾选 / 打卡控件」，修订注只在 §10.5 与 WDG-AC-08；台账 AD-021 行也无修订标记，与 AD-046 的修订方式不对称",
+    "severity": "low",
+    "evidence": "亲读 batch9:730「【已定·用户 U7】六类**只读、固定摘要**」、:748「- **只读**：无勾选 / 打卡控件；点击进入应用对应页面。」均无指向修订的标记；修订注实测仅在 §10.5（:759 附近「2026-12-06 AD-046 修订…『桌面直接操作』禁项收窄」）与 WDG-AC-08 行（:1093 附近同口径修订注）；decisions.md:27 AD-021 行亲读仍写「六类只读桌面小组件…不在桌面完成、打卡或录入」，无指向 AD-046 的标记；对比 AD-044 对 AD-010③/AD-012④ 留了显式修订标记。检查收口报告 U7 行「AD021历史保留由AD046/047覆盖」属实（有意保留历史原文），故动手点只是按 AD-046 §四② 自身模式补一行前向指针，不改历史原文",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/android/design/android-design-direction.md:31",
+    "what": "方向文档与真源正文「页面波次待落地 / 画面与真机未验证」的表述停在 c-1，与同批文档已声明的 c-2 页面迁移完成及本轮报告登记的渲染、真机证据不一致；§5 变更记录表无 c-2 行",
+    "severity": "low",
+    "evidence": "亲读 direction.md:31「页面级换装…由页面波次落地；本波只负责真源、令牌、主题、守卫、图标与公共件底座」、:10「页面换装、真机与视觉验收由页面波次任务另行登记」，而 :6 版本头已是 2026-12-06-c-2；tokens.md:22「c-2 已完成页面、角色参数与动态身份色迁移，旧名别名桥已删除」、:11「画面、真机与 Flutter widget 渲染**未验证**（页面波次收口后随区域任务另行登记）」、:162（§5.3）「画面与真机仍未验证」；本轮报告亲读 :98 登记「53图标浅深atlas…页面22镜头…聊天12镜头」、:101-102 登记真机安装与浅色只读走查；direction.md §5 表（:35-39）最新行是 c-1「页面波次待落地」，c-2 写在表外 :41 散文行",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/design/design-spec.md:146",
+    "what": "用户裁决新增的可见文案「AI 生成可能有误，注意核实」已实装，但 design-spec §2.6 与 agent-chat.md 均无对应条款",
+    "severity": "low",
+    "evidence": "亲读 proposal-c.md:71「已裁决（用户 2026-12-06：「添加」）：输入区下方保留「AI 生成可能有误，注意核实」…实装时需把这条文案加进应用」；preview-c/index.html:500 `function disc(text) { … text || 'AI 生成可能有误，注意核实' }`；实读 prompts.dart:158 `static const String aiDisclaimer = 'AI 生成可能有误，注意核实';`、chat_composer.dart:643 渲染 `ChatCopy.aiDisclaimer`；自己执行 `grep -n \"可能有误\\|注意核实\\|免责\\|AI 生成\" docs/design/design-spec.md docs/android/requirements/agent-chat.md` 零命中（exit 1）；design-spec §2.6（:144-154）逐条含底条/胶囊/三槽/附件条/附件状态/类型限幅/输入上限/长按说话/互斥/处理中，无此行",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/design/design-spec.md:11",
+    "what": "design-spec 文首「确认 / 验证状态」行仍写「整稿＋可点击原型最终确认门未通过…批 9 原型运行、画面、真实系统能力均 NOT-VERIFIED」，与 AD-027 整版确认及本轮实装证据矛盾，c-2 升版时未同步",
+    "severity": "low",
+    "evidence": "亲读 design-spec.md:11 原文属实；decisions.md:33 AD-027「批 9 需求与原型整版确认，进入实现阶段…本条取代此前各条『整稿/原型确认未获』的限定语」；WORKING-CONTEXT.md 阶段状态表同口径；实跑 `git log -L 11,11:docs/design/design-spec.md --oneline` 显示该行由 72048c6d 引入后未再改动；同文 :6 版本头已升 2026-12-06-c-2、:588 变更记录写门禁/组件/真机证据见收口报告",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/android/history/decisions.md:47",
+    "what": "决定台账 AD-041「依据/背景」链接指向的审计报告在仓库中不存在，台账行内无缺源标注",
+    "severity": "low",
+    "evidence": "实跑 `ls docs/reviews/2026-11-29-project-audit/` 返回 No such file or directory；decisions.md:47 依据栏亲读含链接 `[2026-11-29-project-audit/REPORT.md](../../reviews/2026-11-29-project-audit/REPORT.md)`，行内无缺源标注；收口报告 :105 亲读已登记「历史AD-041引用的…当前仓库缺失，保留历史原文并登记缺源」，但该登记只在报告里",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·文档与决定台账",
+    "where": "docs/development/handoffs/2026-12-06-direction-c-check-handoff.md:8",
+    "what": "交接文档正文仍写「剩余工作全部待做 / 没有任何改造已经开始」、真源为 c-1 共 50 项、HEAD 为 cc8cd9dc，而本轮改造已落地（d8adfcb6、真源 c-2 共 51 项）；文件未标记已被取代且未纳入版本库",
+    "severity": "low",
+    "evidence": "亲读 handoff:8「仓库工作区干净，没有任何未提交改动，也没有任何改造已经开始——剩余工作全部待做」、:17「`feat/chat-capsule-input` / `cc8cd9dc`（工作区干净；未推送）」、:22「版本 `2026-12-06-c-1`，50 项」、:131「删桥之前必须先改完所有旧名调用点，否则直接 ArgumentError」；实跑 `git rev-parse HEAD` = d8adfcb6…，`git status --porcelain` 显示该文件为未跟踪（??）；tokens.md:6/:22/:26 为 c-2、别名桥已删除、51 项。缓解事实核实：报告 :3/:7 声明「初始未跟踪交接文件保留为历史输入，不混入本次提交」，文件自带「事实核对时间：2026-12-06 14:35…仓库状态以当时为准」；故动手点只是补一行取代指针，无需改动其历史内容",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/lib/data_center/data_center_controller.dart:992-995（测试锚点：cc_helper_app/test/data_center/dc_restyle_test.dart:131、:146）",
+    "what": "记账列表行把条目名（note）显示两次：标题已是 note，note 非空时副行末尾又拼「· note」；note 为空且分类名为「收入」时副行成「12-01 · 收入 · 收入」（分类与方向词重复），与原型 dc-list-ledger 副行排布不符。",
+    "severity": "medium",
+    "evidence": "我读到 data_center_controller.dart:992-995：`final title = note.isEmpty ? record.categoryName : note;`、`final subtitle = note.isEmpty ? '$shortDate · ${record.categoryName} · $direction' : '$shortDate · ${record.categoryName} · $direction · $note';`。原型 docs/design/redesign-2026-12-06/preview-c/shots-data.js:68 `lrow({t: '咖啡', s: '12-05 · 餐饮 · 支出', v: '-28.00'})`、:71 `lrow({t: '工资', s: '12-01 · 收入', v: '+8,500.00'})`——副行均无 note；渲染图 /tmp/cc-direction-c-check/proto/dc-list-ledger-light.png 中「咖啡」「工资」两行副行也与此一致、无重复。dc_restyle_test.dart:131 `expect(row.subtitle, '12-05 · 餐饮 · 支出 · 咖啡')`、:146 `expect(income.subtitle, '12-01 · 收入 · 收入')` 把偏离值钉住，而同文件头注 :10-11 写「副行 =「MM-dd · 分类 · 方向」」，自相矛盾。更强证据：实现自己的 docstring（data_center_controller.dart:983-986）写「备注即条目名时不再重复进副行（信息不丢）」，与 :995 代码行为相反。decisions.md grep 无「ledger 副行拼 note」的裁决（不属于已定裁决）；data_center_widgets.dart:231-256 标题与副行 Text 均无 maxLines/ellipsis，不存在靠副行补全的理由。data_center_test.dart:309-311、data_center_refresh_test.dart:848-849 注释承认 note 并入副行，但只是实现侧注释、无决定依据。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/test/widgets/round_icon_button_test.dart:76-81",
+    "what": "「禁用态不响应点击」断言恒真：`const taps = 0` 是编译期常量，无论 tap 是否触发回调它都不可能变，该用例对「点击是否被吞掉」零约束。",
+    "severity": "low",
+    "evidence": "我读到 round_icon_button_test.dart:76 `const taps = 0;`、:80 `await tester.tap(find.byType(InkWell));`、:81 `expect(taps, 0, reason: 'onPressed 为 null 即禁用');`。被测实现 round_icon_button.dart:59 `final enabled = onPressed != null;`、:74 `onTap: onPressed`——若回归成禁用态挂空回调，本用例仍绿。grep 全 test/ `const taps` 只命中此一处，`expect(true` 零命中。同用例 :83-84 的 `expect(line.color, AppTokens.light.color('faint'))` 是有效断言，仅点击那条无效。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/android/app/src/main/res/values/widget_strings.xml:60、:69",
+    "what": "桌面小组件「写失败」文案与原型及提案 §5.2 不一致（原型「没打上，重试」，实现「操作失败，请重试」/「操作未完成，请重试」），而资源文件与 Kotlin 注释都声称「逐字按原型」。",
+    "severity": "low",
+    "evidence": "我读到 widget_strings.xml:54-56 注释「文案逐字按 proposal-c §5.2:108 与 shots-widgets.js:89/94/102）：打卡 / 已打卡 / 撤销 / 没打上，重试」，但 :60 `<string name=\"widget_write_failed\">操作失败，请重试</string>`、:69 `<string name=\"widget_write_failed_note\">操作未完成，请重试</string>`。原型 shots-widgets.js:101 `fail: '没打上，重试'`、:102 `wfoot('写失败如实显示，不假装已打卡')`；proposal-c.md:106「写失败如实显示（原型里的「没打上，重试」）」、:108 把「没打上，重试」列入新增文案。CcWidgetProvider.kt:438 注释写「没打上，重试」，:444-447 实取 R.string.widget_undo_expired_error / R.string.widget_write_failed。另两处脚注（widget_strings.xml:67/:68 与原型 :89/:94）逐字一致，仅写失败这一组偏离。decisions.md 无允许偏离该文案的裁决；提案 :108 虽标注「待你确认」，但注释声称逐字一致而实际不一致这一事实性矛盾成立。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/lib/chat/widgets/voice_recording_overlay.dart:243-285（缺口：cc_helper_app/test/chat/voice_ui_widget_test.dart:201-286）",
+    "what": "语音浮层穹顶画笔（_RecordingGlowPainter）完全没有测试约束：取消态「淡粉底」这一用户裁决项只测了红字与红点，画笔的底色来源（cancel-bg）与穹顶几何（rx=屏宽×450/375、ry=267、stops 0/.68/.77/.85/1）无任何断言。",
+    "severity": "low",
+    "evidence": "我读到 voice_recording_overlay.dart:243 `_dome(canvas, rect, size, cancelArmed ? cancelBase : glow);`、:263-264 `final rx = size.width * 450 / 375; const ry = 267.0;`、:272-280 RadialGradient stops `[0, 0.68, 0.77, 0.85, 1]`、:170-173 `cancelBase: tokens.color('cancel-bg')`。测试侧 voice_ui_widget_test.dart:201-286 只断言 veil 矩形（:214-223）、IgnorePointer（:225-232）、avatar/pill 存在（:234-237）、提示文字颜色与字重（:245、:256-258）、rhythm 画笔 57 点几何与颜色（:261-284）；grep test/ `dome|穹顶|_RecordingGlowPainter|cancel-bg` 只命中注释（voice_ui_widget_test.dart:82）与令牌表断言（app_tokens_direction_c_test.dart:38-39 断言 cancel-bg 令牌值本身，不约束画笔使用它）。把 cancelBase 改回蓝色或穹顶换回旧侧光，现有测试全绿。proposal-c.md:82 确认淡粉底为用户 2026-12-06 裁决项。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/test/data_center/module_form_s10_4_test.dart:500 与 cc_helper_app/test/data_center/dc_restyle_test.dart:269",
+    "what": "表单页顶栏保存入口（dc-form-save-top）只被断言在场、从未被点击；本轮双保存入口中仅底部主钮（dc-form-save）有行为覆盖，顶栏钮被改成空操作不会有测试变红；两入口的 _busy 置灰也无测试。",
+    "severity": "low",
+    "evidence": "我 grep 全 test/ `dc-form-save-top` 只有两处且都是 `expect(find.byKey(const Key('dc-form-save-top')), findsOneWidget)`（module_form_s10_4_test.dart:500、dc_restyle_test.dart:269）；`dc-form-save` 被 module_form_s10_4_test.dart（:217、:242、:306、:359、:457、:478、:578、:672）与 data_center_writes_test.dart（:121、:143、:168、:210 等）反复 tap（检查员所写行号略有出入，事实成立）。实现 module_form_page.dart:1265-1266 `key: const Key('dc-form-save-top'), onPressed: _busy ? null : _save`、:1360-1361 底部同款。grep `正在保存` 在 test/ 0 命中、`busy` 在 test/data_center/ 0 命中。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/test/settings/widget_gallery_channel_test.dart:8-11；cc_helper_app/test/widgets/widget_projection_actions_test.dart:13-14",
+    "what": "两个测试文件头注声称防「Dart ↔ Kotlin 两侧漂移」，实际只钉住 Dart 侧字符串/编解码回环，从不读 Kotlin；android 下无任何 src/test 或 src/androidTest，本轮新增的 Kotlin（小组件动作、画廊钉选通道等）零测试。",
+    "severity": "low",
+    "evidence": "我读到 widget_gallery_channel_test.dart:8 头注「通道名 / 方法名 / 参数名与 **Kotlin 侧 handler** 同名（防两侧漂移）」，但 :36-101 各用例只是把 mock 装到 Dart MethodChannel 上断言 Dart 封装层发出的 method/参数字面量——能防 Dart 侧漂移，Kotlin 侧改名不会让任何测试失败。我 grep 核对 MainActivity.kt:542-551 `CHANNEL_WIDGET_GALLERY = \"cc_helper/widget_gallery\"`、`METHOD_IS_PIN_SUPPORTED = \"isPinSupported\"` 等当前确实同名。widget_projection_actions_test.dart:13-14 头注「投影行级字段契约（Dart ↔ Kotlin 逐字一致）」，:473-503 的 C1 组只做 `WidgetProjection.tryDecode(projection.encode())` Dart 自回环，且 theme 五色（'#2563EB' 等）是测试手写字面量传入再断言回来。`find cc_helper_app/android -path \"*/src/test*\" -o -path \"*/src/androidTest*\"` 返回空，`ls android/app/src/` 只有 debug/main/profile；WidgetActionReceiver.kt 53 行、WidgetProjectionNative.kt 365 行（wc -l 核实）无任何测试。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/test/settings/widget_gallery_page_test.dart:95、:371；cc_helper_app/test/widgets/widget_projection_actions_test.dart:479、:514、:778",
+    "what": "本轮新增测试几乎全部只跑浅色：画廊页、数据中心行重排、行内完成、对话日分割行、小组件投影主题（含新增 blue/blueD/faint/block2/text2 五键）均无深色用例；reader 的令牌→键映射在深色下无断言。",
+    "severity": "low",
+    "evidence": "我 grep widget_gallery_page_test.dart `AppTokens.dark|Brightness.dark|ThemeMode.dark|isDark` 零命中（exit 1），:95 与 :371 均写死 `theme: buildTheme(AppTokens.light)`；widget_projection_actions_test.dart 三处主题均 `isDark: false`（:479、:514、:778），C1 组（:473-503）断言的五色是手写浅色字面量。lib/widgets/widget_projection_reader.dart:74-89 确以 `tokens.raw('blue')/raw('blue-d')/raw('faint')/raw('block2')/raw('text-2')` 映射。深色值在 lib/tokens/app_tokens.dart 深色表确认（'blue-d': '#9DBBFF'、'faint': '#6E737D'、'block2': '#272A31'、'text-2': '#D7DAE0'——注意检查员写 lib/theme/ 路径有误，实际 lib/tokens/）；grep 这些深色值在 test/ 只命中令牌表断言 app_tokens_direction_c_test.dart:34（dark 'blue-d' 一项），faint/block2/text-2 深色值及 reader 深色映射输出无任何断言。dc_restyle_test.dart:255 等 4 处与 todo_inline_complete_test.dart:69/:121 用 `const MaterialApp(` 不传 theme；chat_day_divider_test.dart:117 只断言 `AppTokens.light.color('sub')`。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/lib/chat/chat_page.dart:940-952（缺口：全 test/ 目录 0 引用）",
+    "what": "空态引导新增的 76dp 蓝色 logo（chat-empty-logo）没有任何测试引用：尺寸、蓝底、r-lg 圆角、白色 spark 图标全部无约束；同区块标题与副标反而有断言。",
+    "severity": "low",
+    "evidence": "我 grep 全 test/ `chat-empty-logo` 返回 0 条。实现 chat_page.dart:940 `key: const Key('chat-empty-logo')`、:941-947 width/height 76 + color('blue') + borderRadius r-lg、:948-952 `LineIcon('spark', size: 40, color: tokens.color('chart-text'))`。对照原型 preview-c/index.html:149 `.logo { width:76px; height:76px; border-radius:26px; background:var(--blue); color:#fff; }`、shots-chat.js:35 `h('div', {class: 'logo'}, ic('spark', 40))`。同区块标题断言多处（chat_page_shell_test.dart:525、chat_clear_history_test.dart:566/:708/:857）、副标断言在 chat_widget_test.dart:1064（检查员写 :1057，行号小偏差、断言存在）。这是用户打开 app 的第一屏元素。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "代码检查·测试有效性",
+    "where": "cc_helper_app/test/settings/settings_row_hitarea_test.dart:19、:282、:320、:324、:374",
+    "what": "设置行分隔线用例的名称与 reason 仍写已退役旧令牌名 `line-2`，而实际断言已改用 C 名 `line`；`line-2` 已被另一测试断言为必须抛 ArgumentError 的 legacy 名，这些文案会误导后续维护者。",
+    "severity": "low",
+    "evidence": "我读到 settings_row_hitarea_test.dart:19 头注「行内分隔线取 `line-2` 令牌并入下方行热区」、:282 用例名「…非首行仍保留 line-2 分隔线」、:320 reason「…仍实际绘制 line-2 分隔线」、:324 用例名「…分隔线取 line-2」、:374 reason「组内行间分隔线必须存在且使用 line-2」；而 :315-316 与 :370-371 的实际断言都是 `widget.color == AppTokens.of(Brightness.light).color('line')`。app_tokens_direction_c_test.dart:111 把 'line-2' 列入 legacyNames，:139-149 双层循环断言 `tokens.raw(name)` throwsArgumentError。settings_b_layout_test.dart:96 reason 也仍写「无外框 surface 色阶卡」（'surface' 同样在 app_tokens_direction_c_test.dart:99 的 legacyNames 拒绝列表中——注意检查员 evidence 说拒绝表在 settings_b_layout_test.dart:50，经我 grep 该文件无拒绝表，正确出处是 app_tokens_direction_c_test.dart，但 surface 已退役这一点成立）。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/助手消息容器",
+    "what": "助手回复的层级结构与原型不同：原型把文字与内嵌结果卡放在同一个灰色大圆角容器内，渲染拆成独立灰气泡+独立白卡",
+    "severity": "medium",
+    "evidence": "亲眼读图确认：proto/chat-light.png 中「已记好。」位于一个大浅灰圆角容器顶部，白色记账卡内嵌其中（proto/chat-dark.png 同构，深灰大容器包住深色内卡）；render/chat.png 中「记好了，午餐 35 元已入账。」是独立灰气泡，其下白卡直接浮在页面背景上、四周无外层灰容器；render/chat-dark.png 同样为独立深灰卡浮在黑底上，无外层容器。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/记账结果卡",
+    "what": "结果卡内容与原型样式不同：渲染用「标题+字段表+展开全部字段+查看/修改/删除」，原型是「单行金额+一行元信息+查看/修改」，渲染多出「展开全部字段」与红色「删除」、缺原型的元信息行式样",
+    "severity": "medium",
+    "evidence": "亲眼读图确认：proto/chat-light.png 卡片为「支出 28.00 元」加粗单行+「2026-12-05 · 餐饮 · 咖啡」灰字一行+蓝字「查看」灰字「修改」；render/chat.png 卡片为「已记一笔支出 · ¥35.00」+三行两列字段表（收支/支出、分类/餐饮、金额/¥35.00）+蓝字「展开全部字段 ⌄」+分隔线+「查看 修改 删除（红）」；render/chat-dark.png 内容相同。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/结果卡拼图（chat-cards 渲染图）",
+    "what": "渲染拼图缺待办卡类型：原型 chat-cards 首张是 todo 图标待办卡，渲染六张卡里没有待办卡",
+    "severity": "medium",
+    "evidence": "亲眼读图确认：proto/chat-cards-light.png 首张白卡为待办图标+「待办」+成功徽章+「取快递」+「2026-12-06 15:00 · 提醒：提前 30 分钟」+「查看 完成」；render/chat-cards.png 只有 ①记账成功 ②记账失败 ③物品查询 ④多候选 ⑤待确认 ⑥小工具 六张卡，无待办卡；render/chat-cards-dark.png 相同。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/失败记账卡",
+    "what": "渲染的失败记账卡没有操作按钮行：原型失败卡有「重试」「放弃」两个动作，渲染只有标题与红色说明文字",
+    "severity": "medium",
+    "evidence": "亲眼读图确认：proto/chat-cards-light.png 红描边失败卡含「这条记账没能落盘」+「数据没有被改动，原始记录还在。」+蓝字「重试」灰字「放弃」；render/chat-cards.png 第②张红描边卡只有「这条没记上」+红字「写盘失败（数据没写进去，可以再试一次）」，其下无任何按钮；render/chat-cards-dark.png 相同，失败文案也与原型不同。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/空状态例句卡",
+    "what": "三张例句卡的分类标签与例句文案与原型全部不同",
+    "severity": "medium",
+    "evidence": "亲眼读图确认：proto/chat-empty-light.png 三卡为「记账/昨天买咖啡花了 28 块」「待办/明天下午三点提醒我取快递」「物品/牛奶 12 月 20 号到期」（蓝色小标签）；render/chat-empty.png 三卡为「记一笔花销/记一笔午餐 35」「记一件要做的事/明天记得取快递」「记一件物品的期限/牛奶生产日期2026年12月6日保质期7天」；render/chat-empty-dark.png 相同。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/空状态页脚入口",
+    "what": "渲染空状态页在底部提示句下方多出「今天」「个人记忆」两个蓝色文字按钮，原型空状态没有这两个入口",
+    "severity": "medium",
+    "evidence": "亲眼读图确认：proto/chat-empty-light.png「直接对我说「打开设置」或「打开数据中心」，我来帮你打开。」下方直到输入条再无其他元素，proto/chat-empty-dark.png 同样无按钮；render/chat-empty.png 同一句下方居中并排「今天」「个人记忆」两个蓝色文字按钮，render/chat-empty-dark.png 相同；render/chat-voice.png、render/chat-attach.png、render/chat-voice-cancel.png、render/chat-voice-cancel-dark.png、render/chat-attach-dark.png 的空状态背景里也都带这两个按钮。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/消息列表顶部",
+    "what": "渲染聊天页顶部多出一行「没有更早的消息了」灰色提示，原型 chat 镜头顶部直接是时间戳",
+    "severity": "low",
+    "evidence": "亲眼读图确认：proto/chat-light.png 顶部首行是居中「今天 09:12」；render/chat.png 顶部先有居中「没有更早的消息了」，其下才是「今天 20:16」；render/chat-dark.png 相同。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/空状态例句卡描边",
+    "what": "浅色模式下例句卡的描边缺失：原型卡片有细浅灰描边，渲染卡片无明显描边、仅靠阴影与白背景区分",
+    "severity": "low",
+    "evidence": "亲眼读图确认：proto/chat-empty-light.png 三张白卡边缘可见一圈细浅灰描边；render/chat-empty.png 卡片边缘看不到描边线、仅极淡阴影；深色下 proto/chat-empty-dark.png 与 render/chat-empty-dark.png 两侧均为深灰实底卡、无明显差异，与发现描述一致。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/底部输入条",
+    "what": "浅色模式下输入条底色观感不同：原型是浅灰实底胶囊浮在页面内，渲染是白底加大范围外扩阴影",
+    "severity": "low",
+    "evidence": "亲眼读图确认：proto/chat-light.png 底部输入条为浅灰色胶囊、无外扩阴影；render/chat.png 输入条为近纯白底且带明显向下外扩阴影（render/chat-empty.png 浅色下同样）；深色下 proto/chat-dark.png 与 render/chat-dark.png 两侧均为深灰胶囊、无明显差异，与发现描述一致。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/小工具卡（kit）",
+    "what": "渲染拼图最后一张 kit 小工具卡底部被图片边缘截断，卡内「复制」之后的剩余内容无法核对",
+    "severity": "low",
+    "evidence": "亲眼读图确认：render/chat-cards.png 第⑥张卡显示小工具图标+「小工具」+成功徽章+「BMI 22.5」+「结果 BMI 22.5」后仅见蓝字「复制」，图片下缘恰好裁在「复制」处，卡体其余部分不可见；render/chat-cards-dark.png 同样截断；proto/chat-cards-light.png 三张卡（待办/记账成功/记账失败）中无 kit 卡可对照，截断属实。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/语音浮层",
+    "what": "语音两个镜头的渲染背景是空状态页淡化，原型是对话页（有用户气泡「牛奶什么时候到期?」与助手气泡）淡化，对话背景下的浮层观感未得到验证",
+    "severity": "low",
+    "evidence": "亲眼读图确认：proto/chat-voice-light.png 背景可见淡化的用户蓝气泡「牛奶什么时候到期?」与灰气泡「牛奶还有 1 天到…7 日。」；render/chat-voice.png 背景是淡化的「我是 CC Helper」空状态页与例句卡；render/chat-voice-dark.png、render/chat-voice-cancel.png、render/chat-voice-cancel-dark.png 与 proto/chat-voice-dark.png、proto/chat-voice-cancel-light.png、proto/chat-voice-cancel-dark.png 均同此背景差异；四组图中浮层本体（蓝圆+「CC Helper 聆听中」+底部提示与波形）两侧一致，与发现描述一致。",
+    "status": "已独立核实"
+  },
+  {
+    "stage": "发现",
+    "source": "渲染取证·图标与对话页",
+    "where": "对话页/输入条与附件条",
+    "what": "渲染 attach 镜头输入框处于已输入文字状态（右侧为蓝色圆形上箭头发送按钮），原型 attach 镜头为空输入态（占位文字+右侧 plus），「附件+空输入+plus」组合未能对照",
+    "severity": "low",
+    "evidence": "亲眼读图确认：proto/chat-attach-light.png 底部输入条为相机+「发消息或按住说话」占位+右侧 plus 图标；render/chat-attach.png 输入条内有文字「这张图里的账单帮我记一下」+光标，右侧为蓝色圆形上箭头按钮、无 plus；render/chat-attach-dark.png 相同；两侧附件条结构一致（图标+文件名+大小与随问题发送说明+X），与发现描述一致。",
+    "status": "已独立核实"
+  }
+]

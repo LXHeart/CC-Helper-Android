@@ -530,7 +530,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     String? keyword,
     int? withinDays,
     bool includeHandled = false,
-    int limit = 50,
+    int? limit = 50,
   }) async {
     await ensureReady();
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装空物品库）。
@@ -563,7 +563,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       final bDate = effectiveExpiryDate(b) ?? '9999-12-31';
       return aDate.compareTo(bDate);
     });
-    return out.take(limit).toList();
+    return limit == null ? out : out.take(limit).toList();
   }
 
   @override

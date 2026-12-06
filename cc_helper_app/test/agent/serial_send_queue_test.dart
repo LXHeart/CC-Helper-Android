@@ -35,6 +35,19 @@ class _FakeLlmClient implements LlmClient {
   }
 }
 
+class _ThrowOnceLlmClient extends _FakeLlmClient {
+  var _first = true;
+
+  @override
+  Stream<LlmEvent> chat(LlmRequest req) {
+    if (_first) {
+      _first = false;
+      throw StateError('client initialization failed');
+    }
+    return super.chat(req);
+  }
+}
+
 LlmRequest _request(String content) {
   return LlmRequest(
     model: 'test',
@@ -43,6 +56,174 @@ LlmRequest _request(String content) {
 }
 
 void main() {
+  group('SerialSendQueue · 异常与生命周期收尾', () {
+    test('客户端同步抛错也结算失败，并继续下一条', () async {
+      final llm = _ThrowOnceLlmClient();
+      final queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) => _request(message.content),
+      );
+      addTearDown(queue.dispose);
+      final events = <QueueEvent>[];
+      queue.events.listen(events.add);
+      const first = ChatMessage(role: 'user', content: '初始化失败');
+      const second = ChatMessage(role: 'user', content: '后续消息');
+      queue.enqueue(first);
+      queue.enqueue(second);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<Failed>().single.message, same(first));
+      expect(events.whereType<Failed>().single.error, isA<Unknown>());
+      expect(llm.controllers, hasLength(1));
+      llm.controllers.single.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Succeeded>().single.message, same(second));
+    });
+
+    test('工具轮意外抛错时释放队列，保留同一消息重试能力', () async {
+      final llm = _FakeLlmClient();
+      var builds = 0;
+      final queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) {
+          builds += 1;
+          return _request(message.content);
+        },
+        onToolCalls: (_, _, _) async => throw StateError('tool read failed'),
+      );
+      addTearDown(queue.dispose);
+      final events = <QueueEvent>[];
+      queue.events.listen(events.add);
+      const first = ChatMessage(role: 'user', content: '工具异常');
+      const second = ChatMessage(role: 'user', content: '后续消息');
+      queue.enqueue(first);
+      queue.enqueue(second);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first
+        ..add(const ToolCallStart(callId: 'c1', toolId: 'todo.query'))
+        ..add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<Failed>().single.message, same(first));
+      expect(llm.controllers, hasLength(2));
+      llm.controllers.last.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      queue.retry(first);
+      await Future<void>.delayed(Duration.zero);
+      expect(builds, 2, reason: '重试仍使用首次请求，不重新检索或扩大上下文');
+      llm.controllers.last.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Succeeded>().map((event) => event.message), [
+        second,
+        first,
+      ]);
+    });
+
+    test('关闭时异步准备迟到失败不回写已关闭流，也不处理后续消息', () async {
+      final prepared = Completer<LlmRequest>();
+      final llm = _FakeLlmClient();
+      final queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (_) => prepared.future,
+      );
+      final events = <QueueEvent>[];
+      queue.events.listen(events.add);
+      queue.enqueue(const ChatMessage(role: 'user', content: '准备中'));
+      queue.enqueue(const ChatMessage(role: 'user', content: '排队中'));
+      await Future<void>.delayed(Duration.zero);
+      await queue.dispose();
+      prepared.completeError(StateError('late storage failure'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<Failed>(), isEmpty);
+      expect(events.whereType<Succeeded>(), isEmpty);
+      expect(llm.controllers, isEmpty);
+    });
+
+    test('放弃后的工具迟到异常不结算正在处理的下一条', () async {
+      final toolResult = Completer<LlmRequest?>();
+      final toolStarted = Completer<void>();
+      final llm = _FakeLlmClient();
+      final outcomes = <LlmError>[];
+      final queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) => _request(message.content),
+        onLlmOutcome: outcomes.add,
+        onToolCalls: (_, _, _) {
+          toolStarted.complete();
+          return toolResult.future;
+        },
+      );
+      addTearDown(queue.dispose);
+      final events = <QueueEvent>[];
+      final replies = <QueueReply>[];
+      queue.events.listen(events.add);
+      queue.replies.listen(replies.add);
+      const first = ChatMessage(role: 'user', content: '取消工具轮');
+      const second = ChatMessage(role: 'user', content: '下一条继续');
+      queue.enqueue(first);
+      queue.enqueue(second);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first
+        ..add(const ToolCallStart(callId: 'c1', toolId: 'todo.query'))
+        ..add(const Done());
+      await toolStarted.future;
+      queue.abandon(first);
+      await Future<void>.delayed(Duration.zero);
+      expect(llm.controllers, hasLength(2));
+
+      toolResult.completeError(StateError('late tool read failed'));
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Failed>(), isEmpty);
+      expect(events.whereType<Succeeded>(), isEmpty);
+      expect(outcomes, isEmpty, reason: '取消后的本地异常不驱动下一条的降级');
+
+      llm.controllers.last
+        ..add(const TextDelta('继续完成'))
+        ..add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Abandoned>().single.message, same(first));
+      expect(events.whereType<Succeeded>().single.message, same(second));
+      expect(replies.whereType<QueueTextDone>().single.text, '继续完成');
+    });
+
+    test('同一消息快速重复重试只入队一次', () async {
+      final llm = _FakeLlmClient();
+      final queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) => _request(message.content),
+      );
+      addTearDown(queue.dispose);
+      final events = <QueueEvent>[];
+      queue.events.listen(events.add);
+      const message = ChatMessage(role: 'user', content: '重试');
+      const ahead = ChatMessage(role: 'user', content: '当前消息');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const Fail(LlmError.network));
+      await Future<void>.delayed(Duration.zero);
+      queue.enqueue(ahead);
+      queue.retry(message);
+      queue.retry(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.last.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      queue.retry(message);
+      llm.controllers.last.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(llm.controllers, hasLength(3));
+      expect(
+        events.whereType<Queued>().where((e) => e.message == message),
+        hasLength(2),
+      );
+      expect(
+        events.whereType<Succeeded>().where((e) => e.message == message),
+        hasLength(1),
+      );
+    });
+  });
+
   group('SerialSendQueue', () {
     late _FakeLlmClient llm;
     late SerialSendQueue queue;

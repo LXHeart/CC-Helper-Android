@@ -18,6 +18,7 @@
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/chat_history.dart';
+import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/chat/attachment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,6 +105,68 @@ void main() {
 
     final page = await source.loadOlder();
     expect(page.entries.single.attachment, _pdf.toJson());
+  });
+
+  test('卡片历史保存展示数据，但剥离动作、候选参数和待确认权限', () async {
+    const card = CardPayload(
+      kind: CardKind.confirm,
+      module: CardModule.todo,
+      summary: '',
+      statusLabel: '待确认',
+      status: ToolStatus.confirmPending,
+      confirm: ConfirmInfo(
+        confirmationId: 'secret-confirmation-id',
+        question: '要删除这条待办吗？',
+        scope: '只影响这一条',
+        irreversible: '删除后无法恢复',
+      ),
+      fields: <CardField>[CardField(label: '日期', value: '今天')],
+      rows: <CardRow>[
+        CardRow(
+          title: '待办标题',
+          payload: <String, Object>{'id': 'todo-secret-id'},
+        ),
+      ],
+      actions: <CardAction>[
+        CardAction(
+          id: 'confirm_accept',
+          label: '确认删除',
+          payload: <String, Object>{'confirmationId': 'secret-confirmation-id'},
+        ),
+      ],
+    );
+    await source.append(
+      ChatHistoryEntry(
+        id: 'card-1',
+        role: 'agent',
+        text: '',
+        createdAt: DateTime(2026, 12, 6),
+        card: card.historySnapshot(),
+      ),
+    );
+
+    final written = _diskEntries(store).single as Map;
+    final encodedCard = written['card'] as Map;
+    expect(jsonEncode(encodedCard), isNot(contains('secret-confirmation-id')));
+    expect(jsonEncode(encodedCard), isNot(contains('todo-secret-id')));
+    final restored = (await source.loadOlder()).entries.single.card!;
+    expect(restored.summary, '要删除这条待办吗？');
+    expect(restored.status, ToolStatus.cancelled);
+    expect(restored.statusLabel, '应用重启后已关闭');
+    expect(restored.confirm, isNull);
+    expect(restored.actions, isEmpty);
+    expect(restored.rows.single.payload, isEmpty);
+    expect(restored.fields.single.value, '今天');
+    expect(restored.disclosures.map((item) => item.text), contains('只影响这一条'));
+  });
+
+  test('畸形卡片是可忽略的可选字段，消息文本仍然恢复', () async {
+    final entry = <String, Object?>{..._plain('m1'), 'card': 'invalid'};
+    store.seed(chatKey, _envelope(<Object?>[entry]));
+
+    final restored = (await source.loadOlder()).entries.single;
+    expect(restored.text, '记一笔午餐 35');
+    expect(restored.card, isNull);
   });
 
   test('不带附件的条目信封同形（没有 attachment 键）', () async {

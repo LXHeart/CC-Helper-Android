@@ -234,10 +234,10 @@ class SerialSendQueue implements SendQueue {
   ///     ① 两条路径**共用同一个执行器**（`tool_executor.dart`）→ 结构上只有一条落库通道；
   ///     ② 执行器按**消息作用域 + 业务身份键**记账（消息级已执行标记）→
   ///        同一消息重试命中标记 → **不重复执行**，直接复述既有结果卡片（TOOL-AC-21）。
-  ///   因此本方法**无需**额外的去重逻辑。
+  ///   因此本方法不另做业务记录去重；只阻止同一消息重复排队。
   @override
   void retry(ChatMessage m) {
-    if (_closed) return;
+    if (_closed || identical(_active, m) || _pending.contains(m)) return;
     // 重试插到队首：失败消息**下一条就处理**，不排在其它排队消息之后。
     _pending.insert(0, m);
     _events.add(Queued(m));
@@ -273,6 +273,8 @@ class SerialSendQueue implements SendQueue {
       return;
     }
     // 失败后放弃：不在队列也不在处理中 → 标记为已放弃（UI 就地显示「已放弃」）。
+    // 失败保留的是重试上下文；放弃后不再持有其中的附件图片与授权快照。
+    _requestCache.remove(m);
     if (!_abandoned.contains(m)) {
       _abandoned.add(m);
       _events.add(Abandoned(m));
@@ -282,9 +284,19 @@ class SerialSendQueue implements SendQueue {
   /// 关闭队列（释放订阅；页面销毁时调用）。
   Future<void> dispose() async {
     _closed = true;
+    _active = null;
+    _activeGeneration = null;
+    _running = false;
+    _pending.clear();
     _requestCache.clear();
-    await _subscription?.cancel();
+    _abandoned.clear();
+    for (final signal in _cancelSignals.values) {
+      if (!signal.isCompleted) signal.complete();
+    }
+    _cancelSignals.clear();
+    final subscription = _subscription;
     _subscription = null;
+    await subscription?.cancel();
     await _events.close();
     await _replies.close();
   }
@@ -313,34 +325,34 @@ class SerialSendQueue implements SendQueue {
     //   （不重新调用 requestBuilder → 不二次取数 / 不重新检索 / 不重新弹
     //   首次说明）。首请求组装失败（含出站守卫拦截）不进缓存 → 重试会重新
     //   组装（守卫按当下事实重新判定）。
-    final cached = _requestCache[message];
-    if (cached != null) {
-      if (!_isCurrent(message, generation)) return;
-      await _runMessage(message, cached, generation);
-      return;
-    }
-    LlmRequest request;
     try {
-      final prepared = Future<LlmRequest>.value(requestBuilder(message));
-      final signal = _cancelSignals[message];
-      if (signal == null) return;
-      final result = await Future.any<Object?>(<Future<Object?>>[
-        prepared,
-        signal.future.then<Object?>((_) => null),
-      ]);
-      if (!_isCurrent(message, generation) || result == null) return;
-      request = result as LlmRequest;
+      var request = _requestCache[message];
+      if (request == null) {
+        final prepared = Future<LlmRequest>.value(requestBuilder(message));
+        final signal = _cancelSignals[message];
+        if (signal == null) return;
+        final result = await Future.any<LlmRequest?>([
+          prepared,
+          signal.future.then<LlmRequest?>((_) => null),
+        ]);
+        if (!_isCurrent(message, generation) || result == null) return;
+        request = result;
+        _requestCache[message] = request;
+      }
+      if (!_isCurrent(message, generation)) return;
+      await _runMessage(message, request, generation);
     } on OutboundViolation {
       // 出站守卫拦截（失败默认不放行）→ 诚实结算，请求没有发出。
-      _settleFailure(message, const OutboundBlocked());
-      return;
+      if (_isCurrent(message, generation)) {
+        _settleFailure(message, const OutboundBlocked());
+      }
     } on Object {
-      _settleFailure(message, const Unknown());
-      return;
+      // 请求准备、客户端建流或工具续轮均可能抛错；只结算仍有效的尝试。
+      // 放弃/关闭后的迟到异常不得影响后一条或同一消息的新重试。
+      if (_isCurrent(message, generation)) {
+        _settleFailure(message, const Unknown());
+      }
     }
-    if (!_isCurrent(message, generation)) return;
-    _requestCache[message] = request;
-    await _runMessage(message, request, generation);
   }
 
   /// 用已组装的请求跑完一条消息（多轮工具续跑）。
@@ -372,6 +384,7 @@ class SerialSendQueue implements SendQueue {
         }
       }
       final outcome = await _runTurn(message, request, buffer, generation);
+      if (!_isCurrent(message, generation)) return;
       final error = outcome.error;
       if (error != null) {
         _settleFailure(message, error);
@@ -422,14 +435,14 @@ class SerialSendQueue implements SendQueue {
       ));
     }
 
-    late final StreamSubscription<LlmEvent> subscription;
+    StreamSubscription<LlmEvent>? subscription;
     try {
       subscription = llm
           .chat(request)
           .listen(
             (event) {
               // 本轮已结束 → 忽略后续事件（避免文本重复进缓冲）。
-              if (settled) return;
+              if (settled || !_isCurrent(message, generation)) return;
               switch (event) {
                 case TextDelta(:final text):
                   buffer.write(text);
@@ -525,7 +538,8 @@ class SerialSendQueue implements SendQueue {
     // ⚠️ **不 await 取消**：取消 future 的完成时机依赖宿主事件循环
     // （fake async 下要等下一次时钟推进），await 它会把本轮的结算拖后。
     // 本轮已结束 → 监听器用 [settled] 挡住后续事件，取消 fire-and-forget。
-    unawaited(subscription.cancel());
+    settled = true;
+    unawaited(subscription?.cancel());
     if (identical(_subscription, subscription)) {
       _subscription = null;
     }
@@ -572,7 +586,7 @@ class SerialSendQueue implements SendQueue {
 
   /// 处理成功。
   void _settleSuccess(ChatMessage message, String text) {
-    if (_active != message) return;
+    if (_closed || _active != message) return;
     _active = null;
     _activeGeneration = null;
     _running = false;
@@ -589,7 +603,7 @@ class SerialSendQueue implements SendQueue {
   /// ⚠️ 失败**保留**请求缓存（批 9 S7 重试隔离点：重试复用同一请求对象，
   ///   不重组装、不二次取数、不扩大命中 / 授权范围）。
   void _settleFailure(ChatMessage message, LlmError error) {
-    if (_active != message) return;
+    if (_closed || _active != message) return;
     _active = null;
     _activeGeneration = null;
     _running = false;

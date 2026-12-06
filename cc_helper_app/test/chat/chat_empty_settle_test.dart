@@ -153,8 +153,12 @@ void main() {
     final cardIndex = entries.indexWhere((entry) => entry.card != null);
     expect(cardIndex, isNot(-1), reason: '本轮出过结果卡（占位的现实依据）');
     expect(cardIndex, greaterThan(bubbleIndex), reason: '卡片在气泡下方，文案才指向成立');
-    // 历史只落了用户半截（④ 对占位不入历史单独细查）。
-    expect(history.length, 1);
+    // 用户消息与结果卡落历史；只显示用的占位文案不另存。
+    expect(history.length, 2);
+    expect(
+      (await history.loadOlder()).entries.map((entry) => entry.role),
+      <String>['user', 'agent'],
+    );
   });
 
   test('② 空串结算 + 无工具执行 → 气泡维持空（不落占位）', () async {
@@ -209,11 +213,14 @@ void main() {
 
     // 前置：气泡确实落了占位（与 ① 同路径）。
     expect(_agentBubble(container).text, kToolOnlyTurnPlaceholder);
-    // 历史里只有用户半截：无 agent 条目（空串结算不写空条目）、更无占位文案。
+    // 历史里保存用户消息和独立结果卡；空串结算不产生占位气泡历史。
     final page = await history.loadOlder();
-    expect(page.entries.length, 1, reason: '占位不入历史：本轮历史只应有用户一条');
-    expect(page.entries.single.role, 'user');
-    expect(page.entries.single.text, '记一笔午餐 35');
+    expect(page.entries.length, 2, reason: '结果卡独立入历史，占位气泡不入历史');
+    expect(page.entries.first.role, 'user');
+    expect(page.entries.last.role, 'agent');
+    expect(page.entries.last.card, isNotNull);
+    expect(page.entries.last.text, isEmpty);
+    expect(page.entries.first.text, '记一笔午餐 35');
     expect(
       page.entries.where(
         (entry) => entry.text.contains(kToolOnlyTurnPlaceholder),

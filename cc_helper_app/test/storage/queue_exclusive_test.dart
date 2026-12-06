@@ -19,11 +19,38 @@
 //   Q3 发起顺序 = 完成顺序（多个 submit 的完成顺序与发起顺序一致）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('写队列串行化（D-B4-01 根因修复）', () {
+    test('另一队列的临界区不能绕过本队列正在进行的写入', () async {
+      final first = SerialWriteQueue();
+      final second = SerialWriteQueue();
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final order = <String>[];
+      final pending = second.submit(() async {
+        entered.complete();
+        await release.future;
+        order.add('existing');
+      });
+      await entered.future;
+      final nested = first.submit(
+        () => second.submit(() async {
+          order.add('nested');
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final overtook = order.isNotEmpty;
+      release.complete();
+      await Future.wait([pending, nested]);
+      expect(overtook, isFalse);
+      expect(order, ['existing', 'nested']);
+    });
+
     test('Q1 在途慢任务执行期间外部 submit → 排其身后执行（不插队）', () async {
       final queue = SerialWriteQueue();
       final log = <String>[];

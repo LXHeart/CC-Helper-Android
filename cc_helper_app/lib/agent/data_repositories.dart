@@ -161,13 +161,14 @@ abstract class LedgerRepository {
 /// 保质期仓储（工具层端口）。
 abstract class ExpiryRepository {
   /// 列物品（可按状态 / 分类 / 关键词 / 到期窗口过滤）。
+  /// [limit] 默认限制 50 条；本地完整管理与统计可传 null 读取全部匹配项。
   Future<List<ExpiryRecord>> list({
     String? status,
     String? categoryId,
     String? keyword,
     int? withinDays,
     bool includeHandled = false,
-    int limit = 50,
+    int? limit = 50,
   });
 
   /// 按 id 取一件。

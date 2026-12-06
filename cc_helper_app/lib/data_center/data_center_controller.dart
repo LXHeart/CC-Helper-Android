@@ -51,9 +51,6 @@ import 'data_center_models.dart';
 export '../storage/storage_service.dart'
     show kStorageTraceEnabled, storageTrace;
 
-/// 一次取满的条数上限（**分页在视图层做**；本机数据量小，一次读完再分页）。
-const int kDataCenterFetchLimit = 2000;
-
 /// 账目仓储 Provider（**真实仓**）。
 final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
   return PersistedLedgerRepository(session: ref.read(storageSessionProvider));
@@ -341,10 +338,7 @@ final FutureProvider<DataCenterRead<ExpiryListData>> expiryListProvider =
       try {
         await ensureReadable(session);
         final repo = ref.watch(expiryRepositoryProvider);
-        final records = await repo.list(
-          includeHandled: true,
-          limit: kDataCenterFetchLimit,
-        );
+        final records = await repo.list(includeHandled: true, limit: null);
         final raw = getDB()?['threshold'];
         final threshold = raw is num
             ? raw.toInt()
@@ -743,7 +737,7 @@ final FutureProvider<ModuleCount> expiryCountProvider =
       return _count(() async {
         final list = await ref
             .watch(expiryRepositoryProvider)
-            .list(includeHandled: true, limit: kDataCenterFetchLimit);
+            .list(includeHandled: true, limit: null);
         return list.length;
       });
     });

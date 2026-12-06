@@ -58,6 +58,8 @@ class ReminderEngineHandle {
   final TodoAlarmDeps deps;
 
   bool _disposed = false;
+  bool _installed = false;
+  _LifecycleObserver? _observer;
 
   Timer? _shadePollTimer;
 
@@ -73,6 +75,9 @@ class ReminderEngineHandle {
     _shadePollTimer?.cancel();
     _shadePollTimer = null;
     deps.session.service.changeSignal.removeListener(_onTodoChanged);
+    final observer = _observer;
+    if (observer != null) WidgetsBinding.instance.removeObserver(observer);
+    _observer = null;
   }
 
   /// 变更信号消费口（写成功后触发，D-B7-02；串行队列外跑，排程失败
@@ -126,10 +131,11 @@ class ReminderEngineHandle {
 
   /// 安装接线（信号 / 生命周期 / 回调句柄）。
   void install() {
+    if (_disposed || _installed) return;
+    _installed = true;
     deps.session.service.changeSignal.addListener(_onTodoChanged);
-    WidgetsBinding.instance.addObserver(
-      _LifecycleObserver(onResume: _onResumed, onPause: _onPaused),
-    );
+    _observer = _LifecycleObserver(onResume: _onResumed, onPause: _onPaused);
+    WidgetsBinding.instance.addObserver(_observer!);
     // headless 回调句柄登记（receiver 启动 isolate 的入口指针）。
     final handle = PluginUtilities.getCallbackHandle(todoAlarmHeadlessEntry);
     assert(() {

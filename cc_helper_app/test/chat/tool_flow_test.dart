@@ -16,6 +16,8 @@
 //   ③ 命中「消息级已执行标记」→ **不重复落库**，复述既有结果卡片。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
@@ -37,7 +39,182 @@ Future<void> settle() async {
   }
 }
 
+class _DelayedLedger extends InMemoryLedgerRepository {
+  final started = Completer<void>();
+  final release = Completer<void>();
+  final completed = Completer<void>();
+  int attempts = 0;
+
+  @override
+  Future<LedgerRecord> add(LedgerRecord record) async {
+    attempts += 1;
+    if (attempts == 1) {
+      started.complete();
+      await release.future;
+      final saved = await super.add(record);
+      completed.complete();
+      return saved;
+    }
+    return super.add(record);
+  }
+}
+
 void main() {
+  test('快速重复重试保留当前回复，不重复发请求', () async {
+    final llm = ScriptedLlmClient(autoClose: false);
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatControllerProvider.notifier);
+    controller.send('你好');
+    await settle();
+    final id = container
+        .read(chatControllerProvider)
+        .entries
+        .firstWhere((entry) => entry.role == ChatRole.user)
+        .id;
+    llm.controllers.single.add(const Fail(LlmError.network));
+    await settle();
+    controller.retry(id);
+    controller.retry(id);
+    await settle();
+    expect(llm.callCount, 2);
+    llm.controllers.last.add(const TextDelta('这次正在回复'));
+    await settle();
+    final agentId = container
+        .read(chatControllerProvider)
+        .entries
+        .firstWhere((entry) => entry.text == '这次正在回复')
+        .id;
+    controller.retry(id);
+    await settle();
+    expect(
+      container
+          .read(chatControllerProvider)
+          .entries
+          .firstWhere((entry) => entry.id == agentId)
+          .text,
+      '这次正在回复',
+    );
+    llm.controllers.last.add(const Done());
+    await settle();
+    expect(llm.callCount, 2);
+    expect(
+      container
+          .read(chatControllerProvider)
+          .entries
+          .firstWhere((entry) => entry.id == id)
+          .status,
+      ChatStatus.done,
+    );
+  });
+
+  test('放弃失败消息不清掉另一条的处理中状态', () async {
+    final llm = ScriptedLlmClient(autoClose: false);
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatControllerProvider.notifier);
+    controller.send('稍后放弃这条失败消息');
+    await settle();
+    llm.controllers.single.add(const Fail(LlmError.network));
+    await settle();
+    controller.send('当前正在处理这一条');
+    await settle();
+    final users = container
+        .read(chatControllerProvider)
+        .entries
+        .where((entry) => entry.role == ChatRole.user)
+        .toList();
+    expect(users.first.status, ChatStatus.failed);
+    expect(users.last.status, ChatStatus.streaming);
+    controller.abandon(users.first.id);
+    await settle();
+
+    expect(llm.callCount, 2);
+    expect(container.read(chatControllerProvider).processing, isTrue);
+    llm.controllers.last.add(const Done());
+    await settle();
+    expect(llm.callCount, 2);
+    expect(container.read(chatControllerProvider).processing, isFalse);
+  });
+
+  test('文本工具轮处理中放弃：已开始的一笔保留，后续工具与模型续轮停止', () async {
+    final llm = ScriptedLlmClient(
+      responses: [
+        [
+          ...toolCallEvents('first', 'ledger.add', <String, Object>{
+            'amount': 35.0,
+            'category': '餐饮',
+            'direction': 'out',
+          }).where((event) => event is! Done),
+          ...toolCallEvents('second', 'ledger.add', <String, Object>{
+            'amount': 6.0,
+            'category': '交通',
+            'direction': 'out',
+          }),
+        ],
+        const [TextDelta('两笔都记好了'), Done()],
+      ],
+    );
+    final ledger = _DelayedLedger();
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
+        toolServicesProvider.overrideWithValue(
+          ToolServices(
+            ledger: ledger,
+            expiry: InMemoryExpiryRepository(),
+            todo: InMemoryTodoRepository(),
+            weight: InMemoryWeightRepository(),
+            kit: const TransitionalKitService(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(() {
+      if (!ledger.release.isCompleted) ledger.release.complete();
+      container.dispose();
+    });
+    final controller = container.read(chatControllerProvider.notifier);
+    controller.send('记一笔午餐 35，再记一笔打车 6');
+    await ledger.started.future.timeout(const Duration(seconds: 4));
+    final id = container
+        .read(chatControllerProvider)
+        .entries
+        .firstWhere((entry) => entry.role == ChatRole.user)
+        .id;
+    controller.abandon(id);
+    await settle();
+    ledger.release.complete();
+    await ledger.completed.future;
+    await settle();
+
+    expect(ledger.attempts, 1, reason: '放弃后第二项工具不得开始');
+    expect((await ledger.list()).map((record) => record.amountCents), [3500]);
+    expect(llm.callCount, 1, reason: '取消后不继续发起模型请求');
+    final state = container.read(chatControllerProvider);
+    expect(
+      state.entries.firstWhere((entry) => entry.id == id).status,
+      ChatStatus.abandoned,
+    );
+    expect(state.processing, isFalse);
+    expect(
+      state.entries.where((entry) => entry.role == ChatRole.agent),
+      isEmpty,
+      reason: '迟到结果不复活被放弃的回复',
+    );
+  });
+
   test('规则接管已落库 → 重试 LLM 成功再调同一工具 → **只落一条**（TOOL-AC-21）', () async {
     // ⚠️ **裁定 B（批 4 主理人）· 日期与规则兜底同源**：幂等业务身份键含
     //   记账日期；规则兜底按 agent 层当天（`date_utils.todayIso()`→

@@ -52,6 +52,7 @@ void main() {
   setUp(() {
     // ⚠️ `core.getDB()` 是模块级状态 → 每个用例重置。
     setDB(null);
+    coreNow = DateTime.now;
   });
 
   testWidgets('行内完成写失败保留待办并显示原因，恢复写盘后可重试成功', (tester) async {
@@ -106,9 +107,11 @@ void main() {
     final session = await _buildSession(store);
     // 造数走真实命令层（与聊天同一条落库通道；daily → 完成时生成下一期）。
     final commands = TodoCommands(session.service.todoStore);
+    final dueToday = DateTime.now();
     final created = await commands.add(
       title: '取快递',
-      dueISO: '2026-12-06',
+      dueISO:
+          '${dueToday.year}-${dueToday.month.toString().padLeft(2, '0')}-${dueToday.day.toString().padLeft(2, '0')}',
       repeat: 'daily',
     );
     expect(created.ok, true, reason: '造数成功（命令层直接落库）');

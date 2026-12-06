@@ -82,7 +82,7 @@ class SerialWriteQueue implements WriteQueue {
   SerialWriteQueue();
 
   /// 「当前任务处于临界区内」的标记（**Zone 值** → 按调用任务判定）。
-  static const Object _inCriticalKey = Object();
+  final Object _inCriticalKey = Object();
 
   Future<void> _tail = Future<void>.value();
   int _pending = 0;

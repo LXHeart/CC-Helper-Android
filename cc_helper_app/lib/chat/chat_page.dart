@@ -403,74 +403,78 @@ class _ChatPageState extends ConsumerState<ChatPage>
           Scaffold(
             // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
             backgroundColor: tokens.color('bg-chat'),
-            body: SafeArea(
-              // 只吃**顶部**状态栏：消息流从状态栏下沿开始。
-              // ⚠️ **bottom 必须保持 false**：输入区自己按
-              //   `MediaQuery.paddingOf(context).bottom` 处理底部安全区
-              //   （chat_composer.dart），这里再吃一次会把输入区顶高。
-              top: true,
-              bottom: false,
-              left: false,
-              right: false,
-              child: Column(
-                children: <Widget>[
-                  DegradationBanner(
-                    availability: availability,
-                    // ⚠️ **B05-2 / S05-5**：「重试」只在**确有失败条目可重发**时可见
-                    //   （按钮可见即有效；没有失败条目时不摆一个点了没反应的死按钮）。
-                    retryAvailable: hasFailedEntry,
-                    onAction: () => _onBannerAction(context, availability),
-                  ),
-                  Expanded(child: _buildFlow(state, availability, tokens)),
-                  // ⚠️ **S02-1（AD-028）**：浮钮从覆盖层改为消息流与输入区之间的
-                  //   **固定停靠带**——不参与滚动、不覆盖消息流与卡头右缘胶囊；
-                  //   可见时占 40 视觉 + 12dp 底距（§2.7），水平随 16dp 页边距。
-                  _buildFabDock(
-                    visible: !_nearBottom && state.entries.isNotEmpty,
-                    unread: state.unread,
-                    onPressed: _scrollToBottom,
-                  ),
-                  // 超限就地提示：只在草稿超限时出现，紧贴胶囊上方（平时不占位；
-                  // 与胶囊之间只隔输入区自己的 8dp 上内边距）。
-                  if (overLimit)
-                    Padding(
-                      key: const Key('chat-overlimit-hint'),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          _overLimitHint,
-                          style: TextStyle(
-                            fontSize: AppFontScale.bodySmall.size,
-                            color: tokens.color('danger'),
+            body: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Column(
+                  children: <Widget>[
+                    Expanded(
+                      child: ShaderMask(
+                        key: const Key('chat-message-fade'),
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[Colors.transparent, Colors.black],
+                          // Older messages scroll behind the status bar and
+                          // fade into the white page background through the
+                          // first content rows below the top inset.
+                          stops: <double>[0, 0.18],
+                        ).createShader(bounds),
+                        child: _buildFlow(state, availability, tokens),
+                      ),
+                    ),
+                    _buildFabDock(
+                      visible: !_nearBottom && state.entries.isNotEmpty,
+                      unread: state.unread,
+                      onPressed: _scrollToBottom,
+                    ),
+                    if (overLimit)
+                      Padding(
+                        key: const Key('chat-overlimit-hint'),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            _overLimitHint,
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('danger'),
+                            ),
                           ),
                         ),
                       ),
+                    ChatComposer(
+                      initialText: state.draft,
+                      voiceAvailability: availability,
+                      onDraftChanged: (value, _) => ref
+                          .read(chatControllerProvider.notifier)
+                          .setDraft(value),
+                      onSend: (value, origin) =>
+                          _onSend(context, value, origin),
+                      onVoiceSubmitted: _onVoiceSubmitted,
+                      onRecordingChanged: (display) {
+                        if (!mounted || display == _recordingDisplay) return;
+                        setState(() => _recordingDisplay = display);
+                      },
+                      onAttachmentChanged: (attachment) {
+                        if (!mounted) return;
+                        setState(() => _pendingAttachment = attachment);
+                      },
                     ),
-                  ChatComposer(
-                    initialText: state.draft,
-                    voiceAvailability: availability,
-                    onDraftChanged: (value, _) => ref
-                        .read(chatControllerProvider.notifier)
-                        .setDraft(value),
-                    // ⚠️ **来源按发起通道判定**（AD-012 ⑬；AD-039① 修订）：语音稿
-                    //   （含部分编辑）→ `voice`；手打 → `chat`（对话轮，不再记 manual，
-                    //   详见 AD-039①）；整段清空后按新发起通道重判。
-                    //   手打与语音直发共用 `_onSend`（导航命令两条通道同样生效）。
-                    onSend: (value, origin) => _onSend(context, value, origin),
-                    onVoiceSubmitted: _onVoiceSubmitted,
-                    onRecordingChanged: (display) {
-                      if (!mounted || display == _recordingDisplay) return;
-                      setState(() => _recordingDisplay = display);
-                    },
-                    // 待发送附件经**新增的可选回调**交给页面（onSend 类型不变）。
-                    onAttachmentChanged: (attachment) {
-                      if (!mounted) return;
-                      setState(() => _pendingAttachment = attachment);
-                    },
+                  ],
+                ),
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top,
+                  left: 0,
+                  right: 0,
+                  child: DegradationBanner(
+                    availability: availability,
+                    retryAvailable: hasFailedEntry,
+                    onAction: () => _onBannerAction(context, availability),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           if (_recordingDisplay != VoiceRecordingDisplay.hidden)
@@ -492,7 +496,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
 
   /// 状态栏样式（**顶栏移除后由本页接管**；四字段写法与原 AppBar 同源）。
   ///
-  /// · `statusBarColor` 透明 → `bg` 底色铺到状态栏后面；
+  /// · `statusBarColor` 透明且关闭 Android 对比度强制 → 滚动消息与渐隐
+  ///   实际透到状态栏后面（否则系统会再垫一层白色 scrim）；
   /// · 图标 / 文字明暗随主题（深色主题亮字、浅色主题暗字）；
   /// · 对比度加制取基线常量的同名字段。
   ///
@@ -506,7 +511,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: base.statusBarIconBrightness,
       statusBarBrightness: base.statusBarBrightness,
-      systemStatusBarContrastEnforced: base.systemStatusBarContrastEnforced,
+      systemStatusBarContrastEnforced: false,
     );
   }
 
@@ -599,9 +604,13 @@ class _ChatPageState extends ConsumerState<ChatPage>
     final guideCount = showGuide ? 1 : 0;
     final extra = state.processing ? 1 : 0;
     final items = _flowItems(state);
+    final bannerTopPadding =
+        MediaQuery.paddingOf(context).top +
+        (availability == AgentAvailability.normal ? 0.0 : 72.0);
     return ListView.builder(
+      key: const Key('chat-message-list'),
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 12 + bannerTopPadding, 16, 12),
       itemCount: items.length + 1 + extra + guideCount,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -781,10 +790,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return ResultCard(
       card: card,
       selectedRowIndex: _selectedCandidate[entry.id],
-      onSelectRow: (index) {
-        setState(() => _selectedCandidate[entry.id] = index);
-      },
-      onAction: (action) => _onCardAction(entry, action),
+      onSelectRow: entry.historyReadOnly
+          ? null
+          : (index) {
+              setState(() => _selectedCandidate[entry.id] = index);
+            },
+      onAction: entry.historyReadOnly
+          ? null
+          : (action) => _onCardAction(entry, action),
       disabledActionIds: disabledActionIds,
       disabledHint: disabledHint,
     );
@@ -793,19 +806,20 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// 「回到最新」浮钮的**固定停靠带**（S02-1 · AD-028）。
   ///
   /// 位置 = 消息流与 ChatComposer 之间（Column 兄弟节点）：不参与滚动、
-  /// 不覆盖消息流内容与卡头右缘胶囊；可见时占 40 视觉 + 12dp 底距（§2.7），
-  /// 不可见时零占位；水平右边距随对话页 16dp 边距。
+  /// 不覆盖消息流内容与卡头胶囊；可见时占 44dp 热区 + 12dp 底距（§2.7），
+  /// 不可见时零占位；水平居中，落在消息内容之外的留白带。
   Widget _buildFabDock({
     required bool visible,
     required int unread,
     required VoidCallback onPressed,
   }) {
     return SizedBox(
-      height: visible ? 52 : 0, // 可见 = 40 视觉 + 12dp 底距（§2.7）。
+      key: const Key('chat-fab-dock'),
+      height: visible ? 56 : 0, // 可见 = 44dp 热区 + 12dp 底距（§2.7）。
       child: Padding(
-        padding: const EdgeInsets.only(right: 16, bottom: 12),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Align(
-          alignment: Alignment.bottomRight,
+          alignment: Alignment.bottomCenter,
           child: ScrollToLatestFab(
             visible: visible,
             unread: unread,
@@ -1043,6 +1057,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
             ),
             const SizedBox(height: 16),
             TextButton(
+              key: const Key('chat-no-key-settings'),
               onPressed: () => _open(context, '/settings'),
               style: TextButton.styleFrom(
                 foregroundColor: tokens.color('blue-d'),

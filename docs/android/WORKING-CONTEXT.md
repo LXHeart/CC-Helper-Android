@@ -2,6 +2,12 @@
 
 > **工程边界更新（2026-11-30）**：本仓清理了小程序页面、微信 IDE 工程配置（本机忽略文件除外）、旧 Node 页面回归套件和专属工具链。Android L1 金样本所需的纯逻辑 JS 与词表已归档至 `cc_helper_app/tool/l1_golden/source/`，Node 生成器和 fixtures 均位于 `cc_helper_app/tool/l1_golden/`。这份快照只服务兼容性对照；历史小程序规则继续由 `docs/requirements/` 中的 PRD/F-AC 提供，不代表小程序工程仍在本仓运行。
 
+## 全项目优化续跑收口（2026-12-06）
+
+- 承接「全面检查项目并实施优化」聊天；工程修复/门禁阶段并发 3（含主控），之后 APK 真机验证请求并发 15，但当前环境最多 4 席（含主控），设备 UI/ADB 操作由主控串行完成。基线 `d8adfcb6`、分支 `feat/chat-capsule-input`；存储/设置、对话 AI、数据中心、提醒及聊天卡片/顶部布局改动已按本次授权提交并推送。完整改动与边界见[优化续跑报告](../development/reports/2026-12-06-project-optimization/REPORT.md)。
+- 最终门禁通过：analyzer 无问题、全量 Flutter tests **2204/2204**、51 项令牌逐名逐值一致、236 项对比度判定全过、裸色值 0 违规、设计规范守卫通过。Release `0.2.0+14` 构建成功，最终 APK SHA-256 `f58746ef6bcb73c10db8b01905af4b638df958b14e81a8db4008dce6b830e491`。
+- 小米 Mi 10 Ultra / Android 15 上已保数据覆盖安装最终 release；设备拉回的 `base.apk` 哈希与候选相同，versionCode 14 与 firstInstallTime 均保持。真机重启后原聊天、结果卡均仍可见；滚动旧消息经过状态栏时渐隐，“回到最新”只显示箭头。没有执行正式数据写入、清空、真实模型请求或通知送达。隔离 applicationId `com.cchelper.opt1206` 的既有验证范围、未运行项及设备状态见[本轮真机记录](/tmp/cc-project-opt-20261206/device/runtime-record.md)与[优化续跑报告](../development/reports/2026-12-06-project-optimization/REPORT.md)。构建保留既有 Workmanager Kotlin Gradle Plugin 迁移提示。
+
 ## 方向 C 整体检查续跑（2026-12-06，AD-047）
 
 - 基线 `cc8cd9dc`，本次总并发3；用户决定每组消息显示时间，昨天用“昨天 HH:mm”。修复聊天/页面/共享图标/原生投影反馈，现行真源c-2共51项，删除运行期旧令牌桥。

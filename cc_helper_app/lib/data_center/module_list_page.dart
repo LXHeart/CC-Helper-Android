@@ -106,22 +106,22 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   ///   惯性滚动；**布局变化不派发通知**）——若改用 ScrollController 的
   ///   监听器，首帧的排版通知（pixels 仍为 0）就会把分页窗口一次性撑开
   ///   → 分页失效（200 条会一次全进模型）。
-  bool _onScrollNotification(ScrollNotification notification) {
+  bool _onScrollNotification(ScrollNotification notification, int rowCount) {
     if (notification is! ScrollUpdateNotification) return false;
     if (!_scrollController.hasClients) return false;
     final position = _scrollController.position;
     if (position.maxScrollExtent <= 0) return false;
     if (position.pixels >= position.maxScrollExtent - 200) {
-      _showMore();
+      _showMore(rowCount);
     }
     return false;
   }
 
   /// 扩大可见窗口（**只增不减，不重复加载**）。
-  void _showMore() {
-    if (_visibleCount >= kDataCenterFetchLimit) return;
+  void _showMore(int rowCount) {
+    if (_visibleCount >= rowCount) return;
     setState(() {
-      _visibleCount += kDataCenterPageSize;
+      _visibleCount = (_visibleCount + kDataCenterPageSize).clamp(0, rowCount);
     });
   }
 
@@ -939,7 +939,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       children: <Widget>[
         Expanded(
           child: NotificationListener<ScrollNotification>(
-            onNotification: _onScrollNotification,
+            onNotification: (notification) =>
+                _onScrollNotification(notification, rows.length),
             child: ListView.builder(
               key: const Key('data-center-list'),
               controller: _scrollController,

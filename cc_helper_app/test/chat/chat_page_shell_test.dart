@@ -378,6 +378,11 @@ void main() {
           reason: 'iOS 口径相反（$mode）',
         );
         expect(
+          style.systemStatusBarContrastEnforced,
+          isFalse,
+          reason: 'Android 不再给透明状态栏叠白色对比度遮罩',
+        );
+        expect(
           style.systemNavigationBarColor,
           isNull,
           reason: '不套用 .light / .dark 常量（它们带导航栏颜色）',
@@ -389,7 +394,7 @@ void main() {
   });
 
   group('对话页外壳 · 安全区', () {
-    testWidgets('padding.top = 44：消息流从状态栏下沿开始，底色铺到状态栏后面', (tester) async {
+    testWidgets('padding.top = 44：消息流与渐隐延伸进状态栏区域，横幅留在安全区', (tester) async {
       _useDprOne(tester);
       tester.view.padding = const FakeViewPadding(top: 44);
       await tester.pumpWidget(_app());
@@ -415,17 +420,42 @@ void main() {
       );
 
       final flowRect = tester.getRect(_flow());
-      expect(flowRect.top, greaterThanOrEqualTo(44), reason: '消息流不进入状态栏区域');
       expect(
         flowRect.top,
-        moreOrLessEquals(44, epsilon: 0.5),
-        reason: '无降级横幅时消息流紧贴状态栏下沿',
+        moreOrLessEquals(0, epsilon: 0.5),
+        reason: '消息列表从屏幕顶部绘制，使旧消息滚入状态栏后淡出',
       );
+      final fadeRect = tester.getRect(
+        find.byKey(const Key('chat-message-fade')),
+      );
+      expect(fadeRect.top, 0, reason: '渐隐绘制层从屏幕顶部覆盖状态栏');
       expect(
         scaffoldRect.bottom - flowRect.bottom,
         greaterThan(0),
         reason: '消息流下方是输入区',
       );
+      expect(find.byKey(const Key('chat-message-fade')), findsOneWidget);
+      final fade = tester.widget<ShaderMask>(
+        find.byKey(const Key('chat-message-fade')),
+      );
+      expect(fade.blendMode, BlendMode.dstIn);
+      expect(fade.shaderCallback, isNotNull);
+      final shader = fade.shaderCallback(const Rect.fromLTWH(0, 0, 100, 800));
+      expect(shader, isA<Shader>(), reason: '渐隐蒙层覆盖整段消息视口');
+    });
+
+    testWidgets('渐隐蒙层不遮输入区，降级横幅仍位于状态栏下方', (tester) async {
+      _useDprOne(tester);
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);
+      await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
+      await tester.pumpAndSettle();
+      final fadeRect = tester.getRect(
+        find.byKey(const Key('chat-message-fade')),
+      );
+      final composerRect = tester.getRect(find.byType(ChatComposer));
+      final bannerRect = tester.getRect(find.byType(DegradationBanner));
+      expect(fadeRect.bottom, lessThanOrEqualTo(composerRect.top));
+      expect(bannerRect.top, greaterThanOrEqualTo(44));
     });
 
     testWidgets('padding.top = 44 且无密钥：降级横幅与空态引导都在状态栏之下', (tester) async {
@@ -449,8 +479,14 @@ void main() {
       );
       expect(
         tester.getRect(_flow()).top,
-        greaterThanOrEqualTo(bannerRect.bottom),
-        reason: '消息流在横幅之下',
+        moreOrLessEquals(0, epsilon: 0.5),
+        reason: '消息列表视口和渐隐绘制从屏幕顶部起，首条内容通过列表内边距避开横幅',
+      );
+      final list = tester.widget<ListView>(_flow());
+      expect(
+        (list.padding! as EdgeInsets).top,
+        greaterThan(44),
+        reason: '降级横幅显示时首条内容避开安全区与横幅',
       );
     });
 
@@ -505,8 +541,8 @@ void main() {
       );
       expect(
         tester.getRect(_flow()).top,
-        moreOrLessEquals(44, epsilon: 0.5),
-        reason: '键盘不影响顶部安全区',
+        moreOrLessEquals(0, epsilon: 0.5),
+        reason: '键盘不影响消息列表从屏幕顶部绘制',
       );
       expect(
         tester.getRect(_flow()).bottom,

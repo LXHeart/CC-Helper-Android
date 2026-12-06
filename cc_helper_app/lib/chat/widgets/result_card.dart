@@ -449,7 +449,9 @@ class _ResultCardState extends State<ResultCard> {
     final selected = widget.selectedRowIndex == index;
     return InkWell(
       key: Key('card-row-$index'),
-      onTap: () => widget.onSelectRow?.call(index),
+      onTap: widget.onSelectRow == null
+          ? null
+          : () => widget.onSelectRow?.call(index),
       // ⚠️ **S01-5**：候选行圆角走令牌（r-sm=12）。
       borderRadius: BorderRadius.all(tokens.radius('r-sm')),
       child: Container(
@@ -679,7 +681,9 @@ class _ResultCardState extends State<ResultCard> {
     );
     return InkWell(
       key: Key('card-action-${action.id}'),
-      onTap: disabled ? null : () => widget.onAction?.call(action),
+      onTap: disabled || widget.onAction == null
+          ? null
+          : () => widget.onAction?.call(action),
       borderRadius: radius,
       child: Container(
         constraints: BoxConstraints(

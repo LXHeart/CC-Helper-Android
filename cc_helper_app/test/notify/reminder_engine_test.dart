@@ -35,6 +35,33 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(resetCoreDb);
 
+  test('同一句柄重复 install 不重复订阅；dispose 后不可重新安装', () async {
+    final raw = FakeRawStore();
+    final todoStore = TodoStore(rawStore: raw);
+    final session = StorageSession(
+      StorageService(rawStore: raw, todoStore: todoStore),
+    );
+    final deps = TodoAlarmDeps(
+      session: session,
+      zone: const FixedOffsetZone(offsetMinutes: 8 * 60),
+      settings: () => const ReminderGlobalSettings(dndEnabled: false),
+      bridge: FakeTodoAlarmGateway(),
+      publisher: FakeTodoReminderPublisher(),
+    );
+    final handle = await installReminderEngine(session: session, deps: deps);
+    addTearDown(handle.dispose);
+    final signal = session.service.changeSignal;
+    expect(signal.listenerCount, 1);
+
+    handle.install();
+    expect(signal.listenerCount, 1);
+
+    handle.dispose();
+    expect(signal.listenerCount, 0);
+    handle.install();
+    expect(signal.listenerCount, 0);
+  });
+
   test('变更信号(todo) → syncAll：新任务带提醒 → 桥排程；改 off → 桥撤', () async {
     final raw = FakeRawStore();
     final todoStore = TodoStore(rawStore: raw);

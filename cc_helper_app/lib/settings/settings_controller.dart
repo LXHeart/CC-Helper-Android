@@ -11,8 +11,6 @@
 //   · 单位切换**只改展示单位**，历史记录**不重算**（B1.2/B1.7）。
 // ============================================================================
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/domain_models.dart';
@@ -57,12 +55,15 @@ final settingsProvider =
 class SettingsController extends AsyncNotifier<SettingsState> {
   @override
   Future<SettingsState> build() async {
-    final loaded = await _load();
-    // ⚠️ **轻偏好异步补齐**：偏好走 `shared_preferences`（平台通道），
-    //   读不出来 / 未就绪**都不该把整页卡在「读取中」** → 先给信封 + 密钥的真值，
-    //   偏好到位后再合并（免打扰时段 / 今日简报 / 界面语言）。
-    unawaited(_mergePrefs());
-    return loaded;
+    // 先呈现已加载的信封；轻偏好就绪后合并，不重建正在加载的控制器。
+    // 若偏好在 _load 期间就绪，_withPrefs 会直接合并同一份值。
+    ref.listen(settingsPrefsProvider, (_, next) {
+      final current = state.value;
+      if (current != null && next.value != null) {
+        state = AsyncValue.data(_withPrefs(current));
+      }
+    });
+    return _load();
   }
 
   /// 读一遍信封与密钥（**任何一处读不出来 → 如实报错**，不伪装默认值）。
@@ -85,66 +86,65 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       if (loaded.state != 'ok' && loaded.state != 'empty') {
         return const SettingsState(loading: false, loadError: '设置读取失败，请重试');
       }
-      await keyStore.load();
+      if (!await keyStore.load()) {
+        return const SettingsState(loading: false, loadError: '设置读取失败，请重试');
+      }
       final profile = await store.weightProfile();
       final secret = keyStore.currentKey;
-      return SettingsState(
-        loading: false,
-        keyConfigured: (secret ?? '').isNotEmpty,
-        keyMask: (secret ?? '').isEmpty ? null : maskSecret(secret),
-        threshold: store.threshold,
-        notifyEnabled: store.notifyEnabled,
-        dndEnabled: store.dndEnabled,
-        weightUnit: profile.unit,
-        heightCm: profile.heightCm,
-        targetWeightKg: profile.targetWeightKg,
-        targetDate: profile.targetDate,
+      return _withPrefs(
+        SettingsState(
+          loading: false,
+          keyConfigured: (secret ?? '').isNotEmpty,
+          keyMask: (secret ?? '').isEmpty ? null : maskSecret(secret),
+          threshold: store.threshold,
+          notifyEnabled: store.notifyEnabled,
+          dndEnabled: store.dndEnabled,
+          weightUnit: profile.unit,
+          heightCm: profile.heightCm,
+          targetWeightKg: profile.targetWeightKg,
+          targetDate: profile.targetDate,
+        ),
       );
     } on Object {
       return const SettingsState(loading: false, loadError: '设置读取失败，请重试');
     }
   }
 
-  /// 把轻偏好合并进当前状态（**读不出来就保持默认值**，不崩、不假装）。
-  Future<void> _mergePrefs() async {
-    try {
-      final prefs = await ref.read(settingsPrefsProvider.future);
-      if (!ref.mounted) return;
-      final current = state.value;
-      if (current == null) return;
-      state = AsyncValue<SettingsState>.data(
-        current.copyWith(
-          dndStart:
-              prefs.getString(SettingsPrefKeys.dndStart) ?? current.dndStart,
-          dndEnd: prefs.getString(SettingsPrefKeys.dndEnd) ?? current.dndEnd,
-          briefingEnabled:
-              prefs.getBool(SettingsPrefKeys.briefingEnabled) ??
-              current.briefingEnabled,
-          todoSoundDefault:
-              _normalizeTodoSound(
-                prefs.getString(SettingsPrefKeys.todoSoundDefault),
-              ) ??
-              current.todoSoundDefault,
-          todoReminderEnabled:
-              prefs.getBool(SettingsPrefKeys.todoReminderEnabled) ??
-              current.todoReminderEnabled,
-          todoDefaultTiming: resolveTodoDefaultTiming(
-            prefs.getString(SettingsPrefKeys.todoDefaultTiming),
-          ),
-          language: InterfaceLanguage.fromCode(
-            prefs.getString(SettingsPrefKeys.language) ?? current.language.code,
-          ),
-        ),
-      );
-    } on Object {
-      // 偏好读不出来 → 保持默认（如实降级，不崩）。
-    }
+  /// 每一次载入都合并已经就绪的轻偏好；平台尚未就绪时不阻塞页面。
+  SettingsState _withPrefs(SettingsState current) {
+    final prefs = ref.read(settingsPrefsProvider).value;
+    if (prefs == null) return current;
+    return current.copyWith(
+      dndStart: prefs.getString(SettingsPrefKeys.dndStart) ?? current.dndStart,
+      dndEnd: prefs.getString(SettingsPrefKeys.dndEnd) ?? current.dndEnd,
+      briefingEnabled:
+          prefs.getBool(SettingsPrefKeys.briefingEnabled) ??
+          current.briefingEnabled,
+      todoSoundDefault:
+          _normalizeTodoSound(
+            prefs.getString(SettingsPrefKeys.todoSoundDefault),
+          ) ??
+          current.todoSoundDefault,
+      todoReminderEnabled:
+          prefs.getBool(SettingsPrefKeys.todoReminderEnabled) ??
+          current.todoReminderEnabled,
+      todoDefaultTiming: resolveTodoDefaultTiming(
+        prefs.getString(SettingsPrefKeys.todoDefaultTiming),
+      ),
+      language: InterfaceLanguage.fromCode(
+        prefs.getString(SettingsPrefKeys.language) ?? current.language.code,
+      ),
+    );
   }
 
   /// 重新读取（失败重试用）。
   Future<void> reload() async {
     state = const AsyncValue<SettingsState>.loading();
-    state = AsyncValue<SettingsState>.data(await _load());
+    await ref.read(settingsStoreProvider).session.reloadFromDisk();
+    if (!ref.mounted) return;
+    final loaded = await _load();
+    if (!ref.mounted) return;
+    state = AsyncValue<SettingsState>.data(loaded);
   }
 
   /// **静默重读**（清空成功后用；批 10 · C09-4）。

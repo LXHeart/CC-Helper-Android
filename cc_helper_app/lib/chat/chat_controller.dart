@@ -356,8 +356,8 @@ class _PendingChatSubmission {
   }
 }
 
-class _VoiceTurnCancelled implements Exception {
-  const _VoiceTurnCancelled();
+class _TurnCancelled implements Exception {
+  const _TurnCancelled();
 }
 
 /// 对话控制器（消息流 / 排队 / 失败重试 / 工具卡片 / 降级编排）。
@@ -372,7 +372,8 @@ class ChatController extends Notifier<ChatState> {
   int _lifecycleGeneration = 0;
   int _voiceGeneration = 0;
   final Set<String> _activeVoiceTurns = <String>{};
-  final Set<String> _cancelledVoiceTurns = <String>{};
+  // Both typed and voice turns stop at the next tool boundary after abandon.
+  final Set<String> _cancelledTurns = <String>{};
 
   /// LLM 消息 → 可见条目 id（`ChatMessage` 未重写 `==`，按实例identity 映射）。
   final Map<ChatMessage, String> _entryIdByMessage = <ChatMessage, String>{};
@@ -455,7 +456,7 @@ class ChatController extends Notifier<ChatState> {
     _invalidatePendingSubmissions();
     _drainingSends = false;
     _activeVoiceTurns.clear();
-    _cancelledVoiceTurns.clear();
+    _cancelledTurns.clear();
     _entryIdByMessage.clear();
     _agentEntryByUserEntry.clear();
     _cardEntryByConfirmation.clear();
@@ -693,7 +694,7 @@ class ChatController extends Notifier<ChatState> {
     for (final id in ids) {
       final entry = _find(id);
       if (entry == null) continue;
-      if (entry.voiceStatus != null) _cancelledVoiceTurns.add(id);
+      if (entry.voiceStatus != null) _cancelledTurns.add(id);
       // Stops a prepared/model-streaming voice too. Already-started storage
       // commits cannot be undone, but their late replies and next tools stop.
       abandon(id);
@@ -709,10 +710,10 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  bool _voiceTurnCancelled(String id, {int? generation}) =>
+  bool _turnCancelled(String id, {int? generation}) =>
       _disposed ||
       (generation != null && generation != _lifecycleGeneration) ||
-      _cancelledVoiceTurns.contains(id);
+      _cancelledTurns.contains(id);
 
   void _invalidatePendingSubmissions() {
     _voiceGeneration++;
@@ -846,7 +847,11 @@ class ChatController extends Notifier<ChatState> {
   /// （TOOL-AC-21）。
   void retry(String entryId) {
     final entry = _find(entryId);
-    if (entry == null || entry.role != ChatRole.user) return;
+    if (entry == null ||
+        entry.role != ChatRole.user ||
+        entry.status != ChatStatus.failed) {
+      return;
+    }
     if (_pendingSends.any((item) => item.id == entryId)) return;
     if (entry.voiceStatus == VoiceMessageStatus.failed ||
         entry.voiceStatus == VoiceMessageStatus.processing) {
@@ -885,6 +890,10 @@ class ChatController extends Notifier<ChatState> {
   void abandon(String entryId) {
     final entry = _find(entryId);
     if (entry == null || entry.role != ChatRole.user) return;
+    // Cancelling the LLM subscription alone cannot interrupt a tool round
+    // already awaiting storage. Preserve any commit already in progress, but
+    // prevent its late reply and every subsequent tool or fallback action.
+    _cancelledTurns.add(entryId);
     final pending = _pendingSends
         .where((item) => item.id == entryId)
         .firstOrNull;
@@ -914,18 +923,16 @@ class ChatController extends Notifier<ChatState> {
         pending.complete(NotesEgressDecision.superseded);
         final cardEntryId = _pendingEgressCardEntryId;
         if (cardEntryId != null) {
-          final card = _find(cardEntryId)?.card;
+          final entry = _find(cardEntryId);
+          final card = entry?.card;
           if (card != null) {
-            _update(
-              cardEntryId,
-              (item) => item.copyWith(
-                card: card.copyWith(
-                  status: ToolStatus.cancelled,
-                  statusLabel: '未回应，已取消',
-                  actions: const <CardAction>[],
-                ),
-              ),
+            final cancelled = card.copyWith(
+              status: ToolStatus.cancelled,
+              statusLabel: '未回应，已取消',
+              actions: const <CardAction>[],
             );
+            _update(cardEntryId, (item) => item.copyWith(card: cancelled));
+            _persistCardUpdate(cardEntryId, cancelled);
           }
         }
       }
@@ -976,6 +983,8 @@ class ChatController extends Notifier<ChatState> {
                 ? ChatStatus.failed
                 : ChatStatus.done,
             createdAt: item.createdAt,
+            card: item.card?.historySnapshot(),
+            historyReadOnly: item.card != null,
             // ⚠️ 批 9 S7：重启重载后派生标记**随历史回来**（NOTE-AC-12：
             //   快照载入后发普通轮，派生文本仍不得回带）。
             notesDerived: item.notesDerived,
@@ -1439,6 +1448,14 @@ class ChatController extends Notifier<ChatState> {
         card: notesEgressConsentCard(endpoint),
       ),
     );
+    final cardEntry = state.entries.last;
+    _historyAppend(
+      cardEntryId,
+      'agent',
+      cardEntry.text,
+      cardEntry.createdAt,
+      card: cardEntry.card?.historySnapshot(),
+    );
     try {
       return await completer.future;
     } finally {
@@ -1470,6 +1487,7 @@ class ChatController extends Notifier<ChatState> {
       actions: const <CardAction>[],
     );
     _update(entryId, (item) => item.copyWith(card: migrated));
+    _persistCardUpdate(entryId, migrated);
   }
 
   /// LLM 错误分类 → 降级状态机。
@@ -1512,7 +1530,7 @@ class ChatController extends Notifier<ChatState> {
       Failed(:final message) => message,
       Abandoned(:final message) => message,
     };
-    if (_cancelledVoiceTurns.contains(_entryIdByMessage[eventMessage]) &&
+    if (_cancelledTurns.contains(_entryIdByMessage[eventMessage]) &&
         event is! Abandoned) {
       return;
     }
@@ -1623,7 +1641,13 @@ class ChatController extends Notifier<ChatState> {
         final voiceEntry = _find(id);
         if (voiceEntry?.voiceStatus != null) _persistVoiceEntry(voiceEntry!);
         _dropAgentEntry(id);
-        state = state.copyWith(processing: false);
+        state = state.copyWith(
+          processing: state.entries.any(
+            (entry) =>
+                entry.role == ChatRole.user &&
+                entry.status == ChatStatus.streaming,
+          ),
+        );
     }
   }
 
@@ -1635,7 +1659,7 @@ class ChatController extends Notifier<ChatState> {
       QueueTextDone(:final message) => message,
       _ => null,
     };
-    if (_cancelledVoiceTurns.contains(_entryIdByMessage[replyMessage])) return;
+    if (_cancelledTurns.contains(_entryIdByMessage[replyMessage])) return;
     switch (reply) {
       case QueueTextDelta(:final message, :final text):
         final id = _entryIdByMessage[message];
@@ -1737,7 +1761,7 @@ class ChatController extends Notifier<ChatState> {
     final generation = _lifecycleGeneration;
     final id = _entryIdByMessage[message];
     if (id == null) return null;
-    if (_voiceTurnCancelled(id, generation: generation)) return null;
+    if (_turnCancelled(id, generation: generation)) return null;
     final entry = _find(id);
     final ctx = _toolContext(
       messageId: id,
@@ -1752,8 +1776,8 @@ class ChatController extends Notifier<ChatState> {
             calls: calls,
             ctx: ctx,
             beforeEachTool: () async {
-              if (_voiceTurnCancelled(id, generation: generation)) {
-                throw const _VoiceTurnCancelled();
+              if (_turnCancelled(id, generation: generation)) {
+                throw const _TurnCancelled();
               }
               if (request.personalMemorySnapshot == null) return;
               final current = await ref
@@ -1761,8 +1785,8 @@ class ChatController extends Notifier<ChatState> {
                   .service
                   .personalMemoryStore
                   .readEnabled();
-              if (_voiceTurnCancelled(id, generation: generation)) {
-                throw const _VoiceTurnCancelled();
+              if (_turnCancelled(id, generation: generation)) {
+                throw const _TurnCancelled();
               }
               withCurrentPersonalMemory(request, current);
             },
@@ -1770,7 +1794,7 @@ class ChatController extends Notifier<ChatState> {
                 ? LatestLedgerQuery.parse(entry.text)
                 : null,
             onResult: (result) {
-              if (_voiceTurnCancelled(id, generation: generation)) return;
+              if (_turnCancelled(id, generation: generation)) return;
               // ⚠️ **批 11 S11-3 · AD-038③**：登记「本轮确有工具执行」——
               //   只有真正执行到业务结果的态算数：成功（结果 / 查询 / 计算卡）、
               //   失败（执行了但没成功，失败卡会如实解释）、幂等取消（复述既有
@@ -1786,19 +1810,19 @@ class ChatController extends Notifier<ChatState> {
             },
             notesAuthorized: _notesAuthorizedTurns.contains(id),
           );
-    } on _VoiceTurnCancelled {
+    } on _TurnCancelled {
       return null;
     } on OutboundViolation {
-      if (_voiceTurnCancelled(id, generation: generation)) return null;
+      if (_turnCancelled(id, generation: generation)) return null;
       // 失败默认不放行：不返回续跑请求（不再出网），如实告知用户。
       _appendAgentReply(kOutboundBlockedNotice);
       return null;
     } on PersonalMemoryChanged {
-      if (_voiceTurnCancelled(id, generation: generation)) return null;
+      if (_turnCancelled(id, generation: generation)) return null;
       _appendAgentReply(personalMemoryChangedNotice);
       return null;
     } on PersonalMemoryException {
-      if (_voiceTurnCancelled(id, generation: generation)) return null;
+      if (_turnCancelled(id, generation: generation)) return null;
       _appendAgentReply('个人记忆读取失败，后续操作已停止。已完成的记录仍保留。');
       return null;
     }
@@ -1828,6 +1852,14 @@ class ChatController extends Notifier<ChatState> {
           card: card,
         ),
       );
+      final entry = state.entries.last;
+      _historyAppend(
+        entryId,
+        'agent',
+        entry.text,
+        entry.createdAt,
+        card: card.historySnapshot(),
+      );
       _cardEntryByConfirmation[followUp.confirmationId] = (
         entryId: entryId,
         toolId: result.toolId ?? '',
@@ -1840,6 +1872,7 @@ class ChatController extends Notifier<ChatState> {
       final target = _cardEntryByConfirmation.remove(exactId);
       if (target != null) {
         _update(target.entryId, (item) => item.copyWith(card: card));
+        _persistCardUpdate(target.entryId, card);
       }
       // 显式确认单但卡片已取消/消费：丢弃迟到结果，绝不污染其他同类卡。
       return;
@@ -1856,6 +1889,7 @@ class ChatController extends Notifier<ChatState> {
       final target = matches.single;
       _cardEntryByConfirmation.remove(target.key);
       _update(target.value.entryId, (item) => item.copyWith(card: card));
+      _persistCardUpdate(target.value.entryId, card);
       return;
     }
     final entryId = _nextId();
@@ -1868,6 +1902,14 @@ class ChatController extends Notifier<ChatState> {
         createdAt: DateTime.now(),
         card: card,
       ),
+    );
+    final entry = state.entries.last;
+    _historyAppend(
+      entryId,
+      'agent',
+      entry.text,
+      entry.createdAt,
+      card: card.historySnapshot(),
     );
   }
 
@@ -2024,6 +2066,7 @@ class ChatController extends Notifier<ChatState> {
       actions: const <CardAction>[],
     );
     _update(target.entryId, (item) => item.copyWith(card: cancelled));
+    _persistCardUpdate(target.entryId, cancelled);
   }
 
   /// 规则模式 / 降级兜底：解析 → （能执行就）执行 → 出卡 + 文案。
@@ -2037,7 +2080,7 @@ class ChatController extends Notifier<ChatState> {
     String? degradedKind,
   }) async {
     final generation = _lifecycleGeneration;
-    if (_voiceTurnCancelled(entryId, generation: generation)) return;
+    if (_turnCancelled(entryId, generation: generation)) return;
     final prefix = degradedKind == null ? '' : _degradedPrefix(degradedKind);
 
     // ⓪ 附件消息：本地规则模式读不了附件 → 如实说明这条没处理，不拿原话去
@@ -2079,7 +2122,7 @@ class ChatController extends Notifier<ChatState> {
               scope: ExecutionScope.message(entryId),
             ),
           );
-      if (_voiceTurnCancelled(entryId, generation: generation)) return;
+      if (_turnCancelled(entryId, generation: generation)) return;
       _onToolResult(result);
       final detail = result.status == ToolStatus.failed
           ? (result.card.failureReason ?? result.card.summary)
@@ -2102,7 +2145,7 @@ class ChatController extends Notifier<ChatState> {
                 scope: ExecutionScope.message(entryId),
               ),
             );
-        if (_voiceTurnCancelled(entryId, generation: generation)) return;
+        if (_turnCancelled(entryId, generation: generation)) return;
         _onToolResult(toolResult);
         _appendAgentReply('$prefix${_ruleToolReply(toolResult)}');
       case RuleOutOfScope(:final replyText):
@@ -2294,6 +2337,7 @@ class ChatController extends Notifier<ChatState> {
     bool notesDerived = false,
     bool memoryDerived = false,
     Map<String, Object?>? attachment,
+    CardPayload? card,
   }) {
     final source = ref.read(chatHistoryProvider);
     // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
@@ -2308,6 +2352,28 @@ class ChatController extends Notifier<ChatState> {
             notesDerived: notesDerived,
             memoryDerived: memoryDerived,
             attachment: attachment,
+            card: card?.historySnapshot(),
+          ),
+        ),
+      );
+    }
+  }
+
+  /// Replace the persisted visual snapshot after a live confirmation card
+  /// migrates to its completed result. Historical snapshots have no actions.
+  void _persistCardUpdate(String id, CardPayload card) {
+    final entry = _find(id);
+    if (entry == null) return;
+    final source = ref.read(chatHistoryProvider);
+    if (source case final ChatHistoryUpdater updater) {
+      unawaited(
+        updater.replace(
+          ChatHistoryEntry(
+            id: id,
+            role: 'agent',
+            text: entry.text,
+            createdAt: entry.createdAt,
+            card: card.historySnapshot(),
           ),
         ),
       );
@@ -2523,7 +2589,7 @@ class ChatController extends Notifier<ChatState> {
         card: card,
       ),
     );
-    _historyAppend(id, 'agent', guidance, now);
+    _historyAppend(id, 'agent', guidance, now, card: card.historySnapshot());
     return id;
   }
 
@@ -2531,6 +2597,7 @@ class ChatController extends Notifier<ChatState> {
   void _appendBriefingEntry(Briefing briefing) {
     final id = _nextId();
     final now = DateTime.now();
+    final card = briefingCard(briefing);
     _append(
       ChatEntry(
         id: id,
@@ -2538,11 +2605,16 @@ class ChatController extends Notifier<ChatState> {
         text: briefing.guidance,
         status: ChatStatus.done,
         createdAt: now,
-        card: briefingCard(briefing),
+        card: card,
       ),
     );
-    // ⚠️ **卡片不落历史**（既有现实）→ 只把引导句写进历史。
-    _historyAppend(id, 'agent', briefing.guidance, now);
+    _historyAppend(
+      id,
+      'agent',
+      briefing.guidance,
+      now,
+      card: card.historySnapshot(),
+    );
   }
 
   /// 追加一张**落点卡**（通知点击 → 现读物品合成；AF-6）。
@@ -2580,7 +2652,7 @@ class ChatController extends Notifier<ChatState> {
         card: card,
       ),
     );
-    _historyAppend(id, 'agent', guidance, now);
+    _historyAppend(id, 'agent', guidance, now, card: card.historySnapshot());
     return id;
   }
 

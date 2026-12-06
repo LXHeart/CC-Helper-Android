@@ -331,4 +331,145 @@ class CardPayload {
       trend: trend ?? this.trend,
     );
   }
+
+  /// Persist only the visual snapshot of a card in local chat history.
+  ///
+  /// Candidate payloads, action payloads, and confirmation IDs can trigger
+  /// writes, so they are deliberately omitted. Pending confirmations are
+  /// rendered as closed after a process restart.
+  Map<String, Object?> toHistoryJson() {
+    final pendingConfirmation = status == ToolStatus.confirmPending;
+    final closedConfirmation =
+        status == ToolStatus.confirmPending || confirm != null;
+    final hasLiveActions = actions.isNotEmpty;
+    final disablePendingInteraction =
+        closedConfirmation ||
+        ((kind == CardKind.candidates || status == ToolStatus.needsInput) &&
+            hasLiveActions);
+    return <String, Object?>{
+      'kind': kind.name,
+      'module': module.name,
+      'summary': closedConfirmation ? (confirm?.question ?? summary) : summary,
+      'statusLabel': disablePendingInteraction ? '应用重启后已关闭' : statusLabel,
+      'status': disablePendingInteraction
+          ? ToolStatus.cancelled.name
+          : status.name,
+      'fields': <Map<String, Object?>>[
+        for (final field in fields)
+          <String, Object?>{
+            'label': field.label,
+            'value': field.value,
+            'numeric': field.numeric,
+          },
+      ],
+      'rows': <Map<String, Object?>>[
+        for (final row in rows)
+          <String, Object?>{
+            'title': row.title,
+            if (row.tag != null) 'tag': row.tag,
+            if (row.value != null) 'value': row.value,
+            if (row.desc != null) 'desc': row.desc,
+          },
+      ],
+      'disclosures': <Map<String, Object?>>[
+        for (final disclosure in disclosures)
+          <String, Object?>{
+            'text': disclosure.text,
+            if (disclosure.tone != null) 'tone': disclosure.tone,
+          },
+        if (pendingConfirmation && confirm != null) ...<Map<String, Object?>>[
+          <String, Object?>{'text': confirm!.scope},
+          <String, Object?>{'text': confirm!.irreversible, 'tone': 'danger'},
+        ],
+        if (hasLiveActions) <String, Object?>{'text': '历史卡片仅供查看，请在新消息中重新发起操作。'},
+      ],
+      if (failureReason != null) 'failureReason': failureReason,
+      if (edited) 'edited': true,
+      if (pageHint != null) 'pageHint': pageHint,
+      'trend': <Map<String, Object?>>[
+        for (final point in trend)
+          <String, Object?>{'month': point.month, 'amountFen': point.amountFen},
+      ],
+    };
+  }
+
+  /// Make an inert snapshot suitable for a history provider, including
+  /// in-memory test/session providers that do not cross JSON storage.
+  CardPayload historySnapshot() => fromHistoryJson(toHistoryJson())!;
+
+  /// Decode a visual history snapshot. Unknown or malformed snapshots are
+  /// ignored as an optional field; executable actions are never restored.
+  static CardPayload? fromHistoryJson(Object? raw) {
+    if (raw is! Map) return null;
+    try {
+      final kind = CardKind.values.byName(raw['kind'] as String);
+      final module = CardModule.values.byName(raw['module'] as String);
+      final status = ToolStatus.values.byName(raw['status'] as String);
+      final summary = raw['summary'] as String;
+      final statusLabel = raw['statusLabel'] as String;
+      final fields = _historyList(raw['fields'], (item) {
+        return CardField(
+          label: item['label'] as String,
+          value: item['value'] as String,
+          numeric: item['numeric'] == true,
+        );
+      });
+      final rows = _historyList(raw['rows'], (item) {
+        return CardRow(
+          title: item['title'] as String,
+          tag: item['tag'] as String?,
+          value: item['value'] as String?,
+          desc: item['desc'] as String?,
+        );
+      });
+      final disclosures = _historyList(raw['disclosures'], (item) {
+        return CardDisclosure(
+          text: item['text'] as String,
+          tone: item['tone'] as String?,
+        );
+      });
+      final trend = _historyList(raw['trend'], (item) {
+        return TrendPoint(
+          month: item['month'] as String,
+          amountFen: item['amountFen'] as int,
+        );
+      });
+      final failureReason = raw['failureReason'];
+      final edited = raw['edited'];
+      final pageHint = raw['pageHint'];
+      if (failureReason != null && failureReason is! String) return null;
+      if (edited != null && edited is! bool) return null;
+      if (pageHint != null && pageHint is! String) return null;
+      return CardPayload(
+        kind: kind,
+        module: module,
+        summary: summary,
+        statusLabel: statusLabel,
+        status: status,
+        fields: fields,
+        rows: rows,
+        disclosures: disclosures,
+        failureReason: failureReason as String?,
+        edited: edited == true,
+        pageHint: pageHint as String?,
+        trend: trend,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  static List<T> _historyList<T>(
+    Object? raw,
+    T Function(Map<Object?, Object?> item) decode,
+  ) {
+    if (raw is! List) throw const FormatException('Invalid card list');
+    return <T>[
+      for (final item in raw)
+        if (item is Map<Object?, Object?>)
+          decode(item)
+        else
+          throw const FormatException('Invalid card item'),
+    ];
+  }
 }

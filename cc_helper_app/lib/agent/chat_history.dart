@@ -24,6 +24,7 @@ import 'dart:convert';
 
 import '../storage/envelope.dart';
 import '../storage/raw_store.dart';
+import 'cards.dart';
 import 'data_repositories.dart';
 
 /// 会话历史里的一条消息（**只读视图**）。
@@ -41,6 +42,7 @@ class ChatHistoryEntry {
     this.voiceStatus,
     this.voiceFailureReason,
     this.voiceDeliveryPending = false,
+    this.card,
   });
 
   /// 条目 id（同一会话内单调递增）。
@@ -85,6 +87,10 @@ class ChatHistoryEntry {
 
   /// True until an accepted voice turn has reached a terminal outcome.
   final bool voiceDeliveryPending;
+
+  /// Read-only visual snapshot of a result card. Executable controls and
+  /// payloads are stripped before this value is written.
+  final CardPayload? card;
 }
 
 /// 一页历史消息。
@@ -447,6 +453,7 @@ class PersistedChatHistorySource
               ? item['voiceFailureReason'] as String
               : null,
           voiceDeliveryPending: item['voiceDeliveryPending'] == true,
+          card: CardPayload.fromHistoryJson(item['card']),
         ),
       );
     }
@@ -499,6 +506,7 @@ class PersistedChatHistorySource
             if (entry.voiceFailureReason != null)
               'voiceFailureReason': entry.voiceFailureReason,
             if (entry.voiceDeliveryPending) 'voiceDeliveryPending': true,
+            if (entry.card != null) 'card': entry.card!.toHistoryJson(),
           },
       ],
       'updatedAt': DateTime.now().millisecondsSinceEpoch,

@@ -271,7 +271,16 @@ void main() {
   });
 
   testWidgets('briefing action opens today locally', (tester) async {
-    final (_, llm) = await _pumpApp(tester, briefing: true);
+    tester.view.physicalSize = const Size(800, 1280);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 44);
+    addTearDown(tester.view.reset);
+    final (container, llm) = await _pumpApp(tester, briefing: true);
+    final briefingEntry = container
+        .read(chatControllerProvider)
+        .entries
+        .singleWhere((entry) => entry.card?.module == CardModule.briefing);
+    expect(briefingEntry.historyReadOnly, isFalse);
     final card = find.byWidgetPredicate(
       (widget) =>
           widget is ResultCard && widget.card.module == CardModule.briefing,
@@ -280,6 +289,8 @@ void main() {
       of: card,
       matching: find.byKey(const Key('card-action-open_today')),
     );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
     await _tapVisible(tester, action);
     expect(find.byType(ChatPage), findsNothing);
     expect(llm.callCount, 0);

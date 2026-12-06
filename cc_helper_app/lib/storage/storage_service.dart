@@ -59,6 +59,20 @@ import 'raw_store.dart';
 /// ⚠️ **只在复跑取证时开**（D-B3-04 归因；架构裁定 §2.3）。
 const bool kStorageTraceEnabled = bool.fromEnvironment('kStorageTrace');
 
+/// 删除与后台读改写共用事务，防止清空成功后在途写重新创建旧信封。
+Future<bool> _clearStoredKey(RawStore store, WriteQueue queue, String key) =>
+    queue.submit<bool>(() async {
+      try {
+        return await store.transaction(() async {
+          final journal = await store.read(StorageKeys.clearUndo);
+          if (journal.state != RawReadState.absent) return false;
+          return store.remove(key);
+        });
+      } on Object {
+        return false;
+      }
+    });
+
 /// 门控追踪输出（**一行一条**；经 `adb logcat -s flutter` 采集）。
 ///
 /// ⚠️ **用 [debugPrint] 不用 `print`**（裁定 §2.3：`print` 在 release AOT 里不受控）。
@@ -451,38 +465,46 @@ class TodoStore {
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       return rawStore.transaction<Map<String, dynamic>>(() async {
-      final r = await loadState();
-      if (isReadError(r.state)) {
+        final journal = await rawStore.read(StorageKeys.clearUndo);
+        if (journal.state != RawReadState.absent) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'busy',
+            'tasks': <TodoTask>[],
+          };
+        }
+        final r = await loadState();
+        if (isReadError(r.state)) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'readFailed',
+            'tasks': <TodoTask>[],
+          };
+        }
+        final before = List<TodoTask>.from(r.tasks);
+        List<TodoTask>? next;
+        try {
+          next = fn(before);
+        } catch (_) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'saveFailed',
+            'tasks': <TodoTask>[],
+          };
+        }
+        if (next == null) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'notFound',
+            'tasks': <TodoTask>[],
+          };
+        }
+        final ok = await write(next);
         return <String, dynamic>{
-          'ok': false,
-          'reason': 'readFailed',
-          'tasks': <TodoTask>[],
+          'ok': ok,
+          'reason': ok ? '' : 'saveFailed',
+          'tasks': ok ? next : <TodoTask>[],
         };
-      }
-      final before = List<TodoTask>.from(r.tasks);
-      List<TodoTask>? next;
-      try {
-        next = fn(before);
-      } catch (_) {
-        return <String, dynamic>{
-          'ok': false,
-          'reason': 'saveFailed',
-          'tasks': <TodoTask>[],
-        };
-      }
-      if (next == null) {
-        return <String, dynamic>{
-          'ok': false,
-          'reason': 'notFound',
-          'tasks': <TodoTask>[],
-        };
-      }
-      final ok = await write(next);
-      return <String, dynamic>{
-        'ok': ok,
-        'reason': ok ? '' : 'saveFailed',
-        'tasks': ok ? next : <TodoTask>[],
-      };
       });
     });
     // ⚠️ **D-B7-02**：**真写成功才发变更信号**（失败 → 不发 → 读侧保持原值）。
@@ -504,7 +526,7 @@ class TodoStore {
 
   /// 清空（**只删待办那一个键**；其他工具的数据与识别密钥不受影响）。
   Future<bool> clear() async {
-    final ok = await queue.submit<bool>(() => rawStore.remove(todoKey));
+    final ok = await _clearStoredKey(rawStore, queue, todoKey);
     if (ok) {
       clearDrafts();
       // ⚠️ **D-B7-02**：待办键真被删了 → 发变更信号（读侧据此重算）。
@@ -958,6 +980,15 @@ class HabitsStore {
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       return rawStore.transaction<Map<String, dynamic>>(() async {
+        final journal = await rawStore.read(StorageKeys.clearUndo);
+        if (journal.state != RawReadState.absent) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'busy',
+            'habits': <Habit>[],
+            'checkins': <CheckIn>[],
+          };
+        }
         final r = await loadState();
         if (isReadError(r.state)) {
           return <String, dynamic>{
@@ -1013,7 +1044,7 @@ class HabitsStore {
 
   /// 清空（**习惯与打卡一起删** —— 同一个键）。
   Future<bool> clear() async {
-    final ok = await queue.submit<bool>(() => rawStore.remove(habitsKey));
+    final ok = await _clearStoredKey(rawStore, queue, habitsKey);
     if (ok) onChanged?.call();
     return ok;
   }
@@ -1155,6 +1186,22 @@ class StorageService {
   ///   恢复是**消费** journal，不重复弹确认）→ 再读盘。
   ///   没有 journal 时这一步是 **no-op**（不多读一次盘）。
   Future<StorageReadState> load({bool recoverCorrupted = false}) async {
+    // 启动恢复也必须等活跃清空提交，不能把另一引擎正在写的 journal
+    // 当成崩溃残留并回滚。与后台待办/打卡复用同一个目录事务。
+    return queue.submit<StorageReadState>(() async {
+      try {
+        return await rawStore.transaction(
+          () => _loadInTransaction(recoverCorrupted: recoverCorrupted),
+        );
+      } on Object {
+        return _readFailure('ioError');
+      }
+    });
+  }
+
+  Future<StorageReadState> _loadInTransaction({
+    required bool recoverCorrupted,
+  }) async {
     // ⚠️ **批 7 · F3：旧键名密钥文件的一次性迁移**（先于一切读盘）。
     //   键名归一（D-B7-01）后，升级设备上旧名文件仍存着**用户已配的密钥明文** →
     //   启动时把它**改名迁移**到新名（**保住密钥**，优于删除）。
@@ -1680,7 +1727,29 @@ class StorageService {
     // ⚠️ **gate.close 在入队前**（挡住新写入口）。
     await gate.close(MaintenancePhase.preparing);
     // ⚠️ **临界段排进既有写队列**（发起顺序 = 完成顺序 → 在途写先落盘）。
-    final result = await queue.submit<StorageClearResult>(_clearAllInQueue);
+    final result = await queue.submit<StorageClearResult>(() async {
+      var entered = false;
+      try {
+        return await rawStore.transaction<StorageClearResult>(() {
+          entered = true;
+          return _clearAllInQueue();
+        });
+      } on Object {
+        if (!entered) {
+          // 未获锁，清空协议尚未开始；不把暂时繁忙变成永久维护态。
+          gate.open();
+          return const StorageClearResult(
+            ok: false,
+            mainDeleted: false,
+            status: 'busy',
+            reason: 'transactionUnavailable',
+          );
+        }
+        // 已进入协议的异常不能保证没有写入；保留 journal 交给启动恢复。
+        gate.setPhase(MaintenancePhase.recoveryRequired);
+        return _pending('recoveryRequired', 'clearInterrupted', <String>[]);
+      }
+    });
     // ⚠️ **D-B7-02**：清空全部 = **四个域全变** → 发全域信号
     //   （**成功才发**；失败 / 待恢复 → 不发 → 读侧保持原值）。
     if (result.ok) changeSignal.emit(StorageChangeScope.all);

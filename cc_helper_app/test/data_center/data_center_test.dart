@@ -37,6 +37,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/today/today_items.dart';
 import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:cc_helper_app/widgets/round_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -137,6 +138,126 @@ void main() {
   }
 
   group('列表分页（AUX-AC-08）', () {
+    testWidgets('超过 2000 件物品仍可计数、查看尾部详情并进入今天', (tester) async {
+      final dateKey = coreToIso(coreToday());
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              for (var index = 0; index < 2000; index++)
+                <String, dynamic>{
+                  ..._expiryItem(),
+                  'id': 'handled-$index',
+                  'name': '已处理物品$index',
+                  'prod': '',
+                  'shelfVal': '',
+                  'directExpiry': '2020-01-01',
+                  // L1 存储时间戳使用毫秒；日期字符串属于工具层模型。
+                  'handledAt': DateTime(2020, 1, 2).millisecondsSinceEpoch,
+                },
+              <String, dynamic>{
+                ..._expiryItem(),
+                'id': 'last-item',
+                'name': '尾部到期物品',
+                'prod': '',
+                'shelfVal': '',
+                'directExpiry': dateKey,
+              },
+            ],
+          ),
+        ),
+      );
+      final session = await newSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+
+      final count = await container.read(expiryCountProvider.future);
+      final read = await container.read(expiryListProvider.future);
+      expect(count.count, 2001);
+      expect(read.value!.records, hasLength(2001));
+      expect(
+        todayExpiry(
+          read.value!.records,
+          dateKey,
+          read.value!.threshold,
+        ).map((item) => item.id),
+        <String>['last-item'],
+      );
+      // 工具默认读取仍有 50 条限额，显式全量仅用于本地管理。
+      expect(
+        await container
+            .read(expiryRepositoryProvider)
+            .list(includeHandled: true),
+        hasLength(50),
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            home: const ModuleDetailPage(
+              module: DataCenterModule.expiry,
+              id: 'last-item',
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      expect(find.text('尾部到期物品'), findsWidgets);
+      expect(find.byKey(const Key('dc-detail-edit')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('超过 2000 条的列表可继续翻到真正尾部', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            ledger: <Map<String, dynamic>>[
+              for (var index = 1; index <= 2001; index++)
+                _ledgerEntry(index, '2026-12-06'),
+            ],
+          ),
+        ),
+      );
+      final session = await newSession(store);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [storageSessionProvider.overrideWithValue(session)],
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            home: const ModuleListPage(module: DataCenterModule.ledger),
+          ),
+        ),
+      );
+      await _settle(tester);
+      final listFinder = find.byKey(const Key('data-center-list'));
+      for (var page = 0; page < 110; page++) {
+        final list = tester.widget<ListView>(listFinder);
+        if (list.childrenDelegate.estimatedChildCount == 2001) break;
+        list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+        await tester.pump();
+      }
+      expect(
+        tester
+            .widget<ListView>(listFinder)
+            .childrenDelegate
+            .estimatedChildCount,
+        2001,
+      );
+      expect(find.text('已经到底'), findsOneWidget);
+      final controller = tester.widget<ListView>(listFinder).controller!;
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('第1笔'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('25 条账目：首屏只出 20 条，翻到底变「已经到底」', (tester) async {
       final today = coreToday();
       final dateKey =

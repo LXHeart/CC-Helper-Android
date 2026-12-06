@@ -371,6 +371,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   String? _pick(String key) => _choice[key];
 
   void _setChoice(String key, String? value) {
+    if (!mounted || _busy) return;
     setState(() {
       _choice[key] = value;
       _errorText = null;
@@ -637,6 +638,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   // ── 脏稿返回保护（继续编辑 / 放弃本次修改） ────────────────────────────
 
   Future<bool> _confirmLeave() async {
+    // 提交已开始便不能声称“放弃后不保存”；等本次短事务落定再离开。
+    if (_busy) return false;
     if (!_isDirty) return true;
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final leave = await showDialog<bool>(
@@ -1285,7 +1288,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                       child: ListView(
                         padding: const EdgeInsets.all(AppSpacing.sp4),
                         children: <Widget>[
-                          ..._buildFields(context, tokens),
+                          AbsorbPointer(
+                            absorbing: _busy,
+                            child: ExcludeFocus(
+                              excluding: _busy,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: _buildFields(context, tokens),
+                              ),
+                            ),
+                          ),
                           // dc-form 镜头常驻提示（shots-data.js:181）；与
                           // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
                           // 提交。」措辞不同场景、不混淆（§4.4）。
@@ -1424,6 +1436,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               controller: _ctrl(key),
               focusNode: _focusNode(key),
               enabled: enabled,
+              readOnly: _busy,
               onChanged: (_) {
                 if (_hasFieldError(key)) {
                   setState(() {

@@ -24,6 +24,8 @@
 // 【纪律】写一律走 S1 命令层（不另开第二条落库路径）；会话用内存后端。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/agent/commands/habit_commands.dart'
     show errHabitNameMultiline, errHabitNameTooLong;
 import 'package:cc_helper_app/agent/commands/notes_commands.dart';
@@ -41,6 +43,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/dc_writes.dart';
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
+import 'package:cc_helper_app/data_center/module_form_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -49,6 +52,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_raw_store.dart';
+
+class _PausedNotesStore extends FakeRawStore {
+  Completer<void>? gate;
+
+  @override
+  Future<bool> write(String key, Object value) async {
+    if (key == NotesStore.notesKey) await gate?.future;
+    return super.write(key, value);
+  }
+}
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件；与只读测试同一纪律）。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -304,15 +317,27 @@ void main() {
           .first;
 
       // 历史日历：只读 + 中性 + 无补记入口（HABIT-AC-08 / §4.6）。
-      await tester.scrollUntilVisible(find.text('打卡历史（只读）'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('打卡历史（只读）'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('打卡历史（只读）'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), findsOneWidget);
 
       // 动作区（日历之下）→ 滚到再断言。
-      await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('今天打卡'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('今天打卡'), findsOneWidget);
       expect(find.text('删除'), findsOneWidget);
@@ -322,25 +347,45 @@ void main() {
       await tester.tap(find.text('今天打卡'));
       await _settle(tester);
       expect(find.text('今天已打卡。'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('撤销今天打卡'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('撤销今天打卡'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('撤销今天打卡'), findsOneWidget);
       // 连续字段在版式顶部 → 滚回去断言。
-      await tester.scrollUntilVisible(find.text('1 天'), -200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('1 天'),
+        -200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('1 天'), findsOneWidget, reason: '打卡后连续 = 1（今天已打从今天向前数）');
 
       // 撤销 → 如实说明；连续回 0；当天可再打（仍唯一）。
-      await tester.scrollUntilVisible(find.text('撤销今天打卡'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('撤销今天打卡'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       await tester.tap(find.text('撤销今天打卡'));
       await _settle(tester);
       expect(find.text('已撤销今天打卡。'), findsOneWidget);
       // ⚠️ 撤销重算又滚回顶部 → 再往下滚到动作区断言「今天打卡」回来了。
-      await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('今天打卡'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('今天打卡'), findsOneWidget, reason: '撤销后可再打（当天仍唯一）');
-      await tester.scrollUntilVisible(find.text('0 天'), -200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('0 天'),
+        -200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('0 天'), findsOneWidget, reason: '撤销今天后连续重算为 0');
     });
@@ -373,11 +418,19 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(find.text('今天打卡'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('今天打卡'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       await tester.tap(find.text('今天打卡'));
       await _settle(tester);
-      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('删除'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
@@ -397,12 +450,20 @@ void main() {
       await tester.tap(find.text('取消'));
       await _settle(tester);
       // ⚠️ 懒建列表：滚到底后标题不在树里 → 滚回顶部断言（下方再滚回删除钮）。
-      await tester.scrollUntilVisible(find.text('跑步'), -200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('跑步'),
+        -200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('跑步'), findsOneWidget, reason: '取消后习惯还在（详情标题）');
 
       // 确认 → 删除成功，回合法空列表。
-      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('删除'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
@@ -438,17 +499,28 @@ void main() {
 
       // §4.3 矩阵：未完成待办可编辑、可完成、可删（不强加归档状态）。
       // 「编辑」在顶栏（dc 镜头）；完成 / 删除随内容滚动且懒建 → 逐一滚到。
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text('编辑')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('编辑')),
+        findsOneWidget,
+      );
       final scrollable = find
           .descendant(
             of: find.byType(ModuleDetailPage),
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(find.text('完成'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('完成'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('完成'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('删除'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('删除'), findsOneWidget);
 
@@ -472,12 +544,20 @@ void main() {
       await tester.tap(find.text('取消'));
       await _settle(tester);
       // ⚠️ 懒建列表：滚到底后标题不在树里 → 滚回顶部断言。
-      await tester.scrollUntilVisible(find.text('交周报'), -200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('交周报'),
+        -200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       expect(find.text('交周报'), findsOneWidget, reason: '取消后待办还在');
 
       // 确认 → 删除，回合法空列表。
-      await tester.scrollUntilVisible(find.text('删除'), 200, scrollable: scrollable);
+      await tester.scrollUntilVisible(
+        find.text('删除'),
+        200,
+        scrollable: scrollable,
+      );
       await _settle(tester);
       await tester.tap(find.text('删除'));
       await _settle(tester);
@@ -572,6 +652,57 @@ void main() {
   });
 
   group('表单脏稿返回保护（§4.4 / 原型措辞）', () {
+    testWidgets('保存期间返回不会误报放弃草稿，输入冻结，写失败后可继续编辑', (tester) async {
+      final store = _PausedNotesStore();
+      final session = await _buildSession(store);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [storageSessionProvider.overrideWithValue(session)],
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.notes),
+          ),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('新增笔记'));
+      await _settle(tester);
+      await _enterAt(tester, 1, '保存期间保留这段输入');
+      final gate = Completer<void>();
+      store.gate = gate;
+      store.failWriteKeys.add(NotesStore.notesKey);
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+
+      await tester.tap(find.byKey(const Key('dc-form-save')));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('放弃本次修改？'), findsNothing);
+      expect(find.byType(ModuleFormPage), findsOneWidget);
+      final body = tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(body.enabled == false || body.readOnly, isTrue);
+      expect(body.controller!.text, '保存期间保留这段输入');
+
+      gate.complete();
+      await _settle(tester);
+      final editable = tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(editable.enabled, isNot(false));
+      expect(editable.readOnly, isFalse);
+      expect(editable.controller!.text, '保存期间保留这段输入');
+      expect((await session.service.notesStore.loadState()).notes, isEmpty);
+
+      store.failWriteKeys.clear();
+      await tester.tap(find.byKey(const Key('dc-form-save')));
+      await _settle(tester);
+      expect(find.byType(ModuleFormPage), findsNothing);
+      expect(
+        (await session.service.notesStore.loadState()).notes,
+        hasLength(1),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('有未保存修改 → 「继续编辑 / 放弃本次修改」；继续保留草稿，放弃不落盘', (tester) async {
       final store = FakeRawStore();
       final session = await _buildSession(store);

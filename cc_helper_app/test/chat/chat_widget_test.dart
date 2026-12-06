@@ -640,7 +640,7 @@ void main() {
       }
     });
 
-    testWidgets('回到最新浮钮浅深主题均为卡底投影且无描边', (tester) async {
+    testWidgets('回到最新浮钮浅深主题只绘制箭头，保留44dp热区', (tester) async {
       for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
         await tester.pumpWidget(
           MaterialApp(
@@ -657,27 +657,24 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final visualFinder = find.descendant(
-          of: find.byType(ScrollToLatestFab),
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is Container &&
-                widget.decoration is BoxDecoration &&
-                (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
-          ),
+        expect(
+          tester.getSize(find.byType(ScrollToLatestFab)),
+          const Size(44, 44),
         );
-        expect(visualFinder, findsOneWidget);
-        expect(tester.getSize(visualFinder), const Size(40, 40));
-        final visual = tester.widget<Container>(visualFinder);
-        final decoration = visual.decoration! as BoxDecoration;
-        expect(decoration.color, tokens.color('card'));
-        expect(decoration.border, isNull, reason: '方向C浮钮靠sh2与卡底分层，不额外描边');
-        final shadows = decoration.boxShadow!;
-        final expectedShadow = tokens.shadow('sh2').single;
-        expect(shadows, hasLength(1));
-        expect(shadows.single.color, expectedShadow.color);
-        expect(shadows.single.blurRadius, expectedShadow.blurRadius);
-        expect(shadows.single.offset, expectedShadow.offset);
+        expect(
+          find.descendant(
+            of: find.byType(ScrollToLatestFab),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Container &&
+                  widget.decoration is BoxDecoration &&
+                  (widget.decoration! as BoxDecoration).shape ==
+                      BoxShape.circle,
+            ),
+          ),
+          findsNothing,
+          reason: '按钮只保留箭头，不绘制白色圆底或阴影',
+        );
       }
     });
 
@@ -787,7 +784,12 @@ void main() {
       await tester.enterText(find.byKey(const Key('chat-input')), '没发出去的草稿');
       await tester.pumpAndSettle();
       // 点「去设置」。
-      await tester.tap(find.text('去设置').first);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DegradationBanner),
+          matching: find.text('去设置'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('设置'), findsOneWidget);
       // 返回。
@@ -1223,7 +1225,7 @@ void main() {
       expect(decoration.border, isNull);
     });
 
-    testWidgets('浮钮停靠带：right 16dp、位于输入区上方、不再是覆盖层'
+    testWidgets('浮钮停靠带：水平居中、位于消息流外与输入区上方，不遮挡文字'
         '（S02-1 · AD-028）', (tester) async {
       final entries = <ChatHistoryEntry>[
         for (var i = 1; i <= 60; i++)
@@ -1247,21 +1249,41 @@ void main() {
       await tester.pumpAndSettle();
 
       // 滚离底部 → 浮钮出现（停靠带）。
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.drag(find.byType(ListView), const Offset(0, 400));
       await tester.pumpAndSettle();
       final fabRect = tester.getRect(find.byType(ScrollToLatestFab));
+      expect(
+        tester
+            .widget<ScrollToLatestFab>(find.byType(ScrollToLatestFab))
+            .visible,
+        isTrue,
+        reason: '从最新消息向下滑动浏览历史后显示回到底部按钮',
+      );
       final screenWidth =
           tester.view.physicalSize.width / tester.view.devicePixelRatio;
       expect(
-        (screenWidth - fabRect.right - 16).abs(),
+        (fabRect.center.dx - screenWidth / 2).abs(),
         lessThan(1.5),
-        reason: '水平随对话页 16dp 边距（旧值 right:12 → 16）',
+        reason: '下拉按钮在底部消息流与输入区之间水平居中',
+      );
+      expect(
+        tester.widget<SizedBox>(find.byKey(const Key('chat-fab-dock'))).height,
+        56,
+        reason: '按钮在消息流外的固定净空带中，占44dp热区 + 12dp底距',
       );
       final inputTop = tester.getRect(find.byKey(const Key('chat-input'))).top;
       expect(
         fabRect.bottom,
         lessThanOrEqualTo(inputTop),
         reason: '停靠带位于消息流与输入区之间（§2.7 AD-028）',
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(ScrollToLatestFab),
+          matching: find.byKey(const Key('chat-message-list')),
+        ),
+        findsNothing,
+        reason: '按钮不属于消息列表，不会盖住消息正文或卡片文字',
       );
       // ⚠️ 缺陷签名是 `Stack + Positioned` 覆盖层（旧实现 Positioned(right:12,
       //   bottom:12) 压在消息流上）→ 断言浮钮不再是 `Positioned` 定位的子节点

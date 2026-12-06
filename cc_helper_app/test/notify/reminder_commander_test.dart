@@ -222,6 +222,169 @@ void main() {
       expect(bridge.scheduled.single.payload.deadlineRevision, 1);
     });
 
+    test('落账失败不排桥；恢复写盘后可重试同一计划', () async {
+      await seed(
+        'c-save-fail',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
+      nowMs = local(2030, 6, 20, 10, 0);
+      final task = (await load(todoStore, 'c-save-fail'))!;
+      final before = raw.disk[TodoStore.todoKey];
+      raw.failWriteKeys.add(TodoStore.todoKey);
+
+      final failed = await commander.syncTask(task);
+
+      expect(failed.decision, 'drop');
+      expect(failed.reason, 'ledgerSaveFailed');
+      expect(bridge.scheduled, isEmpty);
+      expect(raw.disk[TodoStore.todoKey], before);
+      expect(await ledgerOfTask(todoStore, 'c-save-fail'), isNull);
+
+      raw.failWriteKeys.remove(TodoStore.todoKey);
+      final retried = await commander.syncTask(task);
+      expect(retried.decision, 'schedule');
+      expect(retried.reason, isNull);
+      expect(bridge.scheduled, hasLength(1));
+      expect((await ledgerOfTask(todoStore, 'c-save-fail'))?['generation'], 1);
+    });
+
+    for (final done in <bool>[true, false]) {
+      test('${done ? '完成' : '关闭提醒'}撤账失败如实报告，仍尽力撤桥', () async {
+        final id = done ? 'c-done-save-fail' : 'c-off-save-fail';
+        await seed(
+          id,
+          done: done,
+          dueTime: '19:00',
+          reminder: done
+              ? <String, dynamic>{'mode': 'offset', 'offset': '1h'}
+              : <String, dynamic>{'mode': 'off'},
+          ledger: <String, dynamic>{'generation': 1, 'state': 'scheduled'},
+        );
+        nowMs = local(2030, 6, 20, 10, 0);
+        final task = (await load(todoStore, id))!;
+        raw.failWriteKeys.add(TodoStore.todoKey);
+
+        final failed = await commander.syncTask(task);
+
+        expect(failed.decision, 'drop');
+        expect(failed.reason, 'ledgerSaveFailed');
+        expect(bridge.cancelled, contains(todoAlarmRequestCode(id)));
+        expect((await ledgerOfTask(todoStore, id))?['state'], 'scheduled');
+
+        raw.failWriteKeys.remove(TodoStore.todoKey);
+        final retried = await commander.syncTask(task);
+        expect(retried.decision, 'cancel');
+        expect((await ledgerOfTask(todoStore, id))?['state'], 'canceled');
+      });
+    }
+
+    test('旧计划快照不得覆盖后来已消费的台账或再次排桥', () async {
+      await seed(
+        'c-stale-consumed',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
+      nowMs = local(2030, 6, 20, 10, 0);
+      final stale = (await load(todoStore, 'c-stale-consumed'))!;
+      await todoStore.mutate(
+        (tasks) => <Map<String, dynamic>>[
+          for (final task in tasks)
+            if (task['id'] == 'c-stale-consumed')
+              <String, dynamic>{
+                ...task,
+                'ledger': <String, dynamic>{
+                  'generation': 2,
+                  'state': 'consumed',
+                  'publishState': 'ok',
+                },
+              }
+            else
+              task,
+        ],
+      );
+      final before = raw.disk[TodoStore.todoKey];
+
+      final entry = await commander.syncTask(stale);
+
+      expect(entry.decision, 'drop');
+      expect(entry.reason, 'staleTask');
+      expect(raw.disk[TodoStore.todoKey], before);
+      expect(bridge.scheduled, isEmpty);
+      expect(
+        (await ledgerOfTask(todoStore, 'c-stale-consumed'))?['state'],
+        'consumed',
+      );
+    });
+
+    test('旧计划快照不得重排已完成或已改期的任务', () async {
+      nowMs = local(2030, 6, 20, 10, 0);
+      for (final done in <bool>[true, false]) {
+        final id = done ? 'c-stale-done' : 'c-stale-edited';
+        await seed(
+          id,
+          dueTime: '19:00',
+          reminder: {'mode': 'offset', 'offset': '1h'},
+        );
+        final stale = (await load(todoStore, id))!;
+        await todoStore.mutate(
+          (tasks) => <Map<String, dynamic>>[
+            for (final task in tasks)
+              if (task['id'] == id)
+                <String, dynamic>{
+                  ...task,
+                  if (done) 'done': true,
+                  if (!done) 'dueTime': '20:00',
+                  if (!done) 'deadlineRevision': 2,
+                }
+              else
+                task,
+          ],
+        );
+        final before = raw.disk[TodoStore.todoKey];
+
+        final entry = await commander.syncTask(stale);
+
+        expect(entry.decision, 'drop');
+        expect(entry.reason, 'staleTask');
+        expect(raw.disk[TodoStore.todoKey], before);
+        expect(bridge.scheduled, isEmpty);
+      }
+    });
+
+    test('过期快照不得撤掉后来改期建立的新闹钟', () async {
+      await seed(
+        'c-stale-expired',
+        dueTime: '19:00',
+        reminder: {'mode': 'offset', 'offset': '1h'},
+      );
+      nowMs = local(2030, 6, 20, 20, 0);
+      final stale = (await load(todoStore, 'c-stale-expired'))!;
+      await todoStore.mutate(
+        (tasks) => <Map<String, dynamic>>[
+          for (final task in tasks)
+            if (task['id'] == 'c-stale-expired')
+              <String, dynamic>{
+                ...task,
+                'dueISO': '2030-06-25',
+                'deadlineRevision': 2,
+              }
+            else
+              task,
+        ],
+      );
+      await commander.syncTask((await load(todoStore, 'c-stale-expired'))!);
+      expect(bridge.scheduled, hasLength(1));
+      final before = raw.disk[TodoStore.todoKey];
+
+      final entry = await commander.syncTask(stale);
+
+      expect(entry.reason, 'staleTask');
+      expect(bridge.cancelled, isEmpty);
+      expect(bridge.scheduled, hasLength(1));
+      expect(raw.disk[TodoStore.todoKey], before);
+    });
+
     test('幂等：同计划重跑 → keep（generation 不空转，PRO-AC-22）', () async {
       await seed(
         'c-idem',

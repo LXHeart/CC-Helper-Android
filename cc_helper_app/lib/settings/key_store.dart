@@ -39,6 +39,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ai/key_store.dart';
 import '../chat/chat_controller.dart';
 import '../storage/envelope.dart';
+import '../storage/queue.dart';
 import '../storage/raw_store.dart';
 
 /// 密钥掩码（**永不回显明文**；OV-7）。
@@ -54,15 +55,16 @@ String maskSecret(String? secret) {
 
 /// 本机密钥实现（**明文只留在内存**，界面只拿掩码）。
 ///
-/// ⚠️ **读不出来 = 未配置**（如实降级，不猜、不崩）；
-///   界面据此显示「未配置」，与「配过但读不出来」的区别由设置页的
-///   说明文案承担（**不谎报已配置**）。
+/// 读取失败不缓存成“未配置”，调用方可显示失败并重新读取。
 class FileKeyStore extends KeyStore {
   /// 构造密钥实现。
-  FileKeyStore({required this.rawStore});
+  FileKeyStore({required this.rawStore, WriteQueue? queue})
+    : _queue = queue ?? SerialWriteQueue();
 
   /// 底层原始存储（**文件 IO 只在 storage 层发生**）。
   final RawStore rawStore;
+
+  final WriteQueue _queue;
 
   String? _key;
   bool _loaded = false;
@@ -71,7 +73,7 @@ class FileKeyStore extends KeyStore {
   @override
   String? get currentKey => _key;
 
-  /// 是否已装载过（**装载失败也算装载过** → 不反复读盘）。
+  /// 是否已成功装载；暂时的 IO 失败允许后续重试。
   bool get loaded => _loaded;
 
   /// 确保已装载（**D-B3-03**：降级状态机启动时据此补读密钥文件）。
@@ -80,12 +82,14 @@ class FileKeyStore extends KeyStore {
     await load();
   }
 
-  /// 异步装载（读不出来 → **如实视为未配置**）。
-  Future<bool> load() async {
+  /// 读取与保存/清除串行，迟到的旧读取不能覆盖新的缓存状态。
+  Future<bool> load() => _queue.submit(_load);
+
+  Future<bool> _load() async {
     if (_loaded) return true;
     final raw = await rawStore.read(StorageKeys.aiKey);
     if (raw.state == RawReadState.ioError) {
-      _loaded = true;
+      _loaded = false;
       _key = null;
       return false;
     }
@@ -105,21 +109,23 @@ class FileKeyStore extends KeyStore {
   Future<bool> save(String secret) async {
     final value = secret.trim();
     if (value.isEmpty) return clear();
-    final ok = await rawStore.write(StorageKeys.aiKey, value);
-    if (!ok) return false;
-    _key = value;
-    _loaded = true;
-    return true;
+    return _queue.submit(() async {
+      final ok = await rawStore.write(StorageKeys.aiKey, value);
+      if (!ok) return false;
+      _key = value;
+      _loaded = true;
+      return true;
+    });
   }
 
   /// 清除密钥（AUX-AC-02）。
-  Future<bool> clear() async {
+  Future<bool> clear() => _queue.submit(() async {
     final ok = await rawStore.remove(StorageKeys.aiKey);
     if (!ok) return false;
     _key = null;
     _loaded = true;
     return true;
-  }
+  });
 
   /// 解码存盘值（**兼容「JSON 字符串」与「裸字符串」两种落法**）。
   ///
@@ -151,7 +157,6 @@ class FileKeyStore extends KeyStore {
 final Provider<FileKeyStore> fileKeyStoreProvider = Provider<FileKeyStore>((
   Ref ref,
 ) {
-  return FileKeyStore(
-    rawStore: ref.read(storageSessionProvider).service.rawStore,
-  );
+  final service = ref.read(storageSessionProvider).service;
+  return FileKeyStore(rawStore: service.rawStore, queue: service.queue);
 });

@@ -171,7 +171,7 @@ class InMemoryExpiryRepository implements ExpiryRepository {
     String? keyword,
     int? withinDays,
     bool includeHandled = false,
-    int limit = 50,
+    int? limit = 50,
   }) async {
     final today = _clock();
     final result = _items.where((item) {
@@ -197,7 +197,7 @@ class InMemoryExpiryRepository implements ExpiryRepository {
       final bDate = effectiveExpiryDate(b) ?? '9999-12-31';
       return aDate.compareTo(bDate);
     });
-    return result.take(limit).toList();
+    return limit == null ? result : result.take(limit).toList();
   }
 
   @override
