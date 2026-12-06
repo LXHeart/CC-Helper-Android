@@ -26,6 +26,7 @@ import 'dart:convert';
 import '../ai/llm_client.dart';
 import 'execution_ledger.dart';
 import 'latest_ledger_query.dart';
+import 'json_utils.dart';
 import 'outbound_guard.dart';
 import 'serial_send_queue.dart';
 import 'tool_executor.dart';
@@ -106,6 +107,18 @@ class AgentLoop {
     //   需要把判定升到消息级（在 SerialSendQueue / chat_controller 层记录
     //   本消息已见的写工具集合）再收口。
     final simplifyLunar = _shouldSimplifyLunar(calls);
+    // Keep the protocol reply for every callId, but show the same successful
+    // lunar result only once in this user turn (including model continuations).
+    // Derive this from the current request rather than a global date cache so
+    // another user message, a different date, and write results stay independent.
+    final userIndex = request.messages.lastIndexWhere(
+      (message) => message.role == 'user',
+    );
+    final shownLunarResults = <String>{
+      for (final message in request.messages.skip(userIndex + 1))
+        if (message.role == 'tool' && message.name == kLunarToolId)
+          if (_lunarResultKey(message.content) case final String key) key,
+    };
     final results = <({ToolCallRequest call, ToolResult result})>[];
     for (final call in calls) {
       await beforeEachTool?.call();
@@ -120,7 +133,12 @@ class AgentLoop {
       if (simplifyLunar && call.toolId == kLunarToolId) {
         result = _simplifiedLunarResult(result, _lastUserSentence(request));
       }
-      onResult(result);
+      final lunarKey = call.toolId == kLunarToolId
+          ? _lunarResultKey(encodeToolResult(result))
+          : null;
+      if (lunarKey == null || shownLunarResults.add(lunarKey)) {
+        onResult(result);
+      }
       results.add((call: call, result: result));
     }
 
@@ -161,6 +179,24 @@ class AgentLoop {
       guard.verify(next, notesAuthorized: notesAuthorized);
     }
     return next;
+  }
+
+  String? _lunarResultKey(String encoded) {
+    try {
+      final payload = jsonDecode(encoded);
+      if (payload is! Map<String, dynamic> || payload['status'] != 'ok') {
+        return null;
+      }
+      // Replay disclosures do not change the underlying result. Include all
+      // facts and visible fields so different dates/results are never merged.
+      return canonicalJson(<String, Object?>{
+        'summary': payload['summary'],
+        'fields': payload['fields'],
+        'data': payload['data'],
+      });
+    } on FormatException {
+      return null;
+    }
   }
 
   /// 同轮 calls 里既有 lunar 又有写类工具 → 本轮 lunar 卡精简（AD-023）。

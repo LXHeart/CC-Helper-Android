@@ -663,7 +663,9 @@ void main() {
     );
     addTearDown(harness2.dispose);
     await harness2.controller.initHistory();
-    harness2.controller.send('今天周几？');
+    // This must remain an ordinary model turn; standalone weekday questions
+    // are answered locally and intentionally produce no captured HTTP body.
+    harness2.controller.send('你好，随便聊聊');
     await settle();
     final body = harness2.adapter.bodyJson(0);
     expect(body.contains('SENJ1'), isFalse, reason: '派生回复不回带（NOTE-AC-12）');

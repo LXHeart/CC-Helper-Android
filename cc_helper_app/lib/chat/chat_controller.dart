@@ -94,6 +94,7 @@ import 'attachment_payload.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
 import 'nav_intent.dart';
+import 'local_weekday_reply.dart';
 import 'notes_egress_prefs.dart';
 import 'prompts.dart';
 import 'voice_submission.dart';
@@ -776,6 +777,20 @@ class ChatController extends Notifier<ChatState> {
     final generation = _lifecycleGeneration;
     final id = entry.id;
     final text = entry.text;
+    // A standalone weekday question needs one local sentence, without a model
+    // round or a lunar result card. Voice transcripts share this dispatch path.
+    final weekdayReply = entry.attachment == null
+        ? localWeekdayReply(text)
+        : null;
+    if (weekdayReply != null) {
+      _update(id, (item) => item.copyWith(status: ChatStatus.done));
+      _appendAgentReply(weekdayReply);
+      if (entry.voiceStatus != null) {
+        final finished = _find(id);
+        if (finished != null) _persistVoiceEntry(finished);
+      }
+      return;
+    }
     if (entry.voiceStatus != null) _activeVoiceTurns.add(id);
     // Read current availability at dispatch, after an earlier voice has settled.
     //   （原读 `state.availability` 副本 → 会话内配 key 后副本仍滞留 noKey →

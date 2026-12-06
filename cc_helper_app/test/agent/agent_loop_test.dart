@@ -224,6 +224,102 @@ void main() {
     expect(labels, contains('公历'));
   });
 
+  test('同一轮重复查询相同日期的农历：用户只收到一张卡，工具回填保留两个 callId', () async {
+    final cards = <CardPayload>[];
+    const request = LlmRequest(
+      model: 'm',
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '今天农历几号')],
+    );
+    final next = await loop.runToolRound(
+      messageId: 'm-lunar-repeat-same-round',
+      request: request,
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'c1',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-22'},
+          rawArgs: '{"date":"2026-11-22"}',
+        ),
+        ToolCallRequest(
+          callId: 'c2',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-22'},
+          rawArgs: '{"date":"2026-11-22"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+
+    expect(cards, hasLength(1));
+    expect(cards.single.summary, contains('2026-11-22'));
+    expect(next, isNotNull);
+    expect(
+      next!.messages.where((message) => message.role == 'tool'),
+      hasLength(2),
+      reason: '重复卡片合并不能破坏 OpenAI tool_call_id 配对',
+    );
+  });
+
+  test('模型续轮再次调用相同农历只出一张卡，新消息或不同日期仍各出自己的卡', () async {
+    final cards = <CardPayload>[];
+    const request = LlmRequest(
+      model: 'm',
+      messages: <ChatMessage>[
+        ChatMessage(role: 'user', content: '今天农历几号'),
+      ],
+    );
+    final first = await loop.runToolRound(
+      messageId: 'm-lunar-repeat-continuation',
+      request: request,
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'c1',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-22'},
+          rawArgs: '{"date":"2026-11-22"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    await loop.runToolRound(
+      messageId: 'm-lunar-repeat-continuation',
+      request: first!,
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'c2',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-22'},
+          rawArgs: '{"date":"2026-11-22"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards, hasLength(1));
+
+    await loop.runToolRound(
+      messageId: 'm-lunar-different-date',
+      request: const LlmRequest(
+        model: 'm',
+        messages: <ChatMessage>[ChatMessage(role: 'user', content: '明天农历几号')],
+      ),
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'c3',
+          toolId: 'kit.lunar',
+          args: <String, Object>{'date': '2026-11-23'},
+          rawArgs: '{"date":"2026-11-23"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards, hasLength(2));
+    expect(cards.last.summary, contains('2026-11-23'));
+  });
+
   test('AD-024 countOnly 回填：notes.query 结果回填只带 status + matchedCount', () {
     final encoded = AgentLoop.encodeToolResult(
       const ToolResult(
