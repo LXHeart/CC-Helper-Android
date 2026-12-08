@@ -32,15 +32,24 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
 import '../agent/persisted_data.dart' show StorageSession;
+import '../agent/domain_models.dart' show LedgerDirection;
+import '../agent/date_utils.dart' show parseIsoDate;
+import '../data_center/data_center_controller.dart' show LedgerFilter;
 import '../data_center/data_center_models.dart' show DataCenterModule;
 import '../data_center/module_detail_page.dart' show ModuleDetailPage;
 import '../data_center/module_list_page.dart' show ModuleListPage;
+import '../data_center/module_form_page.dart' show ModuleFormPage;
 import '../notify/todo_deep_link.dart' show todoDeepLinkNavigatorKey;
 import '../storage/change_signal.dart' show StorageChangeScope;
 import '../theme/app_theme.dart' show AppThemeMode;
+import '../today/today_items.dart' show ScheduleRange;
+import '../today/today_page.dart' show TodayPage;
+import '../today/schedule_preferences.dart' show ScheduleGrouping;
+import '../tools/local_tools_page.dart' show LocalToolsPage;
 import 'widget_projection_channel.dart' show MethodChannelProjectionGateway;
 import 'widget_projection_headless.dart' show widgetProjectionHeadlessEntry;
 import 'widget_projection_reader.dart' show WidgetProjectionReader;
+import 'widget_preferences_signal.dart';
 
 /// 投影提交网关（**抽象口**：前台走 MethodChannel；单测注入 fake）。
 abstract class WidgetProjectionGateway {
@@ -63,7 +72,16 @@ abstract class WidgetProjectionGateway {
 /// widget 深链目标（模块键；行 id 可空 = 列表页）。
 class WidgetLaunchTarget {
   /// 构造深链目标。
-  const WidgetLaunchTarget(this.moduleKey, {this.rowId});
+  const WidgetLaunchTarget(
+    this.moduleKey, {
+    this.rowId,
+    this.scheduleRange,
+    this.grouping,
+    this.ledgerMonth,
+    this.ledgerDate,
+    this.ledgerDirection,
+    this.createModule,
+  });
 
   /// 模块键（`todo` / `items` / `notes` / `habits` / `ledger` / `weight`）。
   final String moduleKey;
@@ -71,16 +89,113 @@ class WidgetLaunchTarget {
   /// 行对象 id（可空 = 只进列表）。
   final String? rowId;
 
+  /// Schedule scope and per-launch display override never persist globally.
+  final ScheduleRange? scheduleRange;
+
+  /// Effective instance grouping; null follows the app's saved choice.
+  final ScheduleGrouping? grouping;
+
+  /// Displayed accounting month, rather than the clock at tap time.
+  final String? ledgerMonth;
+
+  /// Exact displayed local day for a daily expense summary.
+  final String? ledgerDate;
+
+  /// Optional accounting direction from an explicitly scoped widget.
+  final LedgerDirection? ledgerDirection;
+
+  /// New-record destination, limited to the exposed quick actions.
+  final DataCenterModule? createModule;
+
   /// 从原生串解析（`"todo"` / `"todo:t1"`）。
   static WidgetLaunchTarget? tryParse(String raw) {
-    if (raw.isEmpty) return null;
-    final idx = raw.indexOf(':');
-    if (idx < 0) return WidgetLaunchTarget(raw);
-    if (idx == 0) return null;
-    return WidgetLaunchTarget(
-      raw.substring(0, idx),
-      rowId: raw.substring(idx + 1),
-    );
+    if (raw.isEmpty || raw.trim() != raw || raw.contains('#')) return null;
+    if (!raw.contains('?')) {
+      if (raw == 'tools') return const WidgetLaunchTarget('tools');
+      if (raw == 'schedule') {
+        return const WidgetLaunchTarget(
+          'schedule',
+          scheduleRange: ScheduleRange.today,
+        );
+      }
+      final idx = raw.indexOf(':');
+      final target = WidgetLaunchTarget(
+        idx < 0 ? raw : raw.substring(0, idx),
+        rowId: idx < 0 ? null : raw.substring(idx + 1),
+      );
+      return target.module == null || target.rowId == '' ? null : target;
+    }
+    try {
+      final uri = Uri.parse(raw);
+      if (uri.hasScheme || uri.hasAuthority || uri.hasFragment) return null;
+      final all = uri.queryParametersAll;
+      if (all.values.any((values) => values.length != 1)) return null;
+      final query = uri.queryParameters;
+      bool only(Set<String> keys) => query.keys.every(keys.contains);
+      switch (uri.path) {
+        case 'schedule':
+          if (!only({'range', 'grouping'})) return null;
+          final range = switch (query['range'] ?? 'today') {
+            'today' => ScheduleRange.today,
+            'next7Days' => ScheduleRange.next7Days,
+            'undated' => ScheduleRange.undated,
+            _ => null,
+          };
+          final group = query['grouping'];
+          if (range == null ||
+              (group != null &&
+                  group != 'date' &&
+                  group != 'module' &&
+                  group != 'followApp')) {
+            return null;
+          }
+          return WidgetLaunchTarget(
+            'schedule',
+            scheduleRange: range,
+            grouping: switch (group) {
+              'date' => ScheduleGrouping.date,
+              'module' => ScheduleGrouping.module,
+              _ => null,
+            },
+          );
+        case 'ledger':
+          if (!only({'month', 'date', 'direction'})) return null;
+          final month = query['month'];
+          final date = query['date'];
+          if ((month == null) == (date == null)) return null;
+          if (month != null &&
+              !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month)) {
+            return null;
+          }
+          if (date != null &&
+              (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date) ||
+                  parseIsoDate(date) == null)) {
+            return null;
+          }
+          if (query['direction'] != 'expense') return null;
+          return WidgetLaunchTarget(
+            'ledger',
+            ledgerMonth: month,
+            ledgerDate: date,
+            ledgerDirection: LedgerDirection.out,
+          );
+        case 'create':
+          if (!only({'module'})) return null;
+          final module = switch (query['module']) {
+            'todo' => DataCenterModule.todo,
+            'ledger' => DataCenterModule.ledger,
+            'notes' => DataCenterModule.notes,
+            _ => null,
+          };
+          return module == null
+              ? null
+              : WidgetLaunchTarget('create', createModule: module);
+        default:
+          return null;
+      }
+    } on FormatException {
+      return null;
+    }
   }
 
   /// 对应数据中心模块（未知键 → null）。
@@ -198,7 +313,7 @@ class _Engine {
   }) {
     _reader = WidgetProjectionReader(
       session: session,
-      themeModeOf: themeModeOf ?? () => AppThemeMode.system,
+      themeModeOf: themeModeOf,
     );
   }
 
@@ -223,6 +338,7 @@ class _Engine {
   bool _rerunAfterCurrent = false;
   int _revision = 0;
   WidgetLaunchTarget? _pendingLaunch;
+  bool _launchFlushScheduled = false;
   _LifecycleObserver? _observer;
 
   /// 最近一次成功提交的投影（测试观测面）。
@@ -239,6 +355,7 @@ class _Engine {
     //   （D-B7-02）在**写成功后**发 → 这里订阅 = 写后钩子；投影刷新
     //   失败不反推业务失败（§2.4 语义），不改 storage 任何实现。
     session.service.changeSignal.addListener(_onStorageChanged);
+    widgetPreferencesRevision.addListener(_onPreferencesChanged);
     gateway.setLaunchHandler(_onNativeLaunch);
     if (installLifecycleObserver) {
       _observer = _LifecycleObserver(onResumed: _onResumed);
@@ -275,6 +392,7 @@ class _Engine {
     if (_disposed) return;
     _disposed = true;
     session.service.changeSignal.removeListener(_onStorageChanged);
+    widgetPreferencesRevision.removeListener(_onPreferencesChanged);
     gateway.setLaunchHandler(null);
     if (_observer != null) {
       WidgetsBinding.instance.removeObserver(_observer!);
@@ -295,6 +413,10 @@ class _Engine {
     _flushPendingLaunch();
   }
 
+  void _onPreferencesChanged() {
+    if (!_disposed) unawaited(_guard(() => refreshNow(reason: 'preferences')));
+  }
+
   void _onNativeLaunch(WidgetLaunchTarget target) {
     if (_disposed) return;
     _pendingLaunch = target;
@@ -306,13 +428,54 @@ class _Engine {
     final target = _pendingLaunch;
     if (target == null) return;
     final module = target.module;
-    if (module == null) {
+    final validSpecial =
+        target.moduleKey == 'schedule' ||
+        target.moduleKey == 'tools' ||
+        target.createModule != null;
+    if (module == null && !validSpecial) {
       _pendingLaunch = null;
       return;
     }
     final navigator = todoDeepLinkNavigatorKey.currentState;
-    if (navigator == null) return; // 冷启动早于 runApp → 等 resumed。
+    if (navigator == null) {
+      // Cold launch can arrive after resumed but before runApp's first frame.
+      // Recheck after that frame as well as on lifecycle resume.
+      if (!_launchFlushScheduled) {
+        _launchFlushScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _launchFlushScheduled = false;
+          if (!_disposed) _flushPendingLaunch();
+        });
+      }
+      return;
+    }
     _pendingLaunch = null;
+    if (target.moduleKey == 'schedule') {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => TodayPage(
+            initialRange: target.scheduleRange ?? ScheduleRange.today,
+            groupingOverride: target.grouping,
+          ),
+        ),
+      );
+      return;
+    }
+    if (target.moduleKey == 'tools') {
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const LocalToolsPage()),
+      );
+      return;
+    }
+    if (target.createModule != null) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ModuleFormPage(module: target.createModule!),
+        ),
+      );
+      return;
+    }
+    if (module == null) return;
     final rowId = target.rowId;
     if (rowId != null && rowId.isNotEmpty) {
       navigator.push(
@@ -322,7 +485,19 @@ class _Engine {
       );
     } else {
       navigator.push(
-        MaterialPageRoute<void>(builder: (_) => ModuleListPage(module: module)),
+        MaterialPageRoute<void>(
+          builder: (_) => ModuleListPage(
+            module: module,
+            initialLedgerFilter:
+                target.ledgerMonth == null && target.ledgerDate == null
+                ? null
+                : LedgerFilter(
+                    monthKey: target.ledgerMonth ?? '',
+                    dateKey: target.ledgerDate ?? '',
+                    direction: target.ledgerDirection,
+                  ),
+          ),
+        ),
       );
     }
   }

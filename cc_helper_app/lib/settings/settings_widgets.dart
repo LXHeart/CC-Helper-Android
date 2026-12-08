@@ -289,7 +289,9 @@ class SettingsRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                ?leading,
+                if (leading != null)
+                  // The stretched column must not widen the 24dp icon canvas.
+                  Align(alignment: Alignment.centerLeft, child: leading),
                 text,
                 const SizedBox(height: AppSpacing.sp1),
                 // stackTrailing 分支里 right 已被布尔提升为非空（281 行判过）。
@@ -1011,7 +1013,15 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
 /// 动作经 [actions] 传入。
 class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// 构造顶栏。
-  const SettingsTopBar({super.key, required this.title, this.actions});
+  const SettingsTopBar({
+    super.key,
+    required this.title,
+    this.actions,
+    this.embedded = false,
+  });
+
+  /// Hub content has no nested route back button or status-bar padding.
+  final bool embedded;
 
   /// 标题文本（18/600 居中）。
   final String title;
@@ -1027,13 +1037,14 @@ class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final canPop = Navigator.of(context).canPop();
     return AppBar(
+      primary: !embedded,
       backgroundColor: tokens.color('bg'),
       foregroundColor: tokens.color('text'),
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: true,
+      centerTitle: !embedded,
       automaticallyImplyLeading: false,
-      leading: canPop
+      leading: canPop && !embedded
           ? Tooltip(
               // 与系统 BackButton 同 message（'Back'）→ `tester.pageBack()`
               // 与既有用例保持兼容（本应用未配 MaterialLocalizations）。

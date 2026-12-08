@@ -1,0 +1,178 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/data_center/data_center_controller.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/today/today_page.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../test/today/schedule_page_test.dart' as helpers;
+
+const output =
+    '/Users/LXH/claude/CC-Helper-Android/docs/development/reports/2026-12-07-schedule-grouping/evidence';
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final bytes = File('/System/Library/Fonts/Hiragino Sans GB.ttc')
+        .readAsBytesSync();
+    for (final family in ['Inter', 'Roboto', 'PingFang SC', 'Ahem']) {
+      await (FontLoader(
+        family,
+      )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    }
+    await (FontLoader('MaterialIcons')..addFont(
+          Future.value(
+            ByteData.sublistView(
+              File(
+                '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+              ).readAsBytesSync(),
+            ),
+          ),
+        ))
+        .load();
+  });
+  for (final name in ['date', 'module', 'choices', 'dark', 'large']) {
+    testWidgets('actual schedule widget $name', (tester) async {
+      final f = await helpers.fixture(
+        tester,
+        size: Size(name == 'large' ? 320 : 390, 844),
+      );
+      final repo = f.container.read(todoRepositoryProvider);
+      await repo.add(
+        const TodoRecord(
+          id: '',
+          title: '取快递',
+          dueDate: '2026-12-08',
+          dueTime: '18:00',
+        ),
+      );
+      await repo.add(
+        const TodoRecord(id: '', title: '缴网费', dueDate: '2026-12-09'),
+      );
+      final expiry = f.container.read(expiryRepositoryProvider);
+      await expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '牛奶',
+          categoryId: '',
+          categoryName: '',
+          directExpiryDate: '2026-12-08',
+        ),
+      );
+      await expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '酸奶',
+          categoryId: '',
+          categoryName: '',
+          directExpiryDate: '2026-12-11',
+        ),
+      );
+      final key = GlobalKey();
+      final theme = buildTheme(
+        name == 'dark' ? AppTokens.dark : AppTokens.light,
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: f.container,
+          child: RepaintBoundary(
+            key: key,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: theme.copyWith(
+                textTheme: theme.textTheme.apply(fontFamily: 'Inter'),
+                primaryTextTheme: theme.primaryTextTheme.apply(
+                  fontFamily: 'Inter',
+                ),
+                textButtonTheme: TextButtonThemeData(
+                  style: theme.textButtonTheme.style!.copyWith(
+                    textStyle: WidgetStateProperty.resolveWith(
+                      (states) =>
+                          (theme.textButtonTheme.style!.textStyle?.resolve(
+                                    states,
+                                  ) ??
+                                  const TextStyle())
+                              .copyWith(fontFamily: 'Inter'),
+                    ),
+                  ),
+                ),
+                chipTheme: theme.chipTheme.copyWith(
+                  labelStyle: const TextStyle(fontFamily: 'Inter'),
+                  secondaryLabelStyle: const TextStyle(fontFamily: 'Inter'),
+                ),
+              ),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(name == 'large' ? 2 : 1),
+                ),
+                child: child!,
+              ),
+              home: const TodayPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('schedule-range-next7Days')));
+      await tester.pumpAndSettle();
+      if (name != 'module') await helpers.chooseGrouping(tester, 'date');
+      final listScroll = find
+          .descendant(
+            of: find.byKey(const Key('schedule-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      tester.state<ScrollableState>(listScroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      if (name == 'choices') {
+        await tester.tap(find.byKey(const Key('schedule-grouping-setting')));
+        await tester.pumpAndSettle();
+      }
+      // This button supplies its own complete textStyle, so its null family
+      // bypasses the capture theme and falls back to Flutter's square test font.
+      // Replace only that capture font; keep the production span's content,
+      // typography, color and semantics. Android uses its normal font fallback.
+      const footerLabel = '查看全部记录与未安排待办';
+      final footer = find.text(footerLabel, skipOffstage: false);
+      if (name == 'module') expect(footer, findsOneWidget);
+      if (footer.evaluate().isNotEmpty) {
+        final paragraph = tester.renderObject<RenderParagraph>(footer);
+        final original = paragraph.text as TextSpan;
+        expect(original.toPlainText(), footerLabel);
+        paragraph.text = TextSpan(
+          text: original.text,
+          children: original.children,
+          style: (original.style ?? const TextStyle()).copyWith(
+            fontFamily: 'Inter',
+          ),
+          recognizer: original.recognizer,
+          mouseCursor: original.mouseCursor,
+          onEnter: original.onEnter,
+          onExit: original.onExit,
+          semanticsLabel: original.semanticsLabel,
+          semanticsIdentifier: original.semanticsIdentifier,
+          locale: original.locale,
+          spellOut: original.spellOut,
+        );
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() async {
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 2);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File('$output/widget-$name.png')
+            .writeAsBytes(data!.buffer.asUint8List());
+        image.dispose();
+      });
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

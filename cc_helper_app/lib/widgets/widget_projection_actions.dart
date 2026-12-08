@@ -151,7 +151,7 @@ String _withRowWriteError(
   required String? id,
   required String reason,
 }) {
-  if (id == null || id.isEmpty) return json;
+  if (id == null || id.isEmpty || !kWidgetActions.contains(action)) return json;
   try {
     final decoded = jsonDecode(json);
     if (decoded is! Map<String, Object?>) return json;
@@ -170,8 +170,31 @@ String _withRowWriteError(
         ];
       }
     }
+    final dashboard = map['dashboard'];
+    if (dashboard is Map<String, Object?>) {
+      final habits = dashboard['habits'];
+      if (domain == 'habits' && habits is Map<String, Object?>) {
+        _markRows(habits['rows'], id, reason);
+      }
+      final schedule = dashboard['schedule'];
+      if (schedule is Map<String, Object?>) {
+        for (final range in schedule.values.whereType<Map<String, Object?>>()) {
+          _markRows(range['dateRows'], id, reason, module: domain);
+          _markRows(range['moduleRows'], id, reason, module: domain);
+        }
+      }
+    }
     return jsonEncode(map);
   } on Object {
     return json;
+  }
+}
+
+void _markRows(Object? raw, String id, String reason, {String? module}) {
+  if (raw is! List) return;
+  for (final row in raw.whereType<Map<String, Object?>>()) {
+    if (row['id'] == id && (module == null || row['module'] == module)) {
+      row['writeError'] = reason;
+    }
   }
 }

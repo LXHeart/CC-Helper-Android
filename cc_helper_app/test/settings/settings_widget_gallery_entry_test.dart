@@ -1,12 +1,12 @@
 // ============================================================================
-// test/settings/settings_widget_gallery_entry_test.dart —— 设置第九分组入口
+// test/settings/settings_widget_gallery_entry_test.dart —— 设置中的小组件入口
 // ----------------------------------------------------------------------------
-// 依据：proposal-c.md §5.3（「临期阈值」组后新增独立分组「桌面小组件 · 6 个」
+// 依据：proposal-c.md §5.3（「临期阈值」组后新增独立分组「桌面小组件 · 11 个」
 //       → 画廊页；shots-settings.js:26-27）。
 //
 // 【覆盖】
 //   · 入口行位于「临期阈值」组之后（分组顺序：保质期 → 桌面小组件 → 显示）；
-//   · 行值「6 个」= 注册在案的六类；
+//   · 行值「11 个」= 注册在案的六类；
 //   · 点行 → 推入画廊页（六类预览可达）；
 //   · 与隐私口径行「桌面小组件与通知可见性」并存不互替。
 // ============================================================================
@@ -43,7 +43,7 @@ Future<StorageSession> _buildSession() async {
 }
 
 void main() {
-  testWidgets('临期阈值组后有「桌面小组件 · 6 个」独立入口且可进画廊', (tester) async {
+  testWidgets('临期阈值组后有「桌面小组件 · 11 个」独立入口且可进画廊', (tester) async {
     // 500 宽 = 既有设置页整页测试口径（ai_service_page_test 500×1800）：
     // 392 宽下 SettingsRow 值区上限 48%×328≈157px，勿扰「22:00–07:00」在
     // 测试方字字体（每字=字号方块）下 187px 溢出 30px（真机数字窄字形不触发）。
@@ -69,39 +69,34 @@ void main() {
     await tester.pumpAndSettle();
 
     // 分组顺序（原型 shots-settings.js:26-28）：保质期 → 桌面小组件（无
-    // 标题独立卡）→ 显示；九分组口径。经 ListView 子委托断言（不经滚动，
+    // 标题独立卡）→ 显示；新增「我的 CC」后共十组。经 ListView 子委托断言（不经滚动，
     // 不受视口懒加载影响）。
-    final delegate = tester
-        .widget<ListView>(find.byType(ListView).first)
-        .childrenDelegate as SliverChildListDelegate;
+    final delegate =
+        tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
+            as SliverChildListDelegate;
     final groups = delegate.children.whereType<SettingsGroup>().toList();
-    expect(groups, hasLength(9), reason: '八分组 → 九分组');
-    expect(
-      groups.map((group) => group.title).toList(),
-      <String?>[
-        '智能助手',
-        '通知',
-        '瘦了么',
-        '保质期',
-        null, // 「桌面小组件」：原型 .grp 无标题单行独立卡。
-        '显示',
-        '语言',
-        '数据',
-        '隐私与关于',
-      ],
-      reason: '入口组位于临期阈值组之后、显示组之前',
-    );
+    expect(groups, hasLength(10), reason: '个性化入口与原有九分组并存');
+    expect(groups.map((group) => group.title).toList(), <String?>[
+      '我的 CC',
+      '智能助手',
+      '通知',
+      '瘦了么',
+      '保质期',
+      null, // 「桌面小组件」：原型 .grp 无标题单行独立卡。
+      '显示',
+      '语言',
+      '数据',
+      '隐私与关于',
+    ], reason: '入口组位于临期阈值组之后、显示组之前');
 
-    // 入口行：自定义 SettingsRow、标题「桌面小组件」、值「6 个」（注册六类）。
-    final entryRow = groups[4].children.whereType<SettingsRow>().single;
+    // 入口行：自定义 SettingsRow、标题「桌面小组件」、值「11 个」（注册六类）。
+    final entryRow = groups[5].children.whereType<SettingsRow>().single;
     expect(entryRow.title, '桌面小组件');
-    expect(entryRow.valueText, '6 个');
+    expect(entryRow.valueText, '11 个');
     expect(entryRow.icon, 'widgets');
 
     // 与隐私口径行并存不互替（行集检查）。
-    final aboutRows = groups
-        .last
-        .children
+    final aboutRows = groups.last.children
         .whereType<SettingsRow>()
         .map((row) => row.title)
         .toList();
@@ -117,7 +112,7 @@ void main() {
     await tester.tap(find.text('桌面小组件'));
     await tester.pumpAndSettle();
     expect(find.byType(WidgetGalleryPage), findsOneWidget);
-    expect(find.text('预览示意，实际以桌面渲染为准。'), findsOneWidget);
+    expect(find.text('预览示意，格数与实际大小由桌面决定。'), findsOneWidget);
     expect(find.byKey(const Key('widget-gallery-item-todo')), findsOneWidget);
   });
 }

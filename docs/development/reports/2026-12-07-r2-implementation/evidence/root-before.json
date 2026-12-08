@@ -1,0 +1,9 @@
+{
+  "cc_helper_app/lib/agent/tools/ledger_tools.dart": "8734390a44f6a4b1eaf5860dc44b44c4c9d8e321e4026a1259e9640d172fddf9",
+  "cc_helper_app/lib/data_center/module_list_page.dart": "6d475d0038355461ef5df4aac6a8fb1705a947ca651ab682689045f3cca16498",
+  "docs/android/WORKING-CONTEXT.md": "1b4ca7fb1708984580a0e3dc30f5561b47acc859b0bfb940ad68299811618a6f",
+  "docs/android/history/decisions.md": "452c9aafb00da8bc0559fa8874c624a5d0e992c5102fd4e5c0dfb5ec97a82a5d",
+  "docs/design/design-spec.md": "2227b8170bbcc6dd158772c31eac08300e61125e89f1de1a96adc0acaec49d54",
+  "cc_helper_app/test/data_center/data_center_test.dart": "1cb59332e3db3f5d9702636985218f0940ab9c63b7916f4f563e0f6f03b5e9c9",
+  "cc_helper_app/test/data_center/dc_restyle_test.dart": "fda033557ab2b2e7a0e6f7637a43c74cc1b6507eb7294919c8120d4df9b82a5b"
+}

@@ -1,0 +1,2650 @@
+--- before/cc_helper_app/lib/today/today_items.dart
++++ after/cc_helper_app/lib/today/today_items.dart
+@@ -12,6 +12,8 @@
+     required this.id,
+     required this.title,
+     required this.reason,
++    this.date,
++    this.time,
+   });
+ 
+   /// Authoritative source module.
+@@ -25,6 +27,12 @@
+ 
+   /// Why the record appears today, including its source date.
+   final String reason;
++
++  /// Actual deadline/expiry day; null only for an undated task.
++  final String? date;
++
++  /// Optional task deadline time, used for ordering within a day.
++  final String? time;
+ }
+ 
+ /// Unfinished tasks due today or earlier, using the existing local date rule.
+@@ -48,6 +56,8 @@
+         module: DataCenterModule.todo,
+         id: record.id,
+         title: record.title,
++        date: record.dueDate,
++        time: record.dueTime,
+         reason:
+             '待办 · ${record.dueDate == dateKey ? '今天到期' : '已逾期'}'
+             ' · ${record.dueDate}${record.dueTime == null ? '' : ' ${record.dueTime}'}',
+@@ -79,6 +89,7 @@
+         module: DataCenterModule.expiry,
+         id: record.id,
+         title: record.name,
++        date: effectiveExpiryDate(record),
+         reason:
+             '物品 · ${remainingDaysLabel(remainingDaysOf(record, today))}'
+             ' · 到期 ${effectiveExpiryDate(record)}'
+@@ -109,7 +120,136 @@
+           module: DataCenterModule.habits,
+           id: habit.id,
+           title: habit.name,
++          date: dateKey,
+           reason: '习惯 · 今天尚未打卡 · $dateKey',
+         ),
+   ];
+ }
++
++/// Views of the same source records, with explicit calendar-day boundaries.
++enum ScheduleRange {
++  /// Existing today attention rules (including overdue/near-expiry).
++  today('今天'),
++
++  /// Tomorrow through the seventh following calendar day, inclusive.
++  next7Days('未来7天'),
++
++  /// Pending tasks with no deadline; never habits or expiry items.
++  undated('未定日期');
++
++  const ScheduleRange(this.label);
++
++  /// Visible range label.
++  final String label;
++}
++
++/// Pending tasks in a range. Repeating tasks use only existing occurrences.
++List<TodayItem> scheduleTodos(
++  List<TodoRecord> records,
++  String today,
++  ScheduleRange range,
++) {
++  if (range == ScheduleRange.today) return todayTodos(records, today);
++  final lastDay = formatIsoDate(addDays(parseIsoDate(today)!, 7));
++  final items = <TodayItem>[];
++  for (final record in records) {
++    if (record.completedAt != null) continue;
++    final rawDate = record.dueDate;
++    final parsedDate = parseIsoDate(rawDate);
++    final date = parsedDate == null ? null : formatIsoDate(parsedDate);
++    final undated = rawDate == null || rawDate.trim().isEmpty;
++    final included = range == ScheduleRange.undated
++        ? undated
++        : date != null &&
++              date.compareTo(today) > 0 &&
++              date.compareTo(lastDay) <= 0;
++    if (!included) continue;
++    items.add(
++      TodayItem(
++        module: DataCenterModule.todo,
++        id: record.id,
++        title: record.title,
++        date: date,
++        time: record.dueTime,
++        reason: undated
++            ? '待办 · 未定日期'
++            : '待办 · $date${record.dueTime == null ? ' · 当天截止' : ' ${record.dueTime}'}',
++      ),
++    );
++  }
++  return items..sort(_compareScheduleItems);
++}
++
++/// Future expiry uses the actual effective date, independent of the alert threshold.
++List<TodayItem> scheduleExpiry(
++  List<ExpiryRecord> records,
++  String today,
++  int threshold,
++  ScheduleRange range,
++) {
++  if (range == ScheduleRange.today) {
++    return todayExpiry(records, today, threshold);
++  }
++  if (range == ScheduleRange.undated) return const <TodayItem>[];
++  final lastDay = formatIsoDate(addDays(parseIsoDate(today)!, 7));
++  final items = <TodayItem>[];
++  for (final record in records) {
++    if (record.handledAt != null) continue;
++    final rawDate = effectiveExpiryDate(record);
++    final parsedDate = parseIsoDate(rawDate);
++    if (parsedDate == null) continue;
++    final date = formatIsoDate(parsedDate);
++    if (date.compareTo(today) <= 0 || date.compareTo(lastDay) > 0) continue;
++    items.add(
++      TodayItem(
++        module: DataCenterModule.expiry,
++        id: record.id,
++        title: record.name,
++        date: date,
++        reason:
++            '物品 · 到期 $date（${switch (expirySource(record)) {
++              'shelf' => '生产日期推算',
++              'open' => '开封日期推算',
++              _ => '填写的到期日',
++            }}）',
++      ),
++    );
++  }
++  return items..sort(_compareScheduleItems);
++}
++
++/// A date section containing source-linked rows; no second business copy.
++class ScheduleDateGroup {
++  /// Creates a presentation-only group.
++  const ScheduleDateGroup(this.date, this.items);
++
++  /// Actual source day, or null for undated tasks.
++  final String? date;
++
++  /// Ordered rows in this day.
++  final List<TodayItem> items;
++}
++
++/// Group task/expiry projections by actual date; habits stay in today's own section.
++List<ScheduleDateGroup> groupScheduleByDate(Iterable<TodayItem> items) {
++  final ordered =
++      items.where((item) => item.module != DataCenterModule.habits).toList()
++        ..sort(_compareScheduleItems);
++  final groups = <String?, List<TodayItem>>{};
++  for (final item in ordered) {
++    groups.putIfAbsent(item.date, () => <TodayItem>[]).add(item);
++  }
++  return <ScheduleDateGroup>[
++    for (final entry in groups.entries)
++      ScheduleDateGroup(entry.key, List<TodayItem>.unmodifiable(entry.value)),
++  ];
++}
++
++int _compareScheduleItems(TodayItem a, TodayItem b) {
++  final byDate = (a.date ?? '9999-99-99').compareTo(b.date ?? '9999-99-99');
++  if (byDate != 0) return byDate;
++  final byTime = (a.time ?? '24:00').compareTo(b.time ?? '24:00');
++  if (byTime != 0) return byTime;
++  final byModule = a.module.index.compareTo(b.module.index);
++  return byModule != 0 ? byModule : a.id.compareTo(b.id);
++}
+--- before/cc_helper_app/lib/today/today_page.dart
++++ after/cc_helper_app/lib/today/today_page.dart
+@@ -8,12 +8,20 @@
+ import '../data_center/data_center_controller.dart' hide todayIso;
+ import '../data_center/data_center_models.dart';
+ import '../data_center/module_detail_page.dart';
++import '../data_center/dc_writes.dart';
+ import '../tokens/app_tokens.dart';
+ import '../widgets/line_icons.dart';
+ import '../widgets/round_icon_button.dart';
+ import 'today_items.dart';
+-
+-/// Local, source-linked view of things the user can handle today.
++import 'schedule_preferences.dart';
++import 'schedule_grouping_setting.dart';
++
++/// Clock seam for local-day refresh and date-boundary checks.
++final scheduleClockProvider = Provider<DateTime Function()>(
++  (ref) => DateTime.now,
++);
++
++/// Local, source-linked daily schedule with two saved grouping choices.
+ ///
+ /// 视觉依据：docs/design/redesign-2026-12-06/proposal-c.md §2 C2 / C4 / C5
+ /// 与原型镜头 today（preview-c/index.html:75-85，shots-chat.js:145-165）——
+@@ -32,11 +40,13 @@
+   late String _dateKey;
+   Timer? _midnight;
+   bool _refreshing = false;
++  bool _acting = false;
++  ScheduleRange _range = ScheduleRange.today;
+ 
+   @override
+   void initState() {
+     super.initState();
+-    _dateKey = todayIso();
++    _dateKey = todayIso(ref.read(scheduleClockProvider)());
+     WidgetsBinding.instance.addObserver(this);
+     _scheduleMidnight();
+     // A notification may have changed the disk while this page was closed.
+@@ -47,7 +57,7 @@
+ 
+   void _scheduleMidnight() {
+     _midnight?.cancel();
+-    final now = DateTime.now();
++    final now = ref.read(scheduleClockProvider)();
+     _midnight = Timer(
+       DateTime(now.year, now.month, now.day + 1).difference(now),
+       () {
+@@ -64,7 +74,7 @@
+       // guarded disk reload before invalidating projections, just like DC.
+       await ref.read(storageSessionProvider).reloadFromDisk();
+       if (!mounted) return;
+-      setState(() => _dateKey = todayIso());
++      setState(() => _dateKey = todayIso(ref.read(scheduleClockProvider)()));
+       ref.invalidate(todoListProvider);
+       ref.invalidate(expiryListProvider);
+       ref.invalidate(habitsListProvider);
+@@ -89,15 +99,35 @@
+   @override
+   Widget build(BuildContext context) {
+     final tokens = AppTokens.of(Theme.of(context).brightness);
+-    final todos = ref.watch(todoListProvider);
+-    final expiry = ref.watch(expiryListProvider);
+-    final habits = ref.watch(habitsListProvider);
++    final todos = _ScheduleSource.from(
++      ref.watch(todoListProvider),
++      (data) => scheduleTodos(data, _dateKey, _range),
++      '待办读取失败',
++    );
++    final expiry = _range == ScheduleRange.undated
++        ? const _ScheduleSource()
++        : _ScheduleSource.from(
++            ref.watch(expiryListProvider),
++            (data) =>
++                scheduleExpiry(data.records, _dateKey, data.threshold, _range),
++            '物品读取失败',
++          );
++    final habits = _range != ScheduleRange.today
++        ? const _ScheduleSource()
++        : _ScheduleSource.from(
++            ref.watch(habitsListProvider),
++            (data) => todayHabits(data.habits, data.checkins, _dateKey),
++            '习惯读取失败',
++          );
++    final grouping =
++        ref.watch(scheduleGroupingProvider).value ?? ScheduleGrouping.module;
++    final sources = <_ScheduleSource>[todos, expiry, habits];
++    final total = sources.fold<int>(0, (n, source) => n + source.items.length);
++    final failed = sources.any((source) => source.error != null);
++    final loading = sources.any((source) => source.loading);
+     return Scaffold(
+-      // 标题走全局 appBarTheme（18/600 居中，app_theme.dart 波次1已改）。
+       appBar: AppBar(
+-        title: const Text('今天'),
+-        // 原型 topbar 左侧是 40px 圆形卡底返回钮；本页经 chat pushNamed
+-        // 进入才是二级页，作根路由（如测试）时不出现，保持 AppBar 原行为。
++        title: const Text('日常安排'),
+         leading: Navigator.of(context).canPop()
+             ? RoundIconButton(
+                 icon: 'back',
+@@ -109,83 +139,122 @@
+           RoundIconButton(
+             icon: 'refresh',
+             iconSize: 20,
+-            semanticLabel: '刷新今天',
++            semanticLabel: '刷新日常安排',
+             onPressed: _refresh,
+           ),
+         ],
+       ),
+       body: SafeArea(
+         child: ListView(
+-          // 横向边距交给各块自理（原型 .scroll 无横向 padding）。
++          key: const Key('schedule-list'),
+           padding: const EdgeInsets.only(top: 4),
+           children: <Widget>[
+             Padding(
+               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
+               child: Column(
+-                crossAxisAlignment: CrossAxisAlignment.start,
++                crossAxisAlignment: CrossAxisAlignment.stretch,
+                 children: <Widget>[
+-                  Text(_dateKey, style: TextStyle(color: tokens.color('sub'))),
++                  Wrap(
++                    spacing: 8,
++                    runSpacing: 8,
++                    children: <Widget>[
++                      for (final range in ScheduleRange.values)
++                        ChoiceChip(
++                          key: ValueKey<String>('schedule-range-${range.name}'),
++                          label: Text(range.label),
++                          // ChoiceChip merges its label style without resolving
++                          // WidgetStateTextStyle; use the current state explicitly.
++                          labelStyle: TextStyle(
++                            fontSize: AppFontScale.bodySmall.size,
++                            fontWeight: _range == range
++                                ? FontWeight.w600
++                                : FontWeight.w400,
++                            color: tokens.color(
++                              _range == range ? 'chart-text' : 'text-2',
++                            ),
++                            fontFamilyFallback: AppFontScale.sansStack,
++                          ),
++                          selected: _range == range,
++                          showCheckmark: false,
++                          onSelected: (_) => setState(() => _range = range),
++                        ),
++                    ],
++                  ),
++                  const SizedBox(height: 12),
++                  Material(
++                    color: tokens.color('card'),
++                    borderRadius: BorderRadius.all(tokens.radius('r-xl')),
++                    clipBehavior: Clip.antiAlias,
++                    child: const ScheduleGroupingSetting(),
++                  ),
++                  const SizedBox(height: 12),
++                  Text(
++                    _rangeLabel,
++                    style: TextStyle(color: tokens.color('sub')),
++                  ),
++                  const SizedBox(height: 6),
++                  Text(
++                    loading
++                        ? '正在读取安排…'
++                        : failed
++                        ? '已读取 $total 项，部分数据读取失败'
++                        : '$total 项待处理',
++                    key: const Key('schedule-count'),
++                    style: TextStyle(
++                      color: tokens.color('text'),
++                      fontWeight: FontWeight.w600,
++                    ),
++                  ),
+                   const SizedBox(height: 6),
+                   Text(
+                     '从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。',
+                     style: TextStyle(color: tokens.color('text-2')),
+                   ),
++                  const SizedBox(height: 4),
++                  Text(
++                    _rangeExplanation,
++                    style: TextStyle(color: tokens.color('sub'), fontSize: 13),
++                  ),
+                 ],
+               ),
+             ),
+-            _section(
+-              '到期与逾期待办',
+-              todos.when(
+-                skipLoadingOnRefresh: false,
+-                data: (data) => _rows(
+-                  data.failed ? null : todayTodos(data.value!, _dateKey),
+-                  data.error,
+-                  '今天没有到期或逾期的待办',
++            if (grouping == ScheduleGrouping.module) ...<Widget>[
++              _section(
++                switch (_range) {
++                  ScheduleRange.today => '到期与逾期待办',
++                  ScheduleRange.next7Days => '待办',
++                  ScheduleRange.undated => '未定日期的待办',
++                },
++                _sourceRows(todos, switch (_range) {
++                  ScheduleRange.today => '今天没有到期或逾期的待办',
++                  ScheduleRange.next7Days => '未来7天没有到期待办',
++                  ScheduleRange.undated => '没有未定日期的待办',
++                }),
++              ),
++              if (_range != ScheduleRange.undated)
++                _section(
++                  '物品到期',
++                  _sourceRows(
++                    expiry,
++                    _range == ScheduleRange.today ? '没有临期或过期的物品' : '未来7天没有到期物品',
++                  ),
+                 ),
+-                loading: _loading,
+-                error: (_, _) => _error('待办读取失败'),
++            ] else
++              ..._dateSections(todos, expiry),
++            if (_range == ScheduleRange.today)
++              _section('今天的习惯', _sourceRows(habits, '今天没有尚未打卡的习惯'))
++            else
++              Padding(
++                padding: const EdgeInsets.symmetric(
++                  horizontal: AppSpacing.sp4,
++                  vertical: 12,
++                ),
++                child: TextButton(
++                  onPressed: () => setState(() => _range = ScheduleRange.today),
++                  child: const Text('查看今天的习惯'),
++                ),
+               ),
+-            ),
+-            _section(
+-              '物品到期',
+-              expiry.when(
+-                skipLoadingOnRefresh: false,
+-                data: (data) => _rows(
+-                  data.failed
+-                      ? null
+-                      : todayExpiry(
+-                          data.value!.records,
+-                          _dateKey,
+-                          data.value!.threshold,
+-                        ),
+-                  data.error,
+-                  '没有临期或过期的物品',
+-                ),
+-                loading: _loading,
+-                error: (_, _) => _error('物品读取失败'),
+-              ),
+-            ),
+-            _section(
+-              '今天的习惯',
+-              habits.when(
+-                skipLoadingOnRefresh: false,
+-                data: (data) => _rows(
+-                  data.failed
+-                      ? null
+-                      : todayHabits(
+-                          data.value!.habits,
+-                          data.value!.checkins,
+-                          _dateKey,
+-                        ),
+-                  data.error,
+-                  '今天没有尚未打卡的习惯',
+-                ),
+-                loading: _loading,
+-                error: (_, _) => _error('习惯读取失败'),
+-              ),
+-            ),
+             Padding(
+-              // 原型底部 .pad：6px 16px 28px（shots-chat.js:162）。
+               padding: const EdgeInsets.fromLTRB(
+                 AppSpacing.sp4,
+                 6,
+@@ -195,7 +264,6 @@
+               child: TextButton(
+                 onPressed: () =>
+                     Navigator.of(context).pushNamed('/data-center'),
+-                // ghost：bg block、r999、高 48、16/600 主文字色（index.html:98-103）。
+                 style: TextButton.styleFrom(
+                   backgroundColor: tokens.color('block'),
+                   foregroundColor: tokens.color('text'),
+@@ -217,6 +285,116 @@
+         ),
+       ),
+     );
++  }
++
++  String get _rangeLabel => switch (_range) {
++    ScheduleRange.today => _dateKey,
++    ScheduleRange.next7Days =>
++      '${formatIsoDate(addDays(parseIsoDate(_dateKey)!, 1))} — ${formatIsoDate(addDays(parseIsoDate(_dateKey)!, 7))}',
++    ScheduleRange.undated => '未定日期',
++  };
++
++  String get _rangeExplanation => switch (_range) {
++    ScheduleRange.today => '待办包含逾期；物品包含临期和过期，按实际到期日显示。习惯只看今天。',
++    ScheduleRange.next7Days => '从明天起连续7天，按真实截止或到期日统计，不含今天。',
++    ScheduleRange.undated => '仅显示还没有设置截止日期的未完成待办。',
++  };
++
++  Widget _sourceRows(_ScheduleSource source, String empty) {
++    if (source.loading) return _loading();
++    if (source.error != null) return _error(source.error!);
++    return _rows(source.items, null, empty);
++  }
++
++  List<Widget> _dateSections(_ScheduleSource todos, _ScheduleSource expiry) {
++    final groups = groupScheduleByDate(<TodayItem>[
++      ...todos.items,
++      ...expiry.items,
++    ]);
++    return <Widget>[
++      if (todos.loading) _section('待办', _loading()),
++      if (todos.error != null) _section('待办', _error(todos.error!)),
++      if (expiry.loading) _section('物品', _loading()),
++      if (expiry.error != null) _section('物品', _error(expiry.error!)),
++      for (final group in groups)
++        _section(
++          '${_dateLabel(group.date)} · ${group.items.length} 项',
++          _rows(group.items, null, ''),
++        ),
++      if (groups.isEmpty &&
++          !todos.loading &&
++          !expiry.loading &&
++          todos.error == null &&
++          expiry.error == null)
++        _section(
++          _range == ScheduleRange.undated ? '未定日期的待办' : '待办与物品',
++          _rows(
++            const <TodayItem>[],
++            null,
++            _range == ScheduleRange.undated ? '没有未定日期的待办' : '此范围没有待处理的待办或物品',
++          ),
++        ),
++    ];
++  }
++
++  String _dateLabel(String? date) {
++    if (date == null) return '未定日期';
++    if (date == _dateKey) return '今天 · $date';
++    final parsed = parseIsoDate(date)!;
++    const weekdays = <String>['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
++    return '$date · ${weekdays[parsed.weekday - 1]}';
++  }
++
++  Future<void> _openItem(TodayItem item) async {
++    await Navigator.of(context).push<void>(
++      MaterialPageRoute<void>(
++        builder: (_) => ModuleDetailPage(module: item.module, id: item.id),
++      ),
++    );
++    if (mounted) await _refresh();
++  }
++
++  Future<void> _completeTodo(TodayItem item, {bool undo = false}) async {
++    if (_acting) return;
++    setState(() => _acting = true);
++    try {
++      final writes = TodoDcWrites(ref.read(todoCommandsProvider));
++      final result = undo
++          ? await writes.uncomplete(item.id)
++          : await writes.complete(item.id);
++      if (!mounted) return;
++      final repeated =
++          result.data is Map && (result.data! as Map)['generatedId'] is String;
++      final text = !result.ok
++          ? todoReasonText(result.reason)
++          : undo
++          ? '已取消完成「${item.title}」。'
++          : repeated
++          ? '已完成「${item.title}」，已生成下一期；撤销只恢复本条。'
++          : '已完成「${item.title}」。';
++      ScaffoldMessenger.of(context).hideCurrentSnackBar();
++      ScaffoldMessenger.of(context).showSnackBar(
++        SnackBar(
++          content: Text(text),
++          duration: const Duration(seconds: 15),
++          action: result.ok && !undo
++              ? SnackBarAction(
++                  label: '撤销',
++                  onPressed: () => unawaited(_completeTodo(item, undo: true)),
++                )
++              : null,
++        ),
++      );
++      ref.invalidate(todoListProvider);
++    } on Object {
++      if (mounted) {
++        ScaffoldMessenger.of(context)
++            .showSnackBar(const SnackBar(content: Text('待办操作未能确认，请刷新后查看。')));
++        ref.invalidate(todoListProvider);
++      }
++    } finally {
++      if (mounted) setState(() => _acting = false);
++    }
+   }
+ 
+   Widget _section(String title, Widget content) => Column(
+@@ -311,14 +489,7 @@
+     };
+     return InkWell(
+       key: ValueKey<String>('today-${item.module.name}-${item.id}'),
+-      onTap: () async {
+-        await Navigator.of(context).push<void>(
+-          MaterialPageRoute<void>(
+-            builder: (_) => ModuleDetailPage(module: item.module, id: item.id),
+-          ),
+-        );
+-        if (mounted) await _refresh();
+-      },
++      onTap: () => _openItem(item),
+       // .row：最小高 58、左右 16、上下 10（index.html:79）。
+       child: Container(
+         constraints: const BoxConstraints(minHeight: 58),
+@@ -329,7 +500,18 @@
+         child: Row(
+           children: <Widget>[
+             // C2：24 栅格线性图标，色跟主文字（shots-chat.js:149-159）。
+-            LineIcon(icon, color: tokens.color('text')),
++            if (item.module == DataCenterModule.todo)
++              Container(
++                key: ValueKey<String>('schedule-unchecked-${item.id}'),
++                width: 22,
++                height: 22,
++                decoration: BoxDecoration(
++                  border: Border.all(color: tokens.color('text'), width: 1.8),
++                  borderRadius: BorderRadius.circular(5),
++                ),
++              )
++            else
++              LineIcon(icon, color: tokens.color('text')),
+             // 图标–文字间距 14（原型 gap；54 分隔缩进即由它构成）。
+             const SizedBox(width: 14),
+             Expanded(
+@@ -360,10 +542,45 @@
+               ),
+             ),
+             // .rchev：18px、faint 色（index.html:85）。
+-            LineIcon('chev', size: 18, color: tokens.color('faint')),
++            if (item.module == DataCenterModule.todo)
++              TextButton(
++                key: ValueKey<String>('schedule-complete-${item.id}'),
++                onPressed: _acting ? null : () => _completeTodo(item),
++                child: const Text('完成'),
++              )
++            else
++              LineIcon('chev', size: 18, color: tokens.color('faint')),
+           ],
+         ),
+       ),
+     );
+   }
+ }
++
++/// Source availability is kept separate from an honestly empty result.
++class _ScheduleSource {
++  const _ScheduleSource({
++    this.items = const <TodayItem>[],
++    this.loading = false,
++    this.error,
++  });
++
++  static _ScheduleSource from<T>(
++    AsyncValue<DataCenterRead<T>> source,
++    List<TodayItem> Function(T) project,
++    String failure,
++  ) {
++    if (source.isLoading) return const _ScheduleSource(loading: true);
++    if (source.hasError) return _ScheduleSource(error: failure);
++    final read = source.value;
++    if (read == null) return const _ScheduleSource(loading: true);
++    if (read.failed || read.value == null) {
++      return _ScheduleSource(error: read.error ?? failure);
++    }
++    return _ScheduleSource(items: project(read.value as T));
++  }
++
++  final List<TodayItem> items;
++  final bool loading;
++  final String? error;
++}
+--- before/cc_helper_app/lib/hub/hub_page.dart
++++ after/cc_helper_app/lib/hub/hub_page.dart
+@@ -221,12 +221,7 @@
+       ),
+       child: Row(
+         children: <Widget>[
+-          _buildTab(
+-            tokens,
+-            HubModule.settings,
+-            'gear',
+-            '设置',
+-          ),
++          _buildTab(tokens, HubModule.settings, 'gear', '设置'),
+           _buildTab(tokens, HubModule.data, 'db', '数据中心'),
+         ],
+       ),
+@@ -310,76 +305,70 @@
+       children: <Widget>[
+         const SizedBox(height: AppSpacing.sp3),
+         _sectionTitle(tokens, '设置'),
+-        _hubCard(
+-          tokens,
+-          <Widget>[
+-            _hubRow(
+-              tokens,
+-              icon: 'sun',
+-              title: '主题与外观',
+-              subtitle: '浅色 / 深色、字号',
+-              value: appThemeModeLabel(ref.watch(appThemeModeProvider)),
+-              onTap: () => _openRoute('/settings'),
+-            ),
+-            _hubRow(
+-              tokens,
+-              icon: 'bell',
+-              title: '通知',
+-              subtitle: '提醒频控、准点闹钟',
+-              value: settings == null
+-                  ? null
+-                  : (settings.notifyEnabled ? '已开启' : '已关闭'),
+-              onTap: () => _openRoute('/settings'),
+-            ),
+-            _hubRow(
+-              tokens,
+-              icon: 'brain',
+-              title: 'AI 服务',
+-              subtitle: '模型、密钥、语音',
+-              value: ai.statusLabel(
+-                settings?.keyConfigured ?? false,
+-                availability,
+-              ),
+-              onTap: () => _openPage(const AiServicePage()),
+-            ),
+-          ],
+-        ),
++        _hubCard(tokens, <Widget>[
++          _hubRow(
++            tokens,
++            icon: 'sun',
++            title: '主题与外观',
++            subtitle: '浅色 / 深色、字号',
++            value: appThemeModeLabel(ref.watch(appThemeModeProvider)),
++            onTap: () => _openRoute('/settings'),
++          ),
++          _hubRow(
++            tokens,
++            icon: 'bell',
++            title: '通知',
++            subtitle: '提醒频控、准点闹钟',
++            value: settings == null
++                ? null
++                : (settings.notifyEnabled ? '已开启' : '已关闭'),
++            onTap: () => _openRoute('/settings'),
++          ),
++          _hubRow(
++            tokens,
++            icon: 'brain',
++            title: 'AI 服务',
++            subtitle: '模型、密钥、语音',
++            value: ai.statusLabel(
++              settings?.keyConfigured ?? false,
++              availability,
++            ),
++            onTap: () => _openPage(const AiServicePage()),
++          ),
++        ]),
+         _sectionTitle(tokens, '数据'),
+-        _hubCard(
+-          tokens,
+-          <Widget>[
+-            _hubRow(
+-              tokens,
+-              icon: 'user',
+-              title: '个人记忆',
+-              subtitle: 'CC 记住的偏好与事实',
+-              value: memoryCount,
+-              onTap: () => _openRoute('/personal-memory'),
+-            ),
+-            _hubRow(
+-              tokens,
+-              icon: 'widgets',
+-              title: '桌面小组件',
+-              subtitle: '六类桌面摘要，待办可完成、习惯可打卡',
+-              value: '${kWidgetGalleryItems.length} 个',
+-              onTap: () => _openPage(const WidgetGalleryPage()),
+-            ),
+-            _hubRow(
+-              tokens,
+-              icon: 'down',
+-              title: '数据导出',
+-              subtitle: '六类数据、个人记忆与偏好；不含密钥和对话历史',
+-              onTap: () => _openRoute('/settings'),
+-            ),
+-            _hubRow(
+-              tokens,
+-              icon: 'trash',
+-              title: '清空全部数据',
+-              subtitle: '不可撤销，操作前会二次确认',
+-              onTap: () => _openRoute('/settings'),
+-            ),
+-          ],
+-        ),
++        _hubCard(tokens, <Widget>[
++          _hubRow(
++            tokens,
++            icon: 'user',
++            title: '个人记忆',
++            subtitle: 'CC 记住的偏好与事实',
++            value: memoryCount,
++            onTap: () => _openRoute('/personal-memory'),
++          ),
++          _hubRow(
++            tokens,
++            icon: 'widgets',
++            title: '桌面小组件',
++            subtitle: '六类桌面摘要，待办可完成、习惯可打卡',
++            value: '${kWidgetGalleryItems.length} 个',
++            onTap: () => _openPage(const WidgetGalleryPage()),
++          ),
++          _hubRow(
++            tokens,
++            icon: 'down',
++            title: '数据导出',
++            subtitle: '六类数据、个人记忆与偏好；不含密钥和对话历史',
++            onTap: () => _openRoute('/settings'),
++          ),
++          _hubRow(
++            tokens,
++            icon: 'trash',
++            title: '清空全部数据',
++            subtitle: '不可撤销，操作前会二次确认',
++            onTap: () => _openRoute('/settings'),
++          ),
++        ]),
+       ],
+     );
+   }
+@@ -391,23 +380,28 @@
+       padding: const EdgeInsets.only(bottom: AppSpacing.sp8),
+       children: <Widget>[
+         const SizedBox(height: AppSpacing.sp3),
++        _sectionTitle(tokens, '日常安排'),
++        _hubCard(tokens, <Widget>[
++          _hubRow(
++            tokens,
++            icon: 'calendar',
++            title: '日常安排',
++            subtitle: '今天、未来7天与未定日期',
++            onTap: () => Navigator.of(context).pushNamed('/today'),
++          ),
++        ]),
+         _sectionTitle(tokens, '数据中心'),
+-        _hubCard(
+-          tokens,
+-          <Widget>[
+-            for (final module in DataCenterModule.values)
+-              _hubRow(
+-                tokens,
+-                icon: module.iconKey,
+-                title: module.title,
+-                subtitle: module.subtitle,
+-                value: counts == null
+-                    ? null
+-                    : _countText(counts.of(module)),
+-                onTap: () => _openPage(ModuleListPage(module: module)),
+-              ),
+-          ],
+-        ),
++        _hubCard(tokens, <Widget>[
++          for (final module in DataCenterModule.values)
++            _hubRow(
++              tokens,
++              icon: module.iconKey,
++              title: module.title,
++              subtitle: module.subtitle,
++              value: counts == null ? null : _countText(counts.of(module)),
++              onTap: () => _openPage(ModuleListPage(module: module)),
++            ),
++        ]),
+       ],
+     );
+   }
+@@ -454,11 +448,7 @@
+         children: <Widget>[
+           for (var i = 0; i < rows.length; i++) ...<Widget>[
+             if (i > 0)
+-              Divider(
+-                height: 1,
+-                thickness: 1,
+-                color: tokens.color('line'),
+-              ),
++              Divider(height: 1, thickness: 1, color: tokens.color('line')),
+             rows[i],
+           ],
+         ],
+@@ -489,11 +479,7 @@
+                 borderRadius: BorderRadius.all(tokens.radius('r-md')),
+               ),
+               child: Center(
+-                child: LineIcon(
+-                  icon,
+-                  size: 22,
+-                  color: tokens.color('blue-d'),
+-                ),
++                child: LineIcon(icon, size: 22, color: tokens.color('blue-d')),
+               ),
+             ),
+             const SizedBox(width: AppSpacing.sp3),
+@@ -546,19 +532,15 @@
+   /// 推页面（AI 服务页 / 小组件画廊 / 模块列表页）。
+   void _openPage(Widget page) {
+     if (ModalRoute.of(context)?.isCurrent == false) return;
+-    Navigator.of(context).push<void>(
+-      MaterialPageRoute<void>(builder: (_) => page),
+-    );
++    Navigator.of(context)
++        .push<void>(MaterialPageRoute<void>(builder: (_) => page));
+   }
+ 
+   /// 分享（系统分享通道；失败如实不假报成功）。
+   Future<void> _share() async {
+     try {
+       await SharePlus.instance.share(
+-        ShareParams(
+-          text: 'CC —— 对话驱动的工具箱 + 保质期管家，数据只存本机。',
+-          subject: 'CC',
+-        ),
++        ShareParams(text: 'CC —— 对话驱动的工具箱 + 保质期管家，数据只存本机。', subject: 'CC'),
+       );
+     } on Object {
+       // 分享通道不可用 → **静默不报成功**（无假成功提示）。
+@@ -654,4 +636,4 @@
+       ),
+     );
+   }
+-}+}
+--- before/cc_helper_app/lib/chat/nav_intent.dart
++++ after/cc_helper_app/lib/chat/nav_intent.dart
+@@ -92,7 +92,7 @@
+     <ChatNavTarget, List<String>>{
+       ChatNavTarget.settings: <String>['设置'],
+       ChatNavTarget.dataCenter: <String>['数据中心'],
+-      ChatNavTarget.today: <String>['今天', '今日事项'],
++      ChatNavTarget.today: <String>['今天', '今日事项', '日常安排'],
+       ChatNavTarget.personalMemory: <String>['个人记忆', '我的记忆'],
+     };
+ 
+--- before/cc_helper_app/lib/settings/settings_store.dart
++++ after/cc_helper_app/lib/settings/settings_store.dart
+@@ -94,6 +94,9 @@
+ 
+   /// 主题档位（`system` / `light` / `dark`；独立键，不进主信封）。
+   static const String themeMode = 'cc_helper.theme_mode';
++
++  /// 日常安排分组（`date` / `module`；未设置按模块分组，不进业务信封）。
++  static const String scheduleGrouping = 'cc_helper.schedule_grouping';
+ }
+ 
+ /// 轻偏好读写口（**密钥不入此库**，§1.3）。
+--- before/cc_helper_app/lib/settings/settings_page.dart
++++ after/cc_helper_app/lib/settings/settings_page.dart
+@@ -44,6 +44,7 @@
+     show weightValidateHeightCm, weightValidateTargetKg;
+ import '../storage/backup.dart';
+ import '../theme/app_theme.dart';
++import '../today/schedule_grouping_setting.dart';
+ import '../tokens/app_tokens.dart';
+ import 'data_ops.dart';
+ import 'key_store.dart';
+@@ -796,6 +797,10 @@
+             valueText: _themeLabel(mode),
+             onTap: _busy ? null : () => _editTheme(mode),
+           ),
++        ),
++        _Row(
++          'schedule-grouping',
++          ScheduleGroupingSetting(enabled: !_busy, topDivider: true),
+         ),
+       ]),
+     );
+--- before/cc_helper_app/lib/settings/settings_widgets.dart
++++ after/cc_helper_app/lib/settings/settings_widgets.dart
+@@ -289,7 +289,9 @@
+               crossAxisAlignment: CrossAxisAlignment.stretch,
+               mainAxisSize: MainAxisSize.min,
+               children: <Widget>[
+-                ?leading,
++                if (leading != null)
++                  // The stretched column must not widen the 24dp icon canvas.
++                  Align(alignment: Alignment.centerLeft, child: leading),
+                 text,
+                 const SizedBox(height: AppSpacing.sp1),
+                 // stackTrailing 分支里 right 已被布尔提升为非空（281 行判过）。
+--- before/cc_helper_app/lib/today/schedule_preferences.dart
++++ after/cc_helper_app/lib/today/schedule_preferences.dart
+@@ -0,0 +1,112 @@
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../settings/settings_store.dart';
++
++/// Two presentations of the same schedule records.
++enum ScheduleGrouping {
++  /// Mix records with the same date into one group.
++  date('按日期混排'),
++
++  /// Keep each source module in its own group.
++  module('按模块分组');
++
++  const ScheduleGrouping(this.label);
++
++  /// User-facing name, shared by settings and the schedule page.
++  final String label;
++
++  /// Missing or unrecognized values preserve the existing module layout.
++  static ScheduleGrouping fromStored(String? value) => switch (value) {
++    'date' => ScheduleGrouping.date,
++    _ => ScheduleGrouping.module,
++  };
++}
++
++/// Strict string persistence for this preference only.
++///
++/// Legacy SharedPreferences updates its cache before platform persistence.
++/// A false result is a failed save; reload removes that speculative cache value.
++class SharedSchedulePrefs extends SharedSettingsPrefs {
++  /// Wraps the same local preference storage used by the app.
++  const SharedSchedulePrefs(super.prefs);
++
++  @override
++  Future<void> setString(String key, String value) async {
++    try {
++      if (!await prefs.setString(key, value)) {
++        throw StateError('日常安排分组未保存');
++      }
++    } on Object {
++      try {
++        await prefs.reload();
++      } on Object {
++        // Preserve the original save failure. The next provider load also
++        // reloads from storage and must succeed before exposing a saved value.
++      }
++      rethrow;
++    }
++  }
++}
++
++/// This flow must not report an in-memory fallback as a saved preference.
++/// Tests can inject a SettingsPrefs implementation explicitly.
++final schedulePrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
++  final prefs = await SharedPreferences.getInstance();
++  await prefs.reload();
++  return SharedSchedulePrefs(prefs);
++}, retry: (_, _) => null);
++
++/// The saved grouping, or an explicit loading/read-error state.
++final scheduleGroupingProvider =
++    AsyncNotifierProvider<ScheduleGroupingNotifier, ScheduleGrouping>(
++      ScheduleGroupingNotifier.new,
++      retry: (_, _) => null,
++    );
++
++/// Writes are serialized, and visible state changes only after storage accepts
++/// the write. Failed writes retain the last successfully read or saved value.
++class ScheduleGroupingNotifier extends AsyncNotifier<ScheduleGrouping> {
++  Future<void> _writeTail = Future<void>.value();
++  int _generation = 0;
++
++  @override
++  Future<ScheduleGrouping> build() async {
++    _generation++;
++    final prefs = await ref.watch(schedulePrefsProvider.future);
++    return ScheduleGrouping.fromStored(
++      prefs.getString(SettingsPrefKeys.scheduleGrouping),
++    );
++  }
++
++  /// Queues a selection; false means it was not saved and must not be displayed
++  /// as the user's new preference.
++  Future<bool> setGrouping(ScheduleGrouping grouping) {
++    final operation = _writeTail.then((_) => _save(grouping));
++    _writeTail = operation.then((_) {});
++    return operation;
++  }
++
++  Future<bool> _save(ScheduleGrouping grouping) async {
++    if (!ref.mounted) return false;
++    final current = state.asData?.value;
++    if (current == null) return false;
++    if (current == grouping) return true;
++    final generation = _generation;
++    try {
++      final prefs = await ref.read(schedulePrefsProvider.future);
++      if (!ref.mounted || generation != _generation) return false;
++      await prefs.setString(SettingsPrefKeys.scheduleGrouping, grouping.name);
++      if (!ref.mounted || generation != _generation) return false;
++      state = AsyncData(grouping);
++      return true;
++    } on Object {
++      return false;
++    }
++  }
++
++  /// Reloads a failed read from the real preference store.
++  void retry() {
++    if (state.asData == null) ref.invalidate(schedulePrefsProvider);
++  }
++}
+--- before/cc_helper_app/lib/today/schedule_grouping_setting.dart
++++ after/cc_helper_app/lib/today/schedule_grouping_setting.dart
+@@ -0,0 +1,187 @@
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:material_ui/material_ui.dart';
++
++import '../settings/settings_widgets.dart';
++import '../tokens/app_tokens.dart';
++import '../widgets/line_icons.dart';
++import 'schedule_preferences.dart';
++
++/// A reusable settings row and selector for both Settings and the schedule.
++class ScheduleGroupingSetting extends ConsumerStatefulWidget {
++  /// Can be placed directly inside a shared SettingsGroup or another card.
++  const ScheduleGroupingSetting({
++    super.key,
++    this.enabled = true,
++    this.topDivider = false,
++  });
++
++  /// Parent actions can temporarily disable changes.
++  final bool enabled;
++
++  /// Whether this row follows another row in the same card.
++  final bool topDivider;
++
++  @override
++  ConsumerState<ScheduleGroupingSetting> createState() =>
++      _ScheduleGroupingSettingState();
++}
++
++class _ScheduleGroupingSettingState
++    extends ConsumerState<ScheduleGroupingSetting> {
++  bool _saving = false;
++  ScheduleGrouping? _failedSelection;
++
++  @override
++  Widget build(BuildContext context) {
++    final grouping = ref.watch(scheduleGroupingProvider);
++    final current = grouping.asData?.value;
++    final readFailed = grouping.hasError;
++    final canTap = widget.enabled && !_saving && !grouping.isLoading;
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      mainAxisSize: MainAxisSize.min,
++      children: <Widget>[
++        SettingsRow(
++          key: const ValueKey<String>('schedule-grouping-setting'),
++          title: '日常安排分组',
++          icon: 'calendar',
++          topDivider: widget.topDivider,
++          description: readFailed ? '未能读取已保存的分组方式，点击重试' : '日常安排页使用此分组方式',
++          valueText: _saving
++              ? '正在保存…'
++              : grouping.isLoading
++              ? '正在读取…'
++              : current?.label ?? '读取失败',
++          onTap: !canTap
++              ? null
++              : readFailed
++              ? () => ref.read(scheduleGroupingProvider.notifier).retry()
++              : () => _choose(current!),
++        ),
++        if (_failedSelection != null && !_saving && current != null)
++          Padding(
++            padding: const EdgeInsets.fromLTRB(
++              AppSpacing.sp4,
++              0,
++              AppSpacing.sp4,
++              AppSpacing.sp2,
++            ),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.stretch,
++              children: <Widget>[
++                SettingsNoteText(
++                  text: '分组未保存，仍使用${current.label}。',
++                  danger: true,
++                ),
++                Align(
++                  alignment: Alignment.centerRight,
++                  child: TextButton(
++                    key: const ValueKey<String>('schedule-grouping-retry-save'),
++                    onPressed: widget.enabled
++                        ? () => _save(_failedSelection!)
++                        : null,
++                    child: const Text('重试保存'),
++                  ),
++                ),
++              ],
++            ),
++          ),
++      ],
++    );
++  }
++
++  Future<void> _choose(ScheduleGrouping current) async {
++    final tokens = AppTokens.of(Theme.of(context).brightness);
++    final selected = await showModalBottomSheet<ScheduleGrouping>(
++      context: context,
++      isScrollControlled: true,
++      useSafeArea: true,
++      backgroundColor: tokens.color('card'),
++      barrierColor: tokens.mask('mask'),
++      shape: RoundedRectangleBorder(
++        borderRadius: BorderRadius.vertical(top: tokens.radius('r-lg')),
++      ),
++      builder: (sheetContext) => SafeArea(
++        top: false,
++        child: ConstrainedBox(
++          constraints: BoxConstraints(
++            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
++          ),
++          child: SingleChildScrollView(
++            child: Padding(
++              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp4),
++              child: Column(
++                key: const ValueKey<String>('schedule-grouping-options'),
++                mainAxisSize: MainAxisSize.min,
++                crossAxisAlignment: CrossAxisAlignment.stretch,
++                children: <Widget>[
++                  Padding(
++                    padding: const EdgeInsets.symmetric(
++                      horizontal: AppSpacing.sp4,
++                      vertical: AppSpacing.sp2,
++                    ),
++                    child: Text(
++                      '日常安排分组',
++                      textAlign: TextAlign.center,
++                      style: TextStyle(
++                        fontSize: AppFontScale.h1.size,
++                        fontWeight: AppFontScale.h1.weight,
++                        color: tokens.color('text'),
++                      ),
++                    ),
++                  ),
++                  for (final option in ScheduleGrouping.values)
++                    Semantics(
++                      selected: option == current,
++                      child: SettingsRow(
++                        key: ValueKey<String>(
++                          'schedule-grouping-option-${option.name}',
++                        ),
++                        title: option.label,
++                        description: option == ScheduleGrouping.date
++                            ? '按日期把待办与到期物品放在一起，先看哪天要处理什么'
++                            : '待办、物品和习惯分别成组，先看每类事项',
++                        showChevron: false,
++                        trailing: option == current
++                            ? LineIcon(
++                                'check',
++                                size: 24,
++                                color: tokens.color('blue'),
++                              )
++                            : null,
++                        onTap: () => Navigator.of(sheetContext).pop(option),
++                      ),
++                    ),
++                  Padding(
++                    padding: const EdgeInsets.symmetric(
++                      horizontal: AppSpacing.sp4,
++                    ),
++                    child: TextButton(
++                      onPressed: () => Navigator.of(sheetContext).pop(),
++                      child: const Text('取消'),
++                    ),
++                  ),
++                ],
++              ),
++            ),
++          ),
++        ),
++      ),
++    );
++    if (!mounted || selected == null) return;
++    await _save(selected);
++  }
++
++  Future<void> _save(ScheduleGrouping grouping) async {
++    if (_saving) return;
++    setState(() => _saving = true);
++    final saved = await ref
++        .read(scheduleGroupingProvider.notifier)
++        .setGrouping(grouping);
++    if (!mounted) return;
++    setState(() {
++      _saving = false;
++      _failedSelection = saved ? null : grouping;
++    });
++  }
++}
+--- before/cc_helper_app/test/today/today_page_test.dart
++++ after/cc_helper_app/test/today/today_page_test.dart
+@@ -12,15 +12,16 @@
+ import 'package:cc_helper_app/theme/app_theme.dart';
+ import 'package:cc_helper_app/today/today_page.dart';
+ import 'package:cc_helper_app/tokens/app_tokens.dart';
+-import 'package:cc_helper_app/widgets/line_icons.dart';
+ import 'package:cc_helper_app/widgets/round_icon_button.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:material_ui/material_ui.dart';
+ 
+ import '../support/fake_raw_store.dart';
+ 
+ void main() {
++  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+   testWidgets(
+     'retry reloads a recovered main store before rebuilding projections',
+     (tester) async {
+@@ -157,6 +158,10 @@
+   testWidgets(
+     'rows form prototype group cards with linear icons and a ghost button',
+     (tester) async {
++      tester.view.physicalSize = const Size(800, 1400);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetPhysicalSize);
++      addTearDown(tester.view.resetDevicePixelRatio);
+       final raw = FakeRawStore();
+       final queue = SerialWriteQueue();
+       final session = StorageSession(
+@@ -228,30 +233,9 @@
+       );
+       expect(tester.getSize(divider).height, 1);
+ 
+-      // 行图标：24px todo 线性图标色跟主文字，chevron 18px faint 色。
+-      final todoIcon = tester.widget<LineIcon>(
+-        find
+-            .descendant(
+-              of: row1,
+-              matching: find.byWidgetPredicate(
+-                (w) => w is LineIcon && w.name == 'todo',
+-              ),
+-            )
+-            .first,
+-      );
+-      expect(todoIcon.color, tokens.color('text'));
+-      final chevIcon = tester.widget<LineIcon>(
+-        find
+-            .descendant(
+-              of: row1,
+-              matching: find.byWidgetPredicate(
+-                (w) => w is LineIcon && w.name == 'chev',
+-              ),
+-            )
+-            .first,
+-      );
+-      expect(chevIcon.size, 18);
+-      expect(chevIcon.color, tokens.color('faint'));
++      // 未完成待办用空框，直接完成有明确动作名。
++      expect(find.byKey(Key('schedule-unchecked-${first.id}')), findsOneWidget);
++      expect(find.byKey(Key('schedule-complete-${first.id}')), findsOneWidget);
+ 
+       // 行排版：标题 17/500 主文字色，副行只留 reason（13px sub 色）。
+       final titleStyle = tester.widget<Text>(find.text('甲待办')).style!;
+--- before/cc_helper_app/test/today/schedule_preferences_test.dart
++++ after/cc_helper_app/test/today/schedule_preferences_test.dart
+@@ -0,0 +1,273 @@
++import 'dart:async';
++
++import 'package:cc_helper_app/settings/settings_store.dart';
++import 'package:cc_helper_app/today/schedule_preferences.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++class _ControlledPrefs extends MemorySettingsPrefs {
++  _ControlledPrefs([super.initial]);
++
++  bool failRead = false;
++  bool failWrite = false;
++  Completer<void>? writeGate;
++  final List<String> writes = <String>[];
++
++  @override
++  String? getString(String key) {
++    if (failRead) throw StateError('read unavailable');
++    return super.getString(key);
++  }
++
++  @override
++  Future<void> setString(String key, String value) async {
++    writes.add(value);
++    final gate = writeGate;
++    writeGate = null;
++    if (gate != null) await gate.future;
++    if (failWrite) throw StateError('write unavailable');
++    await super.setString(key, value);
++  }
++}
++
++/// Models the legacy plugin's optimistic cache on failed platform writes.
++class _RejectedPlatformPrefs implements SharedPreferences {
++  String? cached = 'module';
++  final String disk = 'module';
++  bool throwOnWrite = false;
++  int reloads = 0;
++
++  @override
++  String? getString(String key) => cached;
++
++  @override
++  Future<bool> setString(String key, String value) async {
++    cached = value;
++    if (throwOnWrite) throw StateError('platform write failed');
++    return false;
++  }
++
++  @override
++  Future<void> reload() async {
++    reloads++;
++    cached = disk;
++  }
++
++  @override
++  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
++}
++
++ProviderContainer _container(SettingsPrefs prefs) => ProviderContainer(
++  overrides: [schedulePrefsProvider.overrideWith((_) async => prefs)],
++);
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  test(
++    'missing or unknown preference preserves module grouping without writes',
++    () async {
++      for (final value in <String?>[null, 'unexpected']) {
++        final prefs = _ControlledPrefs(<String, Object>{
++          SettingsPrefKeys.scheduleGrouping: ?value,
++        });
++        final container = _container(prefs);
++        addTearDown(container.dispose);
++        expect(
++          await container.read(scheduleGroupingProvider.future),
++          ScheduleGrouping.module,
++        );
++        expect(prefs.writes, isEmpty);
++      }
++    },
++  );
++
++  test('successful save survives a fresh provider container', () async {
++    SharedPreferences.setMockInitialValues(<String, Object>{});
++    final first = ProviderContainer();
++    expect(
++      await first.read(scheduleGroupingProvider.future),
++      ScheduleGrouping.module,
++    );
++    expect(
++      await first
++          .read(scheduleGroupingProvider.notifier)
++          .setGrouping(ScheduleGrouping.date),
++      isTrue,
++    );
++    first.dispose();
++
++    final second = ProviderContainer();
++    addTearDown(second.dispose);
++    expect(
++      await second.read(scheduleGroupingProvider.future),
++      ScheduleGrouping.date,
++    );
++    expect(
++      (await SharedPreferences.getInstance()).getString(
++        SettingsPrefKeys.scheduleGrouping,
++      ),
++      'date',
++    );
++  });
++
++  test(
++    'failed write keeps saved value and a later retry can persist',
++    () async {
++      final prefs = _ControlledPrefs()..failWrite = true;
++      final container = _container(prefs);
++      addTearDown(container.dispose);
++      await container.read(scheduleGroupingProvider.future);
++      final notifier = container.read(scheduleGroupingProvider.notifier);
++
++      expect(await notifier.setGrouping(ScheduleGrouping.date), isFalse);
++      expect(
++        container.read(scheduleGroupingProvider).asData?.value,
++        ScheduleGrouping.module,
++      );
++      expect(prefs.getString(SettingsPrefKeys.scheduleGrouping), isNull);
++
++      prefs.failWrite = false;
++      expect(await notifier.setGrouping(ScheduleGrouping.date), isTrue);
++      expect(prefs.getString(SettingsPrefKeys.scheduleGrouping), 'date');
++    },
++  );
++
++  test(
++    'queued selections keep previous value until each disk write succeeds',
++    () async {
++      final gate = Completer<void>();
++      final prefs = _ControlledPrefs()..writeGate = gate;
++      final container = _container(prefs);
++      addTearDown(container.dispose);
++      await container.read(scheduleGroupingProvider.future);
++      final seen = <ScheduleGrouping>[];
++      final subscription = container.listen(scheduleGroupingProvider, (
++        _,
++        next,
++      ) {
++        if (next.asData != null) seen.add(next.asData!.value);
++      });
++      addTearDown(subscription.close);
++      final notifier = container.read(scheduleGroupingProvider.notifier);
++      final first = notifier.setGrouping(ScheduleGrouping.date);
++      final second = notifier.setGrouping(ScheduleGrouping.module);
++      await Future<void>.delayed(Duration.zero);
++
++      expect(prefs.writes, <String>['date']);
++      expect(
++        container.read(scheduleGroupingProvider).asData?.value,
++        ScheduleGrouping.module,
++      );
++      expect(prefs.getString(SettingsPrefKeys.scheduleGrouping), isNull);
++      gate.complete();
++      expect(await first, isTrue);
++      expect(await second, isTrue);
++      expect(prefs.writes, <String>['date', 'module']);
++      expect(seen, <ScheduleGrouping>[
++        ScheduleGrouping.date,
++        ScheduleGrouping.module,
++      ]);
++      expect(prefs.getString(SettingsPrefKeys.scheduleGrouping), 'module');
++    },
++  );
++
++  test('a failed queued selection does not poison subsequent saves', () async {
++    final gate = Completer<void>();
++    final prefs = _ControlledPrefs()
++      ..writeGate = gate
++      ..failWrite = true;
++    final container = _container(prefs);
++    addTearDown(container.dispose);
++    await container.read(scheduleGroupingProvider.future);
++    final notifier = container.read(scheduleGroupingProvider.notifier);
++    final failed = notifier.setGrouping(ScheduleGrouping.date);
++    final keepCurrent = notifier.setGrouping(ScheduleGrouping.module);
++    gate.complete();
++    expect(await failed, isFalse);
++    expect(await keepCurrent, isTrue);
++    prefs.failWrite = false;
++    expect(await notifier.setGrouping(ScheduleGrouping.date), isTrue);
++  });
++
++  test(
++    'read failure is explicit, never replaced by an in-memory default',
++    () async {
++      var available = false;
++      var loads = 0;
++      final persisted = MemorySettingsPrefs(<String, Object>{
++        SettingsPrefKeys.scheduleGrouping: 'date',
++      });
++      final container = ProviderContainer(
++        overrides: [
++          schedulePrefsProvider.overrideWith((_) async {
++            loads++;
++            if (!available) throw StateError('storage unavailable');
++            return persisted;
++          }),
++        ],
++      );
++      addTearDown(container.dispose);
++      await expectLater(
++        container.read(scheduleGroupingProvider.future),
++        throwsStateError,
++      );
++      expect(container.read(scheduleGroupingProvider).hasError, isTrue);
++      expect(container.read(scheduleGroupingProvider).asData, isNull);
++      final notifier = container.read(scheduleGroupingProvider.notifier);
++      expect(await notifier.setGrouping(ScheduleGrouping.module), isFalse);
++      available = true;
++      notifier.retry();
++      expect(
++        await container.read(scheduleGroupingProvider.future),
++        ScheduleGrouping.date,
++      );
++      expect(loads, 2);
++    },
++  );
++
++  test(
++    'a failing value read can retry after the storage adapter recovers',
++    () async {
++      final prefs = _ControlledPrefs(<String, Object>{
++        SettingsPrefKeys.scheduleGrouping: 'date',
++      })..failRead = true;
++      final container = _container(prefs);
++      addTearDown(container.dispose);
++      await expectLater(
++        container.read(scheduleGroupingProvider.future),
++        throwsStateError,
++      );
++      prefs.failRead = false;
++      container.read(scheduleGroupingProvider.notifier).retry();
++      expect(
++        await container.read(scheduleGroupingProvider.future),
++        ScheduleGrouping.date,
++      );
++    },
++  );
++
++  for (final throwOnWrite in <bool>[false, true]) {
++    test('platform ${throwOnWrite ? 'exception' : 'false'} is not saved; '
++        'speculative cache is reloaded', () async {
++      final platform = _RejectedPlatformPrefs()..throwOnWrite = throwOnWrite;
++      final prefs = SharedSchedulePrefs(platform);
++      final container = _container(prefs);
++      addTearDown(container.dispose);
++      await container.read(scheduleGroupingProvider.future);
++      expect(
++        await container
++            .read(scheduleGroupingProvider.notifier)
++            .setGrouping(ScheduleGrouping.date),
++        isFalse,
++      );
++      expect(platform.reloads, 1);
++      expect(platform.cached, 'module');
++      expect(
++        container.read(scheduleGroupingProvider).asData?.value,
++        ScheduleGrouping.module,
++      );
++    });
++  }
++}
+--- before/cc_helper_app/test/today/schedule_grouping_setting_test.dart
++++ after/cc_helper_app/test/today/schedule_grouping_setting_test.dart
+@@ -0,0 +1,281 @@
++import 'dart:async';
++
++import 'package:cc_helper_app/agent/persisted_data.dart';
++import 'package:cc_helper_app/chat/chat_controller.dart'
++    show storageSessionProvider;
++import 'package:cc_helper_app/settings/settings_page.dart';
++import 'package:cc_helper_app/settings/settings_store.dart';
++import 'package:cc_helper_app/settings/settings_widgets.dart';
++import 'package:cc_helper_app/storage/queue.dart';
++import 'package:cc_helper_app/storage/storage_service.dart';
++import 'package:cc_helper_app/theme/app_theme.dart';
++import 'package:cc_helper_app/today/schedule_grouping_setting.dart';
++import 'package:cc_helper_app/today/schedule_preferences.dart';
++import 'package:cc_helper_app/tokens/app_tokens.dart';
++import 'package:cc_helper_app/widgets/line_icons.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../support/fake_raw_store.dart';
++
++class _TestPrefs extends MemorySettingsPrefs {
++  bool failWrite = false;
++  int writes = 0;
++  Completer<void>? gate;
++
++  @override
++  Future<void> setString(String key, String value) async {
++    writes++;
++    if (gate != null) await gate!.future;
++    if (failWrite) throw StateError('storage write failed');
++    await super.setString(key, value);
++  }
++}
++
++Future<void> _pump(
++  WidgetTester tester,
++  ProviderContainer container, {
++  AppTokenSet tokens = AppTokens.light,
++  double textScale = 1,
++  bool twoEntries = false,
++}) async {
++  await tester.pumpWidget(
++    UncontrolledProviderScope(
++      container: container,
++      child: MaterialApp(
++        theme: buildTheme(tokens),
++        builder: (context, child) => MediaQuery(
++          data: MediaQuery.of(context)
++              .copyWith(textScaler: TextScaler.linear(textScale)),
++          child: child!,
++        ),
++        home: Scaffold(
++          body: SingleChildScrollView(
++            child: Column(
++              children: <Widget>[
++                const SettingsGroup(
++                  title: '显示',
++                  children: <Widget>[ScheduleGroupingSetting()],
++                ),
++                if (twoEntries)
++                  const SettingsGroup(
++                    title: '日常安排',
++                    children: <Widget>[ScheduleGroupingSetting()],
++                  ),
++              ],
++            ),
++          ),
++        ),
++      ),
++    ),
++  );
++  await tester.pumpAndSettle();
++}
++
++Future<void> _open(WidgetTester tester) async {
++  await tester.tap(
++    find.byKey(const ValueKey<String>('schedule-grouping-setting')).first,
++  );
++  await tester.pumpAndSettle();
++}
++
++Future<void> _pick(WidgetTester tester, ScheduleGrouping grouping) async {
++  await tester.tap(
++    find.byKey(ValueKey<String>('schedule-grouping-option-${grouping.name}')),
++  );
++  await tester.pumpAndSettle();
++}
++
++void main() {
++  setUp(() {
++    SharedPreferences.setMockInitialValues(<String, Object>{});
++  });
++
++  testWidgets(
++    'both entries immediately share the successfully saved grouping',
++    (tester) async {
++      final prefs = _TestPrefs();
++      final container = ProviderContainer(
++        overrides: [schedulePrefsProvider.overrideWith((_) async => prefs)],
++      );
++      addTearDown(container.dispose);
++      await _pump(tester, container, twoEntries: true);
++      expect(find.text('按模块分组'), findsNWidgets(2));
++      await _open(tester);
++      expect(find.byType(BottomSheet), findsOneWidget);
++      expect(find.textContaining('先看哪天要处理什么'), findsOneWidget);
++      expect(find.textContaining('先看每类事项'), findsOneWidget);
++      await _pick(tester, ScheduleGrouping.date);
++      expect(find.text('按日期混排'), findsNWidgets(2));
++      expect(find.text('按模块分组'), findsNothing);
++      expect(prefs.getString(SettingsPrefKeys.scheduleGrouping), 'date');
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets('cancel and choosing the saved selection perform no writes', (
++    tester,
++  ) async {
++    final prefs = _TestPrefs();
++    final container = ProviderContainer(
++      overrides: [schedulePrefsProvider.overrideWith((_) async => prefs)],
++    );
++    addTearDown(container.dispose);
++    await _pump(tester, container);
++    await _open(tester);
++    await tester.tap(find.text('取消'));
++    await tester.pumpAndSettle();
++    expect(prefs.writes, 0);
++    await _open(tester);
++    await _pick(tester, ScheduleGrouping.module);
++    expect(prefs.writes, 0);
++    expect(find.text('按模块分组'), findsOneWidget);
++    await tester.pumpWidget(const SizedBox.shrink());
++  });
++
++  testWidgets('save waits for disk, then failure offers an explicit retry', (
++    tester,
++  ) async {
++    final gate = Completer<void>();
++    final prefs = _TestPrefs()
++      ..gate = gate
++      ..failWrite = true;
++    final container = ProviderContainer(
++      overrides: [schedulePrefsProvider.overrideWith((_) async => prefs)],
++    );
++    addTearDown(container.dispose);
++    await _pump(tester, container);
++    await _open(tester);
++    await _pick(tester, ScheduleGrouping.date);
++    expect(find.text('正在保存…'), findsOneWidget);
++    expect(
++      container.read(scheduleGroupingProvider).asData?.value,
++      ScheduleGrouping.module,
++    );
++    gate.complete();
++    await tester.pumpAndSettle();
++    expect(find.text('分组未保存，仍使用按模块分组。'), findsOneWidget);
++    expect(find.text('按模块分组'), findsOneWidget);
++    expect(prefs.getString(SettingsPrefKeys.scheduleGrouping), isNull);
++    prefs.failWrite = false;
++    await tester.tap(find.text('重试保存'));
++    await tester.pumpAndSettle();
++    expect(find.text('按日期混排'), findsOneWidget);
++    expect(find.text('重试保存'), findsNothing);
++    expect(prefs.writes, 2);
++    await tester.pumpWidget(const SizedBox.shrink());
++  });
++
++  testWidgets('a read error is visible and row tap retries the real store', (
++    tester,
++  ) async {
++    var available = false;
++    final container = ProviderContainer(
++      overrides: [
++        schedulePrefsProvider.overrideWith((_) async {
++          if (!available) throw StateError('storage read failed');
++          return MemorySettingsPrefs(<String, Object>{
++            SettingsPrefKeys.scheduleGrouping: 'date',
++          });
++        }),
++      ],
++    );
++    addTearDown(container.dispose);
++    await _pump(tester, container);
++    expect(find.text('读取失败'), findsOneWidget);
++    expect(find.textContaining('点击重试'), findsOneWidget);
++    expect(find.text('按模块分组'), findsNothing);
++    available = true;
++    await _open(tester);
++    expect(find.byType(BottomSheet), findsNothing);
++    expect(find.text('按日期混排'), findsOneWidget);
++    expect(find.text('读取失败'), findsNothing);
++    await tester.pumpWidget(const SizedBox.shrink());
++  });
++
++  testWidgets('narrow dark large text keeps choices and cancel reachable', (
++    tester,
++  ) async {
++    tester.view.physicalSize = const Size(320, 720);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.reset);
++    final container = ProviderContainer(
++      overrides: [
++        schedulePrefsProvider.overrideWith((_) async => MemorySettingsPrefs()),
++      ],
++    );
++    addTearDown(container.dispose);
++    await _pump(tester, container, tokens: AppTokens.dark, textScale: 2);
++    final icon = tester.getRect(
++      find.byWidgetPredicate(
++        (widget) => widget is LineIcon && widget.name == 'calendar',
++      ),
++    );
++    expect(icon.size, const Size.square(24));
++    for (final label in ['日常安排分组', '日常安排页使用此分组方式', '按模块分组']) {
++      expect(
++        icon.overlaps(tester.getRect(find.text(label))),
++        isFalse,
++        reason: '实际分组控件的大字图标不能覆盖 $label',
++      );
++    }
++    await _open(tester);
++    final dateChoice = find.byKey(
++      const ValueKey<String>('schedule-grouping-option-date'),
++    );
++    await tester.ensureVisible(dateChoice);
++    expect(tester.takeException(), isNull);
++    await tester.ensureVisible(find.text('取消'));
++    await tester.tap(find.text('取消'));
++    await tester.pumpAndSettle();
++    expect(tester.takeException(), isNull);
++    expect(find.byType(BottomSheet), findsNothing);
++    await tester.pumpWidget(const SizedBox.shrink());
++  });
++
++  testWidgets('settings exposes the shared row inside the display group', (
++    tester,
++  ) async {
++    tester.view.physicalSize = const Size(900, 3600);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.reset);
++    final raw = FakeRawStore();
++    final queue = SerialWriteQueue();
++    final session = StorageSession(
++      StorageService(
++        rawStore: raw,
++        todoStore: TodoStore(rawStore: raw, queue: queue),
++        queue: queue,
++      ),
++    );
++    await session.load();
++    await tester.pumpWidget(
++      ProviderScope(
++        overrides: [
++          storageSessionProvider.overrideWithValue(session),
++          schedulePrefsProvider.overrideWith(
++            (_) async => MemorySettingsPrefs(),
++          ),
++        ],
++        child: MaterialApp(
++          theme: buildTheme(AppTokens.light),
++          home: const SettingsPage(),
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++    final display = find.byWidgetPredicate(
++      (widget) => widget is SettingsGroup && widget.title == '显示',
++    );
++    expect(
++      find.descendant(
++        of: display,
++        matching: find.byType(ScheduleGroupingSetting),
++      ),
++      findsOneWidget,
++    );
++    await tester.pumpWidget(const SizedBox.shrink());
++  });
++}
+--- before/cc_helper_app/test/today/schedule_projection_test.dart
++++ after/cc_helper_app/test/today/schedule_projection_test.dart
+@@ -0,0 +1,185 @@
++import 'package:cc_helper_app/agent/domain_models.dart';
++import 'package:cc_helper_app/data_center/data_center_models.dart';
++import 'package:cc_helper_app/today/today_items.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  test(
++    'seven calendar days exclude today and include day seven across year end',
++    () {
++      final records = <TodoRecord>[
++        const TodoRecord(id: 'old', title: '逾期', dueDate: '2026-12-27'),
++        const TodoRecord(id: 'today', title: '今天', dueDate: '2026-12-28'),
++        const TodoRecord(
++          id: 'one',
++          title: '明天',
++          dueDate: '2026-12-29',
++          repeat: 'daily',
++        ),
++        const TodoRecord(id: 'seven', title: '第七天', dueDate: '2027-01-04'),
++        const TodoRecord(id: 'eight', title: '第八天', dueDate: '2027-01-05'),
++        const TodoRecord(
++          id: 'done',
++          title: '已完成',
++          dueDate: '2026-12-29',
++          completedAt: 1,
++        ),
++        const TodoRecord(id: 'undated', title: '无日期'),
++        const TodoRecord(id: 'bad', title: '坏日期', dueDate: '2027-02-30'),
++      ];
++      expect(
++        scheduleTodos(
++          records,
++          '2026-12-28',
++          ScheduleRange.next7Days,
++        ).map((e) => e.id),
++        ['one', 'seven'],
++      );
++      expect(
++        scheduleTodos(
++          records,
++          '2026-12-28',
++          ScheduleRange.undated,
++        ).map((e) => e.id),
++        ['undated'],
++      );
++      expect(
++        scheduleTodos(
++          records,
++          '2026-12-28',
++          ScheduleRange.today,
++        ).map((e) => e.id),
++        ['old', 'today'],
++      );
++      // A daily task does not turn into seven invented occurrences.
++      expect(records.where((r) => r.id == 'one').length, 1);
++    },
++  );
++
++  test('leap day is included and day eight is excluded', () {
++    const records = <TodoRecord>[
++      TodoRecord(id: 'leap', title: '闰日', dueDate: '2028-02-29'),
++      TodoRecord(id: 'seven', title: '第七天', dueDate: '2028-03-06'),
++      TodoRecord(id: 'eight', title: '范围外', dueDate: '2028-03-07'),
++    ];
++    expect(
++      scheduleTodos(
++        records,
++        '2028-02-28',
++        ScheduleRange.next7Days,
++      ).map((e) => e.id),
++      ['leap', 'seven'],
++    );
++  });
++
++  test('future expiry uses effective earliest day, not alert threshold or direct date alone', () {
++    final records = <ExpiryRecord>[
++      expiry('old', '2026-12-06'),
++      expiry('today', '2026-12-07'),
++      expiry('near', '2026-12-08'),
++      expiry('seven', '2026-12-14'),
++      expiry('eight', '2026-12-15'),
++      expiry('handled', '2026-12-09', handled: true),
++      const ExpiryRecord(
++        id: 'opened',
++        name: '已开封',
++        categoryId: '',
++        categoryName: '',
++        directExpiryDate: '2026-12-30',
++        openDate: '2026-12-07',
++        openLifeValue: 2,
++        openLifeUnit: 'd',
++      ),
++    ];
++    for (final threshold in [3, 7, 15, 30]) {
++      final result = scheduleExpiry(
++        records,
++        '2026-12-07',
++        threshold,
++        ScheduleRange.next7Days,
++      );
++      expect(result.map((e) => e.id), ['near', 'opened', 'seven']);
++      expect(result[1].date, '2026-12-09');
++      expect(result[1].reason, contains('开封日期推算'));
++    }
++    expect(
++      scheduleExpiry(records, '2026-12-07', 30, ScheduleRange.undated),
++      isEmpty,
++    );
++  });
++
++  test('date grouping preserves source identity, orders actual deadlines and never mixes future habits', () {
++    const rows = <TodayItem>[
++      TodayItem(
++        module: DataCenterModule.expiry,
++        id: 'same',
++        title: '物品',
++        reason: '',
++        date: '2026-12-08',
++      ),
++      TodayItem(
++        module: DataCenterModule.todo,
++        id: 'same',
++        title: '待办',
++        reason: '',
++        date: '2026-12-08',
++        time: '18:00',
++      ),
++      TodayItem(
++        module: DataCenterModule.todo,
++        id: 'early',
++        title: '早上',
++        reason: '',
++        date: '2026-12-08',
++        time: '09:00',
++      ),
++      TodayItem(
++        module: DataCenterModule.todo,
++        id: 'later',
++        title: '之后',
++        reason: '',
++        date: '2026-12-09',
++      ),
++      TodayItem(
++        module: DataCenterModule.todo,
++        id: 'undated',
++        title: '未安排',
++        reason: '',
++      ),
++      TodayItem(
++        module: DataCenterModule.habits,
++        id: 'habit',
++        title: '习惯',
++        reason: '',
++        date: '2026-12-07',
++      ),
++    ];
++    final groups = groupScheduleByDate(rows);
++    expect(groups.map((g) => g.date), ['2026-12-08', '2026-12-09', null]);
++    expect(groups.first.items.map((e) => e.id), ['early', 'same', 'same']);
++    expect(
++      groups
++          .expand((g) => g.items)
++          .map((e) => '${e.module.name}/${e.id}')
++          .toSet(),
++      rows
++          .where((e) => e.module != DataCenterModule.habits)
++          .map((e) => '${e.module.name}/${e.id}')
++          .toSet(),
++    );
++    expect(
++      rows.first.module,
++      DataCenterModule.expiry,
++    ); // caller list not reordered
++  });
++}
++
++ExpiryRecord expiry(String id, String date, {bool handled = false}) =>
++    ExpiryRecord(
++      id: id,
++      name: id,
++      categoryId: '',
++      categoryName: '',
++      directExpiryDate: date,
++      handledAt: handled ? '2026-12-07' : null,
++    );
+--- before/cc_helper_app/test/today/schedule_page_test.dart
++++ after/cc_helper_app/test/today/schedule_page_test.dart
+@@ -0,0 +1,395 @@
++import 'package:cc_helper_app/agent/domain_models.dart';
++import 'package:cc_helper_app/agent/persisted_data.dart';
++import 'package:cc_helper_app/chat/chat_controller.dart'
++    show storageSessionProvider;
++import 'package:cc_helper_app/data_center/data_center_controller.dart';
++import 'package:cc_helper_app/settings/settings_store.dart';
++import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
++import 'package:cc_helper_app/hub/hub_page.dart';
++import 'package:cc_helper_app/storage/envelope.dart';
++import 'package:cc_helper_app/storage/queue.dart';
++import 'package:cc_helper_app/storage/storage_service.dart';
++import 'package:cc_helper_app/theme/app_theme.dart';
++import 'package:cc_helper_app/today/schedule_preferences.dart';
++import 'package:cc_helper_app/today/today_page.dart';
++import 'package:cc_helper_app/tokens/app_tokens.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++
++import '../support/fake_raw_store.dart';
++
++void main() {
++  testWidgets(
++    'both grouping controls preserve scope, IDs, counts and business bytes',
++    (tester) async {
++      final f = await fixture(tester);
++      final todo = f.container.read(todoRepositoryProvider);
++      final itemRepo = f.container.read(expiryRepositoryProvider);
++      final first = await todo.add(
++        const TodoRecord(
++          id: '',
++          title: '取快递',
++          dueDate: '2026-12-08',
++          dueTime: '18:00',
++        ),
++      );
++      final second = await todo.add(
++        const TodoRecord(id: '', title: '缴网费', dueDate: '2026-12-09'),
++      );
++      final undated = await todo.add(const TodoRecord(id: '', title: '未安排'));
++      final item = await itemRepo.add(
++        const ExpiryRecord(
++          id: '',
++          name: '牛奶',
++          categoryId: '',
++          categoryName: '',
++          directExpiryDate: '2026-12-08',
++        ),
++      );
++      await mount(tester, f.container);
++      await tester.tap(find.byKey(const Key('schedule-range-next7Days')));
++      await tester.pumpAndSettle();
++      final before = f.raw.disk;
++      final firstRow = row('todo', first.id);
++      final secondRow = row('todo', second.id);
++      final itemRow = row('expiry', item.id);
++      expect(find.text('3 项待处理'), findsOneWidget);
++      expect(row('todo', undated.id), findsNothing);
++      final moduleCard = tester
++          .element(firstRow)
++          .findAncestorWidgetOfExactType<Material>();
++      expect(
++        identical(
++          moduleCard,
++          tester.element(secondRow).findAncestorWidgetOfExactType<Material>(),
++        ),
++        isTrue,
++      );
++      await chooseGrouping(tester, 'date');
++      expect(find.text('3 项待处理'), findsOneWidget);
++      expect(firstRow, findsOneWidget);
++      expect(secondRow, findsOneWidget);
++      expect(itemRow, findsOneWidget);
++      expect(
++        identical(
++          tester.element(firstRow).findAncestorWidgetOfExactType<Material>(),
++          tester.element(itemRow).findAncestorWidgetOfExactType<Material>(),
++        ),
++        isTrue,
++      );
++      expect(find.text('2026-12-08 · 周二 · 2 项'), findsOneWidget);
++      expect(find.text('今天的习惯'), findsNothing);
++      expect(f.raw.disk, before);
++      await chooseGrouping(tester, 'module');
++      expect(find.text('3 项待处理'), findsOneWidget);
++      expect(f.raw.disk, before);
++      await tester.tap(find.byKey(const Key('schedule-range-undated')));
++      await tester.pumpAndSettle();
++      expect(row('todo', undated.id), findsOneWidget);
++      expect(itemRow, findsNothing);
++      expect(find.text('1 项待处理'), findsOneWidget);
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'complete and undo use exact source ID; failed save keeps source visible',
++    (tester) async {
++      final f = await fixture(tester);
++      final repo = f.container.read(todoRepositoryProvider);
++      final first = await repo.add(
++        const TodoRecord(id: '', title: '取件', dueDate: '2026-12-07'),
++      );
++      final second = await repo.add(
++        const TodoRecord(id: '', title: '取件', dueDate: '2026-12-07'),
++      );
++      await mount(tester, f.container);
++      await tester.tap(find.byKey(Key('schedule-complete-${second.id}')));
++      await tester.pumpAndSettle();
++      expect(row('todo', first.id), findsOneWidget);
++      expect(row('todo', second.id), findsNothing);
++      expect(
++        (await repo.list()).singleWhere((r) => r.id == second.id).completedAt,
++        isNotNull,
++      );
++      await tester.tap(find.text('撤销'));
++      await tester.pumpAndSettle();
++      expect(row('todo', second.id), findsOneWidget);
++      expect(
++        (await repo.list()).singleWhere((r) => r.id == second.id).completedAt,
++        isNull,
++      );
++      f.raw.failWriteKeys.add(StorageKeys.todo);
++      await tester.tap(find.byKey(Key('schedule-complete-${first.id}')));
++      await tester.pumpAndSettle();
++      expect(row('todo', first.id), findsOneWidget);
++      expect(find.text('待办没能写进去，可以再试一次。'), findsOneWidget);
++      expect(
++        (await repo.list()).singleWhere((r) => r.id == first.id).completedAt,
++        isNull,
++      );
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'reschedule and resume advance calendar scope without changing grouping',
++    (tester) async {
++      var now = DateTime(2026, 12, 7, 23, 59);
++      final f = await fixture(tester, clock: () => now);
++      final repo = f.container.read(todoRepositoryProvider);
++      final task = await repo.add(
++        const TodoRecord(id: '', title: '明天的事', dueDate: '2026-12-08'),
++      );
++      await mount(tester, f.container);
++      await chooseGrouping(tester, 'date');
++      expect(row('todo', task.id), findsNothing);
++      await tester.tap(find.byKey(const Key('schedule-range-next7Days')));
++      await tester.pumpAndSettle();
++      expect(row('todo', task.id), findsOneWidget);
++      await repo.update(task.copyWith(dueDate: '2026-12-16'));
++      await tester.pumpAndSettle();
++      expect(row('todo', task.id), findsNothing);
++      await repo.update(task);
++      await tester.pumpAndSettle();
++      now = DateTime(2026, 12, 8, 0, 1);
++      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
++      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
++      await tester.pumpAndSettle();
++      expect(row('todo', task.id), findsNothing);
++      await tester.tap(find.byKey(const Key('schedule-range-today')));
++      await tester.pumpAndSettle();
++      expect(row('todo', task.id), findsOneWidget);
++      expect(
++        f.container.read(scheduleGroupingProvider).value,
++        ScheduleGrouping.date,
++      );
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'mixed-date view reports a failed domain without inventing zero or hiding another domain',
++    (tester) async {
++      final f = await fixture(tester);
++      await f.container
++          .read(expiryRepositoryProvider)
++          .add(
++            const ExpiryRecord(
++              id: '',
++              name: '仍能读取的牛奶',
++              categoryId: '',
++              categoryName: '',
++              directExpiryDate: '2026-12-08',
++            ),
++          );
++      f.raw.seed(StorageKeys.todo, '{broken');
++      await mount(tester, f.container);
++      await chooseGrouping(tester, 'date');
++      expect(find.text('待办读取失败'), findsOneWidget);
++      expect(find.text('仍能读取的牛奶'), findsOneWidget);
++      expect(find.text('已读取 1 项，部分数据读取失败'), findsOneWidget);
++      expect(find.text('此范围没有待处理的待办或物品'), findsNothing);
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'repeat completion creates one next occurrence and undo keeps that occurrence',
++    (tester) async {
++      final savedClock = coreNow;
++      coreNow = () => DateTime(2026, 12, 7, 12);
++      addTearDown(() => coreNow = savedClock);
++      final f = await fixture(tester);
++      final repo = f.container.read(todoRepositoryProvider);
++      final task = await repo.add(
++        const TodoRecord(
++          id: '',
++          title: '每日复盘',
++          dueDate: '2026-12-07',
++          repeat: 'daily',
++        ),
++      );
++      await mount(tester, f.container);
++      await tester.tap(find.byKey(Key('schedule-complete-${task.id}')));
++      await tester.pumpAndSettle();
++      final records = await repo.list();
++      expect(records.length, 2);
++      final next = records.singleWhere((r) => r.id != task.id);
++      expect(next.dueDate, '2026-12-08');
++      expect(row('todo', task.id), findsNothing);
++      await tester.tap(find.text('撤销'));
++      await tester.pumpAndSettle();
++      expect(row('todo', task.id), findsOneWidget);
++      expect((await repo.list()).length, 2);
++      await tester.tap(find.byKey(const Key('schedule-range-next7Days')));
++      await tester.pumpAndSettle();
++      expect(row('todo', next.id), findsOneWidget);
++      expect(find.text('1 项待处理'), findsOneWidget);
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'undo after the stored 15-second window reports failure without restoring row',
++    (tester) async {
++      var now = DateTime(2026, 12, 7, 12);
++      final savedClock = coreNow;
++      coreNow = () => now;
++      addTearDown(() => coreNow = savedClock);
++      final f = await fixture(tester);
++      final repo = f.container.read(todoRepositoryProvider);
++      final task = await repo.add(
++        const TodoRecord(id: '', title: '超窗测试', dueDate: '2026-12-07'),
++      );
++      await mount(tester, f.container);
++      await tester.tap(find.byKey(Key('schedule-complete-${task.id}')));
++      await tester.pumpAndSettle();
++      now = now.add(const Duration(seconds: 15));
++      await tester.tap(find.text('撤销'));
++      await tester.pumpAndSettle();
++      expect(row('todo', task.id), findsNothing);
++      expect((await repo.list()).single.completedAt, isNotNull);
++      expect(find.text('已超时，无法撤销这条已完成待办。'), findsOneWidget);
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'existing two-tab hub exposes daily schedule without a third navigation tab',
++    (tester) async {
++      final f = await fixture(tester);
++      await tester.pumpWidget(
++        UncontrolledProviderScope(
++          container: f.container,
++          child: MaterialApp(
++            theme: buildTheme(AppTokens.light),
++            home: const HubPage(),
++            routes: <String, WidgetBuilder>{'/today': (_) => const TodayPage()},
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('数据中心'));
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('日常安排').last);
++      await tester.pumpAndSettle();
++      expect(find.byType(TodayPage), findsOneWidget);
++      expect(
++        find.byKey(const Key('schedule-grouping-setting')),
++        findsOneWidget,
++      );
++      await tester.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  for (final dark in [false, true]) {
++    testWidgets(
++      'narrow large text is usable in ${dark ? 'dark' : 'light'} theme',
++      (tester) async {
++        final f = await fixture(tester, size: const Size(320, 800));
++        await f.container
++            .read(todoRepositoryProvider)
++            .add(
++              const TodoRecord(
++                id: '',
++                title: '很长的待办名称用于检查窄屏大字号布局',
++                dueDate: '2026-12-07',
++              ),
++            );
++        await mount(tester, f.container, dark: dark, scale: 2);
++        // Verify rendered text style, not only semantics: unresolved state styles
++        // made unselected chips invisible on the physical Android device.
++        final tokens = dark ? AppTokens.dark : AppTokens.light;
++        for (final label in ['未来7天', '未定日期']) {
++          final text = find.text(label).first;
++          final rendered = DefaultTextStyle.of(tester.element(text)).style;
++          expect(rendered.color, tokens.color('text-2'));
++          expect(rendered.fontSize, AppFontScale.bodySmall.size);
++        }
++
++        await tester.ensureVisible(
++          find.byKey(const Key('schedule-grouping-setting')),
++        );
++        await chooseGrouping(tester, 'date');
++        await tester.drag(
++          find.byKey(const Key('schedule-list')),
++          const Offset(0, -500),
++        );
++        await tester.pumpAndSettle();
++        expect(tester.takeException(), isNull);
++        await tester.pumpWidget(const SizedBox.shrink());
++      },
++    );
++  }
++}
++
++Finder row(String module, String id) => find.byKey(Key('today-$module-$id'));
++
++Future<void> chooseGrouping(WidgetTester tester, String name) async {
++  final setting = find.byKey(const Key('schedule-grouping-setting'));
++  await tester.ensureVisible(setting);
++  await tester.tap(setting);
++  await tester.pumpAndSettle();
++  final choice = find.byKey(Key('schedule-grouping-option-$name'));
++  await tester.ensureVisible(choice);
++  await tester.tap(choice);
++  await tester.pumpAndSettle();
++}
++
++Future<({FakeRawStore raw, ProviderContainer container})> fixture(
++  WidgetTester tester, {
++  DateTime Function()? clock,
++  Size size = const Size(800, 1400),
++}) async {
++  tester.view.physicalSize = size;
++  tester.view.devicePixelRatio = 1;
++  addTearDown(tester.view.resetPhysicalSize);
++  addTearDown(tester.view.resetDevicePixelRatio);
++  final raw = FakeRawStore();
++  final queue = SerialWriteQueue();
++  final session = StorageSession(
++    StorageService(
++      rawStore: raw,
++      queue: queue,
++      todoStore: TodoStore(rawStore: raw, queue: queue),
++    ),
++  );
++  await session.load();
++  final prefs = MemorySettingsPrefs();
++  final container = ProviderContainer(
++    overrides: [
++      storageSessionProvider.overrideWithValue(session),
++      schedulePrefsProvider.overrideWith((ref) async => prefs),
++      scheduleClockProvider.overrideWithValue(
++        clock ?? () => DateTime(2026, 12, 7, 12),
++      ),
++    ],
++  );
++  addTearDown(container.dispose);
++  return (raw: raw, container: container);
++}
++
++Future<void> mount(
++  WidgetTester tester,
++  ProviderContainer container, {
++  bool dark = false,
++  double scale = 1,
++}) async {
++  await tester.pumpWidget(
++    UncontrolledProviderScope(
++      container: container,
++      child: MaterialApp(
++        theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
++        builder: (context, child) => MediaQuery(
++          data: MediaQuery.of(context)
++              .copyWith(textScaler: TextScaler.linear(scale)),
++          child: child!,
++        ),
++        home: const TodayPage(),
++      ),
++    ),
++  );
++  await tester.pumpAndSettle();
++}
+--- before/cc_helper_app/test/settings/settings_row_hitarea_test.dart
++++ after/cc_helper_app/test/settings/settings_row_hitarea_test.dart
+@@ -33,6 +33,7 @@
+ import 'package:cc_helper_app/storage/storage_service.dart';
+ import 'package:cc_helper_app/theme/theme_preferences.dart';
+ import 'package:cc_helper_app/tokens/app_tokens.dart';
++import 'package:cc_helper_app/widgets/line_icons.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:material_ui/material_ui.dart';
+@@ -133,6 +134,58 @@
+   }
+ 
+   group('OBS-B4-01 设置行全行热区', () {
++    testWidgets('窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点', (tester) async {
++      tester.view.physicalSize = const Size(320, 720);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.reset);
++      var taps = 0;
++      await tester.pumpWidget(
++        MaterialApp(
++          builder: (context, child) => MediaQuery(
++            data: MediaQuery.of(context)
++                .copyWith(textScaler: const TextScaler.linear(2)),
++            child: child!,
++          ),
++          home: Scaffold(
++            body: SingleChildScrollView(
++              child: SettingsRow(
++                title: '日常安排分组',
++                description: '日常安排页使用此分组方式',
++                valueText: '按模块分组',
++                icon: 'calendar',
++                onTap: () => taps++,
++              ),
++            ),
++          ),
++        ),
++      );
++      final row = _rowOf(tester, '日常安排分组');
++      final leading = tester.getRect(
++        find.byWidgetPredicate(
++          (widget) => widget is LineIcon && widget.name == 'calendar',
++        ),
++      );
++      expect(
++        leading.size,
++        const Size.square(24),
++        reason: '图标画布不能被纵向布局的整行紧宽约束拉大',
++      );
++      final title = tester.getRect(find.text('日常安排分组'));
++      final description = tester.getRect(find.text('日常安排页使用此分组方式'));
++      final value = tester.getRect(find.text('按模块分组'));
++      expect(leading.bottom, lessThanOrEqualTo(title.top));
++      expect(title.bottom, lessThanOrEqualTo(description.top));
++      expect(description.bottom, lessThanOrEqualTo(value.top));
++      for (final rect in [leading, title, description, value]) {
++        expect(rect.left, greaterThanOrEqualTo(row.rect.left));
++        expect(rect.right, lessThanOrEqualTo(row.rect.right));
++        expect(rect.bottom, lessThanOrEqualTo(row.rect.bottom));
++      }
++      await tester.tapAt(Offset(row.rect.center.dx, row.rect.top + 1));
++      expect(taps, 1, reason: '纵向布局仍保留全行热区');
++      expect(tester.takeException(), isNull);
++    });
++
+     testWidgets('tap 行上沿 → 触发该行回调（整行是一个点击目标）', (tester) async {
+       await pumpSettings(tester);
+       final row = _rowOf(tester, '主题');
+@@ -162,7 +215,7 @@
+ 
+     testWidgets('整行可见热区都能命中（含上下左右 padding 带）', (tester) async {
+       await pumpSettings(tester);
+-      // 「主题」行占满「显示」组卡片；按卡片 r-xl 圆角排除实际裁去的四角区域。
++      // 「主题」是显示组首行；按整张卡片的 r-xl 圆角排除实际裁去的区域。
+       final row = _rowOf(tester, '主题');
+       final card = tester.getRect(
+         find.byKey(const ValueKey<String>('settings-group-card-显示')),
+@@ -403,10 +456,63 @@
+       expect(find.text('斤'), findsNothing, reason: '**不**触发上一行（显示单位）的回调');
+     });
+ 
++    testWidgets('嵌套分组设置行：中缝仍归下行且只绘一条线', (tester) async {
++      await pumpSettings(tester);
++      final upper = _rowOf(tester, '主题');
++      final lower = _rowOf(tester, '日常安排分组');
++      final seam = upper.rect.bottom;
++      expect(seam, lower.rect.top, reason: '嵌套控件没有在两行之间插入空档');
++
++      final divider = find.descendant(
++        of: lower.finder,
++        matching: find.byWidgetPredicate(
++          (Widget widget) =>
++              widget is Container &&
++              widget.color == AppTokens.of(Brightness.light).color('line'),
++        ),
++      );
++      expect(divider, findsOneWidget, reason: '嵌套行显式承接分隔线，不漏画或重复画');
++      final dividerRect = tester.getRect(
++        find.descendant(
++          of: divider,
++          matching: find.byWidgetPredicate(
++            (Widget widget) =>
++                widget is ColoredBox &&
++                widget.color == AppTokens.of(Brightness.light).color('line'),
++          ),
++        ),
++      );
++      expect(dividerRect.top, lower.rect.top);
++      expect(dividerRect.height, 1);
++      expect(
++        dividerRect.left - lower.rect.left,
++        AppSpacing.sp4 + 24 + AppSpacing.sp3,
++        reason: '沿用 SettingsRow 图标后的线条起点',
++      );
++
++      for (var dx = 1.0; dx < lower.rect.width; dx += 8) {
++        final point = Offset(lower.rect.left + dx, seam + 0.5);
++        expect(_hits(lower.renderBox, tester, point), isTrue);
++        expect(_hits(upper.renderBox, tester, point), isFalse);
++      }
++      await tester.tapAt(Offset(dividerRect.center.dx, seam + 0.5));
++      await tester.pumpAndSettle();
++      expect(find.byType(BottomSheet), findsOneWidget);
++      expect(find.byType(AlertDialog), findsNothing, reason: '没有误开上一行主题选项');
++      expect(
++        find.byKey(const ValueKey<String>('schedule-grouping-option-date')),
++        findsOneWidget,
++      );
++      expect(
++        find.byKey(const ValueKey<String>('schedule-grouping-option-module')),
++        findsOneWidget,
++      );
++    });
++
+     testWidgets('圆角卡片：末行外沿与 r-xl 色阶卡边界一致', (tester) async {
+       await pumpSettings(tester);
+-      // 「主题」行是「显示」组的唯一一行 → 行盒与卡片底角相接。
+-      final row = _rowOf(tester, '主题');
++      // 显示组末行为「日常安排分组」，验证其行盒与卡片底角相接。
++      final row = _rowOf(tester, '日常安排分组');
+       final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
+       final groupCard = find.byKey(
+         const ValueKey<String>('settings-group-card-显示'),
+--- before/cc_helper_app/test/chat/nav_intent_test.dart
++++ after/cc_helper_app/test/chat/nav_intent_test.dart
+@@ -2,6 +2,11 @@
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ void main() {
++  test('日常安排及今天别名进入同一路由且否定命令不跳转', () {
++    expect(parseNavIntent('打开日常安排')?.target, ChatNavTarget.today);
++    expect(parseNavIntent('打开今天')?.target, ChatNavTarget.today);
++    expect(parseNavIntent('不要打开日常安排'), isNull);
++  });
+   group('本地聊天导航识别 · plan.chatCommandSpec', () {
+     final positiveCases = <({String phrase, ChatNavTarget target, bool bare})>[
+       (phrase: '打开设置', target: ChatNavTarget.settings, bare: false),

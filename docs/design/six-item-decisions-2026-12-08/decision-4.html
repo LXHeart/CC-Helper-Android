@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>决策 4 · 对话卡片快捷操作</title>
+  <link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main class="workspace">
+  <header class="page-head">
+    <p class="eyebrow">CC · 六项体验优化 · 2026-12-08</p>
+    <h1>对话卡片的快捷操作扩到哪些卡片？</h1>
+    <p class="lede">现在只有待办卡和习惯卡带卡尾快捷操作；方案 B 加记账，方案 C 再把物品、笔记、体重都加上。</p>
+  </header>
+
+  <section class="panels four" aria-label="对话卡片快捷操作的四个方案">
+
+    <!-- ① 现状 · 待办卡 -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip now">现状</span>
+        <h2 class="panel-title">待办卡：完成 / 撤销</h2>
+        <p class="panel-desc">卡尾「完成 / 撤销完成」，未完成时显示完成。</p>
+      </div>
+      <div class="phone four" data-phone="d4-a">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="chat-screen">
+            <div class="chat-brand"><span class="brand-card"></span></div>
+            <div class="chat-flow">
+              <div class="day-divider">今天</div>
+              <div class="msg mine">加个待办：买牛奶。</div>
+              <div class="msg agent">已添加。</div>
+              <div class="rc">
+                <div class="rc-head">
+                  <span class="rc-badge" style="background:var(--accent-bg-5);border:1px solid var(--accent-5);color:var(--accent-5)"><span class="ic ic-todo"></span></span>
+                  <span class="rc-module">待办</span>
+                  <span class="pill ok">成功</span>
+                </div>
+                <div class="rc-summary">已添加待办「买牛奶」</div>
+                <div class="rc-field"><span class="k">日期</span><span class="v">今天</span></div>
+                <div class="rc-divider"></div>
+                <div class="rc-actions"><span class="rc-action">查看</span></div>
+                <div class="rc-quick"><span class="rc-status">当前：未完成</span><span class="rc-quick-btn">完成</span></div>
+                <div class="rc-note">卡片保留当时结果；按钮读取当前记录。</div>
+              </div>
+              <div class="msg agent">完成后可以在「待办」里看到。</div>
+            </div>
+            <div class="composer"><span class="ph">发消息或按住说话</span><span class="cbtn">＋</span><span class="cbtn send">↑</span></div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ② 现状 · 习惯卡 -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip now">现状</span>
+        <h2 class="panel-title">习惯卡：打卡 / 撤销</h2>
+        <p class="panel-desc">卡尾「打卡 / 撤销打卡」，今天已打卡时显示撤销。</p>
+      </div>
+      <div class="phone four" data-phone="d4-b">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="chat-screen">
+            <div class="chat-brand"><span class="brand-card"></span></div>
+            <div class="chat-flow">
+              <div class="day-divider">今天</div>
+              <div class="msg mine">今天拉伸打一下卡。</div>
+              <div class="msg agent">已打卡。</div>
+              <div class="rc">
+                <div class="rc-head">
+                  <span class="rc-badge" style="background:var(--accent-bg-7);border:1px solid var(--accent-7);color:var(--accent-7)"><span class="ic ic-flame"></span></span>
+                  <span class="rc-module">习惯</span>
+                  <span class="pill ok">成功</span>
+                </div>
+                <div class="rc-summary">「拉伸 10 分钟」今天已打卡</div>
+                <div class="rc-field"><span class="k">连续</span><span class="v">3 天</span></div>
+                <div class="rc-divider"></div>
+                <div class="rc-actions"><span class="rc-action">查看</span></div>
+                <div class="rc-quick"><span class="rc-status">今天已打卡</span><span class="rc-quick-btn">撤销打卡</span></div>
+                <div class="rc-note">卡片保留当时结果；按钮读取当前记录。</div>
+              </div>
+              <div class="msg agent">今天内都可以撤销。</div>
+            </div>
+            <div class="composer"><span class="ph">发消息或按住说话</span><span class="cbtn">＋</span><span class="cbtn send">↑</span></div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ③ 方案 B · 再加记账卡 -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip alt">方案 B</span>
+        <h2 class="panel-title">再加记账卡</h2>
+        <p class="panel-desc">卡尾多一个「删除这笔」，记错当场删掉。</p>
+      </div>
+      <div class="phone four" data-phone="d4-c">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="chat-screen">
+            <div class="chat-brand"><span class="brand-card"></span></div>
+            <div class="chat-flow">
+              <div class="day-divider">今天</div>
+              <div class="msg mine">记一笔：买牛奶 12 元。</div>
+              <div class="msg agent">已记下。</div>
+              <div class="rc">
+                <div class="rc-head">
+                  <span class="rc-badge" style="background:var(--accent-bg-4);border:1px solid var(--accent-4);color:var(--accent-4)"><span class="ic ic-yen"></span></span>
+                  <span class="rc-module">记账</span>
+                  <span class="pill ok">成功</span>
+                </div>
+                <div class="rc-summary">买牛奶 ¥12.00</div>
+                <div class="rc-field"><span class="k">分类</span><span class="v">食品</span></div>
+                <div class="rc-divider"></div>
+                <div class="rc-actions"><span class="rc-action">查看</span></div>
+                <div class="rc-quick">
+                  <span class="rc-status">当前记录</span>
+                  <span style="display:flex;align-items:center;gap:5px"><span class="rc-quick-btn danger">删除这笔</span><span class="tag-anno">新增</span></span>
+                </div>
+                <div class="rc-note">卡片保留当时结果；按钮读取当前记录。</div>
+              </div>
+              <div class="msg agent">记错了可以当场删除。</div>
+            </div>
+            <div class="composer"><span class="ph">发消息或按住说话</span><span class="cbtn">＋</span><span class="cbtn send">↑</span></div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ④ 方案 C · 四类都加 -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip alt">方案 C</span>
+        <h2 class="panel-title">四类都加</h2>
+        <p class="panel-desc">物品「已用完」、笔记「删除」、体重「删除记录」。</p>
+      </div>
+      <div class="phone four" data-phone="d4-d">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="chat-screen">
+            <div class="chat-brand"><span class="brand-card"></span></div>
+            <div class="chat-flow">
+              <div class="day-divider">今天</div>
+              <div class="msg mine">这些卡也能直接操作吗？</div>
+              <div class="msg agent">可以，卡尾会带对应动作。</div>
+              <div class="mini-row">
+                <div class="mini-card">
+                  <div class="mini-module"><span class="mini-badge" style="background:var(--accent-bg-1);border:1px solid var(--accent-1);color:var(--accent-1)"><span class="ic ic-box"></span></span>物品<span class="mini-new">新增</span></div>
+                  <div class="mini-title">酸奶</div>
+                  <div class="mini-sub">还剩 2 天</div>
+                  <div class="mini-action">已用完</div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-module"><span class="mini-badge" style="background:var(--accent-bg-6);border:1px solid var(--accent-6);color:var(--accent-6)"><span class="ic ic-note"></span></span>笔记<span class="mini-new">新增</span></div>
+                  <div class="mini-title">周末清单</div>
+                  <div class="mini-sub">12-07 更新</div>
+                  <div class="mini-action danger">删除</div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-module"><span class="mini-badge" style="background:var(--accent-bg-3);border:1px solid var(--accent-3);color:var(--accent-3)"><span class="ic ic-scale"></span></span>体重<span class="mini-new">新增</span></div>
+                  <div class="mini-title">62.4 kg</div>
+                  <div class="mini-sub">今天 08:10</div>
+                  <div class="mini-action danger">删除记录</div>
+                </div>
+              </div>
+              <div class="rc-note" style="padding:8px 2px 0">卡片保留当时结果；按钮读取当前记录。</div>
+            </div>
+            <div class="composer"><span class="ph">发消息或按住说话</span><span class="cbtn">＋</span><span class="cbtn send">↑</span></div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+  </section>
+
+  <p class="sheet-foot">原型示意图 · 示例数据 · 真机截图与逐项结论见决策清单</p>
+</main>
+<script>
+(function(){
+  function measure(){
+    var d=document.documentElement,b=document.body;
+    var phones=[].map.call(document.querySelectorAll('.phone'),function(p){
+      var r=p.getBoundingClientRect();
+      return {id:p.getAttribute('data-phone')||'',top:Math.round(r.top*100)/100,left:Math.round(r.left*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100};
+    });
+    var bodyH=Math.ceil(b.getBoundingClientRect().height);
+    var outside=phones.filter(function(r){return r.top<-0.5||r.left<-0.5||r.right>window.innerWidth+0.5||r.bottom>bodyH+0.5}).map(function(r){return r.id});
+    var titles=[].map.call(document.querySelectorAll('.panel-title'),function(t){return t.textContent.trim()});
+    var audit={
+      vw:window.innerWidth,vh:window.innerHeight,
+      docScrollW:d.scrollWidth,docScrollH:d.scrollHeight,
+      bodyW:Math.ceil(b.getBoundingClientRect().width),bodyH:bodyH,
+      overflowX:d.scrollWidth>window.innerWidth+0.5,
+      overflowY:d.scrollHeight>window.innerHeight+0.5,
+      phones:phones,outside:outside,
+      titles:titles,emptyTitles:titles.filter(function(t){return !t}).length,
+      chips:[].map.call(document.querySelectorAll('.chip'),function(c){return c.textContent.trim()})
+    };
+    d.setAttribute('data-audit',JSON.stringify(audit));
+  }
+  measure();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){requestAnimationFrame(measure)})}
+})();
+</script>
+</body>
+</html>

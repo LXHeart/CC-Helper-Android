@@ -1,4 +1,15 @@
-# CC Helper Android 桌面启动图标 · 方向 B「清透钴蓝」
+# Android 桌面启动图标
+
+## 2026-12-07 品牌改版（AD-049）——**现行图标**
+
+- **图形**：**整卡圆角方**品牌图（用户提供的图 2 去掉白底后的 1254×1254 源，去白边 + 圆角裁切），不再是方向 B 的「满画幅钴蓝底 + 同心双 C」。
+- **落点**：`mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` 五档全部替换为整卡圆角方，尺寸 **48 / 72 / 96 / 144 / 192**；素材源在 `docs/design/brand-2026-12-07/assets/launcher-card-{48,72,96,144,192,512}.png`，裁切脚本 `docs/design/brand-2026-12-07/prepare_assets.py`（纯标准库，可复现）。
+- **自适应图标**：`res/` 下**没有** `mipmap-anydpi-v26` → 换 5 档 PNG 即直接生效，不存在自适应图标覆盖旧图的风险。
+- **启动页**：新增 `res/drawable-nodpi/launch_brand.png`（512）；`res/drawable/launch_logo.xml` 改为「居中 96dp 引用 @drawable/launch_brand」的 layer-list。
+- **授权边界**：AD-049 覆盖 AD-042 「仅替换五档 PNG」的范围（本次额外新增 drawable 资源与 `pubspec.yaml` 的 `assets:` 段）；`AndroidManifest.xml` 只改 `android:label` 文案，**包名 `com.cchelper.app` 不动**（改包名等于换新应用，用户数据迁移不过去）。
+- **验证边界**：**真机桌面观感未验**（48px 下细节是否粘连待真机目视）。
+
+## 方向 B「清透钴蓝」（2026-12-03 历史版本，已被上条替换）
 
 - **授权依据**：`docs/android/history/decisions.md` AD-042（仅替换五个 `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`，不改 XML / Manifest / Kotlin / 启动页 / 构建文件）。
 - **图形说明**：满画幅清透钴蓝底面 + 同心双 C 几何徽章（纯白外 C、冰蓝内 C、右侧纯白圆点），核心前景收在中心约 `61.9%` 安全圆内（低于 66% 自适应裁切安全区），适配 MIUI/HyperOS 圆角方形、Pixel 圆形与 OEM 超椭圆启动器裁切，且在 48×48（mdpi）下保持结构清晰不粘连。

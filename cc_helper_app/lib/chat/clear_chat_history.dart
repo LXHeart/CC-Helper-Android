@@ -91,7 +91,7 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
   //   只在容器仍可安全使用时执行。
   if (attachmentsCleared) _notifyAttachmentCacheCleared(container);
   // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
-  //   空态如实回到「你好，我是 CC Helper」。
+  //   空态如实回到「你好，我是 CC」。
   //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原
   //   （两者都在 [_resetChatStream] 里做）。
   _resetChatStream(container);

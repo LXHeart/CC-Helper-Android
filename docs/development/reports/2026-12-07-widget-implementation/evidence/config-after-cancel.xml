@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="90002">{&quot;range&quot;:&quot;today&quot;,&quot;grouping&quot;:&quot;followApp&quot;,&quot;habitId&quot;:&quot;habit-b&quot;,&quot;spendRange&quot;:&quot;today&quot;}</string>
+    <string name="90001">{&quot;range&quot;:&quot;next7Days&quot;,&quot;grouping&quot;:&quot;date&quot;,&quot;habitId&quot;:&quot;habit-a&quot;,&quot;spendRange&quot;:&quot;today&quot;}</string>
+    <string name="30">{&quot;range&quot;:&quot;undated&quot;,&quot;grouping&quot;:&quot;date&quot;,&quot;habitId&quot;:&quot;h1796628804346-n0&quot;,&quot;spendRange&quot;:&quot;today&quot;}</string>
+</map>

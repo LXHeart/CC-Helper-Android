@@ -36,8 +36,8 @@ const String kWidgetGalleryAddedCountMethod = 'addedWidgetCount';
 /// 通道参数名（与 Kotlin 侧 `call.argument("providerClass")` 同名）。
 const String kWidgetGalleryProviderClassArg = 'providerClass';
 
-/// 六类小组件的 provider 全限定名（**白名单**；与 AndroidManifest 注册顺序
-/// 一致，与 Kotlin 侧白名单逐字一致；「所有的小部件」严格=这六类）。
+/// 已注册小组件的 provider 全限定名（**白名单**；与 AndroidManifest 注册顺序
+/// 一致，与 Kotlin 侧白名单逐字一致；列表包含独立卡片和综合概览）。
 const List<String> kWidgetProviderClasses = <String>[
   'com.cchelper.app.widget.TodoWidgetProvider',
   'com.cchelper.app.widget.ItemsWidgetProvider',
@@ -45,6 +45,11 @@ const List<String> kWidgetProviderClasses = <String>[
   'com.cchelper.app.widget.HabitsWidgetProvider',
   'com.cchelper.app.widget.LedgerWidgetProvider',
   'com.cchelper.app.widget.WeightWidgetProvider',
+  'com.cchelper.app.widget.ScheduleWidgetProvider',
+  'com.cchelper.app.widget.SingleHabitWidgetProvider',
+  'com.cchelper.app.widget.SpendWidgetProvider',
+  'com.cchelper.app.widget.OverviewWidgetProvider',
+  'com.cchelper.app.widget.QuickActionsWidgetProvider',
 ];
 
 /// 桌面小组件画廊通道（可注入抽象；页面只认这个接口，测试注入假实现）。
@@ -66,7 +71,8 @@ abstract class WidgetGalleryChannel {
 class MethodChannelWidgetGalleryChannel implements WidgetGalleryChannel {
   /// 构造实装；[methodChannel] 缺省为契约通道（测试可注入 mock）。
   const MethodChannelWidgetGalleryChannel({MethodChannel? methodChannel})
-    : _methodChannel = methodChannel ?? const MethodChannel(kWidgetGalleryChannel);
+    : _methodChannel =
+          methodChannel ?? const MethodChannel(kWidgetGalleryChannel);
 
   final MethodChannel _methodChannel;
 

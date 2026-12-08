@@ -1,0 +1,38 @@
+{
+  "todo": {
+    "descriptionPackaged": true,
+    "description": "查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。",
+    "compiledPath": "res/Bz.xml",
+    "xml": "N: android=http://schemas.android.com/apk/res/android (line=15)\n  E: appwidget-provider (line=15)\n    A: http://schemas.android.com/apk/res/android:description(0x01010020)=@0x7f0e0035\n    A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=250.000000dp\n    A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=248.000000dp\n    A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=1800000\n    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0b004b\n    A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003\n    A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001\n    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0b004b\n    A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=4\n    A: http://schemas.android.com/apk/res/android:targetCellHeight(0x01010635)=4\n"
+  },
+  "items": {
+    "descriptionPackaged": true,
+    "description": "按到期日查看管理中物品；只读摘要，点按打开查看。",
+    "compiledPath": "res/b2.xml",
+    "xml": "N: android=http://schemas.android.com/apk/res/android (line=15)\n  E: appwidget-provider (line=15)\n    A: http://schemas.android.com/apk/res/android:description(0x01010020)=@0x7f0e0032\n    A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=250.000000dp\n    A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=248.000000dp\n    A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=1800000\n    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0b0045\n    A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003\n    A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001\n    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0b0045\n    A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=4\n    A: http://schemas.android.com/apk/res/android:targetCellHeight(0x01010635)=4\n"
+  },
+  "notes": {
+    "descriptionPackaged": true,
+    "description": "查看最近更新的笔记标题；只读摘要，点按打开查看。",
+    "compiledPath": "res/Xg.xml",
+    "xml": "N: android=http://schemas.android.com/apk/res/android (line=15)\n  E: appwidget-provider (line=15)\n    A: http://schemas.android.com/apk/res/android:description(0x01010020)=@0x7f0e0034\n    A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=250.000000dp\n    A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=248.000000dp\n    A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=1800000\n    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0b0047\n    A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003\n    A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001\n    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0b0047\n    A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=4\n    A: http://schemas.android.com/apk/res/android:targetCellHeight(0x01010635)=4\n"
+  },
+  "habits": {
+    "descriptionPackaged": true,
+    "description": "查看今日打卡状态与连续天数；可打卡，当天可撤销。",
+    "compiledPath": "res/bQ.xml",
+    "xml": "N: android=http://schemas.android.com/apk/res/android (line=15)\n  E: appwidget-provider (line=15)\n    A: http://schemas.android.com/apk/res/android:description(0x01010020)=@0x7f0e0031\n    A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=250.000000dp\n    A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=248.000000dp\n    A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=1800000\n    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0b0044\n    A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003\n    A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001\n    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0b0044\n    A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=4\n    A: http://schemas.android.com/apk/res/android:targetCellHeight(0x01010635)=4\n"
+  },
+  "ledger": {
+    "descriptionPackaged": true,
+    "description": "查看本月支出合计；只读摘要，点按打开记账。",
+    "compiledPath": "res/j5.xml",
+    "xml": "N: android=http://schemas.android.com/apk/res/android (line=15)\n  E: appwidget-provider (line=15)\n    A: http://schemas.android.com/apk/res/android:description(0x01010020)=@0x7f0e0033\n    A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=250.000000dp\n    A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=144.000000dp\n    A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=1800000\n    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0b0046\n    A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003\n    A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001\n    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0b0046\n    A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=4\n    A: http://schemas.android.com/apk/res/android:targetCellHeight(0x01010635)=2\n"
+  },
+  "weight": {
+    "descriptionPackaged": true,
+    "description": "查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。",
+    "compiledPath": "res/2E.xml",
+    "xml": "N: android=http://schemas.android.com/apk/res/android (line=15)\n  E: appwidget-provider (line=15)\n    A: http://schemas.android.com/apk/res/android:description(0x01010020)=@0x7f0e0036\n    A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=250.000000dp\n    A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=144.000000dp\n    A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=1800000\n    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0b004c\n    A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003\n    A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001\n    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0b004c\n    A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=4\n    A: http://schemas.android.com/apk/res/android:targetCellHeight(0x01010635)=2\n"
+  }
+}

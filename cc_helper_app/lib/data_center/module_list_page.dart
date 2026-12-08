@@ -15,6 +15,8 @@
 //     （AUX-AC-08：200+ 条也能翻）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/data_repositories.dart';
 import '../agent/commands/expiry_commands.dart';
 import '../agent/domain_models.dart';
+import '../agent/ledger_summary.dart';
 import '../agent/expiry_rules.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/expiry/expiry_guard.dart' show expiryDateYearOutOfRange;
@@ -31,9 +34,10 @@ import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
-import 'dc_writes.dart' show TodoDcWrites, todoReasonText;
+import 'dc_writes.dart' show TodoDcWrites, todoReasonText, habitsReasonText;
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
+import 'ledger_summary_header.dart';
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showStrongConfirm;
 
@@ -43,22 +47,44 @@ const int kDataCenterPageSize = 20;
 /// 模块列表页。
 class ModuleListPage extends ConsumerStatefulWidget {
   /// 构造列表页。
-  const ModuleListPage({super.key, required this.module});
+  const ModuleListPage({
+    super.key,
+    required this.module,
+    this.initialLedgerFilter,
+    this.embedded = false,
+    this.clock,
+  });
+
+  /// Display the existing content directly inside a hub tab.
+  final bool embedded;
+
+  /// 读取「现在几点」的时钟（默认 [DateTime.now]；只服务跨零点刷新排程）。
+  ///
+  /// 测试注入固定时钟后「距下一个零点还有多久」可确定推算，不再随真实
+  /// 时间（慢机器 / 恰好在零点前后）漂移；生产默认行为不变。
+  final DateTime Function()? clock;
 
   /// 所属模块。
   final DataCenterModule module;
+
+  /// Scope carried by a widget; controls visible filters from the first frame.
+  final LedgerFilter? initialLedgerFilter;
 
   @override
   ConsumerState<ModuleListPage> createState() => _ModuleListPageState();
 }
 
-class _ModuleListPageState extends ConsumerState<ModuleListPage> {
+class _ModuleListPageState extends ConsumerState<ModuleListPage>
+    with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   final FocusNode _categoryManageFocusNode = FocusNode(
     debugLabel: 'category-manage-entry',
   );
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _notesSearchController = TextEditingController();
+
+  /// 跨零点的习惯刷新定时器（仅习惯模块；`todayKey` 只在读取时算一次）。
+  Timer? _midnight;
 
   /// 当前可见条数（**分页窗口**）。
   int _visibleCount = kDataCenterPageSize;
@@ -83,16 +109,54 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
   /// 行内完成是否在途（同一时刻只放行一个写请求）。
   bool _inlineCompleting = false;
 
+  String? _habitActionId;
+
   /// 行内完成的**就地失败**（写失败如实显示，不伪装完成）。
   String? _inlineError;
 
   @override
   void initState() {
     super.initState();
+    _ledgerFilter = widget.initialLedgerFilter ?? const LedgerFilter();
+    if (widget.module == DataCenterModule.habits) {
+      // 习惯列表的「今天」只在 provider 读取时算一次
+      // （data_center_controller.dart:552）→ 跨零点 / 回前台要重读，
+      // 否则隔夜后行内按钮仍按昨天的状态显示。
+      WidgetsBinding.instance.addObserver(this);
+      _scheduleMidnight();
+    }
+  }
+
+  /// 排下一次零点刷新（每次触发后重排；dispose 时取消）。
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = (widget.clock ?? DateTime.now)();
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      () {
+        if (!mounted) return;
+        ref.invalidate(habitsListProvider);
+        _scheduleMidnight();
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 回前台时重算「今天」（停了一夜后行内按钮要按今天的打卡状态显示）。
+    if (state == AppLifecycleState.resumed &&
+        widget.module == DataCenterModule.habits) {
+      ref.invalidate(habitsListProvider);
+      _scheduleMidnight();
+    }
   }
 
   @override
   void dispose() {
+    _midnight?.cancel();
+    if (widget.module == DataCenterModule.habits) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
     _scrollController.dispose();
     _categoryManageFocusNode.dispose();
     _searchController.dispose();
@@ -132,6 +196,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       backgroundColor: tokens.color('bg'),
       appBar: DataCenterAppBar(
         title: widget.module.listTitle,
+        embedded: widget.embedded,
         actions: <Widget>[
           FilledButton.tonal(
             key: const Key('dc-add'),
@@ -145,8 +210,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           ),
         ],
       ),
-      floatingActionButton: _buildFab(context, tokens),
+      floatingActionButton: widget.embedded ? null : _buildFab(context, tokens),
       body: SafeArea(
+        top: !widget.embedded,
+        bottom: !widget.embedded,
         child: Column(
           children: <Widget>[
             _buildFilters(context, tokens),
@@ -238,6 +305,28 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       _inlineCompleting = false;
       if (!outcome.ok) _inlineError = todoReasonText(outcome.reason);
     });
+  }
+
+  Future<void> _toggleHabitInline(DataCenterRow row) async {
+    if (_habitActionId != null) return;
+    setState(() {
+      _habitActionId = row.id;
+      _inlineError = null;
+    });
+    try {
+      final commands = ref.read(habitsCommandsProvider);
+      final outcome = row.checkDone == true
+          ? await commands.uncheckToday(row.id)
+          : await commands.checkIn(row.id);
+      if (!mounted) return;
+      setState(() {
+        if (!outcome.ok) _inlineError = habitsReasonText(outcome.reason);
+      });
+    } on Object {
+      if (mounted) setState(() => _inlineError = '习惯操作未完成，请重试。');
+    } finally {
+      if (mounted) setState(() => _habitActionId = null);
+    }
   }
 
   // ── 筛选区 ────────────────────────────────────────────────────────────
@@ -456,10 +545,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     final data = ref.watch(ledgerListProvider).value?.value;
     final months = data?.months ?? const <String>[];
     final current = _ledgerFilter.monthKey;
-    final title = current.isEmpty
-        ? (months.isEmpty ? '全部月份' : _ledgerMonthLabel(months.first))
+    final title = _ledgerFilter.dateKey.isNotEmpty
+        ? _ledgerFilter.dateKey
+        : current.isEmpty
+        ? '全部月份'
         : _ledgerMonthLabel(current);
-    final valueLabel = current.isEmpty ? '全部月份' : _ledgerMonthLabel(current);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -501,7 +591,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                       ),
                     ),
                     Text(
-                      valueLabel,
+                      '切换',
                       style: TextStyle(
                         fontSize: 15,
                         color: tokens.color('sub'),
@@ -521,40 +611,43 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             DataCenterChip(
               label: '全部',
               selected: _ledgerFilter.direction == null,
-              onTap: () => setState(() {
-                _ledgerFilter = LedgerFilter(
+              onTap: () => _updateLedgerFilter(
+                LedgerFilter(
                   monthKey: _ledgerFilter.monthKey,
+                  dateKey: _ledgerFilter.dateKey,
                   categoryId: _ledgerFilter.categoryId,
-                );
-                _visibleCount = kDataCenterPageSize;
-              }),
+                ),
+              ),
             ),
             DataCenterChip(
               label: '支出',
               selected: _ledgerFilter.direction == LedgerDirection.out,
-              onTap: () => setState(() {
-                _ledgerFilter = LedgerFilter(
+              onTap: () => _updateLedgerFilter(
+                LedgerFilter(
                   monthKey: _ledgerFilter.monthKey,
+                  dateKey: _ledgerFilter.dateKey,
                   direction: LedgerDirection.out,
                   categoryId: _ledgerFilter.categoryId,
-                );
-                _visibleCount = kDataCenterPageSize;
-              }),
+                ),
+              ),
             ),
             DataCenterChip(
               label: '收入',
               selected: _ledgerFilter.direction == LedgerDirection.income,
-              onTap: () => setState(() {
-                _ledgerFilter = LedgerFilter(
+              onTap: () => _updateLedgerFilter(
+                LedgerFilter(
                   monthKey: _ledgerFilter.monthKey,
+                  dateKey: _ledgerFilter.dateKey,
                   direction: LedgerDirection.income,
                   categoryId: _ledgerFilter.categoryId,
-                );
-                _visibleCount = kDataCenterPageSize;
-              }),
+                ),
+              ),
             ),
             DataCenterChip(
-              label: '全部分类',
+              label: _ledgerFilter.categoryId.isEmpty
+                  ? '全部分类'
+                  : (ledgerCategoryName(_ledgerFilter.categoryId) ??
+                        _ledgerFilter.categoryId),
               selected: _ledgerFilter.categoryId.isEmpty,
               onTap: () => _pickLedgerCategory(context),
             ),
@@ -562,6 +655,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
         ),
       ],
     );
+  }
+
+  void _updateLedgerFilter(LedgerFilter filter) {
+    setState(() {
+      _ledgerFilter = filter;
+      _visibleCount = kDataCenterPageSize;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
 
   /// 月份选择器（既有居中选择器；空值 = 全部月份）。
@@ -578,14 +679,13 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           value.isEmpty ? '全部月份' : _ledgerMonthLabel(value),
     );
     if (selected == null || !mounted) return;
-    setState(() {
-      _ledgerFilter = LedgerFilter(
+    _updateLedgerFilter(
+      LedgerFilter(
         monthKey: selected,
         direction: _ledgerFilter.direction,
         categoryId: _ledgerFilter.categoryId,
-      );
-      _visibleCount = kDataCenterPageSize;
-    });
+      ),
+    );
   }
 
   /// 分类选择器（**取列表里出现过的分类**；空值 = 全部分类）。
@@ -606,14 +706,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           value.isEmpty ? '全部分类' : (ledgerCategoryName(value) ?? value),
     );
     if (selected == null || !mounted) return;
-    setState(() {
-      _ledgerFilter = LedgerFilter(
+    _updateLedgerFilter(
+      LedgerFilter(
         monthKey: _ledgerFilter.monthKey,
+        dateKey: _ledgerFilter.dateKey,
         direction: _ledgerFilter.direction,
         categoryId: selected,
-      );
-      _visibleCount = kDataCenterPageSize;
-    });
+      ),
+    );
   }
 
   /// 待办分段（今天 / 以后 / 已完成）。
@@ -715,6 +815,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       case DataCenterModule.ledger:
         final async = ref.watch(ledgerListProvider);
         return async.when(
+          skipLoadingOnRefresh: false,
+          skipLoadingOnReload: false,
           data: (DataCenterRead<LedgerListData> read) {
             if (read.failed) {
               return DataCenterErrorState(
@@ -727,7 +829,32 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             final records = filterLedger(read.value!.records, _ledgerFilter);
             final rows = records.map(ledgerRow).toList();
             // 空态标题统一「还没有××」（§4.2 / 原型空态措辞；批 9 S8a 收敛）。
-            return _buildRows(context, tokens, rows, '还没有记账');
+            return _buildRows(
+              context,
+              tokens,
+              rows,
+              '还没有记账',
+              header: LedgerSummaryHeader(
+                key: const Key('ledger-summary'),
+                summary: summarizeLedger(records),
+                scope: [
+                  _ledgerFilter.dateKey.isNotEmpty
+                      ? _ledgerFilter.dateKey
+                      : _ledgerFilter.monthKey.isEmpty
+                      ? '全部月份'
+                      : _ledgerMonthLabel(_ledgerFilter.monthKey),
+                  switch (_ledgerFilter.direction) {
+                    LedgerDirection.out => '支出',
+                    LedgerDirection.income => '收入',
+                    null => '全部收支',
+                  },
+                  _ledgerFilter.categoryId.isEmpty
+                      ? '全部分类'
+                      : (ledgerCategoryName(_ledgerFilter.categoryId) ??
+                            _ledgerFilter.categoryId),
+                ].join(' · '),
+              ),
+            );
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
@@ -738,6 +865,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       case DataCenterModule.todo:
         final async = ref.watch(todoListProvider);
         return async.when(
+          // Writes invalidate this dependency. Keep the mounted list (and its
+          // scroll position) while re-reading, instead of flashing skeletons.
+          skipLoadingOnReload: true,
           data: (DataCenterRead<List<TodoRecord>> read) {
             if (read.failed) {
               return DataCenterErrorState(
@@ -757,7 +887,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
               tokens,
               rows,
               '还没有待办',
-              onRowCheck: (DataCenterRow row) => row.checkDone == false
+              onRowCheck: (DataCenterRow row) =>
+                  row.checkDone == false &&
+                      !_inlineCompleting &&
+                      !async.isLoading
                   ? () => _completeTodoInline(row.id)
                   : null,
             );
@@ -828,6 +961,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
       case DataCenterModule.habits:
         final async = ref.watch(habitsListProvider);
         return async.when(
+          skipLoadingOnReload: true,
           data: (DataCenterRead<HabitsListData> read) {
             if (read.failed) {
               return DataCenterErrorState(
@@ -853,6 +987,41 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
           ),
         );
     }
+  }
+
+  Widget? _habitAction(DataCenterRow row) {
+    if (widget.module != DataCenterModule.habits) return null;
+    final busy = _habitActionId == row.id;
+    // 同一时刻只放行一个写请求（另一行在途 / 列表刷新中同样先不放行）。
+    final unavailable =
+        _habitActionId != null || ref.watch(habitsListProvider).isLoading;
+    final label = busy
+        ? '保存中…'
+        : row.checkDone == true
+        ? '撤销打卡'
+        : '打卡';
+    // 同一列表里多个「打卡 / 撤销打卡」按钮读起来一模一样 → 读屏标签带上
+    // 习惯名（保存中仍读「保存中…」）。
+    final semanticLabel = busy ? label : '给「${row.title}」$label';
+    return GestureDetector(
+      // 不可用时按钮本体是禁用态（读屏读作不可用），但禁用的 TextButton 不
+      // 认领点击 → 点击会落到行本身（InkWell）打开详情页。这里在按钮位置
+      // 认领点击但不做事：不发起第二次写入，也不误开详情页。
+      // `excludeFromSemantics` 让读屏仍只听到按钮自身的「保存中… / 不可用」。
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: unavailable ? _absorbTap : null,
+      child: TextButton(
+        key: Key('dc-habit-action-${row.id}'),
+        onPressed: unavailable ? null : () => _toggleHabitInline(row),
+        child: Text(label, semanticsLabel: semanticLabel),
+      ),
+    );
+  }
+
+  /// 动作不可用期间认领按钮位置的点击，但不做任何事。
+  static void _absorbTap() {
+    // 有意为空：只为让点击停在按钮位置（见 [_habitAction]）。
   }
 
   /// 物品 → 列表行（**带状态值补写**；批 10 · S03-1 / B01-3）。
@@ -902,12 +1071,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     List<DataCenterRow> rows,
     String emptyText, {
     VoidCallback? Function(DataCenterRow row)? onRowCheck,
+    Widget? header,
   }) {
     if (rows.isEmpty) {
       final filtered = _hasFilter();
       return ListView(
         key: const Key('dc-empty'),
         children: <Widget>[
+          ?header,
           DataCenterEmptyState(
             title: filtered ? '这个条件下没有记录' : emptyText,
             subtitle: filtered
@@ -946,9 +1117,17 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
               controller: _scrollController,
               // 底部留出 FAB 不遮内容的余量（原型列表尾部 90px 空档）。
               padding: const EdgeInsets.only(bottom: 96),
-              itemCount: visible.length,
-              itemBuilder: (BuildContext context, int index) =>
-                  _listItem(context, tokens, visible, index, onRowCheck),
+              itemCount: visible.length + (header == null ? 0 : 1),
+              itemBuilder: (BuildContext context, int index) {
+                if (header != null && index == 0) return header;
+                return _listItem(
+                  context,
+                  tokens,
+                  visible,
+                  index - (header == null ? 0 : 1),
+                  onRowCheck,
+                );
+              },
             ),
           ),
         ),
@@ -1002,6 +1181,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
                 row: row,
                 onTap: openDetail,
                 onCheck: onRowCheck?.call(row),
+                trailingAction: _habitAction(row),
               ),
             ),
           ],
@@ -1026,6 +1206,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             row: row,
             onTap: openDetail,
             onCheck: onRowCheck?.call(row),
+            trailingAction: _habitAction(row),
           ),
           if (!isLast)
             Container(
@@ -1046,7 +1227,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             _expiryFilter.categoryId.isNotEmpty ||
             _expiryFilter.keyword.isNotEmpty;
       case DataCenterModule.ledger:
-        return _ledgerFilter.monthKey.isNotEmpty ||
+        return _ledgerFilter.dateKey.isNotEmpty ||
+            _ledgerFilter.monthKey.isNotEmpty ||
             _ledgerFilter.direction != null ||
             _ledgerFilter.categoryId.isNotEmpty;
       case DataCenterModule.todo:
@@ -1062,6 +1244,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
 
   /// 清除筛选。
   void _clearFilter() {
+    if (widget.module == DataCenterModule.ledger) {
+      _updateLedgerFilter(const LedgerFilter());
+      return;
+    }
     setState(() {
       switch (widget.module) {
         case DataCenterModule.expiry:

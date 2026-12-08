@@ -1,0 +1,27 @@
+[
+  {
+    "package": "com.mutangtech.qianji",
+    "versionName": "4.5.6",
+    "versionCode": "1256"
+  },
+  {
+    "package": "org.isoron.uhabits",
+    "versionName": "2.3.1",
+    "versionCode": "20301"
+  },
+  {
+    "package": "cn.ticktick.task",
+    "versionName": "8.3.2.0",
+    "versionCode": "8320"
+  },
+  {
+    "package": "com.One.WoodenLetter",
+    "versionName": "8.0.7",
+    "versionCode": "20261201"
+  },
+  {
+    "package": "com.cchelper.app",
+    "versionName": "0.2.0",
+    "versionCode": "14"
+  }
+]

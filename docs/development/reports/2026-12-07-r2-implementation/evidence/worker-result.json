@@ -1,0 +1,118 @@
+{
+  "status": "IMPLEMENTED_STATIC_CHECKS_PASS",
+  "scope": [
+    "R2-52",
+    "R2-61"
+  ],
+  "baselineManifest": "/tmp/cc-r2-implementation-20261207/worker-before/manifest.json",
+  "deltaPatch": "/tmp/cc-r2-implementation-20261207/worker-change.patch",
+  "files": [
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_habits.xml",
+      "beforeSha256": "cffe7ccd1f2bab27a31757cee36e33abc673e2358aa41048fc9f469f7b8d3825",
+      "afterSha256": "99441d76ef9f2e761b6f4d83fb17099be64ab530c12ae36cd0a85f152ee2aba5"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_items.xml",
+      "beforeSha256": "4bd968f8d00ffcd4c4ef672e5c973be7db142515f0315ea5f7fc5a5baaa52115",
+      "afterSha256": "bc27d0f1ddd127d92dc74b5c661da444294d32097dde83650f7bf97d412061cc"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_ledger.xml",
+      "beforeSha256": "2ac66e75fe2f29ab3c937bd2a0b3d0fa25a57a5ee2fdc6e187181e4aca04d416",
+      "afterSha256": "8b0e7566e425dd6bda1e83e54f96e9582b981d50543443dba29f984b4380c892"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_notes.xml",
+      "beforeSha256": "a6af41e00b5734662617b00fc050314d5b5fb932581aa3c8f208fab32c803284",
+      "afterSha256": "7decd2fabd37063c6ae558cbfb7cd6a53071e727c56f8a6082b99edef9ca3126"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml",
+      "beforeSha256": "37af62f80b27de0cef15334dede44bdb28b53a82f8cd64fe5344e6a9e6cd22e7",
+      "afterSha256": "341c5a18af56ee0790bf600763b61a69c2d6bda9a1b7248ef729d4fa2b7002a4"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_weight.xml",
+      "beforeSha256": "85dc4fb564adf5f33d24d9bcae2df2bc929a935801aadc2ca224a255aa4a1bed",
+      "afterSha256": "93ff6fc7df21fa49e834bead505c80ea37624f79a61b6915ee663805162f8594"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/values/widget_strings.xml",
+      "beforeSha256": "c2aeecfdea7ab9feaa7c3b0fd5f7a15bfe9f7b9d04f197209400aeae46a1786a",
+      "afterSha256": "4fc6ab0be9cce9da95062447ce8aadacef0fe1a30edf60b43583845f5d3017d9"
+    },
+    {
+      "path": "cc_helper_app/lib/hub/hub_page.dart",
+      "beforeSha256": "bda2b6fe7b74ca1bcb5331363d9b46dd7c042b902de8459f936f95b867c42e11",
+      "afterSha256": "bb107e3aa171a9102f1c7778c81f2b842b95e0276cd4b3bb410b8d7d6bd785a2"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/widget_gallery_page.dart",
+      "beforeSha256": "6c8f33641c2228547b118aa06f0732d2ea46b886a1abe3b1613cd2bdc6da1b1b",
+      "afterSha256": "6701b71a806385708ad8e43d781238352d92fe3de7cc9e37a7ff324247cce165"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_page.dart",
+      "beforeSha256": "66ccdf2d21582d5dd63f5fa95c125e782c7d26dcbf29aef6c80777259e726e46",
+      "afterSha256": "632de803d53159cc9aeae9dbca662d09b5df827d1073b273bd5f44f033ff39fe"
+    },
+    {
+      "path": "cc_helper_app/test/settings/export_feedback_test.dart",
+      "beforeSha256": "49a2e36d81ca9de8b2d85d07cd82a6ec1a2cd9cda63eaa944505ebce28d06eaa",
+      "afterSha256": "95b7de78326a4f5ca595c3b5dc6a985fe1beb00f1fb3df775ed276133cfe0289"
+    },
+    {
+      "path": "cc_helper_app/test/settings/data_group_export_test.dart",
+      "beforeSha256": "68ac8e3a06f17471676e227021ede07dc131459d8d060744c383f2816323ff38",
+      "afterSha256": "600d38564a9429efa7930fb1697a3b3509121aa2755b302de33c2034f76d48de"
+    },
+    {
+      "path": "cc_helper_app/test/settings/data_group_clear_test.dart",
+      "beforeSha256": "9d306badb5aa3556b3ba30cd61665d84dc3d2cacfea12c7af83785710e2037f7",
+      "afterSha256": "94c34ae3e2b2fab4ddcc09111d1ff0ff5ff119e3502fba6b5513b6422e5aabe2"
+    },
+    {
+      "path": "cc_helper_app/test/settings/settings_batch10_test.dart",
+      "beforeSha256": "571fd0796e4323a8b3b9733ca51df0f59a2e14ec51debc3eaf0d7d744325cabe",
+      "afterSha256": "c6d294f7689fd5d6de41d73295bbf64340d92fa1ce8d0ea12341a501d565f71b"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_models.dart",
+      "beforeSha256": "100928b280b2685149c963b261a22ddd5404decc018c491b901ca14a4acfa80c",
+      "afterSha256": "1f92d16f1d536348389ca8b2cc08674eda469607d6f235eab61b983a0b1ff84d"
+    }
+  ],
+  "checks": [
+    "Six provider XML files parsed. Their attribute diff is exactly one new android:description each; sizing, refresh, layout, resize and category attributes unchanged.",
+    "Description string resource references resolve. All six Android description strings match corresponding Dart gallery descriptions.",
+    "Existing initialLayout and previewLayout references resolve and parse. No previewImage was added; this work makes no claim of full preview support on every host.",
+    "dart format --output=none parsed both Dart files successfully, without writing. Formatter reports pre-existing differences; no full-file formatting churn applied.",
+    "No Flutter test, build, device operation, commit or push run by worker.",
+    "git diff --check for all fifteen owned paths exited 0.",
+    "Four existing export test files changed only old visible-text selectors/descriptions; no new test or assertion logic.",
+    "Hub data export row -> settings data export row -> export-channel sheet use data-export wording; settings row and sheet both disclose no current in-app restore. Export function, channels and post-export feedback behavior unchanged.",
+    "Follow-up terminology: only allowed data-export feedback/channel string replacements and two affected test expectation updates; system-backup statements byte-preserved."
+  ],
+  "galleryFallback": "Selected item description prepended to existing top hint Text, both normal and manual modes; unchanged initial guide and preview disclaimer. No grid, bottom-bar or pin workflow restructuring.",
+  "hubText": {
+    "widgets": "六类桌面摘要，待办可完成、习惯可打卡",
+    "exportTitle": "数据导出",
+    "exportSubtitle": "六类数据、个人记忆与偏好；不含密钥和对话历史"
+  },
+  "suggestedChecksForParent": [
+    "cd cc_helper_app && flutter test test/settings/widget_gallery_page_test.dart test/settings/settings_widget_gallery_entry_test.dart test/settings/widget_gallery_channel_test.dart",
+    "cd cc_helper_app && flutter test test/settings/data_group_export_test.dart test/settings/export_feedback_test.dart test/settings/data_group_clear_test.dart test/settings/settings_batch10_test.dart",
+    "Use parent-owned Android resource/build gate to verify new description attributes link with current compileSdk.",
+    "On supported launcher, verify six descriptions; in app select each widget, including manual mode, and inspect long text/wrapping at narrow width and large font.",
+    "From hub open data export and widget gallery; ensure scopes match and all readonly widgets retain existing deep links."
+  ],
+  "handoffNote": "All data-export entry, channel sheet/hint, success/cancel/failure feedback use data wording. No state/logic or system-backup wording changed. Parent owns Flutter tests/build/device checks. data_ops.dart complete-backup integrity failure wording intentionally retained per parent decision.",
+  "settingsText": {
+    "title": "导出数据",
+    "description": "JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。",
+    "sheetTitle": "数据要导出到哪儿？",
+    "sheetDescription": "导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。"
+  },
+  "followupBaseline": "/tmp/cc-r2-implementation-20261207/worker-before/followup-terminology/manifest.json"
+}

@@ -304,11 +304,11 @@ void main() {
         reason: '设计规格 §3.2：App 备份不含 key / 对话历史',
       );
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
-      expect(find.text('备份要放到哪儿？'), findsOneWidget);
+      expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
-        find.textContaining('备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史'),
+        find.textContaining('导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史'),
         findsOneWidget,
         reason: '通道 sheet 说明同口径',
       );

@@ -510,6 +510,7 @@ class WidgetProjection {
     required this.habits,
     required this.ledger,
     required this.weight,
+    this.dashboard,
   });
 
   /// schema 版本（[kWidgetProjectionSchemaVersion]）。
@@ -554,6 +555,9 @@ class WidgetProjection {
   /// 体重域。
   final WeightProjection weight;
 
+  /// Additive full-source dashboard payload; absent in older cached projections.
+  final Map<String, Object?>? dashboard;
+
   /// 六域状态汇总（`todo/items/notes/habits/ledger/weight` → ok/empty/readError）。
   ///
   /// ⚠️ 原生**只信这一张表**渲染空 / 错态，不自行从 rows 推断（防止
@@ -583,6 +587,7 @@ class WidgetProjection {
     'habits': habits.toMap(),
     'ledger': ledger.toMap(),
     'weight': weight.toMap(),
+    if (dashboard != null) 'dashboard': dashboard,
     'errors': errors,
   };
 
@@ -625,6 +630,9 @@ class WidgetProjection {
       monthKey: _str(m['monthKey']),
       zone: _str(m['zone']),
       theme: theme,
+      dashboard: m['dashboard'] is Map
+          ? Map<String, Object?>.from(m['dashboard'] as Map)
+          : null,
       todo: TodoProjection(
         status: _str(todo['status']),
         overdue: _int(todo['overdue']),

@@ -12,6 +12,8 @@ class TodayItem {
     required this.id,
     required this.title,
     required this.reason,
+    this.date,
+    this.time,
   });
 
   /// Authoritative source module.
@@ -25,6 +27,12 @@ class TodayItem {
 
   /// Why the record appears today, including its source date.
   final String reason;
+
+  /// Actual deadline/expiry day; null only for an undated task.
+  final String? date;
+
+  /// Optional task deadline time, used for ordering within a day.
+  final String? time;
 }
 
 /// Unfinished tasks due today or earlier, using the existing local date rule.
@@ -48,6 +56,8 @@ List<TodayItem> todayTodos(List<TodoRecord> records, String dateKey) {
         module: DataCenterModule.todo,
         id: record.id,
         title: record.title,
+        date: record.dueDate,
+        time: record.dueTime,
         reason:
             '待办 · ${record.dueDate == dateKey ? '今天到期' : '已逾期'}'
             ' · ${record.dueDate}${record.dueTime == null ? '' : ' ${record.dueTime}'}',
@@ -79,6 +89,7 @@ List<TodayItem> todayExpiry(
         module: DataCenterModule.expiry,
         id: record.id,
         title: record.name,
+        date: effectiveExpiryDate(record),
         reason:
             '物品 · ${remainingDaysLabel(remainingDaysOf(record, today))}'
             ' · 到期 ${effectiveExpiryDate(record)}'
@@ -109,7 +120,136 @@ List<TodayItem> todayHabits(
           module: DataCenterModule.habits,
           id: habit.id,
           title: habit.name,
+          date: dateKey,
           reason: '习惯 · 今天尚未打卡 · $dateKey',
         ),
   ];
+}
+
+/// Views of the same source records, with explicit calendar-day boundaries.
+enum ScheduleRange {
+  /// Existing today attention rules (including overdue/near-expiry).
+  today('今天'),
+
+  /// Tomorrow through the seventh following calendar day, inclusive.
+  next7Days('未来7天'),
+
+  /// Pending tasks with no deadline; never habits or expiry items.
+  undated('未定日期');
+
+  const ScheduleRange(this.label);
+
+  /// Visible range label.
+  final String label;
+}
+
+/// Pending tasks in a range. Repeating tasks use only existing occurrences.
+List<TodayItem> scheduleTodos(
+  List<TodoRecord> records,
+  String today,
+  ScheduleRange range,
+) {
+  if (range == ScheduleRange.today) return todayTodos(records, today);
+  final lastDay = formatIsoDate(addDays(parseIsoDate(today)!, 7));
+  final items = <TodayItem>[];
+  for (final record in records) {
+    if (record.completedAt != null) continue;
+    final rawDate = record.dueDate;
+    final parsedDate = parseIsoDate(rawDate);
+    final date = parsedDate == null ? null : formatIsoDate(parsedDate);
+    final undated = rawDate == null || rawDate.trim().isEmpty;
+    final included = range == ScheduleRange.undated
+        ? undated
+        : date != null &&
+              date.compareTo(today) > 0 &&
+              date.compareTo(lastDay) <= 0;
+    if (!included) continue;
+    items.add(
+      TodayItem(
+        module: DataCenterModule.todo,
+        id: record.id,
+        title: record.title,
+        date: date,
+        time: record.dueTime,
+        reason: undated
+            ? '待办 · 未定日期'
+            : '待办 · $date${record.dueTime == null ? ' · 当天截止' : ' ${record.dueTime}'}',
+      ),
+    );
+  }
+  return items..sort(_compareScheduleItems);
+}
+
+/// Future expiry uses the actual effective date, independent of the alert threshold.
+List<TodayItem> scheduleExpiry(
+  List<ExpiryRecord> records,
+  String today,
+  int threshold,
+  ScheduleRange range,
+) {
+  if (range == ScheduleRange.today) {
+    return todayExpiry(records, today, threshold);
+  }
+  if (range == ScheduleRange.undated) return const <TodayItem>[];
+  final lastDay = formatIsoDate(addDays(parseIsoDate(today)!, 7));
+  final items = <TodayItem>[];
+  for (final record in records) {
+    if (record.handledAt != null) continue;
+    final rawDate = effectiveExpiryDate(record);
+    final parsedDate = parseIsoDate(rawDate);
+    if (parsedDate == null) continue;
+    final date = formatIsoDate(parsedDate);
+    if (date.compareTo(today) <= 0 || date.compareTo(lastDay) > 0) continue;
+    items.add(
+      TodayItem(
+        module: DataCenterModule.expiry,
+        id: record.id,
+        title: record.name,
+        date: date,
+        reason:
+            '物品 · 到期 $date（${switch (expirySource(record)) {
+              'shelf' => '生产日期推算',
+              'open' => '开封日期推算',
+              _ => '填写的到期日',
+            }}）',
+      ),
+    );
+  }
+  return items..sort(_compareScheduleItems);
+}
+
+/// A date section containing source-linked rows; no second business copy.
+class ScheduleDateGroup {
+  /// Creates a presentation-only group.
+  const ScheduleDateGroup(this.date, this.items);
+
+  /// Actual source day, or null for undated tasks.
+  final String? date;
+
+  /// Ordered rows in this day.
+  final List<TodayItem> items;
+}
+
+/// Group task/expiry projections by actual date; habits stay in today's own section.
+List<ScheduleDateGroup> groupScheduleByDate(Iterable<TodayItem> items) {
+  final ordered =
+      items.where((item) => item.module != DataCenterModule.habits).toList()
+        ..sort(_compareScheduleItems);
+  final groups = <String?, List<TodayItem>>{};
+  for (final item in ordered) {
+    groups.putIfAbsent(item.date, () => <TodayItem>[]).add(item);
+  }
+  return <ScheduleDateGroup>[
+    for (final entry in groups.entries)
+      ScheduleDateGroup(entry.key, List<TodayItem>.unmodifiable(entry.value)),
+  ];
+}
+
+int _compareScheduleItems(TodayItem a, TodayItem b) {
+  final byDate = (a.date ?? '9999-99-99').compareTo(b.date ?? '9999-99-99');
+  if (byDate != 0) return byDate;
+  final byTime = (a.time ?? '24:00').compareTo(b.time ?? '24:00');
+  if (byTime != 0) return byTime;
+  final byModule = a.module.index.compareTo(b.module.index);
+  return byModule != 0 ? byModule : a.id.compareTo(b.id);
 }

@@ -201,7 +201,7 @@ void main() {
 
       // ① 无顶栏：品牌字与数据中心 / 设置 / 「更多」三个入口都不在了。
       expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
-      expect(find.text('CC Helper'), findsNothing, reason: '品牌字随顶栏移除');
+      expect(find.text('CC'), findsNothing, reason: '品牌字随顶栏移除');
       for (final tooltip in <String>['数据中心', '设置', '更多']) {
         expect(find.byTooltip(tooltip), findsNothing);
       }

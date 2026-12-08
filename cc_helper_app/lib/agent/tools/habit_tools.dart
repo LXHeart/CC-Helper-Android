@@ -458,6 +458,7 @@ class HabitUncheckTool extends _HabitTool {
           field('名称', habit.name),
           ...habitStatusFields(habit, checkins, ctx.todayIso()),
         ],
+        recordId: habit.id,
       ),
       data: <String, Object>{
         'module': 'habits',
@@ -596,6 +597,7 @@ class HabitStatsTool extends _HabitTool {
           // 中性披露：不给评价、不用负面词（OV-4 / HABIT-AC-04）。
           const CardDisclosure(text: '连续天数按自然日现算；今天还没打卡不算中断。', tone: 'hint'),
         ],
+        recordId: habit.id,
       ),
       data: <String, Object>{
         'module': 'habits',

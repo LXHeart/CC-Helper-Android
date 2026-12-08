@@ -1,0 +1,384 @@
+{
+  "device": {
+    "capturedAt": "2026-12-08T04:30:06.763973",
+    "platform": "android AQ3A.240812.002",
+    "physicalWidth": 0.0,
+    "physicalHeight": 0.0,
+    "devicePixelRatio": 1.0,
+    "logicalWidth": 0.0,
+    "logicalHeight": 0.0
+  },
+  "summary": [
+    "item2-manage — 设置 → 我的 CC → 模块管理：九行模块默认顺序、全部勾选；断言默认顺序、无隐藏模块、「设置」行 onChanged 为 null（始终保留且勾选）",
+    "item2-manage-hidden — 取消勾选「工具」：断言隐藏集合写入、该行未勾选；随后进 /hub 断言标签栏没有「工具」而其余模块仍在",
+    "item2-manage-drag — 按住「日程」手柄向下拖到「待办」：拖动中截一帧（item2-manage-drag-mid.png），松手后断言顺序变化、日程后移、九个模块不丢不重",
+    "item2-manage-restored — 点「恢复默认顺序并显示全部」：断言顺序回到默认九项、隐藏集合为空、九行全部恢复勾选、没有保存失败提示",
+    "item2-hub-tabs — 回到入口页 /hub：断言标签栏按默认顺序（日程 → 工具）显示，模块全部回来",
+    "item3-setting — 设置 → 显示 →「日常安排分组」行与选择面板：断言面板同时提供「按模块分组」「按日期混排」及各自说明",
+    "item3-schedule-by-date — 面板选「按日期混排」后进日常安排页：断言日程页没有第二个分组控件（无 ScheduleGroupingSetting / 无分组行文案），并出现「今天 · 日期 · N 项」小标题",
+    "item4-schedule-by-module — 按模块分组的日程页：断言保留「到期与逾期待办 / 物品到期 / 今天的习惯」区块，可见文字里没有「项待处理 / 从原记录整理 / 待办包含逾期 / 习惯只看今天」",
+    "item4-schedule-by-date — 按日期混排的日程页：断言出现按日期小标题、不再出现模块区块标题，可见文字里同样没有上述四句",
+    "item5-todo-before — 造 12 条今天到期的待办并滚到「今天」分段中部：断言列表离开顶部、至少三条今天待办可见",
+    "item5-todo-after — 点其中一行勾选：逐帧断言无骨架屏 / 圆形进度 /「正在读取」、列表仍在、滚动位置不变、相邻两行仍在；首帧另存 item5-todo-after-first-frame.png；落定后断言目标行退出「今天」分段、相邻行仍在、不跳回顶部",
+    "item6-card-todo — 走真实输入框发送，脚本化模型回 todo.add：断言结果卡快捷操作初始为「当前：未完成」+「完成」",
+    "item6-card-todo-done — 点「完成」：断言按钮变「撤销完成」、状态文字变「当前：已完成」（并记录耗时，确认仍在 15 秒窗口内）；截图后再点撤销，断言恢复「当前：未完成」+「完成」",
+    "item6-card-habit — 发送 habit.add：断言习惯结果卡快捷操作为「今天未打卡」+「打卡」",
+    "item6-card-habit-done — 点「打卡」：断言按钮变「撤销打卡」、状态变「今天已打卡」；截图后点撤销，断言恢复「今天未打卡」+「打卡」",
+    "item7-habits — 习惯列表：断言「背 20 个单词」今天未打卡、行尾按钮为「打卡」并记下当前连续天数",
+    "item7-habits-done — 点行尾「打卡」：断言按钮变「撤销打卡」、行状态变「今天已打卡」、连续天数 +1",
+    "item7-habits-undone — 再点「撤销打卡」：断言按钮恢复「打卡」、行状态回到「今天未打卡」、连续天数回到打卡前"
+  ],
+  "limitations": [
+    "第 6 条没有真等 15 秒撤销窗口：完成→撤销在一次真实往返内做完，超窗置灰由组件测试覆盖。",
+    "第 5 条的「读取在途」没有被拉长：内存假存储的写入/重读在一帧内完成，逐帧断言的是「不出现骨架屏/进度/正在读取，列表与滚动位置稳定」，不是在读被阻塞时的稳定。",
+    "截图只含 Flutter 图层（根部 RepaintBoundary），不含系统状态栏；真实软键盘只通过 viewInsets 影响版面，键盘本身不入镜。",
+    "全部数据、模型、通知都是内存替身：不验证真实写盘、真实 LLM、真实系统通知。",
+    "主题切换只走应用三档状态机（浅/深），不改系统设置。",
+    "拖动站点只截了拖动中的一帧；松手后的顺序另有浅/深两张。"
+  ],
+  "scope": "六项体验优化（第 2~7 条）真机走查；数据全部来自内存替身",
+  "stations": [
+    {
+      "id": "item2-manage",
+      "state": "设置 → 我的 CC → 模块管理：九行模块默认顺序、全部勾选、右侧拖动手柄",
+      "light": {
+        "file": "item2-manage.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 78600,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "item2-manage-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 79574,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "item2-manage-hidden",
+      "state": "模块管理：取消勾选「工具」之后（该行未勾选，其余模块与顺序不变）",
+      "light": {
+        "file": "item2-manage-hidden.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 78467,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "item2-manage-hidden-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 79406,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "item2-manage-drag",
+      "state": "拖动松手后的新顺序（按住手柄拖动中的一帧见 item2-manage-drag-mid.png）",
+      "light": {
+        "file": "item2-manage-drag.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 78487,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "item2-manage-drag-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 79423,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "item2-manage-restored",
+      "state": "点「恢复默认顺序并显示全部」之后：九行回到默认顺序且全部勾选",
+      "light": {
+        "file": "item2-manage-restored.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 78600,
+        "textLines": 14
+      },
+      "dark": {
+        "file": "item2-manage-restored-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 79574,
+        "textLines": 14
+      },
+      "errors": []
+    },
+    {
+      "id": "item2-hub-tabs",
+      "state": "回到入口页：标签栏按默认顺序显示全部九个模块",
+      "light": {
+        "file": "item2-hub-tabs.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 194465,
+        "textLines": 26
+      },
+      "dark": {
+        "file": "item2-hub-tabs-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 194275,
+        "textLines": 26
+      },
+      "errors": []
+    },
+    {
+      "id": "item3-setting",
+      "state": "设置 → 显示 →「日常安排分组」行 + 选择面板（按模块分组 / 按日期混排）",
+      "light": {
+        "file": "item3-setting.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 143005,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "item3-setting-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 135151,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "item3-schedule-by-date",
+      "state": "选「按日期混排」之后的日常安排页：按日期小标题（今天 · 日期 · N 项）",
+      "light": {
+        "file": "item3-schedule-by-date.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 157370,
+        "textLines": 24
+      },
+      "dark": {
+        "file": "item3-schedule-by-date-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 158562,
+        "textLines": 24
+      },
+      "errors": []
+    },
+    {
+      "id": "item4-schedule-by-module",
+      "state": "按模块分组的日常安排页：到期与逾期待办 / 物品到期 / 今天的习惯",
+      "light": {
+        "file": "item4-schedule-by-module.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 177834,
+        "textLines": 24
+      },
+      "dark": {
+        "file": "item4-schedule-by-module-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 179155,
+        "textLines": 24
+      },
+      "errors": []
+    },
+    {
+      "id": "item4-schedule-by-date",
+      "state": "按日期混排的日常安排页：按日期小标题，不再有模块区块标题",
+      "light": {
+        "file": "item4-schedule-by-date.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 157370,
+        "textLines": 24
+      },
+      "dark": {
+        "file": "item4-schedule-by-date-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 158562,
+        "textLines": 24
+      },
+      "errors": []
+    },
+    {
+      "id": "item5-todo-before",
+      "state": "待办列表「今天」分段滚到中部（12 条今天到期的待办已写入内存会话）",
+      "light": {
+        "file": "item5-todo-before.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 207841,
+        "textLines": 34
+      },
+      "dark": {
+        "file": "item5-todo-before-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 207986,
+        "textLines": 34
+      },
+      "errors": []
+    },
+    {
+      "id": "item5-todo-after",
+      "state": "勾选完成之后：目标行退出「今天」分段，列表仍在原滚动位置，无骨架屏 / 圆形进度 /「正在读取」",
+      "light": {
+        "file": "item5-todo-after.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 207687,
+        "textLines": 34
+      },
+      "dark": {
+        "file": "item5-todo-after-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 207839,
+        "textLines": 34
+      },
+      "errors": []
+    },
+    {
+      "id": "item6-card-todo",
+      "state": "对话里的待办结果卡：快捷操作「当前：未完成」+「完成」",
+      "light": {
+        "file": "item6-card-todo.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 220778,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "item6-card-todo-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 224591,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "item6-card-todo-done",
+      "state": "点卡片「完成」之后：按钮变「撤销完成」、状态文字「当前：已完成」",
+      "light": {
+        "file": "item6-card-todo-done.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 222584,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "item6-card-todo-done-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 226638,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "item6-card-habit",
+      "state": "对话里的习惯结果卡：快捷操作「今天未打卡」+「打卡」",
+      "light": {
+        "file": "item6-card-habit.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 206747,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "item6-card-habit-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 210097,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "item6-card-habit-done",
+      "state": "点习惯卡「打卡」之后：按钮变「撤销打卡」、状态文字「今天已打卡」",
+      "light": {
+        "file": "item6-card-habit-done.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 208649,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "item6-card-habit-done-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 212144,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "item7-habits",
+      "state": "习惯列表：行尾「打卡」按钮（背 20 个单词 · 今天未打卡 · 连续 2 天）",
+      "light": {
+        "file": "item7-habits.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 84721,
+        "textLines": 16
+      },
+      "dark": {
+        "file": "item7-habits-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 85565,
+        "textLines": 16
+      },
+      "errors": []
+    },
+    {
+      "id": "item7-habits-done",
+      "state": "点行尾「打卡」之后：按钮变「撤销打卡」，连续天数变为 3 天",
+      "light": {
+        "file": "item7-habits-done.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 87485,
+        "textLines": 16
+      },
+      "dark": {
+        "file": "item7-habits-done-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 88329,
+        "textLines": 16
+      },
+      "errors": []
+    },
+    {
+      "id": "item7-habits-undone",
+      "state": "再点「撤销打卡」之后：按钮恢复「打卡」，连续天数回到 2 天",
+      "light": {
+        "file": "item7-habits-undone.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 84721,
+        "textLines": 16
+      },
+      "dark": {
+        "file": "item7-habits-undone-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 85565,
+        "textLines": 16
+      },
+      "errors": []
+    }
+  ]
+}

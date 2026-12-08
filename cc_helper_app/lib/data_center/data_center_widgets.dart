@@ -167,6 +167,7 @@ class DataCenterRowTile extends StatelessWidget {
     required this.row,
     this.onTap,
     this.onCheck,
+    this.trailingAction,
   });
 
   /// 行数据。
@@ -177,6 +178,9 @@ class DataCenterRowTile extends StatelessWidget {
 
   /// 行首勾选圈回调（null = 禁用；仅待办行传，见 [DataCenterCheckCircle]）。
   final VoidCallback? onCheck;
+
+  /// Optional direct action, independent from tapping the row's detail link.
+  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +211,8 @@ class DataCenterRowTile extends StatelessWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    if (row.checkDone != null) ...<Widget>[
+                    if (row.checkDone != null &&
+                        trailingAction == null) ...<Widget>[
                       // 行级 key：行内完成测试按行定位勾选圈。
                       KeyedSubtree(
                         key: ValueKey<String>('dc-row-check-${row.id}'),
@@ -258,7 +263,10 @@ class DataCenterRowTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (value != null && !compactTrailing) ...<Widget>[
+                    if (trailingAction != null) ...<Widget>[
+                      const SizedBox(width: AppSpacing.sp2),
+                      trailingAction!,
+                    ] else if (value != null && !compactTrailing) ...<Widget>[
                       const SizedBox(width: AppSpacing.sp3),
                       ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: maxValueWidth),
@@ -712,7 +720,15 @@ class DataCenterFieldTile extends StatelessWidget {
 /// 投影）；标题走全局 `appBarTheme`（h1 18/600 居中）。
 class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 构造顶栏。
-  const DataCenterAppBar({super.key, required this.title, this.actions});
+  const DataCenterAppBar({
+    super.key,
+    required this.title,
+    this.actions,
+    this.embedded = false,
+  });
+
+  /// Embedded hub pages have a compact title and no nested back button.
+  final bool embedded;
 
   /// 标题文本。
   final String title;
@@ -727,20 +743,24 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppBar(
+      primary: !embedded,
+      centerTitle: !embedded,
       actions: actions,
       key: const Key('dc-app-bar'),
       automaticallyImplyLeading: false,
       // 与 SettingsTopBar 同款：Tooltip('Back') 是给 `tester.pageBack()` 的
       // 兼容层（本应用未配 MaterialLocalizations；settings_widgets.dart:1033
       // 同一约定），无视觉、不影响方向 C 的 40px 圆形返回钮。
-      leading: Tooltip(
-        message: 'Back',
-        child: RoundIconButton(
-          icon: 'back',
-          semanticLabel: '返回',
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-      ),
+      leading: embedded
+          ? null
+          : Tooltip(
+              message: 'Back',
+              child: RoundIconButton(
+                icon: 'back',
+                semanticLabel: '返回',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
       title: Text(title, style: theme.appBarTheme.titleTextStyle),
     );
   }

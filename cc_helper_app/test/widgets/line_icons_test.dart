@@ -15,9 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('路径表', () {
-    test('53 个 key，全部非空且可解析成 Path（未知指令会抛）', () {
+    test('55 个 key，全部非空且可解析成 Path（未知指令会抛）', () {
       expect(lineIconPaths, isNotEmpty);
-      expect(lineIconPaths.length, 53, reason: '与原型 ICONS 表同数');
+      expect(lineIconPaths.length, 55, reason: '品牌 gear 与模块排序 reorder 均可解析');
       for (final key in lineIconPaths.keys) {
         final ds = lineIconPaths[key]!;
         expect(ds, isNotEmpty, reason: '$key 至少一笔');

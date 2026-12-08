@@ -199,7 +199,7 @@ void main() {
   );
 
   group('方向 C 浮层（提案 §5.1 第 8 条）', () {
-    testWidgets('整屏遮罩 + 品牌头像 +「CC Helper · 聆听中」状态胶囊', (tester) async {
+    testWidgets('整屏遮罩 + 品牌整卡头像 + 只留「聆听中」的状态胶囊', (tester) async {
       await tester.pumpWidget(
         _app(
           // 整屏浮层需要满幅紧约束（Scaffold body）。
@@ -230,16 +230,21 @@ void main() {
             .ignoring,
         isTrue,
       );
-      // 顶部品牌头像（蓝圆 spark）+ 状态胶囊。
+      // 顶部品牌头像（**品牌整卡图裁成圆形**）+ 状态胶囊。
       expect(find.byKey(const Key('voice-recording-avatar')), findsOneWidget);
       expect(find.byKey(const Key('voice-recording-pill')), findsOneWidget);
-      expect(find.text('CC Helper'), findsOneWidget);
+      // ⚠️ 胶囊里**只留「聆听中」**（用户 2026-12-07 裁决 ③：品牌名一律去掉）。
       expect(find.text('聆听中'), findsOneWidget);
+      expect(
+        find.text('CC'),
+        findsNothing,
+        reason: '语音浮层胶囊不再带品牌名',
+      );
       final lineIcons = tester
           .widgetList<LineIcon>(find.byType(LineIcon))
           .map((icon) => icon.name)
           .toList();
-      expect(lineIcons, containsAll(<String>['spark', 'mic']));
+      expect(lineIcons, contains('mic'), reason: '胶囊里只剩麦克风图标');
       // 发送态提示文案一字不差 + 纯白前景。
       final instruction = tester.widget<Text>(find.text('松手发送，上移取消'));
       expect(instruction.style!.color, AppTokens.light.color('chart-text'));

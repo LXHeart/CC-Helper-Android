@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>决策 1 · 模块排序入口</title>
+  <link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main class="workspace">
+  <header class="page-head">
+    <p class="eyebrow">CC · 六项体验优化 · 2026-12-08</p>
+    <h1>模块排序入口留几处？</h1>
+    <p class="lede">现在入口页和设置里都能排序。选一处保留，或让入口页只负责提示——同一件事只留一个可编辑的地方。</p>
+  </header>
+
+  <section class="panels" aria-label="模块排序入口的三个方案">
+
+    <!-- ① 现状 · 入口页 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip now">现状</span>
+        <h2 class="panel-title">入口页长按排序</h2>
+        <p class="panel-desc">长按标签栏任意标签即可拖动，松手保存新顺序。</p>
+      </div>
+      <div class="phone three" data-phone="d1-a">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="hub-head">
+            <div class="hub-top">
+              <button class="hub-circle"><span class="ic ic-close" style="width:20px;height:20px"></span></button>
+              <span class="avatar-btn"><span class="brand-card"></span><span class="edit-badge"><span class="ic ic-edit" style="width:13px;height:13px"></span></span></span>
+              <button class="hub-sq"><span class="ic ic-share" style="width:20px;height:20px"></span></button>
+            </div>
+            <div class="hub-name">CC</div>
+            <div class="hub-state">在线</div>
+          </div>
+
+          <div class="rail-wrap" style="position:relative;margin:0 16px">
+            <div class="callout" style="top:-24px;left:8px">长按标签栏拖动</div>
+            <div class="tabrail" style="margin:0;outline:1.5px dashed var(--blue);outline-offset:3px">
+              <div class="tab on"><span class="ic ic-cal"></span><span>日程</span></div>
+              <div class="tab"><span class="ic ic-filter"></span><span>工具</span></div>
+              <div class="tab"><span class="ic ic-box"></span><span>物品</span></div>
+              <div class="tab"><span class="ic ic-yen"></span><span>记账</span></div>
+              <div class="tab"><span class="ic ic-todo"></span><span>待办</span></div>
+              <div class="tab"><span class="ic ic-scale"></span><span>体重</span></div>
+            </div>
+          </div>
+
+          <div class="hub-content">
+            <div class="today-body">
+              <div class="today-top">
+                <div class="chips" style="padding:10px 16px 0">
+                  <span class="dc-chip on">今天</span>
+                  <span class="dc-chip">未来7天</span>
+                  <span class="dc-chip">未定日期</span>
+                </div>
+                <div class="range-line" style="padding:8px 0 0">2026-12-08</div>
+              </div>
+              <div class="schedule-list">
+                <div class="sec-title">今天 · 2026-12-08 · 3 项</div>
+                <div class="schedule-card card">
+                  <div class="row">
+                    <span class="unchecked"></span>
+                    <div class="row-main"><div class="row-title">拉伸 10 分钟</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                    <button class="text-btn">完成</button>
+                  </div>
+                  <div class="row">
+                    <span class="unchecked"></span>
+                    <div class="row-main"><div class="row-title">买牛奶</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                    <button class="text-btn">完成</button>
+                  </div>
+                  <div class="row">
+                    <span class="sq-icon"><span class="ic ic-box" style="width:22px;height:22px"></span></span>
+                    <div class="row-main"><div class="row-title">酸奶</div><div class="row-sub">物品 · 还剩 2 天 · 到期 2026-12-10</div></div>
+                    <span class="row-chev"><span class="ic ic-chev" style="width:18px;height:18px"></span></span>
+                  </div>
+                </div>
+                <div class="sec-title">今天的习惯</div>
+                <div class="schedule-card card">
+                  <div class="row">
+                    <span class="sq-icon"><span class="ic ic-flame" style="width:22px;height:22px"></span></span>
+                    <div class="row-main"><div class="row-title">喝够 8 杯水</div><div class="row-sub">习惯 · 今天尚未打卡 · 2026-12-08</div></div>
+                    <span class="row-chev"><span class="ic ic-chev" style="width:18px;height:18px"></span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ② 现状 · 设置里的模块管理 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip now">现状</span>
+        <h2 class="panel-title">设置里的第二处</h2>
+        <p class="panel-desc">我的 CC › 模块管理：勾选显示，右侧手柄拖动排序；与入口页并存。</p>
+      </div>
+      <div class="phone three" data-phone="d1-b">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">模块管理</div>
+          </div>
+          <div class="settings-list">
+            <p class="module-hint">勾选显示，拖动右侧手柄上下排序。隐藏模块会保留数据。</p>
+            <div class="module-card">
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">日常安排</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">本地工具</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">物品</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">记账</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">待办</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox"><span class="ic ic-check" style="opacity:0"></span></span><span class="label" style="color:var(--sub)">体重</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">笔记</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on"><span class="ic ic-check"></span></span><span class="label">习惯</span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+              <div class="module-row"><span class="checkbox on disabled"><span class="ic ic-check" style="color:#8b9099"></span></span><span class="label">设置<small>始终保留</small></span><span class="handle"><span class="ic ic-reorder" style="width:20px;height:20px"></span></span></div>
+            </div>
+            <div class="module-reset">恢复默认顺序并显示全部</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ③ 方案 B · 只留设置 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip alt">方案 B</span>
+        <h2 class="panel-title">只留设置一处</h2>
+        <p class="panel-desc">入口页长按不再拖动，只提示「排序请到设置 · 模块管理」。</p>
+      </div>
+      <div class="phone three" data-phone="d1-c">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="hub-head">
+            <div class="hub-top">
+              <button class="hub-circle"><span class="ic ic-close" style="width:20px;height:20px"></span></button>
+              <span class="avatar-btn"><span class="brand-card"></span><span class="edit-badge"><span class="ic ic-edit" style="width:13px;height:13px"></span></span></span>
+              <button class="hub-sq"><span class="ic ic-share" style="width:20px;height:20px"></span></button>
+            </div>
+            <div class="hub-name">CC</div>
+            <div class="hub-state">在线</div>
+          </div>
+
+          <div class="rail-wrap" style="position:relative;margin:0 16px">
+            <div class="tabrail" style="margin:0">
+              <div class="tab on" style="box-shadow:0 0 0 2px rgba(37,99,235,.28)"><span class="ic ic-cal"></span><span>日程</span></div>
+              <div class="tab"><span class="ic ic-filter"></span><span>工具</span></div>
+              <div class="tab"><span class="ic ic-box"></span><span>物品</span></div>
+              <div class="tab"><span class="ic ic-yen"></span><span>记账</span></div>
+              <div class="tab"><span class="ic ic-todo"></span><span>待办</span></div>
+              <div class="tab"><span class="ic ic-scale"></span><span>体重</span></div>
+            </div>
+          </div>
+
+          <div class="hub-content">
+            <div class="today-body">
+              <div class="today-top">
+                <div class="chips" style="padding:10px 16px 0">
+                  <span class="dc-chip on">今天</span>
+                  <span class="dc-chip">未来7天</span>
+                  <span class="dc-chip">未定日期</span>
+                </div>
+                <div class="range-line" style="padding:8px 0 0">2026-12-08</div>
+              </div>
+              <div class="schedule-list">
+                <div class="sec-title">今天 · 2026-12-08 · 3 项</div>
+                <div class="schedule-card card">
+                  <div class="row">
+                    <span class="unchecked"></span>
+                    <div class="row-main"><div class="row-title">拉伸 10 分钟</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                    <button class="text-btn">完成</button>
+                  </div>
+                  <div class="row">
+                    <span class="unchecked"></span>
+                    <div class="row-main"><div class="row-title">买牛奶</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                    <button class="text-btn">完成</button>
+                  </div>
+                  <div class="row">
+                    <span class="sq-icon"><span class="ic ic-box" style="width:22px;height:22px"></span></span>
+                    <div class="row-main"><div class="row-title">酸奶</div><div class="row-sub">物品 · 还剩 2 天 · 到期 2026-12-10</div></div>
+                    <span class="row-chev"><span class="ic ic-chev" style="width:18px;height:18px"></span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="toast">排序请到设置 · 模块管理</div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+  </section>
+
+  <p class="sheet-foot">原型示意图 · 示例数据 · 真机截图与逐项结论见决策清单</p>
+</main>
+<script>
+(function(){
+  function measure(){
+    var d=document.documentElement,b=document.body;
+    var phones=[].map.call(document.querySelectorAll('.phone'),function(p){
+      var r=p.getBoundingClientRect();
+      return {id:p.getAttribute('data-phone')||'',top:Math.round(r.top*100)/100,left:Math.round(r.left*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100};
+    });
+    var bodyH=Math.ceil(b.getBoundingClientRect().height);
+    var outside=phones.filter(function(r){return r.top<-0.5||r.left<-0.5||r.right>window.innerWidth+0.5||r.bottom>bodyH+0.5}).map(function(r){return r.id});
+    var titles=[].map.call(document.querySelectorAll('.panel-title'),function(t){return t.textContent.trim()});
+    var audit={
+      vw:window.innerWidth,vh:window.innerHeight,
+      docScrollW:d.scrollWidth,docScrollH:d.scrollHeight,
+      bodyW:Math.ceil(b.getBoundingClientRect().width),bodyH:bodyH,
+      overflowX:d.scrollWidth>window.innerWidth+0.5,
+      overflowY:d.scrollHeight>window.innerHeight+0.5,
+      phones:phones,outside:outside,
+      titles:titles,emptyTitles:titles.filter(function(t){return !t}).length,
+      chips:[].map.call(document.querySelectorAll('.chip'),function(c){return c.textContent.trim()})
+    };
+    d.setAttribute('data-audit',JSON.stringify(audit));
+  }
+  measure();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){requestAnimationFrame(measure)})}
+})();
+</script>
+</body>
+</html>

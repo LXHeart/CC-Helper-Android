@@ -62,6 +62,20 @@ enum AppThemeMode {
   }
 }
 
+/// 三档主题模式的用户可见文案（**单一实现**）。
+///
+/// ⚠️ 设置页与入口页都要显示主题档位 → 文案只此一处，避免两页各写一份
+///   以后漂移（设置页原来的私有 `_themeLabel` 已改为调用本函数）。
+String appThemeModeLabel(AppThemeMode mode) {
+  switch (mode) {
+    case AppThemeMode.system:
+      return '跟随系统';
+    case AppThemeMode.light:
+      return '浅色';
+    case AppThemeMode.dark:
+      return '深色';
+  }
+}
 /// 按亮度解析 effective 主题（跟随档实时取 platformBrightness）。
 AppThemeMode effectiveThemeMode(
   AppThemeMode mode,

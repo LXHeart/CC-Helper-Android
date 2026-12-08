@@ -3,8 +3,12 @@
      行式列表 + 细分隔线；行内「打卡/已打卡/撤销」可操作（原 AD-021「文字状态
      非打卡按钮」口径随用户 2026-12-06 采纳修订，见 CcWidgetProviders 头注）。
      色值由 provider 按投影 theme 动态设置（应用令牌真源随投影下发）。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+ <ImageView android:id="@+id/widget_background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:src="@drawable/widget_card_background" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout
+
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -76,3 +80,5 @@
         android:textSize="12sp"
         android:layout_marginTop="4dp" />
 </LinearLayout>
+
+</FrameLayout>

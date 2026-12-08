@@ -890,6 +890,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       }
       return;
     }
+    // A widget deep link may push another page while persistence is pending.
+    // Keep the identity of this form so completion cannot pop that newer page.
+    final navigator = Navigator.of(context);
+    final formRoute = ModalRoute.of(context);
     setState(() {
       _busy = true;
     });
@@ -942,7 +946,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       if (fieldKey != null) _focusNode(fieldKey).requestFocus();
       return;
     }
-    Navigator.of(context).pop(true);
+    if (formRoute == null || !formRoute.isActive) return;
+    if (formRoute.isCurrent) {
+      navigator.pop(true);
+    } else {
+      navigator.removeRoute(formRoute, true);
+    }
   }
 
   Future<String?> _saveExpiry() async {

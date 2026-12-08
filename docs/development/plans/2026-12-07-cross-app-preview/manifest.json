@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-07",
+  "kind": "STATIC_DESIGN_PROTOTYPES",
+  "productionCodeChanged": false,
+  "theme": "Current CC AppTokens.light + buildTheme + LineIcon; local CJK font and MaterialIcons loaded for widget-test rasterization",
+  "logicalSize": [
+    390,
+    844
+  ],
+  "pixelSize": [
+    780,
+    1688
+  ],
+  "deviceScreenshots": false,
+  "businessActionsImplemented": false,
+  "captureCases": 5,
+  "captureExitCode": 0,
+  "knownLimits": [
+    "No business interaction, navigation, persistence or phone acceptance",
+    "Light theme and default text scale only",
+    "Habit cumulative 18 days is fixed illustrative text; current-month five checkins rendered by existing calendar",
+    "Habit today-undo action is below initial viewport",
+    "Tool search/forms and schedule grouping are proposed, not implemented"
+  ],
+  "files": {
+    "capture.log": "a2548d4f51f18307afb3785237ba1966251b8a5dc3d07b825df6f490b3ba8818",
+    "conversion.png": "20c6e47c3c4336b493e68d8bdb94abfab13cd6fa32f6762821a749dc00e7bf82",
+    "tools.png": "f2723ae6d919cdab4113f5dd7d38a1d99eb046a96804952c98a1ef175bce022e",
+    "README.md": "e35909824e8d091ccd1235b34ee30a086374b231f32cc54450161022dbbbb96e",
+    "schedule-date.png": "d3366a6db444e5e9f1d7f677f5146aba4d29faa50e82557d3992b19187040c5b",
+    "unified-feature-preview.png": "c056851643d893d4a12071955411889a06148dd29c8930d5174a8e9489ec1386",
+    "make_boards.py": "b6204c3d392754f250b76b7d36d0066ccaaec03edb756f2ea034a82ac59de070",
+    "habits.png": "2a7dec3732d7320290e2d9731c882df46a4c638b54d26adac9459b5075b121f9",
+    "schedule-module.png": "4b7ef465e6e4714e4e6a6058b66f916a13b3fdcc69d1245f4ab8376451961f87",
+    "schedule-comparison.png": "cb0969f946965251da7d5eac9a2526a3016ec6eeea7a20c640ca88408fd87965",
+    "capture-source.dart": "af00b6d130c6f13a4ed9b5719642be94bcc15345be1a582be77812c7120c574a"
+  }
+}

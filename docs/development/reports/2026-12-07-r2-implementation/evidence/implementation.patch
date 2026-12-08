@@ -1,0 +1,1403 @@
+--- a/cc_helper_app/lib/agent/tools/ledger_tools.dart
++++ b/cc_helper_app/lib/agent/tools/ledger_tools.dart
+@@ -22,6 +22,7 @@
+ import '../date_utils.dart';
+ import '../domain_models.dart';
+ import '../json_utils.dart';
++import '../ledger_summary.dart';
+ import '../tool_registry.dart';
+ import 'date_arg.dart';
+ 
+@@ -664,15 +665,9 @@
+         },
+       );
+     }
+-    var outTotal = 0;
+-    var incomeTotal = 0;
+-    for (final record in records) {
+-      if (record.direction == LedgerDirection.out) {
+-        outTotal += record.amountCents;
+-      } else {
+-        incomeTotal += record.amountCents;
+-      }
+-    }
++    final summary = summarizeLedger(records);
++    final outTotal = summary.outCents;
++    final incomeTotal = summary.incomeCents;
+     final scope = date ?? month ?? '全部';
+     return ToolResult(
+       status: ToolStatus.ok,
+--- a/cc_helper_app/lib/data_center/module_list_page.dart
++++ b/cc_helper_app/lib/data_center/module_list_page.dart
+@@ -22,6 +22,7 @@
+ import '../agent/data_repositories.dart';
+ import '../agent/commands/expiry_commands.dart';
+ import '../agent/domain_models.dart';
++import '../agent/ledger_summary.dart';
+ import '../agent/expiry_rules.dart';
+ import '../core_logic/core/core.dart';
+ import '../core_logic/expiry/expiry_guard.dart' show expiryDateYearOutOfRange;
+@@ -34,6 +35,7 @@
+ import 'dc_writes.dart' show TodoDcWrites, todoReasonText;
+ import 'module_detail_page.dart';
+ import 'module_form_page.dart';
++import 'ledger_summary_header.dart';
+ import '../settings/settings_widgets.dart'
+     show showSettingsChoice, showStrongConfirm;
+ 
+@@ -456,10 +458,7 @@
+     final data = ref.watch(ledgerListProvider).value?.value;
+     final months = data?.months ?? const <String>[];
+     final current = _ledgerFilter.monthKey;
+-    final title = current.isEmpty
+-        ? (months.isEmpty ? '全部月份' : _ledgerMonthLabel(months.first))
+-        : _ledgerMonthLabel(current);
+-    final valueLabel = current.isEmpty ? '全部月份' : _ledgerMonthLabel(current);
++    final title = current.isEmpty ? '全部月份' : _ledgerMonthLabel(current);
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.start,
+       children: <Widget>[
+@@ -501,7 +500,7 @@
+                       ),
+                     ),
+                     Text(
+-                      valueLabel,
++                      '切换',
+                       style: TextStyle(
+                         fontSize: 15,
+                         color: tokens.color('sub'),
+@@ -521,40 +520,40 @@
+             DataCenterChip(
+               label: '全部',
+               selected: _ledgerFilter.direction == null,
+-              onTap: () => setState(() {
+-                _ledgerFilter = LedgerFilter(
++              onTap: () => _updateLedgerFilter(
++                LedgerFilter(
+                   monthKey: _ledgerFilter.monthKey,
+                   categoryId: _ledgerFilter.categoryId,
+-                );
+-                _visibleCount = kDataCenterPageSize;
+-              }),
++                ),
++              ),
+             ),
+             DataCenterChip(
+               label: '支出',
+               selected: _ledgerFilter.direction == LedgerDirection.out,
+-              onTap: () => setState(() {
+-                _ledgerFilter = LedgerFilter(
++              onTap: () => _updateLedgerFilter(
++                LedgerFilter(
+                   monthKey: _ledgerFilter.monthKey,
+                   direction: LedgerDirection.out,
+                   categoryId: _ledgerFilter.categoryId,
+-                );
+-                _visibleCount = kDataCenterPageSize;
+-              }),
++                ),
++              ),
+             ),
+             DataCenterChip(
+               label: '收入',
+               selected: _ledgerFilter.direction == LedgerDirection.income,
+-              onTap: () => setState(() {
+-                _ledgerFilter = LedgerFilter(
++              onTap: () => _updateLedgerFilter(
++                LedgerFilter(
+                   monthKey: _ledgerFilter.monthKey,
+                   direction: LedgerDirection.income,
+                   categoryId: _ledgerFilter.categoryId,
+-                );
+-                _visibleCount = kDataCenterPageSize;
+-              }),
++                ),
++              ),
+             ),
+             DataCenterChip(
+-              label: '全部分类',
++              label: _ledgerFilter.categoryId.isEmpty
++                  ? '全部分类'
++                  : (ledgerCategoryName(_ledgerFilter.categoryId) ??
++                        _ledgerFilter.categoryId),
+               selected: _ledgerFilter.categoryId.isEmpty,
+               onTap: () => _pickLedgerCategory(context),
+             ),
+@@ -562,6 +561,14 @@
+         ),
+       ],
+     );
++  }
++
++  void _updateLedgerFilter(LedgerFilter filter) {
++    setState(() {
++      _ledgerFilter = filter;
++      _visibleCount = kDataCenterPageSize;
++    });
++    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+   }
+ 
+   /// 月份选择器（既有居中选择器；空值 = 全部月份）。
+@@ -578,14 +585,13 @@
+           value.isEmpty ? '全部月份' : _ledgerMonthLabel(value),
+     );
+     if (selected == null || !mounted) return;
+-    setState(() {
+-      _ledgerFilter = LedgerFilter(
++    _updateLedgerFilter(
++      LedgerFilter(
+         monthKey: selected,
+         direction: _ledgerFilter.direction,
+         categoryId: _ledgerFilter.categoryId,
+-      );
+-      _visibleCount = kDataCenterPageSize;
+-    });
++      ),
++    );
+   }
+ 
+   /// 分类选择器（**取列表里出现过的分类**；空值 = 全部分类）。
+@@ -606,14 +612,13 @@
+           value.isEmpty ? '全部分类' : (ledgerCategoryName(value) ?? value),
+     );
+     if (selected == null || !mounted) return;
+-    setState(() {
+-      _ledgerFilter = LedgerFilter(
++    _updateLedgerFilter(
++      LedgerFilter(
+         monthKey: _ledgerFilter.monthKey,
+         direction: _ledgerFilter.direction,
+         categoryId: selected,
+-      );
+-      _visibleCount = kDataCenterPageSize;
+-    });
++      ),
++    );
+   }
+ 
+   /// 待办分段（今天 / 以后 / 已完成）。
+@@ -715,6 +720,8 @@
+       case DataCenterModule.ledger:
+         final async = ref.watch(ledgerListProvider);
+         return async.when(
++          skipLoadingOnRefresh: false,
++          skipLoadingOnReload: false,
+           data: (DataCenterRead<LedgerListData> read) {
+             if (read.failed) {
+               return DataCenterErrorState(
+@@ -727,7 +734,30 @@
+             final records = filterLedger(read.value!.records, _ledgerFilter);
+             final rows = records.map(ledgerRow).toList();
+             // 空态标题统一「还没有××」（§4.2 / 原型空态措辞；批 9 S8a 收敛）。
+-            return _buildRows(context, tokens, rows, '还没有记账');
++            return _buildRows(
++              context,
++              tokens,
++              rows,
++              '还没有记账',
++              header: LedgerSummaryHeader(
++                key: const Key('ledger-summary'),
++                summary: summarizeLedger(records),
++                scope: [
++                  _ledgerFilter.monthKey.isEmpty
++                      ? '全部月份'
++                      : _ledgerMonthLabel(_ledgerFilter.monthKey),
++                  switch (_ledgerFilter.direction) {
++                    LedgerDirection.out => '支出',
++                    LedgerDirection.income => '收入',
++                    null => '全部收支',
++                  },
++                  _ledgerFilter.categoryId.isEmpty
++                      ? '全部分类'
++                      : (ledgerCategoryName(_ledgerFilter.categoryId) ??
++                            _ledgerFilter.categoryId),
++                ].join(' · '),
++              ),
++            );
+           },
+           loading: () => const DataCenterSkeleton(),
+           error: (Object error, StackTrace stack) => DataCenterErrorState(
+@@ -902,12 +932,14 @@
+     List<DataCenterRow> rows,
+     String emptyText, {
+     VoidCallback? Function(DataCenterRow row)? onRowCheck,
++    Widget? header,
+   }) {
+     if (rows.isEmpty) {
+       final filtered = _hasFilter();
+       return ListView(
+         key: const Key('dc-empty'),
+         children: <Widget>[
++          ?header,
+           DataCenterEmptyState(
+             title: filtered ? '这个条件下没有记录' : emptyText,
+             subtitle: filtered
+@@ -946,9 +978,17 @@
+               controller: _scrollController,
+               // 底部留出 FAB 不遮内容的余量（原型列表尾部 90px 空档）。
+               padding: const EdgeInsets.only(bottom: 96),
+-              itemCount: visible.length,
+-              itemBuilder: (BuildContext context, int index) =>
+-                  _listItem(context, tokens, visible, index, onRowCheck),
++              itemCount: visible.length + (header == null ? 0 : 1),
++              itemBuilder: (BuildContext context, int index) {
++                if (header != null && index == 0) return header;
++                return _listItem(
++                  context,
++                  tokens,
++                  visible,
++                  index - (header == null ? 0 : 1),
++                  onRowCheck,
++                );
++              },
+             ),
+           ),
+         ),
+@@ -1062,6 +1102,10 @@
+ 
+   /// 清除筛选。
+   void _clearFilter() {
++    if (widget.module == DataCenterModule.ledger) {
++      _updateLedgerFilter(const LedgerFilter());
++      return;
++    }
+     setState(() {
+       switch (widget.module) {
+         case DataCenterModule.expiry:
+--- a/docs/android/WORKING-CONTEXT.md
++++ b/docs/android/WORKING-CONTEXT.md
+@@ -1,6 +1,13 @@
+ # Android 改造工作共识（唯一恢复入口）
+ 
+ > **工程边界更新（2026-11-30）**：本仓清理了小程序页面、微信 IDE 工程配置（本机忽略文件除外）、旧 Node 页面回归套件和专属工具链。Android L1 金样本所需的纯逻辑 JS 与词表已归档至 `cc_helper_app/tool/l1_golden/source/`，Node 生成器和 fixtures 均位于 `cc_helper_app/tool/l1_golden/`。这份快照只服务兼容性对照；历史小程序规则继续由 `docs/requirements/` 中的 PRD/F-AC 提供，不代表小程序工程仍在本仓运行。
++
++## 竞品 R2 改造第一批（2026-12-07，AD-050）
++
++- 用户授权依据现有项目开始改造，本次总并发2；UI对比后选A：记账列表紧凑汇总（范围/笔数/支出/收入/结余），随明细滚动。R2-02/52/61已实现：全量精确筛选共用整数分求和、六类小组件用途说明、数据导出能力文案对齐。默认全部月份如实显示，读失败不伪装零。
++- 门禁：analyze无问题、全量2221测试通过、51×2令牌/对比度/裸色扫描/设计守卫通过。记账源码、测试证据和3张组件图独立复核通过。
++- arm64 release `0.2.0+14`保数据覆盖安装，SHA-256 `672c83775a61db99b8051f28f65a4a983de2948cd1955e36cae8be2df7ed2c87`；与设备拉回APK一致，firstInstallTime保留。真机核对月份/方向/分类/清筛选、六类画廊说明及导出入口/渠道页，未写删真实业务记录、未执行导出/桌面添加；返回桌面。深色/大字为组件证据，系统选择器description实际渲染未验。
++- 范围、各层证据和后续包见 [第一批报告](../development/reports/2026-12-07-r2-implementation/REPORT.md)。产品/设计原有未提交改动保留，本轮未提交/推送；后续批次未自动实施。
+ 
+ ## CC 品牌改版落地（2026-12-07，AD-049）
+ 
+--- a/docs/android/history/decisions.md
++++ b/docs/android/history/decisions.md
+@@ -53,3 +53,5 @@
+ | AD-047 | 2026-12-06 | **方向 C 检查续跑与每组时间戳**。用户本轮要求继续交接文档剩余工作，明确总并发 **3（含主理人）**；对“是否按原型改为每组消息上方显示居中时间，昨天显示昨天 HH:mm”答复 **“按原型改为每组显示”**。时间戳仅改呈现分组，不改变消息标识、确认ID和业务数据。工程修复包含：线性图标解析、场景卡 `r-scenario` 18（真源 c-2，51项）、旧令牌调用收口、确认卡危险按钮恢复、附件披露换行、画廊状态与布局、日历状态及原生小组件可靠性；不新增权限、依赖、网络请求或业务数据格式。AD-046 §四④与本条覆盖 design-spec §2.2 历史表，其余交互继续遵守现行规格。结果卡灰块合并、简报简化、开关关闭态恒白仍待用户决定；系统圆角/启动模板边界不扩大。本地提交，不推送；验证状态见本轮报告。 | 本轮用户指示及时间戳答复；[检查收口报告](../../development/reports/2026-12-06-direction-c-check.md) |
+ | AD-049 | 2026-12-07 | **CC 品牌改版落地（图标 / 更名 / 入口页）**。用户六轮裁决：①浮层图标固定挂顶部正中、**不避让遮挡**（压首条消息）；②图标用**整卡圆角方**；③图标**下面的文字全部去掉**；④点图标**以图标为原点**展开入口页（共享元素 Hero）；⑤入口页**不要「对话」「更多」两格**，只放设置与数据中心；⑥排法选 **A**（两格 tab 切换）。实施：桌面 label / `MaterialApp.title` / 6 个小组件 label / 空态 hero / 系统提示词自称 / 备份标题 / 设置路径文案等 **25 处定点更名**为「CC」（**包名 `com.cchelper.app` 不动**，改包名等于换新应用、数据迁移不过去）；桌面图标 5 档 mipmap 全换整卡圆角方，启动页品牌标改 bitmap layer-list；新增 `lib/brand/brand_card.dart`（品牌图唯一入口）、`lib/chat/widgets/brand_mascot_overlay.dart`（84px 无文字浮层）、`lib/hub/hub_page.dart`（入口页，行值**一律绑真实 provider**、读不出来不显示值，不抄原型假值）；语音浮层头像换品牌整卡（圆形裁剪）、胶囊只留「聆听中」；`gear` 图标补进 `line_icons.dart`（53 → 54）。**本轮实测后新增一处裁决**：降级横幅在场时浮层下移 72px 让位（否则横幅盖住图标并吃掉点击，图标成死控件）；正常态仍固定正中压消息。 | 用户 2026-12-07 六轮裁决与选型（排法 A）；提案 `docs/design/brand-2026-12-07/proposal.md`（含全部裁决记录与落地结果）；真源 `docs/android/design/android-design-tokens.md` §9.3 / §11（2026-12-07-c-3）；门禁 analyze 0 + 全量 **2212** 测试 + 令牌 51×2 + 对比度 + 裸色 0 + 设计规范守卫；真机（小米 Mi 10 Ultra / Android 15）已验浮层、入口页两格 tab 与真实计数、桌面图标与名称「CC」；**空态 hero / 深色 / 语音浮层未验** |
+ | AD-048 | 2026-12-07 | **「回到最新」浮钮形态=单个浮动圆钮，废止整行净空带**。用户原话：「你再仔细看一下最下面的这个下拉箭头，只有一个下拉箭头，而不是像现在这样下拉箭头哪一行全是白的，把字全遮住了」。实施解释（非用户逐字）：浮钮只保留一个圆钮（视觉 40 / 热区 ≥44，`blue` 实底 + `chart-text` 纯白下箭头 + `sh2` 投影，复用既有令牌），水平居中直接浮在消息内容上、位于输入区上方，热区下沿距消息流底 20dp；不占位、不铺整行底色，钮两侧行内消息照常可见可点；消息流铺到输入区上沿，浮钮显隐不再改变消息流视口高度。本条覆盖 AD-028 落地形态中的“消息流与输入区之间独立净空带”和 2026-12-07-c-4 的“只显示箭头、不绘制圆底”；AD-028“不压卡头右缘状态胶囊”的意图改由水平居中的小圆钮承接（不触及卡片右缘的胶囊位；紧随标题排布的胶囊在特定滚动位置仍可能被圆钮短暂压住，属浮动形态的已知取舍，真机已见圆钮压住卡片内部小块）。出现时机、未读角标及其两主题配色不变，未新增令牌、权限或依赖 | 用户 2026-12-07 带参考图反馈（参考图为另一应用对话页：浅色圆钮浮在气泡上，钮两侧气泡底色连续，没有整行白带）；上轮 c-4 把浮钮放进消息流与输入区之间的全宽白色停靠带并去掉圆底，被用户指出“那一行全是白的，把字全遮住了” |
++
++| AD-050 | 2026-12-07 | 竞品 R2 改造从第一批 R2-02/52/61 开始；记账列表汇总采用用户选定 A：紧凑支出/收入/结余＋真实范围与笔数，随明细滚动，窄屏/大字按内容换列且金额完整；全量筛选后统计，分页只影响渲染，失败不冒充零。六类小组件用途说明、数据导出能力文案对齐实际功能。 | 用户授权结合现有项目开始改造，本次总并发 2；看过现状/A/B 对比后选择 A。对比图与实施证据见 [R2 第一批报告](../../development/reports/2026-12-07-r2-implementation/REPORT.md)。其他推荐包仍按路线图依赖及必要的用户裁决分批推进；未授权直接推翻现行产品决定。 |
+--- a/docs/design/design-spec.md
++++ b/docs/design/design-spec.md
+@@ -102,7 +102,7 @@
+ - **入口**：对话页顶部正中的品牌浮层图标（空态时为 hero 位置的品牌整卡）→ 共享元素（Hero）展开为入口页顶部大头像，视觉上即「以图标为原点」展开。
+ - **形态**：顶栏 X 关闭 / 中间大头像带铅笔角标（**非交互装饰**）/ 右上分享钮（share_plus，失败静默、不假报成功）；身份区名字「CC」＋**真实可用性状态**（正常→在线；未配置密钥 / 离线 / 服务降级→如实说明本地规则模式，不写死「在线」）。
+ - **图标栏只有两格**：设置 / 数据中心（用户 2026-12-07 裁决：不设「对话」「更多」两格），点谁切换谁的内容（排法 A）。
+-- **内容**：设置侧＝主题与外观 / 通知 / AI 服务＋个人记忆 / 桌面小组件 / 备份与导出 / 清空全部数据；数据中心侧＝六模块清单。**所有行值绑真实 provider，读不出来不显示值**（不抄原型假值）。
++- **内容**：设置侧＝主题与外观 / 通知 / AI 服务＋个人记忆 / 桌面小组件 / 数据导出 / 清空全部数据；数据中心侧＝六模块清单。**所有行值绑真实 provider，读不出来不显示值**（不抄原型假值）。
+ - 旧路由 `/settings`、`/data-center` 保留；入口页是**入口清单**，不复刻两页全文。
+ 
+ ### 2.2 消息气泡
+@@ -219,7 +219,7 @@
+ | 保质期 | 临期阈值3/7/15/30，默认7，原有范围不变 |
+ | 显示 | 主题“浅色 / 深色 / 跟随系统”，默认跟随系统；选中即生效并关闭，无额外确认，不丢导航/滚动/草稿；三档重启保持（§7.3） |
+ | 语言 | 界面语言；对话跟随界面语言，会话语言指令不持久 |
+-| 数据 | App备份含六类业务数据与既有偏好、不含key/对话历史；新增笔记/习惯读取失败则整体导出失败，不以空数组冒充。导出复制/系统分享/保存按实际能力诚实反馈。模块操作沿既有四行：清空账目 / 清除已完成待办 / 清空物品 / 清空体重记录，再加清空笔记 / 清空习惯（含全部打卡，专业候选AUX-AC-21）；不把“清除已完成”改为全部待办或新增归档。清空全部含六类、key、临时态与附件缓存，**保留用户偏好**（AD-014），强确认逐项列范围，并写明对话历史不随清空全部清除、需单独点“清空对话历史”。另有“清空对话历史”行（**AD-044，2026-12-04用户确认的决定**；对话页无顶栏后由溢出菜单迁来，旧AUX-AC-14“设置页不出现/不重复放置该入口”的反向断言随之废止）：与模块清空同构、文案可区分，独立强确认写明清对话消息与附件缓存、六类业务数据与密钥不动，未发送文字草稿保留，缓存清理成功时移除待发送附件，缓存清理失败单独反馈；取消保留 |
++| 数据 | 数据导出为 JSON，含六类业务数据、个人记忆与既有偏好、不含key/对话历史；入口/渠道说明明确当前不支持应用内恢复；新增笔记/习惯读取失败则整体导出失败，不以空数组冒充。导出复制/系统分享/保存按实际能力诚实反馈。模块操作沿既有四行：清空账目 / 清除已完成待办 / 清空物品 / 清空体重记录，再加清空笔记 / 清空习惯（含全部打卡，专业候选AUX-AC-21）；不把“清除已完成”改为全部待办或新增归档。清空全部含六类、key、临时态与附件缓存，**保留用户偏好**（AD-014），强确认逐项列范围，并写明对话历史不随清空全部清除、需单独点“清空对话历史”。另有“清空对话历史”行（**AD-044，2026-12-04用户确认的决定**；对话页无顶栏后由溢出菜单迁来，旧AUX-AC-14“设置页不出现/不重复放置该入口”的反向断言随之废止）：与模块清空同构、文案可区分，独立强确认写明清对话消息与附件缓存、六类业务数据与密钥不动，未发送文字草稿保留，缓存清理成功时移除待发送附件，缓存清理失败单独反馈；取消保留 |
+ | 隐私与关于 | 用户输入与相关上下文向配置模型出网、云端语音需联网且识别文本先交配置模型整理再直发（语音整理同样出网，复用同一服务商）、带附件的消息其附件内容同样发给配置模型（AD-044：拍照/图片/PDF各页以图片数据形式、文本与docx以正文形式随请求出网，设备直连、不经自有服务器；**实现现状：应用内“对话出网口径”行已明示当次照片、PDF页面图和文档正文随问题发送；设备呈现与真实出网链路另行验证**）、本机无自有云同步；增加已存笔记默认本地/明确请求才按命中出网/首次说明，目标服务商或自定义端点可辨认，提供重置笔记出网说明记录候选入口。提醒锁屏与widget桌面内容可见，受系统设置影响，不谎称永不离开设备；App备份与既有系统备份另行说明 |
+ 
+ ### AI 服务独立详情（2026-12-05 用户选择）
+@@ -248,6 +248,8 @@
+ 
+ - 顶栏单返回＋模块名＋“新增”文字/加号按钮（≥44dp且有名称），长列表也可发现；有数据行min-height56，名称15、次信息13、日期/数值tabular，长名自然换行且状态不被挤走。行点详情，不把行内状态操作嵌为同一点击目标。
+ - 筛选沿原域：物品三态＋分类及已处理入口；账目月份、收支/分类；待办今天/以后/已完成及原分组/清除已完成；体重按日期倒序。笔记单一列表按更新时间倒序【候选】，习惯无新增频率/归档筛选。chip视觉35、触达44、选中有形状/字重而不只颜色。
++- **记账筛选汇总（AD-050）**：范围＋笔数＋支出/收入/结余采用紧凑 A，沿现有主题的页面背景（浅色为浅灰），无独立大数字卡；金额通常三列，按可用宽度和实际文字宽度改为两列/一列，不缩字或省略金额。与明细同一滚动区域。范围默认全部月份，月份/方向/精确分类变化时回顶并重算；统计对象是完整筛选集合而非当前页。读取成功的空结果显示零及既有空态；读取中/失败不生成汇总。对话关键词筛选和本地分类id各自保留，仅共享整数分求和。
++
+ - 到底加载更多沿各域原规则（如物品20条分片），读更多失败保留已读内容＋重试，不清空列表。返回恢复月份、筛选、分页与位置。
+ - **全库空**：“还没有××，可以先记一条”＋“新增××”；**筛选空**保留条件＋清除筛选，新增仍可达；**加载**骨架/文字；**读取失败**“××读取失败”＋重试，不显示为空、不允许基于未知库覆盖写入。不能用“新增”绕过读失败造成损坏数据丢失。
+ 
+--- a/cc_helper_app/test/data_center/data_center_test.dart
++++ b/cc_helper_app/test/data_center/data_center_test.dart
+@@ -239,7 +239,7 @@
+       final listFinder = find.byKey(const Key('data-center-list'));
+       for (var page = 0; page < 110; page++) {
+         final list = tester.widget<ListView>(listFinder);
+-        if (list.childrenDelegate.estimatedChildCount == 2001) break;
++        if (find.text('已经到底').evaluate().isNotEmpty) break;
+         list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+         await tester.pump();
+       }
+@@ -248,7 +248,7 @@
+             .widget<ListView>(listFinder)
+             .childrenDelegate
+             .estimatedChildCount,
+-        2001,
++        2002, // 2001 笔记录 + 一项汇总；分页完成仍以实际尾部为准。
+       );
+       expect(find.text('已经到底'), findsOneWidget);
+       final controller = tester.widget<ListView>(listFinder).controller!;
+--- a/cc_helper_app/test/data_center/dc_restyle_test.dart
++++ b/cc_helper_app/test/data_center/dc_restyle_test.dart
+@@ -333,11 +333,12 @@
+       );
+       await _settle(tester);
+ 
+-      // 默认全部月份：卡标题 = 最新数据月、值 = 「全部月份」；chips 一排。
++      // 默认全部月份：标题必须与实际范围一致，不能暗示只统计最新月。
+       expect(find.text('全部月份'), findsOneWidget);
+-      expect(find.text('2026年12月'), findsOneWidget, reason: '卡标题取最新数据月');
+-      expect(find.text('支出'), findsOneWidget);
+-      expect(find.text('收入'), findsOneWidget);
++      expect(find.text('2026年12月'), findsNothing);
++      expect(find.text('切换'), findsOneWidget);
++      expect(find.text('支出'), findsNWidgets(2)); // 方向筛选 + 汇总标签。
++      expect(find.text('收入'), findsNWidgets(2));
+       expect(find.text('全部分类'), findsOneWidget);
+       // 带符号金额 + 已修改胶囊（dc-list-ledger 行形态）。
+       expect(find.text('-28.00'), findsOneWidget);
+--- a/cc_helper_app/android/app/src/main/res/xml/widget_habits.xml
++++ b/cc_helper_app/android/app/src/main/res/xml/widget_habits.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- 习惯小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
++<!-- 习惯小组件（固定摘要；支持今日打卡和当天撤销，无配置活动）。
+      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -10,5 +10,6 @@
+     android:updatePeriodMillis="1800000"
+     android:initialLayout="@layout/widget_habits"
+     android:previewLayout="@layout/widget_habits"
++    android:description="@string/widget_description_habits"
+     android:resizeMode="horizontal|vertical"
+     android:widgetCategory="home_screen" />
+--- a/cc_helper_app/android/app/src/main/res/xml/widget_items.xml
++++ b/cc_helper_app/android/app/src/main/res/xml/widget_items.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- 物品小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
++<!-- 物品小组件（只读固定摘要，可点按打开查看；无配置活动）。
+      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -10,5 +10,6 @@
+     android:updatePeriodMillis="1800000"
+     android:initialLayout="@layout/widget_items"
+     android:previewLayout="@layout/widget_items"
++    android:description="@string/widget_description_items"
+     android:resizeMode="horizontal|vertical"
+     android:widgetCategory="home_screen" />
+--- a/cc_helper_app/android/app/src/main/res/xml/widget_ledger.xml
++++ b/cc_helper_app/android/app/src/main/res/xml/widget_ledger.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- 记账小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
++<!-- 记账小组件（只读固定摘要，可点按打开记账；无配置活动）。
+      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -10,5 +10,6 @@
+     android:updatePeriodMillis="1800000"
+     android:initialLayout="@layout/widget_ledger"
+     android:previewLayout="@layout/widget_ledger"
++    android:description="@string/widget_description_ledger"
+     android:resizeMode="horizontal|vertical"
+     android:widgetCategory="home_screen" />
+--- a/cc_helper_app/android/app/src/main/res/xml/widget_notes.xml
++++ b/cc_helper_app/android/app/src/main/res/xml/widget_notes.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- 笔记小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
++<!-- 笔记小组件（只读固定摘要，可点按打开查看；无配置活动）。
+      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -10,5 +10,6 @@
+     android:updatePeriodMillis="1800000"
+     android:initialLayout="@layout/widget_notes"
+     android:previewLayout="@layout/widget_notes"
++    android:description="@string/widget_description_notes"
+     android:resizeMode="horizontal|vertical"
+     android:widgetCategory="home_screen" />
+--- a/cc_helper_app/android/app/src/main/res/xml/widget_todo.xml
++++ b/cc_helper_app/android/app/src/main/res/xml/widget_todo.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- 待办小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
++<!-- 待办小组件（固定摘要；支持完成和 15 秒内撤销，无配置活动）。
+      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -10,5 +10,6 @@
+     android:updatePeriodMillis="1800000"
+     android:initialLayout="@layout/widget_todo"
+     android:previewLayout="@layout/widget_todo"
++    android:description="@string/widget_description_todo"
+     android:resizeMode="horizontal|vertical"
+     android:widgetCategory="home_screen" />
+--- a/cc_helper_app/android/app/src/main/res/xml/widget_weight.xml
++++ b/cc_helper_app/android/app/src/main/res/xml/widget_weight.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- 体重小组件（批 9 S6 · 只读固定摘要；无配置活动、无桌面写控件 WDG-AC-08）。
++<!-- 体重小组件（只读固定摘要，可点按打开查看；无配置活动）。
+      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
+      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -10,5 +10,6 @@
+     android:updatePeriodMillis="1800000"
+     android:initialLayout="@layout/widget_weight"
+     android:previewLayout="@layout/widget_weight"
++    android:description="@string/widget_description_weight"
+     android:resizeMode="horizontal|vertical"
+     android:widgetCategory="home_screen" />
+--- a/cc_helper_app/android/app/src/main/res/values/widget_strings.xml
++++ b/cc_helper_app/android/app/src/main/res/values/widget_strings.xml
+@@ -10,6 +10,14 @@
+     <string name="widget_title_habits">习惯</string>
+     <string name="widget_title_ledger">本月支出</string>
+     <string name="widget_title_weight">体重</string>
++
++    <!-- 系统选择器用途说明；画廊条目同步提供说明，供不显示 description 的宿主使用。 -->
++    <string name="widget_description_todo">查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。</string>
++    <string name="widget_description_items">按到期日查看管理中物品；只读摘要，点按打开查看。</string>
++    <string name="widget_description_notes">查看最近更新的笔记标题；只读摘要，点按打开查看。</string>
++    <string name="widget_description_habits">查看今日打卡状态与连续天数；可打卡，当天可撤销。</string>
++    <string name="widget_description_ledger">查看本月支出合计；只读摘要，点按打开记账。</string>
++    <string name="widget_description_weight">查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。</string>
+ 
+     <!-- 投影未生成（应用装好还没打开过；中性占位，非 0 值假数据） -->
+     <string name="widget_not_computed">打开应用后这里会显示最新摘要</string>
+--- a/cc_helper_app/lib/hub/hub_page.dart
++++ b/cc_helper_app/lib/hub/hub_page.dart
+@@ -360,15 +360,15 @@
+               tokens,
+               icon: 'widgets',
+               title: '桌面小组件',
+-              subtitle: '六类可操作小组件',
++              subtitle: '六类桌面摘要，待办可完成、习惯可打卡',
+               value: '${kWidgetGalleryItems.length} 个',
+               onTap: () => _openPage(const WidgetGalleryPage()),
+             ),
+             _hubRow(
+               tokens,
+               icon: 'down',
+-              title: '备份与导出',
+-              subtitle: '导出本机数据 / 恢复',
++              title: '数据导出',
++              subtitle: '六类数据、个人记忆与偏好；不含密钥和对话历史',
+               onTap: () => _openRoute('/settings'),
+             ),
+             _hubRow(
+--- a/cc_helper_app/lib/settings/widget_gallery_page.dart
++++ b/cc_helper_app/lib/settings/widget_gallery_page.dart
+@@ -40,6 +40,7 @@
+   const WidgetGalleryItem({
+     required this.key,
+     required this.name,
++    required this.description,
+     required this.iconKey,
+     required this.providerClass,
+     required this.designHeight,
+@@ -52,6 +53,9 @@
+ 
+   /// 显示名（**复用 `widget_title_*` 六串，逐字一致**）。
+   final String name;
++
++  /// 用途及动作边界（与 Android `widget_description_*` 保持一致）。
++  final String description;
+ 
+   /// 预览头部的线性图标 key（[LineIcon]）。
+   final String iconKey;
+@@ -83,6 +87,7 @@
+   WidgetGalleryItem(
+     key: 'todo',
+     name: '待办',
++    description: '查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。',
+     iconKey: 'todo',
+     providerClass: kWidgetProviderClasses[0],
+     designHeight: 248,
+@@ -92,6 +97,7 @@
+   WidgetGalleryItem(
+     key: 'items',
+     name: '物品',
++    description: '按到期日查看管理中物品；只读摘要，点按打开查看。',
+     iconKey: 'box',
+     providerClass: kWidgetProviderClasses[1],
+     designHeight: 248,
+@@ -101,6 +107,7 @@
+   WidgetGalleryItem(
+     key: 'notes',
+     name: '笔记',
++    description: '查看最近更新的笔记标题；只读摘要，点按打开查看。',
+     iconKey: 'note',
+     providerClass: kWidgetProviderClasses[2],
+     designHeight: 248,
+@@ -110,6 +117,7 @@
+   WidgetGalleryItem(
+     key: 'habits',
+     name: '习惯',
++    description: '查看今日打卡状态与连续天数；可打卡，当天可撤销。',
+     iconKey: 'flame',
+     providerClass: kWidgetProviderClasses[3],
+     designHeight: 248,
+@@ -119,6 +127,7 @@
+   WidgetGalleryItem(
+     key: 'ledger',
+     name: '本月支出',
++    description: '查看本月支出合计；只读摘要，点按打开记账。',
+     iconKey: 'yen',
+     providerClass: kWidgetProviderClasses[4],
+     designHeight: 144,
+@@ -128,6 +137,7 @@
+   WidgetGalleryItem(
+     key: 'weight',
+     name: '体重',
++    description: '查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。',
+     iconKey: 'scale',
+     providerClass: kWidgetProviderClasses[5],
+     designHeight: 144,
+@@ -254,6 +264,12 @@
+   Widget build(BuildContext context) {
+     final tokens = AppTokens.of(Theme.of(context).brightness);
+     final manual = _pinSupported == false;
++    final hint = manual
++        ? '当前桌面不支持一键添加，按下面四步手动添加。'
++        : '共 ${kWidgetGalleryItems.length} 个小组件。点选一个，再点「添加到桌面」。';
++    final selectedItem = _selected == null
++        ? null
++        : kWidgetGalleryItems[_selected!];
+     return Scaffold(
+       backgroundColor: tokens.color('bg'),
+       appBar: const SettingsTopBar(title: '桌面小组件'),
+@@ -277,10 +293,11 @@
+                       AppSpacing.sp1,
+                     ),
+                     child: Text(
+-                      // 引导文案按钉选支持态给（原型 galleryHint / manual hint）。
+-                      manual
+-                          ? '当前桌面不支持一键添加，按下面四步手动添加。'
+-                          : '共 ${kWidgetGalleryItems.length} 个小组件。点选一个，再点「添加到桌面」。',
++                      // 选中后在既有提示中补用途；不显示系统 description 的宿主
++                      // 仍可在此读到范围和动作边界，手动添加模式也适用。
++                      selectedItem == null
++                          ? hint
++                          : '${selectedItem.name}：${selectedItem.description}\n$hint',
+                       style: TextStyle(
+                         fontSize: AppFontScale.bodySmall.size,
+                         height: AppFontScale.bodySmall.lineHeight,
+--- a/cc_helper_app/lib/settings/settings_page.dart
++++ b/cc_helper_app/lib/settings/settings_page.dart
+@@ -927,13 +927,14 @@
+         _Row(
+           'export',
+           SettingsRow(
+-            title: '导出 App 备份',
++            title: '导出数据',
+             icon: 'down',
+             // ⚠️ **批 10 · S04-6**（design-spec §3.2：App 备份「含六类业务数据与
+             //   既有偏好、**不含 key / 对话历史**」）：对话历史是用户最在意的
+             //   数据，漏写易被当成「已随备份导出」→ 与清空全部确认框的如实
+             //   口径对齐，一并写明。
+-            description: 'JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史',
++            description:
++                'JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。',
+             valueText: '导出',
+             onTap: _busy ? null : _exportBackup,
+           ),
+@@ -1016,7 +1017,7 @@
+     );
+   }
+ 
+-  /// 导出 App 备份（AUX-AC-05；**不含密钥**；**三通道**）。
++  /// 导出数据（AUX-AC-05；**不含密钥**；**三通道**；暂无应用内恢复）。
+   ///
+   /// ⚠️ **通道选择**：点「导出」先出**通道选择**（底部 sheet）→ 再执行该通道；
+   ///   **取消选通道 = 什么都不做**（不落任何东西）。
+@@ -1096,7 +1097,7 @@
+                   AppSpacing.sp1,
+                 ),
+                 child: Text(
+-                  '备份要放到哪儿？',
++                  '数据要导出到哪儿？',
+                   style: TextStyle(
+                     fontSize: AppFontScale.h3.size,
+                     fontWeight: FontWeight.w700,
+@@ -1115,7 +1116,7 @@
+                 ),
+                 child: Text(
+                   // ⚠️ **批 10 · S04-6**：与行描述同口径（不含对话历史）。
+-                  '备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。',
++                  '导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。',
+                   style: TextStyle(
+                     fontSize: AppFontScale.bodySmall.size,
+                     color: tokens.color('sub'),
+@@ -1169,7 +1170,7 @@
+       case ExportChannel.clipboard:
+         return '把 JSON 复制到剪贴板，可自己粘贴到任意地方。';
+       case ExportChannel.share:
+-        return '调起系统分享，把备份发给别的应用或自己。';
++        return '调起系统分享，把数据发给别的应用或自己。';
+       case ExportChannel.file:
+         return '选一个位置存成 .json 文件（系统文件界面）。';
+     }
+--- a/cc_helper_app/test/settings/export_feedback_test.dart
++++ b/cc_helper_app/test/settings/export_feedback_test.dart
+@@ -108,7 +108,7 @@
+   StorageSession session,
+ ) async {
+   await _pumpSettings(tester, session);
+-  await tester.tap(find.text('导出 App 备份'));
++  await tester.tap(find.text('导出数据'));
+   await tester.pumpAndSettle();
+   await tester.tap(find.text('系统分享'));
+   await tester.pumpAndSettle();
+@@ -161,13 +161,13 @@
+         byteSize: 128,
+       );
+ 
+-      expect(success.text, contains('已导出备份'));
++      expect(success.text, contains('已导出数据'));
+       expect(success.text, contains('128 字节'));
+       expect(success.text, contains('不含密钥'));
+       expect(success.danger, isFalse);
+ 
+       expect(dismissed.text, contains('已取消分享'));
+-      expect(dismissed.text, contains('备份已生成'));
++      expect(dismissed.text, contains('数据已生成'));
+       expect(dismissed.danger, isFalse, reason: '**用户取消不是错误** → 不走危险色');
+ 
+       expect(failed.text, contains('没能调起来'));
+@@ -213,7 +213,7 @@
+       final (text, color) = await _runShareExport(tester, session);
+ 
+       expect(text, contains('已取消分享'), reason: '取消 → 如实说取消');
+-      expect(text, contains('备份已生成'), reason: '备份本体确实生成了');
++      expect(text, contains('数据已生成'), reason: '导出数据本体确实生成了');
+       expect(text, isNot(contains('没能调起来')), reason: '**反向断言**（D-B7-03）');
+       expect(
+         color,
+@@ -232,7 +232,7 @@
+       final session = await _buildSession(_seededStore());
+       final (text, color) = await _runShareExport(tester, session);
+ 
+-      expect(text, contains('已导出备份'));
++      expect(text, contains('已导出数据'));
+       expect(text, contains('不含密钥'));
+       expect(text, isNot(contains('已取消分享')));
+       expect(color, AppTokens.of(Brightness.light).color('sub'));
+--- a/cc_helper_app/test/settings/data_group_export_test.dart
++++ b/cc_helper_app/test/settings/data_group_export_test.dart
+@@ -106,18 +106,18 @@
+   });
+ 
+   group('S1 通道选择', () {
+-    testWidgets('点「导出 App 备份」→ 底部 sheet 列出三个通道', (tester) async {
+-      final session = await _buildSession(_seededStore());
+-      await _pumpSettings(tester, session);
+-
+-      await tester.tap(find.text('导出 App 备份'));
+-      await tester.pumpAndSettle();
+-
+-      expect(find.text('备份要放到哪儿？'), findsOneWidget);
++    testWidgets('点「导出数据」→ 底部 sheet 列出三个通道', (tester) async {
++      final session = await _buildSession(_seededStore());
++      await _pumpSettings(tester, session);
++
++      await tester.tap(find.text('导出数据'));
++      await tester.pumpAndSettle();
++
++      expect(find.text('数据要导出到哪儿？'), findsOneWidget);
+       expect(find.text('复制到剪贴板'), findsOneWidget);
+       expect(find.text('系统分享'), findsOneWidget);
+       expect(find.text('保存为文件'), findsOneWidget);
+-      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（备份不含密钥）');
++      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（导出数据不含密钥）');
+     });
+   });
+ 
+@@ -138,7 +138,7 @@
+       final session = await _buildSession(_seededStore());
+       await _pumpSettings(tester, session);
+ 
+-      await tester.tap(find.text('导出 App 备份'));
++      await tester.tap(find.text('导出数据'));
+       await tester.pumpAndSettle();
+       await tester.tap(find.text('复制到剪贴板'));
+       await tester.pumpAndSettle();
+@@ -150,7 +150,7 @@
+         15,
+         reason: '**15 键（含个人记忆）**（批 9 §2.6：12 键 + notes + habits）',
+       );
+-      expect(find.textContaining('已导出备份'), findsOneWidget);
++      expect(find.textContaining('已导出数据'), findsOneWidget);
+       expect(find.textContaining('剪贴板'), findsOneWidget);
+     });
+   });
+@@ -171,13 +171,13 @@
+       final session = await _buildSession(_seededStore());
+       await _pumpSettings(tester, session);
+ 
+-      await tester.tap(find.text('导出 App 备份'));
++      await tester.tap(find.text('导出数据'));
+       await tester.pumpAndSettle();
+       await tester.tap(find.text('复制到剪贴板'));
+       await tester.pumpAndSettle();
+ 
+       expect(
+-        find.textContaining('已导出备份'),
++        find.textContaining('已导出数据'),
+         findsNothing,
+         reason: '**不出现成功文案**（OV-2）',
+       );
+@@ -195,13 +195,13 @@
+       final session = await _buildSession(_seededStore());
+       await _pumpSettings(tester, session);
+ 
+-      await tester.tap(find.text('导出 App 备份'));
++      await tester.tap(find.text('导出数据'));
+       await tester.pumpAndSettle();
+       await tester.tap(find.text('系统分享'));
+       await tester.pumpAndSettle();
+ 
+       expect(
+-        find.textContaining('已导出备份'),
++        find.textContaining('已导出数据'),
+         findsNothing,
+         reason: '**不出现成功文案**（OV-2）',
+       );
+@@ -217,13 +217,13 @@
+       final session = await _buildSession(_seededStore());
+       await _pumpSettings(tester, session);
+ 
+-      await tester.tap(find.text('导出 App 备份'));
++      await tester.tap(find.text('导出数据'));
+       await tester.pumpAndSettle();
+       await tester.tap(find.text('保存为文件'));
+       await tester.pumpAndSettle();
+ 
+       expect(
+-        find.textContaining('已导出备份'),
++        find.textContaining('已导出数据'),
+         findsNothing,
+         reason: '**不出现成功文案**（OV-2）',
+       );
+@@ -245,14 +245,14 @@
+       final session = await _buildSession(_seededStore());
+       await _pumpSettings(tester, session);
+ 
+-      await tester.tap(find.text('导出 App 备份'));
++      await tester.tap(find.text('导出数据'));
+       await tester.pumpAndSettle();
+       // 点遮罩关闭 sheet（= 取消）。
+       await tester.tapAt(const Offset(10, 10));
+       await tester.pumpAndSettle();
+ 
+       expect(clipboardCalls, 0, reason: '取消 → **没复制**');
+-      expect(find.textContaining('已导出备份'), findsNothing);
++      expect(find.textContaining('已导出数据'), findsNothing);
+       expect(find.textContaining('已取消导出'), findsOneWidget);
+     });
+   });
+--- a/cc_helper_app/test/settings/data_group_clear_test.dart
++++ b/cc_helper_app/test/settings/data_group_clear_test.dart
+@@ -308,7 +308,7 @@
+       final session = await _buildSession(store);
+       await _pumpSettings(tester, session);
+ 
+-      expect(find.text('导出 App 备份'), findsOneWidget);
++      expect(find.text('导出数据'), findsOneWidget);
+       expect(find.text('清空记账'), findsOneWidget);
+       expect(find.text('清除已完成待办'), findsOneWidget);
+       expect(find.text('清空物品'), findsOneWidget);
+--- a/cc_helper_app/test/settings/settings_batch10_test.dart
++++ b/cc_helper_app/test/settings/settings_batch10_test.dart
+@@ -304,11 +304,11 @@
+         reason: '设计规格 §3.2：App 备份不含 key / 对话历史',
+       );
+ 
+-      await tester.tap(find.text('导出 App 备份'));
+-      await tester.pumpAndSettle();
+-      expect(find.text('备份要放到哪儿？'), findsOneWidget);
+-      expect(
+-        find.textContaining('备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史'),
++      await tester.tap(find.text('导出数据'));
++      await tester.pumpAndSettle();
++      expect(find.text('数据要导出到哪儿？'), findsOneWidget);
++      expect(
++        find.textContaining('导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史'),
+         findsOneWidget,
+         reason: '通道 sheet 说明同口径',
+       );
+--- a/cc_helper_app/lib/settings/settings_models.dart
++++ b/cc_helper_app/lib/settings/settings_models.dart
+@@ -305,7 +305,7 @@
+ /// ⚠️ **分享通道三态**（`share_plus` 的 `ShareResult`）：
+ ///   · `success` → **成功**（现成功文案：含字节数、不含密钥）；
+ ///   · `shareDismissed` → **用户主动取消**（分享面板**确实调起过**）→
+-///     **中性文案**「已取消分享。备份已生成，可随时再试。」+ **不走危险色**
++///     **中性文案**「已取消分享。数据已生成，可随时再试。」+ **不走危险色**
+ ///     （**不是错误**；说「没能调起来」与事实不符 → D-B7-03 的根因）；
+ ///   · `shareUnavailable` → **没能确认分享结果** → 如实失败文案 + 危险色；
+ ///   · 异常（`shareFailed` 等）→ **没能调起来** → 如实失败文案 + 危险色。
+@@ -320,9 +320,9 @@
+   if (ok) {
+     return ExportChannelFeedback(
+       text: switch (channel) {
+-        ExportChannel.clipboard => '已导出备份（$byteSize 字节）并复制到剪贴板；备份不含密钥。',
+-        ExportChannel.share => '已导出备份（$byteSize 字节）并调起系统分享；备份不含密钥。',
+-        ExportChannel.file => '已导出备份（$byteSize 字节）并存成文件；备份不含密钥。',
++        ExportChannel.clipboard => '已导出数据（$byteSize 字节）并复制到剪贴板；数据不含密钥。',
++        ExportChannel.share => '已导出数据（$byteSize 字节）并调起系统分享；数据不含密钥。',
++        ExportChannel.file => '已导出数据（$byteSize 字节）并存成文件；数据不含密钥。',
+       },
+       danger: false,
+     );
+@@ -330,31 +330,31 @@
+   switch (channel) {
+     case ExportChannel.clipboard:
+       return const ExportChannelFeedback(
+-        text: '备份已生成，但没能复制到剪贴板（换个通道再试）。',
++        text: '数据已生成，但没能复制到剪贴板（换个通道再试）。',
+         danger: true,
+       );
+     case ExportChannel.share:
+       // ⚠️ **D-B7-03**：**用户取消** → 中性如实（不走危险色）。
+       if (reason == 'shareDismissed') {
+         return const ExportChannelFeedback(
+-          text: '已取消分享。备份已生成，可随时再试。',
++          text: '已取消分享。数据已生成，可随时再试。',
+           danger: false,
+         );
+       }
+       // ⚠️ **没能确认结果**（平台没回报）→ 如实失败（不猜）。
+       if (reason == 'shareUnavailable') {
+         return const ExportChannelFeedback(
+-          text: '备份已生成，但没能确认分享结果（换个通道再试）。',
++          text: '数据已生成，但没能确认分享结果（换个通道再试）。',
+           danger: true,
+         );
+       }
+       return const ExportChannelFeedback(
+-        text: '备份已生成，但系统分享没能调起来（换个通道再试）。',
++        text: '数据已生成，但系统分享没能调起来（换个通道再试）。',
+         danger: true,
+       );
+     case ExportChannel.file:
+       return const ExportChannelFeedback(
+-        text: '备份已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。',
++        text: '数据已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。',
+         danger: true,
+       );
+   }
+--- /dev/null
++++ b/cc_helper_app/lib/agent/ledger_summary.dart
+@@ -0,0 +1,45 @@
++import 'domain_models.dart';
++
++/// 对已经筛选的完整记录集合求和；不负责筛选、分页或金额格式化。
++/// 本地精确分类与对话关键词查询保留各自语义，只共用整数分汇总。
++class LedgerSummary {
++  /// 构造完整筛选结果的汇总。
++  const LedgerSummary({
++    required this.count,
++    required this.outCents,
++    required this.incomeCents,
++  });
++
++  /// 筛选后的记录笔数。
++  final int count;
++
++  /// 支出合计，单位分。
++  final int outCents;
++
++  /// 收入合计，单位分。
++  final int incomeCents;
++
++  /// 本次筛选内收入减支出，不代表账户余额。
++  int get balanceCents => incomeCents - outCents;
++}
++
++/// 单次遍历求和，调用方负责先完成自己的筛选。
++LedgerSummary summarizeLedger(Iterable<LedgerRecord> records) {
++  var count = 0;
++  var outCents = 0;
++  var incomeCents = 0;
++  for (final record in records) {
++    count++;
++    switch (record.direction) {
++      case LedgerDirection.out:
++        outCents += record.amountCents;
++      case LedgerDirection.income:
++        incomeCents += record.amountCents;
++    }
++  }
++  return LedgerSummary(
++    count: count,
++    outCents: outCents,
++    incomeCents: incomeCents,
++  );
++}
+--- /dev/null
++++ b/cc_helper_app/lib/data_center/ledger_summary_header.dart
+@@ -0,0 +1,111 @@
++import 'package:material_ui/material_ui.dart';
++
++import '../agent/ledger_summary.dart';
++import '../agent/tools/ledger_tools.dart' show formatMoney;
++import '../tokens/app_tokens.dart';
++
++/// 与明细使用同一份已筛选记录的紧凑汇总，随列表滚动。
++class LedgerSummaryHeader extends StatelessWidget {
++  /// 构造当前筛选的汇总区。
++  const LedgerSummaryHeader({
++    super.key,
++    required this.summary,
++    required this.scope,
++  });
++
++  /// 完整筛选集合的金额和笔数。
++  final LedgerSummary summary;
++
++  /// 真实生效的月份、方向和分类。
++  final String scope;
++
++  @override
++  Widget build(BuildContext context) {
++    final tokens = AppTokens.of(Theme.of(context).brightness);
++    final labelStyle = TextStyle(
++      fontSize: AppFontScale.bodySmall.size,
++      height: AppFontScale.bodySmall.lineHeight,
++      color: tokens.color('sub'),
++    );
++    final valueStyle = TextStyle(
++      fontSize: AppFontScale.rowTitle.size,
++      fontWeight: FontWeight.w600,
++      color: tokens.color('text'),
++      fontFeatures: const [FontFeature.tabularFigures()],
++    );
++    final values = <(String, String)>[
++      ('支出', formatMoney(summary.outCents)),
++      ('收入', formatMoney(summary.incomeCents)),
++      ('结余', formatMoney(summary.balanceCents)),
++    ];
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text(
++            scope,
++            key: const Key('ledger-summary-scope'),
++            style: labelStyle,
++          ),
++          const SizedBox(height: 8),
++          Text(
++            '${summary.count} 笔记录',
++            key: const Key('ledger-summary-count'),
++            style: labelStyle,
++          ),
++          const SizedBox(height: 12),
++          LayoutBuilder(
++            builder: (context, constraints) {
++              var longest = 0.0;
++              for (final (_, value) in values) {
++                final painter = TextPainter(
++                  text: TextSpan(
++                    text: value,
++                    style: DefaultTextStyle.of(context).style.merge(valueStyle),
++                  ),
++                  textDirection: Directionality.of(context),
++                  textScaler: MediaQuery.textScalerOf(context),
++                )..layout();
++                if (painter.width > longest) longest = painter.width;
++                painter.dispose();
++              }
++              // 按真实金额和字号决定列数，不用缩字或省略号藏掉金额。
++              final available = constraints.maxWidth;
++              final columns = longest <= (available - 24) / 3
++                  ? 3
++                  : longest <= (available - 12) / 2
++                  ? 2
++                  : 1;
++              final width = (available - (columns - 1) * 12) / columns;
++              return Wrap(
++                spacing: 12,
++                runSpacing: 12,
++                children: [
++                  for (final (label, value) in values)
++                    SizedBox(
++                      width: width,
++                      child: MergeSemantics(
++                        child: Column(
++                          crossAxisAlignment: CrossAxisAlignment.start,
++                          children: [
++                            Text(label, style: labelStyle),
++                            const SizedBox(height: 6),
++                            Text(
++                              value,
++                              key: Key('ledger-summary-$label'),
++                              style: valueStyle,
++                            ),
++                          ],
++                        ),
++                      ),
++                    ),
++                ],
++              );
++            },
++          ),
++        ],
++      ),
++    );
++  }
++}
+--- /dev/null
++++ b/cc_helper_app/test/agent/ledger_summary_test.dart
+@@ -0,0 +1,45 @@
++import 'package:cc_helper_app/agent/domain_models.dart';
++import 'package:cc_helper_app/agent/ledger_summary.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++LedgerRecord entry(int cents, {bool income = false}) => LedgerRecord(
++  id: 'sample',
++  amountCents: cents,
++  direction: income ? LedgerDirection.income : LedgerDirection.out,
++  categoryId: 'sample',
++  categoryName: '样本',
++  dateKey: '2026-12-07',
++);
++
++void main() {
++  test('空集合有零笔零合计，供成功读取后的空态使用', () {
++    final summary = summarizeLedger(const <LedgerRecord>[]);
++    expect(summary.count, 0);
++    expect(summary.outCents, 0);
++    expect(summary.incomeCents, 0);
++    expect(summary.balanceCents, 0);
++  });
++
++  test('整数分保留小额精度，收支与负结余可独立核对', () {
++    final summary = summarizeLedger([
++      entry(1),
++      entry(29),
++      entry(100),
++      entry(99, income: true),
++    ]);
++    expect(summary.count, 4);
++    expect(summary.outCents, 130);
++    expect(summary.incomeCents, 99);
++    expect(summary.balanceCents, -31);
++  });
++
++  test('全部记录参与，超过列表页数和单笔最大金额仍保持完整合计', () {
++    final records = List.generate(63, (_) => entry(999999999));
++    final summary = summarizeLedger(records);
++    expect(summary.count, 63);
++    expect(summary.outCents, 62999999937);
++    expect(summary.incomeCents, 0);
++    expect(summary.balanceCents, -62999999937);
++    expect(records, hasLength(63));
++  });
++}
+--- /dev/null
++++ b/cc_helper_app/test/data_center/ledger_summary_list_test.dart
+@@ -0,0 +1,297 @@
++import 'dart:async';
++
++import 'package:cc_helper_app/agent/data_repositories.dart';
++
++import 'package:cc_helper_app/agent/domain_models.dart';
++import 'package:cc_helper_app/agent/in_memory_data.dart';
++import 'package:cc_helper_app/agent/kit_service.dart';
++import 'package:cc_helper_app/agent/persisted_data.dart';
++import 'package:cc_helper_app/agent/tool_registry.dart';
++import 'package:cc_helper_app/agent/tools/ledger_tools.dart';
++import 'package:cc_helper_app/chat/chat_controller.dart';
++import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
++import 'package:cc_helper_app/data_center/data_center_controller.dart';
++import 'package:cc_helper_app/data_center/data_center_models.dart';
++import 'package:cc_helper_app/data_center/module_list_page.dart';
++import 'package:cc_helper_app/storage/memory_raw_store.dart';
++import 'package:cc_helper_app/storage/queue.dart';
++import 'package:cc_helper_app/storage/storage_service.dart';
++import 'package:cc_helper_app/theme/app_theme.dart';
++import 'package:cc_helper_app/tokens/app_tokens.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++
++LedgerRecord record(
++  String id,
++  int cents, {
++  String date = '2026-12-07',
++  String cat = 'food',
++  bool income = false,
++  String note = '',
++}) => LedgerRecord(
++  id: id,
++  amountCents: cents,
++  direction: income ? LedgerDirection.income : LedgerDirection.out,
++  categoryId: cat,
++  categoryName: cat == 'food'
++      ? '餐饮'
++      : cat == 'transport'
++      ? '交通'
++      : '工资',
++  dateKey: date,
++  note: note.isEmpty ? id : note,
++);
++
++Future<void> mount(
++  WidgetTester tester,
++  ProviderContainer container, {
++  bool dark = false,
++  double scale = 1,
++}) async {
++  await tester.pumpWidget(
++    UncontrolledProviderScope(
++      container: container,
++      child: MaterialApp(
++        theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
++        builder: (context, child) => MediaQuery(
++          data: MediaQuery.of(context)
++              .copyWith(textScaler: TextScaler.linear(scale)),
++          child: child!,
++        ),
++        home: const ModuleListPage(module: DataCenterModule.ledger),
++      ),
++    ),
++  );
++  await tester.pumpAndSettle();
++}
++
++String text(WidgetTester tester, String key) =>
++    tester.widget<Text>(find.byKey(Key(key))).data!;
++Future<void> choose(WidgetTester tester, Finder entry, String option) async {
++  await tester.tap(entry);
++  await tester.pumpAndSettle();
++  await tester.tap(find.text(option).last);
++  await tester.pumpAndSettle();
++}
++
++Future<StorageSession> session() async {
++  final raw = MemoryRawStore();
++  final queue = SerialWriteQueue();
++  final result = StorageSession(
++    StorageService(
++      rawStore: raw,
++      todoStore: TodoStore(rawStore: raw, queue: queue),
++      queue: queue,
++    ),
++  );
++  await result.load();
++  return result;
++}
++
++void main() {
++  setUp(() => setDB(null));
++  tearDown(() => setDB(null));
++  testWidgets('真实仓储：跨月/方向筛选同步，对话共有条件相等，精确分类排除备注碰词', (tester) async {
++    final storage = await session();
++    final repo = PersistedLedgerRepository(session: storage);
++    await repo.add(record('dinner', 1200));
++    await repo.add(record('bus', 2300, cat: 'transport', note: '去餐饮店的车费'));
++    await repo.add(record('salary', 10000, cat: 'salary', income: true));
++    await repo.add(record('nov', 1, date: '2026-11-30'));
++    final container = ProviderContainer(
++      overrides: [storageSessionProvider.overrideWithValue(storage)],
++    );
++    addTearDown(container.dispose);
++    await mount(tester, container);
++    expect(text(tester, 'ledger-summary-scope'), '全部月份 · 全部收支 · 全部分类');
++    expect(text(tester, 'ledger-summary-count'), '4 笔记录');
++    expect(text(tester, 'ledger-summary-支出'), '¥35.01');
++    expect(text(tester, 'ledger-summary-收入'), '¥100.00');
++    expect(text(tester, 'ledger-summary-结余'), '¥64.99');
++    await choose(
++      tester,
++      find.byKey(const Key('dc-ledger-month-card')),
++      '2026年12月',
++    );
++    await tester.tap(find.text('支出').first);
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-count'), '2 笔记录');
++    expect(text(tester, 'ledger-summary-支出'), '¥35.00');
++    expect(text(tester, 'ledger-summary-收入'), '¥0.00');
++    final ctx = ToolContext(
++      services: ToolServices(
++        ledger: repo,
++        expiry: InMemoryExpiryRepository(),
++        todo: InMemoryTodoRepository(),
++        weight: InMemoryWeightRepository(),
++        kit: const TransitionalKitService(),
++      ),
++      today: '2026-12-07',
++    );
++    final query = await const LedgerQueryTool().execute({
++      'month': '2026-12',
++      'direction': 'out',
++    }, ctx);
++    expect(query.data!['count'], 2);
++    expect(query.data!['outCents'], 3500);
++    await choose(tester, find.text('全部分类'), '餐饮');
++    expect(text(tester, 'ledger-summary-scope'), '2026年12月 · 支出 · 餐饮');
++    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
++    expect(text(tester, 'ledger-summary-支出'), '¥12.00');
++    expect(find.text('去餐饮店的车费'), findsNothing);
++    expect(
++      await repo.list(
++        monthKey: '2026-12',
++        direction: LedgerDirection.out,
++        keyword: '餐饮',
++      ),
++      hasLength(2),
++    );
++    await tester.tap(find.text('收入').first);
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-count'), '0 笔记录');
++    expect(find.text('这个条件下没有记录'), findsOneWidget);
++    await tester.tap(find.text('清除筛选'));
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-count'), '4 笔记录');
++    expect(text(tester, 'ledger-summary-支出'), '¥35.01');
++  });
++  testWidgets('真实存储修订信号：改金额与删记录后汇总明细同步，无额外手动刷新', (tester) async {
++    final storage = await session();
++    final repo = PersistedLedgerRepository(session: storage);
++    final first = await repo.add(record('first', 100));
++    await repo.add(record('second', 225));
++    final container = ProviderContainer(
++      overrides: [storageSessionProvider.overrideWithValue(storage)],
++    );
++    addTearDown(container.dispose);
++    await mount(tester, container);
++    expect(text(tester, 'ledger-summary-支出'), '¥3.25');
++    await repo.update(first.copyWith(amountCents: 101, note: '已改金额'));
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-支出'), '¥3.26');
++    expect(find.text('已改金额'), findsOneWidget);
++    await repo.remove(first.id);
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-支出'), '¥2.25');
++    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
++    expect(find.text('已改金额'), findsNothing);
++  });
++  testWidgets('分页只限制行数：全量统计，翻页后筛选回顶且记录行仍打开正确详情', (tester) async {
++    final records = [
++      for (var i = 1; i <= 63; i++)
++        record('记录$i', i, cat: i == 63 ? 'salary' : 'food', income: i == 63),
++    ];
++    final repo = InMemoryLedgerRepository(seed: records);
++    final container = ProviderContainer(
++      overrides: [
++        ledgerRepositoryProvider.overrideWithValue(repo),
++        ledgerListProvider.overrideWith(
++          (ref) async => DataCenterRead.data(
++            LedgerListData(records: records, months: ['2026-12']),
++          ),
++        ),
++      ],
++    );
++    addTearDown(container.dispose);
++    await mount(tester, container);
++    expect(text(tester, 'ledger-summary-count'), '63 笔记录');
++    expect(text(tester, 'ledger-summary-支出'), '¥19.53');
++    expect(text(tester, 'ledger-summary-收入'), '¥0.63');
++    for (var i = 0; i < 6; i++) {
++      await tester.drag(
++        find.byKey(const Key('data-center-list')),
++        const Offset(0, -600),
++      );
++      await tester.pumpAndSettle();
++    }
++    expect(find.byKey(const Key('ledger-summary-count')), findsNothing);
++    await tester.tap(find.text('收入').first);
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
++    expect(text(tester, 'ledger-summary-支出'), '¥0.00');
++    expect(text(tester, 'ledger-summary-收入'), '¥0.63');
++    await tester.tap(find.text('记录63'));
++    await tester.pumpAndSettle();
++    expect(find.text('记账详情'), findsOneWidget);
++    expect(find.textContaining('0.63'), findsWidgets);
++  });
++  testWidgets('成功空库与加载、失败严格分开；失败不得出现虚假零汇总', (tester) async {
++    final pending = Completer<DataCenterRead<LedgerListData>>();
++    var next = () => pending.future;
++    final container = ProviderContainer(
++      overrides: [ledgerListProvider.overrideWith((ref) => next())],
++    );
++    addTearDown(container.dispose);
++    await tester.pumpWidget(
++      UncontrolledProviderScope(
++        container: container,
++        child: MaterialApp(
++          theme: buildTheme(AppTokens.light),
++          home: const ModuleListPage(module: DataCenterModule.ledger),
++        ),
++      ),
++    );
++    await tester.pump();
++    expect(find.byKey(const Key('ledger-summary')), findsNothing);
++    pending.complete(const DataCenterRead.failed('记账读取失败'));
++    await tester.pumpAndSettle();
++    expect(find.text('记账读取失败'), findsOneWidget);
++    expect(find.byKey(const Key('ledger-summary')), findsNothing);
++    next = () => Future.value(
++      const DataCenterRead.data(LedgerListData(records: [], months: [])),
++    );
++    container.invalidate(ledgerListProvider);
++    await tester.pumpAndSettle();
++    expect(text(tester, 'ledger-summary-count'), '0 笔记录');
++    expect(find.text('还没有记账'), findsOneWidget);
++    final refresh = Completer<DataCenterRead<LedgerListData>>();
++    next = () => refresh.future;
++    container.invalidate(ledgerListProvider);
++    await tester.pump();
++    expect(find.byKey(const Key('ledger-summary')), findsNothing,
++        reason: '刷新在途不把之前的零笔当成当前读盘结果');
++    refresh.completeError(StateError('read failed'));
++    await tester.pumpAndSettle();
++    expect(find.text('记账读取失败'), findsOneWidget);
++    expect(find.byKey(const Key('ledger-summary')), findsNothing);
++  });
++  for (final dark in [false, true]) {
++    testWidgets('320dp 2倍文字 ${dark ? '深' : '浅'}色：完整大额和筛选范围可滚动阅读', (
++      tester,
++    ) async {
++      tester.view.physicalSize = const Size(320, 720);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetPhysicalSize);
++      addTearDown(tester.view.resetDevicePixelRatio);
++      final records = [record('大额', 999999999), record('小额', 1)];
++      final container = ProviderContainer(
++        overrides: [
++          ledgerListProvider.overrideWith(
++            (ref) async => DataCenterRead.data(
++              LedgerListData(records: records, months: ['2026-12']),
++            ),
++          ),
++        ],
++      );
++      addTearDown(container.dispose);
++      await mount(tester, container, dark: dark, scale: 2);
++      expect(tester.takeException(), isNull);
++      expect(text(tester, 'ledger-summary-支出'), '¥10,000,000.00');
++      expect(text(tester, 'ledger-summary-结余'), '¥-10,000,000.00');
++      expect(
++        tester
++            .widget<Text>(find.byKey(const Key('ledger-summary-支出')))
++            .overflow,
++        isNot(TextOverflow.ellipsis),
++      );
++      await tester.drag(
++        find.byKey(const Key('data-center-list')),
++        const Offset(0, -400),
++      );
++      await tester.pumpAndSettle();
++      expect(tester.takeException(), isNull);
++    });
++  }
++}

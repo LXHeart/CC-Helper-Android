@@ -1,15 +1,15 @@
 name: cc_helper_app
-description: "CC Helper —— Android 客户端（Flutter）。对话驱动的工具箱 + 保质期管家。"
+description: "CC —— Android 客户端（Flutter）。对话驱动的工具箱 + 保质期管家。"
 publish_to: 'none'
 
 # 版本号与构建号。
 # ⚠️ **批 10 · C12-7 提版**：批 0~9 九批共用 `0.1.0+1` → 构建无法靠系统应用
 #    信息区分批次，NR-11 覆盖升级也只能同 versionCode 模拟（无法演练真实
-#    版本递增语义）。C12-7 首次提版为 0.2.0+9；当前实际版本为 **0.2.0+14**
-#    （versionName=0.2.0 / versionCode=14；语音即时提交与录音浮层构建）。
+#    版本递增语义）。C12-7 首次提版为 0.2.0+9；当前实际版本为 **0.2.0+16**
+#    （versionName=0.2.0 / versionCode=16；入口 Tab 与个性化设置构建）。
 #    同步口径：`lib/settings/settings_models.dart` 的 `kAppVersion` 只写
 #    versionName（`0.2.0`）；README 中的完整版本与下方 version 字段保持一致。
-version: 0.2.0+14
+version: 0.2.0+16
 
 environment:
   sdk: ^3.14.0
@@ -108,3 +108,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # ---- 品牌素材（CC 品牌改版 · 2026-12-07）----
+  # 整卡圆角方品牌图：对话页顶部浮层 / 空态 hero / 语音浮层头像 / 入口页大头像共用。
+  assets:
+    - assets/brand/

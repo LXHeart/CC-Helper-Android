@@ -106,18 +106,18 @@ void main() {
   });
 
   group('S1 通道选择', () {
-    testWidgets('点「导出 App 备份」→ 底部 sheet 列出三个通道', (tester) async {
+    testWidgets('点「导出数据」→ 底部 sheet 列出三个通道', (tester) async {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
 
-      expect(find.text('备份要放到哪儿？'), findsOneWidget);
+      expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(find.text('复制到剪贴板'), findsOneWidget);
       expect(find.text('系统分享'), findsOneWidget);
       expect(find.text('保存为文件'), findsOneWidget);
-      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（备份不含密钥）');
+      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（导出数据不含密钥）');
     });
   });
 
@@ -138,7 +138,7 @@ void main() {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('复制到剪贴板'));
       await tester.pumpAndSettle();
@@ -150,7 +150,7 @@ void main() {
         15,
         reason: '**15 键（含个人记忆）**（批 9 §2.6：12 键 + notes + habits）',
       );
-      expect(find.textContaining('已导出备份'), findsOneWidget);
+      expect(find.textContaining('已导出数据'), findsOneWidget);
       expect(find.textContaining('剪贴板'), findsOneWidget);
     });
   });
@@ -171,13 +171,13 @@ void main() {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('复制到剪贴板'));
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('已导出备份'),
+        find.textContaining('已导出数据'),
         findsNothing,
         reason: '**不出现成功文案**（OV-2）',
       );
@@ -195,13 +195,13 @@ void main() {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('系统分享'));
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('已导出备份'),
+        find.textContaining('已导出数据'),
         findsNothing,
         reason: '**不出现成功文案**（OV-2）',
       );
@@ -217,13 +217,13 @@ void main() {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('保存为文件'));
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('已导出备份'),
+        find.textContaining('已导出数据'),
         findsNothing,
         reason: '**不出现成功文案**（OV-2）',
       );
@@ -245,14 +245,14 @@ void main() {
       final session = await _buildSession(_seededStore());
       await _pumpSettings(tester, session);
 
-      await tester.tap(find.text('导出 App 备份'));
+      await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       // 点遮罩关闭 sheet（= 取消）。
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
       expect(clipboardCalls, 0, reason: '取消 → **没复制**');
-      expect(find.textContaining('已导出备份'), findsNothing);
+      expect(find.textContaining('已导出数据'), findsNothing);
       expect(find.textContaining('已取消导出'), findsOneWidget);
     });
   });

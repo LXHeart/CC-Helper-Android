@@ -1,0 +1,193 @@
+No issues found! (ran in 8.0s)
+00:13 +54: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_channel_test.dart: 通道名 / 方法名与 Kotlin 侧一致（cc_helper/widget_gallery）
+00:13 +60: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_channel_test.dart: providerClass 白名单涵盖11类（与 AndroidManifest 注册一致）
+00:16 +64: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_dialog_behavior_test.dart: 共享强确认打开先聚焦取消；危险执行不自动聚焦，Tab 顺序与读屏顺序一致
+00:52 +178: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角卡片：末行外沿与 r-xl 色阶卡边界一致
+00:59 +266: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/notify_payload_test.dart: 通知 id · 稳定性 同一物品 + 同一档位 → 同一 id（跨进程一致）
+01:02 +325: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/background_ack_test.dart: ackAt 写的是**本地日零点**（与 L1 口径一致）
+01:03 +352: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · C-B6-04（收养分支校验档位一致性） 插件有、台账无，且**档位与当前物品数据不一致** → 按失效取消
+01:03 +353: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/notify/alert_orchestrator_test.dart: 缺陷修复回归 · C-B6-04（收养分支校验档位一致性） 插件有、台账无，且**档位一致** → 收养进台账（继续按新快照排程）
+01:23 +503: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/module_form_s10_4_test.dart: B03-1（表单侧） · todo 空标题就地拒绝 空标题保存 → 就地报错（文案与字段标注一致）、不落库、留在表单
+01:28 +516: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_writes_test.dart: 两入口同因失败（AUX-AC-31）：对话工具与数据中心表单逐字同文案 数据中心表单入口：同输入 → 就地文案与对话失败卡逐字一致
+02:01 +632: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_permission_test.dart: 通道名 / 方法名与 Kotlin 侧一致（cc_helper/app_settings · open）
+02:07 +730: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/notes_sentinel_test.dart: NOTE-AC-13 失败默认不放行：组装出口守卫违规 → 结算 OutboundBlocked、零出站
+02:21 +825: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/attachment_channel_test.dart: 通道常量与契约一致 通道名 / 方法名 / 整体超时
+02:21 +840: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/attachment_channel_test.dart: 附件模型 · JSON 往返 pdf → JSON 字符串逐字一致（pages / totalPages）；解码读回相等
+03:05 +992: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/attachment_rules_test.dart: 文本截断 截断说明逐字一致
+03:05 +998: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/attachment_rules_test.dart: PDF 页数上限 丢页说明逐字一致
+03:05 +1000: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/attachment_rules_test.dart: 图片 data URL 总量上限 长度公式 = 前缀 + 无换行 base64（与真实编码逐项一致）
+03:18 +1113: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/chat_composer_attachment_test.dart: 纯规则 占位与页数读法逐字一致
+03:37 +1203: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/app_smoke_test.dart: 令牌：基础表 39 + 身份色表 12 = 51 项，浅深名称集合一致
+03:52 +1398: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/todo_tools_v2_test.dart: D00b · 相对日期客户端换算（TOOL-AC-26） ①「明天」→ 到期 = D+1，卡片与落库一致
+03:58 +1490: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/commands/commands_test.dart: T5 notes 命令（码点上限 / 同因失败） append：合并超限整次拒绝（原文不动）；同因失败码一致（AUX-AC-31）
+03:59 +1540: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_lunar_kinship_tools_test.dart: kit.kinship · description 的称呼可见面（C04-1 可见面） 描述**逐条列出**全部别名，且条数与 kinTermAliases 键数一致
+03:59 +1541: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/kit_lunar_kinship_tools_test.dart: kit.kinship · description 的称呼可见面（C04-1 可见面） 描述里自报的条数与别名表一致（防「加了词忘改数字」）
+04:00 +1546: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/ledger_query_latest_test.dart: 普通查询保留原合计，并向模型回填与卡片一致的账目明细
+04:02 +1574: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/outbound_guard_test.dart: OutboundGuard · 派生历史与注入段只在授权轮保留（断言②③ · Q3） 未授权轮出现 notesContext 注入段 → 不放行；占位文本不违规
+04:02 +1575: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/outbound_guard_test.dart: OutboundGuard · 派生历史与注入段只在授权轮保留（断言②③ · Q3） 违规短语是固定白名单文案（不含请求内容 · NOTE-AC13 异常纪律）
+04:03 +1601: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/agent/chat_history_attachment_test.dart: 带附件的条目写出 attachment（只有元数据），读回逐字段一致
+04:07 +1654: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_golden_test.dart: todo 金样本：全部用例逐值一致（100%）
+04:07 +1656: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_terms_golden_test.dart: kinship-terms 金样本：全部用例逐值一致（100%）
+04:08 +1659: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kinship_golden_test.dart: kinship 金样本：全部用例逐值一致（100%）
+04:09 +1662: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/kit_golden_test.dart: kit 金样本：全部用例逐值一致（100%）
+04:10 +1664: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/ledger_golden_test.dart: ledger 金样本：全部用例逐值一致（100%）
+04:10 +1666: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/weight_golden_test.dart: weight 金样本：全部用例逐值一致（100%）
+04:11 +1675: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/rule_golden_test.dart: rule 金样本：全部用例逐值一致（100%）
+04:12 +1677: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/core_golden_test.dart: core 金样本：全部用例逐值一致（100%）
+04:13 +1679: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/alerts_golden_test.dart: alerts 金样本：全部用例逐值一致（100%）
+04:13 +1681: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/todo_store_golden_test.dart: todo-store 金样本：全部用例逐值一致（100%）
+04:14 +1683: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/storage_golden_test.dart: storage 金样本：全部用例逐值一致（100%）
+04:15 +1685: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/l1_golden/lunar_golden_test.dart: lunar 金样本：全部用例逐值一致（100%）
+04:24 +1781: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/clear_journal_decode_test.dart: G11/G12 present 与 value 的一致性 present=false 却带 value → null
+04:24 +1782: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/clear_journal_decode_test.dart: G11/G12 present 与 value 的一致性 present=true 却没有 value → null
+04:24 +1783: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/clear_journal_decode_test.dart: G11/G12 present 与 value 的一致性 present=false 且没有 value → **合法**（该槽本来就不在盘上）
+04:24 +1784: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/clear_journal_decode_test.dart: G13 序列化往返一致 值里带 int 键的 Map → 编码后键变字符串 → 往返不一致 → null
+04:25 +1793: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/storage/clear_journal_test.dart: J3 journal 读回不一致 → pending recoveryRequired/journalVerifyFailed（不猜、不继续删）
+04:30 +1857: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/attachment_payload_test.dart: AttachmentPayloadLoader data URL：图片文件 → data:image/jpeg;base64,…（与 base64Encode 逐字一致）
+04:34 +1989: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/ai/sse_parser_test.dart: SseParser 跨块切断：任意字节边界喂入结果一致
+04:38 +2082: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 词条 id 与 L1 的 kinRoleChains **一一对应**（不多不少）
+04:38 +2083: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 每条词条都有非空中文称谓
+04:38 +2084: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 原子中文名的键与 L1 的 kinAtoms 一致
+04:38 +2085: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 中文步进词别名表：值都是合法原子，且覆盖全部 12 个原子
+04:38 +2086: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 错误码中文覆盖 L1 的四个错误码
+04:38 +2087: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_data_test.dart: 亲戚关系词表一致性 **L1 层零中文字面量**：中文只在 kinship_data.dart
+04:39 +2091: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_aliases_test.dart: 称呼别名表（kinTermAliases · C04-1） ③ 条数与小程序 ALIASES 一致（**25 条**）
+04:39 +2092: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/kinship_aliases_test.dart: 称呼别名表（kinTermAliases · C04-1） ③-b **逐条**与小程序表一致（键集 + 目标 id 全等）
+04:40 +2095: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/core_logic/storage_layer_test.dart: RawStore · 三态与「只有枚举证明缺席」 文件实现：写 → 读回一致；删后枚举证明 absent
+04:51 +2259: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/tool/check_tokens_test.dart: checkTokenDoc 真源与工程完全一致时通过逐名逐值核对
+04:52 +2274: All tests passed!
+结果：✅ 51 项 × light/dark = 51×2 值逐名逐值全部一致
+  判定项 236（PASS 236 / FAIL 0）；未解决阻断 0（退出码 1）；不判定项 20
+  PASS  text on block = 16.15:1 ≥ 4.5
+  PASS  text-2 on block = 11.83:1 ≥ 4.5
+  PASS  sub on block = 4.52:1 ≥ 4.5
+  PASS  blue-d on block = 5.71:1 ≥ 4.5
+  PASS  danger on block = 5.11:1 ≥ 4.5
+  PASS  warn on block = 4.93:1 ≥ 4.5
+  PASS  ok on block = 4.88:1 ≥ 4.5
+  PASS  cancel-fg on block = 5.11:1 ≥ 4.5
+  PASS  faint on block = 3.07:1 ≥ 3
+  PASS  danger on card = 5.62:1 ≥ 3 ｜ 失败结果卡 1dp 描边
+  PASS  chart-text on blue = 5.17:1 ≥ 4.5 ｜ 主色实底白字
+  PASS  chart-text on voice-glow-blue = 4.70:1 ≥ 4.5 ｜ 录音提示文字落在不透明穹顶中心，青色仅作装饰
+  PASS  chart-text on danger = 5.62:1 ≥ 4.5 ｜ 浅色未读角标实底
+  PASS  chart-text on warn = 5.43:1 ≥ 4.5 ｜ 浅色核算（C 规定 warn 不作实底）
+  PASS  chart-text on 纯白 = 1.00 ≥ 1 ｜ 选中 chip 的勾与字用 chart-text；不是纯白则压在 blue 上不可辨
+  PASS  danger on danger-bg = 4.92:1 ≥ 4.5
+  PASS  warn on warn-bg = 4.94:1 ≥ 4.5
+  PASS  ok on ok-bg = 4.81:1 ≥ 4.5
+  PASS  cancel-fg on cancel-bg = 4.77:1 ≥ 4.5
+  PASS  accent-1 on accent-bg-1 = 3.99:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-1 on card = 4.57:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-3 on accent-bg-3 = 9.82:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-3 on card = 11.86:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-4 on accent-bg-4 = 4.75:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-4 on card = 5.50:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-5 on accent-bg-5 = 4.14:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-5 on card = 4.89:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-6 on accent-bg-6 = 6.96:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-6 on card = 8.13:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-7 on accent-bg-7 = 4.24:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-7 on card = 4.88:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  card on sw-off = 0.2857 Y（> 0） ｜ 亮度差 > 0 才是「与容器可分」；相等都算失败
+  PASS  sw-off on card = 8.05 ΔE00 ≥ 2
+  PASS  sub on faint = 10.80 ΔE00 ≥ 2
+  PASS  card on bg = 0.0790 Y（> 0） ｜ 页面 ↔ 卡片：card 恒亮于 bg（浅色白卡浮起 / 深色卡面提亮）
+  PASS  blue-bg on block2 = 4.97 ΔE00 ≥ 3 ｜ 品牌染底 vs 次级填充
+  PASS  blue-bg on card = 7.08 ΔE00 ≥ 3 ｜ 品牌染底 vs 卡片面
+  PASS  blue on blue-d = 5.66 ΔE00 ≥ 3 ｜ 主色实底 vs 动作色
+  PASS  danger-bg on ok-bg = 16.67 ΔE00 ≥ 3 ｜ 危险底 vs 正常底
+  PASS  block2 on card = 4.26 ΔE00 ≥ 3 ｜ 次级填充 vs 卡片面
+  PASS  danger-bg on card = 8.01 ΔE00 ≥ 3 ｜ 危险底 vs 卡片面
+  PASS  ok-bg on card = 8.43 ΔE00 ≥ 3 ｜ 正常底 vs 卡片面
+  PASS  cancel-bg on card = 10.43 ΔE00 ≥ 3 ｜ 取消态底 vs 卡片面
+  PASS  text-2 on sub = 21.71 ΔE00 ≥ 3 ｜ 强调正文 vs 次文字
+  PASS  blue-bg on ok-bg = 0.0306 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  warn-bg on danger-bg = 0.0302 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  ok-bg on danger-bg = 0.0360 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  accent-1 on warn = 0.1562 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-3 on blue = 0.2135 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-4 on blue = 0.1592 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-5 on danger = 0.1728 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-6 on danger = 0.1450 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-7 on warn = 0.1232 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-1 on accent-7 = 0.0616 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-3 on accent-4 = 0.1917 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-4 on accent-5 = 0.0821 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-5 on accent-6 = 0.1334 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-6 on accent-7 = 0.2226 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  text-2 on bg = 12.04:1 ≥ 3 ｜ 顶栏图标钮 on 页面底
+  PASS  text-2 on card = 13.02:1 ≥ 3 ｜ 动作图标 on 卡片
+  PASS  blue-d on bg = 5.81:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 页面底
+  PASS  blue-d on card = 6.28:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 卡片
+  PASS  blue-d on blue-bg = 5.54:1 ≥ 3 ｜ 动作字 on 品牌染底
+  PASS  faint on card = 3.38:1 ≥ 3 ｜ chevron / 占位图形 on 卡片
+  PASS  sub on card = 4.98:1 ≥ 3 ｜ 时间戳 on 卡片
+  PASS  danger on card = 5.62:1 ≥ 3 ｜ 失败图标 on 卡片
+  PASS  sub on card = 4.98:1 ≥ 4.5 ｜ day / year / today 的 disabled 前景统一为不透明 sub
+  PASS  text on block = 14.98:1 ≥ 4.5
+  PASS  text-2 on block = 11.77:1 ≥ 4.5
+  PASS  sub on block = 5.15:1 ≥ 4.5
+  PASS  blue-d on block = 8.62:1 ≥ 4.5
+  PASS  danger on block = 6.55:1 ≥ 4.5
+  PASS  warn on block = 10.59:1 ≥ 4.5
+  PASS  ok on block = 10.13:1 ≥ 4.5
+  PASS  cancel-fg on block = 6.55:1 ≥ 4.5
+  PASS  faint on block = 3.46:1 ≥ 3
+  PASS  danger on card = 6.77:1 ≥ 3 ｜ 失败结果卡 1dp 描边
+  PASS  chart-text on blue = 5.17:1 ≥ 4.5 ｜ 主色实底白字
+  PASS  chart-text on voice-glow-blue = 4.70:1 ≥ 4.5 ｜ 录音提示文字落在不透明穹顶中心，青色仅作装饰
+  PASS  chart-text on 纯白 = 1.00 ≥ 1 ｜ 选中 chip 的勾与字用 chart-text；不是纯白则压在 blue 上不可辨
+  PASS  danger on danger-bg = 6.01:1 ≥ 4.5
+  PASS  warn on warn-bg = 8.45:1 ≥ 4.5
+  PASS  ok on ok-bg = 8.76:1 ≥ 4.5
+  PASS  cancel-fg on cancel-bg = 6.01:1 ≥ 4.5
+  PASS  accent-1 on accent-bg-1 = 4.59:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-1 on card = 4.90:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-3 on accent-bg-3 = 5.05:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-3 on card = 5.09:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-4 on accent-bg-4 = 6.75:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-4 on card = 7.05:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-5 on accent-bg-5 = 7.36:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-5 on card = 7.49:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-6 on accent-bg-6 = 4.20:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-6 on card = 4.43:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-7 on accent-bg-7 = 7.03:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-7 on card = 7.44:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  sw-off on card = 0.0363 Y（> 0） ｜ 亮度差 > 0 才是「与容器可分」；相等都算失败
+  PASS  sw-off on card = 10.98 ΔE00 ≥ 2
+  PASS  sub on faint = 10.91 ΔE00 ≥ 2
+  PASS  card on bg = 0.0068 Y（> 0） ｜ 页面 ↔ 卡片：card 恒亮于 bg（浅色白卡浮起 / 深色卡面提亮）
+  PASS  blue-bg on block2 = 10.93 ΔE00 ≥ 3 ｜ 品牌染底 vs 次级填充
+  PASS  blue-bg on card = 12.96 ΔE00 ≥ 3 ｜ 品牌染底 vs 卡片面
+  PASS  blue on blue-d = 27.10 ΔE00 ≥ 3 ｜ 主色实底 vs 动作色
+  PASS  danger-bg on ok-bg = 34.53 ΔE00 ≥ 3 ｜ 危险底 vs 正常底
+  PASS  block2 on card = 4.73 ΔE00 ≥ 3 ｜ 次级填充 vs 卡片面
+  PASS  danger-bg on card = 15.82 ΔE00 ≥ 3 ｜ 危险底 vs 卡片面
+  PASS  ok-bg on card = 17.84 ΔE00 ≥ 3 ｜ 正常底 vs 卡片面
+  PASS  cancel-bg on card = 15.82 ΔE00 ≥ 3 ｜ 取消态底 vs 卡片面
+  PASS  text-2 on sub = 20.44 ΔE00 ≥ 3 ｜ 强调正文 vs 次文字
+  PASS  blue-bg on danger-bg = 0.0851 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  warn-bg on ok-bg = 0.0586 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  ok-bg on danger-bg = 0.0852 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  accent-1 on blue = 0.2786 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-3 on blue = 0.1794 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-4 on warn = 0.1352 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-5 on danger = 0.1330 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-6 on danger = 0.1281 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-7 on warn = 0.1887 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-1 on accent-7 = 0.1400 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-3 on accent-5 = 0.1139 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-4 on accent-7 = 0.1380 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-5 on accent-6 = 0.1518 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-6 on accent-7 = 0.3064 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  text-2 on bg = 13.68:1 ≥ 3 ｜ 顶栏图标钮 on 页面底
+  PASS  text-2 on card = 12.18:1 ≥ 3 ｜ 动作图标 on 卡片
+  PASS  blue-d on bg = 10.03:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 页面底
+  PASS  blue-d on card = 8.93:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 卡片
+  PASS  blue-d on blue-bg = 7.81:1 ≥ 3 ｜ 动作字 on 品牌染底
+  PASS  faint on card = 3.58:1 ≥ 3 ｜ chevron / 占位图形 on 卡片
+  PASS  sub on card = 5.32:1 ≥ 3 ｜ 时间戳 on 卡片
+  PASS  danger on card = 6.77:1 ≥ 3 ｜ 失败图标 on 卡片
+  PASS  sub on card = 5.32:1 ≥ 4.5 ｜ day / year / today 的 disabled 前景统一为不透明 sub
+结果：✅ 0 违规（lib/ 内无令牌表外的裸色值字面量）

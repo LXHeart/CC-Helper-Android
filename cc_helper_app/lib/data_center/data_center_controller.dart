@@ -261,12 +261,16 @@ class LedgerFilter {
   /// 构造筛选条件。
   const LedgerFilter({
     this.monthKey = '',
+    this.dateKey = '',
     this.direction,
     this.categoryId = '',
   });
 
   /// 月份（`YYYY-MM`；空 = 全部）。
   final String monthKey;
+
+  /// Exact local day from a desktop summary; empty means no day restriction.
+  final String dateKey;
 
   /// 收支方向（null = 全部）。
   final LedgerDirection? direction;
@@ -278,11 +282,12 @@ class LedgerFilter {
   bool operator ==(Object other) =>
       other is LedgerFilter &&
       other.monthKey == monthKey &&
+      other.dateKey == dateKey &&
       other.direction == direction &&
       other.categoryId == categoryId;
 
   @override
-  int get hashCode => Object.hash(monthKey, direction, categoryId);
+  int get hashCode => Object.hash(monthKey, dateKey, direction, categoryId);
 }
 
 /// 待办筛选条件（三段：今天 / 以后 / 已完成）。
@@ -607,6 +612,7 @@ DataCenterRow habitRow(Habit habit, List<CheckIn> checkins, String todayKey) {
     title: habit.name,
     subtitle: '${checkedToday ? '今天已打卡' : '今天未打卡'} · 当前连续 $streak 天',
     value: checkedToday ? '已打卡' : '未打卡',
+    checkDone: checkedToday,
     groupLabel: null,
   );
 }
@@ -889,6 +895,9 @@ List<LedgerRecord> filterLedger(
   LedgerFilter filter,
 ) {
   return records.where((LedgerRecord record) {
+    if (filter.dateKey.isNotEmpty && record.dateKey != filter.dateKey) {
+      return false;
+    }
     if (filter.monthKey.isNotEmpty &&
         !record.dateKey.startsWith(filter.monthKey)) {
       return false;

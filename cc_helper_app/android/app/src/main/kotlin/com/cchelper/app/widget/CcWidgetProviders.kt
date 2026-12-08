@@ -34,6 +34,11 @@ object CcWidgetProviders {
         HabitsWidgetProvider(),
         LedgerWidgetProvider(),
         WeightWidgetProvider(),
+        ScheduleWidgetProvider(),
+        SingleHabitWidgetProvider(),
+        SpendWidgetProvider(),
+        OverviewWidgetProvider(),
+        QuickActionsWidgetProvider(),
     )
 }
 
@@ -86,7 +91,7 @@ class TodoWidgetProvider : CcWidgetProvider() {
                         danger = !done && row.optBoolean("overdue", false),
                         completedAt = completedAt,
                         undoExpiresAt = row.optLong("undoExpiresAt", 0L),
-                        writeError = row.optString("writeError", "").ifEmpty { null },
+                        writeError = DashboardWidgetProvider.stringOrEmpty(row, "writeError").ifEmpty { null },
                     )
                 }
             },
@@ -183,7 +188,7 @@ class TodoWidgetProvider : CcWidgetProvider() {
         var firstUndoExpiresAt = -1L
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
-            if (row.optString("writeError", "").isNotEmpty()) anyWriteError = true
+            if (DashboardWidgetProvider.stringOrEmpty(row, "writeError").isNotEmpty()) anyWriteError = true
             if (row.optLong("completedAt", 0L) > 0L && firstUndoExpiresAt < 0L) {
                 firstUndoExpiresAt = row.optLong("undoExpiresAt", 0L)
             }
@@ -373,7 +378,7 @@ class HabitsWidgetProvider : CcWidgetProvider() {
                         dangerColor = palette.danger,
                         danger = false,
                         doneToday = doneToday,
-                        writeError = row.optString("writeError", "").ifEmpty { null },
+                        writeError = DashboardWidgetProvider.stringOrEmpty(row, "writeError").ifEmpty { null },
                     )
                 }
             },
@@ -435,7 +440,7 @@ class HabitsWidgetProvider : CcWidgetProvider() {
         val rows = habits.optJSONArray("rows") ?: return null
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
-            if (row.optString("writeError", "").isNotEmpty()) {
+            if (DashboardWidgetProvider.stringOrEmpty(row, "writeError").isNotEmpty()) {
                 return context.getString(R.string.widget_write_failed_note)
             }
         }

@@ -163,14 +163,14 @@ void main() {
         //    AD-042 修订（AD-046 §一）后品牌字随方向 C 空态 hero 回归。
         expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
         expect(
-          find.text('我是 CC Helper'),
+          find.text('我是 CC'),
           findsOneWidget,
           reason: '空态 hero 标题在场（品牌字口径已反转）',
         );
         expect(
-          find.text('CC Helper'),
+          find.text('CC'),
           findsNothing,
-          reason: '不再有孤立的顶栏品牌字（hero 是整句「我是 CC Helper」）',
+          reason: '不再有孤立的顶栏品牌字（hero 是整句「我是 CC」）',
         );
         for (final tooltip in <String>['数据中心', '设置', '更多']) {
           expect(
@@ -359,7 +359,7 @@ void main() {
       expect(find.textContaining('本地规则模式（能力受限）'), findsOneWidget);
       // 横幅动作 + 空流引导各有一个「去设置」入口（互达）。
       expect(find.text('去设置'), findsNWidgets(2));
-      expect(find.text('我是 CC Helper'), findsOneWidget, reason: '空态 hero 在场');
+      expect(find.text('我是 CC'), findsOneWidget, reason: '空态 hero 在场');
       // noKey 分态保留规则模式引导（原型未画该分支，不得删成单一形态）。
       expect(find.textContaining('按固定句式'), findsOneWidget);
     });
@@ -640,7 +640,8 @@ void main() {
       }
     });
 
-    testWidgets('回到最新浮钮浅深主题只绘制箭头，保留44dp热区', (tester) async {
+    testWidgets('回到最新浮钮浅深主题绘制单个圆钮（blue 底 + sh2 投影 + 白箭头），'
+        '保留44dp热区（2026-12-07-c-5）', (tester) async {
       for (final tokens in <AppTokenSet>[AppTokens.light, AppTokens.dark]) {
         await tester.pumpWidget(
           MaterialApp(
@@ -660,21 +661,44 @@ void main() {
         expect(
           tester.getSize(find.byType(ScrollToLatestFab)),
           const Size(44, 44),
+          reason: '热区 ≥44（§2.7 / §7.1）',
         );
+        final circleFinder = find
+            .descendant(
+              of: find.byType(ScrollToLatestFab),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Container &&
+                    widget.decoration is BoxDecoration &&
+                    (widget.decoration! as BoxDecoration).shape ==
+                        BoxShape.circle,
+              ),
+            )
+            .first;
+        final circle = tester.widget<Container>(circleFinder);
         expect(
+          tester.getSize(circleFinder),
+          const Size(40, 40),
+          reason: '视觉 40（§2.7「视觉40、热区≥44」）',
+        );
+        final decoration = circle.decoration! as BoxDecoration;
+        expect(
+          decoration.color,
+          tokens.color('blue'),
+          reason: '实底圆钮：浮在任意消息底色上箭头都可读',
+        );
+        expect(decoration.border, isNull);
+        expect(decoration.boxShadow, tokens.shadow('sh2'));
+        final icon = tester.widget<LineIcon>(
           find.descendant(
             of: find.byType(ScrollToLatestFab),
             matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is Container &&
-                  widget.decoration is BoxDecoration &&
-                  (widget.decoration! as BoxDecoration).shape ==
-                      BoxShape.circle,
+              (widget) => widget is LineIcon && widget.name == 'arrowDown',
             ),
           ),
-          findsNothing,
-          reason: '按钮只保留箭头，不绘制白色圆底或阴影',
         );
+        expect(icon.size, 20);
+        expect(icon.color, tokens.color('chart-text'), reason: '纯白下箭头');
       }
     });
 
@@ -699,6 +723,114 @@ void main() {
       expect(
         find.byWidgetPredicate((w) => w is LineIcon && w.name == 'arrowDown'),
         findsNothing,
+      );
+    });
+
+    testWidgets('回到最新浮钮：单个圆钮浮在消息流上（水平居中、输入区上方），'
+        '该行两侧不再被整行白带遮住（2026-12-07-c-5）', (tester) async {
+      final entries = <ChatHistoryEntry>[
+        for (var i = 1; i <= 60; i++)
+          ChatHistoryEntry(
+            id: 'h$i',
+            role: i.isOdd ? 'user' : 'agent',
+            text: '历史第$i条',
+            createdAt: DateTime(2026, 11, 22, 15, i % 60),
+          ),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+            chatHistoryProvider.overrideWithValue(_FakeHistorySource(entries)),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final listFinder = find.byKey(const Key('chat-message-list'));
+      final composerFinder = find.byKey(const Key('chat-composer'));
+      final viewportAtLatest = tester.getSize(listFinder).height;
+
+      // 滚离底部 → 浮钮出现。
+      await tester.drag(find.byType(ListView), const Offset(0, 400));
+      await tester.pumpAndSettle();
+      final fabFinder = find.byType(ScrollToLatestFab);
+      final fabRect = tester.getRect(fabFinder);
+      expect(
+        tester.widget<ScrollToLatestFab>(fabFinder).visible,
+        isTrue,
+        reason: '从最新消息向下滑动浏览历史后显示回到底部按钮',
+      );
+      final screenWidth =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(
+        (fabRect.center.dx - screenWidth / 2).abs(),
+        lessThan(1.5),
+        reason: '浮钮水平居中（用户参考图）',
+      );
+      expect(fabRect.width, 44, reason: '只有钮本身，不横向铺开成一条');
+
+      // ① 不占位：浮钮显隐前后消息流视口高度一致。
+      expect(
+        tester.getSize(listFinder).height,
+        viewportAtLatest,
+        reason: '浮钮浮在消息流上，不挤占消息流视口（旧停靠带会让视口矮一截）',
+      );
+      // ② 无整行底带：消息流下沿直接贴到输入区上沿。
+      final listRect = tester.getRect(listFinder);
+      final composerRect = tester.getRect(composerFinder);
+      expect(
+        listRect.bottom,
+        composerRect.top,
+        reason: '消息流与输入区之间没有留白 / 白底停靠带',
+      );
+      // ③ 落点：在消息流内、输入区上方，热区下沿距消息流底 20dp。
+      expect(
+        fabRect.bottom,
+        closeTo(listRect.bottom - 20, 0.01),
+        reason: '浮钮浮在消息流底部内容之上，热区下沿距消息流底 20dp',
+      );
+      expect(fabRect.top, greaterThan(listRect.top));
+      // ④ 该行两侧仍是消息流：与钮中心同高的左右两端命中消息列表、不命中浮钮。
+      final listBox = tester.renderObject(listFinder);
+      final fabBox = tester.renderObject(fabFinder);
+      for (final probe in <Offset>[
+        Offset(listRect.left + 8, fabRect.center.dy),
+        Offset(listRect.right - 8, fabRect.center.dy),
+      ]) {
+        final result = tester.hitTestOnBinding(probe);
+        expect(
+          result.path.any((entry) => entry.target == listBox),
+          isTrue,
+          reason: '浮钮所在行的两侧必须仍是消息流（可见、可滚、可点）：$probe',
+        );
+        expect(
+          result.path.any((entry) => entry.target == fabBox),
+          isFalse,
+          reason: '浮钮只在钮本身的位置拦截触摸：$probe',
+        );
+      }
+      final centerHit = tester.hitTestOnBinding(fabRect.center);
+      expect(
+        centerHit.path.any((entry) => entry.target == fabBox),
+        isTrue,
+        reason: '钮中心可点',
+      );
+      // ⑤ 浮钮不属于滚动列表（不随消息滚动、不进列表项语义顺序）。
+      expect(
+        find.ancestor(of: fabFinder, matching: listFinder),
+        findsNothing,
+        reason: '浮钮是消息流的覆盖层，不是列表项',
+      );
+      // ⑥ 点击 → 回到底部并隐藏。
+      await tester.tap(fabFinder);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ScrollToLatestFab>(fabFinder).visible,
+        isFalse,
+        reason: '回到最新后浮钮隐藏',
       );
     });
 
@@ -1061,7 +1193,7 @@ void main() {
         findsNothing,
         reason: '有 key 的空态出现「缺密钥」引导 = 与事实矛盾（OV-3）',
       );
-      expect(find.text('我是 CC Helper'), findsOneWidget, reason: '空态 hero 在场');
+      expect(find.text('我是 CC'), findsOneWidget, reason: '空态 hero 在场');
       expect(
         find.text('记账、待办、物品保质期、体重、笔记、习惯，都可以直接对我说。'),
         findsOneWidget,
@@ -1090,7 +1222,7 @@ void main() {
         reason: '读失败态不叠加空流引导',
       );
       expect(
-        find.textContaining('我是 CC Helper'),
+        find.textContaining('我是 CC'),
         findsNothing,
         reason: '读失败不说空会话',
       );
@@ -1223,79 +1355,6 @@ void main() {
       final decoration = badge.decoration! as BoxDecoration;
       expect(decoration.color, AppTokens.light.color('danger'));
       expect(decoration.border, isNull);
-    });
-
-    testWidgets('浮钮停靠带：水平居中、位于消息流外与输入区上方，不遮挡文字'
-        '（S02-1 · AD-028）', (tester) async {
-      final entries = <ChatHistoryEntry>[
-        for (var i = 1; i <= 60; i++)
-          ChatHistoryEntry(
-            id: 'h$i',
-            role: i.isOdd ? 'user' : 'agent',
-            text: '历史第$i条',
-            createdAt: DateTime(2026, 11, 22, 15, i % 60),
-          ),
-      ];
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
-            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
-            chatHistoryProvider.overrideWithValue(_FakeHistorySource(entries)),
-          ],
-          child: const CcHelperApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // 滚离底部 → 浮钮出现（停靠带）。
-      await tester.drag(find.byType(ListView), const Offset(0, 400));
-      await tester.pumpAndSettle();
-      final fabRect = tester.getRect(find.byType(ScrollToLatestFab));
-      expect(
-        tester
-            .widget<ScrollToLatestFab>(find.byType(ScrollToLatestFab))
-            .visible,
-        isTrue,
-        reason: '从最新消息向下滑动浏览历史后显示回到底部按钮',
-      );
-      final screenWidth =
-          tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      expect(
-        (fabRect.center.dx - screenWidth / 2).abs(),
-        lessThan(1.5),
-        reason: '下拉按钮在底部消息流与输入区之间水平居中',
-      );
-      expect(
-        tester.widget<SizedBox>(find.byKey(const Key('chat-fab-dock'))).height,
-        56,
-        reason: '按钮在消息流外的固定净空带中，占44dp热区 + 12dp底距',
-      );
-      final inputTop = tester.getRect(find.byKey(const Key('chat-input'))).top;
-      expect(
-        fabRect.bottom,
-        lessThanOrEqualTo(inputTop),
-        reason: '停靠带位于消息流与输入区之间（§2.7 AD-028）',
-      );
-      expect(
-        find.ancestor(
-          of: find.byType(ScrollToLatestFab),
-          matching: find.byKey(const Key('chat-message-list')),
-        ),
-        findsNothing,
-        reason: '按钮不属于消息列表，不会盖住消息正文或卡片文字',
-      );
-      // ⚠️ 缺陷签名是 `Stack + Positioned` 覆盖层（旧实现 Positioned(right:12,
-      //   bottom:12) 压在消息流上）→ 断言浮钮不再是 `Positioned` 定位的子节点
-      //   （比断言「无 Stack 祖先」更精准：Stack 可能来自 Scaffold 等无关层级）。
-      expect(
-        find.ancestor(
-          of: find.byType(ScrollToLatestFab),
-          matching: find.byType(Positioned),
-        ),
-        findsNothing,
-        reason: '不再以 Stack+Positioned 覆盖层压在消息流上（S02-1 缺陷签名）',
-      );
     });
   });
 }

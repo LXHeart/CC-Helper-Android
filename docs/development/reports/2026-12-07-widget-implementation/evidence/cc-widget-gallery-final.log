@@ -1,0 +1,25 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:00 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:01 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 320.0 dp / 2.0 倍文字：画廊首两卡同排双列
+00:01 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 392.0 dp / 1.0 倍文字：画廊首两卡同排双列
+00:01 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 392.0 dp / 2.0 倍文字：画廊首两卡同排双列
+00:01 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: A→B→A 逆序返回时，旧 A 读数不能盖过最新 A
+00:01 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 钉选期间不改选；恢复前台的新读数不被钉选旧回包覆盖
+00:01 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 钉选确认取消后回前台仍是未添加，离页后的读数不更新页面
+00:02 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 画廊页呈现六类预览卡、卡下名称与示意说明
+00:02 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 选中待办 → 底栏「已选 待办 · 4×4 格」+「添加到桌面」
+00:02 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 支出 / 体重按 widget_*.xml 实值显示 4×2 格
+00:02 +18: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 点「添加到桌面」→ 以正确 providerClass 发起钉选请求
+00:02 +19: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 发起后个数已涨（用户已确认）→ 直接进「已添加态」+ 完成
+00:02 +20: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 初始不支持一键添加 → 四步手动引导（manual 镜头）
+00:02 +21: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 请求被拒（pinWidget false）→ 转手动引导，不谎报已发起
+00:02 +22: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/widget_gallery_page_test.dart: 「完成」返回设置页
+00:02 +23: All tests passed!

@@ -11,6 +11,14 @@
     <string name="widget_title_ledger">本月支出</string>
     <string name="widget_title_weight">体重</string>
 
+    <!-- 系统选择器用途说明；画廊条目同步提供说明，供不显示 description 的宿主使用。 -->
+    <string name="widget_description_todo">查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。</string>
+    <string name="widget_description_items">按到期日查看管理中物品；只读摘要，点按打开查看。</string>
+    <string name="widget_description_notes">查看最近更新的笔记标题；只读摘要，点按打开查看。</string>
+    <string name="widget_description_habits">查看今日打卡状态与连续天数；可打卡，当天可撤销。</string>
+    <string name="widget_description_ledger">查看本月支出合计；只读摘要，点按打开记账。</string>
+    <string name="widget_description_weight">查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。</string>
+
     <!-- 投影未生成（应用装好还没打开过；中性占位，非 0 值假数据） -->
     <string name="widget_not_computed">打开应用后这里会显示最新摘要</string>
 
@@ -67,4 +75,14 @@
     <string name="widget_undo_window_note">撤销只在完成后 15 秒内可用</string>
     <string name="widget_undo_expired_note">超过 15 秒：撤销置灰、不可点</string>
     <string name="widget_write_failed_note">操作未完成，请重试</string>
+    <string name="widget_label_schedule">CC 日常安排</string>
+    <string name="widget_description_schedule">选择今天、未来7天或未定日期，支持日期混排和模块分组；可完成待办和打卡。</string>
+    <string name="widget_label_single_habit">CC 单习惯</string>
+    <string name="widget_description_single_habit">固定关注一个习惯；今日打卡及撤销，每张卡片独立选择。</string>
+    <string name="widget_label_spend">CC 支出</string>
+    <string name="widget_description_spend">查看今天和本月支出，点数字查看同一范围明细。</string>
+    <string name="widget_label_overview">CC 日常概览</string>
+    <string name="widget_description_overview">将日常安排、固定习惯和支出放在一张卡片；独立设置范围和分组。</string>
+    <string name="widget_label_quick_actions">CC 快捷操作</string>
+    <string name="widget_description_quick_actions">直接新建记账、待办、笔记，或打开本地工具。</string>
 </resources>

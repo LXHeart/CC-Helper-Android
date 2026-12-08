@@ -22,6 +22,7 @@ import '../data_repositories.dart';
 import '../date_utils.dart';
 import '../domain_models.dart';
 import '../json_utils.dart';
+import '../ledger_summary.dart';
 import '../tool_registry.dart';
 import 'date_arg.dart';
 
@@ -664,15 +665,9 @@ class LedgerQueryTool extends _LedgerTool {
         },
       );
     }
-    var outTotal = 0;
-    var incomeTotal = 0;
-    for (final record in records) {
-      if (record.direction == LedgerDirection.out) {
-        outTotal += record.amountCents;
-      } else {
-        incomeTotal += record.amountCents;
-      }
-    }
+    final summary = summarizeLedger(records);
+    final outTotal = summary.outCents;
+    final incomeTotal = summary.incomeCents;
     final scope = date ?? month ?? '全部';
     return ToolResult(
       status: ToolStatus.ok,

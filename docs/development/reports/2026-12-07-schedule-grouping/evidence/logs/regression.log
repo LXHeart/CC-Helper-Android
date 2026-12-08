@@ -1,0 +1,61 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 整行可见热区都能命中（含上下左右 padding 带）
+00:01 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 行下沿与左右 padding 带同样可点
+00:01 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 界面语言行：上沿可点（跨组行同款）
+00:01 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 展示行保持惰性（没有 onTap 的行不是误触区）
+00:01 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 D-B3-05 不回归：锚点提示仍在触发行下方，且该行仍全行可点
+00:02 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 成功操作出现锚点反馈后，非首行仍保留 line-2 分隔线
+00:02 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 方向 C 视觉契约：行高 58dp，24dp 图标后接标题，组标题卡内首行，分隔线取 line-2
+00:02 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:02 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 嵌套分组设置行：中缝仍归下行且只绘一条线
+00:02 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角卡片：末行外沿与 r-xl 色阶卡边界一致
+00:02 +11: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_items_test.dart
+00:03 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_items_test.dart: today uses source IDs and dates, excluding completed, future and undated
+00:03 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_items_test.dart: expiry reuses earliest date and configured threshold, excludes handled
+00:03 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_items_test.dart: habit check-ins only hide the matching record on the matching local day
+00:03 +14: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart
+00:04 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: missing or unknown preference preserves module grouping without writes
+00:04 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: successful save survives a fresh provider container
+00:04 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: failed write keeps saved value and a later retry can persist
+00:04 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: queued selections keep previous value until each disk write succeeds
+00:04 +18: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: a failed queued selection does not poison subsequent saves
+00:04 +19: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: read failure is explicit, never replaced by an in-memory default
+00:04 +20: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: a failing value read can retry after the storage adapter recovers
+00:04 +21: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: platform false is not saved; speculative cache is reloaded
+00:04 +22: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_preferences_test.dart: platform exception is not saved; speculative cache is reloaded
+00:04 +23: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_projection_test.dart
+00:04 +23: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_projection_test.dart: seven calendar days exclude today and include day seven across year end
+00:04 +24: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_projection_test.dart: leap day is included and day eight is excluded
+00:04 +25: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_projection_test.dart: future expiry uses effective earliest day, not alert threshold or direct date alone
+00:04 +26: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_projection_test.dart: date grouping preserves source identity, orders actual deadlines and never mixes future habits
+00:04 +27: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_page_test.dart
+00:05 +27: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_page_test.dart: retry reloads a recovered main store before rebuilding projections
+00:06 +28: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_page_test.dart: source detail opens exact ID and completed source disappears on refresh
+00:06 +29: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_page_test.dart: one corrupt source reports failure while other sources stay visible
+00:06 +30: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/today_page_test.dart: rows form prototype group cards with linear icons and a ghost button
+00:06 +31: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart
+00:07 +31: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: both grouping controls preserve scope, IDs, counts and business bytes
+00:08 +32: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: complete and undo use exact source ID; failed save keeps source visible
+00:08 +33: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: reschedule and resume advance calendar scope without changing grouping
+00:08 +34: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: mixed-date view reports a failed domain without inventing zero or hiding another domain
+00:08 +35: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: repeat completion creates one next occurrence and undo keeps that occurrence
+00:08 +36: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: undo after the stored 15-second window reports failure without restoring row
+00:08 +37: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: existing two-tab hub exposes daily schedule without a third navigation tab
+00:09 +38: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: narrow large text is usable in light theme
+00:09 +39: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: narrow large text is usable in dark theme
+00:09 +40: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart
+00:09 +40: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: both entries immediately share the successfully saved grouping
+00:10 +41: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: cancel and choosing the saved selection perform no writes
+00:10 +42: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: save waits for disk, then failure offers an explicit retry
+00:10 +43: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: a read error is visible and row tap retries the real store
+00:10 +44: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: narrow dark large text keeps choices and cancel reachable
+00:10 +45: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: settings exposes the shared row inside the display group
+00:10 +46: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart
+00:11 +46: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart: 日常安排及今天别名进入同一路由且否定命令不跳转
+00:11 +47: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart: 本地聊天导航识别 · plan.chatCommandSpec 应当跳转的 19 句全部命中正确目标与 bare 标记
+00:11 +48: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart: 本地聊天导航识别 · plan.chatCommandSpec 不得跳转的 15 句全部返回 null
+00:11 +49: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart: 本地聊天导航识别 · plan.chatCommandSpec 首尾空白与全角标点规范化，动词和目标间允许逗号
+00:11 +50: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart: 本地聊天导航识别 · plan.chatCommandSpec 匹配目标后出现非句尾文字时不跳转
+00:11 +51: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/nav_intent_test.dart: 本地聊天导航识别 · plan.chatCommandSpec 裸目标标记为 bare=true
+00:11 +52: All tests passed!

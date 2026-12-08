@@ -48,6 +48,8 @@ import '../core_logic/habit/habit.dart' show habitHasCheckedOn, habitStreak;
 import '../core_logic/todo/todo.dart' show todoUndoMs;
 import '../core_logic/weight/weight.dart' show weightFromGrams;
 import '../storage/envelope.dart' show CheckIn, Habit, Note;
+import '../settings/settings_models.dart' show kDefaultExpiryThresholdDays;
+import 'widget_dashboard_projection.dart';
 import 'widget_projection.dart';
 
 /// 待投影的**六域读取快照**（引擎层从与数据中心/简报同一 Store 读取后组装）。
@@ -76,6 +78,7 @@ class WidgetSourceSnapshot {
     this.itemsReadFailed = false,
     this.ledgerReadFailed = false,
     this.weightReadFailed = false,
+    this.expiryThreshold = kDefaultExpiryThresholdDays,
   });
 
   // ---- 待办（TodoStore 五态 + 仓储 scope 列表）----
@@ -149,6 +152,9 @@ class WidgetSourceSnapshot {
 
   /// 计算时的本月（`YYYY-MM`；引擎按注入的 now 推导）。
   final String monthKey;
+
+  /// Same persisted near-expiry threshold used by the app schedule.
+  final int expiryThreshold;
 }
 
 /// 六域投影计算（**纯函数**；口径见文件头「同源纪律」）。
@@ -166,6 +172,8 @@ WidgetProjection computeWidgetProjection({
   required WidgetProjectionTheme theme,
   int revision = 0,
   String? expiredUndoFeedbackId,
+  String grouping = 'module',
+  bool groupingReadFailed = false,
 }) {
   final dateKey = todayIso(now);
   return WidgetProjection(
@@ -188,6 +196,14 @@ WidgetProjection computeWidgetProjection({
     habits: _computeHabits(source, dateKey),
     ledger: _computeLedger(source),
     weight: _computeWeight(source),
+    dashboard: computeWidgetDashboard(
+      source: source,
+      dateKey: dateKey,
+      nowMs: now.millisecondsSinceEpoch,
+      grouping: grouping,
+      groupingReadFailed: groupingReadFailed,
+      expiredUndoFeedbackId: expiredUndoFeedbackId,
+    ),
   );
 }
 

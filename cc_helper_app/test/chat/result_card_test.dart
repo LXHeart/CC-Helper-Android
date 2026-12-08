@@ -705,4 +705,209 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions.single.id, 'undo');
   });
+
+  // ── 快操作控件的挂载面（待办 / 习惯成功卡与查询卡）─────────────────────
+  testWidgets('快操作只挂在待办 / 习惯的成功结果卡与查询卡的非候选行', (tester) async {
+    final mounted = <String>{};
+    Widget host(CardPayload card) => _themed(
+      ResultCard(
+        card: card,
+        recordActionBuilder: (String id) {
+          mounted.add(id);
+          return Text('快操作 $id');
+        },
+      ),
+    );
+
+    // ① 待办结果卡：卡尾一条。
+    await tester.pumpWidget(
+      host(
+        const CardPayload(
+          kind: CardKind.result,
+          module: CardModule.todo,
+          summary: '已完成 · 交周报',
+          statusLabel: '成功',
+          recordId: 't1',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('快操作 t1'), findsOneWidget);
+    expect(mounted, <String>{'t1'}, reason: '结果卡在卡尾挂一条');
+
+    // ② 待办查询卡：每个非候选行一条。
+    mounted.clear();
+    await tester.pumpWidget(
+      host(
+        const CardPayload(
+          kind: CardKind.query,
+          module: CardModule.todo,
+          summary: '待办 · 2 条',
+          statusLabel: '成功',
+          rows: <CardRow>[
+            CardRow(title: '交周报', payload: <String, Object>{'id': 't1'}),
+            CardRow(title: '买菜', payload: <String, Object>{'id': 't2'}),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('快操作 t1'), findsOneWidget);
+    expect(find.text('快操作 t2'), findsOneWidget);
+    expect(mounted, <String>{'t1', 't2'}, reason: '每个非候选行都挂');
+
+    // ③ 记账等其他模块的卡不挂。
+    mounted.clear();
+    await tester.pumpWidget(
+      host(
+        const CardPayload(
+          kind: CardKind.result,
+          module: CardModule.ledger,
+          summary: '已记一笔支出 · ¥35.00',
+          statusLabel: '成功',
+          recordId: 'L1',
+          rows: <CardRow>[
+            CardRow(title: '午餐', payload: <String, Object>{'id': 'L1'}),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(mounted, isEmpty);
+    expect(find.textContaining('快操作'), findsNothing);
+    expect(find.text(recordActionSnapshotNote), findsNothing);
+
+    // ④ 多候选卡不挂（候选行是选择语义，不是执行操作）。
+    mounted.clear();
+    await tester.pumpWidget(
+      host(
+        const CardPayload(
+          kind: CardKind.candidates,
+          module: CardModule.todo,
+          summary: '找到 2 条待办',
+          statusLabel: '需要选择',
+          status: ToolStatus.candidates,
+          rows: <CardRow>[
+            CardRow(title: '交周报', payload: <String, Object>{'id': 't1'}),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(mounted, isEmpty);
+    expect(find.textContaining('快操作'), findsNothing);
+  });
+
+  testWidgets('挂快操作的卡：卡尾说明只出现一次，披露行已有同一句时不重复', (tester) async {
+    const card = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.todo,
+      summary: '待办 · 2 条',
+      statusLabel: '成功',
+      rows: <CardRow>[
+        CardRow(title: '交周报', payload: <String, Object>{'id': 't1'}),
+        CardRow(title: '买菜', payload: <String, Object>{'id': 't2'}),
+      ],
+    );
+    await tester.pumpWidget(
+      _themed(
+        ResultCard(card: card, recordActionBuilder: (id) => Text('快操作 $id')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(recordActionSnapshotNote), findsOneWidget);
+    expect(find.byKey(const Key('card-record-snapshot-note')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(recordActionSnapshotNote)).dy,
+      greaterThan(tester.getBottomLeft(find.text('快操作 t2')).dy),
+      reason: '说明在卡片最下方（所有快操作之后）',
+    );
+
+    // 历史快照的披露行已带同一句 → 卡尾不再重复。
+    const snapshotCard = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.todo,
+      summary: '待办 · 2 条',
+      statusLabel: '成功',
+      recordId: 't1',
+      disclosures: <CardDisclosure>[
+        CardDisclosure(text: recordActionSnapshotNote),
+      ],
+    );
+    await tester.pumpWidget(
+      _themed(
+        ResultCard(
+          card: snapshotCard,
+          recordActionBuilder: (id) => Text('快操作 $id'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(recordActionSnapshotNote), findsOneWidget, reason: '只出现一次');
+
+    // 不挂快操作 → 不出现这句说明。
+    await tester.pumpWidget(_themed(const ResultCard(card: card)));
+    await tester.pumpAndSettle();
+    expect(find.text(recordActionSnapshotNote), findsNothing);
+  });
+
+  testWidgets('挂快操作的待办完成卡不再渲染卡内「撤销」；不传 builder 时仍显示', (
+    tester,
+  ) async {
+    const card = CardPayload(
+      kind: CardKind.result,
+      module: CardModule.todo,
+      summary: '已完成 · 交周报',
+      statusLabel: '成功',
+      recordId: 't1',
+      actions: <CardAction>[
+        CardAction(
+          id: 'undo',
+          label: '撤销',
+          payload: <String, Object>{'module': 'todo', 'id': 't1'},
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      _themed(
+        ResultCard(card: card, recordActionBuilder: (id) => Text('快操作 $id')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('撤销'), findsNothing, reason: '同一条记录只保留一个撤销入口');
+    expect(find.byKey(const Key('card-action-undo')), findsNothing);
+    expect(find.text('快操作 t1'), findsOneWidget);
+
+    // 同一张卡不传 builder（既有用例 / 无快操作场景）→ 卡内「撤销」照常。
+    await tester.pumpWidget(_themed(const ResultCard(card: card)));
+    await tester.pumpAndSettle();
+    expect(find.text('撤销'), findsOneWidget);
+    expect(find.byKey(const Key('card-action-undo')), findsOneWidget);
+
+    // 针对**另一条记录**的撤销不受影响。
+    await tester.pumpWidget(
+      _themed(
+        ResultCard(
+          card: const CardPayload(
+            kind: CardKind.result,
+            module: CardModule.todo,
+            summary: '已完成 · 交周报',
+            statusLabel: '成功',
+            recordId: 't1',
+            actions: <CardAction>[
+              CardAction(
+                id: 'undo',
+                label: '撤销',
+                payload: <String, Object>{'module': 'todo', 'id': 't2'},
+              ),
+            ],
+          ),
+          recordActionBuilder: (id) => Text('快操作 $id'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('撤销'), findsOneWidget);
+  });
 }

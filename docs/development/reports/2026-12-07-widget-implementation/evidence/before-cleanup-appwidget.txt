@@ -1,0 +1,814 @@
+Providers:
+  [0] provider ProviderId{user:0, app:10155, cmp:ComponentInfo{com.android.fileexplorer/com.android.fileexplorer.widget.SimplePinFileWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d01f0 initialKeyguardLayout=#0   zombie=false
+  [1] provider ProviderId{user:0, app:10131, cmp:ComponentInfo{com.android.quicksearchbox/com.android.quicksearchbox.widget.SearchWidgetWhiteBlueScanProvider}}
+    min=(88065x396529441)   minResize=(28161x396529441) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0024 initialKeyguardLayout=#0   zombie=false
+  [2] provider ProviderId{user:0, app:10131, cmp:ComponentInfo{com.android.quicksearchbox/com.android.quicksearchbox.widget.SearchWidgetWhiteBlueXiaoaiProvider}}
+    min=(85505x10241)   minResize=(28161x10241) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0021 initialKeyguardLayout=#0   zombie=false
+  [3] provider ProviderId{user:0, app:10131, cmp:ComponentInfo{com.android.quicksearchbox/com.android.quicksearchbox.widget.SearchWidgetBlackWhiteScanProvider}}
+    min=(88065x396529441)   minResize=(28161x396529441) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0025 initialKeyguardLayout=#0   zombie=false
+  [4] provider ProviderId{user:0, app:10131, cmp:ComponentInfo{com.android.quicksearchbox/com.android.quicksearchbox.widget.SearchWidgetBlackWhiteXiaoaiProvider}}
+    min=(85505x10241)   minResize=(28161x10241) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0023 initialKeyguardLayout=#0   zombie=false
+  [5] provider ProviderId{user:0, app:10131, cmp:ComponentInfo{com.android.quicksearchbox/com.android.quicksearchbox.widget.Miui13SearchWidget}}
+    min=(88065x396529441)   minResize=(28161x396529441) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0020 initialKeyguardLayout=#0   zombie=false
+  [6] provider ProviderId{user:0, app:1000, cmp:ComponentInfo{com.android.systemui/com.android.systemui.people.widget.PeopleSpaceWidgetProvider}}
+    min=(34817x0)   minResize=(15361x12801) updatePeriodMillis=60000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0313 initialKeyguardLayout=#0   zombie=false
+  [7] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.sports.widget.SportsWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0152 initialKeyguardLayout=#0   zombie=false
+  [8] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.stock.widget.SmallStockWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0294 initialKeyguardLayout=#0   zombie=false
+  [9] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.stock.widget.MediumStockWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0297 initialKeyguardLayout=#0   zombie=false
+  [10] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.stock.widget.LargeStockWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d029a initialKeyguardLayout=#0   zombie=false
+  [11] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.shortcut.widget.shortcut.SmallShortcutWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d028a initialKeyguardLayout=#0   zombie=false
+  [12] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.shortcut.widget.shortcut.MediumShortcutWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d028b initialKeyguardLayout=#0   zombie=false
+  [13] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.shortcut.widget.smartshortcut.SmallSmartShortcutWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0290 initialKeyguardLayout=#0   zombie=false
+  [14] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.covid.CovidWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0133 initialKeyguardLayout=#0   zombie=false
+  [15] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.express.widget.ExpressWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0138 initialKeyguardLayout=#0   zombie=false
+  [16] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.shopping.widget.ShoppingWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0146 initialKeyguardLayout=#0   zombie=false
+  [17] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.attendance.widget.SmallAttendanceWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013e initialKeyguardLayout=#0   zombie=false
+  [18] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.flag.widget.SmallFlagWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0139 initialKeyguardLayout=#0   zombie=false
+  [19] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.boarding.widget.SmallBoardingReminderWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0130 initialKeyguardLayout=#0   zombie=false
+  [20] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.countdown.widget.SmallCountDownWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0131 initialKeyguardLayout=#0   zombie=false
+  [21] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.anniversary.widget.SmallAnniversaryWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d012e initialKeyguardLayout=#0   zombie=false
+  [22] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.food.widget.SmallFoodWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013a initialKeyguardLayout=#0   zombie=false
+  [23] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.solar_terms.widget.SmallSolarTermsWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d014b initialKeyguardLayout=#0   zombie=false
+  [24] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.iot.widget.SmallIotWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013b initialKeyguardLayout=#0   zombie=false
+  [25] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.medicine.widget.SmallMedicineWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013c initialKeyguardLayout=#0   zombie=false
+  [26] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.medicine.widget.SmallMedicinePromptWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013c initialKeyguardLayout=#0   zombie=false
+  [27] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.metro_code.widget.SmallMetroCodeWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013d initialKeyguardLayout=#0   zombie=false
+  [28] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.park_asst.widget.SmallParkAsstWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d013f initialKeyguardLayout=#0   zombie=false
+  [29] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.privacy.widget.SmallPrivacyUpdateWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0140 initialKeyguardLayout=#0   zombie=false
+  [30] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.restrict_driving.widget.SmallRestrictDrivingWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0141 initialKeyguardLayout=#0   zombie=false
+  [31] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.scan.widget.SmallScanWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0142 initialKeyguardLayout=#0   zombie=false
+  [32] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.schedule.widget.SmallScheduleWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0143 initialKeyguardLayout=#0   zombie=false
+  [33] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.schedule.widget.SmallParticularScheduleWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0143 initialKeyguardLayout=#0   zombie=false
+  [34] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.travel.widget.SmallTravelWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0155 initialKeyguardLayout=#0   zombie=false
+  [35] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.weather.widget.SmallWeatherWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0156 initialKeyguardLayout=#0   zombie=false
+  [36] provider ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.beginner.widget.SmallBeginnerGuiderWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0130 initialKeyguardLayout=#0   zombie=false
+  [37] provider ProviderId{user:0, app:1000, cmp:ComponentInfo{com.miui.securitycenter/com.miui.apppredict.widget.AppPredictWidget2x4}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0097 initialKeyguardLayout=#7f0e0097   zombie=false
+  [38] provider ProviderId{user:0, app:1000, cmp:ComponentInfo{com.miui.securitycenter/com.miui.permcenter.privacymanager.widget.BehaviorWidget}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0077 initialKeyguardLayout=#7f0e0077   zombie=false
+  [39] provider ProviderId{user:0, app:10188, cmp:ComponentInfo{com.miui.voiceassist/com.xiaomi.voiceassistant.AppWidget.V5TimeTableWidget}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d04c5 initialKeyguardLayout=#7f0d04c5   zombie=false
+  [40] provider ProviderId{user:0, app:10188, cmp:ComponentInfo{com.miui.voiceassist/com.xiaomi.voiceassistant.AppWidget.V5TimeTable42Widget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d04c4 initialKeyguardLayout=#7f0d04c5   zombie=false
+  [41] provider ProviderId{user:0, app:10188, cmp:ComponentInfo{com.miui.voiceassist/com.xiaomi.voiceassistant.AppWidget.V5TimeTable22Widget}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d04c2 initialKeyguardLayout=#7f0d04c5   zombie=false
+  [42] provider ProviderId{user:0, app:10188, cmp:ComponentInfo{com.miui.voiceassist/com.xiaomi.voiceassistant.AppWidget.V5WeekTimeTableWidget}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d057b initialKeyguardLayout=#7f0d057b   zombie=false
+  [43] provider ProviderId{user:0, app:10188, cmp:ComponentInfo{com.miui.voiceassist/com.xiaomi.voiceassistant.AppWidget.V5WeekTimeTable42Widget}}
+    min=(135681x64001)   minResize=(135681x64001) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0572 initialKeyguardLayout=#7f0d057b   zombie=false
+  [44] provider ProviderId{user:0, app:1000, cmp:ComponentInfo{com.xiaomi.aiasst.vision/com.xiaomi.aiasst.vision.appwidget.AiVision42Widget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0072 initialKeyguardLayout=#7f0d0072   zombie=false
+  [45] provider ProviderId{user:0, app:10159, cmp:ComponentInfo{com.xiaomi.market/com.xiaomi.market.business_ui.widget.TodayGameWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0694 initialKeyguardLayout=#0   zombie=false
+  [46] provider ProviderId{user:0, app:10159, cmp:ComponentInfo{com.xiaomi.market/com.xiaomi.market.business_ui.widget.shortplay.ShortplayWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e065d initialKeyguardLayout=#0   zombie=false
+  [47] provider ProviderId{user:0, app:10159, cmp:ComponentInfo{com.xiaomi.market/com.xiaomi.market.business_ui.widget.NewGameWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0561 initialKeyguardLayout=#0   zombie=false
+  [48] provider ProviderId{user:0, app:10159, cmp:ComponentInfo{com.xiaomi.market/com.xiaomi.orchard.sdk.widget.OrchardWidget}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0729 initialKeyguardLayout=#0   zombie=false
+  [49] provider ProviderId{user:0, app:1000, cmp:ComponentInfo{com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.SimpleUsageStatsWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=30000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e005c initialKeyguardLayout=#0   zombie=false
+  [50] provider ProviderId{user:0, app:1000, cmp:ComponentInfo{com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.NormalUsageStatsWidget}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=30000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e005d initialKeyguardLayout=#0   zombie=false
+  [51] provider ProviderId{user:0, app:10267, cmp:ComponentInfo{com.aliyun.tongyi/com.aliyun.tongyi.desktop.appwidget.TYAppWidgetProvider}}
+    min=(76801x30721)   minResize=(76801x30721) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00fa initialKeyguardLayout=#7f0d00fa   zombie=false
+  [52] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.SpecialAgendaWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d024b initialKeyguardLayout=#0   zombie=false
+  [53] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.NormalAgendaWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d01d8 initialKeyguardLayout=#0   zombie=false
+  [54] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.NearEventAppWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d01d3 initialKeyguardLayout=#0   zombie=false
+  [55] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.DateWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0295 initialKeyguardLayout=#0   zombie=false
+  [56] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.SmallDateWidget}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d02b6 initialKeyguardLayout=#0   zombie=false
+  [57] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.CountDownAppWidget}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0293 initialKeyguardLayout=#0   zombie=false
+  [58] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.MonthWidgetProviderNew}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d01b2 initialKeyguardLayout=#0   zombie=false
+  [59] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.MonthImageWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d02a6 initialKeyguardLayout=#0   zombie=false
+  [60] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.SmallMonthWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d02b9 initialKeyguardLayout=#0   zombie=false
+  [61] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.AgendaWidgetProvider}}
+    min=(37377x46081)   minResize=(37377x37377) updatePeriodMillis=21600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d003b initialKeyguardLayout=#0   zombie=false
+  [62] provider ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.MonthWidgetProvider}}
+    min=(80641x112641)   minResize=(80641x76801) updatePeriodMillis=21600000 resizeMode=2 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d01ad initialKeyguardLayout=#0   zombie=false
+  [63] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.bundle.routecommute.desktopwidget.RouteCommuteWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0322 initialKeyguardLayout=#0   zombie=false
+  [64] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.minimap.route.bus.realtimebus.desktopwidget.RealTimeBusWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0316 initialKeyguardLayout=#0   zombie=false
+  [65] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.bundle.sportshealth.widgetprovider.SportWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0366 initialKeyguardLayout=#0   zombie=false
+  [66] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.bundle.amaphome.desktopwidget.ToolboxWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0395 initialKeyguardLayout=#0   zombie=false
+  [67] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.bundle.amaphome.desktopwidget.vivo.VivoWidgetProvider}}
+    min=(78849x36865)   minResize=(78849x36865) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0433 initialKeyguardLayout=#0   zombie=false
+  [68] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.minimap.bundle.favorites.desktopwidget.BillboardWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=300000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00d0 initialKeyguardLayout=#0   zombie=false
+  [69] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.autonavi.minimap.bundle.favorites.hoteldesktopwidget.SubscribeWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c036c initialKeyguardLayout=#0   zombie=false
+  [70] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.member.MemberWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c028c initialKeyguardLayout=#0   zombie=false
+  [71] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.toolbox.CustomToolTwoProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [72] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.footprint.FootprintWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c01ad initialKeyguardLayout=#0   zombie=false
+  [73] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.footprint_checkin.FootprintCheckinWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [74] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.footprint_city.FootprintCityWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [75] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.footprint_track.FootprintTrackWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [76] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.footprint_corner.FootprintCornerWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [77] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.taxi.TaxiWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c03c9 initialKeyguardLayout=#0   zombie=false
+  [78] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.gasstation.GasStationWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c01e7 initialKeyguardLayout=#0   zombie=false
+  [79] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.charge.ChargeWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c01e7 initialKeyguardLayout=#0   zombie=false
+  [80] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.ranklist.RankListWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c03cd initialKeyguardLayout=#0   zombie=false
+  [81] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.truck.TruckTravelWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [82] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.fueldiscount.FuelDiscountWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [83] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportrun.SportRunWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [84] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportwalk.SportWalkWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [85] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportride.SportRideWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [86] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportoverview.SportOverviewWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [87] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportactivity.SportActivityWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [88] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportrunroute.SportRunRouteWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [89] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportrideroute.SportRideRouteWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [90] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportachievement.SportAchievementWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [91] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportteamrank.SportTeamRankWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [92] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportteamhot.SportTeamHotWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [93] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.sportweekly.SportWeeklyReportWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [94] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.carlogorecommend.CarlogoRecommendWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [95] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.paidcarlogo.PaidCarlogoWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [96] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.freevoice.FreeVoiceWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [97] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.mycarlogo.MyCarlogoWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [98] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.myskin.MySkinWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [99] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.myvoice.MyVoiceWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [100] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.voicerecommend.VoiceRecommendWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [101] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget_dynamic.business.suitsalerank.SuitSaleRankWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0152 initialKeyguardLayout=#0   zombie=false
+  [102] provider ProviderId{user:0, app:10285, cmp:ComponentInfo{com.autonavi.minimap/com.amap.bundle.desktopwidget.shortcut.AmapShortCutProvider}}
+    min=(12801x12801)   minResize=(12801x12801) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0153 initialKeyguardLayout=#0   zombie=false
+  [103] provider ProviderId{user:0, app:10274, cmp:ComponentInfo{com.byyoung.setting/com.byyoung.setting.AppWidget.StorageWidget}}
+    min=(76801x10241)   minResize=(76801x10241) updatePeriodMillis=0 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0c00f7 initialKeyguardLayout=#0   zombie=false
+  [104] provider ProviderId{user:0, app:10274, cmp:ComponentInfo{com.byyoung.setting/com.byyoung.setting.AppWidget.BatteryWidget}}
+    min=(76801x10241)   minResize=(76801x10241) updatePeriodMillis=0 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0c00f7 initialKeyguardLayout=#0   zombie=false
+  [105] provider ProviderId{user:0, app:10274, cmp:ComponentInfo{com.byyoung.setting/com.byyoung.setting.AppWidget.TrafficWidget}}
+    min=(76801x10241)   minResize=(76801x10241) updatePeriodMillis=0 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0c00f7 initialKeyguardLayout=#0   zombie=false
+  [106] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.common.CommonProvider}}
+    min=(12801x12801)   minResize=(12801x12801) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021f initialKeyguardLayout=#0   zombie=false
+  [107] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.common.MediumCommonProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0222 initialKeyguardLayout=#0   zombie=false
+  [108] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.common.MianfeishiProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0223 initialKeyguardLayout=#0   zombie=false
+  [109] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.signreward.SignRewardProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0232 initialKeyguardLayout=#0   zombie=false
+  [110] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.nearbydiscount.NearbyDiscountProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d022e initialKeyguardLayout=#0   zombie=false
+  [111] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.calendar.CalendarProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021b initialKeyguardLayout=#0   zombie=false
+  [112] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.calendar.CalendarProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021c initialKeyguardLayout=#0   zombie=false
+  [113] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.tool.ToolWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d023d initialKeyguardLayout=#0   zombie=false
+  [114] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.cityinspiration.CityInspirationProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021d initialKeyguardLayout=#0   zombie=false
+  [115] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.cityinspiration.CityInspirationProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021e initialKeyguardLayout=#0   zombie=false
+  [116] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.strategy.StrategyProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0237 initialKeyguardLayout=#0   zombie=false
+  [117] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.strategy.StrategyProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0238 initialKeyguardLayout=#0   zombie=false
+  [118] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.hottopic.HotTopicProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0229 initialKeyguardLayout=#0   zombie=false
+  [119] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.hottopic.HotTopicProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d022a initialKeyguardLayout=#0   zombie=false
+  [120] provider ProviderId{user:0, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.search.SearchWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0230 initialKeyguardLayout=#0   zombie=false
+  [121] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayMainWidgetProvider}}
+    min=(76801x30721)   minResize=(76801x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030087 initialKeyguardLayout=#0   zombie=false
+  [122] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayBaBaFarmWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030078 initialKeyguardLayout=#0   zombie=false
+  [123] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayExpressWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f03007b initialKeyguardLayout=#0   zombie=false
+  [124] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayStudentScheduleWidgetProvider}}
+    min=(76801x30721)   minResize=(76801x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030094 initialKeyguardLayout=#0   zombie=false
+  [125] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayBusinessWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f03008a initialKeyguardLayout=#0   zombie=false
+  [126] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayMemberWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030084 initialKeyguardLayout=#0   zombie=false
+  [127] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayPlayWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030096 initialKeyguardLayout=#0   zombie=false
+  [128] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayVideoWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030095 initialKeyguardLayout=#0   zombie=false
+  [129] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.WealthWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030097 initialKeyguardLayout=#0   zombie=false
+  [130] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipaySmartWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030093 initialKeyguardLayout=#0   zombie=false
+  [131] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayMainSmartWidgetProvider}}
+    min=(76801x30721)   minResize=(76801x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030083 initialKeyguardLayout=#0   zombie=false
+  [132] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipaySmallWalletWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030092 initialKeyguardLayout=#0   zombie=false
+  [133] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.AlipayPaymentProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030085 initialKeyguardLayout=#0   zombie=false
+  [134] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.ForestWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f03007e initialKeyguardLayout=#0   zombie=false
+  [135] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.FarmWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=10000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f03007c initialKeyguardLayout=#0   zombie=false
+  [136] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.ScanWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=10000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030089 initialKeyguardLayout=#0   zombie=false
+  [137] provider ProviderId{user:0, app:10272, cmp:ComponentInfo{com.eg.android.AlipayGphone/com.alipay.mobile.security.widget.provider.PaymentCodeWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=10000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f030086 initialKeyguardLayout=#0   zombie=false
+  [138] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch}}
+    min=(76801x12289)   minResize=(76801x12289) updatePeriodMillis=0 resizeMode=3 widgetCategory=5 autoAdvanceViewId=-1 initialLayout=#7f0e02a5 initialKeyguardLayout=#0   zombie=false
+  [139] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e02a7 initialKeyguardLayout=#0   zombie=false
+  [140] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/com.google.android.apps.chrome.appwidget.bookmarks.BookmarkThumbnailWidgetProvider}}
+    min=(46081x38401)   minResize=(16385x12289) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e00ed initialKeyguardLayout=#0   zombie=false
+  [141] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/org.chromium.chrome.browser.edge_newswidget.NewsWidgetProvider}}
+    min=(64001x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0272 initialKeyguardLayout=#0   zombie=false
+  [142] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/org.chromium.chrome.browser.edge_topsiteswidget.TopSitesWidgetProvider}}
+    min=(64001x35841)   minResize=(64001x35841) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0328 initialKeyguardLayout=#0   zombie=false
+  [143] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/org.chromium.chrome.browser.searchwidget.dailyimage.DailyImageWidgetProvider}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0e0203 initialKeyguardLayout=#0   zombie=false
+  [144] provider ProviderId{user:0, app:10269, cmp:ComponentInfo{com.microsoft.emmx/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider}}
+    min=(61441x12289)   minResize=(12289x12289) updatePeriodMillis=3600000 resizeMode=1 widgetCategory=5 autoAdvanceViewId=-1 initialLayout=#7f0e02c8 initialKeyguardLayout=#0   zombie=false
+  [145] provider ProviderId{user:0, app:10258, cmp:ComponentInfo{com.miui.calculator/com.miui.calculator.widget.CalWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0123 initialKeyguardLayout=#0   zombie=false
+  [146] provider ProviderId{user:0, app:10258, cmp:ComponentInfo{com.miui.calculator/com.miui.calculator.widget.CurrencyWidgetProvider}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0125 initialKeyguardLayout=#0   zombie=false
+  [147] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.CustomWidgetProvider2_2}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d036f initialKeyguardLayout=#0   zombie=false
+  [148] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.CustomWidgetProvider2_3}}
+    min=(28161x46081)   minResize=(28161x46081) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0370 initialKeyguardLayout=#0   zombie=false
+  [149] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.CustomWidgetProvider4_2}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0371 initialKeyguardLayout=#0   zombie=false
+  [150] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.CustomWidgetProvider4_4}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0372 initialKeyguardLayout=#0   zombie=false
+  [151] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.RecommendWidgetProvider2_2}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0379 initialKeyguardLayout=#0   zombie=false
+  [152] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.RecommendWidgetProvider2_3}}
+    min=(28161x46081)   minResize=(28161x46081) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d037a initialKeyguardLayout=#0   zombie=false
+  [153] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.RecommendWidgetProvider4_2}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d037b initialKeyguardLayout=#0   zombie=false
+  [154] provider ProviderId{user:0, app:10262, cmp:ComponentInfo{com.miui.gallery/com.miui.gallery.gallerywidget.RecommendWidgetProvider4_4}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d037c initialKeyguardLayout=#0   zombie=false
+  [155] provider ProviderId{user:0, app:10251, cmp:ComponentInfo{com.miui.hybrid/com.miui.hybrid.widget.QuickAppWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#700d0093 initialKeyguardLayout=#0   zombie=false
+  [156] provider ProviderId{user:0, app:10260, cmp:ComponentInfo{com.miui.notes/com.miui.notes.widget.NoteWidgetProvider_2x1_Notes}}
+    min=(28161x10241)   minResize=(28161x10241) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0242 initialKeyguardLayout=#0   zombie=false
+  [157] provider ProviderId{user:0, app:10260, cmp:ComponentInfo{com.miui.notes/com.miui.notes.widget.NoteWidgetProvider_2x1_Todo}}
+    min=(28161x10241)   minResize=(28161x10241) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0242 initialKeyguardLayout=#0   zombie=false
+  [158] provider ProviderId{user:0, app:10260, cmp:ComponentInfo{com.miui.notes/com.miui.notes.widget.NoteWidgetProvider_2x1_Icon}}
+    min=(28161x10241)   minResize=(28161x10241) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0242 initialKeyguardLayout=#0   zombie=false
+  [159] provider ProviderId{user:0, app:10260, cmp:ComponentInfo{com.miui.notes/com.miui.notes.widget.NoteWidgetProvider_2x2}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0244 initialKeyguardLayout=#0   zombie=false
+  [160] provider ProviderId{user:0, app:10260, cmp:ComponentInfo{com.miui.notes/com.miui.notes.widget.NoteWidgetProvider_4x2}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0246 initialKeyguardLayout=#0   zombie=false
+  [161] provider ProviderId{user:0, app:10260, cmp:ComponentInfo{com.miui.notes/com.miui.notes.widget.NoteWidgetProvider_4x4}}
+    min=(76801x64001)   minResize=(76801x64001) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0248 initialKeyguardLayout=#0   zombie=false
+  [162] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.search.SearchToolAppWidgetProvider}}
+    min=(76801x13313)   minResize=(76801x13313) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00bd initialKeyguardLayout=#0   zombie=false
+  [163] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.assistant.AiAssistantMediumAppWidgetProvider}}
+    min=(76801x25601)   minResize=(76801x25601) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00ab initialKeyguardLayout=#0   zombie=false
+  [164] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.assistant.AiAssistantSmallAppWidgetProvider}}
+    min=(36353x36353)   minResize=(36353x36353) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00ac initialKeyguardLayout=#0   zombie=false
+  [165] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.search.SearchAppWidgetProvider}}
+    min=(76801x13313)   minResize=(76801x13313) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00bc initialKeyguardLayout=#0   zombie=false
+  [166] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.albumwall.AlbumStoryAppWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b0 initialKeyguardLayout=#0   zombie=false
+  [167] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.albumwall.AlbumStoryMiddleAppWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b1 initialKeyguardLayout=#0   zombie=false
+  [168] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.album.AlbumAppWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00ad initialKeyguardLayout=#0   zombie=false
+  [169] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.album.AlbumMiddleAppWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=43200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00ae initialKeyguardLayout=#0   zombie=false
+  [170] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.hotlist.HotListAppWidgetProvider}}
+    min=(76801x25601)   minResize=(76801x25601) updatePeriodMillis=1200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b7 initialKeyguardLayout=#0   zombie=false
+  [171] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.scan.ScanAppWidgetProvider}}
+    min=(76801x25601)   minResize=(76801x25601) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00ba initialKeyguardLayout=#0   zombie=false
+  [172] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutbookmark.BookmarkAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b2 initialKeyguardLayout=#0   zombie=false
+  [173] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutdownload.DownloadAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b6 initialKeyguardLayout=#0   zombie=false
+  [174] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutclouddrive.CloudDriveAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b4 initialKeyguardLayout=#0   zombie=false
+  [175] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutscan.ShortcutScanAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00bb initialKeyguardLayout=#0   zombie=false
+  [176] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutdocument.DocumentAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b5 initialKeyguardLayout=#0   zombie=false
+  [177] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcuthotlist.ShortcutHotListAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b8 initialKeyguardLayout=#0   zombie=false
+  [178] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutbookshelf.BookshelfAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b3 initialKeyguardLayout=#0   zombie=false
+  [179] provider ProviderId{user:0, app:10268, cmp:ComponentInfo{com.quark.browser/com.ucpro.feature.appwidget.shortcutwelfare.WelfareAppWidgetProvider}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00be initialKeyguardLayout=#0   zombie=false
+  [180] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.provider.UgAwemeWidget22Provider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d44b2 initialKeyguardLayout=#0   zombie=false
+  [181] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.provider.UgAwemeWidget24Provider}}
+    min=(28161x56321)   minResize=(28161x56321) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00a3 initialKeyguardLayout=#0   zombie=false
+  [182] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.ies.ugc.aweme.hangout.desktopguide.HangoutWidgetGuideProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0027 initialKeyguardLayout=#0   zombie=false
+  [183] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.ies.ugc.aweme.hangout.desktopguide.enhance.HangoutWidgetEnhanceProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0024 initialKeyguardLayout=#0   zombie=false
+  [184] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.ies.ugc.aweme.hangout.desktopguide.summary.HangoutWidgetSummaryProvider}}
+    min=(71681x30721)   minResize=(71681x30721) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0028 initialKeyguardLayout=#0   zombie=false
+  [185] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.ies.ugc.aweme.hangout.desktopguide.gallery.HangoutWidgetGalleryProvider}}
+    min=(71681x71681)   minResize=(71681x71681) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0025 initialKeyguardLayout=#0   zombie=false
+  [186] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconPlayletCenterProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d008f initialKeyguardLayout=#0   zombie=false
+  [187] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.provider.PlayletWidget22Provider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d2ab3 initialKeyguardLayout=#0   zombie=false
+  [188] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.provider.PlayletRankWidget42Provider}}
+    min=(84225x39681)   minResize=(84225x39681) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d2abf initialKeyguardLayout=#0   zombie=false
+  [189] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.provider.FriendFakeIconWidgetProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0023 initialKeyguardLayout=#0   zombie=false
+  [190] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconFollowProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0010 initialKeyguardLayout=#0   zombie=false
+  [191] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.c2recommend.widget.DesktopIconC2RecommendProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d121e initialKeyguardLayout=#0   zombie=false
+  [192] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconLifeGrouponProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0011 initialKeyguardLayout=#0   zombie=false
+  [193] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.TaskPageAppWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00a0 initialKeyguardLayout=#0   zombie=false
+  [194] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.incentive.TaskPageApp42WidgetProvider}}
+    min=(81921x28161)   minResize=(81921x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0d36 initialKeyguardLayout=#0   zombie=false
+  [195] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.incentive.TaskPageApp11WidgetProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009f initialKeyguardLayout=#0   zombie=false
+  [196] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconMessageProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0013 initialKeyguardLayout=#0   zombie=false
+  [197] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconMiniGameProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009e initialKeyguardLayout=#0   zombie=false
+  [198] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconMiniAppProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009d initialKeyguardLayout=#0   zombie=false
+  [199] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.minigame_impl.merge.widget.MicroGameGoldCoinWidgetProvider}}
+    min=(81921x28161)   minResize=(81921x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d27db initialKeyguardLayout=#0   zombie=false
+  [200] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.SearchAiWidgetProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009a initialKeyguardLayout=#0   zombie=false
+  [201] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.search.widget.appwidget.SearchWidgetWordWithHotspotProvider}}
+    min=(87041x12289)   minResize=(87041x12289) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0061 initialKeyguardLayout=#0   zombie=false
+  [202] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.search.widget.appwidget.SearchWidgetWordWithToolsProvider}}
+    min=(87041x12289)   minResize=(87041x12289) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d006d initialKeyguardLayout=#0   zombie=false
+  [203] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.search.widget.appwidget.SearchWidgetWordWithToolsProvider2}}
+    min=(81921x28161)   minResize=(81921x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0096 initialKeyguardLayout=#0   zombie=false
+  [204] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.search.widget.miuiwidget.core.SearchMiuiWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d005c initialKeyguardLayout=#0   zombie=false
+  [205] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.ml.video.channel.widget.MLVideoWidgetProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0046 initialKeyguardLayout=#0   zombie=false
+  [206] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.marketing.impl.xiaomiwidget.provider.MallXiaoMiWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0043 initialKeyguardLayout=#0   zombie=false
+  [207] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.legacy.material.widget.FeedMiuiWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00a1 initialKeyguardLayout=#0   zombie=false
+  [208] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.live.widget.LiveMiuiSmallWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0097 initialKeyguardLayout=#0   zombie=false
+  [209] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.commerce.sdk.desktopwidget.provider.ShoppingBuyinWidgetProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d07ba initialKeyguardLayout=#0   zombie=false
+  [210] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconCCMProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009c initialKeyguardLayout=#0   zombie=false
+  [211] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.live.LiveSmallWidgetProvider}}
+    min=(36865x36865)   minResize=(36865x36865) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0040 initialKeyguardLayout=#0   zombie=false
+  [212] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.live.LiveMediumWidgetProvider}}
+    min=(79361x38401)   minResize=(79361x38401) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d003c initialKeyguardLayout=#0   zombie=false
+  [213] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.im.sdk.module.widget.IMFriendsWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0037 initialKeyguardLayout=#0   zombie=false
+  [214] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.im.sdk.module.widget.IMStreakPetWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009b initialKeyguardLayout=#0   zombie=false
+  [215] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.closefriends.widget.CloseFriendsWidgetSmallProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0015 initialKeyguardLayout=#0   zombie=false
+  [216] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.hotspot.hotsearch.widget.HotspotWidgetProvider}}
+    min=(66561x30465)   minResize=(66561x30465) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0086 initialKeyguardLayout=#0   zombie=false
+  [217] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.bytedance.android.ug.expore.widget.desktopguide.DesktopIconLiveProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0012 initialKeyguardLayout=#0   zombie=false
+  [218] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.profile.widget.MyCollectionWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0055 initialKeyguardLayout=#0   zombie=false
+  [219] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.marketing.impl.appwidget.provider.ShoppingAppWidgetProvider}}
+    min=(35841x35841)   minResize=(46081x46081) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0042 initialKeyguardLayout=#0   zombie=false
+  [220] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.marketing.impl.iconwidget.provider.ShoppingIconWidgetProvider}}
+    min=(2561x2561)   minResize=(2561x2561) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0044 initialKeyguardLayout=#0   zombie=false
+  [221] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.following.ui.widget.FollowUpdateSmallWidgetProvider}}
+    min=(39681x39681)   minResize=(39681x39681) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d001d initialKeyguardLayout=#0   zombie=false
+  [222] provider ProviderId{user:0, app:10282, cmp:ComponentInfo{com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.following.ui.widget.FollowUpdateBigWidgetProvider}}
+    min=(84225x39681)   minResize=(84225x39681) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0018 initialKeyguardLayout=#0   zombie=false
+  [223] provider ProviderId{user:0, app:10270, cmp:ComponentInfo{com.tencent.mm/com.tencent.mm.plugin.appbrand.outerwidget.AppBrandOuterWidget}}
+    min=(76801x35841)   minResize=(76801x35841) updatePeriodMillis=86400000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e0182 initialKeyguardLayout=#0   zombie=false
+  [224] provider ProviderId{user:0, app:10277, cmp:ComponentInfo{com.tencent.mobileqq/com.tencent.mobileqq.vas.novelspecies.VasNovelSpeciesMini}}
+    min=(35585x35585)   minResize=(35585x35585) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d266a initialKeyguardLayout=#7f0d266a   zombie=false
+  [225] provider ProviderId{user:0, app:10277, cmp:ComponentInfo{com.tencent.mobileqq/com.tencent.mobileqq.vas.novelspecies.VasNovelSpeciesLarge}}
+    min=(83201x35585)   minResize=(83201x35585) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d2669 initialKeyguardLayout=#7f0d2669   zombie=false
+  [226] provider ProviderId{user:0, app:10277, cmp:ComponentInfo{com.tencent.mobileqq/com.tencent.mobileqq.minigame.metafarm.widget.MetaFarmAppWidgetProvider}}
+    min=(84225x35585)   minResize=(84225x35585) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0f8f initialKeyguardLayout=#7f0d0f8f   zombie=false
+  [227] provider ProviderId{user:0, app:10277, cmp:ComponentInfo{com.tencent.mobileqq/com.tencent.mobileqq.gamecenter.appwidget.GameCenterAppWidgetProviderV2}}
+    min=(83201x35585)   minResize=(83201x35585) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0731 initialKeyguardLayout=#7f0d0731   zombie=false
+  [228] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.recommendnav.RecommendNavWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0ea8 initialKeyguardLayout=#0   zombie=false
+  [229] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.recommendfour.RecommendFourWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0ea4 initialKeyguardLayout=#0   zombie=false
+  [230] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.recommendanimation.RecommendAnimationWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0ea0 initialKeyguardLayout=#0   zombie=false
+  [231] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.anime.AnimeWidgetProvider}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0121 initialKeyguardLayout=#0   zombie=false
+  [232] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.kid.KidWidgetProvider}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d05e8 initialKeyguardLayout=#0   zombie=false
+  [233] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.projection.ProjectionWidgetProvider}}
+    min=(38913x38913)   minResize=(38913x38913) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0bb3 initialKeyguardLayout=#0   zombie=false
+  [234] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.recommendsix.RecommendSixWidgetProvider}}
+    min=(81921x81921)   minResize=(81921x81921) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0eab initialKeyguardLayout=#0   zombie=false
+  [235] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.searchnav.SearchNavWidgetProvider}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0ede initialKeyguardLayout=#0   zombie=false
+  [236] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.recommendthree.RecommendThreeWidgetProvider}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0eac initialKeyguardLayout=#0   zombie=false
+  [237] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.honor.HonorAppWidgetTwo}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=86400000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d052c initialKeyguardLayout=#7f0d052c   zombie=false
+  [238] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.honor.HonorAppWidgetOne}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=86400000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0527 initialKeyguardLayout=#7f0d0527   zombie=false
+  [239] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.miui.MiUiWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d098c initialKeyguardLayout=#0   zombie=false
+  [240] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.iwan.IwanWidgetProvider}}
+    min=(76801x1100585249)   minResize=(76801x28161) updatePeriodMillis=180000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d05d5 initialKeyguardLayout=#0   zombie=false
+  [241] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.Immersive.ImmersiveShortcutWidget}}
+    min=(12289x12289)   minResize=(12289x12289) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d057f initialKeyguardLayout=#0   zombie=false
+  [242] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.followwidget.FollowLargeWidgetProvider}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c24d3 initialKeyguardLayout=#0   zombie=false
+  [243] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.followwidget.FollowWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c24d7 initialKeyguardLayout=#0   zombie=false
+  [244] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.hotspot.HotListWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c13cc initialKeyguardLayout=#0   zombie=false
+  [245] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.lazywidget.LazyWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0549 initialKeyguardLayout=#0   zombie=false
+  [246] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.lazywidget.LargeLazyWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0531 initialKeyguardLayout=#0   zombie=false
+  [247] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.chatwidget.ChatMedalWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c15c8 initialKeyguardLayout=#0   zombie=false
+  [248] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.photowidget.PhotoWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c052b initialKeyguardLayout=#0   zombie=false
+  [249] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.wearwidget.WearWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0549 initialKeyguardLayout=#0   zombie=false
+  [250] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.outdoor.OutdoorWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0549 initialKeyguardLayout=#0   zombie=false
+  [251] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.huodong.HuodongWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0549 initialKeyguardLayout=#0   zombie=false
+  [252] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.gardenwidget.GardenWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0549 initialKeyguardLayout=#0   zombie=false
+  [253] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.travelwidget.TravelWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0549 initialKeyguardLayout=#0   zombie=false
+  [254] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.calendarwidget.CalendarWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0528 initialKeyguardLayout=#0   zombie=false
+  [255] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.mixwidget.MixWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0535 initialKeyguardLayout=#0   zombie=false
+  [256] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.searchwidget.SearchSmallWidgetProvider}}
+    min=(28161x28161)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0540 initialKeyguardLayout=#0   zombie=false
+  [257] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.xiuxiuwidget.XiuxiuWidgetProvider}}
+    min=(76801x76801)   minResize=(76801x76801) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c054a initialKeyguardLayout=#0   zombie=false
+  [258] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.livewidget.LiveSmallWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c23ea initialKeyguardLayout=#0   zombie=false
+  [259] provider ProviderId{user:0, app:10287, cmp:ComponentInfo{com.xingin.xhs/com.xingin.xhs.appwidget.livewidget.LiveWideWidgetProvider}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c23ef initialKeyguardLayout=#0   zombie=false
+  [260] provider ProviderId{user:0, app:10265, cmp:ComponentInfo{mark.via/mark.via.widget.SearchWidgetProvider}}
+    min=(56321x10241)   minResize=(28161x10241) updatePeriodMillis=86400000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0022 initialKeyguardLayout=#0   zombie=false
+  [261] provider ProviderId{user:0, app:10265, cmp:ComponentInfo{mark.via/mark.via.widget.TransparentSearchWidgetProvider}}
+    min=(56321x10241)   minResize=(28161x10241) updatePeriodMillis=86400000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0023 initialKeyguardLayout=#0   zombie=false
+  [262] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/com.bilibili.digital.widget.smallwidget.DigitalSmallAppWidget}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c1899 initialKeyguardLayout=#7f0c1899   zombie=false
+  [263] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/com.bilibili.digital.widget.mediumwidget.DigitalMediumAppWidget}}
+    min=(84225x28161)   minResize=(84225x28161) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c172a initialKeyguardLayout=#7f0c172a   zombie=false
+  [264] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/tv.danmaku.bili.appwidget.hotword.HotWordAppWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=14400000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0480 initialKeyguardLayout=#7f0c0480   zombie=false
+  [265] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/tv.danmaku.bili.appwidget.hotlist.HotListAppWidget}}
+    min=(76801x36865)   minResize=(76801x36865) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c047f initialKeyguardLayout=#7f0c047f   zombie=false
+  [266] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/tv.danmaku.bili.appwidget.upcard.UpCardAppWidget}}
+    min=(76801x33281)   minResize=(76801x33281) updatePeriodMillis=7200000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c076c initialKeyguardLayout=#7f0c076c   zombie=false
+  [267] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/tv.danmaku.bili.appwidget.followdrama.DramaFollowAppWidget}}
+    min=(76801x33281)   minResize=(76801x33281) updatePeriodMillis=7200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0359 initialKeyguardLayout=#7f0c0359   zombie=false
+  [268] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/com.bilibili.biligame.ui.widget.component.GameSmallInfoWidget}}
+    min=(39937x30721)   minResize=(39937x30721) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0df4 initialKeyguardLayout=#0   zombie=false
+  [269] provider ProviderId{user:0, app:10276, cmp:ComponentInfo{tv.danmaku.bili/com.bilibili.biligame.ui.widget.component.GameLargeInfoWidget}}
+    min=(84225x30721)   minResize=(84225x30721) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0df3 initialKeyguardLayout=#0   zombie=false
+  [270] provider ProviderId{user:999, app:1000, cmp:ComponentInfo{com.android.systemui/com.android.systemui.people.widget.PeopleSpaceWidgetProvider}}
+    min=(34817x0)   minResize=(15361x12801) updatePeriodMillis=60000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0313 initialKeyguardLayout=#0   zombie=false
+  [271] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.common.CommonProvider}}
+    min=(12801x12801)   minResize=(12801x12801) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021f initialKeyguardLayout=#0   zombie=false
+  [272] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.common.MediumCommonProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0222 initialKeyguardLayout=#0   zombie=false
+  [273] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.common.MianfeishiProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0223 initialKeyguardLayout=#0   zombie=false
+  [274] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.signreward.SignRewardProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0232 initialKeyguardLayout=#0   zombie=false
+  [275] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.nearbydiscount.NearbyDiscountProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d022e initialKeyguardLayout=#0   zombie=false
+  [276] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.calendar.CalendarProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021b initialKeyguardLayout=#0   zombie=false
+  [277] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.calendar.CalendarProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021c initialKeyguardLayout=#0   zombie=false
+  [278] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.tool.ToolWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d023d initialKeyguardLayout=#0   zombie=false
+  [279] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.cityinspiration.CityInspirationProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021d initialKeyguardLayout=#0   zombie=false
+  [280] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.cityinspiration.CityInspirationProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d021e initialKeyguardLayout=#0   zombie=false
+  [281] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.strategy.StrategyProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0237 initialKeyguardLayout=#0   zombie=false
+  [282] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.strategy.StrategyProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0238 initialKeyguardLayout=#0   zombie=false
+  [283] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.hottopic.HotTopicProviderSmall}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0229 initialKeyguardLayout=#0   zombie=false
+  [284] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.hottopic.HotTopicProviderBig}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1200000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d022a initialKeyguardLayout=#0   zombie=false
+  [285] provider ProviderId{user:999, app:10283, cmp:ComponentInfo{com.dianping.v1/com.dianping.desktopwidgets.search.SearchWidgetProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=21600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0230 initialKeyguardLayout=#0   zombie=false
+  [286] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.welfaretask.WelfareTaskAppWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050154 initialKeyguardLayout=#0   zombie=false
+  [287] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.welfaretask.WelfareTaskIsolateAppWidgetProvider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050155 initialKeyguardLayout=#0   zombie=false
+  [288] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.shortvideorecommend.ShortVideoRecommendAppWidgetProvider}}
+    min=(83713x16641)   minResize=(83713x16641) updatePeriodMillis=86400000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f05014d initialKeyguardLayout=#0   zombie=false
+  [289] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.shortvideorecent.ShortVideoRecentAppWidgetProvider}}
+    min=(12801x12801)   minResize=(12801x12801) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f05014a initialKeyguardLayout=#0   zombie=false
+  [290] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.shortvideorecent.ShortVideoRecentAppWidgetV2Provider}}
+    min=(30721x30721)   minResize=(30721x30721) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f05014b initialKeyguardLayout=#0   zombie=false
+  [291] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.search.SearchAppWidgetProvider}}
+    min=(71681x30721)   minResize=(71681x30721) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050146 initialKeyguardLayout=#0   zombie=false
+  [292] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreNovelAppWidgetProvider}}
+    min=(83713x37889)   minResize=(83713x37889) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050138 initialKeyguardLayout=#0   zombie=false
+  [293] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreAudioAppWidgetProvider}}
+    min=(83713x37889)   minResize=(83713x37889) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050135 initialKeyguardLayout=#0   zombie=false
+  [294] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreComicAppWidgetProvider}}
+    min=(83713x37889)   minResize=(83713x37889) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050136 initialKeyguardLayout=#0   zombie=false
+  [295] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreShortVideoAppWidgetProvider}}
+    min=(83713x30721)   minResize=(83713x30721) updatePeriodMillis=3600000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f05013b initialKeyguardLayout=#0   zombie=false
+  [296] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreShortVideoIsolateAppWidgetProvider}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f05013c initialKeyguardLayout=#0   zombie=false
+  [297] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreMovieAppWidgetProvider}}
+    min=(83713x37889)   minResize=(83713x37889) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f050137 initialKeyguardLayout=#0   zombie=false
+  [298] provider ProviderId{user:0, app:10273, cmp:ComponentInfo{com.phoenix.read/com.dragon.read.appwidget.multigenre.MultiGenreTelePlayAppWidgetProvider}}
+    min=(83713x37889)   minResize=(83713x37889) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f05013f initialKeyguardLayout=#0   zombie=false
+  [299] provider ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004b initialKeyguardLayout=#0   zombie=false
+  [300] provider ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0045 initialKeyguardLayout=#0   zombie=false
+  [301] provider ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.NotesWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0047 initialKeyguardLayout=#0   zombie=false
+  [302] provider ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.HabitsWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0044 initialKeyguardLayout=#0   zombie=false
+  [303] provider ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider}}
+    min=(64001x36865)   minResize=(64001x36865) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0046 initialKeyguardLayout=#0   zombie=false
+  [304] provider ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.WeightWidgetProvider}}
+    min=(64001x36865)   minResize=(64001x36865) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004c initialKeyguardLayout=#0   zombie=false
+  [305] provider ProviderId{user:0, app:10280, cmp:ComponentInfo{com.tencent.qqlive/com.tencent.qqlive.widget.common.nbaschedule.NbaScheduleWidgetProvider}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d09d3 initialKeyguardLayout=#0   zombie=false
+  [306] provider ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.CheckmarkWidgetProvider}}
+    min=(12801x12801)   minResize=(12801x12801) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00b2 initialKeyguardLayout=#0   zombie=false
+  [307] provider ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.HistoryWidgetProvider}}
+    min=(25601x25601)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00b1 initialKeyguardLayout=#0   zombie=false
+  [308] provider ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.ScoreWidgetProvider}}
+    min=(25601x25601)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00b1 initialKeyguardLayout=#0   zombie=false
+  [309] provider ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.StreakWidgetProvider}}
+    min=(25601x25601)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00b1 initialKeyguardLayout=#0   zombie=false
+  [310] provider ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.FrequencyWidgetProvider}}
+    min=(25601x25601)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00b1 initialKeyguardLayout=#0   zombie=false
+  [311] provider ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.TargetWidgetProvider}}
+    min=(25601x25601)   minResize=(25601x25601) updatePeriodMillis=3600000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00b1 initialKeyguardLayout=#0   zombie=false
+  [312] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderWeek}}
+    min=(64001x46081)   minResize=(64001x28161) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#7f0d056a   zombie=false
+  [313] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProvider4x4}}
+    min=(64001x64001)   minResize=(64001x64001) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [314] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderGrid}}
+    min=(64001x81921)   minResize=(64001x64001) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#7f0d056a   zombie=false
+  [315] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderGridWeek}}
+    min=(64001x36353)   minResize=(64001x36353) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#7f0d056a   zombie=false
+  [316] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetScrollable}}
+    min=(64001x46081)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#7f0d056a   zombie=false
+  [317] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderUndoneCount}}
+    min=(10241x10241)   minResize=(10241x10241) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00ed initialKeyguardLayout=#0   zombie=false
+  [318] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderHabit}}
+    min=(81921x36353)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [319] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderMatrix}}
+    min=(64001x64001)   minResize=(64001x64001) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [320] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.provider.AppWidgetProviderSingleHabit}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00d7 initialKeyguardLayout=#0   zombie=false
+  [321] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.provider.AppWidgetProviderDailyFocused}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00dc initialKeyguardLayout=#0   zombie=false
+  [322] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderFocusDistribution2x2}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [323] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderFocusDistribution4x2}}
+    min=(64001x36353)   minResize=(64001x36353) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [324] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderFocusDistribution4x4}}
+    min=(64001x64001)   minResize=(64001x64001) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [325] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetTodayCalendar}}
+    min=(81921x36353)   minResize=(81921x28161) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [326] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderAiAssistant}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=0 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009f initialKeyguardLayout=#0   zombie=false
+  [327] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.add.AppWidgetProviderQuickAdd}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0512 initialKeyguardLayout=#0   zombie=false
+  [328] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderThreeDay}}
+    min=(64001x64001)   minResize=(64001x64001) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#7f0d056a   zombie=false
+  [329] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderPomo}}
+    min=(64001x10241)   minResize=(46081x10241) updatePeriodMillis=0 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [330] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderHabitWeek}}
+    min=(81921x36353)   minResize=(81921x28161) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [331] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderTaskCompletion}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [332] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderHabitMonth}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [333] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderHabitProgress4x2}}
+    min=(64001x36353)   minResize=(64001x36353) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [334] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderHabitProgress2x2}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [335] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderCountdownList}}
+    min=(81921x36353)   minResize=(64001x28161) updatePeriodMillis=1801000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d056a initialKeyguardLayout=#0   zombie=false
+  [336] provider ProviderId{user:0, app:10294, cmp:ComponentInfo{cn.ticktick.task/com.ticktick.task.activity.widget.AppWidgetProviderSingleCountdown}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1801000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00d7 initialKeyguardLayout=#0   zombie=false
+  [337] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2Honor}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00cb initialKeyguardLayout=#7f0c00cb   zombie=false
+  [338] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2MIUI}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00cb initialKeyguardLayout=#7f0c00cb   zombie=false
+  [339] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2Honor}}
+    min=(38913x33793)   minResize=(38913x33793) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c005d initialKeyguardLayout=#7f0c005d   zombie=false
+  [340] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2MIUI}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c005d initialKeyguardLayout=#7f0c005d   zombie=false
+  [341] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x1Honor}}
+    min=(38913x33793)   minResize=(38913x33793) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0084 initialKeyguardLayout=#7f0c0084   zombie=false
+  [342] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x1MIUI}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c0084 initialKeyguardLayout=#7f0c0084   zombie=false
+  [343] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2Honor}}
+    min=(38913x33793)   minResize=(38913x33793) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c007a initialKeyguardLayout=#7f0c007a   zombie=false
+  [344] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2MIUI}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c007a initialKeyguardLayout=#7f0c007a   zombie=false
+  [345] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2Honor}}
+    min=(38913x33793)   minResize=(38913x33793) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00a4 initialKeyguardLayout=#7f0c00a4   zombie=false
+  [346] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2MIUI}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00a4 initialKeyguardLayout=#7f0c00a4   zombie=false
+  [347] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDays4x2Honor}}
+    min=(81921x38913)   minResize=(81921x38913) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00af initialKeyguardLayout=#7f0c00af   zombie=false
+  [348] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDays4x2MIUI}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00af initialKeyguardLayout=#7f0c00af   zombie=false
+  [349] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.widget.core.LauncherWidgetPro4x1}}
+    min=(64001x10241)   minResize=(64001x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0c00ca initialKeyguardLayout=#7f0c00ca   zombie=false
+  [350] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.widget.full.AppWidgetFull3x1}}
+    min=(46081x10241)   minResize=(46081x10241) updatePeriodMillis=7200000 resizeMode=3 widgetCategory=3 autoAdvanceViewId=-1 initialLayout=#7f0c00ca initialKeyguardLayout=#7f0c00ca   zombie=false
+  [351] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.graceperiod.GracePeriodSmallProvider}}
+    min=(28161x28161)   minResize=(28161x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00a2 initialKeyguardLayout=#7f0c00a2   zombie=false
+  [352] provider ProviderId{user:0, app:10295, cmp:ComponentInfo{com.mutangtech.qianji/com.mutangtech.qianji.appwidget.graceperiod.GracePeriodMediumProvider}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c00a1 initialKeyguardLayout=#7f0c00a1   zombie=false
+  [353] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.VerseAppWidget}}
+    min=(38401x2561)   minResize=(38401x2561) updatePeriodMillis=900000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0278 initialKeyguardLayout=#7f0d0278   zombie=false
+  [354] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.clock.FlipClockWidget}}
+    min=(71681x35841)   minResize=(71681x35841) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0105 initialKeyguardLayout=#0   zombie=false
+  [355] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.clock.FlipClockWidget2x2}}
+    min=(35841x35841)   minResize=(35841x35841) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0106 initialKeyguardLayout=#0   zombie=false
+  [356] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingExpenseWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00a6 initialKeyguardLayout=#0   zombie=false
+  [357] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00a4 initialKeyguardLayout=#0   zombie=false
+  [358] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.weight.WeightWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d02ac initialKeyguardLayout=#0   zombie=false
+  [359] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.weight.WeightWidget2x2}}
+    min=(35841x35841)   minResize=(35841x35841) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d02ad initialKeyguardLayout=#0   zombie=false
+  [360] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidget}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009d initialKeyguardLayout=#0   zombie=false
+  [361] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidget2x2}}
+    min=(35841x35841)   minResize=(35841x35841) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d009e initialKeyguardLayout=#0   zombie=false
+  [362] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.decision.DecisionWidget}}
+    min=(35841x35841)   minResize=(35841x35841) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d00b6 initialKeyguardLayout=#0   zombie=false
+  [363] provider ProviderId{user:0, app:10296, cmp:ComponentInfo{com.One.WoodenLetter/com.One.WoodenLetter.app.widget.note.NoteWidget4x2}}
+    min=(76801x28161)   minResize=(76801x28161) updatePeriodMillis=1800000 resizeMode=0 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0d0242 initialKeyguardLayout=#0   zombie=false
+  [364] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.TodoWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0052 initialKeyguardLayout=#0   zombie=false
+  [365] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.ItemsWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004b initialKeyguardLayout=#0   zombie=false
+  [366] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.NotesWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004d initialKeyguardLayout=#0   zombie=false
+  [367] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.HabitsWidgetProvider}}
+    min=(64001x63489)   minResize=(64001x63489) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004a initialKeyguardLayout=#0   zombie=false
+  [368] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.LedgerWidgetProvider}}
+    min=(64001x36865)   minResize=(64001x36865) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004c initialKeyguardLayout=#0   zombie=false
+  [369] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.WeightWidgetProvider}}
+    min=(64001x36865)   minResize=(64001x36865) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0053 initialKeyguardLayout=#0   zombie=false
+  [370] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.ScheduleWidgetProvider}}
+    min=(64001x55297)   minResize=(64001x55297) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0044 initialKeyguardLayout=#0   zombie=false
+  [371] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.SingleHabitWidgetProvider}}
+    min=(28161x40961)   minResize=(28161x40961) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0044 initialKeyguardLayout=#0   zombie=false
+  [372] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.SpendWidgetProvider}}
+    min=(28161x40961)   minResize=(28161x40961) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0044 initialKeyguardLayout=#0   zombie=false
+  [373] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.OverviewWidgetProvider}}
+    min=(64001x88065)   minResize=(64001x88065) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b0044 initialKeyguardLayout=#0   zombie=false
+  [374] provider ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.QuickActionsWidgetProvider}}
+    min=(64001x18433)   minResize=(64001x18433) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b004e initialKeyguardLayout=#0   zombie=false
+ 
+Widgets:
+  [0] id=3
+    host=HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}
+    provider=ProviderId{user:0, app:1000, cmp:ComponentInfo{com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.SimpleUsageStatsWidget}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@1b9de59
+    views=android.widget.RemoteViews@c3bf4cf
+  [1] id=2
+    host=HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}
+    provider=ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.NearEventAppWidget}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@1b9de59
+    views=android.widget.RemoteViews@1387e5c
+  [2] id=17
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@e00f9f0
+  [3] id=18
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@231bb69
+  [4] id=25
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@27cf9ee
+  [5] id=29
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.CheckmarkWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@8c02274
+  [6] id=30
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.OverviewWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@f1e0e63
+  [7] id=31
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.SingleHabitWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@bc07a60
+  [8] id=32
+    host=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    provider=ProviderId{user:0, app:10297, cmp:ComponentInfo{com.cchelper.app.widgettest/com.cchelper.app.widget.QuickActionsWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    views=android.widget.RemoteViews@c7d8b19
+ 
+Hosts:
+  [0] hostId=HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@1b9de59
+    widgets.size=2 zombie=false
+  [1] hostId=HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@fb8fa1e
+    widgets.size=7 zombie=false
+  [2] hostId=HostId{user:0, app:10136, hostId:2051, pkg:com.miui.home}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@6769a2a
+    widgets.size=0 zombie=false
+  [3] hostId=HostId{user:0, app:10130, hostId:2050, pkg:com.miui.personalassistant}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@9f4a01b
+    widgets.size=0 zombie=false
+ 
+Grants:

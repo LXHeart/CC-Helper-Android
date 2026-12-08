@@ -319,6 +319,7 @@
 | `serifStack` | **删除** | 与 `FontLevel.serif` 字段、衬线字体映射一并删除 |
 | Material Icons 页面直接引用 52 处 | 波次替换 | 新建 `lib/widgets/line_icons.dart`（24 栅格 / 1.8 描边 / currentColor；key 与原型 ICONS 表逐字一致）；页面级替换属页面波次 |
 | （新增） | **新增** | `lib/widgets/round_icon_button.dart`（40px 圆形卡底钮带 sh1，返回钮与 today 刷新钮复用） |
+| （新增） | **新增** | `gear`（齿轮）图标：2026-12-07 品牌改版入口页「设置」格用；图标表 **53 → 54**（C2「key 与原型 ICONS 表逐字一致」口径不变，本行为品牌改版新增的一枚） |
 
 ## 10. 原生兜底色对照（不受守卫覆盖）
 
@@ -340,6 +341,7 @@ Android 原生层（Kotlin / 资源 XML）里手工写死的色值**不在** `ch
 
 | 版本 | 日期 | 变更 | 依据 / 验证边界 |
 | --- | --- | --- | --- |
+| 2026-12-07-c-3 | 2026-12-07 | 品牌改版（CC）：图标表补 `gear`（53 → **54**），供入口页「设置」格使用；**令牌 51 项与全部值一律不动**（品牌图走位图资产 `assets/brand/cc_card.png`，不进令牌表，也不在 `lib/` 内留裸色值） | AD-049；`docs/design/brand-2026-12-07/proposal.md`；本轮实跑 `check_tokens`（51×2 全一致）、`check_contrast`（全达标）、`scan_bare_colors`（0 违规）；真机画面未验证 |
 | 2026-12-06-c-2 | 2026-12-06 | 增补原型场景例句卡 `r-scenario=18px`，现行 **51 项 = 37 色 + 14 非颜色**（基础表 39 + 身份色表 12），其余令牌值及对比度门槛不变；共享 SVG 解析器修复 Z/z 闭合、S/s 反射及跨曲线控制点清理。全量旧令牌调用迁移后删除兼容桥，旧名测试改为明确拒绝；开关关闭态旋钮保留 `text-2`，避免白色旋钮与浅色 `sw-off` 轨道失去图形对比。 | 本轮方向 C 整体检查与优化；门禁与渲染结果由收口报告登记，本行不预先宣称验证通过 |
 | 2026-12-06-c-1 | 2026-12-06 | **按方向 C 整体重写**：词汇改为 C 名（§9 全量映射/去留表）；计数 77 → **50 项 = 37 色（25 基础色 + 12 身份色）+ 13 非颜色**；值全面改按 C§3/原型（bg/card/block 纯白浅灰阶、bg-chat 独立对话底、blue 两主题同值、取消态 cancel-bg/cancel-fg、sw-off/veil/block2 新槽位）；圆角卡 22 / 弹层 26 / 消息块 20 / 内部块 16 / 输入框 14 ＋ 新档 r-blk、r-composer；阴影 8 条收敛为 sh1/sh2/sh3；遮罩合并为 mask ＋ 新增 veil；身份色 12 对冻结不动；字阶按 C6 重排（h1 18/600 居中、h3 24/700、body 17/1.65、rowTitle 17/500、micro 13/500、num 收进 26–32），删除 h2/eyebrow/serifStack（全应用无衬线）；投影规则定版（返回钮 sh1、输入胶囊 sh2、卡片无投影；失败卡描边 1dp、不采纳原型 1.5px）；R1–R11 规则编号与阈值不变、令牌名清单按 C 词汇更新（text-disabled 置灰降图形通道 faint、日期选择器禁用前景改 sub 维持 R11 4.5；页面↔卡片改亮度方向标量、身份色对照集移出 ok——两处再接线的依据见 §5.3 注 1/2）；§5.3 样本按新守卫实跑重录；工程侧新增别名桥（旧名→C 名，页面波次收口后删除） | 用户 2026-12-06 采纳方向 C 并指示按原型开发（AD-046）；值来源 proposal-c.md §2/§3 与 preview-c/index.html。验证：`dart run tool/check_tokens.dart`（50 项 ×2 全绿）、`dart run tool/check_contrast.dart`（判定 236、失败 0、PENDING 0）、`dart run tool/scan_bare_colors.dart`（0 违规）、`node cc_helper_app/tool/check_android_design_spec.mjs`（PASS）；`flutter analyze` 与页面测试归工作流门禁（页面级旧值锚点属波次 2 红名单）。画面 / 真机 / widget 渲染未验证 |
 | 2026-12-05-b-3 | 2026-12-05 | 录音浮层增量：两项基础色 `voice-glow-blue` / `voice-glow-cyan` 入 §2（值未改），77 项 = 59 色 + 18 非色 | 2026-12-05 用户参考图方向 |

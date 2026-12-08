@@ -1,0 +1,191 @@
+{
+  "verifiedAt": "2026-12-07T13:23:06.902657+08:00",
+  "status": "PASS_SCOPED_FIRST_BATCH_ENGINEERING_AND_DEVICE_UI",
+  "scope": [
+    "R2-02",
+    "R2-52",
+    "R2-61"
+  ],
+  "decision": "AD-050: user selected A compact ledger summary",
+  "concurrency": {
+    "total": 2,
+    "includesRoot": true
+  },
+  "engineering": {
+    "command": "npm run check",
+    "exitCode": 0,
+    "flutterTestCount": 2221,
+    "analyze": "No issues found",
+    "tokens": "51 x light/dark values match",
+    "contrast": "All adjudicated checks pass",
+    "bareColors": 0,
+    "designGuard": "PASS",
+    "designGuardTests": 4,
+    "log": "full-check.log",
+    "gitDiffCheckExitCode": 0,
+    "note": "Reuse completed checks; only handoff/report documents changed after full suite. Final reviewed source and design hashes match."
+  },
+  "build": {
+    "status": "PASS",
+    "target": "android-arm64 release",
+    "versionName": "0.2.0",
+    "versionCode": 14,
+    "versionCodeChanged": false,
+    "sha256": "672c83775a61db99b8051f28f65a4a983de2948cd1955e36cae8be2df7ed2c87",
+    "sizeBytes": 23147315,
+    "certificateSha256": "0bd880b32c50e5bf768549144547c840c5153ba0bf8ffe5ef462ba6d4d5fea51",
+    "log": "build-release.log",
+    "initialFailure": "--no-pub build included generated integration_test registrant. Standard release regenerated tooling metadata and succeeded without dependency/source plugin upgrade.",
+    "retainedWarning": "Existing workmanager_android KGP migration warning"
+  },
+  "device": {
+    "status": "PASS_SCOPED_READ_ONLY_UI",
+    "record": "device-verification.json",
+    "installMode": "same-signature adb install -r",
+    "installedApkHashMatches": true,
+    "firstInstallTimePreserved": true,
+    "existingLedgerCount": 4,
+    "existingLedgerOutCents": 7550,
+    "writeTests": "Actual repository in-memory tests only; no device business writes/deletes or export completion",
+    "finalForeground": "com.miui.home"
+  },
+  "protection": {
+    "baseline": "docs/android/research/app-benchmark-2026-12-07-r2/evidence/continuation/protected-before.json",
+    "protectedCount": 1297,
+    "unchangedCount": 1275,
+    "intentionallyChangedCount": 22,
+    "intentionallyChanged": [
+      "cc_helper_app/android/app/src/main/res/values/widget_strings.xml",
+      "cc_helper_app/android/app/src/main/res/xml/widget_habits.xml",
+      "cc_helper_app/android/app/src/main/res/xml/widget_items.xml",
+      "cc_helper_app/android/app/src/main/res/xml/widget_ledger.xml",
+      "cc_helper_app/android/app/src/main/res/xml/widget_notes.xml",
+      "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml",
+      "cc_helper_app/android/app/src/main/res/xml/widget_weight.xml",
+      "cc_helper_app/lib/agent/tools/ledger_tools.dart",
+      "cc_helper_app/lib/data_center/module_list_page.dart",
+      "cc_helper_app/lib/hub/hub_page.dart",
+      "cc_helper_app/lib/settings/settings_models.dart",
+      "cc_helper_app/lib/settings/settings_page.dart",
+      "cc_helper_app/lib/settings/widget_gallery_page.dart",
+      "cc_helper_app/test/data_center/data_center_test.dart",
+      "cc_helper_app/test/data_center/dc_restyle_test.dart",
+      "cc_helper_app/test/settings/data_group_clear_test.dart",
+      "cc_helper_app/test/settings/data_group_export_test.dart",
+      "cc_helper_app/test/settings/export_feedback_test.dart",
+      "cc_helper_app/test/settings/settings_batch10_test.dart",
+      "docs/android/WORKING-CONTEXT.md",
+      "docs/android/history/decisions.md",
+      "docs/design/design-spec.md"
+    ],
+    "missing": [],
+    "unexpectedChanges": [],
+    "incrementFileCount": 26,
+    "newSourceTestFiles": [
+      "cc_helper_app/lib/agent/ledger_summary.dart",
+      "cc_helper_app/lib/data_center/ledger_summary_header.dart",
+      "cc_helper_app/test/agent/ledger_summary_test.dart",
+      "cc_helper_app/test/data_center/ledger_summary_list_test.dart"
+    ],
+    "pubspecYaml": "Matches protected baseline",
+    "pubspecLock": "Matches git index byte-for-byte; absent from research protection manifest",
+    "generatedRegistrant": "Matches protected baseline after release regeneration",
+    "commitOrPush": false,
+    "manifest": "change-manifest.json",
+    "patch": "implementation.patch",
+    "note": "Report/evidence files are additional delivery artifacts; increment manifest covers existing source/test/doc edits and four new implementation/test files."
+  },
+  "independentReview": {
+    "status": "PASS_SCOPED_SOURCE_TEST_EVIDENCE_AND_COMPONENT_VISUAL",
+    "record": "independent-ledger-review.json",
+    "finalSourceAndDocumentHashesMatch": true,
+    "remainingFindings": [],
+    "visualRecord": "independent-ledger-visual-review.json",
+    "threeImagesAndGeneratorHashesMatch": true,
+    "boundary": "Independent review of parent-authored ledger changes, their tests, this increment of design-spec and AD-050, and three component screenshots. Reviewer implemented widget/export wording and does not claim independent review of own changes. No phone/device acceptance."
+  },
+  "evidenceIntegrity": {
+    "reviewLogHashesMatch": true,
+    "phoneScreenshotHashesMatch": true,
+    "apkHashMatches": true,
+    "localLinkCount": 15,
+    "localLinks": [
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "ui/ledger-comparison.png"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "ui/ledger-actual-light.png"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "ui/ledger-actual-dark.png"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "ui/ledger-actual-large.png"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "ui/capture-source.dart"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "evidence/full-check.log"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "evidence/independent-ledger-review.md"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "evidence/device-verification.json"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "device/"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "evidence/implementation.patch"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/REPORT.md",
+        "target": "evidence/verification.json"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/evidence/independent-ledger-review.md",
+        "target": "independent-ledger-review.json"
+      },
+      {
+        "source": "docs/development/reports/2026-12-07-r2-implementation/evidence/independent-ledger-review.md",
+        "target": "independent-ledger-visual-review.json"
+      },
+      {
+        "source": "docs/android/WORKING-CONTEXT.md",
+        "target": "../development/reports/2026-12-07-r2-implementation/REPORT.md"
+      },
+      {
+        "source": "docs/android/history/decisions.md",
+        "target": "../../development/reports/2026-12-07-r2-implementation/REPORT.md"
+      }
+    ],
+    "artifactHashes": {
+      "change-manifest.json": "0c21d34326f075c842cde951173b3389952c9a75d5031af71e3777953cdb51c0",
+      "implementation.patch": "3d9b20ebb30d477eab022fd95cbc2172621d6817fd1a097d5ecb851704198874",
+      "REPORT.md": "b72165c0c8dcafa3285449e0a880bdd196c9a7e5b0daba54442f38ed100fcfaa",
+      "device-verification.json": "4a5880a7e56e862c393f0e6208309ebcb50fd38b5d731954ffd96eb53b6ceb30",
+      "device-structure.json": "77f7cd8e4915da0654f2ff9236ad82008e725fbd014651e30816deb5a039921c",
+      "apk-widget-resources.json": "3695f242f07253c1dd5f1fb045583d02230dab180ef6fe7d745ea2880c84fb60"
+    }
+  },
+  "notVerified": [
+    "System launcher description rendering and all launcher compatibility",
+    "Desktop add/reconfigure/update lifecycle or widget write actions",
+    "Phone business writes/deletes, share/clipboard/file export completion",
+    "Phone dark or enlarged-font modes; covered separately by component tests and screenshots",
+    "Full app-private database byte equivalence or natural background changes"
+  ],
+  "remainingScope": "Other roadmap batches not implemented; 37 rejected/insufficient/conflicting recommendations are not implicitly authorized."
+}

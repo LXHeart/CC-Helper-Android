@@ -1,0 +1,329 @@
+{
+  "ok": true,
+  "checkedAt": "2026-12-08T00:49:37.789Z",
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "canvas": {
+    "width": 1500,
+    "scale": 2
+  },
+  "sheets": [
+    {
+      "id": "decision-1",
+      "png": "shots/decision-1.png",
+      "width": 3000,
+      "height": 2258,
+      "bytes": 459967,
+      "errors": [],
+      "canvasHeight": 1129,
+      "measured": {
+        "titles": [
+          "入口页长按排序",
+          "设置里的第二处",
+          "只留设置一处"
+        ],
+        "chips": [
+          "现状",
+          "现状",
+          "方案 B"
+        ],
+        "phones": [
+          {
+            "id": "d1-a",
+            "top": 293.2,
+            "left": 162,
+            "right": 522,
+            "bottom": 1053.2
+          },
+          {
+            "id": "d1-b",
+            "top": 293.2,
+            "left": 570,
+            "right": 930,
+            "bottom": 1053.2
+          },
+          {
+            "id": "d1-c",
+            "top": 293.2,
+            "left": 978,
+            "right": 1338,
+            "bottom": 1053.2
+          }
+        ],
+        "outside": [],
+        "vw": 1500,
+        "vh": 3913,
+        "bodyH": 1129,
+        "scrollW": 1500
+      },
+      "final": {
+        "vw": 1500,
+        "vh": 1129,
+        "bodyH": 1129,
+        "scrollW": 1500,
+        "scrollH": 1129,
+        "overflowX": false,
+        "overflowY": false,
+        "outside": [],
+        "emptyTitles": 0
+      }
+    },
+    {
+      "id": "decision-2",
+      "png": "shots/decision-2.png",
+      "width": 3000,
+      "height": 2132,
+      "bytes": 800166,
+      "errors": [],
+      "canvasHeight": 1066,
+      "measured": {
+        "titles": [
+          "日程页 · 带计数",
+          "日程页 · 只留日期",
+          "小组件 · 带计数",
+          "小组件 · 去掉计数"
+        ],
+        "chips": [
+          "2a · 现状",
+          "2a · 方案 B",
+          "2b · 现状",
+          "2b · 方案 B"
+        ],
+        "phones": [
+          {
+            "id": "d2-a",
+            "top": 290.2,
+            "left": 51,
+            "right": 381,
+            "bottom": 990.2
+          },
+          {
+            "id": "d2-b",
+            "top": 290.2,
+            "left": 407,
+            "right": 737,
+            "bottom": 990.2
+          },
+          {
+            "id": "d2-c",
+            "top": 290.2,
+            "left": 763,
+            "right": 1093,
+            "bottom": 990.2
+          },
+          {
+            "id": "d2-d",
+            "top": 290.2,
+            "left": 1119,
+            "right": 1449,
+            "bottom": 990.2
+          }
+        ],
+        "outside": [],
+        "vw": 1500,
+        "vh": 3913,
+        "bodyH": 1066,
+        "scrollW": 1500
+      },
+      "final": {
+        "vw": 1500,
+        "vh": 1066,
+        "bodyH": 1066,
+        "scrollW": 1500,
+        "scrollH": 1066,
+        "overflowX": false,
+        "overflowY": false,
+        "outside": [],
+        "emptyTitles": 0
+      }
+    },
+    {
+      "id": "decision-3",
+      "png": "shots/decision-3.png",
+      "width": 3000,
+      "height": 2258,
+      "bytes": 501522,
+      "errors": [],
+      "canvasHeight": 1129,
+      "measured": {
+        "titles": [
+          "等保存成功",
+          "立即显示已完成",
+          "失败时回滚"
+        ],
+        "chips": [
+          "现状",
+          "方案 B",
+          "方案 B"
+        ],
+        "phones": [
+          {
+            "id": "d3-a",
+            "top": 293.2,
+            "left": 162,
+            "right": 522,
+            "bottom": 1053.2
+          },
+          {
+            "id": "d3-b",
+            "top": 293.2,
+            "left": 570,
+            "right": 930,
+            "bottom": 1053.2
+          },
+          {
+            "id": "d3-c",
+            "top": 293.2,
+            "left": 978,
+            "right": 1338,
+            "bottom": 1053.2
+          }
+        ],
+        "outside": [],
+        "vw": 1500,
+        "vh": 3913,
+        "bodyH": 1129,
+        "scrollW": 1500
+      },
+      "final": {
+        "vw": 1500,
+        "vh": 1129,
+        "bodyH": 1129,
+        "scrollW": 1500,
+        "scrollH": 1129,
+        "overflowX": false,
+        "overflowY": false,
+        "outside": [],
+        "emptyTitles": 0
+      }
+    },
+    {
+      "id": "decision-4",
+      "png": "shots/decision-4.png",
+      "width": 3000,
+      "height": 2132,
+      "bytes": 434539,
+      "errors": [],
+      "canvasHeight": 1066,
+      "measured": {
+        "titles": [
+          "待办卡：完成 / 撤销",
+          "习惯卡：打卡 / 撤销",
+          "再加记账卡",
+          "四类都加"
+        ],
+        "chips": [
+          "现状",
+          "现状",
+          "方案 B",
+          "方案 C"
+        ],
+        "phones": [
+          {
+            "id": "d4-a",
+            "top": 290.2,
+            "left": 51,
+            "right": 381,
+            "bottom": 990.2
+          },
+          {
+            "id": "d4-b",
+            "top": 290.2,
+            "left": 407,
+            "right": 737,
+            "bottom": 990.2
+          },
+          {
+            "id": "d4-c",
+            "top": 290.2,
+            "left": 763,
+            "right": 1093,
+            "bottom": 990.2
+          },
+          {
+            "id": "d4-d",
+            "top": 290.2,
+            "left": 1119,
+            "right": 1449,
+            "bottom": 990.2
+          }
+        ],
+        "outside": [],
+        "vw": 1500,
+        "vh": 3913,
+        "bodyH": 1066,
+        "scrollW": 1500
+      },
+      "final": {
+        "vw": 1500,
+        "vh": 1066,
+        "bodyH": 1066,
+        "scrollW": 1500,
+        "scrollH": 1066,
+        "overflowX": false,
+        "overflowY": false,
+        "outside": [],
+        "emptyTitles": 0
+      }
+    },
+    {
+      "id": "decision-5",
+      "png": "shots/decision-5.png",
+      "width": 3000,
+      "height": 2258,
+      "bytes": 346971,
+      "errors": [],
+      "canvasHeight": 1129,
+      "measured": {
+        "titles": [
+          "行尾文字按钮",
+          "行尾图标按钮",
+          "点整行打卡"
+        ],
+        "chips": [
+          "现状",
+          "方案 B",
+          "方案 C"
+        ],
+        "phones": [
+          {
+            "id": "d5-a",
+            "top": 293.2,
+            "left": 162,
+            "right": 522,
+            "bottom": 1053.2
+          },
+          {
+            "id": "d5-b",
+            "top": 293.2,
+            "left": 570,
+            "right": 930,
+            "bottom": 1053.2
+          },
+          {
+            "id": "d5-c",
+            "top": 293.2,
+            "left": 978,
+            "right": 1338,
+            "bottom": 1053.2
+          }
+        ],
+        "outside": [],
+        "vw": 1500,
+        "vh": 3913,
+        "bodyH": 1129,
+        "scrollW": 1500
+      },
+      "final": {
+        "vw": 1500,
+        "vh": 1129,
+        "bodyH": 1129,
+        "scrollW": 1500,
+        "scrollH": 1129,
+        "overflowX": false,
+        "overflowY": false,
+        "outside": [],
+        "emptyTitles": 0
+      }
+    }
+  ]
+}

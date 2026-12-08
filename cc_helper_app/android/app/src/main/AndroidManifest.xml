@@ -43,7 +43,7 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <application
-        android:label="CC Helper"
+        android:label="CC"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
@@ -82,7 +82,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.cchelper.app.fileprovider"
+            android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -170,7 +170,7 @@
         <receiver
             android:name="com.cchelper.app.widget.TodoWidgetProvider"
             android:exported="false"
-            android:label="CC Helper 待办">
+            android:label="CC 待办">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -182,7 +182,7 @@
         <receiver
             android:name="com.cchelper.app.widget.ItemsWidgetProvider"
             android:exported="false"
-            android:label="CC Helper 物品">
+            android:label="CC 物品">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -194,7 +194,7 @@
         <receiver
             android:name="com.cchelper.app.widget.NotesWidgetProvider"
             android:exported="false"
-            android:label="CC Helper 笔记">
+            android:label="CC 笔记">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -206,7 +206,7 @@
         <receiver
             android:name="com.cchelper.app.widget.HabitsWidgetProvider"
             android:exported="false"
-            android:label="CC Helper 习惯">
+            android:label="CC 习惯">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -218,7 +218,7 @@
         <receiver
             android:name="com.cchelper.app.widget.LedgerWidgetProvider"
             android:exported="false"
-            android:label="CC Helper 本月支出">
+            android:label="CC 本月支出">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -230,7 +230,7 @@
         <receiver
             android:name="com.cchelper.app.widget.WeightWidgetProvider"
             android:exported="false"
-            android:label="CC Helper 体重">
+            android:label="CC 体重">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -244,6 +244,29 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <activity android:name=".widget.WidgetConfigureActivity" android:exported="true" android:theme="@style/WidgetConfigureTheme" android:screenOrientation="portrait">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".widget.ScheduleWidgetProvider" android:exported="false" android:label="@string/widget_label_schedule">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_schedule" />
+        </receiver>
+        <receiver android:name=".widget.SingleHabitWidgetProvider" android:exported="false" android:label="@string/widget_label_single_habit">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_single_habit" />
+        </receiver>
+        <receiver android:name=".widget.SpendWidgetProvider" android:exported="false" android:label="@string/widget_label_spend">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_spend" />
+        </receiver>
+        <receiver android:name=".widget.OverviewWidgetProvider" android:exported="false" android:label="@string/widget_label_overview">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_overview" />
+        </receiver>
+        <receiver android:name=".widget.QuickActionsWidgetProvider" android:exported="false" android:label="@string/widget_label_quick_actions">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_actions" />
+        </receiver>
     </application>
 
     <!-- Required to query activities that can process text, see:

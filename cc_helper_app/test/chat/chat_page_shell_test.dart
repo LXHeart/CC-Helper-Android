@@ -110,7 +110,9 @@ void _expectOverlayTextStyle(WidgetTester tester) {
     of: find.byType(VoiceRecordingOverlay),
     matching: find.byType(RichText),
   );
-  expect(paragraphs, findsNWidgets(3));
+  // ⚠️ 品牌改版（2026-12-07）：语音胶囊**删掉「CC Helper」一行**，只留
+  //   「聆听中」+ 取消提示 → 浮层内文字段从 3 段降为 2 段。
+  expect(paragraphs, findsNWidgets(2));
   for (final element in paragraphs.evaluate()) {
     final paragraph = element.renderObject! as RenderParagraph;
     expect(
@@ -314,9 +316,9 @@ void main() {
       final scaffold = tester.widget<Scaffold>(_chatScaffold());
       expect(scaffold.appBar, isNull);
       expect(
-        find.text('CC Helper'),
+        find.text('CC'),
         findsNothing,
-        reason: '顶栏不再有孤立品牌字（AD-042 修订后品牌字在空态 hero「我是 CC Helper」与语音胶囊）',
+        reason: '顶栏不再有孤立品牌字（AD-042 修订后品牌字在空态 hero「我是 CC」）',
       );
       for (final tooltip in <String>['数据中心', '设置', '更多']) {
         expect(
@@ -331,7 +333,7 @@ void main() {
       expect(find.byType(PopupMenuButton<String>), findsNothing);
       expect(find.text('清空对话历史'), findsNothing, reason: '入口已迁出对话页');
 
-      // 页面结构不变：降级横幅 → 消息流 → 浮钮停靠带 → 胶囊输入区。
+      // 页面结构不变：降级横幅 → 消息流（「回到最新」浮钮为消息流上的覆盖层）→ 胶囊输入区。
       expect(find.byType(DegradationBanner), findsOneWidget);
       expect(_flow(), findsOneWidget);
       expect(find.byType(ChatComposer), findsOneWidget);
@@ -558,7 +560,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_navHint), findsOneWidget, reason: '入口藏进对话后仍可发现');
-      expect(find.text('我是 CC Helper'), findsOneWidget);
+      expect(find.text('我是 CC'), findsOneWidget);
       expect(
         find.text('去设置'),
         findsNWidgets(2),

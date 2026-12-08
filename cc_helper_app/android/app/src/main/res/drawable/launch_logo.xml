@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动页品牌标（方向 C · proposal-c §5.4 splash 镜头：88px 蓝色圆角方标 + spark；
-     外层 88dp 尺寸由 launch_background 的 layer-list item 给定。
-     底色 = 真源 blue #2563EB（浅深两主题同值 → 静态可 baked）；圆角沿原型
-     30px/88px 比例 → 26dp（真源 r-lg）。 -->
+<!-- 启动页品牌标（CC 品牌改版 · 2026-12-07）：品牌整卡圆角方图（@drawable/launch_brand，
+     512×512 RGBA，圆角与透明外沿已烘焙在位图里）居中显示。
+     ⚠️ 原实现是「蓝底圆角方 + spark 矢量标」，随品牌改版替换为品牌整卡图。
+     ⚠️ Android 12+ 冷启动画面由系统 SplashScreen 模板接管（应用图标居中）→
+        本自由排版对 Android 11- 生效，12+ 接受系统模板降级（口径同前）。
+     ⚠️ 字标「CC」与副标语无法在 windowBackground drawable（无文本能力）中渲染，
+        未实装——如实降级为品牌标居中。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
-            <solid android:color="#FF2563EB" />
-        </shape>
-    </item>
     <item
         android:gravity="center"
-        android:width="44dp"
-        android:height="44dp"
-        android:drawable="@drawable/launch_spark" />
+        android:width="96dp"
+        android:height="96dp"
+        android:drawable="@drawable/launch_brand" />
 </layer-list>

@@ -45,7 +45,8 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
-    </cloud-backup>
+        <exclude domain="sharedpref" path="cc_widget_instances.xml" />
+</cloud-backup>
 
     <!-- 设备到设备迁移：同口径（六名齐全），排除敏感文件 -->
     <device-transfer>
@@ -60,5 +61,6 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
+        <exclude domain="sharedpref" path="cc_widget_instances.xml" />
     </device-transfer>
 </data-extraction-rules>

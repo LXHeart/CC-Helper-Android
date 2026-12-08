@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"关闭\" at=44,170 size=116x115\n@e4 ImageView label=\"CC\" at=425,112 size=231x231\n@e5 Button label=\"分享\" at=921,170 size=115x115\n@e6 View label=\"CC\" at=491,387 size=98x99\n@e7 View label=\"在线\" at=502,497 size=76x58\n@e8 Button label=\"设置\\n设置\" at=58,635 size=482x167\n@e9 Button label=\"数据中心\\n数据中心\" at=540,635 size=482x167 selected\n@e10 View label=\"日常安排\" at=0,860 size=1080x135\n@e11 View label=\"日常安排\\n今天、未来7天与未定日期\" at=0,995 size=1080x198\n@e12 View label=\"本地工具\" at=0,1193 size=1080x135\n@e13 View label=\"本地工具\\n换算、日期间隔、BMI、随机选择\" at=0,1328 size=1080x198\n@e14 View label=\"数据中心\" at=0,1526 size=1080x134\n@e15 View label=\"物品\\n保质期与到期\\n2\" at=83,1660 size=915x198\n@e16 View label=\"记账\\n收支明细\\n4\" at=83,1861 size=915x198\n@e17 View label=\"待办\\n要做的事\\n13\" at=83,2062 size=915x198\n@e18 View label=\"体重\\n体重记录\\n0\" at=83,2263 size=915x33\n@e19 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+    }
+  ]
+}

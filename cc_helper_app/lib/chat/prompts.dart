@@ -67,7 +67,7 @@ class ChatCopy {
 
   /// 「去系统设置」跳不动时的手动路径（**如实说跳不动**）。
   static const String voicePermissionManualPath =
-      '本机暂时跳不过去，请手动到「设置 → 应用 → CC Helper → 权限」里开启麦克风。';
+      '本机暂时跳不过去，请手动到「设置 → 应用 → CC → 权限」里开启麦克风。';
 
   /// 识别中提示。
   static const String voiceRecognizing = '正在识别…';

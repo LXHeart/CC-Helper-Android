@@ -1,0 +1,3 @@
+「只引用、不重复色值」守卫 · docs/design/design-spec.md
+  真源：docs/android/design/android-design-tokens.md；判定范围：正文（「## 变更记录」之前），历史不判定
+结果：✅ 正文对 Android 令牌只有引用，没有 hex / rgb / hsl / H° 色值；§1.5 四令牌指向真源且真源确有对应行

@@ -1,0 +1,12 @@
+{
+  "candidateSha256": "ab2916af4f3507293b8dd8272039b3d717ba60cb0aaafa0da63cda13ae1950df",
+  "candidateBytes": 23212891,
+  "installedSha256": "ab2916af4f3507293b8dd8272039b3d717ba60cb0aaafa0da63cda13ae1950df",
+  "installedMatchesCandidate": true,
+  "priorSha256": "672c83775a61db99b8051f28f65a4a983de2948cd1955e36cae8be2df7ed2c87",
+  "sameCertificate": true,
+  "certificateSha256": "0bd880b32c50e5bf768549144547c840c5153ba0bf8ffe5ef462ba6d4d5fea51",
+  "installMode": "adb install -r",
+  "version": "0.2.0+14",
+  "device": "b395b4ae"
+}

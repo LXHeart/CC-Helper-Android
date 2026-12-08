@@ -94,6 +94,9 @@ class SettingsPrefKeys {
 
   /// 主题档位（`system` / `light` / `dark`；独立键，不进主信封）。
   static const String themeMode = 'cc_helper.theme_mode';
+
+  /// 日常安排分组（`date` / `module`；未设置按模块分组，不进业务信封）。
+  static const String scheduleGrouping = 'cc_helper.schedule_grouping';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。

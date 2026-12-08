@@ -1,0 +1,21 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 tap 行上沿 → 触发该行回调（整行是一个点击目标）
+00:00 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 整行可见热区都能命中（含上下左右 padding 带）
+00:01 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 行下沿与左右 padding 带同样可点
+00:01 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 界面语言行：上沿可点（跨组行同款）
+00:01 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 展示行保持惰性（没有 onTap 的行不是误触区）
+00:01 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 D-B3-05 不回归：锚点提示仍在触发行下方，且该行仍全行可点
+00:01 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 成功操作出现锚点反馈后，非首行仍保留 line-2 分隔线
+00:02 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 方向 C 视觉契约：行高 58dp，24dp 图标后接标题，组标题卡内首行，分隔线取 line-2
+00:02 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 中缝（行间细线）：点它 → 触发**下方那一行**（不触发上一行）
+00:02 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 嵌套分组设置行：中缝仍归下行且只绘一条线
+00:02 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 圆角卡片：末行外沿与 r-xl 色阶卡边界一致
+00:02 +12: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart
+00:03 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: both entries immediately share the successfully saved grouping
+00:03 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: cancel and choosing the saved selection perform no writes
+00:03 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: save waits for disk, then failure offers an explicit retry
+00:03 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: a read error is visible and row tap retries the real store
+00:03 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: narrow dark large text keeps choices and cancel reachable
+00:04 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: settings exposes the shared row inside the display group
+00:04 +18: All tests passed!

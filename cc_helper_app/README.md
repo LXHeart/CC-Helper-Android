@@ -1,13 +1,13 @@
-# cc_helper_app —— CC Helper Android 客户端（Flutter）
+# cc_helper_app —— CC Android 客户端（Flutter）
 
 > 唯一依据：`docs/android/architecture/development-plan.md`（2026-11-25-1）
-> 本工程是 CC Helper 的 Android 客户端。`tool/l1_golden/source/` 仅保留历史纯逻辑 JavaScript，作为兼容性金样本生成输入，不包含小程序页面或工程配置。
+> 本工程是 CC 的 Android 客户端。`tool/l1_golden/source/` 仅保留历史纯逻辑 JavaScript，作为兼容性金样本生成输入，不包含小程序页面或工程配置。
 
 ## 当前状态（方向 C · 2026-12-06）
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
 桌面小组件；当前界面采用方向 C“留白极简”（AD-046/047），最新检查与验证见 [本轮报告](../docs/development/reports/2026-12-06-direction-c-check.md)。历史批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
-**当前实际应用版本为 `0.2.0+14`**（以 [pubspec.yaml](pubspec.yaml) 为准：versionName `0.2.0`、versionCode `14`）。
+**当前实际应用版本为 `0.2.0+16`**（以 [pubspec.yaml](pubspec.yaml) 为准：versionName `0.2.0`、versionCode `16`）。
 
 | 已落定 | 内容 |
 | --- | --- |

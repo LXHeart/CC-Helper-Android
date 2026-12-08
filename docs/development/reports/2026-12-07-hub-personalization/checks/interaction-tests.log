@@ -1,0 +1,25 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/hub/hub_widget_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/hub/hub_widget_test.dart: sorting and hiding other tabs preserve the active module State
+00:01 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/hub/hub_widget_test.dart: actual long press moves settings from last to first and persists
+00:01 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/hub/hub_widget_test.dart: hide selected module, return, restore from checkbox and recover its tab
+00:02 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/hub/hub_widget_test.dart: share sends exactly the requested text to its real boundary
+00:02 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/hub/hub_widget_test.dart: 320px keeps the hub and settings usable
+00:02 +5: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_widget_gallery_entry_test.dart
+00:03 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_widget_gallery_entry_test.dart: 临期阈值组后有「桌面小组件 · 11 个」独立入口且可进画廊
+00:04 +6: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart
+00:04 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: widget scope and local grouping do not overwrite the saved app preference
+00:05 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: both grouping controls preserve scope, IDs, counts and business bytes
+00:06 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: complete and undo use exact source ID; failed save keeps source visible
+00:06 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: reschedule and resume advance calendar scope without changing grouping
+00:06 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: mixed-date view reports a failed domain without inventing zero or hiding another domain
+00:06 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: repeat completion creates one next occurrence and undo keeps that occurrence
+00:06 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: undo after the stored 15-second window reports failure without restoring row
+00:06 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: hub schedule tab directly exposes daily schedule and its grouping setting
+00:07 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: narrow large text is usable in light theme
+00:07 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_page_test.dart: narrow large text is usable in dark theme
+00:07 +16: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_haptic_start_test.dart
+00:07 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_haptic_start_test.dart: pulse waits for recorder start and fires once
+00:08 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_haptic_start_test.dart: permission denied never sends a vibration
+00:08 +18: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_haptic_start_test.dart: start failed never sends a vibration
+00:08 +19: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/chat/voice_haptic_start_test.dart: off never sends a vibration
+00:08 +20: All tests passed!

@@ -1,0 +1,98 @@
+{
+  "device": "b395b4ae",
+  "model": "Xiaomi 10 Ultra",
+  "android": "15",
+  "before": {
+    "versionName": "0.2.0",
+    "versionCode": 14,
+    "firstInstallTime": "2026-11-29 00:24:11",
+    "ledgerVisibleCount": 4,
+    "outCents": 7550,
+    "incomeCents": 0,
+    "month202612OutCents": 50,
+    "foodOutCents": 6050
+  },
+  "actionsBeforeInstall": [
+    "Opened existing hub/data-center/ledger only; no record writes",
+    "Saved previous installed APK and package metadata to /tmp; app data not copied or cleared"
+  ],
+  "status": "PASS_SCOPED_READ_ONLY_UI",
+  "apkSha256": "672c83775a61db99b8051f28f65a4a983de2948cd1955e36cae8be2df7ed2c87",
+  "apkSizeBytes": 23147315,
+  "installMode": "adb install -r; same certificate; versionCode remains 14; identify candidate by SHA256",
+  "installedApkHashMatches": true,
+  "firstInstallTimePreserved": true,
+  "after": {
+    "ledgerVisibleCount": 4,
+    "allOutCents": 7550,
+    "allIncomeCents": 0,
+    "allBalanceCents": -7550,
+    "decemberCount": 1,
+    "decemberOutCents": 50,
+    "decemberIncomeFilterCount": 0,
+    "foodCount": 3,
+    "foodOutCents": 6050,
+    "sixModuleCounts": [
+      2,
+      4,
+      12,
+      0,
+      0,
+      1
+    ],
+    "foregroundAtEnd": "com.miui.home"
+  },
+  "verified": [
+    "Ledger all/month/direction/category scope, totals and empty-filter clear",
+    "Old chat and six module counts still visible after upgrade",
+    "All six gallery selections expose corresponding scope/action description",
+    "Hub data-export and widget row wording; settings JSON scope and no-restore disclosure",
+    "Export channel sheet opened and cancelled; no channel selected",
+    "All six native provider descriptions compiled into APK"
+  ],
+  "notVerified": [
+    "System launcher description rendering and all launcher compatibility",
+    "Desktop add/reconfigure/update lifecycle or widget write actions",
+    "Phone business writes/deletes, share/clipboard/file export completion",
+    "Phone dark or enlarged-font modes; covered separately by component tests and screenshots",
+    "Full app-private database byte equivalence or natural background changes"
+  ],
+  "screenshots": [
+    {
+      "file": "../device/export-sheet.png",
+      "sha256": "b8b5283e0edce9492308ad2f7e4e8b52812c4226005bf490327d32749be2d920"
+    },
+    {
+      "file": "../device/hub-copy.png",
+      "sha256": "9fe92993a5b93296705fc870bfbcc3e0d51adf82e5b7b0d6fdd7ff60c4a4054a"
+    },
+    {
+      "file": "../device/ledger-all.png",
+      "sha256": "eca8ef7e89224d003613af357b26a7969959bfa7567e4fd5525ab9fb797b26f6"
+    },
+    {
+      "file": "../device/ledger-december.png",
+      "sha256": "c781b9fdd120becf1c1665466c9b42fb6b55dd685f62ff2cd85ee4aa22fe8f53"
+    },
+    {
+      "file": "../device/ledger-food.png",
+      "sha256": "47d83c2b1549c18941dc599c8df0d2654d4269c921c10c2d38ac77530dc7684b"
+    },
+    {
+      "file": "../device/ledger-income-empty.png",
+      "sha256": "fc9a32ae289a2a018b8e70a66bf042092842508d482d77aeab7d7503149c5b2b"
+    },
+    {
+      "file": "../device/settings-export.png",
+      "sha256": "9e57a1682e83346e2d7ca66749bdc30059d6bc71d92e6167dbc23d8a8ba66af4"
+    },
+    {
+      "file": "../device/widget-todo.png",
+      "sha256": "0ce427f0b09796a448feb699360340dfeb284873789a6251820da4ec69b3c3df"
+    },
+    {
+      "file": "../device/widget-weight.png",
+      "sha256": "993b46b245c61b15a029aaadf15af7d8cfa42a4288d13ae636d77767a31a94c3"
+    }
+  ]
+}

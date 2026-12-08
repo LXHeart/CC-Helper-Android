@@ -28,10 +28,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat/chat_page.dart';
 import 'data_center/data_center_page.dart';
+import 'hub/hub_page.dart';
 import 'notify/todo_deep_link.dart'
     show TodoDeepLinkScope, todoDeepLinkNavigatorKey;
 import 'settings/settings_page.dart';
 import 'today/today_page.dart';
+import 'tools/local_tools_page.dart';
 import 'memory/personal_memory_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_preferences.dart';
@@ -63,7 +65,7 @@ class CcHelperApp extends ConsumerWidget {
     //   导航结构不变（对话页唯一主入口；不跳对话的落点在深链接线内）。
     return TodoDeepLinkScope(
       child: MaterialApp(
-        title: 'CC Helper',
+        title: 'CC',
         debugShowCheckedModeBanner: false,
         navigatorKey: todoDeepLinkNavigatorKey,
         theme: buildTheme(AppTokens.light),
@@ -74,7 +76,10 @@ class CcHelperApp extends ConsumerWidget {
           '/settings': (_) => const SettingsPage(),
           '/data-center': (_) => const DataCenterPage(),
           '/today': (_) => const TodayPage(),
+          '/tools': (_) => const LocalToolsPage(),
           '/personal-memory': (_) => const PersonalMemoryPage(),
+          // CC 入口页（对话页浮层图标点开的落点 · 品牌改版）。
+          '/hub': (_) => const HubPage(),
         },
       ),
     );

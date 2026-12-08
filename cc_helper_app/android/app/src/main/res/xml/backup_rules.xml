@@ -48,4 +48,5 @@
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
+    <exclude domain="sharedpref" path="cc_widget_instances.xml" />
 </full-backup-content>

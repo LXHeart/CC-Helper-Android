@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 待办小组件（方向 C 重画 · proposal-c §5.2：白卡、标题行线性图标、计数右上、
      行式列表 + 细分隔线；勾选/撤销为可操作行 widget_row_todo）。
-     卡底圆角由 Android 12+ 系统 outline 自动接管（RemoteViews 白名单无
-     setBackgroundResource，动态底色只能 setBackgroundColor 平涂）。
      色值由 provider 按投影 theme 动态设置（应用令牌真源随投影下发）。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+ <ImageView android:id="@+id/widget_background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:src="@drawable/widget_card_background" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout
+
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -87,3 +89,5 @@
         android:textSize="12sp"
         android:layout_marginTop="4dp" />
 </LinearLayout>
+
+</FrameLayout>

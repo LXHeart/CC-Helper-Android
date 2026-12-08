@@ -12,7 +12,7 @@
 //     `widget_projection_compute.dart` 文件头「同源纪律」。
 // ============================================================================
 
-import 'dart:ui' show PlatformDispatcher;
+import 'dart:ui' show Brightness, PlatformDispatcher;
 
 import 'package:flutter_timezone/flutter_timezone.dart';
 
@@ -21,11 +21,14 @@ import '../agent/domain_models.dart'
     show ExpiryRecord, LedgerRecord, TodoRecord, WeightEntry;
 import '../agent/persisted_data.dart'
     show StorageSession, buildPersistedToolServices;
+import '../core_logic/core/core.dart' show getDB;
+import '../settings/settings_models.dart' show kDefaultExpiryThresholdDays;
 import '../storage/envelope.dart' show CheckIn, Habit, Note;
 import '../theme/app_theme.dart' show AppThemeMode, effectiveThemeMode;
 import '../tokens/app_tokens.dart' show AppTokens;
 import 'widget_projection.dart';
 import 'widget_projection_compute.dart';
+import 'widget_preferences.dart';
 
 /// 六域同源读取器（前台引擎与 headless 共用）。
 class WidgetProjectionReader {
@@ -33,7 +36,9 @@ class WidgetProjectionReader {
   WidgetProjectionReader({
     required this.session,
     ToolServices? services,
-    this.themeModeOf = _defaultThemeModeOf,
+    this.themeModeOf,
+    this.displayPreferences = WidgetDisplayPreferences.load,
+    this.brightnessOf = _systemBrightness,
   }) : services = services ?? buildPersistedToolServices(session: session);
 
   /// 存储会话。
@@ -43,7 +48,13 @@ class WidgetProjectionReader {
   final ToolServices services;
 
   /// 主题档读取口（默认跟随系统；生产由 main 注入偏好口）。
-  final AppThemeMode Function() themeModeOf;
+  final AppThemeMode Function()? themeModeOf;
+
+  /// Reloaded persisted display preferences; injectable in pure reader tests.
+  final Future<WidgetDisplayPreferences> Function() displayPreferences;
+
+  /// System brightness seam, shared by foreground and background calculation.
+  final Brightness Function() brightnessOf;
 
   /// 读取 + 计算 + 编码（[now] = 真实计算时刻；[revision] 引擎自增）。
   ///
@@ -62,9 +73,10 @@ class WidgetProjectionReader {
     String? expiredUndoFeedbackId,
   }) async {
     final snapshot = await _readSnapshot(now);
+    final preferences = await displayPreferences();
     final mode = effectiveThemeMode(
-      themeModeOf(),
-      PlatformDispatcher.instance.platformBrightness,
+      themeModeOf?.call() ?? preferences.themeMode,
+      brightnessOf(),
     );
     final tokens = mode == AppThemeMode.dark ? AppTokens.dark : AppTokens.light;
     return computeWidgetProjection(
@@ -88,6 +100,8 @@ class WidgetProjectionReader {
       ),
       revision: revision,
       expiredUndoFeedbackId: expiredUndoFeedbackId,
+      grouping: preferences.grouping.name,
+      groupingReadFailed: preferences.groupingReadFailed,
     );
   }
 
@@ -202,6 +216,9 @@ class WidgetProjectionReader {
       weightUnit: weightUnit,
       weightReadFailed: weightFailed,
       monthKey: monthKey,
+      expiryThreshold: getDB()?['threshold'] is num
+          ? (getDB()!['threshold'] as num).toInt()
+          : kDefaultExpiryThresholdDays,
     );
   }
 
@@ -227,5 +244,5 @@ class WidgetProjectionReader {
   }
 }
 
-/// 默认主题档（跟随系统；生产 main.dart 注入偏好口后显式档生效）。
-AppThemeMode _defaultThemeModeOf() => AppThemeMode.system;
+Brightness _systemBrightness() =>
+    PlatformDispatcher.instance.platformBrightness;

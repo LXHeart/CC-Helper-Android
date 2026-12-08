@@ -333,11 +333,12 @@ void main() {
       );
       await _settle(tester);
 
-      // 默认全部月份：卡标题 = 最新数据月、值 = 「全部月份」；chips 一排。
+      // 默认全部月份：标题必须与实际范围一致，不能暗示只统计最新月。
       expect(find.text('全部月份'), findsOneWidget);
-      expect(find.text('2026年12月'), findsOneWidget, reason: '卡标题取最新数据月');
-      expect(find.text('支出'), findsOneWidget);
-      expect(find.text('收入'), findsOneWidget);
+      expect(find.text('2026年12月'), findsNothing);
+      expect(find.text('切换'), findsOneWidget);
+      expect(find.text('支出'), findsNWidgets(2)); // 方向筛选 + 汇总标签。
+      expect(find.text('收入'), findsNWidgets(2));
       expect(find.text('全部分类'), findsOneWidget);
       // 带符号金额 + 已修改胶囊（dc-list-ledger 行形态）。
       expect(find.text('-28.00'), findsOneWidget);

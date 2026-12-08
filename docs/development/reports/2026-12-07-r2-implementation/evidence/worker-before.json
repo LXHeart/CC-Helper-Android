@@ -1,0 +1,81 @@
+{
+  "capturedAt": "2026-12-07",
+  "root": "/Users/LXH/claude/CC-Helper-Android",
+  "files": [
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_habits.xml",
+      "sha256": "cffe7ccd1f2bab27a31757cee36e33abc673e2358aa41048fc9f469f7b8d3825",
+      "bytes": 786
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_items.xml",
+      "sha256": "4bd968f8d00ffcd4c4ef672e5c973be7db142515f0315ea5f7fc5a5baaa52115",
+      "bytes": 784
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_ledger.xml",
+      "sha256": "2ac66e75fe2f29ab3c937bd2a0b3d0fa25a57a5ee2fdc6e187181e4aca04d416",
+      "bytes": 786
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_notes.xml",
+      "sha256": "a6af41e00b5734662617b00fc050314d5b5fb932581aa3c8f208fab32c803284",
+      "bytes": 784
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml",
+      "sha256": "37af62f80b27de0cef15334dede44bdb28b53a82f8cd64fe5344e6a9e6cd22e7",
+      "bytes": 782
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_weight.xml",
+      "sha256": "85dc4fb564adf5f33d24d9bcae2df2bc929a935801aadc2ca224a255aa4a1bed",
+      "bytes": 786
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/values/widget_strings.xml",
+      "sha256": "c2aeecfdea7ab9feaa7c3b0fd5f7a15bfe9f7b9d04f197209400aeae46a1786a",
+      "bytes": 4374
+    },
+    {
+      "path": "cc_helper_app/lib/hub/hub_page.dart",
+      "sha256": "bda2b6fe7b74ca1bcb5331363d9b46dd7c042b902de8459f936f95b867c42e11",
+      "bytes": 21068
+    },
+    {
+      "path": "cc_helper_app/lib/settings/widget_gallery_page.dart",
+      "sha256": "6c8f33641c2228547b118aa06f0732d2ea46b886a1abe3b1613cd2bdc6da1b1b",
+      "bytes": 29380
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_page.dart",
+      "sha256": "66ccdf2d21582d5dd63f5fa95c125e782c7d26dcbf29aef6c80777259e726e46",
+      "bytes": 69497
+    },
+    {
+      "path": "cc_helper_app/test/settings/export_feedback_test.dart",
+      "sha256": "49a2e36d81ca9de8b2d85d07cd82a6ec1a2cd9cda63eaa944505ebce28d06eaa",
+      "bytes": 12155
+    },
+    {
+      "path": "cc_helper_app/test/settings/data_group_export_test.dart",
+      "sha256": "68ac8e3a06f17471676e227021ede07dc131459d8d060744c383f2816323ff38",
+      "bytes": 9828
+    },
+    {
+      "path": "cc_helper_app/test/settings/data_group_clear_test.dart",
+      "sha256": "9d306badb5aa3556b3ba30cd61665d84dc3d2cacfea12c7af83785710e2037f7",
+      "bytes": 37146
+    },
+    {
+      "path": "cc_helper_app/test/settings/settings_batch10_test.dart",
+      "sha256": "571fd0796e4323a8b3b9733ca51df0f59a2e14ec51debc3eaf0d7d744325cabe",
+      "bytes": 20244
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_models.dart",
+      "sha256": "100928b280b2685149c963b261a22ddd5404decc018c491b901ca14a4acfa80c",
+      "bytes": 14061
+    }
+  ]
+}

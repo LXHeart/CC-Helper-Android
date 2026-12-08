@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"记账\" at=491,135 size=98x64\n@e5 Button label=\"新增\" at=915,101 size=165x132\n@e6 View label=\"2026年12月\\n切换\" at=44,266 size=992x160\n@e7 Button label=\"全部\\n全部\" at=44,459 size=220x121\n@e8 Button label=\"支出\\n支出\" at=264,459 size=220x121 selected\n@e9 Button label=\"收入\\n收入\" at=484,459 size=220x121\n@e10 Button label=\"全部分类\\n全部分类\" at=704,459 size=297x121 selected\n@e11 View label=\"2026年12月 · 支出 · 全部分类\\n1 笔记录\" at=0,602 size=1080x371\n@e12 View label=\"支出\\n¥0.50\" at=44,783 size=309x146\n@e13 View label=\"收入\\n¥0.00\" at=386,783 size=308x146\n@e14 View label=\"结余\\n¥-0.50\" at=727,783 size=309x146\n@e15 View label=\"买菜\\n12-07 · 餐饮 · 支出 · 买菜\\n-0.50\" at=0,973 size=1080x198\n@e16 View label=\"已经到底\" at=463,2205 size=154x58\n@e17 Button label=\"新增\" at=888,2104 size=148x148\n@e18 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-# CC Helper for Android
+# CC for Android
 
-CC Helper is a Flutter application for Android. Product and engineering documentation is under [`docs/android/`](docs/android/), and the app source is in [`cc_helper_app/`](cc_helper_app/).
+CC is a Flutter application for Android. Product and engineering documentation is under [`docs/android/`](docs/android/), and the app source is in [`cc_helper_app/`](cc_helper_app/).
 
 ## Start here
 

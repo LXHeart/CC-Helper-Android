@@ -1,0 +1,1 @@
+    <string name="flutter.cc.voice.hapticStrength.v1">strong</string>

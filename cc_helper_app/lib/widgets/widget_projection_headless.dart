@@ -88,10 +88,14 @@ Future<void> widgetProjectionHeadlessEntry() async {
 Future<Map<String, Object?>> runWidgetProjectionHeadless({
   String? action,
   String? id,
+  WidgetProjectionReader? projectionReader,
 }) async {
   try {
-    final boot = await bootstrapStorage();
-    final reader = WidgetProjectionReader(session: boot.session);
+    // The optional reader exercises this commit path against isolated storage;
+    // production always bootstraps the real store and reloads saved preferences.
+    final reader =
+        projectionReader ??
+        WidgetProjectionReader(session: (await bootstrapStorage()).session);
     final report = await runWidgetActionAndRecompute(
       reader: reader,
       services: reader.services,

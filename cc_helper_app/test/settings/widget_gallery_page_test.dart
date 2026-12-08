@@ -245,14 +245,14 @@ void main() {
     for (final name in <String>['待办', '物品', '笔记', '习惯', '本月支出', '体重']) {
       expect(find.text(name), findsWidgets, reason: '卡下名称 $name');
     }
-    expect(find.text('共 6 个小组件。点选一个，再点「添加到桌面」。'), findsOneWidget);
+    expect(find.text('共 11 个小组件。点选一个，再点「添加到桌面」。'), findsOneWidget);
     expect(
-      find.text('预览示意，实际以桌面渲染为准。'),
+      find.text('预览示意，格数与实际大小由桌面决定。'),
       findsOneWidget,
       reason: '预览为 Flutter mock，必须注明示意口径',
     );
     // mock 示意数据（虚构，提案 §4）。
-    expect(find.text('取快递'), findsOneWidget);
+    expect(find.text('取快递'), findsWidgets);
     expect(find.text('1,286.50'), findsOneWidget);
     // 未选时不显示底栏。
     expect(find.byKey(const Key('widget-gallery-bar')), findsNothing);
@@ -333,7 +333,7 @@ void main() {
     for (final step in <String>[
       '长按桌面空白处',
       '在菜单里选「小组件」',
-      '找到 CC Helper',
+      '找到 CC；小米桌面可从「全部应用」进入「安卓小部件」',
       '把要用的那个拖到桌面',
     ]) {
       expect(find.text(step), findsOneWidget, reason: '手动步骤 $step');

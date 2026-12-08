@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../brand/brand_card.dart';
 import '../../tokens/app_tokens.dart';
 import '../../widgets/line_icons.dart';
 
@@ -21,7 +22,7 @@ enum VoiceRecordingDisplay {
 /// shots-chat.js `voiceOverlay`):
 ///
 /// · 整屏淡化遮罩（`veil` 令牌）——按原型 `pointer-events:none`，不拦截指针；
-/// · 顶部品牌头像（蓝圆 spark）+「CC Helper」+麦克风+「聆听中」状态胶囊；
+/// · 顶部品牌头像（**整卡图裁成圆形**，见 brand_card.dart）+「聆听中」状态胶囊；
 /// · 底部穹顶 = 以底边中点为圆心的椭圆径向渐变（rx 随屏宽、ry 267）+
 ///   底部 75px 向青色提亮；取消态同几何，底色换 `cancel-bg`、文字与点阵换
 ///   `cancel-fg`（提案 §5.1 用户裁决：淡粉底 + 红字）。
@@ -94,22 +95,12 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
                 top: 104,
                 child: Column(
                   children: <Widget>[
-                    Container(
-                      key: const Key('voice-recording-avatar'),
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        color: tokens.color('blue'),
-                        shape: BoxShape.circle,
-                        boxShadow: tokens.shadow('sh2'),
-                      ),
-                      child: Center(
-                        child: LineIcon(
-                          'spark',
-                          size: 36,
-                          color: tokens.color('chart-text'),
-                        ),
-                      ),
+                    // 品牌整卡图，**圆形裁剪**（原型 .vava-img 是 border-radius
+                    // 50% —— 与浮层图标的圆角方是两种形状，已按原型截图逐张核对）。
+                    const BrandCard(
+                      key: Key('voice-recording-avatar'),
+                      size: 76,
+                      circle: true,
                     ),
                     const SizedBox(height: 12),
                     Container(
@@ -125,15 +116,8 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
                       ),
                       child: Column(
                         children: <Widget>[
-                          Text(
-                            'CC Helper',
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              fontWeight: FontWeight.w600,
-                              color: tokens.color('text'),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
+                          // 胶囊里**只留「聆听中」**（用户 2026-12-07 裁决 ③：
+                          // 语音浮层的品牌名一律去掉）。
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[

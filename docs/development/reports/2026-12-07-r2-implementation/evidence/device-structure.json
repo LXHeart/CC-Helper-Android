@@ -1,0 +1,90 @@
+{
+  "phoneLedgerAll": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"记账\" at=491,135 size=98x64\n@e5 Button label=\"新增\" at=915,101 size=165x132\n@e6 View label=\"全部月份\\n切换\" at=44,266 size=992x160\n@e7 Button label=\"全部\\n全部\" at=44,459 size=220x121 selected\n@e8 Button label=\"支出\\n支出\" at=264,459 size=220x121\n@e9 Button label=\"收入\\n收入\" at=484,459 size=220x121\n@e10 Button label=\"全部分类\\n全部分类\" at=704,459 size=297x121 selected\n@e11 View label=\"全部月份 · 全部收支 · 全部分类\\n4 笔记录\" at=0,602 size=1080x371\n@e12 View label=\"支出\\n¥75.50\" at=44,783 size=309x146\n@e13 View label=\"收入\\n¥0.00\" at=386,783 size=308x146\n@e14 View label=\"结余\\n¥-75.50\" at=727,783 size=309x146\n@e15 View label=\"买菜\\n12-07 · 餐饮 · 支出 · 买菜\\n-0.50\" at=0,973 size=1080x201\n@e16 View label=\"午餐\\n11-29 · 餐饮 · 支出 · 午餐\\n-30.00\" at=0,1174 size=1080x200\n@e17 View label=\"停车费\\n11-29 · 交通 · 支出 · 停车费\\n-15.00\" at=0,1374 size=1080x201\n@e18 View label=\"午餐\\n11-29 · 餐饮 · 支出 · 午餐\\n-30.00\" at=0,1575 size=1080x198\n@e19 View label=\"已经到底\" at=463,2205 size=154x58\n@e20 Button label=\"新增\" at=888,2104 size=148x148\n@e21 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneLedgerMonth": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"记账\" at=491,135 size=98x64\n@e5 Button label=\"新增\" at=915,101 size=165x132\n@e6 View label=\"2026年12月\\n切换\" at=44,266 size=992x160\n@e7 Button label=\"全部\\n全部\" at=44,459 size=220x121 selected\n@e8 Button label=\"支出\\n支出\" at=264,459 size=220x121\n@e9 Button label=\"收入\\n收入\" at=484,459 size=220x121\n@e10 Button label=\"全部分类\\n全部分类\" at=704,459 size=297x121 selected\n@e11 View label=\"2026年12月 · 全部收支 · 全部分类\\n1 笔记录\" at=0,602 size=1080x371\n@e12 View label=\"支出\\n¥0.50\" at=44,783 size=309x146\n@e13 View label=\"收入\\n¥0.00\" at=386,783 size=308x146\n@e14 View label=\"结余\\n¥-0.50\" at=727,783 size=309x146\n@e15 View label=\"买菜\\n12-07 · 餐饮 · 支出 · 买菜\\n-0.50\" at=0,973 size=1080x198\n@e16 View label=\"已经到底\" at=463,2205 size=154x58\n@e17 Button label=\"新增\" at=888,2104 size=148x148\n@e18 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneLedgerEmptyIncome": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"记账\" at=491,135 size=98x64\n@e5 Button label=\"新增\" at=915,101 size=165x132\n@e6 View label=\"2026年12月\\n切换\" at=44,266 size=992x160\n@e7 Button label=\"全部\\n全部\" at=44,459 size=220x121\n@e8 Button label=\"支出\\n支出\" at=264,459 size=220x121\n@e9 Button label=\"收入\\n收入\" at=484,459 size=220x121 selected\n@e10 Button label=\"全部分类\\n全部分类\" at=704,459 size=297x121 selected\n@e11 View label=\"2026年12月 · 收入 · 全部分类\\n0 笔记录\" at=0,602 size=1080x371\n@e12 View label=\"支出\\n¥0.00\" at=44,783 size=309x146\n@e13 View label=\"收入\\n¥0.00\" at=386,783 size=308x146\n@e14 View label=\"结余\\n¥0.00\" at=727,783 size=309x146\n@e15 View label=\"这个条件下没有记录\\n可以清除筛选；用右上角「新增」也随时能记。\" at=0,973 size=1080x624\n@e16 Button label=\"清除筛选\" at=419,1377 size=242x132\n@e17 Button label=\"新增\" at=888,2104 size=148x148\n@e18 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneLedgerFood": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"记账\" at=491,135 size=98x64\n@e5 Button label=\"新增\" at=915,101 size=165x132\n@e6 View label=\"全部月份\\n切换\" at=44,266 size=992x160\n@e7 Button label=\"全部\\n全部\" at=44,459 size=220x121 selected\n@e8 Button label=\"支出\\n支出\" at=264,459 size=220x121\n@e9 Button label=\"收入\\n收入\" at=484,459 size=220x121\n@e10 Button label=\"餐饮\\n餐饮\" at=704,459 size=220x121\n@e11 View label=\"全部月份 · 全部收支 · 餐饮\\n3 笔记录\" at=0,602 size=1080x371\n@e12 View label=\"支出\\n¥60.50\" at=44,783 size=309x146\n@e13 View label=\"收入\\n¥0.00\" at=386,783 size=308x146\n@e14 View label=\"结余\\n¥-60.50\" at=727,783 size=309x146\n@e15 View label=\"买菜\\n12-07 · 餐饮 · 支出 · 买菜\\n-0.50\" at=0,973 size=1080x201\n@e16 View label=\"午餐\\n11-29 · 餐饮 · 支出 · 午餐\\n-30.00\" at=0,1174 size=1080x200\n@e17 View label=\"午餐\\n11-29 · 餐饮 · 支出 · 午餐\\n-30.00\" at=0,1374 size=1080x198\n@e18 View label=\"已经到底\" at=463,2205 size=154x58\n@e19 Button label=\"新增\" at=888,2104 size=148x148\n@e20 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneWidgetTodo": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"桌面小组件\" at=416,135 size=248x64\n@e5 View label=\"待办：查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。\\n共 6 个小组件。点选一个，再点「添加到桌面」。\" at=44,266 size=992x195\n@e6 View label=\"预览示意，实际以桌面渲染为准。\" at=44,461 size=992x94\n@e7 Button label=\"待办小组件\\n待办\\n今天 2 · 逾期 1\\n取快递\\n今天 15:00\\n交水电费\\n已逾期 1 天\\n另有 3 条，打开查看\\n待办\" at=88,560 size=436x504 selected\n@e8 Button label=\"物品小组件\\n物品\\n今天到期 1\\n牛奶\\n还剩 1 天\\n另有 2 条，打开查看\\n物品\" at=557,560 size=435x504\n@e9 Button label=\"笔记小组件\\n笔记\\n买猫粮要买无谷的\\n更新于 12-05\\n更新于 09:00\\n笔记\" at=88,1119 size=436x503\n@e10 Button label=\"习惯小组件\\n习惯\\n每天喝八杯水\\n今天未打卡 · 连续 6 天\\n每天读书 20 分钟\\n今天已打卡 · 连续 2 天\\n更新于 09:00\\n习惯\" at=557,1119 size=435x503\n@e11 Button label=\"本月支出小组件\\n本月支出\\n1,286.50\\n12 月 · 更新于 09:00\\n本月支出\" at=88,1677 size=436x327\n@e12 Button label=\"体重小组件\\n体重\\n68.4\\nkg · 较上次 -0.2\\n体重\" at=557,1677 size=435x327\n@e13 View label=\"已添加到桌面，可在桌面长按调整大小\" at=44,2157 size=654x58\n@e14 Button label=\"完成\" at=871,2120 size=165x132\n@e15 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneWidgetItems": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"桌面小组件\" at=416,135 size=248x64\n@e5 View label=\"物品：按到期日查看管理中物品；只读摘要，点按打开查看。\\n共 6 个小组件。点选一个，再点「添加到桌面」。\" at=44,266 size=992x195\n@e6 View label=\"预览示意，实际以桌面渲染为准。\" at=44,461 size=992x94\n@e7 Button label=\"待办小组件\\n待办\\n今天 2 · 逾期 1\\n取快递\\n今天 15:00\\n交水电费\\n已逾期 1 天\\n另有 3 条，打开查看\\n待办\" at=88,560 size=436x504\n@e8 Button label=\"物品小组件\\n物品\\n今天到期 1\\n牛奶\\n还剩 1 天\\n另有 2 条，打开查看\\n物品\" at=557,560 size=435x504 selected\n@e9 Button label=\"笔记小组件\\n笔记\\n买猫粮要买无谷的\\n更新于 12-05\\n更新于 09:00\\n笔记\" at=88,1119 size=436x503\n@e10 Button label=\"习惯小组件\\n习惯\\n每天喝八杯水\\n今天未打卡 · 连续 6 天\\n每天读书 20 分钟\\n今天已打卡 · 连续 2 天\\n更新于 09:00\\n习惯\" at=557,1119 size=435x503\n@e11 Button label=\"本月支出小组件\\n本月支出\\n1,286.50\\n12 月 · 更新于 09:00\\n本月支出\" at=88,1677 size=436x327\n@e12 Button label=\"体重小组件\\n体重\\n68.4\\nkg · 较上次 -0.2\\n体重\" at=557,1677 size=435x327\n@e13 View label=\"已添加到桌面，可在桌面长按调整大小\" at=44,2157 size=654x58\n@e14 Button label=\"完成\" at=871,2120 size=165x132\n@e15 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneWidgetNotes": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"桌面小组件\" at=416,135 size=248x64\n@e5 View label=\"笔记：查看最近更新的笔记标题；只读摘要，点按打开查看。\\n共 6 个小组件。点选一个，再点「添加到桌面」。\" at=44,266 size=992x195\n@e6 View label=\"预览示意，实际以桌面渲染为准。\" at=44,461 size=992x94\n@e7 Button label=\"待办小组件\\n待办\\n今天 2 · 逾期 1\\n取快递\\n今天 15:00\\n交水电费\\n已逾期 1 天\\n另有 3 条，打开查看\\n待办\" at=88,560 size=436x504\n@e8 Button label=\"物品小组件\\n物品\\n今天到期 1\\n牛奶\\n还剩 1 天\\n另有 2 条，打开查看\\n物品\" at=557,560 size=435x504\n@e9 Button label=\"笔记小组件\\n笔记\\n买猫粮要买无谷的\\n更新于 12-05\\n更新于 09:00\\n笔记\" at=88,1119 size=436x503 selected\n@e10 Button label=\"习惯小组件\\n习惯\\n每天喝八杯水\\n今天未打卡 · 连续 6 天\\n每天读书 20 分钟\\n今天已打卡 · 连续 2 天\\n更新于 09:00\\n习惯\" at=557,1119 size=435x503\n@e11 Button label=\"本月支出小组件\\n本月支出\\n1,286.50\\n12 月 · 更新于 09:00\\n本月支出\" at=88,1677 size=436x327\n@e12 Button label=\"体重小组件\\n体重\\n68.4\\nkg · 较上次 -0.2\\n体重\" at=557,1677 size=435x327\n@e13 View label=\"已选 笔记 · 4×4 格\" at=44,2157 size=327x58\n@e14 Button label=\"添加到桌面\" at=756,2120 size=280x132\n@e15 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneWidgetHabits": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"桌面小组件\" at=416,135 size=248x64\n@e5 View label=\"习惯：查看今日打卡状态与连续天数；可打卡，当天可撤销。\\n共 6 个小组件。点选一个，再点「添加到桌面」。\" at=44,266 size=992x195\n@e6 View label=\"预览示意，实际以桌面渲染为准。\" at=44,461 size=992x94\n@e7 Button label=\"待办小组件\\n待办\\n今天 2 · 逾期 1\\n取快递\\n今天 15:00\\n交水电费\\n已逾期 1 天\\n另有 3 条，打开查看\\n待办\" at=88,560 size=436x504\n@e8 Button label=\"物品小组件\\n物品\\n今天到期 1\\n牛奶\\n还剩 1 天\\n另有 2 条，打开查看\\n物品\" at=557,560 size=435x504\n@e9 Button label=\"笔记小组件\\n笔记\\n买猫粮要买无谷的\\n更新于 12-05\\n更新于 09:00\\n笔记\" at=88,1119 size=436x503\n@e10 Button label=\"习惯小组件\\n习惯\\n每天喝八杯水\\n今天未打卡 · 连续 6 天\\n每天读书 20 分钟\\n今天已打卡 · 连续 2 天\\n更新于 09:00\\n习惯\" at=557,1119 size=435x503 selected\n@e11 Button label=\"本月支出小组件\\n本月支出\\n1,286.50\\n12 月 · 更新于 09:00\\n本月支出\" at=88,1677 size=436x327\n@e12 Button label=\"体重小组件\\n体重\\n68.4\\nkg · 较上次 -0.2\\n体重\" at=557,1677 size=435x327\n@e13 View label=\"已选 习惯 · 4×4 格\" at=44,2157 size=327x58\n@e14 Button label=\"添加到桌面\" at=756,2120 size=280x132\n@e15 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneWidgetLedger": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"桌面小组件\" at=416,135 size=248x64\n@e5 View label=\"本月支出：查看本月支出合计；只读摘要，点按打开记账。\\n共 6 个小组件。点选一个，再点「添加到桌面」。\" at=44,266 size=992x195\n@e6 View label=\"预览示意，实际以桌面渲染为准。\" at=44,461 size=992x94\n@e7 Button label=\"待办小组件\\n待办\\n今天 2 · 逾期 1\\n取快递\\n今天 15:00\\n交水电费\\n已逾期 1 天\\n另有 3 条，打开查看\\n待办\" at=88,560 size=436x504\n@e8 Button label=\"物品小组件\\n物品\\n今天到期 1\\n牛奶\\n还剩 1 天\\n另有 2 条，打开查看\\n物品\" at=557,560 size=435x504\n@e9 Button label=\"笔记小组件\\n笔记\\n买猫粮要买无谷的\\n更新于 12-05\\n更新于 09:00\\n笔记\" at=88,1119 size=436x503\n@e10 Button label=\"习惯小组件\\n习惯\\n每天喝八杯水\\n今天未打卡 · 连续 6 天\\n每天读书 20 分钟\\n今天已打卡 · 连续 2 天\\n更新于 09:00\\n习惯\" at=557,1119 size=435x503\n@e11 Button label=\"本月支出小组件\\n本月支出\\n1,286.50\\n12 月 · 更新于 09:00\\n本月支出\" at=88,1677 size=436x327 selected\n@e12 Button label=\"体重小组件\\n体重\\n68.4\\nkg · 较上次 -0.2\\n体重\" at=557,1677 size=435x327\n@e13 View label=\"已添加到桌面，可在桌面长按调整大小\" at=44,2157 size=654x58\n@e14 Button label=\"完成\" at=871,2120 size=165x132\n@e15 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneWidgetWeight": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"返回\" at=0,90 size=154x154\n@e4 View label=\"桌面小组件\" at=416,135 size=248x64\n@e5 View label=\"体重：查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。\\n共 6 个小组件。点选一个，再点「添加到桌面」。\" at=44,266 size=992x195\n@e6 View label=\"预览示意，实际以桌面渲染为准。\" at=44,461 size=992x94\n@e7 Button label=\"待办小组件\\n待办\\n今天 2 · 逾期 1\\n取快递\\n今天 15:00\\n交水电费\\n已逾期 1 天\\n另有 3 条，打开查看\\n待办\" at=88,560 size=436x504\n@e8 Button label=\"物品小组件\\n物品\\n今天到期 1\\n牛奶\\n还剩 1 天\\n另有 2 条，打开查看\\n物品\" at=557,560 size=435x504\n@e9 Button label=\"笔记小组件\\n笔记\\n买猫粮要买无谷的\\n更新于 12-05\\n更新于 09:00\\n笔记\" at=88,1119 size=436x503\n@e10 Button label=\"习惯小组件\\n习惯\\n每天喝八杯水\\n今天未打卡 · 连续 6 天\\n每天读书 20 分钟\\n今天已打卡 · 连续 2 天\\n更新于 09:00\\n习惯\" at=557,1119 size=435x503\n@e11 Button label=\"本月支出小组件\\n本月支出\\n1,286.50\\n12 月 · 更新于 09:00\\n本月支出\" at=88,1677 size=436x327\n@e12 Button label=\"体重小组件\\n体重\\n68.4\\nkg · 较上次 -0.2\\n体重\" at=557,1677 size=435x327 selected\n@e13 View label=\"已选 体重 · 4×2 格\" at=44,2157 size=326x58\n@e14 Button label=\"添加到桌面\" at=756,2120 size=280x132\n@e15 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  },
+  "phoneExportSheet": {
+    "content": [
+      {
+        "type": "text",
+        "text": "One element per line: @ref Type text= label= name= value= id= at=x,y size=WxH [focused] [selected] [checked] [disabled]\n@e1 FrameLayout id=\"android:id/content\" at=0,0 size=1080x2340\n@e2 FrameLayout at=0,0 size=1080x2340\n@e3 Button label=\"Dismiss\" at=474,1405 size=132x132\n@e4 View label=\"数据要导出到哪儿？\" at=44,1537 size=594x85\n@e5 View label=\"导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。\" at=44,1633 size=992x116\n@e6 Button label=\"复制到剪贴板\\n把 JSON 复制到剪贴板，可自己粘贴到任意地方。\" at=0,1771 size=1080x168\n@e7 Button label=\"系统分享\\n调起系统分享，把数据发给别的应用或自己。\" at=0,1939 size=1080x167\n@e8 Button label=\"保存为文件\\n选一个位置存成 .json 文件（系统文件界面）。\" at=0,2106 size=1080x168\n@e9 View label=\"Scrim\" at=0,0 size=1080x1405\n@e10 View id=\"android:id/navigationBarBackground\" at=0,2296 size=1080x44"
+      }
+    ]
+  }
+}

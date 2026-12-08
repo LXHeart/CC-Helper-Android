@@ -216,4 +216,98 @@ void main() {
     expect(item['createdAt'], 1700000002000);
     expect(item.containsKey('attachment'), isTrue, reason: '新数据确实多出了字段');
   });
+
+  // ── 快操作身份随历史快照保留（recordId 读当前记录，不重放动作）──────────
+  test('历史快照保留 recordId 与行 id，动作不恢复', () async {
+    const card = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.todo,
+      summary: '待办 · 2 条未完成',
+      statusLabel: '成功',
+      status: ToolStatus.ok,
+      recordId: 't1',
+      rows: <CardRow>[
+        CardRow(title: '交周报', payload: <String, Object>{'id': 't1'}),
+        CardRow(title: '买菜', payload: <String, Object>{'id': 't2'}),
+      ],
+      actions: <CardAction>[
+        CardAction(
+          id: 'undo',
+          label: '撤销',
+          payload: <String, Object>{'module': 'todo', 'id': 't1'},
+        ),
+      ],
+    );
+    await source.append(
+      ChatHistoryEntry(
+        id: 'card-quick',
+        role: 'agent',
+        text: '',
+        createdAt: DateTime(2026, 12, 7),
+        card: card.historySnapshot(),
+      ),
+    );
+
+    final restored = (await source.loadOlder()).entries.single.card!;
+    expect(restored.recordId, 't1');
+    expect(
+      restored.rows.map((item) => item.payload['id']),
+      <Object?>['t1', 't2'],
+      reason: '查询卡每行的记录 id 都保留',
+    );
+    expect(
+      restored.quickRecordId,
+      't1',
+      reason: '历史卡仍能挂快操作（控件读当前记录，不重放历史动作）',
+    );
+    expect(restored.actions, isEmpty, reason: '动作不随历史恢复');
+    expect(
+      restored.disclosures.map((item) => item.text),
+      contains(recordActionSnapshotNote),
+    );
+  });
+
+  test('其他模块 / 失败 / 取消状态的卡不带快操作 recordId', () async {
+    const ledger = CardPayload(
+      kind: CardKind.result,
+      module: CardModule.ledger,
+      summary: '已记一笔支出 · ¥35.00',
+      statusLabel: '成功',
+      status: ToolStatus.ok,
+      recordId: 'L1',
+      rows: <CardRow>[
+        CardRow(title: '午餐', payload: <String, Object>{'id': 'L1'}),
+      ],
+    );
+    const failed = CardPayload(
+      kind: CardKind.result,
+      module: CardModule.todo,
+      summary: '这条没能完成',
+      statusLabel: '失败',
+      status: ToolStatus.failed,
+      recordId: 't1',
+      rows: <CardRow>[
+        CardRow(title: '交周报', payload: <String, Object>{'id': 't1'}),
+      ],
+    );
+    const cancelled = CardPayload(
+      kind: CardKind.result,
+      module: CardModule.todo,
+      summary: '「交周报」本来就没完成',
+      statusLabel: '已取消',
+      status: ToolStatus.cancelled,
+      recordId: 't1',
+    );
+
+    for (final card in <CardPayload>[ledger, failed, cancelled]) {
+      final restored = CardPayload.fromHistoryJson(card.toHistoryJson())!;
+      expect(restored.recordId, isNull, reason: card.module.name);
+      expect(
+        restored.rows.every((row) => row.payload.isEmpty),
+        isTrue,
+        reason: card.module.name,
+      );
+      expect(restored.quickRecordId, isNull, reason: card.module.name);
+    }
+  });
 }

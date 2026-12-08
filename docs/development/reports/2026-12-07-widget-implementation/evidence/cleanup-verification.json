@@ -1,0 +1,71 @@
+{
+  "before": [
+    {
+      "id": 3,
+      "provider": "com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.SimpleUsageStatsWidget"
+    },
+    {
+      "id": 2,
+      "provider": "com.android.calendar/com.android.calendar.widget.NearEventAppWidget"
+    },
+    {
+      "id": 17,
+      "provider": "com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider"
+    },
+    {
+      "id": 18,
+      "provider": "com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider"
+    },
+    {
+      "id": 25,
+      "provider": "com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider"
+    },
+    {
+      "id": 29,
+      "provider": "org.isoron.uhabits/org.isoron.uhabits.widgets.CheckmarkWidgetProvider"
+    },
+    {
+      "id": 30,
+      "provider": "com.cchelper.app.widgettest/com.cchelper.app.widget.OverviewWidgetProvider"
+    }
+  ],
+  "after": [
+    {
+      "id": 3,
+      "provider": "com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.SimpleUsageStatsWidget"
+    },
+    {
+      "id": 2,
+      "provider": "com.android.calendar/com.android.calendar.widget.NearEventAppWidget"
+    },
+    {
+      "id": 17,
+      "provider": "com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider"
+    },
+    {
+      "id": 18,
+      "provider": "com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider"
+    },
+    {
+      "id": 25,
+      "provider": "com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider"
+    },
+    {
+      "id": 29,
+      "provider": "org.isoron.uhabits/org.isoron.uhabits.widgets.CheckmarkWidgetProvider"
+    }
+  ],
+  "originalCcPreserved": true,
+  "isolatedWidgetsRemoved": true,
+  "homePagesAfter": 6,
+  "homePageAfter": 3,
+  "realDataCounts": {
+    "items": 2,
+    "ledger": 4,
+    "todo": 13,
+    "weight": 0,
+    "notes": 0,
+    "habits": 1
+  },
+  "loopCanceledBinding29": "research leftover binding, no placed card; unchanged from pre-implementation"
+}

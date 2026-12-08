@@ -1,0 +1,55 @@
+{
+  "checked_at": "2026-12-07T18:58:01.156651+08:00",
+  "source_thread": "01a24ff1-94e4-7131-9841-fe7990958554",
+  "device": {
+    "id": "b395b4ae",
+    "model": "Xiaomi 10 Ultra",
+    "android": "15"
+  },
+  "package": [
+    "versionCode=16 minSdk=26 targetSdk=36",
+    "versionName=0.2.0",
+    "lastUpdateTime=2026-12-07 18:42:22",
+    "firstInstallTime=2026-11-29 00:24:11",
+    "firstInstallTime=1970-01-01 08:00:00"
+  ],
+  "build_type": "debug",
+  "local_apk_sha256": "9ed9b9ac1f138f021595190b580850c832c9f898f624cbde737976eb624cc778",
+  "installed_apk_sha256": "9ed9b9ac1f138f021595190b580850c832c9f898f624cbde737976eb624cc778",
+  "all_five_business_file_hashes_unchanged": true,
+  "preferences": {
+    "flutter.cc.voice.hapticStrength.v1": "medium",
+    "flutter.cc_helper.brand_appearance.v1": {
+      "version": 1,
+      "avatar": {
+        "kind": "card"
+      },
+      "chatIcon": {
+        "kind": "card"
+      },
+      "sameAsAvatar": true
+    },
+    "flutter.cc.hub.preferences.v1": {
+      "order": [
+        "schedule",
+        "tools",
+        "expiry",
+        "ledger",
+        "todo",
+        "weight",
+        "notes",
+        "habits",
+        "settings"
+      ],
+      "hidden": [],
+      "selected": "schedule"
+    }
+  },
+  "system_haptic_feedback_enabled": "0",
+  "brand_image_directory_empty": true,
+  "test_download_image_absent": true,
+  "code_files_newer_than_completed_test_log": [],
+  "source_file_count": 585,
+  "restored_state_confirmed_after_relaunch": true,
+  "final_screen": "hub schedule"
+}

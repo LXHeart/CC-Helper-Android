@@ -1,0 +1,193 @@
+{
+  "capturedAt": "2026-12-07T13:23:06.902657+08:00",
+  "baseline": "Pre-implementation per-file snapshots; not git HEAD. Existing unrelated uncommitted changes preserved.",
+  "scope": [
+    "R2-02",
+    "R2-52",
+    "R2-61"
+  ],
+  "files": [
+    {
+      "path": "cc_helper_app/lib/agent/tools/ledger_tools.dart",
+      "beforeSha256": "8734390a44f6a4b1eaf5860dc44b44c4c9d8e321e4026a1259e9640d172fddf9",
+      "afterSha256": "709e47fed7e6f57136226372c0996c075f4c51b01b91f7bf88971393a3cf248c",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/lib/data_center/module_list_page.dart",
+      "beforeSha256": "6d475d0038355461ef5df4aac6a8fb1705a947ca651ab682689045f3cca16498",
+      "afterSha256": "05ced5402c5e5dee5d088f49ed2e3b4f912468e2ccd9506bbb812035c8343496",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "docs/android/WORKING-CONTEXT.md",
+      "beforeSha256": "1b4ca7fb1708984580a0e3dc30f5561b47acc859b0bfb940ad68299811618a6f",
+      "afterSha256": "b827600dd81b978b5506dbf650b79bb9ddc924ed8d93a41dc0abf94682971a86",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "docs/android/history/decisions.md",
+      "beforeSha256": "452c9aafb00da8bc0559fa8874c624a5d0e992c5102fd4e5c0dfb5ec97a82a5d",
+      "afterSha256": "521bbc67d484626a23ab0656e484731d0dd7f80b923a530ce1b068275a4c10c7",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "docs/design/design-spec.md",
+      "beforeSha256": "2227b8170bbcc6dd158772c31eac08300e61125e89f1de1a96adc0acaec49d54",
+      "afterSha256": "78729ecfd2edbb80b979fcefa211f9738171ba09e28e81368c10832f0bf81cc0",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/test/data_center/data_center_test.dart",
+      "beforeSha256": "1cb59332e3db3f5d9702636985218f0940ab9c63b7916f4f563e0f6f03b5e9c9",
+      "afterSha256": "83b42a999f0e32df9bec1072c58050a2fb0c5c2d627037c467999437145bcd2f",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/test/data_center/dc_restyle_test.dart",
+      "beforeSha256": "fda033557ab2b2e7a0e6f7637a43c74cc1b6507eb7294919c8120d4df9b82a5b",
+      "afterSha256": "7812925e05196fbedf640c4ab07ff16277503bac49f329199fa75e39ad973a96",
+      "kind": "modified",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_habits.xml",
+      "beforeSha256": "cffe7ccd1f2bab27a31757cee36e33abc673e2358aa41048fc9f469f7b8d3825",
+      "afterSha256": "99441d76ef9f2e761b6f4d83fb17099be64ab530c12ae36cd0a85f152ee2aba5",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_items.xml",
+      "beforeSha256": "4bd968f8d00ffcd4c4ef672e5c973be7db142515f0315ea5f7fc5a5baaa52115",
+      "afterSha256": "bc27d0f1ddd127d92dc74b5c661da444294d32097dde83650f7bf97d412061cc",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_ledger.xml",
+      "beforeSha256": "2ac66e75fe2f29ab3c937bd2a0b3d0fa25a57a5ee2fdc6e187181e4aca04d416",
+      "afterSha256": "8b0e7566e425dd6bda1e83e54f96e9582b981d50543443dba29f984b4380c892",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_notes.xml",
+      "beforeSha256": "a6af41e00b5734662617b00fc050314d5b5fb932581aa3c8f208fab32c803284",
+      "afterSha256": "7decd2fabd37063c6ae558cbfb7cd6a53071e727c56f8a6082b99edef9ca3126",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml",
+      "beforeSha256": "37af62f80b27de0cef15334dede44bdb28b53a82f8cd64fe5344e6a9e6cd22e7",
+      "afterSha256": "341c5a18af56ee0790bf600763b61a69c2d6bda9a1b7248ef729d4fa2b7002a4",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/xml/widget_weight.xml",
+      "beforeSha256": "85dc4fb564adf5f33d24d9bcae2df2bc929a935801aadc2ca224a255aa4a1bed",
+      "afterSha256": "93ff6fc7df21fa49e834bead505c80ea37624f79a61b6915ee663805162f8594",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/android/app/src/main/res/values/widget_strings.xml",
+      "beforeSha256": "c2aeecfdea7ab9feaa7c3b0fd5f7a15bfe9f7b9d04f197209400aeae46a1786a",
+      "afterSha256": "4fc6ab0be9cce9da95062447ce8aadacef0fe1a30edf60b43583845f5d3017d9",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/lib/hub/hub_page.dart",
+      "beforeSha256": "bda2b6fe7b74ca1bcb5331363d9b46dd7c042b902de8459f936f95b867c42e11",
+      "afterSha256": "bb107e3aa171a9102f1c7778c81f2b842b95e0276cd4b3bb410b8d7d6bd785a2",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/widget_gallery_page.dart",
+      "beforeSha256": "6c8f33641c2228547b118aa06f0732d2ea46b886a1abe3b1613cd2bdc6da1b1b",
+      "afterSha256": "6701b71a806385708ad8e43d781238352d92fe3de7cc9e37a7ff324247cce165",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_page.dart",
+      "beforeSha256": "66ccdf2d21582d5dd63f5fa95c125e782c7d26dcbf29aef6c80777259e726e46",
+      "afterSha256": "632de803d53159cc9aeae9dbca662d09b5df827d1073b273bd5f44f033ff39fe",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/test/settings/export_feedback_test.dart",
+      "beforeSha256": "49a2e36d81ca9de8b2d85d07cd82a6ec1a2cd9cda63eaa944505ebce28d06eaa",
+      "afterSha256": "95b7de78326a4f5ca595c3b5dc6a985fe1beb00f1fb3df775ed276133cfe0289",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/test/settings/data_group_export_test.dart",
+      "beforeSha256": "68ac8e3a06f17471676e227021ede07dc131459d8d060744c383f2816323ff38",
+      "afterSha256": "600d38564a9429efa7930fb1697a3b3509121aa2755b302de33c2034f76d48de",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/test/settings/data_group_clear_test.dart",
+      "beforeSha256": "9d306badb5aa3556b3ba30cd61665d84dc3d2cacfea12c7af83785710e2037f7",
+      "afterSha256": "94c34ae3e2b2fab4ddcc09111d1ff0ff5ff119e3502fba6b5513b6422e5aabe2",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/test/settings/settings_batch10_test.dart",
+      "beforeSha256": "571fd0796e4323a8b3b9733ca51df0f59a2e14ec51debc3eaf0d7d744325cabe",
+      "afterSha256": "c6d294f7689fd5d6de41d73295bbf64340d92fa1ce8d0ea12341a501d565f71b",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_models.dart",
+      "beforeSha256": "100928b280b2685149c963b261a22ddd5404decc018c491b901ca14a4acfa80c",
+      "afterSha256": "1f92d16f1d536348389ca8b2cc08674eda469607d6f235eab61b983a0b1ff84d",
+      "kind": "modified",
+      "owner": "recover_zcode"
+    },
+    {
+      "path": "cc_helper_app/lib/agent/ledger_summary.dart",
+      "beforeSha256": null,
+      "afterSha256": "7bc203f5860df4f5a0308f2537a550991221e5dbf583e650022112a798b44bfa",
+      "kind": "added",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/lib/data_center/ledger_summary_header.dart",
+      "beforeSha256": null,
+      "afterSha256": "d380a95cc95ed203fe91e275d5af48ebda36c61969f3916f09c9f9b19e1378a2",
+      "kind": "added",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/test/agent/ledger_summary_test.dart",
+      "beforeSha256": null,
+      "afterSha256": "1fd8f899445ea373736e78653b4f4428f242a18b4d4d62c34aa0f8686fee577f",
+      "kind": "added",
+      "owner": "root"
+    },
+    {
+      "path": "cc_helper_app/test/data_center/ledger_summary_list_test.dart",
+      "beforeSha256": null,
+      "afterSha256": "71b004b2108e1b7bf9c31715b19fcef48673cdf65f5caa2449bde0dd7c089ac1",
+      "kind": "added",
+      "owner": "root"
+    }
+  ]
+}

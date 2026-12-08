@@ -1,9 +1,10 @@
 # CC-Helper-Android 文档入口
 
-本仓库当前只包含 **CC Helper Android persona agent 应用**（agent 对话为主形态，AD-002）。小程序 UI 与微信 IDE 工程文件已清理；保留的产品需求与历史文档仅作 Android 业务规则来源和决策追溯。
+本仓库当前只包含 **CC Android persona agent 应用**（agent 对话为主形态，AD-002）。小程序 UI 与微信 IDE 工程文件已清理；保留的产品需求与历史文档仅作 Android 业务规则来源和决策追溯。
 
 ## 当前方向（进行中）
 
+- 入口导航与个性化（AD-054，+16 debug 已安装）：[交付报告](development/reports/2026-12-07-hub-personalization/REPORT.md)，[最终交互约定](design/hub-personalization-2026-12-07/design.md)。包括全部 Tab 长按排序/勾选隐藏、独立头像与图标、分享正文和录音震动。
 - 唯一工作共识与恢复入口：[docs/android/WORKING-CONTEXT.md](android/WORKING-CONTEXT.md)
 - Android 需求文档：`docs/android/requirements/`；当前契约见[当前产品契约](current-product-contract.md)；批 9 需求与实现状态见[需求草稿](android/requirements/batch9-draft/01-analyst-requirements.md)（历史状态已在原文标注）
 - 平台可行性查证：`docs/android/research/`；批 9 增量：[本地提醒/桌面小组件/自然日研究](android/research/batch9-feasibility.md)（研究不等于构建或实测通过）

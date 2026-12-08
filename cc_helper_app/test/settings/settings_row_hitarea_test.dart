@@ -33,6 +33,7 @@ import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/theme_preferences.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -133,6 +134,58 @@ void main() {
   }
 
   group('OBS-B4-01 设置行全行热区', () {
+    testWidgets('窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点', (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SettingsRow(
+                title: '日常安排分组',
+                description: '日常安排页使用此分组方式',
+                valueText: '按模块分组',
+                icon: 'calendar',
+                onTap: () => taps++,
+              ),
+            ),
+          ),
+        ),
+      );
+      final row = _rowOf(tester, '日常安排分组');
+      final leading = tester.getRect(
+        find.byWidgetPredicate(
+          (widget) => widget is LineIcon && widget.name == 'calendar',
+        ),
+      );
+      expect(
+        leading.size,
+        const Size.square(24),
+        reason: '图标画布不能被纵向布局的整行紧宽约束拉大',
+      );
+      final title = tester.getRect(find.text('日常安排分组'));
+      final description = tester.getRect(find.text('日常安排页使用此分组方式'));
+      final value = tester.getRect(find.text('按模块分组'));
+      expect(leading.bottom, lessThanOrEqualTo(title.top));
+      expect(title.bottom, lessThanOrEqualTo(description.top));
+      expect(description.bottom, lessThanOrEqualTo(value.top));
+      for (final rect in [leading, title, description, value]) {
+        expect(rect.left, greaterThanOrEqualTo(row.rect.left));
+        expect(rect.right, lessThanOrEqualTo(row.rect.right));
+        expect(rect.bottom, lessThanOrEqualTo(row.rect.bottom));
+      }
+      await tester.tapAt(Offset(row.rect.center.dx, row.rect.top + 1));
+      expect(taps, 1, reason: '纵向布局仍保留全行热区');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('tap 行上沿 → 触发该行回调（整行是一个点击目标）', (tester) async {
       await pumpSettings(tester);
       final row = _rowOf(tester, '主题');
@@ -162,7 +215,7 @@ void main() {
 
     testWidgets('整行可见热区都能命中（含上下左右 padding 带）', (tester) async {
       await pumpSettings(tester);
-      // 「主题」行占满「显示」组卡片；按卡片 r-xl 圆角排除实际裁去的四角区域。
+      // 「主题」是显示组首行；按整张卡片的 r-xl 圆角排除实际裁去的区域。
       final row = _rowOf(tester, '主题');
       final card = tester.getRect(
         find.byKey(const ValueKey<String>('settings-group-card-显示')),
@@ -403,10 +456,63 @@ void main() {
       expect(find.text('斤'), findsNothing, reason: '**不**触发上一行（显示单位）的回调');
     });
 
+    testWidgets('嵌套分组设置行：中缝仍归下行且只绘一条线', (tester) async {
+      await pumpSettings(tester);
+      final upper = _rowOf(tester, '主题');
+      final lower = _rowOf(tester, '日常安排分组');
+      final seam = upper.rect.bottom;
+      expect(seam, lower.rect.top, reason: '嵌套控件没有在两行之间插入空档');
+
+      final divider = find.descendant(
+        of: lower.finder,
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is Container &&
+              widget.color == AppTokens.of(Brightness.light).color('line'),
+        ),
+      );
+      expect(divider, findsOneWidget, reason: '嵌套行显式承接分隔线，不漏画或重复画');
+      final dividerRect = tester.getRect(
+        find.descendant(
+          of: divider,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is ColoredBox &&
+                widget.color == AppTokens.of(Brightness.light).color('line'),
+          ),
+        ),
+      );
+      expect(dividerRect.top, lower.rect.top);
+      expect(dividerRect.height, 1);
+      expect(
+        dividerRect.left - lower.rect.left,
+        AppSpacing.sp4 + 24 + AppSpacing.sp3,
+        reason: '沿用 SettingsRow 图标后的线条起点',
+      );
+
+      for (var dx = 1.0; dx < lower.rect.width; dx += 8) {
+        final point = Offset(lower.rect.left + dx, seam + 0.5);
+        expect(_hits(lower.renderBox, tester, point), isTrue);
+        expect(_hits(upper.renderBox, tester, point), isFalse);
+      }
+      await tester.tapAt(Offset(dividerRect.center.dx, seam + 0.5));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing, reason: '没有误开上一行主题选项');
+      expect(
+        find.byKey(const ValueKey<String>('schedule-grouping-option-date')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('schedule-grouping-option-module')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('圆角卡片：末行外沿与 r-xl 色阶卡边界一致', (tester) async {
       await pumpSettings(tester);
-      // 「主题」行是「显示」组的唯一一行 → 行盒与卡片底角相接。
-      final row = _rowOf(tester, '主题');
+      // 显示组末行为「日常安排分组」，验证其行盒与卡片底角相接。
+      final row = _rowOf(tester, '日常安排分组');
       final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
       final groupCard = find.byKey(
         const ValueKey<String>('settings-group-card-显示'),

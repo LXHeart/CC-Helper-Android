@@ -1,0 +1,9 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/cross_app_preview/capture_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: prototype capture schedule-date
+00:00 +1: prototype capture schedule-module
+00:00 +2: prototype capture tools
+00:00 +3: prototype capture conversion
+00:00 +4: prototype capture habits
+00:00 +5: (tearDownAll)
+00:00 +5: All tests passed!

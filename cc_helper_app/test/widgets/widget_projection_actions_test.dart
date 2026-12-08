@@ -407,6 +407,15 @@ void main() {
       expect(row.id, 't1');
       expect(row.writeError, 'already_done');
       expect(row.completedAt, isNotNull, reason: '数据没动：完成态如实保留');
+      final schedule = p.dashboard!['schedule'] as Map;
+      final undated = schedule['undated'] as Map;
+      expect(undated['total'], 0);
+      for (final key in ['dateRows', 'moduleRows']) {
+        final row = (undated[key] as List).single as Map;
+        expect(row['id'], 't1');
+        expect(row['writeError'], 'already_done');
+        expect(row['action'], 'todo.uncomplete');
+      }
     });
 
     test('habit.checkin 写盘失败 → save_failed 标到该习惯行', () async {
@@ -435,6 +444,18 @@ void main() {
       expect(row.id, 'h1');
       expect(row.writeError, 'save_failed');
       expect(row.doneToday, isFalse, reason: '没打上就是没打上，不假装已打卡');
+      final dashboard = p.dashboard!;
+      expect(
+        ((dashboard['habits'] as Map)['rows'] as List).single['writeError'],
+        'save_failed',
+      );
+      final today = (dashboard['schedule'] as Map)['today'] as Map;
+      for (final key in ['dateRows', 'moduleRows']) {
+        final projected = (today[key] as List).single as Map;
+        expect(projected['id'], 'h1');
+        expect(projected['writeError'], 'save_failed');
+        expect(projected['action'], 'habit.checkin');
+      }
     });
 
     test('成功后的重算天然不带 writeError（下一次刷新清除失败标记）', () async {

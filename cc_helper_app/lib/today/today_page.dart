@@ -8,12 +8,19 @@ import '../chat/chat_controller.dart' show storageSessionProvider;
 import '../data_center/data_center_controller.dart' hide todayIso;
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
+import '../data_center/dc_writes.dart';
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import '../widgets/round_icon_button.dart';
 import 'today_items.dart';
+import 'schedule_preferences.dart';
 
-/// Local, source-linked view of things the user can handle today.
+/// Clock seam for local-day refresh and date-boundary checks.
+final scheduleClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// Local, source-linked daily schedule with two saved grouping choices.
 ///
 /// 视觉依据：docs/design/redesign-2026-12-06/proposal-c.md §2 C2 / C4 / C5
 /// 与原型镜头 today（preview-c/index.html:75-85，shots-chat.js:145-165）——
@@ -21,7 +28,21 @@ import 'today_items.dart';
 /// 行图标 todo/box/flame 纯黑线性、底栏 ghost 胶囊整宽钮。
 class TodayPage extends ConsumerStatefulWidget {
   /// Creates the today page without making any model request.
-  const TodayPage({super.key});
+  const TodayPage({
+    super.key,
+    this.initialRange = ScheduleRange.today,
+    this.groupingOverride,
+    this.embedded = false,
+  });
+
+  /// Removes nested back navigation and system padding inside the hub.
+  final bool embedded;
+
+  /// Widget navigation opens the same range shown on the desktop.
+  final ScheduleRange initialRange;
+
+  /// Instance-specific grouping is local to this visit, never a saved app edit.
+  final ScheduleGrouping? groupingOverride;
 
   @override
   ConsumerState<TodayPage> createState() => _TodayPageState();
@@ -32,11 +53,14 @@ class _TodayPageState extends ConsumerState<TodayPage>
   late String _dateKey;
   Timer? _midnight;
   bool _refreshing = false;
+  bool _acting = false;
+  late ScheduleRange _range;
 
   @override
   void initState() {
     super.initState();
-    _dateKey = todayIso();
+    _range = widget.initialRange;
+    _dateKey = todayIso(ref.read(scheduleClockProvider)());
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnight();
     // A notification may have changed the disk while this page was closed.
@@ -47,7 +71,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   void _scheduleMidnight() {
     _midnight?.cancel();
-    final now = DateTime.now();
+    final now = ref.read(scheduleClockProvider)();
     _midnight = Timer(
       DateTime(now.year, now.month, now.day + 1).difference(now),
       () {
@@ -64,7 +88,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       // guarded disk reload before invalidating projections, just like DC.
       await ref.read(storageSessionProvider).reloadFromDisk();
       if (!mounted) return;
-      setState(() => _dateKey = todayIso());
+      setState(() => _dateKey = todayIso(ref.read(scheduleClockProvider)()));
       ref.invalidate(todoListProvider);
       ref.invalidate(expiryListProvider);
       ref.invalidate(habitsListProvider);
@@ -89,16 +113,36 @@ class _TodayPageState extends ConsumerState<TodayPage>
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final todos = ref.watch(todoListProvider);
-    final expiry = ref.watch(expiryListProvider);
-    final habits = ref.watch(habitsListProvider);
+    final todos = _ScheduleSource.from(
+      ref.watch(todoListProvider),
+      (data) => scheduleTodos(data, _dateKey, _range),
+      '待办读取失败',
+    );
+    final expiry = _range == ScheduleRange.undated
+        ? const _ScheduleSource()
+        : _ScheduleSource.from(
+            ref.watch(expiryListProvider),
+            (data) =>
+                scheduleExpiry(data.records, _dateKey, data.threshold, _range),
+            '物品读取失败',
+          );
+    final habits = _range != ScheduleRange.today
+        ? const _ScheduleSource()
+        : _ScheduleSource.from(
+            ref.watch(habitsListProvider),
+            (data) => todayHabits(data.habits, data.checkins, _dateKey),
+            '习惯读取失败',
+          );
+    final savedGrouping = ref.watch(scheduleGroupingProvider).value;
+    final grouping =
+        widget.groupingOverride ?? savedGrouping ?? ScheduleGrouping.module;
     return Scaffold(
-      // 标题走全局 appBarTheme（18/600 居中，app_theme.dart 波次1已改）。
       appBar: AppBar(
-        title: const Text('今天'),
-        // 原型 topbar 左侧是 40px 圆形卡底返回钮；本页经 chat pushNamed
-        // 进入才是二级页，作根路由（如测试）时不出现，保持 AppBar 原行为。
-        leading: Navigator.of(context).canPop()
+        primary: !widget.embedded,
+        automaticallyImplyLeading: false,
+        centerTitle: !widget.embedded,
+        title: const Text('日常安排'),
+        leading: !widget.embedded && Navigator.of(context).canPop()
             ? RoundIconButton(
                 icon: 'back',
                 semanticLabel: '返回',
@@ -109,83 +153,94 @@ class _TodayPageState extends ConsumerState<TodayPage>
           RoundIconButton(
             icon: 'refresh',
             iconSize: 20,
-            semanticLabel: '刷新今天',
+            semanticLabel: '刷新日常安排',
             onPressed: _refresh,
           ),
         ],
       ),
       body: SafeArea(
+        top: !widget.embedded,
+        bottom: !widget.embedded,
         child: ListView(
-          // 横向边距交给各块自理（原型 .scroll 无横向 padding）。
+          key: const Key('schedule-list'),
           padding: const EdgeInsets.only(top: 4),
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(_dateKey, style: TextStyle(color: tokens.color('sub'))),
-                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      for (final range in ScheduleRange.values)
+                        ChoiceChip(
+                          key: ValueKey<String>('schedule-range-${range.name}'),
+                          label: Text(range.label),
+                          // ChoiceChip merges its label style without resolving
+                          // WidgetStateTextStyle; use the current state explicitly.
+                          labelStyle: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            fontWeight: _range == range
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: tokens.color(
+                              _range == range ? 'chart-text' : 'text-2',
+                            ),
+                            fontFamilyFallback: AppFontScale.sansStack,
+                          ),
+                          selected: _range == range,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() => _range = range),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   Text(
-                    '从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。',
-                    style: TextStyle(color: tokens.color('text-2')),
+                    _rangeLabel,
+                    style: TextStyle(color: tokens.color('sub')),
                   ),
                 ],
               ),
             ),
-            _section(
-              '到期与逾期待办',
-              todos.when(
-                skipLoadingOnRefresh: false,
-                data: (data) => _rows(
-                  data.failed ? null : todayTodos(data.value!, _dateKey),
-                  data.error,
-                  '今天没有到期或逾期的待办',
-                ),
-                loading: _loading,
-                error: (_, _) => _error('待办读取失败'),
+            if (grouping == ScheduleGrouping.module) ...<Widget>[
+              _section(
+                switch (_range) {
+                  ScheduleRange.today => '到期与逾期待办',
+                  ScheduleRange.next7Days => '待办',
+                  ScheduleRange.undated => '未定日期的待办',
+                },
+                _sourceRows(todos, switch (_range) {
+                  ScheduleRange.today => '今天没有到期或逾期的待办',
+                  ScheduleRange.next7Days => '未来7天没有到期待办',
+                  ScheduleRange.undated => '没有未定日期的待办',
+                }),
               ),
-            ),
-            _section(
-              '物品到期',
-              expiry.when(
-                skipLoadingOnRefresh: false,
-                data: (data) => _rows(
-                  data.failed
-                      ? null
-                      : todayExpiry(
-                          data.value!.records,
-                          _dateKey,
-                          data.value!.threshold,
-                        ),
-                  data.error,
-                  '没有临期或过期的物品',
+              if (_range != ScheduleRange.undated)
+                _section(
+                  '物品到期',
+                  _sourceRows(
+                    expiry,
+                    _range == ScheduleRange.today ? '没有临期或过期的物品' : '未来7天没有到期物品',
+                  ),
                 ),
-                loading: _loading,
-                error: (_, _) => _error('物品读取失败'),
-              ),
-            ),
-            _section(
-              '今天的习惯',
-              habits.when(
-                skipLoadingOnRefresh: false,
-                data: (data) => _rows(
-                  data.failed
-                      ? null
-                      : todayHabits(
-                          data.value!.habits,
-                          data.value!.checkins,
-                          _dateKey,
-                        ),
-                  data.error,
-                  '今天没有尚未打卡的习惯',
+            ] else
+              ..._dateSections(todos, expiry),
+            if (_range == ScheduleRange.today)
+              _section('今天的习惯', _sourceRows(habits, '今天没有尚未打卡的习惯'))
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sp4,
+                  vertical: 12,
                 ),
-                loading: _loading,
-                error: (_, _) => _error('习惯读取失败'),
+                child: TextButton(
+                  onPressed: () => setState(() => _range = ScheduleRange.today),
+                  child: const Text('查看今天的习惯'),
+                ),
               ),
-            ),
             Padding(
-              // 原型底部 .pad：6px 16px 28px（shots-chat.js:162）。
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.sp4,
                 6,
@@ -195,7 +250,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
               child: TextButton(
                 onPressed: () =>
                     Navigator.of(context).pushNamed('/data-center'),
-                // ghost：bg block、r999、高 48、16/600 主文字色（index.html:98-103）。
                 style: TextButton.styleFrom(
                   backgroundColor: tokens.color('block'),
                   foregroundColor: tokens.color('text'),
@@ -217,6 +271,110 @@ class _TodayPageState extends ConsumerState<TodayPage>
         ),
       ),
     );
+  }
+
+  String get _rangeLabel => switch (_range) {
+    ScheduleRange.today => _dateKey,
+    ScheduleRange.next7Days =>
+      '${formatIsoDate(addDays(parseIsoDate(_dateKey)!, 1))} — ${formatIsoDate(addDays(parseIsoDate(_dateKey)!, 7))}',
+    ScheduleRange.undated => '未定日期',
+  };
+
+  Widget _sourceRows(_ScheduleSource source, String empty) {
+    if (source.loading) return _loading();
+    if (source.error != null) return _error(source.error!);
+    return _rows(source.items, null, empty);
+  }
+
+  List<Widget> _dateSections(_ScheduleSource todos, _ScheduleSource expiry) {
+    final groups = groupScheduleByDate(<TodayItem>[
+      ...todos.items,
+      ...expiry.items,
+    ]);
+    return <Widget>[
+      if (todos.loading) _section('待办', _loading()),
+      if (todos.error != null) _section('待办', _error(todos.error!)),
+      if (expiry.loading) _section('物品', _loading()),
+      if (expiry.error != null) _section('物品', _error(expiry.error!)),
+      for (final group in groups)
+        _section(
+          '${_dateLabel(group.date)} · ${group.items.length} 项',
+          _rows(group.items, null, ''),
+        ),
+      if (groups.isEmpty &&
+          !todos.loading &&
+          !expiry.loading &&
+          todos.error == null &&
+          expiry.error == null)
+        _section(
+          _range == ScheduleRange.undated ? '未定日期的待办' : '待办与物品',
+          _rows(
+            const <TodayItem>[],
+            null,
+            _range == ScheduleRange.undated ? '没有未定日期的待办' : '此范围没有待处理的待办或物品',
+          ),
+        ),
+    ];
+  }
+
+  String _dateLabel(String? date) {
+    if (date == null) return '未定日期';
+    if (date == _dateKey) return '今天 · $date';
+    final parsed = parseIsoDate(date)!;
+    const weekdays = <String>['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    return '$date · ${weekdays[parsed.weekday - 1]}';
+  }
+
+  Future<void> _openItem(TodayItem item) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ModuleDetailPage(module: item.module, id: item.id),
+      ),
+    );
+    if (mounted) await _refresh();
+  }
+
+  Future<void> _completeTodo(TodayItem item, {bool undo = false}) async {
+    if (_acting) return;
+    setState(() => _acting = true);
+    try {
+      final writes = TodoDcWrites(ref.read(todoCommandsProvider));
+      final result = undo
+          ? await writes.uncomplete(item.id)
+          : await writes.complete(item.id);
+      if (!mounted) return;
+      final repeated =
+          result.data is Map && (result.data! as Map)['generatedId'] is String;
+      final text = !result.ok
+          ? todoReasonText(result.reason)
+          : undo
+          ? '已取消完成「${item.title}」。'
+          : repeated
+          ? '已完成「${item.title}」，已生成下一期；撤销只恢复本条。'
+          : '已完成「${item.title}」。';
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 15),
+          action: result.ok && !undo
+              ? SnackBarAction(
+                  label: '撤销',
+                  onPressed: () => unawaited(_completeTodo(item, undo: true)),
+                )
+              : null,
+        ),
+      );
+      ref.invalidate(todoListProvider);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('待办操作未能确认，请刷新后查看。')));
+        ref.invalidate(todoListProvider);
+      }
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
   }
 
   Widget _section(String title, Widget content) => Column(
@@ -311,14 +469,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     };
     return InkWell(
       key: ValueKey<String>('today-${item.module.name}-${item.id}'),
-      onTap: () async {
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => ModuleDetailPage(module: item.module, id: item.id),
-          ),
-        );
-        if (mounted) await _refresh();
-      },
+      onTap: () => _openItem(item),
       // .row：最小高 58、左右 16、上下 10（index.html:79）。
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),
@@ -329,7 +480,18 @@ class _TodayPageState extends ConsumerState<TodayPage>
         child: Row(
           children: <Widget>[
             // C2：24 栅格线性图标，色跟主文字（shots-chat.js:149-159）。
-            LineIcon(icon, color: tokens.color('text')),
+            if (item.module == DataCenterModule.todo)
+              Container(
+                key: ValueKey<String>('schedule-unchecked-${item.id}'),
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  border: Border.all(color: tokens.color('text'), width: 1.8),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              )
+            else
+              LineIcon(icon, color: tokens.color('text')),
             // 图标–文字间距 14（原型 gap；54 分隔缩进即由它构成）。
             const SizedBox(width: 14),
             Expanded(
@@ -360,10 +522,50 @@ class _TodayPageState extends ConsumerState<TodayPage>
               ),
             ),
             // .rchev：18px、faint 色（index.html:85）。
-            LineIcon('chev', size: 18, color: tokens.color('faint')),
+            if (item.module == DataCenterModule.todo)
+              TextButton(
+                key: ValueKey<String>('schedule-complete-${item.id}'),
+                onPressed: _acting ? null : () => _completeTodo(item),
+                child: const Text('完成'),
+              )
+            else
+              LineIcon('chev', size: 18, color: tokens.color('faint')),
           ],
         ),
       ),
     );
   }
+}
+
+/// Source availability is kept separate from an honestly empty result.
+class _ScheduleSource {
+  const _ScheduleSource({
+    this.items = const <TodayItem>[],
+    this.loading = false,
+    this.error,
+  });
+
+  static _ScheduleSource from<T>(
+    AsyncValue<DataCenterRead<T>> source,
+    List<TodayItem> Function(T) project,
+    String failure,
+  ) {
+    // ⚠️ 写后 `ref.invalidate` 的重读期间，AsyncValue 是「带着旧值的加载中」
+    //   → 只有**没有旧值**才是首次加载态；有旧值就保留原内容，等新数据到达
+    //   再换（不把已有列表换成「正在读取…」）。
+    if (source.isLoading && !source.hasValue) {
+      return const _ScheduleSource(loading: true);
+    }
+    if (source.hasError) return _ScheduleSource(error: failure);
+    final read = source.value;
+    if (read == null) return const _ScheduleSource(loading: true);
+    if (read.failed || read.value == null) {
+      return _ScheduleSource(error: read.error ?? failure);
+    }
+    return _ScheduleSource(items: project(read.value as T));
+  }
+
+  final List<TodayItem> items;
+  final bool loading;
+  final String? error;
 }

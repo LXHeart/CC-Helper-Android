@@ -1,0 +1,3 @@
+裸色值扫描 · 根目录 /Users/LXH/claude/CC-Helper-Android/cc_helper_app/lib
+白名单：lib/tokens/app_tokens.dart；豁免值：#FFFFFF 与 Color(0xFFFFFFFF)（深底纯白字，V22）；形态：#RRGGBB / #AARRGGBB 字面量 ＋ Color(0xAARRGGBB) 构造
+结果：✅ 0 违规（lib/ 内无令牌表外的裸色值字面量）

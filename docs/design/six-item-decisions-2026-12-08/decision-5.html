@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>决策 5 · 习惯打卡按钮</title>
+  <link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main class="workspace">
+  <header class="page-head">
+    <p class="eyebrow">CC · 六项体验优化 · 2026-12-08</p>
+    <h1>习惯列表的打卡按钮长什么样？</h1>
+    <p class="lede">同一个动作，行尾可以是文字、图标，或干脆让整行可点。三种都保留当天可撤销。</p>
+  </header>
+
+  <section class="panels" aria-label="习惯打卡按钮的三个方案">
+
+    <!-- ① 现状 · 行尾文字按钮 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip now">现状</span>
+        <h2 class="panel-title">行尾文字按钮</h2>
+        <p class="panel-desc">未打卡显示「打卡」，点完变成「撤销打卡」。</p>
+      </div>
+      <div class="phone three" data-phone="d5-a">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">习惯</div>
+            <div class="right"><button class="add-btn">新增</button></div>
+          </div>
+          <div class="dc-body">
+            <div class="dc-list" style="padding-top:8px">
+              <div class="dc-group">
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">拉伸 10 分钟</span></div><div class="dc-sub">今天未打卡 · 当前连续 3 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">喝够 8 杯水</span></div><div class="dc-sub">今天已打卡 · 当前连续 12 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">撤销打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">睡前读 10 页</span></div><div class="dc-sub">今天未打卡 · 当前连续 0 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">早睡</span></div><div class="dc-sub">今天已打卡 · 当前连续 5 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">撤销打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">晚饭后散步</span></div><div class="dc-sub">今天未打卡 · 当前连续 1 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">记一句日记</span></div><div class="dc-sub">今天已打卡 · 当前连续 8 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">撤销打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">不吃夜宵</span></div><div class="dc-sub">今天未打卡 · 当前连续 2 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">靠墙站 5 分钟</span></div><div class="dc-sub">今天未打卡 · 当前连续 0 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">打卡</button>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">给家里打电话</span></div><div class="dc-sub">今天已打卡 · 当前连续 4 天</div></div>
+                  <button class="text-btn" style="font-size:15px;min-width:64px">撤销打卡</button>
+                </div>
+              </div>
+              <div class="dc-end">已经到底</div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ② 方案 B · 行尾图标按钮 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip alt">方案 B</span>
+        <h2 class="panel-title">行尾图标按钮</h2>
+        <p class="panel-desc">空心圆表示未打卡，点完变蓝底实心对勾。</p>
+      </div>
+      <div class="phone three" data-phone="d5-b">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">习惯</div>
+            <div class="right"><button class="add-btn">新增</button></div>
+          </div>
+          <div class="dc-body">
+            <div class="dc-list" style="padding-top:8px">
+              <div class="dc-group">
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">拉伸 10 分钟</span></div><div class="dc-sub">今天未打卡 · 当前连续 3 天</div></div>
+                  <span class="habit-circle"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">喝够 8 杯水</span></div><div class="dc-sub">今天已打卡 · 当前连续 12 天</div></div>
+                  <span class="habit-circle on"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">睡前读 10 页</span></div><div class="dc-sub">今天未打卡 · 当前连续 0 天</div></div>
+                  <span class="habit-circle"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">早睡</span></div><div class="dc-sub">今天已打卡 · 当前连续 5 天</div></div>
+                  <span class="habit-circle on"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">晚饭后散步</span></div><div class="dc-sub">今天未打卡 · 当前连续 1 天</div></div>
+                  <span class="habit-circle"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">记一句日记</span></div><div class="dc-sub">今天已打卡 · 当前连续 8 天</div></div>
+                  <span class="habit-circle on"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">不吃夜宵</span></div><div class="dc-sub">今天未打卡 · 当前连续 2 天</div></div>
+                  <span class="habit-circle"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">靠墙站 5 分钟</span></div><div class="dc-sub">今天未打卡 · 当前连续 0 天</div></div>
+                  <span class="habit-circle"><i></i></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">给家里打电话</span></div><div class="dc-sub">今天已打卡 · 当前连续 4 天</div></div>
+                  <span class="habit-circle on"><i></i></span>
+                </div>
+              </div>
+              <div class="dc-end">已经到底</div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ③ 方案 C · 点整行打卡 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip alt">方案 C</span>
+        <h2 class="panel-title">点整行打卡</h2>
+        <p class="panel-desc">去掉行尾打卡按钮，整行可点，行尾只留「详情 ›」。</p>
+      </div>
+      <div class="phone three" data-phone="d5-c">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">习惯</div>
+            <div class="right"><button class="add-btn">新增</button></div>
+          </div>
+          <div class="dc-body">
+            <div class="dc-list" style="padding-top:8px">
+              <div class="dc-group">
+                <div class="dc-row mark" style="outline:1.5px dashed var(--blue);outline-offset:-3px">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">拉伸 10 分钟</span><span class="tag-anno" style="margin-left:8px">整行可点</span></div><div class="dc-sub">今天未打卡 · 当前连续 3 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">喝够 8 杯水</span></div><div class="dc-sub">今天已打卡 · 当前连续 12 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">睡前读 10 页</span></div><div class="dc-sub">今天未打卡 · 当前连续 0 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">早睡</span></div><div class="dc-sub">今天已打卡 · 当前连续 5 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">晚饭后散步</span></div><div class="dc-sub">今天未打卡 · 当前连续 1 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">记一句日记</span></div><div class="dc-sub">今天已打卡 · 当前连续 8 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">不吃夜宵</span></div><div class="dc-sub">今天未打卡 · 当前连续 2 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">靠墙站 5 分钟</span></div><div class="dc-sub">今天未打卡 · 当前连续 0 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+                <div class="dc-row">
+                  <div class="dc-main"><div class="dc-title-line"><span class="dc-title">给家里打电话</span></div><div class="dc-sub">今天已打卡 · 当前连续 4 天</div></div>
+                  <span class="habit-detail">详情<span class="ic ic-chev" style="width:16px;height:16px"></span></span>
+                </div>
+              </div>
+              <div class="dc-end">已经到底</div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+  </section>
+
+  <p class="sheet-foot">原型示意图 · 示例数据 · 真机截图与逐项结论见决策清单</p>
+</main>
+<script>
+(function(){
+  function measure(){
+    var d=document.documentElement,b=document.body;
+    var phones=[].map.call(document.querySelectorAll('.phone'),function(p){
+      var r=p.getBoundingClientRect();
+      return {id:p.getAttribute('data-phone')||'',top:Math.round(r.top*100)/100,left:Math.round(r.left*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100};
+    });
+    var bodyH=Math.ceil(b.getBoundingClientRect().height);
+    var outside=phones.filter(function(r){return r.top<-0.5||r.left<-0.5||r.right>window.innerWidth+0.5||r.bottom>bodyH+0.5}).map(function(r){return r.id});
+    var titles=[].map.call(document.querySelectorAll('.panel-title'),function(t){return t.textContent.trim()});
+    var audit={
+      vw:window.innerWidth,vh:window.innerHeight,
+      docScrollW:d.scrollWidth,docScrollH:d.scrollHeight,
+      bodyW:Math.ceil(b.getBoundingClientRect().width),bodyH:bodyH,
+      overflowX:d.scrollWidth>window.innerWidth+0.5,
+      overflowY:d.scrollHeight>window.innerHeight+0.5,
+      phones:phones,outside:outside,
+      titles:titles,emptyTitles:titles.filter(function(t){return !t}).length,
+      chips:[].map.call(document.querySelectorAll('.chip'),function(c){return c.textContent.trim()})
+    };
+    d.setAttribute('data-audit',JSON.stringify(audit));
+  }
+  measure();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){requestAnimationFrame(measure)})}
+})();
+</script>
+</body>
+</html>

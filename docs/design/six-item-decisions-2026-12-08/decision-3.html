@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>决策 3 · 待办完成时机</title>
+  <link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main class="workspace">
+  <header class="page-head">
+    <p class="eyebrow">CC · 六项体验优化 · 2026-12-08</p>
+    <h1>勾选待办后，什么时候算「已完成」？</h1>
+    <p class="lede">现在要等写入成功才从「今天」移走；方案 B 先显示完成，失败再回滚。</p>
+  </header>
+
+  <section class="panels" aria-label="待办完成时机的三个方案">
+
+    <!-- ① 现状 · 等保存成功 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip now">现状</span>
+        <h2 class="panel-title">等保存成功</h2>
+        <p class="panel-desc">点下后没有进度提示，行留在「今天」，写入并重读完成才移出。</p>
+      </div>
+      <div class="phone three" data-phone="d3-a">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">待办</div>
+            <div class="right"><button class="add-btn">新增</button></div>
+          </div>
+          <div class="dc-body">
+            <div class="chips">
+              <span class="dc-chip on">今天</span>
+              <span class="dc-chip">以后</span>
+              <span class="dc-chip">已完成</span>
+            </div>
+            <div class="dc-list" style="padding-top:8px">
+              <div class="dc-group">
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">拉伸 10 分钟</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row mark" style="outline:1.5px dashed var(--blue);outline-offset:-3px">
+                  <span class="checkcircle"><i style="box-shadow:0 0 0 7px rgba(37,99,235,.12)"></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">买牛奶</span><span class="pill warn">今天到期</span><span class="tag-anno" style="margin-left:auto">写入中</span></div>
+                    <div class="dc-sub">今天 · 提醒：提前 30 分钟</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">交房租</span><span class="pill danger">已逾期</span></div>
+                    <div class="dc-sub">2026-12-06 · 不提醒</div>
+                  </div>
+                  <span class="dc-value">每月</span>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">取快递</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 18:00 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">整理桌面</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">给绿植浇水</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">看完一章书</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">回复邮件</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+              </div>
+              <div class="dc-end">已经到底</div>
+            </div>
+          </div>
+          <div class="fab"><span class="ic ic-plus" style="width:26px;height:26px"></span></div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ② 方案 B · 立即显示已完成 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip alt">方案 B</span>
+        <h2 class="panel-title">立即显示已完成</h2>
+        <p class="panel-desc">点下去立刻出现蓝勾和「已完成」，后台再写入。</p>
+      </div>
+      <div class="phone three" data-phone="d3-b">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">待办</div>
+            <div class="right"><button class="add-btn">新增</button></div>
+          </div>
+          <div class="dc-body">
+            <div class="chips">
+              <span class="dc-chip on">今天</span>
+              <span class="dc-chip">以后</span>
+              <span class="dc-chip">已完成</span>
+            </div>
+            <div class="dc-list" style="padding-top:8px">
+              <div class="dc-group">
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">拉伸 10 分钟</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle done"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">买牛奶</span><span class="pill ok">已完成</span><span class="tag-anno" style="margin-left:auto">立即</span></div>
+                    <div class="dc-sub">今天 · 已完成</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">交房租</span><span class="pill danger">已逾期</span></div>
+                    <div class="dc-sub">2026-12-06 · 不提醒</div>
+                  </div>
+                  <span class="dc-value">每月</span>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">取快递</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 18:00 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">整理桌面</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">给绿植浇水</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">看完一章书</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">回复邮件</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+              </div>
+              <div class="dc-end">已经到底</div>
+            </div>
+          </div>
+          <div class="fab"><span class="ic ic-plus" style="width:26px;height:26px"></span></div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- ③ 方案 B · 失败时 -->
+    <article class="panel">
+      <div class="panel-head">
+        <span class="chip alt">方案 B</span>
+        <h2 class="panel-title">失败时回滚</h2>
+        <p class="panel-desc">写入失败就把这一行退回未完成，并出红色横幅说明。</p>
+      </div>
+      <div class="phone three" data-phone="d3-c">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="left"><button class="round-btn"><span class="ic ic-back"></span></button></div>
+            <div class="bar-title">待办</div>
+            <div class="right"><button class="add-btn">新增</button></div>
+          </div>
+          <div class="dc-body">
+            <div class="chips">
+              <span class="dc-chip on">今天</span>
+              <span class="dc-chip">以后</span>
+              <span class="dc-chip">已完成</span>
+            </div>
+            <div class="inline-error">完成失败，已恢复为未完成。请重试。</div>
+            <div class="dc-list" style="padding-top:8px">
+              <div class="dc-group">
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">拉伸 10 分钟</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">买牛奶</span><span class="pill warn">今天到期</span><span class="tag-anno warn" style="margin-left:auto">已回滚</span></div>
+                    <div class="dc-sub">今天 · 提醒：提前 30 分钟</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">交房租</span><span class="pill danger">已逾期</span></div>
+                    <div class="dc-sub">2026-12-06 · 不提醒</div>
+                  </div>
+                  <span class="dc-value">每月</span>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">取快递</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 18:00 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">整理桌面</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">给绿植浇水</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">看完一章书</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+                <div class="dc-row">
+                  <span class="checkcircle"><i></i></span>
+                  <div class="dc-main">
+                    <div class="dc-title-line"><span class="dc-title">回复邮件</span><span class="pill warn">今天到期</span></div>
+                    <div class="dc-sub">今天 · 按全局默认</div>
+                  </div>
+                </div>
+              </div>
+              <div class="dc-end">已经到底</div>
+            </div>
+          </div>
+          <div class="fab"><span class="ic ic-plus" style="width:26px;height:26px"></span></div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+  </section>
+
+  <p class="sheet-foot">原型示意图 · 示例数据 · 真机截图与逐项结论见决策清单</p>
+</main>
+<script>
+(function(){
+  function measure(){
+    var d=document.documentElement,b=document.body;
+    var phones=[].map.call(document.querySelectorAll('.phone'),function(p){
+      var r=p.getBoundingClientRect();
+      return {id:p.getAttribute('data-phone')||'',top:Math.round(r.top*100)/100,left:Math.round(r.left*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100};
+    });
+    var bodyH=Math.ceil(b.getBoundingClientRect().height);
+    var outside=phones.filter(function(r){return r.top<-0.5||r.left<-0.5||r.right>window.innerWidth+0.5||r.bottom>bodyH+0.5}).map(function(r){return r.id});
+    var titles=[].map.call(document.querySelectorAll('.panel-title'),function(t){return t.textContent.trim()});
+    var audit={
+      vw:window.innerWidth,vh:window.innerHeight,
+      docScrollW:d.scrollWidth,docScrollH:d.scrollHeight,
+      bodyW:Math.ceil(b.getBoundingClientRect().width),bodyH:bodyH,
+      overflowX:d.scrollWidth>window.innerWidth+0.5,
+      overflowY:d.scrollHeight>window.innerHeight+0.5,
+      phones:phones,outside:outside,
+      titles:titles,emptyTitles:titles.filter(function(t){return !t}).length,
+      chips:[].map.call(document.querySelectorAll('.chip'),function(c){return c.textContent.trim()})
+    };
+    d.setAttribute('data-audit',JSON.stringify(audit));
+  }
+  measure();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){requestAnimationFrame(measure)})}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+{
+  "reviewedAt": "2026-12-07T13:05:25.192765+08:00",
+  "reviewer": "recover_zcode",
+  "author": "root",
+  "status": "PASS_SCOPED_SOURCE_TEST_EVIDENCE_AND_COMPONENT_VISUAL",
+  "boundary": "Independent review of parent-authored ledger changes, their tests, this increment of design-spec and AD-050, and three component screenshots. Reviewer implemented widget/export wording and does not claim independent review of own changes. No phone/device acceptance.",
+  "files": [
+    {
+      "path": "cc_helper_app/lib/agent/ledger_summary.dart",
+      "sha256": "7bc203f5860df4f5a0308f2537a550991221e5dbf583e650022112a798b44bfa"
+    },
+    {
+      "path": "cc_helper_app/lib/data_center/ledger_summary_header.dart",
+      "sha256": "d380a95cc95ed203fe91e275d5af48ebda36c61969f3916f09c9f9b19e1378a2"
+    },
+    {
+      "path": "cc_helper_app/lib/agent/tools/ledger_tools.dart",
+      "sha256": "709e47fed7e6f57136226372c0996c075f4c51b01b91f7bf88971393a3cf248c"
+    },
+    {
+      "path": "cc_helper_app/lib/data_center/module_list_page.dart",
+      "sha256": "482222c587df290356eb2d9b64f03d38f0c1ce85a5c36b8363648b7c68fa68bf"
+    },
+    {
+      "path": "cc_helper_app/test/agent/ledger_summary_test.dart",
+      "sha256": "1fd8f899445ea373736e78653b4f4428f242a18b4d4d62c34aa0f8686fee577f"
+    },
+    {
+      "path": "cc_helper_app/test/data_center/ledger_summary_list_test.dart",
+      "sha256": "cd3052c75bdc6a891669fc49221197e0892bf7b106496502e5dd12bd0309b8d9"
+    },
+    {
+      "path": "cc_helper_app/test/data_center/data_center_test.dart",
+      "sha256": "83b42a999f0e32df9bec1072c58050a2fb0c5c2d627037c467999437145bcd2f"
+    },
+    {
+      "path": "cc_helper_app/test/data_center/dc_restyle_test.dart",
+      "sha256": "f471845c1c050ba06a1572515c73eb33e6b5de5afe979c60eabf68634d04a990"
+    }
+  ],
+  "sourceFindings": [],
+  "checks": [
+    {
+      "topic": "real filter scope",
+      "result": "PASS_SOURCE",
+      "evidence": [
+        "data_center_controller.dart:260 LedgerFilter defaults month empty, direction null, category empty",
+        "module_list_page.dart:458-461 default title correctly all months",
+        "module_list_page.dart:732-756 summary scope and rows use same filter"
+      ]
+    },
+    {
+      "topic": "integer/full-list aggregation",
+      "result": "PASS_SOURCE",
+      "evidence": [
+        "ledger_summary.dart:27-44 count and direction sums use integer cents",
+        "module_list_page.dart:732-742 summarizes complete filtered records",
+        "module_list_page.dart:952 rows.take applies only display window",
+        "ledger_tools.dart:668 shares aggregation after repository filter; latest path unchanged"
+      ]
+    },
+    {
+      "topic": "exact category vs keyword",
+      "result": "PASS_SOURCE",
+      "evidence": [
+        "data_center_controller.dart:900 exact categoryId comparison unchanged",
+        "persisted_data.dart:370-374 keyword matches categoryName OR note OR dateKey",
+        "ledger_summary_list_test.dart:95-149 real persisted repository traffic-note counterexample and common month/direction query comparison"
+      ]
+    },
+    {
+      "topic": "read failure vs zero",
+      "result": "PASS_SOURCE_AND_EXECUTION_EVIDENCE",
+      "evidence": [
+        "module_list_page.dart:724-730 failed read returns error before aggregation",
+        "module_list_page.dart:760-764 loading/error separate",
+        "ledger_summary_list_test.dart:220-254 handles initial pending, failed result, successful empty and thrown failure"
+      ],
+      "finalEvidence": "module_list_page.dart:723-724 loading flags; ledger_summary_list_test.dart:249-258 pending refresh then failed completion; final full suite passed."
+    },
+    {
+      "topic": "filter scroll and row identity",
+      "result": "PASS_SOURCE",
+      "evidence": [
+        "module_list_page.dart:566-572 filter change resets page count and jumps attached list to zero",
+        "module_list_page.dart:981-990 header index offset correct",
+        "module_list_page.dart:1031-1037 detail gets row.id",
+        "ledger_summary_list_test.dart:181-218 verifies scroll then income filter and unique record63 amount in detail"
+      ]
+    },
+    {
+      "topic": "UI A layout and amounts",
+      "result": "PASS_SOURCE_AND_VISIBLE_COMPONENT_SCREENSHOTS",
+      "evidence": [
+        "ledger_summary_header.dart:24 theme tokens",
+        "ledger_summary_header.dart:36-39 three compact values",
+        "ledger_summary_header.dart:62-77 actual amount/textScaler width chooses 3/2/1 columns",
+        "ledger_summary_header.dart:91-95 full Text with no ellipsis/maxLines",
+        "ledger_summary_list_test.dart:257-290 320dp 2x dark/light cases"
+      ],
+      "finalEvidence": "Three actual ModuleListPage images reviewed with explicit viewport/font/storage boundaries."
+    },
+    {
+      "topic": "new test design",
+      "result": "PASS_DESIGN",
+      "evidence": [
+        "3 pure cases: empty, integer cents/negative balance, 63 max-sized entries",
+        "6 widget cases: real filter/query counterexample; real edit/delete signal; full dataset/scroll/detail; loading/failed/empty; 320dp2x light; 320dp2x dark"
+      ],
+      "limits": "Pagination boundary proof also relies on existing 25/2001-row tests. No independent run by reviewer."
+    }
+  ],
+  "followups": [
+    {
+      "id": "R2-REVIEW-T01",
+      "severity": "test compatibility",
+      "path": "cc_helper_app/test/data_center/dc_restyle_test.dart",
+      "atReview": "Default latest-month title expectation stale; find.text 支出/收入 now matches chip and summary label.",
+      "state": "CLOSED_SOURCE_AND_TARGETED_LOG",
+      "requiredEvidence": "Updated exact selectors/real-scope expectation plus passing regression.",
+      "evidence": "dc_restyle_test.dart updated all-month title and two direction labels; ledger-final-tests.log 32 tests passed."
+    },
+    {
+      "id": "R2-REVIEW-T02",
+      "severity": "test compatibility",
+      "path": "cc_helper_app/test/data_center/data_center_test.dart",
+      "atReview": "2001 direct child count assumes no header; list now has an additional summary child.",
+      "state": "CLOSED_SOURCE_AND_TARGETED_LOG",
+      "requiredEvidence": "Stop pagination via actual end state; assert row/header count correctly and oldest record reachable.",
+      "evidence": "data_center_test.dart stops via end-state, asserts 2002 children including summary, and verifies true oldest row; ledger-final-tests.log passed."
+    },
+    {
+      "id": "R2-REVIEW-S01",
+      "severity": "author hardening",
+      "path": "cc_helper_app/lib/data_center/module_list_page.dart",
+      "state": "CLOSED_SOURCE_AND_FINAL_LOG",
+      "requiredEvidence": "Refresh pending hides previous summary; subsequent failed read remains error without zero.",
+      "evidence": "Both loading flags false, explicit pending refresh hides old summary; final full-check.log includes this updated test and ends 2221 tests passed."
+    },
+    {
+      "id": "R2-REVIEW-V01",
+      "severity": "visual evidence",
+      "state": "CLOSED_VISIBLE_SCOPE",
+      "requiredEvidence": "Inspect actual current implementation light/dark/narrow/large-font screenshots; candidate mockup does not qualify.",
+      "evidence": "Three actual implementation captures independently viewed; see separate visual review for source, fonts, sizes, and viewport limits."
+    },
+    {
+      "id": "R2-REVIEW-D01",
+      "severity": "documentation wording",
+      "path": "docs/design/design-spec.md:251",
+      "state": "CLOSED_SOURCE",
+      "atReview": "New paragraph says pale-gray page background without light-theme qualifier; existing section 7.3 and screenshot use themed dark background.",
+      "requested": "Clarify existing themed page background, pale gray in light theme.",
+      "evidence": "design-spec.md:251 now says existing themed page background, pale gray in light theme; consistent with dark implementation and section 7.3."
+    }
+  ],
+  "nonChanges": [
+    "No parent-owned source/test files edited by reviewer.",
+    "data_ops.dart:134 complete-backup failure wording intentionally retained per root scope decision; system backup description untouched."
+  ],
+  "finalGate": "Scoped review complete. Android build, launcher behavior, phone font rendering, native export channels, real-device business flows, and whole-product acceptance are outside this independent review.",
+  "visualReview": "independent-ledger-visual-review.json",
+  "documentationReview": {
+    "scope": "Only current increment against root-before baseline for design-spec.md and AD-050 in decisions.md",
+    "result": "PASS_SCOPED: themed background ambiguity corrected; no conflict found in this increment or AD-050."
+  },
+  "sourceReviewCurrentHashes": {
+    "cc_helper_app/lib/agent/ledger_summary.dart": "7bc203f5860df4f5a0308f2537a550991221e5dbf583e650022112a798b44bfa",
+    "cc_helper_app/lib/data_center/ledger_summary_header.dart": "d380a95cc95ed203fe91e275d5af48ebda36c61969f3916f09c9f9b19e1378a2",
+    "cc_helper_app/lib/agent/tools/ledger_tools.dart": "709e47fed7e6f57136226372c0996c075f4c51b01b91f7bf88971393a3cf248c",
+    "cc_helper_app/lib/data_center/module_list_page.dart": "05ced5402c5e5dee5d088f49ed2e3b4f912468e2ccd9506bbb812035c8343496",
+    "cc_helper_app/test/agent/ledger_summary_test.dart": "1fd8f899445ea373736e78653b4f4428f242a18b4d4d62c34aa0f8686fee577f",
+    "cc_helper_app/test/data_center/ledger_summary_list_test.dart": "71b004b2108e1b7bf9c31715b19fcef48673cdf65f5caa2449bde0dd7c089ac1",
+    "cc_helper_app/test/data_center/data_center_test.dart": "83b42a999f0e32df9bec1072c58050a2fb0c5c2d627037c467999437145bcd2f",
+    "cc_helper_app/test/data_center/dc_restyle_test.dart": "7812925e05196fbedf640c4ab07ff16277503bac49f329199fa75e39ad973a96"
+  },
+  "sourceReviewFinalHashes": {
+    "cc_helper_app/lib/agent/ledger_summary.dart": "7bc203f5860df4f5a0308f2537a550991221e5dbf583e650022112a798b44bfa",
+    "cc_helper_app/lib/data_center/ledger_summary_header.dart": "d380a95cc95ed203fe91e275d5af48ebda36c61969f3916f09c9f9b19e1378a2",
+    "cc_helper_app/lib/agent/tools/ledger_tools.dart": "709e47fed7e6f57136226372c0996c075f4c51b01b91f7bf88971393a3cf248c",
+    "cc_helper_app/lib/data_center/module_list_page.dart": "05ced5402c5e5dee5d088f49ed2e3b4f912468e2ccd9506bbb812035c8343496",
+    "cc_helper_app/test/agent/ledger_summary_test.dart": "1fd8f899445ea373736e78653b4f4428f242a18b4d4d62c34aa0f8686fee577f",
+    "cc_helper_app/test/data_center/ledger_summary_list_test.dart": "71b004b2108e1b7bf9c31715b19fcef48673cdf65f5caa2449bde0dd7c089ac1",
+    "cc_helper_app/test/data_center/data_center_test.dart": "83b42a999f0e32df9bec1072c58050a2fb0c5c2d627037c467999437145bcd2f",
+    "cc_helper_app/test/data_center/dc_restyle_test.dart": "7812925e05196fbedf640c4ab07ff16277503bac49f329199fa75e39ad973a96"
+  },
+  "documentFinalHashes": {
+    "docs/design/design-spec.md": "78729ecfd2edbb80b979fcefa211f9738171ba09e28e81368c10832f0bf81cc0",
+    "docs/android/history/decisions.md": "521bbc67d484626a23ab0656e484731d0dd7f80b923a530ce1b068275a4c10c7"
+  },
+  "executionEvidence": {
+    "executor": "root",
+    "reviewerActions": "Read final log contents and hashes; did not rerun Flutter commands. Root reports process exit 0.",
+    "logs": [
+      {
+        "path": "/tmp/cc-r2-implementation-20261207/ledger-final-tests.log",
+        "sha256": "b3f7442b39b5f88afaf439de742e1bdb8218c5a323ee9dd6059a2e9b87033a65",
+        "bytes": 7190
+      },
+      {
+        "path": "/tmp/cc-r2-implementation-20261207/full-check.log",
+        "sha256": "4e4f55ba3f069040f9fae039ca4f006d35dd85551d856c399e5efc909fad825c",
+        "bytes": 496951
+      },
+      {
+        "path": "/tmp/cc-r2-implementation-20261207/design-guard.log",
+        "sha256": "b39b8727f24e33e19c810c90d1dc7dcc38ed4c7a2d2456767eddeef9e8208fdd",
+        "bytes": 343
+      },
+      {
+        "path": "/tmp/cc-r2-implementation-20261207/design-guard-test.log",
+        "sha256": "17ae223e91aa67f1ca3e55563288a9227507bac432e6d60b498b53ed44557d22",
+        "bytes": 834
+      }
+    ],
+    "verifiedResults": [
+      "Targeted 32 tests passed, including three actual component capture tests.",
+      "Final flutter analyze: No issues found.",
+      "Final full flutter test --concurrency=1: 2221 tests passed.",
+      "Updated refresh-in-progress test present in final passing suite.",
+      "51 x light/dark token values match.",
+      "Contrast adjudicated checks pass with no pending blocking item.",
+      "Bare color scan: 0 violations.",
+      "Android design-spec guard passes; its Node test suite has 4 passed, 0 failed."
+    ]
+  },
+  "remainingReviewFindings": []
+}

@@ -308,7 +308,7 @@ void main() {
       final session = await _buildSession(store);
       await _pumpSettings(tester, session);
 
-      expect(find.text('导出 App 备份'), findsOneWidget);
+      expect(find.text('导出数据'), findsOneWidget);
       expect(find.text('清空记账'), findsOneWidget);
       expect(find.text('清除已完成待办'), findsOneWidget);
       expect(find.text('清空物品'), findsOneWidget);

@@ -92,7 +92,7 @@ const Map<ChatNavTarget, List<String>> _destinations =
     <ChatNavTarget, List<String>>{
       ChatNavTarget.settings: <String>['设置'],
       ChatNavTarget.dataCenter: <String>['数据中心'],
-      ChatNavTarget.today: <String>['今天', '今日事项'],
+      ChatNavTarget.today: <String>['今天', '今日事项', '日常安排'],
       ChatNavTarget.personalMemory: <String>['个人记忆', '我的记忆'],
     };
 

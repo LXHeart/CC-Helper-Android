@@ -1,0 +1,58 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: Size:<Size(24.0, 24.0)>
+  Actual: Size:<Size(276.0, 24.0)>
+图标画布不能被纵向布局的整行紧宽约束拉大
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart:168:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart line 168
+The test description was:
+  窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:00 +0 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点 [E]
+  Test failed. See exception logs above.
+  The test description was: 窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点
+  
+00:00 +0 -1: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart
+00:01 +0 -1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: narrow dark large text keeps choices and cancel reachable
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: Size:<Size(24.0, 24.0)>
+  Actual: Size:<Size(276.0, 24.0)>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart:216:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart line 216
+The test description was:
+  narrow dark large text keeps choices and cancel reachable
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: narrow dark large text keeps choices and cancel reachable [E]
+  Test failed. See exception logs above.
+  The test description was: narrow dark large text keeps choices and cancel reachable
+  
+00:01 +0 -2: Some tests failed.
+
+Failing tests:
+  /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/settings/settings_row_hitarea_test.dart: OBS-B4-01 设置行全行热区 窄屏两倍字号：图标保持 24dp，不覆盖文字且整行可点
+  /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/today/schedule_grouping_setting_test.dart: narrow dark large text keeps choices and cancel reachable

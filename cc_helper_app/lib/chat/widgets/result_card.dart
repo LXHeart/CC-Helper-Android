@@ -32,6 +32,7 @@ class ResultCard extends StatefulWidget {
     this.selectedRowIndex,
     this.disabledActionIds,
     this.disabledHint,
+    this.recordActionBuilder,
   });
 
   /// 卡片 payload（唯一卡片模型）。
@@ -55,6 +56,9 @@ class ResultCard extends StatefulWidget {
   /// 置灰动作的伴随提示行（如「已超时，可在数据中心编辑这条待办。」）。
   final String? disabledHint;
 
+  /// Builds controls from current local records, never from historical status.
+  final Widget Function(String id)? recordActionBuilder;
+
   /// 某动作是否处于置灰态。
   bool isActionDisabled(CardAction action) =>
       disabledActionIds != null && disabledActionIds!.contains(action.id);
@@ -65,6 +69,49 @@ class ResultCard extends StatefulWidget {
 
 class _ResultCardState extends State<ResultCard> {
   bool _expanded = false;
+
+  /// 本卡挂了快操作控件的记录 id（卡尾一条 + 查询卡每个非候选行一条）。
+  Set<String> get _quickActionIds {
+    final card = widget.card;
+    if (widget.recordActionBuilder == null || !card.supportsRecordActions) {
+      return const <String>{};
+    }
+    final ids = <String>{};
+    final quickId = card.quickRecordId;
+    if (quickId != null) ids.add(quickId);
+    if (card.kind != CardKind.candidates) {
+      for (final row in card.rows) {
+        final id = row.payload['id'];
+        if (id is String && id.isNotEmpty) ids.add(id);
+      }
+    }
+    return ids;
+  }
+
+  /// 卡尾「保留当时结果」说明是否需要渲染（披露行已带同一句 → 不重复）。
+  bool get _showsSnapshotNote =>
+      _quickActionIds.isNotEmpty &&
+      !widget.card.disclosures.any(
+        (item) => item.text == recordActionSnapshotNote,
+      );
+
+  /// 实际渲染的动作：卡内快操作已接管的同一条记录的「撤销」不再重复出现。
+  ///
+  /// 只过滤**渲染**，`CardPayload.actions` 原样保留（历史快照序列化、以及
+  /// 不传 `recordActionBuilder` 的既有卡片都不受影响）。
+  List<CardAction> get _visibleActions {
+    final card = widget.card;
+    if (widget.recordActionBuilder == null) return card.actions;
+    final quickIds = _quickActionIds;
+    if (quickIds.isEmpty) return card.actions;
+    return <CardAction>[
+      for (final action in card.actions)
+        if (!(action.id == 'undo' &&
+            action.payload['module']?.toString() == card.module.name &&
+            quickIds.contains(action.payload['id']?.toString())))
+          action,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +181,23 @@ class _ResultCardState extends State<ResultCard> {
                 ),
               ),
             ],
-            if (card.actions.isNotEmpty) ..._actions(context, tokens),
+            if (_visibleActions.isNotEmpty) ..._actions(context, tokens),
+            if (card.quickRecordId != null &&
+                widget.recordActionBuilder != null)
+              widget.recordActionBuilder!(card.quickRecordId!),
+            // 卡片本体是历史快照、控件读当前记录 → 说明以哪个为准（每卡一次）。
+            if (_showsSnapshotNote) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                recordActionSnapshotNote,
+                key: const Key('card-record-snapshot-note'),
+                style: TextStyle(
+                  fontSize: AppFontScale.micro.size,
+                  height: AppFontScale.micro.lineHeight,
+                  color: tokens.color('sub'),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -447,94 +510,108 @@ class _ResultCardState extends State<ResultCard> {
     bool isCandidates,
   ) {
     final selected = widget.selectedRowIndex == index;
-    return InkWell(
-      key: Key('card-row-$index'),
-      onTap: widget.onSelectRow == null
-          ? null
-          : () => widget.onSelectRow?.call(index),
-      // ⚠️ **S01-5**：候选行圆角走令牌（r-sm=12）。
-      borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        decoration: BoxDecoration(
-          color: selected ? tokens.color('blue-bg') : null,
+    final rowId = row.payload['id'];
+    final recordAction =
+        !isCandidates &&
+            widget.card.supportsRecordActions &&
+            rowId is String &&
+            rowId.isNotEmpty
+        ? widget.recordActionBuilder?.call(rowId)
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: Key('card-row-$index'),
+          onTap: !isCandidates || widget.onSelectRow == null
+              ? null
+              : () => widget.onSelectRow?.call(index),
+          // ⚠️ **S01-5**：候选行圆角走令牌（r-sm=12）。
           borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-        ),
-        child: Row(
-          children: <Widget>[
-            if (isCandidates) ...<Widget>[
-              Container(
-                key: Key('card-row-selection-$index'),
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: tokens.color(selected ? 'blue-d' : 'faint'),
-                    width: 1.8,
-                  ),
-                ),
-                child: selected
-                    ? Center(
-                        child: LineIcon(
-                          'check',
-                          size: 12,
-                          color: tokens.color('blue-d'),
-                        ),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          row.title,
-                          style: TextStyle(
-                            fontSize: AppFontScale.body.size,
-                            height: AppFontScale.body.lineHeight,
-                            color: tokens.color('text'),
-                          ),
-                        ),
-                      ),
-                      if (row.tag != null) ...<Widget>[
-                        const SizedBox(width: 6),
-                        _tag(tokens, row.tag!),
-                      ],
-                    ],
-                  ),
-                  if (row.desc != null)
-                    Text(
-                      row.desc!,
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        height: AppFontScale.bodySmall.lineHeight,
-                        color: tokens.color('sub'),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+            decoration: BoxDecoration(
+              color: selected ? tokens.color('blue-bg') : null,
+              borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+            ),
+            child: Row(
+              children: <Widget>[
+                if (isCandidates) ...<Widget>[
+                  Container(
+                    key: Key('card-row-selection-$index'),
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: tokens.color(selected ? 'blue-d' : 'faint'),
+                        width: 1.8,
                       ),
                     ),
+                    child: selected
+                        ? Center(
+                            child: LineIcon(
+                              'check',
+                              size: 12,
+                              color: tokens.color('blue-d'),
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
                 ],
-              ),
-            ),
-            if (row.value != null) ...<Widget>[
-              const SizedBox(width: 8),
-              Text(
-                row.value!,
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('text'),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              row.title,
+                              style: TextStyle(
+                                fontSize: AppFontScale.body.size,
+                                height: AppFontScale.body.lineHeight,
+                                color: tokens.color('text'),
+                              ),
+                            ),
+                          ),
+                          if (row.tag != null) ...<Widget>[
+                            const SizedBox(width: 6),
+                            _tag(tokens, row.tag!),
+                          ],
+                        ],
+                      ),
+                      if (row.desc != null)
+                        Text(
+                          row.desc!,
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            height: AppFontScale.bodySmall.lineHeight,
+                            color: tokens.color('sub'),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ],
+                if (row.value != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Text(
+                    row.value!,
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      height: AppFontScale.bodySmall.lineHeight,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
-      ),
+        ?recordAction,
+      ],
     );
   }
 
@@ -604,15 +681,16 @@ class _ResultCardState extends State<ResultCard> {
   /// 让钮收缩到文字宽。
   List<Widget> _actions(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
+    final visibleActions = _visibleActions;
     final buttons = <Widget>[];
     final orderedActions = card.confirm == null
-        ? card.actions
+        ? visibleActions
         : <CardAction>[
-            ...card.actions.where((a) => a.id == 'confirm_cancel'),
-            ...card.actions.where(
+            ...visibleActions.where((a) => a.id == 'confirm_cancel'),
+            ...visibleActions.where(
               (a) => a.id != 'confirm_cancel' && a.id != 'confirm_accept',
             ),
-            ...card.actions.where((a) => a.id == 'confirm_accept'),
+            ...visibleActions.where((a) => a.id == 'confirm_accept'),
           ];
     for (final action in orderedActions) {
       final destructive = action.destructive;
@@ -620,7 +698,7 @@ class _ResultCardState extends State<ResultCard> {
     }
     // ⚠️ **B08-3（AD-032）**：置灰动作的伴随提示行（如「已超时，可在数据中心
     //   编辑。」）——超窗不只靠置灰表意，配文字说明去处（§7.5 状态不只颜色）。
-    final hasDisabled = card.actions.any(
+    final hasDisabled = visibleActions.any(
       (action) => widget.isActionDisabled(action),
     );
     final hint = widget.disabledHint;

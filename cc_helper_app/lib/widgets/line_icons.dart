@@ -152,6 +152,7 @@ final Map<String, List<String>> lineIconPaths = <String, List<String>>{
   'down': <String>['M12 4.5v10M7.5 10.5L12 15l4.5-4.5M5 19.5h14'],
   'share': <String>['M12 15V5M8 8.5L12 5l4 3.5M5 13v5.5h14V13'],
   'filter': <String>['M4 6.5h16M7 12h10M10 17.5h4'],
+  'reorder': <String>['M5 7h14M5 12h14M5 17h14'],
   'more': <String>[
     'M4.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0',
     'M10.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0',
@@ -182,6 +183,10 @@ final Map<String, List<String>> lineIconPaths = <String, List<String>>{
   'brain': <String>[
     'M9.5 4.5a3 3 0 0 0 -3 3 3 3 0 0 0 -1.5 5.5A3 3 0 0 0 9.5 19.5V4.5z',
     'M14.5 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.5 3 3 0 0 1 -4.5 6.5V4.5z',
+  ],
+  'gear': <String>[
+    'M15.2 12a3.2 3.2 0 1 0 -6.4 0a3.2 3.2 0 1 0 6.4 0',
+    'M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5',
   ],
 };
 

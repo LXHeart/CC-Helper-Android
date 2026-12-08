@@ -1,0 +1,515 @@
+// ============================================================================
+// test/data_center/habit_inline_checkin_test.dart —— dc-list-habits **行内打卡**
+// ----------------------------------------------------------------------------
+// 依据：用户反馈第 7 条「在习惯页面，列表上就能进行打卡，而不是要点击进去才可以
+//       打卡」+ dc-list 镜头（行尾直接动作按钮）。
+//
+// 【覆盖】
+//   · 行尾「打卡 / 撤销打卡」走与详情页、桌面小组件**同一条命令层**
+//     （`habitsCommandsProvider` 的 checkIn / uncheckToday）：真实落库，
+//     行状态与连续天数随 provider 链刷新；
+//   · 写入失败 → 页顶 dc-inline-error 如实报因，行状态不变、不伪装成已打卡；
+//   · 写入在途 → 按钮显示「保存中…」、对读屏表达不可用；期间点按钮位置
+//     不发起第二次写入，也不打开详情页；
+//   · 点行内按钮只打卡，不打开详情页；
+//   · 入口页形态（embedded: true）、320 宽 2 倍字号下无溢出且按钮可点；
+//   · 读屏标签带上习惯名（不再是一串一样的「打卡」）。
+// ============================================================================
+
+import 'dart:async';
+import 'dart:ui' show Tristate;
+
+import 'package:cc_helper_app/agent/commands/habit_commands.dart';
+import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
+import 'package:cc_helper_app/chat/chat_controller.dart'
+    show storageSessionProvider;
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/data_center/data_center_controller.dart';
+import 'package:cc_helper_app/data_center/data_center_models.dart';
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
+import 'package:cc_helper_app/data_center/module_list_page.dart';
+import 'package:cc_helper_app/storage/envelope.dart'
+    show CheckIn, Habit, StorageKeys;
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/raw_store.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_raw_store.dart';
+
+/// 构造一个**内存后端**的存储会话（不碰真实文件）。
+Future<StorageSession> _buildSession(RawStore store) async {
+  final queue = SerialWriteQueue();
+  final service = StorageService(
+    rawStore: store,
+    todoStore: TodoStore(rawStore: store, queue: queue),
+    queue: queue,
+  );
+  final session = StorageSession(service);
+  await session.load();
+  return session;
+}
+
+/// 等异步读取 / 写队列落定。
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+}
+
+/// 走命令层建一个习惯（创建日 = 测试固定的「今天」）。
+Future<String> _createHabit(StorageSession session, String name) async {
+  final outcome = await HabitsCommands(
+    session.service.habitsStore,
+  ).create(name: name);
+  expect(outcome.ok, isTrue, reason: '造数成功（命令层直接落库）');
+  // 命令层 outcome.data 形状：`{'habit': Habit.toMap()}`（裸 Map）。
+  final data = outcome.data! as Map<String, dynamic>;
+  final habit = Habit.fromMap(data['habit']! as Map<String, dynamic>);
+  return habit.id;
+}
+
+/// 挂载习惯列表（入口页形态：embedded）。
+///
+/// [observer] 挂到 MaterialApp 的 Navigator 上，用来观察点击是否真的发起了
+/// 路由 push（「忙态点击不穿透到行」的钉子，见忙态用例）。
+Future<void> _mount(
+  WidgetTester tester,
+  StorageSession session, {
+  double scale = 1,
+  NavigatorObserver? observer,
+}) async {
+  final observers = <NavigatorObserver>[?observer];
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [storageSessionProvider.overrideWithValue(session)],
+      child: MaterialApp(
+        navigatorObservers: observers,
+        builder: (BuildContext context, Widget? child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: const ModuleListPage(
+          module: DataCenterModule.habits,
+          embedded: true,
+        ),
+      ),
+    ),
+  );
+  await _settle(tester);
+}
+
+/// 行尾动作按钮。
+Finder _action(String id) => find.byKey(Key('dc-habit-action-$id'));
+
+/// 动作按钮里的可见文案。
+Finder _actionLabel(String id, String label) =>
+    find.descendant(of: _action(id), matching: find.text(label));
+
+TextButton _actionButton(WidgetTester tester, String id) =>
+    tester.widget<TextButton>(_action(id));
+
+/// 记录 Navigator 的 push 次数（用例只比较点击前后的增量，不依赖初始路由
+/// 是否计入）。忙态点击若穿透到行本身，`openDetail` 会 push 详情页 →
+/// 计数 +1；用它断言「点击确实停在按钮位置」，不依赖详情页是否还留在树上。
+class _PushRecorder extends NavigatorObserver {
+  int pushedCount = 0;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    pushedCount += 1;
+    super.didPush(route, previousRoute);
+  }
+}
+
+/// 包住假存储：把**某键的下一次写入**挂在 Completer 上（观察「写入在途」）。
+class _WriteGatedStore implements RawStore {
+  _WriteGatedStore(this._inner);
+
+  final FakeRawStore _inner;
+
+  /// 每一次 [write] 调用（含被挡住的；用于断言「没有第二次写入」）。
+  final List<String> writeAttempts = <String>[];
+
+  Completer<void>? _gate;
+  String? _gatedKey;
+  bool _writeArrived = false;
+
+  /// 写入是否已到达并被挡住。
+  bool get isWriteBlocked => _writeArrived && _gate != null;
+
+  /// 挡住下一次对 [key] 的写入。
+  void blockNextWrite(String key) {
+    _gate = Completer<void>();
+    _gatedKey = key;
+    _writeArrived = false;
+  }
+
+  /// 放行被挡住的写入。
+  void releaseWrite() {
+    final gate = _gate;
+    _gate = null;
+    _gatedKey = null;
+    gate?.complete();
+  }
+
+  @override
+  Future<RawRead> read(String key) => _inner.read(key);
+
+  @override
+  Future<bool> write(String key, Object value) async {
+    writeAttempts.add(key);
+    if (_gate != null && _gatedKey == key) {
+      _gatedKey = null;
+      _writeArrived = true;
+      await _gate!.future;
+    }
+    return _inner.write(key, value);
+  }
+
+  @override
+  Future<bool> remove(String key) => _inner.remove(key);
+
+  @override
+  Future<RawReadState> removeState(String key) => _inner.removeState(key);
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) =>
+      _inner.transaction(action);
+}
+
+void main() {
+  setUp(() {
+    // ⚠️ `core.getDB()` 是模块级状态 → 每个用例重置。
+    setDB(null);
+    coreNow = DateTime.now;
+  });
+
+  testWidgets('行内打卡 → 今天已打卡 + 连续 +1；撤销打卡 → 回到未打卡', (tester) async {
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _createHabit(session, '喝水');
+    await _mount(tester, session);
+
+    // 打卡前：未打卡、连续 0 天、按钮为「打卡」。
+    expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
+    expect(_actionLabel(id, '打卡'), findsOneWidget);
+    expect(_actionButton(tester, id).onPressed, isNotNull);
+
+    await tester.tap(_action(id));
+    await _settle(tester);
+
+    // 打卡后：行状态与连续天数都跟着 provider 链刷新；真实落库。
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
+    expect(_actionLabel(id, '撤销打卡'), findsOneWidget);
+    final checked = await session.service.habitsStore.loadState();
+    expect(checked.checkins.single.habitId, id);
+    expect(checked.checkins.single.dateKey, '2026-12-07');
+
+    await tester.tap(_action(id));
+    await _settle(tester);
+
+    expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
+    expect(_actionLabel(id, '打卡'), findsOneWidget);
+    final unchecked = await session.service.habitsStore.loadState();
+    expect(unchecked.checkins, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('写入失败：页顶 dc-inline-error 如实报因，行状态不变', (tester) async {
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _createHabit(session, '喝水');
+    await _mount(tester, session);
+    raw.failWriteKeys.add(StorageKeys.habits);
+
+    await tester.tap(_action(id));
+    await _settle(tester);
+
+    expect(find.byKey(const Key('dc-inline-error')), findsOneWidget);
+    expect(find.text('习惯数据没能写进去，可以再试一次。'), findsOneWidget);
+    expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsNothing);
+    expect(_actionLabel(id, '打卡'), findsOneWidget);
+    expect(_actionLabel(id, '撤销打卡'), findsNothing);
+    final stored = await session.service.habitsStore.loadState();
+    expect(stored.checkins, isEmpty, reason: '写失败不改原存储，不伪装成已打卡');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('写入在途：显示「保存中…」，再点不写第二次也不打开详情页', (tester) async {
+    // ⚠️ 读屏句柄在用例体内显式释放：框架的「SemanticsHandle active at end
+    //   of test」校验先于 teardown 执行（同本文件读屏标签用例的写法）。
+    final semantics = tester.ensureSemantics();
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final gated = _WriteGatedStore(raw);
+    final session = await _buildSession(gated);
+    final id = await _createHabit(session, '喝水');
+    final pushes = _PushRecorder();
+    await _mount(tester, session, observer: pushes);
+    final pushedBefore = pushes.pushedCount;
+    int habitWrites() =>
+        raw.writeLog.where((String key) => key == StorageKeys.habits).length;
+    final writesBefore = habitWrites();
+    int habitAttempts() => gated.writeAttempts
+        .where((String key) => key == StorageKeys.habits)
+        .length;
+    final attemptsBefore = habitAttempts();
+
+    gated.blockNextWrite(StorageKeys.habits);
+    await tester.tap(_action(id));
+    // ⚠️ 至少 pump 一帧：写路径的微任务可能在 tap 返回前就跑完并停在
+    //   Completer 上（`isWriteBlocked` 已为 true）→ 若先判条件再进循环，
+    //   一帧都不会画，「保存中…」的忙态就看不到。do-while 保证先画一帧。
+    var frames = 0;
+    do {
+      await tester.pump(const Duration(milliseconds: 16));
+      frames++;
+    } while (!gated.isWriteBlocked && frames < 20);
+    expect(gated.isWriteBlocked, isTrue, reason: '写入已到达并被挡住');
+
+    expect(_actionLabel(id, '保存中…'), findsOneWidget);
+    // 无障碍要求：忙态按钮读作不可用。本条守的是需求本身（与外面是否包了
+    // 点击吸收层无关）；点击吸收的钉子见下面的 push 计数与模块详情页断言。
+    final busySemantics = tester.getSemantics(_action(id)).getSemanticsData();
+    expect(
+      busySemantics.flagsCollection.isEnabled,
+      Tristate.isFalse,
+      reason: '在途时读屏把按钮读作不可用',
+    );
+    // 期间再点按钮位置：点击停在按钮位置，不发起第二次写入，也不穿透到行
+    // 本身打开详情页。
+    await tester.tap(_action(id), warnIfMissed: false);
+    await tester.pump();
+    // 「没有第二次写入」守的是写通道不被连点打穿（注意：写入在途时
+    // onPressed 已为 null、_toggleHabitInline 也有在途 guard，任何实现下都
+    // 不该写第二次 → 它**不**承担点击吸收层的验证）。
+    expect(habitAttempts(), attemptsBefore + 1, reason: '在途期间再点没有写第二次');
+    // 点击吸收层的钉子：点击若落到行本身，openDetail 会同步 push 详情页，
+    // 计数必然 +1（去掉按钮位置的吸收层时这条会红）。
+    expect(
+      pushes.pushedCount,
+      pushedBefore,
+      reason: '在途期间点按钮位置没有穿透到行（没有发起详情页路由）',
+    );
+    expect(
+      find.byType(ModuleDetailPage),
+      findsNothing,
+      reason: '在途期间点按钮位置不打开详情页',
+    );
+
+    gated.releaseWrite();
+    await _settle(tester);
+    expect(
+      find.byType(ModuleDetailPage),
+      findsNothing,
+      reason: '在途期间的点击没有留下详情页',
+    );
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
+    expect(_actionLabel(id, '撤销打卡'), findsOneWidget);
+    expect(habitWrites(), writesBefore + 1, reason: '只发生一次落库写入');
+    await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
+  });
+
+  testWidgets('点行内按钮只打卡，不会打开该习惯的详情页', (tester) async {
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _createHabit(session, '喝水');
+    await _mount(tester, session);
+
+    await tester.tap(_action(id));
+    await _settle(tester);
+
+    expect(find.byType(ModuleDetailPage), findsNothing, reason: '行内按钮不打开详情页');
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
+
+    // 对照：点行本身才进详情页（证明上面的 findsNothing 不是恒真）。
+    await tester.tap(find.text('喝水'));
+    await _settle(tester);
+    expect(find.byType(ModuleDetailPage), findsOneWidget);
+    expect(
+      tester.widget<ModuleDetailPage>(find.byType(ModuleDetailPage)).id,
+      id,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('320 宽 2 倍字号：行内按钮不溢出且能点到', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _createHabit(session, '每天喝八杯水并记录');
+    await _mount(tester, session, scale: 2);
+    expect(tester.takeException(), isNull, reason: '窄屏大字号下没有布局溢出');
+
+    expect(_action(id), findsOneWidget);
+    final rect = tester.getRect(_action(id));
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(320));
+    expect(rect.width, greaterThan(0));
+    expect(rect.height, greaterThan(0));
+
+    await tester.tap(_action(id));
+    await _settle(tester);
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('行内按钮的读屏标签带上习惯名（保存中读「保存中…」）', (tester) async {
+    // ⚠️ 在用例体内显式 dispose（不是 addTearDown）：框架的
+    //   「SemanticsHandle active at end of test」校验先于 teardown 执行
+    //   （同 test/widgets/round_icon_button_test.dart:72 的既有写法）。
+    final semantics = tester.ensureSemantics();
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final first = await _createHabit(session, '喝水');
+    final second = await _createHabit(session, '读书');
+    await _mount(tester, session);
+
+    String labelOf(String id) => tester
+        .getSemantics(
+          find.descendant(of: _action(id), matching: find.byType(Text)),
+        )
+        .getSemanticsData()
+        .label;
+    expect(labelOf(first), '给「喝水」打卡');
+    expect(labelOf(second), '给「读书」打卡');
+
+    await tester.tap(_action(first));
+    await _settle(tester);
+    expect(labelOf(first), '给「喝水」撤销打卡');
+
+    // 写入在途：仍读「保存中…」（不冒充对象名）。
+    final gatedRaw = FakeRawStore();
+    final gated = _WriteGatedStore(gatedRaw);
+    final gatedSession = await _buildSession(gated);
+    final third = await _createHabit(gatedSession, '冥想');
+    // ⚠️ 先卸载旧树：再 pump 一个新的 ProviderScope 会复用已建好的容器
+    //   （旧 session）→ 第三个习惯根本不会出现在列表里。
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _mount(tester, gatedSession);
+    gated.blockNextWrite(StorageKeys.habits);
+    await tester.tap(_action(third));
+    var frames = 0;
+    do {
+      await tester.pump(const Duration(milliseconds: 16));
+      frames++;
+    } while (!gated.isWriteBlocked && frames < 20);
+    expect(gated.isWriteBlocked, isTrue);
+    expect(labelOf(third), '保存中…');
+    gated.releaseWrite();
+    await _settle(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
+  });
+
+  testWidgets('回前台后习惯行按今天的打卡状态重读（停一夜不按昨天显示）', (tester) async {
+    var checkedToday = true;
+    final container = ProviderContainer(
+      overrides: [
+        habitsListProvider.overrideWith(
+          (ref) async => DataCenterRead<HabitsListData>.data(
+            _habitListData(checkedToday: checkedToday),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _mountHabits(tester, container);
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
+    expect(_actionLabel('h1', '撤销打卡'), findsOneWidget);
+
+    checkedToday = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
+    expect(_actionLabel('h1', '打卡'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('跨零点定时器到点后重读习惯（今天状态跟着变）', (tester) async {
+    var checkedToday = true;
+    final container = ProviderContainer(
+      overrides: [
+        habitsListProvider.overrideWith(
+          (ref) async => DataCenterRead<HabitsListData>.data(
+            _habitListData(checkedToday: checkedToday),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    // 固定「现在」= 23:59:30 → 距下一个本地零点 30 秒。等待时长由注入的
+    // 时钟确定推算，不再按真实时间算（慢机器 / 恰好在零点前后跑都不会红）。
+    DateTime fixedNow() => DateTime(2026, 12, 7, 23, 59, 30);
+    await _mountHabits(tester, container, clock: fixedNow);
+    expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
+
+    checkedToday = false;
+    // 推进到刚过零点（31s > 30s）→ 定时器触发一次、重读「今天」。
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+
+    expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
+    expect(_actionLabel('h1', '打卡'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+/// 覆盖 habitsListProvider 用的读侧数据（昨天创建，今天已/未打卡）。
+HabitsListData _habitListData({required bool checkedToday}) => HabitsListData(
+  habits: <Habit>[
+    const Habit(id: 'h1', name: '喝水', createdAtLocalDay: '2026-12-06'),
+  ],
+  checkins: checkedToday
+      ? <CheckIn>[
+          const CheckIn(habitId: 'h1', dateKey: '2026-12-07', updatedAt: 1),
+        ]
+      : const <CheckIn>[],
+  todayKey: '2026-12-07',
+);
+
+/// 挂载习惯列表（覆盖 provider，不碰存储；[clock] 固定跨零点排程的「现在」）。
+Future<void> _mountHabits(
+  WidgetTester tester,
+  ProviderContainer container, {
+  DateTime Function()? clock,
+}) async {
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        home: ModuleListPage(
+          module: DataCenterModule.habits,
+          embedded: true,
+          clock: clock,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

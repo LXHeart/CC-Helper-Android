@@ -1,0 +1,70 @@
+{
+  "reviewedAt": "2026-12-07T13:05:25.192765+08:00",
+  "reviewer": "recover_zcode",
+  "status": "PASS_WITH_SCOPE",
+  "artifactKind": "Actual ModuleListPage Flutter widget-test captures, not native phone screenshots.",
+  "generator": "docs/development/reports/2026-12-07-r2-implementation/ui/capture-source.dart",
+  "generatorSha256": "dc3963332175837f44685bd1e43fd5b82803a05843d3d143c6b7222300df7adb",
+  "data": "Six fixed in-memory records across 2026-11 and 2026-12 supplied via ledgerListProvider override; production ModuleListPage computes summary.",
+  "fontBoundary": "Test harness loads /System/Library/Fonts/Hiragino Sans GB.ttc under Inter/Roboto/PingFang SC/Ahem and applies Inter; not proof of Android OEM font rendering.",
+  "images": [
+    {
+      "path": "docs/development/reports/2026-12-07-r2-implementation/ui/ledger-actual-light.png",
+      "sha256": "919d3c43dd1fa3a205fbb9a43cda9bcd8b8a508f614da543c101914d3d87409b",
+      "pixelDimensions": [
+        780,
+        1688
+      ],
+      "logicalViewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "renderPixelRatio": 2
+    },
+    {
+      "path": "docs/development/reports/2026-12-07-r2-implementation/ui/ledger-actual-dark.png",
+      "sha256": "661c68cac3497cb7d0a00b996f6a7d9035501efea8b816b186a9bb35c9eb00bb",
+      "pixelDimensions": [
+        780,
+        1688
+      ],
+      "logicalViewport": [
+        390,
+        844
+      ],
+      "textScale": 1,
+      "renderPixelRatio": 2
+    },
+    {
+      "path": "docs/development/reports/2026-12-07-r2-implementation/ui/ledger-actual-large.png",
+      "sha256": "a1692509065697be9232736787d7263a9c5a04a07618aacf8f2075bd9c853c31",
+      "pixelDimensions": [
+        640,
+        1440
+      ],
+      "logicalViewport": [
+        320,
+        720
+      ],
+      "textScale": 2,
+      "renderPixelRatio": 2
+    }
+  ],
+  "observations": [
+    "Light and dark standard captures visibly show real all-months/all-directions/all-categories scope, six count, three compact summary columns, and all six record rows.",
+    "Displayed expenses 28.50 + 120.00 + 359.00 + 650.00 + 49.00 = 1206.50; income 8000.00; balance 6793.50; counts and totals match fixed records.",
+    "A layout is followed: summary directly on themed page background; no standalone prominent expense card; detail rows retain separate card area.",
+    "Dark image uses dark page/card surfaces and readable light amounts; standard light/dark values are untruncated and unobstructed.",
+    "320dp/2x light image wraps scope and uses one summary column. All three values and six count are visible without ellipsis.",
+    "Large image does not show detail rows in initial viewport; they require vertical scrolling. Category chip is outside initial horizontal chip viewport. This is not evidence that six details or all filter choices fit on one screen."
+  ],
+  "notEstablished": [
+    "Phone/launcher acceptance",
+    "Android actual font rendering",
+    "Touch interaction from still images",
+    "Large-font detail rows below the captured viewport",
+    "Large-font dark screenshot"
+  ],
+  "visualFindings": []
+}

@@ -2,6 +2,11 @@ import 'package:cc_helper_app/chat/nav_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('日常安排及今天别名进入同一路由且否定命令不跳转', () {
+    expect(parseNavIntent('打开日常安排')?.target, ChatNavTarget.today);
+    expect(parseNavIntent('打开今天')?.target, ChatNavTarget.today);
+    expect(parseNavIntent('不要打开日常安排'), isNull);
+  });
   group('本地聊天导航识别 · plan.chatCommandSpec', () {
     final positiveCases = <({String phrase, ChatNavTarget target, bool bare})>[
       (phrase: '打开设置', target: ChatNavTarget.settings, bare: false),

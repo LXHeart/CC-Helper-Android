@@ -1,0 +1,69 @@
+{
+  "before": [
+    {
+      "id": 3,
+      "host": "HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}",
+      "provider": "ProviderId{user:0, app:1000, cmp:ComponentInfo{com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.SimpleUsageStatsWidget}}"
+    },
+    {
+      "id": 2,
+      "host": "HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}",
+      "provider": "ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.NearEventAppWidget}}"
+    },
+    {
+      "id": 17,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider}}"
+    },
+    {
+      "id": 18,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider}}"
+    },
+    {
+      "id": 24,
+      "host": "HostId{user:0, app:10130, hostId:2050, pkg:com.miui.personalassistant}",
+      "provider": "ProviderId{user:0, app:10130, cmp:ComponentInfo{com.miui.personalassistant/com.miui.personalassistant.service.aireco.flag.widget.SmallFlagWidgetProvider}}"
+    },
+    {
+      "id": 25,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider}}"
+    }
+  ],
+  "after": [
+    {
+      "id": 3,
+      "host": "HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}",
+      "provider": "ProviderId{user:0, app:1000, cmp:ComponentInfo{com.xiaomi.misettings/com.xiaomi.misettings.usagestats.widget.desktop.widget.SimpleUsageStatsWidget}}"
+    },
+    {
+      "id": 2,
+      "host": "HostId{user:0, app:10130, hostId:2048, pkg:com.miui.personalassistant}",
+      "provider": "ProviderId{user:0, app:10259, cmp:ComponentInfo{com.android.calendar/com.android.calendar.widget.NearEventAppWidget}}"
+    },
+    {
+      "id": 17,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.LedgerWidgetProvider}}"
+    },
+    {
+      "id": 18,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.ItemsWidgetProvider}}"
+    },
+    {
+      "id": 25,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10288, cmp:ComponentInfo{com.cchelper.app/com.cchelper.app.widget.TodoWidgetProvider}}"
+    },
+    {
+      "id": 29,
+      "host": "HostId{user:0, app:10136, hostId:1024, pkg:com.miui.home}",
+      "provider": "ProviderId{user:0, app:10293, cmp:ComponentInfo{org.isoron.uhabits/org.isoron.uhabits.widgets.CheckmarkWidgetProvider}}"
+    }
+  ],
+  "equal": false,
+  "note": "Opening Loop checkmark configuration allocated id29. Config displayed no habits; BACK canceled; no Loop widget placed on any of the six home pages. id29 remains registered after launcher restart. Existing CC widget IDs17/18/25 and providers retained. System personalassistant id24 absent from final snapshot; no removal action issued. Launcher returned to page3; original CC ledger geometry unchanged. Do not claim all system bindings identical.",
+  "existingCcPreserved": true
+}

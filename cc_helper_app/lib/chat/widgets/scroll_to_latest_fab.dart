@@ -1,11 +1,13 @@
 // ============================================================================
 // chat/widgets/scroll_to_latest_fab.dart —— 回到最新浮动钮（+ 未读角标）
 // ----------------------------------------------------------------------------
-// 依据：docs/design/design-spec.md §2.7（回到最新钮 + AD-028 停靠避让）/ §7.3
+// 依据：docs/design/design-spec.md §2.7（回到最新钮）/ §7.3
 //
 // 【口径】
-//   · 上滚离开底部后出现：只显示下箭头，视觉热区 ≥44dp；不绘制圆形底与投影；
-//     停靠落点由 chat_page 的固定停靠带（AD-028 · S02-1）负责，本组件只画钮；
+//   · 上滚离开底部后出现：**单个浮动圆钮**（2026-12-07-c-5，用户参考图）——
+//     视觉 40dp、热区 ≥44dp，底 `blue` + 纯白下箭头 + `sh2` 投影，直接浮在
+//     消息内容上；落点由 chat_page 的覆盖层负责（水平居中、输入区上方），
+//     本组件只画钮，**不铺整行底色**（整行白带会遮住该行消息，已废止）；
 //   · 用户不在底部时 agent 新回复到达 → 角标显示未读数（>9 显示 9+；0 不显示）；
 //     ⚠️ **S02-4（§7.3）**：角标两主题分流——浅色 = `--danger` 底 + 纯白字
 //     （V22 深底纯白字面量）；深色 = `--danger-bg` 底 + `--danger` 字 +
@@ -50,23 +52,35 @@ class ScrollToLatestFab extends StatelessWidget {
         child: SizedBox(
           width: 44, // 热区 ≥44（§2.7/§7.1）。
           height: 44,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              Center(
-                child: LineIcon(
-                  'arrowDown',
-                  size: 20,
-                  color: tokens.color('blue-d'),
-                ),
+          child: Center(
+            child: Container(
+              width: 40, // 视觉 40（§2.7「视觉40、热区≥44」）。
+              height: 40,
+              decoration: BoxDecoration(
+                // 浮在消息内容之上：实底圆钮保证箭头在任意底色上可读。
+                color: tokens.color('blue'),
+                shape: BoxShape.circle,
+                boxShadow: tokens.shadow('sh2'),
               ),
-              if (unread > 0)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: _unreadBadge(context, tokens),
-                ),
-            ],
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Center(
+                    child: LineIcon(
+                      'arrowDown',
+                      size: 20,
+                      color: tokens.color('chart-text'),
+                    ),
+                  ),
+                  if (unread > 0)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: _unreadBadge(context, tokens),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

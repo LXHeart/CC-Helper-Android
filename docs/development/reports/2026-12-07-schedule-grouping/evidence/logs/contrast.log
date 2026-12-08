@@ -1,0 +1,191 @@
+对比度与色差守卫 · 真源 docs/android/design/android-design-tokens.md
+  判定项 236（PASS 236 / FAIL 0）；未解决阻断 0（退出码 1）；不判定项 20
+
+── LIGHT ──
+R1 文字×中性底（32 项，列出最差）
+  PASS  text on block = 16.15:1 ≥ 4.5
+  PASS  text-2 on block = 11.83:1 ≥ 4.5
+  PASS  sub on block = 4.52:1 ≥ 4.5
+  PASS  blue-d on block = 5.71:1 ≥ 4.5
+  PASS  danger on block = 5.11:1 ≥ 4.5
+  PASS  warn on block = 4.93:1 ≥ 4.5
+  PASS  ok on block = 4.88:1 ≥ 4.5
+  PASS  cancel-fg on block = 5.11:1 ≥ 4.5
+R2 描边与图形线（5 项，列出最差）
+  PASS  faint on block = 3.07:1 ≥ 3
+  PASS  danger on card = 5.62:1 ≥ 3 ｜ 失败结果卡 1dp 描边
+R3 实底白字（4 项，列出最差）
+  PASS  chart-text on blue = 5.17:1 ≥ 4.5 ｜ 主色实底白字
+  PASS  chart-text on voice-glow-blue = 4.70:1 ≥ 4.5 ｜ 录音提示文字落在不透明穹顶中心，青色仅作装饰
+  PASS  chart-text on danger = 5.62:1 ≥ 4.5 ｜ 浅色未读角标实底
+  PASS  chart-text on warn = 5.43:1 ≥ 4.5 ｜ 浅色核算（C 规定 warn 不作实底）
+R4 chip 选中态（1 项，列出最差）
+  PASS  chart-text on 纯白 = 1.00 ≥ 1 ｜ 选中 chip 的勾与字用 chart-text；不是纯白则压在 blue 上不可辨
+R5 状态底与字（4 项，列出最差）
+  PASS  danger on danger-bg = 4.92:1 ≥ 4.5
+  PASS  warn on warn-bg = 4.94:1 ≥ 4.5
+  PASS  ok on ok-bg = 4.81:1 ≥ 4.5
+  PASS  cancel-fg on cancel-bg = 4.77:1 ≥ 4.5
+R6 身份图形（12 项，列出最差）
+  PASS  accent-1 on accent-bg-1 = 3.99:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-1 on card = 4.57:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-3 on accent-bg-3 = 9.82:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-3 on card = 11.86:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-4 on accent-bg-4 = 4.75:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-4 on card = 5.50:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-5 on accent-bg-5 = 4.14:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-5 on card = 4.89:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-6 on accent-bg-6 = 6.96:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-6 on card = 8.13:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-7 on accent-bg-7 = 4.24:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-7 on card = 4.88:1 ≥ 3 ｜ glyph on 卡片面
+R7 次级面可分（2 项，列出最差）
+  PASS  card on sw-off = 0.2857 Y（> 0） ｜ 亮度差 > 0 才是「与容器可分」；相等都算失败
+  PASS  sw-off on card = 8.05 ΔE00 ≥ 2
+R8 次文字 vs 占位（1 项，列出最差）
+  PASS  sub on faint = 10.80 ΔE00 ≥ 2
+R9 色差阶梯（49 项，列出最差）
+  PASS  card on bg = 0.0790 Y（> 0） ｜ 页面 ↔ 卡片：card 恒亮于 bg（浅色白卡浮起 / 深色卡面提亮）
+  PASS  blue-bg on block2 = 4.97 ΔE00 ≥ 3 ｜ 品牌染底 vs 次级填充
+  PASS  blue-bg on card = 7.08 ΔE00 ≥ 3 ｜ 品牌染底 vs 卡片面
+  PASS  blue on blue-d = 5.66 ΔE00 ≥ 3 ｜ 主色实底 vs 动作色
+  PASS  danger-bg on ok-bg = 16.67 ΔE00 ≥ 3 ｜ 危险底 vs 正常底
+  PASS  block2 on card = 4.26 ΔE00 ≥ 3 ｜ 次级填充 vs 卡片面
+  PASS  danger-bg on card = 8.01 ΔE00 ≥ 3 ｜ 危险底 vs 卡片面
+  PASS  ok-bg on card = 8.43 ΔE00 ≥ 3 ｜ 正常底 vs 卡片面
+  PASS  cancel-bg on card = 10.43 ΔE00 ≥ 3 ｜ 取消态底 vs 卡片面
+  PASS  text-2 on sub = 21.71 ΔE00 ≥ 3 ｜ 强调正文 vs 次文字
+  PASS  blue-bg on ok-bg = 0.0306 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  warn-bg on danger-bg = 0.0302 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  ok-bg on danger-bg = 0.0360 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  accent-1 on warn = 0.1562 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-3 on blue = 0.2135 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-4 on blue = 0.1592 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-5 on danger = 0.1728 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-6 on danger = 0.1450 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-7 on warn = 0.1232 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-1 on accent-7 = 0.0616 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-3 on accent-4 = 0.1917 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-4 on accent-5 = 0.0821 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-5 on accent-6 = 0.1334 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-6 on accent-7 = 0.2226 ΔEok ≥ 0.048 ｜ 身份色两两可分
+R10 图形与图标（8 项，列出最差）
+  PASS  text-2 on bg = 12.04:1 ≥ 3 ｜ 顶栏图标钮 on 页面底
+  PASS  text-2 on card = 13.02:1 ≥ 3 ｜ 动作图标 on 卡片
+  PASS  blue-d on bg = 5.81:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 页面底
+  PASS  blue-d on card = 6.28:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 卡片
+  PASS  blue-d on blue-bg = 5.54:1 ≥ 3 ｜ 动作字 on 品牌染底
+  PASS  faint on card = 3.38:1 ≥ 3 ｜ chevron / 占位图形 on 卡片
+  PASS  sub on card = 4.98:1 ≥ 3 ｜ 时间戳 on 卡片
+  PASS  danger on card = 5.62:1 ≥ 3 ｜ 失败图标 on 卡片
+R11 日期选择器禁用前景（4 项，列出最差）
+  PASS  sub on card = 4.98:1 ≥ 4.5 ｜ day / year / today 的 disabled 前景统一为不透明 sub
+  INFO  #A6A7A9 on card = 2.41:1 ≥ 0 ｜ 框架默认 disabled day = text @38%（不达标；C 已覆盖，仅留样本）
+  INFO  #C7C9CC on card = 1.66:1 ≥ 0 ｜ 框架默认 disabled year = sub @38%（不达标；C 已覆盖，仅留样本）
+  INFO  #ACC4F7 on card = 1.75:1 ≥ 0 ｜ 框架默认 disabled today = blue @38%（不达标；C 已覆盖，仅留样本）
+
+── DARK ──
+R1 文字×中性底（32 项，列出最差）
+  PASS  text on block = 14.98:1 ≥ 4.5
+  PASS  text-2 on block = 11.77:1 ≥ 4.5
+  PASS  sub on block = 5.15:1 ≥ 4.5
+  PASS  blue-d on block = 8.62:1 ≥ 4.5
+  PASS  danger on block = 6.55:1 ≥ 4.5
+  PASS  warn on block = 10.59:1 ≥ 4.5
+  PASS  ok on block = 10.13:1 ≥ 4.5
+  PASS  cancel-fg on block = 6.55:1 ≥ 4.5
+R2 描边与图形线（5 项，列出最差）
+  PASS  faint on block = 3.46:1 ≥ 3
+  PASS  danger on card = 6.77:1 ≥ 3 ｜ 失败结果卡 1dp 描边
+R3 实底白字（4 项，列出最差）
+  PASS  chart-text on blue = 5.17:1 ≥ 4.5 ｜ 主色实底白字
+  PASS  chart-text on voice-glow-blue = 4.70:1 ≥ 4.5 ｜ 录音提示文字落在不透明穹顶中心，青色仅作装饰
+  INFO  chart-text on warn = 1.56:1 ≥ 0 ｜ 深色为亮字、不作实底；仅列样本
+R4 chip 选中态（1 项，列出最差）
+  PASS  chart-text on 纯白 = 1.00 ≥ 1 ｜ 选中 chip 的勾与字用 chart-text；不是纯白则压在 blue 上不可辨
+R5 状态底与字（4 项，列出最差）
+  PASS  danger on danger-bg = 6.01:1 ≥ 4.5
+  PASS  warn on warn-bg = 8.45:1 ≥ 4.5
+  PASS  ok on ok-bg = 8.76:1 ≥ 4.5
+  PASS  cancel-fg on cancel-bg = 6.01:1 ≥ 4.5
+R6 身份图形（12 项，列出最差）
+  PASS  accent-1 on accent-bg-1 = 4.59:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-1 on card = 4.90:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-3 on accent-bg-3 = 5.05:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-3 on card = 5.09:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-4 on accent-bg-4 = 6.75:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-4 on card = 7.05:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-5 on accent-bg-5 = 7.36:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-5 on card = 7.49:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-6 on accent-bg-6 = 4.20:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-6 on card = 4.43:1 ≥ 3 ｜ glyph on 卡片面
+  PASS  accent-7 on accent-bg-7 = 7.03:1 ≥ 3 ｜ glyph on 自身底
+  PASS  accent-7 on card = 7.44:1 ≥ 3 ｜ glyph on 卡片面
+R7 次级面可分（2 项，列出最差）
+  PASS  sw-off on card = 0.0363 Y（> 0） ｜ 亮度差 > 0 才是「与容器可分」；相等都算失败
+  PASS  sw-off on card = 10.98 ΔE00 ≥ 2
+R8 次文字 vs 占位（1 项，列出最差）
+  PASS  sub on faint = 10.91 ΔE00 ≥ 2
+R9 色差阶梯（49 项，列出最差）
+  PASS  card on bg = 0.0068 Y（> 0） ｜ 页面 ↔ 卡片：card 恒亮于 bg（浅色白卡浮起 / 深色卡面提亮）
+  PASS  blue-bg on block2 = 10.93 ΔE00 ≥ 3 ｜ 品牌染底 vs 次级填充
+  PASS  blue-bg on card = 12.96 ΔE00 ≥ 3 ｜ 品牌染底 vs 卡片面
+  PASS  blue on blue-d = 27.10 ΔE00 ≥ 3 ｜ 主色实底 vs 动作色
+  PASS  danger-bg on ok-bg = 34.53 ΔE00 ≥ 3 ｜ 危险底 vs 正常底
+  PASS  block2 on card = 4.73 ΔE00 ≥ 3 ｜ 次级填充 vs 卡片面
+  PASS  danger-bg on card = 15.82 ΔE00 ≥ 3 ｜ 危险底 vs 卡片面
+  PASS  ok-bg on card = 17.84 ΔE00 ≥ 3 ｜ 正常底 vs 卡片面
+  PASS  cancel-bg on card = 15.82 ΔE00 ≥ 3 ｜ 取消态底 vs 卡片面
+  PASS  text-2 on sub = 20.44 ΔE00 ≥ 3 ｜ 强调正文 vs 次文字
+  PASS  blue-bg on danger-bg = 0.0851 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  warn-bg on ok-bg = 0.0586 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  ok-bg on danger-bg = 0.0852 ΔEok ≥ 0.028 ｜ V11 浅染底两两可分
+  PASS  accent-1 on blue = 0.2786 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-3 on blue = 0.1794 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-4 on warn = 0.1352 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-5 on danger = 0.1330 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-6 on danger = 0.1281 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-7 on warn = 0.1887 ΔEok ≥ 0.085 ｜ 身份色 vs 主色 / 危险 / 警告
+  PASS  accent-1 on accent-7 = 0.1400 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-3 on accent-5 = 0.1139 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-4 on accent-7 = 0.1380 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-5 on accent-6 = 0.1518 ΔEok ≥ 0.048 ｜ 身份色两两可分
+  PASS  accent-6 on accent-7 = 0.3064 ΔEok ≥ 0.048 ｜ 身份色两两可分
+R10 图形与图标（8 项，列出最差）
+  PASS  text-2 on bg = 13.68:1 ≥ 3 ｜ 顶栏图标钮 on 页面底
+  PASS  text-2 on card = 12.18:1 ≥ 3 ｜ 动作图标 on 卡片
+  PASS  blue-d on bg = 10.03:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 页面底
+  PASS  blue-d on card = 8.93:1 ≥ 3 ｜ 动作文字 / 图标 / 焦点环 on 卡片
+  PASS  blue-d on blue-bg = 7.81:1 ≥ 3 ｜ 动作字 on 品牌染底
+  PASS  faint on card = 3.58:1 ≥ 3 ｜ chevron / 占位图形 on 卡片
+  PASS  sub on card = 5.32:1 ≥ 3 ｜ 时间戳 on 卡片
+  PASS  danger on card = 6.77:1 ≥ 3 ｜ 失败图标 on 卡片
+R11 日期选择器禁用前景（4 项，列出最差）
+  PASS  sub on card = 5.32:1 ≥ 4.5 ｜ day / year / today 的 disabled 前景统一为不透明 sub
+  INFO  #6C6E71 on card = 3.34:1 ≥ 0 ｜ 框架默认 disabled day = text @38%（不达标；C 已覆盖，仅留样本）
+  INFO  #45484E on card = 1.86:1 ≥ 0 ｜ 框架默认 disabled year = sub @38%（不达标；C 已覆盖，仅留样本）
+  INFO  #1E376D on card = 1.48:1 ≥ 0 ｜ 框架默认 disabled today = blue @38%（不达标；C 已覆盖，仅留样本）
+
+── 组件例外与计算样本（不判定）──
+  INFO  [light] blue-d on blue = 1.22:1 ｜ 被否决的候选：选中 chip 勾若用 blue-d 则几乎不可见
+  INFO  [light] line on card = 1.14:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [light] text-2 on sw-off = 9.48:1 ｜ 图标钮 on 置灰面：报告不判定
+  INFO  [light] blue on bg = 4.78:1 ｜ 参考：实底主色 vs 页面底
+  INFO  [light] blue on card = 5.17:1 ｜ 参考：实底主色 vs 卡片面
+  INFO  [light] blue on accent-3 = 21.46 ΔE00 ｜ 参考：主色 vs 身份色（体重靛蓝，色相相邻）
+  INFO  [light] #A6A7A9 on card = 2.41:1 ｜ 框架默认 disabled day = text @38%（不达标；C 已覆盖，仅留样本）
+  INFO  [light] #C7C9CC on card = 1.66:1 ｜ 框架默认 disabled year = sub @38%（不达标；C 已覆盖，仅留样本）
+  INFO  [light] #ACC4F7 on card = 1.75:1 ｜ 框架默认 disabled today = blue @38%（不达标；C 已覆盖，仅留样本）
+  INFO  [dark] chart-text on danger = 2.52:1 ｜ 深色为亮字、不作实底；仅列样本
+  INFO  [dark] chart-text on warn = 1.56:1 ｜ 深色为亮字、不作实底；仅列样本
+  INFO  [dark] blue-d on blue = 2.70:1 ｜ 被否决的候选：选中 chip 勾若用 blue-d 则几乎不可见
+  INFO  [dark] line on card = 1.15:1 ｜ 装饰线：不作文字 / 图形 / 控件边界
+  INFO  [dark] text-2 on sw-off = 7.66:1 ｜ 图标钮 on 置灰面：报告不判定
+  INFO  [dark] blue on bg = 3.71:1 ｜ 参考：实底主色 vs 页面底
+  INFO  [dark] blue on card = 3.30:1 ｜ 参考：实底主色 vs 卡片面
+  INFO  [dark] blue on accent-3 = 20.68 ΔE00 ｜ 参考：主色 vs 身份色（体重靛蓝，色相相邻）
+  INFO  [dark] #6C6E71 on card = 3.34:1 ｜ 框架默认 disabled day = text @38%（不达标；C 已覆盖，仅留样本）
+  INFO  [dark] #45484E on card = 1.86:1 ｜ 框架默认 disabled year = sub @38%（不达标；C 已覆盖，仅留样本）
+  INFO  [dark] #1E376D on card = 1.48:1 ｜ 框架默认 disabled today = blue @38%（不达标；C 已覆盖，仅留样本）
+
+结果：✅ 全部判定项达标，且无待裁决阻断项

@@ -29,6 +29,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
+import '../brand/brand_card.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/todo/todo.dart';
@@ -39,7 +40,6 @@ import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
 import '../tokens/app_tokens.dart';
-import '../widgets/line_icons.dart';
 import 'attachment.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
@@ -47,11 +47,13 @@ import 'prompts.dart';
 import 'chat_state.dart';
 import 'starter_scenarios.dart';
 import 'voice_submission.dart';
+import 'widgets/brand_mascot_overlay.dart';
 import 'widgets/chat_composer.dart';
 import 'widgets/degradation_banner.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/processing_indicator.dart';
 import 'widgets/result_card.dart';
+import 'widgets/record_quick_actions.dart';
 import 'widgets/scroll_to_latest_fab.dart';
 import 'widgets/starter_scenarios.dart';
 import 'widgets/voice_recording_overlay.dart';
@@ -68,7 +70,7 @@ const Duration _undoWindow = Duration(milliseconds: todoUndoMs);
 const String _undoExpiredHint = todoUndoExpiredCopy;
 
 /// 有 key 空流的中性欢迎句已被方向 C 空态 hero 替代（原型 `chat-empty`：
-/// 居中 logo + 「我是 CC Helper」+ 副标），无密钥引导文案仍在 `ChatCopy.noKeyGuide`。
+/// 居中 logo + 「我是 CC」+ 副标），无密钥引导文案仍在 `ChatCopy.noKeyGuide`。
 
 /// 空态引导里的**页面入口提示行**（无密钥与有密钥两种空态都常驻）。
 ///
@@ -409,25 +411,31 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 Column(
                   children: <Widget>[
                     Expanded(
-                      child: ShaderMask(
-                        key: const Key('chat-message-fade'),
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: <Color>[Colors.transparent, Colors.black],
-                          // Older messages scroll behind the status bar and
-                          // fade into the white page background through the
-                          // first content rows below the top inset.
-                          stops: <double>[0, 0.18],
-                        ).createShader(bounds),
-                        child: _buildFlow(state, availability, tokens),
+                      child: Stack(
+                        children: <Widget>[
+                          ShaderMask(
+                            key: const Key('chat-message-fade'),
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (bounds) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[Colors.transparent, Colors.black],
+                              // Older messages scroll behind the status bar and
+                              // fade into the white page background through the
+                              // first content rows below the top inset.
+                              stops: <double>[0, 0.18],
+                            ).createShader(bounds),
+                            child: _buildFlow(state, availability, tokens),
+                          ),
+                          // 「回到最新」浮钮覆盖层：消息流一直铺到输入区上沿，
+                          // 浮钮只占圆钮本身、浮在消息内容上（不占位、不铺整行）。
+                          _buildFabOverlay(
+                            visible: !_nearBottom && state.entries.isNotEmpty,
+                            unread: state.unread,
+                            onPressed: _scrollToBottom,
+                          ),
+                        ],
                       ),
-                    ),
-                    _buildFabDock(
-                      visible: !_nearBottom && state.entries.isNotEmpty,
-                      unread: state.unread,
-                      onPressed: _scrollToBottom,
                     ),
                     if (overLimit)
                       Padding(
@@ -464,6 +472,35 @@ class _ChatPageState extends ConsumerState<ChatPage>
                     ),
                   ],
                 ),
+                // 品牌浮层图标（用户 2026-12-07 裁决 ①②③）：整卡圆角方、
+                // **固定挂顶部正中**、**下面无任何文字**、**不避让遮挡**
+                // （首条消息照常从顶部开始，头像直接压在消息上）。
+                //
+                // ⚠️ **位置口径**：放在 Scaffold body 的 Stack 层 → 浮在消息流
+                //   **之上**且**不占布局**（滚动时不动、不把消息往下推）。
+                // ⚠️ **与降级横幅的碰撞**（本轮实测后修正）：横幅也在顶部
+                //   （Positioned top=安全区）。同层重叠会①盖住图标、②横幅吃掉
+                //   图标点击（图标变成点不动的死控件）——「按钮可见即有效」。
+                //   → **降级态浮层让位横幅**（下移 [_degradedBannerReserve]），
+                //   正常态仍按裁决固定在正中不挪位（压消息文字照旧）。
+                // ⚠️ **空态不挂**（原型 brand-empty 镜头）：空态由 hero 位置的品牌
+                //   整卡承担入口 → 同屏只出现**一个**品牌图标。
+                if (!_showEmptyGuide(state))
+                  Positioned(
+                    top:
+                        MediaQuery.paddingOf(context).top +
+                        (availability == AgentAvailability.normal
+                            ? 0.0
+                            : _degradedBannerReserve),
+                    left: 0,
+                    right: 0,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: BrandMascotOverlay(
+                        onTap: () => _open(context, '/hub'),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: MediaQuery.paddingOf(context).top,
                   left: 0,
@@ -581,6 +618,28 @@ class _ChatPageState extends ConsumerState<ChatPage>
     }
   }
 
+  /// 降级横幅在顶部预留的高度（**横幅在场时**，消息流与浮层都往下让）。
+  ///
+  /// ⚠️ **为什么浮层也要让**：横幅是**满宽**的，横幅在场时若浮层仍压在横幅上
+  ///   → ① 横幅中间的字被图标盖住；② 横幅吃掉浮层的点击 → 图标变成点不动的
+  ///   死控件。两者都违反「按钮可见即有效」。
+  /// ⚠️ 用户「浮层不避让遮挡」裁的是**消息文字**（首条消息照常从顶部开始、
+  ///   头像直接压在消息上）——这条**照样成立**：正常态浮层仍压首条消息。
+  static const double _degradedBannerReserve = 72;
+
+  /// 是否显示空态引导（**空态 = 只有品牌 hero，不挂顶部浮层**）。
+  ///
+  /// ⚠️ **为什么空态不挂浮层**：原型 brand-empty 镜头的空态是「hero 位置放品牌
+  ///   整卡」，**不同时**在顶部再挂一枚浮层图标 → 同屏只出现**一个**品牌图标。
+  ///   非空态（已有消息）才由顶部浮层图标承担入口。
+  /// ⚠️ 判定条件与 [_buildFlow] 内部的口径**必须一致** → 收敛到本方法一处。
+  bool _showEmptyGuide(ChatState state) {
+    return state.historyError == null &&
+        !state.hasMoreHistory &&
+        !state.loadingOlder &&
+        !state.entries.any((entry) => entry.role == ChatRole.user);
+  }
+
   /// 消息流（顶部 = 更早历史提示，其后 = 按天时间分割行 + 消息，末尾 = 进行中
   /// 指示 / 空流引导）。
   ///
@@ -596,17 +655,15 @@ class _ChatPageState extends ConsumerState<ChatPage>
     //   读失败只留错误行（§2.7「不说空会话」，错误行与引导同屏互相矛盾）。
     // The automatic daily briefing can be the first entry. It must not hide
     // the first-use examples before the user has sent their first message.
-    final showGuide =
-        state.historyError == null &&
-        !state.hasMoreHistory &&
-        !state.loadingOlder &&
-        !state.entries.any((entry) => entry.role == ChatRole.user);
+    final showGuide = _showEmptyGuide(state);
     final guideCount = showGuide ? 1 : 0;
     final extra = state.processing ? 1 : 0;
     final items = _flowItems(state);
     final bannerTopPadding =
         MediaQuery.paddingOf(context).top +
-        (availability == AgentAvailability.normal ? 0.0 : 72.0);
+        (availability == AgentAvailability.normal
+            ? 0.0
+            : _degradedBannerReserve);
     return ListView.builder(
       key: const Key('chat-message-list'),
       controller: _scrollController,
@@ -800,31 +857,36 @@ class _ChatPageState extends ConsumerState<ChatPage>
           : (action) => _onCardAction(entry, action),
       disabledActionIds: disabledActionIds,
       disabledHint: disabledHint,
+      recordActionBuilder: card.supportsRecordActions
+          ? (id) => RecordQuickActions(
+              key: ValueKey('quick-${entry.id}-${card.module.name}-$id'),
+              module: card.module,
+              id: id,
+            )
+          : null,
     );
   }
 
-  /// 「回到最新」浮钮的**固定停靠带**（S02-1 · AD-028）。
+  /// 「回到最新」浮钮的**覆盖层**（2026-12-07-c-5，用户参考图：单个浮动箭头）。
   ///
-  /// 位置 = 消息流与 ChatComposer 之间（Column 兄弟节点）：不参与滚动、
-  /// 不覆盖消息流内容与卡头胶囊；可见时占 44dp 热区 + 12dp 底距（§2.7），
-  /// 不可见时零占位；水平居中，落在消息内容之外的留白带。
-  Widget _buildFabDock({
+  /// 位置 = 消息流 Stack 的次层：消息流与 ChatComposer 之间**不留占位带**，
+  /// 消息流一直铺到输入区上沿；浮钮作为单个圆钮浮在消息内容上（不参与
+  /// 滚动），水平居中，热区下沿距消息流底 20dp。可见与否都不改变消息流
+  /// 视口高度，钮两侧行内的消息照常可见、可点、可滚。
+  Widget _buildFabOverlay({
     required bool visible,
     required int unread,
     required VoidCallback onPressed,
   }) {
-    return SizedBox(
-      key: const Key('chat-fab-dock'),
-      height: visible ? 56 : 0, // 可见 = 44dp 热区 + 12dp 底距（§2.7）。
+    return Align(
+      key: const Key('chat-fab-overlay'),
+      alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: ScrollToLatestFab(
-            visible: visible,
-            unread: unread,
-            onPressed: onPressed,
-          ),
+        padding: const EdgeInsets.only(bottom: 20),
+        child: ScrollToLatestFab(
+          visible: visible,
+          unread: unread,
+          onPressed: onPressed,
         ),
       ),
     );
@@ -939,7 +1001,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
   }
 
   /// 空流引导（**按可用性分态** · B05-3 / C03-4 · 方向 C 空态 hero）：
-  /// 居中 hero（76dp 蓝色 logo + 「我是 CC Helper」+ 副标，原型 `chat-empty`）
+  /// 居中 hero（88dp 品牌整卡 + 「我是 CC」+ 副标，原型 `brand-empty`）
   /// + 例句卡 + 入口提示行；无 key 分态**保留**规则模式引导、隐私行与「去设置」
   /// （CHAT-AC-01；原型未画该分支，不得删成单一形态）。
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
@@ -949,26 +1011,29 @@ class _ChatPageState extends ConsumerState<ChatPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // 76px 蓝色 logo（原型 .logo：r-lg 圆角蓝底 + spark 白图标）。
-          Container(
-            key: const Key('chat-empty-logo'),
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: tokens.color('blue'),
-              borderRadius: BorderRadius.all(tokens.radius('r-lg')),
-            ),
-            child: Center(
-              child: LineIcon(
-                'spark',
-                size: 40,
-                color: tokens.color('chart-text'),
+          // 88px 品牌整卡圆角方（原型 brand-empty 的 .brand-logo；
+          // 圆角与透明外沿已烘焙在位图里 → 不叠二次裁剪，见 brand_card.dart）。
+          //
+          // ⚠️ **空态的入口图标就是这张卡**（原型 brand-empty 镜头：空态不再另挂
+          //   顶部浮层 → 同屏只一个品牌图标）→ 可点进入口页，并挂 Hero 共享元素
+          //   → 与入口页大头像「原位放大」接续。
+          Semantics(
+            button: true,
+            label: 'CC · 打开入口页',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _open(context, '/hub'),
+              child: const BrandCard(
+                role: BrandImageRole.chatIcon,
+                key: Key('chat-empty-logo'),
+                size: 88,
+                heroTag: kCcBrandHeroTag,
               ),
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            '我是 CC Helper',
+            '我是 CC',
             key: const Key('chat-empty-title'),
             textAlign: TextAlign.center,
             style: TextStyle(

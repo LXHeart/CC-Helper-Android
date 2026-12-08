@@ -1,5 +1,5 @@
 // ============================================================================
-// settings/settings_page.dart —— 设置页（**九分组**）
+// settings/settings_page.dart —— 设置页（**十分组**）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/aux-ui.md §2（八分组：智能助手 / 通知 / 瘦了么 /
 //         保质期 / 显示 / 语言 / 数据 / 隐私与关于）
@@ -9,7 +9,7 @@
 //       + docs/android/architecture/development-plan.md §4 批 3
 //
 // 【分组顺序（design-spec §3.1 定稿 + 方向 C §5.3 增补）】
-//   智能助手 → 通知 → 瘦了么 → 保质期 → 桌面小组件 → 显示 → 语言 → 数据 →
+//   我的 CC → 智能助手 → 通知 → 瘦了么 → 保质期 → 桌面小组件 → 显示 → 语言 → 数据 →
 //   隐私与关于
 //
 // 【纪律】
@@ -33,6 +33,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../brand/brand_personalization_page.dart';
+import '../hub/hub_modules_page.dart';
 import '../chat/chat_controller.dart';
 import '../chat/clear_chat_history.dart';
 import '../chat/attachment_cache.dart';
@@ -44,6 +46,7 @@ import '../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
 import '../storage/backup.dart';
 import '../theme/app_theme.dart';
+import '../today/schedule_grouping_setting.dart';
 import '../tokens/app_tokens.dart';
 import 'data_ops.dart';
 import 'key_store.dart';
@@ -54,6 +57,8 @@ import 'settings_controller.dart';
 import 'settings_models.dart';
 import 'settings_widgets.dart';
 import 'widget_gallery_page.dart';
+import 'voice_haptics.dart';
+import 'voice_haptics_page.dart';
 
 /// 组内的一行（**带行 id** → 就地反馈的锚点；D-B3-05）。
 ///
@@ -70,10 +75,13 @@ class _Row {
   final Widget widget;
 }
 
-/// 设置页（**九分组**；方向 C §5.3 增补「桌面小组件」入口）。
+/// 设置页（十组；「我的 CC」提供个性化、模块管理与语音震动）。
 class SettingsPage extends ConsumerStatefulWidget {
   /// 构造设置页。
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.embedded = false});
+
+  /// Renders settings directly in the hub's settings tab.
+  final bool embedded;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
@@ -141,8 +149,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final async = ref.watch(settingsProvider);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: const SettingsTopBar(title: '设置'),
+      appBar: SettingsTopBar(title: '设置', embedded: widget.embedded),
       body: SafeArea(
+        top: !widget.embedded,
+        bottom: !widget.embedded,
         child: async.when(
           // ⚠️ **批 10 · C09-1**：`_load` 的 catch 返回**带 `loadError` 的 data**
           //   （不抛）→ 旧实现 data 分支不看它，整页照渲染八分组的**默认值**
@@ -169,6 +179,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         AppSpacing.sp8,
       ),
       children: <Widget>[
+        _personalizationGroup(),
         _aiGroup(tokens, state),
         _notifyGroup(tokens, state),
         _weightGroup(tokens, state),
@@ -178,6 +189,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _languageGroup(tokens, state),
         _dataGroup(tokens, state),
         _aboutGroup(),
+      ],
+    );
+  }
+
+  Widget _personalizationGroup() {
+    final haptic = ref.watch(voiceHapticStrengthProvider);
+    void open(Widget page) {
+      Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
+    }
+
+    return SettingsGroup(
+      title: '我的 CC',
+      children: [
+        SettingsRow(
+          title: '头像与图标',
+          icon: 'image',
+          description: '分别更换，也可使用同一张',
+          onTap: () => open(const BrandPersonalizationPage()),
+        ),
+        SettingsRow(
+          title: '模块管理',
+          icon: 'widgets',
+          description: '勾选显示，拖动调整顺序',
+          onTap: () => open(const HubModulesPage()),
+        ),
+        SettingsRow(
+          title: '语音震动',
+          icon: 'voice',
+          description: '长按开始录音时反馈',
+          valueText: haptic.when(
+            data: (v) => v.label,
+            loading: () => '读取中',
+            error: (_, _) => '读取失败',
+          ),
+          onTap: () => open(const VoiceHapticsPage()),
+        ),
       ],
     );
   }
@@ -531,7 +578,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _feedbackDanger = !opened;
       _feedbackText = opened
           ? '已跳到系统通知设置。'
-          : '没能跳到系统通知设置。请手动到「设置 → 应用 → CC Helper → 通知」里打开。';
+          : '没能跳到系统通知设置。请手动到「设置 → 应用 → CC → 通知」里打开。';
     });
   }
 
@@ -781,7 +828,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   // ── 显示 ──────────────────────────────────────────────────────────────
 
-  /// 显示组（**主题三档**；批 4 落完整状态机与持久化）。
+  /// 显示组（**主题三档**；批 4 落完整状态机与持久化；另含「日常安排分组」行）。
   Widget _displayGroup(AppTokenSet tokens, SettingsState state) {
     final mode = ref.watch(appThemeModeProvider);
     return SettingsGroup(
@@ -797,21 +844,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy ? null : () => _editTheme(mode),
           ),
         ),
+        _Row(
+          'schedule-grouping',
+          ScheduleGroupingSetting(enabled: !_busy, topDivider: true),
+        ),
       ]),
     );
   }
 
-  /// 主题档位文案。
-  String _themeLabel(AppThemeMode mode) {
-    switch (mode) {
-      case AppThemeMode.system:
-        return '跟随系统';
-      case AppThemeMode.light:
-        return '浅色';
-      case AppThemeMode.dark:
-        return '深色';
-    }
-  }
+  /// 主题档位文案（**单一实现**在 `app_theme.dart` 的 `appThemeModeLabel`，
+  /// 入口页也要显示同一句 → 不在此处另抄一份）。
+  String _themeLabel(AppThemeMode mode) => appThemeModeLabel(mode);
 
   /// 主题三档（**选中即生效**；design-spec §3.3）。
   ///
@@ -935,13 +978,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _Row(
           'export',
           SettingsRow(
-            title: '导出 App 备份',
+            title: '导出数据',
             icon: 'down',
             // ⚠️ **批 10 · S04-6**（design-spec §3.2：App 备份「含六类业务数据与
             //   既有偏好、**不含 key / 对话历史**」）：对话历史是用户最在意的
             //   数据，漏写易被当成「已随备份导出」→ 与清空全部确认框的如实
             //   口径对齐，一并写明。
-            description: 'JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史',
+            description: 'JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -1024,7 +1067,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     );
   }
 
-  /// 导出 App 备份（AUX-AC-05；**不含密钥**；**三通道**）。
+  /// 导出数据（AUX-AC-05；**不含密钥**；**三通道**；暂无应用内恢复）。
   ///
   /// ⚠️ **通道选择**：点「导出」先出**通道选择**（底部 sheet）→ 再执行该通道；
   ///   **取消选通道 = 什么都不做**（不落任何东西）。
@@ -1104,7 +1147,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                   AppSpacing.sp1,
                 ),
                 child: Text(
-                  '备份要放到哪儿？',
+                  '数据要导出到哪儿？',
                   style: TextStyle(
                     fontSize: AppFontScale.h3.size,
                     fontWeight: FontWeight.w700,
@@ -1123,7 +1166,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
                 child: Text(
                   // ⚠️ **批 10 · S04-6**：与行描述同口径（不含对话历史）。
-                  '备份是 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。',
+                  '导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('sub'),
@@ -1177,7 +1220,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       case ExportChannel.clipboard:
         return '把 JSON 复制到剪贴板，可自己粘贴到任意地方。';
       case ExportChannel.share:
-        return '调起系统分享，把备份发给别的应用或自己。';
+        return '调起系统分享，把数据发给别的应用或自己。';
       case ExportChannel.file:
         return '选一个位置存成 .json 文件（系统文件界面）。';
     }

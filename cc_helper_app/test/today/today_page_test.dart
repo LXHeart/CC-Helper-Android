@@ -10,17 +10,20 @@ import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/today/schedule_preferences.dart';
+import 'package:cc_helper_app/today/today_items.dart';
 import 'package:cc_helper_app/today/today_page.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
-import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:cc_helper_app/widgets/round_icon_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_raw_store.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   testWidgets(
     'retry reloads a recovered main store before rebuilding projections',
     (tester) async {
@@ -157,6 +160,10 @@ void main() {
   testWidgets(
     'rows form prototype group cards with linear icons and a ghost button',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final raw = FakeRawStore();
       final queue = SerialWriteQueue();
       final session = StorageSession(
@@ -228,30 +235,9 @@ void main() {
       );
       expect(tester.getSize(divider).height, 1);
 
-      // 行图标：24px todo 线性图标色跟主文字，chevron 18px faint 色。
-      final todoIcon = tester.widget<LineIcon>(
-        find
-            .descendant(
-              of: row1,
-              matching: find.byWidgetPredicate(
-                (w) => w is LineIcon && w.name == 'todo',
-              ),
-            )
-            .first,
-      );
-      expect(todoIcon.color, tokens.color('text'));
-      final chevIcon = tester.widget<LineIcon>(
-        find
-            .descendant(
-              of: row1,
-              matching: find.byWidgetPredicate(
-                (w) => w is LineIcon && w.name == 'chev',
-              ),
-            )
-            .first,
-      );
-      expect(chevIcon.size, 18);
-      expect(chevIcon.color, tokens.color('faint'));
+      // 未完成待办用空框，直接完成有明确动作名。
+      expect(find.byKey(Key('schedule-unchecked-${first.id}')), findsOneWidget);
+      expect(find.byKey(Key('schedule-complete-${first.id}')), findsOneWidget);
 
       // 行排版：标题 17/500 主文字色，副行只留 reason（13px sub 色）。
       final titleStyle = tester.widget<Text>(find.text('甲待办')).style!;
@@ -283,18 +269,14 @@ void main() {
         ),
       );
 
-      // 提示行：日期 sub 色，说明行压 text-2 强调色。
+      // 日期保留，统计和解释文案按用户要求移除。
       expect(
         tester.widget<Text>(find.text(todayIso())).style?.color,
         tokens.color('sub'),
       );
-      expect(
-        tester
-            .widget<Text>(find.text('从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。'))
-            .style
-            ?.color,
-        tokens.color('text-2'),
-      );
+      expect(find.byKey(const Key('schedule-count')), findsNothing);
+      expect(find.text('从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。'), findsNothing);
+      expect(find.byKey(const Key('schedule-grouping-setting')), findsNothing);
 
       // 顶栏：刷新是 20px 线性图标的圆钮；本页作根路由时无返回钮。
       expect(
@@ -335,6 +317,85 @@ void main() {
       expect(ghostTextStyle.fontSize, 16);
       expect(ghostTextStyle.fontWeight, FontWeight.w600);
       expect(ghostTextStyle.color, tokens.color('text'));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'removed schedule summary copy stays absent across every range and grouping',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final raw = FakeRawStore();
+      final queue = SerialWriteQueue();
+      final session = StorageSession(
+        StorageService(
+          rawStore: raw,
+          queue: queue,
+          todoStore: TodoStore(rawStore: raw, queue: queue),
+        ),
+      );
+      await session.load();
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(todoRepositoryProvider)
+          .add(
+            TodoRecord(id: '', title: '取件', dueDate: todayIso()),
+          );
+      const removed = <String>[
+        '项待处理',
+        '从原记录整理',
+        '待办包含逾期',
+        '习惯只看今天',
+      ];
+      var page = 0;
+      for (final grouping in ScheduleGrouping.values) {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: buildTheme(AppTokens.light),
+              home: TodayPage(
+                key: ValueKey<String>('today-page-$page'),
+                groupingOverride: grouping,
+              ),
+            ),
+          ),
+        );
+        page++;
+        await tester.pumpAndSettle();
+        for (final range in ScheduleRange.values) {
+          await tester.tap(
+            find.byKey(ValueKey<String>('schedule-range-${range.name}')),
+          );
+          await tester.pumpAndSettle();
+          for (final phrase in removed) {
+            expect(
+              find.textContaining(phrase),
+              findsNothing,
+              reason: '${grouping.name}/${range.name} 页头不出现「$phrase」',
+            );
+          }
+          // 保留的区块标题 / 日期小标题照常显示（只对「今天」范围成立）。
+          if (range == ScheduleRange.today) {
+            if (grouping == ScheduleGrouping.module) {
+              expect(find.text('到期与逾期待办'), findsOneWidget);
+              expect(find.text('今天的习惯'), findsOneWidget);
+            } else {
+              expect(
+                find.textContaining(' · 1 项'),
+                findsOneWidget,
+                reason: '按日期分组的「<日期> · N 项」小标题保留',
+              );
+            }
+          }
+        }
+      }
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

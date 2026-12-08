@@ -19,4 +19,8 @@
         <item name="android:windowBackground">?attr/launchBackground</item>
         <item name="launchBackground">#FFFFFF</item>
     </style>
+    <style name="WidgetConfigureTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
 </resources>

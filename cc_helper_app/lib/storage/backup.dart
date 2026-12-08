@@ -231,7 +231,7 @@ class StorageBackupExporter implements BackupExporter {
     }
     try {
       final result = await SharePlus.instance.share(
-        ShareParams(text: json, subject: 'CC Helper 备份'),
+        ShareParams(text: json, subject: 'CC 备份'),
       );
       switch (result.status) {
         case ShareResultStatus.success:

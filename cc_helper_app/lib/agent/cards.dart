@@ -231,6 +231,13 @@ class ConfirmInfo {
   final bool destructive;
 }
 
+/// 挂了快操作控件的卡片（与历史快照的披露行）共用的说明。
+///
+/// 卡片的摘要 / 字段 / 行值是**当时**的快照，而下方的完成 / 打卡控件读的
+/// 是当前记录——两者可能不一致，本句说明以哪个为准。同一张卡只出现一次
+/// （披露行已带本句时不再重复）。
+const String recordActionSnapshotNote = '卡片保留当时的结果，下方操作以当前记录为准。';
+
 /// 结果卡片 payload（**唯一卡片模型**）。
 class CardPayload {
   /// 构造结果卡片。
@@ -249,6 +256,7 @@ class CardPayload {
     this.pageHint,
     this.confirm,
     this.trend = const <TrendPoint>[],
+    this.recordId,
   });
 
   /// 卡片种类。
@@ -293,6 +301,31 @@ class CardPayload {
   /// 六个月趋势（批 9 D00d：折线图数据位；空 = 本卡无图）。
   final List<TrendPoint> trend;
 
+  /// Stable identity for a fresh lookup; never a serialized write instruction.
+  final String? recordId;
+
+  /// Only successful todo/habit receipts and queries can expose quick actions.
+  bool get supportsRecordActions =>
+      status == ToolStatus.ok &&
+      confirm == null &&
+      (kind == CardKind.result || kind == CardKind.query) &&
+      (module == CardModule.todo || module == CardModule.habits);
+
+  /// Existing live receipts already carry their identity in view/undo actions.
+  String? get quickRecordId {
+    if (!supportsRecordActions) return null;
+    final stored = recordId;
+    if (stored != null && stored.isNotEmpty) return stored;
+    for (final action in actions) {
+      if (action.payload['module'] == module.name &&
+          const {'view', 'edit', 'undo'}.contains(action.id)) {
+        final id = action.payload['id'];
+        if (id is String && id.isNotEmpty) return id;
+      }
+    }
+    return null;
+  }
+
   /// 复制一份并替换给定字段（卡片原地迁移用：确认卡 → 结果卡）。
   CardPayload copyWith({
     CardKind? kind,
@@ -309,6 +342,7 @@ class CardPayload {
     String? pageHint,
     ConfirmInfo? confirm,
     List<TrendPoint>? trend,
+    String? recordId,
     bool clearFailureReason = false,
     bool clearConfirm = false,
   }) {
@@ -329,14 +363,16 @@ class CardPayload {
       pageHint: pageHint ?? this.pageHint,
       confirm: clearConfirm ? null : (confirm ?? this.confirm),
       trend: trend ?? this.trend,
+      recordId: recordId ?? this.recordId,
     );
   }
 
-  /// Persist only the visual snapshot of a card in local chat history.
+  /// Persist the visual snapshot and safe record references in local history.
   ///
   /// Candidate payloads, action payloads, and confirmation IDs can trigger
   /// writes, so they are deliberately omitted. Pending confirmations are
-  /// rendered as closed after a process restart.
+  /// rendered as closed after a process restart. Successful todo/habit references
+  /// are retained only for re-reading current records, not replaying old actions.
   Map<String, Object?> toHistoryJson() {
     final pendingConfirmation = status == ToolStatus.confirmPending;
     final closedConfirmation =
@@ -354,6 +390,7 @@ class CardPayload {
       'status': disablePendingInteraction
           ? ToolStatus.cancelled.name
           : status.name,
+      if (quickRecordId != null) 'recordId': quickRecordId,
       'fields': <Map<String, Object?>>[
         for (final field in fields)
           <String, Object?>{
@@ -369,6 +406,8 @@ class CardPayload {
             if (row.tag != null) 'tag': row.tag,
             if (row.value != null) 'value': row.value,
             if (row.desc != null) 'desc': row.desc,
+            if (supportsRecordActions && row.payload['id'] is String)
+              'recordId': row.payload['id'],
           },
       ],
       'disclosures': <Map<String, Object?>>[
@@ -381,7 +420,12 @@ class CardPayload {
           <String, Object?>{'text': confirm!.scope},
           <String, Object?>{'text': confirm!.irreversible, 'tone': 'danger'},
         ],
-        if (hasLiveActions) <String, Object?>{'text': '历史卡片仅供查看，请在新消息中重新发起操作。'},
+        if (hasLiveActions)
+          <String, Object?>{
+            'text': supportsRecordActions && quickRecordId != null
+                ? recordActionSnapshotNote
+                : '历史卡片仅供查看，请在新消息中重新发起操作。',
+          },
       ],
       if (failureReason != null) 'failureReason': failureReason,
       if (edited) 'edited': true,
@@ -407,6 +451,10 @@ class CardPayload {
       final status = ToolStatus.values.byName(raw['status'] as String);
       final summary = raw['summary'] as String;
       final statusLabel = raw['statusLabel'] as String;
+      final allowsReferences =
+          status == ToolStatus.ok &&
+          (kind == CardKind.result || kind == CardKind.query) &&
+          (module == CardModule.todo || module == CardModule.habits);
       final fields = _historyList(raw['fields'], (item) {
         return CardField(
           label: item['label'] as String,
@@ -420,6 +468,9 @@ class CardPayload {
           tag: item['tag'] as String?,
           value: item['value'] as String?,
           desc: item['desc'] as String?,
+          payload: allowsReferences && item['recordId'] is String
+              ? <String, Object>{'id': item['recordId']! as String}
+              : const <String, Object>{},
         );
       });
       final disclosures = _historyList(raw['disclosures'], (item) {
@@ -453,6 +504,9 @@ class CardPayload {
         edited: edited == true,
         pageHint: pageHint as String?,
         trend: trend,
+        recordId: allowsReferences && raw['recordId'] is String
+            ? raw['recordId']! as String
+            : null,
       );
     } on Object {
       return null;

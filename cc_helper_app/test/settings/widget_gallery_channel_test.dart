@@ -100,33 +100,43 @@ void main() {
     expect(await impl.addedWidgetCount(kWidgetProviderClasses.first), 0);
   });
 
-  test('providerClass 白名单严格六类（与 AndroidManifest 注册一致）', () {
-    expect(kWidgetProviderClasses, hasLength(6));
+  test('providerClass 白名单涵盖11类（与 AndroidManifest 注册一致）', () {
+    expect(kWidgetProviderClasses, hasLength(11));
     expect(
       kWidgetProviderClasses,
       everyElement(startsWith('com.cchelper.app.widget.')),
     );
-    expect(
-      kWidgetProviderClasses,
-      <String>[
-        'com.cchelper.app.widget.TodoWidgetProvider',
-        'com.cchelper.app.widget.ItemsWidgetProvider',
-        'com.cchelper.app.widget.NotesWidgetProvider',
-        'com.cchelper.app.widget.HabitsWidgetProvider',
-        'com.cchelper.app.widget.LedgerWidgetProvider',
-        'com.cchelper.app.widget.WeightWidgetProvider',
-      ],
-      reason: '「所有的小部件」严格=注册的六类，逐字一致',
-    );
+    expect(kWidgetProviderClasses, <String>[
+      'com.cchelper.app.widget.TodoWidgetProvider',
+      'com.cchelper.app.widget.ItemsWidgetProvider',
+      'com.cchelper.app.widget.NotesWidgetProvider',
+      'com.cchelper.app.widget.HabitsWidgetProvider',
+      'com.cchelper.app.widget.LedgerWidgetProvider',
+      'com.cchelper.app.widget.WeightWidgetProvider',
+      'com.cchelper.app.widget.ScheduleWidgetProvider',
+      'com.cchelper.app.widget.SingleHabitWidgetProvider',
+      'com.cchelper.app.widget.SpendWidgetProvider',
+      'com.cchelper.app.widget.OverviewWidgetProvider',
+      'com.cchelper.app.widget.QuickActionsWidgetProvider',
+    ], reason: '「所有的小部件」严格=注册的六类，逐字一致');
   });
 
-  test('画廊六条目名称 / providerClass 与白名单一一对应', () {
-    expect(kWidgetGalleryItems, hasLength(6));
+  test('画廊11条目名称 / providerClass 与白名单一一对应', () {
+    expect(kWidgetGalleryItems, hasLength(11));
     // 名称与 res/values/widget_strings.xml 的 widget_title_* 逐字一致。
-    expect(
-      kWidgetGalleryItems.map((item) => item.name).toList(),
-      <String>['待办', '物品', '笔记', '习惯', '本月支出', '体重'],
-    );
+    expect(kWidgetGalleryItems.map((item) => item.name).toList(), <String>[
+      '待办',
+      '物品',
+      '笔记',
+      '习惯',
+      '本月支出',
+      '体重',
+      '日常安排',
+      '单习惯',
+      '支出',
+      '日常概览',
+      '快捷操作',
+    ]);
     for (var i = 0; i < kWidgetGalleryItems.length; i++) {
       expect(kWidgetGalleryItems[i].providerClass, kWidgetProviderClasses[i]);
     }

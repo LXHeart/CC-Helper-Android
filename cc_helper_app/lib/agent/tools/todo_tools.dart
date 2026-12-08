@@ -871,6 +871,7 @@ class TodoCompleteTool extends _TodoTool {
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
           fields: <CardField>[field('标题', record.title)],
+          recordId: record.id,
         ),
         data: <String, Object>{'module': 'todo', 'id': record.id},
       );
@@ -1112,6 +1113,7 @@ class TodoUncompleteTool extends _TodoTool {
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[field('标题', record.title)],
+        recordId: record.id,
         disclosures: const <CardDisclosure>[
           CardDisclosure(text: '只回退了这一条；自动生成的下一期不受影响。', tone: 'hint'),
         ],

@@ -239,7 +239,7 @@ void main() {
       final listFinder = find.byKey(const Key('data-center-list'));
       for (var page = 0; page < 110; page++) {
         final list = tester.widget<ListView>(listFinder);
-        if (list.childrenDelegate.estimatedChildCount == 2001) break;
+        if (find.text('已经到底').evaluate().isNotEmpty) break;
         list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
         await tester.pump();
       }
@@ -248,7 +248,7 @@ void main() {
             .widget<ListView>(listFinder)
             .childrenDelegate
             .estimatedChildCount,
-        2001,
+        2002, // 2001 笔记录 + 一项汇总；分页完成仍以实际尾部为准。
       );
       expect(find.text('已经到底'), findsOneWidget);
       final controller = tester.widget<ListView>(listFinder).controller!;

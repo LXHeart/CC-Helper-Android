@@ -1,0 +1,101 @@
+{
+  "scope": "schedule implementation delta over existing workspace changes",
+  "files": [
+    {
+      "path": "cc_helper_app/lib/today/today_items.dart",
+      "sha256": "2d266c1b56f8070388ec230caa49200b5264b55103861cd9c59ae26e6a9483d5",
+      "beforeSource": "/tmp/cc-schedule-20261207/before/cc_helper_app/lib/today/today_items.dart",
+      "beforeSha256": "eb9bb68419f395b91fee95f3f3402271a464f7d9810552b1906bb0d7bdfae2ef"
+    },
+    {
+      "path": "cc_helper_app/lib/today/today_page.dart",
+      "sha256": "119989ba83a6a5eedc65aec7bcd4195678125e455bf84b8ff9a975bb94299697",
+      "beforeSource": "/tmp/cc-schedule-20261207/before/cc_helper_app/lib/today/today_page.dart",
+      "beforeSha256": "f9ab859e4eb081a90eff11519c170c04e55ad64864db979fe267b10933cf6fee"
+    },
+    {
+      "path": "cc_helper_app/lib/hub/hub_page.dart",
+      "sha256": "ffce75cb9f45658a0e9ba8bbcb884f0443cfa2b22bfb94aaaccd154d7d5f1f7e",
+      "beforeSource": "/tmp/cc-schedule-20261207/before/cc_helper_app/lib/hub/hub_page.dart",
+      "beforeSha256": "bb107e3aa171a9102f1c7778c81f2b842b95e0276cd4b3bb410b8d7d6bd785a2"
+    },
+    {
+      "path": "cc_helper_app/lib/chat/nav_intent.dart",
+      "sha256": "2146464089c266e99ab1ff023b163fdd21d82960101f6fa8a7dc3625dad3d24d",
+      "beforeSource": "/tmp/cc-schedule-20261207/before/cc_helper_app/lib/chat/nav_intent.dart",
+      "beforeSha256": "90dd3b09685e0baef68854fb2262ba43b3a04b407fe743323fcd527a8f51ff8d"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_store.dart",
+      "sha256": "912f7653cc9886609d6043d3b00fe67354fc570bee020266b84380820509fd56",
+      "beforeSource": "/tmp/cc-schedule-grouping-20261207/worker-before/cc_helper_app/lib/settings/settings_store.dart",
+      "beforeSha256": "96eecdc0c82286ca8f66890ba9fe80c8dbf11fcec3c789e4a9588ac9b256b11e"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_page.dart",
+      "sha256": "47b7262d040505c2f478e123ffb9051b5e8fb42689f90c76b34447fe752e9f01",
+      "beforeSource": "/tmp/cc-schedule-grouping-20261207/worker-before/cc_helper_app/lib/settings/settings_page.dart",
+      "beforeSha256": "632de803d53159cc9aeae9dbca662d09b5df827d1073b273bd5f44f033ff39fe"
+    },
+    {
+      "path": "cc_helper_app/lib/settings/settings_widgets.dart",
+      "sha256": "00477b6cb1b0a63a10d9b297e10af1c689f3c22f6366d09997fbe1e70f5c3408",
+      "beforeSource": "/tmp/cc-schedule-grouping-20261207/worker-before/large-icon-followup/lib/settings/settings_widgets.dart",
+      "beforeSha256": "3a95b4c6e183dfbad50cb00104e7ad545fa14ba583bf2a3c8fc47acd20829f86"
+    },
+    {
+      "path": "cc_helper_app/lib/today/schedule_preferences.dart",
+      "sha256": "418c258cc41d8e75033d85788e710e4eaa89d7b154bd7fad0cb988572ec516db",
+      "beforeSource": "new file",
+      "beforeSha256": null
+    },
+    {
+      "path": "cc_helper_app/lib/today/schedule_grouping_setting.dart",
+      "sha256": "967c785d3972e6adddcc9277f1bfa632cd4e74c970d670a872fc97f107c7e158",
+      "beforeSource": "new file",
+      "beforeSha256": null
+    },
+    {
+      "path": "cc_helper_app/test/today/today_page_test.dart",
+      "sha256": "c7ac801377e0908958efe1b6b74f92243b129e6a917be2b0996730c1692a5840",
+      "beforeSource": "/tmp/cc-schedule-20261207/before/cc_helper_app/test/today/today_page_test.dart",
+      "beforeSha256": "b42e03840939b09046e15d797b89f91079a631788a31937decd941b9cd0475a8"
+    },
+    {
+      "path": "cc_helper_app/test/today/schedule_preferences_test.dart",
+      "sha256": "424b0f4f94384d02ad2b5c9c5d479a05d78c55feb0bc8ad4baee1044bffa3255",
+      "beforeSource": "new file",
+      "beforeSha256": null
+    },
+    {
+      "path": "cc_helper_app/test/today/schedule_grouping_setting_test.dart",
+      "sha256": "d148c69328c9fdeef44958e3f63ec09e35179e96f7ea7e1b81d04296e0bd267e",
+      "beforeSource": "new file",
+      "beforeSha256": null
+    },
+    {
+      "path": "cc_helper_app/test/today/schedule_projection_test.dart",
+      "sha256": "f2f6db2389029bb825b8bfdbe9896550f978ca498f7dcabf939e60676af05359",
+      "beforeSource": "new file",
+      "beforeSha256": null
+    },
+    {
+      "path": "cc_helper_app/test/today/schedule_page_test.dart",
+      "sha256": "a2cedb6e3a70ec3ed03f00c9380a634b0edc40e826a4277a8a7a3a1dd2218108",
+      "beforeSource": "new file",
+      "beforeSha256": null
+    },
+    {
+      "path": "cc_helper_app/test/settings/settings_row_hitarea_test.dart",
+      "sha256": "df847fca7e5c4e825ed5c5619d4594780aebd820cd50cc14d5ea31d12cc05d27",
+      "beforeSource": "/tmp/cc-schedule-grouping-20261207/worker-before/hitarea-followup/settings_row_hitarea_test.dart",
+      "beforeSha256": "ce61eec38d59ea4e643d38eefec6eac1e1f364a864e475b8cdf3d0aae0929120"
+    },
+    {
+      "path": "cc_helper_app/test/chat/nav_intent_test.dart",
+      "sha256": "5a7ab8e3a1900b872b6ab1d0b49627c4c88745957fea553b00fc303b5924e970",
+      "beforeSource": "HEAD; this file was clean before this implementation, unlike existing other edits",
+      "beforeSha256": "0258cfcf55c42a295a76b82453ef804150d4410840fd83179c12141ae52e5d90"
+    }
+  ]
+}

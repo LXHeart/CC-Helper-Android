@@ -1,0 +1,39 @@
+00:00 +0: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/r2-preview/actual_capture_test.dart
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/r2-preview/actual_capture_test.dart: (setUpAll)
+00:00 +0: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/r2-preview/actual_capture_test.dart: capture actual-light
+00:00 +1: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/r2-preview/actual_capture_test.dart: capture actual-dark
+00:00 +2: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/r2-preview/actual_capture_test.dart: capture actual-large
+00:01 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/build/r2-preview/actual_capture_test.dart: (tearDownAll)
+00:01 +3: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart
+00:01 +3: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 列表分页（AUX-AC-08） 超过 2000 件物品仍可计数、查看尾部详情并进入今天
+00:02 +4: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 列表分页（AUX-AC-08） 超过 2000 条的列表可继续翻到真正尾部
+00:06 +5: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 列表分页（AUX-AC-08） 25 条账目：首屏只出 20 条，翻到底变「已经到底」
+00:06 +6: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 列表分页（AUX-AC-08） 200+ 条账目：列表按页出，首页计数是真实条数
+00:06 +7: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 三态（载 / 空 / 败） 空库 → 空态（不是失败态）+ 空态可新增（AUX-AC-32）
+00:06 +8: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 三态（载 / 空 / 败） 损坏态 → 读取失败卡，**不伪装空库**（AUX-AC-10）
+00:06 +9: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 三态（载 / 空 / 败） 加载态 ≠ 空态：刚读是加载态，落定后才给数据
+00:06 +10: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: C 方向呈现与响应式布局 expiry 搜索图标在 dark 下实际绘制为 18dp
+00:06 +11: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: C 方向呈现与响应式布局 notes 搜索图标在 dark 下实际绘制为 18dp
+00:06 +12: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: C 方向呈现与响应式布局 expiry 搜索图标在 light 下实际绘制为 18dp
+00:06 +13: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: C 方向呈现与响应式布局 notes 搜索图标在 light 下实际绘制为 18dp
+00:06 +14: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: C 方向呈现与响应式布局 首页与列表页在两主题及 320dp / 2.0 字号下遵循令牌且无溢出
+00:07 +15: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: C 方向呈现与响应式布局 标准手机宽度下 DataCenterRowTile 右侧值贴右对齐且无 chevron（dc 行去箭头）
+00:07 +16: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 首页（六入口 · 真实计数） 六模块入口都在（AUX-AC-20）；行尾是真实条数
+00:07 +17: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/data_center_test.dart: 详情可写（AD-019 修订旧 AUX-AC-09 · §4.3 / §2.5） 详情字段可见 + 有编辑 / 删除 + 删除强确认文案=对象名 + 取消零变更 + 确认后删除
+00:07 +18: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart
+00:08 +18: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: 行数据重排（dc-list 镜头排布 · 纯展示映射） expiryRow：副行 =「分类 · 到期 日期」，右值 = 天数，状态 = 底色胶囊
+00:08 +19: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: 行数据重排（dc-list 镜头排布 · 纯展示映射） ledgerRow：标题 = 条目名、副行 =「MM-dd · 分类 · 方向」、右值 = 带符号金额、修改过带胶囊
+00:08 +20: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: 行数据重排（dc-list 镜头排布 · 纯展示映射） noteRow：语音 / 对话来源并入副行标签化，右值不再出来源；手动不加段
+00:08 +21: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: 行数据重排（dc-list 镜头排布 · 纯展示映射） todoRow：副行 = 日期时刻 · 提醒信息，状态胶囊 = 今天到期 / 已逾期；完成行 checkDone
+00:08 +22: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: FAB（dc-list 五镜头 · 三入口并存） 物品列表有蓝色圆形 FAB，点开本地表单（双保存入口）
+00:09 +23: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: FAB（dc-list 五镜头 · 三入口并存） 习惯列表镜头未画 FAB → 不给
+00:09 +24: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: dc-list-ledger 月份卡行（点卡弹既有居中选择器） 选月后筛选生效：卡标题与值同步、列表只出该月记录
+00:09 +25: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/dc_restyle_test.dart: dc-category 整页（计数 / 默认分类前置挡板） 行内 tag 图标 +「N 件」计数；默认分类行无链接并就地标注
+00:09 +26: loading /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart
+00:10 +26: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart: 真实仓储：跨月/方向筛选同步，对话共有条件相等，精确分类排除备注碰词
+00:10 +27: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart: 真实存储修订信号：改金额与删记录后汇总明细同步，无额外手动刷新
+00:11 +28: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart: 分页只限制行数：全量统计，翻页后筛选回顶且记录行仍打开正确详情
+00:11 +29: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart: 成功空库与加载、失败严格分开；失败不得出现虚假零汇总
+00:11 +30: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart: 320dp 2倍文字 浅色：完整大额和筛选范围可滚动阅读
+00:11 +31: /Users/LXH/claude/CC-Helper-Android/cc_helper_app/test/data_center/ledger_summary_list_test.dart: 320dp 2倍文字 深色：完整大额和筛选范围可滚动阅读
+00:11 +32: All tests passed!

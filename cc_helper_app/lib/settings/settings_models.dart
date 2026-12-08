@@ -131,7 +131,7 @@ const String kDefaultDndEnd = '08:00';
 ///
 /// ⚠️ **方向 C（原型版本行「0.2.0+14」含 build 号）**：本常量改含 build 号
 ///   的完整版本串；升版时须与 `pubspec.yaml` 的 `version:` **两处人工同步**。
-const String kAppVersion = '0.2.0+14';
+const String kAppVersion = '0.2.0+16';
 
 /// 设置页状态（**从信封 / 偏好 / 密钥文件读出的真实值**）。
 ///
@@ -305,7 +305,7 @@ class ExportChannelFeedback {
 /// ⚠️ **分享通道三态**（`share_plus` 的 `ShareResult`）：
 ///   · `success` → **成功**（现成功文案：含字节数、不含密钥）；
 ///   · `shareDismissed` → **用户主动取消**（分享面板**确实调起过**）→
-///     **中性文案**「已取消分享。备份已生成，可随时再试。」+ **不走危险色**
+///     **中性文案**「已取消分享。数据已生成，可随时再试。」+ **不走危险色**
 ///     （**不是错误**；说「没能调起来」与事实不符 → D-B7-03 的根因）；
 ///   · `shareUnavailable` → **没能确认分享结果** → 如实失败文案 + 危险色；
 ///   · 异常（`shareFailed` 等）→ **没能调起来** → 如实失败文案 + 危险色。
@@ -320,9 +320,9 @@ ExportChannelFeedback exportChannelFeedback({
   if (ok) {
     return ExportChannelFeedback(
       text: switch (channel) {
-        ExportChannel.clipboard => '已导出备份（$byteSize 字节）并复制到剪贴板；备份不含密钥。',
-        ExportChannel.share => '已导出备份（$byteSize 字节）并调起系统分享；备份不含密钥。',
-        ExportChannel.file => '已导出备份（$byteSize 字节）并存成文件；备份不含密钥。',
+        ExportChannel.clipboard => '已导出数据（$byteSize 字节）并复制到剪贴板；数据不含密钥。',
+        ExportChannel.share => '已导出数据（$byteSize 字节）并调起系统分享；数据不含密钥。',
+        ExportChannel.file => '已导出数据（$byteSize 字节）并存成文件；数据不含密钥。',
       },
       danger: false,
     );
@@ -330,31 +330,31 @@ ExportChannelFeedback exportChannelFeedback({
   switch (channel) {
     case ExportChannel.clipboard:
       return const ExportChannelFeedback(
-        text: '备份已生成，但没能复制到剪贴板（换个通道再试）。',
+        text: '数据已生成，但没能复制到剪贴板（换个通道再试）。',
         danger: true,
       );
     case ExportChannel.share:
       // ⚠️ **D-B7-03**：**用户取消** → 中性如实（不走危险色）。
       if (reason == 'shareDismissed') {
         return const ExportChannelFeedback(
-          text: '已取消分享。备份已生成，可随时再试。',
+          text: '已取消分享。数据已生成，可随时再试。',
           danger: false,
         );
       }
       // ⚠️ **没能确认结果**（平台没回报）→ 如实失败（不猜）。
       if (reason == 'shareUnavailable') {
         return const ExportChannelFeedback(
-          text: '备份已生成，但没能确认分享结果（换个通道再试）。',
+          text: '数据已生成，但没能确认分享结果（换个通道再试）。',
           danger: true,
         );
       }
       return const ExportChannelFeedback(
-        text: '备份已生成，但系统分享没能调起来（换个通道再试）。',
+        text: '数据已生成，但系统分享没能调起来（换个通道再试）。',
         danger: true,
       );
     case ExportChannel.file:
       return const ExportChannelFeedback(
-        text: '备份已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。',
+        text: '数据已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。',
         danger: true,
       );
   }

@@ -108,7 +108,7 @@ Future<(String, Color?)> _runShareExport(
   StorageSession session,
 ) async {
   await _pumpSettings(tester, session);
-  await tester.tap(find.text('导出 App 备份'));
+  await tester.tap(find.text('导出数据'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('系统分享'));
   await tester.pumpAndSettle();
@@ -161,13 +161,13 @@ void main() {
         byteSize: 128,
       );
 
-      expect(success.text, contains('已导出备份'));
+      expect(success.text, contains('已导出数据'));
       expect(success.text, contains('128 字节'));
       expect(success.text, contains('不含密钥'));
       expect(success.danger, isFalse);
 
       expect(dismissed.text, contains('已取消分享'));
-      expect(dismissed.text, contains('备份已生成'));
+      expect(dismissed.text, contains('数据已生成'));
       expect(dismissed.danger, isFalse, reason: '**用户取消不是错误** → 不走危险色');
 
       expect(failed.text, contains('没能调起来'));
@@ -213,7 +213,7 @@ void main() {
       final (text, color) = await _runShareExport(tester, session);
 
       expect(text, contains('已取消分享'), reason: '取消 → 如实说取消');
-      expect(text, contains('备份已生成'), reason: '备份本体确实生成了');
+      expect(text, contains('数据已生成'), reason: '导出数据本体确实生成了');
       expect(text, isNot(contains('没能调起来')), reason: '**反向断言**（D-B7-03）');
       expect(
         color,
@@ -232,7 +232,7 @@ void main() {
       final session = await _buildSession(_seededStore());
       final (text, color) = await _runShareExport(tester, session);
 
-      expect(text, contains('已导出备份'));
+      expect(text, contains('已导出数据'));
       expect(text, contains('不含密钥'));
       expect(text, isNot(contains('已取消分享')));
       expect(color, AppTokens.of(Brightness.light).color('sub'));

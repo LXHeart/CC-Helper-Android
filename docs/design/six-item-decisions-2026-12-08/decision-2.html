@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>决策 2 · 「N 项」计数</title>
+  <link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main class="workspace">
+  <header class="page-head">
+    <p class="eyebrow">CC · 六项体验优化 · 2026-12-08</p>
+    <h1>「N 项」这类计数还留不留？</h1>
+    <p class="lede">分成两个小问题看：2a 日程页每个日期的小标题，2b 桌面小组件的卡面副标题。各选一个。</p>
+  </header>
+
+  <section class="panels four" aria-label="计数去留的四个方案">
+
+    <!-- 2a 现状 -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip now">2a · 现状</span>
+        <h2 class="panel-title">日程页 · 带计数</h2>
+        <p class="panel-desc">每个日期标题后带「· 3 项」，一眼知道这天有几件事。</p>
+      </div>
+      <div class="phone four" data-phone="d2-a">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar" style="height:56px">
+            <div class="left"><button class="round-btn sm"><span class="ic ic-back" style="width:20px;height:20px"></span></button></div>
+            <div class="bar-title" style="font-size:18px">日常安排</div>
+            <div class="right"><button class="round-btn sm"><span class="ic ic-refresh" style="width:18px;height:18px"></span></button></div>
+          </div>
+          <div class="today-body">
+            <div class="today-top" style="padding:0 14px">
+              <div class="chips" style="padding:2px 0 0;gap:7px">
+                <span class="dc-chip on">今天</span>
+                <span class="dc-chip">未来7天</span>
+                <span class="dc-chip">未定日期</span>
+              </div>
+              <div class="range-line" style="padding:7px 0 0">2026-12-08</div>
+            </div>
+            <div class="schedule-list">
+              <div class="sec-title">今天 · 2026-12-08 <span class="hl">· 3 项</span></div>
+              <div class="schedule-card card">
+                <div class="row">
+                  <span class="unchecked"></span>
+                  <div class="row-main"><div class="row-title">拉伸 10 分钟</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                  <button class="text-btn" style="font-size:14px;min-width:46px">完成</button>
+                </div>
+                <div class="row">
+                  <span class="unchecked"></span>
+                  <div class="row-main"><div class="row-title">买牛奶</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                  <button class="text-btn" style="font-size:14px;min-width:46px">完成</button>
+                </div>
+                <div class="row">
+                  <span class="sq-icon"><span class="ic ic-box" style="width:21px;height:21px"></span></span>
+                  <div class="row-main"><div class="row-title">酸奶</div><div class="row-sub">物品 · 还剩 2 天 · 到期 2026-12-10</div></div>
+                  <span class="row-chev"><span class="ic ic-chev" style="width:17px;height:17px"></span></span>
+                </div>
+              </div>
+              <div class="sec-title">2026-12-06 · 周日 <span class="hl">· 1 项</span></div>
+              <div class="schedule-card card">
+                <div class="row">
+                  <span class="unchecked"></span>
+                  <div class="row-main"><div class="row-title">交房租</div><div class="row-sub">待办 · 已逾期 · 2026-12-06</div></div>
+                  <button class="text-btn" style="font-size:14px;min-width:46px">完成</button>
+                </div>
+              </div>
+              <div class="sec-title">今天的习惯</div>
+              <div class="schedule-card card">
+                <div class="row">
+                  <span class="sq-icon"><span class="ic ic-flame" style="width:21px;height:21px"></span></span>
+                  <div class="row-main"><div class="row-title">喝够 8 杯水</div><div class="row-sub">习惯 · 今天尚未打卡 · 2026-12-08</div></div>
+                  <span class="row-chev"><span class="ic ic-chev" style="width:17px;height:17px"></span></span>
+                </div>
+              </div>
+              <div class="bottom-ghost" style="margin:2px 14px 10px;height:42px;font-size:14px">查看全部记录与未安排待办</div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- 2a 方案 B -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip alt">2a · 方案 B</span>
+        <h2 class="panel-title">日程页 · 只留日期</h2>
+        <p class="panel-desc">日期标题只留「今天 · 2026-12-08」，数量不再出现。</p>
+      </div>
+      <div class="phone four" data-phone="d2-b">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="appbar" style="height:56px">
+            <div class="left"><button class="round-btn sm"><span class="ic ic-back" style="width:20px;height:20px"></span></button></div>
+            <div class="bar-title" style="font-size:18px">日常安排</div>
+            <div class="right"><button class="round-btn sm"><span class="ic ic-refresh" style="width:18px;height:18px"></span></button></div>
+          </div>
+          <div class="today-body">
+            <div class="today-top" style="padding:0 14px">
+              <div class="chips" style="padding:2px 0 0;gap:7px">
+                <span class="dc-chip on">今天</span>
+                <span class="dc-chip">未来7天</span>
+                <span class="dc-chip">未定日期</span>
+              </div>
+              <div class="range-line" style="padding:7px 0 0">2026-12-08</div>
+            </div>
+            <div class="schedule-list">
+              <div class="sec-title">今天 · 2026-12-08</div>
+              <div class="schedule-card card">
+                <div class="row">
+                  <span class="unchecked"></span>
+                  <div class="row-main"><div class="row-title">拉伸 10 分钟</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                  <button class="text-btn" style="font-size:14px;min-width:46px">完成</button>
+                </div>
+                <div class="row">
+                  <span class="unchecked"></span>
+                  <div class="row-main"><div class="row-title">买牛奶</div><div class="row-sub">待办 · 今天到期 · 2026-12-08</div></div>
+                  <button class="text-btn" style="font-size:14px;min-width:46px">完成</button>
+                </div>
+                <div class="row">
+                  <span class="sq-icon"><span class="ic ic-box" style="width:21px;height:21px"></span></span>
+                  <div class="row-main"><div class="row-title">酸奶</div><div class="row-sub">物品 · 还剩 2 天 · 到期 2026-12-10</div></div>
+                  <span class="row-chev"><span class="ic ic-chev" style="width:17px;height:17px"></span></span>
+                </div>
+              </div>
+              <div class="sec-title">2026-12-06 · 周日</div>
+              <div class="schedule-card card">
+                <div class="row">
+                  <span class="unchecked"></span>
+                  <div class="row-main"><div class="row-title">交房租</div><div class="row-sub">待办 · 已逾期 · 2026-12-06</div></div>
+                  <button class="text-btn" style="font-size:14px;min-width:46px">完成</button>
+                </div>
+              </div>
+              <div class="sec-title">今天的习惯</div>
+              <div class="schedule-card card">
+                <div class="row">
+                  <span class="sq-icon"><span class="ic ic-flame" style="width:21px;height:21px"></span></span>
+                  <div class="row-main"><div class="row-title">喝够 8 杯水</div><div class="row-sub">习惯 · 今天尚未打卡 · 2026-12-08</div></div>
+                  <span class="row-chev"><span class="ic ic-chev" style="width:17px;height:17px"></span></span>
+                </div>
+              </div>
+              <div class="bottom-ghost" style="margin:2px 14px 10px;height:42px;font-size:14px">查看全部记录与未安排待办</div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- 2b 现状 -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip now">2b · 现状</span>
+        <h2 class="panel-title">小组件 · 带计数</h2>
+        <p class="panel-desc">卡面副标题「今天 · 日期混排 · 3 项待处理」。</p>
+      </div>
+      <div class="phone four wallphone" data-phone="d2-c">
+        <div class="statusbar" style="position:absolute;left:0;right:0;top:0;color:var(--text)">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="launcher" style="padding-top:34px">
+            <div class="widget">
+              <div class="widget-head">
+                <span class="ic ic-cal"></span>
+                <span class="widget-title">日常概览</span>
+                <span class="widget-more">⋮</span>
+              </div>
+              <div class="widget-sub">今天 · 日期混排 · <span class="hl">3 项待处理</span></div>
+              <div class="widget-group">今天</div>
+              <div class="wrow">
+                <div class="wrow-main"><div class="wrow-title">拉伸 10 分钟</div><div class="wrow-sub">待办 · 今天 15:00</div></div>
+                <span class="wrow-action">完成</span>
+              </div>
+              <div class="wrow">
+                <div class="wrow-main"><div class="wrow-title">酸奶</div><div class="wrow-sub">物品 · 还剩 2 天</div></div>
+                <span class="wrow-action">查看</span>
+              </div>
+              <div class="wrow">
+                <div class="wrow-main"><div class="wrow-title">买牛奶</div><div class="wrow-sub">待办 · 今天</div></div>
+                <span class="wrow-action">完成</span>
+              </div>
+              <div class="widget-tail">查看全部安排</div>
+              <div class="widget-foot">更新 12-08 09:20</div>
+            </div>
+
+            <div class="home-grid">
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-cal" style="width:20px;height:20px"></span></span><span>日程</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-todo" style="width:20px;height:20px"></span></span><span>待办</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-note" style="width:20px;height:20px"></span></span><span>笔记</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-yen" style="width:20px;height:20px"></span></span><span>记账</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-box" style="width:20px;height:20px"></span></span><span>物品</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-scale" style="width:20px;height:20px"></span></span><span>体重</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-flame" style="width:20px;height:20px"></span></span><span>习惯</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-gear" style="width:20px;height:20px"></span></span><span>设置</span></div>
+            </div>
+            <div class="launcher-caption">示例桌面 · 小组件 4×2</div>
+            <div class="launcher-dock">
+              <span class="dock-icon"><span class="ic ic-cal" style="width:21px;height:21px"></span></span>
+              <span class="dock-icon"><span class="ic ic-todo" style="width:21px;height:21px"></span></span>
+              <span class="dock-icon"><span class="ic ic-note" style="width:21px;height:21px"></span></span>
+              <span class="dock-icon"><span class="ic ic-gear" style="width:21px;height:21px"></span></span>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+    <!-- 2b 方案 B -->
+    <article class="panel small">
+      <div class="panel-head">
+        <span class="chip alt">2b · 方案 B</span>
+        <h2 class="panel-title">小组件 · 去掉计数</h2>
+        <p class="panel-desc">副标题只留「今天 · 日期混排」，不再报待处理数量。</p>
+      </div>
+      <div class="phone four wallphone" data-phone="d2-d">
+        <div class="statusbar" style="position:absolute;left:0;right:0;top:0;color:var(--text)">
+          <span>9:41</span>
+          <span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="battery"></span></span>
+        </div>
+        <div class="screen">
+          <div class="launcher" style="padding-top:34px">
+            <div class="widget">
+              <div class="widget-head">
+                <span class="ic ic-cal"></span>
+                <span class="widget-title">日常概览</span>
+                <span class="widget-more">⋮</span>
+              </div>
+              <div class="widget-sub">今天 · 日期混排</div>
+              <div class="widget-group">今天</div>
+              <div class="wrow">
+                <div class="wrow-main"><div class="wrow-title">拉伸 10 分钟</div><div class="wrow-sub">待办 · 今天 15:00</div></div>
+                <span class="wrow-action">完成</span>
+              </div>
+              <div class="wrow">
+                <div class="wrow-main"><div class="wrow-title">酸奶</div><div class="wrow-sub">物品 · 还剩 2 天</div></div>
+                <span class="wrow-action">查看</span>
+              </div>
+              <div class="wrow">
+                <div class="wrow-main"><div class="wrow-title">买牛奶</div><div class="wrow-sub">待办 · 今天</div></div>
+                <span class="wrow-action">完成</span>
+              </div>
+              <div class="widget-tail">查看全部安排</div>
+              <div class="widget-foot">更新 12-08 09:20</div>
+            </div>
+
+            <div class="home-grid">
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-cal" style="width:20px;height:20px"></span></span><span>日程</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-todo" style="width:20px;height:20px"></span></span><span>待办</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-note" style="width:20px;height:20px"></span></span><span>笔记</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-yen" style="width:20px;height:20px"></span></span><span>记账</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-box" style="width:20px;height:20px"></span></span><span>物品</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-scale" style="width:20px;height:20px"></span></span><span>体重</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-flame" style="width:20px;height:20px"></span></span><span>习惯</span></div>
+              <div class="home-app"><span class="dock-icon"><span class="ic ic-gear" style="width:20px;height:20px"></span></span><span>设置</span></div>
+            </div>
+            <div class="launcher-caption">示例桌面 · 小组件 4×2</div>
+            <div class="launcher-dock">
+              <span class="dock-icon"><span class="ic ic-cal" style="width:21px;height:21px"></span></span>
+              <span class="dock-icon"><span class="ic ic-todo" style="width:21px;height:21px"></span></span>
+              <span class="dock-icon"><span class="ic ic-note" style="width:21px;height:21px"></span></span>
+              <span class="dock-icon"><span class="ic ic-gear" style="width:21px;height:21px"></span></span>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div>
+    </article>
+
+  </section>
+
+  <p class="sheet-foot">原型示意图 · 示例数据 · 真机截图与逐项结论见决策清单</p>
+</main>
+<script>
+(function(){
+  function measure(){
+    var d=document.documentElement,b=document.body;
+    var phones=[].map.call(document.querySelectorAll('.phone'),function(p){
+      var r=p.getBoundingClientRect();
+      return {id:p.getAttribute('data-phone')||'',top:Math.round(r.top*100)/100,left:Math.round(r.left*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100};
+    });
+    var bodyH=Math.ceil(b.getBoundingClientRect().height);
+    var outside=phones.filter(function(r){return r.top<-0.5||r.left<-0.5||r.right>window.innerWidth+0.5||r.bottom>bodyH+0.5}).map(function(r){return r.id});
+    var titles=[].map.call(document.querySelectorAll('.panel-title'),function(t){return t.textContent.trim()});
+    var audit={
+      vw:window.innerWidth,vh:window.innerHeight,
+      docScrollW:d.scrollWidth,docScrollH:d.scrollHeight,
+      bodyW:Math.ceil(b.getBoundingClientRect().width),bodyH:bodyH,
+      overflowX:d.scrollWidth>window.innerWidth+0.5,
+      overflowY:d.scrollHeight>window.innerHeight+0.5,
+      phones:phones,outside:outside,
+      titles:titles,emptyTitles:titles.filter(function(t){return !t}).length,
+      chips:[].map.call(document.querySelectorAll('.chip'),function(c){return c.textContent.trim()})
+    };
+    d.setAttribute('data-audit',JSON.stringify(audit));
+  }
+  measure();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){requestAnimationFrame(measure)})}
+})();
+</script>
+</body>
+</html>

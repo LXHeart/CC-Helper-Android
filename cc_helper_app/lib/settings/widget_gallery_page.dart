@@ -6,8 +6,8 @@
 //       widget-gallery-pick / widget-gallery-done / widget-gallery-manual）。
 //
 // 【口径】
-//   · 「所有的小部件」严格 = AndroidManifest 注册的**六个** provider
-//     （`kWidgetGalleryItems`；不新增第七类）；名称复用 `widget_title_*` 六串；
+//   · 「所有的小部件」严格 = AndroidManifest 注册的 provider（原六类 + 五种新卡片）
+//     （`kWidgetGalleryItems`）；名称复用 `widget_title_*` 六串；
 //   · 预览产出 = **Flutter 重绘 mock**（RemoteViews 无法在 Flutter 内渲染），
 //     按 `widget_*.xml` 的 minWidth/minHeight 等比缩（缺省 0.66，窄屏再收）；
 //     卡区注明「预览示意，实际以桌面渲染为准」；mock 数据为虚构示意
@@ -40,6 +40,7 @@ class WidgetGalleryItem {
   const WidgetGalleryItem({
     required this.key,
     required this.name,
+    required this.description,
     required this.iconKey,
     required this.providerClass,
     required this.designHeight,
@@ -52,6 +53,9 @@ class WidgetGalleryItem {
 
   /// 显示名（**复用 `widget_title_*` 六串，逐字一致**）。
   final String name;
+
+  /// 用途及动作边界（与 Android `widget_description_*` 保持一致）。
+  final String description;
 
   /// 预览头部的线性图标 key（[LineIcon]）。
   final String iconKey;
@@ -69,13 +73,13 @@ class WidgetGalleryItem {
   final int cellHeight;
 
   /// 设计宽度（六类 `minWidth` 均为 250dp）。
-  double get designWidth => 250;
+  double get designWidth => cellWidth == 2 ? 144 : 250;
 
   /// 底栏格数说明（如「4×4 格」；与 `widget_*.xml` 实值一致）。
   String get cellLabel => '$cellWidth×$cellHeight 格';
 }
 
-/// 画廊六类（顺序与 AndroidManifest 注册 / Kotlin 白名单一致）。
+/// 画廊注册条目（顺序与 AndroidManifest 注册 / Kotlin 白名单一致）。
 ///
 /// `final` 而非 `const`：`providerClass` 按下标取自 [kWidgetProviderClasses]，
 /// 而 Dart 常量表达式不支持 const 列表下标（真源单份、不复制串）。
@@ -83,6 +87,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'todo',
     name: '待办',
+    description: '查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。',
     iconKey: 'todo',
     providerClass: kWidgetProviderClasses[0],
     designHeight: 248,
@@ -92,6 +97,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'items',
     name: '物品',
+    description: '按到期日查看管理中物品；只读摘要，点按打开查看。',
     iconKey: 'box',
     providerClass: kWidgetProviderClasses[1],
     designHeight: 248,
@@ -101,6 +107,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'notes',
     name: '笔记',
+    description: '查看最近更新的笔记标题；只读摘要，点按打开查看。',
     iconKey: 'note',
     providerClass: kWidgetProviderClasses[2],
     designHeight: 248,
@@ -110,6 +117,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'habits',
     name: '习惯',
+    description: '查看今日打卡状态与连续天数；可打卡，当天可撤销。',
     iconKey: 'flame',
     providerClass: kWidgetProviderClasses[3],
     designHeight: 248,
@@ -119,6 +127,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'ledger',
     name: '本月支出',
+    description: '查看本月支出合计；只读摘要，点按打开记账。',
     iconKey: 'yen',
     providerClass: kWidgetProviderClasses[4],
     designHeight: 144,
@@ -128,11 +137,62 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'weight',
     name: '体重',
+    description: '查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。',
     iconKey: 'scale',
     providerClass: kWidgetProviderClasses[5],
     designHeight: 144,
     cellWidth: 4,
     cellHeight: 2,
+  ),
+  WidgetGalleryItem(
+    key: 'schedule',
+    name: '日常安排',
+    description: '选择今天、未来7天或未定日期，支持日期混排和模块分组；可完成待办和打卡。',
+    iconKey: 'calendar',
+    providerClass: kWidgetProviderClasses[6],
+    designHeight: 216,
+    cellWidth: 4,
+    cellHeight: 3,
+  ),
+  WidgetGalleryItem(
+    key: 'single_habit',
+    name: '单习惯',
+    description: '固定关注一个习惯；今日打卡及撤销，每张卡片独立选择。',
+    iconKey: 'flame',
+    providerClass: kWidgetProviderClasses[7],
+    designHeight: 160,
+    cellWidth: 2,
+    cellHeight: 2,
+  ),
+  WidgetGalleryItem(
+    key: 'spend',
+    name: '支出',
+    description: '查看今天和本月支出，点数字查看同一范围明细。',
+    iconKey: 'yen',
+    providerClass: kWidgetProviderClasses[8],
+    designHeight: 160,
+    cellWidth: 2,
+    cellHeight: 2,
+  ),
+  WidgetGalleryItem(
+    key: 'overview',
+    name: '日常概览',
+    description: '将日常安排、固定习惯和支出放在一张卡片；独立设置范围和分组。',
+    iconKey: 'calendar',
+    providerClass: kWidgetProviderClasses[9],
+    designHeight: 344,
+    cellWidth: 4,
+    cellHeight: 4,
+  ),
+  WidgetGalleryItem(
+    key: 'quick_actions',
+    name: '快捷操作',
+    description: '直接新建记账、待办、笔记，或打开本地工具。',
+    iconKey: 'widgets',
+    providerClass: kWidgetProviderClasses[10],
+    designHeight: 72,
+    cellWidth: 4,
+    cellHeight: 1,
   ),
 ];
 
@@ -254,6 +314,12 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final manual = _pinSupported == false;
+    final hint = manual
+        ? '当前桌面不支持一键添加，按下面四步手动添加。'
+        : '共 ${kWidgetGalleryItems.length} 个小组件。点选一个，再点「添加到桌面」。';
+    final selectedItem = _selected == null
+        ? null
+        : kWidgetGalleryItems[_selected!];
     return Scaffold(
       backgroundColor: tokens.color('bg'),
       appBar: const SettingsTopBar(title: '桌面小组件'),
@@ -277,10 +343,11 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                       AppSpacing.sp1,
                     ),
                     child: Text(
-                      // 引导文案按钉选支持态给（原型 galleryHint / manual hint）。
-                      manual
-                          ? '当前桌面不支持一键添加，按下面四步手动添加。'
-                          : '共 ${kWidgetGalleryItems.length} 个小组件。点选一个，再点「添加到桌面」。',
+                      // 选中后在既有提示中补用途；不显示系统 description 的宿主
+                      // 仍可在此读到范围和动作边界，手动添加模式也适用。
+                      selectedItem == null
+                          ? hint
+                          : '${selectedItem.name}：${selectedItem.description}\n$hint',
                       style: TextStyle(
                         fontSize: AppFontScale.bodySmall.size,
                         height: AppFontScale.bodySmall.lineHeight,
@@ -297,7 +364,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                       AppSpacing.sp3,
                     ),
                     child: Text(
-                      '预览示意，实际以桌面渲染为准。',
+                      '预览示意，格数与实际大小由桌面决定。',
                       style: TextStyle(
                         fontSize: AppFontScale.micro.size,
                         height: AppFontScale.micro.lineHeight,
@@ -324,7 +391,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
     const steps = <String>[
       '长按桌面空白处',
       '在菜单里选「小组件」',
-      '找到 CC Helper',
+      '找到 CC；小米桌面可从「全部应用」进入「安卓小部件」',
       '把要用的那个拖到桌面',
     ];
     return SettingsGroup(
@@ -571,6 +638,53 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
       case 'ledger':
         children.add(_mockBig(tokens, '1,286.50'));
         children.add(_mockFoot(tokens, '12 月 · 更新于 09:00'));
+      case 'schedule':
+        children.add(_mockFoot(tokens, '今天 · 模块分组 · 3 项'));
+        children.add(_mockRow(tokens, '取快递', '待办 · 16:00 · 完成'));
+        children.add(_mockRow(tokens, '牛奶', '今天到期 · 查看'));
+        children.add(_mockFoot(tokens, '查看全部安排'));
+      case 'single_habit':
+        children.add(_mockRow(tokens, '阅读', '今天未打卡'));
+        children.add(_mockFoot(tokens, '连续 4 天 · 打卡'));
+      case 'spend':
+        children.add(_mockFoot(tokens, '今日支出'));
+        children.add(_mockBig(tokens, '¥36.00'));
+        children.add(_mockCount(tokens, '本月 ¥386.00'));
+      case 'overview':
+        children.add(_mockFoot(tokens, '今天 · 模块分组 · 3 项'));
+        children.add(_mockRow(tokens, '取快递', '待办 · 16:00 · 完成'));
+        children.add(_mockRow(tokens, '牛奶', '今天到期 · 查看'));
+        children.add(_mockFoot(tokens, '阅读 · 今天未打卡'));
+        children.add(_mockBig(tokens, '¥36.00'));
+        children.add(_mockFoot(tokens, '今日支出 · 本月 ¥386.00'));
+      case 'quick_actions':
+        children.clear();
+        children.add(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final entry in [
+                ('yen', '记账'),
+                ('check', '待办'),
+                ('note', '笔记'),
+                ('filter', '工具'),
+              ])
+                Column(
+                  children: [
+                    LineIcon(entry.$1, size: 16, color: tokens.color('blue-d')),
+                    const SizedBox(height: 4),
+                    Text(
+                      entry.$2,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: tokens.color('text'),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        );
       case 'weight':
         children.add(_mockBig(tokens, '68.4'));
         children.add(_mockFoot(tokens, 'kg · 较上次 -0.2'));
@@ -657,14 +771,18 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
   Widget _mockBig(AppTokenSet tokens, String text) {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 26,
-          fontWeight: FontWeight.w700,
-          height: 1.2,
-          color: tokens.color('text'),
-          fontFamilyFallback: AppFontScale.sansStack,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            height: 1.2,
+            color: tokens.color('text'),
+            fontFamilyFallback: AppFontScale.sansStack,
+          ),
         ),
       ),
     );

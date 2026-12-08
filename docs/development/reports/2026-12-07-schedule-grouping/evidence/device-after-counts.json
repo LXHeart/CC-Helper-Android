@@ -1,0 +1,14 @@
+{
+  "device": "b395b4ae",
+  "method": "mobile accessibility tree from hub data center",
+  "counts": {
+    "expiry": 2,
+    "ledger": 4,
+    "todo": 13,
+    "weight": 0,
+    "notes": 0,
+    "habits": 1
+  },
+  "businessWrites": false,
+  "verifiedAgainOnFinalApk": "8cb95de3f30f73365b9269871df31094c8f94ece463f4b99f7df271eb82fb4a6"
+}

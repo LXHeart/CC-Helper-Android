@@ -84,7 +84,6 @@ object AttachmentNative {
     private const val TAG = "AttachmentNative"
 
     /** 清单里 FileProvider 的 authorities（见 AndroidManifest.xml 的 provider 节点）。 */
-    private const val FILE_PROVIDER_AUTHORITY = "com.cchelper.app.fileprovider"
 
     /** 附件工作目录（cacheDir 下；res/xml/attach_paths.xml 只暴露这一个目录）。 */
     private const val ATTACHMENT_DIR = "attachments"
@@ -338,7 +337,7 @@ object AttachmentNative {
                 throw IOException("camera output unavailable")
             }
             pending.source = target
-            val uri = FileProvider.getUriForFile(activity, FILE_PROVIDER_AUTHORITY, target)
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", target)
             val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra(MediaStore.EXTRA_OUTPUT, uri)
                 // Lollipop+ 靠 ClipData 把同一个 Uri 的读写授权带给相机。

@@ -4,7 +4,6 @@
 
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +12,7 @@ import '../../ai/llm_client.dart';
 import '../../ai/voice_polisher.dart';
 import '../../ai/voice_recorder.dart';
 import '../../tokens/app_tokens.dart';
+import '../../settings/voice_haptics.dart';
 import '../attachment.dart';
 import '../attachment_cache.dart';
 import '../attachment_channel.dart';
@@ -76,7 +76,7 @@ class ChatComposer extends ConsumerStatefulWidget {
   /// Opens the operating-system microphone settings.
   final Future<bool> Function()? onOpenAppSettings;
 
-  /// Optional haptic callback; defaults to a selection haptic.
+  /// Optional override called once when recording has actually started.
   final VoidCallback? onHoldHaptic;
 
   /// 待发送附件变了（带上 / 替换 / 移除 / 发送后清空）时回报。
@@ -120,6 +120,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   /// 原生拍照 / 选文件在途（期间相机钮与加号置灰）。
   bool _attachmentBusy = false;
+  bool _recordingHapticSent = false;
 
   @override
   void initState() {
@@ -298,8 +299,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     }
     _holdingVoice = true;
     _submissionInFlight = false;
-    widget.onHoldHaptic?.call();
-    if (widget.onHoldHaptic == null) unawaited(HapticFeedback.selectionClick());
+    _recordingHapticSent = false;
     unawaited(_voice?.press());
   }
 
@@ -376,6 +376,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     if (voice == null) return;
     if (voice.state.permissionDenied) _permissionDenied = true;
     if (!mounted) return;
+    if (_holdingVoice &&
+        voice.state.phase == VoiceInputPhase.recording &&
+        !_recordingHapticSent) {
+      _recordingHapticSent = true;
+      if (widget.onHoldHaptic != null) {
+        widget.onHoldHaptic!();
+      } else {
+        final strength = ref.read(voiceHapticStrengthProvider).asData?.value;
+        if (strength != null) {
+          unawaited(ref.read(voiceHapticsProvider).play(strength));
+        }
+      }
+    }
     _reportRecording();
     if (voice.state.phase == VoiceInputPhase.idle && !voice.transcriptTooLong) {
       _clearFeedback();
@@ -454,6 +467,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(voiceHapticStrengthProvider);
     // 附件缓存整目录被删（清空对话历史 / 清空全部数据）→ 待发送附件的缓存文件
     // 已不存在：同步移除附件条并回报页面。不摘的话附件条照旧显示，随后发送
     // 必报「附件文件已失效」。

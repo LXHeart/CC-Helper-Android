@@ -488,6 +488,7 @@ void main() {
         'habits',
         'ledger',
         'weight',
+        'dashboard',
         'errors',
       }, reason: '顶层键集合 = schema 白名单（schemaVersion 独立于业务信封）');
       // 行级白名单：笔记行只有 id/title/updatedAt —— **没有 body**。

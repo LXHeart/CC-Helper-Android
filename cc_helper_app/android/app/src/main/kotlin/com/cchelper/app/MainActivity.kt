@@ -8,6 +8,11 @@ import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.Settings
 import com.cchelper.app.notify.TodoAlarmNative
+import com.cchelper.app.widget.ScheduleWidgetProvider
+import com.cchelper.app.widget.SingleHabitWidgetProvider
+import com.cchelper.app.widget.SpendWidgetProvider
+import com.cchelper.app.widget.OverviewWidgetProvider
+import com.cchelper.app.widget.QuickActionsWidgetProvider
 import com.cchelper.app.widget.CcWidgetProvider
 import com.cchelper.app.widget.HabitsWidgetProvider
 import com.cchelper.app.widget.ItemsWidgetProvider
@@ -90,6 +95,7 @@ import java.nio.charset.StandardCharsets
  *   · SAF 走不通 → 如实返回 `false`，**不崩、不谎报**。
  */
 class MainActivity : FlutterActivity() {
+    private var brandImageNative: BrandImageNative? = null
 
     /** 待写入的文档内容（发起 SAF 时暂存；结果回来后写进用户选的文件）。 */
     private var pendingDocumentContent: String? = null
@@ -156,6 +162,8 @@ class MainActivity : FlutterActivity() {
                 }
             }
         AttachmentNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        brandImageNative = BrandImageNative(this, flutterEngine.dartExecutor.binaryMessenger)
+        VoiceHapticsNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     /**
@@ -221,6 +229,7 @@ class MainActivity : FlutterActivity() {
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (brandImageNative?.onActivityResult(requestCode, resultCode, data) == true) return
         if (AttachmentNative.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode != REQUEST_CREATE_DOCUMENT) return
         val result = pendingDocumentResult
@@ -424,6 +433,11 @@ class MainActivity : FlutterActivity() {
             PROVIDER_CLASS_HABITS -> HabitsWidgetProvider::class.java
             PROVIDER_CLASS_LEDGER -> LedgerWidgetProvider::class.java
             PROVIDER_CLASS_WEIGHT -> WeightWidgetProvider::class.java
+            "com.cchelper.app.widget.ScheduleWidgetProvider" -> ScheduleWidgetProvider::class.java
+            "com.cchelper.app.widget.SingleHabitWidgetProvider" -> SingleHabitWidgetProvider::class.java
+            "com.cchelper.app.widget.SpendWidgetProvider" -> SpendWidgetProvider::class.java
+            "com.cchelper.app.widget.OverviewWidgetProvider" -> OverviewWidgetProvider::class.java
+            "com.cchelper.app.widget.QuickActionsWidgetProvider" -> QuickActionsWidgetProvider::class.java
             else -> null
         }
     }
@@ -432,6 +446,8 @@ class MainActivity : FlutterActivity() {
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。
      */
     override fun onDestroy() {
+        brandImageNative?.dispose()
+        brandImageNative = null
         val pending = pendingDocumentResult
         pendingDocumentResult = null
         pendingDocumentContent = null
