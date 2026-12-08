@@ -999,6 +999,22 @@ void main() {
       await expectFailure(tester, const HttpOther(500), ChatCopy.voiceFailed);
     });
 
+    testWidgets('HttpOther(429：套餐用量到上限) → 额度文案，长句在提示条里完整显示', (tester) async {
+      await expectFailure(
+        tester,
+        const HttpOther(429),
+        ChatCopy.voiceRateLimited,
+      );
+    });
+
+    testWidgets('HttpOther(402：余额不足) → 余额文案', (tester) async {
+      await expectFailure(
+        tester,
+        const HttpOther(402),
+        ChatCopy.voiceBalanceFailed,
+      );
+    });
+
     testWidgets('BadResponse → 其它文案', (tester) async {
       await expectFailure(tester, const BadResponse(), ChatCopy.voiceFailed);
     });

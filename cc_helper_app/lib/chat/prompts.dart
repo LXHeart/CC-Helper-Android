@@ -216,6 +216,15 @@ class ChatCopy {
   /// 识别失败 · 超限类（时长 / 体积）。
   static const String voiceLimitFailed = '这段录音超出识别上限，没能识别。';
 
+  /// 识别失败 · 额度类（限流 / 套餐用量到上限）。
+  ///
+  /// 上游对「请求过频」与「Token Plan 用量到上限」都回 HTTP 429（业务码 2056），
+  /// 两者的下一步都是等额度恢复 → 合并成一句（2026-12-09 真机实测）。
+  static const String voiceRateLimited = '请求太频繁或套餐用量到了上限，识别没成功。稍后再试，或直接打字。';
+
+  /// 识别失败 · 额度类（余额不足）。
+  static const String voiceBalanceFailed = 'MiniMax 账户余额不足，识别没成功。充值后再试，或直接打字。';
+
   /// 识别失败 · 其它（结构错 / 未知）。
   static const String voiceFailed = '语音识别没成功。再按住说一次，或直接打字。';
 
@@ -231,6 +240,10 @@ class ChatCopy {
       NoValidSpeech() => voiceNoValidSpeech,
       TooLong() => voiceLimitFailed,
       PayloadTooLarge() => voiceLimitFailed,
+      // 额度类不是「再说一次」能解决的（重试只会再撞一次上限）→ 如实说原因。
+      // `statusCode` 原值承载上游 HTTP 码（429 / 402）或 base_resp 业务码（2056 / 1008）。
+      HttpOther(statusCode: 429 || 2056) => voiceRateLimited,
+      HttpOther(statusCode: 402 || 1008) => voiceBalanceFailed,
       HttpOther() => voiceFailed,
       BadResponse() => voiceFailed,
       Unknown() => voiceFailed,

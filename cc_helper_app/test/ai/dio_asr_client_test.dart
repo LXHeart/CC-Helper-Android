@@ -16,6 +16,7 @@ import 'dart:typed_data';
 
 import 'package:cc_helper_app/ai/asr_client.dart';
 import 'package:cc_helper_app/ai/dio_asr_client.dart';
+import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
@@ -259,6 +260,41 @@ void main() {
       final error = await httpCase(429);
       expect(error, isA<HttpOther>());
       expect((error as HttpOther).statusCode, 429);
+    });
+
+    test('HTTP 429 + Token Plan 用量到上限的真实回包 → 额度文案', () async {
+      // 2026-12-09 真机排障实测的回包形状（OpenAI 风格错误体，业务码写在 message 里）：
+      // 归不到 BadResponse / Unknown，且文案层如实说「额度」而不是劝用户重说。
+      final error = await httpCase(
+        429,
+        body:
+            '{"type":"error","error":{"type":"rate_limit_error","message":'
+            '"已达到 Token Plan 用量上限：请升级 Token Plan 套餐或购买积分补充用量。 (2056)",'
+            '"http_code":"429"},"request_id":"trace-x"}',
+      );
+      expect(error, isA<HttpOther>());
+      expect((error as HttpOther).statusCode, 429);
+      expect(ChatCopy.voiceFailureCopy(error), ChatCopy.voiceRateLimited);
+      // 不回显上游报文：文案里不得出现上游的原话或业务码。
+      expect(ChatCopy.voiceFailureCopy(error), isNot(contains('Token Plan')));
+      expect(ChatCopy.voiceFailureCopy(error), isNot(contains('2056')));
+    });
+
+    test('业务码 2056（Token Plan 用量到上限）→ 额度文案', () async {
+      final error = await businessCase(2056);
+      expect((error as HttpOther).statusCode, 2056);
+      expect(ChatCopy.voiceFailureCopy(error), ChatCopy.voiceRateLimited);
+    });
+
+    test('HTTP 402 / 业务码 1008（余额不足）→ 余额文案', () async {
+      expect(
+        ChatCopy.voiceFailureCopy(await httpCase(402)),
+        ChatCopy.voiceBalanceFailed,
+      );
+      expect(
+        ChatCopy.voiceFailureCopy(await businessCase(1008)),
+        ChatCopy.voiceBalanceFailed,
+      );
     });
 
     test('HTTP 500（服务端错误）→ HttpOther(500)', () async {

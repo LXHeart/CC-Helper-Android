@@ -239,10 +239,10 @@ AsrError mapAsrDioError(DioException error) {
 /// | --- | --- | --- |
 /// | 401 / 403 | API Key 缺失或无效 | [Auth] |
 /// | 400 | 参数非法（**含音频超 500 秒**） | [TooLong]（仅当文案含时长线索）/ [HttpOther] |
-/// | 402 | 余额或资源包不足 | [HttpOther] |
+/// | 402 | 余额或资源包不足 | [HttpOther]（文案层 → 余额不足） |
 /// | 413 | 请求体超过 50 MB | [PayloadTooLarge] |
 /// | 422 | 音频涉及敏感内容 | [HttpOther] |
-/// | 429 | 触发限流 | [HttpOther] |
+/// | 429 | 触发限流 / 套餐用量到上限 | [HttpOther]（文案层 → 额度） |
 /// | 500 | 服务端错误 | [HttpOther] |
 ///
 /// ⚠️ 上游**不区分**「参数非法」与「音频超时长」（都走 400）→ 仅当错误文案含
@@ -266,6 +266,8 @@ AsrError mapAsrHttpError(int statusCode, Object? body) {
 /// | 1001 | 请求超时 | [Timeout] |
 /// | 2066 | 请求处理超时 | [Timeout] |
 /// | 2160 | 语音识别服务暂时不可用 | [Network] |
+/// | 1008 | 余额不足 | [HttpOther]（文案层 → 余额不足） |
+/// | 2056 | 套餐用量到上限（2026-12-09 实测以 HTTP 429 + OpenAI 风格错误体返回） | [HttpOther]（文案层 → 额度） |
 /// | 其它 | 见官方错误码表 | [HttpOther]（**原值透传**，便于排障） |
 AsrError mapAsrBusinessCode(int code) {
   switch (code) {

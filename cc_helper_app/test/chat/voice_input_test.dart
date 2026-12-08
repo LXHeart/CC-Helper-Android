@@ -416,6 +416,16 @@ void main() {
       await expectFailure(const HttpOther(500), ChatCopy.voiceFailed);
     });
 
+    test('HttpOther(429 / 2056：限流或套餐用量到上限) → 额度文案，不劝重说', () async {
+      await expectFailure(const HttpOther(429), ChatCopy.voiceRateLimited);
+      await expectFailure(const HttpOther(2056), ChatCopy.voiceRateLimited);
+    });
+
+    test('HttpOther(402 / 1008：余额不足) → 余额文案', () async {
+      await expectFailure(const HttpOther(402), ChatCopy.voiceBalanceFailed);
+      await expectFailure(const HttpOther(1008), ChatCopy.voiceBalanceFailed);
+    });
+
     test('BadResponse → 其它文案', () async {
       await expectFailure(const BadResponse(), ChatCopy.voiceFailed);
     });
