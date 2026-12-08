@@ -477,9 +477,10 @@ void main() {
   });
 
   group('习惯月历样式语义（dc-habit 蓝系）', () {
-    testWidgets('格 36px r-xs：打卡日 = blue-bg、今天 = blue 实底、普通日无底色', (
+    testWidgets('历史打卡日 = blue-bg、今天未打卡蓝描边、普通日无底色、无日历溢出', (
       tester,
     ) async {
+      final semanticsHandle = tester.ensureSemantics();
       for (final brightness in <Brightness>[
         Brightness.light,
         Brightness.dark,
@@ -488,7 +489,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: buildTheme(tokens),
-            home: const Scaffold(
+            home: Scaffold(
               body: HabitHistoryCalendar(
                 habitId: 'h-1',
                 createdAtLocalDay: '2026-11-01',
@@ -496,20 +497,51 @@ void main() {
                   <String, dynamic>{'habitId': 'h-1', 'dateKey': '2026-11-02'},
                 ],
                 todayKey: '2026-11-03',
+                onToggleDay: (_, _) => Future<void>.value(),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('打卡历史（只读）'), findsOneWidget);
+        expect(find.text('打卡历史'), findsOneWidget);
         final ordinary = tester.widget<Container>(
-          find.byKey(const Key('habit-calendar-day-2026-11-01')),
+          find.byKey(const ValueKey<String>('habit-calendar-2026-11-01')),
         );
         final ordinaryDecoration = ordinary.decoration! as BoxDecoration;
+        final ordinaryForeground = tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(
+                  const ValueKey<String>('habit-calendar-2026-11-01'),
+                ),
+                matching: find.byType(Text),
+              ).first,
+            )
+            .style!
+            .color;
+        expect(
+          tester
+              .getSize(
+                find.byKey(const ValueKey<String>('habit-calendar-2026-11-01')),
+              )
+              .height,
+          44,
+          reason: '可操作日期行满足最小垂直触控尺寸',
+        );
         expect(ordinaryDecoration.border, isNull);
         expect(ordinaryDecoration.color, isNull);
+        expect(ordinaryForeground, tokens.color('text-2'));
+        expect(
+          tester
+              .getSize(
+                find.byKey(const ValueKey<String>('habit-calendar-2026-11-02')),
+              )
+              .height,
+          44,
+          reason: '历史日期也满足最小热区',
+        );
         final checked = tester.widget<Container>(
-          find.byKey(const Key('habit-calendar-day-2026-11-02')),
+          find.byKey(const ValueKey<String>('habit-calendar-2026-11-02')),
         );
         final checkedDecoration = checked.decoration! as BoxDecoration;
         expect(checkedDecoration.color, tokens.color('blue-bg'));
@@ -520,33 +552,21 @@ void main() {
           reason: '日历格使用真源 r-xs',
         );
         final today = tester.widget<Container>(
-          find.byKey(const Key('habit-calendar-day-2026-11-03')),
+          find.byKey(const ValueKey<String>('habit-calendar-2026-11-03')),
         );
-        final todayDecoration = today.decoration! as BoxDecoration;
-        expect(
-          todayDecoration.color,
-          tokens.color('blue'),
-          reason: '今天 = blue 实底',
-        );
-        expect(todayDecoration.border, isNull);
-        // 格高 36（dc-habit 镜头）。格 Container 自带 1px 沟槽 margin（上下
-        // 共 2px）→ getSize 量到的是带沟槽的 38；要量画出来的那 36px 得
-        // 找格内的 DecoratedBox。
         expect(
           tester
               .getSize(
-                find
-                    .descendant(
-                      of: find.byKey(
-                        const Key('habit-calendar-day-2026-11-03'),
-                      ),
-                      matching: find.byType(DecoratedBox),
-                    )
-                    .first,
+                find.byKey(const ValueKey<String>('habit-calendar-2026-11-03')),
               )
               .height,
-          36,
+          44,
+          reason: '今天也必须满足可操作日期的最小热区',
         );
+        final todayDecoration = today.decoration! as BoxDecoration;
+        expect(todayDecoration.color, isNull);
+        expect(todayDecoration.border!.top.width, 1.8);
+        expect(todayDecoration.border!.top.color, tokens.color('blue'));
         expect(tester.takeException(), isNull);
 
         // Each iteration replaces the MaterialApp root with another app theme.
@@ -555,6 +575,7 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
       }
+      semanticsHandle.dispose();
     });
   });
 

@@ -317,10 +317,15 @@ class CardPayload {
   /// Stable identity for a fresh lookup; never a serialized write instruction.
   final String? recordId;
 
-  /// 记录类模块（记账 / 物品 / 待办 / 体重 / 笔记 / 习惯）的成功结果卡与
-  /// 查询卡可挂快操作；失败、取消、待确认与无记录的卡不挂。
+  /// 记录类模块的成功结果卡与查询卡可挂快操作；习惯的幂等撤销卡也可操作。
+  /// 失败、待确认与无记录的卡不挂。
   bool get supportsRecordActions =>
-      status == ToolStatus.ok &&
+      (status == ToolStatus.ok ||
+          (module == CardModule.habits &&
+              status == ToolStatus.cancelled &&
+              kind == CardKind.result &&
+              recordId != null &&
+              recordId!.isNotEmpty)) &&
       confirm == null &&
       (kind == CardKind.result || kind == CardKind.query) &&
       _recordActionModules.contains(module);
@@ -467,7 +472,12 @@ class CardPayload {
       final summary = raw['summary'] as String;
       final statusLabel = raw['statusLabel'] as String;
       final allowsReferences =
-          status == ToolStatus.ok &&
+          (status == ToolStatus.ok ||
+              (module == CardModule.habits &&
+                  status == ToolStatus.cancelled &&
+                  kind == CardKind.result &&
+                  raw['recordId'] is String &&
+                  (raw['recordId']! as String).isNotEmpty)) &&
           (kind == CardKind.result || kind == CardKind.query) &&
           _recordActionModules.contains(module);
       final fields = _historyList(raw['fields'], (item) {

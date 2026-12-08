@@ -103,6 +103,24 @@ void main() {
         <String>['two'],
       );
       expect(todayHabits(habits, checks, '2026-12-06').length, 2);
+      expect(
+        todayHabits(habits, checks, '2026-12-05').map((item) => item.id),
+        <String>['two'],
+        reason: '桌面小组件原投影仍只包含今日未打卡习惯',
+      );
+      final schedule = scheduleTodayHabits(
+        habits,
+        checks,
+        '2026-12-05',
+      );
+      expect(schedule.map((item) => item.id), <String>['two', 'one']);
+      expect(schedule.map((item) => item.checked), <bool>[false, true]);
+      expect(schedule.last.reason, contains('今天已打卡'));
+      expect(
+        scheduleTodayHabits(habits, checks, '2026-12-06').length,
+        2,
+        reason: '日程页展示当天已创建的所有习惯，未来创建的仍隐藏',
+      );
     },
   );
 }

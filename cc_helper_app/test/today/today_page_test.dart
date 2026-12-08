@@ -291,32 +291,12 @@ void main() {
         findsNothing,
       );
 
-      // ghost 胶囊：bg block、高 48、与卡同宽（block）、999 圆角、16/600 主文字色。
-      final ghostLabel = find.text('查看全部记录与未安排待办');
-      final ghostButtonFinder = find.ancestor(
-        of: ghostLabel,
-        matching: find.byType(TextButton),
-      );
-      final ghostButton = tester.widget<TextButton>(ghostButtonFinder.first);
+      expect(find.text('查看全部记录与未安排待办'), findsNothing);
       expect(
-        ghostButton.style?.backgroundColor?.resolve(<WidgetState>{}),
-        tokens.color('block'),
+        tester.widget<ListView>(find.byKey(const Key('schedule-list'))).padding,
+        const EdgeInsets.only(top: 4, bottom: 24),
+        reason: '移除底部入口后仍为列表保留尾部留白',
       );
-      final ghostShape = ghostButton.style?.shape?.resolve(<WidgetState>{});
-      expect(ghostShape, isA<RoundedRectangleBorder>());
-      expect(
-        (ghostShape! as RoundedRectangleBorder).borderRadius,
-        BorderRadius.all(tokens.radius('r-pill')),
-      );
-      final ghostSize = tester.getSize(ghostButtonFinder.first);
-      expect(ghostSize.height, 48);
-      // 整宽（block）：ghost 经 .pad 左右 16 与卡 .grp margin 左右 16 同版心，等宽。
-      expect(ghostSize.width, tester.getSize(find.byWidget(card1)).width);
-      final ghostTextStyle = DefaultTextStyle.of(tester.element(ghostLabel))
-          .style;
-      expect(ghostTextStyle.fontSize, 16);
-      expect(ghostTextStyle.fontWeight, FontWeight.w600);
-      expect(ghostTextStyle.color, tokens.color('text'));
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -381,6 +361,11 @@ void main() {
               reason: '${grouping.name}/${range.name} 页头不出现「$phrase」',
             );
           }
+          expect(
+            find.text('查看全部记录与未安排待办'),
+            findsNothing,
+            reason: '${grouping.name}/${range.name} 不再显示底部入口',
+          );
           // 保留的区块标题 / 日期小标题照常显示（只对「今天」范围成立）。
           if (range == ScheduleRange.today) {
             if (grouping == ScheduleGrouping.module) {

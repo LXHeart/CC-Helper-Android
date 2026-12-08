@@ -1,0 +1,75 @@
+2026-12-09T03:36:01.353830 boot: eight-item-device started; {capturedAt: 2026-12-09T03:36:01.347984, platform: android AQ3A.240812.002, physicalWidth: 0.0, physicalHeight: 0.0, devicePixelRatio: 1.0, logicalWidth: 0.0, logicalHeight: 0.0}
+2026-12-09T03:36:07.032755 [shoot] shot e1-schedule-clean: 786x1702 176262 bytes, 24 text lines
+2026-12-09T03:36:07.034886 [shoot] station e1-schedule-clean light ok (786x1702, 176262 bytes)
+2026-12-09T03:36:08.263411 [shoot] shot e1-schedule-clean-dark: 786x1702 177799 bytes, 24 text lines
+2026-12-09T03:36:08.263894 [shoot] station e1-schedule-clean dark ok (786x1702, 177799 bytes)
+2026-12-09T03:36:09.912605 [shoot] shot e1-schedule-clean-bottom: 786x1702 167600 bytes, 26 text lines
+2026-12-09T03:36:09.913838 [shoot] station e1-schedule-clean-bottom light ok (786x1702, 167600 bytes)
+2026-12-09T03:36:11.220340 [shoot] shot e1-schedule-clean-bottom-dark: 786x1702 168248 bytes, 26 text lines
+2026-12-09T03:36:11.220661 [shoot] station e1-schedule-clean-bottom dark ok (786x1702, 168248 bytes)
+2026-12-09T03:36:15.124865 [shoot] shot e3-schedule-habit-toggle: 786x1702 165662 bytes, 26 text lines
+2026-12-09T03:36:15.125773 [shoot] station e3-schedule-habit-toggle light ok (786x1702, 165662 bytes)
+2026-12-09T03:36:16.269391 [shoot] shot e3-schedule-habit-toggle-dark: 786x1702 166667 bytes, 26 text lines
+2026-12-09T03:36:16.269910 [shoot] station e3-schedule-habit-toggle dark ok (786x1702, 166667 bytes)
+2026-12-09T03:36:24.862900 [shoot] shot e3-chat-habit-card: 786x1702 236618 bytes, 28 text lines
+2026-12-09T03:36:24.863233 [shoot] station e3-chat-habit-card light ok (786x1702, 236618 bytes)
+2026-12-09T03:36:26.091686 [shoot] shot e3-chat-habit-card-dark: 786x1702 240708 bytes, 28 text lines
+2026-12-09T03:36:26.092094 [shoot] station e3-chat-habit-card dark ok (786x1702, 240708 bytes)
+2026-12-09T03:36:30.636398 [shoot] shot e4-weight-detail: 786x1702 59869 bytes, 18 text lines
+2026-12-09T03:36:30.636852 [shoot] station e4-weight-detail light ok (786x1702, 59869 bytes)
+2026-12-09T03:36:31.847007 [shoot] shot e4-weight-detail-dark: 786x1702 60537 bytes, 18 text lines
+2026-12-09T03:36:31.847446 [shoot] station e4-weight-detail dark ok (786x1702, 60537 bytes)
+2026-12-09T03:36:37.942857 [shoot] shot e5-weight-trend: 786x1702 112016 bytes, 25 text lines
+2026-12-09T03:36:37.943382 [shoot] station e5-weight-trend light ok (786x1702, 112016 bytes)
+2026-12-09T03:36:39.203806 [shoot] shot e5-weight-trend-dark: 786x1702 111527 bytes, 25 text lines
+2026-12-09T03:36:39.204258 [shoot] station e5-weight-trend dark ok (786x1702, 111527 bytes)
+2026-12-09T03:36:42.778895 [shoot] shot e5-weight-trend-narrow: 786x1702 111454 bytes, 25 text lines
+2026-12-09T03:36:42.779358 [shoot] station e5-weight-trend-narrow light ok (786x1702, 111454 bytes)
+2026-12-09T03:36:44.023067 [shoot] shot e5-weight-trend-narrow-dark: 786x1702 110980 bytes, 25 text lines
+2026-12-09T03:36:44.023493 [shoot] station e5-weight-trend-narrow dark ok (786x1702, 110980 bytes)
+2026-12-09T03:36:47.502607 [shoot] shot e5-weight-trend-crowded: 786x1702 106293 bytes, 25 text lines
+2026-12-09T03:36:47.503038 [shoot] station e5-weight-trend-crowded light ok (786x1702, 106293 bytes)
+2026-12-09T03:36:48.736332 [shoot] shot e5-weight-trend-crowded-dark: 786x1702 105865 bytes, 25 text lines
+2026-12-09T03:36:48.736798 [shoot] station e5-weight-trend-crowded dark ok (786x1702, 105865 bytes)
+2026-12-09T03:36:52.794594 [shoot] shot e6-habit-detail: 786x1702 115698 bytes, 58 text lines
+2026-12-09T03:36:52.795091 [shoot] station e6-habit-detail light ok (786x1702, 115698 bytes)
+2026-12-09T03:36:54.156947 [shoot] shot e6-habit-detail-dark: 786x1702 116217 bytes, 58 text lines
+2026-12-09T03:36:54.157562 [shoot] station e6-habit-detail dark ok (786x1702, 116217 bytes)
+2026-12-09T03:36:55.861982 [shoot] shot e6-habit-detail-bottom: 786x1702 106964 bytes, 56 text lines
+2026-12-09T03:36:55.862513 [shoot] station e6-habit-detail-bottom light ok (786x1702, 106964 bytes)
+2026-12-09T03:36:57.217846 [shoot] shot e6-habit-detail-bottom-dark: 786x1702 107470 bytes, 56 text lines
+2026-12-09T03:36:57.218447 [shoot] station e6-habit-detail-bottom dark ok (786x1702, 107470 bytes)
+2026-12-09T03:37:01.701169 [shoot] shot e7-habit-backfill: 786x1702 110975 bytes, 59 text lines
+2026-12-09T03:37:01.701792 [shoot] station e7-habit-backfill light ok (786x1702, 110975 bytes)
+2026-12-09T03:37:03.040513 [shoot] shot e7-habit-backfill-dark: 786x1702 111496 bytes, 59 text lines
+2026-12-09T03:37:03.041080 [shoot] station e7-habit-backfill dark ok (786x1702, 111496 bytes)
+2026-12-09T03:37:07.417508 [shoot] shot e8-note-editor-blank: 786x1702 22252 bytes, 5 text lines
+2026-12-09T03:37:07.418110 [shoot] station e8-note-editor-blank light ok (786x1702, 22252 bytes)
+2026-12-09T03:37:08.670361 [shoot] shot e8-note-editor-blank-dark: 786x1702 23003 bytes, 5 text lines
+2026-12-09T03:37:08.670909 [shoot] station e8-note-editor-blank dark ok (786x1702, 23003 bytes)
+2026-12-09T03:37:12.141360 [shoot] shot e8-note-editor: 786x1702 24065 bytes, 7 text lines
+2026-12-09T03:37:12.142090 [shoot] station e8-note-editor light ok (786x1702, 24065 bytes)
+2026-12-09T03:37:13.369800 [shoot] shot e8-note-editor-dark: 786x1702 25497 bytes, 7 text lines
+2026-12-09T03:37:13.370474 [shoot] station e8-note-editor dark ok (786x1702, 25497 bytes)
+2026-12-09T03:37:19.139893 [shoot] shot e2-tools-catalog: 786x1702 152523 bytes, 23 text lines
+2026-12-09T03:37:19.140487 [shoot] station e2-tools-catalog light ok (786x1702, 152523 bytes)
+2026-12-09T03:37:20.301100 [shoot] shot e2-tools-catalog-dark: 786x1702 153758 bytes, 23 text lines
+2026-12-09T03:37:20.301629 [shoot] station e2-tools-catalog dark ok (786x1702, 153758 bytes)
+2026-12-09T03:37:27.522497 [shoot] shot e2-tools-kit-calc: 786x1702 121021 bytes, 19 text lines
+2026-12-09T03:37:27.523053 [shoot] station e2-tools-kit-calc light ok (786x1702, 121021 bytes)
+2026-12-09T03:37:28.797578 [shoot] shot e2-tools-kit-calc-dark: 786x1702 122534 bytes, 19 text lines
+2026-12-09T03:37:28.798267 [shoot] station e2-tools-kit-calc dark ok (786x1702, 122534 bytes)
+2026-12-09T03:37:32.049492 [shoot] shot e2-tools-catalog-recent: 786x1702 139084 bytes, 22 text lines
+2026-12-09T03:37:32.050158 [shoot] station e2-tools-catalog-recent light ok (786x1702, 139084 bytes)
+2026-12-09T03:37:33.329397 [shoot] shot e2-tools-catalog-recent-dark: 786x1702 144676 bytes, 22 text lines
+2026-12-09T03:37:33.329949 [shoot] station e2-tools-catalog-recent dark ok (786x1702, 144676 bytes)
+2026-12-09T03:37:35.534505 [shoot] shot e2-tools-catalog-list: 786x1702 159753 bytes, 20 text lines
+2026-12-09T03:37:35.535104 [shoot] station e2-tools-catalog-list light ok (786x1702, 159753 bytes)
+2026-12-09T03:37:36.725138 [shoot] shot e2-tools-catalog-list-dark: 786x1702 161270 bytes, 20 text lines
+2026-12-09T03:37:36.725899 [shoot] station e2-tools-catalog-list dark ok (786x1702, 161270 bytes)
+2026-12-09T03:37:42.752534 [shoot] shot e2-tools-wooden-extra: 786x1702 93033 bytes, 28 text lines
+2026-12-09T03:37:42.753054 [shoot] station e2-tools-wooden-extra light ok (786x1702, 93033 bytes)
+2026-12-09T03:37:44.039194 [shoot] shot e2-tools-wooden-extra-dark: 786x1702 94174 bytes, 28 text lines
+2026-12-09T03:37:44.039835 [shoot] station e2-tools-wooden-extra dark ok (786x1702, 94174 bytes)
+2026-12-09T03:37:44.048521 walkthrough test body finished: 18 stations
+2026-12-09T03:37:44.111926 walkthrough finished: 18 stations, 0 errors

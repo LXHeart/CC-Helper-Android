@@ -22,7 +22,8 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/data_center_widgets.dart'
-    show DataCenterErrorState;
+    show DataCenterErrorState, DataCenterRowTile;
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_form_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
@@ -438,10 +439,36 @@ void main() {
         module: DataCenterModule.weight,
       );
 
-      // 列表（按显示单位 kg 展示）→ 详情 → 编辑。
-      await tester.tap(find.text('67.5 公斤'));
+      // 列表趋势卡可能位于首屏；滚动真实列表项再进入详情。
+      await tester.pumpAndSettle();
+      final listView = find.byKey(const Key('data-center-list'));
+      final listScroll = find.descendant(
+        of: listView,
+        matching: find.byType(Scrollable),
+      );
+      expect(listScroll, findsOneWidget);
+      final weightTitle = find.descendant(
+        of: find.byType(DataCenterRowTile),
+        matching: find.text('67.5 公斤'),
+      );
+      await tester.scrollUntilVisible(
+        weightTitle,
+        160,
+        scrollable: listScroll,
+      );
+      final weightRow = find.ancestor(
+        of: weightTitle,
+        matching: find.byType(DataCenterRowTile),
+      );
+      expect(weightRow, findsOneWidget);
+      // 趋势卡新增后行可能只部分进入视口；把整行滚入可点区域再导航。
+      await tester.ensureVisible(weightRow);
+      await tester.pumpAndSettle();
+      await tester.tap(weightRow);
       await _settle(tester);
-      await tester.tap(find.text('编辑'));
+      expect(find.byType(ModuleDetailPage), findsOneWidget);
+      expect(find.byKey(const Key('dc-detail-edit')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dc-detail-edit')));
       await _settle(tester);
 
       // ⚠️ 编辑模式标签 = 记录录入单位（斤），不再是显示单位（公斤）。

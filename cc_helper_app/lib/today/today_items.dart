@@ -1,6 +1,7 @@
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../core_logic/habit/habit.dart' as habit_fn;
 import '../data_center/data_center_models.dart';
 import '../storage/envelope.dart';
 
@@ -14,6 +15,7 @@ class TodayItem {
     required this.reason,
     this.date,
     this.time,
+    this.checked = false,
   });
 
   /// Authoritative source module.
@@ -33,6 +35,9 @@ class TodayItem {
 
   /// Optional task deadline time, used for ordering within a day.
   final String? time;
+
+  /// Whether a habit has been checked in on the projected local day.
+  final bool checked;
 }
 
 /// Unfinished tasks due today or earlier, using the existing local date rule.
@@ -98,6 +103,52 @@ List<TodayItem> todayExpiry(
               'open' => '开封日期推算',
               _ => '填写的到期日',
             }}）',
+      ),
+  ];
+}
+
+/// All habits created by this local day, for interactive schedule rows.
+///
+/// Unchecked habits are listed first; checked habits remain available to undo.
+List<TodayItem> scheduleTodayHabits(
+  List<Habit> habits,
+  List<CheckIn> checkins,
+  String dateKey,
+) {
+  final checked = checkins
+      .where((item) => item.dateKey == dateKey)
+      .map((item) => item.habitId)
+      .toSet();
+  final eligible = habits
+      .where((habit) => habit.createdAtLocalDay.compareTo(dateKey) <= 0)
+      .toList()
+    ..sort((a, b) {
+      final statusOrder = (checked.contains(a.id) ? 1 : 0).compareTo(
+        checked.contains(b.id) ? 1 : 0,
+      );
+      if (statusOrder != 0) return statusOrder;
+      final byName = a.name.compareTo(b.name);
+      return byName != 0 ? byName : a.id.compareTo(b.id);
+    });
+  final maps = <Map<String, dynamic>>[
+    for (final item in checkins)
+      <String, dynamic>{
+        'habitId': item.habitId,
+        'dateKey': item.dateKey,
+        'updatedAt': item.updatedAt,
+      },
+  ];
+  return <TodayItem>[
+    for (final habit in eligible)
+      TodayItem(
+        module: DataCenterModule.habits,
+        id: habit.id,
+        title: habit.name,
+        date: dateKey,
+        checked: checked.contains(habit.id),
+        reason: checked.contains(habit.id)
+            ? '习惯 · 今天已打卡 · 连续 ${habit_fn.habitStreak(habit.toMap(), maps, dateKey)} 天'
+            : '习惯 · 今天未打卡 · $dateKey',
       ),
   ];
 }

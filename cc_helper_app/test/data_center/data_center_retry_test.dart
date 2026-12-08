@@ -185,7 +185,14 @@ void main() {
 
     expect(find.byType(DataCenterErrorState), findsNothing, reason: '重试真正重读了盘');
     expect(find.text('65.0 公斤'), findsOneWidget, reason: '修好后的第一条体重记录');
-    expect(find.text('64.0 公斤'), findsOneWidget, reason: '修好后的第二条体重记录');
+    final listView = find.byKey(const Key('data-center-list'));
+    final listScroll = find.descendant(
+      of: listView,
+      matching: find.byType(Scrollable),
+    );
+    final secondWeight = find.text('64.0 公斤');
+    await tester.scrollUntilVisible(secondWeight, 160, scrollable: listScroll);
+    expect(secondWeight, findsOneWidget, reason: '修好后的第二条体重记录');
     expect(session.service.readState, 'ok');
   });
 }

@@ -110,6 +110,8 @@ void main() {
       expect(result.card.module, CardModule.habits);
       expect(result.card.summary, contains('已加一个习惯'));
       expect(result.card.summary, contains('跑步'));
+      expect(result.card.recordId, result.data!['id']);
+      expect(result.card.quickRecordId, result.data!['id']);
     });
 
     test('空白名 → 追问；多行 / 超限 → 稳定原因码失败（HABIT-AC-14 口径）', () async {
@@ -134,6 +136,8 @@ void main() {
       final first = await run('habit.check_in', <String, Object>{'name': '跑步'});
       expect(first.status, ToolStatus.ok);
       expect(first.card.summary, contains('已打卡'));
+      expect(first.card.recordId, first.data!['id']);
+      expect(first.card.quickRecordId, first.data!['id']);
       final second = await run('habit.check_in', <String, Object>{
         'name': '跑步',
       });
@@ -167,9 +171,18 @@ void main() {
       final undo = await run('habit.uncheck', <String, Object>{'name': '跑步'});
       expect(undo.status, ToolStatus.ok);
       expect(undo.card.summary, contains('已撤销'));
+      expect(undo.card.recordId, undo.data!['id']);
+      expect(undo.card.quickRecordId, undo.data!['id']);
       final again = await run('habit.uncheck', <String, Object>{'name': '跑步'});
       expect(again.status, ToolStatus.cancelled);
       expect(again.card.summary, contains('还没打过卡'));
+      expect(again.card.recordId, isNotNull);
+      expect(again.card.quickRecordId, again.data!['id']);
+      expect(again.card.supportsRecordActions, isTrue);
+      final snapshot = again.card.historySnapshot();
+      expect(snapshot.recordId, again.data!['id']);
+      expect(snapshot.quickRecordId, again.data!['id']);
+      expect(snapshot.supportsRecordActions, isTrue);
     });
   });
 
@@ -191,6 +204,8 @@ void main() {
       expect(result.card.summary, isNot(contains('断签')));
       expect(result.card.summary, isNot(contains('落后')));
       expect(result.data!['streak'], 5);
+      expect(result.card.recordId, id);
+      expect(result.card.quickRecordId, id);
     });
 
     test('今天未打 → 从昨天向前数（今天未结束不算中断）', () async {
@@ -216,8 +231,20 @@ void main() {
         'newName': '晨跑',
       });
       expect(renamed.status, ToolStatus.ok);
+      expect(renamed.card.recordId, renamed.data!['id']);
+      expect(renamed.card.quickRecordId, renamed.data!['id']);
       final query = await run('habit.query', <String, Object>{'keyword': '晨跑'});
       expect(query.card.rows.single.value, '今天已打卡', reason: '改名不动打卡');
+      expect(query.card.rows.single.payload['id'], renamed.data!['id']);
+      expect(query.card.supportsRecordActions, isTrue);
+      final multi = await run('habit.add', <String, Object>{'name': '慢跑'});
+      expect(multi.card.quickRecordId, multi.data!['id']);
+      final queried = await run('habit.query', <String, Object>{});
+      expect(queried.card.rows.length, 2);
+      expect(
+        queried.card.rows.map((row) => row.payload['id']).toSet(),
+        containsAll(<Object?>[renamed.data!['id'], multi.data!['id']]),
+      );
     });
 
     test('删除确认卡写明范围 = 习惯 + 全部打卡（HABIT-AC-05）', () async {

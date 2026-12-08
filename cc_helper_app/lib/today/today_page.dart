@@ -24,8 +24,8 @@ final scheduleClockProvider = Provider<DateTime Function()>(
 ///
 /// 视觉依据：docs/design/redesign-2026-12-06/proposal-c.md §2 C2 / C4 / C5
 /// 与原型镜头 today（preview-c/index.html:75-85，shots-chat.js:145-165）——
-/// 每段一张无描边白卡（card / r-xl 22）、行间分隔线左缩进 54、
-/// 行图标 todo/box/flame 纯黑线性、底栏 ghost 胶囊整宽钮。
+/// 每段一张无描边卡片（card / r-xl 22）、行间分隔线左缩进 54、
+/// 行图标 todo/box/flame 线性，列表结束保留底部留白。
 class TodayPage extends ConsumerStatefulWidget {
   /// Creates the today page without making any model request.
   const TodayPage({
@@ -54,6 +54,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Timer? _midnight;
   bool _refreshing = false;
   bool _acting = false;
+  String? _habitActionId;
   late ScheduleRange _range;
 
   @override
@@ -130,7 +131,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
         ? const _ScheduleSource()
         : _ScheduleSource.from(
             ref.watch(habitsListProvider),
-            (data) => todayHabits(data.habits, data.checkins, _dateKey),
+            (data) => scheduleTodayHabits(data.habits, data.checkins, _dateKey),
             '习惯读取失败',
           );
     final savedGrouping = ref.watch(scheduleGroupingProvider).value;
@@ -163,7 +164,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
         bottom: !widget.embedded,
         child: ListView(
           key: const Key('schedule-list'),
-          padding: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.only(top: 4, bottom: 24),
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
@@ -228,7 +229,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
             ] else
               ..._dateSections(todos, expiry),
             if (_range == ScheduleRange.today)
-              _section('今天的习惯', _sourceRows(habits, '今天没有尚未打卡的习惯'))
+              _section('今天的习惯', _sourceRows(habits, '今天没有习惯'))
             else
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -240,33 +241,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   child: const Text('查看今天的习惯'),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sp4,
-                6,
-                AppSpacing.sp4,
-                28,
-              ),
-              child: TextButton(
-                onPressed: () =>
-                    Navigator.of(context).pushNamed('/data-center'),
-                style: TextButton.styleFrom(
-                  backgroundColor: tokens.color('block'),
-                  foregroundColor: tokens.color('text'),
-                  minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                  ),
-                  textStyle: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.color('text'),
-                  ),
-                ),
-                child: const Text('查看全部记录与未安排待办'),
-              ),
-            ),
           ],
         ),
       ),
@@ -332,6 +306,37 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ),
     );
     if (mounted) await _refresh();
+  }
+
+  Future<void> _toggleHabit(TodayItem item) async {
+    if (_habitActionId != null) return;
+    setState(() => _habitActionId = item.id);
+    try {
+      final commands = ref.read(habitsCommandsProvider);
+      final result = item.checked
+          ? await commands.uncheckToday(item.id)
+          : await commands.checkIn(item.id);
+      if (!mounted) return;
+      ref.invalidate(habitsListProvider);
+      await ref.read(habitsListProvider.future);
+      if (!mounted) return;
+      if (!result.ok) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(habitsReasonText(result.reason))),
+        );
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('习惯操作未完成，请重试。')),
+        );
+        ref.invalidate(habitsListProvider);
+      }
+    } finally {
+      if (mounted) setState(() => _habitActionId = null);
+    }
   }
 
   Future<void> _completeTodo(TodayItem item, {bool undo = false}) async {
@@ -428,7 +433,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     }
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Padding(
-      // .grp margin：左右 16、下 14（index.html:78），与提示行/底钮同一版心。
+      // .grp margin：左右 16、下 14（index.html:78），与提示行共用同一版心。
       padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 0, AppSpacing.sp4, 14),
       child: Material(
         color: tokens.color('card'),
@@ -521,13 +526,14 @@ class _TodayPageState extends ConsumerState<TodayPage>
                 ],
               ),
             ),
-            // .rchev：18px、faint 色（index.html:85）。
             if (item.module == DataCenterModule.todo)
               TextButton(
                 key: ValueKey<String>('schedule-complete-${item.id}'),
                 onPressed: _acting ? null : () => _completeTodo(item),
                 child: const Text('完成'),
               )
+            else if (item.module == DataCenterModule.habits)
+              _habitAction(item, tokens)
             else
               LineIcon('chev', size: 18, color: tokens.color('faint')),
           ],
@@ -535,6 +541,64 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ),
     );
   }
+
+  Widget _habitAction(TodayItem item, AppTokenSet tokens) {
+    final busy = _habitActionId == item.id;
+    final unavailable =
+        _habitActionId != null || ref.watch(habitsListProvider).isLoading;
+    final label = busy ? '保存中…' : item.checked ? '撤销打卡' : '打卡';
+    final semanticLabel = busy ? label : '给「${item.title}」$label';
+    return GestureDetector(
+      key: ValueKey<String>('schedule-habit-action-${item.id}'),
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: unavailable ? _absorbHabitTap : null,
+      child: Semantics(
+        container: true,
+        excludeSemantics: true,
+        button: true,
+        enabled: !unavailable,
+        label: semanticLabel,
+        onTap: unavailable ? null : () => _toggleHabit(item),
+        child: Tooltip(
+          message: label,
+          child: InkWell(
+            onTap: unavailable ? null : () => _toggleHabit(item),
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Container(
+                  key: ValueKey<String>('schedule-habit-check-${item.id}'),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: item.checked ? tokens.color('blue') : null,
+                    border: item.checked
+                        ? null
+                        : Border.all(color: tokens.color('faint'), width: 1.8),
+                  ),
+                  child: item.checked
+                      ? Center(
+                          child: LineIcon(
+                            'check',
+                            size: 14,
+                            color: tokens.color('chart-text'),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static void _absorbHabitTap() {}
 }
 
 /// Source availability is kept separate from an honestly empty result.

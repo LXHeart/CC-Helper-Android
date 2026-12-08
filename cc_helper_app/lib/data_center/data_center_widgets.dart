@@ -725,10 +725,17 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.actions,
     this.embedded = false,
+    this.backgroundColor,
   });
 
   /// Embedded hub pages have a compact title and no nested back button.
   final bool embedded;
+
+  /// 顶栏底色；为空时沿用全局 appBarTheme。
+  ///
+  /// 整页同色的页面（如笔记画布）传入与 Scaffold 相同的颜色，状态栏、顶栏
+  /// 与正文才连成一张底，不会在顶栏下方多出一条色带。
+  final Color? backgroundColor;
 
   /// 标题文本。
   final String title;
@@ -745,6 +752,7 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       primary: !embedded,
       centerTitle: !embedded,
+      backgroundColor: backgroundColor,
       actions: actions,
       key: const Key('dc-app-bar'),
       automaticallyImplyLeading: false,

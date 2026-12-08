@@ -22,6 +22,7 @@ import '../../notify/notify_hooks.dart' show cancelScheduledFor;
 import '../../settings/settings_widgets.dart' show showStrongConfirm;
 import '../../storage/envelope.dart' show Note;
 import '../../tokens/app_tokens.dart';
+import '../../widgets/line_icons.dart';
 
 /// Shared across duplicate cards so rapid taps cannot queue competing writes.
 final _recordActionBusyProvider =
@@ -123,6 +124,10 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
         outcome = undo
             ? await commands.uncheckToday(widget.id)
             : await commands.checkIn(widget.id);
+        if (mounted) {
+          ref.invalidate(habitsListProvider);
+          await ref.read(habitsListProvider.future);
+        }
       } else {
         return;
       }
@@ -361,6 +366,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
             label: checked ? '撤销打卡' : '打卡',
             enabled: !value.isLoading,
             onRun: () => _run(checked),
+            checked: checked,
             notes: const <String>[],
           );
         },
@@ -511,9 +517,11 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
     required String label,
     required bool enabled,
     required VoidCallback onRun,
+    bool? checked,
     List<String> notes = const <String>[],
   }) {
     final busy = ref.watch(_recordActionBusyProvider).contains(_busyKey);
+    final tokens = AppTokens.of(Theme.of(context).brightness);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -522,11 +530,47 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (status != null) _message(status),
-            TextButton(
-              key: Key('card-quick-${widget.module.name}-${widget.id}'),
-              onPressed: enabled && !busy ? onRun : null,
-              child: Text(busy ? '保存中…' : label),
-            ),
+            if (widget.module == CardModule.habits && checked != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    key: ValueKey<String>(
+                      'card-quick-habits-check-${widget.id}',
+                    ),
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: checked ? tokens.color('blue') : null,
+                      border: checked
+                          ? null
+                          : Border.all(color: tokens.color('faint'), width: 1.8),
+                    ),
+                    child: checked
+                        ? Center(
+                            child: LineIcon(
+                              'check',
+                              size: 12,
+                              color: tokens.color('chart-text'),
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 6),
+                  TextButton(
+                    key: Key('card-quick-${widget.module.name}-${widget.id}'),
+                    onPressed: enabled && !busy ? onRun : null,
+                    child: Text(busy ? '保存中…' : label),
+                  ),
+                ],
+              )
+            else
+              TextButton(
+                key: Key('card-quick-${widget.module.name}-${widget.id}'),
+                onPressed: enabled && !busy ? onRun : null,
+                child: Text(busy ? '保存中…' : label),
+              ),
           ],
         ),
         for (final note in notes) _message(note),

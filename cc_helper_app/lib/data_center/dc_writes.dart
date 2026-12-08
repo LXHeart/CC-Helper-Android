@@ -20,7 +20,13 @@
 
 import '../agent/commands/command_outcome.dart';
 import '../agent/commands/habit_commands.dart'
-    show errHabitNameEmpty, errHabitNameMultiline, errHabitNameTooLong;
+    show
+        errHabitBeforeCreation,
+        errHabitFutureDate,
+        errHabitInvalidDate,
+        errHabitNameEmpty,
+        errHabitNameMultiline,
+        errHabitNameTooLong;
 import '../agent/commands/notes_commands.dart'
     show errNoteBodyEmpty, errNoteBodyTooLong, errNoteTitleTooLong;
 import '../agent/commands/todo_commands.dart'
@@ -81,6 +87,12 @@ String habitsReasonText(String code) {
       return '习惯名称要一行写完，不能带换行。';
     case errHabitNameTooLong:
       return '习惯名称最多 30 个字，这条没有写入。';
+    case errHabitInvalidDate:
+      return '日期格式无效，请选择真实存在的日历日期。';
+    case errHabitFutureDate:
+      return '未来日期还不能打卡。';
+    case errHabitBeforeCreation:
+      return '不能操作习惯创建日之前的日期。';
     default:
       return '这条没能记上（$code）。';
   }

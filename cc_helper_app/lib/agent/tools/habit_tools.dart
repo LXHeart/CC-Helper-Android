@@ -305,6 +305,7 @@ class HabitAddTool extends _HabitTool {
           field('创建日', habit.createdAtLocalDay),
         ],
         actions: <CardAction>[viewAction('habits', habit.id)],
+        recordId: habit.id,
       ),
       data: <String, Object>{
         'module': 'habits',
@@ -380,6 +381,7 @@ class HabitCheckInTool extends _HabitTool {
           field('名称', habit.name),
           ...habitStatusFields(habit, checkins, ctx.todayIso()),
         ],
+        recordId: habit.id,
         actions: <CardAction>[
           CardAction(
             id: 'undo',
@@ -677,6 +679,7 @@ class HabitUpdateTool extends _HabitTool {
           field('创建日', updated.createdAtLocalDay),
         ],
         actions: <CardAction>[viewAction('habits', updated.id)],
+        recordId: updated.id,
       ),
       data: <String, Object>{'module': 'habits', 'id': updated.id},
     );

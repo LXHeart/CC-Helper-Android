@@ -38,6 +38,7 @@ import 'dc_writes.dart' show TodoDcWrites, todoReasonText, habitsReasonText;
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
 import 'ledger_summary_header.dart';
+import 'weight_trend_chart.dart';
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showStrongConfirm;
 
@@ -917,7 +918,13 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             final rows = data.entries
                 .map((WeightEntry entry) => weightRow(entry, data.unit))
                 .toList();
-            return _buildRows(context, tokens, rows, '还没有记录');
+            return _buildRows(
+              context,
+              tokens,
+              rows,
+              '还没有记录',
+              header: WeightTrendCard(data: data, todayKey: todayIso()),
+            );
           },
           loading: () => const DataCenterSkeleton(),
           error: (Object error, StackTrace stack) => DataCenterErrorState(

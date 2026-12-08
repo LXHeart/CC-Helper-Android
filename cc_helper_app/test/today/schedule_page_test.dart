@@ -5,6 +5,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
@@ -28,6 +29,16 @@ import '../support/fake_raw_store.dart';
 /// 包住假存储：待办键被写过之后，把**下一次对待办键的读取**挂在 Completer 上。
 ///
 /// 目的：假存储下写后重读可能一帧内就完成 → 观察不到「带着旧值的加载中」。
+class _PushRecorder extends NavigatorObserver {
+  int pushedCount = 0;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    pushedCount++;
+    super.didPush(route, previousRoute);
+  }
+}
+
 class _GatedStore implements RawStore {
   _GatedStore(this._inner);
 
@@ -40,7 +51,7 @@ class _GatedStore implements RawStore {
   /// 是否正有一次读被挡住。
   bool get isBlocked => _blocked != null;
 
-  /// 在**下一次待办键写入成功之后**挡住紧随其后的待办键读取。
+  /// 在**下一次待办或习惯键写入成功之后**挡住紧随其后的域键读取。
   ///
   /// ⚠️ 清掉旧的 `_written`：造数阶段的写入不能被误当成「要挡的那次」，
   ///   否则写路径自己的读会被挡住（读改写死锁 / 观察窗口错位）。
@@ -58,7 +69,9 @@ class _GatedStore implements RawStore {
 
   @override
   Future<RawRead> read(String key) async {
-    if (key == StorageKeys.todo && _armed && _written) {
+    if ((key == StorageKeys.todo || key == StorageKeys.habits) &&
+        _armed &&
+        _written) {
       _armed = false;
       _written = false;
       final blocked = Completer<void>();
@@ -71,7 +84,9 @@ class _GatedStore implements RawStore {
   @override
   Future<bool> write(String key, Object value) async {
     final ok = await _inner.write(key, value);
-    if (key == StorageKeys.todo && ok) _written = true;
+    if ((key == StorageKeys.todo || key == StorageKeys.habits) && ok) {
+      _written = true;
+    }
     return ok;
   }
 
@@ -87,6 +102,119 @@ class _GatedStore implements RawStore {
 }
 
 void main() {
+  testWidgets(
+    'habit rows toggle inline and keep the action from opening details',
+    (tester) async {
+      final savedClock = coreNow;
+      coreNow = () => DateTime(2026, 12, 7, 12);
+      addTearDown(() => coreNow = savedClock);
+      final pushes = _PushRecorder();
+      final f = await fixture(tester);
+      final commands = f.container.read(habitsCommandsProvider);
+      final outcome = await commands.create(name: '晨间阅读');
+      expect(outcome.ok, isTrue);
+      final habit =
+          (outcome.data! as Map<String, dynamic>)['habit'] as Map<String, dynamic>;
+      final id = habit['id'] as String;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: f.container,
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            navigatorObservers: <NavigatorObserver>[pushes],
+            home: const TodayPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final action = find.byKey(Key('schedule-habit-action-$id'));
+      expect(action, findsOneWidget);
+      expect(find.byKey(Key('schedule-habit-check-$id')), findsOneWidget);
+      expect(find.text('晨间阅读'), findsOneWidget);
+      final pushesBeforeTap = pushes.pushedCount;
+      await tester.tap(action);
+      expect(
+        pushes.pushedCount,
+        pushesBeforeTap,
+        reason: '点击习惯动作不增加路由，不能打开详情页',
+      );
+      expect(find.byType(ModuleDetailPage), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('今天已打卡'), findsOneWidget);
+      expect(
+        (await commands.store.loadState()).checkins.any(
+          (item) => item.habitId == id && item.dateKey == '2026-12-07',
+        ),
+        isTrue,
+        reason: '日程行操作写入今日打卡',
+      );
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('今天未打卡'), findsOneWidget);
+      expect(
+        (await commands.store.loadState()).checkins.where(
+          (item) => item.habitId == id && item.dateKey == '2026-12-07',
+        ),
+        isEmpty,
+        reason: '再次点击撤销今日打卡',
+      );
+      f.raw.failWriteKeys.add(StorageKeys.habits);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(find.text('习惯数据没能写进去，可以再试一次。'), findsOneWidget);
+      expect(find.textContaining('今天未打卡'), findsOneWidget);
+      expect(pushes.pushedCount, pushesBeforeTap, reason: '失败后仍不触发详情路由');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'habit action blocks repeat taps while saving and does not open details',
+    (tester) async {
+      final savedClock = coreNow;
+      coreNow = () => DateTime(2026, 12, 7, 12);
+      addTearDown(() => coreNow = savedClock);
+      final gated = _GatedStore(FakeRawStore());
+      final f = await fixture(tester, rawStore: gated);
+      final commands = f.container.read(habitsCommandsProvider);
+      final created = await commands.create(name: '晨练');
+      expect(created.ok, isTrue);
+      final id = ((created.data! as Map<String, dynamic>)['habit']
+          as Map<String, dynamic>)['id'] as String;
+      final pushes = _PushRecorder();
+      gated.arm();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: f.container,
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            navigatorObservers: <NavigatorObserver>[pushes],
+            home: const TodayPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final action = find.byKey(Key('schedule-habit-action-$id'));
+      final pushesBeforeTap = pushes.pushedCount;
+      await tester.tap(action);
+      var frames = 0;
+      while (!gated.isBlocked && frames < 60) {
+        await tester.pump(const Duration(milliseconds: 16));
+        frames++;
+      }
+      expect(gated.isBlocked, isTrue, reason: '写后重读在途窗口可观测');
+      expect(find.byTooltip('保存中…'), findsOneWidget);
+      await tester.tap(action);
+      await tester.pump();
+      expect(pushes.pushedCount, pushesBeforeTap, reason: '在途点击不穿透并开详情');
+      gated.release();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('今天已打卡'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets(
     'widget scope and local grouping do not overwrite the saved app preference',
     (tester) async {
@@ -337,6 +465,11 @@ void main() {
               reason: '${grouping.name}/${range.name} 页头不出现「$phrase」',
             );
           }
+          expect(
+            find.text('查看全部记录与未安排待办'),
+            findsNothing,
+            reason: '${grouping.name}/${range.name} 不再显示底部入口',
+          );
           // 保留的区块标题 / 日期小标题照常显示（防误伤）。
           final retained = grouping == ScheduleGrouping.module
               ? switch (range) {

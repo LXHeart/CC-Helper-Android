@@ -43,6 +43,7 @@ import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
 import 'dc_writes.dart';
+import 'note_editor_view.dart';
 
 /// 金额下限（分；0.01 元）。
 const int _kLedgerMinFen = 1;
@@ -1247,6 +1248,54 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   // ── 界面 ──────────────────────────────────────────────────────────────
 
+  /// 清除笔记画布正在显示的保存错误。
+  void _clearNoteError() {
+    if (!mounted || (_errorText == null && _errorFieldKey == null)) return;
+    setState(() {
+      _errorText = null;
+      _errorFieldKey = null;
+    });
+  }
+
+  /// 构造笔记页的简洁顶栏与保存动作。
+  ///
+  /// 顶栏与画布同用 bg-chat：参考页（小米笔记新建页）的顶栏、状态栏与正文
+  /// 是同一张连续的底，不在顶栏下方留一条全局 bg 色带。
+  PreferredSizeWidget _buildNotesAppBar(AppTokenSet tokens) {
+    return DataCenterAppBar(
+      title: '',
+      backgroundColor: tokens.color('bg-chat'),
+      actions: (!_loaded || _loadFailed)
+          ? null
+          : <Widget>[
+              SizedBox(
+                width: 56,
+                child: IconButton(
+                  key: const Key('dc-form-save'),
+                  onPressed: _busy ? null : _save,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  tooltip: _busy ? '正在保存…' : '保存',
+                  color: tokens.color('blue-d'),
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(value: 0.75),
+                        )
+                      : LineIcon(
+                          'check',
+                          size: 22,
+                          color: tokens.color('blue-d'),
+                        ),
+                ),
+              ),
+            ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
@@ -1261,69 +1310,33 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         if (!mounted || !allowed) return;
         navigator.pop(false);
       },
-      child: Scaffold(
-        backgroundColor: tokens.color('bg'),
-        // dc-form 镜头：保存 = 顶栏「保存」tbtn + 内容底部整宽主钮**两处**，
-        // 共用同一 `_save`（同源校验、同一次提交）；载入失败不给任何保存口。
-        appBar: DataCenterAppBar(
-          title: '$verb${widget.module.title}',
-          actions: (!_loaded || _loadFailed)
-              ? null
-              : <Widget>[
-                  TextButton(
-                    key: const Key('dc-form-save-top'),
-                    onPressed: _busy ? null : _save,
-                    style: TextButton.styleFrom(
-                      foregroundColor: tokens.color('blue-d'),
-                      minimumSize: const Size(44, 44),
-                    ),
-                    child: const Text('保存'),
-                  ),
-                ],
-        ),
-        body: SafeArea(
-          child: !_loaded
-              ? const DataCenterSkeleton(rows: 4)
-              // ⚠️ **批 10 · C08-3**：编辑载入失败 → 如实失败态（无字段、
-              //   无保存条、重试重载），不伪装空表单。
-              : _loadFailed
-              ? DataCenterErrorState(
-                  message: _errorText ?? '这条记录读不出来，没法编辑。',
-                  onRetry: _retryLoad,
-                )
-              : Column(
-                  children: <Widget>[
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.all(AppSpacing.sp4),
+      child: widget.module == DataCenterModule.notes
+          ? Scaffold(
+              backgroundColor: tokens.color('bg-chat'),
+              appBar: _buildNotesAppBar(tokens),
+              body: SafeArea(
+                child: !_loaded
+                    ? const DataCenterSkeleton(rows: 4)
+                    : _loadFailed
+                    ? DataCenterErrorState(
+                        message: _errorText ?? '这条记录读不出来，没法编辑。',
+                        onRetry: _retryLoad,
+                      )
+                    : Column(
                         children: <Widget>[
-                          AbsorbPointer(
-                            absorbing: _busy,
-                            child: ExcludeFocus(
-                              excluding: _busy,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: _buildFields(context, tokens),
-                              ),
-                            ),
-                          ),
-                          // dc-form 镜头常驻提示（shots-data.js:181）；与
-                          // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
-                          // 提交。」措辞不同场景、不混淆（§4.4）。
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
-                            child: Text(
-                              '保存即校验并落盘，不再多问一次；未保存内容只在本页保留。',
-                              style: TextStyle(
-                                fontSize: AppFontScale.bodySmall.size,
-                                color: tokens.color('sub'),
-                              ),
-                            ),
-                          ),
-                          if (_errorText != null) ...<Widget>[
-                            const SizedBox(height: AppSpacing.sp2),
+                          if (_errorText != null)
                             Container(
-                              padding: const EdgeInsets.all(AppSpacing.sp2),
+                              width: double.infinity,
+                              margin: const EdgeInsets.fromLTRB(
+                                AppSpacing.sp5,
+                                AppSpacing.sp2,
+                                AppSpacing.sp5,
+                                0,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sp3,
+                                vertical: AppSpacing.sp2,
+                              ),
                               decoration: BoxDecoration(
                                 color: tokens.color('danger-bg'),
                                 borderRadius: BorderRadius.all(
@@ -1338,15 +1351,117 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                                 ),
                               ),
                             ),
-                          ],
+                          Expanded(
+                            child: AbsorbPointer(
+                              absorbing: _busy,
+                              child: ExcludeFocus(
+                                excluding: _busy,
+                                child: NoteEditorView(
+                                  titleController: _ctrl('title'),
+                                  bodyController: _ctrl('body'),
+                                  titleFocusNode: _focusNode('title'),
+                                  bodyFocusNode: _focusNode('body'),
+                                  errorText: null,
+                                  isBusy: _busy,
+                                  onTitleChanged: (_) => _clearNoteError(),
+                                  onBodyChanged: (_) => _clearNoteError(),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                    _buildSaveBar(tokens),
-                  ],
-                ),
-        ),
-      ),
+              ),
+            )
+          : Scaffold(
+              backgroundColor: tokens.color('bg'),
+              // dc-form 镜头：保存 = 顶栏「保存」tbtn + 内容底部整宽主钮**两处**，
+              // 共用同一 `_save`（同源校验、同一次提交）；载入失败不给任何保存口。
+              appBar: DataCenterAppBar(
+                title: '$verb${widget.module.title}',
+                actions: (!_loaded || _loadFailed)
+                    ? null
+                    : <Widget>[
+                        TextButton(
+                          key: const Key('dc-form-save-top'),
+                          onPressed: _busy ? null : _save,
+                          style: TextButton.styleFrom(
+                            foregroundColor: tokens.color('blue-d'),
+                            minimumSize: const Size(44, 44),
+                          ),
+                          child: const Text('保存'),
+                        ),
+                      ],
+              ),
+              body: SafeArea(
+                child: !_loaded
+                    ? const DataCenterSkeleton(rows: 4)
+                    // ⚠️ **批 10 · C08-3**：编辑载入失败 → 如实失败态（无字段、
+                    //   无保存条、重试重载），不伪装空表单。
+                    : _loadFailed
+                    ? DataCenterErrorState(
+                        message: _errorText ?? '这条记录读不出来，没法编辑。',
+                        onRetry: _retryLoad,
+                      )
+                    : Column(
+                        children: <Widget>[
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.all(AppSpacing.sp4),
+                              children: <Widget>[
+                                AbsorbPointer(
+                                  absorbing: _busy,
+                                  child: ExcludeFocus(
+                                    excluding: _busy,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: _buildFields(context, tokens),
+                                    ),
+                                  ),
+                                ),
+                                // dc-form 镜头常驻提示（shots-data.js:181）；与
+                                // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
+                                // 提交。」措辞不同场景、不混淆（§4.4）。
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                                  child: Text(
+                                    '保存即校验并落盘，不再多问一次；未保存内容只在本页保留。',
+                                    style: TextStyle(
+                                      fontSize: AppFontScale.bodySmall.size,
+                                      color: tokens.color('sub'),
+                                    ),
+                                  ),
+                                ),
+                                if (_errorText != null) ...<Widget>[
+                                  const SizedBox(height: AppSpacing.sp2),
+                                  Container(
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.sp2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: tokens.color('danger-bg'),
+                                      borderRadius: BorderRadius.all(
+                                        tokens.radius('r-sm'),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _errorText!,
+                                      style: TextStyle(
+                                        fontSize: AppFontScale.bodySmall.size,
+                                        color: tokens.color('danger'),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          _buildSaveBar(tokens),
+                        ],
+                      ),
+              ),
+            ),
     );
   }
 
@@ -1398,7 +1513,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.weight:
         return _weightFields(context, tokens);
       case DataCenterModule.notes:
-        return _notesFields(context, tokens);
+        return <Widget>[];
       case DataCenterModule.habits:
         return _habitsFields(context, tokens);
     }
@@ -2030,28 +2145,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       ),
       _dateField(context, tokens, label: '日期（默认今天）', key: 'date'),
       _textField(tokens, label: '备注（可空）', key: 'note'),
-    ];
-  }
-
-  // ── 笔记 ──────────────────────────────────────────────────────────────
-
-  List<Widget> _notesFields(BuildContext context, AppTokenSet tokens) {
-    // ⚠️ 标签沿原型 `app.js` 字段文案（≤50 / ≤5000 Unicode码点）：上限按
-    //   **Unicode 码点**计（命令层 `noteCodePoints`；不按 UTF-16 单元），
-    //   校验失败文案只在命令层一份（notesReasonText → 与对话同因 AUX-AC-31）。
-    return <Widget>[
-      _textField(
-        tokens,
-        label: '标题（可空，≤50 Unicode码点）',
-        key: 'title',
-        helper: '标题为空时动态取正文首行；纯文本，不渲染Markdown。',
-      ),
-      _textField(
-        tokens,
-        label: '正文（必填，≤5000 Unicode码点）',
-        key: 'body',
-        multiline: true,
-      ),
     ];
   }
 

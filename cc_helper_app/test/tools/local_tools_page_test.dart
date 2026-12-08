@@ -1,5 +1,8 @@
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/tools/extra/extra_tool_descriptors.dart';
+import 'package:cc_helper_app/tools/extra/extra_tools_pages.dart';
+import 'package:cc_helper_app/tools/local_tool_registry.dart';
 import 'package:cc_helper_app/tools/local_tools_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,9 +32,68 @@ void main() {
     expect(find.text('单位换算'), findsOneWidget);
     await tester.pump();
     expect(find.text('日期间隔'), findsNothing);
-    await tester.tap(find.text('单位换算'));
+    await tester.tap(find.widgetWithText(ListTile, '单位换算'));
     await tester.pumpAndSettle();
     expect(find.text('换算为'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('目录包含全部内置工具并支持分类过滤', (tester) async {
+    expect(localToolItems, hasLength(20));
+    await pumpTool(tester, const LocalToolsPage());
+    await tester.ensureVisible(find.text('开发文本'));
+    await tester.tap(find.text('开发文本'));
+    await tester.pump();
+    expect(find.text('JSON 格式化'), findsOneWidget);
+    expect(find.text('房贷计算器'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('目录总计至少34项、id唯一且木函工具可搜索和打开', (tester) async {
+    final entries = registerLocalTools();
+    final ids = entries.map((item) => item.id).toSet();
+    expect(entries.length, greaterThanOrEqualTo(34));
+    expect(ids, hasLength(entries.length));
+    expect(
+      entries.map((item) => item.id),
+      containsAll(buildExtraToolEntries().map((entry) => entry.id)),
+    );
+
+    await pumpTool(tester, const LocalToolsPage());
+    for (final entry in const <(String, String)>[
+      ('科学计算器', '科学 计算'),
+      ('个税计算器', '个人所得税'),
+      ('盘古之白', '盘古'),
+    ]) {
+      final title = entry.$1;
+      await tester.enterText(find.byType(TextField).first, entry.$2);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      final toolTile = find.widgetWithText(ListTile, title);
+      await tester.ensureVisible(toolTile);
+      await tester.tap(toolTile);
+      await tester.pumpAndSettle();
+      expect(find.byType(LocalToolsPage), findsNothing);
+      if (title == '科学计算器') {
+        expect(find.byType(ExtraScientificCalculatorPage), findsOneWidget);
+      } else if (title == '个税计算器') {
+        expect(find.byType(ExtraTaxPage), findsOneWidget);
+      } else {
+        expect(find.byType(ExtraPanguPage), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const Key('settings-topbar-back')));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    expect(find.text('最近使用'), findsOneWidget);
+    final recentPangu = find.widgetWithText(ActionChip, '盘古之白');
+    await tester.ensureVisible(recentPangu);
+    await tester.tap(recentPangu);
+    await tester.pumpAndSettle();
+    expect(find.text('盘古之白'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

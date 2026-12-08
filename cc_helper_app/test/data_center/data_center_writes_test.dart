@@ -13,8 +13,8 @@
 //     （NOTE-AC-16 / AUX-AC-33）；50 码点非 BMP 标题可存（按码点不按
 //     UTF-16 单元）；正文空白拒绝；
 //   · **习惯**：31 码点 / 含换行 / 空白名称就地报失败（HABIT-AC-14）；
-//     今天打卡 / 撤销（幂等如实 HABIT-AC-02/13 组件面）；历史日历只读
-//     （HABIT-AC-08）；删除强确认范围 = 全部打卡记录（HABIT-AC-05）；
+//     今天打卡 / 撤销（幂等如实 HABIT-AC-02/13 组件面）；历史日历可补卡 / 撤销；
+//     删除强确认范围 = 全部打卡记录（HABIT-AC-05）；
 //   · **待办**：数据中心手动删除 = Android 入口增量，强确认文案 = 对象名
 //     + 范围（提醒取消；不删下一期 / 历史；AUX-AC-24 / §4.3）；
 //   · **两入口同因失败**（AUX-AC-31）：同一非法输入，对话工具失败卡原因
@@ -27,7 +27,7 @@
 import 'dart:async';
 
 import 'package:cc_helper_app/agent/commands/habit_commands.dart'
-    show errHabitNameMultiline, errHabitNameTooLong;
+    show errHabitNameMultiline, errHabitNameTooLong, habitTodayKey;
 import 'package:cc_helper_app/agent/commands/notes_commands.dart';
 import 'package:cc_helper_app/agent/commands/todo_commands.dart';
 import 'package:cc_helper_app/agent/execution_ledger.dart';
@@ -39,7 +39,7 @@ import 'package:cc_helper_app/agent/tool_registry.dart'
 import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
-import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
+import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow, setDB;
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/dc_writes.dart';
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
@@ -277,10 +277,12 @@ void main() {
       );
     });
 
-    testWidgets('今天打卡 → 幂等如实；撤销 → 如实；日历只读（HABIT-AC-02/08/13 组件面）', (
+    testWidgets('今天与历史日期都可打卡 / 撤销；连续天数如实重算', (
       tester,
     ) async {
       final store = FakeRawStore();
+      coreNow = () => DateTime(2026, 12, 7, 9);
+      addTearDown(() => coreNow = DateTime.now);
       final session = await _buildSession(store);
 
       await tester.pumpWidget(
@@ -297,6 +299,8 @@ void main() {
       await _enterAt(tester, 0, '跑步');
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
+      // 建立习惯的日期是 7 日；随后进入下一天，昨天才成为可补卡的历史日。
+      coreNow = () => DateTime(2026, 12, 8, 9);
 
       // 列表：今天未打卡 + 当前连续 0 天。
       expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
@@ -316,21 +320,54 @@ void main() {
           )
           .first;
 
-      // 历史日历：只读 + 中性 + 无补记入口（HABIT-AC-08 / §4.6）。
+      // 历史日历：可操作日期可补打卡 / 撤销，创建前与未来日期不可操作。
       await tester.scrollUntilVisible(
-        find.text('打卡历史（只读）'),
+        find.text('打卡历史'),
         200,
         scrollable: scrollable,
       );
       await _settle(tester);
-      expect(find.text('打卡历史（只读）'), findsOneWidget);
+      expect(find.text('打卡历史'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'),
+        find.text('点击创建日至今天的日期可补打卡或撤销，未来日期不可操作。'),
         200,
         scrollable: scrollable,
       );
       await _settle(tester);
-      expect(find.text('日历格没有点击动作，不能补记或修改过去 / 未来日期。'), findsOneWidget);
+      expect(find.text('点击创建日至今天的日期可补打卡或撤销，未来日期不可操作。'), findsOneWidget);
+      final todayKey = habitTodayKey();
+      final todayDate = DateTime.parse(todayKey);
+      final yesterdayKey = DateTime(
+        todayDate.year,
+        todayDate.month,
+        todayDate.day - 1,
+      );
+      final yesterday = '${yesterdayKey.year.toString().padLeft(4, '0')}-'
+          '${yesterdayKey.month.toString().padLeft(2, '0')}-'
+          '${yesterdayKey.day.toString().padLeft(2, '0')}';
+      final yesterdayCell = find.byKey(
+        ValueKey<String>('habit-calendar-$yesterday'),
+      );
+      await tester.ensureVisible(yesterdayCell);
+      await tester.tap(yesterdayCell);
+      await _settle(tester);
+      expect(find.text('已补打 $yesterday 的卡。'), findsOneWidget);
+      expect(
+        (await session.service.habitsStore.loadState()).checkins.map((c) => c.dateKey),
+        contains(yesterday),
+        reason: '历史日期点击后真正落库',
+      );
+      expect(find.text('1 天'), findsOneWidget, reason: '历史补卡后详情连续天数实时重算');
+      await tester.ensureVisible(yesterdayCell);
+      await tester.tap(yesterdayCell);
+      await _settle(tester);
+      expect(find.text('已撤销 $yesterday 的打卡。'), findsOneWidget);
+      expect(
+        (await session.service.habitsStore.loadState()).checkins,
+        isEmpty,
+        reason: '撤销历史日期后移除对应打卡记录',
+      );
+      expect(find.text('0 天'), findsOneWidget, reason: '撤销历史打卡后连续天数回落');
 
       // 动作区（日历之下）→ 滚到再断言。
       await tester.scrollUntilVisible(

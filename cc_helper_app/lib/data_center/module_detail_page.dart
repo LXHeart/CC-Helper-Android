@@ -14,13 +14,15 @@
 //     删除失败保留对象、不跳假空态；
 //   · **「到对话中修改这条」作为次要可选出口保留**（§4.3；只填输入框，不发送）；
 //   · **对象已删 / 读取失败如实表达**：失效详情不能继续提交旧对象；
-//   · 习惯打卡 / 撤销**只动今天**（命令层唯一校验）；幂等如实说明。
+//   · 习惯今天动作保持原签名；历史打卡 / 撤销经命令层临界区校验。
 // ============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/commands/command_outcome.dart';
+import '../agent/commands/habit_commands.dart' show habitTodayKey;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
@@ -170,6 +172,9 @@ class ModuleDetailPage extends ConsumerStatefulWidget {
 
 class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   bool _busy = false;
+
+  /// 当前正在写入的历史打卡日期（忙时日历所有日期操作均禁用）。
+  String? _busyHabitDateKey;
 
   /// 就地错误（写失败保留对象，不导航走）。
   String? _errorText;
@@ -693,7 +698,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                   ),
                 ),
               ],
-              // 习惯：只读历史月历（复用 habit.dart 纯函数）。
+              // 习惯：可交互历史月历（日期与连续统计复用 habit.dart 纯函数）。
               if (widget.module == DataCenterModule.habits)
                 _habitCalendarSection(tokens),
               // dc-detail 镜头：动作钮随内容滚动（ghost 胶囊同排 + 删除整宽）。
@@ -702,7 +707,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           ),
         ),
         if (_errorText != null || _noticeText != null) _feedbackBar(tokens),
-        _footer(context, ref, tokens, detail, alarmPrefill),
+        if (widget.module != DataCenterModule.weight &&
+            widget.module != DataCenterModule.habits)
+          _footer(context, ref, tokens, detail, alarmPrefill),
       ],
     );
   }
@@ -768,6 +775,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       createdAtLocalDay: habit.createdAtLocalDay,
       checkins: _rawCheckins(data.checkins),
       todayKey: data.todayKey,
+      onToggleDay: _toggleHabitDay,
+      busy: _busy,
+      busyDateKey: _busyHabitDateKey,
     );
   }
 
@@ -1245,6 +1255,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
 
   /// 今日打卡（命令层只许今天；重复幂等如实说明）。
   Future<void> _checkInToday() async {
+    if (_busy || !mounted) return;
     setState(() {
       _busy = true;
       _clearFeedbackState();
@@ -1266,10 +1277,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       // ⚠️ 幂等如实说明（HABIT-AC-02 口径：第二次如实回复已打过）。
       _noticeText = already ? '今天已打卡，不重复记。' : '今天已打卡。';
     });
+    // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
   }
 
   /// 撤销今天打卡（只撤今天；未打如实说明）。
   Future<void> _uncheckToday() async {
+    if (_busy || !mounted) return;
     setState(() {
       _busy = true;
       _clearFeedbackState();
@@ -1292,6 +1305,61 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       _busy = false;
       _noticeText = wasChecked ? '已撤销今天打卡。' : '今天尚未打卡。';
     });
+    // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
+  }
+
+  /// 切换指定历史日期的打卡状态（与今天的动作共用 `_busy` 互斥锁）。
+  Future<void> _toggleHabitDay(String dateKey, bool currentlyChecked) async {
+    if (_busy || !mounted) return;
+    setState(() {
+      _busy = true;
+      _busyHabitDateKey = dateKey;
+      _clearFeedbackState();
+    });
+    CommandOutcome outcome;
+    try {
+      final commands = ref.read(habitsCommandsProvider);
+      outcome = currentlyChecked
+          ? await commands.uncheckOnDate(widget.id, dateKey)
+          : await commands.checkInOnDate(widget.id, dateKey);
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _busyHabitDateKey = null;
+        _errorText = habitsReasonText(CommandOutcome.reasonSaveFailed);
+      });
+      return;
+    }
+    if (!mounted) return;
+    if (!outcome.ok) {
+      setState(() {
+        _busy = false;
+        _busyHabitDateKey = null;
+        _errorText = habitsReasonText(outcome.reason);
+      });
+      return;
+    }
+    final changed = currentlyChecked
+        ? (outcome.data is Map && (outcome.data! as Map)['wasChecked'] == true)
+        : (outcome.data is Map &&
+              (outcome.data! as Map)['alreadyChecked'] != true);
+    setState(() {
+      _busy = false;
+      _busyHabitDateKey = null;
+      _noticeText = !changed
+          ? currentlyChecked
+                ? '该日期尚未打卡。'
+                : '该日期已打卡，不重复记。'
+          : currentlyChecked
+          ? '已撤销 $dateKey 的打卡。'
+          : dateKey == habitTodayKey()
+          ? '今天已打卡。'
+          : '已补打 $dateKey 的卡。';
+    });
+    // HabitsStore 写成功时已同步发 habits change signal：列表 / 详情 provider
+    // 自动重算，widget projection engine 也订阅同一信号并刷新桌面小组件；
+    // 此处不重复 invalidate，避免一次写入触发两轮并发读刷新覆盖反馈状态。
   }
 
   void _clearFeedbackState() {
@@ -1628,6 +1696,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     _AlarmPrefill? alarmPrefill,
   ) {
     return Container(
+      key: const Key('dc-detail-footer'),
       color: tokens.color('card'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,

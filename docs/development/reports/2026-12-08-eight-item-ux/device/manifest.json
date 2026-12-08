@@ -1,0 +1,377 @@
+{
+  "device": {
+    "platform": "android",
+    "version": "AQ3A.240812.002"
+  },
+  "summary": [
+    "e1-schedule-clean — 日程页首屏；顶部区段正常",
+    "e1-schedule-clean-bottom — 日程页滚到底；断言「今天的习惯」之后直接结束、没有「查看全部记录与未安排待办」",
+    "e3-schedule-habit-toggle — 日程页对习惯行尾按钮打卡、撤销；断言已打卡仍在今日列表、存储变化并恢复；截图保留已打卡态",
+    "e3-chat-habit-card — 对话触发习惯查询卡；卡片内打卡、撤销；断言内存打卡记录与按钮状态往返变化",
+    "e4-weight-detail — 体重列表进入记录详情；断言详情底部没有「到对话中修改这条」",
+    "e5-weight-trend — 体重列表预置跨 45 天记录；断言趋势图渲染且 30 天、90 天、全部区间切换无异常",
+    "e5-weight-trend-narrow — 体重波动不足 1 公斤；断言纵轴刻度标签互不重复且带小数、图例齐全",
+    "e5-weight-trend-crowded — 三条记录里后两条隔一天、首点落在最高刻度上；断言图表渲染，横轴标签是否跳过由主控放大截图核对；截图后恢复原记录",
+    "e6-habit-detail — 习惯列表进入习惯详情；顶部字段与打卡历史日历",
+    "e6-habit-detail-bottom — 习惯详情滚到底；断言页尾只有打卡动作、没有「到对话中修改这条」",
+    "e7-habit-backfill — 习惯详情日历补打昨天；断言日期在创建日范围内、内存落库且连续天数增长",
+    "e8-note-editor-blank — 新增笔记空白画布；只有标题占位、日期与 0 字、正文占位",
+    "e8-note-editor — 新增笔记页；断言无旧提示、字数实时更新、保存后内存笔记存在",
+    "e2-tools-catalog — 本地工具分类目录；搜索房贷与科学计算器均命中",
+    "e2-tools-kit-calc — 原版房贷计算器输入金额、年限、利率并计算出等额本息结果",
+    "e2-tools-catalog-recent — 用过一个工具后回到目录；断言出现「最近使用」快捷入口",
+    "e2-tools-catalog-list — 清空搜索后滚到工具列表底部；断言列表能走到底",
+    "e2-tools-wooden-extra — 木函科学计算器输入表达式并计算出数值结果"
+  ],
+  "limitations": [
+    "所有业务数据、设置轻偏好、模型响应均来自内存替身；不验证真实文件写入、真实网络或系统通知。",
+    "截图为 Flutter 根部 RepaintBoundary 内容，不包含系统状态栏与软键盘图层。",
+    "双主题只通过应用浅 / 深状态机切换，不修改系统主题。",
+    "本轮只走查各站点指定的正向操作；历史卡片与工具的异常输入分支由对应组件测试覆盖。"
+  ],
+  "scope": "八项体验优化与本地工具目录扩展；数据全部来自内存假存储。",
+  "stations": [
+    {
+      "id": "e1-schedule-clean",
+      "state": "日常安排首屏",
+      "light": {
+        "file": "e1-schedule-clean.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 176262,
+        "textLines": 24
+      },
+      "dark": {
+        "file": "e1-schedule-clean-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 177799,
+        "textLines": 24
+      },
+      "errors": []
+    },
+    {
+      "id": "e1-schedule-clean-bottom",
+      "state": "日程页滚到底：「今天的习惯」小节之后直接结束，没有「查看全部记录与未安排待办」",
+      "light": {
+        "file": "e1-schedule-clean-bottom.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 167600,
+        "textLines": 26
+      },
+      "dark": {
+        "file": "e1-schedule-clean-bottom-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 168248,
+        "textLines": 26
+      },
+      "errors": []
+    },
+    {
+      "id": "e3-schedule-habit-toggle",
+      "state": "日程里的「23 点前放下手机」已打卡且仍留在今日列表",
+      "light": {
+        "file": "e3-schedule-habit-toggle.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 165662,
+        "textLines": 26
+      },
+      "dark": {
+        "file": "e3-schedule-habit-toggle-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 166667,
+        "textLines": 26
+      },
+      "errors": []
+    },
+    {
+      "id": "e3-chat-habit-card",
+      "state": "对话习惯查询卡直接打卡；状态与内存记录均已更新",
+      "light": {
+        "file": "e3-chat-habit-card.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 236618,
+        "textLines": 28
+      },
+      "dark": {
+        "file": "e3-chat-habit-card-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 240708,
+        "textLines": 28
+      },
+      "errors": []
+    },
+    {
+      "id": "e4-weight-detail",
+      "state": "体重记录详情页；没有对话修改页脚",
+      "light": {
+        "file": "e4-weight-detail.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 59869,
+        "textLines": 18
+      },
+      "dark": {
+        "file": "e4-weight-detail-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 60537,
+        "textLines": 18
+      },
+      "errors": []
+    },
+    {
+      "id": "e5-weight-trend",
+      "state": "体重趋势图（列表顶部整卡）；已依次切换 30 天、90 天与全部区间",
+      "light": {
+        "file": "e5-weight-trend.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 112016,
+        "textLines": 25
+      },
+      "dark": {
+        "file": "e5-weight-trend-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 111527,
+        "textLines": 25
+      },
+      "errors": []
+    },
+    {
+      "id": "e5-weight-trend-narrow",
+      "state": "体重波动不足 1 公斤；纵轴刻度带小数，图例与图上标记同形",
+      "light": {
+        "file": "e5-weight-trend-narrow.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 111454,
+        "textLines": 25
+      },
+      "dark": {
+        "file": "e5-weight-trend-narrow-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 110980,
+        "textLines": 25
+      },
+      "errors": []
+    },
+    {
+      "id": "e5-weight-trend-crowded",
+      "state": "三条记录、后两条隔一天；首点落在最高刻度上",
+      "light": {
+        "file": "e5-weight-trend-crowded.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 106293,
+        "textLines": 25
+      },
+      "dark": {
+        "file": "e5-weight-trend-crowded-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 105865,
+        "textLines": 25
+      },
+      "errors": []
+    },
+    {
+      "id": "e6-habit-detail",
+      "state": "习惯详情页顶部：字段与打卡历史日历",
+      "light": {
+        "file": "e6-habit-detail.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 115698,
+        "textLines": 58
+      },
+      "dark": {
+        "file": "e6-habit-detail-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 116217,
+        "textLines": 58
+      },
+      "errors": []
+    },
+    {
+      "id": "e6-habit-detail-bottom",
+      "state": "习惯详情滚到底：页尾只有今天打卡 / 撤销今天打卡，没有「到对话中修改这条」",
+      "light": {
+        "file": "e6-habit-detail-bottom.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 106964,
+        "textLines": 56
+      },
+      "dark": {
+        "file": "e6-habit-detail-bottom-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 107470,
+        "textLines": 56
+      },
+      "errors": []
+    },
+    {
+      "id": "e7-habit-backfill",
+      "state": "习惯详情日历已补打昨天；内存记录存在，连续天数从 0 增至 1",
+      "light": {
+        "file": "e7-habit-backfill.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 110975,
+        "textLines": 59
+      },
+      "dark": {
+        "file": "e7-habit-backfill-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 111496,
+        "textLines": 59
+      },
+      "errors": []
+    },
+    {
+      "id": "e8-note-editor",
+      "state": "新增笔记画布：标题与正文已输入，实时正文码点数为 3，未出现旧提示",
+      "light": {
+        "file": "e8-note-editor.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 24065,
+        "textLines": 7
+      },
+      "dark": {
+        "file": "e8-note-editor-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 25497,
+        "textLines": 7
+      },
+      "errors": []
+    },
+    {
+      "id": "e8-note-editor-blank",
+      "state": "新增笔记空白画布：仅「标题」占位、日期与 0 字、正文占位「开始书写」",
+      "light": {
+        "file": "e8-note-editor-blank.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 22252,
+        "textLines": 5
+      },
+      "dark": {
+        "file": "e8-note-editor-blank-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 23003,
+        "textLines": 5
+      },
+      "errors": []
+    },
+    {
+      "id": "e2-tools-catalog",
+      "state": "本地工具目录：搜索框、五个分类与离线工具列表",
+      "light": {
+        "file": "e2-tools-catalog.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 152523,
+        "textLines": 23
+      },
+      "dark": {
+        "file": "e2-tools-catalog-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 153758,
+        "textLines": 23
+      },
+      "errors": []
+    },
+    {
+      "id": "e2-tools-kit-calc",
+      "state": "原版房贷计算器：贷款 100 万元、20 年、年利率 3.5%，已生成月供结果",
+      "light": {
+        "file": "e2-tools-kit-calc.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 121021,
+        "textLines": 19
+      },
+      "dark": {
+        "file": "e2-tools-kit-calc-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 122534,
+        "textLines": 19
+      },
+      "errors": []
+    },
+    {
+      "id": "e2-tools-catalog-recent",
+      "state": "用过一个工具后回到目录：分类下方出现「最近使用」快捷入口",
+      "light": {
+        "file": "e2-tools-catalog-recent.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 139084,
+        "textLines": 22
+      },
+      "dark": {
+        "file": "e2-tools-catalog-recent-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 144676,
+        "textLines": 22
+      },
+      "errors": []
+    },
+    {
+      "id": "e2-tools-catalog-list",
+      "state": "清空搜索后滚到本地工具列表底部：离线工具整列排布、可走到底",
+      "light": {
+        "file": "e2-tools-catalog-list.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 159753,
+        "textLines": 20
+      },
+      "dark": {
+        "file": "e2-tools-catalog-list-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 161270,
+        "textLines": 20
+      },
+      "errors": []
+    },
+    {
+      "id": "e2-tools-wooden-extra",
+      "state": "木函新增科学计算器：表达式 2 的 3 次方加 3 的平方根，结果为 11",
+      "light": {
+        "file": "e2-tools-wooden-extra.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 93033,
+        "textLines": 28
+      },
+      "dark": {
+        "file": "e2-tools-wooden-extra-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 94174,
+        "textLines": 28
+      },
+      "errors": []
+    }
+  ]
+}

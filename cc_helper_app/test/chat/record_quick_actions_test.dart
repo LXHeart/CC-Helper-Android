@@ -67,6 +67,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow, setDB;
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
     show
         expiryRepositoryProvider,
+        habitsCommandsProvider,
         ledgerRepositoryProvider,
         notesCommandsProvider,
         todayIso,
@@ -307,6 +308,119 @@ void main() {
       store.tasks.firstWhere((task) => task['id'] == id)['doneAt'],
       isNull,
     );
+  });
+
+  testWidgets('习惯查询卡每行独立读当前状态并可直接打卡撤销', (tester) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final commands = HabitsCommands(session.service.habitsStore);
+    final first = await _seedHabit(commands);
+    final secondOutcome = await commands.create(name: '拉伸');
+    expect(secondOutcome.ok, isTrue);
+    final second =
+        ((secondOutcome.data! as Map<String, dynamic>)['habit']
+            as Map<String, dynamic>)['id'] as String;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          storageSessionProvider.overrideWithValue(session),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: Scaffold(
+            body: ResultCard(
+              card: CardPayload(
+                kind: CardKind.query,
+                module: CardModule.habits,
+                summary: '共 2 个习惯',
+                statusLabel: '成功',
+                rows: <CardRow>[
+                  CardRow(
+                    title: '跑步',
+                    value: '历史显示已打卡',
+                    payload: <String, Object>{'id': first},
+                  ),
+                  CardRow(
+                    title: '拉伸',
+                    value: '历史显示未打卡',
+                    payload: <String, Object>{'id': second},
+                  ),
+                ],
+              ),
+              recordActionBuilder: (id) =>
+                  RecordQuickActions(module: CardModule.habits, id: id),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final firstButton = find.byKey(Key('card-quick-habits-$first'));
+    final secondButton = find.byKey(Key('card-quick-habits-$second'));
+    expect(firstButton, findsOneWidget);
+    expect(secondButton, findsOneWidget);
+    expect(find.text('今天未打卡'), findsNWidgets(2));
+
+    await tester.tap(firstButton);
+    await tester.pumpAndSettle();
+    expect(find.text('今天已打卡'), findsOneWidget);
+    expect(find.text('今天未打卡'), findsOneWidget);
+    await tester.tap(firstButton);
+    await tester.pumpAndSettle();
+    expect(find.text('今天未打卡'), findsNWidgets(2));
+    final state = await session.service.habitsStore.loadState();
+    expect(
+      state.checkins.where((item) => item.dateKey == habitTodayKey()),
+      isEmpty,
+      reason: '行内撤销回滚到当前未打卡状态',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('习惯卡快操作保留状态按钮并显示圆形状态指示', (tester) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final commands = HabitsCommands(session.service.habitsStore);
+    final id = await _seedHabit(commands);
+    await _pumpQuickActions(tester, session, module: CardModule.habits, id: id);
+
+    final button = find.byKey(Key('card-quick-habits-$id'));
+    expect(button, findsOneWidget);
+    expect(find.text('今天未打卡'), findsOneWidget);
+    expect(find.text('打卡'), findsOneWidget);
+    final circle = find.byKey(ValueKey<String>('card-quick-habits-check-$id'));
+    expect(circle, findsOneWidget);
+    final decoration =
+        tester.widget<Container>(circle).decoration! as BoxDecoration;
+    expect(decoration.shape, BoxShape.circle);
+    expect(decoration.color, isNull);
+    expect(decoration.border, isNotNull);
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('习惯保存中：按钮保留 key 并显示禁用的保存提示', (tester) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final commands = _BlockingHabitsCommands(session.service.habitsStore);
+    final id = await _seedHabit(HabitsCommands(session.service.habitsStore));
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.habits,
+      id: id,
+      overrides: <Override>[habitsCommandsProvider.overrideWithValue(commands)],
+    );
+    final button = find.byKey(Key('card-quick-habits-$id'));
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.text('保存中…'), findsOneWidget);
+    expect(tester.widget<TextButton>(button).onPressed, isNull);
+    commands.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('今天已打卡'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('习惯写入失败：出现原因文字，状态不变', (tester) async {
@@ -1170,7 +1284,11 @@ void main() {
       );
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已撤销今天的打卡'));
+      expect(result.card.recordId, habitId);
       expect(result.card.quickRecordId, habitId);
+      final restored = result.card.historySnapshot();
+      expect(restored.recordId, habitId);
+      expect(restored.quickRecordId, habitId);
     });
 
     test('habit.stats 查询卡', () async {
@@ -1184,6 +1302,7 @@ void main() {
       );
       expect(result.card.kind, CardKind.query);
       expect(result.card.fields.map((item) => item.label), contains('连续'));
+      expect(result.card.recordId, habitId);
       expect(result.card.quickRecordId, habitId);
     });
   });
@@ -1224,6 +1343,19 @@ Future<_ToolRig> _toolRig() async {
       messageId: 'm-quick-actions',
     ),
   );
+}
+
+/// 用 Completer 门控习惯打卡写入，覆盖保存中的按钮状态。
+class _BlockingHabitsCommands extends HabitsCommands {
+  _BlockingHabitsCommands(super.store);
+
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<CommandOutcome> checkIn(String habitId) async {
+    await gate.future;
+    return super.checkIn(habitId);
+  }
 }
 
 /// 删除失败（返回 false）的账目仓储：失败后记录仍在。

@@ -1,20 +1,22 @@
 // ============================================================================
-// data_center/habit_calendar.dart —— 习惯**只读历史月历**（批 9 · S3）
+// data_center/habit_calendar.dart —— 习惯历史月历（批 9 · S3）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §7.4
-//         （历史日历：已打卡日有标记、未打卡日为空、创建日之前不显示为
-//           「未打卡」；只读、不补记）
+//         （历史已打卡日有标记；创建日之前不显示为「未打卡」）
 //       + docs/design/design-spec.md §4.6（月份标题＋上/下月按钮≥44dp，可浏览
 //         创建月至当前月，周一至周日 7 列【画法候选】；按日文本等价）
 //       + lib/core_logic/habit/habit.dart（**纯函数现算**，不另算第二套口径）
 //
 // 【纪律】
-//   · **只读**：格子没有点击动作，不能补记或修改过去 / 未来日期（HABIT-AC-08）；
+//   · 创建日至今的格子可补打卡 / 撤销；创建前与未来日期不可操作；
 //   · **中性呈现**：无「失败 / 断签 / 落后」负面词（OV-4 / HABIT-AC-04）；
 //     创建前=「创建前，不适用」、未来=「尚未到」，不渲染成缺卡；
 //   · 月浏览范围 = 创建月至当前月（不上探未来、不下探创建前）；
-//   · **按日文本等价**：读屏 / 展开有逐日「已打卡 / 未打卡」文字（§7.5）。
+//   · **按日文本等价**：读屏 / 展开有逐日「已打卡 / 未打卡」文字（§7.5）；
+//     可操作格至少 44dp，保存中有禁用状态和日期语义提示。
 // ============================================================================
+
+import 'dart:async' show unawaited;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +25,7 @@ import '../core_logic/habit/habit.dart' as habit_fn;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 
-/// 习惯只读历史月历。
+/// 习惯历史月历（可选提供日期切换回调）。
 class HabitHistoryCalendar extends ConsumerStatefulWidget {
   /// 构造历史月历。
   const HabitHistoryCalendar({
@@ -32,6 +34,9 @@ class HabitHistoryCalendar extends ConsumerStatefulWidget {
     required this.createdAtLocalDay,
     required this.checkins,
     required this.todayKey,
+    this.onToggleDay,
+    this.busy = false,
+    this.busyDateKey,
   });
 
   /// 习惯 id。
@@ -45,6 +50,15 @@ class HabitHistoryCalendar extends ConsumerStatefulWidget {
 
   /// 设备本地今天（`YYYY-MM-DD`）。
   final String todayKey;
+
+  /// 点击创建日至今天范围内的可操作日期时调用；布尔值表示点击前是否已打卡。
+  final Future<void> Function(String dateKey, bool currentlyChecked)? onToggleDay;
+
+  /// 是否有打卡写入进行中（忙时禁用全部可操作日期格）。
+  final bool busy;
+
+  /// 当前正在保存的日期键（用于给该格提供保存中语义）。
+  final String? busyDateKey;
 
   @override
   ConsumerState<HabitHistoryCalendar> createState() =>
@@ -123,7 +137,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
           child: Text(
-            '打卡历史（只读）',
+            '打卡历史',
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               fontWeight: FontWeight.w600,
@@ -194,20 +208,33 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
               ),
               const SizedBox(height: AppSpacing.sp1),
               // 星期表头（周一至周日 7 列；画法候选）。
-              Row(
-                children: <Widget>[
-                  for (final String name in dayNames)
-                    Expanded(
-                      child: Text(
-                        name,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: AppFontScale.micro.size,
-                          color: tokens.color('sub'),
-                        ),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final gridWidth = constraints.maxWidth < 7 * 44.0
+                      ? 7 * 44.0
+                      : constraints.maxWidth;
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: gridWidth,
+                      child: Row(
+                        children: <Widget>[
+                          for (final String name in dayNames)
+                            Expanded(
+                              child: Text(
+                                name,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: AppFontScale.micro.size,
+                                  color: tokens.color('sub'),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                ],
+                  );
+                },
               ),
               const SizedBox(height: 2),
               _buildGrid(
@@ -221,7 +248,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
               _buildTextEquivalents(tokens, month, checkedSet, firstWeekday),
               const SizedBox(height: AppSpacing.sp1),
               Text(
-                '日历格没有点击动作，不能补记或修改过去 / 未来日期。',
+                '点击创建日至今天的日期可补打卡或撤销，未来日期不可操作。',
                 style: TextStyle(
                   fontSize: AppFontScale.micro.size,
                   color: tokens.color('sub'),
@@ -234,8 +261,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
     );
   }
 
-  /// 月格子（**只读展示**；dc-habit 镜头蓝系：已打卡 = blue-bg 蓝字、
-  /// 今天 = blue 实底白字、创建前 / 未来 = 中性灰字；格 36px、圆角沿真源 r-xs）。
+  /// 月格子（创建日至今天可交互；创建前 / 未来中性弱化）。
   Widget _buildGrid(
     AppTokenSet tokens,
     String month,
@@ -257,43 +283,97 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
     for (var day = 1; day <= daysInMonth; day++) {
       final dateKey = '$month-${day.toString().padLeft(2, '0')}';
       final checked = checkedSet.contains(dateKey);
+      final cellKey = ValueKey<String>('habit-calendar-$dateKey');
       final isToday = isCurrentMonth && dateKey == widget.todayKey;
       final beforeCreation = dateKey.compareTo(creationDay) < 0;
       final inFuture = dateKey.compareTo(widget.todayKey) > 0;
-      cells.add(
-        Expanded(
-          child: Container(
-            key: ValueKey<String>('habit-calendar-day-$dateKey'),
-            height: 36,
-            margin: const EdgeInsets.all(1),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              // ok/ok-bg 令牌仍在真源，但本卡按镜头改用蓝系（提案 §5-4）。
-              color: isToday
-                  ? tokens.color('blue')
-                  : checked
-                  ? tokens.color('blue-bg')
-                  : null,
-              borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-            ),
-            child: Text(
+      final isActionable = !beforeCreation && !inFuture;
+      final isSaving = widget.busyDateKey == dateKey;
+      final decoration = BoxDecoration(
+        color: isToday && checked
+            ? tokens.color('blue')
+            : checked
+            ? tokens.color('blue-bg')
+            : null,
+        border: isToday && !checked
+            ? Border.all(color: tokens.color('blue'), width: 1.8)
+            : null,
+        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+      );
+      final foreground = isToday && checked
+          ? tokens.color('chart-text')
+          : checked || isToday
+          ? tokens.color('blue-d')
+          : beforeCreation || inFuture
+          ? tokens.color('faint')
+          : tokens.color('text-2');
+      final cell = Container(
+        key: cellKey,
+        height: widget.onToggleDay == null || !isActionable ? 36 : 44,
+        margin: EdgeInsets.symmetric(
+          horizontal: 1,
+          vertical: widget.onToggleDay == null || !isActionable ? 1 : 0,
+        ),
+        alignment: Alignment.center,
+        decoration: decoration,
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            Text(
               beforeCreation ? '·' : day.toString(),
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
-                fontWeight: checked || isToday ? FontWeight.w600 : null,
-                color: isToday
-                    ? tokens.color('chart-text')
-                    : checked
-                    ? tokens.color('blue-d')
-                    : beforeCreation || inFuture
-                    ? tokens.color('faint')
-                    : tokens.color('text-2'),
+                fontWeight: checked || isToday ? FontWeight.w700 : null,
+                color: foreground,
                 fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
-          ),
+            if (isSaving)
+              Positioned(
+                right: 2,
+                top: 2,
+                child: SizedBox(
+                  width: 10,
+                  height: 10,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.5,
+                    color: tokens.color('blue-d'),
+                  ),
+                ),
+              ),
+          ],
         ),
       );
+      final toggle = widget.onToggleDay;
+      final child = toggle != null && isActionable
+          ? Semantics(
+              key: ValueKey<String>('habit-calendar-semantics-$dateKey'),
+              label: '$dateKey，${checked ? '已打卡，点击撤销' : '未打卡，点击补打卡'}'
+                  '${widget.busy ? '，保存中' : ''}',
+              button: true,
+              enabled: !widget.busy,
+              onTap: widget.busy
+                  ? null
+                  : () => unawaited(toggle(dateKey, checked)),
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: widget.busy
+                    ? null
+                    : () => unawaited(toggle(dateKey, checked)),
+                borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+                child: cell,
+              ),
+            )
+          : Semantics(
+              key: ValueKey<String>('habit-calendar-semantics-$dateKey'),
+              label: beforeCreation
+                  ? '$dateKey，创建前，不适用'
+                  : inFuture
+                  ? '$dateKey，尚未到'
+                  : '$dateKey，${checked ? '已打卡' : '未打卡'}',
+              child: cell,
+            );
+      cells.add(Expanded(child: child));
       if (cells.length == 7) {
         rows.add(Row(children: cells));
         cells = <Widget>[];
@@ -305,7 +385,20 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       }
       rows.add(Row(children: cells));
     }
-    return Column(children: rows);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final gridWidth = constraints.maxWidth < 7 * 44.0
+            ? 7 * 44.0
+            : constraints.maxWidth;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: gridWidth,
+            child: Column(children: rows),
+          ),
+        );
+      },
+    );
   }
 
   /// 按日文本等价（读屏 / 展开可读；§4.6「提供按日文本等价」）。

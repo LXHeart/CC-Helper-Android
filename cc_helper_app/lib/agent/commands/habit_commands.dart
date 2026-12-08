@@ -1,22 +1,23 @@
 // ============================================================================
 // agent/commands/habit_commands.dart —— 习惯域权威写入口（批 9 · §2.4）
 // ----------------------------------------------------------------------------
-// 【命令集】create / rename / checkIn / uncheckToday / delete（连带打卡）
+// 【命令集】create / rename / checkIn / checkInOnDate / uncheckToday /
+//          uncheckOnDate / delete（连带打卡）
 //
 // 【校验与唯一性（§2.1 / §15.2 候选口径，验收分层 HABIT-AC-13/14）】
 //   · 名称：trim 后 1~30 Unicode 码点、**单行**（含换行拒绝）；超限不截断偷存；
 //   · 同名可存在（不同 id）；操作歧义由入口先选对象；
-//   · **打卡只许今天**：today = **提交时**设备本地日（`coreNow` 在队列临界区内
-//     取 → 「23:59 发起、跨日提交」自然重核，不补昨日也不静默改今天，
-//     HABIT-AC-11 候选口径）；过去 / 未来一律拒绝（HABIT-AC-03）；
+//   · checkIn / uncheckToday 保持提交时设备本地日语义；历史日补记 / 撤销命令
+//     则只允许创建日至今天，且在队列临界区核验真实日期、创建日与未来边界；
 //   · `(habitId, dateKey)` 唯一：**队列内重读 + 存在性检查**（§2.1）；2026-12-06
 //     方向 C 复审修复起，整段读改写另包跨引擎 `rawStore.transaction`（小组件
 //     headless 每次广播起新引擎，防两个引擎并发读改写互相覆盖丢打卡）；
-//     重复打卡幂等（如实 `already_checked`）；
+//     重复打卡幂等（如实 `already_checked`）；指定日无变化操作不写回。
 //   · 删除习惯**连带全部打卡**在同一提交内原子完成（两数组同信封，§2.1）。
 // ============================================================================
 
 import '../../core_logic/core/core.dart';
+import '../../core_logic/habit/habit.dart' as habit_fn;
 import '../../storage/envelope.dart';
 import '../../storage/storage_service.dart';
 import 'command_outcome.dart';
@@ -140,6 +141,148 @@ class HabitsCommands {
     });
   }
 
+  /// 按指定本地日补打卡（仅创建日至今天；重复操作幂等且不写盘）。
+  ///
+  /// 日期 / 创建日 / 未来边界和打卡存在性均在 [HabitsStore.mutate] 临界区内
+  /// 检查，避免并发引擎基于旧快照覆盖。
+  Future<CommandOutcome> checkInOnDate(String habitId, String dateKey) async {
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    var alreadyChecked = false;
+    String? validationFailure;
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
+      final index = habits.indexWhere((Habit h) => h.id == habitId);
+      if (index < 0) return null;
+      final habit = habits[index];
+      final failure = _dateValidationFailure(dateKey, habit);
+      if (failure != null) {
+        validationFailure = failure;
+        // HabitsStore 对 null 结果直接短路，不写盘也不发变更信号。
+        return null;
+      }
+      if (checkins.any(
+        (CheckIn c) => c.habitId == habitId && c.dateKey == dateKey,
+      )) {
+        alreadyChecked = true;
+        // 幂等补卡使用同一短路，避免无变化写回。
+        return null;
+      }
+      final checkin = CheckIn(
+        habitId: habitId,
+        dateKey: dateKey,
+        updatedAt: coreNow().millisecondsSinceEpoch,
+      );
+      return (habits: habits, checkins: <CheckIn>[...checkins, checkin]);
+    });
+    if (validationFailure != null) {
+      return CommandOutcome.failOf(validationFailure!);
+    }
+    if (alreadyChecked &&
+        result['reason'] == 'notFound' &&
+        result['ok'] != true) {
+      // HabitsStore 将 mutate 回调返回 null 作为无写入短路，并以 notFound
+      // 作为该短路结果；只有走到这里才确定命令执行过且幂等操作无变化。
+      return CommandOutcome.okOf(<String, dynamic>{
+        'habitId': habitId,
+        'dateKey': dateKey,
+        'alreadyChecked': true,
+      });
+    }
+    if (alreadyChecked && result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'readFailed') {
+        return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
+      }
+      if (reason == 'busy' || reason == 'saveFailed') {
+        return CommandOutcome.failOf(CommandOutcome.reasonSaveFailed);
+      }
+    }
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    return CommandOutcome.okOf(<String, dynamic>{
+      'habitId': habitId,
+      'dateKey': dateKey,
+      'alreadyChecked': alreadyChecked,
+    });
+  }
+
+  /// 撤销指定日期打卡（重复撤销幂等且不写盘；仅创建日至今天可操作）。
+  Future<CommandOutcome> uncheckOnDate(String habitId, String dateKey) async {
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    var wasChecked = false;
+    var habitFound = false;
+    var noChange = false;
+    String? validationFailure;
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
+      final index = habits.indexWhere((Habit h) => h.id == habitId);
+      if (index < 0) return null;
+      habitFound = true;
+      final habit = habits[index];
+      final failure = _dateValidationFailure(dateKey, habit);
+      if (failure != null) {
+        validationFailure = failure;
+        // HabitsStore 对 null 结果直接短路，不写盘也不发变更信号。
+        return null;
+      }
+      final exists = checkins.any(
+        (CheckIn c) => c.habitId == habitId && c.dateKey == dateKey,
+      );
+      if (!exists) {
+        noChange = true;
+        // 幂等撤销也通过 null 短路避免写回。
+        return null;
+      }
+      wasChecked = true;
+      return (
+        habits: habits,
+        checkins: checkins
+            .where((CheckIn c) => !(c.habitId == habitId && c.dateKey == dateKey))
+            .toList(),
+      );
+    });
+    if (validationFailure != null) {
+      return CommandOutcome.failOf(validationFailure!);
+    }
+    if (!habitFound) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    if (noChange) {
+      // noChange 仅在 mutate 回调实际执行且找到习惯后置位；此时 null 是预期的
+      // 幂等短路结果，不表示习惯不存在，也没有发生读写错误。
+      return CommandOutcome.okOf(<String, dynamic>{
+        'habitId': habitId,
+        'dateKey': dateKey,
+        'wasChecked': false,
+      });
+    }
+    if (result['ok'] != true) {
+      if (result['reason'] == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      final reason = result['reason'] as String?;
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    return CommandOutcome.okOf(<String, dynamic>{
+      'habitId': habitId,
+      'dateKey': dateKey,
+      'wasChecked': wasChecked,
+    });
+  }
+
   /// 撤销**今天**的打卡（重复撤销幂等；未打如实说明；过去 / 未来不能撤，§15.2）。
   Future<CommandOutcome> uncheckToday(String habitId) async {
     if (habitId.isEmpty) {
@@ -220,6 +363,21 @@ String habitTodayKey() {
   return '${d.year}-${two(d.month)}-${two(d.day)}';
 }
 
+/// 校验按日期补记 / 撤销的日期窗口（命令临界区内调用）。
+String? _dateValidationFailure(String dateKey, Habit habit) {
+  if (!_isValidHabitDateKey(dateKey)) return errHabitInvalidDate;
+  if (dateKey.compareTo(habitTodayKey()) > 0) return errHabitFutureDate;
+  if (dateKey.compareTo(habit.createdAtLocalDay) < 0) {
+    return errHabitBeforeCreation;
+  }
+  return null;
+}
+
+/// 检查严格格式且真实存在的本地日期键。
+bool _isValidHabitDateKey(String dateKey) =>
+    RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dateKey) &&
+    habit_fn.habitDayOrdinal(dateKey) != null;
+
 /// 习惯名校验（**新建 / 改名共用一份** → 两入口同因失败 AUX-AC-31）。
 ///
 /// ⚠️ trim 后 1~30 码点、单行；超限 / 空白 / 多行 → 稳定原因码（不截断偷存）。
@@ -240,6 +398,15 @@ int _habitSeq = 0;
 
 /// 空习惯（`firstWhere` 的兜底形状）。
 const Habit _emptyHabit = Habit(id: '', name: '', createdAtLocalDay: '');
+
+/// 原因码：指定日期不是合法的 YYYY-MM-DD 日历日。
+const String errHabitInvalidDate = 'habit_invalid_date';
+
+/// 原因码：指定日期晚于提交时的本地今天。
+const String errHabitFutureDate = 'habit_future_date';
+
+/// 原因码：指定日期早于习惯创建日。
+const String errHabitBeforeCreation = 'habit_before_creation';
 
 /// 原因码：习惯名空白（HABIT-AC-14）。
 const String errHabitNameEmpty = 'habit_name_empty';
