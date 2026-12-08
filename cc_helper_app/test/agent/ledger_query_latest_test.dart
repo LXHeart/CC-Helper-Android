@@ -56,6 +56,13 @@ void main() {
       result.card.fields.firstWhere((f) => f.label == '日期').value,
       '2026-11-29',
     );
+    expect(
+      result.card.quickRecordId,
+      'latest-expense',
+      reason: '「最近一笔」卡也要能挂卡尾快操作（用户拍板所有卡片都加）',
+    );
+    expect(result.card.recordId, 'latest-expense', reason: '卡自带记录身份');
+    expect(result.card.supportsRecordActions, isTrue);
     final encoded = jsonDecode(AgentLoop.encodeToolResult(result)) as Map;
     final data = encoded['data'] as Map;
     final selected = (data['records'] as List).single as Map;

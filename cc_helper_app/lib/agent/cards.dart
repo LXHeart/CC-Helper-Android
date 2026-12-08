@@ -233,10 +233,23 @@ class ConfirmInfo {
 
 /// 挂了快操作控件的卡片（与历史快照的披露行）共用的说明。
 ///
-/// 卡片的摘要 / 字段 / 行值是**当时**的快照，而下方的完成 / 打卡控件读的
-/// 是当前记录——两者可能不一致，本句说明以哪个为准。同一张卡只出现一次
-/// （披露行已带本句时不再重复）。
+/// 卡片的摘要 / 字段 / 行值是**当时**的快照，而下方的完成 / 打卡 / 删除 /
+/// 标记控件读的是当前记录——两者可能不一致，本句说明以哪个为准。同一张卡只
+/// 出现一次（披露行已带本句时不再重复）。
 const String recordActionSnapshotNote = '卡片保留当时的结果，下方操作以当前记录为准。';
+
+/// 可挂快操作的记录类模块（有稳定记录 id 的业务域）。
+///
+/// ⚠️ 用户已拍板「所有卡片都加」：除待办 / 习惯外，记账 / 笔记 / 体重 /
+///   物品（保质期）的卡尾也挂快操作；kit / 简报没有记录，不挂。
+const Set<CardModule> _recordActionModules = <CardModule>{
+  CardModule.expiry,
+  CardModule.ledger,
+  CardModule.todo,
+  CardModule.weight,
+  CardModule.notes,
+  CardModule.habits,
+};
 
 /// 结果卡片 payload（**唯一卡片模型**）。
 class CardPayload {
@@ -304,12 +317,13 @@ class CardPayload {
   /// Stable identity for a fresh lookup; never a serialized write instruction.
   final String? recordId;
 
-  /// Only successful todo/habit receipts and queries can expose quick actions.
+  /// 记录类模块（记账 / 物品 / 待办 / 体重 / 笔记 / 习惯）的成功结果卡与
+  /// 查询卡可挂快操作；失败、取消、待确认与无记录的卡不挂。
   bool get supportsRecordActions =>
       status == ToolStatus.ok &&
       confirm == null &&
       (kind == CardKind.result || kind == CardKind.query) &&
-      (module == CardModule.todo || module == CardModule.habits);
+      _recordActionModules.contains(module);
 
   /// Existing live receipts already carry their identity in view/undo actions.
   String? get quickRecordId {
@@ -371,8 +385,9 @@ class CardPayload {
   ///
   /// Candidate payloads, action payloads, and confirmation IDs can trigger
   /// writes, so they are deliberately omitted. Pending confirmations are
-  /// rendered as closed after a process restart. Successful todo/habit references
-  /// are retained only for re-reading current records, not replaying old actions.
+  /// rendered as closed after a process restart. Successful record references
+  /// (todo / habit / ledger / note / weight / expiry) are retained only for
+  /// re-reading current records, not replaying old actions.
   Map<String, Object?> toHistoryJson() {
     final pendingConfirmation = status == ToolStatus.confirmPending;
     final closedConfirmation =
@@ -454,7 +469,7 @@ class CardPayload {
       final allowsReferences =
           status == ToolStatus.ok &&
           (kind == CardKind.result || kind == CardKind.query) &&
-          (module == CardModule.todo || module == CardModule.habits);
+          _recordActionModules.contains(module);
       final fields = _historyList(raw['fields'], (item) {
         return CardField(
           label: item['label'] as String,

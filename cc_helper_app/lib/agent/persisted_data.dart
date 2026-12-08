@@ -1337,6 +1337,19 @@ class PersistedWeightRepository extends PersistedRepositoryBase
   /// 体重设置里**没有**的小数位精度（**不新增信封字段**；固定 1 位）。
   static const int defaultPrecision = 1;
 
+  /// 体重记录 id 的自增序号（同毫秒不撞号）。
+  static int _weightIdSeq = 0;
+
+  /// 新体重记录 id（`wt_` + 毫秒 + 自增序号；与物品的 `it_…` 同一套）。
+  ///
+  /// ⚠️ 2026-12-08 真机走查抓出的真实缺陷：`weightMakeRecord` 与 L1 一样**不生成 id**，
+  ///   内存仓库自己补了 `W1`，持久化仓库却把空 id 原样存下并返回——卡上的「查看 /
+  ///   修改 / 删除」和对话卡的快捷操作全都指向空 id（真机上删除会落到别的记录）。
+  static String _newWeightId() {
+    _weightIdSeq += 1;
+    return 'wt_${coreNow().millisecondsSinceEpoch}_$_weightIdSeq';
+  }
+
   @override
   Future<List<WeightEntry>> list({
     String? dateKey,
@@ -1348,6 +1361,26 @@ class PersistedWeightRepository extends PersistedRepositoryBase
     ensureReadable(_moduleKey);
     // ⚠️ 排序用 **L1 原始字段**（工具层模型没有 `createdAt`）：
     //   日期倒序 → 同日按创建时刻倒序。
+    // 老数据回填：历史记录可能带着空 id（见 [_newWeightId] 的说明）。要在**库里的原对象**上补，
+    // `listOf` 返回的是副本，改副本写不回盘；补完落一次盘，列表行的编辑 / 删除才有稳定目标。
+    // 回填写不进去不挡读（本次会话内存里 id 已可用，下次启动会再补一次）。
+    final liveDb = getDB();
+    var backfilled = false;
+    if (liveDb != null) {
+      for (final item in mutableListOf(liveDb, 'weights')) {
+        if (item is Map && _strOf(item['id']).isEmpty) {
+          item['id'] = _newWeightId();
+          backfilled = true;
+        }
+      }
+    }
+    if (backfilled) {
+      try {
+        await commit((db) {});
+      } on Object {
+        // 落盘失败：不挡读。
+      }
+    }
     final raw = listOf('weights');
     raw.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
       final byDate = _strOf(b['date']).compareTo(_strOf(a['date']));
@@ -1402,6 +1435,8 @@ class PersistedWeightRepository extends PersistedRepositoryBase
     // ⚠️ 以工具层给定的**整数克**为准（L1 的换算只用于校验）。
     record['weightG'] = entry.grams;
     record['unit'] = entry.unit;
+    // 新记录必须有 id：调用方（对话工具 / 数据中心表单）传的都是空 id，L1 层不生成。
+    if (_strOf(record['id']).isEmpty) record['id'] = _newWeightId();
     await commit((db) {
       mutableListOf(db, 'weights').add(record);
     });

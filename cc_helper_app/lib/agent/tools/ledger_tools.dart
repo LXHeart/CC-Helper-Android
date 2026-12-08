@@ -657,6 +657,9 @@ class LedgerQueryTool extends _LedgerTool {
             field('分类', record.categoryName),
             if (record.note.isNotEmpty) field('备注', record.note),
           ],
+          // 「最近一笔」只有一条记录、本卡又没有行/动作 → 用它当卡尾快操作的
+          // 记录身份（用户拍板「所有卡片都加」；卡尾「删除这笔」）。
+          recordId: record.id,
         ),
         data: <String, Object>{
           'module': 'ledger',

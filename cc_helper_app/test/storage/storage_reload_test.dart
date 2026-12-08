@@ -541,4 +541,73 @@ void main() {
       );
     });
   });
+
+  group('体重记录 id（2026-12-08 真机走查抓出）', () {
+    String todayKey() {
+      final now = DateTime.now();
+      final month = now.month.toString().padLeft(2, '0');
+      final day = now.day.toString().padLeft(2, '0');
+      return '${now.year}-$month-$day';
+    }
+
+    test('新加的记录带 id，且写进磁盘、能按 id 找回', () async {
+      final store = FakeRawStore();
+      store.seed(StorageKeys2.main, jsonEncode(_envelope()));
+      final session = await _newSession(store);
+      final repo = PersistedWeightRepository(session: session);
+
+      final first = await repo.add(
+        WeightEntry(id: '', grams: 72300, dateKey: todayKey(), unit: 'kg'),
+      );
+      final second = await repo.add(
+        WeightEntry(id: '', grams: 72400, dateKey: todayKey(), unit: 'kg'),
+      );
+
+      expect(first.id, isNotEmpty, reason: '对话工具与数据中心表单都传空 id，仓储必须补上');
+      expect(second.id, isNotEmpty);
+      expect(second.id, isNot(first.id), reason: '两次新增不能撞号');
+
+      final disk = jsonDecode(store.disk[StorageKeys2.main]! as String) as Map<String, dynamic>;
+      final ids = (disk['weights']! as List<dynamic>)
+          .map((Object? e) => (e! as Map<String, dynamic>)['id'] as String)
+          .toList();
+      expect(ids, containsAll(<String>[first.id, second.id]), reason: '补好的 id 要落盘');
+
+      final found = await repo.find(first.id);
+      expect(found?.grams, 72300, reason: '卡上的查看 / 删除按 id 找回这条');
+    });
+
+    test('老数据里的空 id 在读列表时回填并落盘', () async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys2.main,
+        jsonEncode(
+          _envelope(
+            weights: <Map<String, dynamic>>[
+              _weight('', '2026-08-08', 65000),
+              _weight('w2', '2026-08-09', 65100),
+            ],
+          ),
+        ),
+      );
+      final session = await _newSession(store);
+      final entries = await PersistedWeightRepository(session: session).list();
+
+      expect(entries, hasLength(2));
+      expect(
+        entries.every((WeightEntry one) => one.id.isNotEmpty),
+        isTrue,
+        reason: '空 id 的记录编辑 / 删除会落到别的记录上',
+      );
+      expect(entries.map((WeightEntry one) => one.id).toSet(), hasLength(2), reason: '回填不能撞号');
+
+      final disk = jsonDecode(store.disk[StorageKeys2.main]! as String) as Map<String, dynamic>;
+      final diskIds = (disk['weights']! as List<dynamic>)
+          .map((Object? e) => (e! as Map<String, dynamic>)['id'] as String)
+          .toList()
+        ..sort();
+      final memIds = entries.map((WeightEntry one) => one.id).toList()..sort();
+      expect(diskIds, memIds, reason: '回填要落盘，下次启动 id 不变');
+    });
+  });
 }

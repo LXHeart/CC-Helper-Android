@@ -62,6 +62,16 @@ Future<ProviderContainer> _pump(
   return ProviderScope.containerOf(tester.element(find.byType(HubPage)));
 }
 
+/// 按「控件在界面上暴露的名字」查找：可见文字、显式无障碍名或长按提示。
+Finder _controlNamed(String name) {
+  return find.byWidgetPredicate(
+    (widget) =>
+        (widget is Text && widget.data == name) ||
+        (widget is Semantics && widget.properties.label == name) ||
+        (widget is Tooltip && widget.message == name),
+  );
+}
+
 Future<void> _dragModule(WidgetTester tester, HubTab from, HubTab to) async {
   final source = find.byKey(Key('hub-reorder-${from.name}'));
   final target = find.byKey(Key('hub-reorder-${to.name}'));
@@ -143,15 +153,45 @@ void main() {
     'module management is only in settings and restores hidden tabs',
     (tester) async {
       final c = await _pump(tester);
-      await tester.tap(find.byKey(const Key('hub-tab-ledger')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('hub-manage-modules')), findsNothing);
+      // 入口在真实界面上的命名载体：设置行的标题文字、图标钮的无障碍名
+      // （Semantics.label，入口页顶栏按钮即此写法），以及图标钮的长按提示
+      // （Tooltip.message）。三者任一出现在入口页上，都说明模块管理多了一个
+      // 设置之外的入口。
+      final moduleManageEntry = _controlNamed('模块管理');
+      // 正向对照（Semantics 分支）：入口页顶栏图标钮只以无障碍名暴露自己；
+      // 同一找法必须能在真实界面上命中它，否则抓「图标入口」的那一支会失效。
+      expect(_controlNamed('分享'), findsOneWidget);
+      // 入口页的每个标签页都要逐一落位后断言：入口若被塞进日程 / 工具 /
+      // 物品等任一非默认标签页，也会红，而不是只查切走前的那一页。
+      for (final tab in HubTab.values) {
+        if (tab == HubTab.settings) continue;
+        await tester.ensureVisible(find.byKey(Key('hub-tab-${tab.name}')));
+        await tester.tap(find.byKey(Key('hub-tab-${tab.name}')));
+        await tester.pumpAndSettle();
+        expect(
+          c.read(hubPreferencesProvider).requireValue.selected,
+          tab,
+          reason: '必须先真的切到「${tab.title}」，否则下面查的还是上一页',
+        );
+        expect(
+          moduleManageEntry,
+          findsNothing,
+          reason: '「${tab.title}」页出现了模块管理入口',
+        );
+      }
       await tester.ensureVisible(find.byKey(const Key('hub-tab-settings')));
       await tester.tap(find.byKey(const Key('hub-tab-settings')));
       await tester.pumpAndSettle();
+      // 正向对照：同一个找法必须在设置页上命中入口。入口日后一旦换形态，
+      // 会先在这里变红，入口页上的 findsNothing 就不会悄悄退化成恒真断言。
+      expect(moduleManageEntry, findsOneWidget);
       await tester.tap(find.text('模块管理'));
       await tester.pumpAndSettle();
       expect(find.byType(HubModulesPage), findsOneWidget);
+      // 正向对照（Tooltip 分支）：应用的真实图标钮以 Tooltip 暴露长按提示
+      // （模块管理页返回钮即 SettingsTopBar 的 Tooltip('Back')）；同一找法
+      // 必须命中它，否则「只靠长按提示命名」的入口会漏掉。
+      expect(_controlNamed('Back'), findsOneWidget);
       await tester.tap(find.byKey(const Key('hub-visible-ledger')));
       await tester.pumpAndSettle();
       expect(

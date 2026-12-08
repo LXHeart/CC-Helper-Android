@@ -989,32 +989,87 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     }
   }
 
+  /// 习惯行尾打卡钮（**图标按钮**；用户 2026-12-07 决定「行尾图标按钮」）。
+  ///
+  /// 形态：未打卡 = 空心圆（只有描边、里面无对勾）；已打卡 = 主题色
+  /// （`blue`）填充的圆 + 白勾。画法沿用 [DataCenterCheckCircle] 的完成态
+  /// （24 视觉圈 / 1.8 描边 / 14 对勾，见 data_center_widgets.dart:101）。
+  /// 图标上没有文字 → 状态标签交给长按 [Tooltip] 与读屏标签。
   Widget? _habitAction(DataCenterRow row) {
     if (widget.module != DataCenterModule.habits) return null;
+    final tokens = AppTokens.of(Theme.of(context).brightness);
     final busy = _habitActionId == row.id;
     // 同一时刻只放行一个写请求（另一行在途 / 列表刷新中同样先不放行）。
     final unavailable =
         _habitActionId != null || ref.watch(habitsListProvider).isLoading;
+    final done = row.checkDone == true;
     final label = busy
         ? '保存中…'
-        : row.checkDone == true
+        : done
         ? '撤销打卡'
         : '打卡';
-    // 同一列表里多个「打卡 / 撤销打卡」按钮读起来一模一样 → 读屏标签带上
-    // 习惯名（保存中仍读「保存中…」）。
+    // 同一列表里多个打卡钮读起来一模一样 → 读屏标签带上习惯名（保存中仍
+    // 读「保存中…」）。
     final semanticLabel = busy ? label : '给「${row.title}」$label';
     return GestureDetector(
-      // 不可用时按钮本体是禁用态（读屏读作不可用），但禁用的 TextButton 不
-      // 认领点击 → 点击会落到行本身（InkWell）打开详情页。这里在按钮位置
-      // 认领点击但不做事：不发起第二次写入，也不误开详情页。
+      // 不可用时按钮本体是禁用态（读屏读作不可用），但禁用的按钮不认领
+      // 点击 → 点击会落到行本身（InkWell）打开详情页。这里在按钮位置认领
+      // 点击但不做事：不发起第二次写入，也不误开详情页。
       // `excludeFromSemantics` 让读屏仍只听到按钮自身的「保存中… / 不可用」。
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       onTap: unavailable ? _absorbTap : null,
-      child: TextButton(
-        key: Key('dc-habit-action-${row.id}'),
-        onPressed: unavailable ? null : () => _toggleHabitInline(row),
-        child: Text(label, semanticsLabel: semanticLabel),
+      child: Semantics(
+        // 自成节点：默认会并进整行，读屏会把行文案和按钮名连起来念。
+        // `excludeSemantics` 丢掉里面 InkWell / Tooltip 各自的语义，读屏只
+        // 读到这一颗按钮自己的名称、可用状态与一个点击动作。
+        container: true,
+        excludeSemantics: true,
+        button: true,
+        enabled: !unavailable,
+        label: semanticLabel,
+        onTap: unavailable ? null : () => _toggleHabitInline(row),
+        child: Tooltip(
+          // 图标无文字：长按提示就是当前状态标签，保存中也切到「保存中…」。
+          // 读屏名称由上面 Semantics 的 label 承担，且那颗节点
+          // `excludeSemantics` 不收子树语义 → 提示不会重复进语义树；这里不设
+          // `excludeFromSemantics`（那会把 RawTooltip.semanticsTooltip 置空，
+          // 标准 find.byTooltip 就找不到这条提示，测试无从钉住提示文字）。
+          message: label,
+          child: InkWell(
+            key: Key('dc-habit-action-${row.id}'),
+            onTap: unavailable ? null : () => _toggleHabitInline(row),
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 44, // 热区 ≥44×44（design-spec §7.1）。
+              height: 44,
+              child: Center(
+                child: Container(
+                  key: Key('dc-habit-check-${row.id}'),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    // 已打卡 = 主题蓝实底 + 勾；未打卡 = 只有描边（空心圆）。
+                    color: done ? tokens.color('blue') : null,
+                    border: done
+                        ? null
+                        : Border.all(color: tokens.color('faint'), width: 1.8),
+                  ),
+                  child: done
+                      ? Center(
+                          child: LineIcon(
+                            'check',
+                            size: 14,
+                            color: tokens.color('chart-text'),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

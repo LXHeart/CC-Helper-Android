@@ -2,49 +2,16 @@
   "device": "b395b4ae",
   "attempted": true,
   "ok": true,
-  "note": "正式包已覆盖安装：0.2.0+16 → 0.2.0+16；firstInstallTime 与装前一致（覆盖安装，数据目录保留）；原先授予的运行时权限都在；手机上的安装包与本地构建的 sha256 一致；启动一次后应用在前台。",
-  "dataBefore": "装前：16 个文件，汇总摘要 a04ef841bdc1e9fd6848fcff01010e4e",
-  "dataAfter": "装后读不到数据目录（0 个文件）",
+  "note": "正式包已保数据覆盖安装（16:46）：0.2.0+16 → 0.2.0+16；firstInstallTime 与装前一致（2026-11-29 00:24:11，覆盖安装、数据目录保留）；装前已授予的 10 项权限装后都在；手机上的 base.apk 与本地构建 sha256 一致；装后启动一次，应用在前台，crash 缓冲没有它的记录。",
+  "dataBefore": "未采集（release 包非 debuggable，adb 读不到应用私有目录）",
+  "dataAfter": "未采集（同上）",
   "firstInstallKept": true,
   "grantedRestored": true,
   "shaMatched": true,
   "launched": true,
   "crashLine": "",
+  "walkthrough": "30/30 站全部走通（done.json 16:34 写入，0 失败、0 布局溢出）；证据在 device/ 与 sheets/",
   "before": {
-    "state": "device",
-    "versionName": "0.2.0",
-    "versionCode": "16",
-    "firstInstallTimes": [
-      "firstInstallTime=2026-11-29 00:24:11",
-      "firstInstallTime=1970-01-01 08:00:00"
-    ],
-    "lastUpdateTime": "2026-12-07 18:42:22",
-    "granted": [
-      "android.permission.ACCESS_NETWORK_STATE",
-      "android.permission.FOREGROUND_SERVICE",
-      "android.permission.INTERNET",
-      "android.permission.POST_NOTIFICATIONS",
-      "android.permission.RECEIVE_BOOT_COMPLETED",
-      "android.permission.RECORD_AUDIO",
-      "android.permission.VIBRATE",
-      "android.permission.WAKE_LOCK",
-      "com.android.alarm.permission.SET_ALARM",
-      "com.cchelper.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-    ],
-    "path": "/data/app/~~YjfyYwUOeVqmBfJYYI-BZQ==/com.cchelper.app-c4pQJqik72c_O1ijn3yKyw==/base.apk",
-    "focus": "com.cchelper.app 在前台",
-    "imeVisible": "false",
-    "keyguard": "false",
-    "wakefulness": "Awake",
-    "screenOffTimeout": "2147483647",
-    "fontScale": "1.0",
-    "size": "1080x2340",
-    "date": "12-08 04:32:28",
-    "pid": "16958",
-    "model": "M2007J1SC",
-    "android": "15"
-  },
-  "after": {
     "state": "device",
     "versionName": "0.2.0",
     "versionCode": "16",
@@ -66,16 +33,53 @@
       "com.cchelper.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
     ],
     "path": "/data/app/~~RTaPQ_KK0V-8Fasbwd9Q9Q==/com.cchelper.app-iZ2-kD9isiMO-fVSu5MPKg==/base.apk",
-    "focus": "com.cchelper.app 在前台",
+    "sha256": "d531da17bd2ea921cb0c8a84810103618ed01698482f7742c31d8ee2365192ee",
     "imeVisible": "false",
     "keyguard": "false",
     "wakefulness": "Awake",
     "screenOffTimeout": "2147483647",
     "fontScale": "1.0",
     "size": "1080x2340",
-    "date": "12-08 04:32:40",
-    "pid": "25405",
+    "date": "12-08 16:44:02"
+  },
+  "after": {
+    "state": "device",
+    "versionName": "0.2.0",
+    "versionCode": "16",
+    "firstInstallTimes": [
+      "firstInstallTime=2026-11-29 00:24:11",
+      "firstInstallTime=1970-01-01 08:00:00"
+    ],
+    "lastUpdateTime": "2026-12-08 16:46:15",
+    "granted": [
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.INTERNET",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.VIBRATE",
+      "android.permission.WAKE_LOCK",
+      "com.android.alarm.permission.SET_ALARM",
+      "com.cchelper.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "path": "/data/app/~~iFXITXlr9IjO1-HqEYw2KQ==/com.cchelper.app-JLWF340sxt4jPFK4FutOYQ==/base.apk",
+    "sha256": "dc48216523f496e00b476d8d3b5db5f12e24f7e808262a92a60bac17af35f9a1",
+    "focus": "com.cchelper.app/com.cchelper.app.MainActivity 在前台",
+    "imeVisible": "false",
+    "keyguard": "false",
+    "wakefulness": "Awake",
+    "screenOffTimeout": "2147483647",
+    "fontScale": "1.0",
+    "size": "1080x2340",
     "model": "M2007J1SC",
-    "android": "15"
+    "android": "15",
+    "date": "12-08 16:46:36"
+  },
+  "localApk": {
+    "path": "cc_helper_app/build/app/outputs/flutter-apk/app-release.apk",
+    "bytes": 65591637,
+    "sha256": "dc48216523f496e00b476d8d3b5db5f12e24f7e808262a92a60bac17af35f9a1",
+    "builtAt": "2026-12-08 16:45"
   }
 }

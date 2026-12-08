@@ -1,6 +1,6 @@
 {
   "device": {
-    "capturedAt": "2026-12-08T04:30:06.763973",
+    "capturedAt": "2026-12-08T16:31:32.218271",
     "platform": "android AQ3A.240812.002",
     "physicalWidth": 0.0,
     "physicalHeight": 0.0,
@@ -24,9 +24,21 @@
     "item6-card-todo-done — 点「完成」：断言按钮变「撤销完成」、状态文字变「当前：已完成」（并记录耗时，确认仍在 15 秒窗口内）；截图后再点撤销，断言恢复「当前：未完成」+「完成」",
     "item6-card-habit — 发送 habit.add：断言习惯结果卡快捷操作为「今天未打卡」+「打卡」",
     "item6-card-habit-done — 点「打卡」：断言按钮变「撤销打卡」、状态变「今天已打卡」；截图后点撤销，断言恢复「今天未打卡」+「打卡」",
-    "item7-habits — 习惯列表：断言「背 20 个单词」今天未打卡、行尾按钮为「打卡」并记下当前连续天数",
-    "item7-habits-done — 点行尾「打卡」：断言按钮变「撤销打卡」、行状态变「今天已打卡」、连续天数 +1",
-    "item7-habits-undone — 再点「撤销打卡」：断言按钮恢复「打卡」、行状态回到「今天未打卡」、连续天数回到打卡前"
+    "item7-habits — 习惯列表：断言「背 20 个单词」今天未打卡、行尾图标按钮的 Tooltip 为「打卡」（按钮上无文字）并记下当前连续天数",
+    "item7-habits-done — 点行尾图标按钮：断言按钮 Tooltip 变「撤销打卡」、行状态变「今天已打卡」、连续天数 +1",
+    "item7-habits-undone — 再点行尾图标按钮：断言 Tooltip 恢复「打卡」、行状态回到「今天未打卡」、连续天数回到打卡前",
+    "d4-ledger-card — 对话发一条记账（ledger.add）：断言出现记账结果卡、卡尾「删除这笔」可点、卡上 id 在内存会话里有对应账目",
+    "d4-ledger-confirm — 点「删除这笔」：断言强确认框标题点名这一笔（支出 · ¥88.80）、范围写明只删这一笔且不可撤销",
+    "d4-ledger-deleted — 先点取消：断言记录仍在、按钮与卡片原样、无删除结果；再开框点确认：断言记录已不在（仓储核实）、按钮收起、原位显示「这笔记账已删除」",
+    "d4-item-card — 对话发一件物品（expiry.add）：断言出现物品结果卡、卡尾「已用完」可点、物品尚未处理（handledAt 为空）",
+    "d4-item-confirm — 点「已用完」：断言确认框点名这件物品，并说明「退出统计卡和提醒、物品本身仍留在台账里」",
+    "d4-item-done — 确认之后：断言 handledAt 已写上（仓储核实）、记录仍在台账、默认列表里已不出现、按钮收起、原位显示已标记说明",
+    "d4-note-card — 对话发一条笔记（notes.add）：断言出现笔记结果卡、卡尾「删除」可点",
+    "d4-note-confirm — 点「删除」：断言确认框点名这条笔记，并说明删除后没有回收站、不可撤销",
+    "d4-note-deleted — 确认之后：断言笔记已不在（内存会话核实）、按钮收起、原位显示「这条笔记已删除」",
+    "d4-weight-card — 对话记一次体重（weight.add）：断言出现体重结果卡、卡尾「删除记录」可点",
+    "d4-weight-confirm — 点「删除记录」：断言确认框点名这条记录（72.3 公斤）、范围写明只删这一条、其他记录与设置不受影响",
+    "d4-weight-deleted — 确认之后：断言体重记录已不在（仓储核实）、按钮收起、原位显示「这条体重记录已删除」"
   ],
   "limitations": [
     "第 6 条没有真等 15 秒撤销窗口：完成→撤销在一次真实往返内做完，超窗置灰由组件测试覆盖。",
@@ -34,9 +46,11 @@
     "截图只含 Flutter 图层（根部 RepaintBoundary），不含系统状态栏；真实软键盘只通过 viewInsets 影响版面，键盘本身不入镜。",
     "全部数据、模型、通知都是内存替身：不验证真实写盘、真实 LLM、真实系统通知。",
     "主题切换只走应用三档状态机（浅/深），不改系统设置。",
-    "拖动站点只截了拖动中的一帧；松手后的顺序另有浅/深两张。"
+    "拖动站点只截了拖动中的一帧；松手后的顺序另有浅/深两张。",
+    "第 7 条的行尾按钮状态读自按钮自带的 Tooltip（长按提示）；读屏标签（带习惯名的「给「…」打卡」）由组件测试覆盖，本轮未进语义树断言。",
+    "d4-… 四组的「取消」只把记账完整走了一遍；笔记 / 体重 / 物品的取消路径由组件测试覆盖，本轮只走确认分支。"
   ],
-  "scope": "六项体验优化（第 2~7 条）真机走查；数据全部来自内存替身",
+  "scope": "六项体验优化（第 2~7 条）+ 卡尾快操作扩到记账 / 物品 / 笔记 / 体重四类卡片（d4-…）真机走查；数据全部来自内存替身",
   "stations": [
     {
       "id": "item2-manage",
@@ -254,14 +268,14 @@
         "file": "item6-card-todo.png",
         "width": 786,
         "height": 1702,
-        "bytes": 220778,
+        "bytes": 220919,
         "textLines": 27
       },
       "dark": {
         "file": "item6-card-todo-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 224591,
+        "bytes": 224706,
         "textLines": 27
       },
       "errors": []
@@ -273,14 +287,14 @@
         "file": "item6-card-todo-done.png",
         "width": 786,
         "height": 1702,
-        "bytes": 222584,
+        "bytes": 222741,
         "textLines": 27
       },
       "dark": {
         "file": "item6-card-todo-done-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 226638,
+        "bytes": 226755,
         "textLines": 27
       },
       "errors": []
@@ -292,14 +306,14 @@
         "file": "item6-card-habit.png",
         "width": 786,
         "height": 1702,
-        "bytes": 206747,
+        "bytes": 206872,
         "textLines": 29
       },
       "dark": {
         "file": "item6-card-habit-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 210097,
+        "bytes": 210210,
         "textLines": 29
       },
       "errors": []
@@ -311,72 +325,300 @@
         "file": "item6-card-habit-done.png",
         "width": 786,
         "height": 1702,
-        "bytes": 208649,
+        "bytes": 208773,
         "textLines": 29
       },
       "dark": {
         "file": "item6-card-habit-done-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 212144,
+        "bytes": 212249,
         "textLines": 29
       },
       "errors": []
     },
     {
       "id": "item7-habits",
-      "state": "习惯列表：行尾「打卡」按钮（背 20 个单词 · 今天未打卡 · 连续 2 天）",
+      "state": "习惯列表：行尾图标按钮（空心圆，长按提示「打卡」；背 20 个单词 · 今天未打卡 · 连续 2 天）",
       "light": {
         "file": "item7-habits.png",
         "width": 786,
         "height": 1702,
-        "bytes": 84721,
+        "bytes": 86049,
         "textLines": 16
       },
       "dark": {
         "file": "item7-habits-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 85565,
+        "bytes": 86342,
         "textLines": 16
       },
       "errors": []
     },
     {
       "id": "item7-habits-done",
-      "state": "点行尾「打卡」之后：按钮变「撤销打卡」，连续天数变为 3 天",
+      "state": "点行尾图标按钮之后：长按提示变「撤销打卡」（实心对勾），连续天数变为 3 天",
       "light": {
         "file": "item7-habits-done.png",
         "width": 786,
         "height": 1702,
-        "bytes": 87485,
+        "bytes": 85577,
         "textLines": 16
       },
       "dark": {
         "file": "item7-habits-done-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 88329,
+        "bytes": 86023,
         "textLines": 16
       },
       "errors": []
     },
     {
       "id": "item7-habits-undone",
-      "state": "再点「撤销打卡」之后：按钮恢复「打卡」，连续天数回到 2 天",
+      "state": "再点行尾图标按钮之后：长按提示恢复「打卡」（空心圆），连续天数回到 2 天",
       "light": {
         "file": "item7-habits-undone.png",
         "width": 786,
         "height": 1702,
-        "bytes": 84721,
+        "bytes": 86049,
         "textLines": 16
       },
       "dark": {
         "file": "item7-habits-undone-dark.png",
         "width": 786,
         "height": 1702,
-        "bytes": 85565,
+        "bytes": 86342,
         "textLines": 16
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-ledger-card",
+      "state": "对话里的记账结果卡：卡尾快捷操作「删除这笔」（记录 支出 · ¥88.80）",
+      "light": {
+        "file": "d4-ledger-card.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 191065,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "d4-ledger-card-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 195147,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-ledger-confirm",
+      "state": "点记账卡尾「删除这笔」后的强确认框：标题点名这一笔（支出 · ¥88.80）",
+      "light": {
+        "file": "d4-ledger-confirm.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 195156,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "d4-ledger-confirm-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 178768,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-ledger-deleted",
+      "state": "确认删除之后：记录已不在，按钮收起，原位换成「这笔记账已删除」",
+      "light": {
+        "file": "d4-ledger-deleted.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 197072,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "d4-ledger-deleted-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 200926,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-item-card",
+      "state": "对话里的物品结果卡：卡尾快捷操作「已用完」（真机走查物品 D4）",
+      "light": {
+        "file": "d4-item-card.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 200208,
+        "textLines": 27
+      },
+      "dark": {
+        "file": "d4-item-card-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 203934,
+        "textLines": 27
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-item-confirm",
+      "state": "点物品卡尾「已用完」后的强确认框：写明退出统计和提醒、物品仍留在台账",
+      "light": {
+        "file": "d4-item-confirm.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 199763,
+        "textLines": 33
+      },
+      "dark": {
+        "file": "d4-item-confirm-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 182700,
+        "textLines": 33
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-item-done",
+      "state": "确认之后：物品已标记为已用完（handledAt 已写上），按钮收起，原位换成结果说明",
+      "light": {
+        "file": "d4-item-done.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 211127,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "d4-item-done-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 214257,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-note-card",
+      "state": "对话里的笔记结果卡：卡尾快捷操作「删除」（真机走查笔记）",
+      "light": {
+        "file": "d4-note-card.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 200681,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "d4-note-card-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 203364,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-note-confirm",
+      "state": "点笔记卡尾「删除」后的强确认框：标题点名这条笔记",
+      "light": {
+        "file": "d4-note-confirm.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 193173,
+        "textLines": 36
+      },
+      "dark": {
+        "file": "d4-note-confirm-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 174752,
+        "textLines": 36
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-note-deleted",
+      "state": "确认删除之后：笔记已不在，按钮收起，原位换成「这条笔记已删除」",
+      "light": {
+        "file": "d4-note-deleted.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 212308,
+        "textLines": 30
+      },
+      "dark": {
+        "file": "d4-note-deleted-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 215099,
+        "textLines": 30
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-weight-card",
+      "state": "对话里的体重结果卡：卡尾快捷操作「删除记录」（72.3 公斤）",
+      "light": {
+        "file": "d4-weight-card.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 202137,
+        "textLines": 29
+      },
+      "dark": {
+        "file": "d4-weight-card-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 205194,
+        "textLines": 29
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-weight-confirm",
+      "state": "点体重卡尾「删除记录」后的强确认框：标题点名这一条（72.3 公斤）",
+      "light": {
+        "file": "d4-weight-confirm.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 207407,
+        "textLines": 35
+      },
+      "dark": {
+        "file": "d4-weight-confirm-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 189794,
+        "textLines": 35
+      },
+      "errors": []
+    },
+    {
+      "id": "d4-weight-deleted",
+      "state": "确认删除之后：体重记录已不在，按钮收起，原位换成「这条体重记录已删除」",
+      "light": {
+        "file": "d4-weight-deleted.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 209593,
+        "textLines": 31
+      },
+      "dark": {
+        "file": "d4-weight-deleted-dark.png",
+        "width": 786,
+        "height": 1702,
+        "bytes": 211998,
+        "textLines": 31
       },
       "errors": []
     }

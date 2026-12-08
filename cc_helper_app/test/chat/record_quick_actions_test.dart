@@ -16,34 +16,68 @@
 //   · 读取失败：「当前待办读取失败」+「重试」；
 //   · 完成重复待办：说明已生成下一期；
 //   · 四类原无身份的卡（重复完成 / 取消完成 / 撤销打卡 / 习惯统计）补
-//     recordId 后 quickRecordId 取得到记录 id。
+//     recordId 后 quickRecordId 取得到记录 id；
+//   · 记账 / 笔记 / 体重：卡尾「删除这笔 / 删除 / 删除记录」先弹强确认，
+//     取消零变更，确认后走与数据中心详情页同一删除入口；
+//   · 物品：卡尾「已用完」先弹强确认，确认后写 handledAt 并撤准点预排；
+//   · 四类卡的写失败：原因显示在出错行，记录不变；记录已不在（读侧读取
+//     时就没找到）用与待办 / 习惯一致的中性说明，不画成红色出错行；
+//   · 保存中：按钮置灰并显示「保存中…」。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/agent/cards.dart';
+import 'package:cc_helper_app/agent/commands/command_outcome.dart';
 import 'package:cc_helper_app/agent/commands/habit_commands.dart'
     show HabitsCommands, habitTodayKey;
+import 'package:cc_helper_app/agent/commands/notes_commands.dart'
+    show NotesCommands;
 import 'package:cc_helper_app/agent/commands/todo_commands.dart'
     show TodoCommands;
 import 'package:cc_helper_app/agent/data_repositories.dart';
-import 'package:cc_helper_app/agent/domain_models.dart' show TodoRecord;
+import 'package:cc_helper_app/agent/domain_models.dart'
+    show
+        ExpiryRecord,
+        LedgerDirection,
+        LedgerRecord,
+        TodoRecord,
+        WeightEntry;
 import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/kit_service.dart' show TransitionalKitService;
 import 'package:cc_helper_app/agent/persisted_data.dart'
-    show PersistedTodoRepository, StorageSession;
+    show
+        PersistedExpiryRepository,
+        PersistedLedgerRepository,
+        PersistedTodoRepository,
+        PersistedWeightRepository,
+        StorageSession;
 import 'package:cc_helper_app/agent/tool_registry.dart' show ToolContext;
+import 'package:cc_helper_app/agent/tools/expiry_tools.dart' show ExpiryAddTool;
 import 'package:cc_helper_app/agent/tools/habit_tools.dart';
+import 'package:cc_helper_app/agent/tools/ledger_tools.dart' show LedgerAddTool;
+import 'package:cc_helper_app/agent/tools/notes_tools.dart' show NotesAddTool;
 import 'package:cc_helper_app/agent/tools/todo_tools.dart';
+import 'package:cc_helper_app/agent/tools/weight_tools.dart' show WeightAddTool;
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
 import 'package:cc_helper_app/chat/widgets/record_quick_actions.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow, setDB;
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
-    show todoListProvider;
+    show
+        expiryRepositoryProvider,
+        ledgerRepositoryProvider,
+        notesCommandsProvider,
+        todayIso,
+        todoListProvider,
+        weightRepositoryProvider;
 import 'package:cc_helper_app/data_center/data_center_models.dart'
     show DataCenterRead;
 import 'package:cc_helper_app/data_center/dc_writes.dart'
     show todoUndoExpiredCopy;
+import 'package:cc_helper_app/notify/notify_hooks.dart'
+    show installScheduledCancelHook, uninstallScheduledCancelHook;
 import 'package:cc_helper_app/storage/queue.dart' show SerialWriteQueue;
 import 'package:cc_helper_app/storage/storage_service.dart'
     show HabitsStore, StorageService, TodoStore;
@@ -91,6 +125,56 @@ Future<String> _seedHabit(HabitsCommands commands) async {
   return habit['id'] as String;
 }
 
+/// 建一笔记账并返回记录（仓储生成 id）。
+Future<LedgerRecord> _seedLedger(StorageSession session) {
+  return PersistedLedgerRepository(session: session).add(
+    const LedgerRecord(
+      id: '',
+      amountCents: 3500,
+      direction: LedgerDirection.out,
+      categoryId: 'food',
+      categoryName: '餐饮',
+      dateKey: '2026-12-07',
+    ),
+  );
+}
+
+/// 建一条体重记录并返回记录。
+Future<WeightEntry> _seedWeight(StorageSession session) {
+  return PersistedWeightRepository(session: session).add(
+    const WeightEntry(
+      id: 'w-quick',
+      grams: 65000,
+      dateKey: '2026-12-07',
+      unit: 'kg',
+    ),
+  );
+}
+
+/// 建一件物品并返回记录。
+Future<ExpiryRecord> _seedExpiry(StorageSession session) {
+  return PersistedExpiryRepository(session: session).add(
+    const ExpiryRecord(
+      id: 'e-quick',
+      name: '酸奶',
+      categoryId: 'c_food',
+      categoryName: '食品',
+      directExpiryDate: '2026-12-20',
+    ),
+  );
+}
+
+/// 建一条笔记并返回 id。
+Future<String> _seedNote(StorageSession session, {String title = '会议纪要'}) async {
+  final created = await NotesCommands(
+    session.service.notesStore,
+  ).add(title: title, body: '下周一前交草稿');
+  expect(created.ok, isTrue, reason: '前置：笔记已建');
+  final note = (created.data! as Map<String, dynamic>)['note']
+      as Map<String, dynamic>;
+  return note['id'] as String;
+}
+
 /// 挂载单个快操作控件（与对话页同一 Provider 链：命令层与读侧同一份存储）。
 Future<void> _pumpQuickActions(
   WidgetTester tester,
@@ -120,6 +204,7 @@ void main() {
   tearDown(() {
     coreNow = DateTime.now;
     setDB(null);
+    uninstallScheduledCancelHook();
   });
 
   testWidgets('待办：完成 → 撤销完成 → 状态文字跟着变（写走命令层）', (tester) async {
@@ -498,6 +583,550 @@ void main() {
     expect(find.text(recordActionSnapshotNote), findsOneWidget);
   });
 
+  // ── 记录类模块的卡尾快操作（用户拍板：所有卡片都加）─────────────────────
+  group('四类卡的卡尾快操作', () {
+    testWidgets('记账卡：删除这笔先弹强确认，取消不变，确认后走记账仓储删除', (tester) async {
+      final raw = FakeRawStore();
+      final session = await _buildSession(raw);
+      final repo = PersistedLedgerRepository(session: session);
+      final record = await _seedLedger(session);
+      final id = record.id;
+
+      await _pumpQuickActions(
+        tester,
+        session,
+        module: CardModule.ledger,
+        id: id,
+      );
+      final button = find.byKey(Key('card-quick-ledger-$id'));
+      expect(button, findsOneWidget);
+      expect(find.text('删除这笔'), findsOneWidget);
+      expect(tester.widget<TextButton>(button).onPressed, isNotNull);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('删除「支出 · ¥35.00」？'),
+        findsOneWidget,
+        reason: '标题点名删哪一条',
+      );
+      expect(
+        find.text('只删这一笔，其他记账不受影响。'),
+        findsOneWidget,
+        reason: '范围写明只删这一条',
+      );
+      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
+      await tester.pumpAndSettle();
+      expect(await repo.find(id), isNotNull, reason: '取消零变更');
+      expect(button, findsOneWidget, reason: '取消后按钮仍在');
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('删除这笔记账'));
+      await tester.pumpAndSettle();
+      expect(await repo.find(id), isNull, reason: '确认后与详情页同一删除入口');
+      expect(find.text('这笔记账已删除'), findsOneWidget, reason: '原位换成结果说明');
+      expect(button, findsNothing, reason: '成功后按钮收起');
+    });
+
+    testWidgets('笔记卡：删除先弹强确认，取消不变，确认后走笔记命令层删除', (tester) async {
+      final raw = FakeRawStore();
+      final session = await _buildSession(raw);
+      final id = await _seedNote(session);
+
+      await _pumpQuickActions(
+        tester,
+        session,
+        module: CardModule.notes,
+        id: id,
+      );
+      final button = find.byKey(Key('card-quick-notes-$id'));
+      expect(button, findsOneWidget);
+      expect(find.text('删除'), findsOneWidget);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('删除「会议纪要」？'), findsOneWidget, reason: '标题点名删哪一条');
+      expect(find.text('笔记删除后没有回收站，找不回来。'), findsOneWidget);
+      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
+      await tester.pumpAndSettle();
+      final kept = await session.service.notesStore.loadState();
+      expect(kept.notes.any((note) => note.id == id), isTrue, reason: '取消零变更');
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('删除这条笔记'));
+      await tester.pumpAndSettle();
+      final after = await session.service.notesStore.loadState();
+      expect(
+        after.notes.any((note) => note.id == id),
+        isFalse,
+        reason: '确认后与详情页同一删除入口',
+      );
+      expect(find.text('这条笔记已删除'), findsOneWidget);
+      expect(button, findsNothing, reason: '成功后按钮收起');
+    });
+
+    testWidgets('体重卡：删除记录先弹强确认，取消不变，确认后走体重仓储删除', (tester) async {
+      coreNow = () => DateTime(2026, 12, 7, 9);
+      final raw = FakeRawStore();
+      final session = await _buildSession(raw);
+      final repo = PersistedWeightRepository(session: session);
+      final record = await _seedWeight(session);
+      final id = record.id;
+
+      await _pumpQuickActions(
+        tester,
+        session,
+        module: CardModule.weight,
+        id: id,
+      );
+      final button = find.byKey(Key('card-quick-weight-$id'));
+      expect(button, findsOneWidget);
+      expect(find.text('删除记录'), findsOneWidget);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('删除「65.0 公斤」？'), findsOneWidget, reason: '标题点名删哪一条');
+      expect(
+        find.text('只删这一条，其他记录与体重设置不受影响。'),
+        findsOneWidget,
+        reason: '范围写明只删这一条',
+      );
+      await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
+      await tester.pumpAndSettle();
+      expect(
+        (await repo.list()).any((entry) => entry.id == id),
+        isTrue,
+        reason: '取消零变更',
+      );
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('删除这条体重记录'));
+      await tester.pumpAndSettle();
+      expect(
+        (await repo.list()).any((entry) => entry.id == id),
+        isFalse,
+        reason: '确认后与详情页同一删除入口',
+      );
+      expect(find.text('这条体重记录已删除'), findsOneWidget);
+      expect(button, findsNothing, reason: '成功后按钮收起');
+    });
+
+    testWidgets('物品卡：已用完先弹强确认，取消不变，确认后写 handledAt 并撤预排', (
+      tester,
+    ) async {
+      coreNow = () => DateTime(2026, 12, 7, 9);
+      final raw = FakeRawStore();
+      final session = await _buildSession(raw);
+      final repo = PersistedExpiryRepository(session: session);
+      final record = await _seedExpiry(session);
+      final id = record.id;
+      final cancelled = <String>[];
+      installScheduledCancelHook((String itemId) async {
+        cancelled.add(itemId);
+      });
+
+      await _pumpQuickActions(
+        tester,
+        session,
+        module: CardModule.expiry,
+        id: id,
+      );
+      final button = find.byKey(Key('card-quick-expiry-$id'));
+      expect(button, findsOneWidget);
+      expect(find.text('已用完'), findsOneWidget);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('要把「酸奶」标记为已用完吗？'),
+        findsOneWidget,
+        reason: '标题点名哪件物品',
+      );
+      expect(
+        find.text('标记后它会退出统计卡和提醒（物品本身仍留在台账里）。'),
+        findsOneWidget,
+        reason: '后果说清：退出统计和提醒、物品仍在台账',
+      );
+      expect(
+        find.text('之后可以在物品页的「已处理」下看到它。'),
+        findsOneWidget,
+        reason: '说清之后在哪里还能看到',
+      );
+      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
+      await tester.pumpAndSettle();
+      expect((await repo.find(id))!.handledAt, isNull, reason: '取消零变更');
+      expect(cancelled, isEmpty, reason: '取消不撤预排');
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('标记为已用完'));
+      await tester.pumpAndSettle();
+      final saved = await repo.find(id);
+      expect(saved!.handledAt, todayIso(), reason: '确认后写 handledAt');
+      expect(cancelled, <String>[id], reason: '撤掉这件物品的准点预排');
+      expect(find.text('「酸奶」已标记为已用完'), findsOneWidget);
+      expect(button, findsNothing, reason: '成功后按钮收起');
+    });
+  });
+
+  testWidgets('记录已不在：四类卡都用中性说明、不挂按钮（不是红色出错行）', (tester) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    const cases = <(CardModule, String, String)>[
+      (CardModule.ledger, 'L-missing', '原记账已不存在'),
+      (CardModule.notes, 'n-missing', '原笔记已不存在'),
+      (CardModule.weight, 'w-missing', '原体重记录已不存在'),
+      (CardModule.expiry, 'e-missing', '原物品已不存在'),
+    ];
+
+    for (final (module, id, expected) in cases) {
+      await _pumpQuickActions(tester, session, module: module, id: id);
+      final text = find.text(expected);
+      expect(text, findsOneWidget, reason: module.name);
+      expect(
+        find.byKey(Key('card-quick-error-$id')),
+        findsNothing,
+        reason: '读侧缺记录是正常状态，不是写失败的出错行',
+      );
+      expect(
+        tester.widget<Text>(text).style?.color,
+        AppTokens.light.color('sub'),
+        reason: '与待办 / 习惯同口径：中性说明色',
+      );
+      expect(
+        find.byKey(Key('card-quick-${module.name}-$id')),
+        findsNothing,
+        reason: '拿不到记录就不挂按钮',
+      );
+    }
+  });
+
+  testWidgets('同一记录的两张卡：一张删除后另一张显示中性「原记账已不存在」', (
+    tester,
+  ) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final record = await _seedLedger(session);
+    final id = record.id;
+    final key = Key('card-quick-ledger-$id');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          storageSessionProvider.overrideWithValue(session),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                RecordQuickActions(module: CardModule.ledger, id: id),
+                RecordQuickActions(module: CardModule.ledger, id: id),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(key), findsNWidgets(2), reason: '两张卡都挂着删除按钮');
+
+    await tester.tap(find.byKey(key).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这笔记账'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('这笔记账已删除'), findsOneWidget, reason: '操作的那张卡给结果说明');
+    final neutral = find.text('原记账已不存在');
+    expect(neutral, findsOneWidget, reason: '另一张卡读侧缺记录用中性说明');
+    expect(
+      tester.widget<Text>(neutral).style?.color,
+      AppTokens.light.color('sub'),
+      reason: '不能画成红色错误',
+    );
+    expect(find.byKey(Key('card-quick-error-$id')), findsNothing);
+  });
+
+  testWidgets('记账删除失败：出错行如实报因，记录不变、仍可重试', (tester) async {
+    const record = LedgerRecord(
+      id: 'L-fail',
+      amountCents: 1200,
+      direction: LedgerDirection.out,
+      categoryId: 'food',
+      categoryName: '餐饮',
+      dateKey: '2026-12-07',
+    );
+    final repo = _FailingLedgerRepository(
+      seed: const <LedgerRecord>[record],
+    );
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.ledger,
+      id: record.id,
+      overrides: <Override>[
+        ledgerRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    await tester.tap(find.byKey(Key('card-quick-ledger-${record.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这笔记账'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(Key('card-quick-error-${record.id}')),
+      findsOneWidget,
+      reason: '原因显示在现有出错行',
+    );
+    expect(find.text('这笔记账已经不在了，删除没落上。'), findsOneWidget);
+    expect(await repo.find(record.id), isNotNull, reason: '失败记录不变');
+    expect(
+      find.byKey(Key('card-quick-ledger-${record.id}')),
+      findsOneWidget,
+      reason: '仍可再次尝试',
+    );
+  });
+
+  testWidgets('笔记删除失败：出错行如实报因，记录不变、仍可重试', (tester) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _seedNote(session, title: '周报草稿');
+    final commands = _FailingNotesCommands(session.service.notesStore);
+
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.notes,
+      id: id,
+      overrides: <Override>[
+        notesCommandsProvider.overrideWithValue(commands),
+      ],
+    );
+    await tester.tap(find.byKey(Key('card-quick-notes-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这条笔记'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(Key('card-quick-error-$id')), findsOneWidget);
+    expect(find.text('笔记没能写进去，可以再试一次。'), findsOneWidget);
+    final kept = await session.service.notesStore.loadState();
+    expect(kept.notes.any((note) => note.id == id), isTrue, reason: '失败记录不变');
+    expect(find.byKey(Key('card-quick-notes-$id')), findsOneWidget, reason: '仍可重试');
+  });
+
+  testWidgets('写失败且记录已被删：出错行如实说「可能已经被删了」', (tester) async {
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _seedNote(session, title: '周报草稿');
+    final commands = _NotFoundNotesCommands(session.service.notesStore);
+
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.notes,
+      id: id,
+      overrides: <Override>[
+        notesCommandsProvider.overrideWithValue(commands),
+      ],
+    );
+    await tester.tap(find.byKey(Key('card-quick-notes-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这条笔记'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(Key('card-quick-error-$id')),
+      findsOneWidget,
+      reason: '写失败（对象已不存在）仍走出错行',
+    );
+    expect(find.text('没找到这条笔记，可能已经被删了。'), findsOneWidget);
+  });
+
+  testWidgets('体重删除失败：出错行如实报因，记录不变、仍可重试', (tester) async {
+    const record = WeightEntry(
+      id: 'w-fail',
+      grams: 65000,
+      dateKey: '2026-12-07',
+      unit: 'kg',
+    );
+    final repo = _FailingWeightRepository(seed: const <WeightEntry>[record]);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.weight,
+      id: record.id,
+      overrides: <Override>[
+        weightRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    await tester.tap(find.byKey(Key('card-quick-weight-${record.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这条体重记录'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(Key('card-quick-error-${record.id}')), findsOneWidget);
+    expect(find.text('这条体重记录已经不在了，删除没落上。'), findsOneWidget);
+    expect(
+      (await repo.list()).any((entry) => entry.id == record.id),
+      isTrue,
+      reason: '失败记录不变',
+    );
+    expect(
+      find.byKey(Key('card-quick-weight-${record.id}')),
+      findsOneWidget,
+      reason: '仍可重试',
+    );
+  });
+
+  testWidgets('物品标记失败：出错行如实报因，记录不变、仍可重试', (tester) async {
+    const record = ExpiryRecord(
+      id: 'e-fail',
+      name: '牛奶',
+      categoryId: 'c_food',
+      categoryName: '食品',
+      directExpiryDate: '2026-12-20',
+    );
+    final repo = _FailingExpiryRepository(items: const <ExpiryRecord>[record]);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.expiry,
+      id: record.id,
+      overrides: <Override>[
+        expiryRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    await tester.tap(find.byKey(Key('card-quick-expiry-${record.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('标记为已用完'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(Key('card-quick-error-${record.id}')), findsOneWidget);
+    expect(find.text('这件物品已经不在了，修改没落上。'), findsOneWidget);
+    expect((await repo.find(record.id))!.handledAt, isNull, reason: '失败记录不变');
+    expect(
+      find.byKey(Key('card-quick-expiry-${record.id}')),
+      findsOneWidget,
+      reason: '仍可重试',
+    );
+  });
+
+  testWidgets('保存进行中：按钮置灰并显示「保存中…」，完成后换成结果说明', (tester) async {
+    const record = LedgerRecord(
+      id: 'L-slow',
+      amountCents: 3500,
+      direction: LedgerDirection.out,
+      categoryId: 'food',
+      categoryName: '餐饮',
+      dateKey: '2026-12-07',
+    );
+    final repo = _BlockingLedgerRepository(
+      seed: const <LedgerRecord>[record],
+    );
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+
+    await _pumpQuickActions(
+      tester,
+      session,
+      module: CardModule.ledger,
+      id: record.id,
+      overrides: <Override>[
+        ledgerRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    final button = find.byKey(Key('card-quick-ledger-${record.id}'));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这笔记账'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('保存中…'), findsOneWidget);
+    expect(
+      tester.widget<TextButton>(button).onPressed,
+      isNull,
+      reason: '保存中按钮不能再点',
+    );
+
+    repo.gate.complete(true);
+    await tester.pumpAndSettle();
+
+    expect(find.text('保存中…'), findsNothing);
+    expect(find.text('这笔记账已删除'), findsOneWidget);
+    expect(await repo.find(record.id), isNull);
+  });
+
+  group('四类真实结果卡：id 只在卡内动作里（生产形状）', () {
+    setUp(() {
+      coreNow = () => DateTime(2026, 12, 7, 9);
+    });
+
+    test('ledger.add 的卡尾 id 来自 view 动作', () async {
+      final signed = await _toolRig();
+      final result = await const LedgerAddTool().execute(<String, Object>{
+        'amount': 35.0,
+        'category': '餐饮',
+        'direction': 'out',
+        'date': '2026-12-07',
+      }, signed.ctx);
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.recordId, isNull, reason: '生产结果卡不写 recordId');
+      final id = result.data!['id'] as String;
+      expect(result.card.quickRecordId, id, reason: 'id 只能从卡内 view 动作取');
+    });
+
+    test('notes.add 的卡尾 id 来自 view 动作', () async {
+      final signed = await _toolRig();
+      final result = await const NotesAddTool().execute(<String, Object>{
+        'title': '会议纪要',
+        'body': '下周一前交草稿',
+      }, signed.ctx);
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.recordId, isNull);
+      final id = result.data!['id'] as String;
+      expect(result.card.quickRecordId, id);
+    });
+
+    test('weight.add 的卡尾 id 来自 view 动作', () async {
+      final signed = await _toolRig();
+      final result = await const WeightAddTool().execute(<String, Object>{
+        'value': 65.0,
+        'date': '2026-12-07',
+      }, signed.ctx);
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.recordId, isNull);
+      final id = result.data!['id'] as String;
+      expect(result.card.quickRecordId, id);
+    });
+
+    test('expiry.add 的卡尾 id 来自 view 动作', () async {
+      final signed = await _toolRig();
+      final result = await const ExpiryAddTool().execute(<String, Object>{
+        'name': '酸奶',
+        'directExpiryDate': '2026-12-20',
+      }, signed.ctx);
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.recordId, isNull);
+      final id = result.data!['id'] as String;
+      expect(result.card.quickRecordId, id);
+    });
+  });
+
   group('原无身份的卡片补 recordId（quickRecordId 取得到记录 id）', () {
     setUp(() {
       coreNow = () => DateTime(2026, 12, 7, 9);
@@ -574,6 +1203,7 @@ Future<_ToolRig> _toolRig() async {
   final session = await _buildSession(raw);
   final todoRepo = PersistedTodoRepository(session: session);
   final habitsCommands = HabitsCommands(session.service.habitsStore);
+  final notesCommands = NotesCommands(session.service.notesStore);
   final services = ToolServices(
     ledger: InMemoryLedgerRepository(),
     expiry: InMemoryExpiryRepository(),
@@ -581,6 +1211,7 @@ Future<_ToolRig> _toolRig() async {
     weight: InMemoryWeightRepository(),
     kit: const TransitionalKitService(),
     todoCommands: todoRepo.commands,
+    notesCommands: notesCommands,
     habitsCommands: habitsCommands,
   );
   return _ToolRig(
@@ -593,4 +1224,61 @@ Future<_ToolRig> _toolRig() async {
       messageId: 'm-quick-actions',
     ),
   );
+}
+
+/// 删除失败（返回 false）的账目仓储：失败后记录仍在。
+class _FailingLedgerRepository extends InMemoryLedgerRepository {
+  _FailingLedgerRepository({super.seed});
+
+  @override
+  Future<bool> remove(String id) async => false;
+}
+
+/// 删除失败（返回 false）的体重仓储：失败后记录仍在。
+class _FailingWeightRepository extends InMemoryWeightRepository {
+  _FailingWeightRepository({super.seed});
+
+  @override
+  Future<bool> remove(String id) async => false;
+}
+
+/// 标记失败（抛写异常）的物品仓储：失败后记录保持原样。
+class _FailingExpiryRepository extends InMemoryExpiryRepository {
+  _FailingExpiryRepository({super.items});
+
+  @override
+  Future<ExpiryRecord> update(ExpiryRecord record) async {
+    throw const ToolWriteException('这件物品已经不在了，修改没落上。');
+  }
+}
+
+/// 删除失败的笔记命令层（记录仍在）。
+class _FailingNotesCommands extends NotesCommands {
+  _FailingNotesCommands(super.store);
+
+  @override
+  Future<CommandOutcome> delete(String noteId) async =>
+      CommandOutcome.failOf(CommandOutcome.reasonSaveFailed);
+}
+
+/// 删除时「对象已不存在」的笔记命令层（模拟确认后记录被删的写失败）。
+class _NotFoundNotesCommands extends NotesCommands {
+  _NotFoundNotesCommands(super.store);
+
+  @override
+  Future<CommandOutcome> delete(String noteId) async =>
+      CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+}
+
+/// 删除卡在 Completer 上的账目仓储：用来观察「保存中…」。
+class _BlockingLedgerRepository extends InMemoryLedgerRepository {
+  _BlockingLedgerRepository({super.seed});
+
+  final Completer<bool> gate = Completer<bool>();
+
+  @override
+  Future<bool> remove(String id) async {
+    await gate.future;
+    return super.remove(id);
+  }
 }

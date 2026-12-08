@@ -9,8 +9,12 @@
 //     （`habitsCommandsProvider` 的 checkIn / uncheckToday）：真实落库，
 //     行状态与连续天数随 provider 链刷新；
 //   · 写入失败 → 页顶 dc-inline-error 如实报因，行状态不变、不伪装成已打卡；
-//   · 写入在途 → 按钮显示「保存中…」、对读屏表达不可用；期间点按钮位置
-//     不发起第二次写入，也不打开详情页；
+//   · 行尾打卡钮是**图标按钮**（用户 2026-12-07 决定「行尾图标按钮」）：
+//     未打卡 = 空心圆，已打卡 = 主题色实底圆 + 对勾；热区 ≥44×44；
+//     图标上没有文字 → 状态标签走长按 Tooltip 与读屏标签；浅 / 深两套主题
+//     各按自己的令牌渲染（深色描边走深色 faint）；
+//   · 写入在途 → 长按提示与读屏都是「保存中…」、对读屏表达不可用；期间
+//     点按钮位置不发起第二次写入，也不打开详情页；
 //   · 点行内按钮只打卡，不打开详情页；
 //   · 入口页形态（embedded: true）、320 宽 2 倍字号下无溢出且按钮可点；
 //   · 读屏标签带上习惯名（不再是一串一样的「打卡」）。
@@ -33,6 +37,9 @@ import 'package:cc_helper_app/storage/envelope.dart'
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,10 +82,13 @@ Future<String> _createHabit(StorageSession session, String name) async {
 ///
 /// [observer] 挂到 MaterialApp 的 Navigator 上，用来观察点击是否真的发起了
 /// 路由 push（「忙态点击不穿透到行」的钉子，见忙态用例）。
+/// [brightness] 为 dark 时挂 app 深色主题（让 `Theme.of(context).brightness`
+/// 真的变深）；light 沿用 MaterialApp 默认主题（既有用例行为不动）。
 Future<void> _mount(
   WidgetTester tester,
   StorageSession session, {
   double scale = 1,
+  Brightness brightness = Brightness.light,
   NavigatorObserver? observer,
 }) async {
   final observers = <NavigatorObserver>[?observer];
@@ -86,6 +96,11 @@ Future<void> _mount(
     ProviderScope(
       overrides: [storageSessionProvider.overrideWithValue(session)],
       child: MaterialApp(
+        // 浅色用例沿用 MaterialApp 默认主题（既有行为不动）；深色用例显式挂
+        // app 深色主题，`Theme.of(context).brightness` 才会真的变深。
+        theme: brightness == Brightness.dark
+            ? buildTheme(AppTokens.dark)
+            : null,
         navigatorObservers: observers,
         builder: (BuildContext context, Widget? child) => MediaQuery(
           data: MediaQuery.of(
@@ -106,12 +121,73 @@ Future<void> _mount(
 /// 行尾动作按钮。
 Finder _action(String id) => find.byKey(Key('dc-habit-action-$id'));
 
-/// 动作按钮里的可见文案。
-Finder _actionLabel(String id, String label) =>
-    find.descendant(of: _action(id), matching: find.text(label));
+/// 按钮当前的长按提示（= 状态标签；图标上没有文字，见按钮内的 Tooltip）。
+///
+/// `find.byTooltip` 按 Tooltip 建出的 `RawTooltip.semanticsTooltip` 命中，
+/// 所以按钮的 Tooltip 不能设 `excludeFromSemantics`（设了这里就找不到，
+/// 提示文字无从钉住）；读屏不重复念同一句由外层 Semantics 的
+/// `excludeSemantics` 负责。
+void _expectTooltip(String id, String message) {
+  expect(
+    find.ancestor(of: _action(id), matching: find.byTooltip(message)),
+    findsOneWidget,
+    reason: '行尾图标按钮的长按提示是「$message」',
+  );
+}
 
-TextButton _actionButton(WidgetTester tester, String id) =>
-    tester.widget<TextButton>(_action(id));
+/// 按钮里的圆形指示（未打卡空心圆 / 已打卡实底圆 + 对勾）。
+Finder _checkCircle(String id) => find.byKey(Key('dc-habit-check-$id'));
+
+BoxDecoration _circleDecoration(WidgetTester tester, String id) =>
+    tester.widget<Container>(_checkCircle(id)).decoration! as BoxDecoration;
+
+Finder _checkGlyph(String id) =>
+    find.descendant(of: _checkCircle(id), matching: find.byType(LineIcon));
+
+/// 图标钮里不能有可见文字（主人拍板「图标按钮」；状态只走 Tooltip 与读屏）。
+void _expectNoVisibleText(String id) {
+  expect(
+    find.descendant(of: _action(id), matching: find.byType(Text)),
+    findsNothing,
+    reason: '行尾图标钮里没有可见文字',
+  );
+}
+
+/// 未打卡 = 空心圆：无填充、只有描边、里面没有对勾。
+void _expectHollowCircle(WidgetTester tester, String id, AppTokenSet tokens) {
+  _expectNoVisibleText(id);
+  final decoration = _circleDecoration(tester, id);
+  expect(decoration.shape, BoxShape.circle, reason: '行尾是一颗圆');
+  expect(decoration.color, isNull, reason: '未打卡：圆是空心的（无填充）');
+  expect(decoration.border, isNotNull, reason: '未打卡：只有一圈描边');
+  final border = decoration.border! as Border;
+  expect(
+    border.top.color,
+    tokens.color('faint'),
+    reason: '空心圆描边取当前主题的 faint 令牌（图形 ≥3:1）',
+  );
+  expect(border.top.width, 1.8, reason: '描边宽 1.8（与 C2 线性图标同一套）');
+  expect(_checkGlyph(id), findsNothing, reason: '未打卡：空心圆里没有对勾');
+}
+
+/// 已打卡 = 主题色填充的圆 + 对勾。
+void _expectCheckedCircle(WidgetTester tester, String id, AppTokenSet tokens) {
+  _expectNoVisibleText(id);
+  final decoration = _circleDecoration(tester, id);
+  expect(decoration.shape, BoxShape.circle, reason: '行尾是一颗圆');
+  expect(decoration.color, tokens.color('blue'), reason: '已打卡：圆用主题色填充');
+  expect(decoration.border, isNull, reason: '已打卡：实心圆不再描边');
+  final glyph = tester.widget<LineIcon>(_checkGlyph(id));
+  expect(glyph.name, 'check', reason: '已打卡：实心圆里是一个对勾');
+  expect(
+    glyph.color,
+    tokens.color('chart-text'),
+    reason: '对勾用 chart-text（与待办勾选圈同一套画法）',
+  );
+}
+
+InkWell _actionButton(WidgetTester tester, String id) =>
+    tester.widget<InkWell>(_action(id));
 
 /// 记录 Navigator 的 push 次数（用例只比较点击前后的增量，不依赖初始路由
 /// 是否计入）。忙态点击若穿透到行本身，`openDetail` 会 push 详情页 →
@@ -197,17 +273,24 @@ void main() {
     final id = await _createHabit(session, '喝水');
     await _mount(tester, session);
 
-    // 打卡前：未打卡、连续 0 天、按钮为「打卡」。
+    // 打卡前：未打卡、连续 0 天、按钮为「打卡」；行尾是一颗空心圆。
     expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
-    expect(_actionLabel(id, '打卡'), findsOneWidget);
-    expect(_actionButton(tester, id).onPressed, isNotNull);
+    _expectTooltip(id, '打卡');
+    expect(_actionButton(tester, id).onTap, isNotNull);
+    _expectHollowCircle(tester, id, AppTokens.light);
+    // 图标钮的可点区域 ≥44×44 逻辑像素（design-spec §7.1）。
+    final hitArea = tester.getSize(_action(id));
+    expect(hitArea.width, greaterThanOrEqualTo(44), reason: '可点宽 ≥44');
+    expect(hitArea.height, greaterThanOrEqualTo(44), reason: '可点高 ≥44');
 
     await tester.tap(_action(id));
     await _settle(tester);
 
     // 打卡后：行状态与连续天数都跟着 provider 链刷新；真实落库。
     expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
-    expect(_actionLabel(id, '撤销打卡'), findsOneWidget);
+    _expectTooltip(id, '撤销打卡');
+    // 行尾从空心圆变成主题色实底圆 + 对勾。
+    _expectCheckedCircle(tester, id, AppTokens.light);
     final checked = await session.service.habitsStore.loadState();
     expect(checked.checkins.single.habitId, id);
     expect(checked.checkins.single.dateKey, '2026-12-07');
@@ -216,9 +299,29 @@ void main() {
     await _settle(tester);
 
     expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
-    expect(_actionLabel(id, '打卡'), findsOneWidget);
+    _expectTooltip(id, '打卡');
+    _expectHollowCircle(tester, id, AppTokens.light);
     final unchecked = await session.service.habitsStore.loadState();
     expect(unchecked.checkins, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('深色主题：空心圆描边走深色 faint，已打卡仍是 blue 实底 + 白勾', (tester) async {
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final raw = FakeRawStore();
+    final session = await _buildSession(raw);
+    final id = await _createHabit(session, '喝水');
+    await _mount(tester, session, brightness: Brightness.dark);
+
+    // 深色 faint（#6E737D）≠ 浅色 faint（#878C95）：实现若写死浅色令牌，
+    // 这里的描边色断言会红；blue 实底 + 白勾两套同值，仍按深色令牌核对。
+    _expectHollowCircle(tester, id, AppTokens.dark);
+
+    await tester.tap(_action(id));
+    await _settle(tester);
+    _expectCheckedCircle(tester, id, AppTokens.dark);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -239,8 +342,12 @@ void main() {
     expect(find.text('习惯数据没能写进去，可以再试一次。'), findsOneWidget);
     expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
     expect(find.text('今天已打卡 · 当前连续 1 天'), findsNothing);
-    expect(_actionLabel(id, '打卡'), findsOneWidget);
-    expect(_actionLabel(id, '撤销打卡'), findsNothing);
+    _expectTooltip(id, '打卡');
+    expect(
+      find.byTooltip('撤销打卡'),
+      findsNothing,
+      reason: '写失败后按钮仍停在「打卡」，没有切到撤销态',
+    );
     final stored = await session.service.habitsStore.loadState();
     expect(stored.checkins, isEmpty, reason: '写失败不改原存储，不伪装成已打卡');
     await tester.pumpWidget(const SizedBox.shrink());
@@ -279,7 +386,8 @@ void main() {
     } while (!gated.isWriteBlocked && frames < 20);
     expect(gated.isWriteBlocked, isTrue, reason: '写入已到达并被挡住');
 
-    expect(_actionLabel(id, '保存中…'), findsOneWidget);
+    _expectTooltip(id, '保存中…');
+    _expectNoVisibleText(id);
     // 无障碍要求：忙态按钮读作不可用。本条守的是需求本身（与外面是否包了
     // 点击吸收层无关）；点击吸收的钉子见下面的 push 计数与模块详情页断言。
     final busySemantics = tester.getSemantics(_action(id)).getSemanticsData();
@@ -293,7 +401,7 @@ void main() {
     await tester.tap(_action(id), warnIfMissed: false);
     await tester.pump();
     // 「没有第二次写入」守的是写通道不被连点打穿（注意：写入在途时
-    // onPressed 已为 null、_toggleHabitInline 也有在途 guard，任何实现下都
+    // onTap 已为 null、_toggleHabitInline 也有在途 guard，任何实现下都
     // 不该写第二次 → 它**不**承担点击吸收层的验证）。
     expect(habitAttempts(), attemptsBefore + 1, reason: '在途期间再点没有写第二次');
     // 点击吸收层的钉子：点击若落到行本身，openDetail 会同步 push 详情页，
@@ -309,6 +417,17 @@ void main() {
       reason: '在途期间点按钮位置不打开详情页',
     );
 
+    // 再点按钮热区的边角（不是中心）：44×44 整块可点区域都要吸收点击——
+    // 若吸收层只包住 24 视觉圆，边角会落到行上打开详情页。
+    await tester.tapAt(tester.getTopLeft(_action(id)) + const Offset(2, 2));
+    await tester.pump();
+    expect(habitAttempts(), attemptsBefore + 1, reason: '按热区边角点也没有第二次写入');
+    expect(
+      pushes.pushedCount,
+      pushedBefore,
+      reason: '按热区边角点也没有穿透到行（没有发起详情页路由）',
+    );
+
     gated.releaseWrite();
     await _settle(tester);
     expect(
@@ -317,7 +436,8 @@ void main() {
       reason: '在途期间的点击没有留下详情页',
     );
     expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
-    expect(_actionLabel(id, '撤销打卡'), findsOneWidget);
+    _expectTooltip(id, '撤销打卡');
+    _expectCheckedCircle(tester, id, AppTokens.light);
     expect(habitWrites(), writesBefore + 1, reason: '只发生一次落库写入');
     await tester.pumpWidget(const SizedBox.shrink());
     semantics.dispose();
@@ -367,6 +487,9 @@ void main() {
     expect(rect.right, lessThanOrEqualTo(320));
     expect(rect.width, greaterThan(0));
     expect(rect.height, greaterThan(0));
+    // 热区不因窄屏 / 大字号缩水（design-spec §7.1）。
+    expect(rect.width, greaterThanOrEqualTo(44), reason: '可点宽 ≥44');
+    expect(rect.height, greaterThanOrEqualTo(44), reason: '可点高 ≥44');
 
     await tester.tap(_action(id));
     await _settle(tester);
@@ -388,12 +511,9 @@ void main() {
     final second = await _createHabit(session, '读书');
     await _mount(tester, session);
 
-    String labelOf(String id) => tester
-        .getSemantics(
-          find.descendant(of: _action(id), matching: find.byType(Text)),
-        )
-        .getSemanticsData()
-        .label;
+    // 图标钮没有文字：读屏标签挂在按钮自身的语义节点上。
+    String labelOf(String id) =>
+        tester.getSemantics(_action(id)).getSemanticsData().label;
     expect(labelOf(first), '给「喝水」打卡');
     expect(labelOf(second), '给「读书」打卡');
 
@@ -439,7 +559,7 @@ void main() {
     addTearDown(container.dispose);
     await _mountHabits(tester, container);
     expect(find.text('今天已打卡 · 当前连续 1 天'), findsOneWidget);
-    expect(_actionLabel('h1', '撤销打卡'), findsOneWidget);
+    _expectTooltip('h1', '撤销打卡');
 
     checkedToday = false;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -447,7 +567,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
-    expect(_actionLabel('h1', '打卡'), findsOneWidget);
+    _expectTooltip('h1', '打卡');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -475,7 +595,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
-    expect(_actionLabel('h1', '打卡'), findsOneWidget);
+    _expectTooltip('h1', '打卡');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -267,16 +267,16 @@ void main() {
     );
   });
 
-  test('其他模块 / 失败 / 取消状态的卡不带快操作 recordId', () async {
-    const ledger = CardPayload(
+  test('非记录模块 / 失败 / 取消状态的卡不带快操作 recordId', () async {
+    const kit = CardPayload(
       kind: CardKind.result,
-      module: CardModule.ledger,
-      summary: '已记一笔支出 · ¥35.00',
+      module: CardModule.kit,
+      summary: '换算结果',
       statusLabel: '成功',
       status: ToolStatus.ok,
-      recordId: 'L1',
+      recordId: 'K1',
       rows: <CardRow>[
-        CardRow(title: '午餐', payload: <String, Object>{'id': 'L1'}),
+        CardRow(title: '1 米', payload: <String, Object>{'id': 'K1'}),
       ],
     );
     const failed = CardPayload(
@@ -299,7 +299,7 @@ void main() {
       recordId: 't1',
     );
 
-    for (final card in <CardPayload>[ledger, failed, cancelled]) {
+    for (final card in <CardPayload>[kit, failed, cancelled]) {
       final restored = CardPayload.fromHistoryJson(card.toHistoryJson())!;
       expect(restored.recordId, isNull, reason: card.module.name);
       expect(
@@ -309,5 +309,101 @@ void main() {
       );
       expect(restored.quickRecordId, isNull, reason: card.module.name);
     }
+  });
+
+  // ── 快操作扩到记账 / 物品 / 体重 / 笔记（用户已拍板）──────────────────────
+  test('记账 / 物品 / 体重 / 笔记的历史卡保留 recordId（卡尾可挂快操作）', () async {
+    const cards = <CardPayload>[
+      CardPayload(
+        kind: CardKind.result,
+        module: CardModule.ledger,
+        summary: '已记一笔支出 · ¥35.00',
+        statusLabel: '成功',
+        status: ToolStatus.ok,
+        recordId: 'L1',
+      ),
+      CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已记一件物品 · 酸奶',
+        statusLabel: '成功',
+        status: ToolStatus.ok,
+        recordId: 'E1',
+      ),
+      CardPayload(
+        kind: CardKind.result,
+        module: CardModule.weight,
+        summary: '已记一次体重 · 65.0 公斤',
+        statusLabel: '成功',
+        status: ToolStatus.ok,
+        recordId: 'W1',
+      ),
+      CardPayload(
+        kind: CardKind.result,
+        module: CardModule.notes,
+        summary: '已记一条笔记 · 会议纪要',
+        statusLabel: '成功',
+        status: ToolStatus.ok,
+        recordId: 'N1',
+      ),
+    ];
+
+    for (final card in cards) {
+      final restored = CardPayload.fromHistoryJson(card.toHistoryJson())!;
+      expect(restored.recordId, card.recordId, reason: card.module.name);
+      expect(restored.quickRecordId, card.recordId, reason: card.module.name);
+    }
+  });
+
+  test('生产形状（id 只在卡内动作里）的历史卡也保留 recordId', () async {
+    for (final module in <CardModule>[
+      CardModule.ledger,
+      CardModule.expiry,
+      CardModule.weight,
+      CardModule.notes,
+    ]) {
+      final card = CardPayload(
+        kind: CardKind.result,
+        module: module,
+        summary: '已保存',
+        statusLabel: '成功',
+        status: ToolStatus.ok,
+        // 生产结果卡不写 recordId，记录 id 只在 view 动作的 payload 里。
+        actions: <CardAction>[
+          CardAction(
+            id: 'view',
+            label: '查看',
+            payload: <String, Object>{'module': module.name, 'id': 'X1'},
+          ),
+        ],
+      );
+
+      final restored = CardPayload.fromHistoryJson(card.toHistoryJson())!;
+      expect(restored.recordId, 'X1', reason: module.name);
+      expect(restored.quickRecordId, 'X1', reason: module.name);
+      expect(restored.actions, isEmpty, reason: '动作不随历史恢复');
+    }
+  });
+
+  test('记账查询卡的历史快照保留每行记录 id（查询卡逐行挂快操作）', () async {
+    const card = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.ledger,
+      summary: '找到 2 笔记账',
+      statusLabel: '成功',
+      status: ToolStatus.ok,
+      rows: <CardRow>[
+        CardRow(title: '午餐', payload: <String, Object>{'id': 'L1'}),
+        CardRow(title: '打车', payload: <String, Object>{'id': 'L2'}),
+      ],
+    );
+
+    final restored = CardPayload.fromHistoryJson(card.toHistoryJson())!;
+    expect(
+      restored.rows.map((row) => row.payload['id']),
+      <Object?>['L1', 'L2'],
+      reason: '查询卡每行的记录 id 都保留',
+    );
+    expect(restored.quickRecordId, isNull, reason: '本卡没有卡尾记录 id');
   });
 }
