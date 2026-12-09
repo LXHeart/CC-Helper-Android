@@ -4,6 +4,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 class _DelayedKeyRead extends FakeRawStore {
   final entered = Completer<void>();
@@ -42,6 +44,8 @@ Future<ProviderContainer> _container(FakeRawStore raw) async {
   return ProviderContainer(
     overrides: [
       storageSessionProvider.overrideWithValue(session),
+      // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+      secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
       settingsPrefsProvider.overrideWith(
         (ref) async => MemorySettingsPrefs({
           SettingsPrefKeys.briefingEnabled: false,
@@ -60,7 +64,10 @@ void main() {
 
   test('密钥读取暂时失败后可以重试，不永久缓存成未配置', () async {
     final raw = FakeRawStore()..seed(StorageKeys.aiKey, 'test-existing-key');
-    final keys = FileKeyStore(rawStore: raw);
+    final keys = FileKeyStore(
+      rawStore: raw,
+      secureStore: FakeSecureSecretStore(),
+    );
     raw.failReadKeys.add(StorageKeys.aiKey);
     expect(await keys.load(), isFalse);
     raw.failReadKeys.clear();
@@ -71,7 +78,8 @@ void main() {
   for (final clear in <bool>[false, true]) {
     test('迟到的初次读取不会覆盖${clear ? '清除' : '保存'}后的密钥缓存', () async {
       final raw = _DelayedKeyRead()..seed(StorageKeys.aiKey, 'test-old-key');
-      final keys = FileKeyStore(rawStore: raw);
+      final secure = FakeSecureSecretStore();
+      final keys = FileKeyStore(rawStore: raw, secureStore: secure);
       final loading = keys.load();
       await raw.entered.future;
       final writing = clear ? keys.clear() : keys.save('test-new-key');
@@ -80,7 +88,12 @@ void main() {
       expect(await loading, isTrue);
       expect(await writing, isTrue);
       expect(keys.currentKey, clear ? null : 'test-new-key');
-      expect(raw.disk[StorageKeys.aiKey], clear ? null : 'test-new-key');
+      expect(
+        raw.disk[StorageKeys.aiKey],
+        isNull,
+        reason: 'P0-1：密钥只在加密存储，旧明文文件已在迁移中删除',
+      );
+      expect(secure.vault[kSecureApiKey], clear ? null : 'test-new-key');
     });
   }
 

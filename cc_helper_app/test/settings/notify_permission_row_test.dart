@@ -17,6 +17,7 @@
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/settings/notification_permission.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -25,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
 Future<StorageSession> _buildSession() async {
@@ -50,7 +52,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
         child: const MaterialApp(home: SettingsPage()),
       ),
     );

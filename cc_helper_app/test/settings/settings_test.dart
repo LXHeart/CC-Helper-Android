@@ -23,6 +23,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/core_logic/weight/weight.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_models.dart';
@@ -36,6 +37,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -153,6 +155,8 @@ void main() {
           settingsPrefsProvider.overrideWith(
             (Ref ref) async => MemorySettingsPrefs(),
           ),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
         ],
       );
       addTearDown(container.dispose);
@@ -179,7 +183,8 @@ void main() {
     });
 
     test('保存 → 只在本机；界面只拿掩码；清除 → 抹掉', () async {
-      final keyStore = FileKeyStore(rawStore: store);
+      final secure = FakeSecureSecretStore();
+      final keyStore = FileKeyStore(rawStore: store, secureStore: secure);
       expect(keyStore.currentKey, isNull);
       expect(keyStore.hasKey, isFalse);
 
@@ -187,15 +192,20 @@ void main() {
       expect(keyStore.hasKey, isTrue);
       expect(maskSecret(keyStore.currentKey), 'sk-a••••3456');
       expect(
+        secure.vault[kSecureApiKey],
+        'sk-abcdef123456',
+        reason: 'P0-1：密钥只进加密存储',
+      );
+      expect(
         store.disk.containsKey(StorageKeys.aiKey),
-        isTrue,
-        reason: '密钥落在本机的密钥键上',
+        isFalse,
+        reason: 'P0-1：密钥不落明文文件',
       );
 
       expect(await keyStore.clear(), isTrue);
       expect(keyStore.currentKey, isNull);
       expect(
-        store.disk.containsKey(StorageKeys.aiKey),
+        secure.vault.containsKey(kSecureApiKey),
         isFalse,
         reason: '清除后不留痕',
       );
@@ -208,6 +218,8 @@ void main() {
           settingsPrefsProvider.overrideWith(
             (Ref ref) async => MemorySettingsPrefs(),
           ),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
         ],
       );
       addTearDown(container.dispose);
@@ -246,7 +258,13 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [storageSessionProvider.overrideWithValue(widgetSession)],
+          overrides: [
+            storageSessionProvider.overrideWithValue(widgetSession),
+            // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+          ],
           child: const MaterialApp(home: SettingsPage()),
         ),
       );
@@ -289,6 +307,8 @@ void main() {
         overrides: [
           storageSessionProvider.overrideWithValue(session),
           settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
         ],
       );
       addTearDown(container.dispose);
@@ -320,6 +340,8 @@ void main() {
           settingsPrefsProvider.overrideWith(
             (Ref ref) async => MemorySettingsPrefs(),
           ),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           // 对齐生产接线（app.dart）：密钥口 = 文件实现。
           keyStoreProvider.overrideWith(
             (Ref ref) => ref.read(fileKeyStoreProvider),

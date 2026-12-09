@@ -52,6 +52,7 @@ import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart' show SettingsRow;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -61,6 +62,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 import '../support/mocks.dart';
 
 /// Look for actual chat history, excluding the same text in first-use examples.
@@ -272,6 +274,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -336,6 +339,7 @@ void main() {
         ProviderScope(
           overrides: [
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -383,6 +387,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -428,6 +433,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -479,6 +485,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -535,6 +542,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -595,6 +603,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -667,6 +676,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => throw const FileSystemException('注入：附件缓存目录不可用'),
             ),
@@ -734,6 +744,7 @@ void main() {
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           attachmentCacheDirectoryProvider.overrideWithValue(
             () async => cacheRoot,
           ),
@@ -839,6 +850,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -920,6 +932,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -990,6 +1003,7 @@ void main() {
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           attachmentCacheDirectoryProvider.overrideWithValue(
             () async => cacheRoot,
           ),
@@ -1053,6 +1067,7 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),

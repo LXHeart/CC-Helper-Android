@@ -7,6 +7,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/ai_service_controller.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -17,9 +18,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_ai_service_checker.dart';
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 void main() {
   late FakeRawStore store;
+  late FakeSecureSecretStore secure;
   late FakeAiServiceChecker checker;
   late ProviderContainer container;
   late AiServiceController controller;
@@ -27,6 +30,7 @@ void main() {
   setUp(() async {
     setDB(null);
     store = FakeRawStore(<String, Object>{StorageKeys.aiKey: 'test-old-key'});
+    secure = FakeSecureSecretStore();
     final queue = SerialWriteQueue();
     final session = StorageSession(
       StorageService(
@@ -41,6 +45,8 @@ void main() {
       overrides: [
         storageSessionProvider.overrideWithValue(session),
         settingsPrefsProvider.overrideWith((_) async => MemorySettingsPrefs()),
+        // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+        secureSecretStoreProvider.overrideWithValue(secure),
         keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
         aiServiceCheckerProvider.overrideWithValue(checker),
       ],
@@ -76,7 +82,9 @@ void main() {
     final previous = container.read(aiServiceProvider);
     checker.result = const AiCheckResult.failure(AiCheckFailure.auth);
     expect(await controller.checkAndSave('test-new-key'), contains('原密钥仍保留'));
-    expect(store.disk[StorageKeys.aiKey], 'test-old-key');
+    // P0-1：密钥的家是加密存储（setUp 时旧明文文件已迁移进来并删除）。
+    expect(secure.vault[kSecureApiKey], 'test-old-key');
+    expect(store.disk.containsKey(StorageKeys.aiKey), isFalse);
     expect(container.read(fileKeyStoreProvider).currentKey, 'test-old-key');
     expect(container.read(aiServiceProvider), same(previous));
     expect(container.read(connectivityProvider), AgentAvailability.normal);
@@ -86,21 +94,25 @@ void main() {
   test('通过检查再写密钥，只写密钥槽，不写业务数据', () async {
     checker.pending = Completer<AiCheckResult>();
     final future = controller.checkAndSave('  test-new-key  ');
-    expect(store.disk[StorageKeys.aiKey], 'test-old-key');
+    // P0-1：密钥的家是加密存储（setUp 时旧明文文件已迁移进来并删除）。
+    expect(secure.vault[kSecureApiKey], 'test-old-key');
+    expect(store.disk.containsKey(StorageKeys.aiKey), isFalse);
     expect(store.writeLog, isEmpty);
     checker.pending!.complete(const AiCheckResult.success());
     expect(await future, isNull);
-    expect(store.disk[StorageKeys.aiKey], 'test-new-key');
-    expect(store.writeLog, <String>[StorageKeys.aiKey]);
+    expect(secure.vault[kSecureApiKey], 'test-new-key');
+    expect(store.disk.containsKey(StorageKeys.aiKey), isFalse);
+    expect(store.writeLog, isEmpty, reason: '密钥只进加密存储，不落明文文件');
     expect(container.read(settingsProvider).value!.keyMask, 'test••••-key');
     expect(container.read(aiServiceProvider).result!.isSuccess, isTrue);
   });
 
   test('存储失败不能假报成功或恢复旧配置的故障状态', () async {
     container.read(connectivityProvider.notifier).reportNetworkFailure();
-    store.failWriteKeys.add(StorageKeys.aiKey);
+    // P0-1：保存走加密存储 → 用加密槽口的故障注入模拟写失败。
+    secure.failWrite = true;
     expect(await controller.checkAndSave('test-new-key'), contains('未能保存'));
-    expect(store.disk[StorageKeys.aiKey], 'test-old-key');
+    expect(secure.vault[kSecureApiKey], 'test-old-key');
     expect(container.read(fileKeyStoreProvider).currentKey, 'test-old-key');
     expect(container.read(connectivityProvider), AgentAvailability.offline);
     expect(container.read(aiServiceProvider).result, isNull);
@@ -168,12 +180,18 @@ void main() {
 
   test('移除失败保留状态，成功移除后清除验证并回到无密钥状态', () async {
     await controller.checkCurrent();
+    // P0-1：清除先删明文残留 → 用文件删除失败模拟清除失败。
     store.failRemoveKeys.add(StorageKeys.aiKey);
     expect(await controller.removeKey(), isFalse);
     expect(container.read(aiServiceProvider).result!.isSuccess, isTrue);
-    expect(store.has(StorageKeys.aiKey), isTrue);
+    expect(
+      secure.vault[kSecureApiKey],
+      'test-old-key',
+      reason: 'P0-1：移除失败 → 密钥仍保留在加密存储里',
+    );
     store.failRemoveKeys.clear();
     expect(await controller.removeKey(), isTrue);
+    expect(secure.vault.containsKey(kSecureApiKey), isFalse);
     expect(store.has(StorageKeys.aiKey), isFalse);
     expect(container.read(aiServiceProvider).result, isNull);
     expect(container.read(connectivityProvider), AgentAvailability.noKey);

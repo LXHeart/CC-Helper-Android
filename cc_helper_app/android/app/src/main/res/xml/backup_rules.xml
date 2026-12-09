@@ -30,6 +30,14 @@
       ⚠️ **批 10 S10-3 · C06-3 追加（④⑤）**：原子写 = 先落 `<key>.json.tmp`
          再 rename → **写入窗口里 tmp 是明文**（密钥 tmp = 明文 key；
          journal tmp = 含 aiKey 槽的明文快照）→ 两个 tmp 名与 ①~③ 同口径排除。
+
+      ⚠️ **P0-1（2026-12-09）追加（⑦）**：密钥的家改为 Android Keystore
+         加密存储（`flutter_secure_storage`）→ 其 SharedPreferences
+         （`FlutterSecureStorage.xml`，domain="sharedpref"）一并排除。
+         里面是**密文**（排除是防「恢复到新设备时 Keystore 密钥对不上 →
+         InvalidKeyException: Failed to unwrap key」，而非防泄漏）；
+         密钥换机后需用户重新配置（设置页文案已说明恢复后密钥不在）。
+         ①②③⑥ 保留作**双保险**（升级设备上迁移未跑到的明文残留仍要排除）。
   ============================================================================
 -->
 <full-backup-content>
@@ -49,4 +57,6 @@
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
     <exclude domain="sharedpref" path="cc_widget_instances.xml" />
+    <!-- ⑦ P0-1：加密存储的 SharedPreferences（密文；防恢复后 Keystore 对不上） -->
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
 </full-backup-content>

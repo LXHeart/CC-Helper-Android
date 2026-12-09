@@ -42,6 +42,7 @@ import 'package:cc_helper_app/chat/voice_input.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart'
     show settingsProvider;
 import 'package:cc_helper_app/settings/settings_page.dart';
@@ -54,6 +55,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 import '../chat/voice_fakes.dart';
 
 const String _lsKey = 'shelf-life-manager-v1';
@@ -155,6 +157,9 @@ Future<void> _pumpSettings(
   WidgetTester tester,
   StorageSession session, {
   AttachmentCacheDirectoryResolver? cacheDirectory,
+  // P0-1：设置页经 fileKeyStoreProvider 读加密槽口 → 默认用新的内存替身；
+  // 需要断言密钥去向的用例传自己的实例。
+  FakeSecureSecretStore? secureStore,
 }) async {
   tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
@@ -163,6 +168,9 @@ Future<void> _pumpSettings(
     ProviderScope(
       overrides: [
         storageSessionProvider.overrideWithValue(session),
+        secureSecretStoreProvider.overrideWithValue(
+          secureStore ?? FakeSecureSecretStore(),
+        ),
         if (cacheDirectory != null)
           attachmentCacheDirectoryProvider.overrideWithValue(cacheDirectory),
       ],
@@ -329,7 +337,10 @@ void main() {
     testWidgets('强确认 → 系统返回取消 → 磁盘原样', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
-      await _pumpSettings(tester, session);
+      // P0-1：打开设置页即触发迁移（旧明文文件 → 加密存储）；取消的断言
+      // 以「迁移后」为准：密钥在加密存储里保留，明文文件已不在。
+      final secure = FakeSecureSecretStore();
+      await _pumpSettings(tester, session, secureStore: secure);
       final before = Map<String, Object>.from(store.disk);
 
       await tester.tap(find.text('清空全部数据'));
@@ -341,13 +352,19 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(store.disk, before, reason: '系统返回 = 取消，持久数据原样');
       expect(store.has(_lsKey), isTrue);
-      expect(store.has(_aiKey), isTrue, reason: '密钥保留');
+      expect(
+        secure.vault[kSecureApiKey],
+        'sk-secret',
+        reason: 'P0-1：取消 = 密钥保留在加密存储里',
+      );
+      expect(store.has(_aiKey), isFalse, reason: 'P0-1：明文文件早已迁移删除');
     });
 
     testWidgets('强确认 → 取消 → 磁盘原样', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
-      await _pumpSettings(tester, session);
+      final secure = FakeSecureSecretStore();
+      await _pumpSettings(tester, session, secureStore: secure);
       final before = Map<String, Object>.from(store.disk);
 
       await tester.tap(find.text('清空全部数据'));
@@ -361,7 +378,12 @@ void main() {
 
       expect(store.disk, before, reason: '**取消 = 无任何数据变更**（AUX-AC-07）');
       expect(store.has(_lsKey), isTrue);
-      expect(store.has(_aiKey), isTrue, reason: '密钥也还在');
+      expect(
+        secure.vault[kSecureApiKey],
+        'sk-secret',
+        reason: 'P0-1：取消 = 密钥保留在加密存储里',
+      );
+      expect(store.has(_aiKey), isFalse, reason: 'P0-1：明文文件早已迁移删除');
     });
   });
 
@@ -474,10 +496,13 @@ void main() {
         cacheRoot,
         'clear-all.jpg',
       );
+      // P0-1：断言密钥去向（清空后加密槽也空）。
+      final secure = FakeSecureSecretStore();
       await _pumpSettings(
         tester,
         session,
         cacheDirectory: () async => cacheRoot,
+        secureStore: secure,
       );
 
       await tester.tap(find.text('清空全部数据'));
@@ -489,6 +514,11 @@ void main() {
       expect(store.has(_lsKey), isFalse, reason: '主键清空');
       expect(store.has(_todoKey), isFalse, reason: '待办清空');
       expect(store.has(_aiKey), isFalse, reason: '**密钥清除**');
+      expect(
+        secure.vault.containsKey(kSecureApiKey),
+        isFalse,
+        reason: 'P0-1：清空全部 → 加密槽里的密钥也清除',
+      );
       expect(
         store.has('shelf-life-manager-v1_corrupted'),
         isFalse,
@@ -533,7 +563,8 @@ void main() {
     testWidgets('清空全部 → **密钥内存缓存也同步清掉**（F9 · 不留雷）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
-      final keyStore = FileKeyStore(rawStore: store);
+      final secure = FakeSecureSecretStore();
+      final keyStore = FileKeyStore(rawStore: store, secureStore: secure);
       await keyStore.load();
       expect(keyStore.currentKey, 'sk-secret', reason: '缓存里有密钥');
 
@@ -541,6 +572,11 @@ void main() {
       final outcome = await ops.clearAll();
       expect(outcome.ok, isTrue);
       expect(store.has(_aiKey), isFalse, reason: '盘上密钥已删');
+      expect(
+        secure.vault.containsKey(kSecureApiKey),
+        isFalse,
+        reason: 'P0-1：清空全部 → 加密槽里的密钥也清除',
+      );
       expect(
         keyStore.currentKey,
         isNull,
@@ -554,6 +590,8 @@ void main() {
     testWidgets('业务数据与密钥已清、附件缓存清理失败 → 就地提示「已清空，但附件缓存未能全部删除」', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
+      // P0-1：断言密钥去向（清空后加密槽也空）。
+      final secure = FakeSecureSecretStore();
       // ⚠️ **注入附件缓存清理失败**：设置页只经
       //    `attachmentCacheDirectoryProvider` 这一个口触达附件清理 → 让缓存目录
       //    解析抛 `FileSystemException`。它与「删除时抛 FileSystemException」在
@@ -564,6 +602,7 @@ void main() {
         session,
         cacheDirectory: () async =>
             throw const FileSystemException('注入：附件缓存目录不可用'),
+        secureStore: secure,
       );
 
       await tester.tap(find.text('清空全部数据'));
@@ -574,6 +613,11 @@ void main() {
 
       expect(store.has(_lsKey), isFalse, reason: '业务数据照常清空（不是「清空没完成」）');
       expect(store.has(_aiKey), isFalse, reason: '密钥照常清除');
+      expect(
+        secure.vault.containsKey(kSecureApiKey),
+        isFalse,
+        reason: 'P0-1：清空全部 → 加密槽里的密钥也清除',
+      );
       expect(
         find.text('业务数据与密钥已清空，但附件缓存未能全部删除。'),
         findsOneWidget,
@@ -608,8 +652,11 @@ void main() {
     Future<ProviderContainer> openSettingsAsRoute(
       WidgetTester tester,
       StorageSession session,
-      Directory cacheRoot,
-    ) async {
+      Directory cacheRoot, {
+      // P0-1：设置页经 fileKeyStoreProvider 读加密槽口 → 默认用新的内存替身；
+      // 需要断言密钥去向的用例传自己的实例。
+      FakeSecureSecretStore? secureStore,
+    }) async {
       tester.view.physicalSize = const Size(900, 3400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -617,6 +664,9 @@ void main() {
         ProviderScope(
           overrides: [
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(
+              secureStore ?? FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -658,13 +708,21 @@ void main() {
             : null;
         final store = gated ?? _seededStore();
         final session = await _buildSession(store);
+        // P0-1：打开设置页即触发迁移（旧明文文件 → 加密存储）。
+        final secure = FakeSecureSecretStore();
         final cacheRoot = await _createCacheRoot(tester);
         final cacheFile = await _seedAttachmentCache(
           tester,
           cacheRoot,
           'leave-${window.name}.jpg',
         );
-        final container = await openSettingsAsRoute(tester, session, cacheRoot);
+        final container = await openSettingsAsRoute(
+          tester,
+          session,
+          cacheRoot,
+          // P0-1：断言密钥去向（清空前后密钥都在加密存储里 / 被清除）。
+          secureStore: secure,
+        );
         expect(
           container.read(attachmentCacheClearedProvider),
           0,
@@ -686,12 +744,16 @@ void main() {
             isTrue,
             reason: '前提：清空仍在途——清数据的存储 IO 还没回，什么都还没删',
           );
-          expect(store.has(_aiKey), isTrue, reason: '前提：密钥也还没删');
+          expect(
+            secure.vault[kSecureApiKey],
+            'sk-secret',
+            reason: 'P0-1：前提：清空仍在途——密钥还在加密存储里（明文文件早已迁移删除）',
+          );
         } else {
           expect(
-            store.has(_aiKey),
+            secure.vault.containsKey(kSecureApiKey),
             isFalse,
-            reason: '前提：数据与密钥已清（内存盘只走微任务），删附件缓存还没回',
+            reason: 'P0-1：前提：数据与密钥已清（加密槽已空），删附件缓存还没回',
           );
           expect(
             cacheFile.existsSync(),
@@ -722,6 +784,11 @@ void main() {
         expect(store.has(_lsKey), isFalse, reason: '前提：清空确实走完（主键清空）');
         expect(store.has(_todoKey), isFalse, reason: '前提：清空确实走完（待办清空）');
         expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（密钥清除）');
+        expect(
+          secure.vault.containsKey(kSecureApiKey),
+          isFalse,
+          reason: 'P0-1：前提：清空确实走完（加密槽里的密钥清除）',
+        );
         expect(
           await _cacheFileExists(tester, cacheFile),
           isFalse,
