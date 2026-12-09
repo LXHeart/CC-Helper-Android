@@ -35,8 +35,11 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../brand/brand_personalization_page.dart';
 import '../hub/hub_modules_page.dart';
+import '../agent/context_window.dart';
+import '../chat/chat_archives_page.dart';
 import '../chat/chat_controller.dart';
 import '../chat/clear_chat_history.dart';
+import '../chat/start_new_topic.dart';
 import '../chat/attachment_cache.dart';
 import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
 import '../memory/personal_memory_controller.dart'
@@ -188,6 +191,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _displayGroup(tokens, state),
         _languageGroup(tokens, state),
         _dataGroup(tokens, state),
+        _chatGroup(tokens),
         _aboutGroup(),
       ],
     );
@@ -1064,6 +1068,135 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           ),
         ),
       ]),
+    );
+  }
+
+  // ── 对话 ──────────────────────────────────────────────────────────────
+  /// 对话组（P1-8 · 多会话 + 上下文裁剪可见化）。
+  ///
+  /// ⚠️ 入口在**本组**是主控默认，待用户裁决（与「清空对话历史」迁到设置页
+  ///   同口径 M8：对话页去顶栏后，会话管理动作归设置页）。
+  /// ⚠️ 「对话历史」「最近一次发送」两行是**只读信息行**（不可点、无 chevron）：
+  ///   数值来自 `chatHistoryStatsProvider` / `ChatState.contextReport`，
+  ///   读不出来如实写「读不出来」，不伪装 0 条；「带了 N 条历史」是最近一次
+  ///   **成功组装**的请求的实测值，不是上限本身。
+  Widget _chatGroup(AppTokenSet tokens) {
+    final stats = ref.watch(chatHistoryStatsProvider);
+    final archives = ref.watch(chatArchivesProvider);
+    final report = ref.watch(
+      chatControllerProvider.select((value) => value.contextReport),
+    );
+    final archiveCount = archives.asData?.value.length;
+    return SettingsGroup(
+      title: '对话',
+      note: '新开话题会把当前对话归档；归档话题只读，不进备份导出。',
+      children: _rows('chat', <_Row>[
+        _Row(
+          'newTopic',
+          SettingsRow(
+            title: '新开话题',
+            icon: 'plus',
+            description: '把当前对话归档为只读，开启一段新对话；旧话题可查看，不删除',
+            valueText: '归档',
+            onTap: _busy ? null : _startNewTopic,
+          ),
+        ),
+        _Row(
+          'archives',
+          SettingsRow(
+            title: '已归档的话题',
+            icon: 'history',
+            description: '只读留存本机，暂不包含在备份中',
+            valueText: archiveCount == null ? null : '$archiveCount 个',
+            onTap: _busy ? null : _openArchives,
+          ),
+        ),
+        _Row(
+          'historyStats',
+          SettingsRow(
+            title: '对话历史',
+            icon: 'chat',
+            description: '当前会话的消息条数与 token 粗估（仅展示用，不作计费依据）',
+            valueText: stats.when(
+              data: (value) => value.entryCount == 0
+                  ? '还没有对话记录'
+                  : '共 ${value.entryCount} 条 · 约 ${value.estimatedTokens} token',
+              loading: () => '读取中…',
+              error: (_, _) => '读不出来',
+            ),
+            showChevron: false,
+          ),
+        ),
+        _Row(
+          'contextWindow',
+          SettingsRow(
+            title: '最近一次发送',
+            icon: 'chat',
+            description: report == null
+                ? '还没发送过消息；上下文上限 $kContextWindowMaxEntries 条'
+                : report.truncated
+                ? '已超限：最早的 ${report.dropped} 条没带上，仅带最近 ${report.limit} 条；完整历史仍在本地'
+                : '上下文上限 ${report.limit} 条；超出时只带最近的 ${report.limit} 条',
+            valueText: report == null
+                ? '尚未发送'
+                : '带了 ${report.included} 条历史 · 约 ${report.estimatedTokens} token',
+            showChevron: false,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// 新开话题（P1-8；强确认 → 归档 → 内存流重置）。
+  ///
+  /// ⚠️ 在途轮次先挡在确认框外（[hasInFlightChatTurn]）：确认框打开期间
+  ///   新起一轮时，[startNewTopic] 归档前再复核一次 → 仍返回 busy。
+  /// ⚠️ 不走 `refreshSilently()`：归档不触碰任何设置状态；统计与归档列表
+  ///   由 `invalidate` 刷新。
+  Future<void> _startNewTopic() async {
+    if (hasInFlightChatTurn(ref.read(chatControllerProvider))) {
+      setState(() {
+        _feedbackAnchor = 'chat.newTopic';
+        _feedbackDanger = true;
+        _feedbackText = '有消息正在处理，等它完成再开新话题。';
+      });
+      return;
+    }
+    final confirmed = await showStrongConfirm(
+      context,
+      title: kNewTopicTitle,
+      scopeLines: kNewTopicScopeLines,
+      confirmLabel: kNewTopicConfirmLabel,
+      destructive: false,
+    );
+    if (!mounted || !confirmed) return;
+    setState(() {
+      _busy = true;
+      _clearFeedback();
+    });
+    final result = await startNewTopic(ref);
+    if (!mounted) return;
+    ref.invalidate(chatHistoryStatsProvider);
+    ref.invalidate(chatArchivesProvider);
+    setState(() {
+      _busy = false;
+      _feedbackAnchor = 'chat.newTopic';
+      _feedbackDanger =
+          result.outcome == NewTopicOutcome.failed ||
+          result.outcome == NewTopicOutcome.busy;
+      _feedbackText = switch (result.outcome) {
+        NewTopicOutcome.ok => '旧对话已归档，新话题开始了。',
+        NewTopicOutcome.empty => '当前对话是空的，没有可归档的内容。',
+        NewTopicOutcome.busy => '有消息正在处理，等它完成再开新话题。',
+        NewTopicOutcome.failed => result.reason ?? '归档没完成，旧对话原样保留。',
+      };
+    });
+  }
+
+  /// 打开已归档的话题列表。
+  void _openArchives() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const ChatArchivesPage()),
     );
   }
 

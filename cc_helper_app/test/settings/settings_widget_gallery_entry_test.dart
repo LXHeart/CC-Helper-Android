@@ -72,13 +72,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // 分组顺序（原型 shots-settings.js:26-28）：保质期 → 桌面小组件（无
-    // 标题独立卡）→ 显示；新增「我的 CC」后共十组。经 ListView 子委托断言（不经滚动，
-    // 不受视口懒加载影响）。
+    // 标题独立卡）→ 显示；新增「我的 CC」后共十组，P1-8 再加「对话」组后
+    // 共十一组（「对话」在「数据」组之后、「隐私与关于」组之前）。经
+    // ListView 子委托断言（不经滚动，不受视口懒加载影响）。
     final delegate =
         tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
             as SliverChildListDelegate;
     final groups = delegate.children.whereType<SettingsGroup>().toList();
-    expect(groups, hasLength(10), reason: '个性化入口与原有九分组并存');
+    expect(groups, hasLength(11), reason: '个性化入口与原有九分组并存');
     expect(groups.map((group) => group.title).toList(), <String?>[
       '我的 CC',
       '智能助手',
@@ -89,6 +90,7 @@ void main() {
       '显示',
       '语言',
       '数据',
+      '对话',
       '隐私与关于',
     ], reason: '入口组位于临期阈值组之后、显示组之前');
 

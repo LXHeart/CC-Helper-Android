@@ -17,6 +17,16 @@
 //   · **不进导出备份**（`exportBackup` 只导出 12 键 → 本键不在其中）；
 //   · **不归 `StorageService.clearAll` 管**（清空对话是批 7 的独立动作）；
 //   · **首期单一持续会话** → 不分会话 id，一个键存一条时间线。
+//
+// 【P1-8 · 多会话】
+//   · 当前会话仍是上面那一个键（`StorageKeys.chat`，一条活动时间线）；
+//   · 「新开话题」= 把当前时间线**归档为只读**（`ChatHistoryArchiver`）：
+//     条目原样搬进归档键（`StorageKeys.chatArchiveKey(id)`），索引记一笔
+//     （`StorageKeys.chatArchiveIndex`），再清空活动键 —— **不删除**，
+//     旧话题在设置页「已归档的话题」里可查看；
+//   · 「清空对话历史」**只清活动键**（CHAT-AC-08 原口径），归档不受影响；
+//   · 备份口径见 `StorageKeys.chatArchiveKey` 的注释（P1-8 与 P0-5 协调：
+//     归档话题不进 P0-5 的 chat 键备份；上限与后续接入方式写在那里）。
 // ============================================================================
 
 import 'dart:async';
@@ -25,6 +35,7 @@ import 'dart:convert';
 import '../storage/envelope.dart';
 import '../storage/raw_store.dart';
 import 'cards.dart';
+import 'context_window.dart';
 import 'data_repositories.dart';
 
 /// 会话历史里的一条消息（**只读视图**）。
@@ -153,6 +164,121 @@ abstract class ChatHistoryClearer {
   Future<bool> clear();
 }
 
+/// 已归档话题的**摘要**（索引里的一行；只含摘要，条目正文在归档键里）。
+class ChatSessionSummary {
+  /// 构造归档摘要。
+  const ChatSessionSummary({
+    required this.id,
+    required this.title,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.messageCount,
+  });
+
+  /// 归档 id（归档时生成；归档键的后缀）。
+  final String id;
+
+  /// 标题（归档时按首条用户消息推导；见 [deriveArchiveTitle]）。
+  final String title;
+
+  /// 话题首条消息的时刻。
+  final DateTime createdAt;
+
+  /// 话题末条消息的时刻。
+  final DateTime updatedAt;
+
+  /// 归档的条目数。
+  final int messageCount;
+
+  /// 摘要 → 索引 JSON。
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'title': title,
+    'createdAt': createdAt.millisecondsSinceEpoch,
+    'updatedAt': updatedAt.millisecondsSinceEpoch,
+    'messageCount': messageCount,
+  };
+
+  /// 索引 JSON → 摘要（字段不全 / 类型不对 → null，调用方按损坏处理）。
+  static ChatSessionSummary? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final title = raw['title'];
+    final createdAt = raw['createdAt'];
+    final updatedAt = raw['updatedAt'];
+    final messageCount = raw['messageCount'];
+    if (id is! String ||
+        id.isEmpty ||
+        title is! String ||
+        title.isEmpty ||
+        createdAt is! num ||
+        updatedAt is! num ||
+        messageCount is! num) {
+      return null;
+    }
+    return ChatSessionSummary(
+      id: id,
+      title: title,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(updatedAt.toInt()),
+      messageCount: messageCount.toInt(),
+    );
+  }
+}
+
+/// 按时间线推导归档标题：首条用户消息（没有则取首条），空白折叠、截到 20 字。
+///
+/// ⚠️ 只取文本（附件占位与卡片不参与）；空时间线 → 调用方不得归档（见
+///   [ChatHistoryArchiver.archiveCurrent]），本函数不兜底造标题。
+String deriveArchiveTitle(List<ChatHistoryEntry> entries) {
+  ChatHistoryEntry? first;
+  for (final entry in entries) {
+    if (entry.role == 'user') {
+      first = entry;
+      break;
+    }
+  }
+  first ??= entries.first;
+  final collapsed = first.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final runes = collapsed.runes.toList();
+  if (runes.length <= 20) return collapsed;
+  return String.fromCharCodes(runes.take(20));
+}
+
+/// 会话历史**归档口**（P1-8 · 多会话；与读口 / 写口 / 清空口分开）。
+///
+/// ⚠️ **归档 ≠ 删除**：条目原样搬进归档键，索引记一笔，活动键清空 ——
+///   旧话题仍在盘上、可查看；「清空对话历史」不碰归档键。
+/// ⚠️ 归档与追加**同一条写链**（实现方保证）→ 归档在途的追加不会丢进
+///   「已归档又不在新会话」的夹缝。
+abstract class ChatHistoryArchiver {
+  /// 把当前时间线归档为只读，并清空活动键，返回归档摘要。
+  ///
+  /// 当前会话是空的 → 返回 null（**无可归档**，不是失败）。
+  /// 读档失败 / 内容损坏 / 写失败 → **抛 [ToolReadException]**（调用方
+  /// 如实上报；坏档留底，不整份重写、不删活动键）。
+  Future<ChatSessionSummary?> archiveCurrent();
+
+  /// 列出已归档话题（**最新在前**）。
+  ///
+  /// 索引读不出来 / 损坏 → **抛 [ToolReadException]**（不伪装成「没有归档」）。
+  Future<List<ChatSessionSummary>> listArchives();
+
+  /// 读出某次归档的全部条目（**升序；只读视图**）。
+  ///
+  /// 归档不存在 / 读不出来 / 损坏 → **抛 [ToolReadException]**。
+  Future<List<ChatHistoryEntry>> loadArchive(String id);
+}
+
+/// 会话历史**统计口**（P1-8 · 上下文可见化；设置页「对话」组的数据来源）。
+abstract class ChatHistoryStatsSource {
+  /// 当前会话的历史统计（条数 + token 粗估）。
+  ///
+  /// 读不出来 / 损坏 → **抛 [ToolReadException]**（调用方如实呈现
+  /// 「读不出来」，不伪装成 0 条）。
+  Future<ChatHistoryStats> stats();
+}
+
 /// 内存实现（**批 1 默认**；单测与内存态用）。
 ///
 /// 语义：保存本次会话的完整消息日志；窗口（UI 可见部分）满时，
@@ -162,11 +288,17 @@ class InMemoryChatHistorySource
         ChatHistorySource,
         ChatHistoryWriter,
         ChatHistoryUpdater,
-        ChatHistoryClearer {
+        ChatHistoryClearer,
+        ChatHistoryArchiver,
+        ChatHistoryStatsSource {
   /// 构造内存历史源。
   InMemoryChatHistorySource();
 
   final List<ChatHistoryEntry> _log = <ChatHistoryEntry>[];
+  final List<ChatSessionSummary> _archives = <ChatSessionSummary>[];
+  final Map<String, List<ChatHistoryEntry>> _archiveEntries =
+      <String, List<ChatHistoryEntry>>{};
+  int _archiveSeq = 0;
 
   /// 当前日志条数。
   int get length => _log.length;
@@ -196,6 +328,45 @@ class InMemoryChatHistorySource
   }
 
   @override
+  Future<ChatSessionSummary?> archiveCurrent() async {
+    if (_log.isEmpty) return null;
+    final id = 'a${DateTime.now().microsecondsSinceEpoch}_${_archiveSeq++}';
+    final summary = ChatSessionSummary(
+      id: id,
+      title: deriveArchiveTitle(_log),
+      createdAt: _log.first.createdAt,
+      updatedAt: _log.last.createdAt,
+      messageCount: _log.length,
+    );
+    _archiveEntries[id] = List<ChatHistoryEntry>.of(_log);
+    _archives.insert(0, summary);
+    _log.clear();
+    return summary;
+  }
+
+  @override
+  Future<List<ChatSessionSummary>> listArchives() async =>
+      List<ChatSessionSummary>.unmodifiable(_archives);
+
+  @override
+  Future<List<ChatHistoryEntry>> loadArchive(String id) async {
+    final entries = _archiveEntries[id];
+    if (entries == null) {
+      throw const ToolReadException('这个已归档的话题找不到了。');
+    }
+    return List<ChatHistoryEntry>.unmodifiable(entries);
+  }
+
+  @override
+  Future<ChatHistoryStats> stats() async => ChatHistoryStats(
+    entryCount: _log.length,
+    estimatedTokens: _log.fold<int>(
+      0,
+      (sum, entry) => sum + estimateTokens(entry.text),
+    ),
+  );
+
+  @override
   Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async {
     var end = _log.length;
     if (beforeId != null) {
@@ -211,6 +382,10 @@ class InMemoryChatHistorySource
 
 /// 会话历史信封版本（**独立键的独立信封**；不进 12 键备份）。
 const int chatHistoryVersion = 1;
+
+/// 已归档话题的信封版本（**独立键的独立信封**；与 [chatHistoryVersion] 同代，
+/// 各自独立演进；索引信封与归档信封共用本版本）。
+const int chatArchiveVersion = 1;
 
 /// **本机持久化**的会话历史来源（批 2 收尾 · 生产实装）。
 ///
@@ -235,7 +410,9 @@ class PersistedChatHistorySource
         ChatHistorySource,
         ChatHistoryWriter,
         ChatHistoryUpdater,
-        ChatHistoryClearer {
+        ChatHistoryClearer,
+        ChatHistoryArchiver,
+        ChatHistoryStatsSource {
   /// 构造持久历史源。
   PersistedChatHistorySource({
     required this.rawStore,
@@ -250,6 +427,9 @@ class PersistedChatHistorySource
 
   /// 写链（**串行**；并发追加不丢消息）。
   Future<void> _writeChain = Future<void>.value();
+
+  /// 归档 id 计数器（进程内单调递增；与微秒时间戳拼成归档 id，不撞键）。
+  static int _archiveSeq = 0;
 
   /// 最近一次写失败的原因（**排查用**；写失败不抛到对话流）。
   String? lastError;
@@ -406,9 +586,10 @@ class PersistedChatHistorySource
   }
 
   /// 信封 `entries` 数组 → 条目（读取侧宽容，保留可恢复条目）。
-  ({List<ChatHistoryEntry> entries, bool partial}) _decodeEntriesWithFault(
-    List<dynamic> list,
-  ) {
+  ///
+  /// ⚠️ 静态：活动信封与归档信封**同一套解码**（条目形态一致，不各自漂移）。
+  static ({List<ChatHistoryEntry> entries, bool partial})
+  _decodeEntriesWithFault(List<dynamic> list) {
     final out = <ChatHistoryEntry>[];
     var partial = false;
     for (final item in list) {
@@ -490,26 +671,48 @@ class PersistedChatHistorySource
   String _encode(List<ChatHistoryEntry> entries) {
     return jsonEncode(<String, dynamic>{
       'version': chatHistoryVersion,
-      'entries': <Map<String, dynamic>>[
-        for (final entry in entries)
-          <String, dynamic>{
-            'id': entry.id,
-            'role': entry.role,
-            'text': entry.text,
-            'createdAt': entry.createdAt.millisecondsSinceEpoch,
-            if (entry.notesDerived) 'notesDerived': true,
-            if (entry.memoryDerived) 'memoryDerived': true,
-            if (entry.attachment != null) 'attachment': entry.attachment,
-            if (entry.voiceDurationMs != null)
-              'voiceDurationMs': entry.voiceDurationMs,
-            if (entry.voiceStatus != null) 'voiceStatus': entry.voiceStatus,
-            if (entry.voiceFailureReason != null)
-              'voiceFailureReason': entry.voiceFailureReason,
-            if (entry.voiceDeliveryPending) 'voiceDeliveryPending': true,
-            if (entry.card != null) 'card': entry.card!.toHistoryJson(),
-          },
-      ],
+      'entries': _encodeEntries(entries),
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  /// 条目 → 信封 `entries` 数组（活动信封与归档信封**同一套编码**）。
+  static List<Map<String, dynamic>> _encodeEntries(
+    List<ChatHistoryEntry> entries,
+  ) {
+    return <Map<String, dynamic>>[
+      for (final entry in entries)
+        <String, dynamic>{
+          'id': entry.id,
+          'role': entry.role,
+          'text': entry.text,
+          'createdAt': entry.createdAt.millisecondsSinceEpoch,
+          if (entry.notesDerived) 'notesDerived': true,
+          if (entry.memoryDerived) 'memoryDerived': true,
+          if (entry.attachment != null) 'attachment': entry.attachment,
+          if (entry.voiceDurationMs != null)
+            'voiceDurationMs': entry.voiceDurationMs,
+          if (entry.voiceStatus != null) 'voiceStatus': entry.voiceStatus,
+          if (entry.voiceFailureReason != null)
+            'voiceFailureReason': entry.voiceFailureReason,
+          if (entry.voiceDeliveryPending) 'voiceDeliveryPending': true,
+          if (entry.card != null) 'card': entry.card!.toHistoryJson(),
+        },
+    ];
+  }
+
+  /// 归档摘要 + 条目 → 归档信封 JSON。
+  static String _encodeArchive(
+    ChatSessionSummary summary,
+    List<ChatHistoryEntry> entries,
+  ) {
+    return jsonEncode(<String, dynamic>{
+      'version': chatArchiveVersion,
+      'id': summary.id,
+      'title': summary.title,
+      'createdAt': summary.createdAt.millisecondsSinceEpoch,
+      'updatedAt': summary.updatedAt.millisecondsSinceEpoch,
+      'entries': _encodeEntries(entries),
     });
   }
 
@@ -518,6 +721,7 @@ class PersistedChatHistorySource
   /// ⚠️ **走 RawStore 原子写通道**（删文件 = 原子替换；不留半份历史）。
   /// ⚠️ **与追加串行**（同一条写链）→ 不会「删完又被一条在途消息写回来」。
   /// ⚠️ **失败如实回报 false**（不假报成功）；失败原因留在 [lastError]。
+  /// ⚠️ **归档不受影响**（P1-8：清空只清活动键；归档键与索引键都不动）。
   @override
   Future<bool> clear() async {
     final completer = Completer<bool>();
@@ -532,6 +736,194 @@ class PersistedChatHistorySource
       }
     });
     return completer.future;
+  }
+
+  /// 把当前时间线归档为只读，并清空活动键（P1-8 · 多会话）。
+  ///
+  /// 顺序（**同一条写链**；与追加串行）：
+  ///   ① 归档键写条目 → ② 索引前置摘要 → ③ 删活动键。
+  /// ⚠️ 顺序取「**宁可重复、不可丢失**」：③ 失败时索引已记、活动键还在 →
+  ///   同一段对话在归档列表与当前会话里各出现一次（调用方如实上报），
+  ///   但**没有一条消息会丢**；反过来先删后写一旦写失败就是丢数据。
+  /// ⚠️ 当前会话是空的 → 返回 null（无可归档，不是失败）。
+  /// ⚠️ 活动档损坏 / 索引损坏 / 任何一步写失败 → **抛 [ToolReadException]**
+  ///   （调用方如实上报；坏档留底，不删活动键）。
+  @override
+  Future<ChatSessionSummary?> archiveCurrent() async {
+    final completer = Completer<ChatSessionSummary?>();
+    _writeChain = _writeChain.then((_) async {
+      try {
+        final read = await _readEntriesForAppend();
+        final fault = read.fault;
+        if (fault != null) {
+          lastError = fault == _ChatReadFault.ioError
+              ? '历史档读不出来（IO 错误）——归档未完成，旧对话原样保留'
+              : '历史档损坏——归档未完成，旧对话原样保留';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        final entries = read.entries;
+        if (entries.isEmpty) {
+          if (!completer.isCompleted) completer.complete(null);
+          return;
+        }
+        final id = 'a${DateTime.now().microsecondsSinceEpoch}_${_archiveSeq++}';
+        final summary = ChatSessionSummary(
+          id: id,
+          title: deriveArchiveTitle(entries),
+          createdAt: entries.first.createdAt,
+          updatedAt: entries.last.createdAt,
+          messageCount: entries.length,
+        );
+        final wrote = await rawStore.write(
+          StorageKeys.chatArchiveKey(id),
+          _encodeArchive(summary, entries),
+        );
+        if (!wrote) {
+          lastError = '归档写入失败；旧对话原样保留';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        final index = await _readIndexForArchive();
+        index.insert(0, summary);
+        final indexWrote = await rawStore.write(
+          StorageKeys.chatArchiveIndex,
+          _encodeIndex(index),
+        );
+        if (!indexWrote) {
+          lastError = '归档索引写入失败；旧对话原样保留';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        final removed = await rawStore.remove(key);
+        if (!removed) {
+          lastError = '归档已保存，但当前对话没清掉；旧对话原样保留';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        lastError = null;
+        if (!completer.isCompleted) completer.complete(summary);
+      } on Object catch (error) {
+        lastError = '$error';
+        if (!completer.isCompleted) completer.completeError(error);
+      }
+    });
+    return completer.future;
+  }
+
+  /// 列出已归档话题（**最新在前**；索引读不出来 / 损坏 → 抛错，不伪装空表）。
+  @override
+  Future<List<ChatSessionSummary>> listArchives() => _readIndexForArchive();
+
+  /// 读出某次归档的全部条目（**升序；只读视图**）。
+  ///
+  /// ⚠️ 归档不存在 / 读不出来 / 损坏 → **抛 [ToolReadException]**；
+  ///   条目部分损坏也按整份读不出来处理（不拿残缺话题冒充完整归档）。
+  @override
+  Future<List<ChatHistoryEntry>> loadArchive(String id) async {
+    final raw = await rawStore.read(StorageKeys.chatArchiveKey(id));
+    if (raw.state == RawReadState.absent) {
+      throw const ToolReadException('这个已归档的话题找不到了。');
+    }
+    if (raw.state == RawReadState.ioError) {
+      throw const ToolReadException('已归档的话题读不出来（IO 错误）。');
+    }
+    Object? decoded;
+    try {
+      final value = raw.value;
+      decoded = value is String ? jsonDecode(value) : value;
+    } on Object {
+      throw const ToolReadException('已归档的话题读不出来（内容损坏）。');
+    }
+    if (decoded is! Map) {
+      throw const ToolReadException('已归档的话题读不出来（内容损坏）。');
+    }
+    final version = decoded['version'];
+    if (version is num && version.toInt() > chatArchiveVersion) {
+      throw const ToolReadException('已归档的话题版本较新——只读保护。');
+    }
+    final list = decoded['entries'];
+    if (list is! List) {
+      throw const ToolReadException('已归档的话题读不出来（内容损坏）。');
+    }
+    final entries = _decodeEntriesWithFault(list);
+    if (entries.partial) {
+      throw const ToolReadException('已归档的话题部分损坏，读不出来（原始文件已保留）。');
+    }
+    return entries.entries;
+  }
+
+  /// 当前会话的历史统计（条数 + token 粗估；读不出来 → 抛错，不伪装 0 条）。
+  @override
+  Future<ChatHistoryStats> stats() async {
+    final entries = await _readEntries();
+    return ChatHistoryStats(
+      entryCount: entries.length,
+      estimatedTokens: entries.fold<int>(
+        0,
+        (sum, entry) => sum + estimateTokens(entry.text),
+      ),
+    );
+  }
+
+  /// 读归档索引（最新在前）。
+  ///
+  /// ⚠️ 索引不存在 = 还没有归档 → 空表（合法）；读不出来 / 损坏 / 行损坏 /
+  ///   未来版本 → **抛 [ToolReadException]**（归档中止，不拿残缺索引覆盖原件）。
+  Future<List<ChatSessionSummary>> _readIndexForArchive() async {
+    final raw = await rawStore.read(StorageKeys.chatArchiveIndex);
+    if (raw.state == RawReadState.absent) {
+      return <ChatSessionSummary>[];
+    }
+    if (raw.state == RawReadState.ioError) {
+      throw const ToolReadException('归档列表读不出来（IO 错误）。');
+    }
+    Object? decoded;
+    try {
+      final value = raw.value;
+      decoded = value is String ? jsonDecode(value) : value;
+    } on Object {
+      throw const ToolReadException('归档列表读不出来（内容损坏）。');
+    }
+    if (decoded is! Map) {
+      throw const ToolReadException('归档列表读不出来（内容损坏）。');
+    }
+    final version = decoded['version'];
+    if (version is num && version.toInt() > chatArchiveVersion) {
+      throw const ToolReadException('归档列表版本较新——只读保护。');
+    }
+    final list = decoded['sessions'];
+    if (list is! List) {
+      throw const ToolReadException('归档列表读不出来（内容损坏）。');
+    }
+    final out = <ChatSessionSummary>[];
+    for (final item in list) {
+      final summary = ChatSessionSummary.fromJson(item);
+      if (summary == null) {
+        throw const ToolReadException('归档列表部分损坏——已停止读取，原始文件已保留。');
+      }
+      out.add(summary);
+    }
+    return out;
+  }
+
+  /// 归档索引 → 索引信封 JSON。
+  static String _encodeIndex(List<ChatSessionSummary> sessions) {
+    return jsonEncode(<String, dynamic>{
+      'version': chatArchiveVersion,
+      'sessions': <Map<String, Object?>>[
+        for (final summary in sessions) summary.toJson(),
+      ],
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
   }
 }
 

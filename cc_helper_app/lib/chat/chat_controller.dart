@@ -58,6 +58,7 @@ import '../agent/personal_memory_context.dart';
 import '../memory/personal_memory.dart';
 import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
+import '../agent/context_window.dart';
 import '../agent/data_repositories.dart';
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
@@ -158,6 +159,32 @@ final storageSessionProvider = Provider<StorageSession>((ref) {
 final chatHistoryProvider = Provider<ChatHistorySource>((ref) {
   final session = ref.read(storageSessionProvider);
   return PersistedChatHistorySource(rawStore: session.service.rawStore);
+});
+
+/// 当前会话的历史统计（P1-8 · 上下文可见化；设置页「对话」组的数据来源）。
+///
+/// ⚠️ 读不出来 → AsyncError（设置页如实呈现「读不出来」，不伪装 0 条）；
+///   归档 / 清空后由调用方 `ref.invalidate` 刷新（本 Provider 不自轮询）。
+final chatHistoryStatsProvider = FutureProvider<ChatHistoryStats>((ref) async {
+  final source = ref.read(chatHistoryProvider);
+  if (source case final ChatHistoryStatsSource statsSource) {
+    return statsSource.stats();
+  }
+  throw const ToolReadException('对话历史统计不可用。');
+});
+
+/// 已归档话题列表（P1-8 · 多会话；设置页「已归档的话题」行与归档列表页共用）。
+///
+/// ⚠️ 索引读不出来 → AsyncError（列表页如实呈现，不伪装「没有归档」）；
+///   归档后由调用方 `ref.invalidate` 刷新。
+final chatArchivesProvider = FutureProvider<List<ChatSessionSummary>>((
+  ref,
+) async {
+  final source = ref.read(chatHistoryProvider);
+  if (source case final ChatHistoryArchiver archiver) {
+    return archiver.listArchives();
+  }
+  throw const ToolReadException('归档列表不可用。');
 });
 
 /// 工具注册表（C-6 **单一注册源**；批 8 补齐后 = 37 项已注册工具）。
@@ -1071,9 +1098,14 @@ class ChatController extends Notifier<ChatState> {
   /// 根因（F-03 第四因）；相对词仍由**客户端**在工具执行路径换算落库，
   /// 不依赖模型心算。
   ///
-  /// 【D-AF2-01】上下文窗口取「当前消息为止」的**最新** 12 条：
+  /// 【D-AF2-01】上下文窗口取「当前消息为止」的**最新**
+  ///   [kContextWindowMaxEntries] 条：
   /// · 截断到当前消息 → 排在后面、尚未处理的排队消息**不泄漏**进本请求；
   /// · 取尾部而非 `.take(12)` 头部 → 超 12 条时触发消息自身不会掉出窗口。
+  /// · 【P1-8 · 裁剪可见化】窗口上限具名（[kContextWindowMaxEntries]），
+  ///   组装成功后把 [ContextWindowReport] 记入状态（本轮带了几条、掉了
+  ///   几条、约多少 token）→ 设置页「对话」组与对话页提示行如实呈现，
+  ///   超限不再静默截断。
   ///
   /// 【批 9 S7 · 隐私门（AD-024 / 工程设计 §6.1~§6.2）】本方法是请求组装
   /// 出口，按序落四件事：
@@ -1101,9 +1133,11 @@ class ChatController extends Notifier<ChatState> {
               entry.voiceStatus != VoiceMessageStatus.failed,
         )
         .toList();
-    final recent = dialogEntries.length <= 12
+    final recent = dialogEntries.length <= kContextWindowMaxEntries
         ? dialogEntries
-        : dialogEntries.sublist(dialogEntries.length - 12);
+        : dialogEntries.sublist(
+            dialogEntries.length - kContextWindowMaxEntries,
+          );
 
     // 当轮附件（契约）：当前这条用户消息带附件 → 正文 / 图片**只在发送当轮**
     // 现读现拼，拼进本轮的 user 内容；窗口里更早的条目（包括带过附件的）
@@ -1231,6 +1265,20 @@ class ChatController extends Notifier<ChatState> {
     ref
         .read(outboundGuardProvider)
         .verify(request, notesAuthorized: notesAuthorized);
+    // ⑤ 裁剪报告（P1-8 · 裁剪可见化）：本轮实际带了几条、掉了几条、
+    //    全文约多少 token —— 记入状态，设置页「对话」组与对话页提示行
+    //    都读它。⚠️ 只在**成功组装**的请求上记（抛错的组装不产生「本轮」）。
+    state = state.copyWith(
+      contextReport: ContextWindowReport(
+        included: recent.length,
+        available: dialogEntries.length,
+        estimatedTokens: messages.fold<int>(
+          0,
+          (sum, item) => sum + estimateTokens(item.content),
+        ),
+        limit: kContextWindowMaxEntries,
+      ),
+    );
     return request;
   }
 

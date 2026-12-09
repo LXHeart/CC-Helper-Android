@@ -289,6 +289,24 @@ class StorageKeys {
   /// ⚠️ **主信封不新增 chat 值**（本键是**独立存储键**，不是信封字段）。
   static const String chat = 'shelf-life-manager-v1_chat';
 
+  /// **已归档话题的索引键**（P1-8 · 多会话）。
+  ///
+  /// · 内容 = `{version: 1, sessions: [ChatSessionSummary, ...]}`（最新在前）；
+  /// · 索引本身**只含摘要**（标题 / 条数 / 时间），条目正文在各归档键里；
+  /// · ⚠️ **不进导出备份**（见 [chatArchiveKey] 的备份口径说明）。
+  static const String chatArchiveIndex = 'shelf-life-manager-v1_chat_archives';
+
+  /// 某次归档的存储键（`id` 由归档时生成，见 `ChatSessionSummary`）。
+  ///
+  /// ⚠️ **备份口径（P1-8 与 P0-5 的协调）**：P0-5 的对话备份只读
+  ///   [chat] 这一键（最新 500 条 / 512 KiB），**不读**归档键与索引键 →
+  ///   归档话题**不进** P0-5 的 chat 键备份，P0-5 的上限仍只算当前会话，
+  ///   不会被归档撑爆。归档话题的备份是**后续项**：待 P0-5 合入后，以独立
+  ///   备份键 `chat.archives` 另行接入（建议口径：最近 10 个归档话题、
+  ///   各 500 条、总 512 KiB，复用同一去图片数据 / 去密钥清洗器），
+  ///   在此之前设置页如实写「归档话题暂不包含在备份中」。
+  static String chatArchiveKey(String id) => '$chat.archive.$id';
+
   /// 密钥键（**排除系统自动备份**，AF-3）。
   ///
   /// ⚠️ **批 7 · D-B7-01 键名归一（逐槽核对的结果）**：本键原先与

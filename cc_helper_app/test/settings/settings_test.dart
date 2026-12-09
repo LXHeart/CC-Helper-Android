@@ -247,8 +247,8 @@ void main() {
   });
 
   group('设置页（八分组 · 渲染与首屏行）', () {
-    testWidgets('八分组都在；密钥行未配置时显示「未配置」', (tester) async {
-      // ⚠️ 用**高视口**让八分组一次全渲染（默认 600 高只露头两组）。
+    testWidgets('九分组都在；密钥行未配置时显示「未配置」', (tester) async {
+      // ⚠️ 用**高视口**让九分组一次全渲染（默认 600 高只露头两组）。
       tester.view.physicalSize = const Size(900, 3400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -280,9 +280,10 @@ void main() {
         '显示',
         '语言',
         '数据',
+        '对话',
         '隐私与关于',
       ]) {
-        expect(find.text(group), findsOneWidget, reason: '八分组之一：$group');
+        expect(find.text(group), findsOneWidget, reason: '九分组之一：$group');
       }
       expect(find.text('AI 服务'), findsOneWidget);
       expect(find.text('未配置'), findsOneWidget);
