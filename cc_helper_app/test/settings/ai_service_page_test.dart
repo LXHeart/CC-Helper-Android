@@ -7,6 +7,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/ai_service_controller.dart';
 import 'package:cc_helper_app/settings/ai_service_page.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -22,11 +23,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_ai_service_checker.dart';
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 Future<
   ({
     ProviderContainer container,
     FakeRawStore store,
+    FakeSecureSecretStore secure,
     FakeAiServiceChecker checker,
   })
 >
@@ -34,6 +37,7 @@ _fixture({String? key}) async {
   setDB(null);
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final store = FakeRawStore(<String, Object>{StorageKeys.aiKey: ?key});
+  final secure = FakeSecureSecretStore();
   final queue = SerialWriteQueue();
   final session = StorageSession(
     StorageService(
@@ -48,12 +52,14 @@ _fixture({String? key}) async {
     overrides: [
       storageSessionProvider.overrideWithValue(session),
       keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
+      // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+      secureSecretStoreProvider.overrideWithValue(secure),
       settingsPrefsProvider.overrideWith((_) async => MemorySettingsPrefs()),
       aiServiceCheckerProvider.overrideWithValue(checker),
     ],
   );
   await container.read(settingsProvider.future);
-  return (container: container, store: store, checker: checker);
+  return (container: container, store: store, secure: secure, checker: checker);
 }
 
 Future<void> _mount(
@@ -153,7 +159,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('原密钥仍保留。'), findsOneWidget);
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(fixture.store.disk[StorageKeys.aiKey], 'test-existing-secret');
+    // P0-1：密钥的家是加密存储（_fixture 装载时旧明文文件已迁移进来并删除）。
+    expect(fixture.secure.vault[kSecureApiKey], 'test-existing-secret');
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -172,7 +179,11 @@ void main() {
       await tester.tap(find.text('移除密钥'));
       await tester.pumpAndSettle();
       expect(find.text('要移除 API 密钥吗？'), findsOneWidget);
-      expect(fixture.store.has(StorageKeys.aiKey), isTrue);
+      expect(
+        fixture.secure.vault.containsKey(kSecureApiKey),
+        isTrue,
+        reason: 'P0-1：密钥在加密存储里（明文文件早已迁移删除）',
+      );
       await tester.tap(
         find.descendant(
           of: find.byType(AlertDialog),
@@ -180,7 +191,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(fixture.store.has(StorageKeys.aiKey), !confirm);
+      expect(fixture.secure.vault.containsKey(kSecureApiKey), !confirm);
     }
     // 状态字段与密钥行右值都如实回「未配置」（两处各一）。
     expect(find.text('未配置'), findsNWidgets(2));
@@ -217,7 +228,11 @@ void main() {
     await tester.pumpAndSettle();
     fixture.checker.pending!.complete(const AiCheckResult.success());
     await tester.pumpAndSettle();
-    expect(fixture.store.has(StorageKeys.aiKey), isFalse);
+    expect(
+      fixture.secure.vault.containsKey(kSecureApiKey),
+      isFalse,
+      reason: 'P0-1：取消的保存没写密钥（加密槽仍空）',
+    );
     expect(tester.takeException(), isNull);
   });
 

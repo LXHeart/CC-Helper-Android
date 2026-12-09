@@ -29,6 +29,7 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 const String _mainKey = 'shelf-life-manager-v1';
 const String _prefsKey = 'shelf-life-manager-v1_prefs';
@@ -158,7 +159,10 @@ Future<StorageService> _newService(FakeRawStore store) async {
 DataOps _ops(FakeRawStore store, StorageService service) {
   return DataOps(
     session: StorageSession(service),
-    keyStore: FileKeyStore(rawStore: store),
+    keyStore: FileKeyStore(
+      rawStore: store,
+      secureStore: FakeSecureSecretStore(),
+    ),
   );
 }
 

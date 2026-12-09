@@ -30,8 +30,11 @@ environment:
 #   - `speech_to_text`：ASR 已定云端 MiniMax，系统引擎不启用（AD-013）；
 #   - `flutter_js`：L1 资产移植 Dart，不嵌 QuickJS（§2.1 定夺）；
 #   - `drift` / `sqflite` 等 ORM：存储=信封 JSON 模型，不建 SQL 层；
-#   - `flutter_secure_storage`：密钥=应用文档目录单独文件 + 备份排除为底线
-#     （AF-3 口径），Android Keystore at-rest 加密留实现层可选增强。
+#   - `flutter_secure_storage`：**P0-1（2026-12-09）已引入**（`^11.2.0`，
+#     见上方依赖表）。旧口径「密钥=应用文档目录单独文件 + 备份排除为底线，
+#     Android Keystore at-rest 加密留实现层可选增强」同步作废：
+#     密钥的家现为 Keystore 加密存储，明文文件只作迁移期兼容读
+#     （`lib/settings/key_store.dart`），备份排除口径保留。
 # ---------------------------------------------------------------------------
 dependencies:
   flutter:
@@ -85,6 +88,15 @@ dependencies:
   # 备份导出系统分享通道（AF-5 三通道之一）。
   # ✎批0 锁 13.3.1（2026-11-22 pub.dev latest）
   share_plus: 13.3.1
+
+  # 密钥 at-rest 加密（**P0-1**）：LLM/ASR 共用 key 存在 Android Keystore
+  #   加密的存储里（默认 RSA OAEP 包 AES-GCM；Jetpack
+  #   EncryptedSharedPreferences 已废弃，v11 已移除）。
+  #   ✎P0-1 锁 11.2.0（2026-12-09 pub.dev latest；要求 Dart ≥3.8 /
+  #   Flutter ≥3.19 / minSdk 24 / compileSdk 37，本工程 Flutter 3.50.1 /
+  #   Dart ^3.14.0 / minSdk 26 / compileSdk 37 均满足）。
+  #   旧「明确不引入」口径同步作废（见下方 `flutter_secure_storage` 条）。
+  flutter_secure_storage: ^11.2.0
 
   # 轻偏好 KV（主题档 / 语言 / 简报频控日）；**密钥不入此库**。
   # ✎批0 锁 2.5.6（2026-11-22 pub.dev latest）

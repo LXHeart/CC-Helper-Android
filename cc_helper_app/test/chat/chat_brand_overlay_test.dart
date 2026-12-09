@@ -20,6 +20,7 @@ import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
 import 'package:cc_helper_app/hub/hub_page.dart';
 import 'package:cc_helper_app/hub/hub_preferences.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/today/today_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +30,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/fake_secure_secret_store.dart';
 import '../support/mocks.dart';
 
 /// 整个应用（对话页为根路由）。
@@ -41,6 +43,8 @@ Widget _app({FakeKeyStore? keyStore, ScriptedLlmClient? llm}) {
     overrides: <Override>[
       llmClientProvider.overrideWithValue(llm ?? ScriptedLlmClient()),
       keyStoreProvider.overrideWithValue(keyStore ?? FakeKeyStore('sk-test')),
+      // P0-1：设置页经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+      secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
     ],
     child: const CcHelperApp(),
   );

@@ -11,6 +11,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 import '../support/fake_ai_service_checker.dart';
 
 import 'package:cc_helper_app/settings/ai_service_controller.dart';
@@ -45,6 +47,7 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           aiServiceCheckerProvider.overrideWithValue(FakeAiServiceChecker()),
         ],
         child: const MaterialApp(home: SettingsPage()),

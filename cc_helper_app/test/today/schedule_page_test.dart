@@ -7,6 +7,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
 import 'package:cc_helper_app/hub/hub_page.dart';
@@ -25,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// 包住假存储：待办键被写过之后，把**下一次对待办键的读取**挂在 Completer 上。
 ///
@@ -765,6 +767,7 @@ Future<({FakeRawStore raw, ProviderContainer container})> fixture(
   final container = ProviderContainer(
     overrides: [
       storageSessionProvider.overrideWithValue(session),
+      secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
       schedulePrefsProvider.overrideWith((ref) async => prefs),
       scheduleClockProvider.overrideWithValue(
         clock ?? () => DateTime(2026, 12, 7, 12),
