@@ -378,6 +378,11 @@ void main() {
       );
 
       // 点空态「新增记账」→ 打开**本地新增表单**（不是回对话）。
+      // ⚠️ **P1-3**：记账页顶部多了「预算与订阅」卡片 → 空态按钮被顶出
+      //   可视区（直接 tap 命中不了）→ 先滚到位再点；`ensureVisible` 的
+      //   滚动动画要再泵一帧才落定（否则 tap 取的还是滚动前中心点）。
+      await tester.ensureVisible(find.text('新增记账'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('新增记账'));
       await _settle(tester);
       // dc-form：保存 = 顶栏「保存」+ 底部整宽主钮**两处**（同一 `_save`）。

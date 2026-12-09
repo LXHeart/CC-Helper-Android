@@ -59,11 +59,24 @@ const List<String> _idsAddedInBatch10 = <String>['todo.uncomplete'];
 /// 用户在系统 UI 确认保存；不落库，模块归属记在 todo 域）。
 const List<String> _idsAddedInBatch11 = <String>['alarm.set'];
 
+/// P1-3 新增的 id（记账闭环：月度预算 2 项 + 订阅/固定支出 5 项；
+/// 见 docs/android/requirements/ledger/p1-3-budget-subscription.md §0：
+/// 需用户裁决是否松动 PRD 排除项）。
+const List<String> _idsAddedInP13 = <String>[
+  'ledger.budget.set',
+  'ledger.budget.query',
+  'ledger.subscription.add',
+  'ledger.subscription.query',
+  'ledger.subscription.confirm',
+  'ledger.subscription.dismiss',
+  'ledger.subscription.delete',
+];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 51 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set）', () {
+    test('全量注册 58 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-3 +ledger.budget 2 / +ledger.subscription 5）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 51);
+      expect(registry.tools.length, 58);
     });
 
     test('七个模块的工具族齐备', () {
@@ -80,8 +93,9 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 9/10/11 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
-        'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set', () {
+    test('批 9/10/11/P1-3 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+        'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-3 的 7 个 '
+        'ledger.budget / ledger.subscription', () {
       final ids = registeredToolIds().toSet();
       final missing = _idsBeforeBatch9
           .where((String id) => !ids.contains(id))
@@ -93,10 +107,12 @@ void main() {
           ..._idsAddedInBatch9,
           ..._idsAddedInBatch10,
           ..._idsAddedInBatch11,
+          ..._idsAddedInP13,
         }.toSet(),
         reason:
             '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
-            'todo.uncomplete；批 11 只新增 alarm.set',
+            'todo.uncomplete；批 11 只新增 alarm.set；P1-3 只新增 '
+            'ledger.budget.* 2 个 + ledger.subscription.* 5 个',
       );
     });
 

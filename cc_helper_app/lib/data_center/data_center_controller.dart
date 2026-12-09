@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/commands/habit_commands.dart';
+import '../agent/commands/ledger_budget_commands.dart';
 import '../agent/commands/notes_commands.dart';
 import '../agent/commands/todo_commands.dart';
 import '../agent/data_repositories.dart';
@@ -206,6 +207,13 @@ final NotifierProvider<DataCenterRevisionNotifier, int> habitsRevisionProvider =
       () => DataCenterRevisionNotifier(StorageChangeScope.habits),
     );
 
+/// 记账闭环域的读侧版本（P1-3；独立键，写成功由 storage 层发信号）。
+final NotifierProvider<DataCenterRevisionNotifier, int>
+ledgerBudgetRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+      () => DataCenterRevisionNotifier(StorageChangeScope.ledgerBudget),
+    );
+
 // ── 批 9 · S3 权威写入口（§2.4：数据中心与对话工具只调命令层） ──────────────
 
 /// 笔记域命令层 Provider（与对话工具同一条命令层、同一套校验）。
@@ -220,6 +228,14 @@ final Provider<HabitsCommands> habitsCommandsProvider =
     Provider<HabitsCommands>((Ref ref) {
       return HabitsCommands(
         ref.read(storageSessionProvider).service.habitsStore,
+      );
+    });
+
+/// 记账闭环域命令层 Provider（P1-3；与对话工具同一条命令层、同一套校验）。
+final Provider<LedgerBudgetCommands> ledgerBudgetCommandsProvider =
+    Provider<LedgerBudgetCommands>((Ref ref) {
+      return LedgerBudgetCommands(
+        ref.read(storageSessionProvider).service.ledgerBudgetStore,
       );
     });
 
@@ -409,6 +425,93 @@ final FutureProvider<DataCenterRead<LedgerListData>> ledgerListProvider =
         );
       } on Object {
         return const DataCenterRead<LedgerListData>.failed('记账读取失败');
+      }
+    });
+
+/// 记账闭环读侧结果（当月预算 + 当月已支出 + 订阅 + 当月待确认账单）。
+class LedgerBudgetView {
+  /// 构造记账闭环读侧结果。
+  const LedgerBudgetView({
+    required this.monthKey,
+    required this.todayKey,
+    required this.budgetCents,
+    required this.spentCents,
+    required this.subscriptions,
+    required this.pendingBills,
+  });
+
+  /// 当前月份（`YYYY-MM`）。
+  final String monthKey;
+
+  /// 设备本地今天（`YYYY-MM-DD`）。
+  final String todayKey;
+
+  /// 当月预算（分；未设置 → null）。
+  final int? budgetCents;
+
+  /// 当月已支出（分；只计支出方向）。
+  final int spentCents;
+
+  /// 订阅登记（全部，含已暂停）。
+  final List<Subscription> subscriptions;
+
+  /// 当月待确认账单。
+  final List<PendingBill> pendingBills;
+}
+
+/// 记账闭环（当月预算 + 订阅 + 待确认账单）。
+///
+/// ⚠️ 读时按需生成当月待确认账单（幂等；生成本身不产生任何账目，与对话
+///   工具的查询口径一致）。主信封读不出来 → 整体失败（已支出算不出来，
+///   不伪装数字）。
+final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
+    FutureProvider<DataCenterRead<LedgerBudgetView>>((Ref ref) async {
+      // ⚠️ **D-B7-02**：记账闭环域或账目域变了 → 本卡重算。
+      ref.watch(ledgerBudgetRevisionProvider);
+      ref.watch(ledgerRevisionProvider);
+      final session = ref.read(storageSessionProvider);
+      try {
+        await ensureReadable(session);
+        final commands = ref.watch(ledgerBudgetCommandsProvider);
+        final now = coreNow();
+        final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+        final todayKey = '$monthKey-${now.day.toString().padLeft(2, '0')}';
+        await commands.ensureBillsForMonth(
+          monthKey: monthKey,
+          todayIso: todayKey,
+        );
+        final state = await commands.store.loadState();
+        if (LedgerBudgetStore.isReadError(state.state)) {
+          return const DataCenterRead<LedgerBudgetView>.failed('预算与订阅读取失败');
+        }
+        final records = await ref
+            .watch(ledgerRepositoryProvider)
+            .list(monthKey: monthKey);
+        var spentCents = 0;
+        for (final record in records) {
+          if (record.direction == LedgerDirection.out) {
+            spentCents += record.amountCents;
+          }
+        }
+        int? budgetCents;
+        for (final budget in state.budgets) {
+          if (budget.monthKey == monthKey) budgetCents = budget.amountCents;
+        }
+        final pendingBills = state.bills
+            .where((PendingBill b) => b.monthKey == monthKey && b.isPending)
+            .toList();
+        return DataCenterRead<LedgerBudgetView>.data(
+          LedgerBudgetView(
+            monthKey: monthKey,
+            todayKey: todayKey,
+            budgetCents: budgetCents,
+            spentCents: spentCents,
+            subscriptions: state.subscriptions,
+            pendingBills: pendingBills,
+          ),
+        );
+      } on Object {
+        return const DataCenterRead<LedgerBudgetView>.failed('预算与订阅读取失败');
       }
     });
 

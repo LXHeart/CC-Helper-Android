@@ -9,7 +9,7 @@
 //       + requirements/overview.md OV-2（失败不假报成功）
 //
 // 【覆盖】
-//   E1 剪贴板通道：内容 = 14 键 JSON（逐字一致；批 9 升 14 键）；
+//   E1 剪贴板通道：内容 = 16 键 JSON（逐字一致；批 9 升 14 键；P1-3 再升 16 键）；
 //   E2 `share_plus` 系统分享通道：把同一份 JSON 交给系统分享；
 //   E3 SAF 文件保存通道（**自写 MethodChannel** · `ACTION_CREATE_DOCUMENT`）：
 //      文件名 + 内容都对；
@@ -95,36 +95,43 @@ void main() {
   });
 
   group('E1 剪贴板通道', () {
-    test('复制进去的**逐字**就是 14 键 JSON（批 9：12 键 + notes + habits）', () async {
-      String? copied;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (
-            MethodCall call,
-          ) async {
-            if (call.method == 'Clipboard.setData') {
-              final args = call.arguments as Map<Object?, Object?>;
-              copied = args['text'] as String?;
-            }
-            return null;
-          });
+    test(
+      '复制进去的**逐字**就是 16 键 JSON（批 9：12 键 + notes + habits；P1-3：+ ledgerBudget）',
+      () async {
+        String? copied;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (
+              MethodCall call,
+            ) async {
+              if (call.method == 'Clipboard.setData') {
+                final args = call.arguments as Map<Object?, Object?>;
+                copied = args['text'] as String?;
+              }
+              return null;
+            });
 
-      final store = _seededStore();
-      final service = await _newService(store);
-      final exporter = StorageBackupExporter(service: service);
+        final store = _seededStore();
+        final service = await _newService(store);
+        final exporter = StorageBackupExporter(service: service);
 
-      final backup = await exporter.exportJson();
-      expect(backup.ok, isTrue);
-      final result = await exporter.toClipboard(backup.json!);
-      expect(result.ok, isTrue);
-      expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
-      final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 15, reason: '15 键：原 14 键 + personalMemory');
-      expect(payload['personalMemory'], <String, Object>{
-        'version': 1,
-        'items': <Object>[],
-        'updatedAt': 0,
-      });
-    });
+        final backup = await exporter.exportJson();
+        expect(backup.ok, isTrue);
+        final result = await exporter.toClipboard(backup.json!);
+        expect(result.ok, isTrue);
+        expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
+        final payload = jsonDecode(copied!) as Map<String, dynamic>;
+        expect(
+          payload.keys.length,
+          16,
+          reason: '16 键：原 15 键 + ledgerBudget（P1-3）',
+        );
+        expect(payload['personalMemory'], <String, Object>{
+          'version': 1,
+          'items': <Object>[],
+          'updatedAt': 0,
+        });
+      },
+    );
   });
 
   group('E2 系统分享通道', () {
@@ -163,7 +170,7 @@ void main() {
       final backup = await exporter.exportJson();
       final result = await exporter.toFile(backup.json!);
       expect(result.ok, isTrue);
-      expect(args!['content'], backup.json, reason: '写入内容 = 14 键 JSON（批 9）');
+      expect(args!['content'], backup.json, reason: '写入内容 = 16 键 JSON（P1-3）');
       final name = args!['fileName'] as String;
       expect(name, endsWith('.json'), reason: '默认名带 .json 后缀');
       expect(name, startsWith('cc_helper_backup_'));

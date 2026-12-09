@@ -145,7 +145,10 @@ void main() {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
     // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50；
     //   批 11 +alarm.set = 51（工程设计 §2.6 + 批 11 AD-036）。
-    expect(schemas.length, 51);
+    // ⚠️ **P1-3**：+ ledger.budget 2 / ledger.subscription 5 = **58**
+    //   （月度预算 + 订阅/固定支出；见 docs/android/requirements/ledger/
+    //   p1-3-budget-subscription.md §0：需用户裁决是否松动 PRD 排除项）。
+    expect(schemas.length, 58);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
     // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);
@@ -265,9 +268,7 @@ void main() {
     final cards = <CardPayload>[];
     const request = LlmRequest(
       model: 'm',
-      messages: <ChatMessage>[
-        ChatMessage(role: 'user', content: '今天农历几号'),
-      ],
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '今天农历几号')],
     );
     final first = await loop.runToolRound(
       messageId: 'm-lunar-repeat-continuation',

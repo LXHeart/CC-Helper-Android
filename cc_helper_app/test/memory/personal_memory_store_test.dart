@@ -178,7 +178,8 @@ void main() {
   test('backup includes actual opt-ins; clear-all removes memories, not app preferences', () async {
     await memories.save(title: '鞋码', content: '42', enabled: true);
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    expect(json.length, 15);
+    // ⚠️ **P1-3**：15 键 → **16 键**（+ `ledgerBudget`）。
+    expect(json.length, 16);
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect(json.containsKey('aiKey'), isFalse);
@@ -216,12 +217,21 @@ void main() {
             if (raw.has(slot.key)) 'value': raw.disk[slot.key]!,
           },
       ];
+      // ⚠️ **P1-3**：v3 日志是**旧版写出的形状**，只能含 v3 的 8 个旧槽位
+      //   （`kClearJournalV3SlotNames`）；v4 起才有 `ledgerBudget` 槽。
+      //   v3 日志里多一个 v4 槽 → 解码拒绝（不按旧语义误读新槽）。
+      final v3Entries = entries
+          .where(
+            (Map<String, Object> e) =>
+                kClearJournalV3SlotNames.contains(e['slot']),
+          )
+          .toList();
       final journal = <String, Object>{
         'version': 3,
         'kind': 'clearAllUndo',
         'operationId': 'test-recovery',
         'createdAt': 1,
-        'entries': entries,
+        'entries': v3Entries,
       };
       expect(StorageService.decodeClearJournal(journal), isNotNull);
       for (final count in [5, 7]) {

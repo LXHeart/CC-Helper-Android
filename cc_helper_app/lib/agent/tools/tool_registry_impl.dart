@@ -9,6 +9,9 @@
 //   expiry 11 项（query/add/update/delete/ack/restore/handle/stats +
 //                 category.add/category.rename/category.delete）
 //   ledger  6 项（query/add/update/delete/stats/clear）
+//   ledger-budget 7 项（P1-3：budget.set/budget.query/subscription.add/
+//                 subscription.query/subscription.confirm/
+//                 subscription.dismiss/subscription.delete）
 //   todo    6 项（query/add/update/complete/undo/clear_completed）
 //   weight  6 项（query/add/update/delete/stats/settings）
 //   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
@@ -16,7 +19,8 @@
 //   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
 //   alarm   1 项（批 11 S11-4 · AD-036：set —— 拉起系统时钟新建闹钟界面）
 //   ────────────────────────────────
-//   合计 **51 项**（37 + 12 + todo.uncomplete + alarm.set；工程设计 §2.6 注册表面）
+//   合计 **58 项**（37 + 12 + todo.uncomplete + alarm.set + ledger-budget 7；
+//   工程设计 §2.6 注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
@@ -35,6 +39,7 @@ import 'alarm_tools.dart';
 import 'expiry_tools.dart';
 import 'habit_tools.dart';
 import 'kit_tools.dart';
+import 'ledger_budget_tools.dart';
 import 'ledger_tools.dart';
 import 'notes_tools.dart';
 import 'todo_tools.dart';
@@ -45,6 +50,8 @@ ToolRegistry buildDefaultToolRegistry() {
   final specs = <ToolSpec>[
     ...const ExpiryTools().specs(),
     ...const LedgerTools().specs(),
+    // P1-3：记账闭环（月度预算 + 订阅/固定支出；中性事实功能，见设计文档）。
+    ...const LedgerBudgetTools().specs(),
     ...const TodoTools().specs(),
     ...const WeightTools().specs(),
     ...const KitTools().specs(),

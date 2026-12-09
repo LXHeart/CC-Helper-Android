@@ -593,17 +593,22 @@ void main() {
       final service = _newService(store);
       await service.load();
 
-      expect(clearSlots.length, 8);
-      expect(clearSlots.map((ClearSlot s) => s.slot).toList(), <String>[
-        'main',
-        'prefs',
-        'aiKey',
-        'todo',
-        'corrupted',
-        'notes',
-        'habits',
-        'personalMemory',
-      ], reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽（§2.6 · 同序，新槽在尾）');
+      expect(clearSlots.length, 9);
+      expect(
+        clearSlots.map((ClearSlot s) => s.slot).toList(),
+        <String>[
+          'main',
+          'prefs',
+          'aiKey',
+          'todo',
+          'corrupted',
+          'notes',
+          'habits',
+          'personalMemory',
+          'ledgerBudget',
+        ],
+        reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽 + P1-3 一槽（§2.6 · 同序，新槽在尾）',
+      );
       expect(
         clearSlots.any(
           (ClearSlot s) => s.key == 'shelf-life-manager-v1_clear_undo',
@@ -627,8 +632,8 @@ void main() {
     });
   });
 
-  group('J10 15 键（含个人记忆）不变量（导出信封；批 9 §2.6）', () {
-    test('导出键集 = 冻结清单（15 键（含个人记忆） · 不含密钥 · 不含对话）', () async {
+  group('J10 16 键（含个人记忆 + 预算与订阅）不变量（导出信封；批 9 §2.6 + P1-3）', () {
+    test('导出键集 = 冻结清单（16 键（含个人记忆 + 预算与订阅） · 不含密钥 · 不含对话）', () async {
       final store = FakeRawStore();
       store.seed(
         'shelf-life-manager-v1',
@@ -698,8 +703,9 @@ void main() {
           'notes',
           'habits',
           'personalMemory',
+          'ledgerBudget',
         },
-        reason: '导出 = **15 键（含个人记忆）**（12 键 + `notes` + `habits`，批 9 §2.6 逐键核对）',
+        reason: '导出 = **16 键（含个人记忆 + 预算与订阅）**（12 键 + `notes` + `habits` + `ledgerBudget`，批 9 §2.6 + P1-3 逐键核对）',
       );
       expect(
         backup.json!.contains('sk-secret'),

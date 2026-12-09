@@ -46,6 +46,7 @@ import '../core_logic/weight/weight.dart';
 import '../storage/storage_service.dart';
 import 'commands/command_outcome.dart';
 import 'commands/habit_commands.dart';
+import 'commands/ledger_budget_commands.dart';
 import 'commands/notes_commands.dart';
 import 'commands/todo_commands.dart';
 import 'data_repositories.dart';
@@ -835,7 +836,10 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
         final raw = items[i];
         if (raw is! Map || _strOf(raw['cat']) != categoryId) continue;
         // 只改归类字段，其余（名称 / 期限 / ackAt / handledAt …）原样保留。
-        items[i] = <String, dynamic>{...Map<String, dynamic>.from(raw), 'cat': ''};
+        items[i] = <String, dynamic>{
+          ...Map<String, dynamic>.from(raw),
+          'cat': '',
+        };
         cleared += 1;
       }
       final categories = mutableListOf(db, 'categories');
@@ -1613,5 +1617,8 @@ ToolServices buildPersistedToolServices({
     todoCommands: todoRepo.commands,
     notesCommands: NotesCommands(session.service.notesStore),
     habitsCommands: HabitsCommands(session.service.habitsStore),
+    ledgerBudgetCommands: LedgerBudgetCommands(
+      session.service.ledgerBudgetStore,
+    ),
   );
 }

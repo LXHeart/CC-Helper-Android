@@ -8,12 +8,13 @@
 //   `ModuleKey`）——本批只**补实现**，不重定义契约。
 //
 // 【导出口径】
-//   · 备份 JSON 当前为 15 键（六类数据、个人记忆与原有偏好）；
+//   · 备份 JSON 当前为 16 键（六类数据、个人记忆、记账闭环与原有偏好）；
 //   · **不含密钥**（OV-7）；
 //   · **todo 读取失败 = 整体导出失败**（不得以空数组冒充）。
 //   · 批 9（AD-020）由 12 键扩到 14 键（+ notes + habits）；
 //     本轮再加 personalMemory 独立信封。notes / habits / personalMemory
 //     任一读失败 → 整体导出失败（不以空数组冒充）。
+//   · P1-3 由 15 键扩到 16 键（+ ledgerBudget）；记账闭环读失败同样整体导出失败。
 //
 // 【三通道】（AF-5）
 //   ① 剪贴板（`Clipboard`）；
@@ -31,6 +32,8 @@
 //   · ⚠️ **批 9（AD-019/AD-020）**：`ModuleKey` 四值 → **六值**（+ `notes` +
 //     `habits`）；习惯清空**含全部打卡记录**（HABIT-AC-05）。设置页「数据」组
 //     两行新 UI 归 S3；本文件只扩**枚举与分派**。
+//   · **P1-3**：`ModuleKey` 六值 → **七值**（+ `ledgerBudget`；独立键整键
+//     清空，**账目记录本身不动**）。
 // ============================================================================
 
 import 'package:flutter/services.dart';
@@ -43,6 +46,7 @@ import 'storage_service.dart';
 /// ⚠️ **批 9**：四值 → **六值**（+ `notes` / `habits`，AD-019/AD-020）；
 ///   这是 C-8 契约枚举的**授权扩展**（工程设计 §2.6），消费方的穷举 switch
 ///   由各片按共享文件表协调更新（S3：设置页数据组六行）。
+/// ⚠️ **P1-3**：六值 → **七值**（+ `ledgerBudget`）。
 enum ModuleKey {
   /// 账目。
   ledger,
@@ -61,6 +65,9 @@ enum ModuleKey {
 
   /// 习惯（**批 9 新增**；**含全部打卡记录**，HABIT-AC-05）。
   habits,
+
+  /// 预算与订阅（**P1-3 新增**；独立键整键清空，**账目记录本身不动**）。
+  ledgerBudget,
 }
 
 /// 导出通道（**三选一**；AF-5）。
@@ -83,7 +90,7 @@ class BackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 导出内容（15 键信封 JSON；失败时为 null）。
+  /// 导出内容（16 键信封 JSON；失败时为 null）。
   final String? json;
 
   /// 失败原因（如 todo 读取失败）。
@@ -116,9 +123,9 @@ class ClearResult {
 
 /// 备份导出接口（三通道）。
 abstract class BackupExporter {
-  /// 导出 15 键信封 JSON（原 14 键 + personalMemory）。
+  /// 导出 16 键信封 JSON（原 15 键 + ledgerBudget）。
   ///
-  /// 不含密钥；todo / notes / habits / personalMemory 任一读失败则整体失败。
+  /// 不含密钥；todo / notes / habits / ledgerBudget / personalMemory 任一读失败则整体失败。
   Future<BackupResult> exportJson();
 
   /// 通道一：复制到剪贴板。
@@ -189,10 +196,10 @@ class StorageBackupExporter implements BackupExporter {
   /// 构造导出器。
   StorageBackupExporter({required this.service});
 
-  /// 存储编排层（导出本体；15 键信封）。
+  /// 存储编排层（导出本体；16 键信封）。
   final StorageService service;
 
-  /// 导出 15 键信封（**任一域读失败 → 整体失败**）。
+  /// 导出 16 键信封（**任一域读失败 → 整体失败**）。
   @override
   Future<BackupResult> exportJson() async {
     final result = await service.exportBackup();
@@ -302,6 +309,8 @@ Future<StorageClearResult> dispatchModuleClear(
       return service.clearNotes();
     case ModuleKey.habits:
       return service.clearHabits();
+    case ModuleKey.ledgerBudget:
+      return service.clearLedgerBudget();
   }
 }
 

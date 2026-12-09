@@ -37,6 +37,7 @@ import 'data_center_widgets.dart';
 import 'dc_writes.dart' show TodoDcWrites, todoReasonText, habitsReasonText;
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
+import 'ledger_budget_card.dart';
 import 'ledger_summary_header.dart';
 import 'weight_trend_chart.dart';
 import '../settings/settings_widgets.dart'
@@ -554,6 +555,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        // P1-3：预算与订阅卡片（当月预算 / 待确认账单 / 订阅登记）。
+        const LedgerBudgetCard(),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.sp4,

@@ -311,7 +311,9 @@ void main() {
       // ⚠️ 编译期断言：一旦有人再加回 `ClearScope`，这里会立刻红。
       // ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：四值 → **六值**
       //   （+ `notes` / `habits`；习惯清空含全部打卡）。名称顺序即契约。
-      expect(ModuleKey.values.length, 6);
+      // ⚠️ **P1-3**：六值 → **七值**（+ `ledgerBudget`；独立键整键清空，
+      //   账目记录本身不动）。
+      expect(ModuleKey.values.length, 7);
       expect(ModuleKey.values.map((ModuleKey m) => m.name).toList(), <String>[
         'ledger',
         'completedTodos',
@@ -319,6 +321,7 @@ void main() {
         'weights',
         'notes',
         'habits',
+        'ledgerBudget',
       ]);
     });
   });

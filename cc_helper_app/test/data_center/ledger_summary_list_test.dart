@@ -204,6 +204,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(text(tester, 'ledger-summary-count'), '0 笔记录');
     expect(find.text('这个条件下没有记录'), findsOneWidget);
+    // ⚠️ **P1-3**：记账页顶部多了「预算与订阅」卡片 → 「清除筛选」被顶出
+    //   可视区（直接 tap 命中不了）→ 先滚到位再点；`ensureVisible` 的
+    //   滚动动画要再泵一帧才落定（否则 tap 取的还是滚动前中心点）。
+    await tester.ensureVisible(find.text('清除筛选'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('清除筛选'));
     await tester.pumpAndSettle();
     expect(text(tester, 'ledger-summary-count'), '4 笔记录');

@@ -132,11 +132,15 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
 ///   2026-12-05 个人助理优化）→ 只滤出这些 Android 新增键，原 12 键仍逐键
 ///   对照。新增信封另由 personal_memory_store_test / export_channels_test 验证。
 ///   手法同本文件 `_remainingKeys` 的 AD-014 豁免。
+/// ⚠️ **P1-3**：Android 备份再扩为 **16 键**（+ `ledgerBudget`；预算 +
+///   订阅 + 待确认账单同键）→ 同口径滤出，原 12 键仍逐键对照；新增信封另由
+///   ledger_budget_store_test / clear_journal_test J10 验证。
 List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
   final keys = _sortedKeys(obj)
     ..remove('notes')
     ..remove('habits')
-    ..remove('personalMemory');
+    ..remove('personalMemory')
+    ..remove('ledgerBudget');
   return keys;
 }
 

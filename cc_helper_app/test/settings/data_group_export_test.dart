@@ -122,7 +122,11 @@ void main() {
       expect(find.text('复制到剪贴板'), findsOneWidget);
       expect(find.text('系统分享'), findsOneWidget);
       expect(find.text('保存为文件'), findsOneWidget);
-      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（导出数据不含密钥）');
+      expect(
+        find.textContaining('不含密钥'),
+        findsWidgets,
+        reason: '文案如实（导出数据不含密钥）',
+      );
     });
   });
 
@@ -152,8 +156,8 @@ void main() {
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        15,
-        reason: '**15 键（含个人记忆）**（批 9 §2.6：12 键 + notes + habits）',
+        16,
+        reason: '**16 键（含个人记忆 + 预算与订阅）**（批 9 §2.6：12 键 + notes + habits；P1-3：+ ledgerBudget）',
       );
       expect(find.textContaining('已导出数据'), findsOneWidget);
       expect(find.textContaining('剪贴板'), findsOneWidget);

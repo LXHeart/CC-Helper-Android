@@ -962,7 +962,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   // ── 数据 ──────────────────────────────────────────────────────────────
-  /// 数据组（**导出 + 模块级清空六行 + 清空对话历史 + 清空全部**）。
+  /// 数据组（**导出 + 模块级清空七行 + 清空对话历史 + 清空全部**）。
   ///
   /// ⚠️ **AUX-AC-14 口径更新（胶囊输入栏 M8）**：「清空对话历史」入口**从对话
   ///   顶栏溢出菜单迁到本组**（对话页去顶栏后原入口不可达）。清空对话仍是
@@ -970,6 +970,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   ///   ⚠️ 迁到本组是**主控默认，待用户裁决**——不代表用户已选定入口位置。
   /// ⚠️ 清空笔记 / 清空习惯走 S1 的 `ModuleKey.notes / habits` 分派
   ///   （习惯清空**含全部打卡**，HABIT-AC-05；AUX-AC-21 候选口径）。
+  ///   ⚠️ P1-3：清空预算与订阅走 `ModuleKey.ledgerBudget` 分派（独立键
+  ///   整键清空；**账目记录本身不动**）。
   Widget _dataGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '数据',
@@ -1038,6 +1040,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             icon: 'trash',
             description: '含全部打卡记录',
             onTap: _busy ? null : () => _clearModule(ModuleKey.habits),
+          ),
+        ),
+        _Row(
+          'clearLedgerBudget',
+          SettingsRow(
+            title: '清空预算与订阅',
+            icon: 'trash',
+            description: '账目记录不受影响',
+            onTap: _busy ? null : () => _clearModule(ModuleKey.ledgerBudget),
           ),
         ),
         // ⚠️ **胶囊输入栏 M8**：「清空对话历史」入口从对话顶栏溢出菜单迁到这里
@@ -1303,7 +1314,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、个人记忆、模型密钥、临时状态与附件缓存文件。',
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、预算与订阅、个人记忆、模型密钥、临时状态与附件缓存文件。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
@@ -1398,6 +1409,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return 'clearNotes';
       case ModuleKey.habits:
         return 'clearHabits';
+      case ModuleKey.ledgerBudget:
+        return 'clearLedgerBudget';
     }
   }
 
@@ -1417,6 +1430,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '要清空笔记吗？';
       case ModuleKey.habits:
         return '要清空习惯吗？';
+      case ModuleKey.ledgerBudget:
+        return '要清空预算与订阅吗？';
     }
   }
 
@@ -1436,6 +1451,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '清空笔记';
       case ModuleKey.habits:
         return '清空习惯';
+      case ModuleKey.ledgerBudget:
+        return '清空预算与订阅';
     }
   }
 
@@ -1448,7 +1465,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       case ModuleKey.ledger:
         return const <String>[
           '会被清掉：全部记账记录。',
-          '不会被清掉：物品、待办、体重记录、笔记、习惯与密钥。',
+          '不会被清掉：物品、待办、体重记录、笔记、习惯、预算与订阅与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.completedTodos:
@@ -1482,6 +1499,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           '不会被清掉：物品、记账、待办、体重记录、笔记与密钥。',
           '此操作不可撤销。',
         ];
+      case ModuleKey.ledgerBudget:
+        return const <String>[
+          '会被清掉：全部月度预算、订阅登记与待确认账单。',
+          '不会被清掉：账目记录、物品、待办、体重记录、笔记、习惯与密钥。',
+          '此操作不可撤销。',
+        ];
     }
   }
 
@@ -1501,6 +1524,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '笔记已清空。';
       case ModuleKey.habits:
         return '习惯及其打卡记录已清空。';
+      case ModuleKey.ledgerBudget:
+        return '预算与订阅已清空。';
     }
   }
 
