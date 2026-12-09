@@ -3,8 +3,10 @@ package com.cchelper.app
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.Settings
 import com.cchelper.app.notify.TodoAlarmNative
@@ -125,11 +127,17 @@ class MainActivity : FlutterActivity() {
         stashWidgetTargetFromIntent(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_APP_SETTINGS)
             .setMethodCallHandler { call, result ->
-                if (call.method != METHOD_OPEN) {
-                    result.notImplemented()
-                    return@setMethodCallHandler
+                when (call.method) {
+                    METHOD_OPEN -> result.success(openAppDetailsSettings())
+                    // ⚠️ **批 P0-3 · 提醒必达**：电池优化白名单读数 / 跳转（读
+                    //   `PowerManager.isIgnoringBatteryOptimizations`，无需
+                    //   新增权限；跳系统「电池优化」列表页，不直接索权）。
+                    METHOD_IS_IGNORING_BATTERY_OPTIMIZATIONS ->
+                        result.success(isIgnoringBatteryOptimizations())
+                    METHOD_OPEN_BATTERY_OPTIMIZATION_SETTINGS ->
+                        result.success(openBatteryOptimizationSettings())
+                    else -> result.notImplemented()
                 }
-                result.success(openAppDetailsSettings())
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_SAF_DOCUMENT)
             .setMethodCallHandler { call, result ->
@@ -181,6 +189,52 @@ class MainActivity : FlutterActivity() {
         } catch (error: Exception) {
             // 跳不动就**如实返回 false**（不崩、不谎报）。
             false
+        }
+    }
+
+    /**
+     * 是否已加入电池优化白名单（批 P0-3 · 提醒必达）。
+     *
+     * `PowerManager.isIgnoringBatteryOptimizations()` —— **无需新增权限**。
+     * @return `true` = 已加入；`false` = 未加入；`null` = 读不出来
+     * （Dart 侧按「状态未知」显示，不假装未加入）。
+     */
+    private fun isIgnoringBatteryOptimizations(): Boolean? {
+        return try {
+            val powerManager =
+                getSystemService(Context.POWER_SERVICE) as? PowerManager
+                    ?: return null
+            powerManager.isIgnoringBatteryOptimizations(packageName)
+        } catch (error: Exception) {
+            null
+        }
+    }
+
+    /**
+     * 打开系统「电池优化」列表页（批 P0-3 · 提醒必达）。
+     *
+     * **不直接索权**（不引入 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`）——
+     * 用户在列表里自行点开本应用改。列表页跳不动时回落到应用详情页。
+     * @return `true` = 已发起跳转；`false` = **跳不动**（调用方据此给手动路径）。
+     */
+    private fun openBatteryOptimizationSettings(): Boolean {
+        return try {
+            val intent = Intent(
+                Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+            )
+            startActivity(intent)
+            true
+        } catch (error: Exception) {
+            try {
+                val fallback =
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", packageName, null)
+                    }
+                startActivity(fallback)
+                true
+            } catch (ignored: Exception) {
+                false
+            }
         }
     }
 
@@ -541,6 +595,14 @@ class MainActivity : FlutterActivity() {
 
         /** 方法名（与 Dart 侧调用一致）。 */
         const val METHOD_OPEN = "open"
+
+        /** 方法名（与 Dart 侧 `BatteryOptimization` 调用一致；批 P0-3）。 */
+        const val METHOD_IS_IGNORING_BATTERY_OPTIMIZATIONS =
+            "isIgnoringBatteryOptimizations"
+
+        /** 方法名（与 Dart 侧 `BatteryOptimization` 调用一致；批 P0-3）。 */
+        const val METHOD_OPEN_BATTERY_OPTIMIZATION_SETTINGS =
+            "openBatteryOptimizationSettings"
 
         /** 通道名（与 Dart 侧 `kSafDocumentChannel` 一致）。 */
         const val CHANNEL_SAF_DOCUMENT = "cc_helper/saf_document"

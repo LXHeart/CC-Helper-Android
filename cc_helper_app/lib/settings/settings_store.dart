@@ -62,6 +62,20 @@ class SettingsPrefKeys {
   /// 通知域 · **一次性引导是否已展示**（PRO-AC-05）。
   static const String notifyGuideShown = 'cc_helper.notify_guide_shown';
 
+  /// 通知域 · **电池优化白名单一次性引导是否已展示**（批 P0-3 · 提醒必达：
+  ///   未加入时只引导一次，再次打开设置页不反复打扰）。
+  static const String batteryGuideShown = 'cc_helper.battery_guide_shown';
+
+  /// 通知域 · **准点提醒一次性引导是否已展示**（批 P0-3 · 提醒必达：
+  ///   未授权时只引导一次，再次打开设置页不反复打扰）。
+  static const String exactAlarmGuideShown =
+      'cc_helper.exact_alarm_guide_shown';
+
+  /// 通知域 · **未送达提醒已读确认键**（批 P0-3 · 提醒必达：
+  ///   内容 = JSON 数组 `todoId|deadlineRevision`；确认只认领本周期，
+  ///   新一轮提醒 revision 变了 → 重新出现）。
+  static const String missedReminderAcks = 'cc_helper.missed_reminder_acks';
+
   /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：全局默认+单条覆盖；
   ///   值闭集 `silent` / `sound`，未设置 → 产品默认静默，U12）。
   static const String todoSoundDefault = 'cc_helper.todo_sound_default';

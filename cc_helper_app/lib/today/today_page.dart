@@ -9,6 +9,11 @@ import '../data_center/data_center_controller.dart' hide todayIso;
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../data_center/dc_writes.dart';
+import '../notify/missed_reminders.dart';
+import '../notify/notify_prefs.dart' show loadNotifyPrefs;
+import '../notify/publish_gate.dart' show readTodoReminderSwitch;
+import '../settings/settings_controller.dart' show settingsProvider;
+import '../storage/storage_service.dart' show TodoStore;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import '../widgets/round_icon_button.dart';
@@ -19,6 +24,36 @@ import 'schedule_preferences.dart';
 final scheduleClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
+
+/// 未送达提醒（批 P0-3 · 提醒必达：派生自 todo 信封账态，已读确认过滤后）。
+///
+/// ⚠️ 读盘失败 → 空列表（中心不展示；读失败本身由待办列表的「读取失败」行承担）。
+/// ⚠️ **总开关关 → 空列表**（与发布门同口径：关了就不投递，中心也不展示；
+///   设置页切换后经 `settingsProvider` 重算，立即生效；设置尚未读出时
+///   回落到 `readTodoReminderSwitch` 直接读同一键，默认开）。
+final FutureProvider<List<MissedReminder>> missedRemindersProvider =
+    FutureProvider<List<MissedReminder>>((Ref ref) async {
+      // 待办域变了 → 重算（与 todoListProvider 同口径 · D-B7-02）。
+      ref.watch(todoRevisionProvider);
+      final settings = ref.watch(settingsProvider).value;
+      final enabled =
+          settings?.todoReminderEnabled ?? await readTodoReminderSwitch();
+      if (!enabled) return <MissedReminder>[];
+      final session = ref.read(storageSessionProvider);
+      try {
+        final read = await session.service.todoStore.loadState();
+        if (TodoStore.isReadError(read.state)) return <MissedReminder>[];
+        final prefs = await loadNotifyPrefs();
+        final acks = await prefs.loadMissedAcks();
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        return missedTodoReminders(
+          read.tasks,
+          nowMs,
+        ).where((item) => !acks.contains(item.ackKey)).toList();
+      } on Object {
+        return <MissedReminder>[];
+      }
+    });
 
 /// Local, source-linked daily schedule with two saved grouping choices.
 ///
@@ -57,6 +92,12 @@ class _TodayPageState extends ConsumerState<TodayPage>
   String? _habitActionId;
   late ScheduleRange _range;
 
+  /// 正在确认已读的未送达提醒（ack 键集合；防重复点按）。
+  final Set<String> _ackingMissed = <String>{};
+
+  /// 正在「全部标记已读」（防重复点按）。
+  bool _ackingAllMissed = false;
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +134,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ref.invalidate(todoListProvider);
       ref.invalidate(expiryListProvider);
       ref.invalidate(habitsListProvider);
+      ref.invalidate(missedRemindersProvider);
     } finally {
       _refreshing = false;
       if (mounted) _scheduleMidnight();
@@ -137,6 +179,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final savedGrouping = ref.watch(scheduleGroupingProvider).value;
     final grouping =
         widget.groupingOverride ?? savedGrouping ?? ScheduleGrouping.module;
+    // 批 P0-3 · 提醒必达：未送达提醒置顶补推（读失败 → 空列表，不展示）。
+    final missedItems =
+        ref.watch(missedRemindersProvider).value ?? const <MissedReminder>[];
     return Scaffold(
       appBar: AppBar(
         primary: !widget.embedded,
@@ -166,6 +211,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
           key: const Key('schedule-list'),
           padding: const EdgeInsets.only(top: 4, bottom: 24),
           children: <Widget>[
+            // 批 P0-3 · 提醒必达：未送达提醒置顶（打开应用即见）。
+            if (missedItems.isNotEmpty) _missedSection(missedItems),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
               child: Column(
@@ -329,9 +376,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('习惯操作未完成，请重试。')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('习惯操作未完成，请重试。')));
         ref.invalidate(habitsListProvider);
       }
     } finally {
@@ -382,31 +428,231 @@ class _TodayPageState extends ConsumerState<TodayPage>
     }
   }
 
-  Widget _section(String title, Widget content) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: <Widget>[
-      // .sec-title：14/600、sub 色、padding 18px 16px 8px（index.html:75）。
+  /// 确认一条未送达提醒已读（批 P0-3 · 提醒必达：只认领本周期；
+  /// 新一轮提醒 revision 变了 → 重新出现；写失败不谎报已读；
+  /// 成功后给「撤销」——误点可一键恢复该条）。
+  Future<void> _ackMissed(MissedReminder missed) async {
+    if (_ackingMissed.contains(missed.ackKey)) return;
+    setState(() => _ackingMissed.add(missed.ackKey));
+    try {
+      final prefs = await loadNotifyPrefs();
+      final acks = await prefs.loadMissedAcks();
+      acks.add(missed.ackKey);
+      await prefs.saveMissedAcks(acks);
+      if (!mounted) return;
+      ref.invalidate(missedRemindersProvider);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('已标记已读。'),
+          action: SnackBarAction(
+            label: '撤销',
+            onPressed: () => _unackMissed(<String>{missed.ackKey}),
+          ),
+        ),
+      );
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('确认未完成，请重试。')));
+      }
+    } finally {
+      if (mounted) setState(() => _ackingMissed.remove(missed.ackKey));
+    }
+  }
+
+  /// 撤销已读确认（批 P0-3 · 提醒必达：只移除给定的 ack 键；
+  /// 写失败不谎报恢复，失败时如实提示）。
+  Future<void> _unackMissed(Set<String> keys) async {
+    if (keys.isEmpty) return;
+    try {
+      final prefs = await loadNotifyPrefs();
+      final acks = await prefs.loadMissedAcks();
+      acks.removeAll(keys);
+      await prefs.saveMissedAcks(acks);
+      if (!mounted) return;
+      ref.invalidate(missedRemindersProvider);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('撤销未完成，请重试。')));
+      }
+    }
+  }
+
+  /// 全部标记已读（批 P0-3 · 提醒必达：一键认领当前区内全部条目；
+  /// 只写本次新增的键；成功后给「撤销」——误触可一键恢复）。
+  Future<void> _ackAllMissed(List<MissedReminder> items) async {
+    if (items.isEmpty || _ackingAllMissed) return;
+    setState(() => _ackingAllMissed = true);
+    try {
+      final prefs = await loadNotifyPrefs();
+      final acks = await prefs.loadMissedAcks();
+      final added = <String>{
+        for (final item in items)
+          if (!acks.contains(item.ackKey)) item.ackKey,
+      };
+      if (added.isEmpty) return;
+      acks.addAll(added);
+      await prefs.saveMissedAcks(acks);
+      if (!mounted) return;
+      ref.invalidate(missedRemindersProvider);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('已全部标记已读。'),
+          action: SnackBarAction(
+            label: '撤销',
+            onPressed: () => _unackMissed(added),
+          ),
+        ),
+      );
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('确认未完成，请重试。')));
+      }
+    } finally {
+      if (mounted) setState(() => _ackingAllMissed = false);
+    }
+  }
+
+  /// 未送达提醒区（批 P0-3 · 提醒必达：置顶补推；点行进详情，点「知道了」认领；
+  /// 区头「全部标记已读」一键认领全部）。
+  Widget _missedSection(List<MissedReminder> items) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    return _section(
+      '未送达提醒',
       Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.sp4,
-          18,
+          0,
           AppSpacing.sp4,
-          AppSpacing.sp2,
+          14,
         ),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: AppFontScale.bodySmall.size,
-            fontWeight: FontWeight.w600,
-            // 原型 letter-spacing .02em（随字号换算）。
-            letterSpacing: AppFontScale.bodySmall.size * 0.02,
-            color: AppTokens.of(Theme.of(context).brightness).color('sub'),
+        child: Material(
+          color: tokens.color('card'),
+          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final (index, missed) in items.indexed) ...<Widget>[
+                  if (index > 0) _divider(tokens),
+                  _missedRow(missed, tokens),
+                ],
+              ],
+            ),
           ),
         ),
       ),
-      content,
-    ],
-  );
+      trailing: TextButton(
+        onPressed: _ackingAllMissed ? null : () => _ackAllMissed(items),
+        child: const Text('全部标记已读'),
+      ),
+    );
+  }
+
+  /// 未送达提醒行（样式与 `_row` 同版心；动作位是「知道了」不是「完成」）。
+  Widget _missedRow(MissedReminder missed, AppTokenSet tokens) {
+    final item = TodayItem(
+      module: DataCenterModule.todo,
+      id: missed.todoId,
+      title: missed.title,
+      reason: '${missed.reason.label} · ${missed.dueLabel ?? '未定日期'}',
+    );
+    return InkWell(
+      key: ValueKey<String>('missed-${missed.todoId}'),
+      onTap: () => _openItem(item),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: 10,
+        ),
+        child: Row(
+          children: <Widget>[
+            LineIcon('alert', color: tokens.color('text')),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    missed.title,
+                    style: TextStyle(
+                      fontSize: AppFontScale.rowTitle.size,
+                      fontWeight: AppFontScale.rowTitle.weight,
+                      height: AppFontScale.rowTitle.lineHeight,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${missed.reason.label} · ${missed.dueLabel ?? '未定日期'}',
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      height: 1.45,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              key: ValueKey<String>('missed-ack-${missed.todoId}'),
+              onPressed: _ackingMissed.contains(missed.ackKey)
+                  ? null
+                  : () => _ackMissed(missed),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _section(String title, Widget content, {Widget? trailing}) {
+    final titleText = Text(
+      title,
+      style: TextStyle(
+        fontSize: AppFontScale.bodySmall.size,
+        fontWeight: FontWeight.w600,
+        // 原型 letter-spacing .02em（随字号换算）。
+        letterSpacing: AppFontScale.bodySmall.size * 0.02,
+        color: AppTokens.of(Theme.of(context).brightness).color('sub'),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        // .sec-title：14/600、sub 色、padding 18px 16px 8px（index.html:75）。
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sp4,
+            18,
+            AppSpacing.sp4,
+            AppSpacing.sp2,
+          ),
+          child: trailing == null
+              ? titleText
+              : Row(
+                  children: <Widget>[
+                    Expanded(child: titleText),
+                    trailing,
+                  ],
+                ),
+        ),
+        content,
+      ],
+    );
+  }
 
   Widget _loading() => const Padding(
     padding: EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
@@ -546,7 +792,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final busy = _habitActionId == item.id;
     final unavailable =
         _habitActionId != null || ref.watch(habitsListProvider).isLoading;
-    final label = busy ? '保存中…' : item.checked ? '撤销打卡' : '打卡';
+    final label = busy
+        ? '保存中…'
+        : item.checked
+        ? '撤销打卡'
+        : '打卡';
     final semanticLabel = busy ? label : '给「${item.title}」$label';
     return GestureDetector(
       key: ValueKey<String>('schedule-habit-action-${item.id}'),

@@ -185,6 +185,24 @@ abstract class NotifyPrefs {
 
   /// 标记「一次性引导已展示」。
   Future<void> markPermissionGuideShown();
+
+  /// 电池优化白名单一次性引导是否已展示过（批 P0-3 · 提醒必达）。
+  Future<bool> hasShownBatteryGuide();
+
+  /// 标记「电池优化白名单一次性引导已展示」。
+  Future<void> markBatteryGuideShown();
+
+  /// 准点提醒一次性引导是否已展示过（批 P0-3 · 提醒必达）。
+  Future<bool> hasShownExactAlarmGuide();
+
+  /// 标记「准点提醒一次性引导已展示」。
+  Future<void> markExactAlarmGuideShown();
+
+  /// 读未送达提醒已读确认键（批 P0-3 · 提醒必达；`todoId|revision` 集合）。
+  Future<Set<String>> loadMissedAcks();
+
+  /// 写未送达提醒已读确认键（**整体重写**）。
+  Future<void> saveMissedAcks(Set<String> keys);
 }
 
 /// 轻偏好实现（**生产口径**；`shared_preferences`）。
@@ -253,6 +271,41 @@ class PrefsNotifyPrefs implements NotifyPrefs {
   @override
   Future<void> markPermissionGuideShown() async {
     await prefs.setBool(SettingsPrefKeys.notifyGuideShown, true);
+  }
+
+  @override
+  Future<bool> hasShownBatteryGuide() async =>
+      prefs.getBool(SettingsPrefKeys.batteryGuideShown) ?? false;
+
+  @override
+  Future<void> markBatteryGuideShown() async {
+    await prefs.setBool(SettingsPrefKeys.batteryGuideShown, true);
+  }
+
+  @override
+  Future<bool> hasShownExactAlarmGuide() async =>
+      prefs.getBool(SettingsPrefKeys.exactAlarmGuideShown) ?? false;
+
+  @override
+  Future<void> markExactAlarmGuideShown() async {
+    await prefs.setBool(SettingsPrefKeys.exactAlarmGuideShown, true);
+  }
+
+  @override
+  Future<Set<String>> loadMissedAcks() async {
+    final out = <String>{};
+    for (final item in _readList(SettingsPrefKeys.missedReminderAcks)) {
+      if (item is String && item.isNotEmpty) out.add(item);
+    }
+    return out;
+  }
+
+  @override
+  Future<void> saveMissedAcks(Set<String> keys) async {
+    await prefs.setString(
+      SettingsPrefKeys.missedReminderAcks,
+      jsonEncode(<String>[...keys]..sort()),
+    );
   }
 
   /// 读一个 JSON 数组键（**读不出来 / 形状不对 → 空列表**；不猜）。
@@ -333,6 +386,39 @@ class MemoryNotifyPrefs implements NotifyPrefs {
   Future<void> markPermissionGuideShown() async {
     _values[SettingsPrefKeys.notifyGuideShown] = true;
   }
+
+  @override
+  Future<bool> hasShownBatteryGuide() async =>
+      _values[SettingsPrefKeys.batteryGuideShown] == true;
+
+  @override
+  Future<void> markBatteryGuideShown() async {
+    _values[SettingsPrefKeys.batteryGuideShown] = true;
+  }
+
+  @override
+  Future<bool> hasShownExactAlarmGuide() async =>
+      _values[SettingsPrefKeys.exactAlarmGuideShown] == true;
+
+  @override
+  Future<void> markExactAlarmGuideShown() async {
+    _values[SettingsPrefKeys.exactAlarmGuideShown] = true;
+  }
+
+  @override
+  Future<Set<String>> loadMissedAcks() async {
+    final raw = _values[SettingsPrefKeys.missedReminderAcks];
+    if (raw is! List) return <String>{};
+    return <String>{
+      for (final item in raw)
+        if (item is String && item.isNotEmpty) item,
+    };
+  }
+
+  @override
+  Future<void> saveMissedAcks(Set<String> keys) async {
+    _values[SettingsPrefKeys.missedReminderAcks] = <String>[...keys]..sort();
+  }
 }
 
 /// 通知域的**进程内会话兜底**（批 6 · C-B6-05）。
@@ -348,10 +434,18 @@ class NotifySessionMemory {
   /// 通知权限**已请求过**（会话内；再次被拒不反复索权）。
   static bool permissionRequested = false;
 
+  /// 电池优化白名单一次性引导**已展示**（会话内；批 P0-3 · 提醒必达）。
+  static bool batteryGuideShown = false;
+
+  /// 准点提醒一次性引导**已展示**（会话内；批 P0-3 · 提醒必达）。
+  static bool exactAlarmGuideShown = false;
+
   /// 清空会话兜底（**仅测试用**；避免跨用例串味）。
   static void reset() {
     guideShown = false;
     permissionRequested = false;
+    batteryGuideShown = false;
+    exactAlarmGuideShown = false;
   }
 }
 
