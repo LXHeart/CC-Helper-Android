@@ -1,3 +1,4 @@
+import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:cc_helper_app/tools/kit_dev_tools_page.dart';
@@ -5,6 +6,7 @@ import 'package:cc_helper_app/tools/kit_finance_tools_page.dart';
 import 'package:cc_helper_app/tools/kit_life_tools_page.dart';
 import 'package:cc_helper_app/tools/local_tools_page.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,19 +20,27 @@ Future<void> pumpTool(
   tester.view.physicalSize = const Size(320, 720);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-    theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
-    home: largeText
-        ? Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: const TextScaler.linear(2),
-              ),
-              child: page,
-            ),
-          )
-        : page,
-  ));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        settingsPrefsProvider.overrideWith(
+          (Ref ref) async => MemorySettingsPrefs(),
+        ),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
+        home: largeText
+            ? Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(2)),
+                  child: page,
+                ),
+              )
+            : page,
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -71,7 +81,11 @@ void main() {
   });
 
   testWidgets('定投与目标倒推使用核心方案并展示年度摘要', (tester) async {
-    await pumpTool(tester, const KitFinanceToolPage(kind: 'invest'), dark: true);
+    await pumpTool(
+      tester,
+      const KitFinanceToolPage(kind: 'invest'),
+      dark: true,
+    );
     await tester.enterText(find.byType(TextField).at(0), '1000');
     await tester.enterText(find.byType(TextField).at(1), '5');
     await tester.enterText(find.byType(TextField).at(2), '6');
@@ -111,17 +125,30 @@ void main() {
     await tester.ensureVisible(find.text('退格'));
     await tester.tap(find.text('退格'));
     await tester.pump();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '爸爸');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '爸爸',
+    );
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('亲戚称呼按关系键生成关系链并可复制', (tester) async {
     String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
-      return null;
-    });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     await pumpTool(tester, const KitLifeToolPage(kind: 'kinship'), dark: true);
     await tester.ensureVisible(find.widgetWithText(OutlinedButton, '父'));
     await tester.tap(find.widgetWithText(OutlinedButton, '父'));
@@ -145,11 +172,21 @@ void main() {
 
   testWidgets('JSON 格式化及非法 JSON 错误，复制格式化结果', (tester) async {
     String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
-      return null;
-    });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     await pumpTool(tester, const KitDevToolPage(kind: 'jsonfmt'));
     await enterAndSubmit(tester, '{"a":1}');
     expect(find.textContaining('"a": 1'), findsOneWidget);
@@ -192,7 +229,8 @@ void main() {
     await pumpTool(tester, const KitDevToolPage(kind: 'timestamp'));
     final epoch = DateTime.fromMillisecondsSinceEpoch(0);
     String twoDigits(int value) => value.toString().padLeft(2, '0');
-    final epochDate = '${epoch.year}-${twoDigits(epoch.month)}-${twoDigits(epoch.day)} '
+    final epochDate =
+        '${epoch.year}-${twoDigits(epoch.month)}-${twoDigits(epoch.day)} '
         '${twoDigits(epoch.hour)}:${twoDigits(epoch.minute)}:${twoDigits(epoch.second)}';
     await enterAndSubmit(tester, epochDate);
     expect(find.text('0'), findsOneWidget);
@@ -230,17 +268,31 @@ void main() {
     final field = find.byType(TextField);
     await tester.enterText(field, 'rgb(255, 0, 0)');
     await tester.pump();
-    expect(find.byKey(const ValueKey('local-tool-color-preview')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('local-tool-color-preview')),
+      findsOneWidget,
+    );
     expect(find.textContaining('RGB rgb(255, 0, 0)'), findsOneWidget);
-    final preview = tester.widget<Container>(find.byKey(const ValueKey('local-tool-color-preview')));
-    expect((preview.decoration! as BoxDecoration).color, const Color.fromARGB(255, 255, 0, 0));
+    final preview = tester.widget<Container>(
+      find.byKey(const ValueKey('local-tool-color-preview')),
+    );
+    expect(
+      (preview.decoration! as BoxDecoration).color,
+      const Color.fromARGB(255, 255, 0, 0),
+    );
     await tester.enterText(field, 'not a color');
     await tester.pump();
-    expect(find.byKey(const ValueKey('local-tool-color-preview')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('local-tool-color-preview')),
+      findsNothing,
+    );
     expect(find.text('请检查输入'), findsOneWidget);
     await tester.enterText(field, '');
     await tester.pump();
-    expect(find.byKey(const ValueKey('local-tool-color-preview')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('local-tool-color-preview')),
+      findsNothing,
+    );
     expect(find.text('请检查输入'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -248,13 +300,24 @@ void main() {
   testWidgets('哈希摘要支持核心库三种算法与全部输出', (tester) async {
     await pumpTool(tester, const KitDevToolPage(kind: 'hash'));
     await enterAndSubmit(tester, 'hello');
-    expect(find.text('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'), findsOneWidget);
+    expect(
+      find.text(
+        '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('全部三种'));
     await tester.tap(find.text('全部三种'));
     await tester.pumpAndSettle();
     await enterAndSubmit(tester, 'hello');
-    expect(find.textContaining('MD5 5d41402abc4b2a76b9719d911017c592'), findsOneWidget);
-    expect(find.textContaining('SHA1 aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'), findsOneWidget);
+    expect(
+      find.textContaining('MD5 5d41402abc4b2a76b9719d911017c592'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('SHA1 aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -265,7 +328,9 @@ void main() {
     await tester.tap(find.widgetWithText(SwitchListTile, '移除连字符'));
     await tester.tap(find.widgetWithText(FilledButton, '处理'));
     await tester.pumpAndSettle();
-    final output = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final output = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .data!;
     expect(output.split('\n'), hasLength(2));
     expect(output, matches(RegExp(r'^[0-9A-F]{32}\n[0-9A-F]{32}$')));
     expect(tester.takeException(), isNull);
@@ -292,14 +357,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('清空输入'));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('逐行文本去重与升序排序', (tester) async {
     await pumpTool(tester, const KitDevToolPage(kind: 'dedupe'));
     await enterAndSubmit(tester, '香蕉\n苹果\n香蕉\n');
-    final output = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final output = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .data!;
     expect(output, '苹果\n香蕉');
     expect(find.textContaining('去重 1 行'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -315,7 +385,11 @@ void main() {
   });
 
   testWidgets('BMI 可选基础代谢与窄屏深色布局无溢出', (tester) async {
-    await pumpTool(tester, const LocalToolFormPage(kind: 'bmi', title: 'BMI 与基础代谢'), dark: true);
+    await pumpTool(
+      tester,
+      const LocalToolFormPage(kind: 'bmi', title: 'BMI 与基础代谢'),
+      dark: true,
+    );
     await tester.enterText(find.byType(TextField).at(0), '180');
     await tester.enterText(find.byType(TextField).at(1), '72');
     await tester.ensureVisible(find.text('计算'));
@@ -332,12 +406,7 @@ void main() {
   });
 
   testWidgets('工具目录大字号下仍可筛选并打开换算', (tester) async {
-    await pumpTool(
-      tester,
-      const LocalToolsPage(),
-      dark: true,
-      largeText: true,
-    );
+    await pumpTool(tester, const LocalToolsPage(), dark: true, largeText: true);
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextField).first, '温度');
     await tester.pumpAndSettle();
@@ -374,12 +443,7 @@ void main() {
       KitDevToolPage(kind: 'charcount'),
     ];
     for (var index = 0; index < pages.length; index++) {
-      await pumpTool(
-        tester,
-        pages[index],
-        dark: index.isEven,
-        largeText: true,
-      );
+      await pumpTool(tester, pages[index], dark: index.isEven, largeText: true);
       expect(tester.takeException(), isNull, reason: '工具索引 $index 首屏布局');
       await tester.dragFrom(const Offset(160, 680), const Offset(160, 100));
       await tester.pumpAndSettle();

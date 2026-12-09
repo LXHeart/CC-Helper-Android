@@ -158,6 +158,7 @@ class SettingsState {
     this.targetWeightKg,
     this.targetDate,
     this.language = InterfaceLanguage.chinese,
+    this.devToolsHidden = false,
     this.busy = false,
     this.actionError,
   });
@@ -223,6 +224,9 @@ class SettingsState {
   /// 界面语言。
   final InterfaceLanguage language;
 
+  /// 工具箱 · 开发文本组是否隐藏（P1-7：默认 false = 显示但默认折叠）。
+  final bool devToolsHidden;
+
   /// 是否正在写入（**写入期间禁用重复操作**）。
   final bool busy;
 
@@ -252,6 +256,7 @@ class SettingsState {
     InterfaceLanguage? language,
     bool? busy,
     String? actionError,
+    bool? devToolsHidden,
     bool clearLoadError = false,
     bool clearActionError = false,
     bool clearHeight = false,
@@ -279,6 +284,7 @@ class SettingsState {
           : (targetWeightKg ?? this.targetWeightKg),
       targetDate: clearTargetDate ? null : (targetDate ?? this.targetDate),
       language: language ?? this.language,
+      devToolsHidden: devToolsHidden ?? this.devToolsHidden,
       busy: busy ?? this.busy,
       actionError: clearActionError ? null : (actionError ?? this.actionError),
     );

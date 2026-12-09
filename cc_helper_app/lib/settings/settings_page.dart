@@ -179,7 +179,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         AppSpacing.sp8,
       ),
       children: <Widget>[
-        _personalizationGroup(),
+        _personalizationGroup(tokens, state),
         _aiGroup(tokens, state),
         _notifyGroup(tokens, state),
         _weightGroup(tokens, state),
@@ -193,7 +193,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     );
   }
 
-  Widget _personalizationGroup() {
+  Widget _personalizationGroup(AppTokenSet tokens, SettingsState state) {
     final haptic = ref.watch(voiceHapticStrengthProvider);
     void open(Widget page) {
       Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
@@ -213,6 +213,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           icon: 'widgets',
           description: '勾选显示，拖动调整顺序',
           onTap: () => open(const HubModulesPage()),
+        ),
+        SettingsRow(
+          title: '显示开发文本工具',
+          icon: 'filter',
+          description: '关闭后工具目录不再展示开发文本分组；搜索仍可找到这些工具',
+          trailing: _switch(
+            tokens,
+            value: !state.devToolsHidden,
+            onChanged: (bool value) => _runAction(
+              () =>
+                  ref.read(settingsProvider.notifier).setDevToolsHidden(!value),
+              anchor: 'personalization.devTools',
+            ),
+          ),
         ),
         SettingsRow(
           title: '语音震动',
