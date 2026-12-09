@@ -1,0 +1,27 @@
+{
+  "capturedDate": "2026-12-07",
+  "timezone": "Asia/Shanghai",
+  "device": "b395b4ae",
+  "densityCommand": "adb -s b395b4ae shell wm density",
+  "densityOutput": "Physical density: 440",
+  "screen": "Physical size: 1080x2340",
+  "fontScale": "1.0",
+  "versions": {
+    "qianji": [
+      "versionCode=1256 minSdk=26 targetSdk=35",
+      "versionName=4.5.6"
+    ],
+    "wooden-letter": [
+      "versionCode=20261201 minSdk=23 targetSdk=30",
+      "versionName=8.0.7"
+    ],
+    "habit": [
+      "versionCode=20301 minSdk=28 targetSdk=36",
+      "versionName=2.3.1"
+    ],
+    "ticktick": [
+      "versionCode=8320 minSdk=26 targetSdk=37",
+      "versionName=8.3.2.0"
+    ]
+  }
+}

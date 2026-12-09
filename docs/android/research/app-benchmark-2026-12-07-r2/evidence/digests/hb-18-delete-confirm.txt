@@ -1,0 +1,7 @@
+# hb-18-delete-confirm  package=org.isoron.uhabits  screen=1026×520px  density=2.75  nodes=18 kept=4
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-18-delete-confirm.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+TextView id/alertTitle text="删除习惯？" px(137,1027 806×74) dp(49.8,373.5 293.1×26.9)
+TextView id/id/message text="习惯将被永久地删除。此操作无法撤消。" px(71,1123 938×59) dp(25.8,408.4 341.1×21.5)
+Button id/id/button2 text="未完成" [click] px(624,1266 176×132) dp(226.9,460.4 64×48)
+Button id/id/button1 text="完成了" [click] px(800,1266 176×132) dp(290.9,460.4 64×48)

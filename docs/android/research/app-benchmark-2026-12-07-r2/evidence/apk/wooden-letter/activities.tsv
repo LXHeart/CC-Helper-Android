@@ -1,0 +1,174 @@
+类型	类名	中文名	默认名	导出	启用	上级 Activity	intent-filter 动作
+activity	com.One.WoodenLetter.program.efficiency.print.A4PrintActivity	A4 排版助手	A4 排版助手	false	true		
+activity	com.One.WoodenLetter.program.efficiency.print.LongImagePrintActivity	长图分页助手	长图分页助手	false	true		
+activity	com.One.WoodenLetter.program.calculator.finance.FinancialCalculatorActivity	利率计算器	利率计算器	false	true		
+activity	com.One.WoodenLetter.program.calculator.metabolism.BmiMetabolismActivity	BMI和代謝計算	BMI和代谢计算	false	true		
+activity	com.One.WoodenLetter.program.imageutils.watermarkcamera.WatermarkCameraActivity	浮水印相機	水印相机	false	true		
+activity	com.One.WoodenLetter.program.learning.MatrixLearningActivity	矩阵与方程组	矩阵与方程组	false	true		
+activity	com.One.WoodenLetter.program.learning.ExperimentLearningActivity	实验数据处理	实验数据处理	false	true		
+activity	com.One.WoodenLetter.program.calculator.incometax.IncomeTaxActivity	薪資個人所得稅試算	个税计算器	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.mbti.MbtiTestActivity	MBTI 性格測試	MBTI 性格测试	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.whitenoise.WhitenoiseMainActivity	白噪音	白噪音	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.lifegrid.LifeGridActivity	人生小格	人生小格	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.schulte.SchulteGridActivity	舒尔特方格	舒尔特方格	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.functionplot.FvHomeActivity	函数可视化	函数可视化	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.bigwater.BigWaterLabActivity	大水研究所	大水研究所	true	true		
+activity	com.One.WoodenLetter.program.imageutils.perlerbead.PerlerBeadActivity	拼豆圖紙生成	拼豆图纸生成	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.selfielight.SelfieLightActivity	自拍补光灯	自拍补光灯	true	true		
+activity	com.One.WoodenLetter.program.otherutils.TodayInHistoryDetailsActivity	历史上的今天	历史上的今天	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.tomatoclock.TomatoClockWorkActivity	番茄時鐘	番茄时钟	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.tomatoclock.TomatoClockActivity	番茄時鐘	番茄时钟	true	true		
+activity	com.One.WoodenLetter.program.filetools.FtpShareActivity	FtpShareActivity	FtpShareActivity	false	true		
+activity	com.One.WoodenLetter.program.filetools.lantransfer.LanTransferActivity	檔案快傳	文件快传	true	true		android.intent.action.SEND ｜ android.intent.action.SEND_MULTIPLE
+activity	com.One.WoodenLetter.program.filetools.lantransfer.ui.LanQrScanActivity			false	true		
+activity	com.One.WoodenLetter.program.filetools.lantransfer.ui.LanMediaPreviewActivity			false	true		
+activity	com.One.WoodenLetter.program.filetools.audio.AudioExtractionActivity	視頻轉音頻	视频提取音频	false	true		
+activity	com.One.WoodenLetter.ui.ContainerActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.decisions.DecisionsEditActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.decisions.DecisionsActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.decisions.cointoss.CoinTossActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.express.CourierFavoritesActivity			false	true		
+activity	com.One.WoodenLetter.activitys.user.membersub.MemberSubActivity			true	true		
+activity	com.One.WoodenLetter.activitys.user.accountmanage.AccountManageActivity			true	true		
+activity	com.One.WoodenLetter.activitys.user.LoginActivity			true	true		
+activity	com.One.WoodenLetter.activitys.SplashActivity			true	true		
+activity	com.One.WoodenLetter.LetterActivity			true	true		android.intent.action.MAIN
+activity	com.One.WoodenLetter.MainActivity			true	true		
+activity	com.One.WoodenLetter.program.dailyutils.CountdownActivity			true	true		
+activity	com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity	翻頁時鐘設定	翻页时钟设置	true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity			false	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.app.widget.WidgetOpenActivity			false	true		
+activity	com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity	体重管理小组件	体重管理小组件	true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity	小组件设置	小组件设置	true	true		android.intent.action.VIEW ｜ android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity	本月消费构成	本月消费构成	true	true		android.intent.action.VIEW ｜ android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity	纪念日小组件	纪念日小组件	true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity	做决定小组件	做决定小组件	true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity	笔记小组件	笔记小组件	true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.One.WoodenLetter.program.dailyutils.networkspeed.NetworkSpeedTestActivity				true		
+activity	com.One.WoodenLetter.ui.MaterialContainerActivity				true		
+activity	com.One.WoodenLetter.program.QueryActivity			true	true		
+activity	com.One.WoodenLetter.program.imageutils.exif.ExifActivity	照片信息编辑器	照片信息编辑器		true		
+activity	com.One.WoodenLetter.program.devicetools.MetalDetectActivity	金屬探測儀	金属探测仪		true		
+activity	com.One.WoodenLetter.program.imageutils.watermark.WaterMarkActivity				true		
+activity	com.One.WoodenLetter.program.transcodeutils.convert.ConvertActivity				true		
+activity	com.One.WoodenLetter.activitys.settings.SettingsActivity	Settings	设置		true		
+activity	com.One.WoodenLetter.activitys.user.IDUpdateActivity				true		
+activity	com.tencent.tauth.AuthActivity			true	true		android.intent.action.VIEW
+activity	com.tencent.connect.common.AssistActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.gradientimage.GradientActivity	渐变圖製作	渐变图制作		true		
+activity	com.One.WoodenLetter.program.thirdpartyutils.blibli.BiliBiliCoverActivity	封面獲取	B站封面获取	true	true		android.intent.action.SEND
+activity	com.One.WoodenLetter.program.otherutils.cangtou.CangtouPoetryActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.sketchpad.SketchpadActivity				true		
+activity	com.One.WoodenLetter.activitys.ThemeManageActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.ninegrid.NineGridActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.aiphoto.detect.GeneralResultActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.aiphoto.detect.DetectActivity				true		
+activity	com.One.WoodenLetter.wxapi.WXEntryActivity	WXEntryActivity		true	true		
+activity	com.One.WoodenLetter.wxapi.WXPayEntryActivity	WoodBox	一个木函	true	true		android.intent.action.VIEW
+activity	com.One.WoodenLetter.program.thirdpartyutils.ZhihuVideoActivity	Zhi站視頻擴展	Zhi站视频扩展	false	false		android.intent.action.SEND
+activity	com.One.WoodenLetter.program.otherutils.FastCopyActivity	快捷复制	快捷复制	true	true		android.intent.action.SEND
+activity	com.One.WoodenLetter.program.imageutils.crop.WoodboxCropActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.relative.RelationshipActivity				true		
+activity	com.One.WoodenLetter.activitys.FavoritesSyncActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.aiphoto.AiPhotoActivity				true		
+activity	com.One.WoodenLetter.program.otherutils.TodayInHistoryActivity				true		
+activity	com.One.WoodenLetter.activitys.user.ForgetPasswordActivity				true		
+activity	com.One.WoodenLetter.program.devicetools.VibratorActivity				true		
+activity	com.One.WoodenLetter.program.devicetools.deviceinfo.DeviceInfoActivity	裝置資訊面板	设备信息面板	false	true		
+activity	com.One.WoodenLetter.program.devicetools.deviceinfo.DisplayTestActivity	显示测试	显示测试	false	true		
+activity	com.One.WoodenLetter.program.devicetools.deviceinfo.VolumeTestActivity	音量键测试	音量键测试	false	true		
+activity	com.One.WoodenLetter.program.devicetools.deviceinfo.VibrationTestActivity	振动测试	振动测试	false	true		
+activity	com.One.WoodenLetter.program.devicetools.wallpaper.CurrentWallpaperActivity	獲取當前壁紙	壁纸管理器	false	true		
+activity	com.One.WoodenLetter.program.devicetools.wallpaper.WallpaperCleanViewActivity	純淨透視	纯净透视	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.screentime.ScreenTimeActivity				true		
+activity	com.One.WoodenLetter.activitys.user.RegisterActivity			true	true		
+activity	com.One.WoodenLetter.program.dailyutils.unitconverter.UnitConverterActivity	单位换算	单位换算	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.unitconverter.UnitPickerActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.ocr.OCRActivity	OCR图片文字识别	OCR图片文字识别	true	true		android.intent.action.SEND
+activity	com.One.WoodenLetter.program.imageutils.ocr.OCRBatchActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.ocr.HistoryActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.tran.TranslateActivity	翻譯	翻译	true	true		android.intent.action.PROCESS_TEXT
+activity	com.One.WoodenLetter.program.dailyutils.tran.LangSelectActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.tran.TranslateFavoritesActivity				true		
+activity	com.One.WoodenLetter.program.otherutils.common.ExchangeActivity				true		
+activity	com.One.WoodenLetter.program.otherutils.random.RandomNumberActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.scoreboard.ScoreBoardActivity				true		
+activity	com.One.WoodenLetter.program.transcodeutils.Rc4Activity				true		
+activity	com.One.WoodenLetter.program.devicetools.NoiseActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.ruler.RulerActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.ruler.CaliperActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.ruler.CaliperCalibrationActivity			false	true		
+activity	com.One.WoodenLetter.program.dailyutils.ruler.ProtractorActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.protractor.ProtractorActivity	量角標註器	量角标注器	false	true		
+activity	com.One.WoodenLetter.program.imageutils.photoeditor.PhotoEditorActivity	照片編輯器	照片编辑器	true	true		android.intent.action.EDIT ｜ android.intent.action.SEND ｜ com.One.WoodenLetter.action.EDIT_PHOTO
+activity	com.One.WoodenLetter.program.dailyutils.ruler.RulerSelectActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.ruler.MeasureActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.sticker.StickerActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.sticker.StickerMakerActivity			true	true		
+activity	com.One.WoodenLetter.program.dailyutils.compass.CompassActivity				true		
+activity	com.One.WoodenLetter.activitys.ToolsActivity				true		
+activity	com.One.WoodenLetter.program.devicetools.appmanager.AppManagerActivity				true		
+activity	com.One.WoodenLetter.program.devicetools.BigFileActivity				true		
+activity	com.One.WoodenLetter.program.dailyutils.DictionaryActivity				true		
+activity	com.One.WoodenLetter.program.textutils.TextImageActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.TextPictureActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.searchbyimage.SearchByImageActivity				true		
+activity	com.One.WoodenLetter.activitys.TextBrowseActivity	文本編輯器	文本编辑器	true	true		android.intent.action.VIEW ｜ android.intent.action.EDIT
+activity	com.One.WoodenLetter.program.imageutils.gif.GifActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.ImageBase64Activity				true		
+activity	com.One.WoodenLetter.activitys.search.SearchActivity			true	true		
+activity	com.One.WoodenLetter.app.shortcut.ToolShortcutRouterActivity			true	true		com.One.WoodenLetter.action.OPEN_TOOL_SHORTCUT
+activity	com.One.WoodenLetter.program.imageutils.stitch.ImageSpliceActivity				true		
+activity	com.One.WoodenLetter.activitys.about.AboutActivity				true		
+activity	com.One.WoodenLetter.activitys.WebActivity				true		
+activity	com.One.WoodenLetter.activitys.MarkdownWebActivity				true		
+activity	com.One.WoodenLetter.activitys.about.OpenLicenseActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.colorpicker.ColorPickerActivity	ColorPicker	ColorPicker	true	true		
+activity	com.One.WoodenLetter.program.imageutils.argon.NativeWallpaperActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.argon.ArgonWallpaperActivity				true		
+activity	com.One.WoodenLetter.program.transcodeutils.HexConvertActivity	進制轉換	进制转换		true		
+activity	com.One.WoodenLetter.program.calculator.currency.CurrencyConvertActivity				true		
+activity	com.One.WoodenLetter.program.devicetools.SpiritLevelActivity				true		
+activity	com.One.WoodenLetter.activitys.user.CaptchaActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.qrcode.QRCodeActivity				true		
+activity	com.One.WoodenLetter.program.imageutils.qrcode.QRCodeScanActivity			true	true		
+activity	com.One.WoodenLetter.program.imageutils.objectcount.ObjectCountDetectionActivity			true	true		
+activity	com.One.WoodenLetter.program.calculator.mortgagecalculator.MortGageCalculatorActivity			true	true		
+activity	com.One.WoodenLetter.program.calculator.mortgagecalculator.Activity_Result				true		
+activity	com.One.WoodenLetter.program.calculator.mortgagecalculator.Activity_Result_Combination				true		
+activity	com.One.WoodenLetter.program.dailyutils.screentime.ThemeSelectActivity			true	true		
+activity	com.One.WoodenLetter.program.imageutils.objectcount.ObjectCountDetectionResultActivity			true	true		
+activity	com.One.WoodenLetter.program.dailyutils.bookkeeping.BookkeepingAnnualReportActivity	年度账单	年度账单	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.bookkeeping.BookkeepingBudgetActivity	分类预算	分类预算	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.bookkeeping.BookkeepingActivity	记账	记账	true	true		
+activity	com.One.WoodenLetter.program.dailyutils.bookkeeping.BookkeepingAddActivity	記一筆	记一笔	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.bookkeeping.BookkeepingEditActivity	編輯記錄	编辑记录	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.slidingpuzzle.SlidingPuzzleActivity	數字排序訓練	数字排序训练	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.game2048.Game2048Activity	數字合併訓練	数字合并训练	false	true		
+activity	com.One.WoodenLetter.program.dailyutils.sudoku.SudokuActivity	数独	数独	false	true		
+activity	com.One.WoodenLetter.daily.DailyNotePreviewActivity	筆記	笔记	false	true		
+activity	com.One.WoodenLetter.daily.DailyEditorActivity	筆記	笔记	false	true		
+activity	com.One.WoodenLetter.daily.DailyItemsActivity	小事清單	笔记·清单	false	true		
+activity	com.One.WoodenLetter.daily.DailyHabitsActivity	今日打卡	今日打卡	false	true		
+activity	com.One.WoodenLetter.daily.DailyHabitEditorActivity	今日打卡	今日打卡	false	true		
+activity	com.One.WoodenLetter.daily.DailyStatisticsActivity	資料統計	数据统计	false	true		
+activity	com.One.WoodenLetter.program.filetools.pdf.PdfSelectActivity	PDF 圖片互轉	PDF 图片转换	false	true		
+activity	com.One.WoodenLetter.program.filetools.pdf.ImagesToPdfActivity	圖片轉 PDF	图片转 PDF	false	true		
+activity	com.One.WoodenLetter.program.filetools.pdf.PdfToImagesActivity	PDF 轉圖片	PDF 转图片	false	true		
+activity	com.One.WoodenLetter.ui.gallery.WidgetGalleryActivity	全部小組件	全部小组件预览	false	true		
+activity	com.alipay.sdk.app.H5PayActivity			false	true		
+activity	com.alipay.sdk.app.H5AuthActivity			false	true		
+activity	com.alipay.sdk.app.PayResultActivity			true	true		
+activity	com.alipay.sdk.app.AlipayResultActivity			true	true		
+activity	com.alipay.sdk.app.H5OpenAuthActivity			false	true		
+activity	com.alipay.sdk.app.APayEntranceActivity			false	true		
+activity	cn.woobx.webapp.WebAppMainActivity				true		
+activity	com.zhihu.matisse.ui.MatisseActivity				true		
+activity	com.zhihu.matisse.ui.CaptureDelegateActivity				true		
+activity	com.zhihu.matisse.internal.ui.AlbumPreviewActivity				true		
+activity	com.zhihu.matisse.internal.ui.SelectedPreviewActivity				true		
+activity-alias	com.One.WoodenLetter.LauncherIconV6	WoodBox	一个木函	true	false		android.intent.action.MAIN
+activity-alias	com.One.WoodenLetter.LauncherIconV5	WoodBox	一个木函	true	false		android.intent.action.MAIN
+activity-alias	com.One.WoodenLetter.LauncherIconV2	WoodBox	一个木函	true	false		android.intent.action.MAIN
+activity-alias	com.One.WoodenLetter.LauncherIconOLDV7	WoodBox	一个木函	true	false		android.intent.action.MAIN
+activity-alias	com.One.WoodenLetter.LauncherIconV1	WoodBox	一个木函	true	false		android.intent.action.MAIN

@@ -1,0 +1,45 @@
+## layout/widget_wrapper → res/dc.xml
+<RelativeLayout>
+  gravity = 17
+  padding = 0
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    id = @id/imageView
+    layout_width = -1
+    layout_height = -1
+    adjustViewBounds = true
+  <FrameLayout>
+    id = @id/buttonOverlay
+    layout_width = -1
+    layout_height = -1
+    <Button>
+      id = @id/button
+      background = @drawable/widget_button_background
+      layout_width = -1
+      layout_height = -1
+
+## layout/widget_graph → res/ry.xml
+<FrameLayout>
+  gravity = 17
+  orientation = 1
+  id = @id/frame
+  layout_width = -1
+  layout_height = -1
+  <LinearLayout>
+    orientation = 1
+    id = @id/innerFrame
+    paddingLeft = 8
+    paddingTop = 4
+    paddingRight = 8
+    paddingBottom = 8
+    layout_width = -1
+    layout_height = -1
+    <TextView>
+      textSize = @dimen/smallTextSize [14.000000sp]
+      textColor = @color/white [#ffffffff]
+      gravity = 17
+      id = @id/title
+      layout_width = -1
+      layout_height = -2
+      maxLines = 2

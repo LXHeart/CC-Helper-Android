@@ -1,0 +1,677 @@
+资源	默认值	其它配置
+dimen/abc_action_bar_content_inset_material	16.000000dp	sw600dp=24.000000dp
+dimen/abc_action_bar_content_inset_with_nav	72.000000dp	sw600dp=80.000000dp
+dimen/abc_action_bar_default_height_material	56.000000dp	sw600dp=64.000000dp; land=48.000000dp
+dimen/abc_action_bar_default_padding_end_material	0.000000dp	sw600dp=8.000000dp
+dimen/abc_action_bar_default_padding_start_material	0.000000dp	sw600dp=8.000000dp
+dimen/abc_action_bar_elevation_material	4.000000dp	
+dimen/abc_action_bar_icon_vertical_padding_material	16.000000dp	
+dimen/abc_action_bar_overflow_padding_end_material	10.000000dp	
+dimen/abc_action_bar_overflow_padding_start_material	6.000000dp	
+dimen/abc_action_bar_stacked_max_height	48.000000dp	
+dimen/abc_action_bar_stacked_tab_max_width	180.000000dp	
+dimen/abc_action_bar_subtitle_bottom_margin_material	5.000000dp	
+dimen/abc_action_bar_subtitle_top_margin_material	16777213.000000dp	
+dimen/abc_action_button_min_height_material	48.000000dp	
+dimen/abc_action_button_min_width_material	48.000000dp	
+dimen/abc_action_button_min_width_overflow_material	36.000000dp	
+dimen/abc_alert_dialog_button_bar_height	48.000000dp	h720dp=54.000000dp
+dimen/abc_alert_dialog_button_dimen	48.000000dp	
+dimen/abc_button_inset_horizontal_material	4.000000dp	
+dimen/abc_button_inset_vertical_material	6.000000dp	
+dimen/abc_button_padding_horizontal_material	8.000000dp	
+dimen/abc_button_padding_vertical_material	4.000000dp	
+dimen/abc_cascading_menus_min_smallest_width	720.000000dp	
+dimen/abc_config_prefDialogWidth	320.000000dp	sw600dp=580.000000dp; large=440.000000dp
+dimen/abc_control_corner_material	2.000000dp	
+dimen/abc_control_inset_material	4.000000dp	
+dimen/abc_control_padding_material	4.000000dp	
+dimen/abc_dialog_corner_radius_material	2.000000dp	
+dimen/abc_dialog_fixed_height_major	0.800000%	large=0.600000%
+dimen/abc_dialog_fixed_height_minor	1.000000%	large=0.900000%
+dimen/abc_dialog_fixed_width_major	320.000000dp	large=0.600000%; xlarge=0.500000%
+dimen/abc_dialog_fixed_width_minor	320.000000dp	large=0.900000%; xlarge=0.700000%
+dimen/abc_dialog_list_padding_bottom_no_buttons	8.000000dp	
+dimen/abc_dialog_list_padding_top_no_title	8.000000dp	
+dimen/abc_dialog_min_width_major	0.650000%	large=0.550000%; xlarge=0.450000%
+dimen/abc_dialog_min_width_minor	0.950000%	large=0.800000%; xlarge=0.720000%
+dimen/abc_dialog_padding_material	24.000000dp	
+dimen/abc_dialog_padding_top_material	18.000000dp	
+dimen/abc_dialog_title_divider_material	8.000000dp	
+dimen/abc_disabled_alpha_material_dark	0.3	
+dimen/abc_disabled_alpha_material_light	0.26	
+dimen/abc_dropdownitem_icon_width	32.000000dp	
+dimen/abc_dropdownitem_text_padding_left	8.000000dp	
+dimen/abc_dropdownitem_text_padding_right	8.000000dp	
+dimen/abc_edit_text_inset_bottom_material	7.000000dp	
+dimen/abc_edit_text_inset_horizontal_material	4.000000dp	
+dimen/abc_edit_text_inset_top_material	10.000000dp	
+dimen/abc_floating_window_z	16.000000dp	
+dimen/abc_list_item_height_large_material	80.000000dp	
+dimen/abc_list_item_height_material	64.000000dp	
+dimen/abc_list_item_height_small_material	48.000000dp	
+dimen/abc_list_item_padding_horizontal_material	16.000000dp	
+dimen/abc_panel_menu_list_width	296.000000dp	
+dimen/abc_progress_bar_height_material	4.000000dp	
+dimen/abc_search_view_preferred_height	48.000000dp	
+dimen/abc_search_view_preferred_width	320.000000dp	
+dimen/abc_seekbar_track_background_height_material	2.000000dp	
+dimen/abc_seekbar_track_progress_height_material	2.000000dp	
+dimen/abc_select_dialog_padding_start_material	20.000000dp	
+dimen/abc_star_big	48.000000dp	
+dimen/abc_star_medium	36.000000dp	
+dimen/abc_star_small	16.000000dp	
+dimen/abc_switch_padding	0.000000px	
+dimen/abc_text_size_body_1_material	14.000000sp	
+dimen/abc_text_size_body_2_material	14.000000sp	
+dimen/abc_text_size_button_material	14.000000sp	
+dimen/abc_text_size_caption_material	12.000000sp	
+dimen/abc_text_size_display_1_material	34.000000sp	
+dimen/abc_text_size_display_2_material	45.000000sp	
+dimen/abc_text_size_display_3_material	56.000000sp	
+dimen/abc_text_size_display_4_material	112.000000sp	
+dimen/abc_text_size_headline_material	24.000000sp	
+dimen/abc_text_size_large_material	22.000000sp	
+dimen/abc_text_size_medium_material	18.000000sp	
+dimen/abc_text_size_menu_header_material	14.000000sp	
+dimen/abc_text_size_menu_material	16.000000sp	
+dimen/abc_text_size_small_material	14.000000sp	
+dimen/abc_text_size_subhead_material	16.000000sp	
+dimen/abc_text_size_subtitle_material_toolbar	16.000000dp	sw600dp=16.000000dp; land=12.000000dp
+dimen/abc_text_size_title_material	20.000000sp	
+dimen/abc_text_size_title_material_toolbar	20.000000dp	sw600dp=20.000000dp; land=14.000000dp
+dimen/action_bar_btn_default_width	56.000000dp	sw600dp=54.000000dp; land=56.000000dp
+dimen/action_bar_default_height	48.000000dp	sw600dp=56.000000dp; land=40.000000dp
+dimen/action_bar_photo_frame_height	24.000000dp	
+dimen/action_bar_photo_frame_width	24.000000dp	
+dimen/activity_horizontal_margin	16.000000dp	
+dimen/activity_vertical_margin	16.000000dp	
+dimen/ai_assistant_privacy_card_max_height	434.000000dp	
+dimen/ai_assistant_privacy_panel_max_height	462.000000dp	
+dimen/ai_assistant_privacy_panel_max_width	472.000000dp	
+dimen/all_day_chip_horizontal_margin	2.000000dp	
+dimen/ampm_label_size	14.000000sp	land=16.000000sp
+dimen/ampm_left_padding	6.000000dp	
+dimen/arrange_task_fragment_width	256.000000dp	
+dimen/arrange_task_item_height	20.000000dp	
+dimen/arrow_height	48.000000dp	
+dimen/attachment_bottom_height	42.000000dp	
+dimen/boot_newbie_task_sample_icon_size	44.000000dp	
+dimen/bottom_bar_shadow_height_1dp	1.000000dp	
+dimen/bottom_button_corners_radius	8.000000dp	
+dimen/bottom_navigation_height	58.000000dp	sw600dp=52.000000dp
+dimen/bottom_navigation_placeholder_height	58.000000dp	sw600dp=0.000000dp
+dimen/browser_actions_context_menu_max_width	500.000000dp	
+dimen/browser_actions_context_menu_min_padding	20.000000dp	
+dimen/ca_calendar_title	62.000000dp	
+dimen/calendar_action_bar_title_text_size	20.000000sp	sw600dp=17.000000sp
+dimen/calendar_edit_error_item_height	32.000000dp	
+dimen/calendar_head_line_width	2.000000dp	
+dimen/calendar_list_title_height	22.000000dp	
+dimen/calendar_month_view_list_margin	10.000000dp	
+dimen/calendar_week_header_height	47.000000dp	
+dimen/calendar_week_header_no_lunar_height	41.000000dp	
+dimen/cancel_btn_height	48.000000dp	
+dimen/card_view_margin_vertical	8.000000dp	
+dimen/card_view_padding_h	16.000000dp	
+dimen/cardview_default_elevation	2.000000dp	
+dimen/cardview_default_radius	2.000000dp	
+dimen/checklist_item_date_size	12.000000sp	
+dimen/checklist_item_height	42.000000dp	
+dimen/checklist_item_text_size	16.000000sp	
+dimen/child_project_padding_left	40.000000dp	
+dimen/chip_flexible_circle_radius	4.000000dp	
+dimen/chip_grid_horizontal_padding	4.000000dp	
+dimen/chip_grid_vertical_margin	16.000000dp	
+dimen/chip_grid_vertical_padding	4.000000dp	
+dimen/clock_face_margin_start	64.000000dp	w320dp-land=24.000000dp; w600dp-land=64.000000dp
+dimen/collapse_gray_area_height	52.000000dp	
+dimen/column_list_padding_hor	5.000000dp	sw600dp=12.000000dp
+dimen/compact_widget_date_text_size	10.000000sp	
+dimen/compact_widget_title_text_size	12.000000sp	
+dimen/compat_button_inset_horizontal_material	4.000000dp	
+dimen/compat_button_inset_vertical_material	6.000000dp	
+dimen/compat_button_padding_horizontal_material	8.000000dp	
+dimen/compat_button_padding_vertical_material	4.000000dp	
+dimen/compat_control_corner_material	2.000000dp	
+dimen/compat_notification_large_icon_max_height	320.000000dp	
+dimen/compat_notification_large_icon_max_width	320.000000dp	
+dimen/completed_habit_detail_bottom_sheet_height	145.000000dp	sw600dp=106.000000dp
+dimen/corners_radius_activity_dialog	24.000000dp	
+dimen/corners_radius_banner	12.000000dp	
+dimen/corners_radius_btn	14.000000dp	
+dimen/corners_radius_btn_small	8.000000dp	
+dimen/corners_radius_card	14.000000dp	
+dimen/corners_radius_dialog	20.000000dp	
+dimen/corners_radius_tag	8.000000dp	
+dimen/corners_radius_widget	14.000000dp	
+dimen/corners_radius_widget_inside_img	10.000000dp	
+dimen/corners_radius_widget_inside_text	8.000000dp	
+dimen/countdown_preview_height	140.000000dp	sw600dp=100.000000dp
+dimen/countdown_preview_width	78.000000dp	sw600dp=64.000000dp
+dimen/countdown_style_choose_height	156.000000dp	sw600dp=116.000000dp
+dimen/course_widget_day_font_size	10.000000dp	
+dimen/course_widget_day_height	16.000000dp	
+dimen/course_widget_div_height	1.000000dp	
+dimen/course_widget_header_divider_margin_top	38.000000dp	
+dimen/course_widget_weekday_font_size	10.000000dp	
+dimen/course_widget_weekday_height	18.000000dp	
+dimen/custom_menu_item_text_size	16.000000sp	
+dimen/custom_snooze_inner_seek_size	120.000000dp	land=102.000000dp
+dimen/custom_snooze_outer_seek_size	168.000000dp	land=150.000000dp
+dimen/daily_reminder_bottom_date_margin_top	7.000000dp	
+dimen/date_picker_height	350.000000dp	land=292.000000dp
+dimen/def_drawer_elevation	10.000000dp	
+dimen/default_list_bottom_space	32.000000dp	
+dimen/design_appbar_elevation	4.000000dp	
+dimen/design_bottom_navigation_active_item_max_width	168.000000dp	
+dimen/design_bottom_navigation_active_item_min_width	96.000000dp	
+dimen/design_bottom_navigation_active_text_size	14.000000sp	
+dimen/design_bottom_navigation_elevation	8.000000dp	
+dimen/design_bottom_navigation_height	56.000000dp	
+dimen/design_bottom_navigation_icon_size	24.000000dp	
+dimen/design_bottom_navigation_item_max_width	96.000000dp	
+dimen/design_bottom_navigation_item_min_width	56.000000dp	
+dimen/design_bottom_navigation_label_padding	10.000000dp	
+dimen/design_bottom_navigation_margin	8.000000dp	
+dimen/design_bottom_navigation_text_size	12.000000sp	
+dimen/design_bottom_sheet_modal_elevation	16.000000dp	
+dimen/design_bottom_sheet_peek_height_min	64.000000dp	
+dimen/design_fab_border_width	0.500000dp	
+dimen/design_fab_elevation	6.000000dp	
+dimen/design_fab_image_size	24.000000dp	
+dimen/design_fab_size_mini	40.000000dp	
+dimen/design_fab_size_normal	56.000000dp	
+dimen/design_fab_translation_z_hovered_focused	6.000000dp	
+dimen/design_fab_translation_z_pressed	6.000000dp	
+dimen/design_navigation_elevation	16.000000dp	
+dimen/design_navigation_icon_padding	32.000000dp	
+dimen/design_navigation_icon_size	24.000000dp	
+dimen/design_navigation_item_horizontal_padding	16.000000dp	
+dimen/design_navigation_item_icon_padding	32.000000dp	
+dimen/design_navigation_max_width	280.000000dp	sw600dp=320.000000dp
+dimen/design_navigation_padding_bottom	8.000000dp	
+dimen/design_navigation_separator_vertical_padding	8.000000dp	
+dimen/design_snackbar_action_inline_max_width	128.000000dp	sw600dp=0.000000dp
+dimen/design_snackbar_action_text_color_alpha	1	
+dimen/design_snackbar_background_corner_radius	0.000000dp	sw600dp=2.000000dp
+dimen/design_snackbar_elevation	6.000000dp	
+dimen/design_snackbar_extra_spacing_horizontal	0.000000dp	sw600dp=24.000000dp
+dimen/design_snackbar_max_width	16777215.000000px	sw600dp=576.000000dp
+dimen/design_snackbar_min_width	16777215.000000px	sw600dp=320.000000dp
+dimen/design_snackbar_padding_horizontal	12.000000dp	
+dimen/design_snackbar_padding_vertical	14.000000dp	
+dimen/design_snackbar_padding_vertical_2lines	12.000000dp	sw600dp=@dimen/design_snackbar_padding_vertical
+dimen/design_snackbar_text_size	14.000000sp	
+dimen/design_tab_max_width	264.000000dp	
+dimen/design_tab_scrollable_min_width	72.000000dp	sw600dp=160.000000dp
+dimen/design_tab_text_size	14.000000sp	
+dimen/design_tab_text_size_2line	12.000000sp	
+dimen/design_textinput_caption_translate_y	5.000000dp	
+dimen/detail_attachment_bottom_margin	8.000000dp	
+dimen/detail_attachment_other_view_height	60.000000dp	
+dimen/detail_item_tag_font_size	12.000000sp	
+dimen/detail_list_item_tag_margin_top	4.000000dp	
+dimen/detail_list_item_tag_normal_margin	4.000000dp	
+dimen/detail_list_item_tag_padding_bottom	8.000000dp	
+dimen/detail_list_item_tag_padding_left_and_right	2.000000dp	
+dimen/detail_list_item_tag_padding_left_right	8.000000dp	
+dimen/detail_list_item_tag_padding_top	8.000000dp	
+dimen/detail_list_item_tag_padding_top_bottom	3.000000dp	
+dimen/detail_list_item_tag_text_size	13.000000sp	
+dimen/detail_small_image_fixed_height	120.000000dp	
+dimen/detail_text_view_min_height	20.000000dp	
+dimen/dialog_content_align_title_padding	10.000000dp	
+dimen/dialog_content_padding_default	14.000000dp	
+dimen/dialog_item_height	48.000000dp	
+dimen/dialog_title_left	24.000000dp	
+dimen/dialog_title_margin_top	6.000000dp	
+dimen/disabled_alpha_material_dark	0.3	
+dimen/disabled_alpha_material_light	0.26	
+dimen/divider_1	1.000000dp	
+dimen/divider_3	2.000000px	
+dimen/divider_height	0.000000px	
+dimen/drag_chip_elevation	6.000000dp	
+dimen/drag_page_scroll_area_edge	30.000000dp	
+dimen/edit_project_item_name_padding_left	16.000000dp	
+dimen/fastscroll_default_thickness	8.000000dp	
+dimen/fastscroll_margin	0.000000dp	
+dimen/fastscroll_minimum_range	50.000000dp	
+dimen/fingerprint_icon_size	64.000000dp	
+dimen/full_screen_text_size	80.000000sp	land=96.000000sp
+dimen/gap_height_4	4.000000dp	
+dimen/gap_height_8	8.000000dp	
+dimen/grid_all_day_chip_spacing	4.000000dp	
+dimen/grid_all_day_event_min_height	16.000000dp	
+dimen/grid_calendar_content_view_height	252.000000dp	
+dimen/grid_hour_height_default	52.000000dp	
+dimen/grid_hour_height_max	144.000000dp	
+dimen/grid_hour_height_min	24.000000dp	
+dimen/grid_row_layout_divider_height	1.000000dp	
+dimen/grid_timetable_share_preview_height_default	50.000000dp	
+dimen/grid_widget_cell_task_item_height	12.000000dp	
+dimen/grid_widget_cell_task_item_height_big_style	17.000000dp	
+dimen/grid_widget_cell_task_item_height_normal	13.000000dp	
+dimen/grid_widget_cell_task_item_margin_bottom	2.000000dp	
+dimen/grid_widget_cell_text_height	15.000000dp	
+dimen/grid_widget_cell_text_height_big_style	20.000000dp	
+dimen/grid_widget_cell_text_height_normal	16.000000dp	
+dimen/grid_widget_week_title_height	20.000000sp	
+dimen/gridline_height	0.500000dp	
+dimen/grids_now_line_stroke_width	1.000000dp	
+dimen/gta_dialog_divider_width	1.000000px	xlarge=2.000000px
+dimen/habit_arrow_size	48.000000dp	sw600dp=40.000000dp
+dimen/habit_check_view_content_half_height	34.000000dp	sw600dp=21.000000dp
+dimen/habit_check_view_content_height	68.000000dp	sw600dp=42.000000dp
+dimen/habit_check_view_content_width	224.000000dp	sw600dp=140.000000dp
+dimen/habit_check_view_height	80.000000dp	sw600dp=54.000000dp
+dimen/habit_check_view_icon_size	30.000000dp	sw600dp=24.000000dp
+dimen/habit_check_view_width	240.000000dp	sw600dp=160.000000dp
+dimen/habit_detail_bottom_sheet_height	56.000000dp	sw600dp=40.000000dp
+dimen/habit_statistics_top_corner_radius	8.000000dp	
+dimen/height_12dp	12.000000dp	
+dimen/height_16dp	16.000000dp	
+dimen/height_25dp	25.000000dp	
+dimen/height_36dp	36.000000dp	
+dimen/height_ringtone_item	48.000000dp	
+dimen/highlight_alpha_material_colored	0.26	
+dimen/highlight_alpha_material_dark	0.2	
+dimen/highlight_alpha_material_light	0.12	
+dimen/highlight_hours_text_size	10.000000sp	
+dimen/hint_alpha_material_dark	0.5	
+dimen/hint_alpha_material_light	0.38	
+dimen/hint_pressed_alpha_material_dark	0.7	
+dimen/hint_pressed_alpha_material_light	0.54	
+dimen/hours_text_size	12.000000sp	
+dimen/icon_normal_size	24.000000dp	
+dimen/input_item_radius	14.000000dp	
+dimen/item_node_child_offset	30.000000dp	
+dimen/item_touch_helper_max_drag_scroll_per_frame	20.000000dp	
+dimen/item_touch_helper_swipe_escape_max_velocity	800.000000dp	
+dimen/item_touch_helper_swipe_escape_velocity	120.000000dp	
+dimen/level_placeholder_offset	8.000000dp	
+dimen/list_item_gap	16.000000dp	
+dimen/list_view_item_height_high	56.000000dp	
+dimen/lock_pattern_circle_size	20.000000dp	
+dimen/login_page_title_margin_top	44.000000dp	sw600dp-land=0.000000dp
+dimen/m3_back_progress_bottom_container_max_scale_x_distance	48.000000dp	
+dimen/m3_back_progress_bottom_container_max_scale_y_distance	24.000000dp	
+dimen/m3_back_progress_main_container_max_translation_y	24.000000dp	
+dimen/m3_back_progress_main_container_min_edge_gap	8.000000dp	
+dimen/m3_back_progress_side_container_max_scale_x_distance_grow	12.000000dp	
+dimen/m3_back_progress_side_container_max_scale_x_distance_shrink	24.000000dp	
+dimen/m3_back_progress_side_container_max_scale_y_distance	48.000000dp	
+dimen/m3_badge_size	6.000000dp	
+dimen/m3_badge_with_text_size	16.000000dp	
+dimen/m3_badge_with_text_vertical_padding	2.000000dp	
+dimen/m3_bottom_sheet_drag_handle_bottom_padding	20.000000dp	
+dimen/m3_bottomappbar_horizontal_padding	4.000000dp	
+dimen/m3_carousel_debug_keyline_width	2.000000dp	
+dimen/m3_carousel_gone_size	1.000000dp	
+dimen/m3_carousel_small_item_size_max	56.000000dp	
+dimen/m3_carousel_small_item_size_min	40.000000dp	
+dimen/m3_comp_badge_large_size	16.000000dp	
+dimen/m3_comp_badge_size	6.000000dp	
+dimen/m3_comp_outlined_autocomplete_menu_container_elevation	3.000000dp	
+dimen/m3_comp_outlined_text_field_focus_outline_width	2.000000dp	
+dimen/m3_comp_outlined_text_field_outline_width	1.000000dp	
+dimen/m3_comp_primary_navigation_tab_with_icon_icon_size	24.000000dp	
+dimen/m3_comp_search_bar_container_elevation	6.000000dp	
+dimen/m3_comp_search_bar_container_height	56.000000dp	
+dimen/m3_comp_search_view_container_elevation	6.000000dp	
+dimen/m3_comp_sheet_bottom_docked_drag_handle_height	4.000000dp	
+dimen/m3_comp_sheet_bottom_docked_drag_handle_width	32.000000dp	
+dimen/m3_comp_sheet_side_docked_container_width	256.000000dp	
+dimen/m3_comp_sheet_side_docked_standard_container_elevation	0.000000dp	
+dimen/m3_comp_switch_disabled_selected_handle_opacity	1	
+dimen/m3_comp_switch_disabled_selected_icon_opacity	0.38	
+dimen/m3_comp_switch_disabled_track_opacity	0.12	
+dimen/m3_comp_switch_disabled_unselected_handle_opacity	0.38	
+dimen/m3_comp_switch_disabled_unselected_icon_opacity	0.38	
+dimen/m3_comp_switch_track_height	32.000000dp	
+dimen/m3_comp_switch_track_width	52.000000dp	
+dimen/m3_navigation_item_active_indicator_label_padding	4.000000dp	
+dimen/m3_navigation_rail_item_padding_bottom_with_large_font	16.000000dp	
+dimen/m3_navigation_rail_item_padding_top_with_large_font	12.000000dp	
+dimen/m3_searchbar_elevation	6.000000dp	
+dimen/m3_searchbar_height	56.000000dp	
+dimen/m3_searchbar_margin_horizontal	16.000000dp	
+dimen/m3_searchbar_margin_vertical	16.000000dp	
+dimen/m3_searchbar_padding_start	4.000000dp	
+dimen/m3_searchbar_text_margin_start_no_navigation_icon	16.000000dp	
+dimen/m3_searchbar_text_size	16.000000sp	
+dimen/m3_searchview_divider_size	1.000000dp	
+dimen/m3_searchview_elevation	6.000000dp	
+dimen/m3_side_sheet_standard_elevation	0.000000dp	
+dimen/m3_side_sheet_width	256.000000dp	
+dimen/m3_sys_elevation_level0	0.000000dp	
+dimen/m3_sys_elevation_level2	3.000000dp	
+dimen/m3_sys_elevation_level3	6.000000dp	
+dimen/m3_sys_motion_easing_standard_control_x1	0.2	
+dimen/m3_sys_motion_easing_standard_control_x2	0.000000e+00	
+dimen/m3_sys_motion_easing_standard_control_y1	0.000000e+00	
+dimen/m3_sys_motion_easing_standard_control_y2	1	
+dimen/material_clock_display_height	80.000000dp	
+dimen/material_clock_display_padding	24.000000dp	
+dimen/material_clock_display_width	96.000000dp	
+dimen/material_clock_hand_center_dot_radius	4.000000dp	
+dimen/material_clock_hand_padding	4.000000dp	
+dimen/material_clock_hand_stroke_width	2.000000dp	
+dimen/material_clock_number_text_size	15.000000sp	
+dimen/material_clock_period_toggle_height	96.000000dp	
+dimen/material_clock_period_toggle_horizontal_gap	12.000000dp	
+dimen/material_clock_period_toggle_vertical_gap	12.000000dp	
+dimen/material_clock_period_toggle_width	52.000000dp	
+dimen/material_clock_size	256.000000dp	
+dimen/material_cursor_inset	16777212.000000dp	
+dimen/material_cursor_width	2.000000dp	
+dimen/material_divider_thickness	1.000000dp	
+dimen/material_emphasis_disabled	0.38	
+dimen/material_emphasis_high_type	0.87	
+dimen/material_filled_edittext_font_1_3_padding_bottom	12.000000dp	
+dimen/material_filled_edittext_font_1_3_padding_top	23.000000dp	
+dimen/material_filled_edittext_font_2_0_padding_bottom	8.000000dp	
+dimen/material_filled_edittext_font_2_0_padding_top	32.000000dp	
+dimen/material_font_1_3_box_collapsed_padding_top	4.000000dp	
+dimen/material_font_2_0_box_collapsed_padding_top	8.000000dp	
+dimen/material_helper_text_default_padding_top	4.000000dp	
+dimen/material_helper_text_font_1_3_padding_horizontal	12.000000dp	
+dimen/material_helper_text_font_1_3_padding_top	8.000000dp	
+dimen/material_input_text_to_prefix_suffix_padding	2.000000dp	
+dimen/material_normal_padding	16.000000dp	
+dimen/material_normal_padding_10dp	10.000000dp	
+dimen/material_normal_padding_5dp	5.000000dp	
+dimen/material_normal_padding_half	8.000000dp	
+dimen/material_time_picker_minimum_screen_height	560.000000dp	land=450.000000dp
+dimen/material_time_picker_minimum_screen_width	340.000000dp	land=600.000000dp
+dimen/matrix_condition_edit_horizontal_margin	16.000000dp	
+dimen/max_sheet_width	460.000000dp	
+dimen/md_title_margin_level2	14.000000dp	
+dimen/min_y_span	100.000000dp	
+dimen/mtrl_badge_horizontal_edge_offset	4.000000dp	
+dimen/mtrl_badge_long_text_horizontal_padding	4.000000dp	
+dimen/mtrl_badge_size	8.000000dp	
+dimen/mtrl_badge_text_horizontal_edge_offset	6.000000dp	
+dimen/mtrl_badge_text_size	10.000000sp	
+dimen/mtrl_badge_with_text_size	16.000000dp	
+dimen/mtrl_bottomappbar_fabOffsetEndMode	60.000000dp	
+dimen/mtrl_bottomappbar_fab_bottom_margin	16.000000dp	
+dimen/mtrl_bottomappbar_fab_cradle_margin	5.000000dp	
+dimen/mtrl_bottomappbar_fab_cradle_rounded_corner_radius	8.000000dp	
+dimen/mtrl_bottomappbar_fab_cradle_vertical_offset	0.000000dp	
+dimen/mtrl_bottomappbar_height	56.000000dp	sw600dp=64.000000dp
+dimen/mtrl_btn_disabled_elevation	0.000000dp	
+dimen/mtrl_btn_disabled_z	0.000000dp	
+dimen/mtrl_btn_elevation	2.000000dp	
+dimen/mtrl_btn_focused_z	2.000000dp	
+dimen/mtrl_btn_hovered_z	2.000000dp	
+dimen/mtrl_btn_icon_padding	8.000000dp	
+dimen/mtrl_btn_inset	6.000000dp	
+dimen/mtrl_btn_max_width	320.000000dp	
+dimen/mtrl_btn_padding_bottom	4.000000dp	
+dimen/mtrl_btn_padding_left	16.000000dp	
+dimen/mtrl_btn_padding_right	16.000000dp	
+dimen/mtrl_btn_padding_top	4.000000dp	
+dimen/mtrl_btn_pressed_z	6.000000dp	
+dimen/mtrl_btn_z	0.000000dp	
+dimen/mtrl_calendar_action_confirm_button_min_width	64.000000dp	
+dimen/mtrl_calendar_action_height	52.000000dp	
+dimen/mtrl_calendar_action_padding	8.000000dp	
+dimen/mtrl_calendar_bottom_padding	0.000000dp	w360dp-port=4.000000dp; w400dp-port=0.000000dp; h360dp-land=4.000000dp; h480dp-land=0.000000dp
+dimen/mtrl_calendar_content_padding	12.000000dp	
+dimen/mtrl_calendar_day_corner	15.000000dp	w360dp-port=18.000000dp; w400dp-port=22.000000dp; h360dp-land=18.000000dp; h480dp-land=22.000000dp
+dimen/mtrl_calendar_day_height	32.000000dp	w360dp-port=40.000000dp; w400dp-port=48.000000dp; h360dp-land=40.000000dp; h480dp-land=48.000000dp
+dimen/mtrl_calendar_day_horizontal_padding	3.000000dp	w360dp-port=2.000000dp; h360dp-land=2.000000dp
+dimen/mtrl_calendar_day_today_stroke	1.000000dp	
+dimen/mtrl_calendar_day_vertical_padding	1.000000dp	w360dp-port=2.000000dp; h360dp-land=2.000000dp
+dimen/mtrl_calendar_day_width	36.000000dp	w360dp-port=40.000000dp; w400dp-port=48.000000dp; h360dp-land=40.000000dp; h480dp-land=48.000000dp
+dimen/mtrl_calendar_days_of_week_height	24.000000dp	w360dp-port=40.000000dp; w400dp-port=48.000000dp; land=20.000000dp; h360dp-land=20.000000dp
+dimen/mtrl_calendar_dialog_background_inset	16.000000dp	
+dimen/mtrl_calendar_header_content_padding	12.000000dp	land=4.000000dp
+dimen/mtrl_calendar_header_content_padding_fullscreen	4.000000dp	
+dimen/mtrl_calendar_header_divider_thickness	1.000000dp	
+dimen/mtrl_calendar_header_height_fullscreen	128.000000dp	land=96.000000dp
+dimen/mtrl_calendar_header_selection_line_height	32.000000dp	
+dimen/mtrl_calendar_header_text_padding	12.000000dp	
+dimen/mtrl_calendar_header_toggle_margin_bottom	8.000000dp	land=0.000000dp
+dimen/mtrl_calendar_header_toggle_margin_top	24.000000dp	land=0.000000dp
+dimen/mtrl_calendar_landscape_header_width	0.000000dp	land=104.000000dp; h360dp-land=128.000000dp; h480dp-land=168.000000dp
+dimen/mtrl_calendar_maximum_default_fullscreen_minor_axis	480.000000dp	
+dimen/mtrl_calendar_month_horizontal_padding	2.000000dp	w360dp-port=4.000000dp; w400dp-port=0.000000dp; h360dp-land=4.000000dp; h480dp-land=0.000000dp
+dimen/mtrl_calendar_month_vertical_padding	0.000000dp	
+dimen/mtrl_calendar_navigation_bottom_padding	4.000000dp	
+dimen/mtrl_calendar_navigation_height	48.000000dp	
+dimen/mtrl_calendar_navigation_top_padding	4.000000dp	
+dimen/mtrl_calendar_pre_l_text_clip_padding	0.000000dp	
+dimen/mtrl_calendar_selection_baseline_to_top_fullscreen	104.000000dp	land=68.000000dp
+dimen/mtrl_calendar_selection_text_baseline_to_top	100.000000dp	land=64.000000dp
+dimen/mtrl_calendar_text_input_padding_top	16.000000dp	land=32.000000dp
+dimen/mtrl_calendar_title_baseline_to_top	28.000000dp	land=24.000000dp
+dimen/mtrl_calendar_title_baseline_to_top_fullscreen	68.000000dp	land=32.000000dp
+dimen/mtrl_calendar_year_corner	18.000000dp	
+dimen/mtrl_calendar_year_height	52.000000dp	
+dimen/mtrl_calendar_year_horizontal_padding	8.000000dp	
+dimen/mtrl_calendar_year_vertical_padding	8.000000dp	
+dimen/mtrl_calendar_year_width	88.000000dp	
+dimen/mtrl_card_checked_icon_margin	8.000000dp	
+dimen/mtrl_card_checked_icon_size	24.000000dp	
+dimen/mtrl_card_dragged_z	5.000000dp	
+dimen/mtrl_card_elevation	1.000000dp	
+dimen/mtrl_chip_pressed_translation_z	3.000000dp	
+dimen/mtrl_exposed_dropdown_menu_popup_elevation	8.000000dp	
+dimen/mtrl_exposed_dropdown_menu_popup_vertical_padding	8.000000dp	
+dimen/mtrl_extended_fab_bottom_padding	12.000000dp	
+dimen/mtrl_extended_fab_disabled_elevation	0.000000dp	
+dimen/mtrl_extended_fab_disabled_translation_z	0.000000dp	
+dimen/mtrl_extended_fab_elevation	6.000000dp	
+dimen/mtrl_extended_fab_end_padding	20.000000dp	
+dimen/mtrl_extended_fab_end_padding_icon	20.000000dp	
+dimen/mtrl_extended_fab_icon_size	24.000000dp	
+dimen/mtrl_extended_fab_icon_text_spacing	12.000000dp	
+dimen/mtrl_extended_fab_min_height	48.000000dp	
+dimen/mtrl_extended_fab_min_width	120.000000dp	
+dimen/mtrl_extended_fab_start_padding	20.000000dp	
+dimen/mtrl_extended_fab_start_padding_icon	12.000000dp	
+dimen/mtrl_extended_fab_top_padding	12.000000dp	
+dimen/mtrl_extended_fab_translation_z_base	0.000000dp	
+dimen/mtrl_extended_fab_translation_z_hovered_focused	2.000000dp	
+dimen/mtrl_extended_fab_translation_z_pressed	6.000000dp	
+dimen/mtrl_fab_min_touch_target	48.000000dp	
+dimen/mtrl_high_ripple_default_alpha	0.48	v28=0.24
+dimen/mtrl_high_ripple_focused_alpha	0.48	v28=0.4
+dimen/mtrl_high_ripple_hovered_alpha	0.16	v28=0.4
+dimen/mtrl_high_ripple_pressed_alpha	0.48	v28=0.24
+dimen/mtrl_low_ripple_default_alpha	0.24	v28=0.12
+dimen/mtrl_low_ripple_focused_alpha	0.24	v28=0.2
+dimen/mtrl_low_ripple_hovered_alpha	0.08	v28=0.2
+dimen/mtrl_low_ripple_pressed_alpha	0.24	v28=0.12
+dimen/mtrl_min_touch_target_size	48.000000dp	
+dimen/mtrl_navigation_bar_item_default_icon_size	24.000000dp	
+dimen/mtrl_navigation_bar_item_default_margin	8.000000dp	
+dimen/mtrl_navigation_rail_active_text_size	14.000000dp	
+dimen/mtrl_navigation_rail_default_width	72.000000dp	
+dimen/mtrl_navigation_rail_elevation	8.000000dp	
+dimen/mtrl_navigation_rail_icon_margin	14.000000dp	
+dimen/mtrl_navigation_rail_icon_size	24.000000dp	
+dimen/mtrl_navigation_rail_margin	8.000000dp	
+dimen/mtrl_navigation_rail_text_bottom_margin	16.000000dp	
+dimen/mtrl_navigation_rail_text_size	12.000000dp	
+dimen/mtrl_progress_circular_inset_medium	4.000000dp	
+dimen/mtrl_progress_circular_size_medium	40.000000dp	
+dimen/mtrl_progress_circular_track_thickness_medium	4.000000dp	
+dimen/mtrl_progress_track_thickness	4.000000dp	
+dimen/mtrl_shape_corner_size_small_component	4.000000dp	
+dimen/mtrl_slider_halo_radius	24.000000dp	
+dimen/mtrl_slider_label_padding	4.000000dp	
+dimen/mtrl_slider_thumb_elevation	1.000000dp	
+dimen/mtrl_slider_thumb_radius	10.000000dp	
+dimen/mtrl_slider_tick_radius	1.000000dp	
+dimen/mtrl_slider_track_height	4.000000dp	
+dimen/mtrl_slider_track_side_padding	16.000000dp	
+dimen/mtrl_slider_widget_height	48.000000dp	
+dimen/mtrl_snackbar_background_corner_radius	4.000000dp	
+dimen/mtrl_switch_text_padding	16.000000dp	
+dimen/mtrl_switch_thumb_elevation	4.000000dp	
+dimen/mtrl_switch_thumb_icon_size	16.000000dp	
+dimen/mtrl_switch_thumb_size	32.000000dp	
+dimen/mtrl_switch_track_height	32.000000dp	
+dimen/mtrl_switch_track_width	52.000000dp	
+dimen/mtrl_textinput_box_label_cutout_padding	4.000000dp	
+dimen/mtrl_textinput_box_stroke_width_default	1.000000dp	
+dimen/mtrl_textinput_box_stroke_width_focused	2.000000dp	
+dimen/mtrl_textinput_counter_margin_start	16.000000dp	
+dimen/mtrl_textinput_end_icon_margin_start	4.000000dp	
+dimen/mtrl_textinput_start_icon_margin_end	0.000000dp	
+dimen/mtrl_toolbar_default_height	56.000000dp	sw600dp=64.000000dp
+dimen/mtrl_tooltip_arrowSize	14.000000dp	
+dimen/mtrl_tooltip_minHeight	32.000000dp	
+dimen/mtrl_tooltip_minWidth	32.000000dp	
+dimen/mtrl_tooltip_padding	12.000000dp	
+dimen/normal_widget_date_text_size	12.000000sp	
+dimen/normal_widget_title_text_size	15.000000sp	
+dimen/notification_action_icon_size	32.000000dp	
+dimen/notification_action_text_size	13.000000sp	
+dimen/notification_big_circle_margin	12.000000dp	
+dimen/notification_content_margin_start	0.000000dp	
+dimen/notification_large_icon_height	64.000000dp	
+dimen/notification_large_icon_width	64.000000dp	
+dimen/notification_main_column_padding_top	0.000000dp	
+dimen/notification_media_narrow_margin	12.000000dp	
+dimen/notification_right_icon_size	16.000000dp	
+dimen/notification_right_side_padding_top	4.000000dp	
+dimen/notification_small_icon_background_padding	3.000000dp	
+dimen/notification_small_icon_size_as_large	24.000000dp	
+dimen/notification_subtext_size	13.000000sp	
+dimen/notification_top_pad	10.000000dp	
+dimen/notification_top_pad_large_text	5.000000dp	
+dimen/now_time_text_size	10.000000sp	
+dimen/one_day_fragment_padding	10.000000dp	
+dimen/picker_dimen	260.000000dp	land=240.000000dp
+dimen/pomo_task_detail_title_height	36.000000dp	
+dimen/pomodoro_btn_height	42.000000dp	
+dimen/pomodoro_btn_width	140.000000dp	
+dimen/pref_card_padding_end	14.000000dp	
+dimen/pref_item_radius_v8	14.000000dp	
+dimen/preference_dropdown_padding_start	72.000000dp	
+dimen/preference_icon_minWidth	0.000000dp	
+dimen/preference_margin	16.000000dp	
+dimen/preference_margin_half	8.000000dp	
+dimen/preference_margin_top	8.000000dp	
+dimen/preference_padding_end	16.000000dp	
+dimen/preference_padding_h	16.000000dp	
+dimen/preference_padding_start	16.000000dp	
+dimen/preference_seekbar_padding_horizontal	0.000000dp	
+dimen/preference_seekbar_padding_vertical	15.000000dp	
+dimen/preference_seekbar_value_minWidth	36.000000dp	
+dimen/preference_single_line_height	50.000000dp	
+dimen/preference_single_line_height_min	45.000000dp	
+dimen/preference_two_line_height	70.000000dp	
+dimen/privacy_policy_dialog_header_margin_top	76.000000dp	sw600dp-land=48.000000dp
+dimen/progressbar_horizontal_height	3.000000dp	
+dimen/quick_add_popup_top_radius	20.000000dp	
+dimen/quick_add_view_choose_layout_height	48.000000dp	
+dimen/quick_date_basic_box_item_height	90.000000dp	
+dimen/quick_date_basic_box_item_width	90.000000dp	
+dimen/quick_date_section_item_height	48.000000dp	
+dimen/quickbar_text_min_width	160.000000dp	large=192.000000dp; xlarge-land=256.000000dp
+dimen/reminder_popup_base_height	279.000000dp	
+dimen/reminder_snooze_time_layout_height	279.000000dp	
+dimen/repeat_text_max_width	200.000000dp	xhdpi=280.000000dp
+dimen/reply_at_image_margin_right	10.000000dp	
+dimen/reply_at_image_size	30.000000dp	
+dimen/round_btn_height	32.000000dp	
+dimen/round_progress_bar_circle_width	6.000000dp	
+dimen/round_progress_bar_circle_width_pt	6.000000dp	
+dimen/search_foot_height	80.000000dp	
+dimen/send_task_image_margin	20.000000dp	
+dimen/separator_padding	4.000000dp	
+dimen/share_all_height	280.000000dp	
+dimen/share_app_view_height	76.000000dp	
+dimen/share_thumbnail_spacing	1.000000dp	large=2.000000dp
+dimen/slide_menu_bottom_bar_height	56.000000dp	sw600dp=46.000000dp
+dimen/slide_user_info_height	90.000000dp	
+dimen/snack_bar_elevation	0.000000dp	
+dimen/snackbar_margin_bottom	72.000000dp	
+dimen/tag_dropdown_padding	10.000000dp	
+dimen/tag_dropdown_text_size	16.000000sp	
+dimen/tag_popup_item_height	48.000000dp	
+dimen/task_activities_move_distance_middle	96.000000dp	
+dimen/task_activities_move_distance_middle_large	100.000000dp	
+dimen/task_activities_move_distance_top	120.000000dp	
+dimen/task_activities_move_distance_top_large	124.000000dp	
+dimen/task_activities_msg_height	68.000000dp	
+dimen/task_and_list_share_activity_image_margin_bottom	16.000000dp	
+dimen/task_and_list_share_activity_image_margin_top	16.000000dp	
+dimen/task_and_list_share_activity_item_send_app_horizontal	68.000000dp	
+dimen/task_and_list_share_activity_item_send_app_vertical	76.000000dp	
+dimen/task_desc_padding_bottom_collapsed	4.000000dp	
+dimen/task_detail_input_bar_height	48.000000dp	
+dimen/task_detail_padding_bottom	6.000000dp	
+dimen/task_detail_padding_left	14.000000dp	
+dimen/task_detail_padding_right	24.000000dp	
+dimen/task_detail_padding_top	6.000000dp	
+dimen/task_detail_page_padding_h	19.000000dp	
+dimen/task_detail_text_size	15.000000sp	
+dimen/task_detail_title_item_height	37.000000dp	
+dimen/task_item_color_check_icon_size	24.000000dp	
+dimen/task_item_color_width	3.000000dp	
+dimen/task_item_height_large	67.599976dp	
+dimen/task_item_height_normal	52.000000dp	
+dimen/task_item_title_font_size	16.000000sp	
+dimen/task_popup_window_horizontal_margin	10.000000dp	
+dimen/task_project_max_width	160.000000dp	
+dimen/textSize_14_pt	14.000000dp	
+dimen/textSize_16_pt	16.000000dp	
+dimen/textSize_45_pt	45.000000pt	
+dimen/textSize_time	44.000000sp	
+dimen/text_item_vertical_margin	8.000000dp	
+dimen/text_size_16	16.000000sp	
+dimen/theme_preview_margin_top	0.000000dp	
+dimen/three_day_widget_day_margin	4.000000dp	
+dimen/three_day_widget_day_of_month_height	19.000000dp	
+dimen/three_day_widget_day_of_week_height	12.000000dp	
+dimen/three_day_widget_week_margin_bottom	3.000000dp	
+dimen/three_widget_cell_task_item_height	18.000000dp	
+dimen/time_label_size	40.000000sp	land=48.000000sp
+dimen/time_text_size	11.000000sp	
+dimen/time_text_size_small	10.000000sp	
+dimen/timeline_icon_size	16.000000sp	
+dimen/timer_line_height	14.000000dp	
+dimen/toolbar_elevation	4.000000dp	
+dimen/tooltip_corner_radius	2.000000dp	
+dimen/tooltip_horizontal_padding	16.000000dp	
+dimen/tooltip_margin	8.000000dp	
+dimen/tooltip_precise_anchor_extra_offset	8.000000dp	
+dimen/tooltip_precise_anchor_threshold	96.000000dp	
+dimen/tooltip_vertical_padding	6.500000dp	
+dimen/tooltip_y_offset_non_touch	0.000000dp	
+dimen/tooltip_y_offset_touch	16.000000dp	
+dimen/userphotosize	64.000000dp	
+dimen/value_10_pt	10.000000pt	
+dimen/value_20_dp	20.000000dp	
+dimen/value_24_pt	24.000000dp	
+dimen/value_8_pt	8.000000dp	
+dimen/value_goal_height	32.000000dp	
+dimen/visual_effect_home_header_icon_size	38.000000dp	
+dimen/visual_effect_home_header_spacing	14.000000dp	
+dimen/visual_effect_home_header_title_text_size	20.000000sp	
+dimen/visual_effect_home_tab_bottom_content_space	80.000000dp	
+dimen/voice_input_cancel_distance	60.000000dp	
+dimen/week_day_header_height	48.000000dp	
+dimen/week_header_text_left_margin	8.000000dp	
+dimen/week_hour_view_width	50.000000dp	
+dimen/week_hours_text_size	12.000000sp	
+dimen/widget_2x2_size	110.000000dp	
+dimen/widget_add_task_title_and_content_height	152.000000dp	sw600dp=248.000000dp
+dimen/widget_calendar_timeline_width	37.000000dp	
+dimen/widget_calendar_titlebar_height	36.000000dp	
+dimen/widget_item_check_item_size	24.000000dp	
+dimen/widget_item_height	40.000000dp	
+dimen/widget_padding	12.000000dp	
+dimen/widget_preference_content_padding_horizontal	16.000000dp	
+dimen/widget_preference_content_padding_vertical	8.000000dp	
+dimen/widget_preview_elevation	30.000000dp	
+dimen/widget_task_widget_titlebar_height	30.000000dp	
+dimen/widget_task_widget_titlebar_padding_top	4.000000dp	
+dimen/widget_title_icon_width	38.000000dp	
+dimen/widget_weekbar_height	61.000000dp type drawable id=08 entryCount=2197	

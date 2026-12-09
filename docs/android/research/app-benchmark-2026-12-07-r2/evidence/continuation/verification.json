@@ -1,0 +1,81 @@
+{
+  "checkedDate": "2026-12-07",
+  "status": "PASS",
+  "scope": "Research documents and protected file content only; not product testing",
+  "checks": {
+    "coverage": {
+      "candidates": 61,
+      "proposals": 61,
+      "appAndUiSources": 88,
+      "ccDerivedSources": 1,
+      "priorBjs": 41,
+      "priorBjsReviewed": 41,
+      "areas": 10
+    },
+    "priorities": {
+      "P1": 12,
+      "P0": 3,
+      "P2": 9,
+      "不做": 37
+    },
+    "verdicts": {
+      "部分已有": 16,
+      "确认缺口": 8,
+      "证据不足": 14,
+      "已有无需做": 13,
+      "与现行决定冲突": 10
+    },
+    "dependencies": {
+      "edges": 13,
+      "cycles": false,
+      "activeRecommendations": 24
+    },
+    "providers": {
+      "qianji": 16,
+      "wooden-letter": 11,
+      "habit": 6,
+      "ticktick": 28,
+      "total": 61
+    },
+    "references": {
+      "relativeLinksChecked": 835,
+      "uniquePathLineReferencesChecked": 156,
+      "markdownFilesChecked": 37
+    },
+    "device": {
+      "pngCount": 14,
+      "matchingStructureFiles": 14,
+      "packageIdentityChecked": true,
+      "accountRedactionRecorded": true,
+      "lastObservedForeground": "com.miui.home",
+      "verificationScope": "read-only navigation; no business mutation or background-state equivalence claim"
+    },
+    "protectedFiles": {
+      "count": 1297,
+      "unchanged": 1297,
+      "changed": [],
+      "missing": []
+    },
+    "reviews": {
+      "review-apps.json": {
+        "status": "PASS",
+        "openIssues": []
+      },
+      "review-proposals.json": {
+        "status": "PASS",
+        "openIssues": []
+      },
+      "review-ui.json": {
+        "status": "PASS",
+        "openIssues": []
+      }
+    },
+    "structure": {
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "details": "structure-validation.json"
+    }
+  },
+  "errors": []
+}

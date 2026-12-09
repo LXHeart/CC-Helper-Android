@@ -1,0 +1,10 @@
+# qj-12-savings  package=com.mutangtech.qianji  screen=1080×2340px  density=2.75  nodes=17 kept=7
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-12-savings.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+ScrollView [scroll] px(0,0 1080×2340) dp(0,0 392.7×850.9)
+  ViewGroup id/activity_toolbar_id [click] px(0,90 1080×154) dp(0,32.7 392.7×56)
+    ImageButton desc="返回" [click] px(0,90 154×154) dp(0,32.7 56×56)
+    TextView text="存钱计划" px(165,137 181×59) dp(60,49.8 65.8×21.5)
+    Button id/action_guide desc="使用指南" [click] px(948,101 132×132) dp(344.7,36.7 48×48)
+  TextView id/saving_plan_home_empty text="暂无存钱计划" px(0,810 1080×719) dp(0,294.5 392.7×261.5)
+  Button id/fab_add text="添加计划" [click] px(352,2120 376×132) dp(128,770.9 136.7×48)

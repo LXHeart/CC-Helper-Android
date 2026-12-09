@@ -1,0 +1,7 @@
+小组件	provider 类	预览资源	原文件	格式	PNG
+widget_checkmark_info,org.isoron.uhabits.widgets.CheckmarkWidgetProvider,drawable/widget_preview_checkmark,res/XX.png,PNG,widget_checkmark_info.png
+widget_history_info,org.isoron.uhabits.widgets.HistoryWidgetProvider,drawable/widget_preview_history,res/ym.png,PNG,widget_history_info.png
+widget_score_info,org.isoron.uhabits.widgets.ScoreWidgetProvider,drawable/widget_preview_score,res/Qk.png,PNG,widget_score_info.png
+widget_streak_info,org.isoron.uhabits.widgets.StreakWidgetProvider,drawable/widget_preview_streaks,res/8R.png,PNG,widget_streak_info.png
+widget_frequency_info,org.isoron.uhabits.widgets.FrequencyWidgetProvider,drawable/widget_preview_frequency,res/fq.png,PNG,widget_frequency_info.png
+widget_target_info,org.isoron.uhabits.widgets.TargetWidgetProvider,drawable/widget_preview_target,res/cw.png,PNG,widget_target_info.png

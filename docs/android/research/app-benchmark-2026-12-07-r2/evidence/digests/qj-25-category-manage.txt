@@ -1,0 +1,11 @@
+# qj-25-category-manage  package=com.mutangtech.qianji  screen=1080×2340px  density=2.75  nodes=25 kept=8
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-25-category-manage.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+View id/touch_outside [click] px(0,0 1080×2340) dp(0,0 392.7×850.9)
+TextView id/tips_sheet_title text="提示" px(0,1471 1080×125) dp(0,534.9 392.7×45.5)
+TextView id/tips_item_title text="二级分类" px(33,1629 1014×52) dp(12,592.4 368.7×18.9)
+TextView id/tips_item_desc text="分类支持两级，点开一级可以在下面添加二级" px(33,1681 1014×45) dp(12,611.3 368.7×16.4)
+TextView id/tips_item_title text="排序/修改" px(33,1792 1014×52) dp(12,651.6 368.7×18.9)
+TextView id/tips_item_desc text="长按一级或者二级分类可进行排序，单击可修改" px(33,1844 1014×45) dp(12,670.5 368.7×16.4)
+TextView id/tips_item_title text="保持简洁" px(33,1955 1014×52) dp(12,710.9 368.7×18.9)
+TextView id/tips_item_desc text="建议分类不要设置太详细，二级分类非必须，如果设置分类太多，会增加操作复杂度" px(33,2007 1014×88) dp(12,729.8 368.7×32)

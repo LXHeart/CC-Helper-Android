@@ -1,0 +1,200 @@
+[
+  {
+    "id": "w-00-launcher",
+    "path": "evidence/widget-screenshots/w-00-launcher.png",
+    "bytes": 1219856,
+    "sha256": "ca24857d146fba65c39609d41fd93cf15eca2b5fe7777a92151f40befa2f5489",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-00-launcher.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；桌面待办清单小组件与非调研应用小组件",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-01-longpress",
+    "path": "evidence/widget-screenshots/w-01-longpress.png",
+    "bytes": 1128442,
+    "sha256": "01663ae8027b6925070b4db4f752b39366550f7b612252e3d946f43bab05d084",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-01-longpress.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；桌面上的第三方应用小组件",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-02-widget-panel",
+    "path": "evidence/widget-screenshots/w-02-widget-panel.png",
+    "bytes": 643094,
+    "sha256": "8d8e79b315d1978cf1208ee22050c2fcd5fc81300928386d6f8b9d637155f334",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-02-widget-panel.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-03-search-ticktick",
+    "path": "evidence/widget-screenshots/w-03-search-ticktick.png",
+    "bytes": 215909,
+    "sha256": "25771b013fa5fdf278b97c5847ce30f10d35655216125405cd0785856fae0782",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-03-search-ticktick.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；小部件选择器里已安装的第三方应用",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-04-tt-widget-p1",
+    "path": "evidence/widget-screenshots/w-04-tt-widget-p1.png",
+    "bytes": 238462,
+    "sha256": "336abe06ba5ea71c8aa5b3544b79e3d434b3bee22fdd40e651a11a690aeb9ffd",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-04-tt-widget-p1.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-04-tt-widget-p4",
+    "path": "evidence/widget-screenshots/w-04-tt-widget-p4.png",
+    "bytes": 231038,
+    "sha256": "028c268c59dcfeb49549070d208f25ee7256380e2e759293c62af6819ae7822f",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-04-tt-widget-p4.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-05-tt-preview-2",
+    "path": "evidence/widget-screenshots/w-05-tt-preview-2.png",
+    "bytes": 286187,
+    "sha256": "95b37576b4fd587afb671e0c28987f887e09b3888bacf96f75ee978b41c38fd0",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-05-tt-preview-2.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-05-tt-preview-3",
+    "path": "evidence/widget-screenshots/w-05-tt-preview-3.png",
+    "bytes": 231038,
+    "sha256": "028c268c59dcfeb49549070d208f25ee7256380e2e759293c62af6819ae7822f",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-05-tt-preview-3.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-09-qianji-widgets",
+    "path": "evidence/widget-screenshots/w-09-qianji-widgets.png",
+    "bytes": 334387,
+    "sha256": "3ea37c2467df829b33f562e8e403f6d7874d90bfeb6363a4859107f5887955f6",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-09-qianji-widgets.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-09-qj-widget-p1",
+    "path": "evidence/widget-screenshots/w-09-qj-widget-p1.png",
+    "bytes": 334387,
+    "sha256": "3ea37c2467df829b33f562e8e403f6d7874d90bfeb6363a4859107f5887955f6",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-09-qj-widget-p1.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-12-desktop-qj-widget",
+    "path": "evidence/widget-screenshots/w-12-desktop-qj-widget.png",
+    "bytes": 977088,
+    "sha256": "6eeda3766fb74c5cb5b7a667855534077fdca831305dfda7cbd42a1199eb6956",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-12-desktop-qj-widget.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；桌面上的第三方应用小组件、钱迹小组件金额与柱状图",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-16-launcher-now",
+    "path": "evidence/widget-screenshots/w-16-launcher-now.png",
+    "bytes": 1393285,
+    "sha256": "c5d2e19b840d779155e22e577cc3b5111fee84a6f080599fa234bf5a6bcd79ef",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-16-launcher-now.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；天气小组件（所在地与天气）",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-19-all-apps",
+    "path": "evidence/widget-screenshots/w-19-all-apps.png",
+    "bytes": 235907,
+    "sha256": "357a5d513ca24b3031071751979a641a9b3c68399fda451e2f7b95ccac8b50dd",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-19-all-apps.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；小部件选择器里已安装的第三方应用",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-22-desktop-plain",
+    "path": "evidence/widget-screenshots/w-22-desktop-plain.png",
+    "bytes": 1392168,
+    "sha256": "88de455ab9a9ac7325e3f31514771a434df856c1d7a1132df070f75d8236762b",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-22-desktop-plain.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；天气小组件（所在地与天气）",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-24-tt-picker",
+    "path": "evidence/widget-screenshots/w-24-tt-picker.png",
+    "bytes": 238159,
+    "sha256": "57b7f756f8efe22ea029e612fa0c881924683597f8128d4e8d6841f9eeea2f3d",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-24-tt-picker.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-30-loc",
+    "path": "evidence/widget-screenshots/w-30-loc.png",
+    "bytes": 1282699,
+    "sha256": "e7d840f974d98f345a0f83ac41dbcf31c4c54567dbe55105aab9c67a3b2c6d1d",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-30-loc.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-31-page7-tt-widget",
+    "path": "evidence/widget-screenshots/w-31-page7-tt-widget.png",
+    "bytes": 1394754,
+    "sha256": "e46883a3cbffa0fd52d58ebfd2a9b98b1e911f89777d46220491fb0a98f6dc2d",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-31-page7-tt-widget.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏；天气小组件（所在地与天气）",
+    "dump_redacted": true
+  },
+  {
+    "id": "w-32-tt-widget-on-desktop",
+    "path": "evidence/widget-screenshots/w-32-tt-widget-on-desktop.png",
+    "bytes": 1282641,
+    "sha256": "0e0548bb7fdb401c59164d0460b77abcd03542164a723a30fb36d841bb20eae6",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-32-tt-widget-on-desktop.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  },
+  {
+    "id": "w-33-widget-menu",
+    "path": "evidence/widget-screenshots/w-33-widget-menu.png",
+    "bytes": 1249657,
+    "sha256": "33ee273abf599e80c709bc10dddc23094cf59c47e59332354cf515a345c8b16a",
+    "visually_inspected": true,
+    "ui_dump": "evidence/widget-dumps/w-33-widget-menu.xml",
+    "redacted": true,
+    "redaction_note": "2026-12-09 隐私处理：状态栏"
+  }
+]

@@ -1,0 +1,274 @@
+{
+  "ok": true,
+  "errorCount": 0,
+  "warningCount": 0,
+  "errors": [],
+  "warnings": [],
+  "stats": {
+    "files": {
+      "CONTINUATION.md": {
+        "lines": 39,
+        "bytes": 2803,
+        "h2": 6,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "OPTIMIZATION-ROADMAP.md": {
+        "lines": 213,
+        "bytes": 25724,
+        "h2": 8,
+        "tables": 5,
+        "r2Ids": {}
+      },
+      "README.md": {
+        "lines": 87,
+        "bytes": 8699,
+        "h2": 4,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "apps/habit-ui.md": {
+        "lines": 136,
+        "bytes": 13316,
+        "h2": 7,
+        "tables": 8,
+        "r2Ids": {}
+      },
+      "apps/habit.md": {
+        "lines": 181,
+        "bytes": 25756,
+        "h2": 8,
+        "tables": 4,
+        "r2Ids": {}
+      },
+      "apps/qianji-ui.md": {
+        "lines": 130,
+        "bytes": 13003,
+        "h2": 7,
+        "tables": 8,
+        "r2Ids": {}
+      },
+      "apps/qianji.md": {
+        "lines": 223,
+        "bytes": 36324,
+        "h2": 8,
+        "tables": 4,
+        "r2Ids": {}
+      },
+      "apps/ticktick-ui.md": {
+        "lines": 144,
+        "bytes": 14648,
+        "h2": 7,
+        "tables": 9,
+        "r2Ids": {}
+      },
+      "apps/ticktick.md": {
+        "lines": 201,
+        "bytes": 32588,
+        "h2": 8,
+        "tables": 4,
+        "r2Ids": {}
+      },
+      "apps/wooden-letter-ui.md": {
+        "lines": 137,
+        "bytes": 13401,
+        "h2": 7,
+        "tables": 9,
+        "r2Ids": {}
+      },
+      "apps/wooden-letter.md": {
+        "lines": 217,
+        "bytes": 34037,
+        "h2": 8,
+        "tables": 4,
+        "r2Ids": {}
+      },
+      "cc-state/a1-habit.md": {
+        "lines": 55,
+        "bytes": 6146,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a10-ui-tokens.md": {
+        "lines": 54,
+        "bytes": 5336,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a2-ledger.md": {
+        "lines": 51,
+        "bytes": 4656,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a3-todo.md": {
+        "lines": 48,
+        "bytes": 3735,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a4-items-notes-weight.md": {
+        "lines": 48,
+        "bytes": 3938,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a5-today-hub.md": {
+        "lines": 55,
+        "bytes": 5488,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a6-chat.md": {
+        "lines": 48,
+        "bytes": 4130,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a7-settings.md": {
+        "lines": 51,
+        "bytes": 4995,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a8-widgets.md": {
+        "lines": 61,
+        "bytes": 7163,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "cc-state/a9-data-center.md": {
+        "lines": 52,
+        "bytes": 4685,
+        "h2": 6,
+        "tables": 2,
+        "r2Ids": {}
+      },
+      "corrections.md": {
+        "lines": 93,
+        "bytes": 18814,
+        "h2": 4,
+        "tables": 3,
+        "r2Ids": {}
+      },
+      "proposals/a1-habit.md": {
+        "lines": 123,
+        "bytes": 12295,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a10-ui-tokens.md": {
+        "lines": 112,
+        "bytes": 11098,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a2-ledger.md": {
+        "lines": 112,
+        "bytes": 10929,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a3-todo.md": {
+        "lines": 46,
+        "bytes": 3975,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a4-items-notes-weight.md": {
+        "lines": 57,
+        "bytes": 4784,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a5-today-hub.md": {
+        "lines": 101,
+        "bytes": 9926,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a6-chat.md": {
+        "lines": 35,
+        "bytes": 2622,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a7-settings.md": {
+        "lines": 101,
+        "bytes": 10511,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a8-widgets.md": {
+        "lines": 145,
+        "bytes": 15212,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "proposals/a9-data-center.md": {
+        "lines": 79,
+        "bytes": 6850,
+        "h2": 4,
+        "tables": 0,
+        "r2Ids": {}
+      },
+      "registry.md": {
+        "lines": 78,
+        "bytes": 18218,
+        "h2": 3,
+        "tables": 1,
+        "r2Ids": {}
+      },
+      "ui-patterns.md": {
+        "lines": 44,
+        "bytes": 7711,
+        "h2": 4,
+        "tables": 1,
+        "r2Ids": {}
+      },
+      "widgets/matrix.md": {
+        "lines": 88,
+        "bytes": 20504,
+        "h2": 5,
+        "tables": 1,
+        "r2Ids": {}
+      }
+    },
+    "areas": [
+      "a1-habit",
+      "a2-ledger",
+      "a3-todo",
+      "a4-items-notes-weight",
+      "a5-today-hub",
+      "a6-chat",
+      "a7-settings",
+      "a8-widgets",
+      "a9-data-center",
+      "a10-ui-tokens"
+    ],
+    "registryCount": 61,
+    "coveredByProposals": 61,
+    "coveredByRoadmap": 61,
+    "pathRefs": 153,
+    "markdownFiles": 35,
+    "totalLines": 3445
+  }
+}

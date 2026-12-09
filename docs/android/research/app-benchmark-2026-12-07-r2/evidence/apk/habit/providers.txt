@@ -1,0 +1,90 @@
+# org.isoron.uhabits 2.3.1 —— 桌面小组件定义（aapt2 静态读取，共 6 个 provider）
+# 配置 Activity（APPWIDGET_CONFIGURE）：org.isoron.uhabits.widgets.activities.HabitPickerDialog；org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog；org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog
+
+| # | provider 资源 | receiver | 名称 | 一句话说明 | 最小宽×高 | 目标格数 | 可缩放 | 刷新 | 重新配置 | 配置 Activity | 预览图 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | xml/widget_checkmark_info | CheckmarkWidgetProvider | 标记 | — | 50 × 50 | 未声明 | horizontal|vertical | 60 分钟 | 否 | HabitPickerDialog | previews/widget_checkmark_info.png |
+| 2 | xml/widget_history_info | HistoryWidgetProvider | 历史 | — | 100 × 100 | 未声明 | horizontal|vertical | 60 分钟 | 否 | HabitPickerDialog | previews/widget_history_info.png |
+| 3 | xml/widget_score_info | ScoreWidgetProvider | 成绩 | — | 100 × 100 | 未声明 | horizontal|vertical | 60 分钟 | 否 | HabitPickerDialog | previews/widget_score_info.png |
+| 4 | xml/widget_streak_info | StreakWidgetProvider | 连续完成次数 | — | 100 × 100 | 未声明 | horizontal|vertical | 60 分钟 | 否 | BooleanHabitPickerDialog | previews/widget_streak_info.png |
+| 5 | xml/widget_frequency_info | FrequencyWidgetProvider | 频率 | — | 100 × 100 | 未声明 | horizontal|vertical | 60 分钟 | 否 | HabitPickerDialog | previews/widget_frequency_info.png |
+| 6 | xml/widget_target_info | TargetWidgetProvider | 目标 | — | 100 × 100 | 未声明 | horizontal|vertical | 60 分钟 | 否 | NumericalHabitPickerDialog | previews/widget_target_info.png |
+
+## 逐个定义
+
+### 1. 标记
+- receiver: org.isoron.uhabits.widgets.CheckmarkWidgetProvider（exported=true，enabled=true）
+- minWidth: 50
+- minHeight: 50
+- updatePeriodMillis: 3600000
+- initialLayout: @layout/widget_wrapper (res/dc.xml)
+- configure: org.isoron.uhabits.widgets.activities.HabitPickerDialog
+- previewImage: @drawable/widget_preview_checkmark
+- resizeMode: horizontal|vertical
+- widgetCategory: home_screen
+
+### 2. 历史
+- receiver: org.isoron.uhabits.widgets.HistoryWidgetProvider（exported=true，enabled=true）
+- minWidth: 100
+- minHeight: 100
+- updatePeriodMillis: 3600000
+- initialLayout: @layout/widget_graph (res/ry.xml)
+- configure: org.isoron.uhabits.widgets.activities.HabitPickerDialog
+- previewImage: @drawable/widget_preview_history
+- resizeMode: horizontal|vertical
+- minResizeWidth: 100
+- minResizeHeight: 100
+- widgetCategory: home_screen
+
+### 3. 成绩
+- receiver: org.isoron.uhabits.widgets.ScoreWidgetProvider（exported=true，enabled=true）
+- minWidth: 100
+- minHeight: 100
+- updatePeriodMillis: 3600000
+- initialLayout: @layout/widget_graph (res/ry.xml)
+- configure: org.isoron.uhabits.widgets.activities.HabitPickerDialog
+- previewImage: @drawable/widget_preview_score
+- resizeMode: horizontal|vertical
+- minResizeWidth: 100
+- minResizeHeight: 100
+- widgetCategory: home_screen
+
+### 4. 连续完成次数
+- receiver: org.isoron.uhabits.widgets.StreakWidgetProvider（exported=true，enabled=true）
+- minWidth: 100
+- minHeight: 100
+- updatePeriodMillis: 3600000
+- initialLayout: @layout/widget_graph (res/ry.xml)
+- configure: org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog
+- previewImage: @drawable/widget_preview_streaks
+- resizeMode: horizontal|vertical
+- minResizeWidth: 100
+- minResizeHeight: 100
+- widgetCategory: home_screen
+
+### 5. 频率
+- receiver: org.isoron.uhabits.widgets.FrequencyWidgetProvider（exported=true，enabled=true）
+- minWidth: 100
+- minHeight: 100
+- updatePeriodMillis: 3600000
+- initialLayout: @layout/widget_graph (res/ry.xml)
+- configure: org.isoron.uhabits.widgets.activities.HabitPickerDialog
+- previewImage: @drawable/widget_preview_frequency
+- resizeMode: horizontal|vertical
+- minResizeWidth: 100
+- minResizeHeight: 100
+- widgetCategory: home_screen
+
+### 6. 目标
+- receiver: org.isoron.uhabits.widgets.TargetWidgetProvider（exported=true，enabled=true）
+- minWidth: 100
+- minHeight: 100
+- updatePeriodMillis: 3600000
+- initialLayout: @layout/widget_graph (res/ry.xml)
+- configure: org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog
+- previewImage: @drawable/widget_preview_target
+- resizeMode: horizontal|vertical
+- minResizeWidth: 100
+- minResizeHeight: 100
+- widgetCategory: home_screen
+

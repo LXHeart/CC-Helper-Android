@@ -1,0 +1,10 @@
+# hb-06-new-habit-bottom  package=org.isoron.uhabits  screen=1080×2340px  density=2.75  nodes=20 kept=7
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-06-new-habit-bottom.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+TextView text="习惯" px(44,130 111×74) dp(16,47.3 40.4×26.9)
+Button id/actionCreateHabit desc="添加新习惯" [click] px(683,101 154×132) dp(248.4,36.7 56×48)
+Button id/action_filter desc="筛选" [click] [long] px(837,101 132×132) dp(304.4,36.7 48×48)
+ImageView desc="更多选项" [click] [long] px(969,101 111×132) dp(352.4,36.7 40.4×48)
+RecyclerView [long] px(0,376 1080×1964) dp(0,136.7 392.7×714.2)
+TextView text="" px(0,1145 1080×318) dp(0,416.4 392.7×115.6)
+TextView text="你还没有任何习惯" px(0,1463 1080×107) dp(0,532 392.7×38.9)

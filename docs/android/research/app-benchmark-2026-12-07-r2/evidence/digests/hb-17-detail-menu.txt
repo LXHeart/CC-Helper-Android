@@ -1,0 +1,7 @@
+# hb-17-detail-menu  package=org.isoron.uhabits  screen=539×308px  density=2.75  nodes=11 kept=4
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-17-detail-menu.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+LinearLayout [click] px(530,124 539×132) dp(192.7,45.1 196×48)
+  TextView id/title text="导出" px(574,160 451×59) dp(208.7,58.2 164×21.5)
+LinearLayout [click] px(530,256 539×132) dp(192.7,93.1 196×48)
+  TextView id/title text="删除" px(574,292 451×59) dp(208.7,106.2 164×21.5)

@@ -1,0 +1,603 @@
+## layout/widget_error_tips → res/k1-.xml
+<LinearLayout>
+  orientation = 1
+  background = @drawable/widget_background_dark
+  layout_width = -1
+  layout_height = -1
+  <TextView>
+    textColor = @color/white_alpha_60 [#99ffffff]
+    gravity = 17
+    id = @id/widget_error_tip
+    padding = @dimen/material_normal_padding [16.000000dp]
+    layout_width = -1
+    layout_height = -1
+    text = @string/widget_error_tips 「无法显示数据，请重启应用或重新添加小部件」
+
+## layout/appwidget_undone → res/3Uh.xml
+<RelativeLayout>
+  id = @id/widget_undone_count_layout
+  clipChildren = false
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    id = @id/widget_background
+    layout_width = -2
+    layout_height = -2
+    layout_marginTop = 4
+    src = @mipmap/ic_launcher
+    adjustViewBounds = true
+    layout_alignParentTop = true
+    layout_centerHorizontal = true
+  <RelativeLayout>
+    id = @id/widget_icon_badge_view
+    clipChildren = false
+    layout_width = 20
+    layout_height = 20
+    layout_alignTop = @id/widget_background
+    layout_alignRight = @id/widget_background
+    translationX = 2
+    translationY = 16777212
+    layout_alignEnd = @id/widget_background
+    <ImageView>
+      layout_width = -1
+      layout_height = -1
+      src = @drawable/widget_icon_badge
+      scaleType = 5
+      layout_centerInParent = true
+    <TextView>
+      textSize = 14
+      textColor = @color/white_alpha_100 [#ffffffff]
+      id = @id/widget_undone_count_number_text
+      layout_width = -2
+      layout_height = -2
+      layout_centerInParent = true
+  <FrameLayout>
+    id = @id/layout_widget_undone_count_title
+    layout_width = -1
+    layout_height = -2
+    layout_below = @id/widget_background
+    layout_centerHorizontal = true
+    layout_alignWithParentIfMissing = true
+    <TextView>
+      textSize = 12
+      textStyle = 0
+      textColor = #bbffffff
+      gravity = 1
+      layout_gravity = 1
+      id = @id/widget_undone_count_text
+      layout_width = -2
+      layout_height = -2
+      layout_marginLeft = 4
+      layout_marginTop = 3
+      layout_marginRight = 6
+      layout_marginBottom = 1
+      text = @string/app_name 「滴答清单」
+      layout_marginStart = 4
+      layout_marginEnd = 6
+
+## layout/appwidget_single_habit → res/LqG.xml
+<RelativeLayout>
+  id = @0x01020000
+  layout_width = -1
+  layout_height = -1
+  <RelativeLayout>
+    theme = @style/Theme.AppWidget.AppWidgetContainer
+    id = @id/rootView
+    padding = 0
+    layout_width = -1
+    layout_height = -1
+    <ImageView>
+      id = @id/ivBg
+      layout_width = -1
+      layout_height = -1
+      src = @drawable/bg_r_widget_white
+      scaleType = 1
+    <TextView>
+      textSize = 10
+      textColor = @color/white_alpha_100 [#ffffffff]
+      ellipsize = 3
+      id = @id/tvHabitDayHint
+      layout_width = -1
+      layout_height = -2
+      layout_marginTop = @dimen/widget_padding [12.000000dp]
+      maxLines = 1
+      layout_marginStart = @dimen/widget_padding [12.000000dp]
+      layout_marginEnd = @dimen/widget_padding [12.000000dp]
+    <TextView>
+      textSize = 20
+      textStyle = 1
+      textColor = @color/white_alpha_100 [#ffffffff]
+      ellipsize = 3
+      id = @id/tvHabitName
+      layout_width = -1
+      layout_height = -2
+      layout_marginTop = 2
+      maxLines = 1
+      layout_below = @id/tvHabitDayHint
+      layout_marginStart = @dimen/widget_padding [12.000000dp]
+      layout_marginEnd = @dimen/widget_padding [12.000000dp]
+    <ImageView>
+      id = @id/ivHabitIcon
+      layout_width = 100
+      layout_height = 100
+      layout_alignParentRight = true
+      layout_alignParentBottom = true
+      layout_alignParentEnd = true
+    <TextView>
+      textSize = 64
+      textStyle = 1
+      textColor = @color/white_alpha_100 [#ffffffff]
+      gravity = 17
+      id = @id/tvHabitIcon
+      paddingLeft = 6
+      paddingRight = 6
+      layout_width = -2
+      layout_height = -2
+      layout_marginBottom = 3
+      layout_alignParentRight = true
+      layout_alignParentBottom = true
+      layout_marginStart = @dimen/widget_padding [12.000000dp]
+      layout_marginEnd = @dimen/widget_padding [12.000000dp]
+      layout_alignParentEnd = true
+    <ImageView>
+      id = @id/iv_click_placeholder
+      layout_width = 80
+      layout_height = 80
+      layout_alignParentRight = true
+      layout_alignParentBottom = true
+    <LinearLayout>
+      gravity = 80
+      orientation = 1
+      layout_width = -2
+      layout_height = -2
+      layout_marginBottom = @dimen/widget_padding [12.000000dp]
+      layout_alignParentLeft = true
+      layout_alignParentBottom = true
+      layout_marginStart = @dimen/widget_padding [12.000000dp]
+      layout_marginEnd = @dimen/widget_padding [12.000000dp]
+      layout_alignParentStart = true
+      <ImageView>
+        id = @id/ivProgress
+        layout_width = 20
+        layout_height = 20
+        scaleType = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/white_alpha_100 [#ffffffff]
+        ellipsize = 3
+        id = @id/tvHabitBottomHint
+        layout_width = -2
+        layout_height = -2
+        layout_marginTop = 8
+        singleLine = true
+  <FrameLayout>
+    id = @id/layout_mask
+    layout_width = -1
+    layout_height = -1
+
+## layout/appwidget_square_focus → res/Jbr.xml
+<FrameLayout>
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    id = @id/iv_background
+    layout_width = -1
+    layout_height = -1
+    src = ?0x7f0406de
+  <LinearLayout>
+    orientation = 1
+    layout_width = -1
+    layout_height = -1
+    weightSum = 100
+    <ImageView>
+      id = @id/iv_large_icon
+      visibility = 0
+      layout_width = -1
+      layout_height = 0
+      src = @drawable/image_widget_focus_pomo_0
+      layout_weight = 57
+  <LinearLayout>
+    layout_gravity = 17
+    orientation = 1
+    id = @id/layout_root
+    layout_width = -1
+    layout_height = -1
+    weightSum = 35
+    paddingStart = 4
+    paddingEnd = 4
+    <FrameLayout>
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 22
+      <LinearLayout>
+        gravity = 17
+        orientation = 1
+        layout_width = -1
+        layout_height = -1
+        weightSum = 22
+        <LinearLayout>
+          orientation = 1
+          layout_width = -1
+          layout_height = 0
+          layout_weight = 20
+          <LinearLayout>
+            layout_width = -1
+            layout_height = -2
+            <ImageView>
+              id = @id/iv_small_icon
+              layout_width = 16
+              layout_height = 16
+              layout_marginTop = 12
+              src = @drawable/ic_habit_test
+              scaleType = 7
+              layout_marginStart = 12
+            <TextView>
+              textSize = 12
+              id = @id/tv_title
+              layout_width = -2
+              layout_height = -2
+              layout_marginTop = 12
+              singleLine = true
+              layout_marginStart = 6
+              layout_marginEnd = 20
+              layout_toEndOf = @id/iv_small_icon
+          <TextView>
+            textSize = 34
+            id = @id/tv_time_text
+            layout_width = -2
+            layout_height = -2
+            layout_marginTop = 3
+            singleLine = true
+            layout_below = @id/tv_title
+            layout_marginStart = 10
+          <TextView>
+            textSize = 12
+            id = @id/tv_today_focus
+            layout_width = -2
+            layout_height = -2
+            singleLine = true
+            layout_below = @id/tv_time_text
+            layout_marginStart = 12
+      <LinearLayout>
+        orientation = 1
+        layout_width = -1
+        layout_height = -1
+        <ImageView>
+          id = @id/view_idleTop
+          layout_width = -1
+          layout_height = 0
+          layout_weight = 17
+        <LinearLayout>
+          gravity = 17
+          id = @id/layout_center_text
+          layout_width = -1
+          layout_height = 0
+          layout_weight = 5
+          translationY = 1.5
+          layout_marginStart = 12
+          layout_marginEnd = 12
+          <ImageView>
+            id = @id/iv_focus_time
+            layout_width = 14
+            layout_height = 14
+            src = @drawable/ic_svg_detail_time_v8
+            layout_marginEnd = 2
+          <TextView>
+            textSize = 11
+            id = @id/tv_center_text
+            visibility = 0
+            layout_width = -2
+            layout_height = -2
+          <ImageView>
+            id = @id/iv_pomodoro_count
+            layout_width = 12
+            layout_height = 12
+            src = @drawable/ic_svg_tasklist_pomodoro_v8
+            layout_marginStart = 8
+            layout_marginEnd = 2
+          <TextView>
+            textSize = 11
+            id = @id/tv_pomo_count
+            visibility = 0
+            layout_width = -2
+            layout_height = -2
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/layout_buttons
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 12
+      layout_marginStart = 8
+      layout_marginEnd = 8
+      <FrameLayout>
+        gravity = 17
+        id = @id/layout_button_0
+        layout_width = 0
+        layout_height = 36
+        layout_weight = 1
+        layout_marginStart = 4
+        layout_marginEnd = 4
+        <ImageView>
+          id = @id/iv_background_0
+          layout_width = -1
+          layout_height = -1
+          src = @drawable/bg_round_white
+          scaleType = 1
+        <LinearLayout>
+          layout_gravity = 17
+          orientation = 0
+          layout_width = -2
+          layout_height = -2
+          <ImageView>
+            layout_gravity = 16
+            id = @id/iv_button_0
+            layout_width = 16
+            layout_height = 16
+            src = @drawable/ic_svg_focus_play_v8
+          <TextView>
+            textSize = 13
+            textColor = @color/white_alpha_100 [#ffffffff]
+            gravity = 17
+            layout_gravity = 16
+            id = @id/tv_text_0
+            layout_width = -2
+            layout_height = -2
+            text = @string/start 「开始」
+            translationY = 16777215
+            layout_marginStart = 2
+      <FrameLayout>
+        gravity = 17
+        id = @id/layout_button_1
+        layout_width = 0
+        layout_height = 36
+        layout_weight = 1
+        layout_marginStart = 4
+        layout_marginEnd = 4
+        <ImageView>
+          id = @id/iv_background_1
+          layout_width = -1
+          layout_height = -1
+          src = @drawable/bg_round_white
+          scaleType = 1
+        <ImageView>
+          layout_gravity = 17
+          id = @id/iv_button_1
+          layout_width = 16
+          layout_height = 16
+          src = @drawable/ic_svg_focus_play_v8
+    <ImageView>
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+  <FrameLayout>
+    id = @id/layout_mask
+    layout_width = -1
+    layout_height = -1
+
+## layout/appwidget_ai_assistant → res/f8Q.xml
+<RelativeLayout>
+  id = @id/ai_widget_root
+  background = @0x0106000d
+  layout_width = -1
+  layout_height = -1
+  foreground = @0x0106000d
+  <RelativeLayout>
+    id = @id/ai_widget_content
+    layout_width = -1
+    layout_height = -1
+    <ImageView>
+      id = @id/ai_widget_background_adaptive
+      visibility = 2
+      layout_width = -1
+      layout_height = -1
+      scaleType = 1
+      importantForAccessibility = 2
+    <ImageView>
+      id = @id/ai_widget_image
+      visibility = 2
+      layout_width = -1
+      layout_height = -2
+      scaleType = 3
+      adjustViewBounds = true
+      layout_centerInParent = true
+    <ImageView>
+      id = @id/ai_widget_image_adaptive
+      visibility = 2
+      layout_width = -1
+      layout_height = -1
+      scaleType = 2
+    <LinearLayout>
+      orientation = 1
+      id = @id/ai_widget_preview
+      background = @drawable/bg_ai_widget_preview
+      padding = 16
+      layout_width = -1
+      layout_height = -1
+      <ImageView>
+        layout_width = 44
+        layout_height = 44
+        src = @drawable/ic_ai_widget
+        contentDescription = @string/ai_assistant_title 「AI 助手」
+      <TextView>
+        textSize = 17
+        textStyle = 1
+        textColor = #ff4772fa
+        ellipsize = 3
+        layout_width = -1
+        layout_height = 0
+        layout_marginTop = 8
+        text = @string/ai_assistant_widget_desc 「记录你的想法或安排」
+        includeFontPadding = false
+        layout_weight = 1
+        fontFamily = sans-serif
+    <FrameLayout>
+      id = @id/layout_mask
+      layout_width = -1
+      layout_height = -1
+      layout_alignTop = @id/ai_widget_image
+      layout_alignBottom = @id/ai_widget_image
+      layout_alignWithParentIfMissing = true
+      layout_alignStart = @id/ai_widget_image
+      layout_alignEnd = @id/ai_widget_image
+  <FrameLayout>
+    id = @id/ai_widget_config_click_target
+    background = @0x0106000d
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    foreground = @0x0106000d
+
+## layout/ticktick_appwidget_quick_add → res/Hbs.xml
+<RelativeLayout>
+  id = @0x01020000
+  layout_width = -1
+  layout_height = -1
+  <RelativeLayout>
+    theme = @style/Theme.AppWidget.AppWidgetContainer
+    id = @id/rootView
+    padding = 0
+    layout_width = -1
+    layout_height = -1
+    <ImageView>
+      id = @id/widget_bg_view
+      layout_width = -1
+      layout_height = -1
+      scaleType = 1
+    <LinearLayout>
+      orientation = 1
+      padding = 14
+      layout_width = -1
+      layout_height = -1
+      <TextView>
+        textSize = 16
+        textStyle = 1
+        textColor = ?0x01010036
+        ellipsize = 3
+        gravity = 16
+        id = @id/tv_title
+        layout_width = -1
+        layout_height = 22
+        layout_marginBottom = 4
+        singleLine = true
+        layout_marginHorizontal = 2
+      <LinearLayout>
+        gravity = 16
+        id = @id/ll_time
+        layout_width = -1
+        layout_height = -2
+        <ImageView>
+          id = @id/icon_time
+          layout_width = @dimen/height_16dp [16.000000dp]
+          layout_height = @dimen/height_16dp [16.000000dp]
+          src = @drawable/ic_svg_quickdate_pick_date_v8
+          tint = @color/black_alpha_40 [#66191919]
+          layout_marginEnd = 4
+        <TextView>
+          textSize = 11
+          textColor = ?0x01010036
+          ellipsize = 3
+          gravity = 16
+          id = @id/tv_time
+          layout_width = -1
+          layout_height = 20
+          singleLine = true
+      <LinearLayout>
+        gravity = 16
+        id = @id/ll_priority
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 0
+        <ImageView>
+          id = @id/icon_priority
+          layout_width = @dimen/height_16dp [16.000000dp]
+          layout_height = @dimen/height_16dp [16.000000dp]
+          src = @drawable/ic_svg_quickadd_priority_line_v8
+          tint = @color/black_alpha_40 [#66191919]
+          layout_marginEnd = 4
+        <TextView>
+          textSize = 11
+          textColor = ?0x01010036
+          gravity = 16
+          id = @id/tv_priority
+          layout_width = -1
+          layout_height = 20
+      <LinearLayout>
+        gravity = 16
+        id = @id/ll_tag
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 0
+        <ImageView>
+          id = @id/icon_tag
+          layout_width = @dimen/height_16dp [16.000000dp]
+          layout_height = @dimen/height_16dp [16.000000dp]
+          src = @drawable/ic_svg_quickadd_tag_line_v8
+          tint = @color/black_alpha_40 [#66191919]
+          layout_marginEnd = 4
+        <TextView>
+          textSize = 11
+          textColor = ?0x01010036
+          ellipsize = 3
+          gravity = 16
+          id = @id/tv_tag
+          layout_width = -1
+          layout_height = 20
+          singleLine = true
+      <LinearLayout>
+        gravity = 16
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 0
+        <ImageView>
+          id = @id/icon_project
+          layout_width = @dimen/height_16dp [16.000000dp]
+          layout_height = @dimen/height_16dp [16.000000dp]
+          src = @drawable/ic_svg_quickadd_inbox_line_v8
+          tint = @color/black_alpha_40 [#66191919]
+          layout_marginEnd = 4
+        <TextView>
+          textSize = 11
+          textColor = ?0x01010036
+          ellipsize = 3
+          gravity = 16
+          id = @id/tv_project
+          layout_width = -1
+          layout_height = 20
+          singleLine = true
+      <LinearLayout>
+        gravity = 16
+        id = @id/ll_template
+        visibility = 2
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 0
+        <ImageView>
+          id = @id/icon_template
+          layout_width = @dimen/height_16dp [16.000000dp]
+          layout_height = @dimen/height_16dp [16.000000dp]
+          src = @drawable/ic_svg_menu_save_template_v8
+          tint = @color/black_alpha_40 [#66191919]
+          layout_marginEnd = 4
+        <TextView>
+          textSize = 11
+          textColor = ?0x01010036
+          ellipsize = 3
+          gravity = 16
+          id = @id/tv_template
+          layout_width = -1
+          layout_height = 20
+          singleLine = true
+    <ImageView>
+      id = @id/img_add
+      layout_width = 24
+      layout_height = 24
+      layout_margin = 12
+      src = @drawable/ic_svg_common_add
+      layout_alignParentBottom = true
+      layout_alignParentEnd = true
+  <FrameLayout>
+    layout_gravity = 17
+    id = @id/layout_mask
+    layout_width = -1
+    layout_height = -1

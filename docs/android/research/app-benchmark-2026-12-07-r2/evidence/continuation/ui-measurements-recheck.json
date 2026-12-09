@@ -1,0 +1,136 @@
+{
+  "reviewer": "root",
+  "date": "2026-12-07",
+  "checks": [
+    {
+      "key": "qj-title",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-17-auto.png",
+        "--rect",
+        "165,137,181,59"
+      ],
+      "output": "矩形 165,137,181,59 底色 #FFFFFF，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  145.. 185  高  41px  14.9dp  估字号≈16.6dp  x 172..342（宽 62.2dp）  墨色 #000000  对比度 21.00:1\n"
+    },
+    {
+      "key": "qj-sub",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-17-auto.png",
+        "--rect",
+        "66,650,544,45"
+      ],
+      "output": "矩形 66,650,544,45 底色 #FFFFFF，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  657.. 689  高  33px    12dp  估字号≈13.3dp  x 71..606（宽 194.9dp）  墨色 #879099  对比度 3.24:1\n"
+    },
+    {
+      "key": "qj-action",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "sample",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-16-widget.png",
+        "--rect",
+        "490,1560,100,55",
+        "--q",
+        "1",
+        "--top",
+        "3"
+      ],
+      "output": "矩形 490,1560,100,55（100×55px = 36.4×20dp）共 148 种颜色\n  #3792FA   75.4%  相对亮度 0.283\n  #FFFFFF   13.0%  相对亮度 1.000\n  #52A1FB    0.8%  相对亮度 0.342\n  均色 #5DA7FB\n  底色 #3792FA 与最常见异色 #FFFFFF 的对比度 3.16:1\n"
+    },
+    {
+      "key": "mh-title",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/mh-15-theme.png",
+        "--rect",
+        "198,106,250,74"
+      ],
+      "output": "矩形 198,106,250,74 底色 #E4F2EB，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  117.. 167  高  51px  18.5dp  估字号≈20.6dp  x 202..416（宽 78.2dp）  墨色 #1E1F1E  对比度 14.33:1\n"
+    },
+    {
+      "key": "mh-sub",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/mh-16-settings.png",
+        "--rect",
+        "198,487,690,104"
+      ],
+      "output": "矩形 198,487,690,104 底色 #FFFFFF，阈值 48：2 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  494.. 530  高  37px  13.5dp  估字号≈14.9dp  x 200..858（宽 239.6dp）  墨色 #757575  对比度 4.61:1\n  y  548.. 581  高  34px  12.4dp  估字号≈13.7dp  x 200..269（宽 25.5dp）  墨色 #757575  对比度 4.61:1\n"
+    },
+    {
+      "key": "hb-title",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-07-settings.png",
+        "--rect",
+        "198,130,111,74"
+      ],
+      "output": "矩形 198,130,111,74 底色 #1976D2，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  142.. 191  高  50px  18.2dp  估字号≈20.2dp  x 201..305（宽 38.2dp）  墨色 #FFFFFF  对比度 4.60:1\n"
+    },
+    {
+      "key": "hb-sub",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-07-settings.png",
+        "--rect",
+        "44,421,663,52"
+      ],
+      "output": "矩形 44,421,663,52 底色 #FFFFFF，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  428.. 467  高  40px  14.5dp  估字号≈16.2dp  x 46..682（宽 231.6dp）  墨色 #666666  对比度 5.74:1\n"
+    },
+    {
+      "key": "tk-title",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/tk-21-quadrant-real.png",
+        "--rect",
+        "44,129,170,74"
+      ],
+      "output": "矩形 44,129,170,74 底色 #F2F4F9，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  141.. 191  高  51px  18.5dp  估字号≈20.6dp  x 50..205（宽 56.7dp）  墨色 #191919  对比度 15.98:1\n"
+    },
+    {
+      "key": "tk-sub",
+      "exit": 0,
+      "matchesSavedOutput": true,
+      "command": [
+        "node",
+        "docs/android/research/app-benchmark-2026-12-07-r2/tools/png_sample.mjs",
+        "bands",
+        "docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/tk-21-quadrant-real.png",
+        "--rect",
+        "210,690,130,60"
+      ],
+      "output": "矩形 210,690,130,60 底色 #FCFDFE，阈值 48：1 条墨迹带（汉字墨迹高≈0.9×字号；dp = px ÷ 2.75）\n  y  694.. 723  高  30px  10.9dp  估字号≈12.1dp  x 213..339（宽 46.2dp）  墨色 #747475  对比度 4.58:1\n"
+    }
+  ]
+}

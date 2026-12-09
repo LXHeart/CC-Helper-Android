@@ -1,0 +1,1027 @@
+{
+  "date": "2026-12-07",
+  "method": "current-checkout-static-review",
+  "complete": true,
+  "areas": [
+    {
+      "id": "a1-habit",
+      "name": "习惯",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a1-habit.md",
+      "conclusions": [
+        "现有产品是每日二态习惯：创建、改名、今日打卡与撤销、删除；历史月份可读，不支持过去或未来补卡。",
+        "连续天数已有确定性算法，并由详情、对话和桌面投影复用；月份和年份完成数尚未形成用户可见统计总览。",
+        "周矩阵、热力频率和多月浏览属于展示增量；评分、量化目标、每周频率是现需求明确排除项，不能作为“漏做”直接开发。",
+        "删除按钮已按对象命名，上一轮认为 CC 只有“确定/取消”不成立。"
+      ],
+      "capabilities": [
+        {
+          "name": "创建与改名",
+          "entry": "对话工具、数据中心表单",
+          "evidence": "cc_helper_app/lib/agent/commands/habit_commands.dart:36",
+          "note": "name 为单行 1–30 码点；同名通过 id 区分；模型只保存 id/name/创建日。"
+        },
+        {
+          "name": "今日打卡与撤销",
+          "entry": "详情、本地命令、小组件",
+          "evidence": "cc_helper_app/lib/agent/commands/habit_commands.dart:105",
+          "note": "队列内重读、唯一日键和重复幂等；撤销只针对当前本地日。"
+        },
+        {
+          "name": "连续天数",
+          "entry": "详情、对话、桌面",
+          "evidence": "cc_helper_app/lib/core_logic/habit/habit.dart:76",
+          "note": "今天未打但昨日已打时从昨日计；创建前和未来噪声不计。"
+        },
+        {
+          "name": "只读月历",
+          "entry": "习惯详情",
+          "evidence": "cc_helper_app/lib/data_center/habit_calendar.dart:102",
+          "note": "单月上下切换；已打卡日着色；创建前和未来不可交互。"
+        },
+        {
+          "name": "今日状态与详情字段",
+          "entry": "数据中心详情",
+          "evidence": "cc_helper_app/lib/data_center/module_detail_page.dart:1560",
+          "note": "今日状态、连续天数、创建日期；未提供评分、月/年累计总览。"
+        },
+        {
+          "name": "桌面打卡与撤销",
+          "entry": "习惯小组件",
+          "evidence": "cc_helper_app/lib/widgets/widget_projection_actions.dart:35",
+          "note": "已通过统一命令层接入；实现存在不代表本轮真机验收。"
+        }
+      ],
+      "constraints": [
+        "AD-020 定义每日目标、仅当天打卡、连续天数、只读历史；见 docs/android/history/decisions.md:26。",
+        "批9明确不做评分、排行榜、成就、徽章、社交、量化目标、归档、每周频率、自定义周期；且本期不新增每日提醒。见 docs/android/requirements/batch9-draft/01-analyst-requirements.md:526 与 :56。",
+        "AD-046 修订桌面可操作范围；习惯当天可撤，不能复活原 AD-021 全只读限制。见 docs/android/history/decisions.md:52。",
+        "数据结构无 skip、value、frequency；增加第三状态不是换图标，需要定义旧记录迁移、分母与连续口径。见 cc_helper_app/lib/storage/envelope.dart:434。"
+      ],
+      "reusable": [
+        "日期合法性及 UTC 日序：cc_helper_app/lib/core_logic/habit/habit.dart:33；按月枚举真实日键：同文件:121。",
+        "权威命令与持久化事务：cc_helper_app/lib/agent/commands/habit_commands.dart:105。",
+        "月历及文字等价信息：cc_helper_app/lib/data_center/habit_calendar.dart:221；详情复用：cc_helper_app/lib/data_center/module_detail_page.dart:760。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-11",
+          "title": "连续打卡卡三重表达",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/module_detail_page.dart:1581；cc_helper_app/lib/core_logic/habit/habit.dart:121",
+          "now": "已有连续与月历史；没有周七格摘要和完成率。率的分母需从创建日算且排除未来日。"
+        },
+        {
+          "bj": "BJ-16",
+          "title": "成绩/月/年/总数四维总览",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/module_detail_page.dart:1583；docs/android/requirements/batch9-draft/01-analyst-requirements.md:526",
+          "now": "四维总览未实现；月/年计数可另提，成绩评分与已定范围冲突，不能打包采纳。"
+        },
+        {
+          "bj": "BJ-17",
+          "title": "成绩与历史双图表",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/module_detail_page.dart:696；docs/android/requirements/batch9-draft/01-analyst-requirements.md:526",
+          "now": "详情只有历史月历和连续；客观次数图可研究，成绩图需要先修订不做评分的边界。"
+        },
+        {
+          "bj": "BJ-18",
+          "title": "多月日历与频率热力",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/habit_calendar.dart:66；cc_helper_app/lib/data_center/habit_calendar.dart:237",
+          "now": "单月只读日历已有，连续多月与星期频率图没有。优先复用日键而非引入第二套统计。"
+        },
+        {
+          "bj": "BJ-19",
+          "title": "跳过/完成/未完成三态",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/storage/envelope.dart:467；cc_helper_app/lib/core_logic/habit/habit.dart:103",
+          "now": "现为存在即完成；未记录为空白且无负面标签。三态尚无模型，不能断言现有二态统计“失真”，它与当前每日规则一致。"
+        },
+        {
+          "bj": "BJ-21",
+          "title": "用完成状态代替删除按钮",
+          "verdict": "不适用",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/data_center/dc_writes.dart:202；docs/android/requirements/overview.md:124",
+          "now": "现有按钮是“删除这个习惯”，确认写明全部打卡条数与不可撤销；用“完成了”表达删除会混淆授权。竞品原文另由 App 报告复核。"
+        },
+        {
+          "bj": "BJ-29",
+          "title": "周/月/记录三视图",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/habit_calendar.dart:27；cc_helper_app/lib/data_center/module_detail_page.dart:760",
+          "now": "单习惯月历已有；跨习惯周矩阵和独立记录时间线未实现。"
+        }
+      ],
+      "unresolved": [
+        "是否新增只读的月/年累计、周矩阵，需要用户选择收益与界面密度；本轮不改变决定。",
+        "若引入 skip 或量化习惯，先定义迁移、连续算法、提醒、桌面与备份契约，再开发。",
+        "本轮仅核对代码和需求，不验证真实设备打卡/跨日/跨时区。"
+      ]
+    },
+    {
+      "id": "a2-ledger",
+      "name": "记账",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a2-ledger.md",
+      "conclusions": [
+        "对话和本地表单均有支出/收入录入；没有账户余额、转账和多账本数据模型，三模式不是零成本布局扩展。",
+        "普通 ledger.query 已给支出合计、收入合计、结余与明细；ledger.stats 已给分类占比和六个月趋势，上一轮两项缺口描述错误。",
+        "可补的是数据中心筛选后的可见汇总和统计发现性；不能把已有统计重新列为从零建设。",
+        "预算与消费评价明确不做；图表形态不能改变金额全量与尾差口径。"
+      ],
+      "capabilities": [
+        {
+          "name": "收支录入与编辑",
+          "entry": "对话 ledger.add/update、本地记账表单",
+          "evidence": "cc_helper_app/lib/data_center/module_form_page.dart:1881",
+          "note": "金额、方向、固定分类、日期、备注；支出/收入共壳，暂无账户和转账字段。"
+        },
+        {
+          "name": "普通查询汇总与明细",
+          "entry": "ledger.query",
+          "evidence": "cc_helper_app/lib/agent/tools/ledger_tools.dart:667",
+          "note": "全量匹配记录先确定性合计，再生成卡片；回填记录上限另受上下文控制。"
+        },
+        {
+          "name": "月度统计与分类占比",
+          "entry": "ledger.stats",
+          "evidence": "cc_helper_app/lib/agent/tools/ledger_tools.dart:1022",
+          "note": "整数分求和，分类百分比按既有规则分配尾差。"
+        },
+        {
+          "name": "六个月趋势",
+          "entry": "对话统计结果卡",
+          "evidence": "cc_helper_app/lib/agent/tools/ledger_tools.dart:1054",
+          "note": "趋势锚定所选月、收支方向；含零月份，不偷换成当前月。"
+        },
+        {
+          "name": "趋势可视与逐月全文",
+          "entry": "结果卡折线图",
+          "evidence": "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:56",
+          "note": "图与可展开逐月金额、无障碍全文相配。"
+        },
+        {
+          "name": "本地筛选",
+          "entry": "数据中心记账列表",
+          "evidence": "cc_helper_app/lib/data_center/module_list_page.dart:567",
+          "note": "按月、收支、出现过的分类筛选；筛选列表未提供与对话同款汇总头。"
+        }
+      ],
+      "constraints": [
+        "AD-009 要求统计数值由工具确定性提供，不让模型自算；docs/android/history/decisions.md:15。",
+        "预算、消费评价明确排除；docs/android/requirements/overview.md:56。",
+        "既有方向枚举仅支出/收入，金额用整数分；cc_helper_app/lib/core_logic/ledger/ledger.dart:25 与 :43。",
+        "删除需对象范围确认；cc_helper_app/lib/data_center/dc_writes.dart:163。"
+      ],
+      "reusable": [
+        "ledger.query 合计逻辑：cc_helper_app/lib/agent/tools/ledger_tools.dart:667；扩展到本地筛选时应抽共享纯函数，避免复制漂移。",
+        "分类尾差及趋势生成：cc_helper_app/lib/agent/tools/ledger_tools.dart:1045；TrendLineChart：cc_helper_app/lib/chat/widgets/trend_line_chart.dart:57。",
+        "既有记账表单壳与方向切换：cc_helper_app/lib/data_center/module_form_page.dart:1881。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-01",
+          "title": "三模式共骨架面板",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/module_form_page.dart:1881；cc_helper_app/lib/core_logic/ledger/ledger.dart:25",
+          "now": "支出/收入共用表单已有，紧凑记账面板没有；转账需账户双边记账语义，不能以“零布局成本”推导低成本实施。"
+        },
+        {
+          "bj": "BJ-02",
+          "title": "搜索先给聚合数字",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/agent/tools/ledger_tools.dart:667；cc_helper_app/lib/data_center/module_list_page.dart:727",
+          "now": "对话普通查询已有汇总，最近一笔只是专用意图分支；缺口限于本地筛选列表汇总和任意区间一致性。"
+        },
+        {
+          "bj": "BJ-04",
+          "title": "环形分类图",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/agent/tools/ledger_tools.dart:1045；cc_helper_app/lib/chat/widgets/trend_line_chart.dart:56",
+          "now": "分类占比和趋势都已实现；尚无环形图/旋转。小项可以合并展示但不得从统计结果静默丢弃。"
+        }
+      ],
+      "unresolved": [
+        "是否需要环形图，应以分类阅读任务验证；不应仅因竞品有旋转交互就列必做。",
+        "多账本、账户与转账会扩存储/备份/查询规则，超出当前简单收支域，须独立立项。",
+        "本轮未执行金额/趋势测试；这里只证明代码路径存在。"
+      ]
+    },
+    {
+      "id": "a3-todo",
+      "name": "待办与提醒",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a3-todo.md",
+      "conclusions": [
+        "现有待办是有日期/时刻、重复与提醒策略的本地任务列表；数据中心已有今天/以后/已完成三种筛选。",
+        "没有日程月历、四象限、优先级或标签模型；上一轮把“列表+日历”写成已有不准确。",
+        "本地通知完成事务和桌面完成/15秒撤销均已存在；新视图应复用该状态机。"
+      ],
+      "capabilities": [
+        {
+          "name": "任务字段与重复",
+          "entry": "todo.add/update 和本地表单",
+          "evidence": "cc_helper_app/lib/agent/tools/todo_tools.dart:251",
+          "note": "日期、时刻、日/周/月/年重复；提醒默认/提前/截止/自定义/关闭。"
+        },
+        {
+          "name": "列表筛选",
+          "entry": "数据中心待办",
+          "evidence": "cc_helper_app/lib/data_center/module_list_page.dart:619",
+          "note": "今天、以后、已完成；不是月历或优先级象限。"
+        },
+        {
+          "name": "今日跨域聚合",
+          "entry": "/today",
+          "evidence": "cc_helper_app/lib/today/today_items.dart:31",
+          "note": "今天及逾期未完成项按日期时刻排序。"
+        },
+        {
+          "name": "提醒排程与取消",
+          "entry": "原生通知桥",
+          "evidence": "cc_helper_app/lib/notify/todo_alarm_bridge.dart:166",
+          "note": "支持排程、取消和恢复核对；具体可靠性需设备验证。"
+        },
+        {
+          "name": "通知完成事务",
+          "entry": "通知操作按钮",
+          "evidence": "cc_helper_app/lib/notify/todo_complete_action.dart:279",
+          "note": "落库成功后撤通知、重复任务生成下一期；有幂等/陈旧版本语义。"
+        },
+        {
+          "name": "桌面完成与撤销",
+          "entry": "todo 小组件",
+          "evidence": "cc_helper_app/lib/widgets/widget_projection_actions.dart:29",
+          "note": "通过相同命令层写入；撤销受15秒硬窗口约束。"
+        }
+      ],
+      "constraints": [
+        "AD-018/AD-025/AD-026 定义提醒时机、截止版本、免打扰与系统迟发边界；docs/android/history/decisions.md:24。",
+        "AD-019 允许完整本地管理，保持对话首页；docs/android/history/decisions.md:25。",
+        "AD-046 允许桌面待办完成，不能再用旧“桌面只读”否决现能力；docs/android/history/decisions.md:52。",
+        "不承诺强停后到达或秒级必达；相关需求的系统边界见 docs/android/requirements/overview.md:107。"
+      ],
+      "reusable": [
+        "TodoFilter 和既有分段控件：cc_helper_app/lib/data_center/module_list_page.dart:619。",
+        "本地日期筛选投影：cc_helper_app/lib/today/today_items.dart:31。",
+        "后台完成事务：cc_helper_app/lib/notify/todo_complete_action.dart:279；桌面复用分发：cc_helper_app/lib/widgets/widget_projection_actions.dart:119。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-25",
+          "title": "正交任务视图",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/data_center/module_list_page.dart:619；cc_helper_app/lib/agent/tools/todo_tools.dart:251",
+          "now": "现为时间/完成状态列表与今天聚合，没有待办月历；四象限还缺重要性维度，不能把“紧急”直接等同逾期。"
+        }
+      ],
+      "unresolved": [
+        "优先新增按现有日期字段生成的只读周列表还是月历，由用户选定；四象限需新增优先级模型。",
+        "不要把通知“完成”或桌面“撤销”分叉成视图专用写入路径。",
+        "本轮未核验设备通知准点、强停恢复、后台完成。"
+      ]
+    },
+    {
+      "id": "a4-items-notes-weight",
+      "name": "物品、笔记与体重",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a4-items-notes-weight.md",
+      "conclusions": [
+        "物品效期、纯文本笔记、体重记录均已有本地管理和对话工具；本轮只补读现状，不扩数据域。",
+        "物品已有剩余/过期天数，纪念日正向计数是新对象语义，不能拿过期天数直接冒充。",
+        "笔记是纯文本单列表，未实现清单勾选或富文本；体重已有确定性统计，但禁止健康评价。"
+      ],
+      "capabilities": [
+        {
+          "name": "效期与剩余天数",
+          "entry": "expiry.add/query/update",
+          "evidence": "cc_helper_app/lib/agent/tools/expiry_tools.dart:142",
+          "note": "生产/开封/直接到期日由既有有效到期日规则计算；过期允许如实展示。"
+        },
+        {
+          "name": "效期状态查询",
+          "entry": "对话与数据中心物品",
+          "evidence": "cc_helper_app/lib/agent/tools/expiry_tools.dart:479",
+          "note": "已过期、即将到期、时间充足；今日聚合排除已处理物品。"
+        },
+        {
+          "name": "纯文本笔记",
+          "entry": "notes.add/update/query",
+          "evidence": "cc_helper_app/lib/agent/tools/notes_tools.dart:279",
+          "note": "正文必填，标题可派生；修改为整篇替换，不是富文本编辑器。"
+        },
+        {
+          "name": "按笔记回答出网边界",
+          "entry": "明确请求后的说明与检索",
+          "evidence": "cc_helper_app/lib/agent/notes_egress.dart:24",
+          "note": "说明身份包括服务商、端点和模型，密钥不入指纹；不是自动上传全部笔记。"
+        },
+        {
+          "name": "体重统计",
+          "entry": "weight.stats",
+          "evidence": "cc_helper_app/lib/agent/tools/weight_tools.dart:725",
+          "note": "较上次、最近7条均值、区间变化、次数；有身高才给中性 BMI。"
+        },
+        {
+          "name": "体重目标与显示单位",
+          "entry": "weight.settings 和设置页",
+          "evidence": "cc_helper_app/lib/agent/tools/weight_tools.dart:860",
+          "note": "目标、目标日期、身高、单位已有；不等于健康建议。"
+        }
+      ],
+      "constraints": [
+        "AD-020 笔记为单一纯文本列表；docs/android/history/decisions.md:26。",
+        "OV-4 禁止健康结论/消费评价，OV-6 不可逆操作显式确认；docs/android/requirements/overview.md:122。",
+        "纪念日不在 DataCenterModule 六域中；cc_helper_app/lib/data_center/data_center_models.dart:20。若新增需先定义对象、事件日期、年度重复、备份/清空/通知边界。",
+        "笔记默认本地，明确要求按笔记回答才按命中发送；docs/android/history/decisions.md:30（AD-024）。"
+      ],
+      "reusable": [
+        "物品剩余天数共用有效到期函数：cc_helper_app/lib/agent/tools/expiry_tools.dart:142；今天聚合：cc_helper_app/lib/today/today_items.dart:59。",
+        "体重统计确定性实现：cc_helper_app/lib/agent/tools/weight_tools.dart:725。",
+        "同端点笔记出网说明存储接口：cc_helper_app/lib/agent/notes_egress.dart:76。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-27",
+          "title": "纪念日独立正向计数",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/agent/tools/expiry_tools.dart:142；cc_helper_app/lib/data_center/data_center_models.dart:20",
+          "now": "有效期剩余/过期天数已有；纪念日独立类型、起始日正向计数和常驻组件没有，不应把它标为只加一条文案。"
+        }
+      ],
+      "unresolved": [
+        "纪念日需求优先证明高频价值；先判断是否需独立域，勿把生活事件强塞进保质期。",
+        "笔记清单/标签/富文本为范围变更；体重目标不得衍生成健康处方。",
+        "本轮不验证附件、笔记真实出网、通知或数据迁移。"
+      ]
+    },
+    {
+      "id": "a5-today-hub",
+      "name": "今天页与入口页",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a5-today-hub.md",
+      "conclusions": [
+        "启动首页仍是对话；入口页按 AD-049 固定为设置/数据中心两格 Tab，不能把竞品工作台替换首页直接算常规优化。",
+        "今天页已有逾期及今日待办、效期物品、今日未打卡习惯的真实投影；它不复制业务记录。",
+        "全局功能搜索、上次使用回顾、可完成的新手学习清单尚无实现；需要按用户寻找入口的具体困难排序。",
+        "现有卡片已经完成视觉承载，卡片显隐/排序/独立菜单尚无偏好模型。"
+      ],
+      "capabilities": [
+        {
+          "name": "对话首页与路由",
+          "entry": "应用入口",
+          "evidence": "cc_helper_app/lib/app.dart:73",
+          "note": "设置、数据中心、今天、个人记忆、入口页均有显式路由。"
+        },
+        {
+          "name": "两格入口页",
+          "entry": "对话顶部品牌浮层",
+          "evidence": "cc_helper_app/lib/hub/hub_page.dart:208",
+          "note": "设置/数据中心 Tab；业务计数读真实 provider，读失败不编值。"
+        },
+        {
+          "name": "今日待办与逾期",
+          "entry": "/today",
+          "evidence": "cc_helper_app/lib/today/today_items.dart:31",
+          "note": "按原记录 id 投影，日期时刻排序，未定日期留在全部列表。"
+        },
+        {
+          "name": "临期物品聚合",
+          "entry": "/today",
+          "evidence": "cc_helper_app/lib/today/today_items.dart:59",
+          "note": "沿用有效到期日与阈值，排除已处理物品。"
+        },
+        {
+          "name": "今日习惯",
+          "entry": "/today",
+          "evidence": "cc_helper_app/lib/today/today_items.dart:95",
+          "note": "只列当日本地日尚未打卡的已创建习惯。"
+        },
+        {
+          "name": "可编辑场景例句",
+          "entry": "空对话引导",
+          "evidence": "cc_helper_app/lib/chat/starter_scenarios.dart:19",
+          "note": "有/无模型能力使用不同例句；点击只填草稿，不自动发送或落业务库。"
+        }
+      ],
+      "constraints": [
+        "AD-002 与 AD-019 维持对话为主入口；docs/android/history/decisions.md:8 与 :25。",
+        "AD-049 用户指定入口页只保留设置与数据中心两格 Tab；docs/android/history/decisions.md:54。增加第三栏、全功能工作台或改启动页均需用户重裁。",
+        "今天页是只读来源投影，复用源记录身份，不另建一份任务库；cc_helper_app/lib/today/today_items.dart:7。",
+        "AD-006 早期“不保留今日总览”不能被当作当前没有 TodayPage 的证明；当前实际实现见 cc_helper_app/lib/app.dart:77。历史决定与后续实现分层记录。"
+      ],
+      "reusable": [
+        "TodayItem 来源链接与原因字段：cc_helper_app/lib/today/today_items.dart:8。",
+        "入口页真实计数渲染：cc_helper_app/lib/hub/hub_page.dart:388。",
+        "不会自动发送的场景组件：cc_helper_app/lib/chat/widgets/starter_scenarios.dart:7。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-03",
+          "title": "卡片首页与独立菜单",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/today/today_page.dart:136；cc_helper_app/lib/hub/hub_page.dart:443",
+          "now": "今天页与入口已有卡片；“正在做卡片化”不能表示尚未实现。缺的是卡片菜单、显隐和排序。"
+        },
+        {
+          "bj": "BJ-07",
+          "title": "时间总览/日历内嵌期限",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/today/today_items.dart:59；cc_helper_app/lib/today/today_page.dart:149",
+          "now": "今天页已经聚合临期物品；还没有全月份跨域日历，不能概括为完全没有到期总览。信用还款模型另需范围确认。"
+        },
+        {
+          "bj": "BJ-08",
+          "title": "全局功能搜索",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/hub/hub_page.dart:292；cc_helper_app/lib/chat/starter_scenarios.dart:19",
+          "now": "当前入口为固定导航和例句，无跨功能搜索结果列表；模块内数据搜索不是同一能力。"
+        },
+        {
+          "bj": "BJ-10",
+          "title": "可自定义启动工作台",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/app.dart:73；cc_helper_app/lib/today/today_page.dart:136",
+          "now": "今天页三域投影已有，但不是启动首页、没有自定义启动偏好；要改变首页必须重裁 AD-002。"
+        },
+        {
+          "bj": "BJ-15",
+          "title": "上次使用提示",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/app.dart:73；cc_helper_app/lib/today/today_page.dart:127",
+          "now": "未见最近模块持久化和回访提示；历史对话与恢复上次工具入口应区分。"
+        },
+        {
+          "bj": "BJ-23",
+          "title": "可勾选新手引导",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/chat/starter_scenarios.dart:19；cc_helper_app/lib/chat/widgets/starter_scenarios.dart:49",
+          "now": "已有可编辑例句，没有学习进度状态；若做学习清单须独立于真实待办数据。"
+        },
+        {
+          "bj": "BJ-26",
+          "title": "侧栏视图选择器",
+          "verdict": "不适用",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/hub/hub_page.dart:208；docs/android/history/decisions.md:54",
+          "now": "有今天与数据中心不同路由，但最新入口明确两格 Tab；固定侧栏并非已授权形态。可借鉴导航语义，不能照搬侧栏。"
+        }
+      ],
+      "unresolved": [
+        "功能搜索若进入入口页，应保留 AD-049 两格结构，搜索功能索引而非默认搜索隐私内容。",
+        "今天页全量时间视图需明确日期跨度与物品/待办/习惯的不同语义。",
+        "新手进度是否需要持久化与重置，尚未决定；不要插入虚构业务记录。"
+      ]
+    },
+    {
+      "id": "a6-chat",
+      "name": "对话页",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a6-chat.md",
+      "conclusions": [
+        "当前是无旧顶栏的消息流、胶囊输入、单附件、长按语音松手即入流；语音文本稍后更新同一消息。",
+        "快速结构化属性条没有实现，但胶囊主交互是 AD-044/045 的明确约束，新增条不能无意恢复已撤销的旧操作区。",
+        "结果/确认卡、精确确认 ID、组时间戳与浮动回到最新钮均已有；改外观时必须保留动作绑定和可访问性。"
+      ],
+      "capabilities": [
+        {
+          "name": "文字与胶囊输入",
+          "entry": "对话底部",
+          "evidence": "cc_helper_app/lib/chat/widgets/chat_composer.dart:36",
+          "note": "输入焦点、发送、附件与语音状态集中管理；无标签/优先级/任务日期快捷条。"
+        },
+        {
+          "name": "相机和单文件附件",
+          "entry": "输入胶囊左右入口",
+          "evidence": "cc_helper_app/lib/chat/widgets/chat_composer.dart:244",
+          "note": "拍照与文件原生通道，保留待发附件状态；不等于已验证模型理解。"
+        },
+        {
+          "name": "语音立即入流",
+          "entry": "松手提交",
+          "evidence": "cc_helper_app/lib/chat/chat_page.dart:580",
+          "note": "先发占位消息，再识别整理更新；确认前不会等待 ASR 完成才显示消息。"
+        },
+        {
+          "name": "精确确认授权",
+          "entry": "结果卡确认事件",
+          "evidence": "cc_helper_app/lib/agent/confirmations.dart:76",
+          "note": "确认单绑定 id、工具、原目标；同一确认单只能消费一次。"
+        },
+        {
+          "name": "消息分组时间",
+          "entry": "消息流",
+          "evidence": "cc_helper_app/lib/chat/chat_page.dart:689",
+          "note": "按分组渲染时间分隔；AD-047 覆盖旧消息时间表现。"
+        },
+        {
+          "name": "小圆钮回到最新",
+          "entry": "输入区上方消息浮层",
+          "evidence": "cc_helper_app/lib/chat/widgets/scroll_to_latest_fab.dart:42",
+          "note": "视觉40、热区44，未读角标；显示不占整行净空带。"
+        }
+      ],
+      "constraints": [
+        "AD-044 胶囊输入/附件与导航、AD-045 松手即入流、AD-047 每组时间戳、AD-048 小圆浮钮；docs/android/history/decisions.md:50、:51、:53、:55。",
+        "AD-049 品牌浮层在正常态允许遮挡首条消息、降级横幅时下移让位，是现有用户取舍；docs/android/history/decisions.md:54。",
+        "删除清空必须显式确认，不可因结构化输入或自然语言“是”绕过 confirmationId；cc_helper_app/lib/agent/confirmations.dart:12。",
+        "附件出网只在本次问题，语音有网络/服务依赖；当前研究不外推这些链路已验收。docs/android/requirements/overview.md:59。"
+      ],
+      "reusable": [
+        "胶囊状态规则：cc_helper_app/lib/chat/composer_rules.dart:1；输入组件：cc_helper_app/lib/chat/widgets/chat_composer.dart:36。",
+        "确认单 Registry：cc_helper_app/lib/agent/confirmations.dart:50。",
+        "浮钮语义与未读数：cc_helper_app/lib/chat/widgets/scroll_to_latest_fab.dart:42；本地修改落点：cc_helper_app/lib/chat/chat_page.dart:934。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-24",
+          "title": "输入时结构化属性快捷条",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/chat/widgets/chat_composer.dart:36；cc_helper_app/lib/chat/widgets/chat_composer.dart:244",
+          "now": "文字、附件、语音已有；日期/清单/标签/优先级条没有。跨模块聊天并非待办专用输入，必须先明确适用条件，不新增不可消费的属性。"
+        }
+      ],
+      "unresolved": [
+        "结构化条宜先限定为用户显式选择的单一操作模板；标签/优先级尚无业务字段，不能只造视觉入口。",
+        "胶囊与键盘、附件披露、语音浮层一起出现时的布局需要后续设备验证。",
+        "本轮未测试 ASR、真实模型、附件上传或确认卡执行。"
+      ]
+    },
+    {
+      "id": "a7-settings",
+      "name": "设置页",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a7-settings.md",
+      "conclusions": [
+        "设置已有九组分层、独立显示组、行为说明和真实权限/AI 状态；BJ-06 的“未配置不显性”和 BJ-14 的分层缺口均不成立。",
+        "已有 JSON 导出，包含六类数据、个人记忆与偏好，不含密钥/对话历史；没有用户可见 CSV 导出和恢复入口。",
+        "小组件画廊和个人记忆已有入口；自动抓取账单、无障碍自动记账不是现有范围。"
+      ],
+      "capabilities": [
+        {
+          "name": "九组信息架构",
+          "entry": "/settings",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:172",
+          "note": "智能助手、通知、瘦了么、保质期、小组件、显示、语言、数据、隐私与关于。"
+        },
+        {
+          "name": "权限与行为说明",
+          "entry": "通知组",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:294",
+          "note": "提醒、免打扰、简报都有说明；系统通知/准时提醒能表达未知状态。"
+        },
+        {
+          "name": "AI 连接与能力状态",
+          "entry": "AI 服务二级页",
+          "evidence": "cc_helper_app/lib/settings/ai_service_page.dart:103",
+          "note": "服务/模型/状态/最近检查，并披露附件读取与模型理解的区别。"
+        },
+        {
+          "name": "三档主题",
+          "entry": "显示组",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:785",
+          "note": "跟随系统、浅色、深色；不是多套品牌皮肤。"
+        },
+        {
+          "name": "JSON 备份导出",
+          "entry": "数据组",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:930",
+          "note": "明确六类数据、个人记忆与偏好；不含密钥和对话历史。"
+        },
+        {
+          "name": "分通道隐私披露",
+          "entry": "隐私与关于组",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:1463",
+          "note": "分别说明聊天附件、语音、笔记及小组件/通知可见性。"
+        }
+      ],
+      "constraints": [
+        "OV-7 密钥不进导出与日志；OV-1 业务仅本机，无自动上传；docs/android/requirements/overview.md:119 与 :125。",
+        "AD-044 已把清空对话入口迁到设置数据组；不能采信代码中仍写“主控默认待裁决”的旧注释。docs/android/history/decisions.md:50；当前行见 cc_helper_app/lib/settings/settings_page.dart:998。",
+        "AD-046 增补桌面小组件第九组；docs/android/history/decisions.md:52。",
+        "导出不等于已实现恢复；BackupExporter 和 DataOps 当前提供导出/清空操作。cc_helper_app/lib/storage/backup.dart:10；cc_helper_app/lib/settings/data_ops.dart:92。"
+      ],
+      "reusable": [
+        "SettingsGroup/SettingsRow：cc_helper_app/lib/settings/settings_widgets.dart:1；现成 description 属性承载行为解释。",
+        "权限三态展示：cc_helper_app/lib/settings/settings_page.dart:398；AI 能力状态：cc_helper_app/lib/settings/ai_service_page.dart:210。",
+        "备份导出编排：cc_helper_app/lib/settings/data_ops.dart:92；三通道导出：cc_helper_app/lib/storage/backup.dart:18。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-06",
+          "title": "自动记账通道状态显性化",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/settings/ai_service_page.dart:103；cc_helper_app/lib/chat/widgets/degradation_banner.dart:7",
+          "now": "AI 状态、无 key 与规则降级横幅已显性；无障碍/自动截图采账没有且不可从“状态优化”顺带扩入。"
+        },
+        {
+          "bj": "BJ-14",
+          "title": "设置分层",
+          "verdict": "已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:172；cc_helper_app/lib/settings/settings_page.dart:785",
+          "now": "九组已分层，外观独立；建议可参考但无需重做成竞品的三段。"
+        },
+        {
+          "bj": "BJ-20",
+          "title": "设置行为说明",
+          "verdict": "已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:294；cc_helper_app/lib/settings/settings_page.dart:1463",
+          "now": "现已有通知/免打扰/隐私逐条说明；上一轮举的“语音阈值”并非这里的用户设置。应只补核具体不清楚的行。"
+        },
+        {
+          "bj": "BJ-22",
+          "title": "JSON 备份与 CSV 分档",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/settings/settings_page.dart:930；cc_helper_app/lib/storage/backup.dart:10",
+          "now": "JSON 导出存在，CSV 没有；页面当前也没有恢复入口，不能将“完整备份可重新导入”照搬为已验证 CC 能力。"
+        }
+      ],
+      "unresolved": [
+        "CSV 先选范围、日期时区、整数分精度、分隔/换行、公式字符转义和不可回导说明；无需全域一次铺开。",
+        "入口页“备份与导出/恢复”文案与设置页实际只提供导出存在能力表达落差，应另列修正文案候选，见 cc_helper_app/lib/hub/hub_page.dart:370。",
+        "本轮未运行导出、清空、密钥检查或系统权限变更。"
+      ]
+    },
+    {
+      "id": "a8-widgets",
+      "name": "桌面小组件",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a8-widgets.md",
+      "conclusions": [
+        "六类 Android RemoteViews 小组件已实现；待办完成/撤销、习惯打卡/撤销已接通，其余四类摘要只读。",
+        "画廊已有 Flutter 示意图、尺寸与系统钉选；没有每实例配置 Activity、图表组件、跨域今天组件或诗签条。",
+        "周期刷新 XML 为30分钟，实际新数据依赖存储变更、回前台及日期/时区/开机事件重算；周期重画不能冒充重算。",
+        "XML 顶部仍写“只读/无写控件”的旧注释与当前实现冲突，是文档债，不是功能缺失。"
+      ],
+      "capabilities": [
+        {
+          "name": "六类摘要",
+          "entry": "Android 桌面",
+          "evidence": "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:41",
+          "note": "待办/物品/笔记/习惯列表，本月支出与最新体重数值。"
+        },
+        {
+          "name": "待办完成与撤销",
+          "entry": "桌面行内动作",
+          "evidence": "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:98",
+          "note": "完成与15秒内撤销经 PendingIntent → Dart 命令层。"
+        },
+        {
+          "name": "习惯当日打卡与撤销",
+          "entry": "桌面行内动作",
+          "evidence": "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:385",
+          "note": "当日状态与操作失败均有文字表达。"
+        },
+        {
+          "name": "画廊、尺寸与添加请求",
+          "entry": "设置 → 桌面小组件",
+          "evidence": "cc_helper_app/lib/settings/widget_gallery_page.dart:229",
+          "note": "请求系统钉选不等于已添加；回前台读取实际添加状态。"
+        },
+        {
+          "name": "系统预览布局",
+          "entry": "系统小组件选择器",
+          "evidence": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml:12",
+          "note": "六个 xml 都有 previewLayout，无每项 description/configure 声明。"
+        },
+        {
+          "name": "写后刷新与回前台重算",
+          "entry": "投影引擎",
+          "evidence": "cc_helper_app/lib/widgets/widget_projection_engine.dart:238",
+          "note": "存储成功 changeSignal 后重算；独立 computedAt，错误不假装空。"
+        },
+        {
+          "name": "跨日/时区/开机重算",
+          "entry": "系统广播",
+          "evidence": "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/WidgetProjectionReceiver.kt:22",
+          "note": "headless 按原业务日键重算；失败/无回调时保留陈旧标记。"
+        }
+      ],
+      "constraints": [
+        "AD-021 的固定摘要、系统延迟口径仍有效；其全只读部分被 AD-046 修订。docs/android/history/decisions.md:27 与 :52。",
+        "待办撤销15秒、习惯仅当日，不能绕过命令层；cc_helper_app/lib/widgets/widget_projection_actions.dart:29。",
+        "画廊明确是 Flutter 重绘示意，不是嵌入可交互 RemoteViews；cc_helper_app/lib/settings/widget_gallery_page.dart:11 与 :300。",
+        "小组件不含密钥和笔记正文；桌面/锁屏可被他人看到，当前隐私披露见 cc_helper_app/lib/settings/settings_page.dart:1511。",
+        "自由取色/透明度不能绕过双主题可读性和状态配色；优先研究受控预设而非任意色。现行设计方向见 docs/android/design/android-design-direction.md:17。"
+      ],
+      "reusable": [
+        "六域纯投影计算：cc_helper_app/lib/widgets/widget_projection_compute.dart:177。",
+        "统一动作与失败回写投影：cc_helper_app/lib/widgets/widget_projection_actions.dart:73。",
+        "原生行渲染和展示：cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:52。",
+        "画廊条目模型与尺寸：cc_helper_app/lib/settings/widget_gallery_page.dart:38。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-05",
+          "title": "可视化配置器",
+          "verdict": "没有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml:5；cc_helper_app/lib/settings/widget_gallery_page.dart:38",
+          "now": "没有每实例配置器，不能说“配置项分散”；现为统一主题/固定重点摘要。"
+        },
+        {
+          "bj": "BJ-12",
+          "title": "统一真实组件预览页",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/settings/widget_gallery_page.dart:139；cc_helper_app/lib/settings/widget_gallery_page.dart:300",
+          "now": "统一画廊已存在；为明确标注的 Flutter 示意，不是实际 RemoteViews 实例，不应称缺画廊。"
+        },
+        {
+          "bj": "BJ-35",
+          "title": "按数据形态多样化",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:41；cc_helper_app/lib/settings/widget_gallery_page.dart:82",
+          "now": "已有列表/大数值两类形态和4×4/4×2档位；跨域今天和图表没有。每 provider 可调整大小，不等于独立多版。"
+        },
+        {
+          "bj": "BJ-36",
+          "title": "实例配置 Activity",
+          "verdict": "没有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/android/app/src/main/res/xml/widget_habits.xml:5；cc_helper_app/lib/widgets/widget_projection_actions.dart:35",
+          "now": "无配置 Activity 判断准确，但援引“无写控件”错误；可配置选习惯与允许桌面打卡是两个维度。"
+        },
+        {
+          "bj": "BJ-37",
+          "title": "图表小组件",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:453",
+          "now": "当前记账为本月大数值，非趋势图；渐变背景与 C 风格冲突，不作为照抄方案。"
+        },
+        {
+          "bj": "BJ-38",
+          "title": "选择器一句话说明",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml:5；cc_helper_app/android/app/src/main/res/values/widget_strings.xml:7",
+          "now": "有名称和 previewLayout，无 description 字段；新增说明是边界较小的发现性补足。"
+        },
+        {
+          "bj": "BJ-39",
+          "title": "窄诗签条",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/settings/widget_gallery_page.dart:82；cc_helper_app/lib/widgets/widget_projection_compute.dart:177",
+          "now": "没有诗句数据源和窄条 provider；“近零成本”未计数据内容/刷新/配置/布局适配；更适合先评估真实计数窄条。"
+        },
+        {
+          "bj": "BJ-40",
+          "title": "桌面动作入口",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/widgets/widget_projection_actions.dart:29；docs/android/history/decisions.md:52",
+          "now": "完成待办、打卡、两种撤销已实现；新建快捷入口没有。不能再将全部动作排为受只读规则阻塞。"
+        },
+        {
+          "bj": "BJ-41",
+          "title": "周期与事件驱动",
+          "verdict": "已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml:10；cc_helper_app/lib/widgets/widget_projection_engine.dart:238",
+          "now": "30分钟系统周期与事件重算已同时存在；不是只靠30分钟更新，也不承诺30分钟内一定新鲜。"
+        }
+      ],
+      "unresolved": [
+        "若做实例选择与大小档位，需要 appWidgetId 持久配置、删除清理、重配、备份是否包含桌面偏好等契约。",
+        "系统说明/窄条/跨域今天应按发现性和每日价值分批；先保留现有六类与动作可靠性。",
+        "旧 XML 注释需在获批实施时同步修正；本轮不改源代码。",
+        "本轮未添加桌面实例，也未验证 launcher 钉选、调整大小或进程后台动作。"
+      ]
+    },
+    {
+      "id": "a9-data-center",
+      "name": "数据中心",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a9-data-center.md",
+      "conclusions": [
+        "数据中心已是六类本地完整管理，而非早期只读页；入口固定为单列卡片六行和真实计数。",
+        "列表/详情/表单、状态胶囊、筛选/空错态、对话回填均有公共件；不宜为“借鉴宫格”重做已有基础。",
+        "没有入口排序隐藏/折叠偏好；目前仅六域，先证明信息拥挤才值得加配置。",
+        "空态已经区分真空与筛选空并给操作按钮，上一轮笼统称文案不统一没有逐项证据。"
+      ],
+      "capabilities": [
+        {
+          "name": "六模块本地入口与计数",
+          "entry": "/data-center",
+          "evidence": "cc_helper_app/lib/data_center/data_center_page.dart:65",
+          "note": "单列六行；失败显示读取失败而非0。"
+        },
+        {
+          "name": "详情/新增/编辑",
+          "entry": "各模块本地页面",
+          "evidence": "cc_helper_app/lib/data_center/module_detail_page.dart:273",
+          "note": "适用动作依域而定；习惯改名，删除确认明确对象。"
+        },
+        {
+          "name": "模块筛选",
+          "entry": "列表页",
+          "evidence": "cc_helper_app/lib/data_center/module_list_page.dart:727",
+          "note": "记账月份/方向/分类、待办今天/以后/完成；不是全局联邦搜索。"
+        },
+        {
+          "name": "可行动空态",
+          "entry": "列表无记录",
+          "evidence": "cc_helper_app/lib/data_center/module_list_page.dart:906",
+          "note": "筛选空提供清除筛选；真空提供新增并说明无需密钥或网络。"
+        },
+        {
+          "name": "统一状态胶囊",
+          "entry": "行与详情",
+          "evidence": "cc_helper_app/lib/data_center/data_center_models.dart:89",
+          "note": "状态必带文字，底/字色成对；不只靠颜色。"
+        },
+        {
+          "name": "回到对话修改",
+          "entry": "详情引导",
+          "evidence": "cc_helper_app/lib/data_center/data_center_models.dart:85",
+          "note": "只填草稿、不自动发送；本地操作与命令层继续共用记录身份。"
+        }
+      ],
+      "constraints": [
+        "AD-019 覆盖 AD-006 早期只读限定，六域可离线管理；docs/android/history/decisions.md:25。",
+        "模块枚举是固定六域，隐藏入口不能等同清除数据；cc_helper_app/lib/data_center/data_center_models.dart:20。",
+        "写入成功才更新可见态，不可逆动作确认范围；docs/android/requirements/overview.md:120 与 :124。",
+        "现行 C 单列卡片与身份色位置受设计真源约束；docs/android/design/android-design-direction.md:17。"
+      ],
+      "reusable": [
+        "DataCenterEmptyState：cc_helper_app/lib/data_center/data_center_widgets.dart:371；ErrorState：同文件:449。",
+        "带状态与操作的行：cc_helper_app/lib/data_center/data_center_widgets.dart:163；DataCenterChip：同文件:569。",
+        "按模块删除范围文案：cc_helper_app/lib/data_center/dc_writes.dart:145。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-09",
+          "title": "宫格与可折叠分组",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/data_center_page.dart:65",
+          "now": "六域入口已有，但目前单列卡片无折叠；宫格不是缺失能力，只是待验证的另一形态。"
+        },
+        {
+          "bj": "BJ-28",
+          "title": "可配置模块入口",
+          "verdict": "没有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/data_center_page.dart:93；cc_helper_app/lib/data_center/data_center_models.dart:20",
+          "now": "顺序取固定枚举，没有隐藏/排序偏好；先验证六域是否造成检索负担。"
+        },
+        {
+          "bj": "BJ-30",
+          "title": "空态承担教学",
+          "verdict": "已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/data_center/module_list_page.dart:906；cc_helper_app/lib/data_center/data_center_widgets.dart:371",
+          "now": "当前空态已有原因、无需网络说明和新增/清筛选路径；“质量不统一”应以具体差异证明，不能当成整套缺失。"
+        },
+        {
+          "bj": "BJ-33",
+          "title": "折叠分组与数量",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/data_center_page.dart:198；cc_helper_app/lib/data_center/data_center_widgets.dart:345",
+          "now": "数量与分组标题已有，折叠持久状态没有；组合控件可作为低优先候选。"
+        }
+      ],
+      "unresolved": [
+        "跨模块搜索若涉及笔记正文/个人记忆，须明确范围与本地隐私边界，不能因宫格研究顺带扩出网。",
+        "排序隐藏应保留恢复默认和“仍有数据”的可发现路径，且不要影响 Today/通知/桌面。",
+        "本轮只核读页面与命令接口，不验证存储损坏恢复、导出或清空。"
+      ]
+    },
+    {
+      "id": "a10-ui-tokens",
+      "name": "通用界面与设计令牌",
+      "reportPath": "docs/android/research/app-benchmark-2026-12-07-r2/cc-state/a10-ui-tokens.md",
+      "conclusions": [
+        "现行 Android 方向已是 C 留白极简、全无衬线、51项双主题令牌；上一轮仍引用 AD-042 清透钴蓝及不存在的设计路径，必须纠正。",
+        "共享分段 chip、状态胶囊、圆返回钮、线性图标、空错态和折线图已有；优化应优先复用而非增加第二套视觉系统。",
+        "图表已有单色连线、直接数值与可展开全文，不是“六个月折线规划”；可研究新图形而不重复建设。",
+        "守卫约束令牌值、裸色与规范真源引用，不等于自动证明真实画面布局/字号/对比度体验。"
+      ],
+      "capabilities": [
+        {
+          "name": "双主题51项令牌",
+          "entry": "AppTokens",
+          "evidence": "cc_helper_app/lib/tokens/app_tokens.dart:11",
+          "note": "37颜色+14非颜色，字阶/间距另为常量；旧名别名桥已移除。"
+        },
+        {
+          "name": "三档主题",
+          "entry": "ThemeMode",
+          "evidence": "cc_helper_app/lib/theme/app_theme.dart:29",
+          "note": "跟随系统、浅色、深色即时切换，偏好持久化。"
+        },
+        {
+          "name": "分段 chip",
+          "entry": "数据中心筛选/表单",
+          "evidence": "cc_helper_app/lib/data_center/data_center_widgets.dart:569",
+          "note": "选中态语义和点击能力已有；Tab 与 chip 用途需保持一致。"
+        },
+        {
+          "name": "状态胶囊",
+          "entry": "DataCenterPill",
+          "evidence": "cc_helper_app/lib/data_center/data_center_widgets.dart:59",
+          "note": "底字成对、文本状态；非会员角标体系。"
+        },
+        {
+          "name": "线性图标与圆返回钮",
+          "entry": "全页面公共组件",
+          "evidence": "cc_helper_app/lib/widgets/round_icon_button.dart:1",
+          "note": "当前图标在共享表维护，新增形态不绕过统一渲染。"
+        },
+        {
+          "name": "可访问趋势图",
+          "entry": "记账结果卡",
+          "evidence": "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:74",
+          "note": "以令牌色绘制，基线/点/数值，并有完整 Semantics 及展开金额。"
+        },
+        {
+          "name": "设计守卫",
+          "entry": "仓库工具",
+          "evidence": "cc_helper_app/tool/check_tokens.dart:6",
+          "note": "令牌名值对应真源；裸色扫描与规范只引用守卫独立运行。"
+        }
+      ],
+      "constraints": [
+        "AD-046 全无衬线及 C 方向，AD-047 51项和旧名收口，AD-048 浮动圆钮，AD-049 品牌形态；docs/android/history/decisions.md:52、:53、:55、:54。",
+        "唯一真源路径为 docs/android/design/android-design-tokens.md；方向说明为 docs/android/design/android-design-direction.md。R1 把方向文件误放在 docs/design 目录下，该位置不存在。",
+        "保留状态文字、最小热区和无障碍文本，不能只凭竞品小字号/低对比视觉照搬；cc_helper_app/lib/chat/widgets/scroll_to_latest_fab.dart:46。",
+        "裸色守卫扫描 lib 中字面值，不能替代所有原生/动态生成图形验证；cc_helper_app/tool/scan_bare_colors.dart:7。"
+      ],
+      "reusable": [
+        "AppFontScale/AppSpacing 与颜色/半径统一表：cc_helper_app/lib/tokens/app_tokens.dart:31。",
+        "主题到 Material 组件映射：cc_helper_app/lib/theme/app_theme.dart:437。",
+        "共享 chip/胶囊/空态：cc_helper_app/lib/data_center/data_center_widgets.dart:59、:371、:569。",
+        "规范单源守卫：cc_helper_app/tool/check_android_design_spec.mjs:7；令牌核对：cc_helper_app/tool/check_tokens.dart:6。"
+      ],
+      "checks": [
+        {
+          "bj": "BJ-13",
+          "title": "主题命名与皮肤集",
+          "verdict": "不适用",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/theme/app_theme.dart:29；docs/android/history/decisions.md:52",
+          "now": "当前是 C 方向的三档明暗主题，不再是 AD-042 B 方向；未授权壁纸皮肤市场，且其设计路径错误。"
+        },
+        {
+          "bj": "BJ-31",
+          "title": "分段选择器规格",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/data_center_widgets.dart:569；cc_helper_app/lib/hub/hub_page.dart:208",
+          "now": "已有分段 chip 与入口 Tab；需要的是模式适用/键盘语义统一，不必先加颜色令牌。"
+        },
+        {
+          "bj": "BJ-32",
+          "title": "状态徽标三类",
+          "verdict": "部分已有",
+          "roundOneClaim": "准确",
+          "evidence": "cc_helper_app/lib/data_center/data_center_models.dart:89；cc_helper_app/lib/settings/ai_service_page.dart:123",
+          "now": "状态与计数现有；会员角标没有且无会员业务需要，不应为凑三类新建组件。"
+        },
+        {
+          "bj": "BJ-34",
+          "title": "图表视觉纪律",
+          "verdict": "部分已有",
+          "roundOneClaim": "有误",
+          "evidence": "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:74；cc_helper_app/lib/chat/widgets/trend_line_chart.dart:248",
+          "now": "真实折线已经实现，单色/数值/零基线/文字等价已有；需要验证新图形时再补守卫，R1“仅规划”和设计路径错误。"
+        }
+      ],
+      "unresolved": [
+        "若扩图表，先定义低数据量、全零、极大差、长数字和读屏等价，不照搬省略小分类规则。",
+        "现行 trend_line_chart 使用 accent-4，方向说明限制身份色主要位置，存在规范描述与特例表达需对账之处；本轮只登记不擅改真源。",
+        "本轮未运行设计守卫，也未验收屏幕呈现；引用工具只说明约束内容。"
+      ]
+    }
+  ],
+  "checksCount": 41,
+  "verification": {
+    "reports": 10,
+    "bjChecks": 41,
+    "uniqueBjChecks": 41,
+    "missingBjChecks": [],
+    "pathAndLineCheck": "passed",
+    "markdownColumnsCheck": "passed",
+    "evidenceBoundary": "static code and current decision review only; no Flutter, device, network or mutation acceptance"
+  }
+}

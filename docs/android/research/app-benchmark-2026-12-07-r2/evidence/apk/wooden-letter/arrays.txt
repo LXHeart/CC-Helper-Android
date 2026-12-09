@@ -1,0 +1,228 @@
+# 字符串数组 / 复数资源（只列默认与中文配置；每行：资源名 | 配置 | 项，以 ｜ 分隔）
+## array/app_manager_sort
+default | (array) size=3 ["按名称", "按大小", "按安装时间"]
+zh-rTW | (array) size=3 ["按名稱", "按大小", "按安裝時間"]
+## array/array_clock_style
+default | (array) size=3 ["翻页时钟", "数字时钟", "文艺圆盘时钟"]
+## array/baidu_translate_language_list
+default | (array) size=29 [@string/auto_detection, @string/chinese_simplified, @string/english, "粤语", "文言文", "日语", "韩语", "法语", "西班牙语", "泰语", "阿拉伯语", "俄语", "葡萄牙语", "德语", "意大利语", "希腊语", "荷兰语", "波兰语", "保加利亚语", "爱沙尼亚语", "丹麦语", "芬兰语", "捷克语", "罗马尼亚语", "斯洛文尼亚语", "瑞典语", "匈牙利语", "中文(繁体)", "越南语"]
+zh-rTW | (array) size=29 ["智能檢測", "中文", "英語", "粵語", "文言文", "日語", "韓語", "法語", "西班牙語", "泰語", "阿拉伯語", "俄語", "葡萄牙語", "德語", "意大利語", "希臘語", "荷蘭語", "波蘭語", "保加利亞語", "愛沙尼亞語", "丹麥語", "芬蘭語", "捷克語", "羅馬尼亞語", "斯洛文尼亞語", "瑞典語", "匈牙利語", "繁體中文", "越南語"]
+## array/cangtou_type
+default | (array) size=5 ["藏头", "藏尾", "藏中", "递增", "递减"]
+## array/color_helper_tab_items
+default | (array) size=2 ["中国传统色", "日本传统色"]
+## array/color_picker_tab_items
+default | (array) size=3 ["图片取色", "调色板", "颜色收藏"]
+## array/currency
+default | (array) size=28 ["🇺🇸美元", "🇨🇳人民币", "🇮🇩印尼卢比", "🇳🇿新西兰元", "🇸🇬新加坡元", "🇹🇭泰国铢", "🇸🇪瑞典克朗", "🇯🇵日元", "🇨🇭瑞士法郎", "🇷🇺卢布", "🇵🇭菲律宾比索", "🇭🇰港币", "🇲🇾林吉特", "🇪🇺欧元", "🇮🇳印度卢比", "🇩🇰丹麦克朗", "🇨🇦加拿大元", "🇳🇴挪威克朗", "🇦🇪阿联酋迪拉姆", "🇸🇦沙特里亚尔", "🇧🇷巴西里亚尔", "🇲🇴澳门元", "🇿🇦南非兰特", "🇹🇷土耳其里拉", "🇰🇷韩国元", "🇹🇼新台币", "🇦🇺澳大利亚元", "🇬🇧英镑"]
+zh-rTW | (array) size=28 ["美元", "人民幣", "印尼盧比", "新西蘭元", "新加坡元", "泰國銖", "瑞典克朗", "日元", "瑞士法郎", "盧布", "菲律賓比索", "港幣", "林吉特", "歐元", "印度盧比", "丹麥克朗", "加拿大元", "挪威克朗", "阿聯酋迪拉姆", "沙特里亞爾", "巴西里亞爾", "澳門元", "南非蘭特", "土耳其里拉", "韓國元", "新台幣", "澳大利亞元", "英鎊"]
+## array/cut_image_items
+default | (array) size=2 ["切方格", "自定义切"]
+## array/dd_item_relative_dates
+default | (array) size=7 ["大前天", "前天", "昨天", "今天", "明天", "后天", "大后天"]
+zh-rTW | (array) size=7 ["大前天", "前天", "昨天", "今天", "明天", "後天", "大後天"]
+## array/dd_schedule_day_names
+default | (array) size=7 ["一", "二", "三", "四", "五", "六", "日"]
+zh-rTW | (array) size=7 ["一", "二", "三", "四", "五", "六", "日"]
+## array/digital_to_chinese_list
+default | (array) size=8 ["简体小写", "简体大写", "简体金额(简写)", "简体金额(完整)", "繁体大写", "繁体小写", "繁体金额(简写)", "繁体金额(完整)"]
+## array/education_level
+default | (array) size=5 ["无大学文凭", "一般大学", "一般大学硕博", "世界一流大学", "世界一流大学硕博"]
+## array/environment_level
+default | (array) size=4 ["对身体健康可能有威胁的工作环境或内容", "令人郁闷的工作环境或内容", "正常的工作环境", "自由舒适的工作环境/居家办公"]
+## array/exif_attr_orientation
+default | (array) size=9 ["正常", "翻转横向", "翻转纵向", "旋转90度", "旋转180度", "旋转270度", "颠倒", "横向", "未定义"]
+## array/exif_attributes
+default | (array) size=16 ["显示方向", "文件日期", "曝光时长", "闪光灯", "光圈值", "感光度ISO", "照片备注(英文格式)", "相机", "设备厂商", "海拔", "纬度", "经度", "拍摄(创建)时间", "数字化时间", "图片宽度", "图片高度"]
+## array/face_merge_quality_level
+default | (array) size=4 ["默认", "较低", "一般", "较高"]
+## array/feedback_type
+default | (array) size=3 ["需求建议", "心仪诗句提交", "会员向权益需求"]
+## array/finance_search_compound
+default | (array) size=3 ["复投", "定期追加", "compound interest"]
+## array/finance_search_purchasing
+default | (array) size=6 ["通胀", "通货膨胀", "物价", "CPI", "inflation", "purchasing power"]
+## array/finance_search_savings
+default | (array) size=4 ["存钱", "攒钱", "储蓄目标", "savings"]
+## array/finance_search_wealth
+default | (array) size=6 ["收益估算", "年化换算", "利息", "单利", "wealth", "interest"]
+## array/garbage_type
+default | (array) size=4 ["可回收垃圾", "有害垃圾", "湿(厨余)垃圾", "干垃圾"]
+## array/google_lang
+default | (array) size=106 ["智能检测", "中文(简体)", "英语", "阿尔巴尼亚语", "阿拉伯语", "阿姆哈拉语", "阿塞拜疆语", "爱尔兰语", "爱沙尼亚语", "巴斯克语", "白俄罗斯语", "保加利亚语", "冰岛语", "波兰语", "波斯尼亚语", "波斯语", "布尔语(南非荷兰语)", "丹麦语", "德语", "俄语", "法语", "菲律宾语", "芬兰语", "弗里西语", "高棉语", "格鲁吉亚语", "古吉拉特语", "哈萨克语", "海地克里奥尔语", "韩语", "豪萨语", "荷兰语", "吉尔吉斯语", "加利西亚语", "加泰罗尼亚语", "捷克语", "卡纳达语", "科西嘉语", "克罗地亚语", "库尔德语", "拉丁语", "拉脱维亚语", "老挝语", "立陶宛语", "卢森堡语", "罗马尼亚语", "马尔加什语", "马耳他语", "马拉地语", "马拉雅拉姆语", "马来语", "马其顿语", "毛利语", "蒙古语", "孟加拉语", "缅甸语", "苗语", "南非科萨语", "南非祖鲁语", "尼泊尔语", "挪威语", "旁遮普语", "葡萄牙语", "普什图语", "齐切瓦语", "日语", "瑞典语", "萨摩亚语", "塞尔维亚语", "塞索托语", "僧伽罗语", "世界语", "斯洛伐克语", "斯洛文尼亚语", "斯瓦希里语", "苏格兰盖尔语", "宿务语", "索马里语", "塔吉克语", "泰卢固语", "泰米尔语", "泰语", "土耳其语", "威尔士语", "乌尔都语", "乌克兰语", "乌兹别克语", "西班牙语", "希伯来语", "希腊语", "夏威夷语", "信德语", "匈牙利语", "修纳语", "亚美尼亚语", "伊博语", "意大利语", "意第绪语", "印地语", "印尼巽他语", "印尼语", "印尼爪哇语", "英语", "约鲁巴语", "越南语", "中文(繁体)"]
+zh-rTW | (array) size=106 ["智能檢測", "中文(簡體)", "英語", "阿爾巴尼亞語", "阿拉伯語", "阿姆哈拉語", "阿塞拜疆語", "愛爾蘭語", "愛沙尼亞語", "巴斯克語", "白俄羅斯語", "保加利亞語", "冰島語", "波蘭語", "波斯尼亞語", "波斯語", "布爾語(南非荷蘭語)", "丹麥語", "德語", "俄語", "法語", "菲律賓語", "芬蘭語", "弗里西語", "高棉語", "格魯吉亞語", "古吉拉特語", "哈薩克語", "海地克里奧爾語", "韓語", "豪薩語", "荷蘭語", "吉爾吉斯語", "加利西亞語", "加泰羅尼亞語", "捷克語", "卡納達語", "科西嘉語", "克羅地亞語", "庫爾德語", "拉丁語", "拉脫維亞語", "老撾語", "立陶宛語", "盧森堡語", "羅馬尼亞語", "馬爾加什語", "馬耳他語", "馬拉地語", "馬拉雅拉姆語", "馬來語", "馬其頓語", "毛利語", "蒙古語", "孟加拉語", "緬甸語", "苗語", "南非科薩語", "南非祖魯語", "尼泊爾語", "挪威語", "旁遮普語", "葡萄牙語", "普什圖語", "齊切瓦語", "日語", "瑞典語", "薩摩亞語", "塞爾維亞語", "塞索托語", "僧伽羅語", "世界語", "斯洛伐克語", "斯洛文尼亞語", "斯瓦希里語", "蘇格蘭蓋爾語", "宿務語", "索馬里語", "塔吉克語", "泰盧固語", "泰米爾語", "泰語", "土耳其語", "威爾士語", "烏爾都語", "烏克蘭語", "烏茲別克語", "西班牙語", "希伯來語", "希臘語", "夏威夷語", "信德語", "匈牙利語", "修納語", "亞美尼亞語", "伊博語", "意大利語", "意第緒語", "印地語", "印尼巽他語", "印尼語", "印尼爪哇語", "英語", "約魯巴語", "越南語", "中文(繁體)"]
+## array/gradient_orientation
+default | (array) size=10 ["上-下", "上右-下左", "右-左", "下右-上左", "下-上", "下左-上右", "左-右", "上左-下右", "扩散", "旋转"]
+## array/hide_pic_choose
+default | (array) size=2 ["选择图片", "制作表情"]
+zh-rTW | (array) size=2 ["選擇圖片", "製作表情"]
+## array/image_output_format
+default | (array) size=2 ["PNG", "JPG"]
+## array/initial_slider_values
+default | (array) size=2 [85, 99]
+## array/job_level
+default | (array) size=7 ["入不敷出", "一般", "较好", "良好", "优秀", "百分优秀", "超百分优秀"]
+## array/kuaidi_status
+default | (array) size=11 ["查询异常", "暂无记录", "在途中", "派送中", "已签收", "用户拒签", "疑难件", "无效单", "超时单", "签收失败", "退回"]
+## array/languages
+default | (array) size=8 [@string/follow_device, "English", "中文(简体)", "中文(繁體)", "Spanish", "日本語", "Français", "Pусский"]
+## array/languages_value
+default | (array) size=8 ["default", "en", "zh", "zh_tw", "es", "ja", "fr", "ru"]
+## array/launch_page_values
+default | (array) size=3 ["auto", "home", "cate"]
+## array/launch_pages
+default | (array) size=3 ["智能选择", "首页", "全部"]
+zh-rTW | (array) size=3 ["自動", "主頁", "分類"]
+## array/loc_tool_tab_items
+default | (array) size=3 ["查经纬度", "查地址", "查距离"]
+zh-rTW | (array) size=3 ["查經緯度", "查地址", "查距離"]
+## array/md5_tab_items
+default | (array) size=2 [@string/md5_text_hash, @string/md5_file_hash]
+zh-rTW | (array) size=2 [@string/md5_text_hash, @string/md5_file_hash]
+## array/measure_type
+default | (array) size=14 ["角度", "数据存储", "速度", "时间", "力/能源", "密度", "功/能/热", "功率", "压力", "温度", "质量", "体积", "面积/区域", "长度"]
+## array/member_benefit_tags_bookkeeping
+default | (array) size=3 ["分类预算", "年度报表", "云端同步"]
+zh-rTW | (array) size=3 ["分類預算", "年度報表", "雲端同步"]
+## array/member_benefit_tags_decision
+default | (array) size=2 ["自定义概率", "不限次畅玩"]
+zh-rTW | (array) size=2 ["自訂機率", "不限次暢玩"]
+## array/member_benefit_tags_handheld_danmaku
+default | (array) size=3 ["LED 点阵", "9 套场景模板", "GIF 导出"]
+zh-rTW | (array) size=3 ["LED 點陣", "9 套場景範本", "GIF 匯出"]
+## array/member_benefit_tags_lan_transfer
+default | (array) size=3 ["免流量满速", "扫码直连", "浏览器跨端"]
+zh-rTW | (array) size=3 ["免流量滿速", "掃碼直連", "瀏覽器跨端"]
+## array/member_benefit_tags_photo_editor
+default | (array) size=3 ["曲线 / 8 色 HSL", "离线消除笔", "EXIF 画框"]
+zh-rTW | (array) size=3 ["曲線 / 8 色 HSL", "離線消除筆", "EXIF 畫框"]
+## array/member_benefit_tags_watermark_camera
+default | (array) size=3 ["防篡改授时", "12 款模板", "经纬海拔"]
+zh-rTW | (array) size=3 ["防篡改授時", "12 款範本", "經緯海拔"]
+## array/member_feature_id_list
+default | (array) size=20 ["function_visualizer", "ad_free", "selfie", "mbti_report", "perler_bead_pattern", "id_photo_maker", "member_theme", "instagram_download", "ocr", "decision", "image_count", "image_detect", "definition_enhance", "image_zoom", "tts", "image_colorize", "favorites_sync", "deformation_repair", "memorial_day", "image_table_rec"]
+## array/member_feature_list
+default | (array) size=20 [@string/tool_function_visualizer, "免广告", @string/tool_selfie_light, "MBTI性格深度解读", @string/tool_perler_bead, @string/tool_id_photo, @string/title_member_theme, @string/title_instagram_download, "OCR文字识别", "做个决定：Pro", "拍照计数", "图片识别", "图片清晰度增强", "图片分辨率提升", "文字转语音", "黑白图片上色", "云备份", "拉伸图片修复", "纪念日云备份", "图片表格识别"]
+## array/member_more_items
+default | (array) size=2 ["兑换会员", "帮助"]
+## array/months
+default | (array) size=12 ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+## array/ocr_language
+default | (array) size=11 ["自动检测", "🇨🇳 中文 / 🇬🇧 英文", "🇬🇧 英文", "🇵🇹 葡萄牙语", "🇫🇷 法语", "🇩🇪 德语", "🇮🇹 意大利语", "🇪🇸 西班牙语", "🇷🇺 俄语", "🇯🇵 日语", "🇰🇷 韩语"]
+## array/ocr_translate_language_list
+default | (array) size=11 [@string/auto_detection, "英文", "中文", "葡萄牙语", "法语", "德语", "意大利语", "西班牙语", "俄语", "日语", "韩语"]
+## array/pdf_generation_options
+default | (array) size=2 ["合成一份 PDF", "每张单独生成"]
+zh-rTW | (array) size=2 ["合成一份 PDF", "每張單獨產生"]
+## array/pdf_margin_options
+default | (array) size=3 ["无 · 0 mm", "窄 · 5 mm", "适中 · 10 mm"]
+zh-rTW | (array) size=3 ["無 · 0 mm", "窄 · 5 mm", "適中 · 10 mm"]
+## array/pdf_orientation_options
+default | (array) size=3 ["自动", "竖向", "横向"]
+zh-rTW | (array) size=3 ["自動", "直向", "橫向"]
+## array/pdf_paper_options
+default | (array) size=4 ["A4", "A5", "Letter", "原图"]
+zh-rTW | (array) size=4 ["A4", "A5", "Letter", "原圖"]
+## array/pdf_quality_options
+default | (array) size=3 ["标准 · 72 dpi", "高清 · 150 dpi", "超清 · 300 dpi"]
+zh-rTW | (array) size=3 ["標準 · 72 dpi", "高清 · 150 dpi", "超清 · 300 dpi"]
+## array/print_search_a4
+default | (array) size=6 ["A4", "打印", "排版", "证件", "PDF", "print layout"]
+## array/print_search_long
+default | (array) size=5 ["长图", "分页", "截图", "打印", "long image print"]
+## array/random_string_array
+default | (array) size=2 ["随机数字", "随机字符串"]
+## array/random_string_initial_slider_values
+default | (array) size=2 [0.000000e+00, 9]
+## array/relationships
+default | (array) size=10 ["爸爸", "妈妈", "老公", "老婆", "儿子", "女儿", "哥哥", "弟弟", "姐姐", "妹妹"]
+## array/relationships_query_mode
+default | (array) size=3 ["查询亲戚的称呼", "查询亲戚对我的称呼", "根据称呼查询关系"]
+## array/ruler_measure_type
+default | (array) size=2 ["ID-1卡", "测量5CM"]
+## array/scoreboard_page_array
+default | (array) size=2 ["两队计分", "多个计分"]
+## array/spacing_level
+default | (array) size=3 ["无", "中等", "大"]
+## array/splice_modes
+default | (array) size=3 ["横向拼接", "纵向拼接", "影视台词拼接"]
+## array/text_to_speech_voice_base_library
+default | (array) size=5 ["普通女音", "RAP歌手音", "川渝女生音", "东北汉子音", "普通男音"]
+zh-rTW | (array) size=5 ["普通女音", "RAP歌手音", "川渝女生音", "东北汉子音", "普通男音"]
+## array/text_to_speech_voice_member_library
+default | (array) size=10 ["小宇", "小美", "逍遥", "丫丫", "小鹿", "博文", "小童", "小萌", "米朵", "小娇"]
+zh-rTW | (array) size=10 ["小宇", "小美", "逍遙", "丫丫", "小鹿", "博文", "小童", "小萌", "米朵", "小嬌"]
+## array/theme_values
+default | (array) size=8 ["default", "jz", "chuju", "hy", "sx", "sy", "sky_blue", "mpink"]
+## array/themes
+default | (array) size=17 ["木函", "春绿", "盛夏", "凉秋", "清冬", "虹蓝", "樱粉", "鲜橙", "雏菊", "薰衣草", "勿忘草", "海棠依旧", "海盐芝士", "夏威夷夜晚", "冰岛日出", "远山青黛", "海上夜航"]
+zh-rTW | (array) size=17 ["默認", "驚蟄", "荷月", "霜序", "歲馀", "虹蓝", "樱花粉", "鲜橙", "雏菊", "薰衣草", "勿忘草", "海棠依旧", "海鹽芝士", "夏威夷夜晚", "冰岛日出", "远山青黛", "海上夜航"]
+## array/tran_engine
+default | (array) size=2 ["百度", "Google(暂不可用)"]
+zh-rTW | (array) size=2 ["百度", "Google(暫不可用)"]
+## array/units_angle
+default | (array) size=7 ["分(′)", "秒", "毫弧度(mrad)", "度(°)", "直角", "百分度(gon)", "弧度(rad)"]
+## array/units_area
+default | (array) size=18 ["平方厘米(c㎡)", "公亩（a）", "顷", "公顷(h㎡)", "平方英寸(sq in)", "平方竿(sq rd)", "平方寸", "英亩(acre)", "平方分米(d㎡)", "亩", "平方尺(sc)", "平方米(㎡)", "平方毫米(m㎡)", "平方英尺(sq ft)", "平方千米(k㎡)", "平方码(sq yd)", "分", "平方英里(sq mi)"]
+## array/units_dataStorage
+default | (array) size=8 ["比特(BIT)", "字节(Byte)", "千字节(KB)", "兆字节(MB)", "千兆字节(GB)", "太字节(TB)", "拍字节(PB)", "艾字节(EB)"]
+## array/units_density
+default | (array) size=6 ["千克/立方分米(kg/dm³)", "千克/立方厘米(kg/cm³)", "千克/立方米(kg/m³)", "克/立方厘米(g/cm³)", "克/立方分米(g/dm³)", "克/立方米(g/m³)"]
+## array/units_energy
+default | (array) size=8 ["达因(dyn)", "克力(gf)", "千磅力(kip)", "千克力(kgf)", "牛(N)", "公吨力(tf)", "千牛(kN)", "磅力"]
+zh-rTW | (array) size=8 ["达因", "克力", "千磅力", "千克力", "牛", "公吨力", "千牛", "磅力"]
+## array/units_longness
+default | (array) size=24 ["寸", "英寻", "丈", "英尺(ft)", "分", "皮米(pm)", "光年", "分米(dm)", "弗隆(fur)", "英里", "毫米(mm)", "米(m)", "海里(nmi)", "微米(μm)", "纳米(nm)", "毫", "厘", "天文单位", "千米(km)", "里", "厘米(cm)", "尺", "英寸(in)", "码(yd)"]
+## array/units_power
+default | (array) size=10 ["千卡/秒(kcal/s)", "公斤·米/秒(kg·m/s)", "牛顿·米/秒(N·m/s)", "焦耳/秒(J/s)", "瓦(W)", "英热单位/秒(Btu/s)", "千瓦(kW)", "英制马力(hp)", "英尺·磅/秒(ft·lb/s)", "米制马力(ps)"]
+## array/units_pressure
+default | (array) size=14 ["毫巴(mbar)", "百帕(hpa)", "帕斯卡(Pa)", "兆帕(MPa)", "巴(bar)", "千帕(kpa)", "毫米汞柱(mmHg)", "磅力/平方英尺(psf)", "磅力/平方英寸(psi)", "毫米水柱", "英寸汞柱(in Hg)", "标准大气压(atm)", "公斤力/平方米(kgf/㎡)", "公斤力/平方厘米(kgf/cm²)"]
+## array/units_speed
+default | (array) size=7 ["英寸/秒(in/s)", "米/秒(m/s)", "英里/时(mile/h)", "光速(c)", "马赫音速(mach)", "千米/时(km/h)", "千米/秒(km/s)"]
+## array/units_temperature
+default | (array) size=5 ["列氏度(°Re)", "摄氏度(°C)", "华氏度(°F)", "开氏度(K)", "兰氏度(°R)"]
+zh-rTW | (array) size=5 ["列氏度", "攝氏度", "華氏度", "開氏度", "蘭氏度"]
+## array/units_time
+default | (array) size=9 ["纳秒(ns)", "分(min)", "天(d)", "毫秒(ms)", "时(h)", "秒(s)", "周(week)", "微秒(μs)", "年(yr)"]
+## array/units_volume
+default | (array) size=18 ["立方厘米(cm³)", "立方英寸(cu in)", "亩英尺", "分升(dl)", "毫升(ml)", "微升(ul)", "升(l)", "立方英尺(cu ft)", "立方分米(dm³)", "立方米(m³)", "立方毫米(mm³)", "美制加仑(us gal)", "厘升(cl)", "美制液体盎司(oz)", "立方码(cu yd)", "公石(hl)", "英制加仑(uk gal)", "英制液体盎司(oz)"]
+zh-rTW | (array) size=18 ["立方厘米", "立方英寸", "畝英尺", "分升", "毫升", "微升", "升", "立方英尺", "立方分米", "立方米", "立方毫米", "美制加仑", "厘升", "美制液體盎司", "立方碼", "公石", "英制加仑", "英制液體盎司"]
+## array/units_weight
+default | (array) size=21 ["盎司(fl.oz)", "格令(gn)", "两", "长吨(lt)", "毫克(mg)", "打兰(dr)", "克(g)", "分", "吨(t)", "英担", "公担(q)", "英石(st)", "微克(μg)", "美担", "斤", "千克(kg)", "钱", "短吨(st)", "克拉(ct)", "担", "磅(lb)"]
+zh-rTW | (array) size=21 ["盎司", "格令", "兩", "長噸", "毫克", "打蘭", "克", "分", "噸", "英担", "公担", "英石", "微克", "美担", "斤", "千克", "錢", "短噸", "克拉", "担", "磅"]
+## array/units_work
+default | (array) size=10 ["公斤·米(kg·m)", "英尺·磅(ft·lb)", "英制马力·时(HP·h)", "米制马力·时(PS·h)", "焦耳(J)", "英热单位(btu)", "千瓦·时/度(kW·h)", "千焦(kj)", "卡(cal)", "千卡(kcal)"]
+## array/wallpapers_category
+default | (array) size=2 ["获取桌面壁纸", "获取锁屏壁纸"]
+## array/weeks
+default | (array) size=7 ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+## array/weight_keypad
+default | (array) size=12 ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", ""]
+## array/weight_ranges
+default | (array) size=3 [@string/weight_7_days, @string/weight_30_days, @string/weight_range_all]
+## array/wifi_t_list
+default | (array) size=2 ["WPA", "WEP"]
+## array/wt_week_days
+default | (array) size=7 [@string/wt_week_mon, @string/wt_week_tue, @string/wt_week_wed, @string/wt_week_thu, @string/wt_week_fri, @string/wt_week_sat, @string/wt_week_sun]
+zh-rTW | (array) size=7 [@string/wt_week_mon, @string/wt_week_tue, @string/wt_week_wed, @string/wt_week_thu, @string/wt_week_fri, @string/wt_week_sat, @string/wt_week_sun]
+## array/yayun_type
+default | (array) size=3 ["双句一押", "双句押韵", "一三四押"]
+## plurals/dd_days
+default | (plurals) size=2 one="%d 天" other="%d 天"
+zh-rTW | (plurals) size=2 one="%d 天" other="%d 天"
+## plurals/dd_stats_items_notes
+default | (plurals) size=1 other="%d 篇笔记"
+zh-rTW | (plurals) size=1 other="%d 篇筆記"
+## plurals/dd_stats_items_tasks
+default | (plurals) size=1 other="%d 项清单"
+zh-rTW | (plurals) size=1 other="%d 項清單"
+## plurals/device_info_sensor_count
+default | (plurals) size=1 other="共 %d 个传感器"
+## plurals/mtrl_badge_content_description
+default | (plurals) size=2 one="%d new notification" other="%d new notifications"
+zh-rHK | (plurals) size=2 one="%d 個新通知" other="%d 個新通知"
+zh-rCN | (plurals) size=2 one="%d 条新通知" other="%d 条新通知"
+zh-rTW | (plurals) size=2 one="%d 則新通知" other="%d 則新通知"
+## plurals/protractor_history_annotations
+default | (plurals) size=1 other="%d 处标注"
+zh-rTW | (plurals) size=1 other="%d 處標註" type raw id=13 entryCount=39

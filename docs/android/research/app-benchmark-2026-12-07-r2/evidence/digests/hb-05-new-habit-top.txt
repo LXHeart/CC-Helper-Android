@@ -1,0 +1,10 @@
+# hb-05-new-habit-top  package=org.isoron.uhabits  screen=1080×2340px  density=2.75  nodes=13 kept=7
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-05-new-habit-top.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+LinearLayout id/background [click] px(0,0 1080×2340) dp(0,0 392.7×850.9)
+  LinearLayout id/buttonYesNo [click] px(44,917 992×231) dp(16,333.5 360.7×84)
+    TextView text="完成与否" px(88,956 220×74) dp(32,347.6 80×26.9)
+    TextView text="例如：你今天早起了吗？你锻炼了吗？你下棋了吗？" px(88,1052 897×52) dp(32,382.5 326.2×18.9)
+  LinearLayout id/buttonMeasurable [click] px(44,1192 992×231) dp(16,433.5 360.7×84)
+    TextView text="可量化的" px(88,1231 220×74) dp(32,447.6 80×26.9)
+    TextView text="例如：今天你跑了几公里？你读了几页书？" px(88,1327 741×52) dp(32,482.5 269.5×18.9)

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "title": "Loop Habit Tracker",
+  "url": "https://loophabits.org/",
+  "sourceType": "官方产品介绍",
+  "accessDate": "2026-12-07",
+  "publicationDate": null,
+  "accessMethod": "agent-reach web/read via jina (web.run returned no usable content)",
+  "summary": "说明开源、离线、免账号、统计与导出定位。频率与量化字段已以本轮设备页面补核，提醒可靠性未验证。",
+  "limits": "官方自述，不代表独立评论；没有宣称商店最新版本。"
+}

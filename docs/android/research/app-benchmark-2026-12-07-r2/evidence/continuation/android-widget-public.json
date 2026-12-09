@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "title": "App widgets overview",
+  "url": "https://developer.android.com/develop/ui/views/appwidgets/overview",
+  "sourceType": "Android官方开发文档",
+  "accessDate": "2026-12-07",
+  "publicationDate": null,
+  "accessMethod": "agent-reach web/read via jina (web.run returned no usable content)",
+  "summary": "说明widget类型、大小与宿主关系；provider静态声明、预览和真实桌面实例需分开验证。",
+  "limits": "官方自述，不代表独立评论；没有宣称商店最新版本。"
+}

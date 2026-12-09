@@ -1,0 +1,12 @@
+# hb-12-history  package=org.isoron.uhabits  screen=1080×2340px  density=2.75  nodes=28 kept=9
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-12-history.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+ImageButton desc="转到上一层级" [click] px(0,90 154×154) dp(0,32.7 56×56)
+TextView text="CC-TEST" px(198,130 233×74) dp(72,47.3 84.7×26.9)
+Button id/action_edit_habit desc="编辑" [click] px(815,101 154×132) dp(296.4,36.7 56×48)
+ImageView desc="更多选项" [click] [long] px(969,101 111×132) dp(352.4,36.7 40.4×48)
+ScrollView id/scrollView [scroll] px(0,244 1080×2096) dp(0,88.7 392.7×762.2)
+  TextView id/title text="日历" px(52,826 1009×59) dp(18.9,300.4 366.9×21.5)
+  Button id/edit text="编辑" [click] px(435,1358 242×132) dp(158.2,493.8 88×48)
+  TextView id/title text="最佳连续完成次数" px(52,1537 1009×59) dp(18.9,558.9 366.9×21.5)
+  TextView id/title text="频率" px(52,1720 1009×59) dp(18.9,625.5 366.9×21.5)

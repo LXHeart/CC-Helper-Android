@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Found these elements on screen: [{\"ref\":\"@e1\",\"type\":\"android.widget.FrameLayout\",\"text\":\"\",\"identifier\":\"org.isoron.uhabits:id/action_bar_root\",\"coordinates\":{\"x\":71,\"y\":907,\"width\":938,\"height\":572}},{\"ref\":\"@e2\",\"type\":\"android.widget.FrameLayout\",\"text\":\"\",\"identifier\":\"android:id/content\",\"coordinates\":{\"x\":71,\"y\":907,\"width\":938,\"height\":572}},{\"ref\":\"@e3\",\"type\":\"androidx.appcompat.widget.LinearLayoutCompat\",\"text\":\"\",\"identifier\":\"org.isoron.uhabits:id/parentPanel\",\"coordinates\":{\"x\":71,\"y\":907,\"width\":938,\"height\":572}},{\"ref\":\"@e4\",\"type\":\"android.widget.FrameLayout\",\"text\":\"\",\"identifier\":\"org.isoron.uhabits:id/contentPanel\",\"coordinates\":{\"x\":71,\"y\":907,\"width\":938,\"height\":572}},{\"ref\":\"@e5\",\"type\":\"android.widget.ListView\",\"text\":\"\",\"identifier\":\"org.isoron.uhabits:id/select_dialog_listview\",\"coordinates\":{\"x\":71,\"y\":907,\"width\":938,\"height\":572}},{\"ref\":\"@e6\",\"type\":\"android.widget.TextView\",\"text\":\"每天\",\"identifier\":\"android:id/text1\",\"coordinates\":{\"x\":71,\"y\":929,\"width\":938,\"height\":176}},{\"ref\":\"@e7\",\"type\":\"android.widget.TextView\",\"text\":\"每周\",\"identifier\":\"android:id/text1\",\"coordinates\":{\"x\":71,\"y\":1105,\"width\":938,\"height\":176}},{\"ref\":\"@e8\",\"type\":\"android.widget.TextView\",\"text\":\"每月\",\"identifier\":\"android:id/text1\",\"coordinates\":{\"x\":71,\"y\":1281,\"width\":938,\"height\":176}}]"
+    }
+  ]
+}

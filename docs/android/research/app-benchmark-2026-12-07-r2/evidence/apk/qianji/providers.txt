@@ -1,0 +1,240 @@
+# com.mutangtech.qianji 4.5.6 —— 桌面小组件定义（aapt2 静态读取，共 16 个 provider）
+# 配置 Activity（APPWIDGET_CONFIGURE）：com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity；com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity；com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity；com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity；com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity；com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity；com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity；com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity；com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity；com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity；com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity；com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity
+
+| # | provider 资源 | receiver | 名称 | 一句话说明 | 最小宽×高 | 目标格数 | 可缩放 | 刷新 | 重新配置 | 配置 Activity | 预览图 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | xml/app_widget_month_bar4x2_info_honor | AppWidgetMonthBar4x2Honor | 每日柱状图 | 每日柱状图 | 320dp × 152dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetMonthBar4x2ConfigureActivity | previews/app_widget_month_bar4x2_info_honor.png |
+| 2 | xml/app_widget_month_bar4x2_info | AppWidgetMonthBar4x2MIUI | 每日柱状图 | 每日柱状图 | 250dp × 110dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetMonthBar4x2ConfigureActivity | previews/app_widget_month_bar4x2_info.png |
+| 3 | xml/app_widget_budget2x2_info_honor | AppWidgetBudget2x2Honor | 预算信息 | 预算信息 | 152dp × 132dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetBudget2x2ConfigureActivity | previews/app_widget_budget2x2_info_honor.png |
+| 4 | xml/app_widget_budget2x2_info | AppWidgetBudget2x2MIUI | 预算信息 | 预算信息 | 110dp × 110dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetBudget2x2ConfigureActivity | previews/app_widget_budget2x2_info.png |
+| 5 | xml/app_widget_full2x2_info_honor | AppWidgetFull2x1Honor | 当月汇总 | 当月汇总 | 152dp × 132dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetFull2x2ConfigureActivity | 无 |
+| 6 | xml/app_widget_full2x2_info | AppWidgetFull2x1MIUI | 当月汇总 | 当月汇总 | 110dp × 110dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetFull2x2ConfigureActivity | 无 |
+| 7 | xml/app_widget_daily_info2x2_info_honor | AppWidgetDailyInfo2x2Honor | 当天和当月数据 | 当天和当月数据 | 152dp × 132dp | 2×2 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetDailyInfo2x2ConfigureActivity | previews/app_widget_daily_info2x2_info_honor.png |
+| 8 | xml/app_widget_daily_info2x2_info | AppWidgetDailyInfo2x2MIUI | 当天和当月数据 | 当天和当月数据 | 110dp × 110dp | 2×2 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetDailyInfo2x2ConfigureActivity | previews/app_widget_daily_info2x2_info.png |
+| 9 | xml/app_widget_hotmap2x2_info_honor | AppWidgetHeatmap2x2Honor | 热力图 | 热力图 | 152dp × 132dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetHeatmap2x2ConfigureActivity | previews/app_widget_hotmap2x2_info_honor.png |
+| 10 | xml/app_widget_hotmap2x2_info | AppWidgetHeatmap2x2MIUI | 热力图 | 热力图 | 110dp × 110dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetHeatmap2x2ConfigureActivity | previews/app_widget_hotmap2x2_info.png |
+| 11 | xml/app_widget_latestxdays4x2_info_honor | AppWidgetLatestXDays4x2Honor | 最近七日汇总 | 最近七日汇总 | 320dp × 152dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetLatestXDaysConfigureActivity | previews/app_widget_latestxdays4x2_info_honor.png |
+| 12 | xml/app_widget_latestxdays4x2_info | AppWidgetLatestXDays4x2MIUI | 最近七日汇总 | 最近七日汇总 | 250dp × 110dp | 未声明 | horizontal|vertical | 120 分钟 | reconfigurable | AppWidgetLatestXDaysConfigureActivity | previews/app_widget_latestxdays4x2_info.png |
+| 13 | xml/app_widget_mini_4x1_info | LauncherWidgetPro4x1 | 钱迹记账 | — | 250dp × 40 | 未声明 | horizontal|vertical | 120 分钟 | 否 | 无 | previews/app_widget_mini_4x1_info.png |
+| 14 | xml/app_widget_mini_3x1_info | AppWidgetFull3x1 | 钱迹记账 | — | 180 × 40 | 未声明 | horizontal|vertical | 120 分钟 | 否 | 无 | previews/app_widget_mini_3x1_info.png |
+| 15 | xml/app_widget_grace_period_small_info | GracePeriodSmallProvider | 免息期-小 | — | 110dp × 110dp | 未声明 | 0 | 30 分钟 | 否 | 无 | 无 |
+| 16 | xml/app_widget_grace_period_medium_info | GracePeriodMediumProvider | 免息期-中 | — | 250dp × 110dp | 未声明 | 0 | 30 分钟 | 否 | 无 | 无 |
+
+## 逐个定义
+
+### 1. 每日柱状图
+- receiver: com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2Honor（exported=true，enabled=true）
+- description: @string/app_widget_desc_monthbar 「每日柱状图」
+- minWidth: @dimen/app_widget_min_width_4x2_honor [320.000000dp]
+- minHeight: @dimen/app_widget_min_height_4x2_honor [152.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_month_bar4x2 (res/7o.xml)
+- configure: com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity
+- previewImage: @drawable/widget_preview_monthbar4x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_month_bar4x2 (res/7o.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 2. 每日柱状图
+- receiver: com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2MIUI（exported=true，enabled=true）
+- description: @string/app_widget_desc_monthbar 「每日柱状图」
+- minWidth: @dimen/app_widget_min_width_4x2 [250.000000dp]
+- minHeight: @dimen/app_widget_min_height_4x2 [110.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_month_bar4x2 (res/7o.xml)
+- configure: com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity
+- previewImage: @drawable/widget_preview_monthbar4x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_month_bar4x2 (res/7o.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 3. 预算信息
+- receiver: com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2Honor（exported=true，enabled=true）
+- description: @string/app_widget_desc_widget2x2 「预算信息」
+- minWidth: @dimen/app_widget_min_width_2x2_honor [152.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2_honor [132.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_budget2x2 (res/yN.xml)
+- configure: com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_budget2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_budget2x2 (res/yN.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 4. 预算信息
+- receiver: com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2MIUI（exported=true，enabled=true）
+- description: @string/app_widget_desc_widget2x2 「预算信息」
+- minWidth: @dimen/app_widget_min_width_2x2 [110.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2 [110.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_budget2x2 (res/yN.xml)
+- configure: com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_budget2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_budget2x2 (res/yN.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 5. 当月汇总
+- receiver: com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x1Honor（exported=true，enabled=true）
+- description: @string/app_widget_desc_full2x2 「当月汇总」
+- minWidth: @dimen/app_widget_min_width_2x2_honor [152.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2_honor [132.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_full2x2 (res/cg.xml)
+- configure: com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_full2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_full2x2 (res/cg.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 6. 当月汇总
+- receiver: com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x1MIUI（exported=true，enabled=true）
+- description: @string/app_widget_desc_full2x2 「当月汇总」
+- minWidth: @dimen/app_widget_min_width_2x2 [110.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2 [110.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_full2x2 (res/cg.xml)
+- configure: com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_full2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_full2x2 (res/cg.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 7. 当天和当月数据
+- receiver: com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2Honor（exported=true，enabled=true）
+- description: @string/app_widget_desc_daily_info2x2 「当天和当月数据」
+- minWidth: @dimen/app_widget_min_width_2x2_honor [152.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2_honor [132.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_daily_info2x2 (res/Lr2.xml)
+- configure: com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_dailyinfo2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_daily_info2x2 (res/Lr2.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 8. 当天和当月数据
+- receiver: com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2MIUI（exported=true，enabled=true）
+- description: @string/app_widget_desc_daily_info2x2 「当天和当月数据」
+- minWidth: @dimen/app_widget_min_width_2x2 [110.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2 [110.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_daily_info2x2 (res/Lr2.xml)
+- configure: com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_dailyinfo2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_daily_info2x2 (res/Lr2.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 9. 热力图
+- receiver: com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2Honor（exported=true，enabled=true）
+- description: @string/app_widget_desc_hotmap2x2 「热力图」
+- minWidth: @dimen/app_widget_min_width_2x2_honor [152.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2_honor [132.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_hotmap2x2 (res/wg.xml)
+- configure: com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_heatmap2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_hotmap2x2 (res/wg.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 10. 热力图
+- receiver: com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2MIUI（exported=true，enabled=true）
+- description: @string/app_widget_desc_hotmap2x2 「热力图」
+- minWidth: @dimen/app_widget_min_width_2x2 [110.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2 [110.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_hotmap2x2 (res/wg.xml)
+- configure: com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity
+- previewImage: @drawable/widget_preview_heatmap2x2
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_hotmap2x2 (res/wg.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 11. 最近七日汇总
+- receiver: com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDays4x2Honor（exported=true，enabled=true）
+- description: @string/app_widget_desc_latestxdays4x2 「最近七日汇总」
+- minWidth: @dimen/app_widget_min_width_4x2_honor [320.000000dp]
+- minHeight: @dimen/app_widget_min_height_4x2_honor [152.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_latestxdays_4x2 (res/qF.xml)
+- configure: com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity
+- previewImage: @drawable/widget_preview_latestxdays
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_latestxdays_4x2 (res/qF.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 12. 最近七日汇总
+- receiver: com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDays4x2MIUI（exported=true，enabled=true）
+- description: @string/app_widget_desc_latestxdays4x2 「最近七日汇总」
+- minWidth: @dimen/app_widget_min_width_4x2 [250.000000dp]
+- minHeight: @dimen/app_widget_min_height_4x2 [110.000000dp]
+- updatePeriodMillis: @integer/app_widget_refresh_interval [7200000]
+- initialLayout: @layout/app_widget_latestxdays_4x2 (res/qF.xml)
+- configure: com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity
+- previewImage: @drawable/widget_preview_latestxdays
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_latestxdays_4x2 (res/qF.xml)
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 13. 钱迹记账
+- receiver: com.mutangtech.qianji.widget.core.LauncherWidgetPro4x1（exported=true，enabled=true）
+- minWidth: @dimen/app_widget_min_width_4x2 [250.000000dp]
+- minHeight: 40
+- updatePeriodMillis: 7200000
+- initialLayout: @layout/app_widget_mini (res/ec1.xml)
+- previewImage: @drawable/widget_preview
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_mini (res/ec1.xml)
+- widgetCategory: home_screen|keyguard
+
+### 14. 钱迹记账
+- receiver: com.mutangtech.qianji.widget.full.AppWidgetFull3x1（exported=true，enabled=true）
+- minWidth: 180
+- minHeight: 40
+- updatePeriodMillis: 7200000
+- initialLayout: @layout/app_widget_mini (res/ec1.xml)
+- previewImage: @drawable/widget_preview
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/app_widget_mini (res/ec1.xml)
+- widgetCategory: home_screen|keyguard
+
+### 15. 免息期-小
+- receiver: com.mutangtech.qianji.appwidget.graceperiod.GracePeriodSmallProvider（exported=true，enabled=true）
+- minWidth: @dimen/app_widget_min_width_2x2 [110.000000dp]
+- minHeight: @dimen/app_widget_min_height_2x2 [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/app_widget_grace_period_small (res/BX.xml)
+- previewImage: @drawable/widget_preview_grace_period_sm
+- resizeMode: 0
+- initialKeyguardLayout: @layout/app_widget_grace_period_small (res/BX.xml)
+- widgetCategory: home_screen
+
+### 16. 免息期-中
+- receiver: com.mutangtech.qianji.appwidget.graceperiod.GracePeriodMediumProvider（exported=true，enabled=true）
+- minWidth: @dimen/app_widget_min_width_4x2 [250.000000dp]
+- minHeight: @dimen/app_widget_min_height_4x2 [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/app_widget_grace_period_medium (res/uw.xml)
+- previewImage: @drawable/widget_preview_grace_period_md
+- resizeMode: 0
+- initialKeyguardLayout: @layout/app_widget_grace_period_medium (res/uw.xml)
+- widgetCategory: home_screen
+

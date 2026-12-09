@@ -1,0 +1,12 @@
+# tk-17-quadrant  package=cn.ticktick.task  screen=1080×2340px  density=2.75  nodes=46 kept=9
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/tk-17-quadrant.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+TextView text="四象限" [click] px(44,130 165×74) dp(16,47.3 60×26.9)
+ViewGroup id/ll_matrixGuide [click] px(0,244 1080×1892) dp(0,88.7 392.7×688)
+  TextView id/tv_introduce_matrix_v2 text="四象限是一种高效的时间管理方法，可以帮助你聚焦重要且紧急的任务，提高工作效率。了解更多 >" px(0,1709 1080×147) dp(0,621.5 392.7×53.5)
+  TextView id/btn_userMatrix text="立即体验" [click] px(44,1906 992×132) dp(16,693.1 360.7×48)
+RelativeLayout id/container [click] [long] px(0,2136 216×160) dp(0,776.7 78.5×58.2)
+RelativeLayout id/container [click] [long] px(216,2136 216×160) dp(78.5,776.7 78.5×58.2)
+RelativeLayout id/container [click] [long] px(432,2136 216×160) dp(157.1,776.7 78.5×58.2)
+RelativeLayout id/container [click] [long] px(648,2136 216×160) dp(235.6,776.7 78.5×58.2)
+RelativeLayout id/container [click] [long] px(864,2136 216×160) dp(314.2,776.7 78.5×58.2)

@@ -1,0 +1,1913 @@
+## layout/verse_app_widget → res/IZ.xml
+<RelativeLayout>
+  gravity = 17
+  layout_gravity = 17
+  id = @id/layout
+  layout_width = -2
+  layout_height = -2
+  layout_margin = @dimen/view_general_size [16.000000dp]
+  <ImageView>
+    id = @id/image
+    layout_width = -1
+    layout_height = -1
+    src = @drawable/rounded_background
+    layout_centerInParent = true
+  <TextView>
+    textSize = 15
+    textColor = @color/black [#ff000000]
+    gravity = 8388611
+    layout_gravity = 17
+    id = @id/appwidget_text
+    padding = @dimen/small_size [8.000000dp]
+    layout_width = -2
+    layout_height = -2
+    text = @string/appwidget_text 「loading..」
+    layout_centerInParent = true
+    contentDescription = @string/appwidget_text 「loading..」
+    fontFamily = serif
+
+## layout/flip_clock_widget → res/mt.xml
+<FrameLayout>
+  id = @id/flip_clock_root
+  background = @drawable/flip_clock_background_black
+  padding = 16
+  layout_width = -1
+  layout_height = -1
+  layoutDirection = 0
+  <LinearLayout>
+    orientation = 1
+    layout_width = -1
+    layout_height = -1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = -1
+      <FrameLayout>
+        id = @id/flip_clock_hour_panel
+        background = @drawable/flip_clock_panel_black
+        layout_width = 0
+        layout_height = -1
+        layout_weight = 1
+        <TextClock>
+          textSize = 86
+          textStyle = 1
+          textColor = #fff8f6f1
+          gravity = 17
+          id = @id/flip_clock_hour
+          paddingLeft = 3
+          paddingRight = 3
+          paddingBottom = 0
+          layout_width = -1
+          layout_height = -1
+          maxLines = 1
+          includeFontPadding = false
+          fontFamily = sans-serif-condensed
+          format12Hour = HH
+          format24Hour = HH
+          fontFeatureSettings = tnum
+          autoSizeTextType = 1
+          autoSizeStepGranularity = 1
+          autoSizeMinTextSize = 12
+          autoSizeMaxTextSize = 120
+          textFontWeight = 700
+        <android.widget.ImageView>
+          layout_gravity = 16
+          id = @id/flip_clock_hour_seam
+          layout_width = -1
+          layout_height = 0.7
+          src = @drawable/flip_clock_seam_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 19
+          id = @id/flip_clock_hour_left
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 21
+          id = @id/flip_clock_hour_right
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+      <android.widget.TextView>
+        textSize = 28
+        textStyle = 1
+        textColor = #fff8f6f1
+        gravity = 17
+        id = @id/flip_clock_colon
+        layout_width = 22
+        layout_height = -1
+        text = :
+        includeFontPadding = false
+        importantForAccessibility = 2
+      <FrameLayout>
+        id = @id/flip_clock_minute_panel
+        background = @drawable/flip_clock_panel_black
+        layout_width = 0
+        layout_height = -1
+        layout_weight = 1
+        <TextClock>
+          textSize = 86
+          textStyle = 1
+          textColor = #fff8f6f1
+          gravity = 17
+          id = @id/flip_clock_minute
+          paddingLeft = 3
+          paddingRight = 3
+          paddingBottom = 0
+          layout_width = -1
+          layout_height = -1
+          maxLines = 1
+          includeFontPadding = false
+          fontFamily = sans-serif-condensed
+          format12Hour = mm
+          format24Hour = mm
+          fontFeatureSettings = tnum
+          autoSizeTextType = 1
+          autoSizeStepGranularity = 1
+          autoSizeMinTextSize = 12
+          autoSizeMaxTextSize = 120
+          textFontWeight = 700
+        <android.widget.ImageView>
+          layout_gravity = 16
+          id = @id/flip_clock_minute_seam
+          layout_width = -1
+          layout_height = 0.7
+          src = @drawable/flip_clock_seam_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 19
+          id = @id/flip_clock_minute_left
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 21
+          id = @id/flip_clock_minute_right
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+        <TextClock>
+          textSize = 9
+          textStyle = 1
+          textColor = #fff8f6f1
+          layout_gravity = 85
+          id = @id/flip_clock_second
+          layout_width = -2
+          layout_height = -2
+          layout_marginRight = 5
+          layout_marginBottom = 3
+          includeFontPadding = false
+          fontFamily = sans-serif-condensed
+          format12Hour = ss
+          format24Hour = ss
+
+## layout/flip_clock_widget_2x2 → res/JB.xml
+<FrameLayout>
+  id = @id/flip_clock_root
+  background = @drawable/flip_clock_background_black
+  padding = 14
+  layout_width = -1
+  layout_height = -1
+  layoutDirection = 0
+  <LinearLayout>
+    orientation = 1
+    layout_width = -1
+    layout_height = -1
+    <TextClock>
+      textSize = 12
+      textColor = #fff8f6f1
+      gravity = 17
+      id = @id/flip_clock_date
+      layout_width = -1
+      layout_height = 0
+      maxLines = 1
+      includeFontPadding = false
+      layout_weight = 32
+      format12Hour = @string/flip_clock_date_preview 「'Saturday, 10/09'」
+      format24Hour = @string/flip_clock_date_preview 「'Saturday, 10/09'」
+      autoSizeTextType = 1
+      autoSizeStepGranularity = 1
+      autoSizeMinTextSize = 7
+      autoSizeMaxTextSize = 13
+    <android.widget.TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 10
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 66
+      <FrameLayout>
+        id = @id/flip_clock_hour_panel
+        background = @drawable/flip_clock_panel_black
+        layout_width = 0
+        layout_height = -1
+        layout_weight = 1
+        <TextClock>
+          textSize = 42
+          textStyle = 1
+          textColor = #fff8f6f1
+          gravity = 17
+          id = @id/flip_clock_hour
+          paddingLeft = 3
+          paddingRight = 3
+          paddingBottom = 0
+          layout_width = -1
+          layout_height = -1
+          maxLines = 1
+          includeFontPadding = false
+          fontFamily = sans-serif-condensed
+          format12Hour = HH
+          format24Hour = HH
+          fontFeatureSettings = tnum
+          autoSizeTextType = 1
+          autoSizeStepGranularity = 1
+          autoSizeMinTextSize = 12
+          autoSizeMaxTextSize = 120
+          textFontWeight = 700
+        <android.widget.ImageView>
+          layout_gravity = 16
+          id = @id/flip_clock_hour_seam
+          layout_width = -1
+          layout_height = 0.7
+          src = @drawable/flip_clock_seam_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 19
+          id = @id/flip_clock_hour_left
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 21
+          id = @id/flip_clock_hour_right
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+      <android.widget.TextView>
+        textSize = 28
+        textStyle = 1
+        textColor = #fff8f6f1
+        gravity = 17
+        id = @id/flip_clock_colon
+        layout_width = 8
+        layout_height = -1
+        text = 
+        includeFontPadding = false
+        importantForAccessibility = 2
+      <FrameLayout>
+        id = @id/flip_clock_minute_panel
+        background = @drawable/flip_clock_panel_black
+        layout_width = 0
+        layout_height = -1
+        layout_weight = 1
+        <TextClock>
+          textSize = 42
+          textStyle = 1
+          textColor = #fff8f6f1
+          gravity = 17
+          id = @id/flip_clock_minute
+          paddingLeft = 3
+          paddingRight = 3
+          paddingBottom = 0
+          layout_width = -1
+          layout_height = -1
+          maxLines = 1
+          includeFontPadding = false
+          fontFamily = sans-serif-condensed
+          format12Hour = mm
+          format24Hour = mm
+          fontFeatureSettings = tnum
+          autoSizeTextType = 1
+          autoSizeStepGranularity = 1
+          autoSizeMinTextSize = 12
+          autoSizeMaxTextSize = 120
+          textFontWeight = 700
+        <android.widget.ImageView>
+          layout_gravity = 16
+          id = @id/flip_clock_minute_seam
+          layout_width = -1
+          layout_height = 0.7
+          src = @drawable/flip_clock_seam_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 19
+          id = @id/flip_clock_minute_left
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+        <android.widget.ImageView>
+          layout_gravity = 21
+          id = @id/flip_clock_minute_right
+          layout_width = 2
+          layout_height = 9
+          src = @drawable/flip_clock_hinge_black
+          importantForAccessibility = 2
+        <TextClock>
+          textSize = 9
+          textStyle = 1
+          textColor = #fff8f6f1
+          layout_gravity = 85
+          id = @id/flip_clock_second
+          layout_width = -2
+          layout_height = -2
+          layout_marginRight = 5
+          layout_marginBottom = 3
+          includeFontPadding = false
+          fontFamily = sans-serif-condensed
+          format12Hour = ss
+          format24Hour = ss
+    <android.widget.TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 24
+
+## layout/bookkeeping_expense_widget → res/FS.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @drawable/bk_widget_card_bg
+  layout_width = -1
+  layout_height = -1
+  forceDarkAllowed = false
+  clipToOutline = true
+  <ImageView>
+    id = @id/bk_widget_bg
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    scaleType = 6
+    contentDescription = @null
+  <LinearLayout>
+    orientation = 1
+    paddingLeft = @dimen/bk_widget_safe_padding [14.000000dp]
+    paddingTop = @dimen/bk_widget_safe_padding [14.000000dp]
+    paddingRight = @dimen/bk_widget_safe_padding [14.000000dp]
+    paddingBottom = @dimen/bk_widget_safe_padding [14.000000dp]
+    layout_width = -1
+    layout_height = -1
+    paddingStart = @dimen/bk_widget_safe_padding [14.000000dp]
+    paddingEnd = @dimen/bk_widget_safe_padding [14.000000dp]
+    <LinearLayout>
+      orientation = 1
+      id = @id/bk_widget_content
+      layout_width = -1
+      layout_height = -1
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        layout_width = -1
+        layout_height = -2
+        <ImageView>
+          id = @id/bk_widget_icon
+          background = @drawable/bk_widget_icon_bg
+          layout_width = @dimen/bk_widget_icon_size [28.000000dp]
+          layout_height = @dimen/bk_widget_icon_size [28.000000dp]
+          scaleType = 3
+          contentDescription = @string/bk_widget_title 「每日支出」
+        <TextView>
+          textSize = 15
+          textStyle = 1
+          textColor = @color/bk_widget_title [#ff1a1a1a]
+          ellipsize = 3
+          id = @id/bk_widget_title
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 8
+          text = @string/bk_widget_title 「每日支出」
+          maxLines = 1
+          includeFontPadding = false
+          layout_marginStart = 8
+        <TextView>
+          textSize = 12
+          textColor = @color/bk_widget_secondary [#ff5f6b76]
+          ellipsize = 3
+          gravity = 8388613
+          id = @id/bk_widget_range
+          layout_width = 0
+          layout_height = -2
+          layout_marginLeft = 8
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+          layout_marginStart = 8
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 3
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_secondary [#ff5f6b76]
+          ellipsize = 3
+          id = @id/bk_widget_summary
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_secondary [#ff5f6b76]
+          ellipsize = 3
+          gravity = 8388613
+          id = @id/bk_widget_summary_today
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 8
+          maxLines = 1
+          includeFontPadding = false
+          layout_marginStart = 8
+      <LinearLayout>
+        orientation = 0
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 2
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_0
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_1
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_2
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_3
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_4
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_5
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textStyle = 1
+          textColor = @color/bk_widget_value [#ff2c2c2c]
+          gravity = 17
+          id = @id/bk_val_6
+          layout_width = 0
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+      <ImageView>
+        id = @id/bk_widget_chart
+        layout_width = -1
+        layout_height = 0
+        layout_marginTop = 2
+        scaleType = 1
+        minHeight = 32
+        layout_weight = 1
+        contentDescription = @string/bk_widget_title 「每日支出」
+      <LinearLayout>
+        orientation = 0
+        layout_width = -1
+        layout_height = -2
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_0
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_1
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_2
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_3
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_4
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_5
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_axis [#ff5f6b76]
+          gravity = 17
+          id = @id/bk_day_6
+          layout_width = 0
+          layout_height = 22
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+
+## layout/bookkeeping_composition_widget → res/kt.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @drawable/bk_widget_card_bg
+  layout_width = -1
+  layout_height = -1
+  forceDarkAllowed = false
+  clipToOutline = true
+  <ImageView>
+    id = @id/bk_comp_bg
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    scaleType = 6
+    contentDescription = @null
+  <LinearLayout>
+    orientation = 1
+    paddingLeft = @dimen/bk_comp_pad_h [12.000000dp]
+    paddingTop = @dimen/bk_comp_pad_v [10.000000dp]
+    paddingRight = @dimen/bk_comp_pad_h [12.000000dp]
+    paddingBottom = @dimen/bk_comp_pad_v [10.000000dp]
+    layout_width = -1
+    layout_height = -1
+    paddingStart = @dimen/bk_comp_pad_h [12.000000dp]
+    paddingEnd = @dimen/bk_comp_pad_h [12.000000dp]
+    <LinearLayout>
+      orientation = 1
+      id = @id/bk_comp_content
+      layout_width = -1
+      layout_height = -1
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        layout_width = -1
+        layout_height = -2
+        <ImageView>
+          id = @id/bk_comp_icon
+          layout_width = @dimen/bk_comp_icon_size [24.000000dp]
+          layout_height = @dimen/bk_comp_icon_size [24.000000dp]
+          scaleType = 3
+          contentDescription = @string/bk_comp_title 「本月消费构成」
+        <TextView>
+          textSize = 15
+          textStyle = 1
+          textColor = @color/bk_widget_title [#ff1a1a1a]
+          ellipsize = 3
+          id = @id/bk_comp_title
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 6
+          text = @string/bk_comp_title 「本月消费构成」
+          maxLines = 1
+          includeFontPadding = false
+          layout_marginStart = 6
+        <TextView>
+          textSize = 11
+          textColor = @color/bk_widget_secondary [#ff5f6b76]
+          ellipsize = 3
+          gravity = 8388613
+          id = @id/bk_comp_range
+          layout_width = 0
+          layout_height = -2
+          layout_marginLeft = 6
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+          layout_marginStart = 6
+        <TextView>
+          textSize = 10
+          textColor = @color/bk_widget_footer [#ff6b7682]
+          gravity = 17
+          id = @id/bk_comp_settings
+          paddingLeft = 4
+          paddingRight = 4
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 4
+          minWidth = 36
+          minHeight = 22
+          text = @string/bk_widget_settings 「设置」
+          includeFontPadding = false
+          paddingStart = 4
+          paddingEnd = 4
+          layout_marginStart = 4
+        <TextView>
+          id = @id/bk_comp_updated
+          visibility = 2
+          layout_width = 0
+          layout_height = 0
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        layout_width = -1
+        layout_height = 0
+        layout_marginTop = 4
+        layout_weight = 1
+        <FrameLayout>
+          layout_width = 0
+          layout_height = -1
+          minWidth = 64
+          layout_weight = 1
+          <ImageView>
+            id = @id/bk_comp_donut
+            layout_width = -1
+            layout_height = -1
+            scaleType = 3
+            contentDescription = @string/bk_comp_title 「本月消费构成」
+          <LinearLayout>
+            gravity = 17
+            layout_gravity = 17
+            orientation = 1
+            paddingLeft = 4
+            paddingRight = 4
+            layout_width = -2
+            layout_height = -2
+            paddingStart = 4
+            paddingEnd = 4
+            <TextView>
+              textSize = 9
+              textColor = @color/bk_widget_secondary [#ff5f6b76]
+              id = @id/bk_comp_total_label
+              layout_width = -2
+              layout_height = -2
+              text = @string/bk_comp_total_label 「本月总支出」
+              maxLines = 1
+              includeFontPadding = false
+            <TextView>
+              textSize = 14
+              textStyle = 1
+              textColor = @color/bk_widget_amount [#ff111111]
+              id = @id/bk_comp_total
+              layout_width = -2
+              layout_height = -2
+              maxLines = 1
+              includeFontPadding = false
+        <LinearLayout>
+          gravity = 16
+          orientation = 1
+          layout_width = 0
+          layout_height = -1
+          layout_marginLeft = 8
+          layout_weight = 1.45
+          layout_marginStart = 8
+          <LinearLayout>
+            gravity = 16
+            orientation = 0
+            id = @id/bk_comp_row_0
+            paddingTop = 1
+            paddingBottom = 1
+            layout_width = -1
+            layout_height = -2
+            <ImageView>
+              id = @id/bk_comp_dot_0
+              background = @drawable/bk_comp_dot_red
+              layout_width = @dimen/bk_comp_dot_size [7.000000dp]
+              layout_height = @dimen/bk_comp_dot_size [7.000000dp]
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              ellipsize = 3
+              id = @id/bk_comp_name_0
+              layout_width = 0
+              layout_height = -2
+              layout_marginLeft = 6
+              maxLines = 1
+              includeFontPadding = false
+              layout_weight = 1
+              layout_marginStart = 6
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              id = @id/bk_comp_amount_0
+              layout_width = -2
+              layout_height = -2
+              layout_marginLeft = 4
+              maxLines = 1
+              includeFontPadding = false
+              layout_marginStart = 4
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_secondary [#ff5f6b76]
+              gravity = 8388613
+              id = @id/bk_comp_percent_0
+              layout_width = @dimen/bk_comp_percent_width [30.000000dp]
+              layout_height = -2
+              maxLines = 1
+              includeFontPadding = false
+          <ImageView>
+            id = @id/bk_comp_divider_1
+            background = @drawable/bk_comp_divider
+            layout_width = -1
+            layout_height = 1
+            contentDescription = @null
+          <LinearLayout>
+            gravity = 16
+            orientation = 0
+            id = @id/bk_comp_row_1
+            paddingTop = 1
+            paddingBottom = 1
+            layout_width = -1
+            layout_height = -2
+            <ImageView>
+              id = @id/bk_comp_dot_1
+              background = @drawable/bk_comp_dot_orange
+              layout_width = @dimen/bk_comp_dot_size [7.000000dp]
+              layout_height = @dimen/bk_comp_dot_size [7.000000dp]
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              ellipsize = 3
+              id = @id/bk_comp_name_1
+              layout_width = 0
+              layout_height = -2
+              layout_marginLeft = 6
+              maxLines = 1
+              includeFontPadding = false
+              layout_weight = 1
+              layout_marginStart = 6
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              id = @id/bk_comp_amount_1
+              layout_width = -2
+              layout_height = -2
+              layout_marginLeft = 4
+              maxLines = 1
+              includeFontPadding = false
+              layout_marginStart = 4
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_secondary [#ff5f6b76]
+              gravity = 8388613
+              id = @id/bk_comp_percent_1
+              layout_width = @dimen/bk_comp_percent_width [30.000000dp]
+              layout_height = -2
+              maxLines = 1
+              includeFontPadding = false
+          <ImageView>
+            id = @id/bk_comp_divider_2
+            background = @drawable/bk_comp_divider
+            layout_width = -1
+            layout_height = 1
+            contentDescription = @null
+          <LinearLayout>
+            gravity = 16
+            orientation = 0
+            id = @id/bk_comp_row_2
+            paddingTop = 1
+            paddingBottom = 1
+            layout_width = -1
+            layout_height = -2
+            <ImageView>
+              id = @id/bk_comp_dot_2
+              background = @drawable/bk_comp_dot_blue
+              layout_width = @dimen/bk_comp_dot_size [7.000000dp]
+              layout_height = @dimen/bk_comp_dot_size [7.000000dp]
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              ellipsize = 3
+              id = @id/bk_comp_name_2
+              layout_width = 0
+              layout_height = -2
+              layout_marginLeft = 6
+              maxLines = 1
+              includeFontPadding = false
+              layout_weight = 1
+              layout_marginStart = 6
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              id = @id/bk_comp_amount_2
+              layout_width = -2
+              layout_height = -2
+              layout_marginLeft = 4
+              maxLines = 1
+              includeFontPadding = false
+              layout_marginStart = 4
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_secondary [#ff5f6b76]
+              gravity = 8388613
+              id = @id/bk_comp_percent_2
+              layout_width = @dimen/bk_comp_percent_width [30.000000dp]
+              layout_height = -2
+              maxLines = 1
+              includeFontPadding = false
+          <ImageView>
+            id = @id/bk_comp_divider_3
+            background = @drawable/bk_comp_divider
+            layout_width = -1
+            layout_height = 1
+            contentDescription = @null
+          <LinearLayout>
+            gravity = 16
+            orientation = 0
+            id = @id/bk_comp_row_3
+            paddingTop = 1
+            paddingBottom = 1
+            layout_width = -1
+            layout_height = -2
+            <ImageView>
+              id = @id/bk_comp_dot_3
+              background = @drawable/bk_comp_dot_gray
+              layout_width = @dimen/bk_comp_dot_size [7.000000dp]
+              layout_height = @dimen/bk_comp_dot_size [7.000000dp]
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              ellipsize = 3
+              id = @id/bk_comp_name_3
+              layout_width = 0
+              layout_height = -2
+              layout_marginLeft = 6
+              maxLines = 1
+              includeFontPadding = false
+              layout_weight = 1
+              layout_marginStart = 6
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_title [#ff1a1a1a]
+              id = @id/bk_comp_amount_3
+              layout_width = -2
+              layout_height = -2
+              layout_marginLeft = 4
+              maxLines = 1
+              includeFontPadding = false
+              layout_marginStart = 4
+            <TextView>
+              textSize = 11
+              textColor = @color/bk_widget_secondary [#ff5f6b76]
+              gravity = 8388613
+              id = @id/bk_comp_percent_3
+              layout_width = @dimen/bk_comp_percent_width [30.000000dp]
+              layout_height = -2
+              maxLines = 1
+              includeFontPadding = false
+          <TextView>
+            textSize = 12
+            textColor = @color/bk_widget_secondary [#ff5f6b76]
+            gravity = 17
+            id = @id/bk_comp_empty
+            visibility = 2
+            layout_width = -1
+            layout_height = -2
+            text = @string/bk_comp_empty 「本月还没有记账」
+            maxLines = 2
+            includeFontPadding = false
+
+## layout/weight_widget → res/Px.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @drawable/wt_widget_card_bg
+  layout_width = -1
+  layout_height = -1
+  forceDarkAllowed = false
+  clipToOutline = true
+  <ImageView>
+    id = @id/wt_widget_bg
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    scaleType = 6
+    contentDescription = @null
+  <LinearLayout>
+    orientation = 1
+    id = @id/wt_widget_content
+    paddingLeft = 12
+    paddingTop = 8
+    paddingRight = 12
+    paddingBottom = 18
+    clipChildren = false
+    layout_width = -1
+    layout_height = -1
+    paddingStart = 12
+    paddingEnd = 12
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = -2
+      <ImageView>
+        id = @id/wt_widget_icon
+        layout_width = @dimen/wt_widget_icon_size [26.000000dp]
+        layout_height = @dimen/wt_widget_icon_size [26.000000dp]
+        scaleType = 3
+        contentDescription = @string/weight_title 「体重管理」
+      <TextView>
+        textSize = 15
+        textStyle = 1
+        textColor = @color/wt_widget_title [#ff1a1a1a]
+        ellipsize = 3
+        gravity = 16
+        id = @id/wt_widget_title
+        layout_width = -2
+        layout_height = -1
+        layout_marginLeft = 8
+        text = @string/weight_title 「体重管理」
+        maxLines = 1
+        includeFontPadding = false
+        layout_marginStart = 8
+      <LinearLayout>
+        gravity = 8388629
+        orientation = 0
+        layout_width = 0
+        layout_height = -2
+        layout_marginLeft = 8
+        layout_weight = 1
+        layout_marginStart = 8
+        <TextView>
+          textSize = 13
+          textStyle = 1
+          textColor = @color/wt_widget_title [#ff1a1a1a]
+          id = @id/wt_widget_bmi
+          layout_width = -2
+          layout_height = -2
+          includeFontPadding = false
+        <TextView>
+          textSize = 11
+          textColor = @color/wt_widget_secondary [#ff5f6b76]
+          id = @id/wt_widget_bmi_label
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 3
+          text = @string/weight_bmi 「BMI」
+          includeFontPadding = false
+          layout_marginStart = 3
+        <TextView>
+          textSize = 11
+          textStyle = 1
+          textColor = @color/wt_widget_good [#ff137333]
+          id = @id/wt_widget_status
+          background = @drawable/wt_widget_pill_good
+          paddingLeft = 8
+          paddingTop = 2
+          paddingRight = 8
+          paddingBottom = 2
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 8
+          includeFontPadding = false
+          paddingStart = 8
+          paddingEnd = 8
+          layout_marginStart = 8
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = -2
+      layout_marginTop = 2
+      <TextView>
+        textSize = 26
+        textStyle = 1
+        textColor = @color/wt_widget_title [#ff1a1a1a]
+        id = @id/wt_widget_weight
+        layout_width = -2
+        layout_height = -2
+        maxLines = 1
+        includeFontPadding = false
+      <TextView>
+        textSize = 13
+        textColor = @color/wt_widget_secondary [#ff5f6b76]
+        id = @id/wt_widget_unit
+        layout_width = -2
+        layout_height = -2
+        layout_marginLeft = 4
+        text = @string/weight_kg 「kg」
+        includeFontPadding = false
+        layout_marginStart = 4
+      <TextView>
+        layout_width = 0
+        layout_height = 1
+        layout_weight = 1
+      <TextView>
+        textSize = 11
+        textStyle = 1
+        textColor = @color/wt_widget_good [#ff137333]
+        ellipsize = 3
+        layout_gravity = 16
+        id = @id/wt_widget_delta
+        background = @drawable/wt_widget_pill_good
+        paddingLeft = 8
+        paddingTop = 3
+        paddingRight = 8
+        paddingBottom = 3
+        layout_width = -2
+        layout_height = -2
+        layout_marginLeft = 8
+        maxLines = 1
+        includeFontPadding = false
+        paddingStart = 8
+        paddingEnd = 8
+        layout_marginStart = 8
+    <LinearLayout>
+      orientation = 0
+      layout_width = -1
+      layout_height = 0
+      layout_marginTop = 2
+      layout_weight = 1
+      <LinearLayout>
+        orientation = 1
+        paddingTop = 4
+        paddingBottom = 4
+        layout_width = 0
+        layout_height = -1
+        layout_weight = 0.72
+        <TextView>
+          textSize = 8.5
+          textColor = @color/wt_widget_axis [#ff5f6b76]
+          gravity = 8388613
+          id = @id/wt_axis_high
+          layout_width = -1
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          paddingEnd = 4
+        <TextView>
+          layout_width = 1
+          layout_height = 0
+          layout_weight = 1
+        <TextView>
+          textSize = 8.5
+          textColor = @color/wt_widget_axis [#ff5f6b76]
+          gravity = 8388613
+          id = @id/wt_axis_mid
+          layout_width = -1
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          paddingEnd = 4
+        <TextView>
+          layout_width = 1
+          layout_height = 0
+          layout_weight = 1
+        <TextView>
+          textSize = 8.5
+          textColor = @color/wt_widget_axis [#ff5f6b76]
+          gravity = 8388613
+          id = @id/wt_axis_low
+          layout_width = -1
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+          paddingEnd = 4
+      <ImageView>
+        id = @id/wt_widget_chart
+        layout_width = 0
+        layout_height = -1
+        scaleType = 1
+        layout_weight = 7
+        contentDescription = @string/wt_widget_recent 「近 7 天」
+    <LinearLayout>
+      orientation = 0
+      clipChildren = false
+      layout_width = -1
+      layout_height = -2
+      layout_marginBottom = 2
+      <TextView>
+        layout_width = 0
+        layout_height = 1
+        layout_weight = 0.72
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_0
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_1
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_2
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_3
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_4
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_5
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+      <TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_6
+        layout_width = 0
+        layout_height = 22
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+
+## layout/weight_widget_2x2 → res/2R.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @drawable/wt_widget_card_bg
+  layout_width = -1
+  layout_height = -1
+  <android.widget.ImageView>
+    id = @id/wt_widget_bg
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    scaleType = 1
+    importantForAccessibility = 2
+  <LinearLayout>
+    orientation = 1
+    id = @id/wt_widget_content
+    paddingLeft = 14
+    paddingTop = 14
+    paddingRight = 14
+    paddingBottom = 10
+    layout_width = -1
+    layout_height = -1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = 24
+      <android.widget.TextView>
+        textSize = 12
+        textStyle = 1
+        textColor = @color/wt_widget_title [#ff1a1a1a]
+        gravity = 16
+        id = @id/wt_widget_title
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_title 「本週體重」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        layout_marginEnd = 4
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 15
+      <android.widget.ImageView>
+        id = @id/wt_week_add
+        focusable = true
+        layout_width = 24
+        layout_height = 24
+        src = @drawable/wt_week_add
+        contentDescription = @string/weight_record 「记录体重」
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = 26
+      layout_marginTop = 3
+      baselineAligned = false
+      layoutDirection = 0
+      <android.widget.TextView>
+        textSize = 22
+        textStyle = 1
+        textColor = @color/default_theme_primary [#ff79bd9a]
+        gravity = 16
+        id = @id/wt_widget_weight
+        layout_width = 0
+        layout_height = -1
+        text = 0
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 12
+        autoSizeMaxTextSize = 23
+      <android.widget.TextView>
+        textSize = 12
+        textColor = @color/light_black [#ff444444]
+        gravity = 8388629
+        id = @id/wt_week_change
+        layout_width = 0
+        layout_height = -1
+        text = —
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        layout_marginStart = 6
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 12
+    <android.widget.ImageView>
+      id = @id/wt_widget_chart
+      layout_width = -1
+      layout_height = 0
+      layout_marginTop = 4
+      src = @drawable/wt_week_preview_bars
+      scaleType = 1
+      layout_weight = 1
+      contentDescription = @string/wt_week_description 「查看週一至週日的體重紀錄，輕點加號記錄今天的體重。」
+    <LinearLayout>
+      orientation = 0
+      layout_width = -1
+      layout_height = 17
+      layout_marginTop = 3
+      layoutDirection = 0
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_0
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_mon 「一」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_1
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_tue 「二」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_2
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_wed 「三」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_3
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_thu 「四」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_4
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_fri 「五」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_5
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_sat 「六」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+      <android.widget.TextView>
+        textSize = 10
+        textColor = @color/wt_widget_axis [#ff5f6b76]
+        gravity = 17
+        id = @id/wt_day_6
+        layout_width = 0
+        layout_height = -1
+        text = @string/wt_week_sun 「日」
+        maxLines = 1
+        includeFontPadding = false
+        layout_weight = 1
+        autoSizeTextType = 1
+        autoSizeStepGranularity = 1
+        autoSizeMinTextSize = 7
+        autoSizeMaxTextSize = 10
+
+## layout/anniversary_widget → res/3x.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @drawable/ann_widget_card_bg
+  layout_width = -1
+  layout_height = -1
+  forceDarkAllowed = false
+  <ImageView>
+    id = @id/ann_widget_bg
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    scaleType = 6
+    contentDescription = @null
+  <LinearLayout>
+    orientation = 1
+    layout_width = -1
+    layout_height = -1
+    <FrameLayout>
+      layout_width = -1
+      layout_height = -2
+      <ImageView>
+        id = @id/ann_widget_header_fill
+        visibility = 2
+        layout_width = -1
+        layout_height = -1
+        scaleType = 1
+        contentDescription = @null
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        id = @id/ann_widget_header
+        background = @drawable/ann_widget_header_green
+        paddingLeft = @dimen/ann_widget_padding [14.000000dp]
+        paddingTop = 10
+        paddingRight = @dimen/ann_widget_padding [14.000000dp]
+        paddingBottom = 8
+        clipToPadding = false
+        layout_width = -1
+        layout_height = -2
+        paddingStart = @dimen/ann_widget_padding [14.000000dp]
+        paddingEnd = @dimen/ann_widget_padding [14.000000dp]
+        <ImageView>
+          id = @id/ann_widget_icon
+          layout_width = @dimen/ann_widget_icon_size [26.000000dp]
+          layout_height = @dimen/ann_widget_icon_size [26.000000dp]
+          scaleType = 3
+          contentDescription = @string/ann_widget_title 「纪念日」
+        <TextView>
+          textSize = 15
+          textStyle = 1
+          textColor = @color/ann_widget_title [#ff202124]
+          ellipsize = 3
+          id = @id/ann_widget_title
+          layout_width = 0
+          layout_height = -2
+          layout_marginLeft = 8
+          text = @string/ann_widget_title 「纪念日」
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+          layout_marginStart = 8
+        <FrameLayout>
+          layout_gravity = 48
+          id = @id/ann_widget_settings_hit
+          layout_width = -2
+          layout_height = @dimen/ann_widget_header_height [44.000000dp]
+          layout_marginTop = 16777206
+          layout_marginRight = 16777202
+          layout_marginBottom = 16777208
+          layout_marginEnd = 16777202
+          <TextView>
+            textSize = 10
+            textColor = @color/ann_widget_secondary [#ff6b7280]
+            gravity = 16
+            id = @id/ann_widget_settings
+            paddingLeft = 18
+            paddingRight = 16
+            layout_width = -2
+            layout_height = -1
+            text = @string/ann_widget_settings 「设置」
+            includeFontPadding = false
+            paddingStart = 18
+            paddingEnd = 16
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/ann_widget_content
+      paddingLeft = @dimen/ann_widget_padding [14.000000dp]
+      paddingRight = @dimen/ann_widget_padding [14.000000dp]
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingStart = @dimen/ann_widget_padding [14.000000dp]
+      paddingEnd = @dimen/ann_widget_padding [14.000000dp]
+      <LinearLayout>
+        gravity = 16
+        orientation = 1
+        layout_width = 0
+        layout_height = -2
+        layout_weight = 1
+        <LinearLayout>
+          gravity = 16
+          orientation = 0
+          layout_width = -2
+          layout_height = -2
+          <TextView>
+            textSize = 14
+            textColor = @color/ann_widget_secondary [#ff6b7280]
+            id = @id/ann_widget_prefix
+            visibility = 2
+            layout_width = -2
+            layout_height = -2
+            layout_marginRight = 4
+            maxLines = 1
+            includeFontPadding = false
+            layout_marginEnd = 4
+          <TextView>
+            textSize = 37
+            textStyle = 1
+            textColor = @color/ann_widget_primary [#ff1a1a1a]
+            id = @id/ann_widget_value
+            layout_width = -2
+            layout_height = -2
+            maxLines = 1
+            includeFontPadding = false
+          <TextView>
+            textSize = 14
+            textColor = @color/ann_widget_secondary [#ff6b7280]
+            id = @id/ann_widget_unit
+            layout_width = -2
+            layout_height = -2
+            layout_marginLeft = 3
+            text = @string/ann_widget_day_unit 「天」
+            includeFontPadding = false
+            layout_marginStart = 3
+      <ImageView>
+        id = @id/ann_widget_calendar
+        layout_width = @dimen/ann_widget_calendar_width [118.000000dp]
+        layout_height = @dimen/ann_widget_calendar_height [78.000000dp]
+        layout_marginLeft = 8
+        scaleType = 1
+        contentDescription = @string/ann_widget_title 「纪念日」
+        layout_marginStart = 8
+    <FrameLayout>
+      id = @id/ann_widget_footer
+      background = @drawable/ann_widget_footer_bg
+      visibility = 2
+      layout_width = -1
+      layout_height = -2
+      <ImageView>
+        id = @id/ann_widget_footer_fill
+        visibility = 2
+        layout_width = -1
+        layout_height = -1
+        scaleType = 1
+        contentDescription = @null
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        paddingLeft = @dimen/ann_widget_padding [14.000000dp]
+        paddingTop = 8
+        paddingRight = @dimen/ann_widget_padding [14.000000dp]
+        paddingBottom = 10
+        layout_width = -1
+        layout_height = -2
+        paddingStart = @dimen/ann_widget_padding [14.000000dp]
+        paddingEnd = @dimen/ann_widget_padding [14.000000dp]
+        <ImageView>
+          id = @id/ann_widget_dot
+          layout_width = 6
+          layout_height = 6
+          layout_marginRight = 6
+          src = @drawable/ann_widget_dot
+          contentDescription = @null
+          layout_marginEnd = 6
+        <TextView>
+          textSize = 9
+          textColor = @color/ann_widget_secondary [#ff6b7280]
+          id = @id/ann_widget_next_label
+          layout_width = -2
+          layout_height = -2
+          text = @string/ann_widget_next 「下一个」
+          maxLines = 1
+          includeFontPadding = false
+        <TextView>
+          textSize = 11
+          textStyle = 1
+          textColor = @color/ann_widget_primary [#ff1a1a1a]
+          ellipsize = 3
+          id = @id/ann_widget_next_title
+          layout_width = 0
+          layout_height = -2
+          layout_marginLeft = 4
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+          layout_marginStart = 4
+        <TextView>
+          textSize = 11
+          textStyle = 1
+          textColor = @color/ann_widget_green [#ff4e9f5d]
+          id = @id/ann_widget_next_days
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 6
+          maxLines = 1
+          includeFontPadding = false
+          layout_marginStart = 6
+    <LinearLayout>
+      gravity = 80
+      orientation = 1
+      id = @id/ann_widget_empty
+      paddingLeft = @dimen/ann_widget_padding [14.000000dp]
+      paddingRight = @dimen/ann_widget_padding [14.000000dp]
+      paddingBottom = @dimen/ann_widget_padding [14.000000dp]
+      visibility = 2
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingStart = @dimen/ann_widget_padding [14.000000dp]
+      paddingEnd = @dimen/ann_widget_padding [14.000000dp]
+      <TextView>
+        textSize = 18
+        textStyle = 1
+        textColor = @color/ann_widget_primary [#ff1a1a1a]
+        id = @id/ann_widget_empty_title
+        layout_width = -1
+        layout_height = -2
+        text = @string/ann_widget_empty 「还没有纪念日」
+        maxLines = 1
+        includeFontPadding = false
+      <TextView>
+        textSize = 12
+        textColor = @color/ann_widget_secondary [#ff6b7280]
+        id = @id/ann_widget_empty_hint
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 2
+        text = @string/ann_widget_empty_hint 「点按去创建一个」
+        maxLines = 1
+        includeFontPadding = false
+
+## layout/anniversary_widget_2x2 → res/hA.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @drawable/ann_widget_card_bg
+  layout_width = -1
+  layout_height = -1
+  forceDarkAllowed = false
+  <ImageView>
+    id = @id/ann_widget_bg
+    visibility = 2
+    layout_width = -1
+    layout_height = -1
+    scaleType = 6
+    contentDescription = @null
+  <LinearLayout>
+    orientation = 1
+    layout_width = -1
+    layout_height = -1
+    <FrameLayout>
+      layout_width = -1
+      layout_height = -2
+      <ImageView>
+        id = @id/ann_widget_header_fill
+        visibility = 2
+        layout_width = -1
+        layout_height = -1
+        scaleType = 1
+        contentDescription = @null
+      <LinearLayout>
+        gravity = 16
+        orientation = 0
+        id = @id/ann_widget_header
+        background = @drawable/ann_widget_header_green
+        paddingLeft = @dimen/ann_widget_padding [14.000000dp]
+        paddingTop = 10
+        paddingRight = @dimen/ann_widget_padding [14.000000dp]
+        paddingBottom = 8
+        clipToPadding = false
+        layout_width = -1
+        layout_height = -2
+        paddingStart = @dimen/ann_widget_padding [14.000000dp]
+        paddingEnd = @dimen/ann_widget_padding [14.000000dp]
+        <ImageView>
+          id = @id/ann_widget_icon
+          layout_width = @dimen/ann_widget_icon_size [26.000000dp]
+          layout_height = @dimen/ann_widget_icon_size [26.000000dp]
+          scaleType = 3
+          contentDescription = @string/ann_widget_title 「纪念日」
+        <TextView>
+          textSize = 15
+          textStyle = 1
+          textColor = @color/ann_widget_title [#ff202124]
+          ellipsize = 3
+          id = @id/ann_widget_title
+          layout_width = 0
+          layout_height = -2
+          layout_marginLeft = 8
+          text = @string/ann_widget_title 「纪念日」
+          maxLines = 1
+          includeFontPadding = false
+          layout_weight = 1
+          layout_marginStart = 8
+        <FrameLayout>
+          layout_gravity = 48
+          id = @id/ann_widget_settings_hit
+          layout_width = -2
+          layout_height = @dimen/ann_widget_header_height [44.000000dp]
+          layout_marginTop = 16777206
+          layout_marginRight = 16777202
+          layout_marginBottom = 16777208
+          layout_marginEnd = 16777202
+          <TextView>
+            textSize = 10
+            textColor = @color/ann_widget_secondary [#ff6b7280]
+            gravity = 16
+            id = @id/ann_widget_settings
+            paddingLeft = 18
+            paddingRight = 16
+            layout_width = -2
+            layout_height = -1
+            text = @string/ann_widget_settings 「设置」
+            includeFontPadding = false
+            paddingStart = 18
+            paddingEnd = 16
+    <LinearLayout>
+      gravity = 17
+      orientation = 1
+      id = @id/ann_widget_content
+      paddingLeft = 8
+      paddingRight = 8
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingStart = 8
+      paddingEnd = 8
+      <TextView>
+        textSize = 14
+        textColor = @color/ann_widget_secondary [#ff6b7280]
+        id = @id/ann_widget_prefix
+        visibility = 2
+        layout_width = -2
+        layout_height = -2
+        maxLines = 1
+        includeFontPadding = false
+      <LinearLayout>
+        gravity = 1
+        orientation = 0
+        layout_width = -2
+        layout_height = -2
+        layout_marginTop = 2
+        baselineAligned = true
+        <TextView>
+          textSize = 48
+          textStyle = 1
+          textColor = @color/ann_widget_primary [#ff1a1a1a]
+          id = @id/ann_widget_value
+          layout_width = -2
+          layout_height = -2
+          maxLines = 1
+          includeFontPadding = false
+        <TextView>
+          textSize = 14
+          textColor = @color/ann_widget_secondary [#ff6b7280]
+          id = @id/ann_widget_unit
+          layout_width = -2
+          layout_height = -2
+          layout_marginLeft = 2
+          text = @string/ann_widget_day_unit 「天」
+          includeFontPadding = false
+          layout_marginStart = 2
+    <LinearLayout>
+      gravity = 17
+      orientation = 1
+      id = @id/ann_widget_empty
+      paddingLeft = @dimen/ann_widget_padding [14.000000dp]
+      paddingRight = @dimen/ann_widget_padding [14.000000dp]
+      visibility = 2
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingStart = @dimen/ann_widget_padding [14.000000dp]
+      paddingEnd = @dimen/ann_widget_padding [14.000000dp]
+      <TextView>
+        textSize = 16
+        textStyle = 1
+        textColor = @color/ann_widget_primary [#ff1a1a1a]
+        gravity = 17
+        id = @id/ann_widget_empty_title
+        layout_width = -1
+        layout_height = -2
+        text = @string/ann_widget_empty 「还没有纪念日」
+        maxLines = 1
+        includeFontPadding = false
+      <TextView>
+        textSize = 12
+        textColor = @color/ann_widget_secondary [#ff6b7280]
+        gravity = 17
+        id = @id/ann_widget_empty_hint
+        layout_width = -1
+        layout_height = -2
+        layout_marginTop = 2
+        text = @string/ann_widget_empty_hint 「点按去创建一个」
+        maxLines = 1
+        includeFontPadding = false
+
+## layout/decision_widget → res/ZW.xml
+<LinearLayout>
+  gravity = 1
+  orientation = 1
+  id = @0x01020000
+  background = @drawable/decision_widget_card_bg
+  paddingLeft = @dimen/decision_widget_padding [12.000000dp]
+  paddingTop = 10
+  paddingRight = @dimen/decision_widget_padding [12.000000dp]
+  paddingBottom = 10
+  layout_width = -1
+  layout_height = -1
+  paddingStart = @dimen/decision_widget_padding [12.000000dp]
+  paddingEnd = @dimen/decision_widget_padding [12.000000dp]
+  forceDarkAllowed = false
+  <ImageView>
+    id = @id/decision_widget_wheel
+    layout_width = -1
+    layout_height = 0
+    scaleType = 3
+    layout_weight = 1
+    contentDescription = @string/decision_widget_title 「做决定」
+  <TextView>
+    textSize = 13
+    textStyle = 1
+    textColor = @color/decision_widget_title [#ff1a1a1a]
+    ellipsize = 3
+    gravity = 17
+    id = @id/decision_widget_name
+    layout_width = -1
+    layout_height = -2
+    layout_marginTop = 6
+    maxLines = 1
+    includeFontPadding = false
+  <TextView>
+    textSize = 11
+    textColor = @color/decision_widget_hint [#ff5f6b76]
+    ellipsize = 3
+    gravity = 17
+    id = @id/decision_widget_hint
+    layout_width = -1
+    layout_height = -2
+    layout_marginTop = 2
+    text = @string/decision_widget_hint 「点按开始」
+    maxLines = 1
+    includeFontPadding = false
+
+## layout/note_widget → res/KI.xml
+<FrameLayout>
+  id = @0x01020000
+  background = @0x0106000d
+  padding = 0
+  layout_width = -1
+  layout_height = -1
+  forceDarkAllowed = false
+  <ImageView>
+    id = @id/note_widget_card
+    background = @0x0106000d
+    padding = 0
+    layout_width = -1
+    layout_height = -1
+    scaleType = 3
+    adjustViewBounds = false
+    contentDescription = @string/note_widget_title 「笔记 4×2」

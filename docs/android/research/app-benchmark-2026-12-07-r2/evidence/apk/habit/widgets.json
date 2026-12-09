@@ -1,0 +1,407 @@
+{
+ "package": "org.isoron.uhabits",
+ "versionName": "2.3.1",
+ "configureActivities": [
+  "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+  "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+  "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+ ],
+ "widgets": [
+  {
+   "receiver": "org.isoron.uhabits.widgets.CheckmarkWidgetProvider",
+   "receiverLabel": "标记",
+   "receiverLabelZh": "标记",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/widget_checkmark_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/2i.xml",
+   "attrs": {
+    "minWidth": "50.000000dp",
+    "minHeight": "50.000000dp",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@0x7f0c00b2",
+    "configure": "\"org.isoron.uhabits.widgets.activities.HabitPickerDialog\" (Raw: \"org.isoron.uhabits.widgets.activities.HabitPickerDialog\")",
+    "previewImage": "@0x7f08011a",
+    "resizeMode": "0x00000003",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "50",
+    "minHeight": "50",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@layout/widget_wrapper (res/dc.xml)",
+    "configure": "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "previewImage": "@drawable/widget_preview_checkmark",
+    "resizeMode": "horizontal|vertical",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 50,
+    "minHeight": 50,
+    "updatePeriodMillis": 3600000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/widget_wrapper",
+     "file": "res/dc.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_checkmark",
+    "file": "res/XX.png",
+    "kind": "PNG",
+    "local": "widget_checkmark_info.png",
+    "png": "widget_checkmark_info.png"
+   },
+   "configureActivities": [
+    "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+   ]
+  },
+  {
+   "receiver": "org.isoron.uhabits.widgets.HistoryWidgetProvider",
+   "receiverLabel": "历史",
+   "receiverLabelZh": "历史",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/widget_history_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/qz.xml",
+   "attrs": {
+    "minWidth": "100.000000dp",
+    "minHeight": "100.000000dp",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@0x7f0c00b1",
+    "configure": "\"org.isoron.uhabits.widgets.activities.HabitPickerDialog\" (Raw: \"org.isoron.uhabits.widgets.activities.HabitPickerDialog\")",
+    "previewImage": "@0x7f08011c",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "100.000000dp",
+    "minResizeHeight": "100.000000dp",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "100",
+    "minHeight": "100",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@layout/widget_graph (res/ry.xml)",
+    "configure": "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "previewImage": "@drawable/widget_preview_history",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "100",
+    "minResizeHeight": "100",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 100,
+    "minHeight": 100,
+    "updatePeriodMillis": 3600000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 100,
+    "minResizeHeight": 100,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/widget_graph",
+     "file": "res/ry.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_history",
+    "file": "res/ym.png",
+    "kind": "PNG",
+    "local": "widget_history_info.png",
+    "png": "widget_history_info.png"
+   },
+   "configureActivities": [
+    "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+   ]
+  },
+  {
+   "receiver": "org.isoron.uhabits.widgets.ScoreWidgetProvider",
+   "receiverLabel": "成绩",
+   "receiverLabelZh": "成绩",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/widget_score_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/M3.xml",
+   "attrs": {
+    "minWidth": "100.000000dp",
+    "minHeight": "100.000000dp",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@0x7f0c00b1",
+    "configure": "\"org.isoron.uhabits.widgets.activities.HabitPickerDialog\" (Raw: \"org.isoron.uhabits.widgets.activities.HabitPickerDialog\")",
+    "previewImage": "@0x7f08011d",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "100.000000dp",
+    "minResizeHeight": "100.000000dp",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "100",
+    "minHeight": "100",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@layout/widget_graph (res/ry.xml)",
+    "configure": "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "previewImage": "@drawable/widget_preview_score",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "100",
+    "minResizeHeight": "100",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 100,
+    "minHeight": 100,
+    "updatePeriodMillis": 3600000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 100,
+    "minResizeHeight": 100,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/widget_graph",
+     "file": "res/ry.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_score",
+    "file": "res/Qk.png",
+    "kind": "PNG",
+    "local": "widget_score_info.png",
+    "png": "widget_score_info.png"
+   },
+   "configureActivities": [
+    "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+   ]
+  },
+  {
+   "receiver": "org.isoron.uhabits.widgets.StreakWidgetProvider",
+   "receiverLabel": "连续完成次数",
+   "receiverLabelZh": "连续完成次数",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/widget_streak_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/E-.xml",
+   "attrs": {
+    "minWidth": "100.000000dp",
+    "minHeight": "100.000000dp",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@0x7f0c00b1",
+    "configure": "\"org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog\" (Raw: \"org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog\")",
+    "previewImage": "@0x7f08011e",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "100.000000dp",
+    "minResizeHeight": "100.000000dp",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "100",
+    "minHeight": "100",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@layout/widget_graph (res/ry.xml)",
+    "configure": "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "previewImage": "@drawable/widget_preview_streaks",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "100",
+    "minResizeHeight": "100",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 100,
+    "minHeight": 100,
+    "updatePeriodMillis": 3600000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 100,
+    "minResizeHeight": 100,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/widget_graph",
+     "file": "res/ry.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_streaks",
+    "file": "res/8R.png",
+    "kind": "PNG",
+    "local": "widget_streak_info.png",
+    "png": "widget_streak_info.png"
+   },
+   "configureActivities": [
+    "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+   ]
+  },
+  {
+   "receiver": "org.isoron.uhabits.widgets.FrequencyWidgetProvider",
+   "receiverLabel": "频率",
+   "receiverLabelZh": "频率",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/widget_frequency_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/XN.xml",
+   "attrs": {
+    "minWidth": "100.000000dp",
+    "minHeight": "100.000000dp",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@0x7f0c00b1",
+    "configure": "\"org.isoron.uhabits.widgets.activities.HabitPickerDialog\" (Raw: \"org.isoron.uhabits.widgets.activities.HabitPickerDialog\")",
+    "previewImage": "@0x7f08011b",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "100.000000dp",
+    "minResizeHeight": "100.000000dp",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "100",
+    "minHeight": "100",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@layout/widget_graph (res/ry.xml)",
+    "configure": "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "previewImage": "@drawable/widget_preview_frequency",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "100",
+    "minResizeHeight": "100",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 100,
+    "minHeight": 100,
+    "updatePeriodMillis": 3600000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 100,
+    "minResizeHeight": 100,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/widget_graph",
+     "file": "res/ry.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_frequency",
+    "file": "res/fq.png",
+    "kind": "PNG",
+    "local": "widget_frequency_info.png",
+    "png": "widget_frequency_info.png"
+   },
+   "configureActivities": [
+    "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+   ]
+  },
+  {
+   "receiver": "org.isoron.uhabits.widgets.TargetWidgetProvider",
+   "receiverLabel": "目标",
+   "receiverLabelZh": "目标",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/widget_target_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/c_.xml",
+   "attrs": {
+    "minWidth": "100.000000dp",
+    "minHeight": "100.000000dp",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@0x7f0c00b1",
+    "configure": "\"org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog\" (Raw: \"org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog\")",
+    "previewImage": "@0x7f08011f",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "100.000000dp",
+    "minResizeHeight": "100.000000dp",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "100",
+    "minHeight": "100",
+    "updatePeriodMillis": "3600000",
+    "initialLayout": "@layout/widget_graph (res/ry.xml)",
+    "configure": "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog",
+    "previewImage": "@drawable/widget_preview_target",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "100",
+    "minResizeHeight": "100",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 100,
+    "minHeight": 100,
+    "updatePeriodMillis": 3600000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 100,
+    "minResizeHeight": 100,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/widget_graph",
+     "file": "res/ry.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_target",
+    "file": "res/cw.png",
+    "kind": "PNG",
+    "local": "widget_target_info.png",
+    "png": "widget_target_info.png"
+   },
+   "configureActivities": [
+    "org.isoron.uhabits.widgets.activities.HabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog",
+    "org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog"
+   ]
+  }
+ ]
+}

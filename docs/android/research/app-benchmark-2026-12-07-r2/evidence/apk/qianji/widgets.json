@@ -1,0 +1,1258 @@
+{
+ "package": "com.mutangtech.qianji",
+ "versionName": "4.5.6",
+ "configureActivities": [
+  "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+  "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+  "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+  "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+  "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+  "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+  "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+  "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+  "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+  "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+  "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+  "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+ ],
+ "widgets": [
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2Honor",
+   "receiverLabel": "每日柱状图",
+   "receiverLabelZh": "每日柱状图",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_month_bar4x2_info_honor",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/Fe.xml",
+   "attrs": {
+    "description": "@0x7f1200b1",
+    "minWidth": "@0x7f070068",
+    "minHeight": "@0x7f070064",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c00cb",
+    "configure": "\"com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f9",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00cb",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_monthbar 「每日柱状图」",
+    "minWidth": "@dimen/app_widget_min_width_4x2_honor [320.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_4x2_honor [152.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_month_bar4x2 (res/7o.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_monthbar4x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_month_bar4x2 (res/7o.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 320,
+    "minHeight": 152,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_month_bar4x2",
+     "file": "res/7o.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_monthbar4x2",
+    "file": "res/3B.png",
+    "kind": "PNG",
+    "local": "app_widget_month_bar4x2_info_honor.png",
+    "png": "app_widget_month_bar4x2_info_honor.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2MIUI",
+   "receiverLabel": "每日柱状图",
+   "receiverLabelZh": "每日柱状图",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_month_bar4x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "miui.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/lF.xml",
+   "attrs": {
+    "description": "@0x7f1200b1",
+    "minWidth": "@0x7f070067",
+    "minHeight": "@0x7f070063",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c00cb",
+    "configure": "\"com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f9",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00cb",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_monthbar 「每日柱状图」",
+    "minWidth": "@dimen/app_widget_min_width_4x2 [250.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_4x2 [110.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_month_bar4x2 (res/7o.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_monthbar4x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_month_bar4x2 (res/7o.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 250,
+    "minHeight": 110,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_month_bar4x2",
+     "file": "res/7o.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_monthbar4x2",
+    "file": "res/3B.png",
+    "kind": "PNG",
+    "local": "app_widget_month_bar4x2_info.png",
+    "png": "app_widget_month_bar4x2_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2Honor",
+   "receiverLabel": "预算信息",
+   "receiverLabelZh": "预算信息",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_budget2x2_info_honor",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/x6.xml",
+   "attrs": {
+    "description": "@0x7f1200b3",
+    "minWidth": "@0x7f070066",
+    "minHeight": "@0x7f070062",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c005d",
+    "configure": "\"com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f2",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c005d",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_widget2x2 「预算信息」",
+    "minWidth": "@dimen/app_widget_min_width_2x2_honor [152.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2_honor [132.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_budget2x2 (res/yN.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_budget2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_budget2x2 (res/yN.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 152,
+    "minHeight": 132,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_budget2x2",
+     "file": "res/yN.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_budget2x2",
+    "file": "res/7I.png",
+    "kind": "PNG",
+    "local": "app_widget_budget2x2_info_honor.png",
+    "png": "app_widget_budget2x2_info_honor.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2MIUI",
+   "receiverLabel": "预算信息",
+   "receiverLabelZh": "预算信息",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_budget2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "miui.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/QY.xml",
+   "attrs": {
+    "description": "@0x7f1200b3",
+    "minWidth": "@0x7f070065",
+    "minHeight": "@0x7f070061",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c005d",
+    "configure": "\"com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f2",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c005d",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_widget2x2 「预算信息」",
+    "minWidth": "@dimen/app_widget_min_width_2x2 [110.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2 [110.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_budget2x2 (res/yN.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_budget2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_budget2x2 (res/yN.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 110,
+    "minHeight": 110,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_budget2x2",
+     "file": "res/yN.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_budget2x2",
+    "file": "res/7I.png",
+    "kind": "PNG",
+    "local": "app_widget_budget2x2_info.png",
+    "png": "app_widget_budget2x2_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x1Honor",
+   "receiverLabel": "当月汇总",
+   "receiverLabelZh": "当月汇总",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_full2x2_info_honor",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/nK.xml",
+   "attrs": {
+    "description": "@0x7f1200a7",
+    "minWidth": "@0x7f070066",
+    "minHeight": "@0x7f070062",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c0084",
+    "configure": "\"com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f4",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c0084",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_full2x2 「当月汇总」",
+    "minWidth": "@dimen/app_widget_min_width_2x2_honor [152.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2_honor [132.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_full2x2 (res/cg.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_full2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_full2x2 (res/cg.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 152,
+    "minHeight": 132,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_full2x2",
+     "file": "res/cg.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_full2x2",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x1MIUI",
+   "receiverLabel": "当月汇总",
+   "receiverLabelZh": "当月汇总",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_full2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "miui.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/Qf.xml",
+   "attrs": {
+    "description": "@0x7f1200a7",
+    "minWidth": "@0x7f070065",
+    "minHeight": "@0x7f070061",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c0084",
+    "configure": "\"com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f4",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c0084",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_full2x2 「当月汇总」",
+    "minWidth": "@dimen/app_widget_min_width_2x2 [110.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2 [110.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_full2x2 (res/cg.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_full2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_full2x2 (res/cg.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 110,
+    "minHeight": 110,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_full2x2",
+     "file": "res/cg.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_full2x2",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2Honor",
+   "receiverLabel": "当天和当月数据",
+   "receiverLabelZh": "当天和当月数据",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_daily_info2x2_info_honor",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/zH.xml",
+   "attrs": {
+    "description": "@0x7f1200a5",
+    "minWidth": "@0x7f070066",
+    "minHeight": "@0x7f070062",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c007a",
+    "configure": "\"com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f3",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c007a",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001",
+    "targetCellWidth": "2",
+    "targetCellHeight": "2"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_daily_info2x2 「当天和当月数据」",
+    "minWidth": "@dimen/app_widget_min_width_2x2_honor [152.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2_honor [132.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_daily_info2x2 (res/Lr2.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_dailyinfo2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_daily_info2x2 (res/Lr2.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable",
+    "targetCellWidth": "2",
+    "targetCellHeight": "2"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 152,
+    "minHeight": 132,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1,
+    "targetCellWidth": 2,
+    "targetCellHeight": 2
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_daily_info2x2",
+     "file": "res/Lr2.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_dailyinfo2x2",
+    "file": "res/Ql.png",
+    "kind": "PNG",
+    "local": "app_widget_daily_info2x2_info_honor.png",
+    "png": "app_widget_daily_info2x2_info_honor.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2MIUI",
+   "receiverLabel": "当天和当月数据",
+   "receiverLabelZh": "当天和当月数据",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_daily_info2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "miui.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/cf.xml",
+   "attrs": {
+    "description": "@0x7f1200a5",
+    "minWidth": "@0x7f070065",
+    "minHeight": "@0x7f070061",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c007a",
+    "configure": "\"com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f3",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c007a",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001",
+    "targetCellWidth": "2",
+    "targetCellHeight": "2"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_daily_info2x2 「当天和当月数据」",
+    "minWidth": "@dimen/app_widget_min_width_2x2 [110.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2 [110.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_daily_info2x2 (res/Lr2.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_dailyinfo2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_daily_info2x2 (res/Lr2.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable",
+    "targetCellWidth": "2",
+    "targetCellHeight": "2"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 110,
+    "minHeight": 110,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1,
+    "targetCellWidth": 2,
+    "targetCellHeight": 2
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_daily_info2x2",
+     "file": "res/Lr2.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_dailyinfo2x2",
+    "file": "res/Ql.png",
+    "kind": "PNG",
+    "local": "app_widget_daily_info2x2_info.png",
+    "png": "app_widget_daily_info2x2_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2Honor",
+   "receiverLabel": "热力图",
+   "receiverLabelZh": "热力图",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_hotmap2x2_info_honor",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/7H.xml",
+   "attrs": {
+    "description": "@0x7f1200ad",
+    "minWidth": "@0x7f070066",
+    "minHeight": "@0x7f070062",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c00a4",
+    "configure": "\"com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f7",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00a4",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_hotmap2x2 「热力图」",
+    "minWidth": "@dimen/app_widget_min_width_2x2_honor [152.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2_honor [132.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_hotmap2x2 (res/wg.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_heatmap2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_hotmap2x2 (res/wg.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 152,
+    "minHeight": 132,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_hotmap2x2",
+     "file": "res/wg.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_heatmap2x2",
+    "file": "res/0s.png",
+    "kind": "PNG",
+    "local": "app_widget_hotmap2x2_info_honor.png",
+    "png": "app_widget_hotmap2x2_info_honor.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2MIUI",
+   "receiverLabel": "热力图",
+   "receiverLabelZh": "热力图",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_hotmap2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "miui.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/i7.xml",
+   "attrs": {
+    "description": "@0x7f1200ad",
+    "minWidth": "@0x7f070065",
+    "minHeight": "@0x7f070061",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c00a4",
+    "configure": "\"com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity\")",
+    "previewImage": "@0x7f0802f7",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00a4",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_hotmap2x2 「热力图」",
+    "minWidth": "@dimen/app_widget_min_width_2x2 [110.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2 [110.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_hotmap2x2 (res/wg.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "previewImage": "@drawable/widget_preview_heatmap2x2",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_hotmap2x2 (res/wg.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 110,
+    "minHeight": 110,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_hotmap2x2",
+     "file": "res/wg.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_heatmap2x2",
+    "file": "res/0s.png",
+    "kind": "PNG",
+    "local": "app_widget_hotmap2x2_info.png",
+    "png": "app_widget_hotmap2x2_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDays4x2Honor",
+   "receiverLabel": "最近七日汇总",
+   "receiverLabelZh": "最近七日汇总",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_latestxdays4x2_info_honor",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/GG.xml",
+   "attrs": {
+    "description": "@0x7f1200af",
+    "minWidth": "@0x7f070068",
+    "minHeight": "@0x7f070064",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c00af",
+    "configure": "\"com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity\")",
+    "previewImage": "@0x7f0802f8",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00af",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_latestxdays4x2 「最近七日汇总」",
+    "minWidth": "@dimen/app_widget_min_width_4x2_honor [320.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_4x2_honor [152.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_latestxdays_4x2 (res/qF.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity",
+    "previewImage": "@drawable/widget_preview_latestxdays",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_latestxdays_4x2 (res/qF.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 320,
+    "minHeight": 152,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_latestxdays_4x2",
+     "file": "res/qF.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_latestxdays",
+    "file": "res/If.png",
+    "kind": "PNG",
+    "local": "app_widget_latestxdays4x2_info_honor.png",
+    "png": "app_widget_latestxdays4x2_info_honor.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDays4x2MIUI",
+   "receiverLabel": "最近七日汇总",
+   "receiverLabelZh": "最近七日汇总",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_latestxdays4x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "miui.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/z2.xml",
+   "attrs": {
+    "description": "@0x7f1200af",
+    "minWidth": "@0x7f070067",
+    "minHeight": "@0x7f070063",
+    "updatePeriodMillis": "@0x7f0a0003",
+    "initialLayout": "@0x7f0c00af",
+    "configure": "\"com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity\" (Raw: \"com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity\")",
+    "previewImage": "@0x7f0802f8",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00af",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "description": "@string/app_widget_desc_latestxdays4x2 「最近七日汇总」",
+    "minWidth": "@dimen/app_widget_min_width_4x2 [250.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_4x2 [110.000000dp]",
+    "updatePeriodMillis": "@integer/app_widget_refresh_interval [7200000]",
+    "initialLayout": "@layout/app_widget_latestxdays_4x2 (res/qF.xml)",
+    "configure": "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity",
+    "previewImage": "@drawable/widget_preview_latestxdays",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_latestxdays_4x2 (res/qF.xml)",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "description": null,
+    "minWidth": 250,
+    "minHeight": 110,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_latestxdays_4x2",
+     "file": "res/qF.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_latestxdays",
+    "file": "res/If.png",
+    "kind": "PNG",
+    "local": "app_widget_latestxdays4x2_info.png",
+    "png": "app_widget_latestxdays4x2_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.widget.core.LauncherWidgetPro4x1",
+   "receiverLabel": "钱迹记账",
+   "receiverLabelZh": "钱迹记账",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_mini_4x1_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/Vt.xml",
+   "attrs": {
+    "minWidth": "@0x7f070067",
+    "minHeight": "40.000000dp",
+    "updatePeriodMillis": "7200000",
+    "initialLayout": "@0x7f0c00ca",
+    "previewImage": "@0x7f0802f1",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00ca",
+    "widgetCategory": "0x00000003"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/app_widget_min_width_4x2 [250.000000dp]",
+    "minHeight": "40",
+    "updatePeriodMillis": "7200000",
+    "initialLayout": "@layout/app_widget_mini (res/ec1.xml)",
+    "previewImage": "@drawable/widget_preview",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_mini (res/ec1.xml)",
+    "widgetCategory": "home_screen|keyguard"
+   },
+   "attrsNum": {
+    "minWidth": 250,
+    "minHeight": 40,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 3
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_mini",
+     "file": "res/ec1.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview",
+    "file": "res/or.png",
+    "kind": "PNG",
+    "local": "app_widget_mini_4x1_info.png",
+    "png": "app_widget_mini_4x1_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.widget.full.AppWidgetFull3x1",
+   "receiverLabel": "钱迹记账",
+   "receiverLabelZh": "钱迹记账",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_mini_3x1_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/oi.xml",
+   "attrs": {
+    "minWidth": "180.000000dp",
+    "minHeight": "40.000000dp",
+    "updatePeriodMillis": "7200000",
+    "initialLayout": "@0x7f0c00ca",
+    "previewImage": "@0x7f0802f1",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0c00ca",
+    "widgetCategory": "0x00000003"
+   },
+   "attrsResolved": {
+    "minWidth": "180",
+    "minHeight": "40",
+    "updatePeriodMillis": "7200000",
+    "initialLayout": "@layout/app_widget_mini (res/ec1.xml)",
+    "previewImage": "@drawable/widget_preview",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/app_widget_mini (res/ec1.xml)",
+    "widgetCategory": "home_screen|keyguard"
+   },
+   "attrsNum": {
+    "minWidth": 180,
+    "minHeight": 40,
+    "updatePeriodMillis": 7200000,
+    "initialLayout": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 3
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_mini",
+     "file": "res/ec1.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview",
+    "file": "res/or.png",
+    "kind": "PNG",
+    "local": "app_widget_mini_3x1_info.png",
+    "png": "app_widget_mini_3x1_info.png"
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.graceperiod.GracePeriodSmallProvider",
+   "receiverLabel": "免息期-小",
+   "receiverLabelZh": "免息期-小",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_grace_period_small_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/Rr.xml",
+   "attrs": {
+    "minWidth": "@0x7f070065",
+    "minHeight": "@0x7f070061",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0c00a2",
+    "previewImage": "@0x7f0802f6",
+    "resizeMode": "0x00000000",
+    "initialKeyguardLayout": "@0x7f0c00a2",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/app_widget_min_width_2x2 [110.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_2x2 [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/app_widget_grace_period_small (res/BX.xml)",
+    "previewImage": "@drawable/widget_preview_grace_period_sm",
+    "resizeMode": "0",
+    "initialKeyguardLayout": "@layout/app_widget_grace_period_small (res/BX.xml)",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 110,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_grace_period_small",
+     "file": "res/BX.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_grace_period_sm",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  },
+  {
+   "receiver": "com.mutangtech.qianji.appwidget.graceperiod.GracePeriodMediumProvider",
+   "receiverLabel": "免息期-中",
+   "receiverLabelZh": "免息期-中",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/app_widget_grace_period_medium_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE"
+   ],
+   "providerFile": "res/E5.xml",
+   "attrs": {
+    "minWidth": "@0x7f070067",
+    "minHeight": "@0x7f070063",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0c00a1",
+    "previewImage": "@0x7f0802f5",
+    "resizeMode": "0x00000000",
+    "initialKeyguardLayout": "@0x7f0c00a1",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/app_widget_min_width_4x2 [250.000000dp]",
+    "minHeight": "@dimen/app_widget_min_height_4x2 [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/app_widget_grace_period_medium (res/uw.xml)",
+    "previewImage": "@drawable/widget_preview_grace_period_md",
+    "resizeMode": "0",
+    "initialKeyguardLayout": "@layout/app_widget_grace_period_medium (res/uw.xml)",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 250,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/app_widget_grace_period_medium",
+     "file": "res/uw.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/widget_preview_grace_period_md",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity",
+    "com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity"
+   ]
+  }
+ ]
+}

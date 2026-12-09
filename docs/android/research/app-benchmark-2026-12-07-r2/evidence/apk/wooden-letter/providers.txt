@@ -1,0 +1,167 @@
+# com.One.WoodenLetter 8.0.7 —— 桌面小组件定义（aapt2 静态读取，共 11 个 provider）
+# 配置 Activity（APPWIDGET_CONFIGURE）：com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity；com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity；com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity；com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity；com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity；com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity；com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity；com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity
+
+| # | provider 资源 | receiver | 名称 | 一句话说明 | 最小宽×高 | 目标格数 | 可缩放 | 刷新 | 重新配置 | 配置 Activity | 预览图 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | xml/verse_app_widget_info | VerseAppWidget | — | — | 150 × 10 | 未声明 | horizontal|vertical | 15 分钟 | 否 | VerseAppWidgetConfigureActivity | previews/verse_app_widget_info.png |
+| 2 | xml/flip_clock_widget_info | FlipClockWidget | 翻頁時鐘 4×2 | — | 280 × 140 | 未声明 | 0 | 30 分钟 | reconfigurable | FlipClockWidgetSettingsActivity | 无 |
+| 3 | xml/flip_clock_widget_2x2_info | FlipClockWidget2x2 | 翻頁時鐘 2×2 | — | 140 × 140 | 未声明 | 0 | 30 分钟 | reconfigurable | FlipClockWidgetSettingsActivity | 无 |
+| 4 | xml/bookkeeping_expense_widget_info | BookkeepingExpenseWidget | 每日支出 | — | 300dp × 110dp | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | BookkeepingWidgetSettingsActivity | 无 |
+| 5 | xml/bookkeeping_composition_widget_info | BookkeepingCompositionWidget | 本月消费构成 | — | 300dp × 110dp | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | BookkeepingCompositionWidgetSettingsActivity | 无 |
+| 6 | xml/weight_widget_info | WeightWidget | 体重管理 | — | 300dp × 110dp | 未声明 | horizontal|vertical | 30 分钟 | 否 | 无 | 无 |
+| 7 | xml/weight_widget_2x2_info | WeightWidget2x2 | 本週體重 2×2 | — | 140 × 140 | 未声明 | 0 | 30 分钟 | 否 | 无 | 无 |
+| 8 | xml/anniversary_widget_info | AnniversaryWidget | 纪念日 | — | 300dp × 110dp | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AnniversaryWidgetSettingsActivity | 无 |
+| 9 | xml/anniversary_widget_2x2_info | AnniversaryWidget2x2 | 纪念日 2×2 | — | 140dp × 140dp | 未声明 | 0 | 30 分钟 | reconfigurable | AnniversaryWidgetSettingsActivity | 无 |
+| 10 | xml/decision_widget_info | DecisionWidget | 做决定 | — | 140dp × 140dp | 未声明 | 0 | 30 分钟 | reconfigurable | DecisionWidgetSettingsActivity | 无 |
+| 11 | xml/note_widget_info | NoteWidget4x2 | 笔记 4×2 | — | 300dp × 110dp | 未声明 | 0 | 30 分钟 | reconfigurable | NoteWidgetSettingsActivity | 无 |
+
+## 逐个定义
+
+### 1. xml/verse_app_widget_info
+- receiver: com.One.WoodenLetter.app.widget.VerseAppWidget（exported=true，enabled=true）
+- minWidth: 150
+- minHeight: 10
+- updatePeriodMillis: 900000
+- initialLayout: @layout/verse_app_widget (res/IZ.xml)
+- configure: com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity
+- previewImage: @drawable/verse_appwidget_preview
+- resizeMode: horizontal|vertical
+- initialKeyguardLayout: @layout/verse_app_widget (res/IZ.xml)
+- widgetCategory: home_screen
+
+### 2. 翻頁時鐘 4×2
+- receiver: com.One.WoodenLetter.app.widget.clock.FlipClockWidget（exported=true，enabled=true）
+- minWidth: 280
+- minHeight: 140
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/flip_clock_widget (res/mt.xml)
+- configure: com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity
+- previewImage: @drawable/flip_clock_widget_preview
+- resizeMode: 0
+- minResizeWidth: 280
+- minResizeHeight: 140
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 3. 翻頁時鐘 2×2
+- receiver: com.One.WoodenLetter.app.widget.clock.FlipClockWidget2x2（exported=true，enabled=true）
+- minWidth: 140
+- minHeight: 140
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/flip_clock_widget_2x2 (res/JB.xml)
+- configure: com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity
+- previewImage: @drawable/flip_clock_widget_2x2_preview
+- resizeMode: 0
+- minResizeWidth: 140
+- minResizeHeight: 140
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 4. 每日支出
+- receiver: com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingExpenseWidget（exported=true，enabled=true）
+- minWidth: @dimen/bk_widget_min_width [300.000000dp]
+- minHeight: @dimen/bk_widget_min_height [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/bookkeeping_expense_widget (res/FS.xml)
+- configure: com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity
+- previewImage: @drawable/bk_widget_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: @dimen/bk_widget_min_width [300.000000dp]
+- minResizeHeight: @dimen/bk_widget_min_height [110.000000dp]
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 5. 本月消费构成
+- receiver: com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidget（exported=true，enabled=true）
+- minWidth: @dimen/bk_comp_min_width [300.000000dp]
+- minHeight: @dimen/bk_comp_min_height [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/bookkeeping_composition_widget (res/kt.xml)
+- configure: com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity
+- previewImage: @drawable/bk_comp_widget_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: @dimen/bk_comp_min_width [300.000000dp]
+- minResizeHeight: @dimen/bk_comp_min_height [110.000000dp]
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 6. 体重管理
+- receiver: com.One.WoodenLetter.app.widget.weight.WeightWidget（exported=true，enabled=true）
+- minWidth: @dimen/wt_widget_min_width [300.000000dp]
+- minHeight: @dimen/wt_widget_min_height [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/weight_widget (res/Px.xml)
+- previewImage: @drawable/wt_widget_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: @dimen/wt_widget_min_width [300.000000dp]
+- minResizeHeight: @dimen/wt_widget_min_height [110.000000dp]
+- widgetCategory: home_screen
+
+### 7. 本週體重 2×2
+- receiver: com.One.WoodenLetter.app.widget.weight.WeightWidget2x2（exported=true，enabled=true）
+- minWidth: 140
+- minHeight: 140
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/weight_widget_2x2 (res/2R.xml)
+- previewImage: @drawable/wt_week_widget_preview
+- resizeMode: 0
+- minResizeWidth: 140
+- minResizeHeight: 140
+- widgetCategory: home_screen
+
+### 8. 纪念日
+- receiver: com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidget（exported=true，enabled=true）
+- minWidth: @dimen/ann_widget_min_width [300.000000dp]
+- minHeight: @dimen/ann_widget_min_height [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/anniversary_widget (res/3x.xml)
+- configure: com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity
+- previewImage: @drawable/ann_widget_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: @dimen/ann_widget_min_width [300.000000dp]
+- minResizeHeight: @dimen/ann_widget_min_height [110.000000dp]
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 9. 纪念日 2×2
+- receiver: com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidget2x2（exported=true，enabled=true）
+- minWidth: @dimen/ann_widget_2x2_min_width [140.000000dp]
+- minHeight: @dimen/ann_widget_2x2_min_height [140.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/anniversary_widget_2x2 (res/hA.xml)
+- configure: com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity
+- previewImage: @drawable/ann_widget_2x2_preview
+- resizeMode: 0
+- minResizeWidth: @dimen/ann_widget_2x2_min_width [140.000000dp]
+- minResizeHeight: @dimen/ann_widget_2x2_min_height [140.000000dp]
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 10. 做决定
+- receiver: com.One.WoodenLetter.app.widget.decision.DecisionWidget（exported=true，enabled=true）
+- minWidth: @dimen/decision_widget_min_width [140.000000dp]
+- minHeight: @dimen/decision_widget_min_height [140.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/decision_widget (res/ZW.xml)
+- configure: com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity
+- previewImage: @drawable/decision_widget_preview
+- resizeMode: 0
+- minResizeWidth: @dimen/decision_widget_min_width [140.000000dp]
+- minResizeHeight: @dimen/decision_widget_min_height [140.000000dp]
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+
+### 11. 笔记 4×2
+- receiver: com.One.WoodenLetter.app.widget.note.NoteWidget4x2（exported=true，enabled=true）
+- minWidth: @dimen/note_widget_min_width [300.000000dp]
+- minHeight: @dimen/note_widget_min_height [110.000000dp]
+- updatePeriodMillis: 1800000
+- initialLayout: @layout/note_widget (res/KI.xml)
+- configure: com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity
+- previewImage: @drawable/note_widget_preview
+- resizeMode: 0
+- minResizeWidth: @dimen/note_widget_min_width [300.000000dp]
+- minResizeHeight: @dimen/note_widget_min_height [110.000000dp]
+- widgetCategory: home_screen
+- widgetFeatures: reconfigurable
+

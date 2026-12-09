@@ -1,0 +1,18 @@
+# hb-05b-form-filled  package=org.isoron.uhabits  screen=1080×2340px  density=2.75  nodes=39 kept=15
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-05b-form-filled.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+ImageButton desc="转到上一层级" [click] px(0,90 154×154) dp(0,32.7 56×56)
+TextView text="新建习惯" px(198,130 223×74) dp(72,47.3 81.1×26.9)
+Button id/buttonSave text="保存" [click] px(794,101 242×132) dp(288.7,36.7 88×48)
+EditText id/nameInput text="CC-TEST" [click] [long] px(22,292 816×175) dp(8,106.2 296.7×63.6)
+TextView text="习惯标题" px(44,277 176×26) dp(16,100.7 64×9.5)
+TextView text="颜色" px(882,277 110×26) dp(320.7,100.7 40×9.5)
+Button id/colorButton [click] px(904,314 110×131) dp(328.7,114.2 40×47.6)
+EditText id/questionInput text="例如：你今天锻炼了吗？" [click] [long] px(22,522 1036×175) dp(8,189.8 376.7×63.6)
+TextView text="问题" px(44,507 110×26) dp(16,184.4 40×9.5)
+TextView id/boolean_frequency_picker text="每天" [click] px(22,752 1036×149) dp(8,273.5 376.7×54.2)
+TextView text="频率" px(44,737 110×26) dp(16,268 40×9.5)
+TextView id/reminderTimePicker text="关闭" [click] px(22,956 1036×149) dp(8,347.6 376.7×54.2)
+TextView text="提醒" px(44,941 110×26) dp(16,342.2 40×9.5)
+EditText id/notesInput text="（选填）" [click] [long] px(22,1160 1036×175) dp(8,421.8 376.7×63.6)
+TextView text="备注" px(44,1145 110×26) dp(16,416.4 40×9.5)

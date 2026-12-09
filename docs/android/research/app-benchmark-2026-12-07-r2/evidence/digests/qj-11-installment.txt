@@ -1,0 +1,13 @@
+# qj-11-installment  package=com.mutangtech.qianji  screen=1080×2340px  density=2.75  nodes=26 kept=10
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-11-installment.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+ImageButton desc="返回" [click] px(0,90 154×154) dp(0,32.7 56×56)
+LinearLayout desc="分期管理" [selected] px(293,101 247×132) dp(106.5,36.7 89.8×48)
+  TextView text="分期管理" [selected] px(326,137 181×59) dp(118.5,49.8 65.8×21.5)
+LinearLayout desc="周期记账" [click] px(540,101 247×132) dp(196.4,36.7 89.8×48)
+  TextView text="周期记账" px(573,137 181×59) dp(208.4,49.8 65.8×21.5)
+Button id/action_guide desc="帮助" [click] px(948,101 132×132) dp(344.7,36.7 48×48)
+ViewPager id/viewpager [scroll] px(0,244 1080×2096) dp(0,88.7 392.7×762.2)
+  LinearLayout [click] px(33,277 1014×579) dp(12,100.7 368.7×210.5)
+    TextView text="1.分期功能，专门用于管理信用卡分期的场景，请按照你的信用卡分期情况设定，然后会每个月自动帮你入账； 2.入账的账单为支出类型； 3.分期任务不支持修改，请设置前仔细确认； 4.分期入账的账单，与手动记录的账单无区别，可以修改、删除；" px(66,310 948×370) dp(24,112.7 344.7×134.5)
+  Button id/btn_add text="添加" [click] px(33,2164 1014×132) dp(12,786.9 368.7×48)

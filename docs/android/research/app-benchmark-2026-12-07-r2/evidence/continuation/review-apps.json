@@ -1,0 +1,95 @@
+{
+  "reviewer": "recover_zcode",
+  "reviewedAt": "2026-12-07",
+  "scope": [
+    "apps/qianji.md",
+    "apps/wooden-letter.md",
+    "apps/habit.md",
+    "apps/ticktick.md",
+    "registry.md",
+    "widgets/matrix.md",
+    "tools/build_research.py"
+  ],
+  "status": "PASS",
+  "checks": {
+    "providerCounts": {
+      "qianji": 16,
+      "wooden-letter": 11,
+      "habit": 6,
+      "ticktick": 28,
+      "total": 61
+    },
+    "matrixFieldDifferencesAgainstWidgetsJson": 0,
+    "uniqueProviderReceivers": 61,
+    "candidates": 61,
+    "sourceCandidates": 89,
+    "missingSourceCandidates": [],
+    "bjCount": 41,
+    "missingBjs": [],
+    "featureRows": {
+      "qianji": 85,
+      "wooden-letter": 84,
+      "habit": 51,
+      "ticktick": 47
+    },
+    "featureEvidence": "Read every FEATURES screenshot page text/accessibility digest and all ten TickTick resource keys; matched observed entry/wording claims, with no claim of completed mutation path.",
+    "privacy": "No sampled personal account identifier, transaction payee, or financial total copied into authored app reports. Raw prior evidence remains private and is not newly published.",
+    "boundaries": "L3/L4 limits, representative-user-review absence, static widget configuration versus runtime accessibility, periodic declaration versus delivery, and out-of-scope features are stated.",
+    "sourceBreakdown": {
+      "appFunctionAndUi": 88,
+      "ccStateDerived": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "R-APP-01",
+      "severity": "medium",
+      "title": "System widget description incorrectly treated as already present in CC",
+      "locations": [
+        "tools/build_research.py EXTRA 系统选择器说明与预览",
+        "registry.md R2-52",
+        "widgets/matrix.md 与 CC 的关系"
+      ],
+      "evidence": "Six CC provider XMLs lack android:description; a8-widgets.md BJ-38 records 没有.",
+      "status": "CLOSED: source and generated registry corrected; rechecked current text."
+    },
+    {
+      "id": "R-APP-02",
+      "severity": "low",
+      "title": "Wooden Letter month calendar mislabeled as one-week record strip",
+      "locations": [
+        "tools/build_research.py wooden-letter#3",
+        "apps/wooden-letter.md candidate wooden-letter#3",
+        "registry.md R2-16"
+      ],
+      "evidence": "mh-04-mine digest includes day cells December 1 through 31 and monthly completion rate.",
+      "recommendation": "Rename to 习惯日常摘要与月历.",
+      "status": "CLOSED: source and generated registry corrected; rechecked current text."
+    },
+    {
+      "id": "R-APP-03",
+      "severity": "medium",
+      "title": "Single widget configuration screenshot does not establish live preview updates",
+      "locations": [
+        "apps/qianji.md qianji#4",
+        "registry.md R2-05",
+        "tools/build_research.py qianji#4"
+      ],
+      "evidence": "qj-16-widget is one configuration snapshot; no setting change or live binding behavior was executed in this continuation.",
+      "recommendation": "Rename to 小组件配置与预览同屏 and mark real-time updates as unverified or proposed.",
+      "status": "CLOSED: source, app candidate, registry, proposal and roadmap now say configuration and preview on one screen; live behavior remains unverified."
+    }
+  ],
+  "limits": [
+    "This is an independent review of parent-authored app research and matrix, not a review of my own cc-state reports.",
+    "No mobile interaction, rendering/build/test, purchase, sync, notification or widget runtime operation executed by reviewer.",
+    "Historical workflow recovery artifacts are evidence, not fresh execution authority.",
+    "Final public/device source ledgers reviewed as documentation in review-proposals.json; no independent device navigation or representative public user-review sample claimed."
+  ],
+  "recheckNotes": [
+    "R2-16 now names daily summary and month calendar.",
+    "R2-52 and matrix correctly state system selector description missing.",
+    "Parent added R2-61 for existing CC export/restore wording; distinct CC-derived source, not an invented app observation.",
+    "R2-05 rename and R2-51 true-zero versus missing-data distinction rechecked; final docs reviewed in review-proposals.json."
+  ]
+}

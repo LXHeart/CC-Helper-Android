@@ -1,0 +1,735 @@
+## layout/app_widget_month_bar4x2 → res/7o.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_root_view
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    background = @drawable/app_widget_background_default
+    layout_width = -1
+    layout_height = -1
+  <LinearLayout>
+    orientation = 1
+    id = @id/app_widget_content_view
+    paddingLeft = @dimen/app_widget_padding [16.000000dp]
+    paddingTop = @dimen/widget_month_bar_padding_vertical_miui [24.000000dp]
+    paddingRight = @dimen/app_widget_padding [16.000000dp]
+    paddingBottom = @dimen/widget_month_bar_padding_vertical_miui [24.000000dp]
+    layout_width = -1
+    layout_height = -1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -1
+      layout_height = -2
+      <LinearLayout>
+        orientation = 1
+        layout_width = -2
+        layout_height = -2
+        <TextView>
+          textSize = @dimen/widget_text_size_monthbar_value [26.000000dp]
+          textStyle = 1
+          textColor = @color/app_widget_text_color_main_adaptive [#e6000000]
+          id = @id/app_widget_monthbar_value
+          layout_width = -2
+          layout_height = -2
+        <TextView>
+          textSize = @dimen/widget_text_size_normal_miui [14.000000dp]
+          textColor = @color/app_widget_text_color_second_adaptive [#4d000000]
+          id = @id/app_widget_monthbar_title
+          layout_width = -2
+          layout_height = -2
+          text = @string/widget_month_spend 「月支出」
+      <TextView>
+        layout_width = 0
+        layout_height = 1
+        layout_weight = 1
+      <TextView>
+        textSize = @dimen/widget_text_size_normal_miui [14.000000dp]
+        textStyle = 1
+        textColor = @color/app_widget_text_color_main_adaptive [#e6000000]
+        id = @id/app_widget_monthbar_percent
+        layout_width = -2
+        layout_height = -2
+        text = 25.4%
+    <ImageView>
+      layout_gravity = 80
+      id = @id/app_widget_monthbar_chart
+      layout_width = -1
+      layout_height = -1
+      layout_marginTop = @dimen/widget_month_bar_chart_margin_top [12.000000dp]
+      scaleType = 1
+      minHeight = @dimen/widget_month_bar_chart_min_height [48.000000dp]
+
+## layout/app_widget_budget2x2 → res/yN.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_root_view
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    layout_width = -1
+    layout_height = -1
+    src = @drawable/app_widget_background_default
+  <LinearLayout>
+    gravity = 1
+    orientation = 1
+    id = @id/app_widget_content_view
+    padding = @dimen/app_widget_padding [16.000000dp]
+    layout_width = -1
+    layout_height = -1
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <FrameLayout>
+      layout_width = -2
+      layout_height = -2
+      <ImageView>
+        id = @id/app_widget_progress_view
+        layout_width = @dimen/widget_budget2x2_progress_size [60.000000dp]
+        layout_height = @dimen/widget_budget2x2_progress_size [60.000000dp]
+      <TextView>
+        textSize = @dimen/widget_text_size_tiny_miui [10.000000dp]
+        textColor = @color/color_money_green [#ff25b87a]
+        layout_gravity = 17
+        id = @id/budget_percent_text
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <TextView>
+      textSize = @dimen/widget_text_size_budget_value [22.000000dp]
+      textStyle = 1
+      textColor = @color/app_widget_text_color_main_adaptive [#e6000000]
+      id = @id/budget_left_money
+      layout_width = -2
+      layout_height = -2
+      text = 0.00
+      maxLines = 1
+      singleLine = true
+    <TextView>
+      textSize = @dimen/widget_text_size_small_miui [12.000000dp]
+      textColor = @color/app_widget_text_color_second_adaptive [#4d000000]
+      id = @id/budget_left_title
+      layout_width = -2
+      layout_height = -2
+      text = @string/budget_daily_left_budget 「剩余预算」
+
+## layout/app_widget_full2x2 → res/cg.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_root_view
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    layout_width = -1
+    layout_height = -1
+    src = @drawable/app_widget_background_default
+  <LinearLayout>
+    orientation = 1
+    id = @id/app_widget_content_view
+    padding = @dimen/app_widget_padding [16.000000dp]
+    layout_width = -1
+    layout_height = -2
+    <TextView>
+      textSize = @dimen/widget_text_size_title_miui [16.000000dp]
+      textStyle = 1
+      textColor = @color/app_widget_text_color_main_adaptive [#e6000000]
+      id = @id/full_title
+      layout_width = -2
+      layout_height = -2
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <TextView>
+      background = @color/app_widget_color_divider_dark [#20aaaaaa]
+      layout_width = -1
+      layout_height = 1
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 2
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -2
+      layout_height = -2
+      <TextView>
+        layout_width = -2
+        layout_height = -2
+        text = @string/widget_income 「收入」
+      <TextView>
+        id = @id/full_value_income
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -2
+      layout_height = -2
+      <TextView>
+        layout_width = -2
+        layout_height = -2
+        text = @string/widget_spend 「支出」
+      <TextView>
+        id = @id/full_value_spend
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -2
+      layout_height = -2
+      <TextView>
+        layout_width = -2
+        layout_height = -2
+        text = @string/widget_balance 「结余」
+      <TextView>
+        id = @id/full_value_jieyu
+        layout_width = -2
+        layout_height = -2
+
+## layout/app_widget_daily_info2x2 → res/Lr2.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_root_view
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    layout_width = -1
+    layout_height = -1
+    src = @drawable/app_widget_background_default
+  <LinearLayout>
+    orientation = 1
+    id = @id/app_widget_content_view
+    padding = @dimen/app_widget_padding [16.000000dp]
+    layout_width = -1
+    layout_height = -2
+    <TextView>
+      textSize = @dimen/widget_text_size_normal_miui [14.000000dp]
+      textColor = @color/color_money_red [#ffeb595e]
+      id = @id/daily_info_week
+      layout_width = -2
+      layout_height = -2
+      includeFontPadding = false
+    <TextView>
+      textSize = @dimen/widget_text_size_daily_info_date [20.000000dp]
+      id = @id/daily_info_date
+      layout_width = -2
+      layout_height = -2
+      includeFontPadding = false
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -2
+      layout_height = -2
+      <TextView>
+        background = @drawable/bg_daily_info_widget_leading
+        layout_width = 4
+        layout_height = 20
+      <LinearLayout>
+        orientation = 1
+        layout_width = -2
+        layout_height = -2
+        layout_marginLeft = @dimen/keyline_8 [8.000000dp]
+        <TextView>
+          textSize = @dimen/widget_text_size_body_miui [15.000000dp]
+          textStyle = 1
+          textColor = @color/app_widget_text_color_main_adaptive [#e6000000]
+          id = @id/daily_info_value_today
+          layout_width = -2
+          layout_height = -2
+          maxLines = 1
+          singleLine = true
+          includeFontPadding = false
+        <TextView>
+          textSize = @dimen/widget_text_size_tiny_miui [10.000000dp]
+          textColor = @color/app_widget_text_color_second_adaptive [#4d000000]
+          id = @id/daily_info_title_today
+          layout_width = -2
+          layout_height = -2
+          text = @string/today_spend 「今日支出」
+          includeFontPadding = false
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      layout_width = -2
+      layout_height = -2
+      <TextView>
+        background = @drawable/bg_daily_info_widget_leading
+        layout_width = 4
+        layout_height = 20
+      <LinearLayout>
+        orientation = 1
+        layout_width = -2
+        layout_height = -2
+        layout_marginLeft = @dimen/keyline_8 [8.000000dp]
+        <TextView>
+          textColor = @color/app_widget_text_color_main_adaptive [#e6000000]
+          id = @id/daily_info_value_month
+        <TextView>
+          textColor = @color/app_widget_text_color_second_adaptive [#4d000000]
+          id = @id/daily_info_title_month
+          text = @string/month_spend 「本月支出」
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+
+## layout/app_widget_hotmap2x2 → res/wg.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_root_view
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    layout_width = -1
+    layout_height = -1
+    src = @drawable/app_widget_background_default
+  <LinearLayout>
+    gravity = 16
+    orientation = 1
+    id = @id/app_widget_content_view
+    padding = @dimen/app_widget_padding [16.000000dp]
+    layout_width = -1
+    layout_height = -1
+    <ImageView>
+      layout_gravity = 16
+      id = @id/app_widget_chart_view
+      layout_width = -1
+      layout_height = -1
+      adjustViewBounds = true
+
+## layout/app_widget_latestxdays_4x2 → res/qF.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_root_view
+  layout_width = -1
+  layout_height = -1
+  <ImageView>
+    layout_width = -1
+    layout_height = -1
+    src = @drawable/app_widget_background_default
+  <LinearLayout>
+    orientation = 1
+    id = @id/app_widget_content_view
+    padding = @dimen/app_widget_padding [16.000000dp]
+    layout_width = -1
+    layout_height = -1
+    <TextView>
+      textSize = @dimen/widget_text_size_title_miui [16.000000dp]
+      id = @id/app_widget_title
+      layout_width = -2
+      layout_height = -2
+      text = @string/widget_title_latestxdays 「最近7日汇总」
+    <TextView>
+      layout_width = 1
+      layout_height = 0
+      layout_weight = 1
+    <ImageView>
+      id = @id/app_widget_chart
+
+## layout/app_widget_mini → res/ec1.xml
+<RelativeLayout>
+  orientation = 1
+  id = @id/widget_root_layout
+  layout_width = -1
+  layout_height = -2
+  <ImageView>
+    id = @id/widget_bg_imageview
+    layout_width = -1
+    layout_height = -2
+    src = @drawable/widget_bg_default_mini_round
+    layout_alignLeft = @id/widget_content_layout
+    layout_alignTop = @id/widget_content_layout
+    layout_alignRight = @id/widget_content_layout
+    layout_alignBottom = @id/widget_content_layout
+  <LinearLayout>
+    layout_gravity = 16
+    id = @id/widget_content_layout
+    padding = @dimen/keyline_4 [4.000000dp]
+    layout_width = -1
+    layout_height = -2
+    <LinearLayout>
+      gravity = 1
+      layout_gravity = 16
+      orientation = 1
+      id = @id/widget_4x2_today_spend_layout
+      layout_width = 0
+      layout_height = -2
+      layout_weight = 1
+      <TextView>
+        id = @id/widget_4x2_todayspend
+        text = 0.00
+      <TextView>
+        textSize = @dimen/text_size_12 [12.000000sp]
+        textColor = @color/text_color_white [@0x0106000b]
+        id = @id/widget_4x2_todayspend_desc
+        layout_width = -2
+        layout_height = -2
+        text = @string/widget_today_spend 「今日支出」
+    <LinearLayout>
+      gravity = 1
+      layout_gravity = 21
+      orientation = 1
+      id = @id/widget_4x2_month_spend_layout
+      layout_width = 0
+      layout_height = -2
+      layout_weight = 1
+      <TextView>
+        id = @id/widget_4x2_monthspend
+        text = 0.00
+      <TextView>
+        textSize = @dimen/text_size_12 [12.000000sp]
+        textColor = @color/text_color_white [@0x0106000b]
+        id = @id/widget_4x2_monthspend_desc
+        layout_width = -2
+        layout_height = -2
+        text = @string/widget_month_spend 「月支出」
+    <LinearLayout>
+      gravity = 1
+      layout_gravity = 21
+      orientation = 1
+      id = @id/widget_4x2_monthincome_layout
+      layout_width = 0
+      layout_height = -2
+      layout_weight = 1
+      <TextView>
+        id = @id/widget_4x2_monthincome
+        text = 0.00
+      <TextView>
+        textSize = @dimen/text_size_12 [12.000000sp]
+        textColor = @color/text_color_white [@0x0106000b]
+        id = @id/widget_4x2_monthincome_desc
+        layout_width = -2
+        layout_height = -2
+        text = @string/widget_month_income 「月收入」
+
+## layout/app_widget_grace_period_small → res/BX.xml
+<RelativeLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  id = @id/app_widget_content_view
+  background = @drawable/app_widget_background_default
+  padding = @dimen/app_widget_padding_android [12.000000dp]
+  layout_width = -1
+  layout_height = -1
+  <LinearLayout>
+    gravity = 16
+    orientation = 0
+    id = @id/header_layout
+    layout_width = -1
+    layout_height = -2
+    layout_alignParentTop = true
+    <TextView>
+      textStyle = 1
+      textColor = @color/app_color_blue [#ff3792fa]
+      layout_width = 0
+      layout_height = -2
+      text = @string/grace_period_title 「最佳免息期」
+      layout_weight = 1
+    <ImageView>
+      id = @id/user_avatar
+      layout_width = @dimen/view_size_24 [24.000000dp]
+      layout_height = @dimen/view_size_24 [24.000000dp]
+      src = @mipmap/ic_launcher_round
+      contentDescription = @null
+  <LinearLayout>
+    orientation = 1
+    layout_width = -1
+    layout_height = -1
+    layout_marginTop = 12
+    layout_below = @id/header_layout
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/grace_period_item_1
+      paddingTop = 4
+      paddingBottom = 4
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      <ImageView>
+        id = @id/grace_period_item_1_icon
+        layout_width = @dimen/view_size_16 [16.000000dp]
+        layout_height = @dimen/view_size_16 [16.000000dp]
+        contentDescription = @null
+        layout_marginEnd = 4
+      <TextView>
+        textSize = 12
+        textStyle = 1
+        ellipsize = 3
+        id = @id/grace_period_item_1_name
+        layout_width = 0
+        layout_height = -2
+        singleLine = true
+        layout_weight = 1
+      <TextView>
+        textSize = 12
+        textStyle = 1
+        id = @id/grace_period_item_1_days
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      id = @id/grace_period_item_1_divider
+      background = @drawable/divider_grace_period_appwidget
+      layout_width = -1
+      layout_height = 2
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/grace_period_item_2
+      paddingTop = 4
+      paddingBottom = 4
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      <ImageView>
+        id = @id/grace_period_item_2_icon
+        layout_width = @dimen/view_size_16 [16.000000dp]
+        layout_height = @dimen/view_size_16 [16.000000dp]
+        contentDescription = @null
+        layout_marginEnd = 4
+      <TextView>
+        textSize = 12
+        textStyle = 1
+        ellipsize = 3
+        id = @id/grace_period_item_2_name
+        layout_width = 0
+        layout_height = -2
+        singleLine = true
+        layout_weight = 1
+      <TextView>
+        textSize = 12
+        textStyle = 1
+        id = @id/grace_period_item_2_days
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      id = @id/grace_period_item_2_divider
+      background = @drawable/divider_grace_period_appwidget
+      layout_width = -1
+      layout_height = 2
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/grace_period_item_3
+      paddingTop = 4
+      paddingBottom = 4
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      <ImageView>
+        id = @id/grace_period_item_3_icon
+        layout_width = @dimen/view_size_16 [16.000000dp]
+        layout_height = @dimen/view_size_16 [16.000000dp]
+        contentDescription = @null
+        layout_marginEnd = 4
+      <TextView>
+        textSize = 12
+        textStyle = 1
+        ellipsize = 3
+        id = @id/grace_period_item_3_name
+        layout_width = 0
+        layout_height = -2
+        singleLine = true
+        layout_weight = 1
+      <TextView>
+        textSize = 12
+        textStyle = 1
+        id = @id/grace_period_item_3_days
+        layout_width = -2
+        layout_height = -2
+  <include>
+  <include>
+
+## layout/app_widget_grace_period_medium → res/uw.xml
+<LinearLayout>
+  theme = @style/MyTheme.Default.AppWidgetContainer
+  orientation = 1
+  id = @id/app_widget_content_view
+  background = @drawable/app_widget_background_default
+  layout_width = -1
+  layout_height = -1
+  <LinearLayout>
+    gravity = 16
+    orientation = 0
+    id = @id/header_layout
+    layout_width = -1
+    layout_height = -2
+    paddingHorizontal = @dimen/app_widget_padding [16.000000dp]
+    paddingVertical = @dimen/app_widget_padding_android [12.000000dp]
+    <ImageView>
+      id = @id/user_avatar
+      layout_width = @dimen/view_size_24 [24.000000dp]
+      layout_height = @dimen/view_size_24 [24.000000dp]
+      src = @mipmap/ic_launcher_round
+      contentDescription = @null
+      layout_marginEnd = @dimen/list_horizontal_margin [12.000000dp]
+    <TextView>
+      textSize = 16
+      textStyle = 1
+      layout_width = -2
+      layout_height = -2
+      text = @string/grace_period_title 「最佳免息期」
+  <TextView>
+    id = @id/grace_period_header_divider
+    background = @drawable/divider_grace_period_appwidget
+    layout_width = -1
+    layout_height = 2
+  <LinearLayout>
+    orientation = 1
+    id = @id/grace_period_list
+    layout_width = -1
+    layout_height = -1
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/grace_period_item_1
+      paddingTop = 6
+      paddingBottom = 6
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingHorizontal = @dimen/app_widget_padding [16.000000dp]
+      <ImageView>
+        id = @id/grace_period_item_1_icon
+        layout_width = @dimen/view_size_24 [24.000000dp]
+        layout_height = @dimen/view_size_24 [24.000000dp]
+        layout_marginEnd = @dimen/list_horizontal_margin [12.000000dp]
+      <LinearLayout>
+        orientation = 1
+        layout_width = 0
+        layout_height = -2
+        layout_weight = 1
+        <TextView>
+          textStyle = 1
+          ellipsize = 3
+          id = @id/grace_period_item_1_name
+          layout_width = -1
+          layout_height = -2
+          singleLine = true
+        <TextView>
+          textSize = 10
+          textColor = #ff757575
+          ellipsize = 3
+          id = @id/grace_period_item_1_info
+          layout_width = -1
+          layout_height = -2
+          singleLine = true
+      <TextView>
+        textStyle = 1
+        id = @id/grace_period_item_1_days
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      id = @id/grace_period_item_2_divider
+      background = @drawable/divider_grace_period_appwidget
+      layout_width = -1
+      layout_height = 2
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/grace_period_item_2
+      paddingTop = 6
+      paddingBottom = 6
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingHorizontal = @dimen/app_widget_padding [16.000000dp]
+      <ImageView>
+        id = @id/grace_period_item_2_icon
+        layout_width = @dimen/view_size_24 [24.000000dp]
+        layout_height = @dimen/view_size_24 [24.000000dp]
+        layout_marginEnd = @dimen/list_horizontal_margin [12.000000dp]
+      <LinearLayout>
+        orientation = 1
+        layout_width = 0
+        layout_height = -2
+        layout_weight = 1
+        <TextView>
+          textStyle = 1
+          ellipsize = 3
+          id = @id/grace_period_item_2_name
+          layout_width = -1
+          layout_height = -2
+          singleLine = true
+        <TextView>
+          textSize = 10
+          textColor = #ff757575
+          ellipsize = 3
+          id = @id/grace_period_item_2_info
+          layout_width = -1
+          layout_height = -2
+          singleLine = true
+      <TextView>
+        textStyle = 1
+        id = @id/grace_period_item_2_days
+        layout_width = -2
+        layout_height = -2
+    <TextView>
+      id = @id/grace_period_item_3_divider
+      background = @drawable/divider_grace_period_appwidget
+      layout_width = -1
+      layout_height = 2
+    <LinearLayout>
+      gravity = 16
+      orientation = 0
+      id = @id/grace_period_item_3
+      paddingTop = 6
+      paddingBottom = 6
+      layout_width = -1
+      layout_height = 0
+      layout_weight = 1
+      paddingHorizontal = @dimen/app_widget_padding [16.000000dp]
+      <ImageView>
+        id = @id/grace_period_item_3_icon
+        layout_width = @dimen/view_size_24 [24.000000dp]
+        layout_height = @dimen/view_size_24 [24.000000dp]
+        layout_marginEnd = @dimen/list_horizontal_margin [12.000000dp]
+      <LinearLayout>
+        orientation = 1
+        layout_width = 0
+        layout_height = -2
+        layout_weight = 1
+        <TextView>
+          textStyle = 1
+          ellipsize = 3
+          id = @id/grace_period_item_3_name
+          layout_width = -1
+          layout_height = -2
+          singleLine = true
+        <TextView>
+          textSize = 10
+          textColor = #ff757575
+          ellipsize = 3
+          id = @id/grace_period_item_3_info
+          layout_width = -1
+          layout_height = -2
+          singleLine = true
+      <TextView>
+        textStyle = 1
+        id = @id/grace_period_item_3_days
+        layout_width = -2
+        layout_height = -2
+  <include>
+  <include>

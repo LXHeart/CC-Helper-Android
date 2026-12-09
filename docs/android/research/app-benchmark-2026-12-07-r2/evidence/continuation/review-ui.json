@@ -1,0 +1,54 @@
+{
+  "reviewer": "root",
+  "date": "2026-12-07",
+  "status": "PASS",
+  "scope": [
+    "apps/qianji-ui.md",
+    "apps/wooden-letter-ui.md",
+    "apps/habit-ui.md",
+    "apps/ticktick-ui.md",
+    "ui-patterns.md"
+  ],
+  "independence": "Review of the second agent-authored UI documents; reviewer supplied some earlier pixel samples and phone captures, so not blind review of all evidence.",
+  "checks": {
+    "reportsReadInFull": 5,
+    "appUiCandidates": 40,
+    "patternCount": 16,
+    "pixelCommandsIndependentlyReplayed": 9,
+    "pixelCommandOutputMatches": 9,
+    "sourceOfReplays": "ui-measurements-recheck.json",
+    "sourceLimitsChecked": [
+      "Old density assumption versus current wm density",
+      "Ink-height estimate versus container bounds and real sp",
+      "APK preview versus running desktop widget",
+      "Widget simultaneous preview versus real-time behavior",
+      "Text contrast versus icon/background contrast",
+      "Current C design source and existing controls",
+      "Current author versus phone operator identity"
+    ],
+    "deviceCapturesPersonallyViewed": 14
+  },
+  "findings": [
+    {
+      "id": "R-UI-01",
+      "severity": "low",
+      "title": "Color source boundary was too broad",
+      "evidence": "qianji-ui said all colors came from automatic bookkeeping, although qj-action samples the widget configuration save button.",
+      "resolution": "Author qualified primary text/card samples as qj-17 and save-button color as qj-16. Re-read current report.",
+      "status": "CLOSED"
+    }
+  ],
+  "openIssues": [],
+  "limits": [
+    "No complete UI runtime walkthrough or accessibility test",
+    "Only nine of nineteen independently authored pixel commands replayed; remaining outputs read, not rerun",
+    "No actual font source/sp or widget desktop dimensions inferred"
+  ],
+  "fileHashes": {
+    "apps/qianji-ui.md": "3ab7b75cc885ca53429e6334b5ef6bc3898972b68da439a0b321e560c116c97a",
+    "apps/wooden-letter-ui.md": "847fad1e45b7fee4eb2572dde342201713a3bc84d8297225e00fd8836509036f",
+    "apps/habit-ui.md": "da9c894a252ddec73505e47ba1a4d88d2e4aaa44b70d0c2f5d8d4c0416fd9a6a",
+    "apps/ticktick-ui.md": "277ab994d6f33f7c929fec81e19bb6abc5ea73e3979278a55f790e125f80adcd",
+    "ui-patterns.md": "34cf684b2624ed92c248544d269d105cbedfa77bf198f07af954b892bf4ba7e6"
+  }
+}

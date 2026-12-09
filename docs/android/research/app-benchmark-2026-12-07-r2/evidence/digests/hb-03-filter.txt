@@ -1,0 +1,11 @@
+# hb-03-filter  package=org.isoron.uhabits  screen=539×440px  density=2.75  nodes=18 kept=8
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-03-filter.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+LinearLayout [click] px(541,124 539×132) dp(196.7,45.1 196×48)
+  TextView id/title text="隐藏已存档" px(585,160 319×59) dp(212.7,58.2 116×21.5)
+  CheckBox id/checkbox [checkable] [checked] px(904,124 132×132) dp(328.7,45.1 48×48)
+LinearLayout [click] px(541,256 539×132) dp(196.7,93.1 196×48)
+  TextView id/title text="隐藏已完成" px(585,292 319×59) dp(212.7,106.2 116×21.5)
+  CheckBox id/checkbox [checkable] px(904,256 132×132) dp(328.7,93.1 48×48)
+LinearLayout [click] px(541,388 539×132) dp(196.7,141.1 196×48)
+  TextView id/title text="排序" px(585,424 363×59) dp(212.7,154.2 132×21.5)

@@ -1,0 +1,871 @@
+{
+ "package": "com.One.WoodenLetter",
+ "versionName": "8.0.7",
+ "configureActivities": [
+  "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+  "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+  "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+  "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+  "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+  "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+  "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+  "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+ ],
+ "widgets": [
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.VerseAppWidget",
+   "receiverLabel": null,
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/verse_app_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.MY_PACKAGE_REPLACED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED"
+   ],
+   "providerFile": "res/0T.xml",
+   "attrs": {
+    "minWidth": "150.000000dp",
+    "minHeight": "10.000000dp",
+    "updatePeriodMillis": "900000",
+    "initialLayout": "@0x7f0d0278",
+    "configure": "\"com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity\" (Raw: \"com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity\")",
+    "previewImage": "@0x7f08058d",
+    "resizeMode": "0x00000003",
+    "initialKeyguardLayout": "@0x7f0d0278",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "150",
+    "minHeight": "10",
+    "updatePeriodMillis": "900000",
+    "initialLayout": "@layout/verse_app_widget (res/IZ.xml)",
+    "configure": "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "previewImage": "@drawable/verse_appwidget_preview",
+    "resizeMode": "horizontal|vertical",
+    "initialKeyguardLayout": "@layout/verse_app_widget (res/IZ.xml)",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 150,
+    "minHeight": 10,
+    "updatePeriodMillis": 900000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "initialKeyguardLayout": null,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/verse_app_widget",
+     "file": "res/IZ.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/verse_appwidget_preview",
+    "file": "res/Iw.png",
+    "kind": "PNG",
+    "local": "verse_app_widget_info.png",
+    "png": "verse_app_widget_info.png"
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.clock.FlipClockWidget",
+   "receiverLabel": "翻頁時鐘 4×2",
+   "receiverLabelZh": "翻頁時鐘 4×2",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/flip_clock_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/Tf.xml",
+   "attrs": {
+    "minWidth": "280.000000dp",
+    "minHeight": "140.000000dp",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d0105",
+    "configure": "\"com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity\")",
+    "previewImage": "@0x7f0801de",
+    "resizeMode": "0x00000000",
+    "minResizeWidth": "280.000000dp",
+    "minResizeHeight": "140.000000dp",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "280",
+    "minHeight": "140",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/flip_clock_widget (res/mt.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "previewImage": "@drawable/flip_clock_widget_preview",
+    "resizeMode": "0",
+    "minResizeWidth": "280",
+    "minResizeHeight": "140",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 280,
+    "minHeight": 140,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "minResizeWidth": 280,
+    "minResizeHeight": 140,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/flip_clock_widget",
+     "file": "res/mt.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/flip_clock_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.clock.FlipClockWidget2x2",
+   "receiverLabel": "翻頁時鐘 2×2",
+   "receiverLabelZh": "翻頁時鐘 2×2",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/flip_clock_widget_2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/dh.xml",
+   "attrs": {
+    "minWidth": "140.000000dp",
+    "minHeight": "140.000000dp",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d0106",
+    "configure": "\"com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity\")",
+    "previewImage": "@0x7f0801dd",
+    "resizeMode": "0x00000000",
+    "minResizeWidth": "140.000000dp",
+    "minResizeHeight": "140.000000dp",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "140",
+    "minHeight": "140",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/flip_clock_widget_2x2 (res/JB.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "previewImage": "@drawable/flip_clock_widget_2x2_preview",
+    "resizeMode": "0",
+    "minResizeWidth": "140",
+    "minResizeHeight": "140",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 140,
+    "minHeight": 140,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "minResizeWidth": 140,
+    "minResizeHeight": 140,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/flip_clock_widget_2x2",
+     "file": "res/JB.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/flip_clock_widget_2x2_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingExpenseWidget",
+   "receiverLabel": "每日支出",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/bookkeeping_expense_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/Ob.xml",
+   "attrs": {
+    "minWidth": "@0x7f070080",
+    "minHeight": "@0x7f07007f",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d00a6",
+    "configure": "\"com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity\")",
+    "previewImage": "@0x7f0800e7",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "@0x7f070080",
+    "minResizeHeight": "@0x7f07007f",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/bk_widget_min_width [300.000000dp]",
+    "minHeight": "@dimen/bk_widget_min_height [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/bookkeeping_expense_widget (res/FS.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "previewImage": "@drawable/bk_widget_preview",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "@dimen/bk_widget_min_width [300.000000dp]",
+    "minResizeHeight": "@dimen/bk_widget_min_height [110.000000dp]",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 300,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 300,
+    "minResizeHeight": 110,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/bookkeeping_expense_widget",
+     "file": "res/FS.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/bk_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidget",
+   "receiverLabel": "本月消费构成",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/bookkeeping_composition_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/b8.xml",
+   "attrs": {
+    "minWidth": "@0x7f070069",
+    "minHeight": "@0x7f070068",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d00a4",
+    "configure": "\"com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity\")",
+    "previewImage": "@0x7f0800e0",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "@0x7f070069",
+    "minResizeHeight": "@0x7f070068",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/bk_comp_min_width [300.000000dp]",
+    "minHeight": "@dimen/bk_comp_min_height [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/bookkeeping_composition_widget (res/kt.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "previewImage": "@drawable/bk_comp_widget_preview",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "@dimen/bk_comp_min_width [300.000000dp]",
+    "minResizeHeight": "@dimen/bk_comp_min_height [110.000000dp]",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 300,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 300,
+    "minResizeHeight": 110,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/bookkeeping_composition_widget",
+     "file": "res/kt.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/bk_comp_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.weight.WeightWidget",
+   "receiverLabel": "体重管理",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/weight_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/PD.xml",
+   "attrs": {
+    "minWidth": "@0x7f07057c",
+    "minHeight": "@0x7f07057b",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d02ac",
+    "previewImage": "@0x7f0805b2",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "@0x7f07057c",
+    "minResizeHeight": "@0x7f07057b",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/wt_widget_min_width [300.000000dp]",
+    "minHeight": "@dimen/wt_widget_min_height [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/weight_widget (res/Px.xml)",
+    "previewImage": "@drawable/wt_widget_preview",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "@dimen/wt_widget_min_width [300.000000dp]",
+    "minResizeHeight": "@dimen/wt_widget_min_height [110.000000dp]",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 300,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 300,
+    "minResizeHeight": 110,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/weight_widget",
+     "file": "res/Px.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/wt_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.weight.WeightWidget2x2",
+   "receiverLabel": "本週體重 2×2",
+   "receiverLabelZh": "本週體重 2×2",
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/weight_widget_2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/LP.xml",
+   "attrs": {
+    "minWidth": "140.000000dp",
+    "minHeight": "140.000000dp",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d02ad",
+    "previewImage": "@0x7f0805a7",
+    "resizeMode": "0x00000000",
+    "minResizeWidth": "140.000000dp",
+    "minResizeHeight": "140.000000dp",
+    "widgetCategory": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "140",
+    "minHeight": "140",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/weight_widget_2x2 (res/2R.xml)",
+    "previewImage": "@drawable/wt_week_widget_preview",
+    "resizeMode": "0",
+    "minResizeWidth": "140",
+    "minResizeHeight": "140",
+    "widgetCategory": "home_screen"
+   },
+   "attrsNum": {
+    "minWidth": 140,
+    "minHeight": 140,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "minResizeWidth": 140,
+    "minResizeHeight": 140,
+    "widgetCategory": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/weight_widget_2x2",
+     "file": "res/2R.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/wt_week_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidget",
+   "receiverLabel": "纪念日",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/anniversary_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/r2.xml",
+   "attrs": {
+    "minWidth": "@0x7f07005c",
+    "minHeight": "@0x7f07005b",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d009d",
+    "configure": "\"com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity\")",
+    "previewImage": "@0x7f08008a",
+    "resizeMode": "0x00000003",
+    "minResizeWidth": "@0x7f07005c",
+    "minResizeHeight": "@0x7f07005b",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/ann_widget_min_width [300.000000dp]",
+    "minHeight": "@dimen/ann_widget_min_height [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/anniversary_widget (res/3x.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "previewImage": "@drawable/ann_widget_preview",
+    "resizeMode": "horizontal|vertical",
+    "minResizeWidth": "@dimen/ann_widget_min_width [300.000000dp]",
+    "minResizeHeight": "@dimen/ann_widget_min_height [110.000000dp]",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 300,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 3,
+    "minResizeWidth": 300,
+    "minResizeHeight": 110,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/anniversary_widget",
+     "file": "res/3x.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/ann_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidget2x2",
+   "receiverLabel": "纪念日 2×2",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/anniversary_widget_2x2_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.DATE_CHANGED",
+    "android.intent.action.TIME_SET",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/Xl.xml",
+   "attrs": {
+    "minWidth": "@0x7f070055",
+    "minHeight": "@0x7f070054",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d009e",
+    "configure": "\"com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity\")",
+    "previewImage": "@0x7f080081",
+    "resizeMode": "0x00000000",
+    "minResizeWidth": "@0x7f070055",
+    "minResizeHeight": "@0x7f070054",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/ann_widget_2x2_min_width [140.000000dp]",
+    "minHeight": "@dimen/ann_widget_2x2_min_height [140.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/anniversary_widget_2x2 (res/hA.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "previewImage": "@drawable/ann_widget_2x2_preview",
+    "resizeMode": "0",
+    "minResizeWidth": "@dimen/ann_widget_2x2_min_width [140.000000dp]",
+    "minResizeHeight": "@dimen/ann_widget_2x2_min_height [140.000000dp]",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 140,
+    "minHeight": 140,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "minResizeWidth": 140,
+    "minResizeHeight": 140,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/anniversary_widget_2x2",
+     "file": "res/hA.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/ann_widget_2x2_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.decision.DecisionWidget",
+   "receiverLabel": "做决定",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/decision_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/Qj.xml",
+   "attrs": {
+    "minWidth": "@0x7f0700d1",
+    "minHeight": "@0x7f0700d0",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d00b6",
+    "configure": "\"com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity\")",
+    "previewImage": "@0x7f0801b9",
+    "resizeMode": "0x00000000",
+    "minResizeWidth": "@0x7f0700d1",
+    "minResizeHeight": "@0x7f0700d0",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/decision_widget_min_width [140.000000dp]",
+    "minHeight": "@dimen/decision_widget_min_height [140.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/decision_widget (res/ZW.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "previewImage": "@drawable/decision_widget_preview",
+    "resizeMode": "0",
+    "minResizeWidth": "@dimen/decision_widget_min_width [140.000000dp]",
+    "minResizeHeight": "@dimen/decision_widget_min_height [140.000000dp]",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 140,
+    "minHeight": 140,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "minResizeWidth": 140,
+    "minResizeHeight": 140,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/decision_widget",
+     "file": "res/ZW.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/decision_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  },
+  {
+   "receiver": "com.One.WoodenLetter.app.widget.note.NoteWidget4x2",
+   "receiverLabel": "笔记 4×2",
+   "receiverLabelZh": null,
+   "exported": "true",
+   "enabled": "true",
+   "providerKey": "xml/note_widget_info",
+   "actions": [
+    "android.appwidget.action.APPWIDGET_UPDATE",
+    "com.One.WoodenLetter.action.NOTE_WIDGET_REFRESH",
+    "android.intent.action.LOCALE_CHANGED",
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.USER_UNLOCKED",
+    "android.intent.action.MY_PACKAGE_REPLACED"
+   ],
+   "providerFile": "res/5U.xml",
+   "attrs": {
+    "minWidth": "@0x7f070529",
+    "minHeight": "@0x7f070528",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@0x7f0d0242",
+    "configure": "\"com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity\" (Raw: \"com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity\")",
+    "previewImage": "@0x7f080507",
+    "resizeMode": "0x00000000",
+    "minResizeWidth": "@0x7f070529",
+    "minResizeHeight": "@0x7f070528",
+    "widgetCategory": "0x00000001",
+    "widgetFeatures": "0x00000001"
+   },
+   "attrsResolved": {
+    "minWidth": "@dimen/note_widget_min_width [300.000000dp]",
+    "minHeight": "@dimen/note_widget_min_height [110.000000dp]",
+    "updatePeriodMillis": "1800000",
+    "initialLayout": "@layout/note_widget (res/KI.xml)",
+    "configure": "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity",
+    "previewImage": "@drawable/note_widget_preview",
+    "resizeMode": "0",
+    "minResizeWidth": "@dimen/note_widget_min_width [300.000000dp]",
+    "minResizeHeight": "@dimen/note_widget_min_height [110.000000dp]",
+    "widgetCategory": "home_screen",
+    "widgetFeatures": "reconfigurable"
+   },
+   "attrsNum": {
+    "minWidth": 300,
+    "minHeight": 110,
+    "updatePeriodMillis": 1800000,
+    "initialLayout": null,
+    "configure": null,
+    "previewImage": null,
+    "resizeMode": 0,
+    "minResizeWidth": 300,
+    "minResizeHeight": 110,
+    "widgetCategory": 1,
+    "widgetFeatures": 1
+   },
+   "layouts": [
+    {
+     "role": "initialLayout",
+     "key": "layout/note_widget",
+     "file": "res/KI.xml"
+    }
+   ],
+   "preview": {
+    "key": "drawable/note_widget_preview",
+    "file": null,
+    "kind": null
+   },
+   "configureActivities": [
+    "com.One.WoodenLetter.app.widget.clock.FlipClockWidgetSettingsActivity",
+    "com.One.WoodenLetter.activitys.VerseAppWidgetConfigureActivity",
+    "com.One.WoodenLetter.app.widget.weight.WeightWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.bookkeeping.BookkeepingCompositionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.anniversary.AnniversaryWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.decision.DecisionWidgetSettingsActivity",
+    "com.One.WoodenLetter.app.widget.note.NoteWidgetSettingsActivity"
+   ]
+  }
+ ]
+}

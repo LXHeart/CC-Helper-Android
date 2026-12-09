@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "title": "Create an advanced widget",
+  "url": "https://developer.android.com/develop/ui/views/appwidgets/advanced",
+  "sourceType": "Android官方开发文档",
+  "accessDate": "2026-12-07",
+  "publicationDate": null,
+  "accessMethod": "agent-reach web/read via jina (web.run returned no usable content)",
+  "summary": "updatePeriodMillis不支持低于30分钟；声明周期不等于准点执行。交互和广播可触发更新，与周期请求分开描述。",
+  "limits": "官方自述，不代表独立评论；没有宣称商店最新版本。"
+}

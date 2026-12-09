@@ -1,0 +1,26 @@
+{
+  "files": [
+    "tick-settings.png",
+    "tick-settings.json"
+  ],
+  "reason": "account privacy",
+  "imageRect": [
+    35,
+    250,
+    920,
+    475
+  ],
+  "scope": "account block; settings entries unchanged",
+  "status_bar": {
+    "files": "本目录全部 14 张 PNG",
+    "imageRect": [
+      0,
+      0,
+      1080,
+      90
+    ],
+    "reason": "入库前隐私处理（2026-12-09）",
+    "content": "时间、通知应用图标、运营商与信号、电量",
+    "scope": "仅状态栏；页面内容未改"
+  }
+}

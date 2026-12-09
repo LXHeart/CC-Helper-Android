@@ -1,0 +1,13 @@
+类型	类名	中文名	默认名	导出	启用	上级 Activity	intent-filter 动作
+activity	org.isoron.uhabits.activities.habits.edit.EditHabitActivity			true	true	.activities.habits.list.ListHabitsActivity	
+activity	org.isoron.uhabits.activities.habits.list.ListHabitsActivity	习惯	Habits	true	true		
+activity	org.isoron.uhabits.activities.habits.show.ShowHabitActivity				true	.activities.habits.list.ListHabitsActivity	
+activity	org.isoron.uhabits.activities.settings.SettingsActivity	设置	Settings		true	.activities.habits.list.ListHabitsActivity	
+activity	org.isoron.uhabits.activities.intro.IntroActivity				true		
+activity	org.isoron.uhabits.widgets.activities.HabitPickerDialog			true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	org.isoron.uhabits.widgets.activities.BooleanHabitPickerDialog			true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	org.isoron.uhabits.widgets.activities.NumericalHabitPickerDialog			true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	org.isoron.uhabits.activities.about.AboutActivity	关于应用	About		true	.activities.habits.list.ListHabitsActivity	
+activity	org.isoron.uhabits.notifications.SnoozeDelayPickerActivity				true		
+activity	org.isoron.uhabits.automation.EditSettingActivity	Loop 习惯记录	Loop Habit Tracker	true	true		com.twofortyfouram.locale.intent.action.EDIT_SETTING
+activity-alias	org.isoron.uhabits.MainActivity	习惯	Habits	true	true		android.intent.action.MAIN

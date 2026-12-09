@@ -1,0 +1,13 @@
+布局	文件
+layout/checkmark_stackview_widget	res/GF.xml
+layout/frequency_stackview_widget	res/Bv.xml
+layout/history_stackview_widget	res/Lo.xml
+layout/score_stackview_widget	res/-V.xml
+layout/streak_stackview_widget	res/Oy.xml
+layout/target_stackview_widget	res/Ib.xml
+layout/widget_checkmark	res/g5.xml
+layout/widget_configure_activity	res/9Y.xml
+layout/widget_empty_activity	res/J-.xml
+layout/widget_error	res/is.xml
+layout/widget_graph	res/ry.xml
+layout/widget_wrapper	res/dc.xml

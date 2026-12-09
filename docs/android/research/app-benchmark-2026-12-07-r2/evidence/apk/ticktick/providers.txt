@@ -1,0 +1,418 @@
+# cn.ticktick.task 8.3.2.0 —— 桌面小组件定义（aapt2 静态读取，共 28 个 provider）
+# 配置 Activity（APPWIDGET_CONFIGURE）：com.ticktick.task.activity.widget.AppWidgetWeekConfigActivity；com.ticktick.task.activity.widget.AppWidgetHabitMonthConfigActivity；com.ticktick.task.activity.widget.AppWidgetHabitWeekConfigActivity；com.ticktick.task.activity.widget.course.AppWidgetCourseConfigActivity；com.ticktick.task.activity.widget.AppWidgetFocusDistributionConfigActivity；com.ticktick.task.activity.widget.add.AppWidgetAddConfigActivity；com.ticktick.task.activity.widget.AppWidgetSingleTimerConfigActivity；com.ticktick.task.activity.widget.AppWidgetSquareFocusConfigActivity；com.ticktick.task.activity.widget.AppWidgetCountdownListConfigActivity；com.ticktick.task.activity.widget.AppWidgetSingleCountdownConfigActivity；com.ticktick.task.activity.widget.AppWidgetCompactConfigActivity；com.ticktick.task.activity.widget.AppWidgetGridWeekConfigActivity；com.ticktick.task.activity.widget.AppWidgetHabitConfigActivity；com.ticktick.task.activity.widget.AppWidgetAiAssistantConfigActivity；com.ticktick.task.activity.widget.AppWidgetHabitProgress2x2ConfigActivity；com.ticktick.task.activity.widget.AppWidgetHabitProgress4x2ConfigActivity；com.ticktick.task.activity.widget.AppWidgetMatrixConfigActivity；com.ticktick.task.activity.widget.AppWidgetMonthConfigActivity；com.ticktick.task.activity.widget.AppWidgetPageTurnConfigActivity；com.ticktick.task.activity.widget.AppWidgetPomoConfigActivity；com.ticktick.task.activity.widget.AppWidgetSingleHabitConfigActivity；com.ticktick.task.activity.widget.AppWidgetStandardConfigActivity；com.ticktick.task.activity.widget.AppWidgetTaskCompletionConfigActivity；com.ticktick.task.activity.widget.AppWidgetThreeDayConfigActivity；com.ticktick.task.activity.widget.AppWidgetTodayCalendarConfigActivity；com.ticktick.task.activity.widget.AppWidgetUndoneConfigActivity
+
+| # | provider 资源 | receiver | 名称 | 一句话说明 | 最小宽×高 | 目标格数 | 可缩放 | 刷新 | 重新配置 | 配置 Activity | 预览图 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | xml/ticktick_appwidget_info_week | AppWidgetProviderWeek | 周 | — | 250 × 180 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetWeekConfigActivity | previews/ticktick_appwidget_info_week.png |
+| 2 | xml/ticktick_appwidget_info_4x4 | AppWidgetProvider4x4 | 翻页 | — | 250 × 250 | 4×4 | — | 30 分钟 | 否 | AppWidgetPageTurnConfigActivity | previews/ticktick_appwidget_info_4x4.png |
+| 3 | xml/ticktick_appwidget_info_grid | AppWidgetProviderGrid | 月 | — | 250 × 320 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetMonthConfigActivity | previews/ticktick_appwidget_info_grid.png |
+| 4 | xml/ticktick_appwidget_info_grid_week | AppWidgetProviderGridWeek | 日历周视图 | — | 250 × 142 | 4×2 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetGridWeekConfigActivity | previews/ticktick_appwidget_info_grid_week.png |
+| 5 | xml/ticktick_appwidget_standard | AppWidgetScrollable | 标准 | — | 250 × 180 | 4×4 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetStandardConfigActivity | previews/ticktick_appwidget_standard.png |
+| 6 | xml/ticktick_appwidget_info_undone | AppWidgetProviderUndoneCount | 角标 | — | 40 × 40 | 未声明 | — | 0 分钟 | 否 | AppWidgetUndoneConfigActivity | previews/ticktick_appwidget_info_undone.png |
+| 7 | xml/ticktick_appwidget_info_habit | AppWidgetProviderHabit | 今日习惯 | — | 320 × 142 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetHabitConfigActivity | previews/ticktick_appwidget_info_habit.png |
+| 8 | xml/ticktick_appwidget_info_matrix | AppWidgetProviderMatrix | 四象限 | — | 250 × 250 | 4×4 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetMatrixConfigActivity | previews/ticktick_appwidget_info_matrix.png |
+| 9 | xml/ticktick_appwidget_info_single_habit | AppWidgetProviderSingleHabit | 今日习惯 | — | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetSingleHabitConfigActivity | previews/ticktick_appwidget_info_single_habit.png |
+| 10 | xml/ticktick_appwidget_info_daily_focused | AppWidgetProviderDailyFocused | 专注 | 快速开始专注 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetSquareFocusConfigActivity | previews/ticktick_appwidget_info_daily_focused.png |
+| 11 | xml/ticktick_appwidget_info_focus_distribution2x2 | AppWidgetProviderFocusDistribution2x2 | 专注时间分布 | 快速查看本周专注时间分布 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetFocusDistributionConfigActivity | previews/ticktick_appwidget_info_focus_distribution2x2.png |
+| 12 | xml/ticktick_appwidget_info_focus_distribution4x2 | AppWidgetProviderFocusDistribution4x2 | 专注时间分布 | 快速查看本周专注时间分布 | 250 × 142 | 4×2 | — | 30 分钟 | reconfigurable | AppWidgetFocusDistributionConfigActivity | previews/ticktick_appwidget_info_focus_distribution4x2.png |
+| 13 | xml/ticktick_appwidget_info_focus_distribution4x4 | AppWidgetProviderFocusDistribution4x4 | 专注时间分布 | 快速查看本周专注时间分布 | 250 × 250 | 4×4 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetFocusDistributionConfigActivity | previews/ticktick_appwidget_info_focus_distribution4x4.png |
+| 14 | xml/ticktick_appwidget_info_today_calendar | AppWidgetTodayCalendar | 日历 + 任务 | 快速查看今日安排 | 320 × 142 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetTodayCalendarConfigActivity | previews/ticktick_appwidget_info_today_calendar.png |
+| 15 | xml/ticktick_appwidget_info_course | AppWidgetProviderCourse | 课表 | — | 250 × 294 | 4×4 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetCourseConfigActivity | previews/ticktick_appwidget_info_course.png |
+| 16 | xml/ticktick_appwidget_info_ai_assistant | AppWidgetProviderAiAssistant | AI 助手 | 快速打开 AI 助手 | 110dp × 110dp | 2×2 | 0 | 0 分钟 | reconfigurable | AppWidgetAiAssistantConfigActivity | previews/ticktick_appwidget_info_ai_assistant.png |
+| 17 | xml/ticktick_appwidget_info_quick_add | AppWidgetProviderQuickAdd | 添加任务 | 快速添加任务 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetAddConfigActivity | previews/ticktick_appwidget_info_quick_add.png |
+| 18 | xml/ticktick_appwidget_info_three_day | AppWidgetProviderThreeDay | 时间轴 | — | 250 × 250 | 4×4 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetThreeDayConfigActivity | previews/ticktick_appwidget_info_three_day.png |
+| 19 | xml/ticktick_appwidget_info_compact | GoogleTaskAppWidgetProviderLarge | 紧凑 | — | 180 × 142 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetCompactConfigActivity | previews/ticktick_appwidget_info_compact.png |
+| 20 | xml/ticktick_appwidget_info_pomo | AppWidgetProviderPomo | 番茄 | — | 250 × 40 | 未声明 | horizontal | 0 分钟 | 否 | 无 | previews/ticktick_appwidget_info_pomo.png |
+| 21 | xml/ticktick_appwidget_info_habit_week | AppWidgetProviderHabitWeek | 本周习惯 | 快速查看本周习惯 | 320 × 142 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetHabitWeekConfigActivity | previews/ticktick_appwidget_info_habit_week.png |
+| 22 | xml/ticktick_appwidget_info_task_completion | AppWidgetProviderTaskCompletion | 任务完成统计 | 快速查看近期每天任务完成量 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetTaskCompletionConfigActivity | previews/ticktick_appwidget_info_task_completion.png |
+| 23 | xml/ticktick_appwidget_info_habit_month | AppWidgetProviderHabitMonth | 习惯热力图 | 快速查看本月习惯完成情况 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetHabitMonthConfigActivity | previews/ticktick_appwidget_info_habit_month.png |
+| 24 | xml/ticktick_appwidget_info_habit_progress4x2 | AppWidgetProviderHabitProgress4x2 | 习惯周进度 | 快速查看单个习惯在本周的进度 | 250 × 142 | 4×2 | — | 30 分钟 | reconfigurable | AppWidgetHabitProgress4x2ConfigActivity | previews/ticktick_appwidget_info_habit_progress4x2.png |
+| 25 | xml/ticktick_appwidget_info_habit_progress2x2 | AppWidgetProviderHabitProgress2x2 | 习惯周进度 | 快速查看单个习惯在本周的进度 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetHabitProgress2x2ConfigActivity | previews/ticktick_appwidget_info_habit_progress2x2.png |
+| 26 | xml/ticktick_appwidget_info_single_timer | AppWidgetProviderSingleTimer | 常用专注 | 在桌面上快速开始专注 | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | 无 | previews/ticktick_appwidget_info_single_timer.png |
+| 27 | xml/ticktick_appwidget_info_countdown_list | AppWidgetProviderCountdownList | 倒数纪念日 | — | 320 × 142 | 未声明 | horizontal|vertical | 30 分钟 | reconfigurable | AppWidgetCountdownListConfigActivity | previews/ticktick_appwidget_info_countdown_list.png |
+| 28 | xml/ticktick_appwidget_info_single_countdown | AppWidgetProviderSingleCountdown | 倒数纪念日 | — | 110dp × 110dp | 2×2 | — | 30 分钟 | reconfigurable | AppWidgetSingleCountdownConfigActivity | previews/ticktick_appwidget_info_single_countdown.png |
+
+## 逐个定义
+
+### 1. 周
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderWeek（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 180
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetWeekConfigActivity
+- previewImage: @drawable/widget_week_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 110
+- initialKeyguardLayout: @layout/widget_error_tips (res/k1-.xml)
+- widgetCategory: home_screen|keyguard
+- widgetFeatures: reconfigurable
+
+### 2. 翻页
+- receiver: com.ticktick.task.activity.widget.AppWidgetProvider4x4（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 250
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetPageTurnConfigActivity
+- previewImage: @drawable/widget4x4_preview
+- minResizeWidth: 250
+- minResizeHeight: 250
+- targetCellWidth: 4
+- targetCellHeight: 4
+
+### 3. 月
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderGrid（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 320
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetMonthConfigActivity
+- previewImage: @drawable/widget_grid_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 250
+- initialKeyguardLayout: @layout/widget_error_tips (res/k1-.xml)
+- widgetCategory: home_screen|keyguard
+- widgetFeatures: reconfigurable
+
+### 4. 日历周视图
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderGridWeek（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetGridWeekConfigActivity
+- previewImage: @drawable/widget_grid_week_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 142
+- initialKeyguardLayout: @layout/widget_error_tips (res/k1-.xml)
+- widgetCategory: home_screen|keyguard
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 2
+
+### 5. 标准
+- receiver: com.ticktick.task.activity.widget.AppWidgetScrollable（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 180
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetStandardConfigActivity
+- previewImage: @drawable/widget_standard_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 110
+- minResizeHeight: 110
+- initialKeyguardLayout: @layout/widget_error_tips (res/k1-.xml)
+- widgetCategory: home_screen|keyguard
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 4
+
+### 6. 角标
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderUndoneCount（exported=true，enabled=true）
+- minWidth: 40
+- minHeight: 40
+- updatePeriodMillis: 0
+- initialLayout: @layout/appwidget_undone (res/3Uh.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetUndoneConfigActivity
+- previewImage: @drawable/widget_undone_count_preview
+
+### 7. 今日习惯
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderHabit（exported=true，enabled=true）
+- minWidth: 320
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetHabitConfigActivity
+- previewImage: @drawable/widget_habit_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 110
+- minResizeHeight: 110
+- widgetFeatures: reconfigurable
+
+### 8. 四象限
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderMatrix（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 250
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetMatrixConfigActivity
+- previewImage: @drawable/widget_matrix_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 250
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 4
+
+### 9. 今日习惯
+- receiver: com.ticktick.task.activity.widget.provider.AppWidgetProviderSingleHabit（exported=true，enabled=true）
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/appwidget_single_habit (res/LqG.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetSingleHabitConfigActivity
+- previewImage: @drawable/widget_single_habit_preview
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 10. 专注
+- receiver: com.ticktick.task.activity.widget.provider.AppWidgetProviderDailyFocused（exported=true，enabled=true）
+- description: @string/widget_summary_pomo 「快速开始专注」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/appwidget_square_focus (res/Jbr.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetSquareFocusConfigActivity
+- previewImage: @drawable/widget_square_focus_preview
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 11. 专注时间分布
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderFocusDistribution2x2（exported=true，enabled=true）
+- description: @string/widget_focus_distribution_desc 「快速查看本周专注时间分布」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetFocusDistributionConfigActivity
+- previewImage: @drawable/widget_focus_distribution2x2
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 12. 专注时间分布
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderFocusDistribution4x2（exported=true，enabled=true）
+- description: @string/widget_focus_distribution_desc 「快速查看本周专注时间分布」
+- minWidth: 250
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetFocusDistributionConfigActivity
+- previewImage: @drawable/widget_focus_distribution4x2
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 2
+
+### 13. 专注时间分布
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderFocusDistribution4x4（exported=true，enabled=true）
+- description: @string/widget_focus_distribution_desc 「快速查看本周专注时间分布」
+- minWidth: 250
+- minHeight: 250
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetFocusDistributionConfigActivity
+- previewImage: @drawable/widget_focus_distribution4x4
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 250
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 4
+
+### 14. 日历 + 任务
+- receiver: com.ticktick.task.activity.widget.AppWidgetTodayCalendar（exported=true，enabled=true）
+- description: @string/today_calendar_widget_desc 「快速查看今日安排」
+- minWidth: 320
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetTodayCalendarConfigActivity
+- previewImage: @drawable/widget_today_calendar_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 320
+- minResizeHeight: 110
+- widgetFeatures: reconfigurable
+
+### 15. 课表
+- receiver: com.ticktick.task.activity.widget.course.AppWidgetProviderCourse（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 294
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.course.AppWidgetCourseConfigActivity
+- previewImage: @drawable/widget_course_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 250
+- initialKeyguardLayout: @layout/widget_error_tips (res/k1-.xml)
+- widgetCategory: home_screen|keyguard
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 4
+
+### 16. AI 助手
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderAiAssistant（exported=true，enabled=true）
+- description: @string/ai_assistant_desc 「快速打开 AI 助手」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 0
+- initialLayout: @layout/appwidget_ai_assistant (res/f8Q.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetAiAssistantConfigActivity
+- previewImage: @drawable/widget_ai_assistant_preview
+- resizeMode: 0
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 17. 添加任务
+- receiver: com.ticktick.task.activity.widget.add.AppWidgetProviderQuickAdd（exported=true，enabled=true）
+- description: @string/widget_quick_add_desc 「快速添加任务」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/ticktick_appwidget_quick_add (res/Hbs.xml)
+- configure: com.ticktick.task.activity.widget.add.AppWidgetAddConfigActivity
+- previewImage: @drawable/widget_quickadd_preview
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 18. 时间轴
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderThreeDay（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 250
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetThreeDayConfigActivity
+- previewImage: @drawable/widget_three_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 250
+- initialKeyguardLayout: @layout/widget_error_tips (res/k1-.xml)
+- widgetCategory: home_screen|keyguard
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 4
+
+### 19. 紧凑
+- receiver: com.ticktick.task.activity.widget.GoogleTaskAppWidgetProviderLarge（exported=true，enabled=true）
+- minWidth: 180
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetCompactConfigActivity
+- previewImage: @drawable/widget4x2_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 110
+- minResizeHeight: 110
+- widgetFeatures: reconfigurable
+
+### 20. 番茄
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderPomo（exported=true，enabled=true）
+- minWidth: 250
+- minHeight: 40
+- updatePeriodMillis: 0
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- previewImage: @drawable/widget_pomo_preview
+- resizeMode: horizontal
+- minResizeWidth: 180
+
+### 21. 本周习惯
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderHabitWeek（exported=true，enabled=true）
+- description: @string/weekly_habits_widget_desciption 「快速查看本周习惯」
+- minWidth: 320
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetHabitWeekConfigActivity
+- previewImage: @drawable/widget_habit_week_preview
+- resizeMode: horizontal|vertical
+- minResizeWidth: 320
+- minResizeHeight: 110
+- widgetFeatures: reconfigurable
+
+### 22. 任务完成统计
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderTaskCompletion（exported=true，enabled=true）
+- description: @string/widget_task_completion_desc 「快速查看近期每天任务完成量」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetTaskCompletionConfigActivity
+- previewImage: @drawable/widget_today_completion
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 23. 习惯热力图
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderHabitMonth（exported=true，enabled=true）
+- description: @string/widget_habit_heat_map_desc 「快速查看本月习惯完成情况」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetHabitMonthConfigActivity
+- previewImage: @drawable/widget_habit_month_preview
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 24. 习惯周进度
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderHabitProgress4x2（exported=true，enabled=true）
+- description: @string/habit_progress_widget_summary 「快速查看单个习惯在本周的进度」
+- minWidth: 250
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetHabitProgress4x2ConfigActivity
+- previewImage: @drawable/widget_habit_progress_4x2
+- widgetFeatures: reconfigurable
+- targetCellWidth: 4
+- targetCellHeight: 2
+
+### 25. 习惯周进度
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderHabitProgress2x2（exported=true，enabled=true）
+- description: @string/habit_progress_widget_summary 「快速查看单个习惯在本周的进度」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetHabitProgress2x2ConfigActivity
+- previewImage: @drawable/widget_habit_progress_2x2
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 26. 常用专注
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderSingleTimer（exported=true，enabled=true）
+- description: @string/widget_single_timer_summary 「在桌面上快速开始专注」
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- previewImage: @drawable/widget_single_timer_preview
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+
+### 27. 倒数纪念日
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderCountdownList（exported=true，enabled=true）
+- minWidth: 320
+- minHeight: 142
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/widget_error_tips (res/k1-.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetCountdownListConfigActivity
+- previewImage: @drawable/widget_countdown_list
+- resizeMode: horizontal|vertical
+- minResizeWidth: 250
+- minResizeHeight: 110
+- widgetFeatures: reconfigurable
+
+### 28. 倒数纪念日
+- receiver: com.ticktick.task.activity.widget.AppWidgetProviderSingleCountdown（exported=true，enabled=true）
+- minWidth: @dimen/widget_2x2_size [110.000000dp]
+- minHeight: @dimen/widget_2x2_size [110.000000dp]
+- updatePeriodMillis: 1801000
+- initialLayout: @layout/appwidget_single_habit (res/LqG.xml)
+- configure: com.ticktick.task.activity.widget.AppWidgetSingleCountdownConfigActivity
+- previewImage: @drawable/widget_single_countdown
+- widgetFeatures: reconfigurable
+- targetCellWidth: 2
+- targetCellHeight: 2
+

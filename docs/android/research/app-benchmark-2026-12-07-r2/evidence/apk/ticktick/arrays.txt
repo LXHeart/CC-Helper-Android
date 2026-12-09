@@ -1,0 +1,288 @@
+# 字符串数组 / 复数资源（只列默认与中文配置；每行：资源名 | 配置 | 项，以 ｜ 分隔）
+## array/achievement_level_min_score
+default | (array) size=12 [0, 100, 300, 700, 1400, 3000, 6000, 10000, 20000, 50000, 100000, 200000]
+## array/achievement_level_names
+default | (array) size=12 ["初来乍到", "小试牛刀", "竿头直上", "熟能生巧", "小有所成", "风华正茂", "以一敌百", "德高望重", "举世无双", "指点众生", "出神入化", "震铄古今"]
+## array/all_day_reminder_pick_mode
+default | (array) size=2 ["按天提前", "按周提前"]
+## array/android_wear_capabilities
+default | (array) size=3 ["get_token", "verify_remote_example_phone_app", "ticktick_task"]
+## array/assume_strong_biometrics_models
+default | (array) size=2 ["Pixel 4", "Pixel 4 XL"]
+## array/calendar_date_label
+default | (array) size=6 ["已过期", "今天", "明天", "接下来7天", "更远", "没有日期"]
+## array/calendar_fow_lab
+default | (array) size=3 ["周日", "周一", "周六"]
+## array/calendar_fow_values
+default | (array) size=3 ["0", "1", "2"]
+## array/city_theme_names
+default | (array) size=14 ["杭州", "北京", "上海", "伦敦", "莫斯科", "旧金山", "首尔", "悉尼", "东京", "纽约", "深圳", "广州", "开罗", "洛杉矶"]
+## array/crypto_fingerprint_fallback_prefixes
+default | (array) size=0 []
+## array/crypto_fingerprint_fallback_vendors
+default | (array) size=1 ["samsung"]
+## array/daily_reminder_weekly
+default | (array) size=7 ["一", "二", "三", "四", "五", "六", "日"]
+## array/default_duedate_option_value_name
+default | (array) size=5 ["无", "今天", "明天", "后天", "下周"]
+## array/default_theme_names
+default | (array) size=10 ["官方蓝", "粉色", "黑色", "绿色", "灰色", "黄色", "白色", "夜间", "暗夜蓝", "暗夜橙"]
+## array/delay_showing_prompt_models
+default | (array) size=2 ["Pixel 4", "Pixel 4 XL"]
+## array/description_ordinal_labels
+default | (array) size=6 ["第1个", "第2个", "第3个", "第4个", "第5个", "最后一个"]
+## array/dialog_message_over_limit_pro
+default | (array) size=8 ["抱歉，你的清单数量已到达上限值。", "抱歉，该清单中任务的数量已到达上限值。", "抱歉，该任务下的检查事项数量已到达上限值。", "抱歉，该清单共享成员的邀请数已达到上限值。", "抱歉，今天上传文件的数量已达到上限值。", "抱歉，该文件的大小已超过上传的上限值。", "抱歉，提醒数量已达上限。", "抱歉，习惯数量已达上限。"]
+## array/dotsColors
+default | (array) size=5 [@color/dots_color, @color/dots_color, @color/dots_color, @color/dots_color, @color/dots_color]
+## array/dotsMaxHeight
+default | (array) size=5 [@dimen/height_16dp, @dimen/height_25dp, @dimen/height_36dp, @dimen/height_25dp, @dimen/height_16dp]
+## array/due_date_label
+default | (array) size=9 ["已过期", "今天", "明天", "接下来7天", "更远", "没有日期", "笔记", "打卡", "已完成"]
+## array/g_repeats
+default | (array) size=8 ["无", "每天", "每周工作日 (周一至周五)", "每周 (%1$s)", "每月 (%1$s日)", "每月 (%1$s%2$s)", "每年 (%1$s)", "每年 (农历%1$s)"]
+## array/get_photo_method
+default | (array) size=2 ["拍照", "选择本地图片"]
+## array/habit_quotes
+default | (array) size=13 ["每一天都变得更好", "你所愿的都终将实现", "我们总会拨云见日", "认真对待一切", "更好的事会一起到来", "不辜负每一种可能", "坚持就是胜利", "努力成为想成为的人", "要一直充满热忱", "生命由每个时刻构成", "坚持每天进步一点点", "始终保持激情", "创造一个新的自己"]
+## array/hide_fingerprint_instantly_prefixes
+default | (array) size=17 ["SM-A50", "SM-G973", "SM-G975", "SM-G977", "SM-G770", "SM-N970", "SM-N971", "SM-N975", "SM-N976", "SM-N770", "SC-03L", "SC-04L", "SC-05L", "SC-01M", "SCV41", "SCV42", "SCV45"]
+## array/note_changed_notification_title
+default | (array) size=5 ["%1$s 在共享清单 %3$s 添加了笔记 %2$s。", "%1$s 在共享清单 %3$s 完成了笔记 %2$s。", "%1$s 在共享清单 %3$s 取消完成了笔记 %2$s。", "%1$s 在共享清单 %3$s 删除了笔记 %2$s。", "%1$s 从共享清单 %3$s 中移走了笔记 %2$s。"]
+## array/notification_title
+default | (array) size=12 ["%1$s 共享了一个清单 %2$s 给你。", "%1$s 加入了共享清单 %2$s。", "%1$s 拒绝加入你共享的清单 %2$s。", "%1$s 离开了共享清单 %2$s。", "%1$s 删除了共享清单 %2$s。", "%1$s 已经将你从共享清单 %2$s 中移除。", "%1$s 在共享清单 %3$s 中分配了任务 %2$s 给你。", "你的话题 %1$s 有了新的 回复。", "你关注的话题 %1$s 有了新的回复。", "%1$s 申请加入你的共享清单 %2$s。", "%1$s 同意共享清单 %2$s 给你。", "%1$s 拒绝共享清单 %2$s 给你。"]
+## array/one_month_day
+default | (array) size=31 ["1日", "2日", "3日", "4日", "5日", "6日", "7日", "8日", "9日", "10日", "11日", "12日", "13日", "14日", "15日", "16日", "17日", "18日", "19日", "20日", "21日", "22日", "23日", "24日", "25日", "26日", "27日", "28日", "29日", "30日", "31日"]
+## array/ordinal_labels
+default | (array) size=6 ["第一个", "第二个", "第三个", "第四个", "第五个", "最后一个"]
+## array/pattern_lock_start_work_entries
+default | (array) size=6 ["0", "15", "30", "60", "180", "600"]
+## array/pattern_lock_start_work_time
+default | (array) size=6 ["立即", "15秒后", "30秒后", "1分钟后", "3分钟后", "10分钟后"]
+## array/pick_priority_name
+default | (array) size=4 ["高优先级", "中优先级", "低优先级", "无优先级"]
+## array/pick_time_default_time
+default | (array) size=6 ["今天上午", "今天下午", "今天傍晚", "今天晚上", "明天上午", "明天下午"]
+## array/postpone_items
+default | (array) size=10 ["推迟10分钟", "推迟30分钟", "推迟1小时", "推迟2小时", "推迟3小时", "推迟1天", "推迟2天", "推迟3天", "推迟1周", "推迟1月"]
+## array/preference_completion_task_sound_entries
+default | (array) size=5 ["无", "叮", "水滴", "敲击", "螺旋"]
+## array/preference_completion_task_sound_values
+default | (array) size=5 ["none", "jingle", "drip", "knock", "spiral"]
+## array/preference_custom_swipe_values
+default | (array) size=9 ["none", "mark_done_task", "task_wont_do", "pin", "change_due_date", "change_priority", "move_task", "add_tag", "delete_task"]
+## array/preference_custom_swipe_values_with_pomo
+default | (array) size=11 ["none", "mark_done_task", "task_wont_do", "pin", "change_due_date", "change_priority", "move_task", "start_pomo", "estimate_pomo", "add_tag", "delete_task"]
+## array/preference_font_color_values
+default | (array) size=3 ["default", "black", "white"]
+## array/preference_language_entries
+default | (array) size=3 ["跟随系统", "简体中文", "English"]
+## array/preference_language_values
+default | (array) size=3 ["Default", "zh-rCN", "en"]
+## array/preference_overdue_tasks_show_on_entities
+default | (array) size=2 ["清单顶部", "清单底部"]
+## array/preset_template_0_items
+default | (array) size=7 ["简单回顾昨天的情况", "花点时间处理邮件和未读消息", "查看智能清单“今天”中的任务", "确定今天最重要的1~3件事，排好优先级", "确定今天最难的事情，把它拆分成检查事项", "给自己倒一杯水（或咖啡）", "休息5分钟，将状态调整到最佳"]
+## array/preset_template_2_items
+default | (array) size=17 ["身份证 / 护照 / 学生证", "充电器 / 数据线", "晴雨伞", "易于携带的小背包", "衣物：上衣 / 下装", "衣物：换洗内衣裤", "鞋袜", "毛巾", "牙膏牙刷", "沐浴露 / 洗发水", "爽肤水", "乳液 / 面霜", "防晒霜", "梳子", "水杯", "纸巾 / 湿巾", "家里的钥匙"]
+## array/priority_label_ticktick
+default | (array) size=7 ["高优先级", "中优先级", "低优先级", "无优先级", "笔记", "打卡", "已完成"]
+## array/recent_days
+default | (array) size=5 ["前天", "昨天", "今天", "明天", "后天"]
+## array/reminder_popup_visibility
+default | (array) size=3 ["不显示提醒弹窗", "总是显示提醒弹窗", "显示提醒弹窗 (除全屏外)"]
+## array/repeat_by
+default | (array) size=3 ["按日期", "按星期", "按工作日"]
+## array/repeat_by_workday
+default | (array) size=2 ["第一个工作日", "最后一个工作日"]
+## array/season_theme_names
+default | (array) size=4 ["春季", "夏季", "秋季", "冬季"]
+## array/short_month_name
+default | (array) size=12 ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
+## array/short_week_name
+default | (array) size=7 ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+## array/shortcut_action
+default | (array) size=3 ["新建任务", "搜索", "查看任务清单"]
+## array/snooze_minutes
+default | (array) size=4 [15, 60, 180, 1440]
+## array/status_bar_font_color_values
+default | (array) size=3 ["默认", "黑色", "白色"]
+## array/task_add_to_item
+default | (array) size=2 ["清单顶部", "清单底部"]
+## array/task_changed_notification_title
+default | (array) size=7 ["%1$s 在共享清单 %3$s 添加了任务 %2$s。", "%1$s 在共享清单 %3$s 完成了任务 %2$s。", "%1$s 在共享清单 %3$s 取消完成了任务 %2$s。", "%1$s 在共享清单 %3$s 删除了任务 %2$s。", "%1$s 从共享清单 %3$s 中移走了任务 %2$s。", "%1$s 在共享清单 %3$s 中将任务 %2$s 标记为"已放弃"。", "%1$s 在共享清单 %3$s 中重新开始任务 %2$s。"]
+## array/task_default_reminder_mode
+default | (array) size=2 ["有时间", "全天"]
+## array/themes_activities_names
+default | (array) size=4 ["世界杯", "新春", "圣诞", "星空"]
+## array/themes_photograph_names_v2
+default | (array) size=14 ["高楼大厦", "浩若烟海", "无垠广漠", "绿叶成荫", "自由", "拂晓", "忽尔春风", "玄序有时", "山野千里", "静默如谜", "蔚蓝湖泊", "暮色", "慵懒猫", "夏季海湾"]
+## array/time_duration_values_v2
+default | (array) size=10 ["15分钟", "30分钟", "1小时", "1.5小时", "2小时", "2.5小时", "3小时", "1天", "2天", "3天"]
+## array/time_unit_dmh
+default | (array) size=3 ["分钟", "小时", "天"]
+## array/time_unit_dmhs
+default | (array) size=3 ["分钟", "小时", "天"]
+## array/time_unit_dwm
+default | (array) size=4 ["天", "周", "月", "年"]
+## array/time_unit_dwms
+default | (array) size=4 ["天", "周", "月", "年"]
+## array/undone_widget_action
+default | (array) size=2 ["新建任务", "查看任务清单"]
+## array/user_order_label
+default | (array) size=3 ["未完成", "打卡", "已完成"]
+## array/wear_select_project_entries
+default | (array) size=4 ["今天", "最近7天", "所有", "收集箱"]
+## array/wear_select_project_values
+default | (array) size=4 ["0", "1", "2", "3"]
+## array/week_label_ticktick
+default | (array) size=10 ["已过期", "没有日期", "周日", "周一", "周二", "周三", "周四", "周五", "周六", "已完成"]
+## array/week_view_dates
+default | (array) size=7 ["日", "一", "二", "三", "四", "五", "六"]
+## array/weeks_array
+default | (array) size=7 ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+## array/welcome_project_items
+default | (array) size=7 ["点击右下角➕添加任务", "按住右下角➕可以语音添加任务", "向左滑动任务来设置日期和提醒", "点击任务进入详情，可以写更多备注", "点击任务前的小方框来完成任务", "→ 观看 1 分钟视频教程", "→ 有问题？来帮助中心看看"]
+## array/widget_list_click
+default | (array) size=2 ["查看清单", "查看任务详情"]
+## array/widget_theme
+default | (array) size=2 ["夜间", "白色"]
+## plurals/continue_progress_no_date_task
+default | (plurals) size=1 other="收集箱中还有%1$s条没有日期的任务，是否继续？"
+## plurals/count_down_hour_left_long
+default | (plurals) size=1 other="剩余%1$d小时"
+## plurals/count_down_hour_over_due_long
+default | (plurals) size=1 other="过期%1$d小时"
+## plurals/count_down_hour_past_long
+default | (plurals) size=1 other="进行%1$d小时"
+## plurals/count_down_import_contact_template
+default | (plurals) size=1 other="你的通讯录中有 %d 名联系人添加了生日信息"
+## plurals/count_down_left
+default | (plurals) size=1 other="剩余%1$d天"
+## plurals/count_down_minute_left_long
+default | (plurals) size=1 other="剩余%1$d分钟"
+## plurals/count_down_minute_over_due_long
+default | (plurals) size=1 other="过期%1$d分钟"
+## plurals/count_down_minute_past_long
+default | (plurals) size=1 other="进行%1$d分钟"
+## plurals/count_down_over_due
+default | (plurals) size=1 other="过期%1$d天"
+## plurals/count_down_past
+default | (plurals) size=1 other="进行%1$d天"
+## plurals/d_cycles_completed
+default | (plurals) size=1 other="已完成%d个周期"
+## plurals/dashclock_undone_title_template
+default | (plurals) size=1 other="%1$d个任务"
+## plurals/day_ago
+default | (plurals) size=1 other="%1$s天前"
+## plurals/day_name
+default | (plurals) size=1 other="天"
+## plurals/filter_x_more_assignee
+default | (plurals) size=1 other="另 %d 位用户"
+## plurals/guest_limit_in_shared_list
+default | (plurals) size=1 other="抱歉，共享清单最多支持 %d 名访客。"
+## plurals/habit_day_left
+default | (plurals) size=1 other="距离达成还有%d天"
+## plurals/habit_num_days
+default | (plurals) size=1 other="%d天"
+## plurals/habit_num_days_for_widget
+default | (plurals) size=1 other="%s 天"
+## plurals/hour_ago
+default | (plurals) size=1 other="%1$s小时之前"
+## plurals/hour_later
+default | (plurals) size=1 other="%1$s小时之后"
+## plurals/label_habit_total_days
+default | (plurals) size=1 other="共坚持"
+## plurals/long_break_every_pomo_unit
+default | (plurals) size=1 other="个"
+## plurals/minute_ago
+default | (plurals) size=1 other="%1$s分钟前"
+## plurals/minute_later
+default | (plurals) size=1 other="%1$s分钟之后"
+## plurals/mtrl_badge_content_description
+default | (plurals) size=2 one="%d new notification" other="%d new notifications"
+zh-rHK | (plurals) size=2 one="%d 個新通知" other="%d 個新通知"
+zh-rCN | (plurals) size=2 one="%d 条新通知" other="%d 条新通知"
+zh-rTW | (plurals) size=2 one="%d 則新通知" other="%d 則新通知"
+## plurals/n_badge
+default | (plurals) size=1 other="勋章"
+## plurals/n_completed_tasks
+default | (plurals) size=1 other="已完成的 %1$d 个任务"
+## plurals/n_days_later
+default | (plurals) size=1 other="%1$s天后"
+## plurals/n_items
+default | (plurals) size=1 other="%d 项"
+## plurals/next_n_days
+default | (plurals) size=1 other="最近%1$s天"
+## plurals/notification_daily_content_no_overdue
+default | (plurals) size=1 other="%1$d 今日任务"
+## plurals/notification_daily_content_only_overdue
+default | (plurals) size=1 other="%1$d 过期任务"
+## plurals/num_days
+default | (plurals) size=1 other="天"
+## plurals/password_error_count_hint
+default | (plurals) size=1 other="用户名或密码错误，今天还可尝试%d次"
+## plurals/past_recurrence_title
+default | (plurals) size=1 other="此重复任务之前有 %d 条未完成周期，是否一起处理？"
+## plurals/plurals_task_count
+default | (plurals) size=1 other="%1$d个任务"
+## plurals/pro_expired_items_share_members_count
+default | (plurals) size=1 other="%1$d个清单的共享成员数量已超过2"
+## plurals/pro_expired_items_tasks_count
+default | (plurals) size=1 other="%1$d个清单的任务数量已超过99"
+## plurals/redeem_successfully_message_day
+default | (plurals) size=1 other="恭喜，成功兑换%1d天高级会员，有效期至%2$s。"
+## plurals/redeem_successfully_message_month
+default | (plurals) size=1 other="恭喜，成功兑换%1$d个月高级会员，有效期至%2$s。"
+## plurals/redeem_successfully_message_year
+default | (plurals) size=1 other="恭喜，成功兑换%1$d年高级会员，有效期至%2$s。"
+## plurals/relax_for_d_mins
+default | (plurals) size=1 other="休息 %d 分钟吧"
+## plurals/reminder_custom_time_day
+default | (plurals) size=1 other="提前 %d 天"
+## plurals/reminder_custom_time_week
+default | (plurals) size=1 other="提前 %d 周"
+## plurals/repeat_end_count_in
+default | (plurals) size=1 other="重复%1$s次后结束"
+## plurals/repeat_ends_in_count
+default | (plurals) size=1 other="重复%1$s次后结束"
+## plurals/repeat_from_complete_time_days
+default | (plurals) size=1 other="任务完成%1$d天后"
+## plurals/repeat_from_complete_time_months
+default | (plurals) size=1 other="任务完成%1$d月后"
+## plurals/repeat_from_complete_time_weeks
+default | (plurals) size=1 other="任务完成%1$d周后"
+## plurals/repeat_from_complete_time_years
+default | (plurals) size=1 other="任务完成%1$d年后"
+## plurals/repeat_unit_day_per_week_plurals
+default | (plurals) size=1 other="天 每周"
+## plurals/repeat_unit_day_plurals
+default | (plurals) size=1 other="天"
+## plurals/second_ago
+default | (plurals) size=1 other="刚刚"
+## plurals/share_member_count
+default | (plurals) size=1 other="%1$s人"
+## plurals/statistics_title
+default | (plurals) size=1 other="今日专注：%1$d 番茄 · %2$s"
+## plurals/time_unit_day
+default | (plurals) size=1 other="天"
+## plurals/time_unit_day_full
+default | (plurals) size=1 other="%d天"
+## plurals/time_unit_hour
+default | (plurals) size=1 other="小时"
+## plurals/time_unit_hour_full
+default | (plurals) size=1 other="%d 小时"
+## plurals/time_unit_min
+default | (plurals) size=1 other="分钟"
+## plurals/time_unit_min_full
+default | (plurals) size=1 other="%d 分钟"
+## plurals/times
+default | (plurals) size=1 other="%d次"
+## plurals/tip_complete_cycle
+default | (plurals) size=1 other="恭喜你达成 %d 天打卡目标！"
+## plurals/tip_continue_cycle
+default | (plurals) size=1 other="将从 %1$s 开始目标周期为 %2$s 天的打卡，是否继续？"
+## plurals/you_become_owner_of_project
+default | (plurals) size=1 other="%1$s 已将团队 "%2$s" 内的%3$d个清单转交给你。"
+## plurals/you_become_owner_of_project_with_admin
+default | (plurals) size=1 other="管理员 %1$s 已将团队 "%2$s" 内的%3$d个清单转交给你。"

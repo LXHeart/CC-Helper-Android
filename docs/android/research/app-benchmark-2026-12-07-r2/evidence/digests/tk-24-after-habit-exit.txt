@@ -1,0 +1,4 @@
+# tk-24-after-habit-exit  package=cn.ticktick.task  screen=1080×2340px  density=2.75  nodes=9 kept=1
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/tk-24-after-habit-exit.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+WebView id/web_view [click] px(0,0 1080×2340) dp(0,0 392.7×850.9)

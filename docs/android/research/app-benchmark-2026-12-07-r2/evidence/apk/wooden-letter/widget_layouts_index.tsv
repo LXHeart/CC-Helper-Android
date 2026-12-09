@@ -1,0 +1,34 @@
+布局	文件
+layout/activity_anniversary_widget_settings	res/Y_.xml
+layout/activity_bookkeeping_composition_widget_settings	res/Kt.xml
+layout/activity_bookkeeping_widget_settings	res/Ed.xml
+layout/activity_decision_widget_settings	res/Qn.xml
+layout/activity_flip_clock_widget_settings	res/Xd.xml
+layout/activity_weight_widget_settings	res/F9.xml
+layout/activity_widget_gallery	res/5N.xml
+layout/anniversary_widget	res/3x.xml
+layout/anniversary_widget_2x2	res/hA.xml
+layout/anniversary_widget_2x2_photo	
+layout/anniversary_widget_2x2_preview	res/Mp.xml
+layout/anniversary_widget_photo	
+layout/bookkeeping_composition_widget	res/kt.xml
+layout/bookkeeping_composition_widget_photo	
+layout/bookkeeping_expense_widget	res/FS.xml
+layout/bookkeeping_expense_widget_photo	
+layout/color_widget	res/N7.xml
+layout/decision_widget	res/ZW.xml
+layout/flip_clock_widget	res/mt.xml
+layout/flip_clock_widget_2x2	res/JB.xml
+layout/flip_clock_widget_2x2_preview	res/Na.xml
+layout/flip_clock_widget_preview	res/g-1.xml
+layout/item_widget_gallery_note	res/ZP1.xml
+layout/note_widget	res/KI.xml
+layout/note_widget_preview	res/tt.xml
+layout/verse_app_widget	res/IZ.xml
+layout/view_widget_background_settings	res/7r.xml
+layout/weight_widget	res/Px.xml
+layout/weight_widget_2x2	res/2R.xml
+layout/weight_widget_2x2_photo	
+layout/weight_widget_photo	
+layout/widget_currency_card	res/oU.xml
+layout/widget_member_locked	res/fB.xml

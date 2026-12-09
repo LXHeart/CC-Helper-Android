@@ -1,0 +1,764 @@
+{
+  "date": "2026-12-09",
+  "reason": "仓库公开；两份调研目录入库前做隐私处理。未脱敏原件另存于仓库外，不在本仓库内。",
+  "mask": {
+    "color": "0x141414",
+    "unit": "源图像素 [x1,y1,x2,y2]"
+  },
+  "status_bar": {
+    "rect": [
+      0,
+      0,
+      1080,
+      90
+    ],
+    "scope": "第一轮除下列整块遮盖的 7 张以外的全部截图；第二轮 evidence/device-20261207 的 14 张",
+    "content": "时间、通知应用图标、运营商与信号、电量"
+  },
+  "blocked_above_dialog": {
+    "rect": [
+      0,
+      0,
+      1080,
+      1390
+    ],
+    "ids": [
+      "dbg-guide",
+      "qj-07-ledger-FAIL",
+      "qj-10-search-FAIL",
+      "qj-11-installment-FAIL",
+      "qj-12-savings-FAIL",
+      "qj-13-feedback-FAIL",
+      "qj-14-settings-FAIL"
+    ],
+    "content": "弹窗「首页预算模块」以上的首页内容（金额、图表、账单）"
+  },
+  "images": {
+    "screenshots/-FAIL.png": {
+      "what": "首页金额、近 7 日支出、账单明细",
+      "rects": [
+        [
+          36,
+          358,
+          284,
+          520
+        ],
+        [
+          36,
+          540,
+          705,
+          612
+        ],
+        [
+          30,
+          1506,
+          1050,
+          1850
+        ],
+        [
+          28,
+          1940,
+          1052,
+          2206
+        ]
+      ]
+    },
+    "screenshots/dbg-guide.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/dbg-state.png": {
+      "what": "桌面待办清单与非调研应用小组件",
+      "rects": [
+        [
+          28,
+          98,
+          544,
+          656
+        ],
+        [
+          536,
+          98,
+          1052,
+          381
+        ]
+      ]
+    },
+    "screenshots/mh-10-ledger.png": {
+      "what": "收支与结余金额",
+      "rects": [
+        [
+          90,
+          370,
+          375,
+          505
+        ],
+        [
+          90,
+          532,
+          520,
+          655
+        ],
+        [
+          678,
+          532,
+          820,
+          655
+        ]
+      ]
+    },
+    "screenshots/mh-13-upgrade.png": {
+      "what": "会员权益金额",
+      "rects": [
+        [
+          80,
+          450,
+          1000,
+          590
+        ],
+        [
+          840,
+          720,
+          1004,
+          835
+        ],
+        [
+          850,
+          1000,
+          1004,
+          1100
+        ],
+        [
+          850,
+          1320,
+          1004,
+          1410
+        ],
+        [
+          850,
+          1635,
+          1004,
+          1725
+        ],
+        [
+          850,
+          1950,
+          1004,
+          2040
+        ]
+      ]
+    },
+    "screenshots/mh-14-widgets.png": {
+      "what": "小组件预览金额",
+      "rects": [
+        [
+          170,
+          2300,
+          350,
+          2340
+        ],
+        [
+          790,
+          2218,
+          930,
+          2280
+        ],
+        [
+          830,
+          2268,
+          930,
+          2325
+        ],
+        [
+          810,
+          2318,
+          930,
+          2340
+        ]
+      ]
+    },
+    "screenshots/qj-02-home.png": {
+      "what": "首页金额、近 7 日支出、账单明细",
+      "rects": [
+        [
+          36,
+          358,
+          284,
+          520
+        ],
+        [
+          36,
+          540,
+          705,
+          612
+        ],
+        [
+          30,
+          1230,
+          1050,
+          1578
+        ],
+        [
+          28,
+          1668,
+          1052,
+          1934
+        ]
+      ]
+    },
+    "screenshots/qj-03-calendar.png": {
+      "what": "月历格内的金额与还款标记、月度收支行、本月信用卡清单",
+      "rects": [
+        [
+          28,
+          386,
+          1052,
+          1156
+        ],
+        [
+          28,
+          1338,
+          1052,
+          1432
+        ],
+        [
+          40,
+          1575,
+          1040,
+          1725
+        ],
+        [
+          40,
+          1745,
+          1040,
+          1895
+        ]
+      ]
+    },
+    "screenshots/qj-04-report.png": {
+      "what": "收支总览金额、每日统计、分类报表",
+      "rects": [
+        [
+          196,
+          610,
+          880,
+          670
+        ],
+        [
+          186,
+          763,
+          872,
+          826
+        ],
+        [
+          28,
+          996,
+          1052,
+          1558
+        ],
+        [
+          28,
+          1757,
+          1052,
+          2268
+        ]
+      ]
+    },
+    "screenshots/qj-05-assets.png": {
+      "what": "净资产与资产负债、资产趋势、账户名与余额、可用额度",
+      "rects": [
+        [
+          372,
+          292,
+          706,
+          394
+        ],
+        [
+          155,
+          490,
+          384,
+          565
+        ],
+        [
+          718,
+          490,
+          902,
+          565
+        ],
+        [
+          28,
+          770,
+          1052,
+          852
+        ],
+        [
+          58,
+          858,
+          372,
+          918
+        ],
+        [
+          806,
+          850,
+          1022,
+          920
+        ],
+        [
+          770,
+          1204,
+          1024,
+          1278
+        ],
+        [
+          157,
+          1328,
+          356,
+          1403
+        ],
+        [
+          895,
+          1332,
+          1022,
+          1400
+        ],
+        [
+          157,
+          1460,
+          356,
+          1535
+        ],
+        [
+          819,
+          1464,
+          1022,
+          1532
+        ],
+        [
+          813,
+          1622,
+          1022,
+          1690
+        ],
+        [
+          371,
+          1745,
+          1022,
+          1813
+        ],
+        [
+          157,
+          1872,
+          841,
+          1947
+        ],
+        [
+          858,
+          1875,
+          1022,
+          1943
+        ],
+        [
+          765,
+          1960,
+          1022,
+          2021
+        ],
+        [
+          850,
+          2104,
+          1022,
+          2172
+        ],
+        [
+          157,
+          2225,
+          308,
+          2300
+        ],
+        [
+          895,
+          2229,
+          1022,
+          2297
+        ],
+        [
+          157,
+          2321,
+          1022,
+          2340
+        ]
+      ]
+    },
+    "screenshots/qj-06-drawer.png": {
+      "what": "头像、昵称、会员状态、使用天数；抽屉右侧透出的首页金额与账单",
+      "rects": [
+        [
+          36,
+          200,
+          445,
+          540
+        ],
+        [
+          750,
+          90,
+          1080,
+          2340
+        ]
+      ]
+    },
+    "screenshots/qj-07-ledger-FAIL.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/qj-07-ledger.png": {
+      "what": "自定义账本名",
+      "rects": [
+        [
+          430,
+          1330,
+          650,
+          1412
+        ]
+      ]
+    },
+    "screenshots/qj-10-search-FAIL.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/qj-10-search.png": {
+      "what": "账单笔数、搜索汇总金额、账单明细列表",
+      "rects": [
+        [
+          750,
+          592,
+          925,
+          657
+        ],
+        [
+          28,
+          712,
+          1052,
+          1036
+        ],
+        [
+          28,
+          1088,
+          1052,
+          2340
+        ]
+      ]
+    },
+    "screenshots/qj-11-installment-FAIL.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/qj-12-savings-FAIL.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/qj-13-feedback-FAIL.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/qj-14-settings-FAIL.png": {
+      "what": "遮盖弹窗以上整块首页（含状态栏）",
+      "rects": [
+        [
+          0,
+          0,
+          1080,
+          1390
+        ]
+      ]
+    },
+    "screenshots/qj-14-settings.png": {
+      "what": "界面示例金额",
+      "rects": [
+        [
+          60,
+          1588,
+          340,
+          1660
+        ]
+      ]
+    },
+    "screenshots/qj-16-widget.png": {
+      "what": "小组件金额",
+      "rects": [
+        [
+          110,
+          288,
+          1000,
+          375
+        ]
+      ]
+    },
+    "screenshots/qj-18-multicurrency.png": {
+      "what": "界面示例金额",
+      "rects": [
+        [
+          60,
+          1588,
+          340,
+          1660
+        ]
+      ]
+    },
+    "screenshots/tk-07-drawer.png": {
+      "what": "头像、手机号",
+      "rects": [
+        [
+          50,
+          150,
+          178,
+          280
+        ],
+        [
+          200,
+          176,
+          460,
+          252
+        ]
+      ]
+    },
+    "widget-screenshots/w-00-launcher.png": {
+      "what": "桌面待办清单小组件与非调研应用小组件",
+      "rects": [
+        [
+          28,
+          98,
+          544,
+          656
+        ],
+        [
+          536,
+          98,
+          1052,
+          381
+        ]
+      ]
+    },
+    "widget-screenshots/w-01-longpress.png": {
+      "what": "桌面上的第三方应用小组件",
+      "rects": [
+        [
+          69,
+          358,
+          544,
+          872
+        ],
+        [
+          536,
+          358,
+          1011,
+          619
+        ]
+      ]
+    },
+    "widget-screenshots/w-03-search-ticktick.png": {
+      "what": "小部件选择器里已安装的第三方应用",
+      "rects": [
+        [
+          0,
+          1647,
+          1080,
+          2172
+        ]
+      ]
+    },
+    "widget-screenshots/w-12-desktop-qj-widget.png": {
+      "what": "桌面上的第三方应用小组件、钱迹小组件金额与柱状图",
+      "rects": [
+        [
+          69,
+          358,
+          544,
+          872
+        ],
+        [
+          536,
+          358,
+          1011,
+          619
+        ],
+        [
+          136,
+          1220,
+          360,
+          1288
+        ],
+        [
+          806,
+          1250,
+          946,
+          1304
+        ],
+        [
+          130,
+          1386,
+          946,
+          1490
+        ]
+      ]
+    },
+    "widget-screenshots/w-16-launcher-now.png": {
+      "what": "天气小组件（所在地与天气）",
+      "rects": [
+        [
+          28,
+          648,
+          544,
+          1125
+        ]
+      ]
+    },
+    "widget-screenshots/w-19-all-apps.png": {
+      "what": "小部件选择器里已安装的第三方应用",
+      "rects": [
+        [
+          0,
+          900,
+          1080,
+          1428
+        ]
+      ]
+    },
+    "widget-screenshots/w-22-desktop-plain.png": {
+      "what": "天气小组件（所在地与天气）",
+      "rects": [
+        [
+          28,
+          648,
+          544,
+          1125
+        ]
+      ]
+    },
+    "widget-screenshots/w-31-page7-tt-widget.png": {
+      "what": "天气小组件（所在地与天气）",
+      "rects": [
+        [
+          28,
+          648,
+          544,
+          1125
+        ]
+      ]
+    }
+  },
+  "dumps": {
+    "dumps/-FAIL.xml": "替换 0 处文字",
+    "dumps/qj-02-home.xml": "替换 0 处文字",
+    "dumps/qj-14-settings.xml": "替换 1 处文字",
+    "dumps/qj-18-multicurrency.xml": "替换 1 处文字",
+    "dumps/mh-10-ledger.xml": "替换 4 处文字",
+    "dumps/mh-13-upgrade.xml": "替换 8 处文字",
+    "dumps/qj-16-widget.xml": "替换 4 处文字",
+    "dumps/mh-14-widgets.xml": "替换 15 处文字",
+    "dumps/qj-06-drawer.xml": "替换 0 处文字",
+    "dumps/qj-03-calendar.xml": "替换 0 处文字",
+    "dumps/qj-04-report.xml": "替换 0 处文字",
+    "dumps/qj-05-assets.xml": "替换 0 处文字",
+    "dumps/qj-07-ledger.xml": "替换 0 处文字",
+    "dumps/qj-10-search.xml": "替换 0 处文字",
+    "dumps/tk-07-drawer.xml": "替换 0 处文字",
+    "dumps/tk-25-habit-record.xml": "替换 0 处文字",
+    "dumps/tk-26-habit-month.xml": "替换 0 处文字",
+    "dumps/dbg-state.xml": "替换 0 处文字",
+    "widget-dumps/w-00-launcher.xml": "替换 0 处文字",
+    "widget-dumps/w-01-longpress.xml": "替换 0 处文字",
+    "widget-dumps/w-12-desktop-qj-widget.xml": "替换 0 处文字",
+    "widget-dumps/w-16-launcher-now.xml": "替换 0 处文字",
+    "widget-dumps/w-22-desktop-plain.xml": "替换 0 处文字",
+    "widget-dumps/w-31-page7-tt-widget.xml": "替换 0 处文字",
+    "widget-dumps/w-03-search-ticktick.xml": "替换 0 处文字",
+    "widget-dumps/w-19-all-apps.xml": "替换 0 处文字"
+  },
+  "derived": {
+    "digests": [
+      "-FAIL.txt",
+      "_index.tsv",
+      "dbg-state.txt",
+      "mh-10-ledger.txt",
+      "mh-13-upgrade.txt",
+      "mh-14-widgets.txt",
+      "qj-02-home.txt",
+      "qj-03-calendar.txt",
+      "qj-04-report.txt",
+      "qj-05-assets.txt",
+      "qj-06-drawer.txt",
+      "qj-07-ledger.txt",
+      "qj-10-search.txt",
+      "qj-14-settings.txt",
+      "qj-16-widget.txt",
+      "qj-18-multicurrency.txt",
+      "tk-07-drawer.txt",
+      "tk-25-habit-record.txt",
+      "tk-26-habit-month.txt"
+    ],
+    "widget-digests": [
+      "_index.tsv",
+      "w-00-launcher.txt",
+      "w-01-longpress.txt",
+      "w-03-search-ticktick.txt",
+      "w-12-desktop-qj-widget.txt",
+      "w-16-launcher-now.txt",
+      "w-19-all-apps.txt",
+      "w-22-desktop-plain.txt",
+      "w-31-page7-tt-widget.txt"
+    ]
+  },
+  "derived_note": "第二轮 evidence/digests 与 widget-digests 由改写后的界面导出用 tools/digest_dump.mjs 原命令重新生成；evidence/continuation/protected-before.json 里第一轮文件的指纹因此不再匹配，属预期。",
+  "documents": [
+    "qianji.md（账本名、搜索汇总笔数、会员标识、按日分组的日期示例）",
+    "borrowable.md（BJ-07 的账户与金额）",
+    "ticktick.md（账号行）",
+    "widgets.md（金额与百分比）",
+    "README.md（新增「隐私处理」一节）",
+    "evidence/manifest.json 与 widget-manifest.json（更新字节数与 sha256，视觉说明里的个人数据改为泛称）",
+    "第二轮 README.md 与 evidence/device-20261207/README.md（说明状态栏遮盖与指纹不再匹配）"
+  ],
+  "kept": "应用自带的示例数据（如钱迹小组件预览 ¥123.00、木函画廊示例、滴答清单预览任务）与调研用的测试习惯 CC-TEST 未改动。"
+}

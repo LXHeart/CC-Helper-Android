@@ -1,0 +1,54 @@
+# 字符串数组 / 复数资源（只列默认与中文配置；每行：资源名 | 配置 | 项，以 ｜ 分隔）
+## array/actions_numerical
+default | (array) size=2 [@string/increment, @string/decrement]
+## array/actions_yes_no
+default | (array) size=3 [@string/check, @string/uncheck, @string/toggle]
+## array/darkPalette
+default | (array) size=20 [@color/red_200, @color/deep_orange_200, @color/orange_200, @color/amber_100, @color/yellow_200, @color/lime_200, @color/light_green_200, @color/green_A200, @color/teal_200, @color/cyan_200, @color/light_blue_200, @color/blue_300, @color/indigo_200, @color/deep_purple_200, @color/purple_200, @color/pink_200, @color/brown_200, @color/grey_100, @color/grey_300, @color/grey_500]
+## array/hints
+default | (array) size=2 [@string/hint_drag, @string/hint_landscape]
+## array/lightPalette
+default | (array) size=20 [@color/red_700, @color/deep_orange_700, @color/orange_700, @color/amber_800, @color/yellow_800, @color/lime_700, @color/light_green_600, @color/green_700, @color/teal_600, @color/cyan_600, @color/light_blue_600, @color/blue_700, @color/indigo_700, @color/deep_purple_600, @color/purple_600, @color/pink_600, @color/brown_700, @color/grey_800, @color/grey_600, @color/grey_500]
+## array/snooze_picker_names
+default | (array) size=8 [@string/interval_15_minutes, @string/interval_30_minutes, @string/interval_1_hour, @string/interval_2_hour, @string/interval_4_hour, @string/interval_8_hour, @string/interval_24_hour, @string/interval_custom]
+## array/snooze_picker_values
+default | (array) size=8 [15, 30, 60, 120, 240, 480, 1440, -1]
+## array/strengthIntervalNames
+default | (array) size=5 [@string/day, @string/week, @string/month, @string/quarter, @string/year]
+## array/strengthIntervalNamesWithoutDay
+default | (array) size=4 [@string/week, @string/month, @string/quarter, @string/year]
+## array/transparentWidgetPalette
+default | (array) size=20 [@color/red_800, @color/deep_orange_800, @color/orange_800, @color/amber_800, @color/yellow_800, @color/lime_800, @color/light_green_600, @color/green_700, @color/teal_700, @color/cyan_700, @color/light_blue_700, @color/blue_800, @color/indigo_800, @color/deep_purple_700, @color/purple_700, @color/pink_700, @color/brown_800, @color/black_aa, @color/black_aa, @color/black_aa]
+## array/widget_opacity_entries
+default | (array) size=6 ["100%", "80%", "60%", "40%", "20%", "0%"]
+## array/widget_opacity_values
+default | (array) size=6 ["255", "204", "153", "102", "51", "0"] type attr id=04 entryCount=1338
+## plurals/delete_habits_message
+default | (plurals) size=2 one="The habit will be permanently deleted. This action cannot be undone." other="The habits will be permanently deleted. This action cannot be undone."
+zh-rCN | (plurals) size=1 other="习惯将被永久地删除。此操作无法撤消。"
+zh-rTW | (plurals) size=1 other="此習慣會被永久刪除，而且無法復原"
+## plurals/delete_habits_title
+default | (plurals) size=2 one="Delete habit?" other="Delete habits?"
+zh-rCN | (plurals) size=1 other="删除习惯？"
+zh-rTW | (plurals) size=1 other="你確定要刪除習慣？"
+## plurals/mtrl_badge_content_description
+default | (plurals) size=2 one="%d new notification" other="%d new notifications"
+zh-rHK | (plurals) size=2 one="%d 個新通知" other="%d 個新通知"
+zh-rCN | (plurals) size=2 one="%d 条新通知" other="%d 条新通知"
+zh-rTW | (plurals) size=2 one="%d 則新通知" other="%d 則新通知"
+## plurals/toast_habits_archived
+default | (plurals) size=2 one="Habit archived" other="Habits archived"
+zh-rCN | (plurals) size=1 other="习惯已存档"
+zh-rTW | (plurals) size=1 other="習慣已封存"
+## plurals/toast_habits_changed
+default | (plurals) size=2 one="Habit changed" other="Habits changed"
+zh-rCN | (plurals) size=1 other="习惯已更改"
+zh-rTW | (plurals) size=1 other="習慣更改完成"
+## plurals/toast_habits_deleted
+default | (plurals) size=2 one="Habit deleted" other="Habits deleted"
+zh-rCN | (plurals) size=1 other="习惯已删除"
+zh-rTW | (plurals) size=1 other="習慣已刪除"
+## plurals/toast_habits_unarchived
+default | (plurals) size=2 one="Habit unarchived" other="Habits unarchived"
+zh-rCN | (plurals) size=1 other="习惯已取消存档"
+zh-rTW | (plurals) size=1 other="習慣已取消封存"

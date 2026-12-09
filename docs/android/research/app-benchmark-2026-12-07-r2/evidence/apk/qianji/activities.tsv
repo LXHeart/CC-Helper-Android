@@ -1,0 +1,106 @@
+类型	类名	中文名	默认名	导出	启用	上级 Activity	intent-filter 动作
+activity	com.mutangtech.qianji.quicksetting.ScreenshotBillActivity			false	true		
+activity	com.mutangtech.qianji.widget.WidgetSettingAct				true		
+activity	com.mutangtech.qianji.ui.main.MainActivity			true	true		android.intent.action.MAIN ｜ android.service.quicksettings.action.QS_TILE_PREFERENCES
+activity	com.mutangtech.qianji.deeplink.AndroidAppLinkActivity			true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.ui.settings.SettingsActivity			false	true		
+activity	com.mutangtech.qianji.ui.feedback.home.FeedbackListActivity			false	true		
+activity	com.mutangtech.qianji.ui.feedback.submit.FeedbackSubmitActivity			false	true		
+activity	com.mutangtech.qianji.ui.feedback.detail.FeedbackDetailActivity			false	true		
+activity	com.mutangtech.qianji.bill.add.AddBillActivity			true	true		android.intent.action.VIEW
+activity	com.mutangtech.qianji.currency.manage.CurrencyManageAct			false	true		
+activity	com.mutangtech.qianji.bill.auto.AddBillIntentAct			true	true		android.intent.action.VIEW
+activity	com.mutangtech.qianji.auto.AutoRecordSettingsActivity			false	true		
+activity	com.mutangtech.qianji.auto.QianjiAutoHomeActivity			true	true		
+activity	com.mutangtech.qianji.auto.ocr.OcrAutoRecordSettingsActivity			false	true		
+activity	com.mutangtech.qianji.ui.video.VideoPlayerActivity			false	true		
+activity	com.mutangtech.qianji.auto.ocr.OcrShareActivity	AI 记账	AI 记账	true	true		android.intent.action.SEND ｜ android.intent.action.SEND_MULTIPLE
+activity	com.mutangtech.qianji.auto.log.AutoBillLogListActivity			false	true		
+activity	com.mutangtech.qianji.auto.log.AutoBillLogDetailActivity			false	true		
+activity	com.mutangtech.qianji.ui.webview.WebViewActivity			false	true		
+activity	com.mutangtech.qianji.ui.user.LoginActivity			false	true		
+activity	com.mutangtech.qianji.wxapi.WXEntryActivity	钱迹记账	钱迹记账	true	true		
+activity	com.mutangtech.qianji.ui.user.RegisterActivity			false	true		
+activity	com.mutangtech.qianji.ui.user.FindPasswordActivity			false	true		
+activity	com.mutangtech.qianji.ui.user.BindPhoneOrEmailAct			false	true		
+activity	com.mutangtech.qianji.ui.user.EditUserProfileActivity			false	true		
+activity	com.mutangtech.qianji.ui.user.cancelaccount.CancelAccountAct			false	true		
+activity	com.mutangtech.qianji.ui.base.view.image.crop.CropImageActivity			false	true		
+activity	com.mutangtech.qianji.statistics.bill.ui.StatisticsActivity			true	true		android.intent.action.VIEW
+activity	com.mutangtech.qianji.ui.category.manage.CategoryManageActivity			false	true		
+activity	com.mutangtech.qianji.ui.category.submit.SubmitCateAct			false	true		
+activity	com.mutangtech.qianji.ui.card.manage.CardManageAct			false	true		
+activity	com.mutangtech.qianji.ui.card.submit.CardSubmitActivity			false	true		
+activity	com.mutangtech.qianji.ui.permit.PermitActivity			false	true		
+activity	com.mutangtech.qianji.ui.permit.SetPermitActivity			false	true		
+activity	com.mutangtech.qianji.dataimport.home.ImportHomeAct	导入到钱迹	导入到钱迹	true	true		android.intent.action.SEND ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.asset.submit.mvp.SubmitAssetActivity			false	true		
+activity	com.mutangtech.qianji.asset.loanpay.LoanPayAct			false	true		
+activity	com.mutangtech.qianji.asset.detail.AssetDetailAct			false	true		
+activity	com.mutangtech.qianji.bill.baoxiao.BaoxiaoManageAct			false	true		
+activity	com.mutangtech.qianji.ui.settings.CommonFragActivity			false	true		
+activity	com.mutangtech.qianji.statistics.fullscreen.StatFullScreenPreviewAct			false	true		
+activity	com.mutangtech.qianji.bill.search.SearchActivity			true	true		android.intent.action.VIEW
+activity	com.mutangtech.qianji.ui.user.vip.VipInfoActivity			false	true		
+activity	com.mutangtech.qianji.ui.user.vip.gift.UserAddressAct			false	true		
+activity	com.mutangtech.qianji.theme.ThemesActivity			false	true		
+activity	com.mutangtech.qianji.book.submit.BookSubmitAct			false	true		
+activity	com.mutangtech.qianji.book.manager.BookManageAct			false	true		
+activity	com.mutangtech.qianji.book.detail.BookDetailAct			false	true		
+activity	com.mutangtech.qianji.book.detail.BookDeleteAct			false	true		
+activity	com.mutangtech.qianji.book.join.JoinBookAct			false	true		
+activity	com.mutangtech.qianji.ui.guide.GuideHomeActivity			false	true		
+activity	com.mutangtech.qianji.budget.BudgetManageAct			true	true		android.intent.action.VIEW
+activity	com.mutangtech.qianji.ui.calendar.CalendarHubPage			false	true		
+activity	com.mutangtech.qianji.repeat.repeattask.submit.RepeatTaskSubmitAct			false	true		
+activity	com.mutangtech.qianji.repeat.RepeatHomeAct			false	true		
+activity	com.mutangtech.qianji.bill.imagegallery.BillImageGalleryActivity			false	true		
+activity	com.mutangtech.qianji.bill.imagegallery.BillImagePreviewActivity			false	true		
+activity	com.mutangtech.qianji.ui.imagepreview.ImagePreviewActivity			false	true		
+activity	com.mutangtech.qianji.statistics.singlestat.SingleStatAct			false	true		
+activity	com.mutangtech.qianji.schema.AppSchemaAct			true	true		android.intent.action.VIEW
+activity	com.mutangtech.qianji.share.daily.ShareBillActivity				true		
+activity	com.mutangtech.qianji.ui.user.loginrecord.LoginRecordAct			false	true		
+activity	com.mutangtech.qianji.asset.diff.AssetDiffAct				true		
+activity	com.mutangtech.qianji.assetrecord.trend.AssetTrendAct			false	true		
+activity	com.mutangtech.qianji.assetrecord.balancesheet.BalanceSheetDetailAct			false	true		
+activity	com.mutangtech.qianji.assetrecord.assetline.AssetLineAct			false	true		
+activity	com.mutangtech.qianji.assetrecord.guide.AssetRecordGuideAct			false	true		
+activity	com.mutangtech.qianji.tag.manage.TagsManageAct			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.home.SavingPlanHomePage			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.sort.SavingPlanSortPage			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.submit.SubmitCustomSavingPlanAct			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.submit.SubmitIncreaseSavingPlanAct			false	true		
+activity	com.mutangtech.qianji.ui.bill.batch.BillBatchModifyActivity			false	true		
+activity	com.mutangtech.qianji.ui.bill.batch.BillBatchDeleteActivity			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.submit.SubmitFixedAmountSavingPlanAct			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.detail.SavingPlanDetailAct			false	true		
+activity	com.mutangtech.qianji.savingplan.ui.deposit.SavingPlanDepositAct			false	true		
+activity	com.mutangtech.qianji.ui.user.CrackNoticeActivity			false	true		
+activity	com.mutangtech.qianji.asset.sort.AssetSortPage			false	true		
+activity	com.mutangtech.qianji.assetgroup.manage.AssetGroupManageAct			false	true		
+activity	com.mutangtech.qianji.assetgroup.sort.AssetGroupSortPage			false	true		
+activity	com.tencent.tauth.AuthActivity			true	true		android.intent.action.VIEW
+activity	com.tencent.connect.common.AssistActivity			true	true		
+activity	com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2HonorConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.monthbar.AppWidgetMonthBar4x2ConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2HonorConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.budget2x2.AppWidgetBudget2x2ConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2HonorConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.full2x2.AppWidgetFull2x2ConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2HonorConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.dailyinfo2x2.AppWidgetDailyInfo2x2ConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2HonorConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.heatmap2x2.AppWidgetHeatmap2x2ConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysHonorConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.latestxdays4x2.AppWidgetLatestXDaysConfigureActivity			true	true		android.appwidget.action.APPWIDGET_CONFIGURE ｜ android.intent.action.VIEW
+activity	com.mutangtech.qianji.appwidget.AppWidgetClickReceiverAct			true	true		
+activity	com.google.android.gms.common.api.GoogleApiActivity			false	true		
+activity	com.alipay.sdk.app.H5PayActivity			false	true		
+activity	com.alipay.sdk.app.H5AuthActivity			false	true		
+activity	com.alipay.sdk.app.PayResultActivity			true	true		
+activity	com.alipay.sdk.app.AlipayResultActivity			true	true		
+activity	com.alipay.sdk.app.H5OpenAuthActivity			false	true		
+activity	com.alipay.sdk.app.APayEntranceActivity			false	true		
+activity	com.sina.weibo.sdk.web.WebActivity			false	true		
+activity	com.sina.weibo.sdk.share.ShareTransActivity			true	true		com.sina.weibo.sdk.action.ACTION_SDK_REQ_ACTIVITY

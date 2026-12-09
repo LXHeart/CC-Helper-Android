@@ -1,0 +1,12 @@
+# hb-04-more  package=org.isoron.uhabits  screen=539×572px  density=2.75  nodes=20 kept=9
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/hb-04-more.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+LinearLayout [click] px(530,124 539×132) dp(192.7,45.1 196×48)
+  TextView id/title text="深色主题" px(574,160 319×59) dp(208.7,58.2 116×21.5)
+  CheckBox id/checkbox [checkable] px(893,124 132×132) dp(324.7,45.1 48×48)
+LinearLayout [click] px(530,256 539×132) dp(192.7,93.1 196×48)
+  TextView id/title text="设置" px(574,292 451×59) dp(208.7,106.2 164×21.5)
+LinearLayout [click] px(530,388 539×132) dp(192.7,141.1 196×48)
+  TextView id/title text="帮助 & 常见问题" px(574,424 451×59) dp(208.7,154.2 164×21.5)
+LinearLayout [click] px(530,520 539×132) dp(192.7,189.1 196×48)
+  TextView id/title text="关于应用" px(574,556 451×59) dp(208.7,202.2 164×21.5)

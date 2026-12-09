@@ -1,0 +1,265 @@
+类型	类名	中文名	默认名	导出	启用	上级 Activity	intent-filter 动作
+activity	com.ticktick.task.activity.DispatchActivity			true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.MAIN ｜ android.intent.action.VIEW ｜ android.intent.action.INSERT ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW ｜ android.intent.action.INSERT ｜ android.intent.action.VIEW ｜ android.intent.action.VIEW
+activity	com.ticktick.task.activity.dispatch.InnerDispatchSingleTaskActivity				true		
+activity	com.ticktick.task.activity.dispatch.InnerDispatchSingleInstanceActivity				true		
+activity	com.tencent.connect.common.AssistActivity				true		
+activity	cn.ticktick.task.share.ShareActivity				true		
+activity	cn.ticktick.task.payfor.FeatureItemActivityOld				true		
+activity	com.ticktick.task.activity.ExpandImageActivity				true		
+activity	cn.ticktick.task.account.LoginMainActivity				true		
+activity	com.ticktick.task.activity.preference.FeedbackPreferences				true		
+activity	com.ticktick.task.activity.preference.CustomSwipePreference				true		
+activity	cn.ticktick.task.share.AnnualYearReportWebViewActivity				true		
+activity	cn.ticktick.task.share.MedalWebActivity				true		
+activity	cn.ticktick.task.print.GuGuPrintPreviewActivity				true		
+activity	com.ticktick.task.activity.preference.Android6ReminderTipsPreference				true		
+activity	com.ticktick.task.activity.widget.AppWidgetWeekConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetHabitMonthConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetHabitWeekConfigActivity	本周习惯	本周习惯	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.course.AppWidgetCourseConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.CalendarViewActivity				true		
+activity	com.tencent.tauth.AuthActivity			true	true		android.intent.action.VIEW
+activity	cn.ticktick.task.wxapi.WXEntryActivity			true	true		
+activity	cn.ticktick.task.wxapi.WXPayEntryActivity			true	true		
+activity	cn.ticktick.task.invitefriend.InviteFriendsActivity				true		
+activity	com.ticktick.task.matrix.ui.MatrixDetailListActivity				true		
+activity	com.ticktick.task.matrix.ui.MatrixConditionActivity				true		
+activity	com.ticktick.task.focus.ui.FocusExitConfirmActivity				true		
+activity	com.ticktick.task.activity.LoadDexActivity				true		
+activity	com.ticktick.task.activity.NotificationSettingActivity				true		
+activity	com.theartofdev.edmodo.cropper.CropImageActivity				true		
+activity	com.ticktick.task.focus.ui.timer.ArchiveTimersActivity				true		
+activity	cn.ticktick.task.account.login.WeiboLoginActivity				true		
+activity	net.openid.appauth.RedirectUriReceiverActivity			true	true		android.intent.action.VIEW ｜ android.intent.action.VIEW
+activity	cn.ticktick.task.share.ThreeOrSevenCalendarShareActivity				true		
+activity	cn.ticktick.task.share.TaskListShareActivity				true		
+activity	cn.ticktick.task.share.TaskShareActivity				true		
+activity	cn.ticktick.task.share.AchievementSharePreviewActivity				true		
+activity	cn.ticktick.task.activity.ShareImageActivity				true		
+activity	cn.ticktick.task.activity.TimetableShareActivity				true		
+activity	cn.ticktick.task.share.User7ProShareActivity				true		
+activity	cn.ticktick.task.share.MedalShareActivity				true		
+activity	cn.ticktick.task.wxapi.BindWXGuideActivity				true		
+activity	cn.ticktick.task.wxapi.BindWXActivity				true		
+activity	com.ticktick.task.activity.widget.AppWidgetResizeActivity				true		
+activity	com.ticktick.task.activity.widget.UndoneCountWidgetResizeActivity				true		
+activity	cn.ticktick.task.studyroom.StudyRoomActivity	专注自习室	专注自习室		true		
+activity	cn.ticktick.task.studyroom.StudyRoomPageActivity	专注自习室	专注自习室		true		
+activity	cn.ticktick.task.studyroom.StudyRoomSummaryActivity	简介	简介		true		
+activity	com.ticktick.task.activity.widget.AppWidgetFocusDistributionConfigActivity	专注时间分布	专注时间分布	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	cn.ticktick.task.payfor.PayUserInfoActivityV6				true		
+activity	com.ticktick.task.activity.account.BaseLoginMainActivity				true		
+activity	com.ticktick.task.activity.web.SimpleWebActivity				true		
+activity	com.ticktick.task.activity.MeTaskActivity			true	true		
+activity	com.ticktick.task.activity.widget.add.AppWidgetAddConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetSingleTimerConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.preference.FragmentWrapActivity				true		
+activity	com.ticktick.task.activity.preference.PreferenceFragmentWrapActivity				true		
+activity	com.ticktick.task.activity.preference.FullScreenFragmentWrapActivity				true		
+activity	com.ticktick.task.ai.complete.AiCompleteActivity				true		
+activity	com.ticktick.task.activity.preference.HelpCenterWebViewActivity				true		
+activity	com.ticktick.task.activity.preference.UserGuideWebViewActivity				true		
+activity	com.ticktick.task.activity.statistics.UserStatisticsActivity				true		
+activity	com.ticktick.task.activity.TaskCommentActivity				true		
+activity	com.ticktick.task.activity.lock.ConfirmLockPattern				true		
+activity	com.ticktick.task.focus.ui.fullscreen.FullScreenTimerActivity				true		
+activity	com.ticktick.task.activity.TaskDetailMenuEditActivity				true		
+activity	com.ticktick.task.activity.repeat.CustomRepeatActivity				true		
+activity	com.ticktick.task.activity.widget.AppWidgetSquareFocusConfigActivity	专注	专注	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.userguide.FirstLaunchGuideActivity				true		
+activity	com.ticktick.task.userguide.FirstLaunchGuideActivityV2				true		
+activity	com.ticktick.task.userguide.NewUserConfigActivity				true		
+activity	com.ticktick.task.userguide.NewUserConfig4PadActivity				true		
+activity	com.ticktick.task.quickadd.controller.AddTaskButtonSettingsActivity				true		
+activity	com.ticktick.task.quickadd.QuickAddActivity				true		
+activity	com.ticktick.task.timezone.TimelineTimeZoneActivity				true		
+activity	com.ticktick.task.activity.notion.LinkNotionMainActivity				true		
+activity	com.ticktick.task.activity.StopwatchFinishActivity				true		
+activity	com.ticktick.task.activity.countdown.edit.CountdownEditActivity				true		
+activity	com.ticktick.task.activity.countdown.CountdownDetailActivity				true		
+activity	com.ticktick.task.activity.CropImageActivity				true		
+activity	com.ticktick.task.activity.widget.AppWidgetCountdownListConfigActivity	倒数纪念日	倒数纪念日	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetSingleCountdownConfigActivity	倒数纪念日	倒数纪念日	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetCompactConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.course.CourseDetailActivity				true		
+activity	com.ticktick.task.activity.course.CoursePreviewDetailActivity				true		
+activity	com.ticktick.task.activity.account.BindEmailOrPhoneActivity				true		
+activity	com.ticktick.task.activity.preference.TickTickPreferenceCompat			false	true		
+activity	com.ticktick.task.upgrade.ProFeaturesActivity				true		
+activity	com.ticktick.task.activity.DataAccessRationaleActivity			true	true		android.intent.action.VIEW_PERMISSION_USAGE ｜ android.intent.action.VIEW_PERMISSION_USAGE_FOR_PERIOD
+activity	com.ticktick.task.activity.statistics.view.HabitShareActivity				true		
+activity	com.ticktick.task.calendar.view.URLCalendarEditActivity				true		
+activity	com.ticktick.task.activity.BindCalDavAccountsActivity				true		
+activity	com.ticktick.task.activity.BindAccountsActivity				true		
+activity	com.ticktick.task.calendar.view.SystemCalendarEditActivity				true		
+activity	com.ticktick.task.activity.calendarmanage.CalendarManagerActivity				true		
+activity	com.ticktick.task.activity.web.CommonWebActivity				true		
+activity	com.ticktick.task.activity.tips.ReminderTipsWebViewActivity				true		
+activity	com.ticktick.task.activity.preference.TickTickWebViewActivity				true		
+activity	com.ticktick.task.activity.preference.ImportTodoistWebViewActivity				true		
+activity	com.ticktick.task.activity.IntegrationWebViewActivity				true		
+activity	com.ticktick.task.activity.CalendarDisplayRangeActivity				true		
+activity	com.ticktick.task.activity.CalendarViewOptionsActivity				true		
+activity	com.ticktick.task.activity.ChoosePomoSoundActivity				true		
+activity	com.ticktick.task.activity.DailyTaskDisplayActivity				true		
+activity	com.ticktick.task.activity.NoteToSelf			true	true		com.google.android.gm.action.AUTO_SEND ｜ android.intent.action.SET_ALARM
+activity	com.ticktick.task.activity.NotificationCenterActivity				true		
+activity	com.ticktick.task.activity.PomoPopupActivity			true	true		com.ticktick.task.activity.PomoPopupActivity
+activity	com.ticktick.task.activity.PomodoroActivity				true		
+activity	com.ticktick.task.activity.ProcessTextActivity			true	true		android.intent.action.PROCESS_TEXT
+activity	com.ticktick.task.activity.ProjectEditActivity				true		
+activity	com.ticktick.task.emoji.EmojiSelectActivity			false	true		
+activity	com.ticktick.task.activity.ProjectManageActivity				true		
+activity	com.ticktick.task.activity.ProjectGroupEditActivity				true		
+activity	com.ticktick.task.activity.QuickDateConfigActivity				true		
+activity	com.ticktick.task.activity.ReminderPopupActivity			true	true		com.ticktick.task.activity.ReminderPopupActivity
+activity	com.ticktick.task.activity.SearchActivity			true	true		android.intent.action.SEARCH
+activity	com.ticktick.task.activity.SelectReminderMeTimeDialogActivity				true		
+activity	com.ticktick.task.activity.ShareReceiveActivity	滴答清单	滴答清单	true	true		android.intent.action.SEND ｜ android.intent.action.SEND ｜ android.intent.action.SEND_MULTIPLE ｜ android.intent.action.SEND
+activity	com.ticktick.task.activity.SnoozePopupActivity				true		
+activity	com.ticktick.task.activity.TagEditActivity				true		
+activity	com.ticktick.task.activity.TaskActivitiesWebViewActivity				true		
+activity	com.ticktick.task.activity.TaskActivity				true		
+activity	com.ticktick.task.activity.TaskAgendaManagerActivity				true		
+activity	com.ticktick.task.activity.TeamExpiredActivity				true		
+activity	com.ticktick.task.activity.TokenTimeoutPopupActivity	认证失效	认证失效		true		
+activity	com.ticktick.task.activity.WidgetTaskListDialog	选择清单	选择清单		true		
+activity	com.ticktick.task.activity.account.DataMigrationGuideActivity				true		
+activity	com.ticktick.task.activity.account.GetProActivity				true		
+activity	com.ticktick.task.activity.course.CourseCommonWebActivity				true		
+activity	com.ticktick.task.activity.course.CourseFeedbackWebActivity				true		
+activity	com.ticktick.task.activity.course.CourseGuideWebActivity				true		
+activity	com.ticktick.task.activity.course.CourseImportActivity				true		
+activity	com.ticktick.task.activity.course.CourseInputUrlActivity				true		
+activity	com.ticktick.task.activity.course.CourseLessonTimesActivity				true		
+activity	com.ticktick.task.activity.course.TimetableCalendarEnableActivity				true		
+activity	com.ticktick.task.activity.course.TimetableCreateActivity				true		
+activity	com.ticktick.task.activity.course.TimetableEditActivity				true		
+activity	com.ticktick.task.activity.course.TimetableManageActivity				true		
+activity	com.ticktick.task.activity.course.TimetablePreviewActivity				true		
+activity	com.ticktick.task.activity.course.TimetableSettingsActivity				true		
+activity	com.ticktick.task.activity.course.TimetableSharePreviewActivity				true		
+activity	com.ticktick.task.activity.dispatch.InnerDispatchDefaultModelActivity				true		
+activity	com.ticktick.task.activity.habit.AllHabitListActivity				true		
+activity	com.ticktick.task.activity.habit.HabitAddActivity				true		
+activity	com.ticktick.task.activity.habit.HabitCompleteCycleActivity				true		
+activity	com.ticktick.task.activity.habit.HabitCycleActivity				true		
+activity	com.ticktick.task.activity.habit.HabitDetailActivity				true		
+activity	com.ticktick.task.activity.habit.HabitEditActivity				true		
+activity	com.ticktick.task.activity.habit.HabitRecordActivity				true		
+activity	com.ticktick.task.activity.habit.HabitSectionEditActivity				true		
+activity	com.ticktick.task.activity.habit.HabitSectionManageActivity				true		
+activity	com.ticktick.task.activity.kanban.ColumnEditActivity				true		
+activity	com.ticktick.task.activity.kanban.ColumnManageActivity				true		
+activity	com.ticktick.task.activity.lock.ChooseLockPattern				true		
+activity	com.ticktick.task.activity.preference.ChooseAppearanceActivity				true		
+activity	com.ticktick.task.activity.preference.CustomThemeActivity				true		
+activity	com.ticktick.task.activity.preference.DailyReminderTimeActivity			false	true		
+activity	com.ticktick.task.activity.preference.HabitPreference			false	true		
+activity	com.ticktick.task.activity.preference.JoinTestGroupWebViewActivity				true		
+activity	com.ticktick.task.activity.preference.PomodoroFocusPreference			false	true		
+activity	com.ticktick.task.activity.preference.PomodoroPermission			false	true		
+activity	com.ticktick.task.activity.preference.PomodoroPreference			false	true		
+activity	com.ticktick.task.activity.preference.ReminderIgnoreBatteryOptimizationPreference				true		
+activity	com.ticktick.task.activity.preference.ShortcutPreferences	滴答清单	滴答清单	true	true		android.intent.action.MAIN
+activity	com.ticktick.task.activity.preference.SmartTimeParseExampleWebViewActivity				true		
+activity	com.ticktick.task.activity.preference.TaskTemplatePreference				true		
+activity	com.ticktick.task.activity.preference.ThemePreviewActivity				true		
+activity	com.ticktick.task.activity.preference.WidgetsActivity				true		
+activity	com.ticktick.task.activity.pro.ProExpiredActivity6130				true		
+activity	com.ticktick.task.activity.reminder.NotificationActionHandlerActivity				true		
+activity	com.ticktick.task.activity.share.teamwork.InviteTeamMemberActivity				true		
+activity	com.ticktick.task.activity.share.teamwork.TeamWorkerListActivity				true		
+activity	com.ticktick.task.activity.statistics.AboutAchievementWebViewActivity				true		
+activity	com.ticktick.task.activity.statistics.FocusTimelineActivity			false	true		
+activity	com.ticktick.task.activity.statistics.FocusTimelineAddActivity			false	true		
+activity	com.ticktick.task.activity.statistics.FocusTimelineEditActivity				true		
+activity	com.ticktick.task.activity.summary.SummaryActivity				true		
+activity	com.ticktick.task.activity.summary.SummaryFilterActivity				true		
+activity	com.ticktick.task.activity.tips.NoDefaultReminderTipsDialog				true		
+activity	com.ticktick.task.activity.tips.ReminderTipsDialog				true		
+activity	com.ticktick.task.activity.widget.AppWidgetGridWeekConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetHabitConfigActivity	今日习惯	今日习惯	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetAiAssistantConfigActivity	AI 助手	AI 助手	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetHabitProgress2x2ConfigActivity	习惯周进度	习惯周进度	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetHabitProgress4x2ConfigActivity	习惯周进度	习惯周进度	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetMatrixConfigActivity	四象限	四象限	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetMonthConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetPageTurnConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetPomoConfigActivity	番茄	番茄	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetSingleHabitConfigActivity	今日习惯	今日习惯	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetStandardConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetTaskCompletionConfigActivity	专注时间分布	专注时间分布	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetThreeDayConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetTodayCalendarConfigActivity	配置桌面小部件	配置桌面小部件	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.AppWidgetUndoneConfigActivity	未完成个数设置	未完成个数设置	true	true		android.appwidget.action.APPWIDGET_CONFIGURE
+activity	com.ticktick.task.activity.widget.MatrixWidgetHandlerActivity				true		
+activity	com.ticktick.task.activity.widget.WidgetAddTaskActivity			true	true		
+activity	com.ticktick.task.activity.widget.WidgetTaskListChoiceActivity	选择清单	选择清单		true		
+activity	com.ticktick.task.filebrowser.FileBrowserActivity				true		
+activity	com.ticktick.task.filter.FilterEditActivity				true		
+activity	com.ticktick.task.filter.FilterPreviewActivity				true		
+activity	com.ticktick.task.focus.ui.PomoWidgetHandleOperationActivity				true		
+activity	com.ticktick.task.focus.ui.timer.AddTimerActivity				true		
+activity	com.ticktick.task.focus.ui.timer.TimerDetailActivity				true		
+activity	com.ticktick.task.matrix.ui.MatrixManageActivity				true		
+activity	com.ticktick.task.matrix.ui.MatrixEditActivity				true		
+activity	com.ticktick.task.matrix.ui.MatrixHelperActivity				true		
+activity	com.ticktick.task.promotion.PromotionActivity				true		
+activity	com.ticktick.task.promotion.PromotionDispatchActivity			true	true		android.intent.action.VIEW
+activity	com.ticktick.task.provider.ProviderAccessorManagerActivity				true		
+activity	com.ticktick.task.provider.ProviderPromotionDialogActivity				true		
+activity	com.ticktick.task.reminder.AlertActionDispatchActivity			true	true		
+activity	com.ticktick.task.dialog.chooseentity.ChooseEntityActivity				true		
+activity	com.ticktick.task.search.MultiFilterActivity				true		
+activity	com.ticktick.task.search.SearchFilterActivity				true		
+activity	com.ticktick.task.send.SendToAllActivity				true		
+activity	com.ticktick.task.share.manager.ShareSyncErrorHandlerActivity				true		
+activity	com.ticktick.task.tabbars.TabBarConfigActivity				true		
+activity	com.ticktick.task.ticket.TicketActivity				true		
+activity	com.ticktick.task.timeline.TimelineViewOptionsActivity				true		
+activity	com.ticktick.task.sort.SortOptionActivity				true		
+activity	com.ticktick.task.upgrade.RenewalsSuccessActivity				true		
+activity	com.ticktick.task.upgrade.UpgradeSuccessActivity				true		
+activity	com.ticktick.task.userguide.NewbieDispatchActivity				true		
+activity	com.ticktick.task.view.customview.imagepicker.ui.ImageGridActivity				true		
+activity	com.ticktick.task.view.customview.imagepicker.ui.ImagePreviewActivity				true		
+activity	com.ticktick.task.activity.account.AccountInfoActivity				true		
+activity	com.google.android.gms.common.api.GoogleApiActivity			false	true		
+activity	net.openid.appauth.AuthorizationManagementActivity			false	true		
+activity	com.huawei.wearengine.ClientHubActivity			false	true		
+activity	com.hihonor.mcs.fitness.wear.auth.ClientAuthActivity			false	true		
+activity	com.alipay.sdk.app.H5PayActivity			false	true		
+activity	com.alipay.sdk.app.H5AuthActivity			false	true		
+activity	com.alipay.sdk.app.PayResultActivity			true	true		
+activity	com.alipay.sdk.app.AlipayResultActivity			true	true		
+activity	com.alipay.sdk.app.H5OpenAuthActivity			false	true		
+activity	com.alipay.sdk.app.APayEntranceActivity			false	true		
+activity	com.google.android.play.core.common.PlayCoreDialogWrapperActivity			false	true		
+activity-alias	cn.ticktick.task.HomeAlia_default	滴答清单	滴答清单	true	true		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_tick	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_1	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_2	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_3	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_4	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_5	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_6	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_7	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_8	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_9	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_10	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_11	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_12	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_earth	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_christmas	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_springFestive	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_plump3d	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_emotion	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_ai	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_macintosh	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_mechanical	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_neon	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_spaceship	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_planet	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.HomeAlia_dark_linear	滴答清单	滴答清单	true	false		android.intent.action.MAIN
+activity-alias	cn.ticktick.task.CreateShortcut	滴答清单快捷方式	滴答清单快捷方式	true	true		android.intent.action.CREATE_SHORTCUT

@@ -1,0 +1,999 @@
+{
+  "reviewer": "recover_zcode",
+  "reviewedAt": "2026-12-07",
+  "status": "PASS",
+  "verdictMeaning": "Research proposal and consistency review passed after corrections. This is not product acceptance or implementation authorization.",
+  "independence": "Reviewer did not author proposals, roadmap or app functionality reports. Reviewer authored CC current-state and UI source reports, so this is proposal-author independence, not whole-process blind independence. Parent reviewed reviewer-authored UI.",
+  "scope": [
+    "proposals/a1-habit.md",
+    "proposals/a2-ledger.md",
+    "proposals/a3-todo.md",
+    "proposals/a4-items-notes-weight.md",
+    "proposals/a5-today-hub.md",
+    "proposals/a6-chat.md",
+    "proposals/a7-settings.md",
+    "proposals/a8-widgets.md",
+    "proposals/a9-data-center.md",
+    "proposals/a10-ui-tokens.md",
+    "evidence/continuation/proposals.json",
+    "OPTIMIZATION-ROADMAP.md",
+    "README.md",
+    "corrections.md",
+    "CONTINUATION.md",
+    "evidence/continuation/public-sources.md",
+    "evidence/device-20261207/README.md"
+  ],
+  "checks": {
+    "candidates": 61,
+    "perItemReviewed": 61,
+    "uniqueCodeAnchorsRead": 81,
+    "extraSemanticReads": [
+      "cc_helper_app/lib/agent/tools/ledger_tools.dart:578",
+      "cc_helper_app/lib/agent/persisted_data.dart:355",
+      "cc_helper_app/lib/data_center/data_center_controller.dart:260",
+      "cc_helper_app/lib/data_center/data_center_controller.dart:887",
+      "cc_helper_app/lib/agent/tools/weight_tools.dart:748",
+      "cc_helper_app/lib/agent/tools/weight_tools.dart:860",
+      "cc_helper_app/lib/settings/settings_page.dart:564",
+      "cc_helper_app/lib/settings/settings_widgets.dart:136",
+      "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:119",
+      "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:403"
+    ],
+    "dependencyEdges": [
+      [
+        "R2-04",
+        "R2-02"
+      ],
+      [
+        "R2-05",
+        "R2-50"
+      ],
+      [
+        "R2-07",
+        "R2-39"
+      ],
+      [
+        "R2-27",
+        "R2-16"
+      ],
+      [
+        "R2-31",
+        "R2-61"
+      ],
+      [
+        "R2-36",
+        "R2-50"
+      ],
+      [
+        "R2-43",
+        "R2-16"
+      ],
+      [
+        "R2-43",
+        "R2-27"
+      ],
+      [
+        "R2-49",
+        "R2-51"
+      ],
+      [
+        "R2-51",
+        "R2-02"
+      ],
+      [
+        "R2-51",
+        "R2-04"
+      ],
+      [
+        "R2-59",
+        "R2-56"
+      ],
+      [
+        "R2-60",
+        "R2-50"
+      ]
+    ],
+    "dependencyCycles": 0,
+    "dependencyMissingOrScheduledAfterConsumer": 0,
+    "mdJsonFieldDifferences": 0,
+    "codeRefsOutOfBounds": 0,
+    "decisions": {
+      "部分已有": 16,
+      "确认缺口": 8,
+      "证据不足": 14,
+      "已有无需做": 13,
+      "与现行决定冲突": 10
+    },
+    "priorities": {
+      "P1": 12,
+      "P0": 3,
+      "P2": 9,
+      "不做": 37
+    },
+    "competitorReviewMethod": "All distinct directly referenced old screenshot accessibility texts checked; four APK provider inventories reviewed (full 61-field comparison already in review-apps.json); relevant TickTick resource labels reused from app review; new Loop boolean frequency JSON re-read. No claim that every cited screenshot was newly viewed.",
+    "imageBoundary": "Previously viewed 17 old phone PNGs and two APK preview PNGs while authoring UI; separately viewed three parent-captured TickTick PNGs. New phone navigation and remaining 11 captures are parent evidence, not independent device execution.",
+    "publicSourcesBoundary": "Public source ledger reviewed for attribution/date/official-vs-user-opinion boundaries; no new independent external fetch by this reviewer.",
+    "roadmapEstimateReview": "Batch1 3-6; batch2 14-28; batch3 4-6; batch4 shared L 7-10; batch5 selectable prototypes about12-25 person-days. Shared 56/59,27/43,49/51,50/36 are not double-counted. Estimates are bounded professional judgments, not measured elapsed time.",
+    "links": "All proposal relative links checked; final all-file/index validation remains parent-owned verification.json."
+  },
+  "areaSamples": [
+    {
+      "area": "a1-habit",
+      "items": [
+        "R2-16",
+        "R2-25",
+        "R2-26",
+        "R2-27",
+        "R2-28",
+        "R2-32",
+        "R2-33",
+        "R2-34",
+        "R2-43"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/core_logic/habit/habit.dart:121",
+        "cc_helper_app/lib/data_center/module_detail_page.dart:1581",
+        "docs/android/requirements/batch9-draft/01-analyst-requirements.md:526",
+        "cc_helper_app/lib/data_center/module_detail_page.dart:696",
+        "cc_helper_app/lib/data_center/habit_calendar.dart:66",
+        "cc_helper_app/lib/data_center/habit_calendar.dart:237",
+        "cc_helper_app/lib/storage/envelope.dart:467",
+        "docs/android/history/decisions.md:26",
+        "cc_helper_app/lib/core_logic/habit/habit.dart:33",
+        "cc_helper_app/lib/data_center/habit_calendar.dart:27"
+      ],
+      "codeAnchorCount": 10,
+      "competitorEvidenceReviewed": [
+        "mh-04-mine",
+        "hb-16-detail-scored",
+        "hb-12-history",
+        "hb-07-settings",
+        "hb-02-add",
+        "device:habit-boolean-frequency",
+        "tk-25-habit-record"
+      ],
+      "competitorEvidenceCount": 7,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a2-ledger",
+      "items": [
+        "R2-01",
+        "R2-02",
+        "R2-04",
+        "R2-08",
+        "R2-09",
+        "R2-10",
+        "R2-11",
+        "R2-12"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/data_center/module_form_page.dart:1881",
+        "cc_helper_app/lib/agent/tools/ledger_tools.dart:667",
+        "cc_helper_app/lib/data_center/data_center_controller.dart:887",
+        "cc_helper_app/lib/agent/persisted_data.dart:355",
+        "cc_helper_app/lib/agent/tools/ledger_tools.dart:1045",
+        "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:56",
+        "cc_helper_app/lib/core_logic/ledger/ledger.dart:25",
+        "docs/android/requirements/overview.md:56"
+      ],
+      "codeAnchorCount": 8,
+      "competitorEvidenceReviewed": [
+        "qj-22-panel",
+        "qj-10-search",
+        "qj-04-report",
+        "qj-17-auto",
+        "qj-14-settings",
+        "qj-07-ledger",
+        "qj-08-budget",
+        "qj-11-installment"
+      ],
+      "competitorEvidenceCount": 8,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a3-todo",
+      "items": [
+        "R2-23",
+        "R2-39"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/agent/tools/todo_tools.dart:251",
+        "cc_helper_app/lib/data_center/module_list_page.dart:619"
+      ],
+      "codeAnchorCount": 2,
+      "competitorEvidenceReviewed": [
+        "mh-11-pomodoro",
+        "tk-21-quadrant-real"
+      ],
+      "competitorEvidenceCount": 2,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a4-items-notes-weight",
+      "items": [
+        "R2-21",
+        "R2-22",
+        "R2-41"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/agent/tools/weight_tools.dart:725",
+        "cc_helper_app/lib/agent/tools/notes_tools.dart:279",
+        "docs/android/history/decisions.md:26",
+        "cc_helper_app/lib/data_center/data_center_models.dart:20",
+        "cc_helper_app/lib/agent/tools/expiry_tools.dart:142"
+      ],
+      "codeAnchorCount": 5,
+      "competitorEvidenceReviewed": [
+        "mh-14-widgets",
+        "mh-09-note",
+        "tk-20-calendar-real"
+      ],
+      "competitorEvidenceCount": 3,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a5-today-hub",
+      "items": [
+        "R2-03",
+        "R2-07",
+        "R2-13",
+        "R2-15",
+        "R2-20",
+        "R2-37",
+        "R2-40"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/today/today_page.dart:136",
+        "cc_helper_app/lib/hub/hub_page.dart:443",
+        "cc_helper_app/lib/today/today_items.dart:31",
+        "cc_helper_app/lib/today/today_items.dart:59",
+        "cc_helper_app/lib/hub/hub_page.dart:292",
+        "cc_helper_app/lib/chat/starter_scenarios.dart:19",
+        "cc_helper_app/lib/app.dart:73",
+        "docs/android/history/decisions.md:8",
+        "cc_helper_app/lib/today/today_page.dart:127",
+        "cc_helper_app/lib/chat/widgets/starter_scenarios.dart:49",
+        "cc_helper_app/lib/hub/hub_page.dart:208",
+        "docs/android/history/decisions.md:54"
+      ],
+      "codeAnchorCount": 12,
+      "competitorEvidenceReviewed": [
+        "qj-02-home",
+        "qj-03-calendar",
+        "mh-01-home",
+        "mh-06-fav-tab",
+        "mh-16-settings",
+        "tk-01-welcome",
+        "tk-07-drawer"
+      ],
+      "competitorEvidenceCount": 7,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a6-chat",
+      "items": [
+        "R2-38"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/chat/widgets/chat_composer.dart:36",
+        "docs/android/history/decisions.md:50"
+      ],
+      "codeAnchorCount": 2,
+      "competitorEvidenceReviewed": [
+        "tk-09-after-guide-close"
+      ],
+      "competitorEvidenceCount": 1,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a7-settings",
+      "items": [
+        "R2-06",
+        "R2-19",
+        "R2-29",
+        "R2-31",
+        "R2-35",
+        "R2-59",
+        "R2-61"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/settings/ai_service_page.dart:103",
+        "cc_helper_app/lib/chat/widgets/degradation_banner.dart:7",
+        "cc_helper_app/lib/settings/settings_page.dart:172",
+        "cc_helper_app/lib/settings/settings_page.dart:294",
+        "cc_helper_app/lib/settings/settings_page.dart:1463",
+        "cc_helper_app/lib/settings/settings_page.dart:930",
+        "cc_helper_app/lib/storage/backup.dart:10",
+        "cc_helper_app/lib/settings/settings_page.dart:398",
+        "cc_helper_app/lib/notify/todo_alarm_bridge.dart:166",
+        "cc_helper_app/lib/settings/settings_widgets.dart:1",
+        "cc_helper_app/lib/hub/hub_page.dart:363",
+        "cc_helper_app/lib/hub/hub_page.dart:370",
+        "cc_helper_app/lib/widgets/widget_projection_actions.dart:29"
+      ],
+      "codeAnchorCount": 13,
+      "competitorEvidenceReviewed": [
+        "qj-17-auto",
+        "mh-16-settings",
+        "hb-07-settings",
+        "hb-08-settings-bottom",
+        "qj-21-settings-bottom",
+        "apk/ticktick/resources.tsv"
+      ],
+      "competitorEvidenceCount": 6,
+      "ccEvidence": [
+        "cc-state/a7-settings.md",
+        "cc-state/a8-widgets.md"
+      ],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a8-widgets",
+      "items": [
+        "R2-05",
+        "R2-17",
+        "R2-36",
+        "R2-49",
+        "R2-50",
+        "R2-51",
+        "R2-52",
+        "R2-53",
+        "R2-54",
+        "R2-55",
+        "R2-60"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/android/app/src/main/res/xml/widget_todo.xml:5",
+        "cc_helper_app/lib/settings/widget_gallery_page.dart:38",
+        "cc_helper_app/lib/settings/widget_gallery_page.dart:139",
+        "cc_helper_app/lib/settings/widget_gallery_page.dart:300",
+        "cc_helper_app/android/app/src/main/res/xml/widget_habits.xml:5",
+        "cc_helper_app/lib/widgets/widget_projection_actions.dart:35",
+        "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:41",
+        "cc_helper_app/lib/widgets/widget_projection_compute.dart:177",
+        "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/CcWidgetProviders.kt:453",
+        "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:74",
+        "cc_helper_app/android/app/src/main/res/values/widget_strings.xml:7",
+        "cc_helper_app/lib/settings/widget_gallery_page.dart:82",
+        "cc_helper_app/lib/widgets/widget_projection_actions.dart:29",
+        "docs/android/history/decisions.md:52",
+        "cc_helper_app/lib/widgets/widget_projection_engine.dart:238",
+        "cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/widget/WidgetProjectionReceiver.kt:22",
+        "docs/android/design/android-design-direction.md:17"
+      ],
+      "codeAnchorCount": 17,
+      "competitorEvidenceReviewed": [
+        "qj-16-widget",
+        "mh-14-widgets",
+        "apk/habit/providers.txt",
+        "tk-26-habit-month",
+        "apk/qianji/providers.txt",
+        "qj-04-report",
+        "apk/ticktick/providers.txt",
+        "mh-16-settings",
+        "apk/wooden-letter/providers.txt",
+        "hb-07-settings",
+        "apk/ticktick/resources.tsv"
+      ],
+      "competitorEvidenceCount": 11,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a9-data-center",
+      "items": [
+        "R2-14",
+        "R2-24",
+        "R2-42",
+        "R2-44",
+        "R2-47"
+      ],
+      "codeAnchorsRead": [
+        "cc_helper_app/lib/data_center/data_center_page.dart:65",
+        "cc_helper_app/lib/data_center/data_center_models.dart:20",
+        "cc_helper_app/lib/data_center/data_center_page.dart:93",
+        "cc_helper_app/lib/data_center/module_list_page.dart:906",
+        "cc_helper_app/lib/data_center/data_center_widgets.dart:371",
+        "cc_helper_app/lib/data_center/data_center_page.dart:198",
+        "cc_helper_app/lib/data_center/data_center_widgets.dart:345"
+      ],
+      "codeAnchorCount": 7,
+      "competitorEvidenceReviewed": [
+        "mh-05-all-tab",
+        "tk-11-more-sheet",
+        "tk-10-today",
+        "tk-01-welcome",
+        "qj-02-home",
+        "hb-08-settings-bottom"
+      ],
+      "competitorEvidenceCount": 6,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    },
+    {
+      "area": "a10-ui-tokens",
+      "items": [
+        "R2-18",
+        "R2-30",
+        "R2-45",
+        "R2-46",
+        "R2-48",
+        "R2-56",
+        "R2-57",
+        "R2-58"
+      ],
+      "codeAnchorsRead": [
+        "docs/android/history/decisions.md:52",
+        "cc_helper_app/lib/theme/app_theme.dart:29",
+        "cc_helper_app/lib/data_center/dc_writes.dart:202",
+        "cc_helper_app/lib/data_center/data_center_widgets.dart:569",
+        "cc_helper_app/lib/hub/hub_page.dart:208",
+        "cc_helper_app/lib/data_center/data_center_models.dart:89",
+        "cc_helper_app/lib/settings/ai_service_page.dart:123",
+        "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:74",
+        "cc_helper_app/lib/chat/widgets/trend_line_chart.dart:248",
+        "cc_helper_app/lib/tokens/app_tokens.dart:31",
+        "docs/android/design/android-design-tokens.md:189",
+        "docs/android/design/android-design-direction.md:17"
+      ],
+      "codeAnchorCount": 12,
+      "competitorEvidenceReviewed": [
+        "mh-15-theme",
+        "hb-18-delete-confirm",
+        "tk-22-focus",
+        "qj-22-panel",
+        "mh-01-home",
+        "hb-16-detail-scored",
+        "tk-21-quadrant-real",
+        "qj-17-auto",
+        "hb-07-settings",
+        "qj-04-report",
+        "mh-14-widgets",
+        "tk-01-welcome",
+        "mh-16-settings"
+      ],
+      "competitorEvidenceCount": 13,
+      "ccEvidence": [],
+      "samplingNote": "Read all directly cited code/decision anchors and all distinct directly cited competitor evidence. Areas below ten code or eight competitor sources contain fewer directly cited anchors; no synthetic samples added."
+    }
+  ],
+  "perItem": [
+    {
+      "id": "R2-01",
+      "title": "记账共用表单骨架",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing common income/expense fields verified; prototype comparison does not introduce transfers."
+    },
+    {
+      "id": "R2-02",
+      "title": "查询明细与汇总同屏",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Rechecked exact categoryId versus keyword semantics. Revised acceptance uses independent category totals and only compares shared month/direction conditions to chat."
+    },
+    {
+      "id": "R2-03",
+      "title": "卡片就地显隐菜单",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Capability absence is confirmed, demand remains unproven. P2 prototype and recoverability limit are explicit."
+    },
+    {
+      "id": "R2-04",
+      "title": "分类占比与趋势下钻",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing category percentages and trend implementation verified. Same-scope drilldown depends on R2-02 and preserves small amounts."
+    },
+    {
+      "id": "R2-05",
+      "title": "小组件配置与预览同屏",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Single configuration screenshot only; title and verdict now avoid claiming live preview."
+    },
+    {
+      "id": "R2-06",
+      "title": "能力状态与下一步",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing state card and degradation banner support no duplicate capability center."
+    },
+    {
+      "id": "R2-07",
+      "title": "未来事项按日期浏览",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Revised local-date closed interval excludes today and completed/handled records; source identity is preserved."
+    },
+    {
+      "id": "R2-08",
+      "title": "重复录入的显式处置",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Automatic-import duplicate setting is not evidence of a manual-entry defect; no implementation batch."
+    },
+    {
+      "id": "R2-09",
+      "title": "多币种与显示币种",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Currency model absent; new precision/exchange rules correctly require separate need assessment."
+    },
+    {
+      "id": "R2-10",
+      "title": "多账本分隔与排序",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Account/book data model absent; no small-UI estimate or scheduled implementation."
+    },
+    {
+      "id": "R2-11",
+      "title": "预算与消费评价",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Explicit Android budget/evaluation exclusion verified."
+    },
+    {
+      "id": "R2-12",
+      "title": "周期记账与分期",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Recurring writes, cancellation and catch-up are separately scoped; no premature implementation estimate."
+    },
+    {
+      "id": "R2-13",
+      "title": "本地功能搜索",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Function search is absent; local aliases and P2 task comparison avoid new private-content/network search."
+    },
+    {
+      "id": "R2-14",
+      "title": "入口分组与折叠",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Six existing entries do not establish need for collapsing or grids."
+    },
+    {
+      "id": "R2-15",
+      "title": "自定义启动页",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "AD-002/019 and ChatPage home verified; incompatible default navigation is excluded."
+    },
+    {
+      "id": "R2-16",
+      "title": "习惯日常摘要与月历",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Revised max/min clipping and deduplicated day keys resolve ambiguous month denominator; objective count separate from score."
+    },
+    {
+      "id": "R2-17",
+      "title": "小组件画廊示例标识",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing Flutter gallery and example disclaimer verified; does not claim native runtime preview."
+    },
+    {
+      "id": "R2-18",
+      "title": "命名皮肤与品牌装饰",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Three themes and C design decision verified; skin market excluded."
+    },
+    {
+      "id": "R2-19",
+      "title": "设置按任务分层",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Nine existing settings groups verified; no duplicate grouping project."
+    },
+    {
+      "id": "R2-20",
+      "title": "上次工具的恢复入口",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Recent-module hint remains P2 prototype and does not replace chat home or save content previews."
+    },
+    {
+      "id": "R2-21",
+      "title": "体重近期变化与缺测",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing MA7 is seven records, not days; unit setting exists. Proposed date/baseline clarity and missing-day rules do not add health evaluation."
+    },
+    {
+      "id": "R2-22",
+      "title": "笔记低干扰编辑",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Plaintext notes and explicit scope verified; no unobserved draft-loss defect asserted."
+    },
+    {
+      "id": "R2-23",
+      "title": "番茄计时与任务模板",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Timer life cycle is not inferred from a Start button; separate requirement required."
+    },
+    {
+      "id": "R2-24",
+      "title": "工具目录只借入口组织",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing six-domain directory remains scope boundary, with search cross-reference only."
+    },
+    {
+      "id": "R2-25",
+      "title": "习惯总览四维指标",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Score excluded; objective counts are delegated to R2-16 without double estimation."
+    },
+    {
+      "id": "R2-26",
+      "title": "成绩图与历史图分开",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Read-only calendar already exists; score curve excluded and source formula not inferred."
+    },
+    {
+      "id": "R2-27",
+      "title": "多月日历与频率图",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Single-month navigation verified; multi-month/weekday proposal remains read-only and shares package with R2-43."
+    },
+    {
+      "id": "R2-28",
+      "title": "跳过与无数据的状态",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "CheckIn presence model and daily rule verified; third state needs migration/product decision."
+    },
+    {
+      "id": "R2-29",
+      "title": "设置说明行为及生效时机",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Behavior descriptions already present; no unsupported whole-page documentation gap."
+    },
+    {
+      "id": "R2-30",
+      "title": "删除按钮使用明确动词",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Explicit delete object, data scope and confirm label verified; competitor wording treated as negative example."
+    },
+    {
+      "id": "R2-31",
+      "title": "可恢复备份与分析导出分离",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "JSON export exists, user restore and CSV do not. Proposal limited to ledger analysis CSV, quoting/formula-prefix handling and no restore promise."
+    },
+    {
+      "id": "R2-32",
+      "title": "可量化习惯类型",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Quantified habit excluded by confirmed requirements; new phone form does not authorize CC expansion."
+    },
+    {
+      "id": "R2-33",
+      "title": "灵活频率规则",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Local device hierarchy confirms frequency choices; existing daily scope preserved."
+    },
+    {
+      "id": "R2-34",
+      "title": "延后一天的分界",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "Frozen local day keys/date ordinal helper verified; changing day boundary is decision-dependent."
+    },
+    {
+      "id": "R2-35",
+      "title": "通知保留与排障入口",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing permission and scheduling links verified; troubleshooting explanation does not promise guaranteed delivery or background keepalive."
+    },
+    {
+      "id": "R2-36",
+      "title": "小组件按单条习惯配置",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "No instance-specific binding; shared L package with R2-50 includes stable ID, deleted target, cancel and same-day actions."
+    },
+    {
+      "id": "R2-37",
+      "title": "教程清单化但隔离业务数据",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing editable examples verified; learning progress stays outside business records."
+    },
+    {
+      "id": "R2-38",
+      "title": "快速输入面板与字段入口",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing composer and AD-044/045 limit support evidence-insufficient verdict for universal task fields."
+    },
+    {
+      "id": "R2-39",
+      "title": "同一任务的多种视图",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Revised tomorrow-to-day7 interval, actual repeated instances and separate undated entry are testable without priority/quadrant model."
+    },
+    {
+      "id": "R2-40",
+      "title": "侧边栏集中视图导航",
+      "authorVerdict": "与现行决定冲突",
+      "reviewResult": "ACCEPT",
+      "reason": "AD-049 two-tab hub verified; global drawer excluded."
+    },
+    {
+      "id": "R2-41",
+      "title": "纪念日与倒数展示",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Expiry days are existing; anniversary semantics are distinct and not scheduled."
+    },
+    {
+      "id": "R2-42",
+      "title": "入口可配置",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Fixed module enumeration verified; editable competitor entrance is not proof of useful CC customization."
+    },
+    {
+      "id": "R2-43",
+      "title": "习惯周月记录切换",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Read-only week/month comparison shares R2-27 package; no backfill or new state."
+    },
+    {
+      "id": "R2-44",
+      "title": "空态说明收录条件",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "True empty, filtered empty, loading and read failure paths exist; no duplicate empty-state project."
+    },
+    {
+      "id": "R2-45",
+      "title": "分段控件匹配切换层级",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing chips/tabs verified; proposal clarifies use and focus semantics without introducing tokens."
+    },
+    {
+      "id": "R2-46",
+      "title": "状态文字与颜色并用",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Text plus paired status colors exists; no invented membership feature."
+    },
+    {
+      "id": "R2-47",
+      "title": "分组收起与数量一致",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Group labels and counts exist; collapsing persistence is not justified by six groups."
+    },
+    {
+      "id": "R2-48",
+      "title": "图表标题和数值分层",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Actual Flutter trend, semantics and zero baseline verified; no claim that chart remains planning-only."
+    },
+    {
+      "id": "R2-49",
+      "title": "小组件按数据形态扩展",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "One native chart prototype shares package with R2-51; provider count not treated as value."
+    },
+    {
+      "id": "R2-50",
+      "title": "每个小组件实例独立配置",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Current provider XML and shared projection contain no per-instance selection configuration. Shared 7-10 person-day L estimate acknowledges native/Dart lifecycle."
+    },
+    {
+      "id": "R2-51",
+      "title": "小组件图表优先可读性",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Native prototype distinguished from existing Flutter chart; registry now explicitly distinguishes true zero-transaction months from read failure/missing data."
+    },
+    {
+      "id": "R2-52",
+      "title": "系统选择器说明与预览",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Six provider XMLs have previewLayout and no description; narrow discoverability addition and host fallback are explicit."
+    },
+    {
+      "id": "R2-53",
+      "title": "诗句小组件范围评估",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Poem provider is not a near-zero-cost feature; source/license/update needs remain unassessed and unscheduled."
+    },
+    {
+      "id": "R2-54",
+      "title": "桌面完成与打卡",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Todo complete/undo and habit check/uncheck constants and native action wiring verified; stale read-only comments do not erase capability."
+    },
+    {
+      "id": "R2-55",
+      "title": "声明刷新与事件刷新分离",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Storage events, resume and date/timezone/boot receiver exist; periodic declaration not mistaken for recompute guarantee."
+    },
+    {
+      "id": "R2-56",
+      "title": "字号层级而非抄字体数值",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "Existing tokens retained; device font validation is future work, with point fixes only on reproduced issues."
+    },
+    {
+      "id": "R2-57",
+      "title": "卡片边距和列表密度",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "Competitor spacing variation does not establish a global CC density defect."
+    },
+    {
+      "id": "R2-58",
+      "title": "状态不只依赖颜色",
+      "authorVerdict": "已有无需做",
+      "reviewResult": "ACCEPT",
+      "reason": "Same established status constraint as R2-46; no duplicate implementation."
+    },
+    {
+      "id": "R2-59",
+      "title": "说明行随文本自适应",
+      "authorVerdict": "部分已有",
+      "reviewResult": "ACCEPT",
+      "reason": "SettingsRow with descriptions exists; shares R2-56 font package and only fixes observed failures."
+    },
+    {
+      "id": "R2-60",
+      "title": "透明背景配置的可读性",
+      "authorVerdict": "证据不足",
+      "reviewResult": "ACCEPT",
+      "reason": "No free-form theme config required by evidence; future opacity acceptance conditional on configuration decision."
+    },
+    {
+      "id": "R2-61",
+      "title": "入口能力文案与实际功能对齐",
+      "authorVerdict": "确认缺口",
+      "reviewResult": "ACCEPT",
+      "reason": "Hub restore promise absent in settings confirmed. Added six-operable-widget wording independently checked: only todo/habit have write actions; remaining summaries retain deep links. Same S wording task."
+    }
+  ],
+  "findings": [
+    {
+      "id": "R-PROP-01",
+      "severity": "medium",
+      "items": [
+        "R2-16"
+      ],
+      "title": "Monthly count denominator lacked exact interval clipping",
+      "status": "CLOSED",
+      "evidence": [
+        "cc_helper_app/lib/data_center/habit_calendar.dart:66",
+        "cc_helper_app/lib/data_center/module_detail_page.dart:1589"
+      ],
+      "resolution": "Plan now uses max(creation,start), min(today,end), zero for empty intersection; numerator uses deduplicated keys and cumulative count is separate. Historical/current/future cases added."
+    },
+    {
+      "id": "R-PROP-02",
+      "severity": "medium",
+      "items": [
+        "R2-07",
+        "R2-39"
+      ],
+      "title": "Future seven days ambiguous relative to today",
+      "status": "CLOSED",
+      "evidence": [
+        "cc_helper_app/lib/today/today_items.dart:31",
+        "cc_helper_app/lib/data_center/module_list_page.dart:619"
+      ],
+      "resolution": "Both proposals and roadmap use [tomorrow,today+7] inclusive local calendar days, pending/unhandled only, with midnight and day7/day8 acceptance."
+    },
+    {
+      "id": "R-PROP-03",
+      "severity": "medium",
+      "items": [
+        "R2-02"
+      ],
+      "title": "Exact category filter cannot be validated against keyword-based chat query as equivalent",
+      "status": "CLOSED",
+      "evidence": [
+        "cc_helper_app/lib/data_center/data_center_controller.dart:887",
+        "cc_helper_app/lib/agent/tools/ledger_tools.dart:578",
+        "cc_helper_app/lib/agent/persisted_data.dart:355"
+      ],
+      "resolution": "Plan and acceptance distinguish categoryId from category-name/note/date keyword; exact category has independent controlled-data total and note-containing-other-category counterexample. No chat-contract expansion hidden in acceptance."
+    },
+    {
+      "id": "R-PROP-04",
+      "severity": "low",
+      "items": [
+        "R2-51"
+      ],
+      "title": "Do not confuse true zero-transaction month with unavailable data",
+      "status": "CLOSED",
+      "evidence": [
+        "cc_helper_app/lib/agent/tools/ledger_tools.dart:1052",
+        "registry.md R2-51"
+      ],
+      "resolution": "Registry explicitly permits deterministic zero after a successful read and forbids representing failed/missing reads as zero."
+    }
+  ],
+  "additionalObservations": [
+    {
+      "id": "O-PROP-01",
+      "title": "Widget instance configuration estimate widened by author",
+      "result": "Accepted: R2-50/36 one 7-10 person-day L package; does not count as a reviewer-discovered defect."
+    },
+    {
+      "id": "O-PROP-02",
+      "title": "R2-61 widened within wording scope by author",
+      "result": "Independently checked hub text and native action wiring; both export/restore overstatement and six-operable-widget ambiguity belong to one S wording package. Clicking a readonly summary remains supported."
+    },
+    {
+      "id": "O-PROP-03",
+      "title": "Confirmed capability gap does not mean validated demand",
+      "result": "R2-03/13/20 and native trend prototypes retain explicit task-validation/stop conditions; no production approval implied."
+    }
+  ],
+  "limits": [
+    "No CC build, tests, install or runtime/device acceptance performed.",
+    "No purchase, sync, write, delete or widget installation performed by reviewer.",
+    "Original workflow per-region sample target cannot be claimed where fewer directly cited sources exist; actual counts are listed.",
+    "Private prior evidence was read locally; this report does not repeat account identifiers or personal financial examples.",
+    "Report is a snapshot of current working-tree research, including pre-existing uncommitted product changes."
+  ],
+  "reviewedSha256": {
+    "proposals/a1-habit.md": "a7d7e75741c562f12041585c26e785a9239a3819af175a979a8cc06890c74089",
+    "proposals/a2-ledger.md": "39f31ff1e30b92cea42fa1eea3b302b054964ee4c1c34b3a9652141b86e715ec",
+    "proposals/a3-todo.md": "2132e16a0dbca25e189f9a8536ba8fceb58c9241e3d5170e0901e038eec53b2e",
+    "proposals/a4-items-notes-weight.md": "be5189f9fd46d47edac69e448be76476d224f72578dc1d9030e59cd0e48a57a9",
+    "proposals/a5-today-hub.md": "116dc07eaacd8a800c4b3925df94d2f6c4afe269103e888df169af4ff61fae27",
+    "proposals/a6-chat.md": "8a812cacba34024b246b8c1966bff872e5222606c3356104d1c52a1c5dc80ca4",
+    "proposals/a7-settings.md": "9bdee2ea88cfe59d143ead4ecd03a49ebb1ecbf6f37733bf3c06a1ef30ef3b72",
+    "proposals/a8-widgets.md": "5a24e8c69f936a90326e33ac9cb9e13d6d59a533d57f3d2fcf806fe9ab847ed8",
+    "proposals/a9-data-center.md": "b4d6bfbfc49287417f1b9d1a401906ebbaf582971c9be3c98cfa1241b3c4f434",
+    "proposals/a10-ui-tokens.md": "2cfbb04641d9d374291f6f3b41c8807ce4d66d70a6fb579f467cbf810edef6fa",
+    "evidence/continuation/proposals.json": "01fdc446a68997c3090b8c64c9e61195bc1f346e90646dc68631f35cec14fb43",
+    "OPTIMIZATION-ROADMAP.md": "ef1ac4fa3462052d3971cd6de1352a73f6de716ed5ed3a6ed00b1158bfc1fdd0",
+    "README.md": "86da26c58db22be0d539fa8971be82651ab20367688d6a192270d778a306c86c",
+    "corrections.md": "a7597ba0684b131d8b05ffbe978559c62a308c273ba78fa4a7a7c2c933b7202c",
+    "CONTINUATION.md": "c98c3322a11f242e42e68de4d07e895d4e29818d22c73143e5d30a03e09157b8",
+    "evidence/continuation/public-sources.md": "01b248f6176105e01c0b22bfc995c25d48d4ef2c3da725acb6b9d167b65f3d06",
+    "evidence/device-20261207/README.md": "97eacd4f6f4a524fdd6bc17e5a083b6840d55edb879b638d0951ba052a6cae2d"
+  }
+}

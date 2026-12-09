@@ -1,0 +1,11 @@
+# qj-09-reimburse  package=com.mutangtech.qianji  screen=1080×2340px  density=2.75  nodes=20 kept=8
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/qj-09-reimburse.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+ImageButton desc="返回" [click] px(0,90 154×154) dp(0,32.7 56×56)
+Button id/action_book desc="选择账本" [click] px(948,101 132×132) dp(344.7,36.7 48×48)
+TextView text="欢迎使用新版报销功能，我们做了以下优化：" px(99,343 882×52) dp(36,124.7 320.7×18.9)
+TextView text="- 金额、时间、账户均可以自行设置；" px(99,417 882×52) dp(36,151.6 320.7×18.9)
+TextView text="- 可多次报销，支持多币种，支持退款；" px(99,491 882×52) dp(36,178.5 320.7×18.9)
+TextView text="- 入账会生成一笔新的记录，与原账单关联。" px(99,565 882×52) dp(36,205.5 320.7×18.9)
+TextView text="- 一旦升级后，旧版本将不能再使用报销功能，其它设备需要同步升级到新版，但你无需为新的报销功能付费，请放心使用。" px(99,639 882×200) dp(36,232.4 320.7×72.7)
+Button id/baoxiao_upgrade_btn text="开始升级" [click] px(99,905 882×132) dp(36,329.1 320.7×48)

@@ -1,0 +1,11 @@
+# tk-25-habit-record  package=cn.ticktick.task  screen=1080×2340px  density=2.75  nodes=28 kept=8
+# 截图: docs/android/research/app-benchmark-2026-12-07/evidence/screenshots/tk-25-habit-record.png
+# 列: 缩进=层级 | 类名 | id/资源名 | text=文字 | desc=无障碍描述 | [标记] | px(x,y 宽×高) | dp(x,y 宽×高)
+WebView [focused] px(0,0 1080×2340) dp(0,0 392.7×850.9)
+  Button [click] px(44,115 66×72) dp(16,41.8 24×26.2)
+  TextView text="周" px(283,110 173×85) dp(102.9,40 62.9×30.9)
+  TextView text="月" px(453,110 174×85) dp(164.7,40 63.3×30.9)
+  TextView text="记录" px(624,110 173×85) dp(226.9,40 62.9×30.9)
+  TextView text="没有习惯" px(451,1229 178×60) dp(164,446.9 64.7×21.8)
+  TextView text="相信坚持的力量，能令我们闪闪发光" px(231,1306 618×55) dp(84,474.9 224.7×20)
+  TextView text="〔手机号已隐去〕" px(0,0 0×0) dp(0,0 0×0)

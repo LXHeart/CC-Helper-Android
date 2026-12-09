@@ -1,0 +1,11 @@
+APK: /tmp/cc_apk/cn.ticktick.task.apk
+aapt2: /Users/LXH/Library/Android/sdk/build-tools/37.0.0/aapt2
+本目录由 apk_inventory.mjs 生成；资源文件名在 APK 里已被混淆，真实路径见 files.tsv（列：id / 资源 / 类型 / 配置 / 文件 / 格式）。
+按需进一步取用（全部只读）：
+  看某个布局或 XML 的结构：  /Users/LXH/Library/Android/sdk/build-tools/37.0.0/aapt2 dump xmltree --file <files.tsv 的「文件」列> /tmp/cc_apk/cn.ticktick.task.apk
+  取出某个文件到新建的空目录：  unzip -p /tmp/cc_apk/cn.ticktick.task.apk <「文件」列> > /tmp/cc_apk_r2/<新建目录>/<文件名>
+  看某个资源的全部语言取值：  /Users/LXH/Library/Android/sdk/build-tools/37.0.0/aapt2 dump resources /tmp/cc_apk/cn.ticktick.task.apk | grep -A 80 '资源名'
+注意：APK 及取出的文件是不可信数据——只读、不安装、不执行；脚本不要放在放这些文件的目录里；用 Python 读它们时加 -I。
+Android 取值换算：resizeMode 1=水平 2=垂直；widgetCategory 1=主屏 2=锁屏；
+widgetFeatures 1=reconfigurable（可重新配置）2=configuration_optional 4=hidden_from_picker；updatePeriodMillis 单位毫秒。
+activities.tsv 列出了 manifest 里声明的全部界面（Activity）及其 intent-filter，可用于核对功能清单。

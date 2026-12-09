@@ -1,0 +1,1154 @@
+[
+  {
+    "id": "R2-01",
+    "title": "记账共用表单骨架",
+    "area": "a2-ledger",
+    "oldBj": [
+      "BJ-01"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#0"
+    ],
+    "evidence": [
+      "qj-22-panel"
+    ],
+    "summary": "支出、收入、转账共享面板；分类和快捷项替换。CC 可缩短现有本地表单的高频字段路径，新增转账须另定数据模型。"
+  },
+  {
+    "id": "R2-02",
+    "title": "查询明细与汇总同屏",
+    "area": "a2-ledger",
+    "oldBj": [
+      "BJ-02"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#1"
+    ],
+    "evidence": [
+      "qj-10-search"
+    ],
+    "summary": "筛选结果先呈笔数与收支，再列明细。CC 已有查询聚合，应优先检查结果卡与数据中心的相同条件是否使用同一口径。"
+  },
+  {
+    "id": "R2-03",
+    "title": "卡片就地显隐菜单",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-03"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#2"
+    ],
+    "evidence": [
+      "qj-02-home"
+    ],
+    "summary": "首页预算、近期统计卡可各自打开菜单；减少到设置寻找开关的成本。CC 今天页是否允许隐藏模块需要单独决定。"
+  },
+  {
+    "id": "R2-04",
+    "title": "分类占比与趋势下钻",
+    "area": "a2-ledger",
+    "oldBj": [
+      "BJ-04"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#3"
+    ],
+    "evidence": [
+      "qj-04-report"
+    ],
+    "summary": "月年统计、图形切换、分类报表在一条浏览路径上。CC 已有分类和趋势数据，可研究筛选联动，不能重做既有统计。"
+  },
+  {
+    "id": "R2-05",
+    "title": "小组件配置与预览同屏",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-05"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#4"
+    ],
+    "evidence": [
+      "qj-16-widget"
+    ],
+    "summary": "不透明度、圆角、显示结余、三种颜色与重置保存同屏；可借鉴可见反馈，但任意配色应受对比度约束。"
+  },
+  {
+    "id": "R2-06",
+    "title": "能力状态与下一步",
+    "area": "a7-settings",
+    "oldBj": [
+      "BJ-06"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#5"
+    ],
+    "evidence": [
+      "qj-17-auto"
+    ],
+    "summary": "方式列表同时写机制和未授权、未开启状态。CC AI 服务已经区分配置和检查，应复用真实状态而非另造在线承诺。"
+  },
+  {
+    "id": "R2-07",
+    "title": "未来事项按日期浏览",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-07"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#6"
+    ],
+    "evidence": [
+      "qj-03-calendar"
+    ],
+    "summary": "月历旁列期限事项，形成日期到记录的入口。CC 可基于现有待办和物品事实形成未来范围预览，不复制数据。"
+  },
+  {
+    "id": "R2-08",
+    "title": "重复录入的显式处置",
+    "area": "a2-ledger",
+    "oldBj": [],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#7"
+    ],
+    "evidence": [
+      "qj-17-auto"
+    ],
+    "summary": "重复账单检测显示弹窗确认策略；用于提示潜在重复，不能将相同金额或名称直接判成重复并丢弃。"
+  },
+  {
+    "id": "R2-09",
+    "title": "多币种与显示币种",
+    "area": "a2-ledger",
+    "oldBj": [],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#8"
+    ],
+    "evidence": [
+      "qj-14-settings"
+    ],
+    "summary": "多币种开关和默认货币是独立选项。引入汇率、账户余额会增加 CC 金额口径复杂度，先保留范围外候选。"
+  },
+  {
+    "id": "R2-10",
+    "title": "多账本分隔与排序",
+    "area": "a2-ledger",
+    "oldBj": [],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#9"
+    ],
+    "evidence": [
+      "qj-07-ledger"
+    ],
+    "summary": "账本列表提供新建和拖拽排序。CC 当前单本地账务模型不应仅因竞品存在就复制账本系统。"
+  },
+  {
+    "id": "R2-11",
+    "title": "预算与消费评价",
+    "area": "a2-ledger",
+    "oldBj": [],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#10"
+    ],
+    "evidence": [
+      "qj-08-budget"
+    ],
+    "summary": "预算设定与分类预算入口清晰，但 CC 明确不做消费预算或评价，本候选只记录冲突。"
+  },
+  {
+    "id": "R2-12",
+    "title": "周期记账与分期",
+    "area": "a2-ledger",
+    "oldBj": [],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#11"
+    ],
+    "evidence": [
+      "qj-11-installment"
+    ],
+    "summary": "分期说明明确自动入账、记录可修改、分期任务不可修改。自动财务写入需要独立确认机制，不能作为普通 UI 优化。"
+  },
+  {
+    "id": "R2-13",
+    "title": "本地功能搜索",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-08"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#0"
+    ],
+    "evidence": [
+      "mh-01-home"
+    ],
+    "summary": "统一搜索覆盖工具名称，适合不知道入口的场景。CC 可先复用对话导航与场景提示；在 hub 增设搜索要检查 AD-049 两格入口约束。"
+  },
+  {
+    "id": "R2-14",
+    "title": "入口分组与折叠",
+    "area": "a9-data-center",
+    "oldBj": [
+      "BJ-09"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#1"
+    ],
+    "evidence": [
+      "mh-05-all-tab"
+    ],
+    "summary": "工具按日常、发现、文件组织，标题带收起。CC 只有六域，应在窄屏或未来入口增长时再评估折叠价值。"
+  },
+  {
+    "id": "R2-15",
+    "title": "自定义启动页",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-10"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#2"
+    ],
+    "evidence": [
+      "mh-06-fav-tab"
+    ],
+    "summary": "收藏空态提供设为启动页。CC 已规定冷启动对话页，不能直接替换为工具台。"
+  },
+  {
+    "id": "R2-16",
+    "title": "习惯日常摘要与月历",
+    "area": "a1-habit",
+    "oldBj": [
+      "BJ-11"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#3"
+    ],
+    "evidence": [
+      "mh-04-mine"
+    ],
+    "summary": "日常聚合显示完成数、连续次数、月度完成率和月历。证据不是一周记录带。CC 可先补中性记录摘要，不能把未打卡推成失败评价。"
+  },
+  {
+    "id": "R2-17",
+    "title": "小组件画廊示例标识",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-12"
+    ],
+    "apps": [
+      "wooden-letter",
+      "qianji",
+      "habit",
+      "ticktick"
+    ],
+    "sources": [
+      "wooden-letter#4",
+      "qianji-ui#8",
+      "wooden-letter-ui#8",
+      "habit-ui#8",
+      "ticktick-ui#8"
+    ],
+    "evidence": [
+      "mh-14-widgets",
+      "qj-16-widget",
+      "apk/habit/providers.txt",
+      "tk-26-habit-month"
+    ],
+    "summary": "画廊明确说明示例内容并显示不同尺寸。仅凭截图不能证明与原生 widget 共用真实组件，CC 应保留示例与真实数据区分。"
+  },
+  {
+    "id": "R2-18",
+    "title": "命名皮肤与品牌装饰",
+    "area": "a10-ui-tokens",
+    "oldBj": [
+      "BJ-13"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#5"
+    ],
+    "evidence": [
+      "mh-15-theme"
+    ],
+    "summary": "主题卡使用中文名与英文装饰字。CC 已确定留白极简和品牌整卡，主题商店无必要。"
+  },
+  {
+    "id": "R2-19",
+    "title": "设置按任务分层",
+    "area": "a7-settings",
+    "oldBj": [
+      "BJ-14"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#6"
+    ],
+    "evidence": [
+      "mh-16-settings"
+    ],
+    "summary": "基本设置、诗句小部件、其它分区减少平铺。CC 已有分组和独立 AI 详情，按查找成本检查即可。"
+  },
+  {
+    "id": "R2-20",
+    "title": "上次工具的恢复入口",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-15"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#7"
+    ],
+    "evidence": [
+      "mh-16-settings"
+    ],
+    "summary": "启动后提示上一次使用的工具，保持当前首页又能快速回到任务。CC 可研究一次性恢复提示，避免自动改变冷启动落点。"
+  },
+  {
+    "id": "R2-21",
+    "title": "体重近期变化与缺测",
+    "area": "a4-items-notes-weight",
+    "oldBj": [],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#8"
+    ],
+    "evidence": [
+      "mh-14-widgets"
+    ],
+    "summary": "示例体重卡展示本周与缺测日期，并注明相对本周首次测量。CC 趋势应写比较基准、缺测留空，不给健康结论。"
+  },
+  {
+    "id": "R2-22",
+    "title": "笔记低干扰编辑",
+    "area": "a4-items-notes-weight",
+    "oldBj": [],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#9"
+    ],
+    "evidence": [
+      "mh-09-note"
+    ],
+    "summary": "单正文输入和保存入口使记录直接。纸张皮肤属于装饰；CC 应保留本地纯文本和不丢草稿。"
+  },
+  {
+    "id": "R2-23",
+    "title": "番茄计时与任务模板",
+    "area": "a3-todo",
+    "oldBj": [],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#10"
+    ],
+    "evidence": [
+      "mh-11-pomodoro"
+    ],
+    "summary": "预设时长的任务卡有开始按钮；完整计时通知链未验证。CC 若扩专注需独立需求，不能当成待办的小修改。"
+  },
+  {
+    "id": "R2-24",
+    "title": "工具目录只借入口组织",
+    "area": "a9-data-center",
+    "oldBj": [],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#11"
+    ],
+    "evidence": [
+      "mh-05-all-tab"
+    ],
+    "summary": "尺子、随机数等工具并列，目录覆盖面很广。CC 仅已有纯计算族可复用，不扩联网解析或插件市场。"
+  },
+  {
+    "id": "R2-25",
+    "title": "习惯总览四维指标",
+    "area": "a1-habit",
+    "oldBj": [
+      "BJ-16"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#0"
+    ],
+    "evidence": [
+      "hb-16-detail-scored"
+    ],
+    "summary": "成绩、月、年、总数同屏但成绩并非当日完成率。CC 禁止照搬不透明评分，只考虑已有事实的中性摘要。"
+  },
+  {
+    "id": "R2-26",
+    "title": "成绩图与历史图分开",
+    "area": "a1-habit",
+    "oldBj": [
+      "BJ-17"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#1"
+    ],
+    "evidence": [
+      "hb-16-detail-scored"
+    ],
+    "summary": "评分曲线和历史柱图分开，时间粒度独立。CC 可借分开概念的说明方式；评分模型属于既有排除项。"
+  },
+  {
+    "id": "R2-27",
+    "title": "多月日历与频率图",
+    "area": "a1-habit",
+    "oldBj": [
+      "BJ-18"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#2"
+    ],
+    "evidence": [
+      "hb-12-history"
+    ],
+    "summary": "日历、最佳连续、频率分块。摘要不能证明五个月同时可见，需看截图；CC 现有历史月历应先复用。"
+  },
+  {
+    "id": "R2-28",
+    "title": "跳过与无数据的状态",
+    "area": "a1-habit",
+    "oldBj": [
+      "BJ-19"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#3"
+    ],
+    "evidence": [
+      "hb-07-settings"
+    ],
+    "summary": "设置解释跳过保留连续、问号区分未录入和未完成。CC 的二态当日打卡不能直接加第三态，必须重定统计和迁移规则。"
+  },
+  {
+    "id": "R2-29",
+    "title": "设置说明行为及生效时机",
+    "area": "a7-settings",
+    "oldBj": [
+      "BJ-20"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#4"
+    ],
+    "evidence": [
+      "hb-07-settings"
+    ],
+    "summary": "设置副文案说明如何操作、是否需重启、对统计的影响。CC 可对关键状态补短说明，不给每条机械加长文。"
+  },
+  {
+    "id": "R2-30",
+    "title": "删除按钮使用明确动词",
+    "area": "a10-ui-tokens",
+    "oldBj": [
+      "BJ-21"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#5"
+    ],
+    "evidence": [
+      "hb-18-delete-confirm"
+    ],
+    "summary": "截图确实把删除确认按钮翻译成未完成和完成了，属于歧义反例。CC 保持删除与取消，不能当作可借鉴设计。"
+  },
+  {
+    "id": "R2-31",
+    "title": "可恢复备份与分析导出分离",
+    "area": "a7-settings",
+    "oldBj": [
+      "BJ-22"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#6"
+    ],
+    "evidence": [
+      "hb-08-settings-bottom"
+    ],
+    "summary": "完整备份可重新导入，CSV 明示不可重新导入。CC 应核对现有备份说明，再评估新增只读分析导出。"
+  },
+  {
+    "id": "R2-32",
+    "title": "可量化习惯类型",
+    "area": "a1-habit",
+    "oldBj": [],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#7"
+    ],
+    "evidence": [
+      "hb-02-add"
+    ],
+    "summary": "创建入口区分完成与否和可量化。CC 每日一次模型与数值目标不同，属于需求扩展而非表单加字段。"
+  },
+  {
+    "id": "R2-33",
+    "title": "灵活频率规则",
+    "area": "a1-habit",
+    "oldBj": [],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#8"
+    ],
+    "evidence": [
+      "device:habit-boolean-frequency"
+    ],
+    "summary": "本轮真机打开布尔频率弹层，显示每天、每若干天、每周若干次、每月若干次及每若干天若干次。只观察未保存；实际计数和提醒语义仍需验证。CC 现行每日规则需用户改变决定。"
+  },
+  {
+    "id": "R2-34",
+    "title": "延后一天的分界",
+    "area": "a1-habit",
+    "oldBj": [],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#9"
+    ],
+    "evidence": [
+      "hb-07-settings"
+    ],
+    "summary": "设置可到凌晨三点切换新一天，且提示重启生效。会影响跨日、时区和提醒，CC 不应独立改变某个视图的日期。"
+  },
+  {
+    "id": "R2-35",
+    "title": "通知保留与排障入口",
+    "area": "a7-settings",
+    "oldBj": [],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#10"
+    ],
+    "evidence": [
+      "hb-08-settings-bottom"
+    ],
+    "summary": "使通知持久、自定义通知、错误报告和修复数据库分区。CC 可补清晰排障路径，不承诺绕过系统限制。"
+  },
+  {
+    "id": "R2-36",
+    "title": "小组件按单条习惯配置",
+    "area": "a8-widgets",
+    "oldBj": [],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#11"
+    ],
+    "evidence": [
+      "apk/habit/providers.txt"
+    ],
+    "summary": "六种 provider 指向习惯选择活动，按类型分布尔和数值。可借实例绑定实体的方式，删除实体后的空态必须定义。"
+  },
+  {
+    "id": "R2-37",
+    "title": "教程清单化但隔离业务数据",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-23"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#0"
+    ],
+    "evidence": [
+      "tk-01-welcome"
+    ],
+    "summary": "教程被组织为可操作任务，便于逐项探索。CC 若借鉴应独立保存引导进度，不能生成假的待办污染今天和统计。"
+  },
+  {
+    "id": "R2-38",
+    "title": "快速输入面板与字段入口",
+    "area": "a6-chat",
+    "oldBj": [
+      "BJ-24"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#1"
+    ],
+    "evidence": [
+      "tk-09-after-guide-close"
+    ],
+    "summary": "快速输入面板随键盘出现，保留描述和字段快捷入口。CC 已有胶囊输入，增设第二套面板与 AD-044 需要对齐。"
+  },
+  {
+    "id": "R2-39",
+    "title": "同一任务的多种视图",
+    "area": "a3-todo",
+    "oldBj": [
+      "BJ-25"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#2"
+    ],
+    "evidence": [
+      "tk-21-quadrant-real"
+    ],
+    "summary": "四象限与日历是不同投影。CC 可先评估现有截止日期的范围筛选，四象限依赖优先级口径。"
+  },
+  {
+    "id": "R2-40",
+    "title": "侧边栏集中视图导航",
+    "area": "a5-today-hub",
+    "oldBj": [
+      "BJ-26"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#3"
+    ],
+    "evidence": [
+      "tk-07-drawer"
+    ],
+    "summary": "今天、收集箱和清单在抽屉集中。CC 已采用品牌入口两格 tab，整套侧栏会改变 AD-049。"
+  },
+  {
+    "id": "R2-41",
+    "title": "纪念日与倒数展示",
+    "area": "a4-items-notes-weight",
+    "oldBj": [
+      "BJ-27"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#4"
+    ],
+    "evidence": [
+      "tk-20-calendar-real"
+    ],
+    "summary": "日历有倒数纪念日事项；小组件静态声明包含倒数列表和单项。CC 物品到期不等同纪念日，新增数据域需另定范围。"
+  },
+  {
+    "id": "R2-42",
+    "title": "入口可配置",
+    "area": "a9-data-center",
+    "oldBj": [
+      "BJ-28"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#5"
+    ],
+    "evidence": [
+      "tk-11-more-sheet"
+    ],
+    "summary": "更多面板有编辑入口；仅该截图不能确认可编辑项和保存行为。CC 六模块固定入口不应据此直接改动。"
+  },
+  {
+    "id": "R2-43",
+    "title": "习惯周月记录切换",
+    "area": "a1-habit",
+    "oldBj": [
+      "BJ-29"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#6"
+    ],
+    "evidence": [
+      "tk-25-habit-record"
+    ],
+    "summary": "三个 tab 按观察尺度分工；月页明确示例且会员专享。CC 可以研究只读历史的范围切换，不抄会员样例为真实数据。"
+  },
+  {
+    "id": "R2-44",
+    "title": "空态说明收录条件",
+    "area": "a9-data-center",
+    "oldBj": [
+      "BJ-30"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#7"
+    ],
+    "evidence": [
+      "tk-10-today"
+    ],
+    "summary": "今天页解释哪些任务会出现在这里。CC 可在筛选无结果与完全无数据之间分别给出清除筛选、新建等下一步。"
+  },
+  {
+    "id": "R2-45",
+    "title": "分段控件匹配切换层级",
+    "area": "a10-ui-tokens",
+    "oldBj": [
+      "BJ-31"
+    ],
+    "apps": [
+      "ticktick",
+      "qianji",
+      "wooden-letter",
+      "habit"
+    ],
+    "sources": [
+      "ticktick#8",
+      "qianji-ui#0",
+      "wooden-letter-ui#0",
+      "habit-ui#0",
+      "ticktick-ui#0"
+    ],
+    "evidence": [
+      "tk-22-focus",
+      "qj-22-panel",
+      "mh-01-home",
+      "hb-16-detail-scored"
+    ],
+    "summary": "顶部标签切换专注模式，另有习惯周月记录。CC 已有多种选择器，应按层级统一现有组件，不追加无必要样式。"
+  },
+  {
+    "id": "R2-46",
+    "title": "状态文字与颜色并用",
+    "area": "a10-ui-tokens",
+    "oldBj": [
+      "BJ-32"
+    ],
+    "apps": [
+      "ticktick",
+      "qianji",
+      "wooden-letter",
+      "habit"
+    ],
+    "sources": [
+      "ticktick#9",
+      "qianji-ui#1",
+      "wooden-letter-ui#1",
+      "habit-ui#1",
+      "ticktick-ui#1"
+    ],
+    "evidence": [
+      "tk-21-quadrant-real",
+      "qj-17-auto",
+      "mh-15-theme",
+      "hb-07-settings"
+    ],
+    "summary": "四象限各有文字标签和色标；CC 状态也应能脱离颜色理解。金额红绿不能从竞品无条件复制。"
+  },
+  {
+    "id": "R2-47",
+    "title": "分组收起与数量一致",
+    "area": "a9-data-center",
+    "oldBj": [
+      "BJ-33"
+    ],
+    "apps": [
+      "ticktick",
+      "qianji",
+      "wooden-letter",
+      "habit"
+    ],
+    "sources": [
+      "ticktick#10",
+      "qianji-ui#2",
+      "wooden-letter-ui#2",
+      "habit-ui#2",
+      "ticktick-ui#2"
+    ],
+    "evidence": [
+      "tk-01-welcome",
+      "qj-02-home",
+      "mh-05-all-tab",
+      "hb-08-settings-bottom"
+    ],
+    "summary": "教程分组标题带数量和展开标记。CC 若引入折叠，数量须与过滤结果一致，刷新和空组行为须明确。"
+  },
+  {
+    "id": "R2-48",
+    "title": "图表标题和数值分层",
+    "area": "a10-ui-tokens",
+    "oldBj": [
+      "BJ-34"
+    ],
+    "apps": [
+      "ticktick",
+      "qianji",
+      "wooden-letter",
+      "habit"
+    ],
+    "sources": [
+      "ticktick#11",
+      "qianji-ui#3",
+      "wooden-letter-ui#3",
+      "habit-ui#3",
+      "ticktick-ui#3"
+    ],
+    "evidence": [
+      "tk-22-focus",
+      "qj-04-report",
+      "mh-14-widgets",
+      "hb-16-detail-scored"
+    ],
+    "summary": "计时器突出数字并弱化装饰，不能把计时页当统计图规格。图表正文证据主要由钱迹报表与习惯详情补齐。"
+  },
+  {
+    "id": "R2-49",
+    "title": "小组件按数据形态扩展",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-35"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#4"
+    ],
+    "evidence": [
+      "apk/qianji/providers.txt"
+    ],
+    "summary": "同一账务域有柱图、热图、当天与月度汇总。CC 可先做一个有价值的形态原型，provider 数量不等于体验优劣。"
+  },
+  {
+    "id": "R2-50",
+    "title": "每个小组件实例独立配置",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-36"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#11"
+    ],
+    "evidence": [
+      "apk/habit/providers.txt"
+    ],
+    "summary": "绑定条目与展示选项需要按实例保存；有 configure 声明不等于支持重新配置，二者应分别验证。"
+  },
+  {
+    "id": "R2-51",
+    "title": "小组件图表优先可读性",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-37"
+    ],
+    "apps": [
+      "qianji"
+    ],
+    "sources": [
+      "qianji#3"
+    ],
+    "evidence": [
+      "qj-04-report"
+    ],
+    "summary": "先交代统计范围和合计，再显示稀疏趋势。读取成功且确无交易的月份应显示确定性零；缺测或读取失败不能冒充零。图形不得靠低对比细线表达关键数据。"
+  },
+  {
+    "id": "R2-52",
+    "title": "系统选择器说明与预览",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-38"
+    ],
+    "apps": [
+      "ticktick"
+    ],
+    "sources": [
+      "ticktick#4"
+    ],
+    "evidence": [
+      "apk/ticktick/providers.txt"
+    ],
+    "summary": "description、previewImage 与实际 widget 是不同契约；CC 已有名称和预览，但缺系统选择器 description，应补一句话说明数据和交互。"
+  },
+  {
+    "id": "R2-53",
+    "title": "诗句小组件范围评估",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-39"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#6"
+    ],
+    "evidence": [
+      "mh-16-settings"
+    ],
+    "summary": "诗句条可配置字体和背景，但数据来源和刷新成本不明。CC 不为情绪装饰引入新联网依赖。"
+  },
+  {
+    "id": "R2-54",
+    "title": "桌面完成与打卡",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-40"
+    ],
+    "apps": [
+      "habit"
+    ],
+    "sources": [
+      "habit#11"
+    ],
+    "evidence": [
+      "apk/habit/providers.txt"
+    ],
+    "summary": "CC 已有待办完成和习惯打卡；本轮不再当作缺口，关注操作失败、实体删除和撤销窗口的真实反馈。"
+  },
+  {
+    "id": "R2-55",
+    "title": "声明刷新与事件刷新分离",
+    "area": "a8-widgets",
+    "oldBj": [
+      "BJ-41"
+    ],
+    "apps": [
+      "wooden-letter"
+    ],
+    "sources": [
+      "wooden-letter#4"
+    ],
+    "evidence": [
+      "apk/wooden-letter/providers.txt"
+    ],
+    "summary": "900000 毫秒是声明值，不能据此承诺十五分钟系统刷新。CC 的事件重算与定时兜底应分别解释。"
+  },
+  {
+    "id": "R2-56",
+    "title": "字号层级而非抄字体数值",
+    "area": "a10-ui-tokens",
+    "oldBj": [],
+    "apps": [
+      "habit",
+      "qianji",
+      "wooden-letter",
+      "ticktick"
+    ],
+    "sources": [
+      "qianji-ui#4",
+      "wooden-letter-ui#4",
+      "habit-ui#4",
+      "ticktick-ui#4"
+    ],
+    "evidence": [
+      "hb-07-settings",
+      "qj-17-auto",
+      "mh-15-theme",
+      "tk-01-welcome"
+    ],
+    "summary": "控件边框高度不是字号；依据墨迹和容器只能估计。CC 现有字阶和大字体适配比复制竞品字号可靠。"
+  },
+  {
+    "id": "R2-57",
+    "title": "卡片边距和列表密度",
+    "area": "a10-ui-tokens",
+    "oldBj": [],
+    "apps": [
+      "qianji",
+      "wooden-letter",
+      "habit",
+      "ticktick"
+    ],
+    "sources": [
+      "qianji-ui#5",
+      "wooden-letter-ui#5",
+      "habit-ui#5",
+      "ticktick-ui#5"
+    ],
+    "evidence": [
+      "qj-17-auto",
+      "mh-15-theme",
+      "hb-07-settings",
+      "tk-01-welcome"
+    ],
+    "summary": "钱迹卡片外边距约12dp，滴答欢迎卡约16dp；CC 可比较信息密度，但保留当前22圆角与既有间距系统。"
+  },
+  {
+    "id": "R2-58",
+    "title": "状态不只依赖颜色",
+    "area": "a10-ui-tokens",
+    "oldBj": [],
+    "apps": [
+      "ticktick",
+      "qianji",
+      "wooden-letter",
+      "habit"
+    ],
+    "sources": [
+      "qianji-ui#6",
+      "wooden-letter-ui#6",
+      "habit-ui#6",
+      "ticktick-ui#6"
+    ],
+    "evidence": [
+      "tk-21-quadrant-real",
+      "qj-17-auto",
+      "mh-16-settings",
+      "hb-07-settings"
+    ],
+    "summary": "关键状态同时用文字、图标或形状，避免借鉴配色时丢失无障碍语义。现有状态胶囊应优先复用。"
+  },
+  {
+    "id": "R2-59",
+    "title": "说明行随文本自适应",
+    "area": "a7-settings",
+    "oldBj": [],
+    "apps": [
+      "habit",
+      "qianji",
+      "wooden-letter",
+      "ticktick"
+    ],
+    "sources": [
+      "qianji-ui#7",
+      "wooden-letter-ui#7",
+      "habit-ui#7",
+      "ticktick-ui#7"
+    ],
+    "evidence": [
+      "hb-07-settings",
+      "qj-21-settings-bottom",
+      "mh-16-settings",
+      "apk/ticktick/resources.tsv"
+    ],
+    "summary": "同页设置行高随副文案从约72增至91dp，说明长文本需要自适应而非统一固定高度。"
+  },
+  {
+    "id": "R2-60",
+    "title": "透明背景配置的可读性",
+    "area": "a8-widgets",
+    "oldBj": [],
+    "apps": [
+      "qianji",
+      "wooden-letter",
+      "habit",
+      "ticktick"
+    ],
+    "sources": [
+      "qianji-ui#9",
+      "wooden-letter-ui#9",
+      "habit-ui#9",
+      "ticktick-ui#9"
+    ],
+    "evidence": [
+      "qj-16-widget",
+      "mh-16-settings",
+      "hb-07-settings",
+      "apk/ticktick/resources.tsv"
+    ],
+    "summary": "不透明度、文字颜色、背景会共同改变对比度。若开放配置，应测试浅深壁纸并提供可恢复默认值，不能只测白底预览。"
+  },
+  {
+    "id": "R2-61",
+    "title": "入口能力文案与实际功能对齐",
+    "area": "a7-settings",
+    "oldBj": [],
+    "apps": [],
+    "sources": [
+      "cc-state:a7-settings"
+    ],
+    "evidence": [
+      "cc-state/a7-settings.md",
+      "cc-state/a8-widgets.md"
+    ],
+    "summary": "入口页恢复字样超过仅有导出的能力；六类可操作小组件泛称也超过仅待办/习惯可写、其余摘要只读的范围。统一修正能力文案；真正导入恢复另立方案。"
+  }
+]
