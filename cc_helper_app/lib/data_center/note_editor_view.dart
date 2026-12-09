@@ -13,6 +13,8 @@ import '../tokens/app_tokens.dart';
 /// 小米风格的无框笔记编辑画布。
 ///
 /// 标题和正文控制器由表单页持有，保存、错误状态与草稿保护仍由表单页负责。
+/// [`footer`]（P1-6 标签栏）渲染在画布可滚动区底部，随画布一起滚动——
+/// 小视口 + 大字号 + 键盘顶起时不另占固定高度、不顶出溢出。
 class NoteEditorView extends StatefulWidget {
   /// 构造笔记编辑画布。
   const NoteEditorView({
@@ -25,6 +27,7 @@ class NoteEditorView extends StatefulWidget {
     required this.isBusy,
     required this.onTitleChanged,
     required this.onBodyChanged,
+    this.footer,
   });
 
   /// 标题输入控制器。
@@ -50,6 +53,9 @@ class NoteEditorView extends StatefulWidget {
 
   /// 正文变化回调。
   final ValueChanged<String> onBodyChanged;
+
+  /// 画布底部附加内容（P1-6 标签栏；可空，不占固定高度，随画布滚动）。
+  final Widget? footer;
 
   @override
   State<NoteEditorView> createState() => _NoteEditorViewState();
@@ -113,7 +119,8 @@ class _NoteEditorViewState extends State<NoteEditorView> {
       if (_titleCodePoints > 50) '标题超出${_titleCodePoints - 50}字',
       if (_bodyCodePoints > 5000) '正文超出${_bodyCodePoints - 5000}字',
     ].join(' · ');
-    final metadata = '$dateTime  |  $_bodyCodePoints字'
+    final metadata =
+        '$dateTime  |  $_bodyCodePoints字'
         '${overLimit ? ' · $overflowText' : ''}';
 
     return Padding(
@@ -251,6 +258,10 @@ class _NoteEditorViewState extends State<NoteEditorView> {
                         ),
                       ),
                     ),
+                    if (widget.footer != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.sp2),
+                      widget.footer!,
+                    ],
                   ],
                 ),
               ),

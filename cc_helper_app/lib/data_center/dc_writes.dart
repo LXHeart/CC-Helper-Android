@@ -28,7 +28,14 @@ import '../agent/commands/habit_commands.dart'
         errHabitNameMultiline,
         errHabitNameTooLong;
 import '../agent/commands/notes_commands.dart'
-    show errNoteBodyEmpty, errNoteBodyTooLong, errNoteTitleTooLong;
+    show
+        errNoteBodyEmpty,
+        errNoteBodyTooLong,
+        errNoteSummaryEmpty,
+        errNoteSummaryTooLong,
+        errNoteTagInvalid,
+        errNoteTitleTooLong,
+        errNoteTooManyTags;
 import '../agent/commands/todo_commands.dart'
     show errAlreadyDone, errUndoWindowExpired, TodoCommands;
 import '../agent/domain_models.dart';
@@ -62,6 +69,14 @@ String notesReasonText(String code) {
       return '正文最多 5000 字（追加后整篇也算），这条没有写入。';
     case errNoteTitleTooLong:
       return '标题最多 50 个字，这条没有写入。';
+    case errNoteTagInvalid:
+      return '标签要是 1 到 10 个字，不能有换行，也不能重名。';
+    case errNoteTooManyTags:
+      return '每条笔记最多 3 个标签。';
+    case errNoteSummaryEmpty:
+      return '附件摘要不能是空的。';
+    case errNoteSummaryTooLong:
+      return '附件摘要最多 2000 字，这条没有写入。';
     default:
       return '这条没能记上（$code）。';
   }

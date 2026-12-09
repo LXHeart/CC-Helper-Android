@@ -1621,6 +1621,14 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               : '手动',
         ),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
+        // ⚠️ P1-6：标签与附件摘要（字段值完整可见，不截断，AUX-AC-09）。
+        DataCenterField(
+          label: '标签',
+          value: record.tags.isEmpty ? '未设置' : record.tags.join('、'),
+        ),
+        if (record.attachmentSummary != null &&
+            record.attachmentSummary!.isNotEmpty)
+          DataCenterField(label: '附件摘要', value: record.attachmentSummary!),
       ],
     );
   }

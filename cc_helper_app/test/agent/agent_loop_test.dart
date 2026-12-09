@@ -144,14 +144,17 @@ void main() {
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
     // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50；
-    //   批 11 +alarm.set = 51（工程设计 §2.6 + 批 11 AD-036）。
-    expect(schemas.length, 51);
+    //   批 11 +alarm.set = 51；P1-6 +notes.attachSummary = 52
+    //   （工程设计 §2.6 + 批 11 AD-036）。
+    expect(schemas.length, 52);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
     // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);
     expect(schemas.any((s) => s.id == 'kit.kinship'), isTrue);
     // ⚠️ 批 9 新域：notes.* / habit.* 进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'notes.add'), isTrue);
+    // ⚠️ P1-6：notes.attachSummary 也要进 LLM 请求面。
+    expect(schemas.any((s) => s.id == 'notes.attachSummary'), isTrue);
     expect(schemas.any((s) => s.id == 'habit.check_in'), isTrue);
     expect(schemas.first.jsonSchema['type'], 'object');
   });

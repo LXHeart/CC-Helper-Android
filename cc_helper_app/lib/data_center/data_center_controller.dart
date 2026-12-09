@@ -571,6 +571,7 @@ String noteDisplayTitle(Note note) {
 ///
 /// ⚠️ dc-notes 镜头：行右值不再放来源——语音 / 对话来源**并入副行标签化**
 ///   （「更新于 … · 来源 语音」），信息不丢；手动来源本就无标，不追加。
+/// ⚠️ P1-6：有标签的笔记在行内小标签位展示标签（`tag`，多个用 ` · ` 连接）。
 DataCenterRow noteRow(Note note) {
   final sourceLabel = note.source == 'voice'
       ? '语音'
@@ -583,6 +584,7 @@ DataCenterRow noteRow(Note note) {
     subtitle: sourceLabel == null
         ? '更新于 ${_millisLabel(note.updatedAt)}'
         : '更新于 ${_millisLabel(note.updatedAt)} · 来源 $sourceLabel',
+    tag: note.tags.isEmpty ? null : note.tags.join(' · '),
   );
 }
 

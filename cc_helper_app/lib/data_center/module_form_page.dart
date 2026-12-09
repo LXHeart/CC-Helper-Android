@@ -25,6 +25,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/commands/notes_commands.dart' show noteCodePoints;
 import '../agent/commands/todo_commands.dart' show kTodoNewTaskDefaultReminder;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
@@ -36,7 +37,8 @@ import '../notify/reminder_planner.dart'
 import '../notify/reminder_preview.dart';
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showSettingsDate, showSettingsTime;
-import '../storage/envelope.dart' show Habit, Note;
+import '../storage/envelope.dart'
+    show Habit, Note, kNoteMaxTags, kNoteTagMaxCodePoints;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
@@ -95,6 +97,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   bool _busy = false;
   String? _errorText;
   String? _errorFieldKey;
+
+  /// 笔记标签输入框（P1-6；**不在 `_text` 表里**——它是临时输入、不是
+  /// 草稿字段，进 `_text` 会让「只敲了字还没添加」也被判成脏稿）。
+  final TextEditingController _noteTagController = TextEditingController();
+
+  /// 笔记标签的就地报错（只在标签行下显示，不走顶栏 `_errorText`）。
+  String? _noteTagError;
 
   /// 编辑载入是否失败（批 10 · C08-3：失败 → 如实失败态，**不渲染空表单
   /// 和保存条**；返回不弹脏稿保护框 —— 一个字段都没动过）。
@@ -326,6 +335,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     for (final node in _focus.values) {
       node.dispose();
     }
+    _noteTagController.dispose();
     super.dispose();
   }
 
@@ -554,6 +564,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           if (record == null) throw StateError('gone');
           _ctrl('title', record.title ?? '');
           _ctrl('body', record.body);
+          // ⚠️ P1-6：标签以 '\n' 连接进 `_choice['tags']`（标签名不含换行，
+          //   命令层校验保证）→ `_snapshot` / `_isDirty` 复用既有草稿机制。
+          _pickPut('tags', record.tags.join('\n'));
           break;
         case DataCenterModule.habits:
           final list = await ref.read(habitsListProvider.future);
@@ -1224,6 +1237,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       final outcome = await commands.add(
         title: titleText.trim().isEmpty ? null : titleText,
         body: bodyText,
+        tags: _noteTags,
       );
       return outcome.ok ? null : notesReasonText(outcome.reason);
     }
@@ -1231,8 +1245,59 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       widget.id!,
       title: titleText,
       body: bodyText,
+      tags: _noteTags,
     );
     return outcome.ok ? null : notesReasonText(outcome.reason);
+  }
+
+  /// 当前草稿的标签组（`_choice['tags']` 以 '\n' 连接；无标签 = 空列表）。
+  List<String> get _noteTags {
+    final raw = _pick('tags');
+    if (raw == null || raw.isEmpty) return const <String>[];
+    return raw.split('\n').where((String tag) => tag.isNotEmpty).toList();
+  }
+
+  /// 写回草稿标签组（经 `_setChoice` → 脏稿判定与 `_snapshot` 复用既有机制）。
+  void _setNoteTags(List<String> tags) {
+    _setChoice('tags', tags.join('\n'));
+  }
+
+  /// 添加一个标签（P1-6：表单侧只做**即时反馈**——空 / 超 10 字 / 重名 /
+  /// 已满 3 个就地报错；最终校验仍在命令层一份，不复制规则）。
+  void _addNoteTag() {
+    final name = _noteTagController.text.trim();
+    if (name.isEmpty || noteCodePoints(name) > kNoteTagMaxCodePoints) {
+      setState(() {
+        _noteTagError = '标签名要是 1 到 10 个字。';
+      });
+      return;
+    }
+    final tags = _noteTags;
+    if (tags.contains(name)) {
+      setState(() {
+        _noteTagError = '已经有这个标签了。';
+      });
+      return;
+    }
+    if (tags.length >= kNoteMaxTags) {
+      setState(() {
+        _noteTagError = '每条笔记最多 3 个标签。';
+      });
+      return;
+    }
+    _noteTagController.clear();
+    setState(() {
+      _noteTagError = null;
+    });
+    _setNoteTags(<String>[...tags, name]);
+  }
+
+  /// 摘掉一个标签。
+  void _removeNoteTag(String tag) {
+    setState(() {
+      _noteTagError = null;
+    });
+    _setNoteTags(_noteTags.where((String item) => item != tag).toList());
   }
 
   Future<String?> _saveHabits() async {
@@ -1255,6 +1320,115 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       _errorText = null;
       _errorFieldKey = null;
     });
+  }
+
+  /// 笔记标签栏（P1-6：画布可滚动区底部；已有标签 chips 可摘 + 输入框添加）。
+  ///
+  /// ⚠️ 画布本身已有左右 `sp5` 内边距，这里只留上下间距，不再加左右边距。
+  Widget _buildNoteTagBar(AppTokenSet tokens) {
+    final tags = _noteTags;
+    final full = tags.length >= kNoteMaxTags;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(0, AppSpacing.sp2, 0, AppSpacing.sp3),
+      decoration: BoxDecoration(
+        color: tokens.color('bg-chat'),
+        border: Border(top: BorderSide(color: tokens.color('line'))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (tags.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sp2),
+              child: Wrap(
+                spacing: AppSpacing.sp2,
+                runSpacing: AppSpacing.sp1,
+                children: <Widget>[
+                  for (final tag in tags)
+                    InputChip(
+                      key: ValueKey<String>('note-tag-chip-$tag'),
+                      label: Text(tag),
+                      labelStyle: TextStyle(
+                        fontSize: AppFontScale.bodySmall.size,
+                        color: tokens.color('text'),
+                      ),
+                      backgroundColor: tokens.color('card'),
+                      deleteIconColor: tokens.color('sub'),
+                      visualDensity: VisualDensity.compact,
+                      onDeleted: () => _removeNoteTag(tag),
+                    ),
+                ],
+              ),
+            ),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  key: const Key('note-tag-input'),
+                  controller: _noteTagController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _addNoteTag(),
+                  style: TextStyle(
+                    fontSize: AppFontScale.body.size,
+                    color: tokens.color('text'),
+                  ),
+                  decoration: InputDecoration(
+                    hintText: full ? '每条笔记最多 3 个标签' : '加个标签（1–10 个字）',
+                    isDense: true,
+                    filled: true,
+                    fillColor: tokens.color('card'),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sp3,
+                      vertical: AppSpacing.sp3,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                      borderSide: BorderSide.none,
+                    ),
+                    disabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sp2),
+              TextButton(
+                key: const Key('note-tag-add'),
+                // ⚠️ 满 3 个也不禁用按钮：点添加时 `_addNoteTag` 就地报错
+                //   （禁用会让「为什么加不上」零反馈）。
+                onPressed: _addNoteTag,
+                style: TextButton.styleFrom(
+                  foregroundColor: tokens.color('blue-d'),
+                  minimumSize: const Size(44, 44),
+                ),
+                child: const Text('添加'),
+              ),
+            ],
+          ),
+          if (_noteTagError != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sp1),
+            Text(
+              _noteTagError!,
+              key: const Key('note-tag-error'),
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                color: tokens.color('danger'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   /// 构造笔记页的简洁顶栏与保存动作。
@@ -1365,6 +1539,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                                   isBusy: _busy,
                                   onTitleChanged: (_) => _clearNoteError(),
                                   onBodyChanged: (_) => _clearNoteError(),
+                                  // ⚠️ P1-6：标签栏放画布可滚动区底部（随画布滚动），
+                                  //   不另占固定高度（小视口 + 大字号 + 键盘时不溢出）。
+                                  footer: _buildNoteTagBar(tokens),
                                 ),
                               ),
                             ),
@@ -1424,7 +1601,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                                 // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
                                 // 提交。」措辞不同场景、不混淆（§4.4）。
                                 Padding(
-                                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4,
+                                    0,
+                                    4,
+                                    14,
+                                  ),
                                   child: Text(
                                     '保存即校验并落盘，不再多问一次；未保存内容只在本页保留。',
                                     style: TextStyle(

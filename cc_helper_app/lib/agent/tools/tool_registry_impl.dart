@@ -3,7 +3,8 @@
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-tools.md §3~§7（工具全表）+ §1（首期范围）
 //       + docs/android/architecture/development-plan.md §3 C-6（注册表单一注册源）
-//       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项）
+//       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项；P1-6 笔记升级
+//         再加 notes.attachSummary → notes 6 项）
 //
 // 【注册范围（批 9 S2 扩域后定案）】
 //   expiry 11 项（query/add/update/delete/ack/restore/handle/stats +
@@ -12,11 +13,13 @@
 //   todo    6 项（query/add/update/complete/undo/clear_completed）
 //   weight  6 项（query/add/update/delete/stats/settings）
 //   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
-//   notes   5 项（add/append/query/update/delete）
+//   notes   6 项（add/append/query/update/delete/attachSummary；
+//                 P1-6：attachSummary = 附件摘要追加）
 //   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
 //   alarm   1 项（批 11 S11-4 · AD-036：set —— 拉起系统时钟新建闹钟界面）
 //   ────────────────────────────────
-//   合计 **51 项**（37 + 12 + todo.uncomplete + alarm.set；工程设计 §2.6 注册表面）
+//   合计 **52 项**（37 + 12 + todo.uncomplete + alarm.set + notes.attachSummary；
+//                 工程设计 §2.6 注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；

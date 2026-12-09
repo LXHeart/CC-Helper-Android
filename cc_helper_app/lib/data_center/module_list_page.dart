@@ -34,7 +34,8 @@ import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
-import 'dc_writes.dart' show TodoDcWrites, todoReasonText, habitsReasonText;
+import 'dc_writes.dart'
+    show TodoDcWrites, habitsReasonText, notesReasonText, todoReasonText;
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
 import 'ledger_summary_header.dart';
@@ -102,6 +103,17 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
   /// 笔记本地关键词。
   String _notesQuery = '';
 
+  /// 笔记标签筛选（'' = 全部标签；P1-6）。
+  String _notesTagFilter = '';
+
+  /// 笔记时间筛选（'all' / 'today' / '7d' / '30d'；P1-6）。
+  String _notesTimeFilter = 'all';
+
+  /// 「管理标签」入口焦点（管理页关闭后归还焦点；复用分类管理模式）。
+  final FocusNode _noteTagManageFocusNode = FocusNode(
+    debugLabel: 'note-tag-manage-entry',
+  );
+
   /// 待办行内完成的**命令层通道**（与详情页同一 `TodoDcWrites`，§2.4）。
   late final TodoDcWrites _todoWrites = TodoDcWrites(
     ref.read(todoCommandsProvider),
@@ -160,6 +172,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     }
     _scrollController.dispose();
     _categoryManageFocusNode.dispose();
+    _noteTagManageFocusNode.dispose();
     _searchController.dispose();
     _notesSearchController.dispose();
     super.dispose();
@@ -351,56 +364,151 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     }
   }
 
-  /// 笔记筛选（**本地关键词**；只在本地检索，§4.5）。
+  /// 笔记筛选（**本地关键词 + 时间 + 标签**；只在本地检索，§4.5；P1-6）。
+  ///
+  /// 检索口径与对话 `notes.query` **同一份**（`Note.matchesQuery`）：
+  /// 关键词多词分词 AND，标题 / 正文 / 标签 / 附件摘要都参与。
   Widget _buildNotesFilters(BuildContext context, AppTokenSet tokens) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        AppSpacing.sp2,
-        AppSpacing.sp4,
-        AppSpacing.sp2,
-      ),
-      child: TextField(
-        key: const Key('notes-search'),
-        controller: _notesSearchController,
-        style: TextStyle(
-          fontSize: AppFontScale.body.size,
-          color: tokens.color('text'),
+    // ⚠️ 标签从现有笔记派生（无独立标签注册表：标签只活在笔记上，管理页
+    //   改名 / 删除即批量改笔记；无标签时整行不出现，管理入口随之不可达——
+    //   与分类「读失败整行不出现 → 管理也不可达」同一口径）。
+    final read = ref.watch(notesListProvider).value;
+    final counts = <String, int>{};
+    for (final note in read?.value ?? const <Note>[]) {
+      for (final tag in note.tags) {
+        counts[tag] = (counts[tag] ?? 0) + 1;
+      }
+    }
+    final tags = counts.keys.toList()
+      ..sort((String a, String b) {
+        final byCount = counts[b]!.compareTo(counts[a]!);
+        if (byCount != 0) return byCount;
+        return a.compareTo(b);
+      });
+    const timeSegments = <(String, String)>[
+      ('all', '全部时间'),
+      ('today', '今天'),
+      ('7d', '近 7 天'),
+      ('30d', '近 30 天'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sp4,
+            AppSpacing.sp2,
+            AppSpacing.sp4,
+            AppSpacing.sp2,
+          ),
+          child: TextField(
+            key: const Key('notes-search'),
+            controller: _notesSearchController,
+            style: TextStyle(
+              fontSize: AppFontScale.body.size,
+              color: tokens.color('text'),
+            ),
+            decoration: InputDecoration(
+              hintText: '本地查找笔记',
+              isDense: true,
+              prefixIcon: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: LineIcon('search', size: 18, color: tokens.color('sub')),
+              ),
+              filled: true,
+              // dc 镜头 .search：白卡底 r14、无描边（C4：描边只给必要边界）。
+              fillColor: tokens.color('card'),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sp3,
+                vertical: AppSpacing.sp3,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            onChanged: (String value) => setState(() {
+              _notesQuery = value.trim();
+              _visibleCount = kDataCenterPageSize;
+            }),
+          ),
         ),
-        decoration: InputDecoration(
-          hintText: '本地查找笔记',
-          isDense: true,
-          prefixIcon: Align(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: LineIcon('search', size: 18, color: tokens.color('sub')),
-          ),
-          filled: true,
-          // dc 镜头 .search：白卡底 r14、无描边（C4：描边只给必要边界）。
-          fillColor: tokens.color('card'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sp3,
-            vertical: AppSpacing.sp3,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide.none,
-          ),
+        _chipRow(
+          context,
+          children: <Widget>[
+            for (final (String key, String label) in timeSegments)
+              DataCenterChip(
+                label: label,
+                selected: _notesTimeFilter == key,
+                onTap: () => setState(() {
+                  _notesTimeFilter = key;
+                  _visibleCount = kDataCenterPageSize;
+                }),
+              ),
+          ],
         ),
-        onChanged: (String value) => setState(() {
-          _notesQuery = value.trim();
-          _visibleCount = kDataCenterPageSize;
-        }),
-      ),
+        if (tags.isNotEmpty)
+          _chipRow(
+            context,
+            children: <Widget>[
+              DataCenterChip(
+                label: '全部标签',
+                selected: _notesTagFilter.isEmpty,
+                onTap: () => setState(() {
+                  _notesTagFilter = '';
+                  _visibleCount = kDataCenterPageSize;
+                }),
+              ),
+              for (final tag in tags)
+                DataCenterChip(
+                  label: tag,
+                  selected: _notesTagFilter == tag,
+                  onTap: () => setState(() {
+                    _notesTagFilter = tag;
+                    _visibleCount = kDataCenterPageSize;
+                  }),
+                ),
+              // ⚠️ P1-6：标签管理入口（改名 / 删除；复用物品分类管理模式，
+              //   放标签 chips 行尾，列表页顶部口径）。
+              DataCenterChip(
+                key: const Key('dc-note-tag-manage'),
+                label: '管理标签',
+                selected: false,
+                focusNode: _noteTagManageFocusNode,
+                onTap: () => _openNoteTagManager(context),
+              ),
+            ],
+          ),
+      ],
     );
+  }
+
+  /// 笔记时间筛选命中（按 `updatedAt`；边界用本地日界，时钟走 `coreNow`，
+  /// 与测试固定时钟同一缝）。
+  bool _matchesNoteTime(Note note, String segment, DateTime now) {
+    switch (segment) {
+      case 'today':
+        final startOfToday = DateTime(now.year, now.month, now.day);
+        return note.updatedAt >= startOfToday.millisecondsSinceEpoch;
+      case '7d':
+        return note.updatedAt >=
+            now.subtract(const Duration(days: 7)).millisecondsSinceEpoch;
+      case '30d':
+        return note.updatedAt >=
+            now.subtract(const Duration(days: 30)).millisecondsSinceEpoch;
+      case 'all':
+      default:
+        return true;
+    }
   }
 
   /// 物品筛选（状态 chips + 分类 chips + 搜索）。
@@ -947,15 +1055,19 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             }
             final all = read.value!;
             final query = _notesQuery;
-            final notes = query.isEmpty
-                ? all
-                : all
-                      .where(
-                        (Note note) =>
-                            (note.title ?? '').contains(query) ||
-                            note.body.contains(query),
-                      )
-                      .toList();
+            final tagFilter = _notesTagFilter;
+            final timeFilter = _notesTimeFilter;
+            final now = coreNow();
+            // ⚠️ P1-6：关键词 / 标签 / 时间三者叠加；关键词口径与对话
+            //   `notes.query` 同一份（`Note.matchesQuery`）。
+            final notes = all
+                .where(
+                  (Note note) =>
+                      (tagFilter.isEmpty || note.tags.contains(tagFilter)) &&
+                      _matchesNoteTime(note, timeFilter, now) &&
+                      note.matchesQuery(query),
+                )
+                .toList();
             final rows = notes.map(noteRow).toList();
             return _buildRows(context, tokens, rows, '还没有笔记。');
           },
@@ -1298,7 +1410,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
       case DataCenterModule.weight:
         return false;
       case DataCenterModule.notes:
-        return _notesQuery.isNotEmpty;
+        return _notesQuery.isNotEmpty ||
+            _notesTagFilter.isNotEmpty ||
+            _notesTimeFilter != 'all';
       case DataCenterModule.habits:
         return false;
     }
@@ -1326,6 +1440,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
           break;
         case DataCenterModule.notes:
           _notesQuery = '';
+          _notesTagFilter = '';
+          _notesTimeFilter = 'all';
           _notesSearchController.clear();
           break;
         case DataCenterModule.habits:
@@ -1362,6 +1478,34 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
           status: _expiryFilter.status,
           keyword: _expiryFilter.keyword,
         );
+        _visibleCount = kDataCenterPageSize;
+      });
+    }
+  }
+
+  /// 打开「管理标签」整页（P1-6；复用分类管理模式）；
+  /// 关闭后**对账筛选**——当前标签筛选若已不在标签列表里（被删 / 改名）→
+  /// 回「全部标签」（不让筛选停在幽灵标签上）。
+  Future<void> _openNoteTagManager(BuildContext context) async {
+    _noteTagManageFocusNode.requestFocus();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const _NoteTagManagePage(),
+      ),
+    );
+    if (_noteTagManageFocusNode.canRequestFocus && mounted) {
+      _noteTagManageFocusNode.requestFocus();
+    }
+    if (!mounted) return;
+    final selected = _notesTagFilter;
+    if (selected.isEmpty) return;
+    final read = ref.read(notesListProvider).value;
+    final tags = <String>{
+      for (final note in read?.value ?? const <Note>[]) ...note.tags,
+    };
+    if (!tags.contains(selected)) {
+      setState(() {
+        _notesTagFilter = '';
         _visibleCount = kDataCenterPageSize;
       });
     }
@@ -1729,6 +1873,288 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
   }
 }
 
+/// 「管理标签」整页（P1-6；复用物品分类的管理模式）。
+///
+/// 口径（克制，与 `_CategoryManagePage` 同形）：只做**改名 / 删除**两动作，
+/// 不做新增（标签只在笔记编辑页产生，见模块表单页；这里只整理已有标签）；
+/// · 命名校验只在命令层一份（trim / 1–10 字 / 不重名；`NotesCommands`
+///   返回失败码 → 文案经 `notesReasonText` 透传，两入口同因 AUX-AC-31）；
+/// · 删除 = **只摘标签、不删笔记**：该标签从全部带它的笔记上摘掉，笔记
+///   保留；中途失败则整次未提交，不产生半摘标签；
+/// · 每行「N 条」计数取自 `notesListProvider`；
+/// · 强确认文案写明对象与连带范围（design-spec §2.5，不泛「确定」）。
+class _NoteTagManagePage extends ConsumerStatefulWidget {
+  const _NoteTagManagePage();
+
+  @override
+  ConsumerState<_NoteTagManagePage> createState() => _NoteTagManagePageState();
+}
+
+class _NoteTagManagePageState extends ConsumerState<_NoteTagManagePage> {
+  /// 操作失败的就地报错（页面不关，输入 / 列表保留）。
+  String? _errorText;
+
+  /// 「完成」入口焦点，用于改名对话框关闭后归还焦点。
+  final FocusNode _managerReturnFocusNode = FocusNode(
+    debugLabel: 'note-tag-manager-entry',
+  );
+
+  @override
+  void dispose() {
+    _managerReturnFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    // ⚠️ 页面内容 watch 笔记列表 provider：改名 / 删除落库后由
+    //   域版本信号（D-B7-02）驱动重算，行与计数**自动跟随**。
+    final read = ref.watch(notesListProvider).value;
+    final counts = <String, int>{};
+    for (final note in read?.value ?? const <Note>[]) {
+      for (final tag in note.tags) {
+        counts[tag] = (counts[tag] ?? 0) + 1;
+      }
+    }
+    final tags = counts.keys.toList()
+      ..sort((String a, String b) {
+        final byCount = counts[b]!.compareTo(counts[a]!);
+        if (byCount != 0) return byCount;
+        return a.compareTo(b);
+      });
+    return Scaffold(
+      backgroundColor: tokens.color('bg'),
+      appBar: DataCenterAppBar(
+        title: '管理标签',
+        actions: <Widget>[
+          TextButton(
+            key: const Key('dc-note-tag-done'),
+            focusNode: _managerReturnFocusNode,
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(),
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.color('blue-d'),
+              minimumSize: const Size(44, 44),
+            ),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sp4,
+            AppSpacing.sp2,
+            AppSpacing.sp4,
+            AppSpacing.sp8,
+          ),
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, AppSpacing.sp3),
+              child: Text(
+                '标签在笔记编辑页添加；这里可以改名或删除，删除后笔记保留，只是去掉这个标签。',
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  color: tokens.color('sub'),
+                ),
+              ),
+            ),
+            if (read == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.sp3),
+                child: Text('标签读取中…'),
+              )
+            else if (read.failed) ...<Widget>[
+              Text(read.error!),
+            ] else if (tags.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.sp3),
+                child: Text('还没有标签，去笔记里加一个吧。'),
+              )
+            else
+              DataCenterCard(
+                child: Column(
+                  children: <Widget>[
+                    for (var i = 0; i < tags.length; i++) ...<Widget>[
+                      if (i > 0)
+                        Container(
+                          height: 1,
+                          margin: const EdgeInsets.only(
+                            left: 54,
+                            right: AppSpacing.sp4,
+                          ),
+                          color: tokens.color('line'),
+                        ),
+                      _tagRow(tokens, tags[i], counts[tags[i]] ?? 0),
+                    ],
+                  ],
+                ),
+              ),
+            if (_errorText != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sp2),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sp2),
+                decoration: BoxDecoration(
+                  color: tokens.color('danger-bg'),
+                  borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+                ),
+                child: Text(
+                  _errorText!,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    color: tokens.color('danger'),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 单个标签行（tag 线性图标 + 名称 + 「N 条」小字 + 改名 / 删除链接）。
+  Widget _tagRow(AppTokenSet tokens, String tag, int count) {
+    return ConstrainedBox(
+      key: Key('dc-note-tag-row-$tag'),
+      constraints: const BoxConstraints(minHeight: 58),
+      child: Row(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.sp4),
+            child: LineIcon('tag', size: 24, color: tokens.color('text')),
+          ),
+          const SizedBox(width: AppSpacing.sp3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  tag,
+                  style: TextStyle(
+                    fontSize: AppFontScale.rowTitle.size,
+                    fontWeight: AppFontScale.rowTitle.weight,
+                    height: AppFontScale.rowTitle.lineHeight,
+                    color: tokens.color('text'),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$count 条',
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    color: tokens.color('sub'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => _showNameDialog(
+              title: '重命名标签「$tag」',
+              initial: tag,
+              helper: '1–10 个字，不与现有标签重名。',
+              confirmLabel: '保存',
+              action: (String name) async {
+                final outcome = await ref
+                    .read(notesCommandsProvider)
+                    .renameTag(tag, name);
+                if (!outcome.ok) {
+                  throw ToolWriteException(notesReasonText(outcome.reason));
+                }
+                return outcome;
+              },
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.color('blue-d'),
+              minimumSize: const Size(44, 44),
+            ),
+            child: const Text('改名'),
+          ),
+          TextButton(
+            onPressed: () => _delete(tag, count),
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.color('danger'),
+              minimumSize: const Size(44, 44),
+            ),
+            child: const Text('删除'),
+          ),
+          const SizedBox(width: AppSpacing.sp2),
+        ],
+      ),
+    );
+  }
+
+  /// 改名的输入弹层（复用分类的 `_CategoryNameDialog`：校验只在命令层
+  /// 一份，失败就地显示，弹层不关、输入保留）。
+  Future<void> _showNameDialog({
+    required String title,
+    String initial = '',
+    String helper = '',
+    required String confirmLabel,
+    required Future<Object> Function(String name) action,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => _CategoryNameDialog(
+        title: title,
+        initial: initial,
+        helper: helper,
+        hintText: '标签名',
+        confirmLabel: confirmLabel,
+        action: action,
+      ),
+    );
+    if (_managerReturnFocusNode.canRequestFocus && mounted) {
+      _managerReturnFocusNode.requestFocus();
+    }
+    if (ok == true && mounted) {
+      setState(() {
+        _errorText = null;
+      });
+    }
+  }
+
+  /// 删除一个标签：**只摘标签、不删笔记**（该标签从全部带它的笔记上摘掉）。
+  Future<void> _delete(String tag, int count) async {
+    if (!mounted) return;
+    final allowed = await showStrongConfirm(
+      context,
+      title: '删除「$tag」？',
+      scopeLines: <String>[
+        '将删除标签「$tag」。',
+        count == 0 ? '当前没有笔记带这个标签。' : '带这个标签的 $count 条笔记会保留，只是去掉这个标签。',
+        '此操作不可撤销。',
+      ],
+      confirmLabel: '删除这个标签',
+      confirmButtonKey: const Key('dc-note-tag-delete-confirm'),
+    );
+    if (allowed != true) return;
+    try {
+      final outcome = await ref.read(notesCommandsProvider).removeTag(tag);
+      if (!outcome.ok) {
+        throw ToolWriteException(notesReasonText(outcome.reason));
+      }
+      if (!mounted) return;
+      setState(() {
+        _errorText = null;
+      });
+    } on ToolWriteException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '标签没删掉，本次没有改动任何笔记：${error.reason}';
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _errorText = '标签没能删掉，本次没有改动任何笔记。';
+      });
+    }
+  }
+}
+
 /// 兼容仓储发生部分回滚时，向页面提供可区分的失败分支。
 class _CategoryDeleteRollbackIncomplete implements Exception {
   const _CategoryDeleteRollbackIncomplete();
@@ -1748,6 +2174,7 @@ class _CategoryNameDialog extends StatefulWidget {
     required this.helper,
     required this.confirmLabel,
     required this.action,
+    this.hintText = '分类名',
   });
 
   final String title;
@@ -1755,6 +2182,9 @@ class _CategoryNameDialog extends StatefulWidget {
   final String helper;
   final String confirmLabel;
   final Future<Object> Function(String name) action;
+
+  /// 输入框提示文（默认「分类名」；标签管理复用时传「标签名」）。
+  final String hintText;
 
   @override
   State<_CategoryNameDialog> createState() => _CategoryNameDialogState();
@@ -1827,7 +2257,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
               color: tokens.color('text'),
             ),
             decoration: InputDecoration(
-              hintText: '分类名',
+              hintText: widget.hintText,
               helperText: widget.helper.isEmpty ? null : widget.helper,
               isDense: true,
               filled: true,

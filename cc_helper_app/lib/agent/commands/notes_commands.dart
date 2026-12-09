@@ -2,6 +2,8 @@
 // agent/commands/notes_commands.dart —— 笔记域权威写入口（批 9 · §2.4）
 // ----------------------------------------------------------------------------
 // 【命令集】add / append（正文追加）/ update / delete
+//           + P1-6：renameTag / removeTag（标签管理）/
+//             appendAttachmentSummary（附件文字回填追加为摘要）
 //
 // 【校验（唯一一份；两入口同因失败 AUX-AC-31）】
 //   · **显式标题**：可空；非空时 ≤ 50 Unicode 码点（NOTE-AC-16 候选口径）；
@@ -11,6 +13,10 @@
 //     （§2.1；派生首行不套显式标题 50 字拒绝规则，其呈现归读侧）；
 //   · source：写侧产生 manual / voice / chat（agent-tools §8 经 AD-039①
 //     修订：chat = 对话轮打字创建；表单 / 数据中心录入仍 manual）。
+//   · **标签**（P1-6）：每条最多 3 个，每个 1–10 码点、不含换行、去重后
+//     校验（复用物品分类 1–10 字口径）；非法 → 整次拒绝，不静默丢标签；
+//   · **附件摘要**（P1-6）：追加后整篇 ≤ 2000 码点，超限整次拒绝、原文
+//     不动（与正文追加同纪律）；摘要只追加，不改正文。
 // ============================================================================
 
 import '../../core_logic/core/core.dart';
@@ -42,9 +48,10 @@ class NotesCommands {
   Future<CommandOutcome> add({
     String? title,
     required String body,
+    List<String>? tags,
     String source = 'manual',
   }) async {
-    final failure = _validateNote(title: title, body: body);
+    final failure = _validateNote(title: title, body: body, tags: tags);
     if (failure != null) return CommandOutcome.failOf(failure);
     final now = coreNow().millisecondsSinceEpoch;
     final result = await store.mutate((List<Note> notes) {
@@ -55,6 +62,7 @@ class NotesCommands {
         createdAt: now,
         updatedAt: now,
         source: _normSource(source),
+        tags: _cleanTags(tags),
       );
       return <Note>[...notes, note];
     });
@@ -88,6 +96,8 @@ class NotesCommands {
         createdAt: before.createdAt,
         updatedAt: coreNow().millisecondsSinceEpoch,
         source: before.source,
+        tags: before.tags,
+        attachmentSummary: before.attachmentSummary,
       );
       return <Note>[...notes.sublist(0, idx), next, ...notes.sublist(idx + 1)];
     });
@@ -114,23 +124,30 @@ class NotesCommands {
     return CommandOutcome.okOf(<String, dynamic>{'note': updated.toMap()});
   }
 
-  /// 更新（显式标题 / 正文；未提及字段保持；更新时间推进）。
+  /// 更新（显式标题 / 正文 / 标签；未提及字段保持；更新时间推进）。
   ///
   /// ⚠️ `title: ''` / null = **清空显式标题**（回到派生标题路径，U3）。
+  /// ⚠️ `tags: null` = 保持；`tags: []` = 清空全部标签；其余 = 整组替换。
   Future<CommandOutcome> update(
     String noteId, {
     String? title,
     String? body,
+    List<String>? tags,
   }) async {
     if (noteId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     final wantsBody = body != null;
     final wantsTitle = title != null;
-    if (!wantsBody && !wantsTitle) {
+    final wantsTags = tags != null;
+    if (!wantsBody && !wantsTitle && !wantsTags) {
       return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
     }
-    final failure = _validateNote(title: wantsTitle ? title : null, body: body);
+    final failure = _validateNote(
+      title: wantsTitle ? title : null,
+      body: body,
+      tags: tags,
+    );
     if (failure != null && !(failure == errNoteBodyEmpty && !wantsBody)) {
       // ⚠️ 未提及正文时「正文空」校验不适用（正文保持原样）。
       return CommandOutcome.failOf(failure);
@@ -146,6 +163,8 @@ class NotesCommands {
         createdAt: before.createdAt,
         updatedAt: coreNow().millisecondsSinceEpoch,
         source: before.source,
+        tags: wantsTags ? _cleanTags(tags) : before.tags,
+        attachmentSummary: before.attachmentSummary,
       );
       return <Note>[...notes.sublist(0, idx), next, ...notes.sublist(idx + 1)];
     });
@@ -183,8 +202,154 @@ class NotesCommands {
     return CommandOutcome.okOf(<String, dynamic>{'deletedId': noteId});
   }
 
+  /// 标签改名（P1-6：复用物品分类的管理模式——改名作用于全部带该标签的笔记；
+  /// 笔记保留，只换标签名；新名已存在 → 拒绝重名，不静默合并）。
+  ///
+  /// 返回 `{'count': 改动的笔记条数}`；没有任何笔记带该标签 → notFound。
+  Future<CommandOutcome> renameTag(String oldTag, String newTag) async {
+    final oldName = oldTag.trim();
+    final newName = newTag.trim();
+    final failure = _validateTags(<String>[newName]);
+    if (oldName.isEmpty || failure != null) {
+      return CommandOutcome.failOf(failure ?? errNoteTagInvalid);
+    }
+    if (oldName == newName) {
+      return CommandOutcome.okOf(<String, dynamic>{'count': 0});
+    }
+    final state = await store.loadState();
+    if (NotesStore.isReadError(state.state)) {
+      return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
+    }
+    final count = state.notes
+        .where((Note n) => n.tags.contains(oldName))
+        .length;
+    if (count == 0) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    if (state.notes.any((Note n) => n.tags.contains(newName))) {
+      return CommandOutcome.failOf(errNoteTagInvalid);
+    }
+    final result = await store.mutate((List<Note> notes) {
+      final next = <Note>[];
+      for (final note in notes) {
+        if (!note.tags.contains(oldName)) {
+          next.add(note);
+          continue;
+        }
+        final tags = <String>[];
+        for (final tag in note.tags) {
+          final replaced = tag == oldName ? newName : tag;
+          if (!tags.contains(replaced)) tags.add(replaced);
+        }
+        next.add(_withNote(note, tags: tags));
+      }
+      return next;
+    });
+    if (result['ok'] != true) {
+      return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
+    }
+    return CommandOutcome.okOf(<String, dynamic>{'count': count});
+  }
+
+  /// 标签删除（P1-6：从全部带该标签的笔记上摘掉它；笔记保留，只去标签）。
+  ///
+  /// 返回 `{'count': 改动的笔记条数}`；没有任何笔记带该标签 → notFound。
+  Future<CommandOutcome> removeTag(String tag) async {
+    final name = tag.trim();
+    if (name.isEmpty) {
+      return CommandOutcome.failOf(errNoteTagInvalid);
+    }
+    final state = await store.loadState();
+    if (NotesStore.isReadError(state.state)) {
+      return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
+    }
+    final count = state.notes.where((Note n) => n.tags.contains(name)).length;
+    if (count == 0) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    final result = await store.mutate((List<Note> notes) {
+      var changed = false;
+      final next = <Note>[];
+      for (final note in notes) {
+        if (!note.tags.contains(name)) {
+          next.add(note);
+          continue;
+        }
+        changed = true;
+        next.add(
+          _withNote(
+            note,
+            tags: note.tags.where((String t) => t != name).toList(),
+          ),
+        );
+      }
+      return changed ? next : null;
+    });
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    return CommandOutcome.okOf(<String, dynamic>{'count': count});
+  }
+
+  /// 附件摘要追加（P1-6：附件图片 / PDF 的文字回填后追加为笔记附件摘要）。
+  ///
+  /// 口径：摘要只追加、不改正文；已有摘要时换行接续；追加后整篇仍受
+  /// 2000 码点上限（超限整次拒绝、原文不动，与正文追加同纪律）。
+  /// 出网口径不变：摘要是本机字段，随笔记出网仍受 [OutboundGuard] 约束。
+  Future<CommandOutcome> appendAttachmentSummary(
+    String noteId, {
+    required String summary,
+  }) async {
+    if (noteId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    final text = summary.trim();
+    if (text.isEmpty) {
+      return CommandOutcome.failOf(errNoteSummaryEmpty);
+    }
+    final result = await store.mutate((List<Note> notes) {
+      final idx = notes.indexWhere((Note n) => n.id == noteId);
+      if (idx < 0) return null;
+      final before = notes[idx];
+      final existing = before.attachmentSummary;
+      final merged = (existing == null || existing.isEmpty)
+          ? text
+          : '$existing\n$text';
+      if (merged.runes.length > kNoteAttachmentSummaryMaxCodePoints) {
+        return null;
+      }
+      final next = _withNote(before, attachmentSummary: merged);
+      return <Note>[...notes.sublist(0, idx), next, ...notes.sublist(idx + 1)];
+    });
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        // ⚠️ fn 的 null 覆盖「不存在」与「合并超限」→ 用一次**纯读**区分
+        //   （与 append 正文同一口径）。
+        final state = await store.loadState();
+        if (NotesStore.isReadError(state.state)) {
+          return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
+        }
+        final exists = state.notes.any((Note n) => n.id == noteId);
+        return CommandOutcome.failOf(
+          exists ? errNoteSummaryTooLong : CommandOutcome.reasonNotFound,
+        );
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    final updated = (result['notes']! as List<Note>).firstWhere(
+      (Note n) => n.id == noteId,
+      orElse: () => _emptyNote,
+    );
+    return CommandOutcome.okOf(<String, dynamic>{'note': updated.toMap()});
+  }
+
   /// 笔记输入校验（add / update 共用一份 → 两入口同因失败）。
-  String? _validateNote({String? title, String? body}) {
+  String? _validateNote({String? title, String? body, List<String>? tags}) {
     if (body != null) {
       if (noteIsBlank(body)) return errNoteBodyEmpty;
       if (noteCodePoints(body) > kNoteBodyMaxCodePoints) {
@@ -196,8 +361,47 @@ class NotesCommands {
         return errNoteTitleTooLong;
       }
     }
+    return _validateTags(tags);
+  }
+
+  /// 标签校验（null = 不改；其余逐条 trim 后校验：1–10 码点、不含换行、
+  /// 不重名；总数 ≤ 3；非法 → 整次拒绝，不静默丢标签）。
+  String? _validateTags(List<String>? tags) {
+    if (tags == null) return null;
+    if (tags.length > kNoteMaxTags) return errNoteTooManyTags;
+    final seen = <String>{};
+    for (final tag in tags) {
+      final cleaned = tag.trim();
+      if (cleaned.isEmpty ||
+          cleaned.runes.length > kNoteTagMaxCodePoints ||
+          cleaned.contains('\n') ||
+          cleaned.contains('\r')) {
+        return errNoteTagInvalid;
+      }
+      if (!seen.add(cleaned)) return errNoteTagInvalid;
+    }
     return null;
   }
+}
+
+/// 标签去空白（校验通过后落库用；null → 空列表）。
+List<String> _cleanTags(List<String>? tags) {
+  if (tags == null) return const <String>[];
+  return tags.map((String tag) => tag.trim()).toList();
+}
+
+/// 只换标签 / 附件摘要的笔记拷贝（其余字段原样保留；更新时间推进）。
+Note _withNote(Note note, {List<String>? tags, String? attachmentSummary}) {
+  return Note(
+    id: note.id,
+    title: note.title,
+    body: note.body,
+    createdAt: note.createdAt,
+    updatedAt: coreNow().millisecondsSinceEpoch,
+    source: note.source,
+    tags: tags ?? note.tags,
+    attachmentSummary: attachmentSummary ?? note.attachmentSummary,
+  );
 }
 
 /// 同毫秒内建多条也不撞号的自增序号（只影响 id）。
@@ -228,6 +432,18 @@ const String errNoteBodyTooLong = 'note_body_too_long';
 
 /// 原因码：显式标题超 50 码点（NOTE-AC-16）。
 const String errNoteTitleTooLong = 'note_title_too_long';
+
+/// 原因码：标签非法（空 / 超 10 字 / 含换行 / 重名；P1-6）。
+const String errNoteTagInvalid = 'note_tag_invalid';
+
+/// 原因码：标签超过 3 个（P1-6）。
+const String errNoteTooManyTags = 'note_too_many_tags';
+
+/// 原因码：附件摘要全空白（P1-6）。
+const String errNoteSummaryEmpty = 'note_summary_empty';
+
+/// 原因码：附件摘要追加后超 2000 码点（P1-6）。
+const String errNoteSummaryTooLong = 'note_summary_too_long';
 
 /// 存储层 reason → 命令层原因码（稳定码表）。
 String _saveReasonOf(String? reason) {

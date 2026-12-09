@@ -59,11 +59,14 @@ const List<String> _idsAddedInBatch10 = <String>['todo.uncomplete'];
 /// 用户在系统 UI 确认保存；不落库，模块归属记在 todo 域）。
 const List<String> _idsAddedInBatch11 = <String>['alarm.set'];
 
+/// P1-6 新增的 id（笔记升级：附件摘要追加）。
+const List<String> _idsAddedInP1_6 = <String>['notes.attachSummary'];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 51 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set）', () {
+    test('全量注册 52 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-6 +notes.attachSummary）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 51);
+      expect(registry.tools.length, 52);
     });
 
     test('七个模块的工具族齐备', () {
@@ -93,10 +96,11 @@ void main() {
           ..._idsAddedInBatch9,
           ..._idsAddedInBatch10,
           ..._idsAddedInBatch11,
+          ..._idsAddedInP1_6,
         }.toSet(),
         reason:
             '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
-            'todo.uncomplete；批 11 只新增 alarm.set',
+            'todo.uncomplete；批 11 只新增 alarm.set；P1-6 只新增 notes.attachSummary',
       );
     });
 
