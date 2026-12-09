@@ -119,6 +119,26 @@ class AgentLoop {
         if (message.role == 'tool' && message.name == kLunarToolId)
           if (_lunarResultKey(message.content) case final String key) key,
     };
+    // Rebuild per-user-turn todo query display dedupe state from protocol history.
+    // Each tool result carries its normalized invocation and complete visible card
+    // fingerprint; successful writes form a hard boundary and clear prior queries.
+    final shownTodoQueries = <String>{};
+    final priorCalls = <String, ChatToolCall>{
+      for (final message in request.messages.skip(userIndex + 1))
+        if (message.role == 'assistant')
+          for (final call in message.toolCalls) call.id: call,
+    };
+    for (final message in request.messages.skip(userIndex + 1)) {
+      if (message.role != 'tool') continue;
+      final call = priorCalls[message.toolCallId];
+      if (call != null &&
+          _isSuccessfulWriteResult(call.name, message.content)) {
+        shownTodoQueries.clear();
+      } else if (message.name == 'todo.query') {
+        final key = message.localDisplayDedupeKey;
+        if (key != null) shownTodoQueries.add(key);
+      }
+    }
     final results = <({ToolCallRequest call, ToolResult result})>[];
     for (final call in calls) {
       await beforeEachTool?.call();
@@ -136,8 +156,17 @@ class AgentLoop {
       final lunarKey = call.toolId == kLunarToolId
           ? _lunarResultKey(encodeToolResult(result))
           : null;
+      if (_isSuccessfulWriteResult(call.toolId, encodeToolResult(result))) {
+        shownTodoQueries.clear();
+      }
       if (lunarKey == null || shownLunarResults.add(lunarKey)) {
-        onResult(result);
+        final todoQueryKey =
+            call.toolId == 'todo.query' && result.status == ToolStatus.ok
+            ? _todoQueryDisplayKey(call, result)
+            : null;
+        if (todoQueryKey == null || shownTodoQueries.add(todoQueryKey)) {
+          onResult(result);
+        }
       }
       results.add((call: call, result: result));
     }
@@ -162,6 +191,11 @@ class AgentLoop {
           content: encodeToolResult(item.result),
           toolCallId: item.call.callId,
           name: item.call.toolId,
+          localDisplayDedupeKey:
+              item.call.toolId == 'todo.query' &&
+                  item.result.status == ToolStatus.ok
+              ? _todoQueryDisplayKey(item.call, item.result)
+              : null,
         ),
     ];
     final next = LlmRequest(
@@ -179,6 +213,85 @@ class AgentLoop {
       guard.verify(next, notesAuthorized: notesAuthorized);
     }
     return next;
+  }
+
+  String _todoQueryDisplayKey(ToolCallRequest call, ToolResult result) =>
+      canonicalJson(<String, Object?>{
+        'toolId': call.toolId,
+        'args': canonicalJson(call.args),
+        'card': _todoCardFingerprint(result.card),
+      });
+
+  String _todoCardFingerprint(CardPayload card) => canonicalJson(
+    <String, Object?>{
+      'kind': card.kind.name,
+      'module': card.module.name,
+      'summary': card.summary,
+      'statusLabel': card.statusLabel,
+      'status': card.status.name,
+      'fields': <Object?>[
+        for (final field in card.fields)
+          <String, Object?>{
+            'label': field.label,
+            'value': field.value,
+            'numeric': field.numeric,
+          },
+      ],
+      'rows': <Object?>[
+        for (final row in card.rows)
+          <String, Object?>{
+            'title': row.title,
+            'tag': row.tag,
+            'value': row.value,
+            'desc': row.desc,
+            'payload': row.payload,
+          },
+      ],
+      'actions': <Object?>[
+        for (final action in card.actions)
+          <String, Object?>{
+            'id': action.id,
+            'label': action.label,
+            'destructive': action.destructive,
+            'requiresConfirm': action.requiresConfirm,
+            'payload': action.payload,
+          },
+      ],
+      'disclosures': <Object?>[
+        for (final disclosure in card.disclosures)
+          <String, Object?>{'text': disclosure.text, 'tone': disclosure.tone},
+      ],
+      'failureReason': card.failureReason,
+      'edited': card.edited,
+      'pageHint': card.pageHint,
+      'confirm': card.confirm == null
+          ? null
+          : <String, Object?>{
+              'confirmationId': card.confirm!.confirmationId,
+              'question': card.confirm!.question,
+              'scope': card.confirm!.scope,
+              'irreversible': card.confirm!.irreversible,
+              'destructive': card.confirm!.destructive,
+            },
+      'recordId': card.recordId,
+      'trend': <Object?>[
+        for (final point in card.trend)
+          <String, Object?>{'month': point.month, 'amountFen': point.amountFen},
+      ],
+    },
+  );
+
+  bool _isSuccessfulWriteResult(String toolId, String encoded) {
+    final spec = registry.byId(toolId);
+    if (!toolId.startsWith('todo.') || spec == null || !spec.isWrite) {
+      return false;
+    }
+    try {
+      final payload = jsonDecode(encoded);
+      return payload is Map<String, dynamic> && payload['status'] == 'ok';
+    } on FormatException {
+      return false;
+    }
   }
 
   String? _lunarResultKey(String encoded) {

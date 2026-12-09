@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// The local state of a submitted voice message; audio is never persisted.
 enum VoiceMessageStatus {
   /// Recognition or polishing has not finished yet.
@@ -13,13 +15,34 @@ enum VoiceMessageStatus {
 /// A recording is submitted synchronously, before stopping/recognizing it.
 class VoiceSubmission {
   /// Captures duration and deferred transcript without retaining audio here.
-  const VoiceSubmission({required this.duration, required this.result});
+  VoiceSubmission({required this.duration, required this.result});
 
   /// Recorded duration, capped by the recording controller.
   final Duration duration;
 
   /// Completes once with a transcript or a readable failure.
   final Future<VoiceSubmissionResult> result;
+
+  void Function(Uint8List audio)? _audioReceiver;
+
+  /// Registers the current-session playback cache receiver before capture stops.
+  void registerAudioReceiver(void Function(Uint8List audio) receiver) {
+    _audioReceiver = receiver;
+  }
+
+  /// Delivers a transient owned copy to the in-memory playback cache.
+  void capture(Uint8List audio) {
+    final receiver = _audioReceiver;
+    if (receiver == null) {
+      audio.fillRange(0, audio.length, 0);
+      return;
+    }
+    try {
+      receiver(audio);
+    } finally {
+      audio.fillRange(0, audio.length, 0);
+    }
+  }
 }
 
 /// Recognition/polishing outcome. A failure never becomes a business command.

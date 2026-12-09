@@ -40,7 +40,10 @@ class HubPage extends ConsumerStatefulWidget {
 class _HubPageState extends ConsumerState<HubPage> {
   final ScrollController _tabsController = ScrollController();
   final Set<HubTab> _visited = {};
-  HubTab? _lastVisibleSelection;
+  final Map<HubTab, GlobalKey> _tabVisibilityKeys = {
+    for (final tab in HubTab.values) tab: GlobalKey(),
+  };
+  bool _initialSelectionVisibilityHandled = false;
   bool _saving = false;
   bool _sharing = false;
   @override
@@ -103,17 +106,19 @@ class _HubPageState extends ConsumerState<HubPage> {
                       ),
                     ),
                     data: (prefs) {
-                      final shown = prefs.visible;
                       final selected = prefs.selected;
                       _visited.add(selected);
-                      if (_lastVisibleSelection != selected) {
-                        _lastVisibleSelection = selected;
+                      if (!_initialSelectionVisibilityHandled) {
+                        _initialSelectionVisibilityHandled = true;
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!mounted || !_tabsController.hasClients) return;
-                          _tabsController.jumpTo(
-                            (shown.indexOf(selected) * 68.0 - 68).clamp(
-                              0.0,
-                              _tabsController.position.maxScrollExtent,
+                          final tabContext =
+                              _tabVisibilityKeys[selected]?.currentContext;
+                          if (!mounted || tabContext == null) return;
+                          unawaited(
+                            Scrollable.ensureVisible(
+                              tabContext,
+                              alignmentPolicy: ScrollPositionAlignmentPolicy
+                                  .keepVisibleAtEnd,
                             ),
                           );
                         });
@@ -282,49 +287,52 @@ class _HubPageState extends ConsumerState<HubPage> {
                 key: ValueKey('hub-drag-${tab.name}'),
                 index: index,
                 enabled: !_saving,
-                child: SizedBox(
-                  width: 68,
-                  child: Semantics(
-                    button: true,
-                    selected: selected,
-                    label: tab.title,
-                    hint: '长按拖动调整顺序',
-                    child: InkWell(
-                      key: Key('hub-tab-${tab.name}'),
-                      onTap: _saving
-                          ? null
-                          : () => _save(
-                              () => ref
-                                  .read(hubPreferencesProvider.notifier)
-                                  .select(tab),
-                            ),
-                      borderRadius: BorderRadius.all(t.radius('r-md')),
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          color: t.color(selected ? 'block' : 'card'),
-                          borderRadius: BorderRadius.all(t.radius('r-md')),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            LineIcon(
-                              tab.icon,
-                              size: 21,
-                              color: t.color(selected ? 'text' : 'sub'),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              tab.label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
+                child: KeyedSubtree(
+                  key: _tabVisibilityKeys[tab],
+                  child: SizedBox(
+                    width: 68,
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: tab.title,
+                      hint: '长按拖动调整顺序',
+                      child: InkWell(
+                        key: Key('hub-tab-${tab.name}'),
+                        onTap: _saving
+                            ? null
+                            : () => _save(
+                                () => ref
+                                    .read(hubPreferencesProvider.notifier)
+                                    .select(tab),
+                              ),
+                        borderRadius: BorderRadius.all(t.radius('r-md')),
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: t.color(selected ? 'block' : 'card'),
+                            borderRadius: BorderRadius.all(t.radius('r-md')),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              LineIcon(
+                                tab.icon,
+                                size: 21,
                                 color: t.color(selected ? 'text' : 'sub'),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 3),
+                              Text(
+                                tab.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: t.color(selected ? 'text' : 'sub'),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

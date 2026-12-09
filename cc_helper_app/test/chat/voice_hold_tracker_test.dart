@@ -35,10 +35,13 @@ class _TrackerHarness {
   int cancels = 0;
   final List<bool> armChanges = <bool>[];
 
-  VoiceHoldTracker create({bool Function()? canStartHold}) {
+  VoiceHoldTracker create({
+    bool Function()? canStartHold,
+    Duration expectedDelay = kVoiceHoldDelay,
+  }) {
     return VoiceHoldTracker(
       createTimer: (delay, callback) {
-        expect(delay, kVoiceHoldDelay);
+        expect(delay, expectedDelay);
         final timer = _FakeTimer(callback);
         timers.add(timer);
         return timer;
@@ -66,6 +69,22 @@ class _TrackerHarness {
 
 void main() {
   group('VoiceHoldTracker', () {
+    test('空输入框长按时延为 350ms，达到后进入 hold', () {
+      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 350));
+      final harness = _TrackerHarness();
+      final tracker = harness.create(expectedDelay: kEmptyVoiceHoldDelay);
+      tracker.pointerDown(
+        pointer: 1,
+        isPrimary: true,
+        globalX: 50,
+        globalY: 100,
+        holdDelay: kEmptyVoiceHoldDelay,
+      );
+      harness.hold();
+      expect(tracker.isHolding, isTrue);
+      expect(harness.holds, 1);
+    });
+
     test('500ms 前松手按点按处理，不启动语音 hold', () {
       final harness = _TrackerHarness();
       final tracker = harness.create();
@@ -89,10 +108,16 @@ void main() {
       expect(harness.releases, 1);
     });
 
-    test('500ms 前位移超过 touch slop 作废本轮，即使计时到点也不启动', () {
+    test('350ms 前位移超过 touch slop 作废本轮，即使计时到点也不启动', () {
       final harness = _TrackerHarness();
-      final tracker = harness.create();
-      harness.down(tracker);
+      final tracker = harness.create(expectedDelay: kEmptyVoiceHoldDelay);
+      tracker.pointerDown(
+        pointer: 1,
+        isPrimary: true,
+        globalX: 50,
+        globalY: 100,
+        holdDelay: kEmptyVoiceHoldDelay,
+      );
       tracker.pointerMove(
         pointer: 1,
         globalX: 50 + kTouchSlop + 1,
@@ -149,11 +174,20 @@ void main() {
       tracker.dispose();
     });
 
-    test('选择在计时到期时仍活动就阻断 hold 和 tap', () {
+    test('350ms 计时到期时选择仍活动就阻断 hold 和 tap', () {
       var canHold = true;
       final harness = _TrackerHarness();
-      final tracker = harness.create(canStartHold: () => canHold);
-      harness.down(tracker);
+      final tracker = harness.create(
+        canStartHold: () => canHold,
+        expectedDelay: kEmptyVoiceHoldDelay,
+      );
+      tracker.pointerDown(
+        pointer: 1,
+        isPrimary: true,
+        globalX: 50,
+        globalY: 100,
+        holdDelay: kEmptyVoiceHoldDelay,
+      );
       canHold = false;
       harness.hold();
       tracker.pointerUp(pointer: 1);

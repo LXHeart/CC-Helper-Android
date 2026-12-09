@@ -164,12 +164,17 @@ class ToolExecutor {
     // 已消费的确认单仍可复述，但必须命中该确认单本身及完整参数；
     // 消息别名或仅业务键相同都不能替代确认凭证。
     final replayScopes = hasConfirmation ? <String>[scope] : scopes;
-    for (final item in replayScopes) {
-      final existing = ledger.lookup(item, spec.id, businessKey);
-      if (existing != null &&
-          (!hasConfirmation ||
-              canonicalJson(existing.args) == canonicalJson(executionArgs))) {
-        return _replay(existing, kReplayDisclosure);
+    // Queries are live reads, not idempotent writes: replaying a ledger snapshot
+    // would return stale data (notably after a todo write in the same message).
+    // Keep write/confirmation replay semantics unchanged.
+    if (spec.id != 'todo.query') {
+      for (final item in replayScopes) {
+        final existing = ledger.lookup(item, spec.id, businessKey);
+        if (existing != null &&
+            (!hasConfirmation ||
+                canonicalJson(existing.args) == canonicalJson(executionArgs))) {
+          return _replay(existing, kReplayDisclosure);
+        }
       }
     }
 

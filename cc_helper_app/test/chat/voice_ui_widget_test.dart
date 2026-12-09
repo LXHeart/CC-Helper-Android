@@ -9,6 +9,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
+import 'package:cc_helper_app/chat/voice_playback_service.dart';
 import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
@@ -18,6 +19,7 @@ import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:just_audio/just_audio.dart';
 
 import 'voice_fakes.dart';
 import '../support/mocks.dart';
@@ -30,6 +32,58 @@ class _SlowStopRecorder extends FakeVoiceRecorder {
     stopCalls++;
     return completion.future;
   }
+}
+
+class _UiAudioPlayer extends AudioPlayer {
+  bool isPlaying = false;
+
+  @override
+  Stream<PlayerState> get playerStateStream =>
+      const Stream<PlayerState>.empty();
+
+  @override
+  bool get playing => isPlaying;
+
+  @override
+  Future<void> stop() async => isPlaying = false;
+
+  @override
+  Future<void> pause() async => isPlaying = false;
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async {}
+
+  @override
+  Future<Duration?> setAudioSource(
+    AudioSource source, {
+    bool preload = true,
+    int? initialIndex,
+    Duration? initialPosition,
+  }) async => null;
+
+  @override
+  Future<void> play() async => isPlaying = true;
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _VoicePlaybackHost extends ConsumerWidget {
+  const _VoicePlaybackHost();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MessageBubble(
+    entry: ChatEntry(
+      id: 'voice-ui',
+      role: ChatRole.user,
+      text: '回放测试',
+      status: ChatStatus.done,
+      createdAt: DateTime(2026, 12, 5),
+      voiceDuration: const Duration(seconds: 1),
+      voiceStatus: VoiceMessageStatus.ready,
+    ),
+    voicePlayback: ref.watch(voicePlaybackServiceProvider),
+  );
 }
 
 class _ComposerHost extends StatefulWidget {
@@ -235,11 +289,7 @@ void main() {
       expect(find.byKey(const Key('voice-recording-pill')), findsOneWidget);
       // ⚠️ 胶囊里**只留「聆听中」**（用户 2026-12-07 裁决 ③：品牌名一律去掉）。
       expect(find.text('聆听中'), findsOneWidget);
-      expect(
-        find.text('CC'),
-        findsNothing,
-        reason: '语音浮层胶囊不再带品牌名',
-      );
+      expect(find.text('CC'), findsNothing, reason: '语音浮层胶囊不再带品牌名');
       final lineIcons = tester
           .widgetList<LineIcon>(find.byType(LineIcon))
           .map((icon) => icon.name)
@@ -413,6 +463,28 @@ void main() {
     });
   }
 
+  testWidgets('available voice cache enables playback and reflects pause', (
+    tester,
+  ) async {
+    final playback = VoicePlaybackService(player: _UiAudioPlayer());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [voicePlaybackServiceProvider.overrideWithValue(playback)],
+        child: _app(const _VoicePlaybackHost()),
+      ),
+    );
+    playback.retain('voice-ui', Uint8List.fromList(<int>[1, 2, 3]));
+    await tester.pump();
+    final button = find.byKey(const Key('chat-voice-play-voice-ui'));
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.text('暂停语音'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.text('播放语音'), findsOneWidget);
+  });
+
   for (final status in VoiceMessageStatus.values) {
     testWidgets(
       'voice bubble $status has honest local status and safe actions',
@@ -438,6 +510,18 @@ void main() {
           ),
         );
         expect(find.text('3″'), findsOneWidget);
+        if (status != VoiceMessageStatus.processing) {
+          expect(find.text('仅本次打开期间可回放'), findsOneWidget);
+          expect(
+            tester
+                .widget<OutlinedButton>(
+                  find.byKey(const Key('chat-voice-play-voice-ui')),
+                )
+                .onPressed,
+            isNull,
+            reason: '历史消息没有内存缓存时不得假装可回放',
+          );
+        }
         expect(find.byKey(const Key('chat-retry-button')), findsNothing);
         if (status == VoiceMessageStatus.processing) {
           expect(find.text('正在转成文字…'), findsOneWidget);

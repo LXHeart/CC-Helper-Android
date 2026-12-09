@@ -12,9 +12,9 @@
 //   · 手势中断 → **丢弃本次录音**（不发识别请求）。
 // ============================================================================
 
-import 'dart:typed_data';
-
 import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:cc_helper_app/ai/asr_client.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
@@ -474,6 +474,30 @@ void main() {
       await pumpEventQueue();
 
       expect(filled, isEmpty, reason: 'dispose 后不得再回调（否则写已释放控件）');
+    });
+
+    test('recognizing 状态监听器重入 dispose → 不发 ASR 且擦除音频', () async {
+      final retained = _audio();
+      final recorder = FakeVoiceRecorder(audio: retained);
+      final asr = FakeAsrClient();
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: asr,
+      );
+      controller.addListener(() {
+        if (controller.state.phase == VoiceInputPhase.recognizing) {
+          controller.dispose();
+        }
+      });
+      final oldHandler = FlutterError.onError;
+      FlutterError.onError = (details) {};
+      addTearDown(() => FlutterError.onError = oldHandler);
+
+      await controller.press();
+      await controller.release();
+
+      expect(asr.callCount, 0, reason: '同步 dispose 后不得发起 ASR');
+      expect(retained, everyElement(0), reason: '流程放弃时音频必须擦除');
     });
 
     test('dispose 后识别完成：不抛 FlutterError（回调指向已销毁界面）', () async {

@@ -152,6 +152,8 @@ class VoiceInputController extends ChangeNotifier {
   /// this replaces [onRecognized]; its result future completes exactly once.
   void Function(VoiceSubmission submission)? onSubmitted;
 
+  VoiceSubmission? _activeSubmission;
+
   Completer<VoiceSubmissionResult>? _submissionCompletion;
   DateTime? _recordingStartedAt;
   bool _submittedImmediately = false;
@@ -268,9 +270,12 @@ class VoiceInputController extends ChangeNotifier {
     final completion = Completer<VoiceSubmissionResult>();
     _submissionCompletion = completion;
     _submittedImmediately = onSubmitted != null;
-    onSubmitted?.call(
-      VoiceSubmission(duration: duration, result: completion.future),
+    final submission = VoiceSubmission(
+      duration: duration,
+      result: completion.future,
     );
+    _activeSubmission = submission;
+    onSubmitted?.call(submission);
     try {
       await _recognize();
     } finally {
@@ -282,6 +287,7 @@ class VoiceInputController extends ChangeNotifier {
       if (identical(_submissionCompletion, completion)) {
         _submissionCompletion = null;
       }
+      _activeSubmission = null;
       _stopping = false;
     }
   }
@@ -328,7 +334,10 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     }
-    if (_disposed) return;
+    if (_disposed) {
+      audio.fillRange(0, audio.length, 0);
+      return;
+    }
     if (audio.isEmpty) {
       // 没录到声音 → 「没听清」（**不是**「服务坏了」；CHAT-AC-28）。
       _emit(
@@ -337,32 +346,41 @@ class VoiceInputController extends ChangeNotifier {
           message: ChatCopy.voiceNoValidSpeech,
         ),
       );
+      audio.fillRange(0, audio.length, 0);
       return;
     }
-    _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
-    if (_disposed) return;
-    AsrResult result;
+    late final AsrResult asrResult;
     try {
-      result = await asrClient.recognize(
-        AsrRequest(audio: audio, format: 'aac'),
-      );
-    } on AsrError catch (error) {
-      _emit(
-        VoiceInputState(
-          phase: VoiceInputPhase.failed,
-          message: ChatCopy.voiceFailureCopy(error),
-        ),
-      );
-      return;
-    } on Object {
-      _emit(
-        const VoiceInputState(
-          phase: VoiceInputPhase.failed,
-          message: ChatCopy.voiceFailed,
-        ),
-      );
-      return;
+      _activeSubmission?.capture(Uint8List.fromList(audio));
+      if (_disposed) return;
+      _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
+      if (_disposed) return;
+      try {
+        asrResult = await asrClient.recognize(
+          AsrRequest(audio: audio, format: 'aac'),
+        );
+      } on AsrError catch (error) {
+        _emit(
+          VoiceInputState(
+            phase: VoiceInputPhase.failed,
+            message: ChatCopy.voiceFailureCopy(error),
+          ),
+        );
+        return;
+      } on Object {
+        _emit(
+          const VoiceInputState(
+            phase: VoiceInputPhase.failed,
+            message: ChatCopy.voiceFailed,
+          ),
+        );
+        return;
+      }
+    } finally {
+      // Do not clear until an in-flight ASR has consumed the exact request bytes.
+      audio.fillRange(0, audio.length, 0);
     }
+    final result = asrResult;
     if (_disposed) return;
     final source = cleanVoiceText(result.text);
     if (source.isEmpty) {
@@ -477,14 +495,22 @@ class VoiceInputController extends ChangeNotifier {
         );
       }
     }
-    notifyListeners();
+    _notifyingListeners = true;
+    try {
+      notifyListeners();
+    } finally {
+      _notifyingListeners = false;
+    }
   }
 
   /// 是否已释放。
   bool _disposed = false;
+  bool _notifyingListeners = false;
+  bool _notifierDisposeScheduled = false;
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     _pressed = false;
     _timer?.cancel();
@@ -509,6 +535,16 @@ class VoiceInputController extends ChangeNotifier {
     _submissionCompletion = null;
     // 释放时**只丢录音**，不发状态变更（避免 dispose 后 notifyListeners）。
     unawaited(_discard());
+    if (_notifyingListeners) {
+      // Flutter forbids disposing ChangeNotifier inside notifyListeners. Mark it
+      // disposed synchronously (so the ASR branch is skipped), then release after
+      // the listener iteration has returned.
+      if (!_notifierDisposeScheduled) {
+        _notifierDisposeScheduled = true;
+        scheduleMicrotask(super.dispose);
+      }
+      return;
+    }
     super.dispose();
   }
 

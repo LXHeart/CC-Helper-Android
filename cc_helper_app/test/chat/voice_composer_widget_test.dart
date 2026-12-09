@@ -171,7 +171,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('chat-input'))),
       );
-      await tester.pump(kVoiceHoldDelay);
+      await tester.pump(kEmptyVoiceHoldDelay);
       await tester.pump();
       expect(recorder.startCalls, 0, reason: '手打稿阻断录音');
       expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
@@ -189,6 +189,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
       expect(find.byKey(const Key('chat-voice-button')), findsOneWidget);
+    });
+
+    testWidgets('空输入框长按 350ms 启动录音', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: recorder,
+            asrClient: FakeAsrClient(),
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('chat-input'))),
+      );
+      await tester.pump(const Duration(milliseconds: 349));
+      expect(recorder.startCalls, 0);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+      expect(recorder.startCalls, 1);
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('语音直发后输入框为空、可再次长按（CHAT-AC-32）', (tester) async {
@@ -900,7 +928,18 @@ void main() {
             const Offset(32, 12),
       );
       await tester.pump(kVoiceHoldDelay);
-      await tester.pump(const Duration(milliseconds: 150));
+      final controller = tester
+          .widget<TextField>(find.byKey(const Key('chat-input')))
+          .controller!;
+      expect(
+        controller.selection.isCollapsed,
+        isFalse,
+        reason: '500ms 原生长按应先选中语音稿',
+      );
+      expect(recorder.startCalls, 1, reason: '原生选词长按时不得开始第二次录音');
+      await tester.pump(const Duration(milliseconds: 149));
+      expect(recorder.startCalls, 1, reason: '150ms 安全缓冲内不得开始录音');
+      await tester.pump(const Duration(milliseconds: 1));
       await gesture.up();
       await tester.pumpAndSettle();
 

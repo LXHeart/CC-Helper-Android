@@ -46,6 +46,7 @@ import 'composer_rules.dart';
 import 'prompts.dart';
 import 'chat_state.dart';
 import 'starter_scenarios.dart';
+import 'voice_playback_service.dart';
 import 'voice_submission.dart';
 import 'widgets/brand_mascot_overlay.dart';
 import 'widgets/chat_composer.dart';
@@ -710,6 +711,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 ref.read(chatControllerProvider.notifier).retry(entry.id),
             onAbandon: () =>
                 ref.read(chatControllerProvider.notifier).abandon(entry.id),
+            voicePlayback: ref.read(voicePlaybackServiceProvider),
           ),
           tokens,
         );

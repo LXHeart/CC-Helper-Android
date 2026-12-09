@@ -261,13 +261,176 @@ void main() {
     );
   });
 
+  test('同轮相同 todo.query 只合并展示，仍为每个 callId 回填结果', () async {
+    final cards = <CardPayload>[];
+    final next = await loop.runToolRound(
+      messageId: 'm-todo-query-repeat',
+      request: const LlmRequest(
+        model: 'm',
+        messages: <ChatMessage>[ChatMessage(role: 'user', content: '查待办')],
+      ),
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'todo-q1',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+        ToolCallRequest(
+          callId: 'todo-q2',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards, hasLength(1));
+    final toolReplies = next!.messages
+        .where((message) => message.role == 'tool')
+        .toList();
+    expect(toolReplies, hasLength(2));
+    expect(toolReplies.map((message) => message.toolCallId), [
+      'todo-q1',
+      'todo-q2',
+    ]);
+    expect(
+      toolReplies.map((message) => message.localDisplayDedupeKey).toSet(),
+      hasLength(1),
+    );
+    for (final reply in toolReplies) {
+      expect(jsonDecode(reply.content), containsPair('status', 'ok'));
+      expect(reply.content, isNot(contains('localDisplayDedupeKey')));
+    }
+  });
+
+  test('todo.query → 成功写入 → 同参数查询：写入后重新查询并显示新卡', () async {
+    final cards = <CardPayload>[];
+    final next = await loop.runToolRound(
+      messageId: 'm-todo-query-write-boundary',
+      request: const LlmRequest(
+        model: 'm',
+        messages: <ChatMessage>[ChatMessage(role: 'user', content: '查待办并新增')],
+      ),
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'before',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+        ToolCallRequest(
+          callId: 'add',
+          toolId: 'todo.add',
+          args: <String, Object>{'title': '提交报表'},
+          rawArgs: '{"title":"提交报表"}',
+        ),
+        ToolCallRequest(
+          callId: 'after',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards, hasLength(3));
+    expect(cards[0].summary, '没有符合条件的待办');
+    expect(cards[1].summary, contains('提交报表'));
+    expect(cards[2].summary, contains('找到 1 条待办'));
+    expect(cards[2].rows.map((row) => row.title), ['提交报表']);
+    final replies = next!.messages
+        .where((message) => message.role == 'tool')
+        .toList();
+    expect(replies.map((message) => message.toolCallId), [
+      'before',
+      'add',
+      'after',
+    ]);
+    expect(
+      jsonDecode(replies.last.content),
+      containsPair('summary', '找到 1 条待办'),
+    );
+  });
+
+  test('待办查询本地展示去重跨模型轮次保留，并在成功待办写入后重置', () async {
+    final cards = <CardPayload>[];
+    const initial = LlmRequest(
+      model: 'm',
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '查一下待办')],
+    );
+    final first = await loop.runToolRound(
+      messageId: 'm-todo-query-multiround',
+      request: initial,
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'q1',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    final second = await loop.runToolRound(
+      messageId: 'm-todo-query-multiround',
+      request: first!,
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'q2',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards, hasLength(1));
+    expect(second!.messages.last.localDisplayDedupeKey, isNotNull);
+    expect(
+      jsonDecode(second.messages.last.content),
+      isNot(contains('localDisplayDedupeKey')),
+    );
+
+    final afterWrite = await loop.runToolRound(
+      messageId: 'm-todo-query-multiround',
+      request: second,
+      calls: const <ToolCallRequest>[
+        ToolCallRequest(
+          callId: 'write',
+          toolId: 'todo.add',
+          args: <String, Object>{'title': '交总结'},
+          rawArgs: '{"title":"交总结"}',
+        ),
+        ToolCallRequest(
+          callId: 'q3',
+          toolId: 'todo.query',
+          args: <String, Object>{'scope': 'open'},
+          rawArgs: '{"scope":"open"}',
+        ),
+      ],
+      ctx: ctx(),
+      onResult: (result) => cards.add(result.card),
+    );
+    expect(cards, hasLength(3), reason: '成功待办写操作后相同查询须展示新结果');
+    expect(cards.last.rows.map((row) => row.title), ['交总结']);
+    expect(
+      afterWrite!.messages
+          .where((m) => m.role == 'tool')
+          .map((m) => m.toolCallId),
+      ['q1', 'q2', 'write', 'q3'],
+    );
+  });
+
   test('模型续轮再次调用相同农历只出一张卡，新消息或不同日期仍各出自己的卡', () async {
     final cards = <CardPayload>[];
     const request = LlmRequest(
       model: 'm',
-      messages: <ChatMessage>[
-        ChatMessage(role: 'user', content: '今天农历几号'),
-      ],
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '今天农历几号')],
     );
     final first = await loop.runToolRound(
       messageId: 'm-lunar-repeat-continuation',
