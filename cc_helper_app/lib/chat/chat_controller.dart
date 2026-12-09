@@ -98,6 +98,7 @@ import 'nav_intent.dart';
 import 'local_weekday_reply.dart';
 import 'notes_egress_prefs.dart';
 import 'prompts.dart';
+import 'voice_playback_service.dart';
 import 'voice_submission.dart';
 
 /// 密钥来源（批 3 覆盖为读信封文件的真实实现）。
@@ -630,6 +631,8 @@ class ChatController extends Notifier<ChatState> {
     _pendingSends.add(pending);
     _append(entry);
     _persistVoiceEntry(entry, append: true);
+    final playback = ref.read(voicePlaybackServiceProvider);
+    submission.registerAudioReceiver((audio) => playback.retain(id, audio));
     state = state.copyWith(draft: '');
 
     VoiceSubmissionResult result;
@@ -1627,9 +1630,11 @@ class ChatController extends Notifier<ChatState> {
           }
         }
         state = state.copyWith(processing: false);
-        if (attachmentFailure != null || memoryFailure != null) {
+        if (attachmentFailure != null ||
+            memoryFailure != null ||
+            (error is HttpOther && error.statusCode == 429)) {
           _activeVoiceTurns.remove(id);
-          // 规则模式读不了附件，原话也不是给规则引擎的 → 不兜底、不落库。
+          // 附件/记忆失败和限流均不转成本地规则执行，避免失败请求触发本地写操作。
           return;
         }
         // 【批 2 · 双写消解】LLM 失败 → 规则兜底接管。规则路径与 LLM 路径
@@ -2830,7 +2835,8 @@ String _errorKind(LlmError error) {
     Network() => 'network',
     Timeout() => 'timeout',
     BadResponse() => 'badResponse',
-    HttpOther() => 'unknown',
+    HttpOther(:final statusCode) =>
+      statusCode == 429 ? 'rateLimited' : 'unknown',
     Unknown() => 'unknown',
     OutboundBlocked() => 'outboundBlocked',
   };

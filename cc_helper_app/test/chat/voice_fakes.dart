@@ -110,7 +110,7 @@ class FakeAsrClient implements AsrClient {
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
     callCount += 1;
-    received = req.audio;
+    received = Uint8List.fromList(req.audio);
     final pending = gate;
     if (pending != null) await pending.future;
     final failure = error;

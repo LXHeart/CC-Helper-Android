@@ -113,6 +113,52 @@ void main() {
     );
   });
 
+  test('HTTP 429 显示固定限流提示；HTTP 500 仍用通用失败提示', () async {
+    for (final scenario in <({int statusCode, String expectedReason})>[
+      (statusCode: 429, expectedReason: '请求过于频繁，请稍后再试。'),
+      (statusCode: 500, expectedReason: '这次没能完成，可以重试或先按固定句式记录。'),
+    ]) {
+      final llm = ScriptedLlmClient(
+        responses: <List<LlmEvent>>[
+          <LlmEvent>[Fail(HttpOther(scenario.statusCode))],
+        ],
+      );
+      final container = ProviderContainer(
+        overrides: [
+          llmClientProvider.overrideWithValue(llm),
+          keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
+        ],
+      );
+      try {
+        final controller = container.read(chatControllerProvider.notifier);
+        controller.send('这次请求应失败');
+        await settle();
+        final failed = container
+            .read(chatControllerProvider)
+            .entries
+            .singleWhere((entry) => entry.role == ChatRole.user);
+        expect(failed.status, ChatStatus.failed);
+        expect(failed.reason, scenario.expectedReason);
+        if (scenario.statusCode == 429) {
+          expect(failed.reason, isNot('这次没能完成，可以重试或先按固定句式记录。'));
+          final ledger = container.read(toolServicesProvider).ledger;
+          expect(await ledger.list(), isEmpty, reason: '429 限流不得运行本地规则或执行写操作');
+          controller.retry(failed.id);
+          await settle();
+          expect(llm.callCount, 2, reason: '429 失败条目仍可重试');
+          final retried = container
+              .read(chatControllerProvider)
+              .entries
+              .singleWhere((entry) => entry.id == failed.id);
+          expect(retried.status, ChatStatus.failed);
+          expect(retried.reason, scenario.expectedReason);
+        }
+      } finally {
+        container.dispose();
+      }
+    }
+  });
+
   test('放弃失败消息不清掉另一条的处理中状态', () async {
     final llm = ScriptedLlmClient(autoClose: false);
     final container = ProviderContainer(

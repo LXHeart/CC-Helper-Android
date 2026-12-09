@@ -19,6 +19,7 @@ import 'package:cc_helper_app/chat/widgets/brand_mascot_overlay.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
 import 'package:cc_helper_app/hub/hub_page.dart';
 import 'package:cc_helper_app/hub/hub_preferences.dart';
+import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
@@ -217,6 +218,55 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('聊天头像进入 Hub 后从默认日程切到待办不移动标签栏', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-empty-logo')));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HubPage)),
+      );
+      expect(find.byType(TodayPage), findsOneWidget);
+      expect(
+        container.read(hubPreferencesProvider).requireValue.selected,
+        HubTab.schedule,
+      );
+
+      final todoTab = find.byKey(const Key('hub-tab-todo'));
+      await tester.ensureVisible(todoTab);
+      await tester.pumpAndSettle();
+      final scrollable = find.descendant(
+        of: find.byKey(const Key('hub-tab-strip')),
+        matching: find.byType(Scrollable),
+      );
+      final todoBefore = tester.getRect(todoTab);
+      final offsetBefore = tester
+          .state<ScrollableState>(scrollable)
+          .position
+          .pixels;
+      await tester.tap(todoTab);
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(hubPreferencesProvider).requireValue.selected,
+        HubTab.todo,
+      );
+      expect(find.byType(ModuleListPage), findsOneWidget);
+      expect(
+        tester.widget<ModuleListPage>(find.byType(ModuleListPage)).module,
+        DataCenterModule.todo,
+      );
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        closeTo(offsetBefore, 0.001),
+      );
+      expect(tester.getRect(todoTab), todoBefore);
     });
 
     testWidgets('Tab 直接显示业务列表与设置，不再展示数据中心入口清单', (tester) async {

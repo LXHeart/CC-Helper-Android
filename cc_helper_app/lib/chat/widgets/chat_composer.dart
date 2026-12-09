@@ -546,8 +546,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                         ? null
                         : _showBlockedVoice,
                     holdDelay: _origin == DraftOrigin.voice
-                        ? kVoiceHoldDelay + const Duration(milliseconds: 150)
-                        : kVoiceHoldDelay,
+                        ? kVoiceDraftHoldDelay
+                        : kEmptyVoiceHoldDelay,
                     canStartHold: () =>
                         _origin != DraftOrigin.voice ||
                         _controller.selection.isCollapsed,

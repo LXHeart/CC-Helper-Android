@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../agent/chat_history.dart';
 import 'attachment_cache.dart';
 import 'chat_controller.dart';
+import 'voice_playback_service.dart';
 
 /// 清空对话历史的强确认标题。
 const String kClearChatTitle = '要清空对话历史吗？';
@@ -65,6 +66,7 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
   final source = ref.read(chatHistoryProvider);
   final registry = ref.read(confirmationRegistryProvider);
   final cacheDirectory = ref.read(attachmentCacheDirectoryProvider);
+  final voicePlayback = ref.read(voicePlaybackServiceProvider);
   // 用户已经确认清空：立即使未完成的语音提交失效，避免清历史的 IO
   // 在途期间，迟到的识别结果重新进入业务队列或写回刚清空的历史。
   container
@@ -90,6 +92,8 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
   //   移除（见 `attachmentCacheClearedProvider`）。同样只经事先取出的容器，且
   //   只在容器仍可安全使用时执行。
   if (attachmentsCleared) _notifyAttachmentCacheCleared(container);
+  // Stop playback and erase its non-persistent cache with the history entries.
+  await voicePlayback.clear();
   // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
   //   空态如实回到「你好，我是 CC」。
   //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原

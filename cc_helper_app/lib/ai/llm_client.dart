@@ -75,6 +75,7 @@ class ChatMessage {
     this.notesDerived = false,
     this.personalMemoryContext = false,
     this.images = const <String>[],
+    this.localDisplayDedupeKey,
   });
 
   /// 消息角色（`system` / `user` / `assistant` / `tool`）。
@@ -112,6 +113,10 @@ class ChatMessage {
   /// 的图片会被序列化（更早的 user 消息即使带 images 也只发文本），见
   /// `dio_llm_client._buildBody`。
   final List<String> images;
+
+  /// In-memory UI-only fingerprint for duplicate result-card presentation.
+  /// Never include it in [content], history, exports or LLM serialization.
+  final String? localDisplayDedupeKey;
 }
 
 /// 工具 schema（OpenAI 兼容 function 定义；C-6 的 [ToolSpec] 为其注册源）。

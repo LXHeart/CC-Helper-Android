@@ -151,6 +151,19 @@ void main() {
       expect((events.single as Fail).error, isA<Auth>());
     });
 
+    test('HTTP 429 → 保留限流状态码，不依赖响应体 schema', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode('{"provider":"unverified","message":"opaque"}'),
+        statusCode: 429,
+      );
+      final client = _client(adapter);
+      final events = await client.chat(_request()).toList();
+      expect(events.length, 1);
+      final error = (events.single as Fail).error;
+      expect(error, isA<HttpOther>());
+      expect((error as HttpOther).statusCode, 429);
+    });
+
     test('HTTP 500 → 其它 HTTP 码失败', () async {
       final adapter = _FakeAdapter(bytes: const <int>[], statusCode: 500);
       final client = _client(adapter);
@@ -195,6 +208,33 @@ void main() {
       final events = await client.chat(_request()).toList();
       expect(events.length, 1);
       expect((events.single as Fail).error, isA<Timeout>());
+    });
+
+    test('请求序列化忽略待办卡本地指纹，不把标题或记录 ID 发给模型', () async {
+      const titleSentinel = 'PRIVATE-TODO-TITLE-771';
+      const idSentinel = 'PRIVATE-TODO-ID-993';
+      final adapter = _FakeAdapter(bytes: _fixtureBytes());
+      final client = _client(adapter);
+      const request = LlmRequest(
+        model: 'm',
+        messages: <ChatMessage>[
+          ChatMessage(role: 'user', content: '查询待办'),
+          ChatMessage(
+            role: 'tool',
+            name: 'todo.query',
+            toolCallId: 'q1',
+            content: '{"status":"ok","matchedCount":1}',
+            localDisplayDedupeKey:
+                '{"title":"$titleSentinel","id":"$idSentinel"}',
+          ),
+        ],
+      );
+      await client.chat(request).toList();
+      final body = jsonEncode(adapter.lastOptions!.data);
+      expect(body, isNot(contains(titleSentinel)));
+      expect(body, isNot(contains(idSentinel)));
+      expect(body, isNot(contains('localDisplayDedupeKey')));
+      expect(body, contains('matchedCount'));
     });
 
     test('请求体：model / messages / stream 正确，Bearer 头带上 key', () async {

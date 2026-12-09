@@ -15,6 +15,7 @@ import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/nav_intent.dart';
 import 'package:cc_helper_app/chat/voice_input.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
+import 'package:cc_helper_app/chat/voice_playback_service.dart';
 import 'package:cc_helper_app/storage/memory_raw_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
@@ -43,6 +44,7 @@ class _Harness {
         keyStoreProvider.overrideWithValue(FakeKeyStore(key)),
         llmClientProvider.overrideWithValue(llm),
         chatHistoryProvider.overrideWithValue(this.history),
+        voicePlaybackServiceProvider.overrideWithValue(VoicePlaybackService()),
         attachmentPayloadProvider.overrideWithValue(loader),
         toolServicesProvider.overrideWithValue(
           ToolServices(
@@ -144,6 +146,25 @@ VoiceSubmission _submission(Future<VoiceSubmissionResult> result) =>
 Future<void> _settle() => pumpEventQueue(times: 40);
 
 void main() {
+  test('captured audio is cached only after a message ID exists', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final h = _Harness();
+    addTearDown(h.container.dispose);
+    final result = Completer<VoiceSubmissionResult>();
+    final submission = _submission(result.future);
+    final captured = Uint8List.fromList(<int>[3, 4, 5]);
+    final delivery = h.chat.sendVoice(submission);
+    submission.capture(Uint8List.fromList(captured));
+    final playback = h.container.read(voicePlaybackServiceProvider);
+    final entryId = h.users.single.id;
+    expect(playback.hasAudio(entryId), isTrue);
+    expect(playback.retainedBytes, 3);
+    expect(captured, <int>[3, 4, 5]);
+    result.complete(const VoiceSubmissionResult.success('记一笔午餐 35'));
+    await delivery;
+    await _settle();
+  });
+
   test(
     'invalidate reuses notifier safely and new text/voice both send',
     () async {

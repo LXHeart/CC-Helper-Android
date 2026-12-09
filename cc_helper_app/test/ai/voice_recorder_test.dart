@@ -40,6 +40,9 @@ class _FakeAudioRecorder extends AudioRecorder {
   /// 最后一次的采集参数。
   RecordConfig? lastConfig;
 
+  /// Stop-time final chunk, emitted while stop is completing.
+  Uint8List? stopTail;
+
   @override
   Future<bool> hasPermission({bool request = true}) async => granted;
 
@@ -53,6 +56,9 @@ class _FakeAudioRecorder extends AudioRecorder {
   @override
   Future<String?> stop() async {
     stopCalls += 1;
+    final tail = stopTail;
+    if (tail != null) controller.add(tail);
+    await controller.close();
     return null;
   }
 
@@ -111,6 +117,23 @@ void main() {
       expect(fake.stopCalls, 1);
       await recorder.dispose();
     });
+
+    test(
+      'stop-time final audio chunk is collected before stream cancellation',
+      () async {
+        final fake = _FakeAudioRecorder()
+          ..stopTail = Uint8List.fromList(<int>[5, 6, 7]);
+        final recorder = RecordVoiceRecorder(recorder: fake);
+        await recorder.start();
+        fake.controller.add(Uint8List.fromList(<int>[1, 2]));
+        await pumpEventQueue();
+
+        final bytes = await recorder.stop();
+
+        expect(bytes, orderedEquals(<int>[1, 2, 5, 6, 7]));
+        await recorder.dispose();
+      },
+    );
 
     test('取消：丢弃音频（**停止后取不到任何字节**）', () async {
       final fake = _FakeAudioRecorder();

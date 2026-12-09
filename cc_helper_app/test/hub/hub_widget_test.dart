@@ -2,6 +2,7 @@ import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
+import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/hub/hub_modules_page.dart';
 import 'package:cc_helper_app/hub/hub_page.dart';
@@ -26,8 +27,11 @@ Future<ProviderContainer> _pump(
   List<String>? shared,
   DateTime Function()? clock,
   List<TodoRecord> todos = const <TodoRecord>[],
+  String? storedHubPreferences,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({
+    if (storedHubPreferences case final stored?) ...{hubPreferencesKey: stored},
+  });
   final store = FakeRawStore();
   final queue = SerialWriteQueue();
   final session = StorageSession(
@@ -296,15 +300,60 @@ void main() {
     ]);
   });
 
+  testWidgets('selecting todo keeps the tab rail offset and switches content', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = await _pump(tester);
+    final todoTab = find.byKey(const Key('hub-tab-todo'));
+    await tester.ensureVisible(todoTab);
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: find.byKey(const Key('hub-tab-strip')),
+      matching: find.byType(Scrollable),
+    );
+    final offsetBeforeSelection = tester
+        .state<ScrollableState>(scrollable)
+        .position
+        .pixels;
+    await tester.tap(todoTab);
+    await tester.pumpAndSettle();
+    expect(c.read(hubPreferencesProvider).requireValue.selected, HubTab.todo);
+    expect(find.byType(ModuleListPage), findsOneWidget);
+    expect(
+      tester.widget<ModuleListPage>(find.byType(ModuleListPage)).module,
+      DataCenterModule.todo,
+    );
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      closeTo(offsetBeforeSelection, 0.001),
+    );
+  });
+
+  testWidgets('restored remote selection is minimally scrolled into view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final stored = HubPreferences(selected: HubTab.habits).encode();
+    await _pump(tester, storedHubPreferences: stored);
+    await tester.pumpAndSettle();
+    final rail = tester.getRect(find.byKey(const Key('hub-tab-strip')));
+    final restored = tester.getRect(find.byKey(const Key('hub-tab-habits')));
+    expect(restored.left, greaterThanOrEqualTo(rail.left));
+    expect(restored.right, lessThanOrEqualTo(rail.right));
+  });
+
   testWidgets('grouping chosen in settings makes the schedule tab date-based', (
     tester,
   ) async {
     await _pump(
       tester,
       clock: () => DateTime(2026, 12, 7, 12),
-      todos: const [
-        TodoRecord(id: '', title: '交房租', dueDate: '2026-12-07'),
-      ],
+      todos: const [TodoRecord(id: '', title: '交房租', dueDate: '2026-12-07')],
     );
     expect(find.text('交房租'), findsOneWidget);
     expect(find.text('到期与逾期待办'), findsOneWidget);
@@ -327,9 +376,7 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(
-        const ValueKey<String>('schedule-grouping-option-date'),
-      ),
+      find.byKey(const ValueKey<String>('schedule-grouping-option-date')),
     );
     await tester.pumpAndSettle();
 

@@ -29,6 +29,9 @@ import 'package:record/record.dart';
 /// 单次录音时长上限（秒）—— AD-012 ⑫ 档位值 **60**（开发期可调）。
 const int kVoiceMaxDurationSec = 60;
 
+/// 单次录音缓冲硬上限（与 ASR 客户端的文件体积上限一致）。
+const int kVoiceMaxBufferBytes = 50 * 1024 * 1024;
+
 /// 录音采集口（**接口在前、实现在后**，§1.1 分层纪律）。
 abstract class VoiceRecorder {
   /// 是否已获麦克风授权（**只读，不申请**）。
@@ -78,6 +81,9 @@ class RecordVoiceRecorder implements VoiceRecorder {
   final BytesBuilder _buffer = BytesBuilder(copy: false);
 
   StreamSubscription<Uint8List>? _subscription;
+  Completer<void>? _streamClosed;
+  Object? _streamError;
+  bool _bufferLimitExceeded = false;
 
   bool _recording = false;
 
@@ -136,6 +142,9 @@ class RecordVoiceRecorder implements VoiceRecorder {
     if (recorder == null) throw const VoiceRecorderUnavailable();
     if (_recording) return;
     _buffer.clear();
+    _bufferLimitExceeded = false;
+    _streamError = null;
+    _streamClosed = Completer<void>();
     // ⚠️ 平台可能把请求的参数调整成硬件支持的档位（如 16 kHz 不被支持时
     //   改采样率）→ 记录**生效参数**（设备走查时据此判断是否需要降档）。
     await recorder.setOnConfigChanged((RecordConfig config) {
@@ -152,40 +161,104 @@ class RecordVoiceRecorder implements VoiceRecorder {
         ),
       ),
     );
-    _subscription = stream.listen(_buffer.add);
+    _subscription = stream.listen(
+      (chunk) {
+        if (_bufferLimitExceeded) return;
+        if (chunk.length > kVoiceMaxBufferBytes - _buffer.length) {
+          _bufferLimitExceeded = true;
+          final closed = _streamClosed;
+          if (closed != null && !closed.isCompleted) closed.complete();
+          unawaited(_subscription?.cancel());
+          return;
+        }
+        _buffer.add(chunk);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _streamError = error;
+        final closed = _streamClosed;
+        if (closed != null && !closed.isCompleted) closed.complete();
+      },
+      onDone: () {
+        final closed = _streamClosed;
+        if (closed != null && !closed.isCompleted) closed.complete();
+      },
+      cancelOnError: true,
+    );
     _recording = true;
   }
 
   @override
   Future<Uint8List> stop() async {
     _recording = false;
-    await _subscription?.cancel();
-    _subscription = null;
     final handle = recorder ?? _owned;
+    var stopped = false;
     if (handle != null) {
       try {
+        // Keep consuming until the platform stop has flushed and closed its
+        // stream. record documents that the final stream-close event contains
+        // the complete capture; cancelling first loses stop-time tail chunks.
         await handle.stop();
+        stopped = true;
       } on Object {
         // 停不下来也**不丢已收到的字节**（如实把手上有的交出去）。
       }
     }
-    return _buffer.takeBytes();
+    if (stopped) {
+      // Observe our own completion signal instead of StreamSubscription.asFuture,
+      // which replaces onDone/onError handlers and can fail before cleanup.
+      await _streamClosed?.future;
+    }
+    final subscription = _subscription;
+    _subscription = null;
+    try {
+      await subscription?.cancel();
+    } on Object {
+      // Keep cleanup and buffer extraction deterministic if plugin cancellation fails.
+    }
+    _streamClosed = null;
+    if (_bufferLimitExceeded) {
+      _buffer.clear();
+      _bufferLimitExceeded = false;
+      throw const VoiceRecorderBufferLimitExceeded();
+    }
+    if (_streamError != null) {
+      _buffer.clear();
+      _streamError = null;
+      throw const VoiceRecorderStreamFailed();
+    }
+    final bytes = _buffer.takeBytes();
+    final result = Uint8List.fromList(bytes);
+    bytes.fillRange(0, bytes.length, 0);
+    return result;
   }
 
   @override
   Future<void> cancel() async {
     _recording = false;
-    await _subscription?.cancel();
+    final subscription = _subscription;
     _subscription = null;
-    final handle = recorder ?? _owned;
-    if (handle != null) {
+    final closed = _streamClosed;
+    if (closed != null && !closed.isCompleted) closed.complete();
+    _streamClosed = null;
+    _streamError = null;
+    _bufferLimitExceeded = false;
+    try {
       try {
-        await handle.cancel();
+        await subscription?.cancel();
       } on Object {
-        // 取消失败**不报给用户**（本次音频已丢弃，无副作用可谈）。
+        // Cleanup must still clear captured bytes if stream cancellation fails.
       }
+      final handle = recorder ?? _owned;
+      if (handle != null) {
+        try {
+          await handle.cancel();
+        } on Object {
+          // 取消失败**不报给用户**（本次音频已丢弃，无副作用可谈）。
+        }
+      }
+    } finally {
+      _buffer.clear();
     }
-    _buffer.clear();
   }
 
   @override
@@ -201,6 +274,18 @@ class RecordVoiceRecorder implements VoiceRecorder {
       }
     }
   }
+}
+
+/// 录音缓冲超过硬上限；本段录音已丢弃。
+class VoiceRecorderBufferLimitExceeded implements Exception {
+  /// 构造缓冲超限错误。
+  const VoiceRecorderBufferLimitExceeded();
+}
+
+/// 平台音频流异常关闭；本段录音已丢弃。
+class VoiceRecorderStreamFailed implements Exception {
+  /// 构造音频流错误。
+  const VoiceRecorderStreamFailed();
 }
 
 /// 录音器不可用（平台句柄拿不到 / 插件缺失）。

@@ -29,6 +29,7 @@ import '../attachment.dart';
 import '../capsule_state.dart';
 import '../chat_state.dart';
 import '../composer_rules.dart' show kMaxInputChars;
+import '../voice_playback_service.dart';
 
 /// 附件类型图标（缩略图不可用时的替代；文本类附件本来就没有缩略图）。
 String attachmentTypeIcon(ChatAttachment attachment) {
@@ -125,6 +126,7 @@ class MessageBubble extends StatelessWidget {
     required this.entry,
     this.onRetry,
     this.onAbandon,
+    this.voicePlayback,
   });
 
   /// 消息条目。
@@ -135,6 +137,9 @@ class MessageBubble extends StatelessWidget {
 
   /// 放弃回调（仅失败态）。
   final VoidCallback? onAbandon;
+
+  /// Same-process, in-memory voice playback service.
+  final VoicePlaybackService? voicePlayback;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +186,8 @@ class MessageBubble extends StatelessWidget {
                     ],
                     if (entry.voiceStatus != null) ...<Widget>[
                       _voiceHeader(tokens, isUser, voicePending),
+                      const SizedBox(height: 6),
+                      _voicePlaybackControl(tokens),
                       const SizedBox(height: 6),
                     ],
                     if (voicePending || (voiceFailed && entry.text.isEmpty))
@@ -291,6 +298,66 @@ class MessageBubble extends StatelessWidget {
 
     // agent = 整块通栏 block 卡（无头像；方向 C 原型 .blk）。
     return Padding(padding: const EdgeInsets.only(bottom: 12), child: body);
+  }
+
+  Widget _voicePlaybackControl(AppTokenSet tokens) {
+    final service = voicePlayback;
+    if (service == null) {
+      return Row(
+        key: Key('chat-voice-playback-row-${entry.id}'),
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          OutlinedButton.icon(
+            key: Key('chat-voice-play-${entry.id}'),
+            onPressed: null,
+            icon: const Icon(Icons.play_arrow, size: 18),
+            label: const Text('播放语音'),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '仅本次打开期间可回放',
+            key: Key('chat-voice-unavailable-${entry.id}'),
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              color: tokens.color('sub'),
+            ),
+          ),
+        ],
+      );
+    }
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        service.playingEntryId,
+        service.cacheRevision,
+      ]),
+      builder: (context, _) {
+        final available = service.hasAudio(entry.id);
+        final playing = service.playingEntryId.value == entry.id;
+        return Row(
+          key: Key('chat-voice-playback-row-${entry.id}'),
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            OutlinedButton.icon(
+              key: Key('chat-voice-play-${entry.id}'),
+              onPressed: available ? () => service.toggle(entry.id) : null,
+              icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 18),
+              label: Text(playing ? '暂停语音' : '播放语音'),
+            ),
+            if (!available) ...<Widget>[
+              const SizedBox(width: 8),
+              Text(
+                '仅本次打开期间可回放',
+                key: Key('chat-voice-unavailable-${entry.id}'),
+                style: TextStyle(
+                  fontSize: AppFontScale.micro.size,
+                  color: tokens.color('sub'),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
   }
 
   Widget _voiceHeader(AppTokenSet tokens, bool isUser, bool processing) {
