@@ -42,6 +42,7 @@ import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
 import '../memory/personal_memory_controller.dart'
     show personalMemoriesProvider;
 import '../memory/personal_memory_page.dart';
+import '../notify/notify_prefs.dart' show NotifySessionMemory, loadNotifyPrefs;
 import '../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
 import '../storage/backup.dart';
@@ -52,6 +53,7 @@ import 'data_ops.dart';
 import 'key_store.dart';
 import 'ai_service_controller.dart';
 import 'ai_service_page.dart';
+import 'battery_optimization.dart';
 import 'notification_permission.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
@@ -110,6 +112,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// **准点提醒授权状态**（批 6 / client-notify-b6：null = 还没读到）。
   bool? _exactAlarmAllowed;
 
+  /// **电池优化白名单状态**（批 P0-3 · 提醒必达：null = 还没读到）。
+  bool? _batteryOptimizationIncluded;
+
   @override
   void initState() {
     super.initState();
@@ -132,15 +137,58 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     unawaited(_refreshNotificationStates());
   }
 
-  /// 读通知权限 / 准点授权（**读不出来就说读不出来**；OV-3）。
+  /// 读通知权限 / 准点授权 / 电池优化白名单（**读不出来就说读不出来**；OV-3）。
   Future<void> _refreshNotificationStates() async {
     final permission = await NotificationPermission.readEnabled();
     final exact = await NotificationPermission.canScheduleExact();
+    final battery = await BatteryOptimization.readIncluded();
     if (!mounted) return;
     setState(() {
       _notificationPermission = permission;
       _exactAlarmAllowed = exact;
+      _batteryOptimizationIncluded = switch (battery) {
+        BatteryOptimizationState.included => true,
+        BatteryOptimizationState.excluded => false,
+        BatteryOptimizationState.unknown => null,
+      };
     });
+    // ⚠️ **批 P0-3 · 提醒必达**：未加入白名单 → **一次性**引导（只展示一次；
+    //   读不出来（unknown）不引导，不假装未加入；本次已展示 → 不再叠加第二条，
+    //   但**不直接 return**，要把机会留给下面的准点引导）。
+    if (battery == BatteryOptimizationState.excluded &&
+        !NotifySessionMemory.batteryGuideShown) {
+      final prefs = await loadNotifyPrefs();
+      final shown = await prefs.hasShownBatteryGuide();
+      if (!mounted) return;
+      if (!shown) {
+        NotifySessionMemory.batteryGuideShown = true;
+        await prefs.markBatteryGuideShown();
+        if (!mounted) return;
+        setState(() {
+          _feedbackAnchor = 'notify.batteryOptimization';
+          _feedbackDanger = false;
+          _feedbackText = BatteryOptimization.guideCopy;
+        });
+        return;
+      }
+    }
+    // ⚠️ **批 P0-3 · 提醒必达**：未授权准点 → **一次性**引导（只展示一次；
+    //   与电池引导同口径：本次已展示电池引导时不再叠加，下一回再说；
+    //   `canScheduleExact` 读不出来回 false，与「准时提醒」行现有「去授权」
+    //   口径一致，不另立三态）。
+    if (exact == false && !NotifySessionMemory.exactAlarmGuideShown) {
+      final prefs = await loadNotifyPrefs();
+      final shown = await prefs.hasShownExactAlarmGuide();
+      if (!mounted || shown) return;
+      NotifySessionMemory.exactAlarmGuideShown = true;
+      await prefs.markExactAlarmGuideShown();
+      if (!mounted) return;
+      setState(() {
+        _feedbackAnchor = 'notify.exactAlarm';
+        _feedbackDanger = false;
+        _feedbackText = NotificationPermission.exactAlarmGuideCopy;
+      });
+    }
   }
 
   @override
@@ -465,6 +513,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy ? null : _openExactAlarmSettings,
           ),
         ),
+        _Row(
+          'batteryOptimization',
+          SettingsRow(
+            title: '电池优化白名单',
+            icon: 'shield',
+            description: '未加入时系统可能在后台杀掉应用，提醒收不到',
+            // ⚠️ **批 P0-3 · 提醒必达**：三态与准时提醒行一致（null = 「状态未知」，
+            //   **不假装未加入**；OV-3）。
+            valueText: BatteryOptimization.labelOf(
+              _batteryOptimizationIncluded,
+            ),
+            onTap: _busy ? null : _openBatteryOptimizationSettings,
+          ),
+        ),
       ]),
     );
   }
@@ -526,6 +588,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   /// 就地反馈块（**贴在行下**；失败走危险色，成功给事实说明）。
+  ///
+  /// ⚠️ **批 P0-3 · 提醒必达**：反馈**可关闭**（点「关闭」清掉本条提示；
+  ///   一次性引导本身只出现一次，关掉后不再重现）。
   Widget _feedbackBlock() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -534,9 +599,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         AppSpacing.sp4,
         AppSpacing.sp4,
       ),
-      child: SettingsNoteText(
-        text: _feedbackText ?? '',
-        danger: _feedbackDanger,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: SettingsNoteText(
+              text: _feedbackText ?? '',
+              danger: _feedbackDanger,
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                _feedbackAnchor = null;
+                _feedbackText = null;
+                _feedbackDanger = false;
+              });
+            },
+            child: const Text('关闭'),
+          ),
+        ],
       ),
     );
   }
@@ -603,6 +687,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _feedbackText = feedback.text;
     });
     // ⚠️ **批 6 / client-notify-b6**：返回后**重读授权状态**（如实更新）。
+    await _refreshNotificationStates();
+  }
+
+  /// 去系统「电池优化」列表页（批 P0-3 · 提醒必达）。
+  ///
+  /// ⚠️ 跳过去由用户在列表里自行改（**不直接索权**）；跳不动 → 手动路径
+  ///   说明 + 危险色（OV-2：失败才用失败样式）；返回后**重读白名单状态**。
+  Future<void> _openBatteryOptimizationSettings() async {
+    final opened = await BatteryOptimization.openSettings();
+    if (!mounted) return;
+    setState(() {
+      _feedbackAnchor = 'notify.batteryOptimization';
+      _feedbackDanger = !opened;
+      _feedbackText = opened
+          ? '已跳到系统设置。在列表里找到「CC」，改成「不优化」。'
+          : BatteryOptimization.manualPathHint;
+    });
+    // 返回后重读授权状态（如实更新）。
     await _refreshNotificationStates();
   }
 

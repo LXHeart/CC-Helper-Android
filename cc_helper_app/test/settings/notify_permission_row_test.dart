@@ -25,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/app_settings_channel_mock.dart';
 import '../support/fake_raw_store.dart';
 import '../support/fake_secure_secret_store.dart';
 
@@ -48,6 +49,10 @@ void main() {
     tester.view.physicalSize = const Size(900, 3400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+    // ⚠️ 通道必须 mock（见 `app_settings_channel_mock.dart`）：未 mock 时
+    //   `readIncluded` 在 FakeAsync 里永远不回，刷新卡住、三行永远「状态未知」。
+    mockAppSettingsChannel();
+    addTearDown(clearAppSettingsChannelMock);
     final session = await _buildSession();
 
     await tester.pumpWidget(
@@ -67,7 +72,10 @@ void main() {
     expect(find.text('查看'), findsNothing, reason: '权限行不再是静态「查看」（改为状态如实显示）');
     // ⚠️ 单测环境**平台通道不可用** → 三态里的 unknown → 「状态未知」
     //   （**不假装已允许**，OV-3）。
-    expect(find.text('状态未知'), findsOneWidget);
+    // ⚠️ **批 P0-3**：电池白名单行同为 unknown → 「状态未知」共两处
+    //   （权限行 + 电池行；准时提醒行是明确未授权 → 「去授权」，不算在内）。
+    expect(find.text('状态未知'), findsNWidgets(2));
+    expect(find.text('电池优化白名单'), findsOneWidget);
 
     expect(find.text('准时提醒'), findsOneWidget);
     expect(find.text('去授权'), findsOneWidget, reason: '未授权 → 显示「去授权」');

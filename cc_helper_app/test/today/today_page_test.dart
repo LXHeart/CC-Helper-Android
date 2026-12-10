@@ -6,6 +6,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
     hide todayIso;
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
@@ -38,7 +40,13 @@ void main() {
       );
       await session.load();
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          // P0-1 之后密钥槽口默认是平台通道，单测用内存替身（与 schedule_page_test
+          // 同口径）；否则 FileKeyStore.load() 的读槽永不回，TodayPage 的
+          // missedRemindersProvider 连带 settingsProvider 挂起。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
       await tester.pumpWidget(
@@ -75,7 +83,13 @@ void main() {
       );
       await session.load();
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          // P0-1 之后密钥槽口默认是平台通道，单测用内存替身（与 schedule_page_test
+          // 同口径）；否则 FileKeyStore.load() 的读槽永不回，TodayPage 的
+          // missedRemindersProvider 连带 settingsProvider 挂起。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
       final repo = container.read(todoRepositoryProvider);
@@ -136,7 +150,13 @@ void main() {
       await session.load();
       raw.seed(StorageKeys.todo, '{broken');
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          // P0-1 之后密钥槽口默认是平台通道，单测用内存替身（与 schedule_page_test
+          // 同口径）；否则 FileKeyStore.load() 的读槽永不回，TodayPage 的
+          // missedRemindersProvider 连带 settingsProvider 挂起。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
       await tester.pumpWidget(
@@ -175,7 +195,13 @@ void main() {
       );
       await session.load();
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          // P0-1 之后密钥槽口默认是平台通道，单测用内存替身（与 schedule_page_test
+          // 同口径）；否则 FileKeyStore.load() 的读槽永不回，TodayPage 的
+          // missedRemindersProvider 连带 settingsProvider 挂起。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
       final repo = container.read(todoRepositoryProvider);
@@ -319,20 +345,19 @@ void main() {
       );
       await session.load();
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          // P0-1 之后密钥槽口默认是平台通道，单测用内存替身（与 schedule_page_test
+          // 同口径）；否则 FileKeyStore.load() 的读槽永不回，TodayPage 的
+          // missedRemindersProvider 连带 settingsProvider 挂起。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
       await container
           .read(todoRepositoryProvider)
-          .add(
-            TodoRecord(id: '', title: '取件', dueDate: todayIso()),
-          );
-      const removed = <String>[
-        '项待处理',
-        '从原记录整理',
-        '待办包含逾期',
-        '习惯只看今天',
-      ];
+          .add(TodoRecord(id: '', title: '取件', dueDate: todayIso()));
+      const removed = <String>['项待处理', '从原记录整理', '待办包含逾期', '习惯只看今天'];
       var page = 0;
       for (final grouping in ScheduleGrouping.values) {
         await tester.pumpWidget(

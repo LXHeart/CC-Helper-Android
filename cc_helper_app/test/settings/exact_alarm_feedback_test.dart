@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/app_settings_channel_mock.dart';
 import '../support/fake_raw_store.dart';
 import '../support/fake_secure_secret_store.dart';
 
@@ -72,6 +73,10 @@ Future<void> _pumpSettings(
   tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+  // ⚠️ 通道必须 mock（见 `app_settings_channel_mock.dart`）：未 mock 时
+  //   设置页刷新卡在 `readIncluded()`（FakeAsync 里永远不回）。
+  mockAppSettingsChannel();
+  addTearDown(clearAppSettingsChannelMock);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
