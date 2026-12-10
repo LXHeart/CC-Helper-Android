@@ -1,5 +1,5 @@
 // ============================================================================
-// data_center/module_detail_page.dart —— 六模块详情页（**可写**；批 9 · S3）
+// data_center/module_detail_page.dart —— 七模块详情页（**可写**；批 9 · S3；P1-1 补日程）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
 //         （管理矩阵：按模块适用的新增 / 编辑 / 删除 / 状态操作；AD-019 修订旧
@@ -26,6 +26,8 @@ import '../agent/commands/habit_commands.dart' show habitTodayKey;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/schedule_rules.dart'
+    show scheduleDisplayDates, scheduleDisplayTime, scheduleRepeatLabel;
 import '../agent/tools/alarm_tools.dart';
 import '../agent/tools/expiry_tools.dart' show guardedStatusOf;
 import '../agent/tools/ledger_tools.dart';
@@ -38,7 +40,7 @@ import '../notify/reminder_preview.dart';
 import '../notify/todo_complete_action.dart'
     show TodoCompleteJournal, defaultTodoCompleteJournal;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
-import '../storage/envelope.dart' show CheckIn, Habit, Note;
+import '../storage/envelope.dart' show CheckIn, Habit, Note, ScheduleEvent;
 import '../tokens/app_tokens.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
@@ -331,6 +333,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           (Habit r) => r.id,
           (HabitsListData d) => d.habits,
         );
+      case DataCenterModule.schedule:
+        return _findInRead(
+          scheduleListProvider,
+          id,
+          (ScheduleEvent r) => r.id,
+          (List<ScheduleEvent> d) => d,
+        );
     }
   }
 
@@ -524,6 +533,26 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           },
           retryTargets: <ProviderOrFamily>[habitsListProvider],
           failureFallback: '习惯读取失败',
+        );
+      case DataCenterModule.schedule:
+        final async = ref.watch(scheduleListProvider);
+        return _whenDetail<List<ScheduleEvent>>(
+          async,
+          tokens,
+          (List<ScheduleEvent> events) {
+            final record = _find(events, widget.id, (ScheduleEvent e) => e.id);
+            if (record == null) return null;
+            final linked = record.linkedTodoId;
+            return _ResolvedDetail(_scheduleDetail(record), <_DetailAction>[
+              if (linked != null && linked.isNotEmpty)
+                _DetailAction(label: '查看关联待办', onTap: _openLinkedTodo)
+              else
+                _DetailAction(label: '转待办', onTap: _toTodoFromSchedule),
+              _deleteAction(),
+            ], record.note);
+          },
+          retryTargets: <ProviderOrFamily>[scheduleListProvider],
+          failureFallback: '日程读取失败',
         );
     }
   }
@@ -985,6 +1014,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               .delete(widget.id);
           if (!outcome.ok) failure = habitsReasonText(outcome.reason);
           break;
+        case DataCenterModule.schedule:
+          final outcome = await ref
+              .read(scheduleCommandsProvider)
+              .delete(widget.id);
+          if (!outcome.ok) failure = scheduleReasonText(outcome.reason);
+          break;
       }
     } on ToolWriteException catch (error) {
       failure = error.reason;
@@ -1061,6 +1096,15 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             (Habit h) => h.id,
           );
           return record?.name;
+        case DataCenterModule.schedule:
+          final read = await ref.read(scheduleListProvider.future);
+          if (read.failed) return null;
+          final record = _find(
+            read.value!,
+            widget.id,
+            (ScheduleEvent e) => e.id,
+          );
+          return record?.title;
       }
     } on Object {
       return null;
@@ -1622,6 +1666,87 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         ),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
       ],
+    );
+  }
+
+  DataCenterDetail _scheduleDetail(ScheduleEvent record) {
+    return DataCenterDetail(
+      module: DataCenterModule.schedule,
+      title: record.title,
+      statusLabel: scheduleRepeatLabel(record.repeat),
+      headlineNote:
+          '${scheduleDisplayDates(record, record.startDate)} ${scheduleDisplayTime(record)}',
+      guideDraft: DataCenterModule.schedule.guideDraft(record.title),
+      fields: <DataCenterField>[
+        DataCenterField(
+          label: '时间',
+          value:
+              '${scheduleDisplayDates(record, record.startDate)} ${scheduleDisplayTime(record)}',
+        ),
+        DataCenterField(
+          label: '地点',
+          value: record.location != null && record.location!.isNotEmpty
+              ? record.location!
+              : '未填',
+        ),
+        DataCenterField(label: '重复', value: scheduleRepeatLabel(record.repeat)),
+        DataCenterField(label: '提醒', value: reminderLabel(record.reminder)),
+        DataCenterField(
+          label: '关联待办',
+          value: record.linkedTodoId != null && record.linkedTodoId!.isNotEmpty
+              ? '已关联（可点「查看关联待办」）'
+              : '未关联',
+        ),
+        DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
+        DataCenterField(label: '更新时间', value: _millisLabel(record.updatedAt)),
+      ],
+    );
+  }
+
+  /// 日程转待办（P1-1 互链入口；同一场只建一次，成功后跳到新待办详情）。
+  Future<void> _toTodoFromSchedule() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _errorText = null;
+    });
+    final outcome = await ref
+        .read(scheduleCommandsProvider)
+        .toTodo(widget.id, source: 'manual');
+    if (!mounted) return;
+    if (!outcome.ok) {
+      setState(() {
+        _busy = false;
+        _errorText = scheduleReasonText(outcome.reason);
+      });
+      return;
+    }
+    setState(() => _busy = false);
+    final data = outcome.data;
+    final todoId = data is Map<String, dynamic>
+        ? data['todoId'] as String?
+        : null;
+    if (todoId == null || todoId.isEmpty) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
+      ),
+    );
+  }
+
+  /// 打开已关联的待办详情。
+  Future<void> _openLinkedTodo() async {
+    final read = await ref.read(scheduleListProvider.future);
+    if (!mounted || read.failed) return;
+    final record = _find(read.value!, widget.id, (ScheduleEvent e) => e.id);
+    final linked = record?.linkedTodoId;
+    if (linked == null || linked.isEmpty) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            ModuleDetailPage(module: DataCenterModule.todo, id: linked),
+      ),
     );
   }
 

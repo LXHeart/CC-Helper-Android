@@ -178,7 +178,7 @@ void main() {
   test('backup includes actual opt-ins; clear-all removes memories, not app preferences', () async {
     await memories.save(title: '鞋码', content: '42', enabled: true);
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    expect(json.length, 16, reason: 'P0-5：15 键 + 对话历史 `chat`');
+    expect(json.length, 17, reason: 'P0-5 + P1-1：15 键 + 对话历史 `chat` + 日程 `schedule`');
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect(json.containsKey('aiKey'), isFalse);
@@ -208,12 +208,18 @@ void main() {
     () async {
       await memories.save(title: '鞋码', content: '42', enabled: true);
       final before = raw.disk[StorageKeys.personalMemory]!;
+      // ⚠️ P1-1：当前槽位表已是 9 槽（journal v4）；v3 journal 必须按
+      //   **冻结的 v3 八槽表**（kClearJournalV3SlotNames）构造，否则
+      //   decodeClearJournal 按 v3 形状校验会判 null。
+      final slotKeys = <String, String>{
+        for (final s in clearSlots) s.slot: s.key,
+      };
       final entries = <Map<String, Object>>[
-        for (final slot in clearSlots)
+        for (final slot in kClearJournalV3SlotNames)
           <String, Object>{
-            'slot': slot.slot,
-            'present': raw.has(slot.key),
-            if (raw.has(slot.key)) 'value': raw.disk[slot.key]!,
+            'slot': slot,
+            'present': raw.has(slotKeys[slot]!),
+            if (raw.has(slotKeys[slot]!)) 'value': raw.disk[slotKeys[slot]!]!,
           },
       ];
       final journal = <String, Object>{

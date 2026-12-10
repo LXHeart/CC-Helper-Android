@@ -47,6 +47,7 @@ import '../storage/storage_service.dart';
 import 'commands/command_outcome.dart';
 import 'commands/habit_commands.dart';
 import 'commands/notes_commands.dart';
+import 'commands/schedule_commands.dart';
 import 'commands/todo_commands.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
@@ -835,7 +836,10 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
         final raw = items[i];
         if (raw is! Map || _strOf(raw['cat']) != categoryId) continue;
         // 只改归类字段，其余（名称 / 期限 / ackAt / handledAt …）原样保留。
-        items[i] = <String, dynamic>{...Map<String, dynamic>.from(raw), 'cat': ''};
+        items[i] = <String, dynamic>{
+          ...Map<String, dynamic>.from(raw),
+          'cat': '',
+        };
         cleared += 1;
       }
       final categories = mutableListOf(db, 'categories');
@@ -1607,11 +1611,15 @@ ToolServices buildPersistedToolServices({
     weight: PersistedWeightRepository(session: session),
     kit: const L1KitService(),
     expiryThresholdDays: expiryThresholdDays,
-    // ⚠️ 批 9 §2.4：六域权威命令层接线（笔记 / 习惯只经命令层；todo 的
+    // ⚠️ 批 9 §2.4：七域权威命令层接线（笔记 / 习惯 / 日程只经命令层；todo 的
     //   v2 时刻 / 提醒字段经命令层校验）。提醒重排钩子归 S4（命令层未注入
     //   ReminderPlanning → plan=none，业务写入不受影响）。
     todoCommands: todoRepo.commands,
     notesCommands: NotesCommands(session.service.notesStore),
     habitsCommands: HabitsCommands(session.service.habitsStore),
+    scheduleCommands: ScheduleCommands(
+      session.service.scheduleStore,
+      todoCommands: todoRepo.commands,
+    ),
   );
 }

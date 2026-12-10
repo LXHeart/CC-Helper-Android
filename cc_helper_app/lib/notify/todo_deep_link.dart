@@ -25,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data_center/data_center_models.dart' show DataCenterModule;
 import '../data_center/module_detail_page.dart' show ModuleDetailPage;
 import 'notification_service.dart';
+import 'schedule_reminder.dart' show scheduleEventIdOf;
 import 'todo_complete_action.dart' show TodoReminderPayload;
 
 /// 深链导航用的**全局 Navigator key**（app.dart 挂到 MaterialApp）。
@@ -78,13 +79,21 @@ class _TodoDeepLinkScopeState extends State<TodoDeepLinkScope> {
 }
 
 /// 打开该待办的**本地详情**（对象已删 → 详情页诚实失效态，PRO-AC-59）。
+///
+/// ⚠️ P1-1：日程提醒载荷的 todoId 是 `schedule:<eventId>` 命名空间
+///   → 落点改到**日程详情**（否则永远进待办失效态）。
 void openTodoDetail({required String todoId}) {
   final navigator = todoDeepLinkNavigatorKey.currentState;
   if (navigator == null) return;
+  final scheduleId = scheduleEventIdOf(todoId);
   navigator.push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
+      builder: (_) => ModuleDetailPage(
+        module: scheduleId == null
+            ? DataCenterModule.todo
+            : DataCenterModule.schedule,
+        id: scheduleId ?? todoId,
+      ),
     ),
   );
 }

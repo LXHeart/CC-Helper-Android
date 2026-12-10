@@ -310,8 +310,9 @@ void main() {
     test('`ModuleKey` 是**唯一**的清空域枚举（没有第二套 `ClearScope`）', () async {
       // ⚠️ 编译期断言：一旦有人再加回 `ClearScope`，这里会立刻红。
       // ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：四值 → **六值**
-      //   （+ `notes` / `habits`；习惯清空含全部打卡）。名称顺序即契约。
-      expect(ModuleKey.values.length, 6);
+      //   （+ `notes` / `habits`；习惯清空含全部打卡）。
+      //   ⚠️ **P1-1**：六值 → **七值**（+ `schedule`）。名称顺序即契约。
+      expect(ModuleKey.values.length, 7);
       expect(ModuleKey.values.map((ModuleKey m) => m.name).toList(), <String>[
         'ledger',
         'completedTodos',
@@ -319,6 +320,7 @@ void main() {
         'weights',
         'notes',
         'habits',
+        'schedule',
       ]);
     });
   });

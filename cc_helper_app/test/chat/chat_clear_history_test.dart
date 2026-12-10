@@ -302,8 +302,8 @@ void main() {
       );
       expect(
         titles.indexOf('清空对话历史'),
-        titles.indexOf('清空习惯') + 1,
-        reason: '位置：模块级清空六行之后',
+        titles.indexOf('清空日程') + 1,
+        reason: '位置：模块级清空七行之后（P1-1：清空日程行在清空习惯之后）',
       );
       expect(
         titles.indexOf('清空全部数据'),

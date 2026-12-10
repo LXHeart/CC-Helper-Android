@@ -1041,8 +1041,8 @@ void main() {
     });
   });
 
-  group('首页（六入口 · 真实计数）', () {
-    testWidgets('六模块入口都在（AUX-AC-20）；行尾是真实条数', (tester) async {
+  group('首页（七入口 · 真实计数）', () {
+    testWidgets('七模块入口都在（AUX-AC-20）；行尾是真实条数', (tester) async {
       final today = coreToday();
       final dateKey =
           '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-01';
@@ -1076,18 +1076,19 @@ void main() {
       expect(find.text('体重'), findsOneWidget);
       expect(find.text('笔记'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
       expect(find.text('习惯'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
+      expect(find.text('日程'), findsOneWidget, reason: 'P1-1 新域入口（AUX-AC-20）');
       // dc-home 提示文案（shots-data.js:24）。
       expect(
-        find.text('六类数据都在本机，无密钥、断网也能用。'),
+        find.text('七类数据都在本机，无密钥、断网也能用。'),
         findsOneWidget,
         reason: '列表上方新增本机口径提示',
       );
       expect(find.text('1'), findsOneWidget, reason: '物品计数 = 1');
       expect(find.text('3'), findsOneWidget, reason: '账目计数 = 3');
-      // 待办 / 体重 / 笔记 / 习惯 都没数据 → 四个「0」（真实计数，不造数）。
+      // 待办 / 体重 / 笔记 / 习惯 / 日程 都没数据 → 五个「0」（真实计数，不造数）。
       expect(
         find.text('0'),
-        findsNWidgets(4),
+        findsNWidgets(5),
         reason: '待办 / 体重 / 笔记 / 习惯 计数 = 0',
       );
       expect(find.text('读取失败'), findsNothing);

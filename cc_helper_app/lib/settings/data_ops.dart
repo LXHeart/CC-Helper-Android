@@ -6,7 +6,7 @@
 //       + requirements/overview.md OV-6（不可逆操作必须显式确认，确认文案写清范围）
 //
 // 【归属说明（批 7 · client-data-b7）】
-//   · 导出 = `StorageService.exportBackup()` 的 **16 键信封**（**不含密钥**），
+//   · 导出 = `StorageService.exportBackup()` 的 **17 键信封**（**不含密钥**），
 //     通道由 **C-8 `BackupExporter` 实装**（剪贴板 / `share_plus` 系统分享 /
 //     SAF 文件保存）—— 通道选择与执行都在本层，**导出本体（12 键口径）不动**；
 //   · 清空全部 = `StorageService.clearAll()`（含密钥与临时态；
@@ -49,7 +49,7 @@ class ClearOutcome {
   final int? removed;
 }
 
-/// 导出结果（**16 键信封**；todo 读失败 → 整体导出失败，C-1）。
+/// 导出结果（**17 键信封**；todo 读失败 → 整体导出失败，C-1）。
 class ExportOutcome {
   /// 构造导出结果。
   const ExportOutcome({required this.ok, this.json, this.reason});
@@ -57,7 +57,7 @@ class ExportOutcome {
   /// 是否成功。
   final bool ok;
 
-  /// 16 键 JSON 文本（成功时非空）。
+  /// 17 键 JSON 文本（成功时非空）。
   final String? json;
 
   /// 失败原因（成功时为 null）。
@@ -88,7 +88,7 @@ class DataOps {
   StorageDataClear get clearer =>
       StorageDataClear(service: storage, onCleared: keyStore.clear);
 
-  /// 导出 16 键备份（**不含密钥**；todo / 对话历史读失败 → 整体失败）。
+  /// 导出 17 键备份（**不含密钥**；todo / 日程 / 对话历史读失败 → 整体失败）。
   Future<ExportOutcome> exportBackup() async {
     final result = await storage.exportBackup();
     if (!result.ok || result.json == null) {

@@ -31,10 +31,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../agent/commands/habit_commands.dart';
 import '../agent/commands/notes_commands.dart';
+import '../agent/commands/schedule_commands.dart';
 import '../agent/commands/todo_commands.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/schedule_rules.dart'
+    show scheduleDisplayTime, scheduleRepeatLabel;
 import '../agent/persisted_data.dart';
 import '../agent/tools/ledger_tools.dart';
 import '../chat/chat_controller.dart';
@@ -206,6 +209,12 @@ final NotifierProvider<DataCenterRevisionNotifier, int> habitsRevisionProvider =
       () => DataCenterRevisionNotifier(StorageChangeScope.habits),
     );
 
+/// 日程域的读侧版本（P1-1；独立键，写成功由 storage 层发信号）。
+final NotifierProvider<DataCenterRevisionNotifier, int>
+scheduleRevisionProvider = NotifierProvider<DataCenterRevisionNotifier, int>(
+  () => DataCenterRevisionNotifier(StorageChangeScope.schedule),
+);
+
 // ── 批 9 · S3 权威写入口（§2.4：数据中心与对话工具只调命令层） ──────────────
 
 /// 笔记域命令层 Provider（与对话工具同一条命令层、同一套校验）。
@@ -220,6 +229,15 @@ final Provider<HabitsCommands> habitsCommandsProvider =
     Provider<HabitsCommands>((Ref ref) {
       return HabitsCommands(
         ref.read(storageSessionProvider).service.habitsStore,
+      );
+    });
+
+/// 日程域命令层 Provider（P1-1；转待办走同一条 [TodoCommands]）。
+final Provider<ScheduleCommands> scheduleCommandsProvider =
+    Provider<ScheduleCommands>((Ref ref) {
+      return ScheduleCommands(
+        ref.read(storageSessionProvider).service.scheduleStore,
+        todoCommands: ref.read(todoCommandsProvider),
       );
     });
 
@@ -557,6 +575,62 @@ final FutureProvider<DataCenterRead<HabitsListData>> habitsListProvider =
       }
     });
 
+/// 日程列表（开始日期/时刻升序、id 稳定打平；P1-1）。
+///
+/// ⚠️ **不调 [ensureReadable]**：日程是独立键，主信封损坏不影响它
+///   （独立键隔离是批 9 的设计目的）；读侧失败以 [ScheduleStore.loadState]
+///   的五态为准（损坏 → 失败态，不伪装空库）。
+final FutureProvider<DataCenterRead<List<ScheduleEvent>>> scheduleListProvider =
+    FutureProvider<DataCenterRead<List<ScheduleEvent>>>((Ref ref) async {
+      ref.watch(scheduleRevisionProvider);
+      final session = ref.read(storageSessionProvider);
+      await session.ensureLoaded();
+      try {
+        final state = await ref
+            .watch(scheduleCommandsProvider)
+            .store
+            .loadState();
+        if (ScheduleStore.isReadError(state.state)) {
+          return const DataCenterRead<List<ScheduleEvent>>.failed('日程读取失败');
+        }
+        final events = List<ScheduleEvent>.of(state.events)
+          ..sort((ScheduleEvent a, ScheduleEvent b) {
+            final byDate = a.startDate.compareTo(b.startDate);
+            if (byDate != 0) return byDate;
+            final byTime = (a.startTime ?? '24:00').compareTo(
+              b.startTime ?? '24:00',
+            );
+            return byTime != 0 ? byTime : a.id.compareTo(b.id);
+          });
+        return DataCenterRead<List<ScheduleEvent>>.data(events);
+      } on Object {
+        return const DataCenterRead<List<ScheduleEvent>>.failed('日程读取失败');
+      }
+    });
+
+/// 日程列表行（开始时间 + 地点 / 重复；关联待办在副行明示）。
+DataCenterRow scheduleRow(ScheduleEvent event) {
+  final when =
+      event.endDate != null &&
+          event.endDate!.isNotEmpty &&
+          event.endDate != event.startDate
+      ? '${event.startDate}–${event.endDate} ${scheduleDisplayTime(event)}'
+      : '${event.startDate} ${scheduleDisplayTime(event)}';
+  final bits = <String>[when];
+  if (event.location != null && event.location!.isNotEmpty) {
+    bits.add(event.location!);
+  }
+  if (event.linkedTodoId != null && event.linkedTodoId!.isNotEmpty) {
+    bits.add('已转待办');
+  }
+  return DataCenterRow(
+    id: event.id,
+    title: event.title,
+    subtitle: bits.join(' · '),
+    value: scheduleRepeatLabel(event.repeat),
+  );
+}
+
 /// 笔记的展示标题（**空显式标题 → 派生 = 正文首行**，不落库；U3 / NOTE-AC-06）。
 String noteDisplayTitle(Note note) {
   final title = note.title;
@@ -691,7 +765,7 @@ class ModuleCount {
   final bool failed;
 }
 
-/// 首页六模块计数（批 9 · AD-019 扩自四模块）。
+/// 首页七模块计数（批 9 · AD-019 扩自四模块；P1-1 补日程）。
 class DataCenterCounts {
   /// 构造计数集合。
   const DataCenterCounts({
@@ -701,6 +775,7 @@ class DataCenterCounts {
     required this.weight,
     required this.notes,
     required this.habits,
+    required this.schedule,
   });
 
   /// 物品计数。
@@ -721,6 +796,9 @@ class DataCenterCounts {
   /// 习惯计数（批 9 · S3）。
   final ModuleCount habits;
 
+  /// 日程计数（P1-1 · S3）。
+  final ModuleCount schedule;
+
   /// 取某个模块的计数。
   ModuleCount of(DataCenterModule module) => switch (module) {
     DataCenterModule.expiry => expiry,
@@ -729,6 +807,7 @@ class DataCenterCounts {
     DataCenterModule.weight => weight,
     DataCenterModule.notes => notes,
     DataCenterModule.habits => habits,
+    DataCenterModule.schedule => schedule,
   };
 }
 
@@ -808,6 +887,24 @@ final FutureProvider<ModuleCount> habitsCountProvider =
       });
     });
 
+/// 日程域计数（P1-1 · S3；同上）。
+final FutureProvider<ModuleCount> scheduleCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+      ref.watch(scheduleRevisionProvider);
+      return _count(() async {
+        final session = ref.read(storageSessionProvider);
+        await session.ensureLoaded();
+        final state = await ref
+            .watch(scheduleCommandsProvider)
+            .store
+            .loadState();
+        if (ScheduleStore.isReadError(state.state)) {
+          throw const ToolReadException('日程数据读不出来');
+        }
+        return state.events.length;
+      });
+    });
+
 /// 首页计数 Provider（**逐模块独立读**：一个域坏了不影响其他域）。
 ///
 /// ⚠️ **D-B7-02**：本 Provider **只做汇总** → 四个域各自算（各自缓存）→
@@ -828,12 +925,14 @@ dataCenterCountsProvider = FutureProvider<DataCenterRead<DataCenterCounts>>((
   final weight = await ref.watch(weightCountProvider.future);
   final notes = await ref.watch(notesCountProvider.future);
   final habits = await ref.watch(habitsCountProvider.future);
+  final schedule = await ref.watch(scheduleCountProvider.future);
   // ⚠️ **探针 P3**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
   //   计数口读出多少条 + **当时内存库对象是谁**（与 P1 的换库日志对照）。
   storageTrace(
     'P3',
     'counts expiry=${expiry.count} ledger=${ledger.count} todo=${todo.count} '
         'weight=${weight.count} notes=${notes.count} habits=${habits.count} '
+        'schedule=${schedule.count} '
         'dbId=${identityHashCode(getDB())}',
   );
   return DataCenterRead<DataCenterCounts>.data(
@@ -844,6 +943,7 @@ dataCenterCountsProvider = FutureProvider<DataCenterRead<DataCenterCounts>>((
       weight: weight,
       notes: notes,
       habits: habits,
+      schedule: schedule,
     ),
   );
 });

@@ -593,17 +593,22 @@ void main() {
       final service = _newService(store);
       await service.load();
 
-      expect(clearSlots.length, 8);
-      expect(clearSlots.map((ClearSlot s) => s.slot).toList(), <String>[
-        'main',
-        'prefs',
-        'aiKey',
-        'todo',
-        'corrupted',
-        'notes',
-        'habits',
-        'personalMemory',
-      ], reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽（§2.6 · 同序，新槽在尾）');
+      expect(clearSlots.length, 9);
+      expect(
+        clearSlots.map((ClearSlot s) => s.slot).toList(),
+        <String>[
+          'main',
+          'prefs',
+          'aiKey',
+          'todo',
+          'corrupted',
+          'notes',
+          'habits',
+          'personalMemory',
+          'schedule',
+        ],
+        reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽 + P1-1 一槽（§2.6 · 同序，新槽在尾）',
+      );
       expect(
         clearSlots.any(
           (ClearSlot s) => s.key == 'shelf-life-manager-v1_clear_undo',
@@ -627,15 +632,15 @@ void main() {
     });
   });
 
-  group('J10 16 键（含个人记忆与对话历史）不变量（导出信封；P0-5）', () {
-    test('导出键集 = 冻结清单（16 键（含个人记忆与对话历史） · 不含密钥）', () async {
+  group('J10 17 键（含个人记忆、日程与对话历史）不变量（导出信封；P0-5 + P1-1）', () {
+    test('导出键集 = 冻结清单（17 键（含个人记忆、日程与对话历史） · 不含密钥）', () async {
       final store = FakeRawStore();
       store.seed(
         'shelf-life-manager-v1',
         jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      // ⚠️ 批 9：预置笔记 / 习惯数据 → 16 键（含个人记忆与对话历史）各自有内容（不是空数组冒充）。
+      // ⚠️ 批 9：预置笔记 / 习惯数据 → 17 键（含个人记忆、日程与对话历史）各自有内容（不是空数组冒充）。
       // ⚠️ **P0-5**：预置对话数据 → `chat` 键携带真实历史（不是空信封冒充）。
       store.seed(
         'shelf-life-manager-v1_notes',
@@ -697,6 +702,34 @@ void main() {
           'updatedAt': 2000,
         }),
       );
+      // ⚠️ P1-1：预置日程数据 → 17 键各自有内容（不是空数组冒充）。
+      store.seed(
+        'shelf-life-manager-v1_schedule',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'events': <dynamic>[
+            <String, dynamic>{
+              'id': 's1',
+              'title': '开会',
+              'startDate': '2026-11-27',
+              'startTime': '15:00',
+              'endDate': null,
+              'endTime': null,
+              'location': '三楼会议室',
+              'note': '',
+              'repeat': 'none',
+              'reminder': <String, dynamic>{'mode': 'atDeadline'},
+              'linkedTodoId': null,
+              'linkedExpiryId': null,
+              'createdAt': 0,
+              'updatedAt': 0,
+              'source': 'manual',
+              'lastRemindedAtMs': null,
+            },
+          ],
+          'updatedAt': 0,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -720,10 +753,11 @@ void main() {
           'todo',
           'notes',
           'habits',
+          'schedule',
           'personalMemory',
           'chat',
         },
-        reason: '导出 = **16 键（含个人记忆与对话历史）**（15 键 + `chat`，P0-5 逐键核对）',
+        reason: '导出 = **17 键（含个人记忆、日程与对话历史）**（15 键 + `schedule` + `chat`，逐键核对）',
       );
       expect(
         backup.json!.contains('sk-secret'),
@@ -748,6 +782,8 @@ void main() {
       final habitsPayload = payload['habits']! as Map<String, dynamic>;
       expect(habitsPayload['habits']! as List<dynamic>, hasLength(1));
       expect(habitsPayload['checkins']! as List<dynamic>, hasLength(1));
+      final schedulePayload = payload['schedule']! as Map<String, dynamic>;
+      expect(schedulePayload['events']! as List<dynamic>, hasLength(1));
     });
 
     test('todo 读失败 → 整体导出失败（不拿空数据冒充完整备份）', () async {

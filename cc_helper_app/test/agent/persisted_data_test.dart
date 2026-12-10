@@ -355,7 +355,7 @@ void main() {
       expect(oldest.hasMore, isFalse);
     });
 
-    test('**进导出备份**（P0-5：导出 16 键里有对话，内容原样）', () async {
+    test('**进导出备份**（P0-5：导出 17 键里有对话，内容原样）', () async {
       final history = PersistedChatHistorySource(rawStore: store);
       await history.append(
         ChatHistoryEntry(

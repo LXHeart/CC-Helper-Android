@@ -15,8 +15,9 @@
 //   notes   5 项（add/append/query/update/delete）
 //   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
 //   alarm   1 项（批 11 S11-4 · AD-036：set —— 拉起系统时钟新建闹钟界面）
+//   schedule 5 项（P1-1：add/query/update/delete/to_todo —— 第七域日程）
 //   ────────────────────────────────
-//   合计 **51 项**（37 + 12 + todo.uncomplete + alarm.set；工程设计 §2.6 注册表面）
+//   合计 **56 项**（51 + schedule 5；工程设计 §2.6 注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
@@ -37,6 +38,7 @@ import 'habit_tools.dart';
 import 'kit_tools.dart';
 import 'ledger_tools.dart';
 import 'notes_tools.dart';
+import 'schedule_tools.dart';
 import 'todo_tools.dart';
 import 'weight_tools.dart';
 
@@ -52,6 +54,8 @@ ToolRegistry buildDefaultToolRegistry() {
     ...const HabitTools().specs(),
     // 批 11 S11-4 · AD-036：系统闹钟拉起（拉起系统时钟界面预填，不落库）。
     ...const AlarmTools().specs(),
+    // P1-1：第七域日程（手动录入 + 对话创建；不做系统日历同步）。
+    ...const ScheduleTools().specs(),
   ];
   return InMemoryToolRegistry(specs);
 }

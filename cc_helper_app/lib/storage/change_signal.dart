@@ -41,6 +41,9 @@ enum StorageChangeScope {
   /// 习惯域（独立键，含打卡；**批 9 S1 新增**）。
   habits,
 
+  /// 日程域（独立键；**P1-1 新增**）。
+  schedule,
+
   /// User-authored personal memories.
   personalMemory,
 
