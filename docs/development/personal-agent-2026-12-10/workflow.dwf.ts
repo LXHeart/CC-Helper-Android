@@ -1738,7 +1738,8 @@ async function startProblems(): Promise<string[]> {
   const problems: string[] = [];
   const busy = await waitQuiet();
   if (busy !== null) problems.push(`本机有别的构建或测试在跑，等了 30 分钟没结束：${clip(busy, 600)}`);
-  const status = await runGit(["status", "--porcelain"]);
+  // 加 --untracked-files=all 以便修订运行使用新的命令键，重新读取当前工作区而非复用旧运行缓存。
+  const status = await runGit(["status", "--porcelain", "--untracked-files=all"]);
   if (status.exitCode !== 0) problems.push(`git status 没跑完：${clip(status.stderr, 300)}`);
   else if (status.stdout.trim() !== "") problems.push(`工作区不干净：${clip(status.stdout, 800)}`);
   for (const name of ["flutter", "dart", "npm", "node"]) {
