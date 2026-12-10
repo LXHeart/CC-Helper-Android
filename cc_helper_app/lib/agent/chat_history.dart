@@ -211,7 +211,7 @@ class InMemoryChatHistorySource
   }
 }
 
-/// 会话历史信封版本（**独立键的独立信封**；P0-5 起进备份，现 17 键）。
+/// 会话历史信封版本（**独立键的独立信封**；P0-5 起进备份，现 19 键）。
 ///
 /// ⚠️ 与 `storage/chat_backup.dart` 的 `kChatBackupEnvelopeVersion` 同值；
 ///   两值一致由 `test/storage/chat_history_backup_test.dart` 断言。

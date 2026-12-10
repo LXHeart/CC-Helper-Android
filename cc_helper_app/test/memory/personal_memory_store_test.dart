@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:cc_helper_app/memory/personal_memory.dart';
 import 'package:cc_helper_app/memory/personal_memory_store.dart';
+import 'package:cc_helper_app/memory/user_preference.dart';
+import 'package:cc_helper_app/memory/weekly_summary.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/maintenance_gate.dart';
 import 'package:cc_helper_app/storage/queue.dart';
@@ -177,13 +179,35 @@ void main() {
 
   test('backup includes actual opt-ins; clear-all removes memories, not app preferences', () async {
     await memories.save(title: '鞋码', content: '42', enabled: true);
+    await service.preferenceStore.propose(
+      category: PreferenceCategory.diet,
+      title: '不吃辣',
+      content: '不放辣椒',
+    );
+    await service.preferenceStore.confirm(
+      (await service.preferenceStore.loadState()).items.single,
+    );
+    await service.weeklySummaryStore.save(
+      const WeeklySummary(
+        weekStart: '2026-12-07',
+        lines: <String>['新增待办 0 项 · 完成 0 项'],
+        generatedAt: 1,
+      ),
+    );
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    expect(json.length, 17, reason: 'P0-5 + P1-1：15 键 + 对话历史 `chat` + 日程 `schedule`');
+    expect(json.length, 19, reason: 'P0-5 + P1-1 + P1-2：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries`');
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
+    expect((json['preferences']['items'] as List).single['title'], '不吃辣');
+    expect(
+      (json['weeklySummaries']['items'] as List).single['weekStart'],
+      '2026-12-07',
+    );
     expect(json.containsKey('aiKey'), isFalse);
     expect((await service.clearAll()).ok, isTrue);
     expect(raw.has(StorageKeys.personalMemory), isFalse);
+    expect(raw.has(StorageKeys.preferences), isFalse);
+    expect(raw.has(StorageKeys.weeklySummaries), isFalse);
     expect(await memories.readEnabled(), isEmpty);
   });
 
@@ -208,7 +232,7 @@ void main() {
     () async {
       await memories.save(title: '鞋码', content: '42', enabled: true);
       final before = raw.disk[StorageKeys.personalMemory]!;
-      // ⚠️ P1-1：当前槽位表已是 9 槽（journal v4）；v3 journal 必须按
+      // ⚠️ P1-2：当前槽位表已是 11 槽（journal v5）；v3 journal 必须按
       //   **冻结的 v3 八槽表**（kClearJournalV3SlotNames）构造，否则
       //   decodeClearJournal 按 v3 形状校验会判 null。
       final slotKeys = <String, String>{

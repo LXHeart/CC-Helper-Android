@@ -21,6 +21,7 @@ import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/kit_service.dart';
+import 'package:cc_helper_app/memory/weekly_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 频控存储（**内存**；记录已发过的本地日）。
@@ -147,6 +148,31 @@ void main() {
       expect(item.title, '物品');
       expect(item.detail, '已过期 0 件 · 即将到期 0 件 · 管理中 0 件');
       expect(item.state, BriefingBlockState.ok);
+    });
+
+    test('P1-2：有本周摘要时追加「本周回顾」一块；无摘要时保持原四块', () async {
+      final services = buildDefaultToolServices();
+      final withSummary = LocalBriefingBuilder(
+        services: services,
+        frequency: _MemoryFrequency(),
+        weeklySummary: const WeeklySummary(
+          weekStart: '2026-12-07',
+          lines: <String>['新增待办 5 项 · 完成 3 项', '习惯打卡 4 次'],
+          generatedAt: 1,
+        ),
+      );
+      final briefing = await withSummary.build();
+      expect(briefing.items, hasLength(5));
+      expect(briefing.items.last.title, '本周回顾');
+      expect(briefing.items.last.detail, contains('新增待办 5 项'));
+      expect(briefing.items.last.detail, contains('习惯打卡 4 次'));
+      expect(briefing.items.last.route, 'memory');
+
+      final withoutSummary = LocalBriefingBuilder(
+        services: services,
+        frequency: _MemoryFrequency(),
+      );
+      expect((await withoutSummary.build()).items, hasLength(4));
     });
 
     test('物品：已过期 / 即将到期 / 管理中（F9.3「管理中」= 未处理的全部物品）', () async {

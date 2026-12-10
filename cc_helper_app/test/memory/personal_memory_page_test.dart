@@ -189,4 +189,46 @@ void main() {
       tester.view.resetViewInsets();
     },
   );
+
+  testWidgets(
+    'P1-2: propose a preference, confirm it, then generate the weekly summary',
+    (tester) async {
+      await initialize();
+      await open(tester);
+      expect(find.text('还没有偏好。点右上角「新增偏好」，写下一条希望以后不用重复说的事。'), findsOneWidget);
+      expect(find.text('还没有本周摘要。点右上角「生成本周摘要」，在本地汇总一次。'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('preference-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('preference-title')),
+        '不吃辣',
+      );
+      await tester.enterText(
+        find.byKey(const Key('preference-content')),
+        '做菜和点餐都不放辣椒',
+      );
+      await tester.tap(find.byKey(const Key('preference-save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('不吃辣'), findsOneWidget);
+      expect(find.textContaining('状态：待确认'), findsOneWidget);
+      // 待确认时没有「用于 AI 对话」开关。
+      expect(find.text('确认生效'), findsOneWidget);
+
+      await tester.tap(find.text('确认生效'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('状态：已生效'), findsOneWidget);
+      expect(find.textContaining('生效于'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('weekly-generate')),
+        180,
+      );
+      await tester.tap(find.byKey(const Key('weekly-generate')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('新增待办 0 项 · 完成 0 项'), findsOneWidget);
+      expect(find.textContaining('记账 0 笔'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

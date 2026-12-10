@@ -47,6 +47,8 @@ import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import '../memory/personal_memory_store.dart';
+import '../memory/preference_store.dart';
+import '../memory/weekly_summary_store.dart';
 import 'change_signal.dart';
 import 'chat_backup.dart';
 import 'device_id.dart';
@@ -133,7 +135,11 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前九槽，含个人记忆与日程；逐槽核对键名）。
+/// 清空全部的槽位表（当前十一槽，含个人记忆、日程与 P1-2 偏好 / 周摘要；逐槽核对键名）。
+///
+/// ⚠️ **P1-2**：在尾部追加 `preferences` / `weeklySummaries` 两槽
+///   （**顺序即语义**：先删主键、后删附属，新槽追加在尾部 → 旧槽的
+///   **下标与顺序原样保留**；在途 v4 journal 仍按自身 entries 还原）。
 ///
 /// ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：5 槽 → **7 槽**
 ///   （追加 `notes` / `habits` 两个独立键；**顺序即语义**：先删主键、后删附属，
@@ -152,14 +158,29 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('habits', StorageKeys.habits),
   ClearSlot('personalMemory', StorageKeys.personalMemory),
   ClearSlot('schedule', StorageKeys.schedule),
+  ClearSlot('preferences', StorageKeys.preferences),
+  ClearSlot('weeklySummaries', StorageKeys.weeklySummaries),
 ];
 
-/// 清空 journal 当前版本：v4 九槽，新增日程。
+/// 清空 journal 当前版本：v5 十一槽，新增 P1-2 偏好 / 周摘要。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
-///   journal v2 为旧七槽；v3 为旧八槽；v4 为当前九槽，新清空写 v4。
-const int kClearJournalVersion = 4;
+///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为当前十一槽，新清空写 v5。
+const int kClearJournalVersion = 5;
+
+/// Version 4 used nine slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV4SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'personalMemory',
+  'schedule',
+];
 
 /// Version 3 used eight slots; preserve its exact decode/recovery shape.
 const List<String> kClearJournalV3SlotNames = <String>[
@@ -291,7 +312,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 17 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程）。
+/// 备份结果（当前 19 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -308,7 +329,7 @@ class StorageBackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 17 键 JSON 文本。
+  /// 19 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
@@ -1256,7 +1277,7 @@ class ScheduleStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**17 键备份的 `schedule` 键**；字段名与本地存储同构）。
+  /// 导出信封（**19 键备份的 `schedule` 键**；字段名与本地存储同构）。
   static Map<String, dynamic> exportEnvelope(
     List<ScheduleEvent> events, {
     required int updatedAt,
@@ -1379,6 +1400,20 @@ class StorageService {
     );
     personalMemoryStore.onChanged = () =>
         changeSignal.emit(StorageChangeScope.personalMemory);
+    preferenceStore = PreferenceStore(
+      rawStore: rawStore,
+      queue: this.queue,
+      gate: this.gate,
+    );
+    preferenceStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.preferences);
+    weeklySummaryStore = WeeklySummaryStore(
+      rawStore: rawStore,
+      queue: this.queue,
+      gate: this.gate,
+    );
+    weeklySummaryStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.weeklySummary);
     // ⚠️ **D-B7-02**：各域的变更信号**由这里接上**（域写入走各自的 Store，
     //   不经 [commit]）→ 读侧不必挨个写路径去通知。
     todoStore.onChanged = () => changeSignal.emit(StorageChangeScope.todo);
@@ -1407,6 +1442,12 @@ class StorageService {
 
   /// Explicit personal memories, sharing the resolved queue and gate.
   late final PersonalMemoryStore personalMemoryStore;
+
+  /// P1-2 preference layer, sharing the resolved queue and gate.
+  late final PreferenceStore preferenceStore;
+
+  /// P1-2 weekly-summary layer, sharing the resolved queue and gate.
+  late final WeeklySummaryStore weeklySummaryStore;
 
   /// 迁移器。
   final EnvelopeMigrator migrator;
@@ -2204,11 +2245,11 @@ class StorageService {
   /// 强随机源（**进程级单例**；只在生成 `operationId` 时用）。
   static final Random _secureRandom = Random.secure();
 
-  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3）。
+  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5）。
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
-  /// v1（五槽）、v2（七槽）和 v3（八槽）均合法；entries 长度、
-  /// 槽位名及顺序必须与各自版本的槽位表逐一对齐。
+  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）与 v5（十一槽）均合法；
+  /// entries 长度、槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
     try {
@@ -2222,7 +2263,8 @@ class StorageService {
     if (version != kClearJournalVersion &&
         version != kClearJournalLegacyVersion &&
         version != 2 &&
-        version != 3) {
+        version != 3 &&
+        version != 4) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -2233,6 +2275,8 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 4
+        ? kClearJournalV4SlotNames
         : version == 3
         ? kClearJournalV3SlotNames
         : version == 2
@@ -2562,11 +2606,11 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 导出 **17 键**备份（**任一新域读失败 → 整体导出失败**）。
+  /// 导出 **19 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
   /// ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ `notes` + `habits`）；
   ///   notes / habits 任一读取失败 → **整体导出失败**（不以空数组冒充）。
-  /// ⚠️ **P0-5**：14 键 + 个人记忆 + 对话历史 + 日程 = 17 键。对话信封经
+  /// ⚠️ **P0-5**：14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 = 19 键。对话信封经
   ///   `sanitizeChatBackupEnvelope` 清洗 + 封顶（去图片数据、去密钥、
   ///   最多 500 条 / 512 KiB，见 `chat_backup.dart`）；读不出来 / 损坏 /
   ///   部分损坏 → **整体导出失败**（`chatReadFailed`，不拿残缺历史冒充
@@ -2625,7 +2669,7 @@ class StorageService {
           habitsState: habitsRes.state,
         );
       }
-      // ⚠️ **P1-1 · 17 键**：日程读失败 → **整体导出失败**（与 notes/habits 同口径）。
+      // ⚠️ **P1-1 + P1-2 · 19 键**：日程读失败 → **整体导出失败**（与 notes/habits 同口径）。
       final scheduleRes = await scheduleStore.loadState();
       if (ScheduleStore.isReadError(scheduleRes.state)) {
         return StorageBackupResult(
@@ -2680,6 +2724,21 @@ class StorageService {
         chatEnvelope = sanitized.envelope!;
         chatTruncated = sanitized.truncated;
       }
+      // ⚠️ **P1-2 · 19 键**：偏好 / 周摘要读失败 → **整体导出失败**。
+      final preferencesRes = await preferenceStore.loadState();
+      if (!preferencesRes.readable) {
+        return const StorageBackupResult(
+          ok: false,
+          reason: 'preferencesReadFailed',
+        );
+      }
+      final weeklyRes = await weeklySummaryStore.loadState();
+      if (!weeklyRes.readable) {
+        return const StorageBackupResult(
+          ok: false,
+          reason: 'weeklySummariesReadFailed',
+        );
+      }
       final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
       if (now != null) {
         payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
@@ -2690,6 +2749,8 @@ class StorageService {
         'updatedAt': (todoRes.envelope?['updatedAt'] ?? 0),
       });
       payload['personalMemory'] = memoryRes.toJson();
+      payload['preferences'] = preferencesRes.toJson();
+      payload['weeklySummaries'] = weeklyRes.toJson();
       payload['notes'] = NotesStore.exportEnvelope(
         notesRes.notes,
         updatedAt: (notesRes.envelope?['updatedAt'] ?? 0) as int,

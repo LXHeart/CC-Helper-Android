@@ -47,6 +47,12 @@ enum StorageChangeScope {
   /// User-authored personal memories.
   personalMemory,
 
+  /// P1-2 preference layer (structured preferences).
+  preferences,
+
+  /// P1-2 weekly-summary layer.
+  weeklySummary,
+
   /// 全部业务域（清空全部 / 保守取值）。
   all;
 

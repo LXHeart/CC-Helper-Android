@@ -27,6 +27,7 @@
 //     0 差值显示 0，**不把缺测补 0**。
 // ============================================================================
 
+import '../memory/weekly_summary.dart';
 import 'cards.dart';
 import 'data_repositories.dart';
 import 'date_utils.dart';
@@ -139,6 +140,13 @@ class BriefingCopy {
   /// 体重块标题。
   static const String weightTitle = '瘦了么';
 
+  /// P1-2 摘要层：本周回顾块标题（有已生成的周摘要时才出现）。
+  static const String weeklyTitle = '本周回顾';
+
+  /// 周摘要块内容（中性事实行，换行连接）。
+  static String weeklyDetail(WeeklySummary summary) =>
+      summary.lines.join(' · ');
+
   /// 某块**读取失败**时的如实标记（**绝不伪装为 0** · PRO-AC-10）。
   static const String readFailed = '读取失败';
 
@@ -190,9 +198,13 @@ class BriefingCopy {
 /// 本地聚合的简报生成器（**四块逐项现算**；零网络请求）。
 class LocalBriefingBuilder implements BriefingBuilder {
   /// 构造生成器。
+  ///
+  /// [weeklySummary] = P1-2 摘要层：已生成的本周摘要（本地规则聚合，
+  /// 不调 LLM）；有值时简报末尾追加「本周回顾」一块，无值时保持原四块。
   LocalBriefingBuilder({
     required this.services,
     required this.frequency,
+    this.weeklySummary,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -201,6 +213,9 @@ class LocalBriefingBuilder implements BriefingBuilder {
 
   /// 频控存储口。
   final BriefingFrequency frequency;
+
+  /// 本周摘要（可选；无值 = 不追加回顾块）。
+  final WeeklySummary? weeklySummary;
 
   final DateTime Function() _clock;
 
@@ -212,6 +227,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
       await _ledgerItem(dateKey),
       await _todoItem(dateKey),
       await _weightItem(dateKey),
+      if (weeklySummary != null) _weeklyItem(weeklySummary!),
     ];
     return Briefing(
       dateKey: dateKey,
@@ -331,6 +347,15 @@ class LocalBriefingBuilder implements BriefingBuilder {
     } on Object {
       return _failed(BriefingCopy.weightTitle, 'weight');
     }
+  }
+
+  /// P1-2：本周回顾块（已生成的周摘要原文引用，不再加工、不评价）。
+  BriefingItem _weeklyItem(WeeklySummary summary) {
+    return BriefingItem(
+      title: BriefingCopy.weeklyTitle,
+      detail: BriefingCopy.weeklyDetail(summary),
+      route: 'memory',
+    );
   }
 
   /// 读失败 → 如实标「读取失败」（**不伪装为 0**）。

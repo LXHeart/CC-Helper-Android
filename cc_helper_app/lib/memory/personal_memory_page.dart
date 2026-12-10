@@ -6,6 +6,11 @@ import '../tokens/app_tokens.dart';
 import 'personal_memory.dart';
 import 'personal_memory_controller.dart';
 import 'personal_memory_store.dart';
+import 'preference_controller.dart';
+import 'preference_store.dart';
+import 'user_preference.dart';
+import 'weekly_summary_controller.dart';
+import 'weekly_summary_store.dart';
 
 /// Explicit memories are local by default, with per-item AI authorization.
 class PersonalMemoryPage extends ConsumerStatefulWidget {
@@ -23,6 +28,8 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final result = ref.watch(personalMemoriesProvider);
+    final prefs = ref.watch(preferencesProvider);
+    final summaries = ref.watch(weeklySummariesProvider);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
@@ -41,8 +48,9 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         ),
         body: SafeArea(
           child: result.when(
-            data: (value) =>
-                value.readable ? _body(tokens, value) : _failure(tokens),
+            data: (value) => value.readable
+                ? _body(tokens, value, prefs, summaries)
+                : _failure(tokens),
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) => _failure(tokens),
           ),
@@ -70,7 +78,12 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     ),
   );
 
-  Widget _body(AppTokenSet tokens, PersonalMemoryRead value) => ListView(
+  Widget _body(
+    AppTokenSet tokens,
+    PersonalMemoryRead value,
+    AsyncValue<PreferenceRead> prefs,
+    AsyncValue<WeeklySummaryRead> summaries,
+  ) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
     children: <Widget>[
       Text(
@@ -140,8 +153,304 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
           color: tokens.color('sub'),
         ),
       ),
+      const SizedBox(height: 28),
+      _preferenceSection(tokens, prefs),
+      const SizedBox(height: 28),
+      _weeklySection(tokens, summaries),
     ],
   );
+
+  /// P1-2 偏好层：每次只写一条、需你确认才生效；生效后相关对话才会参考。
+  Widget _preferenceSection(
+    AppTokenSet tokens,
+    AsyncValue<PreferenceRead> prefs,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                '偏好',
+                style: TextStyle(
+                  fontSize: AppFontScale.h1.size,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.color('text'),
+                ),
+              ),
+            ),
+            TextButton(
+              key: const Key('preference-add'),
+              onPressed: _busy || prefs.asData?.value.readable != true
+                  ? null
+                  : _propose,
+              child: const Text('新增偏好'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '从对话与纠错中沉淀的结构化偏好（作息、饮食忌口、消费习惯、常用地点）。'
+          '每次只提一条，要你确认才生效；没确认的只保存在本机，不会发给 AI。'
+          '生效后，相关问题才会被参考；随时可停用或忘记。',
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            height: 1.5,
+            color: tokens.color('sub'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        prefs.when(
+          data: (value) => value.readable
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (value.items.isEmpty)
+                      Text(
+                        '还没有偏好。点右上角「新增偏好」，写下一条希望以后不用重复说的事。',
+                        style: TextStyle(color: tokens.color('sub')),
+                      ),
+                    for (final item in value.items)
+                      _preferenceItem(tokens, item),
+                  ],
+                )
+              : Text(
+                  '偏好读取失败，已有内容未被覆盖。',
+                  style: TextStyle(color: tokens.color('text')),
+                ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Text(
+            '偏好读取失败，已有内容未被覆盖。',
+            style: TextStyle(color: tokens.color('text')),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _preferenceItem(AppTokenSet tokens, UserPreference item) =>
+      Container(
+        key: ValueKey('preference-${item.id}'),
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: tokens.color('card'),
+          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '${item.category.label} · ${item.title}',
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.content,
+                    style: TextStyle(height: 1.5, color: tokens.color('text')),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '状态：${item.status.label} · 来源：${item.source == 'correction' ? '对话纠错' : '你手动记录'}'
+                    '${item.sourceDetail.isNotEmpty ? '（${item.sourceDetail}）' : ''} · 提议于 ${_date(item.createdAt)}'
+                    '${item.confirmedAt != null ? ' · 生效于 ${_date(item.confirmedAt!)}' : ''}',
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (item.status == PreferenceStatus.pending)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                child: Row(
+                  children: <Widget>[
+                    TextButton(
+                      key: ValueKey('preference-confirm-${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              () => ref
+                                  .read(preferenceControllerProvider)
+                                  .confirm(item),
+                              '偏好已生效，相关对话会参考它。',
+                            ),
+                      style: _linkStyle(tokens, 'blue-d'),
+                      child: const Text('确认生效'),
+                    ),
+                    TextButton(
+                      key: ValueKey('preference-reject-${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              () => ref
+                                  .read(preferenceControllerProvider)
+                                  .reject(item),
+                              '已放弃这条偏好提议。',
+                            ),
+                      style: _linkStyle(tokens, 'danger'),
+                      child: const Text('不用此条'),
+                    ),
+                  ],
+                ),
+              )
+            else ...<Widget>[
+              SettingsRow(
+                title: '用于 AI 对话',
+                icon: 'spark',
+                description: item.isActive ? '已生效；相关对话会参考' : '已停用，仅保存在本机',
+                trailing: Switch(
+                  key: ValueKey('preference-enabled-${item.id}'),
+                  value: item.isActive,
+                  onChanged: _busy
+                      ? null
+                      : (enabled) => _run(
+                          () => ref
+                              .read(preferenceControllerProvider)
+                              .setEnabled(item, enabled),
+                          enabled ? '偏好已恢复生效。' : '偏好已停用，保留在本机。',
+                        ),
+                ),
+              ),
+              Container(
+                height: 1,
+                margin: const EdgeInsets.only(left: 52),
+                color: tokens.color('line'),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                child: Row(
+                  children: <Widget>[
+                    TextButton(
+                      key: ValueKey('preference-forget-${item.id}'),
+                      onPressed: _busy ? null : () => _forgetPreference(item),
+                      style: _linkStyle(tokens, 'danger'),
+                      child: const Text('忘记'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  /// P1-2 摘要层：每周本地生成一次「本周摘要」（不调 LLM，规则聚合）。
+  Widget _weeklySection(
+    AppTokenSet tokens,
+    AsyncValue<WeeklySummaryRead> summaries,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                '本周摘要',
+                style: TextStyle(
+                  fontSize: AppFontScale.h1.size,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.color('text'),
+                ),
+              ),
+            ),
+            TextButton(
+              key: const Key('weekly-generate'),
+              onPressed: _busy ? null : _generateWeekly,
+              child: const Text('生成本周摘要'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '每周本地生成一次，不调用 AI：汇总本周新增 / 完成待办、消费与打卡，'
+          '供今日简报与对话引用。同一周重复生成只覆盖同一条记录。',
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            height: 1.5,
+            color: tokens.color('sub'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        summaries.when(
+          data: (value) {
+            if (!value.readable) {
+              return Text(
+                '本周摘要读取失败，已有内容未被覆盖。',
+                style: TextStyle(color: tokens.color('text')),
+              );
+            }
+            if (value.items.isEmpty) {
+              return Text(
+                '还没有本周摘要。点右上角「生成本周摘要」，在本地汇总一次。',
+                style: TextStyle(color: tokens.color('sub')),
+              );
+            }
+            final latest = value.items.first;
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: tokens.color('card'),
+                borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '本周（${latest.weekStart} 起）',
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final line in latest.lines)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        line,
+                        style: TextStyle(
+                          height: 1.5,
+                          color: tokens.color('text'),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '生成于 ${_date(latest.generatedAt)} · 本地规则汇总，未调用 AI',
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Text(
+            '本周摘要读取失败，已有内容未被覆盖。',
+            style: TextStyle(color: tokens.color('text')),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _item(AppTokenSet tokens, PersonalMemory item) => Container(
     key: ValueKey('memory-${item.id}'),
@@ -281,6 +590,54 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     );
   }
 
+  Future<void> _forgetPreference(UserPreference item) async {
+    final confirmed = await showStrongConfirm(
+      context,
+      title: '要忘记「${item.title}」这条偏好吗？',
+      scopeLines: const <String>[
+        '这条偏好会从本机删除，后续对话不再主动使用。',
+        '不会删除已有对话记录，也无法撤回已经发送给 AI 的内容。',
+      ],
+      confirmLabel: '忘记这条偏好',
+    );
+    if (!mounted || !confirmed) return;
+    await _run(
+      () => ref.read(preferenceControllerProvider).forget(item),
+      '已忘记这条偏好。',
+    );
+  }
+
+  Future<void> _propose() async {
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _PreferenceEditor(
+        controller: ref.read(preferenceControllerProvider),
+      ),
+    );
+    if (!mounted || saved != true) return;
+    setState(() => _feedback = '偏好已提议，请确认是否生效。');
+  }
+
+  Future<void> _generateWeekly() async {
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    String message;
+    try {
+      await generateWeeklySummary(ref);
+      message = '本周摘要已在本地生成。';
+    } on Object {
+      message = '本周摘要生成失败，请重试。';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _feedback = message;
+    });
+  }
+
   Future<void> _edit([PersonalMemory? item]) async {
     final saved = await showDialog<bool>(
       context: context,
@@ -403,6 +760,134 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         setState(() {
           _saving = false;
           _error = personalMemoryError(error);
+        });
+      }
+    }
+  }
+}
+
+/// P1-2 偏好提议编辑器：一次只提一条；保存后为待确认状态，需用户点
+/// 「确认生效」才生效，绝不直接生效。
+class _PreferenceEditor extends StatefulWidget {
+  const _PreferenceEditor({required this.controller});
+  final PreferenceController controller;
+  @override
+  State<_PreferenceEditor> createState() => _PreferenceEditorState();
+}
+
+class _PreferenceEditorState extends State<_PreferenceEditor> {
+  PreferenceCategory _category = PreferenceCategory.diet;
+  final TextEditingController _title = TextEditingController();
+  final TextEditingController _content = TextEditingController();
+  final TextEditingController _source = TextEditingController();
+  bool _saving = false;
+  String? _error;
+  @override
+  void dispose() {
+    _title.dispose();
+    _content.dispose();
+    _source.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: AlertDialog(
+      title: const Text('新增偏好提议'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            DropdownButton<PreferenceCategory>(
+              key: const Key('preference-category'),
+              value: _category,
+              isExpanded: true,
+              items: <DropdownMenuItem<PreferenceCategory>>[
+                for (final category in PreferenceCategory.values)
+                  DropdownMenuItem(
+                    value: category,
+                    child: Text(category.label),
+                  ),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) {
+                      if (value != null) setState(() => _category = value);
+                    },
+            ),
+            TextField(
+              key: const Key('preference-title'),
+              controller: _title,
+              enabled: !_saving,
+              maxLength: 40,
+              decoration: const InputDecoration(
+                labelText: '名称',
+                hintText: '例如：不吃辣',
+              ),
+            ),
+            TextField(
+              key: const Key('preference-content'),
+              controller: _content,
+              enabled: !_saving,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: '内容',
+                hintText: '例如：做菜和点餐都不放辣椒',
+              ),
+            ),
+            TextField(
+              key: const Key('preference-source'),
+              controller: _source,
+              enabled: !_saving,
+              maxLength: 200,
+              decoration: const InputDecoration(
+                labelText: '来源说明（可选）',
+                hintText: '例如：对话中提到',
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('保存后只是提议，需要你点「确认生效」才会用在对话里。'),
+            if (_error != null)
+              Semantics(liveRegion: true, child: Text(_error!)),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const Key('preference-save'),
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? '保存中…' : '保存提议'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.controller.propose(
+        category: _category,
+        title: _title.text,
+        content: _content.text,
+        sourceDetail: _source.text,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = preferenceError(error);
         });
       }
     }

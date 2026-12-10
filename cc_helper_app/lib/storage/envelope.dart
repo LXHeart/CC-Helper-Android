@@ -2,6 +2,8 @@
 // C-1 · 六模块存储信封 Dart schema
 // 2026-12-05：另加个人记忆独立键，备份扩为 15 键，主信封版本保持不变。
 // 2026-12-09：P0-5 对话历史独立键加入备份（16 键），主信封版本保持不变。
+// 2026-12-10：P1-1 日程独立键加入备份（17 键）；P1-2 再加偏好与周摘要
+//   两键（19 键），主信封版本保持不变。
 // ----------------------------------------------------------------------------
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-1（2026-11-22-1）
 // 本批（批 0）只落**签名级 stub**：字段名与版本口径照搬，不写实现。
@@ -280,6 +282,13 @@ class StorageKeys {
 
   /// User-authored personal memories; included in explicit backup and clear-all.
   static const String personalMemory = 'shelf-life-manager-v1_personal_memory';
+
+  /// P1-2 偏好层：结构化偏好（待确认 → 已生效 → 已停用）；进备份与清空全部。
+  static const String preferences = 'shelf-life-manager-v1_preferences';
+
+  /// P1-2 摘要层：每周本地摘要（最近 8 周）；进备份与清空全部。
+  static const String weeklySummaries =
+      'shelf-life-manager-v1_weekly_summaries';
 
   /// **会话历史键**（批 2 收尾新增；**独立键**，不属六模块信封）。
   ///
