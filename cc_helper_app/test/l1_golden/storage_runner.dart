@@ -132,11 +132,14 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
 ///   2026-12-05 个人助理优化）→ 只滤出这些 Android 新增键，原 12 键仍逐键
 ///   对照。新增信封另由 personal_memory_store_test / export_channels_test 验证。
 ///   手法同本文件 `_remainingKeys` 的 AD-014 豁免。
+/// ⚠️ **P0-5**：再加 `chat`（第 16 键；对话历史备份编解码另由
+///   `test/storage/chat_history_backup_test.dart` 验证）。
 List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
   final keys = _sortedKeys(obj)
     ..remove('notes')
     ..remove('habits')
-    ..remove('personalMemory');
+    ..remove('personalMemory')
+    ..remove('chat');
   return keys;
 }
 

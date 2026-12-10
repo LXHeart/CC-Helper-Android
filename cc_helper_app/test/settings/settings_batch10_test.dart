@@ -7,7 +7,7 @@
 //   · **B07-3** 隐私与关于组补齐语音 / 笔记 / 桌面小组件披露；本机数据声明
 //     点名笔记与习惯；
 //   · **B07-4 / S05-8** 清空全部确认框写明「设置与偏好」保留（AD-014）；
-//   · **S04-6** 导出说明补「不含对话历史」（行描述 + 通道 sheet）；
+//   · **S04-6** 导出说明写明对话历史在备份中（P0-5：行描述 + 通道 sheet）；
 //   · **C09-1** 读取失败态可达（存储降级 → 「设置读取失败」+ 重试）；
 //   · **S01-1** 强确认对话框按方向 C 排版（标题 18/600 居中、范围圆点列表
 //     统一 text-2、危险执行钮红字整宽纵排；焦点/键/Semantics 契约不变）。
@@ -297,25 +297,25 @@ void main() {
   });
 
   // =========================================================================
-  group('S04-6 · 导出说明补「不含对话历史」', () {
-    testWidgets('行描述与通道 sheet 都写明不含密钥与对话历史', (tester) async {
+  group('S04-6 · 导出说明写明对话历史在备份中（P0-5）', () {
+    testWidgets('行描述与通道 sheet 都写明含对话历史与上限', (tester) async {
       _bigViewport(tester);
       final session = await _buildSession(FakeRawStore());
       await _pumpSettings(tester, session);
 
       expect(
-        find.textContaining('不含密钥与对话历史'),
+        find.textContaining('含六类业务数据、个人记忆、偏好与对话历史'),
         findsOneWidget,
-        reason: '设计规格 §3.2：App 备份不含 key / 对话历史',
+        reason: 'P0-5：对话历史已进备份（第 16 键），行描述如实写明',
       );
 
       await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
-        find.textContaining('导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史'),
+        find.textContaining('导出为 JSON 文本，含六类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内'),
         findsOneWidget,
-        reason: '通道 sheet 说明同口径',
+        reason: '通道 sheet 说明同口径（含上限）',
       );
       // 收尾：关掉 sheet（取消通道 = 什么都不做）。
       await tester.tapAt(const Offset(10, 10));

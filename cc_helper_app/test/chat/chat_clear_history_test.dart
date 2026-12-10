@@ -356,8 +356,8 @@ void main() {
       //   入口迁到设置页「数据」组（**主控默认，待用户裁决**）→ 改为**存在性
       //   断言**：全树扫描出「标题 / 值文本含『对话历史』且可点或为危险行」的
       //   设置行**恰好一处**，且就是「清空对话历史」。
-      //   ⚠️ 仍不误伤如实披露：「导出 App 备份」行写着「不含密钥与对话历史」，
-      //   但它是不可点的说明行 → 不计入。
+      //   ⚠️ 仍不误伤如实披露：「导出数据」行的描述写着对话历史在备份中
+      //   （P0-5），但标题与值文本都不含「对话历史」→ 不计入。
       final entryTitles = <String>[];
       for (final row in tester.widgetList<SettingsRow>(
         find.byType(SettingsRow, skipOffstage: false),
@@ -365,8 +365,8 @@ void main() {
         final title = row.title;
         final value = row.valueText ?? '';
         final looksLikeEntry = title.contains('对话历史') || value.contains('对话历史');
-        // 入口 = 可点（onTap != null）或危险行；纯说明行（onTap == null 且非
-        // 危险）允许提到「不含对话历史」。
+        // 入口 = 可点（onTap != null）或危险行；标题 / 值文本不含「对话历史」
+        // 的行（如「导出数据」，描述里提到对话历史在备份中）不计入。
         if (looksLikeEntry && (row.onTap != null || row.danger)) {
           entryTitles.add(title);
         }

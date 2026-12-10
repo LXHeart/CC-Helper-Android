@@ -1082,11 +1082,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '导出数据',
             icon: 'down',
-            // ⚠️ **批 10 · S04-6**（design-spec §3.2：App 备份「含六类业务数据与
-            //   既有偏好、**不含 key / 对话历史**」）：对话历史是用户最在意的
-            //   数据，漏写易被当成「已随备份导出」→ 与清空全部确认框的如实
-            //   口径对齐，一并写明。
-            description: 'JSON 含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。',
+            // ⚠️ **P0-5**：对话历史已进备份（第 16 键 `chat`；最近 500 条、
+            //   约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）→
+            //   行描述与通道 sheet 同口径写明；「当前不支持在应用内恢复」
+            //   仍如实保留（全量导入是后续批次 B3，不在本批假装已做）。
+            description: 'JSON 含六类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -1160,7 +1160,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空全部数据',
             icon: 'alert',
-            description: '含六模块数据、密钥与临时态',
+            // ⚠️ **P0-5**：清空全部仍**不动对话历史**（独立动作，确认框已写清）→
+            //   行描述也写明，免得用户以为「全清了」= 对话也没了。
+            description: '含六模块数据、密钥与临时态；不含对话历史',
             danger: true,
             onTap: _busy ? null : _clearAll,
           ),
@@ -1267,8 +1269,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                   AppSpacing.sp2,
                 ),
                 child: Text(
-                  // ⚠️ **批 10 · S04-6**：与行描述同口径（不含对话历史）。
-                  '导出为 JSON 文本，含六类业务数据、个人记忆与偏好；不含密钥与对话历史。当前不支持在应用内恢复。',
+                  // ⚠️ **P0-5**：与行描述同口径（含对话历史；上限与排除项写明）。
+                  '导出为 JSON 文本，含六类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('sub'),

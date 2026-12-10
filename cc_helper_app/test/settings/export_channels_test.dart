@@ -6,15 +6,17 @@
 //       + requirements/aux-ui.md §7 AUX-AC-05（12 键信封 · 不含密钥）
 //       ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ notes + habits）；
 //         本文件只把键数断言随契约升级，通道行为断言不动。
+//       ⚠️ **P0-5**：15 键 → **16 键**（+ 对话历史 `chat`；去图片数据、
+//         去密钥，最多 500 条 / 512 KiB）。
 //       + requirements/overview.md OV-2（失败不假报成功）
 //
 // 【覆盖】
-//   E1 剪贴板通道：内容 = 14 键 JSON（逐字一致；批 9 升 14 键）；
+//   E1 剪贴板通道：内容 = 16 键 JSON（逐字一致；P0-5 升 16 键）；
 //   E2 `share_plus` 系统分享通道：把同一份 JSON 交给系统分享；
 //   E3 SAF 文件保存通道（**自写 MethodChannel** · `ACTION_CREATE_DOCUMENT`）：
 //      文件名 + 内容都对；
 //   E4 **三通道失败降级**：各通道失败 → `ok == false` + 原因码（**不假报成功**）；
-//   E5 导出本体 = 14 键（**不含密钥** · 不含对话）；任一域读失败 = 整体失败。
+//   E5 导出本体 = 16 键（**不含密钥** · 含对话）；任一域读失败 = 整体失败。
 //
 // 【平台通道替身】用 `TestDefaultBinaryMessengerBinding` 打桩（**不碰真机**）：
 //   · 剪贴板 → `SystemChannels.platform` 的 `Clipboard.setData`；
@@ -95,7 +97,7 @@ void main() {
   });
 
   group('E1 剪贴板通道', () {
-    test('复制进去的**逐字**就是 14 键 JSON（批 9：12 键 + notes + habits）', () async {
+    test('复制进去的**逐字**就是 16 键 JSON（P0-5：15 键 + 对话历史）', () async {
       String? copied;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (
@@ -118,11 +120,17 @@ void main() {
       expect(result.ok, isTrue);
       expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 15, reason: '15 键：原 14 键 + personalMemory');
+      expect(payload.keys.length, 16, reason: '16 键：原 15 键 + 对话历史');
       expect(payload['personalMemory'], <String, Object>{
         'version': 1,
         'items': <Object>[],
         'updatedAt': 0,
+      });
+      // ⚠️ **P0-5**：盘上无对话键 → 合法空信封（不是缺键）。
+      expect(payload['chat'], <String, Object>{
+        'version': 1,
+        'entries': <Object>[],
+        'updatedAt': isA<int>(),
       });
     });
   });
@@ -163,7 +171,7 @@ void main() {
       final backup = await exporter.exportJson();
       final result = await exporter.toFile(backup.json!);
       expect(result.ok, isTrue);
-      expect(args!['content'], backup.json, reason: '写入内容 = 14 键 JSON（批 9）');
+      expect(args!['content'], backup.json, reason: '写入内容 = 16 键 JSON（P0-5）');
       final name = args!['fileName'] as String;
       expect(name, endsWith('.json'), reason: '默认名带 .json 后缀');
       expect(name, startsWith('cc_helper_backup_'));
@@ -273,7 +281,7 @@ void main() {
     });
   });
 
-  group('E5 导出本体 = 14 键（不含密钥 · 不含对话；批 9 升 14 键）', () {
+  group('E5 导出本体 = 16 键（不含密钥 · 含对话；P0-5 升 16 键）', () {
     test('todo 读失败 → 整体导出失败（通道不产出内容）', () async {
       final store = _seededStore();
       store.seed('shelf-life-manager-v1_todo', '{ 这不是合法 JSON');
@@ -283,6 +291,18 @@ void main() {
       final backup = await exporter.exportJson();
       expect(backup.ok, isFalse);
       expect(backup.reason, 'todoReadFailed');
+      expect(backup.json, isNull, reason: '失败不产出内容（不拿空数据冒充）');
+    });
+
+    test('对话历史读失败 → 整体导出失败（不拿残缺历史冒充完整备份）', () async {
+      final store = _seededStore();
+      store.seed('shelf-life-manager-v1_chat', '{ 这不是合法 JSON');
+      final service = await _newService(store);
+      final exporter = StorageBackupExporter(service: service);
+
+      final backup = await exporter.exportJson();
+      expect(backup.ok, isFalse);
+      expect(backup.reason, 'chatReadFailed');
       expect(backup.json, isNull, reason: '失败不产出内容（不拿空数据冒充）');
     });
 

@@ -14,7 +14,8 @@
 // 【批 2 收尾 · 本机持久化】
 //   · 实装见本文件末尾的 `PersistedChatHistorySource`：**独立存储键**
 //     （`StorageKeys.chat`），经 `RawStore` 通道读写（原子写）；
-//   · **不进导出备份**（`exportBackup` 只导出 12 键 → 本键不在其中）；
+//   · **进导出备份**（P0-5：`exportBackup` 第 16 键 `chat`；去图片数据、
+//     去密钥，最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
 //   · **不归 `StorageService.clearAll` 管**（清空对话是批 7 的独立动作）；
 //   · **首期单一持续会话** → 不分会话 id，一个键存一条时间线。
 // ============================================================================
@@ -22,6 +23,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../storage/chat_backup.dart';
 import '../storage/envelope.dart';
 import '../storage/raw_store.dart';
 import 'cards.dart';
@@ -209,7 +211,10 @@ class InMemoryChatHistorySource
   }
 }
 
-/// 会话历史信封版本（**独立键的独立信封**；不进 12 键备份）。
+/// 会话历史信封版本（**独立键的独立信封**；P0-5 起进 16 键备份）。
+///
+/// ⚠️ 与 `storage/chat_backup.dart` 的 `kChatBackupEnvelopeVersion` 同值；
+///   两值一致由 `test/storage/chat_history_backup_test.dart` 断言。
 const int chatHistoryVersion = 1;
 
 /// **本机持久化**的会话历史来源（批 2 收尾 · 生产实装）。
@@ -511,6 +516,51 @@ class PersistedChatHistorySource
       ],
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
     });
+  }
+
+  /// 从备份信封恢复整条时间线（**P0-5**；供后续全量导入 B3 复用）。
+  ///
+  /// 【语义】
+  ///   · **整体替换**（不是合并）：恢复后本机时间线 = 备份里的那条；
+  ///     备份之后在本机新产生的消息会被替换掉 —— 调用方（未来的导入入口）
+  ///     必须在恢复前向用户写清这一点；
+  ///   · 与个人记忆的对齐：个人记忆是备份里独立的 `personalMemory` 键，
+  ///     由导入方同批恢复；两键同出一份备份 → `memoryDerived` 标记与
+  ///     记忆条目可对上；**本方法只动对话键，不碰记忆键**；
+  ///   · 清洗 + 封顶与导出**同一口径**（`sanitizeChatBackupEnvelope`）→
+  ///     导出 → 恢复是**往返无损**的（上限内条目逐条一致）；
+  ///   · 校验失败（损坏 / 未来版本 / 部分损坏）→ 返回 false、**不写盘**
+  ///     （不拿残缺历史覆盖本机现有历史），原因留 [lastError]；
+  ///   · 写盘走**同一条写链**（与追加 / 清空串行）→ 不会被在途追加写回旧时间线。
+  Future<bool> restoreFromBackup(Object? envelope) async {
+    final sanitized = sanitizeChatBackupEnvelope(envelope);
+    if (!sanitized.ok || sanitized.envelope == null) {
+      lastError = switch (sanitized.reason) {
+        'futureVersion' => '备份里的对话历史版本较新——拒绝恢复',
+        'partial' => '备份里的对话历史部分损坏——拒绝恢复，本机历史原样保留',
+        _ => '备份里的对话历史损坏——拒绝恢复，本机历史原样保留',
+      };
+      return false;
+    }
+    final decoded = _decodeEntriesWithFault(
+      (sanitized.envelope!['entries'] as List).toList(),
+    );
+    if (decoded.partial) {
+      lastError = '备份里的对话历史部分损坏——拒绝恢复，本机历史原样保留';
+      return false;
+    }
+    final completer = Completer<bool>();
+    _writeChain = _writeChain.then((_) async {
+      try {
+        final ok = await rawStore.write(key, _encode(decoded.entries));
+        lastError = ok ? null : '恢复写入失败';
+        if (!completer.isCompleted) completer.complete(ok);
+      } on Object catch (error) {
+        lastError = '$error';
+        if (!completer.isCompleted) completer.complete(false);
+      }
+    });
+    return completer.future;
   }
 
   /// 清空全部对话历史（**只删对话那一个键**；CHAT-AC-08）。

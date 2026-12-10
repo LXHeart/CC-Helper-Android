@@ -627,15 +627,16 @@ void main() {
     });
   });
 
-  group('J10 15 键（含个人记忆）不变量（导出信封；批 9 §2.6）', () {
-    test('导出键集 = 冻结清单（15 键（含个人记忆） · 不含密钥 · 不含对话）', () async {
+  group('J10 16 键（含个人记忆与对话历史）不变量（导出信封；P0-5）', () {
+    test('导出键集 = 冻结清单（16 键（含个人记忆与对话历史） · 不含密钥）', () async {
       final store = FakeRawStore();
       store.seed(
         'shelf-life-manager-v1',
         jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      // ⚠️ 批 9：预置笔记 / 习惯数据 → 15 键（含个人记忆）各自有内容（不是空数组冒充）。
+      // ⚠️ 批 9：预置笔记 / 习惯数据 → 16 键（含个人记忆与对话历史）各自有内容（不是空数组冒充）。
+      // ⚠️ **P0-5**：预置对话数据 → `chat` 键携带真实历史（不是空信封冒充）。
       store.seed(
         'shelf-life-manager-v1_notes',
         jsonEncode(<String, dynamic>{
@@ -674,6 +675,28 @@ void main() {
           'updatedAt': 0,
         }),
       );
+      store.seed(
+        'shelf-life-manager-v1_chat',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'entries': <dynamic>[
+            <String, dynamic>{
+              'id': 'c1',
+              'role': 'user',
+              'text': '牛奶什么时候过期？',
+              'createdAt': 1000,
+            },
+            <String, dynamic>{
+              'id': 'c2',
+              'role': 'agent',
+              'text': '牛奶明天过期。',
+              'createdAt': 2000,
+              'memoryDerived': true,
+            },
+          ],
+          'updatedAt': 2000,
+        }),
+      );
       final service = _newService(store);
       await service.load();
 
@@ -698,15 +721,25 @@ void main() {
           'notes',
           'habits',
           'personalMemory',
+          'chat',
         },
-        reason: '导出 = **15 键（含个人记忆）**（12 键 + `notes` + `habits`，批 9 §2.6 逐键核对）',
+        reason: '导出 = **16 键（含个人记忆与对话历史）**（15 键 + `chat`，P0-5 逐键核对）',
       );
       expect(
         backup.json!.contains('sk-secret'),
         isFalse,
         reason: '**不含密钥**（OV-7）',
       );
-      expect(payload.containsKey('chat'), isFalse, reason: '**不含对话**（独立键）');
+      // ⚠️ **P0-5**：对话历史随备份导出（真实内容，不是空信封冒充）。
+      final chatPayload = payload['chat']! as Map<String, dynamic>;
+      expect(chatPayload['version'], 1);
+      final chatEntries = chatPayload['entries']! as List<dynamic>;
+      expect(chatEntries, hasLength(2));
+      expect(
+        (chatEntries[1] as Map<String, dynamic>)['memoryDerived'],
+        isTrue,
+        reason: '记忆派生标记随备份走（恢复后记忆与历史可对上）',
+      );
       // ⚠️ 新域键携带真实数据（不是空数组冒充，AUX-AC-23）。
       expect(
         (payload['notes']! as Map<String, dynamic>)['notes']! as List<dynamic>,
