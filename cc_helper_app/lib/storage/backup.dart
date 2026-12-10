@@ -8,7 +8,7 @@
 //   `ModuleKey`）——本批只**补实现**，不重定义契约。
 //
 // 【导出口径】
-//   · 备份 JSON 当前为 17 键（七类数据含日程、个人记忆、对话历史与原有偏好）；
+//   · 备份 JSON 当前为 19 键（七类数据含日程、个人记忆、对话历史、偏好与周摘要）；
 //   · **不含密钥**（OV-7）；
 //   · **todo 读取失败 = 整体导出失败**（不得以空数组冒充）。
 //   · 批 9（AD-020）由 12 键扩到 14 键（+ notes + habits）；
@@ -18,6 +18,8 @@
 //     最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
 //     对话读失败 / 损坏 / 部分损坏 → 整体导出失败（`chatReadFailed`）。
 //   · P1-1 由 16 键扩到 17 键（+ schedule）；日程读失败同样整体导出失败。
+//   · P1-2 再加 preferences / weeklySummaries 两键（→ 19 键），同口径：
+//     任一读失败 → 整体导出失败。
 //
 // 【三通道】（AF-5）
 //   ① 剪贴板（`Clipboard`）；
@@ -92,7 +94,7 @@ class BackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 导出内容（17 键信封 JSON；失败时为 null）。
+  /// 导出内容（19 键信封 JSON；失败时为 null）。
   final String? json;
 
   /// 失败原因（如 todo 读取失败）。
@@ -125,9 +127,11 @@ class ClearResult {
 
 /// 备份导出接口（三通道）。
 abstract class BackupExporter {
-  /// 导出 17 键信封 JSON（原 15 键 + schedule + 对话历史 `chat`）。
+  /// 导出 19 键信封 JSON（原 15 键 + schedule + 对话历史 `chat` +
+  /// preferences + weeklySummaries）。
   ///
-  /// 不含密钥；todo / notes / habits / schedule / personalMemory / chat 任一读失败则整体失败。
+  /// 不含密钥；todo / notes / habits / schedule / personalMemory / chat /
+  /// preferences / weeklySummaries 任一读失败则整体失败。
   Future<BackupResult> exportJson();
 
   /// 通道一：复制到剪贴板。
@@ -198,10 +202,10 @@ class StorageBackupExporter implements BackupExporter {
   /// 构造导出器。
   StorageBackupExporter({required this.service});
 
-  /// 存储编排层（导出本体；17 键信封）。
+  /// 存储编排层（导出本体；19 键信封）。
   final StorageService service;
 
-  /// 导出 17 键信封（**任一域读失败 → 整体失败**）。
+  /// 导出 19 键信封（**任一域读失败 → 整体失败**）。
   @override
   Future<BackupResult> exportJson() async {
     final result = await service.exportBackup();

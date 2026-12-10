@@ -1248,10 +1248,13 @@ class ChatController extends Notifier<ChatState> {
       _requireLifecycle(generation);
       final memories = await session.service.personalMemoryStore.readEnabled();
       _requireLifecycle(generation);
+      final preferences = await session.service.preferenceStore.readEnabled();
+      _requireLifecycle(generation);
       final entry = id == null ? null : _find(id);
       final prepared = withCurrentPersonalMemory(
         request,
         memories,
+        preferences: preferences,
         userText: entry == null ? message.content : _outboundTextOf(entry),
       );
       if (id != null &&
@@ -1788,7 +1791,19 @@ class ChatController extends Notifier<ChatState> {
               if (_turnCancelled(id, generation: generation)) {
                 throw const _TurnCancelled();
               }
-              withCurrentPersonalMemory(request, current);
+              final currentPreferences = await ref
+                  .read(storageSessionProvider)
+                  .service
+                  .preferenceStore
+                  .readEnabled();
+              if (_turnCancelled(id, generation: generation)) {
+                throw const _TurnCancelled();
+              }
+              withCurrentPersonalMemory(
+                request,
+                current,
+                preferences: currentPreferences,
+              );
             },
             latestLedgerQuery: entry != null && entry.attachment == null
                 ? LatestLedgerQuery.parse(entry.text)
@@ -2437,6 +2452,13 @@ class ChatController extends Notifier<ChatState> {
       final builder = LocalBriefingBuilder(
         services: ref.read(toolServicesProvider),
         frequency: SettingsBriefingFrequency(prefs),
+        // P1-2 摘要层：本周已生成的摘要随简报引用；读不到就只发原四块。
+        weeklySummary: await ref
+            .read(storageSessionProvider)
+            .service
+            .weeklySummaryStore
+            .latest()
+            .catchError((_) => null),
       );
       final dateKey = todayIso();
       if (_briefingSentDate == dateKey) return; // 会话内已发过（写失败的兜底）

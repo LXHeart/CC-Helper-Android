@@ -128,14 +128,12 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
 /// 排序后的键列表（**批 9 · AD-019/AD-020 有意修订垫片**）。
 ///
 /// ⚠️ JS 权威的备份 = **12 键**（fixture 保持不动）；Android 按工程设计 §2.6
-///   扩为 **15 键**（+ `notes` + `habits`，AD-020；+ `personalMemory`，
-///   2026-12-05 个人助理优化）→ 只滤出这些 Android 新增键，原 12 键仍逐键
+///   扩为 **19 键**（+ `notes` + `habits`，AD-020；+ `personalMemory`，
+///   2026-12-05 个人助理优化；+ `preferences` + `weeklySummaries`，P1-2；
+///   + `chat`，P0-5；+ `schedule`，P1-1）
+///   → 只滤出这些 Android 新增键，原 12 键仍逐键
 ///   对照。新增信封另由 personal_memory_store_test / export_channels_test 验证。
 ///   手法同本文件 `_remainingKeys` 的 AD-014 豁免。
-/// ⚠️ **P0-5**：再加 `chat`（第 16 键；对话历史备份编解码另由
-///   `test/storage/chat_history_backup_test.dart` 验证）。
-/// ⚠️ **P1-1**：再加 `schedule`（第 17 键；日程备份编解码另由
-///   `test/storage/schedule_store_test.dart` 验证）。
 List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
   final keys = _sortedKeys(obj)
     ..remove('notes')
@@ -145,7 +143,9 @@ List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
     // ⚠️ **P1-1**：`schedule` 同为 Dart 侧新增域，JS 参照实现没有该键，
     //   沿用批 9 的口径（notes / habits / personalMemory）从金样本比较中排除；
     //   fixture 本身不动（不许改 fixture 凑绿）。
-    ..remove('schedule');
+    ..remove('schedule')
+    ..remove('preferences')
+    ..remove('weeklySummaries');
   return keys;
 }
 

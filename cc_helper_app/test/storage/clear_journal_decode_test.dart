@@ -16,7 +16,8 @@
 //
 // 【守卫清单（与实现逐条对应）】
 //   G0  整体不是 Map / 字符串不可解析      → null
-//   G1  version ∉ {1, 2}（v1 = 旧 5 槽表 / v2 = 批 9 · 7 槽表）→ null
+//   G1  version ∉ {1, 2, 3, 4, 5}（v1 = 旧 5 槽表 / v2 = 批 9 · 7 槽表 /
+//       v3 = 旧 8 槽表 / v4 = P1-1 · 9 槽表 / v5 = P1-2 · 11 槽表）→ null
 //   G2  kind ≠ "clearAllUndo"             → null
 //   G3  operationId 缺失 / 空串 / 非字符串 → null
 //   G4  createdAt 缺失 / 非数字 / 非有限   → null
@@ -90,6 +91,94 @@ const List<String> _slotNamesV2 = <String>[
   'habits',
 ];
 
+/// 一份**合法的 v3 journal**（旧 8 槽：v2 + personalMemory）。
+Map<String, dynamic> _v3Journal() => <String, dynamic>{
+  'version': 3,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-v3',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNamesV3.length; i++)
+      <String, dynamic>{
+        'slot': _slotNamesV3[i],
+        'present': true,
+        'value': 'v$i',
+      },
+  ],
+};
+
+/// 旧 8 槽表（v3；**故意写死** → 兼容口径变了这里会红）。
+const List<String> _slotNamesV3 = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'personalMemory',
+];
+
+/// 一份**合法的 v4 journal**（旧 9 槽：v3 + schedule）。
+Map<String, dynamic> _v4Journal() => <String, dynamic>{
+  'version': 4,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-v4',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNamesV4.length; i++)
+      <String, dynamic>{
+        'slot': _slotNamesV4[i],
+        'present': true,
+        'value': 'v$i',
+      },
+  ],
+};
+
+/// 旧 9 槽表（v4；**故意写死** → 兼容口径变了这里会红）。
+const List<String> _slotNamesV4 = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'personalMemory',
+  'schedule',
+];
+
+/// 一份**合法的 v5 journal**（当前 11 槽：v4 + preferences + weeklySummaries）。
+Map<String, dynamic> _v5Journal() => <String, dynamic>{
+  'version': 5,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-v5',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNamesV5.length; i++)
+      <String, dynamic>{
+        'slot': _slotNamesV5[i],
+        'present': true,
+        'value': 'v$i',
+      },
+  ],
+};
+
+/// 当前 11 槽表（v5；**故意写死** → 槽位表变了这里会红）。
+const List<String> _slotNamesV5 = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+];
+
 /// 造一份「只违反一条守卫」的 journal。
 Map<String, dynamic> _journalWith(void Function(Map<String, dynamic>) mutate) {
   final journal = _validJournal();
@@ -134,8 +223,8 @@ void main() {
   });
 
   group('G1 version', () {
-    test('version = 4 → null（当前只认识 v1/v2/v3）', () {
-      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 4);
+    test('version = 6 → null（当前只认识 v1/v2/v3/v4/v5）', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 6);
       expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 
@@ -252,6 +341,37 @@ void main() {
       expect(decoded, isNotNull);
       expect(decoded!['version'], 2);
       expect((decoded['entries']! as List<dynamic>).length, 7);
+    });
+
+    test('P1-2 · **v3 journal（8 槽）→ 合法**（在途清空跨升级不丢数据）', () {
+      final j = _v3Journal();
+      final decoded = StorageService.decodeClearJournal(jsonEncode(j));
+      expect(decoded, isNotNull);
+      expect(decoded!['version'], 3);
+      expect((decoded['entries']! as List<dynamic>).length, 8);
+    });
+
+    test('P1-1 · **v4 journal（9 槽）→ 合法**（含 schedule）', () {
+      final j = _v4Journal();
+      final decoded = StorageService.decodeClearJournal(jsonEncode(j));
+      expect(decoded, isNotNull);
+      expect(decoded!['version'], 4);
+      expect((decoded['entries']! as List<dynamic>).length, 9);
+    });
+
+    test('P1-2 · **v5 journal（11 槽）→ 合法**（含 preferences / weeklySummaries）',
+        () {
+      final j = _v5Journal();
+      final decoded = StorageService.decodeClearJournal(jsonEncode(j));
+      expect(decoded, isNotNull);
+      expect(decoded!['version'], 5);
+      expect((decoded['entries']! as List<dynamic>).length, 11);
+    });
+
+    test('P1-2 · v3 entries 少一个槽（7 个）→ null', () {
+      final j = _v3Journal();
+      j['entries'] = (j['entries']! as List<dynamic>).sublist(0, 7);
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 
     test('批 9 · v2 entries 少一个槽（6 个）→ null', () {
