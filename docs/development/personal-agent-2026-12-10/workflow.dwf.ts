@@ -1760,7 +1760,8 @@ async function missingBranches(): Promise<string[]> {
     if (fromScratch.includes(name)) continue;
     const spec = BATCHES.find((one) => one.branch === name);
     if (spec !== undefined && (await landedCommit(spec)) !== "") continue;
-    const remote = await runGit(["ls-remote", "--heads", "origin", name]);
+    // 加 --refs：用户推送后重查时用新的命令键重新执行，而不是复用上次「不在远端」的记录。
+    const remote = await runGit(["ls-remote", "--heads", "--refs", "origin", name]);
     if (!(remote.exitCode === 0 && remote.stdout.trim() !== "")) missing.push(name);
   }
   return missing;
