@@ -1,0 +1,263 @@
+// harness.mjs —— 空跑执行器：把 workflow.dwf.ts 去掉类型后真的执行一遍，只把「门面」换成桩。
+// 真的：git、node、口径 / 审计 / 守卫三个工具、脚本内嵌的 node -e 小脚本、写盘与读回。
+// 假的：npm（不编译不测试）、dart（只认 format）、sleep 与 pgrep（不等待）、aapt2（看剧本给答案）；
+//       子代理与洞按剧本作答。任何没登记的命令、角色、洞、钩子动作都直接报错。
+import { spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { stripTypeScriptTypes } from "node:module";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { defaultAnswer } from "./behaviors.mjs";
+import { APP, censusOf, mutate, syncNails } from "./fixture.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** 与 workflow.dwf.ts 里 buildRelease() 用的是同一个绝对路径。 */
+export const AAPT2 = "/Users/LXH/Library/Android/sdk/build-tools/37.0.0/aapt2";
+const COMMANDS = new Set(["git", "node", "npm", "dart", "sleep", "pgrep", "date", "which"]);
+
+const WORKFLOW = "__dryrun_workflow__";
+/** 与运行环境一样：脚本整体包在一个异步函数里执行，门面的九个名字是函数参数，所以脚本里可以有顶层 await 与顶层 return。 */
+const HEAD = `async function ${WORKFLOW}(world, agent, model, log, report, artifact, phase, hole, run) {\n"use strict";\n`;
+
+/** TypeScript 源码 → 可执行的 JavaScript（一个函数定义）。运行环境怎么转译这里管不到，但去类型后的语义是一样的。 */
+export function toJavaScript(source) {
+  if (typeof stripTypeScriptTypes !== "function") {
+    throw new Error("空跑需要 Node 22.13 及以上（node:module 的 stripTypeScriptTypes）");
+  }
+  return stripTypeScriptTypes(`${HEAD}${source}\n}`, { mode: "strip" });
+}
+
+/** 假 npm / 假 dart / 假 pgrep / 假 sleep 放进夹具自己的 bin 目录，排在 PATH 最前。 */
+function installShims(root) {
+  const bin = join(root, "bin");
+  mkdirSync(bin, { recursive: true });
+  for (const name of ["npm", "dart"]) {
+    const path = join(bin, name);
+    writeFileSync(path, `#!/bin/sh\nexec "${process.execPath}" "${join(HERE, "fakebin", `${name}.mjs`)}" "$@"\n`);
+    chmodSync(path, 0o755);
+  }
+  for (const name of ["sleep", "pgrep"]) {
+    copyFileSync(join(HERE, "fakebin", `${name}.sh`), join(bin, name));
+    chmodSync(join(bin, name), 0o755);
+  }
+}
+
+function initialState(other) {
+  return { fail: { analyze: 0, test: 0, check: 0, build: 0 }, events: [], hooks: [], busyMode: "idle", formatSilent: false, aapt: "ok", other };
+}
+
+/** 一次运行的现场：日志、剧本状态、给桩用的改文件 / 改口径 / 跑 git 的小工具。只在系统临时目录下建，绝不碰真实仓库。 */
+export function makeEnv({ root, fixture, runId, scenarioId }) {
+  if (!root.startsWith(join(tmpdir(), "pa-dryrun-"))) throw new Error(`空跑只允许在系统临时目录下进行：${root}`);
+  installShims(root);
+  const statePath = join(root, "state.json");
+  if (!existsSync(statePath)) writeFileSync(statePath, JSON.stringify(initialState(fixture.other)));
+  const childEnv = {
+    ...process.env,
+    PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}`,
+    TZ: "Asia/Shanghai",
+    DRYRUN_STATE: statePath,
+    GIT_TERMINAL_PROMPT: "0",
+  };
+  const repo = fixture.repo;
+  return {
+    root,
+    repo,
+    origin: fixture.origin,
+    other: fixture.other,
+    statePath,
+    childEnv,
+    runId,
+    scenarioId,
+    commands: [],
+    agents: [],
+    askLog: [],
+    holeLog: [],
+    phases: [],
+    logs: [],
+    reports: [],
+    artifacts: [],
+    models: [],
+    result: null,
+    error: null,
+    readState: () => JSON.parse(readFileSync(statePath, "utf8")),
+    updateState(change) {
+      const state = this.readState();
+      change(state);
+      writeFileSync(statePath, JSON.stringify(state));
+    },
+    async mutate(delta) {
+      return mutate(repo, delta);
+    },
+    async census() {
+      return censusOf(repo);
+    },
+    /** 钉子跟着源码走（施工员与冲突解决员改完口径后用）。 */
+    syncNails: () => syncNails(repo),
+    async write(rel, content) {
+      const path = join(repo, rel);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, content);
+    },
+    async append(rel, text) {
+      const path = join(repo, rel);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, `${existsSync(path) ? readFileSync(path, "utf8") : ""}${text}`);
+    },
+    async read(rel) {
+      const path = join(repo, rel);
+      return existsSync(path) ? readFileSync(path, "utf8") : null;
+    },
+    async remove(rel) {
+      const path = join(repo, rel);
+      if (existsSync(path)) spawnSync("/bin/rm", ["-rf", "--", path]);
+    },
+    git: (args) => spawnSync("git", args, { cwd: repo, env: childEnv, encoding: "utf8" }),
+    /** 「修好了」：撤掉剧本注入的全部失败，并把桩写进去的没格式化标记行去掉。 */
+    heal() {
+      this.updateState((state) => {
+        state.fail = { analyze: 0, test: 0, check: 0, build: 0 };
+        state.busyMode = "idle";
+        state.formatSilent = false;
+        state.aapt = "ok";
+      });
+      const lib = join(repo, APP, "lib");
+      for (const rel of readdirSync(lib, { recursive: true })) {
+        if (typeof rel !== "string" || !rel.endsWith(".dart")) continue;
+        const path = join(lib, rel);
+        const text = readFileSync(path, "utf8");
+        if (!text.includes("UNFORMATTED")) continue;
+        writeFileSync(path, text.split("\n").filter((line) => !line.includes("UNFORMATTED")).join("\n"));
+      }
+    },
+    /** 一眼假的密钥（只有形状像），源码里拆开写，免得这份夹具自己被提交前守卫拦下。 */
+    fakeSecret: () => `sk-${"A".repeat(40)}`,
+    /** 一眼假的手机号（守卫只提醒、不拒绝的那种），同样拆开写，免得这份夹具自己被守卫提醒。 */
+    fakePhone: () => ["138", "0000", "0000"].join(""),
+  };
+}
+
+function fakeAapt(env, args) {
+  const mode = env.readState().aapt;
+  // missing：路径上没有这个程序，起进程就失败——脚本应按「没跑起来」停下等人，而不是让整次运行出错。
+  if (mode === "missing") return Promise.reject(new Error("spawn /Users/LXH/Library/Android/sdk/build-tools/37.0.0/aapt2 ENOENT"));
+  if (args[0] === "dump" && args[1] === "badging") {
+    const name = mode === "wrongPackage" ? "com.example.wrong" : "com.cchelper.app";
+    return Promise.resolve({ exitCode: 0, stdout: `package: name='${name}' versionCode='1' versionName='1.0'\n`, stderr: "" });
+  }
+  if (args[0] === "dump" && args[1] === "resources") {
+    const icon = mode === "missingIcon" ? "" : "resource 0x7f080123 com.cchelper.app:drawable/ic_notification: t=0x03 d=0x0000abcd\n";
+    return Promise.resolve({ exitCode: 0, stdout: `Package Group 0 id=0x7f\n${icon}`, stderr: "" });
+  }
+  throw new Error(`dryrun: 未预期的 aapt2 调用 ${JSON.stringify(args)}`);
+}
+
+export function makeWorld(env) {
+  return {
+    async run(cmd, args) {
+      env.commands.push({ cmd, args });
+      if (cmd === AAPT2) return fakeAapt(env, args);
+      if (!COMMANDS.has(cmd)) throw new Error(`dryrun: 工作流用了没登记的命令「${cmd}」`);
+      const result = spawnSync(cmd, args, { cwd: env.repo, env: env.childEnv, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+      if (result.error !== undefined) throw result.error;
+      return { exitCode: result.status ?? -1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+    },
+  };
+}
+
+/** 门面桩：world / agent / model / log / report / artifact / phase / hole / run，签名与运行环境一致。 */
+export function makeFacade(env, runDef) {
+  const names = new Set();
+  const askCounts = new Map();
+  const holeVisits = new Map();
+  const declared = new Set();
+  return {
+    world: makeWorld(env),
+    model: (id) => {
+      env.models.push(String(id));
+      return { id: String(id) };
+    },
+    agent(name, persona) {
+      // 运行环境要求子代理名字非空且一次运行内不重复，这里照样把关。
+      if (typeof name !== "string" || name === "") throw new Error("dryrun: 建子代理时没给名字");
+      if (names.has(name)) throw new Error(`dryrun: 子代理名称在一次运行里重复出现：${name}`);
+      names.add(name);
+      env.agents.push({ name, persona });
+      return {
+        name,
+        ask: async (prompt) => {
+          const nth = (askCounts.get(name) ?? 0) + 1;
+          askCounts.set(name, nth);
+          env.askLog.push({ name, nth, prompt });
+          const context = { name, nth, prompt, env };
+          const override = runDef.ask === undefined ? undefined : await runDef.ask(context);
+          if (override !== undefined) return override;
+          return await defaultAnswer(context);
+        },
+      };
+    },
+    log: (message) => {
+      env.logs.push(String(message));
+    },
+    report: (item, artifactId) => {
+      // 运行环境里第二个参数可省略（不进任何看板，只进报告）；只有指名了看板才要求它事先登记过。
+      if (artifactId !== undefined && !declared.has(artifactId)) throw new Error(`dryrun: 往没登记过的看板「${artifactId}」里报数据`);
+      env.reports.push({ artifactId: artifactId ?? null, item });
+    },
+    artifact: {
+      table(id, definition) {
+        declared.add(id);
+        env.artifacts.push({ kind: "table", id, definition });
+      },
+      metrics(id, definition) {
+        declared.add(id);
+        env.artifacts.push({ kind: "metrics", id, definition });
+      },
+      async file(id, path) {
+        if (!existsSync(join(env.repo, path))) throw new Error(`ENOENT: ${path}`);
+        env.artifacts.push({ kind: "file", id, path });
+        return { id };
+      },
+    },
+    phase: (name) => {
+      env.phases.push(name);
+    },
+    async hole(name, prompt) {
+      const visit = (holeVisits.get(name) ?? 0) + 1;
+      holeVisits.set(name, visit);
+      env.holeLog.push({ name, visit, prompt });
+      const context = { name, visit, prompt, env };
+      const rule = runDef.holes?.[name];
+      let answer;
+      if (typeof rule === "function") {
+        answer = await rule(context);
+      } else if (Array.isArray(rule)) {
+        if (visit > rule.length) throw new Error(`dryrun: 洞「${name}」第 ${visit} 次到达，剧本只准备了 ${rule.length} 次答案`);
+        answer = await rule[visit - 1](context);
+      }
+      if (answer === undefined) {
+        throw new Error(`dryrun: 意外到达洞「${name}」（第 ${visit} 次）。洞的说明开头：${prompt.slice(0, 300)}`);
+      }
+      return answer;
+    },
+    run: { id: env.runId },
+  };
+}
+
+/** 执行整份脚本（toJavaScript 的产物）；脚本抛出的错原样交给调用方（剧本据此判断「预期内的停」还是「出错了」）。 */
+export async function execute(wrappedJs, env, runDef) {
+  const facade = makeFacade(env, runDef);
+  const workflow = new Function(`${wrappedJs}\nreturn ${WORKFLOW};`)();
+  return await workflow(
+    facade.world,
+    facade.agent,
+    facade.model,
+    facade.log,
+    facade.report,
+    facade.artifact,
+    facade.phase,
+    facade.hole,
+    facade.run,
+  );
+}

@@ -15,7 +15,8 @@
 //   R5 新增行里的密钥特征：sk-…、JWT 三段、PRIVATE KEY、ghp_/github_pat_、xox?-、AKIA…
 //   R6 新增行里带冲突标记
 //   R7 一笔提交删除超过 30 个文件（多半是误删）
-// 只提醒不拒绝（退出码仍为 0，WARN 列在输出里）：新增行里的手机号 / 身份证号样式。
+// 只提醒不拒绝（退出码仍为 0，warnings 列在输出里）：新增行里的手机号 / 身份证号样式；
+//   以及超过 2MB 或读不出大小、因此新增行没被扫描的文件。每条提醒带 label（是什么提醒）与打码后的样本 detail。
 // 退出码：0 = 通过；2 = 拒绝；1 = git 失败。输出：单行 JSON。
 import { spawnSync } from "node:child_process";
 
@@ -69,8 +70,8 @@ try {
   const violations = [];
   const warnings = [];
   const reject = (rule, path, detail) => violations.push({ rule, path, detail });
-  const warn = (rule, path, detail) => {
-    if (warnings.length < 40) warnings.push({ rule, path, detail });
+  const warn = (rule, path, detail, label = rule) => {
+    if (warnings.length < 40) warnings.push({ rule, label, path, detail });
   };
 
   for (const entry of entries) {
@@ -108,7 +109,7 @@ try {
   for (const entry of scanable) {
     const size = git(["cat-file", "-s", `:${entry.path}`]);
     if (size.code !== 0 || Number(size.out.trim()) > MAX_TEXT_BYTES) {
-      warn("R5", entry.path, "文件超过 2MB 或读不出大小，没有扫描新增行");
+      warn("未扫描", entry.path, "文件超过 2MB 或读不出大小，没有扫描新增行", "新增行没被扫描");
       continue;
     }
     const diff = git(["diff", "--cached", "--unified=0", "--no-color", "--", entry.path]);
@@ -130,7 +131,7 @@ try {
         }
       }
       for (const [label, pattern] of WARNING_PATTERNS) {
-        if (pattern.test(line)) warn("提醒", entry.path, `新增行里有${label}，请确认是示例数据：${sample.replace(pattern, "〈已打码〉")}`);
+        if (pattern.test(line)) warn("提醒", entry.path, `新增行里有${label}，请确认是示例数据：${sample.replace(pattern, "〈已打码〉")}`, label);
       }
     }
   }

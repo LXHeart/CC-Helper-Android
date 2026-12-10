@@ -55,7 +55,17 @@ try {
     normal.code === 0 && normal.json.staged === 2 && normal.json.scannedTextFiles === 2,
     JSON.stringify(normal.json),
   );
-  check("手机号样式只提醒不拒绝，且样本打码", normal.json.warnings.length === 1 && !normal.raw.includes(samplePhone), normal.raw);
+  check("手机号样式只提醒不拒绝，且样本打码", normal.json.warnings.length === 1 && normal.json.warnings[0].label === "手机号样式" && !normal.raw.includes(samplePhone), normal.raw);
+  gitIn(dir, ["reset", "-q"]);
+
+  // 超过 2MB 的文本文件扫不了新增行：只提醒（label 说明是哪种提醒），不拒绝。
+  put(dir, "docs/development/big.json", `{"pad":"${"x".repeat(2 * 1024 * 1024 + 16)}"}\n`);
+  const big = run(dir);
+  check(
+    "超过 2MB 的文本文件：提醒新增行没被扫描，不拒绝",
+    big.code === 0 && big.json.warnings.length === 1 && big.json.warnings[0].rule === "未扫描" && big.json.warnings[0].label === "新增行没被扫描",
+    JSON.stringify(big.json),
+  );
   gitIn(dir, ["reset", "-q"]);
 
   put(dir, "miniprogram/page.js", "App({});\n");

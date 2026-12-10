@@ -32,8 +32,10 @@ const SUBSTANTIVE_MIN_LENGTH = 8;
 const SUBSTANTIVE_MISSING_LIMIT = 10;
 const SAMPLE_LIMIT = 6;
 
+// 仓库里有中文文件名：关掉路径转义。否则 git 列出来的是带八进制转义的假路径，
+// git show :<路径> 必然失败，分支新增的文件会被误判成「不在暂存区」。
 function git(args) {
-  const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  const result = spawnSync("git", ["-c", "core.quotepath=false", ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   if (result.error !== undefined) throw result.error;
   return { code: result.status ?? -1, out: result.stdout ?? "", err: result.stderr ?? "" };
 }
