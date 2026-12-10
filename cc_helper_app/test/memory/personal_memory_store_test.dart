@@ -178,7 +178,7 @@ void main() {
   test('backup includes actual opt-ins; clear-all removes memories, not app preferences', () async {
     await memories.save(title: '鞋码', content: '42', enabled: true);
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    expect(json.length, 15);
+    expect(json.length, 16, reason: 'P0-5：15 键 + 对话历史 `chat`');
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect(json.containsKey('aiKey'), isFalse);

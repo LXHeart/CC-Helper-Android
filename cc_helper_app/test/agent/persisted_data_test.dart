@@ -10,7 +10,7 @@
 //   · 待办：新增 / 完成（重复生成下一条）/ 撤销（连带回滚下一条）/ 清空已完成；
 //   · 体重：新增 / 查询 / 最新一条 / 设置读写；
 //   · **写盘失败 → 如实失败且内存态回滚**（不谎报成功、不少数据）；
-//   · 会话历史：本机持久化 + 分页 + **不进导出备份 / 不归 clearAll 管**。
+//   · 会话历史：本机持久化 + 分页 + **进导出备份（P0-5：第 16 键）/ 不归 clearAll 管**。
 //
 // 【纪律】
 //   · 用 `test/support/fake_raw_store.dart` 的内存 RawStore（可注入写失败）；
@@ -355,7 +355,7 @@ void main() {
       expect(oldest.hasMore, isFalse);
     });
 
-    test('**不进导出备份**（导出 12 键里没有对话）', () async {
+    test('**进导出备份**（P0-5：导出 16 键里有对话，内容原样）', () async {
       final history = PersistedChatHistorySource(rawStore: store);
       await history.append(
         ChatHistoryEntry(
@@ -366,10 +366,15 @@ void main() {
         ),
       );
       final backup = await service.exportBackup();
-      expect(backup.ok, isTrue);
+      expect(backup.ok, isTrue, reason: backup.reason);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.containsKey('chat'), isFalse);
-      expect(backup.json!.contains(StorageKeys.chat), isFalse);
+      expect(payload.containsKey('chat'), isTrue);
+      expect(backup.json!.contains(StorageKeys.chat), isFalse,
+          reason: '备份键名是 `chat`（不是存储键名本身）');
+      final entries =
+          (payload['chat'] as Map<String, dynamic>)['entries'] as List<dynamic>;
+      expect(entries, hasLength(1));
+      expect((entries.single as Map<String, dynamic>)['text'], '记一笔午餐 35');
     });
 
     test('**不归 clearAll 管**（清空全部不动对话历史）', () async {

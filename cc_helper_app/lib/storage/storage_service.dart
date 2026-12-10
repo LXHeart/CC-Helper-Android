@@ -1,6 +1,7 @@
 // ============================================================================
 // storage/storage_service.dart —— 存储编排层（`storage.js` 的语义对照重写）
 // 2026-12-05：个人记忆独立信封加入导出（15 键）与清空（8 槽，journal v3）。
+// 2026-12-09：P0-5 对话历史加入导出（16 键；去图片数据、去密钥，上限见 chat_backup.dart）。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
@@ -46,6 +47,7 @@ import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import '../memory/personal_memory_store.dart';
 import 'change_signal.dart';
+import 'chat_backup.dart';
 import 'device_id.dart';
 import 'envelope.dart';
 import 'maintenance_gate.dart';
@@ -273,7 +275,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 15 键信封：批 9 的 14 键 + 个人记忆）。
+/// 备份结果（当前 16 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 · P0-5）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -283,16 +285,17 @@ class StorageBackupResult {
     this.todoState,
     this.notesState,
     this.habitsState,
+    this.chatTruncated = false,
   });
 
   /// 是否成功。
   final bool ok;
 
-  /// 15 键 JSON 文本。
+  /// 16 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
-  /// `mainReadFailed` / `exportFailed`）。
+  /// `chatReadFailed` / `mainReadFailed` / `exportFailed`）。
   final String? reason;
 
   /// 待办读盘状态（排查用）。
@@ -303,6 +306,9 @@ class StorageBackupResult {
 
   /// 习惯读盘状态（排查用；批 9）。
   final String? habitsState;
+
+  /// 对话历史是否因条数 / 体积上限被截断（P0-5；成功时才有意义）。
+  final bool chatTruncated;
 }
 
 /// 待办读盘状态（四态 · F-07 异常表）。
@@ -2277,10 +2283,15 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 导出 **14 键**备份（**任一新域读失败 → 整体导出失败**）。
+  /// 导出 **16 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
   /// ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ `notes` + `habits`）；
   ///   notes / habits 任一读取失败 → **整体导出失败**（不以空数组冒充）。
+  /// ⚠️ **P0-5**：14 键 + 个人记忆 + **对话历史 = 16 键**。对话信封经
+  ///   `sanitizeChatBackupEnvelope` 清洗 + 封顶（去图片数据、去密钥、
+  ///   最多 500 条 / 512 KiB，见 `chat_backup.dart`）；读不出来 / 损坏 /
+  ///   部分损坏 → **整体导出失败**（`chatReadFailed`，不拿残缺历史冒充
+  ///   完整备份）；盘上无对话键 → 合法空信封（不是缺键）。
   /// ⚠️ **D-B4-01（批 5 · R3 串行化）**：`_loadNow` 会 **`setDB` 换库 +
   ///   重置 `readState`** → 原来**直调 `_loadNow`（绕过写队列）** → 与在途写
   ///   交错 → 撕裂（导出的内容与刚落盘的内容对不上）。
@@ -2342,6 +2353,42 @@ class StorageService {
           reason: 'personalMemoryReadFailed',
         );
       }
+      // ⚠️ **P0-5 · 对话历史进备份**：与 notes / habits / personalMemory
+      //   同口径 —— 读失败 / 损坏 / 部分损坏 → **整体导出失败**
+      //   （`chatReadFailed`）；盘上无对话键 → 合法空信封。
+      //   清洗 + 封顶在 `sanitizeChatBackupEnvelope`（去图片数据、去密钥、
+      //   最多 500 条 / 512 KiB）；`truncated` 带回给调用方如实呈现。
+      final chatRead = await rawStore.read(StorageKeys.chat);
+      Map<String, dynamic> chatEnvelope;
+      var chatTruncated = false;
+      if (chatRead.state == RawReadState.absent) {
+        chatEnvelope = emptyChatBackupEnvelope();
+      } else if (chatRead.state == RawReadState.ioError) {
+        return const StorageBackupResult(
+          ok: false,
+          reason: 'chatReadFailed',
+        );
+      } else {
+        Object? decoded;
+        try {
+          final value = chatRead.value;
+          decoded = value is String ? jsonDecode(value) : value;
+        } on Object {
+          return const StorageBackupResult(
+            ok: false,
+            reason: 'chatReadFailed',
+          );
+        }
+        final sanitized = sanitizeChatBackupEnvelope(decoded);
+        if (!sanitized.ok || sanitized.envelope == null) {
+          return const StorageBackupResult(
+            ok: false,
+            reason: 'chatReadFailed',
+          );
+        }
+        chatEnvelope = sanitized.envelope!;
+        chatTruncated = sanitized.truncated;
+      }
       final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
       if (now != null) {
         payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
@@ -2361,6 +2408,7 @@ class StorageService {
         habitsRes.checkins,
         updatedAt: (habitsRes.envelope?['updatedAt'] ?? 0) as int,
       );
+      payload['chat'] = chatEnvelope;
       return StorageBackupResult(
         ok: true,
         json: jsonEncode(payload),
@@ -2368,6 +2416,7 @@ class StorageService {
         todoState: todoRes.state,
         notesState: notesRes.state,
         habitsState: habitsRes.state,
+        chatTruncated: chatTruncated,
       );
     });
   }
