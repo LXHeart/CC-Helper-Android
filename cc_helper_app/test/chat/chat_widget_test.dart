@@ -1195,7 +1195,7 @@ void main() {
       );
       expect(find.text('我是 CC'), findsOneWidget, reason: '空态 hero 在场');
       expect(
-        find.text('记账、待办、物品保质期、体重、笔记、习惯、日程，都可以直接对我说。'),
+        find.text('记账、待办、物品保质期、体重、笔记、习惯、日程、睡眠，都可以直接对我说。'),
         findsOneWidget,
         reason: 'hero 副标（方向 C 原型 .hs）',
       );

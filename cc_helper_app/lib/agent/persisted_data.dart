@@ -41,8 +41,10 @@
 
 import '../core_logic/core/core.dart';
 import '../core_logic/ledger/ledger.dart';
+import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
+import '../storage/envelope.dart';
 import '../storage/storage_service.dart';
 import 'commands/command_outcome.dart';
 import 'commands/habit_commands.dart';
@@ -1567,6 +1569,194 @@ class PersistedWeightRepository extends PersistedRepositoryBase
   }
 }
 
+/// 真实睡眠仓储（记录落独立键 `sleep`；经 [SleepStore] 的串行写队列）。
+///
+/// ⚠️ 校验走 core_logic/sleep 纯函数（与工具层 / 表单同源）；读失败 → 如实抛
+///   [ToolReadException]（不伪装空库，与体重仓储同口径）。
+class PersistedSleepRepository extends PersistedRepositoryBase
+    implements SleepRepository {
+  /// 构造仓储。
+  PersistedSleepRepository({required super.session});
+
+  /// 睡眠记录 id 的自增序号（同毫秒不撞号）。
+  static int _sleepIdSeq = 0;
+
+  /// 新睡眠记录 id（`sl_` + 毫秒 + 自增序号）。
+  static String _newSleepId() {
+    _sleepIdSeq += 1;
+    return 'sl_${coreNow().millisecondsSinceEpoch}_$_sleepIdSeq';
+  }
+
+  /// 设备本地今天（`YYYY-MM-DD`）。
+  String _todayIso() {
+    final now = coreToday();
+    return '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+  }
+
+  SleepEntry _toEntry(SleepRecord record) => SleepEntry(
+    id: record.id,
+    dateKey: record.date,
+    bedtime: record.bedtime,
+    wakeTime: record.wakeTime,
+    minutes: record.minutes,
+    note: record.note,
+    source: _sourceOf(record.source),
+    edited: record.edited,
+    createdAt: record.createdAt,
+  );
+
+  Future<List<SleepRecord>> _readAll() async {
+    await ensureReady();
+    final state = await storage.sleepStore.loadState();
+    if (SleepStore.isReadError(state.state)) {
+      throw const ToolReadException('睡眠数据读不出来（存储可能损坏）。');
+    }
+    return state.records;
+  }
+
+  @override
+  Future<List<SleepEntry>> list({
+    String? dateKey,
+    String? fromDate,
+    String? toDate,
+  }) async {
+    final records = await _readAll();
+    final rows = sleep_fn.sleepListOrder(<Map<String, dynamic>>[
+      for (final r in records) r.toMap(),
+    ]);
+    final out = <SleepEntry>[];
+    for (final row in rows) {
+      final entry = _toEntry(
+        SleepRecord.fromMap(Map<String, dynamic>.from(row)),
+      );
+      if (dateKey != null && entry.dateKey != dateKey) continue;
+      if (fromDate != null && entry.dateKey.compareTo(fromDate) < 0) continue;
+      if (toDate != null && entry.dateKey.compareTo(toDate) > 0) continue;
+      out.add(entry);
+    }
+    return out;
+  }
+
+  @override
+  Future<SleepEntry?> find(String id) async {
+    final records = await _readAll();
+    for (final record in records) {
+      if (record.id == id) return _toEntry(record);
+    }
+    return null;
+  }
+
+  @override
+  Future<SleepEntry?> latest({String? dateKey}) async {
+    final items = await list(dateKey: dateKey);
+    return items.isEmpty ? null : items.first;
+  }
+
+  @override
+  Future<SleepEntry> add(SleepEntry entry) async {
+    await ensureReady();
+    final made = sleep_fn.sleepMakeRecord(<String, dynamic>{
+      'date': entry.dateKey,
+      'bedtime': entry.bedtime,
+      'wakeTime': entry.wakeTime,
+      'note': entry.note,
+      'source': _sourceName(entry.source),
+      'today': _todayIso(),
+      'createdAt': coreNow().millisecondsSinceEpoch,
+    });
+    if (made['ok'] != true) {
+      throw ToolWriteException(_sleepError(_strOf(made['code'])));
+    }
+    final recordMap = Map<String, dynamic>.from(made['record'] as Map);
+    final id = entry.id.isEmpty ? _newSleepId() : entry.id;
+    recordMap['id'] = id;
+    final record = SleepRecord.fromMap(recordMap);
+    final result = await storage.sleepStore.mutate(
+      (List<SleepRecord> records) => <SleepRecord>[...records, record],
+    );
+    if (result['ok'] != true) {
+      throw const ToolWriteException('睡眠记录没能写进去，可以再试一次。');
+    }
+    return _toEntry(record);
+  }
+
+  @override
+  Future<SleepEntry> update(SleepEntry entry) async {
+    await ensureReady();
+    final made = sleep_fn.sleepMakeRecord(<String, dynamic>{
+      'date': entry.dateKey,
+      'bedtime': entry.bedtime,
+      'wakeTime': entry.wakeTime,
+      'note': entry.note,
+      'source': _sourceName(entry.source),
+      'today': _todayIso(),
+      'createdAt': entry.createdAt,
+    });
+    if (made['ok'] != true) {
+      throw ToolWriteException(_sleepError(_strOf(made['code'])));
+    }
+    final recordMap = Map<String, dynamic>.from(made['record'] as Map);
+    recordMap['id'] = entry.id;
+    recordMap['edited'] = true;
+    recordMap['createdAt'] = entry.createdAt;
+    final record = SleepRecord.fromMap(recordMap);
+    final result = await storage.sleepStore.mutate(
+      (List<SleepRecord> records) {
+        final index = records.indexWhere((r) => r.id == entry.id);
+        if (index < 0) return null;
+        return <SleepRecord>[
+          ...records.sublist(0, index),
+          record,
+          ...records.sublist(index + 1),
+        ];
+      },
+    );
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        throw const ToolWriteException('这条睡眠记录已经不在了，修改没落上。');
+      }
+      throw const ToolWriteException('睡眠记录没能写进去，可以再试一次。');
+    }
+    return _toEntry(record);
+  }
+
+  @override
+  Future<bool> remove(String id) async {
+    await ensureReady();
+    var removed = false;
+    final result = await storage.sleepStore.mutate(
+      (List<SleepRecord> records) {
+        if (!records.any((r) => r.id == id)) return null;
+        removed = true;
+        return records.where((r) => r.id != id).toList();
+      },
+    );
+    if (result['ok'] != true) return false;
+    return removed;
+  }
+}
+
+/// 睡眠错误码 → 中文原因（**如实说明，不猜**）。
+String _sleepError(String code) {
+  switch (code) {
+    case 'E_SLEEP_TIME':
+      return '时刻写法不对，要 HH:mm 这样的 24 小时制时刻。';
+    case 'E_SLEEP_DURATION':
+      return '睡眠时长要在 30 分钟到 16 小时之间。';
+    case 'E_SLEEP_DATE':
+      return '日期写法不对，要 YYYY-MM-DD 这样的真实日期。';
+    case 'E_SLEEP_FUTURE':
+      return '不能记录未来的睡眠。';
+    case 'E_SLEEP_NOTE':
+      return '备注太长了。';
+    default:
+      return '这条睡眠记录没通过校验。';
+  }
+}
+
 /// L1 体重错误码 → 中文原因（**如实说明，不猜**）。
 String _weightError(String code) {
   switch (code) {
@@ -1609,9 +1799,10 @@ ToolServices buildPersistedToolServices({
     expiry: PersistedExpiryRepository(session: session),
     todo: todoRepo,
     weight: PersistedWeightRepository(session: session),
+    sleep: PersistedSleepRepository(session: session),
     kit: const L1KitService(),
     expiryThresholdDays: expiryThresholdDays,
-    // ⚠️ 批 9 §2.4：七域权威命令层接线（笔记 / 习惯 / 日程只经命令层；todo 的
+    // ⚠️ 批 9 §2.4：八域权威命令层接线（笔记 / 习惯 / 日程只经命令层；todo 的
     //   v2 时刻 / 提醒字段经命令层校验）。提醒重排钩子归 S4（命令层未注入
     //   ReminderPlanning → plan=none，业务写入不受影响）。
     todoCommands: todoRepo.commands,

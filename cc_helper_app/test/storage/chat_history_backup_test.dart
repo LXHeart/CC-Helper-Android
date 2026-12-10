@@ -139,7 +139,7 @@ final service = await _newService(store);
 final backup = await service.exportBackup();
 expect(backup.ok, isTrue, reason: backup.reason);
 final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-expect(payload.keys.length, 19, reason: '19 键：原 15 键 + chat + schedule + preferences + weeklySummaries');
+expect(payload.keys.length, 20, reason: '20 键：原 15 键 + chat + schedule + sleep + preferences + weeklySummaries');
 expect(backup.json!.contains('sk-secret'), isFalse, reason: '不含密钥');
 final chat = payload['chat'] as Map<String, dynamic>;
 expect(chat['version'], 1);

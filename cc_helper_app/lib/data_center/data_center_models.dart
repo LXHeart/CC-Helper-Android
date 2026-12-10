@@ -2,12 +2,12 @@
 // data_center/ · 数据中心的**展示模型**（**纯数据**，不含控件与副作用）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
-//         （六类本地管理；AD-019 修订旧「只读数据中心」）
+//         （七类本地管理；AD-019 修订旧「只读数据中心」，P1-4 再加睡眠）
 //       + docs/design/design-spec.md §4（首页六入口 / 列表页统一模式 /
 //         详情页统一模式 / 表单共同契约）
 //
 // 【纪律（批 9 · S3 可写化）】
-//   · **七域按模块适用操作本地管理**（AUX-AC-20 六入口；AUX-AC-24 离线可用；P1-1 补日程后为七入口）；
+//   · **八域按模块适用操作本地管理**（AUX-AC-20 六入口；AUX-AC-24 离线可用；P1-1 补日程后为七入口，P1-4 再加睡眠后为八入口）；
 //     旧 AUX-AC-09「页内无编辑按钮（只读）」已被 AD-019 修订，不再成立；
 //   · **删除 / 清空走强确认，文案写明对象**（§2.5：不泛「确定」）；
 //   · **失败不伪装空库**（AUX-AC-10 / NOTE-AC-05 / HABIT-AC-06）：
@@ -47,7 +47,13 @@ enum DataCenterModule {
   ///
   /// ⚠️ 身份色暂复用 accent-3（令牌总数钉死 51 项，accent-2 已删）；
   ///   专属令牌需设计席另行裁决（见 result_card 的同款注释）。
-  schedule('日程', '时间安排', 'accent-3');
+  schedule('日程', '时间安排', 'accent-3'),
+
+  /// 睡眠（P1-4 健康三件套；手动记录起止 + 时长统计）。
+  ///
+  /// 身份色复用体重同系 accent-3（健康三件套同色；**不新增令牌**，
+  ///   新增令牌需走设计席流程）。
+  sleep('睡眠', '睡眠记录', 'accent-3');
 
   const DataCenterModule(this.title, this.subtitle, this.accentToken);
 
@@ -73,10 +79,11 @@ enum DataCenterModule {
     DataCenterModule.notes => 'note',
     DataCenterModule.habits => 'flame',
     DataCenterModule.schedule => 'calendar',
+    DataCenterModule.sleep => 'moon',
   };
 
   /// 详情页标题（「物品详情 / 账目详情 / 待办详情 / 记录详情 / 笔记详情 /
-  /// 习惯详情 / 日程详情」）。
+  /// 习惯详情 / 日程详情 / 睡眠详情」）。
   String get detailTitle => switch (this) {
     DataCenterModule.expiry => '物品详情',
     DataCenterModule.ledger => '记账详情',
@@ -85,6 +92,7 @@ enum DataCenterModule {
     DataCenterModule.notes => '笔记详情',
     DataCenterModule.habits => '习惯详情',
     DataCenterModule.schedule => '日程详情',
+    DataCenterModule.sleep => '睡眠详情',
   };
 
   /// 列表页标题。

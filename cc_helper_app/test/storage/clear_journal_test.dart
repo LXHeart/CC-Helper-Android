@@ -593,7 +593,7 @@ void main() {
       final service = _newService(store);
       await service.load();
 
-      expect(clearSlots.length, 11);
+      expect(clearSlots.length, 12);
       expect(
         clearSlots.map((ClearSlot s) => s.slot).toList(),
         <String>[
@@ -604,12 +604,13 @@ void main() {
           'corrupted',
           'notes',
           'habits',
+          'sleep',
           'personalMemory',
           'schedule',
           'preferences',
           'weeklySummaries',
         ],
-        reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽 + 个人记忆 + P1-1 一槽 + P1-2 两槽（§2.6 · 同序，新槽在尾）',
+        reason: '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽 + P1-4 睡眠一槽（habits 后）+ 个人记忆 + P1-1 一槽 + P1-2 两槽（§2.6 · 同序）',
       );
       expect(
         clearSlots.any(
@@ -634,15 +635,15 @@ void main() {
     });
   });
 
-  group('J10 19 键（含个人记忆、日程、对话历史与偏好 / 周摘要）不变量（导出信封；P0-5 + P1-1 + P1-2）', () {
-    test('导出键集 = 冻结清单（19 键（含个人记忆、日程、对话历史与偏好 / 周摘要） · 不含密钥）', () async {
+  group('J10 20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要）不变量（导出信封；P0-5 + P1-1 + P1-2 + P1-4）', () {
+    test('导出键集 = 冻结清单（20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要） · 不含密钥）', () async {
       final store = FakeRawStore();
       store.seed(
         'shelf-life-manager-v1',
         jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
       );
       store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      // ⚠️ 批 9：预置笔记 / 习惯数据 → 19 键（含个人记忆、日程、对话历史与偏好 / 周摘要）各自有内容（不是空数组冒充）。
+      // ⚠️ 批 9：预置笔记 / 习惯数据 → 20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要）各自有内容（不是空数组冒充）。
       // ⚠️ **P0-5**：预置对话数据 → `chat` 键携带真实历史（不是空信封冒充）。
       store.seed(
         'shelf-life-manager-v1_notes',
@@ -704,7 +705,7 @@ void main() {
           'updatedAt': 2000,
         }),
       );
-      // ⚠️ P1-1：预置日程数据 → 19 键各自有内容（不是空数组冒充）。
+      // ⚠️ P1-1：预置日程数据 → 20 键各自有内容（不是空数组冒充）。
       store.seed(
         'shelf-life-manager-v1_schedule',
         jsonEncode(<String, dynamic>{
@@ -756,12 +757,13 @@ void main() {
           'notes',
           'habits',
           'schedule',
+          'sleep',
           'personalMemory',
           'chat',
           'preferences',
           'weeklySummaries',
         },
-        reason: '导出 = **19 键（含个人记忆、日程、对话历史与偏好 / 周摘要）**（15 键 + `schedule` + `chat` + `preferences` + `weeklySummaries`，逐键核对）',
+        reason: '导出 = **20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要）**（15 键 + `schedule` + `sleep` + `chat` + `preferences` + `weeklySummaries`，逐键核对）',
       );
       expect(
         backup.json!.contains('sk-secret'),

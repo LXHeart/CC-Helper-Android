@@ -1,8 +1,8 @@
 // ============================================================================
-// data_center/module_list_page.dart —— 七模块列表页（**筛选 + 分页 + 可写**；P1-1 补日程）
+// data_center/module_list_page.dart —— 八模块列表页（**筛选 + 分页 + 可写**；P1-1 补日程，P1-4 再加睡眠）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
-//         （六类本地管理；空态可新增 AD-019 修订旧只读纪律）
+//         （七类本地管理；空态可新增 AD-019 修订旧只读纪律，P1-4 再加睡眠）
 //       + docs/design/design-spec.md §4.2（列表页统一模式：筛选区 / 列表行 /
 //         分页 / 空态 / 读取失败态 / 加载骨架；顶栏有「新增」按钮）
 //
@@ -38,6 +38,7 @@ import 'dc_writes.dart' show TodoDcWrites, todoReasonText, habitsReasonText;
 import 'module_detail_page.dart';
 import 'module_form_page.dart';
 import 'ledger_summary_header.dart';
+import 'sleep_trend_chart.dart';
 import 'weight_trend_chart.dart';
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showStrongConfirm;
@@ -348,6 +349,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
       case DataCenterModule.todo:
         return _buildTodoFilters(context, tokens);
       case DataCenterModule.weight:
+        return const SizedBox.shrink();
+      case DataCenterModule.sleep:
+        // 睡眠无筛选（单一列表，趋势卡在 header；§4.2 同体重）。
         return const SizedBox.shrink();
       case DataCenterModule.notes:
         return _buildNotesFilters(context, tokens);
@@ -1086,6 +1090,34 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             onRetry: () => ref.invalidate(scheduleListProvider),
           ),
         );
+      case DataCenterModule.sleep:
+        final async = ref.watch(sleepListProvider);
+        return async.when(
+          data: (DataCenterRead<SleepListData> read) {
+            if (read.failed) {
+              return DataCenterErrorState(
+                message: read.error!,
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  sleepListProvider,
+                ]),
+              );
+            }
+            final data = read.value!;
+            final rows = data.entries.map(sleepRow).toList();
+            return _buildRows(
+              context,
+              tokens,
+              rows,
+              '还没有睡眠记录',
+              header: SleepTrendCard(data: data, todayKey: todayIso()),
+            );
+          },
+          loading: () => const DataCenterSkeleton(),
+          error: (Object error, StackTrace stack) => DataCenterErrorState(
+            message: '睡眠记录读取失败',
+            onRetry: () => ref.invalidate(sleepListProvider),
+          ),
+        );
     }
   }
 
@@ -1390,6 +1422,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
         return _todoFilter.segment != 'today';
       case DataCenterModule.weight:
         return false;
+      case DataCenterModule.sleep:
+        return false;
       case DataCenterModule.notes:
         return _notesQuery.isNotEmpty;
       case DataCenterModule.habits:
@@ -1418,6 +1452,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
           _todoFilter = const TodoFilter();
           break;
         case DataCenterModule.weight:
+          break;
+        case DataCenterModule.sleep:
           break;
         case DataCenterModule.notes:
           _notesQuery = '';

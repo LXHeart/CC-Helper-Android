@@ -297,7 +297,7 @@ void main() {
       ).add(body: 'SENB-对话轮笔记哨兵', source: 'chat');
       expect(noteOutcome.ok, isTrue);
 
-      // ② 真实导出（19 键备份本体；不含密钥，含对话历史与日程）。
+      // ② 真实导出（20 键备份本体；不含密钥，含对话历史、日程与睡眠）。
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue, reason: backup.reason);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;

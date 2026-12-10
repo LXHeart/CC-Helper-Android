@@ -302,8 +302,8 @@ void main() {
       );
       expect(
         titles.indexOf('清空对话历史'),
-        titles.indexOf('清空日程') + 1,
-        reason: '位置：模块级清空七行之后（P1-1：清空日程行在清空习惯之后）',
+        titles.indexOf('清空睡眠记录') + 1,
+        reason: '位置：模块级清空八行之后（P1-4：清空睡眠记录行在清空日程之后）',
       );
       expect(
         titles.indexOf('清空全部数据'),
@@ -402,9 +402,9 @@ void main() {
       expect(find.text('要清空对话历史吗？'), findsOneWidget);
       expect(find.textContaining('这段对话的全部消息记录和附件缓存文件'), findsOneWidget);
       expect(
-        find.textContaining('物品、记账、待办、体重记录、笔记、习惯与模型密钥'),
+        find.textContaining('物品、记账、待办、体重记录、笔记、习惯、睡眠与模型密钥'),
         findsOneWidget,
-        reason: '不受影响项写全（含批 9 新增的笔记 / 习惯）',
+        reason: '不受影响项写全（含批 9 新增的笔记 / 习惯与 P1-4 新增的睡眠）',
       );
       // ⚠️ 入口迁到设置页后，对话框背后的「数据」组说明也写着「清空都不可撤销」
       //   → 改用强确认范围行的**精确文案**（断言对象不变：强确认写明不可撤销）。

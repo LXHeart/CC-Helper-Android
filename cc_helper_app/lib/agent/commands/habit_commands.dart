@@ -34,9 +34,13 @@ class HabitsCommands {
   final HabitsStore store;
 
   /// 新建习惯（创建本地日 = **提交时设备本地日**，冻结不漂移 HABIT-AC-10/12）。
-  Future<CommandOutcome> create({required String name}) async {
+  ///
+  /// [kind] 仅供 P1-4 内置健康习惯（`water` / `exercise`）；用户自建习惯
+  /// 不传（null）。同 kind 可存在多条时以第一条为准（不自动合并）。
+  Future<CommandOutcome> create({required String name, String? kind}) async {
     final failure = validateHabitName(name);
     if (failure != null) return CommandOutcome.failOf(failure);
+    final normKind = kind == 'water' || kind == 'exercise' ? kind : null;
     final now = coreNow().millisecondsSinceEpoch;
     final today = habitTodayKey();
     final result = await store.mutate((
@@ -47,6 +51,7 @@ class HabitsCommands {
         id: 'h$now-n${_habitSeq++}',
         name: name.trim(),
         createdAtLocalDay: today,
+        kind: normKind,
       );
       return (habits: <Habit>[...habits, habit], checkins: checkins);
     });
@@ -55,6 +60,36 @@ class HabitsCommands {
     }
     final created = (result['habits']! as List<Habit>).last;
     return CommandOutcome.okOf(<String, dynamic>{'habit': created.toMap()});
+  }
+
+  /// 取内置健康习惯（按 [kind] 定位；没有 → 新建一个）。
+  ///
+  /// ⚠️ 定位只认 `kind`，不认名字 —— 用户改名后仍找得到；用户删了就重建
+  ///   （重建后连续从新创建日算，旧打卡随删除已连带清掉，不虚增）。
+  Future<(Habit?, String?)> ensureHealthHabit({
+    required String kind,
+    required String name,
+  }) async {
+    final state = await store.loadState();
+    if (HabitsStore.isReadError(state.state)) {
+      return (null, CommandOutcome.reasonReadFailed);
+    }
+    for (final habit in state.habits) {
+      if (habit.kind == kind) return (habit, null);
+    }
+    final outcome = await create(name: name, kind: kind);
+    if (!outcome.ok) return (null, outcome.reason);
+    final map = (outcome.data! as Map<String, dynamic>)['habit']!
+        as Map<String, dynamic>;
+    return (
+      Habit(
+        id: map['id']! as String,
+        name: map['name']! as String,
+        createdAtLocalDay: map['createdAtLocalDay']! as String,
+        kind: kind,
+      ),
+      null,
+    );
   }
 
   /// 改名（id / 创建日不变；校验同新建）。
@@ -75,6 +110,7 @@ class HabitsCommands {
         id: before.id,
         name: name.trim(),
         createdAtLocalDay: before.createdAtLocalDay,
+        kind: before.kind,
       );
       return (
         habits: <Habit>[
@@ -138,6 +174,87 @@ class HabitsCommands {
     return CommandOutcome.okOf(<String, dynamic>{
       'habitId': habitId,
       'alreadyChecked': alreadyChecked,
+    });
+  }
+
+  /// 今日**带量**打卡（P1-4；喝水 / 运动专用）。
+  ///
+  /// 与 [checkIn] 同一机制（只打今天、`(habitId, dateKey)` 唯一、连续天数
+  /// 现算不变），区别是**量会累加**：同一天多次调用 → 当天同一条打卡的
+  /// `amount` / `count` 累加（不是多建打卡）。
+  /// [amount] / [count] 均为增量（≥ 0；null = 该维不记）；返回当天累计值。
+  Future<CommandOutcome> checkInWithAmount(
+    String habitId, {
+    int? amount,
+    int? count,
+  }) async {
+    if (habitId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    if ((amount != null && amount < 0) || (count != null && count < 0)) {
+      return CommandOutcome.failOf(CommandOutcome.reasonSaveFailed);
+    }
+    var alreadyChecked = false;
+    var totalAmount = 0;
+    var totalCount = 0;
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
+      if (!habits.any((Habit h) => h.id == habitId)) return null;
+      final today = habitTodayKey();
+      final idx = checkins.indexWhere(
+        (CheckIn c) => c.habitId == habitId && c.dateKey == today,
+      );
+      final now = coreNow().millisecondsSinceEpoch;
+      if (idx >= 0) {
+        alreadyChecked = true;
+        final old = checkins[idx];
+        totalAmount = (old.amount ?? 0) + (amount ?? 0);
+        totalCount = (old.count ?? 0) + (count ?? 0);
+        final updated = CheckIn(
+          habitId: habitId,
+          dateKey: today,
+          updatedAt: now,
+          amount: totalAmount == 0 && old.amount == null && amount == null
+              ? null
+              : totalAmount,
+          count: totalCount == 0 && old.count == null && count == null
+              ? null
+              : totalCount,
+        );
+        return (
+          habits: habits,
+          checkins: <CheckIn>[
+            ...checkins.sublist(0, idx),
+            updated,
+            ...checkins.sublist(idx + 1),
+          ],
+        );
+      }
+      totalAmount = amount ?? 0;
+      totalCount = count ?? 0;
+      final checkin = CheckIn(
+        habitId: habitId,
+        dateKey: today,
+        updatedAt: now,
+        amount: amount,
+        count: count,
+      );
+      return (habits: habits, checkins: <CheckIn>[...checkins, checkin]);
+    });
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    return CommandOutcome.okOf(<String, dynamic>{
+      'habitId': habitId,
+      'alreadyChecked': alreadyChecked,
+      'totalAmount': totalAmount,
+      'totalCount': totalCount,
     });
   }
 

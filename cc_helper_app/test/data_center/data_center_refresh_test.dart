@@ -856,10 +856,10 @@ void main() {
       await tester.tap(find.text('进数据中心'));
       await _settle(tester);
       expect(find.text('3'), findsNothing, reason: '清空前的计数不该还在（D-B7-02）');
-      // ⚠️ 批 9 · AD-019 六入口：账目 0 + 笔记 0 + 习惯 0 → **三个**「0」
-      //   （盘面没种笔记 / 习惯数据；六模块计数都是真实条数）。
-      //   ⚠️ P1-1：日程 0 加入 → **四个**「0」。
-      expect(find.text('0'), findsNWidgets(4), reason: '账目 / 笔记 / 习惯 / 日程 计数 = 0');
+      // ⚠️ 批 9 · AD-019 六入口，P1-4 七入口：账目 0 + 笔记 0 + 习惯 0 + 睡眠 0 → **四个**「0」
+      //   （盘面没种笔记 / 习惯 / 睡眠数据；八模块计数都是真实条数）。
+      //   ⚠️ P1-1：日程 0 加入 → **五个**「0」。
+      expect(find.text('0'), findsNWidgets(5), reason: '账目 / 笔记 / 习惯 / 日程 / 睡眠 计数 = 0');
       // ⚠️ 物品 = 2、待办 = 2 → **两个**「2」（其余域不受影响）。
       expect(
         find.text('2'),

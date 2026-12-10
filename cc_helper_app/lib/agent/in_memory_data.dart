@@ -584,6 +584,90 @@ class InMemoryWeightRepository implements WeightRepository {
   }
 }
 
+/// 内存睡眠仓储（P1-4；与 [InMemoryWeightRepository] 同款纪律：只存取、不校验，
+/// 校验由工具层 + core_logic/sleep 纯函数负责）。
+class InMemorySleepRepository implements SleepRepository {
+  /// 构造仓储。
+  InMemorySleepRepository({List<SleepEntry>? seed}) {
+    if (seed != null) _entries.addAll(seed);
+  }
+
+  final List<SleepEntry> _entries = <SleepEntry>[];
+  final _IdGen _ids = _IdGen();
+
+  @override
+  Future<List<SleepEntry>> list({
+    String? dateKey,
+    String? fromDate,
+    String? toDate,
+  }) async {
+    final result = _entries.where((entry) {
+      if (dateKey != null && entry.dateKey != dateKey) return false;
+      if (fromDate != null && entry.dateKey.compareTo(fromDate) < 0) {
+        return false;
+      }
+      if (toDate != null && entry.dateKey.compareTo(toDate) > 0) return false;
+      return true;
+    }).toList();
+    result.sort((a, b) {
+      final byDate = b.dateKey.compareTo(a.dateKey);
+      if (byDate != 0) return byDate;
+      final byCreated = b.createdAt.compareTo(a.createdAt);
+      return byCreated != 0 ? byCreated : b.id.compareTo(a.id);
+    });
+    return result;
+  }
+
+  @override
+  Future<SleepEntry?> find(String id) async {
+    for (final entry in _entries) {
+      if (entry.id == id) return entry;
+    }
+    return null;
+  }
+
+  @override
+  Future<SleepEntry?> latest({String? dateKey}) async {
+    final items = await list(dateKey: dateKey);
+    return items.isEmpty ? null : items.first;
+  }
+
+  @override
+  Future<SleepEntry> add(SleepEntry entry) async {
+    final created = entry.id.isEmpty
+        ? SleepEntry(
+            id: _ids.next('S'),
+            dateKey: entry.dateKey,
+            bedtime: entry.bedtime,
+            wakeTime: entry.wakeTime,
+            minutes: entry.minutes,
+            note: entry.note,
+            edited: entry.edited,
+            createdAt: entry.createdAt,
+          )
+        : entry;
+    _entries.add(created);
+    return created;
+  }
+
+  @override
+  Future<SleepEntry> update(SleepEntry entry) async {
+    final index = _entries.indexWhere((item) => item.id == entry.id);
+    if (index < 0) {
+      throw const ToolWriteException('这条睡眠记录已经不在了，修改没落上。');
+    }
+    _entries[index] = entry;
+    return entry;
+  }
+
+  @override
+  Future<bool> remove(String id) async {
+    final before = _entries.length;
+    _entries.removeWhere((entry) => entry.id == id);
+    return _entries.length != before;
+  }
+}
+
 /// 默认工具层服务包（**过渡期内存实现**）。
 ///
 /// L1 实例的真实信封实现就绪后，**只换这一处绑定**即可，工具层零改动。
@@ -599,6 +683,7 @@ ToolServices buildDefaultToolServices({Clock? clock}) {
     expiry: InMemoryExpiryRepository(clock: clock),
     todo: InMemoryTodoRepository(clock: clock),
     weight: InMemoryWeightRepository(),
+    sleep: InMemorySleepRepository(),
     kit: const TransitionalKitService(),
     notesCommands: NotesCommands(NotesStore(rawStore: memory, queue: queue)),
     habitsCommands: HabitsCommands(HabitsStore(rawStore: memory, queue: queue)),

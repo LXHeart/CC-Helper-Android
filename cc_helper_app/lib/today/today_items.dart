@@ -4,6 +4,7 @@ import '../agent/expiry_rules.dart';
 import '../agent/schedule_rules.dart'
     show scheduleDisplayTime, scheduleOccurrencesInRange;
 import '../core_logic/habit/habit.dart' as habit_fn;
+import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../data_center/data_center_models.dart';
 import '../storage/envelope.dart';
 
@@ -141,6 +142,27 @@ List<TodayItem> scheduleTodayHabits(
         'updatedAt': item.updatedAt,
       },
   ];
+  CheckIn? todayCheckIn(String habitId) {
+    for (final c in checkins) {
+      if (c.habitId == habitId && c.dateKey == dateKey) return c;
+    }
+    return null;
+  }
+
+  String amountLabel(Habit habit) {
+    final checkin = todayCheckIn(habit.id);
+    if (checkin == null) return '';
+    if (habit.kind == 'water' && checkin.amount != null) {
+      final cups = (checkin.amount! / 250).toStringAsFixed(1);
+      return ' · ${checkin.amount} 毫升（$cups 杯）';
+    }
+    if (habit.kind == 'exercise' &&
+        (checkin.amount != null || checkin.count != null)) {
+      return ' · ${checkin.count ?? 0} 次 · ${checkin.amount ?? 0} 分钟';
+    }
+    return '';
+  }
+
   return <TodayItem>[
     for (final habit in eligible)
       TodayItem(
@@ -150,7 +172,7 @@ List<TodayItem> scheduleTodayHabits(
         date: dateKey,
         checked: checked.contains(habit.id),
         reason: checked.contains(habit.id)
-            ? '习惯 · 今天已打卡 · 连续 ${habit_fn.habitStreak(habit.toMap(), maps, dateKey)} 天'
+            ? '习惯 · 今天已打卡${amountLabel(habit)} · 连续 ${habit_fn.habitStreak(habit.toMap(), maps, dateKey)} 天'
             : '习惯 · 今天未打卡 · $dateKey',
       ),
   ];
@@ -223,6 +245,33 @@ List<TodayItem> scheduleEvents(
     }
   }
   return items..sort(_compareScheduleItems);
+}
+
+/// 昨晚睡眠（P1-4）：起床日期 = 今天的那条（一天多条取最新一条）。
+///
+/// 有记录 → 一行事实（时长 + 起止时刻）；无记录 → 空列表（今天页用空态文案
+/// 「昨晚还没有睡眠记录」，**不造一条假记录行**——空 id 的行点进去是死路）。
+List<TodayItem> todaySleep(List<SleepEntry> entries, String dateKey) {
+  final todays = entries
+      .where((entry) => entry.dateKey == dateKey)
+      .toList()
+    ..sort((a, b) {
+      final byCreated = b.createdAt.compareTo(a.createdAt);
+      return byCreated != 0 ? byCreated : b.id.compareTo(a.id);
+    });
+  if (todays.isEmpty) return const <TodayItem>[];
+  final latest = todays.first;
+  return <TodayItem>[
+    TodayItem(
+      module: DataCenterModule.sleep,
+      id: latest.id,
+      title: '昨晚睡眠',
+      date: dateKey,
+      reason:
+          '睡眠 · ${sleep_fn.sleepFormatDuration(latest.minutes)}'
+          '（${latest.bedtime}–${latest.wakeTime}） · $dateKey',
+    ),
+  ];
 }
 
 /// Views of the same source records, with explicit calendar-day boundaries.

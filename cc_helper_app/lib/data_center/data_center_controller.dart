@@ -43,6 +43,7 @@ import '../agent/tools/ledger_tools.dart';
 import '../chat/chat_controller.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/habit/habit.dart' as habit_fn;
+import '../core_logic/sleep/sleep.dart' show sleepFormatDuration;
 import '../core_logic/weight/weight.dart';
 import '../settings/settings_models.dart';
 import '../storage/change_signal.dart';
@@ -72,6 +73,11 @@ final todoRepositoryProvider = Provider<TodoRepository>((ref) {
 /// 体重仓储 Provider（**真实仓**）。
 final weightRepositoryProvider = Provider<WeightRepository>((ref) {
   return PersistedWeightRepository(session: ref.read(storageSessionProvider));
+});
+
+/// 睡眠仓储 Provider（**真实仓**；P1-4）。
+final sleepRepositoryProvider = Provider<SleepRepository>((ref) {
+  return PersistedSleepRepository(session: ref.read(storageSessionProvider));
 });
 
 /// 读盘状态守卫（**损坏 / 版本不认识 / IO 错误 → 如实报错，不伪装空库**）。
@@ -214,6 +220,12 @@ final NotifierProvider<DataCenterRevisionNotifier, int>
 scheduleRevisionProvider = NotifierProvider<DataCenterRevisionNotifier, int>(
   () => DataCenterRevisionNotifier(StorageChangeScope.schedule),
 );
+
+/// 睡眠域的读侧版本（P1-4；独立键，写成功由 storage 层发信号）。
+final NotifierProvider<DataCenterRevisionNotifier, int> sleepRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+      () => DataCenterRevisionNotifier(StorageChangeScope.sleep),
+    );
 
 // ── 批 9 · S3 权威写入口（§2.4：数据中心与对话工具只调命令层） ──────────────
 
@@ -631,6 +643,70 @@ DataCenterRow scheduleRow(ScheduleEvent event) {
   );
 }
 
+/// 睡眠列表结果（**记录**；P1-4）。
+class SleepListData {
+  /// 构造睡眠列表结果。
+  const SleepListData({required this.entries});
+
+  /// 记录（日期倒序）。
+  final List<SleepEntry> entries;
+}
+
+/// 睡眠列表（损坏 → 失败态，不伪装空库；口径同 habitsListProvider）。
+final FutureProvider<DataCenterRead<SleepListData>> sleepListProvider =
+    FutureProvider<DataCenterRead<SleepListData>>((Ref ref) async {
+      ref.watch(sleepRevisionProvider);
+      final session = ref.read(storageSessionProvider);
+      await session.ensureLoaded();
+      try {
+        final state = await session.service.sleepStore.loadState();
+        if (SleepStore.isReadError(state.state)) {
+          return const DataCenterRead<SleepListData>.failed('睡眠读取失败');
+        }
+        final entries = <SleepEntry>[
+          for (final record in state.records)
+            SleepEntry(
+              id: record.id,
+              dateKey: record.date,
+              bedtime: record.bedtime,
+              wakeTime: record.wakeTime,
+              minutes: record.minutes,
+              note: record.note,
+              source: record.source == 'voice'
+                  ? RecordSource.voice
+                  : record.source == 'chat'
+                      ? RecordSource.chat
+                      : RecordSource.manual,
+              edited: record.edited,
+              createdAt: record.createdAt,
+            ),
+        ]..sort((a, b) {
+          final byDate = b.dateKey.compareTo(a.dateKey);
+          if (byDate != 0) return byDate;
+          final byCreated = b.createdAt.compareTo(a.createdAt);
+          return byCreated != 0 ? byCreated : b.id.compareTo(a.id);
+        });
+        return DataCenterRead<SleepListData>.data(
+          SleepListData(entries: entries),
+        );
+      } on Object {
+        return const DataCenterRead<SleepListData>.failed('睡眠读取失败');
+      }
+    });
+
+/// 睡眠列表行（时长 + 起止时刻 + 日期；中性呈现）。
+DataCenterRow sleepRow(SleepEntry entry) {
+  return DataCenterRow(
+    id: entry.id,
+    title: sleepFormatDuration(entry.minutes),
+    subtitle:
+        '${entry.bedtime}–${entry.wakeTime} · ${entry.dateKey}'
+        '${entry.note.isEmpty ? '' : ' · ${entry.note}'}',
+    value: entry.dateKey,
+    groupLabel: null,
+  );
+}
+
 /// 笔记的展示标题（**空显式标题 → 派生 = 正文首行**，不落库；U3 / NOTE-AC-06）。
 String noteDisplayTitle(Note note) {
   final title = note.title;
@@ -661,6 +737,9 @@ DataCenterRow noteRow(Note note) {
 }
 
 /// 习惯列表行（今天状态 + 当前连续；复用 `habit.dart` 纯函数，不另算第二套）。
+///
+/// P1-4：内置健康习惯今天已打卡且记了量时，副行追加量（喝水：毫升/杯；
+/// 运动：次数/分钟）；只呈现事实，不评价。
 DataCenterRow habitRow(Habit habit, List<CheckIn> checkins, String todayKey) {
   final record = <String, dynamic>{
     'id': habit.id,
@@ -681,10 +760,27 @@ DataCenterRow habitRow(Habit habit, List<CheckIn> checkins, String todayKey) {
     rawCheckins,
     todayKey,
   );
+  var amountLabel = '';
+  if (checkedToday) {
+    for (final c in checkins) {
+      if (c.habitId != habit.id || c.dateKey != todayKey) continue;
+      if (habit.kind == 'water' && c.amount != null) {
+        final cups = (c.amount! / 250).toStringAsFixed(1);
+        amountLabel = ' · ${c.amount} 毫升（$cups 杯）';
+      } else if (habit.kind == 'exercise' &&
+          (c.amount != null || c.count != null)) {
+        amountLabel =
+            ' · ${c.count ?? 0} 次 · ${c.amount ?? 0} 分钟';
+      }
+      break;
+    }
+  }
   return DataCenterRow(
     id: habit.id,
     title: habit.name,
-    subtitle: '${checkedToday ? '今天已打卡' : '今天未打卡'} · 当前连续 $streak 天',
+    subtitle:
+        '${checkedToday ? '今天已打卡' : '今天未打卡'}$amountLabel'
+        ' · 当前连续 $streak 天',
     value: checkedToday ? '已打卡' : '未打卡',
     checkDone: checkedToday,
     groupLabel: null,
@@ -765,7 +861,7 @@ class ModuleCount {
   final bool failed;
 }
 
-/// 首页七模块计数（批 9 · AD-019 扩自四模块；P1-1 补日程）。
+/// 首页八模块计数（批 9 · AD-019 扩自四模块；P1-1 补日程，P1-4 再加睡眠）。
 class DataCenterCounts {
   /// 构造计数集合。
   const DataCenterCounts({
@@ -776,6 +872,7 @@ class DataCenterCounts {
     required this.notes,
     required this.habits,
     required this.schedule,
+    required this.sleep,
   });
 
   /// 物品计数。
@@ -799,6 +896,9 @@ class DataCenterCounts {
   /// 日程计数（P1-1 · S3）。
   final ModuleCount schedule;
 
+  /// 睡眠计数（P1-4）。
+  final ModuleCount sleep;
+
   /// 取某个模块的计数。
   ModuleCount of(DataCenterModule module) => switch (module) {
     DataCenterModule.expiry => expiry,
@@ -808,6 +908,7 @@ class DataCenterCounts {
     DataCenterModule.notes => notes,
     DataCenterModule.habits => habits,
     DataCenterModule.schedule => schedule,
+    DataCenterModule.sleep => sleep,
   };
 }
 
@@ -905,6 +1006,21 @@ final FutureProvider<ModuleCount> scheduleCountProvider =
       });
     });
 
+/// 睡眠域计数（P1-4；同上）。
+final FutureProvider<ModuleCount> sleepCountProvider =
+    FutureProvider<ModuleCount>((Ref ref) async {
+      ref.watch(sleepRevisionProvider);
+      return _count(() async {
+        final session = ref.read(storageSessionProvider);
+        await session.ensureLoaded();
+        final state = await session.service.sleepStore.loadState();
+        if (SleepStore.isReadError(state.state)) {
+          throw const ToolReadException('睡眠数据读不出来');
+        }
+        return state.records.length;
+      });
+    });
+
 /// 首页计数 Provider（**逐模块独立读**：一个域坏了不影响其他域）。
 ///
 /// ⚠️ **D-B7-02**：本 Provider **只做汇总** → 四个域各自算（各自缓存）→
@@ -926,6 +1042,7 @@ dataCenterCountsProvider = FutureProvider<DataCenterRead<DataCenterCounts>>((
   final notes = await ref.watch(notesCountProvider.future);
   final habits = await ref.watch(habitsCountProvider.future);
   final schedule = await ref.watch(scheduleCountProvider.future);
+  final sleep = await ref.watch(sleepCountProvider.future);
   // ⚠️ **探针 P3**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
   //   计数口读出多少条 + **当时内存库对象是谁**（与 P1 的换库日志对照）。
   storageTrace(
@@ -933,6 +1050,7 @@ dataCenterCountsProvider = FutureProvider<DataCenterRead<DataCenterCounts>>((
     'counts expiry=${expiry.count} ledger=${ledger.count} todo=${todo.count} '
         'weight=${weight.count} notes=${notes.count} habits=${habits.count} '
         'schedule=${schedule.count} '
+        'sleep=${sleep.count} '
         'dbId=${identityHashCode(getDB())}',
   );
   return DataCenterRead<DataCenterCounts>.data(
@@ -944,6 +1062,7 @@ dataCenterCountsProvider = FutureProvider<DataCenterRead<DataCenterCounts>>((
       notes: notes,
       habits: habits,
       schedule: schedule,
+      sleep: sleep,
     ),
   );
 });

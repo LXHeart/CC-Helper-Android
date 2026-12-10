@@ -1088,8 +1088,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             //   约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）→
             //   行描述与通道 sheet 同口径写明；「当前不支持在应用内恢复」
             //   仍如实保留（全量导入是后续批次 B3，不在本批假装已做）。
-            // ⚠️ **P1-1**：日程已进备份（七类业务数据）。
-            description: 'JSON 含七类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
+            // ⚠️ **P1-1**：日程已进备份（八类业务数据）；**P1-4**：睡眠已进备份。
+            description: 'JSON 含八类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -1154,15 +1154,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy ? null : () => _clearModule(ModuleKey.schedule),
           ),
         ),
+        // ⚠️ P1-4：睡眠是第八类业务数据（独立信封键）；清空走同一分派。
+        _Row(
+          'clearSleep',
+          SettingsRow(
+            title: '清空睡眠记录',
+            icon: 'trash',
+            onTap: _busy ? null : () => _clearModule(ModuleKey.sleep),
+          ),
+        ),
         // ⚠️ **胶囊输入栏 M8**：「清空对话历史」入口从对话顶栏溢出菜单迁到这里
-        //   （**主控默认，待用户裁决**）。它是**独立动作**——不属于六模块，
+        //   （**主控默认，待用户裁决**）。它是**独立动作**——不属于八模块，
         //   不走 `DataOps.clearModule`；实现见 chat/clear_chat_history.dart。
         _Row(
           'clearChatHistory',
           SettingsRow(
             title: '清空对话历史',
             icon: 'history',
-            description: '只清这段对话的消息记录；记账、物品、待办、体重、笔记、习惯与密钥都不动',
+            description: '只清这段对话的消息记录；记账、物品、待办、体重、笔记、习惯、睡眠与密钥都不动',
             danger: true,
             onTap: _busy ? null : _clearChatHistory,
           ),
@@ -1174,7 +1183,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             icon: 'alert',
             // ⚠️ **P0-5**：清空全部仍**不动对话历史**（独立动作，确认框已写清）→
             //   行描述也写明，免得用户以为「全清了」= 对话也没了。
-            description: '含七模块数据、密钥与临时态；不含对话历史',
+            description: '含八模块数据、密钥与临时态；不含对话历史',
             danger: true,
             onTap: _busy ? null : _clearAll,
           ),
@@ -1282,7 +1291,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
                 child: Text(
                   // ⚠️ **P0-5**：与行描述同口径（含对话历史；上限与排除项写明）。
-                  '导出为 JSON 文本，含七类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
+                  '导出为 JSON 文本，含八类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('sub'),
@@ -1409,7 +1418,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     });
   }
 
-  /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含七类业务数据，P1-1 加日程）。
+  /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含八类业务数据，P1-1 加日程，P1-4 加睡眠）。
   ///
   /// ⚠️ **第一个 `await` 之后不再碰 `ref`**（与 [clearChatHistory] 同口径）：
   ///    清空在途时用户可能已经返回离开本页。附件缓存删成后**先经事先取出的
@@ -1419,7 +1428,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、个人记忆、模型密钥、临时状态与附件缓存文件。',
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、个人记忆、模型密钥、临时状态与附件缓存文件。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
@@ -1516,6 +1525,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return 'clearHabits';
       case ModuleKey.schedule:
         return 'clearSchedule';
+      case ModuleKey.sleep:
+        return 'clearSleep';
     }
   }
 
@@ -1537,6 +1548,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '要清空习惯吗？';
       case ModuleKey.schedule:
         return '要清空日程吗？';
+      case ModuleKey.sleep:
+        return '要清空睡眠记录吗？';
     }
   }
 
@@ -1558,6 +1571,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '清空习惯';
       case ModuleKey.schedule:
         return '清空日程';
+      case ModuleKey.sleep:
+        return '清空睡眠记录';
     }
   }
 
@@ -1570,44 +1585,50 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       case ModuleKey.ledger:
         return const <String>[
           '会被清掉：全部记账记录。',
-          '不会被清掉：物品、待办、体重记录、笔记、习惯、日程与密钥。',
+          '不会被清掉：物品、待办、体重记录、笔记、习惯、日程、睡眠与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.completedTodos:
         return const <String>[
           '会被清掉：已完成的待办。',
-          '不会被清掉：还没完成的待办、记账、物品、体重记录、笔记、习惯、日程与密钥。',
+          '不会被清掉：还没完成的待办、记账、物品、体重记录、笔记、习惯、日程、睡眠与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.items:
         return const <String>[
           '会被清掉：全部物品记录（含分类归属）。',
-          '不会被清掉：记账、待办、体重记录、笔记、习惯、日程与密钥。',
+          '不会被清掉：记账、待办、体重记录、笔记、习惯、日程、睡眠与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.weights:
         return const <String>[
           '会被清掉：全部体重记录。',
-          '不会被清掉：体重设置（单位 / 身高 / 目标）、物品、记账、待办、笔记、习惯、日程与密钥。',
+          '不会被清掉：体重设置（单位 / 身高 / 目标）、物品、记账、待办、笔记、习惯、日程、睡眠与密钥。',
           '此操作不可撤销。',
         ];
       // ⚠️ 习惯范围按 HABIT-AC-05 写明含全部打卡（AUX-AC-21 候选口径）。
       case ModuleKey.notes:
         return const <String>[
           '会被清掉：全部笔记。',
-          '不会被清掉：物品、记账、待办、体重记录、习惯、日程与密钥。',
+          '不会被清掉：物品、记账、待办、体重记录、习惯、日程、睡眠与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.habits:
         return const <String>[
           '会被清掉：全部习惯及其全部打卡记录。',
-          '不会被清掉：物品、记账、待办、体重记录、笔记、日程与密钥。',
+          '不会被清掉：物品、记账、待办、体重记录、笔记、日程、睡眠与密钥。',
           '此操作不可撤销。',
         ];
       // ⚠️ P1-1：日程清空只清日程键本身；关联待办不级联删除。
       case ModuleKey.schedule:
         return const <String>[
           '会被清掉：全部日程事件（提醒安排一并取消）。',
+          '不会被清掉：物品、记账、待办、体重记录、笔记、习惯与密钥。',
+          '此操作不可撤销。',
+        ];
+      case ModuleKey.sleep:
+        return const <String>[
+          '会被清掉：全部睡眠记录。',
           '不会被清掉：物品、记账、待办、体重记录、笔记、习惯与密钥。',
           '此操作不可撤销。',
         ];
@@ -1632,6 +1653,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '习惯及其打卡记录已清空。';
       case ModuleKey.schedule:
         return '日程已清空。';
+      case ModuleKey.sleep:
+        return '睡眠记录已清空。';
     }
   }
 
@@ -1714,17 +1737,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '本机数据声明',
             icon: 'lock',
-            // ⚠️ **批 10 · B07-3**：点名七类（原句「物品、记账、待办、体重等」
+            // ⚠️ **批 10 · B07-3**：点名八类（原句「物品、记账、待办、体重等」
             //   漏了批 9 新增的笔记与习惯 → 用户不知道它们也在本机、也不上传）。
             // ⚠️ **批 10 安全审查 §3 修复**：原句「不自动上传、不做云同步」与
             //   AndroidManifest 的 `allowBackup="true"` 实况**矛盾**——备份排除
-            //   清单只排密钥，main / todo / notes / habits / schedule / chat 七类业务键
+            //   清单只排密钥，main / todo / notes / habits / schedule / sleep / chat 八类业务键
             //   （含全部笔记正文与全部对话原文）都在系统云备份与设备迁移范围内
             //   （开发计划 §1.2 有意不排除业务数据）。不实披露 = OV-3 / OV-6 面。
             //   → 改为：应用自身不上传；系统备份**可能**包含这些数据，由用户的
             //     系统备份设置决定，并给关闭路径。
             description:
-                '物品、记账、待办、体重、笔记、习惯、日程等业务数据只存在这台设备上，'
+                '物品、记账、待办、体重、笔记、习惯、日程、睡眠等业务数据只存在这台设备上，'
                 '应用自身不上传、也不做云同步。'
                 '但系统的自动备份（云备份 / 设备迁移）可能包含这些业务数据——'
                 '是否包含取决于你的系统备份设置；'
