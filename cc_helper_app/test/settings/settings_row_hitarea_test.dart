@@ -113,7 +113,8 @@ void main() {
   /// 每次用例都重建设置页（`setDB` 是模块级状态 → 必须重置）。
   Future<void> pumpSettings(
     WidgetTester tester, {
-    Size size = const Size(900, 3400),
+    // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
+    Size size = const Size(900, 4600),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;

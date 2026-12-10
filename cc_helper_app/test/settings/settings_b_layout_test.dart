@@ -221,9 +221,13 @@ void main() {
         of: find.text('清空全部数据'),
         matching: find.byType(SettingsRow),
       );
+      // ⚠️ P1-5：设置页新增「跨域联动」组后整页更长，「清空全部数据」行在
+      //   2.0 倍字号下落到 50 步 × 140px = 7000px 滚动预算之外 → 预算放宽到
+      //   100 步；断言的仍是「可滚动 + 取消先于执行」，不放宽断言本身。
       await tester.scrollUntilVisible(
         clearAllRow,
         140,
+        maxScrolls: 100,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();

@@ -1,0 +1,887 @@
+// ============================================================================
+// agent/cross_domain.dart —— 跨域联动（P1-5：六域变一个管家）
+// ----------------------------------------------------------------------------
+// 依据：research_notes/cc-helper-review-20261209/report.md P1-5（先做三条规则
+// 联动，全部本地、无 LLM）+ 任务派发（P1-5 批 8）。
+//
+//
+// ① 物品 3 天内到期 → 生成一条待办**建议**（需用户确认才落库）；
+// ② 待办逾期 → **次日简报置顶**提醒；
+// ③ 习惯连续中断 3 天 → 简报给一条**中性事实**提示（只陈述打卡事实，不评价）。
+//
+//
+// · 联动一律「**建议 + 用户确认**」，**不静默写库**：规则 ① 只产生
+// `suggested` 状态的联动记录 + 一张建议卡，待办只在用户点「生成待办」
+// 后经 [TodoCommands]（命令层 / 写队列）落库；规则 ②③ 只在简报里多
+// 一块呈现，**不写任何业务记录**；
+// · 每条联动都有开关（[CrossDomainSettings]，默认全开，见设置页「跨域联动」组）；
+// · 误触发可一键撤销：已确认生成的待办可经 [CrossDomainEngine.undo]
+// 一键删除（走命令层 `delete`），联动记录置 `undone`；建议本身可
+// 「本次不用」（置 `dismissed`，同一到期日不再重复建议）；
+// · 联动记录**持久可查**：[PersistedCrossDomainLinkRepository] 落主信封
+// `crossDomainLinks` 键（随主信封落盘、冷启动后仍在），设置页「联动记录」
+// 可查。⚠️ **不在 [ExecutionLedger] 里记**：它是内存态消息级幂等账本
+// （「仅成功落库才记；失败都不记」，不跨冷启动），联动记录不是消息级
+// 执行标记，写进去既丢持久性又污染幂等语义；
+// · 备份说明：本批**不扩备份键**——`crossDomainLinks` 随主信封落盘但不在
+// C-8 备份枚举内，导出 / 恢复后联动记录不跟随（与聊天历史 P0-5 入备份
+// 不同；如需跟随，另开备份键扩展批次）。
+//
+//
+// · 本文件是 agent 层：只认 [ToolServices] 端口与命令层，**不碰 RawStore**；
+// · 纯规则函数（`expiryTodoCandidates` / `overdueTodos` /
+// `habitBreakCandidates`）是纯 Dart，可被纯 Dart 单测直接消费；
+// · UI 不直接碰存储：设置页与聊天页只调 [CrossDomainEngine] /
+// [CrossDomainLinkStore]，写操作只走命令层。
+// ============================================================================
+
+import '../core_logic/habit/habit.dart' show habitDayOrdinal;
+import '../core_logic/todo/todo.dart' show todoSourceChat;
+import '../settings/settings_store.dart';
+import '../storage/envelope.dart' show CheckIn, Habit;
+
+import 'briefing.dart';
+import 'cards.dart';
+import 'commands/command_outcome.dart';
+import 'data_repositories.dart';
+import 'date_utils.dart';
+import 'domain_models.dart';
+import 'expiry_rules.dart';
+import 'persisted_data.dart';
+
+/// 联动规则（**三条**；键值稳定，进联动记录与开关）。
+enum CrossDomainRule {
+  /// 物品 3 天内到期 → 待办建议。
+  expiryTodo('expiry_todo', '物品到期 → 待办'),
+
+  /// 待办逾期 → 次日简报置顶。
+  overdueBriefing('overdue_briefing', '待办逾期 → 简报置顶'),
+
+  /// 习惯连续中断 3 天 → 简报中性事实提示。
+  habitBreak('habit_break', '习惯中断 → 简报提示');
+
+  const CrossDomainRule(this.key, this.label);
+
+  /// 规则键（进联动记录）。
+  final String key;
+
+  /// 规则中文名（呈现用）。
+  final String label;
+
+  /// 由键取规则；不认识 → null（不猜）。
+  static CrossDomainRule? byKey(String? key) {
+    for (final rule in CrossDomainRule.values) {
+      if (rule.key == key) return rule;
+    }
+    return null;
+  }
+}
+
+/// 联动记录状态。
+enum CrossDomainLinkStatus {
+  /// 待确认（建议已生成，尚未落库）。
+  suggested('suggested', '待确认'),
+
+  /// 已确认（建议已被接受；到期待办已落库）。
+  confirmed('confirmed', '已确认'),
+
+  /// 已忽略（用户点了「本次不用」；同一来源 + 同一日期不再重复建议）。
+  dismissed('dismissed', '已忽略'),
+
+  /// 已撤销（已确认生成的待办已被一键删除）。
+  undone('undone', '已撤销'),
+
+  /// 已在简报提示（规则 ②③ 的当日提示记录；不产生待确认）。
+  noted('noted', '已在简报提示');
+
+  const CrossDomainLinkStatus(this.key, this.label);
+
+  /// 状态键（进联动记录）。
+  final String key;
+
+  /// 状态中文名（呈现用）。
+  final String label;
+
+  /// 由键取状态；不认识 → null（不猜）。
+  static CrossDomainLinkStatus? byKey(String? key) {
+    for (final status in CrossDomainLinkStatus.values) {
+      if (status.key == key) return status;
+    }
+    return null;
+  }
+}
+
+/// 一条联动记录（**持久化形态**；JSON 往返无损）。
+class CrossDomainLink {
+  /// 构造联动记录。
+  const CrossDomainLink({
+    required this.id,
+    required this.rule,
+    required this.status,
+    required this.sourceId,
+    required this.sourceName,
+    required this.detail,
+    required this.dateKey,
+    required this.createdAtMs,
+    this.sourceDate,
+    this.targetTodoId,
+    this.decidedAtMs,
+  });
+
+  /// 记录 id（确定性：`cd-<规则键>-<来源 id>-<来源日期>`；同键 upsert = 天然幂等）。
+  final String id;
+
+  /// 规则。
+  final CrossDomainRule rule;
+
+  /// 状态。
+  final CrossDomainLinkStatus status;
+
+  /// 来源实体 id（物品 id / 待办聚合键 `overdue` / 习惯 id）。
+  final String sourceId;
+
+  /// 来源实体名（物品名 / `逾期待办` / 习惯名；呈现用）。
+  final String sourceName;
+
+  /// 事实描述（中性陈述；呈现用）。
+  final String detail;
+
+  /// 记录归属自然日（`YYYY-MM-DD`）。
+  final String dateKey;
+
+  /// 创建时刻（毫秒）。
+  final int createdAtMs;
+
+  /// 来源日期（到期日 / 简报日 / 最后打卡日；去重键的一部分）。
+  final String? sourceDate;
+
+  /// 确认后生成的待办 id（仅规则 ① 已确认时有值；撤销用）。
+  final String? targetTodoId;
+
+  /// 用户决定的时刻（确认 / 忽略 / 撤销；毫秒；未决为 null）。
+  final int? decidedAtMs;
+
+  /// 复制一份并替换给定字段。
+  CrossDomainLink copyWith({
+    CrossDomainLinkStatus? status,
+    String? targetTodoId,
+    int? decidedAtMs,
+    bool clearTargetTodoId = false,
+  }) {
+    return CrossDomainLink(
+      id: id,
+      rule: rule,
+      status: status ?? this.status,
+      sourceId: sourceId,
+      sourceName: sourceName,
+      detail: detail,
+      dateKey: dateKey,
+      createdAtMs: createdAtMs,
+      sourceDate: sourceDate,
+      targetTodoId: clearTargetTodoId
+          ? null
+          : (targetTodoId ?? this.targetTodoId),
+      decidedAtMs: decidedAtMs ?? this.decidedAtMs,
+    );
+  }
+
+  /// 序列化（进主信封）。
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'rule': rule.key,
+    'status': status.key,
+    'sourceId': sourceId,
+    'sourceName': sourceName,
+    'detail': detail,
+    'dateKey': dateKey,
+    'createdAtMs': createdAtMs,
+    if (sourceDate != null) 'sourceDate': sourceDate,
+    if (targetTodoId != null) 'targetTodoId': targetTodoId,
+    if (decidedAtMs != null) 'decidedAtMs': decidedAtMs,
+  };
+
+  /// 反序列化（脏数据 → null = 该条损坏，跳过不炸整表）。
+  static CrossDomainLink? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final rule = CrossDomainRule.byKey(raw['rule'] as String?);
+    final status = CrossDomainLinkStatus.byKey(raw['status'] as String?);
+    final id = raw['id'];
+    final sourceId = raw['sourceId'];
+    final sourceName = raw['sourceName'];
+    final detail = raw['detail'];
+    final dateKey = raw['dateKey'];
+    final createdAtMs = raw['createdAtMs'];
+    if (rule == null ||
+        status == null ||
+        id is! String ||
+        id.isEmpty ||
+        sourceId is! String ||
+        sourceId.isEmpty ||
+        sourceName is! String ||
+        detail is! String ||
+        dateKey is! String ||
+        createdAtMs is! num) {
+      return null;
+    }
+    return CrossDomainLink(
+      id: id,
+      rule: rule,
+      status: status,
+      sourceId: sourceId,
+      sourceName: sourceName,
+      detail: detail,
+      dateKey: dateKey,
+      createdAtMs: createdAtMs.toInt(),
+      sourceDate: raw['sourceDate'] as String?,
+      targetTodoId: raw['targetTodoId'] as String?,
+      decidedAtMs: raw['decidedAtMs'] is num
+          ? (raw['decidedAtMs'] as num).toInt()
+          : null,
+    );
+  }
+}
+
+/// 联动记录存储口（**持久化**；实现见 [PersistedCrossDomainLinkRepository]，
+/// 单测用 [MemoryCrossDomainLinkStore]）。
+abstract class CrossDomainLinkStore {
+  /// 列全部联动记录（**新在前**）。
+  Future<List<CrossDomainLink>> list();
+
+  /// 按 id 取一条；没有 → null。
+  Future<CrossDomainLink?> find(String id);
+
+  /// 保存一条（同 id **upsert**；确定性 id 使重复扫描不产生重复记录）。
+  Future<void> save(CrossDomainLink link);
+}
+
+/// 进程内联动记录存储（**单测用**；生产用持久实现）。
+class MemoryCrossDomainLinkStore implements CrossDomainLinkStore {
+  /// 构造内存存储（可预置记录）。
+  MemoryCrossDomainLinkStore([List<CrossDomainLink>? seed]) {
+    if (seed != null) _links.addAll(seed);
+  }
+
+  final List<CrossDomainLink> _links = <CrossDomainLink>[];
+
+  @override
+  Future<List<CrossDomainLink>> list() async {
+    final copy = List<CrossDomainLink>.of(_links);
+    copy.sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs));
+    return copy;
+  }
+
+  @override
+  Future<CrossDomainLink?> find(String id) async {
+    for (final link in _links) {
+      if (link.id == id) return link;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> save(CrossDomainLink link) async {
+    final index = _links.indexWhere((item) => item.id == link.id);
+    if (index >= 0) {
+      _links[index] = link;
+    } else {
+      _links.add(link);
+    }
+  }
+}
+
+/// 持久联动记录仓储（**主信封 `crossDomainLinks` 键**；随主信封落盘、冷启动后仍在）。
+///
+/// ⚠️ 写只走 [PersistedRepositoryBase.commit]（快照回滚 + 原子落盘）；读失败
+/// （信封降级态 / 模块损坏）→ 如实抛 [ToolReadException]，不伪装空表。
+class PersistedCrossDomainLinkRepository extends PersistedRepositoryBase
+    implements CrossDomainLinkStore {
+  /// 构造持久仓储。
+  PersistedCrossDomainLinkRepository({required super.session});
+
+  /// 主信封键。
+  static const String envelopeKey = 'crossDomainLinks';
+
+  /// 保留上限（超限时丢最旧的**已决**记录；待确认的永不被挤掉）。
+  static const int maxRecords = 200;
+
+  @override
+  Future<List<CrossDomainLink>> list() async {
+    await ensureReady();
+    ensureReadable('crossDomainLinks');
+    final out = <CrossDomainLink>[];
+    for (final raw in listOf(envelopeKey)) {
+      final link = CrossDomainLink.fromJson(raw);
+      if (link != null) out.add(link);
+    }
+    out.sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs));
+    return out;
+  }
+
+  @override
+  Future<CrossDomainLink?> find(String id) async {
+    final links = await list();
+    for (final link in links) {
+      if (link.id == id) return link;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> save(CrossDomainLink link) async {
+    await ensureReady();
+    await commit((db) {
+      final raw = mutableListOf(db, envelopeKey);
+      final index = raw.indexWhere(
+        (item) => item is Map && item['id'] == link.id,
+      );
+      if (index >= 0) {
+        raw[index] = link.toJson();
+      } else {
+        raw.add(link.toJson());
+      }
+      // 超限裁剪：只丢最旧的已决记录（待确认的建议是用户的待办事项，不丢）。
+      while (raw.length > maxRecords) {
+        var drop = -1;
+        for (var i = raw.length - 1; i >= 0; i--) {
+          final item = CrossDomainLink.fromJson(raw[i]);
+          if (item != null && item.status != CrossDomainLinkStatus.suggested) {
+            drop = i;
+            break;
+          }
+        }
+        if (drop < 0) break;
+        raw.removeAt(drop);
+      }
+    });
+  }
+}
+
+/// 三条联动的开关（**默认全开**；缺省 / 脏值 → 开，不猜关）。
+class CrossDomainSettings {
+  /// 构造开关组。
+  const CrossDomainSettings({
+    this.expiryTodo = true,
+    this.overdueBriefing = true,
+    this.habitBreak = true,
+  });
+
+  /// 规则 ① 开关（物品 3 天内到期 → 待办建议）。
+  final bool expiryTodo;
+
+  /// 规则 ② 开关（待办逾期 → 次日简报置顶）。
+  final bool overdueBriefing;
+
+  /// 规则 ③ 开关（习惯连续中断 3 天 → 简报中性事实提示）。
+  final bool habitBreak;
+
+  /// 从轻偏好读开关（未设置 → 开）。
+  static CrossDomainSettings fromPrefs(SettingsPrefs prefs) {
+    return CrossDomainSettings(
+      expiryTodo: prefs.getBool(SettingsPrefKeys.linkExpiryTodo) ?? true,
+      overdueBriefing:
+          prefs.getBool(SettingsPrefKeys.linkOverdueBriefing) ?? true,
+      habitBreak: prefs.getBool(SettingsPrefKeys.linkHabitBreak) ?? true,
+    );
+  }
+
+  /// 复制一份并替换给定字段。
+  CrossDomainSettings copyWith({
+    bool? expiryTodo,
+    bool? overdueBriefing,
+    bool? habitBreak,
+  }) {
+    return CrossDomainSettings(
+      expiryTodo: expiryTodo ?? this.expiryTodo,
+      overdueBriefing: overdueBriefing ?? this.overdueBriefing,
+      habitBreak: habitBreak ?? this.habitBreak,
+    );
+  }
+}
+
+/// 规则 ① 的窗口（天）：到期日 − 今天 ∈ [0, 3]。
+const int kCrossDomainExpiryWindowDays = 3;
+
+/// 规则 ③ 的中断阈值（天）：连续无打卡满 3 天。
+const int kCrossDomainHabitBreakDays = 3;
+
+/// 建议卡 / 简报里最多同时呈现的联动条数（多了不刷屏）。
+const int kCrossDomainMaxSuggestionsPerDay = 3;
+
+/// 规则 ① 的待办标题前缀（标题总长 ≤ 50 字，见 `todoValidateTask`）。
+const String kExpiryTodoTitlePrefix = '处理即将到期：';
+
+/// 规则 ① 的建议待办标题（物品名超长时截断，标题总长 ≤ 50 字）。
+String expiryTodoTitle(String itemName) {
+  const maxName = 50 - kExpiryTodoTitlePrefix.length;
+  final name = itemName.length > maxName
+      ? itemName.substring(0, maxName)
+      : itemName;
+  return '$kExpiryTodoTitlePrefix$name';
+}
+
+/// 规则 ① 的候选（**纯函数**）：3 天内到期、未处理、未「先别提醒」的物品。
+///
+/// ⚠️ `handledAt` 非空（已处理终局归档）与 `ackAt` 非空（用户已「先别提醒」）
+/// 都不进候选——后者是用户明确说过不要提醒的，联动不再打扰。
+List<ExpiryRecord> expiryTodoCandidates(
+  List<ExpiryRecord> items,
+  DateTime today, {
+  int windowDays = kCrossDomainExpiryWindowDays,
+}) {
+  final out = <ExpiryRecord>[];
+  for (final item in items) {
+    if (item.handledAt != null || item.ackAt != null) continue;
+    final expiryDate = effectiveExpiryDate(item);
+    if (expiryDate == null) continue;
+    final days = remainingDaysOf(item, today);
+    if (days >= 0 && days <= windowDays) out.add(item);
+  }
+  out.sort((a, b) {
+    final aDays = remainingDaysOf(a, today);
+    final bDays = remainingDaysOf(b, today);
+    return aDays.compareTo(bDays);
+  });
+  return out;
+}
+
+/// 规则 ② 的逾期待办（**纯函数**）：有到期日、已过期、未完成。
+List<TodoRecord> overdueTodos(List<TodoRecord> todos, String todayKey) {
+  return todos
+      .where(
+        (todo) =>
+            todo.completedAt == null &&
+            todo.dueDate != null &&
+            todo.dueDate!.compareTo(todayKey) < 0,
+      )
+      .toList(growable: false);
+}
+
+/// 规则 ③ 的中断习惯（**纯函数**）：有过打卡、且最近一次打卡距今已满 3 天无打卡。
+///
+/// 口径：`missed = 今天序数 − 最后打卡序数 − 1`（最后打卡日与今天之间**整日**
+/// 无打卡的天数；今天还没过完，不计入中断）。`missed >= 3` 即「连续中断
+/// 3 天」。从未打过卡的习惯不是「中断」（是「未开始」），不进候选。
+List<Habit> habitBreakCandidates(
+  List<Habit> habits,
+  List<CheckIn> checkins,
+  String todayKey, {
+  int breakDays = kCrossDomainHabitBreakDays,
+}) {
+  final todayOrd = habitDayOrdinal(todayKey);
+  if (todayOrd == null) return const <Habit>[];
+  final out = <Habit>[];
+  for (final habit in habits) {
+    int? lastOrd;
+    for (final checkin in checkins) {
+      if (checkin.habitId != habit.id) continue;
+      final ord = habitDayOrdinal(checkin.dateKey);
+      if (ord == null || ord > todayOrd) continue;
+      if (lastOrd == null || ord > lastOrd) lastOrd = ord;
+    }
+    if (lastOrd == null) continue;
+    final missed = todayOrd - lastOrd - 1;
+    if (missed >= breakDays) out.add(habit);
+  }
+  return out;
+}
+
+/// 规则 ③ 的中性事实文案（**只陈述打卡事实，不评价、不催促**）。
+String habitBreakDetail(Habit habit, List<CheckIn> checkins, String todayKey) {
+  final todayOrd = habitDayOrdinal(todayKey);
+  String? lastKey;
+  int? lastOrd;
+  for (final checkin in checkins) {
+    if (checkin.habitId != habit.id) continue;
+    final ord = habitDayOrdinal(checkin.dateKey);
+    if (ord == null || (todayOrd != null && ord > todayOrd)) continue;
+    if (lastOrd == null || ord > lastOrd) {
+      lastOrd = ord;
+      lastKey = checkin.dateKey;
+    }
+  }
+  if (lastKey == null || lastOrd == null || todayOrd == null) {
+    return '「${habit.name}」最近没有打卡记录。';
+  }
+  final missed = todayOrd - lastOrd - 1;
+  return '「${habit.name}」最近一次打卡是 $lastKey，之后 $missed 天没有打卡记录。';
+}
+
+/// 确认 / 撤销的结果（**成功与否都如实回**，不假报）。
+class CrossDomainActionResult {
+  /// 构造结果。
+  const CrossDomainActionResult({
+    required this.ok,
+    required this.message,
+    this.link,
+    this.targetTodoId,
+  });
+
+  /// 是否成功。
+  final bool ok;
+
+  /// 可读结果（成功 / 失败原因；面向用户）。
+  final String message;
+
+  /// 动作后的联动记录（成功时）。
+  final CrossDomainLink? link;
+
+  /// 确认后生成的待办 id（确认成功时）。
+  final String? targetTodoId;
+}
+
+/// 跨域联动引擎（**agent 层**；读经 [ToolServices] 端口，写只走命令层）。
+class CrossDomainEngine {
+  /// 构造引擎。
+  CrossDomainEngine({
+    required this.services,
+    required this.links,
+    required this.settings,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  /// 工具层数据仓储（端口注入）。
+  final ToolServices services;
+
+  /// 联动记录存储（持久）。
+  final CrossDomainLinkStore links;
+
+  /// 三条联动的开关。
+  final CrossDomainSettings settings;
+
+  final DateTime Function() _clock;
+
+  /// 今天（设备本地日）。
+  String get todayKey => todayIso(_clock());
+
+  /// 列全部联动记录（新在前；设置页「联动记录」用）。
+  Future<List<CrossDomainLink>> listLinks() => links.list();
+
+  /// 规则 ① 扫描：为 3 天内到期的物品生成待确认建议（**只写联动记录，不写待办**）。
+  ///
+  /// ⚠️ 幂等：同一物品 + 同一到期日只留一条记录（确定性 id upsert；已确认 /
+  /// 已忽略 / 已撤销的**不再重复建议**，避免每天刷同一条）。
+  Future<List<CrossDomainLink>> scanExpirySuggestions({String? dateKey}) async {
+    if (!settings.expiryTodo) return const <CrossDomainLink>[];
+    final today = dateKey ?? todayKey;
+    final now = _clock();
+    final items = await services.expiry.list(limit: null);
+    final candidates = expiryTodoCandidates(items, now);
+    final existing = await links.list();
+    final byId = <String, CrossDomainLink>{
+      for (final link in existing) link.id: link,
+    };
+    final out = <CrossDomainLink>[];
+    for (final item in candidates) {
+      final expiryDate = effectiveExpiryDate(item);
+      if (expiryDate == null) continue;
+      final id = 'cd-${CrossDomainRule.expiryTodo.key}-${item.id}-$expiryDate';
+      if (byId.containsKey(id)) {
+        final prior = byId[id]!;
+        if (prior.status == CrossDomainLinkStatus.suggested) out.add(prior);
+        continue;
+      }
+      final link = CrossDomainLink(
+        id: id,
+        rule: CrossDomainRule.expiryTodo,
+        status: CrossDomainLinkStatus.suggested,
+        sourceId: item.id,
+        sourceName: item.name,
+        detail:
+            '「${item.name}」$expiryDate 到期，'
+            '还剩 ${remainingDaysOf(item, now)} 天。',
+        dateKey: today,
+        createdAtMs: now.millisecondsSinceEpoch,
+        sourceDate: expiryDate,
+      );
+      await links.save(link);
+      out.add(link);
+    }
+    out.sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs));
+    return out.take(kCrossDomainMaxSuggestionsPerDay).toList(growable: false);
+  }
+
+  /// 规则 ②③ 的简报附加块（**纯读、不写业务记录**；返回的条目由
+  /// [LocalBriefingBuilder] 拼进当日简报：置顶的在前，其余在后）。
+  ///
+  /// ⚠️ 读失败 → 抛，由调用方按简报 F9.5 口径标「读取失败」（**不伪装为 0**）。
+  Future<List<BriefingItem>> briefingExtras(String dateKey) async {
+    final items = <BriefingItem>[];
+    if (settings.overdueBriefing) {
+      final overdue = overdueTodos(
+        await services.todo.list(scope: 'overdue'),
+        dateKey,
+      );
+      if (overdue.isNotEmpty) {
+        final names = overdue.take(3).map((todo) => todo.title).join('、');
+        final suffix = overdue.length > 3 ? '等 ${overdue.length} 项' : '';
+        items.add(
+          BriefingItem(
+            title: '待办逾期提醒',
+            detail: '已逾期 ${overdue.length} 项：$names$suffix',
+            route: 'todo',
+            pinned: true,
+          ),
+        );
+      }
+    }
+    if (settings.habitBreak) {
+      final habits = await _readHabits();
+      final broken = habitBreakCandidates(habits.$1, habits.$2, dateKey);
+      for (final habit in broken.take(kCrossDomainMaxSuggestionsPerDay)) {
+        items.add(
+          BriefingItem(
+            title: '习惯打卡',
+            detail: habitBreakDetail(habit, habits.$2, dateKey),
+            route: 'habits',
+          ),
+        );
+      }
+    }
+    return items;
+  }
+
+  /// 把本次简报里出现的规则 ②③ 附加块记成 `noted` 联动记录（**可查**）。
+  ///
+  /// ⚠️ 确定性 id（规则 + 来源 + 简报日）→ 同一日重复记是 upsert，不产生
+  /// 重复记录；记失败**不抛**——简报已发出，记录缺失不影响简报本身
+  /// （调用方仍应 try/catch，本方法内部也不抛）。
+  Future<void> recordBriefingLinks(
+    String dateKey,
+    List<BriefingItem> extras,
+  ) async {
+    try {
+      final now = _clock();
+      if (extras.isEmpty) return;
+      final habits = settings.habitBreak ? await _readHabits() : null;
+      for (final item in extras) {
+        if (item.pinned) {
+          await links.save(
+            CrossDomainLink(
+              id: 'cd-${CrossDomainRule.overdueBriefing.key}-overdue-$dateKey',
+              rule: CrossDomainRule.overdueBriefing,
+              status: CrossDomainLinkStatus.noted,
+              sourceId: 'overdue',
+              sourceName: '逾期待办',
+              detail: item.detail,
+              dateKey: dateKey,
+              createdAtMs: now.millisecondsSinceEpoch,
+              sourceDate: dateKey,
+            ),
+          );
+        } else if (item.route == 'habits' && habits != null) {
+          final broken = habitBreakCandidates(habits.$1, habits.$2, dateKey);
+          for (final habit in broken) {
+            if (item.detail.contains('「${habit.name}」')) {
+              await links.save(
+                CrossDomainLink(
+                  id: 'cd-${CrossDomainRule.habitBreak.key}-${habit.id}-$dateKey',
+                  rule: CrossDomainRule.habitBreak,
+                  status: CrossDomainLinkStatus.noted,
+                  sourceId: habit.id,
+                  sourceName: habit.name,
+                  detail: item.detail,
+                  dateKey: dateKey,
+                  createdAtMs: now.millisecondsSinceEpoch,
+                  sourceDate: dateKey,
+                ),
+              );
+            }
+          }
+        }
+      }
+    } on Object {
+      // 记录失败不影响简报（已发出）；不抛、不假装记上了。
+    }
+  }
+
+  /// 确认一条待确认建议（规则 ①）：经命令层生成待办，**成功落库后**才把
+  /// 联动记录置 `confirmed`（失败 → 记录保持 `suggested`，可再试）。
+  Future<CrossDomainActionResult> confirm(String linkId) async {
+    final link = await links.find(linkId);
+    if (link == null) {
+      return const CrossDomainActionResult(ok: false, message: '这条联动建议已经不在了。');
+    }
+    if (link.status != CrossDomainLinkStatus.suggested) {
+      return CrossDomainActionResult(
+        ok: false,
+        message: '这条联动建议已经是「${link.status.label}」，不用重复确认。',
+      );
+    }
+    if (link.rule != CrossDomainRule.expiryTodo) {
+      return const CrossDomainActionResult(
+        ok: false,
+        message: '简报提示类联动不需要确认生成待办。',
+      );
+    }
+    final commands = services.todoCommands;
+    if (commands == null) {
+      return const CrossDomainActionResult(
+        ok: false,
+        message: '待办写入通道还没接上，这条待办这次没能生成。',
+      );
+    }
+    final expiryDate = link.sourceDate ?? '';
+    final outcome = await commands.add(
+      title: expiryTodoTitle(link.sourceName),
+      dueISO: expiryDate,
+      note: '来自物品联动：${link.sourceName}，$expiryDate 到期。',
+      source: todoSourceChat,
+    );
+    if (!outcome.ok) {
+      return CrossDomainActionResult(
+        ok: false,
+        message: '这条待办没能生成（${outcome.reason}），建议还在，可再试一次。',
+      );
+    }
+    String? targetTodoId;
+    final data = outcome.data;
+    if (data is Map) {
+      final task = data['task'];
+      if (task is Map) targetTodoId = task['id'] as String?;
+    }
+    final confirmed = link.copyWith(
+      status: CrossDomainLinkStatus.confirmed,
+      targetTodoId: targetTodoId,
+      decidedAtMs: _clock().millisecondsSinceEpoch,
+    );
+    await links.save(confirmed);
+    return CrossDomainActionResult(
+      ok: true,
+      message: '已生成待办「${expiryTodoTitle(link.sourceName)}」，到期日 $expiryDate。',
+      link: confirmed,
+      targetTodoId: targetTodoId,
+    );
+  }
+
+  /// 忽略一条建议（规则 ① 待确认 / 规则 ②③ 已在简报提示的记录均可忽略；
+  /// 同一物品 + 同一到期日**不再重复建议**）。
+  Future<CrossDomainActionResult> dismiss(String linkId) async {
+    final link = await links.find(linkId);
+    if (link == null) {
+      return const CrossDomainActionResult(ok: false, message: '这条联动记录已经不在了。');
+    }
+    if (link.status != CrossDomainLinkStatus.suggested &&
+        link.status != CrossDomainLinkStatus.noted) {
+      return CrossDomainActionResult(
+        ok: false,
+        message: '这条联动记录已经是「${link.status.label}」。',
+      );
+    }
+    final dismissed = link.copyWith(
+      status: CrossDomainLinkStatus.dismissed,
+      decidedAtMs: _clock().millisecondsSinceEpoch,
+    );
+    await links.save(dismissed);
+    return CrossDomainActionResult(
+      ok: true,
+      message: '好的，这条联动建议已忽略，同一到期日不会再重复提醒。',
+      link: dismissed,
+    );
+  }
+
+  /// 一键撤销（规则 ① 已确认）：删除确认时生成的待办（走命令层 `delete`），
+  /// 联动记录置 `undone`。
+  ///
+  /// ⚠️ 待办已被用户删掉 / 完成后再删 → 命令层回 `not_found`，此时待办
+  /// 已不存在，同样记 `undone`（撤销的目标已达成，不算失败）；其它写
+  /// 失败 → 记录保持 `confirmed`，如实回失败。
+  Future<CrossDomainActionResult> undo(String linkId) async {
+    final link = await links.find(linkId);
+    if (link == null) {
+      return const CrossDomainActionResult(ok: false, message: '这条联动记录已经不在了。');
+    }
+    if (link.status != CrossDomainLinkStatus.confirmed) {
+      return CrossDomainActionResult(
+        ok: false,
+        message: '只有「已确认」的联动可以撤销（当前是「${link.status.label}」）。',
+      );
+    }
+    final targetTodoId = link.targetTodoId;
+    final commands = services.todoCommands;
+    if (targetTodoId != null && targetTodoId.isNotEmpty && commands != null) {
+      final outcome = await commands.delete(targetTodoId);
+      if (!outcome.ok && outcome.reason != CommandOutcome.reasonNotFound) {
+        return CrossDomainActionResult(
+          ok: false,
+          message: '撤销没能完成（${outcome.reason}），生成的待办还在。',
+        );
+      }
+    }
+    final undone = link.copyWith(
+      status: CrossDomainLinkStatus.undone,
+      decidedAtMs: _clock().millisecondsSinceEpoch,
+    );
+    await links.save(undone);
+    return CrossDomainActionResult(
+      ok: true,
+      message: '已撤销，生成的待办已删除。',
+      link: undone,
+    );
+  }
+
+  /// 读习惯全量（经命令层 store；读失败 → 抛 [ToolReadException]，不伪装空库）。
+  Future<(List<Habit>, List<CheckIn>)> _readHabits() async {
+    final commands = services.habitsCommands;
+    if (commands == null) {
+      throw const ToolReadException('习惯存储还没接上，这条操作暂时用不了。');
+    }
+    final state = await commands.store.loadState();
+    if (state.state != 'ok' && state.state != 'empty') {
+      throw const ToolReadException('习惯数据读不出来（存储可能损坏）。');
+    }
+    return (state.habits, state.checkins);
+  }
+}
+
+/// 规则 ① 的建议卡（**待确认卡**；点「生成待办」才落库，点「本次不用」只记忽略）。
+CardPayload crossDomainSuggestionCard(CrossDomainLink link) {
+  return CardPayload(
+    kind: CardKind.query,
+    module: CardModule.todo,
+    summary: '联动建议 · ${link.detail}',
+    statusLabel: '待确认',
+    status: ToolStatus.needsInput,
+    fields: <CardField>[
+      CardField(label: '物品', value: link.sourceName),
+      CardField(label: '到期日', value: link.sourceDate ?? link.dateKey),
+      CardField(label: '建议待办', value: expiryTodoTitle(link.sourceName)),
+    ],
+    disclosures: const <CardDisclosure>[
+      CardDisclosure(text: '点「生成待办」后才会记一条待办，不点不记。'),
+    ],
+    actions: <CardAction>[
+      CardAction(
+        id: 'link_confirm',
+        label: '生成待办',
+        payload: <String, Object>{'linkId': link.id},
+      ),
+      CardAction(
+        id: 'link_dismiss',
+        label: '本次不用',
+        payload: <String, Object>{'linkId': link.id},
+      ),
+    ],
+  );
+}
+
+/// 规则 ① 确认成功后的回执卡（带一键撤销）。
+CardPayload crossDomainConfirmedCard(CrossDomainLink link) {
+  return CardPayload(
+    kind: CardKind.result,
+    module: CardModule.todo,
+    summary: '已生成待办「${expiryTodoTitle(link.sourceName)}」',
+    statusLabel: '已确认',
+    status: ToolStatus.ok,
+    fields: <CardField>[
+      CardField(label: '物品', value: link.sourceName),
+      CardField(label: '到期日', value: link.sourceDate ?? link.dateKey),
+    ],
+    actions: <CardAction>[
+      CardAction(
+        id: 'link_undo',
+        label: '撤销这条待办',
+        payload: <String, Object>{'linkId': link.id},
+      ),
+    ],
+  );
+}

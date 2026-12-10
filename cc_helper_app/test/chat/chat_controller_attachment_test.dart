@@ -213,10 +213,11 @@ const ChatAttachment _pendingImage = ChatAttachment(
   height: 1176,
 );
 
-/// 设置页整页较高：用与 test/settings/ 同口径的高视口（900×3400，DPR = 1）让
+/// 设置页整页较高：用与 test/settings/ 同口径的高视口（900×4600，DPR = 1）让
 /// 「数据」组一屏内建成、可点。
 void _useTallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(900, 3400);
+  // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
+  tester.view.physicalSize = const Size(900, 4600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }

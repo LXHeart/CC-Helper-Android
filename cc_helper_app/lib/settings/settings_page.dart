@@ -1,5 +1,5 @@
 // ============================================================================
-// settings/settings_page.dart —— 设置页（**十分组**）
+// settings/settings_page.dart —— 设置页（**十一分组**）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/aux-ui.md §2（八分组：智能助手 / 通知 / 瘦了么 /
 //         保质期 / 显示 / 语言 / 数据 / 隐私与关于）
@@ -9,7 +9,7 @@
 //       + docs/android/architecture/development-plan.md §4 批 3
 //
 // 【分组顺序（design-spec §3.1 定稿 + 方向 C §5.3 增补）】
-//   我的 CC → 智能助手 → 通知 → 瘦了么 → 保质期 → 桌面小组件 → 显示 → 语言 → 数据 →
+//   我的 CC → 智能助手 → 通知 → 跨域联动 → 瘦了么 → 保质期 → 桌面小组件 → 显示 → 语言 → 数据 →
 //   隐私与关于
 //
 // 【纪律】
@@ -50,6 +50,7 @@ import '../theme/app_theme.dart';
 import '../today/schedule_grouping_setting.dart';
 import '../tokens/app_tokens.dart';
 import 'data_ops.dart';
+import 'cross_domain_links_page.dart';
 import 'key_store.dart';
 import 'ai_service_controller.dart';
 import 'ai_service_page.dart';
@@ -230,6 +231,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _personalizationGroup(),
         _aiGroup(tokens, state),
         _notifyGroup(tokens, state),
+        _crossDomainGroup(tokens, state),
         _weightGroup(tokens, state),
         _expiryGroup(tokens, state),
         _widgetGroup(),
@@ -711,6 +713,90 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   // ── 瘦了么 ────────────────────────────────────────────────────────────
 
   /// 瘦了么组（**显示单位 = 换算不重算**）。
+  // ── 跨域联动（P1-5）─────────────────────────────────────────────────
+
+  /// 跨域联动组（**三条规则各一个开关 + 联动记录入口**）。
+  ///
+  /// ⚠️ 开关关 = 该条联动**整段跳过**（不生成建议、不进简报、不留记录）；
+  ///   联动一律「建议 + 用户确认」，**不静默写库**。
+  Widget _crossDomainGroup(AppTokenSet tokens, SettingsState state) {
+    return SettingsGroup(
+      title: '跨域联动',
+      children: _rows('crossDomain', <_Row>[
+        _Row(
+          'linkExpiryTodo',
+          SettingsRow(
+            title: '物品到期 → 待办建议',
+            icon: 'box',
+            description: '物品 3 天内到期时给一条待办建议，点确认后才记待办',
+            trailing: _switch(
+              tokens,
+              value: state.linkExpiryTodo,
+              onChanged: (bool value) => _runAction(
+                () => ref
+                    .read(settingsProvider.notifier)
+                    .setLinkExpiryTodo(value),
+                anchor: 'crossDomain.linkExpiryTodo',
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          'linkOverdueBriefing',
+          SettingsRow(
+            title: '待办逾期 → 简报置顶',
+            icon: 'todo',
+            description: '逾期的待办在次日简报里置顶提醒',
+            trailing: _switch(
+              tokens,
+              value: state.linkOverdueBriefing,
+              onChanged: (bool value) => _runAction(
+                () => ref
+                    .read(settingsProvider.notifier)
+                    .setLinkOverdueBriefing(value),
+                anchor: 'crossDomain.linkOverdueBriefing',
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          'linkHabitBreak',
+          SettingsRow(
+            title: '习惯中断 → 简报提示',
+            icon: 'sun',
+            description: '习惯连续 3 天没打卡时，简报给一条事实提示（不评价）',
+            trailing: _switch(
+              tokens,
+              value: state.linkHabitBreak,
+              onChanged: (bool value) => _runAction(
+                () => ref
+                    .read(settingsProvider.notifier)
+                    .setLinkHabitBreak(value),
+                anchor: 'crossDomain.linkHabitBreak',
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          'linkRecords',
+          SettingsRow(
+            title: '联动记录',
+            icon: 'todo',
+            description: '查看建议、已确认与已撤销的联动记录；已确认的待办可一键撤销',
+            valueText: '查看记录',
+            onTap: _busy
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CrossDomainLinksPage(),
+                    ),
+                  ),
+          ),
+        ),
+      ]),
+    );
+  }
+
   Widget _weightGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '瘦了么',

@@ -249,7 +249,8 @@ void main() {
   group('设置页（八分组 · 渲染与首屏行）', () {
     testWidgets('八分组都在；密钥行未配置时显示「未配置」', (tester) async {
       // ⚠️ 用**高视口**让八分组一次全渲染（默认 600 高只露头两组）。
-      tester.view.physicalSize = const Size(900, 3400);
+      // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
+      tester.view.physicalSize = const Size(900, 4600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       // ⚠️ **会话必须在用例体内构造**：`testWidgets` 跑在假时钟区，

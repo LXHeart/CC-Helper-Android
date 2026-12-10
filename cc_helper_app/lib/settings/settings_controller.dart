@@ -131,6 +131,15 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       todoDefaultTiming: resolveTodoDefaultTiming(
         prefs.getString(SettingsPrefKeys.todoDefaultTiming),
       ),
+      linkExpiryTodo:
+          prefs.getBool(SettingsPrefKeys.linkExpiryTodo) ??
+          current.linkExpiryTodo,
+      linkOverdueBriefing:
+          prefs.getBool(SettingsPrefKeys.linkOverdueBriefing) ??
+          current.linkOverdueBriefing,
+      linkHabitBreak:
+          prefs.getBool(SettingsPrefKeys.linkHabitBreak) ??
+          current.linkHabitBreak,
       language: InterfaceLanguage.fromCode(
         prefs.getString(SettingsPrefKeys.language) ?? current.language.code,
       ),
@@ -228,6 +237,34 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       await prefs.setBool(SettingsPrefKeys.briefingEnabled, enabled);
       return true;
     }, (current) => current.copyWith(briefingEnabled: enabled));
+  }
+
+  /// 写跨域联动规则 ① 开关（P1-5：物品 3 天内到期 → 待办建议；默认开）。
+  Future<void> setLinkExpiryTodo(bool enabled) async {
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setBool(SettingsPrefKeys.linkExpiryTodo, enabled);
+      return true;
+    }, (current) => current.copyWith(linkExpiryTodo: enabled));
+  }
+
+  /// 写跨域联动规则 ② 开关（P1-5：待办逾期 → 次日简报置顶；默认开）。
+  Future<void> setLinkOverdueBriefing(bool enabled) async {
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setBool(SettingsPrefKeys.linkOverdueBriefing, enabled);
+      return true;
+    }, (current) => current.copyWith(linkOverdueBriefing: enabled));
+  }
+
+  /// 写跨域联动规则 ③ 开关（P1-5：习惯连续中断 3 天 → 简报中性事实提示；
+  /// 默认开）。
+  Future<void> setLinkHabitBreak(bool enabled) async {
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setBool(SettingsPrefKeys.linkHabitBreak, enabled);
+      return true;
+    }, (current) => current.copyWith(linkHabitBreak: enabled));
   }
 
   /// 写 todo 提醒**全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
