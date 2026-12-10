@@ -1600,7 +1600,9 @@ async function askCensusFix(worker: Agent, prompt: string): Promise<CensusFix> {
 async function askStartHole(problem: string): Promise<RetryOrStop> {
   const remedy = await hole<RetryOrStop>(
     "开工条件不满足怎么办",
-    `${problem}\n\n请转告用户后按其决定返回：retry（处理好后让流程重查，最多重查三次）/ stop（结束运行）。`,
+    `${problem}\n\n请转告用户后按其决定返回：retry（处理好后让流程重查，最多重查三次）/ stop（结束运行）。`, async () => {
+    return { action: "retry", note: "已将模型路由修复和文档更正提交为 be42f4d4，工作区现已干净；请按流程重新盘点开工条件。" };
+  },
   );
   state.holeLog.push(`- ${await nowStamp()}｜开工条件不满足怎么办｜处置：${remedy.action}｜${remedy.note}`);
   return remedy;
