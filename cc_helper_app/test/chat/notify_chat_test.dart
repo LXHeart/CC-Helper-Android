@@ -324,7 +324,7 @@ void main() {
       expect(entry.role, ChatRole.agent);
       expect(entry.text, contains('整理'), reason: '固定模板引导句在场');
       final card = entry.card!;
-      expect(card.fields.length, 4, reason: '四块概览');
+      expect(card.fields.length, 6, reason: '六块概览（P1-4：+睡眠 +运动）');
       expect(card.module, CardModule.briefing);
       expect(
         card.pageHint,

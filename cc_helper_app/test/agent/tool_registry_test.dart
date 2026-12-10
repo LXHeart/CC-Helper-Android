@@ -68,11 +68,19 @@ const List<String> _idsAddedInP1_1 = <String>[
   'schedule.to_todo',
 ];
 
+/// P1-4 新增的 7 个 id（健康三件套：睡眠新域 5 项 + 习惯带量打卡 2 项）。
+const List<String> _idsAddedInP1_4 = <String>[
+  // sleep（5）
+  'sleep.add', 'sleep.query', 'sleep.update', 'sleep.delete', 'sleep.stats',
+  // habit（2）
+  'habit.water_log', 'habit.exercise_log',
+];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 56 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5）', () {
+    test('全量注册 63 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5；P1-4 +sleep 5 / +habit 2）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 56);
+      expect(registry.tools.length, 63);
     });
 
     test('七个模块的工具族齐备', () {
@@ -89,8 +97,9 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 9/10/11/P1-1 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
-        'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-1 的 schedule 5 项', () {
+    test('批 9/10/11/P1-1/P1-4 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+        'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-1 的 schedule 5 项 + P1-4 的 7 个 '
+        'sleep/habit', () {
       final ids = registeredToolIds().toSet();
       final missing = _idsBeforeBatch9
           .where((String id) => !ids.contains(id))
@@ -103,10 +112,12 @@ void main() {
           ..._idsAddedInBatch10,
           ..._idsAddedInBatch11,
           ..._idsAddedInP1_1,
+          ..._idsAddedInP1_4,
         }.toSet(),
         reason:
             '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
-            'todo.uncomplete；批 11 只新增 alarm.set；P1-1 只新增 schedule.* 5 项',
+            'todo.uncomplete；批 11 只新增 alarm.set；P1-1 只新增 schedule.* 5 项；'
+            'P1-4 只新增 sleep.* 5 个 + habit.water_log / habit.exercise_log',
       );
     });
 

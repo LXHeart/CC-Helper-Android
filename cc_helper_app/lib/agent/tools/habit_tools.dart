@@ -21,13 +21,13 @@ import '../../storage/envelope.dart' show Habit, CheckIn;
 import '../../storage/storage_service.dart' show HabitsStore;
 import '../card_helpers.dart';
 import '../data_repositories.dart';
-import '../json_utils.dart' show asString;
+import '../json_utils.dart' show asDouble, asString;
 import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
 import '../commands/command_outcome.dart';
 import '../commands/habit_commands.dart';
 
-/// 习惯工具族（7 项）。
+/// 习惯工具族（9 项：7 项习惯 + P1-4 喝水 / 运动记量 2 项）。
 class HabitTools {
   /// 构造工具族（无状态）。
   const HabitTools();
@@ -41,6 +41,8 @@ class HabitTools {
     HabitStatsTool(),
     HabitUpdateTool(),
     HabitDeleteTool(),
+    HabitWaterLogTool(),
+    HabitExerciseLogTool(),
   ];
 }
 
@@ -771,5 +773,304 @@ Habit _habitOf(CommandOutcome outcome) {
     id: habitMap['id']! as String,
     name: habitMap['name']! as String,
     createdAtLocalDay: habitMap['createdAtLocalDay']! as String,
+    kind: habitMap['kind'] is String ? habitMap['kind']! as String : null,
   );
+}
+
+/// 1 杯水的毫升数（P1-4 口径：**1 杯 = 250 毫升**；存储整数毫升）。
+const int kWaterMlPerCup = 250;
+
+/// 单次记水上限（毫升；5000 ml = 20 杯）。
+const int kWaterSingleMaxMl = 5000;
+
+/// 当天累计喝水上限（毫升；超限拒绝，不落库）。
+const int kWaterDayMaxMl = 10000;
+
+/// 单次运动时长上限（分钟）。
+const int kExerciseSingleMaxMinutes = 600;
+
+/// 当天累计运动时长上限（分钟；超限拒绝，不落库）。
+const int kExerciseDayMaxMinutes = 1440;
+
+/// 单次运动次数上限（次）。
+const int kExerciseSingleMaxCount = 10;
+
+/// 当天累计运动次数上限（次）。
+const int kExerciseDayMaxCount = 99;
+
+/// 毫升 → 杯数展示（1 位小数；**只展示，不另存**）。
+String waterCupsLabel(int ml) =>
+    '${(ml / kWaterMlPerCup).toStringAsFixed(1)} 杯';
+
+/// `habit.water_log` —— 记一次喝水（P1-4；**复用习惯域**：内置「喝水」习惯
+/// 的打卡 + 连续天数机制，不新造域；量存在打卡的 `amount` = 当天累计毫升）。
+class HabitWaterLogTool extends _HabitTool {
+  /// 构造工具。
+  const HabitWaterLogTool()
+    : super(
+        id: 'habit.water_log',
+        description:
+            '记一次喝水（只记今天）。按杯记（1 杯 = 250 毫升）或按毫升记；'
+            '同一天多次记会累加到今天。只呈现数量，不给健康结论。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'cups': <String, Object>{
+        'type': 'number',
+        'description': '杯数（1 杯 = 250 毫升；1~20 杯）。与 ml 二选一。',
+      },
+      'ml': <String, Object>{
+        'type': 'number',
+        'description': '毫升（10~5000 毫升）。与 cups 二选一。',
+      },
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['cups', 'ml'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final cups = asDouble(args['cups']);
+    final mlArg = asDouble(args['ml']);
+    int? ml;
+    if (cups != null) {
+      if (cups < 1 || cups > 20) return _rangeFail();
+      ml = (cups * kWaterMlPerCup).round();
+    } else if (mlArg != null) {
+      if (mlArg < 10 || mlArg > kWaterSingleMaxMl) return _rangeFail();
+      ml = mlArg.round();
+    } else {
+      return ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.habits,
+          summary: '这次喝了多少水？',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: const MissingFieldFollowUp(
+          field: 'cups',
+          question: '这次喝了多少？说几杯或者多少毫升都行。',
+        ),
+      );
+    }
+    final commands = commandsOf(ctx);
+    final (habit, readFailure) = await commands.ensureHealthHabit(
+      kind: 'water',
+      name: '喝水',
+    );
+    if (habit == null) {
+      return failOf(readFailure ?? CommandOutcome.reasonReadFailed);
+    }
+    final (_, checkins) = await readAll(commands);
+    final today = ctx.todayIso();
+    final todayBefore = _todayCheckIn(habit.id, checkins, today);
+    final beforeMl = todayBefore?.amount ?? 0;
+    if (beforeMl + ml > kWaterDayMaxMl) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.habits,
+          summary: '这条没记上',
+          reason: '今天累计喝水最多记 10000 毫升，这次加上就超了。',
+        ),
+      );
+    }
+    final outcome = await commands.checkInWithAmount(habit.id, amount: ml);
+    if (!outcome.ok) return failOf(outcome.reason);
+    final totalMl = (outcome.data! as Map<String, dynamic>)['totalAmount'] as int;
+    final (_, checkinsAfter) = await readAll(commands);
+    final streak = habitStreak(
+      habit.toMap(),
+      _mapsOf(checkinsAfter),
+      today,
+    );
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.habits,
+        summary: '已记喝水 · $ml 毫升',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('这次', '$ml 毫升（${waterCupsLabel(ml)}）'),
+          field('今天累计', '$totalMl 毫升（${waterCupsLabel(totalMl)}）'),
+          field('连续', streak > 0 ? '$streak 天' : '—', numeric: true),
+        ],
+        recordId: habit.id,
+      ),
+      data: <String, Object>{
+        'module': 'habits',
+        'id': habit.id,
+        'ml': ml,
+        'totalMl': totalMl,
+        'streak': streak,
+      },
+    );
+  }
+
+  ToolResult _rangeFail() => ToolResult(
+    status: ToolStatus.failed,
+    card: failureCard(
+      module: CardModule.habits,
+      summary: '这条没记上',
+      reason: '一次记 1~20 杯（250~5000 毫升），超出这个范围记不了。',
+    ),
+  );
+
+  CheckIn? _todayCheckIn(String habitId, List<CheckIn> checkins, String today) {
+    for (final c in checkins) {
+      if (c.habitId == habitId && c.dateKey == today) return c;
+    }
+    return null;
+  }
+}
+
+/// `habit.exercise_log` —— 记一次运动（P1-4；**复用习惯域**：内置「运动」
+/// 习惯的打卡 + 连续天数机制，不新造域；量存在打卡的 `amount` = 当天累计分钟、
+/// `count` = 当天累计次数）。
+class HabitExerciseLogTool extends _HabitTool {
+  /// 构造工具。
+  const HabitExerciseLogTool()
+    : super(
+        id: 'habit.exercise_log',
+        description:
+            '记一次运动（只记今天）。时长按分钟记，次数默认 1 次；'
+            '同一天多次记会累加到今天。只呈现数量，不给健康结论。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'minutes': <String, Object>{
+        'type': 'number',
+        'description': '运动时长（分钟，1~600）。',
+      },
+      'count': <String, Object>{
+        'type': 'number',
+        'description': '运动次数（默认 1 次，1~10 次）。',
+      },
+    },
+    'required': <String>['minutes'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['minutes'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final minutesArg = asDouble(args['minutes']);
+    final countArg = asDouble(args['count']);
+    if (minutesArg == null) {
+      return ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.habits,
+          summary: '这次运动了多久？',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: const MissingFieldFollowUp(
+          field: 'minutes',
+          question: '这次运动了多少分钟？',
+        ),
+      );
+    }
+    final minutes = minutesArg.round();
+    final count = countArg == null ? 1 : countArg.round();
+    if (minutes < 1 ||
+        minutes > kExerciseSingleMaxMinutes ||
+        count < 1 ||
+        count > kExerciseSingleMaxCount) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.habits,
+          summary: '这条没记上',
+          reason: '一次运动记 1~600 分钟、1~10 次，超出这个范围记不了。',
+        ),
+      );
+    }
+    final commands = commandsOf(ctx);
+    final (habit, readFailure) = await commands.ensureHealthHabit(
+      kind: 'exercise',
+      name: '运动',
+    );
+    if (habit == null) {
+      return failOf(readFailure ?? CommandOutcome.reasonReadFailed);
+    }
+    final (_, checkins) = await readAll(commands);
+    final today = ctx.todayIso();
+    final todayBefore = _todayCheckIn(habit.id, checkins, today);
+    final beforeMinutes = todayBefore?.amount ?? 0;
+    final beforeCount = todayBefore?.count ?? 0;
+    if (beforeMinutes + minutes > kExerciseDayMaxMinutes ||
+        beforeCount + count > kExerciseDayMaxCount) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.habits,
+          summary: '这条没记上',
+          reason: '今天累计运动最多记 1440 分钟、99 次，这次加上就超了。',
+        ),
+      );
+    }
+    final outcome = await commands.checkInWithAmount(
+      habit.id,
+      amount: minutes,
+      count: count,
+    );
+    if (!outcome.ok) return failOf(outcome.reason);
+    final data = outcome.data! as Map<String, dynamic>;
+    final totalMinutes = data['totalAmount'] as int;
+    final totalCount = data['totalCount'] as int;
+    final (_, checkinsAfter) = await readAll(commands);
+    final streak = habitStreak(
+      habit.toMap(),
+      _mapsOf(checkinsAfter),
+      today,
+    );
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.habits,
+        summary: '已记运动 · $minutes 分钟',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('这次', '$minutes 分钟 · $count 次'),
+          field('今天累计', '$totalMinutes 分钟 · $totalCount 次'),
+          field('连续', streak > 0 ? '$streak 天' : '—', numeric: true),
+        ],
+        recordId: habit.id,
+      ),
+      data: <String, Object>{
+        'module': 'habits',
+        'id': habit.id,
+        'minutes': minutes,
+        'count': count,
+        'totalMinutes': totalMinutes,
+        'totalCount': totalCount,
+        'streak': streak,
+      },
+    );
+  }
+
+  CheckIn? _todayCheckIn(String habitId, List<CheckIn> checkins, String today) {
+    for (final c in checkins) {
+      if (c.habitId == habitId && c.dateKey == today) return c;
+    }
+    return null;
+  }
 }

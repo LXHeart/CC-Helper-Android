@@ -1,5 +1,5 @@
 // ============================================================================
-// C-1 · 六模块存储信封 Dart schema
+// C-1 · 七模块存储信封 Dart schema
 // 2026-12-05：另加个人记忆独立键，备份扩为 15 键，主信封版本保持不变。
 // 2026-12-09：P0-5 对话历史独立键加入备份（16 键），主信封版本保持不变。
 // 2026-12-10：P1-1 日程独立键加入备份（17 键）；P1-2 再加偏好与周摘要
@@ -22,6 +22,8 @@
 //   · **批 9（AD-020 / 工程设计 §2.1）**：新增笔记、习惯两个**独立键信封**
 //     （`shelf-life-manager-v1_notes` / `shelf-life-manager-v1_habits`，版本 1）；
 //     主信封 schemaVersion **5 冻结不动**；备份 12 键 → **14 键**（§2.6）。
+//   · **P1-4**：新增睡眠**独立键信封**（`shelf-life-manager-v1_sleep`，版本 1）；
+//     备份 19 键 → **20 键**（+ `sleep`）。
 // ============================================================================
 
 /// 三模块共用的来源枚举（ledger / todo / weight 各自常量族照搬）。
@@ -290,7 +292,7 @@ class StorageKeys {
   static const String weeklySummaries =
       'shelf-life-manager-v1_weekly_summaries';
 
-  /// **会话历史键**（批 2 收尾新增；**独立键**，不属六模块信封）。
+  /// **会话历史键**（批 2 收尾新增；**独立键**，不属八模块信封）。
   ///
   /// ⚠️ **进导出备份**（P0-5）：`exportBackup` 第 16 键 `chat`（去图片数据、
   ///   去密钥，最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
@@ -347,6 +349,12 @@ class StorageKeys {
   /// ⚠️ 第一期**不做系统日历同步**（Android Calendar Provider 是第二期）；
   ///   本键只存手动录入 + 对话创建的事件。
   static const String schedule = 'shelf-life-manager-v1_schedule';
+
+  /// 睡眠独立键（**P1-4 新增**；照搬 habits 独立键先例）。
+  ///
+  /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
+  ///   备份 19 键 → **20 键**（+ `sleep`）。
+  static const String sleep = 'shelf-life-manager-v1_sleep';
 }
 
 /// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。
@@ -456,6 +464,7 @@ class Habit {
     required this.id,
     required this.name,
     required this.createdAtLocalDay,
+    this.kind,
   });
 
   /// 习惯 id。
@@ -467,11 +476,16 @@ class Habit {
   /// 创建时的**设备本地日**（`YYYY-MM-DD`；**创建日冻结**，HABIT-AC-10/12）。
   final String createdAtLocalDay;
 
+  /// 内置健康习惯标识（P1-4）：`water` = 喝水 / `exercise` = 运动；
+  /// null = 用户自建习惯。**只用于定位内置习惯**（改名、删除行为不变）。
+  final String? kind;
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'id': id,
     'name': name,
     'createdAtLocalDay': createdAtLocalDay,
+    if (kind != null) 'kind': kind,
   };
 
   /// 存储形态 → 模型。
@@ -479,16 +493,25 @@ class Habit {
     id: map['id'] as String? ?? '',
     name: map['name'] as String? ?? '',
     createdAtLocalDay: map['createdAtLocalDay'] as String? ?? '',
+    kind: map['kind'] is String && (map['kind'] as String).isNotEmpty
+        ? map['kind'] as String
+        : null,
   );
 }
 
 /// 一次打卡（`(habitId, dateKey)` 唯一；dateKey = 提交时设备本地日，§2.1）。
+///
+/// P1-4：可选**量**字段（向后兼容；旧打卡读为 null = 只有「打过卡」这个事实）：
+///   · `amount` —— 喝水 = 当天累计**毫升**；运动 = 当天累计**分钟**；
+///   · `count` —— 运动 = 当天累计**次数**；喝水不用（杯数 = 毫升 ÷ 250 派生）。
 class CheckIn {
   /// 构造打卡记录。
   const CheckIn({
     required this.habitId,
     required this.dateKey,
     required this.updatedAt,
+    this.amount,
+    this.count,
   });
 
   /// 习惯 id。
@@ -500,11 +523,19 @@ class CheckIn {
   /// 打卡写入时刻（幂等核对与排序用）。
   final int updatedAt;
 
+  /// 当天累计量（毫升 / 分钟，见类注；null = 未记量）。
+  final int? amount;
+
+  /// 当天累计次数（运动用；null = 未记次数）。
+  final int? count;
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'habitId': habitId,
     'dateKey': dateKey,
     'updatedAt': updatedAt,
+    if (amount != null) 'amount': amount,
+    if (count != null) 'count': count,
   };
 
   /// 存储形态 → 模型。
@@ -512,6 +543,101 @@ class CheckIn {
     habitId: map['habitId'] as String? ?? '',
     dateKey: map['dateKey'] as String? ?? '',
     updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+    amount: map['amount'] is num ? (map['amount']! as num).toInt() : null,
+    count: map['count'] is num ? (map['count']! as num).toInt() : null,
+  );
+}
+
+/// 睡眠信封（独立键 [StorageKeys.sleep]；版本 1，P1-4）。
+///
+/// ⚠️ **不进主信封**（schemaVersion 5 冻结）；备份 = **16 键**（15 键 + sleep）。
+class SleepEnvelope {
+  /// 构造睡眠信封。
+  const SleepEnvelope({
+    required this.version,
+    required this.records,
+    required this.updatedAt,
+  });
+
+  /// 信封结构版本（当前 **1**）。
+  final int version;
+
+  /// 睡眠记录列表。
+  final List<SleepRecord> records;
+
+  /// 存储写入时刻。
+  final int updatedAt;
+}
+
+/// 一条睡眠记录（P1-4；字段与 core_logic/sleep 的记录形态同构）。
+///
+/// · `date` = **起床日期**（`YYYY-MM-DD`）；入睡时刻可落在前一天；
+/// · `bedtime` / `wakeTime` = `HH:mm`；`minutes` = 跨午夜换算后的时长（分钟）。
+class SleepRecord {
+  /// 构造睡眠记录。
+  const SleepRecord({
+    required this.id,
+    required this.date,
+    required this.bedtime,
+    required this.wakeTime,
+    required this.minutes,
+    required this.createdAt,
+    this.note = '',
+    this.source = 'manual',
+    this.edited = false,
+  });
+
+  /// 记录 id。
+  final String id;
+
+  /// 起床日期（`YYYY-MM-DD`）。
+  final String date;
+
+  /// 入睡时刻（`HH:mm`）。
+  final String bedtime;
+
+  /// 起床时刻（`HH:mm`）。
+  final String wakeTime;
+
+  /// 睡眠时长（分钟；30 ~ 960）。
+  final int minutes;
+
+  /// 备注（≤ 50 字）。
+  final String note;
+
+  /// 来源（manual / voice / chat；`chat` = AD-039① 对话轮来源）。
+  final String source;
+
+  /// 是否被编辑过。
+  final bool edited;
+
+  /// 创建时刻（毫秒）。
+  final int createdAt;
+
+  /// 存储形态（与信封 JSON 同构）。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'id': id,
+    'date': date,
+    'bedtime': bedtime,
+    'wakeTime': wakeTime,
+    'minutes': minutes,
+    'note': note,
+    'source': source,
+    'edited': edited,
+    'createdAt': createdAt,
+  };
+
+  /// 存储形态 → 模型（**形状校验在 Store 层**）。
+  static SleepRecord fromMap(Map<String, dynamic> map) => SleepRecord(
+    id: map['id'] as String? ?? '',
+    date: map['date'] as String? ?? '',
+    bedtime: map['bedtime'] as String? ?? '',
+    wakeTime: map['wakeTime'] as String? ?? '',
+    minutes: map['minutes'] is num ? (map['minutes']! as num).toInt() : 0,
+    note: map['note'] as String? ?? '',
+    source: map['source'] as String? ?? 'manual',
+    edited: map['edited'] == true,
+    createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
   );
 }
 

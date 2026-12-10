@@ -230,6 +230,16 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
             failure = notesReasonText(outcome.reason);
           }
           break;
+        case DataCenterModule.sleep:
+          final ok = await ref
+              .read(sleepRepositoryProvider)
+              .remove(widget.id);
+          if (ok) {
+            done = '这条睡眠记录已删除';
+          } else {
+            failure = '这条睡眠记录已经不在了，删除没落上。';
+          }
+          break;
         default:
           failure = '这条记录暂时不能在这里删除。';
           break;

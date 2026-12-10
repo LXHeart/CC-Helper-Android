@@ -232,7 +232,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
-        find.text('会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、个人记忆、模型密钥、临时状态与附件缓存文件。'),
+        find.text('会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、个人记忆、模型密钥、临时状态与附件缓存文件。'),
         findsOneWidget,
       );
       final cancel = tester.getRect(find.widgetWithText(TextButton, '取消'));

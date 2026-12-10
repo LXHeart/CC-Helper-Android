@@ -136,7 +136,7 @@ String _dateOf(DateTime day) {
 }
 
 void main() {
-  group('今日简报 · F9.3 四概览口径', () {
+  group('今日简报 · F9.3 六概览口径', () {
     test('物品 0 条 → 三数都是 0（**不是**读取失败）', () async {
       final services = buildDefaultToolServices();
       final builder = LocalBriefingBuilder(
@@ -150,7 +150,7 @@ void main() {
       expect(item.state, BriefingBlockState.ok);
     });
 
-    test('P1-2：有本周摘要时追加「本周回顾」一块；无摘要时保持原四块', () async {
+    test('P1-2 + P1-4：有本周摘要时在体重块后插入「本周回顾」一块；无摘要时保持原六块', () async {
       final services = buildDefaultToolServices();
       final withSummary = LocalBriefingBuilder(
         services: services,
@@ -162,17 +162,21 @@ void main() {
         ),
       );
       final briefing = await withSummary.build();
-      expect(briefing.items, hasLength(5));
-      expect(briefing.items.last.title, '本周回顾');
-      expect(briefing.items.last.detail, contains('新增待办 5 项'));
-      expect(briefing.items.last.detail, contains('习惯打卡 4 次'));
-      expect(briefing.items.last.route, 'memory');
+      // P1-4：基础六块（物品 / 记账 / 待办 / 体重 / 睡眠 / 运动）+ 本周回顾 = 七块；
+      // 「本周回顾」插在体重块后（下标 4），睡眠 / 运动仍在末尾。
+      expect(briefing.items, hasLength(7));
+      expect(briefing.items[4].title, '本周回顾');
+      expect(briefing.items[4].detail, contains('新增待办 5 项'));
+      expect(briefing.items[4].detail, contains('习惯打卡 4 次'));
+      expect(briefing.items[4].route, 'memory');
+      expect(briefing.items[5].title, '睡眠');
+      expect(briefing.items[6].title, '运动');
 
       final withoutSummary = LocalBriefingBuilder(
         services: services,
         frequency: _MemoryFrequency(),
       );
-      expect((await withoutSummary.build()).items, hasLength(4));
+      expect((await withoutSummary.build()).items, hasLength(6));
     });
 
     test('物品：已过期 / 即将到期 / 管理中（F9.3「管理中」= 未处理的全部物品）', () async {
@@ -448,7 +452,7 @@ void main() {
       final briefing = await builder.build();
       expect(briefing.guidance, BriefingCopy.guidance);
       expect(briefing.guidance, contains('整理'));
-      expect(briefing.items.length, 4, reason: '四块');
+      expect(briefing.items.length, 6, reason: '六块（P1-4：+睡眠 +运动）');
     });
   });
 }

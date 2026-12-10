@@ -379,6 +379,73 @@ class WeightEntry {
   }
 }
 
+/// 睡眠记录（P1-4；`date` = **起床日期**；时长分钟由起止时刻跨午夜换算）。
+class SleepEntry {
+  /// 构造睡眠记录。
+  const SleepEntry({
+    required this.id,
+    required this.dateKey,
+    required this.bedtime,
+    required this.wakeTime,
+    required this.minutes,
+    this.note = '',
+    this.source = RecordSource.manual,
+    this.edited = false,
+    this.createdAt = 0,
+  });
+
+  /// 记录 id。
+  final String id;
+
+  /// 起床日期（`YYYY-MM-DD`）。
+  final String dateKey;
+
+  /// 入睡时刻（`HH:mm`）。
+  final String bedtime;
+
+  /// 起床时刻（`HH:mm`）。
+  final String wakeTime;
+
+  /// 睡眠时长（分钟；30 ~ 960）。
+  final int minutes;
+
+  /// 备注。
+  final String note;
+
+  /// 录入来源。
+  final RecordSource source;
+
+  /// 是否被编辑过。
+  final bool edited;
+
+  /// 创建时刻（毫秒）。
+  final int createdAt;
+
+  /// 复制一份并替换给定字段。
+  SleepEntry copyWith({
+    String? dateKey,
+    String? bedtime,
+    String? wakeTime,
+    int? minutes,
+    String? note,
+    RecordSource? source,
+    bool? edited,
+    int? createdAt,
+  }) {
+    return SleepEntry(
+      id: id,
+      dateKey: dateKey ?? this.dateKey,
+      bedtime: bedtime ?? this.bedtime,
+      wakeTime: wakeTime ?? this.wakeTime,
+      minutes: minutes ?? this.minutes,
+      note: note ?? this.note,
+      source: source ?? this.source,
+      edited: edited ?? this.edited,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+}
+
 /// 体重模块设置（身高 / 目标体重 / 显示单位）。
 class WeightProfile {
   /// 构造体重设置。

@@ -1,5 +1,5 @@
 // ============================================================================
-// data_center/module_form_page.dart —— 七域**新增 / 编辑表单**（批 9 · S3；P1-1 补日程）
+// data_center/module_form_page.dart —— 八域**新增 / 编辑表单**（批 9 · S3；P1-1 补日程，P1-4 再加睡眠）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/batch9-engineering-design.md §2.4（命令层 =
 //         唯一落库入口；两入口同因失败 AUX-AC-31）+ §7 S3
@@ -30,6 +30,7 @@ import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/expiry/expiry_guard.dart' as expiry_fn;
+import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/weight/weight.dart' as weight_fn;
 import '../notify/reminder_planner.dart'
     show ReminderConfigSpec, ReminderTaskSpec;
@@ -51,7 +52,7 @@ const int _kLedgerMinFen = 1;
 /// 金额上限（分；9,999,999.99 元）。
 const int _kLedgerMaxFen = 999999999;
 
-/// 七域新增 / 编辑表单页。
+/// 八域新增 / 编辑表单页。
 class ModuleFormPage extends ConsumerStatefulWidget {
   /// 构造表单页。
   ///
@@ -437,6 +438,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         _pickPut('reminderMode', 'inherit');
         _pickPut('sound', 'inherit');
         break;
+      case DataCenterModule.sleep:
+        _ctrl('date', today);
+        break;
       case DataCenterModule.notes:
       case DataCenterModule.habits:
         break;
@@ -596,6 +600,20 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('customTime', custom['time']?.toString() ?? '');
           }
           _pickPut('sound', record.reminder?['sound']?.toString() ?? 'inherit');
+          break;
+        case DataCenterModule.sleep:
+          final list = await ref.read(sleepListProvider.future);
+          if (list.failed) throw StateError(list.error ?? '读取失败');
+          final record = _findById<SleepEntry>(
+            list.value!.entries,
+            widget.id!,
+            (SleepEntry e) => e.id,
+          );
+          if (record == null) throw StateError('gone');
+          _ctrl('bedtime', record.bedtime);
+          _ctrl('wakeTime', record.wakeTime);
+          _ctrl('date', record.dateKey);
+          _ctrl('note', record.note);
           break;
       }
       _snapshot();
@@ -795,6 +813,25 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           }
         }
         return null;
+      case DataCenterModule.sleep:
+        if (_ctrl('bedtime').text.trim().isEmpty ||
+            _ctrl('wakeTime').text.trim().isEmpty) {
+          return '入睡和起床的时刻都要填。';
+        }
+        final bed = sleep_fn.sleepParseTime(_ctrl('bedtime').text.trim());
+        final wake = sleep_fn.sleepParseTime(_ctrl('wakeTime').text.trim());
+        if (bed == null || wake == null) {
+          return '时刻写法不对，要 HH:mm 这样的 24 小时制时刻。';
+        }
+        final duration = sleep_fn.sleepDurationMinutes(bed, wake);
+        if (sleep_fn.sleepValidateDuration(duration)['ok'] != true) {
+          return '睡眠时长要在 30 分钟到 16 小时之间。';
+        }
+        if (_ctrl('date').text.trim().isEmpty) return '记睡眠要选日期。';
+        if (_ctrl('date').text.trim().compareTo(todayIso()) > 0) {
+          return '不能记录未来的睡眠。';
+        }
+        return null;
       case DataCenterModule.notes:
       case DataCenterModule.habits:
         // ⚠️ 新域校验只在命令层一份（AUX-AC-31）→ 表单不复制规则。
@@ -887,6 +924,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           return 'customTime';
         }
         return 'title';
+      case DataCenterModule.sleep:
+        if (sleep_fn.sleepParseTime(_ctrl('bedtime').text.trim()) == null) {
+          return 'bedtime';
+        }
+        if (sleep_fn.sleepParseTime(_ctrl('wakeTime').text.trim()) == null) {
+          return 'wakeTime';
+        }
+        return 'date';
       case DataCenterModule.notes:
         return 'body';
       case DataCenterModule.habits:
@@ -940,6 +985,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         if (failure.contains('选日期')) return 'date';
         if (failure.contains('体重')) return 'value';
         return null;
+      case DataCenterModule.sleep:
+        if (failure.contains('时刻')) return 'bedtime';
+        if (failure.contains('时长')) return 'wakeTime';
+        if (failure.contains('选日期') || failure.contains('未来的睡眠')) {
+          return 'date';
+        }
+        return null;
     }
   }
 
@@ -984,6 +1036,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           break;
         case DataCenterModule.weight:
           failure = await _saveWeight();
+          break;
+        case DataCenterModule.sleep:
+          failure = await _saveSleep();
           break;
         case DataCenterModule.notes:
           failure = await _saveNotes();
@@ -1289,6 +1344,62 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       await repo.update(entry);
     }
     return null;
+  }
+
+  Future<String?> _saveSleep() async {
+    final repo = ref.read(sleepRepositoryProvider);
+    final bedtime = _ctrl('bedtime').text.trim();
+    final wakeTime = _ctrl('wakeTime').text.trim();
+    final dateKey = _ctrl('date').text.trim();
+    final note = _ctrl('note').text.trim();
+    final made = sleep_fn.sleepMakeRecord(<String, dynamic>{
+      'bedtime': bedtime,
+      'wakeTime': wakeTime,
+      'date': dateKey,
+      'today': todayIso(),
+      'note': note,
+      'createdAt': coreNow().millisecondsSinceEpoch,
+    });
+    if (made['ok'] != true) return _sleepSaveReason(made['code'] as String);
+    final record = made['record'] as Map<String, dynamic>;
+    final entry = SleepEntry(
+      id: widget.id ?? '',
+      dateKey: record['date'] as String,
+      bedtime: record['bedtime'] as String,
+      wakeTime: record['wakeTime'] as String,
+      minutes: record['minutes'] as int,
+      note: record['note'] as String,
+      edited: widget.id != null,
+      createdAt: record['createdAt'] as int,
+    );
+    if (widget.id == null) {
+      await repo.add(entry);
+    } else {
+      // 编辑保留原创建时刻（列表同日时序不变）。
+      final current = await repo.find(widget.id!);
+      await repo.update(
+        entry.copyWith(createdAt: current?.createdAt ?? entry.createdAt),
+      );
+    }
+    return null;
+  }
+
+  /// 睡眠保存校验失败 → 可读原因（与工具层同文案）。
+  String _sleepSaveReason(String code) {
+    switch (code) {
+      case 'E_SLEEP_TIME':
+        return '时刻写法不对，要 HH:mm 这样的 24 小时制时刻。';
+      case 'E_SLEEP_DURATION':
+        return '睡眠时长要在 30 分钟到 16 小时之间。';
+      case 'E_SLEEP_DATE':
+        return '日期写法不对，要 YYYY-MM-DD 这样的真实日期。';
+      case 'E_SLEEP_FUTURE':
+        return '不能记录未来的睡眠。';
+      case 'E_SLEEP_NOTE':
+        return '备注太长了，最多 50 个字。';
+      default:
+        return '这条睡眠记录没通过校验。';
+    }
   }
 
   Future<String?> _saveNotes() async {
@@ -1640,6 +1751,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         return _todoFields(context, tokens);
       case DataCenterModule.weight:
         return _weightFields(context, tokens);
+      case DataCenterModule.sleep:
+        return _sleepFields(context, tokens);
       case DataCenterModule.notes:
         return <Widget>[];
       case DataCenterModule.habits:
@@ -2357,6 +2470,28 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         hint: '如：67.5',
       ),
       _dateField(context, tokens, label: '日期（默认今天）', key: 'date'),
+      _textField(tokens, label: '备注（可空）', key: 'note'),
+    ];
+  }
+
+  // ── 睡眠 ──────────────────────────────────────────────────────────────
+
+  List<Widget> _sleepFields(BuildContext context, AppTokenSet tokens) {
+    return <Widget>[
+      _textField(
+        tokens,
+        label: '入睡时刻（必填，HH:mm）',
+        key: 'bedtime',
+        hint: '如：23:30',
+      ),
+      _textField(
+        tokens,
+        label: '起床时刻（必填，HH:mm）',
+        key: 'wakeTime',
+        hint: '如：07:00',
+        helper: '时长按起止时刻算（跨午夜自动处理）；30 分钟到 16 小时。',
+      ),
+      _dateField(context, tokens, label: '日期（起床那天，默认今天）', key: 'date'),
       _textField(tokens, label: '备注（可空）', key: 'note'),
     ];
   }

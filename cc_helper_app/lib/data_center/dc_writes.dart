@@ -277,6 +277,16 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         ],
         confirmLabel: '删除这场日程',
       );
+    case DataCenterModule.sleep:
+      return DeleteConfirmCopy(
+        title: '删除「$name」？',
+        scopeLines: <String>[
+          '将删除睡眠记录「$name」，相关统计将随之更新。',
+          '只删这一条，其他记录不受影响。',
+          '此操作不可撤销。',
+        ],
+        confirmLabel: '删除这条睡眠记录',
+      );
   }
 }
 

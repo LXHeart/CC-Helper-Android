@@ -1,5 +1,5 @@
 // ============================================================================
-// data_center/module_detail_page.dart —— 七模块详情页（**可写**；批 9 · S3；P1-1 补日程）
+// data_center/module_detail_page.dart —— 八模块详情页（**可写**；批 9 · S3；P1-1 补日程，P1-4 再加睡眠）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
 //         （管理矩阵：按模块适用的新增 / 编辑 / 删除 / 状态操作；AD-019 修订旧
@@ -33,6 +33,7 @@ import '../agent/tools/expiry_tools.dart' show guardedStatusOf;
 import '../agent/tools/ledger_tools.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/habit/habit.dart' as habit_fn;
+import '../core_logic/sleep/sleep.dart' show sleepFormatDuration;
 import '../core_logic/weight/weight.dart';
 import '../notify/notify_copy.dart';
 import '../notify/notify_hooks.dart' show cancelScheduledFor;
@@ -340,6 +341,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           (ScheduleEvent r) => r.id,
           (List<ScheduleEvent> d) => d,
         );
+      case DataCenterModule.sleep:
+        return _findInRead(
+          sleepListProvider,
+          id,
+          (SleepEntry r) => r.id,
+          (SleepListData d) => d.entries,
+        );
     }
   }
 
@@ -553,6 +561,27 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           },
           retryTargets: <ProviderOrFamily>[scheduleListProvider],
           failureFallback: '日程读取失败',
+        );
+      case DataCenterModule.sleep:
+        final async = ref.watch(sleepListProvider);
+        return _whenDetail<SleepListData>(
+          async,
+          tokens,
+          (SleepListData data) {
+            final record = _find(
+              data.entries,
+              widget.id,
+              (SleepEntry e) => e.id,
+            );
+            return record == null
+                ? null
+                : _ResolvedDetail(
+                    _sleepDetail(record),
+                    <_DetailAction>[_deleteAction()],
+                  );
+          },
+          retryTargets: <ProviderOrFamily>[sleepListProvider],
+          failureFallback: '睡眠记录读取失败',
         );
     }
   }
@@ -1020,6 +1049,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               .delete(widget.id);
           if (!outcome.ok) failure = scheduleReasonText(outcome.reason);
           break;
+        case DataCenterModule.sleep:
+          final ok = await ref.read(sleepRepositoryProvider).remove(widget.id);
+          if (!ok) failure = '这条睡眠记录已经不在了，删除没落上。';
+          break;
       }
     } on ToolWriteException catch (error) {
       failure = error.reason;
@@ -1105,6 +1138,16 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             (ScheduleEvent e) => e.id,
           );
           return record?.title;
+        case DataCenterModule.sleep:
+          final read = await ref.read(sleepListProvider.future);
+          if (read.failed) return null;
+          final record = _find(
+            read.value!.entries,
+            widget.id,
+            (SleepEntry e) => e.id,
+          );
+          if (record == null) return null;
+          return '${sleepFormatDuration(record.minutes)}（${record.dateKey}）';
       }
     } on Object {
       return null;
@@ -1620,6 +1663,35 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           numeric: true,
         ),
         DataCenterField(label: '录入单位', value: _unitLabel(record.unit)),
+        DataCenterField(label: '日期', value: record.dateKey),
+        DataCenterField(
+          label: '备注',
+          value: record.note.isEmpty ? '无' : record.note,
+        ),
+        DataCenterField(label: '来源', value: _sourceLabel(record.source)),
+        DataCenterField(label: '是否修改过', value: record.edited ? '是' : '否'),
+      ],
+    );
+  }
+
+  /// 睡眠详情（时长 + 起止时刻 + 日期；**只呈现事实，不评价**）。
+  DataCenterDetail _sleepDetail(SleepEntry record) {
+    return DataCenterDetail(
+      module: DataCenterModule.sleep,
+      title: sleepFormatDuration(record.minutes),
+      statusLabel: record.edited ? '已修改' : null,
+      headlineNote: record.dateKey,
+      guideDraft: DataCenterModule.sleep.guideDraft(record.dateKey),
+      fields: <DataCenterField>[
+        DataCenterField(
+          label: '时长',
+          value: sleepFormatDuration(record.minutes),
+          numeric: true,
+        ),
+        DataCenterField(
+          label: '时间',
+          value: '${record.bedtime}–${record.wakeTime}',
+        ),
         DataCenterField(label: '日期', value: record.dateKey),
         DataCenterField(
           label: '备注',

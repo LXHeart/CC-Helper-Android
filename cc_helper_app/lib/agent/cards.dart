@@ -107,6 +107,11 @@ enum CardModule {
   /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
   ///   `switch (module)`）**必须**同步补分支，否则编译不过。
   briefing,
+
+  /// **睡眠**（P1-4 健康三件套）。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方同上。
+  sleep,
 }
 
 /// 折线图趋势点（批 9 D00d · ledger 六个月趋势的**结构化**数据位）。

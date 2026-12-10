@@ -195,7 +195,7 @@ void main() {
       ),
     );
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    expect(json.length, 19, reason: 'P0-5 + P1-1 + P1-2：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries`');
+    expect(json.length, 20, reason: 'P0-5 + P1-1 + P1-2 + P1-4：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries` + 睡眠 `sleep`');
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect((json['preferences']['items'] as List).single['title'], '不吃辣');
@@ -228,40 +228,100 @@ void main() {
   );
 
   test(
-    'v3 recovery restores memory, v1/v2 journal shapes stay valid',
+    'v6 recovery restores memory, v1/v2/v3/v4/v5 journal shapes stay valid',
     () async {
       await memories.save(title: '鞋码', content: '42', enabled: true);
       final before = raw.disk[StorageKeys.personalMemory]!;
-      // ⚠️ P1-2：当前槽位表已是 11 槽（journal v5）；v3 journal 必须按
-      //   **冻结的 v3 八槽表**（kClearJournalV3SlotNames）构造，否则
-      //   decodeClearJournal 按 v3 形状校验会判 null。
-      final slotKeys = <String, String>{
-        for (final s in clearSlots) s.slot: s.key,
-      };
+      // ⚠️ 当前槽位表已是 12 槽（journal v6）；恢复用 journal 按当前
+      //   `clearSlots` 构造，版本与槽位数必须配对，否则
+      //   decodeClearJournal 会判 null。
       final entries = <Map<String, Object>>[
-        for (final slot in kClearJournalV3SlotNames)
+        for (final slot in clearSlots)
           <String, Object>{
-            'slot': slot,
-            'present': raw.has(slotKeys[slot]!),
-            if (raw.has(slotKeys[slot]!)) 'value': raw.disk[slotKeys[slot]!]!,
+            'slot': slot.slot,
+            'present': raw.has(slot.key),
+            if (raw.has(slot.key)) 'value': raw.disk[slot.key]!,
           },
       ];
       final journal = <String, Object>{
-        'version': 3,
+        'version': kClearJournalVersion,
         'kind': 'clearAllUndo',
         'operationId': 'test-recovery',
         'createdAt': 1,
         'entries': entries,
       };
       expect(StorageService.decodeClearJournal(journal), isNotNull);
-      for (final count in [5, 7]) {
+      // 旧版形状仍可解码（冻结槽位表逐版对齐；P1-4：当前 v6 十二槽）。
+      const legacyShapes = <(int, List<String>)>[
+        (1, <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted']),
+        (
+          2,
+          <String>[
+            'main',
+            'prefs',
+            'aiKey',
+            'todo',
+            'corrupted',
+            'notes',
+            'habits',
+          ],
+        ),
+        (
+          3,
+          <String>[
+            'main',
+            'prefs',
+            'aiKey',
+            'todo',
+            'corrupted',
+            'notes',
+            'habits',
+            'personalMemory',
+          ],
+        ),
+        (
+          4,
+          <String>[
+            'main',
+            'prefs',
+            'aiKey',
+            'todo',
+            'corrupted',
+            'notes',
+            'habits',
+            'personalMemory',
+            'schedule',
+          ],
+        ),
+        (
+          5,
+          <String>[
+            'main',
+            'prefs',
+            'aiKey',
+            'todo',
+            'corrupted',
+            'notes',
+            'habits',
+            'personalMemory',
+            'schedule',
+            'preferences',
+            'weeklySummaries',
+          ],
+        ),
+      ];
+      for (final (version, slots) in legacyShapes) {
         expect(
           StorageService.decodeClearJournal(<String, Object>{
             ...journal,
-            'version': count == 5 ? 1 : 2,
-            'entries': entries.take(count).toList(),
+            'version': version,
+            'entries': <Map<String, Object>>[
+              for (final slot in slots)
+                <String, Object>{'slot': slot, 'present': false},
+            ],
           }),
           isNotNull,
+          reason: 'v$version 形状仍合法',
         );
       }
       raw.seed(StorageKeys.clearUndo, jsonEncode(journal));

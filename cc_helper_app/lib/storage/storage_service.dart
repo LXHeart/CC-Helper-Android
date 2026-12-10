@@ -3,10 +3,11 @@
 // 2026-12-05：个人记忆独立信封加入导出（15 键）与清空（8 槽，journal v3）。
 // 2026-12-09：P0-5 对话历史加入导出（16 键；去图片数据、去密钥，上限见 chat_backup.dart）。
 // 2026-12-10：P1-1 日程加入导出（17 键）。
+// 2026-12-10（P1-4）：睡眠独立信封加入导出（20 键）与清空（12 槽，journal v6）。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
-//       + §3 C-1「六模块存储信封 Dart schema」+ §2.4「RawStore 抽象 + 三态 +
+//       + §3 C-1「七模块存储信封 Dart schema」+ §2.4「RawStore 抽象 + 三态 +
 //       sameRaw + maintenance gate 语义原样」。
 //
 // 【映射来源】tool/l1_golden/source/utils/storage.js（历史存储语义兼容快照）
@@ -135,11 +136,13 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前十一槽，含个人记忆、日程与 P1-2 偏好 / 周摘要；逐槽核对键名）。
+/// 清空全部的槽位表（当前十二槽，含个人记忆、日程、睡眠与 P1-2 偏好 / 周摘要；逐槽核对键名）。
 ///
 /// ⚠️ **P1-2**：在尾部追加 `preferences` / `weeklySummaries` 两槽
 ///   （**顺序即语义**：先删主键、后删附属，新槽追加在尾部 → 旧槽的
 ///   **下标与顺序原样保留**；在途 v4 journal 仍按自身 entries 还原）。
+/// ⚠️ **P1-4**：`sleep` 一槽插在 `habits` 之后、`personalMemory` 之前
+///   （睡眠独立键整键清空；在途 v5 journal 仍按自身 entries 还原）。
 ///
 /// ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：5 槽 → **7 槽**
 ///   （追加 `notes` / `habits` 两个独立键；**顺序即语义**：先删主键、后删附属，
@@ -156,18 +159,34 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('corrupted', StorageKeys.corrupted),
   ClearSlot('notes', StorageKeys.notes),
   ClearSlot('habits', StorageKeys.habits),
+  ClearSlot('sleep', StorageKeys.sleep),
   ClearSlot('personalMemory', StorageKeys.personalMemory),
   ClearSlot('schedule', StorageKeys.schedule),
   ClearSlot('preferences', StorageKeys.preferences),
   ClearSlot('weeklySummaries', StorageKeys.weeklySummaries),
 ];
 
-/// 清空 journal 当前版本：v5 十一槽，新增 P1-2 偏好 / 周摘要。
+/// 清空 journal 当前版本：v6 十二槽，新增 P1-4 睡眠。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
-///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为当前十一槽，新清空写 v5。
-const int kClearJournalVersion = 5;
+///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为旧十一槽；v6 为当前十二槽，新清空写 v6。
+const int kClearJournalVersion = 6;
+
+/// Version 5 used eleven slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV5SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+];
 
 /// Version 4 used nine slots; preserve its exact decode/recovery shape.
 const List<String> kClearJournalV4SlotNames = <String>[
@@ -312,7 +331,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 19 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要）。
+/// 备份结果（当前 20 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 + 睡眠）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -324,16 +343,17 @@ class StorageBackupResult {
     this.habitsState,
     this.chatTruncated = false,
     this.scheduleState,
+    this.sleepState,
   });
 
   /// 是否成功。
   final bool ok;
 
-  /// 19 键 JSON 文本。
+  /// 20 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
-  /// `chatReadFailed` / `scheduleReadFailed` / `mainReadFailed` / `exportFailed`）。
+  /// `chatReadFailed` / `scheduleReadFailed` / `sleepReadFailed` / `mainReadFailed` / `exportFailed`）。
   final String? reason;
 
   /// 待办读盘状态（排查用）。
@@ -350,6 +370,9 @@ class StorageBackupResult {
 
   /// 日程读盘状态（排查用；P1-1）。
   final String? scheduleState;
+
+  /// 睡眠读盘状态（排查用；P1-4）。
+  final String? sleepState;
 }
 
 /// 待办读盘状态（四态 · F-07 异常表）。
@@ -850,6 +873,7 @@ class HabitsStore {
   ///
   /// ⚠️ `createdAtLocalDay` = **创建日冻结**（HABIT-AC-10/12）：非法日期**不猜**
   ///   → 该条按损坏算（收敛一个假创建日会毁掉连续算法的下界）。
+  /// ⚠️ P1-4：`kind` 原样保留（只认 `water` / `exercise`，其余收敛 null）。
   Habit? _normHabit(Object? raw) {
     if (raw is! Map) return null;
     final id = raw['id'];
@@ -858,25 +882,37 @@ class HabitsStore {
     if (id is! String || id.isEmpty) return null;
     if (name is! String || name.isEmpty) return null;
     if (!todoIsRealDate(day)) return null;
-    return Habit(id: id, name: name, createdAtLocalDay: day.toString());
+    final kind = raw['kind'];
+    return Habit(
+      id: id,
+      name: name,
+      createdAtLocalDay: day.toString(),
+      kind: kind == 'water' || kind == 'exercise' ? kind as String : null,
+    );
   }
 
   /// 打卡条目归一化（身份字段不合法 → null = 该条损坏）。
   ///
   /// ⚠️ 打卡指向的习惯不存在 → **容忍**（孤儿打卡是惰性数据，不影响任何
   ///   现存习惯的连续计算；删除习惯时命令层连带清理，不再孳生）。
+  /// ⚠️ P1-4：`amount` / `count` 原样保留（非负整数才认；其余收敛 null）。
   CheckIn? _normCheckIn(Object? raw) {
     if (raw is! Map) return null;
     final habitId = raw['habitId'];
     final dateKey = raw['dateKey'];
     if (habitId is! String || habitId.isEmpty) return null;
     if (!todoIsRealDate(dateKey)) return null;
+    int? amountOf(Object? v) => v is num && v.isFinite && v.toInt() >= 0
+        ? v.toInt()
+        : null;
     return CheckIn(
       habitId: habitId,
       dateKey: dateKey.toString(),
       updatedAt: raw['updatedAt'] is num && (raw['updatedAt']! as num).isFinite
           ? (raw['updatedAt']! as num).toInt()
           : 0,
+      amount: amountOf(raw['amount']),
+      count: amountOf(raw['count']),
     );
   }
 
@@ -1277,7 +1313,7 @@ class ScheduleStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**19 键备份的 `schedule` 键**；字段名与本地存储同构）。
+  /// 导出信封（**20 键备份的 `schedule` 键**；字段名与本地存储同构）。
   static Map<String, dynamic> exportEnvelope(
     List<ScheduleEvent> events, {
     required int updatedAt,
@@ -1367,6 +1403,239 @@ class ScheduleReadResult {
   final Map<String, dynamic>? envelope;
 }
 
+/// 睡眠存储层（独立键 [StorageKeys.sleep]；版本 1；P1-4）。
+class SleepStore {
+  /// 构造睡眠存储层。
+  SleepStore({required this.rawStore, WriteQueue? queue})
+    : queue = queue ?? SerialWriteQueue();
+
+  /// 底层原始存储。
+  final RawStore rawStore;
+
+  /// 睡眠独立键。
+  static const String sleepKey = StorageKeys.sleep;
+
+  /// 信封结构版本。
+  static const int sleepVersion = 1;
+
+  /// 「读不出来」判定（口径同 [TodoStore.isReadError]）。
+  static bool isReadError(String state) => !(state == 'ok' || state == 'empty');
+
+  /// 串行写队列（与主库 / todo 共用一条链）。
+  final WriteQueue queue;
+
+  /// **变更回调**（真写成功才发）。
+  void Function()? onChanged;
+
+  /// 睡眠条目归一化（身份字段不合法 → null = 该条损坏）。
+  ///
+  /// ⚠️ 时长必须与起止时刻**自洽**（`minutes == 跨午夜时长`）且落在
+  ///   30 分钟 ~ 16 小时内；不一致 = 该条损坏（不猜、不收敛）。
+  SleepRecord? _normRecord(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final date = raw['date'];
+    final bedtime = raw['bedtime'];
+    final wakeTime = raw['wakeTime'];
+    final minutes = raw['minutes'];
+    if (id is! String || id.isEmpty) return null;
+    if (!todoIsRealDate(date)) return null;
+    if (bedtime is! String || wakeTime is! String) return null;
+    final bed = _parseMinutes(bedtime);
+    final wake = _parseMinutes(wakeTime);
+    if (bed == null || wake == null) return null;
+    if (minutes is! num || !minutes.isFinite) return null;
+    var expected = wake - bed;
+    if (expected <= 0) expected += 1440;
+    if (minutes.toInt() != expected) return null;
+    if (expected < 30 || expected > 960) return null;
+    int intOf(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
+    return SleepRecord(
+      id: id,
+      date: date.toString(),
+      bedtime: bedtime,
+      wakeTime: wakeTime,
+      minutes: expected,
+      note: raw['note'] is String ? raw['note']! as String : '',
+      source: raw['source'] is String ? raw['source']! as String : 'manual',
+      edited: raw['edited'] == true,
+      createdAt: intOf(raw['createdAt']),
+    );
+  }
+
+  /// `HH:mm` → 自 00:00 起的分钟数；不合法 → null。
+  static int? _parseMinutes(String text) {
+    final m = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(text);
+    if (m == null) return null;
+    return int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
+  }
+
+  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；id 重复 = 损坏）。
+  Future<SleepReadResult> loadState() async {
+    final raw = await rawStore.read(sleepKey);
+    if (raw.state == RawReadState.absent) {
+      return SleepReadResult(
+        state: 'empty',
+        records: const <SleepRecord>[],
+        envelope: emptyEnvelope(),
+      );
+    }
+    if (raw.state == RawReadState.ioError) {
+      return const SleepReadResult(state: 'ioError', records: <SleepRecord>[]);
+    }
+    Object? parsed;
+    var broken = false;
+    try {
+      final value = raw.value;
+      parsed = value is String ? jsonDecode(value) : value;
+    } catch (_) {
+      broken = true;
+    }
+    List<dynamic>? list;
+    if (!broken) {
+      if (parsed is Map && parsed['records'] is List) {
+        list = parsed['records'] as List<dynamic>;
+      } else {
+        broken = true; // 结构不对 = 坏了
+      }
+    }
+    if (broken) {
+      return const SleepReadResult(
+        state: 'corrupted',
+        records: <SleepRecord>[],
+      );
+    }
+    if (parsed is Map && parsed['version'] != null) {
+      final version = parsed['version'];
+      final n = version is num ? version.toInt() : -1;
+      if (n != sleepVersion) {
+        return const SleepReadResult(
+          state: 'badVersion',
+          records: <SleepRecord>[],
+        );
+      }
+    }
+    final out = <SleepRecord>[];
+    final ids = <String>{};
+    for (final entry in list!) {
+      final record = _normRecord(entry);
+      if (record == null || ids.contains(record.id)) {
+        return const SleepReadResult(
+          state: 'corrupted',
+          records: <SleepRecord>[],
+        );
+      }
+      ids.add(record.id);
+      out.add(record);
+    }
+    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
+        ? (parsed['updatedAt']! as num).toInt()
+        : 0;
+    return SleepReadResult(
+      state: 'ok',
+      records: out,
+      envelope: <String, dynamic>{
+        'version': sleepVersion,
+        'records': out.map((SleepRecord r) => r.toMap()).toList(),
+        'updatedAt': updatedAt,
+      },
+    );
+  }
+
+  /// 空信封（**合法空态**）。
+  static Map<String, dynamic> emptyEnvelope() => <String, dynamic>{
+    'version': sleepVersion,
+    'records': <dynamic>[],
+    'updatedAt': 0,
+  };
+
+  /// 导出信封（**20 键备份的 `sleep` 键**）。
+  static Map<String, dynamic> exportEnvelope(
+    List<SleepRecord> records, {
+    required int updatedAt,
+  }) => <String, dynamic>{
+    'version': sleepVersion,
+    'records': records.map((SleepRecord r) => r.toMap()).toList(),
+    'updatedAt': updatedAt,
+  };
+
+  /// **读 → 改 → 写**（写路径唯一入口；纪律同 [NotesStore.mutate]）。
+  Future<Map<String, dynamic>> mutate(
+    List<SleepRecord>? Function(List<SleepRecord> records) fn,
+  ) async {
+    final result = await queue.submit<Map<String, dynamic>>(() async {
+      final r = await loadState();
+      if (isReadError(r.state)) {
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'readFailed',
+          'records': <SleepRecord>[],
+        };
+      }
+      List<SleepRecord>? next;
+      try {
+        next = fn(r.records);
+      } catch (_) {
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'saveFailed',
+          'records': <SleepRecord>[],
+        };
+      }
+      if (next == null) {
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'notFound',
+          'records': <SleepRecord>[],
+        };
+      }
+      final ok = await _write(next);
+      return <String, dynamic>{
+        'ok': ok,
+        'reason': ok ? '' : 'saveFailed',
+        'records': ok ? next : <SleepRecord>[],
+      };
+    });
+    if (result['ok'] == true) onChanged?.call();
+    return result;
+  }
+
+  /// 写回（独立键 + 带版本号）。
+  Future<bool> _write(List<SleepRecord> records) async {
+    final envelope = exportEnvelope(
+      records,
+      updatedAt: coreNow().millisecondsSinceEpoch,
+    );
+    return rawStore.write(sleepKey, jsonEncode(envelope));
+  }
+
+  /// 清空（**只删睡眠那一个键**；其余域与密钥不受影响）。
+  Future<bool> clear() async {
+    final ok = await _clearStoredKey(rawStore, queue, sleepKey);
+    if (ok) onChanged?.call();
+    return ok;
+  }
+}
+
+/// 睡眠读盘结果（五态）。
+class SleepReadResult {
+  /// 构造读盘结果。
+  const SleepReadResult({
+    required this.state,
+    required this.records,
+    this.envelope,
+  });
+
+  /// 状态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`。
+  final String state;
+
+  /// 条目（只在 `ok` 时有内容）。
+  final List<SleepRecord> records;
+
+  /// 存储信封的可用副本（`empty` / `ok` 时有）。
+  final Map<String, dynamic>? envelope;
+}
+
 /// 存储编排层（照搬 `storage.js` 的可观察语义）。
 class StorageService {
   /// 构造存储层。
@@ -1381,6 +1650,7 @@ class StorageService {
     NotesStore? notesStore,
     HabitsStore? habitsStore,
     ScheduleStore? scheduleStore,
+    SleepStore? sleepStore,
     EnvelopeMigrator? migrator,
     MaintenanceGate? gate,
     WriteQueue? queue,
@@ -1393,6 +1663,8 @@ class StorageService {
         habitsStore ?? HabitsStore(rawStore: rawStore, queue: queue);
     this.scheduleStore =
         scheduleStore ?? ScheduleStore(rawStore: rawStore, queue: queue);
+    this.sleepStore =
+        sleepStore ?? SleepStore(rawStore: rawStore, queue: queue);
     personalMemoryStore = PersonalMemoryStore(
       rawStore: rawStore,
       queue: this.queue,
@@ -1423,6 +1695,8 @@ class StorageService {
         changeSignal.emit(StorageChangeScope.habits);
     this.scheduleStore.onChanged = () =>
         changeSignal.emit(StorageChangeScope.schedule);
+    this.sleepStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.sleep);
   }
 
   /// 底层原始存储。
@@ -1439,6 +1713,9 @@ class StorageService {
 
   /// 日程存储层（**P1-1**；构造时未注入 → 就地构造）。
   late final ScheduleStore scheduleStore;
+
+  /// 睡眠存储层（**P1-4**；构造时未注入 → 就地构造）。
+  late final SleepStore sleepStore;
 
   /// Explicit personal memories, sharing the resolved queue and gate.
   late final PersonalMemoryStore personalMemoryStore;
@@ -2245,10 +2522,10 @@ class StorageService {
   /// 强随机源（**进程级单例**；只在生成 `operationId` 时用）。
   static final Random _secureRandom = Random.secure();
 
-  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5）。
+  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5/v6）。
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
-  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）与 v5（十一槽）均合法；
+  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）与 v6（十二槽）均合法；
   /// entries 长度、槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
@@ -2261,10 +2538,12 @@ class StorageService {
     final version = journal['version'];
     if (version is! int) return null;
     if (version != kClearJournalVersion &&
+        version != 3 &&
         version != kClearJournalLegacyVersion &&
         version != 2 &&
         version != 3 &&
-        version != 4) {
+        version != 4 &&
+        version != 5) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -2275,8 +2554,11 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 5
+        ? kClearJournalV5SlotNames
         : version == 4
         ? kClearJournalV4SlotNames
+
         : version == 3
         ? kClearJournalV3SlotNames
         : version == 2
@@ -2606,11 +2888,13 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 导出 **19 键**备份（**任一新域读失败 → 整体导出失败**）。
+  /// 导出 **20 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
+  /// ⚠️ **P1-4**：19 键 → **20 键**（+ `sleep`）；睡眠读失败 → **整体导出失败**
+  ///   （AUX-AC-23 同口径，不以空数组冒充）。
   /// ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ `notes` + `habits`）；
   ///   notes / habits 任一读取失败 → **整体导出失败**（不以空数组冒充）。
-  /// ⚠️ **P0-5**：14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 = 19 键。对话信封经
+  /// ⚠️ **P0-5**：14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 + 睡眠 = 20 键。对话信封经
   ///   `sanitizeChatBackupEnvelope` 清洗 + 封顶（去图片数据、去密钥、
   ///   最多 500 条 / 512 KiB，见 `chat_backup.dart`）；读不出来 / 损坏 /
   ///   部分损坏 → **整体导出失败**（`chatReadFailed`，不拿残缺历史冒充
@@ -2669,7 +2953,7 @@ class StorageService {
           habitsState: habitsRes.state,
         );
       }
-      // ⚠️ **P1-1 + P1-2 · 19 键**：日程读失败 → **整体导出失败**（与 notes/habits 同口径）。
+      // ⚠️ **P1-1 · 17 键**：日程读失败 → **整体导出失败**（与 notes/habits 同口径）。
       final scheduleRes = await scheduleStore.loadState();
       if (ScheduleStore.isReadError(scheduleRes.state)) {
         return StorageBackupResult(
@@ -2679,6 +2963,18 @@ class StorageService {
           notesState: notesRes.state,
           habitsState: habitsRes.state,
           scheduleState: scheduleRes.state,
+        );
+      }
+      // ⚠️ **P1-4 · 20 键**：睡眠读失败 → **整体导出失败**（与 notes/habits 同口径）。
+      final sleepRes = await sleepStore.loadState();
+      if (SleepStore.isReadError(sleepRes.state)) {
+        return StorageBackupResult(
+          ok: false,
+          reason: 'sleepReadFailed',
+          todoState: todoRes.state,
+          notesState: notesRes.state,
+          habitsState: habitsRes.state,
+          sleepState: sleepRes.state,
         );
       }
       final memoryRes = await personalMemoryStore.loadState();
@@ -2725,6 +3021,7 @@ class StorageService {
         chatTruncated = sanitized.truncated;
       }
       // ⚠️ **P1-2 · 19 键**：偏好 / 周摘要读失败 → **整体导出失败**。
+      //   （P1-4 后备份为 20 键；本行读失败口径不变。）
       final preferencesRes = await preferenceStore.loadState();
       if (!preferencesRes.readable) {
         return const StorageBackupResult(
@@ -2765,6 +3062,10 @@ class StorageService {
         scheduleRes.events,
         updatedAt: (scheduleRes.envelope?['updatedAt'] ?? 0) as int,
       );
+      payload['sleep'] = SleepStore.exportEnvelope(
+        sleepRes.records,
+        updatedAt: (sleepRes.envelope?['updatedAt'] ?? 0) as int,
+      );
       return StorageBackupResult(
         ok: true,
         json: jsonEncode(payload),
@@ -2774,6 +3075,7 @@ class StorageService {
         habitsState: habitsRes.state,
         chatTruncated: chatTruncated,
         scheduleState: scheduleRes.state,
+        sleepState: sleepRes.state,
       );
     });
   }
@@ -2919,11 +3221,32 @@ class StorageService {
 
   /// 清空**日程**（模块级清空；**只动日程独立键**；P1-1）。
   ///
-  /// ⚠️ **隔离性**：其余六域与密钥**都不受影响**；不写 clearAll 的 journal。
+  /// ⚠️ **隔离性**：其余七域与密钥**都不受影响**；不写 clearAll 的 journal。
   ///   已排程的日程闹钟不由本处逐条撤——触发时发布门按「事件已不在库」
   ///   判 drop（与待办删除后残留闹钟同一处置），不产生误提醒。
   Future<StorageClearResult> clearSchedule() async {
     final ok = await scheduleStore.clear();
+    if (!ok) {
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'saveFailed',
+      );
+    }
+    return const StorageClearResult(
+      ok: true,
+      mainDeleted: false,
+      status: 'cleared',
+      reason: '',
+    );
+  }
+
+  /// 清空**睡眠**（模块级清空；**只动睡眠独立键**，P1-4）。
+  ///
+  /// ⚠️ **隔离性**：其余七域与密钥**都不受影响**；不写 clearAll 的 journal。
+  Future<StorageClearResult> clearSleep() async {
+    final ok = await sleepStore.clear();
     if (!ok) {
       return const StorageClearResult(
         ok: false,

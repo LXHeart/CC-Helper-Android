@@ -236,6 +236,31 @@ abstract class TodoRepository {
   Future<int> clearCompleted();
 }
 
+/// 睡眠仓储（工具层端口；P1-4）。
+abstract class SleepRepository {
+  /// 列记录（可按某日 / 区间过滤；**日期倒序**）。
+  Future<List<SleepEntry>> list({
+    String? dateKey,
+    String? fromDate,
+    String? toDate,
+  });
+
+  /// 按 id 取一条。
+  Future<SleepEntry?> find(String id);
+
+  /// 取最新一条（指定日期则取该日最新）。
+  Future<SleepEntry?> latest({String? dateKey});
+
+  /// 新增一条（同日多条直接新增，不询问覆盖）。
+  Future<SleepEntry> add(SleepEntry entry);
+
+  /// 更新一条（同 id 当前值）。
+  Future<SleepEntry> update(SleepEntry entry);
+
+  /// 删除一条；成功返回 true。
+  Future<bool> remove(String id);
+}
+
 /// 体重仓储（工具层端口）。
 abstract class WeightRepository {
   /// 列记录（可按某日 / 区间过滤）。
@@ -301,6 +326,7 @@ class ToolServices {
     required this.todo,
     required this.weight,
     required this.kit,
+    this.sleep,
     this.expiryThresholdDays = 7,
     this.todoCommands,
     this.notesCommands,
@@ -319,6 +345,9 @@ class ToolServices {
 
   /// 体重仓储。
   final WeightRepository weight;
+
+  /// 睡眠仓储（P1-4；null = 该服务包未接睡眠域 → 工具如实失败，不伪装空库）。
+  final SleepRepository? sleep;
 
   /// kit 计算服务。
   final KitService kit;

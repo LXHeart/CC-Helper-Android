@@ -820,6 +820,9 @@ class _ResultCardState extends State<ResultCard> {
       // P1-1：日程暂无专属身份色（令牌总数钉死 51 项，accent-2 已删）→
       //   复用 accent-3（深蓝）；专属令牌需设计席另行裁决。
       case CardModule.schedule:
+      // P1-4：睡眠复用体重同系 accent-3（健康三件套同色；不新增令牌，
+      //   新增令牌需走设计席流程）。
+      case CardModule.sleep:
         return '3';
       // 今日简报卡使用品牌徽章，不使用预留的 accent-planned 身份色。
       case CardModule.briefing:
@@ -847,6 +850,9 @@ class _ResultCardState extends State<ResultCard> {
         return '习惯';
       case CardModule.schedule:
         return '日程';
+      // ⚠️ P1-4：新增模块分支（编译必需）。
+      case CardModule.sleep:
+        return '睡眠';
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
         return '简报';
@@ -873,6 +879,9 @@ class _ResultCardState extends State<ResultCard> {
         return 'flame';
       case CardModule.schedule:
         return 'calendar';
+      // ⚠️ P1-4：新增模块分支（编译必需）。
+      case CardModule.sleep:
+        return 'moon';
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
         return 'spark';

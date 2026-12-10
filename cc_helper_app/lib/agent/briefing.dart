@@ -27,7 +27,11 @@
 //     0 差值显示 0，**不把缺测补 0**。
 // ============================================================================
 
+import '../core_logic/habit/habit.dart' show habitStreak;
+import '../core_logic/sleep/sleep.dart' show sleepFormatChange, sleepFormatDuration;
 import '../memory/weekly_summary.dart';
+import '../storage/envelope.dart' show CheckIn, Habit;
+import '../storage/storage_service.dart' show HabitsStore;
 import 'cards.dart';
 import 'data_repositories.dart';
 import 'date_utils.dart';
@@ -147,6 +151,12 @@ class BriefingCopy {
   static String weeklyDetail(WeeklySummary summary) =>
       summary.lines.join(' · ');
 
+  /// 睡眠块标题（P1-4）。
+  static const String sleepTitle = '睡眠';
+
+  /// 运动块标题（P1-4）。
+  static const String exerciseTitle = '运动';
+
   /// 某块**读取失败**时的如实标记（**绝不伪装为 0** · PRO-AC-10）。
   static const String readFailed = '读取失败';
 
@@ -186,6 +196,35 @@ class BriefingCopy {
     return parts.join(' · ');
   }
 
+  /// 睡眠块内容（P1-4：昨晚时长 + 起止时刻 + 较上次；**不评价**）。
+  static String sleepDetail({
+    required bool isToday,
+    required String dateKey,
+    required String valueText,
+    required String rangeText,
+    String? deltaText,
+  }) {
+    final parts = <String>[
+      isToday ? '昨晚睡眠 $valueText（$rangeText）' : '上次记录 $valueText（$dateKey）',
+    ];
+    if (!isToday) parts.add('昨晚还没有记录');
+    if (deltaText != null) parts.add('较上次 $deltaText');
+    return parts.join(' · ');
+  }
+
+  /// 运动块内容（P1-4：今天累计次数 / 分钟 + 连续天数；**不评价**）。
+  static String exerciseDetail({
+    required bool checkedToday,
+    int? count,
+    int? minutes,
+    int? streak,
+  }) {
+    if (!checkedToday) return '今天还没运动';
+    final parts = <String>['今天运动 $count 次 · $minutes 分钟'];
+    if (streak != null && streak > 0) parts.add('连续 $streak 天');
+    return parts.join(' · ');
+  }
+
   /// 分 → 元（**两位小数**；从整数分格式化，F9.3）。
   static String yuan(int fen) {
     final negative = fen < 0;
@@ -200,7 +239,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
   /// 构造生成器。
   ///
   /// [weeklySummary] = P1-2 摘要层：已生成的本周摘要（本地规则聚合，
-  /// 不调 LLM）；有值时简报末尾追加「本周回顾」一块，无值时保持原四块。
+  /// 不调 LLM）；有值时在体重块后、睡眠块前插入「本周回顾」一块，无值时保持原六块。
   LocalBriefingBuilder({
     required this.services,
     required this.frequency,
@@ -228,6 +267,10 @@ class LocalBriefingBuilder implements BriefingBuilder {
       await _todoItem(dateKey),
       await _weightItem(dateKey),
       if (weeklySummary != null) _weeklyItem(weeklySummary!),
+      // ⚠️ P1-4：睡眠 / 运动追加在后 —— 原有四块的顺序与下标不动（既有单测
+      //   按下标取块；新增块只在末尾加）。
+      await _sleepItem(dateKey),
+      await _exerciseItem(dateKey),
     ];
     return Briefing(
       dateKey: dateKey,
@@ -366,6 +409,106 @@ class LocalBriefingBuilder implements BriefingBuilder {
       route: route,
       state: BriefingBlockState.failed,
     );
+  }
+
+  /// 睡眠块（P1-4：昨晚睡眠 / 上次记录 + 较上次；**不评价**）。
+  Future<BriefingItem> _sleepItem(String dateKey) async {
+    try {
+      final repo = services.sleep;
+      if (repo == null) {
+        throw const ToolReadException('睡眠存储还没接上。');
+      }
+      final entries = await repo.list();
+      if (entries.isEmpty) {
+        return const BriefingItem(
+          title: BriefingCopy.sleepTitle,
+          detail: '还没有睡眠记录',
+          route: 'sleep',
+        );
+      }
+      final latest = entries.first;
+      final isToday = latest.dateKey == dateKey;
+      String? deltaText;
+      if (entries.length >= 2) {
+        deltaText = sleepFormatChange(entries[0].minutes - entries[1].minutes);
+      }
+      return BriefingItem(
+        title: BriefingCopy.sleepTitle,
+        detail: BriefingCopy.sleepDetail(
+          isToday: isToday,
+          dateKey: latest.dateKey,
+          valueText: sleepFormatDuration(latest.minutes),
+          rangeText: '${latest.bedtime}–${latest.wakeTime}',
+          deltaText: deltaText,
+        ),
+        route: 'sleep',
+      );
+    } on Object {
+      return _failed(BriefingCopy.sleepTitle, 'sleep');
+    }
+  }
+
+  /// 运动块（P1-4：今天累计次数 / 分钟 + 连续天数；**不评价**）。
+  Future<BriefingItem> _exerciseItem(String dateKey) async {
+    try {
+      final commands = services.habitsCommands;
+      if (commands == null) {
+        throw const ToolReadException('习惯存储还没接上。');
+      }
+      final state = await commands.store.loadState();
+      if (HabitsStore.isReadError(state.state)) {
+        throw const ToolReadException('习惯数据读不出来。');
+      }
+      Habit? exercise;
+      for (final habit in state.habits) {
+        if (habit.kind == 'exercise') {
+          exercise = habit;
+          break;
+        }
+      }
+      if (exercise == null) {
+        return const BriefingItem(
+          title: BriefingCopy.exerciseTitle,
+          detail: '今天还没运动',
+          route: 'habits',
+        );
+      }
+      CheckIn? todayCheckin;
+      for (final checkin in state.checkins) {
+        if (checkin.habitId == exercise.id && checkin.dateKey == dateKey) {
+          todayCheckin = checkin;
+          break;
+        }
+      }
+      if (todayCheckin == null) {
+        return const BriefingItem(
+          title: BriefingCopy.exerciseTitle,
+          detail: '今天还没运动',
+          route: 'habits',
+        );
+      }
+      final maps = <Map<String, dynamic>>[
+        for (final c in state.checkins)
+          <String, dynamic>{
+            'habitId': c.habitId,
+            'dateKey': c.dateKey,
+            'updatedAt': c.updatedAt,
+          },
+      ];
+      final streak = habitStreak(exercise.toMap(), maps, dateKey);
+      return BriefingItem(
+        title: BriefingCopy.exerciseTitle,
+        detail: BriefingCopy.exerciseDetail(
+          checkedToday: true,
+          count: todayCheckin.count ?? 0,
+          minutes: todayCheckin.amount ?? 0,
+          streak: streak,
+        ),
+        route: 'habits',
+      );
+    } on Object {
+      return _failed(BriefingCopy.exerciseTitle, 'habits');
+    }
   }
 }
 

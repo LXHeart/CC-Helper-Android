@@ -411,8 +411,8 @@ void main() {
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        19,
-        reason: '导出 = 19 键（含个人记忆、日程、对话历史与偏好 / 周摘要）（15 键 + chat + schedule + preferences + weeklySummaries；完整，不撕裂）',
+        20,
+        reason: '导出 = 20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要）（15 键 + chat + schedule + sleep + preferences + weeklySummaries；完整，不撕裂）',
       );
       expect(
         (payload['items']! as List<dynamic>).length,
@@ -436,8 +436,8 @@ void main() {
     });
   });
 
-  group('D4 行为不变量（断言随 P1-2 升 19 键（含个人记忆、日程、对话历史与偏好 / 周摘要））', () {
-    test('导出 = 19 键（含个人记忆、日程、对话历史与偏好 / 周摘要）（逐键核对；15 键 + chat + schedule + preferences + weeklySummaries）', () async {
+  group('D4 行为不变量（断言随 P1-2 升 19 键、P1-4 升 20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要））', () {
+    test('导出 = 20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要）（逐键核对；15 键 + chat + schedule + sleep + preferences + weeklySummaries）', () async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
@@ -471,12 +471,13 @@ void main() {
           'notes',
           'habits',
           'schedule',
+          'sleep',
           'personalMemory',
           'chat',
           'preferences',
           'weeklySummaries',
         },
-        reason: '导出 = L1 的 11 键 + todo + notes + habits + schedule + personalMemory + chat + preferences + weeklySummaries = **19 键**（P1-1 + P1-2 逐键核对）',
+        reason: '导出 = L1 的 11 键 + todo + notes + habits + schedule + sleep + personalMemory + chat + preferences + weeklySummaries = **20 键**（P1-1 + P1-2 + P1-4 逐键核对）',
       );
       expect(payload['todo'], isA<Map<String, dynamic>>());
       // ⚠️ 批 9：新域键恒在（本用例盘上没有 notes/habits → 合法空信封，不是缺键）。
@@ -486,6 +487,12 @@ void main() {
         isEmpty,
       );
       expect(payload['habits'], isA<Map<String, dynamic>>());
+      // ⚠️ P1-4：sleep 键恒在（盘上没有睡眠记录 → 合法空信封，不是缺键）。
+      expect(payload['sleep'], isA<Map<String, dynamic>>());
+      expect(
+        (payload['sleep']! as Map<String, dynamic>)['records']! as List<dynamic>,
+        isEmpty,
+      );
     });
 
     test('todo 读失败 → 整体导出失败（不拿空数据冒充完整备份）', () async {

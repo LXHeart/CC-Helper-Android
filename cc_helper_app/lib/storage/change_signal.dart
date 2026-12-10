@@ -44,6 +44,9 @@ enum StorageChangeScope {
   /// 日程域（独立键；**P1-1 新增**）。
   schedule,
 
+  /// 睡眠域（独立键；**P1-4 新增**）。
+  sleep,
+
   /// User-authored personal memories.
   personalMemory,
 

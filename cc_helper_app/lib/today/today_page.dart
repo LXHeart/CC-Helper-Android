@@ -136,6 +136,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ref.invalidate(habitsListProvider);
       ref.invalidate(missedRemindersProvider);
       ref.invalidate(scheduleListProvider);
+      ref.invalidate(sleepListProvider);
     } finally {
       _refreshing = false;
       if (mounted) _scheduleMidnight();
@@ -184,6 +185,13 @@ class _TodayPageState extends ConsumerState<TodayPage>
             ref.watch(scheduleListProvider),
             (data) => scheduleEvents(data, _dateKey, _range),
             '日程读取失败',
+          );
+    final sleep = _range != ScheduleRange.today
+        ? const _ScheduleSource()
+        : _ScheduleSource.from(
+            ref.watch(sleepListProvider),
+            (data) => todaySleep(data.entries, _dateKey),
+            '睡眠读取失败',
           );
     final savedGrouping = ref.watch(scheduleGroupingProvider).value;
     final grouping =
@@ -310,6 +318,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   child: const Text('查看今天的习惯'),
                 ),
               ),
+            if (_range == ScheduleRange.today)
+              _section('昨晚睡眠', _sourceRows(sleep, '昨晚还没有睡眠记录')),
           ],
         ),
       ),
@@ -797,11 +807,13 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   Widget _row(TodayItem item, AppTokenSet tokens) {
     // 行图标键取自原型镜头 today（todo/box/flame，shots-chat.js:149-159）；
-    // 日程用 calendar；其余模块不会进今天页（TodayItem 只产自四段投影）。
+    // 日程用 calendar，睡眠行用 moon；其余模块不会进今天页
+    // （TodayItem 只产自四段投影）。
     final icon = switch (item.module) {
       DataCenterModule.todo => 'todo',
       DataCenterModule.expiry => 'box',
       DataCenterModule.schedule => 'calendar',
+      DataCenterModule.sleep => 'moon',
       _ => 'flame',
     };
     return InkWell(
