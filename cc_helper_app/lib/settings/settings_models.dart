@@ -153,6 +153,9 @@ class SettingsState {
     this.todoSoundDefault = 'silent',
     this.todoReminderEnabled = true,
     this.todoDefaultTiming = kDefaultTodoTimingLead,
+    this.linkExpiryTodo = true,
+    this.linkOverdueBriefing = true,
+    this.linkHabitBreak = true,
     this.weightUnit = 'kg',
     this.heightCm,
     this.targetWeightKg,
@@ -208,6 +211,16 @@ class SettingsState {
   ///   `10m` / `1h` / `1d` / `7d`；默认 `1d`；单条配置可覆盖）。
   final String todoDefaultTiming;
 
+  /// 跨域联动 · 规则 ① 开关（P1-5：物品 3 天内到期 → 待办建议；默认开）。
+  final bool linkExpiryTodo;
+
+  /// 跨域联动 · 规则 ② 开关（P1-5：待办逾期 → 次日简报置顶；默认开）。
+  final bool linkOverdueBriefing;
+
+  /// 跨域联动 · 规则 ③ 开关（P1-5：习惯连续中断 3 天 → 简报中性事实提示；
+  /// 默认开）。
+  final bool linkHabitBreak;
+
   /// 体重显示单位（kg / jin / lb）。
   final String weightUnit;
 
@@ -245,6 +258,9 @@ class SettingsState {
     String? todoSoundDefault,
     bool? todoReminderEnabled,
     String? todoDefaultTiming,
+    bool? linkExpiryTodo,
+    bool? linkOverdueBriefing,
+    bool? linkHabitBreak,
     String? weightUnit,
     double? heightCm,
     double? targetWeightKg,
@@ -272,6 +288,9 @@ class SettingsState {
       todoSoundDefault: todoSoundDefault ?? this.todoSoundDefault,
       todoReminderEnabled: todoReminderEnabled ?? this.todoReminderEnabled,
       todoDefaultTiming: todoDefaultTiming ?? this.todoDefaultTiming,
+      linkExpiryTodo: linkExpiryTodo ?? this.linkExpiryTodo,
+      linkOverdueBriefing: linkOverdueBriefing ?? this.linkOverdueBriefing,
+      linkHabitBreak: linkHabitBreak ?? this.linkHabitBreak,
       weightUnit: weightUnit ?? this.weightUnit,
       heightCm: clearHeight ? null : (heightCm ?? this.heightCm),
       targetWeightKg: clearTargetWeight

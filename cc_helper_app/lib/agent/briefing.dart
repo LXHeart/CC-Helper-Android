@@ -55,6 +55,7 @@ class BriefingItem {
     required this.detail,
     required this.route,
     this.state = BriefingBlockState.ok,
+    this.pinned = false,
   });
 
   /// 条目标题。
@@ -69,18 +70,23 @@ class BriefingItem {
   /// 本块的数据状态（**读失败 → failed**）。
   final BriefingBlockState state;
 
+  /// 是否置顶（P1-5 规则 ②：逾期待办的简报块置顶；默认不置顶）。
+  final bool pinned;
+
   /// 复制一份并替换给定字段。
   BriefingItem copyWith({
     String? title,
     String? detail,
     String? route,
     BriefingBlockState? state,
+    bool? pinned,
   }) {
     return BriefingItem(
       title: title ?? this.title,
       detail: detail ?? this.detail,
       route: route ?? this.route,
       state: state ?? this.state,
+      pinned: pinned ?? this.pinned,
     );
   }
 }
@@ -245,6 +251,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
     required this.frequency,
     this.weeklySummary,
     DateTime Function()? clock,
+    this.extrasProvider,
   }) : _clock = clock ?? DateTime.now;
 
   /// 工具层数据仓储（五端口）。
@@ -255,6 +262,13 @@ class LocalBriefingBuilder implements BriefingBuilder {
 
   /// 本周摘要（可选；无值 = 不追加回顾块）。
   final WeeklySummary? weeklySummary;
+
+  /// 跨域联动附加块提供方（P1-5 规则 ②③：逾期置顶 + 习惯中断中性提示）。
+  ///
+  /// ⚠️ 只做**聚合呈现**，不产生业务行动；提供方返回的条目按 `pinned` 分流：
+  ///   置顶的放最前，其余追加在四块之后。提供方抛错 → 如实标一块「读取失败」
+  ///   （F9.5：读失败 ≠ 0），其余四块照常。
+  final Future<List<BriefingItem>> Function(String dateKey)? extrasProvider;
 
   final DateTime Function() _clock;
 
@@ -272,9 +286,12 @@ class LocalBriefingBuilder implements BriefingBuilder {
       await _sleepItem(dateKey),
       await _exerciseItem(dateKey),
     ];
+    final extras = await _extras(dateKey);
+    final pinned = extras.where((item) => item.pinned).toList();
+    final rest = extras.where((item) => !item.pinned).toList();
     return Briefing(
       dateKey: dateKey,
-      items: items,
+      items: <BriefingItem>[...pinned, ...items, ...rest],
       guidance: BriefingCopy.guidance,
     );
   }
@@ -508,6 +525,17 @@ class LocalBriefingBuilder implements BriefingBuilder {
       );
     } on Object {
       return _failed(BriefingCopy.exerciseTitle, 'habits');
+    }
+  }
+
+  /// 跨域联动附加块（P1-5；无提供方 → 空；提供方抛错 → 如实标「读取失败」）。
+  Future<List<BriefingItem>> _extras(String dateKey) async {
+    final provider = extrasProvider;
+    if (provider == null) return const <BriefingItem>[];
+    try {
+      return await provider(dateKey);
+    } on Object {
+      return <BriefingItem>[_failed('联动提醒', 'cross_domain')];
     }
   }
 }

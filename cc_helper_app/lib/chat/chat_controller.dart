@@ -58,6 +58,7 @@ import '../agent/personal_memory_context.dart';
 import '../memory/personal_memory.dart';
 import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
+import '../agent/cross_domain.dart';
 import '../agent/data_repositories.dart';
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
@@ -171,6 +172,16 @@ final toolRegistryProvider = Provider<ToolRegistry>(
 /// ⚠️ 过渡期的内存实现（`buildDefaultToolServices`）**保留给单测**（不删）。
 final toolServicesProvider = Provider<ToolServices>((ref) {
   return buildPersistedToolServices(session: ref.read(storageSessionProvider));
+});
+
+/// 跨域联动记录存储（**持久**：主信封 `crossDomainLinks` 键；P1-5）。
+///
+/// ⚠️ **不在 [executionLedgerProvider] 里记**：幂等账本是内存态消息级标记，
+///   不跨冷启动；联动记录要持久可查，走主信封。
+final crossDomainLinkStoreProvider = Provider<CrossDomainLinkStore>((ref) {
+  return PersistedCrossDomainLinkRepository(
+    session: ref.read(storageSessionProvider),
+  );
 });
 
 /// 幂等账本（消息级已执行标记；批 1 双写风险消解的载体）。
@@ -1973,6 +1984,13 @@ class ChatController extends Notifier<ChatState> {
         // 首次出网说明 · 本次不发（取消则不发已存笔记内容）。
         _resolveNotesEgress(NotesEgressDecision.deny);
         return;
+      case 'link_confirm':
+      case 'link_dismiss':
+      case 'link_undo':
+        // P1-5 跨域联动卡动作（确认生成待办 / 本次不用 / 一键撤销）。
+        final linkId = action.payload['linkId']?.toString() ?? '';
+        unawaited(_handleLinkAction(action.id, linkId));
+        return;
       case 'candidates_confirm':
         return;
     }
@@ -2449,6 +2467,14 @@ class ChatController extends Notifier<ChatState> {
       final prefs = await ref.read(settingsPrefsProvider.future);
       if (!_isCurrentLifecycle(generation)) return;
       if (prefs.getBool(SettingsPrefKeys.briefingEnabled) == false) return;
+      // P1-5 跨域联动引擎（开关现读轻偏好；记录落主信封持久处）。
+      final engine = CrossDomainEngine(
+        services: ref.read(toolServicesProvider),
+        links: ref.read(crossDomainLinkStoreProvider),
+        settings: CrossDomainSettings.fromPrefs(prefs),
+      );
+      // 本次简报里实际出现的联动附加块（规则 ②③；供会后记 `noted` 记录用）。
+      var deliveredExtras = const <BriefingItem>[];
       final builder = LocalBriefingBuilder(
         services: ref.read(toolServicesProvider),
         frequency: SettingsBriefingFrequency(prefs),
@@ -2459,6 +2485,11 @@ class ChatController extends Notifier<ChatState> {
             .weeklySummaryStore
             .latest()
             .catchError((_) => null),
+        extrasProvider: (String dateKey) async {
+          final extras = await engine.briefingExtras(dateKey);
+          deliveredExtras = extras;
+          return extras;
+        },
       );
       final dateKey = todayIso();
       if (_briefingSentDate == dateKey) return; // 会话内已发过（写失败的兜底）
@@ -2471,8 +2502,101 @@ class ChatController extends Notifier<ChatState> {
       // ⚠️ **会话内兜底**：写失败也不在本次会话里重复播报。
       _briefingSentDate = dateKey;
       _appendBriefingEntry(briefing);
+      // P1-5 会后动作（**失败不打断对话**；简报已发出）：
+      //   ① 规则 ②③ 的当日提示记成 `noted` 联动记录（可查）；
+      //   ② 规则 ① 扫描 3 天内到期的物品，生成待确认建议卡
+      //      （**只记联动记录，不写待办**；待办只在用户点确认后才落库）。
+      try {
+        await engine.recordBriefingLinks(dateKey, deliveredExtras);
+        if (!_isCurrentLifecycle(generation)) return;
+        final suggestions = await engine.scanExpirySuggestions(
+          dateKey: dateKey,
+        );
+        if (!_isCurrentLifecycle(generation)) return;
+        for (final link in suggestions) {
+          _appendLinkSuggestionCard(link);
+        }
+      } on Object {
+        // 联动会后动作失败 → 简报本身已发出，不打断对话。
+      }
     } on Object {
       // 简报失败 → **不打断对话**（下一窗口再试；不谎称已播报）。
+    }
+  }
+
+  /// P1-5 规则 ① 的建议卡（**待确认卡**；点确认前不写待办）。
+  void _appendLinkSuggestionCard(CrossDomainLink link) {
+    final id = _nextId();
+    final now = DateTime.now();
+    final card = crossDomainSuggestionCard(link);
+    _append(
+      ChatEntry(
+        id: id,
+        role: ChatRole.agent,
+        text: '联动建议：${link.detail}',
+        status: ChatStatus.done,
+        createdAt: now,
+        card: card,
+      ),
+    );
+    _historyAppend(
+      id,
+      'agent',
+      '联动建议：${link.detail}',
+      now,
+      card: card.historySnapshot(),
+    );
+  }
+
+  /// P1-5 联动卡动作（确认生成待办 / 本次不用 / 一键撤销）。
+  ///
+  /// ⚠️ 确认 / 撤销的落库都走 [CrossDomainEngine]（命令层 / 写队列）；
+  ///   结果如实回一条 agent 气泡 +（确认成功时）一张带撤销按钮的回执卡。
+  Future<void> _handleLinkAction(String actionId, String linkId) async {
+    if (linkId.isEmpty) return;
+    try {
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      final engine = CrossDomainEngine(
+        services: ref.read(toolServicesProvider),
+        links: ref.read(crossDomainLinkStoreProvider),
+        settings: CrossDomainSettings.fromPrefs(prefs),
+      );
+      final CrossDomainActionResult result;
+      switch (actionId) {
+        case 'link_confirm':
+          result = await engine.confirm(linkId);
+        case 'link_dismiss':
+          result = await engine.dismiss(linkId);
+        case 'link_undo':
+          result = await engine.undo(linkId);
+        default:
+          return;
+      }
+      _appendAgentReply(result.message);
+      if (result.ok && actionId == 'link_confirm' && result.link != null) {
+        final id = _nextId();
+        final now = DateTime.now();
+        final card = crossDomainConfirmedCard(result.link!);
+        _append(
+          ChatEntry(
+            id: id,
+            role: ChatRole.agent,
+            text: result.message,
+            status: ChatStatus.done,
+            createdAt: now,
+            card: card,
+          ),
+        );
+        _historyAppend(
+          id,
+          'agent',
+          result.message,
+          now,
+          card: card.historySnapshot(),
+        );
+      }
+    } on Object {
+      _appendAgentReply('这条联动操作这次没能完成，可以再试一次。');
     }
   }
 

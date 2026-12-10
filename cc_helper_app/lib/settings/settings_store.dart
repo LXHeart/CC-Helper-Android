@@ -88,6 +88,16 @@ class SettingsPrefKeys {
   ///   各自可关、互不误伤（AD-030：行改标「物品到期提醒」）。
   static const String todoReminderEnabled = 'cc_helper.todo_reminder_enabled';
 
+  /// 跨域联动 · 规则 ① 开关（P1-5：物品 3 天内到期 → 待办建议；未设置 → 开）。
+  static const String linkExpiryTodo = 'cc_helper.link_expiry_todo';
+
+  /// 跨域联动 · 规则 ② 开关（P1-5：待办逾期 → 次日简报置顶；未设置 → 开）。
+  static const String linkOverdueBriefing = 'cc_helper.link_overdue_briefing';
+
+  /// 跨域联动 · 规则 ③ 开关（P1-5：习惯连续中断 3 天 → 简报中性事实提示；
+  /// 未设置 → 开）。
+  static const String linkHabitBreak = 'cc_helper.link_habit_break';
+
   /// todo 提醒 · **全局默认提醒时机**（批 10 · AD-030 / AD-018：值闭集
   ///   `10m` / `1h` / `1d` / `7d`；未设置 / 非法 → 产品默认 `1d`）。
   static const String todoDefaultTiming = 'cc_helper.todo_default_timing';

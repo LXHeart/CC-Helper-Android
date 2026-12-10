@@ -161,7 +161,8 @@ Future<void> _pumpSettings(
   // 需要断言密钥去向的用例传自己的实例。
   FakeSecureSecretStore? secureStore,
 }) async {
-  tester.view.physicalSize = const Size(900, 3400);
+  // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
+  tester.view.physicalSize = const Size(900, 4600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -658,7 +659,8 @@ void main() {
       // 需要断言密钥去向的用例传自己的实例。
       FakeSecureSecretStore? secureStore,
     }) async {
-      tester.view.physicalSize = const Size(900, 3400);
+      // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
+      tester.view.physicalSize = const Size(900, 4600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
