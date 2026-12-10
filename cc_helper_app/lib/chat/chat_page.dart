@@ -78,8 +78,8 @@ const String _undoExpiredHint = todoUndoExpiredCopy;
 ///   仍可发现。与 [ChatCopy] 的落位口径同上：先落本文件私有常量。
 const String _emptyGuideNavHint = '直接对我说「打开设置」或「打开数据中心」，我来帮你打开。';
 
-/// 空态 hero 副标（方向 C 原型 `chat-empty` `.hs`；六域口径如实列举）。
-const String _emptyGuideSubtitle = '记账、待办、物品保质期、体重、笔记、习惯，都可以直接对我说。';
+/// 空态 hero 副标（方向 C 原型 `chat-empty` `.hs`；七域口径如实列举）。
+const String _emptyGuideSubtitle = '记账、待办、物品保质期、体重、笔记、习惯、日程，都可以直接对我说。';
 
 /// 居中时间分割行的标签（方向 C 原型 `.ts`；AD-046 §四④ 覆盖 design-spec
 /// §2.2 的「每条泡下时间戳」）。
@@ -1139,8 +1139,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// 卡片模块名 → 数据中心模块（**不认识的一律回首页**）。
   ///
   /// ⚠️ **S05-1**：补 notes / habits 分支——批 9 两个新域的「查看」
-  ///   从「落六入口首页」改为**直达该条详情**（§2.3 第 6 条 / §4.1；
-  ///   ModuleDetailPage 六模块均支持按 id 定位）。
+  ///   从「落七入口首页」改为**直达该条详情**（§2.3 第 6 条 / §4.1；
+  ///   ModuleDetailPage 七模块均支持按 id 定位）。
   DataCenterModule? _moduleOf(String module) {
     switch (module) {
       case 'expiry':
@@ -1155,6 +1155,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
         return DataCenterModule.notes;
       case 'habits':
         return DataCenterModule.habits;
+      case 'schedule':
+        return DataCenterModule.schedule;
       default:
         return null;
     }

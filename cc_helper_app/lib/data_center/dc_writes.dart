@@ -29,6 +29,17 @@ import '../agent/commands/habit_commands.dart'
         errHabitNameTooLong;
 import '../agent/commands/notes_commands.dart'
     show errNoteBodyEmpty, errNoteBodyTooLong, errNoteTitleTooLong;
+import '../agent/commands/schedule_commands.dart'
+    show
+        errScheduleEndBeforeStart,
+        errScheduleLocationTooLong,
+        errScheduleNoteTooLong,
+        errScheduleReminderInvalid,
+        errScheduleRepeatInvalid,
+        errScheduleStartDateInvalid,
+        errScheduleTimeInvalid,
+        errScheduleTitleEmpty,
+        errScheduleTitleTooLong;
 import '../agent/commands/todo_commands.dart'
     show errAlreadyDone, errUndoWindowExpired, TodoCommands;
 import '../agent/domain_models.dart';
@@ -95,6 +106,43 @@ String habitsReasonText(String code) {
       return '不能操作习惯创建日之前的日期。';
     default:
       return '这条没能记上（$code）。';
+  }
+}
+
+/// 日程域原因码 → 文案。
+///
+/// ⚠️ **字面与 `lib/agent/tools/schedule_tools.dart` 的 `reasonText` 逐条一致**
+///   （AUX-AC-31；改动需同步两个文件）。
+String scheduleReasonText(String code) {
+  switch (code) {
+    case CommandOutcome.reasonNotFound:
+      return '没找到这场日程，可能已经被删了。';
+    case CommandOutcome.reasonReadFailed:
+      return '日程数据读不出来，这次没有改动任何数据。';
+    case CommandOutcome.reasonSaveFailed:
+      return '日程没能写进去，可以再试一次。';
+    case CommandOutcome.reasonInvalidInput:
+      return '这场日程缺了要改的内容，至少要给一项。';
+    case errScheduleTitleEmpty:
+      return '标题不能是空的。';
+    case errScheduleTitleTooLong:
+      return '标题最多 50 个字，这场没记上。';
+    case errScheduleStartDateInvalid:
+      return '开始日期要写成真实日期（YYYY-MM-DD，或者说今天 / 明天 / 后天 / 周几）。';
+    case errScheduleTimeInvalid:
+      return '时刻要写成 HH:mm（24 小时制），比如 09:30 或 15:00。';
+    case errScheduleEndBeforeStart:
+      return '结束不能早于开始；只给结束时刻时也要给结束日期。';
+    case errScheduleLocationTooLong:
+      return '地点最多 100 个字，这场没记上。';
+    case errScheduleNoteTooLong:
+      return '备注最多 200 个字，这场没记上。';
+    case errScheduleRepeatInvalid:
+      return '重复只能是不重复 / 每天 / 每周 / 每月 / 每年。';
+    case errScheduleReminderInvalid:
+      return '提醒设置不对：提前档要选一个档位，自定义提醒要有日期和时刻。';
+    default:
+      return '这场没能记上（$code）。';
   }
 }
 
@@ -218,6 +266,16 @@ DeleteConfirmCopy deleteConfirmCopyOf(
           '此操作不可撤销。',
         ],
         confirmLabel: '删除这个习惯',
+      );
+    case DataCenterModule.schedule:
+      return DeleteConfirmCopy(
+        title: '删除「$name」？',
+        scopeLines: <String>[
+          '将删除日程「$name」，它的提醒安排一并取消。',
+          '关联的待办不会一起删；其他日程不受影响。',
+          '此操作不可撤销。',
+        ],
+        confirmLabel: '删除这场日程',
       );
   }
 }

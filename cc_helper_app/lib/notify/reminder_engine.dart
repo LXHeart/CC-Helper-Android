@@ -28,6 +28,7 @@ import '../storage/change_signal.dart';
 import 'recovery_reconciler.dart';
 import 'reminder_commander.dart';
 import 'reminder_zone_tz.dart';
+import 'schedule_reminder.dart';
 import 'todo_alarm_bridge.dart';
 import 'todo_reminder_publisher.dart' show sharedTodoNotifyMaintenance;
 
@@ -75,6 +76,7 @@ class ReminderEngineHandle {
     _shadePollTimer?.cancel();
     _shadePollTimer = null;
     deps.session.service.changeSignal.removeListener(_onTodoChanged);
+    deps.session.service.changeSignal.removeListener(_onScheduleChanged);
     final observer = _observer;
     if (observer != null) WidgetsBinding.instance.removeObserver(observer);
     _observer = null;
@@ -95,6 +97,26 @@ class ReminderEngineHandle {
     unawaited(_guard(_reconcileVisibleNow));
   }
 
+  /// 日程变更信号消费口（P1-1：写成功后重排日程闹钟；与待办同一触发次序，
+  ///   排程失败不反推业务失败）。
+  void _onScheduleChanged(StorageChangeScope scope) {
+    if (_disposed) return;
+    if (!scope.involves(StorageChangeScope.schedule)) return;
+    unawaited(_guard(_syncSchedule));
+  }
+
+  /// 日程提醒全量重排（与待办 `commander.syncAll()` 同级；失败由 [_guard] 吞掉）。
+  Future<Object?> _syncSchedule() async {
+    await const ScheduleReminderSync().syncAll(
+      session: deps.session,
+      zone: deps.zone,
+      settings: deps.settings,
+      bridge: deps.bridge,
+      nowMs: deps.nowMs,
+    );
+    return null;
+  }
+
   /// 可见面对账（resume / 变更信号 / 前台收敛轮询共用的执行体）。
   Future<Object?> _reconcileVisibleNow() async {
     final maintenance = await sharedTodoNotifyMaintenance();
@@ -107,6 +129,7 @@ class ReminderEngineHandle {
     if (_disposed) return;
     unawaited(_guard(() => reconciler.reconcile(source: 'appStart')));
     unawaited(_guard(_reconcileVisibleNow));
+    unawaited(_guard(_syncSchedule));
     _startShadePoll();
   }
 
@@ -134,6 +157,7 @@ class ReminderEngineHandle {
     if (_disposed || _installed) return;
     _installed = true;
     deps.session.service.changeSignal.addListener(_onTodoChanged);
+    deps.session.service.changeSignal.addListener(_onScheduleChanged);
     _observer = _LifecycleObserver(onResume: _onResumed, onPause: _onPaused);
     WidgetsBinding.instance.addObserver(_observer!);
     // headless 回调句柄登记（receiver 启动 isolate 的入口指针）。
@@ -204,6 +228,10 @@ Future<ReminderEngineHandle> installReminderEngine({
   // 启动对账（应用启动触发源；§3.4）。
   unawaited(
     ReminderEngineHandle._guard(() => reconciler.reconcile(source: 'appStart')),
+  );
+  // P1-1：启动时重排日程闹钟（与待办启动对账同触发源）。
+  unawaited(
+    ReminderEngineHandle._guard(() => handle._syncSchedule()),
   );
   return handle;
 }

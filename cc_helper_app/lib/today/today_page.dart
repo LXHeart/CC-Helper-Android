@@ -135,6 +135,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ref.invalidate(expiryListProvider);
       ref.invalidate(habitsListProvider);
       ref.invalidate(missedRemindersProvider);
+      ref.invalidate(scheduleListProvider);
     } finally {
       _refreshing = false;
       if (mounted) _scheduleMidnight();
@@ -175,6 +176,14 @@ class _TodayPageState extends ConsumerState<TodayPage>
             ref.watch(habitsListProvider),
             (data) => scheduleTodayHabits(data.habits, data.checkins, _dateKey),
             '习惯读取失败',
+          );
+    // ⚠️ 日程没有「未定日期」形态：undated 范围恒为空源（不读库、不报错）。
+    final schedule = _range == ScheduleRange.undated
+        ? const _ScheduleSource()
+        : _ScheduleSource.from(
+            ref.watch(scheduleListProvider),
+            (data) => scheduleEvents(data, _dateKey, _range),
+            '日程读取失败',
           );
     final savedGrouping = ref.watch(scheduleGroupingProvider).value;
     final grouping =
@@ -267,6 +276,19 @@ class _TodayPageState extends ConsumerState<TodayPage>
               ),
               if (_range != ScheduleRange.undated)
                 _section(
+                  switch (_range) {
+                    ScheduleRange.today => '今天的日程',
+                    ScheduleRange.next7Days => '日程',
+                    ScheduleRange.undated => '日程',
+                  },
+                  _sourceRows(schedule, switch (_range) {
+                    ScheduleRange.today => '今天没有日程',
+                    ScheduleRange.next7Days => '未来7天没有日程',
+                    ScheduleRange.undated => '没有日程',
+                  }),
+                ),
+              if (_range != ScheduleRange.undated)
+                _section(
                   '物品到期',
                   _sourceRows(
                     expiry,
@@ -274,7 +296,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   ),
                 ),
             ] else
-              ..._dateSections(todos, expiry),
+              ..._dateSections(todos, expiry, schedule),
             if (_range == ScheduleRange.today)
               _section('今天的习惯', _sourceRows(habits, '今天没有习惯'))
             else
@@ -307,16 +329,23 @@ class _TodayPageState extends ConsumerState<TodayPage>
     return _rows(source.items, null, empty);
   }
 
-  List<Widget> _dateSections(_ScheduleSource todos, _ScheduleSource expiry) {
+  List<Widget> _dateSections(
+    _ScheduleSource todos,
+    _ScheduleSource expiry,
+    _ScheduleSource schedule,
+  ) {
     final groups = groupScheduleByDate(<TodayItem>[
       ...todos.items,
       ...expiry.items,
+      ...schedule.items,
     ]);
     return <Widget>[
       if (todos.loading) _section('待办', _loading()),
       if (todos.error != null) _section('待办', _error(todos.error!)),
       if (expiry.loading) _section('物品', _loading()),
       if (expiry.error != null) _section('物品', _error(expiry.error!)),
+      if (schedule.loading) _section('日程', _loading()),
+      if (schedule.error != null) _section('日程', _error(schedule.error!)),
       for (final group in groups)
         _section(
           '${_dateLabel(group.date)} · ${group.items.length} 项',
@@ -325,14 +354,16 @@ class _TodayPageState extends ConsumerState<TodayPage>
       if (groups.isEmpty &&
           !todos.loading &&
           !expiry.loading &&
+          !schedule.loading &&
           todos.error == null &&
-          expiry.error == null)
+          expiry.error == null &&
+          schedule.error == null)
         _section(
-          _range == ScheduleRange.undated ? '未定日期的待办' : '待办与物品',
+          _range == ScheduleRange.undated ? '未定日期的待办' : '待办、物品与日程',
           _rows(
             const <TodayItem>[],
             null,
-            _range == ScheduleRange.undated ? '没有未定日期的待办' : '此范围没有待处理的待办或物品',
+            _range == ScheduleRange.undated ? '没有未定日期的待办' : '此范围没有待处理的待办、物品或日程',
           ),
         ),
     ];
@@ -383,6 +414,60 @@ class _TodayPageState extends ConsumerState<TodayPage>
     } finally {
       if (mounted) setState(() => _habitActionId = null);
     }
+  }
+
+  /// 日程行内转待办（P1-1 互链；同一场只建一次，成功后可跳去看新待办）。
+  Future<void> _toTodo(TodayItem item) async {
+    if (_acting) return;
+    setState(() => _acting = true);
+    try {
+      final outcome = await ref
+          .read(scheduleCommandsProvider)
+          .toTodo(item.id, source: 'manual');
+      if (!mounted) return;
+      final data = outcome.data;
+      final todoId = data is Map<String, dynamic>
+          ? data['todoId'] as String?
+          : null;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      if (!outcome.ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(scheduleReasonText(outcome.reason))),
+        );
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('已转待办「${item.title}」。'),
+          duration: const Duration(seconds: 15),
+          action: todoId == null || todoId.isEmpty
+              ? null
+              : SnackBarAction(
+                  label: '查看',
+                  onPressed: () => unawaited(_openTodo(todoId)),
+                ),
+        ),
+      );
+      ref.invalidate(scheduleListProvider);
+      ref.invalidate(todoListProvider);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('转待办未完成，请重试。')));
+      }
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _openTodo(String todoId) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
+      ),
+    );
+    if (mounted) await _refresh();
   }
 
   Future<void> _completeTodo(TodayItem item, {bool undo = false}) async {
@@ -712,14 +797,19 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   Widget _row(TodayItem item, AppTokenSet tokens) {
     // 行图标键取自原型镜头 today（todo/box/flame，shots-chat.js:149-159）；
-    // 其余模块不会进今天页（TodayItem 只产自三段投影）。
+    // 日程用 calendar；其余模块不会进今天页（TodayItem 只产自四段投影）。
     final icon = switch (item.module) {
       DataCenterModule.todo => 'todo',
       DataCenterModule.expiry => 'box',
+      DataCenterModule.schedule => 'calendar',
       _ => 'flame',
     };
     return InkWell(
-      key: ValueKey<String>('today-${item.module.name}-${item.id}'),
+      // ⚠️ 同一场重复日程在区间内可出多行（同 id 多行）→ 日程行键必须带
+      //   发生日区分；其余模块一行一记录，沿用旧键（测试按 `today-<模块>-<id>` 找行）。
+      key: item.module == DataCenterModule.schedule
+          ? ValueKey<String>('today-schedule-${item.id}-${item.date ?? ''}')
+          : ValueKey<String>('today-${item.module.name}-${item.id}'),
       onTap: () => _openItem(item),
       // .row：最小高 58、左右 16、上下 10（index.html:79）。
       child: Container(
@@ -780,6 +870,22 @@ class _TodayPageState extends ConsumerState<TodayPage>
               )
             else if (item.module == DataCenterModule.habits)
               _habitAction(item, tokens)
+            else if (item.module == DataCenterModule.schedule)
+              // ⚠️ P1-1 互链行操作：点行进详情（详情页另有「转待办」），
+              //   行内直接给「转待办」快操作（同一场只建一次）。
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  TextButton(
+                    key: ValueKey<String>(
+                      'schedule-to-todo-${item.id}-${item.date ?? ''}',
+                    ),
+                    onPressed: _acting ? null : () => _toTodo(item),
+                    child: const Text('转待办'),
+                  ),
+                  LineIcon('chev', size: 18, color: tokens.color('faint')),
+                ],
+              )
             else
               LineIcon('chev', size: 18, color: tokens.color('faint')),
           ],

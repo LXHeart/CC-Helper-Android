@@ -7,7 +7,7 @@
 //         详情页统一模式 / 表单共同契约）
 //
 // 【纪律（批 9 · S3 可写化）】
-//   · **六域按模块适用操作本地管理**（AUX-AC-20 六入口；AUX-AC-24 离线可用）；
+//   · **七域按模块适用操作本地管理**（AUX-AC-20 六入口；AUX-AC-24 离线可用；P1-1 补日程后为七入口）；
 //     旧 AUX-AC-09「页内无编辑按钮（只读）」已被 AD-019 修订，不再成立；
 //   · **删除 / 清空走强确认，文案写明对象**（§2.5：不泛「确定」）；
 //   · **失败不伪装空库**（AUX-AC-10 / NOTE-AC-05 / HABIT-AC-06）：
@@ -41,7 +41,13 @@ enum DataCenterModule {
   /// 习惯（批 9 新域；每日打卡 + 只读历史，AD-020 / U4）。
   ///
   /// 批 9 S8a：同上 → accent-7（苔绿）。
-  habits('习惯', '今日打卡 · 只读历史', 'accent-7');
+  habits('习惯', '今日打卡 · 只读历史', 'accent-7'),
+
+  /// 日程（P1-1 新域；事件 / 时间块，手动录入 + 对话创建）。
+  ///
+  /// ⚠️ 身份色暂复用 accent-3（令牌总数钉死 51 项，accent-2 已删）；
+  ///   专属令牌需设计席另行裁决（见 result_card 的同款注释）。
+  schedule('日程', '时间安排', 'accent-3');
 
   const DataCenterModule(this.title, this.subtitle, this.accentToken);
 
@@ -66,10 +72,11 @@ enum DataCenterModule {
     DataCenterModule.weight => 'scale',
     DataCenterModule.notes => 'note',
     DataCenterModule.habits => 'flame',
+    DataCenterModule.schedule => 'calendar',
   };
 
   /// 详情页标题（「物品详情 / 账目详情 / 待办详情 / 记录详情 / 笔记详情 /
-  /// 习惯详情」）。
+  /// 习惯详情 / 日程详情」）。
   String get detailTitle => switch (this) {
     DataCenterModule.expiry => '物品详情',
     DataCenterModule.ledger => '记账详情',
@@ -77,6 +84,7 @@ enum DataCenterModule {
     DataCenterModule.weight => '记录详情',
     DataCenterModule.notes => '笔记详情',
     DataCenterModule.habits => '习惯详情',
+    DataCenterModule.schedule => '日程详情',
   };
 
   /// 列表页标题。
@@ -119,7 +127,7 @@ class DataCenterPillData {
   final DataCenterPillKind kind;
 }
 
-/// 列表行（**六模块统一形态**；design-spec §4.2 + 方向 C dc-list 镜头）。
+/// 列表行（**七模块统一形态**；design-spec §4.2 + 方向 C dc-list 镜头）。
 class DataCenterRow {
   /// 构造列表行。
   const DataCenterRow({

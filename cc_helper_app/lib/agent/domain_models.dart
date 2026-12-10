@@ -450,3 +450,121 @@ class KitOutcome {
   /// 失败原因（失败时）。
   final String? error;
 }
+
+/// 日程事件（工具层领域模型；P1-1）。
+///
+/// 与 `storage.ScheduleEvent` 同构、字段同名：工具层只认这一层，
+/// 由 [ScheduleRepository] 的实现方做映射（与 todo 的领域模型 / 信封
+/// DTO 解耦口径一致）。提醒形状与待办同一份（`todoNormalizeReminder`）。
+class ScheduleRecord {
+  /// 构造日程事件。
+  const ScheduleRecord({
+    required this.id,
+    required this.title,
+    required this.startDate,
+    this.startTime,
+    this.endDate,
+    this.endTime,
+    this.location,
+    this.note = '',
+    this.repeat,
+    this.reminder,
+    this.linkedTodoId,
+    this.linkedExpiryId,
+    this.source = RecordSource.manual,
+    this.createdAt = 0,
+    this.updatedAt = 0,
+  });
+
+  /// 事件 id。
+  final String id;
+
+  /// 标题（1–50 字）。
+  final String title;
+
+  /// 开始日期（`YYYY-MM-DD`）。
+  final String startDate;
+
+  /// 开始时刻（`HH:mm`；null = 全天事件）。
+  final String? startTime;
+
+  /// 结束日期（`YYYY-MM-DD`；可空）。
+  final String? endDate;
+
+  /// 结束时刻（`HH:mm`；可空）。
+  final String? endTime;
+
+  /// 地点（可空）。
+  final String? location;
+
+  /// 备注（≤200 字）。
+  final String note;
+
+  /// 重复规则（`none` / `daily` / `weekly` / `monthly` / `yearly`；可空）。
+  final String? repeat;
+
+  /// 提醒配置（待办同形；null = 未配置 → 不提醒）。
+  final Map<String, dynamic>? reminder;
+
+  /// 关联待办 id（可空）。
+  final String? linkedTodoId;
+
+  /// 关联物品 id（可空）。
+  final String? linkedExpiryId;
+
+  /// 录入来源。
+  final RecordSource source;
+
+  /// 创建时刻（毫秒）。
+  final int createdAt;
+
+  /// 最近更新时刻（毫秒）。
+  final int updatedAt;
+
+  /// 复制一份并替换给定字段。
+  ScheduleRecord copyWith({
+    String? title,
+    String? startDate,
+    String? startTime,
+    bool clearStartTime = false,
+    String? endDate,
+    bool clearEndDate = false,
+    String? endTime,
+    bool clearEndTime = false,
+    String? location,
+    bool clearLocation = false,
+    String? note,
+    String? repeat,
+    bool clearRepeat = false,
+    Map<String, dynamic>? reminder,
+    bool clearReminder = false,
+    String? linkedTodoId,
+    bool clearLinkedTodoId = false,
+    String? linkedExpiryId,
+    bool clearLinkedExpiryId = false,
+    RecordSource? source,
+    int? updatedAt,
+  }) {
+    return ScheduleRecord(
+      id: id,
+      title: title ?? this.title,
+      startDate: startDate ?? this.startDate,
+      startTime: clearStartTime ? null : (startTime ?? this.startTime),
+      endDate: clearEndDate ? null : (endDate ?? this.endDate),
+      endTime: clearEndTime ? null : (endTime ?? this.endTime),
+      location: clearLocation ? null : (location ?? this.location),
+      note: note ?? this.note,
+      repeat: clearRepeat ? null : (repeat ?? this.repeat),
+      reminder: clearReminder ? null : (reminder ?? this.reminder),
+      linkedTodoId: clearLinkedTodoId
+          ? null
+          : (linkedTodoId ?? this.linkedTodoId),
+      linkedExpiryId: clearLinkedExpiryId
+          ? null
+          : (linkedExpiryId ?? this.linkedExpiryId),
+      source: source ?? this.source,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}

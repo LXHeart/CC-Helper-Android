@@ -1,5 +1,5 @@
 // ============================================================================
-// data_center/module_form_page.dart —— 六域**新增 / 编辑表单**（批 9 · S3）
+// data_center/module_form_page.dart —— 七域**新增 / 编辑表单**（批 9 · S3；P1-1 补日程）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/batch9-engineering-design.md §2.4（命令层 =
 //         唯一落库入口；两入口同因失败 AUX-AC-31）+ §7 S3
@@ -36,7 +36,7 @@ import '../notify/reminder_planner.dart'
 import '../notify/reminder_preview.dart';
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showSettingsDate, showSettingsTime;
-import '../storage/envelope.dart' show Habit, Note;
+import '../storage/envelope.dart' show Habit, Note, ScheduleEvent;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
@@ -51,7 +51,7 @@ const int _kLedgerMinFen = 1;
 /// 金额上限（分；9,999,999.99 元）。
 const int _kLedgerMaxFen = 999999999;
 
-/// 六域新增 / 编辑表单页。
+/// 七域新增 / 编辑表单页。
 class ModuleFormPage extends ConsumerStatefulWidget {
   /// 构造表单页。
   ///
@@ -431,6 +431,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.weight:
         _ctrl('date', today);
         break;
+      case DataCenterModule.schedule:
+        _ctrl('startDate', today);
+        _pickPut('repeat', 'none');
+        _pickPut('reminderMode', 'inherit');
+        _pickPut('sound', 'inherit');
+        break;
       case DataCenterModule.notes:
       case DataCenterModule.habits:
         break;
@@ -565,6 +571,31 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           );
           if (record == null) throw StateError('gone');
           _ctrl('name', record.name);
+          break;
+        case DataCenterModule.schedule:
+          final list = await ref.read(scheduleListProvider.future);
+          if (list.failed) throw StateError(list.error ?? '读取失败');
+          final record = _findById<ScheduleEvent>(
+            list.value!,
+            widget.id!,
+            (ScheduleEvent e) => e.id,
+          );
+          if (record == null) throw StateError('gone');
+          _ctrl('title', record.title);
+          _ctrl('startDate', record.startDate);
+          _ctrl('startTime', record.startTime ?? '');
+          _ctrl('endDate', record.endDate ?? '');
+          _ctrl('endTime', record.endTime ?? '');
+          _ctrl('location', record.location ?? '');
+          _ctrl('note', record.note);
+          _pickPut('repeat', record.repeat ?? 'none');
+          _pickPut('reminderMode', _reminderModeOf(record.reminder));
+          final custom = record.reminder?['customAt'];
+          if (custom is Map) {
+            _ctrl('customDate', custom['dateKey']?.toString() ?? '');
+            _ctrl('customTime', custom['time']?.toString() ?? '');
+          }
+          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'inherit');
           break;
       }
       _snapshot();
@@ -748,6 +779,22 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.weight:
         if (_ctrl('date').text.trim().isEmpty) return '记体重要选日期。';
         return null;
+      case DataCenterModule.schedule:
+        final title = _ctrl('title').text.trim();
+        if (title.isEmpty) return '标题必填（1–50 字），不能是空的。';
+        if (_ctrl('startDate').text.trim().isEmpty) return '日程要选开始日期。';
+        if (_ctrl('endTime').text.trim().isNotEmpty &&
+            _ctrl('endDate').text.trim().isEmpty) {
+          return '有结束时刻必须先有结束日期。';
+        }
+        final mode = _pick('reminderMode') ?? 'inherit';
+        if (mode == 'custom') {
+          if (_ctrl('customDate').text.trim().isEmpty ||
+              _ctrl('customTime').text.trim().isEmpty) {
+            return '自定义提醒要选具体的日期和时刻。';
+          }
+        }
+        return null;
       case DataCenterModule.notes:
       case DataCenterModule.habits:
         // ⚠️ 新域校验只在命令层一份（AUX-AC-31）→ 表单不复制规则。
@@ -825,6 +872,21 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         return 'title';
       case DataCenterModule.weight:
         return 'date';
+      case DataCenterModule.schedule:
+        if (_ctrl('title').text.trim().isEmpty) return 'title';
+        if (_ctrl('startDate').text.trim().isEmpty) return 'startDate';
+        if (_ctrl('endTime').text.trim().isNotEmpty &&
+            _ctrl('endDate').text.trim().isEmpty) {
+          return 'endDate';
+        }
+        final mode = _pick('reminderMode') ?? 'inherit';
+        if (mode == 'custom' && _ctrl('customDate').text.trim().isEmpty) {
+          return 'customDate';
+        }
+        if (mode == 'custom' && _ctrl('customTime').text.trim().isEmpty) {
+          return 'customTime';
+        }
+        return 'title';
       case DataCenterModule.notes:
         return 'body';
       case DataCenterModule.habits:
@@ -840,6 +902,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         return 'body';
       case DataCenterModule.habits:
         return 'name';
+      case DataCenterModule.schedule:
+        if (failure.contains('标题')) return 'title';
+        if (failure.contains('开始日期')) return 'startDate';
+        if (failure.contains('结束')) return 'endDate';
+        if (failure.contains('时刻')) return 'startTime';
+        if (failure.contains('地点')) return 'location';
+        if (failure.contains('备注')) return 'note';
+        if (failure.contains('重复')) return 'repeat';
+        if (failure.contains('提醒')) return 'reminderMode';
+        return null;
       case DataCenterModule.todo:
         if (failure.contains('标题')) return 'title';
         if (failure.contains('截止时刻')) return 'dueTime';
@@ -918,6 +990,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           break;
         case DataCenterModule.habits:
           failure = await _saveHabits();
+          break;
+        case DataCenterModule.schedule:
+          failure = await _saveSchedule();
           break;
       }
     } on ToolWriteException catch (error) {
@@ -1246,6 +1321,54 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     return outcome.ok ? null : habitsReasonText(outcome.reason);
   }
 
+  /// 日程保存（P1-1；命令层唯一落库入口；提醒沿用 todo 同形 `_reminderPayload`）。
+  ///
+  /// ⚠️ `reminderMode == 'inherit'` → payload 为 null：新建时命令层落默认
+  ///   `{mode:'atDeadline'}`（开始时提醒）；编辑时保持原提醒不动。
+  Future<String?> _saveSchedule() async {
+    final commands = ref.read(scheduleCommandsProvider);
+    final title = _ctrl('title').text;
+    final startDate = _ctrl('startDate').text.trim();
+    final startTime = _ctrl('startTime').text.trim();
+    final endDate = _ctrl('endDate').text.trim();
+    final endTime = _ctrl('endTime').text.trim();
+    final location = _ctrl('location').text;
+    final note = _ctrl('note').text;
+    final repeat = _pick('repeat') ?? 'none';
+    final reminder = _reminderPayload();
+    if (widget.id == null) {
+      final outcome = await commands.add(
+        title: title,
+        startDate: startDate,
+        startTime: startTime.isEmpty ? null : startTime,
+        endDate: endDate.isEmpty ? null : endDate,
+        endTime: endTime.isEmpty ? null : endTime,
+        location: location,
+        note: note,
+        repeat: repeat,
+        reminder: reminder,
+      );
+      return outcome.ok ? null : scheduleReasonText(outcome.reason);
+    }
+    final outcome = await commands.update(
+      widget.id!,
+      title: title,
+      startDate: startDate,
+      startTime: startTime.isEmpty ? null : startTime,
+      clearStartTime: startTime.isEmpty,
+      endDate: endDate.isEmpty ? null : endDate,
+      clearEndDate: endDate.isEmpty,
+      endTime: endTime.isEmpty ? null : endTime,
+      clearEndTime: endTime.isEmpty,
+      location: location,
+      clearLocation: location.trim().isEmpty,
+      note: note,
+      repeat: repeat,
+      reminder: reminder,
+    );
+    return outcome.ok ? null : scheduleReasonText(outcome.reason);
+  }
+
   // ── 界面 ──────────────────────────────────────────────────────────────
 
   /// 清除笔记画布正在显示的保存错误。
@@ -1424,7 +1547,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                                 // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
                                 // 提交。」措辞不同场景、不混淆（§4.4）。
                                 Padding(
-                                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4,
+                                    0,
+                                    4,
+                                    14,
+                                  ),
                                   child: Text(
                                     '保存即校验并落盘，不再多问一次；未保存内容只在本页保留。',
                                     style: TextStyle(
@@ -1516,6 +1644,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         return <Widget>[];
       case DataCenterModule.habits:
         return _habitsFields(context, tokens);
+      case DataCenterModule.schedule:
+        return _scheduleFields(context, tokens);
     }
   }
 
@@ -2123,6 +2253,89 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     //   到底会不会建立、顺延到哪、为什么不会建立。
     fields.add(_reminderPreview(tokens));
     fields.add(_hintLine(tokens, '预览按当前设备时区与全局设置现算；保存后按命令层重新计划。'));
+    return fields;
+  }
+
+  // ── 日程（P1-1） ──────────────────────────────────────────────────────
+
+  List<Widget> _scheduleFields(BuildContext context, AppTokenSet tokens) {
+    final mode = _pick('reminderMode') ?? 'inherit';
+    final fields = <Widget>[
+      _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：开会'),
+      _dateField(context, tokens, label: '开始日期（必填）', key: 'startDate'),
+      _timeField(context, tokens, label: '开始时刻（可空；不填 = 全天）', key: 'startTime'),
+      _dateField(
+        context,
+        tokens,
+        label: '结束日期（可空）',
+        key: 'endDate',
+        clearable: true,
+      ),
+      _timeField(context, tokens, label: '结束时刻（可空；有时刻必须有结束日期）', key: 'endTime'),
+      _textField(
+        tokens,
+        label: '地点（可空，最多 100 字）',
+        key: 'location',
+        hint: '如：三楼会议室',
+      ),
+      _choiceField(
+        context,
+        tokens,
+        label: '重复',
+        key: 'repeat',
+        options: const <(String, String)>[
+          ('none', '不重复'),
+          ('daily', '每天'),
+          ('weekly', '每周'),
+          ('monthly', '每月'),
+          ('yearly', '每年'),
+        ],
+      ),
+      _textField(tokens, label: '备注（可空，最多 200 字）', key: 'note'),
+      _choiceField(
+        context,
+        tokens,
+        label: '提醒',
+        key: 'reminderMode',
+        options: const <(String, String)>[
+          ('inherit', '不单独配置'),
+          ('atDeadline', '开始时提醒'),
+          ('10m', '提前 10 分钟'),
+          ('1h', '提前 1 小时'),
+          ('1d', '提前 1 天'),
+          ('7d', '提前 7 天'),
+          ('custom', '自定义日期和时刻'),
+          ('off', '关闭提醒'),
+        ],
+      ),
+    ];
+    if (mode == 'custom') {
+      fields
+        ..add(_dateField(context, tokens, label: '自定义提醒日期', key: 'customDate'))
+        ..add(
+          _timeField(
+            context,
+            tokens,
+            label: '自定义提醒时刻',
+            key: 'customTime',
+            clearable: false,
+          ),
+        );
+    }
+    fields.add(
+      _choiceField(
+        context,
+        tokens,
+        label: '提醒声音（受系统渠道与静音设置约束）',
+        key: 'sound',
+        options: const <(String, String)>[
+          ('inherit', '跟随全局'),
+          ('silent', '静默'),
+          ('sound', '有声'),
+        ],
+      ),
+    );
+    fields.add(_hintLine(tokens, '新建时不单独配置按开始时提醒；编辑时不改动原提醒。'));
     return fields;
   }
 

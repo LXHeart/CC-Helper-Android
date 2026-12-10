@@ -411,8 +411,8 @@ void main() {
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        16,
-        reason: '导出 = 16 键（含个人记忆与对话历史）（P0-5：15 键 + chat；完整，不撕裂）',
+        17,
+        reason: '导出 = 17 键（含个人记忆、日程与对话历史）（15 键 + chat + schedule；完整，不撕裂）',
       );
       expect(
         (payload['items']! as List<dynamic>).length,
@@ -436,8 +436,8 @@ void main() {
     });
   });
 
-  group('D4 行为不变量（断言随 P0-5 升 16 键（含个人记忆与对话历史））', () {
-    test('导出 = 16 键（含个人记忆与对话历史）（逐键核对；15 键 + chat）', () async {
+  group('D4 行为不变量（断言随 P1-1 升 17 键（含个人记忆、日程与对话历史））', () {
+    test('导出 = 17 键（含个人记忆、日程与对话历史）（逐键核对；15 键 + chat + schedule）', () async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
@@ -470,10 +470,11 @@ void main() {
           'todo',
           'notes',
           'habits',
+          'schedule',
           'personalMemory',
           'chat',
         },
-        reason: '导出 = L1 的 11 键 + todo + notes + habits + personalMemory + chat = **16 键**（P0-5 逐键核对）',
+        reason: '导出 = L1 的 11 键 + todo + notes + habits + schedule + personalMemory + chat = **17 键**（P1-1 逐键核对）',
       );
       expect(payload['todo'], isA<Map<String, dynamic>>());
       // ⚠️ 批 9：新域键恒在（本用例盘上没有 notes/habits → 合法空信封，不是缺键）。

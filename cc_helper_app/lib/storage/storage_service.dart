@@ -2,6 +2,7 @@
 // storage/storage_service.dart —— 存储编排层（`storage.js` 的语义对照重写）
 // 2026-12-05：个人记忆独立信封加入导出（15 键）与清空（8 槽，journal v3）。
 // 2026-12-09：P0-5 对话历史加入导出（16 键；去图片数据、去密钥，上限见 chat_backup.dart）。
+// 2026-12-10：P1-1 日程加入导出（17 键）。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
@@ -132,11 +133,13 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前八槽，含个人记忆；逐槽核对键名）。
+/// 清空全部的槽位表（当前九槽，含个人记忆与日程；逐槽核对键名）。
 ///
 /// ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：5 槽 → **7 槽**
 ///   （追加 `notes` / `habits` 两个独立键；**顺序即语义**：先删主键、后删附属，
 ///   新槽追加在尾部 → 旧槽的**下标与顺序原样保留**）。
+/// ⚠️ **P1-1**：7 槽 → **9 槽**（追加 `schedule`；同上追加在尾部，
+///   journal 版本 3 → **4**，v3 槽位名表见 [kClearJournalV3SlotNames]）。
 /// ⚠️ **AD-014 保留偏好原则不变**：`prefs` 影子仍在槽位表里（数据确实清掉），
 ///   成功后由 `_finishCleared` 把**保留的偏好**重写回影子（D-B8-02）。
 const List<ClearSlot> clearSlots = <ClearSlot>[
@@ -148,14 +151,27 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('notes', StorageKeys.notes),
   ClearSlot('habits', StorageKeys.habits),
   ClearSlot('personalMemory', StorageKeys.personalMemory),
+  ClearSlot('schedule', StorageKeys.schedule),
 ];
 
-/// 清空 journal 当前版本：v3 八槽，新增个人记忆。
+/// 清空 journal 当前版本：v4 九槽，新增日程。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
-///   journal v2 为旧七槽；v3 为当前八槽，新清空写 v3。
-const int kClearJournalVersion = 3;
+///   journal v2 为旧七槽；v3 为旧八槽；v4 为当前九槽，新清空写 v4。
+const int kClearJournalVersion = 4;
+
+/// Version 3 used eight slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV3SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'personalMemory',
+];
 
 /// Version 2 used seven slots; preserve its exact decode/recovery shape.
 const List<String> kClearJournalV2SlotNames = <String>[
@@ -275,7 +291,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 16 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 · P0-5）。
+/// 备份结果（当前 17 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -286,16 +302,17 @@ class StorageBackupResult {
     this.notesState,
     this.habitsState,
     this.chatTruncated = false,
+    this.scheduleState,
   });
 
   /// 是否成功。
   final bool ok;
 
-  /// 16 键 JSON 文本。
+  /// 17 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
-  /// `chatReadFailed` / `mainReadFailed` / `exportFailed`）。
+  /// `chatReadFailed` / `scheduleReadFailed` / `mainReadFailed` / `exportFailed`）。
   final String? reason;
 
   /// 待办读盘状态（排查用）。
@@ -309,6 +326,9 @@ class StorageBackupResult {
 
   /// 对话历史是否因条数 / 体积上限被截断（P0-5；成功时才有意义）。
   final bool chatTruncated;
+
+  /// 日程读盘状态（排查用；P1-1）。
+  final String? scheduleState;
 }
 
 /// 待办读盘状态（四态 · F-07 异常表）。
@@ -1079,6 +1099,253 @@ class HabitsReadResult {
   final Map<String, dynamic>? envelope;
 }
 
+/// 日程存储层（独立键 [StorageKeys.schedule]；版本 1，P1-1）。
+///
+/// 口径同 [NotesStore]：单列表独立键；**静默丢条目 = 损坏**；写路径唯一
+/// 入口是 [mutate]（读 → 改 → 写，串行写队列）。
+class ScheduleStore {
+  /// 构造日程存储层。
+  ScheduleStore({required this.rawStore, WriteQueue? queue})
+    : queue = queue ?? SerialWriteQueue();
+
+  /// 底层原始存储。
+  final RawStore rawStore;
+
+  /// 日程独立键。
+  static const String scheduleKey = StorageKeys.schedule;
+
+  /// 信封结构版本。
+  static const int scheduleVersion = 1;
+
+  /// 「读不出来」判定（**页面层只能用这一个**；口径同 [TodoStore.isReadError]）。
+  static bool isReadError(String state) => !(state == 'ok' || state == 'empty');
+
+  /// 串行写队列（与主库 / todo 共用一条链）。
+  final WriteQueue queue;
+
+  /// **变更回调**（真写成功才发；口径同 [TodoStore.onChanged]）。
+  void Function()? onChanged;
+
+  /// 单条归一化（**脏数据收敛**；身份字段不合法 → null = 该条损坏）。
+  ///
+  /// ⚠️ 身份字段 = id 非空 + 标题非空 + 开始日是真实日期；时间戳读不出来 →
+  ///   收敛 0；`repeat` 集外收敛 null（不重复）；`reminder` 形状不对 →
+  ///   收敛 null（未配置，不激活提醒）；关联 id 只留非空串。
+  ScheduleEvent? _normEvent(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final title = raw['title'];
+    final startDate = raw['startDate'];
+    if (id is! String || id.isEmpty) return null;
+    if (title is! String || title.isEmpty) return null;
+    if (!todoIsRealDate(startDate)) return null;
+    int intOf(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
+    String? strOf(Object? v) =>
+        v is String && v.isNotEmpty ? v : null;
+    final repeat = raw['repeat'];
+    // ⚠️ 存储层不依赖 agent 层：重复闭集在此处字面复述（与
+    //   `kScheduleRepeats` 同值；改闭集需同步两处）。
+    const repeats = <String>['none', 'daily', 'weekly', 'monthly', 'yearly'];
+    return ScheduleEvent(
+      id: id,
+      title: title,
+      startDate: startDate.toString(),
+      startTime: strOf(raw['startTime']),
+      endDate: raw['endDate'] is String ? raw['endDate']! as String : null,
+      endTime: strOf(raw['endTime']),
+      location: strOf(raw['location']),
+      note: raw['note'] is String ? raw['note']! as String : '',
+      repeat: repeat is String && repeats.contains(repeat) ? repeat : null,
+      reminder: raw['reminder'] is Map
+          ? Map<String, dynamic>.from(raw['reminder']! as Map)
+          : null,
+      linkedTodoId: strOf(raw['linkedTodoId']),
+      linkedExpiryId: strOf(raw['linkedExpiryId']),
+      createdAt: intOf(raw['createdAt']),
+      updatedAt: intOf(raw['updatedAt']),
+      source: raw['source'] is String ? raw['source']! as String : 'manual',
+      lastRemindedAtMs: raw['lastRemindedAtMs'] is num
+          ? (raw['lastRemindedAtMs']! as num).toInt()
+          : null,
+    );
+  }
+
+  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**）。
+  Future<ScheduleReadResult> loadState() async {
+    final raw = await rawStore.read(scheduleKey);
+    if (raw.state == RawReadState.absent) {
+      return ScheduleReadResult(
+        state: 'empty',
+        events: const <ScheduleEvent>[],
+        envelope: emptyEnvelope(),
+      );
+    }
+    if (raw.state == RawReadState.ioError) {
+      return const ScheduleReadResult(state: 'ioError', events: <ScheduleEvent>[]);
+    }
+    Object? parsed;
+    var broken = false;
+    try {
+      final value = raw.value;
+      parsed = value is String ? jsonDecode(value) : value;
+    } catch (_) {
+      broken = true; // JSON 解析失败 = 数据坏了
+    }
+    List<dynamic>? list;
+    if (!broken) {
+      if (parsed is Map && parsed['events'] is List) {
+        list = parsed['events'] as List<dynamic>;
+      } else {
+        broken = true; // 合法 JSON ≠ 合法日程数据（结构不对 = 坏了）
+      }
+    }
+    if (broken) {
+      return const ScheduleReadResult(
+        state: 'corrupted',
+        events: <ScheduleEvent>[],
+      );
+    }
+    if (parsed is Map && parsed['version'] != null) {
+      final version = parsed['version'];
+      final n = version is num ? version.toInt() : -1;
+      if (n != scheduleVersion) {
+        return const ScheduleReadResult(
+          state: 'badVersion',
+          events: <ScheduleEvent>[],
+        );
+      }
+    }
+    final out = <ScheduleEvent>[];
+    final ids = <String>{};
+    for (final entry in list!) {
+      final event = _normEvent(entry);
+      if (event == null) {
+        // ⚠️ **静默丢条目 = 损坏**（不许把「丢了一条」说成「正常」）。
+        return const ScheduleReadResult(
+          state: 'corrupted',
+          events: <ScheduleEvent>[],
+        );
+      }
+      if (ids.contains(event.id)) {
+        return const ScheduleReadResult(
+          state: 'corrupted',
+          events: <ScheduleEvent>[],
+        );
+      }
+      ids.add(event.id);
+      out.add(event);
+    }
+    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
+        ? (parsed['updatedAt']! as num).toInt()
+        : 0;
+    return ScheduleReadResult(
+      state: 'ok',
+      events: out,
+      envelope: <String, dynamic>{
+        'version': scheduleVersion,
+        'events': out.map((ScheduleEvent e) => e.toMap()).toList(),
+        'updatedAt': updatedAt,
+      },
+    );
+  }
+
+  /// 空信封（**合法空态**，不是错误态）。
+  static Map<String, dynamic> emptyEnvelope() => <String, dynamic>{
+    'version': scheduleVersion,
+    'events': <dynamic>[],
+    'updatedAt': 0,
+  };
+
+  /// 导出信封（**17 键备份的 `schedule` 键**；字段名与本地存储同构）。
+  static Map<String, dynamic> exportEnvelope(
+    List<ScheduleEvent> events, {
+    required int updatedAt,
+  }) => <String, dynamic>{
+    'version': scheduleVersion,
+    'events': events.map((ScheduleEvent e) => e.toMap()).toList(),
+    'updatedAt': updatedAt,
+  };
+
+  /// **读 → 改 → 写**（写路径唯一入口；纪律同 [NotesStore.mutate]）。
+  ///
+  /// 返回 `{ok, reason, events}`；`reason` ∈ {`""`, `readFailed`, `notFound`,
+  /// `saveFailed`}。
+  Future<Map<String, dynamic>> mutate(
+    List<ScheduleEvent>? Function(List<ScheduleEvent> events) fn,
+  ) async {
+    final result = await queue.submit<Map<String, dynamic>>(() async {
+      final r = await loadState();
+      if (isReadError(r.state)) {
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'readFailed',
+          'events': <ScheduleEvent>[],
+        };
+      }
+      List<ScheduleEvent>? next;
+      try {
+        next = fn(r.events);
+      } catch (_) {
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'saveFailed',
+          'events': <ScheduleEvent>[],
+        };
+      }
+      if (next == null) {
+        return <String, dynamic>{
+          'ok': false,
+          'reason': 'notFound',
+          'events': <ScheduleEvent>[],
+        };
+      }
+      final ok = await _write(next);
+      return <String, dynamic>{
+        'ok': ok,
+        'reason': ok ? '' : 'saveFailed',
+        'events': ok ? next : <ScheduleEvent>[],
+      };
+    });
+    if (result['ok'] == true) onChanged?.call();
+    return result;
+  }
+
+  /// 写回（独立键 + 带版本号；原子替换由 RawStore 保证）。
+  Future<bool> _write(List<ScheduleEvent> events) async {
+    final envelope = exportEnvelope(
+      events,
+      updatedAt: coreNow().millisecondsSinceEpoch,
+    );
+    return rawStore.write(scheduleKey, jsonEncode(envelope));
+  }
+
+  /// 清空（**只删日程那一个键**；其余域与密钥不受影响）。
+  Future<bool> clear() async {
+    final ok = await queue.submit<bool>(() => rawStore.remove(scheduleKey));
+    if (ok) onChanged?.call();
+    return ok;
+  }
+}
+
+/// 日程读盘结果（五态）。
+class ScheduleReadResult {
+  /// 构造读盘结果。
+  const ScheduleReadResult({
+    required this.state,
+    required this.events,
+    this.envelope,
+  });
+
+  /// 状态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`。
+  final String state;
+
+  /// 条目（只在 `ok` 时有内容）。
+  final List<ScheduleEvent> events;
+
+  /// 存储信封的可用副本（`empty` / `ok` 时有）。
+  final Map<String, dynamic>? envelope;
+}
+
 /// 存储编排层（照搬 `storage.js` 的可观察语义）。
 class StorageService {
   /// 构造存储层。
@@ -1086,11 +1353,13 @@ class StorageService {
   /// ⚠️ **批 9**：[notesStore] / [habitsStore] 可注入；不传 → 用同一
   ///   [rawStore] / [queue] **就地构造**（与主信封、todo **共用同一条写队列**，
   ///   工程设计 §2.4「notes/habits 加入同一条队列」）。
+  /// ⚠️ **P1-1**：[scheduleStore] 同口径可注入（不传 → 就地构造）。
   StorageService({
     required this.rawStore,
     required this.todoStore,
     NotesStore? notesStore,
     HabitsStore? habitsStore,
+    ScheduleStore? scheduleStore,
     EnvelopeMigrator? migrator,
     MaintenanceGate? gate,
     WriteQueue? queue,
@@ -1101,6 +1370,8 @@ class StorageService {
         notesStore ?? NotesStore(rawStore: rawStore, queue: queue);
     this.habitsStore =
         habitsStore ?? HabitsStore(rawStore: rawStore, queue: queue);
+    this.scheduleStore =
+        scheduleStore ?? ScheduleStore(rawStore: rawStore, queue: queue);
     personalMemoryStore = PersonalMemoryStore(
       rawStore: rawStore,
       queue: this.queue,
@@ -1115,6 +1386,8 @@ class StorageService {
         changeSignal.emit(StorageChangeScope.notes);
     this.habitsStore.onChanged = () =>
         changeSignal.emit(StorageChangeScope.habits);
+    this.scheduleStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.schedule);
   }
 
   /// 底层原始存储。
@@ -1128,6 +1401,9 @@ class StorageService {
 
   /// 习惯存储层（**批 9**；构造时未注入 → 就地构造）。
   late final HabitsStore habitsStore;
+
+  /// 日程存储层（**P1-1**；构造时未注入 → 就地构造）。
+  late final ScheduleStore scheduleStore;
 
   /// Explicit personal memories, sharing the resolved queue and gate.
   late final PersonalMemoryStore personalMemoryStore;
@@ -1945,7 +2221,8 @@ class StorageService {
     if (version is! int) return null;
     if (version != kClearJournalVersion &&
         version != kClearJournalLegacyVersion &&
-        version != 2) {
+        version != 2 &&
+        version != 3) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -1956,6 +2233,8 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 3
+        ? kClearJournalV3SlotNames
         : version == 2
         ? kClearJournalV2SlotNames
         : kClearJournalLegacySlotNames;
@@ -2283,11 +2562,11 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 导出 **16 键**备份（**任一新域读失败 → 整体导出失败**）。
+  /// 导出 **17 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
   /// ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ `notes` + `habits`）；
   ///   notes / habits 任一读取失败 → **整体导出失败**（不以空数组冒充）。
-  /// ⚠️ **P0-5**：14 键 + 个人记忆 + **对话历史 = 16 键**。对话信封经
+  /// ⚠️ **P0-5**：14 键 + 个人记忆 + 对话历史 + 日程 = 17 键。对话信封经
   ///   `sanitizeChatBackupEnvelope` 清洗 + 封顶（去图片数据、去密钥、
   ///   最多 500 条 / 512 KiB，见 `chat_backup.dart`）；读不出来 / 损坏 /
   ///   部分损坏 → **整体导出失败**（`chatReadFailed`，不拿残缺历史冒充
@@ -2344,6 +2623,18 @@ class StorageService {
           todoState: todoRes.state,
           notesState: notesRes.state,
           habitsState: habitsRes.state,
+        );
+      }
+      // ⚠️ **P1-1 · 17 键**：日程读失败 → **整体导出失败**（与 notes/habits 同口径）。
+      final scheduleRes = await scheduleStore.loadState();
+      if (ScheduleStore.isReadError(scheduleRes.state)) {
+        return StorageBackupResult(
+          ok: false,
+          reason: 'scheduleReadFailed',
+          todoState: todoRes.state,
+          notesState: notesRes.state,
+          habitsState: habitsRes.state,
+          scheduleState: scheduleRes.state,
         );
       }
       final memoryRes = await personalMemoryStore.loadState();
@@ -2409,6 +2700,10 @@ class StorageService {
         updatedAt: (habitsRes.envelope?['updatedAt'] ?? 0) as int,
       );
       payload['chat'] = chatEnvelope;
+      payload['schedule'] = ScheduleStore.exportEnvelope(
+        scheduleRes.events,
+        updatedAt: (scheduleRes.envelope?['updatedAt'] ?? 0) as int,
+      );
       return StorageBackupResult(
         ok: true,
         json: jsonEncode(payload),
@@ -2417,6 +2712,7 @@ class StorageService {
         notesState: notesRes.state,
         habitsState: habitsRes.state,
         chatTruncated: chatTruncated,
+        scheduleState: scheduleRes.state,
       );
     });
   }
@@ -2544,6 +2840,29 @@ class StorageService {
   /// ⚠️ 确认文案必须写明「含全部打卡记录」（HABIT-AC-05 / AUX-AC-21）。
   Future<StorageClearResult> clearHabits() async {
     final ok = await habitsStore.clear();
+    if (!ok) {
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'saveFailed',
+      );
+    }
+    return const StorageClearResult(
+      ok: true,
+      mainDeleted: false,
+      status: 'cleared',
+      reason: '',
+    );
+  }
+
+  /// 清空**日程**（模块级清空；**只动日程独立键**；P1-1）。
+  ///
+  /// ⚠️ **隔离性**：其余六域与密钥**都不受影响**；不写 clearAll 的 journal。
+  ///   已排程的日程闹钟不由本处逐条撤——触发时发布门按「事件已不在库」
+  ///   判 drop（与待办删除后残留闹钟同一处置），不产生误提醒。
+  Future<StorageClearResult> clearSchedule() async {
+    final ok = await scheduleStore.clear();
     if (!ok) {
       return const StorageClearResult(
         ok: false,

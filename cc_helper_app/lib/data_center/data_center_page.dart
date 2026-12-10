@@ -1,8 +1,8 @@
 // ============================================================================
-// data_center/data_center_page.dart —— 数据中心首页（**六模块入口**）
+// data_center/data_center_page.dart —— 数据中心首页（**七模块入口**；P1-1 补日程）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
-//         （六类本地管理；首页六入口，AD-019 扩自旧四入口 · AUX-AC-20）
+//         （七类本地管理；首页七入口，AD-019 扩自旧四入口 · AUX-AC-20；P1-1 补日程）
 //       + docs/design/design-spec.md §4.1（首页结构：按「物品 / 记账 / 待办 /
 //         体重 / 笔记 / 习惯」排列，每行图标 40dp＋名称＋说明＋真实计数）
 //
@@ -62,7 +62,7 @@ class DataCenterPage extends ConsumerWidget {
     );
   }
 
-  /// 六模块入口列表（dc-home：顶部提示 + 六入口收进白底 22 圆角卡）。
+  /// 七模块入口列表（dc-home：顶部提示 + 七入口收进白底 22 圆角卡）。
   Widget _buildEntries(
     BuildContext context,
     AppTokenSet tokens,
@@ -80,7 +80,7 @@ class DataCenterPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 2, 4, AppSpacing.sp3),
           child: Text(
-            '六类数据都在本机，无密钥、断网也能用。',
+            '七类数据都在本机，无密钥、断网也能用。',
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               color: tokens.color('sub'),

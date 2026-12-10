@@ -397,8 +397,8 @@ void main() {
       await tester.tap(find.text('清空物品'));
       await tester.pumpAndSettle();
       expect(find.text('要清空物品吗？'), findsOneWidget);
-      // ⚠️ 批 9 S3 复核：「不会被清掉」清单如实补上笔记 / 习惯。
-      expect(find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯与密钥'), findsOneWidget);
+      // ⚠️ 批 9 S3 复核：「不会被清掉」清单如实补上笔记 / 习惯；P1-1 补上日程。
+      expect(find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯、日程与密钥'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();

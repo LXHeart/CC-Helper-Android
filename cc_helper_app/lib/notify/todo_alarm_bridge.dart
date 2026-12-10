@@ -44,6 +44,7 @@ import 'publish_gate.dart';
 import 'recovery_reconciler.dart';
 import 'reminder_planner.dart';
 import 'reminder_zone_tz.dart';
+import 'schedule_reminder.dart';
 import 'todo_reminder_publisher.dart';
 
 /// 原生桥的**前台通道名**（与 Kotlin `TodoAlarmNative.CHANNEL_ALARM` 一致）。
@@ -398,6 +399,19 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
       todoId: payload.todoId,
       event: payload.event,
     );
+    // P1-1：开机 / 时间时区变化 / 周期扫描的对账段同样重排日程闹钟
+    //   （原生 alarm 不跨重启；失败不反推本次分发结果）。
+    try {
+      await const ScheduleReminderSync().syncAll(
+        session: resolved.session,
+        zone: resolved.zone,
+        settings: resolved.settings,
+        bridge: resolved.bridge,
+        nowMs: resolved.nowMs,
+      );
+    } on Object {
+      // 兜底失败不反推（下次任意日程写入 / 启动对账会补齐排程）。
+    }
     return <String, Object?>{
       'ok': true,
       'source': source,

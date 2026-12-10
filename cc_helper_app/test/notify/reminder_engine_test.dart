@@ -51,10 +51,12 @@ void main() {
     final handle = await installReminderEngine(session: session, deps: deps);
     addTearDown(handle.dispose);
     final signal = session.service.changeSignal;
-    expect(signal.listenerCount, 1);
+    // ⚠️ P1-1：引擎订阅两个域（todo + schedule 各一个监听）→ 2 个；
+    //   重复 install 不得再加，dispose 后归零（不变量不变，只改计数）。
+    expect(signal.listenerCount, 2);
 
     handle.install();
-    expect(signal.listenerCount, 1);
+    expect(signal.listenerCount, 2);
 
     handle.dispose();
     expect(signal.listenerCount, 0);

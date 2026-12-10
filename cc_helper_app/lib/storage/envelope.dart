@@ -330,6 +330,14 @@ class StorageKeys {
   /// 习惯独立键（**批 9 S1 新增**；打卡与习惯**同信封** → 删除习惯连带
   ///   打卡在同一提交内原子完成，§2.1）。
   static const String habits = 'shelf-life-manager-v1_habits';
+
+  /// 日程独立键（**P1-1 新增**；照搬 notes/habits 独立键先例）。
+  ///
+  /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
+  ///   备份 16 键 → **17 键**（+ `schedule`）。
+  /// ⚠️ 第一期**不做系统日历同步**（Android Calendar Provider 是第二期）；
+  ///   本键只存手动录入 + 对话创建的事件。
+  static const String schedule = 'shelf-life-manager-v1_schedule';
 }
 
 /// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。
@@ -496,4 +504,203 @@ class CheckIn {
     dateKey: map['dateKey'] as String? ?? '',
     updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
   );
+}
+
+/// 日程信封（独立键 [StorageKeys.schedule]；版本 1，P1-1）。
+class ScheduleEnvelope {
+  /// 构造日程信封。
+  const ScheduleEnvelope({
+    required this.version,
+    required this.events,
+    required this.updatedAt,
+  });
+
+  /// 信封结构版本（当前 **1**）。
+  final int version;
+
+  /// 事件列表。
+  final List<ScheduleEvent> events;
+
+  /// 存储写入时刻。
+  final int updatedAt;
+}
+
+/// 一场日程事件（P1-1 第一期：手动录入 + 对话创建，不做系统日历同步）。
+///
+/// · 时间：`startDate`（`YYYY-MM-DD`）+ `startTime`（`HH:mm`，可空 = 全天）；
+///   `endDate` / `endTime` 可空（空 = 无明确结束；跨天事件用 `endDate` 表达）；
+/// · `repeat`：`none` / `daily` / `weekly` / `monthly` / `yearly`（与待办
+///   同闭集）；重复的**发生展开只在读侧投影**（今天页 / 查询），不另存多份；
+/// · `reminder`：与待办同一形状（`{mode, offset, customAt{dateKey,time},
+///   sound}`，见 `todoNormalizeReminder`）；null = 未配置 → 不提醒；
+///   新建未显式指定时命令层落默认 `{mode:'atDeadline'}`（开始时刻准点提醒）；
+/// · `linkedTodoId` / `linkedExpiryId`：关联待办 / 物品（互链；事件转待办
+///   后回填，删除任一方不级联删另一方）；
+/// · `lastRemindedAtMs`：发布门认领标记（= 已发布那次计划的 basePoint；
+///   与待办提醒账的 `consumed` 同义，防闹钟重投重复发布）。
+class ScheduleEvent {
+  /// 构造日程事件。
+  const ScheduleEvent({
+    required this.id,
+    required this.title,
+    required this.startDate,
+    this.startTime,
+    this.endDate,
+    this.endTime,
+    this.location,
+    this.note = '',
+    this.repeat,
+    this.reminder,
+    this.linkedTodoId,
+    this.linkedExpiryId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.source = 'manual',
+    this.lastRemindedAtMs,
+  });
+
+  /// 事件 id。
+  final String id;
+
+  /// 标题（必填单行；1~50 码点，校验在命令层）。
+  final String title;
+
+  /// 开始日期（`YYYY-MM-DD`；必填）。
+  final String startDate;
+
+  /// 开始时刻（`HH:mm`；null = 全天事件）。
+  final String? startTime;
+
+  /// 结束日期（`YYYY-MM-DD`；可空；空 = 当天结束）。
+  final String? endDate;
+
+  /// 结束时刻（`HH:mm`；可空）。
+  final String? endTime;
+
+  /// 地点（可空；≤100 码点）。
+  final String? location;
+
+  /// 备注（≤200 码点）。
+  final String note;
+
+  /// 重复规则（`none` / `daily` / `weekly` / `monthly` / `yearly`；
+  /// null = 不重复）。
+  final String? repeat;
+
+  /// 提醒配置（待办同形；null = 未配置 → 不提醒）。
+  final Map<String, dynamic>? reminder;
+
+  /// 关联待办 id（可空；事件转待办后回填）。
+  final String? linkedTodoId;
+
+  /// 关联物品 id（可空）。
+  final String? linkedExpiryId;
+
+  /// 创建时刻（毫秒）。
+  final int createdAt;
+
+  /// 最近更新时刻（毫秒；提醒排程的 revision 口径）。
+  final int updatedAt;
+
+  /// 来源（manual / voice / chat；写侧只产生这三值）。
+  final String source;
+
+  /// 最近一次已发布提醒的计划 basePoint（毫秒；null = 未发布过）。
+  final int? lastRemindedAtMs;
+
+  /// 存储形态。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'id': id,
+    'title': title,
+    'startDate': startDate,
+    'startTime': startTime,
+    'endDate': endDate,
+    'endTime': endTime,
+    'location': location,
+    'note': note,
+    'repeat': repeat,
+    'reminder': reminder,
+    'linkedTodoId': linkedTodoId,
+    'linkedExpiryId': linkedExpiryId,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'source': source,
+    'lastRemindedAtMs': lastRemindedAtMs,
+  };
+
+  /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空标题 / 非法开始日
+  ///   的条目按损坏算，「静默丢条目 = 损坏」纪律同 [TodoStore]）。
+  static ScheduleEvent fromMap(Map<String, dynamic> map) => ScheduleEvent(
+    id: map['id'] as String? ?? '',
+    title: map['title'] as String? ?? '',
+    startDate: map['startDate'] as String? ?? '',
+    startTime: map['startTime'] as String?,
+    endDate: map['endDate'] as String?,
+    endTime: map['endTime'] as String?,
+    location: map['location'] as String?,
+    note: map['note'] as String? ?? '',
+    repeat: map['repeat'] as String?,
+    reminder: map['reminder'] is Map
+        ? Map<String, dynamic>.from(map['reminder']! as Map)
+        : null,
+    linkedTodoId: map['linkedTodoId'] as String?,
+    linkedExpiryId: map['linkedExpiryId'] as String?,
+    createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
+    updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+    source: map['source'] as String? ?? 'manual',
+    lastRemindedAtMs: map['lastRemindedAtMs'] is num
+        ? (map['lastRemindedAtMs']! as num).toInt()
+        : null,
+  );
+
+  /// 复制一份并替换给定字段。
+  ScheduleEvent copyWith({
+    String? title,
+    String? startDate,
+    String? startTime,
+    bool clearStartTime = false,
+    String? endDate,
+    bool clearEndDate = false,
+    String? endTime,
+    bool clearEndTime = false,
+    String? location,
+    bool clearLocation = false,
+    String? note,
+    String? repeat,
+    bool clearRepeat = false,
+    Map<String, dynamic>? reminder,
+    bool clearReminder = false,
+    String? linkedTodoId,
+    bool clearLinkedTodoId = false,
+    String? linkedExpiryId,
+    bool clearLinkedExpiryId = false,
+    int? updatedAt,
+    int? lastRemindedAtMs,
+    bool clearLastRemindedAtMs = false,
+  }) {
+    return ScheduleEvent(
+      id: id,
+      title: title ?? this.title,
+      startDate: startDate ?? this.startDate,
+      startTime: clearStartTime ? null : (startTime ?? this.startTime),
+      endDate: clearEndDate ? null : (endDate ?? this.endDate),
+      endTime: clearEndTime ? null : (endTime ?? this.endTime),
+      location: clearLocation ? null : (location ?? this.location),
+      note: note ?? this.note,
+      repeat: clearRepeat ? null : (repeat ?? this.repeat),
+      reminder: clearReminder ? null : (reminder ?? this.reminder),
+      linkedTodoId: clearLinkedTodoId
+          ? null
+          : (linkedTodoId ?? this.linkedTodoId),
+      linkedExpiryId: clearLinkedExpiryId
+          ? null
+          : (linkedExpiryId ?? this.linkedExpiryId),
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      source: source,
+      lastRemindedAtMs: clearLastRemindedAtMs
+          ? null
+          : (lastRemindedAtMs ?? this.lastRemindedAtMs),
+    );
+  }
 }

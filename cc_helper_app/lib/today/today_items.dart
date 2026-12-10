@@ -1,6 +1,8 @@
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/schedule_rules.dart'
+    show scheduleDisplayTime, scheduleOccurrencesInRange;
 import '../core_logic/habit/habit.dart' as habit_fn;
 import '../data_center/data_center_models.dart';
 import '../storage/envelope.dart';
@@ -119,17 +121,18 @@ List<TodayItem> scheduleTodayHabits(
       .where((item) => item.dateKey == dateKey)
       .map((item) => item.habitId)
       .toSet();
-  final eligible = habits
-      .where((habit) => habit.createdAtLocalDay.compareTo(dateKey) <= 0)
-      .toList()
-    ..sort((a, b) {
-      final statusOrder = (checked.contains(a.id) ? 1 : 0).compareTo(
-        checked.contains(b.id) ? 1 : 0,
-      );
-      if (statusOrder != 0) return statusOrder;
-      final byName = a.name.compareTo(b.name);
-      return byName != 0 ? byName : a.id.compareTo(b.id);
-    });
+  final eligible =
+      habits
+          .where((habit) => habit.createdAtLocalDay.compareTo(dateKey) <= 0)
+          .toList()
+        ..sort((a, b) {
+          final statusOrder = (checked.contains(a.id) ? 1 : 0).compareTo(
+            checked.contains(b.id) ? 1 : 0,
+          );
+          if (statusOrder != 0) return statusOrder;
+          final byName = a.name.compareTo(b.name);
+          return byName != 0 ? byName : a.id.compareTo(b.id);
+        });
   final maps = <Map<String, dynamic>>[
     for (final item in checkins)
       <String, dynamic>{
@@ -175,6 +178,51 @@ List<TodayItem> todayHabits(
           reason: '习惯 · 今天尚未打卡 · $dateKey',
         ),
   ];
+}
+
+/// 日程在某范围内的发生投影（P1-1；重复事件按场次展开，只读投影不落库）。
+///
+/// · today → 仅当天发生场；next7Days → 明天起 7 天内发生场（不含今天）；
+///   undated → 日程没有「未定日期」形态，恒为空；
+/// · 同一场重复事件在区间内可出多行（行键由调用方按发生日区分，见
+///   `today_page.dart` 的 `_row`）。
+List<TodayItem> scheduleEvents(
+  List<ScheduleEvent> events,
+  String today,
+  ScheduleRange range,
+) {
+  if (range == ScheduleRange.undated) return const <TodayItem>[];
+  final lastDay = range == ScheduleRange.today
+      ? today
+      : formatIsoDate(addDays(parseIsoDate(today)!, 7));
+  // next7Days 不含今天：发生区间从明天起算。
+  final fromDate = range == ScheduleRange.today
+      ? today
+      : formatIsoDate(addDays(parseIsoDate(today)!, 1));
+  final items = <TodayItem>[];
+  for (final event in events) {
+    for (final occurrence in scheduleOccurrencesInRange(
+      event,
+      fromDate,
+      lastDay,
+    )) {
+      final allDay = event.startTime == null || event.startTime!.isEmpty;
+      final location = event.location;
+      items.add(
+        TodayItem(
+          module: DataCenterModule.schedule,
+          id: event.id,
+          title: event.title,
+          date: occurrence,
+          time: event.startTime,
+          reason:
+              '日程 · $occurrence${allDay ? ' · 全天' : ' ${scheduleDisplayTime(event)}'}'
+              '${location != null && location.isNotEmpty ? ' · $location' : ''}',
+        ),
+      );
+    }
+  }
+  return items..sort(_compareScheduleItems);
 }
 
 /// Views of the same source records, with explicit calendar-day boundaries.

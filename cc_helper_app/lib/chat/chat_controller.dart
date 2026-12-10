@@ -1967,12 +1967,12 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// ⚠️ **B05-1 / C03-1**：候选「确定」按**发起工具**重放——旧实现不分来源
   ///   一律派发 `$module.delete`（改哪一条的候选也会被删掉），todo/notes/habits
-  ///   则完全没有分支（静默死按钮）。修法（六模块统一同一路径）：
+  ///   则完全没有分支（静默死按钮）。修法（七模块统一同一路径）：
   ///   ① **新形态**：候选行 payload 带 `originToolId` + `originArgs`
   ///      （工具侧产出候选时写入；原参数已去目标字段）→
   ///      重放 `originToolId + {…originArgs, id: 选中项}`——
   ///      删除类自然落入既有确认门，修改 / ack / restore / handle 照原语义；
-  ///      六模块（expiry/ledger/weight/todo/notes/habits）都走这条，不再按模块设白名单。
+  ///      七模块（expiry/ledger/weight/todo/notes/habits/schedule）都走这条，不再按模块设白名单。
   ///   ② **旧形态**（payload 只有 id，来源工具未知）：**不猜、不代删**——
   ///      无法区分「改 / 删 / 先别提醒」时执行任何一种都可能错删 →
   ///      如实回一条引导，请用户直接说要做什么。

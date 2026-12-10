@@ -513,8 +513,8 @@ void main() {
     (tester) async {
       final f = await fixture(tester);
       await mount(tester, f.container, groupingOverride: ScheduleGrouping.date);
-      expect(find.text('待办与物品'), findsOneWidget);
-      expect(find.text('此范围没有待处理的待办或物品'), findsOneWidget);
+      expect(find.text('待办、物品与日程'), findsOneWidget);
+      expect(find.text('此范围没有待处理的待办、物品或日程'), findsOneWidget);
       await mount(
         tester,
         f.container,

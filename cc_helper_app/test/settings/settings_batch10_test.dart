@@ -5,7 +5,7 @@
 //   · **B07-2** 身高 / 目标体重走共享闭集校验（与 `weight.settings` 同源同错）：
 //     设置页拒绝 300 厘米 / 123.4 厘米 / 0.5 公斤 / 600 公斤，文案与工具同句；
 //   · **B07-3** 隐私与关于组补齐语音 / 笔记 / 桌面小组件披露；本机数据声明
-//     点名笔记与习惯；
+//     点名笔记、习惯与日程（P1-1 补日程）；
 //   · **B07-4 / S05-8** 清空全部确认框写明「设置与偏好」保留（AD-014）；
 //   · **S04-6** 导出说明写明对话历史在备份中（P0-5：行描述 + 通道 sheet）；
 //   · **C09-1** 读取失败态可达（存储降级 → 「设置读取失败」+ 重试）；
@@ -209,7 +209,7 @@ void main() {
 
   // =========================================================================
   group('B07-3 · 隐私与关于组补语音 / 笔记 / 小组件披露', () {
-    testWidgets('四类出网口径行都在；本机数据声明点名笔记与习惯', (tester) async {
+    testWidgets('四类出网口径行都在；本机数据声明点名笔记、习惯与日程', (tester) async {
       _bigViewport(tester);
       final session = await _buildSession(FakeRawStore());
       await _pumpSettings(tester, session);
@@ -236,9 +236,9 @@ void main() {
       expect(find.textContaining('锁屏与桌面上别人可能看到'), findsOneWidget);
       expect(find.textContaining('不含模型密钥与笔记正文'), findsOneWidget);
 
-      // 本机数据声明点名六类（笔记 / 习惯不再漏）。
+      // 本机数据声明点名七类（笔记 / 习惯 / 日程不再漏）。
       expect(
-        find.textContaining('物品、记账、待办、体重、笔记、习惯等业务数据只存在这台设备上'),
+        find.textContaining('物品、记账、待办、体重、笔记、习惯、日程等业务数据只存在这台设备上'),
         findsOneWidget,
       );
       // ⚠️ 批 10 安全审查 §3：文案必须**如实**说明系统备份可能包含业务数据
@@ -304,16 +304,16 @@ void main() {
       await _pumpSettings(tester, session);
 
       expect(
-        find.textContaining('含六类业务数据、个人记忆、偏好与对话历史'),
+        find.textContaining('含七类业务数据、个人记忆、偏好与对话历史'),
         findsOneWidget,
-        reason: 'P0-5：对话历史已进备份（第 16 键），行描述如实写明',
+        reason: 'P0-5 + P1-1：对话历史已进备份（第 16 键）、日程已进备份（第 17 键），行描述如实写明',
       );
 
       await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
-        find.textContaining('导出为 JSON 文本，含六类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内'),
+        find.textContaining('导出为 JSON 文本，含七类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内'),
         findsOneWidget,
         reason: '通道 sheet 说明同口径（含上限）',
       );

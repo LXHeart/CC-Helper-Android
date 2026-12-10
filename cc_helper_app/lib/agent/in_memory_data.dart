@@ -25,6 +25,7 @@ import '../storage/queue.dart';
 import '../storage/storage_service.dart';
 import 'commands/habit_commands.dart';
 import 'commands/notes_commands.dart';
+import 'commands/schedule_commands.dart';
 import 'date_utils.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
@@ -601,5 +602,8 @@ ToolServices buildDefaultToolServices({Clock? clock}) {
     kit: const TransitionalKitService(),
     notesCommands: NotesCommands(NotesStore(rawStore: memory, queue: queue)),
     habitsCommands: HabitsCommands(HabitsStore(rawStore: memory, queue: queue)),
+    scheduleCommands: ScheduleCommands(
+      ScheduleStore(rawStore: memory, queue: queue),
+    ),
   );
 }

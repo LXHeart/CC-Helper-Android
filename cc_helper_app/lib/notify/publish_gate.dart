@@ -33,12 +33,16 @@
 // ============================================================================
 
 import '../core_logic/todo/todo.dart';
+import '../agent/commands/schedule_commands.dart' show ScheduleCommands;
+import '../agent/schedule_rules.dart' show scheduleDisplayTime;
 import '../settings/settings_store.dart' show SettingsPrefKeys;
-import '../storage/storage_service.dart' show TodoStore;
+import '../storage/envelope.dart' show ScheduleEvent;
+import '../storage/storage_service.dart' show ScheduleStore, TodoStore;
 import 'recovery_reconciler.dart';
 import 'reminder_commander.dart'
     show ledgerOf, mergeLedgerPatch, mutateTaskLedger, reminderTaskSpecOf;
 import 'reminder_planner.dart';
+import 'schedule_reminder.dart';
 import 'todo_alarm_bridge.dart';
 import 'todo_reminder_publisher.dart';
 
@@ -240,6 +244,11 @@ class TodoPublishGate {
     if (todoId.isEmpty) {
       return const GateOutcome(verdict: 'drop', reason: 'payloadInvalid');
     }
+    // P1-1：日程闹钟（`schedule:<eventId>`）走日程分支（同一裁决函数，
+    //   认领标记在事件自身的 `lastRemindedAtMs` 上，不进待办提醒账）。
+    if (isScheduleAlarmId(todoId)) {
+      return _handleScheduleCallback(payload, todoId);
+    }
     final store = _deps.session.service.todoStore;
     final read = await store.loadState();
     if (TodoStore.isReadError(read.state)) {
@@ -279,6 +288,155 @@ class TodoPublishGate {
     );
     await _apply(todoId: todoId, task: task, ledger: ledger, outcome: outcome);
     return outcome;
+  }
+
+  /// 日程 alarm 触发回调（P1-1 分支）。
+  ///
+  /// ⚠️ 与待办分支的差异只有三处：① 对象是日程事件（重读日程库）；
+  ///   ② 计划由 [planScheduleReminder] 算（下一场发生日 + 开始时刻）；
+  ///   ③ 认领不写待办提醒账——标记在事件自身的 `lastRemindedAtMs` 上
+  ///   （`consumed` 同义；发布失败回滚该标记，残留态可查）。
+  ///   裁决本身是同一份 [evaluatePublishGate]（八关同一口径）。
+  Future<GateOutcome> _handleScheduleCallback(
+    TodoAlarmPayload payload,
+    String alarmId,
+  ) async {
+    final eventId = scheduleEventIdOf(alarmId) ?? '';
+    final store = _deps.session.service.scheduleStore;
+    final read = await store.loadState();
+    if (ScheduleStore.isReadError(read.state)) {
+      return const GateOutcome(verdict: 'drop', reason: 'readFailed');
+    }
+    ScheduleEvent? event;
+    for (final candidate in read.events) {
+      if (candidate.id == eventId) event = candidate;
+    }
+    final nowMs = _deps.nowMs();
+    final settings = _deps.settings();
+    final plan = event == null
+        ? const ReminderPlan(state: 'none', mode: 'off')
+        : planScheduleReminder(
+            event: event,
+            settings: settings,
+            zone: _deps.zone,
+            nowMs: nowMs,
+          );
+    final notificationAllowed = await _deps.publisher.canNotify();
+    final outcome = evaluatePublishGate(
+      GateFacts(
+        exists: event != null,
+        done: false,
+        reminderConfigured: event != null && event.reminder != null,
+        revisionCurrent:
+            event != null && event.updatedAt == (payload.deadlineRevision ?? -1),
+        plan: plan,
+        nowMs: nowMs,
+        notificationAllowed: notificationAllowed,
+        ledgerState:
+            event != null &&
+                event.lastRemindedAtMs != null &&
+                event.lastRemindedAtMs == plan.basePointEpoch
+            ? 'consumed'
+            : null,
+        payloadGeneration: payload.generation,
+        ledgerGeneration: 0,
+        settings: settings,
+        zone: _deps.zone,
+        reminderSwitchOn: await _switchReader(),
+      ),
+    );
+    await _applySchedule(
+      alarmId: alarmId,
+      event: event,
+      plan: plan,
+      outcome: outcome,
+    );
+    return outcome;
+  }
+
+  /// 按裁决落日程效果（无待办提醒账可写：drop/skip/suspend 不留痕；
+  ///   defer 顺延排程；claimAndPublish 认领 + 发布 + 失败回滚）。
+  Future<void> _applySchedule({
+    required String alarmId,
+    required ScheduleEvent? event,
+    required ReminderPlan plan,
+    required GateOutcome outcome,
+  }) async {
+    switch (outcome.verdict) {
+      case 'drop':
+      case 'blockedPermission':
+      case 'suspend':
+      case 'skip':
+        return;
+      case 'reconcile':
+        // 旧 generation / 载荷不完整 → 全量重排（按当前时间重算）。
+        await const ScheduleReminderSync().syncAll(
+          session: _deps.session,
+          zone: _deps.zone,
+          settings: _deps.settings,
+          bridge: _deps.bridge,
+          nowMs: _deps.nowMs,
+        );
+        return;
+      case 'defer':
+        final target = outcome.deferredToEpoch;
+        if (target == null || event == null) return;
+        await _deps.bridge.schedule(
+          TodoAlarmPayload(
+            source: 'alarm',
+            todoId: alarmId,
+            deadlineRevision: event.updatedAt,
+            generation: 0,
+          ),
+          target,
+        );
+        return;
+      case 'claimAndPublish':
+        if (event == null || plan.basePointEpoch == null) return;
+        await _claimAndPublishSchedule(event: event, plan: plan);
+        return;
+      default:
+        return;
+    }
+  }
+
+  /// 门 7 + 门 8（日程版）：认领在前 → 发布 → 失败回滚认领。
+  ///
+  /// ⚠️ 标题 / 时间文案全部**重读权威库**取（不信任触发时的快照，§3.6）。
+  Future<void> _claimAndPublishSchedule({
+    required ScheduleEvent event,
+    required ReminderPlan plan,
+  }) async {
+    final basePoint = plan.basePointEpoch!;
+    final commands = ScheduleCommands(_deps.session.service.scheduleStore);
+    final claim = await commands.markReminded(event.id, basePoint);
+    if (!claim.ok) return; // 竞态已认领 / 写盘失败 → 丢弃，不发布。
+    final read = await _deps.session.service.scheduleStore.loadState();
+    final current = ScheduleStore.isReadError(read.state)
+        ? null
+        : _scheduleOf(read.events, event.id);
+    final title = current?.title ?? event.title;
+    final ok = await _deps.publisher.publish(
+      TodoReminderPublishRequest(
+        todoId: scheduleAlarmIdOf(event.id),
+        deadlineRevision: current?.updatedAt ?? event.updatedAt,
+        generation: 0,
+        title: title,
+        body: _scheduleCopyOf(current ?? event),
+        sound: _scheduleSoundOf(current ?? event),
+      ),
+    );
+    if (!ok) {
+      // 发布失败 → 回滚认领（补投走下次对账重排；不留「已消费未发布」残留）。
+      await commands.unmarkReminded(event.id, basePoint);
+    }
+  }
+
+  ScheduleEvent? _scheduleOf(List<ScheduleEvent> events, String eventId) {
+    for (final event in events) {
+      if (event.id == eventId) return event;
+    }
+    return null;
   }
 
   /// 按裁决落效果（账写入 / 顺延排程 / 转对账；认领与发布在认领裁决里）。
@@ -420,6 +578,24 @@ String _deadlineCopyOf(Map<String, dynamic>? task) {
   if (due is! String || due.isEmpty) return '';
   final time = task?['dueTime'];
   return '截止 $due${time is String && time.isNotEmpty ? ' $time' : ''}';
+}
+
+/// 日程提醒文案（P1-1：开始时间 + 地点；标题不进正文）。
+String _scheduleCopyOf(ScheduleEvent event) {
+  final when =
+      '${event.startDate} ${scheduleDisplayTime(event)}';
+  final location = event.location;
+  if (location == null || location.isEmpty) return '日程 $when';
+  return '日程 $when · $location';
+}
+
+/// 日程单条声音覆盖（透传给 S5 的渠道路由；与待办同口径）。
+String _scheduleSoundOf(ScheduleEvent event) {
+  final reminder = event.reminder;
+  if (reminder != null && reminder['sound'] is String) {
+    return reminder['sound']! as String;
+  }
+  return 'inherit';
 }
 
 /// 单条声音覆盖（透传给 S5 的渠道路由）。

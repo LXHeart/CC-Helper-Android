@@ -97,6 +97,11 @@ enum CardModule {
   /// ⚠️ 新增枚举值 → 消费方同上。
   habits,
 
+  /// **日程事件**（P1-1 新域）。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方同上。
+  schedule,
+
   /// **今日简报**（批 6 / client-notify-b6 新增：本地聚合的四块概览卡）。
   ///
   /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处

@@ -1,5 +1,5 @@
 // ============================================================================
-// data_center/module_list_page.dart —— 六模块列表页（**筛选 + 分页 + 可写**）
+// data_center/module_list_page.dart —— 七模块列表页（**筛选 + 分页 + 可写**；P1-1 补日程）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
 //         （六类本地管理；空态可新增 AD-019 修订旧只读纪律）
@@ -28,7 +28,7 @@ import '../agent/ledger_summary.dart';
 import '../agent/expiry_rules.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/expiry/expiry_guard.dart' show expiryDateYearOutOfRange;
-import '../storage/envelope.dart' show Habit, Note;
+import '../storage/envelope.dart' show Habit, Note, ScheduleEvent;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
@@ -83,6 +83,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
   );
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _notesSearchController = TextEditingController();
+  final TextEditingController _scheduleSearchController =
+      TextEditingController();
 
   /// 跨零点的习惯刷新定时器（仅习惯模块；`todayKey` 只在读取时算一次）。
   Timer? _midnight;
@@ -101,6 +103,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
 
   /// 笔记本地关键词。
   String _notesQuery = '';
+
+  /// 日程本地关键词。
+  String _scheduleQuery = '';
 
   /// 待办行内完成的**命令层通道**（与详情页同一 `TodoDcWrites`，§2.4）。
   late final TodoDcWrites _todoWrites = TodoDcWrites(
@@ -162,6 +167,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     _categoryManageFocusNode.dispose();
     _searchController.dispose();
     _notesSearchController.dispose();
+    _scheduleSearchController.dispose();
     super.dispose();
   }
 
@@ -348,7 +354,60 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
       case DataCenterModule.habits:
         // 习惯无筛选（单一列表；无频率 / 归档维度，§4.2）。
         return const SizedBox.shrink();
+      case DataCenterModule.schedule:
+        return _buildScheduleFilters(context, tokens);
     }
+  }
+
+  /// 日程筛选（**本地关键词**；只在本地检索，§4.5；与笔记同型）。
+  Widget _buildScheduleFilters(BuildContext context, AppTokenSet tokens) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sp4,
+        AppSpacing.sp2,
+        AppSpacing.sp4,
+        AppSpacing.sp2,
+      ),
+      child: TextField(
+        key: const Key('schedule-search'),
+        controller: _scheduleSearchController,
+        style: TextStyle(
+          fontSize: AppFontScale.body.size,
+          color: tokens.color('text'),
+        ),
+        decoration: InputDecoration(
+          hintText: '本地查找日程',
+          isDense: true,
+          prefixIcon: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: LineIcon('search', size: 18, color: tokens.color('sub')),
+          ),
+          filled: true,
+          fillColor: tokens.color('card'),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sp3,
+            vertical: AppSpacing.sp3,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderSide: BorderSide.none,
+          ),
+        ),
+        onChanged: (String value) => setState(() {
+          _scheduleQuery = value.trim();
+          _visibleCount = kDataCenterPageSize;
+        }),
+      ),
+    );
   }
 
   /// 笔记筛选（**本地关键词**；只在本地检索，§4.5）。
@@ -993,6 +1052,40 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             onRetry: () => ref.invalidate(habitsListProvider),
           ),
         );
+      case DataCenterModule.schedule:
+        final async = ref.watch(scheduleListProvider);
+        return async.when(
+          data: (DataCenterRead<List<ScheduleEvent>> read) {
+            if (read.failed) {
+              // ⚠️ 读失败不开放新增（不许基于未知库覆盖写入，§4.2 / NOTE-AC-05）。
+              return DataCenterErrorState(
+                message: read.error!,
+                onRetry: () => reloadStorageAndRefresh(ref, <ProviderOrFamily>[
+                  scheduleListProvider,
+                ]),
+              );
+            }
+            final all = read.value!;
+            final query = _scheduleQuery;
+            final events = query.isEmpty
+                ? all
+                : all
+                      .where(
+                        (ScheduleEvent event) =>
+                            event.title.contains(query) ||
+                            (event.location?.contains(query) ?? false) ||
+                            event.note.contains(query),
+                      )
+                      .toList();
+            final rows = events.map(scheduleRow).toList();
+            return _buildRows(context, tokens, rows, '还没有日程。');
+          },
+          loading: () => const DataCenterSkeleton(),
+          error: (Object error, StackTrace stack) => DataCenterErrorState(
+            message: '日程读取失败',
+            onRetry: () => ref.invalidate(scheduleListProvider),
+          ),
+        );
     }
   }
 
@@ -1301,6 +1394,8 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
         return _notesQuery.isNotEmpty;
       case DataCenterModule.habits:
         return false;
+      case DataCenterModule.schedule:
+        return _scheduleQuery.isNotEmpty;
     }
   }
 
@@ -1329,6 +1424,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
           _notesSearchController.clear();
           break;
         case DataCenterModule.habits:
+          break;
+        case DataCenterModule.schedule:
+          _scheduleQuery = '';
+          _scheduleSearchController.clear();
           break;
       }
       _visibleCount = kDataCenterPageSize;
