@@ -14,7 +14,7 @@
  * 续跑：已落地的批次靠提交标题里的 [PA-xx] 标记认出来并跳过；计划阶段的结论写在 plan.json 里，续跑时沿用。
  *       重新开一次运行即可续跑，不必从头再做计划。
  *
- * 模型：用户已选定当前会话的 magpie/linuxdo-004/gpt-6-astra；脚本底部的 STRONG_MODEL / FAST_MODEL 都指向这个模型。
+ * 模型：用户已选定 magpie/linuxdo-004/gpt-6-astra；启动或修订时通过工作流工具参数统一指定。
  * 重型命令（分析、测试、构建）只由本脚本串行执行，执行前先确认本机没有别的构建或测试在跑。
  */
 
@@ -510,11 +510,7 @@ interface RemedyOutcome {
 
 // ═══════════════════════════════ 2. 固定事实与可调项 ═══════════════════════════════
 
-// 用户已选定：所有子代理统一使用当前会话的 GPT-6 Astra，不分强弱档。
-// 明确写入脚本，避免重提或接续时省略 subagent_model 后悄悄回落到别的会话模型。
-const CURRENT_GPT_MODEL: ModelRef = model("magpie/linuxdo-004/gpt-6-astra");
-const STRONG_MODEL: ModelRef | undefined = CURRENT_GPT_MODEL;
-const FAST_MODEL: ModelRef | undefined = CURRENT_GPT_MODEL;
+// 子代理模型由 CreateWorkflow 的 subagent_model 统一指定为用户选定的 GPT-6 Astra。
 
 const DESIGN_DOC = "docs/android/requirements/personal-agent-design-2026-12-10.md";
 const PA_DIR = "docs/development/personal-agent-2026-12-10";
@@ -761,10 +757,9 @@ function totalBatchText(): string {
   return `${total >= 20 ? digits[Math.floor(total / 10)] : ""}十${digits[total % 10]}`;
 }
 
-function withModel(role: string, tier: "strong" | "fast"): AgentPersona {
+function withModel(role: string, _tier: "strong" | "fast"): { system: string } {
   const honesty = "\n任何检查如果做不到、或者指令互相矛盾，直接升级提问并如实说明，不要绕过、不要造假。";
-  const picked = tier === "strong" ? STRONG_MODEL : FAST_MODEL;
-  return picked === undefined ? { system: `${role}${honesty}` } : { system: `${role}${honesty}`, model: picked };
+  return { system: `${role}${honesty}` };
 }
 
 const P_AUDIT = "你是需求核对员：把设计文档与现有代码逐项对上，只陈述打开文件核实过的事实，分清「文档这么写」「代码是这样」「两者不一致」。每条一句话，整份结论控制在一万字以内。";
