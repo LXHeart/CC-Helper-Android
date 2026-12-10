@@ -17,6 +17,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/settings/settings_controller.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart'
@@ -29,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 Future<StorageSession> _buildSession(FakeRawStore store) async {
   final queue = SerialWriteQueue();
@@ -55,6 +57,7 @@ void main() {
           storageSessionProvider.overrideWithValue(
             await _buildSession(FakeRawStore()),
           ),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           settingsPrefsProvider.overrideWith(
             (Ref ref) async => MemorySettingsPrefs(),
           ),
@@ -75,6 +78,7 @@ void main() {
           storageSessionProvider.overrideWithValue(
             await _buildSession(FakeRawStore()),
           ),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
         ],
       );
@@ -118,6 +122,9 @@ void main() {
         ProviderScope(
           overrides: [
             storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
           ],
           child: const MaterialApp(home: SettingsPage()),

@@ -13,6 +13,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 void main() {
   Future<StorageSession> buildSession(FakeRawStore store) async {
@@ -47,6 +49,8 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           keyStoreProvider.overrideWith(
             (ref) => ref.read(fileKeyStoreProvider),
           ),
@@ -84,6 +88,8 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           keyStoreProvider.overrideWith(
             (ref) => ref.read(fileKeyStoreProvider),
           ),

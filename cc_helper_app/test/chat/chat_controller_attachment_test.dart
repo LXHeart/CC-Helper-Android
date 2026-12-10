@@ -59,6 +59,7 @@ import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart' show SettingsPage;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart' show RawRead;
@@ -70,6 +71,7 @@ import 'package:material_ui/material_ui.dart' show OutlinedButton, Size;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 import '../support/mocks.dart';
 
 const String _dataUrl = 'data:image/jpeg;base64,AAAA';
@@ -1277,6 +1279,9 @@ void main() {
           ? _GatedClearStore()
           : null;
       final store = gated ?? FakeRawStore();
+      // P0-1：打开对话页即触发密钥迁移（旧明文文件 → 加密存储）；断言密钥去向
+      // 以加密槽为准，明文文件只作迁移前的种子。
+      final secure = FakeSecureSecretStore();
       if (leave != null) {
         // 「数据已清 / 还没清」要有东西可查：空内存盘查不出差别 → 预置一个
         // 密钥（「清空全部」会删它）。
@@ -1307,6 +1312,8 @@ void main() {
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             storageSessionProvider.overrideWithValue(session),
+            // P0-1：设置页经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+            secureSecretStoreProvider.overrideWithValue(secure),
             attachmentChannelProvider.overrideWithValue(channel),
             attachmentPayloadProvider.overrideWithValue(loader),
             attachmentCacheDirectoryProvider.overrideWithValue(
@@ -1367,15 +1374,15 @@ void main() {
         expect(find.text('要清空全部数据吗？'), findsNothing, reason: '前提：已确认');
         if (gated != null) {
           expect(
-            store.has(_aiKey),
-            isTrue,
-            reason: '前提：清空仍在途——清数据的存储 IO 还没回，什么都还没删',
+            secure.vault[kSecureApiKey],
+            'sk-secret',
+            reason: 'P0-1：前提：清空仍在途——密钥还在加密存储里（明文文件早已迁移删除）',
           );
         } else {
           expect(
-            store.has(_aiKey),
+            secure.vault.containsKey(kSecureApiKey),
             isFalse,
-            reason: '前提：数据与密钥已清（内存盘只走微任务），删附件缓存还没回',
+            reason: 'P0-1：前提：数据与密钥已清（加密槽已空），删附件缓存还没回',
           );
           expect(
             cached.existsSync(),
@@ -1409,6 +1416,11 @@ void main() {
           reason: '前提：清空确实走完——预置的附件缓存文件被删（不是卡在真实 IO 上的假通过）',
         );
         expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（数据与密钥已清）');
+        expect(
+          secure.vault.containsKey(kSecureApiKey),
+          isFalse,
+          reason: 'P0-1：前提：清空确实走完（加密槽里的密钥已清）',
+        );
       }
       expect(find.byType(SettingsPage), findsNothing, reason: '前提：已回到对话页');
       expect(

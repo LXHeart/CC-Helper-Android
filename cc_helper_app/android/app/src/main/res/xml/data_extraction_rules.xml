@@ -28,6 +28,13 @@
          = **清空 undo journal**（批 7 · D-221）。
          ⚠️ **journal 是 5 槽明文快照，含 aiKey 槽** → 同样是明文密钥载体
          → **必须排除**（F2）。
+
+  ⚠️ **P0-1（2026-12-09）追加（⑦）**：密钥的家改为 Android Keystore
+     加密存储（`flutter_secure_storage`）→ 其 SharedPreferences
+     （`FlutterSecureStorage.xml`，domain="sharedpref"）**云备份与设备迁移
+     两段同口径排除**。里面是**密文**（排除是防「恢复到新设备时 Keystore
+     密钥对不上 → InvalidKeyException: Failed to unwrap key」，而非防泄漏）。
+     ①②③⑥ 保留作**双保险**（升级设备上迁移未跑到的明文残留仍要排除）。
   ============================================================================
 -->
 <data-extraction-rules>
@@ -46,6 +53,8 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
         <exclude domain="sharedpref" path="cc_widget_instances.xml" />
+        <!-- ⑦ P0-1：加密存储的 SharedPreferences（密文；防恢复后 Keystore 对不上） -->
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
 </cloud-backup>
 
     <!-- 设备到设备迁移：同口径（六名齐全），排除敏感文件 -->
@@ -62,5 +71,7 @@
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
         <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
         <exclude domain="sharedpref" path="cc_widget_instances.xml" />
+        <!-- ⑦ P0-1：加密存储的 SharedPreferences（密文；防恢复后 Keystore 对不上） -->
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
     </device-transfer>
 </data-extraction-rules>

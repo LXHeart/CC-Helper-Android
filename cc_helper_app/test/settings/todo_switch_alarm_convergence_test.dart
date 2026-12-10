@@ -28,6 +28,7 @@ import 'package:cc_helper_app/notify/reminder_commander.dart'
 import 'package:cc_helper_app/notify/reminder_planner.dart';
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
 import 'package:cc_helper_app/settings/settings_controller.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -37,6 +38,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notify/reminder_engine_fakes.dart';
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// UTC+8 固定偏移（无 DST；计划点可预期）。
 const FixedOffsetZone zone = FixedOffsetZone(offsetMinutes: 8 * 60);
@@ -96,6 +98,7 @@ ProviderContainer _container(
   return ProviderContainer(
     overrides: [
       storageSessionProvider.overrideWithValue(session),
+      secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
       settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
       todoAlarmConvergenceDepsProvider.overrideWith((Ref ref) async => deps),
     ],

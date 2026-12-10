@@ -20,6 +20,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
 import 'package:cc_helper_app/settings/battery_optimization.dart';
 import 'package:cc_helper_app/settings/notification_permission.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -30,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
 import '../support/app_settings_channel_mock.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
 Future<StorageSession> _buildSession() async {
@@ -67,6 +69,11 @@ Future<void> _pumpSettings(
     ProviderScope(
       overrides: [
         storageSessionProvider.overrideWithValue(session),
+        // ⚠️ P0-1 之后密钥槽口默认是平台通道（flutter_secure_storage），
+        //   单测里必须用内存替身，否则 FileKeyStore.load() 读槽抛错、
+        //   设置页切失败态、一次性引导不出现（与 exact_alarm_feedback_test
+        //   同口径）。
+        secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
         notificationActionsProvider.overrideWithValue(_FakeActions()),
       ],
       child: const MaterialApp(home: SettingsPage()),

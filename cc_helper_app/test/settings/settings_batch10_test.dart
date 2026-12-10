@@ -19,6 +19,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/core_logic/weight/weight_settings_rules.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart'
     show SettingsRow, showStrongConfirm;
 import 'package:cc_helper_app/storage/envelope.dart' show StorageKeys;
@@ -32,6 +33,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 Future<StorageSession> _buildSession(RawStore store) async {
   final queue = SerialWriteQueue();
@@ -55,7 +57,10 @@ void _bigViewport(WidgetTester tester) {
 Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [storageSessionProvider.overrideWithValue(session)],
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+      ],
       child: const MaterialApp(home: SettingsPage()),
     ),
   );

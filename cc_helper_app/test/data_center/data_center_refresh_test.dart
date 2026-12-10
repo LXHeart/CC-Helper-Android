@@ -42,6 +42,7 @@ import 'package:cc_helper_app/data_center/data_center_widgets.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/backup.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -52,6 +53,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -206,7 +208,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -220,7 +225,10 @@ void main() {
       // ② 模块级清空账目（**只清自己那一个域**；AUX-AC-14）。
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       final outcome = await ops.clearModule(ModuleKey.ledger);
       expect(outcome.ok, isTrue);
@@ -245,7 +253,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -257,7 +268,10 @@ void main() {
 
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       final outcome = await ops.clearAll();
       expect(outcome.ok, isTrue);
@@ -275,7 +289,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -305,7 +322,10 @@ void main() {
       // 清账目。
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       await ops.clearModule(ModuleKey.ledger);
       await container.read(dataCenterCountsProvider.future);
@@ -344,7 +364,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -365,7 +388,10 @@ void main() {
       // 清空**物品**（`ModuleKey.items` → storage 的 `items` 列表）。
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       final outcome = await ops.clearModule(ModuleKey.items);
       expect(outcome.ok, isTrue);
@@ -395,7 +421,10 @@ void main() {
       final store = _seededStore(doneTodos: 1);
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -411,7 +440,10 @@ void main() {
       // 清除**已完成**待办（`ModuleKey.completedTodos`）。
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       final outcome = await ops.clearModule(ModuleKey.completedTodos);
       expect(outcome.ok, isTrue);
@@ -441,7 +473,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -471,7 +506,10 @@ void main() {
       // 清空**体重记录**（`ModuleKey.weights`）。
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       final outcome = await ops.clearModule(ModuleKey.weights);
       expect(outcome.ok, isTrue);
@@ -533,7 +571,10 @@ void main() {
       );
 
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -571,7 +612,10 @@ void main() {
       );
 
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -586,7 +630,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -620,7 +667,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -649,7 +699,10 @@ void main() {
 
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
       final outcome = await ops.clearModule(ModuleKey.ledger);
       expect(outcome.ok, isFalse, reason: '写失败 → 如实报失败');
@@ -673,7 +726,12 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [storageSessionProvider.overrideWithValue(session)],
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+          ],
           child: MaterialApp(
             home: Builder(
               builder: (BuildContext context) => Scaffold(
@@ -737,12 +795,20 @@ void main() {
       final session = await _buildSession(store);
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [storageSessionProvider.overrideWithValue(session)],
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+          ],
           child: MaterialApp(
             home: Builder(
               builder: (BuildContext context) => Scaffold(
@@ -806,12 +872,20 @@ void main() {
       final session = await _buildSession(store);
       final ops = DataOps(
         session: session,
-        keyStore: FileKeyStore(rawStore: store),
+        keyStore: FileKeyStore(
+          rawStore: store,
+          secureStore: FakeSecureSecretStore(),
+        ),
       );
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [storageSessionProvider.overrideWithValue(session)],
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+          ],
           child: MaterialApp(
             home: Builder(
               builder: (BuildContext context) => Scaffold(
@@ -866,7 +940,10 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -896,7 +973,10 @@ void main() {
       store.seed(StorageKeys.main, '{ 这不是合法 JSON');
       final session = await _buildSession(store);
       final container = ProviderContainer(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -912,7 +992,12 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [storageSessionProvider.overrideWithValue(session)],
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+          ],
           child: const MaterialApp(home: DataCenterPage()),
         ),
       );

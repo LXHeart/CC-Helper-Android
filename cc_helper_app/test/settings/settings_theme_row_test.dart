@@ -29,6 +29,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/widgets/voice_hold_surface.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -40,6 +41,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
+import '../support/fake_secure_secret_store.dart';
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -117,6 +119,7 @@ Future<ProviderContainer> _pumpAppSettings(
     ProviderScope(
       overrides: [
         storageSessionProvider.overrideWithValue(session),
+        secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
         themePrefsProvider.overrideWith((ref) async => prefs),
         appThemeModeProvider.overrideWith(
           () => AppThemeModeNotifier(initialMode: initialMode),
@@ -352,6 +355,7 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           themePrefsProvider.overrideWith((ref) async => prefs),
         ],
         child: const MaterialApp(home: SettingsPage()),
@@ -413,6 +417,7 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
           themePrefsProvider.overrideWith((ref) async => prefs),
         ],
         child: const MaterialApp(home: SettingsPage()),
