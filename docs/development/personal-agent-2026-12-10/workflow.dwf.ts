@@ -14,7 +14,7 @@
  * 续跑：已落地的批次靠提交标题里的 [PA-xx] 标记认出来并跳过；计划阶段的结论写在 plan.json 里，续跑时沿用。
  *       重新开一次运行即可续跑，不必从头再做计划。
  *
- * 模型：默认不指定（全部用启动时选定的子代理模型）。选了强弱搭配，就把下面 STRONG_MODEL / FAST_MODEL 各填一行。
+ * 模型：用户已选定当前会话的 magpie/linuxdo-004/gpt-6-astra；脚本底部的 STRONG_MODEL / FAST_MODEL 都指向这个模型。
  * 重型命令（分析、测试、构建）只由本脚本串行执行，执行前先确认本机没有别的构建或测试在跑。
  */
 
@@ -510,11 +510,11 @@ interface RemedyOutcome {
 
 // ═══════════════════════════════ 2. 固定事实与可调项 ═══════════════════════════════
 
-// 两档模型：默认都不指定（全部用启动时选定的子代理模型）。选了强弱搭配再各填一行，例如：
-//   const STRONG_MODEL: ModelRef | undefined = model("magpie/auto/deepseek-v4-pro");
-//   const FAST_MODEL: ModelRef | undefined = model("magpie/linuxdo-001/deepseek-flash$max");
-const STRONG_MODEL: ModelRef | undefined = undefined;
-const FAST_MODEL: ModelRef | undefined = undefined;
+// 用户已选定：所有子代理统一使用当前会话的 GPT-6 Astra，不分强弱档。
+// 明确写入脚本，避免重提或接续时省略 subagent_model 后悄悄回落到别的会话模型。
+const CURRENT_GPT_MODEL: ModelRef = model("magpie/linuxdo-004/gpt-6-astra");
+const STRONG_MODEL: ModelRef | undefined = CURRENT_GPT_MODEL;
+const FAST_MODEL: ModelRef | undefined = CURRENT_GPT_MODEL;
 
 const DESIGN_DOC = "docs/android/requirements/personal-agent-design-2026-12-10.md";
 const PA_DIR = "docs/development/personal-agent-2026-12-10";
