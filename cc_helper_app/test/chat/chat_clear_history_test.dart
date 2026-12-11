@@ -155,10 +155,12 @@ Future<void> _scrollHistoryToTop(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// 设置页整页较高（八个分组）：用与 test/settings/ 同口径的高视口（900×3400，
+/// 设置页整页较高（八个分组）：用与 test/settings/ 同口径的高视口（900×3600，
 /// DPR = 1）让「数据」组一屏内建成、可点。
+/// ⚠️ PA-0A 批：个性化组新增「显示开发文本工具」一行 → 「清空对话历史」行心
+///   落到 y≈3403，3400 已盖不住（tap 报 not hit test）→ 与批 10 同口径提到 3600。
 void _useTallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(900, 3400);
+  tester.view.physicalSize = const Size(900, 3600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }
@@ -321,14 +323,15 @@ void main() {
       // ⚠️ **批 10 · S10-6**：设置页通知组新增五行 → 整页变长，原 2600 高视口
       //   已装不下「数据」组（ListView 懒建 → 前置断言 `find.text('数据')`
       //   报 Found 0 widgets）。这里两处一起加固：
-      //   ① 视口加高到能一屏渲染全部分组（与 test/settings/ 同口径 3400）；
+      //   ① 视口加高到能一屏渲染全部分组（与 test/settings/ 同口径；PA-0A 批
+      //      个性化组新增一行后 3400 已盖不住「数据」组末行 → 提到 3600）；
       //   ② 断言走**全树扫描**：`find.byType(SettingsRow, skipOffstage:
       //      false)` 取出所有设置行对象，直接读其 `title` / `valueText` 字段
       //      → 不受「文本节点是否在视口内可见」影响。
       //      ⚠️ 注意 `skipOffstage: false` 只能覆盖**已构建**的 widget；ListView
       //      未构建的元素它同样看不见 → ① 的高视口（一屏装下全部分组）是
       //      本条断言**覆盖面**的前提，两者缺一不可。
-      tester.view.physicalSize = const Size(900, 3400);
+      tester.view.physicalSize = const Size(900, 3600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final store = _seededStore();

@@ -121,6 +121,12 @@ class SettingsPrefKeys {
 
   /// 日常安排分组（`date` / `module`；未设置按模块分组，不进业务信封）。
   static const String scheduleGrouping = 'cc_helper.schedule_grouping';
+
+  /// 工具箱 · **开发文本组是否隐藏**（P1-7：未设置 → **显示但默认折叠**）。
+  ///
+  /// ⚠️ 只影响工具目录浏览态的分组展示：隐藏后首屏不再出现开发文本分组，
+  ///   但搜索 / 点「开发文本」分类仍可找到并打开这些工具（不删工具）。
+  static const String devToolsHidden = 'cc_helper.dev_tools_hidden';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。

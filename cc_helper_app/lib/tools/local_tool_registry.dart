@@ -25,6 +25,12 @@ enum LocalToolCategory {
 
   /// 分类显示名称。
   final String label;
+
+  /// 是否开发 / 文本类（P1-7：工具箱收敛时归入默认折叠的“开发文本”组）。
+  bool get isDev => this == LocalToolCategory.dev;
+
+  /// 是否日常类（换算、记账类、生活类；P1-7 默认展开的“日常”组）。
+  bool get isDaily => !isDev;
 }
 
 /// 本地工具目录条目。
@@ -282,3 +288,24 @@ List<LocalToolItem> _extraLocalToolItems() {
 /// 创建完整本地工具清单；可追加额外目录项。
 List<LocalToolItem> registerLocalTools({List<LocalToolItem> extra = const []}) =>
     <LocalToolItem>[...localToolItems, ..._extraLocalToolItems(), ...extra];
+
+/// 日常组：换算、记账类、生活类（P1-7：工具箱首屏默认展开）。
+///
+/// ⚠️ 只按 [LocalToolCategory.isDaily] 分组，不删工具、不改工具本身。
+List<LocalToolItem> dailyTools(List<LocalToolItem> items) =>
+    items.where((item) => item.category.isDaily).toList();
+
+/// 开发文本组：开发 / 文本类（P1-7：默认折叠，可在设置中隐藏）。
+///
+/// ⚠️ 只按 [LocalToolCategory.isDev] 分组，不删工具、不改工具本身。
+List<LocalToolItem> devTools(List<LocalToolItem> items) =>
+    items.where((item) => item.category.isDev).toList();
+
+/// 浏览态可见清单（无搜索、无分类筛选时的首屏）。
+///
+/// · `showDevTools` 为 false（设置里隐藏了开发文本组）→ 只留日常组；
+/// · 搜索 / 点分类 chip 是**显式意图**，不走本函数，开发类工具仍可搜到、可用。
+List<LocalToolItem> browseTools(
+  List<LocalToolItem> items, {
+  required bool showDevTools,
+}) => showDevTools ? List<LocalToolItem>.of(items) : dailyTools(items);

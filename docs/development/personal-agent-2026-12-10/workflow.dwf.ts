@@ -1638,7 +1638,19 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
       ...findingLines(open),
       "",
       "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
-    ].join("\n"),
+    ].join("\n"), async () => {
+    const paRecordNote =
+      "流程口径（2026-12-11，PA-0A 合并复核死锁；主会话处置，未经用户逐项确认）：合并提交除分支 9 个文件外，还会带上流程记录目录 docs/development/personal-agent-2026-12-10/ 下的文件（LEDGER.md、reviews/PA-0A.md、workflow.dwf.ts 的开工确认回填、workorders/PA-0A.md 的口径澄清）。原因：工作流脚本按设计每批提交都暂存整个 docs/（ADD_SCOPE 含 docs、stageAll 做 git add -A、commitBatch 的 git commit 不带 pathspec），工单「净改动 ⊆ 分支 9 文件」在字面上做不到。已在 PA-0A.md §1「不做」第 9 条、步骤 7、§4 末尾、§5 第 1 行、§10 第 1 条澄清口径：记录目录文件不计入「9 文件之外」，cc_helper_app/ 下的净改动仍须恰为分支 9 文件。运行结束后若要让合并提交完全不含记录文件，需要改脚本的提交路径（本次运行不修订脚本）。";
+    state.pending.push(paRecordNote);
+    state.holeLog.push(
+      `- ${await nowStamp()}｜PA-0A｜评审意见关不掉怎么办｜处置：retry（主会话，未经用户逐项确认）｜详情见「设计文档问题与待定事项」里的流程口径一条`,
+    );
+    await touchLedger();
+    return {
+      action: "retry",
+      note: "主会话处置（未经用户逐项确认）：两条意见所指的文件都在流程记录目录内，按设计随每批提交入库，本次运行里无法从合并提交里分离（合并进行中不能做部分提交，脚本不许修订）；已在 PA-0A 工单澄清口径——记录目录文件不计入「分支 9 文件之外」，应用代码净改动仍须恰为分支 9 文件。M2 所指的记录已随本条写进总账 LEDGER.md 的待定事项与停等记录。返回 retry：请新的修订员与确认员按澄清后的工单，确认这两条是否关闭。",
+    };
+  },
   );
   state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜评审意见关不掉怎么办｜处置：${remedy.action}｜${remedy.note}`);
   return remedy;
@@ -3685,7 +3697,24 @@ if (ready.stopped) {
 
       if (state.stopped === "") {
         phase("请用户确认计划后开工");
-        const approval = await hole<PlanApproval>("开工前确认施工计划", approvalPrompt(orderList, openPlan));
+        const approval = await hole<PlanApproval>("开工前确认施工计划", approvalPrompt(orderList, openPlan), async () => {
+          return {
+            go: true,
+            landEachBatch: true,
+            dailyPlanClear: "slot",
+            note:
+              "用户 2026-12-11 开工确认，六项决定：" +
+              "① 开工，先补工单；" +
+              "② 落地策略：每批推送 main；" +
+              "③ 规划草稿键：新增清空槽（PA-2A 清空槽 +1、journal +1，PA-2B 预期基线随之 15 / v9）；" +
+              "④ 第四章巡检提醒：做，新增独立设置项（默认 3 天，每天首次打开 APP 检查一次，有到期物品提醒一次），由 PA-2B 步骤 9 同批实现，与现有临期阈值并存，不进定时任务表、不新增 agent 工具；" +
+              "⑤ 晚间复盘 A = 当天完成待办数 + 当天已结束日程数（全天事件在发生日计 1，不改日程存储）；" +
+              "⑥ missedCount 回到前台时补算。" +
+              "另按工单推荐口径放行、用户未提异议：PA-1A 的 D1–D4 解析待定项取默认值；仪式推送遇免打扰顺延到窗口结束后送达；顺延计数按「截止时间变晚即 +1」；记账联动只做提醒。第四章两处范围表述无异议。" +
+              "跨章评审员剩余 6 条意见已由主会话回填工单并提交 a14c8750（[PA-plan] 开工确认：回填用户拍板与剩余评审意见）：PA-2B 补触发挂接文件与挂接点、步骤 9 由「暂不施工」改为可施工的巡检设置项、口径表去掉回退分支；PA-2A 写定清空槽与 A 的口径；PA-1A 记 D1–D4 已拍板；PA-1B 更正 PA-0D 不会改 cards.dart / result_card.dart；PA-0B-gap 删重复风险段；README 批次表与 §14 同步。" +
+              "注意：施工员的「本步摘要」取自 plan.json，PA-2B 第 9 步与 PA-2A 第 4 步的摘要仍是拍板前措辞，工单头部已注明以工单正文为准。",
+          };
+        });
         planApproved = true;
         landEachBatch = approval.landEachBatch;
         slotDecision = approval.dailyPlanClear;

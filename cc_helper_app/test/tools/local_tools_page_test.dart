@@ -1,3 +1,4 @@
+import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:cc_helper_app/tools/extra/extra_tool_descriptors.dart';
@@ -5,6 +6,7 @@ import 'package:cc_helper_app/tools/extra/extra_tools_pages.dart';
 import 'package:cc_helper_app/tools/local_tool_registry.dart';
 import 'package:cc_helper_app/tools/local_tools_page.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,14 +14,22 @@ Future<void> pumpTool(
   WidgetTester tester,
   Widget page, {
   bool dark = false,
+  SettingsPrefs? prefs,
 }) async {
   tester.view.physicalSize = const Size(320, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
-      home: page,
+    ProviderScope(
+      overrides: [
+        settingsPrefsProvider.overrideWith(
+          (Ref ref) async => prefs ?? MemorySettingsPrefs(),
+        ),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
+        home: page,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -89,11 +99,14 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '');
     await tester.pumpAndSettle();
     expect(find.text('最近使用'), findsOneWidget);
-    final recentPangu = find.widgetWithText(ActionChip, '盘古之白');
-    await tester.ensureVisible(recentPangu);
-    await tester.tap(recentPangu);
+    // P1-7：首屏「最近使用」只留日常类——开发类的盘古之白不在此出现，
+    // 搜到后仍可打开；日常类的科学计算器仍在最近使用里。
+    expect(find.widgetWithText(ActionChip, '盘古之白'), findsNothing);
+    final recentScientific = find.widgetWithText(ActionChip, '科学计算器');
+    await tester.ensureVisible(recentScientific);
+    await tester.tap(recentScientific);
     await tester.pumpAndSettle();
-    expect(find.text('盘古之白'), findsOneWidget);
+    expect(find.byType(ExtraScientificCalculatorPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -143,6 +143,9 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       language: InterfaceLanguage.fromCode(
         prefs.getString(SettingsPrefKeys.language) ?? current.language.code,
       ),
+      devToolsHidden:
+          prefs.getBool(SettingsPrefKeys.devToolsHidden) ??
+          current.devToolsHidden,
     );
   }
 
@@ -412,6 +415,16 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       await prefs.setString(SettingsPrefKeys.language, language.code);
       return true;
     }, (current) => current.copyWith(language: language));
+  }
+
+  /// 写工具箱 · 开发文本组是否隐藏（P1-7：默认显示但折叠；隐藏只影响浏览态
+  ///   分组展示，搜索仍可找到这些工具）。
+  Future<void> setDevToolsHidden(bool hidden) async {
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setBool(SettingsPrefKeys.devToolsHidden, hidden);
+      return true;
+    }, (current) => current.copyWith(devToolsHidden: hidden));
   }
 
   /// 统一的写入通道（**失败不改可见数据、不假报成功**；OV-2）。

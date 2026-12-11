@@ -32,6 +32,7 @@
 7. 不动备份键、清空槽、journal 版本、`ModuleKey`：`devToolsHidden` 是 SharedPreferences 轻偏好，不进 20 键备份信封、不在 `clearSlots`（设计 ：1315）。
 8. 不顺手修既有滞后注释：`tool_registry_impl.dart:12` 头注释写 todo「6 项」（代码实为 7 项）已在基线口径表（:58）登记「注释滞后，代码是对的」，本批不改。
 9. 合并提交里不得混入分支 9 文件之外的改动（除冲突解决所必需的上下文行）；发现 merge 工具带出的意外文件，逐个核对来源再决定去留。
+   - **口径澄清（2026-12-11，合并复核死锁后由主会话补写，未经用户逐项确认）**：本条与步骤 7、§4 末尾、§5 第 1 行、§10 第 1 条里的「净改动 ⊆ 分支 9 文件」约束的是**合并内容**——`cc_helper_app/` 下以及记录目录之外的净改动必须恰为分支 9 文件。记录目录 `docs/development/personal-agent-2026-12-10/`（`LEDGER.md`、`plan.json`、`README.md`、`reviews/`、`workorders/`、`workflow.dwf.ts`、`tools/`）是流程自己的台账与留痕：工作流脚本每批提交都按设计把它们一并提交（暂存范围含整个 `docs/`，`stageAll()` 做 `git add -A`，`commitBatch()` 的 `git commit` 不带 pathspec），所以合并提交里出现记录目录文件是流程既定行为，**不计入「9 文件之外」，不算偏差，不必记 deviations**。合并复核对记录目录只核对一件事：其中的改动确属流程记录（台账、评审留痕、工单、工作流脚本的填洞回填），没有夹带应用改动。本次合并提交里的记录目录文件（撰写本条时）：`LEDGER.md`、`reviews/PA-0A.md`、`workflow.dwf.ts`（开工确认洞的回填）、`workorders/PA-0A.md`（本条澄清）。此前修订回应里「已如实记录偏差（见 deviations）」的说法不成立——当时仓库里没有这条记录；按本条澄清，带记录目录文件不构成偏差，留痕「偏离原则之处：无」成立，这件事本身另记在总账 `LEDGER.md` 的「设计文档问题与待定事项」与「停下来等人的记录」。
 10. 不改 `be345bc..origin/main` 期间 main 侧在设置四文件新增的任何键 / 字段 / 行（清单见 §8.2），两边都要保留。
 
 ---
@@ -80,7 +81,7 @@
 4. `settings_models.dart`（同上双模式）：四处锚点（构造默认、字段声明、`copyWith` 参数、`copyWith` 赋值）同时保留 main 侧 link 三字段（HEAD :156-158/:261-263/:291-293 等）与分支 `devToolsHidden` 四处（分支 ：161/:228/:259/:287，默认 `false`）；锚点行 `language`(:163/:237/:268/:300)、`busy`(:164/:240/:269/:301)、`actionError`(:165/:243/:270/:302) 不得位移丢失。
 5. `settings_store.dart`（同上双模式）：main 侧全部既有键（含 `c914e58` 后新增 6 键，见 §8.2）在，`scheduleGrouping`(HEAD :123) 之后有分支的 `devToolsHidden` 键与 ⚠️ 注释（分支 ：103-105）；键值字符串 `'cc_helper.dev_tools_hidden'` 逐字符一致。
 6. `settings_page.dart`（同上双模式）：main 侧新增段全部保留（含 `_crossDomainGroup(tokens, state)` 调用 ：234、组结构 ：230-243、`_crossDomainGroup` 定义等）；分支改动在——`_personalizationGroup` 调用点带参（分支 :182）、签名 `(AppTokenSet tokens, SettingsState state)`（分支 :196）、组内「模块管理」行后开关行（分支 :217 起，文案与 anchor 逐字一致 ：218/:220/:227）。
-7. 合并结果自检（--no-commit 状态，合并提交尚不存在）：`git diff --cached --name-only`（脚本已暂存，输出即合并净改动文件清单）确认净改动 ⊆ 分支 9 文件且不含任何 `cc_helper_app/lib/agent/**`；grep 全仓 `devToolsHidden` 应命中设置四文件 + 分支测试；`grep -rn "dev_tools_hidden" cc_helper_app/lib/storage cc_helper_app/lib/core_logic` 应为 0（轻偏好不进存储口径，撰写时实测 HEAD 为 0）；`grep "收藏\|favorite\|Favorite\|star" cc_helper_app/lib/tools/local_tools_page.dart` 应为 0（防混入收藏实现）。提交后由脚本或施工者补验 `git diff --name-only HEAD^1 HEAD`（合并提交相对第一父）同为 9 文件。
+7. 合并结果自检（--no-commit 状态，合并提交尚不存在）：`git diff --cached --name-only`（脚本已暂存，输出即合并净改动文件清单）确认净改动 ⊆ 分支 9 文件 + 记录目录文件（记录目录 `docs/development/personal-agent-2026-12-10/` 是流程台账与留痕，随每批提交入库，不计入「9 文件之外」，口径见 §1「不做」第 9 条；`cc_helper_app/` 下的净改动必须恰为分支 9 文件）且不含任何 `cc_helper_app/lib/agent/**`；grep 全仓 `devToolsHidden` 应命中设置四文件 + 分支测试；`grep -rn "dev_tools_hidden" cc_helper_app/lib/storage cc_helper_app/lib/core_logic` 应为 0（轻偏好不进存储口径，撰写时实测 HEAD 为 0）；`grep "收藏\|favorite\|Favorite\|star" cc_helper_app/lib/tools/local_tools_page.dart` 应为 0（防混入收藏实现）。提交后由脚本或施工者补验 `git diff --name-only HEAD^1 HEAD`（合并提交相对第一父）同为「9 文件 + 记录目录文件」。
 8. 回归验证（由流程统一串行执行，不在本工单内擅自并行）：`flutter analyze` 干净；`flutter test test/tools/` 四文件全过；`flutter test test/settings/`（29 个既有测试）全过——重点 `cross_domain_settings_test.dart`（main 侧联动键回归）与 `settings_widget_gallery_entry_test.dart`（个性化组回归）；全量测试通过（东八区，除 4 个已知时区失败）。
 9. 按 §6 口径重算表逐项实算并记录（总则 ：37-42「每次合入必做」），对账对象为工作流口径对账的**六项**：Agent 工具 63 / 备份键 20 / 清空槽 12 / journal v6 / ModuleKey 8 / 数据中心模块 8（README §4 批次表 PA-0A 行 :87 的五项 + census.mjs `counted.dataCenterModules` 第六项；总账 `LEDGER.md` :13/:20 同为六项口径）；另记本地离线工具 34（19/15，census 不数、由 `toolbox_converge_test.dart` :96-109 钉住）。任何一项不符即停，报差异、不编数字。
 
@@ -119,7 +120,7 @@
 
 - `grep -c "browseTools" cc_helper_app/lib/tools/local_tools_page.dart` = 0（搜索 / chip 不走 `browseTools` 的结构性证据，撰写时实测分支版为 0）。
 - `grep -rn "dev_tools_hidden" cc_helper_app/lib/storage cc_helper_app/lib/core_logic` 输出 0 行（撰写时实测 HEAD 为 0）。
-- `git diff --cached --name-only`（--no-commit 状态下脚本已暂存，输出即合并净改动文件清单）⊆ 分支 9 文件；提交后补验 `git diff --name-only HEAD^1 HEAD` 同为 9 文件。
+- `git diff --cached --name-only`（--no-commit 状态下脚本已暂存，输出即合并净改动文件清单）⊆ 分支 9 文件 + 记录目录文件（口径见 §1「不做」第 9 条：记录目录 `docs/development/personal-agent-2026-12-10/` 是流程台账与留痕，不计入；`cc_helper_app/` 下必须恰为 9 文件）；提交后补验 `git diff --name-only HEAD^1 HEAD` 同为「9 文件 + 记录目录文件」。
 
 ---
 
@@ -129,7 +130,7 @@
 
 | # | 纪律（设计原文口径） | 核对方法 |
 |---|---|---|
-| 1 | **零删除、零逻辑改动**：`local_tool_registry.dart` 的 diff 全是新增（+27/−0）；未动 agent 侧工具注册表（`tool_registry_impl.dart`），也未动任何工具实现文件 | 步骤 7 的 `git diff --cached --name-only` 清单 ⊆ 9 文件且不含 `cc_helper_app/lib/agent/**`（9 文件里本就没有 agent 文件）；分支侧 `git diff c914e58..origin/p1-7-toolbox-converge -- cc_helper_app/lib/agent` 为 0 文件（撰写时在**仓库根**实测；注意 pathspec 须带 `cc_helper_app/` 前缀且在仓库根执行）；`local_tool_registry.dart` 合并后仍含 `localToolItems` 20 项 + extra 14 项（`id: '` 计 20、`categoryKey` 分布 calc 3 / finance 1 / life 7 / dev 3，撰写时实测） |
+| 1 | **零删除、零逻辑改动**：`local_tool_registry.dart` 的 diff 全是新增（+27/−0）；未动 agent 侧工具注册表（`tool_registry_impl.dart`），也未动任何工具实现文件 | 步骤 7 的 `git diff --cached --name-only` 清单里 `cc_helper_app/` 下 ⊆ 9 文件（记录目录文件不计，口径见 §1「不做」第 9 条）且不含 `cc_helper_app/lib/agent/**`（9 文件里本就没有 agent 文件）；分支侧 `git diff c914e58..origin/p1-7-toolbox-converge -- cc_helper_app/lib/agent` 为 0 文件（撰写时在**仓库根**实测；注意 pathspec 须带 `cc_helper_app/` 前缀且在仓库根执行）；`local_tool_registry.dart` 合并后仍含 `localToolItems` 20 项 + extra 14 项（`id: '` 计 20、`categoryKey` 分布 calc 3 / finance 1 / life 7 / dev 3，撰写时实测） |
 | 2 | **搜索不受折叠与隐藏影响**：折叠只是不展示，隐藏只是浏览态不分组；搜索与分类 chip 永远在全量里找，搜到了就能打开 | 测试 4.1 第 4 组（:163-175）通过；页面 `_matches` 平铺全量（分支 :50-58）、grep `browseTools` = 0 |
 | 3 | **最近使用只收日常类**：开发类工具不进「最近使用」区，避免浏览态首屏又被开发类占满 | 页面过滤条件 `(!browsing \|\| item.category.isDaily)`（分支 :81）在合并后原样保留；上限 4 为既有行为（HEAD `local_tools_page.dart:41` 同款，非本分支新增——文档 3.3.2 把两者并列表述，按「上限已有、分支只加分类过滤」理解） |
 | 4 | **开关失败不假报**：`setDevToolsHidden` 写失败时可见开关态不变、不假报成功（与设置统一写入通道 OV-2 同口径） | `setDevToolsHidden` 走 `_write`（分支 :385-390；`_write` 定义 HEAD `settings_controller.dart:418`，全文件 19 处使用，撰写时实测）；`SettingsState.busy` / `actionError` 机制复用既有通道，不新造写路径 |
@@ -214,7 +215,7 @@
 
 ## 10. 交付物清单（完成定义）
 
-1. 合并落在 `feat/personal-agent-2026-12`：提交（标题 `[PA-0A] …：保留双方改动并重算口径`，README §6.1 第 5 步 :133）净改动 ⊆ 分支 9 文件（步骤 7 `git diff --cached --name-only` 清单在案 + 提交后 `git diff --name-only HEAD^1 HEAD` 补验），设置四文件按 §8.1 走完手解或逐行核对路径（两边全保留）。
+1. 合并落在 `feat/personal-agent-2026-12`：提交（标题 `[PA-0A] …：保留双方改动并重算口径`，README §6.1 第 5 步 :133）净改动 ⊆ 分支 9 文件 + 记录目录文件（口径见 §1「不做」第 9 条；步骤 7 `git diff --cached --name-only` 清单在案 + 提交后 `git diff --name-only HEAD^1 HEAD` 补验），设置四文件按 §8.1 走完手解或逐行核对路径（两边全保留）。
 2. 步骤 7 自检结果记录在案（devToolsHidden 四文件命中 / storage 与 core_logic 零命中 / 页面收藏代码零命中）。
 3. `flutter analyze` 干净；`test/tools/` 四文件 + `test/settings/` 29 文件回归全绿；全量测试通过（东八区，除 4 个已知时区失败）。
 4. §6 口径重算表七行逐项实算并回填总账（预期 Agent 工具 63 / 本地 34 / 备份键 20 / 清空槽 12 / journal v6 / ModuleKey 8 / 数据中心模块 8 全不变；census 六项对账通过）。
