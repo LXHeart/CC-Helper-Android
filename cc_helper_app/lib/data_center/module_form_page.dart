@@ -36,10 +36,11 @@ import '../core_logic/weight/weight.dart' as weight_fn;
 import '../notify/reminder_planner.dart'
     show ReminderConfigSpec, ReminderTaskSpec;
 import '../notify/reminder_preview.dart';
+import '../settings/settings_store.dart' show noteMaxTagsProvider;
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showSettingsDate, showSettingsTime;
 import '../storage/envelope.dart'
-    show Habit, Note, ScheduleEvent, kNoteMaxTags, kNoteTagMaxCodePoints;
+    show Habit, Note, ScheduleEvent, kNoteTagMaxCodePoints;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
@@ -1417,6 +1418,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   Future<String?> _saveNotes() async {
     final commands = ref.read(notesCommandsProvider);
+    // ⚠️ 校验上限读**设置值**（PA-0B-gap Q2）：与标签栏即时反馈同源
+    //   `noteMaxTagsProvider` → 命令层校验与失败文案同值（两入口同因）。
+    final maxTags = ref.read(noteMaxTagsProvider);
     final titleText = _ctrl('title').text;
     final bodyText = _ctrl('body').text;
     if (widget.id == null) {
@@ -1424,16 +1428,22 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         title: titleText.trim().isEmpty ? null : titleText,
         body: bodyText,
         tags: _noteTags,
+        maxTags: maxTags,
       );
-      return outcome.ok ? null : notesReasonText(outcome.reason);
+      return outcome.ok
+          ? null
+          : notesReasonText(outcome.reason, maxTags: maxTags);
     }
     final outcome = await commands.update(
       widget.id!,
       title: titleText,
       body: bodyText,
       tags: _noteTags,
+      maxTags: maxTags,
     );
-    return outcome.ok ? null : notesReasonText(outcome.reason);
+    return outcome.ok
+        ? null
+        : notesReasonText(outcome.reason, maxTags: maxTags);
   }
 
   /// 当前草稿的标签组（`_choice['tags']` 以 '\n' 连接；无标签 = 空列表）。
@@ -1449,7 +1459,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   }
 
   /// 添加一个标签（P1-6：表单侧只做**即时反馈**——空 / 超 10 字 / 重名 /
-  /// 已满 3 个就地报错；最终校验仍在命令层一份，不复制规则）。
+  /// 已满上限就地报错（上限读设置值，PA-0B-gap Q2）；最终校验仍在命令层
+  /// 一份，不复制规则）。
   void _addNoteTag() {
     final name = _noteTagController.text.trim();
     if (name.isEmpty || noteCodePoints(name) > kNoteTagMaxCodePoints) {
@@ -1465,9 +1476,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       });
       return;
     }
-    if (tags.length >= kNoteMaxTags) {
+    final maxTags = ref.read(noteMaxTagsProvider);
+    if (tags.length >= maxTags) {
       setState(() {
-        _noteTagError = '每条笔记最多 3 个标签。';
+        _noteTagError = '每条笔记最多 $maxTags 个标签。';
       });
       return;
     }
@@ -1561,7 +1573,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   /// ⚠️ 画布本身已有左右 `sp5` 内边距，这里只留上下间距，不再加左右边距。
   Widget _buildNoteTagBar(AppTokenSet tokens) {
     final tags = _noteTags;
-    final full = tags.length >= kNoteMaxTags;
+    // ⚠️ 满上限判定读**设置值**（PA-0B-gap Q2）：watch `noteMaxTagsProvider`
+    //   ——设置改动 → Provider 失效 → 本栏重建（hintText 跟随）；与
+    //   `_addNoteTag` / `_saveNotes` 的 read 同源，同一上限口径。
+    final maxTags = ref.watch(noteMaxTagsProvider);
+    final full = tags.length >= maxTags;
     return Container(
       padding: const EdgeInsets.fromLTRB(0, AppSpacing.sp2, 0, AppSpacing.sp3),
       decoration: BoxDecoration(
@@ -1608,7 +1624,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                     color: tokens.color('text'),
                   ),
                   decoration: InputDecoration(
-                    hintText: full ? '每条笔记最多 3 个标签' : '加个标签（1–10 个字）',
+                    hintText: full ? '每条笔记最多 $maxTags 个标签' : '加个标签（1–10 个字）',
                     isDense: true,
                     filled: true,
                     fillColor: tokens.color('card'),
@@ -1638,8 +1654,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               const SizedBox(width: AppSpacing.sp2),
               TextButton(
                 key: const Key('note-tag-add'),
-                // ⚠️ 满 3 个也不禁用按钮：点添加时 `_addNoteTag` 就地报错
-                //   （禁用会让「为什么加不上」零反馈）。
+                // ⚠️ 满上限也不禁用按钮（上限为设置值）：点添加时
+                //   `_addNoteTag` 就地报错（禁用会让「为什么加不上」零反馈）。
                 onPressed: _addNoteTag,
                 style: TextButton.styleFrom(
                   foregroundColor: tokens.color('blue-d'),

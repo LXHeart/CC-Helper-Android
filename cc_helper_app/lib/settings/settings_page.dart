@@ -1164,7 +1164,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   // ── 数据 ──────────────────────────────────────────────────────────────
-  /// 数据组（**导出 + 模块级清空七行 + 清空对话历史 + 清空全部**）。
+  /// 数据组（**导出 + 每条笔记标签上限 + 模块级清空七行 + 清空对话历史 +
+  ///   清空全部**）。
   ///
   /// ⚠️ **AUX-AC-14 口径更新（胶囊输入栏 M8）**：「清空对话历史」入口**从对话
   ///   顶栏溢出菜单迁到本组**（对话页去顶栏后原入口不可达）。清空对话仍是
@@ -1192,6 +1193,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             description: 'JSON 含八类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
+          ),
+        ),
+        // ⚠️ **PA-0B-gap · Q2**（设计 2.10 Q2 拍板「上限由用户在设置里自选，
+        //   默认 3 个」）：每条笔记标签上限做成设置项，**落在既有「数据」组内**
+        //   ——`settings_widget_gallery_entry_test` 钉死 11 组与组名全列表，
+        //   新建组必红（工单 §3 步骤 6）。仿「临期阈值」行 + 选项弹层模式。
+        //   ⚠️ 副文案**如实**（总则「文案不写做不到的承诺」）：上限存
+        //     SharedPreferences 轻偏好键、**不进备份信封**（备份键 20 不变）
+        //     → 换机 / 重装后回默认 3，文案不承诺迁移。
+        _Row(
+          'noteMaxTags',
+          SettingsRow(
+            title: '每条笔记标签上限',
+            icon: 'tag',
+            description: '此上限不随备份迁移，未设置时为 3 个',
+            valueText: '${state.noteMaxTags} 个',
+            onTap: _busy ? null : () => _editNoteMaxTags(state),
           ),
         ),
         _Row(
@@ -1289,6 +1307,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           ),
         ),
       ]),
+    );
+  }
+
+  /// 每条笔记标签上限（**选中即生效**；PA-0B-gap Q2：闭集
+  /// [kNoteMaxTagsOptions] = 3 / 5 / 10，仿「临期阈值」行 + 选项弹层模式）。
+  ///
+  /// ⚠️ 写侧再经 `setNoteMaxTags` 闭集校验（闭集外拒绝不猜，OV-5）；写成功
+  ///   后控制器 invalidate `noteMaxTagsProvider` → 对话链（工具校验）与
+  ///   界面链（表单）读同一上限（同一口径，工单 §8 风险 2）。
+  /// ⚠️ 选中当前值 / 取消 → 无动作（不重复写，OV-5 幂等）。
+  Future<void> _editNoteMaxTags(SettingsState state) async {
+    final picked = await showSettingsChoice<int>(
+      context,
+      title: '每条笔记标签上限',
+      options: kNoteMaxTagsOptions,
+      selected: state.noteMaxTags,
+      labelOf: (int n) => '$n 个',
+    );
+    if (!mounted || picked == null || picked == state.noteMaxTags) return;
+    await _runAction(
+      () => ref.read(settingsProvider.notifier).setNoteMaxTags(picked),
+      anchor: 'data.noteMaxTags',
+      successNote: '每条笔记标签上限已改为 $picked 个。',
     );
   }
 

@@ -171,8 +171,19 @@ final toolRegistryProvider = Provider<ToolRegistry>(
 ///
 /// ⚠️ **唯一落库入口仍是 [toolExecutorProvider]**（本 Provider 只提供数据适配层）。
 /// ⚠️ 过渡期的内存实现（`buildDefaultToolServices`）**保留给单测**（不删）。
+/// ⚠️ **每条笔记标签上限的重建信号源**（PA-0B-gap Q2）：watch
+///   `noteMaxTagsProvider`（settings_store 轻量 Provider）——
+///   `SettingsController.setNoteMaxTags` 写成功后 invalidate 它 → 本 Provider
+///   连带重建，对话链工具校验与界面链读同一上限（设计 2.4「同一口径」）。
+///   **不** watch `settingsPrefsProvider`（FutureProvider 只解析一次，改设置
+///   不触发重建，对话链永远是旧值）；**不** watch settings 一组 Notifier
+///   （settings_controller.dart 已 import 本文件，反向依赖成环；且任意
+///   busy / actionError 翻转都会重建全部仓储）——工单 PA-0B-gap 风险 2。
 final toolServicesProvider = Provider<ToolServices>((ref) {
-  return buildPersistedToolServices(session: ref.read(storageSessionProvider));
+  return buildPersistedToolServices(
+    session: ref.read(storageSessionProvider),
+    noteMaxTags: ref.watch(noteMaxTagsProvider),
+  );
 });
 
 /// 跨域联动记录存储（**持久**：主信封 `crossDomainLinks` 键；P1-5）。

@@ -21,6 +21,7 @@
 //     [ToolWriteException]（工具层映射为失败卡片，OV-2 / TOOL-AC-24）。
 // ============================================================================
 
+import '../storage/envelope.dart' show kNoteMaxTags;
 import 'commands/habit_commands.dart';
 import 'commands/command_outcome.dart';
 import 'commands/notes_commands.dart';
@@ -328,6 +329,7 @@ class ToolServices {
     required this.kit,
     this.sleep,
     this.expiryThresholdDays = 7,
+    this.noteMaxTags = kNoteMaxTags,
     this.todoCommands,
     this.notesCommands,
     this.habitsCommands,
@@ -354,6 +356,12 @@ class ToolServices {
 
   /// 临期阈值（天；默认 7 = expiry PRD §7.3 默认值）。
   final int expiryThresholdDays;
+
+  /// 每条笔记标签上限（PA-0B-gap Q2：设计 2.10 Q2 拍板——用户在设置里自选，
+  /// 默认 [kNoteMaxTags] 3）。对话链与界面链**同一上限口径**（设计 2.4，
+  /// `_validateNote` 唯一校验）：生产绑定经 `toolServicesProvider` watch
+  /// `noteMaxTagsProvider` 注入设置值；过渡期内存实现不传 → 默认 3。
+  final int noteMaxTags;
 
   /// todo 域**权威命令层**（批 9 §2.4：时刻 / 提醒参数只经命令层落库）。
   ///

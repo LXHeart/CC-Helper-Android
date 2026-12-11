@@ -50,6 +50,7 @@ import '../agent/commands/schedule_commands.dart'
 import '../agent/commands/todo_commands.dart'
     show errAlreadyDone, errUndoWindowExpired, TodoCommands;
 import '../agent/domain_models.dart';
+import '../storage/envelope.dart' show kNoteMaxTags;
 import 'data_center_models.dart';
 
 // ── 原因码 → 可读文案（两入口同因；字面对齐对话工具） ──────────────────────
@@ -64,7 +65,11 @@ const String todoUndoExpiredCopy = '已超时，无法撤销这条已完成待�
 ///
 /// ⚠️ **字面与 `lib/agent/tools/notes_tools.dart` 的 `reasonText` 逐条一致**
 ///   （AUX-AC-31；改动需同步两个文件）。
-String notesReasonText(String code) {
+///
+/// `maxTags`：超限文案里的标签个数上限（PA-0B-gap Q2：默认 [kNoteMaxTags]，
+/// 界面链调用时传设置值——与命令层校验同值，文案不落后于校验；不出该码的
+/// 路径（删除 / 改名）走默认，无害）。
+String notesReasonText(String code, {int maxTags = kNoteMaxTags}) {
   switch (code) {
     case CommandOutcome.reasonNotFound:
       return '没找到这条笔记，可能已经被删了。';
@@ -83,7 +88,7 @@ String notesReasonText(String code) {
     case errNoteTagInvalid:
       return '标签要是 1 到 10 个字，不能有换行，也不能重名。';
     case errNoteTooManyTags:
-      return '每条笔记最多 3 个标签。';
+      return '每条笔记最多 $maxTags 个标签。';
     case errNoteSummaryEmpty:
       return '附件摘要不能是空的。';
     case errNoteSummaryTooLong:

@@ -47,9 +47,10 @@ Future<StorageSession> _buildSession(RawStore store) async {
   return session;
 }
 
-/// 让整页八分组一次全渲染（默认 600 高只露头两组；批 10 新增五行后需更高）。
+/// 让整页各组一次全渲染（默认 600 高只露头两组；批 10 新增五行后需更高；
+/// PA-0B-gap Q2 在「数据」组再加「每条笔记标签上限」一行 → 4000）。
 void _bigViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(900, 3600);
+  tester.view.physicalSize = const Size(900, 4000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }

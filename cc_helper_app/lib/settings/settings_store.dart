@@ -134,6 +134,15 @@ class SettingsPrefKeys {
   /// ⚠️ 仅工具目录「收藏」区展示态，不承载业务事实：不进备份信封、不在
   ///   `clearSlots`、不进 `ModuleKey`（同 `devToolsHidden` 轻偏好口径）。
   static const String toolFavorites = 'cc_helper.tool_favorites';
+
+  /// 笔记 · **每条标签个数上限**（PA-0B-gap Q2：设计 2.10 Q2 拍板「标签上限
+  ///   由用户在设置里自选，默认 3 个」；内容 = 闭集字符串 `'3'` / `'5'` /
+  ///   `'10'`，未设置 / 解析失败 / 闭集外 → 默认 3，不猜）。
+  ///
+  /// ⚠️ 轻偏好口径（同 `scheduleGrouping` / `themeMode`）：不进业务信封、
+  ///   不加备份键、不加清空槽、不进 `ModuleKey`——换机 / 重装后回默认 3
+  ///   （设置行文案不承诺迁移，如实口径）。
+  static const String noteMaxTags = 'cc_helper.note_max_tags';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。
@@ -228,6 +237,24 @@ final settingsPrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
   } on Object {
     return MemorySettingsPrefs();
   }
+});
+
+/// 每条笔记标签上限的**轻量信号源**（PA-0B-gap Q2 · 步骤 5）。
+///
+/// 读 [settingsPrefsProvider] 的**当前快照**（`.value`）经
+/// [resolveNoteMaxTags] 解析：偏好未就绪（`prefs == null`）→ 传 null →
+/// 默认 `kNoteMaxTags` 3（不阻塞、不猜）。
+///
+/// ⚠️ 它是 `chat_controller.dart` `toolServicesProvider` 的**重建信号源**
+///   ——放本文件（settings 层）避免 chat ↔ settings import 环：
+///   `SettingsController.setNoteMaxTags` 写成功后 invalidate 本 Provider →
+///   连带重建 toolServicesProvider（对话链与界面链同一上限口径）。
+///   **不可** watch settings 一组的 Notifier（`settings_controller.dart` 已
+///   import `chat_controller.dart`，反向依赖成环；且任意 busy / actionError
+///   翻转都会重建全部仓储）。
+final noteMaxTagsProvider = Provider<int>((ref) {
+  final prefs = ref.watch(settingsPrefsProvider).value;
+  return resolveNoteMaxTags(prefs?.getString(SettingsPrefKeys.noteMaxTags));
 });
 
 /// 今日简报的**频控存储**（轻偏好；每自然日一次 · PRO-AC-09）。

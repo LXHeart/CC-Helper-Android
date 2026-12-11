@@ -47,6 +47,14 @@ import '../settings/settings_widgets.dart'
 /// 每页条数（**分页步长**；AUX-AC-08）。
 const int kDataCenterPageSize = 20;
 
+/// 标签改名 action 的**取消哨兵**（PA-0B-gap Q5）：用户在强确认框点取消 /
+/// 关闭时，`_tagRow` 的改名 action 返回它，`_CategoryNameDialog._submit`
+/// 据此关弹层、不显示错误（并列的第三种结局：正常返回 = 成功 →
+/// `pop(true)`；抛 `Tool*` = 就地报错保弹层保输入；哨兵 = 取消 →
+/// `pop(false)` 关弹层无错误）。**只有标签改名 action 会返回它**——
+/// 物品分类新增 / 改名复用同一弹层，action 不返回哨兵、行为不变。
+const String kTagRenameCancelled = 'dc_tag_rename_cancelled';
+
 /// 模块列表页。
 class ModuleListPage extends ConsumerStatefulWidget {
   /// 构造列表页。
@@ -2193,6 +2201,21 @@ class _NoteTagManagePageState extends ConsumerState<_NoteTagManagePage> {
               helper: '1–10 个字，不与现有标签重名。',
               confirmLabel: '保存',
               action: (String name) async {
+                // PA-0B-gap Q5：改名是批量改（带该标签的全部笔记换标签），
+                // 执行前强确认（与删除同级；OV-6，每次改名前弹确认框）。
+                // 用户取消 / 关闭 → 返回取消哨兵（_submit 关弹层、无错误）。
+                if (!mounted) return kTagRenameCancelled;
+                final allowed = await showStrongConfirm(
+                  context,
+                  title: '把标签「$tag」改名为「$name」？',
+                  scopeLines: <String>[
+                    '将把带这个标签的 $count 条笔记改用新标签「$name」，笔记正文不动。',
+                    '此操作不可撤销。',
+                  ],
+                  confirmLabel: '改名',
+                  confirmButtonKey: const Key('dc-note-tag-rename-confirm'),
+                );
+                if (allowed != true) return kTagRenameCancelled;
                 final outcome = await ref
                     .read(notesCommandsProvider)
                     .renameTag(tag, name);
@@ -2340,6 +2363,12 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
   }
 
   /// 提交（仓储是唯一校验源；失败就地显示，弹层不关、输入保留）。
+  ///
+  /// action 的三种结局（PA-0B-gap Q5 取消哨兵契约）：
+  /// · 正常返回 → `pop(true)`（成功，关弹层）；
+  /// · 抛 `Tool*` → 就地报错（弹层不关、输入保留，既有行为）；
+  /// · 返回 [kTagRenameCancelled]（仅标签改名 action 在强确认框取消时
+  ///   返回）→ `pop(false)` 关弹层、无错误文案（没有发生任何改动）。
   Future<void> _submit() async {
     if (_busy) return;
     final name = _controller.text.trim();
@@ -2349,8 +2378,12 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
       _errorText = null;
     });
     try {
-      await widget.action(name);
+      final result = await widget.action(name);
       if (!mounted) return;
+      if (result == kTagRenameCancelled) {
+        Navigator.of(context).pop(false);
+        return;
+      }
       Navigator.of(context).pop(true);
     } on ToolWriteException catch (error) {
       if (!mounted) return;

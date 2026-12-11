@@ -13,8 +13,9 @@
 //     （§2.1；派生首行不套显式标题 50 字拒绝规则，其呈现归读侧）；
 //   · source：写侧产生 manual / voice / chat（agent-tools §8 经 AD-039①
 //     修订：chat = 对话轮打字创建；表单 / 数据中心录入仍 manual）。
-//   · **标签**（P1-6）：每条最多 3 个，每个 1–10 码点、不含换行、去重后
-//     校验（复用物品分类 1–10 字口径）；非法 → 整次拒绝，不静默丢标签；
+//   · **标签**（P1-6）：每条最多 maxTags 个（上限用户自选、默认 3，
+//     Q2·PA-0B-gap）；每个 1–10 码点、不含换行、去重后校验（复用
+//     物品分类 1–10 字口径）；非法 → 整次拒绝，不静默丢标签；
 //   · **附件摘要**（P1-6）：追加后整篇 ≤ 2000 码点，超限整次拒绝、原文
 //     不动（与正文追加同纪律）；摘要只追加，不改正文。
 // ============================================================================
@@ -45,13 +46,22 @@ class NotesCommands {
   final NotesStore store;
 
   /// 新建一条笔记（`title` 传 null / 空 = 派生标题路径）。
+  ///
+  /// `maxTags`：本条标签个数上限（默认 [kNoteMaxTags]；运行时由调用方传
+  /// 用户设置值——Q2 拍板「上限由用户在设置里自选」，PA-0B-gap）。
   Future<CommandOutcome> add({
     String? title,
     required String body,
     List<String>? tags,
     String source = 'manual',
+    int maxTags = kNoteMaxTags,
   }) async {
-    final failure = _validateNote(title: title, body: body, tags: tags);
+    final failure = _validateNote(
+      title: title,
+      body: body,
+      tags: tags,
+      maxTags: maxTags,
+    );
     if (failure != null) return CommandOutcome.failOf(failure);
     final now = coreNow().millisecondsSinceEpoch;
     final result = await store.mutate((List<Note> notes) {
@@ -128,11 +138,15 @@ class NotesCommands {
   ///
   /// ⚠️ `title: ''` / null = **清空显式标题**（回到派生标题路径，U3）。
   /// ⚠️ `tags: null` = 保持；`tags: []` = 清空全部标签；其余 = 整组替换。
+  ///
+  /// `maxTags`：本条标签个数上限（默认 [kNoteMaxTags]；运行时由调用方传
+  /// 用户设置值——Q2 拍板「上限由用户在设置里自选」，PA-0B-gap）。
   Future<CommandOutcome> update(
     String noteId, {
     String? title,
     String? body,
     List<String>? tags,
+    int maxTags = kNoteMaxTags,
   }) async {
     if (noteId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
@@ -147,6 +161,7 @@ class NotesCommands {
       title: wantsTitle ? title : null,
       body: body,
       tags: tags,
+      maxTags: maxTags,
     );
     if (failure != null && !(failure == errNoteBodyEmpty && !wantsBody)) {
       // ⚠️ 未提及正文时「正文空」校验不适用（正文保持原样）。
@@ -349,7 +364,16 @@ class NotesCommands {
   }
 
   /// 笔记输入校验（add / update 共用一份 → 两入口同因失败）。
-  String? _validateNote({String? title, String? body, List<String>? tags}) {
+  ///
+  /// `maxTags` 必须经这里穿参给 [_validateTags]：add / update 是共用校验
+  /// 入口，只改 `_validateTags` 签名而不穿这里，调用方传的上限会被默认值
+  /// 静默吞掉（PA-0B-gap Q2 步骤 7）。
+  String? _validateNote({
+    String? title,
+    String? body,
+    List<String>? tags,
+    int maxTags = kNoteMaxTags,
+  }) {
     if (body != null) {
       if (noteIsBlank(body)) return errNoteBodyEmpty;
       if (noteCodePoints(body) > kNoteBodyMaxCodePoints) {
@@ -361,14 +385,15 @@ class NotesCommands {
         return errNoteTitleTooLong;
       }
     }
-    return _validateTags(tags);
+    return _validateTags(tags, maxTags: maxTags);
   }
 
   /// 标签校验（null = 不改；其余逐条 trim 后校验：1–10 码点、不含换行、
-  /// 不重名；总数 ≤ 3；非法 → 整次拒绝，不静默丢标签）。
-  String? _validateTags(List<String>? tags) {
+  /// 不重名；总数 ≤ [maxTags]（默认 [kNoteMaxTags]，运行时应传用户设置
+  /// 值），按原始传入个数计；非法 → 整次拒绝，不静默丢标签）。
+  String? _validateTags(List<String>? tags, {int maxTags = kNoteMaxTags}) {
     if (tags == null) return null;
-    if (tags.length > kNoteMaxTags) return errNoteTooManyTags;
+    if (tags.length > maxTags) return errNoteTooManyTags;
     final seen = <String>{};
     for (final tag in tags) {
       final cleaned = tag.trim();
@@ -436,7 +461,7 @@ const String errNoteTitleTooLong = 'note_title_too_long';
 /// 原因码：标签非法（空 / 超 10 字 / 含换行 / 重名；P1-6）。
 const String errNoteTagInvalid = 'note_tag_invalid';
 
-/// 原因码：标签超过 3 个（P1-6）。
+/// 原因码：标签超过上限（P1-6；上限为用户设置，默认 3）。
 const String errNoteTooManyTags = 'note_too_many_tags';
 
 /// 原因码：附件摘要全空白（P1-6）。

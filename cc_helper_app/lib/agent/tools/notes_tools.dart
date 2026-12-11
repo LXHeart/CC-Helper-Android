@@ -20,7 +20,7 @@
 // ============================================================================
 
 import '../../storage/envelope.dart'
-    show Note, normalizeNoteAttachmentSummary, normalizeNoteTags;
+    show Note, kNoteMaxTags, normalizeNoteAttachmentSummary, normalizeNoteTags;
 import '../../storage/storage_service.dart' show NotesStore;
 import '../card_helpers.dart';
 import '../data_repositories.dart';
@@ -70,7 +70,11 @@ abstract class _NotesTool extends ToolSpec {
   }
 
   /// 稳定原因码 → 可读文案（两入口同因：数据中心表单按同一码表渲染）。
-  String reasonText(String code) {
+  ///
+  /// `maxTags`：超限文案里的标签个数上限（PA-0B-gap Q2：默认
+  /// [kNoteMaxTags]，工具执行时传 `services.noteMaxTags`，与命令层校验
+  /// 同值——文案不落后于校验；不出该码的路径走默认，无害）。
+  String reasonText(String code, {int maxTags = kNoteMaxTags}) {
     switch (code) {
       case CommandOutcome.reasonNotFound:
         return '没找到这条笔记，可能已经被删了。';
@@ -89,7 +93,7 @@ abstract class _NotesTool extends ToolSpec {
       case errNoteTagInvalid:
         return '标签要是 1 到 10 个字，不能有换行，也不能重名。';
       case errNoteTooManyTags:
-        return '每条笔记最多 3 个标签。';
+        return '每条笔记最多 $maxTags 个标签。';
       case errNoteSummaryEmpty:
         return '附件摘要不能是空的。';
       case errNoteSummaryTooLong:
@@ -100,12 +104,15 @@ abstract class _NotesTool extends ToolSpec {
   }
 
   /// 命令失败 → 失败卡（OV-2：如实失败，无成功文案）。
-  ToolResult failOf(String code) => ToolResult(
+  ///
+  /// `maxTags` 透传给 [reasonText]（钉住「校验用设置值、文案同值」——
+  /// 漏传会在 N≠3 时显示默认 3）。
+  ToolResult failOf(String code, {int maxTags = kNoteMaxTags}) => ToolResult(
     status: ToolStatus.failed,
     card: failureCard(
       module: CardModule.notes,
       summary: '这条笔记没记上',
-      reason: reasonText(code),
+      reason: reasonText(code, maxTags: maxTags),
     ),
   );
 
@@ -315,7 +322,8 @@ class NotesAddTool extends _NotesTool {
         id: 'notes.add',
         description:
             '新建一条笔记。正文必填（纯文本）；标题可选（留空就自动用正文'
-            '第一行当标题）；标签可选（最多 3 个，每个 1–10 字）。直接落库，不用确认。',
+            '第一行当标题）；标签可选（默认 3 个，可在设置里调高，'
+            '每个 1–10 字）。直接落库，不用确认。',
         jsonSchema: _schema,
         isWrite: true,
         // ⚠️ C01-1：写类工具的出站策略**显式标注为 full**（回填全量）——
@@ -336,7 +344,7 @@ class NotesAddTool extends _NotesTool {
       'tags': <String, Object>{
         'type': 'array',
         'items': <String, Object>{'type': 'string'},
-        'description': '标签（可选，最多 3 个，每个 1–10 字）。',
+        'description': '标签（可选，默认 3 个，可在设置里调高，每个 1–10 字）。',
       },
     },
     'required': <String>['body'],
@@ -366,10 +374,14 @@ class NotesAddTool extends _NotesTool {
       );
     }
     final title = asString(args['title'])?.trim();
+    // PA-0B-gap Q2：标签个数上限读设置注入值（对话链与界面链同一口径，
+    // 设计 2.4「同一口径」）；命令层校验与超限文案同用此值。
+    final maxTags = ctx.requireServices().noteMaxTags;
     final outcome = await commands.add(
       title: (title == null || title.isEmpty) ? null : title,
       body: body,
       tags: args.containsKey('tags') ? _stringListOf(args['tags']) : null,
+      maxTags: maxTags,
       // ⚠️ AD-039①：对话轮来源如实落库（voice=语音轮 / chat=打字轮 /
       //   manual=卡片动作等兜底），不再一律压成 manual。
       source: switch (ctx.source) {
@@ -378,7 +390,7 @@ class NotesAddTool extends _NotesTool {
         RecordSource.manual => 'manual',
       },
     );
-    if (!outcome.ok) return failOf(outcome.reason);
+    if (!outcome.ok) return failOf(outcome.reason, maxTags: maxTags);
     final note = _viewOfMap(_dataOf(outcome)['note']! as Map<String, dynamic>);
     return ToolResult(
       status: ToolStatus.ok,
@@ -589,7 +601,8 @@ class NotesUpdateTool extends _NotesTool {
     : super(
         id: 'notes.update',
         description:
-            '修改一条已有的笔记：改显式标题、改正文或改标签。标题传空 = 清掉显式标题'
+            '修改一条已有的笔记：改显式标题、改正文或改标签（标签上限默认 3 个，'
+            '可在设置里调高，每个 1–10 字）。标题传空 = 清掉显式标题'
             '（回到「正文首行当标题」）；标签传空数组 = 清掉全部标签。未提到的部分保持不变。',
         jsonSchema: _schema,
         isWrite: true,
@@ -610,7 +623,9 @@ class NotesUpdateTool extends _NotesTool {
       'tags': <String, Object>{
         'type': 'array',
         'items': <String, Object>{'type': 'string'},
-        'description': '新标签组（整组替换；空数组 = 清掉全部标签）。',
+        'description':
+            '新标签组（整组替换；默认 3 个，可在设置里调高，每个 1–10 字；'
+            '空数组 = 清掉全部标签）。',
       },
     },
   };
@@ -630,13 +645,16 @@ class NotesUpdateTool extends _NotesTool {
     if (!hasTitle && !hasBody && !hasTags) {
       return failOf(CommandOutcome.reasonInvalidInput);
     }
+    // PA-0B-gap Q2：标签个数上限读设置注入值（同 NotesAddTool 口径）。
+    final maxTags = ctx.requireServices().noteMaxTags;
     final outcome = await commands.update(
       note.id,
       title: hasTitle ? (asString(args['title']) ?? '') : null,
       body: hasBody ? (asString(args['body']) ?? '') : null,
       tags: hasTags ? _stringListOf(args['tags']) : null,
+      maxTags: maxTags,
     );
-    if (!outcome.ok) return failOf(outcome.reason);
+    if (!outcome.ok) return failOf(outcome.reason, maxTags: maxTags);
     final updated = _viewOfMap(
       _dataOf(outcome)['note']! as Map<String, dynamic>,
     );

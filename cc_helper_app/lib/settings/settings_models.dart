@@ -18,6 +18,7 @@
 // ============================================================================
 
 import '../storage/backup.dart';
+import '../storage/envelope.dart' show kNoteMaxTags;
 
 /// 界面语言（**首期仅中文**；对话语言跟随界面语言，OQ-05）。
 enum InterfaceLanguage {
@@ -117,6 +118,28 @@ String resolveTodoDefaultTiming(Object? raw) {
   return kDefaultTodoTimingLead;
 }
 
+/// 每条笔记标签上限的合法取值（**闭集**；P1-6 · Q2 拍板「上限用户自选」，
+/// 档位 3/5/10，仿「临期阈值」选项卡模式；工单 PA-0B-gap §8.7 推荐档位）。
+const List<int> kNoteMaxTagsOptions = <int>[3, 5, 10];
+
+/// 每条笔记标签上限的**字符串闭集解析**（**唯一口径**：设置页写入、
+/// 命令层 / 界面链读取共用；脏值 / 未设置 → 默认 [kNoteMaxTags] 3，不猜）。
+///
+/// ⚠️ **字符串闭集口径**（仿 [resolveTodoDefaultTiming]、**不是**
+/// [resolveExpiryThreshold] 的 num 口径）：上限存轻偏好键（设置项写入侧
+/// `setString` 落**字符串**），读出后 `int.tryParse` 解析、再对
+/// [kNoteMaxTagsOptions] 闭集判断——解析失败 / 闭集外 / 非字符串 /
+/// 未设置一律回默认，不猜。
+int resolveNoteMaxTags(Object? raw) {
+  if (raw is String) {
+    final parsed = int.tryParse(raw);
+    if (parsed != null && kNoteMaxTagsOptions.contains(parsed)) {
+      return parsed;
+    }
+  }
+  return kNoteMaxTags;
+}
+
 /// 目标体重的**存储粒度**（0.1 公斤 = 100 克；批 10 · S10-1 登记的
 ///   `weight.settings` 既有存储口径——设置页接线**沿用不扩大**）。
 const int kSettingsTargetWeightPrecisionG = 100;
@@ -150,6 +173,7 @@ class SettingsState {
     this.dndStart = kDefaultDndStart,
     this.dndEnd = kDefaultDndEnd,
     this.briefingEnabled = true,
+    this.noteMaxTags = kNoteMaxTags,
     this.todoSoundDefault = 'silent',
     this.todoReminderEnabled = true,
     this.todoDefaultTiming = kDefaultTodoTimingLead,
@@ -195,6 +219,12 @@ class SettingsState {
 
   /// 今日简报开关（默认开，AD-008）。
   final bool briefingEnabled;
+
+  /// 每条笔记标签上限（P1-6 · Q2：用户在设置里自选，3/5/10；默认 3）。
+  ///
+  /// ⚠️ 存轻偏好键、**不进备份**（PA-0B-gap §1.3）→ 换机 / 重装后回默认 3
+  ///   （如实口径；设置行文案不承诺迁移）。
+  final int noteMaxTags;
 
   /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
   ///   未设置默认静默，U12；单条配置可覆盖）。
@@ -259,6 +289,7 @@ class SettingsState {
     String? dndStart,
     String? dndEnd,
     bool? briefingEnabled,
+    int? noteMaxTags,
     String? todoSoundDefault,
     bool? todoReminderEnabled,
     String? todoDefaultTiming,
@@ -290,6 +321,7 @@ class SettingsState {
       dndStart: dndStart ?? this.dndStart,
       dndEnd: dndEnd ?? this.dndEnd,
       briefingEnabled: briefingEnabled ?? this.briefingEnabled,
+      noteMaxTags: noteMaxTags ?? this.noteMaxTags,
       todoSoundDefault: todoSoundDefault ?? this.todoSoundDefault,
       todoReminderEnabled: todoReminderEnabled ?? this.todoReminderEnabled,
       todoDefaultTiming: todoDefaultTiming ?? this.todoDefaultTiming,

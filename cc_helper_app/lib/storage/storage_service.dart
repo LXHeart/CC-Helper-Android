@@ -676,6 +676,15 @@ class NotesStore {
     if (body is! String || body.isEmpty) return null;
     final title = raw['title'];
     int intOf(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
+    // Q1 方案 A：读侧截断前记一笔脏数据提示（不判损坏、不阻塞使用；
+    // 归一化行为不变，见 [normalizeNoteAttachmentSummary]；kStorageTrace
+    // 关闭时全静，见 [storageTrace]）。
+    if (noteAttachmentSummaryExceedsLimit(raw['attachmentSummary'])) {
+      storageTrace(
+        'notes',
+        '附件摘要超长已截断（id=$id，截到 $kNoteAttachmentSummaryMaxCodePoints 码点）',
+      );
+    }
     return Note(
       id: id,
       title: title is String && title.isNotEmpty ? title : null,

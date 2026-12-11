@@ -376,7 +376,8 @@ class NotesEnvelope {
   final int updatedAt;
 }
 
-/// 单条笔记标签上限（P1-6：轻量标签，每条最多 3 个）。
+/// 单条笔记标签上限（P1-6；**默认值**——运行时上限以设置项为准：
+/// Q2 拍板「上限由用户在设置里自选」，写侧校验与错误文案读设置值）。
 const int kNoteMaxTags = 3;
 
 /// 标签名码点上限（P1-6：复用物品分类 1–10 字口径）。
@@ -388,7 +389,10 @@ const int kNoteAttachmentSummaryMaxCodePoints = 2000;
 /// 标签列表归一化（脏数据收敛；读侧用）。
 ///
 /// 口径：非字符串 / 空白 / 超 10 字 / 含换行 → 丢弃该标签；重名去重；
-/// 超 3 个只留前 3 个。身份字段不受影响（标签非法 ≠ 条目损坏）。
+/// 个数不截断（Q2 拍板上限由用户在设置里自选后，读侧不再按固定个数
+/// 截断——避免「设 5 存 5、一刷新被读侧截回 3」的静默丢失；上限调小后
+/// 存量多出的标签原样保留，再次整组替换时由写侧按新上限拒绝）。
+/// 身份字段不受影响（标签非法 ≠ 条目损坏）。
 List<String> normalizeNoteTags(Object? raw) {
   if (raw is! List) return const <String>[];
   final out = <String>[];
@@ -400,20 +404,32 @@ List<String> normalizeNoteTags(Object? raw) {
     if (tag.contains('\n') || tag.contains('\r')) continue;
     if (out.contains(tag)) continue;
     out.add(tag);
-    if (out.length >= kNoteMaxTags) break;
   }
   return out;
+}
+
+/// 附件摘要是否超长（Q1 方案 A 检测函数；读侧截断前判超长、记脏数据提示用）。
+///
+/// 口径：非字符串 → false（归一化侧非字符串本就收敛为 null，无截断可言）；
+/// 字符串 `trim()` 后码点数（`runes.length`）超
+/// [kNoteAttachmentSummaryMaxCodePoints] → true。
+/// 只判超长、不判损坏（身份字段不受影响），
+/// 与 [normalizeNoteAttachmentSummary] 的截断分支同一口径。
+bool noteAttachmentSummaryExceedsLimit(Object? raw) {
+  if (raw is! String) return false;
+  return raw.trim().runes.length > kNoteAttachmentSummaryMaxCodePoints;
 }
 
 /// 附件摘要归一化（脏数据收敛；读侧用）。
 ///
 /// 口径：非字符串 / 空白 → null；超 2000 码点 → 截断到 2000 码点
-/// （只丢超出的尾巴，不判整库损坏）。
+/// （只丢超出的尾巴，不判整库损坏）。超长判定复用
+/// [noteAttachmentSummaryExceedsLimit]（截断行为不变）。
 String? normalizeNoteAttachmentSummary(Object? raw) {
   if (raw is! String) return null;
   final text = raw.trim();
   if (text.isEmpty) return null;
-  if (text.runes.length <= kNoteAttachmentSummaryMaxCodePoints) return text;
+  if (!noteAttachmentSummaryExceedsLimit(text)) return text;
   return String.fromCharCodes(
     text.runes.take(kNoteAttachmentSummaryMaxCodePoints),
   );
@@ -452,7 +468,8 @@ class Note {
   /// 由命令层 `_normSource` 白名单收敛，**不扩** [EntrySource] 枚举）。
   final String source;
 
-  /// 标签（P1-6：轻量，每条最多 3 个，每个 1–10 字；空 = 未打标签）。
+  /// 标签（P1-6：轻量；每条上限**默认 3 个、运行时以设置项为准**（Q2），
+  /// 每个 1–10 字；空 = 未打标签）。
   final List<String> tags;
 
   /// 附件摘要（P1-6：附件图片 / PDF 的文字回填后追加于此，**只追加摘要**，

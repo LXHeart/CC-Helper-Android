@@ -146,6 +146,11 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       devToolsHidden:
           prefs.getBool(SettingsPrefKeys.devToolsHidden) ??
           current.devToolsHidden,
+      // PA-0B-gap Q2：字符串闭集口径（解析函数自带默认回退，同
+      // todoDefaultTiming 模式，不走 `?? current`）。
+      noteMaxTags: resolveNoteMaxTags(
+        prefs.getString(SettingsPrefKeys.noteMaxTags),
+      ),
     );
   }
 
@@ -425,6 +430,29 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       await prefs.setBool(SettingsPrefKeys.devToolsHidden, hidden);
       return true;
     }, (current) => current.copyWith(devToolsHidden: hidden));
+  }
+
+  /// 写**每条笔记标签上限**（PA-0B-gap Q2：设计 2.10 Q2 拍板——用户在设置里
+  ///   自选，默认 3；闭集 [kNoteMaxTagsOptions] = 3 / 5 / 10）。
+  ///
+  /// ⚠️ 闭集外值**直接拒绝**（不猜，OV-5 歧义阶梯）：不落盘、不改状态、
+  ///   不误报保存失败（拒绝 ≠ 失败，`actionError` 保持不变）。
+  /// ⚠️ 写成功后 invalidate [noteMaxTagsProvider] → 连带重建
+  ///   `chat_controller.dart` 的 `toolServicesProvider`，对话链与界面链读
+  ///   同一上限（工单风险 2：不可 watch `settingsPrefsProvider`——
+  ///   FutureProvider 只解析一次，改设置不触发重建；也不可 watch settings
+  ///   一组 Notifier——本文件已 import chat_controller，反向成环且任意 busy
+  ///   翻转都会重建全部仓储）。
+  /// ⚠️ 重复设置同一值幂等无害（同值覆盖写同一字符串，OV-5 写操作幂等）。
+  Future<void> setNoteMaxTags(int n) async {
+    if (!kNoteMaxTagsOptions.contains(n)) return; // 闭集外拒绝，不猜
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final ok = await _write(() async {
+      await prefs.setString(SettingsPrefKeys.noteMaxTags, '$n');
+      return true;
+    }, (current) => current.copyWith(noteMaxTags: n));
+    if (!ok) return; // busy / loadError / 落盘失败 → 不动信号源（OV-2 不假报成功）
+    ref.invalidate(noteMaxTagsProvider);
   }
 
   /// 统一的写入通道（**失败不改可见数据、不假报成功**；OV-2）。

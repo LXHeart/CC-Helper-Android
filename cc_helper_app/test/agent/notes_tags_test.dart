@@ -4,6 +4,9 @@
 //
 // · notes.add / notes.update 带标签落库；非法标签（超 3 个 / 超 10 字 /
 // 重名）整次拒绝、不静默丢标签；
+// · 标签上限参数化（PA-0B-gap Q2）：命令层 maxTags 传参；工具层经
+// ToolServices.noteMaxTags 注入（校验与失败文案同值）；工具 description
+// 改「默认 3 个，可在设置里调高」；
 // · notes.query 全文检索：多词分词 AND；关键词命中标签 / 附件摘要；
 // `tag` 参数精确筛选标签；回填仍是 countOnly 最小集；
 // · notes.attachSummary：追加摘要（换行接续）、超 2000 字拒绝原文不动、
@@ -17,12 +20,14 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/commands/command_outcome.dart';
+import 'package:cc_helper_app/agent/commands/notes_commands.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/execution_ledger.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/tool_executor.dart';
 import 'package:cc_helper_app/agent/tool_registry.dart';
 import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
+import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -137,6 +142,229 @@ void main() {
         }).then((r) => r.data!['count']),
         0,
       );
+    });
+  });
+
+  group('命令层标签上限参数化（PA-0B-gap Q2 步骤 7）', () {
+    test('add 传 maxTags=5：5 个标签成功落库；6 个整次拒绝不落库', () async {
+      final commands = services.notesCommands!;
+      final okFive = await commands.add(
+        body: '五标签笔记',
+        tags: <String>['甲', '乙', '丙', '丁', '戊'],
+        maxTags: 5,
+      );
+      expect(okFive.ok, isTrue);
+      final stored = await commands.store.loadState();
+      final saved = stored.notes.firstWhere((Note n) => n.body == '五标签笔记');
+      expect(saved.tags, <String>['甲', '乙', '丙', '丁', '戊']);
+
+      final tooMany = await commands.add(
+        body: '六标签笔记',
+        tags: <String>['一', '二', '三', '四', '五', '六'],
+        maxTags: 5,
+      );
+      expect(tooMany.ok, isFalse);
+      expect(tooMany.reason, errNoteTooManyTags);
+      final after = await commands.store.loadState();
+      expect(
+        after.notes.where((Note n) => n.body == '六标签笔记'),
+        isEmpty,
+        reason: '超上限整次拒绝，不落库',
+      );
+    });
+
+    test('add 不传 maxTags：默认仍拒第 4 个标签（默认语义回归）', () async {
+      final commands = services.notesCommands!;
+      final result = await commands.add(
+        body: '默认上限笔记',
+        tags: <String>['一', '二', '三', '四'],
+      );
+      expect(result.ok, isFalse);
+      expect(result.reason, errNoteTooManyTags);
+      final stored = await commands.store.loadState();
+      expect(stored.notes.where((Note n) => n.body == '默认上限笔记'), isEmpty);
+    });
+
+    test('update 传 maxTags=5：整组替换 5 个成功；不传默认拒第 4 个', () async {
+      final commands = services.notesCommands!;
+      final added = await commands.add(body: '待换标签笔记', maxTags: 5);
+      final data = added.data! as Map<String, dynamic>;
+      final noteId = (data['note'] as Map<String, dynamic>)['id']! as String;
+
+      final updated = await commands.update(
+        noteId,
+        tags: <String>['子', '丑', '寅', '卯', '辰'],
+        maxTags: 5,
+      );
+      expect(updated.ok, isTrue);
+      final replaced = (await commands.store.loadState()).notes.firstWhere(
+        (Note n) => n.id == noteId,
+      );
+      expect(replaced.tags, <String>['子', '丑', '寅', '卯', '辰']);
+
+      // 不传 maxTags → 默认 kNoteMaxTags=3：第 4 个标签整次拒绝，原组不动。
+      final rejected = await commands.update(
+        noteId,
+        tags: <String>['甲', '乙', '丙', '丁'],
+      );
+      expect(rejected.ok, isFalse);
+      expect(rejected.reason, errNoteTooManyTags);
+      final untouched = (await commands.store.loadState()).notes.firstWhere(
+        (Note n) => n.id == noteId,
+      );
+      expect(untouched.tags, <String>[
+        '子',
+        '丑',
+        '寅',
+        '卯',
+        '辰',
+      ], reason: '整次拒绝，原标签组不被替换');
+    });
+  });
+
+  group('工具层标签上限注入（PA-0B-gap Q2 步骤 9）', () {
+    // buildDefaultToolServices 不带 noteMaxTags 参数（内存过渡实现默认 3）。
+    // 这里复用 base 的各域仓储、仅覆盖注入值重建 services——notesCommands
+    // 仍是进程内 MemoryRawStore 上的真实命令层（与生产同一代码路径）。
+    ToolServices servicesWithMaxTags(int n) {
+      final base = buildDefaultToolServices();
+      return ToolServices(
+        ledger: base.ledger,
+        expiry: base.expiry,
+        todo: base.todo,
+        weight: base.weight,
+        kit: base.kit,
+        sleep: base.sleep,
+        noteMaxTags: n,
+        todoCommands: base.todoCommands,
+        notesCommands: base.notesCommands,
+        habitsCommands: base.habitsCommands,
+        scheduleCommands: base.scheduleCommands,
+      );
+    }
+
+    var injectedScopeSeq = 0;
+
+    Future<ToolResult> runWith(
+      ToolServices svc,
+      String toolId,
+      Map<String, Object> args,
+    ) => executor.execute(
+      ToolInvocation(
+        toolId: toolId,
+        args: args,
+        ctx: ToolContext(
+          services: svc,
+          today: '2026-11-26',
+          now: DateTime(2026, 11, 26, 9),
+          messageId: 'm1',
+        ),
+        scope: ExecutionScope.message('w${injectedScopeSeq++}'),
+      ),
+    );
+
+    test('services 注入 noteMaxTags=5：notes.add 5 个标签成功落库', () async {
+      final svc = servicesWithMaxTags(5);
+      final result = await runWith(svc, 'notes.add', <String, Object>{
+        'body': '五标签注入笔记',
+        'tags': <String>['甲', '乙', '丙', '丁', '戊'],
+      });
+      expect(result.status, ToolStatus.ok);
+      final stored = await svc.notesCommands!.store.loadState();
+      final saved = stored.notes.firstWhere((Note n) => n.body == '五标签注入笔记');
+      expect(saved.tags, <String>['甲', '乙', '丙', '丁', '戊']);
+    });
+
+    test('services 注入 noteMaxTags=5：notes.add 6 个标签整次拒绝不落库，'
+        '失败卡含「最多 5 个标签」（真实 failOf → reasonText 链）', () async {
+      final svc = servicesWithMaxTags(5);
+      final result = await runWith(svc, 'notes.add', <String, Object>{
+        'body': '六标签注入笔记',
+        'tags': <String>['一', '二', '三', '四', '五', '六'],
+      });
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.failureReason, contains('最多 5 个标签'));
+      final stored = await svc.notesCommands!.store.loadState();
+      expect(
+        stored.notes.where((Note n) => n.body == '六标签注入笔记'),
+        isEmpty,
+        reason: '超上限整次拒绝，不落库',
+      );
+    });
+
+    test('services 注入 noteMaxTags=5：notes.update 整组替换 5 个成功，'
+        '6 个失败文案含「最多 5 个标签」且原组不动', () async {
+      final svc = servicesWithMaxTags(5);
+      final added = await runWith(svc, 'notes.add', <String, Object>{
+        'body': '注入换标签笔记',
+      });
+      final id = added.data!['id']! as String;
+
+      final ok = await runWith(svc, 'notes.update', <String, Object>{
+        'id': id,
+        'tags': <String>['子', '丑', '寅', '卯', '辰'],
+      });
+      expect(ok.status, ToolStatus.ok);
+      final stored = await svc.notesCommands!.store.loadState();
+      expect(stored.notes.firstWhere((Note n) => n.id == id).tags, <String>[
+        '子',
+        '丑',
+        '寅',
+        '卯',
+        '辰',
+      ]);
+
+      final tooMany = await runWith(svc, 'notes.update', <String, Object>{
+        'id': id,
+        'tags': <String>['甲', '乙', '丙', '丁', '戊', '己'],
+      });
+      expect(tooMany.status, ToolStatus.failed);
+      expect(tooMany.card.failureReason, contains('最多 5 个标签'));
+      final after = await svc.notesCommands!.store.loadState();
+      expect(after.notes.firstWhere((Note n) => n.id == id).tags, <String>[
+        '子',
+        '丑',
+        '寅',
+        '卯',
+        '辰',
+      ], reason: '整次拒绝，原标签组不被替换');
+    });
+
+    test('默认注入（noteMaxTags=3）：失败卡片文案仍为「每条笔记最多 3 个标签。」', () async {
+      // 外层 setUp 的 services 即默认注入（buildDefaultToolServices → 3）。
+      final result = await run('notes.add', <String, Object>{
+        'body': '默认文案笔记',
+        'tags': <String>['一', '二', '三', '四'],
+      });
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.failureReason, '每条笔记最多 3 个标签。');
+    });
+
+    test('工具 description 不写死个数：notes.add / notes.update 各两处均为'
+        '「默认 3 个，可在设置里调高」（工单 4.2 / §7 验收行对两工具同口径）', () {
+      final registry = buildDefaultToolRegistry();
+
+      final addSpec = registry.byId('notes.add')!;
+      final addProps =
+          addSpec.jsonSchema['properties']! as Map<Object?, Object?>;
+      final addTagsDesc =
+          (addProps['tags']! as Map<Object?, Object?>)['description']!
+              as String;
+      expect(addSpec.description, contains('可在设置里调高'));
+      expect(addTagsDesc, contains('可在设置里调高'));
+      expect(addSpec.description, isNot(contains('最多 3 个')));
+      expect(addTagsDesc, isNot(contains('最多 3 个')));
+
+      final updateSpec = registry.byId('notes.update')!;
+      final updateProps =
+          updateSpec.jsonSchema['properties']! as Map<Object?, Object?>;
+      final updateTagsDesc =
+          (updateProps['tags']! as Map<Object?, Object?>)['description']!
+              as String;
+      expect(updateSpec.description, contains('可在设置里调高'));
+      expect(updateTagsDesc, contains('可在设置里调高'));
+      expect(updateSpec.description, isNot(contains('最多 3 个')));
+      expect(updateTagsDesc, isNot(contains('最多 3 个')));
     });
   });
 

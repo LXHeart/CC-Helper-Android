@@ -1789,9 +1789,15 @@ String _weightError(String code) {
 ///
 /// ⚠️ **临期阈值**：默认 7 天（expiry PRD §7.3）；落库的物品状态判定用的是
 ///   **主信封里的 `threshold`**（用户设置）——两处口径一致（设置默认也是 7）。
+///
+/// ⚠️ **每条笔记标签上限**（PA-0B-gap Q2）：默认 [kNoteMaxTags] 3；生产绑定
+///   经 `chat_controller.dart` `toolServicesProvider` watch
+///   `noteMaxTagsProvider` 注入用户设置值（对话链与界面链同一上限口径，
+///   设计 2.4）。不随备份迁移（上限存轻偏好键，工单 §1.3）。
 ToolServices buildPersistedToolServices({
   required StorageSession session,
   int expiryThresholdDays = 7,
+  int noteMaxTags = kNoteMaxTags,
 }) {
   final todoRepo = PersistedTodoRepository(session: session);
   return ToolServices(
@@ -1802,6 +1808,7 @@ ToolServices buildPersistedToolServices({
     sleep: PersistedSleepRepository(session: session),
     kit: const L1KitService(),
     expiryThresholdDays: expiryThresholdDays,
+    noteMaxTags: noteMaxTags,
     // ⚠️ 批 9 §2.4：八域权威命令层接线（笔记 / 习惯 / 日程只经命令层；todo 的
     //   v2 时刻 / 提醒字段经命令层校验）。提醒重排钩子归 S4（命令层未注入
     //   ReminderPlanning → plan=none，业务写入不受影响）。
