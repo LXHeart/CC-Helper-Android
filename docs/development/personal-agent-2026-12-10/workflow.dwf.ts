@@ -3563,6 +3563,13 @@ artifact.metrics("census", {
 });
 
 phase("等本机空闲并盘点开工条件");
+// 接续守卫：换模型或修订脚本都会新开一个运行，新运行会把前身运行「启动那一刻」读到的世界状态当缓存重放。
+// 2026-12-11 两次换模型，读 plan.json 这一步都重放成早上 07:54 的「文件不存在」，脚本据此以为没有已确认的计划，
+// 把核对、写工单、评审整段重做了一遍；「哪些批次已落地」的 git log 同样被重放成旧结果。把本运行的编号放进参数：
+// 任何新运行里这一步都对不上缓存的键，必须真的执行；活命令一执行，后面的读取全部改为现读磁盘与 git。
+// 同一运行恢复（ResumeWorkflowRun）时编号不变，这一步照常重放，不影响断点续跑。
+const liveGuard = await world.run("node", ["-e", "process.exit(process.argv[1].length > 0 ? 0 : 1)", "--", run.id]);
+if (liveGuard.exitCode !== 0) throw new Error(`接续守卫没有跑成（退出码 ${liveGuard.exitCode}）：${clip(liveGuard.stderr, 300)}`);
 state.startedAt = await nowStamp();
 const ready = await prepareWorkspace();
 if (ready.stopped) {
