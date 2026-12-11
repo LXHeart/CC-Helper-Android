@@ -1,0 +1,641 @@
+{
+  "designBlob": "5e901ba68de920649aa6c68d520d63a0c64dc56b",
+  "dailyPlanClear": "slot",
+  "fromScratch": [],
+  "orders": [
+    {
+      "orders": [
+        {
+          "batch": "PA-3A",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-3A.md",
+          "steps": [
+            "MainActivity.kt 通道二（cc_helper/saf_document）新增 openDocument 读方法：ACTION_OPEN_DOCUMENT + MIME_JSON + FLAG_GRANT_READ_URI_PERMISSION，ContentResolver 读 UTF-8，取消/读失败/成功三态如实返回。",
+            "backup.dart 新增 kSafOpenDocumentMethod 常量与 readDocumentViaSaf() 三态 Dart 桥，既有写通道 saveDocumentViaSaf 不动。",
+            "新建 auto_backup_store.dart（AutoBackupStore）：私有目录 auto_backups/ 落盘 cc-helper-backup-YYYYMMDD-HHmmss.json、按文件名时间戳推导上次自动备份时间（拍板项 C：不新增存储键）、2/4/8 档默认 4 滚动删最旧、路径独立不受 clearAll 清理。",
+            "settings_store.dart 经既有 SharedPreferences 通道新增自动备份周期（默认每周）与保留份数（2/4/8 默认 4）两键，不进备份信封、不新增清空槽。",
+            "新建 auto_backup_controller.dart：回前台与打开设置页数据组时检查到期，到期弹强确认，确认后经 DataOps.exportBackup() 生成与手动导出同一份的当前键数 JSON（开工实测 22→23→24）落盘滚动删旧，取消不做、失败如实且不删旧包，不引入后台定时。",
+            "设置页数据组新增自动备份状态行：主格式「上次自动备份：YYYY-MM-DD HH:mm（本地保留 N 份）」+ 导出提醒，到期未备份显「已 N 天未自动备份」，失败显原因码转写，截断沿用 StorageBackupResult.chatTruncated。",
+            "storage_service.dart 新增整库恢复编排入口（不引用任何 agent 类型、不新增 ../agent/ import，接缝见步骤 8）：只收「已解析 JSON + 逐键处理器映射（每键=校验+写）」，整体排进既有写队列（queue.submit，快照读取/逐键写/回滚同一临界区，与 commit/save/reloadFromDisk/clearAll/exportBackup 互斥，导出侧先例 storage_service.dart:2904-2909 同口径、零新原语）→整库快照（restore_snapshot.dart，快照写失败拒绝开始）→逐键串行写盘→中途失败回滚并如实报错→结果聚合；顺序①JSON 可解析 ②schemaVersion（高拒低尽量恢复）③逐键校验（任一键失败整库不写）④快照 ⑤逐键写 ⑥回滚 ⑦缺键原样保留注明；逐键损坏判定统一口径：对话键 sanitizeChatBackupEnvelope、联动键 CrossDomainLink.fromJson 严格路径（经处理器注入）、其余键取 exportBackup() 读侧最严分支（各 Store isReadError / personalMemory !readable / canWrite→mainReadFailed）为最低共同口径，解析后形态接受/拒绝范围逐键枚举写进 restore_backup_test 断言。",
+            "data_ops.dart 新增 inspectBackupJson()（exportedAt/键数/条目摘要）与 restoreBackup()（第 7 步处理器的组装方：组装逐键处理器、按统一损坏判定执行校验、调编排入口并返回逐键结果清单）；依赖 agent 能力的处理器在此注入——对话键=构造参数注入的 chat_controller.dart:162 同一 PersistedChatHistorySource 实例的 restoreFromBackup，联动键=PersistedCrossDomainLinkRepository 既有 upsert 写链+CrossDomainLink.fromJson 严格校验（data_ops.dart:32 已 import ../agent/persisted_data.dart，settings 层 import agent 有先例）。",
+            "设置页数据组「导出数据」行旁新增「导入备份恢复」行：入口描述先写恢复覆盖警告→SAF 读选文件→强确认单列备份摘要→确认执行/取消不改→逐键结果清单渲染+密钥行固定「密钥不在备份中，恢复后需重新配置」。",
+            "exportBackup() 追加联动键 crossDomainLinks：读主信封同名键原始数组逐条严格校验（不复用 list() 坏行跳过），坏行 crossDomainLinksReadFailed 整体失败，上限沿用 maxRecords=200，backup.dart 头注释键数同步。",
+            "联动键恢复按 id upsert 幂等、非法 rule/status 整库拒绝、不重跑规则不重建待办；导出行描述改写（删「当前不支持在应用内恢复」、补「联动记录已包含在内」）。",
+            "_clearAll() 强确认「会被清掉」行补「联动记录」（Q9）。",
+            "口径重算：开工先跑 docs/development/personal-agent-2026-12-10/tools/census.mjs 实测并对照 README §4（推算 22 键/77–78 工具/槽 15 或 14/v9 或 v8/ModuleKey 9，对不上停下等人），每落一键递进 22→23→24，同步 backup.dart 头注释与设计文档 1.7（仅本章表；章节一览/附录三归 PA-4A）。",
+            "（段二；归档键经 PA-0C 已在 main）exportBackup() 追加归档键 chat.archives：逐话题走 sanitizeChatBackupEnvelope、最新 10 话题、键合计 512 KiB 超限丢最旧整话题、含索引副本（Q4）、坏归档 chatArchivesReadFailed 整体失败，envelope.dart 归档键「不进导出备份」注释与过期「12 键」计数改写。",
+            "（段二）归档键恢复逐归档校验、以条目为准重建 chatArchiveIndex；归档两句过渡文案改写、「不会被清掉」行补「归档话题」（Q9）。",
+            "换机走查：旧机导出→新机导入，8 域+聊天历史+归档+联动逐项核对，结果与备份包实测大小如实填进设计文档，不编造。"
+          ],
+          "testFiles": [
+            "test/storage/saf_read_bridge_test.dart",
+            "test/storage/auto_backup_store_test.dart",
+            "test/settings/data_group_auto_backup_test.dart",
+            "test/storage/restore_backup_test.dart",
+            "test/settings/data_group_import_test.dart",
+            "test/agent/cross_domain_backup_test.dart",
+            "test/storage/chat_archives_backup_test.dart",
+            "test/settings/data_group_export_test.dart",
+            "test/settings/export_feedback_test.dart",
+            "test/storage/storage_export_clear_queue_test.dart",
+            "test/storage/chat_history_backup_test.dart",
+            "test/agent/cross_domain_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "P1（认同，已改）：恢复编排分层接缝已定死——storage_service.dart 恢复入口不引用任何 agent 类型、不新增 ../agent/ import（import 区 :42–60 无 agent，本次 sed 核实；agent/chat_history.dart:26–28 正向 import storage 已核实），入口只收「已解析 JSON + 逐键处理器映射」；逐键校验与 agent 能力（对话键 restoreFromBackup、联动键 fromJson 严格路径/upsert）由 DataOps 组装注入，§2 storage_service/data_ops 两行与步骤 7/8 已对齐；data_ops.dart:32 已 import ../agent/persisted_data.dart 属实（grep 核实），settings 层 import agent 有先例。",
+        "P2（认同，已改）：步骤 7 补「编排整体排进既有写队列（queue.submit），快照读取/逐键写/回滚同一临界区，与 commit/save/reloadFromDisk/clearAll/exportBackup 互斥（导出侧先例 storage_service.dart:2904–2909 同口径、零新原语）」（先例注释本次 sed 核实）；restore_backup_test 增 ⑪「恢复期间并发写不丢」断言；§5 纪律 2 落实处补「不留半份库」、核对方式改「③⑨；并发写互斥另见 ⑪」。",
+        "P3（认同，已改）：§5 纪律 2 核对方式「③③⑨」为写单笔误，已改「③⑨（逐键核对本机数据全未动）；并发写互斥另见 ⑪」。",
+        "P4（认同，已改）：仓库根确无 tools/（ls 报 No such file），census.mjs 实际在 docs/development/personal-agent-2026-12-10/tools/census.mjs（ls 核实）；工单内 4 处 `tools/census.mjs`（头部基线行、步骤 13、§6 开头、风险 1）已全部替换为全路径。",
+        "P5（认同，已改）：步骤 7 补统一损坏判定口径——对话键 sanitizeChatBackupEnvelope、联动键 CrossDomainLink.fromJson 严格路径、其余键以 exportBackup() 读侧逐键检查为最低共同口径（TodoStore.isReadError、notes/habits/schedule/sleep 各 isReadError、personalMemory !readable、canWrite→mainReadFailed，本次 sed :2935–3040 核实各分支存在），凡导出侧判整体失败的读态恢复侧同判损坏，解析后形态与信封 version 的接受/拒绝范围实现时逐键枚举并写进 restore_backup_test 断言；§8 风险 7 标题与内容扩为「低版本备份接受范围与逐键损坏判定」。",
+        "本轮五条意见全部核实成立、全部采纳，未产生「不认同不改」项；唯一行号偏差是 P2 引用的先例注释起于 :2904（评审写 :2905–2909，同一注释块），工单按本次核实写 :2904–2909。"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-2A",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-2A.md",
+          "steps": [
+            "待办信封加顺延计数字段：core_logic/todo/todo.dart 的 todoSchemaVersion（:90，开工时按 PA-1A 合入后实测值再 +1）加一版，新增 postponeCount 归一化（非负 int 缺省 0），信封迁移仿 1→2 先例（:446-457）补默认 0、幂等、零追发、不动 l1_golden JS 金样本",
+            "顺延计数落命令层：agent/commands/todo_commands.dart 的 edit()（:157）剔除 patch 直带的 postponeCount（仿 :186 deadlineRevision 不许直改），dueISO 落库值严格变晚 → +1、变早或不变保持（口径仿 :218-231），complete() 完成时清零",
+            "新建 core_logic/ritual/daily_ritual_logic.dart 纯计算模块（零 Flutter、时钟与数据注入）：X（今日日程数，逐事件用 scheduleOccurrencesInRange（schedule_rules.dart:101）判今日发生、含全天事件）、Y（今日到期+已逾期未完成，同简报 briefing.dart:354-357 口径）、Z（习惯信封当日应打卡数，envelope.dart:451/:461）、日程占用（跨天只计当日段、全天事件只计件，envelope.dart:706-707）、ΣestimatedMinutes（无值按 0 不写回，A6）、空闲 N（负归 0 并标超量、分项可展开）、Top3 排序（已逾期>今日到期带截止>linkedTodoId 关联>创建早）、超量判定（时长主阈值「排不下」；移走项口径落定：待办域无 priority 字段，Top3 推荐排序位次即优先级——候选集=当日计划内 Top3，位次越靠后越低，同位次比 estimatedMinutes 更长先移，选 1–2 项；+ 件数辅提示；习惯不进阈值，A4）、晚间 A/B 计数与三句话事实行结构",
+            "新建草稿键与草稿存储：envelope.dart StorageKeys（:276）新增 dailyPlan='shelf-life-manager-v1_daily_plan'，新文件 storage/daily_plan_store.dart 仿 chat 独立键先例（envelope.dart:300-303）实现当日失效读写、不进 exportBackup（storage_service.dart:3040-3065 区段不动）；清空口径按开工确认拍板落地——主线（README §14 第 4 项推荐）：clearSlots（:154-167）尾部追加槽 + kClearJournalVersion（:174）+1 + 旧版本槽位名表；回退（expire）：两处零改动",
+            "新建 agent/daily_ritual.dart 仪式聚合层（含全部仪式轻偏好键常量与默认值定义，供步骤 6/7 消费）：DailyRitualBuilder 仿 BriefingBuilder（briefing.dart:114）；定义仪式开关（默认开）、晨/晚推送时刻（07:30/20:00）、可用窗口起止（08:00–22:00）、晨/晚频控日期键两枚；DailyRitualFrequency 同形 BriefingFrequency（briefing.dart:126-132 / settings_store.dart:221-236，键=本地日 todayIso()，date_utils.dart:15）；确认后经 TodoCommands/ScheduleCommands 落提醒（默认取待办 reminder 闭集 atDeadline——仪式自定默认，不沿用待办新建默认 kTodoNewTaskDefaultReminder={mode:'default'}（todo_commands.dart:553-555，全局提前量），形状与 schedule_rules.dart:142 同形；顺延提醒重算复用 planTodoReminder（reminder_planner.dart:304），不另起提醒计算管线）；顺延只走 todo.update 背后 edit()、改期只走 schedule.update（startDate/endDate 各 +1 时刻不变、linkedTodoId 不同步，schedule_commands.dart:141）；读失败域标「读取失败」、N 标「按可读数据估算」；cards.dart CardModule（:73）新增 ritual 值（值数以开工实测为准）并同步 result_card.dart 三处 switch（:802/:835/:864）",
+            "挂触发与推送（排程为仪式自己的两条每日任务）：既有触发源无仪式相位——reminder_scheduler.dart 是签名级 stub（116 行，abstract class ReminderScheduler :90，无实现可挂），真实每日点在 background_scan.dart 的 registerScanTasks（08:05 + 6h 兜底，kDailyScanHour/kDailyScanMinute :50/:53）；本步为仪式注册晨/晚两条自己的每日排程任务（推荐复用 todo_alarm_bridge 的 AlarmManager 每日闹钟通道保准点；备选 workmanager 每日任务、接受 batching 漂移并如实告知），时刻读步骤 5 偏好键、改后重排——这是对「每日定时点」触发源结构的新增扩展，不改既有三触发源行为、不把仪式塞进待办提醒账与发布门（publish_gate.dart 八关绑定 deadlineRevision/generation/待办对象）；「不另起管线」豁免边界声明：只有排程是仪式自己的，发布走 notification_service/notify_gateway 既有通道；触发条件按 §3.1（晨间三域任一非空、晚间有当日记录或到期项，全空不推只在今日页显示一行）；文案晨含 X/Y/Z/N、晚含 A/B+三句话；DND 判定读同一 db['dnd']（core.dart:1080 同源）与设置页窗口（dnd_window.dart 解析），实现取排程期顺延：目标时刻落窗时闹钟直接排到窗口结束后下一时刻、频控键不当场消费（不依赖待办发布门 defer 机制）；当日首次进对话晨间卡挂 chat_controller.dart:2485 简报装配点旁、独立频控键",
+            "设置页 UI 与接线（键常量与默认值已在步骤 5 定义，本步只消费）：settings_models（SettingsState 字段接线）、settings_store（键读写）、settings_controller（读写接线）、settings_page（「每日规划仪式」开关默认开、关=晨晚整段跳过、只控推送与入口不删当日草稿，形态仿简报行 :461-476；晨/晚时刻与窗口编辑行，默认 07:30/20:00/08:00–22:00；anchor 仿 'notify.briefing' :474）；时刻/窗口改动后经步骤 6 排程入口重排两条每日任务",
+            "新建 today/daily_plan_page.dart「今日规划」页（标题行四数 N 保留 1 位小数、Top3 默认勾选可替换、N 分项展开两行、超量文案含「排不下」+具体移走项名、晚间复盘卡 A/B+三句话+每任务「已顺延 N 天」≥3 标出不催办、「明天继续」逐条顺延与「不用了」不再追问）；today_page.dart 顶部加入口行（不动 5 section :273-322）；通知点开经深链落本页（仿 notify/todo_deep_link.dart 通道）"
+          ],
+          "testFiles": [
+            "test/core_logic/todo_v2_migration_test.dart",
+            "test/agent/commands/commands_test.dart",
+            "test/core_logic/ritual/daily_ritual_logic_test.dart",
+            "test/storage/daily_plan_store_test.dart",
+            "test/storage/clear_journal_test.dart",
+            "test/storage/clear_cross_engine_test.dart",
+            "test/storage/data_clear_module_test.dart",
+            "test/storage/storage_export_clear_queue_test.dart",
+            "test/agent/daily_ritual_test.dart",
+            "test/notify/daily_ritual_trigger_test.dart",
+            "test/notify/reminder_planner_test.dart",
+            "test/agent/briefing_test.dart",
+            "test/settings/daily_ritual_settings_test.dart",
+            "test/today/daily_plan_page_test.dart",
+            "test/today/today_page_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "P1（认同，已改，核实证据齐全）：逐一重开了评审引用的原文——① reminder_scheduler.dart 实测 116 行、abstract class ReminderScheduler 在 :90，文件仅有 AlertPayload(:51)/NotifyResult(:78)/ReminderScheduler(:90)，无实现可挂；② background_scan.dart kDailyScanHour=8（:50）、kDailyScanMinute=5（:53），registerScanTasks 注册每日 24h+兜底 6h 两条周期任务，07:30 早于 08:05、20:00 不在任何相位；③ publish_gate.dart 头注释八关绑定 deadlineRevision/generation/待办对象，仪式推送无现成挂起-补送机制。已改六处：§2 notify 行、§3 步骤 6 重写（仪式自己的晨/晚两条每日排程任务、推荐 AlarmManager 通道备选 workmanager、「不另起管线」豁免边界声明=只有排程是自己的、发布走既有通道）、DND 从「沿用既有语义」改为排程期顺延（落窗闹钟直接排到窗口结束后、频控键不当场消费）、§4 测试 6 重写（排程注册断言+注入时钟）、§7 验收第 1 条、§8 风险 3 与风险 8",
+        "P2（认同，已改）：README §4 批次表 PA-0D 行落地后口径 71/21/13/v7/9（此前已读原文），ModuleKey 平移增量确被漏写。§6 ModuleKey 行改为「开工以 census 实测为准（按批次序 PA-0D 合入 P1-3 后为 9）| +0 | 实测 + 0」",
+        "P3（认同，已改）：grep core_logic/todo/todo.dart「priority/优先级」零命中，待办无优先级字段。§3 步骤 3 补口径：候选集=当日计划内 Top3 待办，Top3 推荐排序位次即优先级（越靠后越低），同位次比 estimatedMinutes 更长先移，选 1–2 项；§4 测试 3 移走项断言按此写死（含「Top3 外项不进移走建议只进件数辅提示」）",
+        "P4（认同，已改）：步骤 5 现定义全部仪式轻偏好键常量与默认值（开关/晨晚时刻/窗口起止/两枚频控日期键），步骤 6 消费键排程，步骤 7 改为只做设置页 UI 与 SettingsState/读写接线；§2 settings_store 行同步标注「键常量与默认值在步骤 5 定义，本行为其存储读写」",
+        "P5（认同，已改）：测试 4 断言改「备份键 = 开工实测（按批次序 PA-0D 后为 21）+ 0 不回归，对照 storage_export_clear_queue_test.dart 现钉子」，消除与 §6 表的自相矛盾",
+        "P6（认同，已改）：核实 kTodoNewTaskDefaultReminder = {mode:'default'}（todo_commands.dart:553-555，待办新建默认走全局提前量）。步骤 5 改为「默认取待办 reminder 闭集的 atDeadline 模式——仪式自定默认、不沿用待办新建默认，形状与 schedule_rules.dart:142 同形」，消除域语义引用错位",
+        "遗留待定项不变：晚间 A 口径（完成待办+已结束日程为主线、备选只数完成待办，开工前拍板）、草稿键清空口径（slot 主线/expire 回退，开工确认拍板）、DND 缺口记总账（已报备）、顺延计数 +1 触发面（dueISO 严格变晚即 +1）、PA-1A 单向依赖 estimatedMinutes、重叠文件六处清单；CardModule 与 ModuleKey、工具/备份键均以开工 census 实测为准"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-1A",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-1A.md",
+          "steps": [
+            "在 date_arg.dart 新增 normalizeChineseTimeArg()：按「时段词小时换算 × 分钟后缀」两维实现映射表全表（含中文数字归一化、越界组合判失败、跨天偏移返回），两维表新增「无时段词裸中文时刻一律追问不猜」行（D4 裁决前纪律），不动既有 normalizeTimeArg(:72) 与日期词表。",
+            "在 date_arg.dart 新增统一入口 resolveDateTimeArg()：日期走 resolveDateArg(:56)、时刻先数字形再中文形，跨天偏移并入日期；解析失败拆两场景——①日期已解析+时刻不可解析→时刻追问、回显已解析日期（设计 :438-:439）；②日期词表外+时刻已解析→日期追问卡回显已解析时刻不丢（设计 :432），载体 = 给 DateArgUnknown(:44) 加可选回显字段（构造默认参数向后兼容）。",
+            "在 todo_tools.dart 接入 todo.add(:235) / todo.update(:611) 的 dueTime 参数：新解析器优先、数字形兜底（老 LLM 翻译路径保留），新写时刻追问卡文案（复用 :447 needsInput + MissingFieldFollowUp 机制），未答只落日期/标题并标「时刻未定」。",
+            "在 schedule_tools.dart 接入 schedule.add(:363) / schedule.update(:632) 的 startTime/endTime：同一解析器，时刻不可解析落空 = 全天事件并标「时刻未定」。",
+            "在 domain_models.dart 给 TodoRecord(:252) 加可选字段 estimatedMinutes（int?，null = 未填）并同步 copyWith(:299)。",
+            "在 todo.dart 新增 todoNormalizeEstimatedMinutes（合法 5–480 步进 5 返回原值、缺字段/非法收敛 null）并把 todoSchemaVersion(:90) 按开工实测递一版（写单时点 2→3），迁移函数串入迁移链（复用 todoMigrateTaskToV2(:412) 先例），base(:415-416)/merged(:613-614) 归一化点接入；同步修改 TodoStore.loadState 版本白名单（storage_service.dart :483-:486）由「只认当前版+v1」改为接受 1..todoVersion 全部历史版本——否则递版后盘上 version=2 存量信封→badVersion、按 :524「读不出来一律不写」待办域读写全断；v2 信封照旧经 loadState(:490) 链函数内存归一化并惰性落盘。",
+            "在 todo_commands.dart 给 TodoCommands.add(:99) / edit(:157) 加 estimatedMinutes 参数与写侧范围校验：超 5–480 或非 5 步进整次拒绝并提示范围，不截断不钳制。",
+            "在 envelope.dart 给 ScheduleEvent(:676，16 字段) 加 estimatedMinutes：toMap(:747) / fromMap(:768，缺键收敛 null) / copyWith(:792) 三处同步。",
+            "在 storage_service.dart 把 ScheduleStore._normEvent(:1191) 对新字段缺键/非法值收敛 null 不判损坏（身份字段 id/title/startDate 口径不变 :1193-:1198），scheduleVersion(:1175) 保持 1。",
+            "在 schedule_commands.dart 给 ScheduleCommands.add(:84) / update(:141) 加 estimatedMinutes 校验（校验在命令层），toTodo(:275) 加转移参数经 TodoCommands.add 落到新待办。",
+            "在 today_items.dart 新增冲突检测读侧纯函数：冲突对+重叠分钟（左闭右开、相接不冲突、缓冲默认 0 可配 15）+「未排入时间轴」分类+备选空档计算（当日 08:00–22:00 取前 3 不跨天）；跨午夜口径：块按项落库日期归当日、倒推起点早于当日 00:00 裁剪为 [00:00, dueTime)，裁剪后空区间（dueTime=00:00 的 B5 场景）自然判不冲突。",
+            "在 today_page.dart 新增时间轴排布、冲突标注与备选时段卡：一键接受走 schedule.update/todo.update 只改一项，「保留原样」只关提示保留标注；不改 ScheduleDateGroup(:370) 分组、五个常驻 section(:273/:286/:299/:309/:322) 与未送达置顶区(:232)。",
+            "新增 test/agent/date_arg_test.dart 并扩展八个既有测试文件（含 test/core_logic/storage_layer_test.dart，非 test/storage/），钉住映射表每行（带时段词形式）、越界组合、「12点/7点/裸中文时刻」追问、loadState 白名单回归（盘上 v2 信封 ok + todoSchemaVersion+1 动态构造 badVersion，同步修订既有 ：162/:194 写死用例）、estimatedMinutes 落库/迁移/解码、冲突判定与备选时段、B5 跨午夜用例、数字形回归（断言要点见工单 §4）。",
+            "合入前按总则「口径重算规则」用 tools/census.mjs 实测并回填工单 §6 口径表「落地后」列：census 六项 tools/backupKeys/clearSlots/journalVersion/moduleKeys/dataCenterModules 均应为开工实测 + 0（对不上停等人），todoSchemaVersion = 开工实测 + 1，scheduleVersion 不变；六项开工预期按批次序为 72–73 / 21 / 13 / v7 / 9 / 9（README §4），绝不写死写单时点的 63 / 20 / 12 / v6 / 8 / 8。"
+          ],
+          "testFiles": [
+            "test/agent/date_arg_test.dart",
+            "test/agent/todo_tools_v2_test.dart",
+            "test/agent/schedule_tools_test.dart",
+            "test/agent/commands/commands_test.dart",
+            "test/core_logic/todo_v2_migration_test.dart",
+            "test/core_logic/storage_layer_test.dart",
+            "test/today/schedule_events_test.dart",
+            "test/today/today_items_test.dart",
+            "test/today/today_page_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "P1–P9 全部认同，已改完（无「不认同」项）。逐条核实证据与改动位置：",
+        "P1（high，认同）：实测证实——storage_service.dart:410 `todoVersion = todoSchemaVersion`、:483-:486 白名单 `(numVersion.toInt() != todoVersion && numVersion.toInt() != 1)` → badVersion（注释 :475-:476 明言只认当前版+v1）、:490 归一化在版本检查之后、:524 docstring「读不出来时一律不写」；todo_v2_migration_test.dart:162 写死 'version': 2 期待 ok、:194-:207 写死「version 3 → badVersion」。已改：§2.1 storage_service 行补 loadState 白名单为动点①②、步骤 6 追加白名单改法（接受 1..todoVersion、v2 信封经 :490 链函数归一化惰性落盘）、§4.4 补两条白名单回归断言并写明 ：162/:194 写死用例的修订方式（后者以 todoSchemaVersion+1 动态构造）与「只改测试不改白名单是错误修法」、§8 存储形状行补衔接点。",
+        "P2（high，认同）：核实设计 :417 原文为「下午三点一刻 / 三点三刻」（带时段词），工单 4.1 漏写「下午」且 D3「两点/两点半」为裸短语、与 B1/B2 追问纪律矛盾。已改：§3 两维表新增「无时段词裸中文时刻 → 追问一次不猜」行；4.1 改为「下午三点一刻 → 15:15 / 下午三点三刻 → 15:45」（带时段词）、无时段词用例扩为数字形裸值+裸中文时刻一律追问、D3 用例改「凌晨两点 → 02:00 / 凌晨两点半 → 02:30」；§9.1 新增待定项 D4（推荐默认：一律追问；裁决可解析则须定默认方向并写清与 B1/B2 边界）；开头「施工前裁决」行同步扩为 D1–D4。",
+        "P3（medium，认同）：§2.1 表实数 11 个文件，标题误写 8。已改 §2.1 标题（含分组 3+4+2+2）与 §10 交付物 1。",
+        "P4（medium，认同）：双向 ls 实测——cc_helper_app/test/storage/storage_layer_test.dart 不存在（No such file or directory），实际在 cc_helper_app/test/core_logic/storage_layer_test.dart。已改 §2.2 表行与 §4.5 标题为 core_logic 路径，并注明双向 ls 核实。",
+        "P5（medium，认同）：步骤 2 原文「已解析时刻回显」在场景①（时刻没解析出来）确实写反，且 DateArgUnknown(:46 `const DateArgUnknown(this.raw)`) 无处携带回显。已改：步骤 2 拆两场景（①回显已解析日期 ：438-:439；②回显已解析时刻 ：432），载体定为 DateArgUnknown 加可选回显字段（构造默认参数向后兼容，既有调用点零改动）；§2.1 date_arg 行把 DateArgUnknown 移到「动的符号」列；§8 解析器行同步；4.1 组合入口拆成两条独立断言（明天+无法解析时刻→回显明天；下下周+下午三点→回显 15:00）。",
+        "P6（medium，认同）：归属悬空属实。已写死为 LLM 侧换算分支：§3.2 与 §3.1 不同、无新增客户端函数需求项，对话填法五条换算与「大概一会儿→追问」属提示词层口径、不在本章客户端测试范围；§4.2 补归属说明，§7 验收 #4 映射重写为「可测部分=4.2 直传 int 落库+4.4 迁移解码 null」，消除映射不到测试的条目。",
+        "P7（low，认同）：sed :676-:746 实数 final 字段 = 16。已改「其余 15 字段」为「其余 16 字段」。",
+        "P8（low，认同）：运行 census.mjs（只读口径工具，头注释「不改任何文件」）实测输出六项含 dataCenterModules=8（dataCenterNames 8 值）；enum DataCenterModule 定位 cc_helper_app/lib/data_center/data_center_models.dart:19。已改：§6 引言补写单时点 census 实测输出、表新增 DataCenterModule 行（8→8 不变）、步骤 14 重算清单扩为 census 六项。",
+        "P9（low，认同）：B5 确会产出 dueTime=次日 00:00 的待办，倒推跨午夜当日归属原无规则。已改：步骤 11 补「块按项落库日期归当日，倒推起点早于当日 00:00 裁剪为 [00:00, dueTime)，空区间左闭右开语义自然不冲突」；4.8 补 B5 组合用例（dueTime=00:00、estimated=30 → 裁剪为空区间、断言与任何块不冲突）。",
+        "修订后全文校验：残留模式（test/storage/storage_layer、其余 15 字段、8 个 lib、旧 D1-D3 引用、裸「两点/两点半」断言）grep 均无命中（:262 的「三点三刻 → 15:45」是 D4 行对旧矛盾的问题描述，非残留）；关键新内容（1..todoVersion、裸中文时刻、dataCenterModules、11 个、其余 16 字段、回显字段、todoSchemaVersion+1）共 16 处落位。"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-2B",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-2B.md",
+          "steps": [
+            "建纯模型与独立存储键：新建 lib/core_logic/scheduled_task/scheduled_task.dart（ScheduledTaskRecord + repeat 五档归一）与 lib/storage/scheduled_task_store.dart，envelope.dart 的 StorageKeys 追加 scheduledTasks 独立键（字符串值 shelf-life-manager-v1_scheduled_tasks 不变，照 notes/habits/schedule/sleep 先例），落盘不含 nextRunAt，并同步解冻 envelope.dart:300-301 的「槽位表已冻结」注释",
+            "写下次时间纯函数 nextScheduledRun（lib/core_logic/scheduled_task/next_scheduled_run.dart）：五档展开、weekly 缺 weekday / monthly-yearly 缺 dayOfMonth 返回无法计算不猜值、31 日按月末钳制不挪月，只读参考 devCronNext（dev_tools.dart:1147）不引依赖",
+            "备份接入（仅导出侧）：exportBackup（storage_service.dart:2911）追加 scheduledTasks 负载键（驼峰，census 正则不含下划线），读失败/损坏整体导出失败；恢复编排归 PA-3A，本批只在 exportEnvelope 注释声明形状；backup.dart:11 键数注释与全部 5 处 payload.keys.length 钉子同步 +1；storage golden 的 _sortedExportKeys 排除清单扩一项（fixture 不动）",
+            "清空槽 +1 与 journal 递进：clearSlots（storage_service.dart:154-167）尾部追加 scheduledTasks 槽（驼峰；照 :141-143 P1-2 尾部追加先例，:144-145 P1-4 为中部插入不足为凭），kClearJournalVersion（:174）在实测值上 +1（预期 v9，PA-2A 回退则 v8），照 kClearJournalV5SlotNames（:177）先例保留旧版本槽位名表",
+            "写执行引擎 lib/notify/scheduled_task_engine.dart：到点触发照 reminder_scheduler 三触发源形态（无常驻后台），计划点复用 reminder_planner（planTodoReminder，:304）确定性计算层并复用 PublishGate 防重投，actionKind 三动作（remind/create_todo/create_schedule 建后发告知），执行写 lastRunAt/lastResult/lastError、失败不自动重试",
+            "暂停/恢复与错过处理：paused 到点不执行；missedCount 按推荐口径进前台扫描+恢复时回算；恢复补跑询问按入口分载体——对话内 scheduled_task.resume 走确认卡（confirmations.dart），中心页直点恢复走界面确认弹窗（语义同 §3.5）；暂停期间错过不进 missed_reminders",
+            "写 5 个 agent 工具并注册：scheduled_task.add/query(dryRun 试运行只算不执行)/pause/resume/run（新建 lib/agent/tools/scheduled_task_tools.dart，注册进 tool_registry_impl.dart），scheduled_task.query 照 todo.query 先例排除幂等重放（tool_executor.dart:167-179），id 落 st<毫秒>n<序号>，时刻校验走 normalizeTimeArg + PA-1A 中文时刻解析器，add 草稿确认后才生效",
+            "定时任务中心页与双入口：按 nextRunAt 排序、暂停置底、失败原因原文展示（新建页面），settings_page.dart 与 today_page.dart 各加入口，编辑仅标题/触发规则/提醒内容三项，删除走界面确认门且文案明示历史执行结果随任务删除无处可查",
+            "（待开工确认拍板，暂不施工）巡检提醒设置项：拍板「做」则由本批同批补一步施工或由 PA-4A 前小批承接（不允许悬空），拍板「不做」则记入总账待定事项并回填设计文档；拍板前不动 settings_page.dart 临期阈值组（_expiryGroup，:955）与 alert_orchestrator 分档（thresholdDays，:52/:69、_nextFutureBucket :513）"
+          ],
+          "testFiles": [
+            "test/core_logic/scheduled_task/scheduled_task_model_test.dart",
+            "test/core_logic/scheduled_task/next_scheduled_run_test.dart",
+            "test/storage/scheduled_task_store_test.dart",
+            "test/storage/storage_export_clear_queue_test.dart",
+            "test/storage/chat_history_backup_test.dart",
+            "test/settings/data_group_export_test.dart",
+            "test/settings/export_channels_test.dart",
+            "test/storage/sleep_store_test.dart",
+            "test/l1_golden/storage_runner.dart",
+            "test/storage/clear_journal_test.dart",
+            "test/storage/clear_journal_decode_test.dart",
+            "test/notify/scheduled_task_engine_test.dart",
+            "test/agent/scheduled_task_tools_test.dart",
+            "test/agent/tool_registry_test.dart",
+            "test/agent/agent_loop_test.dart",
+            "test/settings/scheduled_task_entry_test.dart",
+            "test/today/today_page_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "评审 11 条全部核实成立、全部认同并已改，无保留意见；逐条核实证据：P1 用 grep -rn \"payload.keys.length\" test/ 实测 5 处（export_channels_test.dart:124、data_group_export_test.dart:154、storage_export_clear_queue_test.dart:413、sleep_store_test.dart:204、chat_history_backup_test.dart:142）且 census.mjs 钉子侧 backupNailFiles 只读其中 3 处；P2 grep 确认工具总数恰两处（tool_registry_test.dart:83、agent_loop_test.dart:148）；P3 读 test/l1_golden/storage_runner.dart:130-148 确认 _sortedExportKeys 逐键 remove 排除清单与「fixture 不动」注释；P4 读 census.mjs 确认两处正则字符类 [A-Za-z.] 不含下划线；P5/P6 读 PA-0D.md:107「合并后 9 值」、PA-2A.md:110 主线 journal +1、README §4 PA-2B 行「77–78 / 22 / 15 / v9 / 9（回退 14 / v8）」；P7 读 chat_history.dart 确认 restoreFromBackup（:537）是唯一恢复实现；P8 读 clear_journal_decode_test.dart:258-261（version=7→null 夹具）与 :40-44 写死槽名表；P11 由首轮 sed storage_service.dart:140-145 原文证实 P1-4 为中部插入",
+        "工单已新增「命名口径」小节钉死驼峰（P4 建议的二选一选驼峰路线）：StorageKeys 常量名/备份负载键名/清空槽名均 scheduledTasks，键字符串值保留 shelf-life-manager-v1_scheduled_tasks（census 正则不读字符串值）；改 census.mjs 字符类超出本批文件清单且是全流程工具，留给流程层",
+        "自查发现并修复一处连锁矛盾：待定项第 3 条原写「本批应落 v8（附录三:1616）」，与口径表修订后的 v9/v8 冲突——附录三的 v8 推导未计 PA-2A 主线落槽，已改为「预期 v9、回退 v8，与 README §4 PA-2B 行同口径」",
+        "头部已加行号快照警示（PA-0A～PA-2A 先行合入后按符号名定位，不以行号为准），步骤 3 的 backup.dart:9 已改 :11（grep 核对「备份 JSON 当前为 20 键」在 :11）",
+        "既有待定项维持：巡检待开工拍板（问项需列入 README §10，需主流程落实）；missedCount 按推荐口径（前台扫描回算 + 恢复时回算）施工待用户确认；id 落名 st<毫秒>n<序号>；施工第一步先跑 node docs/development/personal-agent-2026-12-10/tools/census.mjs 实测再定钉子（本撰写员三轮均未运行该命令，口径表内数字均标注为推算）"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-1B",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-1B.md",
+          "steps": [
+            "开工前置：实测记录五项口径 census（工具/备份键/清空槽/journal/ModuleKey，批次序预期 72–73/21/13/v7/9）与 chat 链符号定位，后续断言一律引用实测值",
+            "偏好模型加字段：改 user_preference.dart，UserPreference 加 confidence/expiresAt，toJson 带出，decode 严格校验与按 source 补默认（manual→1.0/null、correction→0.7/null）",
+            "冷却记录进信封：改 preference_store.dart，PreferenceRead 加 rejectedCandidates，toJson/loadState 序列化、读侧补空表、信封 version 保持 1",
+            "store 命令层扩展：改 preference_store.dart，propose 加 confidence/expiresAt 初值与去重合并（返回 created/merged）、reject 同事务写冷却记录（上限 50）、confirm 按 source 重算、新增 reconfirm；pendingExists/duplicateTitle/limit 口径不动",
+            "controller 透传：改 preference_controller.dart，propose 增加 source 参数（评审 P3①：现无此参数；检测路传 'correction'、记忆页缺省 'manual'）并透传 confidence/expiresAt 与 PreferenceProposeResult",
+            "发送侧过滤纯函数：改 personal_memory_context.dart，新增 sendablePreferences（阈值与过期过滤），relevantPreferences 改为消费过滤后列表，阈值经参数传入",
+            "候选规则纯函数：新增 core_logic/memory/preference_candidate_rules.dart（纯 Dart），句式表、归一化、指纹、detectPreferenceCandidate 每轮至多 1 条草稿",
+            "「关于你」摘要屏：改 personal_memory_page.dart，三区块（事实仅 enabled/偏好仅 active 五档分组/最新一条 WeeklySummary 只读带 weekStart 与 generatedAt），删除复用现有确认门、停用复用 setEnabled、即时刷新，过期条目不入摘要",
+            "记忆页列表改造：改 personal_memory_page.dart，偏好行可信度标注、新增「已过期」分组（读侧现算，可 reconfirm 或删除），现有确认卡文案不动",
+            "不记模式状态与 UI：改 chat_controller.dart（进程内状态默认关）与 chat_page.dart（开关钮、输入区上方常驻提示行、状态反馈，与 PA-0C 裁剪提示行共存）；chat 链文件符号定位、不按行号对码",
+            "不记模式生效闸口（双写口，评审 P2 扩）：改 chat_controller.dart，开启期间 _historyAppend 方法入口短路 + _persistVoiceEntry 的 append 分支短路（sendVoice :633 的语音持久化先于文本路径、绕过 _historyAppend；replace 分支经核对对不存在 id 直接 return 无害）；跳过两路候选检测；业务写照常",
+            "LLM 提议路：改 chat_controller.dart（首条 LlmRequest 组装处 tools 尾部附加内部 ToolSchema preference.candidate；拦截点在 _onToolCalls 内、calls 交给 AgentLoop.runToolRound 之前摘出 preference.candidate 调用→schema 校验→提议流程，其余 calls 照常进循环；agent_loop.dart 不改）与 prompts.dart；控制器自身四处 .execute( 调用点是非 LLM 路径不在拦截范围",
+            "候选检测接线与候选卡：改 chat_controller.dart（规则路先跑、未命中才接受 LLM 路；已有 pending 及 duplicateTitle/limit/invalidInput 一律静默丢弃不打断本轮；提议成功追加「要不要记下…」agent 消息带卡；生成时经 settingsPrefsProvider 读 candidateTtlDays 档位换算 expiresAt、不经 settings_controller 防成环）、cards.dart（CardModule.preferenceCandidate+两动作）、result_card.dart（三处 switch 补分支）；动作接 confirm/reject",
+            "设置项：改 settings_store.dart（两轻偏好键）、settings_models.dart（两字段默认 '0.5'/90）、settings_controller.dart（读写）、settings_page.dart（「对话」组 _chatGroup 内追加三行），连带更新 chat_multi_session_test.dart W1 断言 5→8 并注明原因；阈值与 TTL 两档读取接入生成链与过滤函数",
+            "口径复核与全量验证（流程串行）：合入后重算五项口径与 CardModule 值数并与开工 census 对账，本批增量必须为 0；flutter analyze 干净；全量测试通过（东八区，除 4 个已知时区失败外全过）"
+          ],
+          "testFiles": [
+            "test/memory/preference_store_test.dart",
+            "test/memory/personal_memory_page_test.dart",
+            "test/memory/personal_memory_store_test.dart",
+            "test/agent/personal_memory_context_test.dart",
+            "test/agent/tool_registry_test.dart",
+            "test/agent/outbound_guard_test.dart",
+            "test/agent/tool_call_split_e2e_test.dart",
+            "test/agent/personal_memory_multitool_test.dart",
+            "test/core_logic/memory/preference_candidate_rules_test.dart",
+            "test/chat/chat_incognito_test.dart",
+            "test/chat/chat_preference_candidate_test.dart",
+            "test/chat/chat_multi_session_test.dart",
+            "test/chat/personal_memory_flow_test.dart",
+            "test/chat/card_action_routing_test.dart",
+            "test/chat/result_card_test.dart",
+            "test/chat/tool_flow_test.dart",
+            "test/settings/settings_memory_preference_options_test.dart",
+            "test/settings/settings_widget_gallery_entry_test.dart",
+            "test/storage/ 下备份相关既有用例"
+          ]
+        }
+      ],
+      "flags": [
+        "评审 P1：采纳并已改。本次实测确认其全部事实：_onToolCalls 在 chat_controller.dart:1775、runToolRound 调用在 :1792、agent_loop.dart:143-152 循环体直接 executor.execute、控制器 .execute( 共四处（:2039/:2074/:2155/:2178，全是非 LLM 路径，我首版漏计一处且把 read 行当 execute 行）。裁决 2/§3.2/步骤 11/测试 11② 改为「_onToolCalls 内、calls 交给 runToolRound 之前摘出 preference.candidate」；agent_loop.dart 加入 §3.3 明确不动清单；待定项 2 备选补「在 agent_loop 循环体内拦（弃）」",
+        "评审 P2：采纳并已改。实测确认 _persistVoiceEntry（chat_controller.dart:834-855）append 分支 :851 直接 ChatHistoryWriter.append、调用点 sendVoice :633 在转写前落盘、完全绕过 _historyAppend。步骤 10 改为双写口闸（_historyAppend + _persistVoiceEntry append 分支）；另实测 replace 分支对不存在 id 直接 return（chat_history.dart:336-339），不会把未落盘条目写成新条目，工单已记录该证据；测试 10 加⑥语音断言；风险 4 改写为双写口",
+        "评审 P3：采纳并已改。①实测确认 PreferenceController.propose 无 source 参数（preference_controller.dart:22-32，store 默认 'manual' :133）——裁决 3 补接线说明、步骤 5 与 §3.2 明确 controller.propose 增加 source 参数；②步骤 13 点名 candidateTtlDays 生成时读取换算 expiresAt，读取通道照 PA-0C-gap 同款（settingsPrefsProvider + 档位解析函数，PA-0C-gap.md:36），并写明不经 settings_controller 的成环约束（settings_store.dart:206-210 注释）；③测试 13 加⑦「切 30 天档后生成提议 expiresAt≈now+30 天」端到端断言，防设置只写不读",
+        "评审 P4：采纳并已改。实测确认 duplicateTitle（preference_store.dart:151-152）与 limit（:154-155）在检测路可达（LLM 路标题模型生成，同标题不同内容时按内容的去重不命中）。裁决 5 扩「检测路遇 duplicateTitle/limit/invalidInput 一律静默丢弃、本轮照常完成，用户主动操作路径不受影响」；测试 12 加⑨同标题不同内容断言",
+        "评审 P5：采纳并已改。实测确认设计文档 :767（1.3.4「仅 <0.5 才 90 天过期」）与 :746（1.3.2 表候选 0.5/90 天）、:825（1.6）互斥，:746「可信度取阈值本身」与 :792-793（1.3.6 固定 0.5）未定义跟随关系。新增裁决 10：候选一律 0.5 + 过期时长按设置档位（与 1.3.2/1.6/1.3.6 一致），两句不采用；文件头与 §2 标题同步改为 9+2 条；§9.2 待定表加第 9 行并写明「列入总账设计问题与待定事项，收尾批回填」",
+        "五条意见全部认同、无保留项；修订后工单 297 行，所有新增「路径:行号」引用（:1775/:1792/:143-152/:2039/:2074/:2155/:2178/:633/:834-855/:851/:853、chat_history.dart:336-339、preference_controller.dart:22-32 等）均本次会话打开文件逐一核对，未运行任何测试/构建（按纪律由流程串行执行）"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-0D",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0D.md",
+          "steps": [
+            "合并前按口径重算规则实点五项基线（工具/备份键/清空槽/journal/ModuleKey/设置页行数）并记录，与 README 批次顺序预期 64/20/12/v6/8/8 对不上先停下查清",
+            "按 README §6.1 由脚本执行 git merge --no-ff --no-commit origin/p1-3-ledger-budget（提交 86af4366，单笔、36 文件 = 25 重叠 + 10 新增 + 1 仅分支修改），记下实际冲突文件数",
+            "按工单第 3.1 节表逐文件解 lib 层 12 个冲突文件，原则「两边都要」：保 main 侧 chat/schedule/sleep 三键、12 槽、v6、63 项工具注册与分支侧 ledgerBudget 全套并存，storage_service.dart 最后解、解后单独复查槽表/journal 版本/导出键三处",
+            "按第 3.2 节表解 13 个重叠 test 文件冲突（分支新增的设计文档不在冲突名单），两侧断言都保留，口径钉子的双方旧数字一律不保留、留到第 7 步按合并后实数改写",
+            "落位核对：第 5 节 10 个新增文件（A 名单，含分支设计文档 114 行原样）+ 1 个仅分支修改文件（ledger_summary_list_test.dart，干净合入）逐一确认存在且内容与分支一致",
+            "口径重算·注释层：tool_registry_impl/storage_service/backup/settings_page/data_ops 五处头注释按合并后实数重写（21 键/13 槽/v7/9 值/九行/工具定数），抹掉两侧一切过期数字",
+            "口径重算·代码与钉子层：clearSlots 13 槽、kClearJournalVersion=7、ModuleKey 9 值、exportBackup 含 ledgerBudget 且读失败整体失败；按工单 2.4 节表改 8 处测试钉子到同一实数（含分支未携带的 sleep_store_test 与 chat_history_backup_test 两处），并同步改正 5 个测试文件内写死的「20 键/15 键」reason/注释/test 名文案",
+            "跑 node tools/merge_audit.mjs --branch origin/p1-3-ledger-budget 并按 README §6.1 第 2–3 步关闭全部残留标记与丢失嫌疑",
+            "门禁（analyze/test/check）→ node tools/census.mjs --expect 脚本给定预期（README 预期 71/21/13/v7/9）全绿后提交 [PA-0D] 合并 p1-3-ledger-budget：保留双方改动并重算口径"
+          ],
+          "testFiles": [
+            "test/core_logic/ledger_budget_test.dart",
+            "test/storage/ledger_budget_store_test.dart",
+            "test/agent/ledger_budget_tools_test.dart",
+            "test/data_center/ledger_budget_card_test.dart",
+            "test/data_center/ledger_summary_list_test.dart",
+            "test/agent/tool_registry_test.dart",
+            "test/storage/clear_journal_test.dart",
+            "test/storage/data_clear_module_test.dart",
+            "test/storage/storage_export_clear_queue_test.dart",
+            "test/settings/export_channels_test.dart",
+            "test/settings/data_group_export_test.dart",
+            "test/storage/sleep_store_test.dart",
+            "test/storage/chat_history_backup_test.dart",
+            "test/chat/chat_clear_history_test.dart",
+            "test/agent/agent_loop_test.dart",
+            "test/memory/personal_memory_store_test.dart",
+            "test/settings/settings_b_layout_test.dart",
+            "test/data_center/data_center_test.dart",
+            "test/data_center/data_center_refresh_test.dart"
+          ]
+        },
+        {
+          "batch": "PA-0D-gap",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0D-gap.md",
+          "steps": [
+            "Q5 改锚：addSubscription 加必填 startMonthKey 形参（budgetIsMonthKey 校验、删登记月兜底），ledger.subscription.add 的 properties/required/askable 同步加 startMonthKey（缺失追问一次），卡片「登记订阅」弹层同步加首次扣款月输入并传参（分支 card:612 调用点，事实 11），纯函数层不改",
+            "Q1 周期（写侧+读侧三处）：MonthlyBudget 加周期字段（读侧兼容、信封版本保持 1），budget.dart 加周期键/区间纯函数，setBudget 与 ledger.budget.set 加周期参数（同周期键覆盖先于重叠判定、不论金额；其余区间重叠拒绝、缺起止追问），读侧三处同步改周期区间（_normBudget 兼容两种键、ledger.budget.query 区间查找与区间已用、ledgerBudgetProvider 同步，事实 12），预算弹层加自然月/自定义选择",
+            "Q4 工具：新增暂停/启用写工具（推荐 1 个 ledger.subscription.setActive，businessKey/isSameBusiness 含 active、同消息先停后启两步都执行；备选 2 个 pause/resume），注册进 tool_registry_impl.dart 并补幂等/追问/去重边界用例",
+            "口径重算：tool_registry_impl 头注释与 tool_registry_test 钉子改定数后实数（72 或 73），跑 node tools/census.mjs --expect 对账；备份键 21/清空槽 13/journal v7/ModuleKey 9 不变（本批不新增键/槽/模块）",
+            "Q3 简报附加块：新增 agent 侧只读 extras 函数（复用 ledgerBudgetProvider 同口径的幂等生成+读侧，只提醒不入账），LocalBriefingBuilder 加可选 provider 参数并在 chat_controller.dart:2483 构造点接线（两来源各自 try/catch 如实标失败），补有/无/失败三态测试与简报回归",
+            "分支设计文档改写：§0 改「已裁决选 A」、扣款锚改首次扣款月、补 Q1/Q3/Q4 三节实现口径、§2 备份键/清空槽/journal/ModuleKey 表述按合入后实数（21 键/13 槽/v7/9 值）重写（原文无「六值→七值」字样，该措辞出自分支代码注释与主设计文档转述，归 PA-0D 注释层与 PA-4A）；主设计文档零改动（边界含义见 1.3）"
+          ],
+          "testFiles": [
+            "test/core_logic/ledger_budget_test.dart",
+            "test/storage/ledger_budget_store_test.dart",
+            "test/agent/ledger_budget_tools_test.dart",
+            "test/data_center/ledger_budget_card_test.dart",
+            "test/agent/ledger_budget_briefing_extras_test.dart",
+            "test/agent/briefing_test.dart",
+            "test/agent/briefing_health_test.dart",
+            "test/agent/briefing_persisted_test.dart",
+            "test/agent/tool_registry_test.dart",
+            "test/storage/data_clear_module_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "两份工单的 11 条评审意见全部实测核实为成立、全部认同并已改，无不认同项；逐条处理如下（前 5 条针对 PA-0D.md，后 6 条针对 PA-0D-gap.md，编号各自独立）",
+        "PA-0D-P1（文件构成，medium）：已实测 git diff --name-status = 10 A + 26 M、git ls-files 证实 ledger_summary_list_test.dart main 已有——第 5 节改为「10 新增（A 名单）+1 仅分支修改」、第 3.2 节改为 13 个 test（comm 交集 25 = 12 lib + 13 test）、分支设计文档移出冲突表归落位清单、§1.2/§2.1/§7 第 4、5 步同步改",
+        "PA-0D-P2（census 钉子侧，low）：已读 census.mjs:164-168 证实 backupNailFiles 恰三处（无 sleep_store_test/export_channels_test）——11.2 改为「chat_history_backup_test 漏改 census 必停；sleep_store_test/export_channels_test 不在钉子侧，靠第 9 步定向测试兜底」，2.4 节末补钉子侧范围注",
+        "PA-0D-P3（步骤号笔误，low）：第 4 步「留到第 6 步」改「第 7 步」",
+        "PA-0D-P4（引用章节错，low）：§1.3「README §5」改「README §4」（README §4=批次表 :74 起、§5=全程阶段 :108 起，划分说明在 §4）",
+        "PA-0D-P5（测试文案，low）：8.2 节补列 5 个测试文件内「20 键/15 键」reason/注释/test 名随断言一并改（export_channels_test:124、chat_history_backup_test:142、storage_export_clear_queue_test:413-415、data_group_export_test:154-156、sleep_store_test:9/:191，均实测核对）",
+        "gap-P1（Q5 卡片调用点，high）：已实测分支 card:612 调 addSubscription 且全分支生产调用点恰两处（tools:464 + card:612）——§3.1 加 ledger_budget_card.dart 弹层加首次扣款月输入并传参、§2 补事实 11、第 1 步同步、5.1 加卡片弹层用例行",
+        "gap-P2（Q1 读侧三处，high）：已实测 _normBudget（分支 storage_service.dart:1155 强制 budgetIsMonthKey）、query 工具精确匹配+按月聚合（tools 约 :286-370）、provider 精确匹配+按月聚合（controller :479-490）——§3.2 补读侧三条并标为必改、§2 补事实 12、第 2 步同步，5.2 补「自定义周期键读回不判损坏、已用=区间合计」断言",
+        "gap-P3（覆盖规则口径，medium）：已实测分支 setBudget 同 monthKey 即覆盖、不论金额（:76-80，既有测试 :190 无同额限定）——§3.2 改写为「同周期键重复设置=覆盖（不论金额），判定先于重叠检查；其余区间重叠拒绝」，5.2 补「同周期异额=覆盖」与顺序用例，§9.2 待定项同步",
+        "gap-P4（「六值→七值」不在分支设计文档，low）：已实测 git show 分支设计文档 grep 六值|七值 = 0——第 6 步改为「§2 表述按合入后实数重写」并注明该措辞出自分支代码注释（backup.dart:35 等）与主设计文档 2.7 转述、归 PA-0D 注释层与 PA-4A",
+        "gap-P5（setActive 键构成，low）：已读 tool_executor.dart:161-220（lookup 命中或 isSameBusiness 命中即 replay）——§3.3 明确 businessKey/isSameBusiness 必须含 active（同 id 同 active 复述、同 id 异 active 是两次设置、同消息先停后启两步都执行），§2 补事实 14，5.3 补对应断言",
+        "gap-P6（5.5 重复项，low）：已删 ledger_budget_tools_test.dart 重复一处；全文自查确认无「同周期同额」「11 个新增」「test 文件（12」等旧表述残留（grep 验证过）"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-0B",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0B.md",
+          "steps": [
+            "合并前实点基线：按总则规则点数五项口径（工具/备份键/清空槽/journal/ModuleKey），与批次顺序预期 63/20/12/v6/8 对不上先停下查清。",
+            "执行合并：脚本 git merge --no-ff --no-commit origin/p1-6-notes-search（分支顶端 c040d822，单笔提交），记下实际冲突文件数；全程无 rebase（README §6.1）。",
+            "解冲突三件（tool_registry_impl.dart 头注释、agent_loop_test.dart、tool_registry_test.dart）：双方旧数字 63 与 52 都不保留，先并两侧断言与接线、数字留到第 5 步统一改。",
+            "解冲突其余 7 个重叠文件（envelope/storage_service/dc_writes/data_center_controller/module_detail_page/module_form_page/module_list_page）：逐文件两边都要；data_center_controller 按 numstat +2/−0 落位注释行与 tag 行共 2 行；envelope 复查 Note 新成员四类齐全、storage_service 复查 12 槽/v6/9 追加键、module_list_page 最后解。",
+            "口径重算注释与钉子层：头注释按真实分域重写（notes 6、todo 7 修正滞后、合计 64、分域加总=64），两处测试钉子改 64；备份键/槽/journal/ModuleKey 注释与钉子一个不改（备份键钉子以 census 实读三处为准：storage_export_clear_queue_test、chat_history_backup_test、data_group_export_test）。",
+            "落位核对：7 个分支独有文件（notes_commands、notes_tools、note_editor_view、note_editor_page_test 与三个新测试文件）逐一确认存在且内容与分支一致。",
+            "合并审计：node tools/merge_audit.mjs --branch origin/p1-6-notes-search，关闭全部残留标记与丢失嫌疑（重点 main 侧 20 键/63 工具/12 槽清单）。",
+            "门禁：npm run analyze:android → npm run test:android -- <定向清单> → npm run check。",
+            "口径对账：node tools/census.mjs --expect <脚本给定预期>（PA-0B 预期六键：tools 64、backupKeys 20、clearSlots 12、journalVersion 6、moduleKeys 8、dataCenterModules 8；census.mjs:213-214 同时输出 moduleKeys 与 dataCenterModules，--expect 只比对传入键，括号仅为速查，以脚本给定预期为准）；对不上交口径对账员，不为凑数改钉子。",
+            "提交 [PA-0B] 合并 p1-6-notes-search：保留双方改动并重算口径（过提交前守卫），按落地策略推送。"
+          ],
+          "testFiles": [
+            "test/agent/tool_registry_test.dart",
+            "test/agent/agent_loop_test.dart",
+            "test/agent/notes_tags_test.dart",
+            "test/agent/notes_tools_test.dart",
+            "test/agent/outbound_guard_test.dart",
+            "test/data_center/notes_tag_filter_test.dart",
+            "test/data_center/note_editor_page_test.dart",
+            "test/storage/notes_tags_store_test.dart",
+            "test/storage/notes_habits_store_test.dart"
+          ]
+        },
+        {
+          "batch": "PA-0B-gap",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0B-gap.md",
+          "steps": [
+            "Q1：envelope.dart 增纯函数 noteAttachmentSummaryExceedsLimit(Object? raw)（非字符串 false、trim 后 runes 超 2000 true），normalizeNoteAttachmentSummary 截断行为不变。",
+            "Q1：storage_service.dart 的 NotesStore._normNote 在 normalize 前判超长，true 时 storageTrace('notes', '附件摘要超长已截断（id=…，截到 2000 码点）')，不判损坏不阻塞。",
+            "Q2：settings_models.dart 增 kNoteMaxTagsOptions=[3,5,10] 与 resolveNoteMaxTags——字符串闭集口径（int.tryParse + 闭集判断，仿 resolveTodoDefaultTiming，不可照抄只认 num 的 resolveExpiryThreshold），非法回默认 3；SettingsState.noteMaxTags 字段与 copyWith。",
+            "Q2·读侧：envelope.dart 的 normalizeNoteTags（分支 :365-379）删去 :376 个数截断，保留逐条合法性与去重，消除「设 5 存 5、一刷新被读侧截回 3」的静默丢失；kNoteMaxTags 注释改「默认值；运行时上限以设置项为准」。",
+            "Q2：settings_store.dart 的 SettingsPrefKeys 增轻偏好键 noteMaxTags 并增轻量 noteMaxTagsProvider（读 settingsPrefsProvider 快照解析）；settings_controller.dart 的 _withPrefs 读入并新增 setNoteMaxTags（闭集校验→setString→copyWith→invalidate noteMaxTagsProvider）。",
+            "Q2：settings_page.dart 在既有「数据」组内增「每条笔记标签上限」行（仿临期阈值选项卡，副文案如实注明上限不随备份迁移；不新建组——settings_widget_gallery_entry_test 钉死 11 组与组名全列表）。",
+            "Q2：notes_commands.dart 的 add/update 增可选参数 maxTags 并经共用的 _validateNote 穿参透传给 _validateTags（直接改 _validateTags 签名会被默认值静默吞掉）；errNoteTooManyTags 注释同步。",
+            "Q2：data_repositories.dart 的 ToolServices 增 noteMaxTags 字段、persisted_data.dart 增参透传、chat_controller.dart 的 toolServicesProvider 改 watch noteMaxTagsProvider 并传其值（不可 watch settingsPrefsProvider——FutureProvider 不重建；不可 watch settings Notifier——import 成环且任意 busy 翻转重建全部仓储）。",
+            "Q2：notes_tools.dart 的 NotesAddTool/NotesUpdateTool 透传 services.noteMaxTags，reasonText 增参数并把「每条笔记最多 3 个标签。」动态化为 $maxTags；两处 description（NotesAddTool :315-318 与 tags 参数 :339）改「默认 3 个，可在设置里调高」。",
+            "Q2：dc_writes.dart 的 notesReasonText 同样参数化；module_form_page.dart 的 _addNoteTag 校验、hintText、保存透传与文案调用全部改读设置值。",
+            "Q5（含取消哨兵）：module_list_page.dart 定义取消哨兵常量，改名 action 在 renameTag 前插 showStrongConfirm（title「把标签「旧」改名为「新」？」、scopeLines 含「N 条笔记改用新标签，正文不动」「此操作不可撤销」、confirmButtonKey Key('dc-note-tag-rename-confirm')）；_CategoryNameDialog._submit 改契约：action 返回哨兵 → pop(false) 关弹层无错误，其余两种结局（正常返回 pop(true)、抛 Tool* 就地报错保弹层保输入）不变；物品分类改名两处复用（builder :1761/:2101）不返回哨兵、行为不变。",
+            "测试补齐：新增 test/settings/note_tag_limit_test.dart（含信号源传播用例）并扩展 notes_tags_test（card.failureReason 真实链断言）、notes_tag_filter_test（三态 + 分类复用回归）、notes_tags_store_test（「存 5 重载仍 5」读侧回归）；断言先写后绿。",
+            "收尾自检：grep「最多 3 个」逐处核对——错误文案全部 $maxTags 插值、工具 description 变「默认 3 个，可在设置里调高」；复点五项口径 64/20/12/v6/8 不变。"
+          ],
+          "testFiles": [
+            "test/settings/note_tag_limit_test.dart",
+            "test/settings/settings_widget_gallery_entry_test.dart",
+            "test/agent/notes_tags_test.dart",
+            "test/agent/notes_tools_test.dart",
+            "test/agent/tool_registry_test.dart",
+            "test/agent/agent_loop_test.dart",
+            "test/data_center/notes_tag_filter_test.dart",
+            "test/storage/notes_tags_store_test.dart",
+            "test/data_center/note_editor_page_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "PA-0B·P1（认同，已改）：步骤 9 括号补全为六键（含 dataCenterModules 8）并注明 census.mjs:213-214 双键、--expect 只比对传入键、以脚本给定预期为准；已打开 census.mjs 核实。",
+        "PA-0B·P2（认同，已改）：§2.2 与 §3 #6 改为「注释 + tag 共 2 行」——git diff --numstat c914e58..origin/p1-6-notes-search 实测 +2/−0，合并要点点名注释行随分支落位，防 merge_audit 多出丢失嫌疑。",
+        "PA-0B·P3（认同，已改）：§2.4 备份键钉子名单改为 census.mjs:165-167 实读三处（storage_export_clear_queue_test、chat_history_backup_test、data_group_export_test），注明 export_channels_test 另有同值断言但不被 census 读。",
+        "gap-P1（认同，已改·high）：读侧 normalizeNoteTags 参数化缺口属实（noteFromMap envelope.dart:500 调 normalizeNoteTags、:376 按 kNoteMaxTags 截断，任何 loadState 会把按新上限存的 4~5 个标签静默截回 3）。采纳评审员的方案二：读侧放开个数截断、保留逐条合法性与去重——避免 NotesStore 三处构造点跨层注入 prefs 的结构改动；新增分步第 4 步、4.4 补「上限 5 存 5 个标签 → 重新 loadState 后 5 个仍在」回归、既有 :106「超 3 个截断」用例随语义改写并注明原因；1.3 与纪律 2 同步澄清「放开的是个数截断，逐条合法收敛不变」；设计 2.3.2 归一化行「超 3 个只留前 3 个」按 Q2 语义解释记入风险 5 待总账。",
+        "gap-P2（认同，已改）：add/update 确经 _validateNote（notes_commands.dart:54/:364 return _validateTags(tags)）中转——步骤 7 明确 _validateNote 同步增 maxTags 参数并透传。",
+        "gap-P3（认同，已改）：resolveExpiryThreshold 只认 num（settings_models.dart:56）与字符串持久化链矛盾——步骤 3 改为仿 resolveTodoDefaultTiming（:115-118，字符串闭集口径）的 int.tryParse 写法。",
+        "gap-P4（认同，已改）：addDebugPrintCallback 确非我可核实存在的 API（原表述不当）；package.json:9 的 test:android 无 --dart-define 已打开核实——4.4 改为覆写 debugPrint（DebugPrintCallback，tearDown 还原）+ 结论写死「门禁不透传 → 直接走人工核对 + 留痕降级路径」。",
+        "gap-P5（认同，已改）：_CategoryNameDialog._submit 现契约只有「正常返回 pop(true) / 抛 Tool* 就地报错」两种结局（分支 :2203-2243 区已核），取消=关弹层无错误插不进去——步骤 11 补取消哨兵机制（action 返回哨兵 → pop(false)），写明物品分类改名两处复用（builder :1761/:2101）不受影响，4.3 补分类复用回归用例。",
+        "gap-P6（认同，已改）：settingsPrefsProvider 是 FutureProvider（settings_store.dart:211）不会重建、settings_controller.dart:15 已 import chat_controller（反向成环）均核实——步骤 5/8 改为轻量 noteMaxTagsProvider（settings_store.dart）+ setNoteMaxTags invalidate 方案，4.1 补「setNoteMaxTags(5) 后经 toolServicesProvider 读到 5」传播用例。",
+        "gap-P7（认同，已改）：SettingsState 的 loading 是必填（settings_models.dart:143）——4.1 断言改 SettingsState(loading: false).noteMaxTags == 3。",
+        "gap-P8（认同，已改）：4.2 工具层失败断言改走真实 failOf → card.failureReason 链（同 notes_tags_test.dart:84 既有做法），直接调 reasonText 的断言降为补充——钉住漏传 maxTags 时显示默认 3 的泄漏点。",
+        "gap-P9（认同，已改）：settings_widget_gallery_entry_test.dart:85-96 钉死 11 组与组名全列表已核实——步骤 6 明确落既有「数据」组（不新建组、组数断言不变），该测试列入 4.5 定向清单防回归。",
+        "gap-P10（认同，已改，采纳最小补法）：NotesAddTool description（:315-318）与 tags 参数 description（:339）的「最多 3 个」改「默认 3 个，可在设置里调高」（纯字符串、不动 schema 结构），4.2 补 description 断言，收尾自检同步；模型面不再落后于用户设置。",
+        "修订范围核对：本轮 PA-0B.md 改 3 处（步骤 9/§2.2/§3#6/§2.4——其中 §2.2 为澄清性补记）、PA-0B-gap.md 改 12 处（1.1/1.2/1.3/2.1 五行/2.2/步骤 3-13 重排/4.1-4.5/纪律 2、3、8、10/§7/§8 重排为 10 条）；全程仅只读核对命令（census.mjs、package.json、settings 系、分支 git show/diff --numstat）与文档编辑，未运行任何 flutter/dart/npm 构建测试命令（统一纪律）。"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-0A",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0A.md",
+          "steps": [
+            "合并前盘点：git status 确认工作区干净、origin/p1-7-toolbox-converge=e8134fea 与 merge-base=c914e585 与核对基点一致，记录合并前口径",
+            "执行合并（README §6.1 第 1 步）：git fetch origin p1-7-toolbox-converge 后 git merge --no-ff --no-commit origin/p1-7-toolbox-converge，退出码 0/1 均算开始成功；双路径：真有冲突→按步骤 3-6 手解，零冲突（评审 merge-tree 预演实测，9 文件自动并入）→跳过手解、改为对自动合并结果逐行核对 §8.1 两边保留清单（devToolsHidden 恢复落点应在 language 之后）；解冲突阶段只改文件不做 git 写操作",
+            "settings_controller.dart（手解或核对双模式）：_withPrefs 保留 todoDefaultTiming(:131-133)+跨域联动三项(:134-142)+language(:143-145) 且 devToolsHidden 恢复紧随其后（预演产物 :146-148），setDevToolsHidden 整段（分支 :385-390）在，两边偏好一个不丢",
+            "settings_models.dart（双模式）：四处锚点同时保留 main link 三字段与分支 devToolsHidden 四处（:161/:228/:259/:287），language/busy/actionError 锚点不丢",
+            "settings_store.dart（双模式）：main 全部既有键（含 c914e58 后新增 6 键）在，scheduleGrouping(:123) 后有 devToolsHidden 键与 ⚠️ 注释（分支 :103-105），键值逐字符一致",
+            "settings_page.dart（双模式）：main 新增段全部保留（含 _crossDomainGroup :234），分支 _personalizationGroup 签名(:196)/调用点(:182)/开关行(:217 起)在，文案与 anchor 逐字一致",
+            "合并结果自检（--no-commit 阶段）：git diff --cached --name-only 清单 ⊆ 分支 9 文件且不含 cc_helper_app/lib/agent/**；grep devToolsHidden 命中设置四文件；grep dev_tools_hidden 于 lib/storage+lib/core_logic 为 0；grep 收藏|favorite|star 于页面为 0；提交后补验 git diff --name-only HEAD^1 HEAD 同为 9 文件",
+            "回归（流程统一串行）：flutter analyze 干净；test/tools 四文件全过；test/settings 29 文件全过（重点 cross_domain_settings_test 与 settings_widget_gallery_entry_test）；全量测试通过（东八区除 4 个已知时区失败）",
+            "按 §6 七行口径重算表实算，对账 census 六项（Agent 工具 63 / 备份键 20 / 清空槽 12 / journal v6 / ModuleKey 8 / 数据中心模块 8）与 README §4 :87、LEDGER :13/:20 一致；本地离线工具 34（19/15）由 toolbox_converge_test 钉住；不符即停报差异"
+          ],
+          "testFiles": [
+            "test/tools/toolbox_converge_test.dart",
+            "test/tools/local_tools_page_test.dart",
+            "test/tools/local_tools_kit_test.dart",
+            "test/tools/local_tools_extra_test.dart",
+            "test/settings/cross_domain_settings_test.dart",
+            "test/settings/settings_widget_gallery_entry_test.dart"
+          ]
+        },
+        {
+          "batch": "PA-0A-gap",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0A-gap.md",
+          "steps": [
+            "settings_store.dart 新增 SettingsPrefKeys.toolFavorites（推荐 'cc_helper.tool_favorites'，实现时 grep 确认无冲突），插在 devToolsHidden 后，注释写明仅收藏区展示态、不进备份信封/清空槽/ModuleKey",
+            "local_tools_page.dart 新增 _favoriteIds 直读 getter：jsonDecode 偏好键，缺键/非法 JSON 按空收藏处理、不判损坏不阻塞页面（与 _devHidden 同构）",
+            "local_tools_page.dart 新增 _toggleFavorite：读 settingsPrefsProvider.future → setString 写 JSON 数组 → 成功才 setState；prefs 未就绪或写抛错则星标不切换、不假报成功（OV-2）",
+            "按 D2 预授权路径 (a) 先在 widgets/line_icons.dart 的 lineIconPaths(:33) 新增两态星形键（如 'star'/'starOutline'，键名与页面引用逐字一致，防静默回退 info），再给 _toolTile(:180) 加行级星标两态按钮（本仓 widgets/line_icons.dart 的 LineIcon，非 material_ui），日常/开发/搜索平铺三处渲染自动全带",
+            "浏览态 if (browsing)（:136）内、「日常工具」（:137）之上加「收藏」区：按 registerLocalTools 全量顺序过滤 id∈收藏集，空区不渲染；最近使用/日常组/开发组行为零变化",
+            "toolbox_converge_test.dart 续写收藏用例组（T1 空区不展示/T2 预置键重启仍在+置顶位置断言/T3 点星落盘/T4 再点移出/T5 开发类可收藏/T6 搜索与 chip 不受影响/T7 与最近使用并列互不干扰/T8 写失败不假报，星标断言钉具体图标 key 不得只查 LineIcon 类型），既有用例保持全绿",
+            "回归（流程统一串行）：flutter analyze 干净；test/tools 四文件全过",
+            "口径重算（§6 表 + 批次顺序免责：开工前值一律以 tools/census.mjs 实测为准）+ grep 自检 tool_favorites 于 lib/storage+lib/core_logic 为 0、页面 grep browseTools 仍为 0"
+          ],
+          "testFiles": [
+            "test/tools/toolbox_converge_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "PA-0A P1：认同并已改。评审员在本会话跑 git merge-tree --write-tree --name-only 预演实测零冲突、9 文件自动合并；我以 git show 119ca44 抽查预演产物核实四文件零冲突标记、devToolsHidden 落 :146-148 紧随 language、_crossDomainGroup 与开关行并存——证据成立。已把 §2.3 从「预期冲突须手解」改为「重点核对文件（实测零冲突）」，步骤 2 改双路径（有冲突→手解；零冲突→逐行核对 §8.1），步骤 3-6 改手解/核对双模式表述，§8.1 标题与交付物 1 同步。",
+        "PA-0A P2：认同并已改，且这是我的实测失误——复盘确认撰写首轮在 cd 进 cc_helper_app/lib/agent/tools 子目录后用仓库根相对 pathspec 跑 git diff，pathspec 相对子目录解析得到假空。回仓库根重跑：c914e58..HEAD 的 cc_helper_app/lib/storage+core_logic+agent 实测 26 文件 +6650/−48（storage_service.dart +780 等）；c914e58 时点 clearSlots 为 8 槽、kClearJournalVersion=3（main 侧既有演进到 HEAD 的 12 槽/v6，与基线口径表 :54-66 的 20 键/12 槽/v6 一致）。已重写 §8.2 引言与第 5 条（main 侧 26 文件演进不属分支 9 文件、合并自动取 HEAD 侧不触碰；分支侧 git diff c914e58..origin/p1-7-toolbox-converge -- cc_helper_app/lib/agent 为 0 已实测），§5#1 核对方法改为步骤 7 暂存清单 + 分支侧 diff，全部 git 实测命令注明在仓库根执行、pathspec 带 cc_helper_app/ 前缀。合并结论本身（63/20/12/v6/8 不变、冲突仅设置四文件）经重核不受影响。",
+        "PA-0A P3：认同并已改。--no-commit 流程下步骤 7 时点合并提交尚不存在，HEAD^1 HEAD 拿到的是旧 diff。步骤 7 主自检改为 git diff --cached --name-only（脚本已暂存，输出即合并净改动清单），提交后补验 git diff --name-only HEAD^1 HEAD；§4.6 同步。",
+        "PA-0A P4：认同并已改。实测核实：census.mjs :190 读 data_center_models.dart 的 DataCenterModule、:214 counted.dataCenterModules 独立计数；DataCenterModule 枚举在 data_center_models.dart:19 起实测 8 值；LEDGER.md :13/:20 开工口径确为六项（含数据中心模块 8）。§6 表补「数据中心模块 8→8」行（含与 ModuleKey 两枚举不混同的提示），步骤 9 对账对象改为六项 + 本地 34 另记，交付物 4 同步。",
+        "PA-0A P5：认同并已改。grep 实测分支版 kBaseDevToolTitles const 在 :41、_pumpTools 在 :56，sed 核实 :40 注释/:54 收尾/:74 结束，physicalSize 在 :57。§2.2 两处改为 :40-54 与 :56-74，§7 深色行的 :47-49 改为 :56-74 内 physicalSize :57。此前是我从 sed 输出手工数行导致偏差。",
+        "PA-0A P6：认同并已改。numstat 实测 settings_page.dart c914e58..HEAD 为 +268/−28（总改动 296 行，与设计 3.9 的「296 行」总改动口径吻合）。§2.3、§8.1、§9.1 三处统一改为「+268/−28（总改动 296 行）」。",
+        "PA-0A-gap P1：认同并已改。实测核实：widgets/line_icons.dart 的 lineIconPaths(:33) 全表 55 键无任何 star/星形/收藏类图标（逐键列过），pathsFor(:260) 对未知名静默回退 'info'，class LineIcon(:198) 是本仓组件且页面 import '../widgets/line_icons.dart'（local_tools_page.dart:7），material_ui 只是同页另一 import。已按评审建议改写 D2 为两备选并预授权 (a)：lineIconPaths 新增两态星形键（'star'/'starOutline'），touches 扩为四文件（line_icons.dart 已登记 §2.1，只加键不动既有键与回退逻辑）；(b) 用现有图标组合+偏差声明留作备选。步骤 4 重写、T8 补「钉具体图标 key，不得只查 LineIcon 类型」断言口径，不做项 6/D3/纪律表 #1 的 touches 表述同步，「material_ui LineIcon」全部改为「本仓 widgets/line_icons.dart 的 LineIcon」。",
+        "PA-0A-gap P2：认同并已改。grep 实测与 PA-0A P5 同源：§2.2 两处行号改为 _pumpTools(:56-74)、kBaseDevToolTitles(:40-54)。",
+        "PA-0A-gap P3：认同问题（行号口径混用），但不采纳评审员给出的合入后行号 :109/:127——那是分支版坐标，分支版缺 main 侧 6 个键（batteryGuideShown 等），比合入后文件短；真正的合入后位置 = HEAD :127/:145 + 分支 devToolsHidden 块 +3 行（插点在两符号之前的类尾）≈ :130/:148。为免再引入一个可能漂移的数字，改为删行号方案：保留符号名并注明「HEAD :127/:145；合入后随 devToolsHidden 块插入顺移 +3 行，符号名唯一、以合并结果为准」。",
+        "修订核查：本轮全部 git 实测命令均以 git -C <仓库根> 或确认 cwd=仓库根后执行；未运行 merge-tree（不在只读白名单，采信评审员实测并用白名单内的 git show 119ca44 验证产物内容）；两份工单改动仅限本人负责文件，PA-0A.md 现 221 行、PA-0A-gap.md 现 144 行，残留检查确认无 material_ui 误称、无旧行号 :31-44/:46-62/:47-49、无「+296 行」净增误写。"
+      ]
+    },
+    {
+      "orders": [
+        {
+          "batch": "PA-0C",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0C.md",
+          "steps": [
+            "前置盘点：确认 PA-0A（p1-7-toolbox-converge）与 PA-0B（p1-6-notes-search）已按 README §4 批次表顺序合入，记录合入前工作分支 HEAD 与六项口径实测数（按批次表预期 64/20/12/v6/8/8）",
+            "执行合并（脚本，README §6.1 第 1 步）：git fetch + git merge --no-ff --no-commit origin/p1-8-multi-session 合入工作分支 feat/personal-agent-2026-12，全程无 rebase、不改写分支提交；冲突文件应落在工单 §3 表内",
+            "解 chat_history.dart 冲突（冲突解决员只改文件、不做 git 写操作，步骤 3–8 同此纪律）：以分支 153–737 重写为骨架，移植 main 的 restoreFromBackup 与 chat_backup import；归档口/统计口/摘要/标题推导逐符号对点",
+            "解 chat_controller.dart 冲突：保留 main P1-5 全部符号（crossDomainLinkStoreProvider、briefing extrasProvider 等）+ 落下分支两个 Provider 与 _buildRequest 具名裁剪和 contextReport 记入",
+            "解 settings_page.dart 冲突：合并后 build 顺序 …_crossDomainGroup…_dataGroup → _chatGroup → _aboutGroup，四行文案与文档 4.3.5 逐字对照",
+            "解 envelope.dart / chat_page.dart / clear_chat_history.dart 冲突：chatArchiveIndex 与 chatArchiveKey 落在 main 版 chat 键注释之后",
+            "解两个设置测试冲突并修正分支过期计数：settings_widget_gallery_entry_test.dart 改到合并后值（hasLength(12)、清单含跨域联动+对话、entryRow 仍 groups[6]）；settings_test.dart 清单加对话、视口沿用 main 4600 并实测够高",
+            "改写过期计数与过期口径注释：envelope.dart 分支 :285「12 键」、chat_history.dart 分支 :383「不进 12 键备份」按重算结果改写；start_new_topic.dart 文件头分支 :20–21「主控默认，待用户裁决」按 Q5 已定改写（评审员 P3，代码注释非 UI 文案，不在「不改功能文案」约束内）",
+            "跑测试：chat_multi_session_test.dart（725 行 12 组 U1-U10/W1-W7）+ 两个设置测试 + 对话/存储/设置回归",
+            "口径重算：按 §7 重算表实测六项口径（census 六键 tools/backupKeys/clearSlots/journalVersion/moduleKeys/dataCenterModules），与「合入前」行对照，结果写进提交正文；有变化即停下查明原因",
+            "文档同步（属随批改的内容性修正；数字回填与全文口径对齐归 PA-4A）：4.5 不做项表移出 Q3/Q1 两行矛盾行、4.3.3 按 Q5 已定改写、4.3.1 索引补 updatedAt 字段、4.9 合入步骤句整句随批改写为 README §6.1/§7.4 实际流程（fetch+merge --no-ff --no-commit、无 rebase、快进推 main，并更新过期指针 be345bc，评审员 P1）、章首与 4.7 行数复核",
+            "复核、提交与推送（README §6.1 第 3–5 步）：合并复核员独立复核冲突文件与口径 → 脚本门禁与 census 对账（--expect 按重算表回填全部六键，含 dataCenterModules: 8，评审员 P2）→ 合并提交（标题 [PA-0C] …：保留双方改动并重算口径，正文附重算表与逐文件冲突解决说明）→ 按落地策略推送（快进 push origin HEAD:main）"
+          ],
+          "testFiles": [
+            "test/chat/chat_multi_session_test.dart",
+            "test/settings/settings_test.dart",
+            "test/settings/settings_widget_gallery_entry_test.dart"
+          ]
+        },
+        {
+          "batch": "PA-0C-gap",
+          "path": "docs/development/personal-agent-2026-12-10/workorders/PA-0C-gap.md",
+          "steps": [
+            "档位常量与解析：context_window.dart 新增 kContextWindowChoices=[8,12,20] 与 resolveContextWindowEntries()（非法回退默认 12），kContextWindowMaxEntries 语义收窄为默认档",
+            "档位持久化：settings_store.dart 经既有 SharedPreferences 轻偏好通道新增 cc_helper.chat_context_window（int，缺省/非法回退 12）",
+            "控制器按档位组装：chat_controller.dart _buildRequest 裁剪点与 contextReport.limit 改读用户档位，报告记入仍保持在 OutboundGuard.verify 之后",
+            "设置页档位行：_chatGroup 新增「上下文窗口」行（三档选择、显当前档位），「最近一次发送」行未发送态写死上限改为当前档位；切换不改写旧报告（拍板项 F）",
+            "删除口（存储层）：chat_history.dart 新增 ChatHistoryArchiveDeleter 接口与两源实现 deleteArchive——校验索引有行→摘行重写索引→删归档键，串行写链，不存在如实抛 ToolReadException；②成功③失败如实报「已从列表移除，但内容文件删除失败」，残留键无入口再删、待 PA-3A 段二统一清理口径（评审员 P4 如实表述）",
+            "删除入口（UI）：chat_archives_page.dart 列表行加删除入口→强确认（文案见 §9 风险 4，拍板项仅 A–F 无 G，评审员 P1）→deleteArchive→invalidate 刷新；查看页不加入口（拍板项 D）",
+            "超 50 提示：chat_archives_page.dart 顶部在归档数 >50 时渲染提示行（拍板项 E 文案），不设硬上限、第 51 个照常成功",
+            "文档同步（属随批改的内容性修正；数字回填与全文口径对齐归 PA-4A）：Q1 拍板行括号按拍板项 B 改写、4.3.4/4.3.5 补档位与提示/删除的实现记录、Q2/Q3 拍板行标注已实现",
+            "全量验证：chat_multi_session_test.dart 既有 12 组+新增组全绿、设置测试回归、六项口径（census 六键）重算记进提交正文与总账"
+          ],
+          "testFiles": [
+            "test/chat/chat_multi_session_test.dart",
+            "test/settings/settings_widget_gallery_entry_test.dart"
+          ]
+        }
+      ],
+      "flags": [
+        "PA-0C P1（认同已改）：步骤 11-④ 扩为整句随批改写——设计 4.9（1489 行）「先 rebase 到当前 main be345bc…推分支、开 Draft PR、审完再合 main」与本批实际流程（README §6.1/§7.4）相反，只换指针会让过期流程更可信，故整句改写为 fetch+merge --no-ff --no-commit、无 rebase、快进推 main，指针更新一并做；归属「随批改的内容性修正」，不悬空",
+        "PA-0C P2（认同已改，且实证核实）：本次亲自运行 node tools/census.mjs --app cc_helper_app，输出 {\"tools\":63,\"backupKeys\":20,\"clearSlots\":12,\"journalVersion\":6,\"moduleKeys\":8,\"dataCenterModules\":8}（ok:true、nailsConsistent:true），六键结构另经 census.mjs:209–214 源码确认；§7 重算表补第六行 dataCenterModules（合入前后均 8），步骤 1/10/12 与 §9 验收对照同步改「六项」，步骤 12 注明 --expect 须含全部六键（漏传不进比对）；PA-0C-gap §7 同步补该行（同一对账漏洞）",
+        "PA-0C P3（认同已改）：步骤 11-② 补「同批一并改写 start_new_topic.dart 文件头分支 :20–21 的『主控默认，待用户裁决』为 Q5 已定口径」——该注释是代码注释非 UI 功能文案，不在工单「不改任何功能文案」约束内，与步骤 8 改写过期计数注释同类，不留给下游",
+        "gap P1（认同已改）：步骤 6「拍板项 G 文案见风险 4」是初版笔误，改为「强确认文案见 §9 风险 4（拍板项仅 A–F 六项，无 G）」",
+        "gap P2（认同已改）：风险节重号已修——第二个「7.」（设置页交互形式未定）改为「8.」，grep 复核风险节现为 1–8 连续编号",
+        "gap P3（认同已改）：本次 grep 实测 exportBackup 定义在 storage_service.dart:2911（Future<StorageBackupResult> exportBackup），:3045 是追加键区首键所在行——§7 备份键行改为「exportBackup()（定义 storage_service.dart:2911）追加 9 键（追加区 :3045 起）」；PA-0C.md §7 重算方法段同步补 :2911 定义行号（同一歧义）",
+        "gap P4（认同已改）：拍板项 C 删去「可再次尝试清理」的空头承诺，改为如实表述——残留键不再可见、亦无入口再删（删除入口只在列表页），不进备份、不进列表、清空不碰它、实际无害，待 PA-3A 段二接入归档备份时统一清理口径",
+        "gap P5（认同已改）：§7 工具行条件式「63（若 PA-0C 前批次含 P1-6 则 64）」改为定值「64（PA-0B 已合入 p1-6-notes-search，README.md:89；本批预期 tools:64）→64 不变」，避免条件式被照抄进对账预期触发无谓停等",
+        "两份工单的「五项口径」已统一为「六项口径（census 六键）」（PA-0C §7/§9、PA-0C-gap §1/步骤 9/测试计划/§7/验收对照逐处替换；PA-0C.md:109 的「文档同步五项」是步骤 11 子项计数 ①–⑤，非口径数，保留）",
+        "八条意见全部认同并改毕，无保留意见；修订后文件 PA-0C.md 162 行、PA-0C-gap.md 136 行；census.mjs 为只读清点脚本（不在 flutter/dart/npm/npx/gradle/adb/java 禁用清单内，仅读源码输出 JSON），已实际运行验证；未运行任何测试或构建"
+      ]
+    }
+  ],
+  "pending": [
+    "第一章：P1（认同，已改）：恢复编排分层接缝已定死——storage_service.dart 恢复入口不引用任何 agent 类型、不新增 ../agent/ import（import 区 :42–60 无 agent，本次 sed 核实；agent/chat_history.dart:26–28 正向 import storage 已核实），入口只收「已解析 JSON + 逐键处理器映射」；逐键校验与 agent 能力（对话键 restoreFromBackup、联动键 fromJson 严格路径/upsert）由 DataOps 组装注入，§2 storage_service/data_ops 两行与步骤 7/8 已对齐；data_ops.dart:32 已 import ../agent/persisted_data.dart 属实（grep 核实），settings 层 import agent 有先例。",
+    "第一章：P2（认同，已改）：步骤 7 补「编排整体排进既有写队列（queue.submit），快照读取/逐键写/回滚同一临界区，与 commit/save/reloadFromDisk/clearAll/exportBackup 互斥（导出侧先例 storage_service.dart:2904–2909 同口径、零新原语）」（先例注释本次 sed 核实）；restore_backup_test 增 ⑪「恢复期间并发写不丢」断言；§5 纪律 2 落实处补「不留半份库」、核对方式改「③⑨；并发写互斥另见 ⑪」。",
+    "第一章：P3（认同，已改）：§5 纪律 2 核对方式「③③⑨」为写单笔误，已改「③⑨（逐键核对本机数据全未动）；并发写互斥另见 ⑪」。",
+    "第一章：P4（认同，已改）：仓库根确无 tools/（ls 报 No such file），census.mjs 实际在 docs/development/personal-agent-2026-12-10/tools/census.mjs（ls 核实）；工单内 4 处 `tools/census.mjs`（头部基线行、步骤 13、§6 开头、风险 1）已全部替换为全路径。",
+    "第一章：P5（认同，已改）：步骤 7 补统一损坏判定口径——对话键 sanitizeChatBackupEnvelope、联动键 CrossDomainLink.fromJson 严格路径、其余键以 exportBackup() 读侧逐键检查为最低共同口径（TodoStore.isReadError、notes/habits/schedule/sleep 各 isReadError、personalMemory !readable、canWrite→mainReadFailed，本次 sed :2935–3040 核实各分支存在），凡导出侧判整体失败的读态恢复侧同判损坏，解析后形态与信封 version 的接受/拒绝范围实现时逐键枚举并写进 restore_backup_test 断言；§8 风险 7 标题与内容扩为「低版本备份接受范围与逐键损坏判定」。",
+    "第一章：本轮五条意见全部核实成立、全部采纳，未产生「不认同不改」项；唯一行号偏差是 P2 引用的先例注释起于 :2904（评审写 :2905–2909，同一注释块），工单按本次核实写 :2904–2909。",
+    "第二章：P1（认同，已改，核实证据齐全）：逐一重开了评审引用的原文——① reminder_scheduler.dart 实测 116 行、abstract class ReminderScheduler 在 :90，文件仅有 AlertPayload(:51)/NotifyResult(:78)/ReminderScheduler(:90)，无实现可挂；② background_scan.dart kDailyScanHour=8（:50）、kDailyScanMinute=5（:53），registerScanTasks 注册每日 24h+兜底 6h 两条周期任务，07:30 早于 08:05、20:00 不在任何相位；③ publish_gate.dart 头注释八关绑定 deadlineRevision/generation/待办对象，仪式推送无现成挂起-补送机制。已改六处：§2 notify 行、§3 步骤 6 重写（仪式自己的晨/晚两条每日排程任务、推荐 AlarmManager 通道备选 workmanager、「不另起管线」豁免边界声明=只有排程是自己的、发布走既有通道）、DND 从「沿用既有语义」改为排程期顺延（落窗闹钟直接排到窗口结束后、频控键不当场消费）、§4 测试 6 重写（排程注册断言+注入时钟）、§7 验收第 1 条、§8 风险 3 与风险 8",
+    "第二章：P2（认同，已改）：README §4 批次表 PA-0D 行落地后口径 71/21/13/v7/9（此前已读原文），ModuleKey 平移增量确被漏写。§6 ModuleKey 行改为「开工以 census 实测为准（按批次序 PA-0D 合入 P1-3 后为 9）| +0 | 实测 + 0」",
+    "第二章：P3（认同，已改）：grep core_logic/todo/todo.dart「priority/优先级」零命中，待办无优先级字段。§3 步骤 3 补口径：候选集=当日计划内 Top3 待办，Top3 推荐排序位次即优先级（越靠后越低），同位次比 estimatedMinutes 更长先移，选 1–2 项；§4 测试 3 移走项断言按此写死（含「Top3 外项不进移走建议只进件数辅提示」）",
+    "第二章：P4（认同，已改）：步骤 5 现定义全部仪式轻偏好键常量与默认值（开关/晨晚时刻/窗口起止/两枚频控日期键），步骤 6 消费键排程，步骤 7 改为只做设置页 UI 与 SettingsState/读写接线；§2 settings_store 行同步标注「键常量与默认值在步骤 5 定义，本行为其存储读写」",
+    "第二章：P5（认同，已改）：测试 4 断言改「备份键 = 开工实测（按批次序 PA-0D 后为 21）+ 0 不回归，对照 storage_export_clear_queue_test.dart 现钉子」，消除与 §6 表的自相矛盾",
+    "第二章：P6（认同，已改）：核实 kTodoNewTaskDefaultReminder = {mode:'default'}（todo_commands.dart:553-555，待办新建默认走全局提前量）。步骤 5 改为「默认取待办 reminder 闭集的 atDeadline 模式——仪式自定默认、不沿用待办新建默认，形状与 schedule_rules.dart:142 同形」，消除域语义引用错位",
+    "第二章：遗留待定项不变：晚间 A 口径（完成待办+已结束日程为主线、备选只数完成待办，开工前拍板）、草稿键清空口径（slot 主线/expire 回退，开工确认拍板）、DND 缺口记总账（已报备）、顺延计数 +1 触发面（dueISO 严格变晚即 +1）、PA-1A 单向依赖 estimatedMinutes、重叠文件六处清单；CardModule 与 ModuleKey、工具/备份键均以开工 census 实测为准",
+    "第三章：P1–P9 全部认同，已改完（无「不认同」项）。逐条核实证据与改动位置：",
+    "第三章：P1（high，认同）：实测证实——storage_service.dart:410 `todoVersion = todoSchemaVersion`、:483-:486 白名单 `(numVersion.toInt() != todoVersion && numVersion.toInt() != 1)` → badVersion（注释 :475-:476 明言只认当前版+v1）、:490 归一化在版本检查之后、:524 docstring「读不出来时一律不写」；todo_v2_migration_test.dart:162 写死 'version': 2 期待 ok、:194-:207 写死「version 3 → badVersion」。已改：§2.1 storage_service 行补 loadState 白名单为动点①②、步骤 6 追加白名单改法（接受 1..todoVersion、v2 信封经 :490 链函数归一化惰性落盘）、§4.4 补两条白名单回归断言并写明 ：162/:194 写死用例的修订方式（后者以 todoSchemaVersion+1 动态构造）与「只改测试不改白名单是错误修法」、§8 存储形状行补衔接点。",
+    "第三章：P2（high，认同）：核实设计 :417 原文为「下午三点一刻 / 三点三刻」（带时段词），工单 4.1 漏写「下午」且 D3「两点/两点半」为裸短语、与 B1/B2 追问纪律矛盾。已改：§3 两维表新增「无时段词裸中文时刻 → 追问一次不猜」行；4.1 改为「下午三点一刻 → 15:15 / 下午三点三刻 → 15:45」（带时段词）、无时段词用例扩为数字形裸值+裸中文时刻一律追问、D3 用例改「凌晨两点 → 02:00 / 凌晨两点半 → 02:30」；§9.1 新增待定项 D4（推荐默认：一律追问；裁决可解析则须定默认方向并写清与 B1/B2 边界）；开头「施工前裁决」行同步扩为 D1–D4。",
+    "第三章：P3（medium，认同）：§2.1 表实数 11 个文件，标题误写 8。已改 §2.1 标题（含分组 3+4+2+2）与 §10 交付物 1。",
+    "第三章：P4（medium，认同）：双向 ls 实测——cc_helper_app/test/storage/storage_layer_test.dart 不存在（No such file or directory），实际在 cc_helper_app/test/core_logic/storage_layer_test.dart。已改 §2.2 表行与 §4.5 标题为 core_logic 路径，并注明双向 ls 核实。",
+    "第三章：P5（medium，认同）：步骤 2 原文「已解析时刻回显」在场景①（时刻没解析出来）确实写反，且 DateArgUnknown(:46 `const DateArgUnknown(this.raw)`) 无处携带回显。已改：步骤 2 拆两场景（①回显已解析日期 ：438-:439；②回显已解析时刻 ：432），载体定为 DateArgUnknown 加可选回显字段（构造默认参数向后兼容，既有调用点零改动）；§2.1 date_arg 行把 DateArgUnknown 移到「动的符号」列；§8 解析器行同步；4.1 组合入口拆成两条独立断言（明天+无法解析时刻→回显明天；下下周+下午三点→回显 15:00）。",
+    "第三章：P6（medium，认同）：归属悬空属实。已写死为 LLM 侧换算分支：§3.2 与 §3.1 不同、无新增客户端函数需求项，对话填法五条换算与「大概一会儿→追问」属提示词层口径、不在本章客户端测试范围；§4.2 补归属说明，§7 验收 #4 映射重写为「可测部分=4.2 直传 int 落库+4.4 迁移解码 null」，消除映射不到测试的条目。",
+    "第三章：P7（low，认同）：sed :676-:746 实数 final 字段 = 16。已改「其余 15 字段」为「其余 16 字段」。",
+    "第三章：P8（low，认同）：运行 census.mjs（只读口径工具，头注释「不改任何文件」）实测输出六项含 dataCenterModules=8（dataCenterNames 8 值）；enum DataCenterModule 定位 cc_helper_app/lib/data_center/data_center_models.dart:19。已改：§6 引言补写单时点 census 实测输出、表新增 DataCenterModule 行（8→8 不变）、步骤 14 重算清单扩为 census 六项。",
+    "第三章：P9（low，认同）：B5 确会产出 dueTime=次日 00:00 的待办，倒推跨午夜当日归属原无规则。已改：步骤 11 补「块按项落库日期归当日，倒推起点早于当日 00:00 裁剪为 [00:00, dueTime)，空区间左闭右开语义自然不冲突」；4.8 补 B5 组合用例（dueTime=00:00、estimated=30 → 裁剪为空区间、断言与任何块不冲突）。",
+    "第三章：修订后全文校验：残留模式（test/storage/storage_layer、其余 15 字段、8 个 lib、旧 D1-D3 引用、裸「两点/两点半」断言）grep 均无命中（:262 的「三点三刻 → 15:45」是 D4 行对旧矛盾的问题描述，非残留）；关键新内容（1..todoVersion、裸中文时刻、dataCenterModules、11 个、其余 16 字段、回显字段、todoSchemaVersion+1）共 16 处落位。",
+    "第四章：评审 11 条全部核实成立、全部认同并已改，无保留意见；逐条核实证据：P1 用 grep -rn \"payload.keys.length\" test/ 实测 5 处（export_channels_test.dart:124、data_group_export_test.dart:154、storage_export_clear_queue_test.dart:413、sleep_store_test.dart:204、chat_history_backup_test.dart:142）且 census.mjs 钉子侧 backupNailFiles 只读其中 3 处；P2 grep 确认工具总数恰两处（tool_registry_test.dart:83、agent_loop_test.dart:148）；P3 读 test/l1_golden/storage_runner.dart:130-148 确认 _sortedExportKeys 逐键 remove 排除清单与「fixture 不动」注释；P4 读 census.mjs 确认两处正则字符类 [A-Za-z.] 不含下划线；P5/P6 读 PA-0D.md:107「合并后 9 值」、PA-2A.md:110 主线 journal +1、README §4 PA-2B 行「77–78 / 22 / 15 / v9 / 9（回退 14 / v8）」；P7 读 chat_history.dart 确认 restoreFromBackup（:537）是唯一恢复实现；P8 读 clear_journal_decode_test.dart:258-261（version=7→null 夹具）与 :40-44 写死槽名表；P11 由首轮 sed storage_service.dart:140-145 原文证实 P1-4 为中部插入",
+    "第四章：工单已新增「命名口径」小节钉死驼峰（P4 建议的二选一选驼峰路线）：StorageKeys 常量名/备份负载键名/清空槽名均 scheduledTasks，键字符串值保留 shelf-life-manager-v1_scheduled_tasks（census 正则不读字符串值）；改 census.mjs 字符类超出本批文件清单且是全流程工具，留给流程层",
+    "第四章：自查发现并修复一处连锁矛盾：待定项第 3 条原写「本批应落 v8（附录三:1616）」，与口径表修订后的 v9/v8 冲突——附录三的 v8 推导未计 PA-2A 主线落槽，已改为「预期 v9、回退 v8，与 README §4 PA-2B 行同口径」",
+    "第四章：头部已加行号快照警示（PA-0A～PA-2A 先行合入后按符号名定位，不以行号为准），步骤 3 的 backup.dart:9 已改 :11（grep 核对「备份 JSON 当前为 20 键」在 :11）",
+    "第四章：既有待定项维持：巡检待开工拍板（问项需列入 README §10，需主流程落实）；missedCount 按推荐口径（前台扫描回算 + 恢复时回算）施工待用户确认；id 落名 st<毫秒>n<序号>；施工第一步先跑 node docs/development/personal-agent-2026-12-10/tools/census.mjs 实测再定钉子（本撰写员三轮均未运行该命令，口径表内数字均标注为推算）",
+    "第五章：评审 P1：采纳并已改。本次实测确认其全部事实：_onToolCalls 在 chat_controller.dart:1775、runToolRound 调用在 :1792、agent_loop.dart:143-152 循环体直接 executor.execute、控制器 .execute( 共四处（:2039/:2074/:2155/:2178，全是非 LLM 路径，我首版漏计一处且把 read 行当 execute 行）。裁决 2/§3.2/步骤 11/测试 11② 改为「_onToolCalls 内、calls 交给 runToolRound 之前摘出 preference.candidate」；agent_loop.dart 加入 §3.3 明确不动清单；待定项 2 备选补「在 agent_loop 循环体内拦（弃）」",
+    "第五章：评审 P2：采纳并已改。实测确认 _persistVoiceEntry（chat_controller.dart:834-855）append 分支 :851 直接 ChatHistoryWriter.append、调用点 sendVoice :633 在转写前落盘、完全绕过 _historyAppend。步骤 10 改为双写口闸（_historyAppend + _persistVoiceEntry append 分支）；另实测 replace 分支对不存在 id 直接 return（chat_history.dart:336-339），不会把未落盘条目写成新条目，工单已记录该证据；测试 10 加⑥语音断言；风险 4 改写为双写口",
+    "第五章：评审 P3：采纳并已改。①实测确认 PreferenceController.propose 无 source 参数（preference_controller.dart:22-32，store 默认 'manual' :133）——裁决 3 补接线说明、步骤 5 与 §3.2 明确 controller.propose 增加 source 参数；②步骤 13 点名 candidateTtlDays 生成时读取换算 expiresAt，读取通道照 PA-0C-gap 同款（settingsPrefsProvider + 档位解析函数，PA-0C-gap.md:36），并写明不经 settings_controller 的成环约束（settings_store.dart:206-210 注释）；③测试 13 加⑦「切 30 天档后生成提议 expiresAt≈now+30 天」端到端断言，防设置只写不读",
+    "第五章：评审 P4：采纳并已改。实测确认 duplicateTitle（preference_store.dart:151-152）与 limit（:154-155）在检测路可达（LLM 路标题模型生成，同标题不同内容时按内容的去重不命中）。裁决 5 扩「检测路遇 duplicateTitle/limit/invalidInput 一律静默丢弃、本轮照常完成，用户主动操作路径不受影响」；测试 12 加⑨同标题不同内容断言",
+    "第五章：评审 P5：采纳并已改。实测确认设计文档 :767（1.3.4「仅 <0.5 才 90 天过期」）与 :746（1.3.2 表候选 0.5/90 天）、:825（1.6）互斥，:746「可信度取阈值本身」与 :792-793（1.3.6 固定 0.5）未定义跟随关系。新增裁决 10：候选一律 0.5 + 过期时长按设置档位（与 1.3.2/1.6/1.3.6 一致），两句不采用；文件头与 §2 标题同步改为 9+2 条；§9.2 待定表加第 9 行并写明「列入总账设计问题与待定事项，收尾批回填」",
+    "第五章：五条意见全部认同、无保留项；修订后工单 297 行，所有新增「路径:行号」引用（:1775/:1792/:143-152/:2039/:2074/:2155/:2178/:633/:834-855/:851/:853、chat_history.dart:336-339、preference_controller.dart:22-32 等）均本次会话打开文件逐一核对，未运行任何测试/构建（按纪律由流程串行执行）",
+    "第六章：两份工单的 11 条评审意见全部实测核实为成立、全部认同并已改，无不认同项；逐条处理如下（前 5 条针对 PA-0D.md，后 6 条针对 PA-0D-gap.md，编号各自独立）",
+    "第六章：PA-0D-P1（文件构成，medium）：已实测 git diff --name-status = 10 A + 26 M、git ls-files 证实 ledger_summary_list_test.dart main 已有——第 5 节改为「10 新增（A 名单）+1 仅分支修改」、第 3.2 节改为 13 个 test（comm 交集 25 = 12 lib + 13 test）、分支设计文档移出冲突表归落位清单、§1.2/§2.1/§7 第 4、5 步同步改",
+    "第六章：PA-0D-P2（census 钉子侧，low）：已读 census.mjs:164-168 证实 backupNailFiles 恰三处（无 sleep_store_test/export_channels_test）——11.2 改为「chat_history_backup_test 漏改 census 必停；sleep_store_test/export_channels_test 不在钉子侧，靠第 9 步定向测试兜底」，2.4 节末补钉子侧范围注",
+    "第六章：PA-0D-P3（步骤号笔误，low）：第 4 步「留到第 6 步」改「第 7 步」",
+    "第六章：PA-0D-P4（引用章节错，low）：§1.3「README §5」改「README §4」（README §4=批次表 :74 起、§5=全程阶段 :108 起，划分说明在 §4）",
+    "第六章：PA-0D-P5（测试文案，low）：8.2 节补列 5 个测试文件内「20 键/15 键」reason/注释/test 名随断言一并改（export_channels_test:124、chat_history_backup_test:142、storage_export_clear_queue_test:413-415、data_group_export_test:154-156、sleep_store_test:9/:191，均实测核对）",
+    "第六章：gap-P1（Q5 卡片调用点，high）：已实测分支 card:612 调 addSubscription 且全分支生产调用点恰两处（tools:464 + card:612）——§3.1 加 ledger_budget_card.dart 弹层加首次扣款月输入并传参、§2 补事实 11、第 1 步同步、5.1 加卡片弹层用例行",
+    "第六章：gap-P2（Q1 读侧三处，high）：已实测 _normBudget（分支 storage_service.dart:1155 强制 budgetIsMonthKey）、query 工具精确匹配+按月聚合（tools 约 :286-370）、provider 精确匹配+按月聚合（controller :479-490）——§3.2 补读侧三条并标为必改、§2 补事实 12、第 2 步同步，5.2 补「自定义周期键读回不判损坏、已用=区间合计」断言",
+    "第六章：gap-P3（覆盖规则口径，medium）：已实测分支 setBudget 同 monthKey 即覆盖、不论金额（:76-80，既有测试 :190 无同额限定）——§3.2 改写为「同周期键重复设置=覆盖（不论金额），判定先于重叠检查；其余区间重叠拒绝」，5.2 补「同周期异额=覆盖」与顺序用例，§9.2 待定项同步",
+    "第六章：gap-P4（「六值→七值」不在分支设计文档，low）：已实测 git show 分支设计文档 grep 六值|七值 = 0——第 6 步改为「§2 表述按合入后实数重写」并注明该措辞出自分支代码注释（backup.dart:35 等）与主设计文档 2.7 转述、归 PA-0D 注释层与 PA-4A",
+    "第六章：gap-P5（setActive 键构成，low）：已读 tool_executor.dart:161-220（lookup 命中或 isSameBusiness 命中即 replay）——§3.3 明确 businessKey/isSameBusiness 必须含 active（同 id 同 active 复述、同 id 异 active 是两次设置、同消息先停后启两步都执行），§2 补事实 14，5.3 补对应断言",
+    "第六章：gap-P6（5.5 重复项，low）：已删 ledger_budget_tools_test.dart 重复一处；全文自查确认无「同周期同额」「11 个新增」「test 文件（12」等旧表述残留（grep 验证过）",
+    "第七章：PA-0B·P1（认同，已改）：步骤 9 括号补全为六键（含 dataCenterModules 8）并注明 census.mjs:213-214 双键、--expect 只比对传入键、以脚本给定预期为准；已打开 census.mjs 核实。",
+    "第七章：PA-0B·P2（认同，已改）：§2.2 与 §3 #6 改为「注释 + tag 共 2 行」——git diff --numstat c914e58..origin/p1-6-notes-search 实测 +2/−0，合并要点点名注释行随分支落位，防 merge_audit 多出丢失嫌疑。",
+    "第七章：PA-0B·P3（认同，已改）：§2.4 备份键钉子名单改为 census.mjs:165-167 实读三处（storage_export_clear_queue_test、chat_history_backup_test、data_group_export_test），注明 export_channels_test 另有同值断言但不被 census 读。",
+    "第七章：gap-P1（认同，已改·high）：读侧 normalizeNoteTags 参数化缺口属实（noteFromMap envelope.dart:500 调 normalizeNoteTags、:376 按 kNoteMaxTags 截断，任何 loadState 会把按新上限存的 4~5 个标签静默截回 3）。采纳评审员的方案二：读侧放开个数截断、保留逐条合法性与去重——避免 NotesStore 三处构造点跨层注入 prefs 的结构改动；新增分步第 4 步、4.4 补「上限 5 存 5 个标签 → 重新 loadState 后 5 个仍在」回归、既有 :106「超 3 个截断」用例随语义改写并注明原因；1.3 与纪律 2 同步澄清「放开的是个数截断，逐条合法收敛不变」；设计 2.3.2 归一化行「超 3 个只留前 3 个」按 Q2 语义解释记入风险 5 待总账。",
+    "第七章：gap-P2（认同，已改）：add/update 确经 _validateNote（notes_commands.dart:54/:364 return _validateTags(tags)）中转——步骤 7 明确 _validateNote 同步增 maxTags 参数并透传。",
+    "第七章：gap-P3（认同，已改）：resolveExpiryThreshold 只认 num（settings_models.dart:56）与字符串持久化链矛盾——步骤 3 改为仿 resolveTodoDefaultTiming（:115-118，字符串闭集口径）的 int.tryParse 写法。",
+    "第七章：gap-P4（认同，已改）：addDebugPrintCallback 确非我可核实存在的 API（原表述不当）；package.json:9 的 test:android 无 --dart-define 已打开核实——4.4 改为覆写 debugPrint（DebugPrintCallback，tearDown 还原）+ 结论写死「门禁不透传 → 直接走人工核对 + 留痕降级路径」。",
+    "第七章：gap-P5（认同，已改）：_CategoryNameDialog._submit 现契约只有「正常返回 pop(true) / 抛 Tool* 就地报错」两种结局（分支 :2203-2243 区已核），取消=关弹层无错误插不进去——步骤 11 补取消哨兵机制（action 返回哨兵 → pop(false)），写明物品分类改名两处复用（builder :1761/:2101）不受影响，4.3 补分类复用回归用例。",
+    "第七章：gap-P6（认同，已改）：settingsPrefsProvider 是 FutureProvider（settings_store.dart:211）不会重建、settings_controller.dart:15 已 import chat_controller（反向成环）均核实——步骤 5/8 改为轻量 noteMaxTagsProvider（settings_store.dart）+ setNoteMaxTags invalidate 方案，4.1 补「setNoteMaxTags(5) 后经 toolServicesProvider 读到 5」传播用例。",
+    "第七章：gap-P7（认同，已改）：SettingsState 的 loading 是必填（settings_models.dart:143）——4.1 断言改 SettingsState(loading: false).noteMaxTags == 3。",
+    "第七章：gap-P8（认同，已改）：4.2 工具层失败断言改走真实 failOf → card.failureReason 链（同 notes_tags_test.dart:84 既有做法），直接调 reasonText 的断言降为补充——钉住漏传 maxTags 时显示默认 3 的泄漏点。",
+    "第七章：gap-P9（认同，已改）：settings_widget_gallery_entry_test.dart:85-96 钉死 11 组与组名全列表已核实——步骤 6 明确落既有「数据」组（不新建组、组数断言不变），该测试列入 4.5 定向清单防回归。",
+    "第七章：gap-P10（认同，已改，采纳最小补法）：NotesAddTool description（:315-318）与 tags 参数 description（:339）的「最多 3 个」改「默认 3 个，可在设置里调高」（纯字符串、不动 schema 结构），4.2 补 description 断言，收尾自检同步；模型面不再落后于用户设置。",
+    "第七章：修订范围核对：本轮 PA-0B.md 改 3 处（步骤 9/§2.2/§3#6/§2.4——其中 §2.2 为澄清性补记）、PA-0B-gap.md 改 12 处（1.1/1.2/1.3/2.1 五行/2.2/步骤 3-13 重排/4.1-4.5/纪律 2、3、8、10/§7/§8 重排为 10 条）；全程仅只读核对命令（census.mjs、package.json、settings 系、分支 git show/diff --numstat）与文档编辑，未运行任何 flutter/dart/npm 构建测试命令（统一纪律）。",
+    "第八章：PA-0A P1：认同并已改。评审员在本会话跑 git merge-tree --write-tree --name-only 预演实测零冲突、9 文件自动合并；我以 git show 119ca44 抽查预演产物核实四文件零冲突标记、devToolsHidden 落 :146-148 紧随 language、_crossDomainGroup 与开关行并存——证据成立。已把 §2.3 从「预期冲突须手解」改为「重点核对文件（实测零冲突）」，步骤 2 改双路径（有冲突→手解；零冲突→逐行核对 §8.1），步骤 3-6 改手解/核对双模式表述，§8.1 标题与交付物 1 同步。",
+    "第八章：PA-0A P2：认同并已改，且这是我的实测失误——复盘确认撰写首轮在 cd 进 cc_helper_app/lib/agent/tools 子目录后用仓库根相对 pathspec 跑 git diff，pathspec 相对子目录解析得到假空。回仓库根重跑：c914e58..HEAD 的 cc_helper_app/lib/storage+core_logic+agent 实测 26 文件 +6650/−48（storage_service.dart +780 等）；c914e58 时点 clearSlots 为 8 槽、kClearJournalVersion=3（main 侧既有演进到 HEAD 的 12 槽/v6，与基线口径表 :54-66 的 20 键/12 槽/v6 一致）。已重写 §8.2 引言与第 5 条（main 侧 26 文件演进不属分支 9 文件、合并自动取 HEAD 侧不触碰；分支侧 git diff c914e58..origin/p1-7-toolbox-converge -- cc_helper_app/lib/agent 为 0 已实测），§5#1 核对方法改为步骤 7 暂存清单 + 分支侧 diff，全部 git 实测命令注明在仓库根执行、pathspec 带 cc_helper_app/ 前缀。合并结论本身（63/20/12/v6/8 不变、冲突仅设置四文件）经重核不受影响。",
+    "第八章：PA-0A P3：认同并已改。--no-commit 流程下步骤 7 时点合并提交尚不存在，HEAD^1 HEAD 拿到的是旧 diff。步骤 7 主自检改为 git diff --cached --name-only（脚本已暂存，输出即合并净改动清单），提交后补验 git diff --name-only HEAD^1 HEAD；§4.6 同步。",
+    "第八章：PA-0A P4：认同并已改。实测核实：census.mjs :190 读 data_center_models.dart 的 DataCenterModule、:214 counted.dataCenterModules 独立计数；DataCenterModule 枚举在 data_center_models.dart:19 起实测 8 值；LEDGER.md :13/:20 开工口径确为六项（含数据中心模块 8）。§6 表补「数据中心模块 8→8」行（含与 ModuleKey 两枚举不混同的提示），步骤 9 对账对象改为六项 + 本地 34 另记，交付物 4 同步。",
+    "第八章：PA-0A P5：认同并已改。grep 实测分支版 kBaseDevToolTitles const 在 :41、_pumpTools 在 :56，sed 核实 :40 注释/:54 收尾/:74 结束，physicalSize 在 :57。§2.2 两处改为 :40-54 与 :56-74，§7 深色行的 :47-49 改为 :56-74 内 physicalSize :57。此前是我从 sed 输出手工数行导致偏差。",
+    "第八章：PA-0A P6：认同并已改。numstat 实测 settings_page.dart c914e58..HEAD 为 +268/−28（总改动 296 行，与设计 3.9 的「296 行」总改动口径吻合）。§2.3、§8.1、§9.1 三处统一改为「+268/−28（总改动 296 行）」。",
+    "第八章：PA-0A-gap P1：认同并已改。实测核实：widgets/line_icons.dart 的 lineIconPaths(:33) 全表 55 键无任何 star/星形/收藏类图标（逐键列过），pathsFor(:260) 对未知名静默回退 'info'，class LineIcon(:198) 是本仓组件且页面 import '../widgets/line_icons.dart'（local_tools_page.dart:7），material_ui 只是同页另一 import。已按评审建议改写 D2 为两备选并预授权 (a)：lineIconPaths 新增两态星形键（'star'/'starOutline'），touches 扩为四文件（line_icons.dart 已登记 §2.1，只加键不动既有键与回退逻辑）；(b) 用现有图标组合+偏差声明留作备选。步骤 4 重写、T8 补「钉具体图标 key，不得只查 LineIcon 类型」断言口径，不做项 6/D3/纪律表 #1 的 touches 表述同步，「material_ui LineIcon」全部改为「本仓 widgets/line_icons.dart 的 LineIcon」。",
+    "第八章：PA-0A-gap P2：认同并已改。grep 实测与 PA-0A P5 同源：§2.2 两处行号改为 _pumpTools(:56-74)、kBaseDevToolTitles(:40-54)。",
+    "第八章：PA-0A-gap P3：认同问题（行号口径混用），但不采纳评审员给出的合入后行号 :109/:127——那是分支版坐标，分支版缺 main 侧 6 个键（batteryGuideShown 等），比合入后文件短；真正的合入后位置 = HEAD :127/:145 + 分支 devToolsHidden 块 +3 行（插点在两符号之前的类尾）≈ :130/:148。为免再引入一个可能漂移的数字，改为删行号方案：保留符号名并注明「HEAD :127/:145；合入后随 devToolsHidden 块插入顺移 +3 行，符号名唯一、以合并结果为准」。",
+    "第八章：修订核查：本轮全部 git 实测命令均以 git -C <仓库根> 或确认 cwd=仓库根后执行；未运行 merge-tree（不在只读白名单，采信评审员实测并用白名单内的 git show 119ca44 验证产物内容）；两份工单改动仅限本人负责文件，PA-0A.md 现 221 行、PA-0A-gap.md 现 144 行，残留检查确认无 material_ui 误称、无旧行号 :31-44/:46-62/:47-49、无「+296 行」净增误写。",
+    "第九章：PA-0C P1（认同已改）：步骤 11-④ 扩为整句随批改写——设计 4.9（1489 行）「先 rebase 到当前 main be345bc…推分支、开 Draft PR、审完再合 main」与本批实际流程（README §6.1/§7.4）相反，只换指针会让过期流程更可信，故整句改写为 fetch+merge --no-ff --no-commit、无 rebase、快进推 main，指针更新一并做；归属「随批改的内容性修正」，不悬空",
+    "第九章：PA-0C P2（认同已改，且实证核实）：本次亲自运行 node tools/census.mjs --app cc_helper_app，输出 {\"tools\":63,\"backupKeys\":20,\"clearSlots\":12,\"journalVersion\":6,\"moduleKeys\":8,\"dataCenterModules\":8}（ok:true、nailsConsistent:true），六键结构另经 census.mjs:209–214 源码确认；§7 重算表补第六行 dataCenterModules（合入前后均 8），步骤 1/10/12 与 §9 验收对照同步改「六项」，步骤 12 注明 --expect 须含全部六键（漏传不进比对）；PA-0C-gap §7 同步补该行（同一对账漏洞）",
+    "第九章：PA-0C P3（认同已改）：步骤 11-② 补「同批一并改写 start_new_topic.dart 文件头分支 :20–21 的『主控默认，待用户裁决』为 Q5 已定口径」——该注释是代码注释非 UI 功能文案，不在工单「不改任何功能文案」约束内，与步骤 8 改写过期计数注释同类，不留给下游",
+    "第九章：gap P1（认同已改）：步骤 6「拍板项 G 文案见风险 4」是初版笔误，改为「强确认文案见 §9 风险 4（拍板项仅 A–F 六项，无 G）」",
+    "第九章：gap P2（认同已改）：风险节重号已修——第二个「7.」（设置页交互形式未定）改为「8.」，grep 复核风险节现为 1–8 连续编号",
+    "第九章：gap P3（认同已改）：本次 grep 实测 exportBackup 定义在 storage_service.dart:2911（Future<StorageBackupResult> exportBackup），:3045 是追加键区首键所在行——§7 备份键行改为「exportBackup()（定义 storage_service.dart:2911）追加 9 键（追加区 :3045 起）」；PA-0C.md §7 重算方法段同步补 :2911 定义行号（同一歧义）",
+    "第九章：gap P4（认同已改）：拍板项 C 删去「可再次尝试清理」的空头承诺，改为如实表述——残留键不再可见、亦无入口再删（删除入口只在列表页），不进备份、不进列表、清空不碰它、实际无害，待 PA-3A 段二接入归档备份时统一清理口径",
+    "第九章：gap P5（认同已改）：§7 工具行条件式「63（若 PA-0C 前批次含 P1-6 则 64）」改为定值「64（PA-0B 已合入 p1-6-notes-search，README.md:89；本批预期 tools:64）→64 不变」，避免条件式被照抄进对账预期触发无谓停等",
+    "第九章：两份工单的「五项口径」已统一为「六项口径（census 六键）」（PA-0C §7/§9、PA-0C-gap §1/步骤 9/测试计划/§7/验收对照逐处替换；PA-0C.md:109 的「文档同步五项」是步骤 11 子项计数 ①–⑤，非口径数，保留）",
+    "第九章：八条意见全部认同并改毕，无保留意见；修订后文件 PA-0C.md 162 行、PA-0C-gap.md 136 行；census.mjs 为只读清点脚本（不在 flutter/dart/npm/npx/gradle/adb/java 禁用清单内，仅读源码输出 JSON），已实际运行验证；未运行任何测试或构建"
+  ],
+  "docNotes": [
+    "第一章 P0-C 自动备份与换机恢复（含 P1-J 的两处备份缺口收口）：contradictions[0]：1.3.2 ③「其余键沿用各 Store 的读口径，脏数据判损坏」与联动键现有读口径冲突——list() 是坏行静默跳过，不是判损坏整体失败，照搬会导出「看起来完整」的残缺备份，文档未点出差异",
+    "第一章 P0-C 自动备份与换机恢复（含 P1-J 的两处备份缺口收口）：contradictions[1]：恢复入口「SAF 读」在现有代码无依托（MainActivity.kt 只有 createDocument 写通道，ACTION_OPEN_DOCUMENT 仅 BrandImageNative/AttachmentNative 各自专用，1.8 未列需新增读通道）",
+    "第一章 P0-C 自动备份与换机恢复（含 P1-J 的两处备份缺口收口）：contradictions[2]：1.3.1 成功后文案「上次自动备份：YYYY-MM-DD HH:mm（本地保留 N 份）」与 Q5「上次自动备份：N 天前」两种格式并存未定统一口径",
+    "第一章 P0-C 自动备份与换机恢复（含 P1-J 的两处备份缺口收口）：contradictions[3]：1.3.3「最近 10 个归档话题、各 500 条、总 512 KiB」未写明「总 512 KiB」是整个 chat.archives 键合计还是单话题上限，而复用的 sanitizeChatBackupEnvelope 的 512 KiB 上限是对整个信封 entries 的",
+    "第一章 P0-C 自动备份与换机恢复（含 P1-J 的两处备份缺口收口）：contradictions[4]：「上次自动备份时间」的持久化方式未定（新存储键 vs 从私有目录最新备份文件名/mtime 推导，工单需选定）",
+    "第二章 P1-A 每日规划仪式：晨间规划 + 晚间复盘 + 负荷上限（对标 Sunsama）：contradictions[0] §3.2 晚间复盘卡「A = 当天完成待办数 + 完成的日程数」无法施工（日程域无完成状态）",
+    "第二章 P1-A 每日规划仪式：晨间规划 + 晚间复盘 + 负荷上限（对标 Sunsama）：contradictions[1] §8 自相矛盾：「清空槽 12 个不变」与「推荐清空全部时一并删除草稿键」只能取其一",
+    "第三章 P1-B 自然语言解析补齐：中文时刻直解 + 预估时长 + 时间块冲突检测（对标滴答清单）：contradictions[0] §3.1 映射表与降级表对分钟中文数字范围自相矛盾",
+    "第三章 P1-B 自然语言解析补齐：中文时刻直解 + 预估时长 + 时间块冲突检测（对标滴答清单）：contradictions[1] 映射表规则列的通式把分钟写死、照抄会错（小时换算与分钟后缀两个维度被揉成一个通式）",
+    "第三章 P1-B 自然语言解析补齐：中文时刻直解 + 预估时长 + 时间块冲突检测（对标滴答清单）：contradictions[2] 同为午夜零点语义但落库日期不对称：「晚上十二点」+1 天而「半夜十二点」未写",
+    "第三章 P1-B 自然语言解析补齐：中文时刻直解 + 预估时长 + 时间块冲突检测（对标滴答清单）：contradictions[3] §7 衔接点把工具 id 标在 commands 文件旁（id 字面量实际在 tools 层）",
+    "第四章 P1-C 定时任务中心：记忆与定时执行分离（对标 ChatGPT Scheduled Tasks）：contradiction「巡检设置无法按现文施工：文档未说明复用现有 threshold 还是新增独立设置项」",
+    "第四章 P1-C 定时任务中心：记忆与定时执行分离（对标 ChatGPT Scheduled Tasks）：contradiction「missedCount 的计数时机未定义（暂停期间无活动调度器，文档未写扫描点）」",
+    "第四章 P1-C 定时任务中心：记忆与定时执行分离（对标 ChatGPT Scheduled Tasks）：contradiction「§8 journal 只写 v6→v7 未像工具数/备份键那样给出交叉合入值；§8 需核对段漏了 journal 与清空槽的同一笔账」",
+    "第四章 P1-C 定时任务中心：记忆与定时执行分离（对标 ChatGPT Scheduled Tasks）：contradiction「envelope.dart:300-301 注释宣称 chat 键『不归 clearAll 管（槽位表已冻结）』，本章清空槽+1 需解冻并递增 journal，文档未点名这处代码事实」",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾1：7 天拒绝冷却没有存放口径（reject 直接删除不留痕；内存冷却杀进程失效、持久化与备份键20/清空槽12不变冲突；文档未写放哪）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾2：LLM 提议路缺承载通道（现状唯一结构化通道是工具 tool_calls，本章不新增工具又要求结构化候选）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾3：候选提议的 source 取值未定（decode 只认 manual/correction，确认后按来源重算依赖该值在提议时已存在）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾4：去重追加来源说明与 sourceDetail ≤200 硬校验冲突未定义",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾5：已有 pending 提议时检测到不同内容候选的行为未定（store 同一时刻仅一条 pending，再提抛 pendingExists）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾6：设置落点缺口（Q7 阈值三档、Q2 过期时长可改、1.3.5「对话」组文案只给决定没给落点；1.7 衔接点表无任何设置文件）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾7（不阻塞）：写侧落盘口径与整表重写不符（1.3.2 说写侧下次改动该条时才落盘，实际 _mutate 全量重写、信封 version 恒 1）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾8（不阻塞）：1.4 括号归因不成立（「confidence < 0.5 且 status=active」按本章自身规则不可达）",
+    "第五章 P1-D 记忆可见性补齐：分域摘要 +“关于你”页 + 不记模式：矛盾9（不阻塞）：文案差一词（1.3.6 写「确认生效 / 不用记」，现有确认卡是「确认生效 / 不用此条」）",
+    "第六章 P1-3 账本预算 + 记账订阅（以分支设计文档为准改写纳入）：[文档矛盾] 2.3.2 字段表声称描述分支模型 Subscription，但 startMonthKey 行写『登记时由用户指定，不再取登记月』，把分支现状与 Q5 裁决目标混写且未标注",
+    "第六章 P1-3 账本预算 + 记账订阅（以分支设计文档为准改写纳入）：[文档矛盾] 2.3.1 覆盖规则行把『预算周期用户在设置里自选：自然月或自定义周期（见 Q1）』写在现状描述格内，分支并无此设置项、模型无周期字段（复核：事实部分成立：分支 settings_page.dart grep『周期』零命中、MonthlyBudget（envelope.dart:521）无周期字段、ledger.budget.set schema 仅 required ['amount']（tools:187）且 askable 仅 ['amount']（:191）；但该行原文已带『（见 Q1）』引用（文档 :902），且 2.3 是功能需求章而非分支现状章——『未标注』的指责偏重，只是表格同时引用分支文件行号（如存储行引分支 envelope.dart:342），混读风险确实存在。）",
+    "第六章 P1-3 账本预算 + 记账订阅（以分支设计文档为准改写纳入）：[文档矛盾] 2.3.3 称 PendingBill 在分支 envelope.dart『约 700 行起』，实际在 620，约 700 行起的是 LedgerBudgetEnvelope，行号偏约 80 行",
+    "第八章 P1-7 工具箱收敛（按分支代码 diff 总结成设计）：contradictions 2: 3.3.2 的「最近使用上限 4」在 c914e58 与 HEAD 即既有行为，非本分支新增；文档与仅收日常类并列表述",
+    "第八章 P1-7 工具箱收敛（按分支代码 diff 总结成设计）：contradictions 3: 3.10 Q4 表格备选列写「收藏区置顶展示、状态持久化；自定义排序另立项」与正文 3.3.4 已定行为语义错位，以 3.3.4 为准",
+    "第九章 P1-8 多会话对话 + 上下文可见裁剪（按分支代码 diff 总结成设计）：contradiction-1 4.5「明确不做项」表混入 Q3/Q1 两行已拍板要做的内容",
+    "第九章 P1-8 多会话对话 + 上下文可见裁剪（按分支代码 diff 总结成设计）：contradiction-2 Q1 拍板行「改上限只改 kContextWindowMaxEntries 一处」与「用户可选三档」不能同时成立，档位持久化键文档未定",
+    "第九章 P1-8 多会话对话 + 上下文可见裁剪（按分支代码 diff 总结成设计）：contradiction-3 4.3.3 入口位置仍写「主控默认，待用户裁决」，未随 Q5 拍板更新",
+    "第九章 P1-8 多会话对话 + 上下文可见裁剪（按分支代码 diff 总结成设计）：contradiction-4 4.3.1 索引内容写 {version:1, sessions:[...]}，分支 _encodeIndex 实际还写 updatedAt"
+  ],
+  "censusOffsets": {
+    "tools": 0,
+    "backupKeys": 0,
+    "clearSlots": 0,
+    "journalVersion": 0,
+    "moduleKeys": 0,
+    "dataCenterModules": 0
+  }
+}
