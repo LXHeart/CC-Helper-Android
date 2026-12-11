@@ -5,6 +5,7 @@
 - 上游依赖批次：PA-0A～PA-0D（四个分支合并）、PA-1A（第三章 P1-B 中文时刻解析器）、PA-1B、PA-2A 均在本批之前施工（LEDGER.md:30-41）
 - 本批性质：实现批（非合并批），全部在当前分支上新增/修改
 - 行号口径：本文行号为写单时点的核对值（be345bc 基线；当前 HEAD 2f15d4fe 应用代码与基线等价）。PA-0A～PA-2A 先行合入后，被引文件（settings_page.dart、today_page.dart、storage_service.dart、envelope.dart、tool_registry_impl.dart 及其测试等）会实质变动，**施工一律按符号名定位，不以行号为准**。
+- 步骤摘要口径：流程逐步下发的「本步摘要」取自写单时的 `plan.json`，其中第 9 步仍写着「待开工确认拍板，暂不施工」——那是拍板前的措辞。用户已于 2026-12-11 开工确认时拍板（巡检「做：新增独立设置项」、错过计数「回到前台时补算」），施工内容以「三、分步清单」正文为准；摘要与本单正文不一致时按正文施工，不必为此停下再问。
 
 ---
 
@@ -17,6 +18,7 @@
 3. 执行全部走本地规则、不调 LLM；提醒复用 `reminder_planner.dart` 确定性计算层与 PublishGate 发布门，不另起管线（§2 :544、§4 :612）。
 4. 触发规则复用待办 repeat 五档闭集（§3.2 :570），下次执行时间为读侧投影不落盘（§3.1 :559、§3.2 :574）。
 5. 落地 5 个 agent 工具与定时任务中心页（设置页 + 今日页双入口，模块数不变，§9-C7 :680）。
+6. 物品到期巡检提醒做成设置项：提前 N 天（默认 3 天），每天首次打开 APP 检查一次，有 N 天内到期的物品就提醒一次（§5 :617、§9-C5 :678；用户 2026-12-11 开工确认拍板「做：新增独立设置项」，见步骤 9）。
 
 ### 明确不做项（防顺手扩范围）
 
@@ -28,7 +30,7 @@
 6. **不新增数据中心模块**：`DataCenterModule`（`lib/data_center/data_center_models.dart:19`）与 `ModuleKey`（`lib/storage/backup.dart:55`）都保持 8 值不动（§8 :654）。
 7. **主信封 schemaVersion 5 冻结不动**：新键照 notes/habits/schedule/sleep 独立键先例，不进主信封（`lib/storage/envelope.dart:337/:347/:355` 注释先例；§7 :639）。
 8. **记账联动不新增 actionKind**：用 `remind` 动作表达「到点提醒记账」，不自动入账、不强制（§5 :617、§9-C5 :678）。
-9. **巡检提醒不在本工单施工**：设计文档 §5 :617 的巡检设置与代码现状存在已核实矛盾（见「八、风险与待定项」第 1 条，含拍板归宿与承接批次机制），拍板前不动工；用户自建定时任务也不得承载巡检（§5 :617）。
+9. **巡检不进定时任务表**：巡检提醒由步骤 9 以独立设置项实现（用户 2026-12-11 开工确认拍板「做：新增独立设置项」，见「八、风险与待定项」第 1 条）；巡检不由用户自建定时任务创建、不新增 agent 工具、不新增 `actionKind`（§5 :617）。
 10. 不动第六章 / 第七章范围（ledgerBudget、notes 搜索等多会话/账本功能各归各批）。
 
 ---
@@ -63,6 +65,8 @@
 | `cc_helper_app/test/storage/scheduled_task_store_test.dart` | 独立键存储测试 |
 | `cc_helper_app/test/notify/scheduled_task_engine_test.dart` | 执行引擎与暂停恢复测试 |
 | `cc_helper_app/test/agent/scheduled_task_tools_test.dart` | 5 工具测试 |
+| `cc_helper_app/lib/notify/expiry_check.dart` | **步骤 9 巡检用**：纯函数——今天是否已检查（本地自然日频控）、按提前天数筛出即将到期的物品（复用 `lib/agent/expiry_rules.dart` 的 `statusOf`，:138）、汇总提醒的标题与正文；时钟、设置值、物品列表、频控日全部注入，零 Flutter 依赖，不读存储、不发通知 |
+| `cc_helper_app/test/notify/expiry_check_test.dart` | 巡检判定、频控、免打扰顺延与读失败测试 |
 
 ### 修改
 
@@ -74,8 +78,13 @@
 | `cc_helper_app/lib/storage/backup.dart` | 文件头「备份 JSON 当前为 20 键」（:11） | 键数按施工时实测改写 |
 | `cc_helper_app/lib/agent/tools/tool_registry_impl.dart` | 注册表组装（头注释「合计 63 项」在 :22；注意头注释 todo「6 项」本身滞后、代码 7 项） | 注册 5 个新工具，键数注释同步 |
 | `cc_helper_app/lib/agent/tool_executor.dart` | 幂等重放排除判断（:167-179，现 :170 `if (spec.id != 'todo.query')`） | `scheduled_task.query` 照同一读活先例排除幂等重放（建议改成排除集合写法，别再叠 if） |
-| `cc_helper_app/lib/settings/settings_page.dart` | 设置组组装（:236 起）+ 新组函数（照 `_expiryGroup` :955 形态） | 定时任务中心入口 + 任务行说明（含「关机 / 强停后到点不执行」系统边界文案） |
+| `cc_helper_app/lib/settings/settings_page.dart` | 设置组组装（:236 起）+ 新组函数（照 `_expiryGroup` :955 形态）；既有「保质期」组的行表（`_rows('expiry', …)`，:955 起） | 定时任务中心入口 + 任务行说明（含「关机 / 强停后到点不执行」系统边界文案）；**步骤 9**：既有「保质期」组内、临期阈值行下方新增「到期巡检提醒」行（形态仿临期阈值行与选项弹层 `_editThreshold` :973-987；**不新建组**——设置组数被 `settings_widget_gallery_entry_test.dart` 钉死） |
 | `cc_helper_app/lib/today/today_page.dart` | section 列表（未送达提醒区在 :618 起） | 今日页入口（下一个即将执行的任务一行，点击进中心页） |
+| `cc_helper_app/lib/chat/chat_controller.dart` | `onAppResumed()`（:2646-2651；触发源①「进入前台扫描」的入口，冷启动与回前台两个调用点都在 `chat_page.dart`） | 步骤 5：`runReminderScan()` 之后追加一次「定时任务到期检查」调用；步骤 9：追加一次巡检判定调用——都调引擎 / 巡检模块暴露的入口，本文件只接线、不放业务逻辑；**与 PA-2A 的叠加保留**：PA-2A 在简报装配点（`deliverBriefingIfNeeded` :2469 一带）挂晨间卡，本批只动 `onAppResumed`，两处互不覆盖 |
+| `cc_helper_app/lib/notify/background_scan.dart` | `runHeadlessScan()`（:157；末尾调用 `runTodoReconcileSegment` :183-186） | 步骤 5：在末尾追加「定时任务到期检查」段——照 `runTodoReconcileSegment`（:193-205）的形态另写一个段函数，复用已自举的 `session` 与已读到的 `settingsPrefs`、不二次 bootstrap、失败如实吞掉并留给下一次扫描、不阻断 expiry 段与 todo 段；遵守文件头纪律（:10-21：后台 isolate 自建存储会话、扫完即弃、不引用主 isolate 单例；段函数不标 `@pragma('vm:entry-point')`）；**与 PA-2A 的叠加保留**：PA-2A 若已在 `registerScanTasks`（:239）旁增仪式排程注册，那一片原样保留 |
+| `cc_helper_app/lib/settings/settings_models.dart` | 常量区（`kExpiryThresholdOptions` :45、`resolveExpiryThreshold` :55 近旁）与 `SettingsState`（:140） | **步骤 9**：增 `kExpiryCheckAheadOptions = <int>[1, 3, 7, 14, 30]`、`kDefaultExpiryCheckAheadDays = 3`、`int resolveExpiryCheckAheadDays(Object? raw)`（字符串闭集口径）；`SettingsState` 增 `final int expiryCheckAheadDays`（默认 3）并接 `copyWith` |
+| `cc_helper_app/lib/settings/settings_store.dart` | `SettingsPrefKeys`（:33 起集中登记表） | **步骤 9**：增两枚轻偏好键 `expiryCheckAheadDays = 'cc_helper.expiry_check_ahead_days'`（设置值）与 `expiryCheckSentDate = 'cc_helper.expiry_check_sent_date'`（当日已检查的频控日）；读写形态照 `SettingsBriefingFrequency`（:221-236） |
+| `cc_helper_app/lib/settings/settings_controller.dart` | `_withPrefs`（:111-130）、写动作区（`setThreshold` :200-204 先例） | **步骤 9**：`_withPrefs` 读入 `expiryCheckAheadDays`；新增 `Future<void> setExpiryCheckAheadDays(int n)`（闭集校验 → `prefs.setString` → `copyWith`） |
 | `cc_helper_app/test/agent/tool_registry_test.dart` | 逐批新增 id 钉子列表（现有 `_idsAddedInBatch10` / `_idsAddedInBatch11` 先例）+ 总数断言（:83 `expect(registry.tools.length, 63)`） | 追加本批 5 个 id 钉子；总数断言按开工实测 +5 |
 | `cc_helper_app/test/agent/agent_loop_test.dart` | 工具总数钉子第二处（:148 `expect(schemas.length, 63)`，附近注释 :147 同步） | 计数按开工实测 +5、注释同步（照 PA-0B 工单「两处改同一数」先例） |
 | `cc_helper_app/test/storage/clear_journal_test.dart` | J1–J13 用例（头注释） | 追加：新槽点数、journal 新版本解码、旧版本在途 journal 兼容还原 |
@@ -95,11 +104,16 @@
 2. **写下次时间纯函数**：新建 `lib/core_logic/scheduled_task/next_scheduled_run.dart`，按触发规则展开算下次执行时间；`weekly` 缺 `weekday`、`monthly`/`yearly` 缺 `dayOfMonth` 时返回明确的「无法计算」结果（不猜值，总则 :29 歧义阶梯）；31 日在不足 31 天的月份按月末钳制、不挪下月（§3.2 :573）；只读参考 `devCronNext`（`lib/core_logic/kit/dev_tools.dart:1147`）不引依赖。
 3. **备份接入（仅导出侧）**：`exportBackup`（`lib/storage/storage_service.dart:2911`）追加 `scheduledTasks` 负载键，读失败 / 损坏整体导出失败（照 notes/habits/schedule/sleep/chat 同口径）；**恢复编排归 PA-3A**，本批只在 `ScheduledTaskStore.exportEnvelope` 注释声明形状供其逐键写链消费；`backup.dart:11` 键数注释与全部 5 处 `payload.keys.length` 钉子同步 +1（`storage_export_clear_queue_test.dart:413`、`chat_history_backup_test.dart:142`、`data_group_export_test.dart:154`、`export_channels_test.dart:124`、`sleep_store_test.dart:204`，census 钉子侧只读前三处，后两处也要改）；storage golden 的 `_sortedExportKeys`（`test/l1_golden/storage_runner.dart:137` 起）排除清单扩 `scheduledTasks` 一项，fixture 不动。
 4. **清空槽 +1 与 journal 递进**：`clearSlots`（`lib/storage/storage_service.dart:154-167`）尾部追加 `scheduledTasks` 槽（顺序即语义、新槽追加尾部，照 :141-143 P1-2 尾部追加先例；:144-145 的 P1-4 是中部插入、不足为凭），`kClearJournalVersion`（:174）在实测值上 +1，为旧版本保留槽位名表（照 :177 `kClearJournalV5SlotNames` 先例），更新 :169-173 版本史注释。
-5. **写执行引擎**：新建 `lib/notify/scheduled_task_engine.dart`：到点触发走 `reminder_scheduler` 三触发源形态（进入前台扫描 + 每日定时点，`lib/notify/reminder_scheduler.dart:8`，不新增常驻后台）；计划点复用 `planTodoReminder` 所在的确定性计算层（`lib/notify/reminder_planner.dart:304`，输入形状为待办专用的 `ReminderTaskSpec` :37，需适配定时任务输入——适配在本层做，不在 planner 里另算第二套数字，:8-13 文件头纪律）；发布复用 PublishGate 认领在前 / 发布在后的防重投口径（`lib/notify/publish_gate.dart` 头注释八关）；`actionKind` 三动作：`remind` 发提醒、`create_todo` / `create_schedule` 到点自动建一条并发提醒告知「已自动建待办 / 日程：标题」（§3.1 :557）；执行写 `lastRunAt` / `lastResult` / `lastError`，失败不自动重试（§3.4 :595）。
-6. **暂停 / 恢复与错过处理**：`status = paused` 到点不执行；错过计数按推荐口径实现——进入前台扫描与恢复时回算 `missedCount`（见待定项第 2 条，裁决前按此施工）；恢复补跑询问按入口分载体：**对话内 `scheduled_task.resume` 走确认卡**（复用 `lib/agent/confirmations.dart`，凭证只认确认卡事件携带的 confirmationId，:12-13）；**中心页直点「恢复」走界面确认弹窗**（无对话轮可承载确认单，语义同 §3.5 :603）——确认则按原动作补跑一次、不确认只保留计数，恢复后从下一周期继续；暂停期间的错过不进 P0-3 未送达中心（`lib/notify/missed_reminders.dart`，`kMissedReminderWindowDays = 7` :25 只收生效中任务的未送达，§3.5 :604）。
+5. **写执行引擎**：新建 `lib/notify/scheduled_task_engine.dart`：到点触发的挂接点写明如下（跨章评审意见 P1：原稿只说「走三触发源形态」却没列挂接文件，施工员按「清单外文件先停下」的纪律到本步只能停工）——**① 进入前台扫描**（`lib/notify/reminder_scheduler.dart:8` 触发源①）：在 `ChatController.onAppResumed()`（`lib/chat/chat_controller.dart:2646-2651`）的 `runReminderScan()` 之后追加一次「定时任务到期检查」，沿用其 `_lifecycleGeneration` 守卫，失败照 `runReminderScan`（:2441-2461）的口径如实吞掉、不谎称已执行（`chat_controller.dart` 只接线，业务在引擎里）；已核对冷启动与回前台都走得到这个入口（`chat_page.dart:191-198` 首帧回调在历史装载后调用、:213-217 回前台调用，应用没有可配置启动页）；**② 每日定时点 / 周期兜底**（同文件 :8 触发源②③）：`lib/notify/background_scan.dart` 的 `runHeadlessScan()`（:157）末尾、`runTodoReconcileSegment` 调用（:183-186）之后追加「定时任务到期检查」段——照 `runTodoReconcileSegment`（:193-205）的形态另写一个段函数（复用已自举的 `session` 与已读到的 `settingsPrefs`、不二次 bootstrap、失败如实吞掉并留给下一次扫描、不阻断 expiry 段与 todo 段），遵守文件头纪律（:10-21：后台 isolate 自建存储会话、扫完即弃、不引用主 isolate 单例；段函数不标 `@pragma('vm:entry-point')`，那是给 Workmanager 回调直达的顶层入口的）；不新增常驻后台；**与 PA-2A 的叠加保留**：PA-2A 若已在 `registerScanTasks`（:239）旁增仪式排程注册，那一片原样保留；执行时点与准点口径由施工员对照既有待办提醒链（`todo_alarm_bridge` 准点闹钟 + 扫描对账）实测后在交接说明里写明，做不到准点的如实写进任务行说明、不承诺；计划点复用 `planTodoReminder` 所在的确定性计算层（`lib/notify/reminder_planner.dart:304`，输入形状为待办专用的 `ReminderTaskSpec` :37，需适配定时任务输入——适配在本层做，不在 planner 里另算第二套数字，:8-13 文件头纪律）；发布复用 PublishGate 认领在前 / 发布在后的防重投口径（`lib/notify/publish_gate.dart` 头注释八关）；`actionKind` 三动作：`remind` 发提醒、`create_todo` / `create_schedule` 到点自动建一条并发提醒告知「已自动建待办 / 日程：标题」（§3.1 :557）；执行写 `lastRunAt` / `lastResult` / `lastError`，失败不自动重试（§3.4 :595）。
+6. **暂停 / 恢复与错过处理**：`status = paused` 到点不执行；错过计数按已拍板口径实现——进入前台扫描与恢复时回算 `missedCount`（用户 2026-12-11 开工确认拍板「回到前台时补算」，见待定项第 2 条）；恢复补跑询问按入口分载体：**对话内 `scheduled_task.resume` 走确认卡**（复用 `lib/agent/confirmations.dart`，凭证只认确认卡事件携带的 confirmationId，:12-13）；**中心页直点「恢复」走界面确认弹窗**（无对话轮可承载确认单，语义同 §3.5 :603）——确认则按原动作补跑一次、不确认只保留计数，恢复后从下一周期继续；暂停期间的错过不进 P0-3 未送达中心（`lib/notify/missed_reminders.dart`，`kMissedReminderWindowDays = 7` :25 只收生效中任务的未送达，§3.5 :604）。
 7. **写 5 个 agent 工具并注册**：新建 `lib/agent/tools/scheduled_task_tools.dart`（`add` 缺字段追问一次不猜；`query` 为活读，含 `dryRun = true` 试运行——只算不执行；`pause` / `resume` / `run`），在 `lib/agent/tools/tool_registry_impl.dart` 注册；`lib/agent/tool_executor.dart:167-179` 把 `scheduled_task.query` 排除出幂等重放（照 `todo.query` 先例）；id 生成落 `st${毫秒}n${序号}`（与现有 `'t${...}n${seq}'` / `'s$now-s${seq}'` 同构，见待定项第 5 条）；时刻校验走 `normalizeTimeArg`（`lib/agent/tools/date_arg.dart:72`）+ 第三章中文时刻解析器（依赖 PA-1A 已合入的 `normalizeChineseTimeArg` / `resolveDateTimeArg`，§3.2 :571）；`add` 走「草稿确认后生效」：确认前只写进程内草稿、不落库不发提醒。
 8. **定时任务中心页与双入口**：新建中心页（按 `nextRunAt` 排序、暂停置底、每行展示标题 / 下次执行时间 / 状态 / 上次执行结果与失败原因原文，§3.3 :581），设置页与今日页各加入口；编辑仅限标题 / 触发规则 / 提醒内容三项、改触发规则后 `nextRunAt` 重算；删除走界面确认门（无 agent 工具），确认文案明示「历史执行结果随任务删除，执行记录表未建之前无处可查」（§6 :629）。
-9. **（待开工确认拍板，暂不施工）巡检提醒设置项**：待「八、风险与待定项」第 1 条的拍板结果——拍板「做」则由本批同批补一步施工或由 PA-4A 前小批承接（不允许悬空），拍板「不做」则记入总账待定事项并回填设计文档；拍板前不动 `settings_page.dart` 的临期阈值组（`_expiryGroup`，:955）与 `alert_orchestrator` 分档（`thresholdDays`，:52/:69，`_nextFutureBucket` :513）。
+9. **物品到期巡检提醒设置项（拍板项，已拍板「做」）**：流程下发的本步摘要仍是写单时的句子「（待开工确认拍板，暂不施工）…」——那是拍板前的措辞。用户已于 2026-12-11 开工确认时拍板**「做：新增独立设置项」**，以本节为准、照下面施工。设计原文（§5 :617、§9-C5 :678）：设置里设「物品到期提前 N 天提醒」，默认 3 天；每天首次打开 APP 时检查一次，有在提前天数内到期的物品就提醒，没有就不提醒；同一物品同一天不重复提醒；巡检不由用户自建定时任务创建。
+   - **a. 纯逻辑**：新文件 `lib/notify/expiry_check.dart`（时钟、设置值、物品列表、频控日全部注入；零 Flutter 依赖，不读存储、不发通知）：`expiryCheckDue`——频控日 ≠ 本地自然日即「今天还没检查过」；`expiryCheckCandidates`——复用 `lib/agent/expiry_rules.dart` 的 `statusOf(record, today, thresholdDays)`（:138），以设置值作 `thresholdDays`，取 `ExpiryStatus.expiring` 的物品（已过期 / 无效日期的不在内——它们归既有物品提醒），按到期日从早到晚排；`expiryCheckMessage`——汇总提醒的标题与正文（「有 N 件物品将在 X 天内到期」+ 最多前 3 件的名称与剩余天数）。
+   - **b. 设置值与频控日（轻偏好键，模式同 PA-0B-gap 的标签上限）**：`settings_models.dart` 增 `kExpiryCheckAheadOptions = <int>[1, 3, 7, 14, 30]`、`kDefaultExpiryCheckAheadDays = 3` 与 `int resolveExpiryCheckAheadDays(Object? raw)`——**字符串闭集口径**（`int.tryParse` 后判闭集，null / 解析失败 / 闭集外 → 3；参照 `resolveTodoDefaultTiming` :115-118；**不可照抄 `resolveExpiryThreshold` :55——它只认 num**），`SettingsState`（:140）增 `final int expiryCheckAheadDays`（默认 3）并接 `copyWith`；`settings_store.dart` 的 `SettingsPrefKeys` 增 `expiryCheckAheadDays = 'cc_helper.expiry_check_ahead_days'`（设置值）与 `expiryCheckSentDate = 'cc_helper.expiry_check_sent_date'`（当日已检查的频控日，本地自然日 `YYYY-MM-DD`，照 `briefingSentDate` :46 与 `SettingsBriefingFrequency` :221-236 先例）；`settings_controller.dart` 的 `_withPrefs`（:111-130）读入该设置，新增 `Future<void> setExpiryCheckAheadDays(int n)`（闭集校验 → `prefs.setString` → `copyWith`，仿 `setThreshold` :200-204）。前序合入批次已动这几个设置文件（工具箱批改了 `settings_models` / `settings_store` / `settings_controller` / `settings_page`），行号会漂移，按符号定位。**不进业务信封、不进备份**（换机 / 重装后回默认 3 天，设置行副文案如实写明）；因此不改备份键、清空槽、journal、`ModuleKey` 与工具数。
+   - **c. 设置行**：`settings_page.dart` 在**既有「保质期」组**内、临期阈值行下方新增「到期巡检提醒」行（`_expiryGroup` :955 起的 `_rows('expiry', …)` 行表里追加一项；选项弹层用 `kExpiryCheckAheadOptions`、选中 `state.expiryCheckAheadDays`、成功文案「到期巡检提醒已改为提前 N 天。」、anchor 仿 `'expiry.threshold'` 命名 `'expiry.checkAhead'`）；副文案如实说明与上面的临期阈值是两套相互独立的提前天数（如「每天首次打开 APP 时检查一次，有 N 天内到期的物品就提醒一次；与临期阈值提醒各自独立，不随备份迁移」）；**不新建组**（设置组数被 `test/settings/settings_widget_gallery_entry_test.dart` 钉死）。既有临期提醒链原样不动——临期阈值行与 `alert_orchestrator` 的 `thresholdDays` 分档（:52/:69、`_nextFutureBucket` :513）都不改，巡检是并列的第二套提醒。
+   - **d. 挂检查**：挂在既有触发源①「进入前台扫描」——在步骤 5 已接好的 `ChatController.onAppResumed()`（`chat_controller.dart:2646-2651`）里追加一次巡检判定调用，沿用其 `_lifecycleGeneration` 守卫（`chat_controller.dart` 只接线；业务在 `expiry_check.dart`）。已核对：冷启动与回前台都走得到这个入口（`chat_page.dart:191-198` 首帧回调在历史装载后调用、:213-217 回前台调用，应用没有可配置启动页）。规则：今天还没检查过 → 跑一次检查；有到期物品 → 经既有通知通道（`NotificationService`，`notification_service.dart`，前台经 `notifyGatewayProvider` 取；不另起管线）发提醒，没有 → 不发。检查跑过就把今天写成频控日，当天不再检查——这就是「同一物品同一天不重复提醒」的实现方式。四个例外如实处理：**免打扰窗口内不发送、不写频控日**，窗口结束后的下一次进入前台再检查并送达（判定读既有免打扰开关与窗口，即 `_runtimeSettings()` :2667 起那套输入）；**通知总开关关闭**同免打扰处理（不发、不写频控日）；**物品读失败 → 不发、不写频控日**，下一次进入前台重试（读失败不伪装成「没有到期物品」）；**通知被拒或发送失败 → 照既有物品提醒的降级口径**（不补发、不重试刷屏，频控日照写）。提醒形态优先一条汇总；若既有通道的载荷（`AlertPayload`，`lib/notify/reminder_scheduler.dart:50`，单物品 `itemId` / `dateKey` / 标题正文 / 档位）放不下汇总文案，则退为每件物品一条、`AlertPayload` 原样沿用，点击落点即该物品——两种做法都不新造通道，选了哪种在交接说明里写明。只在进入前台时检查，**不**挂进后台扫描（设计写的是「每天首次打开 APP 时检查一次」）。
+   - **e. 测试**：见「四、测试计划」步骤 5 / 9 各行。
 
 ---
 
@@ -120,6 +134,9 @@
 | 7 | `test/agent/tool_registry_test.dart`（追加钉子）+ `test/agent/agent_loop_test.dart`（:148 计数钉子） | 既有全部 id 逐个仍在册（只增不改先例）+ 本批 5 个新 id 恰好多这 5 个；**工具总数两处计数钉子都改**：`tool_registry_test.dart:83` `registry.tools.length` 与 `agent_loop_test.dart:148` `schemas.length` 均按开工实测 +5、`agent_loop_test.dart:147` 附近注释同步 |
 | 8 | `test/settings/settings_test.dart` 或新增 `test/settings/scheduled_task_entry_test.dart` | 设置页出现定时任务入口行；中心页列表按 `nextRunAt` 升序且暂停任务置底；行上有失败原因原文与「暂停期间错过 N 次」文案；删除确认卡未确认不删除、确认后删除且文案含「历史执行结果随任务删除」；「关机 / 强停后到点不执行」系统边界文案在场；**中心页直点「恢复」弹出确认弹窗问一次是否补跑**（确认补跑恰一次 / 取消不补跑只保留计数，与对话内确认卡路径分开断言） |
 | 8 | `test/today/today_page_test.dart`（追加） | 今日页入口行展示下一个即将执行任务；无生效中任务时不渲染该行（不白占位） |
+| 5 | `test/notify/scheduled_task_engine_test.dart`（同文件追加） | 触发挂接：到期检查入口被调用后，已到期的任务执行恰一次、未到期的零次（注入时钟）；错误隔离照 `runTodoReconcileSegment` 的依赖注入写法断言——定时任务段抛错时其余段仍执行完；确实无法在单测覆盖的挂接语句（如 `chat_controller.dart` 里的一行接线）在交接说明里逐条列明并列入人工走查，不冒充已测 |
+| 9 | `test/notify/expiry_check_test.dart` | `resolveExpiryCheckAheadDays`：`'3'` → 3，null / `'abc'` / 闭集外 → 默认 3；`expiryCheckDue`：频控日为昨天 → 该检查，为今天 → 不检查（注入时钟，含跨午夜）；`expiryCheckCandidates`：设置 3 天时剩余 1 天、3 天的入选，剩余 4 天、已过期、无效日期的不入选，按到期日升序；没有到期物品 → 不发提醒但当天写频控日（同日第二次进入前台不再检查）；有到期物品 → 恰发一次提醒且文案含件数；免打扰窗口内 / 通知总开关关闭 → 不发且不写频控日，条件解除后的下一次检查送达；物品读失败 → 不发、不写频控日、下一次重试；通知被拒 → 不补发、频控日照写 |
+| 9 | `test/settings/scheduled_task_entry_test.dart` 或既有设置测试（追加） | 「保质期」组内出现「到期巡检提醒」行、值为「3 天」；改成「7 天」后轻偏好键写入且状态更新；设置组数不变（`settings_widget_gallery_entry_test.dart` 既有断言不回归）；备份导出键数不因本步变化（只随步骤 3 的 +1 变化） |
 
 不许出现没有有效断言的测试：以上每条都落到具体 expect；人工走查项见「七、验收对照」中标「人工」的条目，不冒充测试。
 
@@ -159,9 +176,11 @@
 |---|---|---|---|
 | Agent 工具 | 63 → **68**（63 + 5） | 实测基线 + 5。按 LEDGER 批次序与 README §4：PA-0B +1、PA-0D +7、PA-0D-gap +1~2 → 预期基线 **72–73**，本批后 **77–78**（与 README §4 PA-2B 行一致） | 5 个：`scheduled_task.add / query / pause / resume / run`；试运行并入 `query.dryRun` 不另设工具（:650） |
 | 备份键 | 20 → **21**（20 + 1） | 实测基线 + 1。P1-3（PA-0D）已带 `ledgerBudget` +1 → 预期基线 **21**，本批后 **22**；第一章两键（`chat.archives` / `crossDomainLinks`）属 PA-3A 在本批之后，不计入本批 | 新负载键 `scheduledTasks`（**驼峰**，见「命名口径」——蛇形会使 census 源码侧少数 1；`StorageKeys` 字符串值仍为 `shelf-life-manager-v1_scheduled_tasks` 不变）；同一笔账不各算各的（:666） |
-| 清空槽 | 12 → **13**（12 + 1） | 实测基线 + 1。P1-3（PA-0D）已 +1 → 13；PA-2A 主线（草稿键落槽，README §10 第 4 项推荐口径）再 +1 → 预期基线 **14**，本批后 **15**；PA-2A 拍板回退（不落槽）则基线 13、本批后 **14**——**以 `clearSlots` 实际点数为准** | 新槽 `scheduledTasks`（**驼峰**）追加尾部，只清任务表不碰待办 / 日程 / 提醒历史（:652） |
-| journal | v6 → **v7** | 实测值 + 1。上游：PA-0D 落 **v7**、PA-2A 主线（落槽）落 **v8** → 本批预期 **v9**；PA-2A 拍板回退不落槽则本批 **v8**（与 README §4 PA-2B 行「v9 / 回退 v8」同口径）。第四章 §8 :653 只写 v6→v7 是未交叉上游的内部口径，勿照抄 | 槽位表变化一次递进一次，照 P1-2/P1-4（v5→v6）同口径 |
+| 清空槽 | 12 → **13**（12 + 1） | 实测基线 + 1。P1-3（PA-0D）已 +1 → 13；PA-2A（草稿键落槽——用户 2026-12-11 已拍板「新增清空槽」）再 +1 → 预期基线 **14**，本批后 **15**——**以 `clearSlots` 实际点数为准** | 新槽 `scheduledTasks`（**驼峰**）追加尾部，只清任务表不碰待办 / 日程 / 提醒历史（:652） |
+| journal | v6 → **v7** | 实测值 + 1。上游：PA-0D 落 **v7**、PA-2A（落槽，已拍板）落 **v8** → 本批预期 **v9**（与 README §4 PA-2B 行同口径）。第四章 §8 :653 只写 v6→v7 是未交叉上游的内部口径，勿照抄 | 槽位表变化一次递进一次，照 P1-2/P1-4（v5→v6）同口径 |
 | ModuleKey | 8 值 | **保持开工实测值不变，本批零增量（+0）**：预期 `ModuleKey` **9** 值（PA-0D 已加 `ledgerBudget`，backup.dart 枚举）、`DataCenterModule` **8** 值；不新增数据中心模块（:654，C7 :680 已定） | 写增量不写死绝对值，与其余四行同口径；两枚举名字区分见基线表注 |
+
+步骤 9 的巡检提醒设置项**不改变任何口径**：设置值与频控日是轻偏好键（`SharedPreferences` 层，不进业务信封与备份），巡检不新增 agent 工具、不新增清空槽、不动 journal 与 `ModuleKey`——上表五项增量不含步骤 9。
 
 施工时实测命令（合入前与合入后各跑一次，两路取证）：`node docs/development/personal-agent-2026-12-10/tools/census.mjs --expect '{"tools":[…],"backupKeys":[…],"clearSlots":[…],"journal":[…]}'`（区间按上表预期填；本撰写员未运行该命令，上表「预期」是推算不是实测——施工第一步先跑实测再定钉子数字）。测试钉子（`tool_registry_test.dart` 的 id 列表、`storage_export_clear_queue_test.dart` 的键数、`clear_journal_test.dart` 的槽数）与实测同步，源码侧与钉子侧不一致时 census 会 `ok=false`。
 
@@ -172,19 +191,20 @@
 | # | 验收标准（§6 原文摘要） | 映射 |
 |---|---|---|
 | 1 | 「每周一 9 点提醒我交物业费」解析成草稿：`repeat=weekly`、`weekday=1`、`time=09:00`、`actionKind=remind`；未确认前任务表为空、无提醒 | 测试：`test/agent/scheduled_task_tools_test.dart`（解析字段 + 确认前空表）；人工：真机对话走查一次创建话术 |
-| 2 | 确认后列表出现该任务、下次执行为下周一 09:00；暂停后到点不发提醒、`missedCount` +1；恢复询问一次是否补跑、确认则补跑一次；恢复后下次为再下一周一 09:00 | 测试：`next_scheduled_run_test.dart`（周一序列）+ `scheduled_task_engine_test.dart`（暂停 / 回算 / 确认补跑 / 周期继续）；人工：中心页走查暂停→恢复全流程。注：冷启动场景的计数依赖待定项第 2 条的推荐口径（前台扫描回算） |
+| 2 | 确认后列表出现该任务、下次执行为下周一 09:00；暂停后到点不发提醒、`missedCount` +1；恢复询问一次是否补跑、确认则补跑一次；恢复后下次为再下一周一 09:00 | 测试：`next_scheduled_run_test.dart`（周一序列）+ `scheduled_task_engine_test.dart`（暂停 / 回算 / 确认补跑 / 周期继续）；人工：中心页走查暂停→恢复全流程。注：冷启动场景的计数按待定项第 2 条的已拍板口径（前台扫描回算） |
 | 3 | 手动执行立即发一条提醒、`lastRunAt` / `lastResult=success` 更新、`nextRunAt` 不变；试运行只展示下次时间与预览内容，不发提醒、不改 `lastRunAt` | 测试：`scheduled_task_tools_test.dart` + `scheduled_task_engine_test.dart` 成对断言 |
 | 4 | `monthly` 缺 `dayOfMonth` 追问一次不猜；31 日任务 2 月按 28 / 29 日算 | 测试：`scheduled_task_tools_test.dart`（追问）+ `next_scheduled_run_test.dart`（钳制表驱动） |
 | 5 | 执行失败任务行展示原因原文、`lastResult=failed`、无自动重试 | 测试：`scheduled_task_engine_test.dart`（写盘失败注入）；人工：中心页失败行文案走查 |
 | 6 | 删除走确认门：未确认不删；删除后不再执行；确认文案明示历史执行结果随任务删除无处可查 | 测试：`test/settings/scheduled_task_entry_test.dart`（确认门 + 文案断言）；核对凭证纪律与 `lib/agent/confirmations.dart:12-13` 一致 |
+| 7 | §5 :617 巡检：设置里设「物品到期巡检提醒」提前 N 天，默认 3 天；每天首次打开 APP 时检查一次，有在提前天数内到期的物品就提醒，没有就不提醒；同一物品同一天不重复提醒；巡检不由用户自建定时任务创建 | 测试：`test/notify/expiry_check_test.dart`（判定、频控、免打扰顺延、读失败）+ 设置行测试（默认 3 天、改值持久化、组数不变）；人工：真机改设置后次日首次打开 APP 收到一次提醒、当天不再重复 |
 
 ---
 
 ## 八、风险与待定项
 
-1. **巡检设置无法按现文施工（已核实矛盾，待开工确认拍板）**：设计文档 §5 :617 写巡检「物品到期提前 N 天提醒（默认 3 天）」，但现有物品提醒阈值默认 7 天（`lib/core_logic/core/core.dart:125` `'threshold': 7`；`lib/settings/settings_page.dart` :960-966 临期阈值行可改，档位 3/7/15/30；`lib/notify/alert_orchestrator.dart:52/:69` `thresholdDays` 已按其分档预排提醒，:513 `_nextFutureBucket` 含未来档位），且 `kCrossDomainExpiryWindowDays = 3`（`lib/agent/cross_domain.dart:402`）是 P1-5 规则①的建议窗口常量而非设置项。文档未说明巡检是复用现有 threshold 还是新增独立设置项：复用则「默认 3 天」与现状冲突，新增则两套提前天数并存。**归宿机制（防悬空）**：本矛盾需列入 README §10「开工前确认施工计划」的问项（第四章巡检：做——复用现有临期阈值 / 新增独立设置项，或不做；截至本工单修订时该等人点问项尚无此项，需主流程落实）；拍板「做」则指定承接批次（PA-2B 同批补一步，或 PA-4A 前小批）并记总账，拍板「不做」则在总账待定事项记录并回填设计文档。拍板前本批不实现巡检，中心页与设置页不预留假入口。
-2. **missedCount 计数时机未定义（已核实矛盾，按推荐口径施工、待用户确认）**：§3.5 :602「暂停期间每到一个执行点 missedCount +1」在暂停期间无活动调度器（`reminder_scheduler.dart:8` 三触发源均为扫描式，无常驻后台）时无法逐点计数；§6 :625 的冷启动场景也没有扫描点说明。本工单推荐口径：**进入前台扫描回算 + 恢复时回算**（打开 APP / 恢复时按触发规则展开暂停区间内的执行点逐个计数），满足冷启动验收；若用户要求「到点即时计数」则需新增常驻调度，与「不做云端定时执行 / 无后台常驻」的边界冲突，需明确拍板。
-3. **journal 与清空槽的交叉合入值**：第四章 §8 :653 只写 v6→v7、:666 只交叉了工具数与备份键，未交叉 journal 与清空槽；第六章（PA-0D 先合）同样写 v7；附录三 :1616 的「v6 → v8」全局推导也只计了 P1-3 与 P1-C 两次槽表变化、未计 PA-2A 主线的草稿键落槽。按批次序本批预期 **v9**（PA-0D v7 + PA-2A 主线 v8 + 本批 +1；PA-2A 拍板回退不落槽则 **v8**），与 README §4 PA-2B 行同口径；工单口径已按「实测值 +1」写，施工时以 census 实测为准，不照抄 §8 的 v7。
+1. **巡检提醒做成独立设置项、与现有临期阈值并存（已核实矛盾，用户 2026-12-11 开工确认已拍板「做」）**：设计文档 §5 :617 写巡检「物品到期提前 N 天提醒（默认 3 天）」，但现有物品提醒阈值默认 7 天（`lib/core_logic/core/core.dart:125` `'threshold': 7`；`lib/settings/settings_page.dart` :960-966 临期阈值行可改，档位 3/7/15/30；`lib/notify/alert_orchestrator.dart:52/:69` `thresholdDays` 已按其分档预排提醒，:513 `_nextFutureBucket` 含未来档位），且 `kCrossDomainExpiryWindowDays = 3`（`lib/agent/cross_domain.dart:402`）是 P1-5 规则①的建议窗口常量而非设置项。文档未说明巡检是复用现有 threshold 还是新增独立设置项：复用则「默认 3 天」与现状冲突，新增则两套提前天数并存。**拍板结果（2026-12-11 开工确认）**：主会话已把此项作为明确问项转给用户，用户选定**「做：新增独立设置项」**（跨章评审意见 P2）——独立的「物品到期巡检提醒」提前 N 天、默认 3 天，每天首次打开 APP 检查一次，由本批步骤 9 承接。与现有「临期阈值」（默认 7 天）并存两套提前天数，是用户知悉并接受的代价，设置行副文案如实说明两者相互独立。「巡检不由用户自建定时任务创建」照旧成立（不做项 9）。设计文档 §5 :617 / §9-C5 与实现的对应关系记总账，收尾批 PA-4A 回填设计文档时注明。
+2. **missedCount 计数时机未定义（已核实矛盾，用户 2026-12-11 开工确认已拍板「回到前台时补算」）**：§3.5 :602「暂停期间每到一个执行点 missedCount +1」在暂停期间无活动调度器（`reminder_scheduler.dart:8` 三触发源均为扫描式，无常驻后台）时无法逐点计数；§6 :625 的冷启动场景也没有扫描点说明。本工单推荐口径：**进入前台扫描回算 + 恢复时回算**（打开 APP / 恢复时按触发规则展开暂停区间内的执行点逐个计数），满足冷启动验收；用户已选定此口径。「到点即时计数」需新增常驻调度，与「不做云端定时执行 / 无后台常驻」的边界冲突，不采用。
+3. **journal 与清空槽的交叉合入值**：第四章 §8 :653 只写 v6→v7、:666 只交叉了工具数与备份键，未交叉 journal 与清空槽；第六章（PA-0D 先合）同样写 v7；附录三 :1616 的「v6 → v8」全局推导也只计了 P1-3 与 P1-C 两次槽表变化、未计 PA-2A 主线的草稿键落槽。按批次序本批预期 **v9**（PA-0D v7 + PA-2A v8 + 本批 +1；草稿键清空口径已拍板「新增清空槽」，回退分支不再适用），与 README §4 PA-2B 行同口径；工单口径已按「实测值 +1」写，施工时以 census 实测为准，不照抄 §8 的 v7。
 4. **`envelope.dart:300-301` 注释解冻**：现注释宣称 chat 键「不归 clearAll 管（清空全部的槽位表已冻结）」，本批清空槽 +1 需解冻该表——步骤 1 必须同步改写该注释（改为「槽位表随本批解冻，新增槽见 clearSlots」之类如实表述），并核对该注释的既有断言（`clear_journal_test.dart` J10「chat 键不入 clearAll」）：chat 键本身仍不入清空槽（本批新增的是 `scheduledTasks` 槽），J10 语义不变、注释表述要改。
 5. **id 命名与文档推荐名不同构**：§3.1 :553 推荐 `st_<随机 / 时间戳>`，但现有实体 id 全为「前缀 + 时间戳 + 自增序号、无随机无下划线」（待办 `'t${毫秒}n${序号}'` `lib/core_logic/todo/todo.dart:535`；日程 `'s$now-s${序号}'` `lib/agent/commands/schedule_commands.dart:114`）。本工单落名 `st${毫秒}n${序号}`（同构现有口径，确定性、创建后不变）；若用户坚持字面 `st_` 前缀形态需回写设计文档。
 6. **执行引擎对 reminder_planner 的适配**：planner 当前是待办专用（`ReminderTaskSpec` :37 / `planTodoReminder` :304），定时任务计划点复用需适配输入形状——适配放引擎侧（本批新建代码），不改 `planTodoReminder` 既有签名与待办口径（避免碰 golden 与 P0-3 链路回归面）；若评审认为必须下沉进 planner，需先扩测试面再动。

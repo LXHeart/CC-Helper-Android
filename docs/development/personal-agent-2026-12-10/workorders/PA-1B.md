@@ -147,7 +147,7 @@
 | `cc_helper_app/lib/chat/chat_page.dart` | 输入区附近不记模式开关按钮；开启时输入区上方常驻提示行（形态参照现有输入超限提示行，符号定位：`ChatComposer` 组件使用处上方的条件 Padding；PA-0C 的裁剪提示行也在该区域，注意共存不重叠）；开/关即时状态反馈文案 |
 | `cc_helper_app/lib/chat/widgets/chat_composer.dart` | 仅当布局需要把开关钮放进输入栏内部时才改（`ChatComposer` 类在 :37）；**禁止**为此重构输入栏 |
 | `cc_helper_app/lib/agent/cards.dart` | `CardModule`（:73）新增 `preferenceCandidate` 值（注释 :91-92 已写明：新增枚举值必须同步 result_card 三处 switch）；新增候选卡 `CardPayload`（:265）构造与 `CardAction`（:179）两动作（确认生效 / 不用记）。⚠️ 本批合入后 `CardModule` 值数 **+1**（写单时点 10 值 → 11），后续批次（如 PA-2A 再加 `ritual`）引用该枚举前值时**以开工实测为准**，不得照抄本表数字 |
-| `cc_helper_app/lib/chat/widgets/result_card.dart` | 三处 `switch` 补新分支（符号定位：`_accentOf` / `_moduleName` / `_moduleIcon` 三个方法内的 `switch (module)`；写单时点 :802/:835/:864，PA-0D 订阅工具结果卡合入后漂移） |
+| `cc_helper_app/lib/chat/widgets/result_card.dart` | 三处 `switch` 补新分支（符号定位：`_accentOf` / `_moduleName` / `_moduleIcon` 三个方法内的 `switch (module)`；写单时点 :802/:835/:864；行号只随实际触碰本文件的批次漂移——PA-0D 未动这两个文件，施工按符号定位） |
 | `cc_helper_app/lib/ai/prompts.dart` | `AppPrompts`（:20）追加 `preference.candidate` 用途说明（只提议、不执行、每轮至多一条、不混在正文） |
 | `cc_helper_app/lib/settings/settings_store.dart` | `SettingsPrefKeys`（:33-124）加两键（裁决 6） |
 | `cc_helper_app/lib/settings/settings_models.dart` | `SettingsState`（:140-166）加 `prefConfidenceThreshold`（默认 '0.5'）/`candidateTtlDays`（默认 90） |
@@ -269,7 +269,7 @@
 
 ### 9.1 风险
 
-1. **与前序/后续批次的同文件冲突**（核对员 overlapFiles 实证 + 总审 P7 修订）：`settings_page.dart`（本批落「对话」组三行，须连带更新 PA-0C-gap 的 W1 断言；后续第九章相关批不再有「迁移」动作）、`chat_page.dart` / `chat_composer.dart`（PA-0C 的裁剪提示行与本批不记模式提示行同在输入区上方，注意共存不重叠）、`chat_controller.dart`（PA-0C 改发送组装与历史路径、本批改闸口与检测，改动点交错）、`cards.dart` / `result_card.dart`（PA-0D 的 7 个订阅工具与本批候选卡都要动 `CardModule` 与三处 switch）、`storage_service.dart`（第一/四/六章改备份键与清空槽）、`preference_store.dart`（信封 version 恒 1 的兼容假设：他章若动备份恢复链需同步确认）。**口径免责面（总审 P2 扩展）**：本批声明「增量 0」的五项口径及 `CardModule` 值数，在他章合入后都会变——后续任何批次引用本批写下的数字都必须按其开工实测重算，不得照抄；本批自己的断言一律引用开工 census 实测值。先后进入同一区域时，保留本章语义、合并对方改动，冲突先报告不硬冲。
+1. **与前序/后续批次的同文件冲突**（核对员 overlapFiles 实证 + 总审 P7 修订）：`settings_page.dart`（本批落「对话」组三行，须连带更新 PA-0C-gap 的 W1 断言；后续第九章相关批不再有「迁移」动作）、`chat_page.dart` / `chat_composer.dart`（PA-0C 的裁剪提示行与本批不记模式提示行同在输入区上方，注意共存不重叠）、`chat_controller.dart`（PA-0C 改发送组装与历史路径、本批改闸口与检测，改动点交错）、`cards.dart` / `result_card.dart`（本批候选卡要动 `CardModule` 与三处 switch；PA-0D 的 7 个订阅工具未动这两个文件——订阅工具复用既有模块卡，跨章评审意见 P6 更正）、`storage_service.dart`（第一/四/六章改备份键与清空槽）、`preference_store.dart`（信封 version 恒 1 的兼容假设：他章若动备份恢复链需同步确认）。**口径免责面（总审 P2 扩展）**：本批声明「增量 0」的五项口径及 `CardModule` 值数，在他章合入后都会变——后续任何批次引用本批写下的数字都必须按其开工实测重算，不得照抄；本批自己的断言一律引用开工 census 实测值。先后进入同一区域时，保留本章语义、合并对方改动，冲突先报告不硬冲。
 2. **LLM 提议稳定性**：模型可能不调用 `preference.candidate`、或带非法参数；行为兜底为「丢弃、不崩、无失败卡」（测试 11③）。该路漏检不阻塞验收（规则路独立成立）。
 3. **流式事件顺序**：内部工具的 `ToolCall*` 事件与正文 `TextDelta` 混排时，控制器现有分发逻辑需保持「正文先上屏、工具调用后处理」的既有语义；回归 `test/chat/tool_flow_test.dart` 与 `test/agent/tool_call_split_e2e_test.dart`。
 4. **历史写盘有双写口（评审 P2 扩）**：不记模式的「不进历史」闸必须盖两个口——① 文本/卡片路径 `_historyAppend`（调用点很多，写单时点实测 11 处：chat_controller.dart:602、:1469、:1753、:1887、:1938、:2289、:2547、:2595、:2743、:2762、:2806；PA-0C 合入后会增减，以 grep `_historyAppend` 实测为准，闸在方法入口统一短路，不得散布判断）；② **语音路径 `_persistVoiceEntry` 的 append 分支**（chat_controller.dart:851，调用点 sendVoice 的 :633 持久化，先于文本路径、绕过 `_historyAppend`——只闸 ① 会让「不进历史、不进备份」承诺被语音消息击穿，备份读的正是同一个键）。replace 分支经核对无害（chat_history.dart:336-339 对不存在 id 直接 return）。
