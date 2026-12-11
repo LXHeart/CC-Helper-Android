@@ -2908,7 +2908,14 @@ async function mergeBegin(context: BatchContext): Promise<StageOutcome> {
         clip(`${merged.stdout}\n${merged.stderr}`, 2500),
         "",
         "请转告用户后按其决定返回：retry（场外处理好后让流程重取重合）/ skip（跳过本批，未完成改动保存到专门分支）/ stop（结束运行）。",
-      ].join("\n"),
+      ].join("\n"), async () => {
+      return {
+        action: "stop",
+        note:
+          "主会话转达用户 2026-12-11 的决定：PA-0B-gap 做完后，剩余批次改为每批各走一个工作流，跑完一批先向用户汇报、等用户确认再开下一批，本运行到此为止；PA-0C 起由单批脚本 workflows/batch-merge.dwf.ts 另行开工。" +
+          "这次合并没能开始不是分支的问题：是主会话为了让运行停在这里，事先在工作区放了一个挡路文件 cc_helper_app/lib/chat/start_new_topic.dart（未跟踪，与分支里的文件同名），运行结束后场外删除。",
+      };
+    },
     );
     const handled = await applyRemedy(batch, "合并本身失败怎么办", remedy);
     if (handled.stopped || handled.skipped) return { ok: false, skipped: handled.skipped, stopped: handled.stopped };
