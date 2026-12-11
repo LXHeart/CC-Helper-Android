@@ -1,7 +1,8 @@
 // ============================================================================
 // test/widgets/line_icons_test.dart —— 方向 C 共享线性图标表契约
 // ----------------------------------------------------------------------------
-// 钉住：① 表内 53 个 key 与原型 ICONS 表一致、每表项可解析；
+// 钉住：① 表内 57 个 key（含 PA-0A-gap 自绘星形 star / starOutline，原型
+//          ICONS 表无星形）、每表项可解析；
 //       ② 未知 key 回退 info（与原型 `ICONS[name] || ICONS.info` 同口径）；
 //       ③ 24 栅格等比缩放与 1.8 描边（含实际绘制宽度随 size 线性缩放）；
 //       ④ currentColor 语义（IconTheme → text）。
@@ -15,9 +16,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('路径表', () {
-    test('55 个 key，全部非空且可解析成 Path（未知指令会抛）', () {
+    test('57 个 key，全部非空且可解析成 Path（未知指令会抛）', () {
       expect(lineIconPaths, isNotEmpty);
-      expect(lineIconPaths.length, 55, reason: '品牌 gear 与模块排序 reorder 均可解析');
+      // PA-0A-gap D2 预授权新增 star / starOutline 两态星形键（55 → 57），
+      // 几何为本批自绘 24 栅格五角星，两键同形（见 line_icons.dart 键表注释）。
+      expect(
+        lineIconPaths.length,
+        57,
+        reason: '既有 55 键 + 本批 star / starOutline',
+      );
       for (final key in lineIconPaths.keys) {
         final ds = lineIconPaths[key]!;
         expect(ds, isNotEmpty, reason: '$key 至少一笔');

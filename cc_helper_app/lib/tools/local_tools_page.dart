@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +39,12 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   /// 开发文本组是否展开（P1-7：默认折叠，只在浏览态生效）。
   bool _devExpanded = false;
 
+  /// 上一次收藏写盘的在途链（连点串行化用，见 `_toggleFavorite` 注释）。
+  ///
+  /// 链上每个 Future 都在 `_toggleFavorite` 的 `finally` 中正常完成（写失败
+  /// 已在链内吞掉、不向上抛），等待方无需再捕获错误。
+  Future<void> _favoriteWrite = Future<void>.value();
+
   /// 设置里的「开发文本组隐藏」开关（偏好未读出时按显示处理，不阻塞页面）。
   bool get _devHidden =>
       ref
@@ -43,6 +52,71 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
           .value
           ?.getBool(SettingsPrefKeys.devToolsHidden) ??
       false;
+
+  /// 收藏的工具 id 集合（设计 3.3.4 / Q4；直读偏好，与 `_devHidden` 同构）。
+  ///
+  /// 缺键 / 非法 JSON / 非字符串数组 → 按空收藏处理、不判损坏、不阻塞页面：
+  /// 收藏仅「收藏」区展示态、非业务数据（可由用户重新点星重建），
+  /// 不进备份信封 / clearSlots / ModuleKey（同 `devToolsHidden` 轻偏好口径）。
+  ///
+  /// `every is String` 属冗余防御：删掉它，混型数组经 `cast<String>()` 展开
+  /// 抛出的 TypeError 仍落在 `on Object` 内（展开在 try 块中）、行为不变；
+  /// 保留是把「非字符串数组 → 空收藏」口径写在明处，不依赖 cast 的惰性
+  /// 抛错细节（评审 M1）。
+  Set<String> get _favoriteIds {
+    final raw = ref
+        .watch(settingsPrefsProvider)
+        .value
+        ?.getString(SettingsPrefKeys.toolFavorites);
+    if (raw == null) return const <String>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List && decoded.every((entry) => entry is String)) {
+        return <String>{...decoded.cast<String>()};
+      }
+    } on Object {
+      // 非法 JSON：按空收藏如实呈现「无收藏」，不做损坏标记。
+    }
+    return const <String>{};
+  }
+
+  /// 点星切换收藏（设计 3.3.4 / Q4；写以落盘成功为成功 · OV-2）。
+  ///
+  /// 连点串行化（评审 C1）：写盘不经过 provider 状态、`setState` 又在落盘
+  /// 成功后才刷新——上一次写挂起期间第二次点击读到的 `_favoriteIds` 仍是
+  /// 旧值，两次点击各自从同一初始集合计算 toggle、落盘同一个值，点两次只
+  /// 生效一次、与点击次数语义相反。因此每次点击先**同步**登记本图为在途写
+  /// （先于任何 await，保证后续点击必然排队），等上一次写结束（成败皆放行）
+  /// 后，再基于最新落盘集合计算本次切换（T12 钉行为）。
+  ///
+  /// 切换口径：等偏好就绪 → `setString` 落盘 → 全部成功才 `setState` 刷新；
+  /// 偏好未就绪（provider 处于错误态，`.future` 抛错）或写入抛错 → 星标
+  /// 保持原态、收藏区不动、不假报成功（总则「不说谎」：失败时不弹
+  /// 「已收藏」类提示）。
+  Future<void> _toggleFavorite(String id) async {
+    final pending = _favoriteWrite;
+    final done = Completer<void>();
+    _favoriteWrite = done.future;
+    try {
+      await pending;
+      if (!mounted) return;
+      final next = <String>{..._favoriteIds};
+      if (!next.remove(id)) next.add(id);
+      try {
+        final prefs = await ref.read(settingsPrefsProvider.future);
+        await prefs.setString(
+          SettingsPrefKeys.toolFavorites,
+          jsonEncode(next.toList()),
+        );
+      } on Object {
+        // 未就绪 / 写失败：不切换、不假报成功。
+        return;
+      }
+      if (mounted) setState(() {});
+    } finally {
+      done.complete();
+    }
+  }
 
   /// 浏览态（无搜索、无分类筛选）才分组展示；搜索 / 筛选走平铺匹配。
   bool get _browsing => _query.trim().isEmpty && _category == null;
@@ -74,6 +148,12 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
     final dailyItems = dailyTools(allItems);
     final devItems = devTools(allItems);
     final devHidden = _devHidden;
+    // 收藏区条目：`registerLocalTools()` 全量顺序里过滤 id ∈ 收藏集展示
+    // （设计 3.3.4 / Q4；不做收藏时间序 / 自定义排序，工单 §8.2 风险 2）。
+    final favoriteItems = <LocalToolItem>[
+      for (final item in allItems)
+        if (_favoriteIds.contains(item.id)) item,
+    ];
     final recent = <LocalToolItem>[];
     for (final id in _recentIds) {
       for (final item in allItems) {
@@ -134,6 +214,15 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
           ],
           const SizedBox(height: 14),
           if (browsing) ...[
+            // 「收藏」区（设计 3.3.4 / Q4）：浏览态置顶展示在日常组之上；
+            // 空收藏整个区不渲染（工单 §5 纪律 5 / T1）；搜索与分类 chip
+            // 态在本 `if (browsing)` 块外，收藏区随之不出现（T6）。
+            if (favoriteItems.isNotEmpty) ...[
+              Text('收藏', style: TextStyle(color: tokens.color('sub'))),
+              const SizedBox(height: 10),
+              for (final item in favoriteItems) _toolTile(tokens, item),
+              const SizedBox(height: 14),
+            ],
             Text('日常工具', style: TextStyle(color: tokens.color('sub'))),
             const SizedBox(height: 10),
             for (final item in dailyItems) _toolTile(tokens, item),
@@ -176,8 +265,15 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
     );
   }
 
-  /// 目录里的一行工具入口。
+  /// 目录里的一行工具入口；trailing 带收藏星标两态钮（设计 3.3.4 / Q4）。
+  ///
+  /// 星标态由 `_favoriteIds.contains(item.id)` 决定：点亮 `star`（C3 已选中
+  /// → `blue-d` 图标通道），空心 `starOutline`（动作图标 → `sub`）。
+  /// 两态键名与 `lineIconPaths` 逐字一致——`pathsFor` 对未知名静默回退
+  /// `info`，键名错即三处渲染全画错且无报错。日常 / 开发 / 搜索平铺三处
+  /// 渲染共用本构造器，星标自动全带。
   Widget _toolTile(AppTokenSet tokens, LocalToolItem item) {
+    final favorite = _favoriteIds.contains(item.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
@@ -191,7 +287,22 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
           leading: LineIcon(item.icon, color: tokens.color('text')),
           title: Text(item.title),
           subtitle: Text(item.subtitle),
-          trailing: LineIcon('chev', color: tokens.color('sub'), size: 18),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: () => _toggleFavorite(item.id),
+                icon: LineIcon(
+                  favorite ? 'star' : 'starOutline',
+                  color: tokens.color(favorite ? 'blue-d' : 'sub'),
+                  size: 20,
+                ),
+                tooltip: favorite ? '取消收藏' : '收藏',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              ),
+              LineIcon('chev', color: tokens.color('sub'), size: 18),
+            ],
+          ),
           onTap: () => _open(item),
         ),
       ),

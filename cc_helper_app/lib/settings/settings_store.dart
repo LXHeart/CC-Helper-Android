@@ -127,6 +127,13 @@ class SettingsPrefKeys {
   /// ⚠️ 只影响工具目录浏览态的分组展示：隐藏后首屏不再出现开发文本分组，
   ///   但搜索 / 点「开发文本」分类仍可找到并打开这些工具（不删工具）。
   static const String devToolsHidden = 'cc_helper.dev_tools_hidden';
+
+  /// 工具箱 · **收藏工具集合**（设计 3.3.4 / Q4：内容 = JSON 数组（工具 id
+  ///   字符串）；未设置 / 非法 JSON → 按空收藏处理，可由用户重新点星重建）。
+  ///
+  /// ⚠️ 仅工具目录「收藏」区展示态，不承载业务事实：不进备份信封、不在
+  ///   `clearSlots`、不进 `ModuleKey`（同 `devToolsHidden` 轻偏好口径）。
+  static const String toolFavorites = 'cc_helper.tool_favorites';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。
