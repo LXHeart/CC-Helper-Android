@@ -4,6 +4,7 @@
 // 依据：需求稿 §6（U3 单一列表 / 纯文本 / 标题可空取正文首行）
 //       + 工程设计 §2.1（独立信封）§2.4（命令层唯一写入口）§6（AD-024 出网）
 //       + NOTE-AC-01~08（落库 / 失败 / 确认删除 / 多候选 / 损坏态 / 本地检索）
+//       + P1-6（笔记升级：全文检索 + 标签 + 附件摘要；审阅报告 §五 P1-6）
 //
 // 【口径要点】
 //   · **写路径只经 [NotesCommands]**（S1 冻结签名；本层不另开第二条落库路径）；
@@ -12,8 +13,14 @@
 //     `outboundPolicy = countOnly`（回填只带 `{status, matchedCount}`，
 //     不带任何已存标题 / 正文 —— U8 默认私有；最终出站守卫归 S7）；
 //   · 删除 / 追问走既有歧义阶梯（确认门 OV-6；多关键词命中 → 候选卡）。
+//   · P1-6：检索口径与列表页**同一份**（`Note.matchesQuery`：多词分词 AND，
+//     标题 / 正文 / 标签 / 附件摘要都参与）；标签筛选走 `tag` 参数；
+//     `notes.attachSummary` 只追加附件摘要，**不放宽出网口径**（写类回填
+//     仍由 OutboundGuard 就地最小化，见 outbound_guard.dart）。
 // ============================================================================
 
+import '../../storage/envelope.dart'
+    show Note, normalizeNoteAttachmentSummary, normalizeNoteTags;
 import '../../storage/storage_service.dart' show NotesStore;
 import '../card_helpers.dart';
 import '../data_repositories.dart';
@@ -24,7 +31,7 @@ import '../tool_registry.dart';
 import '../commands/command_outcome.dart';
 import '../commands/notes_commands.dart';
 
-/// 笔记工具族（5 项）。
+/// 笔记工具族（6 项）。
 class NotesTools {
   /// 构造工具族（无状态）。
   const NotesTools();
@@ -36,6 +43,7 @@ class NotesTools {
     NotesQueryTool(),
     NotesUpdateTool(),
     NotesDeleteTool(),
+    NotesAttachSummaryTool(),
   ];
 }
 
@@ -78,6 +86,14 @@ abstract class _NotesTool extends ToolSpec {
         return '正文最多 5000 字（追加后整篇也算），这条没有写入。';
       case errNoteTitleTooLong:
         return '标题最多 50 个字，这条没有写入。';
+      case errNoteTagInvalid:
+        return '标签要是 1 到 10 个字，不能有换行，也不能重名。';
+      case errNoteTooManyTags:
+        return '每条笔记最多 3 个标签。';
+      case errNoteSummaryEmpty:
+        return '附件摘要不能是空的。';
+      case errNoteSummaryTooLong:
+        return '附件摘要最多 2000 字，这条没有写入。';
       default:
         return '这条没能记上（$code）。';
     }
@@ -106,6 +122,8 @@ abstract class _NotesTool extends ToolSpec {
             title: n.title,
             body: n.body,
             updatedAt: n.updatedAt,
+            tags: n.tags,
+            attachmentSummary: n.attachmentSummary,
           ),
         )
         .toList();
@@ -201,6 +219,8 @@ class NotesNoteView {
     required this.title,
     required this.body,
     required this.updatedAt,
+    this.tags = const <String>[],
+    this.attachmentSummary,
   });
 
   /// 笔记 id。
@@ -215,6 +235,12 @@ class NotesNoteView {
   /// 最近更新时刻（毫秒）。
   final int updatedAt;
 
+  /// 标签（P1-6）。
+  final List<String> tags;
+
+  /// 附件摘要（P1-6）。
+  final String? attachmentSummary;
+
   /// 派生标题（正文首行；U3）。
   String get firstLine => notesFirstLineOf(body);
 
@@ -222,11 +248,24 @@ class NotesNoteView {
   String get displayTitle =>
       (title == null || title!.isEmpty) ? firstLine : title!;
 
-  /// 关键词是否命中（显式标题 / 派生首行 / 正文都参与，本机检索）。
-  bool matches(String keyword) =>
-      (title?.contains(keyword) ?? false) ||
-      firstLine.contains(keyword) ||
-      body.contains(keyword);
+  /// 与存储模型同形的检索口径（`Note.matchesKeyword` 唯一实现；对话
+  /// `notes.query` 与列表页检索同一口径，P1-6）。
+  Note get _asNote => Note(
+    id: id,
+    title: title,
+    body: body,
+    createdAt: 0,
+    updatedAt: updatedAt,
+    source: 'manual',
+    tags: tags,
+    attachmentSummary: attachmentSummary,
+  );
+
+  /// 关键词是否命中（显式标题 / 派生首行 / 正文 / 标签 / 附件摘要）。
+  bool matches(String keyword) => _asNote.matchesKeyword(keyword);
+
+  /// 全文检索（多词分词 AND；空检索 = 全量）。
+  bool matchesQuery(String query) => _asNote.matchesQuery(query);
 }
 
 /// 正文首行（派生标题的唯一口径；U3）。
@@ -250,7 +289,20 @@ NotesNoteView _viewOfMap(Map<String, dynamic> map) => NotesNoteView(
   title: map['title'] as String?,
   body: map['body']! as String,
   updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
+  tags: normalizeNoteTags(map['tags']),
+  attachmentSummary: normalizeNoteAttachmentSummary(map['attachmentSummary']),
 );
+
+/// 工具参数里的字符串数组 → `List<String>`（非数组 / 非字符串项 → 丢弃，
+/// 不静默猜值；`null` → 空列表）。
+List<String> _stringListOf(Object? value) {
+  if (value is! List) return const <String>[];
+  final out = <String>[];
+  for (final item in value) {
+    if (item is String) out.add(item);
+  }
+  return out;
+}
 
 Map<String, dynamic> _dataOf(CommandOutcome outcome) =>
     outcome.data! as Map<String, dynamic>;
@@ -263,7 +315,7 @@ class NotesAddTool extends _NotesTool {
         id: 'notes.add',
         description:
             '新建一条笔记。正文必填（纯文本）；标题可选（留空就自动用正文'
-            '第一行当标题）。直接落库，不用确认。',
+            '第一行当标题）；标签可选（最多 3 个，每个 1–10 字）。直接落库，不用确认。',
         jsonSchema: _schema,
         isWrite: true,
         // ⚠️ C01-1：写类工具的出站策略**显式标注为 full**（回填全量）——
@@ -280,6 +332,11 @@ class NotesAddTool extends _NotesTool {
       'title': <String, Object>{
         'type': 'string',
         'description': '显式标题（可选，≤50 字）。',
+      },
+      'tags': <String, Object>{
+        'type': 'array',
+        'items': <String, Object>{'type': 'string'},
+        'description': '标签（可选，最多 3 个，每个 1–10 字）。',
       },
     },
     'required': <String>['body'],
@@ -312,6 +369,7 @@ class NotesAddTool extends _NotesTool {
     final outcome = await commands.add(
       title: (title == null || title.isEmpty) ? null : title,
       body: body,
+      tags: args.containsKey('tags') ? _stringListOf(args['tags']) : null,
       // ⚠️ AD-039①：对话轮来源如实落库（voice=语音轮 / chat=打字轮 /
       //   manual=卡片动作等兜底），不再一律压成 manual。
       source: switch (ctx.source) {
@@ -333,6 +391,7 @@ class NotesAddTool extends _NotesTool {
         fields: <CardField>[
           field('标题', note.displayTitle),
           field('字数', '${note.body.runes.length}', numeric: true),
+          if (note.tags.isNotEmpty) field('标签', note.tags.join('、')),
           if (note.title == null)
             const CardField(label: '标题来源', value: '正文首行（派生）'),
         ],
@@ -427,14 +486,19 @@ class NotesAppendTool extends _NotesTool {
 }
 
 /// `notes.query` —— 本机检索（回填最小集；卡片本机展示）。
+///
+/// P1-6：全文检索（多词按空白分词，全部命中才算；标题 / 正文 / 标签 /
+/// 附件摘要都参与，与列表页检索**同一口径** `Note.matchesQuery`）+
+/// 标签筛选（`tag` 精确匹配一个标签）。
 class NotesQueryTool extends _NotesTool {
   /// 构造工具。
   const NotesQueryTool()
     : super(
         id: 'notes.query',
         description:
-            '在本机搜索笔记（按标题或正文关键词）。检索只在本机完成；'
-            '命中条目在卡片上展示，回传给模型的只有命中数量，不含笔记内容。',
+            '在本机搜索笔记（按标题、正文关键词或标签；多词用空格隔开，'
+            '要全部命中）。检索只在本机完成；命中条目在卡片上展示，'
+            '回传给模型的只有命中数量，不含笔记内容。',
         jsonSchema: _schema,
         outboundPolicy: kOutboundPolicyCountOnly,
       );
@@ -442,7 +506,14 @@ class NotesQueryTool extends _NotesTool {
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'keyword': <String, Object>{'type': 'string', 'description': '关键词。'},
+      'keyword': <String, Object>{
+        'type': 'string',
+        'description': '关键词（多词用空格隔开，全部命中才算）。',
+      },
+      'tag': <String, Object>{
+        'type': 'string',
+        'description': '标签（精确匹配一个标签，可与关键词叠加）。',
+      },
     },
   };
 
@@ -453,10 +524,15 @@ class NotesQueryTool extends _NotesTool {
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final commands = commandsOf(ctx);
     final keyword = asString(args['keyword'])?.trim() ?? '';
+    final tag = asString(args['tag'])?.trim() ?? '';
     final all = await readAll(commands);
-    final hits = keyword.isEmpty
-        ? all
-        : all.where((note) => note.matches(keyword)).toList();
+    final hits = all
+        .where(
+          (note) =>
+              (tag.isEmpty || note.tags.contains(tag)) &&
+              note.matchesQuery(keyword),
+        )
+        .toList();
     if (hits.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,
@@ -484,7 +560,11 @@ class NotesQueryTool extends _NotesTool {
           for (final note in shown)
             CardRow(
               title: note.displayTitle,
-              tag: note.title == null ? '标题取首行' : null,
+              tag: note.tags.isNotEmpty
+                  ? note.tags.join(' · ')
+                  : note.title == null
+                  ? '标题取首行'
+                  : null,
               value: formatStamp(note.updatedAt),
               // ⚠️ 查询卡（CardKind.query）不参与候选重放（无 candidates_confirm
               //   动作、点行只置选中态）→ 只带 id，无需 originToolId/originArgs。
@@ -502,15 +582,15 @@ class NotesQueryTool extends _NotesTool {
   }
 }
 
-/// `notes.update` —— 修改标题 / 正文（NOTE-AC-06：首行改动 → 派生标题跟随）。
+/// `notes.update` —— 修改标题 / 正文 / 标签（NOTE-AC-06：首行改动 → 派生标题跟随）。
 class NotesUpdateTool extends _NotesTool {
   /// 构造工具。
   const NotesUpdateTool()
     : super(
         id: 'notes.update',
         description:
-            '修改一条已有的笔记：改显式标题或改正文。标题传空 = 清掉显式标题'
-            '（回到「正文首行当标题」）。未提到的部分保持不变。',
+            '修改一条已有的笔记：改显式标题、改正文或改标签。标题传空 = 清掉显式标题'
+            '（回到「正文首行当标题」）；标签传空数组 = 清掉全部标签。未提到的部分保持不变。',
         jsonSchema: _schema,
         isWrite: true,
         // ⚠️ C01-1：写类回填全量放行（见 NotesAddTool 标注）。
@@ -527,6 +607,11 @@ class NotesUpdateTool extends _NotesTool {
         'description': '新标题（空串 = 清掉显式标题）。',
       },
       'body': <String, Object>{'type': 'string', 'description': '新正文（整篇替换）。'},
+      'tags': <String, Object>{
+        'type': 'array',
+        'items': <String, Object>{'type': 'string'},
+        'description': '新标签组（整组替换；空数组 = 清掉全部标签）。',
+      },
     },
   };
 
@@ -541,13 +626,15 @@ class NotesUpdateTool extends _NotesTool {
     if (note == null) return failOf(CommandOutcome.reasonNotFound);
     final hasTitle = args.containsKey('title');
     final hasBody = args.containsKey('body');
-    if (!hasTitle && !hasBody) {
+    final hasTags = args.containsKey('tags');
+    if (!hasTitle && !hasBody && !hasTags) {
       return failOf(CommandOutcome.reasonInvalidInput);
     }
     final outcome = await commands.update(
       note.id,
       title: hasTitle ? (asString(args['title']) ?? '') : null,
       body: hasBody ? (asString(args['body']) ?? '') : null,
+      tags: hasTags ? _stringListOf(args['tags']) : null,
     );
     if (!outcome.ok) return failOf(outcome.reason);
     final updated = _viewOfMap(
@@ -565,6 +652,8 @@ class NotesUpdateTool extends _NotesTool {
         fields: <CardField>[
           field('标题', updated.displayTitle),
           field('字数', '${updated.body.runes.length}', numeric: true),
+          if (hasTags)
+            field('标签', updated.tags.isEmpty ? '已清空' : updated.tags.join('、')),
         ],
         actions: <CardAction>[
           viewAction('notes', updated.id),
@@ -642,6 +731,102 @@ class NotesDeleteTool extends _NotesTool {
         fields: <CardField>[field('标题', note.displayTitle)],
       ),
       data: <String, Object>{'module': 'notes', 'id': note.id},
+    );
+  }
+}
+
+/// `notes.attachSummary` —— 附件摘要追加（P1-6）。
+///
+/// 附件图片 / PDF 发给模型后，模型读出的文字（回填）可追加为目标笔记的
+/// **附件摘要**：只追加摘要、不改正文；已有摘要时换行接续；追加后整篇
+/// ≤ 2000 字，超了如实拒绝、原文不动。
+///
+/// ⚠️ **不放宽出网口径**：本工具是 `notes.*` 写类工具，回填由
+///   [OutboundGuard] 就地最小化（只留 `{status, note, matchedCount,
+///   needField, data:{module,id}}`），摘要内容不出网；摘要本身只存本机。
+class NotesAttachSummaryTool extends _NotesTool {
+  /// 构造工具。
+  const NotesAttachSummaryTool()
+    : super(
+        id: 'notes.attachSummary',
+        description:
+            '把附件（图片 / PDF）里的文字追加为一条笔记的附件摘要。'
+            '摘要只追加、不改正文；已有摘要时换行接续；追加后整篇最多 2000 字。',
+        jsonSchema: _schema,
+        isWrite: true,
+        // ⚠️ C01-1：写类回填全量放行（见 NotesAddTool 标注）；出网侧仍由
+        //   OutboundGuard 最小化，摘要内容不出网。
+        outboundPolicy: kOutboundPolicyFull,
+      );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标笔记 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+      'summary': <String, Object>{
+        'type': 'string',
+        'description': '附件里读出的文字（必填，追加为附件摘要）。',
+      },
+    },
+    'required': <String>['summary'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['id', 'summary'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final commands = commandsOf(ctx);
+    final summary = asString(args['summary']) ?? '';
+    if (summary.trim().isEmpty) {
+      return ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.notes,
+          summary: '要追加的附件文字是什么？',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: const MissingFieldFollowUp(
+          field: 'summary',
+          question: '要追加到这条笔记的附件文字是什么？',
+        ),
+      );
+    }
+    final (note, cardResult) = await resolveTarget(commands, args);
+    if (cardResult != null) return cardResult;
+    if (note == null) return failOf(CommandOutcome.reasonNotFound);
+    final outcome = await commands.appendAttachmentSummary(
+      note.id,
+      summary: summary,
+    );
+    if (!outcome.ok) return failOf(outcome.reason);
+    final updated = _viewOfMap(
+      _dataOf(outcome)['note']! as Map<String, dynamic>,
+    );
+    final total = (updated.attachmentSummary ?? '').runes.length;
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.notes,
+        summary: '已追加附件摘要 · ${updated.displayTitle}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        edited: true,
+        fields: <CardField>[
+          field('标题', updated.displayTitle),
+          field('本次追加', '${summary.trim().runes.length}', numeric: true),
+          field('摘要总字数', '$total', numeric: true),
+        ],
+        actions: <CardAction>[
+          viewAction('notes', updated.id),
+          editAction('notes', updated.id),
+        ],
+      ),
+      data: <String, Object>{'module': 'notes', 'id': updated.id},
     );
   }
 }

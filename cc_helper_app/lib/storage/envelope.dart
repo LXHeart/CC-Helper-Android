@@ -376,6 +376,49 @@ class NotesEnvelope {
   final int updatedAt;
 }
 
+/// 单条笔记标签上限（P1-6：轻量标签，每条最多 3 个）。
+const int kNoteMaxTags = 3;
+
+/// 标签名码点上限（P1-6：复用物品分类 1–10 字口径）。
+const int kNoteTagMaxCodePoints = 10;
+
+/// 附件摘要码点上限（P1-6：附件文字回填只追加为摘要，不进正文）。
+const int kNoteAttachmentSummaryMaxCodePoints = 2000;
+
+/// 标签列表归一化（脏数据收敛；读侧用）。
+///
+/// 口径：非字符串 / 空白 / 超 10 字 / 含换行 → 丢弃该标签；重名去重；
+/// 超 3 个只留前 3 个。身份字段不受影响（标签非法 ≠ 条目损坏）。
+List<String> normalizeNoteTags(Object? raw) {
+  if (raw is! List) return const <String>[];
+  final out = <String>[];
+  for (final item in raw) {
+    if (item is! String) continue;
+    final tag = item.trim();
+    if (tag.isEmpty) continue;
+    if (tag.runes.length > kNoteTagMaxCodePoints) continue;
+    if (tag.contains('\n') || tag.contains('\r')) continue;
+    if (out.contains(tag)) continue;
+    out.add(tag);
+    if (out.length >= kNoteMaxTags) break;
+  }
+  return out;
+}
+
+/// 附件摘要归一化（脏数据收敛；读侧用）。
+///
+/// 口径：非字符串 / 空白 → null；超 2000 码点 → 截断到 2000 码点
+/// （只丢超出的尾巴，不判整库损坏）。
+String? normalizeNoteAttachmentSummary(Object? raw) {
+  if (raw is! String) return null;
+  final text = raw.trim();
+  if (text.isEmpty) return null;
+  if (text.runes.length <= kNoteAttachmentSummaryMaxCodePoints) return text;
+  return String.fromCharCodes(
+    text.runes.take(kNoteAttachmentSummaryMaxCodePoints),
+  );
+}
+
 /// 一条笔记（§2.1 建议草案；NOTE-AC-16 数值上限为**专业候选**）。
 class Note {
   /// 构造笔记。
@@ -386,6 +429,8 @@ class Note {
     required this.updatedAt,
     required this.source,
     this.title,
+    this.tags = const <String>[],
+    this.attachmentSummary,
   });
 
   /// 笔记 id。
@@ -407,6 +452,54 @@ class Note {
   /// 由命令层 `_normSource` 白名单收敛，**不扩** [EntrySource] 枚举）。
   final String source;
 
+  /// 标签（P1-6：轻量，每条最多 3 个，每个 1–10 字；空 = 未打标签）。
+  final List<String> tags;
+
+  /// 附件摘要（P1-6：附件图片 / PDF 的文字回填后追加于此，**只追加摘要**，
+  /// 不进正文、不放宽出网口径；上限 2000 码点）。
+  final String? attachmentSummary;
+
+  /// 派生标题（正文首行；与 `notes_tools.notesFirstLineOf` 同口径，不落库）。
+  String get firstLine {
+    final text = body.trim();
+    final idx = text.indexOf('\n');
+    final line = (idx < 0 ? text : text.substring(0, idx)).trim();
+    return line.isEmpty ? '（空笔记）' : line;
+  }
+
+  /// 展示标题（显式标题优先，否则派生首行）。
+  String get displayTitle =>
+      (title == null || title!.isEmpty) ? firstLine : title!;
+
+  /// 单个关键词是否命中（显式标题 / 派生首行 / 正文 / 标签 / 附件摘要
+  /// 都参与；对话 `notes.query` 与列表页检索**同一口径**，P1-6）。
+  bool matchesKeyword(String keyword) {
+    if (keyword.isEmpty) return true;
+    if ((title ?? '').contains(keyword)) return true;
+    if (firstLine.contains(keyword)) return true;
+    if (body.contains(keyword)) return true;
+    for (final tag in tags) {
+      if (tag.contains(keyword)) return true;
+    }
+    if ((attachmentSummary ?? '').contains(keyword)) return true;
+    return false;
+  }
+
+  /// 全文检索（按空白分词，**全部词都命中**才算命中；空检索 = 全量）。
+  ///
+  /// 每个词可在不同字段命中（如「牛奶 冰箱」可分别命中正文与标签）。
+  bool matchesQuery(String query) {
+    final tokens = query
+        .split(RegExp(r'\s+'))
+        .where((String token) => token.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty) return true;
+    for (final token in tokens) {
+      if (!matchesKeyword(token)) return false;
+    }
+    return true;
+  }
+
   /// 存储形态（与信封 JSON 同构）。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'id': id,
@@ -415,6 +508,8 @@ class Note {
     'createdAt': createdAt,
     'updatedAt': updatedAt,
     'source': source,
+    'tags': tags,
+    'attachmentSummary': attachmentSummary,
   };
 
   /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空正文的条目按损坏算，
@@ -428,6 +523,8 @@ class Note {
     createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
     updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
     source: map['source'] as String? ?? 'manual',
+    tags: normalizeNoteTags(map['tags']),
+    attachmentSummary: normalizeNoteAttachmentSummary(map['attachmentSummary']),
   );
 }
 

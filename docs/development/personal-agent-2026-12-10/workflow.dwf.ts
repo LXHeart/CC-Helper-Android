@@ -3581,7 +3581,16 @@ if (ready.stopped) {
   let adopted = false;
   if (saved !== null) {
     phase("请用户确认计划后开工");
-    const resume = await hole<ResumeApproval>("沿用上次确认的计划吗", resumePrompt());
+    const resume = await hole<ResumeApproval>("沿用上次确认的计划吗", resumePrompt(), async () => {
+      // 用户 2026-12-11 在主会话里已就这三项做过决定：沿用已确认的工单与计划、不重写；继续每个全绿批次推送 main。
+      // 本运行是修订运行（接续 dwfrun-7cc77853），计划阶段不重做；PA-0A 与 PA-0A-gap 已落地（7135f27d、0da3e9e5），从 PA-0B 接着做。
+      return {
+        go: true,
+        landEachBatch: true,
+        replan: false,
+        note: "用户 2026-12-11 决定：沿用 12-11 上午确认过的工单与计划，不重写；继续每个全绿批次推送 main。填洞时已落地的批次：PA-0A、PA-0A-gap。",
+      };
+    });
     state.holeLog.push(`- ${await nowStamp()}｜沿用上次确认的计划吗｜沿用：${resume.go ? "是" : "否"}｜重写：${resume.replan ? "是" : "否"}｜${resume.note}`);
     if (!resume.go) {
       state.stopped = `用户不同意沿用已确认的计划：${resume.note}`;

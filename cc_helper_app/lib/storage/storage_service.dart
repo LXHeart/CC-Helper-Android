@@ -663,6 +663,11 @@ class NotesStore {
   ///
   /// ⚠️ 身份字段 = id 非空 + 正文非空（正文必填）；时间戳读不出来 → 收敛 0；
   ///   source 读侧容忍全枚举（manual / voice / image）。
+  /// ⚠️ P1-6：`tags` / `attachmentSummary` 是**非身份字段**，非法只收敛
+  ///   不判损坏（见 `normalizeNoteTags` /
+  ///   `normalizeNoteAttachmentSummary`：超限截断、非法丢弃）；旧信封
+  ///   无此二字段 → 默认空标签 / 无摘要，**版本仍为 1**（老版本读新信封
+  ///   时忽略未知字段，不会判坏版本）。
   Note? _normNote(Object? raw) {
     if (raw is! Map) return null;
     final id = raw['id'];
@@ -678,6 +683,10 @@ class NotesStore {
       createdAt: intOf(raw['createdAt']),
       updatedAt: intOf(raw['updatedAt']),
       source: raw['source'] is String ? raw['source']! as String : 'manual',
+      tags: normalizeNoteTags(raw['tags']),
+      attachmentSummary: normalizeNoteAttachmentSummary(
+        raw['attachmentSummary'],
+      ),
     );
   }
 
