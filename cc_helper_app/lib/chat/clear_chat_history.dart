@@ -31,6 +31,9 @@ const String kClearChatTitle = '要清空对话历史吗？';
 const List<String> kClearChatScopeLines = <String>[
   '会被清掉：这段对话的全部消息记录和附件缓存文件。',
   '不会被清掉：物品、记账、待办、体重记录、笔记、习惯、睡眠与模型密钥。',
+  // ⚠️ P1-8 · 多会话：清空**只清当前会话**（活动键）；已归档的话题在
+  //   归档键里，不受影响，仍可在设置页「已归档的话题」里查看。
+  '不会被清掉：已归档的话题（仍可在设置页「已归档的话题」里查看）。',
   '此操作不可撤销。',
 ];
 
@@ -57,7 +60,7 @@ enum ChatHistoryClearOutcome {
 /// ⚠️ **第一个 `await` 之后不再碰 `ref`**：`ref` 绑定在调用方（设置页）的
 ///    Element 上，`await` 期间用户可能已经返回离开 → 之后再用 `ref` 会抛
 ///    `StateError`（历史键已删、内存流却没重置）。内存流的重置改走**事先取出的
-///    容器**，且只在容器仍可安全使用时执行（见 [_resetChatStream]）。
+///    容器**，且只在容器仍可安全使用时执行（见 [resetChatStreamAfterHistoryChange]）。
 Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
   // ⚠️ **先取后等**：对 `ref` 的读取**全部**放在第一个 `await` 之前。
   //   `container` 随应用存活、不随设置页卸载而失效 → 之后哪怕用户已经离开
@@ -97,14 +100,14 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
   // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
   //   空态如实回到「你好，我是 CC」。
   //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原
-  //   （两者都在 [_resetChatStream] 里做）。
-  _resetChatStream(container);
+  //   （两者都在 [resetChatStreamAfterHistoryChange] 里做）。
+  resetChatStreamAfterHistoryChange(container);
   return outcome;
 }
 
 /// 经**容器**通知输入区：附件缓存目录已删，丢掉待发送附件。
 ///
-/// ⚠️ 与 [_resetChatStream] 同理：`await` 之后容器可能已随整棵树一起被收掉，
+/// ⚠️ 与 [resetChatStreamAfterHistoryChange] 同理：`await` 之后容器可能已随整棵树一起被收掉，
 ///    已释放的容器上读 Provider 会抛 `StateError`——那时输入区已不存在，无从
 ///    也无需通知。同样只兜「容器已释放」这一种情况，不吞其它异常。
 void _notifyAttachmentCacheCleared(ProviderContainer container) {
@@ -125,7 +128,9 @@ void _notifyAttachmentCacheCleared(ProviderContainer container) {
 ///    （两个 `await` 都是真实 IO）期间用户可能已经回到对话页继续输入 →
 ///    记住的必须是最新草稿；拿第一个 `await` 之前的旧值还原会把这段新输入
 ///    覆盖掉。
-void _resetChatStream(ProviderContainer container) {
+/// ⚠️ 本方法也是「新开话题」的内存流重置（`start_new_topic.dart` 共用：
+///    归档后活动键已空，内存流同样要归零、草稿同样要保留）。
+void resetChatStreamAfterHistoryChange(ProviderContainer container) {
   try {
     final draft = container.read(chatControllerProvider).draft;
     container.invalidate(chatControllerProvider);

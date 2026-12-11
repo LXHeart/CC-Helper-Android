@@ -453,6 +453,26 @@ class _ChatPageState extends ConsumerState<ChatPage>
                           ),
                         ),
                       ),
+                    // ⚠️ **P1-8 · 裁剪可见化**：最近一次成功组装的请求超限时，
+                    //   在输入区上方给一行提示（而非静默截断）；详情（带了几条 /
+                    //   约多少 token）在设置页「对话」组可查。不超限时不占位。
+                    if (state.contextReport case final report?
+                        when report.truncated)
+                      Padding(
+                        key: const Key('chat-context-truncated-hint'),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '本轮只带了最近 ${report.limit} 条历史，'
+                            '最早的 ${report.dropped} 条没带上（设置页可查详情）',
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('sub'),
+                            ),
+                          ),
+                        ),
+                      ),
                     ChatComposer(
                       initialText: state.draft,
                       voiceAvailability: availability,

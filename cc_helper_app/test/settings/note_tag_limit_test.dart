@@ -27,7 +27,8 @@
 //     不 watch settings Notifier——import 成环 + busy 翻转重建全部仓储）；
 //     闭集外 7 被拒 → 不 invalidate → services 实例不变（拒绝不触发重建）。
 //   · 设置页（步骤 6）：**既有「数据」组内**渲染「每条笔记标签上限」行——
-//     不新建组（settings_widget_gallery_entry_test 钉死 11 组与组名全列表）、
+//     不新建组（settings_widget_gallery_entry_test 钉死组数与组名全列表；P1-8
+//     并入「对话」组后为 12 组）、
 //     值如实显示当前设置、副文案注明「此上限不随备份迁移，未设置时为
 //     3 个」（总则「文案不写做不到的承诺」）；选 5 后行值更新为「5 个」+
 //     成功文案就地反馈（D-B3-05 锚定触发行）+ 落盘轻偏好键。
@@ -430,10 +431,12 @@ void main() {
       final prefs = MemorySettingsPrefs();
       await _pumpSettingsPage(tester, prefs);
 
-      // 不新建组：settings_widget_gallery_entry_test 钉死 11 组与组名全列表
-      // （工单 §3 步骤 6；该测试本身不改，入定向清单防回归）。
+      // 不新建组：settings_widget_gallery_entry_test 钉死组数与组名全列表
+      // （工单 §3 步骤 6；该测试本身不改，入定向清单防回归）。P1-8 合并并入
+      // 「对话」组后整页为 12 组——本用例只锁「标签上限行不新建组」：组数
+      // 基线随其更新，行仍须落在既有「数据」组内。
       final groupsBefore = _settingsGroups(tester);
-      expect(groupsBefore, hasLength(11), reason: '新行落在既有「数据」组内，组数不变');
+      expect(groupsBefore, hasLength(12), reason: '新行落在既有「数据」组内，组数不变');
       final dataGroup = groupsBefore.singleWhere(
         (group) => group.title == '数据',
       );
@@ -467,7 +470,11 @@ void main() {
       // 成功文案就地反馈（D-B3-05：贴在触发行下方）+ 行值更新 + 落盘。
       expect(find.text('每条笔记标签上限已改为 5 个。'), findsOneWidget);
       final groupsAfter = _settingsGroups(tester);
-      expect(groupsAfter, hasLength(11));
+      expect(
+        groupsAfter,
+        hasLength(12),
+        reason: '选 5 不增删组（「对话」组为 P1-8 并入，非本行所致）',
+      );
       final dataAfter = groupsAfter.singleWhere((group) => group.title == '数据');
       expect(_rowByTitle(dataAfter, '每条笔记标签上限').valueText, '5 个');
       expect(

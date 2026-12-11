@@ -11,6 +11,7 @@
 // ============================================================================
 
 import '../agent/cards.dart';
+import '../agent/context_window.dart';
 import '../agent/domain_models.dart';
 import 'attachment.dart';
 import 'voice_submission.dart';
@@ -166,6 +167,7 @@ class ChatState {
     required this.loadingOlder,
     required this.historyError,
     required this.processing,
+    this.contextReport,
   });
 
   /// 空状态。
@@ -177,6 +179,7 @@ class ChatState {
     loadingOlder: false,
     historyError: null,
     processing: false,
+    contextReport: null,
   );
 
   /// 可见消息（按时间升序）。
@@ -206,6 +209,13 @@ class ChatState {
   /// 是否有正在处理的请求（进行中指示）。
   final bool processing;
 
+  /// 最近一次成功组装的请求的上下文裁剪报告（P1-8 · 裁剪可见化）。
+  ///
+  /// null = 本会话尚未成功组装过请求（还没发过消息 / 规则模式未出网）；
+  /// 非空 = 「本轮带了 N 条历史」的真相源（设置页「对话」组与对话页提示行
+  /// 都读它，不各自重算 → 不漂移）。
+  final ContextWindowReport? contextReport;
+
   /// 复制一份并替换给定字段。
   ChatState copyWith({
     List<ChatEntry>? entries,
@@ -215,6 +225,7 @@ class ChatState {
     bool? loadingOlder,
     String? historyError,
     bool? processing,
+    ContextWindowReport? contextReport,
     bool clearHistoryError = false,
   }) {
     return ChatState(
@@ -227,6 +238,7 @@ class ChatState {
           ? null
           : (historyError ?? this.historyError),
       processing: processing ?? this.processing,
+      contextReport: contextReport ?? this.contextReport,
     );
   }
 }
