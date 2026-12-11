@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dryrun.mjs —— 带桩空跑入口：把 workflow.dwf.ts 按剧本完整执行若干遍，再做哨兵自检与反向对照。
+// dryrun.mjs —— 带桩空跑入口：把 workflow.dwf.ts（或单批脚本 workflows/batch-*.dwf.ts）按剧本完整执行若干遍，再做哨兵自检与反向对照。
 //
 // 用法（在仓库根目录）：
 //   node docs/development/personal-agent-2026-12-10/tools/dryrun/dryrun.mjs              全部
@@ -9,6 +9,7 @@
 //   node …/dryrun.mjs --jobs 1                                                             同时跑几条剧本（默认 2；本机 8 核）
 //   node …/dryrun.mjs --keep                                                               保留临时目录
 //   node …/dryrun.mjs --dump                                                               把每次运行的现场写进系统临时目录下的 pa-dryrun-dump/（写剧本时对措辞用）
+//   node …/dryrun.mjs --verbose                                                            反向对照检出时，把剧本报的错也打出来（核对是不是靠预期的那条断言检出的）
 //
 // 三部分：
 //   1. 剧本：每条是一次或两次完整运行，途中安排「出状况」，事后核对脚本的结论、总账、留痕和夹具仓库里真实的 git 历史。
@@ -17,20 +18,29 @@
 // 另外核对各剧本的「指纹」互不相同——指纹取自结论、停下等人的顺序、被问到的角色、结束时的口径。
 //
 // 只在系统临时目录下建夹具仓库；不编译、不测试、不联网，不碰真实仓库的工作区。
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runHook } from "./actions.mjs";
 import { defaultAnswer } from "./behaviors.mjs";
-import { buildFixture, censusOf, PA_DIR } from "./fixture.mjs";
+import { buildFixture, censusOf, PA_DIR, seedFrom } from "./fixture.mjs";
 import { AAPT2, execute, makeEnv, makeFacade, makeWorld, toJavaScript } from "./harness.mjs";
-import { MUTATIONS, SCENARIOS, checker, withDefaultHoles } from "./scenarios.mjs";
+import { checker, withDefaultHoles } from "./scenarios.mjs";
+import { MUTATIONS as PLAN_MUTATIONS, SCENARIOS as PLAN_SCENARIOS } from "./scenarios.mjs";
+import { MUTATIONS as BATCH_MUTATIONS, SCENARIOS as BATCH_SCENARIOS } from "./batch_scenarios.mjs";
+
+const SCENARIOS = [...PLAN_SCENARIOS, ...BATCH_SCENARIOS];
+const MUTATIONS = [...PLAN_MUTATIONS, ...BATCH_MUTATIONS];
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TOOLS_SOURCE = join(HERE, "..");
 const SCRIPT = join(HERE, "..", "..", "workflow.dwf.ts");
+/** 单批脚本：workflows/batch-<类型>.dwf.ts，类型是 merge / build / wrap。 */
+const SCRIPTS = join(HERE, "..", "..", "workflows");
+const RECORDS = join(HERE, "..", "..");
 const LEDGER = `${PA_DIR}/LEDGER.md`;
 
 // 去类型用的是 Node 的实验特性，每次启动都会打一行警告。这里只静音这一类，别的警告照常打到标准错误。
@@ -45,13 +55,14 @@ const brief = (error) => String(error?.stack ?? error).slice(0, 900);
 const pad = (text, width) => String(text).padEnd(width);
 
 function parseArgs(argv) {
-  const options = { only: null, jobs: 2, mutations: true, keep: false, list: false, dump: false };
+  const options = { only: null, jobs: 2, mutations: true, keep: false, list: false, dump: false, verbose: false };
   for (let index = 0; index < argv.length; index += 1) {
     const one = argv[index];
     if (one === "--list") options.list = true;
     else if (one === "--no-mutations") options.mutations = false;
     else if (one === "--keep") options.keep = true;
     else if (one === "--dump") options.dump = true;
+    else if (one === "--verbose") options.verbose = true;
     else if (one === "--only") options.only = String(argv[++index] ?? "").split(",").map((text) => text.trim()).filter(Boolean);
     else if (one === "--jobs") options.jobs = Math.max(1, Math.min(4, Number(argv[++index]) || 2));
     else throw new Error(`不认识的参数：${one}`);
@@ -92,15 +103,24 @@ function dumpEnv(env) {
   writeFileSync(join(dir, name), JSON.stringify(bundle, null, 1));
 }
 
-/** 一次剧本演出：建夹具，逐轮运行、核对；某一轮核对不过就不再往下演。 */
-async function play(scenario, { source, toolEdits = {}, dump = false, base }) {
+/** 一次剧本演出：建夹具，逐轮运行、核对；某一轮核对不过就不再往下演。
+ *  剧本各轮没指定脚本时用大脚本；指定了 run.script（merge / build / wrap）就用那一份单批脚本，override 里可以带改坏的那一份。 */
+async function play(scenario, { source, overrides = {}, toolEdits = {}, dump = false, base }) {
   const c = checker();
   const work = mkdtempSync(join(base, `${scenario.id}-`));
   const envs = [];
   const started = Date.now();
+  const scripts = new Map();
+  const javascriptFor = (kind) => {
+    if (kind === undefined) return toJavaScript(source);
+    if (!scripts.has(kind)) scripts.set(kind, toJavaScript(overrides[kind] ?? readFileSync(join(SCRIPTS, `batch-${kind}.dwf.ts`), "utf8")));
+    return scripts.get(kind);
+  };
+  const { seed, ...fixtureOptions } = scenario.fixture ?? {};
+  // seed：true = 带上记录目录里现成的计划与工单；函数 = 在那一份的基础上改（演「计划里记着某分支不采用」等情形）。
+  const seeded = seed ? seedFrom(RECORDS) : undefined;
   try {
-    const fixture = buildFixture(join(work, "fx"), { ...scenario.fixture, toolsSource: TOOLS_SOURCE, toolEdits });
-    const scriptJs = toJavaScript(source);
+    const fixture = buildFixture(join(work, "fx"), { ...fixtureOptions, toolsSource: TOOLS_SOURCE, toolEdits, seed: typeof seed === "function" ? seed(seeded) : seeded });
     for (const [index, run] of scenario.runs.entries()) {
       const env = makeEnv({ root: join(work, `run${index + 1}`), fixture, runId: run.id, scenarioId: scenario.id });
       envs.push(env);
@@ -111,11 +131,14 @@ async function play(scenario, { source, toolEdits = {}, dump = false, base }) {
           state.busyMode = "idle";
           state.formatSilent = false;
           state.aapt = "ok";
+          state.mergeRefuse = 0;
         });
       }
       try {
+        // 剧本级的准备对每一次运行都做（比如给每次运行各一份状态文件上假时钟）；单次运行的准备在其后。
+        if (scenario.prepareEvery) await scenario.prepareEvery(env);
         if (run.prepare) await run.prepare(env);
-        env.result = await execute(scriptJs, env, { holes: withDefaultHoles(run.holes), ask: run.ask });
+        env.result = await execute(javascriptFor(run.script), env, { holes: withDefaultHoles(run.holes), ask: run.ask, args: run.args });
       } catch (error) {
         env.error = error;
       }
@@ -219,6 +242,56 @@ async function canaries() {
     env.git(["fetch", "-q", "origin"]);
     const head = env.git(["log", "--format=%s", "-1", "origin/main"]);
     c.ok(check.exitCode === 0 && head.status === 0 && head.stdout.trim() === "哨兵：场外提交", `钩子 remoteAdvance 应真的把场外提交推上远端 main：退出码 ${check.exitCode}，远端顶端「${head.stdout.trim()}」`);
+    // 合并被拒的拦截只拦 mergeRefuse 次 git merge --no-ff（退出码与输出照实测抄），用完以后真正的 git 照常执行。
+    total += 1;
+    env.updateState((state) => void (state.mergeRefuse = 1));
+    const refused = await world.run("git", ["-c", "core.quotepath=false", "merge", "--no-ff", "--no-commit", "origin/哨兵不存在的分支"]);
+    const live = await world.run("git", ["-c", "core.quotepath=false", "merge", "--no-ff", "--no-commit", "origin/哨兵不存在的分支"]);
+    c.ok(
+      refused.exitCode === 2 && String(refused.stderr).includes("would be overwritten by merge") && live.exitCode !== 2 && env.readState().mergeRefuse === 0,
+      `钩子 mergeRefuse 应只拦一次 git merge --no-ff（第一次退出码 ${refused.exitCode}，第二次 ${live.exitCode}，还剩 ${env.readState().mergeRefuse} 次）`,
+    );
+    // 装在夹具远端上的 pre-receive 钩子应真的拒收推送：本机全局 git 配置把 core.hooksPath 指到了别处，仓库自己的 hooks 目录会被忽略，
+    // 所以这里要像剧本那样给夹具的裸远端单独指回去；指了还不生效，说明拒收推送的剧本演的是空壳。
+    total += 1;
+    const hooks = join(env.origin, "hooks");
+    env.git(["--git-dir", env.origin, "config", "core.hooksPath", hooks]);
+    const hook = join(hooks, "pre-receive");
+    writeFileSync(hook, "#!/bin/sh\necho 哨兵：拒收 >&2\nexit 1\n");
+    chmodSync(hook, 0o755);
+    const denied = env.git(["push", "-q", "origin", "HEAD:refs/heads/canary-refused"]);
+    rmSync(hook, { force: true });
+    c.ok(denied.status !== 0, `装在夹具远端上的 pre-receive 钩子应真的拒收推送（退出码 ${denied.status}，输出 ${String(denied.stderr).slice(0, 120)}）`);
+    // 钩子 failNext：被触发之后，只让它点名的检查命令下一次失败（没点名的照常，用完以后照常）。
+    total += 1;
+    env.updateState((state) => void state.hooks.push({ stage: "test", after: 1, action: { type: "failNext", stage: "analyze" } }));
+    const armed = await world.run("npm", ["run", "test:android"]);
+    const broken = await world.run("npm", ["run", "analyze:android"]);
+    const mended = await world.run("npm", ["run", "analyze:android"]);
+    c.ok(
+      armed.exitCode === 0 && broken.exitCode !== 0 && mended.exitCode === 0,
+      `钩子 failNext 应只让点名的检查命令下一次失败（定向测试退出码 ${armed.exitCode}，静态检查两次：${broken.exitCode}、${mended.exitCode}）`,
+    );
+    // 装配出来的三类脚本各自带着哪几处等人点：分支检查只进合并脚本，发行包那处只进收尾脚本，合并本身失败那处只进合并脚本。
+    // 装配器的「只进某类脚本」补丁一旦失效（锚点没对上时装配会失败，但锚点对上了却删错、漏删不会），剧本未必走到，这里直接对名单。
+    total += 1;
+    const expectedHoles = {
+      merge: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "评审意见关不掉怎么办", "分支未就绪怎么办", "口径对不上怎么办", "合并本身失败怎么办"],
+      build: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "评审意见关不掉怎么办", "口径对不上怎么办"],
+      wrap: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "口径对不上怎么办", "发行包构建没过怎么办"],
+    };
+    for (const kind of Object.keys(expectedHoles)) {
+      const script = readFileSync(join(SCRIPTS, `batch-${kind}.dwf.ts`), "utf8");
+      const holes = [...script.matchAll(/await hole<\w+>\(\s*"([^"]+)"/g)].map((one) => one[1]);
+      c.eq(holes, expectedHoles[kind], `${kind} 脚本的等人点名单`);
+    }
+    // 仓库里的三个单批脚本必须与装配结果逐字一致，洞都不带函数体。带函数体的洞是运行时填过、被写回脚本文件的样子：
+    // 空跑的洞桩只认名字与提示、照剧本作答，发现不了它；真跑起来那一处却不再停下等人，照旧答案执行。装配自检（--check）两样都查。
+    total += 1;
+    const assembled = spawnSync(process.execPath, [join(TOOLS_SOURCE, "build_batch_workflows.mjs"), "--check"], { encoding: "utf8" });
+    // 自检没过时抛的是 Error，Node 打印的末尾两行是堆栈与版本号：报错原因取「Error: 」那一行。
+    const reason = /^Error: (.*)$/m.exec(`${assembled.stdout}${assembled.stderr}`)?.[1] ?? `退出后没有任何说明（stdout ${assembled.stdout.length} 字符，stderr ${assembled.stderr.length} 字符）`;
+    c.ok(assembled.status === 0, `装配自检应通过：仓库里的单批脚本与装配结果逐字一致、没有带着洞体（退出码 ${assembled.status}；${reason.slice(0, 300)}）`);
   } catch (error) {
     c.fails.push(`哨兵自检自己出错了：${brief(error)}`);
   } finally {
@@ -263,11 +336,19 @@ async function main() {
       console.log(`反向对照：${mutations.length} 条。`);
       const detected = await pool(mutations, options.jobs, async (mutation) => {
         let script = source;
+        const overrides = {};
         const toolEdits = {};
         let anchorProblem = null;
         try {
-          if (mutation.tool === undefined) script = replaceOnce(source, mutation.from, mutation.to, mutation.id);
-          else toolEdits[mutation.tool] = (text) => replaceOnce(text, mutation.from, mutation.to, mutation.id);
+          if (mutation.tool !== undefined) toolEdits[mutation.tool] = (text) => replaceOnce(text, mutation.from, mutation.to, mutation.id);
+          else if (mutation.script !== undefined) {
+            overrides[mutation.script] = replaceOnce(
+              readFileSync(join(SCRIPTS, `batch-${mutation.script}.dwf.ts`), "utf8"),
+              mutation.from,
+              mutation.to,
+              mutation.id,
+            );
+          } else script = replaceOnce(source, mutation.from, mutation.to, mutation.id);
         } catch (error) {
           anchorProblem = brief(error);
         }
@@ -277,10 +358,14 @@ async function main() {
           return { id: mutation.id, ok: false };
         }
         const scenario = SCENARIOS.find((one) => one.id === mutation.scenario);
-        const outcome = await play(scenario, { source: script, toolEdits, base });
+        const outcome = await play(scenario, { source: script, overrides, toolEdits, base });
         const hit = outcome.fails.filter((one) => one.includes(mutation.expect));
         const ok = hit.length > 0;
-        console.log(`  [${ok ? "检出" : "失败"}] ${pad(mutation.scenario, 16)} ${mutation.id}${mutation.tool ? `（改工具 ${mutation.tool}）` : ""}`);
+        console.log(`  [${ok ? "检出" : "失败"}] ${pad(mutation.scenario, 16)} ${mutation.id}${mutation.tool ? `（改工具 ${mutation.tool}）` : mutation.script ? `（改单批脚本 ${mutation.script}）` : ""}`);
+        // 检出只说明「剧本报的错里有一条带着指定的断言名」。报的别的错一并列出来，才看得出是靠哪条断言检出的、脚本被改坏之后实际走到了哪一步。
+        if (ok && options.verbose) {
+          for (const one of outcome.fails) console.error(`      · ${one.replace(/\n/g, " ⏎ ").slice(0, 400)}`);
+        }
         if (!ok) {
           if (outcome.fails.length === 0) console.error("      · 把这处改坏以后剧本仍然全过：剧本没盯住这处逻辑");
           else {

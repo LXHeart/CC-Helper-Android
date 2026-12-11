@@ -269,7 +269,21 @@ const ISOLATION = [
  * 历史与真实情况一致：main 在分支基点之后又前进了一步；四个功能分支从旧基点分出。
  * conflict 为 true 时，p1-7 分支与 main 两侧新增了同一路径（中文名）且内容不同，合并必冲突。
  */
-export function buildFixture(root, { conflict = false, missingBranches = [], toolsSource, toolEdits = {} }) {
+/**
+ * 「此前运行留下的记录」：已确认的计划与各批工单，取自 recordsDir（记录目录）下现成的那一份。
+ * 单批脚本不重新规划，开工前磁盘上必须有一份能沿用的计划；设计文档版本号换成夹具里那份占位设计文档的。
+ */
+export function seedFrom(recordsDir) {
+  const plan = JSON.parse(readFileSync(join(recordsDir, "plan.json"), "utf8"));
+  const files = readdirSync(join(recordsDir, "workorders"))
+    .sort()
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => [`${PA_DIR}/workorders/${name}`, readFileSync(join(recordsDir, "workorders", name), "utf8")]);
+  if (files.length === 0) throw new Error(`夹具：${recordsDir}/workorders 下一份工单都没有`);
+  return { plan, files };
+}
+
+export function buildFixture(root, { conflict = false, missingBranches = [], toolsSource, toolEdits = {}, seed }) {
   const repo = join(root, "repo");
   const origin = join(root, "origin.git");
   const other = join(root, "other");
@@ -295,6 +309,12 @@ export function buildFixture(root, { conflict = false, missingBranches = [], too
     if (!existsSync(join(repo, TOOL_DIR, required))) throw new Error(`夹具缺工具：${required}`);
   }
   syncNails(repo);
+  if (seed !== undefined) {
+    // 版本号用 git hash-object 算：它算的就是提交以后记在版本库里的那个编号。
+    const blob = git(repo, ["hash-object", DESIGN_DOC]).trim();
+    put(repo, `${PA_DIR}/plan.json`, `${JSON.stringify({ ...seed.plan, designBlob: blob }, null, 2)}\n`);
+    for (const [rel, content] of seed.files) put(repo, rel, content);
+  }
   git(repo, ["add", "-A"]);
   git(repo, ["commit", "-q", "-m", "夹具基线"]);
 

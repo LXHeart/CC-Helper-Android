@@ -20,8 +20,8 @@ function put(dir, rel, content) {
   writeFileSync(join(dir, rel), content);
   gitIn(dir, ["add", "--", rel]);
 }
-function run(dir) {
-  const result = spawnSync("node", [guard], { cwd: dir, encoding: "utf8" });
+function run(dir, args = []) {
+  const result = spawnSync("node", [guard, ...args], { cwd: dir, encoding: "utf8" });
   const lines = result.stdout.trim().split("\n");
   return { code: result.status, json: JSON.parse(lines[lines.length - 1] ?? "{}"), raw: result.stdout };
 }
@@ -111,6 +111,17 @@ try {
   put(dir, "cc_helper_app/lib/client.dart", `const key = '${secret}';\nconst token = '${token}';\n`);
   const leaked = run(dir);
   check("新增行里的密钥被拒（R5）且输出里已打码", leaked.code === 2 && !leaked.raw.includes(secret) && rulesOf(leaked.json).includes("R5:cc_helper_app/lib/client.dart"));
+  // 路径限定：密钥还暂存在别处（等用户处理），只提交记录目录的那一笔不该被它连累；不带限定时照旧被拒。
+  put(dir, "docs/development/personal-agent-2026-12-10/LEDGER.md", "# 总账\n\n- 停下：先看一眼\n");
+  const whole = run(dir);
+  const limited = run(dir, ["--", "docs/development/personal-agent-2026-12-10"]);
+  check(
+    "带路径限定时只看这些路径：别处暂存着密钥，记录目录的这一笔照常通过；不带限定照旧被拒",
+    whole.code === 2 && limited.code === 0 && limited.json.ok === true && limited.json.staged === 1 && limited.json.scannedTextFiles === 1,
+    JSON.stringify([rulesOf(whole.json), limited.json]),
+  );
+  const limitedToo = run(dir, ["--", "docs/development/personal-agent-2026-12-10", "cc_helper_app/lib/client.dart"]);
+  check("路径限定里有那个带密钥的文件时照旧被拒", limitedToo.code === 2 && rulesOf(limitedToo.json).includes("R5:cc_helper_app/lib/client.dart"));
   gitIn(dir, ["reset", "-q"]);
 
   put(dir, "cc_helper_app/lib/merged.dart", "const a = 1;\n<<<<<<< HEAD\nconst b = 2;\n>>>>>>> feature\n");

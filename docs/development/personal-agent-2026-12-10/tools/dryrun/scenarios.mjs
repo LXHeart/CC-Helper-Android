@@ -24,35 +24,35 @@ const APPROVE =
 const RESUME =
   ({ replan = false } = {}) =>
   () => ({ go: true, landEachBatch: true, replan, note: "" });
-const REMEDY =
+export const REMEDY =
   (action, note = "空跑剧本") =>
   () => ({ action, note });
 /** 「本机空下来了」：撤掉剧本注入的全部故障后让流程重试。 */
-const HEAL_AND_RETRY =
+export const HEAL_AND_RETRY =
   (note = "场外处理好了") =>
   async ({ env }) => {
     await env.heal();
     return { action: "retry", note };
   };
 /** 「这一批先跳过」：注入的故障是跟着这一批的改动来的，改动存走之后故障也不在了，所以先撤掉再跳。 */
-const SKIP_AFTER_CLEAR =
+export const SKIP_AFTER_CLEAR =
   (note = "先跳过这一批") =>
   async ({ env }) => {
     await env.heal();
     return { action: "skip", note };
   };
 /** 只把「格式化工具不出声」这一项修好，不动文件：重试后该由脚本自己把文件格式化掉。 */
-const UNSILENCE_FORMAT =
+export const UNSILENCE_FORMAT =
   () =>
   async ({ env }) => {
     await env.updateState((state) => void (state.formatSilent = false));
     return { action: "retry", note: "格式化工具修好了" };
   };
 /** 报告里的一条发现：脚本返回的是 where / what / evidence / status / severity。 */
-const verified = (one) => one?.status === "verified";
-const FINDING = (id, severity = "medium") => ({ id, where: "lib/dry_stub.dart:1", problem: `空跑桩意见 ${id}`, severity, suggestion: "空跑桩建议" });
-const REVIEW = (...findings) => ({ findings, disciplineChecks: ["逐条核对（空跑桩）"], notChecked: [] });
-const STUBBORN = { summary: "没修好（空跑桩）", changedFiles: [], environmental: false };
+export const verified = (one) => one?.status === "verified";
+export const FINDING = (id, severity = "medium") => ({ id, where: "lib/dry_stub.dart:1", problem: `空跑桩意见 ${id}`, severity, suggestion: "空跑桩建议" });
+export const REVIEW = (...findings) => ({ findings, disciplineChecks: ["逐条核对（空跑桩）"], notChecked: [] });
+export const STUBBORN = { summary: "没修好（空跑桩）", changedFiles: [], environmental: false };
 
 /** 没单独安排的两个用户决定点用默认答案：开工、沿用计划。 */
 export function withDefaultHoles(holes = {}) {
@@ -61,7 +61,7 @@ export function withDefaultHoles(holes = {}) {
 
 // ── 剧本里安排故障的小工具 ──────────────────────────────────────────────────
 /** 把几条「角色 → 怎么答」的规则合成一个 ask 覆盖；规则没接住的交给默认演技。 */
-function askWith(rules) {
+export function askWith(rules) {
   return async (context) => {
     for (const [pattern, handler] of rules) {
       if (!pattern.test(context.name)) continue;
@@ -73,14 +73,14 @@ function askWith(rules) {
 }
 
 /** 施工员第 1 步：先按默认演技做（改口径、写占位文件），再多做一点剧本安排的事；第 2 步走默认。 */
-async function stepWith(context, extra) {
+export async function stepWith(context, extra) {
   if (!/本次只做第 1 步，共/.test(context.prompt)) return undefined;
   const base = await defaultAnswer(context);
   await extra(context.env, base);
   return base;
 }
 
-const setFailure = (stage, times) => (env) => env.updateState((state) => void (state.fail[stage] = times));
+export const setFailure = (stage, times) => (env) => env.updateState((state) => void (state.fail[stage] = times));
 
 // ── 断言与取证的小工具 ──────────────────────────────────────────────────────
 export function checker() {
@@ -1266,7 +1266,7 @@ export const MUTATIONS = [
   {
     id: "守卫的提醒不转记",
     scenario: "bumpy",
-    from: "        lines.push(text);\n        if (!state.pending.includes(text)) state.pending.push(text);\n",
+    from: "        rounds.push(text);\n        if (!state.pending.includes(text)) state.pending.push(text);\n",
     to: "",
     expect: "守卫的提醒应记进留痕",
   },
@@ -1285,11 +1285,13 @@ export const MUTATIONS = [
     expect: "发行包修理工修好的代码应进提交",
   },
   {
+    // 被守卫撤出去的文件又被加回暂存区：守卫看的是限定过的路径，看不到它，所以提交范围也必须排除它。
+    // 提交范围若还是整个记录目录，这个文件就进了提交（剧本报「不应进任何一笔提交」）；现在它留在暂存区，报在「结束时工作区」那条断言上。
     id: "记录目录的提交把守卫撤出的文件加回来",
     scenario: "release-fix",
     from: '  const staged = await runGit(["add", "-A", "--", PA_DIR, ...excluded]);',
     to: '  const staged = await runGit(["add", "-A", "--", PA_DIR]);',
-    expect: "收尾完成标记不应被守卫拦下",
+    expect: "结束时工作区只应剩下被守卫撤出去、没进提交的文件",
   },
   {
     id: "收尾完成标记绕过提交前守卫",

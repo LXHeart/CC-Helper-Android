@@ -444,6 +444,8 @@ interface SavedPlan {
   docNotes: string[];
   /** 用户确认过的口径预期修正量（实际减预期），之后各批的预期随之平移。 */
   censusOffsets: Record<string, number | number[]>;
+  /** 之前的运行按用户决定跳过、没有落地的批次。每个批次一个运行，这件事得跨运行记住，所以记在计划里。 */
+  skipped: string[];
 }
 
 interface RunState {
@@ -474,7 +476,6 @@ interface GateOutcome {
   passed: boolean;
   skipped: boolean;
   stopped: boolean;
-  recapped: string[];
 }
 
 interface PassOutcome {
@@ -489,7 +490,6 @@ interface GuardOutcome {
   skipped: boolean;
   /** 守卫阶段有人改过文件内容，需要重跑门禁。 */
   edited: boolean;
-  lines: string[];
 }
 
 interface CensusOutcome {
@@ -498,7 +498,6 @@ interface CensusOutcome {
   stopped: boolean;
   /** 实测口径，一句话。 */
   counted: string;
-  lines: string[];
 }
 
 /** 停下等人之后有没有获准重试。 */
@@ -610,6 +609,8 @@ const censusOffsets: Record<string, number | number[]> = {
 };
 const fromScratch: string[] = [];
 const droppedBatches: string[] = [];
+/** 之前的运行按用户决定跳过、没有落地的批次：之后的运行不再等它们落地（沿用计划时从 plan.json 接回来）。 */
+const skippedBatches: string[] = [];
 const collected: Finding[] = [];
 const verifiedList: string[] = [];
 const notCoveredList: string[] = [];
@@ -1358,12 +1359,26 @@ async function loadTrails(): Promise<void> {
   }
 }
 
-/** 把十四行的状态整表重画一遍（盘点之后、作废旧计划之后各一次）。 */
+/**
+ * 此前运行留下的批次现在是什么状态：只看 git。落地提交已经在远端 main 上才算落地；
+ * 提交了但没推上去的写明「已提交，未推送」，免得读总账的人以为这一批还没做、或者已经做完。
+ * 收尾批另算：做完要看完成标记；文档提交先落地、发行包与完成标记还没做时照实写（不用「已落地」三个字，免得被算进落地数）。
+ */
+async function earlierStatus(batch: BatchSpec): Promise<string> {
+  const commit = await landedCommit(batch);
+  if (commit === "") return "未开始";
+  const onRemote = await runGit(["merge-base", "--is-ancestor", commit, "origin/main"]);
+  if (onRemote.exitCode !== 0) return "已提交，未推送（此前运行）";
+  if (batch.kind !== "wrap" || (await wrapFinished())) return "已落地（此前运行）";
+  return "文档已推送，发行包与完成标记还没做（此前运行）";
+}
+
+/** 把十四行的状态整表重画一遍（盘点之后、作废旧计划之后各一次；盘点中途停下时也画）。 */
 async function paintAllRows(): Promise<void> {
   for (const batch of BATCHES) {
     const note = noteOf(batch);
     if (droppedBatches.includes(batch.id)) note.status = "已并入上一批";
-    else if (note.status === "未开始" && (await landedCommit(batch)) !== "") note.status = "已落地（此前运行）";
+    else if (note.status === "未开始") note.status = await earlierStatus(batch);
     else if (note.status === "已并入上一批") note.status = "未开始";
     paintRow(batch);
   }
@@ -1380,6 +1395,7 @@ async function savePlan(): Promise<void> {
     pending: [...state.pending],
     docNotes: [...state.docNotes],
     censusOffsets: { ...censusOffsets },
+    skipped: [...skippedBatches],
   };
   const ok = await writeTextFile(PLAN_PATH, `${JSON.stringify(payload, null, 2)}\n`);
   if (!ok) log("计划记录 plan.json 没写进去：下次续跑需要重做计划阶段。");
@@ -1417,6 +1433,8 @@ function validSavedPlan(value: unknown): SavedPlan | null {
     pending: asStringArray(record.pending),
     docNotes: asStringArray(record.docNotes),
     censusOffsets: offsets,
+    // 旧计划没有这一项：当作没有跳过过任何批次。
+    skipped: asStringArray(record.skipped).filter((id) => BATCHES.some((one) => one.id === id)),
   };
 }
 
@@ -1444,6 +1462,7 @@ function adoptPlan(saved: SavedPlan, keepLandingEach: boolean): void {
   for (const one of saved.pending) if (!state.pending.includes(one)) state.pending.push(one);
   for (const one of saved.docNotes) if (!state.docNotes.includes(one)) state.docNotes.push(one);
   for (const key of Object.keys(censusOffsets)) censusOffsets[key] = saved.censusOffsets[key] ?? 0;
+  for (const one of saved.skipped) if (!skippedBatches.includes(one)) skippedBatches.push(one);
 }
 
 // ═══════════════════════════════ 8. 带重试的提问封装 ═══════════════════════════════
@@ -1626,18 +1645,23 @@ async function remoteStall(label: string, headline: string, detail: string): Pro
   );
   state.holeLog.push(`- ${await nowStamp()}｜${label}｜推送不了 main 怎么办｜处置：${remedy.action}｜${remedy.note}`);
   if (remedy.action === "retry") return true;
-  state.stopped = `${label} 推送前停下：${remedy.note}`;
+  // 开工对齐工作分支那一次还没到推送：停下原因要如实写。
+  state.stopped = label === "工作分支" ? `工作分支落后远端 main、自动并入有冲突，停下：${remedy.note}` : `${label} 推送前停下：${remedy.note}`;
   return false;
 }
 
-async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label: string): Promise<ReviewRemedy> {
+async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label: string, retried: boolean): Promise<ReviewRemedy> {
   const remedy = await hole<ReviewRemedy>(
     "评审意见关不掉怎么办",
     [
-      `批次 ${batch.id}：${label}修了多轮，第三方确认后仍有未关闭的或新发现的问题。`,
+      retried
+        ? `批次 ${batch.id}：${label}修了多轮，按用户决定换新的修订员与确认员又修了一轮，仍有未关闭的或新发现的问题。`
+        : `批次 ${batch.id}：${label}修了多轮，第三方确认后仍有未关闭的或新发现的问题。`,
       ...findingLines(open),
       "",
-      "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      retried
+        ? "再修的机会这一次运行已经用过，只剩下面三项。请转告用户后按其决定返回：accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。"
+        : "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员；仍没关的会回来再问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
     ].join("\n"), async () => {
     const paRecordNote =
       "流程口径（2026-12-11，PA-0A 合并复核死锁；主会话处置，未经用户逐项确认）：合并提交除分支 9 个文件外，还会带上流程记录目录 docs/development/personal-agent-2026-12-10/ 下的文件（LEDGER.md、reviews/PA-0A.md、workflow.dwf.ts 的开工确认回填、workorders/PA-0A.md 的口径澄清）。原因：工作流脚本按设计每批提交都暂存整个 docs/（ADD_SCOPE 含 docs、stageAll 做 git add -A、commitBatch 的 git commit 不带 pathspec），工单「净改动 ⊆ 分支 9 文件」在字面上做不到。已在 PA-0A.md §1「不做」第 9 条、步骤 7、§4 末尾、§5 第 1 行、§10 第 1 条澄清口径：记录目录文件不计入「9 文件之外」，cc_helper_app/ 下的净改动仍须恰为分支 9 文件。运行结束后若要让合并提交完全不含记录文件，需要改脚本的提交路径（本次运行不修订脚本）。";
@@ -1656,11 +1680,15 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
   return remedy;
 }
 
-/** 停下等人之后的处置：记总账；skip 时先把未完成改动保存到专门分支，再确认工作区干净。 */
-async function applyRemedy(batch: BatchSpec, holeName: string, remedy: Remedy): Promise<RemedyOutcome> {
+/**
+ * 停下等人之后的处置：记总账；skip 时先把未完成改动保存到专门分支，再确认工作区干净。
+ * what 说明是在哪一步停下的（「门禁没过」「并入远端 main 后重跑门禁没过」「提交前守卫清不掉」…），写进停下原因；
+ * 不传就只说在哪个洞停下。同一个「门禁或检查过不去怎么办」的洞在好几个地方到达，结论里只写洞名看不出是哪一种。
+ */
+async function applyRemedy(batch: BatchSpec, holeName: string, remedy: Remedy, what = ""): Promise<RemedyOutcome> {
   state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜${holeName}｜处置：${remedy.action}｜${remedy.note}`);
   if (remedy.action === "stop") {
-    state.stopped = `${batch.id} 在「${holeName}」处停下：${remedy.note}`;
+    state.stopped = what === "" ? `${batch.id} 在「${holeName}」处停下：${remedy.note}` : `${batch.id} ${what}，停下：${remedy.note}`;
     return { retry: false, skipped: false, stopped: true };
   }
   if (remedy.action === "skip") {
@@ -1675,6 +1703,7 @@ async function skipBatch(batch: BatchSpec, reason: string): Promise<boolean> {
   if (saved) {
     noteOf(batch).status = "已跳过";
     dropExpectation(batch);
+    if (!skippedBatches.includes(batch.id)) skippedBatches.push(batch.id);
     await savePlan();
     paintRow(batch);
   }
@@ -1835,13 +1864,36 @@ async function ensureBranches(): Promise<boolean> {
 async function prepareWorkspace(): Promise<StageOutcome> {
   const ready: StageOutcome = { ok: true, skipped: false, stopped: false };
   const halted: StageOutcome = { ok: false, skipped: false, stopped: true };
+
+  // 上次留下的计划：「不采用某些分支」的决定先沿用，这些分支不用再查在不在远端。
+  // 放在盘点最前面：盘点中途停下时批次一览也要画全，哪些批次已并入上一批得先从计划里知道。
+  await loadSavedPlan();
+  await loadTrails();
+  const designNow = await designBlobNow();
+  if (savedPlan !== null) {
+    planStale = savedPlan.designBlob !== designNow;
+    planDesignBlob = savedPlan.designBlob;
+    for (const name of savedPlan.fromScratch) {
+      if (fromScratch.includes(name)) continue;
+      fromScratch.push(name);
+      const spec = BATCHES.find((one) => one.branch === name);
+      if (spec !== undefined) droppedBatches.push(`${spec.id}-gap`);
+    }
+  }
+
+  // 停在盘点也先把批次一览照 git 的实际情形画出来再交总账：停下来等人时，用户最先看的就是「做到哪了」。
+  const haltHere = async (): Promise<StageOutcome> => {
+    await paintAllRows();
+    await touchLedger();
+    return halted;
+  };
   for (let visit = 0; visit < 4; visit += 1) {
     const problems = await startProblems();
     if (problems.length === 0) break;
     const remedy = await askStartHole(`开工盘点发现：\n- ${problems.join("\n- ")}`);
     if (remedy.action !== "retry" || visit === 3) {
       state.stopped = `开工条件不满足：${remedy.note}`;
-      return halted;
+      return haltHere();
     }
   }
 
@@ -1857,12 +1909,12 @@ async function prepareWorkspace(): Promise<StageOutcome> {
     const remedy = await askStartHole(`切不到工作分支 ${FEATURE_BRANCH}：${clip(switched.stderr || switched.stdout, 800)}`);
     if (remedy.action !== "retry") {
       state.stopped = `切不到工作分支：${remedy.note}`;
-      return halted;
+      return haltHere();
     }
     switched = exists.exitCode === 0 ? await runGit(["switch", FEATURE_BRANCH]) : await runGit(["switch", "-c", FEATURE_BRANCH]);
     if (switched.exitCode !== 0) {
       state.stopped = `仍切不到工作分支 ${FEATURE_BRANCH}：${clip(switched.stderr, 300)}`;
-      return halted;
+      return haltHere();
     }
   }
 
@@ -1874,30 +1926,16 @@ async function prepareWorkspace(): Promise<StageOutcome> {
     if (mergedIn.exitCode === 0) break;
     await runGit(["merge", "--abort"]);
     if (!(await remoteStall("工作分支", `工作分支落后远端 main ${behind.stdout.trim()} 个提交，自动并进来时出现冲突，已撤销合并。`, clip(mergedIn.stdout, 1200)))) {
-      return halted;
+      return haltHere();
     }
   }
   const stillBehind = await runGit(["rev-list", "--count", "HEAD..origin/main"]);
   if (stillBehind.exitCode !== 0 || Number(stillBehind.stdout.trim()) > 0) {
     state.stopped = `工作分支仍落后远端 main ${stillBehind.stdout.trim() || "?"} 个提交，三次都没并进来。`;
-    return halted;
+    return haltHere();
   }
 
-  // 上次留下的计划：「不采用某些分支」的决定先沿用，这些分支不用再查在不在远端。
-  await loadSavedPlan();
-  await loadTrails();
-  const designNow = await designBlobNow();
-  if (savedPlan !== null) {
-    planStale = savedPlan.designBlob !== designNow;
-    planDesignBlob = savedPlan.designBlob;
-    for (const name of savedPlan.fromScratch) {
-      if (fromScratch.includes(name)) continue;
-      fromScratch.push(name);
-      const spec = BATCHES.find((one) => one.branch === name);
-      if (spec !== undefined) droppedBatches.push(`${spec.id}-gap`);
-    }
-  }
-  if (!(await ensureBranches())) return halted;
+  if (!(await ensureBranches())) return haltHere();
 
   // 基线口径：只记录，不对预期（接续时已有的批次早就改变了数字）。
   const census = await runNode([`${TOOLS_DIR}/census.mjs`], 180_000);
@@ -1908,7 +1946,7 @@ async function prepareWorkspace(): Promise<StageOutcome> {
     );
     if (remedy.action !== "retry") {
       state.stopped = `基线口径没数出来：${remedy.note}`;
-      return halted;
+      return haltHere();
     }
   } else {
     report(censusRow(asRecord(json.counted)), "census");
@@ -2284,26 +2322,83 @@ function gateFixPrompt(stage: string, digest: string, fixHistory: string, contex
   ].join("\n");
 }
 
-/** 门禁里需要人出面：停下等人并执行处置；返回是否获准重试（跳过或停止时状态已记好）。 */
-async function gatePause(batch: BatchSpec, headline: string, detail: string): Promise<RemedyOutcome> {
-  const remedy = await askGateHole(batch, headline, detail);
-  return applyRemedy(batch, GATE_HOLE_NAME, remedy);
+/**
+ * 一个阶段里逐轮攒下的记录（门禁各轮、口径对账各轮、守卫拦下了什么），连同落盘的规矩：
+ * 停下等人之前、每次返回之前各写一次留痕，同一行只记一次——先落盘过再收尾，不会记两遍。
+ * 不这样做的话，这一批停下来时这些记录只在内存里，留痕里看不到「第几轮没过、修理工做了什么」。
+ */
+interface StageLog {
+  /** 记一行。 */
+  push(line: string): void;
+  /** 把还没落盘的行记进这一批的留痕并写盘；没有新记录时不动（顺利的一遍不该让工作区多出改动）。 */
+  flush(): Promise<void>;
+  /** 已记的各行（只读）。 */
+  lines(): string[];
+  /** 各行隔「；」拼成一句：总账「门禁与口径」一栏用。 */
+  text(): string;
+  /** 已记的行数。 */
+  size(): number;
 }
 
-/** 门禁主循环：没过就交给修理工，三轮没过或命令没跑起来就停下等人。 */
-async function runGateSequence(batch: BatchSpec, context: string, testFiles: string[]): Promise<GateOutcome> {
+/** prefix 是记进留痕时每行前面加的说明（例如「- 门禁：」「- 并入远端 main 后重跑门禁：」）。 */
+function stageLog(batch: BatchSpec, prefix: string): StageLog {
   const lines: string[] = [];
+  let written = 0;
+  return {
+    push: (line) => {
+      lines.push(line);
+    },
+    flush: async () => {
+      if (written === lines.length) return;
+      for (; written < lines.length; written += 1) trail(batch).push(`${prefix}${lines[written]}`);
+      await writeTrail(batch, batch.title);
+    },
+    lines: () => lines,
+    text: () => lines.join("；"),
+    size: () => lines.length,
+  };
+}
+
+/** 门禁里需要人出面：停下等人并执行处置；返回是否获准重试（跳过或停止时状态已记好）。what 写进停下原因（见 applyRemedy）。 */
+async function gatePause(batch: BatchSpec, headline: string, detail: string, what: string): Promise<RemedyOutcome> {
+  const remedy = await askGateHole(batch, headline, detail);
+  return applyRemedy(batch, GATE_HOLE_NAME, remedy, what);
+}
+
+/** 这一串门禁里没过的轮数：每一轮记一行「…（第 N 轮）」，修理工的小结是另起的缩进行，不计。 */
+function failedGateRounds(rounds: StageLog): number {
+  return rounds.lines().filter((one) => /（第 \d+ 轮）$/.test(one)).length;
+}
+
+/** 每一批在本次运行里门禁没过的轮数（累计）：守卫清理后、并入远端后都会重跑一遍门禁，后一遍一次通过不能把前面的重试冲掉。 */
+const gateRetries = new Map<string, number>();
+
+/**
+ * 门禁主循环：没过就交给修理工，三轮没过或命令没跑起来就停下等人。
+ * 各轮记录按 prefix 记进留痕（默认「- 门禁：」；守卫清理后、并入远端后重跑的那一遍用各自的说明），
+ * 停下等人之前先落盘；what 是停下原因里对这一遍的叫法（默认「门禁没过」）。
+ */
+async function runGateSequence(
+  batch: BatchSpec,
+  context: string,
+  testFiles: string[],
+  prefix = "- 门禁：",
+  what = "门禁没过",
+): Promise<GateOutcome> {
+  const rounds = stageLog(batch, prefix);
   let fixHistory = "（这是第一轮，还没有人修过）";
   let failedRounds = 0;
   let holeVisits = 0;
   for (let iteration = 0; iteration < 30; iteration += 1) {
     const pass = await runOneGatePass(testFiles);
     if (pass.passed) {
-      const retries = lines.filter((one) => one.endsWith("未通过")).length;
-      noteOf(batch).gates = `${retries} 次重试后通过`;
-      return { passed: true, skipped: false, stopped: false, recapped: lines };
+      const retries = (gateRetries.get(batch.id) ?? 0) + failedGateRounds(rounds);
+      gateRetries.set(batch.id, retries);
+      noteOf(batch).gates = retries === 0 ? "一次通过" : `${retries} 次重试后通过`;
+      await rounds.flush();
+      return { passed: true, skipped: false, stopped: false };
     }
-    lines.push(`${pass.stage}：${pass.result.notRun ? "没跑起来" : "未通过"}（第 ${iteration + 1} 轮）`);
+    rounds.push(`${pass.stage}：${pass.result.notRun ? "没跑起来" : "未通过"}（第 ${iteration + 1} 轮）`);
     log(`${batch.id} 门禁 ${pass.stage}${pass.result.notRun ? "没跑起来" : "未通过"}。`);
     // 修理工帮不上忙的情形不空转修理工，直接停下等人：命令没跑起来、脚本自己没格式化成、修理工判断是环境问题。
     const scriptSide = pass.result.notRun || pass.stage === "格式整理";
@@ -2313,7 +2408,7 @@ async function runGateSequence(batch: BatchSpec, context: string, testFiles: str
       const fixer = agent(`门禁修理工·${batch.id}·第${nextSerial(batch.id)}号`, withModel(P_FIX, "fast"));
       const fix = await askGateFix(fixer, gateFixPrompt(pass.stage, pass.result.summary, fixHistory, context));
       fixHistory += `\n第 ${failedRounds} 轮：${fix.summary}（改动：${fix.changedFiles.join("、") || "无"}）`;
-      lines.push(`  修理工第 ${failedRounds} 轮：${clip(fix.summary, 200)}`);
+      rounds.push(`  修理工第 ${failedRounds} 轮：${clip(fix.summary, 200)}`);
       environmental = fix.environmental;
     }
     if (scriptSide || environmental || failedRounds >= GATE_FIX_ROUNDS) {
@@ -2324,32 +2419,40 @@ async function runGateSequence(batch: BatchSpec, context: string, testFiles: str
           : environmental
             ? "没过，修理工判断是环境问题（代码没错）"
             : `已修 ${failedRounds} 轮仍未通过`;
+      // 「已重试」按没过的轮数算（这一轮已记在先，之前几遍的也算上），不把修理工的小结行数混进去。
+      const retried = (gateRetries.get(batch.id) ?? 0) + failedGateRounds(rounds);
+      await rounds.flush();
       const handled = await gatePause(
         batch,
-        `批次 ${batch.id}（${batch.title}）：门禁「${pass.stage}」${why}，本批已重试 ${lines.length} 次；这是第 ${holeVisits + 1} 次为此停下。`,
+        `批次 ${batch.id}（${batch.title}）：门禁「${pass.stage}」${why}，本批已重试 ${retried} 次；这是第 ${holeVisits + 1} 次为此停下。`,
         `最近一次失败摘要：\n${clip(pass.result.summary, 6000)}\n\n各轮修理工做了什么：\n${clip(fixHistory, 3000)}`,
+        what,
       );
       if (handled.stopped || handled.skipped) {
-        noteOf(batch).gates = clip(lines.join("；"), 300);
-        return { passed: false, skipped: handled.skipped, stopped: handled.stopped, recapped: lines };
+        noteOf(batch).gates = clip(rounds.text(), 300);
+        return { passed: false, skipped: handled.skipped, stopped: handled.stopped };
       }
       holeVisits += 1;
       if (holeVisits > GATE_HOLE_LIMIT) {
         state.stopped = `${batch.id} 的门禁「${pass.stage}」停下超过两次仍要求重试，停止运行。`;
-        return { passed: false, skipped: false, stopped: true, recapped: lines };
+        return { passed: false, skipped: false, stopped: true };
       }
       failedRounds = 0;
       continue;
     }
   }
   state.stopped = `${batch.id} 的门禁循环超过上限仍未通过，停止运行。`;
-  return { passed: false, skipped: false, stopped: true, recapped: lines };
+  await rounds.flush();
+  return { passed: false, skipped: false, stopped: true };
 }
 
-/** 口径对账：源码侧与测试钉子要一致，且等于本批预期；对不上先交对账员，仍不行停下等人。 */
-async function runCensus(batch: BatchSpec): Promise<CensusOutcome> {
+/**
+ * 口径对账：源码侧与测试钉子要一致，且等于本批预期；对不上先交对账员，仍不行停下等人。
+ * 各轮记录按 prefix 记进留痕，停下等人之前与返回之前各落盘一次。
+ */
+async function runCensus(batch: BatchSpec, prefix = "- 口径对账："): Promise<CensusOutcome> {
   const note = noteOf(batch);
-  const lines: string[] = [];
+  const rounds = stageLog(batch, prefix);
   let agentRound = 0;
   let holeVisits = 0;
   let agentNote = "还没有人查过。";
@@ -2357,24 +2460,29 @@ async function runCensus(batch: BatchSpec): Promise<CensusOutcome> {
     const outcome = await runNode([`${TOOLS_DIR}/census.mjs`, "--expect", expectedFor(batch)], 180_000);
     const json = outcome.exitCode === -1 ? null : lastJsonLine(outcome.stdout);
     if (json === null || outcome.exitCode === 1) {
+      await rounds.flush();
       const remedy = await askGateHole(
         batch,
         `批次 ${batch.id}：口径工具没跑完（退出码 ${outcome.exitCode}）。`,
         clip(outcome.exitCode === -1 ? outcome.stderr : outcome.stdout, 1500),
       );
-      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy);
-      if (!handled.retry) return { passed: false, skipped: handled.skipped, stopped: handled.stopped, counted: "", lines };
+      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy, "口径工具没跑完");
+      if (!handled.retry) {
+        return { passed: false, skipped: handled.skipped, stopped: handled.stopped, counted: "" };
+      }
       continue;
     }
     const countedText = countedTextOf(asRecord(json.counted));
     report(censusRow(asRecord(json.counted)), "census");
     if (outcome.exitCode === 0) {
       note.census = `口径 ${countedText}`;
-      return { passed: true, skipped: false, stopped: false, counted: countedText, lines };
+      await rounds.flush();
+      return { passed: true, skipped: false, stopped: false, counted: countedText };
     }
     const mismatches = asStringArray(json.mismatches);
-    lines.push(`对账不符：${mismatches.length > 0 ? mismatches.join("；") : `测试钉子与源码不一致（${countedText}）`}`);
+    rounds.push(`对账不符：${mismatches.length > 0 ? mismatches.join("；") : `测试钉子与源码不一致（${countedText}）`}`);
     if (agentRound >= 2) {
+      await rounds.flush();
       const remedy = await hole<CensusRemedy>(
         "口径对不上怎么办",
         [
@@ -2389,16 +2497,16 @@ async function runCensus(batch: BatchSpec): Promise<CensusOutcome> {
       state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜口径对不上怎么办｜处置：${remedy.action}｜${remedy.note}`);
       if (remedy.action === "stop") {
         state.stopped = `${batch.id} 口径对不上：${remedy.note}`;
-        return { passed: false, skipped: false, stopped: true, counted: countedText, lines };
+        return { passed: false, skipped: false, stopped: true, counted: countedText };
       }
       if (remedy.action === "skip") {
         const skipped = await skipBatch(batch, remedy.note);
-        return { passed: false, skipped, stopped: !skipped, counted: countedText, lines };
+        return { passed: false, skipped, stopped: !skipped, counted: countedText };
       }
       holeVisits += 1;
       if (holeVisits > GATE_HOLE_LIMIT) {
         state.stopped = `${batch.id} 的口径对账停下超过两次仍对不上，停止运行。`;
-        return { passed: false, skipped: false, stopped: true, counted: countedText, lines };
+        return { passed: false, skipped: false, stopped: true, counted: countedText };
       }
       if (remedy.action === "accept") {
         const deltaText: string[] = [];
@@ -2412,7 +2520,7 @@ async function runCensus(batch: BatchSpec): Promise<CensusOutcome> {
         state.docNotes.push(`${batch.id}：口径预期与实际不一致，已确认是预期数字算错并修正——${remedy.note}`);
         recordFinding("medium", batch.id, `口径预期修正：${deltaText.join("、") || "无变化"}；之后各批的预期随之平移`, `${countedText}；${remedy.note}`, true);
         await savePlan();
-        return { passed: true, skipped: false, stopped: false, counted: countedText, lines };
+        return { passed: true, skipped: false, stopped: false, counted: countedText };
       }
       agentRound = 0;
       continue;
@@ -2442,16 +2550,20 @@ async function runCensus(batch: BatchSpec): Promise<CensusOutcome> {
       ].join("\n"),
     );
     agentNote = `${fix.summary}（证据：${fix.evidence}）`;
-    lines.push(`对账员第 ${agentRound} 轮：${fix.resolution}——${clip(fix.summary, 200)}`);
+    rounds.push(`对账员第 ${agentRound} 轮：${fix.resolution}——${clip(fix.summary, 200)}`);
     if (fix.resolution !== "fixed") agentRound = 2;
   }
   state.stopped = `${batch.id} 的口径对账循环超过上限，停止运行。`;
-  return { passed: false, skipped: false, stopped: true, counted: "", lines };
+  await rounds.flush();
+  return { passed: false, skipped: false, stopped: true, counted: "" };
 }
 
-/** 提交前守卫：文件级的违规（范围外、敏感文件、截图取证、构建产物）由脚本撤出暂存区；内容级的交清理员。 */
+/**
+ * 提交前守卫：文件级的违规（范围外、敏感文件、截图取证、构建产物）由脚本撤出暂存区；内容级的交清理员。
+ * 拦下了什么逐条记进留痕，停下等人之前与返回之前各落盘一次。
+ */
 async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
-  const lines: string[] = [];
+  const rounds = stageLog(batch, "- ");
   const outside: string[] = [];
   let edited = false;
   let fixerRounds = 0;
@@ -2461,13 +2573,16 @@ async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
     const outcome = await runNode([`${TOOLS_DIR}/precommit_guard.mjs`], 180_000);
     const json = outcome.exitCode === -1 ? null : lastJsonLine(outcome.stdout);
     if (json === null || outcome.exitCode === 1) {
+      await rounds.flush();
       const remedy = await askGateHole(
         batch,
         `批次 ${batch.id}：提交前守卫没跑完（退出码 ${outcome.exitCode}）。`,
         clip(outcome.exitCode === -1 ? outcome.stderr : outcome.stdout, 1500),
       );
-      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy);
-      if (handled.stopped || handled.skipped) return { ok: false, stopped: handled.stopped, skipped: handled.skipped, edited, lines };
+      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy, "提交前守卫没跑完");
+      if (handled.stopped || handled.skipped) {
+        return { ok: false, stopped: handled.stopped, skipped: handled.skipped, edited };
+      }
       continue;
     }
     if (outcome.exitCode === 0) {
@@ -2480,10 +2595,11 @@ async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
         const key = `${batch.id}\n${text}`;
         if (guardReminders.has(key)) continue;
         guardReminders.add(key);
-        lines.push(text);
+        rounds.push(text);
         if (!state.pending.includes(text)) state.pending.push(text);
       }
-      return { ok: true, stopped: false, skipped: false, edited, lines };
+      await rounds.flush();
+      return { ok: true, stopped: false, skipped: false, edited };
     }
     const unstaged: string[] = [];
     const contentLevel: string[] = [];
@@ -2496,7 +2612,7 @@ async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
       if (/^R[1-4]$/.test(rule) && path !== "") {
         if (!unstaged.includes(path)) unstaged.push(path);
         if (!outside.includes(path)) outside.push(path);
-        lines.push(`已撤出暂存区（仍在工作区，没有删除）：${text}`);
+        rounds.push(`已撤出暂存区（仍在工作区，没有删除）：${text}`);
       } else if (!(rule === "R7" && deletionsAccepted)) {
         contentLevel.push(text);
       }
@@ -2505,26 +2621,30 @@ async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
       const pulled = await runGit(["restore", "--staged", "--", ...unstaged]);
       if (pulled.exitCode !== 0) {
         state.stopped = `${batch.id} 没能把范围外文件撤出暂存区：${clip(pulled.stderr, 300)}`;
-        return { ok: false, stopped: true, skipped: false, edited, lines };
+        await rounds.flush();
+        return { ok: false, stopped: true, skipped: false, edited };
       }
       // 撤出之后记住：后面的暂存不再把它们加回来，免得每暂存一次就被守卫拦一次、说明也重复一遍。
       for (const path of unstaged) if (!keptOutOfIndex.includes(path)) keptOutOfIndex.push(path);
     }
     if (contentLevel.length === 0) continue;
-    lines.push(`内容级违规：${contentLevel.join("；")}`);
+    rounds.push(`内容级违规：${contentLevel.join("；")}`);
     const tooManyDeletions = contentLevel.some((one) => one.startsWith("R7"));
     if (tooManyDeletions || fixerRounds >= GUARD_FIX_ROUNDS) {
+      await rounds.flush();
       const remedy = await askGateHole(
         batch,
         `批次 ${batch.id}：提交前守卫不通过，且有脚本不能自动处理的问题。`,
         `${contentLevel.join("\n")}\n公开仓库：疑似密钥、冲突标记不能带进提交；一笔提交删除超过 30 个文件时，确认是分支本身的正常删除后可让流程重试（本次运行内不再因删除数拦这一批）。`,
       );
-      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy);
-      if (handled.stopped || handled.skipped) return { ok: false, stopped: handled.stopped, skipped: handled.skipped, edited, lines };
+      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy, "提交前守卫清不掉");
+      if (handled.stopped || handled.skipped) {
+        return { ok: false, stopped: handled.stopped, skipped: handled.skipped, edited };
+      }
       holeVisits += 1;
       if (holeVisits > GATE_HOLE_LIMIT) {
         state.stopped = `${batch.id} 的提交前守卫停下超过两次仍不通过，停止运行。`;
-        return { ok: false, stopped: true, skipped: false, edited, lines };
+        return { ok: false, stopped: true, skipped: false, edited };
       }
       if (tooManyDeletions) deletionsAccepted = true;
       fixerRounds = 0;
@@ -2548,12 +2668,13 @@ async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
         rules(false),
       ].join("\n"),
     );
-    lines.push(`清理员第 ${fixerRounds} 轮：${clip(fix.summary, 200)}`);
+    rounds.push(`清理员第 ${fixerRounds} 轮：${clip(fix.summary, 200)}`);
     edited = true;
     await stageAll();
   }
   state.stopped = `${batch.id} 的提交前守卫循环超过上限，停止运行。`;
-  return { ok: false, stopped: true, skipped: false, edited, lines };
+  await rounds.flush();
+  return { ok: false, stopped: true, skipped: false, edited };
 }
 
 /** 暂存 → 守卫（内容被清理过就重跑门禁）→ 提交。 */
@@ -2568,11 +2689,10 @@ async function commitBatch(batch: BatchSpec, subject: string, body: string, cont
       return { ok: false, skipped: false, stopped: true };
     }
     const guard = await passGuard(batch);
-    for (const one of guard.lines) trail(batch).push(`- ${one}`);
     if (guard.stopped || guard.skipped) return { ok: false, skipped: guard.skipped, stopped: guard.stopped };
     if (guard.edited) {
-      const gates = await runGateSequence(batch, context, testFiles);
-      for (const one of gates.recapped) trail(batch).push(`- 守卫清理后重跑门禁：${one}`);
+      log(`${batch.id} 提交前守卫清理过文件内容，重跑一遍门禁。`);
+      const gates = await runGateSequence(batch, context, testFiles, "- 守卫清理后重跑门禁：", "守卫清理后重跑门禁没过");
       if (!gates.passed) return { ok: false, skipped: gates.skipped, stopped: gates.stopped };
       continue;
     }
@@ -2586,7 +2706,7 @@ async function commitBatch(batch: BatchSpec, subject: string, body: string, cont
       `批次 ${batch.id}：git commit 没成功（退出码 ${committed.exitCode}）。`,
       `${clip(`${committed.stdout}\n${committed.stderr}`, 2000)}\n如果这一批确实没有可提交的改动（例如分支早已合入），可以在场外手动做一笔标题以 [${batch.id}] 开头的空提交，再让流程重试。`,
     );
-    const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy);
+    const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy, "提交没成功");
     if (!handled.retry) return { ok: false, skipped: handled.skipped, stopped: handled.stopped };
   }
   state.stopped = `${batch.id} 提交多次未成功，停止运行。`;
@@ -2605,7 +2725,9 @@ async function commitRecords(subject: string, marker: string): Promise<{ ok: boo
   if (staged.exitCode !== 0) {
     return { ok: false, reason: `暂存记录目录失败（退出码 ${staged.exitCode}）：${clip(staged.stderr, 300)}` };
   }
-  const guard = await runNode([`${TOOLS_DIR}/precommit_guard.mjs`], 180_000);
+  // 守卫只看这一笔会提交的路径。别的路径上还暂存着什么（例如刚被守卫拦下、留在暂存区里等用户处理的文件）
+  // 与这一笔无关，不能连累它：总账的最后状态记着这一批为什么停下，不提交的话场外清场时会一起丢掉。
+  const guard = await runNode([`${TOOLS_DIR}/precommit_guard.mjs`, "--", PA_DIR, ...excluded], 180_000);
   const json = guard.exitCode === -1 ? null : lastJsonLine(guard.stdout);
   if (json === null || guard.exitCode !== 0) {
     const detail = guard.exitCode === -1 ? clip(guard.stderr, 300) : clip(guard.stdout, 1500);
@@ -2619,7 +2741,9 @@ async function commitRecords(subject: string, marker: string): Promise<{ ok: boo
     state.pending.push(text);
     log(text);
   }
-  const committed = await runGit(["commit", "-m", subject, "--", PA_DIR]);
+  // 提交范围与守卫看的范围是同一份路径。被守卫撤出去的文件即使又被加回了暂存区，守卫看不到它（在限定之外），
+  // 提交也不带上它：它留在暂存区，结束时工作区不干净，拦得住下一批开工，不会被悄悄提交。
+  const committed = await runGit(["commit", "-m", subject, "--", PA_DIR, ...excluded]);
   if (committed.exitCode === 0) return { ok: true, reason: "" };
   if (marker !== "" && (await markedCommit(marker)) !== "") return { ok: true, reason: "" };
   return { ok: false, reason: `git commit 没成功（退出码 ${committed.exitCode}）：${clip(committed.stderr || committed.stdout, 300)}` };
@@ -2648,8 +2772,12 @@ async function commitReleaseFix(batch: BatchSpec): Promise<boolean> {
   return landed.ok;
 }
 
-/** 并入远端 main 之后复查没过（或用户在那里选了跳过）：本批已提交但不推送，运行结束，免得在没过的代码上继续施工。 */
-function recheckGaveUp(batch: BatchSpec): StageOutcome {
+/**
+ * 并入远端 main 之后复查没过（或用户在那里选了跳过）：本批已提交但不推送，运行结束，免得在没通过的代码上继续施工。
+ * 「没有通过」那一行由调用处记（门禁、口径对账各一行，只记一次）；这里先把留痕落盘再收尾，接续的人看得出这一批为什么停在这。
+ */
+async function recheckGaveUp(batch: BatchSpec): Promise<StageOutcome> {
+  await writeTrail(batch, batch.title);
   if (state.stopped === "") {
     noteOf(batch).status = "已提交，未推送";
     state.stopped = `${batch.id} 并入远端 main 后复查没过，用户选择跳过推送；为避免在没通过的代码上继续施工，运行结束（提交都还在本地分支上）。`;
@@ -2685,13 +2813,12 @@ async function landOnMain(batch: BatchSpec, testFiles: string[]): Promise<StageO
         continue;
       }
       trail(batch).push(`- 推送前并入了远端 main 的新提交（${remoteAhead} 个），接着重跑门禁与口径对账`);
-      const gates = await runGateSequence(batch, "本批已提交，但推送前并入了远端 main 的新提交，需要重新过门禁。", testFiles);
-      // 各轮记录只在修过的时候才有；结果那一行一定要有，顺利通过也要看得出「重跑过、过了」。
-      for (const one of gates.recapped) trail(batch).push(`- 并入远端 main 后重跑门禁：${one}`);
+      log(`${batch.id} 推送前并入了远端 main 的新提交（${remoteAhead} 个），重跑一遍门禁与口径对账。`);
+      const gates = await runGateSequence(batch, "本批已提交，但推送前并入了远端 main 的新提交，需要重新过门禁。", testFiles, "- 并入远端 main 后重跑门禁：", "并入远端 main 后重跑门禁没过");
+      // 结果那一行一定要有，顺利通过也要看得出「重跑过、过了」（各轮记录由门禁循环自己落盘）。
       trail(batch).push(`- 并入远端 main 后重跑门禁：${gates.passed ? "通过" : "没有通过"}`);
       if (!gates.passed) return recheckGaveUp(batch);
-      const census = await runCensus(batch);
-      for (const one of census.lines) trail(batch).push(`- 并入远端 main 后口径对账：${one}`);
+      const census = await runCensus(batch, "- 并入远端 main 后口径对账：");
       trail(batch).push(`- 并入远端 main 后口径对账：${census.passed ? `通过（${census.counted}）` : "没有通过"}`);
       if (!census.passed) return recheckGaveUp(batch);
       const dirty = await runGit(["status", "--porcelain"]);
@@ -2716,7 +2843,6 @@ async function landOnMain(batch: BatchSpec, testFiles: string[]): Promise<StageO
 async function censusCommitLand(batch: BatchSpec, subject: string, body: string, gateContext: string, testFiles: string[]): Promise<StageOutcome> {
   const note = noteOf(batch);
   const census = await runCensus(batch);
-  for (const one of census.lines) trail(batch).push(`- 口径对账：${one}`);
   if (!census.passed) {
     if (census.skipped) note.status = "已跳过";
     paintRow(batch);
@@ -2787,7 +2913,6 @@ async function announceBatch(context: BatchContext, resumeOnly: boolean): Promis
 async function gateStage(context: BatchContext, note: string): Promise<StageOutcome> {
   const batch = context.batch;
   const gates = await runGateSequence(batch, note, context.testFiles);
-  for (const one of gates.recapped) trail(batch).push(`- 门禁：${one}`);
   if (gates.passed) return { ok: true, skipped: false, stopped: false };
   if (gates.skipped) noteOf(batch).status = "已跳过";
   paintRow(batch);
@@ -2854,9 +2979,20 @@ async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge
   return [...outcome.left, ...outcome.fresh];
 }
 
-/** 评审意见关不掉时停下等人；返回最终仍未关闭的意见与处置说明。 */
-async function reviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label: string, forMerge: boolean, order: string): Promise<{ left: ReviewFinding[]; note: string; skipped: boolean; stopped: boolean }> {
-  const remedy = await askReviewDeadlock(batch, open, label);
+/**
+ * 评审意见关不掉时停下等人；返回最终仍未关闭的意见与处置说明。
+ * 「再修一轮」只做一次：换新的修订员与确认员再修、再确认，仍没关的回来再问一次——不替用户决定接受。
+ */
+async function reviewDeadlock(
+  batch: BatchSpec,
+  open: ReviewFinding[],
+  label: string,
+  forMerge: boolean,
+  order: string,
+): Promise<{ left: ReviewFinding[]; note: string; skipped: boolean; stopped: boolean }> {
+  // 停下等人之前先把留痕落盘：两轮第三方确认的结论、再修那一轮的修订与回应，用户要看着它们做决定。
+  await writeTrail(batch, batch.title);
+  const remedy = await askReviewDeadlock(batch, open, label, false);
   if (remedy.action === "stop") {
     state.stopped = `${batch.id} 评审意见关不掉：${remedy.note}`;
     return { left: open, note: remedy.note, skipped: false, stopped: true };
@@ -2867,7 +3003,23 @@ async function reviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label: st
   }
   if (remedy.action === "accept") return { left: open, note: remedy.note, skipped: false, stopped: false };
   const left = await oneMoreFixRound(batch, open, forMerge, order);
-  return { left, note: left.length > 0 ? `再修一轮后仍未关闭；${remedy.note}` : remedy.note, skipped: false, stopped: false };
+  if (left.length === 0) return { left, note: remedy.note, skipped: false, stopped: false };
+  await writeTrail(batch, batch.title);
+  const again = await askReviewDeadlock(batch, left, label, true);
+  if (again.action === "stop") {
+    state.stopped = `${batch.id} 评审意见关不掉：再修一轮后仍有 ${left.length} 条没关——${again.note}`;
+    return { left, note: again.note, skipped: false, stopped: true };
+  }
+  if (again.action === "skip") {
+    const skipped = await skipBatch(batch, again.note);
+    return { left, note: again.note, skipped, stopped: !skipped };
+  }
+  if (again.action === "retry") {
+    // 换新的修订员与确认员只有一组名字，再修一次会重名；如实停下，交回主会话。
+    state.stopped = `${batch.id} 评审意见再修一轮后仍没关，用户仍要求再修：一次运行里只再修一轮，要再修请另开运行。`;
+    return { left, note: again.note, skipped: false, stopped: true };
+  }
+  return { left, note: `再修一轮后仍未关闭；${again.note}`, skipped: false, stopped: false };
 }
 
 /** 用户接受暂时不关闭的评审意见：逐条记成「未确认」的发现，进总账与最终报告。 */
@@ -2908,14 +3060,7 @@ async function mergeBegin(context: BatchContext): Promise<StageOutcome> {
         clip(`${merged.stdout}\n${merged.stderr}`, 2500),
         "",
         "请转告用户后按其决定返回：retry（场外处理好后让流程重取重合）/ skip（跳过本批，未完成改动保存到专门分支）/ stop（结束运行）。",
-      ].join("\n"), async () => {
-      return {
-        action: "stop",
-        note:
-          "主会话转达用户 2026-12-11 的决定：PA-0B-gap 做完后，剩余批次改为每批各走一个工作流，跑完一批先向用户汇报、等用户确认再开下一批，本运行到此为止；PA-0C 起由单批脚本 workflows/batch-merge.dwf.ts 另行开工。" +
-          "这次合并没能开始不是分支的问题：是主会话为了让运行停在这里，事先在工作区放了一个挡路文件 cc_helper_app/lib/chat/start_new_topic.dart（未跟踪，与分支里的文件同名），运行结束后场外删除。",
-      };
-    },
+      ].join("\n"),
     );
     const handled = await applyRemedy(batch, "合并本身失败怎么办", remedy);
     if (handled.stopped || handled.skipped) return { ok: false, skipped: handled.skipped, stopped: handled.stopped };
@@ -2997,7 +3142,7 @@ async function mergeResolve(context: BatchContext): Promise<MergePrep | null> {
         `批次 ${batch.id}：合并审计工具没跑完（退出码 ${audit.exitCode}）。${batch.chapter === 9 ? "（本批是 P1-D 与 P0-C 的前提）" : ""}`,
         clip(audit.exitCode === -1 ? audit.stderr : audit.stdout, 1500),
       );
-      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy);
+      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy, "合并审计工具没跑完");
       if (!handled.retry) return null;
       continue;
     }
@@ -3023,7 +3168,7 @@ async function mergeResolve(context: BatchContext): Promise<MergePrep | null> {
         `批次 ${batch.id}：合并审计 ${MERGE_FIX_ROUNDS} 轮后仍报硬伤（残留冲突标记 / 未合并条目 / 分支新增的文件没进暂存区 / 整段行丢失）；这是第 ${holeVisits + 1} 次为此停下。${batch.chapter === 9 ? "（本批是 P1-D 与 P0-C 的前提）" : ""}`,
         clip(auditText, 5000),
       );
-      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy);
+      const handled = await applyRemedy(batch, GATE_HOLE_NAME, remedy, "合并审计后仍有硬伤");
       if (!handled.retry) return null;
       holeVisits += 1;
       if (holeVisits > GATE_HOLE_LIMIT) {
@@ -3470,6 +3615,7 @@ async function buildStage(context: BatchContext): Promise<StageOutcome> {
     built = await buildRelease();
   }
   if (!built.passed) {
+    log("⏸ 停下来等人：发行包构建没过怎么办。");
     const remedy = await hole<RetryOrStop>(
       "发行包构建没过怎么办",
       `收尾批次：发行包构建${built.notRun ? "没跑起来" : `修了 ${BUILD_FIX_ROUNDS} 轮仍未通过`}。\n\n${clip(built.summary, 5000)}\n\n请转告用户后按其决定返回：retry（场外处理好后重试）/ stop（结束运行；代码已全部落地，只差发行包）。`,
@@ -3762,7 +3908,9 @@ if (state.stopped === "") {
     if (droppedBatches.includes(batch.id)) continue;
     if (landedBefore.includes(batch.id)) {
       const note = noteOf(batch);
-      if (note.status === "未开始" || note.status === "已落地（此前运行）") {
+      // 每批推送的策略下，提交了却没推上去的批次保留「已提交，未推送」；全程落本地时本地提交就算落地。
+      const localOnly = note.status === "已提交，未推送（此前运行）" && !landEachBatch;
+      if (note.status === "未开始" || note.status === "已落地（此前运行）" || localOnly) {
         note.status = "已落地";
         note.commit = `提交 ${await landedCommit(batch)}`;
       }

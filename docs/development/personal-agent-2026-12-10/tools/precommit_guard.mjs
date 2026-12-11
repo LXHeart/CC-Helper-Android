@@ -4,8 +4,11 @@
 // 背景：GitHub 仓库是公开的。密钥文件、真机截图与取证、构建产物一旦推上去，删了也可能被缓存或索引。
 // 所以凡是工作流自动做的提交，提交前先过这里；命中硬规则退出码 2，调用方必须先处理再提交。
 //
-// 用法：node docs/development/personal-agent-2026-12-10/tools/precommit_guard.mjs
+// 用法：node docs/development/personal-agent-2026-12-10/tools/precommit_guard.mjs [-- <路径限定…>]
 //   在工作区根目录运行；不改任何文件、不动暂存区。
+//   只提交一部分路径的调用方（只含记录目录的那几笔）把同样的路径限定写在 -- 后面（git 的 pathspec 写法）：
+//   守卫只看这些路径上的暂存改动。别的路径上暂存着什么与那一笔提交无关——例如此前刚被守卫拦下、
+//   留在暂存区里等用户处理的文件，不该连累记着「这一批为什么停下」的总账提交不了。
 // 硬规则（命中即拒绝）：
 //   R1 范围：只允许 cc_helper_app/、docs/、README.md、package.json、package-lock.json
 //   R2 敏感文件名：MiniMax-key.md、密钥库与密钥文件（.jks/.keystore/.p12/.pem/.key）、key.properties、local.properties、.env*、安装包（.apk/.aab/.ipa）
@@ -60,7 +63,10 @@ function extensionOf(path) {
 }
 
 try {
-  const status = git(["diff", "--cached", "--name-status", "-z", "--no-renames"]);
+  // -- 后面是路径限定：只看这些路径上的暂存改动；不带就是整个暂存区。
+  const limitAt = process.argv.indexOf("--");
+  const limit = limitAt === -1 ? [] : ["--", ...process.argv.slice(limitAt + 1)];
+  const status = git(["diff", "--cached", "--name-status", "-z", "--no-renames", ...limit]);
   if (status.code !== 0) throw new Error(`git diff --cached 失败：${status.err.slice(0, 200)}`);
   const fields = status.out.split("\0").filter((field) => field !== "");
   const entries = [];

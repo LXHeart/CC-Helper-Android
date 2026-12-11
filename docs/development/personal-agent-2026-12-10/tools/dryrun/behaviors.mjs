@@ -9,7 +9,7 @@ const ORDER_PATH = /docs\/development\/personal-agent-2026-12-10\/workorders\/(P
  * 施工员按批应带来的口径增量。这里是照设计文档附录三的逐批数字另算的一遍，
  * 与工作流脚本里的预期表互不相干：两边对不上，这一批的口径对账就会失败。
  */
-function builderDelta(batch, prompt) {
+export function builderDelta(batch, prompt) {
   if (batch === "PA-0D") {
     // 分支不采用、整章从零实现：分支带来的 7 个工具 + 缺口批的 1 个，连同键、槽、journal、ModuleKey。
     return {

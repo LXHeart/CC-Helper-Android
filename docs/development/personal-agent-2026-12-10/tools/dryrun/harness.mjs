@@ -1,6 +1,7 @@
-// harness.mjs —— 空跑执行器：把 workflow.dwf.ts 去掉类型后真的执行一遍，只把「门面」换成桩。
+// harness.mjs —— 空跑执行器：把工作流脚本（workflow.dwf.ts 或 workflows/batch-*.dwf.ts）去掉类型后真的执行一遍，只把「门面」换成桩。
 // 真的：git、node、口径 / 审计 / 守卫三个工具、脚本内嵌的 node -e 小脚本、写盘与读回。
-// 假的：npm（不编译不测试）、dart（只认 format）、sleep 与 pgrep（不等待）、aapt2（看剧本给答案）；
+// 假的：npm（不编译不测试）、dart（只认 format）、sleep 与 pgrep（不等待）、aapt2（看剧本给答案）、
+//       git merge --no-ff（剧本说要它开始不了就开始不了，见 refusedMerge）；
 //       子代理与洞按剧本作答。任何没登记的命令、角色、洞、钩子动作都直接报错。
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,8 +18,8 @@ export const AAPT2 = "/Users/LXH/Library/Android/sdk/build-tools/37.0.0/aapt2";
 const COMMANDS = new Set(["git", "node", "npm", "dart", "sleep", "pgrep", "date", "which"]);
 
 const WORKFLOW = "__dryrun_workflow__";
-/** 与运行环境一样：脚本整体包在一个异步函数里执行，门面的九个名字是函数参数，所以脚本里可以有顶层 await 与顶层 return。 */
-const HEAD = `async function ${WORKFLOW}(world, agent, model, log, report, artifact, phase, hole, run) {\n"use strict";\n`;
+/** 与运行环境一样：脚本整体包在一个异步函数里执行，门面的名字是函数参数，所以脚本里可以有顶层 await 与顶层 return。 */
+const HEAD = `async function ${WORKFLOW}(world, agent, model, log, report, artifact, phase, hole, run, args) {\n"use strict";\n`;
 
 /** TypeScript 源码 → 可执行的 JavaScript（一个函数定义）。运行环境怎么转译这里管不到，但去类型后的语义是一样的。 */
 export function toJavaScript(source) {
@@ -32,7 +33,7 @@ export function toJavaScript(source) {
 function installShims(root) {
   const bin = join(root, "bin");
   mkdirSync(bin, { recursive: true });
-  for (const name of ["npm", "dart"]) {
+  for (const name of ["npm", "dart", "date"]) {
     const path = join(bin, name);
     writeFileSync(path, `#!/bin/sh\nexec "${process.execPath}" "${join(HERE, "fakebin", `${name}.mjs`)}" "$@"\n`);
     chmodSync(path, 0o755);
@@ -44,7 +45,7 @@ function installShims(root) {
 }
 
 function initialState(other) {
-  return { fail: { analyze: 0, test: 0, check: 0, build: 0 }, events: [], hooks: [], busyMode: "idle", formatSilent: false, aapt: "ok", other };
+  return { fail: { analyze: 0, test: 0, check: 0, build: 0 }, events: [], hooks: [], busyMode: "idle", formatSilent: false, aapt: "ok", mergeRefuse: 0, other };
 }
 
 /** 一次运行的现场：日志、剧本状态、给桩用的改文件 / 改口径 / 跑 git 的小工具。只在系统临时目录下建，绝不碰真实仓库。 */
@@ -75,6 +76,8 @@ export function makeEnv({ root, fixture, runId, scenarioId }) {
     askLog: [],
     holeLog: [],
     phases: [],
+    /** 时间线：日志、阶段、停下等人、子代理派出与返回，按先后记在一起；剧本据此核对「谁先谁后」。 */
+    timeline: [],
     logs: [],
     reports: [],
     artifacts: [],
@@ -121,6 +124,7 @@ export function makeEnv({ root, fixture, runId, scenarioId }) {
         state.busyMode = "idle";
         state.formatSilent = false;
         state.aapt = "ok";
+        state.mergeRefuse = 0;
       });
       const lib = join(repo, APP, "lib");
       for (const rel of readdirSync(lib, { recursive: true })) {
@@ -153,12 +157,42 @@ function fakeAapt(env, args) {
   throw new Error(`dryrun: 未预期的 aapt2 调用 ${JSON.stringify(args)}`);
 }
 
+/**
+ * 合并本身没能开始：剧本让接下来 state.mergeRefuse 次 `git merge --no-ff --no-commit …` 像真遇到「会被合并覆盖的未跟踪文件」
+ * 那样被 git 拒绝。退出码与输出照实测抄（git 2.54：退出码 2，不是 0 也不是 1，合并没有开始，也不留下「合并进行中」的状态）。
+ * 这种情形在夹具里没法自然造出来——未跟踪文件会让开工盘点先报「工作区不干净」——所以只能在命令上拦。
+ */
+function refusedMerge(env) {
+  const left = env.readState().mergeRefuse ?? 0;
+  if (left <= 0) return null;
+  env.updateState((state) => void (state.mergeRefuse = left - 1));
+  return {
+    exitCode: 2,
+    stdout: "",
+    stderr: [
+      "error: The following untracked working tree files would be overwritten by merge:",
+      "\tdocs/features/会被合并覆盖 设计说明.md",
+      "Please move or remove them before you merge.",
+      "Aborting",
+      "Merge with strategy ort failed.",
+    ].join("\n"),
+  };
+}
+
 export function makeWorld(env) {
   return {
     async run(cmd, args) {
       env.commands.push({ cmd, args });
       if (cmd === AAPT2) return fakeAapt(env, args);
       if (!COMMANDS.has(cmd)) throw new Error(`dryrun: 工作流用了没登记的命令「${cmd}」`);
+      if (cmd === "git") {
+        // 脚本跑 git 时先带 -c core.quotepath=false，所以 merge 不一定在第一个位置。
+        const at = args.indexOf("merge");
+        if (at >= 0 && args[at + 1] === "--no-ff") {
+          const refused = refusedMerge(env);
+          if (refused !== null) return refused;
+        }
+      }
       const result = spawnSync(cmd, args, { cwd: env.repo, env: env.childEnv, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
       if (result.error !== undefined) throw result.error;
       return { exitCode: result.status ?? -1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
@@ -190,15 +224,23 @@ export function makeFacade(env, runDef) {
           const nth = (askCounts.get(name) ?? 0) + 1;
           askCounts.set(name, nth);
           env.askLog.push({ name, nth, prompt });
+          env.timeline.push({ kind: "ask", name, nth });
           const context = { name, nth, prompt, env };
-          const override = runDef.ask === undefined ? undefined : await runDef.ask(context);
-          if (override !== undefined) return override;
-          return await defaultAnswer(context);
+          try {
+            const override = runDef.ask === undefined ? undefined : await runDef.ask(context);
+            const answer = override !== undefined ? override : await defaultAnswer(context);
+            env.timeline.push({ kind: "answered", name, nth });
+            return answer;
+          } catch (error) {
+            env.timeline.push({ kind: "failed", name, nth, error: String(error?.message ?? error).slice(0, 200) });
+            throw error;
+          }
         },
       };
     },
     log: (message) => {
       env.logs.push(String(message));
+      env.timeline.push({ kind: "log", text: String(message) });
     },
     report: (item, artifactId) => {
       // 运行环境里第二个参数可省略（不进任何看板，只进报告）；只有指名了看板才要求它事先登记过。
@@ -219,14 +261,22 @@ export function makeFacade(env, runDef) {
         env.artifacts.push({ kind: "file", id, path });
         return { id };
       },
+      board(id, definition) {
+        declared.add(id);
+        env.artifacts.push({ kind: "board", id, definition });
+        env.timeline.push({ kind: "board", id });
+      },
     },
     phase: (name) => {
+      // 运行环境要求阶段名是字面量；同名的两次标记算同一个阶段，剧本核阶段顺序时看第一次出现的位置。
       env.phases.push(name);
+      env.timeline.push({ kind: "phase", name });
     },
     async hole(name, prompt) {
       const visit = (holeVisits.get(name) ?? 0) + 1;
       holeVisits.set(name, visit);
       env.holeLog.push({ name, visit, prompt });
+      env.timeline.push({ kind: "hole", name, visit });
       const context = { name, visit, prompt, env };
       const rule = runDef.holes?.[name];
       let answer;
@@ -259,5 +309,6 @@ export async function execute(wrappedJs, env, runDef) {
     facade.phase,
     facade.hole,
     facade.run,
+    runDef.args ?? {},
   );
 }
