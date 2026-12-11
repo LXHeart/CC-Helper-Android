@@ -1377,7 +1377,7 @@ CC-Helper 现状（已逐项核对 main `be345bc`）：
 | 归档动作 | `archiveCurrent()`：把当前时间线原样写入 `StorageKeys.chatArchiveKey(id)`、索引写入 `chatArchiveIndex`，再清空活动键（`StorageKeys.chat`） |
 | 归档 ≠ 删除 | 文件头明文：“归档 ≠ 删除，旧话题仍在盘上、可查看；『清空对话历史』不碰归档键” |
 | 空会话 | 当前会话是空的 → 返回 `null`，**不是失败**，什么都不改（`NewTopicOutcome.empty`，文案“当前对话是空的，没有可归档的内容。”） |
-| 索引内容 | `{version: 1, sessions: [ChatSessionSummary, ...]}`，最新在前；索引本身**只含摘要**（标题 / 条数 / 时间），条目正文在各归档键里 |
+| 索引内容 | `{version: 1, sessions: [ChatSessionSummary, ...], updatedAt}`，最新在前；信封顶层的 `updatedAt` 是最近一次写索引的时刻（毫秒时间戳，按合入后的 `_encodeIndex` 实测补记），与摘要字段里的 `updatedAt`（话题末条消息时刻）不是一回事；索引本身**只含摘要**（标题 / 条数 / 时间），条目正文在各归档键里 |
 | 摘要字段 | `ChatSessionSummary`：`id`（归档时生成，归档键的后缀）/ `title`（归档时推导）/ `createdAt`（话题首条消息时刻）/ `updatedAt`（话题末条消息时刻）/ `messageCount`（归档的条目数）；字段不全 / 类型不对 → `fromJson` 返回 `null`，调用方按损坏处理 |
 | 归档 id 生成 | `'a<微秒时间戳>_<序号>'`（内存源与持久化源各维护序号，`_archiveSeq` 自增） |
 | 只读 | 归档话题在“已归档的话题”列表页可查看（`chat_archive_view_page.dart`），不可继续对话、不可编辑、不可追加 |
@@ -1469,7 +1469,7 @@ CC-Helper 现状（已逐项核对 main `be345bc`）：
 | 清空 | `cc_helper_app/lib/chat/clear_chat_history.dart` | 清空不碰归档键（与归档口径协调） |
 | 设置页 | `cc_helper_app/lib/settings/settings_page.dart` | 新增“对话”组（新开话题、已归档的话题、对话历史统计、裁剪说明） |
 | 存储键 | `cc_helper_app/lib/storage/envelope.dart` | `StorageKeys.chatArchiveIndex` 与 `chatArchiveKey(id)`；备份口径注释 |
-| 测试 | `cc_helper_app/test/chat/chat_multi_session_test.dart`（725 行） | 归档 / 标题推导 / 裁剪报告 / 设置页文案 |
+| 测试 | `cc_helper_app/test/chat/chat_multi_session_test.dart`（726 行） | 归档 / 标题推导 / 裁剪报告 / 设置页文案 |
 
 ### 4.8 口径变化（写清计算过程）
 
