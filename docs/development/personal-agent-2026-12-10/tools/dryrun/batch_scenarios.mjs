@@ -225,6 +225,13 @@ function expectVisible(c, env) {
   c.ok(ledgerVersions(env) <= 16, `总账卡每次发布算一份，一次运行最多 16 份：${ledgerVersions(env)}`);
   const ids = env.artifacts.map((one) => one.id);
   c.ok(new Set(ids).size === ids.length || ids.filter((one, at) => ids.indexOf(one) !== at).every((one) => one === "ledger" || one === "review-trail"), `同一编号只应由一种看板或文件使用：${ids.join("、")}`);
+  // 切模型就续跑：换模型新开的运行按「命令 + 参数」接前身的缓存。收尾（「更新总账并交付」）之前的世界步骤里
+  // 一出现本次运行的编号，缓存就从那一步断开、后面整批从头重做；运行编号只在收尾时才写进总账与留痕。
+  const closing = env.timeline.findIndex((one) => one.kind === "phase" && one.name === "更新总账并交付");
+  if (closing >= 0) {
+    const leaked = env.commands.filter((one) => one.at < closing && JSON.stringify(one.args).includes(env.runId));
+    c.ok(leaked.length === 0, `收尾之前的世界步骤不应带运行编号：${leaked[0] === undefined ? "" : `${leaked[0].cmd} ${JSON.stringify(leaked[0].args).slice(0, 160)}`}`);
+  }
 }
 
 /**
@@ -1719,6 +1726,8 @@ export const SCENARIOS = [
  * 报不出就说明剧本没盯住这处逻辑。改的是 workflows/ 里的单批脚本，不是大脚本——实际运行的是单批脚本。
  */
 export const MUTATIONS = [
+  { id: "运行途中就把运行编号写进总账", expect: "收尾之前的世界步骤不应带运行编号", scenario: "batch-targeted-helpers", script: "build", from: "`- 开始时间：${state.startedAt}；最近更新：${state.updatedAt}`,", to: "`- 开始时间：${state.startedAt}；最近更新：${state.updatedAt}；运行编号 ${run.id}`," },
+  { id: "入口再放一道带运行编号的守卫", expect: "收尾之前的世界步骤不应带运行编号", scenario: "batch-targeted-helpers", script: "build", from: "const begunAt = await nowEpoch();", to: 'await world.run("node", ["-e", "0", "--", run.id]);\nconst begunAt = await nowEpoch();' },
   // ── 入口的校验（合并脚本）──
   { id: "不校验批次与脚本类型是否相符", expect: "结论", scenario: "batch-gating", script: "merge", from: "if (found.kind !== KIND && !rebuilt) return halt(", to: "if (false && !rebuilt) return halt(" },
   { id: "不查排在前面的批次有没有落地", expect: "结论", scenario: "batch-gating", script: "merge", from: "if (waiting.length > 0) {", to: "if (waiting.length > 0 && false) {" },

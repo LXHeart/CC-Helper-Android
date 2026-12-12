@@ -182,7 +182,8 @@ function refusedMerge(env) {
 export function makeWorld(env) {
   return {
     async run(cmd, args) {
-      env.commands.push({ cmd, args });
+      // at：这条命令执行时时间线已有几笔。剧本据此分「收尾之前」与「收尾之后」。
+      env.commands.push({ cmd, args, at: env.timeline.length });
       if (cmd === AAPT2) return fakeAapt(env, args);
       if (!COMMANDS.has(cmd)) throw new Error(`dryrun: 工作流用了没登记的命令「${cmd}」`);
       if (cmd === "git") {

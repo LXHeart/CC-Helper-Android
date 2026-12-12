@@ -1273,7 +1273,8 @@ export const MUTATIONS = [
   {
     id: "收尾停在构建时修理工的记录不落盘",
     scenario: "wrap-resume",
-    from: "  // 停在构建这一步时，修理工做过什么的记录也要在磁盘上：接续的人看得到上一轮修了什么。\n  await writeTrail(batch, batch.title);\n",
+    // 收尾一段的整份重写是停下时唯一写留痕的地方（2026-12-13 收尾带上运行编号后，构建阶段旧的那次写入变多余、已删）。
+    from: "if (activeBatch !== null && merging.exitCode !== 0) await writeTrail(activeBatch, activeBatch.title);",
     to: "",
     expect: "停下时发行包修理工做过什么的记录也要落盘",
   },

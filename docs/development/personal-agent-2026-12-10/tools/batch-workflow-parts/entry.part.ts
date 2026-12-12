@@ -139,12 +139,11 @@ async function pickBatch(wanted: string): Promise<BatchSpec | null> {
 }
 
 phase("盘点开工条件");
-// 接续守卫：换模型或修订脚本都会新开一个运行，新运行会把前身运行「启动那一刻」读到的世界状态当缓存重放。
-// 读 plan.json、查「哪些批次已落地」的 git log 都可能被重放成旧结果。把本运行的编号放进参数：
-// 任何新运行里这一步都对不上缓存的键，必须真的执行；活命令一执行，后面的读取全部改为现读磁盘与 git。
-// 同一运行恢复（ResumeWorkflowRun）时编号不变，这一步照常重放，不影响断点续跑。
-const liveGuard = await world.run("node", ["-e", "process.exit(process.argv[1].length > 0 ? 0 : 1)", "--", run.id]);
-if (liveGuard.exitCode !== 0) throw new Error(`接续守卫没有跑成（退出码 ${liveGuard.exitCode}）：${clip(liveGuard.stderr, 300)}`);
+// 这里不设接续守卫（大脚本 workflow.dwf.ts 的主流程里有）。单批脚本要的是「切模型就续跑」：换模型或修订新开的运行
+// 会把前身做完的步骤当缓存接上（世界的读写、子代理的任务、等人点的答复都算），从没做完的那一步接着做。
+// 守卫的参数里带运行编号，会让每条新运行从第一步起就接不上缓存、整批从头重做（2026-12-12 PA-0D-gap 实证）。
+// 代价：运行途中读到的都是这条运行线启动那一刻的世界。所以同一批要从头重做时新开运行（CreateWorkflow），不靠换模型或修订。
+// 同理，运行编号只在收尾时才写进总账与留痕（state.runNote），运行途中的写盘内容每条运行都一样。
 const begunAt = await nowEpoch();
 state.startedAt = await nowStamp();
 // 启动参数没填批次号时用 LAUNCH_BATCH：装配到 workflows/ 的脚本里它是空串；某一批的启动副本里填着批次号
@@ -319,11 +318,16 @@ if (!done) {
 const landedCount = BATCHES.filter((batch) => /已落地/.test(noteOf(batch).status) && !droppedBatches.includes(batch.id)).length;
 const skippedCount = BATCHES.filter((batch) => noteOf(batch).status === "已跳过").length;
 state.summary = `${totalBatchText()}个批次：落地 ${landedCount} 个${skippedCount > 0 ? `，跳过 ${skippedCount} 个` : ""}；本次运行只做一批——${conclusion}`;
+// 收尾才写运行编号。换模型新开的运行按「命令 + 参数」接前身的缓存，从没做完的那一步接着做；
+// 运行途中的写盘内容或命令参数里一出现运行编号，缓存就从那一步断开、后面整批从头重做。
+state.runNote = `${run.id}${run.resumedFrom === undefined ? "" : `（接续自 ${run.resumedFrom}）`}`;
+// 合并进行中时只写总账、不动留痕：合并现场原样留给下一次运行接手。
+const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+if (target !== null && merging.exitCode !== 0) await writeTrail(target, target.title);
 await touchLedger();
 
 // 把总账的最后状态存进 git：只提交记录目录，不碰别的未完成改动；合并进行中时不做任何提交。
 const leftover = await runGit(["status", "--porcelain"]);
-const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
 if (leftover.exitCode === 0 && leftover.stdout.trim() !== "" && merging.exitCode !== 0) {
   // 按行拆分会带出末尾的空行，它不是文件：先滤掉，否则只要工作区有改动（哪怕只有总账自己）就会误报「有不属于记录目录的改动」。
   const onlyRecords = linesOf(leftover.stdout)

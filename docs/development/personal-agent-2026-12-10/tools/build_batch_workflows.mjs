@@ -4,7 +4,7 @@
 // 共用逻辑不复制一份再各改各的。三个脚本都从 workflow.dwf.ts（十四批连跑的大脚本，现在是共用逻辑的唯一来源）
 // 按引用关系抽取：入口用到哪些声明，就带上哪些声明及其依赖，逐字复用；这一类批次用不到的不进脚本。
 // 只新写四样东西，放在 batch-workflow-parts/：
-//   entry.part.ts     运行起点：接续守卫、开工盘点、核对这一批能不能开工、本批流水线、交付。
+//   entry.part.ts     运行起点：开工盘点、核对这一批能不能开工、本批流水线、交付（不设接续守卫：单批脚本靠缓存接着做）。
 //                     `//#only <类型…>` 到 `//#end` 之间的行只进列出的脚本；`@KIND@` 换成本脚本的批次类型。
 //   board.part.ts     「谁在做什么」看板：子代理派出前后、耗时的检查命令起止，各记一笔日志、各报一张卡。
 //   ask.prototype.ts  提问封装的模板：给第 8 节每个提问函数加上派工记录。
@@ -805,6 +805,13 @@ function audit(kind, text, kept) {
     [/\bprocess\.|\bBuffer\b/, "process / Buffer"],
   ]) {
     if (pattern.test(code)) problems.push(`脚本里出现了不允许的写法：${why}`);
+  }
+  // 运行编号只能经 state.runNote 在收尾时进文件：换模型新开的运行按「命令 + 参数」接前身的缓存，
+  // 命令参数或写盘内容里一出现运行编号，缓存就从那一步断开、后面整批从头重做。注释里的不算。
+  for (const [index, line] of text.split("\n").entries()) {
+    if (!/\brun\.(?:id|resumedFrom)\b/.test(line) || /^\s*(?:\/\/|\/\*|\*)/.test(line)) continue;
+    if (/^\s*state\.runNote\s*=/.test(line)) continue;
+    problems.push(`第 ${index + 1} 行用了 run.id / run.resumedFrom，却不是在给 state.runNote 赋值：运行编号只能在收尾时经 state.runNote 写进文件`);
   }
   const agentCalls = [...code.matchAll(/\bagent\(/g)].length;
   if (agentCalls !== 1) problems.push(`agent( 应当只出现在 spawn 里一次，实际 ${agentCalls} 次`);

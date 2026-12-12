@@ -451,6 +451,8 @@ interface SavedPlan {
 interface RunState {
   startedAt: string;
   updatedAt: string;
+  /** 运行编号，只在收尾时填；运行途中是空串，总账与留痕里不写运行编号（原因见入口收尾一段）。 */
+  runNote: string;
   branchNow: string;
   headNow: string;
   stageNow: string;
@@ -584,6 +586,7 @@ const BUSY_PATTERN =
 const state: RunState = {
   startedAt: "",
   updatedAt: "",
+  runNote: "",
   branchNow: "",
   headNow: "",
   stageNow: "刚启动，还没开始盘点",
@@ -1285,7 +1288,6 @@ function paintRow(batch: BatchSpec): void {
 }
 
 function renderLedger(): string {
-  const resumed = run.resumedFrom === undefined ? "" : `（接续自 ${run.resumedFrom}）`;
   const statusText = state.done
     ? "已完成"
     : state.stopped === ""
@@ -1303,7 +1305,7 @@ function renderLedger(): string {
     "",
     "## 现在在哪",
     "",
-    `- 运行编号：${run.id}${resumed}`,
+    ...(state.runNote === "" ? [] : [`- 运行编号：${state.runNote}`]),
     `- 开始时间：${state.startedAt}；最近更新：${state.updatedAt}`,
     `- 当前分支：${state.branchNow || "未知"}；HEAD：${state.headNow || "未知"}`,
     `- 当前阶段：${state.stageNow}`,
@@ -1354,7 +1356,7 @@ async function writeTrail(batch: BatchSpec, title: string): Promise<void> {
   if (sections === undefined) return;
   const ok = await writeTextFile(
     `${PA_DIR}/reviews/${batch.id}.md`,
-    [`# ${batch.id} ${title} 评审留痕`, "", `> 由工作流脚本按记录渲染；运行编号 ${run.id}。`, "", ...sections].join("\n"),
+    [`# ${batch.id} ${title} 评审留痕`, "", `> 由工作流脚本按记录渲染。${state.runNote === "" ? "" : `运行编号 ${state.runNote}。`}`, "", ...sections].join("\n"),
   );
   if (!ok) log(`评审留痕没写进去：${batch.id}`);
 }
@@ -3693,8 +3695,7 @@ async function buildStage(context: BatchContext): Promise<StageOutcome> {
       verifiedList.push("npm run build:android:release 通过；aapt2 核验包名 com.cchelper.app 与 drawable/ic_notification");
     }
   }
-  // 停在构建这一步时，修理工做过什么的记录也要在磁盘上：接续的人看得到上一轮修了什么。
-  await writeTrail(batch, batch.title);
+  // 留痕不在这里写：收尾一段会带上运行编号整份重写一遍（停下的运行也一样），接续的人看得到上一轮修了什么。
   paintRow(batch);
   await touchLedger();
   return state.stopped === "" ? { ok: true, skipped: false, stopped: false } : { ok: false, skipped: false, stopped: true };
@@ -3768,6 +3769,7 @@ phase("等本机空闲并盘点开工条件");
 // 把核对、写工单、评审整段重做了一遍；「哪些批次已落地」的 git log 同样被重放成旧结果。把本运行的编号放进参数：
 // 任何新运行里这一步都对不上缓存的键，必须真的执行；活命令一执行，后面的读取全部改为现读磁盘与 git。
 // 同一运行恢复（ResumeWorkflowRun）时编号不变，这一步照常重放，不影响断点续跑。
+// 单批脚本（tools/batch-workflow-parts/entry.part.ts）不设这道守卫：它靠缓存接着做，运行途中的总账与留痕也不写运行编号。
 const liveGuard = await world.run("node", ["-e", "process.exit(process.argv[1].length > 0 ? 0 : 1)", "--", run.id]);
 if (liveGuard.exitCode !== 0) throw new Error(`接续守卫没有跑成（退出码 ${liveGuard.exitCode}）：${clip(liveGuard.stderr, 300)}`);
 state.startedAt = await nowStamp();
@@ -3945,6 +3947,8 @@ if (ready.stopped) {
   }
 }
 
+// 这次运行最后动过的批次：收尾时把它的留痕带上运行编号再写一遍。声明在 if 外面：收尾一段写在 if 之后。
+let activeBatch: BatchSpec | null = null;
 if (state.stopped === "") {
   // 哪些批次此前已落地：进循环前一次问清 git，循环里只看这份名单（收尾批另算，它要看完成标记）。
   const landedBefore: string[] = [];
@@ -3966,6 +3970,7 @@ if (state.stopped === "") {
     }
     const scratch = batch.kind === "merge" && isScratch(batch);
     const context = newContext(batch);
+    activeBatch = batch;
     let stage: StageOutcome = { ok: true, skipped: false, stopped: false };
     if (batch.kind === "wrap") {
       const resumeOnly = (await landedCommit(batch)) !== "";
@@ -4067,10 +4072,15 @@ if (!finished) {
 const landedCount = BATCHES.filter((batch) => /已落地/.test(noteOf(batch).status) && !droppedBatches.includes(batch.id)).length;
 const skippedCount = BATCHES.filter((batch) => noteOf(batch).status === "已跳过").length;
 state.summary = `${totalBatchText()}个批次：落地 ${landedCount} 个${skippedCount > 0 ? `，跳过 ${skippedCount} 个` : ""}${finished ? "。" : "；其余未完成，接续入口是本总账与提交标题里的批次标记。"}`;
+// 收尾才写运行编号。换模型新开的运行按「命令 + 参数」接前身的缓存，从没做完的那一步接着做；
+// 运行途中的写盘内容或命令参数里一出现运行编号，缓存就从那一步断开、后面整批从头重做。
+state.runNote = `${run.id}${run.resumedFrom === undefined ? "" : `（接续自 ${run.resumedFrom}）`}`;
+// 合并进行中时只写总账、不动留痕：合并现场原样留给下一次运行接手。
+const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+if (activeBatch !== null && merging.exitCode !== 0) await writeTrail(activeBatch, activeBatch.title);
 await touchLedger();
 // 把总账的最后状态存进 git：只提交记录目录，不碰别的未完成改动；合并进行中时不做任何提交。
 const leftover = await runGit(["status", "--porcelain"]);
-const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
 if (leftover.exitCode === 0 && leftover.stdout.trim() !== "" && merging.exitCode !== 0) {
   // 按行拆分会带出末尾的空行，它不是文件：先滤掉，否则只要工作区有改动（哪怕只有总账自己）就会误报「有不属于记录目录的改动」。
   const onlyRecords = linesOf(leftover.stdout)
