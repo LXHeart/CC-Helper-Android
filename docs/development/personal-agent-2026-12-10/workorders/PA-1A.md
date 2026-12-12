@@ -37,7 +37,7 @@
 
 ## 2. 涉及文件清单
 
-### 2.1 修改（lib 侧 11 个：tools 3 件 + 模型/存储 4 件 + commands 2 件 + today 2 件；均为既有文件，不新增 lib 文件）
+### 2.1 修改（lib 侧 15 个：原列 11 个——tools 3 件 + 模型/存储 4 件 + commands 2 件 + today 2 件——落地核对时补列 4 个；均为既有文件，不新增 lib 文件）
 
 | 文件 | 动的符号 | 不动的符号 |
 |---|---|---|
@@ -52,6 +52,12 @@
 | `cc_helper_app/lib/agent/commands/schedule_commands.dart` | `ScheduleCommands.add`(:84) / `update`(:141) 加 `estimatedMinutes` 校验；`toTodo`(:275) 加转移参数经 `TodoCommands.add` 落到新待办 | `delete`(:248)、既有提醒/发布逻辑 |
 | `cc_helper_app/lib/today/today_items.dart` | 新增冲突检测读侧纯函数（当日时间块 → 冲突对 + 重叠分钟 + 备选空档）与「未排入时间轴」分类 | `ScheduleDateGroup`(:370)、`_compareScheduleItems`(:396)、既有分组/排序 |
 | `cc_helper_app/lib/today/today_page.dart` | 新增时间轴排布、冲突标注、备选时段卡（一键接受 / 保留原样） | 未送达置顶区(:200/:232)、五个常驻 section（:273 到期与逾期待办 / :286 今天的日程 / :299 物品到期 / :309 今天的习惯 / :322 昨晚睡眠） |
+| `cc_helper_app/lib/agent/persisted_data.dart` | `PersistedTodoRepository`：`_toRecord` 读侧按 `todoNormalizeEstimatedMinutes` 收敛 `estimatedMinutes`；`add` 转发 `record.estimatedMinutes`；`update` 只在值变了时进 patch（显式 null = 清空，非法值交命令层整次拒绝，这里不截断、不钳制） | 其余字段映射与仓储行为 |
+| `cc_helper_app/lib/agent/in_memory_data.dart` | `InMemoryTodoRepository.add` 补 id 重建时带上 `estimatedMinutes`（评审 C6）；`_nextOf` 下一期继承父代 `estimatedMinutes`（C4），并与命令层同口径继承 `dueTime` / `reminder`（C9 / T12） | 其余仓储行为 |
+| `cc_helper_app/lib/data_center/dc_writes.dart` | `scheduleReasonText` 补 `errScheduleEndDateRequired`（M5）与 `errScheduleEndTimeWithoutStart`（M7）两条文案，与 `schedule_tools.dart` 入口逐字一致 | 其余原因码文案 |
+| `cc_helper_app/lib/data_center/module_form_page.dart` | `_prevalidate` / `_firstInvalidFieldKey`：「有 endTime、无 endDate」只拦非重复日程，表单标签同步（M4） | 其余表单校验 |
+
+> **表末 4 行是落地核对时补列的**（2026-12-13，主会话）。原清单漏列：落地提交 `bd6c8721` 实际改了 15 个 lib 文件、11 个测试文件。其中 `persisted_data.dart` 是工单漏项——不映射 `estimatedMinutes`，§4.2 的落库断言与验收 #4 在仓储路径上走不通。它由施工员在第 12 步**自行补入**，没有按「动工单外的文件先停下」等授权；代码注释当时写成「经主会话授权补入」，并无对应的授权。主会话落地核对时追认这处改动，并把注释更正为「事后经主会话追认」。另外 3 个文件是评审修复带进来的，来由见上表括号里的意见编号与评审留痕。
 
 ### 2.2 新增 / 扩展（测试侧）
 
@@ -67,6 +73,7 @@
 | `cc_helper_app/test/today/today_items_test.dart` | 扩展 |
 | `cc_helper_app/test/today/today_page_test.dart` | 扩展 |
 | `cc_helper_app/test/data_center/module_form_schedule_repeat_test.dart` | 新增（M4 表单保存：重复日程「有 endTime、无 endDate」只改标题可保存；非重复日程仍拦） |
+| `cc_helper_app/test/agent/persisted_data_test.dart` | 扩展（落地核对时补列，工单原漏列；4 条用例走真实 `PersistedTodoRepository`：add 转发与读侧映射、update 变更与显式清空、边界 5 / 480、非法值整次拒绝） |
 
 以上既有测试文件均经 `ls` 核实存在；不读入其内容断言，扩展时保持既有用例全通过（回归不红）。
 
@@ -108,7 +115,7 @@
 10. `schedule_commands.dart` 给 `ScheduleCommands.add`(:84) / `update`(:141) 加 `estimatedMinutes` 校验（校验在命令层，同第 7 步口径）；`toTodo`(:275) 加 `estimatedMinutes` 转移参数并经 `TodoCommands.add` 落到新待办（设计 ：498「跟随转移」，已核对转移方法行号）。
 11. `today_items.dart` 新增冲突检测读侧纯函数：输入当日时间块列表（日程有起止时间、或只有开始时间 + `estimatedMinutes` 的 `[start, start+estimated]`；待办有 `dueTime` + `estimatedMinutes` 者按 `[dueTime − estimatedMinutes, dueTime]` 倒推），输出冲突对 + 重叠分钟数（左闭右开 `[start, end)`，相接不算冲突，缓冲默认 0 分钟、可配置 15 分钟——配置后判定区间两侧各扩缓冲分钟数，B3）；**跨午夜口径**：待办块按**落库日期**归当日，倒推起点早于当日 00:00 时裁剪为 `[00:00, dueTime)`；日程单场按 `[startDate, endDate]` 日期跨度归当日（开始日裁到 24:00、结束日裁到 `[00:00, endTime)`，昨天 22:00 → 今天 02:00 今天计 `[00:00, 02:00)`），重复日程只展开当日发生场、**忽略 `endDate`**（既不作系列终点过滤，也不参与当日块长度）；裁剪后的空区间（`dueTime = 00:00` 的 B5 场景）在左闭右开语义下与任何块不相交、自然判不冲突；同时输出「未排入时间轴」分类（全天事件、无 `dueTime` 待办、无 `estimatedMinutes` 待办）与备选空档计算（当日 08:00–22:00 窗口内找长度 ≥ 该项时长的最近空档、按开始时间排序取前 3，不跨天）。
 12. `today_page.dart` 新增时间轴排布与冲突标注（「与 XX 冲突（重叠 N 分钟）」）+ 备选时段卡：用户点备选 → 走 `schedule.update` / `todo.update` 只改这一项，其他项不动；点「保留原样」→ 只关闭提示、冲突标注保留；不改 `ScheduleDateGroup` 分组结构(:370)、五个常驻 section(:273/:286/:299/:309/:322) 与未送达置顶区(:232)。
-13. 新增 `test/agent/date_arg_test.dart` 与 `test/data_center/module_form_schedule_repeat_test.dart`（后者是 M4 修复补的表单保存回归：重复日程「有 endTime、无 endDate」只改标题也能保存，非重复日程仍拦），并扩展 §2.2 其余八个既有测试文件，钉住 §4 测试计划的全部断言（映射表每行、越界组合、「12点 / 7点」追问、`estimatedMinutes` 落库 / 迁移 / 解码、冲突判定、备选时段、数字形回归）。
+13. 新增 `test/agent/date_arg_test.dart` 与 `test/data_center/module_form_schedule_repeat_test.dart`（后者是 M4 修复补的表单保存回归：重复日程「有 endTime、无 endDate」只改标题也能保存，非重复日程仍拦），并扩展 §2.2 其余九个既有测试文件，钉住 §4 测试计划的全部断言（映射表每行、越界组合、「12点 / 7点」追问、`estimatedMinutes` 落库 / 迁移 / 解码、冲突判定、备选时段、数字形回归）。
 14. 合入前按总则「口径重算规则」(:37-42) 用 `docs/development/personal-agent-2026-12-10/tools/census.mjs`（或手工同法）实测并回填 §6 口径表「落地后」列：census 六项 `tools` / `backupKeys` / `clearSlots` / `journalVersion` / `moduleKeys` / `dataCenterModules` 均应为开工实测 + 0（对不上停等人），`todoSchemaVersion` = 开工实测 + 1，`scheduleVersion` 不变。
 
 ---
@@ -124,7 +131,7 @@
 - 特殊小时：`下午十二点` → `12:00`（下午 + 12 不加 12）；`晚上十二点` → `00:00` 且跨天偏移 = +1 天。
 - 无时段词（B1/B2 拍板 + D4）：`12点`、`7点` 等数字形裸值，以及裸中文时刻（`三点`、`两点半`、`七点二十`）→ 一律需追问（不默认上午 / 下午 / 中午，不猜默认方向）。
 - 数字形回归：`7:00` → `07:00`、`19:30` → `19:30` 走 `normalizeTimeArg` 既有逻辑（含既有宽容补零与越界返回 null：`7:0` → `07:00`、`25:00` → null），新解析器不改变其行为。
-- 混用归一化（:440）：原写「`三点 30 分` → `15:30`」与两维表 :92 / D4（裸中文时刻一律追问）冲突，**按 D4 修订为：无时段词的混用写法一律追问**（`三点 30 分` → 解析失败、不猜），**带时段词才解析**（`下午三点 30 分` → `15:30`、`凌晨两点 30 分` → `02:30`）。依据：2026-12-11 D4 拍板 + 主会话确认（测试头注释留有记录）；测试 `test/agent/date_arg_test.dart` 同口径钉住。
+- 混用归一化（:440）：原写「`三点 30 分` → `15:30`」与两维表 :92 / D4（裸中文时刻一律追问）冲突，**按 D4 修订为：无时段词的混用写法一律追问**（`三点 30 分` → 解析失败、不猜），**带时段词才解析**（`下午三点 30 分` → `15:30`、`凌晨两点 30 分` → `02:30`）。依据：2026-12-11 D4 拍板（§9.1）；测试 `test/agent/date_arg_test.dart` 同口径钉住。（落地核对更正：这一句原先写「+ 主会话确认（测试头注释留有记录）」，那句注释是施工员自己写的，主会话并没有确认过；注释与用例名已改为「D4，用户 2026-12-11 拍板」。）
 - D3：`凌晨两点` → `02:00`、`凌晨两点半` → `02:30`（钉「两 = 二」，用例带时段词；裸说法走 D4 追问纪律）。
 - 组合入口两场景分开断言：①`明天` + 无法解析时刻 → 时刻追问，回显含已解析日期「明天」（对应设计 :438-:439）；②`下下周` + `下午三点` → 日期追问，回显含已解析时刻 `15:00` 不丢（对应设计 :432）。
 
@@ -307,8 +314,8 @@ PA-1A 为施工工单，不出合并工单（合并口径另行出具）。此�
 
 ## 10. 交付物清单（完成定义）
 
-1. §2.1 的 11 个 lib 文件按 §3 十四步改完，§1.2 不做项零越界。
-2. §2.2 的 10 个测试文件（新增 2 个、扩展 8 个）按 §4 断言要点写全，全部通过；既有用例零回归。
+1. §2.1 的 15 个 lib 文件（原列 11 个 + 落地核对时补列 4 个）按 §3 十四步与评审修复改完，§1.2 不做项零越界。
+2. §2.2 的 11 个测试文件（新增 2 个、扩展 9 个）按 §4 断言要点写全，全部通过；既有用例零回归。
 3. §5 十条纪律逐条可核对（评审员按表逐项打勾）。
 4. §6 口径重算表回填施工后实测值（步骤 14）。
 5. §9 待定项 D1 / D2 / D3 / D4 已按推荐默认值拍板（2026-12-11），对应用例断言即 §4 所写的默认值，无需再回填。
