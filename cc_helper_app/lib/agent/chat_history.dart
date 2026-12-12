@@ -26,6 +26,8 @@
 //     （`StorageKeys.chatArchiveIndex`），再清空活动键 —— **不删除**，
 //     旧话题在设置页「已归档的话题」里可查看；
 //   · 「清空对话历史」**只清活动键**（CHAT-AC-08 原口径），归档不受影响；
+//   · 删除指定归档（PA-0C-gap · Q3）走独立删除口 `ChatHistoryArchiveDeleter`：
+//     顺序固定为「校验索引有行 → 摘行重写索引 → 删归档键」，与归档共用串行写链；
 //   · 备份口径见 `StorageKeys.chatArchiveKey` 的注释（P1-8 与 P0-5 协调：
 //     归档话题不进 P0-5 的 chat 键备份；上限与后续接入方式写在那里）。
 // ============================================================================
@@ -272,6 +274,22 @@ abstract class ChatHistoryArchiver {
   Future<List<ChatHistoryEntry>> loadArchive(String id);
 }
 
+/// 会话历史**归档删除口**（PA-0C-gap · Q3；与读口 / 写口 / 清空口 / 归档口分开）。
+///
+/// ⚠️ **只删指定归档**（索引行 + 归档键），不动当前活动会话、其他归档或业务数据；
+///   「清空对话历史」仍走 [ChatHistoryClearer]，不碰归档键。
+/// ⚠️ 顺序固定：**先校验索引有行 → 摘行原子重写索引 → 再删归档键**
+///   （先撤可见性、再删内容，不留「列表可点、内容已失」的悬空入口）；
+///   与归档 / 追加共用同一条写链。
+/// ⚠️ 索引中不存在 / 读不出来 / 索引写入失败 / 归档键删除失败 →
+///   **抛 [ToolReadException]**（不吞、不假报成功）。
+abstract class ChatHistoryArchiveDeleter {
+  /// 删除指定 [id] 的已归档话题（索引行 + 归档键）。
+  ///
+  /// 索引中不存在该 [id] 或任一步失败 → **抛 [ToolReadException]**。
+  Future<void> deleteArchive(String id);
+}
+
 /// 会话历史**统计口**（P1-8 · 上下文可见化；设置页「对话」组的数据来源）。
 abstract class ChatHistoryStatsSource {
   /// 当前会话的历史统计（条数 + token 粗估）。
@@ -292,6 +310,7 @@ class InMemoryChatHistorySource
         ChatHistoryUpdater,
         ChatHistoryClearer,
         ChatHistoryArchiver,
+        ChatHistoryArchiveDeleter,
         ChatHistoryStatsSource {
   /// 构造内存历史源。
   InMemoryChatHistorySource();
@@ -360,6 +379,16 @@ class InMemoryChatHistorySource
   }
 
   @override
+  Future<void> deleteArchive(String id) async {
+    final index = _archives.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      throw const ToolReadException('这个已归档的话题找不到了。');
+    }
+    _archives.removeWhere((item) => item.id == id);
+    _archiveEntries.remove(id);
+  }
+
+  @override
   Future<ChatHistoryStats> stats() async => ChatHistoryStats(
     entryCount: _log.length,
     estimatedTokens: _log.fold<int>(
@@ -417,6 +446,7 @@ class PersistedChatHistorySource
         ChatHistoryUpdater,
         ChatHistoryClearer,
         ChatHistoryArchiver,
+        ChatHistoryArchiveDeleter,
         ChatHistoryStatsSource {
   /// 构造持久历史源。
   PersistedChatHistorySource({
@@ -909,6 +939,77 @@ class PersistedChatHistorySource
       throw const ToolReadException('已归档的话题部分损坏，读不出来（原始文件已保留）。');
     }
     return entries.entries;
+  }
+
+  /// 删除指定 [id] 的已归档话题（PA-0C-gap · Q3）。
+  ///
+  /// 顺序（**同一条写链** `_writeChain`；与追加 / 清空 / 归档串行）：
+  ///   ① 校验该 [id] 在索引中有行（无行 → 抛 [ToolReadException]，不写索引、不删键）；
+  ///   ② 从索引摘行并原子重写索引信封（`_encodeIndex` 同构；写失败 → 抛错、不删键）；
+  ///   ③ 删归档键 `StorageKeys.chatArchiveKey(id)`。
+  /// ⚠️ ② 成功 ③ 失败 → 如实抛 [ToolReadException]（`已从列表移除，但内容文件删除失败`），
+  ///   不吞错、不假报成功；残留键不再出现在列表、亦无入口再删（不进备份、不进列表、
+  ///   清空不碰它，待归档备份接入时统一清理口径）。
+  /// ⚠️ 绝不先删键后摘索引，避免留下「列表可点、内容已失」的悬空入口。
+  @override
+  Future<void> deleteArchive(String id) async {
+    final completer = Completer<void>();
+    _writeChain = _writeChain.then((_) async {
+      try {
+        final index = await _readIndexForArchive();
+        final remaining = <ChatSessionSummary>[
+          for (final summary in index)
+            if (summary.id != id) summary,
+        ];
+        if (remaining.length == index.length) {
+          lastError = '这个已归档的话题找不到了。';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        bool indexWrote;
+        try {
+          indexWrote = await rawStore.write(
+            StorageKeys.chatArchiveIndex,
+            _encodeIndex(remaining),
+          );
+        } on Object {
+          indexWrote = false;
+        }
+        if (!indexWrote) {
+          lastError = '归档索引写入失败；归档内容原样保留';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        bool removed;
+        try {
+          removed = await rawStore.remove(StorageKeys.chatArchiveKey(id));
+        } on Object {
+          removed = false;
+        }
+        if (!removed) {
+          lastError = '已从列表移除，但内容文件删除失败';
+          if (!completer.isCompleted) {
+            completer.completeError(ToolReadException(lastError!));
+          }
+          return;
+        }
+        lastError = null;
+        if (!completer.isCompleted) completer.complete();
+      } on ToolReadException catch (error) {
+        lastError = error.reason;
+        if (!completer.isCompleted) completer.completeError(error);
+      } on Object catch (error) {
+        lastError = '$error';
+        if (!completer.isCompleted) {
+          completer.completeError(const ToolReadException('归档列表读不出来（IO 错误）。'));
+        }
+      }
+    });
+    return completer.future;
   }
 
   /// 当前会话的历史统计（条数 + token 粗估；读不出来 → 抛错，不伪装 0 条）。

@@ -4,8 +4,11 @@
 // 依据：审阅报告 P1-8（对话体验：多会话 + 上下文裁剪可见化）。
 //
 //
-// · 请求组装只带最近 [kContextWindowMaxEntries] 条对话（原 D-AF2-01 的
-// 魔法数 12，在此具名——改上限只改一处）；
+// · 请求组装只带用户所选档位对应的最近 N 条对话：可选档位固定为
+//   [kContextWindowChoices]（8 / 12 / 20 三档），默认档为
+//   [kContextWindowMaxEntries]（12 条，原 D-AF2-01 魔法数 12 在此具名——
+//   改默认档只改这一处）；读取或解析档位一律经 [resolveContextWindowEntries]，
+//   缺省与非法值统一回退默认档；
 // · 超出时**不静默截断**：组装方产出 [ContextWindowReport]（带了几条、
 // 掉了几条、约多少 token），由控制器记入 [ChatState.contextReport]，
 // 设置页「对话」组与对话页输入区上方的提示行据此如实呈现。
@@ -16,8 +19,21 @@
 // · 空串 = 0 token；非空文本按公式计（公式下限已 ≥1，无需另设下限）。
 // ============================================================================
 
-/// 请求组装的上下文窗口上限（条数；D-AF2-01 原口径 12 条）。
+/// 请求组装的上下文窗口默认档上限（条数；原 D-AF2-01 口径 12 条，改默认档只改此一处）。
 const int kContextWindowMaxEntries = 12;
+
+/// 设置页可选的上下文窗口档位（条数；固定三档，含默认档 [kContextWindowMaxEntries]）。
+const List<int> kContextWindowChoices = <int>[8, 12, 20];
+
+/// 解析持久化的上下文窗口档位：属于 [kContextWindowChoices] 时原样返回，
+/// 否则（含 `null`、非整数、或不在三档内的数值）统一回退为
+/// [kContextWindowMaxEntries]。
+int resolveContextWindowEntries(Object? raw) {
+  if (raw is int && kContextWindowChoices.contains(raw)) {
+    return raw;
+  }
+  return kContextWindowMaxEntries;
+}
 
 /// 估算一段文本的 token 数（**展示用粗估**，见文件头口径）。
 int estimateTokens(String text) {

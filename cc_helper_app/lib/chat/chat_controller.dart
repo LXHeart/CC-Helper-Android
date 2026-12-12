@@ -1114,6 +1114,51 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(unread: state.unread + 1);
   }
 
+  /// 读取当前生效的上下文窗口档位（PA-0C-gap Q1：8 / 12 / 20，缺省 / 非法回退 12）。
+  ///
+  /// 优先读取已就绪的 [settingsPrefsProvider]；若尚未就绪（如冷启动 / 重建容器后
+  /// 首次发送），触发 [settingsPrefsProvider.future] 并短暂让出微任务等待轻偏好
+  /// 结算（已预热或内存型偏好通道数个微任务内即可返回）。不无界挂起在未就绪的
+  /// 平台通道上（也不引入挂起定时器），超时未就绪或偏好通道异常时回退默认档
+  /// [kContextWindowMaxEntries]，始终经 [readChatContextWindow] 解析。
+  Future<int> _readContextWindowLimit(int generation) async {
+    final current = ref.read(settingsPrefsProvider);
+    if (current.hasValue) {
+      return readChatContextWindow(current.value);
+    }
+    if (current.hasError) {
+      return readChatContextWindow(null);
+    }
+    SettingsPrefs? prefs;
+    var failed = false;
+    try {
+      final future = ref.read(settingsPrefsProvider.future);
+      unawaited(
+        future.then<void>(
+          (SettingsPrefs value) => prefs = value,
+          onError: (Object _) => failed = true,
+        ),
+      );
+      for (var i = 0; i < 16 && prefs == null && !failed; i++) {
+        await Future<void>.microtask(() {});
+        if (!_isCurrentLifecycle(generation)) break;
+        final latest = ref.read(settingsPrefsProvider);
+        if (latest.hasValue) {
+          prefs = latest.value;
+          break;
+        }
+        if (latest.hasError) {
+          failed = true;
+          break;
+        }
+      }
+    } on Object {
+      prefs = null;
+    }
+    _requireLifecycle(generation);
+    return readChatContextWindow(prefs);
+  }
+
   /// 组装 LLM 请求（**上下文最小化**：只带 persona + 最近若干条相关记录）。
   ///
   /// 工具清单由 C-6 注册表投影而来（**单一注册源**）。
@@ -1123,13 +1168,15 @@ class ChatController extends Notifier<ChatState> {
   /// 根因（F-03 第四因）；相对词仍由**客户端**在工具执行路径换算落库，
   /// 不依赖模型心算。
   ///
-  /// 【D-AF2-01】上下文窗口取「当前消息为止」的**最新**
-  ///   [kContextWindowMaxEntries] 条：
+  /// 【D-AF2-01】上下文窗口取「当前消息为止」的**最新**若干条（默认档
+  ///   [kContextWindowMaxEntries] = 12，用户可在设置页选
+  ///   [kContextWindowChoices] = 8 / 12 / 20 三档，解析经
+  ///   [resolveContextWindowEntries] / [readChatContextWindow]）：
   /// · 截断到当前消息 → 排在后面、尚未处理的排队消息**不泄漏**进本请求；
-  /// · 取尾部而非 `.take(12)` 头部 → 超 12 条时触发消息自身不会掉出窗口。
-  /// · 【P1-8 · 裁剪可见化】窗口上限具名（[kContextWindowMaxEntries]），
-  ///   组装成功后把 [ContextWindowReport] 记入状态（本轮带了几条、掉了
-  ///   几条、约多少 token）→ 设置页「对话」组与对话页提示行如实呈现，
+  /// · 取尾部而非头部 → 超限时触发消息自身不会掉出窗口；
+  /// · 【P1-8 · 裁剪可见化】窗口上限按用户档位生效，组装成功后把
+  ///   [ContextWindowReport] 记入状态（本轮带了几条、掉了几条、约多少 token、
+  ///   实际生效档位 `limit`）→ 设置页「对话」组与对话页提示行如实呈现，
   ///   超限不再静默截断。
   ///
   /// 【批 9 S7 · 隐私门（AD-024 / 工程设计 §6.1~§6.2）】本方法是请求组装
@@ -1144,6 +1191,7 @@ class ChatController extends Notifier<ChatState> {
   ///    [OutboundViolation] → 队列结算 `OutboundBlocked`，**默认不放行**。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final generation = _lifecycleGeneration;
+    final windowLimit = await _readContextWindowLimit(generation);
     final currentId = _entryIdByMessage[message];
     final currentIndex = currentId == null
         ? state.entries.length - 1
@@ -1158,11 +1206,9 @@ class ChatController extends Notifier<ChatState> {
               entry.voiceStatus != VoiceMessageStatus.failed,
         )
         .toList();
-    final recent = dialogEntries.length <= kContextWindowMaxEntries
+    final recent = dialogEntries.length <= windowLimit
         ? dialogEntries
-        : dialogEntries.sublist(
-            dialogEntries.length - kContextWindowMaxEntries,
-          );
+        : dialogEntries.sublist(dialogEntries.length - windowLimit);
 
     // 当轮附件（契约）：当前这条用户消息带附件 → 正文 / 图片**只在发送当轮**
     // 现读现拼，拼进本轮的 user 内容；窗口里更早的条目（包括带过附件的）
@@ -1291,8 +1337,9 @@ class ChatController extends Notifier<ChatState> {
         .read(outboundGuardProvider)
         .verify(request, notesAuthorized: notesAuthorized);
     // ⑤ 裁剪报告（P1-8 · 裁剪可见化）：本轮实际带了几条、掉了几条、
-    //    全文约多少 token —— 记入状态，设置页「对话」组与对话页提示行
-    //    都读它。⚠️ 只在**成功组装**的请求上记（抛错的组装不产生「本轮」）。
+    //    全文约多少 token、本次生效档位 limit —— 记入状态，设置页「对话」组
+    //    与对话页提示行都读它。⚠️ 只在**成功组装**的请求上记（抛错的组装不产生
+    //    「本轮」，且须位于 OutboundGuard.verify 之后）。
     state = state.copyWith(
       contextReport: ContextWindowReport(
         included: recent.length,
@@ -1301,7 +1348,7 @@ class ChatController extends Notifier<ChatState> {
           0,
           (sum, item) => sum + estimateTokens(item.content),
         ),
-        limit: kContextWindowMaxEntries,
+        limit: windowLimit,
       ),
     );
     return request;

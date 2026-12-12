@@ -61,6 +61,7 @@ import 'battery_optimization.dart';
 import 'notification_permission.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
+import 'settings_store.dart' show chatContextWindowProvider;
 import 'settings_widgets.dart';
 import 'widget_gallery_page.dart';
 import 'voice_haptics.dart';
@@ -1338,10 +1339,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   // ── 对话 ──────────────────────────────────────────────────────────────
-  /// 对话组（P1-8 · 多会话 + 上下文裁剪可见化）。
+  /// 对话组（P1-8 · 多会话 + 上下文裁剪可见化；PA-0C-gap Q1 补齐三档窗口设置）。
   ///
   /// ⚠️ 入口在**本组**是唯一入口（Q5 已定 2026-12-10，用户拍板；与「清空对话
   ///   历史」迁到设置页同口径 M8：对话页去顶栏后，会话管理动作归设置页）。
+  /// ⚠️ 「上下文窗口」行控制每次出网组装携带的历史上限（8 / 12 / 20 三档，
+  ///   默认 12，落轻偏好 `cc_helper.chat_context_window`）；切换不改本地历史，
+  ///   也不清空或改写既有 `ChatState.contextReport`（拍板项 F）。
   /// ⚠️ 「对话历史」「最近一次发送」两行是**只读信息行**（不可点、无 chevron）：
   ///   数值来自 `chatHistoryStatsProvider` / `ChatState.contextReport`，
   ///   读不出来如实写「读不出来」，不伪装 0 条；「带了 N 条历史」是最近一次
@@ -1349,6 +1353,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   Widget _chatGroup(AppTokenSet tokens) {
     final stats = ref.watch(chatHistoryStatsProvider);
     final archives = ref.watch(chatArchivesProvider);
+    final windowEntries = ref.watch(chatContextWindowProvider);
     final report = ref.watch(
       chatControllerProvider.select((value) => value.contextReport),
     );
@@ -1378,6 +1383,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           ),
         ),
         _Row(
+          'contextWindowLimit',
+          SettingsRow(
+            title: '上下文窗口',
+            icon: 'filter',
+            description: '只影响每次发送带上几条历史，本地历史始终完整保存',
+            valueText: '$windowEntries 条',
+            onTap: _busy ? null : () => _editContextWindow(windowEntries),
+          ),
+        ),
+        _Row(
           'historyStats',
           SettingsRow(
             title: '对话历史',
@@ -1399,7 +1414,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             title: '最近一次发送',
             icon: 'chat',
             description: report == null
-                ? '还没发送过消息；上下文上限 $kContextWindowMaxEntries 条'
+                ? '还没发送过消息；上下文上限 $windowEntries 条'
                 : report.truncated
                 ? '已超限：最早的 ${report.dropped} 条没带上，仅带最近 ${report.limit} 条；完整历史仍在本地'
                 : '上下文上限 ${report.limit} 条；超出时只带最近的 ${report.limit} 条',
@@ -1411,6 +1426,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ),
       ]),
     );
+  }
+
+  /// 上下文窗口档位（PA-0C-gap Q1 · 8 / 12 / 20 三档，默认 12）。
+  ///
+  /// ⚠️ 切换只落轻偏好键 `cc_helper.chat_context_window`（拍板项 A），不改任何
+  ///   已存对话历史，也不清空或改写既有 `ChatState.contextReport`（拍板项 F：
+  ///   旧报告保留到下次成功组装后自然刷新）。
+  /// ⚠️ 落盘失败返回 `false` 且不改状态 → 就地报错，不假报成功（OV-2）。
+  Future<void> _editContextWindow(int current) async {
+    final picked = await showSettingsChoice<int>(
+      context,
+      title: '上下文窗口',
+      description: '只影响每次发送带上几条历史，本地历史始终完整保存。',
+      options: kContextWindowChoices,
+      selected: current,
+      labelOf: (int entries) => '$entries 条',
+    );
+    if (!mounted ||
+        picked == null ||
+        picked == ref.read(chatContextWindowProvider)) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _clearFeedback();
+    });
+    final ok = await ref
+        .read(chatContextWindowProvider.notifier)
+        .setEntries(picked);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _feedbackAnchor = 'chat.contextWindowLimit';
+      _feedbackDanger = !ok;
+      _feedbackText = ok ? '上下文窗口已改为 $picked 条，下次发送生效。' : '上下文窗口保存失败，档位未改。';
+    });
   }
 
   /// 新开话题（P1-8；强确认 → 归档 → 内存流重置）。

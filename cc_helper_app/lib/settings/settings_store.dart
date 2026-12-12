@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/briefing.dart';
+import '../agent/context_window.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/persisted_data.dart';
@@ -143,6 +144,14 @@ class SettingsPrefKeys {
   ///   不加备份键、不加清空槽、不进 `ModuleKey`——换机 / 重装后回默认 3
   ///   （设置行文案不承诺迁移，如实口径）。
   static const String noteMaxTags = 'cc_helper.note_max_tags';
+
+  /// 对话 · **上下文窗口档位**（PA-0C-gap Q1 · 拍板项 A：设计 4.10 Q1 拍板
+  ///   「8 / 12 / 20 三档，默认 12」；存 `int`，缺省 / 非法回退默认档
+  ///   [kContextWindowMaxEntries]）。
+  ///
+  /// ⚠️ 轻偏好口径（同 `noteMaxTags` / `themeMode`）：独立键、不进业务信封、
+  ///   不进备份信封、不新增清空槽、不进 journal / `ModuleKey`。
+  static const String chatContextWindow = 'cc_helper.chat_context_window';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。
@@ -156,11 +165,17 @@ abstract class SettingsPrefs {
   /// 读布尔（未设置 = null）。
   bool? getBool(String key);
 
+  /// 读整数（未设置或存储值非 int = null）。
+  int? getInt(String key);
+
   /// 写字符串。
   Future<void> setString(String key, String value);
 
   /// 写布尔。
   Future<void> setBool(String key, bool value);
+
+  /// 写整数。
+  Future<void> setInt(String key, int value);
 }
 
 /// 进程内轻偏好（**测试与偏好读不出来时的兜底**）。
@@ -185,12 +200,23 @@ class MemorySettingsPrefs extends SettingsPrefs {
   }
 
   @override
+  int? getInt(String key) {
+    final value = _values[key];
+    return value is int ? value : null;
+  }
+
+  @override
   Future<void> setString(String key, String value) async {
     _values[key] = value;
   }
 
   @override
   Future<void> setBool(String key, bool value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> setInt(String key, int value) async {
     _values[key] = value;
   }
 }
@@ -210,6 +236,12 @@ class SharedSettingsPrefs extends SettingsPrefs {
   bool? getBool(String key) => prefs.getBool(key);
 
   @override
+  int? getInt(String key) {
+    final value = prefs.get(key);
+    return value is int ? value : null;
+  }
+
+  @override
   Future<void> setString(String key, String value) async {
     await prefs.setString(key, value);
   }
@@ -217,6 +249,22 @@ class SharedSettingsPrefs extends SettingsPrefs {
   @override
   Future<void> setBool(String key, bool value) async {
     await prefs.setBool(key, value);
+  }
+
+  @override
+  Future<void> setInt(String key, int value) async {
+    try {
+      if (!await prefs.setInt(key, value)) {
+        throw StateError('偏好未保存：$key');
+      }
+    } on Object {
+      try {
+        await prefs.reload();
+      } on Object {
+        // 保留原始写失败错误，不暴露未落盘的缓存值。
+      }
+      rethrow;
+    }
   }
 }
 
@@ -256,6 +304,83 @@ final noteMaxTagsProvider = Provider<int>((ref) {
   final prefs = ref.watch(settingsPrefsProvider).value;
   return resolveNoteMaxTags(prefs?.getString(SettingsPrefKeys.noteMaxTags));
 });
+
+/// 读取对话上下文窗口档位（PA-0C-gap Q1 · 拍板项 A）。
+///
+/// 偏好未就绪（`prefs == null`）、未设置或存有非法值时，统一经
+/// [resolveContextWindowEntries] 回退默认档 [kContextWindowMaxEntries]（12）。
+int readChatContextWindow(SettingsPrefs? prefs) {
+  return resolveContextWindowEntries(
+    prefs?.getInt(SettingsPrefKeys.chatContextWindow),
+  );
+}
+
+/// 写入对话上下文窗口档位（PA-0C-gap Q1 · 拍板项 A）。
+///
+/// 只接受 [kContextWindowChoices] 三档（8 / 12 / 20）；闭集外值直接返回
+/// `false`（不落盘、不猜；OV-5）。底层写入失败返回 `false`（OV-2：写入以
+/// 落盘成功为成功，不假报成功）。
+Future<bool> writeChatContextWindow(SettingsPrefs prefs, int entries) async {
+  if (!kContextWindowChoices.contains(entries)) return false;
+  try {
+    await prefs.setInt(SettingsPrefKeys.chatContextWindow, entries);
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
+/// 对话上下文窗口档位控制器（PA-0C-gap Q1 · 拍板项 A）。
+///
+/// 放本文件（settings 存储层）避免 `chat_controller.dart` ↔
+/// `settings_controller.dart` 成环（与 [noteMaxTagsProvider] 同口径）：
+///   · 读取：未就绪时同步回退默认档 [kContextWindowMaxEntries]（12），
+///     [settingsPrefsProvider] 就绪后经 `ref.listen` 合并落盘值（不重建自身）；
+///   · 写入：[setEntries] 串行落盘，闭集外值或落盘失败返回 `false` 且不改状态。
+class ChatContextWindowNotifier extends Notifier<int> {
+  Future<void> _writeTail = Future<void>.value();
+
+  @override
+  int build() {
+    ref.listen<AsyncValue<SettingsPrefs>>(settingsPrefsProvider, (_, next) {
+      final prefs = next.value;
+      if (prefs != null) {
+        state = readChatContextWindow(prefs);
+      }
+    });
+    return readChatContextWindow(ref.read(settingsPrefsProvider).value);
+  }
+
+  /// 写入并落盘新的上下文窗口档位（只接受 [kContextWindowChoices] 三档）。
+  ///
+  /// 闭集外值或落盘失败返回 `false` 且不改状态（OV-2 / OV-5）。
+  Future<bool> setEntries(int entries) {
+    if (!kContextWindowChoices.contains(entries)) {
+      return Future<bool>.value(false);
+    }
+    final operation = _writeTail.then((_) async {
+      if (!ref.mounted) return false;
+      try {
+        final prefs = await ref.read(settingsPrefsProvider.future);
+        if (!ref.mounted) return false;
+        final ok = await writeChatContextWindow(prefs, entries);
+        if (!ok || !ref.mounted) return false;
+        state = entries;
+        return true;
+      } on Object {
+        return false;
+      }
+    });
+    _writeTail = operation.then((_) {});
+    return operation;
+  }
+}
+
+/// 对话上下文窗口档位 Provider（8 / 12 / 20 三档，缺省 / 非法回退 12）。
+final chatContextWindowProvider =
+    NotifierProvider<ChatContextWindowNotifier, int>(
+      ChatContextWindowNotifier.new,
+    );
 
 /// 今日简报的**频控存储**（轻偏好；每自然日一次 · PRO-AC-09）。
 class SettingsBriefingFrequency implements BriefingFrequency {
