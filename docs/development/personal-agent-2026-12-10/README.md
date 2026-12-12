@@ -61,7 +61,7 @@ PA-0D 真实运行查出的四处脚本缺陷，已在开下一批之前修进�
    选错脚本不会做错事：脚本核对到批次类型不符就不开工，并说明该用哪一份。
 3. **启动。** 主会话先用装配器生成这一批的启动副本：`node docs/development/personal-agent-2026-12-10/tools/build_batch_workflows.mjs --launch <批次号>`。它把上面那一份脚本原样写到 `.zcode/workflow-drafts/个人代理-<批次号>-<类型>.dwf.ts`（这个目录不入库），只把其中一行换成写死的批次号（见下面第二段）。然后调用 `CreateWorkflow`：`path` 指向那份副本，`args` 仍填 `{ batch: "批次号" }`，`name` 写清是哪一批（运行列表里一眼认得出），`subagent_model` 用用户选定的模型并显式传入（§8.3）。确认窗口里显示的就是这份脚本，确认后运行在后台开始。
 
-   **必须从副本启动。** 运行中每回答一个等人点，运行环境都会把答案（填进洞里的那几行）原地写回启动时传入的那个脚本文件。直接传 `workflows/` 里的文件，这一批的答案就留在文件里、随记录提交进 main，下一批走到同一个等人点便不再停下，照着上一批的答案走。副本不入库，仓库里的三个脚本始终保持未填的形态。每批开工前主会话先跑一遍装配自检（§11.1 的 `--check`），确认它们与装配结果逐字一致。同名副本已经存在时装配器不覆盖、直接报错：那可能是一个还在跑的运行的脚本，里面也填着上一次的答案；同一批要再开一次运行，主会话先把旧副本改名挪开，再生成新的。
+   **必须从副本启动。** 运行中每回答一个等人点，运行环境都会把答案（填进洞里的那几行）原地写回启动时传入的那个脚本文件。直接传 `workflows/` 里的文件，这一批的答案就留在文件里、随记录提交进 main，下一批走到同一个等人点便不再停下，照着上一批的答案走。副本不入库，仓库里的三个脚本始终保持未填的形态。每批开工前主会话先跑一遍装配自检（§11.1 的 `--check`，确认它们与装配结果逐字一致）和三件工具自测（§11.1）。同名副本已经存在时装配器不覆盖、直接报错：那可能是一个还在跑的运行的脚本，里面也填着上一次的答案；同一批要再开一次运行，主会话先把旧副本改名挪开，再生成新的。
 
    **副本里为什么写死批次号。** 修订（`AmendWorkflow`）新开的运行不带启动参数（运行记录里参数一栏是空的）。脚本只认 `args.batch` 的话，修订出来的运行找不到要做哪一批，停在「没有叫「」的批次」——PA-0D 接手的那次修订就停在这里（§11.4 第 38 条）。启动副本里那一行是兜底：启动参数没填时用它。装配到 `workflows/` 的三份脚本那一行是空串，照旧只认启动参数。
 4. **看它在做什么**（§5.2）。阶段标记说明走到哪一步；「谁在做什么」看板上每个子代理、每条检查命令各一张卡；运行日志里每件事各一行。总账卡片每个阶段切换时更新一次。
@@ -470,7 +470,7 @@ PA-0D 真实运行查出的四处脚本缺陷，已在开下一批之前修进�
 - **三件工具自测**：口径计数、合并审计、提交前守卫的自测全部通过（守卫另有「路径限定」两条）。
 - **带桩空跑**：全量基线 42 条剧本全部通过，合计 109 次运行——大脚本 21 条（`happy-local`、`happy-push`、`missing-branch`、`bumpy`、`plan-rejected`、`replan`、`gate-stuck`、`skip-batch`、`skip-gap`、`wrap-resume`、`release-not-run`、`release-fix`、`seal-guard`、`remote-moved`、`orders-missing`、`remote-conflict`、`format-silent`、`census-accept`、`environmental`、`busy-start`、`scope-missing`），单批脚本 21 条（下表）；反向对照 61 条全部检出（其中改工具本身的 2 条）；哨兵 19 项全部通过；各剧本的指纹互不相同；整套用时 53.7 分钟。
 - **PA-0C 后修订（第 32–34 条）的定向验证**：只改了合并批两处 `stageAll()` 时序、提示词与禁止清单，按影响面定向回归——装配自检通过、三个单批脚本两版 `tsc` 严格模式零错误、三件工具自测通过；空跑通过大脚本 21 条与单批 `batch-merge-conflict`、`batch-merge-deadlock`（新增，单批现共 22 条）、`batch-review-deadlock` 共 3 条单批剧本、对应 8 条反向对照（含新增 2 条全部检出）与 19 项哨兵；其余未受本次控制流改动影响的单批剧本与反向对照未重跑。
-- **PA-0D 后移植（第 35–38 条）的定向验证**：改了共用逻辑里的门禁循环、定向测试清单、六处暂存调用点，以及入口与装配器的启动副本。按影响面定向回归，没有重跑全量。装配自检通过；三个单批脚本两版 `tsc` 严格模式零错误（未使用检查只剩夹具带来的 5 条，共用脚本仍是改动前的 9 条）；用 `--launch PA-0D-gap` 在仓库外生成过启动副本，与 `workflows/batch-build.dwf.ts` 只差 `LAUNCH_BATCH` 那一行。空跑分两段：新增的 6 条剧本与 6 条反向对照先单独跑过（2.4 分钟）；受影响的 16 条旧剧本——大脚本 `gate-stuck`、`environmental`，单批 `batch-chain`、`batch-gating`、`batch-build-bumpy`、`batch-gate-stuck`、`batch-review-deadlock`、`batch-merge-conflict`、`batch-merge-deadlock`、`batch-merge-fail`、`batch-wrap-fix`、`batch-wrap-seal-guard`、`batch-branch-missing`、`batch-push-refused`、`batch-remote-recheck`、`batch-guard-stuck` 共 14 条——合计 57 次运行全部通过，对应 24 条反向对照全部检出，哨兵 24 项通过（一次只跑一条，20.0 分钟）。旧剧本的期望只有 `batch-remote-recheck` 跟着改了（「本批已重试」3 次变 4 次，第 36 条）。单批剧本现共 28 条、反向对照 36 条（另有改工具的 2 条）；其余剧本与反向对照没有重跑，全量基线仍是上面 42 条那个数字。应用目录里只删了 `storage_runner.dart` 末尾的临时空 `main`（5 行，没有引用）：格式核对、整个应用的 `flutter analyze`、`storage_golden_test.dart`（2 条）通过。完整检查没有重跑完：起过一次，按影响面并不需要（这个文件只被那一份用例导入，三个扫描器看的是界面代码），跑到 1098 条通过时停掉；日志末尾的 `-1` 是被强行终止时加载器被掐断留下的，对应用例文件单独跑 51 条全过。
+- **PA-0D 后移植（第 35–38 条）的定向验证**：改了共用逻辑里的门禁循环、定向测试清单、六处暂存调用点，以及入口与装配器的启动副本。按影响面定向回归，没有重跑全量。装配自检通过；三个单批脚本两版 `tsc` 严格模式零错误（未使用检查只剩夹具带来的 5 条，共用脚本仍是改动前的 9 条）；用 `--launch PA-0D-gap` 在仓库外生成过启动副本，与 `workflows/batch-build.dwf.ts` 只差 `LAUNCH_BATCH` 那一行。空跑分两段：新增的 6 条剧本与 6 条反向对照先单独跑过（2.4 分钟）；受影响的 16 条旧剧本——大脚本 `gate-stuck`、`environmental`，单批 `batch-chain`、`batch-gating`、`batch-build-bumpy`、`batch-gate-stuck`、`batch-review-deadlock`、`batch-merge-conflict`、`batch-merge-deadlock`、`batch-merge-fail`、`batch-wrap-fix`、`batch-wrap-seal-guard`、`batch-branch-missing`、`batch-push-refused`、`batch-remote-recheck`、`batch-guard-stuck` 共 14 条——合计 57 次运行全部通过，对应 24 条反向对照全部检出，哨兵 24 项通过（一次只跑一条，20.0 分钟）。旧剧本的期望只有 `batch-remote-recheck` 跟着改了（「本批已重试」3 次变 4 次，第 36 条）。单批剧本现共 28 条、反向对照 36 条（另有改工具的 2 条）；其余剧本与反向对照没有重跑，全量基线仍是上面 42 条那个数字。应用目录里只删了 `storage_runner.dart` 末尾的临时空 `main`（5 行，没有引用）：格式核对、整个应用的 `flutter analyze`、`storage_golden_test.dart`（2 条）通过。完整检查没有重跑完：起过一次，按影响面并不需要（这个文件只被那一份用例导入，三个扫描器看的是界面代码），跑到 1098 条通过时停掉；日志末尾的 `-1` 是被强行终止时加载器被掐断留下的，对应用例文件单独跑 51 条全过。三件工具自测现在全部通过；其中口径计数自测从 PA-0D 落地起红过一段，原因与修法见 §11.4 末尾。
 
 单批脚本的剧本（这一组才是「接下来要开的工作流会怎么跑」的直接证据）：
 
@@ -600,6 +600,8 @@ PA-0D 真实运行查出的四处脚本缺陷，已在开下一批之前修进�
 
 38. **修订出来的运行不带启动参数，脚本认不出要做哪一批。** `AmendWorkflow` 新开的运行里启动参数是空的（运行记录里参数一栏为 NULL），脚本按 `args.batch` 找不到批次。PA-0D 接手的那次修订因此在开工盘点停下，当时是在启动副本上手写了兜底才走过去的。现在入口里留着一行 `const LAUNCH_BATCH = ""`，取批次号时启动参数没填就用它；装配器加 `--launch <批次号>`，生成的启动副本与装配结果只差这一行里的批次号（§1.3）。装配到 `workflows/` 的三份脚本那一行是空串，照旧只认启动参数。剧本：`batch-launch-default`、`batch-launch-default-merge`（不带启动参数启动，分别走施工批落地与合并批的分支检查）；反向对照两条（把副本里的批次号抹掉）；哨兵 5 项（副本等于装配结果填上批次号、同名不覆盖、批次号不存在时报错、不与 `--check` 同用、之后 `--check` 仍通过）。
 
+另有一处出在三件工具自测自己身上，工具没有毛病（2026-12-12 查出来）。自测总入口从 PA-0D 落地（`b3ed9624`）起就是红的：口径计数自测有 4 条断言不成立。原因是夹具与真实代码重名——场景 2 往夹具里写的 `ledger_budget_tools.dart`、场景 4 插进去的备份键 `ledgerBudget`，写这份自测时只存在于还没合并的分支上；PA-0D 合并之后它们本身就在仓库里，夹具等于把真实文件换成另一个同样 7 个工具的文件，数字没有多出来。工具在真实仓库上数得对（工具 71、备份键 21，与测试里的钉子一致）。现在两处夹具改用仓库里没有的名字（`selftest_probe_tools.dart`、`selftestProbe`），场景 2、4、6 动手之前都先核对不重名，重名就停下报错，不让后面的断言带着误会跑；断言一条没有放松。反向对照 5 条全部检出：把夹具改回重名的名字（2 条）；把工具改坏——不再拿钉子比、备份键不认带点的键名、按文件名前缀数（3 条）。这一条不在任何批次的门禁里，是改了脚本或工具之后、提交之前自己跑的（§11.1）。
+
 ### 11.5 空跑没覆盖的
 
 - **真实的 `flutter` / `npm` 没有跑。** 假命令只认参数的形状。analyze 的诊断行、测试失败行能不能被摘要正则认出来，空跑证明不了。`dart format` 例外：真实工具核对过它的退出码（标准输入与文件两种方式，干净为 0、不干净为 1）和末尾的 `Formatted N files (M changed) in …` 一行，脚本的计数正则能认出；核对是在临时目录里对两个临时文件做的，没有碰仓库。
@@ -707,7 +709,7 @@ docs/development/personal-agent-2026-12-10/
 |---|---|
 | `node docs/development/personal-agent-2026-12-10/tools/build_batch_workflows.mjs` | 改了 `workflow.dwf.ts` 或 `batch-workflow-parts/` 之后重新装配三个脚本并自检（加 `--check` 只核对、不写文件） |
 | `node docs/development/personal-agent-2026-12-10/tools/selftest.mjs` | 三件工具自测 |
-| 开一批之前的核对 | 装配自检用 `--check`（确认 `workflows/` 里的脚本与装配结果逐字一致、没有带着洞体），再用 `--launch <批次号>` 生成启动副本（`.zcode/workflow-drafts/个人代理-<批次号>-<类型>.dwf.ts`，不入库；同名副本已存在会报错，先把旧副本改名挪开），然后启动（§1.3） |
+| 开一批之前的核对 | 先跑上一行的三件工具自测；装配自检用 `--check`（确认 `workflows/` 里的脚本与装配结果逐字一致、没有带着洞体），再用 `--launch <批次号>` 生成启动副本（`.zcode/workflow-drafts/个人代理-<批次号>-<类型>.dwf.ts`，不入库；同名副本已存在会报错，先把旧副本改名挪开），然后启动（§1.3） |
 | `node docs/development/personal-agent-2026-12-10/tools/dryrun/dryrun.mjs` | 全套空跑（两类剧本 + 两类反向对照 + 哨兵）；加 `--jobs 1` 一次只跑一条（本机默认串行） |
 | `node docs/development/personal-agent-2026-12-10/tools/dryrun/dryrun.mjs --only batch-remote,batch-plan-problems` | 只跑指定的剧本（及其反向对照） |
 | `node docs/development/personal-agent-2026-12-10/tools/dryrun/dryrun.mjs --no-mutations` | 不跑反向对照 |

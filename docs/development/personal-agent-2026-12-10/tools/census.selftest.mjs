@@ -80,11 +80,20 @@ check("场景1 仓库直数：钉子与源码一致", live.status === 0 && liveJ
 check("场景1 夹具与仓库直数结果相同", JSON.stringify(scene1.json.counted) === JSON.stringify(liveJson.counted));
 check("场景1 --expect 命中时退出码为 0", scene1.code === 0, String(scene1.code));
 
-// 场景 2：文件名与工具 id 前缀不一致的新工具族（ledger_budget_tools.dart 里是 ledger.budget.*），
-// 外加一个不带点的卡片动作 id 与一个空 id——都不应影响计数。
+// 场景 2：文件名与工具 id 前缀不一致的新工具族（文件叫 selftest_probe_tools.dart，里面的工具 id 却是 ledger.budget.*、
+// ledger.subscription.*），外加一个不带点的卡片动作 id 与一个空 id——都不应影响计数。
+// 夹具文件名必须是真实仓库里没有的：场景原本往 ledger_budget_tools.dart 上写，那时它只在还没合并的分支上；
+// PA-0D 合并之后它本身就在仓库里，夹具等于把真实文件换成另一个同样 7 个工具的文件，工具数不变，
+// 下面三条断言一起不成立，而工具其实数得对（2026-12-12 查出来）。重名了就停下报错，不让后面的断言带着误会跑。
+const probeFile = "selftest_probe_tools.dart";
+if (readdirTools().includes(probeFile)) {
+  check(`场景2 夹具文件 ${probeFile} 不与真实文件重名`, false, "重名：夹具会覆盖真实文件，工具数相关的断言都不成立");
+  console.log("自测没跑完：先给场景 2 的夹具文件换一个真实仓库里没有的名字。");
+  process.exit(1);
+}
 const scene2Dir = buildFixture();
 writeFileSync(
-  join(scene2Dir, toolsDir, "ledger_budget_tools.dart"),
+  join(scene2Dir, toolsDir, probeFile),
   [
     "class LedgerBudgetTools {",
     "  List<ToolSpec> specs() => [",
@@ -112,7 +121,7 @@ check(
 );
 check(
   "场景2 卡片动作 id（不带点、双引号）没有混进计数",
-  Object.keys(scene2.json.detail.otherNamespaces["ledger_budget_tools.dart"] ?? { none: 1 }).length === 0 &&
+  Object.keys(scene2.json.detail.otherNamespaces[probeFile] ?? { none: 1 }).length === 0 &&
     scene2.json.detail.ambiguousFiles.length === 0,
   JSON.stringify(scene2.json.detail.otherNamespaces),
 );
@@ -139,6 +148,14 @@ check(
 );
 
 // 场景 4：备份键多了一个而钉子没跟——应判定不一致。
+// 插进去的键必须是真实代码里没有的：场景原本插 ledgerBudget，PA-0D 合并之后 exportBackup() 里已经有它，
+// 键名去重后数目不变，这条断言就不成立了（2026-12-12 查出来）。重名了就停下报错。
+const probeKey = "selftestProbe";
+if (liveJson.detail.backupKeyNames.includes(probeKey)) {
+  check(`场景4 插进去的备份键 ${probeKey} 不与真实键重名`, false, "重名：去重后备份键数目不变，这条断言不成立");
+  console.log("自测没跑完：先给场景 4 换一个真实代码里没有的备份键名。");
+  process.exit(1);
+}
 const scene4Dir = buildFixture();
 const storagePath = join(scene4Dir, "lib/storage/storage_service.dart");
 const exportDeclaration = "Future<StorageBackupResult> exportBackup";
@@ -147,12 +164,12 @@ writeFileSync(
   insertAtBodyStart(
     readFileSync(storagePath, "utf8"),
     exportDeclaration,
-    "payload['ledgerBudget'] = <String, dynamic>{};",
+    `payload['${probeKey}'] = <String, dynamic>{};`,
   ),
 );
 const scene4 = run(scene4Dir);
 check(
-  "场景4 备份键多一个而钉子没跟：数出 21、判为不一致（退出码 2）",
+  "场景4 备份键多一个而钉子没跟：数出多一个、判为不一致（退出码 2）",
   scene4.code === 2 &&
     scene4.json.nailsConsistent === false &&
     scene4.json.counted.backupKeys === liveJson.counted.backupKeys + 1,
@@ -176,7 +193,12 @@ check(
   `backupKeys ${scene5.json.counted.backupKeys}`,
 );
 
-// 场景 6：备份键名带点（P0-C 的 chat.archives）也能数进去。
+// 场景 6：备份键名带点（P0-C 的 chat.archives）也能数进去。同样要求这个键在真实代码里没有。
+if (liveJson.detail.backupKeyNames.includes("chat.archives")) {
+  check("场景6 插进去的备份键 chat.archives 不与真实键重名", false, "重名：去重后备份键数目不变，这条断言不成立");
+  console.log("自测没跑完：先给场景 6 换一个真实代码里没有、带点的备份键名。");
+  process.exit(1);
+}
 const scene6Dir = buildFixture();
 const storage6 = join(scene6Dir, "lib/storage/storage_service.dart");
 writeFileSync(
