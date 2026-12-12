@@ -252,6 +252,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
     this.weeklySummary,
     DateTime Function()? clock,
     this.extrasProvider,
+    this.ledgerBudgetExtrasProvider,
   }) : _clock = clock ?? DateTime.now;
 
   /// 工具层数据仓储（五端口）。
@@ -269,6 +270,15 @@ class LocalBriefingBuilder implements BriefingBuilder {
   ///   置顶的放最前，其余追加在四块之后。提供方抛错 → 如实标一块「读取失败」
   ///   （F9.5：读失败 ≠ 0），其余四块照常。
   final Future<List<BriefingItem>> Function(String dateKey)? extrasProvider;
+
+  /// 记账闭环附加块提供方（PA-0D-gap Q3：待确认账单提醒；生产实现
+  /// `ledgerBudgetBriefingExtras`）。
+  ///
+  /// ⚠️ 与 [extrasProvider] 同一附加块机制：只做**聚合呈现**，不产生业务
+  ///   行动（**只提醒、不自动入账**）；条目追加在跨域联动附加块之后。
+  ///   提供方抛错 → 如实标一块「读取失败」（F9.5：读失败 ≠ 0），其余块照常。
+  final Future<List<BriefingItem>> Function(String dateKey)?
+  ledgerBudgetExtrasProvider;
 
   final DateTime Function() _clock;
 
@@ -528,15 +538,34 @@ class LocalBriefingBuilder implements BriefingBuilder {
     }
   }
 
-  /// 跨域联动附加块（P1-5；无提供方 → 空；提供方抛错 → 如实标「读取失败」）。
+  /// 附加块 = 两来源**顺序拼接、各自 try/catch 如实标失败**：
+  /// ① 跨域联动（P1-5；无提供方 → 空；抛错 → 「联动提醒」失败块）；
+  /// ② 记账闭环待确认账单（PA-0D-gap Q3；无提供方 → 空；抛错 →
+  ///    「待确认账单」失败块，与生产实现 `ledgerBudgetBriefingExtras`
+  ///    自身的读失败口径同文案）。两来源都缺 → 空列表（与既有六 / 七块
+  ///    行为完全一致，附加块机制零侵入）。
   Future<List<BriefingItem>> _extras(String dateKey) async {
     final provider = extrasProvider;
-    if (provider == null) return const <BriefingItem>[];
-    try {
-      return await provider(dateKey);
-    } on Object {
-      return <BriefingItem>[_failed('联动提醒', 'cross_domain')];
+    final ledgerProvider = ledgerBudgetExtrasProvider;
+    if (provider == null && ledgerProvider == null) {
+      return const <BriefingItem>[];
     }
+    final items = <BriefingItem>[];
+    if (provider != null) {
+      try {
+        items.addAll(await provider(dateKey));
+      } on Object {
+        items.add(_failed('联动提醒', 'cross_domain'));
+      }
+    }
+    if (ledgerProvider != null) {
+      try {
+        items.addAll(await ledgerProvider(dateKey));
+      } on Object {
+        items.add(_failed('待确认账单', 'ledger'));
+      }
+    }
+    return items;
   }
 }
 

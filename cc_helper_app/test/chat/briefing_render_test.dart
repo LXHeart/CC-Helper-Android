@@ -22,7 +22,10 @@
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/cards.dart';
+import 'package:cc_helper_app/agent/date_utils.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/agent/tools/ledger_tools.dart'
+    show formatMoney;
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
@@ -147,6 +150,76 @@ void main() {
       history.appended.any((ChatHistoryEntry e) => e.text == kGuidance),
       isTrue,
       reason: '引导句**入历史**（卡片不落历史、文本入历史）',
+    );
+  });
+
+  test('生产链简报：当月扣款日已到的订阅 → 恰一块「待确认账单」（Q3 接线钉子）', () async {
+    final session = await _buildSession();
+    final history = _RecordingHistorySource();
+    final container = ProviderContainer(
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+        llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+        chatHistoryProvider.overrideWithValue(history),
+        notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
+        notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
+        settingsPrefsProvider.overrideWith(
+          (ref) async => MemorySettingsPrefs(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // 前置：经命令层在**生产存储**里登记一条当月 1 号扣款的订阅
+    // （扣款日 1 号 ≤ 今天 → 读侧幂等生成当月待确认账单）。
+    final services = container.read(toolServicesProvider);
+    final monthKey = todayIso().substring(0, 7);
+    final added = await services.ledgerBudgetCommands!.addSubscription(
+      name: '视频会员',
+      amountCents: 2500,
+      dayOfMonth: 1,
+      startMonthKey: monthKey,
+    );
+    expect(added.ok, isTrue, reason: '前置：订阅经命令层登记成功');
+
+    // ⚠️ **生产链**：真实控制器入口（与上一条渲染用例同一 harness）——
+    //   简报由控制器合成，Q3 附加块来自 chat_controller 构造点传入的
+    //   `ledgerBudgetExtrasProvider` → `ledgerBudgetBriefingExtras`。
+    //   漏传 provider / 读链路断掉，本断言即红（评审 T2）。
+    await container
+        .read(chatControllerProvider.notifier)
+        .deliverBriefingIfNeeded();
+
+    final entry = container
+        .read(chatControllerProvider)
+        .entries
+        .firstWhere((ChatEntry e) => e.card?.module == CardModule.briefing);
+    final billFields = entry.card!.fields
+        .where((CardField f) => f.label == '待确认账单')
+        .toList();
+    expect(
+      billFields,
+      hasLength(1),
+      reason: '有当月待确认账单时，生产链简报恰含一块「待确认账单」附加块',
+    );
+    expect(billFields.single.value, contains('1 笔'), reason: '条数');
+    expect(
+      billFields.single.value,
+      contains(formatMoney(2500)),
+      reason: '金额',
+    );
+    expect(
+      billFields.single.value,
+      contains('确认入账'),
+      reason: '确认入账引导（到数据中心确认）',
+    );
+
+    // 只提醒、不自动入账：生产链读完简报，账目仓储仍零账目。
+    expect(
+      await services.ledger.list(),
+      isEmpty,
+      reason: '附加块绝不调 ledger.add、不改账单状态',
     );
   });
 }

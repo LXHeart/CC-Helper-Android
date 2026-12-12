@@ -9,8 +9,9 @@
 // 三个事实，不出任何消费评价与建议；超 100% 也只呈现数字本身；
 // · **订阅账单绝不静默记账**：账单只生成**待确认**项，入账必须经
 // `ledger.subscription.confirm`（用户一点确认才落库）；
-// · **PRD 排除项松动点**：PRD 明确排除消费评价/预算；本批只做两件中性
-// 事实功能，**需用户裁决是否松动 PRD 排除项**（见设计文档 §0）。
+// · **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：PRD 明确排除消费
+// 评价/预算；本批只做两件中性事实功能，仍排除消费评价与消费建议
+// （见主设计文档第六章 §2.0）。
 //
 //
 // · 写路径只经 [LedgerBudgetCommands]（本层不另开第二条落库路径）；
@@ -26,12 +27,22 @@
 
 import '../../core_logic/ledger/budget.dart'
     show
+        budgetApplicablePeriodKeyOf,
         budgetIsMonthKey,
         budgetIsPeriod,
+        budgetIsPeriodType,
+        budgetMonthsCoveredBy,
+        budgetPeriodRangeOf,
+        budgetPeriodSpanMonths,
+        budgetPeriodTypeCustom,
+        budgetPeriodTypeMonth,
         budgetPermilleText,
-        budgetUsedPermille;
+        budgetSpentInPeriod,
+        budgetUsedPermille,
+        kBudgetCustomPeriodMaxMonths;
 import '../../storage/envelope.dart';
 import '../card_helpers.dart';
+import '../commands/command_outcome.dart';
 import '../commands/ledger_budget_commands.dart';
 import '../data_repositories.dart';
 import '../date_utils.dart';
@@ -42,7 +53,7 @@ import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
 import 'ledger_tools.dart' show formatMoney, parseLedgerAmountFen;
 
-/// 记账闭环工具族（7 项：预算 2 + 订阅 5）。
+/// 记账闭环工具族（8 项：预算 2 + 订阅 6；Q4 暴露暂停/启用）。
 class LedgerBudgetTools {
   /// 构造工具族（无状态）。
   const LedgerBudgetTools();
@@ -56,6 +67,7 @@ class LedgerBudgetTools {
     LedgerSubscriptionConfirmTool(),
     LedgerSubscriptionDismissTool(),
     LedgerSubscriptionDeleteTool(),
+    LedgerSubscriptionSetActiveTool(),
   ];
 }
 
@@ -159,15 +171,18 @@ String subscriptionPeriodLabel(String period) => switch (period) {
   _ => '每月',
 };
 
-/// `ledger.budget.set` —— 设月度预算（只存金额，不评价消费）。
+/// `ledger.budget.set` —— 设预算（只存金额，不评价消费；Q1：周期自选）。
 class LedgerBudgetSetTool extends _LedgerBudgetTool {
   /// 构造工具。
   const LedgerBudgetSetTool()
     : super(
         id: 'ledger.budget.set',
         description:
-            '设置某个月的预算金额（元）。只记录预算数字，不评价消费；'
-            '不填月份就是本月；同月重复设置会覆盖。',
+            '设置预算金额（元）。默认按自然月：不填月份就是本月；'
+            '同周期重复设置会覆盖。也可设自定义周期：periodType 填 custom '
+            '并给出起止日（YYYY-MM-DD），此时以起止为准、month 不生效；'
+            '自定义周期与已有预算的日期区间重叠会被拒绝。'
+            '只记录预算数字，不评价消费。',
         jsonSchema: _schema,
         isWrite: true,
       );
@@ -181,14 +196,28 @@ class LedgerBudgetSetTool extends _LedgerBudgetTool {
       },
       'month': <String, Object>{
         'type': 'string',
-        'description': '月份 YYYY-MM，默认本月。',
+        'description': '月份 YYYY-MM，默认本月；periodType 为 custom 时不生效。',
+      },
+      'periodType': <String, Object>{
+        'type': 'string',
+        'enum': <String>['month', 'custom'],
+        'description': '预算周期：month 自然月（默认）/ custom 自定义起止。',
+      },
+      'periodStart': <String, Object>{
+        'type': 'string',
+        'description': '自定义周期开始日 YYYY-MM-DD，仅 periodType 为 custom 时必填。',
+      },
+      'periodEnd': <String, Object>{
+        'type': 'string',
+        'description': '自定义周期结束日 YYYY-MM-DD，仅 periodType 为 custom 时必填。',
       },
     },
     'required': <String>['amount'],
   };
 
   @override
-  List<String> get askableFields => <String>['amount'];
+  List<String> get askableFields =>
+      <String>['amount', 'periodType', 'periodStart', 'periodEnd'];
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
@@ -201,25 +230,63 @@ class LedgerBudgetSetTool extends _LedgerBudgetTool {
     if (!amount.isOk) {
       return failOf(errBudgetAmountInvalid, summary: '预算没设上');
     }
-    final month = monthOf(args, ctx);
-    if (month == null) {
+    // Q1 周期：缺省自然月（现行为不变）；集外类型不猜，如实失败。
+    final rawPeriodType = asString(args['periodType']);
+    final periodType =
+        rawPeriodType == null || rawPeriodType.isEmpty
+            ? budgetPeriodTypeMonth
+            : rawPeriodType;
+    if (!budgetIsPeriodType(periodType)) {
+      return failOf(errBudgetPeriodTypeInvalid, summary: '预算没设上');
+    }
+    final isCustom = periodType == budgetPeriodTypeCustom;
+    final periodStart = asString(args['periodStart']) ?? '';
+    final periodEnd = asString(args['periodEnd']) ?? '';
+    // 歧义阶梯（评审 C2）：给了起止而周期类型不是 custom → 起止会被静默
+    // 丢弃、按自然月设上还返回成功——显式输入不静默忽略，追问一次周期
+    // 类型，不猜。
+    if (!isCustom && (periodStart.isNotEmpty || periodEnd.isNotEmpty)) {
+      return askField(
+        'periodType',
+        '给了起止日：要设自定义周期预算（periodType: custom）还是自然月预算？',
+      );
+    }
+    if (isCustom) {
+      // 歧义阶梯：custom 起止缺失追问一次，不猜（先缺哪项先问哪项）。
+      if (periodStart.isEmpty) {
+        return askField('periodStart', '自定义周期从哪天开始？（YYYY-MM-DD）');
+      }
+      if (periodEnd.isEmpty) {
+        return askField('periodEnd', '自定义周期到哪天结束？（YYYY-MM-DD）');
+      }
+    }
+    final month = isCustom ? '' : monthOf(args, ctx);
+    if (!isCustom && month == null) {
       return failOf(errBudgetMonthInvalid, summary: '预算没设上');
     }
     final outcome = await commands.setBudget(
-      monthKey: month,
+      monthKey: month ?? '',
       amountCents: amount.fen,
+      periodType: periodType,
+      periodStart: periodStart,
+      periodEnd: periodEnd,
     );
     if (!outcome.ok) return failOf(outcome.reason, summary: '预算没设上');
+    final periodLabel = isCustom ? '$periodStart..$periodEnd' : month!;
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.ledger,
-        summary: '已设置 $month 预算 · ${formatMoney(amount.fen)}',
+        summary: '已设置 $periodLabel 预算 · ${formatMoney(amount.fen)}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
-          field('月份', month),
+          if (isCustom) ...<CardField>[
+            field('周期开始', periodStart),
+            field('周期结束', periodEnd),
+          ] else
+            field('月份', month!),
           numberField('预算', formatMoney(amount.fen)),
         ],
         disclosures: const <CardDisclosure>[
@@ -228,8 +295,13 @@ class LedgerBudgetSetTool extends _LedgerBudgetTool {
       ),
       data: <String, Object>{
         'module': 'ledger',
-        'month': month,
+        'month': periodLabel,
         'budgetCents': amount.fen,
+        'periodType': periodType,
+        if (isCustom) ...<String, Object>{
+          'periodStart': periodStart,
+          'periodEnd': periodEnd,
+        },
       },
     );
   }
@@ -237,8 +309,12 @@ class LedgerBudgetSetTool extends _LedgerBudgetTool {
   @override
   String businessKey(Map<String, Object> args) {
     final parsed = parseLedgerAmountFen(args['amount']);
+    final rawPeriodType = asString(args['periodType']) ?? '';
     return fingerprint(<String, Object?>{
+      'periodType': rawPeriodType,
       'month': asString(args['month']) ?? '',
+      'periodStart': asString(args['periodStart']) ?? '',
+      'periodEnd': asString(args['periodEnd']) ?? '',
       'cents': parsed.isOk ? parsed.fen : 0,
     });
   }
@@ -250,23 +326,44 @@ class LedgerBudgetSetTool extends _LedgerBudgetTool {
     if (!aCents.isOk || !bCents.isOk || aCents.fen != bCents.fen) {
       return false;
     }
-    final aMonth = asString(a['month']) ?? '';
-    final bMonth = asString(b['month']) ?? '';
-    if (aMonth.isNotEmpty && bMonth.isNotEmpty && aMonth != bMonth) {
-      return false;
+    // 周期不同 = 两次不同设置（哪怕金额相同），不去重。
+    final aPeriod = _periodIdentityOf(a);
+    final bPeriod = _periodIdentityOf(b);
+    if (aPeriod != bPeriod) return false;
+    if (aPeriod == budgetPeriodTypeMonth) {
+      final aMonth = asString(a['month']) ?? '';
+      final bMonth = asString(b['month']) ?? '';
+      if (aMonth.isNotEmpty && bMonth.isNotEmpty && aMonth != bMonth) {
+        return false;
+      }
     }
     return true;
   }
+
+  /// 参数的周期身份（custom → `custom|start|end`；其余 → 自然月）。
+  String _periodIdentityOf(Map<String, Object> args) {
+    final rawPeriodType = asString(args['periodType']) ?? '';
+    if (rawPeriodType == budgetPeriodTypeCustom) {
+      return '$rawPeriodType|${asString(args['periodStart']) ?? ''}|'
+          '${asString(args['periodEnd']) ?? ''}';
+    }
+    return budgetPeriodTypeMonth;
+  }
 }
 
-/// `ledger.budget.query` —— 查月度预算（只给事实：预算 / 已支出 / 已用 X%）。
+/// `ledger.budget.query` —— 查预算使用情况（只给事实：预算 / 已支出 / 已用 X%）。
+///
+/// Q1 读侧口径：按**周期区间**找查询月适用的预算（优先包含今天的那条；
+/// 否则取起点最晚的），已支出 = 该周期区间内的支出合计（自然月预算的
+/// 区间即当月 → 与旧行为一致）。
 class LedgerBudgetQueryTool extends _LedgerBudgetTool {
   /// 构造工具。
   const LedgerBudgetQueryTool()
     : super(
         id: 'ledger.budget.query',
         description:
-            '查某个月的预算使用情况：预算金额、本月已支出、已用百分之几。'
+            '查某个月的预算使用情况：预算金额、周期内已支出、已用百分之几。'
+            '预算支持自然月或自定义周期，命中哪条按周期区间判定。'
             '只呈现事实，不评价消费；不填月份就是本月。',
         jsonSchema: _schema,
       );
@@ -291,29 +388,32 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
     if (month == null) {
       return failOf(errBudgetMonthInvalid, summary: '预算没查出来');
     }
+    final todayIso = ctx.todayIso();
     // ⚠️ 查询时按需生成当月待确认账单（幂等；生成本身不产生任何账目）。
-    if (month == ctx.todayIso().substring(0, 7)) {
+    if (month == todayIso.substring(0, 7)) {
       await commands.ensureBillsForMonth(
         monthKey: month,
-        todayIso: ctx.todayIso(),
+        todayIso: todayIso,
       );
     }
     final snapshot = await snapshotOf(commands);
-    final records = await services.ledger.list(monthKey: month);
-    var spentCents = 0;
-    for (final record in records) {
-      if (record.direction == LedgerDirection.out) {
-        spentCents += record.amountCents;
-      }
-    }
+    // Q1：按周期区间找查询月适用的预算（与 ledgerBudgetProvider 同一
+    // 辅助口径）；未命中 → 按月已支出如实呈现 + 如实说没设预算。
+    final periodKey = budgetApplicablePeriodKeyOf(
+      periodKeys: snapshot.budgets.map((MonthlyBudget b) => b.monthKey).toList(),
+      monthKey: month,
+      todayKey: todayIso,
+    );
     MonthlyBudget? budget;
     for (final candidate in snapshot.budgets) {
-      if (candidate.monthKey == month) budget = candidate;
+      if (candidate.monthKey == periodKey) budget = candidate;
     }
     final pendingBills = snapshot.bills
         .where((PendingBill b) => b.monthKey == month && b.isPending)
         .toList();
     if (budget == null) {
+      final records = await services.ledger.list(monthKey: month);
+      final spentCents = _spentSumOf(records, start: '', end: '');
       return ToolResult(
         status: ToolStatus.ok,
         card: CardPayload(
@@ -340,22 +440,32 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
         },
       );
     }
+    // 已用按命中预算的周期区间聚合（自定义周期可跨月 → 逐月拉取再按区间过滤）。
+    final range = budgetPeriodRangeOf(budget.monthKey)!;
+    final spentCents = await _spentInPeriodOf(services, range, month);
     final permille = budgetUsedPermille(
       spentCents: spentCents,
       budgetCents: budget.amountCents,
     );
+    final periodLabel = budget.isCustomPeriod
+        ? budget.monthKey
+        : month;
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
         kind: CardKind.query,
         module: CardModule.ledger,
-        summary: '$month 预算 · 已用 ${budgetPermilleText(permille)}',
+        summary: '$periodLabel 预算 · 已用 ${budgetPermilleText(permille)}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
           numberField('预算', formatMoney(budget.amountCents)),
           numberField('已支出', formatMoney(spentCents)),
           numberField('已用', budgetPermilleText(permille)),
+          if (budget.isCustomPeriod) ...<CardField>[
+            field('周期开始', budget.periodStart),
+            field('周期结束', budget.periodEnd),
+          ],
           if (pendingBills.isNotEmpty)
             numberField('待确认账单', '${pendingBills.length} 笔'),
         ],
@@ -363,6 +473,7 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
       data: <String, Object>{
         'module': 'ledger',
         'month': month,
+        'periodKey': budget.monthKey,
         'budgetCents': budget.amountCents,
         'spentCents': spentCents,
         'usedPermille': permille ?? 0,
@@ -370,6 +481,61 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
       },
     );
   }
+
+  /// 周期区间内的支出合计（区间覆盖的月份逐月拉取，再按区间过滤——
+  /// 自定义周期可跨月；自然月区间即单月，行为与旧口径一致）。
+  ///
+  /// ⚠️ 读侧兜底（Q1）：上限外（[kBudgetCustomPeriodMaxMonths] 个月以上）的
+  /// 历史超长周期键不逐月展开万级循环——如实降级为按查询月聚合
+  /// （数据不丢，聚合口径如实缩小，与 `ledgerBudgetProvider` 同一口径）。
+  Future<int> _spentInPeriodOf(
+    ToolServices services,
+    ({String start, String end}) range,
+    String monthKey,
+  ) async {
+    final months =
+        budgetPeriodSpanMonths(start: range.start, end: range.end) >
+            kBudgetCustomPeriodMaxMonths
+        ? <String>[monthKey]
+        : budgetMonthsCoveredBy(start: range.start, end: range.end);
+    final records = <LedgerRecord>[];
+    for (final m in months) {
+      records.addAll(await services.ledger.list(monthKey: m));
+    }
+    return _spentSumOf(records, start: range.start, end: range.end);
+  }
+}
+
+/// 支出合计（`start` / `end` 为空串 = 不过滤日期，只按方向计——仅用于
+/// 「未设预算」时的当月读数；否则转通用形状交给 budget.dart 的区间
+/// 聚合纯函数 `budgetSpentInPeriod`）。
+int _spentSumOf(
+  List<LedgerRecord> records, {
+  required String start,
+  required String end,
+}) {
+  if (start.isEmpty) {
+    var total = 0;
+    for (final record in records) {
+      if (record.direction == LedgerDirection.out) {
+        total += record.amountCents;
+      }
+    }
+    return total;
+  }
+  return budgetSpentInPeriod(
+    records: records
+        .map(
+          (LedgerRecord r) => (
+            dateKey: r.dateKey,
+            isOut: r.direction == LedgerDirection.out,
+            amountCents: r.amountCents,
+          ),
+        )
+        .toList(),
+    start: start,
+    end: end,
+  );
 }
 
 /// `ledger.subscription.add` —— 登记订阅 / 固定支出（只登记，不入账）。
@@ -380,7 +546,8 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
         id: 'ledger.subscription.add',
         description:
             '登记一项订阅或固定支出：名称、每期金额、周期（每月 / 每季度 / 每年）、'
-            '扣款日（1–31 号）。只登记，到扣款日会生成一条待确认账单，'
+            '扣款日（1–31 号）、首次扣款月（YYYY-MM，季度 / 年度订阅的扣款月以它为锚）。'
+            '只登记，到扣款日会生成一条待确认账单，'
             '由用户确认才入账，不会自动记账。',
         jsonSchema: _schema,
         isWrite: true,
@@ -406,16 +573,22 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
         'type': 'integer',
         'description': '每期扣款日 1–31（超当月天数按月末算）。',
       },
+      'startMonthKey': <String, Object>{
+        'type': 'string',
+        'description': '首次扣款月，如 2026-02。YYYY-MM 真实月份；'
+            '季度 / 年度订阅的扣款月以它为锚（用户指定的月份，不取登记月）。',
+      },
       'category': <String, Object>{
         'type': 'string',
         'description': '入账分类（固定 16 类里的支出类，如 餐饮/交通；默认其他支出）。',
       },
     },
-    'required': <String>['name', 'amount'],
+    'required': <String>['name', 'amount', 'startMonthKey'],
   };
 
   @override
-  List<String> get askableFields => <String>['name', 'amount', 'dayOfMonth'];
+  List<String> get askableFields =>
+      <String>['name', 'amount', 'dayOfMonth', 'startMonthKey'];
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
@@ -446,6 +619,18 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
     if (!budgetIsPeriod(period)) {
       return failOf(errSubscriptionPeriodInvalid, summary: '订阅没记上');
     }
+    // Q5 改锚：首次扣款月必填（缺失追问一次不猜；不再取登记月兜底）。
+    final startRaw = asString(args['startMonthKey']);
+    if (startRaw == null || startRaw.trim().isEmpty) {
+      return askField(
+        'startMonthKey',
+        '第一次扣款是哪个月？说个 YYYY-MM，比如 2026-02。',
+      );
+    }
+    final startMonthKey = startRaw.trim();
+    if (!budgetIsMonthKey(startMonthKey)) {
+      return failOf(errSubscriptionStartMonthInvalid, summary: '订阅没记上');
+    }
     final categoryArg = asString(args['category']);
     var categoryId = 'otherExpense';
     if (categoryArg != null && categoryArg.isNotEmpty) {
@@ -467,6 +652,7 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
       categoryId: categoryId,
       period: period,
       dayOfMonth: dayOfMonth,
+      startMonthKey: startMonthKey,
     );
     if (!outcome.ok) return failOf(outcome.reason, summary: '订阅没记上');
     final created = Subscription.fromMap(
@@ -1216,5 +1402,162 @@ class LedgerSubscriptionDeleteTool extends _LedgerBudgetTool {
       ),
       data: <String, Object>{'module': 'ledger', 'id': subscription.id},
     );
+  }
+}
+
+/// `ledger.subscription.setActive` —— 停用 / 恢复一项订阅（Q4 暴露）。
+///
+/// · 直调命令层 `setSubscriptionActive`（与数据中心卡片开关同一入口）；
+/// · 暂停 / 启用**可逆、非删除** → **不走确认门**；只改 `active` 标记，
+///   不触任何账目（绝不静默记账）；
+/// · 幂等键构成**含 active**：同 id 同 active 重复设置 = 同笔业务（复述
+///   既有结果），同 id 异 active 是两次不同设置——同一条消息「先停用
+///   再恢复」**两步都执行**，不被同订阅身份去重；
+/// · 停用后到扣款日不再生成**新的**待确认账单（已生成的保留，仍可确认）；
+///   恢复后重新生成（命令层 `ensureBillsForMonth` 跳过非启用订阅）；
+/// · 返回值只含状态事实，无消费评价文案。
+class LedgerSubscriptionSetActiveTool extends _LedgerBudgetTool {
+  /// 构造工具。
+  const LedgerSubscriptionSetActiveTool()
+    : super(
+        id: 'ledger.subscription.setActive',
+        description:
+            '停用或恢复一项订阅（按订阅 id）：停用后到扣款日不再生成新的'
+            '待确认账单（已生成的账单不受影响），恢复后重新生成。'
+            '只改启用状态，不动任何账目。',
+        jsonSchema: _schema,
+        isWrite: true,
+      );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '订阅 id。'},
+      'active': <String, Object>{
+        'type': 'boolean',
+        'description': '目标状态：false 停用 / true 恢复（启用）。',
+      },
+    },
+    'required': <String>['id'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['active'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final commands = commandsOf(ctx);
+    final id = asString(args['id']) ?? '';
+    // 缺 id 在 schema 校验层已判失败（required 且不可追问）；这里兜底空串
+    // 同因失败，不猜目标。
+    if (id.isEmpty) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.ledger,
+          summary: '这项订阅没处理上',
+          reason: '没说要停用或恢复哪项订阅。',
+        ),
+      );
+    }
+    // 歧义阶梯：缺 active 追问一次（停用还是恢复？），不猜。
+    final rawActive = args['active'];
+    if (rawActive == null) {
+      return askField('active', '要停用还是恢复这项订阅？');
+    }
+    final active = asBool(rawActive);
+    if (active == null) {
+      return failOf(CommandOutcome.reasonInvalidInput, summary: '订阅状态没改上');
+    }
+    // 先读订阅（与数据中心卡片同源）：拿名称与改前状态；找不到如实失败。
+    final outcome = await commands.read();
+    if (!outcome.ok || outcome.data == null) {
+      throw ToolReadException(ledgerBudgetReasonText(outcome.reason));
+    }
+    final subscriptions =
+        ((outcome.data! as Map<String, dynamic>)['subscriptions']
+                as List<dynamic>)
+            .map(
+              (dynamic raw) =>
+                  Subscription.fromMap(raw as Map<String, dynamic>),
+            )
+            .toList();
+    Subscription? target;
+    for (final s in subscriptions) {
+      if (s.id == id) {
+        target = s;
+        break;
+      }
+    }
+    if (target == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.ledger,
+          summary: '没找到这项订阅',
+          reason: '没找到这项订阅，可能已经被删了。',
+        ),
+      );
+    }
+    final changed = target.active != active;
+    final result = await commands.setSubscriptionActive(id, active: active);
+    if (!result.ok) return failOf(result.reason, summary: '订阅状态没改上');
+    final stateLabel = active ? '启用中' : '已暂停';
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.ledger,
+        summary: '${active ? '已恢复' : '已停用'}订阅 · ${target.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('名称', target.name),
+          numberField('每期金额', formatMoney(target.amountCents)),
+          field('状态', stateLabel),
+        ],
+        disclosures: <CardDisclosure>[
+          // 文案如实：本来就是该状态时如实说「没变化」，不谎称刚改过。
+          if (!changed)
+            CardDisclosure(
+              text: '这项订阅原本就是$stateLabel，状态没有变化。',
+              tone: 'hint',
+            )
+          else if (!active)
+            const CardDisclosure(
+              text: '停用后到扣款日不再生成新的待确认账单；已生成的账单不受影响。',
+              tone: 'hint',
+            )
+          else
+            const CardDisclosure(
+              text: '恢复后到扣款日会重新生成待确认账单，由你确认才入账。',
+              tone: 'hint',
+            ),
+        ],
+      ),
+      data: <String, Object>{
+        'module': 'ledger',
+        'id': target.id,
+        'name': target.name,
+        'active': active,
+        'changed': changed,
+      },
+    );
+  }
+
+  @override
+  String businessKey(Map<String, Object> args) {
+    // 键构成含 active（推荐键 = id + active）：同 id 同 active = 同笔业务
+    // （幂等复述）；同 id 异 active = 两次不同设置（先停后启两步都执行）。
+    return fingerprint(<String, Object?>{
+      'id': asString(args['id']) ?? '',
+      'active': args['active'],
+    });
+  }
+
+  @override
+  bool isSameBusiness(Map<String, Object> a, Map<String, Object> b) {
+    return (asString(a['id']) ?? '') == (asString(b['id']) ?? '') &&
+        (a['active']?.toString() ?? '') == (b['active']?.toString() ?? '');
   }
 }

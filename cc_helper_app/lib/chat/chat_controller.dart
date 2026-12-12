@@ -66,6 +66,7 @@ import '../agent/domain_models.dart';
 import '../agent/execution_ledger.dart';
 import '../agent/expiry_rules.dart';
 import '../agent/latest_ledger_query.dart';
+import '../agent/ledger_budget_briefing.dart';
 import '../agent/notes_egress.dart';
 import '../agent/notes_intent.dart';
 import '../agent/outbound_guard.dart';
@@ -2579,15 +2580,16 @@ class ChatController extends Notifier<ChatState> {
       if (!_isCurrentLifecycle(generation)) return;
       if (prefs.getBool(SettingsPrefKeys.briefingEnabled) == false) return;
       // P1-5 跨域联动引擎（开关现读轻偏好；记录落主信封持久处）。
+      final briefingServices = ref.read(toolServicesProvider);
       final engine = CrossDomainEngine(
-        services: ref.read(toolServicesProvider),
+        services: briefingServices,
         links: ref.read(crossDomainLinkStoreProvider),
         settings: CrossDomainSettings.fromPrefs(prefs),
       );
       // 本次简报里实际出现的联动附加块（规则 ②③；供会后记 `noted` 记录用）。
       var deliveredExtras = const <BriefingItem>[];
       final builder = LocalBriefingBuilder(
-        services: ref.read(toolServicesProvider),
+        services: briefingServices,
         frequency: SettingsBriefingFrequency(prefs),
         // P1-2 摘要层：本周已生成的摘要随简报引用；读不到就只发原六块。
         weeklySummary: await ref
@@ -2601,6 +2603,9 @@ class ChatController extends Notifier<ChatState> {
           deliveredExtras = extras;
           return extras;
         },
+        // PA-0D-gap Q3：待确认账单提醒（只读读侧；**只提醒、不自动入账**）。
+        ledgerBudgetExtrasProvider: (String dateKey) =>
+            ledgerBudgetBriefingExtras(briefingServices, dateKey),
       );
       final dateKey = todayIso();
       if (_briefingSentDate == dateKey) return; // 会话内已发过（写失败的兜底）

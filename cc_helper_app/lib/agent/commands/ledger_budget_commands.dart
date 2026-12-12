@@ -9,14 +9,19 @@
 // · **订阅账单绝不静默记账**：账单只生成**待确认**项，入账必须经
 // `confirmBill`（由用户一点确认触发；账目落库见
 // `lib/agent/ledger_budget_billing.dart` 的共享确认流）；
-// · **PRD 排除项松动点**：PRD 明确排除消费评价/预算；本批只做两件中性
-// 事实功能，**需用户裁决是否松动 PRD 排除项**（见设计文档 §0）。
+// · **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：PRD 明确排除消费
+// 评价/预算；本批只做两件中性事实功能，仍排除消费评价与消费建议
+// （见主设计文档第六章 §2.0）。
 //
 //
 // · 预算：月份 `YYYY-MM` 真实月；金额 0.01–9,999,999.99 元（整数分，
-// 与 ledger.add 同界）；同月预算**唯一**（重复设置 = 覆盖，不新增）；
+// 与 ledger.add 同界）；同周期预算**唯一**（同周期键重复设置 = 覆盖，
+// 不论金额、先于重叠判定；其余日期区间重叠拒绝——Q1 周期自选：
+// 自然月缺省不变，自定义周期键 = `$periodStart..$periodEnd`，跨度上限
+// 24 个月、超限拒绝不落库）；
 // · 订阅：名称 trim 后 1~30 码点、单行；金额同界；分类必须是固定 16 类
 // 中的**支出类**；周期只认 monthly / quarterly / yearly；扣款日 1~31；
+// 首次扣款月 `YYYY-MM` 真实月（Q5 改锚：用户登记时指定，扣款月以它为锚）；
 // · 账单：`(subscriptionId, monthKey)` 唯一（每月只生成一条）；生成条件
 // = 该月是扣款月 **且** 扣款日已到（`dueDateKey <= today`）；
 // 确认只认 `pending` 态（已确认 / 已忽略重复确认幂等，不重复落库——
@@ -57,46 +62,108 @@ class LedgerBudgetCommands {
     });
   }
 
-  /// 设月度预算（同月重复设置 = **覆盖**，不新增；金额与 ledger.add 同界）。
+  /// 设预算（Q1：自然月 / 自定义周期自选，[periodType] 缺省 = 自然月，
+  /// 现行为不变；金额与 ledger.add 同界）。
+  ///
+  /// · 覆盖与重叠的判定顺序固定：**同周期键重复设置 = 覆盖（不论金额），
+  ///   该判定先于重叠检查**；其余与现有预算周期**日期区间重叠** → 拒绝
+  ///   （同一时刻至多一条生效），不落库；
+  /// · `custom` 时 [periodStart] / [periodEnd]（`YYYY-MM-DD`）必填、格式
+  ///   合法且 `start <= end`；周期键 = 起止拼接（`$periodStart..$periodEnd`），
+  ///   存进 `monthKey` 字段；`monthKey` 形参仅在自然月下使用；
+  /// · 周期区间：自然月 = 当月 1 日 ~ 月末；自定义 = 起止当日（均含端点）。
   Future<CommandOutcome> setBudget({
     required String monthKey,
     required int amountCents,
+    String periodType = budgetPeriodTypeMonth,
+    String periodStart = '',
+    String periodEnd = '',
   }) async {
-    if (!budgetIsMonthKey(monthKey)) {
-      return CommandOutcome.failOf(errBudgetMonthInvalid);
+    if (!budgetIsPeriodType(periodType)) {
+      return CommandOutcome.failOf(errBudgetPeriodTypeInvalid);
+    }
+    String periodKey;
+    if (periodType == budgetPeriodTypeCustom) {
+      periodKey = budgetCustomPeriodKey(periodStart, periodEnd);
+      if (periodKey.isEmpty) {
+        // 起止缺失 / 格式非法 / start > end 同因（工具层缺起止先追问一次）。
+        return CommandOutcome.failOf(errBudgetPeriodRangeInvalid);
+      }
+      // 跨度上限（Q1 兜底）：底层日期允许 1000–9999 年，不设上限的话
+      // 万年周期键会让读侧逐月展开拖垮预算查询——超限拒绝不落库。
+      if (budgetPeriodSpanMonths(start: periodStart, end: periodEnd) >
+          kBudgetCustomPeriodMaxMonths) {
+        return CommandOutcome.failOf(errBudgetPeriodTooLong);
+      }
+    } else {
+      if (!budgetIsMonthKey(monthKey)) {
+        return CommandOutcome.failOf(errBudgetMonthInvalid);
+      }
+      periodKey = monthKey;
     }
     if (amountCents < 1 || amountCents > 999999999) {
       return CommandOutcome.failOf(errBudgetAmountInvalid);
     }
+    final newRange = budgetPeriodRangeOf(periodKey)!;
     final result = await store.mutate((
       List<MonthlyBudget> budgets,
       List<Subscription> subscriptions,
       List<PendingBill> bills,
     ) {
+      // ① 同周期键 = 覆盖（不论金额），先于重叠判定；
       final next = budgets
-          .where((MonthlyBudget b) => b.monthKey != monthKey)
+          .where((MonthlyBudget b) => b.monthKey != periodKey)
           .toList();
-      next.add(MonthlyBudget(monthKey: monthKey, amountCents: amountCents));
+      // ② 其余现存预算与新区间重叠 → 拒绝（同一时刻至多一条生效）。
+      for (final existing in next) {
+        final range = budgetPeriodRangeOf(existing.monthKey);
+        if (range == null) continue; // 读侧已保证合法，防御不猜。
+        final overlaps =
+            range.start.compareTo(newRange.end) <= 0 &&
+            newRange.start.compareTo(range.end) <= 0;
+        if (overlaps) return null;
+      }
+      next.add(
+        MonthlyBudget(
+          monthKey: periodKey,
+          amountCents: amountCents,
+          periodType: periodType,
+          periodStart:
+              periodType == budgetPeriodTypeCustom ? periodStart : '',
+          periodEnd: periodType == budgetPeriodTypeCustom ? periodEnd : '',
+        ),
+      );
       return (budgets: next, subscriptions: subscriptions, bills: bills);
     });
     if (result['ok'] != true) {
-      return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(errBudgetPeriodOverlap);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{
       'budget': <String, dynamic>{
-        'monthKey': monthKey,
+        'monthKey': periodKey,
         'amountCents': amountCents,
+        'periodType': periodType,
+        if (periodType == budgetPeriodTypeCustom) ...<String, dynamic>{
+          'periodStart': periodStart,
+          'periodEnd': periodEnd,
+        },
       },
     });
   }
 
-  /// 登记一项订阅 / 固定支出（起始月 = **提交时设备本地月**，周期锚点）。
+  /// 登记一项订阅 / 固定支出（Q5 改锚：[startMonthKey] = **首次扣款月**，
+  /// 登记时由用户指定，不再取登记月兜底；季度 / 年度订阅的扣款月以它为锚）。
   Future<CommandOutcome> addSubscription({
     required String name,
     required int amountCents,
     String categoryId = 'otherExpense',
     String period = 'monthly',
     required int dayOfMonth,
+    required String startMonthKey,
   }) async {
     final failure = validateSubscriptionName(name);
     if (failure != null) return CommandOutcome.failOf(failure);
@@ -112,9 +179,10 @@ class LedgerBudgetCommands {
     if (dayOfMonth < 1 || dayOfMonth > 31) {
       return CommandOutcome.failOf(errSubscriptionDayInvalid);
     }
-    final now = coreNow();
-    final startMonthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-    final createdAt = now.millisecondsSinceEpoch;
+    if (!budgetIsMonthKey(startMonthKey)) {
+      return CommandOutcome.failOf(errSubscriptionStartMonthInvalid);
+    }
+    final createdAt = coreNow().millisecondsSinceEpoch;
     final result = await store.mutate((
       List<MonthlyBudget> budgets,
       List<Subscription> subscriptions,
@@ -499,6 +567,19 @@ const String errBudgetMonthInvalid = 'budget_month_invalid';
 /// 原因码：预算金额越界（0.01–9,999,999.99 元之外）。
 const String errBudgetAmountInvalid = 'budget_amount_invalid';
 
+/// 原因码：预算周期类型集外（只认 `month` / `custom`；Q1）。
+const String errBudgetPeriodTypeInvalid = 'budget_period_type_invalid';
+
+/// 原因码：自定义预算周期起止缺失 / 格式非法 / `start > end`（Q1；
+/// 工具层缺起止先追问一次，命令层同因失败不落库）。
+const String errBudgetPeriodRangeInvalid = 'budget_period_range_invalid';
+
+/// 原因码：与现有预算周期日期区间重叠（同一时刻至多一条生效；Q1）。
+const String errBudgetPeriodOverlap = 'budget_period_overlap';
+
+/// 原因码：自定义周期跨度超上限（> [kBudgetCustomPeriodMaxMonths] 个月；Q1）。
+const String errBudgetPeriodTooLong = 'budget_period_too_long';
+
 /// 原因码：订阅名空白。
 const String errSubscriptionNameEmpty = 'subscription_name_empty';
 
@@ -520,6 +601,10 @@ const String errSubscriptionPeriodInvalid = 'subscription_period_invalid';
 /// 原因码：订阅扣款日越界（1–31 之外）。
 const String errSubscriptionDayInvalid = 'subscription_day_invalid';
 
+/// 原因码：订阅首次扣款月不是合法的 `YYYY-MM` 真实月份（Q5 改锚：必填，
+/// 不再取登记月兜底）。
+const String errSubscriptionStartMonthInvalid = 'subscription_start_month_invalid';
+
 /// 原因码 → 可读文案（两入口同因；字面与对话工具 / 数据中心共用同一码表）。
 ///
 /// ⚠️ **改动需同步两个消费方**：`lib/agent/tools/ledger_budget_tools.dart`
@@ -539,6 +624,14 @@ String ledgerBudgetReasonText(String code) {
       return '月份要写成 YYYY-MM 这样的真实月份。';
     case errBudgetAmountInvalid:
       return '预算金额要在 0.01 到 9,999,999.99 之间。';
+    case errBudgetPeriodTypeInvalid:
+      return '预算周期只能选自然月或自定义周期。';
+    case errBudgetPeriodRangeInvalid:
+      return '自定义周期要写成 YYYY-MM-DD 的起止日，且开始不晚于结束。';
+    case errBudgetPeriodOverlap:
+      return '这个周期和已有的预算周期有时间重叠，同一时间只能有一条预算生效。';
+    case errBudgetPeriodTooLong:
+      return '自定义周期最长 24 个月，这条没设上。';
     case errSubscriptionNameEmpty:
       return '订阅名称不能是空的。';
     case errSubscriptionNameMultiline:
@@ -553,6 +646,8 @@ String ledgerBudgetReasonText(String code) {
       return '周期只能是每月 / 每季度 / 每年。';
     case errSubscriptionDayInvalid:
       return '扣款日要写 1 到 31 号。';
+    case errSubscriptionStartMonthInvalid:
+      return '首次扣款月要写成 YYYY-MM 这样的真实月份。';
     default:
       return '这条没能记上（$code）。';
   }

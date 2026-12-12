@@ -455,4 +455,67 @@ void main() {
       expect(briefing.items.length, 6, reason: '六块（P1-4：+睡眠 +运动）');
     });
   });
+
+  group('今日简报 · PA-0D-gap Q3 记账附加块（零侵入与两来源拼接）', () {
+    test('传记账 provider 且无待确认账单 → 仍原六块（附加块机制零侵入）', () async {
+      final services = buildDefaultToolServices();
+      final builder = LocalBriefingBuilder(
+        services: services,
+        frequency: _MemoryFrequency(),
+        // 生产实现 ledgerBudgetBriefingExtras 无账单时返回空列表；这里
+        // 直接钉住「空列表输入 → 块数与逐块内容与现状完全一致」。
+        ledgerBudgetExtrasProvider: (String dateKey) async =>
+            const <BriefingItem>[],
+      );
+      final briefing = await builder.build();
+      expect(briefing.items.map((item) => item.title), <String>[
+        '物品',
+        '今日记账',
+        '待办',
+        '瘦了么',
+        '睡眠',
+        '运动',
+      ]);
+    });
+
+    test('跨域 provider 抛错 + 记账 provider 空列表 → 仍只 1 块「联动提醒」失败', () async {
+      final services = buildDefaultToolServices();
+      final builder = LocalBriefingBuilder(
+        services: services,
+        frequency: _MemoryFrequency(),
+        extrasProvider: (_) async => throw StateError('读失败'),
+        ledgerBudgetExtrasProvider: (String dateKey) async =>
+            const <BriefingItem>[],
+      );
+      final briefing = await builder.build();
+      expect(briefing.items, hasLength(7), reason: '六块 + 跨域失败一块（与既有口径一致）');
+      expect(briefing.items.last.title, '联动提醒');
+      expect(briefing.items.last.detail, BriefingCopy.readFailed);
+      expect(briefing.items.last.state, BriefingBlockState.failed);
+    });
+
+    test('记账 provider 抛错 → 只标「待确认账单」失败一块；跨域块在前不受影响', () async {
+      final services = buildDefaultToolServices();
+      final builder = LocalBriefingBuilder(
+        services: services,
+        frequency: _MemoryFrequency(),
+        extrasProvider: (String dateKey) async => <BriefingItem>[
+          BriefingItem(
+            title: '待办逾期提醒',
+            detail: '已逾期 1 项：交水电费',
+            route: 'todo',
+          ),
+        ],
+        ledgerBudgetExtrasProvider: (_) async => throw StateError('读失败'),
+      );
+      final briefing = await builder.build();
+      expect(briefing.items, hasLength(8), reason: '六块 + 跨域 1 块 + 记账失败 1 块');
+      // 顺序拼接：跨域附加块在前，记账附加块在后。
+      expect(briefing.items[6].title, '待办逾期提醒');
+      expect(briefing.items.last.title, '待确认账单');
+      expect(briefing.items.last.detail, BriefingCopy.readFailed);
+      expect(briefing.items.last.state, BriefingBlockState.failed);
+      expect(briefing.items.last.route, 'ledger');
+    });
+  });
 }

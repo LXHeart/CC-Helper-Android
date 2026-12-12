@@ -5,6 +5,9 @@
 // 2026-12-10：P1-1 日程独立键加入备份（17 键）；P1-2 再加偏好与周摘要
 //   两键（19 键），主信封版本保持不变。
 // 2026-12-10（P1-3）：另加记账预算与订阅独立键，备份 20 键 → 21 键，主信封版本保持不变。
+// 2026-12-12（Q1 周期）：MonthlyBudget 加 periodType / periodStart / periodEnd
+//   三字段（自然月 / 自定义起止自选）；读侧缺 periodType 默认自然月（向后
+//   兼容）；独立键信封版本保持 1（P1-3 未发布过用户设备，无存量数据）。
 // ----------------------------------------------------------------------------
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-1（2026-11-22-1）
 // 本批（批 0）只落**签名级 stub**：字段名与版本口径照搬，不写实现。
@@ -26,6 +29,9 @@
 //   · **P1-4**：新增睡眠**独立键信封**（`shelf-life-manager-v1_sleep`，版本 1）；
 //     备份 19 键 → **20 键**（+ `sleep`）。
 // ============================================================================
+
+import '../core_logic/ledger/budget.dart'
+    show budgetPeriodTypeCustom, budgetPeriodTypeMonth;
 
 /// 三模块共用的来源枚举（ledger / todo / weight 各自常量族照搬）。
 ///
@@ -993,29 +999,61 @@ class ScheduleEvent {
 //   消费建议（见主设计文档第六章 §2.0）。
 // ============================================================================
 
-/// 一个月的预算（金额**分**存储；`monthKey` = `YYYY-MM`）。
+/// 一个月的预算（金额**分**存储；`monthKey` = 预算周期键）。
+///
+/// Q1（2026-12-10 拍板：自然月与自定义周期都做，设置里自选）：
+/// · `monthKey` 字段沿用为**周期键**——自然月 = `YYYY-MM`（与旧格式一致），
+///   自定义周期 = `'$periodStart..$periodEnd'`（见 budget.dart 周期函数）；
+/// · `periodType` / `periodStart` / `periodEnd` 是 Q1 新增字段：**读侧缺
+///   `periodType` 给默认 `month`（向后兼容旧格式）**；仅 `custom` 时
+///   `periodStart` / `periodEnd` 必填（`YYYY-MM-DD`）；
+/// · 独立键信封版本保持 1——P1-3 未发布过任何用户设备，无存量数据。
 class MonthlyBudget {
-  /// 构造月度预算。
-  const MonthlyBudget({required this.monthKey, required this.amountCents});
+  /// 构造月度预算（`periodType` 缺省自然月，与旧行为一致）。
+  const MonthlyBudget({
+    required this.monthKey,
+    required this.amountCents,
+    this.periodType = budgetPeriodTypeMonth,
+    this.periodStart = '',
+    this.periodEnd = '',
+  });
 
-  /// 月份（`YYYY-MM`）。
+  /// 周期键（自然月 `YYYY-MM`，或自定义 `'$periodStart..$periodEnd'`）。
   final String monthKey;
 
   /// 预算金额（分；> 0）。
   final int amountCents;
 
+  /// 周期类型：`month` 自然月 / `custom` 自定义起止。
+  final String periodType;
+
+  /// 自定义周期起始日（`YYYY-MM-DD`；仅 `custom` 时有意义）。
+  final String periodStart;
+
+  /// 自定义周期结束日（`YYYY-MM-DD`；仅 `custom` 时有意义）。
+  final String periodEnd;
+
+  /// 是否自定义周期（读侧判定用，避免各处比对字符串字面量）。
+  bool get isCustomPeriod => periodType == budgetPeriodTypeCustom;
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'monthKey': monthKey,
     'amountCents': amountCents,
+    'periodType': periodType,
+    'periodStart': periodStart,
+    'periodEnd': periodEnd,
   };
 
-  /// 存储形态 → 模型。
+  /// 存储形态 → 模型（缺 `periodType` → 自然月，向后兼容旧格式）。
   static MonthlyBudget fromMap(Map<String, dynamic> map) => MonthlyBudget(
     monthKey: map['monthKey'] as String? ?? '',
     amountCents: map['amountCents'] is num
         ? (map['amountCents']! as num).toInt()
         : 0,
+    periodType: map['periodType'] as String? ?? budgetPeriodTypeMonth,
+    periodStart: map['periodStart'] as String? ?? '',
+    periodEnd: map['periodEnd'] as String? ?? '',
   );
 }
 
@@ -1052,7 +1090,8 @@ class Subscription {
   /// 每期扣款日（1~31；超当月天数按月末钳制，见 budget.dart）。
   final int dayOfMonth;
 
-  /// 起始月（`YYYY-MM`；周期锚点，扣款月按它算）。
+  /// 首次扣款月（`YYYY-MM`；扣款月判定的锚，登记时由用户指定——Q5 改锚，
+  /// 不再取登记月兜底）。
   final String startMonthKey;
 
   /// 是否启用（暂停 = false，暂停期间不生成待确认账单）。

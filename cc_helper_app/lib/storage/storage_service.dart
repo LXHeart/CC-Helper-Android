@@ -47,7 +47,15 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../core_logic/core/core.dart';
-import '../core_logic/ledger/budget.dart' show budgetIsMonthKey, budgetIsPeriod;
+import '../core_logic/ledger/budget.dart'
+    show
+        budgetCustomPeriodKey,
+        budgetIsMonthKey,
+        budgetIsPeriod,
+        budgetIsPeriodKey,
+        budgetIsPeriodType,
+        budgetPeriodTypeCustom,
+        budgetPeriodTypeMonth;
 import '../core_logic/ledger/ledger.dart' show ledgerIsCategory;
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
@@ -1741,15 +1749,43 @@ class LedgerBudgetStore {
   void Function()? onChanged;
 
   /// 预算条目归一化（身份字段不合法 → null = 该条损坏）。
+  ///
+  /// Q1 周期：`monthKey` 字段承载**周期键**，两种格式都收——
+  /// · 自然月 `YYYY-MM`（旧格式：无 `periodType` 字段 → 默认 `month`，向后兼容）；
+  /// · 自定义起止 `'$periodStart..$periodEnd'`（`periodType` 必须显式为
+  ///   `custom`，起止为真实日期、`start <= end`，且与周期键自洽）；
+  /// 集外 `periodType` / 键与起止不自洽 → 该条按损坏算（不猜一种周期替
+  /// 用户做主，收敛一个假周期会改掉已用区间的判定）。
   MonthlyBudget? _normBudget(Object? raw) {
     if (raw is! Map) return null;
     final monthKey = raw['monthKey'];
     final amount = raw['amountCents'];
-    if (monthKey is! String || !budgetIsMonthKey(monthKey)) return null;
+    if (monthKey is! String || !budgetIsPeriodKey(monthKey)) return null;
     if (amount is! num || !amount.isFinite) return null;
     final cents = amount.toInt();
     if (cents < 1 || cents > 999999999) return null;
-    return MonthlyBudget(monthKey: monthKey, amountCents: cents);
+    final rawType = raw['periodType'];
+    if (rawType != null && rawType is! String) return null;
+    final resolvedType = rawType as String? ?? budgetPeriodTypeMonth;
+    if (!budgetIsPeriodType(resolvedType)) return null;
+    if (resolvedType == budgetPeriodTypeMonth) {
+      // 自然月：键必须是真实月份（旧格式兼容路径）。
+      if (!budgetIsMonthKey(monthKey)) return null;
+      return MonthlyBudget(monthKey: monthKey, amountCents: cents);
+    }
+    // 自定义：起止字段必填且与周期键自洽（缺字段 / 键键不符 → 损坏）。
+    final start = raw['periodStart'];
+    final end = raw['periodEnd'];
+    if (start is! String || end is! String) return null;
+    if (budgetCustomPeriodKey(start, end).isEmpty) return null;
+    if (monthKey != budgetCustomPeriodKey(start, end)) return null;
+    return MonthlyBudget(
+      monthKey: monthKey,
+      amountCents: cents,
+      periodType: budgetPeriodTypeCustom,
+      periodStart: start,
+      periodEnd: end,
+    );
   }
 
   /// 订阅条目归一化（身份字段不合法 → null = 该条损坏）。
@@ -1837,7 +1873,7 @@ class LedgerBudgetStore {
     );
   }
 
-  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；`monthKey` / `id` /
+  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；预算周期键 / `id` /
   ///   `(subscriptionId, monthKey)` 重复 = 损坏）。
   Future<LedgerBudgetReadResult> loadState() async {
     final raw = await rawStore.read(ledgerBudgetKey);
@@ -1902,10 +1938,12 @@ class LedgerBudgetStore {
       }
     }
     final budgets = <MonthlyBudget>[];
-    final budgetMonths = <String>{};
+    // ⚠️ `monthKey` 字段即周期键（Q1：自然月 `YYYY-MM` / 自定义
+    //   `'$periodStart..$periodEnd'`）→ **同周期键重复 = 损坏**（不猜哪条是真的）。
+    final budgetPeriodKeys = <String>{};
     for (final entry in budgetList!) {
       final budget = _normBudget(entry);
-      if (budget == null || budgetMonths.contains(budget.monthKey)) {
+      if (budget == null || budgetPeriodKeys.contains(budget.monthKey)) {
         return const LedgerBudgetReadResult(
           state: 'corrupted',
           budgets: <MonthlyBudget>[],
@@ -1913,7 +1951,7 @@ class LedgerBudgetStore {
           bills: <PendingBill>[],
         );
       }
-      budgetMonths.add(budget.monthKey);
+      budgetPeriodKeys.add(budget.monthKey);
       budgets.add(budget);
     }
     final subscriptions = <Subscription>[];

@@ -98,6 +98,10 @@
 
 - **修改** `docs/android/requirements/ledger/p1-3-budget-subscription.md`（全 114 行按需重写，改写点见第 7 步）。
 
+### 3.6 清单外必要同步（施工中申报补记，评审 C4）
+
+- **修改** `cc_helper_app/test/agent/agent_loop_test.dart`（不在本单清单内）：其「工具 schema 投影到 LLM 请求」用例的**工具数钉子** `expect(schemas.length, 72)` 必须与本批新工具数同步（Q4 定方案 A → 71 + 1 = 72）——与 `tool_registry_test.dart` 的钉子同性质，不改则全批测试红、与 census 侧失配。改动只此一行钉子与相邻注释，无其它内容（2026-12-12 修订批核对）。后续同类工具数钉子出现处可直接列入清单。
+
 ---
 
 ## 4. 分步清单（每步一句话，按依赖排序）
