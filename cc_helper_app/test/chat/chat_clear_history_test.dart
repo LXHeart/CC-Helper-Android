@@ -276,7 +276,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -303,9 +305,14 @@ void main() {
         reason: '入口 = **设置页「数据」组**（CHAT-AC-08）',
       );
       expect(
-        titles.indexOf('清空对话历史'),
+        titles.indexOf('清空预算与订阅'),
         titles.indexOf('清空睡眠记录') + 1,
-        reason: '位置：模块级清空八行之后（P1-4：清空睡眠记录行在清空日程之后）',
+        reason: '位置：清空预算与订阅行在模块级清空九行的末尾（清空睡眠记录之后；P1-3 新增）',
+      );
+      expect(
+        titles.indexOf('清空对话历史'),
+        titles.indexOf('清空预算与订阅') + 1,
+        reason: '位置：模块级清空九行之后',
       );
       expect(
         titles.indexOf('清空全部数据'),
@@ -342,7 +349,9 @@ void main() {
         ProviderScope(
           overrides: [
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -390,7 +399,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -436,7 +447,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -488,7 +501,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -545,7 +560,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -573,11 +590,7 @@ void main() {
       await _backToChat(tester);
 
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
-      expect(
-        find.text('我是 CC'),
-        findsOneWidget,
-        reason: '**空态如实**回到引导语',
-      );
+      expect(find.text('我是 CC'), findsOneWidget, reason: '**空态如实**回到引导语');
       expect(
         find.text('直接对我说「打开设置」或「打开数据中心」，我来帮你打开。'),
         findsOneWidget,
@@ -606,7 +619,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -679,7 +694,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => throw const FileSystemException('注入：附件缓存目录不可用'),
             ),
@@ -853,7 +870,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -903,11 +922,7 @@ void main() {
         findsNothing,
         reason: '前提：内存流**已被重置**（否则「草稿还在」只是控制器没被重建的空过）',
       );
-      expect(
-        find.text('我是 CC'),
-        findsOneWidget,
-        reason: '前提：空态如实（可见条目已归零）',
-      );
+      expect(find.text('我是 CC'), findsOneWidget, reason: '前提：空态如实（可见条目已归零）');
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
@@ -935,7 +950,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),
@@ -972,11 +989,7 @@ void main() {
         reason: '前提：历史已清',
       );
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已被重置');
-      expect(
-        find.text('我是 CC'),
-        findsOneWidget,
-        reason: '前提：空态如实（可见条目已归零）',
-      );
+      expect(find.text('我是 CC'), findsOneWidget, reason: '前提：空态如实（可见条目已归零）');
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
@@ -1070,7 +1083,9 @@ void main() {
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
             storageSessionProvider.overrideWithValue(session),
-            secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
             attachmentCacheDirectoryProvider.overrideWithValue(
               () async => cacheRoot,
             ),

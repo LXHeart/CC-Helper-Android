@@ -4,6 +4,7 @@
 // 2026-12-09：P0-5 对话历史独立键加入备份（16 键），主信封版本保持不变。
 // 2026-12-10：P1-1 日程独立键加入备份（17 键）；P1-2 再加偏好与周摘要
 //   两键（19 键），主信封版本保持不变。
+// 2026-12-10（P1-3）：另加记账预算与订阅独立键，备份 20 键 → 21 键，主信封版本保持不变。
 // ----------------------------------------------------------------------------
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-1（2026-11-22-1）
 // 本批（批 0）只落**签名级 stub**：字段名与版本口径照搬，不写实现。
@@ -373,6 +374,16 @@ class StorageKeys {
   /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
   ///   备份 19 键 → **20 键**（+ `sleep`）。
   static const String sleep = 'shelf-life-manager-v1_sleep';
+
+  /// 记账闭环独立键（**P1-3 新增**；月度预算 + 订阅/固定支出 + 待确认账单
+  ///   **同信封**，版本 1）。
+  ///
+  /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
+  ///   备份 20 键 → **21 键**（+ `ledgerBudget`）。
+  /// ⚠️ **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：PRD 明确排除消费
+  ///   评价/预算；本键只存两件中性事实功能（月度预算金额、订阅登记与待确认
+  ///   账单），仍排除消费评价与消费建议（见主设计文档第六章 §2.0）。
+  static const String ledgerBudget = 'shelf-life-manager-v1_ledger_budget';
 }
 
 /// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。
@@ -682,7 +693,7 @@ class CheckIn {
 
 /// 睡眠信封（独立键 [StorageKeys.sleep]；版本 1，P1-4）。
 ///
-/// ⚠️ **不进主信封**（schemaVersion 5 冻结）；备份 = **16 键**（15 键 + sleep）。
+/// ⚠️ **不进主信封**（schemaVersion 5 冻结）；备份 19 键 → **20 键**（+ `sleep`）。
 class SleepEnvelope {
   /// 构造睡眠信封。
   const SleepEnvelope({
@@ -970,4 +981,221 @@ class ScheduleEvent {
           : (lastRemindedAtMs ?? this.lastRemindedAtMs),
     );
   }
+}
+
+// ============================================================================
+// P1-3 · 记账闭环模型（独立键 [StorageKeys.ledgerBudget]；版本 1）
+// ----------------------------------------------------------------------------
+// · 月度预算 + 订阅/固定支出 + 待确认账单**同信封** → 删除订阅连带其待确认
+//   账单在**同一提交**内原子完成；
+// · **中性呈现、不评价消费**：预算只存金额，不存任何评价/建议文案；
+// · **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：仍排除消费评价与
+//   消费建议（见主设计文档第六章 §2.0）。
+// ============================================================================
+
+/// 一个月的预算（金额**分**存储；`monthKey` = `YYYY-MM`）。
+class MonthlyBudget {
+  /// 构造月度预算。
+  const MonthlyBudget({required this.monthKey, required this.amountCents});
+
+  /// 月份（`YYYY-MM`）。
+  final String monthKey;
+
+  /// 预算金额（分；> 0）。
+  final int amountCents;
+
+  /// 存储形态。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'monthKey': monthKey,
+    'amountCents': amountCents,
+  };
+
+  /// 存储形态 → 模型。
+  static MonthlyBudget fromMap(Map<String, dynamic> map) => MonthlyBudget(
+    monthKey: map['monthKey'] as String? ?? '',
+    amountCents: map['amountCents'] is num
+        ? (map['amountCents']! as num).toInt()
+        : 0,
+  );
+}
+
+/// 一项订阅 / 固定支出（每月固定扣款的登记，不是账目本身）。
+class Subscription {
+  /// 构造订阅登记。
+  const Subscription({
+    required this.id,
+    required this.name,
+    required this.amountCents,
+    required this.categoryId,
+    required this.period,
+    required this.dayOfMonth,
+    required this.startMonthKey,
+    required this.active,
+    required this.createdAt,
+  });
+
+  /// 订阅 id。
+  final String id;
+
+  /// 名称（1~30 码点，单行；校验在命令层）。
+  final String name;
+
+  /// 每期金额（分；> 0）。
+  final int amountCents;
+
+  /// 入账分类 id（**固定 16 类中的支出类**；默认 `otherExpense`）。
+  final String categoryId;
+
+  /// 周期：`monthly` / `quarterly` / `yearly`。
+  final String period;
+
+  /// 每期扣款日（1~31；超当月天数按月末钳制，见 budget.dart）。
+  final int dayOfMonth;
+
+  /// 起始月（`YYYY-MM`；周期锚点，扣款月按它算）。
+  final String startMonthKey;
+
+  /// 是否启用（暂停 = false，暂停期间不生成待确认账单）。
+  final bool active;
+
+  /// 创建时刻（毫秒）。
+  final int createdAt;
+
+  /// 存储形态。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'id': id,
+    'name': name,
+    'amountCents': amountCents,
+    'categoryId': categoryId,
+    'period': period,
+    'dayOfMonth': dayOfMonth,
+    'startMonthKey': startMonthKey,
+    'active': active,
+    'createdAt': createdAt,
+  };
+
+  /// 存储形态 → 模型。
+  static Subscription fromMap(Map<String, dynamic> map) => Subscription(
+    id: map['id'] as String? ?? '',
+    name: map['name'] as String? ?? '',
+    amountCents: map['amountCents'] is num
+        ? (map['amountCents']! as num).toInt()
+        : 0,
+    categoryId: map['categoryId'] as String? ?? '',
+    period: map['period'] as String? ?? '',
+    dayOfMonth: map['dayOfMonth'] is num
+        ? (map['dayOfMonth']! as num).toInt()
+        : 0,
+    startMonthKey: map['startMonthKey'] as String? ?? '',
+    active: map['active'] == true,
+    createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
+  );
+}
+
+/// 一条待确认账单（订阅每月生成一条；**用户确认才入账**，绝不静默记账）。
+class PendingBill {
+  /// 构造待确认账单。
+  const PendingBill({
+    required this.id,
+    required this.subscriptionId,
+    required this.monthKey,
+    required this.dueDateKey,
+    required this.amountCents,
+    required this.status,
+    required this.createdAt,
+    this.ledgerEntryId,
+    this.confirmedAt,
+  });
+
+  /// 账单 id（确定性：`bill_<订阅 id>_<月份>` → 每月只生成一条）。
+  final String id;
+
+  /// 所属订阅 id。
+  final String subscriptionId;
+
+  /// 账单月份（`YYYY-MM`）。
+  final String monthKey;
+
+  /// 扣款日（`YYYY-MM-DD`；只在该日到达后才生成）。
+  final String dueDateKey;
+
+  /// 金额（分；生成时抄订阅当时的金额）。
+  final int amountCents;
+
+  /// 状态：`pending` 待确认 / `confirmed` 已确认入账 / `dismissed` 已忽略。
+  final String status;
+
+  /// 生成时刻（毫秒）。
+  final int createdAt;
+
+  /// 确认入账后对应的账目 id（未确认时为 null；重试时凭它防重记）。
+  final String? ledgerEntryId;
+
+  /// 确认时刻（毫秒；未确认时为 null）。
+  final int? confirmedAt;
+
+  /// 是否待确认。
+  bool get isPending => status == 'pending';
+
+  /// 是否已确认入账。
+  bool get isConfirmed => status == 'confirmed';
+
+  /// 存储形态。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'id': id,
+    'subscriptionId': subscriptionId,
+    'monthKey': monthKey,
+    'dueDateKey': dueDateKey,
+    'amountCents': amountCents,
+    'status': status,
+    'createdAt': createdAt,
+    if (ledgerEntryId != null) 'ledgerEntryId': ledgerEntryId,
+    if (confirmedAt != null) 'confirmedAt': confirmedAt,
+  };
+
+  /// 存储形态 → 模型。
+  static PendingBill fromMap(Map<String, dynamic> map) => PendingBill(
+    id: map['id'] as String? ?? '',
+    subscriptionId: map['subscriptionId'] as String? ?? '',
+    monthKey: map['monthKey'] as String? ?? '',
+    dueDateKey: map['dueDateKey'] as String? ?? '',
+    amountCents: map['amountCents'] is num
+        ? (map['amountCents']! as num).toInt()
+        : 0,
+    status: map['status'] as String? ?? '',
+    createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
+    ledgerEntryId: map['ledgerEntryId'] is String
+        ? map['ledgerEntryId'] as String
+        : null,
+    confirmedAt: map['confirmedAt'] is num
+        ? (map['confirmedAt']! as num).toInt()
+        : null,
+  );
+}
+
+/// 记账闭环信封（独立键 [StorageKeys.ledgerBudget]；版本 1）。
+class LedgerBudgetEnvelope {
+  /// 构造记账闭环信封。
+  const LedgerBudgetEnvelope({
+    required this.version,
+    required this.budgets,
+    required this.subscriptions,
+    required this.bills,
+    required this.updatedAt,
+  });
+
+  /// 信封结构版本（当前 **1**）。
+  final int version;
+
+  /// 月度预算列表（`monthKey` 唯一）。
+  final List<MonthlyBudget> budgets;
+
+  /// 订阅登记列表。
+  final List<Subscription> subscriptions;
+
+  /// 待确认账单列表（`id` 唯一；`(subscriptionId, monthKey)` 唯一）。
+  final List<PendingBill> bills;
+
+  /// 存储写入时刻。
+  final int updatedAt;
 }

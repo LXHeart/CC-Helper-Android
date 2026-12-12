@@ -6,7 +6,7 @@
 // · 条目级损坏：时长与起止时刻不自洽 / 时长越界 / 时刻非法 / id 缺失
 // （静默丢条目 = 损坏，不猜不收敛）；
 // · mutate 写经共享队列 + 变更信号（真写成功才发）；
-// · clearSleep 隔离性（其余域不碰）；导出含 sleep 键（20 键）。
+// · clearSleep 隔离性（其余域不碰）；导出含 sleep 键（21 键，P1-3 起）。
 // ============================================================================
 
 import 'dart:convert';
@@ -188,7 +188,7 @@ void main() {
       expect(r.state, 'empty');
     });
 
-    test('导出含 sleep 键（20 键）', () async {
+    test('导出含 sleep 键（21 键）', () async {
       final store = FakeRawStore();
       store.seed(
         _sleepKey,
@@ -201,7 +201,7 @@ void main() {
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.keys.length, 20);
+      expect(payload.keys.length, 21);
       expect(payload.containsKey('sleep'), isTrue);
     });
   });

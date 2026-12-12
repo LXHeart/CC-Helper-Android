@@ -47,6 +47,9 @@ enum StorageChangeScope {
   /// 睡眠域（独立键；**P1-4 新增**）。
   sleep,
 
+  /// 记账闭环域（独立键：月度预算 + 订阅 + 待确认账单；**P1-3 新增**）。
+  ledgerBudget,
+
   /// User-authored personal memories.
   personalMemory,
 

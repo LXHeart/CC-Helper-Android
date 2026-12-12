@@ -922,6 +922,18 @@ void main() {
 
       await tester.tap(find.text('进账目列表'));
       await _settle(tester);
+      // ⚠️ **P1-3**：记账页顶部多了「预算与订阅」卡片 → 列表行被顶出可视区
+      //   （ListView 懒建 → 尾部行未进树）→ 先滚到位再断言（与既有详情
+      //   测试同口径：`scrollUntilVisible` + `data-center-list` 滚动体）。
+      final listScroll = find.descendant(
+        of: find.byKey(const Key('data-center-list')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('第1笔'),
+        200,
+        scrollable: listScroll,
+      );
       // ⚠️ 方向 C 把 note 并进副行 → 用精确标题匹配，避免副行双命中。
       expect(find.text('第1笔'), findsOneWidget, reason: '清空前能看到账目');
 

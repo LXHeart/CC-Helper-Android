@@ -134,6 +134,9 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
 ///   → 只滤出这些 Android 新增键，原 12 键仍逐键
 ///   对照。新增信封另由 personal_memory_store_test / export_channels_test 验证。
 ///   手法同本文件 `_remainingKeys` 的 AD-014 豁免。
+/// ⚠️ **P1-3**：Android 备份再扩为 **21 键**（+ `ledgerBudget`；预算 +
+///   订阅 + 待确认账单同键）→ 同口径滤出，原 12 键仍逐键对照；新增信封另由
+///   ledger_budget_store_test / clear_journal_test J10 验证。
 List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
   final keys = _sortedKeys(obj)
     ..remove('notes')
@@ -147,7 +150,10 @@ List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
     ..remove('preferences')
     ..remove('weeklySummaries')
     // ⚠️ **P1-4**：`sleep` 同为 Dart 侧新增域，JS 参照实现没有该键，同口径排除。
-    ..remove('sleep');
+    ..remove('sleep')
+    // ⚠️ **P1-3**：`ledgerBudget` 同为 Dart 侧新增域，JS 参照实现没有该键，
+    //   同口径排除（预算 + 订阅 + 待确认账单同键）。
+    ..remove('ledgerBudget');
   return keys;
 }
 
@@ -732,3 +738,8 @@ Map<String, GoldenRunner> storageRunners() {
 
   return map;
 }
+
+// 本文件是用例路由体（由 storage_golden_test.dart 导入），自己不带用例。
+// 下面这个空的 main 只是让「按改动路径点名文件」的定向测试能加载本文件；
+// 那份清单改成只点名 *_test.dart 之后应删掉它。
+void main() {}

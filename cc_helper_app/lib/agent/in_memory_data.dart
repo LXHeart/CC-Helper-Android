@@ -24,6 +24,7 @@ import '../storage/memory_raw_store.dart';
 import '../storage/queue.dart';
 import '../storage/storage_service.dart';
 import 'commands/habit_commands.dart';
+import 'commands/ledger_budget_commands.dart';
 import 'commands/notes_commands.dart';
 import 'commands/schedule_commands.dart';
 import 'date_utils.dart';
@@ -689,6 +690,9 @@ ToolServices buildDefaultToolServices({Clock? clock}) {
     habitsCommands: HabitsCommands(HabitsStore(rawStore: memory, queue: queue)),
     scheduleCommands: ScheduleCommands(
       ScheduleStore(rawStore: memory, queue: queue),
+    ),
+    ledgerBudgetCommands: LedgerBudgetCommands(
+      LedgerBudgetStore(rawStore: memory, queue: queue),
     ),
   );
 }

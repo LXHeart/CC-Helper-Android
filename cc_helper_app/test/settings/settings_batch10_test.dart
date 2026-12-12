@@ -307,16 +307,16 @@ void main() {
       await _pumpSettings(tester, session);
 
       expect(
-        find.textContaining('含八类业务数据、个人记忆、偏好与对话历史'),
+        find.textContaining('含九类业务数据、个人记忆、偏好与对话历史'),
         findsOneWidget,
-        reason: 'P0-5 + P1-1 + P1-4：对话历史已进备份（第 16 键）、日程已进备份（第 17 键）、睡眠已进备份（第 20 键），行描述如实写明',
+        reason: 'P0-5 + P1-1 + P1-4 + P1-3：对话历史已进备份（第 16 键）、日程已进备份（第 17 键）、睡眠已进备份（第 20 键）、预算与订阅已进备份（第 21 键），行描述如实写明',
       );
 
       await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
-        find.textContaining('导出为 JSON 文本，含八类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内'),
+        find.textContaining('导出为 JSON 文本，含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内'),
         findsOneWidget,
         reason: '通道 sheet 说明同口径（含上限）',
       );

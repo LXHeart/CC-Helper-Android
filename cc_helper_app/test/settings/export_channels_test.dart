@@ -12,12 +12,12 @@
 //       + requirements/overview.md OV-2（失败不假报成功）
 //
 // 【覆盖】
-//   E1 剪贴板通道：内容 = 20 键 JSON（逐字一致；P1-1 升 17 键、P1-2 升 19 键、P1-4 升 20 键）；
+//   E1 剪贴板通道：内容 = 21 键 JSON（逐字一致；P1-1 升 17 键、P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键）；
 //   E2 `share_plus` 系统分享通道：把同一份 JSON 交给系统分享；
 //   E3 SAF 文件保存通道（**自写 MethodChannel** · `ACTION_CREATE_DOCUMENT`）：
 //      文件名 + 内容都对；
 //   E4 **三通道失败降级**：各通道失败 → `ok == false` + 原因码（**不假报成功**）；
-//   E5 导出本体 = 20 键（**不含密钥** · 含对话、日程与睡眠）；任一域读失败 = 整体失败。
+//   E5 导出本体 = 21 键（**不含密钥** · 含对话、日程、睡眠与预算订阅）；任一域读失败 = 整体失败。
 //
 // 【平台通道替身】用 `TestDefaultBinaryMessengerBinding` 打桩（**不碰真机**）：
 //   · 剪贴板 → `SystemChannels.platform` 的 `Clipboard.setData`；
@@ -98,7 +98,7 @@ void main() {
   });
 
   group('E1 剪贴板通道', () {
-    test('复制进去的**逐字**就是 20 键 JSON（15 键 + 对话历史 + 日程 + 睡眠 + 偏好 + 周摘要）', () async {
+    test('复制进去的**逐字**就是 21 键 JSON（20 键 + 预算与订阅）', () async {
       String? copied;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (
@@ -111,9 +111,9 @@ void main() {
             return null;
           });
 
-      final store = _seededStore();
-      final service = await _newService(store);
-      final exporter = StorageBackupExporter(service: service);
+        final store = _seededStore();
+        final service = await _newService(store);
+        final exporter = StorageBackupExporter(service: service);
 
       final backup = await exporter.exportJson();
       expect(backup.ok, isTrue);
@@ -121,7 +121,7 @@ void main() {
       expect(result.ok, isTrue);
       expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 20, reason: '20 键：原 15 键 + 对话历史 + 日程 + 睡眠 + preferences + weeklySummaries');
+      expect(payload.keys.length, 21, reason: '21 键：原 20 键 + ledgerBudget（P1-3）');
       expect(payload['personalMemory'], <String, Object>{
         'version': 1,
         'items': <Object>[],
@@ -172,7 +172,7 @@ void main() {
       final backup = await exporter.exportJson();
       final result = await exporter.toFile(backup.json!);
       expect(result.ok, isTrue);
-      expect(args!['content'], backup.json, reason: '写入内容 = 20 键 JSON（15 键 + 对话历史 + 日程 + 睡眠 + 偏好 + 周摘要）');
+      expect(args!['content'], backup.json, reason: '写入内容 = 21 键 JSON（20 键 + 预算与订阅）');
       final name = args!['fileName'] as String;
       expect(name, endsWith('.json'), reason: '默认名带 .json 后缀');
       expect(name, startsWith('cc_helper_backup_'));
@@ -282,7 +282,7 @@ void main() {
     });
   });
 
-  group('E5 导出本体 = 20 键（不含密钥 · 含对话、日程与睡眠；P1-1 升 17 键、P1-2 升 19 键、P1-4 升 20 键）', () {
+  group('E5 导出本体 = 21 键（不含密钥 · 含对话、日程、睡眠与预算订阅；P1-1 升 17 键、P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键）', () {
     test('todo 读失败 → 整体导出失败（通道不产出内容）', () async {
       final store = _seededStore();
       store.seed('shelf-life-manager-v1_todo', '{ 这不是合法 JSON');

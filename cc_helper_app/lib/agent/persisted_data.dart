@@ -48,6 +48,7 @@ import '../storage/envelope.dart';
 import '../storage/storage_service.dart';
 import 'commands/command_outcome.dart';
 import 'commands/habit_commands.dart';
+import 'commands/ledger_budget_commands.dart';
 import 'commands/notes_commands.dart';
 import 'commands/schedule_commands.dart';
 import 'commands/todo_commands.dart';
@@ -1818,6 +1819,9 @@ ToolServices buildPersistedToolServices({
     scheduleCommands: ScheduleCommands(
       session.service.scheduleStore,
       todoCommands: todoRepo.commands,
+    ),
+    ledgerBudgetCommands: LedgerBudgetCommands(
+      session.service.ledgerBudgetStore,
     ),
   );
 }

@@ -1169,7 +1169,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   // ── 数据 ──────────────────────────────────────────────────────────────
-  /// 数据组（**导出 + 每条笔记标签上限 + 模块级清空七行 + 清空对话历史 +
+  /// 数据组（**导出 + 每条笔记标签上限 + 模块级清空九行 + 清空对话历史 +
   ///   清空全部**）。
   ///
   /// ⚠️ **AUX-AC-14 口径更新（胶囊输入栏 M8）**：「清空对话历史」入口**从对话
@@ -1180,6 +1180,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   ///   （习惯清空**含全部打卡**，HABIT-AC-05；AUX-AC-21 候选口径）。
   ///   ⚠️ P1-1：日程清空走 `ModuleKey.schedule` 分派（独立键整键清空；
   ///   关联待办不级联删除）。
+  ///   ⚠️ P1-3：清空预算与订阅走 `ModuleKey.ledgerBudget` 分派（独立键
+  ///   整键清空；**账目记录本身不动**）。
   Widget _dataGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '数据',
@@ -1194,8 +1196,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             //   约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）→
             //   行描述与通道 sheet 同口径写明；「当前不支持在应用内恢复」
             //   仍如实保留（全量导入是后续批次 B3，不在本批假装已做）。
-            // ⚠️ **P1-1**：日程已进备份（八类业务数据）；**P1-4**：睡眠已进备份。
-            description: 'JSON 含八类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
+            // ⚠️ **P1-1**：日程已进备份（九类业务数据）；**P1-4**：睡眠已进备份；
+            //   **P1-3**：预算与订阅已进备份（`ledgerBudget` 独立键）。
+            description: 'JSON 含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
           ),
@@ -1286,8 +1289,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy ? null : () => _clearModule(ModuleKey.sleep),
           ),
         ),
+        // ⚠️ P1-3：预算与订阅是独立键；清空只清预算 / 订阅 / 待确认账单，
+        //   账目记录本身不动。
+        _Row(
+          'clearLedgerBudget',
+          SettingsRow(
+            title: '清空预算与订阅',
+            icon: 'trash',
+            description: '账目记录不受影响',
+            onTap: _busy ? null : () => _clearModule(ModuleKey.ledgerBudget),
+          ),
+        ),
         // ⚠️ **胶囊输入栏 M8**：「清空对话历史」入口从对话顶栏溢出菜单迁到这里
-        //   （**主控默认，待用户裁决**）。它是**独立动作**——不属于八模块，
+        //   （**主控默认，待用户裁决**）。它是**独立动作**——不属于九模块，
         //   不走 `DataOps.clearModule`；实现见 chat/clear_chat_history.dart。
         _Row(
           'clearChatHistory',
@@ -1306,7 +1320,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             icon: 'alert',
             // ⚠️ **P0-5**：清空全部仍**不动对话历史**（独立动作，确认框已写清）→
             //   行描述也写明，免得用户以为「全清了」= 对话也没了。
-            description: '含八模块数据、密钥与临时态；不含对话历史',
+            description: '含九模块数据、密钥与临时态；不含对话历史',
             danger: true,
             onTap: _busy ? null : _clearAll,
           ),
@@ -1616,7 +1630,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
                 child: Text(
                   // ⚠️ **P0-5**：与行描述同口径（含对话历史；上限与排除项写明）。
-                  '导出为 JSON 文本，含八类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
+                  '导出为 JSON 文本，含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。当前不支持在应用内恢复。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('sub'),
@@ -1743,7 +1757,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     });
   }
 
-  /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含八类业务数据，P1-1 加日程，P1-4 加睡眠）。
+  /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含九类业务数据，P1-1 加日程，P1-4 加睡眠，P1-3 加预算与订阅）。
   ///
   /// ⚠️ **第一个 `await` 之后不再碰 `ref`**（与 [clearChatHistory] 同口径）：
   ///    清空在途时用户可能已经返回离开本页。附件缓存删成后**先经事先取出的
@@ -1753,7 +1767,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、个人记忆、模型密钥、临时状态与附件缓存文件。',
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、个人记忆、模型密钥、临时状态与附件缓存文件。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
@@ -1852,6 +1866,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return 'clearSchedule';
       case ModuleKey.sleep:
         return 'clearSleep';
+      case ModuleKey.ledgerBudget:
+        return 'clearLedgerBudget';
     }
   }
 
@@ -1875,6 +1891,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '要清空日程吗？';
       case ModuleKey.sleep:
         return '要清空睡眠记录吗？';
+      case ModuleKey.ledgerBudget:
+        return '要清空预算与订阅吗？';
     }
   }
 
@@ -1898,6 +1916,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '清空日程';
       case ModuleKey.sleep:
         return '清空睡眠记录';
+      case ModuleKey.ledgerBudget:
+        return '清空预算与订阅';
     }
   }
 
@@ -1910,7 +1930,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       case ModuleKey.ledger:
         return const <String>[
           '会被清掉：全部记账记录。',
-          '不会被清掉：物品、待办、体重记录、笔记、习惯、日程、睡眠与密钥。',
+          '不会被清掉：物品、待办、体重记录、笔记、习惯、日程、睡眠、预算与订阅与密钥。',
           '此操作不可撤销。',
         ];
       case ModuleKey.completedTodos:
@@ -1957,6 +1977,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           '不会被清掉：物品、记账、待办、体重记录、笔记、习惯与密钥。',
           '此操作不可撤销。',
         ];
+      case ModuleKey.ledgerBudget:
+        return const <String>[
+          '会被清掉：全部月度预算、订阅登记与待确认账单。',
+          '不会被清掉：账目记录、物品、待办、体重记录、笔记、习惯与密钥。',
+          '此操作不可撤销。',
+        ];
     }
   }
 
@@ -1980,6 +2006,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         return '日程已清空。';
       case ModuleKey.sleep:
         return '睡眠记录已清空。';
+      case ModuleKey.ledgerBudget:
+        return '预算与订阅已清空。';
     }
   }
 

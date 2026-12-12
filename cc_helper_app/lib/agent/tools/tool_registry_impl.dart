@@ -10,6 +10,9 @@
 //   expiry 11 项（query/add/update/delete/ack/restore/handle/stats +
 //                 category.add/category.rename/category.delete）
 //   ledger  6 项（query/add/update/delete/stats/clear）
+//   ledger-budget 7 项（P1-3：budget.set/budget.query/subscription.add/
+//                 subscription.query/subscription.confirm/
+//                 subscription.dismiss/subscription.delete）
 //   todo    7 项（query/add/update/complete/undo/clear_completed/uncomplete）
 //   weight  6 项（query/add/update/delete/stats/settings）
 //   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
@@ -21,7 +24,7 @@
 //   sleep    5 项（P1-4：add/query/update/delete/stats —— 第八域睡眠）
 //   habit   +2 项（P1-4：water_log / exercise_log —— 带量打卡）
 //   ────────────────────────────────
-//   合计 **64 项**（63 + notes.attachSummary —— P1-6 笔记升级；
+//   合计 **71 项**（64 + ledger-budget 7 —— P1-3 记账闭环；
 //                 工程设计 §2.6 注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
@@ -41,6 +44,7 @@ import 'alarm_tools.dart';
 import 'expiry_tools.dart';
 import 'habit_tools.dart';
 import 'kit_tools.dart';
+import 'ledger_budget_tools.dart';
 import 'ledger_tools.dart';
 import 'notes_tools.dart';
 import 'schedule_tools.dart';
@@ -53,6 +57,8 @@ ToolRegistry buildDefaultToolRegistry() {
   final specs = <ToolSpec>[
     ...const ExpiryTools().specs(),
     ...const LedgerTools().specs(),
+    // P1-3：记账闭环（月度预算 + 订阅/固定支出；中性事实功能，见设计文档）。
+    ...const LedgerBudgetTools().specs(),
     ...const TodoTools().specs(),
     ...const WeightTools().specs(),
     ...const SleepTools().specs(),

@@ -311,8 +311,10 @@ void main() {
       // ⚠️ 编译期断言：一旦有人再加回 `ClearScope`，这里会立刻红。
       // ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：四值 → **六值**
       //   （+ `notes` / `habits`；习惯清空含全部打卡）。
-      //   ⚠️ **P1-1**：六值 → **七值**（+ `schedule`）；**P1-4**：七值 → **八值**（+ `sleep`；睡眠清空整键）。名称顺序即契约。
-      expect(ModuleKey.values.length, 8);
+      //   ⚠️ **P1-1**：六值 → **七值**（+ `schedule`）；**P1-4**：七值 → **八值**（+ `sleep`；睡眠清空整键）。
+      //   ⚠️ **P1-3**：八值 → **九值**（+ `ledgerBudget`；独立键整键清空，
+      //   账目记录本身不动）。名称顺序即契约。
+      expect(ModuleKey.values.length, 9);
       expect(ModuleKey.values.map((ModuleKey m) => m.name).toList(), <String>[
         'ledger',
         'completedTodos',
@@ -322,6 +324,7 @@ void main() {
         'habits',
         'schedule',
         'sleep',
+        'ledgerBudget',
       ]);
     });
   });

@@ -4,6 +4,7 @@
 // 2026-12-09：P0-5 对话历史加入导出（16 键；去图片数据、去密钥，上限见 chat_backup.dart）。
 // 2026-12-10：P1-1 日程加入导出（17 键）。
 // 2026-12-10（P1-4）：睡眠独立信封加入导出（20 键）与清空（12 槽，journal v6）。
+// 2026-12-10（P1-3）：记账预算与订阅独立信封加入导出（21 键）与清空（13 槽，journal v7）。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
@@ -30,6 +31,7 @@
 //      （不得以空数组冒充完整备份）。
 //      ⚠️ **批 9（§2.6）**：12 键 → **14 键**（+ `notes` + `habits`，AD-020）；
 //        notes / habits 任一读失败 → **整体导出失败**（不以空数组冒充，AUX-AC-23）。
+//      ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`；读失败同样整体失败）。
 //   ⑦ **批 9（AD-020 / AD-029①）**：笔记、习惯 = **独立键信封**（NotesStore /
 //      HabitsStore），与主信封、todo **共用同一条写队列**；跨 isolate 互斥**不加
 //      文件锁**（按「重读权威 + 队列内存在性检查」收敛，AD-029①）。
@@ -45,6 +47,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../core_logic/core/core.dart';
+import '../core_logic/ledger/budget.dart' show budgetIsMonthKey, budgetIsPeriod;
+import '../core_logic/ledger/ledger.dart' show ledgerIsCategory;
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import '../memory/personal_memory_store.dart';
@@ -136,19 +140,23 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前十二槽，含个人记忆、日程、睡眠与 P1-2 偏好 / 周摘要；逐槽核对键名）。
+/// 清空全部的槽位表（当前十三槽，含个人记忆、日程、睡眠、偏好 / 周摘要与预算订阅；逐槽核对键名）。
 ///
 /// ⚠️ **P1-2**：在尾部追加 `preferences` / `weeklySummaries` 两槽
 ///   （**顺序即语义**：先删主键、后删附属，新槽追加在尾部 → 旧槽的
 ///   **下标与顺序原样保留**；在途 v4 journal 仍按自身 entries 还原）。
 /// ⚠️ **P1-4**：`sleep` 一槽插在 `habits` 之后、`personalMemory` 之前
 ///   （睡眠独立键整键清空；在途 v5 journal 仍按自身 entries 还原）。
+/// ⚠️ **P1-3**：尾部追加 `ledgerBudget` 一槽（预算 / 订阅独立键整键清空，
+///   **账目记录本身不动**；在途 v6 journal 仍按自身 entries 还原）。
 ///
 /// ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：5 槽 → **7 槽**
 ///   （追加 `notes` / `habits` 两个独立键；**顺序即语义**：先删主键、后删附属，
 ///   新槽追加在尾部 → 旧槽的**下标与顺序原样保留**）。
 /// ⚠️ **P1-1**：7 槽 → **9 槽**（追加 `schedule`；同上追加在尾部，
 ///   journal 版本 3 → **4**，v3 槽位名表见 [kClearJournalV3SlotNames]）。
+/// ⚠️ **P1-3**：12 槽 → **13 槽**（追加 `ledgerBudget`；同上追加在尾部，
+///   journal 版本 6 → **7**，v6 槽位名表见 [kClearJournalV6SlotNames]）。
 /// ⚠️ **AD-014 保留偏好原则不变**：`prefs` 影子仍在槽位表里（数据确实清掉），
 ///   成功后由 `_finishCleared` 把**保留的偏好**重写回影子（D-B8-02）。
 const List<ClearSlot> clearSlots = <ClearSlot>[
@@ -164,14 +172,32 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('schedule', StorageKeys.schedule),
   ClearSlot('preferences', StorageKeys.preferences),
   ClearSlot('weeklySummaries', StorageKeys.weeklySummaries),
+  ClearSlot('ledgerBudget', StorageKeys.ledgerBudget),
 ];
 
-/// 清空 journal 当前版本：v6 十二槽，新增 P1-4 睡眠。
+/// 清空 journal 当前版本：v7 十三槽，新增预算与订阅。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
-///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为旧十一槽；v6 为当前十二槽，新清空写 v6。
-const int kClearJournalVersion = 6;
+///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为旧十一槽；v6 为旧十二槽；
+///   v7 为当前十三槽，新清空写 v7。
+const int kClearJournalVersion = 7;
+
+/// Version 6 used twelve slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV6SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'sleep',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+];
 
 /// Version 5 used eleven slots; preserve its exact decode/recovery shape.
 const List<String> kClearJournalV5SlotNames = <String>[
@@ -331,7 +357,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 20 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 + 睡眠）。
+/// 备份结果（当前 21 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 + 睡眠 + 预算与订阅）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -344,16 +370,18 @@ class StorageBackupResult {
     this.chatTruncated = false,
     this.scheduleState,
     this.sleepState,
+    this.ledgerBudgetState,
   });
 
   /// 是否成功。
   final bool ok;
 
-  /// 20 键 JSON 文本。
+  /// 21 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
-  /// `chatReadFailed` / `scheduleReadFailed` / `sleepReadFailed` / `mainReadFailed` / `exportFailed`）。
+  /// `chatReadFailed` / `scheduleReadFailed` / `sleepReadFailed` /
+  /// `ledgerBudgetReadFailed` / `mainReadFailed` / `exportFailed`）。
   final String? reason;
 
   /// 待办读盘状态（排查用）。
@@ -373,6 +401,9 @@ class StorageBackupResult {
 
   /// 睡眠读盘状态（排查用；P1-4）。
   final String? sleepState;
+
+  /// 记账闭环读盘状态（排查用；P1-3）。
+  final String? ledgerBudgetState;
 }
 
 /// 待办读盘状态（四态 · F-07 异常表）。
@@ -1331,7 +1362,7 @@ class ScheduleStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**20 键备份的 `schedule` 键**；字段名与本地存储同构）。
+  /// 导出信封（**21 键备份的 `schedule` 键**；字段名与本地存储同构）。
   static Map<String, dynamic> exportEnvelope(
     List<ScheduleEvent> events, {
     required int updatedAt,
@@ -1567,7 +1598,7 @@ class SleepStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**20 键备份的 `sleep` 键**）。
+  /// 导出信封（**21 键备份的 `sleep` 键**）。
   static Map<String, dynamic> exportEnvelope(
     List<SleepRecord> records, {
     required int updatedAt,
@@ -1654,6 +1685,430 @@ class SleepReadResult {
   final Map<String, dynamic>? envelope;
 }
 
+/// 记账闭环读盘结果（五态）。
+class LedgerBudgetReadResult {
+  /// 构造读盘结果。
+  const LedgerBudgetReadResult({
+    required this.state,
+    required this.budgets,
+    required this.subscriptions,
+    required this.bills,
+    this.envelope,
+  });
+
+  /// 状态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`。
+  final String state;
+
+  /// 月度预算（只在 `ok` 时有内容）。
+  final List<MonthlyBudget> budgets;
+
+  /// 订阅登记（只在 `ok` 时有内容）。
+  final List<Subscription> subscriptions;
+
+  /// 待确认账单（只在 `ok` 时有内容）。
+  final List<PendingBill> bills;
+
+  /// 存储信封的可用副本（`empty` / `ok` 时有）。
+  final Map<String, dynamic>? envelope;
+}
+
+/// 记账闭环存储层（独立键 [StorageKeys.ledgerBudget]；版本 1；P1-3）。
+///
+/// 口径同 [HabitsStore]：预算 + 订阅 + 账单**同信封** → 删除订阅连带其
+/// 待确认账单在**同一个提交**内完成；**静默丢条目 = 损坏**；写路径唯一
+/// 入口是 [mutate]（读 → 改 → 写，串行写队列 + 跨引擎事务）。
+class LedgerBudgetStore {
+  /// 构造记账闭环存储层。
+  LedgerBudgetStore({required this.rawStore, WriteQueue? queue})
+    : queue = queue ?? SerialWriteQueue();
+
+  /// 底层原始存储。
+  final RawStore rawStore;
+
+  /// 记账闭环独立键。
+  static const String ledgerBudgetKey = StorageKeys.ledgerBudget;
+
+  /// 信封结构版本。
+  static const int ledgerBudgetVersion = 1;
+
+  /// 「读不出来」判定（口径同 [TodoStore.isReadError]）。
+  static bool isReadError(String state) => !(state == 'ok' || state == 'empty');
+
+  /// 串行写队列（与主库 / todo 共用一条链）。
+  final WriteQueue queue;
+
+  /// **变更回调**（真写成功才发）。
+  void Function()? onChanged;
+
+  /// 预算条目归一化（身份字段不合法 → null = 该条损坏）。
+  MonthlyBudget? _normBudget(Object? raw) {
+    if (raw is! Map) return null;
+    final monthKey = raw['monthKey'];
+    final amount = raw['amountCents'];
+    if (monthKey is! String || !budgetIsMonthKey(monthKey)) return null;
+    if (amount is! num || !amount.isFinite) return null;
+    final cents = amount.toInt();
+    if (cents < 1 || cents > 999999999) return null;
+    return MonthlyBudget(monthKey: monthKey, amountCents: cents);
+  }
+
+  /// 订阅条目归一化（身份字段不合法 → null = 该条损坏）。
+  ///
+  /// ⚠️ 分类集外 / 周期集外 / 扣款日越界 → 该条按损坏算（不猜一个分类或
+  ///   周期替用户做主；收敛一个假周期会改掉扣款月的判定）。
+  Subscription? _normSubscription(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final name = raw['name'];
+    final amount = raw['amountCents'];
+    final categoryId = raw['categoryId'];
+    final period = raw['period'];
+    final day = raw['dayOfMonth'];
+    final startMonth = raw['startMonthKey'];
+    if (id is! String || id.isEmpty) return null;
+    if (name is! String || name.isEmpty) return null;
+    if (amount is! num || !amount.isFinite) return null;
+    final cents = amount.toInt();
+    if (cents < 1 || cents > 999999999) return null;
+    if (categoryId is! String || categoryId.isEmpty) return null;
+    // ⚠️ 分类必须是固定 16 类之一（集外分类的账单入账时无处归类 → 损坏）。
+    if (!ledgerIsCategory(categoryId)) return null;
+    if (period is! String || !budgetIsPeriod(period)) return null;
+    if (day is! num || !day.isFinite) return null;
+    final dayOfMonth = day.toInt();
+    if (dayOfMonth < 1 || dayOfMonth > 31) return null;
+    if (startMonth is! String || !budgetIsMonthKey(startMonth)) return null;
+    return Subscription(
+      id: id,
+      name: name,
+      amountCents: cents,
+      categoryId: categoryId,
+      period: period,
+      dayOfMonth: dayOfMonth,
+      startMonthKey: startMonth,
+      active: raw['active'] == true,
+      createdAt: raw['createdAt'] is num && (raw['createdAt']! as num).isFinite
+          ? (raw['createdAt']! as num).toInt()
+          : 0,
+    );
+  }
+
+  /// 账单条目归一化（身份字段不合法 → null = 该条损坏）。
+  ///
+  /// ⚠️ 状态集外 → 该条按损坏算（`pending / confirmed / dismissed` 之外
+  ///   的状态无法判定「该不该入账」，不猜）。
+  PendingBill? _normBill(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final subscriptionId = raw['subscriptionId'];
+    final monthKey = raw['monthKey'];
+    final dueDateKey = raw['dueDateKey'];
+    final amount = raw['amountCents'];
+    final status = raw['status'];
+    if (id is! String || id.isEmpty) return null;
+    if (subscriptionId is! String || subscriptionId.isEmpty) return null;
+    if (monthKey is! String || !budgetIsMonthKey(monthKey)) return null;
+    if (dueDateKey is! String || !todoIsRealDate(dueDateKey)) return null;
+    if (amount is! num || !amount.isFinite) return null;
+    final cents = amount.toInt();
+    if (cents < 1 || cents > 999999999) return null;
+    if (status is! String ||
+        (status != 'pending' &&
+            status != 'confirmed' &&
+            status != 'dismissed')) {
+      return null;
+    }
+    return PendingBill(
+      id: id,
+      subscriptionId: subscriptionId,
+      monthKey: monthKey,
+      dueDateKey: dueDateKey,
+      amountCents: cents,
+      status: status,
+      createdAt: raw['createdAt'] is num && (raw['createdAt']! as num).isFinite
+          ? (raw['createdAt']! as num).toInt()
+          : 0,
+      ledgerEntryId: raw['ledgerEntryId'] is String
+          ? raw['ledgerEntryId'] as String
+          : null,
+      confirmedAt: raw['confirmedAt'] is num
+          ? (raw['confirmedAt']! as num).toInt()
+          : null,
+    );
+  }
+
+  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；`monthKey` / `id` /
+  ///   `(subscriptionId, monthKey)` 重复 = 损坏）。
+  Future<LedgerBudgetReadResult> loadState() async {
+    final raw = await rawStore.read(ledgerBudgetKey);
+    if (raw.state == RawReadState.absent) {
+      return LedgerBudgetReadResult(
+        state: 'empty',
+        budgets: const <MonthlyBudget>[],
+        subscriptions: const <Subscription>[],
+        bills: const <PendingBill>[],
+        envelope: emptyEnvelope(),
+      );
+    }
+    if (raw.state == RawReadState.ioError) {
+      return const LedgerBudgetReadResult(
+        state: 'ioError',
+        budgets: <MonthlyBudget>[],
+        subscriptions: <Subscription>[],
+        bills: <PendingBill>[],
+      );
+    }
+    Object? parsed;
+    var broken = false;
+    try {
+      final value = raw.value;
+      parsed = value is String ? jsonDecode(value) : value;
+    } catch (_) {
+      broken = true;
+    }
+    List<dynamic>? budgetList;
+    List<dynamic>? subscriptionList;
+    List<dynamic>? billList;
+    if (!broken) {
+      if (parsed is Map &&
+          parsed['budgets'] is List &&
+          parsed['subscriptions'] is List &&
+          parsed['bills'] is List) {
+        budgetList = parsed['budgets'] as List<dynamic>;
+        subscriptionList = parsed['subscriptions'] as List<dynamic>;
+        billList = parsed['bills'] as List<dynamic>;
+      } else {
+        broken = true; // 结构不对 = 坏了（三数组都必须在）
+      }
+    }
+    if (broken) {
+      return const LedgerBudgetReadResult(
+        state: 'corrupted',
+        budgets: <MonthlyBudget>[],
+        subscriptions: <Subscription>[],
+        bills: <PendingBill>[],
+      );
+    }
+    if (parsed is Map && parsed['version'] != null) {
+      final version = parsed['version'];
+      final n = version is num ? version.toInt() : -1;
+      if (n != ledgerBudgetVersion) {
+        return const LedgerBudgetReadResult(
+          state: 'badVersion',
+          budgets: <MonthlyBudget>[],
+          subscriptions: <Subscription>[],
+          bills: <PendingBill>[],
+        );
+      }
+    }
+    final budgets = <MonthlyBudget>[];
+    final budgetMonths = <String>{};
+    for (final entry in budgetList!) {
+      final budget = _normBudget(entry);
+      if (budget == null || budgetMonths.contains(budget.monthKey)) {
+        return const LedgerBudgetReadResult(
+          state: 'corrupted',
+          budgets: <MonthlyBudget>[],
+          subscriptions: <Subscription>[],
+          bills: <PendingBill>[],
+        );
+      }
+      budgetMonths.add(budget.monthKey);
+      budgets.add(budget);
+    }
+    final subscriptions = <Subscription>[];
+    final subscriptionIds = <String>{};
+    for (final entry in subscriptionList!) {
+      final subscription = _normSubscription(entry);
+      if (subscription == null || subscriptionIds.contains(subscription.id)) {
+        return const LedgerBudgetReadResult(
+          state: 'corrupted',
+          budgets: <MonthlyBudget>[],
+          subscriptions: <Subscription>[],
+          bills: <PendingBill>[],
+        );
+      }
+      subscriptionIds.add(subscription.id);
+      subscriptions.add(subscription);
+    }
+    final bills = <PendingBill>[];
+    final billIds = <String>{};
+    final billPairs = <String>{};
+    for (final entry in billList!) {
+      final bill = _normBill(entry);
+      if (bill == null || billIds.contains(bill.id)) {
+        return const LedgerBudgetReadResult(
+          state: 'corrupted',
+          budgets: <MonthlyBudget>[],
+          subscriptions: <Subscription>[],
+          bills: <PendingBill>[],
+        );
+      }
+      // ⚠️ `(subscriptionId, monthKey)` **唯一**是信封契约（每月只生成一条）
+      //   → 重复 = 损坏（不猜哪条是真的）。
+      final pair = '${bill.subscriptionId}|${bill.monthKey}';
+      if (billPairs.contains(pair)) {
+        return const LedgerBudgetReadResult(
+          state: 'corrupted',
+          budgets: <MonthlyBudget>[],
+          subscriptions: <Subscription>[],
+          bills: <PendingBill>[],
+        );
+      }
+      billIds.add(bill.id);
+      billPairs.add(pair);
+      bills.add(bill);
+    }
+    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
+        ? (parsed['updatedAt']! as num).toInt()
+        : 0;
+    return LedgerBudgetReadResult(
+      state: 'ok',
+      budgets: budgets,
+      subscriptions: subscriptions,
+      bills: bills,
+      envelope: <String, dynamic>{
+        'version': ledgerBudgetVersion,
+        'budgets': budgets.map((MonthlyBudget b) => b.toMap()).toList(),
+        'subscriptions': subscriptions
+            .map((Subscription s) => s.toMap())
+            .toList(),
+        'bills': bills.map((PendingBill b) => b.toMap()).toList(),
+        'updatedAt': updatedAt,
+      },
+    );
+  }
+
+  /// 空信封（**合法空态**）。
+  static Map<String, dynamic> emptyEnvelope() => <String, dynamic>{
+    'version': ledgerBudgetVersion,
+    'budgets': <dynamic>[],
+    'subscriptions': <dynamic>[],
+    'bills': <dynamic>[],
+    'updatedAt': 0,
+  };
+
+  /// 导出信封（**21 键备份的 `ledgerBudget` 键**）。
+  static Map<String, dynamic> exportEnvelope(
+    List<MonthlyBudget> budgets,
+    List<Subscription> subscriptions,
+    List<PendingBill> bills, {
+    required int updatedAt,
+  }) => <String, dynamic>{
+    'version': ledgerBudgetVersion,
+    'budgets': budgets.map((MonthlyBudget b) => b.toMap()).toList(),
+    'subscriptions': subscriptions.map((Subscription s) => s.toMap()).toList(),
+    'bills': bills.map((PendingBill b) => b.toMap()).toList(),
+    'updatedAt': updatedAt,
+  };
+
+  /// **读 → 改 → 写**（写路径唯一入口；纪律同 [HabitsStore.mutate]）。
+  ///
+  /// ⚠️ fn 拿到的三份列表是**同一份权威读数**；删除订阅连带其待确认账单
+  ///   在**同一个提交**内完成（信封三数组同键 → 天然原子）。
+  /// ⚠️ 整段读改写包在 `rawStore.transaction` 内（跨引擎互斥，同
+  ///   [HabitsStore.mutate] 的方向 C 复审修复）。
+  Future<Map<String, dynamic>> mutate(
+    ({
+      List<MonthlyBudget>? budgets,
+      List<Subscription>? subscriptions,
+      List<PendingBill>? bills,
+    })?
+    Function(
+      List<MonthlyBudget> budgets,
+      List<Subscription> subscriptions,
+      List<PendingBill> bills,
+    )
+    fn,
+  ) async {
+    final result = await queue.submit<Map<String, dynamic>>(() async {
+      return rawStore.transaction<Map<String, dynamic>>(() async {
+        final journal = await rawStore.read(StorageKeys.clearUndo);
+        if (journal.state != RawReadState.absent) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'busy',
+            'budgets': <MonthlyBudget>[],
+            'subscriptions': <Subscription>[],
+            'bills': <PendingBill>[],
+          };
+        }
+        final r = await loadState();
+        if (isReadError(r.state)) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'readFailed',
+            'budgets': <MonthlyBudget>[],
+            'subscriptions': <Subscription>[],
+            'bills': <PendingBill>[],
+          };
+        }
+        ({
+          List<MonthlyBudget>? budgets,
+          List<Subscription>? subscriptions,
+          List<PendingBill>? bills,
+        })?
+        next;
+        try {
+          next = fn(r.budgets, r.subscriptions, r.bills);
+        } catch (_) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'saveFailed',
+            'budgets': <MonthlyBudget>[],
+            'subscriptions': <Subscription>[],
+            'bills': <PendingBill>[],
+          };
+        }
+        if (next == null) {
+          return <String, dynamic>{
+            'ok': false,
+            'reason': 'notFound',
+            'budgets': <MonthlyBudget>[],
+            'subscriptions': <Subscription>[],
+            'bills': <PendingBill>[],
+          };
+        }
+        final budgets = next.budgets ?? r.budgets;
+        final subscriptions = next.subscriptions ?? r.subscriptions;
+        final bills = next.bills ?? r.bills;
+        final ok = await _write(budgets, subscriptions, bills);
+        return <String, dynamic>{
+          'ok': ok,
+          'reason': ok ? '' : 'saveFailed',
+          'budgets': ok ? budgets : <MonthlyBudget>[],
+          'subscriptions': ok ? subscriptions : <Subscription>[],
+          'bills': ok ? bills : <PendingBill>[],
+        };
+      });
+    });
+    if (result['ok'] == true) onChanged?.call();
+    return result;
+  }
+
+  /// 写回（独立键 + 带版本号）。
+  Future<bool> _write(
+    List<MonthlyBudget> budgets,
+    List<Subscription> subscriptions,
+    List<PendingBill> bills,
+  ) async {
+    final envelope = exportEnvelope(
+      budgets,
+      subscriptions,
+      bills,
+      updatedAt: coreNow().millisecondsSinceEpoch,
+    );
+    return rawStore.write(ledgerBudgetKey, jsonEncode(envelope));
+  }
+
+  /// 清空（**预算 + 订阅 + 账单一并删** —— 同一个键）。
+  Future<bool> clear() async {
+    final ok = await _clearStoredKey(rawStore, queue, ledgerBudgetKey);
+    if (ok) onChanged?.call();
+    return ok;
+  }
+}
+
 /// 存储编排层（照搬 `storage.js` 的可观察语义）。
 class StorageService {
   /// 构造存储层。
@@ -1662,6 +2117,7 @@ class StorageService {
   ///   [rawStore] / [queue] **就地构造**（与主信封、todo **共用同一条写队列**，
   ///   工程设计 §2.4「notes/habits 加入同一条队列」）。
   /// ⚠️ **P1-1**：[scheduleStore] 同口径可注入（不传 → 就地构造）。
+  /// ⚠️ **P1-3**：[ledgerBudgetStore] 同口径（预算 + 订阅 + 账单同键）。
   StorageService({
     required this.rawStore,
     required this.todoStore,
@@ -1669,6 +2125,7 @@ class StorageService {
     HabitsStore? habitsStore,
     ScheduleStore? scheduleStore,
     SleepStore? sleepStore,
+    LedgerBudgetStore? ledgerBudgetStore,
     EnvelopeMigrator? migrator,
     MaintenanceGate? gate,
     WriteQueue? queue,
@@ -1683,6 +2140,9 @@ class StorageService {
         scheduleStore ?? ScheduleStore(rawStore: rawStore, queue: queue);
     this.sleepStore =
         sleepStore ?? SleepStore(rawStore: rawStore, queue: queue);
+    this.ledgerBudgetStore =
+        ledgerBudgetStore ??
+        LedgerBudgetStore(rawStore: rawStore, queue: queue);
     personalMemoryStore = PersonalMemoryStore(
       rawStore: rawStore,
       queue: this.queue,
@@ -1715,6 +2175,8 @@ class StorageService {
         changeSignal.emit(StorageChangeScope.schedule);
     this.sleepStore.onChanged = () =>
         changeSignal.emit(StorageChangeScope.sleep);
+    this.ledgerBudgetStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.ledgerBudget);
   }
 
   /// 底层原始存储。
@@ -1734,6 +2196,9 @@ class StorageService {
 
   /// 睡眠存储层（**P1-4**；构造时未注入 → 就地构造）。
   late final SleepStore sleepStore;
+
+  /// 记账闭环存储层（**P1-3**；构造时未注入 → 就地构造）。
+  late final LedgerBudgetStore ledgerBudgetStore;
 
   /// Explicit personal memories, sharing the resolved queue and gate.
   late final PersonalMemoryStore personalMemoryStore;
@@ -2543,7 +3008,8 @@ class StorageService {
   /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5/v6）。
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
-  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）与 v6（十二槽）均合法；
+  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）、v6（十二槽）
+  /// 与 v7（十三槽，当前）均合法；
   /// entries 长度、槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
@@ -2561,7 +3027,8 @@ class StorageService {
         version != 2 &&
         version != 3 &&
         version != 4 &&
-        version != 5) {
+        version != 5 &&
+        version != 6) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -2572,11 +3039,12 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 6
+        ? kClearJournalV6SlotNames
         : version == 5
         ? kClearJournalV5SlotNames
         : version == 4
         ? kClearJournalV4SlotNames
-
         : version == 3
         ? kClearJournalV3SlotNames
         : version == 2
@@ -2906,8 +3374,10 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 导出 **20 键**备份（**任一新域读失败 → 整体导出失败**）。
+  /// 导出 **21 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
+  /// ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`）；预算 / 订阅读失败 →
+  ///   **整体导出失败**（AUX-AC-23 同口径，不以空数组冒充）。
   /// ⚠️ **P1-4**：19 键 → **20 键**（+ `sleep`）；睡眠读失败 → **整体导出失败**
   ///   （AUX-AC-23 同口径，不以空数组冒充）。
   /// ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ `notes` + `habits`）；
@@ -3054,6 +3524,18 @@ class StorageService {
           reason: 'weeklySummariesReadFailed',
         );
       }
+      // ⚠️ **P1-3 · 21 键**：记账闭环读失败 → **整体导出失败**（同上口径）。
+      final ledgerBudgetRes = await ledgerBudgetStore.loadState();
+      if (LedgerBudgetStore.isReadError(ledgerBudgetRes.state)) {
+        return StorageBackupResult(
+          ok: false,
+          reason: 'ledgerBudgetReadFailed',
+          todoState: todoRes.state,
+          notesState: notesRes.state,
+          habitsState: habitsRes.state,
+          ledgerBudgetState: ledgerBudgetRes.state,
+        );
+      }
       final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
       if (now != null) {
         payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
@@ -3084,6 +3566,12 @@ class StorageService {
         sleepRes.records,
         updatedAt: (sleepRes.envelope?['updatedAt'] ?? 0) as int,
       );
+      payload['ledgerBudget'] = LedgerBudgetStore.exportEnvelope(
+        ledgerBudgetRes.budgets,
+        ledgerBudgetRes.subscriptions,
+        ledgerBudgetRes.bills,
+        updatedAt: (ledgerBudgetRes.envelope?['updatedAt'] ?? 0) as int,
+      );
       return StorageBackupResult(
         ok: true,
         json: jsonEncode(payload),
@@ -3094,6 +3582,7 @@ class StorageService {
         chatTruncated: chatTruncated,
         scheduleState: scheduleRes.state,
         sleepState: sleepRes.state,
+        ledgerBudgetState: ledgerBudgetRes.state,
       );
     });
   }
@@ -3265,6 +3754,28 @@ class StorageService {
   /// ⚠️ **隔离性**：其余七域与密钥**都不受影响**；不写 clearAll 的 journal。
   Future<StorageClearResult> clearSleep() async {
     final ok = await sleepStore.clear();
+    if (!ok) {
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'saveFailed',
+      );
+    }
+    return const StorageClearResult(
+      ok: true,
+      mainDeleted: false,
+      status: 'cleared',
+      reason: '',
+    );
+  }
+
+  /// 清空**预算与订阅**（模块级清空；**预算 + 订阅 + 待确认账单一并删** ——
+  ///   同一个键；**账目记录本身不动**，只清 P1-3 的闭环数据）。
+  ///
+  /// ⚠️ 确认文案必须写明「账目记录不受影响」（只清预算/订阅/待确认账单）。
+  Future<StorageClearResult> clearLedgerBudget() async {
+    final ok = await ledgerBudgetStore.clear();
     if (!ok) {
       return const StorageClearResult(
         ok: false,

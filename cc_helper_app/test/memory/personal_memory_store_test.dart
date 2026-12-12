@@ -195,7 +195,8 @@ void main() {
       ),
     );
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    expect(json.length, 20, reason: 'P0-5 + P1-1 + P1-2 + P1-4：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries` + 睡眠 `sleep`');
+    // ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`）。
+    expect(json.length, 21, reason: 'P0-5 + P1-1 + P1-2 + P1-4 + P1-3：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries` + 睡眠 `sleep` + 预算与订阅 `ledgerBudget`');
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect((json['preferences']['items'] as List).single['title'], '不吃辣');
@@ -251,7 +252,7 @@ void main() {
         'entries': entries,
       };
       expect(StorageService.decodeClearJournal(journal), isNotNull);
-      // 旧版形状仍可解码（冻结槽位表逐版对齐；P1-4：当前 v6 十二槽）。
+      // 旧版形状仍可解码（冻结槽位表逐版对齐；P1-3：当前 v7 十三槽）。
       const legacyShapes = <(int, List<String>)>[
         (1, <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted']),
         (

@@ -24,6 +24,7 @@
 import '../storage/envelope.dart' show kNoteMaxTags;
 import 'commands/habit_commands.dart';
 import 'commands/command_outcome.dart';
+import 'commands/ledger_budget_commands.dart';
 import 'commands/notes_commands.dart';
 import 'commands/schedule_commands.dart';
 import 'commands/todo_commands.dart';
@@ -334,6 +335,7 @@ class ToolServices {
     this.notesCommands,
     this.habitsCommands,
     this.scheduleCommands,
+    this.ledgerBudgetCommands,
   });
 
   /// 账目仓储。
@@ -377,4 +379,7 @@ class ToolServices {
 
   /// 日程域**权威命令层**（P1-1 新域；写路径唯一入口）。
   final ScheduleCommands? scheduleCommands;
+
+  /// 记账闭环域**权威命令层**（P1-3 新域；预算 / 订阅 / 账单写路径唯一入口）。
+  final LedgerBudgetCommands? ledgerBudgetCommands;
 }

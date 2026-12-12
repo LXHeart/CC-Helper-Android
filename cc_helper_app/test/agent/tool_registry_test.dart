@@ -79,11 +79,23 @@ const List<String> _idsAddedInP1_4 = <String>[
 /// P1-6 新增的 id（笔记升级：附件摘要追加）。
 const List<String> _idsAddedInP1_6 = <String>['notes.attachSummary'];
 
+/// P1-3 新增的 id（记账闭环：月度预算 2 项 + 订阅/固定支出 5 项；
+/// 中性事实功能，仍排除消费评价与消费建议——主设计文档第六章 §2.0 已裁决选 A）。
+const List<String> _idsAddedInP13 = <String>[
+  'ledger.budget.set',
+  'ledger.budget.query',
+  'ledger.subscription.add',
+  'ledger.subscription.query',
+  'ledger.subscription.confirm',
+  'ledger.subscription.dismiss',
+  'ledger.subscription.delete',
+];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 64 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5；P1-4 +sleep 5 / +habit 2；P1-6 +notes.attachSummary）', () {
+    test('全量注册 71 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5；P1-4 +sleep 5 / +habit 2；P1-6 +notes.attachSummary；P1-3 +ledger.budget 2 / +ledger.subscription 5）', () {
       final registry = buildDefaultToolRegistry();
-      expect(registry.tools.length, 64);
+      expect(registry.tools.length, 71);
     });
 
     test('七个模块的工具族齐备', () {
@@ -100,31 +112,36 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 9/10/11/P1-1/P1-4/P1-6 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
-        'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-1 的 schedule 5 项 + P1-4 的 7 个 '
-        'sleep/habit + P1-6 的 notes.attachSummary', () {
-      final ids = registeredToolIds().toSet();
-      final missing = _idsBeforeBatch9
-          .where((String id) => !ids.contains(id))
-          .toList();
-      expect(missing, isEmpty, reason: '既有工具被误删：$missing');
-      expect(
-        ids.difference(_idsBeforeBatch9.toSet()),
-        {
-          ..._idsAddedInBatch9,
-          ..._idsAddedInBatch10,
-          ..._idsAddedInBatch11,
-          ..._idsAddedInP1_1,
-          ..._idsAddedInP1_4,
-          ..._idsAddedInP1_6,
-        }.toSet(),
-        reason:
-            '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
-            'todo.uncomplete；批 11 只新增 alarm.set；P1-1 只新增 schedule.* 5 项；'
-            'P1-4 只新增 sleep.* 5 个 + habit.water_log / habit.exercise_log；'
-            'P1-6 只新增 notes.attachSummary',
-      );
-    });
+    test(
+      '批 9/10/11/P1-1/P1-4/P1-6/P1-3 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+      'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-1 的 schedule 5 项 + P1-4 的 7 个 '
+      'sleep/habit + P1-6 的 notes.attachSummary + P1-3 的 7 个 ledger.budget / ledger.subscription',
+      () {
+        final ids = registeredToolIds().toSet();
+        final missing = _idsBeforeBatch9
+            .where((String id) => !ids.contains(id))
+            .toList();
+        expect(missing, isEmpty, reason: '既有工具被误删：$missing');
+        expect(
+          ids.difference(_idsBeforeBatch9.toSet()),
+          {
+            ..._idsAddedInBatch9,
+            ..._idsAddedInBatch10,
+            ..._idsAddedInBatch11,
+            ..._idsAddedInP1_1,
+            ..._idsAddedInP1_4,
+            ..._idsAddedInP1_6,
+            ..._idsAddedInP13,
+          }.toSet(),
+          reason:
+              '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
+              'todo.uncomplete；批 11 只新增 alarm.set；P1-1 只新增 schedule.* 5 项；'
+              'P1-4 只新增 sleep.* 5 个 + habit.water_log / habit.exercise_log；'
+              'P1-6 只新增 notes.attachSummary；P1-3 只新增 '
+              'ledger.budget.* 2 个 + ledger.subscription.* 5 个',
+        );
+      },
+    );
 
     test('工具 id 唯一', () {
       final ids = registeredToolIds();

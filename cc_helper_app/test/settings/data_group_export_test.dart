@@ -7,7 +7,7 @@
 //
 // 【覆盖】
 //   S1 导出行点开 → **通道选择**（底部 sheet）列出三个通道；
-//   S2 选「复制到剪贴板」→ 剪贴板拿到 20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要） JSON（P0-5 + P1-1 + P1-2 + P1-4）+ 就地提示（成功）；
+//   S2 选「复制到剪贴板」→ 剪贴板拿到 21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅） JSON（P0-5 + P1-1 + P1-2 + P1-4 + P1-3）+ 就地提示（成功）；
 //   S3 通道失败 → **就地失败提示**（**不假报成功**）；
 //   S4 **取消选通道 → 什么都不改**（不落任何东西）。
 // ============================================================================
@@ -122,7 +122,11 @@ void main() {
       expect(find.text('复制到剪贴板'), findsOneWidget);
       expect(find.text('系统分享'), findsOneWidget);
       expect(find.text('保存为文件'), findsOneWidget);
-      expect(find.textContaining('不含密钥'), findsWidgets, reason: '文案如实（导出数据不含密钥）');
+      expect(
+        find.textContaining('不含密钥'),
+        findsWidgets,
+        reason: '文案如实（导出数据不含密钥）',
+      );
     });
   });
 
@@ -152,8 +156,8 @@ void main() {
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        20,
-        reason: '**20 键（含个人记忆、日程、睡眠、对话历史与偏好 / 周摘要）**（15 键 + chat + schedule + sleep + preferences + weeklySummaries）',
+        21,
+        reason: '**21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅）**（20 键 + ledgerBudget）',
       );
       expect(find.textContaining('已导出数据'), findsOneWidget);
       expect(find.textContaining('剪贴板'), findsOneWidget);
