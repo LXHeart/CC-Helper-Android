@@ -66,6 +66,7 @@
 | `cc_helper_app/test/today/schedule_events_test.dart` | 扩展（该文件已 import `storage/envelope.dart` 与 `today/today_items.dart`，经读文件头核实） |
 | `cc_helper_app/test/today/today_items_test.dart` | 扩展 |
 | `cc_helper_app/test/today/today_page_test.dart` | 扩展 |
+| `cc_helper_app/test/data_center/module_form_schedule_repeat_test.dart` | 新增（M4 表单保存：重复日程「有 endTime、无 endDate」只改标题可保存；非重复日程仍拦） |
 
 以上既有测试文件均经 `ls` 核实存在；不读入其内容断言，扩展时保持既有用例全通过（回归不红）。
 
@@ -98,7 +99,7 @@
 1. `date_arg.dart` 新增 `normalizeChineseTimeArg()`：按上述两维表实现中文时刻 → `HH:mm`，中文数字先归一化（含 D3 的「两 = 二」），返回值携带跨天偏移（仅午夜零点语义为 +1 天），越界组合返回解析失败；不动既有 `normalizeTimeArg()`(:72) 与日期词表。
 2. `date_arg.dart` 新增统一入口 `resolveDateTimeArg()`：日期走 `resolveDateArg()`(:56)、时刻先数字形 `normalizeTimeArg()`（`7:00` / `19:30` 不重复处理，映射表 :423 行）、失败再走 `normalizeChineseTimeArg()`，跨天偏移并入日期；**解析失败拆两个场景、各有回显与载体**——①日期已解析 + 时刻不可解析 → 时刻追问、回显携带**已解析日期**（设计 ：438-:439）；②日期词表外 + 时刻已解析 → 日期追问卡回显携带**已解析时刻**、不丢（设计 ：432）；载体 = 给 `DateArgUnknown`(:44) 加可选回显字段（构造默认参数向后兼容，既有调用点零改动）；失败纪律一律不猜。
 3. `todo_tools.dart` 接入 `todo.add`(:235) / `todo.update`(:611)：`dueTime` 参数先走新解析器（数字形兜底即老 LLM 翻译路径保留）；新写时刻追问卡文案（复用 ：447 分支的 `ToolStatus.needsInput` + `MissingFieldFollowUp` 机制，现有卡文案是追问日期、时刻卡需新写）；追问未答 → **不自动落库**；用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、`dueTime` 留空；本次追问卡标「时刻未定」，重调后的结果卡不自动标记（本批不实现自动降级链路，见 §9.3；映射表降级行 ：438-:439 的自动落库结果不承诺）；「晚上十二点」→ 次日 00:00 且日期 +1、卡片明示（B5）。
-4. `schedule_tools.dart` 接入 `schedule.add`(:363) / `schedule.update`(:632)：`startTime` / `endTime` 走同一解析器（数字形兜底保留）；**add 的开始时刻是中文说法且认不出 → `startTime` 落空 = 全天事件并标「时刻未定」**（`degradeTimeToAllDay: true`）；**update 的开始时刻是中文说法且认不出 → `needsInput` 追问一次、不写库、不改既有时刻**（默认 `degradeTimeToAllDay: false`）。**例外（M2，实现/测试既有口径，本单补明）**：纯数字形但非法（如 `25:00`、`abc`）在 add 与 update 都保持既有失败卡（`errScheduleTimeInvalid`）——数字形回归不变（P1-1 既有用例与 §4.3 数字形回归用例钉住）；「全天降级 / 追问一次」只适用于**含中文的说法**认不出。
+4. `schedule_tools.dart` 接入 `schedule.add`(:363) / `schedule.update`(:632)：`startTime` / `endTime` 走同一解析器（数字形兜底保留）；**add 的开始时刻是中文说法且认不出 → `startTime` 落空 = 全天事件并标「时刻未定」**（`degradeTimeToAllDay: true`）；**update 的开始时刻是中文说法且认不出 → `needsInput` 追问一次、不写库、不改既有时刻**（默认 `degradeTimeToAllDay: false`）。**例外（M2，实现/测试既有口径，本单补明）**：纯数字形但非法（如 `25:00`、`abc`）在 add 与 update 都保持既有失败卡（`errScheduleTimeInvalid`）——数字形回归不变（add 侧既有用例断言失败状态、PA-1A 补断言失败卡文案；update 侧由 PA-1A 新增 `25:00` 用例断言失败卡文案，见 §4.3）；「全天降级 / 追问一次」只适用于**含中文的说法**认不出。**开始时刻没定住时结束时刻一并留空（M6 / M7）**：开始时刻认不出（降级）或没给时，结束时刻不解析、不追问、不落库（`endDate` 单独解析保留），数字形非法的 `endTime` 不再拖垮整条 add。
 5. `domain_models.dart` 给 `TodoRecord`(:252) 加可选字段 `estimatedMinutes`（`int?`，null = 未填，不伪装默认值）并同步 `copyWith`(:299)。
 6. `todo.dart` 新增 `todoNormalizeEstimatedMinutes`：合法（5–480 且 5 的倍数的 int）返回原值，缺字段收敛 null（复用 v1→v2 迁移补 null 先例 ：415-416），非法历史值读侧收敛 null（仿坏 reminder 收敛先例，不判损坏、不静默丢条目）；`todoSchemaVersion`(:90) 按开工实测递一版（写单时点 2→3），新增迁移函数（幂等、只归一化形状不改值）串入迁移链（v1→v2→v3，`todoMigrateTaskToV2`(:412) 与 `todoMigrateEnvelopeToV2`(:449) 原样保留）；base 归一化点(:415-416) 与 merged 归一化点(:613-614) 接入；**同步修改 `TodoStore.loadState` 版本白名单（`storage_service.dart` :483-:486）**：由「只认当前版 + v1」（`todoVersion = todoSchemaVersion`(:410)）改为接受 1..todoVersion 全部历史版本——否则递版后盘上所有 version=2 存量信封 → badVersion，且按 ：524「读不出来时一律不写」纪律待办域读写全断；盘上 v2 信封照旧经 loadState(:490) 调用的迁移链函数内存归一化（estimatedMinutes 缺字段补 null）并随下一次正常保存惰性落盘。
 7. `todo_commands.dart` 给 `TodoCommands.add`(:99) / `edit`(:157) 加 `estimatedMinutes` 参数：写侧校验超出 5–480 或非 5 步进 → 整次拒绝并提示范围（B6：不截断、不钳制）。
@@ -139,7 +140,9 @@
 
 - `schedule.add` 时刻走新解析器：`startTime` 中文形可直解（如「下午三点」→ `15:00`），数字形回归不变。
 - `schedule.add` / `schedule.update` 的 `estimatedMinutes` 工具参数落库（60 / 90）；非法值（33 / 485）整次拒绝并复用范围文案；`schedule.update` 支持 `clearEstimatedMinutes: true` 清空（T11）。
-- 时刻不可解析按入口与输入形状分开：**含中文的说法**认不出时，`schedule.add` 开始时刻 → `startTime` 落空 = 全天事件 + 卡片标「时刻未定」；`schedule.update` 开始时刻 → `needsInput` 追问、不写库、既有时刻不变（`schedule_tools_test.dart` 的「时刻认不出 → 追问一次」用例）。**纯数字形非法（如 `25:00`）在 add/update 都保持既有失败卡**（`errScheduleTimeInvalid`；上一行「数字形回归不变」用例与 P1-1 的「非法时刻 → 失败卡」用例不动，M2 补明）。
+- 时刻不可解析按入口与输入形状分开：**含中文的说法**认不出时，`schedule.add` 开始时刻 → `startTime` 落空 = 全天事件 + 卡片标「时刻未定」；`schedule.update` 开始时刻 → `needsInput` 追问、不写库、既有时刻不变（`schedule_tools_test.dart` 的「时刻认不出 → 追问一次」用例）。**纯数字形非法（如 `25:00`）在 add/update 都保持既有失败卡**（`errScheduleTimeInvalid`；add 侧既有「非法时刻 → 失败卡」用例断言失败状态并补断言失败卡文案，update 侧由 PA-1A 新增 `schedule.update` + `startTime: '25:00'` 用例断言失败卡文案与不写库；M2 / M8）。
+- `schedule.add` 开始时刻没定住时结束时刻一并留空（M6 / M7）：开始时刻认不出（如「下午六点」）+ 只给 `endTime`（无 `endDate`）→ **不追问结束日期**、不落 `endTime`，卡片披露「结束时刻这次没记」；数字形非法的 `endTime`（`25:00`）不拖垮整条 add；完全不传 `startTime`、只给 `endTime`（±`endDate`）→ 落库 `startTime` 与 `endTime` 均为 null、`endDate` 按解析结果保留。
+- `schedule.update` 取消重复（`repeat: 'none'`）且结果留下「有 `endTime`、无 `endDate`」→ 失败卡给**专用**提示（不复用「结束早于开始」）、不改库（M5）。
 - `schedule.add` 开始时刻降级为全天时**不落结束时刻**（M3）：中文时刻认不出（如「下午六点」）且同时给了 `endDate` / `endTime` → 落库 `startTime` 与 `endTime` 均为 null、`endDate` 按解析结果保留；卡片含「时刻未定」与「结束时刻这次没记」的说明。
 - `schedule.update` 既有字段更新行为回归（不因新解析器改动数字形结果）；重复日程的 `update` 只给 `startTime` / `endTime`（不给 `endDate`）→ 成功且 `endDate` 保持 null（重复日程忽略 `endDate`，M1）。
 
@@ -165,6 +168,7 @@
 
 - `TodoCommands.add` / `edit`：`estimatedMinutes = 60` 落库成功；`10`（< 5 范围外）、`500`（> 480）、`33`（非 5 步进）→ 整次拒绝、无写入、错误提示含「5–480 / 步进 5」（B6）。
 - `ScheduleCommands.add` / `update`：同上三例拒绝口径。
+- 结束时刻的专用拒绝（M5 / M7）：`add` 的 `startTime` 空 + `endTime` 非空 → `errScheduleEndTimeWithoutStart`、整次拒绝不写库；重复日程取消重复（`repeat: 'none'` / `clearRepeat: true`）后留下「有 `endTime`、无 `endDate`」→ `errScheduleEndDateRequired`、原事件不变；补 `endDate` 后可只取消重复。
 - `toTodo`：日程 `estimatedMinutes` 转移后出现在新 `TodoRecord` 上（「跟随转移」）。
 
 ### 4.8 `test/today/today_items_test.dart`（扩展；对应步骤 11）
@@ -184,6 +188,11 @@
 - 备选卡呈现 2–3 个备选；点备选 → 仅该项被 `update` 改期（断言其他项时间不变）；点「保留原样」→ 提示关闭、冲突标注仍在（验收 §6 第 5 条）。
 - 重复日程（repeat 非空且非 none）作为一键改期目标时，接受备选后落库只改 `startTime` / `endTime`，`endDate` 仍为 null（M1：不把系列起始日伪造成系列终点）。
 - 五个常驻 section 与未送达置顶区不回归（既有用例全过）。
+
+### 4.10 `test/data_center/module_form_schedule_repeat_test.dart`（新增；M4）
+
+- 重复日程（repeat 非空且非 none）+ `endTime`、无 `endDate`：数据中心表单只改标题 → 保存成功，`endDate` 仍为 null（M1 口径在表单入口同样成立）。
+- 非重复日程清空 `endDate` 但保留 `endTime` → 表单就地报「有结束时刻必须先有结束日期。」、不落库（M4 不放宽）。
 
 ---
 
@@ -274,7 +283,7 @@ B1/B2：`12点` / `7点` 追问一次不猜；B3：冲突缓冲默认 0 分钟�
 - 「写侧整次拒绝」与「读侧收敛 null」是两条路径：本会话新写入（对话 / 命令层）超范围 → 拒绝；盘上历史数据非法值 → 归一化收敛 null（仿坏 reminder 收敛先例），不判损坏、不静默丢条目。
 - B3 的 15 分钟缓冲档在本批**只提供参数能力**：`buildTodayTimeline(bufferMinutes:)` / `todayAlternativeSlots(bufferMinutes:)` 已支持并透传到备选卡；今日页固定用默认 0 分钟，本批不新增设置项 / 存储键（避免越出 §1.2 范围），设置项随第二章设置页落地（C7）。
 - 「晚上十二点」日期 +1 在工具参数解析层完成后进入命令层，`deadlineRevision` 沿命令层既有口径（设计第二章 §3.4 :309：显式改 dueDate / dueTime 时 +1）自然适用，本章不写特判；若第二章批次尚未合入，以合入时的命令层实际口径为准并在评审时核对。
-- 「时刻未定」降级（:438-:439）与「追问未答」的组合（待办）：追问一次 → 答了带时刻落库；未答 → **不自动落库**；用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、`dueTime` 留空、**本次追问卡**标「时刻未定」，不静默丢日期；重调后的结果卡不自动标「时刻未定」。本批不实现自动降级链路（T10）；设计 :438 的自动落库/标记结果不承诺，由模型重调实现只落日期/标题、时刻留空。日程侧按入口分开：`schedule.add` 的开始时刻**是中文说法且**认不出 → 全天降级落库（`degradeTimeToAllDay: true`），且此时**不落 `endTime`**（M3：结束时刻随开始时刻一起留空，卡片披露「结束时刻这次没记」；`endDate` 已解析则保留作日期跨度）；`schedule.update` 的开始时刻**是中文说法且**认不出 → `needsInput` 追问一次、不写库、既有时刻不变（默认 `degradeTimeToAllDay: false`），不套用待办的「先追问、未答再重调」路径。**纯数字形非法（如 `25:00`）是例外**（M2）：add / update 都保持既有失败卡（`errScheduleTimeInvalid`），不进入全天降级 / 追问；只有含中文的说法认不出才走上两段。
+- 「时刻未定」降级（:438-:439）与「追问未答」的组合（待办）：追问一次 → 答了带时刻落库；未答 → **不自动落库**；用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、`dueTime` 留空、**本次追问卡**标「时刻未定」，不静默丢日期；重调后的结果卡不自动标「时刻未定」。本批不实现自动降级链路（T10）；设计 :438 的自动落库/标记结果不承诺，由模型重调实现只落日期/标题、时刻留空。日程侧按入口分开：`schedule.add` 的开始时刻**是中文说法且**认不出 → 全天降级落库（`degradeTimeToAllDay: true`），且此时**不落 `endTime`**（M3：结束时刻随开始时刻一起留空，卡片披露「结束时刻这次没记」；`endDate` 已解析则保留作日期跨度）；开始时刻**没给**（本来全天）时同样不解析、不追问、不落 `endTime`（M7：结束时刻无所依附，`endDate` 单独解析保留），命令层对「`startTime` 空 + `endTime` 非空」给专用原因码 `errScheduleEndTimeWithoutStart`（不复用「结束早于开始」）；`schedule.update` 的开始时刻**是中文说法且**认不出 → `needsInput` 追问一次、不写库、既有时刻不变（默认 `degradeTimeToAllDay: false`），不套用待办的「先追问、未答再重调」路径；取消重复（`repeat → none`）后若留下「有 `endTime`、无 `endDate`」→ 专用原因码 `errScheduleEndDateRequired`（M5：提示补结束日期或清结束时刻，不复用「结束早于开始」）。**纯数字形非法（如 `25:00`）是例外**（M2）：add / update 都保持既有失败卡（`errScheduleTimeInvalid`），不进入全天降级 / 追问；只有含中文的说法认不出才走上两段。
 - 重复日程的 `endDate` 在**本批今日时间轴 / 冲突检测口径**里不作系列终点过滤（`scheduleOccurrencesInRange` 仍只按 repeat 展开），也不参与当日块长度；非法 `endDate` 仍按读侧脏数据列入「未排入」。`scheduleDisplayDates` 的展示口径不在本批改动范围。若后续要支持「系列到 endDate 结束」，需在 occurrence 展开处过滤并补 `endDate` 之后的用例（T9 / T13）。**由同一口径（M1）**：重复日程（repeat 非空且非 none）允许「有 `endTime`、无 `endDate`」（命令层 `_validateEvent` 对该形状放行，其余情形仍拒绝）；今日页对重复日程接受备选只改 `startTime` / `endTime`，**不补写 `endDate`**（不把系列起始日伪造成系列终点）。
 - 同日 `endTime == startTime` 按 `invalidTime` 处理（重复与单场同口径，C8）；不能因命令层允许 `end == start` 就扩成 `start – 24:00` 的假块。
 
