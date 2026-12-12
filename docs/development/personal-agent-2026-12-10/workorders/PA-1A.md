@@ -108,7 +108,7 @@
 10. `schedule_commands.dart` 给 `ScheduleCommands.add`(:84) / `update`(:141) 加 `estimatedMinutes` 校验（校验在命令层，同第 7 步口径）；`toTodo`(:275) 加 `estimatedMinutes` 转移参数并经 `TodoCommands.add` 落到新待办（设计 ：498「跟随转移」，已核对转移方法行号）。
 11. `today_items.dart` 新增冲突检测读侧纯函数：输入当日时间块列表（日程有起止时间、或只有开始时间 + `estimatedMinutes` 的 `[start, start+estimated]`；待办有 `dueTime` + `estimatedMinutes` 者按 `[dueTime − estimatedMinutes, dueTime]` 倒推），输出冲突对 + 重叠分钟数（左闭右开 `[start, end)`，相接不算冲突，缓冲默认 0 分钟、可配置 15 分钟——配置后判定区间两侧各扩缓冲分钟数，B3）；**跨午夜口径**：待办块按**落库日期**归当日，倒推起点早于当日 00:00 时裁剪为 `[00:00, dueTime)`；日程单场按 `[startDate, endDate]` 日期跨度归当日（开始日裁到 24:00、结束日裁到 `[00:00, endTime)`，昨天 22:00 → 今天 02:00 今天计 `[00:00, 02:00)`），重复日程只展开当日发生场、**忽略 `endDate`**（既不作系列终点过滤，也不参与当日块长度）；裁剪后的空区间（`dueTime = 00:00` 的 B5 场景）在左闭右开语义下与任何块不相交、自然判不冲突；同时输出「未排入时间轴」分类（全天事件、无 `dueTime` 待办、无 `estimatedMinutes` 待办）与备选空档计算（当日 08:00–22:00 窗口内找长度 ≥ 该项时长的最近空档、按开始时间排序取前 3，不跨天）。
 12. `today_page.dart` 新增时间轴排布与冲突标注（「与 XX 冲突（重叠 N 分钟）」）+ 备选时段卡：用户点备选 → 走 `schedule.update` / `todo.update` 只改这一项，其他项不动；点「保留原样」→ 只关闭提示、冲突标注保留；不改 `ScheduleDateGroup` 分组结构(:370)、五个常驻 section(:273/:286/:299/:309/:322) 与未送达置顶区(:232)。
-13. 新增 `test/agent/date_arg_test.dart` 并扩展 §2.2 其余八个既有测试文件，钉住 §4 测试计划的全部断言（映射表每行、越界组合、「12点 / 7点」追问、`estimatedMinutes` 落库 / 迁移 / 解码、冲突判定、备选时段、数字形回归）。
+13. 新增 `test/agent/date_arg_test.dart` 与 `test/data_center/module_form_schedule_repeat_test.dart`（后者是 M4 修复补的表单保存回归：重复日程「有 endTime、无 endDate」只改标题也能保存，非重复日程仍拦），并扩展 §2.2 其余八个既有测试文件，钉住 §4 测试计划的全部断言（映射表每行、越界组合、「12点 / 7点」追问、`estimatedMinutes` 落库 / 迁移 / 解码、冲突判定、备选时段、数字形回归）。
 14. 合入前按总则「口径重算规则」(:37-42) 用 `docs/development/personal-agent-2026-12-10/tools/census.mjs`（或手工同法）实测并回填 §6 口径表「落地后」列：census 六项 `tools` / `backupKeys` / `clearSlots` / `journalVersion` / `moduleKeys` / `dataCenterModules` 均应为开工实测 + 0（对不上停等人），`todoSchemaVersion` = 开工实测 + 1，`scheduleVersion` 不变。
 
 ---
@@ -308,7 +308,7 @@ PA-1A 为施工工单，不出合并工单（合并口径另行出具）。此�
 ## 10. 交付物清单（完成定义）
 
 1. §2.1 的 11 个 lib 文件按 §3 十四步改完，§1.2 不做项零越界。
-2. §2.2 的 9 个测试文件按 §4 断言要点写全，全部通过；既有用例零回归。
+2. §2.2 的 10 个测试文件（新增 2 个、扩展 8 个）按 §4 断言要点写全，全部通过；既有用例零回归。
 3. §5 十条纪律逐条可核对（评审员按表逐项打勾）。
 4. §6 口径重算表回填施工后实测值（步骤 14）。
 5. §9 待定项 D1 / D2 / D3 / D4 已按推荐默认值拍板（2026-12-11），对应用例断言即 §4 所写的默认值，无需再回填。
