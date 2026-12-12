@@ -97,15 +97,15 @@
 
 1. `date_arg.dart` 新增 `normalizeChineseTimeArg()`：按上述两维表实现中文时刻 → `HH:mm`，中文数字先归一化（含 D3 的「两 = 二」），返回值携带跨天偏移（仅午夜零点语义为 +1 天），越界组合返回解析失败；不动既有 `normalizeTimeArg()`(:72) 与日期词表。
 2. `date_arg.dart` 新增统一入口 `resolveDateTimeArg()`：日期走 `resolveDateArg()`(:56)、时刻先数字形 `normalizeTimeArg()`（`7:00` / `19:30` 不重复处理，映射表 :423 行）、失败再走 `normalizeChineseTimeArg()`，跨天偏移并入日期；**解析失败拆两个场景、各有回显与载体**——①日期已解析 + 时刻不可解析 → 时刻追问、回显携带**已解析日期**（设计 ：438-:439）；②日期词表外 + 时刻已解析 → 日期追问卡回显携带**已解析时刻**、不丢（设计 ：432）；载体 = 给 `DateArgUnknown`(:44) 加可选回显字段（构造默认参数向后兼容，既有调用点零改动）；失败纪律一律不猜。
-3. `todo_tools.dart` 接入 `todo.add`(:235) / `todo.update`(:611)：`dueTime` 参数先走新解析器（数字形兜底即老 LLM 翻译路径保留）；新写时刻追问卡文案（复用 ：447 分支的 `ToolStatus.needsInput` + `MissingFieldFollowUp` 机制，现有卡文案是追问日期、时刻卡需新写）；追问未答 → 只落日期 / 标题（`dueTime` 留空、卡片标「时刻未定」，映射表降级行 ：438-:439）；「晚上十二点」→ 次日 00:00 且日期 +1、卡片明示（B5）。
-4. `schedule_tools.dart` 接入 `schedule.add`(:363) / `schedule.update`(:632)：`startTime` / `endTime` 走同一解析器（数字形兜底保留）；时刻不可解析 → `startTime` 落空 = 全天事件并标「时刻未定」。
+3. `todo_tools.dart` 接入 `todo.add`(:235) / `todo.update`(:611)：`dueTime` 参数先走新解析器（数字形兜底即老 LLM 翻译路径保留）；新写时刻追问卡文案（复用 ：447 分支的 `ToolStatus.needsInput` + `MissingFieldFollowUp` 机制，现有卡文案是追问日期、时刻卡需新写）；追问未答 → **不自动落库**；用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、`dueTime` 留空；本次追问卡标「时刻未定」，重调后的结果卡不自动标记（本批不实现自动降级链路，见 §9.3；映射表降级行 ：438-:439 的自动落库结果不承诺）；「晚上十二点」→ 次日 00:00 且日期 +1、卡片明示（B5）。
+4. `schedule_tools.dart` 接入 `schedule.add`(:363) / `schedule.update`(:632)：`startTime` / `endTime` 走同一解析器（数字形兜底保留）；**add 的开始时刻是中文说法且认不出 → `startTime` 落空 = 全天事件并标「时刻未定」**（`degradeTimeToAllDay: true`）；**update 的开始时刻是中文说法且认不出 → `needsInput` 追问一次、不写库、不改既有时刻**（默认 `degradeTimeToAllDay: false`）。**例外（M2，实现/测试既有口径，本单补明）**：纯数字形但非法（如 `25:00`、`abc`）在 add 与 update 都保持既有失败卡（`errScheduleTimeInvalid`）——数字形回归不变（P1-1 既有用例与 §4.3 数字形回归用例钉住）；「全天降级 / 追问一次」只适用于**含中文的说法**认不出。
 5. `domain_models.dart` 给 `TodoRecord`(:252) 加可选字段 `estimatedMinutes`（`int?`，null = 未填，不伪装默认值）并同步 `copyWith`(:299)。
 6. `todo.dart` 新增 `todoNormalizeEstimatedMinutes`：合法（5–480 且 5 的倍数的 int）返回原值，缺字段收敛 null（复用 v1→v2 迁移补 null 先例 ：415-416），非法历史值读侧收敛 null（仿坏 reminder 收敛先例，不判损坏、不静默丢条目）；`todoSchemaVersion`(:90) 按开工实测递一版（写单时点 2→3），新增迁移函数（幂等、只归一化形状不改值）串入迁移链（v1→v2→v3，`todoMigrateTaskToV2`(:412) 与 `todoMigrateEnvelopeToV2`(:449) 原样保留）；base 归一化点(:415-416) 与 merged 归一化点(:613-614) 接入；**同步修改 `TodoStore.loadState` 版本白名单（`storage_service.dart` :483-:486）**：由「只认当前版 + v1」（`todoVersion = todoSchemaVersion`(:410)）改为接受 1..todoVersion 全部历史版本——否则递版后盘上所有 version=2 存量信封 → badVersion，且按 ：524「读不出来时一律不写」纪律待办域读写全断；盘上 v2 信封照旧经 loadState(:490) 调用的迁移链函数内存归一化（estimatedMinutes 缺字段补 null）并随下一次正常保存惰性落盘。
 7. `todo_commands.dart` 给 `TodoCommands.add`(:99) / `edit`(:157) 加 `estimatedMinutes` 参数：写侧校验超出 5–480 或非 5 步进 → 整次拒绝并提示范围（B6：不截断、不钳制）。
 8. `envelope.dart` 给 `ScheduleEvent`(:676) 加可选字段 `estimatedMinutes`：`toMap`(:747) 写键、`fromMap`(:768) 缺键收敛 null（仿既有可空字段缺键收敛先例）、`copyWith`(:792) 加参，三处同步。
 9. `storage_service.dart` 把 `ScheduleStore._normEvent`(:1191) 对 `estimatedMinutes` 的缺键 / 非法值收敛 null（身份字段 id / title / startDate 口径不变，:1193-:1198，缺字段不判损坏）；`ScheduleStore.scheduleVersion`(:1175) 保持 1（加可空字段无形状破坏，不递版本）。
 10. `schedule_commands.dart` 给 `ScheduleCommands.add`(:84) / `update`(:141) 加 `estimatedMinutes` 校验（校验在命令层，同第 7 步口径）；`toTodo`(:275) 加 `estimatedMinutes` 转移参数并经 `TodoCommands.add` 落到新待办（设计 ：498「跟随转移」，已核对转移方法行号）。
-11. `today_items.dart` 新增冲突检测读侧纯函数：输入当日时间块列表（日程有起止时间、或只有开始时间 + `estimatedMinutes` 的 `[start, start+estimated]`；待办有 `dueTime` + `estimatedMinutes` 者按 `[dueTime − estimatedMinutes, dueTime]` 倒推），输出冲突对 + 重叠分钟数（左闭右开 `[start, end)`，相接不算冲突，缓冲默认 0 分钟、可配置 15 分钟——配置后判定区间两侧各扩缓冲分钟数，B3）；**跨午夜口径**：块按项的落库日期归当日，倒推起点早于当日 00:00 时裁剪为 `[00:00, dueTime)`，裁剪后的空区间（`dueTime = 00:00` 的 B5 场景）在左闭右开语义下与任何块不相交、自然判不冲突；同时输出「未排入时间轴」分类（全天事件、无 `dueTime` 待办、无 `estimatedMinutes` 待办）与备选空档计算（当日 08:00–22:00 窗口内找长度 ≥ 该项时长的最近空档、按开始时间排序取前 3，不跨天）。
+11. `today_items.dart` 新增冲突检测读侧纯函数：输入当日时间块列表（日程有起止时间、或只有开始时间 + `estimatedMinutes` 的 `[start, start+estimated]`；待办有 `dueTime` + `estimatedMinutes` 者按 `[dueTime − estimatedMinutes, dueTime]` 倒推），输出冲突对 + 重叠分钟数（左闭右开 `[start, end)`，相接不算冲突，缓冲默认 0 分钟、可配置 15 分钟——配置后判定区间两侧各扩缓冲分钟数，B3）；**跨午夜口径**：待办块按**落库日期**归当日，倒推起点早于当日 00:00 时裁剪为 `[00:00, dueTime)`；日程单场按 `[startDate, endDate]` 日期跨度归当日（开始日裁到 24:00、结束日裁到 `[00:00, endTime)`，昨天 22:00 → 今天 02:00 今天计 `[00:00, 02:00)`），重复日程只展开当日发生场、**忽略 `endDate`**（既不作系列终点过滤，也不参与当日块长度）；裁剪后的空区间（`dueTime = 00:00` 的 B5 场景）在左闭右开语义下与任何块不相交、自然判不冲突；同时输出「未排入时间轴」分类（全天事件、无 `dueTime` 待办、无 `estimatedMinutes` 待办）与备选空档计算（当日 08:00–22:00 窗口内找长度 ≥ 该项时长的最近空档、按开始时间排序取前 3，不跨天）。
 12. `today_page.dart` 新增时间轴排布与冲突标注（「与 XX 冲突（重叠 N 分钟）」）+ 备选时段卡：用户点备选 → 走 `schedule.update` / `todo.update` 只改这一项，其他项不动；点「保留原样」→ 只关闭提示、冲突标注保留；不改 `ScheduleDateGroup` 分组结构(:370)、五个常驻 section(:273/:286/:299/:309/:322) 与未送达置顶区(:232)。
 13. 新增 `test/agent/date_arg_test.dart` 并扩展 §2.2 其余八个既有测试文件，钉住 §4 测试计划的全部断言（映射表每行、越界组合、「12点 / 7点」追问、`estimatedMinutes` 落库 / 迁移 / 解码、冲突判定、备选时段、数字形回归）。
 14. 合入前按总则「口径重算规则」(:37-42) 用 `docs/development/personal-agent-2026-12-10/tools/census.mjs`（或手工同法）实测并回填 §6 口径表「落地后」列：census 六项 `tools` / `backupKeys` / `clearSlots` / `journalVersion` / `moduleKeys` / `dataCenterModules` 均应为开工实测 + 0（对不上停等人），`todoSchemaVersion` = 开工实测 + 1，`scheduleVersion` 不变。
@@ -123,7 +123,7 @@
 - 特殊小时：`下午十二点` → `12:00`（下午 + 12 不加 12）；`晚上十二点` → `00:00` 且跨天偏移 = +1 天。
 - 无时段词（B1/B2 拍板 + D4）：`12点`、`7点` 等数字形裸值，以及裸中文时刻（`三点`、`两点半`、`七点二十`）→ 一律需追问（不默认上午 / 下午 / 中午，不猜默认方向）。
 - 数字形回归：`7:00` → `07:00`、`19:30` → `19:30` 走 `normalizeTimeArg` 既有逻辑（含既有宽容补零与越界返回 null：`7:0` → `07:00`、`25:00` → null），新解析器不改变其行为。
-- 混用归一化（:440）：`三点 30 分` → `15:30`。
+- 混用归一化（:440）：原写「`三点 30 分` → `15:30`」与两维表 :92 / D4（裸中文时刻一律追问）冲突，**按 D4 修订为：无时段词的混用写法一律追问**（`三点 30 分` → 解析失败、不猜），**带时段词才解析**（`下午三点 30 分` → `15:30`、`凌晨两点 30 分` → `02:30`）。依据：2026-12-11 D4 拍板 + 主会话确认（测试头注释留有记录）；测试 `test/agent/date_arg_test.dart` 同口径钉住。
 - D3：`凌晨两点` → `02:00`、`凌晨两点半` → `02:30`（钉「两 = 二」，用例带时段词；裸说法走 D4 追问纪律）。
 - 组合入口两场景分开断言：①`明天` + 无法解析时刻 → 时刻追问，回显含已解析日期「明天」（对应设计 :438-:439）；②`下下周` + `下午三点` → 日期追问，回显含已解析时刻 `15:00` 不丢（对应设计 :432）。
 
@@ -131,15 +131,17 @@
 
 - 「明天下午三点开会」一次解析成功：`dueDate` = 次日 ISO、`dueTime` = `15:00`、无追问卡（验收 §6 第 1 条）。
 - `晚上十二点`：落库日期 = +1 天、`dueTime` = `00:00`、卡片明示「已记为明天 00:00」（B5）。
-- `12点` / `7点`：`needsInput` 追问卡（新时刻文案）、未答不落库时刻只落日期 / 标题（验收 §6 第 3 条）。
-- `estimatedMinutes = 60` 随 `todo.add` / `todo.update` 落库成功；`copyWith` 保留既有 `clearDueTime` / `clearReminder` 行为。
+- `12点` / `7点`：`needsInput` 追问卡（新时刻文案）；未答**不自动落库**，用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、`dueTime` 留空（验收 §6 第 3 条；不是工具自动降级，重调结果卡不自动标「时刻未定」，见 §9.3）。
+- `estimatedMinutes = 60` 随 `todo.add` / `todo.update` **工具参数**透传到命令层落库成功（工具层用例：`test/agent/todo_tools_v2_test.dart`；`schedule.add` / `schedule.update` 同口径，见 4.3）；越界 / 非步进 → 整次拒绝且复用范围文案；update 支持 `clearEstimatedMinutes: true` 清空（T11，`copyWith(clearEstimatedMinutes:)` / 命令层同名参数），清空后卡片不再显示预估；`copyWith` 保留既有 `clearDueTime` / `clearReminder` 行为。
 - 归属说明：对话填法「大概 1 小时 → 60 / 半小时 → 30 / 大概 20 分钟 → 20 / 2 个小时 → 120 / 只说大概一会儿 → 追问」（设计 :448）**定为 LLM 侧换算**——§3.2 与 §3.1 不同，无新增客户端函数的需求项，客户端参数层只收 int 并做范围校验；五条换算与「大概一会儿 → 追问」是对话层提示词口径，**不在本章客户端测试范围**（评审 P6 认同，验收 #4 映射已按此收敛）。
 
 ### 4.3 `test/agent/schedule_tools_test.dart`（扩展；对应步骤 4）
 
 - `schedule.add` 时刻走新解析器：`startTime` 中文形可直解（如「下午三点」→ `15:00`），数字形回归不变。
-- 时刻不可解析：`startTime` 落空 = 全天事件 + 卡片标「时刻未定」。
-- `schedule.update` 既有字段更新行为回归（不因新解析器改动数字形结果）。
+- `schedule.add` / `schedule.update` 的 `estimatedMinutes` 工具参数落库（60 / 90）；非法值（33 / 485）整次拒绝并复用范围文案；`schedule.update` 支持 `clearEstimatedMinutes: true` 清空（T11）。
+- 时刻不可解析按入口与输入形状分开：**含中文的说法**认不出时，`schedule.add` 开始时刻 → `startTime` 落空 = 全天事件 + 卡片标「时刻未定」；`schedule.update` 开始时刻 → `needsInput` 追问、不写库、既有时刻不变（`schedule_tools_test.dart` 的「时刻认不出 → 追问一次」用例）。**纯数字形非法（如 `25:00`）在 add/update 都保持既有失败卡**（`errScheduleTimeInvalid`；上一行「数字形回归不变」用例与 P1-1 的「非法时刻 → 失败卡」用例不动，M2 补明）。
+- `schedule.add` 开始时刻降级为全天时**不落结束时刻**（M3）：中文时刻认不出（如「下午六点」）且同时给了 `endDate` / `endTime` → 落库 `startTime` 与 `endTime` 均为 null、`endDate` 按解析结果保留；卡片含「时刻未定」与「结束时刻这次没记」的说明。
+- `schedule.update` 既有字段更新行为回归（不因新解析器改动数字形结果）；重复日程的 `update` 只给 `startTime` / `endTime`（不给 `endDate`）→ 成功且 `endDate` 保持 null（重复日程忽略 `endDate`，M1）。
 
 ### 4.4 `test/core_logic/todo_v2_migration_test.dart`（扩展；对应步骤 6）
 
@@ -168,18 +170,19 @@
 ### 4.8 `test/today/today_items_test.dart`（扩展；对应步骤 11）
 
 - 冲突判定（验收 §6 第 5 条）：10:00–11:00 与 10:30–11:30 → 冲突、重叠 30 分钟；10:00–11:00 与 11:00–12:00 → 不冲突（左闭右开相接）。
-- 缓冲（B3，验收 §6 第 6 条）：默认 0 分钟时相接两项不冲突；配置 15 分钟后相接两项判冲突（两侧各扩 15 后重叠）。
+- 缓冲（B3，验收 §6 第 6 条）：默认 0 分钟时相接两项不冲突；配置 15 分钟后相接两项判冲突（两侧各扩 15 后重叠）；**备选空档按 2 × 缓冲让位**（判定口径 `gap < 2 × 缓冲` ⇒ 候选块要与占用块保持 ≥ 2 × 缓冲 的间隔），并断言「接受备选后 conflicts 为空」。
 - 待办倒推块：`dueTime = 15:00`、`estimatedMinutes = 60` → 块 `[14:00, 15:00)`。
 - B5 跨午夜组合：`dueTime = 00:00`（次日落库）、`estimatedMinutes = 30` → 倒推起点早于当日 00:00，块裁剪为 `[00:00, 00:00)` 空区间，断言与任何块（如 10:00–11:00）都不判冲突（左闭右开空集语义）。
 - 只开始无结束日程：`startTime = 09:00`、`estimatedMinutes = 30` → 块 `[09:00, 09:30)`。
 - 未排入时间轴区：全天事件（无 `startTime`）、无 `dueTime` 待办、无 `estimatedMinutes` 待办 → 进「未排入时间轴」，不标冲突、不参与备选计算（B7）。
-- 备选时段：当日 08:00–22:00 窗口内取空档、长度 ≥ 该项时长、按开始时间排序取前 3、不跨天推荐；重复事件只展开当日发生、跨天事件只计当日部分。
+- 备选时段：当日 08:00–22:00 窗口内取空档、长度 ≥ 该项时长、按开始时间排序取前 3、不跨天推荐；重复事件只展开当日发生（**忽略 `endDate`**：既不作系列终点过滤，也不当成跨天块），单场跨天事件两个方向都测：当日=起始日裁到 24:00、当日=结束日裁到 `[00:00, endTime)`（如昨天 22:00 → 今天 02:00 计 `[00:00, 02:00)`）。
 - `ScheduleDateGroup` 分组结构与 `_compareScheduleItems` 排序回归（既有用例全过）。
 
 ### 4.9 `test/today/today_page_test.dart`（扩展；对应步骤 12）
 
 - 冲突项在时间轴标注「与 XX 冲突（重叠 N 分钟）」；不自动移动任何项。
 - 备选卡呈现 2–3 个备选；点备选 → 仅该项被 `update` 改期（断言其他项时间不变）；点「保留原样」→ 提示关闭、冲突标注仍在（验收 §6 第 5 条）。
+- 重复日程（repeat 非空且非 none）作为一键改期目标时，接受备选后落库只改 `startTime` / `endTime`，`endDate` 仍为 null（M1：不把系列起始日伪造成系列终点）。
 - 五个常驻 section 与未送达置顶区不回归（既有用例全过）。
 
 ---
@@ -190,7 +193,7 @@
 
 | # | 纪律条目（设计原文语义） | 核对方法 |
 |---|---|---|
-| 1 | 中文时刻解析失败 → 追问一次，不猜；追问未答 → 不落库时刻，不静默改时间 | 4.2 追问卡用例 + 4.1 无时段词用例；评审看 `todo_tools.dart` 追问分支未答路径只落日期 / 标题 |
+| 1 | 中文时刻解析失败 → 追问一次，不猜；追问未答 → 不落库时刻，不静默改时间 | 4.2 追问卡用例 + 4.1 无时段词用例；评审看 `todo_tools.dart` 追问分支未答不自动落库、模型重调时只落日期 / 标题 |
 | 2 | 「12点」「7点」无上下午时不默认上午或下午，追问一次（B1/B2 拍板） | 4.1 断言解析结果为「需追问」而非任何具体 HH:mm |
 | 3 | 冲突只提示、给备选、用户一键接受才改期；不静默重排，不自动移动任何已有日程 / 待办 | 4.9 断言「点备选只改这一项」+ 代码评审确认无任何自动写库路径；4.8 备选计算是纯函数无副作用 |
 | 4 | `estimatedMinutes` 缺失时不伪装默认值落库；空闲计算里无值者按 0 分钟计（第二章 §3.3 :300），不写回字段 | 4.4 缺字段 → null（非 0）；代码评审确认无「默认 30 分钟」之类写回 |
@@ -205,17 +208,17 @@
 
 ## 6. 口径变化（计算过程与前后数字）
 
-按总则「口径重算规则」（设计 :37-42）：本批落地后以 `docs/development/personal-agent-2026-12-10/tools/census.mjs` 实测为准，对不上停等人（写单时点实测运行输出：tools 63 / backupKeys 20 / clearSlots 12 / journalVersion 6 / moduleKeys 8 / dataCenterModules 8，`ok: true`）。基线表数字是 main `be345bc` 的（设计 :54-66）；本批开工时前面批次 PA-0A~PA-0D-gap 已按各自工单改过口径（README §4 :87-:100），本表只记**本批增量**——README §4 :95 PA-1A 行口径为「不变」。本批六项口径增量全为 +0，唯一 +1 是 `todoSchemaVersion`。
+按总则「口径重算规则」（设计 :37-42）：本批落地后以 `docs/development/personal-agent-2026-12-10/tools/census.mjs` 实测为准，对不上停等人（写单时点实测运行输出：tools 63 / backupKeys 20 / clearSlots 12 / journalVersion 6 / moduleKeys 8 / dataCenterModules 8，`ok: true`；本批落地后实测运行输出：tools 72 / backupKeys 21 / clearSlots 13 / journalVersion 7 / moduleKeys 9 / dataCenterModules 8，`ok: true`、`nailsConsistent: true`，加 `--expect` 按上述六值精确对账退出码 0、`mismatches: []`）。基线表数字是 main `be345bc` 的（设计 :54-66）；本批开工时前面批次 PA-0A~PA-0D-gap 已按各自工单改过口径（README §4 :87-:100），本表只记**本批增量**——README §4 :95 PA-1A 行口径为「不变」。本批六项口径增量全为 +0，唯一 +1 是 `todoSchemaVersion`。
 
 | 口径 | 开工预期（按批次序，以实测为准） | 本批变化 | 落地后 | 计算与重算方法 |
 |---|---|---|---|---|
-| Agent 工具 | 按 census 实测（写单时点 HEAD `2f15d4fe` 实测 63，不作为施工依据；PA-0B +1、PA-0D +7、PA-0D-gap +1–2 后，README §4 :94 预期 **72–73**） | **+0** | 实测 + 0 | 解析在客户端参数层（`date_arg.dart`），四个写工具只加可选参数、不新增 `ToolSpec`。重算 = 数各 `*_tools.dart` `specs()` 实例数（写单时点分布 expiry 11 + ledger 6 + todo 7 + weight 6 + kit 8 + notes 5 + habit 9 + alarm 1 + schedule 5 + sleep 5，todo 7 / habit 9 已实数复核：`todo_tools.dart:114-122`、`habit_tools.dart:36-46`；分域数字经 PA-0B / PA-0D 各自工单递进后已变，以实测为准）。⚠️ `tool_registry_impl.dart:12` 头注释写 todo「6 项」、:16 写 habit「7 项」均滞后（:20 另列 +2、:22 合计正确）——以 `specs()` 实例数为准，勿数注释 |
-| 备份键 | 按 census 实测（PA-0D 后 21，README §4 :93） | **+0** | 实测 + 0 | 字段加在已有 `todo` / `schedule` 键信封内，不新增键。重算 = `coreExportPayload()` 键 + `exportBackup()` 追加键逐键点数（写单时点快照：core 11 键 `core_logic/core/core.dart:1264`，schemaVersion / exportedAt / threshold / notify / dnd / analytics / categories / items / weights / weightSettings / ledgerEntries + 追加 9 键 `storage_service.dart` :3045 todo / :3048 personalMemory / :3049 preferences / :3050 weeklySummaries / :3051 notes / :3055 habits / :3060 chat / :3061 schedule / :3065 sleep；PA-0D 合入后应已含 `ledgerBudget`，键位行号以实测为准） |
-| 清空槽 | 按 census 实测（PA-0D 后 13，README §4 :93） | **+0** | 实测 + 0 | `clearSlots`（`storage_service.dart:154-167`）逐项点数：main / prefs / aiKey / todo / corrupted / notes / habits / sleep / personalMemory / schedule / preferences / weeklySummaries（写单时点 12；PA-0D 后应多 1 槽） |
-| Journal 版本 | 按实测（PA-0D 后 v7，README §4 :93） | **+0** | 实测 + 0 | `kClearJournalVersion`（`storage_service.dart:174`，写单时点 = 6） |
-| ModuleKey | 按实测（PA-0D 后 9，README §4 :93） | **+0** | 实测 + 0 | `enum ModuleKey`（`cc_helper_app/lib/storage/backup.dart:55`）逐值点数：ledger / completedTodos / items / weights / notes / habits / schedule / sleep（写单时点 8） |
-| DataCenterModule | 按实测（写单时点 8，census `dataCenterModules` 实测运行输出） | **+0** | 实测 + 0 | `enum DataCenterModule`（`cc_helper_app/lib/data_center/data_center_models.dart:19`）8 值：expiry / ledger / todo / weight / notes / habits / schedule / sleep——基线表 ：62「模块 8 个」同时覆盖此枚举与 `ModuleKey`，对账两项都要点 |
-| 待办信封版本 | 按实测（写单时点 2；按批次序 PA-0A~PA-0D-gap 均不动待办信封，开工应仍为 2） | **+1** | 实测 + 1（应为 3） | `todoSchemaVersion`（`todo.dart:90`，写单时点已核出 2——设计 §8 :506 此处留白「需核对」，以核对值为准）→ 新增 `estimatedMinutes` 递进一版，复用 v1→v2 迁移链先例；版本号只能串行递增，开工若非 2 则以实测值 +1 施工 |
+| Agent 工具 | 按 census 实测（写单时点 HEAD `2f15d4fe` 实测 63，不作为施工依据；PA-0B +1、PA-0D +7、PA-0D-gap +1–2 后，README §4 :94 预期 **72–73**） | **+0** | 72 | 解析在客户端参数层（`date_arg.dart`），四个写工具只加可选参数、不新增 `ToolSpec`。重算 = 数各 `*_tools.dart` `specs()` 实例数（写单时点分布 expiry 11 + ledger 6 + todo 7 + weight 6 + kit 8 + notes 5 + habit 9 + alarm 1 + schedule 5 + sleep 5，todo 7 / habit 9 已实数复核：`todo_tools.dart:114-122`、`habit_tools.dart:36-46`；分域数字经 PA-0B / PA-0D 各自工单递进后已变，以实测为准）。⚠️ `tool_registry_impl.dart:12` 头注释写 todo「6 项」、:16 写 habit「7 项」均滞后（:20 另列 +2、:22 合计正确）——以 `specs()` 实例数为准，勿数注释 |
+| 备份键 | 按 census 实测（PA-0D 后 21，README §4 :93） | **+0** | 21 | 字段加在已有 `todo` / `schedule` 键信封内，不新增键。重算 = `coreExportPayload()` 键 + `exportBackup()` 追加键逐键点数（写单时点快照：core 11 键 `core_logic/core/core.dart:1264`，schemaVersion / exportedAt / threshold / notify / dnd / analytics / categories / items / weights / weightSettings / ledgerEntries + 追加 9 键 `storage_service.dart` :3045 todo / :3048 personalMemory / :3049 preferences / :3050 weeklySummaries / :3051 notes / :3055 habits / :3060 chat / :3061 schedule / :3065 sleep；PA-0D 合入后应已含 `ledgerBudget`，键位行号以实测为准） |
+| 清空槽 | 按 census 实测（PA-0D 后 13，README §4 :93） | **+0** | 13 | `clearSlots`（`storage_service.dart:154-167`）逐项点数：main / prefs / aiKey / todo / corrupted / notes / habits / sleep / personalMemory / schedule / preferences / weeklySummaries（写单时点 12；PA-0D 后应多 1 槽） |
+| Journal 版本 | 按实测（PA-0D 后 v7，README §4 :93） | **+0** | v7 | `kClearJournalVersion`（`storage_service.dart:174`，写单时点 = 6） |
+| ModuleKey | 按实测（PA-0D 后 9，README §4 :93） | **+0** | 9 | `enum ModuleKey`（`cc_helper_app/lib/storage/backup.dart:55`）逐值点数：ledger / completedTodos / items / weights / notes / habits / schedule / sleep（写单时点 8） |
+| DataCenterModule | 按实测（写单时点 8，census `dataCenterModules` 实测运行输出） | **+0** | 8 | `enum DataCenterModule`（`cc_helper_app/lib/data_center/data_center_models.dart:19`）8 值：expiry / ledger / todo / weight / notes / habits / schedule / sleep——基线表 ：62「模块 8 个」同时覆盖此枚举与 `ModuleKey`，对账两项都要点 |
+| 待办信封版本 | 按实测（写单时点 2；按批次序 PA-0A~PA-0D-gap 均不动待办信封，开工应仍为 2） | **+1** | 3 | `todoSchemaVersion`（`todo.dart:90`，写单时点已核出 2——设计 §8 :506 此处留白「需核对」，以核对值为准）→ 新增 `estimatedMinutes` 递进一版，复用 v1→v2 迁移链先例；版本号只能串行递增，开工若非 2 则以实测值 +1 施工 |
 | 日程信封版本 | 1 | **1（不变）** | 1 | `ScheduleStore.scheduleVersion = 1`（`storage_service.dart:1175`）：加可空字段 + `_normEvent` 缺键收敛 null 无形状破坏，不递版本 |
 | 今日页 section | 常驻 5（写单时点；先行批次按各自工单无今日页 section 增量，开工实测为准） | **+0**（新增时间轴排布与冲突标注挂在现有分组之下） | 5 | 五 section :273/:286/:299/:309/:322 + 置顶区 :232，结构不动（行号为写单时点核对值） |
 
@@ -227,10 +230,10 @@
 |---|---|---|
 | 1 | 「明天下午三点开会」一次解析成功：日期为次日、`startTime` 为 `15:00`，不再追问上下午；数字形 `normalizeTimeArg` 用例全部仍通过 | 4.2 首条用例 + 4.1 数字形回归（步骤 2–4） |
 | 2 | 映射表每一行各有测试钉住；「晚上十二点」落库日期为次日且卡片明示「已记为明天 00:00」 | 4.1 映射表逐行用例 + 4.2 B5 用例（步骤 1、3） |
-| 3 | 「12点」「7点」无上下午时追问一次且不落库时刻；追问未答时只落日期 / 标题 | 4.1 无时段词用例 + 4.2 追问卡用例（步骤 1、3） |
-| 4 | 待办「大概 1 小时」落库 `estimatedMinutes = 60`；旧数据缺字段解码为 `null`、列表正常显示 | 可测部分：4.2 直传 int 落库 + 4.4 迁移解码 null（步骤 5–7）。**对话换算归属已写死为 LLM 侧**：对话填法五条换算与「大概一会儿 → 追问」属提示词层口径（§3.2 无客户端中文时长解析函数的需求项，与 §3.1 不同），客户端参数层只收 int 并做范围校验，不在本章客户端测试范围——本行无映射不到测试的悬空断言 |
+| 3 | 「12点」「7点」无上下午时追问一次且不落库时刻；未答不自动落库，用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、时刻留空（重调结果卡不自动标「时刻未定」） | 4.1 无时段词用例 + 4.2 追问卡与重调用例（步骤 1、3；本批不实现自动降级链路，见 §9.3） |
+| 4 | 待办「大概 1 小时」落库 `estimatedMinutes = 60`；旧数据缺字段解码为 `null`、列表正常显示 | 可测部分：4.2 工具层 `todo.add` / `todo.update` 带 `estimatedMinutes` 落库 + 4.3 日程工具同口径 + 4.4 迁移解码 null（步骤 3、5–7）。**对话换算归属已写死为 LLM 侧**：对话填法五条换算与「大概一会儿 → 追问」属提示词层口径（§3.2 无客户端中文时长解析函数的需求项，与 §3.1 不同），客户端参数层只收 int 并做范围校验，不在本章客户端测试范围——本行无映射不到测试的悬空断言 |
 | 5 | 10:00–11:00 与 10:30–11:30 判冲突、重叠 30 分钟、给 2–3 个备选；10:00–11:00 与 11:00–12:00 不冲突；点备选只改一项；点「保留原样」冲突标注仍在 | 4.8 冲突判定用例 + 4.9 备选 / 保留原样用例（步骤 11–12） |
-| 6 | 缓冲配置 15 分钟时相接两项判冲突，备选时段相应后移 | 4.8 缓冲用例（备选「相应后移」断言：缓冲开启后空档起点 = 原起点 + 缓冲）（步骤 11） |
+| 6 | 缓冲配置 15 分钟时相接两项判冲突，备选时段相应后移 | 4.8 缓冲用例（备选「相应后移」断言：缓冲开启后空档起点 = 原起点 + 2 × 缓冲；并断言接受备选后 conflicts 为空）（步骤 11） |
 
 ---
 
@@ -259,7 +262,7 @@
 | D1 | 分钟的中文数字范围：映射表 ：418「点 X 分」X 为 0–59（「三点二十分 → 15:20」）与降级表 ：440「中文数字只认一至十二与半 / 一刻 / 三刻，超出 → 追问」自相矛盾（复核成立） | 检查员 contradiction[0] | 按「小时 / 分钟两维」读法消解：小时中文数字限一至十二（+ D3 的「两」）；分钟支持中文组合 1–59（十五 / 二十 / 三十 / 四十五等）+「半 / 一刻 / 三刻」+ 阿拉伯 0–59；「二刻」仍追问。映射表行「三点二十分 → 15:20」按验收 §6 第 2 条钉住 | 只删分钟中文组合解析分支与对应测试行（二十分等改期望为追问），步骤顺序不变 |
 | D2 | 「半夜十二点」「凌晨十二点」是否与「晚上十二点」（B5 拍板：次日 00:00 且落库日期 +1 天）同样 +1 天——映射表 ：420 未写 +1，同为午夜零点语义但落库不对称（复核成立） | 检查员 contradiction[2] | 与 B5 同口径：半夜 / 凌晨 + 十二点 → 次日 00:00、落库日期 +1 天、卡片明示；凌晨 / 半夜 + 1–5 点不偏移 | 只改 `normalizeChineseTimeArg` 午夜分支的偏移值与 4.1 对应用例断言 |
 | D3 | 「两」的归一化（两点半是高频口语，设计未提） | 施工时发现 | 两 = 二（凌晨两点半 → 02:30，用例带时段词），测试钉住 | 删 4.1 的 D3 用例与归一化映射一行 |
-| D4 | 无时段词的裸中文时刻（「三点」「两点半」「七点二十」）如何处理——两维表原无此行，而「三点三刻 → 15:45」类断言与之矛盾（评审 P2） | 评审 P2 | **一律追问一次，不猜**（与 B1/B2 同纪律）；映射表时刻示例全部带时段词，测试按「下午三点三刻 → 15:45 / 凌晨两点 → 02:00」钉带时段词形式 | 若裁决裸说法可默认解析，必须定默认方向（并写清与 B1/B2「数字形裸值追问」的边界），改两维表该行、4.1 对应用例与 D3 交叉引用 |
+| D4 | 无时段词的裸中文时刻（「三点」「两点半」「七点二十」）如何处理——两维表原无此行，而「三点三刻 → 15:45」类断言与之矛盾（评审 P2） | 评审 P2 | **一律追问一次，不猜**（与 B1/B2 同纪律）；映射表时刻示例全部带时段词，测试按「下午三点三刻 → 15:45 / 凌晨两点 → 02:00」钉带时段词形式。**混用写法同口径**：`三点 30 分` 属无时段词 → 追问；`下午三点 30 分 → 15:30` 才解析（§4.1 已回填修订） | 若裁决裸说法可默认解析，必须定默认方向（并写清与 B1/B2「数字形裸值追问」的边界），改两维表该行、4.1 对应用例与 D3 交叉引用 |
 
 ### 9.2 已定决策（B1–B7，2026-12-10 用户拍板，设计 ：513-:519，按拍板值施工不再讨论）
 
@@ -269,8 +272,11 @@ B1/B2：`12点` / `7点` 追问一次不猜；B3：冲突缓冲默认 0 分钟�
 
 - 映射表「规则」列通式把分钟写死、小时换算与分钟后缀被揉成一个通式，照抄会错（复核成立）——按 §3 开头的两维表实现，各行示例结果为验收 oracle。
 - 「写侧整次拒绝」与「读侧收敛 null」是两条路径：本会话新写入（对话 / 命令层）超范围 → 拒绝；盘上历史数据非法值 → 归一化收敛 null（仿坏 reminder 收敛先例），不判损坏、不静默丢条目。
+- B3 的 15 分钟缓冲档在本批**只提供参数能力**：`buildTodayTimeline(bufferMinutes:)` / `todayAlternativeSlots(bufferMinutes:)` 已支持并透传到备选卡；今日页固定用默认 0 分钟，本批不新增设置项 / 存储键（避免越出 §1.2 范围），设置项随第二章设置页落地（C7）。
 - 「晚上十二点」日期 +1 在工具参数解析层完成后进入命令层，`deadlineRevision` 沿命令层既有口径（设计第二章 §3.4 :309：显式改 dueDate / dueTime 时 +1）自然适用，本章不写特判；若第二章批次尚未合入，以合入时的命令层实际口径为准并在评审时核对。
-- 「时刻未定」降级（:438-:439）与「追问未答」的组合：追问一次 → 答了带时刻落库；未答 → 落日期 / 标题、`dueTime`（日程 `startTime`）留空、卡片标「时刻未定」，不静默丢日期。
+- 「时刻未定」降级（:438-:439）与「追问未答」的组合（待办）：追问一次 → 答了带时刻落库；未答 → **不自动落库**；用户只给日期 / 标题时由模型重调 `todo.add` 落日期 / 标题、`dueTime` 留空、**本次追问卡**标「时刻未定」，不静默丢日期；重调后的结果卡不自动标「时刻未定」。本批不实现自动降级链路（T10）；设计 :438 的自动落库/标记结果不承诺，由模型重调实现只落日期/标题、时刻留空。日程侧按入口分开：`schedule.add` 的开始时刻**是中文说法且**认不出 → 全天降级落库（`degradeTimeToAllDay: true`），且此时**不落 `endTime`**（M3：结束时刻随开始时刻一起留空，卡片披露「结束时刻这次没记」；`endDate` 已解析则保留作日期跨度）；`schedule.update` 的开始时刻**是中文说法且**认不出 → `needsInput` 追问一次、不写库、既有时刻不变（默认 `degradeTimeToAllDay: false`），不套用待办的「先追问、未答再重调」路径。**纯数字形非法（如 `25:00`）是例外**（M2）：add / update 都保持既有失败卡（`errScheduleTimeInvalid`），不进入全天降级 / 追问；只有含中文的说法认不出才走上两段。
+- 重复日程的 `endDate` 在**本批今日时间轴 / 冲突检测口径**里不作系列终点过滤（`scheduleOccurrencesInRange` 仍只按 repeat 展开），也不参与当日块长度；非法 `endDate` 仍按读侧脏数据列入「未排入」。`scheduleDisplayDates` 的展示口径不在本批改动范围。若后续要支持「系列到 endDate 结束」，需在 occurrence 展开处过滤并补 `endDate` 之后的用例（T9 / T13）。**由同一口径（M1）**：重复日程（repeat 非空且非 none）允许「有 `endTime`、无 `endDate`」（命令层 `_validateEvent` 对该形状放行，其余情形仍拒绝）；今日页对重复日程接受备选只改 `startTime` / `endTime`，**不补写 `endDate`**（不把系列起始日伪造成系列终点）。
+- 同日 `endTime == startTime` 按 `invalidTime` 处理（重复与单场同口径，C8）；不能因命令层允许 `end == start` 就扩成 `start – 24:00` 的假块。
 
 ### 9.4 预期冲突文件（与其他批次同文件多区域，合入顺序提示）
 
