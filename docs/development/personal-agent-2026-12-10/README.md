@@ -324,7 +324,7 @@
 子代理用哪个模型由用户决定，每批工作流开工前选定；主会话通过 `CreateWorkflow(subagent_model=…)` 统一指定，所以一批里的所有子代理用同一个模型。
 
 - 启动与每次修订都显式指定模型：修订运行不继承子代理模型，省略就会回落到会话的默认模型。
-- 2026-12-11 的大脚本运行与 PA-0C（2026-12-12）用的是 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`（思考强度高）。从 PA-0C-gap 起，用户 2026-12-12 选定改用 `magpie/anyrouter/gemini-4-neon-cc-format$high`（思考强度高），之后各批沿用；用户要换模型时改这里。
+- 2026-12-11 的大脚本运行与 PA-0C（2026-12-12）用的是 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`（思考强度高）。从 PA-0C-gap 起，用户 2026-12-12 选定改用 `magpie/anyrouter/gemini-4-neon-cc-format$high`（思考强度高），之后各批沿用；用户要换模型时改这里。PA-0D 开工前，用户 2026-12-12 又选定改用 bigmodel 的 GLM-5.3-Flash，主会话按此前用过的同一配置 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`（思考强度高）传入，从 PA-0D 起沿用。
 - 体量：顺利的一批，合并批 1–2 个、收尾批 4 个子代理会话；施工批是「工单步数 + 2」个，按已确认的工单是 8–18 个（§8.1）。评审提了意见会多出修订员与确认员，门禁没过会多出修理工；真实数字以每次运行的「谁在做什么」看板为准。
 
 ---
@@ -610,7 +610,7 @@
 
 ## 14. 待用户确认的事项
 
-1. **子代理模型。** 每批工作流开工前由用户选定，主会话显式传入（§8.3）。2026-12-11 的大脚本运行用的是 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`；这个套餐有 5 小时用量上限，此前的运行里触过顶，触顶后运行停到额度重置、随后自动续跑。单批工作流用哪个模型由用户决定。（2026-12-12 PA-0C 沿用 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`；PA-0C-gap 起用户选定改为 `magpie/anyrouter/gemini-4-neon-cc-format$high`，见 §8.3。）
+1. **子代理模型。** 每批工作流开工前由用户选定，主会话显式传入（§8.3）。2026-12-11 的大脚本运行用的是 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`；这个套餐有 5 小时用量上限，此前的运行里触过顶，触顶后运行停到额度重置、随后自动续跑。单批工作流用哪个模型由用户决定。（2026-12-12 PA-0C 沿用 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`；PA-0C-gap 起用户选定改为 `magpie/anyrouter/gemini-4-neon-cc-format$high`；PA-0D 开工前用户 2026-12-12 选定改回 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash$high`，见 §8.3。）
 2. **每批跑完的确认。** 用户 2026-12-11 要求：一个批次的工作流走完，找用户确认，再开下一个。停下等人时不等批次结束，当场问。
 3. **落地策略。** 每个全绿批次都推送到 main。（2026-12-11 已选：每批推送。）
 4. **P1-A 规划草稿键的清空口径。** 设计文档第二章相邻两条（360–361 行）里，清空槽写「12 个不变」，括号里又写「清空全部时是否一并删除该键，需核对——推荐一并删除」。草稿键是独立键，要随「清空全部」删除就得新增一个清空槽（清空槽 +1、journal +1）。建议按文档自己的推荐做：新增清空槽，口径随之变化并记进总账。（2026-12-11 已选：新增清空槽。）
