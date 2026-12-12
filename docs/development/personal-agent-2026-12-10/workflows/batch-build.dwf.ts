@@ -681,7 +681,7 @@ function rules(allowSelfCheck: boolean): string {
     "【统一纪律】",
     "- 全程用中文作答。",
     `- ${heavy}`,
-    "- git 只许只读命令：status、diff、log、show、ls-files、ls-remote、merge-base、rev-parse。禁止 add、commit、merge、rebase、checkout、switch、restore、stash、reset、clean、push、pull、fetch。",
+    "- git 只许只读命令：status、diff、log、show、ls-files、ls-remote、merge-base、rev-parse。禁止 add、write-tree、update-index、commit、merge、rebase、checkout、switch、restore、stash、reset、clean、push、pull、fetch。",
     "- 不读任何图片文件。不读、不复制仓库根目录的密钥文件（MiniMax-key.md），不把任何密钥写进代码、文档或回答。",
     "- GitHub 仓库是公开的：不把个人设备信息、手机截图、真实个人数据写进任何文件。",
     "- 只动本次任务点名的文件与范围；确需动范围外的文件时先停下，在结果里说明，不要擅自扩大范围。",
@@ -2521,6 +2521,8 @@ async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge
       rules(false),
     ].join("\n"),
   );
+  // 合并批的确认员核对的是暂存区：修订员的改动先暂存，再派人确认（理由见合并复核的修订轮）。施工批评审期间不暂存，确认员看工作区。
+  if (forMerge) await stageAll();
   const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三` : `确认员·${batch.id}·三`, withModel(P_CONFIRM_FIX, "strong"));
   const confirm = await askFixConfirm(
     confirmer,
@@ -2530,6 +2532,7 @@ async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge
       `待确认的意见：${what}`,
       `修订回应：${clip(again.responses.join("；"), 3000)}`,
       `checks 的 item 填意见编号，每一条都要覆盖。${forMerge ? "用 git diff --cached（只读）看暂存结果。" : ""}`,
+      "意见说的是「整件事没做」或涵盖几处的，逐项核对，都做了才算关闭；只做了一部分的算未关闭，写明缺哪几项。",
       "",
       rules(false),
     ].join("\n"),
@@ -2541,7 +2544,6 @@ async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge
     ...outcome.checks.map((one) => `- ${one.item}：${one.closed ? "已关闭" : "未关闭"}——${one.evidence}`),
     "",
   );
-  if (forMerge) await stageAll();
   return [...outcome.left, ...outcome.fresh];
 }
 
@@ -2629,6 +2631,7 @@ async function buildSteps(context: BatchContext): Promise<ReviewState> {
         "要求：",
         "- 按工单写实现与对应测试；遵守分层纪律（core_logic 是纯 Dart；存储只经 RawStore；界面层只消费 agent/cards.dart 与 tokens/）。",
         "- 不改工单范围之外的东西；不运行任何测试或分析（流程统一跑）。",
+        "- 工单这一步里列了几件事的（①②③… 或分号、顿号分开的几件），每一件都要做到；做不到或认为不该做的写进偏离说明，不要悄悄跳过。",
         "- 发现工单与设计文档或代码事实冲突、做不到、或需要产品决定时，升级提问，不要自行变通。",
         "- 工单里出现的 路径:行号 也可能已过时，动手前先打开核对。",
         "",
@@ -2683,6 +2686,7 @@ async function reviewStage(context: BatchContext, work: ReviewState): Promise<Re
         "2. 核对「明确不做项」：有没有顺手做了不该做的。",
         "3. 找真实缺陷：逻辑错误、边界条件、数据丢失风险、分层违规（界面直接写存储、core 依赖 Flutter）、密钥或个人数据进日志 / 导出、与 main 现有功能冲突。",
         "4. 核对口径：该章要求的工具 / 键 / 槽数量与代码是否一致。",
+        "5. 核对工单的完成度：每一步里列了几件事的（①②③… 或分号、顿号分开的几件），逐件对到改动上，每件在 disciplineChecks 里写一行（通过 / 不通过 及一句证据）；没做或只做了一部分的另立发现，写明缺哪几件。",
         "发现的编号用 C1、C2…。没有问题就写空数组，不要凑数。",
         "",
         rules(false),
@@ -2800,6 +2804,7 @@ async function confirmStage(context: BatchContext, revised: ReviewState): Promis
         `最初的意见（checks 必须覆盖这里的每一条，item 填编号，如 C1、T3）：${clip(JSON.stringify(revised.originals), 7000)}`,
         `修订回应：${clip(responses.responses.join("；"), 4000)}`,
         `评审员复核后认为仍未关闭的：${open.length === 0 ? "无（评审员复核认为都已关闭；请仍逐条独立确认，不要采信）" : clip(JSON.stringify(open), 5000)}`,
+        "意见说的是「整件事没做」或涵盖几处的，逐项核对，都做了才算关闭；只做了一部分的算未关闭，写明缺哪几项。",
         "",
         rules(false),
       ].join("\n"),

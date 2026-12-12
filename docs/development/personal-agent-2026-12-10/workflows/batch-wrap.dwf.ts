@@ -679,7 +679,7 @@ function rules(allowSelfCheck: boolean): string {
     "【统一纪律】",
     "- 全程用中文作答。",
     `- ${heavy}`,
-    "- git 只许只读命令：status、diff、log、show、ls-files、ls-remote、merge-base、rev-parse。禁止 add、commit、merge、rebase、checkout、switch、restore、stash、reset、clean、push、pull、fetch。",
+    "- git 只许只读命令：status、diff、log、show、ls-files、ls-remote、merge-base、rev-parse。禁止 add、write-tree、update-index、commit、merge、rebase、checkout、switch、restore、stash、reset、clean、push、pull、fetch。",
     "- 不读任何图片文件。不读、不复制仓库根目录的密钥文件（MiniMax-key.md），不把任何密钥写进代码、文档或回答。",
     "- GitHub 仓库是公开的：不把个人设备信息、手机截图、真实个人数据写进任何文件。",
     "- 只动本次任务点名的文件与范围；确需动范围外的文件时先停下，在结果里说明，不要擅自扩大范围。",

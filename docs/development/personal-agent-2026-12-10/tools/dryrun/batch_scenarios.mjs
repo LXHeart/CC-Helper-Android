@@ -337,6 +337,43 @@ function stubbornReview(id) {
   ]);
 }
 
+/**
+ * 修订员处理意见时往冲突文件末尾补一行。它只改文件、不暂存——暂存是流程的事，所以这一行在不在暂存区里，
+ * 取决于流程是先暂存再派人确认，还是确认之后才暂存（PA-0C 真实运行里是后者：确认员对着修订前的文本核对）。
+ */
+async function fixWithMark(context, mark) {
+  const text = await context.env.read(SHARED);
+  if (text === null) throw new Error(`dryrun: 读不到 ${SHARED}`);
+  await context.env.write(SHARED, `${text}${mark}\n`);
+  return { responses: [`按意见补了一行：${mark}`], changedFiles: [SHARED], uncertain: [] };
+}
+/** 确认员咬定这一条没关。 */
+const notClosed = (item) => () => ({ checks: [{ item, closed: false, evidence: "空跑桩：确认员认为没关" }], newIssues: [] });
+/**
+ * 合并确认员被问到的那一刻，修订员的补记在不在暂存区：这一份文件工作区与暂存区之间还有没有差异、暂存版里有没有那一行补记。
+ * 与 captureTrail 同理：事后去看，分不出是确认之前还是之后暂存的，只能在那一刻取。
+ */
+const captureAtConfirm = (answer, holder, mark) => async (context) => {
+  const { env } = context;
+  holder.set(env, {
+    unstaged: env.git(["diff", "--name-only", "--", SHARED]).stdout.trim(),
+    indexedHasMark: env.git(["show", `:${SHARED}`]).stdout.includes(mark),
+  });
+  return answer(context);
+};
+/** 合并确认员核对的是暂存区，所以它被问到时修订必须已经暂存；否则它对着修订前的文本核对，把改好的判成「没关」。 */
+function expectStagedBeforeConfirm(c, holder, env, mark) {
+  const seen = holder.get(env);
+  c.ok(seen !== undefined, "这一次运行没有问到这位合并确认员，没取到那一刻的暂存区");
+  if (seen === undefined) return;
+  c.eq(seen.unstaged, "", "合并确认员被问到时，修订员的改动应已在暂存区（这一份文件工作区与暂存区之间没有差异）");
+  c.ok(seen.indexedHasMark, `合并确认员在暂存区里应看得到修订后的文本（暂存版含「${mark}」）`);
+}
+const MERGE_FIX_MARK = "复核意见处理后的补记（空跑桩）";
+const MERGE_FIX_MARK_1 = "第 1 轮修订的补记（空跑桩）";
+const MERGE_FIX_MARK_2 = "第 2 轮修订的补记（空跑桩）";
+const MERGE_FIX_MARK_AGAIN = "再修一轮的补记（空跑桩）";
+
 // ═══════════════════════════════ 剧本 ═══════════════════════════════
 /** 门禁停下等人那一刻磁盘上的 PA-1A 留痕（见 captureTrail）。 */
 const gateStuckTrail = new WeakMap();
@@ -346,6 +383,10 @@ const censusStopTrail = new WeakMap();
 const deadlockFirstTrail = new WeakMap();
 /** 再修一轮之后、第二次停下等人那一刻磁盘上的留痕（见 captureTrail）。 */
 const deadlockSecondTrail = new WeakMap();
+/** 合并批：处理复核意见的修订轮里，合并确认员被问到那一刻的暂存区（见 captureAtConfirm）。 */
+const mergeFixStaged = new WeakMap();
+/** 合并批：再修一轮里，新的合并确认员被问到那一刻的暂存区（见 captureAtConfirm）。 */
+const mergeAgainStaged = new WeakMap();
 
 export const SCENARIOS = [
   {
@@ -724,16 +765,22 @@ export const SCENARIOS = [
       {
         ...run("PA-0A", { serial: 1 }),
         ask: askWith([
-          // 第一轮偷懒不解：暂存后冲突标记进了暂存区，审计报硬伤，第二轮才解。
-          [/^冲突解决员·PA-0A$/, (context) => (context.nth === 1 ? { resolutions: [], counts: "还没解（空跑桩）", deviations: [], changedFiles: [] } : undefined)],
+          // 第一轮偷懒不解：暂存后冲突标记进了暂存区，审计报硬伤，第二轮才解。第三次是处理复核意见 M1：往冲突文件里补一行，不暂存。
+          [
+            /^冲突解决员·PA-0A$/,
+            (context) => {
+              if (context.nth === 1) return { resolutions: [], counts: "还没解（空跑桩）", deviations: [], changedFiles: [] };
+              return context.nth === 3 ? fixWithMark(context, MERGE_FIX_MARK) : undefined;
+            },
+          ],
           [/^合并复核员·PA-0A$/, () => ({ findings: [FINDING("M1")], checkedFiles: [SHARED], countsVerified: true, countsNote: "空跑桩", benignSuspects: [], notChecked: [] })],
-          // 第一次提问模拟网络中断：脚本应原样重试，而不是让整次运行出错。
+          // 第一次提问模拟网络中断：脚本应原样重试，而不是让整次运行出错。两次提问之前都先记下那一刻的暂存区。
           [
             /^合并确认员·PA-0A$/,
-            (context) => {
+            captureAtConfirm((context) => {
               if (context.nth === 1) throw new Error("network_error: 空跑桩模拟的网络中断");
               return undefined;
-            },
+            }, mergeFixStaged, MERGE_FIX_MARK),
           ],
         ]),
         verify: async (c, env) => {
@@ -758,7 +805,47 @@ export const SCENARIOS = [
           c.eq(agentsOf(env).filter((one) => one === "合并确认员·PA-0A").length, 1, "重试不应再建一个同名子代理");
           c.eq([...cards(env).values()].filter((one) => one.role === "合并确认员·PA-0A").length, 1, "重试的是同一次派工：看板上只有一张卡");
           c.eq(cardOf(env, "合并确认员·PA-0A")?.status, "已完成", "重试成功后那张卡应是「已完成」");
+          // 修订员的补记先暂存、后派人确认：确认员核对的是暂存区，它被问到时看到的应是修订后的文本。
+          expectStagedBeforeConfirm(c, mergeFixStaged, env, MERGE_FIX_MARK);
+          c.has(gitOk(env, ["show", `origin/main:${SHARED}`]), MERGE_FIX_MARK, "修订员的补记应随合并提交落地");
           c.has(rowsOf(env)["PA-0A"] ?? "", "冲突文件 1 个", "PA-0A 行");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-merge-deadlock",
+    title: "合并批的评审意见两轮都关不掉：停下等人，选再修一轮后换新的解决员与确认员；新的确认员被问到时，再修的改动已经在暂存区",
+    fixture: { conflict: true, seed: true },
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-0A", { serial: 1 }),
+        holes: { "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")] },
+        ask: askWith([
+          [/^合并复核员·PA-0A$/, () => ({ findings: [FINDING("M1")], checkedFiles: [SHARED], countsVerified: true, countsNote: "空跑桩", benignSuspects: [], notChecked: [] })],
+          // 两轮修订各由一位解决员往冲突文件里补一行；两任确认员都说没关。
+          [/^冲突解决员·PA-0A$/, (context) => (context.nth === 2 ? fixWithMark(context, MERGE_FIX_MARK_1) : undefined)],
+          [/^冲突解决员·PA-0A·续$/, (context) => fixWithMark(context, MERGE_FIX_MARK_2)],
+          [/^合并确认员·PA-0A$/, notClosed("M1")],
+          [/^合并确认员·PA-0A·二$/, notClosed("M1")],
+          // 再修一轮：换新的解决员补一行，新的确认员被问到之前先记下那一刻的暂存区（这次它认可关闭，走默认演技）。
+          [/^冲突解决员·PA-0A·二$/, (context) => fixWithMark(context, MERGE_FIX_MARK_AGAIN)],
+          [/^合并确认员·PA-0A·三$/, captureAtConfirm(() => undefined, mergeAgainStaged, MERGE_FIX_MARK_AGAIN)],
+        ]),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-0A", { holes: ["评审意见关不掉怎么办"] });
+          c.has(env.holeLog[0]?.prompt ?? "", "批次 PA-0A：合并复核修了多轮，第三方确认后仍有未关闭的或新发现的问题。", "停下时应说明是哪一批、为什么停下");
+          c.eq(names(env, /^冲突解决员·PA-0A/), ["冲突解决员·PA-0A", "冲突解决员·PA-0A", "冲突解决员·PA-0A·续", "冲突解决员·PA-0A·二"], "解冲突、处理复核意见各一次，第二轮换人，再修一轮再换人");
+          c.eq(names(env, /^合并确认员·PA-0A/), ["合并确认员·PA-0A", "合并确认员·PA-0A·二", "合并确认员·PA-0A·三"], "两轮都没关才停下等人；再修一轮后由新的确认员再看一次");
+          expectStagedBeforeConfirm(c, mergeAgainStaged, env, MERGE_FIX_MARK_AGAIN);
+          const trail = read(env, `${REVIEWS}/PA-0A.md`) ?? "";
+          c.has(trail, "## 追加一轮修订与确认", "再修那一轮的修订与确认要落盘");
+          c.has(trail, "- M1：已关闭", "再修一轮之后 M1 应关闭");
+          c.lacks(trail, "## 经用户同意暂时不关闭的意见", "再修后关掉了：没有意见被接受");
+          c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).length, 0, "关掉了的意见不应进发现");
+          c.has(read(env, LEDGER) ?? "", "｜PA-0A｜评审意见关不掉怎么办｜处置：retry｜换人再修一轮", "总账里的等人记录");
+          for (const mark of [MERGE_FIX_MARK_1, MERGE_FIX_MARK_2, MERGE_FIX_MARK_AGAIN]) c.has(gitOk(env, ["show", `origin/main:${SHARED}`]), mark, "各轮的补记都应随合并提交落地");
         },
       },
     ],
@@ -1646,6 +1733,23 @@ export const MUTATIONS = [
   { id: "第一次停下等人之前不落盘留痕", expect: "第一次停下那一刻留痕里应有两轮第三方确认的结论", scenario: "batch-review-deadlock", script: "build", from: "await writeTrail(batch, batch.title);\n  const remedy = await askReviewDeadlock(batch, open, label, false);", to: "  const remedy = await askReviewDeadlock(batch, open, label, false);" },
   { id: "再修后仍没关不回来再问", expect: "第二次停下时应说明已经再修过一轮", scenario: "batch-review-deadlock", script: "build", from: "const again = await askReviewDeadlock(batch, left, label, true);", to: 'const again = { action: "stop", note: "改坏：没有回来再问" } as ReviewRemedy;' },
   { id: "再修后停下等人之前不落盘留痕", expect: "第二次停下那一刻留痕里应有再修一轮的修订与确认", scenario: "batch-review-deadlock", script: "build", from: "await writeTrail(batch, batch.title);\n  const again = await askReviewDeadlock(batch, left, label, true);", to: "  const again = await askReviewDeadlock(batch, left, label, true);" },
+  // 合并批的修订轮：修订之后、确认之前先暂存。把这两处的暂存拿掉，确认员被问到时修订员的改动就还在工作区、没进暂存区。
+  {
+    id: "合并复核的修订轮：确认员看完才暂存",
+    expect: "合并确认员被问到时，修订员的改动应已在暂存区",
+    scenario: "batch-merge-conflict",
+    script: "merge",
+    from: "    // 会把已经改好的判成「没关」，还会另报一条「补改没进暂存区」（PA-0C 真实运行里的 M2–M4 就是这么来的）。\n    await stageAll();",
+    to: "    // 会把已经改好的判成「没关」，还会另报一条「补改没进暂存区」（PA-0C 真实运行里的 M2–M4 就是这么来的）。",
+  },
+  {
+    id: "再修一轮：确认员看完才暂存",
+    expect: "合并确认员被问到时，修订员的改动应已在暂存区",
+    scenario: "batch-merge-deadlock",
+    script: "merge",
+    from: '  if (forMerge) await stageAll();\n  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`',
+    to: "  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`",
+  },
   // ── 可见性 ──
   { id: "派子代理不记日志", expect: "看板上的卡应与「▶」日志一样多（每次派工一张卡）", scenario: "batch-merge-conflict", script: "merge", from: "log(`▶ ${role} 开始：${task}`);", to: "" },
   { id: "检查命令不记起止日志", expect: "看板上的卡应与「▶」日志一样多（每次派工一张卡）", scenario: "batch-merge-conflict", script: "merge", from: "log(`▶ ${label}`);", to: "" },
