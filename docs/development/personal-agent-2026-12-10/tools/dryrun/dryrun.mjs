@@ -20,7 +20,7 @@
 // 只在系统临时目录下建夹具仓库；不编译、不测试、不联网，不碰真实仓库的工作区。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,7 @@ import { defaultAnswer } from "./behaviors.mjs";
 import { buildFixture, censusOf, PA_DIR, seedFrom } from "./fixture.mjs";
 import { AAPT2, execute, makeEnv, makeFacade, makeWorld, toJavaScript } from "./harness.mjs";
 import { checker, withDefaultHoles } from "./scenarios.mjs";
+import { fillLaunchBatch, launchFileName } from "../launch_copy.mjs";
 import { MUTATIONS as PLAN_MUTATIONS, SCENARIOS as PLAN_SCENARIOS } from "./scenarios.mjs";
 import { MUTATIONS as BATCH_MUTATIONS, SCENARIOS as BATCH_SCENARIOS } from "./batch_scenarios.mjs";
 
@@ -104,16 +105,19 @@ function dumpEnv(env) {
 }
 
 /** 一次剧本演出：建夹具，逐轮运行、核对；某一轮核对不过就不再往下演。
- *  剧本各轮没指定脚本时用大脚本；指定了 run.script（merge / build / wrap）就用那一份单批脚本，override 里可以带改坏的那一份。 */
+ *  剧本各轮没指定脚本时用大脚本；指定了 run.script（merge / build / wrap）就用那一份单批脚本。
+ *  脚本文本的来源有两层：剧本自己用 overrides 指定的（例如「这一条演的是启动副本」）在最下，调用方传入的 override 在其上
+ *  （反向对照改坏的那一份）——改坏的是剧本正在演的那一份，而不是仓库里装配出来的那一份。 */
 async function play(scenario, { source, overrides = {}, toolEdits = {}, dump = false, base }) {
   const c = checker();
   const work = mkdtempSync(join(base, `${scenario.id}-`));
   const envs = [];
   const started = Date.now();
   const scripts = new Map();
+  const texts = { ...scenario.overrides, ...overrides };
   const javascriptFor = (kind) => {
     if (kind === undefined) return toJavaScript(source);
-    if (!scripts.has(kind)) scripts.set(kind, toJavaScript(overrides[kind] ?? readFileSync(join(SCRIPTS, `batch-${kind}.dwf.ts`), "utf8")));
+    if (!scripts.has(kind)) scripts.set(kind, toJavaScript(texts[kind] ?? readFileSync(join(SCRIPTS, `batch-${kind}.dwf.ts`), "utf8")));
     return scripts.get(kind);
   };
   const { seed, ...fixtureOptions } = scenario.fixture ?? {};
@@ -292,6 +296,31 @@ async function canaries() {
     // 自检没过时抛的是 Error，Node 打印的末尾两行是堆栈与版本号：报错原因取「Error: 」那一行。
     const reason = /^Error: (.*)$/m.exec(`${assembled.stdout}${assembled.stderr}`)?.[1] ?? `退出后没有任何说明（stdout ${assembled.stdout.length} 字符，stderr ${assembled.stderr.length} 字符）`;
     c.ok(assembled.status === 0, `装配自检应通过：仓库里的单批脚本与装配结果逐字一致、没有带着洞体（退出码 ${assembled.status}；${reason.slice(0, 300)}）`);
+    // 装配器的 --launch：生成的启动副本与 workflows/ 里那一类脚本只差兜底的那一行；同名副本已有时拒绝覆盖；没有的批次、与 --check 同用都报错。
+    // 修订新开的运行不带启动参数，启动副本靠那一行认得要做哪一批（2026-12-12 PA-0D）。
+    const launchDir = join(base, "launch");
+    const launchOf = (batchId, extra = []) =>
+      spawnSync(process.execPath, [join(TOOLS_SOURCE, "build_batch_workflows.mjs"), "--launch", batchId, "--launch-dir", launchDir, ...extra], { encoding: "utf8" });
+    const why = (result) => `${result.status}；${`${result.stdout}${result.stderr}`.split("\n").find((one) => one.startsWith("Error: ")) ?? ""}`.slice(0, 260);
+    const made = launchOf("PA-0D-gap");
+    const copy = join(launchDir, launchFileName("PA-0D-gap", "施工批"));
+    total += 1;
+    c.ok(
+      made.status === 0 && existsSync(copy) && readFileSync(copy, "utf8") === fillLaunchBatch(readFileSync(join(SCRIPTS, "batch-build.dwf.ts"), "utf8"), "PA-0D-gap"),
+      `装配器 --launch 应生成启动副本，且与装配结果只差兜底的那一行（退出码 ${why(made)}）`,
+    );
+    total += 1;
+    const again = launchOf("PA-0D-gap");
+    c.ok(again.status !== 0 && `${again.stderr}`.includes("不覆盖"), `同名启动副本已有时应拒绝覆盖（退出码 ${why(again)}）`);
+    total += 1;
+    const unknown = launchOf("PA-9Z");
+    c.ok(unknown.status !== 0 && `${unknown.stderr}`.includes("没有叫"), `没有的批次号应报错（退出码 ${why(unknown)}）`);
+    total += 1;
+    const mixed = launchOf("PA-0D-gap", ["--check"]);
+    c.ok(mixed.status !== 0 && `${mixed.stderr}`.includes("不与 --check 同用"), `--launch 与 --check 同用应报错（退出码 ${why(mixed)}）`);
+    total += 1;
+    const stillSame = spawnSync(process.execPath, [join(TOOLS_SOURCE, "build_batch_workflows.mjs"), "--check"], { encoding: "utf8" });
+    c.ok(stillSame.status === 0, `生成启动副本不应改动 workflows/ 里的三份脚本（--check 退出码 ${stillSame.status}）`);
   } catch (error) {
     c.fails.push(`哨兵自检自己出错了：${brief(error)}`);
   } finally {
@@ -336,14 +365,16 @@ async function main() {
       console.log(`反向对照：${mutations.length} 条。`);
       const detected = await pool(mutations, options.jobs, async (mutation) => {
         let script = source;
+        const scenario = SCENARIOS.find((one) => one.id === mutation.scenario);
         const overrides = {};
         const toolEdits = {};
         let anchorProblem = null;
         try {
           if (mutation.tool !== undefined) toolEdits[mutation.tool] = (text) => replaceOnce(text, mutation.from, mutation.to, mutation.id);
+          // 改的是剧本正在演的那一份：剧本自己指定了脚本文本（启动副本）就从它改起，没有才读仓库里装配出来的。
           else if (mutation.script !== undefined) {
             overrides[mutation.script] = replaceOnce(
-              readFileSync(join(SCRIPTS, `batch-${mutation.script}.dwf.ts`), "utf8"),
+              scenario?.overrides?.[mutation.script] ?? readFileSync(join(SCRIPTS, `batch-${mutation.script}.dwf.ts`), "utf8"),
               mutation.from,
               mutation.to,
               mutation.id,
@@ -357,7 +388,6 @@ async function main() {
           console.error(`      · ${anchorProblem.replace(/\n/g, " ⏎ ")}`);
           return { id: mutation.id, ok: false };
         }
-        const scenario = SCENARIOS.find((one) => one.id === mutation.scenario);
         const outcome = await play(scenario, { source: script, overrides, toolEdits, base });
         const hit = outcome.fails.filter((one) => one.includes(mutation.expect));
         const ok = hit.length > 0;

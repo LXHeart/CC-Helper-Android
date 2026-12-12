@@ -738,8 +738,3 @@ Map<String, GoldenRunner> storageRunners() {
 
   return map;
 }
-
-// 本文件是用例路由体（由 storage_golden_test.dart 导入），自己不带用例。
-// 下面这个空的 main 只是让「按改动路径点名文件」的定向测试能加载本文件；
-// 那份清单改成只点名 *_test.dart 之后应删掉它。
-void main() {}

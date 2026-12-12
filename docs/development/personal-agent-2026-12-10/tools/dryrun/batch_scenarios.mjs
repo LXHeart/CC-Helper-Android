@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { builderDelta, defaultAnswer, resolveText } from "./behaviors.mjs";
 import { APP, CJK_PATH, DESIGN_DOC, PA_DIR, SHARED, isNail, nailText, syncNails } from "./fixture.mjs";
 import { FINDING, HEAL_AND_RETRY, REMEDY, REVIEW, STUBBORN, askWith, checker, setFailure, stepWith, verified } from "./scenarios.mjs";
+import { fillLaunchBatch } from "../launch_copy.mjs";
 
 export const LEDGER = `${PA_DIR}/LEDGER.md`;
 const PLAN = `${PA_DIR}/plan.json`;
@@ -49,6 +50,25 @@ const REVIEWS = `${PA_DIR}/reviews`;
 const ORDERS = `${PA_DIR}/workorders`;
 const FINAL = { tools: 77, backupKeys: 24, clearSlots: 15, journalVersion: 9, moduleKeys: 9, dataCenterModules: 8 };
 const ZERO_OFFSETS = { tools: 0, backupKeys: 0, clearSlots: 0, journalVersion: 0, moduleKeys: 0, dataCenterModules: 0 };
+/**
+ * 启动副本：装配好的单批脚本，加上写死的批次号——tools/build_batch_workflows.mjs --launch 生成的就是这一份。
+ * 剧本用 scenario.overrides 指定「这一条剧本跑的是哪一份脚本文本」，默认读 workflows/ 里装配出来的那一份。
+ */
+const LAUNCH_BUILD = fillLaunchBatch(readFileSync(new URL("../../workflows/batch-build.dwf.ts", import.meta.url), "utf8"), "PA-0D-gap");
+const LAUNCH_MERGE = fillLaunchBatch(readFileSync(new URL("../../workflows/batch-merge.dwf.ts", import.meta.url), "utf8"), "PA-0C");
+/** 残留的 .git/index.lock：别的 git 进程没能删掉自己建的锁，留下 0 字节文件，之后所有要写索引的 git 命令都失败（夹具里是真 git，不用造假）。 */
+const staleLock = (env) => writeFileSync(join(env.repo, ".git", "index.lock"), "");
+/** 场外清掉残留的锁。 */
+const clearLock = (env) => rmSync(join(env.repo, ".git", "index.lock"), { force: true });
+/** 定向测试命令点名的文件（相对 cc_helper_app）；门禁可能跑不止一遍，所以去重。 */
+const targetedNames = (env) =>
+  [
+    ...new Set(
+      env.commands.filter((one) => one.cmd === "npm" && one.args.includes("test:android")).flatMap((one) => one.args.slice(one.args.indexOf("--") + 1)),
+    ),
+  ].sort();
+/** 完整检查（npm run check）跑了几遍。 */
+const checkRuns = (env) => env.commands.filter((one) => one.cmd === "npm" && one.args[0] === "run" && one.args[1] === "check").length;
 
 /** 一次单批运行：默认用这一批所属类型的脚本；给 kind 时用那一份（演「拿错脚本」）。批次号不存在时没有类型可查，用合并脚本。serial 是本轮的运行编号。 */
 function run(batch, { kind, args, serial, ...rest } = {}) {
@@ -1739,15 +1759,15 @@ export const MUTATIONS = [
     expect: "合并确认员被问到时，修订员的改动应已在暂存区",
     scenario: "batch-merge-conflict",
     script: "merge",
-    from: "    // 会把已经改好的判成「没关」，还会另报一条「补改没进暂存区」（PA-0C 真实运行里的 M2–M4 就是这么来的）。\n    await stageAll();",
-    to: "    // 会把已经改好的判成「没关」，还会另报一条「补改没进暂存区」（PA-0C 真实运行里的 M2–M4 就是这么来的）。",
+    from: '    if (!(await stageAllOrFail(batch))) return { ok: false, skipped: false, stopped: true };\n    const confirmer = spawn(`合并确认员·${batch.id}${round === 0 ? "" : "·二"}`',
+    to: '    const confirmer = spawn(`合并确认员·${batch.id}${round === 0 ? "" : "·二"}`',
   },
   {
     id: "再修一轮：确认员看完才暂存",
     expect: "合并确认员被问到时，修订员的改动应已在暂存区",
     scenario: "batch-merge-deadlock",
     script: "merge",
-    from: '  if (forMerge) await stageAll();\n  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`',
+    from: '  if (forMerge && !(await stageAllOrFail(batch))) return null;\n  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`',
     to: "  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`",
   },
   // ── 可见性 ──
@@ -1762,6 +1782,41 @@ export const MUTATIONS = [
   // ── 只含记录目录的提交：守卫只看这一笔会提交的路径 ──
   { id: "记录目录的提交被别处的暂存文件连累", expect: "停下时总账的最后状态应提交", scenario: "batch-guard-stuck", script: "build", from: 'precommit_guard.mjs`, "--", PA_DIR, ...excluded], 180_000);', to: 'precommit_guard.mjs`], 180_000);' },
   { id: "守卫不理会路径限定", expect: "停下时总账的最后状态应提交", scenario: "batch-guard-stuck", tool: "precommit_guard.mjs", from: 'const limit = limitAt === -1 ? [] : ["--", ...process.argv.slice(limitAt + 1)];', to: "const limit = [];" },
+  // ── PA-0D 真实运行查出的几处（2026-12-12）──
+  { id: "定向测试清单带上辅助文件", expect: "定向测试只点名 *_test.dart", scenario: "batch-targeted-helpers", script: "build", from: 'if (path.endsWith("_test.dart")) merged.push(path);', to: 'if (path.endsWith(".dart")) merged.push(path);' },
+  { id: "门禁修满轮数不重跑就停", expect: "修满三轮后应重跑一遍门禁", scenario: "batch-gate-last-fix", script: "build", from: "      if (!environmental) continue;\n", to: "" },
+  {
+    id: "清理员清完之后暂存失败不看结果",
+    expect: "暂存失败就停下，不再派第二轮清理员",
+    scenario: "batch-stage-lock",
+    script: "build",
+    from: "    if (!(await stageAllOrFail(batch))) {\n      await rounds.flush();\n      return { ok: false, stopped: true, skipped: false, edited };\n    }\n",
+    to: "    await stageAll();\n",
+  },
+  {
+    id: "合并复核的修订轮暂存失败不看结果",
+    expect: "暂存没成功就不派合并确认员",
+    scenario: "batch-merge-stage-lock",
+    script: "merge",
+    from: '    if (!(await stageAllOrFail(batch))) return { ok: false, skipped: false, stopped: true };\n    const confirmer = spawn(`合并确认员·${batch.id}${round === 0 ? "" : "·二"}`',
+    to: '    await stageAll();\n    const confirmer = spawn(`合并确认员·${batch.id}${round === 0 ? "" : "·二"}`',
+  },
+  {
+    id: "启动副本不留批次号",
+    expect: "修订不带启动参数时启动副本应认得批次",
+    scenario: "batch-launch-default",
+    script: "build",
+    from: 'const LAUNCH_BATCH = "PA-0D-gap";',
+    to: 'const LAUNCH_BATCH = "";',
+  },
+  {
+    id: "分支检查不认启动副本里的批次号",
+    expect: "不带启动参数时分支检查也要认得批次",
+    scenario: "batch-launch-default-merge",
+    script: "merge",
+    from: 'one.id === (String(args.batch ?? "").trim() || LAUNCH_BATCH));',
+    to: 'one.id === String(args.batch ?? "").trim());',
+  },
 ];
 
 /** 并入远端 main 之后重跑门禁停下等人那一刻，磁盘上的 PA-1A 留痕（见 captureTrail）。 */
@@ -1800,7 +1855,8 @@ SCENARIOS.push(
         holes: { "门禁或检查过不去怎么办": [captureTrail(REMEDY("stop", "并进来的改动与本批撞了，先停"), recheckTrail, "PA-1A")] },
         verify: async (c, env) => {
           expectNotDone(c, env, "PA-1A", "PA-1A 并入远端 main 后重跑门禁没过，停下：并进来的改动与本批撞了，先停", "已提交，未推送");
-          c.has(env.holeLog[0]?.prompt ?? "", "门禁「完整检查」已修 3 轮仍未通过，本批已重试 3 次；这是第 1 次为此停下", "停下时应说明是并入远端之后重跑的门禁没过（重试次数按没过的轮数算，不混进修理工的小结行）");
+          // 修满三轮后流程又重跑了一遍门禁（那一遍也没过），所以没过的轮数是 4：三次在修之前，一次在第三轮修完之后。
+          c.has(env.holeLog[0]?.prompt ?? "", "门禁「完整检查」已修 3 轮仍未通过，本批已重试 4 次；这是第 1 次为此停下", "停下时应说明是并入远端之后重跑的门禁没过（重试次数按没过的轮数算，不混进修理工的小结行）");
           hasAtPause(c, recheckTrail, env, "- 推送前并入了远端 main 的新提交（1 个），接着重跑门禁与口径对账", "停下那一刻留痕里应记着并入过远端");
           hasAtPause(c, recheckTrail, env, "- 并入远端 main 后重跑门禁：完整检查：未通过（第 1 轮）", "停下那一刻留痕里应有重跑门禁各轮");
           hasAtPause(c, recheckTrail, env, "- 并入远端 main 后重跑门禁：  修理工第 3 轮：没修好（空跑桩）", "停下那一刻留痕里应有修理工做过什么");
@@ -1878,6 +1934,175 @@ SCENARIOS.push(
           // 默认演技的施工员这次不写那个带密钥的文件：守卫一次过，带密钥的文件不进远端。
           c.eq(env.git(["cat-file", "-e", `origin/main:${APP}/lib/dry_secret.dart`]).status !== 0, true, "带密钥的文件不应进远端");
           c.has(read(env, LEDGER) ?? "", "｜PA-1A｜门禁或检查过不去怎么办｜处置：stop｜先停下来我看一眼", "上一轮的停等记录应接回来");
+        },
+      },
+    ],
+  },
+);
+
+// ── PA-0D 真实运行查出的几处（2026-12-12）：定向测试清单、修满轮数后的重跑、暂存失败、启动副本的批次号兜底 ──
+SCENARIOS.push(
+  {
+    id: "batch-targeted-helpers",
+    title: "定向测试清单只点名 *_test.dart：本批新增了一个测试辅助文件（自己没有 main），施工员又把它连同用例一起报成测试文件；清单不带上它，记一行日志点名它，辅助文件本身照常进提交",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-1A", { serial: 1 }),
+        prepare: landed(ORDER.slice(0, 8)),
+        ask: askWith([
+          [
+            /^施工员·PA-1A·第1步$/,
+            (context) =>
+              stepWith(context, async (env, base) => {
+                await env.write(`${APP}/test/l1_golden/dryrun_helper.dart`, "// 空跑桩：被用例导入的辅助文件，自己没有 main。\n");
+                await env.write(`${APP}/test/l1_golden/dryrun_helper_test.dart`, "// 空跑桩：真正的用例文件。\n");
+                // 施工员把两个都当成「新增或修改的测试文件」报了上来。
+                base.testFiles = ["test/l1_golden/dryrun_helper.dart", "test/l1_golden/dryrun_helper_test.dart"];
+              }),
+          ],
+        ]),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-1A");
+          c.eq(targetedNames(env), ["test/l1_golden/dryrun_helper_test.dart"], "定向测试只点名 *_test.dart");
+          const line = env.logs.find((one) => one.includes("定向测试清单不点名")) ?? "";
+          c.has(line, "不点名 1 个不是 *_test.dart 的文件", "去掉辅助文件时记一行日志，写明去掉几个");
+          c.has(line, "test/l1_golden/dryrun_helper.dart", "那一行日志应点名被去掉的辅助文件");
+          c.eq(env.git(["cat-file", "-e", `origin/main:${APP}/test/l1_golden/dryrun_helper.dart`]).status, 0, "辅助文件本身照常随这一批提交");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-gate-last-fix",
+    title: "门禁第三轮之后才过：修满三轮之后流程重跑了一遍门禁，通过了就接着落地，不停下来等人",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-1A", { serial: 1 }),
+        prepare: landed(ORDER.slice(0, 8)),
+        // 前三遍完整检查都没过，第四遍过了。真实运行里常见的情形是修理工改了测试钉子，要重跑一遍才看得出成效；
+        // 修满轮数就不重跑直接停的话，停下时给的还是修复之前的旧摘要，修好了也停（PA-0D 真实运行）。
+        ask: askWith([
+          [/^施工员·PA-1A·第1步$/, (context) => stepWith(context, setFailure("check", 3))],
+          [/^门禁修理工·PA-1A·第\d+号$/, () => STUBBORN],
+        ]),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-1A");
+          c.eq(checkRuns(env), 4, "修满三轮后应重跑一遍门禁");
+          c.eq(names(env, /^门禁修理工·PA-1A·第\d+号$/).length, 3, "修理工恰好派三轮");
+          c.ok(env.logs.includes("PA-1A 门禁通过（重试 3 次后）。"), "日志应写明重试三次后通过");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-stage-lock",
+    title: "提交前清理员清完之后暂存失败（.git/index.lock 残留）：运行停下并写明原因，不再派第二轮清理员，也不走去等人那一步",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-1A", { serial: 1 }),
+        prepare: landed(ORDER.slice(0, 8)),
+        ask: askWith([
+          [/^施工员·PA-1A·第1步$/, (context) => stepWith(context, (env) => env.write(`${APP}/lib/dry_secret.dart`, `// 空跑桩：带一眼假密钥的文件\nconst dryKey = "${env.fakeSecret()}";\n`))],
+          [
+            /^提交前清理员·PA-1A·第\d+号$/,
+            // 清理员真把密钥清掉了。可在这之前，别的 git 进程在仓库里留下了一个删不掉的 index.lock（0 字节），之后要写索引的 git 命令都失败。
+            async ({ env }) => {
+              await env.write(`${APP}/lib/dry_secret.dart`, "// 空跑桩：密钥已改成从环境读取\nconst dryKey = String.fromEnvironment('DRY_KEY');\n");
+              staleLock(env);
+              return { summary: "已把明文密钥改成从环境读取（空跑桩）", changedFiles: [`${APP}/lib/dry_secret.dart`], environmental: false };
+            },
+          ],
+        ]),
+        verify: async (c, env) => {
+          expectNotDone(c, env, "PA-1A", "PA-1A 暂存失败：");
+          c.has(env.result?.conclusion ?? "", "index.lock", "停下原因里应带着 git 的报错原文，看得出是 index.lock");
+          c.eq(names(env, /^提交前清理员·PA-1A·第\d+号$/).length, 1, "暂存失败就停下，不再派第二轮清理员");
+          c.eq(holeNames(env), [], "暂存失败是运行停下，不是停下等人");
+          c.ok(!subjects(env, "HEAD").some((one) => one.startsWith("[PA-1A] ")), "不应有这一批的提交");
+        },
+        after: clearLock,
+      },
+    ],
+  },
+  {
+    id: "batch-merge-stage-lock",
+    title: "合并复核的修订轮：修订员改完之后暂存失败（.git/index.lock 残留）——运行停下并写明原因，不派合并确认员去对着修订前的文本核对",
+    fixture: { conflict: true, seed: true },
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-0A", { serial: 1 }),
+        ask: askWith([
+          [
+            /^冲突解决员·PA-0A$/,
+            async (context) => {
+              if (context.nth === 1) return { resolutions: [], counts: "还没解（空跑桩）", deviations: [], changedFiles: [] };
+              if (context.nth !== 3) return undefined;
+              // 处理复核意见 M1：往冲突文件里补了一行。紧接着别的 git 进程留下了删不掉的 index.lock，这一行还没进暂存区。
+              const answer = await fixWithMark(context, MERGE_FIX_MARK);
+              staleLock(context.env);
+              return answer;
+            },
+          ],
+          [/^合并复核员·PA-0A$/, () => ({ findings: [FINDING("M1")], checkedFiles: [SHARED], countsVerified: true, countsNote: "空跑桩", benignSuspects: [], notChecked: [] })],
+        ]),
+        verify: async (c, env) => {
+          expectNotDone(c, env, "PA-0A", "PA-0A 暂存失败：");
+          c.has(env.result?.conclusion ?? "", "index.lock", "停下原因里应带着 git 的报错原文，看得出是 index.lock");
+          c.eq(asks(env, /^合并确认员/), [], "暂存没成功就不派合并确认员");
+          c.eq(holeNames(env), [], "暂存失败是运行停下，不是停下等人");
+        },
+        after: clearLock,
+      },
+    ],
+  },
+  {
+    id: "batch-launch-default",
+    title: "启动副本自带批次号：不带启动参数的运行（修订新开的运行就是这样）照样认得要做哪一批并落地；之后再开一次不带参数的，报告早已完成",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    overrides: { build: LAUNCH_BUILD },
+    runs: [
+      {
+        ...run(null, { serial: 1, kind: "build" }),
+        prepare: landed(ORDER.slice(0, 7)),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-0D-gap");
+          c.ok(env.result !== null && env.result.conclusion.startsWith("PA-0D-gap（"), "修订不带启动参数时启动副本应认得批次");
+          c.ok(env.logs.some((one) => one.startsWith("这次运行只做一批：PA-0D-gap。")), "日志里的批次号应来自启动副本");
+        },
+      },
+      {
+        ...run(null, { serial: 2, kind: "build" }),
+        verify: async (c, env) => {
+          c.ok(env.error === null, `脚本抛错：${String(env.error?.stack ?? env.error).slice(0, 900)}`);
+          c.has(env.result?.conclusion ?? "", "PA-0D-gap 已在之前的运行里落地并推送", "再开一次不带参数的：报告早已完成");
+          c.eq(holeNames(env), [], "早已完成时不应停下等人");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-launch-default-merge",
+    title: "合并批的启动副本不带启动参数：开工盘点里查功能分支时也认得是哪一批，分支不在远端照样停下等人",
+    fixture: { missingBranches: ["p1-8-multi-session"], seed: true },
+    prepareEvery: withClock(),
+    overrides: { merge: LAUNCH_MERGE },
+    runs: [
+      {
+        ...run(null, { serial: 1, kind: "merge" }),
+        prepare: landed(ORDER.slice(0, 4)),
+        holes: { "分支未就绪怎么办": [REMEDY("stop", "分支还没推")] },
+        verify: async (c, env) => {
+          c.eq(holeNames(env), ["分支未就绪怎么办"], "不带启动参数时分支检查也要认得批次");
+          expectHalt(c, env, "分支未就绪：分支还没推", { holes: ["分支未就绪怎么办"], phases: ["盘点开工条件", "更新总账并交付"] });
+          c.has(env.holeLog[0]?.prompt ?? "", "批次 PA-0C 要合并的分支还不在远端", "停下时应说明是启动副本里的那一批");
         },
       },
     ],

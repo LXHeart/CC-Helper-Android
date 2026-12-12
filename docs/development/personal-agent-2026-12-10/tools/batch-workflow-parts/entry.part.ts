@@ -147,8 +147,12 @@ const liveGuard = await world.run("node", ["-e", "process.exit(process.argv[1].l
 if (liveGuard.exitCode !== 0) throw new Error(`接续守卫没有跑成（退出码 ${liveGuard.exitCode}）：${clip(liveGuard.stderr, 300)}`);
 const begunAt = await nowEpoch();
 state.startedAt = await nowStamp();
-const wanted = String(args.batch ?? "").trim();
-log(`这次运行只做一批：${wanted || "（启动参数里没有填批次号）"}。先盘点开工条件：本机空闲、工作区干净、工具齐全、工作分支与远端 main 对齐。`);
+// 启动参数没填批次号时用 LAUNCH_BATCH：装配到 workflows/ 的脚本里它是空串；某一批的启动副本里填着批次号
+// （tools/build_batch_workflows.mjs --launch 写进来）。修订（AmendWorkflow）新开的运行不带启动参数，
+// 没有这个兜底，修订出来的运行会停在「没有叫「」的批次」。
+const LAUNCH_BATCH = "";
+const wanted = String(args.batch ?? "").trim() || LAUNCH_BATCH;
+log(`这次运行只做一批：${wanted || "（启动参数与启动副本里都没有批次号）"}。先盘点开工条件：本机空闲、工作区干净、工具齐全、工作分支与远端 main 对齐。`);
 const ready = await prepareWorkspace();
 if (ready.stopped) state.stageNow = "开工盘点后停止";
 

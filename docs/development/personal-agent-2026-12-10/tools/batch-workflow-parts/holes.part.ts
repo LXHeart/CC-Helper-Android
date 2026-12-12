@@ -34,7 +34,8 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
 
 /** 还取不到的分支：单批脚本只看这一次运行要合并的那一个分支（别的合并批各走各的运行，到那时再查）。 */
 async function missingBranches(): Promise<string[]> {
-  const wanted = BATCHES.find((one) => one.id === String(args.batch ?? "").trim());
+  // 与运行起点取同一个批次号：启动参数没填时用启动副本里写死的 LAUNCH_BATCH（声明在入口里，调用到这里时早已初始化）。
+  const wanted = BATCHES.find((one) => one.id === (String(args.batch ?? "").trim() || LAUNCH_BATCH));
   // 只有合并批用得着功能分支；已决定不采用的走施工脚本，已经落地的也不用再查。
   if (wanted === undefined || wanted.kind !== "merge" || wanted.branch === "" || fromScratch.includes(wanted.branch)) return [];
   if ((await landedCommit(wanted)) !== "") return [];

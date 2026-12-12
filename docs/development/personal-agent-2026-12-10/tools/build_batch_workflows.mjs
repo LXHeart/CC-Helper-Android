@@ -18,16 +18,25 @@
 //   node docs/development/personal-agent-2026-12-10/tools/build_batch_workflows.mjs            生成到 workflows/
 //   node docs/development/personal-agent-2026-12-10/tools/build_batch_workflows.mjs --check     只核对，不写文件
 //   node docs/development/personal-agent-2026-12-10/tools/build_batch_workflows.mjs --out <目录> 生成到别处
+//   node docs/development/personal-agent-2026-12-10/tools/build_batch_workflows.mjs --launch <批次号>
+//       生成某一批的启动副本（.zcode/workflow-drafts/个人代理-<批次号>-<类型>.dwf.ts）：与 workflows/ 里那一类脚本逐字相同，
+//       只把启动参数的兜底填上批次号。修订新开的运行不带启动参数，启动副本要靠它认得要做哪一批（见 launch_copy.mjs）。
+//       已经有同名副本时不覆盖——那可能是一个还在跑的运行的脚本；换名字留档或删掉以后再来。
+//       --launch-dir <目录> 把启动副本写到别处（空跑的哨兵自检用）。
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillLaunchBatch, launchFileName } from "./launch_copy.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PA_ROOT = dirname(HERE);
 const SOURCE = join(PA_ROOT, "workflow.dwf.ts");
 const PARTS = join(HERE, "batch-workflow-parts");
 const OUT_DEFAULT = join(PA_ROOT, "workflows");
+/** 仓库根（记录目录在 docs/development/ 下，往上三层）；启动副本默认放在它的 .zcode/workflow-drafts/。 */
+const REPO_ROOT = dirname(dirname(dirname(PA_ROOT)));
+const LAUNCH_DIR_DEFAULT = join(REPO_ROOT, ".zcode", "workflow-drafts");
 
 const KINDS = ["merge", "build", "wrap"];
 const KIND_NAME = { merge: "合并批", build: "施工批", wrap: "收尾批" };
@@ -383,7 +392,7 @@ function readPart(name) {
 }
 
 function parseArgs(argv) {
-  const options = { check: false, out: OUT_DEFAULT };
+  const options = { check: false, out: OUT_DEFAULT, launch: null, launchDir: LAUNCH_DIR_DEFAULT };
   for (let at = 0; at < argv.length; at += 1) {
     const one = argv[at];
     if (one === "--check") options.check = true;
@@ -392,8 +401,16 @@ function parseArgs(argv) {
       if (next === undefined || next.startsWith("--")) fail("--out 后面要跟一个目录");
       options.out = next;
       at += 1;
+    } else if (one === "--launch" || one === "--launch-dir") {
+      const next = argv[at + 1];
+      if (next === undefined || next.startsWith("--")) fail(`${one} 后面要跟${one === "--launch" ? "一个批次号" : "一个目录"}`);
+      if (one === "--launch") options.launch = next;
+      else options.launchDir = next;
+      at += 1;
     } else fail(`不认识的参数：${one}`);
   }
+  if (options.launch !== null && options.check) fail("--launch 只生成启动副本，不与 --check 同用");
+  if (options.launch !== null && options.out !== OUT_DEFAULT) fail("--launch 的启动副本有自己的存放位置，不与 --out 同用");
   return options;
 }
 
@@ -832,8 +849,42 @@ function printSummary(kind, file, info, report) {
   if (report.problems.length === 0) console.log("  ✓ 自检通过");
 }
 
+/**
+ * 生成某一批的启动副本：按这一批的类型装配，把启动参数的兜底填上批次号，再过一遍同一套自检。
+ * 只做启动副本，不动 workflows/ 里的三份脚本（那三份与来源是否一致由 --check 核对）。
+ */
+function launch(options, assembled) {
+  const picked = assembled.batches.find((one) => one.id === options.launch);
+  if (picked === undefined) {
+    fail(`没有叫「${options.launch}」的批次。源脚本 BATCHES 里有：${assembled.batches.map((one) => one.id).join("、")}`);
+  }
+  if (!KINDS.includes(picked.kind)) fail(`批次 ${picked.id} 的类型「${picked.kind}」不在 ${KINDS.join("、")} 里`);
+  const info = assembled.generated[picked.kind];
+  // 先核对这一类脚本本身没问题，再填批次号；填过之后再查一遍，两遍都过才写出。
+  for (const [stage, text] of [["装配结果", info.text], ["启动副本", fillLaunchBatch(info.text, picked.id)]]) {
+    const report = audit(picked.kind, text, info.kept);
+    printSummary(picked.kind, `${stage}${stage === "启动副本" ? `（批次 ${picked.id}）` : ""}`, info, report);
+    if (report.problems.length > 0) fail(`自检发现 ${report.problems.length} 个问题（${stage}），没有写出任何文件`);
+  }
+  const path = join(options.launchDir, launchFileName(picked.id, KIND_NAME[picked.kind]));
+  if (existsSync(path)) {
+    fail(`${path} 已经有了，不覆盖。它可能是上一个运行（或者还在跑的运行）的脚本：要留档就换个名字挪走，不要了就删掉，然后再来。`);
+  }
+  mkdirSync(options.launchDir, { recursive: true });
+  writeFileSync(path, fillLaunchBatch(info.text, picked.id));
+  console.log(`\n已写出启动副本：${path}`);
+  console.log(`  它与 workflows/${KIND_FILE[picked.kind]} 逐字相同，只把启动参数的兜底填成了 ${picked.id}；修订新开的运行不带启动参数，也认得要做哪一批。`);
+  console.log("  开运行：CreateWorkflow({ path: 这一份, args: { batch }, name, subagent_model })——启动参数照传，兜底只在修订出来的运行里起作用。");
+  console.log("  同一个工作树同一时刻只开一个批次工作流；提交给运行之后不要改动这一份（填洞除外，它由运行自己写回）。");
+}
+
 function run() {
-  const { options, generated } = main();
+  const assembled = main();
+  const { options, generated } = assembled;
+  if (options.launch !== null) {
+    launch(options, assembled);
+    return;
+  }
   let bad = 0;
   for (const kind of KINDS) {
     const info = generated[kind];

@@ -991,6 +991,20 @@ async function stageAll(): Promise<RunOutcome> {
 }
 
 
+/**
+ * 暂存全部改动；没成功就让运行停下（原因写进 state.stopped），返回 false。每处「暂存完还要接着走」的地方都经它：
+ * git add 失败最常见的原因是 .git/index.lock 残留（上一个 git 进程没能删掉自己建的锁，留下 0 字节文件）。
+ * 不看返回值的话流程会带着没暂存的改动继续走：确认员核对的是暂存区，看到的是修订前的文本，把改好的判成「没关」
+ * （PA-0D 真实运行里确认员连着几轮都这么报，多修了好几轮）。
+ */
+async function stageAllOrFail(batch: BatchSpec): Promise<boolean> {
+  const staged = await stageAll();
+  if (staged.exitCode === 0) return true;
+  state.stopped = `${batch.id} 暂存失败：${clip(staged.stderr, 300)}`;
+  return false;
+}
+
+
 // ═══════════════════════════════ 6. 口径预期 ═══════════════════════════════
 
 /** 每批落地后应有的口径（设计文档附录三的算术，按批次顺序推算）。分支不采用时，合并批按其缺口批的终值算。 */
@@ -1800,18 +1814,30 @@ async function formatPolicy(): Promise<{ toFormat: string[]; problem: string }> 
 }
 
 
-/** 本批要跑的定向测试：工作区里改动或新增的测试文件，加上子代理报上来的；只保留磁盘上存在的。 */
+/**
+ * 本批要跑的定向测试：工作区里改动或新增的测试文件，加上子代理报上来的；只保留磁盘上存在的。
+ * 只点名 *_test.dart。test/ 下其余的 Dart 文件（*_runner.dart、*_fakes.dart、support/ 里的桩）是被用例导入的辅助文件，
+ * 自己没有 main：点名了 flutter test 一加载就报「Missing definition of main method」，整轮定向测试没跑就失败
+ * （PA-0D 真实运行里本批改了 l1_golden/storage_runner.dart，清单把它点上了，门禁因此卡了一轮）。
+ * 被去掉的文件记一行日志，不悄悄吞掉。
+ */
 async function collectTestFiles(reported: string[]): Promise<string[]> {
   const merged: string[] = [];
-  for (const one of reported) {
-    const path = one.trim().replace(/^cc_helper_app\//, "").replace(/^\.\//, "");
-    if (path !== "" && !merged.includes(path)) merged.push(path);
-  }
+  const helpers: string[] = [];
+  const offer = (raw: string) => {
+    const path = raw.trim().replace(/^cc_helper_app\//, "").replace(/^\.\//, "");
+    if (path === "" || merged.includes(path) || helpers.includes(path)) return;
+    if (path.endsWith("_test.dart")) merged.push(path);
+    else if (path.endsWith(".dart")) helpers.push(path);
+  };
+  for (const one of reported) offer(one);
   const listed = await runGit(["status", "--porcelain", "--", "cc_helper_app/test"]);
   for (const raw of linesOf(listed.stdout)) {
     if (raw.length <= 3 || raw.slice(0, 2).includes("D")) continue;
-    const path = raw.slice(3).trim().replace(/^cc_helper_app\//, "");
-    if (path.endsWith(".dart") && !merged.includes(path)) merged.push(path);
+    offer(raw.slice(3));
+  }
+  if (helpers.length > 0) {
+    log(`定向测试清单不点名 ${helpers.length} 个不是 *_test.dart 的文件（辅助文件没有 main，点名了加载就失败）：${clip(helpers.join("、"), 400)}`);
   }
   const existing = await existingPaths(merged, "cc_helper_app");
   // 检查没跑完就原样交给测试命令：路径不对会在那里明确报出来，不在这里悄悄吞掉。
@@ -1939,9 +1965,12 @@ const gateRetries = new Map<string, number>();
 
 
 /**
- * 门禁主循环：没过就交给修理工，三轮没过或命令没跑起来就停下等人。
+ * 门禁主循环：没过就交给修理工，修满 GATE_FIX_ROUNDS 轮仍没过或命令没跑起来就停下等人。
+ * 修理工每改过一轮都先重跑一遍门禁，拿重跑的结果决定下一步：最后一轮修好了就通过，不会停下来等人；
+ * 没修好才停，停下时提示里的失败摘要也是重跑之后的。修满轮数就不重跑直接停的话，最后一轮修理工的修复没人验证，
+ * 停下时给出的还是修复之前的旧摘要（PA-0D 真实运行里第 3 轮已经修好，流程照样停下来等人）。
  * 各轮记录按 prefix 记进留痕（默认「- 门禁：」；守卫清理后、并入远端后重跑的那一遍用各自的说明），
- * 停下等人之前先落盘；what 是停下原因里对这一遍的叫法（默认「门禁没过」）。
+ * what 是停下原因里对这一遍的叫法（默认「门禁没过」）。
  */
 async function runGateSequence(
   batch: BatchSpec,
@@ -1978,6 +2007,8 @@ async function runGateSequence(
       fixHistory += `\n第 ${failedRounds} 轮：${fix.summary}（改动：${fix.changedFiles.join("、") || "无"}）`;
       rounds.push(`  修理工第 ${failedRounds} 轮：${clip(fix.summary, 200)}`);
       environmental = fix.environmental;
+      // 修理工改过了：先重跑一遍门禁看结果，这一遍不到停下等人那一步。轮数已满时下一遍再没过就没人修了，那时才停。
+      if (!environmental) continue;
     }
     if (scriptSide || environmental || failedRounds >= GATE_FIX_ROUNDS) {
       const why = pass.result.notRun
@@ -2245,7 +2276,11 @@ async function passGuard(batch: BatchSpec): Promise<GuardOutcome> {
     );
     rounds.push(`清理员第 ${fixerRounds} 轮：${clip(fix.summary, 200)}`);
     edited = true;
-    await stageAll();
+    // 暂存没成功就停：清理员的改动还在工作区、没进暂存区，接着走守卫看到的仍是清理前的内容，只会再派一轮清理员。
+    if (!(await stageAllOrFail(batch))) {
+      await rounds.flush();
+      return { ok: false, stopped: true, skipped: false, edited };
+    }
   }
   state.stopped = `${batch.id} 的提交前守卫循环超过上限，停止运行。`;
   await rounds.flush();
@@ -2259,11 +2294,7 @@ async function commitBatch(batch: BatchSpec, subject: string, body: string, cont
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await touchLedger();
     await writeTrail(batch, batch.title);
-    const staged = await stageAll();
-    if (staged.exitCode !== 0) {
-      state.stopped = `${batch.id} 暂存失败：${clip(staged.stderr, 300)}`;
-      return { ok: false, skipped: false, stopped: true };
-    }
+    if (!(await stageAllOrFail(batch))) return { ok: false, skipped: false, stopped: true };
     const guard = await passGuard(batch);
     if (guard.stopped || guard.skipped) return { ok: false, skipped: guard.skipped, stopped: guard.stopped };
     if (guard.edited) {
@@ -2504,8 +2535,11 @@ function remainingAfter(confirm: FixConfirm, open: ReviewFinding[]): { left: Rev
 }
 
 
-/** 「再修一轮」：换没参与过的修订员与确认员；返回仍未关闭的（含新发现）。 */
-async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge: boolean, order: string): Promise<ReviewFinding[]> {
+/**
+ * 「再修一轮」：换没参与过的修订员与确认员；返回仍未关闭的（含新发现）。
+ * 合并批要先暂存再派人确认；暂存没成功、运行停下时返回 null（调用处按停止处理，不当作「意见都关了」）。
+ */
+async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge: boolean, order: string): Promise<ReviewFinding[] | null> {
   const context = forMerge
     ? `批次 ${batch.id}：把 origin/${batch.branch} 合进当前分支。合并工单：${order}。`
     : `批次 ${batch.id}。工单：${order}。`;
@@ -2522,7 +2556,8 @@ async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge
     ].join("\n"),
   );
   // 合并批的确认员核对的是暂存区：修订员的改动先暂存，再派人确认（理由见合并复核的修订轮）。施工批评审期间不暂存，确认员看工作区。
-  if (forMerge) await stageAll();
+  // 暂存没成功就不派人确认：确认员看到的会是修订前的文本，把改好的判成「没关」。
+  if (forMerge && !(await stageAllOrFail(batch))) return null;
   const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三` : `确认员·${batch.id}·三`, withModel(P_CONFIRM_FIX, "strong"));
   const confirm = await askFixConfirm(
     confirmer,
@@ -2572,6 +2607,8 @@ async function reviewDeadlock(
   }
   if (remedy.action === "accept") return { left: open, note: remedy.note, skipped: false, stopped: false };
   const left = await oneMoreFixRound(batch, open, forMerge, order);
+  // 再修那一轮没走完运行就停了（合并批暂存没成功）：按停止带回去，不当作「意见都关了」。
+  if (left === null) return { left: open, note: remedy.note, skipped: false, stopped: true };
   if (left.length === 0) return { left, note: remedy.note, skipped: false, stopped: false };
   await writeTrail(batch, batch.title);
   const again = await askReviewDeadlock(batch, left, label, true);
@@ -3136,8 +3173,12 @@ const liveGuard = await world.run("node", ["-e", "process.exit(process.argv[1].l
 if (liveGuard.exitCode !== 0) throw new Error(`接续守卫没有跑成（退出码 ${liveGuard.exitCode}）：${clip(liveGuard.stderr, 300)}`);
 const begunAt = await nowEpoch();
 state.startedAt = await nowStamp();
-const wanted = String(args.batch ?? "").trim();
-log(`这次运行只做一批：${wanted || "（启动参数里没有填批次号）"}。先盘点开工条件：本机空闲、工作区干净、工具齐全、工作分支与远端 main 对齐。`);
+// 启动参数没填批次号时用 LAUNCH_BATCH：装配到 workflows/ 的脚本里它是空串；某一批的启动副本里填着批次号
+// （tools/build_batch_workflows.mjs --launch 写进来）。修订（AmendWorkflow）新开的运行不带启动参数，
+// 没有这个兜底，修订出来的运行会停在「没有叫「」的批次」。
+const LAUNCH_BATCH = "";
+const wanted = String(args.batch ?? "").trim() || LAUNCH_BATCH;
+log(`这次运行只做一批：${wanted || "（启动参数与启动副本里都没有批次号）"}。先盘点开工条件：本机空闲、工作区干净、工具齐全、工作分支与远端 main 对齐。`);
 const ready = await prepareWorkspace();
 if (ready.stopped) state.stageNow = "开工盘点后停止";
 
