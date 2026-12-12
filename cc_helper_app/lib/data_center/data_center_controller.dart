@@ -44,6 +44,13 @@ import '../agent/tools/ledger_tools.dart';
 import '../chat/chat_controller.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/habit/habit.dart' as habit_fn;
+import '../core_logic/ledger/budget.dart'
+    show
+        budgetPeriodTypeMonth,
+        budgetRangeContainsMonth,
+        budgetRangeOf,
+        budgetRangeOfKey,
+        budgetSumSpentInRange;
 import '../core_logic/sleep/sleep.dart' show sleepFormatDuration;
 import '../core_logic/weight/weight.dart';
 import '../settings/settings_models.dart';
@@ -458,7 +465,7 @@ final FutureProvider<DataCenterRead<LedgerListData>> ledgerListProvider =
       }
     });
 
-/// 记账闭环读侧结果（当月预算 + 当月已支出 + 订阅 + 当月待确认账单）。
+/// 记账闭环读侧结果（当期预算 + 对应区间已支出 + 订阅 + 当月待确认账单）。
 class LedgerBudgetView {
   /// 构造记账闭环读侧结果。
   const LedgerBudgetView({
@@ -468,6 +475,9 @@ class LedgerBudgetView {
     required this.spentCents,
     required this.subscriptions,
     required this.pendingBills,
+    this.budgetPeriodType = budgetPeriodTypeMonth,
+    this.budgetPeriodStart = '',
+    this.budgetPeriodEnd = '',
   });
 
   /// 当前月份（`YYYY-MM`）。
@@ -476,11 +486,20 @@ class LedgerBudgetView {
   /// 设备本地今天（`YYYY-MM-DD`）。
   final String todayKey;
 
-  /// 当月预算（分；未设置 → null）。
+  /// 当期预算（分；未设置 → null）。
   final int? budgetCents;
 
-  /// 当月已支出（分；只计支出方向）。
+  /// 当期已支出（分；只计支出方向；有预算时按**周期区间**聚合，否则按当月）。
   final int spentCents;
+
+  /// 当期预算的周期类型（`month` 自然月 / `custom` 自定义起止）。
+  final String budgetPeriodType;
+
+  /// 当期预算周期的开始日期（`YYYY-MM-DD`；自然月或未设预算时为空串）。
+  final String budgetPeriodStart;
+
+  /// 当期预算周期的结束日期（`YYYY-MM-DD`；自然月或未设预算时为空串）。
+  final String budgetPeriodEnd;
 
   /// 订阅登记（全部，含已暂停）。
   final List<Subscription> subscriptions;
@@ -489,11 +508,12 @@ class LedgerBudgetView {
   final List<PendingBill> pendingBills;
 }
 
-/// 记账闭环（当月预算 + 订阅 + 待确认账单）。
+/// 记账闭环（当期预算 + 已支出 + 订阅 + 待确认账单）。
 ///
 /// ⚠️ 读时按需生成当月待确认账单（幂等；生成本身不产生任何账目，与对话
-///   工具的查询口径一致）。主信封读不出来 → 整体失败（已支出算不出来，
-///   不伪装数字）。
+///   工具的查询口径一致）。预算按周期区间找当期适用条目、按区间聚合已支出
+///   （自然月 = 整月，自定义周期 = 起止；与工具查询同一口径）。主信封读不
+///   出来 → 整体失败（已支出算不出来，不伪装数字）。
 final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
     FutureProvider<DataCenterRead<LedgerBudgetView>>((Ref ref) async {
       // ⚠️ **D-B7-02**：记账闭环域或账目域变了 → 本卡重算。
@@ -514,19 +534,44 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
         if (LedgerBudgetStore.isReadError(state.state)) {
           return const DataCenterRead<LedgerBudgetView>.failed('预算与订阅读取失败');
         }
-        final records = await ref
-            .watch(ledgerRepositoryProvider)
-            .list(monthKey: monthKey);
-        var spentCents = 0;
-        for (final record in records) {
-          if (record.direction == LedgerDirection.out) {
-            spentCents += record.amountCents;
+        // 当期适用预算：周期区间与本月有交集。**同一天**至多一条生效——
+        // 写侧拒绝区间重叠，读侧把区间重叠判损坏（store.loadState）。
+        // ⚠️ 已知口径缝隙：同一月里两条互不重叠的自定义周期可合法并存
+        // （写侧只按日期区间判重叠），本月查询会命中多条 → 取最后一条
+        // （卡片只有一行预算）；是否改成「同一个月至多一条」需另定口径。
+        MonthlyBudget? budget;
+        ({String start, String end})? budgetRange;
+        for (final candidate in state.budgets) {
+          final range = budgetRangeOf(
+            periodType: candidate.periodType,
+            monthKey: candidate.monthKey,
+            periodStart: candidate.periodStart,
+            periodEnd: candidate.periodEnd,
+          );
+          if (range == null) continue;
+          if (!budgetRangeContainsMonth(
+            periodStart: range.start,
+            periodEnd: range.end,
+            monthKey: monthKey,
+          )) {
+            continue;
           }
+          budget = candidate;
+          budgetRange = range;
         }
-        int? budgetCents;
-        for (final budget in state.budgets) {
-          if (budget.monthKey == monthKey) budgetCents = budget.amountCents;
-        }
+        // 未设预算 → 如实按当月聚合（不拿别的周期凑数）。
+        final range = budgetRange ?? budgetRangeOfKey(monthKey)!;
+        final spentCents = budgetSumSpentInRange(
+          entries: (await ref.watch(ledgerRepositoryProvider).list()).map(
+            (LedgerRecord record) => (
+              dateKey: record.dateKey,
+              isExpense: record.direction == LedgerDirection.out,
+              amountCents: record.amountCents,
+            ),
+          ),
+          periodStart: range.start,
+          periodEnd: range.end,
+        );
         final pendingBills = state.bills
             .where((PendingBill b) => b.monthKey == monthKey && b.isPending)
             .toList();
@@ -534,8 +579,11 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
           LedgerBudgetView(
             monthKey: monthKey,
             todayKey: todayKey,
-            budgetCents: budgetCents,
+            budgetCents: budget?.amountCents,
             spentCents: spentCents,
+            budgetPeriodType: budget?.periodType ?? budgetPeriodTypeMonth,
+            budgetPeriodStart: budget?.periodStart ?? '',
+            budgetPeriodEnd: budget?.periodEnd ?? '',
             subscriptions: state.subscriptions,
             pendingBills: pendingBills,
           ),

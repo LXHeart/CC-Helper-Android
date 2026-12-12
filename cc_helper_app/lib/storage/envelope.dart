@@ -375,13 +375,13 @@ class StorageKeys {
   ///   备份 19 键 → **20 键**（+ `sleep`）。
   static const String sleep = 'shelf-life-manager-v1_sleep';
 
-  /// 记账闭环独立键（**P1-3 新增**；月度预算 + 订阅/固定支出 + 待确认账单
-  ///   **同信封**，版本 1）。
+  /// 记账闭环独立键（**P1-3 新增**；预算（自然月 / 自定义周期）+ 订阅 /
+  ///   固定支出 + 待确认账单**同信封**，版本 1）。
   ///
   /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
   ///   备份 20 键 → **21 键**（+ `ledgerBudget`）。
   /// ⚠️ **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：PRD 明确排除消费
-  ///   评价/预算；本键只存两件中性事实功能（月度预算金额、订阅登记与待确认
+  ///   评价/预算；本键只存两件中性事实功能（预算金额、订阅登记与待确认
   ///   账单），仍排除消费评价与消费建议（见主设计文档第六章 §2.0）。
   static const String ledgerBudget = 'shelf-life-manager-v1_ledger_budget';
 }
@@ -986,37 +986,71 @@ class ScheduleEvent {
 // ============================================================================
 // P1-3 · 记账闭环模型（独立键 [StorageKeys.ledgerBudget]；版本 1）
 // ----------------------------------------------------------------------------
-// · 月度预算 + 订阅/固定支出 + 待确认账单**同信封** → 删除订阅连带其待确认
-//   账单在**同一提交**内原子完成；
+// · 预算（自然月 / 自定义周期）+ 订阅/固定支出 + 待确认账单**同信封** →
+//   删除订阅连带其待确认账单在**同一提交**内原子完成；
 // · **中性呈现、不评价消费**：预算只存金额，不存任何评价/建议文案；
 // · **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：仍排除消费评价与
 //   消费建议（见主设计文档第六章 §2.0）。
 // ============================================================================
 
-/// 一个月的预算（金额**分**存储；`monthKey` = `YYYY-MM`）。
+/// 一条预算（金额**分**存储；唯一键是 [monthKey]，即「周期键」）。
+///
+/// · 自然月（[periodType] = `month`，缺省）：[monthKey] = `YYYY-MM`；
+/// · 自定义周期（[periodType] = `custom`）：[monthKey] = `起..止`
+///   （由 [periodStart] / [periodEnd] 拼成，口径见
+///   `core_logic/ledger/budget.dart` 的 `budgetCustomPeriodKey`）。
+///
+/// ⚠️ 读侧兼容：旧信封没有周期字段 → `periodType` 按 `month` 读，
+///   起止为空串（信封版本保持 **1**，不迁移）。
 class MonthlyBudget {
-  /// 构造月度预算。
-  const MonthlyBudget({required this.monthKey, required this.amountCents});
+  /// 构造预算。
+  const MonthlyBudget({
+    required this.monthKey,
+    required this.amountCents,
+    this.periodType = 'month',
+    this.periodStart = '',
+    this.periodEnd = '',
+  });
 
-  /// 月份（`YYYY-MM`）。
+  /// 周期键（自然月 = 月份 `YYYY-MM`；自定义周期 = `起..止`）。
   final String monthKey;
 
   /// 预算金额（分；> 0）。
   final int amountCents;
 
+  /// 周期类型：`month` 自然月 / `custom` 自定义起止。
+  final String periodType;
+
+  /// 自定义周期的开始日期（`YYYY-MM-DD`；自然月时为空串）。
+  final String periodStart;
+
+  /// 自定义周期的结束日期（`YYYY-MM-DD`；自然月时为空串）。
+  final String periodEnd;
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'monthKey': monthKey,
     'amountCents': amountCents,
+    'periodType': periodType,
+    if (periodStart.isNotEmpty) 'periodStart': periodStart,
+    if (periodEnd.isNotEmpty) 'periodEnd': periodEnd,
   };
 
-  /// 存储形态 → 模型。
-  static MonthlyBudget fromMap(Map<String, dynamic> map) => MonthlyBudget(
-    monthKey: map['monthKey'] as String? ?? '',
-    amountCents: map['amountCents'] is num
-        ? (map['amountCents']! as num).toInt()
-        : 0,
-  );
+  /// 存储形态 → 模型（**缺周期字段 → 按自然月读**，向后兼容）。
+  static MonthlyBudget fromMap(Map<String, dynamic> map) {
+    final periodType = map['periodType'];
+    final periodStart = map['periodStart'];
+    final periodEnd = map['periodEnd'];
+    return MonthlyBudget(
+      monthKey: map['monthKey'] as String? ?? '',
+      amountCents: map['amountCents'] is num
+          ? (map['amountCents']! as num).toInt()
+          : 0,
+      periodType: periodType is String ? periodType : 'month',
+      periodStart: periodStart is String ? periodStart : '',
+      periodEnd: periodEnd is String ? periodEnd : '',
+    );
+  }
 }
 
 /// 一项订阅 / 固定支出（每月固定扣款的登记，不是账目本身）。
@@ -1052,7 +1086,8 @@ class Subscription {
   /// 每期扣款日（1~31；超当月天数按月末钳制，见 budget.dart）。
   final int dayOfMonth;
 
-  /// 起始月（`YYYY-MM`；周期锚点，扣款月按它算）。
+  /// 首次扣款月（`YYYY-MM`；登记时由用户指定，是周期锚点——
+  /// 扣款月按它算，不取登记月）。
   final String startMonthKey;
 
   /// 是否启用（暂停 = false，暂停期间不生成待确认账单）。
@@ -1187,7 +1222,7 @@ class LedgerBudgetEnvelope {
   /// 信封结构版本（当前 **1**）。
   final int version;
 
-  /// 月度预算列表（`monthKey` 唯一）。
+  /// 预算列表（`monthKey` = 周期键唯一；自然月 `YYYY-MM` / 自定义 `起..止`）。
   final List<MonthlyBudget> budgets;
 
   /// 订阅登记列表。

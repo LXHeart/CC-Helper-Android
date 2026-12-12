@@ -3,10 +3,13 @@
 // ----------------------------------------------------------------------------
 // 覆盖：
 //   S1  LedgerBudgetStore 五态（empty / ok / corrupted / badVersion /
-//       ioError）+ 条目级损坏（预算重复月 / 订阅分类集外 / 账单状态集外 /
-//       (subscriptionId, monthKey) 重复 = 损坏）；
-//   C1  命令层校验（订阅名 / 金额 / 分类 / 周期 / 扣款日同因失败）；
-//   B1  待确认账单生成（扣款日已到才生成、每月只一条、季度锚点、暂停不生成）；
+//       ioError）+ 条目级损坏（预算重复周期键 / 预算区间重叠 / 订阅分类集外 /
+//       账单状态集外 / (subscriptionId, monthKey) 重复 = 损坏）；
+//   C1  命令层校验（订阅名 / 金额 / 分类 / 周期 / 首次扣款月 / 扣款日同因失败）；
+//   Q1  预算周期（自然月 / 自定义起止：周期键、序列化保真、旧格式兼容、
+//       同周期键覆盖、区间重叠拒绝、覆盖先于重叠）；
+//   B1  待确认账单生成（扣款日已到才生成、每月只一条、首次扣款月锚点
+//       <季度 2/5/8/11 月>、暂停不生成）；
 //   B2  确认 / 忽略幂等（重复确认不重复落库——状态机层面；账目防重见工具测试）；
 //   D1  删除订阅连带未确认账单、已确认账单保留；
 //   E1  导出信封形状（version 1 + 三数组）。
@@ -84,6 +87,16 @@ Map<String, dynamic> _bill(
   'status': status,
   'createdAt': 100,
 };
+
+/// 读出预算列表（命令层读快照的 `budgets` 数组）。
+Future<List<Map<String, dynamic>>> _budgetsOf(
+  LedgerBudgetCommands commands,
+) async {
+  final read = await commands.read();
+  return ((read.data! as Map<String, dynamic>)['budgets'] as List)
+      .map((dynamic raw) => raw as Map<String, dynamic>)
+      .toList();
+}
 
 void main() {
   setUp(() {
@@ -166,6 +179,51 @@ void main() {
       final r = await LedgerBudgetStore(rawStore: raw).loadState();
       expect(r.state, 'corrupted');
     });
+
+    test('损坏：两条预算日期区间重叠（手改 / 旧数据）→ 不任选一条生效', () async {
+      Map<String, dynamic> custom(String start, String end, int cents) =>
+          <String, dynamic>{
+            'monthKey': '$start..$end',
+            'amountCents': cents,
+            'periodType': 'custom',
+            'periodStart': start,
+            'periodEnd': end,
+          };
+      // 自定义周期 2026-11-20..2026-12-20 与自然月 2026-12 区间重叠：
+      // 写侧不会落出这种数据，读到就按损坏处理（不挑一条当生效预算）。
+      final overlap = FakeRawStore();
+      overlap.seed(
+        _key,
+        jsonEncode(
+          _envelope(
+            budgets: <dynamic>[
+              custom('2026-11-20', '2026-12-20', 500000),
+              <String, dynamic>{'monthKey': '2026-12', 'amountCents': 100000},
+            ],
+          ),
+        ),
+      );
+      final overlapped = await LedgerBudgetStore(rawStore: overlap).loadState();
+      expect(overlapped.state, 'corrupted');
+      expect(overlapped.budgets, isEmpty, reason: '不替用户挑一条预算');
+      // 不重叠的多条预算仍然正常读（只有区间重叠才算损坏）。
+      final disjoint = FakeRawStore();
+      disjoint.seed(
+        _key,
+        jsonEncode(
+          _envelope(
+            budgets: <dynamic>[
+              custom('2026-11-20', '2026-12-20', 500000),
+              <String, dynamic>{'monthKey': '2027-01', 'amountCents': 100000},
+            ],
+          ),
+        ),
+      );
+      final disjointRead = await LedgerBudgetStore(rawStore: disjoint)
+          .loadState();
+      expect(disjointRead.state, 'ok');
+      expect(disjointRead.budgets, hasLength(2));
+    });
   });
 
   group('C1 命令层校验', () {
@@ -203,33 +261,39 @@ void main() {
         () => commands.addSubscription(
           name: ' ',
           amountCents: 100,
+          startMonthKey: '2026-12',
           dayOfMonth: 5,
         ),
         () => commands.addSubscription(
           name: '名' * 31,
           amountCents: 100,
+          startMonthKey: '2026-12',
           dayOfMonth: 5,
         ),
         () => commands.addSubscription(
           name: '工资',
           amountCents: 100,
           categoryId: 'salary',
+          startMonthKey: '2026-12',
           dayOfMonth: 5,
         ),
         () => commands.addSubscription(
           name: '会员',
           amountCents: 100,
           period: 'weekly',
+          startMonthKey: '2026-12',
           dayOfMonth: 5,
         ),
         () => commands.addSubscription(
           name: '会员',
           amountCents: 100,
+          startMonthKey: '2026-12',
           dayOfMonth: 0,
         ),
         () => commands.addSubscription(
           name: '会员',
           amountCents: 100,
+          startMonthKey: '2026-12',
           dayOfMonth: 32,
         ),
       ];
@@ -249,6 +313,340 @@ void main() {
       final read = await commands.read();
       expect((read.data! as Map<String, dynamic>)['subscriptions'], isEmpty);
     });
+
+    test('登记订阅：首次扣款月按用户指定落库（不是登记月）', () async {
+      final commands = _commands(FakeRawStore());
+      final added = await commands.addSubscription(
+        name: '季度会员',
+        amountCents: 9000,
+        period: 'quarterly',
+        startMonthKey: '2026-02',
+        dayOfMonth: 5,
+      );
+      expect(added.ok, isTrue);
+      final created =
+          (added.data! as Map<String, dynamic>)['subscription']
+              as Map<String, dynamic>;
+      expect(created['startMonthKey'], '2026-02');
+      final read = await commands.read();
+      final stored =
+          ((read.data! as Map<String, dynamic>)['subscriptions'] as List).single
+              as Map<String, dynamic>;
+      expect(stored['startMonthKey'], '2026-02');
+    });
+
+    test('登记订阅：首次扣款月非法 / 空串 → 稳定原因码，不落库', () async {
+      final commands = _commands(FakeRawStore());
+      for (final bad in <String>['2026-13', '2026-1', '']) {
+        final outcome = await commands.addSubscription(
+          name: '会员',
+          amountCents: 100,
+          startMonthKey: bad,
+          dayOfMonth: 5,
+        );
+        expect(outcome.ok, isFalse, reason: '「$bad」应被拒绝');
+        expect(outcome.reason, errSubscriptionStartMonthInvalid);
+      }
+      final read = await commands.read();
+      expect((read.data! as Map<String, dynamic>)['subscriptions'], isEmpty);
+    });
+
+    test('登记订阅：返回「同名同额同周期同扣款日、锚不同」的既有条目供如实披露', () async {
+      final commands = _commands(FakeRawStore());
+      final first = await commands.addSubscription(
+        name: '视频会员',
+        amountCents: 2500,
+        startMonthKey: '2026-12',
+        dayOfMonth: 5,
+      );
+      expect(first.ok, isTrue);
+      expect(
+        (first.data! as Map<String, dynamic>)['otherStartMonthKeys'],
+        isEmpty,
+      );
+      final second = await commands.addSubscription(
+        name: '视频会员',
+        amountCents: 2500,
+        startMonthKey: '2027-02',
+        dayOfMonth: 5,
+      );
+      expect(second.ok, isTrue);
+      expect(
+        (second.data! as Map<String, dynamic>)['otherStartMonthKeys'],
+        <String>['2026-12'],
+        reason: '只改锚 = 旧锚那条仍在，要如实回传给调用方披露',
+      );
+      // 金额 / 扣款日不同就不算同款条目（不误报）。
+      final different = await commands.addSubscription(
+        name: '视频会员',
+        amountCents: 2600,
+        startMonthKey: '2027-03',
+        dayOfMonth: 6,
+      );
+      expect(different.ok, isTrue);
+      expect(
+        (different.data! as Map<String, dynamic>)['otherStartMonthKeys'],
+        isEmpty,
+      );
+    });
+  });
+
+  group('Q1 预算周期（自然月 / 自定义起止）', () {
+    test('自定义周期预算：周期键 = 起..止，落库保真、读侧收回不判损坏', () async {
+      final raw = FakeRawStore();
+      final commands = _commands(raw);
+      final outcome = await commands.setBudget(
+        amountCents: 500000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      expect(outcome.ok, isTrue);
+      final saved =
+          (outcome.data! as Map<String, dynamic>)['budget']
+              as Map<String, dynamic>;
+      expect(saved['monthKey'], '2026-11-20..2026-12-20');
+      expect(saved['periodType'], 'custom');
+      expect(saved['periodStart'], '2026-11-20');
+      expect(saved['periodEnd'], '2026-12-20');
+      final state = await LedgerBudgetStore(rawStore: raw).loadState();
+      expect(state.state, 'ok', reason: '自定义周期键不得被判损坏');
+      final budget = state.budgets.single;
+      expect(budget.monthKey, '2026-11-20..2026-12-20');
+      expect(budget.amountCents, 500000);
+      expect(budget.periodType, 'custom');
+      expect(budget.periodStart, '2026-11-20');
+      expect(budget.periodEnd, '2026-12-20');
+    });
+
+    test('MonthlyBudget 序列化 roundtrip 保真（自定义周期含起止）', () {
+      const model = MonthlyBudget(
+        monthKey: '2026-11-20..2026-12-20',
+        amountCents: 500000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      final back = MonthlyBudget.fromMap(model.toMap());
+      expect(back.monthKey, model.monthKey);
+      expect(back.amountCents, model.amountCents);
+      expect(back.periodType, 'custom');
+      expect(back.periodStart, '2026-11-20');
+      expect(back.periodEnd, '2026-12-20');
+      expect(back.toMap(), model.toMap());
+    });
+
+    test('旧格式（无周期字段）读回默认自然月（向后兼容，信封版本仍是 1）', () async {
+      final raw = FakeRawStore();
+      raw.seed(
+        _key,
+        jsonEncode(
+          _envelope(
+            budgets: <dynamic>[
+              <String, dynamic>{'monthKey': '2026-12', 'amountCents': 100},
+            ],
+          ),
+        ),
+      );
+      final state = await LedgerBudgetStore(rawStore: raw).loadState();
+      expect(state.state, 'ok');
+      expect(state.envelope?['version'], 1);
+      final budget = state.budgets.single;
+      expect(budget.monthKey, '2026-12');
+      expect(budget.periodType, 'month');
+      expect(budget.periodStart, '');
+      expect(budget.periodEnd, '');
+    });
+
+    test('预算条目级损坏：周期类型集外 / 键与起止不一致 / 起止非法 → 损坏', () async {
+      final cases = <Map<String, dynamic>>[
+        // 周期类型集外（不猜成自然月）。
+        <String, dynamic>{
+          'monthKey': '2026-12',
+          'amountCents': 100,
+          'periodType': 'weekly',
+        },
+        // 自定义周期但键与起止对不上（不猜以哪个为准）。
+        <String, dynamic>{
+          'monthKey': '2026-12',
+          'amountCents': 100,
+          'periodType': 'custom',
+          'periodStart': '2026-11-20',
+          'periodEnd': '2026-12-20',
+        },
+        // 起晚于止。
+        <String, dynamic>{
+          'monthKey': '2026-12-20..2026-11-20',
+          'amountCents': 100,
+          'periodType': 'custom',
+          'periodStart': '2026-12-20',
+          'periodEnd': '2026-11-20',
+        },
+        // 缺起止。
+        <String, dynamic>{
+          'monthKey': '2026-11-20..2026-12-20',
+          'amountCents': 100,
+          'periodType': 'custom',
+        },
+      ];
+      for (final budget in cases) {
+        final raw = FakeRawStore();
+        raw.seed(_key, jsonEncode(_envelope(budgets: <dynamic>[budget])));
+        final state = await LedgerBudgetStore(rawStore: raw).loadState();
+        expect(state.state, 'corrupted', reason: '坏预算必须报损坏：$budget');
+      }
+      // 同周期键（自定义）重复 = 损坏（唯一性校验按周期键）。
+      final duplicate = FakeRawStore();
+      duplicate.seed(
+        _key,
+        jsonEncode(
+          _envelope(
+            budgets: <dynamic>[
+              <String, dynamic>{
+                'monthKey': '2026-11-20..2026-12-20',
+                'amountCents': 100,
+                'periodType': 'custom',
+                'periodStart': '2026-11-20',
+                'periodEnd': '2026-12-20',
+              },
+              <String, dynamic>{
+                'monthKey': '2026-11-20..2026-12-20',
+                'amountCents': 200,
+                'periodType': 'custom',
+                'periodStart': '2026-11-20',
+                'periodEnd': '2026-12-20',
+              },
+            ],
+          ),
+        ),
+      );
+      final duplicated = await LedgerBudgetStore(rawStore: duplicate)
+          .loadState();
+      expect(duplicated.state, 'corrupted');
+    });
+
+    test('同周期键重复设置 = 覆盖不新增（自定义周期同键异额也只留一条）', () async {
+      final commands = _commands(FakeRawStore());
+      await commands.setBudget(
+        amountCents: 500000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      await commands.setBudget(
+        amountCents: 600000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      final budgets = await _budgetsOf(commands);
+      expect(budgets, hasLength(1));
+      expect(budgets.single['monthKey'], '2026-11-20..2026-12-20');
+      expect(budgets.single['amountCents'], 600000);
+    });
+
+    test('覆盖先于重叠判定：同周期换金额成功，其余区间重叠才拒绝且不落库', () async {
+      final commands = _commands(FakeRawStore());
+      final first = await commands.setBudget(
+        amountCents: 500000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      expect(first.ok, isTrue);
+      // ① 同周期键改金额 = 覆盖（不得因「与自己做区间重叠」被拒）。
+      final overwrite = await commands.setBudget(
+        amountCents: 600000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      expect(overwrite.ok, isTrue);
+      expect((await _budgetsOf(commands)).single['amountCents'], 600000);
+      // ② 与它重叠的自然月 → 拒绝（同一时刻至多一条预算生效）。
+      final overlap = await commands.setBudget(
+        monthKey: '2026-12',
+        amountCents: 100000,
+      );
+      expect(overlap.ok, isFalse);
+      expect(overlap.reason, errBudgetPeriodOverlap);
+      final budgets = await _budgetsOf(commands);
+      expect(budgets, hasLength(1), reason: '被拒的预算不得落库');
+      expect(budgets.single['monthKey'], '2026-11-20..2026-12-20');
+      // ③ 不重叠的周期可以并存。
+      final disjoint = await commands.setBudget(
+        amountCents: 200000,
+        periodType: 'custom',
+        periodStart: '2027-01-01',
+        periodEnd: '2027-01-31',
+      );
+      expect(disjoint.ok, isTrue);
+      expect(await _budgetsOf(commands), hasLength(2));
+    });
+
+    test('先有自然月预算时，与之重叠的自定义周期 → 拒绝且不落库', () async {
+      final commands = _commands(FakeRawStore());
+      await commands.setBudget(monthKey: '2026-12', amountCents: 500000);
+      final overlap = await commands.setBudget(
+        amountCents: 100000,
+        periodType: 'custom',
+        periodStart: '2026-11-20',
+        periodEnd: '2026-12-20',
+      );
+      expect(overlap.ok, isFalse);
+      expect(overlap.reason, errBudgetPeriodOverlap);
+      // 重叠报错文案要告诉用户出路（按原周期重设 = 覆盖 / 整键清空后重设），
+      // 不能只说「重叠了」把人逼到整键清空却不知道能这么走。
+      final overlapText = ledgerBudgetReasonText(overlap.reason);
+      expect(overlapText, contains('覆盖'));
+      expect(overlapText, contains('清空预算与订阅'));
+      // 清空的真实后果说全：订阅登记 + 待确认账单（对齐设置页「清空预算与订阅」文案）。
+      expect(overlapText, contains('待确认账单'));
+      final budgets = await _budgetsOf(commands);
+      expect(budgets, hasLength(1));
+      expect(budgets.single['monthKey'], '2026-12');
+      expect(budgets.single['amountCents'], 500000);
+    });
+
+    test('自定义周期校验：缺起止 / 假日期 / 起晚于止 / 集外周期类型 → 稳定原因码', () async {
+      final commands = _commands(FakeRawStore());
+      final cases = <Future<CommandOutcome> Function()>[
+        () => commands.setBudget(
+          amountCents: 100,
+          periodType: 'custom',
+          periodStart: '2026-11-20',
+        ),
+        () => commands.setBudget(
+          amountCents: 100,
+          periodType: 'custom',
+          periodStart: '2026-02-30',
+          periodEnd: '2026-03-01',
+        ),
+        () => commands.setBudget(
+          amountCents: 100,
+          periodType: 'custom',
+          periodStart: '2026-12-20',
+          periodEnd: '2026-11-20',
+        ),
+        () => commands.setBudget(
+          monthKey: '2026-12',
+          amountCents: 100,
+          periodType: 'weekly',
+        ),
+      ];
+      final reasons = <String>[
+        errBudgetPeriodInvalid,
+        errBudgetPeriodInvalid,
+        errBudgetPeriodInvalid,
+        errBudgetPeriodTypeInvalid,
+      ];
+      for (var i = 0; i < cases.length; i++) {
+        final outcome = await cases[i]();
+        expect(outcome.ok, isFalse, reason: '第 $i 个用例应失败');
+        expect(outcome.reason, reasons[i]);
+      }
+      expect(await _budgetsOf(commands), isEmpty);
+    });
   });
 
   group('B1 待确认账单生成', () {
@@ -257,6 +655,7 @@ void main() {
       await commands.addSubscription(
         name: '视频会员',
         amountCents: 2500,
+        startMonthKey: '2026-12',
         dayOfMonth: 5,
       );
       final first = await commands.ensureBillsForMonth(
@@ -288,6 +687,7 @@ void main() {
       await commands.addSubscription(
         name: '视频会员',
         amountCents: 2500,
+        startMonthKey: '2026-12',
         dayOfMonth: 20,
       );
       final outcome = await commands.ensureBillsForMonth(
@@ -305,6 +705,7 @@ void main() {
         name: '季度会员',
         amountCents: 9000,
         period: 'quarterly',
+        startMonthKey: '2026-12',
         dayOfMonth: 5,
       );
       final jan = await commands.ensureBillsForMonth(
@@ -319,11 +720,52 @@ void main() {
       expect((mar.data! as Map<String, dynamic>)['generated'], 1);
     });
 
+    test('首次扣款月为 2 月的季度订阅：2/5/8/11 月各生成一条，其余月不生成', () async {
+      final commands = _commands(FakeRawStore());
+      await commands.addSubscription(
+        name: '季度会员',
+        amountCents: 9000,
+        period: 'quarterly',
+        startMonthKey: '2026-02',
+        dayOfMonth: 5,
+      );
+      const expected = <String, int>{
+        '2026-01': 0,
+        '2026-02': 1,
+        '2026-03': 0,
+        '2026-05': 1,
+        '2026-08': 1,
+        '2026-11': 1,
+      };
+      for (final entry in expected.entries) {
+        final month = entry.key;
+        final outcome = await commands.ensureBillsForMonth(
+          monthKey: month,
+          todayIso: '$month-09',
+        );
+        expect(
+          (outcome.data! as Map<String, dynamic>)['generated'],
+          entry.value,
+          reason: '$month 的生成条数不对',
+        );
+      }
+      final read = await commands.read();
+      final bills = (read.data! as Map<String, dynamic>)['bills'] as List;
+      expect(bills, hasLength(4));
+      expect(
+        bills
+            .map((dynamic raw) => (raw as Map<String, dynamic>)['monthKey'])
+            .toSet(),
+        <String>{'2026-02', '2026-05', '2026-08', '2026-11'},
+      );
+    });
+
     test('暂停的订阅不生成新账单', () async {
       final commands = _commands(FakeRawStore());
       final added = await commands.addSubscription(
         name: '视频会员',
         amountCents: 2500,
+        startMonthKey: '2026-12',
         dayOfMonth: 5,
       );
       final id =
@@ -345,6 +787,7 @@ void main() {
       await commands.addSubscription(
         name: '视频会员',
         amountCents: 2500,
+        startMonthKey: '2026-12',
         dayOfMonth: 5,
       );
       await commands.ensureBillsForMonth(
@@ -375,6 +818,7 @@ void main() {
       await commands.addSubscription(
         name: '视频会员',
         amountCents: 2500,
+        startMonthKey: '2026-12',
         dayOfMonth: 5,
       );
       await commands.ensureBillsForMonth(
@@ -398,6 +842,7 @@ void main() {
       final added = await commands.addSubscription(
         name: '视频会员',
         amountCents: 2500,
+        startMonthKey: '2026-12',
         dayOfMonth: 5,
       );
       final id =

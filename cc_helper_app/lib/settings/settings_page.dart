@@ -1979,7 +1979,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ];
       case ModuleKey.ledgerBudget:
         return const <String>[
-          '会被清掉：全部月度预算、订阅登记与待确认账单。',
+          '会被清掉：全部预算、订阅登记与待确认账单。',
           '不会被清掉：账目记录、物品、待办、体重记录、笔记、习惯与密钥。',
           '此操作不可撤销。',
         ];

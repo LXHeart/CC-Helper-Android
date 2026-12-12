@@ -144,11 +144,11 @@ void main() {
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
     // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50；
-    //   批 11 +alarm.set = 51；P1-1 +schedule 5 = 56；P1-4 +sleep 5 + habit.water_log / exercise_log 2 = 63；P1-6 +notes.attachSummary = 64；P1-3 + ledger.budget 2 / ledger.subscription 5 = **71**
+    //   批 11 +alarm.set = 51；P1-1 +schedule 5 = 56；P1-4 +sleep 5 + habit.water_log / exercise_log 2 = 63；P1-6 +notes.attachSummary = 64；P1-3 + ledger.budget 2 / ledger.subscription 5 = 71；PA-0D-gap Q4 + ledger.subscription.setActive 1 = **72**
     //   （工程设计 §2.6 + 批 11 AD-036；月度预算 + 订阅/固定支出是中性事实功能，
     //   仍排除消费评价与消费建议；设计见 docs/android/requirements/ledger/p1-3-budget-subscription.md——
     //   其 §0「需用户裁决」已按主设计文档第六章 §2.0 裁决选 A 改写纳入，2026-12-10）。
-    expect(schemas.length, 71);
+    expect(schemas.length, 72);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
     // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);

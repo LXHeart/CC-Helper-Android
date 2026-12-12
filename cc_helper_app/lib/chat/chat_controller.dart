@@ -54,6 +54,7 @@ import '../ai/prompts.dart';
 import '../ai/voice_recorder.dart';
 import '../agent/agent_loop.dart';
 import '../agent/briefing.dart';
+import '../agent/ledger_budget_briefing.dart';
 import '../agent/personal_memory_context.dart';
 import '../memory/personal_memory.dart';
 import '../agent/chat_history.dart';
@@ -2601,6 +2602,14 @@ class ChatController extends Notifier<ChatState> {
           deliveredExtras = extras;
           return extras;
         },
+        // P1-3 · Q3：待确认账单附加块（**只提醒、不入账**；读失败由
+        //   `ledgerBudgetBriefingExtras` 自行如实标「读取失败」，另一来源与
+        //   基础六块不受影响）。
+        ledgerBudgetExtrasProvider: (String dateKey) =>
+            ledgerBudgetBriefingExtras(
+              services: ref.read(toolServicesProvider),
+              dateKey: dateKey,
+            ),
       );
       final dateKey = todayIso();
       if (_briefingSentDate == dateKey) return; // 会话内已发过（写失败的兜底）

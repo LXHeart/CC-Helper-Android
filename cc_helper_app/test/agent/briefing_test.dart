@@ -21,6 +21,7 @@ import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/kit_service.dart';
+import 'package:cc_helper_app/agent/ledger_budget_briefing.dart';
 import 'package:cc_helper_app/memory/weekly_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,6 +178,31 @@ void main() {
         frequency: _MemoryFrequency(),
       );
       expect((await withoutSummary.build()).items, hasLength(6));
+    });
+
+    test('Q3：接上待确认账单附加块、当月没有待确认账单 → 仍原六块（附加块机制零侵入）', () async {
+      final services = buildDefaultToolServices();
+      // 没有登记任何订阅 → 附加块来源返回空列表 → 块数与未接该来源时逐块一致。
+      final builder = LocalBriefingBuilder(
+        services: services,
+        frequency: _MemoryFrequency(),
+        ledgerBudgetExtrasProvider: (String dateKey) =>
+            ledgerBudgetBriefingExtras(services: services, dateKey: dateKey),
+      );
+      final briefing = await builder.build();
+      expect(briefing.items, hasLength(6));
+      expect(briefing.items.map((item) => item.title), <String>[
+        '物品',
+        '今日记账',
+        '待办',
+        '瘦了么',
+        '睡眠',
+        '运动',
+      ]);
+      expect(
+        briefing.items.map((item) => item.title),
+        isNot(contains(kLedgerBudgetBriefingTitle)),
+      );
     });
 
     test('物品：已过期 / 即将到期 / 管理中（F9.3「管理中」= 未处理的全部物品）', () async {

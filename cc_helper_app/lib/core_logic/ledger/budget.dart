@@ -1,5 +1,5 @@
 // ============================================================================
-// core_logic/ledger/budget.dart —— 月度预算 + 订阅/固定支出（P1-3 纯逻辑层）
+// core_logic/ledger/budget.dart —— 预算 + 订阅/固定支出（P1-3 纯逻辑层）
 // ----------------------------------------------------------------------------
 // 依据：审阅报告 P1-3（记账闭环：预算 + 订阅/固定支出）+ 本批设计文档
 // `docs/android/requirements/ledger/p1-3-budget-subscription.md`。
@@ -15,7 +15,9 @@
 // · 纯 Dart、零 Flutter 依赖，不碰存储与网络；
 // · 金额全程**整数分**（与 ledger.dart 同口径）；
 // · 百分比用**千分比整数**（1 单位 = 0.1 个百分点）算，不经过浮点；
-// · 扣款日按月末钳制（31 日的订阅在 2 月按 28/29 日算，不猜到下月）。
+// · 扣款日按月末钳制（31 日的订阅在 2 月按 28/29 日算，不猜到下月）；
+// · 预算周期 = **自然月**（周期键 `YYYY-MM`）或**自定义起止**（周期键
+//   `起..止`）；区间判定含两端，同一时刻至多一条预算生效（写侧拒绝重叠）。
 // ============================================================================
 
 import 'ledger.dart' show ledgerDaysInMonth, ledgerIsRealDate;
@@ -45,6 +47,164 @@ String budgetMonthKeyOfIndex(int index) {
 String budgetAddMonths(String monthKey, int n) {
   if (!budgetIsMonthKey(monthKey)) return '';
   return budgetMonthKeyOfIndex(budgetMonthIndex(monthKey) + n);
+}
+
+// ---------------------------------------------------------------------------
+// 预算周期（Q1 已定：自然月与自定义周期都做，用户自选）
+//
+// · 自然月 → 周期键 = 月份键 `YYYY-MM`（与既有预算键一致，读侧兼容）；
+// · 自定义周期 → 周期键 = `起..止`（`YYYY-MM-DD..YYYY-MM-DD`，起止由用户指定）；
+// · 区间判断**含两端**；「某月是否落在周期内」= 该月任一天落在区间内（按月
+//   查询时找当期适用预算的口径）；
+// · 同周期键 = 同一条预算（重复设置 = 覆盖）；不同周期键的日期区间**重叠 =
+//   拒绝**（同一时刻至多一条生效）——判定顺序在命令层：先覆盖、再判重叠。
+// ---------------------------------------------------------------------------
+
+/// 预算周期类型：自然月（周期键 = 月份键）。
+const String budgetPeriodTypeMonth = 'month';
+
+/// 预算周期类型：自定义起止（周期键 = `起..止`）。
+const String budgetPeriodTypeCustom = 'custom';
+
+/// 周期类型是否合法（`month` / `custom`）。
+bool budgetIsPeriodType(String periodType) =>
+    periodType == budgetPeriodTypeMonth || periodType == budgetPeriodTypeCustom;
+
+/// 自然月周期键（= 月份键本身；非法月份 → `''`）。
+String budgetMonthPeriodKey(String monthKey) =>
+    budgetIsMonthKey(monthKey) ? monthKey : '';
+
+/// 自定义周期键（`起..止`；起止不是真实日期或起晚于止 → `''`）。
+///
+/// 同起止必然同键 → 周期键可作预算唯一键（`MonthlyBudget.monthKey`）。
+String budgetCustomPeriodKey({
+  required String periodStart,
+  required String periodEnd,
+}) {
+  if (!budgetIsDateKey(periodStart) || !budgetIsDateKey(periodEnd)) return '';
+  if (periodStart.compareTo(periodEnd) > 0) return '';
+  return '$periodStart..$periodEnd';
+}
+
+/// 周期键是否合法（自然月 `YYYY-MM` 或自定义 `起..止`）。
+bool budgetIsPeriodKey(String periodKey) => budgetRangeOfKey(periodKey) != null;
+
+/// 周期键 → 起止区间（自然月 → 当月首日 / 末日；自定义键 → 起止；非法 → null）。
+({String start, String end})? budgetRangeOfKey(String periodKey) {
+  if (budgetIsMonthKey(periodKey)) {
+    final year = int.parse(periodKey.substring(0, 4));
+    final month = int.parse(periodKey.substring(5, 7));
+    final lastDay = ledgerDaysInMonth(year, month);
+    return (
+      start: '$periodKey-01',
+      end: '$periodKey-${lastDay.toString().padLeft(2, '0')}',
+    );
+  }
+  final sep = periodKey.indexOf('..');
+  if (sep < 0) return null;
+  final start = periodKey.substring(0, sep);
+  final end = periodKey.substring(sep + 2);
+  if (budgetCustomPeriodKey(periodStart: start, periodEnd: end) != periodKey) {
+    return null;
+  }
+  return (start: start, end: end);
+}
+
+/// 预算的适用区间（自定义周期用起止；自然月用 [monthKey] 的整月；非法 → null）。
+///
+/// ⚠️ 自定义周期时 [monthKey] 不参与判定（周期键由起止生成），与命令层
+///   `setBudget` 的口径一致。
+({String start, String end})? budgetRangeOf({
+  required String periodType,
+  required String monthKey,
+  String periodStart = '',
+  String periodEnd = '',
+}) {
+  if (periodType == budgetPeriodTypeCustom) {
+    if (budgetCustomPeriodKey(
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+    ).isEmpty) {
+      return null;
+    }
+    return (start: periodStart, end: periodEnd);
+  }
+  if (periodType == budgetPeriodTypeMonth) return budgetRangeOfKey(monthKey);
+  return null;
+}
+
+/// 某日是否落在周期区间内（**含两端**；任一侧非法 → false）。
+bool budgetRangeContainsDate({
+  required String periodStart,
+  required String periodEnd,
+  required String dateKey,
+}) {
+  if (!budgetIsDateKey(periodStart) || !budgetIsDateKey(periodEnd)) {
+    return false;
+  }
+  if (periodStart.compareTo(periodEnd) > 0) return false;
+  if (!budgetIsDateKey(dateKey)) return false;
+  return dateKey.compareTo(periodStart) >= 0 &&
+      dateKey.compareTo(periodEnd) <= 0;
+}
+
+/// 某月是否落在周期区间内（**该月任一天在区间内即为真**）。
+///
+/// 用于按月查询「当期适用哪条预算」：自定义周期与所查月份有交集即适用。
+bool budgetRangeContainsMonth({
+  required String periodStart,
+  required String periodEnd,
+  required String monthKey,
+}) {
+  final monthRange = budgetRangeOfKey(monthKey);
+  if (monthRange == null) return false;
+  if (!budgetIsDateKey(periodStart) || !budgetIsDateKey(periodEnd)) {
+    return false;
+  }
+  if (periodStart.compareTo(periodEnd) > 0) return false;
+  return periodStart.compareTo(monthRange.end) <= 0 &&
+      periodEnd.compareTo(monthRange.start) >= 0;
+}
+
+/// 两个日期区间是否重叠（**端点相接也算重叠**：同一天不能归两条预算）。
+bool budgetRangesOverlap({
+  required String startA,
+  required String endA,
+  required String startB,
+  required String endB,
+}) {
+  if (!budgetIsDateKey(startA) || !budgetIsDateKey(endA)) return false;
+  if (!budgetIsDateKey(startB) || !budgetIsDateKey(endB)) return false;
+  if (startA.compareTo(endA) > 0) return false;
+  if (startB.compareTo(endB) > 0) return false;
+  return startA.compareTo(endB) <= 0 && startB.compareTo(endA) <= 0;
+}
+
+/// 区间已用聚合用的最小事实（日期 / 是否支出 / 金额分）。
+///
+/// 纯逻辑层不认仓储类型：调用方把账目记录映射成这三样再传进来。
+typedef BudgetSpendFact = ({String dateKey, bool isExpense, int amountCents});
+
+/// 区间内支出合计（只计 `isExpense` 的记录；`dateKey` 落在区间内，
+/// **含两端**）。
+int budgetSumSpentInRange({
+  required Iterable<BudgetSpendFact> entries,
+  required String periodStart,
+  required String periodEnd,
+}) {
+  var total = 0;
+  for (final entry in entries) {
+    if (!entry.isExpense) continue;
+    if (!budgetRangeContainsDate(
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+      dateKey: entry.dateKey,
+    )) {
+      continue;
+    }
+    total += entry.amountCents;
+  }
+  return total;
 }
 
 /// 订阅周期 → 间隔月数。

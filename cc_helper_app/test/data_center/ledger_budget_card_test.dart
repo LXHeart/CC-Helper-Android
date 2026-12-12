@@ -2,15 +2,31 @@
 // test/data_center/ledger_budget_card_test.dart —— P1-3 数据中心预算卡片
 // ----------------------------------------------------------------------------
 // · 预算行：已设预算显示「预算 / 已支出 / 已用 X%」（中性事实，无评价词）；
-//   未设预算如实显示「未设置预算」；
-// · 待确认账单行 + 「确认入账」：点确认后账单消失、账目多一笔；
-// · 「设置预算」弹层：输金额保存后预算行更新。
+//   未设预算如实显示「未设置预算」，已支出只算当月（不把别的月份凑进来）；
+// · 待确认账单行 + 「确认入账」：点确认后账单消失、账目多一笔；账单行也带
+//   首次扣款月（用例故意让订阅锚 2026-11 与账单月 / 当月 2026-12 不同，锚必须
+//   取自订阅；「两条只差锚的订阅同月各一张账单」的场景在
+//   test/agent/ledger_budget_tools_test.dart 的候选行用例里造并断言）；
+// · 订阅行带首次扣款月；删除弹层范围行带「周期 · 扣款日 · 首次扣款」
+//   （不可逆的一步要能核对删的是哪一条锚）；启用开关点一下走命令层暂停，
+//   卡片按新状态刷新；
+//   季度订阅行写「每季度 · 扣款日 N 号 · 首次扣款 YYYY-MM」（不写「每月 N 号」）；
+// · 「设置预算」弹层：输金额保存后预算行更新；有自然月 / 自定义周期选择，
+//   自定义起止必填（缺失 / 起晚于止就地拦截、不落库）；与已有预算区间重叠
+//   就地显示原因（含「待确认账单」后果）且不落库；
+// · 自定义周期预算：起止随预算落库，预算行如实显示周期起止，已用 = 区间内
+//   支出合计（含端点、不含区间外）；数据里出现两条区间重叠的预算 → 读侧判损坏，
+//   卡片如实报读取失败（不挑一条显示）；
+// · 「登记订阅」弹层：首次扣款月由用户输入并随订阅落库；缺它 / 格式非法
+//   → 必填校验拦截、不落库；另建了一条同名同额同周期同扣款日（仅首次扣款月
+//   不同）的订阅 → 弹层照常关闭，但卡片留下与对话工具同一句披露（C11）。
 //
 // 泵卡片用内存后端会话（与 data_center_test 同型）；固定时钟 2026-12-09。
 // ============================================================================
 
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/commands/ledger_budget_commands.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
@@ -166,6 +182,29 @@ void main() {
     expect(line, contains('未设置预算'));
   });
 
+  testWidgets('未设预算 + 有跨月账目：已支出只算当月，不把别的月份凑进来', (tester) async {
+    final store = FakeRawStore();
+    store.seed(
+      StorageKeys.main,
+      jsonEncode(
+        _mainEnvelope(
+          ledger: <Map<String, dynamic>>[
+            _ledgerEntry(id: 'led_11', amountFen: 40000, date: '2026-11-30'),
+            _ledgerEntry(id: 'led_12', amountFen: 30000, date: '2026-12-01'),
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    final line = tester
+        .widget<Text>(find.byKey(const Key('ledger-budget-line')))
+        .data!;
+    expect(line, contains('未设置预算'));
+    expect(line, contains('¥300.00'), reason: '未设预算时按本月（2026-12）整月聚合');
+    expect(line, isNot(contains('¥400.00')), reason: '上月账目不参与');
+    expect(line, isNot(contains('¥700.00')), reason: '不是全量账目求和');
+  });
+
   testWidgets('待确认账单：点「确认入账」后账单消失、账目多一笔', (tester) async {
     final store = FakeRawStore();
     store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
@@ -181,7 +220,9 @@ void main() {
               'categoryId': 'entertainment',
               'period': 'monthly',
               'dayOfMonth': 5,
-              'startMonthKey': '2026-12',
+              // 锚 2026-11 与账单月 / 固定时钟当月 2026-12 故意错开：账单行上的
+              // 「首次扣款」只能取自订阅，取 bill.monthKey / 当月都会写错。
+              'startMonthKey': '2026-11',
               'active': true,
               'createdAt': 100,
             },
@@ -203,6 +244,16 @@ void main() {
     final session = await buildSession(store);
     await pumpCard(tester, session);
     expect(find.text('视频会员'), findsWidgets);
+    // 订阅行如实带出扣款日与首次扣款月（Q5 之后光看周期 + 扣款日推不出扣款月份）；
+    // 待确认账单行也带锚点：这里锚 2026-11、账单月与当月都是 2026-12，取
+    // bill.monthKey / view.monthKey 会写成 2026-12 而红，锚只能取自订阅。
+    expect(find.textContaining('扣款日 5 号'), findsOneWidget);
+    expect(find.textContaining('首次扣款 2026-11'), findsNWidgets(2));
+    expect(
+      find.textContaining('扣款日 2026-12-05 · 首次扣款 2026-11'),
+      findsOneWidget,
+      reason: '账单行与工具卡同口径带出订阅的首次扣款月（不是账单月）',
+    );
     expect(
       find.byKey(const Key('ledger-bill-confirm-bill_sub_1_2026-12')),
       findsOneWidget,
@@ -222,6 +273,84 @@ void main() {
     expect(entries.single.amountCents, 2500);
   });
 
+  testWidgets('订阅启用开关：点开关 → 命令层真的暂停，卡片按新状态刷新', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          subscriptions: <dynamic>[
+            <String, dynamic>{
+              'id': 'sub_1',
+              'name': '视频会员',
+              'amountCents': 2500,
+              'categoryId': 'entertainment',
+              'period': 'monthly',
+              // 扣款日 20 号、今天 2026-12-09 → 不生成账单，只验证开关本身。
+              'dayOfMonth': 20,
+              'startMonthKey': '2026-12',
+              'active': true,
+              'createdAt': 100,
+            },
+          ],
+        ),
+      ),
+    );
+    final session = await buildSession(store);
+    await pumpCard(tester, session);
+    const switchKey = Key('ledger-subscription-active-sub_1');
+    expect(tester.widget<Switch>(find.byKey(switchKey)).value, isTrue);
+    await tester.tap(find.byKey(switchKey));
+    await _settle(tester);
+    // 命令层真的翻转了（不是只改界面的假开关）。
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.state, 'ok');
+    expect(read.subscriptions.single.active, isFalse);
+    // 卡片随命令层写成功的变更信号重算 → 同一个开关显示新状态。
+    expect(tester.widget<Switch>(find.byKey(switchKey)).value, isFalse);
+  });
+
+  testWidgets('删除订阅弹层：范围行带周期 / 扣款日 / 首次扣款月 → 删哪条锚可核对', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          subscriptions: <dynamic>[
+            <String, dynamic>{
+              'id': 'sub_1',
+              'name': '视频会员',
+              'amountCents': 2500,
+              'categoryId': 'entertainment',
+              'period': 'monthly',
+              // 扣款日 20 号、今天 2026-12-09 → 不生成账单，只看删除弹层。
+              'dayOfMonth': 20,
+              'startMonthKey': '2026-12',
+              'active': true,
+              'createdAt': 100,
+            },
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-subscription-delete-sub_1')));
+    await _settle(tester);
+    // 删除不可撤销：弹层范围行必须是「周期 · 扣款日 · 首次扣款」这行字——
+    // 同名同额同周期同扣款日的两条订阅只差锚点，只写名称用户核对不了（C12）。
+    expect(find.text('要删掉「视频会员」这项订阅吗？'), findsOneWidget);
+    expect(find.text('每月 · 扣款日 20 号 · 首次扣款 2026-12'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const Key('ledger-subscription-delete-confirm-sub_1')),
+    );
+    await _settle(tester);
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.state, 'ok');
+    expect(read.subscriptions, isEmpty, reason: '确认后订阅真的被删掉');
+  });
+
   testWidgets('「设置预算」弹层：输金额保存后预算行更新', (tester) async {
     final store = FakeRawStore();
     store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
@@ -238,5 +367,376 @@ void main() {
         .widget<Text>(find.byKey(const Key('ledger-budget-line')))
         .data!;
     expect(line, contains('¥5,000.00'));
+  });
+
+  testWidgets('「设置预算」弹层：有自然月 / 自定义周期选项；选自定义后起止必填', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-budget-set')));
+    await _settle(tester);
+    // 默认自然月：只有金额输入，没有起止输入。
+    expect(find.byKey(const Key('ledger-budget-period-type')), findsOneWidget);
+    expect(find.byKey(const Key('ledger-budget-period-start')), findsNothing);
+    // 切到自定义周期 → 起止输入出现。
+    await tester.tap(find.byKey(const Key('ledger-budget-period-type')));
+    await _settle(tester);
+    await tester.tap(find.text('自定义周期').last);
+    await _settle(tester);
+    expect(find.byKey(const Key('ledger-budget-period-start')), findsOneWidget);
+    expect(find.byKey(const Key('ledger-budget-period-end')), findsOneWidget);
+    // 金额填了、起止没填 → 就地拦截，弹层不关、不落库。
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-amount')),
+      '5000',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-save')));
+    await _settle(tester);
+    expect(
+      find.text('自定义周期要填真实的起止日期（YYYY-MM-DD），且开始日期不能晚于结束日期。'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('ledger-budget-save')), findsOneWidget);
+    // 起晚于止 → 同因拦截。
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-period-start')),
+      '2026-12-05',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-period-end')),
+      '2026-11-20',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-save')));
+    await _settle(tester);
+    expect(find.byKey(const Key('ledger-budget-save')), findsOneWidget);
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.budgets, isEmpty);
+  });
+
+  testWidgets('「设置预算」弹层：自定义周期起止随预算落库、预算行显示周期起止', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-budget-set')));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-amount')),
+      '5000',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-period-type')));
+    await _settle(tester);
+    await tester.tap(find.text('自定义周期').last);
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-period-start')),
+      '2026-11-20',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-period-end')),
+      '2026-12-05',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-save')));
+    await _settle(tester);
+    expect(find.byKey(const Key('ledger-budget-save')), findsNothing);
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.state, 'ok');
+    final budget = read.budgets.single;
+    expect(budget.monthKey, '2026-11-20..2026-12-05');
+    expect(budget.periodType, 'custom');
+    expect(budget.periodStart, '2026-11-20');
+    expect(budget.periodEnd, '2026-12-05');
+    expect(budget.amountCents, 500000);
+    // provider 区间读侧已生效：预算行如实写周期起止。
+    final line = tester
+        .widget<Text>(find.byKey(const Key('ledger-budget-line')))
+        .data!;
+    expect(line, contains('2026-11-20 至 2026-12-05'));
+  });
+
+  testWidgets('自定义周期预算行：区间内支出参与已用（区间外与端点口径）', (tester) async {
+    final store = FakeRawStore();
+    store.seed(
+      StorageKeys.main,
+      jsonEncode(
+        _mainEnvelope(
+          ledger: <Map<String, dynamic>>[
+            // 区间外（起点前一天）。
+            _ledgerEntry(id: 'led_1', amountFen: 300000, date: '2026-11-19'),
+            // 起点当天（含端点）。
+            _ledgerEntry(id: 'led_2', amountFen: 100000, date: '2026-11-20'),
+            // 终点当天（含端点）。
+            _ledgerEntry(id: 'led_3', amountFen: 150000, date: '2026-12-05'),
+            // 区间外（终点后一天）。
+            _ledgerEntry(id: 'led_4', amountFen: 200000, date: '2026-12-06'),
+          ],
+        ),
+      ),
+    );
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          budgets: <dynamic>[
+            <String, dynamic>{
+              'monthKey': '2026-11-20..2026-12-05',
+              'amountCents': 500000,
+              'periodType': 'custom',
+              'periodStart': '2026-11-20',
+              'periodEnd': '2026-12-05',
+            },
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    final line = tester
+        .widget<Text>(find.byKey(const Key('ledger-budget-line')))
+        .data!;
+    expect(line, contains('周期 2026-11-20 至 2026-12-05'));
+    expect(line, contains('¥5,000.00'));
+    expect(line, contains('¥2,500.00'), reason: '只计区间内（含端点）支出');
+    expect(line, contains('已用 50.0%'));
+    for (final word in <String>['超支', '花太多', '建议', '省']) {
+      expect(line, isNot(contains(word)));
+    }
+  });
+
+  testWidgets('「设置预算」弹层：与已有预算区间重叠 → 就地显示原因、不落库', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          budgets: <dynamic>[
+            <String, dynamic>{'monthKey': '2026-12', 'amountCents': 500000},
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-budget-set')));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-amount')),
+      '1000',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-period-type')));
+    await _settle(tester);
+    await tester.tap(find.text('自定义周期').last);
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-period-start')),
+      '2026-11-20',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-period-end')),
+      '2026-12-20',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-save')));
+    await _settle(tester);
+    // 命令层拒绝 → 弹层不关、就地显示原因（含出路与「待确认账单」这一真实后果）。
+    expect(find.byKey(const Key('ledger-budget-save')), findsOneWidget);
+    final errorFinder = find.textContaining('这个周期和已有预算的日期重叠了');
+    expect(errorFinder, findsOneWidget);
+    expect(tester.widget<Text>(errorFinder).data!, contains('待确认账单'));
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.budgets, hasLength(1));
+    expect(read.budgets.single.amountCents, 500000);
+  });
+
+  testWidgets('季度订阅行：周期 / 扣款日 / 首次扣款月一致，不写「每月 N 号」', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          subscriptions: <dynamic>[
+            <String, dynamic>{
+              'id': 'sub_q',
+              'name': '季度会员',
+              'amountCents': 9900,
+              'categoryId': 'entertainment',
+              'period': 'quarterly',
+              'dayOfMonth': 5,
+              'startMonthKey': '2026-02',
+              'active': true,
+              'createdAt': 100,
+            },
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    // 2026-12 不是 2 月锚季度订阅的扣款月 → 不生成账单，只看订阅行文案。
+    expect(find.textContaining('每季度 · 扣款日 5 号 · 首次扣款 2026-02'), findsOneWidget);
+    expect(
+      find.textContaining('每月 5 号'),
+      findsNothing,
+      reason: '季度订阅不能同时说「每月 5 号」',
+    );
+  });
+
+  testWidgets('数据里出现两条区间重叠的预算 → 卡片如实报读取失败，不挑一条显示', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          budgets: <dynamic>[
+            <String, dynamic>{
+              'monthKey': '2026-11-20..2026-12-20',
+              'amountCents': 500000,
+              'periodType': 'custom',
+              'periodStart': '2026-11-20',
+              'periodEnd': '2026-12-20',
+            },
+            <String, dynamic>{'monthKey': '2026-12', 'amountCents': 100000},
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    // 写侧不会落出重叠预算；读侧判损坏 → 卡片不任选一条显示。
+    expect(find.byKey(const Key('ledger-budget-error')), findsOneWidget);
+    expect(find.byKey(const Key('ledger-budget-line')), findsNothing);
+    expect(find.textContaining('¥5,000.00'), findsNothing);
+    expect(find.textContaining('¥1,000.00'), findsNothing);
+  });
+
+  testWidgets('「登记订阅」弹层：首次扣款月随订阅落库', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-subscription-add')));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-name')),
+      '视频会员',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-amount')),
+      '25',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-start-month')),
+      '2026-02',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-day')),
+      '5',
+    );
+    await tester.tap(find.byKey(const Key('ledger-subscription-save')));
+    await _settle(tester);
+    // 保存成功 → 弹层关闭。
+    expect(find.byKey(const Key('ledger-subscription-save')), findsNothing);
+    // 库里没有同名同额同周期同扣款日的订阅 → 不做多余提示。
+    expect(find.byKey(const Key('ledger-subscription-notice')), findsNothing);
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.state, 'ok');
+    expect(read.subscriptions, hasLength(1));
+    expect(read.subscriptions.single.startMonthKey, '2026-02');
+  });
+
+  testWidgets('「登记订阅」弹层：另建了同名同额同周期同扣款日的订阅 → 卡片如实披露（C11）', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          subscriptions: <dynamic>[
+            <String, dynamic>{
+              'id': 'sub_old',
+              'name': '视频会员',
+              'amountCents': 2500,
+              'categoryId': 'entertainment',
+              'period': 'monthly',
+              'dayOfMonth': 5,
+              'startMonthKey': '2026-11',
+              'active': true,
+              'createdAt': 100,
+            },
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-subscription-add')));
+    await _settle(tester);
+    // 除首次扣款月外全部相同 → 命令层按快照实测报出旧锚 2026-11。
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-name')),
+      '视频会员',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-amount')),
+      '25',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-start-month')),
+      '2026-12',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-day')),
+      '5',
+    );
+    await tester.tap(find.byKey(const Key('ledger-subscription-save')));
+    await _settle(tester);
+    // 弹层照常关闭（登记是合法操作），但卡片必须留下如实披露。
+    expect(find.byKey(const Key('ledger-subscription-save')), findsNothing);
+    final noticeFinder = find.byKey(const Key('ledger-subscription-notice'));
+    expect(noticeFinder, findsOneWidget);
+    // 与对话工具成功卡**同一句**（同一个文案函数，两入口同口径）。
+    expect(
+      tester.widget<Text>(noticeFinder).data,
+      ledgerOtherStartMonthDisclosure(<String>['2026-11']),
+    );
+    expect(tester.widget<Text>(noticeFinder).data, contains('首次扣款 2026-11'));
+    expect(tester.widget<Text>(noticeFinder).data, contains('删了重登'));
+    // 披露不改变落库结果：确实是两笔（旧锚那条仍在）。
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.subscriptions, hasLength(2));
+    expect(
+      read.subscriptions.map((Subscription s) => s.startMonthKey),
+      containsAll(<String>['2026-11', '2026-12']),
+    );
+  });
+
+  testWidgets('「登记订阅」弹层：缺首次扣款月 / 格式非法 → 拦截、不落库', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-subscription-add')));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-name')),
+      '视频会员',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-amount')),
+      '25',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-day')),
+      '5',
+    );
+    // ① 不填首次扣款月 → 必填校验拦截，弹层不关。
+    await tester.tap(find.byKey(const Key('ledger-subscription-save')));
+    await _settle(tester);
+    expect(find.text('首次扣款月要写成 YYYY-MM 这样的真实月份。'), findsOneWidget);
+    expect(find.byKey(const Key('ledger-subscription-save')), findsOneWidget);
+    // ② 格式非法 → 同因拦截。
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-start-month')),
+      '2026-13',
+    );
+    await tester.tap(find.byKey(const Key('ledger-subscription-save')));
+    await _settle(tester);
+    expect(find.text('首次扣款月要写成 YYYY-MM 这样的真实月份。'), findsOneWidget);
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.subscriptions, isEmpty);
   });
 }

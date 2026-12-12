@@ -6,7 +6,7 @@
 //
 //
 // · **中性呈现、不评价消费**：只显示「预算 / 已支出 / 已用 X%」，
-// 不出任何消费评价与建议；
+// 不出任何消费评价与建议；自定义周期预算如实显示周期起止；
 // · **订阅账单绝不静默记账**：待确认账单只由用户点「确认入账」才落库
 // （走 `lib/agent/ledger_budget_billing.dart` 的共享确认流）；
 // · 写操作只经命令层 / 共享确认流（本文件不开第二条落库路径）。
@@ -23,20 +23,30 @@ import '../agent/commands/ledger_budget_commands.dart'
     show
         LedgerBudgetCommands,
         errBudgetAmountInvalid,
+        errBudgetPeriodInvalid,
         errSubscriptionAmountInvalid,
         errSubscriptionDayInvalid,
         errSubscriptionNameEmpty,
         errSubscriptionNameTooLong,
-        ledgerBudgetReasonText;
+        errSubscriptionStartMonthInvalid,
+        ledgerBudgetReasonText,
+        ledgerOtherStartMonthDisclosure;
 import '../agent/data_repositories.dart' show ledgerCategoryName;
 import '../agent/domain_models.dart' show RecordSource;
 import '../agent/ledger_budget_billing.dart'
     show billConfirmReasonText, confirmSubscriptionBill;
 import '../agent/tools/ledger_tools.dart'
     show formatMoney, parseLedgerAmountFen;
-import '../agent/tools/ledger_budget_tools.dart' show subscriptionPeriodLabel;
+import '../agent/tools/ledger_budget_tools.dart'
+    show billDueDateTag, subscriptionIdentityLabel;
 import '../core_logic/ledger/budget.dart'
-    show budgetPermilleText, budgetUsedPermille;
+    show
+        budgetCustomPeriodKey,
+        budgetIsMonthKey,
+        budgetPeriodTypeCustom,
+        budgetPeriodTypeMonth,
+        budgetPermilleText,
+        budgetUsedPermille;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
 import '../storage/envelope.dart';
 import '../tokens/app_tokens.dart';
@@ -55,6 +65,11 @@ class LedgerBudgetCard extends ConsumerStatefulWidget {
 
 class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
   String? _errorText;
+
+  /// 登记订阅后的**如实提示**（不是错误）：另建了一条同名同额同周期同扣款日、
+  /// 只是首次扣款月不同的订阅时，弹层关掉也要把这句留在卡片上（C11：
+  /// 对话工具成功卡披露同一句，两入口同口径）。
+  String? _noticeText;
 
   LedgerBudgetCommands get _commands => ref.read(ledgerBudgetCommandsProvider);
 
@@ -80,17 +95,7 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
           );
         }
         final view = read.value!;
-        final permille = view.budgetCents == null
-            ? null
-            : budgetUsedPermille(
-                spentCents: view.spentCents,
-                budgetCents: view.budgetCents!,
-              );
-        final budgetLine = view.budgetCents == null
-            ? '本月未设置预算 · 已支出 ${formatMoney(view.spentCents)}'
-            : '本月预算 ${formatMoney(view.budgetCents!)} · '
-                  '已支出 ${formatMoney(view.spentCents)} · '
-                  '已用 ${budgetPermilleText(permille)}';
+        final budgetLine = _budgetLineOf(view);
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: DataCenterCard(
@@ -114,8 +119,7 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
                       ),
                       TextButton(
                         key: const Key('ledger-budget-set'),
-                        onPressed: () =>
-                            _showBudgetDialog(context, view.budgetCents),
+                        onPressed: () => _showBudgetDialog(context, view),
                         child: const Text('设置预算'),
                       ),
                     ],
@@ -173,6 +177,17 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
                       ),
                     ),
                   ],
+                  if (_noticeText != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      _noticeText!,
+                      key: const Key('ledger-subscription-notice'),
+                      style: TextStyle(
+                        fontSize: AppFontScale.bodySmall.size,
+                        color: tokens.color('sub'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -180,6 +195,25 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
         );
       },
     );
+  }
+
+  /// 预算行文本（只呈现事实：自然月说「本月」；自定义周期如实写周期起止）。
+  String _budgetLineOf(LedgerBudgetView view) {
+    if (view.budgetCents == null) {
+      return '本月未设置预算 · 已支出 ${formatMoney(view.spentCents)}';
+    }
+    final permille = budgetUsedPermille(
+      spentCents: view.spentCents,
+      budgetCents: view.budgetCents!,
+    );
+    final amount = formatMoney(view.budgetCents!);
+    final spent = formatMoney(view.spentCents);
+    final used = budgetPermilleText(permille);
+    if (view.budgetPeriodType == budgetPeriodTypeCustom) {
+      return '周期 ${view.budgetPeriodStart} 至 ${view.budgetPeriodEnd} · '
+          '预算 $amount · 已支出 $spent · 已用 $used';
+    }
+    return '本月预算 $amount · 已支出 $spent · 已用 $used';
   }
 
   /// 一条待确认账单行（名称 + 扣款日 + 金额 + 「确认入账」）。
@@ -190,8 +224,12 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     PendingBill bill,
   ) {
     var name = bill.subscriptionId;
+    var startMonthKey = '';
     for (final s in view.subscriptions) {
-      if (s.id == bill.subscriptionId) name = s.name;
+      if (s.id == bill.subscriptionId) {
+        name = s.name;
+        startMonthKey = s.startMonthKey;
+      }
     }
     return Row(
       children: <Widget>[
@@ -207,7 +245,9 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
                 ),
               ),
               Text(
-                '扣款日 ${bill.dueDateKey}',
+                // 两条「同名同额同周期同扣款日、只有锚不同」的订阅在同月各有一张
+                // 账单，卡上只差锚点 → 账单行也带出首次扣款月（与工具卡同口径）。
+                '扣款日 ${billDueDateTag(bill.dueDateKey, startMonthKey)}',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   color: tokens.color('sub'),
@@ -255,8 +295,8 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
                 ),
               ),
               Text(
-                '${subscriptionPeriodLabel(subscription.period)} · '
-                '每月 ${subscription.dayOfMonth} 号 · '
+                // 与工具卡的订阅行 / 删除候选行同口径（单点拼法，避免两处漂移）。
+                '${subscriptionIdentityLabel(subscription)} · '
                 '${ledgerCategoryName(subscription.categoryId) ?? ''}',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
@@ -342,7 +382,10 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     final allowed = await showStrongConfirm(
       context,
       title: '要删掉「${subscription.name}」这项订阅吗？',
-      scopeLines: const <String>[
+      scopeLines: <String>[
+        // 删除不可撤销：弹层把「周期 · 扣款日 · 首次扣款」也列出来，用户才能
+        // 核对即将删的是哪一条锚（与聊天工具确认单同口径的事实在此以范围行呈现）。
+        subscriptionIdentityLabel(subscription),
         '待确认与已忽略账单一并删。',
         '已经确认入账的历史账目不受影响。',
         '此操作不可撤销。',
@@ -357,21 +400,28 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     if (!mounted) return;
     setState(() {
       _errorText = outcome.ok ? null : ledgerBudgetReasonText(outcome.reason);
+      if (outcome.ok) {
+        // 删掉的可能是「已被披露的那条旧锚」→ 上一条「已有…」不再必然成立，
+        // 一并清掉，不让卡片留一句可能已过期的话。
+        _noticeText = null;
+      }
     });
   }
 
   /// 设置预算弹层（金额按 ledger.add 同口径解析；失败不关弹层、输入保留）。
   Future<void> _showBudgetDialog(
     BuildContext context,
-    int? currentCents,
+    LedgerBudgetView? view,
   ) async {
-    final view = ref.read(ledgerBudgetProvider).value?.value;
     final ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => _BudgetAmountDialog(
         commands: _commands,
         monthKey: view?.monthKey ?? '',
-        currentCents: currentCents,
+        currentCents: view?.budgetCents,
+        currentPeriodType: view?.budgetPeriodType ?? budgetPeriodTypeMonth,
+        currentPeriodStart: view?.budgetPeriodStart ?? '',
+        currentPeriodEnd: view?.budgetPeriodEnd ?? '',
       ),
     );
     if (!mounted) return;
@@ -380,37 +430,58 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     });
   }
 
-  /// 登记订阅弹层（名称 / 金额 / 周期 / 扣款日；失败不关弹层、输入保留）。
+  /// 登记订阅弹层（名称 / 金额 / 首次扣款月 / 周期 / 扣款日；失败不关
+  /// 弹层、输入保留）。
+  ///
+  /// 弹层回传：`null` = 取消（原提示保留）；空串 = 登记成功且无需披露；
+  /// 非空串 = 登记成功、且有旧锚那条仍在（提示行照原样显示，C11）。
   Future<void> _showSubscriptionDialog(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final notice = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) =>
           _SubscriptionFormDialog(commands: _commands),
     );
     if (!mounted) return;
+    if (notice == null) return;
     setState(() {
-      _errorText = ok == true ? null : _errorText;
+      _errorText = null;
+      _noticeText = notice.isEmpty ? null : notice;
     });
   }
 }
 
-/// 设置本月预算的弹层（自有控制器，退场动画结束后再随 widget 释放）。
+/// 设置预算的弹层（自有控制器，退场动画结束后再随 widget 释放）。
+///
+/// 周期二选一：自然月（默认，沿用当月）或自定义周期（起止日期由用户填，
+/// 起止缺失 / 非法 / 起晚于止 → 就地拦截、不落库）。
 class _BudgetAmountDialog extends StatefulWidget {
   /// 构造预算弹层。
   const _BudgetAmountDialog({
     required this.commands,
     required this.monthKey,
     required this.currentCents,
+    required this.currentPeriodType,
+    required this.currentPeriodStart,
+    required this.currentPeriodEnd,
   });
 
   /// 记账闭环命令层。
   final LedgerBudgetCommands commands;
 
-  /// 要设置的月份（`YYYY-MM`）。
+  /// 要设置的自然月（`YYYY-MM`；选自定义周期时不参与判定）。
   final String monthKey;
 
   /// 当前预算（分；未设置 → null）。
   final int? currentCents;
+
+  /// 当前预算的周期类型（`month` / `custom`）。
+  final String currentPeriodType;
+
+  /// 当前自定义周期的开始日期（自然月时为空串）。
+  final String currentPeriodStart;
+
+  /// 当前自定义周期的结束日期（自然月时为空串）。
+  final String currentPeriodEnd;
 
   @override
   State<_BudgetAmountDialog> createState() => _BudgetAmountDialogState();
@@ -422,36 +493,96 @@ class _BudgetAmountDialogState extends State<_BudgetAmountDialog> {
         ? ''
         : (widget.currentCents! / 100).toStringAsFixed(2),
   );
+  late final TextEditingController _startController = TextEditingController(
+    text: widget.currentPeriodStart,
+  );
+  late final TextEditingController _endController = TextEditingController(
+    text: widget.currentPeriodEnd,
+  );
+  late String _periodType;
   String _errorText = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _periodType = widget.currentPeriodType == budgetPeriodTypeCustom
+        ? budgetPeriodTypeCustom
+        : budgetPeriodTypeMonth;
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _startController.dispose();
+    _endController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
+    final custom = _periodType == budgetPeriodTypeCustom;
     return AlertDialog(
-      title: const Text('设置本月预算'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          TextField(
-            key: const Key('ledger-budget-amount'),
-            controller: _controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(hintText: '预算金额（元），如 5000'),
-          ),
-          if (_errorText.isNotEmpty) ...<Widget>[
+      title: const Text('设置预算'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            TextField(
+              key: const Key('ledger-budget-amount'),
+              controller: _controller,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(hintText: '预算金额（元），如 5000'),
+            ),
             const SizedBox(height: 8),
-            Text(_errorText, style: TextStyle(color: tokens.color('danger'))),
+            DropdownButton<String>(
+              key: const Key('ledger-budget-period-type'),
+              value: _periodType,
+              isExpanded: true,
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem(
+                  value: budgetPeriodTypeMonth,
+                  child: Text('自然月'),
+                ),
+                DropdownMenuItem(
+                  value: budgetPeriodTypeCustom,
+                  child: Text('自定义周期'),
+                ),
+              ],
+              onChanged: (String? value) {
+                if (value == null) return;
+                setState(() {
+                  _periodType = value;
+                });
+              },
+            ),
+            if (custom) ...<Widget>[
+              TextField(
+                key: const Key('ledger-budget-period-start'),
+                controller: _startController,
+                decoration: const InputDecoration(
+                  hintText: '开始日期（YYYY-MM-DD），如 2026-11-20',
+                ),
+              ),
+              TextField(
+                key: const Key('ledger-budget-period-end'),
+                controller: _endController,
+                decoration: const InputDecoration(
+                  hintText: '结束日期（YYYY-MM-DD），如 2026-12-20',
+                ),
+              ),
+            ],
+            if (_errorText.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(_errorText, style: TextStyle(color: tokens.color('danger'))),
+            ],
+            const SizedBox(height: 8),
+            const Text('预算只作提示用，不作消费评价。'),
           ],
-          const SizedBox(height: 8),
-          const Text('预算只作提示用，不作消费评价。'),
-        ],
+        ),
       ),
       actions: <Widget>[
         TextButton(
@@ -468,9 +599,28 @@ class _BudgetAmountDialogState extends State<_BudgetAmountDialog> {
               });
               return;
             }
+            var periodStart = '';
+            var periodEnd = '';
+            if (custom) {
+              periodStart = _startController.text.trim();
+              periodEnd = _endController.text.trim();
+              // 起止必填 + 真实日期 + 起不晚于止（与命令层同因）。
+              if (budgetCustomPeriodKey(
+                periodStart: periodStart,
+                periodEnd: periodEnd,
+              ).isEmpty) {
+                setState(() {
+                  _errorText = ledgerBudgetReasonText(errBudgetPeriodInvalid);
+                });
+                return;
+              }
+            }
             final outcome = await widget.commands.setBudget(
-              monthKey: widget.monthKey,
               amountCents: parsed.fen,
+              monthKey: custom ? '' : widget.monthKey,
+              periodType: _periodType,
+              periodStart: periodStart,
+              periodEnd: periodEnd,
             );
             if (!outcome.ok) {
               setState(() {
@@ -505,6 +655,7 @@ class _SubscriptionFormDialog extends StatefulWidget {
 class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
+  final TextEditingController _startMonthController = TextEditingController();
   final TextEditingController _dayController = TextEditingController();
   String _period = 'monthly';
   String _errorText = '';
@@ -513,6 +664,7 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
+    _startMonthController.dispose();
     _dayController.dispose();
     super.dispose();
   }
@@ -539,6 +691,13 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
                 decimal: true,
               ),
               decoration: const InputDecoration(hintText: '每期金额（元），如 25'),
+            ),
+            TextField(
+              key: const Key('ledger-subscription-start-month'),
+              controller: _startMonthController,
+              decoration: const InputDecoration(
+                hintText: '首次扣款月（YYYY-MM），如 2026-02',
+              ),
             ),
             TextField(
               key: const Key('ledger-subscription-day'),
@@ -574,7 +733,7 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
         TextButton(
@@ -602,6 +761,15 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
               });
               return;
             }
+            final startMonthKey = _startMonthController.text.trim();
+            if (!budgetIsMonthKey(startMonthKey)) {
+              setState(() {
+                _errorText = ledgerBudgetReasonText(
+                  errSubscriptionStartMonthInvalid,
+                );
+              });
+              return;
+            }
             final day = int.tryParse(_dayController.text.trim());
             if (day == null || day < 1 || day > 31) {
               setState(() {
@@ -613,6 +781,7 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
               name: name,
               amountCents: parsed.fen,
               period: _period,
+              startMonthKey: startMonthKey,
               dayOfMonth: day,
             );
             if (!outcome.ok) {
@@ -621,8 +790,17 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
               });
               return;
             }
+            // ⚠️ 命令层实测到的「同名同额同周期同扣款日、首次扣款月不同」的
+            //   旧锚（C8 的返回字段）：卡片是同一命令的第二个生产调用点，
+            //   不能静默关弹层 → 用与对话工具成功卡**同一句**文案回传（C11）。
+            final otherRaw =
+                (outcome.data! as Map<String, dynamic>)['otherStartMonthKeys'];
+            final otherStartMonthKeys = otherRaw is List
+                ? otherRaw.whereType<String>().toList()
+                : <String>[];
             if (context.mounted) {
-              Navigator.of(context).pop(true);
+              Navigator.of(context)
+                  .pop(ledgerOtherStartMonthDisclosure(otherStartMonthKeys));
             }
           },
           child: const Text('保存'),

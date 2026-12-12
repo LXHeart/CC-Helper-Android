@@ -10,9 +10,11 @@
 //   expiry 11 项（query/add/update/delete/ack/restore/handle/stats +
 //                 category.add/category.rename/category.delete）
 //   ledger  6 项（query/add/update/delete/stats/clear）
-//   ledger-budget 7 项（P1-3：budget.set/budget.query/subscription.add/
+//   ledger-budget 8 项（P1-3：budget.set/budget.query/subscription.add/
 //                 subscription.query/subscription.confirm/
-//                 subscription.dismiss/subscription.delete）
+//                 subscription.dismiss/subscription.delete；
+//                 + PA-0D-gap Q4：subscription.setActive —— 聊天侧
+//                 暂停 / 恢复订阅，与数据中心开关同走命令层）
 //   todo    7 项（query/add/update/complete/undo/clear_completed/uncomplete）
 //   weight  6 项（query/add/update/delete/stats/settings）
 //   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
@@ -24,7 +26,9 @@
 //   sleep    5 项（P1-4：add/query/update/delete/stats —— 第八域睡眠）
 //   habit   +2 项（P1-4：water_log / exercise_log —— 带量打卡）
 //   ────────────────────────────────
-//   合计 **71 项**（64 + ledger-budget 7 —— P1-3 记账闭环；
+//   合计 **72 项**（PA-0D 后 71 项 + PA-0D-gap Q4 暂停 / 恢复 1 项；
+//                 按域称 = 非 ledger-budget 的 64 项 + ledger-budget 8 项
+//                 （P1-3 记账闭环 7 + Q4 1）；
 //                 工程设计 §2.6 注册表面）
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】

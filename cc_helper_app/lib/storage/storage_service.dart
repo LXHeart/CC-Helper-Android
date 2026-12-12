@@ -47,7 +47,15 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../core_logic/core/core.dart';
-import '../core_logic/ledger/budget.dart' show budgetIsMonthKey, budgetIsPeriod;
+import '../core_logic/ledger/budget.dart'
+    show
+        budgetCustomPeriodKey,
+        budgetIsMonthKey,
+        budgetIsPeriod,
+        budgetPeriodTypeCustom,
+        budgetPeriodTypeMonth,
+        budgetRangeOf,
+        budgetRangesOverlap;
 import '../core_logic/ledger/ledger.dart' show ledgerIsCategory;
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
@@ -1699,7 +1707,7 @@ class LedgerBudgetReadResult {
   /// 状态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`。
   final String state;
 
-  /// 月度预算（只在 `ok` 时有内容）。
+  /// 预算（自然月 / 自定义周期；只在 `ok` 时有内容）。
   final List<MonthlyBudget> budgets;
 
   /// 订阅登记（只在 `ok` 时有内容）。
@@ -1741,15 +1749,43 @@ class LedgerBudgetStore {
   void Function()? onChanged;
 
   /// 预算条目归一化（身份字段不合法 → null = 该条损坏）。
+  ///
+  /// ⚠️ 周期键两种格式都收：自然月 `YYYY-MM`（与旧信封一致）/ 自定义
+  ///   `起..止`（起止必须真实、起不晚于止，且与周期键逐字一致——不猜）。
+  /// ⚠️ 旧信封没有 `periodType` → 按自然月读（向后兼容，不判损坏）。
+  ///   集外 `periodType` → 该条按损坏算。
   MonthlyBudget? _normBudget(Object? raw) {
     if (raw is! Map) return null;
     final monthKey = raw['monthKey'];
     final amount = raw['amountCents'];
-    if (monthKey is! String || !budgetIsMonthKey(monthKey)) return null;
+    if (monthKey is! String) return null;
     if (amount is! num || !amount.isFinite) return null;
     final cents = amount.toInt();
     if (cents < 1 || cents > 999999999) return null;
-    return MonthlyBudget(monthKey: monthKey, amountCents: cents);
+    final periodTypeRaw = raw['periodType'];
+    final periodType = periodTypeRaw is String
+        ? periodTypeRaw
+        : budgetPeriodTypeMonth;
+    if (periodType == budgetPeriodTypeMonth) {
+      if (!budgetIsMonthKey(monthKey)) return null;
+      return MonthlyBudget(monthKey: monthKey, amountCents: cents);
+    }
+    if (periodType != budgetPeriodTypeCustom) return null;
+    final periodStart = raw['periodStart'];
+    final periodEnd = raw['periodEnd'];
+    if (periodStart is! String || periodEnd is! String) return null;
+    final derivedKey = budgetCustomPeriodKey(
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+    );
+    if (derivedKey.isEmpty || derivedKey != monthKey) return null;
+    return MonthlyBudget(
+      monthKey: monthKey,
+      amountCents: cents,
+      periodType: periodType,
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+    );
   }
 
   /// 订阅条目归一化（身份字段不合法 → null = 该条损坏）。
@@ -1837,8 +1873,8 @@ class LedgerBudgetStore {
     );
   }
 
-  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；`monthKey` / `id` /
-  ///   `(subscriptionId, monthKey)` 重复 = 损坏）。
+  /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；预算的**周期键** / `id` /
+  ///   `(subscriptionId, monthKey)` 重复 = 损坏；预算**日期区间重叠** = 损坏）。
   Future<LedgerBudgetReadResult> loadState() async {
     final raw = await rawStore.read(ledgerBudgetKey);
     if (raw.state == RawReadState.absent) {
@@ -1902,10 +1938,15 @@ class LedgerBudgetStore {
       }
     }
     final budgets = <MonthlyBudget>[];
-    final budgetMonths = <String>{};
+    // ⚠️ 唯一键 = **周期键**（自然月 `YYYY-MM` / 自定义 `起..止`）；
+    //   同周期键重复 = 损坏（不猜哪条是真的）。
+    // ⚠️ **日期区间重叠 = 损坏**：写侧拒绝重叠（同一时刻至多一条生效），
+    //   读侧若读到两条区间重叠的预算（手改 / 旧数据），也不替用户挑一条生效。
+    final budgetKeys = <String>{};
+    final budgetRanges = <({String start, String end})>[];
     for (final entry in budgetList!) {
       final budget = _normBudget(entry);
-      if (budget == null || budgetMonths.contains(budget.monthKey)) {
+      if (budget == null || budgetKeys.contains(budget.monthKey)) {
         return const LedgerBudgetReadResult(
           state: 'corrupted',
           budgets: <MonthlyBudget>[],
@@ -1913,7 +1954,37 @@ class LedgerBudgetStore {
           bills: <PendingBill>[],
         );
       }
-      budgetMonths.add(budget.monthKey);
+      final range = budgetRangeOf(
+        periodType: budget.periodType,
+        monthKey: budget.monthKey,
+        periodStart: budget.periodStart,
+        periodEnd: budget.periodEnd,
+      );
+      if (range == null) {
+        return const LedgerBudgetReadResult(
+          state: 'corrupted',
+          budgets: <MonthlyBudget>[],
+          subscriptions: <Subscription>[],
+          bills: <PendingBill>[],
+        );
+      }
+      for (final other in budgetRanges) {
+        if (budgetRangesOverlap(
+          startA: range.start,
+          endA: range.end,
+          startB: other.start,
+          endB: other.end,
+        )) {
+          return const LedgerBudgetReadResult(
+            state: 'corrupted',
+            budgets: <MonthlyBudget>[],
+            subscriptions: <Subscription>[],
+            bills: <PendingBill>[],
+          );
+        }
+      }
+      budgetKeys.add(budget.monthKey);
+      budgetRanges.add(range);
       budgets.add(budget);
     }
     final subscriptions = <Subscription>[];

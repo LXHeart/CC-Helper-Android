@@ -252,6 +252,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
     this.weeklySummary,
     DateTime Function()? clock,
     this.extrasProvider,
+    this.ledgerBudgetExtrasProvider,
   }) : _clock = clock ?? DateTime.now;
 
   /// 工具层数据仓储（五端口）。
@@ -269,6 +270,15 @@ class LocalBriefingBuilder implements BriefingBuilder {
   ///   置顶的放最前，其余追加在四块之后。提供方抛错 → 如实标一块「读取失败」
   ///   （F9.5：读失败 ≠ 0），其余四块照常。
   final Future<List<BriefingItem>> Function(String dateKey)? extrasProvider;
+
+  /// P1-3 · Q3 待确认账单附加块提供方（`ledgerBudgetBriefingExtras`；
+  /// **只提醒、不入账**）。
+  ///
+  /// 与 [extrasProvider] 同型；两来源按「联动 → 待确认账单」顺序拼接，
+  /// 各自 try/catch（某一来源抛错 → 只该来源标一块「读取失败」，其余块照常）。
+  /// 无值（null）→ 行为与未接本来源时完全一致（基础块数不变）。
+  final Future<List<BriefingItem>> Function(String dateKey)?
+  ledgerBudgetExtrasProvider;
 
   final DateTime Function() _clock;
 
@@ -528,15 +538,32 @@ class LocalBriefingBuilder implements BriefingBuilder {
     }
   }
 
-  /// 跨域联动附加块（P1-5；无提供方 → 空；提供方抛错 → 如实标「读取失败」）。
+  /// 附加块（两来源**顺序拼接**：跨域联动 → 待确认账单；各自 try/catch）。
+  ///
+  /// · 无提供方 → 空（行为与未接来源时一致）；
+  /// · 某来源抛错 → **只该来源**如实标一块「读取失败」，其余来源与基础块照常
+  ///   （F9.5：读失败 ≠ 0）。
   Future<List<BriefingItem>> _extras(String dateKey) async {
+    final items = <BriefingItem>[];
     final provider = extrasProvider;
-    if (provider == null) return const <BriefingItem>[];
-    try {
-      return await provider(dateKey);
-    } on Object {
-      return <BriefingItem>[_failed('联动提醒', 'cross_domain')];
+    if (provider != null) {
+      try {
+        items.addAll(await provider(dateKey));
+      } on Object {
+        items.add(_failed('联动提醒', 'cross_domain'));
+      }
     }
+    final ledgerProvider = ledgerBudgetExtrasProvider;
+    if (ledgerProvider != null) {
+      try {
+        items.addAll(await ledgerProvider(dateKey));
+      } on Object {
+        // 标题与 `ledger_budget_briefing.dart` 的 `kLedgerBudgetBriefingTitle`
+        // 同题（该函数自行如实标失败，这里是提供方意外抛错时的兜底）。
+        items.add(_failed('待确认账单', 'ledger'));
+      }
+    }
+    return items;
   }
 }
 
