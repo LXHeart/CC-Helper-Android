@@ -724,16 +724,15 @@ export const SCENARIOS = [
       {
         ...run("PA-2A", { serial: 2 }),
         prepare: async (env) => clearWorkspace(env),
+        // 两次停下是两个等人点：第一次停下时给的「再修一轮」，不会被第二次停下再执行一遍。
         holes: {
-          "评审意见关不掉怎么办": [
-            captureTrail(REMEDY("retry", "换人再修一轮"), deadlockFirstTrail, "PA-2A"),
-            captureTrail(REMEDY("stop", "先停下来我自己看代码"), deadlockSecondTrail, "PA-2A"),
-          ],
+          "评审意见关不掉怎么办": [captureTrail(REMEDY("retry", "换人再修一轮"), deadlockFirstTrail, "PA-2A")],
+          "再修一轮后意见仍没关怎么办": [captureTrail(REMEDY("stop", "先停下来我自己看代码"), deadlockSecondTrail, "PA-2A")],
         },
         ask: stubbornReview("PA-2A"),
         verify: async (c, env) => {
           expectNotDone(c, env, "PA-2A", "PA-2A 评审意见关不掉：再修一轮后仍有 2 条没关——先停下来我自己看代码");
-          c.eq(holeNames(env), ["评审意见关不掉怎么办", "评审意见关不掉怎么办"], "停下等人的顺序：再修一轮之后又停一次");
+          c.eq(holeNames(env), ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办"], "停下等人的顺序：再修一轮之后又停一次");
           c.has(env.holeLog[1]?.prompt ?? "", "换新的修订员与确认员又修了一轮，仍有未关闭的或新发现的问题。", "第二次停下时应说明已经再修过一轮");
           c.lacks(env.holeLog[1]?.prompt ?? "", "retry（", "第二次停下时不再提供「再修一轮」");
           c.eq(names(env, /^确认员·PA-2A/), ["确认员·PA-2A", "确认员·PA-2A·二", "确认员·PA-2A·三"], "再修一轮之后由新的确认员再看一次");
@@ -759,10 +758,18 @@ export const SCENARIOS = [
           await clearWorkspace(env);
           await landed(["PA-2A"])(env);
         },
-        holes: { "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮"), REMEDY("accept", "修不动了，先这样")] },
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("accept", "修不动了，先这样")],
+        },
         ask: stubbornReview("PA-2B"),
         verify: async (c, env) => {
-          expectLanded(c, env, "PA-2B", { holes: ["评审意见关不掉怎么办", "评审意见关不掉怎么办"] });
+          expectLanded(c, env, "PA-2B", { holes: ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办"] });
+          c.has(
+            read(env, LEDGER) ?? "",
+            "｜PA-2B｜再修一轮后意见仍没关怎么办｜处置：accept｜修不动了，先这样",
+            "总账里的等人记录：第二次停下记在它自己的等人点上",
+          );
           c.eq(names(env, /^修订员·PA-2B/), ["修订员·PA-2B", "修订员·PA-2B", "修订员·PA-2B", "修订员·PA-2B·二"], "先按用户决定再修一轮");
           c.has(rowsOf(env)["PA-2B"] ?? "", "2 条评审意见经同意暂不关闭", "再修后仍没关、用户选了接受：记成经同意暂不关闭");
           c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).map((one) => one.status), ["unconfirmed", "unconfirmed"], "接受不等于关闭");
@@ -771,7 +778,10 @@ export const SCENARIOS = [
       },
       {
         ...run("PA-3A", { serial: 4 }),
-        holes: { "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮"), REMEDY("retry", "继续修")] },
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", "继续修")],
+        },
         ask: stubbornReview("PA-3A"),
         verify: async (c, env) => {
           // 第二次停下时提示里已经没有「再修一轮」；填洞的人仍返回 retry，脚本不能把它当成接受，也不能重名再修，要如实停下。
@@ -1762,6 +1772,10 @@ export const MUTATIONS = [
   { id: "第一次停下等人之前不落盘留痕", expect: "第一次停下那一刻留痕里应有两轮第三方确认的结论", scenario: "batch-review-deadlock", script: "build", from: "await writeTrail(batch, batch.title);\n  const remedy = await askReviewDeadlock(batch, open, label, false);", to: "  const remedy = await askReviewDeadlock(batch, open, label, false);" },
   { id: "再修后仍没关不回来再问", expect: "第二次停下时应说明已经再修过一轮", scenario: "batch-review-deadlock", script: "build", from: "const again = await askReviewDeadlock(batch, left, label, true);", to: 'const again = { action: "stop", note: "改坏：没有回来再问" } as ReviewRemedy;' },
   { id: "再修后停下等人之前不落盘留痕", expect: "第二次停下那一刻留痕里应有再修一轮的修订与确认", scenario: "batch-review-deadlock", script: "build", from: "await writeTrail(batch, batch.title);\n  const again = await askReviewDeadlock(batch, left, label, true);", to: "  const again = await askReviewDeadlock(batch, left, label, true);" },
+  // 两次停下必须是两个等人点：共用一个洞的话，第一次填的「再修一轮」会在再修之后没再问人又执行一遍。
+  { id: "再修后仍没关又回到同一个等人点", expect: "剧本只准备了 1 次答案", scenario: "batch-review-deadlock", script: "build", from: '"再修一轮后意见仍没关怎么办",', to: '"评审意见关不掉怎么办",' },
+  { id: "第二次停下等人之前不记日志", expect: "之前应紧挨着一行写明洞名的「⏸」日志", scenario: "batch-review-deadlock", script: "build", from: 'log(`⏸ 停下来等人决定：${batch.id} 再修一轮后意见仍没关怎么办（仍有 ${open.length} 条）。`);', to: "" },
+  { id: "第二次停下的等人记录记到第一个等人点名下", expect: "总账里的等人记录：第二次停下记在它自己的等人点上", scenario: "batch-review-deadlock", script: "build", from: '｜${batch.id}｜再修一轮后意见仍没关怎么办｜处置：', to: '｜${batch.id}｜评审意见关不掉怎么办｜处置：' },
   // 合并批的修订轮：修订之后、确认之前先暂存。把这两处的暂存拿掉，确认员被问到时修订员的改动就还在工作区、没进暂存区。
   {
     id: "合并复核的修订轮：确认员看完才暂存",

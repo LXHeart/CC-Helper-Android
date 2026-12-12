@@ -12,23 +12,40 @@ async function askStartHole(problem: string): Promise<RetryOrStop> {
   return remedy;
 }
 
-/** 评审意见关不掉：停下等人。retried = 按用户决定已经换人再修过一轮，这次只剩接受、跳过、停止。大脚本里这个洞同样带着自动填法，单批脚本不沿用。 */
+/**
+ * 评审意见关不掉：停下等人。retried = 按用户决定已经换人再修过一轮，这次只剩接受、跳过、停止。大脚本里这个洞同样带着自动填法，单批脚本不沿用。
+ * 两次停下是两个等人点：洞填过一次以后，洞体在每次到达时都会执行；两处共用一个洞的话，第一次停下时填的「再修一轮」
+ * 会在再修之后没再问人又执行一遍（2026-12-12 PA-0D-gap 第二次运行就是这样停下，结论还写成了「用户仍要求再修」）。
+ */
 async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label: string, retried: boolean): Promise<ReviewRemedy> {
-  log(`⏸ 停下来等人决定：${batch.id} 的评审意见关不掉怎么办（仍有 ${open.length} 条）。`);
+  const head = [
+    retried
+      ? `批次 ${batch.id}：${label}修了多轮，按用户决定换新的修订员与确认员又修了一轮，仍有未关闭的或新发现的问题。`
+      : `批次 ${batch.id}：${label}修了多轮，第三方确认后仍有未关闭的或新发现的问题。`,
+    ...findingLines(open),
+    "",
+  ];
+  if (!retried) {
+    log(`⏸ 停下来等人决定：${batch.id} 的评审意见关不掉怎么办（仍有 ${open.length} 条）。`);
+    const remedy = await hole<ReviewRemedy>(
+      "评审意见关不掉怎么办",
+      [
+        ...head,
+        "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员；仍没关的会回来再问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      ].join("\n"),
+    );
+    state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜评审意见关不掉怎么办｜处置：${remedy.action}｜${remedy.note}`);
+    return remedy;
+  }
+  log(`⏸ 停下来等人决定：${batch.id} 再修一轮后意见仍没关怎么办（仍有 ${open.length} 条）。`);
   const remedy = await hole<ReviewRemedy>(
-    "评审意见关不掉怎么办",
+    "再修一轮后意见仍没关怎么办",
     [
-      retried
-        ? `批次 ${batch.id}：${label}修了多轮，按用户决定换新的修订员与确认员又修了一轮，仍有未关闭的或新发现的问题。`
-        : `批次 ${batch.id}：${label}修了多轮，第三方确认后仍有未关闭的或新发现的问题。`,
-      ...findingLines(open),
-      "",
-      retried
-        ? "再修的机会这一次运行已经用过，只剩下面三项。请转告用户后按其决定返回：accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。"
-        : "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员；仍没关的会回来再问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      ...head,
+      "再修的机会这一次运行已经用过，只剩下面三项。请转告用户后按其决定返回：accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
     ].join("\n"),
   );
-  state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜评审意见关不掉怎么办｜处置：${remedy.action}｜${remedy.note}`);
+  state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜再修一轮后意见仍没关怎么办｜处置：${remedy.action}｜${remedy.note}`);
   return remedy;
 }
 
