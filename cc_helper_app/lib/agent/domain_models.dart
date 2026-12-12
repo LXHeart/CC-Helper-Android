@@ -262,6 +262,7 @@ class TodoRecord {
     this.completedAt,
     this.dueTime,
     this.reminder,
+    this.estimatedMinutes,
   });
 
   /// 任务 id。
@@ -295,6 +296,13 @@ class TodoRecord {
   /// `{mode:'off'}` —— 与 null 区分保存，U16）。形状见 `todoNormalizeReminder`。
   final Map<String, dynamic>? reminder;
 
+  /// 预估时长（分钟；`5`–`480`、步进 `5`，写侧校验）。
+  ///
+  /// **`null` = 未填**——不伪装默认值（不用 0 / 30 之类占位）。
+  /// 有 [dueTime] 时待办占据 `[dueTime − estimatedMinutes, dueTime]`；
+  /// 无 [dueTime] 时只参与空闲合计，不参与冲突检测（设计 §3.2 / B7）。
+  final int? estimatedMinutes;
+
   /// 复制一份并替换给定字段。
   TodoRecord copyWith({
     String? title,
@@ -308,6 +316,8 @@ class TodoRecord {
     bool clearDueTime = false,
     Map<String, dynamic>? reminder,
     bool clearReminder = false,
+    int? estimatedMinutes,
+    bool clearEstimatedMinutes = false,
   }) {
     return TodoRecord(
       id: id,
@@ -320,6 +330,9 @@ class TodoRecord {
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       dueTime: clearDueTime ? null : (dueTime ?? this.dueTime),
       reminder: clearReminder ? null : (reminder ?? this.reminder),
+      estimatedMinutes: clearEstimatedMinutes
+          ? null
+          : (estimatedMinutes ?? this.estimatedMinutes),
     );
   }
 }

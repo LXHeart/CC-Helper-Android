@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/commands/command_outcome.dart';
 import '../agent/date_utils.dart';
+import '../agent/domain_models.dart' show TodoRecord;
 import '../chat/chat_controller.dart' show storageSessionProvider;
 import '../data_center/data_center_controller.dart' hide todayIso;
 import '../data_center/data_center_models.dart';
@@ -13,6 +15,7 @@ import '../notify/missed_reminders.dart';
 import '../notify/notify_prefs.dart' show loadNotifyPrefs;
 import '../notify/publish_gate.dart' show readTodoReminderSwitch;
 import '../settings/settings_controller.dart' show settingsProvider;
+import '../storage/envelope.dart' show ScheduleEvent;
 import '../storage/storage_service.dart' show TodoStore;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
@@ -97,6 +100,14 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   /// 正在「全部标记已读」（防重复点按）。
   bool _ackingAllMissed = false;
+
+  /// 已点「保留原样」的冲突对（本次访问内有效）。
+  ///
+  /// ⚠️ 只关**提示卡**；时间轴上的冲突标注照常显示（验收 §6 第 5 条）。
+  final Set<String> _dismissedConflicts = <String>{};
+
+  /// 正在提交备选时段的块键（防重复点按；null = 空闲）。
+  String? _movingBlockKey;
 
   @override
   void initState() {
@@ -199,6 +210,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
     // 批 P0-3 · 提醒必达：未送达提醒置顶补推（读失败 → 空列表，不展示）。
     final missedItems =
         ref.watch(missedRemindersProvider).value ?? const <MissedReminder>[];
+    // PA-1A：今天的读侧时间轴与冲突提示（只在「今天」范围出现）。
+    final timelineSection = _range == ScheduleRange.today
+        ? _timelineSection(tokens)
+        : const SizedBox.shrink();
     return Scaffold(
       appBar: AppBar(
         primary: !widget.embedded,
@@ -269,6 +284,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
                 ],
               ),
             ),
+            // PA-1A：时间轴排布与冲突提示（新增分支；不改下面五个常驻
+            // section 与未送达置顶区的既有结构）。
+            timelineSection,
             if (grouping == ScheduleGrouping.module) ...<Widget>[
               _section(
                 switch (_range) {
@@ -386,6 +404,463 @@ class _TodayPageState extends ConsumerState<TodayPage>
     const weekdays = <String>['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
     return '$date · ${weekdays[parsed.weekday - 1]}';
   }
+
+  // ==========================================================================
+  // PA-1A · 今日时间轴与冲突提示（设计第三章 §3.3 :453-:462）
+  // --------------------------------------------------------------------------
+  // 【纪律】
+  //   · 只读投影 + 建议：时间轴 / 冲突 / 备选全部来自 `buildTodayTimeline` /
+  //     `todayAlternativeSlots`（纯函数、无副作用）；不自动移动、不自动重排
+  //     任何项——用户点备选才经命令层改**这一项**（设计 §4 / §5）；
+  //   · 「保留原样」只关提示卡；时间轴上的冲突标注保留（验收 §6 第 5 条）；
+  //   · 只陈述中性事实（时段、重叠分钟数），不写评价语（设计 §4）；
+  //   · 任一来源读失败 / 尚未读出 → 不出时间轴：不拿不完整的数据算冲突，也不
+  //     把「读取失败」伪装成「没有冲突」（失败本身由各 section 的失败行承担）。
+  // ==========================================================================
+
+  /// 今天的时间轴：块 + 未排入区 + 备选时段卡。
+  ///
+  /// 没有已排入的块、也没有冲突时返回零尺寸占位（不出空标题占版面；未排入
+  /// 项随块一起出现，没有时间轴时不单列）。
+  Widget _timelineSection(AppTokenSet tokens) {
+    final todoRead = ref.watch(todoListProvider).value;
+    final scheduleRead = ref.watch(scheduleListProvider).value;
+    if (todoRead == null || scheduleRead == null) {
+      return const SizedBox.shrink();
+    }
+    if (todoRead.failed || scheduleRead.failed) {
+      return const SizedBox.shrink();
+    }
+    final todos = todoRead.value ?? const <TodoRecord>[];
+    final events = scheduleRead.value ?? const <ScheduleEvent>[];
+    // ⚠️ B3 的 15 分钟缓冲档在本批只到**参数能力**：页面固定用默认 0 分钟
+    //   （buildTodayTimeline / todayAlternativeSlots 都已支持 bufferMinutes）。
+    //   本批不新增设置项 / 存储键，设置项随第二章设置页落地（工单 §9.3）。
+    final timeline = buildTodayTimeline(
+      dateKey: _dateKey,
+      events: events,
+      todos: todos,
+    );
+    if (timeline.blocks.isEmpty && timeline.conflicts.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final todoById = <String, TodoRecord>{
+      for (final todo in todos) todo.id: todo,
+    };
+    final eventById = <String, ScheduleEvent>{
+      for (final event in events) event.id: event,
+    };
+    final conflictCards = <Widget>[];
+    for (final conflict in timeline.conflicts) {
+      if (_dismissedConflicts.contains(_conflictKey(conflict))) continue;
+      final card = _conflictCard(
+        conflict,
+        timeline,
+        todoById,
+        eventById,
+        tokens,
+      );
+      if (card != null) conflictCards.add(card);
+    }
+    return _section(
+      '今天的时间轴',
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sp4,
+          0,
+          AppSpacing.sp4,
+          14,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (timeline.blocks.isNotEmpty)
+              _timelineCard(tokens, <Widget>[
+                for (final block in timeline.blocks)
+                  _timelineRow(block, _conflictNotes(timeline, block), tokens),
+              ]),
+            if (timeline.unplaced.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                '未排入时间轴',
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.color('sub'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sp2),
+              _timelineCard(tokens, <Widget>[
+                for (final item in timeline.unplaced)
+                  _unplacedRow(item, tokens),
+              ]),
+            ],
+            ...conflictCards,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 时间轴 / 未排入区共用的无描边卡片（与 `_rows` 同版心、同圆角）。
+  Widget _timelineCard(AppTokenSet tokens, List<Widget> rows) => Material(
+    color: tokens.color('card'),
+    borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final (index, row) in rows.indexed) ...<Widget>[
+            if (index > 0) _divider(tokens),
+            row,
+          ],
+        ],
+      ),
+    ),
+  );
+
+  /// 时间轴一行：`HH:mm–HH:mm · 标题`，有冲突时下方逐条标注。
+  Widget _timelineRow(
+    TodayTimeBlock block,
+    List<String> notes,
+    AppTokenSet tokens,
+  ) {
+    return Container(
+      key: ValueKey<String>('today-timeline-${_blockKey(block)}'),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sp4,
+        vertical: 10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            '${_timeRangeLabel(block)} · ${block.title}',
+            style: TextStyle(
+              fontSize: AppFontScale.rowTitle.size,
+              fontWeight: AppFontScale.rowTitle.weight,
+              height: AppFontScale.rowTitle.lineHeight,
+              color: tokens.color('text'),
+            ),
+          ),
+          for (final note in notes) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              note,
+              style: TextStyle(
+                fontSize: AppFontScale.micro.size,
+                height: 1.45,
+                color: tokens.color('sub'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 未排入时间轴一行：如实写原因（全天 / 没有截止时刻 / 没有预估时长）。
+  Widget _unplacedRow(TodayUnplacedItem item, AppTokenSet tokens) {
+    return Container(
+      key: ValueKey<String>('today-unplaced-${item.module.name}-${item.id}'),
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sp4,
+        vertical: 10,
+      ),
+      child: Text(
+        '${item.title} · ${item.reason.label}',
+        style: TextStyle(
+          fontSize: AppFontScale.micro.size,
+          height: 1.45,
+          color: tokens.color('sub'),
+        ),
+      ),
+    );
+  }
+
+  /// 某个块的全部冲突标注（一个块可能同时与多项冲突）。
+  List<String> _conflictNotes(TodayTimeline timeline, TodayTimeBlock block) {
+    final notes = <String>[];
+    for (final conflict in timeline.conflicts) {
+      final TodayTimeBlock other;
+      if (_sameBlock(conflict.a, block)) {
+        other = conflict.b;
+      } else if (_sameBlock(conflict.b, block)) {
+        other = conflict.a;
+      } else {
+        continue;
+      }
+      notes.add(_conflictNote(other, conflict, timeline.bufferMinutes));
+    }
+    return notes;
+  }
+
+  /// 冲突标注：只陈述事实（重叠分钟数；缓冲触发时写明间隔与缓冲值）。
+  String _conflictNote(
+    TodayTimeBlock other,
+    TodayBlockConflict conflict,
+    int bufferMinutes,
+  ) {
+    if (conflict.overlapMinutes > 0) {
+      return '与「${other.title}」冲突（重叠 ${conflict.overlapMinutes} 分钟）';
+    }
+    return '与「${other.title}」冲突（间隔 ${conflict.gapMinutes} 分钟，'
+        '缓冲 $bufferMinutes 分钟）';
+  }
+
+  /// 备选时段卡：点一个只改这一项；「保留原样」只关这张卡。
+  ///
+  /// 目标的备选空档排除目标自身、时长取该项自己的时长（倒推块被 00:00
+  /// 裁剪过时也按原时长找），缓冲沿用时间轴口径（B3 默认 0 分钟）。
+  Widget? _conflictCard(
+    TodayBlockConflict conflict,
+    TodayTimeline timeline,
+    Map<String, TodoRecord> todoById,
+    Map<String, ScheduleEvent> eventById,
+    AppTokenSet tokens,
+  ) {
+    final target = _movableTarget(conflict, todoById, eventById);
+    if (target == null) return null;
+    final slots = todayAlternativeSlots(
+      target.block,
+      timeline.blocks,
+      durationMinutes: target.durationMinutes,
+      bufferMinutes: timeline.bufferMinutes,
+    );
+    final pending = _movingBlockKey != null;
+    return Container(
+      key: ValueKey<String>('today-conflict-card-${_conflictKey(conflict)}'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 12, AppSpacing.sp4, 4),
+      decoration: BoxDecoration(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '把「${target.block.title}」挪到：',
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              fontWeight: FontWeight.w600,
+              color: tokens.color('text'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sp2),
+          if (slots.isEmpty)
+            Text(
+              '今天 ${_minuteLabel(kTodayWindowStartMinute)}–'
+              '${_minuteLabel(kTodayWindowEndMinute)} 没有 '
+              '${target.durationMinutes} 分钟以上的空档。',
+              style: TextStyle(
+                fontSize: AppFontScale.micro.size,
+                height: 1.45,
+                color: tokens.color('sub'),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final slot in slots)
+                  TextButton(
+                    key: ValueKey<String>(
+                      'today-alt-${_blockKey(target.block)}-'
+                      '${slot.startMinute}',
+                    ),
+                    onPressed: pending
+                        ? null
+                        : () => _acceptAlternative(target, slot),
+                    child: Text(_slotLabel(slot, target.durationMinutes)),
+                  ),
+              ],
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: ValueKey<String>('today-alt-keep-${_conflictKey(conflict)}'),
+              onPressed: () => setState(
+                () => _dismissedConflicts.add(_conflictKey(conflict)),
+              ),
+              child: const Text('保留原样'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 冲突对里可一键改期的目标：优先**后开始**的一项（a 不晚于 b 开始）。
+  ///
+  /// 跨天日程、没有可算时长的项不作目标（见 [_blockDuration]）；两项都
+  /// 不可动时不给卡，只在时间轴上标注冲突。
+  ({TodayTimeBlock block, int durationMinutes, ScheduleEvent? event})?
+  _movableTarget(
+    TodayBlockConflict conflict,
+    Map<String, TodoRecord> todoById,
+    Map<String, ScheduleEvent> eventById,
+  ) {
+    for (final block in <TodayTimeBlock>[conflict.b, conflict.a]) {
+      final duration = _blockDuration(block, todoById, eventById);
+      if (duration == null || duration <= 0) continue;
+      return (
+        block: block,
+        durationMinutes: duration,
+        event: block.module == DataCenterModule.schedule
+            ? eventById[block.id]
+            : null,
+      );
+    }
+    return null;
+  }
+
+  /// 目标项**自己的时长**（分钟）；不可在此改期 → null。
+  ///
+  /// · 待办：`estimatedMinutes`（倒推块被 00:00 裁剪过时仍按原时长找空档）；
+  /// · 日程：有结束时刻 → 块几何时长；只有开始时刻 → `estimatedMinutes`；
+  /// · 跨天日程（结束日与开始日不同）→ null：块只是当日残段，改开始时刻会
+  ///   连带改动另一天的部分，这里不替用户做这个决定（点开详情改）。
+  int? _blockDuration(
+    TodayTimeBlock block,
+    Map<String, TodoRecord> todoById,
+    Map<String, ScheduleEvent> eventById,
+  ) {
+    if (block.module == DataCenterModule.todo) {
+      return todoById[block.id]?.estimatedMinutes;
+    }
+    if (block.module != DataCenterModule.schedule) return null;
+    final event = eventById[block.id];
+    if (event == null) return null;
+    final endDate = event.endDate?.trim() ?? '';
+    if (endDate.isNotEmpty && endDate != event.startDate) return null;
+    final endTime = event.endTime?.trim() ?? '';
+    if (endTime.isNotEmpty) return block.durationMinutes;
+    return event.estimatedMinutes;
+  }
+
+  /// 一键接受备选：**只改这一项**。
+  ///
+  /// 日程走 `schedule.update`、待办走 `todo.update` 的命令层入口
+  /// （`ScheduleCommands.update` / `TodoCommands.edit`，UI 不直接碰存储）；
+  /// 待办时间块是 `[dueTime − estimatedMinutes, dueTime)`，所以新截止时刻 =
+  /// 备选空档的终点。
+  Future<void> _acceptAlternative(
+    ({TodayTimeBlock block, int durationMinutes, ScheduleEvent? event}) target,
+    TodayFreeSlot slot,
+  ) async {
+    if (_movingBlockKey != null) return;
+    final block = target.block;
+    final startMinute = slot.startMinute;
+    final endMinute = startMinute + target.durationMinutes;
+    // 备选只在当日窗口内（不跨天推荐）：终点撑到 24:00 的不写入。
+    if (startMinute < 0 || endMinute > 1440) return;
+    final startTime = _hhmm(startMinute);
+    final endTime = _hhmm(endMinute);
+    if (startTime == null) return;
+    final event = target.event;
+    final hasEndTime =
+        event != null && (event.endTime?.trim() ?? '').isNotEmpty;
+    if (hasEndTime && endTime == null) return;
+    if (event == null && endTime == null) return;
+    setState(() => _movingBlockKey = _blockKey(block));
+    try {
+      final CommandOutcome outcome;
+      if (event != null) {
+        // ⚠️ 命令层要求「结束时刻必须配结束日」（重复日程除外，见下）：
+        //    同日单场日程补上 startDate（只把同一天写实，不猜别的日期）。
+        // ⚠️ M1：重复日程（repeat 非空且非 none）**不补写 endDate**——重复
+        //    事件忽略 endDate（工单 §9.3），把系列起始日写成 endDate 是用户
+        //    没给过的数据，后续按 endDate 实现系列终点时会误判。命令层对
+        //    重复日程放开「有 endTime、无 endDate」校验。
+        final repeat = event.repeat?.trim() ?? '';
+        final recurring = repeat.isNotEmpty && repeat != 'none';
+        final canFillEndDate =
+            hasEndTime && !recurring && (event.endDate?.trim() ?? '').isEmpty;
+        final endDate = canFillEndDate ? event.startDate : null;
+        outcome = await ref
+            .read(scheduleCommandsProvider)
+            .update(
+              event.id,
+              startTime: startTime,
+              endTime: hasEndTime ? endTime : null,
+              endDate: endDate,
+            );
+      } else {
+        outcome = await ref.read(todoCommandsProvider).edit(block.id, {
+          'dueTime': endTime,
+        });
+      }
+      if (!mounted) return;
+      if (!outcome.ok) {
+        _snack(
+          event != null
+              ? scheduleReasonText(outcome.reason)
+              : todoReasonText(outcome.reason),
+        );
+        return;
+      }
+      _snack(
+        '已把「${block.title}」改到 ${_minuteLabel(startMinute)}–'
+        '${_minuteLabel(endMinute)}。',
+      );
+      ref.invalidate(scheduleListProvider);
+      ref.invalidate(todoListProvider);
+    } on Object {
+      if (mounted) {
+        _snack('改期未完成，请重试。');
+        ref.invalidate(scheduleListProvider);
+        ref.invalidate(todoListProvider);
+      }
+    } finally {
+      if (mounted) setState(() => _movingBlockKey = null);
+    }
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _blockKey(TodayTimeBlock block) => '${block.module.name}-${block.id}';
+
+  String _conflictKey(TodayBlockConflict conflict) =>
+      '${_blockKey(conflict.a)}|${_blockKey(conflict.b)}';
+
+  bool _sameBlock(TodayTimeBlock a, TodayTimeBlock b) =>
+      a.module == b.module && a.id == b.id;
+
+  /// 展示用时段（1440 记为当日 24:00）。
+  String _timeRangeLabel(TodayTimeBlock block) {
+    if (block.isEmpty) return _minuteLabel(block.startMinute);
+    return '${_minuteLabel(block.startMinute)}–'
+        '${_minuteLabel(block.endMinute)}';
+  }
+
+  /// 备选按钮文案：从空档起点开始、按该项时长算终点。
+  String _slotLabel(TodayFreeSlot slot, int durationMinutes) {
+    final end = slot.startMinute + durationMinutes;
+    return '${_minuteLabel(slot.startMinute)}–'
+        '${_minuteLabel(end > 1440 ? 1440 : end)}';
+  }
+
+  /// 分钟数 → 展示用 `HH:mm`（1440 = 当日 24:00）。
+  String _minuteLabel(int minute) {
+    final hour = (minute ~/ 60).toString().padLeft(2, '0');
+    final rest = (minute % 60).toString().padLeft(2, '0');
+    return '$hour:$rest';
+  }
+
+  /// 分钟数 → 写入用 `HH:mm`；≥ 24:00 不合法（命令层只认 00:00–23:59）。
+  String? _hhmm(int minute) =>
+      minute >= 0 && minute < 1440 ? _minuteLabel(minute) : null;
 
   Future<void> _openItem(TodayItem item) async {
     await Navigator.of(context).push<void>(

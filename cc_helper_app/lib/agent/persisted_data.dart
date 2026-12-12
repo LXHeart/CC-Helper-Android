@@ -1058,6 +1058,9 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       source: _sourceName(record.source),
       dueTime: record.dueTime,
       reminder: record.reminder,
+      // ⚠️ PA-1A · 工单漏项（经主会话授权补入）：预估时长随新增转发到命令层
+      //   （范围 / 步进校验在命令层，这里**不截断、不钳制**）。
+      estimatedMinutes: record.estimatedMinutes,
     );
     if (!outcome.ok) {
       throw ToolWriteException('待办没能写进去（${outcome.reason}）。');
@@ -1084,6 +1087,12 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       if (record.dueTime != current['dueTime']) 'dueTime': record.dueTime,
       if (_reminderChanged(current['reminder'], record.reminder))
         'reminder': record.reminder,
+      // ⚠️ PA-1A · 工单漏项（经主会话授权补入）：只在真的变了才进 patch
+      //   （比较基准 = 读侧归一化口径）；显式 null = 清空为未填，非法值交
+      //   命令层整次拒绝——这里**不预先截断、不钳制**。
+      if (record.estimatedMinutes !=
+          todoNormalizeEstimatedMinutes(current['estimatedMinutes']))
+        'estimatedMinutes': record.estimatedMinutes,
     };
     final outcome = await commands.edit(record.id, patch);
     if (!outcome.ok) {
@@ -1324,6 +1333,10 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       // ⚠️ 批 9 v2 字段（§2.2）：null = 仅日期任务 / 未配置提醒（迁移零追发）。
       dueTime: todoNormalizeDueTime(task['dueTime']),
       reminder: reminder is Map ? todoNormalizeReminder(reminder) : null,
+      // ⚠️ PA-1A · 工单漏项（经主会话授权补入）：v3 预估时长读侧按既有口径
+      //   收敛（非 int / 越界 / 非 5 步进 → null），**不判损坏、不丢条目**
+      //   （与日程侧 `ScheduleStore._normEvent` 同一纪律）。
+      estimatedMinutes: todoNormalizeEstimatedMinutes(task['estimatedMinutes']),
     );
   }
 }

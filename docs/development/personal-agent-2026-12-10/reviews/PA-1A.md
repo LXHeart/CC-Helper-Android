@@ -1,6 +1,6 @@
 # PA-1A 实现 P1-B 中文时刻解析、预估时长与时间块冲突检测 评审留痕
 
-> 由工作流脚本按记录渲染。运行编号 dwfrun-4153df7e-dac5-4685-88cb-0aae9d2ccb9f（接续自 dwfrun-3baad9ca-ec89-4c96-ab94-455ee7e03be1）。
+> 由工作流脚本按记录渲染。
 
 - 第 1 步：第 1 步完成：在 cc_helper_app/lib/agent/tools/date_arg.dart 追加 normalizeChineseTimeArg() 与返回结构 ChineseTimeArg（严格 HH:mm + dayOffset），按「时段词小时换算 × 分钟后缀」两维表实现（早/上午 6–11、中午 11/12/1–2、下午 12/1–5、晚上 12→次日 00:00、凌晨/半夜 12→次日 00:00；半/一刻/三刻/点 X 分/点过 X 分；中文数字归一化含两=二），越界组合与无时段词裸中文时刻一律返回 null（追问、不猜）。新建 test/agent/date_arg_test.dart，覆盖映射表逐行、越界组合、午夜跨天、D1/D2/D3/D4 与 normalizeTimeArg 数字形回归。未改动 normalizeTimeArg、resolveDateArg、DateArgUnknown 与日期词表。（偏离：工单 §4.1 :126「混用归一化：三点 30 分 → 15:30」与两维表 :92、D4（裸中文时刻一律追问）冲突，经主会话确认以 D4 为准：裸「三点 30 分」返回解析失败（追问、不猜、不默认下午），混用归一化改用带时段词的「下午三点 30 分 → 15:30」与「凌晨两点 30 分 → 02:30」钉住。）
 - 第 2 步：在 date_arg.dart 新增统一入口 resolveDateTimeArg(dateRaw, timeRaw, todayIso)：日期走 resolveDateArg，时刻先 normalizeTimeArg（数字形）再 normalizeChineseTimeArg（中文形），中文形给出的跨天偏移用 date_utils 的 addDays 并入日期（iso 已是 +1 天后）。解析失败拆两场景：①日期已解析+时刻不可解析 → DateTimeArgTimeUnknown（iso 回显已解析日期，设计 :438-:439）；②日期词表外+时刻已解析 → DateTimeArgDateUnknown，其 DateArgUnknown.resolvedTime 回显已解析时刻、不丢（设计 :432）；DateArgUnknown 加可选 `resolvedTime` 具名默认参数，向后兼容。测试在 test/agent/date_arg_test.dart 追加 15 个用例覆盖统一入口。（偏离：场景①（日期已解析、时刻不可解析）的回显载体用的是新增结果类 DateTimeArgTimeUnknown.iso，不是 DateArgUnknown：DateArgUnknown 的语义是「日期认不出」，用它承载「已解析日期」会自相矛盾；工单点名给 DateArgUnknown 加可选回显字段的那条，严格用在了场景②（DateArgUnknown.resolvedTime）。若评审要求两个场景都必须经 DateArgUnknown，需要改为新包装类或返工。；统一入口新增了工单两场景之外的两个结果分支：DateTimeArgTimeOnly（只给时刻没给日期，回显时刻并追问日期，保留 todo_tools.dart:321-323 既有「时刻要有到期日」口径）与 DateTimeArgAbsent（日期和时刻都没给）；否则「没有日期 + 下午三点」这类输入会静默丢掉已解析时刻。两者都在 date_arg.dart 新类型内，未改工单外文件。）
@@ -174,6 +174,12 @@
 
 ## 收尾核对（主会话处理剩余意见）
 - 剩余意见由主会话直接处理（用户未答复，按不放宽的方向）：M9 改工单两处；M10 查明是接缓存续跑时洞体分块写盘第一块没真执行造成的临时损坏，收尾整份重写已恢复。
-- M9：已关闭——读 docs/development/personal-agent-2026-12-10/workorders/PA-1A.md：§2.2 表格 :60-:69 实数 10 行（:60 date_arg_test 与 :69 data_center/module_form_schedule_repeat_test 标「新增」，其余 8 行标「扩展」）；:311 写「§2.2 的 10 个测试文件（新增 2 个、扩展 8 个）」；:111 步骤 13 点名新增 test/agent/date_arg_test.dart 与 test/data_center/module_form_schedule_repeat_test.dart，并要求「扩展 §2.2 其余八个既有测试文件」；§4 小节 4.1–4.10 恰 10 个（:120、:131、:139、:149、:157、:162、:167、:174、:185、:192）；grep -n '个测试文件\|九个\|9 个测试' 全文只剩 :311 一处，无「9 个」残留。
-- M10：已关闭——读 docs/development/personal-agent-2026-12-10/LEDGER.md 并跑只读检查：grep -c '^## 停下来等人的记录' = 1（标题在 :164）；grep -vn '^- \|^$' 后除文件头引用(:3-4)、说明行(:26)与批次表(:28-43)外，没有缺行首「- 」的条目；对 '^- ' 行做排序 uniq -d 输出为空（无整行重复），「## 停下来等人的记录」下 13 条记录时间戳互不相同、12-12 18:22 至 12-13 04:27 那段只出现一次；「第九章：gap P1/P2/P3/P4/P5」各 1 次（:154-:158）；工作区 LEDGER.md 与 HEAD 90971e17 的 md5 均为 d8978ebf495c90b1956480abe3c9bffc（git status 中该文件无改动），即损坏块已整份重写并提交。
-- 新问题：M11 本次整份重写把上一条已提交的停等记录「2026-12-13 04:39:54 +0800｜PA-1A｜再修一轮后意见仍没关怎么办｜处置：stop｜…一次运行只再修一轮的额度已用完，按规则结束运行…」从总账里抹掉，同一行换成新的「04:47:13｜处置：retry」条目，当前文件已搜不到 04:39:54（git diff 显示 holeLog 段仅此一行一换一）。脚本自身的 loadHoleLog（docs/development/personal-agent-2026-12-10/workflows/batch-build.dwf.ts:3046-3049）注释写明整份重写时要把旧停等记录接回来，PA-0C/PA-0D 同一批次也各保留 2–3 条记录，因此这次丢条目不是既定口径；该停等点（已请用户三选一、用户未答复）从此只在 git 历史里。
+- M9：已关闭——已打开 docs/development/personal-agent-2026-12-10/workorders/PA-1A.md 逐处核对：§2.2 表（:56-69）恰 10 行（grep -cn '^| `cc_helper_app/test/' = 10；:60 date_arg 新增、:69 module_form_schedule_repeat 新增、:61-:68 扩展 8）；步骤 13（:111）点名两个新增文件并写「其余八个既有测试文件」；§10 第 2 条（:311）改「10 个测试文件（新增 2 个、扩展 8 个）」；grep -n '个测试文件\|9 个\|9个' 全文件仅 :311 一处命中（新文本），无「9 个」残留；§4.1-§4.10 十节与十文件一一对应（§4.10 :192-195 在）；两个新增测试文件在盘上存在（git status 未跟踪条目 cc_helper_app/test/agent/date_arg_test.dart、cc_helper_app/test/data_center/module_form_schedule_repeat_test.dart）。工单、步骤、§4 三处口径与 §2.2 全部对上。
+- M10：已关闭——已通读当前工作区 LEDGER.md（179 行）并跑核对命令：grep -n '^## \|^# ' 仅 6 个标题且互不重复，「## 停下来等人的记录」grep -c = 1（:164）；awk 'NR>=163 && !/^- / && !/^$/ && !/^## /' 输出为空，全文不合前缀的行仅 :25（批次一览引言）与 :28（表分隔行），无缺行首「- 」或「- 〔待定〕」的条目；文件尾止于 :179 的 04:47:13 记录，无追加损坏块；PA-0C 第九章 gap P1-P5 条目在 :153-:157 待定节正常位置。git diff -- LEDGER.md 为 7+/7- 的正常状态更新（最近更新时间 05:26:16、阶段改「进行中」、按时间序在 :178 补回 04:39:54 stop 记录），非损坏内容；git show HEAD:LEDGER.md 已提交版同样干净（标题唯一、13 条记录）。M9/M10 的 PA-1A 待定记录 :160-:162 行首完整。
+- 新问题：无
+
+## 记录修复（主会话处理，确定性核对）
+- 接缓存续跑时总账整份重写读了旧值，会丢掉这一轮之前已提交的停等记录（收尾核对员报的是 M11）。主会话从 git 历史里那一版总账（0c240fd7）取回停等记录，按时间顺序补回 1 条，整份重写后回读核对通过（那一版共 13 条，停等记录标题 1 个）。
+
+- 门禁：静态检查：未通过（第 1 轮）
+- 门禁：  修理工第 1 轮：flutter analyze 的 9 条问题全部修复:①schedule_tools.dart 三个新追问函数的 required String field 参数遮蔽了 card_helpers.dart:35 顶层 field() helper,导致 field('时刻',…) 等 5 处调用报 invocation_of_non_function_expression——参数改名 field…[已截断，原长 585 字符]

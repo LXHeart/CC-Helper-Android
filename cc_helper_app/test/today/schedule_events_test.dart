@@ -6,6 +6,8 @@
 // · next7Days 展开重复场次（不含今天；每天一场）；
 // · undated 恒为空（日程没有「未定日期」形态）；
 // · 过期的单场不出（不追发）。
+// · PA-1A：ScheduleEvent.estimatedMinutes 的 toMap / fromMap 往返、缺键收敛
+//   null、copyWith 加参不丢其他字段（设计第三章 §3.2）。
 // ============================================================================
 
 import 'package:cc_helper_app/agent/domain_models.dart';
@@ -122,6 +124,87 @@ void main() {
       expect(groups.first.date, '2026-11-26');
       expect(groups.first.items, hasLength(2));
       expect(groups.first.items.first.module.name, 'schedule');
+    });
+  });
+
+  group('ScheduleEvent.estimatedMinutes（PA-1A）', () {
+    const sample = ScheduleEvent(
+      id: 's1',
+      title: '评审会',
+      startDate: '2026-11-26',
+      startTime: '15:00',
+      endTime: '16:00',
+      location: '三楼会议室',
+      note: '带材料',
+      repeat: 'weekly',
+      linkedTodoId: 't1',
+      createdAt: 100,
+      updatedAt: 200,
+      estimatedMinutes: 45,
+    );
+
+    test('toMap → fromMap 往返：estimatedMinutes 保真', () {
+      final map = sample.toMap();
+      expect(map['estimatedMinutes'], 45);
+      final restored = ScheduleEvent.fromMap(map);
+      expect(restored.estimatedMinutes, 45);
+      // 其余字段不被新键挤掉。
+      expect(restored.id, 's1');
+      expect(restored.title, '评审会');
+      expect(restored.startDate, '2026-11-26');
+      expect(restored.startTime, '15:00');
+      expect(restored.endTime, '16:00');
+      expect(restored.location, '三楼会议室');
+      expect(restored.note, '带材料');
+      expect(restored.repeat, 'weekly');
+      expect(restored.linkedTodoId, 't1');
+      expect(restored.createdAt, 100);
+      expect(restored.updatedAt, 200);
+    });
+
+    test('fromMap 缺 estimatedMinutes 键 → null（不伪装默认值）', () {
+      final map = sample.toMap()..remove('estimatedMinutes');
+      final restored = ScheduleEvent.fromMap(map);
+      expect(restored.estimatedMinutes, isNull);
+      expect(restored.title, '评审会');
+    });
+
+    test('fromMap 非法类型（字符串）→ null', () {
+      final map = sample.toMap()..['estimatedMinutes'] = '45';
+      expect(ScheduleEvent.fromMap(map).estimatedMinutes, isNull);
+    });
+
+    test('copyWith(estimatedMinutes:) 生效且不丢其他字段', () {
+      final next = sample.copyWith(estimatedMinutes: 90);
+      expect(next.estimatedMinutes, 90);
+      expect(next.id, 's1');
+      expect(next.title, '评审会');
+      expect(next.startDate, '2026-11-26');
+      expect(next.startTime, '15:00');
+      expect(next.endTime, '16:00');
+      expect(next.location, '三楼会议室');
+      expect(next.note, '带材料');
+      expect(next.repeat, 'weekly');
+      expect(next.linkedTodoId, 't1');
+      expect(next.createdAt, 100);
+      expect(next.updatedAt, 200);
+    });
+
+    test('copyWith 不传时保留原值；clearEstimatedMinutes 清空', () {
+      final kept = sample.copyWith(title: '改名');
+      expect(kept.estimatedMinutes, 45);
+      expect(kept.title, '改名');
+
+      final cleared = sample.copyWith(clearEstimatedMinutes: true);
+      expect(cleared.estimatedMinutes, isNull);
+      expect(cleared.title, '评审会');
+    });
+
+    test('旧数据无该字段：toMap 写 null 键、往返仍为 null', () {
+      final map = _event().toMap();
+      expect(map.containsKey('estimatedMinutes'), isTrue);
+      expect(map['estimatedMinutes'], isNull);
+      expect(ScheduleEvent.fromMap(map).estimatedMinutes, isNull);
     });
   });
 }

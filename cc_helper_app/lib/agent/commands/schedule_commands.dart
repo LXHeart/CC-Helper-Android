@@ -8,20 +8,34 @@
 //   · **标题**：必填，1~50 Unicode 码点；
 //   · **开始日**：必填真实日期（`YYYY-MM-DD`）；开始时刻可空（= 全天）；
 //   · **结束**：结束日可空；有结束日时不得早于开始日；同日结束时刻不得早于
-//     开始时刻；结束时刻无结束日 → 拒绝（不猜日期）；
+//     开始时刻；结束时刻无结束日 → 拒绝（不猜日期）；**例外**：重复日程
+//     忽略 `endDate`（工单 §9.3），有结束时刻、无结束日合法（PA-1A · M1）；
+//     只给结束时刻、没给开始时刻 → 专用原因码 [errScheduleEndTimeWithoutStart]
+//     （PA-1A · M7，不复用「结束早于开始」）；取消重复后事件变成单场、留下
+//     「有结束时刻、无结束日」→ 专用原因码 [errScheduleEndDateRequired]
+//     （PA-1A · M5：只取消重复时给出可执行的提示，不误报「结束早于开始」）；
 //   · **地点**：可空，≤100 码点；**备注**：≤200 码点；
 //   · **重复**：五选一（none/daily/weekly/monthly/yearly），集外 → 拒绝；
 //   · **提醒**：与待办同一形状（`todoNormalizeReminder` 归一化；形状非法 →
 //     整次拒绝）；新建未显式指定 → 落默认 `{mode:'atDeadline'}`（开始时刻
 //     准点提醒）；显式 `off` / null（清空）→ 不提醒；
+//   · **预估时长**（PA-1A）：5–480 分钟、步进 5（B6）——非法**整次拒绝**
+//     （[errEstimatedMinutesInvalid]，与 todo 命令层同一原因码），**不截断、
+//     不钳制**；缺省 `null` = 未填（不伪装默认值）。读侧历史脏值收敛 `null`
+//     是另一条路径（`ScheduleStore._normEvent`，不判损坏、不丢条目）；
 //   · **转待办**：经 [TodoCommands.add] 落库（同一条待办只建一次：
-//     `linkedTodoId` 已有 → 直接返回原待办，不重复建）；
+//     `linkedTodoId` 已有 → 直接返回原待办，不重复建）；`estimatedMinutes`
+//     跟随事件转移到新待办（设计第三章 §7「跟随转移」）；
 //   · source：写侧产生 manual / voice / chat（AD-039①）。
 // ============================================================================
 
 import '../../core_logic/core/core.dart';
 import '../../core_logic/todo/todo.dart'
-    show todoIsRealDate, todoNormalizeDueTime, todoNormalizeReminder;
+    show
+        todoIsRealDate,
+        todoNormalizeDueTime,
+        todoNormalizeEstimatedMinutes,
+        todoNormalizeReminder;
 import '../../storage/envelope.dart';
 import '../../storage/storage_service.dart';
 import '../date_utils.dart' show formatIsoDate, parseIsoDate;
@@ -54,6 +68,12 @@ const String errScheduleTimeInvalid = 'schedule_time_invalid';
 /// 原因码：结束早于开始。
 const String errScheduleEndBeforeStart = 'schedule_end_before_start';
 
+/// 原因码：只给结束时刻、没给开始时刻（结束时刻无所依附，PA-1A · M7）。
+const String errScheduleEndTimeWithoutStart = 'schedule_end_time_without_start';
+
+/// 原因码：取消重复后留下「有结束时刻、无结束日期」的单场形状（PA-1A · M5）。
+const String errScheduleEndDateRequired = 'schedule_end_date_required';
+
 /// 原因码：地点超 100 码点。
 const String errScheduleLocationTooLong = 'schedule_location_too_long';
 
@@ -81,6 +101,11 @@ class ScheduleCommands {
   final TodoCommands? todoCommands;
 
   /// 新建一场日程事件。
+  ///
+  /// [estimatedMinutes] = 预估时长（分钟；`null` = 未填，**不伪装默认值**）。
+  /// 5–480、步进 5，非法 → 整次拒绝（[errEstimatedMinutesInvalid]），
+  /// **不截断、不钳制**（PA-1A · B6）。有起止时间时它只作展示 / 空闲计算的
+  /// 备用口径，**不覆盖** `endTime − startTime` 的实际时长（设计第三章 §3.2）。
   Future<CommandOutcome> add({
     required String title,
     required String startDate,
@@ -92,6 +117,7 @@ class ScheduleCommands {
     String? repeat,
     Map<String, dynamic>? reminder,
     String source = 'manual',
+    int? estimatedMinutes,
   }) async {
     final failure = _validateEvent(
       title: title,
@@ -103,6 +129,7 @@ class ScheduleCommands {
       note: note,
       repeat: repeat,
       reminder: reminder,
+      estimatedMinutes: estimatedMinutes,
     );
     if (failure != null) return CommandOutcome.failOf(failure);
     final now = coreNow().millisecondsSinceEpoch;
@@ -124,6 +151,7 @@ class ScheduleCommands {
         createdAt: now,
         updatedAt: now,
         source: _normSource(source),
+        estimatedMinutes: estimatedMinutes,
       );
       return <ScheduleEvent>[...events, event];
     });
@@ -138,6 +166,9 @@ class ScheduleCommands {
   ///
   /// ⚠️ 先读后校验：对**合并后的写入意图**做全量校验（与 add 同因；空标题 /
   ///   结束早于开始等在编辑路径同样整次拒绝，不落库），校验通过才进 mutate。
+  /// ⚠️ `estimatedMinutes`（PA-1A）：与 add 同一份校验（5–480、步进 5；B6），
+  ///   非法 → 整次拒绝；未提及 → 保持原值；`clearEstimatedMinutes` 显式清成
+  ///   未填（null 不伪装默认值）。
   Future<CommandOutcome> update(
     String eventId, {
     String? title,
@@ -159,6 +190,8 @@ class ScheduleCommands {
     bool clearLinkedTodoId = false,
     String? linkedExpiryId,
     bool clearLinkedExpiryId = false,
+    int? estimatedMinutes,
+    bool clearEstimatedMinutes = false,
   }) async {
     if (eventId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
@@ -205,8 +238,22 @@ class ScheduleCommands {
       clearLinkedTodoId: clearLinkedTodoId,
       linkedExpiryId: linkedExpiryId,
       clearLinkedExpiryId: clearLinkedExpiryId,
+      estimatedMinutes: estimatedMinutes,
+      clearEstimatedMinutes: clearEstimatedMinutes,
       updatedAt: coreNow().millisecondsSinceEpoch,
     );
+    // ⚠️ PA-1A · M5：只取消重复（repeat → none / clearRepeat）时，如果这场
+    //   原本靠重复日程的豁免才允许「有结束时刻、无结束日」，取消后会变成
+    //   单场且形状非法。这里给**专用**原因码（提示补结束日或清结束时刻），
+    //   不复用 [errScheduleEndBeforeStart] 的「结束不能早于开始」文案。
+    final removingRepeat =
+        clearRepeat || (repeat != null && repeat.trim() == 'none');
+    if (removingRepeat &&
+        next.endTime != null &&
+        next.endTime!.isNotEmpty &&
+        (next.endDate == null || next.endDate!.isEmpty)) {
+      return CommandOutcome.failOf(errScheduleEndDateRequired);
+    }
     final failure = _validateEvent(
       title: next.title,
       startDate: next.startDate,
@@ -217,6 +264,7 @@ class ScheduleCommands {
       note: next.note,
       repeat: next.repeat,
       reminder: next.reminder,
+      estimatedMinutes: next.estimatedMinutes,
     );
     if (failure != null) return CommandOutcome.failOf(failure);
     final result = await store.mutate((List<ScheduleEvent> events) {
@@ -271,10 +319,13 @@ class ScheduleCommands {
   ///
   /// · 待办标题 = 事件标题；截止日 = 下一场发生日；截止时刻 = 开始时刻；
   ///   备注记「来自日程」；提醒按待办新建默认；
+  /// · `estimatedMinutes` **跟随转移**（设计第三章 §7）：不传 → 取事件自身的
+  ///   值；显式传入 → 覆盖（仍经 [TodoCommands.add] 的 5–480 / 步进 5 校验）；
   /// · 同一事件只建一次：`linkedTodoId` 已有 → 直接返回原待办 id。
   Future<CommandOutcome> toTodo(
     String eventId, {
     String source = 'manual',
+    int? estimatedMinutes,
   }) async {
     final commands = todoCommands;
     if (commands == null) {
@@ -305,6 +356,7 @@ class ScheduleCommands {
       note: '来自日程「${event.title}」',
       source: _normSource(source),
       dueTime: _normTime(event.startTime),
+      estimatedMinutes: estimatedMinutes ?? event.estimatedMinutes,
     );
     if (!outcome.ok) return outcome;
     final task =
@@ -432,6 +484,7 @@ class ScheduleCommands {
     String note = '',
     String? repeat,
     Map<String, dynamic>? reminder,
+    int? estimatedMinutes,
   }) {
     final trimmedTitle = title.trim();
     if (trimmedTitle.isEmpty) return errScheduleTitleEmpty;
@@ -449,22 +502,31 @@ class ScheduleCommands {
         todoNormalizeDueTime(endTime) == null) {
       return errScheduleTimeInvalid;
     }
+    final hasStartTime = startTime != null && startTime.isNotEmpty;
+    final hasEndTime = endTime != null && endTime.isNotEmpty;
+    // ⚠️ PA-1A · M7：结束时刻必须有开始时刻可依附——否则会落出
+    //   `startTime == null && endTime != null`（时间轴按全天列入「未排入」、
+    //   卡片只显示「全天」，结束时刻成了不可见数据）。专用原因码，
+    //   不复用「结束早于开始」。
+    if (hasEndTime && !hasStartTime) return errScheduleEndTimeWithoutStart;
     if (endDate != null && endDate.isNotEmpty) {
       if (!todoIsRealDate(endDate)) return errScheduleStartDateInvalid;
       if (endDate.compareTo(startDate) < 0) {
         return errScheduleEndBeforeStart;
       }
       if (endDate == startDate &&
-          startTime != null &&
-          startTime.isNotEmpty &&
-          endTime != null &&
-          endTime.isNotEmpty &&
+          hasStartTime &&
+          hasEndTime &&
           endTime.compareTo(startTime) < 0) {
         return errScheduleEndBeforeStart;
       }
-    } else if (endTime != null && endTime.isNotEmpty) {
+    } else if (hasEndTime) {
       // ⚠️ 结束时刻无结束日 → 不猜日期（同日也须显式给结束日）。
-      return errScheduleEndBeforeStart;
+      // ⚠️ 例外（PA-1A · M1）：**重复日程忽略 `endDate`**（工单 §9.3）——它的
+      //   结束时刻是每场的墙钟时刻，不需要（也不应写）系列终点日期；否则
+      //   「重复 + 有结束时刻、无 endDate」这种合法形状永远无法落库。
+      final recurring = repeat != null && repeat.isNotEmpty && repeat != 'none';
+      if (!recurring) return errScheduleEndBeforeStart;
     }
     if (location != null &&
         location.trim().runes.length > kScheduleLocationMaxCodePoints) {
@@ -478,6 +540,13 @@ class ScheduleCommands {
     }
     if (reminder != null && todoNormalizeReminder(reminder) == null) {
       return errScheduleReminderInvalid;
+    }
+    // ⚠️ PA-1A · B6：预估时长**写侧整次拒绝**（与 todo 命令层同一口径）——
+    //   超 5–480 或非 5 步进都不写入；读侧 `todoNormalizeEstimatedMinutes`
+    //   收敛 null 是给盘上历史脏值的，写侧照收敛就成了「静默丢值」。
+    if (estimatedMinutes != null &&
+        todoNormalizeEstimatedMinutes(estimatedMinutes) == null) {
+      return errEstimatedMinutesInvalid;
     }
     return null;
   }

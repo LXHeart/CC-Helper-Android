@@ -1,3 +1,4 @@
+import 'package:cc_helper_app/agent/commands/command_outcome.dart';
 import 'package:cc_helper_app/agent/date_utils.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -409,4 +410,298 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  // --------------------------------------------------------------------------
+  // PA-1A · 今日时间轴、冲突标注与备选时段卡（设计第三章 §3.3；验收 §6 第 5 条）
+  // --------------------------------------------------------------------------
+
+  testWidgets(
+    'timeline annotates overlaps and an accepted slot moves only one item',
+    (tester) async {
+      final harness = await _pa1aHarness(tester);
+      final commands = harness.container.read(scheduleCommandsProvider);
+      final firstId = _createdEventId(
+        await commands.add(
+          title: '晨会',
+          startDate: '2026-12-07',
+          startTime: '10:00',
+          endDate: '2026-12-07',
+          endTime: '11:00',
+        ),
+      );
+      final secondId = _createdEventId(
+        await commands.add(
+          title: '评审',
+          startDate: '2026-12-07',
+          startTime: '10:30',
+          endDate: '2026-12-07',
+          endTime: '11:30',
+        ),
+      );
+      await _pa1aMount(tester, harness.container);
+
+      // 时间轴按开始时刻排布；冲突标注写明与谁冲突、重叠几分钟。
+      expect(
+        find.byKey(ValueKey<String>('today-timeline-schedule-$firstId')),
+        findsOneWidget,
+      );
+      expect(find.text('10:00–11:00 · 晨会'), findsOneWidget);
+      expect(find.text('10:30–11:30 · 评审'), findsOneWidget);
+      expect(find.text('与「评审」冲突（重叠 30 分钟）'), findsOneWidget);
+      expect(find.text('与「晨会」冲突（重叠 30 分钟）'), findsOneWidget);
+
+      // 只提示不重排：挂载与标注不改库里的任何一项。
+      final before = await commands.store.loadState();
+      expect(
+        before.events.singleWhere((event) => event.id == firstId).startTime,
+        '10:00',
+      );
+      expect(
+        before.events.singleWhere((event) => event.id == secondId).startTime,
+        '10:30',
+      );
+
+      // 备选卡：目标 = 后开始的一项「评审」；当日两段空档各一个按钮。
+      expect(find.text('把「评审」挪到：'), findsOneWidget);
+      expect(find.text('08:00–09:00'), findsOneWidget);
+      expect(find.text('11:00–12:00'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(ValueKey<String>('today-alt-schedule-$secondId-${11 * 60}')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('已把「评审」改到 11:00–12:00。'), findsOneWidget);
+      expect(find.textContaining('冲突'), findsNothing);
+      expect(find.text('11:00–12:00 · 评审'), findsOneWidget);
+
+      // 只改这一项：晨会原样，评审按备选改期。
+      final after = await commands.store.loadState();
+      final first = after.events.singleWhere((event) => event.id == firstId);
+      expect((first.startTime, first.endTime), ('10:00', '11:00'));
+      final second = after.events.singleWhere((event) => event.id == secondId);
+      expect((second.startTime, second.endTime), ('11:00', '12:00'));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'recurring event keeps endDate null after accepting an alternative',
+    (tester) async {
+      final harness = await _pa1aHarness(tester);
+      final commands = harness.container.read(scheduleCommandsProvider);
+      final firstId = _createdEventId(
+        await commands.add(
+          title: '晨会',
+          startDate: '2026-12-07',
+          startTime: '10:00',
+          endDate: '2026-12-07',
+          endTime: '11:00',
+        ),
+      );
+      // 重复日程（每周、有结束时刻、无 endDate）：忽略 endDate（工单 §9.3）。
+      final recurringId = _createdEventId(
+        await commands.add(
+          title: '周会',
+          startDate: '2026-12-07',
+          startTime: '10:30',
+          endTime: '11:30',
+          repeat: 'weekly',
+        ),
+      );
+      await _pa1aMount(tester, harness.container);
+
+      // 目标 = 后开始的重复日程「周会」；接受 11:00 空档。
+      expect(find.text('把「周会」挪到：'), findsOneWidget);
+      await tester.tap(
+        find.byKey(
+          ValueKey<String>('today-alt-schedule-$recurringId-${11 * 60}'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final state = await commands.store.loadState();
+      final recurring = state.events.singleWhere(
+        (event) => event.id == recurringId,
+      );
+      expect((recurring.startTime, recurring.endTime), ('11:00', '12:00'));
+      expect(
+        recurring.endDate,
+        isNull,
+        reason: 'M1：重复日程接受备选不补写 endDate（不把系列起始日伪造成终点）',
+      );
+      expect(recurring.repeat, 'weekly');
+      final first = state.events.singleWhere((event) => event.id == firstId);
+      expect((first.startTime, first.endTime), ('10:00', '11:00'));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'keep-as-is closes the suggestion but keeps the conflict annotation',
+    (tester) async {
+      final harness = await _pa1aHarness(tester);
+      final commands = harness.container.read(scheduleCommandsProvider);
+      final firstId = _createdEventId(
+        await commands.add(
+          title: '晨会',
+          startDate: '2026-12-07',
+          startTime: '10:00',
+          endDate: '2026-12-07',
+          endTime: '11:00',
+        ),
+      );
+      final secondId = _createdEventId(
+        await commands.add(
+          title: '评审',
+          startDate: '2026-12-07',
+          startTime: '10:30',
+          endDate: '2026-12-07',
+          endTime: '11:30',
+        ),
+      );
+      await _pa1aMount(tester, harness.container);
+
+      await tester.tap(
+        find.byKey(
+          ValueKey<String>(
+            'today-alt-keep-schedule-$firstId|schedule-$secondId',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 提示卡关闭，但时间轴上的冲突标注保留（验收 §6 第 5 条）。
+      expect(find.text('把「评审」挪到：'), findsNothing);
+      expect(
+        find.byKey(ValueKey<String>('today-alt-schedule-$secondId-${11 * 60}')),
+        findsNothing,
+      );
+      expect(find.text('与「评审」冲突（重叠 30 分钟）'), findsOneWidget);
+      expect(find.text('与「晨会」冲突（重叠 30 分钟）'), findsOneWidget);
+
+      // 「保留原样」不写库。
+      final state = await commands.store.loadState();
+      expect(
+        state.events.singleWhere((event) => event.id == secondId).startTime,
+        '10:30',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'timeline lists unplaced items and a todo alternative moves only that todo',
+    (tester) async {
+      final harness = await _pa1aHarness(tester);
+      final commands = harness.container.read(scheduleCommandsProvider);
+      final eventId = _createdEventId(
+        await commands.add(
+          title: '晨会',
+          startDate: '2026-12-07',
+          startTime: '10:00',
+          endDate: '2026-12-07',
+          endTime: '11:00',
+        ),
+      );
+      _createdEventId(await commands.add(title: '团建', startDate: '2026-12-07'));
+      final todoRepo = harness.container.read(todoRepositoryProvider);
+      final todo = await todoRepo.add(
+        const TodoRecord(
+          id: '',
+          title: '写材料',
+          dueDate: '2026-12-07',
+          dueTime: '11:30',
+          estimatedMinutes: 60,
+        ),
+      );
+      await todoRepo.add(
+        const TodoRecord(id: '', title: '无时刻', dueDate: '2026-12-07'),
+      );
+      await _pa1aMount(tester, harness.container);
+
+      // 待办倒推块：[11:30 − 60, 11:30) = [10:30, 11:30) → 与 10:00–11:00 重叠 30。
+      expect(find.text('10:00–11:00 · 晨会'), findsOneWidget);
+      expect(find.text('10:30–11:30 · 写材料'), findsOneWidget);
+      expect(find.text('与「写材料」冲突（重叠 30 分钟）'), findsOneWidget);
+      // 未排入时间轴区：全天日程与无截止时刻的待办如实列出，不标冲突。
+      expect(find.text('团建 · 全天日程，没有具体时刻'), findsOneWidget);
+      expect(find.text('无时刻 · 待办没有截止时刻'), findsOneWidget);
+
+      // 目标 = 后开始的待办；点 08:00 空档 → 倒推块 [08:00, 09:00)，
+      // 即新截止时刻 09:00（待办块 = [dueTime − 时长, dueTime)）。
+      await tester.tap(
+        find.byKey(ValueKey<String>('today-alt-todo-${todo.id}-${8 * 60}')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('已把「写材料」改到 08:00–09:00。'), findsOneWidget);
+      expect(find.textContaining('冲突'), findsNothing);
+
+      final moved = (await todoRepo.list()).singleWhere(
+        (record) => record.id == todo.id,
+      );
+      expect(moved.dueTime, '09:00');
+      expect(moved.estimatedMinutes, 60, reason: '改期不动预估时长');
+      final event = (await commands.store.loadState()).events.singleWhere(
+        (item) => item.id == eventId,
+      );
+      expect((event.startTime, event.endTime), ('10:00', '11:00'));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+}
+
+/// PA-1A 夹具：固定本地日为 2026-12-07（时间轴只认「今天」）。
+Future<({ProviderContainer container})> _pa1aHarness(
+  WidgetTester tester,
+) async {
+  tester.view.physicalSize = const Size(800, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final raw = FakeRawStore();
+  final queue = SerialWriteQueue();
+  final session = StorageSession(
+    StorageService(
+      rawStore: raw,
+      queue: queue,
+      todoStore: TodoStore(rawStore: raw, queue: queue),
+    ),
+  );
+  await session.load();
+  final container = ProviderContainer(
+    overrides: [
+      storageSessionProvider.overrideWithValue(session),
+      secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+      scheduleClockProvider.overrideWithValue(() => DateTime(2026, 12, 7, 12)),
+    ],
+  );
+  addTearDown(container.dispose);
+  return (container: container);
+}
+
+Future<void> _pa1aMount(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: const TodayPage(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+String _createdEventId(CommandOutcome outcome) {
+  expect(outcome.ok, isTrue, reason: '造数：日程创建失败（${outcome.reason}）');
+  final data = outcome.data! as Map<String, dynamic>;
+  return (data['event']! as Map<String, dynamic>)['id']! as String;
 }

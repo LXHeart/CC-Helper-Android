@@ -509,24 +509,29 @@ class TodoStore {
       return const TodoReadResult(state: 'corrupted', tasks: <TodoTask>[]);
     }
     // ⚠️ **版本不认识**（形状可能变了 → **不猜、不静默当空**）。
-    // ⚠️ **批 9 · 迁移链 1 → 2**（AD-018）：盘上 version 1 → **内存内迁移**到
-    //   v2（补 `dueTime/reminder/deadlineRevision/ledger`，**零追发**：存量任务
-    //   `reminder=null` 不排程、不建账 —— AD-029②）；version 2 → 直接收；
-    //   其余 → badVersion（迁移只在内存做，随下一次正常保存惰性落盘，
+    // ⚠️ **迁移链 1 → 2 → 3**（批 9 AD-018 + PA-1A）：盘上 version 1 → **内存
+    //   内迁移**到 v2（补 `dueTime/reminder/deadlineRevision/ledger`，**零追发**：
+    //   存量任务 `reminder=null` 不排程、不建账 —— AD-029②）；version 2 → 再过
+    //   v3（补 `estimatedMinutes=null`，缺字段**不伪装默认值**）；version 3 →
+    //   直接收；其余 → badVersion（迁移只在内存做，随下一次正常保存惰性落盘，
     //   与主信封迁移同口径）。裸数组（无版本号的旧格式）按 v1 认。
+    // ⚠️ **白名单 = `1..todoVersion` 全部历史版本**：递版后盘上旧版本照旧可读
+    //   —— 只认「当前版 + v1」会让 v2 存量信封在 v3 发布后全判 badVersion，
+    //   而按「读不出来一律不写」纪律（[mutate]）待办域读写全断。
     if (parsed is Map && parsed['version'] != null) {
       final version = parsed['version'];
       final numVersion = version is num
           ? version
           : num.tryParse(version.toString()) ?? double.nan;
       if (numVersion.isNaN ||
-          (numVersion.toInt() != todoVersion && numVersion.toInt() != 1)) {
+          numVersion.toInt() < 1 ||
+          numVersion.toInt() > todoVersion) {
         return const TodoReadResult(state: 'badVersion', tasks: <TodoTask>[]);
       }
     }
-    // ⚠️ **归一化必须走 L1 的迁移函数**（唯一一份；内含 `normTasks` 同款收敛
-    //   与 id 去重，v1 补 v2 缺省、v2 幂等保形）。
-    final normalized = todoMigrateTasksToV2(list);
+    // ⚠️ **归一化必须走 L1 的迁移链**（唯一一份；v1 → v2 → v3 单入口，
+    //   内含 `normTasks` 同款收敛与 id 去重，v2 / v3 幂等保形）。
+    final normalized = todoMigrateTasksToV3(list);
     // ⚠️ **静默丢条目 = 损坏**（不许把「丢了一条」说成「正常」）。
     if (normalized.length != list!.length) {
       return const TodoReadResult(state: 'corrupted', tasks: <TodoTask>[]);
@@ -1229,6 +1234,9 @@ class ScheduleStore {
   static const String scheduleKey = StorageKeys.schedule;
 
   /// 信封结构版本。
+  ///
+  /// ⚠️ PA-1A 加可空字段 `estimatedMinutes` **不递版本**：旧信封缺键收敛
+  ///   null、形状未破坏，故仍为 1。
   static const int scheduleVersion = 1;
 
   /// 「读不出来」判定（**页面层只能用这一个**；口径同 [TodoStore.isReadError]）。
@@ -1245,6 +1253,10 @@ class ScheduleStore {
   /// ⚠️ 身份字段 = id 非空 + 标题非空 + 开始日是真实日期；时间戳读不出来 →
   ///   收敛 0；`repeat` 集外收敛 null（不重复）；`reminder` 形状不对 →
   ///   收敛 null（未配置，不激活提醒）；关联 id 只留非空串。
+  /// ⚠️ `estimatedMinutes`（PA-1A）——**缺键 / 非法值一律收敛 null = 未填**，
+  ///   **不判损坏、不丢条目**（与坏 `reminder` 的收敛先例同口径）。非法 =
+  ///   非 int / 不在 5–480 / 非 5 步进（B6）；口径复用待办侧同一归一化函数，
+  ///   日程与待办的读侧收敛不各写一套。
   ScheduleEvent? _normEvent(Object? raw) {
     if (raw is! Map) return null;
     final id = raw['id'];
@@ -1281,6 +1293,7 @@ class ScheduleStore {
       lastRemindedAtMs: raw['lastRemindedAtMs'] is num
           ? (raw['lastRemindedAtMs']! as num).toInt()
           : null,
+      estimatedMinutes: todoNormalizeEstimatedMinutes(raw['estimatedMinutes']),
     );
   }
 

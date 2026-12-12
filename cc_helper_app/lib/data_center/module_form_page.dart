@@ -815,7 +815,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         final title = _ctrl('title').text.trim();
         if (title.isEmpty) return '标题必填（1–50 字），不能是空的。';
         if (_ctrl('startDate').text.trim().isEmpty) return '日程要选开始日期。';
-        if (_ctrl('endTime').text.trim().isNotEmpty &&
+        // ⚠️ PA-1A · M1 / M4：重复日程忽略 `endDate`（工单 §9.3）——它的结束
+        //   时刻是每场墙钟时刻，不需要系列终点日期。表单只在**非重复**日程上
+        //   要求「有结束时刻必须有结束日期」，否则「重复 + endTime、无 endDate」
+        //   这种合法形状连只改标题都存不了。
+        final repeat = _pick('repeat') ?? 'none';
+        final recurring = repeat.isNotEmpty && repeat != 'none';
+        if (!recurring &&
+            _ctrl('endTime').text.trim().isNotEmpty &&
             _ctrl('endDate').text.trim().isEmpty) {
           return '有结束时刻必须先有结束日期。';
         }
@@ -926,7 +933,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.schedule:
         if (_ctrl('title').text.trim().isEmpty) return 'title';
         if (_ctrl('startDate').text.trim().isEmpty) return 'startDate';
-        if (_ctrl('endTime').text.trim().isNotEmpty &&
+        final repeat = _pick('repeat') ?? 'none';
+        final recurring = repeat.isNotEmpty && repeat != 'none';
+        if (!recurring &&
+            _ctrl('endTime').text.trim().isNotEmpty &&
             _ctrl('endDate').text.trim().isEmpty) {
           return 'endDate';
         }
@@ -964,6 +974,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.schedule:
         if (failure.contains('标题')) return 'title';
         if (failure.contains('开始日期')) return 'startDate';
+        // ⚠️ PA-1A · M7：命令层「只给了结束时刻、没给开始时刻」→ 焦点回到
+        //   开始时刻，而不是被下面的「结束」误判成结束日期。
+        if (failure.contains('开始时刻')) return 'startTime';
         if (failure.contains('结束')) return 'endDate';
         if (failure.contains('时刻')) return 'startTime';
         if (failure.contains('地点')) return 'location';
@@ -2577,7 +2590,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         key: 'endDate',
         clearable: true,
       ),
-      _timeField(context, tokens, label: '结束时刻（可空；有时刻必须有结束日期）', key: 'endTime'),
+      _timeField(
+        context,
+        tokens,
+        label: '结束时刻（可空；非重复日程有时刻必须有结束日期）',
+        key: 'endTime',
+      ),
       _textField(
         tokens,
         label: '地点（可空，最多 100 字）',

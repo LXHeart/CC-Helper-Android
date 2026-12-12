@@ -289,6 +289,88 @@ void main() {
         expect(disk.containsKey('todo'), isFalse);
       }
     });
+
+    // ------------------------------------------------------------------------
+    // PA-1A · 工单漏项（经主会话授权补入）：`estimatedMinutes` 的仓储转发与
+    // 读侧映射。依据：设计第三章 §3.2（null = 未填、5–480 步进 5、写侧整次
+    // 拒绝、读侧脏值收敛 null 不判损坏、不丢条目）。
+    // ------------------------------------------------------------------------
+    test('预估时长：add 转发、读侧映射、脏值收敛 null 且条目不丢', () async {
+      final created = await services.todo.add(
+        const TodoRecord(
+          id: '',
+          title: '写材料',
+          dueDate: '2026-12-07',
+          dueTime: '11:30',
+          estimatedMinutes: 60,
+        ),
+      );
+      expect(created.estimatedMinutes, 60, reason: 'add 的返回值即读侧映射');
+      final listed = (await services.todo.list()).single;
+      expect(listed.estimatedMinutes, 60);
+      expect((await services.todo.find(created.id))!.estimatedMinutes, 60);
+
+      // 盘上历史脏值（33 = 非 5 步进）→ 读侧收敛 null，条目仍在（不判损坏）。
+      final raw = store.disk[StorageKeys.todo]! as String;
+      final envelope = jsonDecode(raw) as Map<String, dynamic>;
+      final tasks = envelope['tasks']! as List<dynamic>;
+      (tasks.single as Map<String, dynamic>)['estimatedMinutes'] = 33;
+      store.seed(StorageKeys.todo, jsonEncode(envelope));
+      final afterDirty = (await services.todo.list()).single;
+      expect(afterDirty.id, created.id);
+      expect(afterDirty.title, '写材料');
+      expect(afterDirty.estimatedMinutes, isNull);
+    });
+
+    test('预估时长：update 转发变更，显式清空读回 null', () async {
+      final created = await services.todo.add(
+        const TodoRecord(id: '', title: '写材料', estimatedMinutes: 60),
+      );
+      final changed = await services.todo.update(
+        created.copyWith(estimatedMinutes: 120),
+      );
+      expect(changed.estimatedMinutes, 120);
+      expect((await services.todo.list()).single.estimatedMinutes, 120);
+
+      final cleared = await services.todo.update(
+        changed.copyWith(clearEstimatedMinutes: true),
+      );
+      expect(cleared.estimatedMinutes, isNull, reason: '显式清空 = 未填');
+      final reread = (await services.todo.list()).single;
+      expect(reread.estimatedMinutes, isNull);
+      expect(reread.title, '写材料', reason: '清空时长不动其它字段');
+    });
+
+    test('预估时长：边界 5 / 480 经命令层校验后原样落库', () async {
+      final low = await services.todo.add(
+        const TodoRecord(id: '', title: '五分钟', estimatedMinutes: 5),
+      );
+      final high = await services.todo.add(
+        const TodoRecord(id: '', title: '八小时', estimatedMinutes: 480),
+      );
+      expect(low.estimatedMinutes, 5);
+      expect(high.estimatedMinutes, 480);
+      expect(
+        (await services.todo.list()).map((record) => record.estimatedMinutes),
+        unorderedEquals(<int?>[5, 480]),
+      );
+    });
+
+    test('预估时长：add 非法值整次拒绝（不截断、不钳制、无写入）', () async {
+      await expectLater(
+        services.todo.add(
+          const TodoRecord(id: '', title: '写材料', estimatedMinutes: 33),
+        ),
+        throwsA(
+          isA<ToolWriteException>().having(
+            (error) => error.reason,
+            'reason',
+            contains('estimated_minutes_invalid'),
+          ),
+        ),
+      );
+      expect(await services.todo.list(), isEmpty, reason: '拒绝 = 一条都不写');
+    });
   });
 
   group('体重仓储', () {

@@ -39,6 +39,8 @@ import '../agent/commands/notes_commands.dart'
 import '../agent/commands/schedule_commands.dart'
     show
         errScheduleEndBeforeStart,
+        errScheduleEndDateRequired,
+        errScheduleEndTimeWithoutStart,
         errScheduleLocationTooLong,
         errScheduleNoteTooLong,
         errScheduleReminderInvalid,
@@ -153,6 +155,12 @@ String scheduleReasonText(String code) {
       return '时刻要写成 HH:mm（24 小时制），比如 09:30 或 15:00。';
     case errScheduleEndBeforeStart:
       return '结束不能早于开始；只给结束时刻时也要给结束日期。';
+    case errScheduleEndTimeWithoutStart:
+      return '只给了结束时刻、没给开始时刻：先补一个开始时刻；'
+          '只记全天的话，结束时刻也不用给。';
+    case errScheduleEndDateRequired:
+      return '取消重复后这场就是单场日程，有结束时刻就要配结束日期：'
+          '先补一个结束日期，或把结束时刻清掉再取消重复。';
     case errScheduleLocationTooLong:
       return '地点最多 100 个字，这场没记上。';
     case errScheduleNoteTooLong:

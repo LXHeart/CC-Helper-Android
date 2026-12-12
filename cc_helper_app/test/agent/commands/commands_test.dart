@@ -13,7 +13,17 @@
 //   T5  notes add / append / update / delete 校验（码点上限 / 不偷裁 / 同因失败）；
 //   H1  habit create / rename 校验（trim 1~30 码点单行）+ checkIn 唯一性 / 幂等 +
 //       uncheckToday / delete 连带打卡（原子）；
-//   P1  ReminderPlanning 注入 → 命令结果附带确定性计划（过点 → unplanned）。
+//   P1  ReminderPlanning 注入 → 命令结果附带确定性计划（过点 → unplanned）；
+//   E1  PA-1A · `estimatedMinutes` 写侧校验（5–480、步进 5；B6 整次拒绝，
+//       不截断、不钳制；null = 未填）。
+//   E2  PA-1A · 日程命令层 `estimatedMinutes` 同口径校验（add / update 两入口
+//       同因失败）+ `toTodo` 跟随转移（设计第三章 §7）。
+//   M1  PA-1A · 重复日程「有 endTime、无 endDate」合法（忽略 endDate）；
+//       update 只给时刻时不补写 endDate（非重复日程仍拒绝）。
+//   M5  PA-1A · 取消重复后留下「有 endTime、无 endDate」→ 专用原因码
+//       `errScheduleEndDateRequired`（不复用「结束早于开始」）。
+//   M7  PA-1A · 只给结束时刻、没给开始时刻 → 专用原因码
+//       `errScheduleEndTimeWithoutStart`（整次拒绝、不写库）。
 //
 // 【同因失败断言（AUX-AC-31）】两入口 = 同一命令对象 → 码表逐值一致。
 // ============================================================================
@@ -21,8 +31,14 @@
 import 'package:cc_helper_app/agent/commands/command_outcome.dart';
 import 'package:cc_helper_app/agent/commands/habit_commands.dart';
 import 'package:cc_helper_app/agent/commands/notes_commands.dart';
+import 'package:cc_helper_app/agent/commands/schedule_commands.dart';
 import 'package:cc_helper_app/agent/commands/todo_commands.dart'
-    show errUndoWindowExpired, ReminderPlanning, TodoCommands;
+    show
+        errEstimatedMinutesInvalid,
+        errUndoWindowExpired,
+        kTodoEstimatedMinutesRangeText,
+        ReminderPlanning,
+        TodoCommands;
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/core_logic/todo/todo.dart'
     show TodoTask, todoMakeTaskV2, todoSourceManual;
@@ -49,6 +65,19 @@ class _FixedPlanning implements ReminderPlanning {
 TodoCommands _todoCommands(TodoStore store, {ReminderPlanning? planning}) {
   coreNow = _fixedNow;
   return TodoCommands(store, reminderPlanning: planning);
+}
+
+/// 日程命令层（`toTodo` 需要注入 todo 命令层）。
+ScheduleCommands _scheduleCommands(ScheduleStore store, {TodoCommands? todos}) {
+  coreNow = _fixedNow;
+  return ScheduleCommands(store, todoCommands: todos);
+}
+
+/// 取日程命令结果里事件的 id（断言辅助）。
+String _eventIdOf(CommandOutcome r) {
+  final event =
+      (r.data! as Map<String, dynamic>)['event']! as Map<String, dynamic>;
+  return event['id']! as String;
 }
 
 /// 取库里第一条任务的 id（断言辅助）。
@@ -122,6 +151,505 @@ void main() {
         reminder: <String, dynamic>{'mode': 'offset', 'offset': '3d'},
       );
       expect(badOffset.reason, 'reminder_invalid');
+    });
+  });
+
+  // ── PA-1A · 步骤 7：`estimatedMinutes` 写侧校验（B6：5–480、步进 5）。
+  //   ⚠️ 工单 §4.7 的拒绝示例把「10」写成「< 5 范围外」，而 10 = 2×5、在
+  //   5–480 内，按设计 §3.2 / B6 是**合法值**（`todoNormalizeEstimatedMinutes`
+  //   也原样返回 10）。本组按设计口径钉住：合法 = 5 / 10 / 60 / 480；越界
+  //   用 0 / 3（< 5）、485 / 500（> 480）、33（非 5 步进）钉住。
+  group('PA-1A · E1 estimatedMinutes 写侧校验（5–480、步进 5；B6）', () {
+    test('add: 60 落库成功；读回同值', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      final r = await commands.add(
+        title: '写评审材料',
+        dueISO: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      expect(r.ok, isTrue);
+      final task =
+          (r.data! as Map<String, dynamic>)['task']! as Map<String, dynamic>;
+      expect(task['estimatedMinutes'], 60);
+      final state = await commands.store.loadState();
+      expect(state.tasks.single['estimatedMinutes'], 60, reason: '落盘后读回同值');
+    });
+
+    test('add: 缺省 → null（未填，不伪装 0 / 30；v3 键在场）', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      final r = await commands.add(title: '买菜', dueISO: '2030-06-20');
+      expect(r.ok, isTrue);
+      final task =
+          (r.data! as Map<String, dynamic>)['task']! as Map<String, dynamic>;
+      expect(task.containsKey('estimatedMinutes'), isTrue, reason: 'v3 形状显式落键');
+      expect(task['estimatedMinutes'], isNull, reason: 'null = 未填，不是 0');
+      final state = await commands.store.loadState();
+      expect(state.tasks.single['estimatedMinutes'], isNull);
+    });
+
+    test('add: 无截止时刻也给时长（B7：时长与 dueTime 无耦合）', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      final r = await commands.add(title: '整理工具箱', estimatedMinutes: 30);
+      expect(r.ok, isTrue);
+      final task =
+          (r.data! as Map<String, dynamic>)['task']! as Map<String, dynamic>;
+      expect(task['dueTime'], isNull);
+      expect(task['estimatedMinutes'], 30);
+    });
+
+    test('add: 合法边界 5 / 10 / 480 原值落库（不钳制）', () async {
+      for (final value in <int>[5, 10, 480]) {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final r = await commands.add(
+          title: '边界 $value',
+          estimatedMinutes: value,
+        );
+        expect(r.ok, isTrue, reason: '$value 在 5–480 且是 5 的倍数 → 合法');
+        final state = await commands.store.loadState();
+        expect(state.tasks.single['estimatedMinutes'], value);
+      }
+    });
+
+    test('add: 0 / 3 / 485 / 500 / 33 → 整次拒绝且不写盘（不截断、不钳制）', () async {
+      for (final value in <int>[0, 3, 485, 500, 33]) {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final r = await commands.add(
+          title: '越界 $value',
+          estimatedMinutes: value,
+        );
+        expect(r.ok, isFalse, reason: '$value 不在 5–480 或非 5 步进 → 拒绝');
+        expect(r.reason, errEstimatedMinutesInvalid);
+        expect(
+          store.has('shelf-life-manager-v1_todo'),
+          isFalse,
+          reason: '整次拒绝：一个字节都不写',
+        );
+      }
+    });
+
+    test('edit: 60 → 90 只改时长；不 bump deadlineRevision', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      await commands.add(
+        title: '写评审材料',
+        dueISO: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      final id = (await _findId(commands))!;
+      final r = await commands.edit(id, <String, dynamic>{
+        'estimatedMinutes': 90,
+      });
+      expect(r.ok, isTrue);
+      final state = await commands.store.loadState();
+      expect(state.tasks.single['estimatedMinutes'], 90);
+      expect(
+        state.tasks.single['deadlineRevision'],
+        1,
+        reason: '时长不是改期：revision 保持 1（§2.2 / PRO-AC-42）',
+      );
+    });
+
+    test('edit: 500 / 33 整次拒绝，库里原值不动', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      await commands.add(
+        title: '写评审材料',
+        dueISO: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      final id = (await _findId(commands))!;
+      for (final value in <int>[500, 33]) {
+        final r = await commands.edit(id, <String, dynamic>{
+          'estimatedMinutes': value,
+        });
+        expect(r.ok, isFalse);
+        expect(r.reason, errEstimatedMinutesInvalid);
+      }
+      final state = await commands.store.loadState();
+      expect(state.tasks.single['estimatedMinutes'], 60, reason: '拒绝不改库');
+    });
+
+    test('edit: 显式 null → 清空为未填', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      await commands.add(
+        title: '写评审材料',
+        dueISO: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      final id = (await _findId(commands))!;
+      final r = await commands.edit(id, <String, dynamic>{
+        'estimatedMinutes': null,
+      });
+      expect(r.ok, isTrue);
+      final state = await commands.store.loadState();
+      expect(state.tasks.single['estimatedMinutes'], isNull);
+    });
+
+    test('edit: 非 int 形状（"60"）→ 同一原因码拒绝，不清掉已填时长', () async {
+      final store = FakeRawStore();
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      await commands.add(
+        title: '写评审材料',
+        dueISO: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      final id = (await _findId(commands))!;
+      final r = await commands.edit(id, <String, dynamic>{
+        'estimatedMinutes': '60',
+      });
+      expect(r.ok, isFalse);
+      expect(r.reason, errEstimatedMinutesInvalid);
+      final state = await commands.store.loadState();
+      expect(state.tasks.single['estimatedMinutes'], 60, reason: '不静默清空');
+    });
+
+    test('范围提示含「5–480」与「步进 5」（入口按同一码表渲染）', () {
+      expect(errEstimatedMinutesInvalid, 'estimated_minutes_invalid');
+      expect(kTodoEstimatedMinutesRangeText, contains('5–480'));
+      expect(kTodoEstimatedMinutesRangeText, contains('步进 5'));
+    });
+  });
+
+  // ── PA-1A · 步骤 10：日程命令层与 todo 命令层同一口径（5–480、步进 5；
+  //   B6 写侧整次拒绝、不截断不钳制），`toTodo` 跟随转移（设计 §7）。
+  group('PA-1A · E2 日程命令层 estimatedMinutes（5–480、步进 5）', () {
+    test('add: 60 落库成功；读回同值，时刻不受影响', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final r = await commands.add(
+        title: '写评审材料',
+        startDate: '2030-06-20',
+        startTime: '10:00',
+        estimatedMinutes: 60,
+      );
+      expect(r.ok, isTrue);
+      final event =
+          (r.data! as Map<String, dynamic>)['event']! as Map<String, dynamic>;
+      expect(event['estimatedMinutes'], 60);
+      final state = await commands.store.loadState();
+      expect(state.events.single.estimatedMinutes, 60);
+      expect(
+        state.events.single.startTime,
+        '10:00',
+        reason: '预估时长只作展示 / 空闲备用口径，不覆盖起止时刻',
+      );
+    });
+
+    test('add: 缺省 → null（未填，不伪装 0 / 30；键在场）', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final r = await commands.add(title: '开会', startDate: '2030-06-20');
+      expect(r.ok, isTrue);
+      final event =
+          (r.data! as Map<String, dynamic>)['event']! as Map<String, dynamic>;
+      expect(
+        event.containsKey('estimatedMinutes'),
+        isTrue,
+        reason: '信封形状携带该键（null = 未填）',
+      );
+      expect(event['estimatedMinutes'], isNull, reason: 'null = 未填，不是 0');
+      final state = await commands.store.loadState();
+      expect(state.events.single.estimatedMinutes, isNull);
+    });
+
+    test('add: 合法边界 5 / 10 / 480 原值落库（不钳制）', () async {
+      for (final value in <int>[5, 10, 480]) {
+        final raw = FakeRawStore();
+        final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+        final r = await commands.add(
+          title: '边界 $value',
+          startDate: '2030-06-20',
+          estimatedMinutes: value,
+        );
+        expect(r.ok, isTrue, reason: '$value 在 5–480 且是 5 的倍数 → 合法');
+        final state = await commands.store.loadState();
+        expect(state.events.single.estimatedMinutes, value);
+      }
+    });
+
+    test('add: 0 / 3 / 485 / 500 / 33 → 整次拒绝且不写盘（不截断、不钳制）', () async {
+      for (final value in <int>[0, 3, 485, 500, 33]) {
+        final raw = FakeRawStore();
+        final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+        final r = await commands.add(
+          title: '越界 $value',
+          startDate: '2030-06-20',
+          estimatedMinutes: value,
+        );
+        expect(r.ok, isFalse, reason: '$value 越界或非 5 步进 → 拒绝');
+        expect(r.reason, errEstimatedMinutesInvalid);
+        expect(
+          raw.has(ScheduleStore.scheduleKey),
+          isFalse,
+          reason: '整次拒绝：一个字节都不写',
+        );
+      }
+    });
+
+    test('update: 未提及时长 → 保持原值；60 → 90 只改时长', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final created = await commands.add(
+        title: '评审会',
+        startDate: '2030-06-20',
+        startTime: '10:00',
+        estimatedMinutes: 60,
+      );
+      final id = _eventIdOf(created);
+
+      final renamed = await commands.update(id, title: '改个名');
+      expect(renamed.ok, isTrue);
+      var state = await commands.store.loadState();
+      expect(
+        state.events.single.estimatedMinutes,
+        60,
+        reason: '未提及时长 → 保持原值（不是被清空）',
+      );
+
+      final r = await commands.update(id, estimatedMinutes: 90);
+      expect(r.ok, isTrue);
+      state = await commands.store.loadState();
+      final event = state.events.single;
+      expect(event.estimatedMinutes, 90);
+      expect(event.title, '改个名', reason: '只改时长，未提及字段保持');
+      expect(event.startTime, '10:00');
+    });
+
+    test('update: 500 / 33 / 485 整次拒绝，库里原值不动', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final created = await commands.add(
+        title: '评审会',
+        startDate: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      final id = _eventIdOf(created);
+      for (final value in <int>[500, 33, 485]) {
+        final r = await commands.update(id, estimatedMinutes: value);
+        expect(r.ok, isFalse);
+        expect(
+          r.reason,
+          errEstimatedMinutesInvalid,
+          reason: '与 add 同因同码（AUX-AC-31）',
+        );
+      }
+      final state = await commands.store.loadState();
+      expect(state.events.single.estimatedMinutes, 60, reason: '拒绝不改库');
+    });
+
+    test('update: clearEstimatedMinutes → 清成未填（null 不伪装默认值）', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final created = await commands.add(
+        title: '评审会',
+        startDate: '2030-06-20',
+        estimatedMinutes: 60,
+      );
+      final r = await commands.update(
+        _eventIdOf(created),
+        clearEstimatedMinutes: true,
+      );
+      expect(r.ok, isTrue);
+      final state = await commands.store.loadState();
+      expect(state.events.single.estimatedMinutes, isNull);
+    });
+
+    test('toTodo: 事件的 estimatedMinutes 跟随转移到新待办（设计 §7）', () async {
+      final raw = FakeRawStore();
+      final todos = _todoCommands(TodoStore(rawStore: raw));
+      final schedules = _scheduleCommands(
+        ScheduleStore(rawStore: raw),
+        todos: todos,
+      );
+      final created = await schedules.add(
+        title: '评审会',
+        startDate: '2030-06-20',
+        startTime: '10:00',
+        estimatedMinutes: 90,
+      );
+      final r = await schedules.toTodo(_eventIdOf(created));
+      expect(r.ok, isTrue);
+      final todoId = (r.data! as Map<String, dynamic>)['todoId']! as String;
+      final state = await todos.store.loadState();
+      final task = state.tasks.firstWhere((t) => t['id'] == todoId);
+      expect(task['estimatedMinutes'], 90, reason: '「跟随转移」');
+      expect(task['dueISO'], '2030-06-20');
+      expect(task['dueTime'], '10:00', reason: '截止时刻 = 开始时刻（既有口径）');
+    });
+
+    test('toTodo: 显式 estimatedMinutes 覆盖事件值；事件无时长 → 待办 null', () async {
+      final raw = FakeRawStore();
+      final todos = _todoCommands(TodoStore(rawStore: raw));
+      final schedules = _scheduleCommands(
+        ScheduleStore(rawStore: raw),
+        todos: todos,
+      );
+
+      final withTime = await schedules.add(
+        title: '评审会',
+        startDate: '2030-06-20',
+        estimatedMinutes: 90,
+      );
+      final override = await schedules.toTodo(
+        _eventIdOf(withTime),
+        estimatedMinutes: 30,
+      );
+      expect(override.ok, isTrue);
+      final overrideId =
+          (override.data! as Map<String, dynamic>)['todoId']! as String;
+      var state = await todos.store.loadState();
+      final overrideTask = state.tasks.firstWhere((t) => t['id'] == overrideId);
+      expect(overrideTask['estimatedMinutes'], 30, reason: '显式传入 = 覆盖事件值');
+
+      final noTime = await schedules.add(
+        title: '无时长会',
+        startDate: '2030-06-21',
+      );
+      final noTimeId = _eventIdOf(noTime);
+
+      // 显式覆盖值仍经 TodoCommands.add 校验：非法 → 整次拒绝、不建待办。
+      final bad = await schedules.toTodo(noTimeId, estimatedMinutes: 33);
+      expect(bad.ok, isFalse);
+      expect(bad.reason, errEstimatedMinutesInvalid);
+      state = await todos.store.loadState();
+      expect(state.tasks, hasLength(1), reason: '拒绝不建待办（只有上面那条）');
+
+      final followed = await schedules.toTodo(noTimeId);
+      expect(followed.ok, isTrue);
+      final followedId =
+          (followed.data! as Map<String, dynamic>)['todoId']! as String;
+      state = await todos.store.loadState();
+      final followedTask = state.tasks.firstWhere((t) => t['id'] == followedId);
+      expect(
+        followedTask['estimatedMinutes'],
+        isNull,
+        reason: '跟随事件 = 未填，不伪装默认值',
+      );
+    });
+  });
+
+  // ── PA-1A · M1：重复日程忽略 `endDate`（工单 §9.3）——「有 endTime、无
+  //   endDate」是合法形状；update 只给时刻时不补写系列终点日期。
+  group('PA-1A · M1 重复日程的 endTime 不配 endDate', () {
+    test('add 每周 + endTime 无 endDate 合法；update 只给 startTime/endTime 成功且 endDate 仍为 null', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final created = await commands.add(
+        title: '周会',
+        startDate: '2030-06-20',
+        startTime: '10:00',
+        endTime: '11:00',
+        repeat: 'weekly',
+      );
+      expect(created.ok, isTrue, reason: '重复日程忽略 endDate：有结束时刻、无结束日合法（M1）');
+      final id = _eventIdOf(created);
+      var state = await commands.store.loadState();
+      expect(state.events.single.endDate, isNull);
+      expect(state.events.single.repeat, 'weekly');
+
+      final updated = await commands.update(
+        id,
+        startTime: '15:00',
+        endTime: '16:00',
+      );
+      expect(updated.ok, isTrue);
+      state = await commands.store.loadState();
+      final event = state.events.single;
+      expect((event.startTime, event.endTime), ('15:00', '16:00'));
+      expect(event.endDate, isNull, reason: '只改时刻：不把系列起始日补写成 endDate（M1）');
+      expect(event.repeat, 'weekly');
+    });
+
+    test('非重复日程「有 endTime、无 endDate」仍拒绝（不放宽）', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final r = await commands.add(
+        title: '单场',
+        startDate: '2030-06-20',
+        startTime: '10:00',
+        endTime: '11:00',
+      );
+      expect(r.ok, isFalse);
+      expect(r.reason, errScheduleEndBeforeStart);
+      expect(
+        raw.has(ScheduleStore.scheduleKey),
+        isFalse,
+        reason: '整次拒绝：一个字节都不写',
+      );
+    });
+  });
+
+  // ── PA-1A · M5 / M7：结束时刻没有依附对象时给**专用**原因码，不复用
+  //   「结束早于开始」（M5 的误报：只取消重复被说成时间顺序错；M7：开始
+  //   时刻为空时结束时刻无所依附）。
+  group('PA-1A · M5 / M7 结束时刻的专用拒绝', () {
+    test(
+      'M7：startTime 空 + endTime 非空 → errScheduleEndTimeWithoutStart、不写库',
+      () async {
+        final raw = FakeRawStore();
+        final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+        final r = await commands.add(
+          title: '单场',
+          startDate: '2030-06-20',
+          endDate: '2030-06-20',
+          endTime: '11:00',
+        );
+        expect(r.ok, isFalse);
+        expect(r.reason, errScheduleEndTimeWithoutStart);
+        expect(
+          raw.has(ScheduleStore.scheduleKey),
+          isFalse,
+          reason: '整次拒绝：一个字节都不写',
+        );
+      },
+    );
+
+    test('M5：重复日程取消重复 → errScheduleEndDateRequired；补结束日后可取消', () async {
+      final raw = FakeRawStore();
+      final commands = _scheduleCommands(ScheduleStore(rawStore: raw));
+      final created = await commands.add(
+        title: '周会',
+        startDate: '2030-06-20',
+        startTime: '10:00',
+        endTime: '11:00',
+        repeat: 'weekly',
+      );
+      expect(created.ok, isTrue);
+      final id = _eventIdOf(created);
+
+      final r = await commands.update(id, repeat: 'none');
+      expect(r.ok, isFalse);
+      expect(r.reason, errScheduleEndDateRequired, reason: '专用原因码：不复用「结束早于开始」');
+      var state = await commands.store.loadState();
+      var event = state.events.single;
+      expect(event.repeat, 'weekly', reason: '失败不落库');
+      expect(event.endTime, '11:00');
+      expect(event.endDate, isNull);
+
+      final cleared = await commands.update(id, clearRepeat: true);
+      expect(
+        cleared.reason,
+        errScheduleEndDateRequired,
+        reason: 'clearRepeat 入口同一原因码',
+      );
+
+      final withEndDate = await commands.update(
+        id,
+        repeat: 'none',
+        endDate: '2030-06-20',
+      );
+      expect(withEndDate.ok, isTrue, reason: '补了结束日期就能只取消重复');
+      state = await commands.store.loadState();
+      event = state.events.single;
+      expect(event.repeat, 'none');
+      expect(event.endDate, '2030-06-20');
+      expect(event.endTime, '11:00');
     });
   });
 

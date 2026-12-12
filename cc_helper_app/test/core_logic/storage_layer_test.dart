@@ -11,9 +11,12 @@
 //   · maintenance gate：`admit/close/setPhase/open`、
 //     `ready/recoveryRequired/outcomeUnknown`；
 //   · 写队列：**串行**、**临界区内不重排队**、失败只回滚本次改动；
-//   · 迁移链 **v1→v2→v3→v4→v5**（半组整组清空、旧档位编码升级、删「默认工具」键）。
+//   · 迁移链 **v1→v2→v3→v4→v5**（半组整组清空、旧档位编码升级、删「默认工具」键）；
+//   · `ScheduleStore._normEvent` 读侧：`estimatedMinutes`（PA-1A）缺键 / 非法
+//     值收敛 null、**不判损坏、不丢条目**，身份字段口径不变。
 // ============================================================================
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cc_helper_app/storage/file_raw_store.dart';
@@ -21,6 +24,7 @@ import 'package:cc_helper_app/storage/maintenance_gate.dart';
 import 'package:cc_helper_app/storage/migrate.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
@@ -288,6 +292,113 @@ void main() {
       expect(result.ok, isFalse);
       expect(result.needsRecovery, isTrue);
       expect(result.reason, 'invalidStructure');
+    });
+  });
+
+  // ── PA-1A · 步骤 9：日程读侧 `estimatedMinutes` 收敛（设计第三章 §7
+  //    「ScheduleStore 形状校验不因缺字段判损坏」+ §3.2 读侧口径）。
+  group('ScheduleStore · estimatedMinutes 读侧收敛（PA-1A）', () {
+    Map<String, dynamic> baseEvent() => <String, dynamic>{
+      'id': 's1',
+      'title': '评审会',
+      'startDate': '2026-12-13',
+      'startTime': '15:00',
+      'endDate': null,
+      'endTime': null,
+      'location': null,
+      'note': '',
+      'repeat': null,
+      'reminder': null,
+      'linkedTodoId': null,
+      'linkedExpiryId': null,
+      'createdAt': 1,
+      'updatedAt': 2,
+      'source': 'manual',
+      'lastRemindedAtMs': null,
+    };
+
+    /// 盘上塞一份 **version: 1** 的日程信封（PA-1A 不递版本）。
+    FakeRawStore diskWith(Map<String, dynamic> event) {
+      final raw = FakeRawStore();
+      raw.seed(
+        ScheduleStore.scheduleKey,
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'events': <dynamic>[event],
+          'updatedAt': 123,
+        }),
+      );
+      return raw;
+    }
+
+    test('缺 estimatedMinutes 键的旧 Map → 不判损坏、条目保留、收敛 null', () async {
+      final store = ScheduleStore(rawStore: diskWith(baseEvent()));
+
+      final result = await store.loadState();
+
+      expect(result.state, 'ok', reason: '缺新字段的旧数据不是损坏');
+      expect(result.events, hasLength(1), reason: '不静默丢条目');
+      final event = result.events.single;
+      expect(event.id, 's1');
+      expect(event.title, '评审会');
+      expect(event.startDate, '2026-12-13');
+      expect(event.startTime, '15:00');
+      expect(
+        event.estimatedMinutes,
+        isNull,
+        reason: '缺键 = 未填，不伪装默认值（不写 0 / 30 之类占位）',
+      );
+      expect(ScheduleStore.scheduleVersion, 1, reason: '加可空字段无形状破坏，不递版本');
+      final events = result.envelope!['events'] as List<dynamic>;
+      final envelopeEvent = events.single as Map<String, dynamic>;
+      expect(envelopeEvent['estimatedMinutes'], isNull);
+      expect(
+        envelopeEvent.containsKey('estimatedMinutes'),
+        isTrue,
+        reason: '内存归一化后信封带该键（下次正常保存惰性落盘）',
+      );
+    });
+
+    test('含 estimatedMinutes 的 Map → 值如实读出、写回信封', () async {
+      final store = ScheduleStore(
+        rawStore: diskWith(baseEvent()..['estimatedMinutes'] = 45),
+      );
+
+      final result = await store.loadState();
+
+      expect(result.state, 'ok');
+      expect(result.events.single.estimatedMinutes, 45);
+      final events = result.envelope!['events'] as List<dynamic>;
+      final envelopeEvent = events.single as Map<String, dynamic>;
+      expect(envelopeEvent['estimatedMinutes'], 45);
+    });
+
+    test('非法 estimatedMinutes（非 int / 越界 / 非 5 步进）→ 收敛 null、不判损坏', () async {
+      for (final bad in <Object>['45', 45.5, 0, 3, -5, 33, 485]) {
+        final store = ScheduleStore(
+          rawStore: diskWith(baseEvent()..['estimatedMinutes'] = bad),
+        );
+
+        final result = await store.loadState();
+
+        expect(result.state, 'ok', reason: '非法历史值 $bad 不是损坏（收敛 null 即可）');
+        expect(result.events, hasLength(1), reason: '非法值 $bad 不丢条目');
+        expect(
+          result.events.single.estimatedMinutes,
+          isNull,
+          reason: '非法值 $bad → null（5–480、步进 5 之外一律未填）',
+        );
+      }
+    });
+
+    test('身份字段口径不变：缺 id → 仍判损坏（不因新字段放宽）', () async {
+      final event = baseEvent()..remove('id');
+      final store = ScheduleStore(rawStore: diskWith(event));
+
+      final result = await store.loadState();
+
+      expect(result.state, 'corrupted');
+      expect(result.events, isEmpty);
     });
   });
 }

@@ -17,6 +17,13 @@
 //   · **D00b**：日期参数先经客户端相对词解析（今天/明天/后天/周几 → 设备今天
 //     换算）；认不出（如「下下周」）→ 追问一次，**未答不落库**（TOOL-AC-26 /
 //     CHAT-AC-38；OV-5 不猜）；
+//   · **PA-1A**：`dueTime` 走统一解析器（`resolveDateTimeArg`）—— 中文时刻
+//     （「下午三点」「晚上七点半」）客户端直解，数字形 `7:00` / `19:30`
+//     （老 LLM 翻译路径）兜底；中文午夜零点（「晚上 / 凌晨 / 半夜十二点」）
+//     按次日 00:00 记、落库日期 +1 天并在卡片明示（B5 / D2）；时刻认不出 →
+//     追问一次、不猜（设计 :438-:439）；未答**不自动落库**，用户只给日期 /
+//     标题时由模型重调 `todo.add` 落日期 / 标题、时刻留空（本批不自动打
+//     「时刻未定」标记——工具层没有跨轮状态）；
 //   · 完成重复任务 → **只生成下一条**并播报（TOOL-AC-11）；
 //   · 撤销 → **整体回滚**该次完成（含已生成的下一条）（TOOL-AC-12）；
 //   · 清除已完成 → **强确认**，范围=**全部完成记录**（含 7 天窗口外）（TOOL-AC-13）。
@@ -24,7 +31,10 @@
 
 import '../card_helpers.dart';
 import '../commands/todo_commands.dart'
-    show errUndoWindowExpired, kTodoNewTaskDefaultReminder;
+    show
+        errUndoWindowExpired,
+        kTodoEstimatedMinutesRangeText,
+        kTodoNewTaskDefaultReminder;
 import '../data_repositories.dart';
 import '../date_utils.dart';
 import '../domain_models.dart';
@@ -32,7 +42,11 @@ import '../json_utils.dart';
 import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
 import '../../core_logic/todo/todo.dart'
-    show todoReminderModes, todoReminderOffsets, todoReminderSounds;
+    show
+        todoNormalizeEstimatedMinutes,
+        todoReminderModes,
+        todoReminderOffsets,
+        todoReminderSounds;
 import 'date_arg.dart';
 
 /// 重复规则的可选值（五选一）。
@@ -235,8 +249,10 @@ class TodoAddTool extends _TodoTool {
         id: 'todo.add',
         description:
             '加一条待办。标题必填；到期日可选（相对词如今天/明天/后天/周几'
-            '可以直接给，客户端按设备今天换算）；截止时刻可选（HH:mm，给了时刻就'
-            '必须同时有到期日）；重复可选（每天/每周/每月/每年/不重复，选了重复就'
+            '可以直接给，客户端按设备今天换算）；截止时刻可选（HH:mm 或「下午三点」'
+            '这类中文时刻，客户端解析；给了时刻就必须同时有到期日）；预估时长可选'
+            '（分钟，5–480、步进 5）；重复可选'
+            '（每天/每周/每月/每年/不重复，选了重复就'
             '必须有到期日）；提醒可选（默认 / 提前档 / 截止时 / 自定义日期时刻 / 关'
             '闭，另有静默或有声覆盖）。',
         jsonSchema: _schema,
@@ -254,7 +270,16 @@ class TodoAddTool extends _TodoTool {
       },
       'dueTime': <String, Object>{
         'type': 'string',
-        'description': '截止时刻 HH:mm（24 小时制，如 09:30 / 19:00）。给了时刻就必须同时给到期日。',
+        'description':
+            '截止时刻 HH:mm（24 小时制，如 09:30 / 19:00），也可以直接给中文时刻'
+            '（如「下午三点」「晚上七点半」），客户端解析、别自己猜上下午。'
+            '给了时刻就必须同时给到期日。',
+      },
+      'estimatedMinutes': <String, Object>{
+        'type': 'integer',
+        'description':
+            '预估时长（分钟；5–480、步进 5）。不给 = 未填（不伪装默认值）；'
+            '给了就按它参与今日时间块与冲突检测。',
       },
       'repeat': <String, Object>{
         'type': 'string',
@@ -307,20 +332,14 @@ class TodoAddTool extends _TodoTool {
     if (note.length > 200) {
       return _fail('备注最多 200 个字，这条没加上。');
     }
-    // ⚠️ D00b：日期先走客户端解析（相对词 → 设备今天换算；认不出 → 追问不落库）。
-    final dueArg = resolveDueDateArg(args, ctx);
-    if (dueArg is ArgCard) return dueArg.result;
-    final dueDate = (dueArg as ArgValue).text;
-    // ⚠️ 截止时刻需要日期（U6）：给了时刻没给到期日 → 追问一次，不猜日期。
-    final dueTime = normalizeTimeArg(args['dueTime']);
-    if (args['dueTime'] != null &&
-        (asString(args['dueTime']) ?? '').trim().isNotEmpty &&
-        dueTime == null) {
-      return _fail('时刻要写成 HH:mm（24 小时制），比如 09:30 或 19:00。');
-    }
-    if (dueTime != null && dueDate == null) {
-      return _ask('dueDate', '这条定的是「$dueTime」，到期日是哪天？提醒时刻要有到期日才排得上。');
-    }
+    // ⚠️ PA-1A：到期日 + 截止时刻走**统一解析器**——中文时刻（「下午三点」）
+    //   客户端直解，数字形 `15:00`（老 LLM 翻译路径）兜底；认不出 → 追问一次、
+    //   不落库（设计 :438-:439）；「晚上十二点」→ 次日 00:00 且日期 +1（B5）。
+    final dueArg = resolveTodoDueArg(args, ctx);
+    if (dueArg is TodoDueArgCard) return dueArg.result;
+    final due = dueArg as TodoDueArgValue;
+    final dueDate = due.date;
+    final dueTime = due.time;
     final repeatArg = asString(args['repeat']) ?? 'none';
     if (!kTodoRepeats.contains(repeatArg)) {
       return _fail('重复只能是不重复 / 每天 / 每周 / 每月 / 每年。');
@@ -334,6 +353,11 @@ class TodoAddTool extends _TodoTool {
     //   （`mode:'default'`；过渡期内存仓储同样带上，卡片与落库一致）。
     final reminder =
         (reminderArg as ArgValue).reminder ?? kTodoNewTaskDefaultReminder;
+    // ⚠️ PA-1A · C1 / T2：预估时长从工具参数直达命令层（生产经
+    //   PersistedTodoRepository.add → TodoCommands.add；内存路径由仓储保形）。
+    //   写侧 5–480、步进 5 整次拒绝（B6），不截断、不钳制。
+    final estimated = readEstimatedMinutesArg(args);
+    if (!estimated.valid) return _fail(kTodoEstimatedMinutesRangeText);
     final outcome = await services.todo.add(
       TodoRecord(
         id: '',
@@ -345,14 +369,20 @@ class TodoAddTool extends _TodoTool {
         createdAt: ctx.clock().millisecondsSinceEpoch,
         dueTime: dueTime,
         reminder: reminder,
+        estimatedMinutes: estimated.value,
       ),
     );
-    return _addedCard(record: outcome, repeatArg: repeatArg);
+    return _addedCard(
+      record: outcome,
+      repeatArg: repeatArg,
+      disclosures: _todoCrossDayDisclosures(due, ctx.todayIso()),
+    );
   }
 
   ToolResult _addedCard({
     required TodoRecord record,
     required String repeatArg,
+    List<CardDisclosure> disclosures = const <CardDisclosure>[],
   }) {
     return ToolResult(
       status: ToolStatus.ok,
@@ -365,10 +395,13 @@ class TodoAddTool extends _TodoTool {
         fields: <CardField>[
           field('标题', record.title),
           field('到期', todoDueDisplay(record.dueDate, record.dueTime)),
+          if (record.estimatedMinutes != null)
+            field('预估', '${record.estimatedMinutes} 分钟'),
           field('重复', todoRepeatLabel(record.repeat ?? repeatArg)),
           field('提醒', todoReminderLabel(record.reminder)),
           if (record.note.isNotEmpty) field('备注', record.note),
         ],
+        disclosures: disclosures,
         actions: <CardAction>[
           viewAction('todo', record.id),
           editAction('todo', record.id),
@@ -403,6 +436,9 @@ class TodoAddTool extends _TodoTool {
 }
 
 /// 参数解析出口：要么带值，要么带一张**已产出**的工具卡（短路，不落库）。
+///
+/// ⚠️ PA-1A 起「到期日 + 截止时刻」走 [TodoDueArgResolution]（需同时带日期、
+/// 时刻与跨天偏移）；本类型只剩提醒参数 [buildReminderArg] 一条路径。
 sealed class TodoArgResolution {
   /// 构造。
   const TodoArgResolution();
@@ -410,11 +446,8 @@ sealed class TodoArgResolution {
 
 /// 解析成功。
 class ArgValue extends TodoArgResolution {
-  /// 构造（日期场景：null = 参数本来就没有）。
-  const ArgValue({this.text, this.reminder});
-
-  /// 解析出的 `YYYY-MM-DD`（null = 未提供）。
-  final String? text;
+  /// 构造。
+  const ArgValue({this.reminder});
 
   /// 组装好的提醒配置（null = 未提供 → 按未配置保存）。
   final Map<String, dynamic>? reminder;
@@ -435,37 +468,250 @@ String todoDueDisplay(String? dueDate, String? dueTime) {
   return dueTime == null ? date : '$date $dueTime';
 }
 
-/// 解析到期日参数（D00b：相对词客户端换算；认不出 → 追问一次，不落库）。
-TodoArgResolution resolveDueDateArg(Map<String, Object> args, ToolContext ctx) {
-  final raw = args['dueDate'];
-  final resolution = resolveDateArg(raw, ctx.todayIso());
+/// 「时刻未定」标记（PA-1A）：时刻认不出时**本次追问卡**标这一句；未答
+/// **不自动落库**。用户只给日期 / 标题时由模型重调 `todo.add` 落库、时刻
+/// 留空，但本批不自动给重调后的结果卡打这个标记（工具层没有跨轮状态，
+/// 设计 :438-:439 的自动降级不承诺）。
+const String kTodoTimeUndetermined = '时刻未定';
+
+/// `estimatedMinutes` 工具参数的读取结果（PA-1A · C1 / T2）。
+///
+/// · `present` = 参数是否在场（在场才写 / 改，缺席 = 未填或保持原值）；
+/// · `valid` = 在场值是否合法（5–480、步进 5；B6）；缺席视为合法；
+/// · `clear` = 显式清空（`estimatedMinutes: null` 或空串）；
+/// · `value` = 合法值（缺席 / 清空 / 非法为 null）。
+typedef EstimatedMinutesArg = ({
+  bool present,
+  bool valid,
+  bool clear,
+  int? value,
+});
+
+/// 读 `estimatedMinutes` 工具参数（四个写工具共用，口径唯一）。
+///
+/// 工具层只做**形状与范围**判定：越界 / 非步进 → `valid:false`，调用方整次
+/// 拒绝并复用 [kTodoEstimatedMinutesRangeText]，**不截断、不钳制**（B6）。
+/// 显式 null / 空串 = 清空（T11）；update 工具另提供 `clearEstimatedMinutes`
+/// 布尔入口，让只发 JSON Schema 的模型也能表达清空。
+EstimatedMinutesArg readEstimatedMinutesArg(Map<String, Object> args) {
+  if (!args.containsKey('estimatedMinutes')) {
+    return (present: false, valid: true, clear: false, value: null);
+  }
+  final raw = args['estimatedMinutes'];
+  if (raw == null || (raw is String && raw.trim().isEmpty)) {
+    return (present: true, valid: true, clear: true, value: null);
+  }
+  int? parsed;
+  if (raw is int) {
+    parsed = raw;
+  } else if (raw is String) {
+    parsed = int.tryParse(raw.trim());
+  }
+  final valid = parsed != null && todoNormalizeEstimatedMinutes(parsed) != null;
+  return (
+    present: true,
+    valid: valid,
+    clear: false,
+    value: valid ? parsed : null,
+  );
+}
+
+/// 「到期日 + 截止时刻」的解析出口（PA-1A · 步骤 3）：要么带值，要么带一张
+/// **已产出**的追问卡（短路，不落库）。
+sealed class TodoDueArgResolution {
+  /// 构造。
+  const TodoDueArgResolution();
+}
+
+/// 解析成功。
+class TodoDueArgValue extends TodoDueArgResolution {
+  /// 构造。[date] 已并入跨天偏移（B5 / D2）；[time] 为严格 `HH:mm`。
+  const TodoDueArgValue({this.date, this.time, this.dayOffset = 0});
+
+  /// 落库用的到期日（`YYYY-MM-DD`；null = 日期本来没给）。
+  final String? date;
+
+  /// 落库用的截止时刻（严格 `HH:mm`；null = 时刻本来没给）。
+  final String? time;
+
+  /// 时刻带来的跨天偏移（`0` / `1`）：卡片明示「已记为明天 00:00」用（B5）。
+  final int dayOffset;
+}
+
+/// 追问卡（调用方直接 `return` 这张卡）。
+class TodoDueArgCard extends TodoDueArgResolution {
+  /// 构造。
+  const TodoDueArgCard(this.result);
+
+  /// 已产出的卡。
+  final ToolResult result;
+}
+
+/// 解析「到期日 + 截止时刻」（PA-1A：中文时刻直解 + 数字形兜底）。
+///
+/// 【解析顺序】走 [resolveDateTimeArg] 统一入口：时刻**先数字形**
+/// [normalizeTimeArg]（老 LLM 翻译路径 `7:00` / `19:30` 不重复处理、行为不变），
+/// **再中文形** [normalizeChineseTimeArg]（「下午三点」→ `15:00`、
+/// 「晚上七点半」→ `19:30`）。
+///
+/// 【跨天】中文午夜零点（「晚上 / 凌晨 / 半夜十二点」）按次日 00:00 记、日期
+/// +1 天（B5 / D2）。[baseDate] 非空且日期参数没给时（`todo.update` 改既有
+/// 待办的时刻），偏移加在既有到期日上。
+///
+/// 【认不出 → 追问一次、不猜、不静默丢】
+///   · 日期认不出 → 追问日期，已解析时刻回显、不丢（设计 :432）；
+///   · 日期已解析、时刻认不出 → 追问时刻并回显已解析日期（设计 :438-:439），
+///     卡片标「时刻未定」；追问未答不自动落库，用户只给日期 / 标题时由模型
+///     重调 `todo.add` 落库、时刻留空；
+///   · 只给时刻没给日期、又无既有到期日 → 追问日期（时刻要有到期日才排得上）。
+TodoDueArgResolution resolveTodoDueArg(
+  Map<String, Object> args,
+  ToolContext ctx, {
+  String? baseDate,
+}) {
+  final resolution = resolveDateTimeArg(
+    args['dueDate'],
+    args['dueTime'],
+    ctx.todayIso(),
+  );
   switch (resolution) {
-    case DateArgAbsent():
-      return const ArgValue();
-    case DateArgResolved(:final iso):
-      return ArgValue(text: iso);
-    case DateArgUnknown(:final raw):
-      // ⚠️ 歧义阶梯：追问一次具体日期；未答不落库（CHAT-AC-38 / OV-5）。
-      return ArgCard(
-        ToolResult(
-          status: ToolStatus.needsInput,
-          card: CardPayload(
-            kind: CardKind.result,
-            module: CardModule.todo,
-            summary: '还差一点信息',
-            statusLabel: statusLabelFor(ToolStatus.needsInput),
-            status: ToolStatus.needsInput,
-          ),
-          followUp: MissingFieldFollowUp(
-            field: 'dueDate',
-            question:
-                '「$raw」我没法确定是哪天。说个具体日期好吗（YYYY-MM-DD，'
-                '或者说今天 / 明天 / 后天 / 周几）？没答之前这条先不记。',
-          ),
-        ),
+    case DateTimeArgAbsent():
+      return const TodoDueArgValue();
+    case DateTimeArgResolved(:final iso, :final hhmm, :final dayOffset):
+      return TodoDueArgValue(date: iso, time: hhmm, dayOffset: dayOffset);
+    case DateTimeArgTimeOnly(:final hhmm, :final dayOffset):
+      if (baseDate == null || baseDate.isEmpty) {
+        return TodoDueArgCard(_askDueDateForTime(hhmm, dayOffset: dayOffset));
+      }
+      return TodoDueArgValue(
+        date: _shiftDateByDays(baseDate, dayOffset),
+        time: hhmm,
+        dayOffset: dayOffset,
       );
+    case DateTimeArgTimeUnknown(:final iso, :final rawTime):
+      // 已解析日期回显到时刻追问卡（设计 :438-:439）；`todo.update` 没给日期时
+      // 用既有到期日回显（`baseDate`），用户能对上号。
+      final hasBase = baseDate != null && baseDate.isNotEmpty;
+      final date = iso ?? (hasBase ? baseDate : null);
+      return TodoDueArgCard(_askDueTime(date, rawTime));
+    case DateTimeArgDateUnknown(:final date):
+      return TodoDueArgCard(_askDueDate(date));
   }
 }
+
+/// 跨天零点（B5 / D2）的卡片明示：落库日期被 +1 天时必须说清楚，不静默改日期。
+List<CardDisclosure> _todoCrossDayDisclosures(
+  TodoDueArgValue due,
+  String todayIso,
+) {
+  final date = due.date;
+  if (due.dayOffset != 1 || due.time != '00:00' || date == null) {
+    return const <CardDisclosure>[];
+  }
+  return <CardDisclosure>[
+    CardDisclosure(text: _midnightCrossDayNote(date, todayIso), tone: 'hint'),
+  ];
+}
+
+/// 「十二点」按次日零点的明示文案（B5）：落在明天就说「明天 00:00」。
+String _midnightCrossDayNote(String iso, String todayIso) {
+  final today = parseIsoDate(todayIso);
+  final tomorrow = today == null ? null : formatIsoDate(addDays(today, 1));
+  if (iso == tomorrow) {
+    return '「十二点」按次日零点记：已记为明天 00:00（$iso）。';
+  }
+  return '「十二点」按次日零点记：已记为 $iso 00:00（日期加了一天）。';
+}
+
+/// 日期加天数（跨天偏移并入日期）；[days] 为 `0` → 原样返回。
+String _shiftDateByDays(String iso, int days) {
+  if (days == 0) return iso;
+  final parsed = parseIsoDate(iso);
+  if (parsed == null) return iso;
+  return formatIsoDate(addDays(parsed, days));
+}
+
+/// 追问到期日（时刻已解析出 [time]：回显时刻、不丢）。
+///
+/// [dayOffset] = 1（「晚上 / 凌晨 / 半夜十二点」）时与日期词表外分支同口径
+/// 提示「日期定了会加一天」，不能在「只给时刻、没给日期」这条路上丢掉 +1。
+ToolResult _askDueDateForTime(String time, {int dayOffset = 0}) => ToolResult(
+  status: ToolStatus.needsInput,
+  card: CardPayload(
+    kind: CardKind.result,
+    module: CardModule.todo,
+    summary: '还差一个到期日',
+    statusLabel: statusLabelFor(ToolStatus.needsInput),
+    status: ToolStatus.needsInput,
+    fields: <CardField>[field('时刻', time)],
+  ),
+  followUp: MissingFieldFollowUp(
+    field: 'dueDate',
+    question:
+        '这条定的是「$time」，到期日是哪天？提醒时刻要有到期日才排得上。'
+        '${dayOffset == 1 ? '「十二点」按次日零点记，日期定了会加一天。' : ''}',
+  ),
+);
+
+/// 追问具体日期（日期词表外 / 非真实日期 → 不猜）。
+///
+/// [date] 的 `resolvedTime` 非空 → 时刻已解析、回显在追问卡上、不丢
+/// （设计 :432）。
+ToolResult _askDueDate(DateArgUnknown date) {
+  final time = date.resolvedTime;
+  final tail = time == null ? '没答之前这条先不记。' : '时刻先按 $time 记着，没答之前这条先不记。';
+  // ⚠️ T6：午夜零点语义（「晚上 / 凌晨 / 半夜十二点」）的 +1 天不能丢——
+  //   日期追问回显时刻的同时，如实说明日期定了会加一天（B5 / D2）。
+  final crossDayTail = date.dayOffset == 1 ? '「十二点」按次日零点记，日期定了会加一天。' : '';
+  return ToolResult(
+    status: ToolStatus.needsInput,
+    card: CardPayload(
+      kind: CardKind.result,
+      module: CardModule.todo,
+      summary: '还差一点信息',
+      statusLabel: statusLabelFor(ToolStatus.needsInput),
+      status: ToolStatus.needsInput,
+      fields: <CardField>[if (time != null) field('时刻', time)],
+    ),
+    followUp: MissingFieldFollowUp(
+      field: 'dueDate',
+      question:
+          '「${date.raw}」我没法确定是哪天。说个具体日期好吗（YYYY-MM-DD，'
+          '或者说今天 / 明天 / 后天 / 周几）？$tail$crossDayTail',
+    ),
+  );
+}
+
+/// 追问具体时刻（日期已解析、时刻认不出 → 不猜；B1 / B2 / D4）。
+///
+/// 卡片标「时刻未定」并回显已解析日期（设计 :438-:439）；追问未答**不自动
+/// 落库**；用户只给日期 / 标题时由模型重调 `todo.add` 落库、`dueTime` 留空
+/// （工单 §9.3），不静默丢日期。
+ToolResult _askDueTime(String? iso, String rawTime) => ToolResult(
+  status: ToolStatus.needsInput,
+  card: CardPayload(
+    kind: CardKind.result,
+    module: CardModule.todo,
+    summary: '还差一个时刻',
+    statusLabel: statusLabelFor(ToolStatus.needsInput),
+    status: ToolStatus.needsInput,
+    fields: <CardField>[
+      if (iso != null) field('到期', iso),
+      field('时刻', kTodoTimeUndetermined),
+    ],
+    disclosures: const <CardDisclosure>[
+      CardDisclosure(text: '时刻未定：现在先不记这条；你补了时刻，或只给日期，我再记上。', tone: 'hint'),
+    ],
+  ),
+  followUp: MissingFieldFollowUp(
+    field: 'dueTime',
+    question:
+        '「$rawTime」是几点我没法确定。说个具体时刻好吗（比如「下午三点」'
+        '「晚上七点半」，或 15:00）？没答之前这条先不记；要只记日期和标题，'
+        '请直接说日期。',
+    fallbackHint: '不说就先不记（这张卡已标「时刻未定」）；你只给日期时，我再记日期和标题、时刻留空。',
+  ),
+);
 
 /// 组装提醒配置参数（批 9 v2；命令层闭集校验的前置形状检查）。
 TodoArgResolution buildReminderArg(Map<String, Object> args) {
@@ -610,8 +856,10 @@ class TodoUpdateTool extends _TodoTool {
     : super(
         id: 'todo.update',
         description:
-            '修改一条未完成的待办（标题 / 备注 / 到期日 / 截止时刻 / 重复 / '
-            '提醒设置）。到期日支持相对词（今天/明天/后天/周几）。已完成的待办不可'
+            '修改一条未完成的待办（标题 / 备注 / 到期日 / 截止时刻 / 预估时长 / '
+            '重复 / 提醒设置）。到期日支持相对词（今天/明天/后天/周几）；截止时刻收 '
+            'HH:mm 或「下午三点」这类中文时刻（客户端解析）；预估时长收分钟'
+            '（5–480、步进 5）。已完成的待办不可'
             '编辑，只能取消完成。改了到期日或时刻会按新截止重算提醒资格。',
         jsonSchema: _schema,
         isWrite: true,
@@ -630,7 +878,19 @@ class TodoUpdateTool extends _TodoTool {
       },
       'dueTime': <String, Object>{
         'type': 'string',
-        'description': '新截止时刻 HH:mm。给了时刻就必须同时有到期日。',
+        'description':
+            '新截止时刻 HH:mm，也可以直接给中文时刻（如「下午三点」），客户端解析。'
+            '给了时刻就必须同时有到期日。',
+      },
+      'estimatedMinutes': <String, Object>{
+        'type': 'integer',
+        'description':
+            '新预估时长（分钟；5–480、步进 5）。不给 = 保持原值；'
+            '给了就按它参与今日时间块与冲突检测。',
+      },
+      'clearEstimatedMinutes': <String, Object>{
+        'type': 'boolean',
+        'description': 'true = 清空预估时长（与 estimatedMinutes 二选一）。',
       },
       'repeat': <String, Object>{
         'type': 'string',
@@ -720,44 +980,17 @@ class TodoUpdateTool extends _TodoTool {
       }
       updated = updated.copyWith(note: note.trim());
     }
-    // ⚠️ D00b：相对词客户端换算；认不出 → 追问一次，不改库。
-    final dueArg = resolveDueDateArg(args, ctx);
-    if (dueArg is ArgCard) return dueArg.result;
-    final resolvedDue = (dueArg as ArgValue).text;
-    if (resolvedDue != null && resolvedDue.isNotEmpty) {
-      updated = updated.copyWith(dueDate: resolvedDue);
+    // ⚠️ PA-1A：到期日 + 截止时刻同口径（中文时刻直解、数字形兜底、跨天 +1）。
+    //   改既有待办时时刻挂在它既有的到期日上（日期参数没给 → 用 baseDate 承接
+    //   跨天偏移），不静默改日期。
+    final dueArg = resolveTodoDueArg(args, ctx, baseDate: record.dueDate);
+    if (dueArg is TodoDueArgCard) return dueArg.result;
+    final due = dueArg as TodoDueArgValue;
+    if (due.date != null) {
+      updated = updated.copyWith(dueDate: due.date);
     }
-    final dueTime = normalizeTimeArg(args['dueTime']);
-    if (args['dueTime'] != null &&
-        (asString(args['dueTime']) ?? '').trim().isNotEmpty &&
-        dueTime == null) {
-      return ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.todo,
-          summary: '这条没改上',
-          reason: '时刻要写成 HH:mm（24 小时制），比如 09:30 或 19:00。',
-        ),
-      );
-    }
-    if (dueTime != null && updated.dueDate == null) {
-      return ToolResult(
-        status: ToolStatus.needsInput,
-        card: CardPayload(
-          kind: CardKind.result,
-          module: CardModule.todo,
-          summary: '还差一点信息',
-          statusLabel: statusLabelFor(ToolStatus.needsInput),
-          status: ToolStatus.needsInput,
-        ),
-        followUp: MissingFieldFollowUp(
-          field: 'dueDate',
-          question: '这条定的是「$dueTime」，到期日是哪天？提醒时刻要有到期日才排得上。',
-        ),
-      );
-    }
-    if (dueTime != null) {
-      updated = updated.copyWith(dueTime: dueTime);
+    if (due.time != null) {
+      updated = updated.copyWith(dueTime: due.time);
     }
     final repeatArg = asString(args['repeat']);
     if (repeatArg != null) {
@@ -797,6 +1030,28 @@ class TodoUpdateTool extends _TodoTool {
     if (reminder != null) {
       updated = updated.copyWith(reminder: reminder);
     }
+    // ⚠️ PA-1A · C1 / T2：预估时长在场才改（缺席 = 保持原值）；写侧范围 /
+    //   步进非法 → 整次拒绝，不截断、不钳制（B6）。
+    // ⚠️ T11：`estimatedMinutes: null` / 空串 / `clearEstimatedMinutes: true`
+    //   → 清空为未填（不是保持原值），让对话路径也能删掉已填时长。
+    final estimated = readEstimatedMinutesArg(args);
+    if (!estimated.valid) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '这条没改上',
+          reason: kTodoEstimatedMinutesRangeText,
+        ),
+      );
+    }
+    final clearEstimated =
+        estimated.clear || args['clearEstimatedMinutes'] == true;
+    if (clearEstimated) {
+      updated = updated.copyWith(clearEstimatedMinutes: true);
+    } else if (estimated.present) {
+      updated = updated.copyWith(estimatedMinutes: estimated.value);
+    }
     final saved = await services.todo.update(updated);
     return ToolResult(
       status: ToolStatus.ok,
@@ -810,10 +1065,13 @@ class TodoUpdateTool extends _TodoTool {
         fields: <CardField>[
           field('标题', saved.title),
           field('到期', todoDueDisplay(saved.dueDate, saved.dueTime)),
+          if (saved.estimatedMinutes != null)
+            field('预估', '${saved.estimatedMinutes} 分钟'),
           field('重复', todoRepeatLabel(saved.repeat ?? 'none')),
           field('提醒', todoReminderLabel(saved.reminder)),
           if (saved.note.isNotEmpty) field('备注', saved.note),
         ],
+        disclosures: _todoCrossDayDisclosures(due, ctx.todayIso()),
         actions: <CardAction>[
           viewAction('todo', saved.id),
           editAction('todo', saved.id),

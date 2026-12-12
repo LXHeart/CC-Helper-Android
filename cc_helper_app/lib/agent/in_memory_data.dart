@@ -405,6 +405,9 @@ class InMemoryTodoRepository implements TodoRepository {
                 : record.createdAt,
             dueTime: record.dueTime,
             reminder: record.reminder,
+            // ⚠️ PA-1A · C6：补 id 的重建必须保形——新字段漏拷会让内存
+            //   仓储路径（工具测试 / 过渡期服务包）静默吞掉已填时长。
+            estimatedMinutes: record.estimatedMinutes,
           )
         : record;
     _tasks.add(created);
@@ -488,8 +491,17 @@ class InMemoryTodoRepository implements TodoRepository {
       note: task.note,
       dueDate: formatIsoDate(nextDate),
       repeat: repeat,
+      // ⚠️ C9 / T12：内存 `TodoRecord.source` 是录入通道枚举
+      //   （manual / voice / chat），没有持久化层 `source = 'repeat'` 这一档；
+      //   这里沿用父代通道，避免为内存替身伪造一个不存在的枚举值。
       source: task.source,
       createdAt: _clock().millisecondsSinceEpoch,
+      // ⚠️ C9 / T12：下一期与生产 spawn / 命令层同口径，继承父代
+      //   dueTime（AD-035）与 reminder（AD-031）；缺值保持 null。
+      dueTime: task.dueTime,
+      reminder: task.reminder,
+      // ⚠️ PA-1A · C4（内存路径同口径）：下一期保留父代已填时长。
+      estimatedMinutes: task.estimatedMinutes,
     );
   }
 }

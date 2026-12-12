@@ -815,7 +815,12 @@ class ScheduleEnvelope {
 /// · `linkedTodoId` / `linkedExpiryId`：关联待办 / 物品（互链；事件转待办
 ///   后回填，删除任一方不级联删另一方）；
 /// · `lastRemindedAtMs`：发布门认领标记（= 已发布那次计划的 basePoint；
-///   与待办提醒账的 `consumed` 同义，防闹钟重投重复发布）。
+///   与待办提醒账的 `consumed` 同义，防闹钟重投重复发布）；
+/// · `estimatedMinutes`：预估时长（分钟；null = 未填，**不伪装默认值**）。
+///   有起止时间时只作展示与空闲计算的备用口径，**不覆盖**
+///   `endTime − startTime` 的实际时长；只有开始时间、无结束时间时时间块为
+///   `[startTime, startTime + estimatedMinutes]`；全天事件不参与冲突检测
+///   （PA-1A · 设计第三章 §3.2）。
 class ScheduleEvent {
   /// 构造日程事件。
   const ScheduleEvent({
@@ -835,6 +840,7 @@ class ScheduleEvent {
     required this.updatedAt,
     this.source = 'manual',
     this.lastRemindedAtMs,
+    this.estimatedMinutes,
   });
 
   /// 事件 id。
@@ -886,6 +892,14 @@ class ScheduleEvent {
   /// 最近一次已发布提醒的计划 basePoint（毫秒；null = 未发布过）。
   final int? lastRemindedAtMs;
 
+  /// 预估时长（分钟；`5`–`480`、步进 `5`，写侧校验在命令层）。
+  ///
+  /// **`null` = 未填**——不伪装默认值（不写 0 / 30 之类占位）。
+  /// 有起止时间时**不覆盖**实际时长（只作展示 / 空闲计算备用口径）；
+  /// 只有开始时间时时间块为 `[startTime, startTime + estimatedMinutes]`
+  /// （PA-1A · 设计第三章 §3.2）。
+  final int? estimatedMinutes;
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'id': id,
@@ -904,6 +918,7 @@ class ScheduleEvent {
     'updatedAt': updatedAt,
     'source': source,
     'lastRemindedAtMs': lastRemindedAtMs,
+    'estimatedMinutes': estimatedMinutes,
   };
 
   /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空标题 / 非法开始日
@@ -928,6 +943,9 @@ class ScheduleEvent {
     source: map['source'] as String? ?? 'manual',
     lastRemindedAtMs: map['lastRemindedAtMs'] is num
         ? (map['lastRemindedAtMs']! as num).toInt()
+        : null,
+    estimatedMinutes: map['estimatedMinutes'] is num
+        ? (map['estimatedMinutes']! as num).toInt()
         : null,
   );
 
@@ -955,6 +973,8 @@ class ScheduleEvent {
     int? updatedAt,
     int? lastRemindedAtMs,
     bool clearLastRemindedAtMs = false,
+    int? estimatedMinutes,
+    bool clearEstimatedMinutes = false,
   }) {
     return ScheduleEvent(
       id: id,
@@ -979,6 +999,9 @@ class ScheduleEvent {
       lastRemindedAtMs: clearLastRemindedAtMs
           ? null
           : (lastRemindedAtMs ?? this.lastRemindedAtMs),
+      estimatedMinutes: clearEstimatedMinutes
+          ? null
+          : (estimatedMinutes ?? this.estimatedMinutes),
     );
   }
 }

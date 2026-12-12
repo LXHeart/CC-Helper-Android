@@ -12,6 +12,11 @@
 //   · 标题 / 到期日 / 重复规则沿 L1 `todoValidateTask`（错误码逐字沿用）；
 //   · `dueTime`：'HH:mm' 严格两段两位；`reminder`：闭集校验
 //     （[todoNormalizeReminder] 同一套收敛）；
+//   · **`estimatedMinutes`（PA-1A）**：5–480 分钟、步进 5（B6）——非法**整次
+//     拒绝**并给范围提示（[errEstimatedMinutesInvalid] /
+//     [kTodoEstimatedMinutesRangeText]），**不截断、不钳制**；缺省 `null` =
+//     未填（不伪装默认值）。读侧历史脏值收敛 `null` 是另一条路径
+//     （[todoNormalizeEstimatedMinutes]，不判损坏、不丢条目）；
 //   · **deadlineRevision**：仅当本次编辑**显式修改** `dueDate` 或 `dueTime` 时 +1；
 //     仅改提醒配置 / 完成撤销 / 重算**不得** +1（§2.2 / PRO-AC-42）。
 //
@@ -92,6 +97,11 @@ class TodoCommands {
 
   /// 新增一条待办（**校验在先，落库在后**；不假报成功）。
   ///
+  /// [estimatedMinutes] = 预估时长（分钟；`null` = 未填，**不伪装默认值**）。
+  /// 5–480、步进 5，非法 → 整次拒绝（[errEstimatedMinutesInvalid]），
+  /// **不截断、不钳制**（PA-1A · B6）。与 `dueTime` 无耦合：无截止时刻时
+  /// 它只作为空闲计算的输入（B7）。
+  ///
   /// ⚠️ **AD-018 新任务默认提醒**：未显式指定 `reminder` 时写入
   ///   [kTodoNewTaskDefaultReminder]（`mode:'default'` → planner 按全局设置
   ///   展开：有时刻默认提前 1 天；仅日期默认 D−1 07:00）。迁移存量 null 的
@@ -104,6 +114,7 @@ class TodoCommands {
     String source = todoSourceManual,
     String? dueTime,
     Map<String, dynamic>? reminder,
+    int? estimatedMinutes,
   }) async {
     final input = <String, dynamic>{
       'title': title,
@@ -120,6 +131,13 @@ class TodoCommands {
     if (dueTime != null && normalizedDueTime == null) {
       return CommandOutcome.failOf(_errDueTimeInvalid);
     }
+    // ⚠️ PA-1A · B6：预估时长**写侧整次拒绝**——超 5–480 或非 5 步进都不写入
+    //   （读侧 `todoNormalizeEstimatedMinutes` 会把它收敛成 null，那是给盘上
+    //   历史脏值的；写侧若照收敛就变成「静默丢值」，故先拒绝）。
+    if (!_estimatedMinutesWritable(estimatedMinutes)) {
+      return CommandOutcome.failOf(errEstimatedMinutesInvalid);
+    }
+    final normalizedEstimated = todoNormalizeEstimatedMinutes(estimatedMinutes);
     // ⚠️ B04-1（AD-018）：新建未显式给提醒 → 落默认配置（不是 null）。
     final effectiveReminder = reminder ?? kTodoNewTaskDefaultReminder;
     final normalizedReminder = todoNormalizeReminder(effectiveReminder);
@@ -133,6 +151,9 @@ class TodoCommands {
       });
       task['dueTime'] = normalizedDueTime;
       task['reminder'] = normalizedReminder;
+      // ⚠️ PA-1A · v3：显式落键（null 也写 = 未填）；`todoMakeTaskV2` 只补
+      //   v2 四字段，v3 字段由本层写入（见 `todo.dart` 的迁移注释）。
+      task['estimatedMinutes'] = normalizedEstimated;
       return <TodoTask>[...tasks, task];
     });
     if (result['ok'] != true) {
@@ -150,6 +171,10 @@ class TodoCommands {
   /// ⚠️ **deadlineRevision 只在显式改期时 +1**（§2.2）：patch 提到 `dueISO`
   ///   或 `dueTime` 且**值真的变了** → +1；仅改提醒配置 / 标题等 → 不变。
   /// ⚠️ patch 的 `reminder` 传 Map（闭集校验，不合法 → 整次拒绝）。
+  /// ⚠️ patch 的 `estimatedMinutes`（PA-1A）：`int` 或在场 `null`（= 清空为
+  ///   未填）；超 5–480 / 非 5 步进 / 非 int → 整次拒绝
+  ///   （[errEstimatedMinutesInvalid]），**不截断、不钳制**。只改时长**不**
+  ///   动 `deadlineRevision`（不是改期）。
   /// ⚠️ **B03-1**：对「patch 合并后的**写入意图**」补 [todoValidateTask] 同款
   ///   校验（标题非空 / 重复需到期日 / 日期真实）——空标题落库会在下次读取
   ///   时被迁移丢条目 → 整库判 corrupted；「重复 + 清空到期日」与新增路径
@@ -165,6 +190,12 @@ class TodoCommands {
         patch['dueTime'] != null &&
         normalizedDueTime == null) {
       return CommandOutcome.failOf(_errDueTimeInvalid);
+    }
+    // ⚠️ PA-1A · B6：预估时长同 add 口径（写侧整次拒绝）；patch 显式 null =
+    //   清空为未填。非 int 也拒绝——若照读侧收敛会**静默清掉已填时长**。
+    if (patch.containsKey('estimatedMinutes') &&
+        !_estimatedMinutesWritable(patch['estimatedMinutes'])) {
+      return CommandOutcome.failOf(errEstimatedMinutesInvalid);
     }
     final normalizedReminder = todoNormalizeReminder(patch['reminder']);
     if (patch.containsKey('reminder') &&
@@ -530,6 +561,21 @@ const String _errDueTimeInvalid = 'due_time_invalid';
 /// 原因码：提醒配置形状不合法（集外 mode / offset / customAt）。
 const String _errReminderInvalid = 'reminder_invalid';
 
+/// 原因码：预估时长不合法（PA-1A · B6）——超出 5–480 分钟、非 5 分钟步进，
+/// 或写侧收到非 `int`（整次拒绝；不截断、不钳制）。
+const String errEstimatedMinutesInvalid = 'estimated_minutes_invalid';
+
+/// 预估时长的**用户可读范围提示**（PA-1A · B6）。
+///
+/// 命令层只回稳定原因码 [errEstimatedMinutesInvalid]（不带中文，见
+/// `command_outcome.dart` 的口径）；本常量是这条规则唯一的用户可读口径，
+/// 供各入口（工具卡 / 数据中心表单）按同一码表渲染，避免各自另写一版范围。
+/// 范围数字取自 core_logic 的同一组常量（不另写死，防规则漂移）。
+const String kTodoEstimatedMinutesRangeText =
+    '预估时长要填 $todoEstimatedMinutesMin–'
+    '$todoEstimatedMinutesMax 分钟、'
+    '步进 $todoEstimatedMinutesStep 分钟；这条没有写入。';
+
 /// 原因码：overlap 消歧值不是 1 / 2。
 const String _errOccurrenceInvalid = 'occurrence_invalid';
 
@@ -553,6 +599,12 @@ const String errUndoWindowExpired = 'undo_window_expired';
 const Map<String, dynamic> kTodoNewTaskDefaultReminder = <String, dynamic>{
   'mode': 'default',
 };
+
+/// 预估时长的**写侧形状**（PA-1A · B6）：`null` = 清空 / 未填（合法）；
+/// 非空必须是 5–480、步进 5 的 `int`（非 `int` / 越界 / 非步进 → `false`，
+/// 调用方**整次拒绝**，不截断、不钳制）。
+bool _estimatedMinutesWritable(Object? raw) =>
+    raw == null || todoNormalizeEstimatedMinutes(raw) != null;
 
 /// 存储层 reason → 命令层原因码（稳定码表，两入口同因）。
 String _saveReasonOf(String? reason) {

@@ -87,7 +87,18 @@ const int todoUndoMs = 15000;
 ///     （AD-029②：存量迁移默认无提醒，与「新建过点不补发」同原则）。
 ///   ⚠️ **JS 权威仍为 version 1**：金样本 fixture **不动**（`test/l1_golden/`
 ///     路由层对 version 字段做**有意修订映射**并留档，手法同 AD-014 豁免）。
-const int todoSchemaVersion = 2;
+///
+/// ⚠️ **PA-1A · version 2 → 3**（设计第三章 §3.2 :442-:450）：
+///   v3 新增可选字段 `estimatedMinutes`（`int?`，分钟；**null = 未填**，
+///   不伪装默认值）——加在既有 `todo` 键信封的任务内，**不新增独立键**。
+///   ⚠️ **迁移链 1 → 2 → 3，零追发**：存量任务补 `estimatedMinutes=null`
+///     （合法历史值原样保留；5–480、步进 5 之外的历史值读侧收敛 null，
+///     不判损坏、不静默丢条目）。v1 → v2 环节（四字段补齐）原样保留，
+///     v3 只在其后追加一字段，不改变任何 v2 语义。
+///   ⚠️ **读侧白名单必须同步**：`TodoStore.loadState` 接受 `1..todoSchemaVersion`
+///     全部历史版本 —— 否则盘上 v2 存量信封在 v3 发布后全判坏版本，
+///     按「读不出来一律不写」纪律待办域读写全断。
+const int todoSchemaVersion = 3;
 
 /// 提醒模式闭集（§2.2）。
 ///
@@ -390,6 +401,38 @@ Map<String, dynamic>? todoNormalizeLedger(Object? raw) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// v3 预估时长的归一化（PA-1A · 设计第三章 §3.2 :442-:450）
+// ---------------------------------------------------------------------------
+
+/// 预估时长下限（分钟；5–480、步进 5 —— B6 拍板）。
+const int todoEstimatedMinutesMin = 5;
+
+/// 预估时长上限（分钟）。
+const int todoEstimatedMinutesMax = 480;
+
+/// 预估时长步进（分钟）。
+const int todoEstimatedMinutesStep = 5;
+
+/// 预估时长归一化（**合法才返回原值，其余一律 `null` = 未填**）。
+///
+/// 合法 = `int` 且 `5–480` 且 `5` 的倍数（B6：写侧超范围整次拒绝，
+/// 读侧收敛 `null`；**不截断、不钳制、不伪装默认值**）。
+/// ⚠️ 缺字段 / 非 int / 越界 / 非 5 步进 → `null`（**不判损坏、不丢条目**，
+///   与坏 `dueTime` / 坏 `reminder` 的收敛先例同口径）。
+int? todoNormalizeEstimatedMinutes(Object? raw) {
+  if (raw is! int) return null;
+  if (raw < todoEstimatedMinutesMin || raw > todoEstimatedMinutesMax) {
+    return null;
+  }
+  if (raw % todoEstimatedMinutesStep != 0) return null;
+  return raw;
+}
+
+/// 任务是否带 **v3 `estimatedMinutes` 键**（「在场才携带」口径）。
+bool _todoHasEstimatedField(Object? raw) =>
+    raw is Map && raw.containsKey('estimatedMinutes');
+
 /// 任务是否带 **v2 字段**（任一出现即按 v2 形状收敛输出，§2.2）。
 bool todoHasV2ReminderFields(Object? raw) {
   if (raw is! Map) return false;
@@ -400,15 +443,17 @@ bool todoHasV2ReminderFields(Object? raw) {
 }
 
 // ---------------------------------------------------------------------------
-// 迁移（**纯函数**；信封 1 → 2 零追发，AD-029②）
+// 迁移（**纯函数**；信封 1 → 2 → 3：v2 零追发 AD-029②、v3 预估时长 PA-1A）
 // ---------------------------------------------------------------------------
 
-/// 单条任务迁移到 v2 形状（**幂等**）。
+/// 单条任务迁移到 v2 形状（**幂等**；v1 补四字段、v2 只归一化形状）。
 ///
 /// ⚠️ **v1 任务补**：`dueTime=null`、`reminder=null`、`deadlineRevision=1`、
 ///   `ledger=null` —— **不排程、不建账、不追发**（存量迁移默认无提醒）。
 /// ⚠️ 已带 v2 字段的任务 → **只归一化形状**（坏 reminder/ledger 收敛为 null），
 ///   **不改值**（迁移不重置已排程 / 已消费状态）。
+/// ⚠️ 输入带 v3 `estimatedMinutes` 键时按「在场才携带」保留（不添缺省）——
+///   完整 v3 形状（缺字段补 `null`）走 [todoMigrateTaskToV3]。
 TodoTask? todoMigrateTaskToV2(Object? raw, [int? seq, Object? now]) {
   final base = todoNormTask(raw, seq, now);
   if (base == null) return null;
@@ -451,6 +496,64 @@ Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) {
   final tasks = raw['tasks'];
   if (tasks is! List) return null;
   final migrated = todoMigrateTasksToV2(tasks, now);
+  if (migrated.length != tasks.length) return null;
+  return <String, dynamic>{
+    'version': todoSchemaVersion,
+    'tasks': migrated,
+    'updatedAt': raw['updatedAt'] is num
+        ? (raw['updatedAt']! as num).toInt()
+        : 0,
+  };
+}
+
+/// 单条任务迁移到 v3 形状（**幂等**；v2 四字段原样，只补 `estimatedMinutes`）。
+///
+/// ⚠️ **v1 → v3 = 链式单入口**：先走 [todoMigrateTaskToV2]（补
+///   `dueTime/reminder/deadlineRevision/ledger`，**零追发**不变），再补
+///   `estimatedMinutes` —— v2 迁移函数**原样保留**、不复制其逻辑。
+/// ⚠️ v2 → v3 **只归一化形状、不改值**：缺字段 → `null`（**不伪装默认值**）；
+///   合法历史值原样保留；5–480、步进 5 之外的历史值读侧收敛 `null`
+///   （不判损坏、不静默丢条目）。已排程 / 已消费状态不受影响。
+TodoTask? todoMigrateTaskToV3(Object? raw, [int? seq, Object? now]) {
+  final base = todoMigrateTaskToV2(raw, seq, now);
+  if (base == null) return null;
+  base['estimatedMinutes'] = todoNormalizeEstimatedMinutes(
+    raw is Map ? raw['estimatedMinutes'] : null,
+  );
+  return base;
+}
+
+/// 任务列表迁移到 v3（**id 冲突加后缀**，与 [todoMigrateTasksToV2] 同款；
+/// **幂等**）。
+///
+/// ⚠️ 归一化丢条目由调用方按「静默丢条目 = 损坏」判定
+///   （`TodoStore.loadState`：迁移前后条数必须一致）。
+List<TodoTask> todoMigrateTasksToV3(Object? arr, [Object? now]) {
+  final out = <TodoTask>[];
+  if (arr is! List) return out;
+  final used = <String>{};
+  for (final raw in arr) {
+    final t = todoMigrateTaskToV3(raw, out.length, now);
+    if (t == null) continue;
+    var id = t['id'] as String;
+    while (used.contains(id)) {
+      id = '${id}_';
+    }
+    used.add(id);
+    t['id'] = id;
+    out.add(t);
+  }
+  return out;
+}
+
+/// 信封迁移到 v3（**幂等**；`{version, tasks, updatedAt}` 原样保留 `updatedAt`）。
+///
+/// ⚠️ 输入不是 Map / `tasks` 不是数组 → 返回 null（调用方按损坏处理）。
+Map<String, dynamic>? todoMigrateEnvelopeToV3(Object? raw, [Object? now]) {
+  if (raw is! Map) return null;
+  final tasks = raw['tasks'];
+  if (tasks is! List) return null;
+  final migrated = todoMigrateTasksToV3(tasks, now);
   if (migrated.length != tasks.length) return null;
   return <String, dynamic>{
     'version': todoSchemaVersion,
@@ -602,20 +705,31 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
   //   未提到 → 原样保留（**完成 / 撤销完成不得扰动提醒配置与账**，PRO-AC-42）。
   //   ⚠️ **deadlineRevision 不在这里动**：仅当用户**显式修改 dueDate / dueTime**
   //     时 +1（§2.2），判断「是否显式修改」属命令层职责（编辑资格语义）。
+  // ⚠️ **v3 预估时长**（PA-1A）：同款「提到才改、未提到原样保留」——
+  //   普通编辑 / 完成切换**不丢已填时长**；patch 显式给 null = 清空为未填；
+  //   非法值收敛 null（读侧不判损坏）。
   final hasV2 =
       todoHasV2ReminderFields(t) ||
+      t.containsKey('estimatedMinutes') ||
       p.containsKey('dueTime') ||
-      p.containsKey('reminder');
+      p.containsKey('reminder') ||
+      p.containsKey('estimatedMinutes');
   if (hasV2) {
     final merged = <String, dynamic>{...t};
     if (p.containsKey('dueTime')) merged['dueTime'] = p['dueTime'];
     if (p.containsKey('reminder')) merged['reminder'] = p['reminder'];
+    if (p.containsKey('estimatedMinutes')) {
+      merged['estimatedMinutes'] = p['estimatedMinutes'];
+    }
     next['dueTime'] = todoNormalizeDueTime(merged['dueTime']);
     next['reminder'] = todoNormalizeReminder(merged['reminder']);
     next['deadlineRevision'] = todoNormalizeDeadlineRevision(
       merged['deadlineRevision'],
     );
     next['ledger'] = todoNormalizeLedger(merged['ledger']);
+    next['estimatedMinutes'] = todoNormalizeEstimatedMinutes(
+      merged['estimatedMinutes'],
+    );
   }
   final rawText = t['rawText'];
   if (rawText != null && (rawText as String).isNotEmpty) {
@@ -673,18 +787,27 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
   }
   final rawText = raw['rawText'];
   if (rawText is String && rawText.isNotEmpty) task['rawText'] = rawText;
-  // ⚠️ **v2 提醒字段按「在场才携带」**（批 9 · 金样本安全）：
+  // ⚠️ **v2 提醒字段 / v3 预估时长按「在场才携带」**（批 9 · 金样本安全）：
   //   v1 形状输入 → 输出**逐键一致**（`makeTask` / `exportTasksJSON` 的
   //   `keys` / `taskKeys` 断言不受扰动）；带 v2 字段的输入 → **四字段齐全**
   //   归一化收敛（坏 reminder / ledger → null = 未配置 / 无账，不猜）。
-  //   ⚠️ 完整的 v2 缺省补齐走 [todoMigrateTaskToV2]（迁移 / 新建入口）。
-  if (todoHasV2ReminderFields(raw)) {
+  //   `estimatedMinutes` 同理：**缺键不添键**（v1 / v2 形状不变），在场则
+  //   归一化（合法原值、非法 / null → null —— 导出 / 编辑往返不丢已填时长）。
+  //   ⚠️ 完整的 v2 / v3 缺省补齐走 [todoMigrateTaskToV2] /
+  //   [todoMigrateTaskToV3]（读盘迁移链；新建入口 [todoMakeTaskV2] 仍只补
+  //   v2 四字段，v3 字段由命令层写入或下次读盘补 null）。
+  if (todoHasV2ReminderFields(raw) || _todoHasEstimatedField(raw)) {
     task['dueTime'] = todoNormalizeDueTime(raw['dueTime']);
     task['reminder'] = todoNormalizeReminder(raw['reminder']);
     task['deadlineRevision'] = todoNormalizeDeadlineRevision(
       raw['deadlineRevision'],
     );
     task['ledger'] = todoNormalizeLedger(raw['ledger']);
+    if (raw.containsKey('estimatedMinutes')) {
+      task['estimatedMinutes'] = todoNormalizeEstimatedMinutes(
+        raw['estimatedMinutes'],
+      );
+    }
   }
   return task;
 }
@@ -934,6 +1057,13 @@ TodoTask? todoSpawnRepeatTask(Object? task, Object? todayIso, [Object? now]) {
   //     这里**不复制** reminder；下一期 = 新 task、revision 1、无账不变。
   final dueTime = todoNormalizeDueTime(task['dueTime']);
   if (dueTime != null) next['dueTime'] = dueTime;
+  // ⚠️ PA-1A · C4：`estimatedMinutes` 与 AD-035 的 `dueTime` 同口径——父代
+  //   已填（合法 5–480、步进 5）→ 下一期原样继承；父代缺字段 / null / 脏值
+  //   → **不添键、不伪装默认值**（v1 输出形状不受扰动；读盘迁移链补 null）。
+  final estimatedMinutes = todoNormalizeEstimatedMinutes(
+    task['estimatedMinutes'],
+  );
+  if (estimatedMinutes != null) next['estimatedMinutes'] = estimatedMinutes;
   return next;
 }
 
