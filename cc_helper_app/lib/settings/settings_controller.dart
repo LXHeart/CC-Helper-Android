@@ -13,12 +13,19 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../agent/daily_ritual.dart' show DailyRitualSettings;
 import '../agent/domain_models.dart';
 import '../chat/chat_controller.dart';
+import '../notify/daily_ritual_trigger.dart' show scheduleDailyRitualAlarms;
+import '../notify/dnd_window.dart' show parseHhMmToMinute;
 import '../notify/reminder_commander.dart' show ReminderCommander;
 import '../notify/reminder_zone_tz.dart' show buildDeviceReminderZone;
 import '../notify/todo_alarm_bridge.dart'
-    show TodoAlarmDeps, buildSessionTodoAlarmDeps;
+    show
+        MethodChannelTodoAlarmBridge,
+        TodoAlarmDeps,
+        TodoAlarmGateway,
+        buildSessionTodoAlarmDeps;
 import 'key_store.dart';
 import 'settings_models.dart';
 import 'settings_store.dart';
@@ -39,6 +46,18 @@ final todoAlarmConvergenceDepsProvider = FutureProvider<TodoAlarmDeps>((
   final session = ref.read(storageSessionProvider);
   final zone = await buildDeviceReminderZone();
   return buildSessionTodoAlarmDeps(session: session, zone: zone);
+});
+
+/// **每日规划仪式 · 排程桥**（PA-2A 步骤 7：开关 / 时刻 / 窗口改动后重排
+/// 晨 / 晚两条每日任务）。
+///
+/// ⚠️ 独立成 Provider 的唯一目的：**单测可注入 fake 桥** → 断言「改动后按
+///   新值重排」「关 → 撤掉两条」的真实效果（生产默认 =
+///   `MethodChannelTodoAlarmBridge`，与 `buildSessionTodoAlarmDeps` 同款）。
+final dailyRitualAlarmBridgeProvider = FutureProvider<TodoAlarmGateway>((
+  Ref ref,
+) async {
+  return MethodChannelTodoAlarmBridge();
 });
 
 /// ⚠️ 轻偏好 Provider **已上移到 `settings_store.dart`**（批 6 / client-notify-b6）：
@@ -114,12 +133,20 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   SettingsState _withPrefs(SettingsState current) {
     final prefs = ref.read(settingsPrefsProvider).value;
     if (prefs == null) return current;
+    // 每日规划仪式（PA-2A 步骤 7）：五枚轻偏好经 `DailyRitualSettings.resolve`
+    // 一次解析（时钟与窗口合法性都在那儿归一，未设置 / 非法回默认）。
+    final ritual = readDailyRitualSettings(prefs);
     return current.copyWith(
       dndStart: prefs.getString(SettingsPrefKeys.dndStart) ?? current.dndStart,
       dndEnd: prefs.getString(SettingsPrefKeys.dndEnd) ?? current.dndEnd,
       briefingEnabled:
           prefs.getBool(SettingsPrefKeys.briefingEnabled) ??
           current.briefingEnabled,
+      ritualEnabled: ritual.enabled,
+      ritualMorningPushTime: ritual.morningPushTime,
+      ritualEveningPushTime: ritual.eveningPushTime,
+      ritualWindowStart: ritual.windowStart,
+      ritualWindowEnd: ritual.windowEnd,
       todoSoundDefault:
           _normalizeTodoSound(
             prefs.getString(SettingsPrefKeys.todoSoundDefault),
@@ -251,6 +278,105 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       await prefs.setBool(SettingsPrefKeys.briefingEnabled, enabled);
       return true;
     }, (current) => current.copyWith(briefingEnabled: enabled));
+  }
+
+  /// 写**「每日规划仪式」开关**（PA-2A 步骤 7；默认开）。
+  ///
+  /// ⚠️ 关 = 晨间规划与晚间复盘**整段跳过**（推送与入口都不出现）；
+  ///   **不删**已生成的当日草稿（设计 §3.1：开关只控推送与入口展示，
+  ///   草稿自己按当日失效收尾）。
+  /// ⚠️ 写成功后经 [_rescheduleDailyRitual] 按新开关重排 / 撤掉两条每日任务。
+  Future<bool> setRitualEnabled(bool enabled) async {
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final ok = await _write(
+      () => writeDailyRitualEnabled(prefs, enabled: enabled),
+      (current) => current.copyWith(ritualEnabled: enabled),
+    );
+    if (!ok) return false;
+    await _rescheduleDailyRitual();
+    return true;
+  }
+
+  /// 写每日规划仪式的**晨 / 晚推送时刻**（`HH:mm`；默认 07:30 / 20:00）。
+  ///
+  /// ⚠️ 非法时刻**直接拒绝**（不猜，OV-5）：不落盘、不改状态、也不误报
+  ///   保存失败（拒绝 ≠ 失败，`actionError` 保持不变）。
+  /// ⚠️ 写成功后重排两条每日任务——新时刻从下一次到点起生效（今天已过的
+  ///   那次不补推，草稿仅当日有效）。
+  Future<bool> setRitualPushTimes({
+    required String morning,
+    required String evening,
+  }) async {
+    if (parseHhMmToMinute(morning) == null ||
+        parseHhMmToMinute(evening) == null) {
+      return false; // 非法时刻拒绝，不落盘
+    }
+    // 写侧落盘的形态 = 解析后的规范 `HH:mm`（与 resolve 同一归一）。
+    final normalized = DailyRitualSettings.resolve(
+      morningPushTime: morning,
+      eveningPushTime: evening,
+    );
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final ok = await _write(
+      () =>
+          writeDailyRitualPushTimes(prefs, morning: morning, evening: evening),
+      (current) => current.copyWith(
+        ritualMorningPushTime: normalized.morningPushTime,
+        ritualEveningPushTime: normalized.eveningPushTime,
+      ),
+    );
+    if (!ok) return false;
+    await _rescheduleDailyRitual();
+    return true;
+  }
+
+  /// 写每日规划仪式的**可用窗口**（`HH:mm` 起止；默认 08:00–22:00）。
+  ///
+  /// 窗口必须 `起点 < 终点`，否则拒绝（不猜，OV-5）；改后空闲 N 由
+  /// `core_logic/ritual/` 按新窗口重算（`SettingsState.ritualSettings` 携带）。
+  /// ⚠️ 写成功后重排两条每日任务（窗口不改变推送时刻，但排程入口统一按
+  ///   最新轻偏好重算，避免两处各存一份「上次排程用的设置」）。
+  Future<bool> setRitualWindow({
+    required String start,
+    required String end,
+  }) async {
+    final startMinute = parseHhMmToMinute(start);
+    final endMinute = parseHhMmToMinute(end);
+    if (startMinute == null || endMinute == null || startMinute >= endMinute) {
+      return false; // 非法 / 空窗口拒绝，不落盘
+    }
+    final normalized = DailyRitualSettings.resolve(
+      windowStart: start,
+      windowEnd: end,
+    );
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final ok = await _write(
+      () => writeDailyRitualWindow(prefs, start: start, end: end),
+      (current) => current.copyWith(
+        ritualWindowStart: normalized.windowStart,
+        ritualWindowEnd: normalized.windowEnd,
+      ),
+    );
+    if (!ok) return false;
+    await _rescheduleDailyRitual();
+    return true;
+  }
+
+  /// **按最新轻偏好重排仪式两条每日任务**（PA-2A 步骤 6 的排程入口
+  /// `scheduleDailyRitualAlarms`）。
+  ///
+  /// · 读**刚落盘的**轻偏好（排程入口内部经 `loadDailyRitualSettings` 现读）：
+  ///   开关关 → 撤掉两条闹钟；开关开 → 按新时刻各排一条；
+  /// · 任一步失败**吞掉不假报**（排程引擎故障不反推设置保存；下次应用启动 /
+  ///   到点续排 / 开机对账会再收敛——与 `_convergeTodoAlarms` 同口径）。
+  Future<void> _rescheduleDailyRitual() async {
+    try {
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      final bridge = await ref.read(dailyRitualAlarmBridgeProvider.future);
+      await scheduleDailyRitualAlarms(bridge: bridge, prefs: prefs);
+    } on Object {
+      // 排不上 / 偏好读不出来 → 如实吞掉（不反推设置保存失败）。
+    }
   }
 
   /// 写跨域联动规则 ① 开关（P1-5：物品 3 天内到期 → 待办建议；默认开）。

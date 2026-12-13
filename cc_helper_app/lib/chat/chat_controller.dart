@@ -65,6 +65,20 @@ import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
 import '../agent/context_window.dart';
 import '../agent/cross_domain.dart';
+import '../agent/daily_ritual.dart'
+    show
+        DailyRitual,
+        DailyRitualBuilder,
+        DailyRitualPhase,
+        LocalDailyRitualBuilder,
+        RitualItemKind,
+        RitualPlanItem,
+        dailyRitualCard,
+        ritualConfirmActionId,
+        ritualOpenPlanActionId,
+        ritualReminderLabel,
+        ritualTodoIdsPayloadKey;
+
 import '../agent/data_repositories.dart';
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
@@ -84,9 +98,17 @@ import '../agent/tools/notes_tools.dart' show NotesNoteView;
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/memory/preference_candidate_rules.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
+import '../data_center/dc_writes.dart' show todoReasonText;
 import '../notify/alert_orchestrator.dart';
 import '../notify/alert_payload_codec.dart';
 import '../notify/alert_storage_adapter.dart';
+import '../notify/daily_ritual_trigger.dart'
+    show
+        DailyRitualVerdict,
+        PrefsDailyRitualFrequency,
+        kDailyRitualChatEntryText,
+        loadDailyRitualSettings,
+        runDailyRitualOnce;
 import '../notify/dnd_window.dart';
 import '../notify/notification_service.dart';
 import '../notify/notify_copy.dart';
@@ -592,6 +614,7 @@ class ChatController extends Notifier<ChatState> {
     _preferenceCandidateInFlight.clear();
     _scanning = false;
     _briefingSentDate = null;
+    _ritualMorningShownDate = null;
     _pendingEgress = null;
     _pendingEgressMessage = null;
     _pendingEgressCardEntryId = null;
@@ -2691,6 +2714,101 @@ class ChatController extends Notifier<ChatState> {
         //   提示；检测路的静默丢弃不适用于这里）。
         unawaited(_handlePreferenceCandidateAction(action));
         return;
+      case ritualConfirmActionId:
+        // P1-A 每日规划 · 对话晨间卡主 CTA（评审 C1）：按 payload 的待办 id
+        //   现读草稿补标题 → `confirmPlan` 逐件落提醒、逐件回码。
+        unawaited(_handleRitualConfirmAction(action));
+        return;
+      case ritualOpenPlanActionId:
+        // 「查看今日规划」由视图层 `chat_page` 直接打开页面（需要 Navigator）；
+        //   走到控制器说明没有导航上下文 → 如实引导，不静默吞掉点击。
+        _appendAgentReply('可以在今天页点「今日规划」查看。');
+        return;
+      default:
+        // 未知动作不再静默（评审 C1）：明确告诉用户这个按钮当前无动作。
+        _appendAgentReply('这个按钮这次没有对应的动作，可以到对应页面查看。');
+        return;
+    }
+  }
+
+  /// 对话晨间卡「确认今日计划」（评审 C1）。
+  ///
+  /// payload 只带稳定待办 id（不带快照）；标题从当日草稿的推荐 / 勾选里补，
+  /// 缺了也不影响落库。逐件回码、一件失败不回滚其余件；成功后回一条如实
+  /// 气泡（含最终提醒配置），不伪造卡片状态。
+  Future<void> _handleRitualConfirmAction(CardAction action) async {
+    final generation = _lifecycleGeneration;
+    try {
+      final raw = action.payload[ritualTodoIdsPayloadKey];
+      final ids = <String>[];
+      if (raw is List) {
+        for (final value in raw) {
+          if (value is String && value.isNotEmpty && !ids.contains(value)) {
+            ids.add(value);
+          }
+        }
+      }
+      if (ids.isEmpty) {
+        _appendAgentReply('这张卡没有可确认的待办，今日计划没有改动。');
+        return;
+      }
+      final titles = <String, String>{};
+      try {
+        final draft =
+            (await ref
+                    .read(storageSessionProvider)
+                    .service
+                    .dailyPlanStore
+                    .load())
+                .draft;
+        if (draft != null) {
+          for (final item in draft.recommended) {
+            titles[item.id] = item.title;
+          }
+          final selected = draft.selected;
+          if (selected != null) {
+            for (final item in selected) {
+              titles[item.id] = item.title;
+            }
+          }
+        }
+      } on Object {
+        // 草稿读不出来只影响标题展示，不阻断确认（按 id 现读才是真值）。
+      }
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      if (!_isCurrentLifecycle(generation)) return;
+      final builder = LocalDailyRitualBuilder(
+        services: ref.read(toolServicesProvider),
+        frequency: PrefsDailyRitualFrequency(prefs),
+        settingsProvider: () => loadDailyRitualSettings(prefs),
+        clock: DateTime.now,
+      );
+      final results = await builder.confirmPlan(<RitualPlanItem>[
+        for (final id in ids)
+          RitualPlanItem(
+            kind: RitualItemKind.todo,
+            id: id,
+            title: titles[id] ?? '',
+          ),
+      ]);
+      if (!_isCurrentLifecycle(generation)) return;
+      final ok = results.where((result) => result.outcome.ok).length;
+      final failed = results.where((result) => !result.outcome.ok).toList();
+      if (failed.isEmpty) {
+        // 评审 C3：确认后如实说明最终落下的提醒配置（逐件没改过 = 沿用原配置）。
+        final labels = <String>{
+          for (final result in results) ritualReminderLabel(result.reminder),
+        };
+        final note = labels.length == 1 ? '（${labels.single}）' : '';
+        _appendAgentReply('已为 $ok 件落好提醒$note。');
+        return;
+      }
+      final reason = todoReasonText(failed.first.outcome.reason);
+      _appendAgentReply(
+        ok == 0 ? '确认没有完成：$reason' : '$ok 件已落好提醒，${failed.length} 件没落上：$reason',
+      );
+    } on Object {
+      _appendAgentReply('确认没有完成，请重试。');
     }
   }
 
@@ -3316,6 +3434,67 @@ class ChatController extends Notifier<ChatState> {
   /// 简报**本会话已发日**（偏好写失败时的进程内兜底 · C-B6-05）。
   String? _briefingSentDate;
 
+  /// 晨间规划卡**本会话已出日**（频控键写失败时的进程内兜底；同上）。
+  String? _ritualMorningShownDate;
+
+  /// 当日首次进对话的**晨间规划卡**（P1-A · PA-2A 步骤 6；设计 §3.1）。
+  ///
+  /// · 时机：紧随今日简报闸（当日首次进入对话 / 回前台），走同一个编排体
+  ///   `runDailyRitualOnce`；
+  /// · 与晨间推送**互不重复**：两条路读**同一枚**晨间频控键
+  ///   （`DailyRitualPrefKeys.morningSentDate`）——推送已发过就不出卡、出过
+  ///   卡就不再推；晚间没有对话卡（设计只写了晨间草稿）；
+  /// · **不受免打扰限制**（应用内可见，不是通知）；开关关 = 不出卡；
+  /// · 三域全空不出卡（那种情况只在今日页显示一行 · 设计 §3.1）；
+  /// · 草稿**不入历史**（设计 §4 第 3 条「不留历史」）：只上屏、不写
+  ///   `StorageKeys.chat`——次日失效后对话流里不会回放前一天的草稿。
+  ///
+  /// [clock] = 受控时钟（单测注入；不传 = 真实时钟）。
+  ///
+  /// [wrapBuilder] = 单测观测缝（评审 T8）：包一层记数的 builder，用来证明
+  ///   「三域全空 → 不出卡」是规则判定，而不是接线异常被 `on Object` 吞掉。
+  Future<void> deliverMorningRitualIfNeeded({
+    DateTime Function()? clock,
+    DailyRitualBuilder Function(DailyRitualBuilder inner)? wrapBuilder,
+  }) async {
+    final generation = _lifecycleGeneration;
+    try {
+      final now = (clock ?? DateTime.now)().toLocal();
+      final dateKey = todayIso(now);
+      if (_ritualMorningShownDate == dateKey) return; // 会话内已出过
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      if (!_isCurrentLifecycle(generation)) return;
+      // 读前刷新轻偏好缓存（晨间推送在 headless isolate 里写频控日）——
+      //   刷新实现在 `PrefsDailyRitualFrequency.alreadySent` 里。
+      final inner = LocalDailyRitualBuilder(
+        services: ref.read(toolServicesProvider),
+        frequency: PrefsDailyRitualFrequency(prefs),
+        settingsProvider: () => loadDailyRitualSettings(prefs),
+        clock: () => now,
+      );
+      final outcome = await runDailyRitualOnce(
+        phase: DailyRitualPhase.morning,
+        builder: wrapBuilder?.call(inner) ?? inner,
+        enabled: loadDailyRitualSettings(prefs).enabled,
+        expired: false,
+        dndActiveNow: false,
+        present: (DailyRitual ritual) async {
+          if (!_isCurrentLifecycle(generation)) return false;
+          _appendMorningRitualEntry(ritual);
+          return true;
+        },
+        clock: () => now,
+      );
+      if (!_isCurrentLifecycle(generation)) return;
+      // 会话内兜底：出过卡（含频控键写失败）就不在本次会话里重复出。
+      if (outcome.verdict == DailyRitualVerdict.push) {
+        _ritualMorningShownDate = dateKey;
+      }
+    } on Object {
+      // 仪式卡失败 → 不打断对话（不谎称已出卡；推送侧照常）。
+    }
+  }
+
   /// 通知点击落点（**PRO-AC-03 / AF-6**）。
   ///
   /// 降级链：当前流里找该物品的卡片条目 → 找不到则**现读该物品**合成一张
@@ -3356,6 +3535,9 @@ class ChatController extends Notifier<ChatState> {
     await runReminderScan();
     if (!_isCurrentLifecycle(generation)) return;
     await deliverBriefingIfNeeded();
+    if (!_isCurrentLifecycle(generation)) return;
+    // P1-A：当日首次进对话的晨间规划卡（独立频控键；与晨间推送互不重复）。
+    await deliverMorningRitualIfNeeded();
   }
 
   /// 构造编排层（**每次现建**：轻偏好是异步的）。
@@ -3473,6 +3655,21 @@ class ChatController extends Notifier<ChatState> {
       briefing.guidance,
       now,
       card: card.historySnapshot(),
+    );
+  }
+
+  /// 上屏一张**晨间规划卡**（不入历史：草稿当日失效、不留历史——设计 §4
+  /// 第 3 条；条目文本是不含草稿内容的中性句）。
+  void _appendMorningRitualEntry(DailyRitual ritual) {
+    _append(
+      ChatEntry(
+        id: _nextId(),
+        role: ChatRole.agent,
+        text: kDailyRitualChatEntryText,
+        status: ChatStatus.done,
+        createdAt: DateTime.now(),
+        card: dailyRitualCard(ritual),
+      ),
     );
   }
 

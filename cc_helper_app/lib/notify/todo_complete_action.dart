@@ -369,6 +369,18 @@ class TodoCompleteTransaction {
         final list = List<Map<String, dynamic>>.of(
           r['tasks']! as List<Map<String, dynamic>>,
         );
+        // ⚠️ **PA-2A：完成清零顺延计数**（设计第二章 §3.4 / §9 A8）——三条
+        //   完成入口同源（命令层 `TodoCommands.complete` / 仓库层
+        //   `PersistedTodoRepository.complete` / 本通知旁路），写法与清零范围
+        //   保持一致：只清**被完成的这一条**（按 id 定位——`list` 是
+        //   `todoUsableTasks` 过滤后的列表，下标与入参不保证一致）；下一期
+        //   （生成或复用）的计数归它自己，不动。
+        final completedIdx = list.indexWhere(
+          (Map<String, dynamic> t) => t['id'] == todoId,
+        );
+        if (completedIdx >= 0) {
+          list[completedIdx]['postponeCount'] = 0;
+        }
         final generated = r['generated'];
         if (generated is Map) {
           // 下一期迁到 v2 形状（新 task、新 revision=1、无账——独立账，PRO-AC-28）。

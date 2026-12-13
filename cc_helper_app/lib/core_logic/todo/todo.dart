@@ -98,7 +98,19 @@ const int todoUndoMs = 15000;
 ///   ⚠️ **读侧白名单必须同步**：`TodoStore.loadState` 接受 `1..todoSchemaVersion`
 ///     全部历史版本 —— 否则盘上 v2 存量信封在 v3 发布后全判坏版本，
 ///     按「读不出来一律不写」纪律待办域读写全断。
-const int todoSchemaVersion = 3;
+///
+/// ⚠️ **PA-2A · version 3 → 4**（设计第二章 §3.4「顺延记录」/ §9 A8）：
+///   v4 新增字段 `postponeCount`（**连续顺延天数**；非负 int、**缺省 0**）——
+///   加在既有 `todo` 键信封的任务内，**不新增独立键**。
+///   ⚠️ **迁移链 1 → 2 → 3 → 4，零追发**：存量任务补 `postponeCount=0`
+///     （= 从未顺延；合法历史值原样保留，负数 / 非 int 读侧收敛 0，
+///     不判损坏、不静默丢条目）。v1 → v2、v2 → v3 环节**原样保留**，
+///     v4 只在其后追加一字段，不改变任何 v2 / v3 语义 —— **不排程、不建账**。
+///   ⚠️ **读侧白名单 `1..todoSchemaVersion` 取的是本常量**：递版后盘上
+///     version 1 / 2 / 3 存量信封照旧可读，无需另改上界。
+///   ⚠️ **JS 权威仍为 version 1**：金样本 fixture **不动**（路由层对 version
+///     字段做有意修订映射：`== todoSchemaVersion` 即映射回 1，递版后自然跟随）。
+const int todoSchemaVersion = 4;
 
 /// 提醒模式闭集（§2.2）。
 ///
@@ -443,7 +455,32 @@ bool todoHasV2ReminderFields(Object? raw) {
 }
 
 // ---------------------------------------------------------------------------
-// 迁移（**纯函数**；信封 1 → 2 → 3：v2 零追发 AD-029②、v3 预估时长 PA-1A）
+// v4 顺延计数的归一化（PA-2A · 设计第二章 §3.4「顺延记录」/ §9 A8）
+// ---------------------------------------------------------------------------
+
+/// 顺延计数归一化（**非负整数**；缺 / 坏 → 0 = 从未顺延）。
+///
+/// 合法 = `int` 且 ≥ 0（**只认 int**，与 [todoNormalizeEstimatedMinutes] 同口径）。
+/// ⚠️ 缺字段 / null / 非 int / 负数 → 0（**不判损坏、不丢条目**，与坏
+///   `dueTime` / 坏 `reminder` 的收敛先例同口径）。
+/// ⚠️ 计数天然有零点：「缺省」与「从未顺延」同为 0 —— **不是伪装默认值**
+///   （`estimatedMinutes` 的「缺 = null = 未填」是另一种口径，不适用于计数）。
+/// ⚠️ **读侧取值一律过本函数**：还没经过迁移链的任务（命令层刚新建、尚未
+///   读盘的条目）可能缺键，`task['postponeCount']` 为 null，不能直接当 int 用。
+/// ⚠️ 本函数**只归一化形状**；「何时 +1 / 何时清零」是命令层职责
+///   （`dueISO` 落库值严格变晚 +1、完成清零，`agent/commands/todo_commands.dart`）。
+int todoNormalizePostponeCount(Object? raw) {
+  if (raw is! int) return 0;
+  return raw < 0 ? 0 : raw;
+}
+
+/// 任务是否带 **v4 `postponeCount` 键**（「在场才携带」口径）。
+bool _todoHasPostponeField(Object? raw) =>
+    raw is Map && raw.containsKey('postponeCount');
+
+// ---------------------------------------------------------------------------
+// 迁移（**纯函数**；信封 1 → 2 → 3 → 4：v2 零追发 AD-029②、v3 预估时长
+// PA-1A、v4 顺延计数 PA-2A）
 // ---------------------------------------------------------------------------
 
 /// 单条任务迁移到 v2 形状（**幂等**；v1 补四字段、v2 只归一化形状）。
@@ -454,6 +491,8 @@ bool todoHasV2ReminderFields(Object? raw) {
 ///   **不改值**（迁移不重置已排程 / 已消费状态）。
 /// ⚠️ 输入带 v3 `estimatedMinutes` 键时按「在场才携带」保留（不添缺省）——
 ///   完整 v3 形状（缺字段补 `null`）走 [todoMigrateTaskToV3]。
+/// ⚠️ 输入带 v4 `postponeCount` 键时同理（在场才携带、不添缺省）——
+///   完整 v4 形状（缺字段补 `0`）走 [todoMigrateTaskToV4]。
 TodoTask? todoMigrateTaskToV2(Object? raw, [int? seq, Object? now]) {
   final base = todoNormTask(raw, seq, now);
   if (base == null) return null;
@@ -564,7 +603,72 @@ Map<String, dynamic>? todoMigrateEnvelopeToV3(Object? raw, [Object? now]) {
   };
 }
 
+/// 单条任务迁移到 v4 形状（**幂等**；v2 四字段与 v3 `estimatedMinutes` 原样，
+/// 只补 `postponeCount`）。
+///
+/// ⚠️ **v1 / v2 / v3 → v4 = 链式单入口**：先走 [todoMigrateTaskToV3]（其内再走
+///   [todoMigrateTaskToV2]：补 `dueTime/reminder/deadlineRevision/ledger`，
+///   **零追发**不变），再补 `postponeCount` —— v2 / v3 迁移函数**原样保留**、
+///   不复制其逻辑。
+/// ⚠️ 仿 **1 → 2 先例补默认值**（不是 v3 的「补 null」）：缺字段 → `0`
+///   （= 从未顺延）；合法历史值原样保留；负数 / 非 int 读侧收敛 0
+///   （不判损坏、不静默丢条目）。已排程 / 已消费状态不受影响，
+///   **不排程、不建账、不追发**。
+TodoTask? todoMigrateTaskToV4(Object? raw, [int? seq, Object? now]) {
+  final base = todoMigrateTaskToV3(raw, seq, now);
+  if (base == null) return null;
+  base['postponeCount'] = todoNormalizePostponeCount(
+    raw is Map ? raw['postponeCount'] : null,
+  );
+  return base;
+}
+
+/// 任务列表迁移到 v4（**id 冲突加后缀**，与 [todoMigrateTasksToV2] 同款；
+/// **幂等**）。
+///
+/// ⚠️ 归一化丢条目由调用方按「静默丢条目 = 损坏」判定
+///   （`TodoStore.loadState`：迁移前后条数必须一致）。
+List<TodoTask> todoMigrateTasksToV4(Object? arr, [Object? now]) {
+  final out = <TodoTask>[];
+  if (arr is! List) return out;
+  final used = <String>{};
+  for (final raw in arr) {
+    final t = todoMigrateTaskToV4(raw, out.length, now);
+    if (t == null) continue;
+    var id = t['id'] as String;
+    while (used.contains(id)) {
+      id = '${id}_';
+    }
+    used.add(id);
+    t['id'] = id;
+    out.add(t);
+  }
+  return out;
+}
+
+/// 信封迁移到 v4（**幂等**；`{version, tasks, updatedAt}` 原样保留 `updatedAt`）。
+///
+/// ⚠️ 输入不是 Map / `tasks` 不是数组 → 返回 null（调用方按损坏处理）。
+Map<String, dynamic>? todoMigrateEnvelopeToV4(Object? raw, [Object? now]) {
+  if (raw is! Map) return null;
+  final tasks = raw['tasks'];
+  if (tasks is! List) return null;
+  final migrated = todoMigrateTasksToV4(tasks, now);
+  if (migrated.length != tasks.length) return null;
+  return <String, dynamic>{
+    'version': todoSchemaVersion,
+    'tasks': migrated,
+    'updatedAt': raw['updatedAt'] is num
+        ? (raw['updatedAt']! as num).toInt()
+        : 0,
+  };
+}
+
 /// 新建任务并落成 **v2 形状**（命令层入口；deadlineRevision 初始 1、无账）。
+///
+/// ⚠️ **v3 / v4 字段不在这里补**：`estimatedMinutes` 由命令层写入；v4
+///   `postponeCount` 缺键 = 缺省 0（读侧过 [todoNormalizePostponeCount]），
+///   完整 v4 形状由读盘迁移链 [todoMigrateTaskToV4] 补齐。
 ///
 /// ⚠️ [todoMakeTask] 本身**保持 v1 输出形状**（金样本 `keys` 断言钉住）；
 ///   v2 字段由本包装统一补齐 —— 新任务从创建起就是 v2 形状，且
@@ -731,6 +835,17 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
       merged['estimatedMinutes'],
     );
   }
+  // ⚠️ **v4 顺延计数**（PA-2A）：与 `deadlineRevision` 同款 —— **不在这里动**。
+  //   「`dueISO` 落库值严格变晚 +1 / 完成清零」是命令层职责（命令层算好后
+  //   直接写 next 的这个键）；本函数只做两件事：
+  //   · **未提到 → 原样保留**（归一化收敛）：普通编辑 / 完成切换 / 撤销完成
+  //     都**不丢计数**；
+  //   · patch 提到 `postponeCount` → **不采信**（不许直改，仿 `deadlineRevision`）。
+  //   ⚠️ 两侧都不在场 → **不添键**（v1–v3 形状输入输出逐键不变，金样本安全）；
+  //     缺键 = 缺省 0，读侧过 [todoNormalizePostponeCount] 取值。
+  if (t.containsKey('postponeCount')) {
+    next['postponeCount'] = todoNormalizePostponeCount(t['postponeCount']);
+  }
   final rawText = t['rawText'];
   if (rawText != null && (rawText as String).isNotEmpty) {
     next['rawText'] = rawText;
@@ -796,6 +911,9 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
   //   ⚠️ 完整的 v2 / v3 缺省补齐走 [todoMigrateTaskToV2] /
   //   [todoMigrateTaskToV3]（读盘迁移链；新建入口 [todoMakeTaskV2] 仍只补
   //   v2 四字段，v3 字段由命令层写入或下次读盘补 null）。
+  //   v4 `postponeCount` 同理「在场才携带」：**缺键不添键**（v1 / v2 / v3 形状
+  //   不变），在场则归一化（合法原值、负数 / 非 int → 0）—— 导出 / 编辑往返
+  //   **不丢顺延计数**；完整的 v4 缺省补 0 走 [todoMigrateTaskToV4]。
   if (todoHasV2ReminderFields(raw) || _todoHasEstimatedField(raw)) {
     task['dueTime'] = todoNormalizeDueTime(raw['dueTime']);
     task['reminder'] = todoNormalizeReminder(raw['reminder']);
@@ -808,6 +926,9 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
         raw['estimatedMinutes'],
       );
     }
+  }
+  if (_todoHasPostponeField(raw)) {
+    task['postponeCount'] = todoNormalizePostponeCount(raw['postponeCount']);
   }
   return task;
 }

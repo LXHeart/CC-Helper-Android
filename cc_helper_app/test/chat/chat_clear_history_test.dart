@@ -155,12 +155,14 @@ Future<void> _scrollHistoryToTop(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// 设置页整页较高（八个分组）：用与 test/settings/ 同口径的高视口（900×3600，
+/// 设置页整页较高（八个分组）：用与 test/settings/ 同口径的高视口（900×4400，
 /// DPR = 1）让「数据」组一屏内建成、可点。
 /// ⚠️ PA-0A 批：个性化组新增「显示开发文本工具」一行 → 「清空对话历史」行心
 ///   落到 y≈3403，3400 已盖不住（tap 报 not hit test）→ 与批 10 同口径提到 3600。
+/// ⚠️ PA-2A 批：通知组新增「每日规划仪式」三行 → 该行心再下移到 y≈3773，
+///   3600 又盖不住（tap 仍能找到控件但落在视口外）→ 提到 4400。
 void _useTallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(900, 3600);
+  tester.view.physicalSize = const Size(900, 4400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }

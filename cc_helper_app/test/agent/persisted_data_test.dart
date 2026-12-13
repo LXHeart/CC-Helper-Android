@@ -24,6 +24,8 @@ import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/core_logic/todo/todo.dart'
+    show todoNormalizePostponeCount;
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -33,6 +35,32 @@ import '../support/fake_raw_store.dart';
 
 /// 主信封键（与 `StorageKeys.main` 同值）。
 const String kMainKey = 'shelf-life-manager-v1';
+
+/// 读回盘上待办信封里的任务（断言辅助；绕过仓储的读侧映射，看的是落库值）。
+List<Map<String, dynamic>> _todoTasksOnDisk(FakeRawStore store) {
+  final raw = store.disk[StorageKeys.todo]! as String;
+  final envelope = jsonDecode(raw) as Map<String, dynamic>;
+  final tasks = envelope['tasks']! as List<dynamic>;
+  return <Map<String, dynamic>>[
+    for (final task in tasks) task as Map<String, dynamic>,
+  ];
+}
+
+/// 盘上直接写若干条任务的顺延计数（PA-2A 测试辅助）。
+///
+/// ⚠️ `TodoRecord` 没有顺延计数字段 → 「已顺延 N 天」的前置状态只能这样
+///   构造（手法同上面「预估时长」用例的盘上改值）；[counts] = 任务 id → 计数。
+void _seedPostponeCounts(FakeRawStore store, Map<String, int> counts) {
+  final raw = store.disk[StorageKeys.todo]! as String;
+  final envelope = jsonDecode(raw) as Map<String, dynamic>;
+  final tasks = envelope['tasks']! as List<dynamic>;
+  for (final rawTask in tasks) {
+    final task = rawTask as Map<String, dynamic>;
+    final count = counts[task['id']];
+    if (count != null) task['postponeCount'] = count;
+  }
+  store.seed(StorageKeys.todo, jsonEncode(envelope));
+}
 
 void main() {
   late FakeRawStore store;
@@ -370,6 +398,69 @@ void main() {
         ),
       );
       expect(await services.todo.list(), isEmpty, reason: '拒绝 = 一条都不写');
+    });
+
+    // ------------------------------------------------------------------------
+    // PA-2A · 工单漏项（经主会话授权补入，提问 dwfq-924e39dd-2；**不是用户的
+    // 授权**）：完成清零顺延计数。依据：设计第二章 §3.4 / §9 A8（「任务完成时
+    // 清零」不分入口）。完成待办有三条各自直接调 L1 `todoCompleteTask` 的
+    // 落库路径（命令层 / 本仓储 / 通知旁路），三条同源——本组钉本仓储这条
+    // （聊天工具 `todo.complete` 走它，不经 `TodoCommands.complete`）。
+    // ------------------------------------------------------------------------
+    test('顺延计数：仓储层完成 → 被完成的一条清零，同库另一条不动', () async {
+      coreNow = () => DateTime(2026, 11, 26, 9);
+      final postponed = await services.todo.add(
+        const TodoRecord(id: '', title: '交周报', dueDate: '2026-12-01'),
+      );
+      final untouched = await services.todo.add(
+        const TodoRecord(id: '', title: '买菜', dueDate: '2026-12-02'),
+      );
+      _seedPostponeCounts(store, <String, int>{
+        postponed.id: 3,
+        untouched.id: 5,
+      });
+      final seeded = _todoTasksOnDisk(store);
+      expect(
+        seeded.firstWhere((t) => t['id'] == postponed.id)['postponeCount'],
+        3,
+        reason: '前置：已顺延 3 天',
+      );
+
+      final generated = await services.todo.complete(postponed.id);
+      expect(generated, isNull, reason: '非重复任务不生成下一条');
+      final after = _todoTasksOnDisk(store);
+      expect(after, hasLength(2));
+      final done = after.firstWhere((t) => t['id'] == postponed.id);
+      expect(done['done'], isTrue);
+      expect(done['postponeCount'], 0, reason: '任务完成时清零（与命令层同口径）');
+      final other = after.firstWhere((t) => t['id'] == untouched.id);
+      expect(other['done'], isFalse);
+      expect(other['postponeCount'], 5, reason: '同库另一条的计数没被碰');
+    });
+
+    test('顺延计数：重复任务完成 → 本期清零，生成的下一期从 0 起', () async {
+      coreNow = () => DateTime(2026, 11, 26, 9);
+      final weekly = await services.todo.add(
+        const TodoRecord(
+          id: '',
+          title: '周复盘',
+          dueDate: '2026-12-01',
+          repeat: 'weekly',
+        ),
+      );
+      _seedPostponeCounts(store, <String, int>{weekly.id: 3});
+      final next = await services.todo.complete(weekly.id);
+      expect(next, isNotNull, reason: '重复任务完成时生成下一条');
+      final after = _todoTasksOnDisk(store);
+      final origin = after.firstWhere((t) => t['id'] == weekly.id);
+      expect(origin['done'], isTrue);
+      expect(origin['postponeCount'], 0, reason: '被完成的本期清零');
+      final child = after.firstWhere((t) => t['id'] == next!.id);
+      expect(
+        todoNormalizePostponeCount(child['postponeCount']),
+        0,
+        reason: '下一期 = 新一期，计数从 0 起',
+      );
     });
   });
 

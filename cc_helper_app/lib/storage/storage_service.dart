@@ -5,6 +5,8 @@
 // 2026-12-10：P1-1 日程加入导出（17 键）。
 // 2026-12-10（P1-4）：睡眠独立信封加入导出（20 键）与清空（12 槽，journal v6）。
 // 2026-12-10（P1-3）：记账预算与订阅独立信封加入导出（21 键）与清空（13 槽，journal v7）。
+// 2026-12-13（P1-A · PA-2A）：每日规划草稿独立键加入清空（14 槽，journal v8）；
+//   它不进导出备份 → 导出仍 21 键。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
@@ -64,6 +66,7 @@ import '../memory/preference_store.dart';
 import '../memory/weekly_summary_store.dart';
 import 'change_signal.dart';
 import 'chat_backup.dart';
+import 'daily_plan_store.dart';
 import 'device_id.dart';
 import 'envelope.dart';
 import 'maintenance_gate.dart';
@@ -148,7 +151,7 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前十三槽，含个人记忆、日程、睡眠、偏好 / 周摘要与预算订阅；逐槽核对键名）。
+/// 清空全部的槽位表（当前十四槽，含个人记忆、日程、睡眠、偏好 / 周摘要、预算订阅与每日规划草稿；逐槽核对键名）。
 ///
 /// ⚠️ **P1-2**：在尾部追加 `preferences` / `weeklySummaries` 两槽
 ///   （**顺序即语义**：先删主键、后删附属，新槽追加在尾部 → 旧槽的
@@ -165,6 +168,10 @@ class ClearSlot {
 ///   journal 版本 3 → **4**，v3 槽位名表见 [kClearJournalV3SlotNames]）。
 /// ⚠️ **P1-3**：12 槽 → **13 槽**（追加 `ledgerBudget`；同上追加在尾部，
 ///   journal 版本 6 → **7**，v6 槽位名表见 [kClearJournalV6SlotNames]）。
+/// ⚠️ **P1-A（PA-2A）**：13 槽 → **14 槽**（尾部追加 `dailyPlan`；每日规划
+///   草稿独立键整键清空 —— 草稿含当日计划事实，2026-12-11 开工确认拍板
+///   「新增清空槽」；它**不进导出备份**，只进清空槽。同上追加在尾部，
+///   journal 版本 7 → **8**，v7 槽位名表见 [kClearJournalV7SlotNames]）。
 /// ⚠️ **AD-014 保留偏好原则不变**：`prefs` 影子仍在槽位表里（数据确实清掉），
 ///   成功后由 `_finishCleared` 把**保留的偏好**重写回影子（D-B8-02）。
 const List<ClearSlot> clearSlots = <ClearSlot>[
@@ -181,15 +188,33 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('preferences', StorageKeys.preferences),
   ClearSlot('weeklySummaries', StorageKeys.weeklySummaries),
   ClearSlot('ledgerBudget', StorageKeys.ledgerBudget),
+  ClearSlot('dailyPlan', StorageKeys.dailyPlan),
 ];
 
-/// 清空 journal 当前版本：v7 十三槽，新增预算与订阅。
+/// 清空 journal 当前版本：v8 十四槽，新增每日规划草稿。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
 ///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为旧十一槽；v6 为旧十二槽；
-///   v7 为当前十三槽，新清空写 v7。
-const int kClearJournalVersion = 7;
+///   v7 为旧十三槽；v8 为当前十四槽，新清空写 v8。
+const int kClearJournalVersion = 8;
+
+/// Version 7 used thirteen slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV7SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'sleep',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+  'ledgerBudget',
+];
 
 /// Version 6 used twelve slots; preserve its exact decode/recovery shape.
 const List<String> kClearJournalV6SlotNames = <String>[
@@ -509,12 +534,14 @@ class TodoStore {
       return const TodoReadResult(state: 'corrupted', tasks: <TodoTask>[]);
     }
     // ⚠️ **版本不认识**（形状可能变了 → **不猜、不静默当空**）。
-    // ⚠️ **迁移链 1 → 2 → 3**（批 9 AD-018 + PA-1A）：盘上 version 1 → **内存
-    //   内迁移**到 v2（补 `dueTime/reminder/deadlineRevision/ledger`，**零追发**：
-    //   存量任务 `reminder=null` 不排程、不建账 —— AD-029②）；version 2 → 再过
-    //   v3（补 `estimatedMinutes=null`，缺字段**不伪装默认值**）；version 3 →
-    //   直接收；其余 → badVersion（迁移只在内存做，随下一次正常保存惰性落盘，
-    //   与主信封迁移同口径）。裸数组（无版本号的旧格式）按 v1 认。
+    // ⚠️ **迁移链 1 → 2 → 3 → 4**（批 9 AD-018 + PA-1A + PA-2A）：盘上 version 1
+    //   → **内存内迁移**到 v2（补 `dueTime/reminder/deadlineRevision/ledger`，
+    //   **零追发**：存量任务 `reminder=null` 不排程、不建账 —— AD-029②）；
+    //   version 2 → 再过 v3（补 `estimatedMinutes=null`，缺字段**不伪装默认值**）；
+    //   version 3 → 再过 v4（只补 `postponeCount=0` = 从未顺延，合法值原样
+    //   保留，**不排程、不建账**）；version 4 → 直接收；其余 → badVersion（迁移
+    //   只在内存做，随下一次正常保存惰性落盘，与主信封迁移同口径）。裸数组
+    //   （无版本号的旧格式）按 v1 认。
     // ⚠️ **白名单 = `1..todoVersion` 全部历史版本**：递版后盘上旧版本照旧可读
     //   —— 只认「当前版 + v1」会让 v2 存量信封在 v3 发布后全判 badVersion，
     //   而按「读不出来一律不写」纪律（[mutate]）待办域读写全断。
@@ -529,9 +556,11 @@ class TodoStore {
         return const TodoReadResult(state: 'badVersion', tasks: <TodoTask>[]);
       }
     }
-    // ⚠️ **归一化必须走 L1 的迁移链**（唯一一份；v1 → v2 → v3 单入口，
-    //   内含 `normTasks` 同款收敛与 id 去重，v2 / v3 幂等保形）。
-    final normalized = todoMigrateTasksToV3(list);
+    // ⚠️ **归一化必须走 L1 的迁移链**（唯一一份；v1 → v2 → v3 → v4 单入口，
+    //   内含 `normTasks` 同款收敛与 id 去重，v2 / v3 / v4 幂等保形）。
+    // ⚠️ PA-2A · 工单漏项（经主会话授权补入）：递 3 → 4 时同步把本处调用点
+    //   换成 v4 链函数，否则 v4 环节在读盘路径上跑不到（手法同 PA-1A 递版）。
+    final normalized = todoMigrateTasksToV4(list);
     // ⚠️ **静默丢条目 = 损坏**（不许把「丢了一条」说成「正常」）。
     if (normalized.length != list!.length) {
       return const TodoReadResult(state: 'corrupted', tasks: <TodoTask>[]);
@@ -2202,6 +2231,8 @@ class StorageService {
   ///   工程设计 §2.4「notes/habits 加入同一条队列」）。
   /// ⚠️ **P1-1**：[scheduleStore] 同口径可注入（不传 → 就地构造）。
   /// ⚠️ **P1-3**：[ledgerBudgetStore] 同口径（预算 + 订阅 + 账单同键）。
+  /// ⚠️ **P1-A（PA-2A）**：[dailyPlanStore] 同口径（每日规划草稿独立键；
+  ///   时钟取 `coreNow`，与本文件各 store 的 `updatedAt` 同源）。
   StorageService({
     required this.rawStore,
     required this.todoStore,
@@ -2210,6 +2241,7 @@ class StorageService {
     ScheduleStore? scheduleStore,
     SleepStore? sleepStore,
     LedgerBudgetStore? ledgerBudgetStore,
+    DailyPlanStore? dailyPlanStore,
     EnvelopeMigrator? migrator,
     MaintenanceGate? gate,
     WriteQueue? queue,
@@ -2227,6 +2259,14 @@ class StorageService {
     this.ledgerBudgetStore =
         ledgerBudgetStore ??
         LedgerBudgetStore(rawStore: rawStore, queue: queue);
+    this.dailyPlanStore =
+        dailyPlanStore ??
+        DailyPlanStore(
+          rawStore: rawStore,
+          queue: this.queue,
+          gate: this.gate,
+          now: () => coreNow(),
+        );
     personalMemoryStore = PersonalMemoryStore(
       rawStore: rawStore,
       queue: this.queue,
@@ -2283,6 +2323,9 @@ class StorageService {
 
   /// 记账闭环存储层（**P1-3**；构造时未注入 → 就地构造）。
   late final LedgerBudgetStore ledgerBudgetStore;
+
+  /// 每日规划草稿存储层（**P1-A**；构造时未注入 → 就地构造；不进导出备份）。
+  late final DailyPlanStore dailyPlanStore;
 
   /// Explicit personal memories, sharing the resolved queue and gate.
   late final PersonalMemoryStore personalMemoryStore;
@@ -2387,6 +2430,10 @@ class StorageService {
       return _readFailure('ioError');
     }
     final res = await _loadNow();
+    // P1-A · PA-2A 评审 C7：过期草稿只在「打开今日规划页」时才懒删，用户长期
+    // 不打开就会把昨天的个人计划留在盘上。装载事务内顺手清一次（best-effort；
+    // 坏档 / 清空 journal 在途 / 读失败都不动）。
+    await dailyPlanStore.purgeStaleInLoadTransaction();
     if (res.state == 'corrupted' && recoverCorrupted) {
       return _recoverCorrupted(res);
     }
@@ -3089,11 +3136,11 @@ class StorageService {
   /// 强随机源（**进程级单例**；只在生成 `operationId` 时用）。
   static final Random _secureRandom = Random.secure();
 
-  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5/v6）。
+  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5/v6/v7）。
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
-  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）、v6（十二槽）
-  /// 与 v7（十三槽，当前）均合法；
+  /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）、v6（十二槽）、
+  /// v7（十三槽）与 v8（十四槽，当前）均合法；
   /// entries 长度、槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
@@ -3112,7 +3159,8 @@ class StorageService {
         version != 3 &&
         version != 4 &&
         version != 5 &&
-        version != 6) {
+        version != 6 &&
+        version != 7) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -3123,6 +3171,8 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 7
+        ? kClearJournalV7SlotNames
         : version == 6
         ? kClearJournalV6SlotNames
         : version == 5

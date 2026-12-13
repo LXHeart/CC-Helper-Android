@@ -10,8 +10,8 @@
 //     回滚**）；本文件**不碰 RawStore**（文件 IO 只在 storage 层发生）；
 //   · 体重设置（单位 / 身高 / 目标）走 `PersistedWeightRepository.saveProfile`
 //     → 与对话里的 `weight.settings` 工具**同一份数据**（aux-ui §2「两入口同源」）；
-//   · 轻偏好（免打扰时段 / 今日简报 / 界面语言）走 `shared_preferences`
-//     （§1.3「轻偏好 KV」；**密钥不入此库**）。
+//   · 轻偏好（免打扰时段 / 今日简报 / 界面语言 / 每日规划仪式）走
+//     `shared_preferences`（§1.3「轻偏好 KV」；**密钥不入此库**）。
 //
 // 【只读纪律】
 //   设置页**不产生任何业务记录**（aux-ui §2）→ 这里只改偏好与阈值；
@@ -23,10 +23,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../agent/briefing.dart';
 import '../agent/context_window.dart';
+import '../agent/daily_ritual.dart'
+    show DailyRitualPrefKeys, DailyRitualSettings;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/persisted_data.dart';
 import '../core_logic/core/core.dart';
+import '../notify/dnd_window.dart' show parseHhMmToMinute;
 import '../storage/storage_service.dart';
 import 'settings_models.dart';
 
@@ -190,13 +193,34 @@ abstract class SettingsPrefs {
   int? getInt(String key);
 
   /// 写字符串。
+  ///
+  /// ⚠️ **非抛语义（评审 C16）**：既有调用方（简报 / 仪式频控 `markSent`）
+  ///   是「写完继续呈现」，不能被平台拒写打断；需要在写侧如实判失败的
+  ///   路径用 [trySetString]。
   Future<void> setString(String key, String value);
 
-  /// 写布尔。
+  /// 写布尔（非抛语义同 [setString]；需如实判失败用 [trySetBool]）。
   Future<void> setBool(String key, bool value);
 
   /// 写整数。
   Future<void> setInt(String key, int value);
+
+  /// 写入字符串并**如实回「有没有落盘」**（评审 C10 / C16）。
+  ///
+  /// 默认实现：沿用 [setString] 并视为成功（内存实现不会失败）；生产实现
+  /// [SharedSettingsPrefs] 覆盖为检查底层 bool。仪式设置写口用这一对方法，
+  /// 不改变 [setString] / [setBool] 对既有调用方的语义（否则简报 / 仪式
+  /// `markSent` 等“写完再呈现”的路径会被写失败打断）。
+  Future<bool> trySetString(String key, String value) async {
+    await setString(key, value);
+    return true;
+  }
+
+  /// 写布尔并如实回「有没有落盘」（同 [trySetString]）。
+  Future<bool> trySetBool(String key, bool value) async {
+    await setBool(key, value);
+    return true;
+  }
 }
 
 /// 进程内轻偏好（**测试与偏好读不出来时的兜底**）。
@@ -270,6 +294,40 @@ class SharedSettingsPrefs extends SettingsPrefs {
   @override
   Future<void> setBool(String key, bool value) async {
     await prefs.setBool(key, value);
+  }
+
+  @override
+  Future<bool> trySetString(String key, String value) async {
+    var saved = false;
+    try {
+      saved = await prefs.setString(key, value);
+    } on Object {
+      saved = false;
+    }
+    if (saved) return true;
+    try {
+      await prefs.reload();
+    } on Object {
+      // reload 失败不改变结论：本次没有确认落盘。
+    }
+    return false;
+  }
+
+  @override
+  Future<bool> trySetBool(String key, bool value) async {
+    var saved = false;
+    try {
+      saved = await prefs.setBool(key, value);
+    } on Object {
+      saved = false;
+    }
+    if (saved) return true;
+    try {
+      await prefs.reload();
+    } on Object {
+      // reload 失败不改变结论：本次没有确认落盘。
+    }
+    return false;
   }
 
   @override
@@ -483,6 +541,115 @@ class SettingsBriefingFrequency implements BriefingFrequency {
   Future<void> markSent(String dateKey) async {
     await prefs.setString(SettingsPrefKeys.briefingSentDate, dateKey);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 每日规划仪式 · 轻偏好读写（P1-A · PA-2A 步骤 7）
+// ---------------------------------------------------------------------------
+//
+// 【键与默认值的归属】键在 `DailyRitualPrefKeys`、默认值在 `kRitualDefault*`
+//   （`agent/daily_ritual.dart`，步骤 5 定义）；归一只有
+//   `DailyRitualSettings.resolve` 一处。本段**只搬运键**，不另立默认值。
+//   ⚠️ 频控两枚日期键（晨 / 晚）不在本段：实现是步骤 6 的
+//     `PrefsDailyRitualFrequency`（`notify/daily_ritual_trigger.dart`，多了
+//     headless 写后的 `reload`）——这里**不再写第二份**，避免键逻辑分叉。
+//   ⚠️ 不 import `notify/daily_ritual_trigger.dart`：那边 import 了本文件
+//     （成环），所以读侧照 `DailyRitualSettings.resolve` 同一路径再包一层，
+//     两处等价性由 `test/settings/daily_ritual_settings_test.dart` 钉住。
+
+/// 读每日规划仪式设置（开关 / 晨晚推送时刻 / 可用窗口）。
+///
+/// 偏好未就绪（`prefs == null`）/ 未设置 / 非法 → 回默认（开 / 07:30 /
+/// 20:00 / 08:00–22:00），与 `loadDailyRitualSettings` 同一条解析路径。
+DailyRitualSettings readDailyRitualSettings(SettingsPrefs? prefs) {
+  return DailyRitualSettings.resolve(
+    enabled: prefs?.getBool(DailyRitualPrefKeys.enabled),
+    morningPushTime: prefs?.getString(DailyRitualPrefKeys.morningPushTime),
+    eveningPushTime: prefs?.getString(DailyRitualPrefKeys.eveningPushTime),
+    windowStart: prefs?.getString(DailyRitualPrefKeys.windowStart),
+    windowEnd: prefs?.getString(DailyRitualPrefKeys.windowEnd),
+  );
+}
+
+/// 写「每日规划仪式」开关（默认开）。
+///
+/// ⚠️ **只写这一枚键**：关 = 晨晚整段跳过，但**不删**已生成的当日草稿
+///   （设计 §3.1）；草稿由自己的当日失效收尾。
+/// ⚠️ 底层写入失败 → `false`（OV-2：写入以落盘成功为成功）。
+Future<bool> writeDailyRitualEnabled(
+  SettingsPrefs prefs, {
+  required bool enabled,
+}) async {
+  try {
+    return await prefs.trySetBool(DailyRitualPrefKeys.enabled, enabled);
+  } on Object {
+    return false;
+  }
+}
+
+/// 写晨 / 晚推送时刻（`HH:mm`）。
+///
+/// · 两端都必须是合法时刻（接受 `H:mm` 写法，落盘统一补零成 `HH:mm`）；
+///   任一端非法 → `false`，**不落盘、不猜**（OV-5）。
+/// · 两枚键先后写：万一第二个写失败，第一个已落盘——本次回 `false`、界面
+///   状态不更新，下一次整段写会覆盖（与 `setDndWindow` 的既有写口径一致）。
+Future<bool> writeDailyRitualPushTimes(
+  SettingsPrefs prefs, {
+  required String morning,
+  required String evening,
+}) async {
+  final morningMinute = parseHhMmToMinute(morning);
+  final eveningMinute = parseHhMmToMinute(evening);
+  if (morningMinute == null || eveningMinute == null) return false;
+  try {
+    final morningSaved = await prefs.trySetString(
+      DailyRitualPrefKeys.morningPushTime,
+      _hhmmOf(morningMinute),
+    );
+    if (!morningSaved) return false;
+    return await prefs.trySetString(
+      DailyRitualPrefKeys.eveningPushTime,
+      _hhmmOf(eveningMinute),
+    );
+  } on Object {
+    return false;
+  }
+}
+
+/// 写可用窗口（`HH:mm` 起止；空闲 N 的被减数）。
+///
+/// 必须「两端都合法且起点 < 终点」；否则 `false`，**不落盘、不猜**（OV-5：
+/// 空窗口 / 倒置窗口会让空闲 N 恒为 0，不当成用户意图记下）。
+Future<bool> writeDailyRitualWindow(
+  SettingsPrefs prefs, {
+  required String start,
+  required String end,
+}) async {
+  final startMinute = parseHhMmToMinute(start);
+  final endMinute = parseHhMmToMinute(end);
+  if (startMinute == null || endMinute == null || startMinute >= endMinute) {
+    return false;
+  }
+  try {
+    final startSaved = await prefs.trySetString(
+      DailyRitualPrefKeys.windowStart,
+      _hhmmOf(startMinute),
+    );
+    if (!startSaved) return false;
+    return await prefs.trySetString(
+      DailyRitualPrefKeys.windowEnd,
+      _hhmmOf(endMinute),
+    );
+  } on Object {
+    return false;
+  }
+}
+
+/// 分钟数 → `HH:mm`（写侧归一；与 `DailyRitualSettings.resolve` 的输出同形）。
+String _hhmmOf(int minute) {
+  final hour = (minute ~/ 60).toString().padLeft(2, '0');
+  final rest = (minute % 60).toString().padLeft(2, '0');
+  return '$hour:$rest';
 }
 
 /// 设置页的**信封读写通道**（只改偏好与阈值，不产生业务记录）。

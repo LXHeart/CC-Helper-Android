@@ -24,6 +24,12 @@
 //   · **载荷最小化**（§3.6）：只带 `{todoId, deadlineRevision, generation,
 //     source}`，标题等可变内容**不进载荷**，权威以重读库为准；
 //   · `@pragma('vm:entry-point')` 必须标（release 裁剪会删入口）。
+//
+// 【PA-2A 步骤 6 · 只借通道的例外】每日规划仪式的闹钟（`ritual:<phase>`）
+//   复用本文件的原生 alarm 桥保准点，但在 `runTodoAlarmDispatch` 里**先于
+//   发布门**分流到 `daily_ritual_trigger.dart`：不进待办提醒账、不过八关
+//   （八关绑定 deadlineRevision / generation / 待办对象，仪式不适用）。
+//   对账段顺带续排仪式闹钟（一次性、不跨重启）。
 // ============================================================================
 
 import 'dart:async';
@@ -39,6 +45,12 @@ import '../bootstrap.dart';
 import '../core_logic/core/core.dart';
 import '../settings/settings_models.dart' show resolveTodoDefaultTiming;
 import '../settings/settings_store.dart';
+import 'daily_ritual_trigger.dart'
+    show
+        DailyRitualAlarmDeps,
+        isDailyRitualAlarmId,
+        runDailyRitualAlarm,
+        scheduleDailyRitualAlarms;
 import 'dnd_window.dart';
 import 'publish_gate.dart';
 import 'recovery_reconciler.dart';
@@ -101,6 +113,7 @@ class TodoAlarmPayload {
     this.deadlineRevision,
     this.generation,
     this.event,
+    this.dateKey,
   });
 
   /// 触发源（[kTodoAlarmSources] 闭集）。
@@ -118,6 +131,11 @@ class TodoAlarmPayload {
   /// system 源的细分事件（`timeSet` / `timezoneChanged` / `dateChanged`）。
   final String? event;
 
+  /// PA-2A 步骤 6：仪式闹钟（`ritual:<phase>`）所服务的本地自然日——到点时
+  /// 判断「这条闹钟还是不是当日的」（草稿仅当日有效，不补推）。
+  /// 待办 / 日程闹钟**不带**（它们的当日性由账与版本号把关）。
+  final String? dateKey;
+
   /// 编码为 JSON 串（原生 Intent extra 与 headless 通道共用同一格式）。
   String encode() => jsonEncode(<String, Object?>{
     'source': source,
@@ -125,6 +143,7 @@ class TodoAlarmPayload {
     if (deadlineRevision != null) 'deadlineRevision': deadlineRevision,
     if (generation != null) 'generation': generation,
     if (event != null) 'event': event,
+    if (dateKey != null) 'dateKey': dateKey,
   });
 
   /// 从 JSON 串解码（不认识 / 缺 source → null，不猜）。
@@ -143,6 +162,9 @@ class TodoAlarmPayload {
         deadlineRevision: intOf(decoded['deadlineRevision']),
         generation: intOf(decoded['generation']),
         event: decoded['event'] is String ? decoded['event'] as String : null,
+        dateKey: decoded['dateKey'] is String
+            ? decoded['dateKey'] as String
+            : null,
       );
     } on Object {
       return null;
@@ -370,9 +392,13 @@ void todoAlarmHeadlessEntry() {
 ///
 /// 返回报告 Map（`ok` / `actions` / `reason`）——原生侧只用于日志，
 /// 业务结果以库内账为准。
+///
+/// [ritualDeps] = 每日规划仪式到点处理的依赖束（PA-2A 步骤 6；不传 = 生产
+/// 口径，复用本次分发已自举的 [deps] 的会话与桥，不二次自举存储）。
 Future<Map<String, Object?>> runTodoAlarmDispatch(
   TodoAlarmPayload payload, {
   TodoAlarmDeps? deps,
+  DailyRitualAlarmDeps? ritualDeps,
 }) async {
   final resolved = deps ?? await buildDefaultTodoAlarmDeps();
   if (resolved == null) {
@@ -381,6 +407,16 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
   try {
     await resolved.publisher.ensureReady();
     if (payload.source == 'alarm') {
+      // PA-2A 步骤 6：仪式闹钟（`ritual:<phase>`）在发布门**之前**分流——仪式
+      //   不进待办提醒账、不过八关（八关绑定 deadlineRevision / generation /
+      //   待办对象，仪式不适用）；发布仍走 NotifyGateway 既有通道。
+      if (isDailyRitualAlarmId(payload.todoId)) {
+        return await runDailyRitualAlarm(
+          payload,
+          alarmDeps: resolved,
+          ritualDeps: ritualDeps,
+        );
+      }
       final gate = TodoPublishGate(resolved);
       final outcome = await gate.handleCallback(payload);
       return <String, Object?>{
@@ -411,6 +447,16 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
       );
     } on Object {
       // 兜底失败不反推（下次任意日程写入 / 启动对账会补齐排程）。
+    }
+    // PA-2A 步骤 6：同一对账段顺带续排每日规划仪式的晨 / 晚闹钟（一次性、
+    //   不跨重启；时刻读轻偏好。失败不反推本次分发结果）。
+    try {
+      await scheduleDailyRitualAlarms(
+        bridge: resolved.bridge,
+        clock: resolved.now,
+      );
+    } on Object {
+      // 兜底失败不反推（下次到点 / 启动 / 开机对账会补齐）。
     }
     return <String, Object?>{
       'ok': true,

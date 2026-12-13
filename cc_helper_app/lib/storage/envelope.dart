@@ -384,6 +384,19 @@ class StorageKeys {
   ///   评价/预算；本键只存两件中性事实功能（预算金额、订阅登记与待确认
   ///   账单），仍排除消费评价与消费建议（见主设计文档第六章 §2.0）。
   static const String ledgerBudget = 'shelf-life-manager-v1_ledger_budget';
+
+  /// 每日规划草稿键（**P1-A · PA-2A 新增**；**独立键**，不属八模块信封）。
+  ///
+  /// · 内容 = 当日草稿（晨间推荐 3 件 + 用户勾选 + 晚间复盘数），信封与
+  ///   当日失效口径见 `storage/daily_plan_store.dart`。
+  /// ⚠️ **不进导出备份**（A7 已定：仅当日有效、可随时重算；`exportBackup`
+  ///   的追加键列表不读本键 → 备份键数不变）。
+  /// ⚠️ **归 `StorageService.clearAll` 管**（2026-12-11 开工确认拍板「新增
+  ///   清空槽」：草稿含当日计划事实 → 清空全部时整键删除；槽位在
+  ///   `clearSlots` 尾部，槽位名 `dailyPlan`）。与 [chat] 键「不归清空全部
+  ///   管」相反 —— 两者是各自拍板的结果，不是遗漏。
+  /// ⚠️ **主信封不新增 dailyPlan 值**（本键是**独立存储键**，不是信封字段）。
+  static const String dailyPlan = 'shelf-life-manager-v1_daily_plan';
 }
 
 /// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。

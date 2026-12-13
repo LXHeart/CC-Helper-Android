@@ -51,8 +51,10 @@ Future<StorageSession> _buildSession(RawStore store) async {
 /// PA-0B-gap Q2 在「数据」组再加「每条笔记标签上限」一行 → 4000；P1-8 合并
 /// 并入「对话」组后整页约 4200+，4000 盖不住末组「隐私与关于」→ 与
 /// settings_test 同口径提到 4600，防止 ListView 懒构建漏掉页尾组）。
+/// ⚠️ PA-2A：通知组新增「每日规划仪式」三行（每行约 123 高）→ 末组再下移
+///   约 370，4600 盖不住「语音出网口径」等行 → 提到 6000。
 void _bigViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(900, 4600);
+  tester.view.physicalSize = const Size(900, 6000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }

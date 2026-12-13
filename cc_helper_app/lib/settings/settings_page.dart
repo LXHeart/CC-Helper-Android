@@ -45,6 +45,7 @@ import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
 import '../memory/personal_memory_controller.dart'
     show personalMemoriesProvider;
 import '../memory/personal_memory_page.dart';
+import '../notify/dnd_window.dart' show parseHhMmToMinute;
 import '../notify/notify_prefs.dart' show NotifySessionMemory, loadNotifyPrefs;
 import '../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
@@ -495,6 +496,53 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             ),
           ),
         ),
+        // ⚠️ **PA-2A 步骤 7 · 每日规划仪式**（晨间规划 + 晚间复盘）：
+        //   · 开关默认开；关 = 晨晚**整段跳过**（推送与入口都不出现），
+        //     但**不删**已生成的当日草稿（设计 §3.1）；
+        //   · 时刻 / 窗口改后经步骤 6 的排程入口按新值重排两条每日任务
+        //     （见 `SettingsController.setRitual*` 的 `_rescheduleDailyRitual`）。
+        //   ⚠️ anchor 用 `notify.` 前缀：三行都落在本「通知」组内，与
+        //     `notify.briefing` 同口径（`组 id.行 id` → 反馈才贴得到本行
+        //     下方，D-B3-05）；不新开分组（既有用例钉死组数与组顺序）。
+        _Row(
+          'ritualEnabled',
+          SettingsRow(
+            title: '每日规划仪式',
+            icon: 'sun',
+            description: '关闭后晨间规划与晚间复盘整段跳过；已生成的当日草稿不会被删除',
+            trailing: _switch(
+              tokens,
+              value: state.ritualEnabled,
+              onChanged: (bool value) => _runAction(
+                () =>
+                    ref.read(settingsProvider.notifier).setRitualEnabled(value),
+                anchor: 'notify.ritualEnabled',
+                successNote: value ? '已开启每日规划仪式。' : '已关闭每日规划仪式。',
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          'ritualPushTime',
+          SettingsRow(
+            title: '仪式推送时刻',
+            icon: 'clock',
+            description: '晨间规划与晚间复盘各自的通知时刻；改动后按新时刻重排',
+            valueText:
+                '${state.ritualMorningPushTime} / ${state.ritualEveningPushTime}',
+            onTap: _busy ? null : () => _editRitualPushTimes(state),
+          ),
+        ),
+        _Row(
+          'ritualWindow',
+          SettingsRow(
+            title: '仪式可用窗口',
+            icon: 'clock',
+            description: '算空闲时间用：日程占用与待办预估都从这段里扣',
+            valueText: '${state.ritualWindowStart}–${state.ritualWindowEnd}',
+            onTap: _busy ? null : () => _editRitualWindow(state),
+          ),
+        ),
         // ⚠️ **批 9 S5**（AD-018：通知=全局默认+单条覆盖，未指定默认静默
         //   状态栏 U12）：todo 行只管**全局默认提醒方式**（静默/有声两档），
         //   单条配置在待办编辑处覆盖本行（§4.1 渠道路由）。
@@ -664,6 +712,67 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       () => ref.read(settingsProvider.notifier).setDndWindow(start, end),
       anchor: 'notify.dndWindow',
       successNote: '免打扰时段已更新。',
+    );
+  }
+
+  /// 仪式推送时刻（默认 07:30 / 20:00；PA-2A 步骤 7）。
+  ///
+  /// 晨 / 晚各弹一次时间选择（形态同免打扰时段的两问）；两端都选了才写。
+  /// 写成功后由控制器经步骤 6 的排程入口按新时刻重排两条每日任务。
+  Future<void> _editRitualPushTimes(SettingsState state) async {
+    final morning = await showSettingsTime(
+      context,
+      title: '晨间规划推送时刻',
+      initial: state.ritualMorningPushTime,
+    );
+    if (!mounted || morning == null) return;
+    final evening = await showSettingsTime(
+      context,
+      title: '晚间复盘推送时刻',
+      initial: state.ritualEveningPushTime,
+    );
+    if (!mounted || evening == null) return;
+    await _runAction(
+      () => ref
+          .read(settingsProvider.notifier)
+          .setRitualPushTimes(morning: morning, evening: evening),
+      anchor: 'notify.ritualPushTime',
+      // ⚠️ 只陈述**已落盘的偏好**：重排是否排上由排程入口如实回码、不在这里
+      //   许诺（排程失败不反推设置保存，见控制器 `_rescheduleDailyRitual`）。
+      successNote: '推送时刻已改为 $morning / $evening。',
+    );
+  }
+
+  /// 仪式可用窗口（默认 08:00–22:00；PA-2A 步骤 7）。
+  ///
+  /// ⚠️ **起点必须早于终点**：窗口是空闲 N 的被减数，倒置 / 空窗口会让 N 恒
+  ///   为 0 → 选择结果非法时**就地报错、不写**（OV-5 不猜；不是保存失败）。
+  Future<void> _editRitualWindow(SettingsState state) async {
+    final start = await showSettingsTime(
+      context,
+      title: '可用窗口开始',
+      initial: state.ritualWindowStart,
+    );
+    if (!mounted || start == null) return;
+    final end = await showSettingsTime(
+      context,
+      title: '可用窗口结束',
+      initial: state.ritualWindowEnd,
+    );
+    if (!mounted || end == null) return;
+    final startMinute = parseHhMmToMinute(start);
+    final endMinute = parseHhMmToMinute(end);
+    if (startMinute == null || endMinute == null || startMinute >= endMinute) {
+      _setError('结束时刻要晚于开始时刻，窗口没有保存。', anchor: 'notify.ritualWindow');
+      return;
+    }
+    await _runAction(
+      () => ref
+          .read(settingsProvider.notifier)
+          .setRitualWindow(start: start, end: end),
+      anchor: 'notify.ritualWindow',
+      // ⚠️ 同推送时刻：只说「偏好已存」，重排结果不在这里许诺。
+      successNote: '可用窗口已改为 $start–$end。',
     );
   }
 

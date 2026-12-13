@@ -831,6 +831,10 @@ class _ResultCardState extends State<ResultCard> {
       //   → 复用 accent-5（紫）；专属令牌需设计席另行裁决。
       case CardModule.preferenceCandidate:
         return '5';
+      // P1-A：每日规划仪式与今日简报同属「本地聚合的当日概览」→ 同用品牌
+      //   徽章（不新增令牌；新增令牌需走设计席流程）。
+      case CardModule.ritual:
+        return 'brand';
     }
   }
 
@@ -863,6 +867,9 @@ class _ResultCardState extends State<ResultCard> {
       // ⚠️ P1-D：新增模块分支（编译必需）。
       case CardModule.preferenceCandidate:
         return '偏好';
+      // ⚠️ P1-A：新增模块分支（编译必需）。
+      case CardModule.ritual:
+        return '规划';
     }
   }
 
@@ -895,6 +902,9 @@ class _ResultCardState extends State<ResultCard> {
       // ⚠️ P1-D：新增模块分支（编译必需）。
       case CardModule.preferenceCandidate:
         return 'brain';
+      // ⚠️ P1-A：新增模块分支（编译必需）。
+      case CardModule.ritual:
+        return 'sun';
     }
   }
 }

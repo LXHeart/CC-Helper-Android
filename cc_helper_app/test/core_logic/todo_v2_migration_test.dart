@@ -7,8 +7,8 @@
 //       + docs/testing 工程设计 §7 S1「迁移 1 → 2 零追发断言」验证门。
 //
 // 【覆盖】
-//   M1  v1 信封装载 → 内存迁移到当前版（补四字段 + estimatedMinutes；**零追发**：
-//       reminder/ledger 均 null，Planner 判 `none` —— 不排程、不建账）；
+//   M1  v1 信封装载 → 内存迁移到当前版（补四字段 + estimatedMinutes + postponeCount；
+//       **零追发**：reminder/ledger 均 null，Planner 判 `none` —— 不排程、不建账）；
 //   M2  迁移幂等（v2 再进不变形）；**惰性落盘**（读盘不写，随下次保存落当前版）；
 //   M3  裸数组（旧格式无版本号）→ 按 v1 认 → 迁移；
 //   M4  version > todoSchemaVersion → badVersion（不猜、不静默当空）；
@@ -23,6 +23,12 @@
 //       v1 / v2 旧信封缺字段解码 null、合法值保真、幂等（不改排程 / 消费态）、
 //       编辑 / 完成切换不丢时长、惰性落盘，以及 `TodoStore.loadState` 版本
 //       白名单 `1..todoSchemaVersion`（盘上 v2 → ok；未来版 → badVersion）。
+//   M9  PA-2A · 信封 3 → 4（`postponeCount` 连续顺延天数）：归一化表（非负 int、
+//       缺省 0）、v1 / v2 / v3 旧任务迁移后补 0、幂等（不改排程 / 消费态）、
+//       零追发（v4 环节只追加一字段）、信封 version 为新值且 `updatedAt` 原样、
+//       「在场才携带」（金样本安全：缺键不添键）与导出 / 编辑往返不丢计数、
+//       `TodoStore.loadState` 读盘入口与版本白名单（盘上 v3 → ok），以及
+//       `l1_golden` 路由映射不变（JS 金样本 fixture 未动）。
 // ============================================================================
 
 import 'dart:convert';
@@ -33,6 +39,9 @@ import 'package:cc_helper_app/notify/reminder_planner.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../l1_golden/golden_consumer.dart';
+import '../l1_golden/todo_runner.dart';
+import '../l1_golden/todo_store_runner.dart';
 import '../support/fake_raw_store.dart';
 
 const String _todoKey = 'shelf-life-manager-v1_todo';
@@ -69,7 +78,7 @@ void main() {
     setDB(null);
   });
 
-  group('M1 装载迁移（1 → 2 → 3 · 零追发）', () {
+  group('M1 装载迁移（1 → 2 → 3 → 4 · 零追发）', () {
     test('v1 信封 → state ok；内存信封 = 当前版；四字段 + 时长补齐', () async {
       final store = FakeRawStore();
       store.seed(_todoKey, _v1Envelope(<Map<String, dynamic>>[_v1Task('t1')]));
@@ -608,8 +617,10 @@ void main() {
   // PA-1A · 信封 2 → 3（`estimatedMinutes` 预估时长；设计第三章 §3.2）
   // -------------------------------------------------------------------------
   group('M8 信封 2 → 3：estimatedMinutes（5–480、步进 5）', () {
-    test('todoSchemaVersion 递到 3（写单时点 2 → +1）', () {
-      expect(todoSchemaVersion, 3);
+    // ⚠️ 写单时点这里是「递到 3」（PA-1A）；PA-2A 把版本再递一版 → 精确钉子
+    //   同步改成 4（不放宽成区间：常量现值始终被精确钉住）。
+    test('todoSchemaVersion 现为 4（PA-1A 递到 3，PA-2A 再 +1；见 M9）', () {
+      expect(todoSchemaVersion, 4);
     });
 
     test('todoNormalizeEstimatedMinutes：合法原值；越界 / 非 5 步进 / 缺 → null', () {
@@ -854,6 +865,537 @@ void main() {
       expect(futureRead.state, 'badVersion', reason: '不认未知版本（不猜）');
       expect(futureRead.tasks, isEmpty);
       expect(TodoStore.isReadError(futureRead.state), isTrue);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // PA-2A · 信封 3 → 4（`postponeCount` 连续顺延天数；设计第二章 §3.4 / §9 A8）
+  // -------------------------------------------------------------------------
+  group('M9 信封 3 → 4：postponeCount（非负 int、缺省 0）', () {
+    test('todoSchemaVersion 递到 4（写单时点 3 → +1）', () {
+      expect(todoSchemaVersion, 4);
+    });
+
+    test('todoNormalizePostponeCount：非负 int 原值；负数 / 非 int / 缺 → 0', () {
+      expect(todoNormalizePostponeCount(0), 0, reason: '0 本身合法（从未顺延）');
+      expect(todoNormalizePostponeCount(1), 1);
+      expect(todoNormalizePostponeCount(3), 3, reason: '合法历史值原样保留');
+      expect(todoNormalizePostponeCount(null), 0, reason: '缺字段 = 缺省 0');
+      expect(todoNormalizePostponeCount(-1), 0, reason: '负数收敛 0');
+      expect(todoNormalizePostponeCount(-99), 0);
+      expect(todoNormalizePostponeCount('3'), 0, reason: '只认 int');
+      expect(todoNormalizePostponeCount(2.5), 0, reason: '只认 int');
+      expect(todoNormalizePostponeCount(true), 0);
+      expect(todoNormalizePostponeCount(<String, dynamic>{}), 0);
+    });
+
+    test('旧版任务（v1 / v2 / v3 形状）迁移后 postponeCount == 0；既有字段原样', () {
+      final olds = <String, Map<String, dynamic>>{
+        'v1': _v1Task('t1'),
+        'v2': <String, dynamic>{
+          ..._v1Task('t2', due: '2030-02-01'),
+          'dueTime': '19:00',
+          'reminder': <String, dynamic>{
+            'mode': 'offset',
+            'offset': '1h',
+            'sound': 'inherit',
+          },
+          'deadlineRevision': 2,
+          'ledger': null,
+        },
+        'v3': <String, dynamic>{
+          ..._v1Task('t3', due: '2030-03-01'),
+          'dueTime': null,
+          'reminder': null,
+          'deadlineRevision': 1,
+          'ledger': null,
+          'estimatedMinutes': 45,
+        },
+      };
+      for (final entry in olds.entries) {
+        final migrated = todoMigrateTaskToV4(entry.value)!;
+        expect(
+          migrated.containsKey('postponeCount'),
+          isTrue,
+          reason: '${entry.key}：v4 形状字段在场',
+        );
+        expect(migrated['postponeCount'], 0, reason: '${entry.key} 缺字段 → 补 0');
+        expect(migrated['id'], entry.value['id'], reason: 'id 原样');
+        expect(migrated['dueISO'], entry.value['dueISO'], reason: '到期日原样');
+      }
+      final v2 = todoMigrateTaskToV4(olds['v2'])!;
+      expect(v2['dueTime'], '19:00', reason: 'v2 字段原样');
+      expect((v2['reminder']! as Map<String, dynamic>)['offset'], '1h');
+      expect(v2['deadlineRevision'], 2, reason: '迁移不重置版本号');
+      final v3 = todoMigrateTaskToV4(olds['v3'])!;
+      expect(v3['estimatedMinutes'], 45, reason: 'v3 字段原样');
+    });
+
+    test('迁移幂等：v4 再进逐键不变；合法值保留、脏值收敛 0；消费态不被重置', () {
+      final v4 = <String, dynamic>{
+        ..._v1Task('t1'),
+        'dueTime': '19:00',
+        'reminder': <String, dynamic>{
+          'mode': 'offset',
+          'offset': '10m',
+          'sound': 'silent',
+        },
+        'deadlineRevision': 4,
+        'ledger': <String, dynamic>{
+          'generation': 2,
+          'state': 'consumed',
+          'consumedAtEpoch': 1900000000000,
+        },
+        'estimatedMinutes': 90,
+        'postponeCount': 3,
+      };
+      final once = todoMigrateTaskToV4(v4)!;
+      final twice = todoMigrateTaskToV4(once)!;
+      expect(twice, once, reason: '跑两遍结果逐键一致（幂等）');
+      expect(once['postponeCount'], 3, reason: '合法历史值原样保留');
+      expect((once['reminder']! as Map<String, dynamic>)['offset'], '10m');
+      expect(
+        (once['ledger']! as Map<String, dynamic>)['state'],
+        'consumed',
+        reason: '迁移不动已消费状态',
+      );
+      expect(once['deadlineRevision'], 4, reason: '迁移不重置版本号');
+      expect(once['estimatedMinutes'], 90);
+
+      final dirtyValues = <Object?>[-2, '3', 2.5, null, true];
+      for (final dirty in dirtyValues) {
+        final t = todoMigrateTaskToV4(<String, dynamic>{
+          ..._v1Task('t1'),
+          'postponeCount': dirty,
+        })!;
+        expect(t['postponeCount'], 0, reason: '脏值 $dirty → 收敛 0（不判损坏）');
+        expect(todoMigrateTaskToV4(t)!['postponeCount'], 0, reason: '补 0 后幂等');
+      }
+    });
+
+    test('零追发：v4 环节只追加 postponeCount，提醒配置 / 账与 v3 链逐键一致', () {
+      final olds = <Map<String, dynamic>>[
+        _v1Task('t1'),
+        <String, dynamic>{
+          ..._v1Task('t2', due: '2030-02-01'),
+          'dueTime': '19:00',
+          'reminder': <String, dynamic>{
+            'mode': 'offset',
+            'offset': '1d',
+            'sound': 'inherit',
+          },
+          'deadlineRevision': 3,
+          'ledger': <String, dynamic>{
+            'generation': 1,
+            'state': 'scheduled',
+            'plannedAtEpoch': 1900000000000,
+            'plannedAtZone': 'Asia/Shanghai',
+          },
+        },
+        <String, dynamic>{..._v1Task('t3'), 'estimatedMinutes': 60},
+      ];
+      for (final old in olds) {
+        final v3 = todoMigrateTaskToV3(old)!;
+        final v4 = todoMigrateTaskToV4(old)!;
+        expect(v4.keys.toSet().difference(v3.keys.toSet()), <String>{
+          'postponeCount',
+        }, reason: 'v4 环节只多出一个键');
+        expect(v4.keys.toSet().containsAll(v3.keys.toSet()), isTrue);
+        expect(v4.remove('postponeCount'), 0, reason: '旧任务补的默认值是 0');
+        expect(
+          v4,
+          v3,
+          reason: '其余字段（含 reminder / ledger / deadlineRevision）不动',
+        );
+      }
+
+      // ⚠️ 用 Planner（确定性层）复核：v1 → v4 的迁移记录 reminder = null →
+      //   永不进入排程（远未来到期日：若迁移追发提醒，必然构成一条排程）。
+      final migrated = todoMigrateTaskToV4(_v1Task('t1'))!;
+      final plan = planTodoReminder(
+        task: ReminderTaskSpec(
+          dueDate: migrated['dueISO'] as String?,
+          dueTime: migrated['dueTime'] as String?,
+          reminder: null, // 迁移记录
+        ),
+        settings: const ReminderGlobalSettings(),
+        zone: const FixedOffsetZone(),
+        nowMs: 0,
+      );
+      expect(plan.state, 'none', reason: '**零追发**：v4 迁移不排程、不建账');
+      expect(plan.basePointEpoch, isNull);
+    });
+
+    test('信封迁移：version 为新值、updatedAt 原样保留；形状坏 → null', () {
+      final env = todoMigrateEnvelopeToV4(<String, dynamic>{
+        'version': 3,
+        'tasks': <dynamic>[_v1Task('t1'), _v1Task('t2', due: '2030-02-01')],
+        'updatedAt': 1700000000000,
+      })!;
+      expect(env['version'], todoSchemaVersion, reason: '信封 version 为新值');
+      expect(env['version'], 4);
+      expect(env['updatedAt'], 1700000000000, reason: 'updatedAt 原样保留');
+      final tasks = env['tasks']! as List<dynamic>;
+      expect(tasks, hasLength(2), reason: '迁移不丢条目');
+      for (final t in tasks) {
+        expect((t as Map<String, dynamic>)['postponeCount'], 0);
+      }
+      // 信封再进一次逐键不变（幂等）。
+      final again = todoMigrateEnvelopeToV4(env)!;
+      expect(again, env, reason: '信封迁移跑两遍结果一致');
+      expect(todoMigrateEnvelopeToV4('不是 Map'), isNull);
+      expect(
+        todoMigrateEnvelopeToV4(<String, dynamic>{'version': 3, 'tasks': 'x'}),
+        isNull,
+      );
+      final noUpdatedAt = todoMigrateEnvelopeToV4(<String, dynamic>{
+        'version': 3,
+        'tasks': <dynamic>[],
+      })!;
+      expect(
+        noUpdatedAt['updatedAt'],
+        0,
+        reason: '缺 updatedAt → 0（与 v2 / v3 同款）',
+      );
+    });
+
+    test('todoMigrateTasksToV4：id 冲突加后缀、不丢条目', () {
+      final out = todoMigrateTasksToV4(<dynamic>[
+        _v1Task('dup'),
+        _v1Task('dup'),
+      ]);
+      expect(out, hasLength(2));
+      expect(out[0]['id'], 'dup');
+      expect(out[1]['id'], 'dup_', reason: '同 id 加后缀，不丢条目');
+      expect(out[1]['postponeCount'], 0);
+    });
+
+    test('在场才携带（金样本安全）：缺键不添键，v2 / v3 迁移函数原样', () {
+      // v2 / v3 迁移函数原样保留：v1 输入不因 v4 递版多出键。
+      final v2 = todoMigrateTaskToV2(_v1Task('t1'))!;
+      expect(v2.containsKey('postponeCount'), isFalse);
+      final v3 = todoMigrateTaskToV3(_v1Task('t1'))!;
+      expect(v3.containsKey('postponeCount'), isFalse);
+      // 单条归一化（导出 / normTasks 路径）：缺键不添键。
+      final normed = todoNormTask(<String, dynamic>{
+        ..._v1Task('t1'),
+        'estimatedMinutes': 60,
+      })!;
+      expect(normed.containsKey('postponeCount'), isFalse);
+      // 新建（金样本 `keys` 断言钉住的 v1 输出形状）：不添键。
+      final made = todoMakeTask(<String, dynamic>{'title': '买菜', 'now': 0});
+      expect(made.containsKey('postponeCount'), isFalse);
+      final madeV2 = todoMakeTaskV2(<String, dynamic>{'title': '买菜', 'now': 0});
+      expect(
+        madeV2.containsKey('postponeCount'),
+        isFalse,
+        reason: '新建入口仍只补 v2 四字段（v4 缺键 = 缺省 0，读盘链补齐）',
+      );
+      // 在场则携带并归一化，且不顺手补别的缺省键。
+      final carried = todoNormTask(<String, dynamic>{
+        ..._v1Task('t1'),
+        'postponeCount': 2,
+      })!;
+      expect(carried['postponeCount'], 2);
+      expect(carried.containsKey('estimatedMinutes'), isFalse);
+    });
+
+    test('todoEditTask：各类编辑保留计数；patch 直带 postponeCount 不采信', () {
+      final loaded = todoMigrateTaskToV4(<String, dynamic>{
+        ..._v1Task('t1'),
+        'postponeCount': 2,
+      })!;
+      final renamed = todoEditTask(loaded, <String, dynamic>{'title': '新标题'});
+      expect(renamed['postponeCount'], 2, reason: '普通编辑不丢计数');
+
+      final moved = todoEditTask(loaded, <String, dynamic>{
+        'dueISO': '2030-02-20',
+      });
+      expect(moved['postponeCount'], 2, reason: 'L1 层改期不动计数');
+      expect(
+        moved['deadlineRevision'],
+        1,
+        reason: '同 deadlineRevision：L1 层不动，+1 归命令层',
+      );
+
+      final done = todoEditTask(loaded, <String, dynamic>{
+        'done': true,
+        'doneAt': '2030-01-15T09:00:00.000Z',
+      });
+      expect(done['postponeCount'], 2, reason: 'L1 层完成切换不清零（清零归命令层）');
+
+      final injected = todoEditTask(loaded, <String, dynamic>{
+        'postponeCount': 99,
+      });
+      expect(injected['postponeCount'], 2, reason: 'patch 直带不采信（不许直改）');
+
+      // v1–v3 形状输入：不添键（金样本安全）；patch 带键也不添。
+      final noKey = todoEditTask(
+        todoMigrateTaskToV3(_v1Task('t2'))!,
+        <String, dynamic>{'title': 'x'},
+      );
+      expect(noKey.containsKey('postponeCount'), isFalse);
+      final injectedFresh = todoEditTask(_v1Task('t3'), <String, dynamic>{
+        'postponeCount': 5,
+      });
+      expect(injectedFresh.containsKey('postponeCount'), isFalse);
+    });
+
+    test('完成重复待办：本期计数保留、下一期 = 新 task 不继承（经链补 0）', () {
+      final parent = todoMigrateTaskToV4(<String, dynamic>{
+        ..._v1Task('p', due: '2030-06-20'),
+        'repeat': 'daily',
+        'postponeCount': 3,
+      })!;
+      final r = todoCompleteTask(
+        <TodoTask>[parent],
+        'p',
+        '2030-06-20',
+        '2030-06-20T11:00:00.000Z',
+      );
+      expect(r['ok'], isTrue);
+      expect(
+        (r['task']! as Map<String, dynamic>)['postponeCount'],
+        3,
+        reason: '本期完成在 L1 层不清零（清零归命令层 complete）',
+      );
+      final child = r['generated']! as Map<String, dynamic>;
+      expect(
+        child.containsKey('postponeCount'),
+        isFalse,
+        reason: '下一期 = v1 形状新 task，不继承父代顺延计数',
+      );
+      expect(
+        todoMigrateTaskToV4(child)!['postponeCount'],
+        0,
+        reason: '下一期经迁移链 = 0（新 occurrence 从未顺延）',
+      );
+    });
+
+    test('导出往返不丢计数：exportTasksPayload 带 postponeCount、version 为新值', () {
+      final tasks = <TodoTask>[
+        todoMigrateTaskToV4(<String, dynamic>{
+          ..._v1Task('t1'),
+          'postponeCount': 4,
+        })!,
+        todoMigrateTaskToV4(_v1Task('t2'))!,
+      ];
+      final text = todoExportTasksJson(tasks, <String, dynamic>{
+        'updatedAt': 1700000000000,
+      });
+      final decoded = jsonDecode(text) as Map<String, dynamic>;
+      expect(decoded['version'], todoSchemaVersion, reason: '导出信封落当前版本');
+      final exported = decoded['tasks']! as List<dynamic>;
+      expect(
+        (exported[0] as Map<String, dynamic>)['postponeCount'],
+        4,
+        reason: '导出不丢已计的顺延天数',
+      );
+      expect((exported[1] as Map<String, dynamic>)['postponeCount'], 0);
+      // 导出物再经读盘迁移链：计数保真。
+      final back = todoMigrateEnvelopeToV4(decoded)!;
+      final backTasks = back['tasks']! as List<dynamic>;
+      expect((backTasks[0] as Map<String, dynamic>)['postponeCount'], 4);
+      expect(back['updatedAt'], 1700000000000);
+    });
+
+    // —— 读盘入口（`TodoStore.loadState`）：v4 环节接在迁移链末端 ——
+
+    test('读盘入口：盘上 v3 存量信封 → ok、条目不丢、每条补 postponeCount = 0', () async {
+      final store = FakeRawStore();
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 3,
+          'tasks': <dynamic>[
+            _v1Task('t1'),
+            <String, dynamic>{
+              ..._v1Task('t2', due: '2030-02-01'),
+              'dueTime': '19:00',
+              'reminder': <String, dynamic>{
+                'mode': 'offset',
+                'offset': '1h',
+                'sound': 'inherit',
+              },
+              'deadlineRevision': 2,
+              'estimatedMinutes': 60,
+            },
+          ],
+          'updatedAt': 1700000000000,
+        }),
+      );
+
+      final r = await _newStore(store).loadState();
+      expect(r.state, 'ok', reason: '递版后盘上 v3 存量信封照旧可读');
+      expect(TodoStore.isReadError(r.state), isFalse);
+      expect(r.tasks.map((TodoTask t) => t['id']), <String>[
+        't1',
+        't2',
+      ], reason: '条目不丢');
+      for (final t in r.tasks) {
+        final id = t['id'];
+        expect(t['postponeCount'], 0, reason: '任务 $id：缺键 → 补默认 0');
+      }
+      expect(r.envelope?['version'], 4, reason: '内存信封 version 为新值');
+      expect(r.envelope?['updatedAt'], 1700000000000, reason: 'updatedAt 取原值');
+      // v4 环节只补这一个键：既有 v2 / v3 字段不受扰动。
+      expect(r.tasks[0]['estimatedMinutes'], isNull);
+      expect(r.tasks[1]['estimatedMinutes'], 60);
+      expect((r.tasks[1]['reminder']! as Map<String, dynamic>)['offset'], '1h');
+      expect(r.tasks[1]['deadlineRevision'], 2);
+      expect(r.tasks[0]['ledger'], isNull, reason: '不建账');
+    });
+
+    test('惰性落盘：读盘不写；下次保存落 v4，任务条目带 postponeCount: 0', () async {
+      final store = FakeRawStore();
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': 3,
+          'tasks': <dynamic>[
+            _v1Task('t1'),
+            <String, dynamic>{..._v1Task('t2'), 'estimatedMinutes': 45},
+          ],
+          'updatedAt': 1,
+        }),
+      );
+      final todoStore = _newStore(store);
+      final writesBefore = store.writeLog.length;
+
+      // 读盘：迁移只在内存做，不写盘。
+      await todoStore.loadState();
+      expect(store.writeLog.length, writesBefore, reason: '**读盘不写**');
+      final before =
+          jsonDecode(store.disk[_todoKey]! as String) as Map<String, dynamic>;
+      expect(before['version'], 3, reason: '盘上仍是旧版本（迁移只在内存做）');
+      final beforeTasks = before['tasks']! as List<dynamic>;
+      expect(
+        (beforeTasks[0] as Map<String, dynamic>).containsKey('postponeCount'),
+        isFalse,
+        reason: '盘上原文的任务条目确实没有 postponeCount 键',
+      );
+
+      final mutated = await todoStore.mutate((List<TodoTask> tasks) {
+        final next = List<TodoTask>.of(tasks);
+        next[0] = todoEditTask(next[0], <String, dynamic>{'title': '买菜 x2'});
+        return next;
+      });
+      expect(mutated['ok'], isTrue);
+      final raw =
+          jsonDecode(store.disk[_todoKey]! as String) as Map<String, dynamic>;
+      expect(raw['version'], 4, reason: '**保存后信封落当前版本**');
+      final saved = raw['tasks']! as List<dynamic>;
+      expect(saved, hasLength(2));
+      for (final t in saved) {
+        final task = t as Map<String, dynamic>;
+        final id = task['id'];
+        expect(task['postponeCount'], 0, reason: '任务 $id 落盘条目带 0');
+      }
+      expect((saved[1] as Map<String, dynamic>)['estimatedMinutes'], 45);
+      expect((saved[0] as Map<String, dynamic>)['title'], '买菜 x2');
+
+      // 再读：v4 信封直接收，读回结果与落盘前逐键一致（幂等）。
+      final again = await _newStore(store).loadState();
+      expect(again.state, 'ok');
+      expect(again.envelope?['version'], 4);
+      expect(again.tasks, mutated['tasks'], reason: 'v4 读回不变形');
+    });
+
+    test('读盘入口：盘上 v4 信封里已计的顺延天数保真、脏值收敛 0', () async {
+      final store = FakeRawStore();
+      store.seed(
+        _todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': todoSchemaVersion,
+          'tasks': <dynamic>[
+            <String, dynamic>{..._v1Task('t1'), 'postponeCount': 3},
+            <String, dynamic>{..._v1Task('t2'), 'postponeCount': -4},
+            <String, dynamic>{..._v1Task('t3'), 'postponeCount': 'x'},
+          ],
+          'updatedAt': 1,
+        }),
+      );
+
+      final r = await _newStore(store).loadState();
+      expect(r.state, 'ok', reason: '字段级脏数据收敛（不是条目级损坏）');
+      expect(r.tasks.map((TodoTask t) => t['postponeCount']), <int>[3, 0, 0]);
+    });
+
+    test('loadState 白名单：盘上 v3 / 当前版 → ok；未来版 → badVersion（M4 不回归）', () async {
+      Future<TodoReadResult> readWithVersion(int version) async {
+        final store = FakeRawStore();
+        store.seed(
+          _todoKey,
+          jsonEncode(<String, dynamic>{
+            'version': version,
+            'tasks': <dynamic>[_v1Task('t1')],
+            'updatedAt': 1,
+          }),
+        );
+        return _newStore(store).loadState();
+      }
+
+      final v3 = await readWithVersion(3);
+      expect(v3.state, 'ok', reason: '旧版 v3 照旧可读（否则待办域读写全断）');
+      expect(TodoStore.isReadError(v3.state), isFalse);
+      expect(v3.tasks.single['postponeCount'], 0);
+
+      final current = await readWithVersion(todoSchemaVersion);
+      expect(current.state, 'ok', reason: '当前版直接收');
+      expect(current.envelope?['version'], todoSchemaVersion);
+
+      final future = await readWithVersion(todoSchemaVersion + 1);
+      expect(future.state, 'badVersion', reason: '不认未知版本（不猜）');
+      expect(future.tasks, isEmpty);
+      expect(TodoStore.isReadError(future.state), isTrue);
+    });
+
+    test('l1_golden 路由映射不变：带 version 的金样本用例经真实路由仍逐值一致', () async {
+      // ⚠️ 前提：本步递了一版 —— JS 权威仍是 version 1、fixture 不动；路由层把
+      //   Android 当前版本映射回 JS 基线（`== todoSchemaVersion ? 1 : v`），
+      //   比较的是常量而非字面 3，递版后应自然跟随。
+      expect(todoSchemaVersion, greaterThan(1));
+      final todoRunnersMap = todoRunners();
+      final storeRunnersMap = todoStoreRunners();
+      final todoFixture = loadGoldenFixture('todo');
+      final storeFixture = loadGoldenFixture('todo-store');
+
+      // JS 权威基线：fixture 里信封版本恒为 1（递版不改 fixture）。
+      final okLoad = storeFixture.cases.firstWhere(
+        (GoldenCase c) => c.id == 'todo-store/loadState#2',
+      );
+      expect(
+        (okLoad.output as Map<String, dynamic>)['envelopeVersion'],
+        1,
+        reason: 'JS 权威 fixture 的信封版本 = 基线 1',
+      );
+
+      final failures = <String>[];
+      var playedTodo = 0;
+      for (final c in todoFixture.cases) {
+        if (c.fn != 'exportTasksJSON') continue;
+        playedTodo++;
+        final actual = await todoRunnersMap[c.fn]!(c.input);
+        final diff = goldenDiff(actual, c.output);
+        if (diff != null) failures.add('${c.id}: $diff');
+      }
+      var playedStore = 0;
+      for (final c in storeFixture.cases) {
+        if (c.fn != 'loadState' && c.fn != 'mutate') continue;
+        playedStore++;
+        final actual = await storeRunnersMap[c.fn]!(c.input);
+        final diff = goldenDiff(actual, c.output);
+        if (diff != null) failures.add('${c.id}: $diff');
+      }
+      expect(playedTodo, greaterThan(0), reason: '金样本里确有导出用例可比');
+      expect(playedStore, greaterThan(0), reason: '金样本里确有读盘 / 写盘用例可比');
+      expect(
+        failures,
+        isEmpty,
+        reason:
+            '递版后路由映射应把当前版本映射回 JS 基线 1：\n'
+            '${failures.take(5).join('\n')}',
+      );
     });
   });
 }

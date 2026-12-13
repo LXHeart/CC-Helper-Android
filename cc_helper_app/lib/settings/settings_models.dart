@@ -17,6 +17,14 @@
 //   · 失败 / 无法确认 → 如实失败文案 + 危险色（OV-2 不假报成功）。
 // ============================================================================
 
+import '../agent/daily_ritual.dart'
+    show
+        DailyRitualSettings,
+        kRitualDefaultEnabled,
+        kRitualDefaultMorningPushTime,
+        kRitualDefaultEveningPushTime,
+        kRitualDefaultWindowStart,
+        kRitualDefaultWindowEnd;
 import '../storage/backup.dart';
 import '../storage/envelope.dart' show kNoteMaxTags;
 
@@ -244,6 +252,11 @@ class SettingsState {
     this.dndStart = kDefaultDndStart,
     this.dndEnd = kDefaultDndEnd,
     this.briefingEnabled = true,
+    this.ritualEnabled = kRitualDefaultEnabled,
+    this.ritualMorningPushTime = kRitualDefaultMorningPushTime,
+    this.ritualEveningPushTime = kRitualDefaultEveningPushTime,
+    this.ritualWindowStart = kRitualDefaultWindowStart,
+    this.ritualWindowEnd = kRitualDefaultWindowEnd,
     this.noteMaxTags = kNoteMaxTags,
     this.prefConfidenceThreshold = kDefaultPreferenceConfidenceThresholdCode,
     this.candidateTtlDays = kDefaultPreferenceCandidateTtlDays,
@@ -292,6 +305,25 @@ class SettingsState {
 
   /// 今日简报开关（默认开，AD-008）。
   final bool briefingEnabled;
+
+  /// 每日规划仪式 · **开关**（P1-A · PA-2A 步骤 7；默认开）。
+  ///
+  /// ⚠️ 关 = 晨间规划与晚间复盘**整段跳过**（推送与入口都不出现）；
+  ///   开关**不删**已生成的当日草稿（设计 §3.1：开关只控推送与入口展示，
+  ///   草稿自己按当日失效收尾）。
+  final bool ritualEnabled;
+
+  /// 每日规划仪式 · 晨间规划推送时刻（`HH:mm`；默认 07:30，设计 §3.1 / A1）。
+  final String ritualMorningPushTime;
+
+  /// 每日规划仪式 · 晚间复盘推送时刻（`HH:mm`；默认 20:00，设计 §3.1 / A2）。
+  final String ritualEveningPushTime;
+
+  /// 每日规划仪式 · 可用窗口起点（`HH:mm`；默认 08:00，设计 §3.3 / A3）。
+  final String ritualWindowStart;
+
+  /// 每日规划仪式 · 可用窗口终点（`HH:mm`；默认 22:00，设计 §3.3 / A3）。
+  final String ritualWindowEnd;
 
   /// 每条笔记标签上限（P1-6 · Q2：用户在设置里自选，3/5/10；默认 3）。
   ///
@@ -362,6 +394,20 @@ class SettingsState {
   /// 最近一次写入失败的原因（**失败不假报成功**，OV-2）。
   final String? actionError;
 
+  /// 每日规划仪式的设置视图（开关 / 晨晚推送时刻 / 可用窗口）。
+  ///
+  /// ⚠️ 值在读盘时已由 `readDailyRitualSettings` 经
+  ///   `DailyRitualSettings.resolve` 归一（时刻恒为合法 `HH:mm`、窗口恒满足
+  ///   `起点 < 终点`）；这里再过同一解析函数是**幂等**的，只为了让步骤 8 的
+  ///   今日规划页与空闲 N 计算能直接拿到值对象，不必各自拼装。
+  DailyRitualSettings get ritualSettings => DailyRitualSettings.resolve(
+    enabled: ritualEnabled,
+    morningPushTime: ritualMorningPushTime,
+    eveningPushTime: ritualEveningPushTime,
+    windowStart: ritualWindowStart,
+    windowEnd: ritualWindowEnd,
+  );
+
   /// 复制一份并替换给定字段。
   SettingsState copyWith({
     bool? loading,
@@ -375,6 +421,11 @@ class SettingsState {
     String? dndStart,
     String? dndEnd,
     bool? briefingEnabled,
+    bool? ritualEnabled,
+    String? ritualMorningPushTime,
+    String? ritualEveningPushTime,
+    String? ritualWindowStart,
+    String? ritualWindowEnd,
     int? noteMaxTags,
     String? prefConfidenceThreshold,
     int? candidateTtlDays,
@@ -409,6 +460,13 @@ class SettingsState {
       dndStart: dndStart ?? this.dndStart,
       dndEnd: dndEnd ?? this.dndEnd,
       briefingEnabled: briefingEnabled ?? this.briefingEnabled,
+      ritualEnabled: ritualEnabled ?? this.ritualEnabled,
+      ritualMorningPushTime:
+          ritualMorningPushTime ?? this.ritualMorningPushTime,
+      ritualEveningPushTime:
+          ritualEveningPushTime ?? this.ritualEveningPushTime,
+      ritualWindowStart: ritualWindowStart ?? this.ritualWindowStart,
+      ritualWindowEnd: ritualWindowEnd ?? this.ritualWindowEnd,
       noteMaxTags: noteMaxTags ?? this.noteMaxTags,
       prefConfidenceThreshold:
           prefConfidenceThreshold ?? this.prefConfidenceThreshold,

@@ -12,13 +12,16 @@
 //   M2 模块级清空**不写** clearAll 的 journal（JS 无模块级 journal）；
 //   M3 失败 → **原样保留** + 如实报错（不假报成功）；
 //   M4 **取消 = 什么都不做**（强确认在前；清空前不动任何数据）；
-//   M5 设置层调的是 **storage 层**（`DataOps.clearModule` → storage 事务）。
+//   M5 设置层调的是 **storage 层**（`DataOps.clearModule` → storage 事务）；
+//   M6 **PA-2A 步骤 4（P1-A）**：每日规划草稿键的清空归属 —— 模块级清空（全部
+//      9 个 `ModuleKey`）**不碰**草稿键；只有**清空全部**删它；草稿不进导出备份。
 //
 // 【夹具】沿用 `test/support/fake_raw_store.dart` 的 `FakeRawStore`。
 // ============================================================================
 
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/date_utils.dart' show todayIso;
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
@@ -37,6 +40,26 @@ const String _todoKey = 'shelf-life-manager-v1_todo';
 const String _chatKey = 'shelf-life-manager-v1_chat';
 const String _clearUndoKey = 'shelf-life-manager-v1_clear_undo';
 const String _aiKey = 'shelf-life-manager-v1_aikey';
+const String _dailyPlanKey = 'shelf-life-manager-v1_daily_plan';
+
+/// 只进草稿、不该出现在别处的标题（导出用例拿它当探针；待办夹具里的标题不重复）。
+const String _draftProbeTitle = '草稿探针标题不进备份';
+
+/// 一份合法的草稿信封落盘文本（**测试自建**，不经 `DailyPlanDraft.toMap`）。
+///
+/// ⚠️ dateKey 必须是**今天**：`StorageService.load()` 会顺手清掉非今日草稿
+///   （PA-2A 评审 C7），写死日期会让用例在次日变成「启动时就被清掉」。
+String _draftEnvelope() => jsonEncode(<String, dynamic>{
+  'version': 2,
+  'dateKey': todayIso(),
+  'updatedAt': 1700000000000,
+  'recommended': <dynamic>[
+    <String, dynamic>{'id': 'draft-probe-1', 'title': _draftProbeTitle},
+  ],
+  'selected': null,
+  'eveningCompleted': null,
+  'eveningDueToday': null,
+});
 
 /// 主信封（**四模块都有数据**）。
 Map<String, dynamic> _envelope() {
@@ -314,6 +337,8 @@ void main() {
       //   ⚠️ **P1-1**：六值 → **七值**（+ `schedule`）；**P1-4**：七值 → **八值**（+ `sleep`；睡眠清空整键）。
       //   ⚠️ **P1-3**：八值 → **九值**（+ `ledgerBudget`；独立键整键清空，
       //   账目记录本身不动）。名称顺序即契约。
+      //   ⚠️ **P1-A（PA-2A）**：仍九值 —— 每日规划草稿**不新增**模块级清空
+      //   入口（只随「清空全部」删除，见 M6）。
       expect(ModuleKey.values.length, 9);
       expect(ModuleKey.values.map((ModuleKey m) => m.name).toList(), <String>[
         'ledger',
@@ -326,6 +351,60 @@ void main() {
         'sleep',
         'ledgerBudget',
       ]);
+    });
+  });
+
+  group('M6 · PA-2A 步骤 4（P1-A）：每日规划草稿键的清空归属', () {
+    test('逐模块清空（全部 9 个 ModuleKey）→ 草稿键原样不动', () async {
+      final store = _seededStore();
+      store.seed(_dailyPlanKey, _draftEnvelope());
+      final service = await _newService(store);
+      final ops = _ops(store, service);
+
+      for (final module in ModuleKey.values) {
+        final outcome = await ops.clearModule(module);
+        expect(outcome.ok, isTrue, reason: '${module.name} 清空成功');
+      }
+
+      expect(
+        store.disk[_dailyPlanKey],
+        _draftEnvelope(),
+        reason: '**草稿只随「清空全部」删除**；模块级清空不碰它（没有模块入口）',
+      );
+      expect(
+        store.has(_clearUndoKey),
+        isFalse,
+        reason: '模块级清空仍不写 clearAll 的 journal',
+      );
+    });
+
+    test('清空全部（设置层入口）→ 草稿键被删', () async {
+      final store = _seededStore();
+      store.seed(_dailyPlanKey, _draftEnvelope());
+      final service = await _newService(store);
+
+      final outcome = await _ops(store, service).clearAll();
+
+      expect(outcome.ok, isTrue);
+      expect(
+        store.has(_dailyPlanKey),
+        isFalse,
+        reason: '草稿含当日计划事实 → 清空全部时整键删除（2026-12-11 拍板）',
+      );
+    });
+
+    test('盘上有草稿 → 设置层导出仍为 21 键且不含 dailyPlan', () async {
+      final store = _seededStore();
+      store.seed(_dailyPlanKey, _draftEnvelope());
+      final service = await _newService(store);
+
+      final export = await _ops(store, service).exportBackup();
+
+      expect(export.ok, isTrue);
+      final payload = jsonDecode(export.json!) as Map<String, dynamic>;
+      expect(payload.keys.length, 21);
+      expect(payload.containsKey('dailyPlan'), isFalse);
+      expect(export.json!.contains(_draftProbeTitle), isFalse);
     });
   });
 }

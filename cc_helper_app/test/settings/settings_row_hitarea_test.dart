@@ -114,7 +114,9 @@ void main() {
   Future<void> pumpSettings(
     WidgetTester tester, {
     // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
-    Size size = const Size(900, 4600),
+    // ⚠️ PA-2A 通知组新增「每日规划仪式」三行 → 末组再下移约 370，
+    //   4600 盖不住「版本」行 → 提到 6000。
+    Size size = const Size(900, 6000),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;

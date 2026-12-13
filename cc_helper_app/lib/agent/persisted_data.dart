@@ -985,6 +985,16 @@ class PersistedTodoRepository extends PersistedRepositoryBase
         return null;
       }
       final next = List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
+      // ⚠️ **PA-2A：完成清零顺延计数**（设计第二章 §3.4 / §9 A8）——三条
+      //   完成入口同源（命令层 `TodoCommands.complete` / 本仓储 / 通知旁路
+      //   `TodoCompleteTransaction`），写法与清零范围保持一致：只清**被完成
+      //   的这一条**；下一期（生成或复用）的计数归它自己，不动。
+      final completedIdx = next.indexWhere(
+        (TodoTask t) => _strOf(t['id']) == id,
+      );
+      if (completedIdx >= 0) {
+        next[completedIdx]['postponeCount'] = 0;
+      }
       final spawned = outcome['generated'];
       if (spawned is Map) {
         final gid = _strOf(spawned['id']);

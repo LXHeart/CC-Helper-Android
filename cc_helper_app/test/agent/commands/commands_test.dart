@@ -24,9 +24,13 @@
 //       `errScheduleEndDateRequired`（不复用「结束早于开始」）。
 //   M7  PA-1A · 只给结束时刻、没给开始时刻 → 专用原因码
 //       `errScheduleEndTimeWithoutStart`（整次拒绝、不写库）。
+//   S2  PA-2A · 顺延计数 `postponeCount` 落命令层写口径（`dueISO` 落库值严格
+//       变晚 +1 / 变早或不变保持 / patch 直带剔除 / 完成清零；§4 步骤 2）。
 //
 // 【同因失败断言（AUX-AC-31）】两入口 = 同一命令对象 → 码表逐值一致。
 // ============================================================================
+
+import 'dart:convert';
 
 import 'package:cc_helper_app/agent/commands/command_outcome.dart';
 import 'package:cc_helper_app/agent/commands/habit_commands.dart';
@@ -41,7 +45,7 @@ import 'package:cc_helper_app/agent/commands/todo_commands.dart'
         TodoCommands;
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/core_logic/todo/todo.dart'
-    show TodoTask, todoMakeTaskV2, todoSourceManual;
+    show TodoTask, todoMakeTaskV2, todoNormalizePostponeCount, todoSourceManual;
 import 'package:cc_helper_app/notify/reminder_planner.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -91,6 +95,14 @@ int _revisionOf(CommandOutcome r) =>
     ((r.data! as Map<String, dynamic>)['task']!
             as Map<String, dynamic>)['deadlineRevision']!
         as int;
+
+/// 取命令结果里的任务（断言辅助）。
+Map<String, dynamic> _taskOf(CommandOutcome r) =>
+    (r.data! as Map<String, dynamic>)['task']! as Map<String, dynamic>;
+
+/// 取命令完成结果里的 generatedId（断言辅助；非重复任务为 null）。
+String? _generatedIdOf(CommandOutcome r) =>
+    (r.data! as Map<String, dynamic>)['generatedId'] as String?;
 
 void main() {
   setUp(() {
@@ -1484,4 +1496,628 @@ void main() {
       });
     },
   );
+
+  // ── PA-2A · 步骤 2：顺延计数落命令层写口径（设计第二章 §3.4「顺延记录」/
+  //   §9 A8；工单 §3-2 / §4 步骤 2 / §8-4）。L1 `todoEditTask` 只做「未提到 →
+  //   保留、patch 提到 → 不采信」；+1 / 清零都在 `TodoCommands` 算好后直接
+  //   写键。比较的是**编辑前后的落库值**（口径同 `deadlineRevision`）。
+  group('PA-2A · S2 顺延计数落命令层（postponeCount）', () {
+    /// 把到期日为 2030-06-20 的任务连续顺延 [times] 次（06-21、06-22 …）。
+    Future<void> postpone(TodoCommands commands, String id, int times) async {
+      for (var i = 1; i <= times; i++) {
+        final r = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-${20 + i}',
+        });
+        expect(r.ok, isTrue, reason: '第 $i 次顺延应当成功');
+      }
+    }
+
+    /// 新建一条待办（缺省 2030-06-20 到期），返回（命令层, id）。
+    Future<(TodoCommands, String)> seeded(
+      FakeRawStore store, {
+      String dueISO = '2030-06-20',
+    }) async {
+      final commands = _todoCommands(TodoStore(rawStore: store));
+      final created = await commands.add(title: '交报告', dueISO: dueISO);
+      expect(created.ok, isTrue, reason: '造数成功');
+      return (commands, _taskOf(created)['id']! as String);
+    }
+
+    /// 一条 v3 形状的存量任务（**无** `postponeCount` 键）；[extra] 覆盖字段。
+    TodoTask legacyTask(
+      String id,
+      String title, {
+      Map<String, dynamic> extra = const <String, dynamic>{},
+    }) => <String, dynamic>{
+      'id': id,
+      'title': title,
+      'dueISO': '2030-06-20',
+      'repeat': '',
+      'note': '',
+      'source': todoSourceManual,
+      'done': false,
+      'doneAt': null,
+      'createdAt': '2026-01-01T00:00:00.000Z',
+      'dueTime': null,
+      'reminder': null,
+      'deadlineRevision': 1,
+      'ledger': null,
+      'estimatedMinutes': null,
+      ...extra,
+    };
+
+    /// 直接往盘上播种一个待办信封（绕过 add；构造存量 / 脏值形态）。
+    void seedEnvelope(FakeRawStore store, int version, List<TodoTask> tasks) {
+      store.seed(
+        TodoStore.todoKey,
+        jsonEncode(<String, dynamic>{
+          'version': version,
+          'tasks': tasks,
+          'updatedAt': 0,
+        }),
+      );
+    }
+
+    group('① dueISO 落库值严格变晚 → +1', () {
+      test('改晚 → postponeCount +1 且 deadlineRevision +1；连改累加', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        for (var i = 1; i <= 3; i++) {
+          final r = await commands.edit(id, <String, dynamic>{
+            'dueISO': '2030-06-${20 + i}',
+          });
+          expect(r.ok, isTrue);
+          expect(_taskOf(r)['postponeCount'], i, reason: '落库值严格变晚 → +1');
+          expect(_revisionOf(r), i + 1, reason: '既有改期口径不回归（累加）');
+          final state = await commands.store.loadState();
+          expect(state.tasks.single['postponeCount'], i, reason: '查库同值');
+          expect(state.tasks.single['deadlineRevision'], i + 1);
+        }
+        // 字节级：落盘信封里这个键在场、是 int、信封为 v4。
+        final diskJson = store.disk[TodoStore.todoKey]! as String;
+        final onDisk = jsonDecode(diskJson) as Map<String, dynamic>;
+        expect(onDisk['version'], 4, reason: 'v4 信封');
+        final onDiskTasks = onDisk['tasks']! as List<dynamic>;
+        final onDiskTask = onDiskTasks.single as Map<String, dynamic>;
+        expect(onDiskTask['postponeCount'], 3);
+      });
+
+      test('跨年改晚（2030-12-31 → 2031-01-01）也算顺延', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store, dueISO: '2030-12-31');
+        final r = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2031-01-01',
+        });
+        expect(r.ok, isTrue);
+        expect(_taskOf(r)['postponeCount'], 1);
+        expect(_revisionOf(r), 2);
+      });
+
+      test('同一次编辑改晚并带标题 / 时刻 → 只 +1', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        final r = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-21',
+          'dueTime': '09:30',
+          'title': '交报告（改）',
+        });
+        expect(r.ok, isTrue);
+        final task = _taskOf(r);
+        expect(task['postponeCount'], 1, reason: '一次编辑一次顺延（不按字段数累加）');
+        expect(task['dueTime'], '09:30');
+        expect(task['title'], '交报告（改）');
+      });
+    });
+
+    group('② 不变 / 变早 / 只改时刻 → 保持（不是顺延）', () {
+      test('写相同的 dueISO → 不变；两数都不动', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2); // 基线：计数 2、revision 3、到期 06-22。
+        final same = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-22',
+        });
+        expect(same.ok, isTrue);
+        expect(_taskOf(same)['postponeCount'], 2, reason: '相同截止不算顺延');
+        expect(_revisionOf(same), 3, reason: 'PRO-AC-49 尾句不回归');
+      });
+
+      test('未提 dueISO（只改标题 / 备注）→ 保持', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final renamed = await commands.edit(id, <String, dynamic>{
+          'title': '交报告（改名）',
+          'note': '周五前',
+        });
+        expect(renamed.ok, isTrue);
+        expect(_taskOf(renamed)['postponeCount'], 2);
+        expect(_revisionOf(renamed), 3);
+      });
+
+      test('改早 → 计数保持；deadlineRevision 照既有口径 +1', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final earlier = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-21',
+        });
+        expect(earlier.ok, isTrue);
+        expect(_taskOf(earlier)['postponeCount'], 2, reason: '变早不是顺延');
+        expect(_revisionOf(earlier), 4, reason: '变早仍是改期（既有口径不回归）');
+      });
+
+      test('只改 dueTime → 计数保持；deadlineRevision +1', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final retime = await commands.edit(id, <String, dynamic>{
+          'dueTime': '20:30',
+        });
+        expect(retime.ok, isTrue);
+        expect(_taskOf(retime)['postponeCount'], 2, reason: '只改时刻不是顺延');
+        expect(_revisionOf(retime), 4);
+      });
+
+      test('清空到期日（"" 与 null 同义）→ 保持', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final cleared = await commands.edit(id, <String, dynamic>{
+          'dueISO': '',
+        });
+        expect(cleared.ok, isTrue);
+        expect(_taskOf(cleared)['dueISO'], '');
+        expect(_taskOf(cleared)['postponeCount'], 2, reason: '取消截止不是顺延');
+        expect(_revisionOf(cleared), 4, reason: '到期日变了仍是改期（既有口径）');
+        final viaNull = await commands.edit(id, <String, dynamic>{
+          'dueISO': null,
+        });
+        expect(viaNull.ok, isTrue);
+        expect(_taskOf(viaNull)['dueISO'], '');
+        expect(_taskOf(viaNull)['postponeCount'], 2);
+      });
+
+      test('无到期日 → 设到期日：不算顺延（保持 0）', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store, dueISO: '');
+        final r = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-21',
+        });
+        expect(r.ok, isTrue);
+        expect(_taskOf(r)['postponeCount'], 0, reason: '「从某天变成有截止」无先后可比');
+        expect(_revisionOf(r), 2, reason: '到期日变了仍是改期（既有口径）');
+      });
+    });
+
+    group('③ patch 直带 postponeCount → 剔除（不许直改）', () {
+      test('单独直带 99 → 剔除，库里仍是旧值', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final r = await commands.edit(id, <String, dynamic>{
+          'postponeCount': 99,
+        });
+        expect(r.ok, isTrue, reason: '剔除不等于拒绝：其余照常成功');
+        expect(_taskOf(r)['postponeCount'], 2, reason: '直给值被剔除');
+        final state = await commands.store.loadState();
+        expect(state.tasks.single['postponeCount'], 2, reason: '值不落库');
+      });
+
+      test('与改晚同时直带 99 → 结果是「旧值 + 1」，不是 99', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final r = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-23',
+          'postponeCount': 99,
+        });
+        expect(r.ok, isTrue);
+        expect(_taskOf(r)['postponeCount'], 3);
+        expect(_revisionOf(r), 4);
+      });
+
+      test('直带 null / "abc" / -5 → 一律剔除（不校验、不拒绝）', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        for (final raw in <Object?>[null, 'abc', -5]) {
+          final r = await commands.edit(id, <String, dynamic>{
+            'postponeCount': raw,
+          });
+          expect(r.ok, isTrue, reason: '形状 $raw：剔除不拒绝');
+          expect(_taskOf(r)['postponeCount'], 2, reason: '形状 $raw：不落库');
+        }
+        final state = await commands.store.loadState();
+        expect(state.tasks.single['postponeCount'], 2);
+        expect(
+          state.tasks.single['deadlineRevision'],
+          3,
+          reason: '只直带计数 → 不算改期',
+        );
+      });
+
+      test('与不变 / 变早同时直带 0 → 不能借直带清零', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final keep = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-22',
+          'postponeCount': 0,
+        });
+        expect(_taskOf(keep)['postponeCount'], 2, reason: '相同截止 + 直带 0 → 仍是 2');
+        final earlier = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-21',
+          'postponeCount': 0,
+        });
+        expect(
+          _taskOf(earlier)['postponeCount'],
+          2,
+          reason: '变早 + 直带 0 → 仍是 2',
+        );
+      });
+    });
+
+    group('④ 仅改提醒配置 → 两数都不变', () {
+      test('edit 只带 reminder → 计数与 deadlineRevision 都不变', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2); // 基线：计数 2、revision 3。
+        final r = await commands.edit(id, <String, dynamic>{
+          'reminder': <String, dynamic>{'mode': 'off'},
+        });
+        expect(r.ok, isTrue);
+        final task = _taskOf(r);
+        expect(
+          (task['reminder']! as Map<String, dynamic>)['mode'],
+          'off',
+          reason: '提醒配置确实写进去了',
+        );
+        expect(task['postponeCount'], 2);
+        expect(task['deadlineRevision'], 3);
+      });
+
+      test('setReminder → 两数不变', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final set = await commands.setReminder(id, <String, dynamic>{
+          'mode': 'atDeadline',
+        });
+        expect(set.ok, isTrue);
+        final task = _taskOf(set);
+        expect(
+          (task['reminder']! as Map<String, dynamic>)['mode'],
+          'atDeadline',
+          reason: '提醒配置确实写进去了',
+        );
+        expect(task['postponeCount'], 2);
+        expect(task['deadlineRevision'], 3);
+        final state = await commands.store.loadState();
+        expect(state.tasks.single['postponeCount'], 2);
+      });
+
+      test('resolveReminderAmbiguity → 两数不变', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final resolved = await commands.resolveReminderAmbiguity(id, 2);
+        expect(resolved.ok, isTrue);
+        final task = _taskOf(resolved);
+        expect(
+          (task['reminder']! as Map<String, dynamic>)['occurrence'],
+          2,
+          reason: '提醒字段确实写进去了',
+        );
+        expect(task['postponeCount'], 2);
+        expect(task['deadlineRevision'], 3);
+      });
+    });
+
+    group('⑤ complete 成功时清零', () {
+      test('已顺延 3 次的任务完成 → postponeCount == 0（查库）', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 3);
+        final done = await commands.complete(id);
+        expect(done.ok, isTrue);
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['done'], isTrue);
+        expect(task['postponeCount'], 0, reason: '任务完成时清零（设计 §3.4）');
+        expect(task['deadlineRevision'], 4, reason: '完成不是改期：revision 不动');
+        // 命令结果带回的 tasks 同值。
+        final returned =
+            (done.data! as Map<String, dynamic>)['tasks']! as List<TodoTask>;
+        expect(returned.single['postponeCount'], 0);
+      });
+
+      test('没顺延过的任务完成 → 0', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        final done = await commands.complete(id);
+        expect(done.ok, isTrue);
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['postponeCount'], 0);
+      });
+
+      test('重复任务完成：本条清零，生成的下一期计数 0', () async {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final created = await commands.add(
+          title: '跑步',
+          dueISO: '2030-06-20',
+          repeat: 'weekly',
+        );
+        final id = _taskOf(created)['id']! as String;
+        await postpone(commands, id, 1); // 本期顺延一天 → 到期 06-21。
+        final done = await commands.complete(id);
+        expect(done.ok, isTrue);
+        final generatedId = _generatedIdOf(done);
+        expect(generatedId, isNotNull, reason: '重复任务 → 生成下一期');
+        final state = await commands.store.loadState();
+        final origin = state.tasks.firstWhere((t) => t['id'] == id);
+        expect(origin['postponeCount'], 0, reason: '被完成的本期清零');
+        final child = state.tasks.firstWhere((t) => t['id'] == generatedId);
+        expect(
+          todoNormalizePostponeCount(child['postponeCount']),
+          0,
+          reason: '下一期 = 新一期，计数从 0 起',
+        );
+      });
+
+      test('复用的既有下一期已顺延过 → 父代完成不清它的计数', () async {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        // 播种同一系列的两期：A（06-20）与 B（06-27）。L1 复用既有下一期的
+        // 匹配口径是「同 `seriesId` + 同 `occurrenceId`」（场次标识建任务时
+        // = 到期日，之后编辑改期不动它）→ 完成时 B 的场次标识仍是 A 的下一期。
+        await commands.store.mutate((List<TodoTask> tasks) {
+          final a = todoMakeTaskV2(<String, dynamic>{
+            'id': 't-a',
+            'title': '周任务 A',
+            'dueISO': '2030-06-20',
+            'repeat': 'weekly',
+            'source': todoSourceManual,
+            'seriesId': 's-weekly',
+            'now': _fixedNow(),
+          });
+          final b = todoMakeTaskV2(<String, dynamic>{
+            'id': 't-b',
+            'title': '周任务 B',
+            'dueISO': '2030-06-27',
+            'repeat': 'weekly',
+            'source': todoSourceManual,
+            'seriesId': 's-weekly',
+            'now': _fixedNow(),
+          });
+          return <TodoTask>[...tasks, a, b];
+        });
+        // 下一期 B 先被顺延一天（06-27 → 06-28）：计数 1。
+        final moved = await commands.edit('t-b', <String, dynamic>{
+          'dueISO': '2030-06-28',
+        });
+        expect(moved.ok, isTrue);
+        expect(_taskOf(moved)['postponeCount'], 1, reason: '前置：下一期已顺延 1 次');
+
+        final done = await commands.complete('t-a');
+        expect(done.ok, isTrue);
+        expect(_generatedIdOf(done), 't-b', reason: '复用已存在的下一期（不另生）');
+        final state = await commands.store.loadState();
+        expect(state.tasks, hasLength(2), reason: '没有多生');
+        final origin = state.tasks.firstWhere((t) => t['id'] == 't-a');
+        final child = state.tasks.firstWhere((t) => t['id'] == 't-b');
+        expect(origin['done'], isTrue);
+        expect(origin['postponeCount'], 0, reason: '被完成的这一条清零');
+        expect(child['done'], isFalse);
+        expect(child['postponeCount'], 1, reason: '下一期自己的计数归它自己');
+      });
+
+      test('已完成再完成 → already_done，不重写（计数仍是 0）', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        expect((await commands.complete(id)).ok, isTrue);
+        final writesAfterDone = store.writeLog.length;
+        final replay = await commands.complete(id);
+        expect(replay.ok, isFalse);
+        expect(replay.reason, 'already_done');
+        expect(store.writeLog.length, writesAfterDone, reason: '幂等失败不写盘');
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['postponeCount'], 0);
+      });
+
+      test('完成的任务不可编辑：改晚 / 直带计数 → notFound，库不变', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        expect((await commands.complete(id)).ok, isTrue);
+        final writesAfterDone = store.writeLog.length;
+        final edited = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-07-01',
+          'postponeCount': 7,
+        });
+        expect(edited.ok, isFalse);
+        expect(
+          edited.reason,
+          CommandOutcome.reasonNotFound,
+          reason: '既有口径：已完成不可编辑（notFound 覆盖「已完成」）',
+        );
+        expect(store.writeLog.length, writesAfterDone, reason: '拒绝不写盘');
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['done'], isTrue);
+        expect(task['dueISO'], '2030-06-22', reason: '改晚没落上');
+        expect(task['postponeCount'], 0, reason: '计数没被直改');
+      });
+    });
+
+    group('⑥ 其它命令与拒绝路径不扰动计数', () {
+      test('取消完成（窗口内）：本条回未完成；顺延计数按裁决不恢复（C11）', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 3);
+        expect((await commands.complete(id)).ok, isTrue);
+        final undo = await commands.uncomplete(
+          id,
+          clock: () => _fixedNow().add(const Duration(milliseconds: 4999)),
+        );
+        expect(undo.ok, isTrue);
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['done'], isFalse);
+        // C11 产品裁决（2026-12-14）：完成清零、取消完成**不恢复**旧计数。
+        // 恢复需要在完成时暂存旧计数（新字段或旁路存储）并另开批改 schema /
+        // 迁移，故这里把「不恢复」钉成显式验收口径。
+        expect(task['postponeCount'], 0, reason: '撤销完成不恢复旧顺延天数（C11 裁决）');
+        // 撤销后任务可再次编辑（回退的是完成态，不影响写入口）。
+        final again = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-06-24',
+        });
+        expect(again.ok, isTrue);
+        expect(
+          (await commands.store.loadState()).tasks.single['dueISO'],
+          '2030-06-24',
+        );
+      });
+
+      test('未完成的任务取消完成 → todo_not_done，计数不变', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        await postpone(commands, id, 2);
+        final r = await commands.uncomplete(id, clock: _fixedNow);
+        expect(r.ok, isFalse);
+        expect(r.reason, 'todo_not_done');
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['postponeCount'], 2);
+      });
+
+      test('删除另一条 / 新建一条 → 不影响本条；新任务读侧计数 0', () async {
+        final store = FakeRawStore();
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final kept = await commands.add(title: '交报告', dueISO: '2030-06-20');
+        final keptId = _taskOf(kept)['id']! as String;
+        final other = await commands.add(title: '买菜', dueISO: '2030-06-20');
+        final otherId = _taskOf(other)['id']! as String;
+        await postpone(commands, keptId, 2);
+        expect((await commands.delete(otherId)).ok, isTrue);
+        final fresh = await commands.add(title: '新任务', dueISO: '2030-06-20');
+        expect(fresh.ok, isTrue);
+        expect(
+          todoNormalizePostponeCount(_taskOf(fresh)['postponeCount']),
+          0,
+          reason: '新建任务缺省 0（不继承任何计数）',
+        );
+        final state = await commands.store.loadState();
+        final keptTask = state.tasks.firstWhere((t) => t['id'] == keptId);
+        expect(keptTask['postponeCount'], 2, reason: '别的命令不动本条计数');
+        final freshId = _taskOf(fresh)['id'];
+        final freshTask = state.tasks.firstWhere((t) => t['id'] == freshId);
+        expect(freshTask['postponeCount'], 0, reason: '落盘后读回 0');
+      });
+
+      test('edit 被校验整次拒绝 → 计数不变（直给值也不落库）', () async {
+        final store = FakeRawStore();
+        final (commands, id) = await seeded(store);
+        final weekly = await commands.add(
+          title: '跑步',
+          dueISO: '2030-06-20',
+          repeat: 'weekly',
+        );
+        final weeklyId = _taskOf(weekly)['id']! as String;
+        await postpone(commands, id, 2);
+        final badDate = await commands.edit(id, <String, dynamic>{
+          'dueISO': '2030-13-99',
+          'postponeCount': 99,
+        });
+        expect(badDate.ok, isFalse);
+        expect(badDate.reason, 'date_invalid');
+        final noDue = await commands.edit(weeklyId, <String, dynamic>{
+          'dueISO': '',
+        });
+        expect(noDue.ok, isFalse);
+        expect(noDue.reason, 'repeat_need_due');
+        final state = await commands.store.loadState();
+        final task = state.tasks.firstWhere((t) => t['id'] == id);
+        expect(task['dueISO'], '2030-06-22');
+        expect(task['postponeCount'], 2, reason: '整次拒绝：计数与直给值都不落库');
+      });
+    });
+
+    group('⑦ 存量形态（升级用户 / 历史脏值）读盘后照常计数', () {
+      test('盘上 v3 信封（任务无 postponeCount 键）→ 补 0 → 改晚 → 1', () async {
+        final store = FakeRawStore();
+        seedEnvelope(store, 3, <TodoTask>[legacyTask('t-v3', '升级前建的')]);
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final loaded = await commands.store.loadState();
+        expect(loaded.state, 'ok');
+        expect(loaded.tasks.single['postponeCount'], 0, reason: '迁移补缺省 0');
+        final r = await commands.edit('t-v3', <String, dynamic>{
+          'dueISO': '2030-06-21',
+        });
+        expect(r.ok, isTrue);
+        expect(_taskOf(r)['postponeCount'], 1);
+        expect(_revisionOf(r), 2);
+      });
+
+      test('盘上脏值（-7 / "x" / null / 3.0）→ 收敛 0 → 改晚 → 1', () async {
+        final store = FakeRawStore();
+        seedEnvelope(store, 4, <TodoTask>[
+          legacyTask(
+            't-neg',
+            '负数',
+            extra: <String, dynamic>{'postponeCount': -7},
+          ),
+          legacyTask(
+            't-str',
+            '字符串',
+            extra: <String, dynamic>{'postponeCount': 'x'},
+          ),
+          legacyTask(
+            't-null',
+            '空值',
+            extra: <String, dynamic>{'postponeCount': null},
+          ),
+          legacyTask(
+            't-dbl',
+            '浮点',
+            extra: <String, dynamic>{'postponeCount': 3.0},
+          ),
+        ]);
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final loaded = await commands.store.loadState();
+        expect(loaded.state, 'ok');
+        expect(loaded.tasks, hasLength(4), reason: '脏值不丢条目');
+        for (final t in loaded.tasks) {
+          final tid = t['id'];
+          expect(t['postponeCount'], 0, reason: '$tid：读侧收敛 0');
+        }
+        for (final id in <String>['t-neg', 't-str', 't-null', 't-dbl']) {
+          final r = await commands.edit(id, <String, dynamic>{
+            'dueISO': '2030-06-21',
+          });
+          expect(r.ok, isTrue, reason: id);
+          expect(_taskOf(r)['postponeCount'], 1, reason: '$id：从 0 起 +1（不累加脏值）');
+        }
+      });
+
+      test('盘上合法历史值 5 → 保留；改晚 → 6；完成 → 0', () async {
+        final store = FakeRawStore();
+        seedEnvelope(store, 4, <TodoTask>[
+          legacyTask(
+            't-5',
+            '已顺延五天',
+            extra: <String, dynamic>{'postponeCount': 5},
+          ),
+        ]);
+        final commands = _todoCommands(TodoStore(rawStore: store));
+        final loaded = await commands.store.loadState();
+        expect(loaded.tasks.single['postponeCount'], 5, reason: '合法历史值原样保留');
+        final r = await commands.edit('t-5', <String, dynamic>{
+          'dueISO': '2030-06-21',
+        });
+        expect(_taskOf(r)['postponeCount'], 6);
+        expect((await commands.complete('t-5')).ok, isTrue);
+        final task = (await commands.store.loadState()).tasks.single;
+        expect(task['postponeCount'], 0);
+      });
+    });
+  });
 }

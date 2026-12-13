@@ -250,7 +250,9 @@ void main() {
     testWidgets('九分组都在；密钥行未配置时显示「未配置」', (tester) async {
       // ⚠️ 用**高视口**让九分组一次全渲染（默认 600 高只露头两组）。
       // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
-      tester.view.physicalSize = const Size(900, 4600);
+      // ⚠️ PA-2A 通知组新增「每日规划仪式」三行 → 末组再下移约 370，
+      //   4600 盖不住「隐私与关于」→ 提到 6000（每行含说明约 123 高）。
+      tester.view.physicalSize = const Size(900, 6000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       // ⚠️ **会话必须在用例体内构造**：`testWidgets` 跑在假时钟区，

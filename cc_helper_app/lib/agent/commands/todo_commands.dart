@@ -19,6 +19,9 @@
 //     （[todoNormalizeEstimatedMinutes]，不判损坏、不丢条目）；
 //   · **deadlineRevision**：仅当本次编辑**显式修改** `dueDate` 或 `dueTime` 时 +1；
 //     仅改提醒配置 / 完成撤销 / 重算**不得** +1（§2.2 / PRO-AC-42）。
+//   · **postponeCount**（PA-2A）：patch **不许直改**；`dueISO` **落库值严格变晚**
+//     时 +1（不变 / 变早 / 只改时刻 → 保持），`complete` 成功时清零（设计
+//     第二章 §3.4 / §9 A8）。
 //
 // 【提醒计划（§3.3 前两步）】
 //   · 注入 [ReminderPlanning]（S4 接线真实 gateway）→ 成功落库的写入会附带
@@ -175,6 +178,9 @@ class TodoCommands {
   ///   未填）；超 5–480 / 非 5 步进 / 非 int → 整次拒绝
   ///   （[errEstimatedMinutesInvalid]），**不截断、不钳制**。只改时长**不**
   ///   动 `deadlineRevision`（不是改期）。
+  /// ⚠️ **PA-2A 顺延计数**：patch 的 `postponeCount` 一律**剔除**（不许直改，
+  ///   与 `deadlineRevision` 同款）；只看**编辑前后 `dueISO` 落库值** —— 严格
+  ///   变晚 → +1，不变 / 变早 / 只改 `dueTime` → 保持（设计第二章 §3.4）。
   /// ⚠️ **B03-1**：对「patch 合并后的**写入意图**」补 [todoValidateTask] 同款
   ///   校验（标题非空 / 重复需到期日 / 日期真实）——空标题落库会在下次读取
   ///   时被迁移丢条目 → 整库判 corrupted；「重复 + 清空到期日」与新增路径
@@ -210,12 +216,15 @@ class TodoCommands {
       final before = tasks[idx];
       // ⚠️ 完成的任务**不可编辑**（工具层既有口径；完成 / 撤销走各自命令）。
       if (before['done'] == true) return null;
+      // ⚠️ PA-2A：`postponeCount` 不许经 patch 直改（仿 `deadlineRevision`）——
+      //   只由本层按「`dueISO` 落库值严格变晚 +1 / 完成清零」算好写回。
       final sanitized = Map<String, dynamic>.of(patch)
         ..remove('id')
         ..remove('createdAt')
         ..remove('source')
         ..remove('deadlineRevision') // ⚠️ 版本号不许直改（只能随改期 +1）
-        ..remove('ledger'); // ⚠️ 提醒账归 S4 的排程生命周期
+        ..remove('ledger') // ⚠️ 提醒账归 S4 的排程生命周期
+        ..remove('postponeCount');
       // ⚠️ B03-1：先在「合并意图」上校验（`todoEditTask` 会把「重复 + 无到期」
       //   静默清成不重复、非法日期清成空——校验合并结果会漏掉这两类）。
       //   与 add 用同一份 [todoValidateTask]（错误码逐字沿用，AUX-AC-31）。
@@ -260,6 +269,18 @@ class TodoCommands {
           before['deadlineRevision'],
         );
       }
+      // ⚠️ PA-2A · 顺延计数（设计第二章 §3.4 / §9 A8）：与 `deadlineRevision`
+      //   同款 —— **只由本层按「编辑前后落库值」算好写入**（patch 直给的已在
+      //   sanitized 里剔除）。
+      //   · `dueISO` **严格变晚** → +1（含对话里「把 X 挪到明天」；工单 §8-4）；
+      //   · 不变 / 变早 / 只改时刻 → 保持（不是顺延；只改时刻只动 revision）。
+      //   ⚠️ 旧值过 [todoNormalizePostponeCount]（缺键 / 脏值 → 0，不猜）。
+      final postponeBase = todoNormalizePostponeCount(before['postponeCount']);
+      if (_dueStrictlyLater(before['dueISO'], next['dueISO'])) {
+        next['postponeCount'] = postponeBase + 1;
+      } else {
+        next['postponeCount'] = postponeBase;
+      }
       final nextList = List<TodoTask>.of(tasks);
       nextList[idx] = next;
       return nextList;
@@ -297,6 +318,9 @@ class TodoCommands {
   ///   （`todoCompleteTask` → `todoSpawnRepeatTask`）同推——父代有时刻则
   ///   下一期保留时刻，仅日期父代维持仅日期；本层不经手（与 AD-031 的
   ///   reminder 继承分层：时刻在 core、提醒配置在命令层）。
+  /// ⚠️ **PA-2A 完成清零**：被完成的这一条 `postponeCount` 落 `0`（设计
+  ///   第二章 §3.4 / §9 A8）；生成 / 复用的下一期是另一条任务，计数归它
+  ///   自己（新一期从 0 起、已顺延过的下一期不被父代完成清掉），本层不动。
   Future<CommandOutcome> complete(String taskId) async {
     String? l1Err;
     String? generatedId;
@@ -313,6 +337,19 @@ class TodoCommands {
       }
       final generated = r['generated'];
       final list = List<TodoTask>.of(r['tasks']! as List<TodoTask>);
+      // ⚠️ PA-2A：完成清零顺延计数（设计第二章 §3.4 / §9 A8）。L1
+      //   `todoCompleteTask` → `todoEditTask` 只做「保留旧值」，清零在本层；
+      //   只清**被完成的这一条**（`taskId`）——下一期是另一条任务，计数归它
+      //   自己（生成的新一期缺键 = 0；复用的既有下一期若已顺延过则保持）。
+      // ⚠️ 取消完成（`uncomplete`）**不恢复**旧计数（设计未规定恢复；评审
+      //   C11 / T7）。要不要保留旧值待产品拍板——若拍板恢复，需要在完成时
+      //   暂存旧计数（新增字段或旁路存储），不能靠现有字段重建。
+      //   ⚠️ 2026-12-14 产品裁决：本批**不恢复**；`commands_test.dart` 的
+      //   C11 用例已把「撤销不恢复」钉成显式验收口径。
+      final completedIdx = list.indexWhere((TodoTask t) => t['id'] == taskId);
+      if (completedIdx >= 0) {
+        list[completedIdx]['postponeCount'] = 0;
+      }
       if (generated is Map) {
         final gid = generated['id'] as String?;
         final idx = gid == null
@@ -605,6 +642,17 @@ const Map<String, dynamic> kTodoNewTaskDefaultReminder = <String, dynamic>{
 /// 调用方**整次拒绝**，不截断、不钳制）。
 bool _estimatedMinutesWritable(Object? raw) =>
     raw == null || todoNormalizeEstimatedMinutes(raw) != null;
+
+/// `dueISO` 的**落库值**是否严格变晚（PA-2A 顺延判定；设计第二章 §3.4）。
+///
+/// ⚠️ 只比较**两个真实日历日**：编辑前没有到期日 → 设了到期日**不算顺延**
+///   （「从某天变成有截止」没有先后可比；晚间卡「已顺延 N 天」只能是事实）；
+///   反过来清空到期日也不算。变早 / 不变由调用方按「保持」处理。
+/// ⚠️ 入参取**归一化后的落库值**（`todoNormTask` 输出：`YYYY-MM-DD` 或 `''`）。
+bool _dueStrictlyLater(Object? before, Object? after) =>
+    todoIsRealDate(before) &&
+    todoIsRealDate(after) &&
+    todoDayDiffIso(before, after) > 0;
 
 /// 存储层 reason → 命令层原因码（稳定码表，两入口同因）。
 String _saveReasonOf(String? reason) {

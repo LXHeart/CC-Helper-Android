@@ -119,6 +119,20 @@ void main() {
     if (result['ok'] != true) throw StateError('setReminder failed');
   }
 
+  /// 给某条任务写顺延计数（PA-2A 测试辅助：构造「已顺延 N 天」的前置状态）。
+  Future<void> setPostponeCount(
+    TodoStore todoStore,
+    String id,
+    int count,
+  ) async {
+    final result = await todoStore.mutate((List<TodoTask> tasks) {
+      final idx = tasks.indexWhere((TodoTask t) => t['id'] == id);
+      tasks[idx]['postponeCount'] = count;
+      return tasks;
+    });
+    if (result['ok'] != true) throw StateError('setPostponeCount failed');
+  }
+
   group('journal（提交意图序）', () {
     test('intent → done；同键 intent 不重复写；statusOf 可查', () async {
       final ok = await journal.writeIntent(
@@ -407,6 +421,106 @@ void main() {
         read.tasks.where((TodoTask t) => t['source'] == todoSourceRepeat),
         hasLength(1),
       );
+    });
+
+    // ── PA-2A · 工单漏项（经主会话授权补入，提问 dwfq-924e39dd-2；**不是用户
+    //   的授权**）：完成清零顺延计数。依据：设计第二章 §3.4 / §9 A8（「任务
+    //   完成时清零」不分入口）。完成待办有三条各自直接调 L1 `todoCompleteTask`
+    //   的落库路径（命令层 / 仓库层 / 本通知旁路），三条同源——以下钉通知这条。
+    test('顺延计数：通知完成 → 被完成的一条清零，同库另一条不动', () async {
+      store = buildStore();
+      await seedTask(
+        store,
+        id: 'p-1',
+        dueISO: '2030-06-20',
+        reminder: reminder,
+        ledger: <String, dynamic>{'generation': 1, 'state': 'consumed'},
+      );
+      await seedTask(
+        store,
+        id: 'p-2',
+        dueISO: '2030-06-21',
+        reminder: reminder,
+      );
+      await setPostponeCount(store, 'p-1', 3);
+      await setPostponeCount(store, 'p-2', 5);
+      expect(
+        (await taskOf(store, 'p-1'))?['postponeCount'],
+        3,
+        reason: '前置：已顺延 3 天',
+      );
+
+      final outcome = await tx().run(
+        todoId: 'p-1',
+        deadlineRevision: 1,
+        generation: 1,
+      );
+      expect(outcome.status, 'completed');
+      final done = await taskOf(store, 'p-1');
+      expect(done?['done'], true);
+      expect(done?['postponeCount'], 0, reason: '任务完成时清零（与命令层同口径）');
+      final other = await taskOf(store, 'p-2');
+      expect(other?['done'], isNot(true));
+      expect(other?['postponeCount'], 5, reason: '同库另一条的计数没被碰');
+    });
+
+    test('顺延计数：重复任务通知完成 → 本期清零，生成的下一期从 0 起', () async {
+      store = buildStore();
+      await seedWeekly(
+        store,
+        id: 'p-w',
+        dueISO: '2030-06-10',
+        ledger: <String, dynamic>{'generation': 1, 'state': 'consumed'},
+      );
+      await setPostponeCount(store, 'p-w', 3);
+      final outcome = await tx().run(
+        todoId: 'p-w',
+        deadlineRevision: 1,
+        generation: 1,
+      );
+      expect(outcome.status, 'completed');
+      expect(outcome.generatedId, isNotNull, reason: '重复任务 → 生成下一期');
+      expect(
+        (await taskOf(store, 'p-w'))?['postponeCount'],
+        0,
+        reason: '被完成的本期清零',
+      );
+      final child = await taskOf(store, outcome.generatedId!);
+      expect(
+        todoNormalizePostponeCount(child?['postponeCount']),
+        0,
+        reason: '下一期 = 新一期，计数从 0 起',
+      );
+    });
+
+    test('顺延计数：已完成再点一次 → alreadyDone，权威库不写、计数仍是 0', () async {
+      final raw = FakeRawStore();
+      store = buildStore(raw);
+      await seedTask(
+        store,
+        id: 'p-1',
+        dueISO: '2030-06-20',
+        reminder: reminder,
+        ledger: <String, dynamic>{'generation': 1, 'state': 'consumed'},
+      );
+      await setPostponeCount(store, 'p-1', 3);
+      final first = await tx().run(
+        todoId: 'p-1',
+        deadlineRevision: 1,
+        generation: 1,
+      );
+      expect(first.status, 'completed');
+      final writesAfterFirst = raw.writeLog.length;
+      final second = await tx().run(
+        todoId: 'p-1',
+        deadlineRevision: 1,
+        generation: 1,
+      );
+      expect(second.status, 'alreadyDone');
+      expect(raw.writeLog.length, writesAfterFirst, reason: '幂等：权威库一次都不写');
+      final task = await taskOf(store, 'p-1');
+      expect(task?['done'], true);
+      expect(task?['postponeCount'], 0);
     });
   });
 

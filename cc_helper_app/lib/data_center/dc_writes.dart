@@ -51,7 +51,10 @@ import '../agent/commands/schedule_commands.dart'
         errScheduleTitleTooLong;
 import '../agent/commands/todo_commands.dart'
     show errAlreadyDone, errUndoWindowExpired, TodoCommands;
+import '../agent/daily_ritual.dart'
+    show errRitualItemInvalid, errRitualTooManyItems, errRitualUnavailable;
 import '../agent/domain_models.dart';
+import '../core_logic/ritual/daily_ritual_logic.dart' show kRitualTopPickCount;
 import '../storage/envelope.dart' show kNoteMaxTags;
 import 'data_center_models.dart';
 
@@ -174,7 +177,11 @@ String scheduleReasonText(String code) {
   }
 }
 
-/// todo 域原因码 → 文案（命令层通用码 + L1 校验码；与聊天路径同因同码表）。
+/// todo 域原因码 → 文案（命令层通用码 + L1 校验码 + 仪式确认动作码；
+/// 与聊天路径同因同码表）。
+///
+/// ⚠️ 仪式的三个原因码也走这里（评审 M2）：对话晨间卡与今日规划页的同一次
+///   失败必须给同一句人类文案，**不把内部码展示给用户**。
 String todoReasonText(String code) {
   switch (code) {
     case CommandOutcome.reasonNotFound:
@@ -204,6 +211,14 @@ String todoReasonText(String code) {
       return todoUndoExpiredCopy;
     case 'todo_not_done':
       return '这条待办本来就没完成，不用取消。';
+    // ⚠️ 仪式确认的三个原因码（评审 M2）：与今日规划页同文案；对话与页面
+    //   两条路都经本函数，不把 `ritual_*` 内部码展示给用户。
+    case errRitualUnavailable:
+      return '这条现在改不了（写入通道不可用），没有改动。';
+    case errRitualItemInvalid:
+      return '这条现在不适合这个操作（比如没有到期日），没有改动。';
+    case errRitualTooManyItems:
+      return '一次最多 $kRitualTopPickCount 件，这次没有写入。';
     default:
       return '这条没能记上（$code）。';
   }

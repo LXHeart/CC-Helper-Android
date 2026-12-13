@@ -14,12 +14,15 @@ import '../notify/missed_reminders.dart';
 import '../notify/notify_prefs.dart' show loadNotifyPrefs;
 import '../notify/publish_gate.dart' show readTodoReminderSwitch;
 import '../settings/settings_controller.dart' show settingsProvider;
+import '../settings/settings_store.dart'
+    show readDailyRitualSettings, settingsPrefsProvider;
 import '../storage/envelope.dart' show ScheduleEvent;
 import '../storage/storage_service.dart' show TodoStore;
 import '../storage/storage_session.dart' show storageSessionProvider;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import '../widgets/round_icon_button.dart';
+import 'daily_plan_page.dart' show DailyPlanPage;
 import 'today_items.dart';
 import 'schedule_preferences.dart';
 
@@ -210,6 +213,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
     // 批 P0-3 · 提醒必达：未送达提醒置顶补推（读失败 → 空列表，不展示）。
     final missedItems =
         ref.watch(missedRemindersProvider).value ?? const <MissedReminder>[];
+    // PA-2A · 每日规划仪式的入口展示开关（设计 §3.1：开关只控推送与入口，
+    // 不删当日草稿；与步骤 7 读 / 写同一枚轻偏好键；未设置 / 未就绪 = 默认开）。
+    final ritualEnabled = readDailyRitualSettings(
+      ref.watch(settingsPrefsProvider).value,
+    ).enabled;
     // PA-1A：今天的读侧时间轴与冲突提示（只在「今天」范围出现）。
     final timelineSection = _range == ScheduleRange.today
         ? _timelineSection(tokens)
@@ -245,6 +253,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
           children: <Widget>[
             // 批 P0-3 · 提醒必达：未送达提醒置顶（打开应用即见）。
             if (missedItems.isNotEmpty) _missedSection(missedItems),
+            // PA-2A · 今日规划入口行（设计 :350「入口挂在今天页顶部」）：
+            //   **不改**下方五个常驻 section 与未送达置顶区的既有结构。
+            if (ritualEnabled) _dailyPlanEntry(tokens),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
               child: Column(
@@ -299,6 +310,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   ScheduleRange.next7Days => '未来7天没有到期待办',
                   ScheduleRange.undated => '没有未定日期的待办',
                 }),
+                sectionId: 'todos',
               ),
               if (_range != ScheduleRange.undated)
                 _section(
@@ -312,6 +324,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     ScheduleRange.next7Days => '未来7天没有日程',
                     ScheduleRange.undated => '没有日程',
                   }),
+                  sectionId: 'schedule',
                 ),
               if (_range != ScheduleRange.undated)
                 _section(
@@ -320,11 +333,16 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     expiry,
                     _range == ScheduleRange.today ? '没有临期或过期的物品' : '未来7天没有到期物品',
                   ),
+                  sectionId: 'expiry',
                 ),
             ] else
               ..._dateSections(todos, expiry, schedule),
             if (_range == ScheduleRange.today)
-              _section('今天的习惯', _sourceRows(habits, '今天没有习惯'))
+              _section(
+                '今天的习惯',
+                _sourceRows(habits, '今天没有习惯'),
+                sectionId: 'habits',
+              )
             else
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -337,7 +355,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
                 ),
               ),
             if (_range == ScheduleRange.today)
-              _section('昨晚睡眠', _sourceRows(sleep, '昨晚还没有睡眠记录')),
+              _section(
+                '昨晚睡眠',
+                _sourceRows(sleep, '昨晚还没有睡眠记录'),
+                sectionId: 'sleep',
+              ),
           ],
         ),
       ),
@@ -1188,7 +1210,81 @@ class _TodayPageState extends ConsumerState<TodayPage>
     );
   }
 
-  Widget _section(String title, Widget content, {Widget? trailing}) {
+  /// PA-2A · 「今日规划」入口行（设计第二章 §7 `:350`「入口挂在今天页顶部」）。
+  ///
+  /// ⚠️ 本行**只加在**未送达置顶区之后、范围筛选之前：下方五个常驻 section
+  ///   与未送达置顶区结构不变（工单 §1 明确不做项）；视觉沿用今天页卡片版心
+  ///   （无描边、`r-xl`、左右 `sp4`），不新增分隔线（既有版式测试按「段内一条
+  ///   分隔线」钉住今天页，这里不插第二种线）。
+  Widget _dailyPlanEntry(AppTokenSet tokens) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 4, AppSpacing.sp4, 2),
+      child: Material(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey<String>('today-daily-plan-entry'),
+          onTap: _openDailyPlan,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sp4,
+              vertical: 8,
+            ),
+            child: Row(
+              children: <Widget>[
+                LineIcon('sun', color: tokens.color('text')),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        '今日规划',
+                        style: TextStyle(
+                          fontSize: AppFontScale.rowTitle.size,
+                          fontWeight: AppFontScale.rowTitle.weight,
+                          height: AppFontScale.rowTitle.lineHeight,
+                          color: tokens.color('text'),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '晨间规划 · 晚间复盘',
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          height: 1.45,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                LineIcon('chev', size: 18, color: tokens.color('faint')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 打开「今日规划」页；返回后刷新今天页（顺延 / 确认可能改了待办）。
+  Future<void> _openDailyPlan() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const DailyPlanPage()),
+    );
+    if (mounted) await _refresh();
+  }
+
+  Widget _section(
+    String title,
+    Widget content, {
+    Widget? trailing,
+    String? sectionId,
+  }) {
     final titleText = Text(
       title,
       style: TextStyle(
@@ -1200,6 +1296,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ),
     );
     return Column(
+      key: sectionId == null
+          ? null
+          : ValueKey<String>('today-section-$sectionId'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         // .sec-title：14/600、sub 色、padding 18px 16px 8px（index.html:75）。

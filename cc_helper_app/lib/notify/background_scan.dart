@@ -32,6 +32,7 @@ import 'alert_bits.dart';
 import 'alert_orchestrator.dart';
 import 'alert_payload_codec.dart';
 import 'alert_storage_adapter.dart';
+import 'daily_ritual_trigger.dart' show scheduleDailyRitualAlarms;
 import 'dnd_window.dart';
 import 'notification_service.dart';
 import 'notify_copy.dart';
@@ -233,7 +234,7 @@ Future<SettingsPrefs?> _loadSettingsPrefs() async {
   }
 }
 
-/// 注册两个周期任务（**每日定时点** + **周期兜底**）。
+/// 注册两个周期任务（**每日定时点** + **周期兜底**），并续排仪式晨 / 晚闹钟。
 ///
 /// ⚠️ 排不上**不阻断启动**（回落前台扫描；不报错）。
 Future<void> registerScanTasks() async {
@@ -255,6 +256,14 @@ Future<void> registerScanTasks() async {
     );
   } on Object {
     // 排程失败 → 如实降级（前台扫描仍在）。
+  }
+  // PA-2A 步骤 6：每日规划仪式的晨 / 晚闹钟（一次性、不跨重启）随应用启动的
+  //   排程入口续排——时刻读轻偏好（用户改后按新值重排）。它**不是**扫描任务：
+  //   既有触发源没有仪式相位，仪式自己有两条闹钟（`daily_ritual_trigger.dart`）。
+  try {
+    await scheduleDailyRitualAlarms(bridge: MethodChannelTodoAlarmBridge());
+  } on Object {
+    // 排不上 → 如实降级（应用内晨间卡仍在；到点 / 开机对账 / 下次启动续排）。
   }
 }
 

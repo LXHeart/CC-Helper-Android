@@ -29,6 +29,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
+import '../agent/daily_ritual.dart' show ritualOpenPlanActionId;
 import '../brand/brand_card.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart' show coreNow;
@@ -39,6 +40,7 @@ import '../data_center/module_detail_page.dart';
 import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
+import '../today/daily_plan_page.dart' show DailyPlanPage;
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
 import 'chat_controller.dart';
@@ -1083,6 +1085,13 @@ class _ChatPageState extends ConsumerState<ChatPage>
       ref
           .read(chatControllerProvider.notifier)
           .onSelectCandidate(entry.id, index);
+      return;
+    }
+    if (action.id == ritualOpenPlanActionId) {
+      // P1-A 晨间卡「查看今日规划」（评审 C1）：视图层负责导航；控制器
+      // 不持有 Navigator，所以这里直接打开（与 open_today 同层）。
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const DailyPlanPage()));
       return;
     }
     ref.read(chatControllerProvider.notifier).onCardAction(action);

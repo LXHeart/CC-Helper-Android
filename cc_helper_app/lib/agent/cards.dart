@@ -122,6 +122,15 @@ enum CardModule {
   /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
   ///   `switch (module)`）**必须**同步补分支，否则编译不过。
   preferenceCandidate,
+
+  /// **每日规划仪式**（P1-A 新域：晨间规划 / 晚间复盘的本地聚合草稿卡）。
+  ///
+  /// 由 `agent/daily_ritual.dart` 的 `dailyRitualCard` 产出：晨间卡是**待确认
+  /// 草稿**（用户点「确认今日计划」前不落任何提醒），晚间卡只做汇总。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
+  ///   `switch (module)`）**必须**同步补分支，否则编译不过。
+  ritual,
 }
 
 /// 折线图趋势点（批 9 D00d · ledger 六个月趋势的**结构化**数据位）。

@@ -16,6 +16,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core_logic/core/core.dart' show getDB;
+import 'daily_plan_store.dart';
 import 'memory_raw_store.dart';
 import 'queue.dart';
 import 'storage_service.dart';
@@ -188,4 +189,12 @@ final storageSessionProvider = Provider<StorageSession>((ref) {
     queue: queue,
   );
   return StorageSession(service);
+});
+
+/// 每日规划草稿存储（独立键；仅当日有效、不进备份）。
+///
+/// ⚠️ 评审 C4：`DailyPlanStore` 只留在 storage 层——页面经 agent 的
+///   `DailyRitualDraftPort` 读写，不直接 import 本类型。
+final dailyPlanStoreProvider = Provider<DailyPlanStore>((ref) {
+  return ref.read(storageSessionProvider).service.dailyPlanStore;
 });

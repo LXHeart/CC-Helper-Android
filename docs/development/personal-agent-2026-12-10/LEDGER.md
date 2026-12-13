@@ -5,12 +5,11 @@
 
 ## 现在在哪
 
-- 运行编号：dwfrun-31988459-4635-4d81-bb37-2e1c1e8f7efb
-- 开始时间：2026-12-13 08:11:08 +0800；最近更新：2026-12-13 12:39:39 +0800
-- 当前分支：feat/personal-agent-2026-12；HEAD：3ea2e192
-- 当前阶段：PA-1B：已完成
-- 状态：本次运行已完成
-- 一句话：十四个批次：落地 10 个；本次运行只做一批——PA-1B（实现 P1-D 关于你页、可信度与过期、不记模式、候选偏好）已完成：已落地并推送。
+- 开始时间：2026-12-13 16:05:25 +0800；最近更新：2026-12-14 03:55:18 +0800
+- 当前分支：feat/personal-agent-2026-12；HEAD：336b0432
+- 当前阶段：PA-2A：口径对账，然后提交并推送 main
+- 状态：进行中
+- 一句话：开工时口径：工具 72 / 备份键 21 / 清空槽 13 / journal v7 / ModuleKey 9 / 数据中心模块 8
 - 落地策略：每个全绿批次都推送到 main；P1-A 规划草稿键：新增清空槽
 
 ## 起点
@@ -36,8 +35,8 @@
 | PA-0D | 合并分支 p1-3-ledger-budget（P1-3 账本预算与订阅） | 已落地（此前运行） |  |  |  |
 | PA-0D-gap | 补齐 P1-3 已定缺口：暂停/启用聊天工具、以首次扣款月为锚、简报待确认账单附加块、自定义预算周期、分支设计文档对齐裁决 | 已落地（此前运行） |  |  |  |
 | PA-1A | 实现 P1-B 中文时刻解析、预估时长与时间块冲突检测 | 已落地（此前运行） |  |  |  |
-| PA-1B | 实现 P1-D 关于你页、可信度与过期、不记模式、候选偏好 | 已落地并推送 | 提交 3ea2e192 | 4 次重试后通过；口径 工具 72 / 备份键 21 / 清空槽 13 / journal v7 / ModuleKey 9 / 数据中心模块 8 | 父提交 a20ad296；已推送到 main |
-| PA-2A | 实现 P1-A 晨间规划、晚间复盘与负荷上限 | 未开始 |  |  |  |
+| PA-1B | 实现 P1-D 关于你页、可信度与过期、不记模式、候选偏好 | 已落地（此前运行） |  |  |  |
+| PA-2A | 实现 P1-A 晨间规划、晚间复盘与负荷上限 | 进行中 |  |  | 父提交 336b0432 |
 | PA-2B | 实现 P1-C 定时任务中心 | 未开始 |  |  |  |
 | PA-3A | 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 | 未开始 |  |  |  |
 | PA-4A | 收尾：同步文档、构建发行包、整理真机验收清单 | 未开始 |  |  |  |
@@ -177,3 +176,7 @@
 - 2026-12-13 04:47:13 +0800｜PA-1A｜再修一轮后意见仍没关怎么办｜处置：retry｜主会话处置（用户尚未答复）：accept 是替用户放宽，不能选；改走另一条非放宽路径——再用一组全新的修订员与确认员只修 M4–M8（M4 表单保存回归必修，M5–M7 代码修，M8 补测试/改工单措辞），修完复核，仍有没关的就结束运行。
 - 2026-12-13 11:47:04 +0800｜PA-1B｜评审意见关不掉怎么办｜处置：retry｜主会话的决定（用户未答复；只有 accept 是替用户放宽标准，故选 retry）：C9 已核实——「已过期」分组内首句改成对 pending/active 都成立的表述（候选从未进入对话，不能说「不再随对话发送」）；D2 已核实——工单 PA-1B.md:82 的 preference_store.dart:171 改为 :172（171 是文档注释行，:176 不变）；D3 已核实——personal_memory_page.dart:789-792 的文档注释同步为「过期 pending 可确认生效或不用此条（删除并写 7 天冷却）；过期 active 可恢复生效或忘记」。
 - 2026-12-13 12:32:32 +0800｜PA-1B｜门禁或检查过不去怎么办｜处置：retry｜主会话的处置（用户未答复）：已核实并修好——本批让规则路候选检测先跑到队首（工单裁决 5），测试在 send 后立刻放弃时读取还没开始，检测返回即短路返回，附件从未被读（loader.loaded 为空）。产品保证未变，改的是测试时序：先等读取开始（loader.loaded 恰 1、卡在闸上）再放弃，并新增「放弃之前读取应已开始」的断言。单跑该用例通过，整份 chat_controller_attachment_test.dart 37 条全过；请重跑完整检查。
+- 2026-12-14 03:02:47 +0800｜PA-2A｜评审意见关不掉怎么办｜处置：retry｜主会话裁决（用户未答复，按纪律选不放宽的 retry）：本轮只定点修 M1、M2；C3、C12、T7 按产品待决收口（记入总账，代码与测试里的如实注释保留，不改设计文档与工单）。M1：mode:'default' 视为未显式配置、落 atDeadline，并补新建待办用例；M2：统一对话路与页面路的失败文案。
+- 2026-12-14 03:19:24 +0800｜PA-2A｜再修一轮后意见仍没关怎么办｜处置：retry｜主会话裁决（用户未答复，按纪律选不放宽的 retry）：本轮只定点修下面两条，逐条对应意见编号；说明没点到的意见一条都不要碰（C3/C12/T7 已按产品待决收口并记入总账，已关闭项也不要重做），不改设计文档与工单原文。
+M4：`_intendedReminder` 回落到仪式默认时只替换 mode、保留其余键——写成 `{...?todoNormalizeReminder(existing), ...kRitualDefaultReminder}`（existing 为 null 时即 kRitualDefaultReminder），不要整份替换掉 sound / occurrence。背景：数据中心表单里「按产品默认策略」是显式选项，payload 是 {mode:'default', sound:<用户选>}；整份替换会把用户选的 sound 归一成 inherit。做到：①显式选「按产品默认策略」的条目确认后 mode 变成 atDeadline、声音等其余键保留；②新建待办的缺省 {mode:'default', sound:'inherit'} 仍落 atDeadline（工单步骤 5）；③文件头/注释如实写清「把 mode:'default' 视为未显式配置」是主会话按工单步骤 5 的读法、用户尚未确认，且这条显式选择（按产品默认策略）也只改 mode 不改声音；④补用例：{mode:'default', sound:'chime'} → 确认后 {mode:'atDeadline', sound:'chime'}；null 与 {mode:'default', sound:'inherit'} → atDeadline（sound 为 inherit）；确认前 label 若已说明 mode 会被改写就保持。不要试图区分「命令层自动写入的 default」与「用户显式选的 default」——那要新增来源字段，本批不做。
+M5：`today/daily_plan_page.dart` 的日程「改期到明天」失败分支不再一律走 todoReasonText：加一个小助手，`ritual_*` 开头的码走 todoReasonText（M2 已补好人类文案），其余码走 scheduleReasonText（避免 notFound/readFailed/saveFailed 显示成「待办」、schedule_start_date_invalid 漏内部码）。不要改 scheduleReasonText 本体的码表（它与 schedule_tools.dart 的 reasonText 有逐条一致的约定 AUX-AC-31，别破坏）。补用例：日程改期失败返回 errScheduleStartDateInvalid / reasonNotFound / 一个 ritual_* 码时，页面文案都是人类文案、不含内部码。

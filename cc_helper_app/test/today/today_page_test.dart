@@ -1,4 +1,5 @@
 import 'package:cc_helper_app/agent/commands/command_outcome.dart';
+import 'package:cc_helper_app/agent/daily_ritual.dart' show DailyRitualPrefKeys;
 import 'package:cc_helper_app/agent/date_utils.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -12,6 +13,7 @@ import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/today/daily_plan_page.dart';
 import 'package:cc_helper_app/today/schedule_preferences.dart';
 import 'package:cc_helper_app/today/today_items.dart';
 import 'package:cc_helper_app/today/today_page.dart';
@@ -653,6 +655,80 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  // --------------------------------------------------------------------------
+  // PA-2A · 「今日规划」入口行（步骤 8；不改既有 5 个 section）
+  // --------------------------------------------------------------------------
+
+  testWidgets('今日规划入口行与既有五个 section 共存，点开落本页', (tester) async {
+    final harness = await _pa1aHarness(tester);
+    await _pa1aMount(tester, harness.container);
+
+    expect(
+      find.byKey(const ValueKey<String>('today-daily-plan-entry')),
+      findsOneWidget,
+    );
+    const sectionTitles = <String>['到期与逾期待办', '今天的日程', '物品到期', '今天的习惯', '昨晚睡眠'];
+    var sectionCount = 0;
+    for (final title in sectionTitles) {
+      final matches = find.text(title);
+      expect(matches, findsOneWidget, reason: '既有 section「$title」与入口行共存、结构不变');
+      sectionCount += matches.evaluate().length;
+    }
+    // T5：不只逐个标题在场，还按**结构键**数 section——多插一个 section /
+    // 复制一份再删另一份标题的组合改动都能被证伪（既有 5 个 + 入口行 1 行）。
+    final sectionKeys = tester
+        .widgetList<Widget>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget.key is ValueKey<String> &&
+                (widget.key! as ValueKey<String>).value.startsWith(
+                  'today-section-',
+                ),
+          ),
+        )
+        .map((widget) => (widget.key! as ValueKey<String>).value)
+        .toSet();
+    expect(sectionKeys, <String>{
+      'today-section-todos',
+      'today-section-schedule',
+      'today-section-expiry',
+      'today-section-habits',
+      'today-section-sleep',
+    }, reason: '结构槽位与五个既有 section 一一对应');
+    expect(sectionKeys, hasLength(5), reason: '既有 section 数不变（工单 §4 测试行 8）');
+    expect(sectionCount, 5, reason: '标题数也是 5（与结构键互相印证）');
+    expect(
+      sectionCount +
+          find
+              .byKey(const ValueKey<String>('today-daily-plan-entry'))
+              .evaluate()
+              .length,
+      6,
+      reason: '5 个 section + 入口行共存',
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('today-daily-plan-entry')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyPlanPage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('仪式开关关 → 今日规划入口行不展示（§5 纪律 #12）', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      DailyRitualPrefKeys.enabled: false,
+    });
+    final harness = await _pa1aHarness(tester);
+    await _pa1aMount(tester, harness.container);
+    expect(
+      find.byKey(const ValueKey<String>('today-daily-plan-entry')),
+      findsNothing,
+    );
+    expect(find.text('到期与逾期待办'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 /// PA-1A 夹具：固定本地日为 2026-12-07（时间轴只认「今天」）。
