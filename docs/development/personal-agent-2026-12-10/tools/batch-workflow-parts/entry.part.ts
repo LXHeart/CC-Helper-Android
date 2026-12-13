@@ -321,10 +321,18 @@ state.summary = `${totalBatchText()}个批次：落地 ${landedCount} 个${skipp
 // 收尾才写运行编号。换模型新开的运行按「命令 + 参数」接前身的缓存，从没做完的那一步接着做；
 // 运行途中的写盘内容或命令参数里一出现运行编号，缓存就从那一步断开、后面整批从头重做。
 state.runNote = `${run.id}${run.resumedFrom === undefined ? "" : `（接续自 ${run.resumedFrom}）`}`;
+// 整份重写总账之前：接上前身缓存的运行，启动时读总账读的是回放来的旧版本，前身后来记下、已提交的停等记录不在内存里，
+// 不补回来就会被这次重写冲掉（2026-12-13 PA-1A）。运行编号此刻已经定了，下面这条命令的参数必然是新的，回放缓存从它这里关上。
+// 回放阶段留下的「总账回读不一致」读的是前身日志里的旧内容，不是这一次的真实读回：只在这样的运行里清掉，
+// 下面的整份重写会重新回读，真有不一致会重新记上。从头开始的运行不清——那里的回读不一致就是真的。
+await closeReplayCache(`wrap:${state.runNote}`);
+if (state.runNote.includes("接续自")) ledgerProblem = "";
+const committedStops = await restoreStopRecords();
 // 合并进行中时只写总账、不动留痕：合并现场原样留给下一次运行接手。
 const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
 if (target !== null && merging.exitCode !== 0) await writeTrail(target, target.title);
 await touchLedger();
+await verifyStopRecords(committedStops, "收尾");
 
 // 把总账的最后状态存进 git：只提交记录目录，不碰别的未完成改动；合并进行中时不做任何提交。
 const leftover = await runGit(["status", "--porcelain"]);

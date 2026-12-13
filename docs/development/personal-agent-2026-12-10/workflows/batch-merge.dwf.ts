@@ -178,6 +178,14 @@ interface ReviewRemedy {
 }
 
 
+interface ResidualRemedy {
+  /** handled = 主会话已在停下时直接处理了剩下的意见，流程派没参与过的核对员只读复核；accept / skip / stop 同 ReviewRemedy。 */
+  action: "handled" | "accept" | "skip" | "stop";
+  /** 处置说明；handled 时写主会话做了什么，原样带给收尾核对员。 */
+  note: string;
+}
+
+
 interface BranchRemedy {
   /** retry = 用户推送后重查；skip = 不采用部分分支、按设计文档从零实现；stop = 结束运行。 */
   action: "retry" | "skip" | "stop";
@@ -554,6 +562,17 @@ let planStale = false;
 
 // ═══════════════════════════════ 4. 小工具 ═══════════════════════════════
 
+/** 短指纹（FNV-1a，32 位）：只用来区分「之后要走的路」不同的两次到达，不做安全用途。 */
+function fingerprint(text: string): string {
+  let hashed = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hashed ^= text.charCodeAt(index);
+    hashed = Math.imul(hashed, 0x01000193) >>> 0;
+  }
+  return hashed.toString(16).padStart(8, "0");
+}
+
+
 function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}…[已截断，原长 ${text.length} 字符]`;
 }
@@ -734,6 +753,18 @@ async function runNode(args: string[], timeoutMs = 300_000): Promise<RunOutcome>
   } catch (error) {
     return { exitCode: -1, stdout: "", stderr: String(error).slice(0, 2000) };
   }
+}
+
+
+/**
+ * 关掉回放缓存。修订运行接上前身的缓存时，命令与参数和前身一样的世界步骤只回放结果、不真执行；要到第一条真执行的命令
+ * 出现，缓存才关上，之后的命令与写盘全部真做。等人点拿到会往下派人、写盘的答复之后调它：参数里带着答复的指纹，
+ * 答复和前身的不一样就必然现跑。不关的话，答复之后的写盘可能按「和前身一样」被回放跳过——2026-12-13 PA-1A 接缓存续跑时
+ * 总账就是被这样跳块写坏的。这条命令只读、不留东西；没跑成也不拦流程。
+ */
+async function closeReplayCache(tag: string): Promise<void> {
+  const shut = await runNode(["-e", "process.exit(0)", `pa-cache-boundary:${tag}`]);
+  if (shut.exitCode !== 0) log(`关回放缓存的那条命令没跑成（退出码 ${shut.exitCode}），后面的步骤照常进行。`);
 }
 
 
@@ -1535,7 +1566,8 @@ async function remoteStall(label: string, headline: string, detail: string): Pro
 
 
 /**
- * 评审意见关不掉：停下等人。retried = 按用户决定已经换人再修过一轮，这次只剩接受、跳过、停止。大脚本里这个洞同样带着自动填法，单批脚本不沿用。
+ * 评审意见关不掉：停下等人。retried = 按用户决定已经换人再修过一轮，这次还能再选一次「再修一轮」（按处置说明定点再修，
+ * 之后还有没关的走 askResidualDeadlock）。大脚本里这个洞同样带着自动填法，单批脚本不沿用。
  * 两次停下是两个等人点：洞填过一次以后，洞体在每次到达时都会执行；两处共用一个洞的话，第一次停下时填的「再修一轮」
  * 会在再修之后没再问人又执行一遍（2026-12-12 PA-0D-gap 第二次运行就是这样停下，结论还写成了「用户仍要求再修」）。
  */
@@ -1556,6 +1588,8 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
         "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员；仍没关的会回来再问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
       ].join("\n"),
     );
+    // 答复之后要往下派人、写盘：先把回放缓存关掉，免得修订运行接缓存时这些步骤被回放跳过。
+    if (remedy.action === "retry") await closeReplayCache(`review:${batch.id}:${fingerprint(remedy.note)}`);
     state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜评审意见关不掉怎么办｜处置：${remedy.action}｜${remedy.note}`);
     return remedy;
   }
@@ -1564,10 +1598,33 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
     "再修一轮后意见仍没关怎么办",
     [
       ...head,
-      "再修的机会这一次运行已经用过，只剩下面三项。请转告用户后按其决定返回：accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      "再修的机会还剩最后一次。请转告用户后按其决定返回：retry（定点再修一轮：再换一组没参与过的修订员与确认员，只修点名的意见；每条怎么处理写进处置说明，逐条对应意见编号，说明里没点到的意见照「认同的修掉，不认同的给出证据」；修完仍没关的会再停下问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
     ].join("\n"),
   );
+  if (remedy.action === "retry") await closeReplayCache(`again:${batch.id}:${fingerprint(remedy.note)}`);
   state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜再修一轮后意见仍没关怎么办｜处置：${remedy.action}｜${remedy.note}`);
+  return remedy;
+}
+
+
+/**
+ * 定点再修后仍有没关的：第三次停下等人。handled = 主会话已在这次停下时直接处理了剩下的意见（之后由没参与过的收尾核对员
+ * 只读复核）；这里不再提供「再修一轮」。和上面两个一样是单独的等人点：洞填过一次以后，洞体在每次到达时都会执行。
+ */
+async function askResidualDeadlock(batch: BatchSpec, open: ReviewFinding[], label: string): Promise<ResidualRemedy> {
+  log(`⏸ 停下来等人决定：${batch.id} 定点再修后意见仍没关怎么办（仍有 ${open.length} 条）。`);
+  const remedy = await hole<ResidualRemedy>(
+    "定点再修后意见仍没关怎么办",
+    [
+      `批次 ${batch.id}：${label}换人再修过两轮（第二轮是按处置说明的定点再修），仍有未关闭的或新发现的问题。`,
+      ...findingLines(open),
+      "",
+      "请转告用户后按其决定返回：handled（主会话已在这次停下时直接处理了剩下的意见——不是修订员做的：在处置说明里逐条写明改了什么，流程会派一位没参与过的收尾核对员只读复核，全部关闭才继续，仍有没关的就结束运行）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      "再修的机会已经用过两次，这一次不再提供「再修一轮」。",
+    ].join("\n"),
+  );
+  if (remedy.action === "handled") await closeReplayCache(`residual:${batch.id}:${fingerprint(remedy.note)}`);
+  state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜定点再修后意见仍没关怎么办｜处置：${remedy.action}｜${remedy.note}`);
   return remedy;
 }
 
@@ -2678,8 +2735,171 @@ async function oneMoreFixRound(batch: BatchSpec, open: ReviewFinding[], forMerge
 
 
 /**
+ * 「定点再修一轮」：第二个等人点上仍要再修时走这里。换一组没参与过的修订员与确认员，只修点名的意见；
+ * 每条怎么处理由主会话在停下时写进处置说明（directives），原样带给修订员。返回仍未关闭的（含新发现）；
+ * 合并批暂存没成功、运行停下时返回 null（同 oneMoreFixRound）。
+ */
+async function tailFixRound(
+  batch: BatchSpec,
+  open: ReviewFinding[],
+  forMerge: boolean,
+  order: string,
+  directives: string,
+): Promise<ReviewFinding[] | null> {
+  const context = forMerge
+    ? `批次 ${batch.id}：把 origin/${batch.branch} 合进当前分支。合并工单：${order}。`
+    : `批次 ${batch.id}。工单：${order}。`;
+  const what = clip(JSON.stringify(open), 6000);
+  const fixer = spawn(forMerge ? `冲突解决员·${batch.id}·三` : `修订员·${batch.id}·三`, withModel(P_FIX, "fast"));
+  const again = await askFix(
+    fixer,
+    [
+      `${forMerge ? "合并复核" : "评审"}的意见定点再修一轮，换你来收尾，只修下面这些意见。停下等人时定的处置说明逐条对应意见编号；说明里没点到的意见，认同的修掉，不认同的给出证据。${forMerge ? "只改文件，不做任何 git 写操作。" : ""}`,
+      context,
+      `意见：${what}`,
+      directives.trim() === "" ? "处置说明：没有，按意见逐条处理。" : `处置说明：\n${clip(directives, 3000)}`,
+      "",
+      rules(false),
+    ].join("\n"),
+  );
+  // 合并批的确认员核对的是暂存区：修订员的改动先暂存，再派人确认（理由见再修一轮那一处）。
+  if (forMerge && !(await stageAllOrFail(batch))) return null;
+  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·四` : `确认员·${batch.id}·四`, withModel(P_CONFIRM_FIX, "strong"));
+  const confirm = await askFixConfirm(
+    confirmer,
+    [
+      "请从代码独立确认每条意见是否真的关闭（不要采信修订说明），并找出修订引入的新问题。只读，不改任何文件。",
+      context,
+      `待确认的意见：${what}`,
+      `修订回应：${clip(again.responses.join("；"), 3000)}`,
+      `checks 的 item 填意见编号，每一条都要覆盖。${forMerge ? "用 git diff --cached（只读）看暂存结果。" : ""}`,
+      "意见说的是「整件事没做」或涵盖几处的，逐项核对，都做了才算关闭；只做了一部分的算未关闭，写明缺哪几项。",
+      "",
+      rules(false),
+    ].join("\n"),
+  );
+  const outcome = remainingAfter(confirm, open);
+  trail(batch).push(
+    "## 定点再修一轮与确认",
+    directives.trim() === "" ? "- 处置说明：没有" : `- 处置说明：${directives}`,
+    ...again.responses.map((one) => `- ${one}`),
+    ...outcome.checks.map((one) => `- ${one.item}：${one.closed ? "已关闭" : "未关闭"}——${one.evidence}`),
+    "",
+  );
+  return [...outcome.left, ...outcome.fresh];
+}
+
+
+/** 停等记录行首的时间（YYYY-MM-DD HH:MM:SS）；读不出来的返回空串，补回时排在最后。 */
+function stopStampOf(line: string): string {
+  const head = line.slice(2, 21);
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(head) ? head : "";
+}
+
+
+/** 总账「停下来等人的记录」一节里的记录行；处置说明里带换行的，续行跟着首行走。占位的「还没有」不算。 */
+function stopRecordsOf(ledger: string): string[] {
+  const section = /## 停下来等人的记录\n([\s\S]*?)(?=\n## |$)/.exec(ledger);
+  if (section === null) return [];
+  const out: string[] = [];
+  for (const raw of section[1].split("\n")) {
+    const line = raw.trimEnd();
+    if (line.startsWith("- ")) {
+      if (line !== "- 还没有") out.push(line);
+    } else if (line !== "" && !line.startsWith("## ") && out.length > 0) {
+      out[out.length - 1] = `${out[out.length - 1]}\n${line}`;
+    }
+  }
+  return out;
+}
+
+
+/**
+ * 把此前运行记下、这次运行启动时没读到的停等记录补回内存，按时间插到该在的位置。总账每次整份重写；修订运行接上前身的
+ * 缓存时，启动那一刻读总账读的是回放来的旧版本，前身后来记下并已提交的停等记录不在内存里，整份重写会把它们冲掉
+ * （2026-12-13 PA-1A）。必须在关掉回放缓存之后调，否则读到的还是回放结果。
+ * 只补得回已提交的版本和磁盘上的总账里有的记录。返回读到的记录行（去重后的）。
+ */
+async function restoreStopRecords(): Promise<string[]> {
+  const known: string[] = [];
+  const committed = await runGit(["show", `HEAD:${LEDGER_PATH}`]);
+  if (committed.exitCode === 0) known.push(...stopRecordsOf(committed.stdout));
+  const onDisk = await readBack(LEDGER_PATH);
+  if (onDisk !== null) known.push(...stopRecordsOf(onDisk));
+  const seen: string[] = [];
+  for (const line of known) {
+    if (seen.includes(line)) continue;
+    seen.push(line);
+    // 内存里已有这一条（首行对得上，带着续行也算）就不重复补。
+    if (state.holeLog.some((one) => one.startsWith(line))) continue;
+    const stamp = stopStampOf(line);
+    const at = stamp === "" ? -1 : state.holeLog.findIndex((one) => stopStampOf(one) > stamp);
+    if (at === -1) state.holeLog.push(line);
+    else state.holeLog.splice(at, 0, line);
+  }
+  return seen;
+}
+
+
+/** 整份重写之后回读：停等记录一节的标题恰好一个、补回来的记录都还在；不然记下，进最终报告的未覆盖项。 */
+async function verifyStopRecords(expected: string[], where: string): Promise<void> {
+  if (expected.length === 0) return;
+  const back = await readBack(LEDGER_PATH);
+  if (back === null) return;
+  const title = "## 停下来等人的记录";
+  if (back.split("\n").filter((one) => one.trim() === title).length !== 1) ledgerProblem = `${where}：总账里「停下来等人的记录」一节的标题不是恰好一个`;
+  const missing = expected.filter((one) => !back.includes(one));
+  if (missing.length > 0) ledgerProblem = `${where}：总账整份重写后丢了 ${missing.length} 条此前运行留下的停等记录`;
+}
+
+
+/**
+ * 收尾核对：定点再修后仍有没关的，主会话在停下时直接处理了；派一位没参与过的核对员只读复核。
+ * 返回复核后仍未关闭的（含新发现）；合并批暂存没成功、运行停下时返回 null。
+ */
+async function residualCheck(
+  batch: BatchSpec,
+  open: ReviewFinding[],
+  forMerge: boolean,
+  order: string,
+  handled: string,
+): Promise<ReviewFinding[] | null> {
+  state.pending.push(
+    `${batch.id}：评审意见定点再修一轮后仍有 ${open.length} 条没关（${open.map((one) => one.id).join("、")}），在「定点再修后意见仍没关怎么办」停下时由主会话直接处理——${clip(handled, 600)}；已派收尾核对员只读复核，复核之后才进门禁。`,
+  );
+  await restoreStopRecords();
+  await touchLedger();
+  if (forMerge && !(await stageAllOrFail(batch))) return null;
+  const checker = spawn(forMerge ? `合并收尾核对员·${batch.id}·一` : `收尾核对员·${batch.id}·一`, withModel(P_CONFIRM_FIX, "strong"));
+  const confirm = await askFixConfirm(
+    checker,
+    [
+      "主会话在运行停下时直接处理了一批评审意见（不是修订员做的）。请从代码独立确认每条是否真的关闭（不要采信处理说明），并找出处理引入的新问题。只读，不改任何文件。",
+      forMerge ? `批次 ${batch.id}：把 origin/${batch.branch} 合进当前分支。合并工单：${order}。` : `批次 ${batch.id}。工单：${order}。`,
+      `待确认的意见：${clip(JSON.stringify(open), 6000)}`,
+      `处理说明（主会话直接处理，逐条对应意见编号）：${clip(handled, 3000)}`,
+      `checks 的 item 填意见编号，每一条都要覆盖。${forMerge ? "用 git diff --cached（只读）看暂存结果。" : ""}`,
+      "意见说的是「整件事没做」或涵盖几处的，逐项核对，都做了才算关闭；只做了一部分的算未关闭，写明缺哪几项。",
+      "",
+      rules(false),
+    ].join("\n"),
+  );
+  const outcome = remainingAfter(confirm, open);
+  trail(batch).push(
+    "## 收尾核对（主会话处理剩余意见）",
+    `- 处理说明：${handled}`,
+    ...outcome.checks.map((one) => `- ${one.item}：${one.closed ? "已关闭" : "未关闭"}——${one.evidence}`),
+    "",
+  );
+  return [...outcome.left, ...outcome.fresh];
+}
+
+
+/**
  * 评审意见关不掉时停下等人；返回最终仍未关闭的意见与处置说明。
- * 「再修一轮」只做一次：换新的修订员与确认员再修、再确认，仍没关的回来再问一次——不替用户决定接受。
+ * 第一次停下选「再修一轮」：换新的修订员与确认员再修、再确认，仍没关的回来再问一次——不替用户决定接受。
+ * 第二次停下还能再选一次「再修一轮」：按处置说明定点再修一轮；定点后仍有没关的停下第三次，主会话可以在停下时直接处理
+ * （经没参与过的收尾核对员只读复核，全关才往下走），或接受、跳过、停止。第三次停下不再提供「再修一轮」。
  */
 async function reviewDeadlock(
   batch: BatchSpec,
@@ -2714,12 +2934,31 @@ async function reviewDeadlock(
     const skipped = await skipBatch(batch, again.note);
     return { left, note: again.note, skipped, stopped: !skipped };
   }
-  if (again.action === "retry") {
-    // 换新的修订员与确认员只有一组名字，再修一次会重名；如实停下，交回主会话。
-    state.stopped = `${batch.id} 评审意见再修一轮后仍没关，用户仍要求再修：一次运行里只再修一轮，要再修请另开运行。`;
-    return { left, note: again.note, skipped: false, stopped: true };
+  if (again.action !== "retry") return { left, note: `再修一轮后仍未关闭；${again.note}`, skipped: false, stopped: false };
+  // 第二次仍要再修：按处置说明定点再修一轮（这一段往下都写在答复之后，关回放缓存的事在等人点里做）。
+  const tail = await tailFixRound(batch, left, forMerge, order, again.note);
+  if (tail === null) return { left, note: again.note, skipped: false, stopped: true };
+  if (tail.length === 0) return { left: tail, note: again.note, skipped: false, stopped: false };
+  // 定点再修后还有没关的：再停下问一次，不替用户决定接受。
+  await writeTrail(batch, batch.title);
+  const last = await askResidualDeadlock(batch, tail, label);
+  if (last.action === "stop") {
+    state.stopped = `${batch.id} 评审意见关不掉：定点再修一轮后仍有 ${tail.length} 条没关——${last.note}`;
+    return { left: tail, note: last.note, skipped: false, stopped: true };
   }
-  return { left, note: `再修一轮后仍未关闭；${again.note}`, skipped: false, stopped: false };
+  if (last.action === "skip") {
+    const skipped = await skipBatch(batch, last.note);
+    return { left: tail, note: last.note, skipped, stopped: !skipped };
+  }
+  if (last.action === "accept") return { left: tail, note: `定点再修后仍未关闭；${last.note}`, skipped: false, stopped: false };
+  // 主会话已在停下时直接处理了剩下的意见：派没参与过的核对员只读复核，全关才往下走。
+  const rest = await residualCheck(batch, tail, forMerge, order, last.note);
+  if (rest === null) return { left: tail, note: last.note, skipped: false, stopped: true };
+  if (rest.length > 0) {
+    state.stopped = `${batch.id} 评审意见关不掉：定点再修一轮后仍有 ${tail.length} 条没关，主会话处理、收尾核对员复核后仍有 ${rest.length} 条没关或新发现——${last.note}`;
+    return { left: rest, note: last.note, skipped: false, stopped: true };
+  }
+  return { left: rest, note: last.note, skipped: false, stopped: false };
 }
 
 
@@ -3127,16 +3366,14 @@ async function publishLedger(note: string): Promise<void> {
 
 /**
  * 接上此前运行留下的停等记录。总账每次运行都整份重写，不接回来，前面的批次停下来等过谁
- * 就从文件里看不到了（只有 git 历史里才有）。
+ * 就从文件里看不到了（只有 git 历史里才有）。解析与收尾时补回用的是同一个函数（stopRecordsOf）：
+ * 处置说明里带换行的，续行跟着首行走；两处解析不一致的话，收尾补回会把同一条再补一遍。
  */
 async function loadHoleLog(): Promise<void> {
   const old = await readBack(LEDGER_PATH);
   if (old === null) return;
-  const section = /## 停下来等人的记录\n([\s\S]*)$/.exec(old);
-  if (section === null) return;
-  for (const raw of linesOf(section[1])) {
-    const line = raw.trim();
-    if (line.startsWith("- ") && line !== "- 还没有" && !state.holeLog.includes(line)) state.holeLog.push(line);
+  for (const line of stopRecordsOf(old)) {
+    if (!state.holeLog.includes(line)) state.holeLog.push(line);
   }
 }
 
@@ -3371,10 +3608,18 @@ state.summary = `${totalBatchText()}个批次：落地 ${landedCount} 个${skipp
 // 收尾才写运行编号。换模型新开的运行按「命令 + 参数」接前身的缓存，从没做完的那一步接着做；
 // 运行途中的写盘内容或命令参数里一出现运行编号，缓存就从那一步断开、后面整批从头重做。
 state.runNote = `${run.id}${run.resumedFrom === undefined ? "" : `（接续自 ${run.resumedFrom}）`}`;
+// 整份重写总账之前：接上前身缓存的运行，启动时读总账读的是回放来的旧版本，前身后来记下、已提交的停等记录不在内存里，
+// 不补回来就会被这次重写冲掉（2026-12-13 PA-1A）。运行编号此刻已经定了，下面这条命令的参数必然是新的，回放缓存从它这里关上。
+// 回放阶段留下的「总账回读不一致」读的是前身日志里的旧内容，不是这一次的真实读回：只在这样的运行里清掉，
+// 下面的整份重写会重新回读，真有不一致会重新记上。从头开始的运行不清——那里的回读不一致就是真的。
+await closeReplayCache(`wrap:${state.runNote}`);
+if (state.runNote.includes("接续自")) ledgerProblem = "";
+const committedStops = await restoreStopRecords();
 // 合并进行中时只写总账、不动留痕：合并现场原样留给下一次运行接手。
 const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
 if (target !== null && merging.exitCode !== 0) await writeTrail(target, target.title);
 await touchLedger();
+await verifyStopRecords(committedStops, "收尾");
 
 // 把总账的最后状态存进 git：只提交记录目录，不碰别的未完成改动；合并进行中时不做任何提交。
 const leftover = await runGit(["status", "--porcelain"]);

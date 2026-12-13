@@ -13,7 +13,8 @@ async function askStartHole(problem: string): Promise<RetryOrStop> {
 }
 
 /**
- * 评审意见关不掉：停下等人。retried = 按用户决定已经换人再修过一轮，这次只剩接受、跳过、停止。大脚本里这个洞同样带着自动填法，单批脚本不沿用。
+ * 评审意见关不掉：停下等人。retried = 按用户决定已经换人再修过一轮，这次还能再选一次「再修一轮」（按处置说明定点再修，
+ * 之后还有没关的走 askResidualDeadlock）。大脚本里这个洞同样带着自动填法，单批脚本不沿用。
  * 两次停下是两个等人点：洞填过一次以后，洞体在每次到达时都会执行；两处共用一个洞的话，第一次停下时填的「再修一轮」
  * 会在再修之后没再问人又执行一遍（2026-12-12 PA-0D-gap 第二次运行就是这样停下，结论还写成了「用户仍要求再修」）。
  */
@@ -34,6 +35,8 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
         "请转告用户后按其决定返回：retry（再修一轮，换新的修订员与确认员；仍没关的会回来再问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
       ].join("\n"),
     );
+    // 答复之后要往下派人、写盘：先把回放缓存关掉，免得修订运行接缓存时这些步骤被回放跳过。
+    if (remedy.action === "retry") await closeReplayCache(`review:${batch.id}:${fingerprint(remedy.note)}`);
     state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜评审意见关不掉怎么办｜处置：${remedy.action}｜${remedy.note}`);
     return remedy;
   }
@@ -42,10 +45,32 @@ async function askReviewDeadlock(batch: BatchSpec, open: ReviewFinding[], label:
     "再修一轮后意见仍没关怎么办",
     [
       ...head,
-      "再修的机会这一次运行已经用过，只剩下面三项。请转告用户后按其决定返回：accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      "再修的机会还剩最后一次。请转告用户后按其决定返回：retry（定点再修一轮：再换一组没参与过的修订员与确认员，只修点名的意见；每条怎么处理写进处置说明，逐条对应意见编号，说明里没点到的意见照「认同的修掉，不认同的给出证据」；修完仍没关的会再停下问一次，不会自动算作接受）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
     ].join("\n"),
   );
+  if (remedy.action === "retry") await closeReplayCache(`again:${batch.id}:${fingerprint(remedy.note)}`);
   state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜再修一轮后意见仍没关怎么办｜处置：${remedy.action}｜${remedy.note}`);
+  return remedy;
+}
+
+/**
+ * 定点再修后仍有没关的：第三次停下等人。handled = 主会话已在这次停下时直接处理了剩下的意见（之后由没参与过的收尾核对员
+ * 只读复核）；这里不再提供「再修一轮」。和上面两个一样是单独的等人点：洞填过一次以后，洞体在每次到达时都会执行。
+ */
+async function askResidualDeadlock(batch: BatchSpec, open: ReviewFinding[], label: string): Promise<ResidualRemedy> {
+  log(`⏸ 停下来等人决定：${batch.id} 定点再修后意见仍没关怎么办（仍有 ${open.length} 条）。`);
+  const remedy = await hole<ResidualRemedy>(
+    "定点再修后意见仍没关怎么办",
+    [
+      `批次 ${batch.id}：${label}换人再修过两轮（第二轮是按处置说明的定点再修），仍有未关闭的或新发现的问题。`,
+      ...findingLines(open),
+      "",
+      "请转告用户后按其决定返回：handled（主会话已在这次停下时直接处理了剩下的意见——不是修订员做的：在处置说明里逐条写明改了什么，流程会派一位没参与过的收尾核对员只读复核，全部关闭才继续，仍有没关的就结束运行）/ accept（接受这些意见暂不关闭，记入总账后继续）/ skip（跳过本批）/ stop（结束运行）。",
+      "再修的机会已经用过两次，这一次不再提供「再修一轮」。",
+    ].join("\n"),
+  );
+  if (remedy.action === "handled") await closeReplayCache(`residual:${batch.id}:${fingerprint(remedy.note)}`);
+  state.holeLog.push(`- ${await nowStamp()}｜${batch.id}｜定点再修后意见仍没关怎么办｜处置：${remedy.action}｜${remedy.note}`);
   return remedy;
 }
 

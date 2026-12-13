@@ -714,6 +714,18 @@ async function runNode(args: string[], timeoutMs = 300_000): Promise<RunOutcome>
 }
 
 
+/**
+ * 关掉回放缓存。修订运行接上前身的缓存时，命令与参数和前身一样的世界步骤只回放结果、不真执行；要到第一条真执行的命令
+ * 出现，缓存才关上，之后的命令与写盘全部真做。等人点拿到会往下派人、写盘的答复之后调它：参数里带着答复的指纹，
+ * 答复和前身的不一样就必然现跑。不关的话，答复之后的写盘可能按「和前身一样」被回放跳过——2026-12-13 PA-1A 接缓存续跑时
+ * 总账就是被这样跳块写坏的。这条命令只读、不留东西；没跑成也不拦流程。
+ */
+async function closeReplayCache(tag: string): Promise<void> {
+  const shut = await runNode(["-e", "process.exit(0)", `pa-cache-boundary:${tag}`]);
+  if (shut.exitCode !== 0) log(`关回放缓存的那条命令没跑成（退出码 ${shut.exitCode}），后面的步骤照常进行。`);
+}
+
+
 async function runNpm(args: string[], timeoutMs: number, tail: number): Promise<RunOutcome> {
   try {
     return await world.run("npm", args, { timeoutMs, output: { tail } });
@@ -2577,6 +2589,69 @@ async function gateStage(context: BatchContext, note: string): Promise<StageOutc
 }
 
 
+/** 停等记录行首的时间（YYYY-MM-DD HH:MM:SS）；读不出来的返回空串，补回时排在最后。 */
+function stopStampOf(line: string): string {
+  const head = line.slice(2, 21);
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(head) ? head : "";
+}
+
+
+/** 总账「停下来等人的记录」一节里的记录行；处置说明里带换行的，续行跟着首行走。占位的「还没有」不算。 */
+function stopRecordsOf(ledger: string): string[] {
+  const section = /## 停下来等人的记录\n([\s\S]*?)(?=\n## |$)/.exec(ledger);
+  if (section === null) return [];
+  const out: string[] = [];
+  for (const raw of section[1].split("\n")) {
+    const line = raw.trimEnd();
+    if (line.startsWith("- ")) {
+      if (line !== "- 还没有") out.push(line);
+    } else if (line !== "" && !line.startsWith("## ") && out.length > 0) {
+      out[out.length - 1] = `${out[out.length - 1]}\n${line}`;
+    }
+  }
+  return out;
+}
+
+
+/**
+ * 把此前运行记下、这次运行启动时没读到的停等记录补回内存，按时间插到该在的位置。总账每次整份重写；修订运行接上前身的
+ * 缓存时，启动那一刻读总账读的是回放来的旧版本，前身后来记下并已提交的停等记录不在内存里，整份重写会把它们冲掉
+ * （2026-12-13 PA-1A）。必须在关掉回放缓存之后调，否则读到的还是回放结果。
+ * 只补得回已提交的版本和磁盘上的总账里有的记录。返回读到的记录行（去重后的）。
+ */
+async function restoreStopRecords(): Promise<string[]> {
+  const known: string[] = [];
+  const committed = await runGit(["show", `HEAD:${LEDGER_PATH}`]);
+  if (committed.exitCode === 0) known.push(...stopRecordsOf(committed.stdout));
+  const onDisk = await readBack(LEDGER_PATH);
+  if (onDisk !== null) known.push(...stopRecordsOf(onDisk));
+  const seen: string[] = [];
+  for (const line of known) {
+    if (seen.includes(line)) continue;
+    seen.push(line);
+    // 内存里已有这一条（首行对得上，带着续行也算）就不重复补。
+    if (state.holeLog.some((one) => one.startsWith(line))) continue;
+    const stamp = stopStampOf(line);
+    const at = stamp === "" ? -1 : state.holeLog.findIndex((one) => stopStampOf(one) > stamp);
+    if (at === -1) state.holeLog.push(line);
+    else state.holeLog.splice(at, 0, line);
+  }
+  return seen;
+}
+
+
+/** 整份重写之后回读：停等记录一节的标题恰好一个、补回来的记录都还在；不然记下，进最终报告的未覆盖项。 */
+async function verifyStopRecords(expected: string[], where: string): Promise<void> {
+  if (expected.length === 0) return;
+  const back = await readBack(LEDGER_PATH);
+  if (back === null) return;
+  const title = "## 停下来等人的记录";
+  if (back.split("\n").filter((one) => one.trim() === title).length !== 1) ledgerProblem = `${where}：总账里「停下来等人的记录」一节的标题不是恰好一个`;
+  const missing = expected.filter((one) => !back.includes(one));
+  if (missing.length > 0) ledgerProblem = `${where}：总账整份重写后丢了 ${missing.length} 条此前运行留下的停等记录`;
+}
+
+
 // ── 收尾批次：同步文档与清单 → 门禁 → 提交推送 → 构建发行包 → 本地 main 对齐 ──
 /** 收尾第一阶段：文档同步与验收清单并行写，独立读者挑不清楚的地方，收尾评审员核对事实。 */
 async function wrapDocs(context: BatchContext): Promise<void> {
@@ -2910,16 +2985,14 @@ async function publishLedger(note: string): Promise<void> {
 
 /**
  * 接上此前运行留下的停等记录。总账每次运行都整份重写，不接回来，前面的批次停下来等过谁
- * 就从文件里看不到了（只有 git 历史里才有）。
+ * 就从文件里看不到了（只有 git 历史里才有）。解析与收尾时补回用的是同一个函数（stopRecordsOf）：
+ * 处置说明里带换行的，续行跟着首行走；两处解析不一致的话，收尾补回会把同一条再补一遍。
  */
 async function loadHoleLog(): Promise<void> {
   const old = await readBack(LEDGER_PATH);
   if (old === null) return;
-  const section = /## 停下来等人的记录\n([\s\S]*)$/.exec(old);
-  if (section === null) return;
-  for (const raw of linesOf(section[1])) {
-    const line = raw.trim();
-    if (line.startsWith("- ") && line !== "- 还没有" && !state.holeLog.includes(line)) state.holeLog.push(line);
+  for (const line of stopRecordsOf(old)) {
+    if (!state.holeLog.includes(line)) state.holeLog.push(line);
   }
 }
 
@@ -3149,10 +3222,18 @@ state.summary = `${totalBatchText()}个批次：落地 ${landedCount} 个${skipp
 // 收尾才写运行编号。换模型新开的运行按「命令 + 参数」接前身的缓存，从没做完的那一步接着做；
 // 运行途中的写盘内容或命令参数里一出现运行编号，缓存就从那一步断开、后面整批从头重做。
 state.runNote = `${run.id}${run.resumedFrom === undefined ? "" : `（接续自 ${run.resumedFrom}）`}`;
+// 整份重写总账之前：接上前身缓存的运行，启动时读总账读的是回放来的旧版本，前身后来记下、已提交的停等记录不在内存里，
+// 不补回来就会被这次重写冲掉（2026-12-13 PA-1A）。运行编号此刻已经定了，下面这条命令的参数必然是新的，回放缓存从它这里关上。
+// 回放阶段留下的「总账回读不一致」读的是前身日志里的旧内容，不是这一次的真实读回：只在这样的运行里清掉，
+// 下面的整份重写会重新回读，真有不一致会重新记上。从头开始的运行不清——那里的回读不一致就是真的。
+await closeReplayCache(`wrap:${state.runNote}`);
+if (state.runNote.includes("接续自")) ledgerProblem = "";
+const committedStops = await restoreStopRecords();
 // 合并进行中时只写总账、不动留痕：合并现场原样留给下一次运行接手。
 const merging = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
 if (target !== null && merging.exitCode !== 0) await writeTrail(target, target.title);
 await touchLedger();
+await verifyStopRecords(committedStops, "收尾");
 
 // 把总账的最后状态存进 git：只提交记录目录，不碰别的未完成改动；合并进行中时不做任何提交。
 const leftover = await runGit(["status", "--porcelain"]);

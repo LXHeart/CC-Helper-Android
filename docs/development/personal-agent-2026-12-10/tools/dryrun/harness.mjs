@@ -10,7 +10,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { defaultAnswer } from "./behaviors.mjs";
-import { APP, censusOf, mutate, syncNails } from "./fixture.mjs";
+import { APP, PA_DIR, censusOf, mutate, syncNails } from "./fixture.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** 与 workflow.dwf.ts 里 buildRelease() 用的是同一个绝对路径。 */
@@ -179,11 +179,61 @@ function refusedMerge(env) {
   };
 }
 
+/** 与单批脚本里的 LEDGER_PATH 相同（相对仓库根）。 */
+const LEDGER_PATH = `${PA_DIR}/LEDGER.md`;
+const STOP_TITLE = "## 停下来等人的记录";
+
+/** 把几行停等记录接进一份总账的「停下来等人的记录」一节（去掉占位的「还没有」）；一节的形状照脚本渲染的样子：标题、空行、记录。 */
+function withStopRecords(ledger, lines) {
+  const added = lines.join("\n");
+  if (ledger === "") return `${STOP_TITLE}\n\n${added}\n`;
+  const at = ledger.indexOf(STOP_TITLE);
+  if (at < 0) return `${ledger.replace(/\n*$/, "\n")}\n${STOP_TITLE}\n\n${added}\n`;
+  const head = ledger.slice(0, at);
+  let rest = ledger.slice(at + STOP_TITLE.length);
+  const next = rest.search(/\n## /);
+  const tail = next >= 0 ? rest.slice(next) : "";
+  if (next >= 0) rest = rest.slice(0, next);
+  const kept = rest.replace(/\n- 还没有(?=\n|$)/, "").trim();
+  return `${head}${STOP_TITLE}\n\n${kept === "" ? "" : `${kept}\n`}${added}\n${tail}`;
+}
+
+/**
+ * 接续运行的两种现场在夹具里造不出来，只能在命令上拦（剧本 batch-resume-stops）。
+ * committedStops：已提交的总账（git show HEAD:<总账>）的停等记录一节里多出这几行——前身后来记下、已提交，
+ *   而这次运行启动时读的是回放来的旧版本，内存里没有它们。
+ * corruptLedgerReads：总账写过之后，接下来这么多次「回读总账」（node -e <读文件的小脚本> <总账路径>）读回的内容和写进去的不一样，
+ *   相当于接上前身缓存的运行在回放阶段读回前身日志里的旧内容。
+ */
+function resumedRunFacts(env, cmd, args) {
+  const state = env.readState();
+  if (cmd === "git" && Array.isArray(state.committedStops) && state.committedStops.length > 0 && args.at(-2) === "show" && args.at(-1) === `HEAD:${LEDGER_PATH}`) {
+    const real = spawnSync(cmd, args, { cwd: env.repo, env: env.childEnv, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+    if (real.error !== undefined) throw real.error;
+    if ((real.status ?? -1) !== 0) return { exitCode: real.status ?? -1, stdout: "", stderr: real.stderr ?? "" };
+    return { exitCode: 0, stdout: withStopRecords(real.stdout, state.committedStops), stderr: "" };
+  }
+  // 写总账是 5 个参数（脚本、路径、内容、"w" 或 "a"），回读是 3 个（脚本、路径）。
+  if (cmd === "node" && args[0] === "-e" && args[2] === LEDGER_PATH) {
+    if (args.length === 5) {
+      if (state.ledgerWritten !== true) env.updateState((current) => void (current.ledgerWritten = true));
+      return null;
+    }
+    if (args.length === 3 && state.ledgerWritten === true && (state.corruptLedgerReads ?? 0) > 0) {
+      env.updateState((current) => void (current.corruptLedgerReads = current.corruptLedgerReads - 1));
+      return { exitCode: 0, stdout: "（空跑桩：回放来的旧内容，和这一次写进去的不一样）\n", stderr: "" };
+    }
+  }
+  return null;
+}
+
 export function makeWorld(env) {
   return {
     async run(cmd, args) {
       // at：这条命令执行时时间线已有几笔。剧本据此分「收尾之前」与「收尾之后」。
       env.commands.push({ cmd, args, at: env.timeline.length });
+      const faked = resumedRunFacts(env, cmd, args);
+      if (faked !== null) return faked;
       if (cmd === AAPT2) return fakeAapt(env, args);
       if (!COMMANDS.has(cmd)) throw new Error(`dryrun: 工作流用了没登记的命令「${cmd}」`);
       if (cmd === "git") {
@@ -292,7 +342,8 @@ export function makeFacade(env, runDef) {
       }
       return answer;
     },
-    run: { id: env.runId },
+    // resumedFrom：剧本要演「接上前身缓存的续跑运行」时给（脚本只在收尾时读它）。
+    run: { id: env.runId, resumedFrom: runDef.resumedFrom },
   };
 }
 

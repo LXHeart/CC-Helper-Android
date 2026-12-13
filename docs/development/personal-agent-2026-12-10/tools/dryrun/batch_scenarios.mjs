@@ -116,6 +116,14 @@ function hasAtPause(c, holder, env, needle, label) {
 }
 const asks = (env, pattern) => env.askLog.filter((one) => pattern.test(one.name));
 const names = (env, pattern) => asks(env, pattern).map((one) => one.name);
+/** 某个等人点答完之后执行的第一条世界步骤。「关回放缓存」应当排在最前：之后的派人与写盘不能被回放跳过。 */
+function firstCommandAfterHole(env, name) {
+  const at = env.timeline.findIndex((one) => one.kind === "hole" && one.name === name);
+  return at < 0 ? undefined : env.commands.find((one) => one.at > at);
+}
+/** 这条世界步骤是不是「关回放缓存」的那条只读命令（node -e … pa-cache-boundary:<前缀>…）。 */
+const isBoundary = (command, prefix) =>
+  command !== undefined && command.cmd === "node" && String(command.args.at(-1)).startsWith(`pa-cache-boundary:${prefix}`);
 const agentsOf = (env) => env.agents.map((one) => one.name);
 const branchOf = (env) => gitOk(env, ["branch", "--show-current"]).trim();
 const planOf = (env) => JSON.parse(read(env, PLAN) ?? "null");
@@ -346,6 +354,12 @@ async function landFast(env, ids, { push = true } = {}) {
   if (push) gitOk(env, ["push", "-q", "origin", "HEAD:main"]);
 }
 
+/** 同 stubbornReview，但定点再修之后那位新的确认员（·四）走默认演技、认可关闭：定点再修把意见修掉了的情形。 */
+const stubbornUntilTail = (id) => {
+  const stubborn = stubbornReview(id);
+  return async (context) => (/^确认员·[0-9A-Za-z-]+·四$/.test(context.name) ? undefined : stubborn(context));
+};
+
 /** 两位评审员咬定 C1 / T1 不放，每一任确认员都说没关：修订与第三方确认两轮都关不掉，走到「评审意见关不掉怎么办」。 */
 function stubbornReview(id) {
   return askWith([
@@ -400,6 +414,7 @@ const MERGE_FIX_MARK = "复核意见处理后的补记（空跑桩）";
 const MERGE_FIX_MARK_1 = "第 1 轮修订的补记（空跑桩）";
 const MERGE_FIX_MARK_2 = "第 2 轮修订的补记（空跑桩）";
 const MERGE_FIX_MARK_AGAIN = "再修一轮的补记（空跑桩）";
+const MERGE_FIX_MARK_TAIL = "定点再修一轮的补记（空跑桩）";
 
 // ═══════════════════════════════ 剧本 ═══════════════════════════════
 /** 门禁停下等人那一刻磁盘上的 PA-1A 留痕（见 captureTrail）。 */
@@ -414,6 +429,41 @@ const deadlockSecondTrail = new WeakMap();
 const mergeFixStaged = new WeakMap();
 /** 合并批：再修一轮里，新的合并确认员被问到那一刻的暂存区（见 captureAtConfirm）。 */
 const mergeAgainStaged = new WeakMap();
+/** 定点再修之后、第三次停下等人那一刻磁盘上的留痕（见 captureTrail）。 */
+const deadlockThirdTrail = new WeakMap();
+/** 停下等人时写进处置说明的文字里带换行：这条停等记录在总账里占两行，续行要跟着首行走。 */
+const MULTILINE_NOTE = "先停下来我自己看代码\n第二行：处置说明里带换行";
+/** 再开同一批时，开工后头一次派人之前磁盘上的总账（见 batch-stop-continuation）。 */
+const startupLedger = new WeakMap();
+/** 合并批：定点再修一轮里，新的合并确认员被问到那一刻的暂存区（见 captureAtConfirm）。 */
+const mergeTailStaged = new WeakMap();
+/** 第二个等人点上主会话写进处置说明的每条怎么处理（定点再修的修订员应当拿到它）。 */
+const TAIL_DIRECTIVES = "定点修：C1 改代码，T1 补测试";
+const MERGE_TAIL_DIRECTIVES = "定点修：M1 的补记换成复核后的说法";
+/** 第三个等人点上主会话写的处理说明（收尾核对员应当拿到它）。 */
+const HANDLED_NOTE = "主会话把 T1 缺的测试补上了，C1 的注释改了";
+/** 咬定两条都没关：给每一任确认员与收尾核对员用。 */
+const stillOpen = () => ({
+  checks: [
+    { item: "C1", closed: false, evidence: "空跑桩：认为没关" },
+    { item: "T1", closed: false, evidence: "空跑桩：认为没关" },
+  ],
+  newIssues: [],
+});
+/**
+ * 续跑运行收尾时要补回的那条停等记录：前身记下并已提交，处置说明里带换行。
+ * 时间戳要早于假时钟的起点（2025-12-11 04:26）：补回是按时间插进这次运行自己的记录里，
+ * 比这次运行还晚的话，「按时间插」与「一律接在最后」的结果相同，剧本就盯不住。
+ */
+const LOST_STAMP = "2025-12-10 12:00:00";
+const LOST_STOP = `- ${LOST_STAMP} +0800｜PA-0D｜口径对不上怎么办｜处置：retry｜空跑桩：前身记下并已提交、这次启动没读到的记录\n  续行：处置说明里带换行`;
+/** 定点再修那一轮的共同事实：修订员拿到了处置说明；第二个等人点答完之后、派人之前先关回放缓存；留痕落盘。 */
+function expectTailFix(c, env, id) {
+  c.has(asks(env, new RegExp(`^修订员·${id}·三$`))[0]?.prompt ?? "", `处置说明：\n${TAIL_DIRECTIVES}`, "定点再修的修订员应拿到停下时写进处置说明的每条怎么处理");
+  c.ok(isBoundary(firstCommandAfterHole(env, "再修一轮后意见仍没关怎么办"), "again:"), "第二个等人点答「再修一轮」之后、派人之前应先关回放缓存");
+  c.has(read(env, `${REVIEWS}/${id}.md`) ?? "", "## 定点再修一轮与确认", "定点再修那一轮的修订与确认要落盘");
+  c.has(read(env, `${REVIEWS}/${id}.md`) ?? "", `- 处置说明：${TAIL_DIRECTIVES}`, "留痕应记下定点再修依据的处置说明");
+}
 
 export const SCENARIOS = [
   {
@@ -698,7 +748,7 @@ export const SCENARIOS = [
 
   {
     id: "batch-review-deadlock",
-    title: "评审意见关不掉：接受后带着未关闭的意见落地并逐条进发现；再修一轮之后仍没关的回来再问（停止 / 接受 / 仍要再修则如实停下），不替用户决定接受",
+    title: "评审意见关不掉：接受后带着未关闭的意见落地并逐条进发现；再修一轮之后仍没关的回来再问（停止 / 接受 / 再要一轮定点再修，定点之后仍没关的如实停下），不替用户决定接受",
     fixture: seeded,
     prepareEvery: withClock(),
     runs: [
@@ -734,7 +784,8 @@ export const SCENARIOS = [
           expectNotDone(c, env, "PA-2A", "PA-2A 评审意见关不掉：再修一轮后仍有 2 条没关——先停下来我自己看代码");
           c.eq(holeNames(env), ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办"], "停下等人的顺序：再修一轮之后又停一次");
           c.has(env.holeLog[1]?.prompt ?? "", "换新的修订员与确认员又修了一轮，仍有未关闭的或新发现的问题。", "第二次停下时应说明已经再修过一轮");
-          c.lacks(env.holeLog[1]?.prompt ?? "", "retry（", "第二次停下时不再提供「再修一轮」");
+          c.has(env.holeLog[1]?.prompt ?? "", "retry（定点再修一轮", "第二次停下时应提供定点再修一轮");
+          c.ok(isBoundary(firstCommandAfterHole(env, "评审意见关不掉怎么办"), "review:"), "第一个等人点答「再修一轮」之后、派人之前应先关回放缓存");
           c.eq(names(env, /^确认员·PA-2A/), ["确认员·PA-2A", "确认员·PA-2A·二", "确认员·PA-2A·三"], "再修一轮之后由新的确认员再看一次");
           // 原修订员三次（两轮修订各一次、第一任确认员说没关后再处理一次），再修一轮换新的修订员一次。
           c.eq(names(env, /^修订员·PA-2A/), ["修订员·PA-2A", "修订员·PA-2A", "修订员·PA-2A", "修订员·PA-2A·二"], "再修一轮由新的修订员做");
@@ -780,15 +831,284 @@ export const SCENARIOS = [
         ...run("PA-3A", { serial: 4 }),
         holes: {
           "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
-          "再修一轮后意见仍没关怎么办": [REMEDY("retry", "继续修")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", TAIL_DIRECTIVES)],
+          "定点再修后意见仍没关怎么办": [captureTrail(REMEDY("stop", "先停下来我自己看代码"), deadlockThirdTrail, "PA-3A")],
         },
         ask: stubbornReview("PA-3A"),
         verify: async (c, env) => {
-          // 第二次停下时提示里已经没有「再修一轮」；填洞的人仍返回 retry，脚本不能把它当成接受，也不能重名再修，要如实停下。
-          expectNotDone(c, env, "PA-3A", "PA-3A 评审意见再修一轮后仍没关，用户仍要求再修：一次运行里只再修一轮，要再修请另开运行。");
-          c.eq(names(env, /^修订员·PA-3A/), ["修订员·PA-3A", "修订员·PA-3A", "修订员·PA-3A", "修订员·PA-3A·二"], "只再修一轮");
+          // 第二次停下还能再要一轮定点再修（换一组新的人，按处置说明修）；定点之后仍没关的停下第三次，这里不再提供「再修一轮」，
+          // 用户选停止就如实停下。
+          expectNotDone(c, env, "PA-3A", "PA-3A 评审意见关不掉：定点再修一轮后仍有 2 条没关——先停下来我自己看代码");
+          c.eq(holeNames(env), ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "定点再修后意见仍没关怎么办"], "停下等人的顺序：再修一轮、定点再修之后又停一次");
+          c.has(env.holeLog[1]?.prompt ?? "", "retry（定点再修一轮", "第二次停下时应提供定点再修一轮");
+          c.has(env.holeLog[2]?.prompt ?? "", "换人再修过两轮（第二轮是按处置说明的定点再修）", "第三次停下时应说明已经定点再修过一轮");
+          c.lacks(env.holeLog[2]?.prompt ?? "", "retry（", "第三次停下时不再提供「再修一轮」");
+          c.eq(names(env, /^修订员·PA-3A/), ["修订员·PA-3A", "修订员·PA-3A", "修订员·PA-3A", "修订员·PA-3A·二", "修订员·PA-3A·三"], "再修一轮、定点再修一轮各换一位新的修订员");
+          c.eq(names(env, /^确认员·PA-3A/), ["确认员·PA-3A", "确认员·PA-3A·二", "确认员·PA-3A·三", "确认员·PA-3A·四"], "定点再修之后由又一位新的确认员再看一次");
+          expectTailFix(c, env, "PA-3A");
+          c.ok(isBoundary(firstCommandAfterHole(env, "评审意见关不掉怎么办"), "review:"), "第一个等人点答「再修一轮」之后、派人之前应先关回放缓存");
           c.eq(new Set(agentsOf(env)).size, agentsOf(env).length, "子代理名称不应重复");
-          c.lacks(read(env, `${REVIEWS}/PA-3A.md`) ?? "", "## 经用户同意暂时不关闭的意见", "没关的意见不能被写成「经同意暂不关闭」");
+          const trail = read(env, `${REVIEWS}/PA-3A.md`) ?? "";
+          // 第三次停下等人那一刻，定点再修那一轮的修订与新的确认已经在磁盘上的留痕里。
+          hasAtPause(c, deadlockThirdTrail, env, "## 定点再修一轮与确认", "第三次停下那一刻留痕里应有定点再修的修订与确认");
+          c.lacks(trail, "## 经用户同意暂时不关闭的意见", "没关的意见不能被写成「经同意暂不关闭」");
+          c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).length, 0, "停下时意见原样留着，不算暂不关闭");
+          c.has(read(env, LEDGER) ?? "", "｜PA-3A｜定点再修后意见仍没关怎么办｜处置：stop｜先停下来我自己看代码", "总账里的等人记录：第三次停下记在它自己的等人点上");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-review-tail",
+    title: "定点再修一轮：第二次停下仍要再修时换一组新的人、按处置说明只修点名的意见，修完全关就落地；定点后仍没关、用户选接受，记成经同意暂不关闭并写明是定点再修之后",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-2A", { serial: 1 }),
+        prepare: landed(ORDER.slice(0, 10)),
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", TAIL_DIRECTIVES)],
+        },
+        ask: stubbornUntilTail("PA-2A"),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-2A", { holes: ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办"] });
+          c.eq(names(env, /^修订员·PA-2A/), ["修订员·PA-2A", "修订员·PA-2A", "修订员·PA-2A", "修订员·PA-2A·二", "修订员·PA-2A·三"], "再修一轮、定点再修一轮各换一位新的修订员");
+          c.eq(names(env, /^确认员·PA-2A/), ["确认员·PA-2A", "确认员·PA-2A·二", "确认员·PA-2A·三", "确认员·PA-2A·四"], "定点再修之后由又一位新的确认员确认，它认可关闭");
+          expectTailFix(c, env, "PA-2A");
+          c.ok(isBoundary(firstCommandAfterHole(env, "评审意见关不掉怎么办"), "review:"), "第一个等人点答「再修一轮」之后、派人之前应先关回放缓存");
+          c.has(asks(env, /^确认员·PA-2A·四$/)[0]?.prompt ?? "", '"id":"T1"', "定点再修之后的确认员应对着原来没关的意见核对");
+          c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).length, 0, "定点再修后关掉了：没有意见被接受");
+          const trail = read(env, `${REVIEWS}/PA-2A.md`) ?? "";
+          c.has(trail, "- C1：已关闭", "定点再修之后 C1 应关闭");
+          c.has(trail, "- T1：已关闭", "定点再修之后 T1 应关闭");
+          c.lacks(trail, "## 经用户同意暂时不关闭的意见", "定点再修后关掉了：没有意见被接受");
+          c.has(read(env, LEDGER) ?? "", `｜PA-2A｜再修一轮后意见仍没关怎么办｜处置：retry｜${TAIL_DIRECTIVES}`, "总账里的等人记录：第二次停下应带上处置说明");
+        },
+      },
+      {
+        ...run("PA-2B", { serial: 2 }),
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", TAIL_DIRECTIVES)],
+          "定点再修后意见仍没关怎么办": [REMEDY("accept", "修不动了，先这样")],
+        },
+        ask: stubbornReview("PA-2B"),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-2B", { holes: ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "定点再修后意见仍没关怎么办"] });
+          expectTailFix(c, env, "PA-2B");
+          c.has(read(env, LEDGER) ?? "", "｜PA-2B｜定点再修后意见仍没关怎么办｜处置：accept｜修不动了，先这样", "总账里的等人记录：第三次停下记在它自己的等人点上");
+          c.has(rowsOf(env)["PA-2B"] ?? "", "2 条评审意见经同意暂不关闭", "定点再修后仍没关、用户选了接受：记成经同意暂不关闭");
+          c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).map((one) => one.status), ["unconfirmed", "unconfirmed"], "接受不等于关闭");
+          c.has(read(env, `${REVIEWS}/PA-2B.md`) ?? "", "- 原因：定点再修后仍未关闭；修不动了，先这样", "留痕应写明是定点再修之后接受的");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-review-handled",
+    title: "定点再修后仍有没关的：停下第三次，主会话在场外直接处理之后由没参与过的收尾核对员只读复核——全关才进门禁落地，处理这件事要进总账；核对仍说没关就结束运行，不进门禁、不再问",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-2B", { serial: 1 }),
+        prepare: landed(ORDER.slice(0, 11)),
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", TAIL_DIRECTIVES)],
+          "定点再修后意见仍没关怎么办": [REMEDY("handled", HANDLED_NOTE)],
+        },
+        ask: stubbornReview("PA-2B"),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-2B", { holes: ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "定点再修后意见仍没关怎么办"] });
+          expectTailFix(c, env, "PA-2B");
+          c.eq(names(env, /^确认员·PA-2B/), ["确认员·PA-2B", "确认员·PA-2B·二", "确认员·PA-2B·三", "确认员·PA-2B·四"], "定点再修之后的确认员仍说没关，才停下第三次");
+          c.eq(names(env, /^收尾核对员·/), ["收尾核对员·PA-2B·一"], "主会话处理之后由一位没参与过的收尾核对员复核");
+          const check = asks(env, /^收尾核对员·PA-2B·一$/)[0]?.prompt ?? "";
+          c.has(check, "主会话在运行停下时直接处理了一批评审意见（不是修订员做的）", "收尾核对员应知道这些意见是主会话直接处理的");
+          c.has(check, `处理说明（主会话直接处理，逐条对应意见编号）：${HANDLED_NOTE}`, "收尾核对员应拿到主会话写下的处理说明");
+          c.has(check, '"id":"T1"', "收尾核对员应对着原来没关的意见核对");
+          c.ok(isBoundary(firstCommandAfterHole(env, "定点再修后意见仍没关怎么办"), "residual:"), "第三个等人点答「主会话已处理」之后、派人之前应先关回放缓存");
+          c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).length, 0, "收尾核对认可关闭：没有意见被接受");
+          const trail = read(env, `${REVIEWS}/PA-2B.md`) ?? "";
+          c.has(trail, "## 收尾核对（主会话处理剩余意见）", "收尾核对的结论要落盘");
+          c.has(trail, `- 处理说明：${HANDLED_NOTE}`, "留痕应记下主会话的处理说明");
+          c.has(
+            read(env, LEDGER) ?? "",
+            `〔待定〕PA-2B：评审意见定点再修一轮后仍有 2 条没关（C1、T1），在「定点再修后意见仍没关怎么办」停下时由主会话直接处理——${HANDLED_NOTE}`,
+            "主会话在场外处理过剩余意见这件事要进总账待定项",
+          );
+          c.has(read(env, LEDGER) ?? "", `｜PA-2B｜定点再修后意见仍没关怎么办｜处置：handled｜${HANDLED_NOTE}`, "总账里的等人记录：第三次停下记在它自己的等人点上");
+        },
+      },
+      {
+        ...run("PA-3A", { serial: 2 }),
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", TAIL_DIRECTIVES)],
+          "定点再修后意见仍没关怎么办": [REMEDY("handled", "主会话自认为补齐了")],
+        },
+        // 每一任确认员（含定点再修之后那位）和收尾核对员都说没关。
+        ask: askWith([
+          [/^正确性评审员·PA-3A/, () => REVIEW(FINDING("C1"))],
+          [/^测试有效性评审员·PA-3A/, () => REVIEW(FINDING("T1"))],
+          [/^(确认员|收尾核对员)·PA-3A/, stillOpen],
+        ]),
+        verify: async (c, env) => {
+          expectNotDone(c, env, "PA-3A", "PA-3A 评审意见关不掉：定点再修一轮后仍有 2 条没关，主会话处理、收尾核对员复核后仍有 2 条没关或新发现——主会话自认为补齐了");
+          c.eq(holeNames(env), ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "定点再修后意见仍没关怎么办"], "停下等人的顺序：收尾核对没过不再问第四次");
+          c.eq(checkRuns(env), 0, "收尾核对仍说没关：不应进门禁，也不应再问第四次");
+          c.eq(names(env, /^收尾核对员·/), ["收尾核对员·PA-3A·一"], "收尾核对只做一次");
+          c.ok(!subjects(env, "HEAD").some((one) => one.startsWith("[PA-3A] ")), "没过收尾核对的批次不应有提交");
+          c.eq(await branchOf(env), BRANCH, "应停在工作分支上");
+          c.lacks(read(env, `${REVIEWS}/PA-3A.md`) ?? "", "## 经用户同意暂时不关闭的意见", "主会话处理过不等于用户接受：没关的意见不能被写成「经同意暂不关闭」");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-resume-stops",
+    title: "接上前身缓存的续跑运行收尾：整份重写总账之前先关回放缓存，把已提交版本里有、这次启动没读到的停等记录按时间补回（处置说明带换行的整条补，排在这次运行自己开工时那一条的前面）并回读核对，回放阶段留下的「回读不一致」不带进最终报告；从头开始的运行里回读不一致照常进未覆盖清单",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-1B", { serial: 1, resumedFrom: "dwfrun-batch0000" }),
+        prepare: async (env) => {
+          await landed(ORDER.slice(0, 9))(env);
+          // 接续运行的两种现场在夹具里造不出来，由执行器在命令上拦（harness.mjs 的 resumedRunFacts）。
+          await env.updateState((state) => {
+            state.committedStops = [LOST_STOP];
+            state.corruptLedgerReads = 1;
+            // 开工时本机被占着：这次运行自己也停一次、记下一条时间更晚的停等记录，收尾补回的那条该排在它前面。
+            state.busyMode = "forever";
+          });
+        },
+        holes: { "开工条件不满足怎么办": [HEAL_AND_RETRY("别的会话的构建结束了")] },
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-1B", { holes: ["开工条件不满足怎么办"] });
+          const ledger = read(env, LEDGER) ?? "";
+          c.eq(ledger.split(LOST_STOP).length - 1, 1, "收尾应补回已提交版本里有、这次运行没读到的停等记录（恰好一条，带续行）");
+          c.eq(ledger.split("\n").filter((one) => one.trim() === "## 停下来等人的记录").length, 1, "补回之后总账里停等记录一节的标题应恰好一个");
+          const section = ledger.includes("## 停下来等人的记录") ? ledger.slice(ledger.indexOf("## 停下来等人的记录")).split("\n").filter((one) => one.startsWith("- ")) : [];
+          const at = section.indexOf(LOST_STOP.split("\n")[0]);
+          c.ok(at >= 0 && (at === 0 || section[at - 1].slice(2, 21) <= LOST_STAMP) && (at + 1 >= section.length || section[at + 1].slice(2, 21) >= LOST_STAMP), "补回的记录应按时间插在该在的位置");
+          // 这次运行开工时自己也停过一次（时间更晚）：补回的前身那条应排在它前面，不能一律接在最后。
+          const own = section.findIndex((one) => one.includes("｜开工条件不满足怎么办｜"));
+          c.ok(at >= 0 && own > at, "补回的那条应排在这次运行自己的停等记录之前");
+          c.lacks(env.result.notCovered.join("\n"), "总账写盘后未能完整回读核对", "接续运行收尾后不应带着回放阶段留下的回读不一致");
+          c.lacks(env.result.notCovered.join("\n"), "总账整份重写后丢了", "收尾回读核对不应报停等记录丢失");
+          c.has(read(env, `${REVIEWS}/PA-1B.md`) ?? "", "运行编号 dwfrun-batch0001（接续自 dwfrun-batch0000）", "留痕应写明接续自哪一次运行");
+          // 收尾（「更新总账并交付」）开始之后的第一条世界步骤就是关回放缓存：读已提交版本与后面的整份重写都真做。
+          const closing = env.timeline.findIndex((one) => one.kind === "phase" && one.name === "更新总账并交付");
+          c.ok(isBoundary(env.commands.find((one) => one.at > closing), "wrap:"), "收尾整份重写之前应先关回放缓存");
+          c.ok(env.commands.some((one) => one.cmd === "git" && one.at > closing && one.args.at(-1) === `HEAD:${LEDGER}`), "收尾应从已提交的版本读停等记录");
+        },
+      },
+      {
+        ...run("PA-2A", { serial: 2 }),
+        // 从头开始的运行：状态文件是跨轮共用的，上一轮设的「已提交的停等记录」要撤掉。
+        prepare: (env) =>
+          env.updateState((state) => {
+            state.corruptLedgerReads = 1;
+            state.committedStops = [];
+          }),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-2A");
+          c.has(env.result.notCovered.join("\n"), "总账写盘后未能完整回读核对：总账回读内容与写入不一致", "从头开始的运行里，回读不一致应照常进未覆盖清单");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-stop-continuation",
+    title: "处置说明里带换行的停等记录：停下之后场外清场、再开同一批，启动时读回来的是完整的一条（续行跟着首行走），收尾从已提交的版本补回时不重复——开工后与落地时总账里都恰好一条、续行还在",
+    fixture: seeded,
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-1B", { serial: 1 }),
+        prepare: landed(ORDER.slice(0, 9)),
+        holes: { "评审意见关不掉怎么办": [REMEDY("stop", MULTILINE_NOTE)] },
+        ask: stubbornReview("PA-1B"),
+        verify: async (c, env) => {
+          expectNotDone(c, env, "PA-1B", "PA-1B 评审意见关不掉：先停下来我自己看代码");
+          c.has(read(env, LEDGER) ?? "", `｜PA-1B｜评审意见关不掉怎么办｜处置：stop｜${MULTILINE_NOTE}`, "停下时总账里的等人记录应带着续行");
+          c.ok(subjects(env, "HEAD").includes("[PA-ledger] 总账：PA-1B 未完成"), "总账的最后状态应提交");
+        },
+      },
+      {
+        ...run("PA-1B", { serial: 2 }),
+        holes: {
+          "开工条件不满足怎么办": [
+            async ({ env }) => {
+              clearWorkspace(env);
+              return { action: "retry", note: "上一轮没做完的改动已经场外收走" };
+            },
+          ],
+        },
+        // 开工后头一次派人之前记下总账：上一轮的停等记录此时已从磁盘读回内存、随总账重新写盘。
+        ask: async (context) => {
+          if (!startupLedger.has(context.env)) startupLedger.set(context.env, read(context.env, LEDGER) ?? "");
+          return undefined;
+        },
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-1B", { holes: ["开工条件不满足怎么办"] });
+          const head = "｜PA-1B｜评审意见关不掉怎么办｜处置：stop｜先停下来我自己看代码";
+          const startup = startupLedger.get(env) ?? "";
+          c.eq(startup.split(head).length - 1, 1, "开工后头一次派人之前，总账里这条停等记录应恰好一条");
+          c.has(startup, `｜PA-1B｜评审意见关不掉怎么办｜处置：stop｜${MULTILINE_NOTE}`, "启动时读回来的停等记录应带着续行");
+          const ledger = read(env, LEDGER) ?? "";
+          c.eq(ledger.split(head).length - 1, 1, "收尾补回之后，总账里这条停等记录应恰好一条");
+          c.has(ledger, `｜PA-1B｜评审意见关不掉怎么办｜处置：stop｜${MULTILINE_NOTE}`, "落地时总账里的停等记录应带着续行");
+          c.lacks(env.result.notCovered.join("\n"), "总账整份重写后丢了", "收尾回读核对不应报停等记录丢失");
+          c.eq(ledger.split("\n").filter((one) => one.trim() === "## 停下来等人的记录").length, 1, "停等记录一节的标题应恰好一个");
+        },
+      },
+    ],
+  },
+  {
+    id: "batch-merge-tail",
+    title: "合并批的定点再修：第二次停下仍要再修时换新的冲突解决员与合并确认员，按处置说明修；新的合并确认员被问到时，定点再修的改动已经在暂存区",
+    fixture: { conflict: true, seed: true },
+    prepareEvery: withClock(),
+    runs: [
+      {
+        ...run("PA-0A", { serial: 1 }),
+        holes: {
+          "评审意见关不掉怎么办": [REMEDY("retry", "换人再修一轮")],
+          "再修一轮后意见仍没关怎么办": [REMEDY("retry", MERGE_TAIL_DIRECTIVES)],
+        },
+        ask: askWith([
+          [/^合并复核员·PA-0A$/, () => ({ findings: [FINDING("M1")], checkedFiles: [SHARED], countsVerified: true, countsNote: "空跑桩", benignSuspects: [], notChecked: [] })],
+          // 两轮修订各由一位解决员往冲突文件里补一行，三任确认员都说没关；再修一轮、定点再修一轮各换一位新的解决员。
+          [/^冲突解决员·PA-0A$/, (context) => (context.nth === 2 ? fixWithMark(context, MERGE_FIX_MARK_1) : undefined)],
+          [/^冲突解决员·PA-0A·续$/, (context) => fixWithMark(context, MERGE_FIX_MARK_2)],
+          [/^冲突解决员·PA-0A·二$/, (context) => fixWithMark(context, MERGE_FIX_MARK_AGAIN)],
+          [/^冲突解决员·PA-0A·三$/, (context) => fixWithMark(context, MERGE_FIX_MARK_TAIL)],
+          [/^合并确认员·PA-0A$/, notClosed("M1")],
+          [/^合并确认员·PA-0A·二$/, notClosed("M1")],
+          [/^合并确认员·PA-0A·三$/, notClosed("M1")],
+          // 定点再修之后那位新的确认员认可关闭（走默认演技），被问到之前先记下那一刻的暂存区。
+          [/^合并确认员·PA-0A·四$/, captureAtConfirm(() => undefined, mergeTailStaged, MERGE_FIX_MARK_TAIL)],
+        ]),
+        verify: async (c, env) => {
+          expectLanded(c, env, "PA-0A", { holes: ["评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办"] });
+          c.eq(names(env, /^冲突解决员·PA-0A/), ["冲突解决员·PA-0A", "冲突解决员·PA-0A", "冲突解决员·PA-0A·续", "冲突解决员·PA-0A·二", "冲突解决员·PA-0A·三"], "再修一轮、定点再修一轮各换一位新的解决员");
+          c.eq(names(env, /^合并确认员·PA-0A/), ["合并确认员·PA-0A", "合并确认员·PA-0A·二", "合并确认员·PA-0A·三", "合并确认员·PA-0A·四"], "三任确认员都说没关才停下第二次；定点再修后由又一位新的确认员确认");
+          expectStagedBeforeConfirm(c, mergeTailStaged, env, MERGE_FIX_MARK_TAIL);
+          c.has(asks(env, /^冲突解决员·PA-0A·三$/)[0]?.prompt ?? "", `处置说明：\n${MERGE_TAIL_DIRECTIVES}`, "定点再修的冲突解决员应拿到停下时写进处置说明的每条怎么处理");
+          c.ok(isBoundary(firstCommandAfterHole(env, "再修一轮后意见仍没关怎么办"), "again:"), "第二个等人点答「再修一轮」之后、派人之前应先关回放缓存");
+          const trail = read(env, `${REVIEWS}/PA-0A.md`) ?? "";
+          c.has(trail, "## 定点再修一轮与确认", "定点再修那一轮的修订与确认要落盘");
+          c.has(trail, `- 处置说明：${MERGE_TAIL_DIRECTIVES}`, "留痕应记下定点再修依据的处置说明");
+          c.has(trail, "- M1：已关闭", "定点再修之后 M1 应关闭");
+          c.lacks(trail, "## 经用户同意暂时不关闭的意见", "定点再修后关掉了：没有意见被接受");
+          c.eq(env.result.findings.filter((one) => one.what.startsWith("评审意见未关闭")).length, 0, "关掉了的意见不应进发现");
+          c.has(read(env, LEDGER) ?? "", `｜PA-0A｜再修一轮后意见仍没关怎么办｜处置：retry｜${MERGE_TAIL_DIRECTIVES}`, "总账里的等人记录");
+          for (const mark of [MERGE_FIX_MARK_1, MERGE_FIX_MARK_2, MERGE_FIX_MARK_AGAIN, MERGE_FIX_MARK_TAIL]) c.has(gitOk(env, ["show", `origin/main:${SHARED}`]), mark, "各轮的补记都应随合并提交落地");
         },
       },
     ],
@@ -1793,6 +2113,37 @@ export const MUTATIONS = [
     from: '  if (forMerge && !(await stageAllOrFail(batch))) return null;\n  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`',
     to: "  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·三`",
   },
+  // ── 定点再修、收尾核对、停等记录补回（PA-1A 启动副本上的补丁并回共用脚本）──
+  { id: "第一次停下答「再修一轮」之后不关回放缓存", expect: "第一个等人点答「再修一轮」之后、派人之前应先关回放缓存", scenario: "batch-review-tail", script: "build", from: '    if (remedy.action === "retry") await closeReplayCache(`review:${batch.id}:${fingerprint(remedy.note)}`);', to: "" },
+  { id: "第二次停下答「再修一轮」之后不关回放缓存", expect: "第二个等人点答「再修一轮」之后、派人之前应先关回放缓存", scenario: "batch-review-tail", script: "build", from: '  if (remedy.action === "retry") await closeReplayCache(`again:${batch.id}:${fingerprint(remedy.note)}`);', to: "" },
+  { id: "定点再修不带处置说明", expect: "定点再修的修订员应拿到停下时写进处置说明的每条怎么处理", scenario: "batch-review-tail", script: "build", from: '      directives.trim() === "" ? "处置说明：没有，按意见逐条处理。" : `处置说明：\\n${clip(directives, 3000)}`,', to: '      "处置说明：（改坏：不带）",' },
+  { id: "定点再修之后不再停下问人", expect: "停下等人的顺序：再修一轮、定点再修之后又停一次", scenario: "batch-review-deadlock", script: "build", from: "  await writeTrail(batch, batch.title);\n  const last = await askResidualDeadlock(batch, tail, label);", to: '  const last = { action: "accept", note: "改坏：没有再问人" } as ResidualRemedy;' },
+  { id: "第三次停下等人之前不落盘留痕", expect: "第三次停下那一刻留痕里应有定点再修的修订与确认", scenario: "batch-review-deadlock", script: "build", from: "await writeTrail(batch, batch.title);\n  const last = await askResidualDeadlock(batch, tail, label);", to: "  const last = await askResidualDeadlock(batch, tail, label);" },
+  { id: "第三次停下等人之前不记日志", expect: "之前应紧挨着一行写明洞名的「⏸」日志", scenario: "batch-review-deadlock", script: "build", from: 'log(`⏸ 停下来等人决定：${batch.id} 定点再修后意见仍没关怎么办（仍有 ${open.length} 条）。`);', to: "" },
+  { id: "第三次的等人记录记到第二个等人点名下", expect: "总账里的等人记录：第三次停下记在它自己的等人点上", scenario: "batch-review-deadlock", script: "build", from: "｜${batch.id}｜定点再修后意见仍没关怎么办｜处置：", to: "｜${batch.id}｜再修一轮后意见仍没关怎么办｜处置：" },
+  { id: "第三个等人点答「主会话已处理」之后不关回放缓存", expect: "第三个等人点答「主会话已处理」之后、派人之前应先关回放缓存", scenario: "batch-review-handled", script: "build", from: '  if (remedy.action === "handled") await closeReplayCache(`residual:${batch.id}:${fingerprint(remedy.note)}`);', to: "" },
+  { id: "收尾核对员拿不到主会话的处理说明", expect: "收尾核对员应拿到主会话写下的处理说明", scenario: "batch-review-handled", script: "build", from: "      `处理说明（主会话直接处理，逐条对应意见编号）：${clip(handled, 3000)}`,", to: '      "处理说明：（改坏：不带）",' },
+  { id: "主会话在场外处理过这件事不进总账", expect: "主会话在场外处理过剩余意见这件事要进总账待定项", scenario: "batch-review-handled", script: "build", from: "停下时由主会话直接处理——${clip(handled, 600)}；", to: "停下时（改坏）；" },
+  { id: "收尾核对没关也往下走", expect: "收尾核对仍说没关：不应进门禁，也不应再问第四次", scenario: "batch-review-handled", script: "build", from: "  if (rest.length > 0) {", to: "  if (rest.length > 0 && false) {" },
+  { id: "收尾不补回已提交的停等记录", expect: "收尾应补回已提交版本里有、这次运行没读到的停等记录", scenario: "batch-resume-stops", script: "build", from: "const committedStops = await restoreStopRecords();", to: "const committedStops: string[] = [];" },
+  // 补回的记录读了却没放进内存：总账里丢了它，收尾的回读核对必须把它报进未覆盖清单（上面那条只盯总账文件本身，这条盯报告）。
+  { id: "补回的记录只读不进内存", expect: "收尾回读核对不应报停等记录丢失", scenario: "batch-resume-stops", script: "build", from: "    if (at === -1) state.holeLog.push(line);\n    else state.holeLog.splice(at, 0, line);", to: "" },
+  { id: "补回之后不按时间插、一律接在最后", expect: "补回的记录应按时间插在该在的位置", scenario: "batch-resume-stops", script: "build", from: "    const at = stamp === \"\" ? -1 : state.holeLog.findIndex((one) => stopStampOf(one) > stamp);", to: "    const at = -1;" },
+  { id: "补回的记录只取首行、续行丢掉", expect: "收尾应补回已提交版本里有、这次运行没读到的停等记录", scenario: "batch-resume-stops", script: "build", from: "      out[out.length - 1] = `${out[out.length - 1]}\\n${line}`;", to: "" },
+  { id: "接续运行收尾不清回放阶段的回读不一致", expect: "接续运行收尾后不应带着回放阶段留下的回读不一致", scenario: "batch-resume-stops", script: "build", from: 'if (state.runNote.includes("接续自")) ledgerProblem = "";', to: "" },
+  { id: "从头开始的运行也清回读不一致", expect: "从头开始的运行里，回读不一致应照常进未覆盖清单", scenario: "batch-resume-stops", script: "build", from: 'if (state.runNote.includes("接续自")) ledgerProblem = "";', to: 'ledgerProblem = "";' },
+  { id: "收尾重写之前不关回放缓存", expect: "收尾整份重写之前应先关回放缓存", scenario: "batch-resume-stops", script: "build", from: "await closeReplayCache(`wrap:${state.runNote}`);", to: "" },
+  { id: "收尾不从已提交的版本读停等记录", expect: "收尾应从已提交的版本读停等记录", scenario: "batch-resume-stops", script: "build", from: '  const committed = await runGit(["show", `HEAD:${LEDGER_PATH}`]);', to: "  const committed = { exitCode: 1, stdout: \"\", stderr: \"改坏\" };" },
+  {
+    id: "定点再修：确认员看完才暂存",
+    expect: "合并确认员被问到时，修订员的改动应已在暂存区",
+    scenario: "batch-merge-tail",
+    script: "merge",
+    from: '  if (forMerge && !(await stageAllOrFail(batch))) return null;\n  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·四`',
+    to: '  const confirmer = spawn(forMerge ? `合并确认员·${batch.id}·四`',
+  },
+  { id: "启动时读停等记录只留首行", expect: "启动时读回来的停等记录应带着续行", scenario: "batch-stop-continuation", script: "build", from: "  for (const line of stopRecordsOf(old)) {", to: '  for (const line of stopRecordsOf(old).map((one) => one.split("\\n")[0])) {' },
+  { id: "收尾补回时把内存里已有的记录再补一条", expect: "收尾补回之后，总账里这条停等记录应恰好一条", scenario: "batch-stop-continuation", script: "build", from: "    if (state.holeLog.some((one) => one.startsWith(line))) continue;", to: "" },
   // ── 可见性 ──
   { id: "派子代理不记日志", expect: "看板上的卡应与「▶」日志一样多（每次派工一张卡）", scenario: "batch-merge-conflict", script: "merge", from: "log(`▶ ${role} 开始：${task}`);", to: "" },
   { id: "检查命令不记起止日志", expect: "看板上的卡应与「▶」日志一样多（每次派工一张卡）", scenario: "batch-merge-conflict", script: "merge", from: "log(`▶ ${label}`);", to: "" },

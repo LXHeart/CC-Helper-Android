@@ -142,15 +142,13 @@ async function publishLedger(note: string): Promise<void> {
 
 /**
  * 接上此前运行留下的停等记录。总账每次运行都整份重写，不接回来，前面的批次停下来等过谁
- * 就从文件里看不到了（只有 git 历史里才有）。
+ * 就从文件里看不到了（只有 git 历史里才有）。解析与收尾时补回用的是同一个函数（stopRecordsOf）：
+ * 处置说明里带换行的，续行跟着首行走；两处解析不一致的话，收尾补回会把同一条再补一遍。
  */
 async function loadHoleLog(): Promise<void> {
   const old = await readBack(LEDGER_PATH);
   if (old === null) return;
-  const section = /## 停下来等人的记录\n([\s\S]*)$/.exec(old);
-  if (section === null) return;
-  for (const raw of linesOf(section[1])) {
-    const line = raw.trim();
-    if (line.startsWith("- ") && line !== "- 还没有" && !state.holeLog.includes(line)) state.holeLog.push(line);
+  for (const line of stopRecordsOf(old)) {
+    if (!state.holeLog.includes(line)) state.holeLog.push(line);
   }
 }

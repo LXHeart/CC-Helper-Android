@@ -194,10 +194,10 @@ export async function defaultAnswer(context) {
     return build({ ...context, batch: /^施工员·(PA-[0-9A-Za-z-]+)·/.exec(name)[1] });
   }
   if (/^(正确性评审员|测试有效性评审员)·PA-[0-9A-Za-z-]+(·复核)?$/.test(name) || name === "收尾评审员") return review;
-  if (/^修订员·PA-[0-9A-Za-z-]+(·二)?$/.test(name)) return fix;
+  if (/^修订员·PA-[0-9A-Za-z-]+(·二|·三)?$/.test(name)) return fix;
   if (name === "文档修订员") return { ...fix, changedFiles: [] };
-  if (/^(确认员|合并确认员)·PA-[0-9A-Za-z-]+(·二|·三)?$/.test(name)) return confirm(context);
-  if (/^冲突解决员·PA-[0-9A-Za-z-]+(·续|·二)?$/.test(name)) {
+  if (/^(确认员|合并确认员|收尾核对员|合并收尾核对员)·PA-[0-9A-Za-z-]+(·[一二三四])?$/.test(name)) return confirm(context);
+  if (/^冲突解决员·PA-[0-9A-Za-z-]+(·续|·二|·三)?$/.test(name)) {
     return /^(合并出现了冲突|流程做了逐行审计)/.test(prompt) ? mergeResolve(context) : fix;
   }
   if (/^合并复核员·PA-[0-9A-Za-z-]+$/.test(name)) {

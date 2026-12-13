@@ -142,7 +142,7 @@ async function play(scenario, { source, overrides = {}, toolEdits = {}, dump = f
         // 剧本级的准备对每一次运行都做（比如给每次运行各一份状态文件上假时钟）；单次运行的准备在其后。
         if (scenario.prepareEvery) await scenario.prepareEvery(env);
         if (run.prepare) await run.prepare(env);
-        env.result = await execute(javascriptFor(run.script), env, { holes: withDefaultHoles(run.holes), ask: run.ask, args: run.args });
+        env.result = await execute(javascriptFor(run.script), env, { holes: withDefaultHoles(run.holes), ask: run.ask, args: run.args, resumedFrom: run.resumedFrom });
       } catch (error) {
         env.error = error;
       }
@@ -167,7 +167,7 @@ function fingerprint(envs) {
   const parts = envs.map((env) => ({
     conclusion: env.result?.conclusion ?? `出错：${String(env.error?.message ?? env.error)}`,
     holes: env.holeLog.map((one) => one.name),
-    roles: [...new Set(env.askLog.map((one) => one.name.replace(/PA-[0-9A-Za-z-]+/g, "PA-X").replace(/第\d+/g, "第N").replace(/第[一二三四五六七八九十]+章/g, "第N章").replace(/·[一二三]$/, "·N")))].sort(),
+    roles: [...new Set(env.askLog.map((one) => one.name.replace(/PA-[0-9A-Za-z-]+/g, "PA-X").replace(/第\d+/g, "第N").replace(/第[一二三四五六七八九十]+章/g, "第N章").replace(/·[一二三四]$/, "·N")))].sort(),
     counted: env.result === null ? null : (() => { try { return censusOf(env.repo).counted; } catch { return null; } })(),
     commands: createHash("sha1").update(JSON.stringify(env.commands)).digest("hex").slice(0, 12),
   }));
@@ -280,8 +280,8 @@ async function canaries() {
     // 装配器的「只进某类脚本」补丁一旦失效（锚点没对上时装配会失败，但锚点对上了却删错、漏删不会），剧本未必走到，这里直接对名单。
     total += 1;
     const expectedHoles = {
-      merge: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "分支未就绪怎么办", "口径对不上怎么办", "合并本身失败怎么办"],
-      build: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "口径对不上怎么办"],
+      merge: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "定点再修后意见仍没关怎么办", "分支未就绪怎么办", "口径对不上怎么办", "合并本身失败怎么办"],
+      build: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "评审意见关不掉怎么办", "再修一轮后意见仍没关怎么办", "定点再修后意见仍没关怎么办", "口径对不上怎么办"],
       wrap: ["开工条件不满足怎么办", "门禁或检查过不去怎么办", "推送不了 main 怎么办", "口径对不上怎么办", "发行包构建没过怎么办"],
     };
     for (const kind of Object.keys(expectedHoles)) {
