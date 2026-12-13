@@ -84,15 +84,56 @@ String memoryLayersSnapshot(
   ]);
 }
 
+/// 发送侧偏好过滤使用的默认可信度阈值（设计 1.3.3 / Q1：0.5）。
+///
+/// 阈值档位（0.3 / 0.5 / 0.7）由设置项经参数传入（PA-1B 步骤 13 接线：
+/// `chat_controller` 经 `settingsPrefsProvider` 读档位、解析后传入）；
+/// 本层不读设置，只给设计默认值兜底——既有条目的可信度为 1.0 / 0.7、
+/// 过期时刻为 `null`，全部通过，未接线时的发送语义与 P1-2 一致。
+const double defaultPreferenceConfidenceThreshold = 0.5;
+
+/// 发送侧偏好过滤（P1-D 步骤 4）：纯函数、读侧现算、不写盘。
+///
+/// 两条硬线（设计 1.3.3 / 1.3.4）：
+/// - `confidence < threshold` 的偏好不进上下文（≥ 阈值即通过，等于阈值算通过）；
+/// - `expiresAt != null && expiresAt <= now` 视为已过期，不随请求发送；
+///   过期只过滤、不改状态、不删除（写盘动作永远由用户点）。
+///
+/// 裁决 8：`confidence < 0.5` 且 `active` 是防御性状态——正常路径不可达
+/// （旧数据迁移补 1.0 / 0.7、确认按来源重算 1.0 / 0.7、阈值最高档 0.7），
+/// 过滤照写，测试直接构造该状态验证本函数本身。
+///
+/// [threshold] 由调用方传入解析后的档位值，本层不读设置；[now] 为毫秒
+/// 时间戳，由调用方传入以保持函数确定、可测。输入顺序保持不变。
+List<UserPreference> sendablePreferences(
+  List<UserPreference> preferences, {
+  required int now,
+  required double threshold,
+}) => preferences
+    .where((item) {
+      if (item.confidence < threshold) return false;
+      final expiresAt = item.expiresAt;
+      if (expiresAt != null && expiresAt <= now) return false;
+      return true;
+    })
+    .toList(growable: false);
+
 /// Conservative local relevance matching for confirmed preferences.
 /// Same discipline as the fact layer: unknown topics require the user to
 /// mention the saved name (or a category keyword); document/attachment
 /// text is never a matching input. Pending preferences never match:
 /// only [UserPreference.isActive] items reach this function.
+///
+/// P1-D：匹配前先消费 [sendablePreferences]——低可信度与已过期条目即使
+/// 标题 / 分类关键词命中也不进上下文。阈值与当前时刻经参数传入
+/// （缺省阈值为设计默认 [defaultPreferenceConfidenceThreshold]、时刻取
+/// 当前时间），本层不读设置。
 List<UserPreference> relevantPreferences(
   List<UserPreference> preferences,
-  String userText,
-) {
+  String userText, {
+  int? now,
+  double threshold = defaultPreferenceConfidenceThreshold,
+}) {
   final query = userText.toLowerCase();
   const categoryKeywords = <PreferenceCategory, List<String>>{
     PreferenceCategory.schedule: <String>[
@@ -117,19 +158,20 @@ List<UserPreference> relevantPreferences(
     PreferenceCategory.places: <String>['去', '地点', '在哪', '附近', '常去'],
     PreferenceCategory.other: <String>[],
   };
-  return preferences
-      .where((item) {
-        if (!item.isActive) return false;
-        final title = item.title.trim().toLowerCase();
-        if (query.contains(title)) return true;
-        final keywords = categoryKeywords[item.category] ?? const <String>[];
-        if (query.contains(item.category.label) ||
-            keywords.any(query.contains)) {
-          return true;
-        }
-        return false;
-      })
-      .toList(growable: false);
+  return sendablePreferences(
+    preferences,
+    now: now ?? DateTime.now().millisecondsSinceEpoch,
+    threshold: threshold,
+  ).where((item) {
+    if (!item.isActive) return false;
+    final title = item.title.trim().toLowerCase();
+    if (query.contains(title)) return true;
+    final keywords = categoryKeywords[item.category] ?? const <String>[];
+    if (query.contains(item.category.label) || keywords.any(query.contains)) {
+      return true;
+    }
+    return false;
+  }).toList(growable: false);
 }
 
 /// Refreshes only memory; existing notes/attachment retry semantics stay intact.
@@ -138,11 +180,17 @@ List<UserPreference> relevantPreferences(
 /// matching [userText] are attached, under the same "match to send, visible
 /// before sending" discipline as the fact layer; pending preferences are
 /// never attached. The stale snapshot covers both layers.
+///
+/// P1-D：匹配前经 [relevantPreferences] 过滤低可信度与已过期条目（
+/// `confidence < threshold`、`expiresAt <= now`）；[threshold] 与 [now] 只是
+/// 透传给过滤层，本层不读设置。快照（[memoryLayersSnapshot]）口径不变。
 LlmRequest withCurrentPersonalMemory(
   LlmRequest request,
   List<PersonalMemory> memories, {
   String userText = '',
   List<UserPreference> preferences = const <UserPreference>[],
+  int? now,
+  double threshold = defaultPreferenceConfidenceThreshold,
 }) {
   final snapshot = memoryLayersSnapshot(memories, preferences);
   if (request.personalMemorySnapshot != null &&
@@ -150,7 +198,12 @@ LlmRequest withCurrentPersonalMemory(
     throw const PersonalMemoryChanged();
   }
   final enabled = relevantPersonalMemories(memories, userText);
-  final matchedPreferences = relevantPreferences(preferences, userText);
+  final matchedPreferences = relevantPreferences(
+    preferences,
+    userText,
+    now: now,
+    threshold: threshold,
+  );
   if (enabled.isEmpty &&
       matchedPreferences.isEmpty &&
       request.personalMemorySnapshot == null) {

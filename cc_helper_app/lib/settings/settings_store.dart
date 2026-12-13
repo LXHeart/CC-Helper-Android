@@ -152,6 +152,27 @@ class SettingsPrefKeys {
   /// ⚠️ 轻偏好口径（同 `noteMaxTags` / `themeMode`）：独立键、不进业务信封、
   ///   不进备份信封、不新增清空槽、不进 journal / `ModuleKey`。
   static const String chatContextWindow = 'cc_helper.chat_context_window';
+
+  /// 对话 · **偏好可信度阈值档位**（PA-1B 裁决 6：设计 1.3.3 / Q1 / Q7 拍板
+  ///   「0.3 / 0.5 / 0.7 三档，默认 0.5」；内容 = 闭集字符串 `'0.3'` /
+  ///   `'0.5'` / `'0.7'`，未设置 / 解析失败 / 闭集外 → 默认 0.5，不猜）。
+  ///
+  /// ⚠️ 轻偏好口径（同 [chatContextWindow]）：独立键、不进业务信封、不进备份
+  ///   信封、不新增清空槽、不进 journal / `ModuleKey`——换机 / 重装后回默认
+  ///   0.5（设置行文案不承诺迁移，如实口径）。
+  /// ⚠️ 发送侧过滤（`chat_controller` → `personal_memory_context` 的
+  ///   `sendablePreferences`）与设置页共用 [resolvePreferenceConfidenceThreshold]
+  ///   解析，**不反向依赖 `settings_controller`**（文件头依赖方向约束）。
+  static const String prefConfidenceThreshold =
+      'cc_helper.pref_confidence_threshold';
+
+  /// 对话 · **候选提议过期时长档位**（天；PA-1B 裁决 6 拍板 30 / 90 / 180，
+  ///   默认 90；存 `int`，缺省 / 脏值回退默认档 90）。
+  ///
+  /// ⚠️ 只在**生成候选提议时**读取（换算 `expiresAt = now + N 天`）；
+  ///   已生成条目的过期时间不随设置变（裁决 6）。轻偏好口径同上。
+  static const String prefCandidateTtlDays =
+      'cc_helper.pref_candidate_ttl_days';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。
@@ -324,6 +345,69 @@ Future<bool> writeChatContextWindow(SettingsPrefs prefs, int entries) async {
   if (!kContextWindowChoices.contains(entries)) return false;
   try {
     await prefs.setInt(SettingsPrefKeys.chatContextWindow, entries);
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
+/// 读取「偏好可信度阈值」档位（PA-1B 裁决 6：0.3 / 0.5 / 0.7，默认 0.5）。
+///
+/// 与 [readChatContextWindow] 同款通道：偏好未就绪（`prefs == null`）、
+/// 未设置或存有非法值时，统一经 [resolvePreferenceConfidenceThreshold]
+/// 回退默认档 [kDefaultPreferenceConfidenceThreshold]（0.5）。
+///
+/// ⚠️ **发送侧过滤与设置页读同一口径**：`chat_controller` 组装请求时经本函数
+///   现读档位并传给 `personal_memory_context` 的 `sendablePreferences`；
+///   **不经 `settings_controller`**（反向依赖成环，见文件头）。
+double readPreferenceConfidenceThreshold(SettingsPrefs? prefs) {
+  return resolvePreferenceConfidenceThreshold(
+    prefs?.getString(SettingsPrefKeys.prefConfidenceThreshold),
+  );
+}
+
+/// 写入「偏好可信度阈值」档位（PA-1B 裁决 6：只接受三档）。
+///
+/// 闭集外值直接返回 `false`（不落盘、不猜；OV-5）；底层写入失败返回
+/// `false`（OV-2：写入以落盘成功为成功，不假报成功）。
+Future<bool> writePreferenceConfidenceThreshold(
+  SettingsPrefs prefs,
+  double value,
+) async {
+  if (!isPreferenceConfidenceThresholdOption(value)) return false;
+  try {
+    await prefs.setString(
+      SettingsPrefKeys.prefConfidenceThreshold,
+      preferenceConfidenceThresholdCode(value),
+    );
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
+/// 读取「候选提议过期时长」档位（天；PA-1B 裁决 6：30 / 90 / 180，默认 90）。
+///
+/// 偏好未就绪 / 未设置 / 非法值 → 经 [resolvePreferenceCandidateTtlDays]
+/// 回退默认档 [kDefaultPreferenceCandidateTtlDays]（90）。
+int readPreferenceCandidateTtlDays(SettingsPrefs? prefs) {
+  return resolvePreferenceCandidateTtlDays(
+    prefs?.getInt(SettingsPrefKeys.prefCandidateTtlDays),
+  );
+}
+
+/// 写入「候选提议过期时长」档位（天；只接受 [kPreferenceCandidateTtlDayOptions]
+/// 三档）。
+///
+/// 闭集外值返回 `false`（不落盘、不猜；OV-5）；底层写入失败返回 `false`
+/// （OV-2）。
+Future<bool> writePreferenceCandidateTtlDays(
+  SettingsPrefs prefs,
+  int days,
+) async {
+  if (!kPreferenceCandidateTtlDayOptions.contains(days)) return false;
+  try {
+    await prefs.setInt(SettingsPrefKeys.prefCandidateTtlDays, days);
     return true;
   } on Object {
     return false;

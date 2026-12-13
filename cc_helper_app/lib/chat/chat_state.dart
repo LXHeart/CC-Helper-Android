@@ -168,6 +168,7 @@ class ChatState {
     required this.historyError,
     required this.processing,
     this.contextReport,
+    this.incognito = false,
   });
 
   /// 空状态。
@@ -180,6 +181,7 @@ class ChatState {
     historyError: null,
     processing: false,
     contextReport: null,
+    incognito: false,
   );
 
   /// 可见消息（按时间升序）。
@@ -216,6 +218,13 @@ class ChatState {
   /// 都读它，不各自重算 → 不漂移）。
   final ContextWindowReport? contextReport;
 
+  /// 不记模式（设计 1.3.5：某次对话一键不存记忆、不进历史、不进备份）。
+  ///
+  /// ⚠️ **进程内状态、按次生效**：只影响本次对话，不写设置、不跨冷启动
+  ///   （控制器每次 `build()` 都从 [ChatState.empty] 重建 → 回到默认 `false`）。
+  ///   开关本体是对话页输入区上方的按钮，见 `chat_page.dart`。
+  final bool incognito;
+
   /// 复制一份并替换给定字段。
   ChatState copyWith({
     List<ChatEntry>? entries,
@@ -226,6 +235,7 @@ class ChatState {
     String? historyError,
     bool? processing,
     ContextWindowReport? contextReport,
+    bool? incognito,
     bool clearHistoryError = false,
   }) {
     return ChatState(
@@ -239,6 +249,7 @@ class ChatState {
           : (historyError ?? this.historyError),
       processing: processing ?? this.processing,
       contextReport: contextReport ?? this.contextReport,
+      incognito: incognito ?? this.incognito,
     );
   }
 }

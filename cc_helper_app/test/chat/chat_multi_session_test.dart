@@ -23,7 +23,8 @@
 // U14 归档删除口（存储层：ChatHistoryArchiveDeleter 持久化源与内存源——
 // 顺序先摘索引再删归档键、不存在抛错不改盘、删键失败如实报错残留键不可见、
 // 索引损坏/写失败不删键、归档与删除共用串行写链）；
-// W1 设置页「对话」组五行在场（含 PA-0C-gap 新增「上下文窗口」行）；历史统计行
+// W1 设置页「对话」组八行在场（PA-0C-gap 新增「上下文窗口」行，五行的断言已按
+// PA-1B 追加偏好阈值 / 过期时长 / 不记模式说明三行更新为八行）；历史统计行
 // 如实显示条数与 token 粗估；「最近一次发送」未发送时显示「尚未发送」与默认上限；
 // W2 新开话题：强确认 → 归档 → 活动键清空、归档键与索引落盘、反馈如实、
 // 回到对话页是空态、归档行计数 1；
@@ -1702,7 +1703,7 @@ void main() {
   });
 
   group('W1 设置页「对话」组', () {
-    testWidgets('五行在场；统计行如实显示条数与 token；未发送显示「尚未发送」与默认上限', (tester) async {
+    testWidgets('八行在场；统计行如实显示条数与 token；未发送显示「尚未发送」与默认上限', (tester) async {
       final store = _storeWithChatEntries(2);
       final session = await _buildSession(store);
       final cacheRoot = await _createCacheRoot(tester);
@@ -1724,7 +1725,12 @@ void main() {
         '上下文窗口',
         '对话历史',
         '最近一次发送',
-      ], reason: '对话组五行按序在场（PA-0C-gap 新增「上下文窗口」行）');
+        // PA-1B 追加偏好阈值 / 过期时长 / 不记模式说明三行（组内 5 → 8 行；
+        // 只加行不加组：组数、组名清单与组位置不动）。
+        '偏好可信度阈值',
+        '候选提议过期时长',
+        '不记模式说明',
+      ], reason: '对话组八行按序在场（PA-0C-gap「上下文窗口」+ PA-1B 追加三行）');
       final windowRow = _chatGroupRow(tester, '上下文窗口');
       expect(windowRow.valueText, '12 条', reason: '未设置时默认 12 条');
       expect(windowRow.description, contains('本地历史始终完整保存'));

@@ -9,6 +9,10 @@
 /// 来源与生效时间全程可查：[source] 说明提议从哪来（手动记录 / 对话纠错），
 /// [sourceDetail] 记一句话的来处，[confirmedAt] 记用户确认生效的时刻；
 /// 停用（[PreferenceStatus.disabled]）与忘记（删除）都是一键操作。
+///
+/// P1-D 增补：[confidence] 记可信度（手动记录 1.0 / 对话纠错 0.7 /
+/// 候选提议 0.5），[expiresAt] 记过期时刻（`null` = 不过期）；旧数据没有
+/// 这两个键时，[decode] 按 [source] 补默认值，不判损坏。
 enum PreferenceCategory {
   /// 作息（如起床 / 睡眠时间、免打扰偏好以外的作息习惯）。
   schedule,
@@ -89,6 +93,9 @@ enum PreferenceStatus {
 /// 一条结构化偏好（P1-2 偏好层）。
 class UserPreference {
   /// 构造一条偏好；[confirmedAt] 只有确认生效后才有值。
+  ///
+  /// [confidence] 缺省按手动记录的 `1.0`（对话检测路显式传 `0.5`，
+  /// 确认时按来源重算）；[expiresAt] 缺省 `null`（不过期）。
   const UserPreference({
     required this.id,
     required this.category,
@@ -100,6 +107,8 @@ class UserPreference {
     required this.createdAt,
     required this.updatedAt,
     this.confirmedAt,
+    this.confidence = 1.0,
+    this.expiresAt,
     this.revision = 1,
   });
 
@@ -133,16 +142,32 @@ class UserPreference {
   /// 用户确认生效的时刻（毫秒；待确认时为 null）。
   final int? confirmedAt;
 
+  /// 可信度（0–1 的两位小数）：手动记录 `1.0`、对话纠错 `0.7`、
+  /// 候选提议 `0.5`（设计 1.3.2 表）。
+  final double confidence;
+
+  /// 过期时刻（毫秒）；`null` = 不过期。过期判断在读侧现算，不做后台清理。
+  final int? expiresAt;
+
   /// 单调版本号（ stale 编辑校验用）。
   final int revision;
 
   /// 是否已生效（只有 active 才参与对话匹配）。
   bool get isActive => status == PreferenceStatus.active;
 
+  /// 来源对应的默认可信度（设计 1.3.2 表）：手动记录 `1.0`、对话纠错 `0.7`。
+  ///
+  /// 候选提议的 `0.5` 由生成方显式传入，不取本默认。
+  static double defaultConfidenceFor(String source) =>
+      source == 'correction' ? 0.7 : 1.0;
+
   /// 存储形态。
-  Map<String, Object> toJson() {
+  ///
+  /// 两个新字段总是带出：`expiresAt` 为 `null` 时也写成 `null`（= 不过期），
+  /// 读侧不再需要按来源推断「缺失」。
+  Map<String, Object?> toJson() {
     final confirmed = confirmedAt;
-    return <String, Object>{
+    return <String, Object?>{
       'id': id,
       'category': category.storageValue,
       'title': title,
@@ -150,6 +175,8 @@ class UserPreference {
       'status': status.storageValue,
       'source': source,
       'sourceDetail': sourceDetail,
+      'confidence': confidence,
+      'expiresAt': expiresAt,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       ...?confirmed == null
@@ -172,6 +199,9 @@ class UserPreference {
     final createdAt = raw['createdAt'];
     final updatedAt = raw['updatedAt'];
     final confirmedAt = raw['confirmedAt'];
+    final rawConfidence = raw['confidence'];
+    final rawExpiresAt = raw['expiresAt'];
+    final hasConfidence = raw.containsKey('confidence');
     final revision = raw['revision'];
     final parsedCategory = category is String
         ? PreferenceCategory.fromStorage(category)
@@ -202,10 +232,21 @@ class UserPreference {
                 confirmedAt < createdAt ||
                 parsedStatus == PreferenceStatus.pending)) ||
         (parsedStatus != PreferenceStatus.pending && confirmedAt == null) ||
+        (hasConfidence &&
+            !(rawConfidence is num &&
+                rawConfidence >= 0 &&
+                rawConfidence <= 1)) ||
+        (rawExpiresAt != null &&
+            (rawExpiresAt is! int || rawExpiresAt <= 0)) ||
         revision is! int ||
         revision < 1) {
       return null;
     }
+    // 新键缺失 → 按来源补默认（旧数据不判损坏）；键存在时上面已严格校验。
+    final resolvedConfidence = hasConfidence
+        ? (rawConfidence as num).toDouble()
+        : defaultConfidenceFor(source);
+    final resolvedExpiresAt = rawExpiresAt as int?;
     return UserPreference(
       id: id,
       category: parsedCategory,
@@ -217,6 +258,8 @@ class UserPreference {
       createdAt: createdAt,
       updatedAt: updatedAt,
       confirmedAt: confirmedAt as int?,
+      confidence: resolvedConfidence,
+      expiresAt: resolvedExpiresAt,
       revision: revision,
     );
   }

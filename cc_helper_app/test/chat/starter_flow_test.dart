@@ -78,6 +78,14 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
   return (container, llm);
 }
 
+/// 把控件滚进视口后点击。
+///
+/// ⚠️ `ensureVisible` 即使控件**已经看得见**，也会把它顶到消息流视口的最上沿。
+///   聊天页既有口径是「消息流视口从屏幕顶部起、首条内容靠列表内边距避开降级
+///   横幅」（`chat_page_shell_test` 钉住）——无密钥 / 降级态那条最上沿盖着满宽
+///   横幅，点上去会被横幅吃掉。PA-1B 在输入区上沿新增「不记模式」开关行后，
+///   消息视口矮 48dp，空态例句卡正好落进横幅覆盖带（实测点击点 y=63，横幅
+///   0..64）。→ 已经整个落在消息流视口里就**不再滚**，原地点。
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
@@ -91,10 +99,21 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
           .first,
     );
   }
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
+  if (!_alreadyInFlow(tester, finder)) {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// 控件是否**整个**落在消息流视口里（不在消息流里的控件一律返回 false）。
+bool _alreadyInFlow(WidgetTester tester, Finder finder) {
+  final flow = find.byKey(const Key('chat-message-list'));
+  if (flow.evaluate().isEmpty || finder.evaluate().isEmpty) return false;
+  final viewport = tester.getRect(flow);
+  final target = tester.getRect(finder);
+  return target.top >= viewport.top && target.bottom <= viewport.bottom;
 }
 
 void main() {

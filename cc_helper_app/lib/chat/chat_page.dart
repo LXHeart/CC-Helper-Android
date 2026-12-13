@@ -128,6 +128,21 @@ class _FlowItem {
 ///   提示收回计数行后，本页这一行即可删除。
 const String _overLimitHint = '超出上限，请精简';
 
+/// 不记模式（设计 1.3.5）开启时、输入区上方的**常驻提示行**。
+///
+/// 范围口径与设置页「对话」组的说明行一致（不存记忆、不进历史、不进备份）；
+/// 「你确认过的业务操作照常生效」属设置页说明行的补充，常驻提示行按一行长度
+/// 只列三项。
+const String _incognitoHint = '不记模式：这次对话不存记忆、不进历史、不进备份';
+
+/// 不记模式的**即时状态反馈**（设计 1.3.5：开启 / 关闭都要有明确反馈，
+/// 不静默切换）。
+///
+/// ⚠️ 反馈只走临时 SnackBar：**不往消息流里写系统消息**——设计 1.4 明确不在
+///   任何 UI 留「你刚才在不记模式下说了……」式的残留提示。
+const String _incognitoOnFeedback = '已开启不记模式：这次对话不存记忆、不进历史、不进备份';
+const String _incognitoOffFeedback = '已关闭不记模式：之后的消息恢复正常记录';
+
 /// 对话主界面。
 class ChatPage extends ConsumerStatefulWidget {
   /// 构造对话页。
@@ -143,6 +158,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
   bool _nearBottom = true;
   VoiceRecordingDisplay _recordingDisplay = VoiceRecordingDisplay.hidden;
   double? _historyAnchor;
+
+  /// 空态引导的定位锚点（冷启动时把引导**顶部**对齐视口顶，而不是跳到底部）。
+  final GlobalKey _emptyGuideAnchor = GlobalKey();
 
   /// 冷启动定位中（**定位期间不触发「上滚加载更早」**，否则视口会被顶走；
   /// 这正是 G-02「重启后视口停在固定偏移」的成因）。
@@ -286,8 +304,31 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// ⚠️ **为什么不能只跳一次**：`ListView.builder` 的未布局项是**估算高度**
   ///   → 跳一次后真实高度落定、最大滚动范围会变 → 视口又不在底部了。
   ///   → 落定后再校一次，最多 3 次（校准后即停在底部）。
+  ///
+  /// ⚠️ **没有对话时不「跳到底」**：空态列表 = 可选的简报条目 + 空态引导
+  ///   （hero 品牌卡 + 例句卡 + 入口提示行），引导在小屏上比视口高（800×600
+  ///   实测引导约 571 vs 视口 447）。跳到底会把 hero 品牌卡顶出视口上方
+  ///   （实测 center y=-48 → `chat_empty_logo` 点击落空），引导也变成从中间
+  ///   开始读。→ 判定口径同 [_showEmptyGuide] 的最后一条：没有任何用户消息
+  ///   就把引导**顶部**对齐视口顶。
+  ///
+  /// ⚠️ **首屏不挂「回到最新」浮钮**：引导顶部对齐后列表本就不在底部，若按
+  ///   `_nearBottom` 判据挂浮钮，浮钮会正好压在例句卡上（实测浮钮 383–427
+  ///   盖住 `starter-weight` 的中心 396 → 点击被浮钮吃掉）。首屏是我们自己
+  ///   选的落点、用户还没滚动 → 视为「已在目标位置」（用户一动列表，
+  ///   [_onScroll] 会重新判定）。
   void _jumpToLatest(int attempt) {
     if (!mounted || !_scrollController.hasClients) return;
+    final state = ref.read(chatControllerProvider);
+    if (!state.entries.any((entry) => entry.role == ChatRole.user)) {
+      final guideContext = _emptyGuideAnchor.currentContext;
+      if (guideContext != null) {
+        unawaited(Scrollable.ensureVisible(guideContext));
+      }
+      _nearBottom = true;
+      _finishInitialPositioning();
+      return;
+    }
     final position = _scrollController.position;
     final distance = position.maxScrollExtent - position.pixels;
     if (distance <= 0.5) {
@@ -438,6 +479,35 @@ class _ChatPageState extends ConsumerState<ChatPage>
                         ],
                       ),
                     ),
+                    // ⚠️ **P1-D · 不记模式**：按次开关放在输入区上沿、既有提示行
+                    //   **之上**——既有口径要求「超限提示紧接输入区上沿」
+                    //   （`chat_page_shell_test` 有几何断言），开关行不能插在
+                    //   两者之间；与 PA-0C 的裁剪提示行上下排列、不重叠。
+                    Padding(
+                      key: const Key('chat-incognito-toggle-row'),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: _incognitoToggle(tokens, state.incognito),
+                      ),
+                    ),
+                    // 开启时：输入区上方一行常驻提示（形态同超限 / 裁剪提示行）。
+                    // 不记模式「不留痕」：这里只陈述范围，不回顾任何已说的话。
+                    if (state.incognito)
+                      Padding(
+                        key: const Key('chat-incognito-hint'),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            _incognitoHint,
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('sub'),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (overLimit)
                       Padding(
                         key: const Key('chat-overlimit-hint'),
@@ -570,6 +640,63 @@ class _ChatPageState extends ConsumerState<ChatPage>
       statusBarIconBrightness: base.statusBarIconBrightness,
       statusBarBrightness: base.statusBarBrightness,
       systemStatusBarContrastEnforced: false,
+    );
+  }
+
+  /// 不记模式开关（**按次生效**；开 / 关都给一句即时反馈，不静默切换）。
+  ///
+  /// 状态本体在控制器（`setIncognito`，进程内、不持久化），本页只读
+  /// [ChatState.incognito] 并转发点击。反馈只走临时 SnackBar（见
+  /// [_incognitoOnFeedback] 的落位说明：不往消息流里写系统消息）。
+  void _onToggleIncognito(bool enabled) {
+    ref.read(chatControllerProvider.notifier).setIncognito(enabled);
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('chat-incognito-feedback'),
+          content: Text(enabled ? _incognitoOnFeedback : _incognitoOffFeedback),
+        ),
+      );
+  }
+
+  /// 不记模式的小开关（胶囊形按钮；开 / 关状态**同时用文字写明**，不只用
+  /// 颜色表意 · DoD 38 / V9）。
+  ///
+  /// ⚠️ 热区按 design-spec §7.1 撑到 ≥44dp（`ConstrainedBox` 定高 + 文字居中）；
+  ///   只消费令牌色，不写裸色值。
+  Widget _incognitoToggle(AppTokenSet tokens, bool active) {
+    return Semantics(
+      button: true,
+      toggled: active,
+      child: Material(
+        color: active ? tokens.color('blue-bg') : tokens.color('block'),
+        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('chat-incognito-toggle'),
+          onTap: () => _onToggleIncognito(!active),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  active ? '不记模式：开' : '不记模式：关',
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    height: AppFontScale.micro.lineHeight,
+                    color: active
+                        ? tokens.color('blue-d')
+                        : tokens.color('sub'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1029,6 +1156,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
     final noKey = availability == AgentAvailability.noKey;
     return Padding(
+      // 冷启动定位锚点：引导**顶部**对齐视口顶（见 [_jumpToLatest]）。
+      key: _emptyGuideAnchor,
       padding: const EdgeInsets.only(top: 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,

@@ -208,4 +208,157 @@ void main() {
       }
     });
   });
+
+  group('P1-D sendable preferences（阈值与过期过滤）', () {
+    UserPreference preference(
+      String id,
+      String title,
+      String content, {
+      PreferenceCategory category = PreferenceCategory.diet,
+      PreferenceStatus status = PreferenceStatus.active,
+      double confidence = 1.0,
+      int? expiresAt,
+    }) => UserPreference(
+      id: id,
+      category: category,
+      title: title,
+      content: content,
+      status: status,
+      source: 'manual',
+      sourceDetail: '',
+      createdAt: 1,
+      updatedAt: 1,
+      confirmedAt: status == PreferenceStatus.pending ? null : 1,
+      confidence: confidence,
+      expiresAt: expiresAt,
+    );
+
+    test('低于阈值被过滤，恰在阈值通过（≥ 阈值即通过）', () {
+      final prefs = <UserPreference>[
+        // 防御性构造（裁决 8）：active 但低可信度，正常路径不可达。
+        preference('low', '不吃辣', 'LOW-SENTINEL', confidence: 0.4),
+        preference('edge', '早起', 'EDGE-SENTINEL', confidence: 0.5),
+        preference('high', '少喝奶茶', 'HIGH-SENTINEL'),
+      ];
+      expect(
+        sendablePreferences(prefs, now: 1000, threshold: 0.5)
+            .map((item) => item.id)
+            .toList(),
+        <String>['edge', 'high'],
+      );
+    });
+
+    test('expiresAt <= now 被过滤；> now 与 null 通过', () {
+      final prefs = <UserPreference>[
+        preference('at-now', '刚好到期', 'EXPIRED-AT-NOW', expiresAt: 1000),
+        preference('past', '早已到期', 'EXPIRED-PAST', expiresAt: 999),
+        preference('future', '尚未到期', 'FUTURE', expiresAt: 1001),
+        preference('never', '不过期', 'NEVER'),
+      ];
+      expect(
+        sendablePreferences(prefs, now: 1000, threshold: 0.5)
+            .map((item) => item.id)
+            .toList(),
+        <String>['future', 'never'],
+      );
+    });
+
+    test('阈值档位 0.3 / 0.5 / 0.7 切换时过滤线随之移动', () {
+      final prefs = <UserPreference>[
+        preference('c03', 'a', 'A', confidence: 0.3),
+        preference('c05', 'b', 'B', confidence: 0.5),
+        preference('c07', 'c', 'C', confidence: 0.7),
+        preference('c10', 'd', 'D'),
+      ];
+      List<String> idsAt(double threshold) => sendablePreferences(
+        prefs,
+        now: 1,
+        threshold: threshold,
+      ).map((item) => item.id).toList();
+      expect(idsAt(0.3), <String>['c03', 'c05', 'c07', 'c10']);
+      expect(idsAt(0.5), <String>['c05', 'c07', 'c10']);
+      expect(idsAt(0.7), <String>['c07', 'c10']);
+
+      // 同一实现下 relevantPreferences 的过滤线同样随档位移动
+      //（分类关键词命中，与标题无关）。
+      final diet = <UserPreference>[
+        preference('mid-low', '低档', 'ML', confidence: 0.5),
+        preference('mid', '中档', 'MD', confidence: 0.7),
+        preference('top', '高档', 'TP'),
+      ];
+      expect(
+        relevantPreferences(diet, '不吃', now: 1, threshold: 0.5)
+            .map((item) => item.id)
+            .toList(),
+        <String>['mid-low', 'mid', 'top'],
+      );
+      expect(
+        relevantPreferences(diet, '不吃', now: 1, threshold: 0.7)
+            .map((item) => item.id)
+            .toList(),
+        <String>['mid', 'top'],
+      );
+
+      // 阈值经 withCurrentPersonalMemory 透传到过滤层。
+      final candidate = <UserPreference>[
+        preference('c05', '不吃辣', 'C05-SENTINEL', confidence: 0.5),
+      ];
+      expect(
+        withCurrentPersonalMemory(
+          request,
+          const <PersonalMemory>[],
+          preferences: candidate,
+          userText: '不吃辣',
+          now: 1,
+          threshold: 0.5,
+        ).messages.map((item) => item.content).join(),
+        contains('C05-SENTINEL'),
+      );
+      expect(
+        identical(
+          withCurrentPersonalMemory(
+            request,
+            const <PersonalMemory>[],
+            preferences: candidate,
+            userText: '不吃辣',
+            now: 1,
+            threshold: 0.7,
+          ),
+          request,
+        ),
+        isTrue,
+      );
+    });
+
+    test('低可信度与过期条目即使标题命中也不进匹配与发送上下文', () {
+      final prefs = <UserPreference>[
+        preference('low', '不吃辣', 'LOW-SENTINEL', confidence: 0.4),
+        preference('expired', '不吃香菜', 'EXPIRED-SENTINEL', expiresAt: 999),
+        preference('ok', '少喝奶茶', 'OK-SENTINEL', confidence: 0.7),
+      ];
+      const text = '晚饭不吃辣，也不吃香菜，少喝奶茶';
+      expect(
+        relevantPreferences(prefs, text, now: 1000, threshold: 0.5)
+            .map((item) => item.id)
+            .toList(),
+        <String>['ok'],
+      );
+      // 缺省参数（阈值 0.5、当前时刻）同样过滤：chat 链现有调用不改也生效。
+      expect(
+        relevantPreferences(prefs, text).map((item) => item.id).toList(),
+        <String>['ok'],
+      );
+      final prepared = withCurrentPersonalMemory(
+        request,
+        const <PersonalMemory>[],
+        preferences: prefs,
+        userText: text,
+        now: 1000,
+      );
+      final outbound = prepared.messages.map((item) => item.content).join();
+      expect(outbound, contains('OK-SENTINEL'));
+      expect(outbound, isNot(contains('LOW-SENTINEL')));
+      expect(outbound, isNot(contains('EXPIRED-SENTINEL')));
+    });
+  });
 }

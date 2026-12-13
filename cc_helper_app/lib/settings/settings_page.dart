@@ -242,7 +242,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _displayGroup(tokens, state),
         _languageGroup(tokens, state),
         _dataGroup(tokens, state),
-        _chatGroup(tokens),
+        _chatGroup(tokens, state),
         _aboutGroup(),
       ],
     );
@@ -1364,7 +1364,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   ///   数值来自 `chatHistoryStatsProvider` / `ChatState.contextReport`，
   ///   读不出来如实写「读不出来」，不伪装 0 条；「带了 N 条历史」是最近一次
   ///   **成功组装**的请求的实测值，不是上限本身。
-  Widget _chatGroup(AppTokenSet tokens) {
+  /// ⚠️ **PA-1B 裁决 6**：本章在组内**追加三行**（组内 5 行 → 8 行）——
+  ///   「偏好可信度阈值」「候选提议过期时长」两行是闭集档位（读 `SettingsState`
+  ///   的两字段），「不记模式说明」是**纯说明行**（不可点、无 chevron，如实
+  ///   写明不记模式的范围：不存记忆 / 不进历史 / 不进备份，业务操作照常生效
+  ///   并计入周摘要，设计 1.3.5「设置页『对话』组如实写明」）。只**加行不加组**：
+  ///   组数、组名清单与组位置都不动。
+  Widget _chatGroup(AppTokenSet tokens, SettingsState state) {
     final stats = ref.watch(chatHistoryStatsProvider);
     final archives = ref.watch(chatArchivesProvider);
     final windowEntries = ref.watch(chatContextWindowProvider);
@@ -1438,7 +1444,103 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             showChevron: false,
           ),
         ),
+        // ⚠️ **PA-1B 裁决 6**（设计 1.3.3 / 1.3.5 / Q1 / Q2 / Q7）：组内追加三行、
+        //   既有五行与组位置一律不动（设置页「加行不加组」，组数 / 组名清单
+        //   与 `settings_widget_gallery_entry_test` 的 `groups[6]` 均不受影响）。
+        //   · 阈值为「进上下文的过滤线」档位，不改任何已存偏好的可信度；
+        //   · 过期时长只在**生成候选提议时**读取换算（已生成条目不跟着改）。
+        _Row(
+          'prefConfidenceThreshold',
+          SettingsRow(
+            title: '偏好可信度阈值',
+            icon: 'filter',
+            description: '低于此可信度的偏好不进对话上下文，仍留在记忆页；只影响之后的发送',
+            valueText: state.prefConfidenceThreshold,
+            onTap: _busy
+                ? null
+                : () => _editPreferenceConfidenceThreshold(state),
+          ),
+        ),
+        _Row(
+          'candidateTtlDays',
+          SettingsRow(
+            title: '候选提议过期时长',
+            icon: 'history',
+            description: '对话里检测到的候选偏好按此天数过期；已生成的条目不跟着改',
+            valueText: '${state.candidateTtlDays} 天',
+            onTap: _busy ? null : () => _editCandidateTtlDays(state),
+          ),
+        ),
+        // ⚠️ **纯说明行**（设计 1.3.5「设置页『对话』组如实写明不记模式的范围」）：
+        //   不可点、无 chevron，只说范围、不承诺「全局默认不记」（Q5：只做按次）。
+        //   文案与对话页提示行（`chat_page.dart` 的 `_incognitoHint`）同口径。
+        const _Row(
+          'incognitoNote',
+          SettingsRow(
+            title: '不记模式说明',
+            icon: 'alert',
+            description:
+                '开启后该次对话不存记忆、不进历史、不进备份；你确认过的业务操作'
+                '（记账、建待办等）照常生效并计入周摘要。',
+            showChevron: false,
+          ),
+        ),
       ]),
+    );
+  }
+
+  /// 偏好可信度阈值档位（**选中即生效**；PA-1B 裁决 6：
+  /// [kPreferenceConfidenceThresholdOptions] = 0.3 / 0.5 / 0.7，默认 0.5）。
+  ///
+  /// ⚠️ 写侧再经 `setPrefConfidenceThreshold` 闭集校验（闭集外拒绝不猜，OV-5）；
+  ///   写成功后 `chat_controller` 下次组装请求时经 `settingsPrefsProvider`
+  ///   现读档位 → 发送侧过滤线随之移动（不缓存、无需额外失效信号）。
+  /// ⚠️ 选中当前值 / 取消 → 无动作（不重复写，OV-5 幂等）。
+  /// ⚠️ 该档位**不改任何已存偏好的可信度**（裁决 10②：候选提议固定 0.5）。
+  Future<void> _editPreferenceConfidenceThreshold(SettingsState state) async {
+    final current = resolvePreferenceConfidenceThreshold(
+      state.prefConfidenceThreshold,
+    );
+    final picked = await showSettingsChoice<double>(
+      context,
+      title: '偏好可信度阈值',
+      description: '低于阈值的偏好不进对话上下文，仍保留在记忆页；只影响之后的发送。',
+      options: kPreferenceConfidenceThresholdOptions,
+      selected: current,
+      labelOf: preferenceConfidenceThresholdCode,
+    );
+    if (!mounted || picked == null || picked == current) return;
+    await _runAction(
+      () => ref
+          .read(settingsProvider.notifier)
+          .setPrefConfidenceThreshold(picked),
+      anchor: 'chat.prefConfidenceThreshold',
+      successNote:
+          '偏好可信度阈值已改为 ${preferenceConfidenceThresholdCode(picked)}，'
+          '下次发送生效。',
+    );
+  }
+
+  /// 候选提议过期时长档位（**选中即生效**；PA-1B 裁决 6：
+  /// [kPreferenceCandidateTtlDayOptions] = 30 / 90 / 180 天，默认 90）。
+  ///
+  /// ⚠️ 该档位**只在生成候选提议时**读取（`expiresAt = now + N 天`）；
+  ///   已生成条目的过期时间不跟着改（裁决 6）。
+  /// ⚠️ 写侧闭集校验 + 落盘失败就地报错（OV-2），与窗口档位行同口径。
+  Future<void> _editCandidateTtlDays(SettingsState state) async {
+    final picked = await showSettingsChoice<int>(
+      context,
+      title: '候选提议过期时长',
+      description: '对话里检测到的候选偏好按此天数过期；已生成的条目不跟着改。',
+      options: kPreferenceCandidateTtlDayOptions,
+      selected: state.candidateTtlDays,
+      labelOf: (int days) => '$days 天',
+    );
+    if (!mounted || picked == null || picked == state.candidateTtlDays) return;
+    await _runAction(
+      () => ref.read(settingsProvider.notifier).setCandidateTtlDays(picked),
+      anchor: 'chat.candidateTtlDays',
+      successNote: '候选提议过期时长已改为 $picked 天，只在之后生成提议时生效。',
     );
   }
 

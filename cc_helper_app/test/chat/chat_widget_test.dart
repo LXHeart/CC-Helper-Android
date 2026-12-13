@@ -779,12 +779,23 @@ void main() {
         reason: '浮钮浮在消息流上，不挤占消息流视口（旧停靠带会让视口矮一截）',
       );
       // ② 无整行底带：消息流下沿直接贴到输入区上沿。
+      //    ⚠️ PA-1B（不记模式）：输入区上方多了一行常驻的「不记模式」开关
+      //    （PA-1B §4 步骤 9）——消息流底 = 开关行顶、开关行底 = 输入区顶，
+      //    中间仍然没有留白 / 白底停靠带；本断言的本意不变，只改断点。
       final listRect = tester.getRect(listFinder);
+      final toggleRowRect = tester.getRect(
+        find.byKey(const Key('chat-incognito-toggle-row')),
+      );
       final composerRect = tester.getRect(composerFinder);
       expect(
         listRect.bottom,
+        toggleRowRect.top,
+        reason: '消息流与输入区（含 PA-1B 不记模式开关行）之间没有留白 / 白底停靠带',
+      );
+      expect(
+        toggleRowRect.bottom,
         composerRect.top,
-        reason: '消息流与输入区之间没有留白 / 白底停靠带',
+        reason: '不记模式开关行紧贴输入区上沿（PA-1B 追加的一行，不是留白带）',
       );
       // ③ 落点：在消息流内、输入区上方，热区下沿距消息流底 20dp。
       expect(

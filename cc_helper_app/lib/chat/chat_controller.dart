@@ -54,9 +54,13 @@ import '../ai/prompts.dart';
 import '../ai/voice_recorder.dart';
 import '../agent/agent_loop.dart';
 import '../agent/briefing.dart';
+import '../agent/cards.dart';
 import '../agent/ledger_budget_briefing.dart';
 import '../agent/personal_memory_context.dart';
 import '../memory/personal_memory.dart';
+import '../memory/preference_controller.dart';
+import '../memory/preference_store.dart';
+import '../memory/user_preference.dart';
 import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
 import '../agent/context_window.dart';
@@ -66,6 +70,7 @@ import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/execution_ledger.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/json_utils.dart';
 import '../agent/latest_ledger_query.dart';
 import '../agent/notes_egress.dart';
 import '../agent/notes_intent.dart';
@@ -77,6 +82,7 @@ import '../agent/tool_executor.dart';
 import '../agent/tool_registry.dart';
 import '../agent/tools/notes_tools.dart' show NotesNoteView;
 import '../agent/tools/tool_registry_impl.dart';
+import '../core_logic/memory/preference_candidate_rules.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
 import '../notify/alert_orchestrator.dart';
 import '../notify/alert_payload_codec.dart';
@@ -88,9 +94,8 @@ import '../notify/notify_gateway.dart';
 import '../notify/notify_prefs.dart';
 import '../notify/reminder_scheduler.dart';
 import '../settings/settings_store.dart';
-import '../storage/memory_raw_store.dart';
-import '../storage/queue.dart';
-import '../storage/storage_service.dart';
+import '../storage/storage_service.dart' show NotesStore;
+import '../storage/storage_session.dart';
 import 'attachment.dart';
 import 'attachment_cache.dart';
 import 'attachment_payload.dart';
@@ -102,6 +107,75 @@ import 'notes_egress_prefs.dart';
 import 'prompts.dart';
 import 'voice_playback_service.dart';
 import 'voice_submission.dart';
+
+// 兼容旧引用：`storageSessionProvider` 已下沉到 storage 层（评审 C5：
+//   断开 chat→memory→chat 的反向依赖链）。历史从本文件 import 它的地方
+//   （含单测 override）继续可用，不需要逐处改 import。
+export '../storage/storage_session.dart' show storageSessionProvider;
+
+// ============================================================================
+// P1-D · LLM 提议路（PA-1B 裁决 2）：请求级内部候选 schema
+// ----------------------------------------------------------------------------
+// ⚠️ 以下常量**不是**注册表工具：不进 `*_tools.dart` 的 `specs()`、不进
+//   `ToolRegistry`、不执行、不出结果卡、不进工具台账。它只随首条 `LlmRequest`
+//   追加在 `tools` 尾部（见 `_buildRequest`），模型调用后由 `_onToolCalls`
+//   在交给 `AgentLoop.runToolRound` 之前摘出（见 `_takePreferenceCandidateCalls`），
+//   走 `PreferenceController.propose` 生成一条待确认提议。`agent_loop.dart` 不改。
+// ============================================================================
+
+/// 内部候选提议工具的稳定 id（请求级；不在工具注册表）。
+const String kPreferenceCandidateToolId = 'preference.candidate';
+
+/// 候选提议的可信度初值（PA-1B 裁决 10②：固定 0.5，不随阈值档位变）。
+const double kPreferenceCandidateConfidence = 0.5;
+
+/// LLM 路候选提议的来源说明（PA-1B 裁决 3：模型没给可读来源时的固定一句）。
+const String kPreferenceCandidateSourceDetail = '模型在对话中提议';
+
+// ⚠️ 「候选提议过期时长」档位（30 / 90 / 180 天，默认 90）的**单一口径**在
+//   settings 层：`kPreferenceCandidateTtlDayOptions` /
+//   `kDefaultPreferenceCandidateTtlDays` / `resolvePreferenceCandidateTtlDays`
+//   （`settings_models.dart`）与 `readPreferenceCandidateTtlDays`
+//   （`settings_store.dart`）。本文件只经 `settingsPrefsProvider` 现读档位
+//   （键 = `SettingsPrefKeys.prefCandidateTtlDays`），**不反向依赖
+//   `settings_controller`**（成环），也不在 chat 层复制档位常量（PA-1B 裁决 6）。
+
+/// 请求级内部候选 schema（PA-1B 裁决 2 的字段口径）。
+///
+/// [validateAgainstSchema] 不认 `maxLength`（只认 type/enum/minimum/maximum），
+/// 长度上限由 `_tryProposePreferenceCandidate` 显式复查后再交给 store。
+const ToolSchema kPreferenceCandidateSchema = ToolSchema(
+  id: kPreferenceCandidateToolId,
+  description:
+      '只提议、不执行：用户在对话里透露了值得长期记住的个人偏好时，提议一条待确认的偏好。'
+      '用户确认前不会生效；每轮至多提议一条，不要把它当作执行工具，也不要在正文里声称已经记住。',
+  jsonSchema: <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'category': <String, Object>{
+        'type': 'string',
+        'enum': <String>['schedule', 'diet', 'spending', 'places', 'other'],
+        'description': '偏好分类：作息 / 饮食忌口 / 消费习惯 / 常用地点 / 其他。',
+      },
+      'title': <String, Object>{
+        'type': 'string',
+        'maxLength': 40,
+        'description': '一句话短标题，不超过 40 字。',
+      },
+      'content': <String, Object>{
+        'type': 'string',
+        'maxLength': 500,
+        'description': '偏好内容，忠实转述用户原话，不超过 500 字。',
+      },
+      'sourceDetail': <String, Object>{
+        'type': 'string',
+        'maxLength': 200,
+        'description': '可选：一句话说明来源场景，不超过 200 字。',
+      },
+    },
+    'required': <String>['category', 'title', 'content'],
+  },
+);
 
 /// 密钥来源（批 3 覆盖为读信封文件的真实实现）。
 final keyStoreProvider = Provider<KeyStore>(
@@ -140,23 +214,6 @@ final voiceRecorderProvider = Provider<VoiceRecorder>((ref) {
 final ruleEngineProvider = Provider<ChatRuleEngine>(
   (ref) => const ChatRuleEngine(),
 );
-
-/// 存储会话（**应用级单例**；装载只发生一次）。
-///
-/// ⚠️ 生产路径：`main.dart` 引导期用**文件后端**覆盖本 Provider
-///   （`bootstrapStorage()` → `StorageService.load()` 已完成）；
-///   默认绑定 = 进程内后端（**仅供单测 / 未引导场景**）。
-final storageSessionProvider = Provider<StorageSession>((ref) {
-  final store = MemoryRawStore();
-  // ⚠️ 主信封与待办信封**共用一条写队列** → 所有写入串行化。
-  final queue = SerialWriteQueue();
-  final service = StorageService(
-    rawStore: store,
-    todoStore: TodoStore(rawStore: store, queue: queue),
-    queue: queue,
-  );
-  return StorageSession(service);
-});
 
 /// 会话历史来源（**本机持久化**；独立存储键，不进导出备份）。
 final chatHistoryProvider = Provider<ChatHistorySource>((ref) {
@@ -455,6 +512,17 @@ class ChatController extends Notifier<ChatState> {
   /// **不登记**——操作尚未发生，不得谎报「已执行」。
   final Set<String> _turnsWithToolExecution = <String>{};
 
+  /// 规则路已命中的轮次（用户条目 id；P1-D 裁决 5「规则路先跑、命中即结束
+  /// 本轮检测」）。
+  ///
+  /// 一轮用户消息在派发时跑规则路检测；命中（含去重 `merged` / 冷却 / 静默
+  /// 丢弃）即登记本集合 → `_onToolCalls` 不再接受同轮模型的
+  /// `preference.candidate`（否则一轮会出两条提议，违反设计 1.3.6「每轮至多
+  /// 1 条」）。不记模式不登记（检测全程跳过）。
+  ///
+  /// ⚠️ 只在控制器生命周期内累积（`build()` 重建时清空）；一轮最多一个 id。
+  final Set<String> _candidateRuleTurns = <String>{};
+
   /// 附件读不出来（或没有可发内容）的用户条目（id → 原因；**一次性消费**）。
   ///
   /// ⚠️ 附件在**组装请求时**才现读（队列在途）→ 读不出来只能让组装失败，
@@ -516,10 +584,12 @@ class ChatController extends Notifier<ChatState> {
     _memoryFailures.clear();
     _memoryFailurePending = false;
     _turnsWithToolExecution.clear();
+    _candidateRuleTurns.clear();
     _attachmentFailures.clear();
     _pendingAttachmentCleanup.clear();
     _attachmentOutcomePending = false;
     _confirmationInFlight.clear();
+    _preferenceCandidateInFlight.clear();
     _scanning = false;
     _briefingSentDate = null;
     _pendingEgress = null;
@@ -580,6 +650,27 @@ class ChatController extends Notifier<ChatState> {
   void setDraft(String value) {
     if (value == state.draft) return;
     state = state.copyWith(draft: value);
+  }
+
+  /// 设置不记模式（**按次生效**的进程内状态：不写存储、不跨冷启动）。
+  ///
+  /// 设计 1.3.5 的范围：开启期间该次对话不写聊天历史键（`StorageKeys.chat`
+  /// → 杀进程重进看不到、备份只读该键也读不到）、不参与偏好候选检测；
+  /// 用户明确确认过的业务写操作（记账、建待办等）照常落库并计入周摘要。
+  ///
+  /// ⚠️ 默认关（`false`）：[ChatState.empty] 即关，控制器 `build()` 重建也回到
+  ///   默认关 → 不做任何持久化。开关与状态反馈在对话页输入区上方。读侧一律读
+  ///   [ChatState.incognito]。
+  /// ⚠️ 历史双写口闸已接线（PA-1B 工单 §4 步骤 10 · 评审 P2）：文本 / 卡片路径
+  ///   在 `_historyAppend` 方法入口短路；语音首次落盘在 `_persistVoiceEntry`
+  ///   的 append 分支短路（replace 分支对未落盘 id 天然无害）。
+  /// ⚠️ 偏好候选检测：**LLM 内部 schema 路已接线**（PA-1B 步骤 12）——不记模式
+  ///   下请求不附内部 schema、system 不带用途说明，`_onToolCalls` 里再兜底丢弃
+  ///   模型幻觉调用；**规则路**在步骤 13 接线时同样必须先读本状态跳过。
+  void setIncognito(bool enabled) {
+    if (_disposed) return;
+    if (state.incognito == enabled) return;
+    state = state.copyWith(incognito: enabled);
   }
 
   /// 发送一条消息。
@@ -846,6 +937,16 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     if (entry.voiceStatus != null) _activeVoiceTurns.add(id);
+    // PA-1B（设计 1.3.6 / 工单裁决 5）：规则路候选检测**先跑**——命中即结束
+    //   本轮检测；不记模式在本方法内提前返回（检测全程跳过）。检测内部消化
+    //   一切异常，绝不会让本轮对话失败。
+    await _detectRulePreferenceCandidate(entry);
+    // 检测在途期间被放弃 / 控制器重建 → 不再入队（消息已不在等待队列里）。
+    if (!_isCurrentLifecycle(generation) ||
+        _turnCancelled(id, generation: generation)) {
+      if (_isCurrentLifecycle(generation)) _activeVoiceTurns.remove(id);
+      return;
+    }
     // Read current availability at dispatch, after an earlier voice has settled.
     //   （原读 `state.availability` 副本 → 会话内配 key 后副本仍滞留 noKey →
     //   首条发送**静默**走规则路径：零 LLM 尝试、offline 永不触发、
@@ -870,8 +971,396 @@ class ChatController extends Notifier<ChatState> {
     _queue.enqueue(message);
   }
 
+  /// 规则路候选检测（设计 1.3.6 · 工单 §4 步骤 12）。
+  ///
+  /// 每轮用户消息进入派发时跑一次：命中显式纠错 / 偏好句式 → 与 LLM 路共用
+  /// [_proposeDetectedCandidate] 落地（`source='correction'`、可信度 0.5、过期
+  /// 时刻按「候选提议过期时长」档位换算）；只有新建（`created`）才在对话内
+  /// 追加一条「要不要记下……？」agent 消息 + 候选卡。
+  ///
+  /// 顺序与丢弃口径（裁决 5）：规则路先跑，**命中即结束本轮检测**——命中
+  /// （含去重 `merged` / 冷却 / 各种静默丢弃）都登记 [_candidateRuleTurns]，
+  /// `_onToolCalls` 据此不再接受同轮模型的 `preference.candidate`。
+  ///
+  /// ⚠️ 不记模式全程跳过（设计 1.3.5：该次对话不产生任何偏好候选提议）。
+  /// ⚠️ 本方法**绝不抛出**：检测与写库的任何异常都在内部消化，本轮对话照常。
+  Future<void> _detectRulePreferenceCandidate(ChatEntry entry) async {
+    if (_disposed || state.incognito) return;
+    final generation = _lifecycleGeneration;
+    try {
+      // 只认用户**原话**（评审 C4）：只发附件时 `entry.text` 是本地展示用的
+      //   「[附件：文件名]」占位（`send` 内生成），占位不算原话、文件名不参与
+      //   检测——与出网回放 `_outboundTextOf` / 原话读取 `_wordsOf` 同一口径。
+      final userText = entry.attachment != null ? _wordsOf(entry) : entry.text;
+      final draft = detectPreferenceCandidate(userText);
+      if (draft == null) return;
+      final category = PreferenceCategory.fromStorage(
+        draft.category.storageValue,
+      );
+      if (category == null) return;
+      // 命中即结束本轮检测：先登记再写库——即便写库被去重 / 冷却 / 异常丢弃，
+      //   同轮 LLM 路也不再补一条（设计 1.3.6「每轮至多 1 条」）。
+      _candidateRuleTurns.add(entry.id);
+      final created = await _proposeDetectedCandidate(
+        category: category,
+        title: draft.title,
+        content: draft.content,
+        sourceDetail: draft.sourceDetail,
+        messageId: entry.id,
+        generation: generation,
+      );
+      if (created == null) return;
+      if (!_isCurrentLifecycle(generation) || state.incognito) return;
+      if (_turnCancelled(entry.id, generation: generation)) return;
+      _appendPreferenceCandidateCard(created);
+    } on Object {
+      // 检测路绝不打断本轮对话（不提示、不排队、不抛出）。
+      return;
+    }
+  }
+
+  /// 两路检测共用的提议落地（PA-1B 裁决 3/4/5/10 · 设计 1.3.6）。
+  ///
+  /// 写一条待确认偏好（`source='correction'`、可信度固定
+  /// [kPreferenceCandidateConfidence]、`expiresAt` 按档位换算）；只有
+  /// [PreferenceProposeResult.created] 才返回新建条目（供出候选卡）。
+  ///
+  /// 检测路跑在发送流程内：`propose` 的任何异常（`pendingExists` /
+  /// `duplicateTitle` / `limit` / `invalidInput` / 读取失败等）一律**静默丢弃**
+  /// （裁决 5 / 评审 P4）——不提示、不排队、不抛出；`merged`（同内容去重 /
+  /// 7 天冷却内）同样不出卡、不提示（裁决 4/5）。
+  Future<UserPreference?> _proposeDetectedCandidate({
+    required PreferenceCategory category,
+    required String title,
+    required String content,
+    required String sourceDetail,
+    required String messageId,
+    required int generation,
+  }) async {
+    // 兜底：不记模式不产生任何偏好候选提议（设计 1.3.5）。
+    if (state.incognito) return null;
+    // 存储尚未装载时先等装载完成（与 `_preparePersonalMemory` 同口径）：否则
+    //   写事务会以 busy 失败 → 规则路候选被静默吞掉，而本轮 LLM 路已封口。
+    try {
+      await ref.read(storageSessionProvider).ensureLoaded();
+    } on Object {
+      return null;
+    }
+    if (state.incognito) return null;
+    if (!_isCurrentLifecycle(generation) ||
+        _turnCancelled(messageId, generation: generation)) {
+      return null;
+    }
+    final ttlDays = await _readCandidateTtlDays(generation);
+    // 读档位期间用户可能已打开不记模式 → 不再落提议（设计 1.3.5）。
+    if (state.incognito) return null;
+    if (!_isCurrentLifecycle(generation) ||
+        _turnCancelled(messageId, generation: generation)) {
+      return null;
+    }
+    final expiresAt = DateTime.now()
+        .add(Duration(days: ttlDays))
+        .millisecondsSinceEpoch;
+    final controller = ref.read(preferenceControllerProvider);
+    final PreferenceProposeResult result;
+    try {
+      result = await controller.propose(
+        category: category,
+        title: title,
+        content: content,
+        source: 'correction',
+        sourceDetail: sourceDetail,
+        confidence: kPreferenceCandidateConfidence,
+        expiresAt: expiresAt,
+      );
+    } on Object {
+      // 静默丢弃（见方法注释）：检测路绝不打断本轮对话；用户主动操作
+      //   （记忆页 / 对话内候选卡）才走异常提示路径。
+      return null;
+    }
+    if (result != PreferenceProposeResult.created) return null;
+    if (!_isCurrentLifecycle(generation)) return null;
+    // `propose` 只回结果枚举（裁决 4 的签名口径）→ 按刚写入的候选读回稳定 id：
+    //   同分类 / 标题 / 内容且待确认（pending 至多一条，不会认错条目）。
+    try {
+      final read = await controller.store.loadState();
+      if (!read.readable) return null;
+      return read.items
+          .where(
+            (item) =>
+                item.status == PreferenceStatus.pending &&
+                item.category == category &&
+                item.title == title &&
+                item.content == content,
+          )
+          .firstOrNull;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// 读「候选提议过期时长」档位（天；PA-1B 裁决 6 / 10①）。
+  ///
+  /// 与 [readChatContextWindow]（PA-0C-gap Q1）同款通道：经
+  /// [settingsPrefsProvider] 的当前快照 + `readPreferenceCandidateTtlDays`
+  /// 解析；偏好未就绪 / 非法值 → 默认档 90。**不经 `settings_controller`**
+  /// （反向依赖成环）。
+  Future<int> _readCandidateTtlDays(int generation) async {
+    return readPreferenceCandidateTtlDays(await _readSettingsPrefs(generation));
+  }
+
+  /// 读「偏好可信度阈值」档位（PA-1B 步骤 13：设置项 → 发送侧过滤线）。
+  ///
+  /// 与 [_readCandidateTtlDays] 同款通道：经 [settingsPrefsProvider] 的当前
+  /// 快照 + `readPreferenceConfidenceThreshold` 解析；偏好未就绪 / 非法值 →
+  /// 默认档 0.5（发送语义与未接线时一致）。
+  Future<double> _readPreferenceConfidenceThreshold(int generation) async {
+    return readPreferenceConfidenceThreshold(
+      await _readSettingsPrefs(generation),
+    );
+  }
+
+  /// 读轻偏好（`settingsPrefsProvider`）的就绪快照（PA-1B 步骤 13）。
+  ///
+  /// · 已就绪 → 直接返回；出错 → null（调用方回退默认档，不阻塞对话）；
+  /// · 仍在加载 → 等一小段（16 个微任务，与 PA-0C-gap 窗口档位同款写法）；
+  /// · 生命周期已变 → 抛 `_SupersededTurn`（由调用链按既有口径结算）。
+  Future<SettingsPrefs?> _readSettingsPrefs(int generation) async {
+    final current = ref.read(settingsPrefsProvider);
+    if (current.hasValue) return current.value;
+    if (current.hasError) return null;
+    SettingsPrefs? prefs;
+    var failed = false;
+    try {
+      final future = ref.read(settingsPrefsProvider.future);
+      unawaited(
+        future.then<void>(
+          (SettingsPrefs value) => prefs = value,
+          onError: (Object _) => failed = true,
+        ),
+      );
+      for (var i = 0; i < 16 && prefs == null && !failed; i++) {
+        await Future<void>.microtask(() {});
+        if (!_isCurrentLifecycle(generation)) break;
+        final latest = ref.read(settingsPrefsProvider);
+        if (latest.hasValue) {
+          prefs = latest.value;
+          break;
+        }
+        if (latest.hasError) {
+          failed = true;
+          break;
+        }
+      }
+    } on Object {
+      prefs = null;
+    }
+    _requireLifecycle(generation);
+    return prefs;
+  }
+
+  /// 候选提议 → 对话内一条「要不要记下……？」agent 消息 + 候选卡（裁决 9）。
+  ///
+  /// 只呈现待确认提议：不写库、不生效、不进上下文（设计 1.4「不自动写库」）；
+  /// 文案只用问句，不出现「已记住」「我记下了」（设计 1.4「不声称已记住」）。
+  ///
+  /// ⚠️ 卡片条目在对话页**只渲染卡片、不渲染气泡文本**（`chat_page._buildCard`）
+  ///   → 问句同时写进卡片摘要行（[preferenceCandidateCard]）；消息条目的文本
+  ///   照抄同一句，供历史 / 上下文使用，两处口径由卡片摘要保证一致。
+  void _appendPreferenceCandidateCard(UserPreference item) {
+    if (_disposed || state.incognito) return;
+    final id = _nextId();
+    final now = DateTime.now();
+    final card = preferenceCandidateCard(
+      preferenceId: item.id,
+      categoryLabel: item.category.label,
+      title: item.title,
+      content: item.content,
+      sourceDetail: item.sourceDetail,
+    );
+    final text = card.summary;
+    _append(
+      ChatEntry(
+        id: id,
+        role: ChatRole.agent,
+        text: text,
+        status: ChatStatus.done,
+        createdAt: now,
+        card: card,
+      ),
+    );
+    _historyAppend(id, 'agent', text, now, card: card.historySnapshot());
+  }
+
+  /// 找某条候选偏好对应的对话卡片条目（按动作 payload 的偏好 id 反查）。
+  ///
+  /// 不用控制器内映射：控制器重建（invalidate）后映射会丢，而卡片还在屏幕上
+  /// ——反查当前状态里的条目更可靠；历史快照不带可执行动作，不会被误认。
+  String? _candidateCardEntryOf(String preferenceId) {
+    for (final entry in state.entries.reversed) {
+      final card = entry.card;
+      if (card == null || card.module != CardModule.preferenceCandidate) {
+        continue;
+      }
+      for (final action in card.actions) {
+        if (action.payload[preferenceCandidateIdPayloadKey] == preferenceId) {
+          return entry.id;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// 候选卡收口（原地更新为结果态、动作清空）：按**真实结果**分四种收口
+  /// （评审 C6）——不把「已保存但停用」说成「没记下」，也不在没有写拒绝
+  /// 冷却时承诺「7 天内不会再提议」。历史同步替换为无动作快照。
+  ///
+  /// [title] 已知时把摘要行从问句换成结论（「X」已生效 / 已放弃「X」），
+  /// 避免卡片已生效却还挂着「要不要记下」的问句。
+  void _settlePreferenceCandidateCard(
+    String entryId,
+    _PreferenceCandidateSettlement settlement, {
+    String? title,
+  }) {
+    final entry = _find(entryId);
+    final card = entry?.card;
+    if (card == null) return;
+    final (
+      text,
+      summary,
+      status,
+      statusLabel,
+      disclosure,
+    ) = switch (settlement) {
+      _PreferenceCandidateSettlement.confirmed => (
+        '这条偏好已生效，相关对话会参考它。',
+        title == null ? card.summary : '「$title」已生效。',
+        ToolStatus.ok,
+        '已生效',
+        '你已确认，这条偏好会用在相关对话里。',
+      ),
+      _PreferenceCandidateSettlement.rejected => (
+        '已放弃这条偏好提议。',
+        title == null ? card.summary : '已放弃「$title」。',
+        ToolStatus.cancelled,
+        '已放弃',
+        // 只有真正走 `reject`（已删除 + 写入冷却表）才承诺冷却。
+        '这次没有记下；同一内容 7 天内不会再提议。',
+      ),
+      _PreferenceCandidateSettlement.missing => (
+        '这条偏好提议已不存在。',
+        '这条提议已不存在。',
+        ToolStatus.cancelled,
+        '已失效',
+        // 记忆页的删除不写冷却表（只有「不用记」写），不得承诺 7 天。
+        '它已在记忆页被删除；这次没有写入任何内容。',
+      ),
+      _PreferenceCandidateSettlement.disabled => (
+        '这条偏好已在记忆页停用。',
+        title == null ? '这条偏好已在记忆页停用。' : '「$title」已在记忆页停用。',
+        ToolStatus.cancelled,
+        '已停用',
+        // 停用条目仍在本机（只是不参与对话），不能说成「没记下」。
+        '它仍保存在本机，可在记忆页重新启用；这次没有新建提议。',
+      ),
+    };
+    final next = card.copyWith(
+      kind: CardKind.result,
+      summary: summary,
+      status: status,
+      statusLabel: statusLabel,
+      actions: const <CardAction>[],
+      disclosures: <CardDisclosure>[
+        ...card.disclosures,
+        CardDisclosure(text: disclosure),
+      ],
+    );
+    _update(entryId, (item) => item.copyWith(text: text, card: next));
+    _persistCardUpdate(entryId, next);
+  }
+
+  /// 候选偏好卡动作（P1-D 裁决 9）：走命令层 `PreferenceController`
+  /// 的 confirm / reject（用户主动动作，异常如实提示——与检测路的静默丢弃
+  /// 不同）。
+  ///
+  /// 动作 payload 只带稳定 id → 先现读当前条目（revision 校验交给命令层）；
+  /// 条目已在记忆页被确认 / 放弃 / 删除时，按当前事实收口卡片，不谎报刚确认。
+  Future<void> _handlePreferenceCandidateAction(CardAction action) async {
+    final preferenceId =
+        action.payload[preferenceCandidateIdPayloadKey]?.toString() ?? '';
+    if (preferenceId.isEmpty) return;
+    final entryId = _candidateCardEntryOf(preferenceId);
+    if (entryId == null) return;
+    if (!_preferenceCandidateInFlight.add(preferenceId)) return;
+    final confirm = action.id == preferenceCandidateConfirmActionId;
+    try {
+      final controller = ref.read(preferenceControllerProvider);
+      final read = await controller.store.loadState();
+      if (!read.readable) {
+        _appendAgentReply(
+          preferenceError(const PersonalMemoryException('readFailed')),
+        );
+        return;
+      }
+      final item = read.items
+          .where((entry) => entry.id == preferenceId)
+          .firstOrNull;
+      if (item == null) {
+        // 条目已经不在（在记忆页被删除）：如实收口「已不存在」。
+        //   记忆页删除**不写**拒绝冷却（只有「不用记」写）→ 不承诺 7 天。
+        _settlePreferenceCandidateCard(
+          entryId,
+          _PreferenceCandidateSettlement.missing,
+        );
+        return;
+      }
+      if (item.status != PreferenceStatus.pending) {
+        // 已在记忆页处理过：按真实状态收口——active → 「已生效」；
+        //   disabled → 「已在记忆页停用」（条目仍在本机，不等于「没记下」，
+        //   也没有冷却记录可承诺）。（评审 C6）
+        _settlePreferenceCandidateCard(
+          entryId,
+          item.status == PreferenceStatus.active
+              ? _PreferenceCandidateSettlement.confirmed
+              : _PreferenceCandidateSettlement.disabled,
+          title: item.title,
+        );
+        return;
+      }
+      if (confirm) {
+        await controller.confirm(item);
+        _settlePreferenceCandidateCard(
+          entryId,
+          _PreferenceCandidateSettlement.confirmed,
+          title: item.title,
+        );
+      } else {
+        await controller.reject(item);
+        _settlePreferenceCandidateCard(
+          entryId,
+          _PreferenceCandidateSettlement.rejected,
+          title: item.title,
+        );
+      }
+    } on Object catch (error) {
+      _appendAgentReply(preferenceError(error));
+    } finally {
+      _preferenceCandidateInFlight.remove(preferenceId);
+    }
+  }
+
   void _persistVoiceEntry(ChatEntry entry, {bool append = false}) {
     if (_disposed) return;
+    // PA-1B 不记模式（设计 1.3.5「不进历史」· 评审 P2 双写口）：语音消息的
+    //   **首次落盘**走 append 分支——`sendVoice` 在转写前就先调本方法，先于
+    //   文本路径、绕过 `_historyAppend` 的方法入口闸 → 在此单独闸住，否则
+    //   「不进历史 / 不进备份」的承诺会被语音消息击穿（备份读的正是同一个
+    //   `StorageKeys.chat` 键）。
+    //   replace 分支（转写完成 / 失败 / 取消后的更新）**无需**额外处理：对
+    //   未落盘的 id，`PersistedChatHistorySource` 的写链在 index < 0 时直接
+    //   return（`chat_history.dart` 的 `_writeEntry`），不会把未落盘条目
+    //   新写成条目。
+    if (append && state.incognito) return;
     final source = ref.read(chatHistoryProvider);
     final history = ChatHistoryEntry(
       id: entry.id,
@@ -1117,47 +1606,11 @@ class ChatController extends Notifier<ChatState> {
 
   /// 读取当前生效的上下文窗口档位（PA-0C-gap Q1：8 / 12 / 20，缺省 / 非法回退 12）。
   ///
-  /// 优先读取已就绪的 [settingsPrefsProvider]；若尚未就绪（如冷启动 / 重建容器后
-  /// 首次发送），触发 [settingsPrefsProvider.future] 并短暂让出微任务等待轻偏好
-  /// 结算（已预热或内存型偏好通道数个微任务内即可返回）。不无界挂起在未就绪的
-  /// 平台通道上（也不引入挂起定时器），超时未就绪或偏好通道异常时回退默认档
-  /// [kContextWindowMaxEntries]，始终经 [readChatContextWindow] 解析。
+  /// 轻偏好读取统一走 [_readSettingsPrefs]（已就绪即取、未就绪短暂让出微任务、
+  /// 超时 / 异常回退），再经 [readChatContextWindow] 解析默认档
+  /// [kContextWindowMaxEntries]。
   Future<int> _readContextWindowLimit(int generation) async {
-    final current = ref.read(settingsPrefsProvider);
-    if (current.hasValue) {
-      return readChatContextWindow(current.value);
-    }
-    if (current.hasError) {
-      return readChatContextWindow(null);
-    }
-    SettingsPrefs? prefs;
-    var failed = false;
-    try {
-      final future = ref.read(settingsPrefsProvider.future);
-      unawaited(
-        future.then<void>(
-          (SettingsPrefs value) => prefs = value,
-          onError: (Object _) => failed = true,
-        ),
-      );
-      for (var i = 0; i < 16 && prefs == null && !failed; i++) {
-        await Future<void>.microtask(() {});
-        if (!_isCurrentLifecycle(generation)) break;
-        final latest = ref.read(settingsPrefsProvider);
-        if (latest.hasValue) {
-          prefs = latest.value;
-          break;
-        }
-        if (latest.hasError) {
-          failed = true;
-          break;
-        }
-      }
-    } on Object {
-      prefs = null;
-    }
-    _requireLifecycle(generation);
-    return readChatContextWindow(prefs);
+    return readChatContextWindow(await _readSettingsPrefs(generation));
   }
 
   /// 组装 LLM 请求（**上下文最小化**：只带 persona + 最近若干条相关记录）。
@@ -1192,6 +1645,10 @@ class ChatController extends Notifier<ChatState> {
   ///    [OutboundViolation] → 队列结算 `OutboundBlocked`，**默认不放行**。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final generation = _lifecycleGeneration;
+    // PA-1B 不记模式（设计 1.3.5）：本轮**不附加**候选内部 schema、system 里
+    //   也不拼它的用途说明（模型不产生候选提议）；拦截处另有兜底（模型幻觉
+    //   调用时静默丢弃，见 `_onToolCalls`）。
+    final incognito = state.incognito;
     final windowLimit = await _readContextWindowLimit(generation);
     final currentId = _entryIdByMessage[message];
     final currentIndex = currentId == null
@@ -1247,13 +1704,14 @@ class ChatController extends Notifier<ChatState> {
     }
 
     final messages = <ChatMessage>[
-      // ⚠️ D00b：system = persona + toolRules + 设备今天（每次组装**现取**，
-      //   跨日 / 改设备日期后下一请求即带新日期）。
+      // ⚠️ D00b：system = persona + toolRules +（非不记模式时）候选提议用途说明
+      //   + 设备今天（每次组装**现取**，跨日 / 改设备日期后下一请求即带新日期）。
       ChatMessage(
         role: 'system',
         content:
             AppPrompts.persona +
             AppPrompts.toolRules +
+            (incognito ? '' : AppPrompts.preferenceCandidateRule) +
             AppPrompts.todayBlock(todayIso()),
       ),
       // ⓪ 当轮附件：user 内容 = 原话 + 附件内容；图片 / PDF 走 images。
@@ -1327,10 +1785,18 @@ class ChatController extends Notifier<ChatState> {
     }
 
     final registry = ref.read(toolRegistryProvider);
+    // PA-1B 裁决 2（评审 P1）：首条请求在**注册表投影尾部**追加请求级内部
+    //   schema `preference.candidate`（不进 `ToolRegistry`、不计工具口径）。
+    //   续跑请求经 `withCurrentPersonalMemory` 重建时保留 `request.tools`
+    //   （personal_memory_context.dart 的 `tools: request.tools`）→ 内部 schema
+    //   自动继承，无需二次附加。不记模式不附加（见方法开头的 [incognito]）。
     final request = LlmRequest(
       model: kLlmModel,
       messages: messages,
-      tools: AgentLoop.toolSchemas(registry),
+      tools: <ToolSchema>[
+        ...AgentLoop.toolSchemas(registry),
+        if (!incognito) kPreferenceCandidateSchema,
+      ],
       stream: true,
     );
     // ④ 出站最终防线（失败默认不放行；违规 → OutboundBlocked 诚实结算）。
@@ -1371,12 +1837,18 @@ class ChatController extends Notifier<ChatState> {
       _requireLifecycle(generation);
       final preferences = await session.service.preferenceStore.readEnabled();
       _requireLifecycle(generation);
+      // PA-1B 步骤 13：发送侧过滤线取设置里的「偏好可信度阈值」档位
+      //   （0.3 / 0.5 / 0.7，默认 0.5）——低可信度与已过期条目即使标题命中
+      //   也不进上下文；偏好未就绪 / 脏值回退默认档（见
+      //   `readPreferenceConfidenceThreshold`）。
+      final threshold = await _readPreferenceConfidenceThreshold(generation);
       final entry = id == null ? null : _find(id);
       final prepared = withCurrentPersonalMemory(
         request,
         memories,
         preferences: preferences,
         userText: entry == null ? message.content : _outboundTextOf(entry),
+        threshold: threshold,
       );
       if (id != null &&
           prepared.messages.any((item) => item.personalMemoryContext)) {
@@ -1893,13 +2365,39 @@ class ChatController extends Notifier<ChatState> {
       messageId: id,
       source: entry?.source ?? RecordSource.manual,
     );
+    // ── PA-1B 裁决 2（评审 P1）：内部候选提议的拦截点 ─────────────────────
+    //   模型 tool_call 的唯一执行路径是下面的 `runToolRound` → `agent_loop.dart`
+    //   循环体直接 `executor.execute`；若让 `preference.candidate` 进去，会落到
+    //   执行器 `byId == null` 的「不在当前可用的工具清单里」失败卡分支。
+    //   因此在交给循环**之前**摘出：合法参数走提议流程（裁决 3/5），其余照常。
+    //   ⚠️ 控制器自身的四处 `.execute(` 调用点（卡片动作 / 确认单 / 本地最近
+    //   查询 / 规则引擎）全是非 LLM 路径，不在本拦截范围。
+    final split = _takePreferenceCandidateCalls(calls);
+    final candidate = split.candidate;
+    if (candidate != null && !state.incognito) {
+      // 不记模式（设计 1.3.5「该次对话不产生任何偏好候选提议」）：连提议流程
+      //   都不走；摘出本身仍要做（模型幻觉调用时不出失败卡）。
+      // 规则路先跑（裁决 5 顺序）：本轮规则路已命中（含去重 merged / 冷却 /
+      //   静默丢弃）→ 同轮模型调用不再接受，本轮最多一条候选（设计 1.3.6）。
+      if (!_candidateRuleTurns.contains(id)) {
+        final created = await _tryProposePreferenceCandidate(
+          candidate,
+          id,
+          generation,
+        );
+        if (_turnCancelled(id, generation: generation)) return null;
+        if (created != null) _appendPreferenceCandidateCard(created);
+      }
+    }
+    // 本轮只有内部候选调用：提议不执行、没有工具结果可回填 → 不再出网续跑。
+    if (split.remaining.isEmpty) return null;
     try {
       return await ref
           .read(agentLoopProvider)
           .runToolRound(
             messageId: id,
             request: request,
-            calls: calls,
+            calls: split.remaining,
             ctx: ctx,
             beforeEachTool: () async {
               if (_turnCancelled(id, generation: generation)) {
@@ -1966,8 +2464,89 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
+  /// 从一轮工具调用里摘出内部候选提议（PA-1B 裁决 2）。
+  ///
+  /// [candidate] = 本轮**第一条** `preference.candidate`（设计 1.3.6 / 裁决 5
+  /// 「每轮至多 1 条」，其余静默丢弃）；[remaining] = 照常交给
+  /// `AgentLoop.runToolRound` 的其余调用。两者都可能为空。
+  ({ToolCallRequest? candidate, List<ToolCallRequest> remaining})
+  _takePreferenceCandidateCalls(List<ToolCallRequest> calls) {
+    ToolCallRequest? candidate;
+    final remaining = <ToolCallRequest>[];
+    for (final call in calls) {
+      if (call.toolId == kPreferenceCandidateToolId) {
+        candidate ??= call;
+      } else {
+        remaining.add(call);
+      }
+    }
+    return (candidate: candidate, remaining: remaining);
+  }
+
+  /// 内部候选提议（`preference.candidate`）→ 一条待确认偏好（裁决 2/3/5/10）。
+  ///
+  /// 参数先经 `validateAgainstSchema`（类型 / 必填 / 分类枚举），再复查长度与
+  /// 空值（该校验函数不认 `maxLength`）。通过后与规则路共用
+  /// [_proposeDetectedCandidate]（`source='correction'`、`confidence=0.5`、
+  /// 过期时刻按「候选提议过期时长」档位换算）；`sourceDetail` 取模型给的可读
+  /// 来源，模型没给时用 [kPreferenceCandidateSourceDetail]。
+  ///
+  /// 返回新建的待确认条目（`created` 时）；参数非法 / 去重合并 / 7 天冷却 /
+  /// 存储异常一律静默丢弃并返回 null（裁决 5 / 评审 P4）——不提示、不排队、
+  /// 不抛出，本轮对话照常完成。
+  Future<UserPreference?> _tryProposePreferenceCandidate(
+    ToolCallRequest call,
+    String messageId,
+    int generation,
+  ) async {
+    // 兜底：不记模式不产生任何偏好候选提议（设计 1.3.5）。调用处已判，
+    //   这里再判一次，避免后续新增调用点漏判。
+    if (state.incognito) return null;
+    final args = call.args;
+    final validation = validateAgainstSchema(
+      kPreferenceCandidateSchema.jsonSchema,
+      args,
+    );
+    if (!validation.isValid) return null;
+    final categoryValue = args['category'];
+    final titleValue = args['title'];
+    final contentValue = args['content'];
+    final detailValue = args['sourceDetail'];
+    if (categoryValue is! String ||
+        titleValue is! String ||
+        contentValue is! String ||
+        (detailValue != null && detailValue is! String)) {
+      return null;
+    }
+    final category = PreferenceCategory.fromStorage(categoryValue.trim());
+    final title = titleValue.trim();
+    final content = contentValue.trim();
+    final detail = detailValue is String ? detailValue.trim() : '';
+    // 长度上限与 store 的 propose 校验同值（40 / 500 / 200）；先挡非法参数，
+    //   避免无意义的存储事务。
+    if (category == null ||
+        title.isEmpty ||
+        title.length > 40 ||
+        content.isEmpty ||
+        content.length > 500 ||
+        detail.length > 200) {
+      return null;
+    }
+    return _proposeDetectedCandidate(
+      category: category,
+      title: title,
+      content: content,
+      sourceDetail: detail.isEmpty ? kPreferenceCandidateSourceDetail : detail,
+      messageId: messageId,
+      generation: generation,
+    );
+  }
+
   /// 正在执行的确认单（防止快速重复点击造成并发执行）。
   final Set<String> _confirmationInFlight = <String>{};
+
+  /// 候选偏好卡动作在途（偏好 id；防快速重复点击重复确认 / 放弃）。
+  final Set<String> _preferenceCandidateInFlight = <String>{};
 
   /// 工具结果 → 对话流里的**结果卡片**。
   ///
@@ -2104,6 +2683,13 @@ class ChatController extends Notifier<ChatState> {
         unawaited(_handleLinkAction(action.id, linkId));
         return;
       case 'candidates_confirm':
+        return;
+      case preferenceCandidateConfirmActionId:
+      case preferenceCandidateRejectActionId:
+        // P1-D 对话内候选卡（裁决 9）：「确认生效 / 不用记」——走命令层
+        //   `PreferenceController.confirm` / `reject`（用户主动动作，异常如实
+        //   提示；检测路的静默丢弃不适用于这里）。
+        unawaited(_handlePreferenceCandidateAction(action));
         return;
     }
   }
@@ -2484,6 +3070,13 @@ class ChatController extends Notifier<ChatState> {
     Map<String, Object?>? attachment,
     CardPayload? card,
   }) {
+    // PA-1B 不记模式（设计 1.3.5「不进历史」· 评审 P2）：开启期间本次对话的
+    //   消息**一律不写** `StorageKeys.chat`——界面照常上屏，杀进程重进看不到
+    //   这段对话；备份只读该键（`exportBackup` 内的 `StorageKeys.chat` 读取）
+    //   也读不到。闸放在方法入口统一短路：文本 / 卡片路径的调用点都在「消息
+    //   已上屏之后」，逐点判断必然漏掉后续新增调用点。语音路径另有 append 口
+    //   （先于文本路径、绕过本方法），见 `_persistVoiceEntry`。
+    if (state.incognito) return;
     final source = ref.read(chatHistoryProvider);
     // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
     if (source case final ChatHistoryWriter writer) {
@@ -3105,6 +3698,22 @@ const String _kAttachmentBoundaryNeutralized = '〔资料里形似边界的文�
 String _neutralizeAttachmentBoundaries(String text) => text
     .replaceAll('附件资料结束', _kAttachmentBoundaryNeutralized)
     .replaceAll('附件资料开始', _kAttachmentBoundaryNeutralized);
+
+/// 候选偏好卡的收口结果（评审 C6）：卡片文案按**真实状态**收口，不混用
+/// 「已放弃」这一种说法。
+enum _PreferenceCandidateSettlement {
+  /// 用户刚点了「确认生效」，条目已置为 active。
+  confirmed,
+
+  /// 用户刚点了「不用记」：条目已删除，且同事务写入了 7 天拒绝冷却。
+  rejected,
+
+  /// 条目已在记忆页被删除（删除不写冷却表）。
+  missing,
+
+  /// 条目已在记忆页被停用（仍保存在本机，只是不参与对话）。
+  disabled,
+}
 
 /// 用户放弃等说明的消息 → 请求组装终止信号（不出网、不结算失败态）。
 class _SupersededTurn implements Exception {

@@ -151,6 +151,12 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       noteMaxTags: resolveNoteMaxTags(
         prefs.getString(SettingsPrefKeys.noteMaxTags),
       ),
+      // PA-1B 裁决 6：两档轻偏好走同一「闭集解析自带默认回退」口径
+      // （阈值 0.3 / 0.5 / 0.7 → 默认 0.5；过期时长 30 / 90 / 180 → 默认 90）。
+      prefConfidenceThreshold: preferenceConfidenceThresholdCode(
+        readPreferenceConfidenceThreshold(prefs),
+      ),
+      candidateTtlDays: readPreferenceCandidateTtlDays(prefs),
     );
   }
 
@@ -453,6 +459,37 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     }, (current) => current.copyWith(noteMaxTags: n));
     if (!ok) return; // busy / loadError / 落盘失败 → 不动信号源（OV-2 不假报成功）
     ref.invalidate(noteMaxTagsProvider);
+  }
+
+  /// 写**偏好可信度阈值**档位（PA-1B 裁决 6：设计 1.3.3 / Q1 / Q7 拍板
+  ///   「0.3 / 0.5 / 0.7 三档，默认 0.5」）。
+  ///
+  /// ⚠️ 闭集外值**直接拒绝**（不猜，OV-5）：不落盘、不改状态、不误报失败。
+  /// ⚠️ 只写轻偏好键；发送侧过滤每次组装请求时经 `settingsPrefsProvider`
+  ///   现读（`settingsPrefsProvider` 返回的就是同一个偏好实例），无需额外
+  ///   失效信号，也不得反向让 chat 依赖本控制器（成环）。
+  Future<void> setPrefConfidenceThreshold(double value) async {
+    if (!isPreferenceConfidenceThresholdOption(value)) return; // 闭集外拒绝
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(
+      () => writePreferenceConfidenceThreshold(prefs, value),
+      (current) => current.copyWith(
+        prefConfidenceThreshold: preferenceConfidenceThresholdCode(value),
+      ),
+    );
+  }
+
+  /// 写**候选提议过期时长**档位（天；PA-1B 裁决 6：30 / 90 / 180，默认 90）。
+  ///
+  /// ⚠️ 闭集外值直接拒绝（不猜，OV-5）；只写轻偏好键，生成链在下次生成
+  ///   候选提议时现读（已生成条目的 `expiresAt` 不变，裁决 6）。
+  Future<void> setCandidateTtlDays(int days) async {
+    if (!kPreferenceCandidateTtlDayOptions.contains(days)) return; // 闭集外拒绝
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(
+      () => writePreferenceCandidateTtlDays(prefs, days),
+      (current) => current.copyWith(candidateTtlDays: days),
+    );
   }
 
   /// 统一的写入通道（**失败不改可见数据、不假报成功**；OV-2）。

@@ -24,6 +24,11 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
   bool _busy = false;
   String? _feedback;
 
+  /// 顶部两屏切换（P1-D 1.3.1）：`true` = 「关于你」摘要，`false` = 现有条目列表。
+  ///
+  /// 摘要屏是新增的只读拼装视图（默认入口）；列表仍是完整管理视图，两者并列。
+  bool _showAbout = true;
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
@@ -49,7 +54,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         body: SafeArea(
           child: result.when(
             data: (value) => value.readable
-                ? _body(tokens, value, prefs, summaries)
+                ? _readableView(tokens, value, prefs, summaries)
                 : _failure(tokens),
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) => _failure(tokens),
@@ -114,18 +119,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
           color: tokens.color('sub'),
         ),
       ),
-      if (_feedback != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              _feedback!,
-              key: const Key('memory-feedback'),
-              style: TextStyle(color: tokens.color('text')),
-            ),
-          ),
-        ),
+      if (_feedback != null) _feedbackBanner(tokens),
       const SizedBox(height: 20),
       if (value.items.isEmpty)
         Padding(
@@ -159,6 +153,507 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       _weeklySection(tokens, summaries),
     ],
   );
+
+  /// 写入结果反馈条（两屏共用；语义与文案不变）。
+  Widget _feedbackBanner(AppTokenSet tokens) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        _feedback!,
+        key: const Key('memory-feedback'),
+        style: TextStyle(color: tokens.color('text')),
+      ),
+    ),
+  );
+
+  /// 顶部两屏切换：摘要（默认）与现有条目列表并列，不替换列表。
+  Widget _readableView(
+    AppTokenSet tokens,
+    PersonalMemoryRead value,
+    AsyncValue<PreferenceRead> prefs,
+    AsyncValue<WeeklySummaryRead> summaries,
+  ) => Column(
+    children: <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Row(
+          children: <Widget>[
+            _viewChip(
+              tokens,
+              chipKey: 'memory-view-about',
+              label: '关于你',
+              about: true,
+            ),
+            const SizedBox(width: 8),
+            _viewChip(
+              tokens,
+              chipKey: 'memory-view-list',
+              label: '全部条目',
+              about: false,
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: _showAbout
+            ? _aboutBody(tokens, value, prefs, summaries)
+            : _body(tokens, value, prefs, summaries),
+      ),
+    ],
+  );
+
+  /// 顶部切换钮（与今日页筛选 chip 同款形态）。
+  Widget _viewChip(
+    AppTokenSet tokens, {
+    required String chipKey,
+    required String label,
+    required bool about,
+  }) => ChoiceChip(
+    key: ValueKey<String>(chipKey),
+    label: Text(label),
+    selected: _showAbout == about,
+    showCheckmark: false,
+    // ChoiceChip merges its label style without resolving WidgetStateTextStyle;
+    // use the current state explicitly（同 today_page 筛选 chip）。
+    labelStyle: TextStyle(
+      fontSize: AppFontScale.bodySmall.size,
+      fontWeight: _showAbout == about ? FontWeight.w600 : FontWeight.w400,
+      color: tokens.color(_showAbout == about ? 'chart-text' : 'text-2'),
+      fontFamilyFallback: AppFontScale.sansStack,
+    ),
+    onSelected: (_) => setState(() => _showAbout = about),
+  );
+
+  /// 区块标题（与列表侧既有区块标题同字号字重）。
+  Widget _sectionTitle(AppTokenSet tokens, String text) => Text(
+    text,
+    style: TextStyle(
+      fontSize: AppFontScale.h1.size,
+      fontWeight: FontWeight.w600,
+      color: tokens.color('text'),
+    ),
+  );
+
+  /// 「关于你」摘要屏（P1-D 设计 1.3.1）：三区块全部是三层现有数据的只读拼装，
+  /// 不新增存储键、不产生新数据；逐条删除 / 停用复用列表侧同一套命令。
+  Widget _aboutBody(
+    AppTokenSet tokens,
+    PersonalMemoryRead value,
+    AsyncValue<PreferenceRead> prefs,
+    AsyncValue<WeeklySummaryRead> summaries,
+  ) => ListView(
+    key: const Key('memory-about'),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+    children: <Widget>[
+      Text(
+        '这里只拼装本机已有的记忆：事实、偏好与本周摘要。'
+        '内容原样呈现，不评价、不改写；删除与停用都要你亲手点。',
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          height: 1.5,
+          color: tokens.color('sub'),
+        ),
+      ),
+      if (_feedback != null) _feedbackBanner(tokens),
+      const SizedBox(height: 20),
+      _aboutFactsSection(tokens, value),
+      const SizedBox(height: 28),
+      _aboutPreferencesSection(tokens, prefs),
+      const SizedBox(height: 28),
+      _aboutWeeklySection(tokens, summaries),
+    ],
+  );
+
+  /// 事实区块：只列 `enabled = true` 的条目（设计 1.3.1）。
+  Widget _aboutFactsSection(AppTokenSet tokens, PersonalMemoryRead value) {
+    final enabled = <PersonalMemory>[
+      for (final item in value.items)
+        if (item.enabled) item,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _sectionTitle(tokens, '事实'),
+        const SizedBox(height: 8),
+        Text(
+          '你说过、并且允许用于 AI 对话的事。停用的条目仍保留在「全部条目」里。',
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            height: 1.5,
+            color: tokens.color('sub'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (enabled.isEmpty)
+          Text(
+            '还没有已启用的个人记忆。'
+            '在「全部条目」里打开某条的「用于 AI 对话」后，它会出现在这里。',
+            style: TextStyle(color: tokens.color('sub')),
+          )
+        else
+          for (final item in enabled) _aboutFactItem(tokens, item),
+      ],
+    );
+  }
+
+  /// 摘要页的一条事实：标题 / 内容 / 来源与创建时间；可编辑、停用、删除。
+  Widget _aboutFactItem(AppTokenSet tokens, PersonalMemory item) => Container(
+    key: ValueKey<String>('about-fact-${item.id}'),
+    margin: const EdgeInsets.only(bottom: 12),
+    decoration: BoxDecoration(
+      color: tokens.color('card'),
+      borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                item.title,
+                style: TextStyle(
+                  fontSize: AppFontScale.body.size,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.color('text'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                item.content,
+                style: TextStyle(height: 1.5, color: tokens.color('text')),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '来源：你手动记录 · 创建于 ${_date(item.createdAt)}',
+                style: TextStyle(
+                  fontSize: AppFontScale.bodySmall.size,
+                  color: tokens.color('sub'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+          child: Row(
+            children: <Widget>[
+              TextButton(
+                key: ValueKey<String>('about-fact-edit-${item.id}'),
+                onPressed: _busy ? null : () => _edit(item),
+                style: _linkStyle(tokens, 'blue-d'),
+                child: const Text('编辑'),
+              ),
+              TextButton(
+                key: ValueKey<String>('about-fact-disable-${item.id}'),
+                onPressed: _busy
+                    ? null
+                    : () => _run(
+                        () => ref
+                            .read(personalMemoryControllerProvider)
+                            .setEnabled(item, false),
+                        '已停用，这条记忆保留在本机。',
+                      ),
+                style: _linkStyle(tokens, 'blue-d'),
+                child: const Text('停用'),
+              ),
+              TextButton(
+                key: ValueKey<String>('about-fact-forget-${item.id}'),
+                onPressed: _busy ? null : () => _forget(item),
+                style: _linkStyle(tokens, 'danger'),
+                child: const Text('忘记'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// 偏好区块：只列 `active` 且未过期的条目，按五档分类分组（1.3.1 / 1.3.4）。
+  Widget _aboutPreferencesSection(
+    AppTokenSet tokens,
+    AsyncValue<PreferenceRead> prefs,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      _sectionTitle(tokens, '偏好'),
+      const SizedBox(height: 8),
+      Text(
+        '你确认过的偏好，按分类分组。'
+        '待确认、已停用与已过期的条目只在「全部条目」里。',
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          height: 1.5,
+          color: tokens.color('sub'),
+        ),
+      ),
+      const SizedBox(height: 16),
+      prefs.when(
+        data: (value) {
+          if (!value.readable) {
+            return Text(
+              '偏好读取失败，已有内容未被覆盖。',
+              style: TextStyle(color: tokens.color('text')),
+            );
+          }
+          final active = <UserPreference>[
+            for (final item in value.items)
+              if (item.isActive && !_isExpired(item)) item,
+          ];
+          if (active.isEmpty) {
+            return Text(
+              '还没有已生效的偏好。确认一条偏好提议后，它会出现在这里。',
+              style: TextStyle(color: tokens.color('sub')),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (final category in PreferenceCategory.values)
+                if (active.any((item) => item.category == category))
+                  _aboutPreferenceGroup(
+                    tokens,
+                    category,
+                    _inCategory(active, category),
+                  ),
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Text(
+          '偏好读取失败，已有内容未被覆盖。',
+          style: TextStyle(color: tokens.color('text')),
+        ),
+      ),
+    ],
+  );
+
+  /// 某一分类下的条目（保持原有顺序）。
+  List<UserPreference> _inCategory(
+    List<UserPreference> items,
+    PreferenceCategory category,
+  ) => <UserPreference>[
+    for (final item in items)
+      if (item.category == category) item,
+  ];
+
+  /// 一档分类的分组标题 + 组内条目（空分类不出现）。
+  Widget _aboutPreferenceGroup(
+    AppTokenSet tokens,
+    PreferenceCategory category,
+    List<UserPreference> items,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Text(
+          category.label,
+          key: ValueKey<String>(
+            'about-preference-group-${category.storageValue}',
+          ),
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            fontWeight: FontWeight.w600,
+            color: tokens.color('sub'),
+            fontFamilyFallback: AppFontScale.sansStack,
+          ),
+        ),
+      ),
+      for (final item in items) _aboutPreferenceItem(tokens, item),
+    ],
+  );
+
+  /// 摘要页的一条偏好：分类分组由组标题承担，条目带来源、提议时间与生效时间。
+  Widget _aboutPreferenceItem(AppTokenSet tokens, UserPreference item) {
+    final confirmedAt = item.confirmedAt;
+    var meta =
+        '来源：${item.source == 'correction' ? '对话纠错' : '你手动记录'}'
+        ' · 提议于 ${_date(item.createdAt)}';
+    if (confirmedAt != null) meta = '$meta · 生效于 ${_date(confirmedAt)}';
+    return Container(
+      key: ValueKey<String>('about-preference-${item.id}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  item.title,
+                  style: TextStyle(
+                    fontSize: AppFontScale.body.size,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.color('text'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  item.content,
+                  style: TextStyle(height: 1.5, color: tokens.color('text')),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  meta,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    color: tokens.color('sub'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            child: Row(
+              children: <Widget>[
+                TextButton(
+                  key: ValueKey<String>(
+                    'about-preference-disable-${item.id}',
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                          () => ref
+                              .read(preferenceControllerProvider)
+                              .setEnabled(item, false),
+                          '偏好已停用，保留在本机。',
+                        ),
+                  style: _linkStyle(tokens, 'blue-d'),
+                  child: const Text('停用'),
+                ),
+                TextButton(
+                  key: ValueKey<String>(
+                    'about-preference-forget-${item.id}',
+                  ),
+                  onPressed: _busy ? null : () => _forgetPreference(item),
+                  style: _linkStyle(tokens, 'danger'),
+                  child: const Text('忘记'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 本周摘要区块：只读呈现最新一条（设计 1.3.1），读失败如实标。
+  Widget _aboutWeeklySection(
+    AppTokenSet tokens,
+    AsyncValue<WeeklySummaryRead> summaries,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      _sectionTitle(tokens, '本周摘要'),
+      const SizedBox(height: 8),
+      Text(
+        '只读：由本地规则聚合，不能在这里编辑。',
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          height: 1.5,
+          color: tokens.color('sub'),
+        ),
+      ),
+      const SizedBox(height: 16),
+      summaries.when(
+        data: (value) {
+          if (!value.readable) {
+            return Text(
+              '本周摘要读取失败，已有内容未被覆盖。',
+              key: const ValueKey<String>('about-weekly-error'),
+              style: TextStyle(color: tokens.color('text')),
+            );
+          }
+          if (value.items.isEmpty) {
+            return Text(
+              '还没有本周摘要。可以在「全部条目」里生成一次。',
+              key: const ValueKey<String>('about-weekly-empty'),
+              style: TextStyle(color: tokens.color('sub')),
+            );
+          }
+          final latest = value.items.first;
+          return Container(
+            key: ValueKey<String>('about-weekly-${latest.weekStart}'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: tokens.color('card'),
+              borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '本周（${latest.weekStart} 起）',
+                  style: TextStyle(
+                    fontSize: AppFontScale.body.size,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.color('text'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final line in latest.lines)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      line,
+                      style: TextStyle(
+                        height: 1.5,
+                        color: tokens.color('text'),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  '生成于 ${_date(latest.generatedAt)} · 本地规则汇总，未调用 AI',
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    color: tokens.color('sub'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Text(
+          '本周摘要读取失败，已有内容未被覆盖。',
+          key: const ValueKey<String>('about-weekly-error'),
+          style: TextStyle(color: tokens.color('text')),
+        ),
+      ),
+    ],
+  );
+
+  /// 读侧现算是否过期（设计 1.3.4：不设后台清理，读到即按过期呈现）。
+  bool _isExpired(UserPreference item) {
+    final expiresAt = item.expiresAt;
+    return expiresAt != null &&
+        expiresAt <= DateTime.now().millisecondsSinceEpoch;
+  }
+
+  /// 「已过期」分组的归组口径（设计 1.3.4 · 工单步骤 8 · 评审 C1 回修）：
+  /// 读侧现算过期，`active` 与 `pending` 都归入「已过期」——正常操作里
+  /// `confirm` 会把 `expiresAt` 清为 `null`（裁决 3），真实可到期的是对话
+  /// 检测生成的 `pending` 候选，不把它算作「已过期」该组就永远收不到条目。
+  /// 已停用（`disabled`）条目即便带着过去的 `expiresAt` 也留在常规列表里按
+  /// 「已停用」呈现，两个分组不混淆。
+  bool _isExpiredItem(UserPreference item) =>
+      item.status != PreferenceStatus.disabled && _isExpired(item);
 
   /// P1-2 偏好层：每次只写一条、需你确认才生效；生效后相关对话才会参考。
   Widget _preferenceSection(
@@ -203,18 +698,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         const SizedBox(height: 16),
         prefs.when(
           data: (value) => value.readable
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (value.items.isEmpty)
-                      Text(
-                        '还没有偏好。点右上角「新增偏好」，写下一条希望以后不用重复说的事。',
-                        style: TextStyle(color: tokens.color('sub')),
-                      ),
-                    for (final item in value.items)
-                      _preferenceItem(tokens, item),
-                  ],
-                )
+              ? _preferenceList(tokens, value.items)
               : Text(
                   '偏好读取失败，已有内容未被覆盖。',
                   style: TextStyle(color: tokens.color('text')),
@@ -228,6 +712,228 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       ],
     );
   }
+
+  /// 偏好列表（P1-D 设计 1.3.4，工单步骤 8）。
+  ///
+  /// 读侧现算过期（`expiresAt <= now`，`disabled` 除外）的条目归入「已过期」
+  /// 分组，不再混在常规列表里、也不伪装成「已生效」/「待确认」；其余条目保持
+  /// 原有逐条渲染（状态 / 来源 / 时间文案不改，只做追加）。不设后台清理、
+  /// 不因过期写盘。
+  Widget _preferenceList(
+    AppTokenSet tokens,
+    List<UserPreference> items,
+  ) {
+    final expired = <UserPreference>[
+      for (final item in items)
+        if (_isExpiredItem(item)) item,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (items.isEmpty)
+          Text(
+            '还没有偏好。点右上角「新增偏好」，写下一条希望以后不用重复说的事。',
+            style: TextStyle(color: tokens.color('sub')),
+          ),
+        for (final item in items)
+          if (!_isExpiredItem(item)) _preferenceItem(tokens, item),
+        if (expired.isNotEmpty) _expiredPreferencesGroup(tokens, expired),
+      ],
+    );
+  }
+
+  /// 偏好行文案：P1-2 原文（状态 · 来源 · 提议于 · 生效于）保持不动，
+  /// 按 P1-D 设计 1.3.3 在行尾追加中可信度小字（「可信度 0.7」式）。
+  ///
+  /// [expired] 为 true 时用于「已过期」分组：按读侧现算结果标「已过期」与
+  /// 过期时刻，不把过期条目说成「已生效」（设计 1.4「过期如实呈现」）。
+  String _preferenceMeta(UserPreference item, {bool expired = false}) {
+    final buffer = StringBuffer(
+      expired ? '状态：已过期' : '状态：${item.status.label}',
+    );
+    final sourceLabel =
+        item.source == 'correction' ? '对话纠错' : '你手动记录';
+    buffer.write(' · 来源：$sourceLabel');
+    final detail = item.sourceDetail;
+    if (detail.isNotEmpty) buffer.write('（$detail）');
+    buffer.write(' · 提议于 ${_date(item.createdAt)}');
+    final confirmedAt = item.confirmedAt;
+    if (confirmedAt != null) {
+      buffer.write(' · 生效于 ${_date(confirmedAt)}');
+    }
+    final expiresAt = item.expiresAt;
+    if (expired && expiresAt != null) {
+      buffer.write(' · 过期于 ${_date(expiresAt)}');
+    }
+    if (_isMediumConfidence(item.confidence)) {
+      buffer.write(' · 可信度 ${_confidenceLabel(item.confidence)}');
+    }
+    return buffer.toString();
+  }
+
+  /// 中可信度档位（设计 1.3.3）：`0.5 ≤ confidence < 0.8` 标注；
+  /// 高可信度（≥ 0.8）不标注，低可信度（< 0.5）只在候选区带「待确认」态。
+  bool _isMediumConfidence(double confidence) =>
+      confidence >= 0.5 && confidence < 0.8;
+
+  /// 可信度按两位小数呈现，去掉无意义的尾零（`0.70` → 「0.7」）。
+  String _confidenceLabel(double confidence) {
+    var text = confidence.toStringAsFixed(2);
+    while (text.endsWith('0')) {
+      text = text.substring(0, text.length - 1);
+    }
+    if (text.endsWith('.')) text = text.substring(0, text.length - 1);
+    return text;
+  }
+
+  /// 「已过期」分组（设计 1.3.4）：与「已停用」并列的独立分组，
+  /// 只收读侧现算过期（`expiresAt <= now` 且非 `disabled`）的条目。
+  /// 过期 `active` 不删除，可「恢复生效」（`reconfirm`）或「忘记」；
+  /// 过期 `pending` 候选可「确认生效」（`confirm`）或「不用此条」
+  /// （`reject`，删除并写 7 天冷却）。
+  Widget _expiredPreferencesGroup(
+    AppTokenSet tokens,
+    List<UserPreference> items,
+  ) => Column(
+    key: const Key('preference-expired-group'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 8),
+        child: Text(
+          '已过期',
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            fontWeight: FontWeight.w600,
+            color: tokens.color('sub'),
+            fontFamilyFallback: AppFontScale.sansStack,
+          ),
+        ),
+      ),
+      Text(
+        '已到期的条目不会进入对话上下文，都保留在本机。'
+        '已生效的可恢复或忘记；候选可「确认生效」或「不用此条」'
+        '（之后 7 天内不再提议）。',
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          height: 1.5,
+          color: tokens.color('sub'),
+        ),
+      ),
+      const SizedBox(height: 12),
+      for (final item in items) _expiredPreferenceItem(tokens, item),
+    ],
+  );
+
+  /// 「已过期」分组内的一条：如实标「已过期」与过期时刻。
+  /// 动作：过期 `active`（旧数据）给「恢复生效」（`reconfirm`）+「忘记」
+  /// （现有确认门）；过期 `pending` 候选给「确认生效」（`confirm`）与
+  /// 「不用此条」（`reject`，删除并写 7 天冷却）——与常规待确认行的两动作
+  /// 一致；若不写冷却，同内容会立刻再被提议（评审 C8）。
+  Widget _expiredPreferenceItem(AppTokenSet tokens, UserPreference item) =>
+      Container(
+        key: ValueKey('preference-${item.id}'),
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: tokens.color('card'),
+          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '${item.category.label} · ${item.title}',
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.content,
+                    style: TextStyle(height: 1.5, color: tokens.color('text')),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _preferenceMeta(item, expired: true),
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+              child: Row(
+                children: <Widget>[
+                  // 过期 active（旧数据）→ 一键恢复。
+                  if (item.status == PreferenceStatus.active)
+                    TextButton(
+                      key: ValueKey('preference-reconfirm-${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              () => ref
+                                  .read(preferenceControllerProvider)
+                                  .reconfirm(item),
+                              '这条偏好已恢复生效。',
+                            ),
+                      style: _linkStyle(tokens, 'blue-d'),
+                      child: const Text('恢复生效'),
+                    ),
+                  // 过期候选仍占着「待确认」名额（store 的 pendingExists 不看
+                  //   过期）→ 必须同时给确认与拒绝两个口；缺了「不用此条」就
+                  //   无法写 7 天冷却，同内容会立刻再被提议（评审 C8）。
+                  if (item.status == PreferenceStatus.pending)
+                    TextButton(
+                      key: ValueKey('preference-expired-confirm-${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              () => ref
+                                  .read(preferenceControllerProvider)
+                                  .confirm(item),
+                              '偏好已生效，相关对话会参考它。',
+                            ),
+                      style: _linkStyle(tokens, 'blue-d'),
+                      child: const Text('确认生效'),
+                    ),
+                  if (item.status == PreferenceStatus.pending)
+                    TextButton(
+                      key: ValueKey('preference-expired-reject-${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              () => ref
+                                  .read(preferenceControllerProvider)
+                                  .reject(item),
+                              '已放弃这条偏好提议。',
+                            ),
+                      style: _linkStyle(tokens, 'danger'),
+                      child: const Text('不用此条'),
+                    ),
+                  if (item.status != PreferenceStatus.pending)
+                    TextButton(
+                      key: ValueKey('preference-forget-${item.id}'),
+                      onPressed: _busy ? null : () => _forgetPreference(item),
+                      style: _linkStyle(tokens, 'danger'),
+                      child: const Text('忘记'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _preferenceItem(AppTokenSet tokens, UserPreference item) =>
       Container(
@@ -261,9 +967,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '状态：${item.status.label} · 来源：${item.source == 'correction' ? '对话纠错' : '你手动记录'}'
-                    '${item.sourceDetail.isNotEmpty ? '（${item.sourceDetail}）' : ''} · 提议于 ${_date(item.createdAt)}'
-                    '${item.confirmedAt != null ? ' · 生效于 ${_date(item.confirmedAt!)}' : ''}',
+                    _preferenceMeta(item),
                     style: TextStyle(
                       fontSize: AppFontScale.bodySmall.size,
                       color: tokens.color('sub'),
@@ -608,15 +1312,21 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
   }
 
   Future<void> _propose() async {
-    final saved = await showDialog<bool>(
+    final result = await showDialog<PreferenceProposeResult>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _PreferenceEditor(
         controller: ref.read(preferenceControllerProvider),
       ),
     );
-    if (!mounted || saved != true) return;
-    setState(() => _feedback = '偏好已提议，请确认是否生效。');
+    if (!mounted || result == null) return;
+    // 手动入口也走去重（评审 C3）：命中去重时没有新建条目可确认，不能提示
+    //   「请确认是否生效」，也不能把新写的标题当已保存——如实说明只合并了来源。
+    setState(
+      () => _feedback = result == PreferenceProposeResult.created
+          ? '偏好已提议，请确认是否生效。'
+          : '已有相同内容的偏好，这次只补了来源说明，没有新建；可在下面查看原条目。',
+    );
   }
 
   Future<void> _generateWeekly() async {
@@ -858,7 +1568,9 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          // 弹窗结果是 PreferenceProposeResult（created / merged）：取消必须
+          //   回 null，不能回 bool（类型不符会在 pop 时抛错）。
+          onPressed: _saving ? null : () => Navigator.pop(context),
           child: const Text('取消'),
         ),
         FilledButton(
@@ -876,13 +1588,15 @@ class _PreferenceEditorState extends State<_PreferenceEditor> {
       _error = null;
     });
     try {
-      await widget.controller.propose(
+      final result = await widget.controller.propose(
         category: _category,
         title: _title.text,
         content: _content.text,
         sourceDetail: _source.text,
       );
-      if (mounted) Navigator.pop(context, true);
+      // created / merged 都算「输入已被处理」，但调用方要按结果给不同反馈
+      //   （评审 C3：merged 没有新条目可确认）。
+      if (mounted) Navigator.pop(context, result);
     } on Object catch (error) {
       if (mounted) {
         setState(() {

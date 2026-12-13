@@ -140,6 +140,77 @@ int resolveNoteMaxTags(Object? raw) {
   return kNoteMaxTags;
 }
 
+/// 偏好**可信度阈值的合法档位**（设计 1.3.3 / Q1 / Q7；PA-1B 裁决 6：
+///   0.3 / 0.5 / 0.7 三档，默认 0.5）。
+///
+/// ⚠️ 阈值只决定「进上下文的过滤线」，**不**反过来决定新提议的可信度
+///   （候选提议固定 0.5，PA-1B 裁决 10②）。
+const List<double> kPreferenceConfidenceThresholdOptions = <double>[
+  0.3,
+  0.5,
+  0.7,
+];
+
+/// 偏好可信度阈值的默认档（Q1 / Q7 拍板：0.5）。
+///
+/// ⚠️ 与发送侧过滤纯函数的缺省兜底
+///   `defaultPreferenceConfidenceThreshold`（agent/personal_memory_context.dart）
+///   同值：那边是「未接线时的设计默认」，这里是「设置项的默认档」。
+const double kDefaultPreferenceConfidenceThreshold = 0.5;
+
+/// 默认阈值档的**存盘形态**（`'0.5'`；`SettingsState` 的缺省值用它，
+///   const 构造的默认值只能是 const 表达式）。
+const String kDefaultPreferenceConfidenceThresholdCode = '0.5';
+
+/// 阈值档位的**存盘形态**（轻偏好里存闭集字符串 `'0.3'` / `'0.5'` /
+///   `'0.7'`；`SettingsState.prefConfidenceThreshold` 同形）。
+String preferenceConfidenceThresholdCode(double value) =>
+    value.toStringAsFixed(1);
+
+/// 阈值档位是否落在闭集内（写侧拒绝闭集外值，不猜，OV-5）。
+bool isPreferenceConfidenceThresholdOption(num value) {
+  return kPreferenceConfidenceThresholdOptions.any(
+    (option) => (option - value.toDouble()).abs() < 1e-9,
+  );
+}
+
+/// 阈值档位的**闭集解析**（**唯一口径**：设置页读取、发送侧过滤共用）：
+///   `'0.3'` / `'0.5'` / `'0.7'`（或同值 num）原样返回；其余（未设置 /
+///   脏值 / 非数字）回默认档 [kDefaultPreferenceConfidenceThreshold]（0.5）。
+///
+/// ⚠️ 仿 [resolveTodoDefaultTiming] 的字符串闭集口径：解析函数自带默认回退，
+///   调用方不再写 `?? current`。
+double resolvePreferenceConfidenceThreshold(Object? raw) {
+  if (raw is num) {
+    for (final option in kPreferenceConfidenceThresholdOptions) {
+      if ((option - raw.toDouble()).abs() < 1e-9) return option;
+    }
+    return kDefaultPreferenceConfidenceThreshold;
+  }
+  if (raw is String) {
+    final parsed = double.tryParse(raw.trim());
+    if (parsed != null) return resolvePreferenceConfidenceThreshold(parsed);
+  }
+  return kDefaultPreferenceConfidenceThreshold;
+}
+
+/// 候选提议**过期时长档位**（天；PA-1B 裁决 6 拍板 30 / 90 / 180）。
+const List<int> kPreferenceCandidateTtlDayOptions = <int>[30, 90, 180];
+
+/// 候选提议过期时长的默认档（天；PA-1B 裁决 6 / 10①：默认 90 天）。
+const int kDefaultPreferenceCandidateTtlDays = 90;
+
+/// 过期时长档位的**闭集解析**（**唯一口径**：设置页读取、生成链换算共用）：
+///   三档原样返回；其余（未设置 / 脏值 / 偏好未就绪）回默认档 90（不猜）。
+///
+/// ⚠️ 生成链在**生成候选提议时**读这一档换算 `expiresAt = now + N 天`；
+///   已生成条目的过期时间不随设置变（裁决 6）。
+int resolvePreferenceCandidateTtlDays(int? stored) {
+  return kPreferenceCandidateTtlDayOptions.contains(stored)
+      ? stored!
+      : kDefaultPreferenceCandidateTtlDays;
+}
+
 /// 目标体重的**存储粒度**（0.1 公斤 = 100 克；批 10 · S10-1 登记的
 ///   `weight.settings` 既有存储口径——设置页接线**沿用不扩大**）。
 const int kSettingsTargetWeightPrecisionG = 100;
@@ -174,6 +245,8 @@ class SettingsState {
     this.dndEnd = kDefaultDndEnd,
     this.briefingEnabled = true,
     this.noteMaxTags = kNoteMaxTags,
+    this.prefConfidenceThreshold = kDefaultPreferenceConfidenceThresholdCode,
+    this.candidateTtlDays = kDefaultPreferenceCandidateTtlDays,
     this.todoSoundDefault = 'silent',
     this.todoReminderEnabled = true,
     this.todoDefaultTiming = kDefaultTodoTimingLead,
@@ -225,6 +298,19 @@ class SettingsState {
   /// ⚠️ 存轻偏好键、**不进备份**（PA-0B-gap §1.3）→ 换机 / 重装后回默认 3
   ///   （如实口径；设置行文案不承诺迁移）。
   final int noteMaxTags;
+
+  /// 对话 · **偏好可信度阈值档位**（PA-1B 裁决 6：0.3 / 0.5 / 0.7 三档，
+  ///   默认 `'0.5'`；存闭集字符串，见 [resolvePreferenceConfidenceThreshold]）。
+  ///
+  /// ⚠️ 低于阈值的偏好不进对话上下文（设计 1.3.3 / 1.4）；本字段只描述
+  ///   「现在是什么档」，写入动作在 `settings_controller.dart`。
+  final String prefConfidenceThreshold;
+
+  /// 对话 · **候选提议过期时长档位**（天；PA-1B 裁决 6：30 / 90 / 180，
+  ///   默认 90；见 [resolvePreferenceCandidateTtlDays]）。
+  ///
+  /// ⚠️ 只在**生成候选提议时**读取换算 `expiresAt`；已生成条目不变。
+  final int candidateTtlDays;
 
   /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
   ///   未设置默认静默，U12；单条配置可覆盖）。
@@ -290,6 +376,8 @@ class SettingsState {
     String? dndEnd,
     bool? briefingEnabled,
     int? noteMaxTags,
+    String? prefConfidenceThreshold,
+    int? candidateTtlDays,
     String? todoSoundDefault,
     bool? todoReminderEnabled,
     String? todoDefaultTiming,
@@ -322,6 +410,9 @@ class SettingsState {
       dndEnd: dndEnd ?? this.dndEnd,
       briefingEnabled: briefingEnabled ?? this.briefingEnabled,
       noteMaxTags: noteMaxTags ?? this.noteMaxTags,
+      prefConfidenceThreshold:
+          prefConfidenceThreshold ?? this.prefConfidenceThreshold,
+      candidateTtlDays: candidateTtlDays ?? this.candidateTtlDays,
       todoSoundDefault: todoSoundDefault ?? this.todoSoundDefault,
       todoReminderEnabled: todoReminderEnabled ?? this.todoReminderEnabled,
       todoDefaultTiming: todoDefaultTiming ?? this.todoDefaultTiming,

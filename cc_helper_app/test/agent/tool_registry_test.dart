@@ -113,6 +113,29 @@ void main() {
       );
     });
 
+    test('PA-1B：内部候选 schema 不进注册表（byId 为 null），规格总数保持开工 census 实测 72', () {
+      final registry = buildDefaultToolRegistry();
+      expect(
+        registry.byId('preference.candidate'),
+        isNull,
+        reason:
+            '请求级内部 schema（PA-1B 裁决 2）不是注册表工具：不进 specs()、'
+            '不进工具台账、不漏进执行器的失败卡分支',
+      );
+      expect(
+        registeredToolIds(),
+        isNot(contains('preference.candidate')),
+        reason: '注册表 id 面不含内部候选工具',
+      );
+      expect(
+        registry.tools.length,
+        72,
+        reason:
+            'PA-1B 开工 census 实测 72（census.mjs，batch-head 实测值）；'
+            '本批工具口径增量 0，内部 schema 不计入注册表',
+      );
+    });
+
     test('七个模块的工具族齐备', () {
       final ids = registeredToolIds().toSet();
       const expected = <String>[..._idsBeforeBatch9, ..._idsAddedInBatch9];

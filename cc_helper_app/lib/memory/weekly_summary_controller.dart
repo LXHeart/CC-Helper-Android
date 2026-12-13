@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/weekly_summary_collector.dart';
-import '../chat/chat_controller.dart'
-    show storageSessionProvider, toolServicesProvider;
+import '../chat/chat_controller.dart' show toolServicesProvider;
 import '../storage/change_signal.dart';
+import '../storage/storage_session.dart' show storageSessionProvider;
 import 'weekly_summary.dart';
 import 'weekly_summary_store.dart';
 

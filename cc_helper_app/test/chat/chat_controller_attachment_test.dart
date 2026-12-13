@@ -1124,6 +1124,11 @@ void main() {
         attachment: _imageAttachment.copyWith(path: image.path),
       );
       final entryId = userEntry(container).id;
+      // PA-1B 起派发先跑规则路候选检测、再入队（工单裁决 5）：`send` 后立刻
+      // 放弃时读取还没开始，检测返回就短路返回、附件不会被读。这里先让派发
+      // 走完、读取真正开始（卡在闸上），这时放弃才是「读取在途」。
+      await _settle();
+      expect(loader.loaded, hasLength(1), reason: '放弃之前读取应已开始');
       controller.abandon(entryId);
       await _settle();
       expect(userEntry(container).status, ChatStatus.abandoned);

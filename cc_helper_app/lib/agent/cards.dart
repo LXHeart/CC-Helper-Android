@@ -112,6 +112,16 @@ enum CardModule {
   ///
   /// ⚠️ 新增枚举值 → 消费方同上。
   sleep,
+
+  /// **偏好候选**（P1-D 新域：对话里检测到的待确认偏好提议）。
+  ///
+  /// 对话内候选卡专用（设计 1.3.6「提议呈现」）：卡片只是待确认提议的呈现，
+  /// 动作走 `PreferenceController.confirm` / `reject`，用户点确认前不生效、
+  /// 不进上下文。
+  ///
+  /// ⚠️ 新增枚举值 → 消费方（`chat/widgets/result_card.dart` 的三处
+  ///   `switch (module)`）**必须**同步补分支，否则编译不过。
+  preferenceCandidate,
 }
 
 /// 折线图趋势点（批 9 D00d · ledger 六个月趋势的**结构化**数据位）。
@@ -561,4 +571,69 @@ class CardPayload {
           throw const FormatException('Invalid card item'),
     ];
   }
+}
+
+/// 候选偏好卡 · 「确认生效」动作 id（P1-D 裁决 9：对话内新卡专用文案）。
+///
+/// ⚠️ 记忆页既有确认卡仍用「确认生效 / 不用此条」的按钮文案与页面内动作
+///   （`personal_memory_page.dart`），本卡是**新**的对话内卡片，动作 id 独立。
+const String preferenceCandidateConfirmActionId = 'preference_confirm';
+
+/// 候选偏好卡 · 「不用记」动作 id（P1-D 裁决 9）。
+const String preferenceCandidateRejectActionId = 'preference_reject';
+
+/// 候选偏好卡动作 payload 里的偏好 id 键（确认 / 放弃时按 id 现读条目）。
+const String preferenceCandidateIdPayloadKey = 'preferenceId';
+
+/// 对话内候选偏好确认卡（设计 1.3.6「提议呈现」/ 工单裁决 9）。
+///
+/// 只呈现一条**待确认**提议：摘要行是「要不要记下「标题」？」问句（卡片条目
+/// 只渲染卡片、不渲染消息气泡文本，问句必须进卡片才看得见），字段区给分类与
+/// 内容，披露行给来源说明；动作为「确认生效 / 不用记」两个。用户点确认前
+/// 不生效、不进上下文（设计 1.4「不自动写库」）。
+///
+/// ⚠️ 卡片状态用 [ToolStatus.confirmPending]、状态文案「待确认」——状态不只
+///   靠颜色表意（DoD 38）。
+/// ⚠️ 动作 payload 只带稳定 id [preferenceCandidateIdPayloadKey]，不带条目
+///   快照：确认 / 放弃时按 id 现读当前条目，revision 校验交给命令层（避免拿
+///   旧快照误改他条）。
+CardPayload preferenceCandidateCard({
+  required String preferenceId,
+  required String categoryLabel,
+  required String title,
+  required String content,
+  required String sourceDetail,
+}) {
+  return CardPayload(
+    kind: CardKind.confirm,
+    module: CardModule.preferenceCandidate,
+    summary: '要不要记下「$title」？',
+    statusLabel: '待确认',
+    status: ToolStatus.confirmPending,
+    fields: <CardField>[
+      CardField(label: '分类', value: categoryLabel),
+      CardField(label: '内容', value: content),
+    ],
+    actions: <CardAction>[
+      CardAction(
+        id: preferenceCandidateConfirmActionId,
+        label: '确认生效',
+        payload: <String, Object>{
+          preferenceCandidateIdPayloadKey: preferenceId,
+        },
+      ),
+      CardAction(
+        id: preferenceCandidateRejectActionId,
+        label: '不用记',
+        destructive: true,
+        payload: <String, Object>{
+          preferenceCandidateIdPayloadKey: preferenceId,
+        },
+      ),
+    ],
+    disclosures: <CardDisclosure>[
+      CardDisclosure(text: '来源：$sourceDetail'),
+      const CardDisclosure(text: '确认前不会生效，也不会用在对话里。'),
+    ],
+  );
 }

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/chat_controller.dart' show storageSessionProvider;
 import '../storage/change_signal.dart';
+import '../storage/storage_session.dart' show storageSessionProvider;
 import 'personal_memory.dart';
 import 'personal_memory_store.dart';
 

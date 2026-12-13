@@ -74,10 +74,13 @@
 - 记忆页手动记录（`propose` 默认 `source='manual'`，preference_store.dart:133）默认值不变：`1.0` / `null`。
 - **接线缺口（评审 P3① 补）**：`PreferenceController.propose` 现在没有 `source` 参数（preference_controller.dart:22-32 只透传 category/title/content/sourceDetail），「候选一律 correction」必须由步骤 5 承接——controller.propose 增加 `source` 参数，对话检测路显式传 `'correction'`，记忆页手动路径维持缺省 `'manual'` 不变。
 
-### 裁决 4：去重追加来源说明与 200 字上限 —— 追加句定长、必要时截断原文尾部
+### 裁决 4：去重追加来源说明与 200 字上限 —— 追加句按入口定长、必要时截断原文尾部
 
-- 命中去重（归一化 `(category, content)` 与已有 `pending` / `active` 相同）时不新增条目，改为在原条目 `sourceDetail`（硬校验 ≤200：user_preference.dart:195、propose 入参校验 preference_store.dart:143）后追加一句**固定文案**：「对话中再次提到，未新增重复条目」（定长 14 字 + 分隔符）。
-- 追加规则：`原 sourceDetail`、`；`、追加句拼接后总长 > 200 时，**截断原 sourceDetail 尾部**以容纳完整追加句；追加句本身永不截断（固定短句，不会触顶）。不判损坏、不拒绝、不新增条目。
+- 命中去重（归一化 `(category, content)` 与已有 `pending` / `active` 相同）时不新增条目，改为在原条目 `sourceDetail`（硬校验 ≤200：user_preference.dart:224-225、propose 入参校验 preference_store.dart:277-285）后追加一句**按入口区分的固定文案**（评审 C3 补：手动记录不能被写成「对话中再次提到」，追加句随入口二选一）：
+  - 对话检测路（`source == 'correction'`，规则 / LLM 两路）：「对话中再次提到，未新增重复条目」（正文 14 字 + 分隔符）；
+  - 记忆页手动记录（缺省 `source == 'manual'`）：「再次记录，未新增重复条目」（正文 11 字 + 分隔符）。
+  - 两个常量见 `PreferenceStore.duplicateDetailNote`（preference_store.dart:172）与 `PreferenceStore.duplicateDetailNoteManual`（:176），合并处按 `source` 择一（:319-324）。
+- 追加规则：`原 sourceDetail`、`；`、追加句拼接后总长 > 200 时，**截断原 sourceDetail 尾部**以容纳完整追加句；原文为空时直接写追加句、不加分隔符；追加句本身永不截断（两种入口的固定短句正文均 ≤14 字，不会触顶）。不判损坏、不拒绝、不新增条目（实现见 `_detailWithDuplicateNote`）。
 - `propose` 返回值从 `void` 改为枚举 `PreferenceProposeResult { created, merged }`：新建提议返回 `created`，命中去重返回 `merged`——控制器据此决定是否在对话内出候选卡（`merged` 不出卡、不提示，保持 1.3.6「不重复生成」的静默语义）。
 
 ### 裁决 5：归一化与已有 pending 时不同内容候选 —— 静默丢弃
@@ -120,6 +123,17 @@
 - **矛盾②（候选可信度是否随阈值）**：设计 1.3.2（:746「可信度取阈值本身」）与 1.3.6（:792-793 两路检测表固定「可信度初值 0.5」）未定义阈值改档（0.3/0.7）时候选初值是否跟随。**拍板：固定 0.5，不随阈值档位变**（1.3.6 原文口径；阈值只决定「进上下文的过滤线」，不反过来决定新提议的可信度）。本工单裁决 3/4/6 与测试 3①、11② 均按此执行。
 - 两处矛盾属设计文档内部不一致，施工不受阻（工单口径自洽且与 1.6 验收一致），**须列入总账「设计文档问题与待定事项」**，由收尾批按裁决回填设计文档表述。
 
+### 裁决 11（评审 C1 回修，2026-12-13）：「已过期」读侧归一 —— 过期候选同样算过期
+
+- **事实核对（可达性）**：`confirm` 按来源重算并**清空** `expiresAt`（裁决 3 / 设计 1.3.2 表「过期时间随之清为 null」），手动记录默认不过期 → 正常操作下 `active` 条目不会带过期时刻；真实可到期的是对话检测生成的 `pending` 候选（`expiresAt = 生成时刻 + 档位`）。因此步骤 8 原文「读侧现算 `active && expiresAt <= now`」在真实数据上不可达：设置页的「候选提议过期时长」档位在生成候选时确实生效（测试 13⑦ 已钉），但到期后记忆页的「已过期」分组与恢复入口收不到任何条目、用户看不到变化。
+- **回修口径（读侧归一，不改 `confirm` 的重算规则）**：「已过期」= `expiresAt != null && expiresAt <= now` 且状态**不是** `disabled`——`active` 与 `pending` 都归入「已过期」分组；`disabled` 条目仍按「已停用」留在常规列表，两个分组不混淆。
+- **恢复入口**：过期 `pending` 在分组里给「**确认生效**」（走命令层 `confirm`，用户明确确认后才生效，不自动升级），不给「恢复生效」文案（它从未生效过，谈不上恢复）；过期 `active` 的「恢复生效」（`reconfirm`）+「忘记」（现有确认门）保留——正常流不可达，仅作旧数据 / 外部写入的防御。
+- **拒绝口（评审 C8）**：过期 `pending` 同时保留「**不用此条**」（`reject`，删除并写 7 天冷却）——`pendingExists` 仍把过期候选计入待确认名额（store 不看过期）；不提供 reject 口就无法写冷却，同内容会立刻再被提议。确认 / 拒绝两个口保证 `pendingExists` 提示里的「请先确认或放弃它」在过期组里可执行；`pendingExists` 文案同步指出「到期后会显示在「已过期」分组」。
+- **摘要页**：不列过期条目（含过期 `pending`）；`sendablePreferences` 的过期过滤不变（`pending` 本来就不发送）。
+- **测试口径（覆盖 §5 步骤 8 的 ②③）**：主链改为 `PreferenceStore.propose(... expiresAt = 过去时刻)` 真实写盘 → 打开记忆页 → 断言进入「已过期」；`active + expiresAt <= now` 用例保留，但注明「旧数据防御，正常流不可达」。
+- **影响面**：§5 步骤 8② 的断言口径扩为「非 `disabled` 且已过期」；验收 4 的「可一键恢复」对过期 `active`（旧数据，`reconfirm`）与过期 `pending`（「确认生效」= `confirm`；「不用此条」= `reject` 写冷却）都成立。
+- **遗留（不阻塞）**：`active` 偏好是否会带过期，属设计 1.3.2「确认即清空」与 1.3.4「过期自动停用」的口径叠加问题，按裁决 10 同款列入总账「设计文档问题与待定事项」，由收尾批回填设计表述。
+
 ---
 
 ## 3. 涉及文件清单
@@ -129,6 +143,7 @@
 | 文件 | 内容 |
 |---|---|
 | `cc_helper_app/lib/core_logic/memory/preference_candidate_rules.dart` | 纯 Dart 零 Flutter 依赖：候选句式规则表（「以后别…」「我不吃…」「记住，我…」「下次提醒我…」等）、归一化函数、指纹（归一化 `(category.storageValue, content)`）、每轮至多 1 条的判定入口（输入用户文本 → 0/1 条候选草稿 `(category, title, content, sourceDetail)`） |
+| `cc_helper_app/lib/storage/storage_session.dart` | 评审 C5 回修：`StorageSession`（原 `agent/persisted_data.dart`）与应用级默认后端 `storageSessionProvider`（原 `chat/chat_controller.dart`）一起下沉到 storage 层，只直接依赖 `StorageService` / `RawStore` / `WriteQueue` 与 `core_logic` 全局库对象；历史 import 经两侧 re-export 兼容 |
 | `cc_helper_app/test/core_logic/memory/preference_candidate_rules_test.dart` | 句式命中/不命中、归一化、每轮至多 1 条 |
 | `cc_helper_app/test/chat/chat_incognito_test.dart` | 不记模式：历史键不写、候选检测跳过、业务写不受影响、关闭后不补记 |
 | `cc_helper_app/test/chat/chat_preference_candidate_test.dart` | 规则路生成/去重/冷却、LLM 内部工具拦截不进执行链、候选卡动作接线 |
@@ -140,10 +155,11 @@
 |---|---|
 | `cc_helper_app/lib/memory/user_preference.dart` | `UserPreference` 加 `confidence`（double，0–1，两位小数）/`expiresAt`（int? 毫秒）字段；`toJson`（:143）带出两字段；`decode`（:163）严格校验（键存在但非 0–1 数字 / 非正整数时间戳 → 返回 null），键缺失按来源补默认（`manual`→1.0/null、`correction`→0.7/null） |
 | `cc_helper_app/lib/memory/preference_store.dart` | `PreferenceRead` 加 `rejectedCandidates`（裁决 1）；`propose`（:129）加 `confidence`/`expiresAt` 可选参数（缺省按 source 默认）与去重合并路径（裁决 4/5，返回 `PreferenceProposeResult`）；`confirm`（:181）按来源重算两字段；`reject`（:195）写冷却记录；新增 `reconfirm`（已过期一键恢复：置 `active`、`confirmedAt` 更新、`expiresAt=null`、`confidence` 按来源默认、`revision+1`） |
-| `cc_helper_app/lib/memory/preference_controller.dart` | `propose`（:22）**增加 `source` 参数**（现无此参数，评审 P3①；对话检测路传 'correction'、记忆页路径维持缺省 'manual'）并透传 `confidence`/`expiresAt` 与返回值；`reject`（:38）/`confirm`（:35）语义不变；`preferenceError`（:70-84）按需补错误码文案 |
+| `cc_helper_app/lib/memory/preference_controller.dart` | `propose`（:22）**增加 `source` 参数**（现无此参数，评审 P3①；对话检测路传 'correction'、记忆页路径维持缺省 'manual'）并透传 `confidence`/`expiresAt` 与返回值；`reject`（:38）/`confirm`（:35）语义不变；`preferenceError`（:70-84）按需补错误码文案；评审 C5：`storageSessionProvider` 改从 `storage/storage_session.dart` 取，不再 import `chat/chat_controller.dart` |
+| `cc_helper_app/lib/agent/persisted_data.dart` | 评审 C5：`StorageSession` 类移出到 `storage/storage_session.dart`，本文件 import + `export ... show StorageSession` 兼容旧引用；`PersistedRepositoryBase` 与各仓储实现不动 |
 | `cc_helper_app/lib/agent/personal_memory_context.dart` | 新增纯函数 `sendablePreferences(preferences, now, threshold)`：过滤 `confidence < threshold` 与已过期（`expiresAt != null && expiresAt <= now`，防御性含 active 低可信，裁决 8）；`relevantPreferences`（:92-133）消费过滤后的列表；`memoryLayersSnapshot`（:69-85）与 `withCurrentPersonalMemory`（:141）的现有语义不动 |
-| `cc_helper_app/lib/memory/personal_memory_page.dart` | 顶部加「关于你」摘要屏（Tab 或顶部切换，与现有列表并列）：事实区块（仅 `enabled=true`，`enabled` 默认 false 见 personal_memory.dart:10）、偏好区块（仅 `active` 按五档 `PreferenceCategory` 分组，带来源/提议时间/`confirmedAt`）、本周摘要区块（最新一条 `WeeklySummary(weekStart/lines/generatedAt)`，weekly_summary.dart:51-66，读失败如实标）；逐条删除复用现有确认门（`_forget` :576-591 / `_forgetPreference` :593-608 的 `showStrongConfirm` 形态）、逐条停用复用 `setEnabled`；删除/停用后经现有 provider 失效机制即时刷新；列表侧：偏好行加可信度标注（中可信度行尾小字「可信度 0.7」式，紧跟 :263-266 现有文案之后）、新增「已过期」分组（读侧现算 `active && expiresAt <= now`，与「已停用」并列，可 `reconfirm` 或删除，摘要页不列） |
-| `cc_helper_app/lib/chat/chat_controller.dart` | 不记模式状态（进程内字段，默认 false，setter 供 UI）；首条 `LlmRequest` 组装处（`tools:` 传 `AgentLoop.toolSchemas(registry)` 的请求构造）附加内部 `preference.candidate` schema（裁决 2）；`_onToolCalls` 内、calls 交给 `runToolRound` 前摘出拦截（评审 P1）；`_historyAppend` 方法入口 + `_persistVoiceEntry` append 分支双闸口短路（评审 P2）；每轮检测接线（规则路 + LLM 路，见步骤 9/10）。行号以符号定位为准（PA-0C 合入后漂移） |
+| `cc_helper_app/lib/memory/personal_memory_page.dart` | 顶部加「关于你」摘要屏（Tab 或顶部切换，与现有列表并列）：事实区块（仅 `enabled=true`，`enabled` 默认 false 见 personal_memory.dart:10）、偏好区块（仅 `active` 按五档 `PreferenceCategory` 分组，带来源/提议时间/`confirmedAt`）、本周摘要区块（最新一条 `WeeklySummary(weekStart/lines/generatedAt)`，weekly_summary.dart:51-66，读失败如实标）；逐条删除复用现有确认门（`_forget` :576-591 / `_forgetPreference` :593-608 的 `showStrongConfirm` 形态）、逐条停用复用 `setEnabled`；删除/停用后经现有 provider 失效机制即时刷新；列表侧：偏好行加可信度标注（中可信度行尾小字「可信度 0.7」式，紧跟 :263-266 现有文案之后）、新增「已过期」分组（读侧现算 `expiresAt <= now` 且非 `disabled`，**含 `pending` 候选，评审 C1 回修见裁决 11**；与「已停用」并列：过期 `active` 可 `reconfirm`，过期 `pending` 可 `confirm` / `reject`，删除走现有确认门，摘要页不列） |
+| `cc_helper_app/lib/chat/chat_controller.dart` | 不记模式状态（进程内字段，默认 false，setter 供 UI）；首条 `LlmRequest` 组装处（`tools:` 传 `AgentLoop.toolSchemas(registry)` 的请求构造）附加内部 `preference.candidate` schema（裁决 2）；`_onToolCalls` 内、calls 交给 `runToolRound` 前摘出拦截（评审 P1）；`_historyAppend` 方法入口 + `_persistVoiceEntry` append 分支双闸口短路（评审 P2）；每轮检测接线（规则路 + LLM 路，见步骤 9/10）。评审 C5：`storageSessionProvider` 定义移到 `storage/storage_session.dart`，本文件 re-export 兼容旧引用。行号以符号定位为准（PA-0C 合入后漂移） |
 | `cc_helper_app/lib/chat/chat_page.dart` | 输入区附近不记模式开关按钮；开启时输入区上方常驻提示行（形态参照现有输入超限提示行，符号定位：`ChatComposer` 组件使用处上方的条件 Padding；PA-0C 的裁剪提示行也在该区域，注意共存不重叠）；开/关即时状态反馈文案 |
 | `cc_helper_app/lib/chat/widgets/chat_composer.dart` | 仅当布局需要把开关钮放进输入栏内部时才改（`ChatComposer` 类在 :37）；**禁止**为此重构输入栏 |
 | `cc_helper_app/lib/agent/cards.dart` | `CardModule`（:73）新增 `preferenceCandidate` 值（注释 :91-92 已写明：新增枚举值必须同步 result_card 三处 switch）；新增候选卡 `CardPayload`（:265）构造与 `CardAction`（:179）两动作（确认生效 / 不用记）。⚠️ 本批合入后 `CardModule` 值数 **+1**（写单时点 10 值 → 11），后续批次（如 PA-2A 再加 `ritual`）引用该枚举前值时**以开工实测为准**，不得照抄本表数字 |
@@ -165,12 +181,12 @@
 
 1. **偏好模型加字段**：改 `user_preference.dart` —— `UserPreference` 加 `confidence`/`expiresAt`，`toJson` 带出，`decode` 对存在的键严格校验（非 0–1 数字、非正整数毫秒时间戳 → 返回 null）、对缺失的键按 `source` 补默认（manual→1.0/null、correction→0.7/null，不判损坏）。
 2. **冷却记录进信封**：改 `preference_store.dart` —— `PreferenceRead` 加 `rejectedCandidates` 字段与 `RejectedCandidate` 值类型，`toJson`/`loadState` 序列化与读侧补空表（信封 version 保持 1）。
-3. **store 命令层扩展**：改 `preference_store.dart` —— `propose` 加 `confidence`/`expiresAt` 初值参数（缺省按 source 默认）并实现去重合并（归一化指纹比对 pending/active → 追加 sourceDetail，裁决 4 截断口径，返回 `created/merged`）；`reject` 同事务写冷却记录（先清过期再追加，上限 50）；`confirm` 按 `current.source` 重算两字段（correction→0.7/null、manual→1.0/null）；新增 `reconfirm`；`pendingExists`/`duplicateTitle`/`limit`（:148-155）口径不动。
+3. **store 命令层扩展**：改 `preference_store.dart` —— `propose` 加 `confidence`/`expiresAt` 初值参数（缺省按 source 默认）并实现去重合并（归一化指纹比对 pending/active → 追加 sourceDetail：**追加句按入口区分**——`correction` 用「对话中再次提到，未新增重复条目」、`manual` 用「再次记录，未新增重复条目」，再按裁决 4 的截断口径处理，返回 `created/merged`）；`reject` 同事务写冷却记录（先清过期再追加，上限 50）；`confirm` 按 `current.source` 重算两字段（correction→0.7/null、manual→1.0/null）；新增 `reconfirm`；`pendingExists`/`duplicateTitle`/`limit`（:338-344）口径不动。
 4. **发送侧过滤纯函数**：改 `personal_memory_context.dart` —— 新增 `sendablePreferences`（阈值与过期过滤，裁决 8），`relevantPreferences` 改为消费过滤后列表；阈值经参数传入，不在此层读设置。
 5. **controller 透传**：改 `preference_controller.dart` —— `propose` **增加 `source` 参数**（评审 P3①：现无此参数，缺省 'manual' 不变）并透传 `confidence`/`expiresAt` 与 `PreferenceProposeResult`，必要时 `preferenceError` 补文案。
 6. **候选规则纯函数**：新增 `core_logic/memory/preference_candidate_rules.dart` —— 句式表、归一化、指纹、`detectPreferenceCandidate(userText)`（0/1 条草稿）。
 7. **「关于你」摘要屏**：改 `personal_memory_page.dart` —— 三区块（事实仅 `enabled` / 偏好仅 `active` 五档分组 / 最新一条 `WeeklySummary` 只读带 `weekStart`/`generatedAt`，读失败如实标），逐条删除复用现有确认门、停用复用 `setEnabled`、操作后即时刷新；过期条目不入摘要页。
-8. **记忆页列表改造**：改 `personal_memory_page.dart` —— 偏好行可信度标注（中可信度行尾小字）、新增「已过期」分组（读侧现算，可 `reconfirm` 或删除，删除走现有确认门）。
+8. **记忆页列表改造**：改 `personal_memory_page.dart` —— 偏好行可信度标注（中可信度行尾小字）、新增「已过期」分组（读侧现算，**评审 C1/C8 回修见裁决 11：`expiresAt <= now` 且非 `disabled`，含过期 `pending` 候选；过期 `pending` 给「确认生效」`confirm` 与「不用此条」`reject`（删除+7 天冷却），过期 `active` 给「恢复生效」`reconfirm` 与「忘记」（现有确认门）**）。
 9. **不记模式状态与 UI**：改 `chat_controller.dart`（进程内状态 + setter，不持久化）与 `chat_page.dart`（输入区附近开关钮 + 输入区上方常驻提示行 + 开/关状态反馈文案）；必要时最小改动 `chat_composer.dart`。
 10. **不记模式生效闸口（评审 P2 扩为双写口）**：改 `chat_controller.dart` —— 开启期间：① `_historyAppend` 方法入口直接返回（文本/卡片路径，`StorageKeys.chat` 不写）；② **语音路径同样短路**——`_persistVoiceEntry`（chat_controller.dart:834-855）在 `append: true` 分支（:851 直接 `ChatHistoryWriter.append`，调用点为 sendVoice 的语音提交持久化 :633，**先于** `_historyAppend` 文本路径 :602，绕过方法入口闸）不落盘；replace 分支（:853）经核对**不会**把未落盘条目新写成条目（chat_history.dart:336-339 对不存在 id 直接 return），无需额外处理；③ 跳过规则路与 LLM 路候选检测（含内部 schema 附加，见步骤 11）；④ `personalMemory`/`preferences`/`weeklySummaries` 三层无对话写路径可触发；⑤ 业务写（toolExecutor 链）不受任何影响。
 11. **LLM 提议路**：改 `chat_controller.dart`（首条 `LlmRequest` 组装处附加内部 `preference.candidate` schema；拦截点在 `_onToolCalls` 内、calls 交给 `AgentLoop.runToolRound` **之前**摘出 `preference.candidate` 调用 → schema 校验 → 走提议流程，其余 calls 照常进循环；详见 §2 裁决 2——控制器自身的四处 `.execute(` 调用点是非 LLM 路径，不在本拦截范围）与 `prompts.dart`（用途说明）。
@@ -191,7 +207,7 @@
 | 5 | （无独立文件，行为由 3/4 与页面测试覆盖）controller 是薄透传 | — |
 | 6 | `test/core_logic/memory/preference_candidate_rules_test.dart` | ① 四类句式各至少一条命中并产出正确 `(category, title, content)` 草稿；② 无关文本返回 0 条；③ 归一化：首尾空白/连续空白折叠后指纹相同；④ 多候选同轮只出第一条；⑤ 纯 Dart：文件不 import Flutter（评审人抽查 import 区） |
 | 7 | `test/memory/personal_memory_page_test.dart` | ① 三区块齐全：仅 `enabled=true` 事实入摘要、`disabled` 事实不入；仅 `active` 偏好入摘要、`pending` 不入且仍在原列表；② 每条带来源与时间（「你手动记录」「对话纠错」「提议于」「生效于」）；③ 本周摘要区块渲染 `weekStart`/`lines`/`generatedAt`，读失败态显示「读取失败」类文案而非 0/空行；④ 删除一条后该条从摘要消失、他条仍在（只删本条）；⑤ 删除走强确认弹窗（沿用现有确认门 Key/文案断言）；⑥ 过期条目不出现在摘要页 |
-| 8 | `test/memory/personal_memory_page_test.dart` | ① 中可信度（0.7）行尾出现「可信度 0.7」小字，1.0 行无标注；② `active && expiresAt<=now` 条目归入「已过期」分组且不与「已停用」混淆；③ 「已过期」分组内恢复按钮调 `reconfirm` 成功后条目回到 active 分组且 expiresAt 标注消失；④ 分组内删除走确认门后条目消失 |
+| 8 | `test/memory/personal_memory_page_test.dart` | ① 中可信度（0.7）行尾出现「可信度 0.7」小字，1.0 行无标注；② 已过期条目（**评审 C1 回修见裁决 11：`expiresAt <= now` 且非 `disabled`，含 `pending` 候选；主链用真实 propose 写盘**）归入「已过期」分组且不与「已停用」混淆；③ 分组内恢复/确认：过期 `active` 走 `reconfirm`、过期 `pending` 走「确认生效」`confirm`，成功后条目回到 active 分组且 expiresAt 标注消失；过期 `pending` 的「不用此条」`reject` 删除条目并写冷却（评审 C8）；④ 分组内删除（过期 `active` 的「忘记」）走确认门后条目消失 |
 | 9 | `test/chat/chat_incognito_test.dart` | ① 开关默认关；开启后提示行出现（按 Key 查找），文案含「不记模式」；关闭后提示行消失且出现状态反馈；② 状态不持久化：重建 controller 后回到默认关 |
 | 10 | `test/chat/chat_incognito_test.dart` | ① 开启期间发送一轮（fake LLM）：`StorageKeys.chat` 键保持 absent/不变（杀进程重进无痕的存储侧等价断言）；② 规则路与 LLM 路均不产生候选提议、`preferences` 键无新条目；③ 开启期间用户确认的业务写（fake 工具链）照常落库；④ 关闭后新一轮正常写历史，且**之前不记的轮次不补记**（历史条数只含新轮）；⑤ 全程无「你刚才在不记模式下说了…」类残留文案（对输出文本做断言）；⑥ **语音路径（评审 P2）**：开启不记模式发语音 → 转写与发送照常、`StorageKeys.chat` 无新条目（`_persistVoiceEntry` append 分支被闸）；关闭后发语音正常落盘 |
 | 11 | `test/chat/chat_preference_candidate_test.dart` + `test/agent/tool_registry_test.dart` | ① 首请求 `tools` 尾部含 id `preference.candidate`；注册表 `byId('preference.candidate')` 为 null（本批实质口径）；注册表 `specs()` 总数**等于开工 census 实测值**（开工时先跑并写进测试常量/注释，按批次序应为 72–73，总审 P2——不得写死 63）；② fake LLM 返回对该内部工具的 tool_call：经 `_onToolCalls` 摘出走提议流程（**不进** `runToolRound` 的 executor，业务键台账无记录、无失败卡），同轮其余 tool_call 照常执行；参数合法时 produce 一条 pending 提议（source='correction'、0.5、90 天）；③ 参数非法（title>40 等）时丢弃且不崩、无失败卡；④ `test/agent/outbound_guard_test.dart` 既有用例全绿（附加内部 schema 不触发误拦） |
@@ -211,7 +227,7 @@
 | 1 | **不自动写库**：候选提议、摘要拼装、低可信度过滤、过期停用，任一步都不替用户写记忆；唯一写记忆的动作是用户点的「确认 / 手动记录 / 删除」 | 核对：规则/LLM 检测只产出 pending；摘要页纯只读拼装；过滤/过期不产生写路径（`_mutate` 调用点清单里新增的只有 propose/confirm/reject/reconfirm 四类用户动作）；测试 12①⑥、7④ |
 | 2 | **不声称已记住**：对话里不得出现「已记住」「我记下了」，除非该条偏好当时已是 active；候选提议未确认前只能说「要不要记下……？」 | 核对：候选卡与伴随文案只含问句与「确认生效/不用记」；测试 12① 对 agent 文本断言不含「已记住」「我记下了」 |
 | 3 | **低可信度不进上下文**：`confidence < 0.5` 的偏好即使 active（防御性状态）也不随请求发送；发送前可见的口径不变 | 核对：`sendablePreferences` 过滤 + 匹配仍走 `relevantPreferences`（标题/关键词命中才发送）；测试 4①④ |
-| 4 | **过期如实呈现**：过期偏好在记忆页标「已过期」，不伪装成仍在生效；摘要页不列过期偏好，不谎报 | 核对：读侧现算 `active && expiresAt<=now` 归「已过期」组；摘要区块过滤；测试 8②、7⑥ |
+| 4 | **过期如实呈现**：过期偏好在记忆页标「已过期」，不伪装成仍在生效；摘要页不列过期偏好，不谎报 | 核对：读侧现算 `expiresAt <= now` 且非 `disabled`（含 `pending` 候选，见裁决 11）归「已过期」组；摘要区块过滤；测试 8②、7⑥ |
 | 5 | **不记模式不留痕**：不进历史、不进备份、不参与候选检测；不在任何 UI 留「你刚才在不记模式下说了……」的残留提示 | 核对：`_historyAppend` 短路 → `StorageKeys.chat` 不写 → 备份只读该键（`exportBackup` 内 `StorageKeys.chat` 读取，写单时点 storage_service.dart:2992）天然不进备份；无残留提示断言；测试 10①②④⑤ |
 
 纪律之外本章自加的两条硬边界（同样逐条核对）：
@@ -254,7 +270,7 @@
 | 1 | 「关于你」页三区块齐全：事实（仅 enabled）、偏好（仅 active，带来源与生效时间）、本周摘要（只读，带生成时间）；逐条删除后摘要页即时刷新，删除只影响本条 | 步骤 7；测试 7①-④ |
 | 2 | 偏好新增 confidence/expiresAt：手动记录默认 1.0/不过期；纠错沉淀默认 0.7/不过期；候选提议默认 0.5/90 天过期；旧数据读侧补默认值、不判损坏 | 步骤 1/3；测试 1④、3①③ |
 | 3 | 低可信度（<0.5）偏好不进上下文、不随请求发送，只在候选区可见 | 步骤 4；测试 4①、12⑦；「候选区可见」= 记忆页 pending 列表（复用现有区，设计 1.7） |
-| 4 | 过期偏好自动停用、保留在本机、「已过期」分组可见、可一键恢复或删除；摘要页不列过期偏好 | 步骤 8；测试 8②③④、7⑥ |
+| 4 | 过期偏好自动停用、保留在本机、「已过期」分组可见、可一键恢复或删除；摘要页不列过期偏好（评审 C1/C8 回修：过期 `pending` 可「确认生效」或「不用此条」[删除并写 7 天冷却]；过期 `active` 可「恢复生效」或走现有确认门「忘记」；见裁决 11） | 步骤 8；测试 8②③④、7⑥ |
 | 5 | 不记模式开启后，该次对话不产生候选提议、不写聊天历史键、不进备份；关闭后不补记 | 步骤 9/10；测试 10①②④（「不进备份」由「不写 chat 键 + 备份只读该键（`exportBackup` 内 `StorageKeys.chat` 读取，写单时点 storage_service.dart:2992）」保证） |
 | 6 | 对话里检测到候选偏好只生成待确认提议：每轮最多 1 条；去重与 7 天拒绝冷却生效；不确认不进上下文 | 步骤 11/12；测试 12①③④⑤⑦ |
 | 7 | 全量测试通过（东八区；除 4 个已知时区失败外全过）；flutter analyze 干净 | 步骤 14（流程串行执行，施工会话不自行运行） |
@@ -289,6 +305,7 @@
 | 7 | 过期时长档位 | 30/90/180 天，默认 90（裁决 6） | 自由输入（校验成本高、误填风险，弃） |
 | 8 | 候选卡文案 | 对话内「确认生效 / 不用记」；记忆页现有卡不动（裁决 9） | 全局统一为「不用此条」（扩大无关回归面，弃） |
 | 9 | 设计文档两处内部矛盾的执行口径（裁决 10，评审 P5 补登记） | 候选提议一律 confidence=0.5 + 过期时长按设置档位（与设计 1.3.2 表/1.6/1.3.6 一致）；1.3.4「仅 `< 0.5` 才 90 天过期」与 1.3.2「可信度取阈值本身」两句不采用；**列入总账「设计文档问题与待定事项」，由收尾批回填设计文档表述** | 按 1.3.4 原句执行（候选永不过期、过期时长设置沦为死键，与 1.6 验收冲突，弃）；候选可信度随阈值档位变（1.3.2「取阈值本身」字面口径，阈值改档后分档语义漂移，弃） |
+| 10 | 分层：`storageSessionProvider` / `StorageSession` 下沉（评审 C5，已回修） | **已下沉**：新增 `storage/storage_session.dart` 容纳 `StorageSession`（原 `agent/persisted_data.dart`）与 `storageSessionProvider`（原 `chat/chat_controller.dart`）；`memory/preference_controller.dart`、`memory/personal_memory_controller.dart`、`today/today_page.dart` 改从 storage 层取 provider，`memory/weekly_summary_controller.dart` 的 provider 也改从 storage 层（`toolServicesProvider` 仍来自 chat）；`agent/persisted_data.dart` 与 `chat/chat_controller.dart` 各自 re-export 兼容旧引用（含单测 override）。chat→memory→chat 的 import 环断开；`storage_service.dart` 未改 | 单开分层批次（第三方复核两次拒绝延迟，弃）；只删 `preference_controller.dart` 对 chat 的 import（provider 仍留在 chat，反向依赖面未收敛，未采用） |
 
 ### 9.3 执行前提
 

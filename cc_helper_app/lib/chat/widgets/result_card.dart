@@ -827,6 +827,10 @@ class _ResultCardState extends State<ResultCard> {
       // 今日简报卡使用品牌徽章，不使用预留的 accent-planned 身份色。
       case CardModule.briefing:
         return 'brand';
+      // P1-D：偏好候选暂无专属身份色（令牌总数钉死 51 项，不新增令牌）
+      //   → 复用 accent-5（紫）；专属令牌需设计席另行裁决。
+      case CardModule.preferenceCandidate:
+        return '5';
     }
   }
 
@@ -856,6 +860,9 @@ class _ResultCardState extends State<ResultCard> {
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
         return '简报';
+      // ⚠️ P1-D：新增模块分支（编译必需）。
+      case CardModule.preferenceCandidate:
+        return '偏好';
     }
   }
 
@@ -885,6 +892,9 @@ class _ResultCardState extends State<ResultCard> {
       // ⚠️ 批 6 / client-notify-b6：新增模块分支（编译必需）。
       case CardModule.briefing:
         return 'spark';
+      // ⚠️ P1-D：新增模块分支（编译必需）。
+      case CardModule.preferenceCandidate:
+        return 'brain';
     }
   }
 }
