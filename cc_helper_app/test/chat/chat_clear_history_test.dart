@@ -54,6 +54,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart' show SettingsRow;
+import 'package:cc_helper_app/storage/envelope.dart' show StorageKeys;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -143,7 +144,7 @@ FakeRawStore _seededStore() {
 
 /// 读盘上的对话条目数。
 int _chatEntryCount(FakeRawStore store) {
-  final raw = store.disk['shelf-life-manager-v1_chat_chat'];
+  final raw = store.disk[StorageKeys.chat];
   if (raw == null) return 0;
   final decoded = jsonDecode(raw as String) as Map<String, dynamic>;
   return (decoded['entries']! as List<dynamic>).length;
@@ -464,6 +465,7 @@ void main() {
       expect(_userMessage('记一笔午餐 35'), findsOneWidget, reason: '历史在场');
       // ⚠️ 取**当下**的条数做基线（批 6 的「今日简报」启动时也会写一条历史）。
       final before = _chatEntryCount(store);
+      expect(before, greaterThanOrEqualTo(2), reason: '取消前应读到预置的两条历史');
 
       await _openClearChatConfirm(tester);
       await tester.tap(find.text('取消'));
