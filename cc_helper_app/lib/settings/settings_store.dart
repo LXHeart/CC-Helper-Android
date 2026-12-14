@@ -176,6 +176,28 @@ class SettingsPrefKeys {
   ///   已生成条目的过期时间不随设置变（裁决 6）。轻偏好口径同上。
   static const String prefCandidateTtlDays =
       'cc_helper.pref_candidate_ttl_days';
+
+  /// 物品到期**巡检提醒**的提前天数（PA-2B 步骤 9：设计第四章 §5 :617 /
+  ///   §9-C5 :678「物品到期提前 N 天提醒，默认 3 天」，用户 2026-12-11 开工
+  ///   确认拍板「做：新增独立设置项」；内容 = 闭集字符串 `'1'` / `'3'` /
+  ///   `'7'` / `'14'` / `'30'`，未设置 / 解析失败 / 闭集外 → 默认 3，不猜）。
+  ///
+  /// ⚠️ 轻偏好口径（同 [noteMaxTags] / [prefConfidenceThreshold]）：不进业务
+  ///   信封、不进备份、不新增清空槽、不进 journal / `ModuleKey`——换机 / 重装后
+  ///   回默认 3（设置行文案不承诺迁移，如实口径）。
+  /// ⚠️ 与信封 `db['threshold']`（临期阈值，默认 7）是**两套相互独立的提前
+  ///   天数**：临期阈值驱动既有 `alert_orchestrator` 分档提醒，本键只驱动
+  ///   「每天首次打开 APP 一次」的巡检汇总提醒。
+  static const String expiryCheckAheadDays =
+      'cc_helper.expiry_check_ahead_days';
+
+  /// 物品到期**巡检提醒**的**频控日**（本地自然日 `YYYY-MM-DD`；每天首次
+  ///   打开 APP 检查一次，同一物品同一天不重复提醒）。
+  ///
+  /// ⚠️ 只在四个例外之外写入：免打扰窗口内 / 通知总开关关闭 / 物品读失败
+  ///   一律**不写**（条件解除后的下一次进入前台再检查并送达）；没有到期物品 /
+  ///   已发送 / 发送失败被拒都照写（照既有物品提醒的降级口径，不重试刷屏）。
+  static const String expiryCheckSentDate = 'cc_helper.expiry_check_sent_date';
 }
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。
@@ -467,6 +489,55 @@ Future<bool> writePreferenceCandidateTtlDays(
   try {
     await prefs.setInt(SettingsPrefKeys.prefCandidateTtlDays, days);
     return true;
+  } on Object {
+    return false;
+  }
+}
+
+/// 读「物品到期巡检提醒」提前天数（PA-2B 步骤 9：1/3/7/14/30，默认 3）。
+///
+/// 偏好未就绪 / 未设置 / 脏值 → 经 [resolveExpiryCheckAheadDays] 回默认 3
+/// （字符串闭集口径；不猜）。
+int readExpiryCheckAheadDays(SettingsPrefs? prefs) {
+  return resolveExpiryCheckAheadDays(
+    prefs?.getString(SettingsPrefKeys.expiryCheckAheadDays),
+  );
+}
+
+/// 写「物品到期巡检提醒」提前天数（只接受 [kExpiryCheckAheadOptions] 五档）。
+///
+/// 闭集外值返回 `false`（不落盘、不猜；OV-5）；落盘失败返回 `false`
+/// （OV-2：写入以落盘成功为成功，不假报成功）。
+Future<bool> writeExpiryCheckAheadDays(SettingsPrefs prefs, int days) async {
+  if (!kExpiryCheckAheadOptions.contains(days)) return false;
+  try {
+    return await prefs.trySetString(
+      SettingsPrefKeys.expiryCheckAheadDays,
+      '$days',
+    );
+  } on Object {
+    return false;
+  }
+}
+
+/// 读「物品到期巡检提醒」频控日（本地自然日 `YYYY-MM-DD`；未设置 → null）。
+String? readExpiryCheckSentDate(SettingsPrefs? prefs) {
+  return prefs?.getString(SettingsPrefKeys.expiryCheckSentDate);
+}
+
+/// 写「物品到期巡检提醒」频控日。
+///
+/// 返回 true = 已落盘。调用方在写失败时用**进程内兜底**防同日重复
+/// （照简报 `_briefingSentDate` 先例）。
+Future<bool> writeExpiryCheckSentDate(
+  SettingsPrefs prefs,
+  String dateKey,
+) async {
+  try {
+    return await prefs.trySetString(
+      SettingsPrefKeys.expiryCheckSentDate,
+      dateKey,
+    );
   } on Object {
     return false;
   }

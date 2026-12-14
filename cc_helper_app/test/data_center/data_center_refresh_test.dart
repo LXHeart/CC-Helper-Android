@@ -719,13 +719,6 @@ void main() {
       final store = _seededStore();
       final session = await _buildSession(store);
 
-      // ⚠️ 高视口 → 设置页「数据」组整组渲染（「清空账目」那行在视口内）。
-      //   P1-5：设置页新增「跨域联动」组（4 行）后整页变长，2600 高已盖不住
-      //   「数据」组 → 视口加高到 3400（断言仍是取消路径数值不变）。
-      tester.view.physicalSize = const Size(900, 3400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -776,7 +769,18 @@ void main() {
       // ② 进设置 → 点「清空账目」→ **取消**（AUX-AC-14 取消则全保留）。
       await tester.tap(find.text('进设置'));
       await _settle(tester);
-      await tester.tap(find.text('清空记账'));
+      // 设置组增多后，行可能尚未构建或已构建但在屏幕外。滚到可点击再操作。
+      final clearLedger = find.text('清空记账');
+      await tester.scrollUntilVisible(
+        clearLedger,
+        200,
+        scrollable: find.descendant(
+          of: find.byType(SettingsPage),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(clearLedger);
       await tester.pumpAndSettle();
       expect(find.text('要清空记账吗？'), findsOneWidget);
       await tester.tap(find.text('取消'));

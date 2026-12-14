@@ -1487,7 +1487,7 @@ void main() {
 
     test('对话挂点：紧随简报闸之后；仪式卡不引用简报频控字段', () {
       final source = _codeOf(_readLib('chat/chat_controller.dart'));
-      final resumeAt = source.indexOf('Future<void> onAppResumed() async {');
+      final resumeAt = source.indexOf('Future<void> onAppResumed(');
       expect(resumeAt, greaterThan(0));
       final resumeEnd = source.indexOf(
         'Future<AlertOrchestrator> _orchestrator() async {',

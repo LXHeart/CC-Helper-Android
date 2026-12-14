@@ -137,6 +137,9 @@ List<String> _sortedKeys(Map<Object?, Object?> obj) {
 /// ⚠️ **P1-3**：Android 备份再扩为 **21 键**（+ `ledgerBudget`；预算 +
 ///   订阅 + 待确认账单同键）→ 同口径滤出，原 12 键仍逐键对照；新增信封另由
 ///   ledger_budget_store_test / clear_journal_test J10 验证。
+/// ⚠️ **P1-C（PA-2B）**：Android 备份再扩为 **22 键**（+ `scheduledTasks`，
+///   定时任务独立键）→ 同口径滤出，原 12 键仍逐键对照；该信封另由
+///   scheduled_task_store_test / storage_export_clear_queue_test 验证。
 List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
   final keys = _sortedKeys(obj)
     ..remove('notes')
@@ -153,7 +156,10 @@ List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
     ..remove('sleep')
     // ⚠️ **P1-3**：`ledgerBudget` 同为 Dart 侧新增域，JS 参照实现没有该键，
     //   同口径排除（预算 + 订阅 + 待确认账单同键）。
-    ..remove('ledgerBudget');
+    ..remove('ledgerBudget')
+    // ⚠️ **P1-C（PA-2B）**：`scheduledTasks` 同为 Dart 侧新增域，JS 参照实现
+    //   没有该键，同口径排除；fixture 本身不动（不许改 fixture 凑绿）。
+    ..remove('scheduledTasks');
   return keys;
 }
 

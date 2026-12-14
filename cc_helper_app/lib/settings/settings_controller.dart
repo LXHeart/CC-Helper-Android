@@ -178,6 +178,8 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       noteMaxTags: resolveNoteMaxTags(
         prefs.getString(SettingsPrefKeys.noteMaxTags),
       ),
+      // PA-2B 步骤 9：物品到期巡检提醒的提前天数（字符串闭集，默认 3）。
+      expiryCheckAheadDays: readExpiryCheckAheadDays(prefs),
       // PA-1B 裁决 6：两档轻偏好走同一「闭集解析自带默认回退」口径
       // （阈值 0.3 / 0.5 / 0.7 → 默认 0.5；过期时长 30 / 90 / 180 → 默认 90）。
       prefConfidenceThreshold: preferenceConfidenceThresholdCode(
@@ -243,6 +245,19 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       () => ref.read(settingsStoreProvider).saveThreshold(days),
       (current) => current.copyWith(threshold: days),
     );
+  }
+
+  /// 写「物品到期巡检提醒」提前天数（PA-2B 步骤 9：1/3/7/14/30）。
+  ///
+  /// · 闭集外值**直接返回**（不落盘、不猜；OV-5）；
+  /// · 轻偏好键 `expiry_check_ahead_days` 落**字符串**（同 `noteMaxTags` 口径）；
+  /// · 落盘失败 → `_write` 落 `actionError`，不改可见状态（OV-2）。
+  Future<void> setExpiryCheckAheadDays(int days) async {
+    if (!kExpiryCheckAheadOptions.contains(days)) return;
+    await _write(() async {
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      return writeExpiryCheckAheadDays(prefs, days);
+    }, (current) => current.copyWith(expiryCheckAheadDays: days));
   }
 
   /// 写到期提醒总开关（AUX-AC-03 的行 UI；行为归批 6）。

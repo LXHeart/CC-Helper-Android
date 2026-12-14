@@ -1,5 +1,5 @@
 // ============================================================================
-// settings/settings_page.dart —— 设置页（**十一分组**）
+// settings/settings_page.dart —— 设置页（**十三分组**）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/aux-ui.md §2（八分组：智能助手 / 通知 / 瘦了么 /
 //         保质期 / 显示 / 语言 / 数据 / 隐私与关于）
@@ -7,10 +7,14 @@
 //       + docs/design/redesign-2026-12-06/proposal-c.md §5.3（方向 C 波次：
 //         「临期阈值」后新增第九分组「桌面小组件」入口 → 画廊页）
 //       + docs/android/architecture/development-plan.md §4 批 3
+//       + docs/android/requirements/personal-agent-design-2026-12-10.md 第四章
+//         §9-C7「定时任务中心：设置页 + 今日页双入口」（PA-2B 步骤 8 新增
+//         「定时任务」组；组数与组顺序的既有钉子随本批更新，见
+//         `test/settings/settings_widget_gallery_entry_test.dart`）。
 //
-// 【分组顺序（design-spec §3.1 定稿 + 方向 C §5.3 增补）】
-//   我的 CC → 智能助手 → 通知 → 跨域联动 → 瘦了么 → 保质期 → 桌面小组件 → 显示 → 语言 → 数据 →
-//   隐私与关于
+// 【分组顺序（design-spec §3.1 定稿 + 方向 C §5.3 增补 + P1-C）】
+//   我的 CC → 智能助手 → 定时任务 → 通知 → 跨域联动 → 瘦了么 → 保质期 →
+//   桌面小组件 → 显示 → 语言 → 数据 → 对话 → 隐私与关于
 //
 // 【纪律】
 //   · **本页不产生任何业务记录**（aux-ui §2）；
@@ -52,6 +56,12 @@ import '../core_logic/weight/weight_settings_rules.dart'
 import '../storage/backup.dart';
 import '../theme/app_theme.dart';
 import '../today/schedule_grouping_setting.dart';
+import '../today/scheduled_task_center_page.dart'
+    show
+        ScheduledTaskCenterPage,
+        kScheduledTaskCenterBoundaryNote,
+        scheduledTaskListProvider;
+import '../notify/scheduled_task_engine.dart' show kScheduledTaskTimingNote;
 import '../tokens/app_tokens.dart';
 import 'data_ops.dart';
 import 'cross_domain_links_page.dart';
@@ -235,6 +245,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       children: <Widget>[
         _personalizationGroup(tokens, state),
         _aiGroup(tokens, state),
+        // P1-C（PA-2B 步骤 8）：定时任务中心入口（设置页 + 今日页双入口；
+        // 不新增数据中心模块，见设计第四章 §9-C7）。
+        _scheduledTaskGroup(),
         _notifyGroup(tokens, state),
         _crossDomainGroup(tokens, state),
         _weightGroup(tokens, state),
@@ -390,6 +403,50 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ),
       ],
     );
+  }
+
+  // ── 定时任务 ──────────────────────────────────────────────────────────
+
+  /// 定时任务组（P1-C · PA-2B 步骤 8；设计第四章 §9-C7「设置页 + 今日页
+  /// 双入口」，不新增数据中心模块）。
+  ///
+  /// · 入口行右值 = 任务总数；**读不出来不显示计数**（OV-3：不显示假计数），
+  ///   读态由中心页如实呈现；
+  /// · 系统边界与「不保证准点」两句（评审 C5）不再在这里另写：行说明引用与
+  ///   中心页页脚 / 工具卡同一份原文（`kScheduledTaskCenterBoundaryNote` =
+  ///   引擎的 `kScheduledTaskBoundaryNote`；准点句 = `kScheduledTaskTimingNote`）；
+  /// · 组内只有入口行，组说明补一句「与记忆分表、不调 AI」的口径。
+  Widget _scheduledTaskGroup() {
+    final read = ref.watch(scheduledTaskListProvider).value;
+    final count = read != null && read.ok ? read.tasks.length : null;
+    return SettingsGroup(
+      title: '定时任务',
+      note:
+          '到点按本地规则执行（发提醒 / 自动建待办或日程），不调 AI；定时任务与记忆分表管理。'
+          '$kScheduledTaskTimingNote',
+      children: _rows('scheduledTask', <_Row>[
+        _Row(
+          'center',
+          SettingsRow(
+            title: '定时任务中心',
+            icon: 'calendar',
+            description:
+                '列表 / 暂停 / 恢复 / 编辑 / 删除。$kScheduledTaskCenterBoundaryNote',
+            valueText: count == null ? null : '$count 条',
+            onTap: _busy ? null : _openScheduledTaskCenter,
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// 打开定时任务中心页；返回后重读任务数（入口行右值不显示过期计数）。
+  Future<void> _openScheduledTaskCenter() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
+    );
+    if (!mounted) return;
+    ref.invalidate(scheduledTaskListProvider);
   }
 
   // ── 通知 ──────────────────────────────────────────────────────────────
@@ -1079,7 +1136,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   // ── 保质期 ────────────────────────────────────────────────────────────
 
-  /// 保质期组（**临期阈值 3/7/15/30**）。
+  /// 保质期组（**临期阈值 3/7/15/30** + **到期巡检提醒**，两套提前天数并列）。
   Widget _expiryGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '保质期',
@@ -1092,6 +1149,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             description: '剩余天数不超过这个数就算「即将到期」',
             valueText: '${state.threshold} 天',
             onTap: _busy ? null : () => _editThreshold(state),
+          ),
+        ),
+        _Row(
+          'checkAhead',
+          SettingsRow(
+            title: '到期巡检提醒',
+            icon: 'bell',
+            description:
+                '每天首次打开 APP 时检查一次，有提前天数内到期的物品就提醒一次；'
+                '与临期阈值提醒各自独立，不随备份迁移',
+            valueText: '${state.expiryCheckAheadDays} 天',
+            onTap: _busy ? null : () => _editExpiryCheckAhead(state),
           ),
         ),
       ]),
@@ -1112,6 +1181,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       () => ref.read(settingsProvider.notifier).setThreshold(picked),
       anchor: 'expiry.threshold',
       successNote: '临期阈值已改为 $picked 天。',
+    );
+  }
+
+  /// 到期巡检提醒（PA-2B 步骤 9：提前 N 天，默认 3；轻偏好键）。
+  ///
+  /// ⚠️ 与上面的临期阈值是**两套独立的提前天数**（副文案已如实说明）：
+  ///   既有临期提醒链（`alert_orchestrator` 分档）原样不动。
+  Future<void> _editExpiryCheckAhead(SettingsState state) async {
+    final picked = await showSettingsChoice<int>(
+      context,
+      title: '到期巡检提醒',
+      options: kExpiryCheckAheadOptions,
+      selected: state.expiryCheckAheadDays,
+      labelOf: (int days) => '$days 天',
+    );
+    if (!mounted || picked == null || picked == state.expiryCheckAheadDays) {
+      return;
+    }
+    await _runAction(
+      () => ref.read(settingsProvider.notifier).setExpiryCheckAheadDays(picked),
+      anchor: 'expiry.checkAhead',
+      successNote: '到期巡检提醒已改为提前 $picked 天。',
     );
   }
 

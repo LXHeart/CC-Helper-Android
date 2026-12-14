@@ -195,8 +195,8 @@ void main() {
       ),
     );
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
-    // ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`）。
-    expect(json.length, 21, reason: 'P0-5 + P1-1 + P1-2 + P1-4 + P1-3：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries` + 睡眠 `sleep` + 预算与订阅 `ledgerBudget`');
+    // ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`）；**P1-C（PA-2B）**：21 → **22 键**（+ `scheduledTasks`）。
+    expect(json.length, 22, reason: 'P0-5 + P1-1 + P1-2 + P1-4 + P1-3 + P1-C：15 键 + 对话历史 `chat` + 日程 `schedule` + 偏好 `preferences` + 周摘要 `weeklySummaries` + 睡眠 `sleep` + 预算与订阅 `ledgerBudget` + 定时任务 `scheduledTasks`');
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect((json['preferences']['items'] as List).single['title'], '不吃辣');

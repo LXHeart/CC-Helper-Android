@@ -62,6 +62,21 @@ Map<String, Object> originArgsOf(Map<String, Object> args) => <String, Object>{
     if (!kCandidateTargetArgKeys.contains(entry.key)) entry.key: entry.value,
 };
 
+/// **活读类**查询工具（**排除出幂等重放**）。
+///
+/// 查询是「读当前状态」，不是幂等写：同一消息里重放的快照会返回旧值
+/// （最典型的是「同一条消息里先写后查」——待办写完再查必须看到新值）。
+/// 写类与确认门工具的重放语义**不变**。
+///
+/// · `todo.query`（批 9 先例）：待办写完再查不能返回写之前的快照；
+/// · `scheduled_task.query`（PA-2B 步骤 7）：定时任务建 / 暂停 / 恢复 / 手动
+///   执行后同消息再查，必须看到新状态（`lastRunAt` / `nextRunAt`）——
+///   `dryRun` 试运行也走这个工具，它本来就只读。
+const Set<String> kLiveReadToolIds = <String>{
+  'todo.query',
+  'scheduled_task.query',
+};
+
 /// 一次工具调用的请求。
 class ToolInvocation {
   /// 构造调用请求。
@@ -167,7 +182,8 @@ class ToolExecutor {
     // Queries are live reads, not idempotent writes: replaying a ledger snapshot
     // would return stale data (notably after a todo write in the same message).
     // Keep write/confirmation replay semantics unchanged.
-    if (spec.id != 'todo.query') {
+    // 查询工具清单见 [kLiveReadToolIds]（`todo.query` / `scheduled_task.query`）。
+    if (!kLiveReadToolIds.contains(spec.id)) {
       for (final item in replayScopes) {
         final existing = ledger.lookup(item, spec.id, businessKey);
         if (existing != null &&

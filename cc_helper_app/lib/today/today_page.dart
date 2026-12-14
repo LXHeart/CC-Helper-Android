@@ -4,14 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/commands/command_outcome.dart';
+import '../agent/commands/scheduled_task_commands.dart'
+    show scheduledTaskOnceAwaitingScan;
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart' show TodoRecord;
+import '../agent/tools/scheduled_task_tools.dart'
+    show scheduledTaskNextRunLabel;
+import '../core_logic/scheduled_task/next_scheduled_run.dart'
+    show NextScheduledRun;
+import '../core_logic/scheduled_task/scheduled_task.dart'
+    show ScheduledTaskRecord;
 import '../data_center/data_center_controller.dart' hide todayIso;
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
 import '../data_center/dc_writes.dart';
 import '../notify/missed_reminders.dart';
 import '../notify/notify_prefs.dart' show loadNotifyPrefs;
+import '../notify/scheduled_task_engine.dart' show kScheduledTaskTimingShort;
 import '../notify/publish_gate.dart' show readTodoReminderSwitch;
 import '../settings/settings_controller.dart' show settingsProvider;
 import '../settings/settings_store.dart'
@@ -23,6 +32,11 @@ import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import '../widgets/round_icon_button.dart';
 import 'daily_plan_page.dart' show DailyPlanPage;
+import 'scheduled_task_center_page.dart'
+    show
+        ScheduledTaskCenterPage,
+        scheduledTaskCommandsProvider,
+        scheduledTaskListProvider;
 import 'today_items.dart';
 import 'schedule_preferences.dart';
 
@@ -151,6 +165,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ref.invalidate(missedRemindersProvider);
       ref.invalidate(scheduleListProvider);
       ref.invalidate(sleepListProvider);
+      ref.invalidate(scheduledTaskListProvider);
     } finally {
       _refreshing = false;
       if (mounted) _scheduleMidnight();
@@ -222,6 +237,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final timelineSection = _range == ScheduleRange.today
         ? _timelineSection(tokens)
         : const SizedBox.shrink();
+    // PA-2B · 定时任务入口行（下一个即将执行的生效中任务；没有就不渲染）。
+    final scheduledTaskEntry = _scheduledTaskEntry(tokens);
     return Scaffold(
       appBar: AppBar(
         primary: !widget.embedded,
@@ -256,6 +273,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
             // PA-2A · 今日规划入口行（设计 :350「入口挂在今天页顶部」）：
             //   **不改**下方五个常驻 section 与未送达置顶区的既有结构。
             if (ritualEnabled) _dailyPlanEntry(tokens),
+            // PA-2B · 定时任务入口行（设计第四章 §9-C7：设置页 + 今日页双入口；
+            //   只放一行「下一个即将执行的任务」，没有生效中任务时不白占位）。
+            ?scheduledTaskEntry,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
               child: Column(
@@ -1275,6 +1295,125 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Future<void> _openDailyPlan() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const DailyPlanPage()),
+    );
+    if (mounted) await _refresh();
+  }
+
+  /// PA-2B · 「定时任务」入口行（设计第四章 §9-C7：设置页 + 今日页双入口）。
+  ///
+  /// · 只展示**下一个即将执行**的生效中任务（下次时间由命令层的读侧投影
+  ///   现算，与中心页 / 对话工具同一口径）；
+  /// · 没有生效中任务 → **不渲染**（不白占位）；有生效中任务但都算不出下次
+  ///   时间 → 如实写「下次执行时间算不出来」，不伪装成一个时间；
+  /// · 已执行完 / 已过期的一次性任务不算「生效中」，入口跳过（评审 C2）；
+  /// · 行上带一句「不保证准点」（评审 C5：与中心页 / 工具卡同一份原文）；
+  /// · 读失败 / 数据层没接上 → 也不渲染：读失败不伪装成「没有任务」，读态由
+  ///   中心页如实显示（设置页入口始终可达）。
+  Widget? _scheduledTaskEntry(AppTokenSet tokens) {
+    final commands = ref.watch(scheduledTaskCommandsProvider);
+    if (commands == null) return null;
+    final read = ref.watch(scheduledTaskListProvider).value;
+    if (read == null || !read.ok) return null;
+    final active = read.tasks
+        .where(
+          (ScheduledTaskRecord task) =>
+              task.isActive && !commands.isOnceTerminal(task),
+        )
+        .toList();
+    if (active.isEmpty) return null;
+    ScheduledTaskRecord? best;
+    NextScheduledRun? bestNext;
+    for (final task in active) {
+      final next = commands.nextRunOf(task);
+      if (!next.isComputable) continue;
+      if (bestNext == null || next.nextRunAt! < bestNext.nextRunAt!) {
+        best = task;
+        bestNext = next;
+      }
+    }
+    final task = best ?? active.first;
+    final String label;
+    if (best != null) {
+      label = scheduledTaskNextRunLabel(task, bestNext!, commands.zone);
+    } else {
+      final next = commands.nextRunOf(task);
+      // 执行点已过、仍在补发窗口内的一次性任务有明确文案（评审 C9：下一次
+      // 扫描就会补发，不能写「算不出来」）；其余算不出的仍用通用说法，不把
+      // 内部原因码暴露给用户。
+      label = next.reasonCode == scheduledTaskOnceAwaitingScan
+          ? scheduledTaskNextRunLabel(task, next, commands.zone)
+          : '下次执行时间算不出来';
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 4, AppSpacing.sp4, 2),
+      child: Material(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey<String>('today-scheduled-task-entry'),
+          onTap: _openScheduledTaskCenter,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sp4,
+              vertical: 8,
+            ),
+            child: Row(
+              children: <Widget>[
+                LineIcon('calendar', color: tokens.color('text')),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        '定时任务',
+                        style: TextStyle(
+                          fontSize: AppFontScale.rowTitle.size,
+                          fontWeight: AppFontScale.rowTitle.weight,
+                          height: AppFontScale.rowTitle.lineHeight,
+                          color: tokens.color('text'),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '下一步：${task.title} · $label',
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          height: 1.45,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        kScheduledTaskTimingShort,
+                        key: const ValueKey<String>(
+                          'today-scheduled-task-timing',
+                        ),
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          height: 1.45,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                LineIcon('chev', size: 18, color: tokens.color('faint')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 打开定时任务中心页；返回后刷新今天页（入口行要按最新任务重算）。
+  Future<void> _openScheduledTaskCenter() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
     );
     if (mounted) await _refresh();
   }

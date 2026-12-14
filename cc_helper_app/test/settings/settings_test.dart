@@ -28,6 +28,8 @@ import 'package:cc_helper_app/settings/settings_controller.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_models.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/settings/settings_widgets.dart'
+    show SettingsGroup, SettingsRow;
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -330,6 +332,192 @@ void main() {
 
       await container.read(settingsProvider.notifier).setBriefingEnabled(false);
       expect(container.read(settingsProvider).value!.briefingEnabled, isFalse);
+    });
+  });
+
+  group('保质期 · 到期巡检提醒设置项（PA-2B 步骤 9）', () {
+    testWidgets('保质期组内出现「到期巡检提醒」行，默认 3 天；改 7 天后轻偏好写入', (tester) async {
+      // 高视口让十三组一次全渲染（与上面的九分组用例同口径）。
+      tester.view.physicalSize = const Size(900, 6000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      // ⚠️ 会话必须在用例体内构造（`testWidgets` 跑在假时钟区）。
+      final widgetSession = await _buildSession(FakeRawStore());
+      // 轻偏好用内存实现：直接拿到写入句柄，断言落在 SettingsPrefs 抽象上。
+      final prefs = MemorySettingsPrefs();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(widgetSession),
+            // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+            settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
+          ],
+          child: const MaterialApp(home: SettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 设置组数不变：本步只在「保质期」组内加一行（既有钉子见
+      // settings_widget_gallery_entry_test.dart，13 组不回归）。
+      final delegate =
+          tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
+              as SliverChildListDelegate;
+      final groups = delegate.children.whereType<SettingsGroup>().toList();
+      expect(groups, hasLength(13), reason: '不新建组：组数保持十三');
+      final expiryGroup = groups.singleWhere(
+        (SettingsGroup group) => group.title == '保质期',
+      );
+      final rows = expiryGroup.children.whereType<SettingsRow>().toList();
+      expect(rows.map((SettingsRow row) => row.title).toList(), <String>[
+        '临期阈值',
+        '到期巡检提醒',
+      ], reason: '「到期巡检提醒」在既有「保质期」组内、临期阈值行下方');
+
+      final row = rows.singleWhere(
+        (SettingsRow item) => item.title == '到期巡检提醒',
+      );
+      expect(row.valueText, '3 天', reason: '默认提前 3 天（设计 :617）');
+      expect(row.description, contains('每天首次打开 APP 时检查一次'));
+      expect(row.description, contains('各自独立'), reason: '如实说明与临期阈值是两套');
+      expect(row.description, contains('不随备份迁移'), reason: '轻偏好口径如实写明');
+
+      // 改成「7 天」。
+      await tester.scrollUntilVisible(
+        find.text('到期巡检提醒'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('到期巡检提醒'));
+      await tester.pumpAndSettle();
+      // 选项弹层里选 7 天（临期阈值行默认也是「7 天」→ 必须限定在弹层内）。
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('7 天'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final written = prefs.getString(SettingsPrefKeys.expiryCheckAheadDays);
+      expect(written, '7', reason: '轻偏好键写字符串闭集值（不进信封 / 备份）');
+      expect(find.text('到期巡检提醒已改为提前 7 天。'), findsOneWidget);
+      final updated = tester.widget<SettingsRow>(
+        find.ancestor(
+          of: find.text('到期巡检提醒'),
+          matching: find.byType(SettingsRow),
+        ),
+      );
+      expect(updated.valueText, '7 天', reason: '状态更新且行值随设置变');
+    });
+
+    testWidgets('冷加载：轻偏好预设 7 天 → 行值直接是「7 天」（不是默认 3）', (tester) async {
+      tester.view.physicalSize = const Size(900, 6000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final widgetSession = await _buildSession(FakeRawStore());
+      // 模拟「上次改成 7 天后重启」：冷启动只靠轻偏好读出 7。
+      final prefs = MemorySettingsPrefs(<String, Object>{
+        SettingsPrefKeys.expiryCheckAheadDays: '7',
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(widgetSession),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+            settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
+          ],
+          child: const MaterialApp(home: SettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final row = tester.widget<SettingsRow>(
+        find.ancestor(
+          of: find.text('到期巡检提醒'),
+          matching: find.byType(SettingsRow),
+        ),
+      );
+      expect(row.valueText, '7 天', reason: '冷加载按轻偏好读出 7（评审 T9：预置值重启后仍显示）');
+    });
+
+    test('提前天数闭集外不写盘、不猜；写完可读回；频控日往返', () async {
+      final prefs = MemorySettingsPrefs();
+      expect(readExpiryCheckAheadDays(prefs), kDefaultExpiryCheckAheadDays);
+      expect(
+        await writeExpiryCheckAheadDays(prefs, 5),
+        isFalse,
+        reason: '5 不在 1/3/7/14/30 闭集',
+      );
+      expect(
+        prefs.getString(SettingsPrefKeys.expiryCheckAheadDays),
+        isNull,
+        reason: '闭集外不落盘',
+      );
+      expect(readExpiryCheckAheadDays(prefs), kDefaultExpiryCheckAheadDays);
+
+      expect(await writeExpiryCheckAheadDays(prefs, 7), isTrue);
+      expect(
+        prefs.getString(SettingsPrefKeys.expiryCheckAheadDays),
+        '7',
+        reason: '轻偏好落字符串（不进信封 / 备份）',
+      );
+      expect(readExpiryCheckAheadDays(prefs), 7);
+
+      // 脏值（闭集外字符串 / 非字符串）一律回默认 3，不猜。
+      expect(resolveExpiryCheckAheadDays('5'), kDefaultExpiryCheckAheadDays);
+      expect(resolveExpiryCheckAheadDays(7), kDefaultExpiryCheckAheadDays);
+
+      expect(readExpiryCheckSentDate(prefs), isNull);
+      expect(await writeExpiryCheckSentDate(prefs, '2026-12-14'), isTrue);
+      expect(readExpiryCheckSentDate(prefs), '2026-12-14');
+    });
+
+    test('控制器：写入后重载仍读回；闭集外不写也不改可见状态', () async {
+      final prefs = MemorySettingsPrefs();
+      final container = ProviderContainer(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          settingsPrefsProvider.overrideWith((Ref ref) async => prefs),
+          // P0-1：密钥口经 fileKeyStoreProvider 读加密槽口 → 单测用内存替身。
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.future);
+      expect(
+        container.read(settingsProvider).value!.expiryCheckAheadDays,
+        kDefaultExpiryCheckAheadDays,
+      );
+
+      await container
+          .read(settingsProvider.notifier)
+          .setExpiryCheckAheadDays(7);
+      expect(container.read(settingsProvider).value!.expiryCheckAheadDays, 7);
+      expect(prefs.getString(SettingsPrefKeys.expiryCheckAheadDays), '7');
+
+      // 重载（重开设置页 / 换机后再挂载）→ 仍从轻偏好读出 7。
+      container.invalidate(settingsProvider);
+      await container.read(settingsProvider.future);
+      expect(
+        container.read(settingsProvider).value!.expiryCheckAheadDays,
+        7,
+        reason: '重载后按轻偏好读回，不回到默认 3',
+      );
+
+      // 闭集外：不写盘、不改可见状态。
+      await container
+          .read(settingsProvider.notifier)
+          .setExpiryCheckAheadDays(5);
+      expect(prefs.getString(SettingsPrefKeys.expiryCheckAheadDays), '7');
+      expect(container.read(settingsProvider).value!.expiryCheckAheadDays, 7);
     });
   });
 

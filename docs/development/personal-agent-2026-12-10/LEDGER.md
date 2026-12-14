@@ -5,12 +5,11 @@
 
 ## 现在在哪
 
-- 运行编号：dwfrun-b393abac-6511-4fd2-b466-64102bf13001（接续自 dwfrun-924e39dd-bbcb-42f7-9458-23dad9fd4cfa）
-- 开始时间：2026-12-13 16:05:25 +0800；最近更新：2026-12-14 03:55:31 +0800
-- 当前分支：feat/personal-agent-2026-12；HEAD：a944523f
-- 当前阶段：PA-2A：已完成
-- 状态：本次运行已完成
-- 一句话：十四个批次：落地 11 个；本次运行只做一批——PA-2A（实现 P1-A 晨间规划、晚间复盘与负荷上限）已完成：已落地并推送。
+- 开始时间：2026-12-14 07:32:20 +0800；最近更新：2026-12-14 19:05:49 +0800
+- 当前分支：feat/personal-agent-2026-12；HEAD：5c4a2563
+- 当前阶段：PA-2B：口径对账，然后提交并推送 main
+- 状态：进行中
+- 一句话：开工时口径：工具 72 / 备份键 21 / 清空槽 14 / journal v8 / ModuleKey 9 / 数据中心模块 8
 - 落地策略：每个全绿批次都推送到 main；P1-A 规划草稿键：新增清空槽
 
 ## 起点
@@ -37,8 +36,8 @@
 | PA-0D-gap | 补齐 P1-3 已定缺口：暂停/启用聊天工具、以首次扣款月为锚、简报待确认账单附加块、自定义预算周期、分支设计文档对齐裁决 | 已落地（此前运行） |  |  |  |
 | PA-1A | 实现 P1-B 中文时刻解析、预估时长与时间块冲突检测 | 已落地（此前运行） |  |  |  |
 | PA-1B | 实现 P1-D 关于你页、可信度与过期、不记模式、候选偏好 | 已落地（此前运行） |  |  |  |
-| PA-2A | 实现 P1-A 晨间规划、晚间复盘与负荷上限 | 已落地并推送 | 提交 a944523f | 3 次重试后通过；口径 工具 72 / 备份键 21 / 清空槽 14 / journal v8 / ModuleKey 9 / 数据中心模块 8 | 父提交 336b0432；已推送到 main |
-| PA-2B | 实现 P1-C 定时任务中心 | 未开始 |  |  |  |
+| PA-2A | 实现 P1-A 晨间规划、晚间复盘与负荷上限 | 已落地（此前运行） |  |  |  |
+| PA-2B | 实现 P1-C 定时任务中心 | 进行中 |  |  | 父提交 5c4a2563 |
 | PA-3A | 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 | 未开始 |  |  |  |
 | PA-4A | 收尾：同步文档、构建发行包、整理真机验收清单 | 未开始 |  |  |  |
 
@@ -181,3 +180,4 @@
 - 2026-12-14 03:19:24 +0800｜PA-2A｜再修一轮后意见仍没关怎么办｜处置：retry｜主会话裁决（用户未答复，按纪律选不放宽的 retry）：本轮只定点修下面两条，逐条对应意见编号；说明没点到的意见一条都不要碰（C3/C12/T7 已按产品待决收口并记入总账，已关闭项也不要重做），不改设计文档与工单原文。
 M4：`_intendedReminder` 回落到仪式默认时只替换 mode、保留其余键——写成 `{...?todoNormalizeReminder(existing), ...kRitualDefaultReminder}`（existing 为 null 时即 kRitualDefaultReminder），不要整份替换掉 sound / occurrence。背景：数据中心表单里「按产品默认策略」是显式选项，payload 是 {mode:'default', sound:<用户选>}；整份替换会把用户选的 sound 归一成 inherit。做到：①显式选「按产品默认策略」的条目确认后 mode 变成 atDeadline、声音等其余键保留；②新建待办的缺省 {mode:'default', sound:'inherit'} 仍落 atDeadline（工单步骤 5）；③文件头/注释如实写清「把 mode:'default' 视为未显式配置」是主会话按工单步骤 5 的读法、用户尚未确认，且这条显式选择（按产品默认策略）也只改 mode 不改声音；④补用例：{mode:'default', sound:'chime'} → 确认后 {mode:'atDeadline', sound:'chime'}；null 与 {mode:'default', sound:'inherit'} → atDeadline（sound 为 inherit）；确认前 label 若已说明 mode 会被改写就保持。不要试图区分「命令层自动写入的 default」与「用户显式选的 default」——那要新增来源字段，本批不做。
 M5：`today/daily_plan_page.dart` 的日程「改期到明天」失败分支不再一律走 todoReasonText：加一个小助手，`ritual_*` 开头的码走 todoReasonText（M2 已补好人类文案），其余码走 scheduleReasonText（避免 notFound/readFailed/saveFailed 显示成「待办」、schedule_start_date_invalid 漏内部码）。不要改 scheduleReasonText 本体的码表（它与 schedule_tools.dart 的 reasonText 有逐条一致的约定 AUX-AC-31，别破坏）。补用例：日程改期失败返回 errScheduleStartDateInvalid / reasonNotFound / 一个 ritual_* 码时，页面文案都是人类文案、不含内部码。
+- 2026-12-14 16:00:52 +0800｜PA-2B｜评审意见关不掉怎么办｜处置：retry｜主会话裁决（用户尚未答复，按纪律不放宽标准）：只定点修复 T8 与 T11。T8：补不 override scheduledTaskCommandsProvider、经真实 toolServicesProvider 取命令层的测试，pause() 成功以验证生产 engineFactory；再测工厂抛错返回 scheduled_task_engine_unavailable 且存储不变。T11：在 scheduled_task_tools_test.dart 直接导入 agent/commands/todo_commands.dart 的 TodoCommands。其他意见不动；Dart/Flutter 检查由流程统一串行门禁执行。

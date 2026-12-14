@@ -31,6 +31,11 @@
 //      v7 journal 仍按自身 13 条 entries 还原；新清空写 v8（末条 = dailyPlan、
 //      草稿整键进快照）；草稿槽删失败按 journal 回滚、读不出来不删；清空成功
 //      后草稿键被删。
+//   J15 **PA-2B 步骤 4（P1-C）**：定时任务槽 —— 15 槽 / journal v9；在途 v8
+//      journal 仍按自身 14 条 entries 还原；新清空写 v9（末条 = scheduledTasks、
+//      任务信封整键进快照）；任务槽删失败按 journal 回滚、读不出来不删；清空
+//      成功后任务键被删；模块级 `ScheduledTaskStore.clear()` 只删任务键（待办 /
+//      日程 / 主信封含的提醒位原样）。
 //
 // 【夹具】沿用 `test/support/fake_raw_store.dart` 的 `FakeRawStore`；
 //   需要「写进去的内容与读回来的不一致」「删 journal 时回读 IO_ERROR」时
@@ -43,6 +48,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/maintenance_gate.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
+import 'package:cc_helper_app/storage/scheduled_task_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -242,7 +248,27 @@ const List<List<String>> _v7SlotTable = <List<String>>[
   <String>['ledgerBudget', 'shelf-life-manager-v1_ledger_budget'],
 ];
 
-/// 当前槽位表 → 「槽位名, 键」对（造 v8 journal 用；**跟随** `clearSlots`）。
+/// v8 十四槽的「槽位名 → 存储键」（**写死**在测试里：PA-2B 升级前在途 journal
+/// 的真实形状 —— 不引用 `kClearJournalV8SlotNames` / `clearSlots`，免得两边
+/// 一起漂时用例照样绿）。
+const List<List<String>> _v8SlotTable = <List<String>>[
+  <String>['main', 'shelf-life-manager-v1'],
+  <String>['prefs', 'shelf-life-manager-v1_prefs'],
+  <String>['aiKey', 'shelf-life-manager-v1_aikey'],
+  <String>['todo', 'shelf-life-manager-v1_todo'],
+  <String>['corrupted', 'shelf-life-manager-v1_corrupted'],
+  <String>['notes', 'shelf-life-manager-v1_notes'],
+  <String>['habits', 'shelf-life-manager-v1_habits'],
+  <String>['sleep', 'shelf-life-manager-v1_sleep'],
+  <String>['personalMemory', 'shelf-life-manager-v1_personal_memory'],
+  <String>['schedule', 'shelf-life-manager-v1_schedule'],
+  <String>['preferences', 'shelf-life-manager-v1_preferences'],
+  <String>['weeklySummaries', 'shelf-life-manager-v1_weekly_summaries'],
+  <String>['ledgerBudget', 'shelf-life-manager-v1_ledger_budget'],
+  <String>['dailyPlan', 'shelf-life-manager-v1_daily_plan'],
+];
+
+/// 当前槽位表 → 「槽位名, 键」对（造当前版本 journal 用；**跟随** `clearSlots`）。
 List<List<String>> _currentSlotTable() => <List<String>>[
   for (final slot in clearSlots) <String>[slot.slot, slot.key],
 ];
@@ -303,6 +329,38 @@ class _CaptureJournalStore extends FakeRawStore {
     return super.write(key, value);
   }
 }
+
+// ── PA-2B 步骤 4（J15）的夹具：定时任务独立键 ──────────────────────────────
+
+/// 定时任务独立键（**写死在测试里** → 键名漂移这里会红）。
+const String _scheduledTasksKey = 'shelf-life-manager-v1_scheduled_tasks';
+
+/// 一份合法的定时任务信封落盘文本（**测试自建**，不经 `ScheduledTaskStore`
+/// 写路径；形状与存储同构：`{version: 1, tasks: [...], updatedAt}`）。
+String _taskEnvelopeJson() => jsonEncode(<String, dynamic>{
+  'version': 1,
+  'tasks': <dynamic>[
+    <String, dynamic>{
+      'id': 'st1700000000000n1',
+      'title': '交物业费',
+      'trigger': <String, dynamic>{
+        'repeat': 'weekly',
+        'time': '09:00',
+        'weekday': 1,
+      },
+      'actionKind': 'remind',
+      'action': <String, dynamic>{'title': '交物业费', 'body': '今晚 9 点交物业费'},
+      'status': 'active',
+      'createdAt': 1700000000000,
+      'updatedAt': 1700000000000,
+      'lastRunAt': null,
+      'lastResult': null,
+      'lastError': null,
+      'missedCount': 0,
+    },
+  ],
+  'updatedAt': 1700000000000,
+});
 
 void main() {
   setUp(() {
@@ -688,8 +746,8 @@ void main() {
       final service = _newService(store);
       await service.load();
 
-      // ⚠️ **PA-2A 步骤 4（P1-A）**：13 槽 → **14 槽**（尾部追加 `dailyPlan`）。
-      expect(clearSlots.length, 14);
+      // ⚠️ **PA-2B 步骤 4（P1-C）**：14 槽 → **15 槽**（尾部追加 `scheduledTasks`）。
+      expect(clearSlots.length, 15);
       expect(
         clearSlots.map((ClearSlot s) => s.slot).toList(),
         <String>[
@@ -707,11 +765,12 @@ void main() {
           'weeklySummaries',
           'ledgerBudget',
           'dailyPlan',
+          'scheduledTasks',
         ],
         reason:
             '槽位表 = JS `CLEAR_SLOTS` 5 槽 + 批 9 两槽 + P1-4 睡眠一槽'
             '（habits 后）+ 个人记忆 + P1-1 一槽 + P1-2 两槽 + P1-3 一槽'
-            ' + PA-2A 每日规划草稿一槽（§2.6 · 同序，新槽在尾）',
+            ' + PA-2A 每日规划草稿一槽 + PA-2B 定时任务一槽（同序，新槽在尾）',
       );
       expect(
         clearSlots.any(
@@ -736,163 +795,170 @@ void main() {
     });
   });
 
-  group('J10 21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅）不变量（导出信封；P0-5 + P1-1 + P1-2 + P1-4 + P1-3）', () {
-    test('导出键集 = 冻结清单（21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅） · 不含密钥）', () async {
-      final store = FakeRawStore();
-      store.seed(
-        'shelf-life-manager-v1',
-        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
-      );
-      store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-      // ⚠️ 批 9：预置笔记 / 习惯数据 → 21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅）各自有内容（不是空数组冒充）。
-      // ⚠️ **P0-5**：预置对话数据 → `chat` 键携带真实历史（不是空信封冒充）。
-      store.seed(
-        'shelf-life-manager-v1_notes',
-        jsonEncode(<String, dynamic>{
-          'version': 1,
-          'notes': <dynamic>[
-            <String, dynamic>{
-              'id': 'n1',
-              'title': null,
-              'body': '充电器在抽屉',
-              'createdAt': 0,
-              'updatedAt': 0,
-              'source': 'manual',
-            },
-          ],
-          'updatedAt': 0,
-        }),
-      );
-      store.seed(
-        'shelf-life-manager-v1_habits',
-        jsonEncode(<String, dynamic>{
-          'version': 1,
-          'habits': <dynamic>[
-            <String, dynamic>{
-              'id': 'h1',
-              'name': '跑步',
-              'createdAtLocalDay': '2026-11-01',
-            },
-          ],
-          'checkins': <dynamic>[
-            <String, dynamic>{
-              'habitId': 'h1',
-              'dateKey': '2026-11-20',
-              'updatedAt': 0,
-            },
-          ],
-          'updatedAt': 0,
-        }),
-      );
-      store.seed(
-        'shelf-life-manager-v1_chat',
-        jsonEncode(<String, dynamic>{
-          'version': 1,
-          'entries': <dynamic>[
-            <String, dynamic>{
-              'id': 'c1',
-              'role': 'user',
-              'text': '牛奶什么时候过期？',
-              'createdAt': 1000,
-            },
-            <String, dynamic>{
-              'id': 'c2',
-              'role': 'agent',
-              'text': '牛奶明天过期。',
-              'createdAt': 2000,
-              'memoryDerived': true,
-            },
-          ],
-          'updatedAt': 2000,
-        }),
-      );
-      // ⚠️ P1-1：预置日程数据 → 21 键各自有内容（不是空数组冒充）。
-      store.seed(
-        'shelf-life-manager-v1_schedule',
-        jsonEncode(<String, dynamic>{
-          'version': 1,
-          'events': <dynamic>[
-            <String, dynamic>{
-              'id': 's1',
-              'title': '开会',
-              'startDate': '2026-11-27',
-              'startTime': '15:00',
-              'endDate': null,
-              'endTime': null,
-              'location': '三楼会议室',
-              'note': '',
-              'repeat': 'none',
-              'reminder': <String, dynamic>{'mode': 'atDeadline'},
-              'linkedTodoId': null,
-              'linkedExpiryId': null,
-              'createdAt': 0,
-              'updatedAt': 0,
-              'source': 'manual',
-              'lastRemindedAtMs': null,
-            },
-          ],
-          'updatedAt': 0,
-        }),
-      );
-      final service = _newService(store);
-      await service.load();
+  group('J10 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）不变量（导出信封；P0-5 + P1-1 + P1-2 + P1-4 + P1-3 + P1-C）', () {
+    test(
+      '导出键集 = 冻结清单（22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务） · 不含密钥）',
+      () async {
+        final store = FakeRawStore();
+        store.seed(
+          'shelf-life-manager-v1',
+          jsonEncode(
+            _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+          ),
+        );
+        store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
+        // ⚠️ 批 9：预置笔记 / 习惯数据 → 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）各自有内容（不是空数组冒充）。
+        // ⚠️ **P0-5**：预置对话数据 → `chat` 键携带真实历史（不是空信封冒充）。
+        store.seed(
+          'shelf-life-manager-v1_notes',
+          jsonEncode(<String, dynamic>{
+            'version': 1,
+            'notes': <dynamic>[
+              <String, dynamic>{
+                'id': 'n1',
+                'title': null,
+                'body': '充电器在抽屉',
+                'createdAt': 0,
+                'updatedAt': 0,
+                'source': 'manual',
+              },
+            ],
+            'updatedAt': 0,
+          }),
+        );
+        store.seed(
+          'shelf-life-manager-v1_habits',
+          jsonEncode(<String, dynamic>{
+            'version': 1,
+            'habits': <dynamic>[
+              <String, dynamic>{
+                'id': 'h1',
+                'name': '跑步',
+                'createdAtLocalDay': '2026-11-01',
+              },
+            ],
+            'checkins': <dynamic>[
+              <String, dynamic>{
+                'habitId': 'h1',
+                'dateKey': '2026-11-20',
+                'updatedAt': 0,
+              },
+            ],
+            'updatedAt': 0,
+          }),
+        );
+        store.seed(
+          'shelf-life-manager-v1_chat',
+          jsonEncode(<String, dynamic>{
+            'version': 1,
+            'entries': <dynamic>[
+              <String, dynamic>{
+                'id': 'c1',
+                'role': 'user',
+                'text': '牛奶什么时候过期？',
+                'createdAt': 1000,
+              },
+              <String, dynamic>{
+                'id': 'c2',
+                'role': 'agent',
+                'text': '牛奶明天过期。',
+                'createdAt': 2000,
+                'memoryDerived': true,
+              },
+            ],
+            'updatedAt': 2000,
+          }),
+        );
+        // ⚠️ P1-1：预置日程数据 → 22 键各自有内容（不是空数组冒充）。
+        store.seed(
+          'shelf-life-manager-v1_schedule',
+          jsonEncode(<String, dynamic>{
+            'version': 1,
+            'events': <dynamic>[
+              <String, dynamic>{
+                'id': 's1',
+                'title': '开会',
+                'startDate': '2026-11-27',
+                'startTime': '15:00',
+                'endDate': null,
+                'endTime': null,
+                'location': '三楼会议室',
+                'note': '',
+                'repeat': 'none',
+                'reminder': <String, dynamic>{'mode': 'atDeadline'},
+                'linkedTodoId': null,
+                'linkedExpiryId': null,
+                'createdAt': 0,
+                'updatedAt': 0,
+                'source': 'manual',
+                'lastRemindedAtMs': null,
+              },
+            ],
+            'updatedAt': 0,
+          }),
+        );
+        final service = _newService(store);
+        await service.load();
 
-      final backup = await service.exportBackup();
-      expect(backup.ok, isTrue);
-      final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(
-        payload.keys.toSet(),
-        <String>{
-          'schemaVersion',
-          'exportedAt',
-          'threshold',
-          'notify',
-          'dnd',
-          'analytics',
-          'categories',
-          'items',
-          'weights',
-          'weightSettings',
-          'ledgerEntries',
-          'todo',
-          'notes',
-          'habits',
-          'schedule',
-          'sleep',
-          'personalMemory',
-          'chat',
-          'preferences',
-          'weeklySummaries',
-          'ledgerBudget',
-        },
-        reason: '导出 = **21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅）**（20 键 + `ledgerBudget`，P1-3 逐键核对）',
-      );
-      expect(
-        backup.json!.contains('sk-secret'),
-        isFalse,
-        reason: '**不含密钥**（OV-7）',
-      );
-      // ⚠️ **P0-5**：对话历史随备份导出（真实内容，不是空信封冒充）。
-      final chatPayload = payload['chat']! as Map<String, dynamic>;
-      expect(chatPayload['version'], 1);
-      final chatEntries = chatPayload['entries']! as List<dynamic>;
-      expect(chatEntries, hasLength(2));
-      expect(
-        (chatEntries[1] as Map<String, dynamic>)['memoryDerived'],
-        isTrue,
-        reason: '记忆派生标记随备份走（恢复后记忆与历史可对上）',
-      );
-      // ⚠️ 新域键携带真实数据（不是空数组冒充，AUX-AC-23）。
-      expect(
-        (payload['notes']! as Map<String, dynamic>)['notes']! as List<dynamic>,
-        hasLength(1),
-      );
-      final habitsPayload = payload['habits']! as Map<String, dynamic>;
-      expect(habitsPayload['habits']! as List<dynamic>, hasLength(1));
-      expect(habitsPayload['checkins']! as List<dynamic>, hasLength(1));
-      final schedulePayload = payload['schedule']! as Map<String, dynamic>;
-      expect(schedulePayload['events']! as List<dynamic>, hasLength(1));
-    });
+        final backup = await service.exportBackup();
+        expect(backup.ok, isTrue);
+        final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
+        expect(
+          payload.keys.toSet(),
+          <String>{
+            'schemaVersion',
+            'exportedAt',
+            'threshold',
+            'notify',
+            'dnd',
+            'analytics',
+            'categories',
+            'items',
+            'weights',
+            'weightSettings',
+            'ledgerEntries',
+            'todo',
+            'notes',
+            'habits',
+            'schedule',
+            'sleep',
+            'personalMemory',
+            'chat',
+            'preferences',
+            'weeklySummaries',
+            'ledgerBudget',
+            'scheduledTasks',
+          },
+          reason: '导出 = **22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）**（21 键 + `scheduledTasks`，P1-3 + P1-C 逐键核对）',
+        );
+        expect(
+          backup.json!.contains('sk-secret'),
+          isFalse,
+          reason: '**不含密钥**（OV-7）',
+        );
+        // ⚠️ **P0-5**：对话历史随备份导出（真实内容，不是空信封冒充）。
+        final chatPayload = payload['chat']! as Map<String, dynamic>;
+        expect(chatPayload['version'], 1);
+        final chatEntries = chatPayload['entries']! as List<dynamic>;
+        expect(chatEntries, hasLength(2));
+        expect(
+          (chatEntries[1] as Map<String, dynamic>)['memoryDerived'],
+          isTrue,
+          reason: '记忆派生标记随备份走（恢复后记忆与历史可对上）',
+        );
+        // ⚠️ 新域键携带真实数据（不是空数组冒充，AUX-AC-23）。
+        expect(
+          (payload['notes']! as Map<String, dynamic>)['notes']!
+              as List<dynamic>,
+          hasLength(1),
+        );
+        final habitsPayload = payload['habits']! as Map<String, dynamic>;
+        expect(habitsPayload['habits']! as List<dynamic>, hasLength(1));
+        expect(habitsPayload['checkins']! as List<dynamic>, hasLength(1));
+        final schedulePayload = payload['schedule']! as Map<String, dynamic>;
+        expect(schedulePayload['events']! as List<dynamic>, hasLength(1));
+      },
+    );
 
     test('todo 读失败 → 整体导出失败（不拿空数据冒充完整备份）', () async {
       final store = FakeRawStore();
@@ -952,7 +1018,7 @@ void main() {
       expect(backup.json, isNull);
     });
 
-    test('PA-2A · 盘上有当日草稿 → 导出键集仍 = 21 键冻结清单（不含 dailyPlan）', () async {
+    test('PA-2A · 盘上有当日草稿 → 导出键集仍 = 22 键冻结清单（不含 dailyPlan）', () async {
       // 草稿的 dateKey 必须是「今天」：`StorageService.load()` 会顺手清掉非
       // 今日草稿（评审 C7）；不固定时钟的话这条用例次日就变成「盘上没草稿」。
       coreNow = _draftNow;
@@ -969,7 +1035,7 @@ void main() {
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.keys.length, 21, reason: '备份键数不因草稿键存在而变化');
+      expect(payload.keys.length, 22, reason: '备份键数不因草稿键存在而变化');
       expect(payload.keys.toSet(), <String>{
         'schemaVersion',
         'exportedAt',
@@ -992,6 +1058,7 @@ void main() {
         'preferences',
         'weeklySummaries',
         'ledgerBudget',
+        'scheduledTasks',
       }, reason: '每日规划草稿**不进导出备份**（A7：仅当日有效、可随时重算）');
       expect(payload.containsKey('dailyPlan'), isFalse);
       expect(backup.json!.contains('交周报'), isFalse, reason: '草稿内容也不进备份');
@@ -1707,22 +1774,28 @@ void main() {
       coreNow = DateTime.now;
     });
 
-    test('口径：14 槽、journal v8、末槽 = dailyPlan、旧 13 槽的下标与顺序原样', () {
-      expect(clearSlots.length, 14);
-      expect(kClearJournalVersion, 8);
-      expect(clearSlots.last.slot, 'dailyPlan');
-      expect(clearSlots.last.key, _dailyPlanKey);
+    test('口径：PA-2A 的 14 槽与 v8 冻结表原样（当前 15 槽 / v9 见 J15）', () {
+      expect(kClearJournalV8SlotNames, <String>[
+        for (final pair in _v8SlotTable) pair[0],
+      ], reason: 'v8 槽位名表 = PA-2A 时的 14 槽（按旧序）');
+      expect(
+        clearSlots.take(14).map((ClearSlot s) => s.slot).toList(),
+        <String>[for (final pair in _v8SlotTable) pair[0]],
+        reason: '**旧 14 槽的下标与顺序原样保留**（PA-2B 的新槽追加在尾部）',
+      );
+      expect(clearSlots.take(14).map((ClearSlot s) => s.key).toList(), <String>[
+        for (final pair in _v8SlotTable) pair[1],
+      ]);
+      expect(clearSlots[13].slot, 'dailyPlan');
+      expect(clearSlots[13].key, _dailyPlanKey);
       expect(
         clearSlots.take(13).map((ClearSlot s) => s.slot).toList(),
         <String>[for (final pair in _v7SlotTable) pair[0]],
-        reason: '**旧 13 槽的下标与顺序原样保留**（新槽追加在尾部）',
       );
-      expect(clearSlots.take(13).map((ClearSlot s) => s.key).toList(), <String>[
-        for (final pair in _v7SlotTable) pair[1],
-      ]);
       expect(kClearJournalV7SlotNames, <String>[
         for (final pair in _v7SlotTable) pair[0],
       ], reason: 'v7 槽位名表 = 升级前的 13 槽（按旧序）');
+      expect(kClearJournalVersion, greaterThan(8), reason: 'PA-2B 已递进到 v9');
     });
 
     test('decode：在途 v7 journal（13 条）与 v8 journal（14 条）都合法', () {
@@ -1742,12 +1815,12 @@ void main() {
       final draft = _draftJson(_draftDate);
       final decodedV8 = StorageService.decodeClearJournal(
         _journalOf(
-          _currentSlotTable(),
+          _v8SlotTable,
           version: 8,
           present: <String, Object?>{_dailyPlanKey: draft},
         ),
       );
-      expect(decodedV8, isNotNull);
+      expect(decodedV8, isNotNull, reason: '在途 v8 journal 仍按 v8 槽位名表解码');
       expect(decodedV8!['version'], 8);
       final entriesV8 = decodedV8['entries']! as List<dynamic>;
       expect(entriesV8, hasLength(14));
@@ -1763,7 +1836,7 @@ void main() {
           _journalOf(_currentSlotTable(), version: 7),
         ),
         isNull,
-        reason: 'v7 配 14 条 entries → 不合格',
+        reason: 'v7 配当前 15 条 entries → 不合格',
       );
       expect(
         StorageService.decodeClearJournal(_journalOf(_v7SlotTable, version: 8)),
@@ -1872,11 +1945,11 @@ void main() {
     test('在途 v8 journal 冷启动恢复：草稿键按 journal 自身 entries 还原，之后仍是当日草稿', () async {
       final store = FakeRawStore();
       final draft = _draftJson(_draftDate);
-      // ⚠️ 盘面 = 新版本的清空删完所有槽、**删 journal 前**断电。
+      // ⚠️ 盘面 = v8 的清空删完所有槽、**删 journal 前**断电。
       store.seed(
         'shelf-life-manager-v1_clear_undo',
         _journalOf(
-          _currentSlotTable(),
+          _v8SlotTable,
           version: 8,
           present: <String, Object?>{
             'shelf-life-manager-v1': jsonEncode(
@@ -1904,7 +1977,7 @@ void main() {
       expect(written.written, isTrue, reason: '恢复后闸门开放 → 草稿可继续写');
     });
 
-    test('新清空写 journal v8：14 条 entries、末条 = dailyPlan 且草稿整键进快照', () async {
+    test('新清空写 journal（= 当前版本）：草稿槽仍在原位、草稿整键进快照、回滚可原样还原', () async {
       final store = _CaptureJournalStore();
       store.seed(
         'shelf-life-manager-v1',
@@ -1914,7 +1987,7 @@ void main() {
       await service.load();
       final draft = _draftJson(_draftDate);
       store.seed(_dailyPlanKey, draft);
-      // ⚠️ 让**最后一个槽**删不掉 → 走回滚（此刻 journal 已落盘 → 可截获）。
+      // ⚠️ 让草稿槽删不掉 → 走回滚（此刻 journal 已落盘 → 可截获）。
       store.failRemoveKeys.add(_dailyPlanKey);
 
       final cleared = await service.clearAll();
@@ -1926,21 +1999,20 @@ void main() {
       final captured = store.journalWritten;
       expect(captured, isNotNull, reason: '清空协议**先写 journal 再删槽**');
       final journal = jsonDecode(captured!) as Map<String, dynamic>;
-      expect(journal['version'], 8);
       expect(journal['version'], kClearJournalVersion);
       expect(journal['kind'], 'clearAllUndo');
       final entries = journal['entries']! as List<dynamic>;
-      expect(entries, hasLength(14));
+      expect(entries, hasLength(clearSlots.length));
       expect(
         entries
             .map((dynamic e) => (e as Map<String, dynamic>)['slot'])
             .toList(),
         clearSlots.map((ClearSlot s) => s.slot).toList(),
       );
-      final last = entries.last as Map<String, dynamic>;
-      expect(last['slot'], 'dailyPlan');
-      expect(last['present'], isTrue);
-      expect(last['value'], draft, reason: '草稿**整键**进快照 → 回滚可原样还原');
+      final dailyPlanEntry = entries[13] as Map<String, dynamic>;
+      expect(dailyPlanEntry['slot'], 'dailyPlan', reason: 'PA-2A 的草稿槽下标不变');
+      expect(dailyPlanEntry['present'], isTrue);
+      expect(dailyPlanEntry['value'], draft, reason: '草稿**整键**进快照 → 回滚可原样还原');
       expect(
         StorageService.decodeClearJournal(captured),
         isNotNull,
@@ -2033,6 +2105,372 @@ void main() {
       final read = await service.dailyPlanStore.load();
       expect(read.state, 'empty');
       expect(read.draft, isNull);
+    });
+  });
+
+  // ── PA-2B 步骤 4（J15）：定时任务槽 + journal v8 → v9 ──────────────────────
+
+  group('J15 · PA-2B 步骤 4：定时任务槽 + journal v8 → v9', () {
+    test('口径：15 槽、journal v9、末槽 = scheduledTasks、旧 14 槽的下标与顺序原样', () {
+      expect(clearSlots.length, 15);
+      expect(kClearJournalVersion, 9);
+      expect(clearSlots.last.slot, 'scheduledTasks');
+      expect(clearSlots.last.key, _scheduledTasksKey);
+      expect(
+        clearSlots.take(14).map((ClearSlot s) => s.slot).toList(),
+        <String>[for (final pair in _v8SlotTable) pair[0]],
+        reason: '**旧 14 槽的下标与顺序原样保留**（新槽追加在尾部）',
+      );
+      expect(clearSlots.take(14).map((ClearSlot s) => s.key).toList(), <String>[
+        for (final pair in _v8SlotTable) pair[1],
+      ]);
+      expect(kClearJournalV8SlotNames, <String>[
+        for (final pair in _v8SlotTable) pair[0],
+      ], reason: 'v8 槽位名表 = 升级前的 14 槽（按旧序）');
+      expect(
+        clearSlots.where((ClearSlot s) => s.key == _scheduledTasksKey).length,
+        1,
+        reason: '**任务槽只指向任务键本身**（不重复指向待办 / 日程 / 提醒历史）',
+      );
+      expect(
+        clearSlots.where((ClearSlot s) => s.slot == 'scheduledTasks').length,
+        1,
+      );
+    });
+
+    test('decode：在途 v8 journal（14 条）与 v9 journal（15 条）都合法', () {
+      final decodedV8 = StorageService.decodeClearJournal(
+        _journalOf(
+          _v8SlotTable,
+          version: 8,
+          present: <String, Object?>{
+            'shelf-life-manager-v1': jsonEncode(_envelope()),
+          },
+        ),
+      );
+      expect(decodedV8, isNotNull, reason: '在途 v8 journal 仍按 v8 槽位名表解码');
+      final entriesV8 = decodedV8!['entries']! as List<dynamic>;
+      expect(entriesV8, hasLength(14));
+
+      final tasks = _taskEnvelopeJson();
+      final decodedV9 = StorageService.decodeClearJournal(
+        _journalOf(
+          _currentSlotTable(),
+          version: 9,
+          present: <String, Object?>{_scheduledTasksKey: tasks},
+        ),
+      );
+      expect(decodedV9, isNotNull);
+      expect(decodedV9!['version'], 9);
+      final entriesV9 = decodedV9['entries']! as List<dynamic>;
+      expect(entriesV9, hasLength(15));
+      final last = entriesV9.last as Map<String, dynamic>;
+      expect(last['slot'], 'scheduledTasks');
+      expect(last['present'], isTrue);
+      expect(last['value'], tasks);
+    });
+
+    test('decode：版本与槽位数不配对 → null（不猜）', () {
+      expect(
+        StorageService.decodeClearJournal(_journalOf(_v8SlotTable, version: 9)),
+        isNull,
+        reason: 'v9 配 14 条 entries（缺任务槽）→ 不合格',
+      );
+      expect(
+        StorageService.decodeClearJournal(
+          _journalOf(_currentSlotTable(), version: 8),
+        ),
+        isNull,
+        reason: 'v8 配 15 条 entries → 不合格',
+      );
+    });
+
+    test('在途 v8 journal 冷启动恢复：按自身 14 条 entries 还原；不碰任务键', () async {
+      final store = FakeRawStore();
+      final tasks = _taskEnvelopeJson();
+      // ⚠️ 盘面 = **升级前**的清空做到一半断电：journal（v8）在、主键已删、
+      //   偏好影子还在；任务键不在 v8 journal 的 entries 里。
+      store.seed(
+        'shelf-life-manager-v1_prefs',
+        jsonEncode(<String, dynamic>{'deviceId': 'd-test0001'}),
+      );
+      store.seed(_scheduledTasksKey, tasks);
+      store.seed(
+        'shelf-life-manager-v1_clear_undo',
+        _journalOf(
+          _v8SlotTable,
+          version: 8,
+          present: <String, Object?>{
+            'shelf-life-manager-v1': jsonEncode(
+              _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+            ),
+            'shelf-life-manager-v1_prefs': jsonEncode(<String, dynamic>{
+              'deviceId': 'd-test0001',
+            }),
+          },
+        ),
+      );
+
+      final service = _newService(store);
+      final state = await service.load();
+
+      expect(state.state, 'ok');
+      expect(
+        store.has('shelf-life-manager-v1'),
+        isTrue,
+        reason: '**按 journal 自身的 entries 还原**：主键回来了',
+      );
+      expect((getDB()!['items']! as List<dynamic>).length, 1);
+      expect(
+        store.has('shelf-life-manager-v1_clear_undo'),
+        isFalse,
+        reason: 'journal 被消费掉了',
+      );
+      expect(service.lastRecovery!.reason, 'restored');
+      expect(
+        store.disk[_scheduledTasksKey],
+        tasks,
+        reason: '恢复只动 journal 自己列出的槽 → 不按当前槽位表误删任务键',
+      );
+      expect(service.gate.isOpen, isTrue);
+    });
+
+    test('在途 v8 journal + 用户点清空 → 先按 v8 还原，本次清空不执行、任务键不动', () async {
+      final store = FakeRawStore();
+      final tasks = _taskEnvelopeJson();
+      store.seed(_scheduledTasksKey, tasks);
+      store.seed(
+        'shelf-life-manager-v1_clear_undo',
+        _journalOf(
+          _v8SlotTable,
+          version: 8,
+          present: <String, Object?>{
+            'shelf-life-manager-v1': jsonEncode(
+              _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+            ),
+          },
+        ),
+      );
+      // ⚠️ **不装载**：`load()` 会先做启动恢复把 journal 消费掉（同 J7）。
+      final service = _newService(store);
+
+      final cleared = await service.clearAll();
+
+      expect(cleared.ok, isFalse);
+      expect(cleared.status, 'failed');
+      expect(cleared.reason, 'restored');
+      expect(store.has('shelf-life-manager-v1'), isTrue);
+      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
+      expect(store.disk[_scheduledTasksKey], tasks);
+      expect(store.removeLog, <String>[
+        'shelf-life-manager-v1_clear_undo',
+      ], reason: '本次清空没有执行 → 只消费掉 journal，没有数据槽被删');
+    });
+
+    test(
+      '新清空写 journal v9：15 条 entries、末条 = scheduledTasks 且任务信封整键进快照',
+      () async {
+        final store = _CaptureJournalStore();
+        store.seed(
+          'shelf-life-manager-v1',
+          jsonEncode(
+            _envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')]),
+          ),
+        );
+        final service = _newService(store);
+        await service.load();
+        final tasks = _taskEnvelopeJson();
+        store.seed(_scheduledTasksKey, tasks);
+        // ⚠️ 让**最后一个槽**删不掉 → 走回滚（此刻 journal 已落盘 → 可截获）。
+        store.failRemoveKeys.add(_scheduledTasksKey);
+
+        final cleared = await service.clearAll();
+
+        expect(cleared.ok, isFalse);
+        expect(cleared.status, 'failed');
+        expect(cleared.reason, 'deleteFailed');
+        expect(cleared.failures, <String>[_scheduledTasksKey]);
+        final captured = store.journalWritten;
+        expect(captured, isNotNull, reason: '清空协议**先写 journal 再删槽**');
+        final journal = jsonDecode(captured!) as Map<String, dynamic>;
+        expect(journal['version'], 9);
+        expect(journal['version'], kClearJournalVersion);
+        expect(journal['kind'], 'clearAllUndo');
+        final entries = journal['entries']! as List<dynamic>;
+        expect(entries, hasLength(15));
+        expect(
+          entries
+              .map((dynamic e) => (e as Map<String, dynamic>)['slot'])
+              .toList(),
+          clearSlots.map((ClearSlot s) => s.slot).toList(),
+        );
+        final last = entries.last as Map<String, dynamic>;
+        expect(last['slot'], 'scheduledTasks');
+        expect(last['present'], isTrue);
+        expect(last['value'], tasks, reason: '任务信封**整键**进快照 → 回滚可原样还原');
+        expect(
+          StorageService.decodeClearJournal(captured),
+          isNotNull,
+          reason: '自己写的 journal 自己能解（往返校验）',
+        );
+        // 回滚：主键还原、任务键原样、journal 被删。
+        expect(store.has('shelf-life-manager-v1'), isTrue);
+        expect(store.disk[_scheduledTasksKey], tasks);
+        expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
+        expect(service.gate.isOpen, isTrue);
+      },
+    );
+
+    test('任务键读不出来 → 快照失败：什么都不删（failures 记**槽位名**）', () async {
+      final store = FakeRawStore();
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(_envelope(items: <Map<String, dynamic>>[_item('i1', '牛奶')])),
+      );
+      final service = _newService(store);
+      await service.load();
+      final tasks = _taskEnvelopeJson();
+      store.seed(_scheduledTasksKey, tasks);
+      // ⚠️ 任务键读不出来（IO 错误）→ 快照阶段就失败（**不许猜**「没有任务」）。
+      store.failReadKeys.add(_scheduledTasksKey);
+
+      final cleared = await service.clearAll();
+
+      expect(cleared.ok, isFalse);
+      expect(cleared.status, 'failed');
+      expect(cleared.reason, 'snapshotReadFailed');
+      expect(cleared.failures, <String>['scheduledTasks']);
+      expect(store.disk[_scheduledTasksKey], tasks);
+      expect(store.has('shelf-life-manager-v1'), isTrue);
+      expect(store.has('shelf-life-manager-v1_clear_undo'), isFalse);
+      expect(store.removeLog, isEmpty, reason: '快照失败发生在任何删除之前');
+      expect(service.gate.isOpen, isTrue);
+    });
+
+    test('清空全部成功 → 任务键被删（末槽），待办 / 日程由各自槽删除、提醒位随主键', () async {
+      final store = FakeRawStore();
+      store.seed(
+        'shelf-life-manager-v1',
+        jsonEncode(
+          _envelope(
+            items: <Map<String, dynamic>>[
+              <String, dynamic>{..._item('i1', '牛奶'), 'alerted': 1},
+            ],
+          ),
+        ),
+      );
+      store.seed(
+        'shelf-life-manager-v1_todo',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
+      store.seed(
+        'shelf-life-manager-v1_schedule',
+        jsonEncode(<String, dynamic>{
+          'version': 1,
+          'events': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
+      final tasks = _taskEnvelopeJson();
+      store.seed(_scheduledTasksKey, tasks);
+      final service = _newService(store);
+      await service.load();
+      // ScheduledTaskStore 只有五态读 `loadState()`（`load()` 是 DailyPlanStore 的方法名，
+      // 这里不能照抄它那一组的写法）。
+      expect((await service.scheduledTaskStore.loadState()).state, 'ok');
+
+      final cleared = await service.clearAll();
+
+      expect(cleared.ok, isTrue);
+      expect(cleared.status, 'cleared');
+      expect(
+        store.has(_scheduledTasksKey),
+        isFalse,
+        reason: '**清空全部后任务键被删**（末槽 = 清空协议的槽位删除）',
+      );
+      // 待办 / 日程是**它们各自的槽**在删（不是任务槽波及）：删除顺序 = 槽位表顺序。
+      final todoIndex = store.removeLog.indexOf('shelf-life-manager-v1_todo');
+      final scheduleIndex = store.removeLog.indexOf(
+        'shelf-life-manager-v1_schedule',
+      );
+      final taskIndex = store.removeLog.indexOf(_scheduledTasksKey);
+      expect(todoIndex, greaterThanOrEqualTo(0));
+      expect(scheduleIndex, greaterThan(todoIndex));
+      expect(
+        taskIndex,
+        greaterThan(scheduleIndex),
+        reason: '新槽在**尾部**（排在所有旧槽之后）',
+      );
+      expect(
+        store.removeLog.indexOf('shelf-life-manager-v1_clear_undo'),
+        greaterThan(taskIndex),
+        reason: '槽全删完才「删 journal = 提交」',
+      );
+      // 任务表本身读回空态（不是「读失败」）。
+      final read = await service.scheduledTaskStore.loadState();
+      expect(read.state, 'empty');
+      expect(read.tasks, isEmpty);
+    });
+
+    test('模块级 ScheduledTaskStore.clear() 只删任务键：待办 / 日程 / 主信封原样', () async {
+      final store = FakeRawStore();
+      final mainRaw = jsonEncode(
+        _envelope(
+          items: <Map<String, dynamic>>[
+            <String, dynamic>{..._item('i1', '牛奶'), 'alerted': 1},
+          ],
+        ),
+      );
+      final todoRaw = jsonEncode(<String, dynamic>{
+        'version': 1,
+        'tasks': <dynamic>[
+          <String, dynamic>{'id': 't1', 'title': '交周报'},
+        ],
+        'updatedAt': 0,
+      });
+      final scheduleRaw = jsonEncode(<String, dynamic>{
+        'version': 1,
+        'events': <dynamic>[],
+        'updatedAt': 0,
+      });
+      final tasks = _taskEnvelopeJson();
+      store.seed('shelf-life-manager-v1', mainRaw);
+      store.seed('shelf-life-manager-v1_todo', todoRaw);
+      store.seed('shelf-life-manager-v1_schedule', scheduleRaw);
+      store.seed(_scheduledTasksKey, tasks);
+      final taskStore = ScheduledTaskStore(
+        rawStore: store,
+        queue: SerialWriteQueue(),
+      );
+
+      final ok = await taskStore.clear();
+
+      expect(ok, isTrue);
+      expect(store.has(_scheduledTasksKey), isFalse);
+      expect(
+        store.disk['shelf-life-manager-v1'],
+        mainRaw,
+        reason: '主信封（含物品的**提醒位** `alerted`）原样 —— 只清任务本身',
+      );
+      expect(store.disk['shelf-life-manager-v1_todo'], todoRaw, reason: '待办原样');
+      expect(
+        store.disk['shelf-life-manager-v1_schedule'],
+        scheduleRaw,
+        reason: '日程原样',
+      );
+      expect(store.removeLog, <String>[
+        _scheduledTasksKey,
+      ], reason: '只删任务键，别的键一个不碰');
+      expect(
+        store.readLog,
+        contains('shelf-life-manager-v1_clear_undo'),
+        reason: '在途 journal 判定是**只读**（读到就不删，见 ScheduledTaskStore.clear）',
+      );
+      expect((await taskStore.loadState()).state, 'empty');
     });
   });
 }

@@ -22,6 +22,9 @@
 //   D3 export 与 clearAll 并发**互斥**（顺序 / gate 挡住 / 真并发三种）；
 //   D4 行为不变量：导出 12 键逐键 · todo 读失败整体失败 · 清空后
 //      readState='empty' · 附属键删失败时已删槽位还原（journal 回滚）。
+//   D5 **P1-C（PA-2B 步骤 3）**：导出带 `scheduledTasks` 键且内容 = store
+//      现值（不含 `nextRunAt`、不含会话草稿）；定时任务读 IO 错误 / 损坏 /
+//      版本不认识 → **整体导出失败**（`scheduledTasksReadFailed`，不冒充空数组）。
 //
 // 【夹具】沿用 `test/support/fake_raw_store.dart` 的 `FakeRawStore`；
 //   需要慢写时**派生**一个（不改共享夹具 → 不影响其他席位；手法同批 4 T2）。
@@ -30,8 +33,10 @@
 import 'dart:convert';
 
 import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/core_logic/scheduled_task/scheduled_task.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
+import 'package:cc_helper_app/storage/scheduled_task_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -411,8 +416,8 @@ void main() {
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        21,
-        reason: '导出 = 21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅）（20 键 + ledgerBudget；完整，不撕裂）',
+        22,
+        reason: '导出 = 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅、定时任务）（21 键 + scheduledTasks；完整，不撕裂）',
       );
       expect(
         (payload['items']! as List<dynamic>).length,
@@ -436,8 +441,8 @@ void main() {
     });
   });
 
-  group('D4 行为不变量（断言随 P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅））', () {
-    test('导出 = 21 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅）（逐键核对；20 键 + ledgerBudget）', () async {
+  group('D4 行为不变量（断言随 P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键、P1-C（PA-2B）升 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅、定时任务））', () {
+    test('导出 = 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅、定时任务）（逐键核对；21 键 + scheduledTasks）', () async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
@@ -477,8 +482,9 @@ void main() {
           'preferences',
           'weeklySummaries',
           'ledgerBudget',
+          'scheduledTasks',
         },
-        reason: '导出 = L1 的 11 键 + todo + notes + habits + schedule + sleep + personalMemory + chat + preferences + weeklySummaries + ledgerBudget = **21 键**（P1-1 + P1-2 + P1-4 + P1-3 逐键核对）',
+        reason: '导出 = L1 的 11 键 + todo + notes + habits + schedule + sleep + personalMemory + chat + preferences + weeklySummaries + ledgerBudget + scheduledTasks = **22 键**（P1-1 + P1-2 + P1-4 + P1-3 + P1-C 逐键核对）',
       );
       expect(payload['todo'], isA<Map<String, dynamic>>());
       // ⚠️ 批 9：新域键恒在（本用例盘上没有 notes/habits → 合法空信封，不是缺键）。
@@ -650,6 +656,139 @@ void main() {
       final cleared = await clearFuture;
       expect(cleared.ok, isTrue);
       expect(service.gate.isOpen, isTrue);
+    });
+  });
+
+  group('D5 · P1-C（PA-2B 步骤 3）定时任务进备份（仅导出侧）', () {
+    test('导出 payload 的 scheduledTasks = store 现值（nextRunAt 不落盘；草稿不进备份）', () async {
+      final store = FakeRawStore();
+      store.seed(StorageKeys2.main, jsonEncode(_envelope()));
+      final service = await _newService(store);
+
+      // 走真实写路径（mutate 落盘）→ 导出读到的必须是同一份信封。
+      final task = ScheduledTaskRecord.newTask(
+        id: 'st1700000000000n0',
+        title: '提醒我交物业费',
+        trigger: const ScheduledTaskTrigger(
+          repeat: scheduledTaskRepeatWeekly,
+          time: '09:00',
+          weekday: 1,
+        ),
+        action: const <String, dynamic>{
+          'title': '交物业费',
+          'body': '今天是最后一天',
+        },
+        nowMs: 1700000000000,
+      );
+      final written = await service.scheduledTaskStore.mutate(
+        (List<ScheduledTaskRecord> tasks) => <ScheduledTaskRecord>[
+          ...tasks,
+          task,
+        ],
+      );
+      expect(written['ok'], isTrue, reason: '定时任务落盘成功（才谈得上导出）');
+      // 未确认的会话草稿：进程内内存 → 不进备份（设计 §3.3 :582）。
+      service.scheduledTaskStore.setDraft(
+        'scheduledTaskDraft',
+        <String, dynamic>{'title': '草稿里的任务（未确认）'},
+      );
+
+      final backup = await service.exportBackup();
+      expect(backup.ok, isTrue, reason: backup.reason);
+      final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
+      expect(
+        payload.containsKey('scheduledTasks'),
+        isTrue,
+        reason: '22 键里必须有定时任务键（驼峰）',
+      );
+      final onDiskJson = store.disk[ScheduledTaskStore.key]! as String;
+      final onDisk = jsonDecode(onDiskJson) as Map<String, dynamic>;
+      expect(
+        payload['scheduledTasks'],
+        onDisk,
+        reason: '导出键 = 盘上 store 现值（逐字段一致：{version, tasks, updatedAt}）',
+      );
+      final scheduledTasksPayload =
+          payload['scheduledTasks']! as Map<String, dynamic>;
+      final exportedTasks = scheduledTasksPayload['tasks']! as List<dynamic>;
+      expect(exportedTasks, hasLength(1));
+      final first = exportedTasks.single as Map<String, dynamic>;
+      expect(first['id'], 'st1700000000000n0');
+      expect(
+        first.containsKey('nextRunAt'),
+        isFalse,
+        reason: '下次执行时间是读侧投影，不落盘、不进备份',
+      );
+      expect(
+        backup.json!.contains('草稿里的任务'),
+        isFalse,
+        reason: '未确认草稿不进备份',
+      );
+      expect(backup.scheduledTasksState, 'ok');
+    });
+
+    test('盘上没有定时任务键 → 合法空信封（不是缺键，也不是失败）', () async {
+      final store = FakeRawStore();
+      store.seed(StorageKeys2.main, jsonEncode(_envelope()));
+      final service = await _newService(store);
+
+      final backup = await service.exportBackup();
+      expect(backup.ok, isTrue, reason: backup.reason);
+      final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
+      expect(payload['scheduledTasks'], <String, dynamic>{
+        'version': 1,
+        'tasks': <dynamic>[],
+        'updatedAt': 0,
+      }, reason: '合法空态：键恒在、信封为空，不是缺键');
+      expect(backup.scheduledTasksState, 'empty');
+    });
+
+    test('scheduledTasks 读 IO 错误 → 整体导出失败（不冒充空数组）', () async {
+      final store = FakeRawStore();
+      store.seed(StorageKeys2.main, jsonEncode(_envelope()));
+      final service = await _newService(store);
+      store.failReadKeys.add(ScheduledTaskStore.key);
+
+      final backup = await service.exportBackup();
+      expect(backup.ok, isFalse);
+      expect(backup.reason, 'scheduledTasksReadFailed');
+      expect(backup.scheduledTasksState, 'ioError');
+      expect(
+        backup.json,
+        isNull,
+        reason: '失败不产出内容（不以空数组冒充完整备份）',
+      );
+    });
+
+    test('scheduledTasks 损坏 / 版本不认识 → 整体导出失败', () async {
+      // ① 坏 JSON（一条任务解不出来也算整份损坏）。
+      final corruptedStore = FakeRawStore();
+      corruptedStore.seed(StorageKeys2.main, jsonEncode(_envelope()));
+      corruptedStore.seed(ScheduledTaskStore.key, '{ 这不是合法定时任务信封');
+      final corruptedService = await _newService(corruptedStore);
+      final corrupted = await corruptedService.exportBackup();
+      expect(corrupted.ok, isFalse);
+      expect(corrupted.reason, 'scheduledTasksReadFailed');
+      expect(corrupted.scheduledTasksState, 'corrupted');
+      expect(corrupted.json, isNull);
+
+      // ② 版本不认识（信封版本 ≠ 1）→ 同样整体失败，不按空数组导出。
+      final badVersionStore = FakeRawStore();
+      badVersionStore.seed(StorageKeys2.main, jsonEncode(_envelope()));
+      badVersionStore.seed(
+        ScheduledTaskStore.key,
+        jsonEncode(<String, dynamic>{
+          'version': 99,
+          'tasks': <dynamic>[],
+          'updatedAt': 0,
+        }),
+      );
+      final badVersionService = await _newService(badVersionStore);
+      final badVersion = await badVersionService.exportBackup();
+      expect(badVersion.ok, isFalse);
+      expect(badVersion.reason, 'scheduledTasksReadFailed');
+      expect(badVersion.scheduledTasksState, 'badVersion');
+      expect(badVersion.json, isNull);
     });
   });
 }

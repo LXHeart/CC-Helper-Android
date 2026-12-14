@@ -30,6 +30,9 @@
 //                 按域称 = 非 ledger-budget 的 64 项 + ledger-budget 8 项
 //                 （P1-3 记账闭环 7 + Q4 1）；
 //                 工程设计 §2.6 注册表面）
+//   P1-C 定时任务 +5 项（PA-2B 步骤 7：add/query/pause/resume/run ——
+//                 `scheduled_task.*`；试运行并入 query.dryRun 不另设工具，
+//                 删除无 agent 工具只在界面走确认门）→ **合计 77 项**
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
@@ -52,6 +55,7 @@ import 'ledger_budget_tools.dart';
 import 'ledger_tools.dart';
 import 'notes_tools.dart';
 import 'schedule_tools.dart';
+import 'scheduled_task_tools.dart';
 import 'sleep_tools.dart';
 import 'todo_tools.dart';
 import 'weight_tools.dart';
@@ -73,6 +77,9 @@ ToolRegistry buildDefaultToolRegistry() {
     ...const AlarmTools().specs(),
     // P1-1：第七域日程（手动录入 + 对话创建；不做系统日历同步）。
     ...const ScheduleTools().specs(),
+    // P1-C（PA-2B 步骤 7）：定时任务中心（记忆与定时执行分离；执行全走本地
+    //   规则、提醒复用既有管线；删除无 agent 工具）。
+    ...const ScheduledTaskTools().specs(),
   ];
   return InMemoryToolRegistry(specs);
 }

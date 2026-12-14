@@ -19,7 +19,7 @@
 //      `invalidDraft` 不落盘；`onChanged` 只在真写成功后发；
 //   D4 过期清理是 best-effort（改不了读结论；重读发现已是今日草稿就不删）；
 //   D5 落盘形状：键序列钉子 + `version` + `dateKey` + `updatedAt`；
-//   D6 经 `StorageService` 装配 + 导出备份不含 `dailyPlan` 键（21 键不回归）
+//   D6 经 `StorageService` 装配 + 导出备份不含 `dailyPlan` 键（22 键不回归）
 //      + 清空全部后草稿键被删；
 //   D7 与计算模块对齐：`kDailyPlanMaxItems == kRitualTopPickCount`；值对象契约。
 //
@@ -51,7 +51,7 @@ const String _yesterday = '2026-12-12';
 /// 一份只进草稿、不该出现在别处的标题（导出用例拿它当探针）。
 const String _probeTitle = '草稿标题不应出现在备份里';
 
-/// 导出备份的 21 键冻结清单（对照 `storage_export_clear_queue_test.dart`）。
+/// 导出备份的 22 键冻结清单（对照 `storage_export_clear_queue_test.dart`）。
 const Set<String> _backupKeys = <String>{
   'schemaVersion',
   'exportedAt',
@@ -74,6 +74,7 @@ const Set<String> _backupKeys = <String>{
   'preferences',
   'weeklySummaries',
   'ledgerBudget',
+  'scheduledTasks',
 };
 
 const List<Map<String, dynamic>> _threePicks = <Map<String, dynamic>>[
@@ -983,7 +984,7 @@ void main() {
       expect(raw.disk[_key], '{broken');
     });
 
-    test('盘上有当日草稿 → exportBackup 不含 dailyPlan 键（21 键不回归）', () async {
+    test('盘上有当日草稿 → exportBackup 不含 dailyPlan 键（22 键不回归）', () async {
       final raw = FakeRawStore();
       final service = await _loadedWithDraft(raw);
       expect(raw.has(_key), isTrue);
@@ -991,7 +992,7 @@ void main() {
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.keys.length, 21);
+      expect(payload.keys.length, 22);
       expect(payload.keys.toSet(), _backupKeys);
       expect(payload.containsKey('dailyPlan'), isFalse);
       expect(backup.json!.contains(_probeTitle), isFalse, reason: '草稿内容不进备份');

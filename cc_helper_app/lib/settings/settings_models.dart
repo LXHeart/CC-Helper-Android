@@ -68,6 +68,35 @@ int resolveExpiryThreshold(Object? raw) {
   return kDefaultExpiryThresholdDays;
 }
 
+/// 物品到期**巡检提醒**的提前天数档位（PA-2B 步骤 9 · 设计第四章 §5 :617 /
+/// §9-C5 :678：默认 3 天；用户 2026-12-11 开工确认拍板「做：新增独立设置项」）。
+///
+/// ⚠️ 与上面的临期阈值 [kExpiryThresholdOptions]（3/7/15/30）是**两套相互
+///   独立的提前天数**：临期阈值驱动既有 `alert_orchestrator` 分档提醒，巡检
+///   本组只驱动「每天首次打开 APP 一次」的汇总提醒。两者并存是用户知悉并
+///   接受的代价（工单 §8 待定项 1）。
+const List<int> kExpiryCheckAheadOptions = <int>[1, 3, 7, 14, 30];
+
+/// 巡检提前天数的默认档（设计 :617「默认 3 天」）。
+const int kDefaultExpiryCheckAheadDays = 3;
+
+/// 巡检提前天数的**字符串闭集解析**（**唯一口径**：设置页写入、前台巡检
+/// 读取共用；脏值 / 未设置 → 默认 3，不猜）。
+///
+/// ⚠️ **字符串闭集口径**（仿 [resolveNoteMaxTags] / [resolveTodoDefaultTiming]，
+///   **不是** [resolveExpiryThreshold] 的 num 口径）：设置项写入侧落字符串，
+///   读出后 `int.tryParse` 再判 [kExpiryCheckAheadOptions]；非字符串（含 num）、
+///   解析失败、闭集外一律回默认 3。
+int resolveExpiryCheckAheadDays(Object? raw) {
+  if (raw is String) {
+    final parsed = int.tryParse(raw);
+    if (parsed != null && kExpiryCheckAheadOptions.contains(parsed)) {
+      return parsed;
+    }
+  }
+  return kDefaultExpiryCheckAheadDays;
+}
+
 /// 体重显示单位的合法取值（kg / 斤 / lb；照搬 L1 `weightUnits`）。
 const List<String> kWeightUnitOptions = <String>['kg', 'jin', 'lb'];
 
@@ -247,6 +276,7 @@ class SettingsState {
     this.keyConfigured = false,
     this.keyMask,
     this.threshold = kDefaultExpiryThresholdDays,
+    this.expiryCheckAheadDays = kDefaultExpiryCheckAheadDays,
     this.notifyEnabled = true,
     this.dndEnabled = false,
     this.dndStart = kDefaultDndStart,
@@ -290,6 +320,14 @@ class SettingsState {
 
   /// 临期阈值（天；3/7/15/30）。
   final int threshold;
+
+  /// 物品到期**巡检提醒**的提前天数（PA-2B 步骤 9：1/3/7/14/30，默认 3）。
+  ///
+  /// ⚠️ 与 [threshold]（临期阈值，默认 7）是**两套相互独立的提前天数**：
+  ///   本字段只驱动「每天首次打开 APP 一次」的巡检汇总提醒（见
+  ///   `notify/expiry_check.dart`）；轻偏好存储、**不进业务信封与备份** →
+  ///   换机 / 重装后回默认 3（设置行副文案如实写明）。
+  final int expiryCheckAheadDays;
 
   /// 到期提醒总开关。
   final bool notifyEnabled;
@@ -416,6 +454,7 @@ class SettingsState {
     String? keyMask,
     bool clearKeyMask = false,
     int? threshold,
+    int? expiryCheckAheadDays,
     bool? notifyEnabled,
     bool? dndEnabled,
     String? dndStart,
@@ -455,6 +494,7 @@ class SettingsState {
       keyConfigured: keyConfigured ?? this.keyConfigured,
       keyMask: clearKeyMask ? null : (keyMask ?? this.keyMask),
       threshold: threshold ?? this.threshold,
+      expiryCheckAheadDays: expiryCheckAheadDays ?? this.expiryCheckAheadDays,
       notifyEnabled: notifyEnabled ?? this.notifyEnabled,
       dndEnabled: dndEnabled ?? this.dndEnabled,
       dndStart: dndStart ?? this.dndStart,

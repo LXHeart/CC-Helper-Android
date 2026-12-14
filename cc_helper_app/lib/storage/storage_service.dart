@@ -7,6 +7,8 @@
 // 2026-12-10（P1-3）：记账预算与订阅独立信封加入导出（21 键）与清空（13 槽，journal v7）。
 // 2026-12-13（P1-A · PA-2A）：每日规划草稿独立键加入清空（14 槽，journal v8）；
 //   它不进导出备份 → 导出仍 21 键。
+// 2026-12-14（P1-C · PA-2B）：定时任务独立键加入导出（21 键 → 22 键）与清空
+//   （14 槽 → 15 槽，journal v8 → v9；本批只做导出侧，恢复编排归 PA-3A）。
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §2.2（`storage.js`（926 行） +
 //       `storage-runtime.js`（100 行）→ `storage/` **语义对照重写**，非逐行翻译）
@@ -34,6 +36,8 @@
 //      ⚠️ **批 9（§2.6）**：12 键 → **14 键**（+ `notes` + `habits`，AD-020）；
 //        notes / habits 任一读失败 → **整体导出失败**（不以空数组冒充，AUX-AC-23）。
 //      ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`；读失败同样整体失败）。
+//      ⚠️ **P1-C（PA-2B）**：21 键 → **22 键**（+ `scheduledTasks`；读失败 /
+//        损坏 / 版本不认识 → **整体导出失败** `scheduledTasksReadFailed`）。
 //   ⑦ **批 9（AD-020 / AD-029①）**：笔记、习惯 = **独立键信封**（NotesStore /
 //      HabitsStore），与主信封、todo **共用同一条写队列**；跨 isolate 互斥**不加
 //      文件锁**（按「重读权威 + 队列内存在性检查」收敛，AD-029①）。
@@ -73,6 +77,7 @@ import 'maintenance_gate.dart';
 import 'migrate.dart';
 import 'queue.dart';
 import 'raw_store.dart';
+import 'scheduled_task_store.dart';
 
 /// 存储追踪开关（**编译期常量**；`--dart-define=kStorageTrace=true` 才开）。
 ///
@@ -151,7 +156,7 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前十四槽，含个人记忆、日程、睡眠、偏好 / 周摘要、预算订阅与每日规划草稿；逐槽核对键名）。
+/// 清空全部的槽位表（当前十五槽，含个人记忆、日程、睡眠、偏好 / 周摘要、预算订阅、每日规划草稿与定时任务；逐槽核对键名）。
 ///
 /// ⚠️ **P1-2**：在尾部追加 `preferences` / `weeklySummaries` 两槽
 ///   （**顺序即语义**：先删主键、后删附属，新槽追加在尾部 → 旧槽的
@@ -172,6 +177,10 @@ class ClearSlot {
 ///   草稿独立键整键清空 —— 草稿含当日计划事实，2026-12-11 开工确认拍板
 ///   「新增清空槽」；它**不进导出备份**，只进清空槽。同上追加在尾部，
 ///   journal 版本 7 → **8**，v7 槽位名表见 [kClearJournalV7SlotNames]）。
+/// ⚠️ **P1-C（PA-2B）**：14 槽 → **15 槽**（尾部追加 `scheduledTasks`；定时
+///   任务独立键整键清空 —— **只清任务表本身**，待办 / 日程 / 物品的提醒位
+///   仍按各自的槽与主键清理）。同上追加在尾部，journal 版本 8 → **9**，
+///   v8 槽位名表见 [kClearJournalV8SlotNames]）。
 /// ⚠️ **AD-014 保留偏好原则不变**：`prefs` 影子仍在槽位表里（数据确实清掉），
 ///   成功后由 `_finishCleared` 把**保留的偏好**重写回影子（D-B8-02）。
 const List<ClearSlot> clearSlots = <ClearSlot>[
@@ -189,15 +198,34 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('weeklySummaries', StorageKeys.weeklySummaries),
   ClearSlot('ledgerBudget', StorageKeys.ledgerBudget),
   ClearSlot('dailyPlan', StorageKeys.dailyPlan),
+  ClearSlot('scheduledTasks', StorageKeys.scheduledTasks),
 ];
 
-/// 清空 journal 当前版本：v8 十四槽，新增每日规划草稿。
+/// 清空 journal 当前版本：v9 十五槽，新增定时任务。
 ///
 /// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
 ///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
 ///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为旧十一槽；v6 为旧十二槽；
-///   v7 为旧十三槽；v8 为当前十四槽，新清空写 v8。
-const int kClearJournalVersion = 8;
+///   v7 为旧十三槽；v8 为旧十四槽；v9 为当前十五槽，新清空写 v9。
+const int kClearJournalVersion = 9;
+
+/// Version 8 used fourteen slots; preserve its exact decode/recovery shape.
+const List<String> kClearJournalV8SlotNames = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'sleep',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+  'ledgerBudget',
+  'dailyPlan',
+];
 
 /// Version 7 used thirteen slots; preserve its exact decode/recovery shape.
 const List<String> kClearJournalV7SlotNames = <String>[
@@ -390,7 +418,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 21 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 + 睡眠 + 预算与订阅）。
+/// 备份结果（当前 22 键信封：批 9 的 14 键 + 个人记忆 + 对话历史 + 日程 + 偏好 + 周摘要 + 睡眠 + 预算与订阅 + 定时任务）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -404,17 +432,19 @@ class StorageBackupResult {
     this.scheduleState,
     this.sleepState,
     this.ledgerBudgetState,
+    this.scheduledTasksState,
   });
 
   /// 是否成功。
   final bool ok;
 
-  /// 21 键 JSON 文本。
+  /// 22 键 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
   /// `chatReadFailed` / `scheduleReadFailed` / `sleepReadFailed` /
-  /// `ledgerBudgetReadFailed` / `mainReadFailed` / `exportFailed`）。
+  /// `ledgerBudgetReadFailed` / `scheduledTasksReadFailed` /
+  /// `mainReadFailed` / `exportFailed`）。
   final String? reason;
 
   /// 待办读盘状态（排查用）。
@@ -437,6 +467,9 @@ class StorageBackupResult {
 
   /// 记账闭环读盘状态（排查用；P1-3）。
   final String? ledgerBudgetState;
+
+  /// 定时任务读盘状态（排查用；P1-C · PA-2B）。
+  final String? scheduledTasksState;
 }
 
 /// 待办读盘状态（四态 · F-07 异常表）。
@@ -1412,7 +1445,7 @@ class ScheduleStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**21 键备份的 `schedule` 键**；字段名与本地存储同构）。
+  /// 导出信封（**22 键备份的 `schedule` 键**；字段名与本地存储同构）。
   static Map<String, dynamic> exportEnvelope(
     List<ScheduleEvent> events, {
     required int updatedAt,
@@ -1648,7 +1681,7 @@ class SleepStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**21 键备份的 `sleep` 键**）。
+  /// 导出信封（**22 键备份的 `sleep` 键**）。
   static Map<String, dynamic> exportEnvelope(
     List<SleepRecord> records, {
     required int updatedAt,
@@ -2101,7 +2134,7 @@ class LedgerBudgetStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**21 键备份的 `ledgerBudget` 键**）。
+  /// 导出信封（**22 键备份的 `ledgerBudget` 键**）。
   static Map<String, dynamic> exportEnvelope(
     List<MonthlyBudget> budgets,
     List<Subscription> subscriptions,
@@ -2233,6 +2266,9 @@ class StorageService {
   /// ⚠️ **P1-3**：[ledgerBudgetStore] 同口径（预算 + 订阅 + 账单同键）。
   /// ⚠️ **P1-A（PA-2A）**：[dailyPlanStore] 同口径（每日规划草稿独立键；
   ///   时钟取 `coreNow`，与本文件各 store 的 `updatedAt` 同源）。
+  /// ⚠️ **P1-C（PA-2B）**：[scheduledTaskStore] 同口径（定时任务独立键；
+  ///   导出侧与清空槽均已接入（见 `clearSlots` 尾部与 `exportBackup`），
+  ///   恢复编排归 PA-3A）。
   StorageService({
     required this.rawStore,
     required this.todoStore,
@@ -2242,6 +2278,7 @@ class StorageService {
     SleepStore? sleepStore,
     LedgerBudgetStore? ledgerBudgetStore,
     DailyPlanStore? dailyPlanStore,
+    ScheduledTaskStore? scheduledTaskStore,
     EnvelopeMigrator? migrator,
     MaintenanceGate? gate,
     WriteQueue? queue,
@@ -2267,6 +2304,11 @@ class StorageService {
           gate: this.gate,
           now: () => coreNow(),
         );
+    // ⚠️ **P1-C（PA-2B）**：定时任务与主信封 / todo 共用同一条写队列
+    //   （跨引擎互斥由 `ScheduledTaskStore` 自己的 `RawStore.transaction` 兜底）。
+    this.scheduledTaskStore =
+        scheduledTaskStore ??
+        ScheduledTaskStore(rawStore: rawStore, queue: this.queue);
     personalMemoryStore = PersonalMemoryStore(
       rawStore: rawStore,
       queue: this.queue,
@@ -2326,6 +2368,15 @@ class StorageService {
 
   /// 每日规划草稿存储层（**P1-A**；构造时未注入 → 就地构造；不进导出备份）。
   late final DailyPlanStore dailyPlanStore;
+
+  /// 定时任务存储层（**P1-C · PA-2B**；构造时未注入 → 就地构造）。
+  ///
+  /// ⚠️ 本批只接**导出侧 + 清空槽**：`exportBackup` 读本 store 并挂
+  ///   `scheduledTasks` 负载键；`clearSlots` 尾部有 `scheduledTasks` 槽
+  ///   （journal v9）；恢复编排归 PA-3A。
+  /// ⚠️ `onChanged` 暂未接 `StorageChangeScope`（枚举没有定时任务域；
+  ///   接线归 UI / 引擎步骤，不在本步扩枚举）。
+  late final ScheduledTaskStore scheduledTaskStore;
 
   /// Explicit personal memories, sharing the resolved queue and gate.
   late final PersonalMemoryStore personalMemoryStore;
@@ -3136,11 +3187,11 @@ class StorageService {
   /// 强随机源（**进程级单例**；只在生成 `operationId` 时用）。
   static final Random _secureRandom = Random.secure();
 
-  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5/v6/v7）。
+  /// 解码并校验 journal（不合格一律 null；兼容 v1/v2/v3/v4/v5/v6/v7/v8）。
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
   /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）、v6（十二槽）、
-  /// v7（十三槽）与 v8（十四槽，当前）均合法；
+  /// v7（十三槽）、v8（十四槽）与 v9（十五槽，当前）均合法；
   /// entries 长度、槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
@@ -3160,7 +3211,8 @@ class StorageService {
         version != 4 &&
         version != 5 &&
         version != 6 &&
-        version != 7) {
+        version != 7 &&
+        version != 8) {
       return null;
     }
     if (journal['kind'] != 'clearAllUndo') return null;
@@ -3171,6 +3223,8 @@ class StorageService {
     final entries = journal['entries'];
     final slotNames = version == kClearJournalVersion
         ? clearSlots.map((ClearSlot s) => s.slot).toList()
+        : version == 8
+        ? kClearJournalV8SlotNames
         : version == 7
         ? kClearJournalV7SlotNames
         : version == 6
@@ -3508,8 +3562,13 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 导出 **21 键**备份（**任一新域读失败 → 整体导出失败**）。
+  /// 导出 **22 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
+  /// ⚠️ **P1-C（PA-2B）**：21 键 → **22 键**（+ `scheduledTasks`；定时任务
+  ///   独立键）。读失败 / 损坏 / 版本不认识 → **整体导出失败**
+  ///   （`scheduledTasksReadFailed`，不以空数组冒充）。**本批只做导出侧**：
+  ///   恢复编排归 PA-3A（逐键写链消费 `ScheduledTaskStore.exportEnvelope`
+  ///   的同一形状）；清空槽与 journal 已由步骤 4 接入。
   /// ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`）；预算 / 订阅读失败 →
   ///   **整体导出失败**（AUX-AC-23 同口径，不以空数组冒充）。
   /// ⚠️ **P1-4**：19 键 → **20 键**（+ `sleep`）；睡眠读失败 → **整体导出失败**
@@ -3670,6 +3729,23 @@ class StorageService {
           ledgerBudgetState: ledgerBudgetRes.state,
         );
       }
+      // ⚠️ **P1-C（PA-2B）· 22 键**：定时任务读失败 / 损坏 / 版本不认识 →
+      //   **整体导出失败**（`scheduledTasksReadFailed`；不以空数组冒充）。
+      //   盘上无定时任务键 → 合法空信封（不是缺键）。
+      final scheduledTasksRes = await scheduledTaskStore.loadState();
+      if (ScheduledTaskStore.isReadError(scheduledTasksRes.state)) {
+        return StorageBackupResult(
+          ok: false,
+          reason: 'scheduledTasksReadFailed',
+          todoState: todoRes.state,
+          notesState: notesRes.state,
+          habitsState: habitsRes.state,
+          scheduleState: scheduleRes.state,
+          sleepState: sleepRes.state,
+          ledgerBudgetState: ledgerBudgetRes.state,
+          scheduledTasksState: scheduledTasksRes.state,
+        );
+      }
       final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
       if (now != null) {
         payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
@@ -3706,6 +3782,13 @@ class StorageService {
         ledgerBudgetRes.bills,
         updatedAt: (ledgerBudgetRes.envelope?['updatedAt'] ?? 0) as int,
       );
+      // ⚠️ **P1-C（PA-2B）**：定时任务进备份（**驼峰**键，census 可数；
+      //   形状 = 存储信封 `{version, tasks, updatedAt}`，与盘上同构、
+      //   **不含 `nextRunAt`**（读侧投影不落盘））。
+      payload['scheduledTasks'] = ScheduledTaskStore.exportEnvelope(
+        scheduledTasksRes.tasks,
+        updatedAt: (scheduledTasksRes.envelope?['updatedAt'] ?? 0) as int,
+      );
       return StorageBackupResult(
         ok: true,
         json: jsonEncode(payload),
@@ -3717,6 +3800,7 @@ class StorageService {
         scheduleState: scheduleRes.state,
         sleepState: sleepRes.state,
         ledgerBudgetState: ledgerBudgetRes.state,
+        scheduledTasksState: scheduledTasksRes.state,
       );
     });
   }

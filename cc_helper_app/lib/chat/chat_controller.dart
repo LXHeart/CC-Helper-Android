@@ -55,6 +55,7 @@ import '../ai/voice_recorder.dart';
 import '../agent/agent_loop.dart';
 import '../agent/briefing.dart';
 import '../agent/cards.dart';
+import '../agent/commands/scheduled_task_commands.dart';
 import '../agent/ledger_budget_briefing.dart';
 import '../agent/personal_memory_context.dart';
 import '../memory/personal_memory.dart';
@@ -110,11 +111,13 @@ import '../notify/daily_ritual_trigger.dart'
         loadDailyRitualSettings,
         runDailyRitualOnce;
 import '../notify/dnd_window.dart';
+import '../notify/expiry_check.dart' show runExpiryCheckOnce;
 import '../notify/notification_service.dart';
 import '../notify/notify_copy.dart';
 import '../notify/notify_gateway.dart';
 import '../notify/notify_prefs.dart';
 import '../notify/reminder_scheduler.dart';
+import '../notify/scheduled_task_engine.dart' show buildScheduledTaskEngine;
 import '../settings/settings_store.dart';
 import '../storage/storage_service.dart' show NotesStore;
 import '../storage/storage_session.dart';
@@ -287,9 +290,23 @@ final toolRegistryProvider = Provider<ToolRegistry>(
 ///   （settings_controller.dart 已 import 本文件，反向依赖成环；且任意
 ///   busy / actionError 翻转都会重建全部仓储）——工单 PA-0B-gap 风险 2。
 final toolServicesProvider = Provider<ToolServices>((ref) {
+  final session = ref.read(storageSessionProvider);
   return buildPersistedToolServices(
-    session: ref.read(storageSessionProvider),
+    session: session,
     noteMaxTags: ref.watch(noteMaxTagsProvider),
+    // ⚠️ P1-C（PA-2B 步骤 7）：定时任务命令层 + 执行引擎（**延迟构建**：
+    //   真实时区初始化是异步的，本 Provider 只能同步返回）。引擎依赖的
+    //   通知通道 / 提醒设置只有这一层拿得到（`buildPersistedToolServices`
+    //   拿不到 `notifyGatewayProvider`）；引擎只在暂停 / 恢复 / 手动执行
+    //   时才真正构建，构建失败 → 命令层如实失败（不假装做过）。
+    scheduledTaskCommands: ScheduledTaskCommands(
+      session.service.scheduledTaskStore,
+      engineFactory: () async => buildScheduledTaskEngine(
+        session: ref.read(storageSessionProvider),
+        gateway: ref.read(notifyGatewayProvider),
+        settingsPrefs: await ref.read(settingsPrefsProvider.future),
+      ),
+    ),
   );
 });
 
@@ -613,7 +630,9 @@ class ChatController extends Notifier<ChatState> {
     _confirmationInFlight.clear();
     _preferenceCandidateInFlight.clear();
     _scanning = false;
+    _expiryChecking = false;
     _briefingSentDate = null;
+    _expiryCheckSentDate = null;
     _ritualMorningShownDate = null;
     _pendingEgress = null;
     _pendingEgressMessage = null;
@@ -3434,6 +3453,14 @@ class ChatController extends Notifier<ChatState> {
   /// 简报**本会话已发日**（偏好写失败时的进程内兜底 · C-B6-05）。
   String? _briefingSentDate;
 
+  /// 到期巡检**本会话已检查日**（频控键写失败时的进程内兜底；同
+  /// [_briefingSentDate] 口径——不因写盘失败在本次会话里重复提醒）。
+  String? _expiryCheckSentDate;
+
+  /// 到期巡检是否在跑（**防并发重入**：冷启动首帧与回前台可能紧邻触发，
+  /// 同 [runReminderScan] 的 `_scanning` 口径——不让两次检查都越过频控闸）。
+  bool _expiryChecking = false;
+
   /// 晨间规划卡**本会话已出日**（频控键写失败时的进程内兜底；同上）。
   String? _ritualMorningShownDate;
 
@@ -3530,14 +3557,95 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 应用回前台（**生命周期观察者调用**；proactive §1.2 触发源①）。
-  Future<void> onAppResumed() async {
+  ///
+  /// [clock] 仅供测试固定物品巡检的当前时刻；生产调用不传。
+  Future<void> onAppResumed({DateTime Function()? clock}) async {
     final generation = _lifecycleGeneration;
     await runReminderScan();
     if (!_isCurrentLifecycle(generation)) return;
+    // 先完成原有对话流程。定时任务要异步读取设备时区，若简报等它返回，
+    // 可能在用户已清掉历史、附件仍在清理时才写回对话键。
     await deliverBriefingIfNeeded();
     if (!_isCurrentLifecycle(generation)) return;
     // P1-A：当日首次进对话的晨间规划卡（独立频控键；与晨间推送互不重复）。
     await deliverMorningRitualIfNeeded();
+    if (!_isCurrentLifecycle(generation)) return;
+    // P1-C：定时任务到期检查（触发源①；扫描是定时任务唯一触发源，无准点闹钟）。
+    await runScheduledTaskDueCheck();
+    if (!_isCurrentLifecycle(generation)) return;
+    // P1-C（PA-2B 步骤 9）：物品到期巡检（设置项；每天首次进入前台一次）。
+    await runExpiryCheckIfDue(clock: clock);
+  }
+
+  /// P1-C **定时任务到期检查**（触发源①「进入前台扫描」）。
+  ///
+  /// ⚠️ 本文件只**接线**：判定 / 认领 / 发布 / 写结果全在
+  ///   `notify/scheduled_task_engine.dart`（`ScheduledTaskEngine.runDueTasks`）。
+  ///   沿用 [runReminderScan] 同款 `_lifecycleGeneration` 守卫与失败口径
+  ///   （如实吞掉、不谎称已执行；下一次扫描再试）。
+  Future<void> runScheduledTaskDueCheck() async {
+    final generation = _lifecycleGeneration;
+    try {
+      final engine = await buildScheduledTaskEngine(
+        session: ref.read(storageSessionProvider),
+        gateway: ref.read(notifyGatewayProvider),
+        settingsPrefs: await ref.read(settingsPrefsProvider.future),
+      );
+      if (!_isCurrentLifecycle(generation)) return;
+      await engine.runDueTasks();
+    } on Object {
+      // 失败 → 如实吞掉（不谎称已执行；下一次进入前台 / 扫描再试）。
+    }
+  }
+
+  /// P1-C（PA-2B 步骤 9）**物品到期巡检**（触发源①「进入前台扫描」）。
+  ///
+  /// ⚠️ 本文件只**接线**：判定 / 频控 / 汇总文案全在
+  ///   `notify/expiry_check.dart`（`runExpiryCheckOnce`）；免打扰与通知总开关
+  ///   读 [_runtimeSettings] 的同一套输入（与物品扫描链同口径）。
+  ///   沿用同款 `_lifecycleGeneration` 守卫与失败口径（如实吞掉；失败不写
+  ///   频控日，下一次进入前台再试）。
+  /// ⚠️ **只在进入前台时检查**，不挂后台扫描（设计 :617「每天首次打开 APP
+  /// 时检查一次」）。
+  ///
+  /// [clock] 只给测试注入固定时间（生产不传 = `DateTime.now()`；评审 T3：
+  /// 「今天」、免打扰分钟数都取同一个 `now`，注入后整条判定链可复现）。
+  Future<void> runExpiryCheckIfDue({DateTime Function()? clock}) async {
+    if (_expiryChecking) return;
+    _expiryChecking = true;
+    final generation = _lifecycleGeneration;
+    try {
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      if (!_isCurrentLifecycle(generation)) return;
+      final settings = await _runtimeSettings();
+      if (!_isCurrentLifecycle(generation)) return;
+      final gateway = ref.read(notifyGatewayProvider);
+      final services = ref.read(toolServicesProvider);
+      final now = (clock ?? DateTime.now)();
+      await runExpiryCheckOnce(
+        now: now,
+        aheadDays: readExpiryCheckAheadDays(prefs),
+        sentDateKey: _expiryCheckSentDate ?? readExpiryCheckSentDate(prefs),
+        notifyEnabled: settings.notifyEnabled,
+        dndActiveNow: isWithinDndWindow(
+          enabled: settings.dndEnabled,
+          startMinute: settings.dndStartMinute,
+          endMinute: settings.dndEndMinute,
+          nowMinute: now.hour * 60 + now.minute,
+        ),
+        readItems: () => services.expiry.list(limit: null),
+        send: gateway.show,
+        markSent: (String dateKey) async {
+          // 进程内兜底 + 落盘；写失败也不在本次会话里重复提醒（简报先例）。
+          _expiryCheckSentDate = dateKey;
+          await writeExpiryCheckSentDate(prefs, dateKey);
+        },
+      );
+    } on Object {
+      // 失败 → 如实吞掉（不写频控日；下一次进入前台再试）。
+    } finally {
+      _expiryChecking = false;
+    }
   }
 
   /// 构造编排层（**每次现建**：轻偏好是异步的）。

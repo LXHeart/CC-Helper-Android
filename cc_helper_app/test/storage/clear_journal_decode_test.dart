@@ -16,13 +16,14 @@
 //
 // 【守卫清单（与实现逐条对应）】
 //   G0  整体不是 Map / 字符串不可解析      → null
-//   G1  version ∉ {1, 2, 3, 4, 5, 6}（v1 = 旧 5 槽表 / v2 = 批 9 · 7 槽表 /
-//       v3 = 旧 8 槽表 / v4 = P1-1 · 9 槽表 / v5 = P1-2 · 11 槽表 / v6 = P1-4 · 12 槽表）→ null
+//   G1  version ∉ {1, 2, 3, 4, 5, 6, 7, 8, 9}（v1 = 旧 5 槽表 / v2 = 批 9 · 7 槽表 /
+//       v3 = 旧 8 槽表 / v4 = P1-1 · 9 槽表 / v5 = P1-2 · 11 槽表 / v6 = P1-4 · 12 槽表 /
+//       v7 = PA-2A 前的 13 槽表 / v8 = PA-2A · 14 槽表 / v9 = PA-2B · 15 槽表）→ null
 //   G2  kind ≠ "clearAllUndo"             → null
 //   G3  operationId 缺失 / 空串 / 非字符串 → null
 //   G4  createdAt 缺失 / 非数字 / 非有限   → null
 //   G5  entries 不是 List                  → null
-//   G6  entries 长度 ≠ 5（槽位数）          → null
+//   G6  entries 长度 ≠ 该版本的槽位数       → null
 //   G7  某个 entry 不是 Map                → null
 //   G8  entry.slot 名不匹配                → null
 //   G9  entry.slot **顺序**错位             → null
@@ -211,6 +212,75 @@ const List<String> _slotNamesV6 = <String>[
   'weeklySummaries',
 ];
 
+/// 一份**合法的 v8 journal**（14 槽；PA-2A 冻结的那张表）。
+Map<String, dynamic> _v8Journal() => <String, dynamic>{
+  'version': 8,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-v8',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNamesV8.length; i++)
+      <String, dynamic>{
+        'slot': _slotNamesV8[i],
+        'present': true,
+        'value': 'v$i',
+      },
+  ],
+};
+
+/// 14 槽表（v8 冻结：PA-2A 时的槽位；**故意写死** → 冻结表变了这里会红）。
+const List<String> _slotNamesV8 = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'sleep',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+  'ledgerBudget',
+  'dailyPlan',
+];
+
+/// 一份**合法的 v9 journal**（当前 15 槽：v8 + scheduledTasks）。
+Map<String, dynamic> _v9Journal() => <String, dynamic>{
+  'version': 9,
+  'kind': 'clearAllUndo',
+  'operationId': 'clear-test-op-v9',
+  'createdAt': 1700000000000,
+  'entries': <Map<String, dynamic>>[
+    for (var i = 0; i < _slotNamesV9.length; i++)
+      <String, dynamic>{
+        'slot': _slotNamesV9[i],
+        'present': true,
+        'value': 'v$i',
+      },
+  ],
+};
+
+/// 当前 15 槽表（v9；**故意写死** → 槽位表变了这里会红）。
+const List<String> _slotNamesV9 = <String>[
+  'main',
+  'prefs',
+  'aiKey',
+  'todo',
+  'corrupted',
+  'notes',
+  'habits',
+  'sleep',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+  'ledgerBudget',
+  'dailyPlan',
+  'scheduledTasks',
+];
+
 /// 造一份「只违反一条守卫」的 journal。
 Map<String, dynamic> _journalWith(void Function(Map<String, dynamic>) mutate) {
   final journal = _validJournal();
@@ -255,8 +325,19 @@ void main() {
   });
 
   group('G1 version', () {
-    test('version = 7 → null（当前只认识 v1/v2/v3/v4/v5/v6）', () {
-      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 7);
+    test('version = 99（当前之上）→ null（当前只认识 v1–v9）', () {
+      final j = _journalWith((Map<String, dynamic> m) => m['version'] = 99);
+      expect(
+        StorageService.decodeClearJournal(jsonEncode(j)),
+        isNull,
+        reason: '**不认识的版本**一律拒绝',
+      );
+    });
+
+    test('version = 99 且 entries 正好是当前槽位数（15 条）→ null', () {
+      // ⚠️ 槽位数与当前表一致 → 唯一挡得住的就是**版本守卫**本身。
+      final j = _v9Journal();
+      j['version'] = 99;
       expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
     });
 
@@ -429,6 +510,41 @@ void main() {
       expect(decoded, isNotNull);
       expect(decoded!['version'], 6);
       expect((decoded['entries']! as List<dynamic>).length, 12);
+    });
+
+    test('PA-2A · **v8 journal（14 槽）→ 合法**（含 dailyPlan）', () {
+      final j = _v8Journal();
+      final decoded = StorageService.decodeClearJournal(jsonEncode(j));
+      expect(decoded, isNotNull, reason: '在途 v8 journal 跨升级仍可解码');
+      expect(decoded!['version'], 8);
+      expect((decoded['entries']! as List<dynamic>).length, 14);
+    });
+
+    test('PA-2B · **v9 journal（15 槽）→ 合法**（含 scheduledTasks）', () {
+      final j = _v9Journal();
+      final decoded = StorageService.decodeClearJournal(jsonEncode(j));
+      expect(decoded, isNotNull);
+      expect(decoded!['version'], 9);
+      final entries = decoded['entries']! as List<dynamic>;
+      expect(entries, hasLength(15));
+      expect((entries.last as Map<String, dynamic>)['slot'], 'scheduledTasks');
+    });
+
+    test('PA-2B · v9 entries 少一个槽（14 个）→ null', () {
+      final j = _v9Journal();
+      j['entries'] = (j['entries']! as List<dynamic>).sublist(0, 14);
+      expect(StorageService.decodeClearJournal(jsonEncode(j)), isNull);
+    });
+
+    test('PA-2B · v9 末槽名写错（scheduledTasks → scheduled_tasks）→ null', () {
+      final j = _v9Journal();
+      final list = j['entries']! as List<dynamic>;
+      (list[14] as Map<String, dynamic>)['slot'] = 'scheduled_tasks';
+      expect(
+        StorageService.decodeClearJournal(jsonEncode(j)),
+        isNull,
+        reason: '槽位名是驼峰（命名口径），蛇形不算同一个槽',
+      );
     });
 
     test('P1-2 · v3 entries 少一个槽（7 个）→ null', () {

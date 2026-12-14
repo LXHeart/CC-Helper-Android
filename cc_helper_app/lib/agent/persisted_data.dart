@@ -52,6 +52,7 @@ import 'commands/habit_commands.dart';
 import 'commands/ledger_budget_commands.dart';
 import 'commands/notes_commands.dart';
 import 'commands/schedule_commands.dart';
+import 'commands/scheduled_task_commands.dart';
 import 'commands/todo_commands.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
@@ -1674,6 +1675,7 @@ ToolServices buildPersistedToolServices({
   required StorageSession session,
   int expiryThresholdDays = 7,
   int noteMaxTags = kNoteMaxTags,
+  ScheduledTaskCommands? scheduledTaskCommands,
 }) {
   final todoRepo = PersistedTodoRepository(session: session);
   return ToolServices(
@@ -1698,5 +1700,10 @@ ToolServices buildPersistedToolServices({
     ledgerBudgetCommands: LedgerBudgetCommands(
       session.service.ledgerBudgetStore,
     ),
+    // ⚠️ P1-C（PA-2B 步骤 7）：定时任务命令层**由调用方注入**——它要连带执行
+    //   引擎（通知通道 `NotifyGateway` + 提醒设置 + 真实时区）一起接，那些
+    //   依赖只有界面层的 provider 拿得到（见 `chat_controller.dart` 的
+    //   `toolServicesProvider`）。不传 → 5 个定时任务工具如实失败，不伪装。
+    scheduledTaskCommands: scheduledTaskCommands,
   );
 }

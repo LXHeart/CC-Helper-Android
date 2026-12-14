@@ -27,6 +27,7 @@ import 'commands/command_outcome.dart';
 import 'commands/ledger_budget_commands.dart';
 import 'commands/notes_commands.dart';
 import 'commands/schedule_commands.dart';
+import 'commands/scheduled_task_commands.dart';
 import 'commands/todo_commands.dart';
 import 'domain_models.dart';
 
@@ -336,6 +337,7 @@ class ToolServices {
     this.habitsCommands,
     this.scheduleCommands,
     this.ledgerBudgetCommands,
+    this.scheduledTaskCommands,
   });
 
   /// 账目仓储。
@@ -382,4 +384,14 @@ class ToolServices {
 
   /// 记账闭环域**权威命令层**（P1-3 新域；预算 / 订阅 / 账单写路径唯一入口）。
   final LedgerBudgetCommands? ledgerBudgetCommands;
+
+  /// 定时任务域**权威命令层**（P1-C · PA-2B；建 / 暂停 / 恢复 / 手动执行 /
+  /// 删除的写路径唯一入口）。
+  ///
+  /// ⚠️ null = 该服务包没接定时任务域 → 5 个 `scheduled_task.*` 工具如实失败
+  ///   （「数据层还没接上」），**不伪装成「没有任务」**。生产绑定
+  ///   （`buildPersistedToolServices` + `chat_controller` 的
+  ///   `toolServicesProvider`）必接：那里把执行引擎的延迟工厂一并注入
+  ///   （暂停 / 恢复 / 手动执行的语义在引擎里，命令层只转接）。
+  final ScheduledTaskCommands? scheduledTaskCommands;
 }

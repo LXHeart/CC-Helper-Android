@@ -433,10 +433,15 @@ void main() {
 
       // 不新建组：settings_widget_gallery_entry_test 钉死组数与组名全列表
       // （工单 §3 步骤 6；该测试本身不改，入定向清单防回归）。P1-8 合并并入
-      // 「对话」组后整页为 12 组——本用例只锁「标签上限行不新建组」：组数
-      // 基线随其更新，行仍须落在既有「数据」组内。
+      // 「对话」组、PA-2B（P1-C）在「智能助手」后并入「定时任务」组后整页为
+      // 13 组——本用例只锁「标签上限行不新建组」：组数基线随其更新，行仍须
+      // 落在既有「数据」组内。
       final groupsBefore = _settingsGroups(tester);
-      expect(groupsBefore, hasLength(12), reason: '新行落在既有「数据」组内，组数不变');
+      expect(
+        groupsBefore,
+        hasLength(13),
+        reason: '新行落在既有「数据」组内，组数维持 P1-C 后的 13',
+      );
       final dataGroup = groupsBefore.singleWhere(
         (group) => group.title == '数据',
       );
@@ -472,8 +477,10 @@ void main() {
       final groupsAfter = _settingsGroups(tester);
       expect(
         groupsAfter,
-        hasLength(12),
-        reason: '选 5 不增删组（「对话」组为 P1-8 并入，非本行所致）',
+        hasLength(13),
+        reason:
+            '选 5 不增删组（「对话」组为 P1-8 并入、「定时任务」组为 PA-2B 并入，'
+            '均非本行所致）',
       );
       final dataAfter = groupsAfter.singleWhere((group) => group.title == '数据');
       expect(_rowByTitle(dataAfter, '每条笔记标签上限').valueText, '5 个');

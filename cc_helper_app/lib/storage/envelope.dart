@@ -5,6 +5,8 @@
 // 2026-12-10：P1-1 日程独立键加入备份（17 键）；P1-2 再加偏好与周摘要
 //   两键（19 键），主信封版本保持不变。
 // 2026-12-10（P1-3）：另加记账预算与订阅独立键，备份 20 键 → 21 键，主信封版本保持不变。
+// 2026-12-14（P1-C · PA-2B）：另加定时任务独立键（`scheduledTasks`），备份
+//   21 键 → 22 键（仅导出侧），主信封版本保持不变。
 // ----------------------------------------------------------------------------
 // 冻结基线：docs/android/architecture/development-plan.md §3 C-1（2026-11-22-1）
 // 本批（批 0）只落**签名级 stub**：字段名与版本口径照搬，不写实现。
@@ -298,8 +300,14 @@ class StorageKeys {
   /// ⚠️ **进导出备份**（P0-5）：`exportBackup` 第 16 键 `chat`（去图片数据、
   ///   去密钥，最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
   ///   恢复由 `PersistedChatHistorySource.restoreFromBackup` 承接。
-  /// ⚠️ **不归 `StorageService.clearAll` 管**（清空全部的槽位表已冻结；
-  ///   「清空对话」是批 7 的 CHAT-AC-08/09 独立动作）。
+  /// ⚠️ **不归 `StorageService.clearAll` 管**（「清空对话」是批 7 的
+  ///   CHAT-AC-08/09 独立动作，不是漏项）。
+  ///   **槽位表已解冻（PA-2B · P1-C，2026-12-14）**：原注释写「清空全部的槽位表
+  ///   已冻结」—— 该句自 P1-1 / P1-3 / PA-2A 起已不成立（这三批各在
+  ///   `clearSlots` 尾部追加过新槽），本批清空槽再 +1 后一并改写：
+  ///   **槽位表随独立键新增而解冻**，新槽一律追加尾部、顺序即语义（旧槽下标
+  ///   与顺序不动，在途 journal 按自身槽位名表还原）。chat 键仍不入该表 ——
+  ///   本批新增的是 `scheduledTasks` 槽，不是 chat。
   /// ⚠️ **主信封不新增 chat 值**（本键是**独立存储键**，不是信封字段）。
   static const String chat = 'shelf-life-manager-v1_chat';
 
@@ -397,6 +405,26 @@ class StorageKeys {
   ///   管」相反 —— 两者是各自拍板的结果，不是遗漏。
   /// ⚠️ **主信封不新增 dailyPlan 值**（本键是**独立存储键**，不是信封字段）。
   static const String dailyPlan = 'shelf-life-manager-v1_daily_plan';
+
+  /// 定时任务中心独立键（**PA-2B · P1-C 新增**；照搬 notes / habits /
+  ///   schedule / sleep 独立键先例）。
+  ///
+  /// · 内容 = `{version: 1, tasks: [ScheduledTaskRecord, ...], updatedAt}`；
+  ///   信封、归一与读写分态见 `storage/scheduled_task_store.dart`，模型见
+  ///   `core_logic/scheduled_task/scheduled_task.dart`。
+  /// · 任务表与待办 / 记忆**分表**（设计 §2 :540-545）：本键只存用户确认后的
+  ///   定时任务，不存会话草稿（草稿进程内内存、不落盘）。
+  /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）。
+  /// ⚠️ **进导出备份**：`exportBackup` 追加 `scheduledTasks` 负载键（**驼峰**，
+  ///   见工单「命名口径」；本键字符串值仍是
+  ///   `shelf-life-manager-v1_scheduled_tasks`）。只做导出侧，恢复编排归 PA-3A。
+  /// ⚠️ **归 `StorageService.clearAll` 管**：`clearSlots` 尾部追加
+  ///   `scheduledTasks` 槽（槽位名驼峰），**只清任务表本身**，不碰待办 /
+  ///   日程 / 提醒历史。
+  /// ⚠️ **`nextRunAt` 不落盘**：下次执行时间是读侧投影（按触发规则现算），
+  ///   本键的信封里没有这个字段。
+  /// ⚠️ **主信封不新增 scheduledTasks 值**（本键是**独立存储键**，不是信封字段）。
+  static const String scheduledTasks = 'shelf-life-manager-v1_scheduled_tasks';
 }
 
 /// 笔记信封（独立键 [StorageKeys.notes]；版本 1，§2.1）。

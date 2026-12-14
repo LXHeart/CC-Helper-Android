@@ -36,9 +36,13 @@ import 'daily_ritual_trigger.dart' show scheduleDailyRitualAlarms;
 import 'dnd_window.dart';
 import 'notification_service.dart';
 import 'notify_copy.dart';
+import 'notify_gateway.dart' show NotifyGateway;
 import 'notify_prefs.dart';
 import 'recovery_reconciler.dart';
+import 'reminder_planner.dart' show ReminderZone;
 import 'reminder_zone_tz.dart';
+import 'scheduled_task_engine.dart'
+    show ScheduledTaskEngine, buildScheduledTaskEngine;
 import 'todo_alarm_bridge.dart';
 
 /// 每日定时扫描任务名（**当日送达主路径**）。
@@ -155,6 +159,9 @@ Future<bool> writeAckToService(StorageService service, String itemId) async {
 /// ⚠️ **批 9 S4**：扫描入口扩展为「expiry 编排 + todo 对账」两段（§3.2——
 ///   扫描角色降级为恢复/对账通道：顺延挂起态再评估、漏发补偿检查）。
 ///   expiry 段失败不阻断 todo 段（两段互相独立、各自如实报）。
+/// ⚠️ **P1-C（PA-2B 步骤 5）**：末尾再加第三段「定时任务到期检查」
+///   （[runScheduledTaskDueSegment]）——定时任务没有自己的调度器，触发源 ②
+///   每日定时点 / ③ 周期兜底就是本入口；三段互相独立、各自吞错。
 Future<void> runHeadlessScan() async {
   final boot = await bootstrapStorage();
   final service = boot.session.service;
@@ -185,6 +192,14 @@ Future<void> runHeadlessScan() async {
     session: boot.session,
     settingsPrefs: settingsPrefs,
   );
+  // P1-C（PA-2B 步骤 5）：**定时任务到期检查**段——扫描是定时任务的触发源
+  //   ②（每日定时点）③（周期兜底），与 todo 段同一自举会话、互不阻断
+  //   （段内自成 try/catch，失败留给下一次扫描）。
+  await runScheduledTaskDueSegment(
+    session: boot.session,
+    gateway: gateway,
+    settingsPrefs: settingsPrefs,
+  );
 }
 
 /// **todo 对账段**（扫描入口的 S4 增量；复用已自举的会话，不二次 bootstrap）。
@@ -202,6 +217,43 @@ Future<void> runTodoReconcileSegment({
     await reconciler.reconcile(source: 'scan');
   } on Object {
     // todo 段失败 → 如实吞掉（下一次扫描 / alarm 触发再对账；不假报）。
+  }
+}
+
+/// **定时任务到期检查段**（P1-C · PA-2B 步骤 5；扫描入口的第三段）。
+///
+/// ⚠️ 形态照 [runTodoReconcileSegment]：复用已自举的 [session] 与已读到的
+///   `settingsPrefs`，**不二次 bootstrap**（后台 isolate 自建存储会话、扫完即弃、
+///   不引用主 isolate 单例——文件头纪律）；本函数**不标**
+///   `@pragma('vm:entry-point')`（那是给 Workmanager 回调直达的顶层入口的）。
+/// ⚠️ 业务全在 [ScheduledTaskEngine]（`notify/scheduled_task_engine.dart`）里，
+///   本函数只装配依赖 + 吞错：失败如实留给下一次扫描，**不阻断**前面的
+///   expiry 段与 todo 段（本段排在它们之后，且异常不出本函数）。
+///
+/// [run] = 单测观测 / 故障注入缝（不传 = 真跑到期检查）。
+Future<void> runScheduledTaskDueSegment({
+  required StorageSession session,
+  required NotifyGateway gateway,
+  SettingsPrefs? settingsPrefs,
+  ReminderZone? zone,
+  int Function()? nowMs,
+  Future<void> Function(ScheduledTaskEngine engine)? run,
+}) async {
+  try {
+    final engine = await buildScheduledTaskEngine(
+      session: session,
+      gateway: gateway,
+      settingsPrefs: settingsPrefs,
+      zone: zone,
+      nowMs: nowMs,
+    );
+    if (run != null) {
+      await run(engine);
+      return;
+    }
+    await engine.runDueTasks();
+  } on Object {
+    // 定时任务段失败 → 如实吞掉（下一次扫描 / 下一次进入前台再试；不假报已执行）。
   }
 }
 

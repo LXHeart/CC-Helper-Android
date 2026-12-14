@@ -6,9 +6,10 @@
 //       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项；工程设计 §2.6）
 //
 // 【覆盖】
-//   · 全量注册 72 项（expiry 11 / ledger 6 / ledger-budget 8 / todo 7 /
+//   · 全量注册 77 项（expiry 11 / ledger 6 / ledger-budget 8 / todo 7 /
 //     weight 6 / kit 8 / notes 6 / habit 9 / alarm 1 / schedule 5 /
-//     sleep 5 = **72**；= PA-0D 后 71 + PA-0D-gap Q4 的 1 项）；
+//     sleep 5 / scheduled_task 5 = **77**；= PA-0D 后 71 + PA-0D-gap Q4 的 1 项
+//     + PA-2B 步骤 7 的定时任务 5 项）；
 //   · **kit.lunar / kit.kinship 在册**（批 8 补齐：TOOL-AC-20）；
 //   · **批 9 只增不改**：既有 37 个 id 一个不多一个不少，新增恰为 12 个
 //     notes.*/habit.*（§2.6「37 项 → +12 = 49 项」）；
@@ -99,42 +100,56 @@ const List<String> _idsAddedInP13Gap = <String>[
   'ledger.subscription.setActive',
 ];
 
+/// PA-2B 步骤 7 新增的 5 个 id（P1-C 定时任务中心；试运行并入
+/// `query.dryRun`，删除没有 agent 工具——只在界面走确认门）。
+const List<String> _idsAddedInPA2B = <String>[
+  'scheduled_task.add',
+  'scheduled_task.query',
+  'scheduled_task.pause',
+  'scheduled_task.resume',
+  'scheduled_task.run',
+];
+
 void main() {
   group('工具注册表', () {
-    test('全量注册 72 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5；P1-4 +sleep 5 / +habit 2；P1-6 +notes.attachSummary；P1-3 +ledger.budget 2 / +ledger.subscription 5；PA-0D-gap Q4 +ledger.subscription.setActive 1）', () {
+    test('全量注册 77 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5；P1-4 +sleep 5 / +habit 2；P1-6 +notes.attachSummary；P1-3 +ledger.budget 2 / +ledger.subscription 5；PA-0D-gap Q4 +ledger.subscription.setActive 1；PA-2B +scheduled_task 5）', () {
       final registry = buildDefaultToolRegistry();
       expect(
         registry.tools.length,
-        72,
+        77,
         reason:
             'PA-0D 后 71 项 + PA-0D-gap Q4 方案 A 的 1 项'
-            '（ledger.subscription.setActive）；口径四边：本钉子 / '
-            'tool_registry_impl.dart 头注释 / 源码 / census.mjs',
+            '（ledger.subscription.setActive）+ PA-2B 步骤 7 的定时任务 5 项'
+            '（scheduled_task.add / query / pause / resume / run）；'
+            '口径四边：本钉子 / tool_registry_impl.dart 头注释 / 源码 / census.mjs',
       );
     });
 
-    test('PA-1B：内部候选 schema 不进注册表（byId 为 null），规格总数保持开工 census 实测 72', () {
-      final registry = buildDefaultToolRegistry();
-      expect(
-        registry.byId('preference.candidate'),
-        isNull,
-        reason:
-            '请求级内部 schema（PA-1B 裁决 2）不是注册表工具：不进 specs()、'
-            '不进工具台账、不漏进执行器的失败卡分支',
-      );
-      expect(
-        registeredToolIds(),
-        isNot(contains('preference.candidate')),
-        reason: '注册表 id 面不含内部候选工具',
-      );
-      expect(
-        registry.tools.length,
-        72,
-        reason:
-            'PA-1B 开工 census 实测 72（census.mjs，batch-head 实测值）；'
-            '本批工具口径增量 0，内部 schema 不计入注册表',
-      );
-    });
+    test(
+      'PA-1B：内部候选 schema 不进注册表（byId 为 null），规格总数保持开工 census 实测 + PA-2B 的 5 项',
+      () {
+        final registry = buildDefaultToolRegistry();
+        expect(
+          registry.byId('preference.candidate'),
+          isNull,
+          reason:
+              '请求级内部 schema（PA-1B 裁决 2）不是注册表工具：不进 specs()、'
+              '不进工具台账、不漏进执行器的失败卡分支',
+        );
+        expect(
+          registeredToolIds(),
+          isNot(contains('preference.candidate')),
+          reason: '注册表 id 面不含内部候选工具',
+        );
+        expect(
+          registry.tools.length,
+          77,
+          reason:
+              'PA-1B 开工 census 实测 72 + PA-2B 步骤 7 的定时任务 5 项；'
+              '内部 schema 不计入注册表',
+        );
+      },
+    );
 
     test('七个模块的工具族齐备', () {
       final ids = registeredToolIds().toSet();
@@ -150,10 +165,10 @@ void main() {
       expect(ids.contains('kit.lunar'), isTrue);
     });
 
-    test('批 9/10/11/P1-1/P1-4/P1-6/P1-3/PA-0D-gap 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+    test('批 9/10/11/P1-1/P1-4/P1-6/P1-3/PA-0D-gap/PA-2B 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
         'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-1 的 schedule 5 项 + P1-4 的 7 个 '
         'sleep/habit + P1-6 的 notes.attachSummary + P1-3 的 7 个 ledger.budget / ledger.subscription '
-        '+ PA-0D-gap 的 ledger.subscription.setActive', () {
+        '+ PA-0D-gap 的 ledger.subscription.setActive + PA-2B 的 5 个 scheduled_task', () {
       final ids = registeredToolIds().toSet();
       final missing = _idsBeforeBatch9
           .where((String id) => !ids.contains(id))
@@ -170,6 +185,7 @@ void main() {
           ..._idsAddedInP1_6,
           ..._idsAddedInP13,
           ..._idsAddedInP13Gap,
+          ..._idsAddedInPA2B,
         }.toSet(),
         reason:
             '批 9 只新增 notes.* / habit.* 共 12 个 id；批 10 只新增 '
@@ -177,7 +193,8 @@ void main() {
             'P1-4 只新增 sleep.* 5 个 + habit.water_log / habit.exercise_log；'
             'P1-6 只新增 notes.attachSummary；P1-3 只新增 '
             'ledger.budget.* 2 个 + ledger.subscription.* 5 个；'
-            'PA-0D-gap 只新增 ledger.subscription.setActive',
+            'PA-0D-gap 只新增 ledger.subscription.setActive；'
+            'PA-2B 只新增 scheduled_task.add / query / pause / resume / run',
       );
     });
 

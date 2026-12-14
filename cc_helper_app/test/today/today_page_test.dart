@@ -5,6 +5,10 @@ import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
+import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
+import 'package:cc_helper_app/core_logic/scheduled_task/scheduled_task.dart';
+import 'package:cc_helper_app/notify/scheduled_task_engine.dart'
+    show kScheduledTaskTimingShort;
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
     hide todayIso;
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
@@ -15,6 +19,8 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/today/daily_plan_page.dart';
 import 'package:cc_helper_app/today/schedule_preferences.dart';
+import 'package:cc_helper_app/today/scheduled_task_center_page.dart'
+    show ScheduledTaskCenterPage;
 import 'package:cc_helper_app/today/today_items.dart';
 import 'package:cc_helper_app/today/today_page.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
@@ -729,6 +735,245 @@ void main() {
     expect(find.text('到期与逾期待办'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  // --------------------------------------------------------------------------
+  // PA-2B · 定时任务中心入口行（工单 §4 测试行 8 第二行）
+  // --------------------------------------------------------------------------
+
+  testWidgets('今日页入口行展示下一个即将执行的定时任务（暂停的不算）', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      <ScheduledTaskRecord>[
+        _stRecord(id: 'st_a', title: '交物业费', time: '09:00'),
+        _stRecord(id: 'st_b', title: '倒垃圾', time: '08:30'),
+        _stRecord(id: 'st_c', title: '每日记账', time: '08:00', paused: true),
+      ],
+    );
+    await _pa1aMount(tester, harness.container);
+
+    final entry = find.byKey(
+      const ValueKey<String>('today-scheduled-task-entry'),
+    );
+    expect(entry, findsOneWidget, reason: '有生效中的任务 → 入口行出现');
+    // 固定本地时 2026-12-14 08:00：st_b（今天 08:30）是下一个。
+    expect(
+      find.descendant(of: entry, matching: find.textContaining('下一步：倒垃圾')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: entry, matching: find.textContaining('每日记账')),
+      findsNothing,
+      reason: '暂停的任务不参与「下一个即将执行」',
+    );
+    // 不保证准点（评审 C5）：入口行第二行带同一份短句。
+    expect(
+      find.descendant(
+        of: entry,
+        matching: find.byKey(
+          const ValueKey<String>('today-scheduled-task-timing'),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: entry,
+        matching: find.text(kScheduledTaskTimingShort),
+      ),
+      findsOneWidget,
+      reason: '「到点后等下一次打开应用或后台扫描才执行」如实写在入口行上',
+    );
+
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScheduledTaskCenterPage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('没有生效中的定时任务 → 今日页不渲染入口行（不白占位）', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      <ScheduledTaskRecord>[
+        _stRecord(id: 'st_c', title: '每日记账', time: '08:00', paused: true),
+      ],
+    );
+    await _pa1aMount(tester, harness.container);
+
+    expect(
+      find.byKey(const ValueKey<String>('today-scheduled-task-entry')),
+      findsNothing,
+    );
+    expect(find.text('到期与逾期待办'), findsOneWidget, reason: '常规 section 照常');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('已执行完 / 已过期的一次性任务不进入口行（评审 C2）', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final doneAt = DateTime(2026, 12, 13, 9).millisecondsSinceEpoch;
+    final expiredAt = DateTime(2026, 12, 11, 9).millisecondsSinceEpoch;
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      <ScheduledTaskRecord>[
+        _stRecord(
+          id: 'st_done',
+          title: '昨天的一次性提醒',
+          time: '09:00',
+          repeat: scheduledTaskRepeatNone,
+          createdAt: doneAt,
+          lastRunAt: doneAt,
+          lastResult: scheduledTaskResultSuccess,
+        ),
+        _stRecord(
+          id: 'st_exp',
+          title: '过期的一次性提醒',
+          time: '09:00',
+          repeat: scheduledTaskRepeatNone,
+          createdAt: expiredAt,
+          consumedThrough: expiredAt,
+          lastResult: scheduledTaskResultFailed,
+        ),
+      ],
+    );
+    await _pa1aMount(tester, harness.container);
+
+    expect(
+      find.byKey(const ValueKey<String>('today-scheduled-task-entry')),
+      findsNothing,
+      reason: '只剩已结束的一次性任务 → 没有「下一个即将执行」，不白占位',
+    );
+    expect(find.textContaining('昨天的一次性提醒'), findsNothing);
+    expect(find.textContaining('过期的一次性提醒'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('生效中任务里混着已结束的一次性任务 → 入口行只取真正生效中的那条', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final doneAt = DateTime(2026, 12, 13, 9).millisecondsSinceEpoch;
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      <ScheduledTaskRecord>[
+        _stRecord(
+          id: 'st_done',
+          title: '昨天的一次性提醒',
+          time: '09:00',
+          repeat: scheduledTaskRepeatNone,
+          createdAt: doneAt,
+          lastRunAt: doneAt,
+          lastResult: scheduledTaskResultSuccess,
+        ),
+        _stRecord(id: 'st_b', title: '倒垃圾', time: '08:30'),
+      ],
+    );
+    await _pa1aMount(tester, harness.container);
+
+    final entry = find.byKey(
+      const ValueKey<String>('today-scheduled-task-entry'),
+    );
+    expect(entry, findsOneWidget);
+    expect(
+      find.descendant(of: entry, matching: find.textContaining('下一步：倒垃圾')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: entry, matching: find.textContaining('昨天的一次性提醒')),
+      findsNothing,
+      reason: '已执行完的一次性任务不会成为「下一个即将执行」',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('生效中任务的触发规则缺字段 → 入口行如实写「下次执行时间算不出来」', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    // 每周任务缺「周几」：落盘形状合法（记缺口），但读侧投影算不出时间。
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      <ScheduledTaskRecord>[
+        _stRecord(
+          id: 'st_gap',
+          title: '每周提醒',
+          time: '09:00',
+          repeat: scheduledTaskRepeatWeekly,
+        ),
+      ],
+    );
+    await _pa1aMount(tester, harness.container);
+
+    final entry = find.byKey(
+      const ValueKey<String>('today-scheduled-task-entry'),
+    );
+    expect(entry, findsOneWidget, reason: '有生效中任务 → 入口行仍出现');
+    expect(
+      find.descendant(of: entry, matching: find.textContaining('每周提醒')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: entry, matching: find.textContaining('下次执行时间算不出来')),
+      findsOneWidget,
+      reason: '算不出下次时间不伪装成一个时间（T5 点名的分支）',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('定时任务读失败 → 今日页不渲染入口行，其余 section 照常（不伪装成没有任务）', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      const <ScheduledTaskRecord>[],
+      brokenValue: '{这是坏的定时任务 JSON',
+    );
+    await _pa1aMount(tester, harness.container);
+
+    expect(
+      find.byKey(const ValueKey<String>('today-scheduled-task-entry')),
+      findsNothing,
+      reason: '读失败不渲染入口行（读态由中心页如实显示）',
+    );
+    expect(find.text('到期与逾期待办'), findsOneWidget, reason: '其余 section 不受影响');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('一次性任务执行点已过、仍在补发窗口内 → 入口行写「等下一次…补发」（评审 C9）', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final harness = await _scheduledTaskEntryHarness(
+      tester,
+      <ScheduledTaskRecord>[
+        // 执行点 = 昨天 09:00（建立于昨天 08:00）：已过、但在 1 天补发窗口内
+        // → 下一次扫描会补发。
+        _stRecord(
+          id: 'st_wait',
+          title: '昨天的一次性提醒',
+          time: '09:00',
+          repeat: scheduledTaskRepeatNone,
+          createdAt: DateTime(2026, 12, 13, 8).millisecondsSinceEpoch,
+        ),
+      ],
+    );
+    await _pa1aMount(tester, harness.container);
+
+    final entry = find.byKey(
+      const ValueKey<String>('today-scheduled-task-entry'),
+    );
+    expect(entry, findsOneWidget);
+    expect(
+      find.descendant(
+        of: entry,
+        matching: find.textContaining('2026-12-13 09:00（等下一次打开应用或后台扫描时补发）'),
+      ),
+      findsOneWidget,
+      reason: '不写「下次执行时间算不出来」（那与下一次扫描会补发的事实相反）',
+    );
+    expect(
+      find.descendant(
+        of: entry,
+        matching: find.textContaining('scheduled_task_next_run'),
+      ),
+      findsNothing,
+      reason: '不暴露内部原因码',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 /// PA-1A 夹具：固定本地日为 2026-12-07（时间轴只认「今天」）。
@@ -780,4 +1025,78 @@ String _createdEventId(CommandOutcome outcome) {
   expect(outcome.ok, isTrue, reason: '造数：日程创建失败（${outcome.reason}）');
   final data = outcome.data! as Map<String, dynamic>;
   return (data['event']! as Map<String, dynamic>)['id']! as String;
+}
+
+/// PA-2B · 造一条定时任务（默认每天某时刻；暂停 / 一次性 / 执行结果可选）。
+ScheduledTaskRecord _stRecord({
+  required String id,
+  required String title,
+  required String time,
+  bool paused = false,
+  String repeat = scheduledTaskRepeatDaily,
+  int? createdAt,
+  int? lastRunAt,
+  int? consumedThrough,
+  String? lastResult,
+}) {
+  final created =
+      createdAt ?? DateTime(2026, 12, 10, 8, 0).millisecondsSinceEpoch;
+  return ScheduledTaskRecord(
+    id: id,
+    title: title,
+    trigger: ScheduledTaskTrigger(repeat: repeat, time: time),
+    actionKind: scheduledTaskActionRemind,
+    action: const <String, dynamic>{},
+    status: paused ? scheduledTaskStatusPaused : scheduledTaskStatusActive,
+    createdAt: created,
+    updatedAt: created,
+    lastRunAt: lastRunAt,
+    consumedThrough: consumedThrough,
+    lastResult: lastResult,
+  );
+}
+
+/// PA-2B · 入口行夹具：固定本地时钟 2026-12-14 08:00（周一）。
+///
+/// 读侧投影用设备本地时区（生产装配），但时钟固定在本地 12-14 08:00 →
+/// 「下一个即将执行」的选择在任何真实时区下都确定（st_b 今天 08:30）。
+///
+/// [brokenValue] 非空 = 把定时任务键写成这段坏内容（造读失败；不写 [tasks]）。
+Future<({ProviderContainer container})> _scheduledTaskEntryHarness(
+  WidgetTester tester,
+  List<ScheduledTaskRecord> tasks, {
+  String? brokenValue,
+}) async {
+  tester.view.physicalSize = const Size(800, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final raw = FakeRawStore();
+  final queue = SerialWriteQueue();
+  final session = StorageSession(
+    StorageService(
+      rawStore: raw,
+      queue: queue,
+      todoStore: TodoStore(rawStore: raw, queue: queue),
+    ),
+  );
+  await session.load();
+  if (brokenValue != null) {
+    raw.seed(StorageKeys.scheduledTasks, brokenValue);
+  } else {
+    await session.service.scheduledTaskStore.mutate(
+      (current) => <ScheduledTaskRecord>[...current, ...tasks],
+    );
+  }
+  coreNow = () => DateTime(2026, 12, 14, 8, 0);
+  addTearDown(() => coreNow = DateTime.now);
+  final container = ProviderContainer(
+    overrides: [
+      storageSessionProvider.overrideWithValue(session),
+      secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+      scheduleClockProvider.overrideWithValue(() => DateTime(2026, 12, 14, 8)),
+    ],
+  );
+  addTearDown(container.dispose);
+  return (container: container);
 }
