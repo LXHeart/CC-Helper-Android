@@ -27,7 +27,7 @@
 3. **不做云端定时执行**：无后端无账号；关机 / 强停后到点不执行是系统边界，如实写进任务行说明，不当成 bug 修（:619）。
 4. **不把定时任务与记忆混表**：两表分离是设计前提（:620）。
 5. **删除不做 agent 工具**：只在界面上走确认门（§9-C6 :679 已定）。
-6. **不新增数据中心模块**：`DataCenterModule`（`lib/data_center/data_center_models.dart:19`）与 `ModuleKey`（`lib/storage/backup.dart:55`）都保持 8 值不动（§8 :654）。
+6. **不新增数据中心模块**。按第六节的批次基线，`DataCenterModule` 保持 8 值，`ModuleKey` 保持 9 值（PA-0D 已加入 `ledgerBudget`）。
 7. **主信封 schemaVersion 5 冻结不动**：新键照 notes/habits/schedule/sleep 独立键先例，不进主信封（`lib/storage/envelope.dart:337/:347/:355` 注释先例；§7 :639）。
 8. **记账联动不新增 actionKind**：用 `remind` 动作表达「到点提醒记账」，不自动入账、不强制（§5 :617、§9-C5 :678）。
 9. **巡检不进定时任务表**：巡检提醒由步骤 9 以独立设置项实现（用户 2026-12-11 开工确认拍板「做：新增独立设置项」，见「八、风险与待定项」第 1 条）；巡检不由用户自建定时任务创建、不新增 agent 工具、不新增 `actionKind`（§5 :617）。
@@ -210,3 +210,39 @@
 6. **执行引擎对 reminder_planner 的适配**：planner 当前是待办专用（`ReminderTaskSpec` :37 / `planTodoReminder` :304），定时任务计划点复用需适配输入形状——适配放引擎侧（本批新建代码），不改 `planTodoReminder` 既有签名与待办口径（避免碰 golden 与 P0-3 链路回归面）；若评审认为必须下沉进 planner，需先扩测试面再动。
 7. **第三章解析器依赖**：时刻解析走 PA-1A 新增的中文时刻解析器（设计文档 :493），若 PA-1A 尚未合入则 `scheduled_task.add` 先只接 `normalizeTimeArg`（`lib/agent/tools/date_arg.dart:72`），中文时刻追问兜底，待 PA-1A 合入后补接——按 LEDGER 序 PA-1A 在本批前，正常应已就位。
 8. **本机资源约束**：测试与构建由流程统一串行执行，工单不自行启动模拟器 / 并行构建（全局开发与验证约定）。
+
+---
+
+## 九、2026-12-14 落地核对与交接
+
+从开工版本 `5c4a2563` 到代码提交 `9869b7d5`，应用目录共改动 50 个文件。第二节列了 35 个不同路径，下表补列其余 15 个。其中 4 个已在步骤正文或测试计划中点名。表格放在文末，保留施工与评审期间引用的工单行号。
+
+| 补列路径（相对 `cc_helper_app/`） | 对应步骤与实际改动 |
+|---|---|
+| `lib/agent/data_repositories.dart` | 步骤 7，`ToolServices` 增加定时任务命令层 |
+| `lib/agent/persisted_data.dart` | 步骤 7，接收调用方注入的命令层，供工具与页面共用 |
+| `lib/settings/data_ops.dart` | 步骤 3，同步导出说明中的 22 键和读失败处理 |
+| `lib/today/scheduled_task_center_page.dart` | 步骤 8，新建任务中心页及共用命令层入口 |
+| `test/chat/scheduled_task_hooks_test.dart` | 步骤 5、7、9，覆盖回前台扫描、巡检频控和生产引擎工厂 |
+| `test/data_center/data_center_refresh_test.dart` | 步骤 8，设置页变长后先滚动再点清空记账，取消后仍须保留原值 |
+| `test/memory/personal_memory_store_test.dart` | 步骤 3，更新个人记忆导出的总键数断言 |
+| `test/notify/daily_ritual_trigger_test.dart` | 步骤 9，适配 `onAppResumed` 的可选时钟参数，保留简报和晨间卡的顺序检查 |
+| `test/settings/note_tag_limit_test.dart` | 步骤 8，设置页新增定时任务组，标签上限行仍在原组 |
+| `test/settings/scheduled_task_entry_test.dart` | 步骤 8，覆盖设置入口、排序、编辑、暂停恢复、手动执行、删除和异常状态 |
+| `test/settings/settings_test.dart` | 步骤 9，覆盖默认 3 天、修改、冷加载、非法值和频控日 |
+| `test/settings/settings_widget_gallery_entry_test.dart` | 步骤 8，检查设置页 13 组及顺序，步骤 9 仅在保质期组加一行 |
+| `test/storage/daily_plan_store_test.dart` | 步骤 3，更新 22 键集合，继续排除每日规划草稿 |
+| `test/storage/data_clear_module_test.dart` | 步骤 3，检查设置层导出 22 键并排除每日规划草稿 |
+| `test/today/today_page_test.dart` | 步骤 8，覆盖下一条任务、跳转、隐藏入口、已结束与等待补发状态 |
+
+**执行与验证**
+
+- 回到前台时依次执行既有提醒扫描、简报、晨间卡、定时任务扫描、物品巡检。这样简报无需等待定时引擎读取设备时区。后台在待办对账后检查定时任务。巡检只在前台执行，每个符合条件的自然日最多发一条汇总，列出最多三件物品。
+- 全量首次运行有 7 条失败。1 条源于设置行位于视口外，2 条涉及首次简报，4 条在清空后仍读到对话键。修订前台顺序及测试滚动操作后，定向测试通过 630 条，完整检查通过 3,872 条。工作流提交和总账提交 `de5e2ca4` 均通过提交前守卫。
+- 工作流结束后，主会话在 `05c4e0cf` 另行修正 `test/chat/chat_clear_history_test.dart` 的取消路径。原计数函数误读带双重 `_chat` 后缀的键，新增的基线断言实测读到 0 条。改用 `StorageKeys.chat` 后，格式检查和单文件分析通过，文件内 15 条用例全部通过。此补充只改测试，未重跑全量。
+- 自动化用例直接传入结构化工具参数，使用测试通知网关。真实对话解析、设备后台调度、通知可见性、中心页暂停恢复与失败文案、次日首次打开的巡检仍待真机验证。
+
+**待确认与后续交接**
+
+- 年任务新增 `month` 和闰日处理，生效中任务未送达暂缓接入 P0-3。这两项由主会话决定，用户尚未确认，详见 [README 第 14 节](../README.md) 第 10、11 项。C6 仅确认延期已记录。一次性任务计划日期限创建当天，指定其他日期会拒绝创建。
+- PA-3A 恢复时从 `payload['scheduledTasks']` 读取版本 1 的 `{version, tasks, updatedAt}`。清空槽名也是 `scheduledTasks`，本机存储键为 `shelf-life-manager-v1_scheduled_tasks`。PA-3A 原工单中单独写的 `scheduled_tasks` 容易混淆这两层。恢复需按实际导出字段读取，未确认草稿、`nextRunAt` 和巡检轻偏好均不在该负载内。
