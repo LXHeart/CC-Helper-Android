@@ -193,9 +193,12 @@ check(
   `backupKeys ${scene5.json.counted.backupKeys}`,
 );
 
-// 场景 6：备份键名带点（P0-C 的 chat.archives）也能数进去。同样要求这个键在真实代码里没有。
-if (liveJson.detail.backupKeyNames.includes("chat.archives")) {
-  check("场景6 插进去的备份键 chat.archives 不与真实键重名", false, "重名：去重后备份键数目不变，这条断言不成立");
+// 场景 6：备份键名带点（例如 P0-C 的 chat.archives）也能数进去。同样要求这个键在真实代码里没有：
+// 场景原本插 chat.archives，PA-3A 落地之后 exportBackup() 里已经有它，键名去重后数目不变，
+// 这条断言就不成立了（2026-12-15 查出来）。重名了就停下报错。
+const probe6 = "selftest.probe";
+if (liveJson.detail.backupKeyNames.includes(probe6)) {
+  check(`场景6 插进去的备份键 ${probe6} 不与真实键重名`, false, "重名：去重后备份键数目不变，这条断言不成立");
   console.log("自测没跑完：先给场景 6 换一个真实代码里没有、带点的备份键名。");
   process.exit(1);
 }
@@ -206,14 +209,14 @@ writeFileSync(
   insertAtBodyStart(
     readFileSync(storage6, "utf8"),
     "Future<StorageBackupResult> exportBackup",
-    "payload['chat.archives'] = <String, dynamic>{};",
+    `payload['${probe6}'] = <String, dynamic>{};`,
   ),
 );
 const scene6 = run(scene6Dir);
 check(
-  "场景6 带点的键名 chat.archives 被数进去",
+  "场景6 带点的键名 selftest.probe 被数进去",
   scene6.json.counted.backupKeys === liveJson.counted.backupKeys + 1 &&
-    scene6.json.detail.backupKeyNames.includes("chat.archives"),
+    scene6.json.detail.backupKeyNames.includes(probe6),
   JSON.stringify(scene6.json.detail.backupKeyNames.slice(-3)),
 );
 
