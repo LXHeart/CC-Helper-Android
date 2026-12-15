@@ -5,12 +5,40 @@
 
 ## 现在在哪
 
-- 运行编号：dwfrun-c833d397-c2ce-45ee-8ac6-ddb79f62c39a（接续自 dwfrun-c90c50cf-ae9e-49a9-9562-f6a1da38a532）
-- 开始时间：2026-12-14 07:32:20 +0800；最近更新：2026-12-14 19:06:02 +0800
-- 当前分支：feat/personal-agent-2026-12；HEAD：9869b7d5
-- 当前阶段：PA-2B：已完成
-- 状态：本次运行已完成
-- 一句话：十四个批次：落地 12 个；本次运行只做一批——PA-2B（实现 P1-C 定时任务中心）已完成：已落地并推送。
+- 运行编号：dwfrun-9a456ead-f9cd-4b93-b9e9-3d76991caa82（接续自 dwfrun-bc9b59ad-2df1-4106-abcf-27af3f56eda5）
+- 开始时间：2026-12-14 20:46:22 +0800；最近更新：2026-12-15 13:24:02 +0800
+- 当前分支：feat/personal-agent-2026-12；HEAD：1f87f11b
+- 当前阶段：PA-3A：没有做完
+- 状态：已停止——PA-3A 评审意见关不掉：定点再修一轮后仍有 3 条没关，主会话处理、收尾核对员复核后仍有 3 条没关或新发现——主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准。三条都认同，已由主会话直接处理并补用例；只动应用层与一份测试，不改 core.dart、todo.dart 及工单其余禁改文件，不新增依赖。
+C32（恢复名单按 ID 整条跳过）：recovery_reconciler.reconcile 的 onSnapshot 改为交出本轮读到的任务快照（id→任务）；reminder_commander 新增 sameReminderPlan（只比完成、截止日期与时刻、截止版本、提醒配置，不含账），sameReminderTask 改为先比它再比账（结果不变）；syncAll 的 skipTask 改为收任务；reminder_engine._reservedForBackup 只在任务与快照逐项相同时才跳过——阻塞期间改期、完成或新设提醒的任务立即交给普通同步，旧快照随后的撤桥因任务已改而退出；没改过的待裁决活账仍留给对账。
+用例（restore_backup_test.dart）：恢复首发阻塞时给名单内无账待办新设下一分钟的截止提醒，跨分钟前排桥且到点只投一次。
+C33（同版日程两轮重排不分先后）：schedule_reminder.dart 每轮全量同步在读库前取只增的批次号，发布门顺延取自己的批次号；各事件记下最近一次完成设备动作的批次与事件版本（_settled）；旧批次走到同一版事件时，更新批次已处理过就跳过，不按自己较晚的到达时刻重算、撤桥。顺延本身不受此限（它是对桥的纠正），记录只往更新的批次覆盖、不回退（事件已删除时移除）。
+用例：同版日程两轮重排，首轮跨过基础点后才放行也不撤销第二轮排好的顺延闹钟。
+C34（恢复旧包把 updatedAt 恢复成旧值）：scheduled_task_engine._claimAndRun 加参数 unconsumedOnly，只有到点扫描传 true——认领事务内再核「计划点严格晚于当前 consumedThroughMs」，否则按已消费返回；暂停补跑两条路径（resumeTask catchUp、confirmResumeCatchUp）保持默认 false、行为不变。
+用例：到点扫描等通知权限期间手动执行并重导扫描前的包，放行后按水位判已消费不重复执行（新增测试替身 _PermissionPausingGateway）。
+实际执行（主会话，运行停下、无子代理时，一次只跑一个）：
+1. 三条新用例：flutter test --concurrency=1 test/storage/restore_backup_test.dart --name "名单内无账待办|同版日程两轮重排|到点扫描等通知权限期间" → 3 条全过。
+2. 反向对照：三处修复各临时关掉再跑同三条 → C32「提醒对账和后续同步未收敛」、C33 多出一次 cancel:schedule:quiet、C34 executedCount 实际 1；随后五个源文件按字节还原（cmp 一致）。
+3. 导入这五个改动源文件的 13 个测试文件整体串行跑两遍（清理静态检查提示前后各一遍）→ 各 357 条全过、0 失败。
+4. 对六个改动文件 flutter analyze → 无问题。顺带清掉这三个文件里此前修订轮留下的 4 条静态检查提示（reminder_commander 2 条、schedule_reminder 1 条、测试文件 1 条），不改变行为。
+未执行：完整 npm run check、Kotlin 编译、真机——留给第 13 步门禁与后续。
+提醒：全量 flutter analyze 此刻还有 36 条问题（35 条提示，加 test/settings/auto_backup_preferences_test.dart:93 一处编译错误 SerialWriteQueue 未定义），都在我这次没碰的文件里、来自此前的施工与修订轮，留给门禁的修复轮。
+已知不在本次范围：日程基础点已过之后才开始的普通同步仍会按「过点不排」撤掉发布门顺延的闹钟（P1-1 既有行为，未运行验证）。
+- 一句话：十四个批次：落地 12 个；本次运行只做一批——PA-3A（实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份）没有做完——PA-3A 评审意见关不掉：定点再修一轮后仍有 3 条没关，主会话处理、收尾核对员复核后仍有 3 条没关或新发现——主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准。三条都认同，已由主会话直接处理并补用例；只动应用层与一份测试，不改 core.dart、todo.dart 及工单其余禁改文件，不新增依赖。
+C32（恢复名单按 ID 整条跳过）：recovery_reconciler.reconcile 的 onSnapshot 改为交出本轮读到的任务快照（id→任务）；reminder_commander 新增 sameReminderPlan（只比完成、截止日期与时刻、截止版本、提醒配置，不含账），sameReminderTask 改为先比它再比账（结果不变）；syncAll 的 skipTask 改为收任务；reminder_engine._reservedForBackup 只在任务与快照逐项相同时才跳过——阻塞期间改期、完成或新设提醒的任务立即交给普通同步，旧快照随后的撤桥因任务已改而退出；没改过的待裁决活账仍留给对账。
+用例（restore_backup_test.dart）：恢复首发阻塞时给名单内无账待办新设下一分钟的截止提醒，跨分钟前排桥且到点只投一次。
+C33（同版日程两轮重排不分先后）：schedule_reminder.dart 每轮全量同步在读库前取只增的批次号，发布门顺延取自己的批次号；各事件记下最近一次完成设备动作的批次与事件版本（_settled）；旧批次走到同一版事件时，更新批次已处理过就跳过，不按自己较晚的到达时刻重算、撤桥。顺延本身不受此限（它是对桥的纠正），记录只往更新的批次覆盖、不回退（事件已删除时移除）。
+用例：同版日程两轮重排，首轮跨过基础点后才放行也不撤销第二轮排好的顺延闹钟。
+C34（恢复旧包把 updatedAt 恢复成旧值）：scheduled_task_engine._claimAndRun 加参数 unconsumedOnly，只有到点扫描传 true——认领事务内再核「计划点严格晚于当前 consumedThroughMs」，否则按已消费返回；暂停补跑两条路径（resumeTask catchUp、confirmResumeCatchUp）保持默认 false、行为不变。
+用例：到点扫描等通知权限期间手动执行并重导扫描前的包，放行后按水位判已消费不重复执行（新增测试替身 _PermissionPausingGateway）。
+实际执行（主会话，运行停下、无子代理时，一次只跑一个）：
+1. 三条新用例：flutter test --concurrency=1 test/storage/restore_backup_test.dart --name "名单内无账待办|同版日程两轮重排|到点扫描等通知权限期间" → 3 条全过。
+2. 反向对照：三处修复各临时关掉再跑同三条 → C32「提醒对账和后续同步未收敛」、C33 多出一次 cancel:schedule:quiet、C34 executedCount 实际 1；随后五个源文件按字节还原（cmp 一致）。
+3. 导入这五个改动源文件的 13 个测试文件整体串行跑两遍（清理静态检查提示前后各一遍）→ 各 357 条全过、0 失败。
+4. 对六个改动文件 flutter analyze → 无问题。顺带清掉这三个文件里此前修订轮留下的 4 条静态检查提示（reminder_commander 2 条、schedule_reminder 1 条、测试文件 1 条），不改变行为。
+未执行：完整 npm run check、Kotlin 编译、真机——留给第 13 步门禁与后续。
+提醒：全量 flutter analyze 此刻还有 36 条问题（35 条提示，加 test/settings/auto_backup_preferences_test.dart:93 一处编译错误 SerialWriteQueue 未定义），都在我这次没碰的文件里、来自此前的施工与修订轮，留给门禁的修复轮。
+已知不在本次范围：日程基础点已过之后才开始的普通同步仍会按「过点不排」撤掉发布门顺延的闹钟（P1-1 既有行为，未运行验证）。
 - 落地策略：每个全绿批次都推送到 main；P1-A 规划草稿键：新增清空槽
 
 ## 起点
@@ -38,8 +66,8 @@
 | PA-1A | 实现 P1-B 中文时刻解析、预估时长与时间块冲突检测 | 已落地（此前运行） |  |  |  |
 | PA-1B | 实现 P1-D 关于你页、可信度与过期、不记模式、候选偏好 | 已落地（此前运行） |  |  |  |
 | PA-2A | 实现 P1-A 晨间规划、晚间复盘与负荷上限 | 已落地（此前运行） |  |  |  |
-| PA-2B | 实现 P1-C 定时任务中心 | 已落地并推送 | 提交 9869b7d5 | 3 次重试后通过；口径 工具 77 / 备份键 22 / 清空槽 15 / journal v9 / ModuleKey 9 / 数据中心模块 8 | 父提交 5c4a2563；已推送到 main |
-| PA-3A | 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 | 未开始 |  |  |  |
+| PA-2B | 实现 P1-C 定时任务中心 | 已落地（此前运行） |  |  |  |
+| PA-3A | 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 | 未完成（运行在此停下） |  |  | 父提交 1f87f11b |
 | PA-4A | 收尾：同步文档、构建发行包、整理真机验收清单 | 未开始 |  |  |  |
 
 ## 设计文档问题与待定事项
@@ -158,6 +186,10 @@
 - 〔待定〕第九章：gap P5（认同已改）：§7 工具行条件式「63（若 PA-0C 前批次含 P1-6 则 64）」改为定值「64（PA-0B 已合入 p1-6-notes-search，README.md:89；本批预期 tools:64）→64 不变」，避免条件式被照抄进对账预期触发无谓停等
 - 〔待定〕第九章：两份工单的「五项口径」已统一为「六项口径（census 六键）」（PA-0C §7/§9、PA-0C-gap §1/步骤 9/测试计划/§7/验收对照逐处替换；PA-0C.md:109 的「文档同步五项」是步骤 11 子项计数 ①–⑤，非口径数，保留）
 - 〔待定〕第九章：八条意见全部认同并改毕，无保留意见；修订后文件 PA-0C.md 162 行、PA-0C-gap.md 136 行；census.mjs 为只读清点脚本（不在 flutter/dart/npm/npx/gradle/adb/java 禁用清单内，仅读源码输出 JSON），已实际运行验证；未运行任何测试或构建
+- 〔待定〕PA-3A：评审意见定点再修一轮后仍有 3 条没关（C32、C33、C34），在「定点再修后意见仍没关怎么办」停下时由主会话直接处理——主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准。三条都认同，已由主会话直接处理并补用例；只动应用层与一份测试，不改 core.dart、todo.dart 及工单其余禁改文件，不新增依赖。
+C32（恢复名单按 ID 整条跳过）：recovery_reconciler.reconcile 的 onSnapshot 改为交出本轮读到的任务快照（id→任务）；reminder_commander 新增 sameReminderPlan（只比完成、截止日期与时刻、截止版本、提醒配置，不含账），sameReminderTask 改为先比它再比账（结果不变）；syncAll 的 skipTask 改为收任务；reminder_engine._reservedForBackup 只在任务与快照逐项相同时才跳过——阻塞期间改期、完成或新设提醒的任务立即交给普通同步，旧快照随后的撤桥因任务已改而退出；没改过的待裁决活账仍留给对账。
+用例（restore_backup_test.dart）：恢复首发阻塞时给名单内无账待办新设下一分钟的截止提醒，跨分钟前排桥且到点只投一次。
+C33（同版日程两轮重排不分先后）：schedule_reminder.dart 每轮全量同步在读库前取只增的批次号，发布门顺延取自己的批次号；各事件记下最近一次完成设备动作的批次与事件版本（_sett…[已截断，原长 1743 字符]；已派收尾核对员只读复核，复核之后才进门禁。
 
 ## 停下来等人的记录
 
@@ -182,3 +214,27 @@
 M4：`_intendedReminder` 回落到仪式默认时只替换 mode、保留其余键——写成 `{...?todoNormalizeReminder(existing), ...kRitualDefaultReminder}`（existing 为 null 时即 kRitualDefaultReminder），不要整份替换掉 sound / occurrence。背景：数据中心表单里「按产品默认策略」是显式选项，payload 是 {mode:'default', sound:<用户选>}；整份替换会把用户选的 sound 归一成 inherit。做到：①显式选「按产品默认策略」的条目确认后 mode 变成 atDeadline、声音等其余键保留；②新建待办的缺省 {mode:'default', sound:'inherit'} 仍落 atDeadline（工单步骤 5）；③文件头/注释如实写清「把 mode:'default' 视为未显式配置」是主会话按工单步骤 5 的读法、用户尚未确认，且这条显式选择（按产品默认策略）也只改 mode 不改声音；④补用例：{mode:'default', sound:'chime'} → 确认后 {mode:'atDeadline', sound:'chime'}；null 与 {mode:'default', sound:'inherit'} → atDeadline（sound 为 inherit）；确认前 label 若已说明 mode 会被改写就保持。不要试图区分「命令层自动写入的 default」与「用户显式选的 default」——那要新增来源字段，本批不做。
 M5：`today/daily_plan_page.dart` 的日程「改期到明天」失败分支不再一律走 todoReasonText：加一个小助手，`ritual_*` 开头的码走 todoReasonText（M2 已补好人类文案），其余码走 scheduleReasonText（避免 notFound/readFailed/saveFailed 显示成「待办」、schedule_start_date_invalid 漏内部码）。不要改 scheduleReasonText 本体的码表（它与 schedule_tools.dart 的 reasonText 有逐条一致的约定 AUX-AC-31，别破坏）。补用例：日程改期失败返回 errScheduleStartDateInvalid / reasonNotFound / 一个 ritual_* 码时，页面文案都是人类文案、不含内部码。
 - 2026-12-14 16:00:52 +0800｜PA-2B｜评审意见关不掉怎么办｜处置：retry｜主会话裁决（用户尚未答复，按纪律不放宽标准）：只定点修复 T8 与 T11。T8：补不 override scheduledTaskCommandsProvider、经真实 toolServicesProvider 取命令层的测试，pause() 成功以验证生产 engineFactory；再测工厂抛错返回 scheduled_task_engine_unavailable 且存储不变。T11：在 scheduled_task_tools_test.dart 直接导入 agent/commands/todo_commands.dart 的 TodoCommands。其他意见不动；Dart/Flutter 检查由流程统一串行门禁执行。
+- 2026-12-15 09:13:14 +0800｜PA-3A｜评审意见关不掉怎么办｜处置：retry｜主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准，选再修一轮。仍没关的意见 9 条：C17、C19、T13、C23、C24、C25、C26、C27、C28。换新的修订员与确认员；再修之后仍有没关的会回来再问一次，不会自动算作接受。
+- 2026-12-15 12:28:15 +0800｜PA-3A｜再修一轮后意见仍没关怎么办｜处置：retry｜主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准，定点再修下面点名的意见。
+点名的五条都认同，按确认员的建议修并补用例；都在应用层解决，不改 core.dart、todo.dart 及工单其余禁改文件，不新增依赖。
+C26：全量重排已经串行，剩下的是发布门日程回调的顺延分支——_handleScheduleCallback 读完日程后还异步读权限和开关，_applySchedule 的 defer 分支仍按读到的旧事件直接排桥。排桥前在同一事件的串行段内重读日程：事件已删或 updatedAt 变了就不排，返回值能区分「没排」；排完再重读，变了就按最新事件重算。走 syncAll 的 reconcile 分支不动。
+C28：认领占位（lastError 为 kScheduledTaskErrorClaimPending）和最终结果共用同一执行点与水位。水位与 lastRunAt 相等时，包内是占位而本机是同一执行点的最终结果，保留本机的 lastResult 与 lastError；反过来本机是占位、包内是最终结果时，也不让占位盖掉最终结果。补用例：认领期间导出的包，在本机写完成功或带具体原因的失败后恢复，任务行显示确认后的结果。
+C29：把「发布前的资格」（任务在、未完成、同版本、同认领）和「发布后的结果归属」（投递凭据仍是这一笔）分开判断。发布后的回写只核对凭据与账上的 generation、consumedAtEpoch 一致，任务此时已完成也照常把结果记下（成功记 ok，失败把凭据置为不再在途），不改完成状态；发布前那次复核仍要求未完成。补确认员列的交错用例，断言只投一次。
+C30：恢复对账在途时不再一律延后。普通同步照常跑，但跳过对账名单里的任务（对账开始时读到的那批），名单外的任务（含用户新建的）立即处理；名单里的过期活账在对账裁决前不被普通同步降级；对账自己写账引起的同步仍合并到对账结束后。补确认员列的用例，核对新任务的设备排程与账。
+C31：扫描的队列任务里不再经会话的 load() 等后面的重载。入队前已经装载过，出队后直接读当前内存态并检查读状态，是错误态就不写、如实返回。补确认员列的用例：同一会话先阻塞队首，再依次排入扫描和错误重载，放行后两者和后续写入都能结束。
+做不通的不要硬做，停下来说清卡点再来问。全程不运行测试；用例写完整，未执行前不标通过，交接里单列待核对与未实测项。
+- 2026-12-15 13:20:03 +0800｜PA-3A｜定点再修后意见仍没关怎么办｜处置：handled｜主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准。三条都认同，已由主会话直接处理并补用例；只动应用层与一份测试，不改 core.dart、todo.dart 及工单其余禁改文件，不新增依赖。
+C32（恢复名单按 ID 整条跳过）：recovery_reconciler.reconcile 的 onSnapshot 改为交出本轮读到的任务快照（id→任务）；reminder_commander 新增 sameReminderPlan（只比完成、截止日期与时刻、截止版本、提醒配置，不含账），sameReminderTask 改为先比它再比账（结果不变）；syncAll 的 skipTask 改为收任务；reminder_engine._reservedForBackup 只在任务与快照逐项相同时才跳过——阻塞期间改期、完成或新设提醒的任务立即交给普通同步，旧快照随后的撤桥因任务已改而退出；没改过的待裁决活账仍留给对账。
+用例（restore_backup_test.dart）：恢复首发阻塞时给名单内无账待办新设下一分钟的截止提醒，跨分钟前排桥且到点只投一次。
+C33（同版日程两轮重排不分先后）：schedule_reminder.dart 每轮全量同步在读库前取只增的批次号，发布门顺延取自己的批次号；各事件记下最近一次完成设备动作的批次与事件版本（_settled）；旧批次走到同一版事件时，更新批次已处理过就跳过，不按自己较晚的到达时刻重算、撤桥。顺延本身不受此限（它是对桥的纠正），记录只往更新的批次覆盖、不回退（事件已删除时移除）。
+用例：同版日程两轮重排，首轮跨过基础点后才放行也不撤销第二轮排好的顺延闹钟。
+C34（恢复旧包把 updatedAt 恢复成旧值）：scheduled_task_engine._claimAndRun 加参数 unconsumedOnly，只有到点扫描传 true——认领事务内再核「计划点严格晚于当前 consumedThroughMs」，否则按已消费返回；暂停补跑两条路径（resumeTask catchUp、confirmResumeCatchUp）保持默认 false、行为不变。
+用例：到点扫描等通知权限期间手动执行并重导扫描前的包，放行后按水位判已消费不重复执行（新增测试替身 _PermissionPausingGateway）。
+实际执行（主会话，运行停下、无子代理时，一次只跑一个）：
+1. 三条新用例：flutter test --concurrency=1 test/storage/restore_backup_test.dart --name "名单内无账待办|同版日程两轮重排|到点扫描等通知权限期间" → 3 条全过。
+2. 反向对照：三处修复各临时关掉再跑同三条 → C32「提醒对账和后续同步未收敛」、C33 多出一次 cancel:schedule:quiet、C34 executedCount 实际 1；随后五个源文件按字节还原（cmp 一致）。
+3. 导入这五个改动源文件的 13 个测试文件整体串行跑两遍（清理静态检查提示前后各一遍）→ 各 357 条全过、0 失败。
+4. 对六个改动文件 flutter analyze → 无问题。顺带清掉这三个文件里此前修订轮留下的 4 条静态检查提示（reminder_commander 2 条、schedule_reminder 1 条、测试文件 1 条），不改变行为。
+未执行：完整 npm run check、Kotlin 编译、真机——留给第 13 步门禁与后续。
+提醒：全量 flutter analyze 此刻还有 36 条问题（35 条提示，加 test/settings/auto_backup_preferences_test.dart:93 一处编译错误 SerialWriteQueue 未定义），都在我这次没碰的文件里、来自此前的施工与修订轮，留给门禁的修复轮。
+已知不在本次范围：日程基础点已过之后才开始的普通同步仍会按「过点不排」撤掉发布门顺延的闹钟（P1-1 既有行为，未运行验证）。
