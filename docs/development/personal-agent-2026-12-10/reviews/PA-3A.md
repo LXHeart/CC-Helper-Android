@@ -1,6 +1,6 @@
 # PA-3A 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 评审留痕
 
-> 由工作流脚本按记录渲染。运行编号 dwfrun-9a456ead-f9cd-4b93-b9e9-3d76991caa82（接续自 dwfrun-bc9b59ad-2df1-4106-abcf-27af3f56eda5）。
+> 由工作流脚本按记录渲染。运行编号 dwfrun-faa414a6-d5d4-412a-94dd-b985e4cf4511（接续自 dwfrun-9a456ead-f9cd-4b93-b9e9-3d76991caa82）。
 
 - 第 1 步：已在 cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/MainActivity.kt:287 接入无参 openDocument，使用 SAF 选择 JSON，在后台经 ContentResolver 严格读取 UTF-8。读取有独立的待回复槽，成功返回原文，用户取消返回 null，失败返回带原因码的平台错误。按工单第 1–2 步共用测试计划新增了 cc_helper_app/test/storage/saf_read_bridge_test.dart:12。
 - 第 2 步：已在 cc_helper_app/lib/storage/backup.dart:177、:207、:223 新增 kSafOpenDocumentMethod、SafReadResult 和 readDocumentViaSaf()。读桥原样返回文件文本，仅将 null 视为用户取消，平台异常保留原因码，既有 saveDocumentViaSaf()（同文件第 185 行）未改。共用测试 cc_helper_app/test/storage/saf_read_bridge_test.dart:64、:90、:101 补充了未知平台错误码透传、插件缺失及错误回包的精确断言。
@@ -344,7 +344,7 @@ C31：扫描的队列任务里不再经会话的 load() 等后面的重载。入
 - C30：已关闭——cc_helper_app/lib/notify/reminder_engine.dart:104-142、cc_helper_app/lib/notify/recovery_reconciler.dart:342-351 和 cc_helper_app/lib/notify/reminder_commander.dart:283-295 让恢复快照外的新任务立即同步，cc_helper_app/test/storage/restore_backup_test.dart:1144-1190 断言首发阻塞时新建任务已排桥、跨分钟后账仍有效且经发布门仅投一次。
 - C31：已关闭——cc_helper_app/lib/agent/cross_domain.dart:406-433、460-464 在入队前等待装载，队列内使用 cc_helper_app/lib/agent/persisted_data.dart:399-413 和 cc_helper_app/lib/agent/cross_domain.dart:125-133、151-183 的已装载读写入口，cc_helper_app/test/agent/cross_domain_backup_test.dart:619-661 覆盖同会话堵住队首后依次排扫描、错误重载并验证后续保存完成（本次五项均仅静态核对源码，按分工未运行测试、未连接设备、未启动服务）。
 
-## 收尾核对（主会话处理剩余意见）
+## 第一次收尾核对（运行 dwfrun-9a456ead-f9cd-4b93-b9e9-3d76991caa82，以下为当时记录）
 - 处理说明：主会话的决定（2026-12-15，用户未在场、尚未答复）：不替用户放宽标准。三条都认同，已由主会话直接处理并补用例；只动应用层与一份测试，不改 core.dart、todo.dart 及工单其余禁改文件，不新增依赖。
 C32（恢复名单按 ID 整条跳过）：recovery_reconciler.reconcile 的 onSnapshot 改为交出本轮读到的任务快照（id→任务）；reminder_commander 新增 sameReminderPlan（只比完成、截止日期与时刻、截止版本、提醒配置，不含账），sameReminderTask 改为先比它再比账（结果不变）；syncAll 的 skipTask 改为收任务；reminder_engine._reservedForBackup 只在任务与快照逐项相同时才跳过——阻塞期间改期、完成或新设提醒的任务立即交给普通同步，旧快照随后的撤桥因任务已改而退出；没改过的待裁决活账仍留给对账。
 用例（restore_backup_test.dart）：恢复首发阻塞时给名单内无账待办新设下一分钟的截止提醒，跨分钟前排桥且到点只投一次。
@@ -363,3 +363,22 @@ C34（恢复旧包把 updatedAt 恢复成旧值）：scheduled_task_engine._clai
 - C32：已关闭——cc_helper_app/lib/notify/recovery_reconciler.dart:343-353 交出本轮任务快照，cc_helper_app/lib/notify/reminder_engine.dart:128-150 与 cc_helper_app/lib/notify/reminder_commander.dart:169-190、250-257、293-307 按完成状态、截止时间、版本和提醒配置放行变更，撤桥前再核对任务及台账，cc_helper_app/test/storage/restore_backup_test.dart:1209-1255 已断言原无账任务跨分钟前排桥、未改活账受保护、旧快照不撤新桥且两次回调只投一次（本轮仅静态核对，按要求未运行测试）。
 - C33：未关闭——cc_helper_app/lib/notify/schedule_reminder.dart:109-118、145-152、175-187、211-229 在同一 isolate 内能拦住已登记的旧批次，但新批次排桥成功后若复读失败就没有登记，旧批次仍可过点撤桥，且 cc_helper_app/test/storage/restore_backup_test.dart:1495-1498、1625-1652 用的是 07:30 截止时提醒，按 cc_helper_app/lib/notify/reminder_planner.dart:460-469、513-514 和 cc_helper_app/lib/notify/publish_gate.dart:185-188，07:33 已超窗，未覆盖意见要求的 08:05 仍可投递的顺延目标（未运行测试）。
 - C34：已关闭——cc_helper_app/lib/storage/storage_service.dart:4674-4703、4796-4798 保留同规则较新水位与执行时刻，cc_helper_app/lib/notify/scheduled_task_engine.dart:1218-1225、1356-1362、1877-1885、1899-1906、1922-1961 仅对普通到点扫描在认领事务内拒绝不晚于现水位的计划点，两条确认补跑路径不受此限，cc_helper_app/test/storage/restore_backup_test.dart:400-413、1846-1899 已断言权限等待期间手动执行再重导旧包后仅有一条待办且执行时间和水位均未回退（未运行测试）。
+- **C35（high）** cc_helper_app/lib/notify/schedule_reminder.dart:180-186、203-228，cc_helper_app/lib/notify/todo_alarm_bridge.dart:184-189、211-243：新批次即使排桥返回 false 或撤桥失败，只要复读内容一致也会写入 _settled。若第二轮临时排桥失败、第一轮在基础点前恢复且桥已可用，第一轮仍被跳过，设备上可能没有任何闹钟。 → 建议：按设备动作返回值记录是否成功，保留此前成功的记录，成功排桥后也要防止复读异常丢掉本次记录。补测第二轮返回 false、第一轮过点前接手成功，以及排桥成功后复读一次失败、旧批次跨点放行两种顺序。
+- **C36（low）** cc_helper_app/lib/notify/schedule_reminder.dart:112-126、149-152、175-177、211-225：静态 _settled 为每个处理过的日程保留记录，普通删除或导入另一批日程后，已消失的 ID 不再进入遍历，首次复读发现已删除也会提前返回。只有设备动作在途时恰逢删除才会执行 remove，长期运行时历史 ID 会持续累积。 → 建议：按仍在执行的批次保留必要记录，当没有更早的同步批次可能访问时释放对应记录，并覆盖多轮导入、删除及清空后的回收。
+
+## 第二次收尾核对（主会话处理剩余意见）
+- 处理说明：主会话于 2026-12-15 决定直接修复并再次交独立复核，未代用户接受任何未关闭项。上次收尾核对确认 C32、C34 已关闭，C33 的登记时机与用例覆盖未达标，并新发现 C35、C36。原件见 29186790 与上一运行的收尾核对记录，改动前已在本地保留 1c9b8ebe。以下五项请按当前代码逐条核对，原意见中的行号指修复前版本。
+C32 由恢复对账交出任务快照，普通同步按完成状态、截止日期及时刻、截止版本与提醒配置比较任务。名单内新设提醒也能及时排程，未改动的待裁决活账仍受保护。用例覆盖阻塞期间为无账待办设下一分钟提醒、跨分钟前排桥、到点只发一次。
+C33 日程同步在读库前取批次号，发布门顺延单独取号。设备操作成功即在复读前登记。更新批次已处理同一版本时，旧批次跳过。用例改成 08:30 开始、提前一小时，第二轮在 07:30 前排好顺延闹钟，07:31 放行首轮仍保留 08:05 的目标，到点经发布门只投一次。
+C34 定时任务只在普通扫描认领事务中要求计划点晚于当前消费水位。明确确认的暂停补跑保留原行为。用例覆盖等待权限期间手动执行、重导旧包、再放行扫描。
+C35 排程和撤销返回失败不登记，保留之前的成功记录。新增两条用例，分别覆盖新批次排程失败后首轮过点前接手、排程成功后复读失败且首轮跨点放行不撤销。
+C36 全量同步与顺延都在 finally 中注销批次。没有更早批次可能读取的登记随即移除，没有在途批次时清空。用例覆盖多轮替换、删除和清空后登记数归零。以上用例在 test/storage/restore_backup_test.dart。
+主会话串行验证了四条日程用例。反向对照中，忽略设备返回值、延后登记、不回收、取消跳过分别触发 1、1、4、2 条预期失败，每次都按字节还原。八个相关文件 335 条通过。
+按正式检查的格式策略整理已跟踪文件后，修复静态分析的 46 条问题，其中包括测试缺少队列导入、恢复分支仅在返回 Future 时等待。全量 flutter analyze 无问题。本批 21 个测试文件首次 558 通过、17 失败。修复对话页测试视口、生命周期迁移顺序、会话与队列创建环境和归档回收的等待条件后，复测 575 条通过。
+主会话额外启动的一遍 npm run check 已中止，未计通过。中断前有 11 条清空入口点击失败、1 条示例日期与系统日期重合，小组件启动用例还在等待。另改三个测试文件，点击前滚动到目标，笔记日期避开设备当天且保留整包断言，小组件让内存盘事务与平台消息各自推进，暂停写入时检查快照并在放行后核对业务读取。三个文件定向 28 + 6 条通过，静态分析无问题。请一并核对这些测试的断言是否有效。
+完整检查由第 13 步执行。Kotlin 编译另行核对。真机走查和装机仍暂缓。
+- C32：已关闭——本次仅静态核对，未运行测试、构建或设备检查，cc_helper_app/lib/notify/recovery_reconciler.dart:343-347 交出任务快照，cc_helper_app/lib/notify/reminder_engine.dart:128-150 与 cc_helper_app/lib/notify/reminder_commander.dart:172-184 按完成状态、截止日期及时刻、版本和提醒配置保护未变任务，cc_helper_app/test/storage/restore_backup_test.dart:1224-1271 断言名单内无账待办新设提醒后跨分钟前已排桥、超窗活账仍保留、到点回放实际载荷只发布一次。
+- C33：已关闭——cc_helper_app/lib/notify/schedule_reminder.dart:109-128、151-166、241-255 在读库前取批次号，顺延独立取号，旧轮遇到更新轮已处理的同版事件即跳过，cc_helper_app/test/storage/restore_backup_test.dart:1640-1689 用 08:30 开始、提前一小时的同版事件断言 07:31 放行首轮后仍仅有一次排桥且 08:05 目标有效。
+- C34：已关闭——cc_helper_app/lib/storage/storage_service.dart:4684-4709 保留同规则的较新水位和执行时刻，cc_helper_app/lib/notify/scheduled_task_engine.dart:1877-1885、1922-1959 在普通扫描的认领事务中拒绝不晚于当前水位的计划点，两个明确补跑入口 1218-1225、1356-1362 沿用默认分支，cc_helper_app/test/storage/restore_backup_test.dart:1946-1999 断言等待权限时手动执行再重导旧包后只创建一条待办且执行时刻不回退。
+- C35：已关闭——cc_helper_app/lib/notify/schedule_reminder.dart:191-199、273-293 将排桥和撤桥的实际返回值传给登记函数，失败时不动此前记录，成功时先登记再复读，cc_helper_app/test/storage/restore_backup_test.dart:1701-1734 覆盖新轮排桥失败后旧轮接手和成功后复读失败仍挡住过点旧轮撤桥两种顺序。
+- C36：已关闭——cc_helper_app/lib/notify/schedule_reminder.dart:137-139、164-166、202-213 在全量同步和顺延的 finally 中注销批次，按最早在途批次清除无用记录并在全部结束时清空，cc_helper_app/test/storage/restore_backup_test.dart:1679-1689、1736-1752 断言重叠期间保留登记、结束后归零及多轮替换和清空后不累积。
