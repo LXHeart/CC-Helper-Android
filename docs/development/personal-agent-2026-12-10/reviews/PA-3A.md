@@ -1,6 +1,6 @@
 # PA-3A 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 评审留痕
 
-> 由工作流脚本按记录渲染。运行编号 dwfrun-faa414a6-d5d4-412a-94dd-b985e4cf4511（接续自 dwfrun-9a456ead-f9cd-4b93-b9e9-3d76991caa82）。
+> 由工作流脚本按记录渲染。运行编号 dwfrun-fc5d5ada-4d6c-427d-8c2e-4606e5938701（接续自 dwfrun-faa414a6-d5d4-412a-94dd-b985e4cf4511）。
 
 - 第 1 步：已在 cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/MainActivity.kt:287 接入无参 openDocument，使用 SAF 选择 JSON，在后台经 ContentResolver 严格读取 UTF-8。读取有独立的待回复槽，成功返回原文，用户取消返回 null，失败返回带原因码的平台错误。按工单第 1–2 步共用测试计划新增了 cc_helper_app/test/storage/saf_read_bridge_test.dart:12。
 - 第 2 步：已在 cc_helper_app/lib/storage/backup.dart:177、:207、:223 新增 kSafOpenDocumentMethod、SafReadResult 和 readDocumentViaSaf()。读桥原样返回文件文本，仅将 null 视为用户取消，平台异常保留原因码，既有 saveDocumentViaSaf()（同文件第 185 行）未改。共用测试 cc_helper_app/test/storage/saf_read_bridge_test.dart:64、:90、:101 补充了未知平台错误码透传、插件缺失及错误回包的精确断言。
@@ -382,3 +382,19 @@ C36 全量同步与顺延都在 finally 中注销批次。没有更早批次可�
 - C34：已关闭——cc_helper_app/lib/storage/storage_service.dart:4684-4709 保留同规则的较新水位和执行时刻，cc_helper_app/lib/notify/scheduled_task_engine.dart:1877-1885、1922-1959 在普通扫描的认领事务中拒绝不晚于当前水位的计划点，两个明确补跑入口 1218-1225、1356-1362 沿用默认分支，cc_helper_app/test/storage/restore_backup_test.dart:1946-1999 断言等待权限时手动执行再重导旧包后只创建一条待办且执行时刻不回退。
 - C35：已关闭——cc_helper_app/lib/notify/schedule_reminder.dart:191-199、273-293 将排桥和撤桥的实际返回值传给登记函数，失败时不动此前记录，成功时先登记再复读，cc_helper_app/test/storage/restore_backup_test.dart:1701-1734 覆盖新轮排桥失败后旧轮接手和成功后复读失败仍挡住过点旧轮撤桥两种顺序。
 - C36：已关闭——cc_helper_app/lib/notify/schedule_reminder.dart:137-139、164-166、202-213 在全量同步和顺延的 finally 中注销批次，按最早在途批次清除无用记录并在全部结束时清空，cc_helper_app/test/storage/restore_backup_test.dart:1679-1689、1736-1752 断言重叠期间保留登记、结束后归零及多轮替换和清空后不累积。
+
+### 第二次收尾核对新增意见
+
+出自运行 dwfrun-faa414a6-d5d4-412a-94dd-b985e4cf4511。本轮测试意见原编号 T1，与首轮重名，此处及之后统一记为 T18。
+- **C37（high）** cc_helper_app/lib/notify/reminder_engine.dart:118-135、147-150，cc_helper_app/lib/agent/commands/todo_commands.dart:258-279，cc_helper_app/lib/core_logic/todo/todo.dart:821-833，cc_helper_app/lib/notify/reminder_commander.dart:599-646，cc_helper_app/lib/notify/publish_gate.dart:169-172、276-279：恢复首发阻塞期间，给无账待办设 18:01 截止提醒，等排桥完成后又改成 19:01 截止、提前一小时提醒，两次基础点都是 18:01，但第二次编辑递增了截止版本并保留活账。普通同步和恢复收尾都会命中 sameTarget 而不更新桥上的载荷，旧快照也无法处理已改任务，到点唯一的旧版本载荷会被发布门按 oldRevision 丢弃。 → 建议：让截止版本变化时即使目标时刻相同也能用新版本重挂闹钟，保持同目标不空增技术代。补测阻塞期间连续上述两次编辑，在 18:01 前放行恢复，核对最后有效载荷的截止版本与库内相同并回放验证只发一次。
+- **T18（medium）** cc_helper_app/test/storage/restore_backup_test.dart:484-497、1507-1509、1685-1698，cc_helper_app/test/notify/reminder_engine_fakes.dart:52-59，cc_helper_app/lib/notify/publish_gate.dart:179-183、348-349：新增的 08:05 投递断言把手写的 deferredAlarm 送入发布门，桥状态只核对了 ID、版本和时刻。若实际排桥载荷的 generation 误改为非零，真实回调会转入重新对账，测试仍会拿固定的 0 得到已投递结果。 → 建议：从 bridge.scheduled.single 取出本轮实际载荷，核对 source 和目标时刻，并用同一载荷两次调用发布门，保留只发布一次的断言。
+
+## 第三次收尾核对（主会话处理新增意见）
+- 处理说明：主会话在 2026-12-15 对第二次收尾核对新增的 C37 与 T18（原输出 T1）逐项修复。两次独立核对原记录见 29186790、42f38ecb。C32 至 C36 在第二次复核中均已关闭。本次未替用户接受缺陷。原意见行号指修复前版本。
+C37 在真实恢复监听的测试中已复现。18:01 截止改成 19:01 截止并提前一小时提醒，设备载荷版本实际为 2，库内为 3。TodoStore 在写入成功且活账技术代相同时记录改期后的版本。指挥器在同一目标重挂前重新核对该标记，成功才按版本和技术代确认。失败可重试，并发同步不重复更新。标记只留本会话，终态、删除、换代、清空及待办恢复提交时清理，冷启动和恢复对账仍按现行记录强制重挂。
+恢复测试在到点前结束阻塞，断言实际载荷版本 3、技术代 1、目标不变，旧载荷被拒绝，实际新载荷重复回调只投一次。指挥器另测普通与免打扰两个分支，包括写盘失败、排程失败、并发重试和仅改标题。
+T18 改用 bridge.scheduled.single，核对来源、目标、编号、截止版本与技术代，08:05 用同一个设备载荷回调两次，核对只投一次。临时将日程技术代改为 1 后，测试在实际值 1 与期望值 0 不符处失败。
+主会话验证了六条定向用例和两条重试用例，四个改动文件 flutter analyze 无问题。单独去掉冷启动联动透传或三条规则中的任一观测点，各在相应断言处失败。五次反向对照都按字节还原，五条正向复测通过。Android 调试 Kotlin 离线缺少 checker-qual 3.41.0，改由项目的依赖源解析后 :app:compileDebugKotlin 通过。正式检查由本工作流执行，装机和真机验收仍暂缓。
+- C37：已关闭——只读核对（未运行测试或构建）确认 cc_helper_app/lib/storage/storage_service.dart:989-1009、1042-1051 在写盘成功后登记同代改期，cc_helper_app/lib/notify/reminder_commander.dart:599-654 在同目标排桥前复核标记、沿用技术代并仅在成功后确认，cc_helper_app/test/storage/restore_backup_test.dart:1273-1319 在首发阻塞期间连续改期、到点前放行，核对实际载荷版本与库内均为 3、技术代仍为 1、目标仍为 18:01，回放旧载荷被拒且新载荷两次回调只投一次。
+- T18：已关闭——只读核对（未运行测试）确认 cc_helper_app/test/storage/restore_backup_test.dart:484-497、1739-1754 从桥实际记录的 scheduled.single 取得排程，核对 08:05、alarm、schedule:quiet、版本 1 和技术代 0，向发布门两次传入同一 payload 并断言只投一次，能识别 cc_helper_app/lib/notify/publish_gate.dart:179-183、348-349 所示的非零技术代转对账分支。
+- **T19（medium）** cc_helper_app/test/notify/reminder_commander_test.dart:648-674，cc_helper_app/test/support/fake_raw_store.dart:105-112，cc_helper_app/lib/storage/storage_service.dart:825-826、1042-1051：新用例让版本 2 写盘失败后，只拿盘上的版本 1 同步，随后又成功写入版本 2。按代码推演，即使把刷新标记的清理和登记误移到写盘之前，错误登记的 (2, 1) 也匹配不到 (1, 1)，后续成功写入又掩盖了错误，现有断言无法识别这一回归。 → 建议：写盘失败后直接断言 needsAlarmRefresh(id, 2, 1) 为假，再在版本 2 排桥失败、等待重试时注入版本 3 写盘失败，确认版本 2 的刷新请求仍在且并发重试只成功重挂一次。
