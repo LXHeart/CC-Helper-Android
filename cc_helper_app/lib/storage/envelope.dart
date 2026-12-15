@@ -20,8 +20,8 @@
 //     **读侧容忍全枚举**（无图片入口，AD-009）；
 //     ⚠️ **AD-039① 修订 agent-tools §8**：写侧另产生 `chat`（对话轮来源，
 //     L1 侧以来源串承载，`EntrySource` 枚举本批不扩）。
-//   · 备份 JSON = **12 键**（11 键源 + todo）；todo 读取失败则**整体导出失败**
-//     （不得以空数组冒充）。
+//   · PA-3A 加入联动记录与归档话题，备份 JSON 共 **24 键**（11 键源 + 13 个
+//     追加键）。任一域读取失败则整体导出失败。主信封版本保持不变。
 //   · **批 9（AD-020 / 工程设计 §2.1）**：新增笔记、习惯两个**独立键信封**
 //     （`shelf-life-manager-v1_notes` / `shelf-life-manager-v1_habits`，版本 1）；
 //     主信封 schemaVersion **5 冻结不动**；备份 12 键 → **14 键**（§2.6）。
@@ -168,7 +168,7 @@ class WeightSettings {
   final int precision;
 }
 
-/// 主信封（12 键备份的 11 键源；与 core.exportPayload 同构）。
+/// 主信封（24 键备份的 11 键源，与 core.exportPayload 同构）。
 class MainEnvelope {
   /// 构造主信封。
   const MainEnvelope({
@@ -315,18 +315,15 @@ class StorageKeys {
   ///
   /// · 内容 = `{version: 1, sessions: [ChatSessionSummary, ...]}`（最新在前）；
   /// · 索引本身**只含摘要**（标题 / 条数 / 时间），条目正文在各归档键里；
-  /// · ⚠️ **不进导出备份**（见 [chatArchiveKey] 的备份口径说明）。
+  /// · **进导出备份**（`chat.archives` 的 `index` 副本，随归档话题一起裁剪）。
   static const String chatArchiveIndex = 'shelf-life-manager-v1_chat_archives';
 
   /// 某次归档的存储键（`id` 由归档时生成，见 `ChatSessionSummary`）。
   ///
-  /// ⚠️ **备份口径（P1-8 与 P0-5 的协调）**：P0-5 的对话备份只读
-  ///   [chat] 这一键（最新 500 条 / 512 KiB），**不读**归档键与索引键 →
-  ///   归档话题**不进** P0-5 的 chat 键备份，P0-5 的上限仍只算当前会话，
-  ///   不会被归档撑爆。归档话题的备份是**后续项**：待 P0-5 合入后，以独立
-  ///   备份键 `chat.archives` 另行接入（建议口径：最近 10 个归档话题、
-  ///   各 500 条、总 512 KiB，复用同一去图片数据 / 去密钥清洗器），
-  ///   在此之前设置页如实写「归档话题暂不包含在备份中」。
+  /// **进导出备份**（`chat.archives`）。按索引顺序取最新 10 个话题，
+  /// 每个话题用与 [chat] 相同的清洗规则保留最新 500 条。含索引副本合计
+  /// 512 KiB，超限先丢最旧的整话题。[chat] 自身的条数和体积上限独立计算。
+  /// 归档及索引均由归档页单独管理，不进清空全部的槽位表。
   static String chatArchiveKey(String id) => '$chat.archive.$id';
 
   /// 密钥键（**排除系统自动备份**，AF-3）。

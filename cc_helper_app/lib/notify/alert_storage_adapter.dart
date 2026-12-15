@@ -18,7 +18,10 @@ import '../storage/storage_service.dart';
 /// 提醒扫描的存储适配器（把 L1 的 `AlertStorage` 口接到真信封上）。
 class StorageAlertStorage implements AlertStorage {
   /// 构造适配器。
-  StorageAlertStorage(this.service);
+  StorageAlertStorage(this.service, {this.background = false});
+
+  /// 后台引擎可能持有恢复前装载的旧库，提交时只合并未变化的目标。
+  final bool background;
 
   /// 存储编排层。
   final StorageService service;
@@ -28,6 +31,7 @@ class StorageAlertStorage implements AlertStorage {
 
   @override
   Future<bool> commitInternal(Future<bool> Function() apply) async {
+    if (background) return service.commitBackgroundAlerts(apply);
     // ⚠️ **快照回滚由 `StorageService.commit` 兜底**：兑现值不为真 → 内存库回滚。
     return service.commit(() async {
       final applied = await apply();

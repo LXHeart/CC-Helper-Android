@@ -1856,7 +1856,7 @@ void main() {
       );
       expect(find.textContaining('条 · '), findsOneWidget);
       expect(
-        find.text('归档话题只读留存本机，暂不包含在备份中。'),
+        find.text('归档话题只读。归档话题已包含在备份中（最近 10 个话题）。'),
         findsOneWidget,
         reason: '备份口径如实写明',
       );
@@ -2574,7 +2574,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatArchivesPage), findsOneWidget);
-      expect(find.text('归档话题只读留存本机，暂不包含在备份中。'), findsOneWidget);
+      expect(find.text('归档话题只读。归档话题已包含在备份中（最近 10 个话题）。'), findsOneWidget);
       expect(
         find.byKey(const Key('chat-archives-count-hint')),
         findsNothing,

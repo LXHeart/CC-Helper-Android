@@ -390,6 +390,21 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     int? limit = 50,
   }) async {
     await ensureReady();
+    return listLoaded(
+      status: status, categoryId: categoryId, keyword: keyword, withinDays: withinDays,
+      includeHandled: includeHandled, limit: limit,
+    );
+  }
+
+  /// 已完成装载的写队列任务直接读当前内存态，不等待排在本任务后面的重载。
+  List<ExpiryRecord> listLoaded({
+    String? status,
+    String? categoryId,
+    String? keyword,
+    int? withinDays,
+    bool includeHandled = false,
+    int? limit = 50,
+  }) {
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装空物品库）。
     ensureReadable(_moduleKey);
     final today = coreToday();

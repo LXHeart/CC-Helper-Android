@@ -159,7 +159,12 @@ List<String> _sortedExportKeys(Map<Object?, Object?> obj) {
     ..remove('ledgerBudget')
     // ⚠️ **P1-C（PA-2B）**：`scheduledTasks` 同为 Dart 侧新增域，JS 参照实现
     //   没有该键，同口径排除；fixture 本身不动（不许改 fixture 凑绿）。
-    ..remove('scheduledTasks');
+    ..remove('scheduledTasks')
+    // PA-3A：第 23 键 `crossDomainLinks` 仅 Android 侧新增，JS 参照实现没有，
+    // 按原 12 键对照，fixture 不动。联动键另见 cross_domain_backup_test。
+    ..remove('crossDomainLinks')
+    // 第 24 键 `chat.archives` 同口径排除，另见 chat_archives_backup_test。
+    ..remove('chat.archives');
   return keys;
 }
 

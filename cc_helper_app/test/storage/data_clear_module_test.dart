@@ -393,7 +393,7 @@ void main() {
       );
     });
 
-    test('盘上有草稿 → 设置层导出仍为 22 键且不含 dailyPlan', () async {
+    test('盘上有草稿 → 设置层导出仍为 24 键且不含 dailyPlan', () async {
       final store = _seededStore();
       store.seed(_dailyPlanKey, _draftEnvelope());
       final service = await _newService(store);
@@ -402,7 +402,7 @@ void main() {
 
       expect(export.ok, isTrue);
       final payload = jsonDecode(export.json!) as Map<String, dynamic>;
-      expect(payload.keys.length, 22);
+      expect(payload.keys.length, 24);
       expect(payload.containsKey('dailyPlan'), isFalse);
       expect(export.json!.contains(_draftProbeTitle), isFalse);
     });
