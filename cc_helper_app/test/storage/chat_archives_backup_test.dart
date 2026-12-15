@@ -715,8 +715,10 @@ void main() {
       expect(find.textContaining('不进备份导出'), findsNothing);
     }
 
-    const included = '归档话题已包含在备份中（最近 10 个话题）';
-    expect(find.text('新开话题会把当前对话归档。$included。'), findsOneWidget);
+    const included =
+        '备份最多取最近 10 个归档话题，每个最多取最近 500 条。'
+        '合计超过 512 KiB 时，从最旧的话题起整项略过，备份结果会提示。';
+    expect(find.text('新开话题会把当前对话归档。$included'), findsOneWidget);
     expect(find.text(included), findsOneWidget);
     expectCurrentCopy();
     await tester.tap(find.text('清空全部数据'));
@@ -733,7 +735,7 @@ void main() {
     await tester.tap(find.text('已归档的话题'));
     await tester.pumpAndSettle();
     expect(find.byType(ChatArchivesPage), findsOneWidget);
-    expect(find.text('归档话题只读。$included。'), findsOneWidget);
+    expect(find.text('归档话题只读。$included'), findsOneWidget);
     expectCurrentCopy();
   });
 

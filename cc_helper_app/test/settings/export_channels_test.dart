@@ -5,10 +5,9 @@
 //       + development-plan.md §3 C-8（`BackupExporter` 三通道）
 //       + requirements/aux-ui.md §7 AUX-AC-05（12 键信封 · 不含密钥）
 //       ⚠️ **批 9（§2.6 / AUX-AC-23）**：12 键 → **14 键**（+ notes + habits）；
-//       ⚠️ **P1-4**：14 键 → **15 键**（+ sleep；剪贴板口径 = 导出本体 15 键 + personalMemory = 16 键）。
-//         本文件只把键数断言随契约升级，通道行为断言不动。
-//       ⚠️ **P0-5**：15 键 → **16 键**（+ 对话历史 `chat`；去图片数据、
-//         去密钥，最多 500 条 / 512 KiB）。
+//       加入 personalMemory 后为 15 键，P0-5 加入 `chat` 后为 16 键
+//       （去图片数据、去密钥，最多 500 条 / 512 KiB）。
+//       P1-4 在 19 键基础上加入 sleep 后为 20 键，三通道共用同一份导出结果。
 //       ⚠️ **P1-C（PA-2B）**：21 键 → **22 键**（+ `scheduledTasks`；本文件只把
 //         键数断言与覆盖口径随契约升级，通道行为断言不动）。
 //       + requirements/overview.md OV-2（失败不假报成功）

@@ -28,8 +28,8 @@
 //   · 「清空对话历史」**只清活动键**（CHAT-AC-08 原口径），归档不受影响；
 //   · 删除指定归档（PA-0C-gap · Q3）走独立删除口 `ChatHistoryArchiveDeleter`：
 //     顺序固定为「校验索引有行 → 摘行重写索引 → 删归档键」，与归档共用串行写链；
-//   · 备份口径见 `StorageKeys.chatArchiveKey` 的注释（P1-8 与 P0-5 协调：
-//     归档话题不进 P0-5 的 chat 键备份；上限与后续接入方式写在那里）。
+//   · 归档话题与索引由 `chat.archives` 单独备份，与当前对话的 `chat` 键
+//     分别限量，见 `StorageKeys.chatArchiveKey`。
 // ============================================================================
 
 import 'dart:async';
@@ -412,7 +412,7 @@ class InMemoryChatHistorySource
   }
 }
 
-/// 会话历史信封版本（**独立键的独立信封**；P0-5 起进备份，现 20 键）。
+/// 会话历史信封版本（独立键，P0-5 起进备份，当前导出共 24 键）。
 ///
 /// ⚠️ 与 `storage/chat_backup.dart` 的 `kChatBackupEnvelopeVersion` 同值；
 ///   两值一致由 `test/storage/chat_history_backup_test.dart` 断言。
@@ -425,7 +425,7 @@ const int chatArchiveVersion = 1;
 /// **本机持久化**的会话历史来源（批 2 收尾 · 生产实装）。
 ///
 /// 【键与信封】
-///   · 键 = `StorageKeys.chat`（**独立键**；不属八模块信封；P0-5 起进导出备份）；
+///   · `StorageKeys.chat` 进导出备份，独立于 `ModuleKey` 的九项模块级清空操作。
 ///   · 信封 = `{version, entries, updatedAt}`（`entries` 按时间**升序**）。
 ///
 /// 【分页语义（与内存实现同形）】
@@ -768,12 +768,11 @@ class PersistedChatHistorySource
     });
   }
 
-  /// 从备份信封恢复整条时间线（**P0-5**；供后续全量导入 B3 复用）。
+  /// 从 `chat` 备份信封恢复活动对话（PA-3A 的应用内恢复入口调用）。
   ///
   /// 【语义】
   ///   · **整体替换**（不是合并）：恢复后本机时间线 = 备份里的那条；
-  ///     备份之后在本机新产生的消息会被替换掉 —— 调用方（未来的导入入口）
-  ///     必须在恢复前向用户写清这一点；
+  ///     备份之后在本机新产生的消息会被替换掉，设置页在恢复前提示这一点。
   ///   · 与个人记忆的对齐：个人记忆是备份里独立的 `personalMemory` 键，
   ///     由导入方同批恢复；两键同出一份备份 → `memoryDerived` 标记与
   ///     记忆条目可对上；**本方法只动对话键，不碰记忆键**；
@@ -966,8 +965,8 @@ class PersistedChatHistorySource
   ///   ② 从索引摘行并原子重写索引信封（`_encodeIndex` 同构；写失败 → 抛错、不删键）；
   ///   ③ 删归档键 `StorageKeys.chatArchiveKey(id)`。
   /// ⚠️ ② 成功 ③ 失败 → 如实抛 [ToolReadException]（`已从列表移除，但内容文件删除失败`），
-  ///   不吞错、不假报成功；残留键不再出现在列表、亦无入口再删（不进备份、不进列表、
-  ///   清空不碰它，待归档备份接入时统一清理口径）。
+  ///   残留键不再出现在列表中，无法从列表重删。归档备份只读索引中的话题，
+  ///   不包含这类残留键，清空全部也不处理归档键。
   /// ⚠️ 绝不先删键后摘索引，避免留下「列表可点、内容已失」的悬空入口。
   @override
   Future<void> deleteArchive(String id) async {

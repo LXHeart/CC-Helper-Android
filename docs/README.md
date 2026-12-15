@@ -4,6 +4,8 @@
 
 ## 当前方向（进行中）
 
+- 个人代理（2026-12-15） · [落地报告](development/personal-agent-2026-12-10/REPORT.md) · [批次总账](development/personal-agent-2026-12-10/LEDGER.md) · [功能入口](android/WORKING-CONTEXT.md#个人代理功能入口) · [九章设计](android/requirements/personal-agent-design-2026-12-10.md)。从「今天」进入今日规划，从「设置」管理定时任务、话题、备份与恢复，从「记账」查看预算与订阅。PA-3A 后的实测口径为 Agent 工具 77、备份键 24、清空槽 15、清空 journal v9、`ModuleKey` 9、数据中心模块 8。真机验收暂缓。
+
 - 入口导航与个性化（AD-054，+16 debug 已安装）：[交付报告](development/reports/2026-12-07-hub-personalization/REPORT.md)，[最终交互约定](design/hub-personalization-2026-12-07/design.md)。包括全部 Tab 长按排序/勾选隐藏、独立头像与图标、分享正文和录音震动。
 - 唯一工作共识与恢复入口：[docs/android/WORKING-CONTEXT.md](android/WORKING-CONTEXT.md)
 - Android 需求文档：`docs/android/requirements/`；当前契约见[当前产品契约](current-product-contract.md)；批 9 需求与实现状态见[需求草稿](android/requirements/batch9-draft/01-analyst-requirements.md)（历史状态已在原文标注）

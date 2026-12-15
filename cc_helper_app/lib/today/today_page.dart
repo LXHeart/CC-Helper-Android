@@ -477,7 +477,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final events = scheduleRead.value ?? const <ScheduleEvent>[];
     // ⚠️ B3 的 15 分钟缓冲档在本批只到**参数能力**：页面固定用默认 0 分钟
     //   （buildTodayTimeline / todayAlternativeSlots 都已支持 bufferMinutes）。
-    //   本批不新增设置项 / 存储键，设置项随第二章设置页落地（工单 §9.3）。
+    //   目前没有用户可选的缓冲档位（PA-1A 工单 §9.3）。
     final timeline = buildTodayTimeline(
       dateKey: _dateKey,
       events: events,

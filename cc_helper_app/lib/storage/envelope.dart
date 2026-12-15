@@ -1,5 +1,5 @@
 // ============================================================================
-// C-1 · 七模块存储信封 Dart schema
+// C-1 · 主信封与独立存储键的 Dart schema
 // 2026-12-05：另加个人记忆独立键，备份扩为 15 键，主信封版本保持不变。
 // 2026-12-09：P0-5 对话历史独立键加入备份（16 键），主信封版本保持不变。
 // 2026-12-10：P1-1 日程独立键加入备份（17 键）；P1-2 再加偏好与周摘要
@@ -14,7 +14,7 @@
 // 【口径要点】
 //   · **不新造第二套字段名**（沿用小程序信封；需求 overview §5「wx.setStorage 替换」行）。
 //   · `schemaVersion` 当前值 **5**（迁移链 4→5，由 storage/migrate.dart 承担）。
-//   · 待办信封 `version` 当前值 **1**（TODO_SCHEMA_VERSION）。
+//   · 待办信封当前为 v4（`todoSchemaVersion`），与主信封和清空 journal 分开演进。
 //   · `exportedAt` **仅导出副本带**；`TodoEnvelope.updatedAt` 是**存储原值**、非导出时刻。
 //   · source 枚举三值共用（manual / voice / image）；
 //     **读侧容忍全枚举**（无图片入口，AD-009）；
@@ -282,7 +282,7 @@ class StorageKeys {
   /// 主信封键（schemaVersion = 5）。
   static const String main = 'shelf-life-manager-v1';
 
-  /// 待办信封键（version = 1）。
+  /// 待办信封键（版本由 `todoSchemaVersion` 定义）。
   static const String todo = 'shelf-life-manager-v1_todo';
 
   /// User-authored personal memories; included in explicit backup and clear-all.
@@ -295,7 +295,7 @@ class StorageKeys {
   static const String weeklySummaries =
       'shelf-life-manager-v1_weekly_summaries';
 
-  /// **会话历史键**（批 2 收尾新增；**独立键**，不属八模块信封）。
+  /// **会话历史键**（批 2 收尾新增，独立于 `ModuleKey` 的九项模块级清空操作）。
   ///
   /// ⚠️ **进导出备份**（P0-5）：`exportBackup` 第 16 键 `chat`（去图片数据、
   ///   去密钥，最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
@@ -359,7 +359,7 @@ class StorageKeys {
   /// 笔记独立键（**批 9 S1 新增**；照搬 todo 独立键先例）。
   ///
   /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
-  ///   备份 = **14 键**（12 键 + `notes` + `habits`，§2.6 / AUX-AC-23）。
+  ///   批 9 将备份从 12 键扩至 14 键（增加 `notes` 与 `habits`，§2.6 / AUX-AC-23）。
   static const String notes = 'shelf-life-manager-v1_notes';
 
   /// 习惯独立键（**批 9 S1 新增**；打卡与习惯**同信封** → 删除习惯连带
@@ -385,12 +385,11 @@ class StorageKeys {
   ///
   /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）；
   ///   备份 20 键 → **21 键**（+ `ledgerBudget`）。
-  /// ⚠️ **PRD 排除项松动点（已裁决：选 A，2026-12-10）**：PRD 明确排除消费
-  ///   评价/预算；本键只存两件中性事实功能（预算金额、订阅登记与待确认
-  ///   账单），仍排除消费评价与消费建议（见主设计文档第六章 §2.0）。
+  /// P1-3 裁决 A 将预算与订阅登记作为例外纳入，仍排除消费评价与消费建议
+  /// （见主设计文档第六章 §2.0）。
   static const String ledgerBudget = 'shelf-life-manager-v1_ledger_budget';
 
-  /// 每日规划草稿键（**P1-A · PA-2A 新增**；**独立键**，不属八模块信封）。
+  /// 每日规划草稿键（P1-A · PA-2A 新增，独立于 `ModuleKey` 的九项模块级清空操作）。
   ///
   /// · 内容 = 当日草稿（晨间推荐 3 件 + 用户勾选 + 晚间复盘数），信封与
   ///   当日失效口径见 `storage/daily_plan_store.dart`。
@@ -414,7 +413,7 @@ class StorageKeys {
   /// ⚠️ **不进主信封**（schemaVersion 5 冻结不动，迁移链零风险）。
   /// ⚠️ **进导出备份**：`exportBackup` 追加 `scheduledTasks` 负载键（**驼峰**，
   ///   见工单「命名口径」；本键字符串值仍是
-  ///   `shelf-life-manager-v1_scheduled_tasks`）。只做导出侧，恢复编排归 PA-3A。
+  ///   `shelf-life-manager-v1_scheduled_tasks`）。PA-3A 已接入应用内恢复。
   /// ⚠️ **归 `StorageService.clearAll` 管**：`clearSlots` 尾部追加
   ///   `scheduledTasks` 槽（槽位名驼峰），**只清任务表本身**，不碰待办 /
   ///   日程 / 提醒历史。

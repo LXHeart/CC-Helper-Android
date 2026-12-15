@@ -9,7 +9,7 @@
 // · 本页列出归档摘要（标题 / 条数 / 时间）；点一行进 [ChatArchiveViewPage]
 //   只读查看；行尾提供「删除」入口（强确认 → 删索引行与归档键 → 刷新列表），
 //   查看页不加删除入口（拍板项 D）；
-// · PA-3A 备份包含最近 10 个归档话题。超出归档键体积上限时，
+// · PA-3A 备份最多取最近 10 个归档话题。超出归档键体积上限时，
 //   从最旧话题起整项裁剪，并在设置页的备份结果中提示。
 // · 归档不设硬上限，超过 [kArchiveCountHintThreshold]（50）个时在顶部补充
 //   提示行（拍板项 E），只提示、不阻断归档与删除、不自动删除任何数据；
@@ -115,7 +115,8 @@ class _ChatArchivesPageState extends ConsumerState<ChatArchivesPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: <Widget>[
         Text(
-          '归档话题只读。归档话题已包含在备份中（最近 10 个话题）。',
+          '归档话题只读。备份最多取最近 10 个归档话题，每个最多取最近 500 条。'
+          '合计超过 512 KiB 时，从最旧的话题起整项略过，备份结果会提示。',
           style: TextStyle(
             fontSize: AppFontScale.bodySmall.size,
             color: tokens.color('sub'),

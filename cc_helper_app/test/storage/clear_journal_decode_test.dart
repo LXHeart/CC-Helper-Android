@@ -65,7 +65,7 @@ Map<String, dynamic> _validJournal() => <String, dynamic>{
   ],
 };
 
-/// 一份**合法的 v2 journal**（批 9 · 7 槽全 present；槽名与 `clearSlots` 同序）。
+/// 一份合法的 v2 journal（批 9 的 7 槽全 present，与该版槽位表同序）。
 Map<String, dynamic> _v2Journal() => <String, dynamic>{
   'version': 2,
   'kind': 'clearAllUndo',
@@ -109,7 +109,7 @@ const List<String> _slotNamesV3 = <String>[
   'personalMemory',
 ];
 
-/// 当前 7 槽表（与 `clearSlots` 同序；**故意写死** → 槽位表变了这里会红）。
+/// v2 冻结的旧 7 槽表，按当时的 `clearSlots` 顺序逐项校验。
 const List<String> _slotNamesV2 = <String>[
   'main',
   'prefs',
@@ -149,7 +149,7 @@ const List<String> _slotNamesV4 = <String>[
   'schedule',
 ];
 
-/// 一份**合法的 v5 journal**（当前 11 槽：v4 + preferences + weeklySummaries）。
+/// 一份**合法的 v5 journal**（旧 11 槽：v4 + preferences + weeklySummaries）。
 Map<String, dynamic> _v5Journal() => <String, dynamic>{
   'version': 5,
   'kind': 'clearAllUndo',
@@ -165,7 +165,7 @@ Map<String, dynamic> _v5Journal() => <String, dynamic>{
   ],
 };
 
-/// 当前 11 槽表（v5；**故意写死** → 槽位表变了这里会红）。
+/// 旧 11 槽表（v5；**故意写死** → 槽位表变了这里会红）。
 const List<String> _slotNamesV5 = <String>[
   'main',
   'prefs',
@@ -180,7 +180,7 @@ const List<String> _slotNamesV5 = <String>[
   'weeklySummaries',
 ];
 
-/// 一份**合法的 v6 journal**（当前 12 槽：v5 + sleep）。
+/// 一份**合法的 v6 journal**（旧 12 槽：v5 + sleep）。
 Map<String, dynamic> _v6Journal() => <String, dynamic>{
   'version': 6,
   'kind': 'clearAllUndo',
@@ -196,7 +196,7 @@ Map<String, dynamic> _v6Journal() => <String, dynamic>{
   ],
 };
 
-/// 当前 12 槽表（v6；**故意写死** → 槽位表变了这里会红）。
+/// 旧 12 槽表（v6；**故意写死** → 槽位表变了这里会红）。
 const List<String> _slotNamesV6 = <String>[
   'main',
   'prefs',

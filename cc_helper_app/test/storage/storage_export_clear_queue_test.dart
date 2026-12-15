@@ -20,7 +20,7 @@
 //   D1 慢写在途 → exportBackup：导出排在在途写落盘之后（**无交错撕裂**）；
 //   D2 慢写在途 → clearAll：先完整落盘 → 再删键换库（**主键不复活**）；
 //   D3 export 与 clearAll 并发**互斥**（顺序 / gate 挡住 / 真并发三种）；
-//   D4 行为不变量：导出 12 键逐键 · todo 读失败整体失败 · 清空后
+//   D4 行为不变量：导出 24 键逐键 · todo 读失败整体失败 · 清空后
 //      readState='empty' · 附属键删失败时已删槽位还原（journal 回滚）。
 //   D5 **P1-C（PA-2B 步骤 3）**：导出带 `scheduledTasks` 键且内容 = store
 //      现值（不含 `nextRunAt`、不含会话草稿）；定时任务读 IO 错误 / 损坏 /
@@ -152,7 +152,7 @@ Future<bool> _startInFlightWrite(StorageService service, _SlowStore store) {
   store.writeDelay = const Duration(milliseconds: 80);
   final future = service.commit(() async {
     final db = getDB()!;
-    // ⚠️ 改一个**导出 12 键里带着**的字段（`threshold`）→ 断言导出内容时
+    // ⚠️ 改一个**导出 24 键里带着**的字段（`threshold`）→ 断言导出内容时
     //   能看出「读到的是写完之后的内容」。
     db['threshold'] = 15;
     // 临界区内 submit → 直接执行（队列纪律 ⑤ → 不死锁）。

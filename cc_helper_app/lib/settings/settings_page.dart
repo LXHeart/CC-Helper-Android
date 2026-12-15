@@ -1309,11 +1309,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   // ── 桌面小组件 ────────────────────────────────────────────────────────
 
-  /// 桌面小组件组（**第九分组入口**；方向 C · 提案 §5.3）。
+  /// 桌面小组件组（位于保质期与显示之间，方向 C · 提案 §5.3）。
   ///
   /// ⚠️ 原型 `.grp` 无组标题（shots-settings.js:27 单行独立卡）→ 本组
-  ///   `title: null` 直出无标题白卡；「6 个」= 注册在案的六类小组件
-  ///   （[kWidgetGalleryItems]），与隐私口径行「桌面小组件与通知可见性」
+  ///   `title: null` 直出无标题白卡，行值取 [kWidgetGalleryItems] 的实际条数，
+  ///   与隐私口径行「桌面小组件与通知可见性」
   ///   （[_aboutGroup]）**并存不互替**——那行讲锁屏可见性，本行进画廊。
   Widget _widgetGroup() {
     return SettingsGroup(
@@ -1477,8 +1477,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   ///
   /// ⚠️ **AUX-AC-14 口径更新（胶囊输入栏 M8）**：「清空对话历史」入口**从对话
   ///   顶栏溢出菜单迁到本组**（对话页去顶栏后原入口不可达）。清空对话仍是
-  ///   **独立动作**（只清对话那一个键；强确认 AD-007 保留；CHAT-AC-08/09）。
-  ///   ⚠️ 迁到本组是**主控默认，待用户裁决**——不代表用户已选定入口位置。
+  ///   **独立动作**，仅清当前对话并尝试清理附件缓存，保留归档话题（AD-044）。
   /// ⚠️ 清空笔记 / 清空习惯走 S1 的 `ModuleKey.notes / habits` 分派
   ///   （习惯清空**含全部打卡**，HABIT-AC-05；AUX-AC-21 候选口径）。
   ///   ⚠️ P1-1：日程清空走 `ModuleKey.schedule` 分派（独立键整键清空；
@@ -1579,11 +1578,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ),
         // ⚠️ **PA-0B-gap · Q2**（设计 2.10 Q2 拍板「上限由用户在设置里自选，
         //   默认 3 个」）：每条笔记标签上限做成设置项，**落在既有「数据」组内**
-        //   ——`settings_widget_gallery_entry_test` 钉死 11 组与组名全列表，
-        //   新建组必红（工单 §3 步骤 6）。仿「临期阈值」行 + 选项弹层模式。
-        //   ⚠️ 副文案**如实**（总则「文案不写做不到的承诺」）：上限存
-        //     SharedPreferences 轻偏好键、**不进备份信封**（备份键 20 不变）
-        //     → 换机 / 重装后回默认 3，文案不承诺迁移。
+        //   （分组顺序见 `settings_widget_gallery_entry_test`）。上限存于
+        //   SharedPreferences，独立于应用内导出的 24 键。
         _Row(
           'noteMaxTags',
           SettingsRow(
@@ -1674,9 +1670,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy ? null : () => _clearModule(ModuleKey.ledgerBudget),
           ),
         ),
-        // ⚠️ **胶囊输入栏 M8**：「清空对话历史」入口从对话顶栏溢出菜单迁到这里
-        //   （**主控默认，待用户裁决**）。它是**独立动作**——不属于九模块，
-        //   不走 `DataOps.clearModule`；实现见 chat/clear_chat_history.dart。
+        // AD-044：「清空对话历史」是独立动作，不走九项模块级清空的
+        // `DataOps.clearModule`。实现见 chat/clear_chat_history.dart。
         _Row(
           'clearChatHistory',
           SettingsRow(
@@ -1821,7 +1816,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final archiveCount = archives.asData?.value.length;
     return SettingsGroup(
       title: '对话',
-      note: '新开话题会把当前对话归档。归档话题已包含在备份中（最近 10 个话题）。',
+      note:
+          '新开话题会把当前对话归档。备份最多取最近 10 个归档话题，每个最多取最近 500 条。'
+          '合计超过 512 KiB 时，从最旧的话题起整项略过，备份结果会提示。',
       children: _rows('chat', <_Row>[
         _Row(
           'newTopic',
@@ -1838,7 +1835,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '已归档的话题',
             icon: 'history',
-            description: '归档话题已包含在备份中（最近 10 个话题）',
+            description:
+                '备份最多取最近 10 个归档话题，每个最多取最近 500 条。'
+                '合计超过 512 KiB 时，从最旧的话题起整项略过，备份结果会提示。',
             valueText: archiveCount == null ? null : '$archiveCount 个',
             onTap: _busy ? null : _openArchives,
           ),
@@ -2392,7 +2391,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// ⚠️ **强确认保留**（AD-007 确认门）：取消 = 什么都不做（CHAT-AC-09）。
   /// ⚠️ **失败如实报错**（OV-2：不假报成功）——没清成时历史原样保留，
   ///    反馈贴在本行下方（锚点 `data.clearChatHistory`）。
-  /// ⚠️ 入口在本组是**主控默认，待用户裁决**（见 [_dataGroup]）。
+  /// 入口在设置页「数据」组（AD-044，见 [_dataGroup]）。
   /// ⚠️ 不走 `refreshSilently()`：清对话不触碰任何设置状态。
   Future<void> _clearChatHistory() async {
     final confirmed = await showStrongConfirm(
@@ -2421,7 +2420,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     });
   }
 
-  /// 清空全部数据（AUX-AC-06/07；批 9 AD-019：范围含九类业务数据，P1-1 加日程，P1-4 加睡眠，P1-3 加预算与订阅）。
+  /// 清空全部数据（AUX-AC-06/07）。存储层按 15 槽处理，含每日规划草稿和定时任务。
   ///
   /// ⚠️ **第一个 `await` 之后不再碰 `ref`**（与 [clearChatHistory] 同口径）：
   ///    清空在途时用户可能已经返回离开本页。附件缓存删成后**先经事先取出的
@@ -2755,15 +2754,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '本机数据声明',
             icon: 'lock',
-            // ⚠️ **批 10 · B07-3**：点名八类（原句「物品、记账、待办、体重等」
-            //   漏了批 9 新增的笔记与习惯 → 用户不知道它们也在本机、也不上传）。
-            // ⚠️ **批 10 安全审查 §3 修复**：原句「不自动上传、不做云同步」与
-            //   AndroidManifest 的 `allowBackup="true"` 实况**矛盾**——备份排除
-            //   清单只排密钥，main / todo / notes / habits / schedule / sleep / chat 八类业务键
-            //   （含全部笔记正文与全部对话原文）都在系统云备份与设备迁移范围内
-            //   （开发计划 §1.2 有意不排除业务数据）。不实披露 = OV-3 / OV-6 面。
-            //   → 改为：应用自身不上传；系统备份**可能**包含这些数据，由用户的
-            //     系统备份设置决定，并给关闭路径。
+            // 这里列举数据中心的八类数据。「等业务数据」还包括预算与订阅、
+            // 定时任务等。系统备份范围由 Android 规则和用户设置决定，
+            // 与应用内导出的 24 键清单分开说明。
             description:
                 '物品、记账、待办、体重、笔记、习惯、日程、睡眠等业务数据只存在这台设备上，'
                 '应用自身不上传、也不做云同步。'

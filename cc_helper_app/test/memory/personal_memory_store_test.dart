@@ -233,7 +233,7 @@ void main() {
     () async {
       await memories.save(title: '鞋码', content: '42', enabled: true);
       final before = raw.disk[StorageKeys.personalMemory]!;
-      // ⚠️ 当前槽位表已是 12 槽（journal v6）；恢复用 journal 按当前
+      // 当前槽位表为 15 槽（journal v9）。恢复用 journal 按当前
       //   `clearSlots` 构造，版本与槽位数必须配对，否则
       //   decodeClearJournal 会判 null。
       final entries = <Map<String, Object>>[
@@ -252,7 +252,7 @@ void main() {
         'entries': entries,
       };
       expect(StorageService.decodeClearJournal(journal), isNotNull);
-      // 旧版形状仍可解码（冻结槽位表逐版对齐；P1-3：当前 v7 十三槽）。
+      // 旧版 journal 按各自版本的冻结槽位表解码。
       const legacyShapes = <(int, List<String>)>[
         (1, <String>['main', 'prefs', 'aiKey', 'todo', 'corrupted']),
         (

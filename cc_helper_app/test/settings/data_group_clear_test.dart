@@ -322,7 +322,7 @@ void main() {
       expect(find.text('清除已完成待办'), findsOneWidget);
       expect(find.text('清空物品'), findsOneWidget);
       expect(find.text('清空体重记录'), findsOneWidget);
-      // ⚠️ 批 9 · AD-019：数据组扩为六行（清空笔记 / 清空习惯，习惯含打卡）；P1-1 加日程、P1-4 再加睡眠 → 八行。
+      // 九项模块级清空中，本例检查原四项和笔记、习惯、睡眠，不覆盖日程和预算与订阅。
       expect(find.text('清空笔记'), findsOneWidget, reason: 'AUX-AC-21 新行');
       expect(find.text('清空习惯'), findsOneWidget, reason: 'AUX-AC-21 新行');
       expect(find.text('清空睡眠记录'), findsOneWidget, reason: 'P1-4 新行');

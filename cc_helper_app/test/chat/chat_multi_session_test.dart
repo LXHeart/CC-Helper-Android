@@ -1856,7 +1856,10 @@ void main() {
       );
       expect(find.textContaining('条 · '), findsOneWidget);
       expect(
-        find.text('归档话题只读。归档话题已包含在备份中（最近 10 个话题）。'),
+        find.text(
+          '归档话题只读。备份最多取最近 10 个归档话题，每个最多取最近 500 条。'
+          '合计超过 512 KiB 时，从最旧的话题起整项略过，备份结果会提示。',
+        ),
         findsOneWidget,
         reason: '备份口径如实写明',
       );
@@ -2574,7 +2577,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatArchivesPage), findsOneWidget);
-      expect(find.text('归档话题只读。归档话题已包含在备份中（最近 10 个话题）。'), findsOneWidget);
+      expect(
+        find.text(
+          '归档话题只读。备份最多取最近 10 个归档话题，每个最多取最近 500 条。'
+          '合计超过 512 KiB 时，从最旧的话题起整项略过，备份结果会提示。',
+        ),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('chat-archives-count-hint')),
         findsNothing,

@@ -7,17 +7,17 @@
 //       + requirements/overview.md OV-2（失败不假报成功）
 //
 // 【覆盖（D-221 协议逐条）】
-//   J1  正常清空：journal 写后被删（**删 journal = 提交**）+ 5 槽都清掉；
+//   J1  正常清空后删除 journal，核对夹具中预置的七个槽。
 //   J2  journal 写失败（写不进）→ `journalWriteFailed` + 磁盘原样；
 //   J3  journal 读回不一致 → pending `recoveryRequired/journalVerifyFailed`；
 //   J4  删槽失败 → **按 journal 回滚**（数据还原 + journal 被删）；
 //   J5  删 journal 时 IO_ERROR → pending `outcomeUnknown/commitUnconfirmed`；
-//   J6  **启动恢复**（recoverNow）：上次清空中途断电 → 冷启动自动还原；
-//   J7  journal 非法 → pending `recoveryRequired/journalInvalid`；
-//   J8  快照无法序列化往返 → `snapshotUnsupported`；
-//   J9  **入口 prior 存在 → 恢复优先于一切用户操作**（本次清空被消费掉）；
-//   J10 journal 键**不属** CLEAR_SLOTS；**chat 键不入 clearAll**；
-//   J11 12 键不变量（导出键集 = 冻结清单 · 不含密钥 · todo 读失败 = 整体失败）；
+//   J6  启动恢复（recoverNow）处理清空中断，非法 journal 返回 `recoveryRequired/journalInvalid`。
+//   J7  入口 prior 存在时优先恢复，本次清空被消费掉。
+//   J8  快照无法序列化往返 → `snapshotUnsupported`。
+//   J9  journal 键和 chat 键均不入清空全部的 15 槽。
+//   J10 导出 24 键不变量（逐键核对冻结清单，不含密钥，todo 读失败则整体失败）。
+//   J11 快照与 journal 读取失败等分支。
 //   J12 **清空全部保留用户偏好**（AD-014 · Android 有意语义）——含 D-B8-02 的
 //      **跨重启面**三条：① 影子**存在**→删→重写→冷启动重载逐值保留（临时态取
 //      **非零前置** → 归零可证伪）；② 影子**缺失**→删(no-op)→重写（新建）；
@@ -28,8 +28,8 @@
 //      `weightSettings`，清空后未再写盘即冷启动也保留，AD-014 收口）。
 //   J13 旧键名密钥文件的一次性迁移（F3）。
 //   J14 **PA-2A 步骤 4（P1-A）**：每日规划草稿槽 —— 14 槽 / journal v8；在途
-//      v7 journal 仍按自身 13 条 entries 还原；新清空写 v8（末条 = dailyPlan、
-//      草稿整键进快照）；草稿槽删失败按 journal 回滚、读不出来不删；清空成功
+//      v7 journal 仍按自身 13 条 entries 还原。当前 v9 保留 dailyPlan 的原位置，
+//      草稿整键进快照。草稿槽删失败按 journal 回滚，读不出来不删。清空成功
 //      后草稿键被删。
 //   J15 **PA-2B 步骤 4（P1-C）**：定时任务槽 —— 15 槽 / journal v9；在途 v8
 //      journal 仍按自身 14 条 entries 还原；新清空写 v9（末条 = scheduledTasks、

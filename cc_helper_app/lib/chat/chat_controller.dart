@@ -240,7 +240,7 @@ final ruleEngineProvider = Provider<ChatRuleEngine>(
   (ref) => const ChatRuleEngine(),
 );
 
-/// 会话历史来源（**本机持久化**；独立存储键，不进导出备份）。
+/// 会话历史来源（本机独立存储键，经清洗与裁剪后以 `chat` 键导出）。
 final chatHistoryProvider = Provider<ChatHistorySource>((ref) {
   final session = ref.read(storageSessionProvider);
   return PersistedChatHistorySource(rawStore: session.service.rawStore);
@@ -272,7 +272,7 @@ final chatArchivesProvider = FutureProvider<List<ChatSessionSummary>>((
   throw const ToolReadException('归档列表不可用。');
 });
 
-/// 工具注册表（C-6 **单一注册源**；批 8 补齐后 = 37 项已注册工具）。
+/// 工具注册表（C-6 单一注册源，PA-2B 后共 77 项）。
 final toolRegistryProvider = Provider<ToolRegistry>(
   (ref) => buildDefaultToolRegistry(),
 );

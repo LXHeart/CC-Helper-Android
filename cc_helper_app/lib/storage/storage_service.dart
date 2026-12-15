@@ -31,7 +31,7 @@
 //   ③ **读盘四态**（待办）/ **五态**（主库）：空 ≠ 损坏 ≠ 版本不认识 ≠ IO 错误；
 //   ④ **坏结构也是「数据损坏」** —— 留副本 + 提示，**不静默清空用户真实数据**；
 //   ⑤ **清空全部必须连 `_corrupted` 副本一起删**（隐私承诺）；
-//   ⑥ **备份 = 12 键**（L1 的 11 键 + `todo`）；**todo 读失败 → 整体导出失败**
+//   ⑥ **备份当前为 24 键**（L1 的 11 键 + 13 个追加键）。**todo 读失败 → 整体导出失败**
 //      （不得以空数组冒充完整备份）。
 //      ⚠️ **批 9（§2.6）**：12 键 → **14 键**（+ `notes` + `habits`，AD-020）；
 //        notes / habits 任一读失败 → **整体导出失败**（不以空数组冒充，AUX-AC-23）。
@@ -174,7 +174,7 @@ class ClearSlot {
 /// ⚠️ **批 9（AD-019/AD-020 · 工程设计 §2.6）**：5 槽 → **7 槽**
 ///   （追加 `notes` / `habits` 两个独立键；**顺序即语义**：先删主键、后删附属，
 ///   新槽追加在尾部 → 旧槽的**下标与顺序原样保留**）。
-/// ⚠️ **P1-1**：7 槽 → **9 槽**（追加 `schedule`；同上追加在尾部，
+/// ⚠️ **P1-1**：8 槽 → **9 槽**（在 `personalMemory` 后追加 `schedule`，
 ///   journal 版本 3 → **4**，v3 槽位名表见 [kClearJournalV3SlotNames]）。
 /// ⚠️ **P1-3**：12 槽 → **13 槽**（追加 `ledgerBudget`；同上追加在尾部，
 ///   journal 版本 6 → **7**，v6 槽位名表见 [kClearJournalV6SlotNames]）。
@@ -1241,7 +1241,7 @@ class NotesStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**14 键备份的 `notes` 键**；字段名与本地存储同构）。
+  /// 导出信封（**24 键备份的 `notes` 键**；字段名与本地存储同构）。
   static Map<String, dynamic> exportEnvelope(
     List<Note> notes, {
     required int updatedAt,
@@ -1520,7 +1520,7 @@ class HabitsStore {
     'updatedAt': 0,
   };
 
-  /// 导出信封（**14 键备份的 `habits` 键**）。
+  /// 导出信封（**24 键备份的 `habits` 键**）。
   static Map<String, dynamic> exportEnvelope(
     List<Habit> habits,
     List<CheckIn> checkins, {
@@ -2749,9 +2749,7 @@ class StorageService {
 
   /// 定时任务存储层（**P1-C · PA-2B**；构造时未注入 → 就地构造）。
   ///
-  /// ⚠️ 本批只接**导出侧 + 清空槽**：`exportBackup` 读本 store 并挂
-  ///   `scheduledTasks` 负载键；`clearSlots` 尾部有 `scheduledTasks` 槽
-  ///   （journal v9）；恢复编排归 PA-3A。
+  /// `scheduledTasks` 同时用于导出和应用内恢复，也是 [clearSlots] 的末槽（journal v9）。
   /// ⚠️ `onChanged` 暂未接 `StorageChangeScope`（枚举没有定时任务域；
   ///   接线归 UI / 引擎步骤，不在本步扩枚举）。
   late final ScheduledTaskStore scheduledTaskStore;
@@ -2895,7 +2893,7 @@ class StorageService {
   /// ⚠️ **为什么需要**：键名归一（D-B7-01）后，新键名与旧键名**不是同一个文件**
   ///   → 升级设备上「用户已配的密钥」还躺在**旧名文件**里（明文）。
   ///   若只删旧名 → **用户密钥丢失**（要重新配）；若不处理 → 旧名文件**永久残留**
-  ///   （清空全部也删不到它 —— 它不在槽位表里；批 9 槽位表已扩为 7 槽，本键仍不在其中）。
+  ///   （旧键名不在 15 槽中，清空全部时由 `_finishCleared` 另行尝试删除）。
   ///   → **改名迁移**：旧名在、新名不在 → 把值写到新名 → 删旧名。
   ///
   /// ⚠️ **数据安全（等价于原子改名）**：
@@ -3468,9 +3466,8 @@ class StorageService {
   /// 【D-221 · 持久 undo journal（批 7；逐条移植 `storage.js` 的 `clearAll`）】
   ///   ① **入口先读 journal 键** → prior 存在 → `recoverNow()`
   ///      （**恢复优先于一切用户操作**；恢复是**消费** journal，不重复弹确认）；
-  ///   ② **快照槽位表全部槽位**（批 9 · 7 槽：main / prefs / aiKey / todo /
-  ///      corrupted / notes / habits —— 逐槽核对键名）；
-  ///   ③ journal = `{version:1, kind:"clearAllUndo", operationId, createdAt, entries}`
+  ///   ② 按 [clearSlots] 的顺序对全部 15 槽取快照，逐槽核对键名。
+  ///   ③ journal = `{version:9, kind:"clearAllUndo", operationId, createdAt, entries}`
   ///      —— **不可变完整**；序列化往返校验失败 → `snapshotUnsupported`；
   ///   ④ **写 journal → 读回验证**：读回 ABSENT → `journalWriteFailed`；
   ///      读回不一致 → pending `recoveryRequired/journalVerifyFailed`；
@@ -3661,7 +3658,7 @@ class StorageService {
 
   /// 构造 journal（**不可变完整**；照搬 JS 的 journal 结构）。
   ///
-  /// ⚠️ **批 9**：version 2 = 当前 7 槽表（v1 = 旧 5 槽表，只读兼容）。
+  /// 新清空写 journal v9，对应 [clearSlots] 的 15 槽。v1 至 v8 只读兼容。
   Map<String, dynamic> _buildClearJournal(List<Map<String, dynamic>> entries) {
     final now = DateTime.now().millisecondsSinceEpoch;
     return <String, dynamic>{
@@ -3949,9 +3946,8 @@ class StorageService {
   /// 清空完成（照搬 JS 的 `finishCleared`）：换库 + 归零临时态 + 开放 gate。
   ///
   /// ⚠️ **批 7 · F3 防御纵深**：清空全部时**顺带删掉旧键名的密钥文件**
-  ///   （它不在槽位表里 —— 批 9 槽位表 = 7 槽，旧键名仍不在其中）→
-  ///   正常路径下启动迁移已把它迁走；这里兜住「迁移写失败」的残留
-  ///   → **清空全部 = 密钥真的没了**（不留明文残留）。
+  ///   （旧键名不在 15 槽中）。这里尝试删除启动迁移可能留下的旧文件，
+  ///   删除失败不改变清空结果。
   ///
   /// ⚠️ **D-B8-02（AD-014 · Android 有意语义 · 与 JS 不同）**：
   ///   JS 的 `finishCleared` 把偏好**重置为默认值**；Android **保留用户偏好**
@@ -4990,7 +4986,7 @@ class StorageService {
 
   /// 清空**笔记**（模块级清空；**只动笔记独立键**）。
   ///
-  /// ⚠️ **隔离性**：其余五域与密钥**都不受影响**；不写 clearAll 的 journal。
+  /// ⚠️ **隔离性**：其他模块与密钥**都不受影响**；不写 clearAll 的 journal。
   Future<StorageClearResult> clearNotes() async {
     final ok = await notesStore.clear();
     if (!ok) {
@@ -5032,7 +5028,7 @@ class StorageService {
 
   /// 清空**日程**（模块级清空；**只动日程独立键**；P1-1）。
   ///
-  /// ⚠️ **隔离性**：其余七域与密钥**都不受影响**；不写 clearAll 的 journal。
+  /// ⚠️ **隔离性**：其他模块与密钥**都不受影响**；不写 clearAll 的 journal。
   ///   已排程的日程闹钟不由本处逐条撤——触发时发布门按「事件已不在库」
   ///   判 drop（与待办删除后残留闹钟同一处置），不产生误提醒。
   Future<StorageClearResult> clearSchedule() async {
@@ -5055,7 +5051,7 @@ class StorageService {
 
   /// 清空**睡眠**（模块级清空；**只动睡眠独立键**，P1-4）。
   ///
-  /// ⚠️ **隔离性**：其余七域与密钥**都不受影响**；不写 clearAll 的 journal。
+  /// ⚠️ **隔离性**：其他模块与密钥**都不受影响**；不写 clearAll 的 journal。
   Future<StorageClearResult> clearSleep() async {
     final ok = await sleepStore.clear();
     if (!ok) {

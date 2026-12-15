@@ -39,7 +39,7 @@
 //      —— **零新增 pubspec 依赖**）。
 //
 // 【清空口径】
-//   · 四行：账目 / 已完成待办 / 物品 / 体重（各自**强确认**）；
+//   · `ModuleKey` 共九项。最初四项为账目 / 已完成待办 / 物品 / 体重（各自**强确认**）。
 //   · 物品、体重为 **Android 新增能力**（AD-012 ③）——小程序 L1 无对应函数
 //     （expiry 仅全量清空、weight 明确不清）；
 //   · 新增两操作在 storage 层实现，**复用清空事务 / journal / 回滚纪律**；
@@ -48,6 +48,7 @@
 //     `habits`）；习惯清空**含全部打卡记录**（HABIT-AC-05）。设置页「数据」组
 //     两行新 UI 归 S3；本文件只扩**枚举与分派**。
 //   · **P1-1**：`ModuleKey` 六值 → **七值**（+ `schedule`；独立键整键清空）。
+//   · **P1-4**：`ModuleKey` 七值 → **八值**（+ `sleep`）。
 //   · **P1-3**：`ModuleKey` 八值 → **九值**（+ `ledgerBudget`；独立键整键
 //     清空，**账目记录本身不动**）。
 // ============================================================================
@@ -63,6 +64,7 @@ import 'storage_service.dart';
 ///   这是 C-8 契约枚举的**授权扩展**（工程设计 §2.6），消费方的穷举 switch
 ///   由各片按共享文件表协调更新（S3：设置页数据组六行）。
 /// ⚠️ **P1-1**：六值 → **七值**（+ `schedule`）。
+/// ⚠️ **P1-4**：七值 → **八值**（+ `sleep`）。
 /// ⚠️ **P1-3**：八值 → **九值**（+ `ledgerBudget`）。
 enum ModuleKey {
   /// 账目。
@@ -165,7 +167,7 @@ abstract class BackupExporter {
 
 /// 数据清空接口。
 abstract class DataClear {
-  /// 清空单个模块（四行之一，各自强确认）。
+  /// 清空单个模块（九项操作之一，各自强确认）。
   Future<ClearResult> clearModule(ModuleKey m);
 
   /// 清空全部（含密钥与临时态；undo journal 机制照搬）。
@@ -361,7 +363,7 @@ class StorageBackupExporter implements BackupExporter {
 /// ⚠️ **口径**：账目 / 物品 / 体重 = 主信封里的**一个列表**；
 ///   已完成待办 = **待办独立键**里过滤 `done`（作用域 = 单键）；
 ///   笔记 / 习惯（批 9）= **各自独立键**整键清空（习惯**含全部打卡**）；
-///   睡眠（P1-4）= **独立键**整键清空。
+///   日程、睡眠、预算与订阅各自按独立键整键清空。
 Future<StorageClearResult> dispatchModuleClear(
   StorageService service,
   ModuleKey m,

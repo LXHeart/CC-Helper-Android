@@ -11,8 +11,7 @@
 //     SAF 文件保存），通道选择与执行都在本层，导出本体由存储层统一生成。
 //   · 清空全部 = `StorageService.clearAll()`（含密钥与临时态；
 //     **持久 undo journal**，D-221 协议已落 storage 层）；
-//   · 模块级清空四行 = **storage 层实装**（`StorageService.clearEnvelopeCollection`
-//     / `clearCompletedTodos`）—— 批 3 曾在**设置层**先行落地，现已**下沉**；
+//   · 模块级清空按 `ModuleKey` 的九个值分派，由 storage 层执行。
 //   · ⚠️ **模块级清空不写 clearAll 的 journal**（JS 无模块级 journal；
 //     作用域 = 单键；失败即原样保留 + 如实报错）。
 //
@@ -298,7 +297,7 @@ class DataOps {
   /// 导出器（**C-8 三通道实装**；剪贴板 / 系统分享 / SAF 文件保存）。
   StorageBackupExporter get exporter => StorageBackupExporter(service: storage);
 
-  /// 清空器（**C-8 `DataClear` 实装**；模块级四行 + 清空全部）。
+  /// 清空器（C-8 `DataClear` 实装，含九项模块级清空和清空全部）。
   ///
   /// ⚠️ **批 7 · F9**：注入 [keyStore.clear] 作回调 → **清空全部后同步密钥内存缓存**
   ///   （盘上删了密钥、内存里还留着明文 → 界面仍显示掩码 = 「清空了却还像配着」）。

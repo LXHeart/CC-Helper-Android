@@ -2,7 +2,7 @@
 // data_center/ · 数据中心的**展示模型**（**纯数据**，不含控件与副作用）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/batch9-draft/01-analyst-requirements.md §9
-//         （七类本地管理；AD-019 修订旧「只读数据中心」，P1-4 再加睡眠）
+//         （AD-019 六类本地管理，P1-1 加日程、P1-4 加睡眠后共八类）
 //       + docs/design/design-spec.md §4（首页六入口 / 列表页统一模式 /
 //         详情页统一模式 / 表单共同契约）
 //
@@ -15,7 +15,7 @@
 //   · **加载态 ≠ 空态**（ux-spec 铁律 1）。
 // ============================================================================
 
-/// 数据中心的六个模块（**首页六入口**；AD-019 扩自旧四入口）。
+/// 数据中心首页有八个模块。预算与订阅在记账页内，不另设模块。
 enum DataCenterModule {
   /// 物品（保质期）。
   expiry('物品', '保质期与到期', 'accent-1'),
@@ -135,7 +135,7 @@ class DataCenterPillData {
   final DataCenterPillKind kind;
 }
 
-/// 列表行（**七模块统一形态**；design-spec §4.2 + 方向 C dc-list 镜头）。
+/// 八个模块共用的列表行（design-spec §4.2 + 方向 C dc-list 镜头）。
 class DataCenterRow {
   /// 构造列表行。
   const DataCenterRow({

@@ -6,7 +6,7 @@
 //       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项；P1-6 笔记升级
 //         再加 notes.attachSummary → notes 6 项）
 //
-// 【注册范围（批 9 S2 扩域后定案）】
+// 【注册范围（PA-2B 后）】
 //   expiry 11 项（query/add/update/delete/ack/restore/handle/stats +
 //                 category.add/category.rename/category.delete）
 //   ledger  6 项（query/add/update/delete/stats/clear）
@@ -25,14 +25,10 @@
 //   schedule 5 项（P1-1：add/query/update/delete/to_todo —— 第七域日程）
 //   sleep    5 项（P1-4：add/query/update/delete/stats —— 第八域睡眠）
 //   habit   +2 项（P1-4：water_log / exercise_log —— 带量打卡）
+//   scheduled_task 5 项（PA-2B：add/query/pause/resume/run，试运行并入
+//                 query.dryRun，删除仅在界面确认）
 //   ────────────────────────────────
-//   合计 **72 项**（PA-0D 后 71 项 + PA-0D-gap Q4 暂停 / 恢复 1 项；
-//                 按域称 = 非 ledger-budget 的 64 项 + ledger-budget 8 项
-//                 （P1-3 记账闭环 7 + Q4 1）；
-//                 工程设计 §2.6 注册表面）
-//   P1-C 定时任务 +5 项（PA-2B 步骤 7：add/query/pause/resume/run ——
-//                 `scheduled_task.*`；试运行并入 query.dryRun 不另设工具，
-//                 删除无 agent 工具只在界面走确认门）→ **合计 77 项**
+//   合计 **77 项**（PA-0D 后 71 项 + 暂停 / 恢复订阅 1 项 + 定时任务 5 项）。
 //
 // 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
 //   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
