@@ -1,6 +1,6 @@
 # PA-3A 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 评审留痕
 
-> 由工作流脚本按记录渲染。
+> 由工作流脚本按记录渲染。运行编号 dwfrun-045c5827-cc16-4ac1-80fc-ce1ce97eb55e（接续自 dwfrun-fc5d5ada-4d6c-427d-8c2e-4606e5938701）。
 
 - 第 1 步：已在 cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/MainActivity.kt:287 接入无参 openDocument，使用 SAF 选择 JSON，在后台经 ContentResolver 严格读取 UTF-8。读取有独立的待回复槽，成功返回原文，用户取消返回 null，失败返回带原因码的平台错误。按工单第 1–2 步共用测试计划新增了 cc_helper_app/test/storage/saf_read_bridge_test.dart:12。
 - 第 2 步：已在 cc_helper_app/lib/storage/backup.dart:177、:207、:223 新增 kSafOpenDocumentMethod、SafReadResult 和 readDocumentViaSaf()。读桥原样返回文件文本，仅将 null 视为用户取消，平台异常保留原因码，既有 saveDocumentViaSaf()（同文件第 185 行）未改。共用测试 cc_helper_app/test/storage/saf_read_bridge_test.dart:64、:90、:101 补充了未知平台错误码透传、插件缺失及错误回包的精确断言。
