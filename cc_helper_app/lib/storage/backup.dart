@@ -8,8 +8,8 @@
 //   `ModuleKey`）——本批只**补实现**，不重定义契约。
 //
 // 【导出口径】
-//   · 备份 JSON 当前为 22 键（九类业务数据含日程、睡眠、个人记忆、对话历史、
-//     偏好与周摘要、预算与订阅；另加定时任务独立键 `scheduledTasks`）；
+//   · 备份 JSON 当前为 24 键（`coreExportPayload()` 11 键 + `exportBackup()`
+//     追加 13 键，重写 `exportedAt` 只计一次）。
 //   · **不含密钥**（OV-7）；
 //   · **todo 读取失败 = 整体导出失败**（不得以空数组冒充）。
 //   · 批 9（AD-020）由 12 键扩到 14 键（+ notes + habits）；
@@ -23,8 +23,13 @@
 //     任一读失败 → 整体导出失败。
 //   · P1-4 再加 sleep 独立信封（→ 20 键）；睡眠读失败 → 整体导出失败。
 //   · P1-3 由 20 键扩到 21 键（+ ledgerBudget）；预算 / 订阅读失败同样整体导出失败。
-//   · P1-C（PA-2B）由 21 键扩到 22 键（+ scheduledTasks，定时任务独立键；
-//     **只做导出侧**，恢复编排归 PA-3A）；读失败 / 损坏同样整体导出失败。
+//   · P1-C（PA-2B）由 21 键扩到 22 键（+ scheduledTasks，定时任务独立键）。
+//     读失败 / 损坏同样整体导出失败，恢复编排归 PA-3A。
+//   · PA-3A 段一由 22 键扩到 23 键（+ crossDomainLinks，联动记录）。
+//     坏行或超限整包导出失败。
+//   · PA-3A 段二由 23 键扩到 24 键（+ chat.archives，归档话题与索引副本）。
+//     最新 10 个话题各保留最近 500 条，合计 512 KiB，超限从最旧整话题丢弃。
+//     索引或任一归档读取失败、损坏或部分损坏均整包失败（`chatArchivesReadFailed`）。
 //
 // 【三通道】（AF-5）
 //   ① 剪贴板（`Clipboard`）；
@@ -108,7 +113,7 @@ class BackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 导出内容（22 键信封 JSON；失败时为 null）。
+  /// 导出内容（24 键信封 JSON；失败时为 null）。
   final String? json;
 
   /// 失败原因（如 todo 读取失败）。
@@ -141,11 +146,11 @@ class ClearResult {
 
 /// 备份导出接口（三通道）。
 abstract class BackupExporter {
-  /// 导出 22 键信封 JSON（原 21 键 + `scheduledTasks`）。
+  /// 导出 24 键信封 JSON（PA-3A 追加 `crossDomainLinks` 与 `chat.archives`）。
   ///
-  /// 不含密钥；todo / notes / habits / schedule / personalMemory / chat /
-  /// preferences / weeklySummaries / sleep / ledgerBudget / scheduledTasks
-  /// 任一读失败则整体失败。
+  /// 不含密钥。todo / notes / habits / schedule / personalMemory / chat /
+  /// preferences / weeklySummaries / sleep / ledgerBudget / scheduledTasks /
+  /// crossDomainLinks / chat.archives 任一读失败则整体失败。
   Future<BackupResult> exportJson();
 
   /// 通道一：复制到剪贴板。
@@ -167,11 +172,14 @@ abstract class DataClear {
   Future<ClearResult> clearAll();
 }
 
-/// SAF 文档保存的平台通道名（**与 Kotlin 侧同名**）。
+/// SAF 文档读写共用的平台通道名（**与 Kotlin 侧同名**）。
 const String kSafDocumentChannel = 'cc_helper/saf_document';
 
 /// SAF 文档保存的方法名（**与 Kotlin 侧同名**）。
 const String kSafCreateDocumentMethod = 'createDocument';
+
+/// SAF 文档读取的方法名（与 Kotlin 侧同名）。
+const String kSafOpenDocumentMethod = 'openDocument';
 
 /// 通过 SAF（`ACTION_CREATE_DOCUMENT`）把文本存成一个文件。
 ///
@@ -200,6 +208,47 @@ Future<bool> saveDocumentViaSaf({
   }
 }
 
+/// SAF 读取结果。成功时有原文，失败时有原因码，取消时两者都为空。
+class SafReadResult {
+  /// 读取成功：带文件原文。
+  const SafReadResult.success(String text) : json = text, reason = null;
+
+  /// 读取失败：带平台或通道返回的原因码。
+  const SafReadResult.failure(String code) : json = null, reason = code;
+
+  /// 用户取消：原文与原因码都为空。
+  const SafReadResult.cancel() : json = null, reason = null;
+
+  /// 文件原文，包含空串。读取成功后仍需校验 JSON。
+  final String? json;
+
+  /// 平台或通道返回的失败原因码。
+  final String? reason;
+
+  /// 是否读到了原文。
+  bool get ok => json != null;
+
+  /// 是否为用户取消（原文与原因码都为空）。
+  bool get cancelled => json == null && reason == null;
+}
+
+/// 通过 SAF 选择并读取备份。仅平台明确返回 null 时视为用户取消。
+Future<SafReadResult> readDocumentViaSaf() async {
+  try {
+    final text = await const MethodChannel(kSafDocumentChannel)
+        .invokeMethod<Object>(kSafOpenDocumentMethod);
+    if (text == null) return const SafReadResult.cancel();
+    if (text is! String) return const SafReadResult.failure('invalidResponse');
+    return SafReadResult.success(text);
+  } on PlatformException catch (error) {
+    return SafReadResult.failure(error.code);
+  } on MissingPluginException {
+    return const SafReadResult.failure('missingPlugin');
+  } on Object {
+    return const SafReadResult.failure('readFailed');
+  }
+}
+
 /// 备份文件默认名（**带时刻** → 多次导出不会互相覆盖）。
 String defaultBackupFileName([DateTime? now]) {
   final t = now ?? DateTime.now();
@@ -216,10 +265,10 @@ class StorageBackupExporter implements BackupExporter {
   /// 构造导出器。
   StorageBackupExporter({required this.service});
 
-  /// 存储编排层（导出本体；22 键信封）。
+  /// 存储编排层（导出本体；24 键信封）。
   final StorageService service;
 
-  /// 导出 22 键信封（**任一域读失败 → 整体失败**）。
+  /// 导出 24 键信封（**任一域读失败 → 整体失败**）。
   @override
   Future<BackupResult> exportJson() async {
     final result = await service.exportBackup();

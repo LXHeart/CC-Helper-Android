@@ -116,7 +116,9 @@ Future<StorageBootstrap> bootstrapStorage() async {
   if (state.deviceIdFresh && service.canWrite) {
     final db = getDB();
     if (db != null) {
-      final saved = await service.save(db, quiet: true);
+      final saved = await service.persistFreshDeviceId(
+        db['deviceId'] as String,
+      );
       if (!saved) degraded.add('设备标识落盘失败（下次冷启动会重新生成）。');
     }
   }

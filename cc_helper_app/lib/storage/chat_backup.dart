@@ -74,6 +74,7 @@ const ChatBackupSanitizeResult({
 required this.ok,
 this.envelope,
 this.truncated = false,
+this.textTruncated = false,
 this.reason,
 });
 
@@ -85,6 +86,9 @@ final Map<String, dynamic>? envelope;
 
 /// 是否因条数 / 体积上限丢掉了旧条目（ok 时才有意义）。
 final bool truncated;
+
+/// 本次清洗实际缩短了保留消息的正文，原文已带相同标记时为 false。
+final bool textTruncated;
 
 /// 失败原因码（`corrupted` / `futureVersion` / `partial`）。
 final String? reason;
@@ -133,7 +137,18 @@ const Set<String> _attachmentPageKeys = <String>{'path', 'width', 'height'};
 ///
 /// [decoded] = 盘上 `StorageKeys.chat` 解出的 JSON（或备份文件里的 `chat` 键）。
 /// 返回 ok=false 时调用方不得用空信封冒充（导出整体失败 / 恢复拒绝写入）。
-ChatBackupSanitizeResult sanitizeChatBackupEnvelope(Object? decoded) {
+ChatBackupSanitizeResult sanitizeChatBackupEnvelope(Object? decoded) =>
+    _sanitizeChatEnvelope(decoded, limitEnvelopeBytes: true);
+
+/// 单个归档话题与当前会话共用校验、条数上限与清洗规则。体积在整键上
+/// 另算，不能先为一个话题裁掉部分消息来腾出空间。
+ChatBackupSanitizeResult sanitizeChatArchiveEnvelope(Object? decoded) =>
+    _sanitizeChatEnvelope(decoded, limitEnvelopeBytes: false);
+
+ChatBackupSanitizeResult _sanitizeChatEnvelope(
+  Object? decoded, {
+  required bool limitEnvelopeBytes,
+}) {
 if (decoded is! Map) {
 return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
 }
@@ -165,7 +180,7 @@ kept = kept.sublist(kept.length - kChatBackupMaxEntries);
 truncated = true;
 }
 // 体积上限：超限丢最旧的，直到装得下（单条恒小于上限，见文件头）。
-while (kept.length > 1 &&
+while (limitEnvelopeBytes && kept.length > 1 &&
 _envelopeBytes(kept, decoded['updatedAt']) > kChatBackupMaxBytes) {
 kept = kept.sublist(1);
 truncated = true;
@@ -181,7 +196,314 @@ envelope: <String, dynamic>{
 : DateTime.now().millisecondsSinceEpoch,
 },
 truncated: truncated,
+textTruncated: kept.indexed.any((pair) =>
+    pair.$2['text'] != (rawEntries[rawEntries.length - kept.length + pair.$1] as Map)['text']),
 );
+}
+
+/// 归档话题与索引共用的版本，对应 P1-8 的 `chatArchiveVersion`。
+const int kChatArchiveBackupVersion = 1;
+
+/// 按归档索引从新到旧选取的话题数上限。
+const int kChatBackupMaxArchives = 10;
+
+/// 只记录因整个归档键的体积上限而遗漏的话题，与当前对话截断分开提示。
+enum ChatArchiveTruncation {
+  /// 未因体积丢弃话题。
+  none,
+
+  /// 保留了部分话题。
+  partial,
+
+  /// 连最新话题也放不下，导出空归档信封。
+  all,
+}
+
+final _archiveId = RegExp(r'^[A-Za-z0-9_-]+$');
+
+/// 与恢复快照相同的键后缀约束。读取动态键之前先校验来自索引的 id。
+bool isChatArchiveId(Object? id) => id is String && _archiveId.hasMatch(id);
+
+// 与 DateTime.fromMillisecondsSinceEpoch 的可表示范围一致。
+bool _validArchiveTime(Object? value) =>
+    value is int && value >= -8640000000000000 && value <= 8640000000000000;
+
+/// 导出与恢复都按最终保留的非空时间线生成索引行。截掉首条消息后仍沿用原标题。
+Map<String, dynamic> projectChatArchiveSummary({
+  required String id,
+  required String title,
+  required List<Map<String, dynamic>> entries,
+}) => <String, dynamic>{
+  'id': id,
+  'title': title,
+  'createdAt': entries.first['createdAt'],
+  'updatedAt': entries.last['createdAt'],
+  'messageCount': entries.length,
+};
+
+typedef _Json = Map<String, dynamic>;
+
+/// 校验索引及全部摘要，保留顺序和本机行内的扩展字段。缺席由读盘方单独处理。
+Map<String, Map<String, dynamic>>? parseChatArchiveIndex(Object? index) {
+  if (index is! Map || index['version'] is! int ||
+      index['version'] != kChatArchiveBackupVersion ||
+      (index.containsKey('updatedAt') && !_validArchiveTime(index['updatedAt']))) {
+    return null;
+  }
+  final rows = index['sessions'];
+  if (rows is! List) return null;
+  final result = <String, _Json>{};
+  for (final row in rows) {
+    if (row is! Map) return null;
+    final id = row['id'];
+    final title = row['title'];
+    final count = row['messageCount'];
+    if (id is! String || !isChatArchiveId(id) || result.containsKey(id) ||
+        title is! String || title.isEmpty || count is! int || count < 0 ||
+        !_validArchiveTime(row['createdAt']) || !_validArchiveTime(row['updatedAt'])) {
+      return null;
+    }
+    result[id] = Map<String, dynamic>.from(row);
+  }
+  return result;
+}
+
+final _archiveStamp = RegExp(r'^a(\d+)_(\d+)$');
+
+/// P1-8 归档 id 编码了归档时刻和序号。消息末条时间不能代表归档时刻。
+({int micros, int sequence})? parseChatArchiveStamp(String id) {
+  final match = _archiveStamp.firstMatch(id);
+  if (match == null) return null;
+  final micros = int.tryParse(match[1]!);
+  final sequence = int.tryParse(match[2]!);
+  if (micros == null || sequence == null) return null;
+  return (micros: micros, sequence: sequence);
+}
+
+/// 同 id 由包内条目覆盖。按归档时刻倒序，时刻未知的排在最后，平局保持原序。
+List<Map<String, dynamic>> mergeChatArchiveIndex(
+  List<Map<String, dynamic>> incoming,
+  Map<String, Map<String, dynamic>> local,
+) {
+  final ids = incoming.map((row) => row['id']).toSet();
+  final rows = <_Json>[
+    ...incoming,
+    for (final row in local.entries)
+      if (!ids.contains(row.key)) row.value,
+  ];
+  final ordered = [
+    for (final (i, row) in rows.indexed)
+      (position: i, stamp: parseChatArchiveStamp(row['id'] as String)),
+  ];
+  ordered.sort((a, b) {
+    final left = a.stamp;
+    final right = b.stamp;
+    if (left == null && right != null) return 1;
+    if (right == null && left != null) return -1;
+    if (left != null && right != null) {
+      final time = right.micros.compareTo(left.micros);
+      if (time != 0) return time;
+      final sequence = right.sequence.compareTo(left.sequence);
+      if (sequence != 0) return sequence;
+    }
+    return a.position.compareTo(b.position);
+  });
+  return [for (final item in ordered) rows[item.position]];
+}
+
+/// 先校验全部原件，再按归档时间和序号排序，最后才对正文和索引一起裁剪。
+class _ArchiveCandidates {
+  final summaries = <_Json>[];
+  final messages = <String, List<_Json>>{};
+  final shortened = <String>{};
+
+  void add(_Json summary, ({List<_Json> entries, bool truncated}) clean) {
+    final id = summary['id'] as String;
+    summaries.add(summary);
+    messages[id] = clean.entries;
+    if (clean.truncated) shortened.add(id);
+  }
+
+  _ArchiveSelection select(int? updatedAt) {
+    var kept = _ArchiveSelection(updatedAt);
+    for (final row in mergeChatArchiveIndex(summaries, const {})) {
+      kept = kept.including(row, messages[row['id']]!);
+      if (kept.archives.length == kChatBackupMaxArchives ||
+          kept.truncation != ChatArchiveTruncation.none) {
+        break;
+      }
+    }
+    return kept;
+  }
+}
+
+/// 导出、恢复共用。只保留放得下的最长前缀。
+class _ArchiveSelection {
+  const _ArchiveSelection(
+    this.updatedAt, {
+    this.archives = const [],
+    this.sessions = const [],
+    this.truncation = ChatArchiveTruncation.none,
+  });
+
+  final int? updatedAt;
+  final List<_Json> archives;
+  final List<_Json> sessions;
+  final ChatArchiveTruncation truncation;
+
+  _Json get envelope => <String, dynamic>{
+    'version': kChatArchiveBackupVersion,
+    'archives': archives,
+    'index': <String, dynamic>{
+      'version': kChatArchiveBackupVersion,
+      'sessions': sessions,
+      if (updatedAt != null) 'updatedAt': updatedAt,
+    },
+  };
+
+  _ArchiveSelection including(_Json summary, List<_Json> entries, {
+    void Function(List<int> bytes)? onEncoded,
+  }) {
+    if (archives.length == kChatBackupMaxArchives ||
+        truncation != ChatArchiveTruncation.none) {
+      return this;
+    }
+    final next = _ArchiveSelection(
+      updatedAt,
+      archives: [
+        ...archives,
+        <String, dynamic>{
+          'id': summary['id'],
+          'title': summary['title'],
+          'entries': entries,
+          'updatedAt': summary['updatedAt'],
+        },
+      ],
+      sessions: [...sessions, summary],
+    );
+    final encoded = utf8.encode(jsonEncode(next.envelope));
+    onEncoded?.call(encoded);
+    if (encoded.length <= kChatBackupMaxBytes) {
+      return next;
+    }
+    return _ArchiveSelection(
+      updatedAt,
+      archives: archives,
+      sessions: sessions,
+      truncation: archives.isEmpty ? ChatArchiveTruncation.all : ChatArchiveTruncation.partial,
+    );
+  }
+}
+
+({List<_Json> entries, bool truncated})? _cleanArchiveEntries(Map<dynamic, dynamic> topic) {
+  final raw = topic['entries'];
+  if (raw is! List || raw.isEmpty || !_validArchiveTime(topic['updatedAt']) ||
+      raw.any((e) => e is! Map || !_validArchiveTime(e['createdAt']))) {
+    return null;
+  }
+  final cleaned = sanitizeChatArchiveEnvelope(topic);
+  if (!cleaned.ok) return null;
+  final entries = cleaned.envelope!['entries'] as List<_Json>;
+  // 已经带标记的原文再次清洗后不变，不重复报告本次发生了文本截断。
+  final truncated = cleaned.truncated || cleaned.textTruncated;
+  return (entries: entries, truncated: truncated);
+}
+
+/// 读取索引引用的全部话题。索引外的文件不属于归档列表。
+/// 返回 null 表示索引或话题损坏，读取异常由调用方与损坏一起转为整包失败。
+Future<({Map<String, dynamic> envelope, ChatArchiveTruncation truncation})?>
+buildChatArchivesBackup(
+  Object? index,
+  Future<Object?> Function(String id) readArchive, {
+  void Function(int bytes)? onRetainedBytes,
+  // 宿主测试以弱引用跟踪真实清洗数组和候选编码缓冲，不额外复制正文。
+  void Function(List<Map<String, dynamic>> entries)? onCleaned,
+  void Function(List<int> bytes)? onEncoded,
+}) async {
+  final rows = parseChatArchiveIndex(index);
+  if (rows == null) return null;
+  var kept = _ArchiveSelection((index as Map)['updatedAt'] as int?);
+  // 先只排序索引。超出保留前缀的原件仍要逐一读取校验，不能把正文留到最后。
+  for (final row in mergeChatArchiveIndex(rows.values.toList(), const {})) {
+    final id = row['id'] as String;
+    final topic = await readArchive(id);
+    if (topic is! Map || topic['version'] is! int ||
+        topic['version'] != kChatArchiveBackupVersion || topic['id'] != id ||
+        topic['title'] is! String || (topic['title'] as String).isEmpty ||
+        !_validArchiveTime(topic['createdAt'])) {
+      return null;
+    }
+    // 导出时原件少于摘要可能已缺损，先比未裁剪的原件。恢复时按 Q4 以内容为准。
+    final raw = topic['entries'];
+    if (raw is! List || raw.length < (row['messageCount'] as int)) return null;
+    final clean = _cleanArchiveEntries(topic);
+    if (clean == null) return null;
+    final summary = projectChatArchiveSummary(
+      id: id, title: row['title'] as String, entries: clean.entries,
+    );
+    onCleaned?.call(clean.entries);
+    kept = kept.including(summary, clean.entries, onEncoded: onEncoded);
+    onRetainedBytes?.call(utf8.encode(jsonEncode(kept.envelope)).length);
+  }
+  return (envelope: kept.envelope, truncation: kept.truncation);
+}
+
+/// 从索引副本开始，按话题内容补漏、纠正摘要并排除没有正文的行。
+/// 只保留清洗后的数据，预检和写盘使用同一份计数与话题 id。
+typedef ChatArchivesRestore = ({
+  List<Map<String, dynamic>> archives,
+  List<Map<String, dynamic>> sessions,
+  int originalCount,
+  bool indexMismatch,
+  bool messagesTruncated,
+});
+
+/// 归档备份 v1 的话题不单带版本和首条时间，写入时从信封和实际条目还原。
+ChatArchivesRestore? prepareChatArchivesRestore(Object? raw) {
+  if (raw is! Map || raw['version'] is! int ||
+      raw['version'] != kChatArchiveBackupVersion) {
+    return null;
+  }
+  final topics = raw['archives'];
+  final index = raw['index'];
+  final rows = parseChatArchiveIndex(index);
+  if (topics is! List || rows == null) return null;
+  final candidates = _ArchiveCandidates();
+  final seen = <String>{};
+  final copiedIds = rows.keys.iterator;
+  var mismatch = rows.length != topics.length;
+  for (final topic in topics) {
+    if (topic is! Map) return null;
+    final id = topic['id'];
+    final title = topic['title'];
+    if (id is! String || !isChatArchiveId(id) || !seen.add(id) ||
+        title is! String || title.isEmpty ||
+        (topic.containsKey('version') && (topic['version'] is! int ||
+            topic['version'] != kChatArchiveBackupVersion))) {
+      return null;
+    }
+    final clean = _cleanArchiveEntries(topic);
+    if (clean == null) return null;
+    // 先核对原包的摘要。导入时按 500 条上限正常裁剪，不算原包索引不一致。
+    final copied = rows[id];
+    final original = topic['entries'] as List<dynamic>;
+    if (!copiedIds.moveNext() || copiedIds.current != id || copied == null ||
+        copied['title'] != title || copied['messageCount'] != original.length ||
+        copied['createdAt'] != (original.first as Map)['createdAt'] ||
+        copied['updatedAt'] != (original.last as Map)['createdAt']) {
+      mismatch = true;
+    }
+    final summary = projectChatArchiveSummary(id: id, title: title, entries: clean.entries);
+    candidates.add(summary, clean);
+  }
+  final kept = candidates.select((index as Map)['updatedAt'] as int?);
+  return (
+    archives: kept.archives,
+    sessions: kept.sessions,
+    originalCount: topics.length,
+    indexMismatch: mismatch,
+    messagesTruncated: kept.sessions.any((row) => candidates.shortened.contains(row['id'])),
+  );
 }
 
 /// 清洗一条条目；必填字段缺失 / 类型不对 → 返回 null（调用方整体失败）。
@@ -196,7 +518,8 @@ id.isEmpty ||
 role is! String ||
 role.isEmpty ||
 text is! String ||
-createdAt is! num) {
+createdAt is! num || !createdAt.isFinite ||
+createdAt < -8640000000000000 || createdAt > 8640000000000000) {
 return null;
 }
 final out = <String, dynamic>{};

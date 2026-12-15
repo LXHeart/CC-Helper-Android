@@ -37,6 +37,7 @@ import '../../core_logic/todo/todo.dart'
         todoNormalizeEstimatedMinutes,
         todoNormalizeReminder;
 import '../../storage/envelope.dart';
+import '../../storage/raw_store.dart' show sameRaw;
 import '../../storage/storage_service.dart';
 import '../date_utils.dart' show formatIsoDate, parseIsoDate;
 import '../schedule_rules.dart'
@@ -401,8 +402,10 @@ class ScheduleCommands {
   /// 已是同一 basePoint → [errScheduleAlreadyReminded]（不重复认领）。
   Future<CommandOutcome> markReminded(
     String eventId,
-    int basePointEpoch,
-  ) async {
+    int basePointEpoch, {
+    ScheduleEvent? expectedEvent,
+    int? Function(ScheduleEvent)? currentBasePoint,
+  }) async {
     final state = await store.loadState();
     if (ScheduleStore.isReadError(state.state)) {
       return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
@@ -417,19 +420,34 @@ class ScheduleCommands {
     if (current.lastRemindedAtMs == basePointEpoch) {
       return CommandOutcome.failOf(errScheduleAlreadyReminded);
     }
+    final expected = expectedEvent ?? current;
+    ScheduleEvent? claimed;
+    var duplicate = false;
     final result = await store.mutate((List<ScheduleEvent> events) {
       final idx = events.indexWhere((ScheduleEvent e) => e.id == eventId);
       if (idx < 0) return null;
-      final next = events[idx].copyWith(
+      final live = events[idx];
+      if (live.lastRemindedAtMs == basePointEpoch) {
+        duplicate = true;
+        return null;
+      }
+      if (!sameRaw(expected.toMap(), live.toMap()) ||
+          (currentBasePoint != null &&
+              currentBasePoint(live) != basePointEpoch)) {
+        return null;
+      }
+      final next = live.copyWith(
         lastRemindedAtMs: basePointEpoch,
         updatedAt: coreNow().millisecondsSinceEpoch,
       );
+      claimed = next;
       return <ScheduleEvent>[
         ...events.sublist(0, idx),
         next,
         ...events.sublist(idx + 1),
       ];
     });
+    if (duplicate) return CommandOutcome.failOf(errScheduleAlreadyReminded);
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -437,19 +455,27 @@ class ScheduleCommands {
       }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
-    return CommandOutcome.okOf(<String, dynamic>{'eventId': eventId});
+    return CommandOutcome.okOf(<String, dynamic>{
+      'eventId': eventId,
+      'claimed': claimed,
+    });
   }
 
   /// 发布失败回滚认领（只清掉等于该 basePoint 的标记；不碰其他值）。
   Future<CommandOutcome> unmarkReminded(
     String eventId,
-    int basePointEpoch,
-  ) async {
+    int basePointEpoch, {
+    ScheduleEvent? expectedClaim,
+  }) async {
     final result = await store.mutate((List<ScheduleEvent> events) {
       final idx = events.indexWhere((ScheduleEvent e) => e.id == eventId);
       if (idx < 0) return null;
       final before = events[idx];
-      if (before.lastRemindedAtMs != basePointEpoch) return events;
+      if (before.lastRemindedAtMs != basePointEpoch ||
+          (expectedClaim != null &&
+              !sameRaw(expectedClaim.toMap(), before.toMap()))) {
+        return null;
+      }
       final next = before.copyWith(
         clearLastRemindedAtMs: true,
         updatedAt: coreNow().millisecondsSinceEpoch,

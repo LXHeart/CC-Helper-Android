@@ -38,6 +38,7 @@ import 'dart:convert';
 import '../storage/chat_backup.dart';
 import '../storage/envelope.dart';
 import '../storage/raw_store.dart';
+import '../storage/restore_snapshot.dart';
 import 'cards.dart';
 import 'context_window.dart';
 import 'data_repositories.dart';
@@ -456,12 +457,28 @@ class PersistedChatHistorySource
 
   /// 底层原始存储（**文件 IO 只在 storage 层发生**）。
   final RawStore rawStore;
+  late final _business = RestoreBusinessStore(rawStore);
 
   /// 存储键（**独立键**）。
   final String key;
 
   /// 写链（**串行**；并发追加不丢消息）。
   Future<void> _writeChain = Future<void>.value();
+  final Object _restoreKey = Object();
+
+  /// 整库恢复从快照前到提交或回滚结束，独占同一历史源的活动键和归档。
+  /// 在存储队列任务内调用，只有当前调用链中的恢复写入可直接执行。
+  Future<T> withRestoreLock<T>(Future<T> Function() action) {
+    final result = _writeChain.then<T>(
+      (_) => runZoned(action, zoneValues: {_restoreKey: true}),
+    );
+    // 异常交还编排层。链尾无论成败都要放行在恢复期间入队的写入。
+    _writeChain = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  /// 等待调用时已排入的追加、替换和归档操作完成。
+  Future<void> get writesDone => _writeChain;
 
   /// 归档 id 计数器（进程内单调递增；与微秒时间戳拼成归档 id，不撞键）。
   static int _archiveSeq = 0;
@@ -555,7 +572,7 @@ class PersistedChatHistorySource
         } else {
           entries.add(entry);
         }
-        final ok = await rawStore.write(key, _encode(entries));
+        final ok = await _business.write(key, _encode(entries));
         lastError = ok ? null : '写入失败';
       } on Object catch (error) {
         lastError = '$error';
@@ -585,7 +602,7 @@ class PersistedChatHistorySource
   /// 由调用方先留底原件再阻止覆盖（不能把宽容解码变成静默丢失）。
   Future<({List<ChatHistoryEntry> entries, _ChatReadFault? fault})>
   _readEntriesForAppend() async {
-    final raw = await rawStore.read(key);
+    final raw = await _business.read(key);
     if (raw.state == RawReadState.absent) {
       return (entries: <ChatHistoryEntry>[], fault: null);
     }
@@ -691,11 +708,11 @@ class PersistedChatHistorySource
   /// 留存损坏原件的副本；使用独立键，绝不覆盖主历史文件。
   /// 原件不可读、值为 null 或副本写入失败时返回 false，不伪报留存成功。
   Future<bool> _preserveOriginal() async {
-    final raw = await rawStore.read(key);
+    final raw = await _business.read(key);
     final value = raw.value;
     if (raw.state != RawReadState.present || value == null) return false;
     final backupKey = '$key.corrupt-backup';
-    return rawStore.write(backupKey, value);
+    return _business.write(backupKey, value);
   }
 
   /// 条目 → 信封 JSON。
@@ -782,18 +799,19 @@ class PersistedChatHistorySource
       lastError = '备份里的对话历史部分损坏——拒绝恢复，本机历史原样保留';
       return false;
     }
-    final completer = Completer<bool>();
-    _writeChain = _writeChain.then((_) async {
+    Future<bool> replaceTimeline() async {
       try {
-        final ok = await rawStore.write(key, _encode(decoded.entries));
+        final ok = await _business.write(key, _encode(decoded.entries));
         lastError = ok ? null : '恢复写入失败';
-        if (!completer.isCompleted) completer.complete(ok);
+        return ok;
       } on Object catch (error) {
         lastError = '$error';
-        if (!completer.isCompleted) completer.complete(false);
+        return false;
       }
-    });
-    return completer.future;
+    }
+
+    if (Zone.current[_restoreKey] == true) return replaceTimeline();
+    return withRestoreLock(replaceTimeline);
   }
 
   /// 清空全部对话历史（**只删对话那一个键**；CHAT-AC-08）。
@@ -807,7 +825,7 @@ class PersistedChatHistorySource
     final completer = Completer<bool>();
     _writeChain = _writeChain.then((_) async {
       try {
-        final ok = await rawStore.remove(key);
+        final ok = await _business.remove(key);
         lastError = ok ? null : '清空失败';
         if (!completer.isCompleted) completer.complete(ok);
       } on Object catch (error) {
@@ -857,7 +875,7 @@ class PersistedChatHistorySource
           updatedAt: entries.last.createdAt,
           messageCount: entries.length,
         );
-        final wrote = await rawStore.write(
+        final wrote = await _business.write(
           StorageKeys.chatArchiveKey(id),
           _encodeArchive(summary, entries),
         );
@@ -870,7 +888,7 @@ class PersistedChatHistorySource
         }
         final index = await _readIndexForArchive();
         index.insert(0, summary);
-        final indexWrote = await rawStore.write(
+        final indexWrote = await _business.write(
           StorageKeys.chatArchiveIndex,
           _encodeIndex(index),
         );
@@ -881,7 +899,7 @@ class PersistedChatHistorySource
           }
           return;
         }
-        final removed = await rawStore.remove(key);
+        final removed = await _business.remove(key);
         if (!removed) {
           lastError = '归档已保存，但当前对话没清掉；旧对话原样保留';
           if (!completer.isCompleted) {
@@ -909,7 +927,7 @@ class PersistedChatHistorySource
   ///   条目部分损坏也按整份读不出来处理（不拿残缺话题冒充完整归档）。
   @override
   Future<List<ChatHistoryEntry>> loadArchive(String id) async {
-    final raw = await rawStore.read(StorageKeys.chatArchiveKey(id));
+    final raw = await _business.read(StorageKeys.chatArchiveKey(id));
     if (raw.state == RawReadState.absent) {
       throw const ToolReadException('这个已归档的话题找不到了。');
     }
@@ -970,7 +988,7 @@ class PersistedChatHistorySource
         }
         bool indexWrote;
         try {
-          indexWrote = await rawStore.write(
+          indexWrote = await _business.write(
             StorageKeys.chatArchiveIndex,
             _encodeIndex(remaining),
           );
@@ -986,7 +1004,7 @@ class PersistedChatHistorySource
         }
         bool removed;
         try {
-          removed = await rawStore.remove(StorageKeys.chatArchiveKey(id));
+          removed = await _business.remove(StorageKeys.chatArchiveKey(id));
         } on Object {
           removed = false;
         }
@@ -1030,7 +1048,7 @@ class PersistedChatHistorySource
   /// ⚠️ 索引不存在 = 还没有归档 → 空表（合法）；读不出来 / 损坏 / 行损坏 /
   ///   未来版本 → **抛 [ToolReadException]**（归档中止，不拿残缺索引覆盖原件）。
   Future<List<ChatSessionSummary>> _readIndexForArchive() async {
-    final raw = await rawStore.read(StorageKeys.chatArchiveIndex);
+    final raw = await _business.read(StorageKeys.chatArchiveIndex);
     if (raw.state == RawReadState.absent) {
       return <ChatSessionSummary>[];
     }

@@ -16,9 +16,8 @@
 // 个人记忆键原样不动（记忆与历史可对上）；恢复拒绝损坏备份，
 // 本机历史原样保留；恢复是整体替换（备份之后的新消息被替换）。
 //
-// 应用内尚无全量导入入口（后续批次 B3）：恢复在本批只做到
-// `PersistedChatHistorySource.restoreFromBackup`（存储 / 历史层），
-// 供 B3 导入复用；设置页文案如实保留「当前不支持在应用内恢复」。
+// 这里验证 `PersistedChatHistorySource.restoreFromBackup` 的历史层契约。
+// 设置页「导入备份恢复」复用同一入口，界面流程见 data_group_import_test.dart。
 // ===========================================================================
 
 import 'dart:convert';
@@ -139,7 +138,7 @@ final service = await _newService(store);
 final backup = await service.exportBackup();
 expect(backup.ok, isTrue, reason: backup.reason);
 final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-expect(payload.keys.length, 22, reason: '22 键：原 21 键（15 键 + chat + schedule + sleep + preferences + weeklySummaries + ledgerBudget）+ scheduledTasks（P1-C · PA-2B）');
+expect(payload.keys.length, 24, reason: '24 键（原 22 键 + crossDomainLinks + chat.archives，PA-3A）');
 expect(backup.json!.contains('sk-secret'), isFalse, reason: '不含密钥');
 final chat = payload['chat'] as Map<String, dynamic>;
 expect(chat['version'], 1);

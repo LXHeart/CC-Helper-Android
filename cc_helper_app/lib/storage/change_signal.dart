@@ -88,10 +88,26 @@ class StorageChangeSignal {
   /// **发一次变更信号**（**同步**；读侧据此重算）。
   ///
   /// ⚠️ **拷贝一份再遍历**：监听者可能在回调里退订 → 直接遍历会并发改集合。
-  void emit(StorageChangeScope scope) {
-    final snapshot = List<void Function(StorageChangeScope)>.of(_listeners);
-    for (final listener in snapshot) {
-      listener(scope);
+  void emit(StorageChangeScope scope) => _dispatch(scope, null);
+
+  /// 仅在同步分发期间可用。普通写入为 null，恢复回滚后为空集合。
+  Set<String>? get restoredKeys => _restoredKeys;
+  Set<String>? _restoredKeys;
+
+  /// 读缓存均需重算。会写库的订阅者只处理实际提交的域。
+  void emitRestore(Iterable<String> committed) =>
+      _dispatch(StorageChangeScope.all, Set<String>.unmodifiable(committed));
+
+  void _dispatch(StorageChangeScope scope, Set<String>? keys) {
+    final previous = _restoredKeys;
+    _restoredKeys = keys;
+    try {
+      final snapshot = List<void Function(StorageChangeScope)>.of(_listeners);
+      for (final listener in snapshot) {
+        listener(scope);
+      }
+    } finally {
+      _restoredKeys = previous;
     }
   }
 }

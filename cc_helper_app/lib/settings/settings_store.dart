@@ -198,7 +198,36 @@ class SettingsPrefKeys {
   ///   一律**不写**（条件解除后的下一次进入前台再检查并送达）；没有到期物品 /
   ///   已发送 / 发送失败被拒都照写（照既有物品提醒的降级口径，不重试刷屏）。
   static const String expiryCheckSentDate = 'cc_helper.expiry_check_sent_date';
+
+  /// 自动备份周期（字符串闭集 `daily` / `weekly` / `monthly`）。
+  ///
+  /// ⚠️ 独立 SharedPreferences 轻偏好：不进业务/备份信封，不新增清空槽、
+  ///   journal 或 `ModuleKey`。
+  static const String autoBackupCycle = 'cc_helper.auto_backup_cycle';
+
+  /// 自动备份保留份数（int 闭集 2 / 4 / 8）。
+  ///
+  /// ⚠️ 独立 SharedPreferences 轻偏好：不进业务/备份信封，不新增清空槽、
+  ///   journal 或 `ModuleKey`。
+  static const String autoBackupRetentionCount =
+      'cc_helper.auto_backup_retention_count';
 }
+
+/// 自动备份周期的合法轻偏好值（存盘代码为字符串）。
+const List<String> kAutoBackupCycleOptions = <String>[
+  'daily',
+  'weekly',
+  'monthly',
+];
+
+/// 自动备份周期默认每周。
+const String kDefaultAutoBackupCycle = 'weekly';
+
+/// 自动备份保留份数的合法轻偏好值。
+const List<int> kAutoBackupRetentionCountOptions = <int>[2, 4, 8];
+
+/// 自动备份保留份数默认 4 份。
+const int kDefaultAutoBackupRetentionCount = 4;
 
 /// 轻偏好读写口（**密钥不入此库**，§1.3）。
 abstract class SettingsPrefs {
@@ -538,6 +567,54 @@ Future<bool> writeExpiryCheckSentDate(
       SettingsPrefKeys.expiryCheckSentDate,
       dateKey,
     );
+  } on Object {
+    return false;
+  }
+}
+
+/// 读取自动备份周期；未设置 / 非法值 → 默认每周，不猜。
+String readAutoBackupCycle(SettingsPrefs? prefs) {
+  try {
+    final stored = prefs?.getString(SettingsPrefKeys.autoBackupCycle);
+    return kAutoBackupCycleOptions.contains(stored)
+        ? stored!
+        : kDefaultAutoBackupCycle;
+  } on Object {
+    return kDefaultAutoBackupCycle;
+  }
+}
+
+/// 写自动备份周期（只接受 [kAutoBackupCycleOptions]；落盘失败返回 `false`）。
+Future<bool> writeAutoBackupCycle(SettingsPrefs prefs, String cycle) async {
+  if (!kAutoBackupCycleOptions.contains(cycle)) return false;
+  try {
+    return await prefs.trySetString(SettingsPrefKeys.autoBackupCycle, cycle);
+  } on Object {
+    return false;
+  }
+}
+
+/// 读取自动备份保留份数；未设置 / 非法值 → 默认 4 份，不猜。
+int readAutoBackupRetentionCount(SettingsPrefs? prefs) {
+  try {
+    final stored = prefs?.getInt(SettingsPrefKeys.autoBackupRetentionCount);
+    return kAutoBackupRetentionCountOptions.contains(stored)
+        ? stored!
+        : kDefaultAutoBackupRetentionCount;
+  } on Object {
+    return kDefaultAutoBackupRetentionCount;
+  }
+}
+
+/// 写自动备份保留份数（只接受 [kAutoBackupRetentionCountOptions]；落盘失败返回 `false`）。
+Future<bool> writeAutoBackupRetentionCount(
+  SettingsPrefs prefs,
+  int count,
+) async {
+  if (!kAutoBackupRetentionCountOptions.contains(count)) return false;
+  try {
+    await prefs.setInt(SettingsPrefKeys.autoBackupRetentionCount, count);
+    return true;
   } on Object {
     return false;
   }

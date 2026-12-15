@@ -19,6 +19,7 @@ import 'dart:convert';
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
+import 'package:cc_helper_app/storage/restore_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
@@ -206,7 +207,13 @@ void main() {
 
         await history.append(_newEntry());
 
-        expect(store.readLog, <String>[chatKey, chatKey]);
+        // 首读和留底重读均先在目录事务内核对持久恢复快照。
+        expect(store.readLog, <String>[
+          RestoreSnapshot.key,
+          chatKey,
+          RestoreSnapshot.key,
+          chatKey,
+        ]);
         expect(store.disk, <String, Object>{chatKey: broken});
         expect(store.writeLog, isEmpty);
         expect(history.lastError, contains('原始副本留存失败'));

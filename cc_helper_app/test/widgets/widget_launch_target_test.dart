@@ -73,6 +73,33 @@ Future<StorageSession> session([FakeRawStore? store]) async {
   return result;
 }
 
+Future<WidgetProjectionEngineHandle> _installBeforeFirstFrame(
+  WidgetTester tester,
+  StorageSession storage,
+  Gateway gateway,
+) async {
+  // 内存盘的串行事务在测试时钟里执行，时区通道在真实事件循环返回。
+  // 用 idle 推进微任务，保留导航器尚未挂载的冷启动前提。
+  final pending = installWidgetProjectionEngine(
+    session: storage,
+    gateway: gateway,
+    configureHeadless: false,
+    installLifecycleObserver: false,
+  );
+  await tester.idle();
+  for (var i = 0; i < 100 && gateway.commits == 0; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.idle();
+  }
+  expect(gateway.commits, 1, reason: '首帧前首次投影已提交');
+  final handle = await pending;
+  addTearDown(handle.dispose);
+  expect(handle.lastCommitAccepted, isTrue);
+  return handle;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
@@ -170,15 +197,7 @@ void main() {
     (tester) async {
       final storage = await session();
       final gateway = Gateway(coldTarget: 'create?module=ledger');
-      final handle = (await tester.runAsync(
-        () => installWidgetProjectionEngine(
-          session: storage,
-          gateway: gateway,
-          configureHeadless: false,
-          installLifecycleObserver: false,
-        ),
-      ))!;
-      addTearDown(handle.dispose);
+      final handle = await _installBeforeFirstFrame(tester, storage, gateway);
       final prefs = MemorySettingsPrefs();
       final container = ProviderContainer(
         overrides: [
@@ -253,15 +272,7 @@ void main() {
         final raw = DeferredTodoStore();
         final storage = await session(raw);
         final gateway = Gateway();
-        final handle = (await tester.runAsync(
-          () => installWidgetProjectionEngine(
-            session: storage,
-            gateway: gateway,
-            configureHeadless: false,
-            installLifecycleObserver: false,
-          ),
-        ))!;
-        addTearDown(handle.dispose);
+        final handle = await _installBeforeFirstFrame(tester, storage, gateway);
         final container = ProviderContainer(
           overrides: [storageSessionProvider.overrideWithValue(storage)],
         );
@@ -294,11 +305,13 @@ void main() {
               .onPressed,
           isNull,
         );
-        // The disk may already contain the new task before the write future settles.
-        expect(
-          (await storage.service.todoStore.loadState()).tasks,
-          hasLength(failSave ? 0 : 1),
-        );
+        // 写入尚未放行，业务读要等事务结束。先从内存盘快照核对物理写入结果。
+        expect(raw.writeLog, contains(TodoStore.todoKey));
+        final snapshot = TodoStore(rawStore: FakeRawStore(raw.disk));
+        final onDisk = await snapshot.loadState();
+        expect(TodoStore.isReadError(onDisk.state), isFalse);
+        expect(onDisk.tasks, hasLength(failSave ? 0 : 1));
+        final afterWrite = storage.service.todoStore.loadState();
         gateway.onLaunch!(WidgetLaunchTarget.tryParse('habits')!);
         await tester.pumpAndSettle();
         expect(
@@ -307,6 +320,9 @@ void main() {
         );
         gate.complete();
         await tester.pumpAndSettle();
+        final saved = await afterWrite;
+        expect(TodoStore.isReadError(saved.state), isFalse);
+        expect(saved.tasks, hasLength(failSave ? 0 : 1));
         expect(
           tester.widget<ModuleListPage>(find.byType(ModuleListPage)).module,
           DataCenterModule.habits,

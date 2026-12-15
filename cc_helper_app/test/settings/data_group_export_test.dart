@@ -7,7 +7,7 @@
 //
 // 【覆盖】
 //   S1 导出行点开 → **通道选择**（底部 sheet）列出三个通道；
-//   S2 选「复制到剪贴板」→ 剪贴板拿到 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务） JSON（P0-5 + P1-1 + P1-2 + P1-4 + P1-3 + P1-C）+ 就地提示（成功）；
+//   S2 选「复制到剪贴板」→ 剪贴板拿到 24 键 JSON（PA-3A 新增联动记录和归档话题）+ 就地提示（成功）
 //   S3 通道失败 → **就地失败提示**（**不假报成功**）；
 //   S4 **取消选通道 → 什么都不改**（不落任何东西）。
 // ============================================================================
@@ -156,8 +156,8 @@ void main() {
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        22,
-        reason: '**22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）**（21 键 + scheduledTasks）',
+        24,
+        reason: '24 键（原 22 键 + crossDomainLinks + chat.archives）',
       );
       expect(find.textContaining('已导出数据'), findsOneWidget);
       expect(find.textContaining('剪贴板'), findsOneWidget);

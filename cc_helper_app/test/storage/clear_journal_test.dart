@@ -795,9 +795,9 @@ void main() {
     });
   });
 
-  group('J10 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）不变量（导出信封；P0-5 + P1-1 + P1-2 + P1-4 + P1-3 + P1-C）', () {
+  group('J10 导出信封 24 键不变量（PA-3A 新增联动记录与归档话题）', () {
     test(
-      '导出键集 = 冻结清单（22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务） · 不含密钥）',
+      '导出键集 = 冻结清单（24 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅、定时任务、联动记录与归档话题） · 不含密钥）',
       () async {
         final store = FakeRawStore();
         store.seed(
@@ -807,7 +807,7 @@ void main() {
           ),
         );
         store.seed('shelf-life-manager-v1_aikey', 'sk-secret');
-        // ⚠️ 批 9：预置笔记 / 习惯数据 → 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）各自有内容（不是空数组冒充）。
+        // 预置笔记和习惯数据，验证这两个键不以空数组冒充。
         // ⚠️ **P0-5**：预置对话数据 → `chat` 键携带真实历史（不是空信封冒充）。
         store.seed(
           'shelf-life-manager-v1_notes',
@@ -869,7 +869,7 @@ void main() {
             'updatedAt': 2000,
           }),
         );
-        // ⚠️ P1-1：预置日程数据 → 22 键各自有内容（不是空数组冒充）。
+        // 预置日程，验证日程键不以空数组冒充。
         store.seed(
           'shelf-life-manager-v1_schedule',
           jsonEncode(<String, dynamic>{
@@ -903,34 +903,32 @@ void main() {
         final backup = await service.exportBackup();
         expect(backup.ok, isTrue);
         final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-        expect(
-          payload.keys.toSet(),
-          <String>{
-            'schemaVersion',
-            'exportedAt',
-            'threshold',
-            'notify',
-            'dnd',
-            'analytics',
-            'categories',
-            'items',
-            'weights',
-            'weightSettings',
-            'ledgerEntries',
-            'todo',
-            'notes',
-            'habits',
-            'schedule',
-            'sleep',
-            'personalMemory',
-            'chat',
-            'preferences',
-            'weeklySummaries',
-            'ledgerBudget',
-            'scheduledTasks',
-          },
-          reason: '导出 = **22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要、预算订阅与定时任务）**（21 键 + `scheduledTasks`，P1-3 + P1-C 逐键核对）',
-        );
+        expect(payload.keys.toSet(), <String>{
+          'schemaVersion',
+          'exportedAt',
+          'threshold',
+          'notify',
+          'dnd',
+          'analytics',
+          'categories',
+          'items',
+          'weights',
+          'weightSettings',
+          'ledgerEntries',
+          'todo',
+          'notes',
+          'habits',
+          'schedule',
+          'sleep',
+          'personalMemory',
+          'chat',
+          'preferences',
+          'weeklySummaries',
+          'ledgerBudget',
+          'scheduledTasks',
+          'crossDomainLinks',
+          'chat.archives',
+        }, reason: '导出 24 键（原 22 键 + crossDomainLinks + chat.archives，逐键核对）');
         expect(
           backup.json!.contains('sk-secret'),
           isFalse,
@@ -1018,7 +1016,7 @@ void main() {
       expect(backup.json, isNull);
     });
 
-    test('PA-2A · 盘上有当日草稿 → 导出键集仍 = 22 键冻结清单（不含 dailyPlan）', () async {
+    test('PA-2A · 盘上有当日草稿 → 导出键集仍 = 24 键冻结清单（不含 dailyPlan）', () async {
       // 草稿的 dateKey 必须是「今天」：`StorageService.load()` 会顺手清掉非
       // 今日草稿（评审 C7）；不固定时钟的话这条用例次日就变成「盘上没草稿」。
       coreNow = _draftNow;
@@ -1035,7 +1033,7 @@ void main() {
       final backup = await service.exportBackup();
       expect(backup.ok, isTrue);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
-      expect(payload.keys.length, 22, reason: '备份键数不因草稿键存在而变化');
+      expect(payload.keys.length, 24, reason: '备份键数不因草稿键存在而变化');
       expect(payload.keys.toSet(), <String>{
         'schemaVersion',
         'exportedAt',
@@ -1059,6 +1057,8 @@ void main() {
         'weeklySummaries',
         'ledgerBudget',
         'scheduledTasks',
+        'crossDomainLinks',
+        'chat.archives',
       }, reason: '每日规划草稿**不进导出备份**（A7：仅当日有效、可随时重算）');
       expect(payload.containsKey('dailyPlan'), isFalse);
       expect(backup.json!.contains('交周报'), isFalse, reason: '草稿内容也不进备份');

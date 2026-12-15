@@ -14,12 +14,12 @@
 //       + requirements/overview.md OV-2（失败不假报成功）
 //
 // 【覆盖】
-//   E1 剪贴板通道：内容 = 22 键 JSON（逐字一致；P1-1 升 17 键、P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键、P1-C 升 22 键）；
+//   E1 剪贴板通道：内容 = 24 键 JSON（逐字一致，PA-3A 新增联动记录和归档话题）。
 //   E2 `share_plus` 系统分享通道：把同一份 JSON 交给系统分享；
 //   E3 SAF 文件保存通道（**自写 MethodChannel** · `ACTION_CREATE_DOCUMENT`）：
 //      文件名 + 内容都对；
 //   E4 **三通道失败降级**：各通道失败 → `ok == false` + 原因码（**不假报成功**）；
-//   E5 导出本体 = 22 键（**不含密钥** · 含对话、日程、睡眠、预算订阅与定时任务）；任一域读失败 = 整体失败。
+//   E5 导出本体 = 24 键（不含密钥，含对话、日程、睡眠、预算订阅、定时任务、联动记录与归档话题），任一域读失败 = 整体失败。
 //
 // 【平台通道替身】用 `TestDefaultBinaryMessengerBinding` 打桩（**不碰真机**）：
 //   · 剪贴板 → `SystemChannels.platform` 的 `Clipboard.setData`；
@@ -100,7 +100,7 @@ void main() {
   });
 
   group('E1 剪贴板通道', () {
-    test('复制进去的**逐字**就是 22 键 JSON（21 键 + 预算与订阅、定时任务）', () async {
+    test('复制进去的**逐字**就是 24 键 JSON（原 22 键 + crossDomainLinks + chat.archives）', () async {
       String? copied;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (
@@ -123,7 +123,7 @@ void main() {
       expect(result.ok, isTrue);
       expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
       final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 22, reason: '22 键：原 21 键 + scheduledTasks（P1-C · PA-2B）');
+      expect(payload.keys.length, 24, reason: '24 键（原 22 键 + crossDomainLinks + chat.archives，PA-3A）');
       expect(payload['personalMemory'], <String, Object>{
         'version': 1,
         'items': <Object>[],
@@ -174,7 +174,7 @@ void main() {
       final backup = await exporter.exportJson();
       final result = await exporter.toFile(backup.json!);
       expect(result.ok, isTrue);
-      expect(args!['content'], backup.json, reason: '写入内容 = 22 键 JSON（21 键 + 预算与订阅、定时任务）');
+      expect(args!['content'], backup.json, reason: '写入内容 = 24 键 JSON（原 22 键 + crossDomainLinks + chat.archives）');
       final name = args!['fileName'] as String;
       expect(name, endsWith('.json'), reason: '默认名带 .json 后缀');
       expect(name, startsWith('cc_helper_backup_'));
@@ -284,7 +284,7 @@ void main() {
     });
   });
 
-  group('E5 导出本体 = 22 键（不含密钥 · 含对话、日程、睡眠、预算订阅与定时任务；P1-1 升 17 键、P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键、P1-C 升 22 键）', () {
+  group('E5 导出本体 = 24 键（不含密钥，含对话、日程、睡眠、预算订阅、定时任务、联动记录与归档话题）', () {
     test('todo 读失败 → 整体导出失败（通道不产出内容）', () async {
       final store = _seededStore();
       store.seed('shelf-life-manager-v1_todo', '{ 这不是合法 JSON');

@@ -1,6 +1,6 @@
 # PA-3A 实现 P0-C 自动备份、应用内恢复、话题归档备份与跨域联动备份 评审留痕
 
-> 由工作流脚本按记录渲染。运行编号 dwfrun-fc5d5ada-4d6c-427d-8c2e-4606e5938701（接续自 dwfrun-faa414a6-d5d4-412a-94dd-b985e4cf4511）。
+> 由工作流脚本按记录渲染。
 
 - 第 1 步：已在 cc_helper_app/android/app/src/main/kotlin/com/cchelper/app/MainActivity.kt:287 接入无参 openDocument，使用 SAF 选择 JSON，在后台经 ContentResolver 严格读取 UTF-8。读取有独立的待回复槽，成功返回原文，用户取消返回 null，失败返回带原因码的平台错误。按工单第 1–2 步共用测试计划新增了 cc_helper_app/test/storage/saf_read_bridge_test.dart:12。
 - 第 2 步：已在 cc_helper_app/lib/storage/backup.dart:177、:207、:223 新增 kSafOpenDocumentMethod、SafReadResult 和 readDocumentViaSaf()。读桥原样返回文件文本，仅将 null 视为用户取消，平台异常保留原因码，既有 saveDocumentViaSaf()（同文件第 185 行）未改。共用测试 cc_helper_app/test/storage/saf_read_bridge_test.dart:64、:90、:101 补充了未知平台错误码透传、插件缺失及错误回包的精确断言。
@@ -398,3 +398,12 @@ T18 改用 bridge.scheduled.single，核对来源、目标、编号、截止版�
 - C37：已关闭——只读核对（未运行测试或构建）确认 cc_helper_app/lib/storage/storage_service.dart:989-1009、1042-1051 在写盘成功后登记同代改期，cc_helper_app/lib/notify/reminder_commander.dart:599-654 在同目标排桥前复核标记、沿用技术代并仅在成功后确认，cc_helper_app/test/storage/restore_backup_test.dart:1273-1319 在首发阻塞期间连续改期、到点前放行，核对实际载荷版本与库内均为 3、技术代仍为 1、目标仍为 18:01，回放旧载荷被拒且新载荷两次回调只投一次。
 - T18：已关闭——只读核对（未运行测试）确认 cc_helper_app/test/storage/restore_backup_test.dart:484-497、1739-1754 从桥实际记录的 scheduled.single 取得排程，核对 08:05、alarm、schedule:quiet、版本 1 和技术代 0，向发布门两次传入同一 payload 并断言只投一次，能识别 cc_helper_app/lib/notify/publish_gate.dart:179-183、348-349 所示的非零技术代转对账分支。
 - **T19（medium）** cc_helper_app/test/notify/reminder_commander_test.dart:648-674，cc_helper_app/test/support/fake_raw_store.dart:105-112，cc_helper_app/lib/storage/storage_service.dart:825-826、1042-1051：新用例让版本 2 写盘失败后，只拿盘上的版本 1 同步，随后又成功写入版本 2。按代码推演，即使把刷新标记的清理和登记误移到写盘之前，错误登记的 (2, 1) 也匹配不到 (1, 1)，后续成功写入又掩盖了错误，现有断言无法识别这一回归。 → 建议：写盘失败后直接断言 needsAlarmRefresh(id, 2, 1) 为假，再在版本 2 排桥失败、等待重试时注入版本 3 写盘失败，确认版本 2 的刷新请求仍在且并发重试只成功重挂一次。
+
+## 第四次收尾核对（主会话补强失败时序测试）
+- 处理说明：主会话于 2026-12-15 处理第三次收尾复核新增的 T19。上轮已关闭 C37、T18，记录见 97632a74。本轮仅修改 test/notify/reminder_commander_test.dart，保留正式检查与全部验收条件。
+原测试在错误地提前登记和清理后仍两条通过。现对正常、免打扰两组测试注入两次真实写失败，分别断言失败原因、写入尝试、盘上原文不变。第一次确认版本 2 没有登记。版本 2 已落盘但设备重挂失败时再让版本 3 写盘失败，核对版本 2 的待重挂请求仍在，版本 3 没有登记。并发重试成功后检查登记已经清除。
+主会话临时调换生产代码顺序验证。把清理和登记都放在写入之前时，两条都在第 673 行按预期失败。只把清理提前时，两条都在第 691 行按预期失败。每次还原 storage_service.dart 后均逐字比对，最终两条正向用例通过，单文件静态分析无问题。测试命令为 flutter test --no-pub --concurrency=1 --reporter expanded --plain-name 同目标改期后更新载荷失败 test/notify/reminder_commander_test.dart。
+- T19：已关闭——只读核对，未运行测试：cc_helper_app/test/support/fake_raw_store.dart:105-112 先记录写入尝试，命中故障键即返回失败且不改盘，cc_helper_app/lib/storage/storage_service.dart:825-826、1042-1051 按版本和技术代精确匹配，写成功后才清理和登记，因此 cc_helper_app/test/notify/reminder_commander_test.dart:626-697 的正常、免打扰两组用例均能在第 673 行检出版本 2 提前登记，在版本 2 排桥失败、版本 3 写盘失败后于第 691-696 行检出旧请求被提前清理或新请求被误登记，第 698-723 行再核对并发重试仅一次重挂成功、另一次保持原计划且刷新标记已清除。
+
+- 门禁：静态检查：未通过（第 1 轮）
+- 门禁：  修理工第 1 轮：已为门禁点名的六处跨行 if 补齐花括号，位置为修复前的 cc_helper_app/lib/storage/restore_snapshot.dart:68 和 cc_helper_app/test/storage/restore_backup_test.dart:671、1732、2369、2482、3192，保留原有条件、分支逻辑和测试断言。执行 `cd cc_helper_app && f…[已截断，原长 283 字符]

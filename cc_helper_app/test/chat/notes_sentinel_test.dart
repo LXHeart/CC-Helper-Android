@@ -607,9 +607,12 @@ void main() {
   // ── 已定层 · NOTE-AC-12（Q3 占位替换） ─────────────────────────────────
   test('NOTE-AC-12 前轮授权回复打 notesDerived 标记；重启重载后普通轮占位替换不回带', () async {
     final store = MemoryRawStore();
+    // 系统提示自带设备当天日期，体检日期要能在整份请求中独立识别。
+    final examYear = DateTime.now().year + 2;
+    final examDate = '$examYear-12-15';
     final harness = await Harness.build(
       responses: <List<int>?>[
-        sseText('你下次体检是 2026-12-15（SENJ1），记得空腹（SENJ3）。'),
+        sseText('你下次体检是 $examDate（SENJ1），记得空腹（SENJ3）。'),
         // 第 2 轮（普通轮）给独立回复：脚本复用会让「普通轮」复述派生内容，
         // 那是夹具伪影（真实链路里普通轮根本没有内容可复述）。
         sseText('好的。'),
@@ -617,7 +620,7 @@ void main() {
       store: store,
     );
     addTearDown(harness.dispose);
-    await harness.seedNote(null, kSentinelJ1);
+    await harness.seedNote(null, 'SENJ1-体检日期是$examYear年12月15日上午');
     await harness.seedNote(null, kSentinelJ3);
 
     harness.controller.send('根据我的笔记回答：我下次体检是哪天？');
@@ -629,6 +632,7 @@ void main() {
     final derivedEntry = harness.state.entries.lastWhere(
       (entry) => entry.role == ChatRole.agent && entry.text.isNotEmpty,
     );
+    expect(derivedEntry.text, contains(examDate), reason: '前提：本地派生回复确实有体检日期');
     expect(derivedEntry.notesDerived, isTrue, reason: '授权轮 assistant 派生回复打标记');
     final rawEnvelope = await store.read(StorageKeys.chat);
     final decoded =
@@ -670,7 +674,7 @@ void main() {
     final body = harness2.adapter.bodyJson(0);
     expect(body.contains('SENJ1'), isFalse, reason: '派生回复不回带（NOTE-AC-12）');
     expect(body.contains('SENJ3'), isFalse, reason: '派生回复不回带（NOTE-AC-12）');
-    expect(body.contains('2026-12-15'), isFalse, reason: '派生摘要亦不回带');
+    expect(body.contains(examDate), isFalse, reason: '派生摘要亦不回带');
     expect(
       body.contains(kNotesDerivedPlaceholder),
       isTrue,

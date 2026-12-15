@@ -256,14 +256,27 @@ class TodoCommands {
       //   patch 未提到的字段在 next 里保持原值 → 恒不 bump；PRO-AC-49 尾句：
       //   「相同截止的普通编辑不新增次数」）。
       final dueChanged = (before['dueISO'] ?? '') != (next['dueISO'] ?? '');
+      if (patch.containsKey('dueTime')) next['dueTime'] = normalizedDueTime;
       final timeChanged =
           todoNormalizeDueTime(before['dueTime']) !=
           todoNormalizeDueTime(next['dueTime']);
-      if (patch.containsKey('dueTime')) next['dueTime'] = normalizedDueTime;
       if (patch.containsKey('reminder')) next['reminder'] = normalizedReminder;
       if (dueChanged || timeChanged) {
         next['deadlineRevision'] =
             todoNormalizeDeadlineRevision(before['deadlineRevision']) + 1;
+        // 终局只属于旧截止版本。保留技术代，下一次排程由指挥器递增。
+        final ledger = todoNormalizeLedger(before['ledger']);
+        if (ledger != null &&
+            const {
+              'consumed',
+              'skipped',
+              'canceled',
+            }.contains(ledger['state'])) {
+          next['ledger'] = <String, dynamic>{
+            'generation': ledger['generation'],
+            'state': 'unplanned',
+          };
+        }
       } else {
         next['deadlineRevision'] = todoNormalizeDeadlineRevision(
           before['deadlineRevision'],

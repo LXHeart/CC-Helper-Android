@@ -3,6 +3,7 @@ package com.cchelper.app
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -27,6 +28,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.InputStreamReader
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.StandardCharsets
 
 /**
@@ -45,15 +48,17 @@ import java.nio.charset.StandardCharsets
  *   · 目标页：`Settings.ACTION_APPLICATION_DETAILS_SETTINGS` + `package:` URI
  *     （本应用详情页 → 用户可在其中开麦克风权限）。
  *
- * 【通道二：SAF 文档保存】（与 Dart 侧 `lib/storage/backup.dart` **同名同方法**）
+ * 【通道二：SAF 文档保存与读取】（与 Dart 侧 `lib/storage/backup.dart` **同名同方法**）
  *   · 通道名：`cc_helper/saf_document`
  *   · 方法名：`createDocument` → 入参 `{fileName: String, content: String}`
  *     → 返回 `true` = **已写进用户选的文件** / `false` = **没写成**
  *     （用户取消 / 系统文件 UI 不可用 / 写失败 → 一律 `false`，**不谎报成功**）。
  *   · 机制：`Intent.ACTION_CREATE_DOCUMENT`（系统文件 UI）→ 拿回 `Uri` →
  *     用 `ContentResolver` 写入 UTF-8 字节 → `true`。
+ *   · `openDocument`（无参）→ UTF-8 原文 / `null`（用户取消）/ 平台错误（带原因码）。
+ *     只读取用户在 `ACTION_OPEN_DOCUMENT` 中选定的文档，JSON 校验交给恢复流程。
  *   · ⚠️ **零新增依赖**（不引 SAF 插件包；pubspec 依赖表零变更）。
- *   · ⚠️ **不需要权限**：`ACTION_CREATE_DOCUMENT` 自带授权，写的是用户自己选的文件。
+ *   · ⚠️ **无需额外权限**：读写均使用系统文件选择器授予的临时访问权限。
  *
  * 【通道三：系统闹钟拉起】（批 11 S11-4 · AD-036；
  *   与 Dart 侧 `lib/agent/tools/alarm_tools.dart` **同名同方法**）
@@ -94,7 +99,7 @@ import java.nio.charset.StandardCharsets
  *   · **只加这两个最小 handler**：不动 Manifest（SAF 无需权限）、不动其他
  *     Kotlin / Gradle 配置、不改 minSdk/target；
  *   · 跳不动（如设备无该设置页）→ 如实返回 `false`，**不崩**；
- *   · SAF 走不通 → 如实返回 `false`，**不崩、不谎报**。
+ *   · SAF 保存失败回 `false`，读取失败回平台错误，只有取消读取时回 `null`。
  */
 class MainActivity : FlutterActivity() {
     private var brandImageNative: BrandImageNative? = null
@@ -104,6 +109,9 @@ class MainActivity : FlutterActivity() {
 
     /** 待回复的 Dart 调用（发起 SAF 时暂存；结果回来后回 `true` / `false`）。 */
     private var pendingDocumentResult: MethodChannel.Result? = null
+
+    /** 读写各自单飞。读取从打开选择器到后台读完都占用此槽，只在主线程存取。 */
+    private var pendingOpenDocumentResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -141,11 +149,11 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_SAF_DOCUMENT)
             .setMethodCallHandler { call, result ->
-                if (call.method != METHOD_CREATE_DOCUMENT) {
-                    result.notImplemented()
-                    return@setMethodCallHandler
+                when (call.method) {
+                    METHOD_CREATE_DOCUMENT -> handleCreateDocument(call, result)
+                    METHOD_OPEN_DOCUMENT -> handleOpenDocument(result)
+                    else -> result.notImplemented()
                 }
-                handleCreateDocument(call, result)
             }
         // ⚠️ **批 11 S11-4 · 第五个职责**：系统闹钟拉起通道（AD-036）——
         //   构造 ACTION_SET_ALARM intent 拉起系统时钟新建闹钟界面（预填），
@@ -276,6 +284,85 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun handleOpenDocument(result: MethodChannel.Result) {
+        if (pendingOpenDocumentResult != null) {
+            result.error("busy", "正在读取另一份备份，请稍后重试。", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = MIME_JSON
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        pendingOpenDocumentResult = result
+        try {
+            startActivityForResult(intent, REQUEST_OPEN_DOCUMENT)
+        } catch (error: Exception) {
+            pendingOpenDocumentResult = null
+            result.error("pickerUnavailable", "无法打开系统文件选择器。", null)
+        }
+    }
+
+    private fun handleOpenDocumentResult(resultCode: Int, data: Intent?) {
+        val result = pendingOpenDocumentResult ?: return
+        if (resultCode == Activity.RESULT_CANCELED) {
+            pendingOpenDocumentResult = null
+            result.success(null)
+            return
+        }
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null ||
+            uri.scheme != ContentResolver.SCHEME_CONTENT
+        ) {
+            pendingOpenDocumentResult = null
+            result.error("invalidDocument", "文件选择器没有返回可读取的备份文件。", null)
+            return
+        }
+        Thread({
+            try {
+                // 严格解码，避免悄悄用替换字符改写损坏的备份。保留空串及全部换行。
+                val stream = contentResolver.openInputStream(uri)
+                val text = stream?.let {
+                    InputStreamReader(it, StandardCharsets.UTF_8.newDecoder()).use { reader ->
+                        reader.readText()
+                    }
+                }
+                finishOpenDocument(result) {
+                    if (text == null) {
+                        result.error("readFailed", "无法打开备份文件。", null)
+                    } else {
+                        result.success(text)
+                    }
+                }
+            } catch (error: OutOfMemoryError) {
+                finishOpenDocument(result) {
+                    result.error("insufficientMemory", "可用内存不足，无法读取这份备份。", null)
+                }
+            } catch (error: CharacterCodingException) {
+                finishOpenDocument(result) {
+                    result.error("invalidUtf8", "备份文件不是有效的 UTF-8 文本。", null)
+                }
+            } catch (error: SecurityException) {
+                finishOpenDocument(result) {
+                    result.error("permissionDenied", "没有权限读取备份文件，请重新选择。", null)
+                }
+            } catch (error: Exception) {
+                finishOpenDocument(result) {
+                    result.error("readFailed", "读取备份文件失败，请重新选择。", null)
+                }
+            }
+        }, "cc-helper-saf-read").start()
+    }
+
+    /** Activity 销毁时已结掉的调用，后台读取结束后不再回复。 */
+    private fun finishOpenDocument(result: MethodChannel.Result, reply: () -> Unit) {
+        runOnUiThread {
+            if (pendingOpenDocumentResult !== result) return@runOnUiThread
+            pendingOpenDocumentResult = null
+            reply()
+        }
+    }
+
     /**
      * 系统文件 UI 的结果回调。
      *
@@ -285,6 +372,10 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (brandImageNative?.onActivityResult(requestCode, resultCode, data) == true) return
         if (AttachmentNative.onActivityResult(requestCode, resultCode, data)) return
+        if (requestCode == REQUEST_OPEN_DOCUMENT) {
+            handleOpenDocumentResult(resultCode, data)
+            return
+        }
         if (requestCode != REQUEST_CREATE_DOCUMENT) return
         val result = pendingDocumentResult
         val content = pendingDocumentContent
@@ -502,6 +593,13 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         brandImageNative?.dispose()
         brandImageNative = null
+        val pendingRead = pendingOpenDocumentResult
+        pendingOpenDocumentResult = null
+        try {
+            pendingRead?.error("activityDestroyed", "备份读取中断，请重新选择文件。", null)
+        } catch (error: Exception) {
+            // 引擎已断开，仍须清理其他通道。
+        }
         val pending = pendingDocumentResult
         pendingDocumentResult = null
         pendingDocumentContent = null
@@ -609,6 +707,7 @@ class MainActivity : FlutterActivity() {
 
         /** 方法名（与 Dart 侧调用一致）。 */
         const val METHOD_CREATE_DOCUMENT = "createDocument"
+        const val METHOD_OPEN_DOCUMENT = "openDocument"
 
         /** 通道名（与 Dart 侧 `kAlarmClockChannel` 一致；批 11 S11-4）。 */
         const val CHANNEL_ALARM_CLOCK = "cc_helper/alarm_clock"
@@ -644,8 +743,10 @@ class MainActivity : FlutterActivity() {
 
         /** SAF 请求码（**避开插件请求码区间**：Flutter 插件从 0 递增）。 */
         const val REQUEST_CREATE_DOCUMENT = 0x5AF1
+        // 0x5AF2、0x5AF3 和 0x5AF4 已分配给附件和品牌图选择器。
+        const val REQUEST_OPEN_DOCUMENT = 0x5AF5
 
-        /** 保存文件的 MIME 类型。 */
+        /** 保存与读取备份文件的 MIME 类型。 */
         const val MIME_JSON = "application/json"
 
         /** 文件名缺省值（Dart 侧一般会传带时刻的名字）。 */

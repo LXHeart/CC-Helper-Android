@@ -145,11 +145,11 @@ Iterable<String> _archiveKeys(FakeRawStore store) {
   );
 }
 
-/// 设置页整页较高：用与 test/settings/ 同口径的高视口（900×4600，DPR = 1），
-// 让「数据」组与新增的「对话」组一屏内建成、可点（P1-5 加「跨域联动」后
-// 整页约 4200 高，3400 盖不住末组 → ListView 懒构建会把「对话」组留在屏外）。
+/// 设置页整页较高：用高视口（900×8000，DPR = 1），让「数据」组与「对话」组一屏内建成、可点
+/// （PA-3A 在数据组加「自动备份」「自动备份周期」「保留份数」三行后整页超过 4600 高：
+/// 「新开话题」行被推到 4683，4600 高的视口点不到它 → ListView 懒构建会把「对话」组留在屏外）。
 void _useTallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(900, 4600);
+  tester.view.physicalSize = const Size(900, 8000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }
@@ -1856,7 +1856,7 @@ void main() {
       );
       expect(find.textContaining('条 · '), findsOneWidget);
       expect(
-        find.text('归档话题只读留存本机，暂不包含在备份中。'),
+        find.text('归档话题只读。归档话题已包含在备份中（最近 10 个话题）。'),
         findsOneWidget,
         reason: '备份口径如实写明',
       );
@@ -2574,7 +2574,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatArchivesPage), findsOneWidget);
-      expect(find.text('归档话题只读留存本机，暂不包含在备份中。'), findsOneWidget);
+      expect(find.text('归档话题只读。归档话题已包含在备份中（最近 10 个话题）。'), findsOneWidget);
       expect(
         find.byKey(const Key('chat-archives-count-hint')),
         findsNothing,

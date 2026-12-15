@@ -22,13 +22,15 @@
 //   reminder=null            → 不建账不排程（迁移零追发，AD-029②）
 //   plan none（off）         → 撤桥；未消费的活账 → canceled（PRO-AC-19/26）
 //   plan unplanned（过点）   → 窗内活账（scheduled/deferred）保留给对账迟发
-//                              （B04-5/C07-2）；无账/终局 → 撤桥；账 → unplanned
-//                              （过点不排不补，U9）
+//                              （B04-5/C07-2）；终局撤桥保留原账；无账建 unplanned，
+//                              超窗活账降为 unplanned（过点不排不补，U9）
 //   plan timeNeedsConfirmation → 撤桥（无效排程不得站立）；账 → 挂起（U22）
 //   plan deferred            → 账 deferred（顺延目标）+ 桥排顺延 alarm（U10）
 //   plan scheduled           → 账 scheduled（plannedAt）+ 桥排基础点 alarm
 //   已消费 / skipped / canceled → 账态保留，仅尽力撤残留桥（不复活，§3.4）
 // ============================================================================
+
+import 'dart:async' show Completer, unawaited;
 
 import '../core_logic/todo/todo.dart';
 import '../storage/raw_store.dart' show sameRaw;
@@ -110,47 +112,85 @@ Future<Map<String, dynamic>> mutateTaskLedger(
   String todoId,
   Map<String, dynamic>? Function(Map<String, dynamic>? current) patcher, {
   Map<String, dynamic>? expectedTask,
+  bool acceptTerminalLedger = false,
+  bool Function(TodoDelivery? delivery)? checkDelivery,
 }) async {
   var staleTask = false;
-  final result = await store.mutate((List<Map<String, dynamic>> tasks) {
+  Map<String, dynamic>? observedTask;
+  List<Map<String, dynamic>>? update(List<Map<String, dynamic>> tasks) {
     final idx = tasks.indexWhere((Map<String, dynamic> t) => t['id'] == todoId);
     if (idx < 0) return null;
-    if (expectedTask != null && !_sameReminderTask(tasks[idx], expectedTask)) {
-      staleTask = true;
-      return null;
-    }
+    observedTask = tasks[idx];
     final current = ledgerOf(tasks[idx]);
+    var changed = false;
+    if (expectedTask != null && !sameReminderTask(tasks[idx], expectedTask)) {
+      changed = true;
+      // 只允许过点分支观察刚写回的终局，改期、完成和配置变更仍须拒绝。
+      final terminalOnly =
+          acceptTerminalLedger &&
+          _terminal(current?['state']) &&
+          sameReminderTask(tasks[idx], {...expectedTask, 'ledger': current});
+      if (!terminalOnly) {
+        staleTask = true;
+        return null;
+      }
+    }
     final next = patcher(current);
-    if (identical(next, current)) {
+    if (changed || identical(next, current)) {
       return null; // 无变化 → 不写（不发变更信号、不空转 generation）。
     }
     final updated = Map<String, dynamic>.of(tasks[idx]);
     updated['ledger'] = next;
     final list = List<Map<String, dynamic>>.of(tasks);
+    observedTask = updated;
     list[idx] = updated;
     return list;
-  });
-  return staleTask
-      ? <String, dynamic>{...result, 'reason': 'staleTask'}
-      : result;
+  }
+
+  final result = checkDelivery == null
+      ? await store.mutate(update)
+      : await store.mutateWithDeliveries((tasks, deliveries) {
+          if (!checkDelivery(deliveries[todoId])) {
+            staleTask = true;
+            return null;
+          }
+          return update(tasks);
+        });
+  return <String, dynamic>{
+    ...result,
+    if (staleTask) 'reason': 'staleTask',
+    'observedTask': ?observedTask,
+  };
 }
 
-// 比较会影响排程的完整输入与台账。校验在 mutate 的读改写事务内完成，
-// 不能让 syncAll 较早读到的快照覆盖后来改期、完成或已消费的事实。
-bool _sameReminderTask(
+bool _terminal(Object? state) =>
+    state == 'consumed' || state == 'skipped' || state == 'canceled';
+
+/// 比较会影响排程的业务输入（不含台账）。恢复对账在途时普通同步只保护与
+/// 快照逐项相同的任务；阻塞期间改期、完成或新设提醒的任务不再属于旧快照的
+/// 裁决对象，放行给普通同步。
+bool sameReminderPlan(
   Map<String, dynamic> current,
   Map<String, dynamic> expected,
 ) {
-  List<Object?> snapshot(Map<String, dynamic> task) => <Object?>[
+  List<Object?> plan(Map<String, dynamic> task) => <Object?>[
     task['done'] == true,
     task['dueISO'],
     task['dueTime'],
     todoNormalizeDeadlineRevision(task['deadlineRevision']),
     todoNormalizeReminder(task['reminder']),
-    ledgerOf(task),
   ];
-  return sameRaw(snapshot(current), snapshot(expected));
+  return sameRaw(plan(current), plan(expected));
 }
+
+/// 比较会影响排程的完整输入与台账。校验在 mutate 的读改写事务内完成，
+/// 不能让 syncAll 较早读到的快照覆盖后来改期、完成或已消费的事实。
+bool sameReminderTask(
+  Map<String, dynamic> current,
+  Map<String, dynamic> expected,
+) =>
+    sameReminderPlan(current, expected) &&
+    sameRaw(ledgerOf(current), ledgerOf(expected));
 
 // ---------------------------------------------------------------------------
 // 排程指挥器
@@ -197,8 +237,74 @@ class ReminderCommander {
 
   TodoStore get _store => _deps.session.service.todoStore;
 
+  // 本 isolate 全部指挥器、发布门与对账器共享。只排桥动作，绝不占用写队列等桥。
+  static final _tails = <String, Future<void>>{};
+  static final _needsRefresh = <String>{};
+
+  /// 同 id 在执行前后核对业务版本和技术账。null 表示动作过期或不能确认版本。
+  Future<bool?> guardedBridge(
+    String id,
+    Map<String, dynamic>? expected,
+    Future<bool> Function() action,
+  ) async {
+    final previous = _tails[id];
+    final done = Completer<void>();
+    _tails[id] = done.future;
+    bool matches(Map<String, dynamic>? task) => expected == null
+        ? task == null
+        : task != null && sameReminderTask(task, expected);
+    try {
+      if (previous != null) await previous;
+      final before = await _store.loadState();
+      if (TodoStore.isReadError(before.state) ||
+          !matches(_taskOf(before.tasks, id))) {
+        return null;
+      }
+      final ok = await action();
+      final after = await _store.loadState();
+      if (TodoStore.isReadError(after.state)) return null;
+      final live = _taskOf(after.tasks, id);
+      if (matches(live)) {
+        _needsRefresh.remove(id);
+        return ok;
+      }
+      if (live != null &&
+          live['done'] != true &&
+          const {'scheduled', 'deferred'}.contains(ledgerOf(live)?['state'])) {
+        _needsRefresh.add(id);
+      }
+      return null;
+    } finally {
+      final last = identical(_tails[id], done.future);
+      if (last) unawaited(_tails.remove(id));
+      done.complete();
+      // 过期动作不能清掉补排义务。队尾释放本槽再同步，避免同 id 自等待。
+      if (last && _needsRefresh.remove(id)) {
+        final read = await _store.loadState();
+        final live = _taskOf(read.tasks, id);
+        if (!TodoStore.isReadError(read.state) &&
+            live != null &&
+            live['done'] != true &&
+            const {
+              'scheduled',
+              'deferred',
+            }.contains(ledgerOf(live)?['state'])) {
+          await syncTask(live, forceRearmBridge: true);
+        }
+      }
+    }
+  }
+
+  /// 已经取得预期任务版本的调用方用此入口撤销旧计划。
+  Future<bool?> cancelExpected(String id, Map<String, dynamic>? expected) =>
+      guardedBridge(id, expected, () => _deps.bridge.cancel(id));
+
   /// **全量重排**（changeSignal.todo 消费口；幂等——计划没变就不动）。
-  Future<List<CommanderEntry>> syncAll() async {
+  /// [skipTask] 由监听器在逐条同步前核对，收到本轮读到的任务；返回 true 的
+  /// 任务本轮不动，留给在途的恢复对账裁决。
+  Future<List<CommanderEntry>> syncAll({
+    Future<bool> Function(Map<String, dynamic> task)? skipTask,
+  }) async {
     final read = await _store.loadState();
     if (TodoStore.isReadError(read.state)) {
       // 读不出来 → 如实放弃本轮（不把误判写进账）。
@@ -208,6 +314,8 @@ class ReminderCommander {
     }
     final entries = <CommanderEntry>[];
     for (final task in read.tasks) {
+      final id = task['id'];
+      if (id is String && skipTask != null && await skipTask(task)) continue;
       final entry = await syncTask(task);
       assert(() {
         debugPrint(
@@ -227,7 +335,7 @@ class ReminderCommander {
   ///   清掉全部 PendingIntent，「账与计划同态」不代表桥还在位——恢复对账
   ///   （rearm / defer）传 true，命中 sameTarget 幂等短路时**重发一次
   ///   bridge.schedule**（同 id `FLAG_UPDATE_CURRENT` 幂等覆盖，generation
-  ///   不 +1；PRO-AC-22 重排不加额度）。业务写路径保持 false（幂等省电）。
+  ///   不 +1；PRO-AC-22 重排不加额度）。业务写路径只在截止版本改变时更新同目标的载荷。
   Future<CommanderEntry> syncTask(
     Map<String, dynamic> task, {
     bool forceRearmBridge = false,
@@ -251,7 +359,7 @@ class ReminderCommander {
       );
     }
     final currentTask = _taskOf(latest.tasks, todoId);
-    if (currentTask == null || !_sameReminderTask(currentTask, task)) {
+    if (currentTask == null || !sameReminderTask(currentTask, task)) {
       return CommanderEntry(
         todoId: todoId,
         decision: 'drop',
@@ -259,8 +367,20 @@ class ReminderCommander {
       );
     }
     // 已完成 / 已删除（不在库里的不会进 syncTask）→ 撤桥（PRO-AC-25/41）。
+    final stale = CommanderEntry(
+      todoId: todoId,
+      decision: 'drop',
+      reason: 'staleTask',
+    );
+    Future<bool> cancel([Map<String, dynamic>? result]) async {
+      final expected = result == null
+          ? task
+          : result['observedTask'] as Map<String, dynamic>?;
+      return await cancelExpected(todoId, expected) != null;
+    }
+
     if (task['done'] == true) {
-      await _deps.bridge.cancel(todoId);
+      if (!await cancel()) return stale;
       final failure = await _cancelAccount(
         todoId,
         ledgerOf(task),
@@ -299,7 +419,7 @@ class ReminderCommander {
       case 'none':
         // reminder=null（未配置）：不建账不排程（AD-029②）；mode=off：
         // 撤桥 + 未消费的活账 → canceled（显式关闭，PRO-AC-19/26）。
-        await _deps.bridge.cancel(todoId);
+        if (!await cancel()) return stale;
         if (task['reminder'] != null) {
           final failure = await _cancelAccount(
             todoId,
@@ -336,49 +456,104 @@ class ReminderCommander {
             reason: 'liveWithinWindow-awaits-recovery',
           );
         }
+        // 对账写回会再触发全量同步，不能把终局降为未计划或重置消费额度。
+        if (_terminal(liveState)) {
+          if (!await cancel()) return stale;
+          return CommanderEntry(
+            todoId: todoId,
+            decision: 'keep',
+            reason: 'terminal:$liveState',
+          );
+        }
         // 过点不排、不补（U9 / PRO-AC-21/47）；顺延目标未到也救不了。
         // ⚠️ unplanned 记录**墙钟基础点指纹**（随后的 scheduled 分支用它区分
         //   「真编辑」与「时区漂移」——时区变化会移动 epoch，但不移动墙钟）。
         if (ledger?['state'] == 'unplanned') {
-          await _deps.bridge.cancel(todoId);
+          if (!await cancel()) return stale;
           return CommanderEntry(
             todoId: todoId,
             decision: 'keep',
             reason: 'unplanned',
           );
         }
-        final unplanned = await mutateTaskLedger(_store, todoId, (current) {
-          return mergeLedgerPatch(current, <String, dynamic>{
-            'state': 'unplanned',
-            'plannedAtEpoch': wallFingerprint(plan, _deps.zone),
-            'plannedAtZone': _zoneLabel(),
-          });
-        }, expectedTask: task);
+        String? terminal;
+        final unplanned = await mutateTaskLedger(
+          _store,
+          todoId,
+          (current) {
+            if (_terminal(current?['state'])) {
+              terminal = current!['state'] as String;
+              return current;
+            }
+            return mergeLedgerPatch(current, <String, dynamic>{
+              'state': 'unplanned',
+              'plannedAtEpoch': wallFingerprint(plan, _deps.zone),
+              'plannedAtZone': _zoneLabel(),
+            });
+          },
+          expectedTask: task,
+          acceptTerminalLedger: true,
+        );
+        if (terminal != null) {
+          if (!await cancel(unplanned)) return stale;
+          return CommanderEntry(
+            todoId: todoId,
+            decision: 'keep',
+            reason: 'terminal:$terminal',
+          );
+        }
         if (unplanned['ok'] != true) {
           return _ledgerWriteFailure(todoId, unplanned);
         }
-        await _deps.bridge.cancel(todoId);
+        if (!await cancel(unplanned)) return stale;
         return CommanderEntry(todoId: todoId, decision: 'unplan');
 
       case 'timeNeedsConfirmation':
         // gap / 未消歧 overlap：撤掉无效排程（不得站立），仅该条挂起（U22）。
+        if (_terminal(ledger?['state'])) {
+          if (!await cancel()) return stale;
+          return CommanderEntry(
+            todoId: todoId,
+            decision: 'keep',
+            reason: 'terminal:${ledger!['state']}',
+          );
+        }
         if (ledger?['state'] == 'timeNeedsConfirmation') {
-          await _deps.bridge.cancel(todoId);
+          if (!await cancel()) return stale;
           return CommanderEntry(
             todoId: todoId,
             decision: 'keep',
             reason: 'suspended',
           );
         }
-        final suspended = await mutateTaskLedger(_store, todoId, (current) {
-          return mergeLedgerPatch(current, <String, dynamic>{
-            'state': 'timeNeedsConfirmation',
-          });
-        }, expectedTask: task);
+        String? terminalAtWrite;
+        final suspended = await mutateTaskLedger(
+          _store,
+          todoId,
+          (current) {
+            if (_terminal(current?['state'])) {
+              terminalAtWrite = current!['state'] as String;
+              return current;
+            }
+            return mergeLedgerPatch(current, <String, dynamic>{
+              'state': 'timeNeedsConfirmation',
+            });
+          },
+          expectedTask: task,
+          acceptTerminalLedger: true,
+        );
+        if (terminalAtWrite != null) {
+          if (!await cancel(suspended)) return stale;
+          return CommanderEntry(
+            todoId: todoId,
+            decision: 'keep',
+            reason: 'terminal:$terminalAtWrite',
+          );
+        }
         if (suspended['ok'] != true) {
           return _ledgerWriteFailure(todoId, suspended);
         }
-        await _deps.bridge.cancel(todoId);
+        if (!await cancel(suspended)) return stale;
         return CommanderEntry(todoId: todoId, decision: 'suspend');
 
       case 'deferred':
@@ -386,7 +561,7 @@ class ReminderCommander {
         // 已消费 / 已跳过 / 已取消的账 → 保留（不复活；§3.4），仅撤残留桥。
         final state = ledger?['state'] as String?;
         if (state == 'consumed' || state == 'skipped' || state == 'canceled') {
-          await _deps.bridge.cancel(todoId);
+          if (!await cancel()) return stale;
           return CommanderEntry(
             todoId: todoId,
             decision: 'keep',
@@ -402,7 +577,7 @@ class ReminderCommander {
           final edited =
               recordedFingerprint != wallFingerprint(plan, _deps.zone);
           if (!edited) {
-            await _deps.bridge.cancel(todoId);
+            if (!await cancel()) return stale;
             return CommanderEntry(
               todoId: todoId,
               decision: 'keep',
@@ -421,7 +596,7 @@ class ReminderCommander {
             reason: 'noTarget',
           );
         }
-        // 计划没变（活账**同态** + 同目标）→ 幂等 no-op（generation 不空转）。
+        // 同态、同目标沿用技术代。截止版本变更仍须覆盖闹钟的旧载荷。
         final sameTarget =
             state == plan.state &&
             ledgerGenerationOf(ledger) > 0 &&
@@ -433,28 +608,39 @@ class ReminderCommander {
           //   桥还在位**（系统重启清掉全部 PendingIntent）→ 强制重发一次
           //   bridge.schedule（同 id 幂等覆盖；generation 不 +1，PRO-AC-22）。
           //   失败如实报告（账不假报已排）。
-          if (forceRearmBridge) {
-            final rearmTarget = plan.state == 'deferred'
-                ? (plan.deferredToEpoch ?? 0)
-                : (plan.basePointEpoch ?? 0);
-            if (rearmTarget > 0) {
-              final rearmOk = await _deps.bridge.schedule(
+          bool needsRearm() =>
+              forceRearmBridge ||
+              _store.needsAlarmRefresh(todoId, revision, generation);
+          if (needsRearm()) {
+            var attempted = false;
+            final rearmOk = await guardedBridge(todoId, task, () async {
+              // 并发同步可能在等待同 id 的前一笔排程时已完成版本更新。
+              if (!needsRearm()) return true;
+              attempted = true;
+              final ok = await _deps.bridge.schedule(
                 TodoAlarmPayload(
                   source: 'alarm',
                   todoId: todoId,
                   deadlineRevision: revision,
-                  generation: ledgerGenerationOf(ledger),
+                  generation: generation,
                 ),
-                rearmTarget,
+                target,
               );
+              if (ok) {
+                _store.confirmAlarmRefresh(todoId, revision, generation);
+              }
+              return ok;
+            });
+            if (rearmOk == null) return stale;
+            if (attempted) {
               return CommanderEntry(
                 todoId: todoId,
                 decision: plan.state == 'deferred'
                     ? 'deferSchedule'
                     : 'schedule',
                 reason: rearmOk ? 'rearmBridge' : 'bridgeScheduleFailed',
-                plannedAtEpoch: rearmTarget,
-                generation: ledgerGenerationOf(ledger),
+                plannedAtEpoch: target,
+                generation: generation,
               );
             }
           }
@@ -483,15 +669,20 @@ class ReminderCommander {
         }, expectedTask: task);
         if (saved['ok'] != true) return _ledgerWriteFailure(todoId, saved);
         // 业务提交成功后才调桥排程（§3.3 第 3 步；失败如实报告，账不假报已排）。
-        final scheduled = await _deps.bridge.schedule(
-          TodoAlarmPayload(
-            source: 'alarm',
-            todoId: todoId,
-            deadlineRevision: revision,
-            generation: nextGeneration,
+        final scheduled = await guardedBridge(
+          todoId,
+          saved['observedTask'] as Map<String, dynamic>,
+          () => _deps.bridge.schedule(
+            TodoAlarmPayload(
+              source: 'alarm',
+              todoId: todoId,
+              deadlineRevision: revision,
+              generation: nextGeneration,
+            ),
+            target,
           ),
-          target,
         );
+        if (scheduled == null) return stale;
         return CommanderEntry(
           todoId: todoId,
           decision: plan.state == 'deferred' ? 'deferSchedule' : 'schedule',
@@ -524,10 +715,10 @@ class ReminderCommander {
 
   /// 取消一条（完成 / 删除 / 关闭的外部入口；撤桥 + 未消费活账 → canceled）。
   Future<void> cancelFor(String todoId) async {
-    await _deps.bridge.cancel(todoId);
     final read = await _store.loadState();
     if (TodoStore.isReadError(read.state)) return;
     final task = _taskOf(read.tasks, todoId);
+    if (await cancelExpected(todoId, task) == null) return;
     if (task == null) return; // 已删除：无账可改（撤桥已尽力）。
     await _cancelAccount(todoId, ledgerOf(task), expectedTask: task);
   }

@@ -168,12 +168,15 @@ import '../settings/notification_permission.dart'
     show NotificationPermissionState;
 import '../settings/settings_store.dart' show SettingsPrefs;
 import '../storage/scheduled_task_store.dart';
+import '../storage/storage_service.dart' show kScheduledTaskErrorClaimPending;
 import 'notify_gateway.dart' show NotifyGateway;
 import 'publish_gate.dart' show GateFacts, evaluatePublishGate;
 import 'reminder_planner.dart';
 import 'reminder_zone_tz.dart' show buildDeviceReminderZone;
 import 'reminder_scheduler.dart' show AlertBucket, AlertPayload;
 import 'todo_alarm_bridge.dart' show buildTodoReminderSettings;
+
+export '../storage/storage_service.dart' show kScheduledTaskErrorClaimPending;
 
 // ---------------------------------------------------------------------------
 // 一、常量（裁决闭集 / 原因码 / 文案）
@@ -337,10 +340,6 @@ const String scheduledTaskReasonCredentialInvalid = 'confirmationInvalid';
 
 /// 补跑确认的裁决原因：错过次数已变（这张卡不是当前暂停窗口的）。
 const String scheduledTaskReasonCredentialStale = 'confirmationStale';
-
-/// 认领时写进 `lastError` 的占位原因（认领后中断 / 结果写盘失败时留在盘上，
-/// 如实告诉用户「这一次的结果没有确认」而不是伪装成功）。
-const String kScheduledTaskErrorClaimPending = '执行结果未确认（认领后中断或结果写盘失败）';
 
 /// 发布失败（通知没发出去）的原因原文。
 const String kScheduledTaskErrorPublishFailed = '提醒发布失败（通知未发出）';
@@ -1882,6 +1881,7 @@ class ScheduledTaskEngine {
           executionDateKey: executionDateKey,
           scanDateKey: scanDateKey,
           nowMs: nowMs,
+          unconsumedOnly: true,
         );
       default:
         // `skip` / `reconcile` / 未知裁决：本次不动账、不发布。
@@ -1890,12 +1890,19 @@ class ScheduledTaskEngine {
   }
 
   /// 门 7 + 门 8：**认领在前**（写盘成功才发布）→ 动作 → 发布 → 写结果。
+  ///
+  /// [unconsumedOnly]：到点扫描传入，事务内再核一次「计划点仍晚于当前水位」。
+  /// 扫描读完任务后可能在等通知权限，期间用户手动执行过又重导了扫描前的包：
+  /// 恢复保留本机较新的水位与执行时刻，`updatedAt` 却回到包内旧值，只比版本
+  /// 与 `lastRunAt` 会把已消费的计划点再执行一次。暂停补跑的 [point] 是错过的
+  /// 点、水位已抬到现在，不传（两条补跑路径保持原样）。
   Future<ScheduledTaskDueRun> _claimAndRun({
     required ScheduledTaskRecord task,
     required int point,
     required String executionDateKey,
     required String scanDateKey,
     required int nowMs,
+    bool unconsumedOnly = false,
   }) async {
     ScheduledTaskDueRun skip(String reason) => ScheduledTaskDueRun(
       taskId: task.id,
@@ -1927,6 +1934,10 @@ class ScheduledTaskEngine {
       }
       if (!current.isActive) {
         stillActive = false;
+        return null;
+      }
+      if (unconsumedOnly && _consumedThrough(current) >= point) {
+        alreadyClaimed = true;
         return null;
       }
       final next = List<ScheduledTaskRecord>.of(tasks);

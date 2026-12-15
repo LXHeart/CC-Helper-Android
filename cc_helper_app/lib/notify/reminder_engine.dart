@@ -63,6 +63,10 @@ class ReminderEngineHandle {
   _LifecycleObserver? _observer;
 
   Timer? _shadePollTimer;
+  // 每次恢复独立登记，重叠时按快照并集保护。只等待快照读出，不等待发布或排桥。
+  final _backupBatches = <Completer<void>, Map<String, Map<String, dynamic>>>{};
+  final _backupZoneKey = Object();
+  bool _todoSyncPending = false;
 
   /// 前台收敛轮询是否在跑（**可观测**： resumed = true；paused/dispose = false；
   /// 测试与后续切片据此断言生命周期，不窥探内部句柄）。
@@ -93,8 +97,57 @@ class ReminderEngineHandle {
   void _onTodoChanged(StorageChangeScope scope) {
     if (_disposed) return;
     if (!scope.involves(StorageChangeScope.todo)) return;
-    unawaited(_guard(() => commander.syncAll()));
+    final restored = deps.session.service.changeSignal.restoredKeys;
+    if (restored != null) {
+      if (!restored.contains('todo')) return;
+      // 旧机台账不能证明新机已挂闹钟。沿用恢复对账的重挂与已消费判定。
+      final ready = Completer<void>();
+      _backupBatches[ready] = const <String, Map<String, dynamic>>{};
+      unawaited(_guard(() async {
+        try {
+          await runZoned(
+            () => reconciler.reconcile(source: 'backup', onSnapshot: (tasks) {
+              _backupBatches[ready] = tasks;
+              ready.complete();
+            }),
+            zoneValues: {_backupZoneKey: ready},
+          );
+        } finally {
+          _backupBatches.remove(ready);
+          if (!ready.isCompleted) ready.complete(); // 读失败也要释放普通同步。
+          if (_backupBatches.isEmpty && _todoSyncPending && !_disposed) {
+            _todoSyncPending = false;
+            unawaited(_guard(() => commander.syncAll(skipTask: _reservedForBackup)));
+          }
+        }
+        if (!_disposed) await _reconcileVisibleNow();
+        return null;
+      }));
+      return;
+    }
+    // 对账自己的写账信号合并到收尾。用户变更立即同步：与快照逐项相同的任务
+    // （含待裁决的超窗活账）留给恢复对账；改期、完成或新设提醒的立即处理，
+    // 旧快照随后的撤桥会因任务已改而退出。
+    if (_backupBatches.isNotEmpty) _todoSyncPending = true;
+    if (!_backupBatches.containsKey(Zone.current[_backupZoneKey])) {
+      unawaited(_guard(() => commander.syncAll(skipTask: _reservedForBackup)));
+    }
     unawaited(_guard(_reconcileVisibleNow));
+  }
+
+  Future<bool> _reservedForBackup(Map<String, dynamic> task) async {
+    // 等待期间可能又有恢复开始，每次唤醒都按仍在途的批次判断。
+    while (_backupBatches.keys.any((ready) => !ready.isCompleted)) {
+      await Future.wait(_backupBatches.keys.map((ready) => ready.future));
+    }
+    if (_disposed) return true;
+    final id = task['id'];
+    // 只保护与快照逐项相同的任务。按 id 整条跳过会让阻塞期间新设的提醒
+    // 排不上桥，过点后收尾同步只剩 unplanned。
+    return _backupBatches.values.any((snapshot) {
+      final prior = id is String ? snapshot[id] : null;
+      return prior != null && sameReminderPlan(task, prior);
+    });
   }
 
   /// 日程变更信号消费口（P1-1：写成功后重排日程闹钟；与待办同一触发次序，
@@ -102,6 +155,8 @@ class ReminderEngineHandle {
   void _onScheduleChanged(StorageChangeScope scope) {
     if (_disposed) return;
     if (!scope.involves(StorageChangeScope.schedule)) return;
+    final restored = deps.session.service.changeSignal.restoredKeys;
+    if (restored != null && !restored.contains('schedule')) return;
     unawaited(_guard(_syncSchedule));
   }
 

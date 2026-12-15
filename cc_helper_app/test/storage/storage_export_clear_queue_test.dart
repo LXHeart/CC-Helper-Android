@@ -416,8 +416,8 @@ void main() {
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
       expect(
         payload.keys.length,
-        22,
-        reason: '导出 = 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅、定时任务）（21 键 + scheduledTasks；完整，不撕裂）',
+        24,
+        reason: '导出 24 键（原 22 键 + crossDomainLinks + chat.archives），完整且不撕裂',
       );
       expect(
         (payload['items']! as List<dynamic>).length,
@@ -441,8 +441,8 @@ void main() {
     });
   });
 
-  group('D4 行为不变量（断言随 P1-2 升 19 键、P1-4 升 20 键、P1-3 升 21 键、P1-C（PA-2B）升 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅、定时任务））', () {
-    test('导出 = 22 键（含个人记忆、日程、睡眠、对话历史、偏好 / 周摘要与预算订阅、定时任务）（逐键核对；21 键 + scheduledTasks）', () async {
+  group('D4 行为不变量（PA-3A 追加联动记录与归档话题，升至 24 键）', () {
+    test('导出 24 键（原 22 键 + crossDomainLinks + chat.archives，逐键核对）', () async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys2.main,
@@ -483,8 +483,10 @@ void main() {
           'weeklySummaries',
           'ledgerBudget',
           'scheduledTasks',
+          'crossDomainLinks',
+          'chat.archives',
         },
-        reason: '导出 = L1 的 11 键 + todo + notes + habits + schedule + sleep + personalMemory + chat + preferences + weeklySummaries + ledgerBudget + scheduledTasks = **22 键**（P1-1 + P1-2 + P1-4 + P1-3 + P1-C 逐键核对）',
+        reason: '导出 24 键（L1 的 11 键 + 13 个追加键，含 crossDomainLinks 和 chat.archives）',
       );
       expect(payload['todo'], isA<Map<String, dynamic>>());
       // ⚠️ 批 9：新域键恒在（本用例盘上没有 notes/habits → 合法空信封，不是缺键）。
@@ -699,7 +701,7 @@ void main() {
       expect(
         payload.containsKey('scheduledTasks'),
         isTrue,
-        reason: '22 键里必须有定时任务键（驼峰）',
+        reason: '24 键里必须有定时任务键（驼峰）',
       );
       final onDiskJson = store.disk[ScheduledTaskStore.key]! as String;
       final onDisk = jsonDecode(onDiskJson) as Map<String, dynamic>;

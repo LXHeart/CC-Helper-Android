@@ -24,10 +24,13 @@
 //     （与待办删除后残留闹钟同一处置），不产生误提醒。
 // ============================================================================
 
+import 'dart:async' show Completer, unawaited;
+
 import '../agent/persisted_data.dart' show StorageSession;
 import '../agent/schedule_rules.dart' show scheduleNextOccurrence;
 import '../core_logic/todo/todo.dart' show todoNormalizeReminder;
 import '../storage/envelope.dart' show ScheduleEvent;
+import '../storage/raw_store.dart' show sameRaw;
 import '../storage/storage_service.dart' show ScheduleStore;
 import 'reminder_planner.dart';
 import 'todo_alarm_bridge.dart';
@@ -103,53 +106,201 @@ class ScheduleReminderSync {
     required TodoAlarmGateway bridge,
     int Function()? nowMs,
   }) async {
-    final store = session.service.scheduleStore;
-    final read = await store.loadState();
-    if (ScheduleStore.isReadError(read.state)) return 0;
-    final now = nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
-    final global = settings();
-    var scheduled = 0;
-    for (final event in read.events) {
-      try {
-        final plan = planScheduleReminder(
-          event: event,
-          settings: global,
-          zone: zone,
-          nowMs: now,
-        );
-        final alarmId = scheduleAlarmIdOf(event.id);
-        if (plan.state == 'scheduled' && plan.basePointEpoch != null) {
-          final ok = await bridge.schedule(
-            TodoAlarmPayload(
-              source: 'alarm',
-              todoId: alarmId,
-              deadlineRevision: event.updatedAt,
-              generation: 0,
-            ),
-            plan.basePointEpoch!,
-          );
-          if (ok) scheduled += 1;
-        } else if (plan.state == 'deferred' && plan.deferredToEpoch != null) {
-          final ok = await bridge.schedule(
-            TodoAlarmPayload(
-              source: 'alarm',
-              todoId: alarmId,
-              deadlineRevision: event.updatedAt,
-              generation: 0,
-            ),
-            plan.deferredToEpoch!,
-          );
-          if (ok) scheduled += 1;
-        } else {
-          // ⚠️ none / unplanned / timeNeedsConfirmation → 撤掉旧排程
-          //   （改期 / 关闭提醒 / 过点后不再响；删除事件的残留闹钟由门判 drop）。
-          await bridge.cancel(alarmId);
+    // 批次号在读库前取：后开始的批次号更大。同版事件已由更大批次成功处理过时，
+    // 旧批次走到这条事件就跳过（见 [_syncEvent]）。
+    final round = _nextRound();
+    _inFlight.add(round);
+    try {
+      final store = session.service.scheduleStore;
+      final read = await store.loadState();
+      if (ScheduleStore.isReadError(read.state)) return 0;
+      var scheduled = 0;
+      for (final event in read.events) {
+        try {
+          if (await _syncEvent(
+            store,
+            event,
+            zone,
+            settings,
+            bridge,
+            nowMs,
+            round: round,
+          )) {
+            scheduled++;
+          }
+        } on Object {
+          // 单场排程失败不阻断其他场（失败不假报成功：计数只计排上的）。
+          continue;
         }
-      } on Object {
-        // 单场排程失败不阻断其他场（失败不假报成功：计数只计排上的）。
-        continue;
       }
+      return scheduled;
+    } finally {
+      _leave(round);
     }
-    return scheduled;
+  }
+
+  /// 发布门已裁定的顺延目标只适用于该版事件。与全量同步共用同一串行段，
+  /// 版本已变或设备未排上时返回 false，纠正后的新目标不算旧回调排程成功。
+  /// 顺延取自己的批次号：它晚于在它之前开始的同步批次，那些批次随后走到
+  /// 同一版事件时不再重算。
+  Future<bool> scheduleDeferral({
+    required TodoAlarmDeps deps,
+    required ScheduleEvent expected,
+    required int target,
+  }) async {
+    final round = _nextRound();
+    _inFlight.add(round);
+    try {
+      return await _syncEvent(
+        deps.session.service.scheduleStore,
+        expected,
+        deps.zone,
+        deps.settings,
+        deps.bridge,
+        deps.nowMs,
+        deferredTarget: target,
+        round: round,
+      );
+    } finally {
+      _leave(round);
+    }
+  }
+
+  // 不同批次可以并行推进不同事件。同一 id 的设备动作串行，不占用存储队列。
+  static final _tails = <String, Future<void>>{};
+
+  // 同步批次的先后：每轮全量同步、每次发布门顺延各取一个只增的批次号。
+  static int _rounds = 0;
+  static int _nextRound() => ++_rounds;
+
+  // 仍在途的批次号。登记只对更早的批次有意义：没有更早的批次会再走到某条事件
+  // 时，它的登记随即释放，长期运行不随处理过的事件数累积。
+  static final _inFlight = <int>{};
+
+  // 各事件最近一次**成功**的设备动作所属的批次与事件版本。重复恢复同一版日程时
+  // 事件内容相等，认不出较旧的批次；逐事件重取的当前时间又可能已过基础点，旧批次
+  // 会按过点撤掉新批次排好的顺延闹钟。排桥或撤桥失败不登记，也不覆盖此前成功的
+  // 记录：设备上可能没有闹钟，要让更早的批次接手重排。
+  static final _settled = <String, ({int round, int updatedAt})>{};
+
+  /// 观测用：此刻登记着的事件数。没有批次在途时恒为 0。
+  static int get settledCount => _settled.length;
+
+  // 设备动作成功后立即登记：随后的复读失败时，更早的批次也认得出这一笔。
+  // 只往更新的批次覆盖、不回退；事件已删除则移除。
+  static void _settle(String id, ScheduleEvent? event, int round, bool acted) {
+    if (!acted) return;
+    final settled = _settled[id];
+    if (event == null) {
+      _settled.remove(id);
+    } else if (settled == null || settled.round <= round) {
+      _settled[id] = (round: round, updatedAt: event.updatedAt);
+    }
+  }
+
+  // 批次结束：不会再到任何事件的批次留下的登记没有读者了。
+  static void _leave(int round) {
+    _inFlight.remove(round);
+    if (_inFlight.isEmpty) {
+      _settled.clear();
+      return;
+    }
+    var oldest = _inFlight.first;
+    for (final one in _inFlight) {
+      if (one < oldest) oldest = one;
+    }
+    _settled.removeWhere((_, record) => record.round <= oldest);
+  }
+
+  Future<bool> _syncEvent(
+    ScheduleStore store,
+    ScheduleEvent expected,
+    ReminderZone zone,
+    ReminderGlobalSettings Function() settings,
+    TodoAlarmGateway bridge,
+    int Function()? nowMs, {
+    int? deferredTarget,
+    required int round,
+  }) async {
+    final id = expected.id;
+    final alarmId = scheduleAlarmIdOf(id);
+    final previous = _tails[id];
+    final done = Completer<void>();
+    _tails[id] = done.future;
+    Future<ScheduleEvent?> current() async {
+      final read = await store.loadState();
+      if (ScheduleStore.isReadError(read.state)) {
+        throw StateError('scheduleReadFailed');
+      }
+      for (final row in read.events) {
+        if (row.id == id) return row;
+      }
+      return null;
+    }
+
+    try {
+      if (previous != null) await previous;
+      var event = await current();
+      // 排队或读取权限期间可能已恢复了新版。连同 updatedAt 一并核验。
+      if (!sameRaw(event?.toMap(), expected.toMap())) return false;
+      // 同一版事件已由更新的批次处理过：旧批次跳过，不按自己较晚的到达时刻
+      // 重算。发布门裁定的顺延是对桥的纠正，不受此限。
+      if (deferredTarget == null) {
+        final settled = _settled[id];
+        if (settled != null &&
+            settled.round > round &&
+            settled.updatedAt == expected.updatedAt) {
+          return false;
+        }
+      }
+      var initial = true;
+      while (true) {
+        // 回调已过基础点，首轮只能用发布门算出的顺延时间。改期后按新事件重算。
+        var target = initial ? deferredTarget : null;
+        if (target == null && event != null) {
+          final plan = planScheduleReminder(
+            event: event,
+            settings: settings(),
+            zone: zone,
+            nowMs: nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch,
+          );
+          target = switch (plan.state) {
+            'scheduled' => plan.basePointEpoch,
+            'deferred' => plan.deferredToEpoch,
+            _ => null,
+          };
+        }
+        var scheduled = false;
+        var acted = false;
+        if (target == null || event == null) {
+          acted = await bridge.cancel(alarmId);
+        } else {
+          scheduled = await bridge.schedule(
+            TodoAlarmPayload(
+              source: 'alarm',
+              todoId: alarmId,
+              deadlineRevision: event.updatedAt,
+              generation: 0,
+            ),
+            target,
+          );
+          acted = scheduled;
+        }
+        _settle(id, event, round, acted);
+        // 跨过另一引擎提交的设备动作也要纠正。删除则撤桥，改期则按最新事件重算。
+        final live = await current();
+        if (sameRaw(live?.toMap(), event?.toMap())) {
+          return scheduled && (initial || deferredTarget == null);
+        }
+        initial = false;
+        event = live;
+      }
+    } on StateError {
+      // 重读失败时无法确认事件版本，既不按删除撤桥，也不报告旧排程成功。
+      return false;
+    } finally {
+      if (identical(_tails[id], done.future)) unawaited(_tails.remove(id));
+      done.complete();
+    }
   }
 }

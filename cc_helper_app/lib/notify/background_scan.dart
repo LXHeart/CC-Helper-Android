@@ -115,44 +115,41 @@ Future<void> writeAckInBackground(String itemId) async {
 
 /// ack 写失败的**补偿**（撤位 → 回落扫描驱动如实补报）。
 ///
-/// ① 撤掉**内存里**的 `ackAt`（写盘失败 → 内存与盘不一致 → 本次会话不算「已处理」）；
-/// ② 撤掉该物品的**档位去重位** → 下一扫描的 fresh 路径会重新发现该档位。
+/// 回执写失败时存储层已原地撤销本次 ackAt。保留装载时的旧值以便在锁内
+/// 识别其间发生的其他确认或恢复；仅对未变化的同一物品撤去档位去重位。
 Future<void> compensateAckFailure(StorageService service, String itemId) async {
-  final db = getDB();
-  final items = db == null ? null : db['items'];
-  if (items is List) {
-    for (final raw in items) {
-      if (raw is! Map) continue;
-      if ('${raw['id'] ?? ''}' != itemId) continue;
-      raw.remove('ackAt');
-      break;
-    }
-  }
-  await revokeAllBucketBits(StorageAlertStorage(service), itemId);
+  await revokeAllBucketBits(
+    StorageAlertStorage(service, background: true),
+    itemId,
+  );
 }
 
 /// 写 `ackAt`（**物品级**；台账保留 —— 物品仍在，只是不再提醒）。
 ///
 /// ⚠️ 与 L1 `ackAt` 口径一致：写**本地日零点**的毫秒数。
 /// 返回 true = 已写入并落盘。
-Future<bool> writeAckToService(StorageService service, String itemId) async {
-  final db = getDB();
-  if (db == null) return false;
-  final items = db['items'];
-  if (items is! List) return false;
-  final now = coreNow();
-  final stamp = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
-  var changed = false;
-  for (final raw in items) {
-    if (raw is! Map) continue;
-    if ('${raw['id'] ?? ''}' != itemId) continue;
-    raw['ackAt'] = stamp;
-    changed = true;
-    break;
-  }
-  if (!changed) return false;
-  return service.save(db, quiet: true);
-}
+Future<bool> writeAckToService(StorageService service, String itemId) =>
+    service.commitBackgroundAlerts(() async {
+      final db = getDB();
+      if (db == null) return false;
+      final items = db['items'];
+      if (items is! List) return false;
+      final now = coreNow();
+      final stamp = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).millisecondsSinceEpoch;
+      var changed = false;
+      for (final raw in items) {
+        if (raw is! Map) continue;
+        if ('${raw['id'] ?? ''}' != itemId) continue;
+        raw['ackAt'] = stamp;
+        changed = true;
+        break;
+      }
+      return changed;
+    }, itemId: itemId);
 
 /// 后台 isolate 的**headless 扫描**（与前台同一套编排层逻辑）。
 ///
@@ -170,7 +167,7 @@ Future<void> runHeadlessScan() async {
   final prefs = await loadNotifyPrefs();
   final settingsPrefs = await _loadSettingsPrefs();
   final orchestrator = AlertOrchestrator(
-    storage: StorageAlertStorage(service),
+    storage: StorageAlertStorage(service, background: true),
     gateway: gateway,
     prefs: prefs,
   );

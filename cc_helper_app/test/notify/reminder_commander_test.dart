@@ -8,6 +8,9 @@
 // 【分层】内存会话 + fake 桥；断言账写入与桥调用的真实效果与幂等性。
 // ============================================================================
 
+import 'package:cc_helper_app/agent/commands/todo_commands.dart';
+import 'package:cc_helper_app/notify/missed_reminders.dart'
+    show missedTodoReminders;
 import 'package:cc_helper_app/core_logic/todo/todo.dart';
 import 'package:cc_helper_app/notify/reminder_commander.dart';
 import 'package:cc_helper_app/notify/reminder_planner.dart';
@@ -134,6 +137,218 @@ void main() {
         'unplanned',
       );
       expect(bridge.scheduled, isEmpty, reason: '顺延目标未到也救不了');
+    });
+
+    for (final state in ['consumed', 'skipped', 'canceled']) {
+      test('过点保留 $state 终局，只撤残留桥', () async {
+        final ledger = <String, dynamic>{
+          'generation': 7,
+          'state': state,
+          'plannedAtEpoch': local(2030, 6, 20, 18, 0),
+          'plannedAtZone': 'Asia/Shanghai',
+          if (state == 'consumed') ...{
+            'consumedAtEpoch': local(2030, 6, 20, 18, 0, 20),
+            'publishState': 'ok',
+          },
+        };
+        await seed(
+          'terminal',
+          dueTime: '18:00',
+          reminder: {'mode': 'atDeadline'},
+          ledger: ledger,
+        );
+        nowMs = local(2030, 6, 21, 12, 0);
+        raw.writeLog.clear();
+        final entry = await commander.syncTask(
+          (await load(todoStore, 'terminal'))!,
+        );
+        expect(entry.decision, 'keep');
+        expect(entry.reason, 'terminal:$state');
+        expect(await ledgerOfTask(todoStore, 'terminal'), ledger);
+        expect(raw.writeLog, isEmpty);
+        expect(bridge.scheduled, isEmpty);
+        expect(bridge.cancelled, [todoAlarmRequestCode('terminal')]);
+      });
+    }
+
+    for (final state in ['consumed', 'skipped', 'canceled', 'publishFailed']) {
+      test('真实编辑 $state 仅改标题、配置或切换时区不复活，改期后新版本排程', () async {
+        nowMs = local(2030, 6, 21, 12, 0);
+        final ledger = <String, dynamic>{
+          'state': state == 'publishFailed' ? 'consumed' : state,
+          'generation': 7,
+          'plannedAtEpoch': local(2030, 6, 20, 18, 0),
+          'plannedAtZone': 'Asia/Shanghai',
+          if (state == 'consumed' || state == 'publishFailed') ...{
+            'publishState': state == 'consumed' ? 'ok' : 'publishFailed',
+            'consumedAtEpoch': local(2030, 6, 20, 18, 0, 20),
+          },
+        };
+        await seed(
+          'edit',
+          dueTime: '18:00',
+          reminder: {'mode': 'atDeadline'},
+          ledger: ledger,
+        );
+        final commands = TodoCommands(todoStore);
+        final missed = state == 'skipped' || state == 'publishFailed';
+        Future<void> checkOld() async {
+          final task = (await load(todoStore, 'edit'))!;
+          expect(task['deadlineRevision'], 1);
+          expect(task['ledger'], ledger);
+          expect(
+            missedTodoReminders([task], nowMs).map((item) => item.ackKey),
+            [if (missed) 'edit|1'],
+          );
+        }
+
+        await checkOld();
+        expect((await commands.edit('edit', {'title': '新标题'})).ok, isTrue);
+        await commander.syncAll();
+        await checkOld();
+        expect(
+          (await commands.edit('edit', {
+            'reminder': {'mode': 'atDeadline', 'sound': 'silent'},
+          })).ok,
+          isTrue,
+        );
+        final anotherZone = ReminderCommander(
+          TodoAlarmDeps(
+            session: StorageSession(
+              StorageService(rawStore: raw, todoStore: todoStore),
+            ),
+            zone: const FixedOffsetZone(offsetMinutes: -480),
+            settings: () => noDnd,
+            bridge: bridge,
+            publisher: FakeTodoReminderPublisher(),
+            now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+          ),
+        );
+        await anotherZone.syncAll();
+        await checkOld();
+        expect(bridge.scheduled, isEmpty);
+        expect(
+          (await commands.edit('edit', {'dueISO': '2030-06-23'})).ok,
+          isTrue,
+        );
+        expect(await ledgerOfTask(todoStore, 'edit'), {
+          'state': 'unplanned',
+          'generation': 7,
+        });
+        await commander.syncAll();
+        final latest = (await load(todoStore, 'edit'))!;
+        expect(latest['deadlineRevision'], 2);
+        expect(latest['ledger']['state'], 'scheduled');
+        expect(latest['ledger']['generation'], 8);
+        expect(latest['ledger']['publishState'], isNull);
+        expect(missedTodoReminders([latest], nowMs), isEmpty);
+        expect(bridge.scheduled.single.payload.deadlineRevision, 2);
+        expect(bridge.scheduled.single.atMs, local(2030, 6, 23, 18, 0));
+      });
+    }
+
+    test('实际只改截止时刻也会开启新周期，重复保存同一时刻不递增', () async {
+      nowMs = local(2030, 6, 20, 12, 0);
+      await seed(
+        'time',
+        dueTime: '10:00',
+        reminder: {'mode': 'atDeadline'},
+        ledger: {'state': 'skipped', 'generation': 4},
+      );
+      final commands = TodoCommands(todoStore);
+      for (var i = 0; i < 2; i++) {
+        expect((await commands.edit('time', {'dueTime': '18:00'})).ok, isTrue);
+        await commander.syncAll();
+        expect((await load(todoStore, 'time'))!['deadlineRevision'], 2);
+      }
+      expect(bridge.scheduled.single.payload.generation, 5);
+      expect(bridge.scheduled.single.atMs, local(2030, 6, 20, 18, 0));
+    });
+
+    test('歧义挂起写入前台账已被认领，事务内保留认领', () async {
+      nowMs = local(2030, 6, 10, 12, 0);
+      await seed(
+        'overlap',
+        dueTime: '07:00',
+        reminder: {'mode': 'atDeadline'},
+        ledger: {'generation': 7, 'state': 'scheduled'},
+      );
+      late Future<Map<String, dynamic>> claim;
+      final racing = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: todoStore),
+          ),
+          zone: const _AmbiguousZone(),
+          settings: () {
+            claim = mutateTaskLedger(
+              todoStore,
+              'overlap',
+              (current) => mergeLedgerPatch(current, {
+                'state': 'consumed',
+                'publishState': 'ok',
+              }),
+            );
+            return noDnd;
+          },
+          bridge: bridge,
+          publisher: FakeTodoReminderPublisher(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+        ),
+      );
+      final result = await racing.syncTask((await load(todoStore, 'overlap'))!);
+      expect((await claim)['ok'], isTrue);
+      expect(result.reason, 'terminal:consumed');
+      expect(await ledgerOfTask(todoStore, 'overlap'), {
+        'generation': 7,
+        'state': 'consumed',
+        'publishState': 'ok',
+      });
+      expect(bridge.scheduled, isEmpty);
+    });
+
+    test('过点同步读完后对账先写了 skipped，事务内重查后报告保留终局', () async {
+      await seed(
+        'race',
+        dueTime: '18:00',
+        reminder: {'mode': 'atDeadline'},
+        ledger: {'generation': 7, 'state': 'scheduled'},
+      );
+      nowMs = local(2030, 6, 21, 12, 0);
+      final task = (await load(todoStore, 'race'))!;
+      // 设置读取发生在 syncTask 校验最新任务后、提交过点写入前。
+      late Future<Map<String, dynamic>> skipping;
+      final racing = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: todoStore),
+          ),
+          zone: zone,
+          settings: () {
+            skipping = mutateTaskLedger(
+              todoStore,
+              'race',
+              (ledger) => mergeLedgerPatch(ledger, {'state': 'skipped'}),
+            );
+            return noDnd;
+          },
+          bridge: bridge,
+          publisher: FakeTodoReminderPublisher(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+        ),
+      );
+      raw.writeLog.clear();
+      final entry = await racing.syncTask(task);
+      expect((await skipping)['ok'], isTrue);
+      expect(entry.decision, 'keep');
+      expect(entry.reason, 'terminal:skipped');
+      expect(await ledgerOfTask(todoStore, 'race'), {
+        'generation': 7,
+        'state': 'skipped',
+      });
+      expect(raw.writeLog, [TodoStore.todoKey]);
+      expect(bridge.scheduled, isEmpty);
+      expect(bridge.cancelled, [todoAlarmRequestCode('race')]);
     });
 
     test('unplanned 准终局：时区漂移（同墙钟、epoch 移动）→ 不复活（keep）', () async {
@@ -407,6 +622,107 @@ void main() {
       );
       expect(bridge.scheduled, hasLength(1), reason: '桥不重复排');
     });
+
+    for (final deferred in [false, true]) {
+      test('同目标改期后更新载荷失败可重试，并发同步只成功一次，顺延=$deferred', () async {
+        const id = 'revision-rearm';
+        nowMs = local(2030, 6, 19, 12, 0);
+        await seed(
+          id,
+          dueTime: deferred ? '07:30' : '18:00',
+          reminder: {'mode': 'atDeadline'},
+        );
+        final sync = ReminderCommander(
+          TodoAlarmDeps(
+            session: StorageSession(
+              StorageService(rawStore: raw, todoStore: todoStore),
+            ),
+            zone: zone,
+            settings: () => dndOn,
+            bridge: bridge,
+            publisher: FakeTodoReminderPublisher(),
+            now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+          ),
+        );
+        await sync.syncTask((await load(todoStore, id))!);
+        final first = bridge.scheduled.single;
+        expect(first.payload.deadlineRevision, 1);
+        expect(first.payload.generation, 1);
+        expect(
+          first.atMs,
+          deferred ? local(2030, 6, 20, 8, 5) : local(2030, 6, 20, 18, 0),
+        );
+        final commands = TodoCommands(todoStore);
+        final patch = <String, dynamic>{
+          'dueTime': deferred ? '08:30' : '19:00',
+          'reminder': {'mode': 'offset', 'offset': '1h'},
+        };
+        Future<void> failEdit(Map<String, dynamic> changes) async {
+          final before = raw.disk[TodoStore.todoKey];
+          raw.writeLog.clear();
+          raw.failWriteKeys.add(TodoStore.todoKey);
+          final failed = await commands.edit(id, changes);
+          raw.failWriteKeys.remove(TodoStore.todoKey);
+          expect(failed.ok, isFalse);
+          expect(failed.reason, 'save_failed');
+          expect(raw.writeLog, [TodoStore.todoKey]);
+          expect(raw.disk[TodoStore.todoKey], before);
+        }
+
+        await failEdit(patch);
+        expect(
+          todoStore.needsAlarmRefresh(id, 2, 1),
+          isFalse,
+          reason: '写盘失败不能提前登记版本 2',
+        );
+        expect(
+          (await sync.syncTask((await load(todoStore, id))!)).reason,
+          'samePlan',
+        );
+        expect(bridge.scheduled, hasLength(1));
+        expect((await commands.edit(id, patch)).ok, isTrue);
+        final updated = (await load(todoStore, id))!;
+        expect(updated['deadlineRevision'], 2);
+        bridge.scheduleSucceeds = false;
+        expect((await sync.syncTask(updated)).reason, 'bridgeScheduleFailed');
+        expect(todoStore.needsAlarmRefresh(id, 2, 1), isTrue);
+        // 版本 2 仍待重挂。再一次改期没写成，不能丢掉原来的重试请求。
+        await failEdit({'dueTime': deferred ? '09:30' : '20:00'});
+        expect(
+          todoStore.needsAlarmRefresh(id, 2, 1),
+          isTrue,
+          reason: '版本 3 写盘失败须保留版本 2 的重试请求',
+        );
+        expect(todoStore.needsAlarmRefresh(id, 3, 1), isFalse);
+        expect(await load(todoStore, id), updated);
+        bridge.scheduleSucceeds = true;
+        final retries = await Future.wait([
+          sync.syncTask(updated),
+          sync.syncTask(updated),
+        ]);
+        expect(
+          retries.map((e) => e.reason),
+          unorderedEquals(['rearmBridge', 'samePlan']),
+        );
+        expect(todoStore.needsAlarmRefresh(id, 2, 1), isFalse);
+        expect((await commands.edit(id, {'title': '只改标题'})).ok, isTrue);
+        expect(
+          (await sync.syncTask((await load(todoStore, id))!)).reason,
+          'samePlan',
+        );
+        expect(bridge.scheduled.map((e) => e.payload.deadlineRevision), [
+          1,
+          2,
+          2,
+        ]);
+        expect(
+          bridge.scheduled.every((e) => e.payload.generation == 1),
+          isTrue,
+        );
+        expect(bridge.scheduled.every((e) => e.atMs == first.atMs), isTrue);
+        expect(await ledgerOfTask(todoStore, id), updated['ledger']);
+      });
+    }
 
     test('改期重排：计划目标变化 → generation+1（U11）', () async {
       await seed(

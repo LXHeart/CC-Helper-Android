@@ -156,12 +156,7 @@ Future<void> _scrollHistoryToTop(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// 设置页整页较高（八个分组）：用与 test/settings/ 同口径的高视口（900×4400，
-/// DPR = 1）让「数据」组一屏内建成、可点。
-/// ⚠️ PA-0A 批：个性化组新增「显示开发文本工具」一行 → 「清空对话历史」行心
-///   落到 y≈3403，3400 已盖不住（tap 报 not hit test）→ 与批 10 同口径提到 3600。
-/// ⚠️ PA-2A 批：通知组新增「每日规划仪式」三行 → 该行心再下移到 y≈3773，
-///   3600 又盖不住（tap 仍能找到控件但落在视口外）→ 提到 4400。
+/// 高视口让「数据」组建成。组内行数会变化，点击前另把目标行滚到可见位置。
 void _useTallViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 4400);
   tester.view.devicePixelRatio = 1.0;
@@ -185,7 +180,20 @@ Future<void> _openSettings(WidgetTester tester) async {
 /// 从对话页进设置页 → 点「清空对话历史」行 → 弹出强确认。
 Future<void> _openClearChatConfirm(WidgetTester tester) async {
   await _openSettings(tester);
-  await tester.tap(find.text('清空对话历史'));
+  await _tapClearChat(tester);
+}
+
+Future<void> _tapClearChat(WidgetTester tester) async {
+  final row = find.text('清空对话历史');
+  final scroll = find
+      .descendant(
+        of: find.byType(SettingsPage),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(row, 300, scrollable: scroll);
+  await tester.pumpAndSettle();
+  await tester.tap(row.hitTestable());
   await tester.pumpAndSettle();
 }
 
@@ -902,8 +910,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget, reason: '前提：已进入设置页');
-      await tester.tap(find.text('清空对话历史'));
-      await tester.pumpAndSettle();
+      await _tapClearChat(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
       // ⚠️ 清空要等附件缓存的**真实 IO**（FakeAsync 下不返回）→ 必须经 runAsync
       //    落定。只 pumpAndSettle 的话续体（内存流重置 + 草稿还原）在本用例里

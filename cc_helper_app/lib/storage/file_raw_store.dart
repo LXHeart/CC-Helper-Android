@@ -20,12 +20,234 @@
 //   的 `res.data` 形态一致 —— storage 层负责 JSON.parse）。
 // ============================================================================
 
-import 'dart:convert';
-import 'dart:io';
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'raw_store.dart';
+
+// flock 绑定每次 open 得到的文件描述，即使同一进程的不同引擎也互斥。
+// 对目录自身上锁，不创建可被删掉重建的锁文件。进程退出时内核释放锁。
+class _DirectoryLock {
+  _DirectoryLock._(DynamicLibrary libc)
+    : _malloc = libc
+          .lookupFunction<
+            Pointer<Uint8> Function(Size),
+            Pointer<Uint8> Function(int)
+          >('malloc'),
+      _free = libc
+          .lookupFunction<
+            Void Function(Pointer<Uint8>),
+            void Function(Pointer<Uint8>)
+          >('free'),
+      // open 的第三个变参只在创建文件时使用，这里只传两个具名实参。
+      _open = libc
+          .lookupFunction<
+            Int32 Function(Pointer<Uint8>, Int32, VarArgs<()>),
+            int Function(Pointer<Uint8>, int)
+          >('open'),
+      _openAt = libc
+          .lookupFunction<
+            Int32 Function(Int32, Pointer<Uint8>, Int32, VarArgs<()>),
+            int Function(int, Pointer<Uint8>, int)
+          >('openat'),
+      _read = libc
+          .lookupFunction<
+            IntPtr Function(Int32, Pointer<Uint8>, Size),
+            int Function(int, Pointer<Uint8>, int)
+          >('read'),
+      _flock = libc
+          .lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>(
+            'flock',
+          ),
+      close = libc.lookupFunction<Int32 Function(Int32), int Function(int)>(
+        'close',
+      );
+
+  static final _DirectoryLock? instance = _resolve();
+
+  static _DirectoryLock? _resolve() {
+    if (!(Platform.isAndroid ||
+        Platform.isIOS ||
+        Platform.isMacOS ||
+        Platform.isLinux)) {
+      return null;
+    }
+    try {
+      return _DirectoryLock._(DynamicLibrary.process());
+    } on ArgumentError {
+      return null; // 运行时未导出所需 libc 符号。
+    }
+  }
+
+  final Pointer<Uint8> Function(int) _malloc;
+  final void Function(Pointer<Uint8>) _free;
+  final int Function(Pointer<Uint8>, int) _open;
+  final int Function(int, Pointer<Uint8>, int) _openAt;
+  final int Function(int, Pointer<Uint8>, int) _read;
+  final int Function(int, int) _flock;
+  final int Function(int) close;
+
+  static final int Function(int, Pointer<Dart_CObject>) _post = NativeApi
+      .postCObject
+      .asFunction<int Function(int, Pointer<Dart_CObject>)>();
+
+  // Dart_CObject 的全零表示 null。端口仍可接收时绝不接管，即使回调长时间阻塞。
+  bool _ownerGone(int port) {
+    final message = _malloc(128);
+    if (message == nullptr) return false;
+    try {
+      message.asTypedList(128).fillRange(0, 128, 0);
+      return _post(port, message.cast<Dart_CObject>()) == 0;
+    } on Object {
+      return false;
+    } finally {
+      _free(message);
+    }
+  }
+
+  // 通过待回收的目录描述符核对原登记。fd 已被复用为其他文件或目录时禁止关闭。
+  bool _registeredDirectory(int fd, String text) {
+    final bytes = utf8.encode(text);
+    final name = utf8.encode('.raw-store-holder');
+    final capacity = bytes.length + name.length + 2;
+    final buffer = _malloc(capacity);
+    if (buffer == nullptr) return false;
+    try {
+      final data = buffer.asTypedList(capacity);
+      data.setAll(0, name);
+      data[name.length] = 0;
+      final record = _openAt(fd, buffer, 0);
+      if (record < 0) return false;
+      try {
+        final count = _read(record, buffer, bytes.length + 1);
+        if (count != bytes.length) return false;
+        for (var i = 0; i < count; i++) {
+          if (data[i] != bytes[i]) return false;
+        }
+        return true;
+      } finally {
+        close(record);
+      }
+    } finally {
+      _free(buffer);
+    }
+  }
+
+  // 上一进程退出或正常释放后的记录可能残存。存在记录时，先与接管方互斥，
+  // 取得目录锁并清掉残留登记后才让等待者核实新的持锁者。
+  int acquireForRegistration(Directory directory, File holder) {
+    if (!holder.existsSync()) return tryAcquire(directory.path);
+    final guard = Directory('${directory.path}/.raw-store-reclaim')
+      ..createSync();
+    final token = tryAcquire(guard.path);
+    if (token < 0) return -1;
+    try {
+      final fd = tryAcquire(directory.path);
+      if (fd < 0) return -1;
+      try {
+        if (holder.existsSync()) holder.deleteSync();
+        return fd;
+      } on Object {
+        close(fd);
+        rethrow;
+      }
+    } finally {
+      close(token);
+    }
+  }
+
+  // 仅争用时创建空的协调目录。两个等待者不能先后关闭同一个已复用的 fd。
+  void recoverExitedOwner(Directory directory, File holder) {
+    if (!holder.existsSync()) return;
+    final guard = Directory('${directory.path}/.raw-store-reclaim');
+    guard.createSync();
+    final token = tryAcquire(guard.path);
+    if (token < 0) return;
+    try {
+      final text = holder.readAsStringSync();
+      final record = jsonDecode(text);
+      if (record is! Map || record['pid'] != pid) return;
+      final fd = record['fd'];
+      final port = record['nativePort'];
+      final id = record['id'];
+      if (fd is! int ||
+          fd < 3 ||
+          fd == token ||
+          port is! int ||
+          port <= 0 ||
+          id is! String ||
+          !id.startsWith('$pid-$port-$fd-') ||
+          !_ownerGone(port)) {
+        return;
+      }
+      // 若正常释放恰好发生在等锁期间，旧记录已失效，不得再关闭旧 fd。
+      final retry = tryAcquire(directory.path);
+      if (retry >= 0) {
+        close(retry);
+        return;
+      }
+      if (holder.readAsStringSync() != text ||
+          !_registeredDirectory(fd, text) ||
+          _flock(fd, 2 | 4) != 0) {
+        return;
+      }
+      holder.deleteSync();
+      close(fd);
+    } on Object {
+      // 标识已更替、记录损坏或探测能力不可用，仍由正常取锁超时处理。
+    } finally {
+      close(token);
+    }
+  }
+
+  int tryAcquire(String path) {
+    const readOnly = 0;
+    const exclusive = 2;
+    const nonBlocking = 4;
+    final bytes = utf8.encode(path);
+    if (bytes.contains(0)) return -1;
+    final buffer = _malloc(bytes.length + 1);
+    if (buffer == nullptr) return -1;
+    try {
+      buffer.asTypedList(bytes.length + 1)
+        ..setAll(0, bytes)
+        ..[bytes.length] = 0;
+      final fd = _open(buffer, readOnly);
+      if (fd < 0) return -1;
+      var acquired = false;
+      try {
+        acquired = _flock(fd, exclusive | nonBlocking) == 0;
+        return acquired ? fd : -1;
+      } finally {
+        if (!acquired) close(fd);
+      }
+    } finally {
+      _free(buffer);
+    }
+  }
+}
+
+/// 同一应用进程内，跨 Flutter 引擎核对一次异步操作的所有者。
+/// 只在本机存储端口号，退出 isolate 时 VM 会关闭端口。不要用超时推断死亡。
+class StoreOperationOwner {
+  final _port = RawReceivePort((Object? _) {});
+
+  /// 所有者所属的应用进程。
+  int get process => pid;
+
+  /// 仅本次异步操作持有的端口号。
+  int get port => _port.sendPort.nativePort;
+
+  /// 前台和 headless 引擎都在应用默认进程。重启后原进程的端口已经失效。
+  static bool active(int process, int port) =>
+      process == pid && !(_DirectoryLock.instance?._ownerGone(port) ?? false);
+
+  /// 正常结束时主动注销端口。
+  void close() => _port.close();
+}
 
 /// 应用文档目录下的 JSON 文件实现（**唯一的真实 IO 出口**）。
 class FileRawStore implements RawStore {
@@ -74,13 +296,86 @@ class FileRawStore implements RawStore {
     }
   }
 
-  /// 用独占创建的 marker 协调同目录、遵守本协议的事务；等待上限为 5 秒。
-  ///
-  /// marker 不是自动释放的 OS 锁：进程 / 引擎崩溃或释放失败可能留下残留，
-  /// 后续事务会超时。本实现不猜测残留是否失效、不自动抢锁；崩溃恢复和跨引擎
-  /// 可靠性仍需独立验证。外部删除 / 替换 marker 也不在所有权保证内。
+  /// 每笔事务独占目录至回调结束。取锁失败不能改走另一套互斥协议。
   @override
   Future<T> transaction<T>(Future<T> Function() action) async {
+    final lock = _DirectoryLock.instance;
+    if (lock == null) return _markerTransaction(action);
+    final waiting = Stopwatch()..start();
+    final holder = File('${directory.path}/.raw-store-holder');
+    var nextProbe = 0;
+    RawReceivePort? lifetime;
+    String? identity;
+    var fd = -1;
+    try {
+      while (fd < 0) {
+        try {
+          if (!directory.existsSync()) await directory.create(recursive: true);
+          fd = lock.acquireForRegistration(directory, holder);
+          if (fd >= 0) {
+            // 端口与本次事务同寿命。探测只投递 null，按 RawReceivePort 契约先装接收器。
+            lifetime = RawReceivePort((Object? _) {});
+            final port = lifetime.sendPort.nativePort;
+            final id =
+                '$pid-$port-$fd-${DateTime.now().microsecondsSinceEpoch}';
+            final registration = jsonEncode({
+              'pid': pid,
+              'nativePort': port,
+              'fd': fd,
+              'id': id,
+            });
+            // 已独占目录，只有本次持锁者能写登记临时文件。
+            final temp = File('${holder.path}.tmp');
+            try {
+              temp.writeAsStringSync(registration);
+              temp.renameSync(holder.path);
+              identity = registration;
+            } on FileSystemException catch (error) {
+              // 登记失败不能跨过第一个 await。外层 finally 同步关闭 fd 和端口，
+              // 否则本 isolate 退出后等待者没有证据回收这笔锁。
+              try {
+                if (temp.existsSync()) temp.deleteSync();
+              } on FileSystemException {
+                // 保留原始登记错误。
+              }
+              throw RawStoreTransactionException('ioError', error);
+            }
+          } else if (waiting.elapsedMilliseconds >= nextProbe) {
+            nextProbe = waiting.elapsedMilliseconds + 150;
+            lock.recoverExitedOwner(directory, holder);
+          }
+        } on FileSystemException {
+          // 同原有事务约定，目录不可用也只等到本次取锁期限。
+        }
+        if (fd >= 0) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        if (waiting.elapsed >= const Duration(seconds: 5)) {
+          throw RawStoreTransactionException('lockTimeout');
+        }
+      }
+      // 应用升级后遗留的旧标记不再承担锁所有权，只有持锁者可以清理。
+      await _deleteFileQuietly(File('${directory.path}/.raw-store.lock'));
+      return await action();
+    } on RawStoreTransactionException {
+      rethrow;
+    } catch (error) {
+      throw RawStoreTransactionException('ioError', error);
+    } finally {
+      // 仍持锁且端口仍存活时撤销自己的登记，避免旧持有者删掉下一笔登记。
+      if (fd >= 0 && identity != null) {
+        try {
+          if (holder.readAsStringSync() == identity) holder.deleteSync();
+        } on FileSystemException {
+          // 未清掉的记录由下一位取得目录锁的持有者清理。
+        }
+      }
+      if (fd >= 0) lock.close(fd);
+      lifetime?.close();
+    }
+  }
+
+  // 仅在平台或运行时不支持上述系统调用时使用原协议，不能按超时抢锁。
+  Future<T> _markerTransaction<T>(Future<T> Function() action) async {
     final lock = File('${directory.path}/.raw-store.lock');
     var acquired = false;
     final deadline = DateTime.now().add(const Duration(seconds: 5));
