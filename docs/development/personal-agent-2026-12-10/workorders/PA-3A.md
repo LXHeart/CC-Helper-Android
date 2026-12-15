@@ -211,3 +211,49 @@
 | 本批段二 `chat.archives` 落地后 = 本批最终（README §4 PA-3A 行、设计文档附录三） | **24** | 不变 | 不变 | 不变 | 不变 |
 
 （中间批 PA-0A/0A-gap/0B/0B-gap/0C/0C-gap/0D-gap/1A/1B/2A 的口径见 README §4 批次表，此处只列对本批对账有影响的行；槽/journal 的主线与回退由 PA-2A 草稿键拍板决定，开工实测为准。附录三的最终口径对齐归 PA-4A（工单总审 P8 统一口径），本批只对账、不回填附录三。）
+
+## 10. 实际交付与验收边界（2026-12-15）
+
+本批从 `1f87f11b` 开工。代码 `88c32067`、总账 `8e0f3197` 已推送至 main。§1–9 保留写单时的计划，以下按提交结果补记。步骤 1–15 已实现，步骤 16 按用户决定暂缓实机操作，已在[设计文档](../../../android/requirements/personal-agent-design-2026-12-10.md) §1.10 登记待测项。
+
+### 10.1 实际行为
+
+- **步骤 1–6**　应用在前台检查到期，设置页「数据」组进入视口后才询问。默认每周、保留 4 份，确认后才写入 `auto_backups/`。调低保留数在下一次成功写入新包后生效。应用内清空全部保留这些文件，旧包可能仍含个人数据。卸载或系统清除应用数据会丢失私有目录，换机需另行导出。
+- **步骤 7–9**　通过系统文件选择器读取 JSON，区分取消、失败与成功。先预检并展示摘要，确认后在写队列与目录事务内保存快照。缺键保留本机值。快照失败拒绝开始，写入失败按实际写集逆序回滚。启动时发现未提交快照先尝试恢复，状态无法确认时阻止业务读写。密钥和本机提醒投递凭据不进备份。
+- **步骤 10–13**　联动记录严格校验，按 ID 合并。包内重复 ID、坏行或非法规则和状态导致整包拒绝。合并超过 200 条时拒绝并回滚，避免淘汰本机记录。恢复不重跑联动规则。清空全部随 `main` 清联动记录，保留归档。实测备份顶层键 22 → 23 → 24，依次加入 `crossDomainLinks`、`chat.archives`。核心 11 键不变。工具 77、清空槽 15、journal v9、`ModuleKey` 9、数据中心模块 8 均未增减。
+- **步骤 14–15**　先校验全部归档，再按新到旧保留至多 10 个。整个 `chat.archives` 连同索引副本共用 512 KiB，最新话题放不下时可能一个也未入包。恢复时同 ID 使用包内正文，本机独有话题保留，按正文重建并最后写入索引。
+
+询问出现的位置、缩减份数生效的时机、联动超限处理和归档合并方式由主会话按工单确定，见 [README §14](../README.md)。
+
+### 10.2 文件范围与调整原因
+
+应用共改动 54 个文件（Android 1、`lib/` 28、`test/` 25）。§2 列出的 20 个应用文件中有两处需要说明。C3 的修复经主会话同意修改 `lib/agent/chat_history.dart`，让共享历史源的独占写入覆盖快照、恢复与回滚，防止追加或归档交错。T3 还修改了 `lib/agent/cross_domain.dart` 的普通仓储满额处理，按最早创建时间淘汰已决记录，同刻取首项。恢复路径另有上限检查。原 SAF 保存方法、设置页「本机数据声明」、`coreExportPayload()`、依赖清单和金样本数据保持原样。
+
+下表补列 §2 之外的 34 个应用文件，路径均相对 `cc_helper_app/`。
+
+| 用途 | 实际文件 |
+|---|---|
+| 联动纯模型和严格解析移到存储层，写队列内读取已装载数据，归档页同步备份说明 | `lib/storage/cross_domain_link.dart`、`lib/agent/persisted_data.dart`、`lib/chat/chat_archives_page.dart` |
+| 目录互斥与持锁者退出处理，按提交域通知订阅者，冷启动只补写新设备标识 | `lib/storage/file_raw_store.dart`、`lib/storage/change_signal.dart`、`lib/bootstrap.dart` |
+| 后台物品提醒只合并未变化的目标，避免旧回执覆盖恢复结果 | `lib/notify/alert_storage_adapter.dart`、`lib/notify/background_scan.dart` |
+| 待办改期、同目标重挂、恢复对账与跨引擎投递去重 | `lib/agent/commands/todo_commands.dart`、`lib/notify/reminder_commander.dart`、`lib/notify/reminder_engine.dart`、`lib/notify/recovery_reconciler.dart`、`lib/notify/publish_gate.dart` |
+| 日程认领和顺延排程，定时任务按已消费时间防止普通扫描重复执行 | `lib/agent/commands/schedule_commands.dart`、`lib/notify/schedule_reminder.dart`、`lib/notify/scheduled_task_engine.dart` |
+| 偏好持久化、导出通道及设置页清空范围 | `test/settings/auto_backup_preferences_test.dart`、`test/settings/data_group_export_test.dart`、`test/settings/export_channels_test.dart`、`test/settings/settings_b_layout_test.dart` |
+| 24 键、独立存储域和清空隔离回归 | `test/memory/personal_memory_store_test.dart`、`test/storage/chat_history_backup_test.dart`、`test/storage/clear_journal_test.dart`、`test/storage/daily_plan_store_test.dart`、`test/storage/data_clear_module_test.dart`、`test/storage/sleep_store_test.dart`、`test/storage/storage_export_clear_queue_test.dart` |
+| 历史损坏文件读取顺序、多会话与同目标提醒改期回归 | `test/chat/chat_history_append_bad_file_test.dart`、`test/chat/chat_multi_session_test.dart`、`test/notify/reminder_commander_test.dart` |
+| 完整检查暴露的清空入口滚动、日期样本与小组件异步等待问题 | `test/chat/chat_clear_history_test.dart`、`test/chat/notes_sentinel_test.dart`、`test/widgets/widget_launch_target_test.dart` |
+| 对照 JS 金样本时排除 Android 新增的两个域，另由备份测试逐域核验 | `test/l1_golden/storage_runner.dart` |
+
+### 10.3 验证证据
+
+- [评审留痕](../reviews/PA-3A.md)保留四次收尾核对。按编号取最后一次有证据的判定，C1–C37、T1–T19 共 56 条关闭。第二次收尾原编号 T1 与早期意见重名，该条日程回调意见记作 T18。
+- C37 复现了连续改期后提醒时刻相同、库内截止版本已到 3 而排程载荷仍为 2 的问题。修复后用实际排程载荷回放，旧版本被拒，新版本只投递一次。T18 改用日程排程返回的载荷，临时将技术代由 0 改成 1 时用例失败。
+- T19 原用例漏检了写盘失败前提前登记的错误。补强后，正常与免打扰两组均能分别检出提前登记和提前清理旧重试请求。还原生产代码后两条通过。另对冷启动透传和三条联动规则分别做反向对照，均命中断言。真实规则触发时可观测，导出、预检与重复恢复时三条规则均未触发。
+- 23 键中间检查通过 6 文件 99 条。正式静态检查补齐 6 处跨行 `if` 花括号后通过，定向 24 文件 612 条通过，`npm run check` 通过 4,143 条 Flutter 测试及样式检查。三组测试有重叠。早期另起的一次完整检查已中止，不计入通过结果。口径对账和两次提交前守卫均通过。
+- Android `:app:compileDebugKotlin` 离线首次缺 `checker-qual:3.41.0`，通过工程依赖源补齐后编译成功，产物含 SAF 读写通道。主机跨进程互斥测试使用 Python 3 与 `fcntl.flock`，应用没有新增运行依赖。
+
+### 10.4 留给实机验收的项目
+
+按设计 §1.10 用隔离样本核对系统选文件、手动导出和换机导入、八个业务域、活动对话、归档、联动与定时任务。另测完整自动备份包字节数、低内存快照开销、Android 文件锁与引擎退出接管、恢复中断后重启回滚、多引擎通知和真实系统调度。本批未构建发行包，未装机或走查。
+
+日程回归覆盖了较早的同步晚于新一轮结束时，应保留已顺延的提醒。普通同步若在原提醒时刻过后才启动，既有过点规则可能撤掉此前顺延的提醒。后一场景仅做过静态核对，仍待验证。
