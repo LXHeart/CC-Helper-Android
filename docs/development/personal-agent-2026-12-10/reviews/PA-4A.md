@@ -1,6 +1,6 @@
 # PA-4A 收尾：同步文档、构建发行包、整理真机验收清单 评审留痕
 
-> 由工作流脚本按记录渲染。
+> 由工作流脚本按记录渲染。运行编号 dwfrun-12e12f6a-fd08-41eb-b81c-73214d911cc6（接续自 dwfrun-02e6a1fd-aee2-42cb-9446-c8381a788923）。
 
 ## 收尾产出
 - 文档同步：已同步 docs/README.md:7、docs/android/WORKING-CONTEXT.md:5-23 的功能入口与六项口径，按设计第六章裁决 A 修订 docs/android/requirements/overview.md:56-57。已订正代码和测试中的旧口径注释，统一三处归档备份说明，并在 docs/development/personal-agent-2026-12-10/REPORT.md:3-48 记录 13 批已落地、PA-4A 进行中、真机暂缓及已知局限。
