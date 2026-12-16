@@ -119,6 +119,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
     final ma7LineGrams = points.length >= 3
         ? _referenceInRange(points, ma7)
         : null;
+    final ticks = _axisTicks(points, targetGrams, ma7);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -324,14 +325,15 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                               Size(constraints.maxWidth, constraints.maxHeight),
                               today,
                               startDate,
-                              _axisTicks(points, targetGrams, ma7),
+                              ticks,
                             ),
+
                         child: CustomPaint(
                           key: const Key('weight-trend-chart'),
                           isComplex: true,
                           painter: _WeightTrendPainter(
                             points: points,
-                            ticks: _axisTicks(points, targetGrams, ma7),
+                            ticks: ticks,
                             unit: widget.data.unit,
                             startDate: startDate,
                             endDate: today,

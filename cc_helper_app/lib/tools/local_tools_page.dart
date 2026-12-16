@@ -33,6 +33,7 @@ class LocalToolsPage extends ConsumerStatefulWidget {
 
 class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   static final List<String> _recentIds = <String>[];
+  final List<LocalToolItem> _allItems = registerLocalTools();
   String _query = '';
   LocalToolCategory? _category;
 
@@ -123,7 +124,7 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
 
   List<LocalToolItem> get _matches {
     final query = _query.trim().toLowerCase();
-    return registerLocalTools().where((item) {
+    return _allItems.where((item) {
       final categoryMatches = _category == null || item.category == _category;
       final textMatches =
           query.isEmpty || item.searchText.toLowerCase().contains(query);
@@ -143,7 +144,7 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final matches = _matches;
-    final allItems = registerLocalTools();
+    final allItems = _allItems;
     final browsing = _browsing;
     final dailyItems = dailyTools(allItems);
     final devItems = devTools(allItems);

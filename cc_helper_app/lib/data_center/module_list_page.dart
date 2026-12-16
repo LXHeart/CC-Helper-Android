@@ -1165,10 +1165,15 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
               );
             }
             final data = read.value!;
+            final rawCheckins = habitCheckinMaps(data.checkins);
             final rows = data.habits
                 .map(
-                  (Habit habit) =>
-                      habitRow(habit, data.checkins, data.todayKey),
+                  (Habit habit) => habitRow(
+                    habit,
+                    data.checkins,
+                    data.todayKey,
+                    rawCheckins: rawCheckins,
+                  ),
                 )
                 .toList();
             return _buildRows(context, tokens, rows, '还没有习惯。');

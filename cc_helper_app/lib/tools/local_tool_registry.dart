@@ -285,9 +285,25 @@ List<LocalToolItem> _extraLocalToolItems() {
   return entries;
 }
 
+/// 只构建一次的扩展本地工具清单。
+///
+/// 基础目录 [localToolItems] 保持公开且可变，注册时仍从当前值读取；这样
+/// 调用方修改基础目录后，后续注册结果与原有行为一致。
+final List<LocalToolItem> _registeredExtraLocalToolItems =
+    List<LocalToolItem>.unmodifiable(_extraLocalToolItems());
+
 /// 创建完整本地工具清单；可追加额外目录项。
-List<LocalToolItem> registerLocalTools({List<LocalToolItem> extra = const []}) =>
-    <LocalToolItem>[...localToolItems, ..._extraLocalToolItems(), ...extra];
+///
+/// 每次都返回可增长的新列表，保持原有调用方可修改返回值的 API 语义；
+/// 扩展目录描述只构建一次，避免页面每次 build 重复创建扩展项。
+List<LocalToolItem> registerLocalTools({List<LocalToolItem> extra = const []}) {
+  final items = <LocalToolItem>[
+    ...localToolItems,
+    ..._registeredExtraLocalToolItems,
+  ];
+  if (extra.isNotEmpty) items.addAll(extra);
+  return items;
+}
 
 /// 日常组：换算、记账类、生活类（P1-7：工具箱首屏默认展开）。
 ///

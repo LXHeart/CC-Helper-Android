@@ -889,28 +889,33 @@ DataCenterRow noteRow(Note note) {
   );
 }
 
+/// 为 `core_logic/habit` 纯函数构造打卡投影，供同一列表快照的各行复用。
+List<Map<String, dynamic>> habitCheckinMaps(List<CheckIn> checkins) => [
+  for (final c in checkins)
+    <String, dynamic>{'habitId': c.habitId, 'dateKey': c.dateKey},
+];
+
 /// 习惯列表行（今天状态 + 当前连续；复用 `habit.dart` 纯函数，不另算第二套）。
 ///
 /// P1-4：内置健康习惯今天已打卡且记了量时，副行追加量（喝水：毫升/杯；
 /// 运动：次数/分钟）；只呈现事实，不评价。
-DataCenterRow habitRow(Habit habit, List<CheckIn> checkins, String todayKey) {
+/// [rawCheckins] 用于复用当前 provider 快照的打卡投影。
+DataCenterRow habitRow(
+  Habit habit,
+  List<CheckIn> checkins,
+  String todayKey, {
+  List<Map<String, dynamic>>? rawCheckins,
+}) {
   final record = <String, dynamic>{
     'id': habit.id,
     'name': habit.name,
     'createdAtLocalDay': habit.createdAtLocalDay,
   };
-  final rawCheckins = checkins
-      .map(
-        (CheckIn c) => <String, dynamic>{
-          'habitId': c.habitId,
-          'dateKey': c.dateKey,
-        },
-      )
-      .toList();
-  final streak = habit_fn.habitStreak(record, rawCheckins, todayKey);
+  final projectedCheckins = rawCheckins ?? habitCheckinMaps(checkins);
+  final streak = habit_fn.habitStreak(record, projectedCheckins, todayKey);
   final checkedToday = habit_fn.habitHasCheckedOn(
     record,
-    rawCheckins,
+    projectedCheckins,
     todayKey,
   );
   var amountLabel = '';
@@ -922,8 +927,7 @@ DataCenterRow habitRow(Habit habit, List<CheckIn> checkins, String todayKey) {
         amountLabel = ' · ${c.amount} 毫升（$cups 杯）';
       } else if (habit.kind == 'exercise' &&
           (c.amount != null || c.count != null)) {
-        amountLabel =
-            ' · ${c.count ?? 0} 次 · ${c.amount ?? 0} 分钟';
+        amountLabel = ' · ${c.count ?? 0} 次 · ${c.amount ?? 0} 分钟';
       }
       break;
     }

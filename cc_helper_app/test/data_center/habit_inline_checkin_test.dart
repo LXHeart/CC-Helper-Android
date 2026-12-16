@@ -307,6 +307,48 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('多习惯共享打卡投影仍按习惯分别呈现状态、连续天数与饮水量', (tester) async {
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    const habits = <Habit>[
+      Habit(
+        id: 'h_water',
+        name: '喝水',
+        createdAtLocalDay: '2026-12-05',
+        kind: 'water',
+      ),
+      Habit(id: 'h_read', name: '读书', createdAtLocalDay: '2026-12-05'),
+    ];
+    const checkins = <CheckIn>[
+      CheckIn(habitId: 'h_water', dateKey: '2026-12-06', updatedAt: 1),
+      CheckIn(
+        habitId: 'h_water',
+        dateKey: '2026-12-07',
+        updatedAt: 2,
+        amount: 750,
+      ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        habitsListProvider.overrideWith(
+          (ref) async => const DataCenterRead<HabitsListData>.data(
+            HabitsListData(
+              habits: habits,
+              checkins: checkins,
+              todayKey: '2026-12-07',
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _mountHabits(tester, container);
+
+    expect(find.text('今天已打卡 · 750 毫升（3.0 杯） · 当前连续 2 天'), findsOneWidget);
+    expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('深色主题：空心圆描边走深色 faint，已打卡仍是 blue 实底 + 白勾', (tester) async {
     coreNow = () => DateTime(2026, 12, 7, 9);
     addTearDown(() => coreNow = DateTime.now);

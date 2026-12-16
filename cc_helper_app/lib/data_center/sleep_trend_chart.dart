@@ -74,6 +74,7 @@ class _SleepTrendCardState extends ConsumerState<SleepTrendCard> {
     );
     final startDate = _rangeStart(points, today, _rangeDays);
     final showRangeChange = rangeCount != 1;
+    final ticks = _axisTicks(points);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -269,8 +270,9 @@ class _SleepTrendCardState extends ConsumerState<SleepTrendCard> {
                               Size(constraints.maxWidth, constraints.maxHeight),
                               today,
                               startDate,
-                              _axisTicks(points),
+                              ticks,
                             ),
+
                         child: CustomPaint(
                           key: const Key('sleep-trend-chart'),
                           isComplex: true,

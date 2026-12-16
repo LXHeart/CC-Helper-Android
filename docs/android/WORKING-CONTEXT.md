@@ -4,7 +4,7 @@
 
 ## 个人代理功能入口
 
-截至 2026-12-15，PA-0A 至 PA-3A 已落地，真机验收暂缓。见[落地报告](../development/personal-agent-2026-12-10/REPORT.md)、[总账](../development/personal-agent-2026-12-10/LEDGER.md)与[设计文档](requirements/personal-agent-design-2026-12-10.md)。下方各日期的记录保留当时的入口与计数。
+截至 2026-12-16，PA-0A 至 PA-4A 均已落地；PA-4A 完成时真机验收尚未执行。用户现已按 AD-056 授权本轮使用已连接的真实 Android 测试设备（仅 MCP GUI）执行 PA-4A 验收，禁止本机模拟器/AVD与远程云设备；仅操作隔离包 `com.cchelper.app.widgettest`，正式包不碰。验收清单与实时结果见[真机验收清单](../development/personal-agent-2026-12-10/DEVICE-CHECKLIST.md)，PA-4A历史完成状态见[落地报告](../development/personal-agent-2026-12-10/REPORT.md)、[总账](../development/personal-agent-2026-12-10/LEDGER.md)与[设计文档](requirements/personal-agent-design-2026-12-10.md)。下方各日期记录保留当时的范围、入口与计数。
 
 | 功能 | 从哪里进入 | 使用边界 |
 |---|---|---|

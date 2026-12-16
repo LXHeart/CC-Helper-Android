@@ -126,6 +126,12 @@ class _TodayPageState extends ConsumerState<TodayPage>
   /// 正在提交备选时段的块键（防重复点按；null = 空闲）。
   String? _movingBlockKey;
 
+  /// 时间轴是纯读投影；同一组 provider 快照因提示卡 setState 重建时直接复用。
+  TodayTimeline? _cachedTimeline;
+  List<TodoRecord>? _cachedTimelineTodos;
+  List<ScheduleEvent>? _cachedTimelineEvents;
+  String? _cachedTimelineDateKey;
+
   @override
   void initState() {
     super.initState();
@@ -478,11 +484,19 @@ class _TodayPageState extends ConsumerState<TodayPage>
     // ⚠️ B3 的 15 分钟缓冲档在本批只到**参数能力**：页面固定用默认 0 分钟
     //   （buildTodayTimeline / todayAlternativeSlots 都已支持 bufferMinutes）。
     //   目前没有用户可选的缓冲档位（PA-1A 工单 §9.3）。
-    final timeline = buildTodayTimeline(
-      dateKey: _dateKey,
-      events: events,
-      todos: todos,
-    );
+    final sameSnapshot =
+        identical(_cachedTimelineTodos, todos) &&
+        identical(_cachedTimelineEvents, events) &&
+        _cachedTimelineDateKey == _dateKey;
+    final timeline = sameSnapshot && _cachedTimeline != null
+        ? _cachedTimeline!
+        : buildTodayTimeline(dateKey: _dateKey, events: events, todos: todos);
+    if (!sameSnapshot) {
+      _cachedTimelineTodos = todos;
+      _cachedTimelineEvents = events;
+      _cachedTimelineDateKey = _dateKey;
+      _cachedTimeline = timeline;
+    }
     if (timeline.blocks.isEmpty && timeline.conflicts.isEmpty) {
       return const SizedBox.shrink();
     }

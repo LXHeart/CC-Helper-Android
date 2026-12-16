@@ -140,6 +140,39 @@ void main() {
   });
 
   group('分组纯函数（不删工具、不改工具逻辑）', () {
+    test('常规目录返回独立可变列表，额外项追加且不污染内置清单', () {
+      final base = registerLocalTools();
+      expect(base, hasLength(34));
+      final next = registerLocalTools();
+      expect(identical(next, base), isFalse);
+      next.add(next.first);
+      expect(next, hasLength(35));
+      expect(registerLocalTools(), hasLength(34));
+
+      final probe = LocalToolItem(
+        id: 'extra_probe',
+        title: '探针',
+        subtitle: '测试额外项注入',
+        keywords: const <String>[],
+        category: LocalToolCategory.dev,
+        icon: 'info',
+        builder: (_) => const SizedBox.shrink(),
+      );
+      localToolItems.add(probe);
+      try {
+        expect(registerLocalTools().any((item) => identical(item, probe)), isTrue);
+      } finally {
+        localToolItems.remove(probe);
+      }
+
+      final withExtra = registerLocalTools(extra: <LocalToolItem>[probe]);
+      expect(withExtra, hasLength(base.length + 1));
+      expect(withExtra.take(base.length), orderedEquals(base));
+      expect(identical(withExtra.last, probe), isTrue);
+      expect(registerLocalTools(), hasLength(34));
+      expect(registerLocalTools().any((item) => item.id == probe.id), isFalse);
+    });
+
     test('日常 19 项 / 开发文本 15 项，总数仍为 34 项、id 唯一', () {
       final all = registerLocalTools();
       expect(all, hasLength(34));
