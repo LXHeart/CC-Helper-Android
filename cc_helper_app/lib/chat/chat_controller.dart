@@ -62,6 +62,7 @@ import '../memory/personal_memory.dart';
 import '../memory/preference_controller.dart';
 import '../memory/preference_store.dart';
 import '../memory/user_preference.dart';
+import '../memory/weekly_summary.dart' show mondayKeyOf;
 import '../agent/chat_history.dart';
 import '../agent/confirmations.dart';
 import '../agent/context_window.dart';
@@ -124,6 +125,11 @@ import '../storage/storage_session.dart';
 import 'attachment.dart';
 import 'attachment_cache.dart';
 import 'attachment_payload.dart';
+import 'attachment_rules.dart';
+import '../notify/reminder_preview.dart' show loadReminderPreviewInputs;
+import '../settings/briefing_preferences.dart';
+import 'briefing_change.dart';
+import 'daily_briefings.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
 import 'nav_intent.dart';
@@ -223,7 +229,7 @@ final asrClientProvider = Provider<AsrClient>((ref) {
   return DioAsrClient(keyProvider: () => keyStore.currentKey);
 });
 
-/// 录音器（批 5；record 7.2.0 实装，**aac 流式、只在本机内存**）。
+/// 单路 PCM 采集、本机流式转写及内存回放。
 ///
 /// ⚠️ **provider 失败不抛异常**（批 3 裁定 #6）→ 平台句柄**懒创建**
 ///   （见 `ai/voice_recorder.dart`）：拿不到平台通道时**如实降级**
@@ -294,6 +300,7 @@ final toolServicesProvider = Provider<ToolServices>((ref) {
   return buildPersistedToolServices(
     session: session,
     noteMaxTags: ref.watch(noteMaxTagsProvider),
+    noteHistoryLimit: ref.watch(noteHistoryLimitProvider),
     // ⚠️ P1-C（PA-2B 步骤 7）：定时任务命令层 + 执行引擎（**延迟构建**：
     //   真实时区初始化是异步的，本 Provider 只能同步返回）。引擎依赖的
     //   通知通道 / 提醒设置只有这一层拿得到（`buildPersistedToolServices`
@@ -309,6 +316,11 @@ final toolServicesProvider = Provider<ToolServices>((ref) {
     ),
   );
 });
+
+/// 统一生成日期、统计区间和下一次前台触发时刻的时钟。
+final briefingClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
 
 /// 跨域联动记录存储（**持久**：主信封 `crossDomainLinks` 键；P1-5）。
 ///
@@ -557,7 +569,7 @@ class ChatController extends Notifier<ChatState> {
   /// 一轮用户消息在派发时跑规则路检测；命中（含去重 `merged` / 冷却 / 静默
   /// 丢弃）即登记本集合 → `_onToolCalls` 不再接受同轮模型的
   /// `preference.candidate`（否则一轮会出两条提议，违反设计 1.3.6「每轮至多
-  /// 1 条」）。不记模式不登记（检测全程跳过）。
+  /// 1 条」）。
   ///
   /// ⚠️ 只在控制器生命周期内累积（`build()` 重建时清空）；一轮最多一个 id。
   final Set<String> _candidateRuleTurns = <String>{};
@@ -582,8 +594,8 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// Rule-mode (no key) attachment turns register here too and delete right
   /// after the reply (see [_cleanRuleModeAttachment]).
-  final Map<String, ChatAttachment> _pendingAttachmentCleanup =
-      <String, ChatAttachment>{};
+  final Map<String, List<ChatAttachment>> _pendingAttachmentCleanup =
+      <String, List<ChatAttachment>>{};
 
   /// 刚登记了一条附件失败、队列马上会按 `Unknown` 回报 outcome（**恰好消费
   ///   一次**：组装抛出 → `_settleFailure` → `onLlmOutcome(Unknown)` 同步相连）。
@@ -631,7 +643,8 @@ class ChatController extends Notifier<ChatState> {
     _preferenceCandidateInFlight.clear();
     _scanning = false;
     _expiryChecking = false;
-    _briefingSentDate = null;
+    _briefingProposal = null;
+    _briefingSaving = false;
     _expiryCheckSentDate = null;
     _ritualMorningShownDate = null;
     _pendingEgress = null;
@@ -694,27 +707,6 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(draft: value);
   }
 
-  /// 设置不记模式（**按次生效**的进程内状态：不写存储、不跨冷启动）。
-  ///
-  /// 设计 1.3.5 的范围：开启期间该次对话不写聊天历史键（`StorageKeys.chat`
-  /// → 杀进程重进看不到、备份只读该键也读不到）、不参与偏好候选检测；
-  /// 用户明确确认过的业务写操作（记账、建待办等）照常落库并计入周摘要。
-  ///
-  /// ⚠️ 默认关（`false`）：[ChatState.empty] 即关，控制器 `build()` 重建也回到
-  ///   默认关 → 不做任何持久化。开关与状态反馈在对话页输入区上方。读侧一律读
-  ///   [ChatState.incognito]。
-  /// ⚠️ 历史双写口闸已接线（PA-1B 工单 §4 步骤 10 · 评审 P2）：文本 / 卡片路径
-  ///   在 `_historyAppend` 方法入口短路；语音首次落盘在 `_persistVoiceEntry`
-  ///   的 append 分支短路（replace 分支对未落盘 id 天然无害）。
-  /// ⚠️ 偏好候选检测：**LLM 内部 schema 路已接线**（PA-1B 步骤 12）——不记模式
-  ///   下请求不附内部 schema、system 不带用途说明，`_onToolCalls` 里再兜底丢弃
-  ///   模型幻觉调用；**规则路**在步骤 13 接线时同样必须先读本状态跳过。
-  void setIncognito(bool enabled) {
-    if (_disposed) return;
-    if (state.incognito == enabled) return;
-    state = state.copyWith(incognito: enabled);
-  }
-
   /// 发送一条消息。
   ///
   /// · 纯空白 → **不发送**（CHAT-AC-03）；
@@ -728,7 +720,7 @@ class ChatController extends Notifier<ChatState> {
   /// 返回导航目标表示输入被本地识别为页面跳转指令；普通消息或不可发送文本
   /// 返回 null。
   ///
-  /// [attachment] = 随消息发送的附件（**可选**；缺省不带）：
+  /// [attachments] = 随消息发送的附件列表（缺省不带）：
   /// · 带附件时原话可以为空（历史与气泡存「[附件：文件名]」占位）；
   /// · 带附件时**不识别本地导航指令**，按普通消息发送；
   /// · 条目与历史**只存原话 + 附件元数据**；正文 / 图片在发送当轮现读
@@ -737,10 +729,11 @@ class ChatController extends Notifier<ChatState> {
   ChatNavTarget? send(
     String raw, {
     RecordSource source = RecordSource.chat,
-    ChatAttachment? attachment,
+    List<ChatAttachment> attachments = const <ChatAttachment>[],
   }) {
+    if (!attachmentsWithinQuota(attachments)) return null;
     // 带附件 → 不识别本地导航指令，按普通消息发送（契约）。
-    final navIntent = attachment == null ? parseNavIntent(raw) : null;
+    final navIntent = attachments.isEmpty ? parseNavIntent(raw) : null;
     if (navIntent != null) {
       // 本地导航不进入消息流，也不经过历史、确认门、LLM 或规则引擎。
       // 单次状态替换同时清空草稿并通知观察者。
@@ -751,12 +744,12 @@ class ChatController extends Notifier<ChatState> {
     final composer = evaluateComposer(
       text: raw,
       voiceAvailable: false,
-      hasAttachment: attachment != null,
+      hasAttachment: attachments.isNotEmpty,
     );
     if (!composer.canSend) return null;
-    // 原话为空（只发了附件）→ 存「[附件：文件名]」占位。
-    final text = raw.trim().isEmpty && attachment != null
-        ? ChatCopy.attachmentPlaceholder(attachment.name)
+    // 原话为空（只发了附件）→ 存真实文件名或数量摘要占位。
+    final text = raw.trim().isEmpty && attachments.isNotEmpty
+        ? attachmentMessagePlaceholder(attachments)
         : raw.trim();
     final id = _nextId();
     final now = DateTime.now();
@@ -768,10 +761,18 @@ class ChatController extends Notifier<ChatState> {
         status: ChatStatus.queued,
         createdAt: now,
         source: source,
-        attachment: attachment,
+        attachments: attachments,
       ),
     );
-    _historyAppend(id, 'user', text, now, attachment: attachment?.toJson());
+    _historyAppend(
+      id,
+      'user',
+      text,
+      now,
+      attachments: <Map<String, Object?>>[
+        for (final attachment in attachments) attachment.toJson(),
+      ],
+    );
     state = state.copyWith(draft: '');
 
     _pendingSends.add(_PendingChatSubmission(id, ready: true));
@@ -783,9 +784,10 @@ class ChatController extends Notifier<ChatState> {
   /// appearance. The same entry/id later enters the ordinary business path.
   Future<ChatNavTarget?> sendVoice(
     VoiceSubmission submission, {
-    ChatAttachment? attachment,
+    List<ChatAttachment> attachments = const <ChatAttachment>[],
   }) async {
     if (_disposed) return null;
+    if (!attachmentsWithinQuota(attachments)) return null;
     final generation = _voiceGeneration;
     final id = _nextId();
     final entry = ChatEntry(
@@ -795,7 +797,7 @@ class ChatController extends Notifier<ChatState> {
       status: ChatStatus.queued,
       createdAt: DateTime.now(),
       source: RecordSource.voice,
-      attachment: attachment,
+      attachments: attachments,
       voiceDuration: submission.duration,
       voiceStatus: VoiceMessageStatus.processing,
     );
@@ -927,7 +929,7 @@ class ChatController extends Notifier<ChatState> {
               entry.voiceStatus != VoiceMessageStatus.failed) {
             final navigation =
                 entry.voiceStatus == VoiceMessageStatus.ready &&
-                    entry.attachment == null
+                    entry.attachments.isEmpty
                 ? parseNavIntent(entry.text)
                 : null;
             if (navigation != null) {
@@ -966,12 +968,18 @@ class ChatController extends Notifier<ChatState> {
     final text = entry.text;
     // A standalone weekday question needs one local sentence, without a model
     // round or a lunar result card. Voice transcripts share this dispatch path.
-    final weekdayReply = entry.attachment == null
+    final weekdayReply = entry.attachments.isEmpty
         ? localWeekdayReply(text)
         : null;
-    if (weekdayReply != null) {
+    if (weekdayReply != null ||
+        (entry.attachments.isEmpty && BriefingChange.matches(text))) {
       _update(id, (item) => item.copyWith(status: ChatStatus.done));
-      _appendAgentReply(weekdayReply);
+      if (weekdayReply != null) {
+        _appendAgentReply(weekdayReply);
+      } else {
+        await _proposeBriefingChange(text, generation);
+        if (!_isCurrentLifecycle(generation)) return;
+      }
       if (entry.voiceStatus != null) {
         final finished = _find(id);
         if (finished != null) _persistVoiceEntry(finished);
@@ -980,7 +988,7 @@ class ChatController extends Notifier<ChatState> {
     }
     if (entry.voiceStatus != null) _activeVoiceTurns.add(id);
     // PA-1B（设计 1.3.6 / 工单裁决 5）：规则路候选检测**先跑**——命中即结束
-    //   本轮检测；不记模式在本方法内提前返回（检测全程跳过）。检测内部消化
+    //   本轮检测；检测内部消化
     //   一切异常，绝不会让本轮对话失败。
     await _detectRulePreferenceCandidate(entry);
     // 检测在途期间被放弃 / 控制器重建 → 不再入队（消息已不在等待队列里）。
@@ -1024,16 +1032,17 @@ class ChatController extends Notifier<ChatState> {
   /// （含去重 `merged` / 冷却 / 各种静默丢弃）都登记 [_candidateRuleTurns]，
   /// `_onToolCalls` 据此不再接受同轮模型的 `preference.candidate`。
   ///
-  /// ⚠️ 不记模式全程跳过（设计 1.3.5：该次对话不产生任何偏好候选提议）。
   /// ⚠️ 本方法**绝不抛出**：检测与写库的任何异常都在内部消化，本轮对话照常。
   Future<void> _detectRulePreferenceCandidate(ChatEntry entry) async {
-    if (_disposed || state.incognito) return;
+    if (_disposed) return;
     final generation = _lifecycleGeneration;
     try {
       // 只认用户**原话**（评审 C4）：只发附件时 `entry.text` 是本地展示用的
       //   「[附件：文件名]」占位（`send` 内生成），占位不算原话、文件名不参与
       //   检测——与出网回放 `_outboundTextOf` / 原话读取 `_wordsOf` 同一口径。
-      final userText = entry.attachment != null ? _wordsOf(entry) : entry.text;
+      final userText = entry.attachments.isNotEmpty
+          ? _wordsOf(entry)
+          : entry.text;
       final draft = detectPreferenceCandidate(userText);
       if (draft == null) return;
       final category = PreferenceCategory.fromStorage(
@@ -1052,7 +1061,7 @@ class ChatController extends Notifier<ChatState> {
         generation: generation,
       );
       if (created == null) return;
-      if (!_isCurrentLifecycle(generation) || state.incognito) return;
+      if (!_isCurrentLifecycle(generation)) return;
       if (_turnCancelled(entry.id, generation: generation)) return;
       _appendPreferenceCandidateCard(created);
     } on Object {
@@ -1079,8 +1088,6 @@ class ChatController extends Notifier<ChatState> {
     required String messageId,
     required int generation,
   }) async {
-    // 兜底：不记模式不产生任何偏好候选提议（设计 1.3.5）。
-    if (state.incognito) return null;
     // 存储尚未装载时先等装载完成（与 `_preparePersonalMemory` 同口径）：否则
     //   写事务会以 busy 失败 → 规则路候选被静默吞掉，而本轮 LLM 路已封口。
     try {
@@ -1088,14 +1095,11 @@ class ChatController extends Notifier<ChatState> {
     } on Object {
       return null;
     }
-    if (state.incognito) return null;
     if (!_isCurrentLifecycle(generation) ||
         _turnCancelled(messageId, generation: generation)) {
       return null;
     }
     final ttlDays = await _readCandidateTtlDays(generation);
-    // 读档位期间用户可能已打开不记模式 → 不再落提议（设计 1.3.5）。
-    if (state.incognito) return null;
     if (!_isCurrentLifecycle(generation) ||
         _turnCancelled(messageId, generation: generation)) {
       return null;
@@ -1210,7 +1214,7 @@ class ChatController extends Notifier<ChatState> {
   ///   → 问句同时写进卡片摘要行（[preferenceCandidateCard]）；消息条目的文本
   ///   照抄同一句，供历史 / 上下文使用，两处口径由卡片摘要保证一致。
   void _appendPreferenceCandidateCard(UserPreference item) {
-    if (_disposed || state.incognito) return;
+    if (_disposed) return;
     final id = _nextId();
     final now = DateTime.now();
     final card = preferenceCandidateCard(
@@ -1393,23 +1397,15 @@ class ChatController extends Notifier<ChatState> {
 
   void _persistVoiceEntry(ChatEntry entry, {bool append = false}) {
     if (_disposed) return;
-    // PA-1B 不记模式（设计 1.3.5「不进历史」· 评审 P2 双写口）：语音消息的
-    //   **首次落盘**走 append 分支——`sendVoice` 在转写前就先调本方法，先于
-    //   文本路径、绕过 `_historyAppend` 的方法入口闸 → 在此单独闸住，否则
-    //   「不进历史 / 不进备份」的承诺会被语音消息击穿（备份读的正是同一个
-    //   `StorageKeys.chat` 键）。
-    //   replace 分支（转写完成 / 失败 / 取消后的更新）**无需**额外处理：对
-    //   未落盘的 id，`PersistedChatHistorySource` 的写链在 index < 0 时直接
-    //   return（`chat_history.dart` 的 `_writeEntry`），不会把未落盘条目
-    //   新写成条目。
-    if (append && state.incognito) return;
     final source = ref.read(chatHistoryProvider);
     final history = ChatHistoryEntry(
       id: entry.id,
       role: 'user',
       text: entry.text,
       createdAt: entry.createdAt,
-      attachment: entry.attachment?.toJson(),
+      attachments: <Map<String, Object?>>[
+        for (final attachment in entry.attachments) attachment.toJson(),
+      ],
       voiceDurationMs: entry.voiceDuration?.inMilliseconds,
       voiceStatus: entry.voiceStatus?.name,
       voiceFailureReason: entry.reason,
@@ -1474,6 +1470,13 @@ class ChatController extends Notifier<ChatState> {
   void abandon(String entryId) {
     final entry = _find(entryId);
     if (entry == null || entry.role != ChatRole.user) return;
+    // 用户明确放弃后不会再有重试入口，附件缓存也失去复用价值。
+    // 读取失败的消息可能从未登记过 `_pendingAttachmentCleanup`，因此这里
+    // 直接按消息快照清理，不能只依赖成功结算或队列的 Abandoned 事件。
+    _pendingAttachmentCleanup.remove(entryId);
+    if (entry.attachments.isNotEmpty) {
+      unawaited(_deleteAttachmentArtifacts(entryId, entry.attachments));
+    }
     // Cancelling the LLM subscription alone cannot interrupt a tool round
     // already awaiting storage. Preserve any commit already in progress, but
     // prevent its late reply and every subsequent tool or fallback action.
@@ -1597,11 +1600,10 @@ class ChatController extends Notifier<ChatState> {
                 : item.voiceDeliveryPending
                 ? '上次语音消息未处理完成，请核对记录后重新发送。'
                 : item.voiceFailureReason,
-            // 附件**只回来元数据**（正文 / 图片不在历史里）；旧数据没有这个
-            // 字段 → 读成空（没带附件）。
-            attachment: item.attachment == null
-                ? null
-                : ChatAttachment.fromJson(item.attachment!),
+            attachments: <ChatAttachment>[
+              for (final attachment in item.attachments)
+                ChatAttachment.fromJson(attachment),
+            ],
           ),
         );
       }
@@ -1610,6 +1612,15 @@ class ChatController extends Notifier<ChatState> {
         hasMoreHistory: page.hasMore,
         loadingOlder: false,
       );
+      // 会话超过一页时，当天的旧简报可能直到上滑才进入消息列表。
+      if (!isInitial && briefingForeground) {
+        final day = formatIsoDate(ref.read(briefingClockProvider)());
+        if (older.any(
+          (e) => _isMorningReport(e, day) && e.card!.rows.isEmpty,
+        )) {
+          await deliverBriefingIfNeeded();
+        }
+      }
     } on Object {
       // 读取失败**如实报错**，不显示为空会话（设计规范 §2.7）。
       if (!_isCurrentLifecycle(generation)) return;
@@ -1687,10 +1698,6 @@ class ChatController extends Notifier<ChatState> {
   ///    [OutboundViolation] → 队列结算 `OutboundBlocked`，**默认不放行**。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final generation = _lifecycleGeneration;
-    // PA-1B 不记模式（设计 1.3.5）：本轮**不附加**候选内部 schema、system 里
-    //   也不拼它的用途说明（模型不产生候选提议）；拦截处另有兜底（模型幻觉
-    //   调用时静默丢弃，见 `_onToolCalls`）。
-    final incognito = state.incognito;
     final windowLimit = await _readContextWindowLimit(generation);
     final currentId = _entryIdByMessage[message];
     final currentIndex = currentId == null
@@ -1720,17 +1727,13 @@ class ChatController extends Notifier<ChatState> {
         : dialogEntries.where((entry) => entry.id == currentId).firstOrNull;
     final payload = await _loadTurnPayload(currentEntry);
     _requireLifecycle(generation);
-    final attachment = currentEntry?.attachment;
-    if (payload != null && currentId != null && attachment != null) {
-      if (attachment.path != null || attachment.pages.isNotEmpty) {
-        // 读取在途时这条消息可能已被放弃：队列对它不再发任何事件（`Abandoned`
-        // 已经过去），这里再写回登记就没人消费 → 不登记，当时就把已生成的产物
-        // 删掉。
-        if (_find(currentId)?.status == ChatStatus.abandoned) {
-          unawaited(_deleteAttachmentArtifacts(currentId, attachment));
-        } else {
-          _pendingAttachmentCleanup[currentId] = attachment;
-        }
+    final attachments = currentEntry?.attachments ?? const <ChatAttachment>[];
+    if (payload != null && currentId != null && attachments.isNotEmpty) {
+      // 读取在途时这条消息可能已被放弃：队列对它不再发任何事件，直接清理产物。
+      if (_find(currentId)?.status == ChatStatus.abandoned) {
+        unawaited(_deleteAttachmentArtifacts(currentId, attachments));
+      } else {
+        _pendingAttachmentCleanup[currentId] = attachments;
       }
     }
 
@@ -1746,14 +1749,14 @@ class ChatController extends Notifier<ChatState> {
     }
 
     final messages = <ChatMessage>[
-      // ⚠️ D00b：system = persona + toolRules +（非不记模式时）候选提议用途说明
+      // ⚠️ D00b：system = persona + toolRules +候选提议用途说明
       //   + 设备今天（每次组装**现取**，跨日 / 改设备日期后下一请求即带新日期）。
       ChatMessage(
         role: 'system',
         content:
             AppPrompts.persona +
             AppPrompts.toolRules +
-            (incognito ? '' : AppPrompts.preferenceCandidateRule) +
+            AppPrompts.preferenceCandidateRule +
             AppPrompts.todayBlock(todayIso()),
       ),
       // ⓪ 当轮附件：user 内容 = 原话 + 附件内容；图片 / PDF 走 images。
@@ -1831,13 +1834,13 @@ class ChatController extends Notifier<ChatState> {
     //   schema `preference.candidate`（不进 `ToolRegistry`、不计工具口径）。
     //   续跑请求经 `withCurrentPersonalMemory` 重建时保留 `request.tools`
     //   （personal_memory_context.dart 的 `tools: request.tools`）→ 内部 schema
-    //   自动继承，无需二次附加。不记模式不附加（见方法开头的 [incognito]）。
+    //   自动继承，无需二次附加。
     final request = LlmRequest(
       model: kLlmModel,
       messages: messages,
       tools: <ToolSchema>[
         ...AgentLoop.toolSchemas(registry),
-        if (!incognito) kPreferenceCandidateSchema,
+        kPreferenceCandidateSchema,
       ],
       stream: true,
     );
@@ -1920,11 +1923,11 @@ class ChatController extends Notifier<ChatState> {
   /// `Unknown` 结算；`Failed` 事件里换成附件原因，见 [_onQueueEvent]）。
   Future<AttachmentPayload?> _loadTurnPayload(ChatEntry? entry) async {
     final generation = _lifecycleGeneration;
-    final attachment = entry?.attachment;
-    if (entry == null || attachment == null) return null;
+    final attachments = entry?.attachments ?? const <ChatAttachment>[];
+    if (entry == null || attachments.isEmpty) return null;
     final AttachmentLoadResult result;
     try {
-      result = await ref.read(attachmentPayloadProvider).load(attachment);
+      result = await ref.read(attachmentPayloadProvider).loadAll(attachments);
     } on Object {
       _requireLifecycle(generation);
       // 读取器契约内不抛；真抛了也按附件失败处理（不让队列误报成模型故障）。
@@ -1956,7 +1959,7 @@ class ChatController extends Notifier<ChatState> {
   /// 这条用户消息的**原话**（条目文本是占位「[附件：文件名]」= 原话为空）。
   static String _wordsOf(ChatEntry entry) {
     final text = entry.text.trim();
-    final placeholder = ChatCopy.attachmentPlaceholder(entry.attachment!.name);
+    final placeholder = attachmentMessagePlaceholder(entry.attachments);
     return text == placeholder ? '' : text;
   }
 
@@ -1967,7 +1970,7 @@ class ChatController extends Notifier<ChatState> {
   /// 文件名不进入出网正文。其余条目照常取 [ChatEntry.text]。
   static String _outboundTextOf(ChatEntry entry) {
     if (entry.role == ChatRole.user &&
-        entry.attachment != null &&
+        entry.attachments.isNotEmpty &&
         _wordsOf(entry).isEmpty) {
       return ChatCopy.attachmentPlaceholder('文件');
     }
@@ -2008,7 +2011,7 @@ class ChatController extends Notifier<ChatState> {
         ..write(body)
         ..write('\n附件资料结束 #$nonce]');
     }
-    if (buffer.isEmpty && entry.attachment != null) {
+    if (buffer.isEmpty && entry.attachments.isNotEmpty) {
       buffer.write(ChatCopy.attachmentPlaceholder('文件'));
     }
     if (payload.notes.isNotEmpty) {
@@ -2201,9 +2204,9 @@ class ChatController extends Notifier<ChatState> {
         _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
         final voiceEntry = _find(id);
         if (voiceEntry?.voiceStatus != null) _persistVoiceEntry(voiceEntry!);
-        final attachment = _pendingAttachmentCleanup.remove(id);
-        if (attachment != null) {
-          unawaited(_deleteAttachmentArtifacts(id, attachment));
+        final attachments = _pendingAttachmentCleanup.remove(id);
+        if (attachments != null) {
+          unawaited(_deleteAttachmentArtifacts(id, attachments));
         }
         state = state.copyWith(processing: false);
         // 恢复自动消失（横幅）。
@@ -2277,6 +2280,10 @@ class ChatController extends Notifier<ChatState> {
         _attachmentFailures.remove(id);
         _memoryFailures.remove(id);
         _pendingAttachmentCleanup.remove(id);
+        final attachments = _find(id)?.attachments;
+        if (attachments != null && attachments.isNotEmpty) {
+          unawaited(_deleteAttachmentArtifacts(id, attachments));
+        }
         _update(id, (entry) => entry.copyWith(status: ChatStatus.abandoned));
         final voiceEntry = _find(id);
         if (voiceEntry?.voiceStatus != null) _persistVoiceEntry(voiceEntry!);
@@ -2416,9 +2423,7 @@ class ChatController extends Notifier<ChatState> {
     //   查询 / 规则引擎）全是非 LLM 路径，不在本拦截范围。
     final split = _takePreferenceCandidateCalls(calls);
     final candidate = split.candidate;
-    if (candidate != null && !state.incognito) {
-      // 不记模式（设计 1.3.5「该次对话不产生任何偏好候选提议」）：连提议流程
-      //   都不走；摘出本身仍要做（模型幻觉调用时不出失败卡）。
+    if (candidate != null) {
       // 规则路先跑（裁决 5 顺序）：本轮规则路已命中（含去重 merged / 冷却 /
       //   静默丢弃）→ 同轮模型调用不再接受，本轮最多一条候选（设计 1.3.6）。
       if (!_candidateRuleTurns.contains(id)) {
@@ -2468,7 +2473,7 @@ class ChatController extends Notifier<ChatState> {
                 preferences: currentPreferences,
               );
             },
-            latestLedgerQuery: entry != null && entry.attachment == null
+            latestLedgerQuery: entry != null && entry.attachments.isEmpty
                 ? LatestLedgerQuery.parse(entry.text)
                 : null,
             onResult: (result) {
@@ -2541,9 +2546,6 @@ class ChatController extends Notifier<ChatState> {
     String messageId,
     int generation,
   ) async {
-    // 兜底：不记模式不产生任何偏好候选提议（设计 1.3.5）。调用处已判，
-    //   这里再判一次，避免后续新增调用点漏判。
-    if (state.incognito) return null;
     final args = call.args;
     final validation = validateAgainstSchema(
       kPreferenceCandidateSchema.jsonSchema,
@@ -2953,13 +2955,13 @@ class ChatController extends Notifier<ChatState> {
 
     // ⓪ 附件消息：本地规则模式读不了附件 → 如实说明这条没处理，不拿原话去
     //    猜指令（更不落库）。没配 key 时等配好密钥后重发；降级时点「重试」。
-    final attachment = _find(entryId)?.attachment;
-    if (attachment != null) {
+    final attachments = _find(entryId)?.attachments ?? const <ChatAttachment>[];
+    if (attachments.isNotEmpty) {
       _appendAgentReply(
         '$prefix${degradedKind == null ? ChatCopy.attachmentRuleMode : ChatCopy.attachmentRuleFallback}',
       );
       // 没配密钥（不是降级）：回复已落 → 登记清理并删掉这条的缓存产物。
-      if (degradedKind == null) _cleanRuleModeAttachment(entryId, attachment);
+      if (degradedKind == null) _cleanRuleModeAttachment(entryId, attachments);
       return;
     }
 
@@ -3099,6 +3101,7 @@ class ChatController extends Notifier<ChatState> {
       today: todayIso(),
       messageId: messageId,
       confirmationId: confirmationId,
+      confirmTodoAdd: true,
     );
   }
 
@@ -3161,11 +3164,14 @@ class ChatController extends Notifier<ChatState> {
   /// 「重新发送」要重新添加附件）→ 不留到「清空对话历史」。降级路径不走这里：
   /// 那条仍是失败态，点「重试」可能要重新组装并重读附件（见 [_buildRequest]）
   /// → 登记照旧留给队列结算。
-  void _cleanRuleModeAttachment(String entryId, ChatAttachment attachment) {
-    if (attachment.path == null && attachment.pages.isEmpty) return;
-    _pendingAttachmentCleanup[entryId] = attachment;
+  void _cleanRuleModeAttachment(
+    String entryId,
+    List<ChatAttachment> attachments,
+  ) {
+    if (attachments.isEmpty) return;
+    _pendingAttachmentCleanup[entryId] = attachments;
     unawaited(
-      _deleteAttachmentArtifacts(entryId, attachment).whenComplete(() {
+      _deleteAttachmentArtifacts(entryId, attachments).whenComplete(() {
         _pendingAttachmentCleanup.remove(entryId);
       }),
     );
@@ -3173,11 +3179,11 @@ class ChatController extends Notifier<ChatState> {
 
   Future<void> _deleteAttachmentArtifacts(
     String entryId,
-    ChatAttachment attachment,
+    List<ChatAttachment> attachments,
   ) async {
     if (_find(entryId) == null) return;
     await deleteAttachmentArtifacts(
-      attachment,
+      attachments,
       cacheDirectory: ref.read(attachmentCacheDirectoryProvider),
     );
   }
@@ -3195,7 +3201,7 @@ class ChatController extends Notifier<ChatState> {
   /// [notesDerived] = 「按笔记生成」的派生回复标记（批 9 S7 · AD-024）；
   /// 后续请求组装据此按当前轮授权裁剪（占位替换）。
   ///
-  /// [attachment] = 附件元数据的 JSON 形态（带了附件才给；**只存元数据**，
+  /// [attachments] = 附件元数据列表（带了附件才给；**只存元数据**，
   /// 正文与图片不进历史）。
   void _historyAppend(
     String id,
@@ -3204,16 +3210,9 @@ class ChatController extends Notifier<ChatState> {
     DateTime createdAt, {
     bool notesDerived = false,
     bool memoryDerived = false,
-    Map<String, Object?>? attachment,
+    List<Map<String, Object?>> attachments = const <Map<String, Object?>>[],
     CardPayload? card,
   }) {
-    // PA-1B 不记模式（设计 1.3.5「不进历史」· 评审 P2）：开启期间本次对话的
-    //   消息**一律不写** `StorageKeys.chat`——界面照常上屏，杀进程重进看不到
-    //   这段对话；备份只读该键（`exportBackup` 内的 `StorageKeys.chat` 读取）
-    //   也读不到。闸放在方法入口统一短路：文本 / 卡片路径的调用点都在「消息
-    //   已上屏之后」，逐点判断必然漏掉后续新增调用点。语音路径另有 append 口
-    //   （先于文本路径、绕过本方法），见 `_persistVoiceEntry`。
-    if (state.incognito) return;
     final source = ref.read(chatHistoryProvider);
     // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
     if (source case final ChatHistoryWriter writer) {
@@ -3226,7 +3225,7 @@ class ChatController extends Notifier<ChatState> {
             createdAt: createdAt,
             notesDerived: notesDerived,
             memoryDerived: memoryDerived,
-            attachment: attachment,
+            attachments: attachments,
             card: card?.historySnapshot(),
           ),
         ),
@@ -3297,84 +3296,188 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  /// 今日简报闸（**每自然日一次**；开关关 = 整段跳过）。
-  ///
-  /// · 时机：当日首次进入对话（首帧历史装载完成后判定）；
-  /// · **不依赖 LLM key**（无 key 也照常播报 · PRO-AC-15）；
-  /// · ⚠️ **批 6 · C-B6-05**：偏好写失败时**进程内兜底**
-  ///   （同一会话不再重发；跨重启可能再发一次 → 罕见且无害，已登记）。
-  Future<void> deliverBriefingIfNeeded() async {
+  /// 同一批前台检查串行执行。设置发生变化时，用新配置再检查一次。
+  Future<void> deliverBriefingIfNeeded() {
     final generation = _lifecycleGeneration;
-    try {
-      final prefs = await ref.read(settingsPrefsProvider.future);
+    return _briefingQueue = _briefingQueue.then((_) async {
       if (!_isCurrentLifecycle(generation)) return;
-      if (prefs.getBool(SettingsPrefKeys.briefingEnabled) == false) return;
-      // P1-5 跨域联动引擎（开关现读轻偏好；记录落主信封持久处）。
-      final engine = CrossDomainEngine(
-        services: ref.read(toolServicesProvider),
-        links: ref.read(crossDomainLinkStoreProvider),
-        settings: CrossDomainSettings.fromPrefs(prefs),
-      );
-      // 本次简报里实际出现的联动附加块（规则 ②③；供会后记 `noted` 记录用）。
-      var deliveredExtras = const <BriefingItem>[];
-      final builder = LocalBriefingBuilder(
-        services: ref.read(toolServicesProvider),
-        frequency: SettingsBriefingFrequency(prefs),
-        // P1-2 摘要层：本周已生成的摘要随简报引用；读不到就只发原六块。
-        weeklySummary: await ref
+      try {
+        await _deliverDueBriefings(generation);
+      } on Object {
+        // 读写失败时保留未播状态，下次前台检查重试。
+      }
+    });
+  }
+
+  // 旧版单日简报与新版早报共用已播日期，旧消息和原位升级后的消息仍用原 id。
+  bool _isMorningReport(ChatEntry entry, String day) {
+    final card = entry.card;
+    return entry.role == ChatRole.agent &&
+        card != null &&
+        isDailyBriefing(card) &&
+        formatIsoDate(entry.createdAt) == day &&
+        (card.summary == BriefingCopy.summary(day) ||
+            card.summary == BriefingPeriod.morning.label);
+  }
+
+  Future<void> _deliverDueBriefings(int generation) async {
+    final settings = await ref.read(briefingPreferencesProvider.future);
+    if (!_isCurrentLifecycle(generation)) return;
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    if (!_isCurrentLifecycle(generation)) return;
+    final clock = ref.read(briefingClockProvider);
+    final now = clock();
+    final day = formatIsoDate(now);
+    final due = settings.due(now);
+    if (due.isEmpty) return;
+    final services = ref.read(toolServicesProvider);
+    final builder = DailyBriefings(services, now, loadReminderPreviewInputs);
+    final history = ref.read(chatHistoryProvider);
+    final engine = CrossDomainEngine(
+      services: services,
+      links: ref.read(crossDomainLinkStoreProvider),
+      settings: CrossDomainSettings.fromPrefs(prefs),
+    );
+    final sentKeys = {
+      BriefingPeriod.morning: SettingsPrefKeys.briefingSentDate,
+      BriefingPeriod.evening: SettingsPrefKeys.eveningSentDate,
+    };
+    final morning = state.entries
+        .where((e) => _isMorningReport(e, day))
+        .firstOrNull;
+    bool sent(BriefingPeriod p) =>
+        prefs.getString(sentKeys[p]!) == day ||
+        (p == BriefingPeriod.morning && morning != null) ||
+        _find('briefing-$day-${p.name}') != null;
+    for (final config in due) {
+      if (!_isCurrentLifecycle(generation)) return;
+      final id = 'briefing-$day-${config.period.name}';
+      final legacy =
+          config.period == BriefingPeriod.morning &&
+              morning?.card?.rows.isEmpty == true &&
+              _find(id) == null
+          ? morning
+          : null;
+      if (legacy == null && sent(config.period)) continue;
+      final firstToday = !BriefingPeriod.values.any(sent);
+      final extras = <CardField>[...?legacy?.card?.fields];
+      var links = const <BriefingItem>[];
+      if (firstToday) {
+        final weekly = await ref
             .read(storageSessionProvider)
             .service
             .weeklySummaryStore
             .latest()
-            .catchError((_) => null),
-        extrasProvider: (String dateKey) async {
-          final extras = await engine.briefingExtras(dateKey);
-          deliveredExtras = extras;
-          return extras;
-        },
-        // P1-3 · Q3：待确认账单附加块（**只提醒、不入账**；读失败由
-        //   `ledgerBudgetBriefingExtras` 自行如实标「读取失败」，另一来源与
-        //   基础六块不受影响）。
-        ledgerBudgetExtrasProvider: (String dateKey) =>
-            ledgerBudgetBriefingExtras(
-              services: ref.read(toolServicesProvider),
-              dateKey: dateKey,
+            .catchError((_) => null);
+        if (weekly != null && weekly.weekStart == mondayKeyOf(now)) {
+          extras.add(
+            CardField(
+              label: BriefingCopy.weeklyTitle,
+              value: BriefingCopy.weeklyDetail(weekly),
             ),
-      );
-      final dateKey = todayIso();
-      if (_briefingSentDate == dateKey) return; // 会话内已发过（写失败的兜底）
-      if (await builder.alreadySent(dateKey)) return;
-      if (!_isCurrentLifecycle(generation)) return;
-      final briefing = await builder.build();
-      if (!_isCurrentLifecycle(generation)) return;
-      await builder.markSent(dateKey);
-      if (!_isCurrentLifecycle(generation)) return;
-      // ⚠️ **会话内兜底**：写失败也不在本次会话里重复播报。
-      _briefingSentDate = dateKey;
-      _appendBriefingEntry(briefing);
-      // P1-5 会后动作（**失败不打断对话**；简报已发出）：
-      //   ① 规则 ②③ 的当日提示记成 `noted` 联动记录（可查）；
-      //   ② 规则 ① 扫描 3 天内到期的物品，生成待确认建议卡
-      //      （**只记联动记录，不写待办**；待办只在用户点确认后才落库）。
-      try {
-        await engine.recordBriefingLinks(dateKey, deliveredExtras);
-        if (!_isCurrentLifecycle(generation)) return;
-        final suggestions = await engine.scanExpirySuggestions(
-          dateKey: dateKey,
+          );
+        }
+        try {
+          links = await engine.briefingExtras(day);
+          for (final item in links) {
+            extras.insert(
+              item.pinned ? 0 : extras.length,
+              CardField(label: item.title, value: item.detail),
+            );
+          }
+        } on Object {
+          extras.add(
+            const CardField(label: '联动提醒', value: BriefingCopy.readFailed),
+          );
+        }
+      }
+      if (legacy == null && config.enabled.contains('ledger')) {
+        final bills = await ledgerBudgetBriefingExtras(
+          services: services,
+          dateKey: day,
         );
+        for (final item in bills) {
+          extras.add(CardField(label: item.title, value: item.detail));
+        }
+      }
+      final card = await builder.build(config, extras: extras);
+      if (!_isCurrentLifecycle(generation) ||
+          formatIsoDate(clock()) != day ||
+          !briefingForeground) {
+        return;
+      }
+      final latest = ref
+          .read(briefingPreferencesProvider)
+          .value
+          ?.configs[config.period];
+      if (latest?.version != config.version ||
+          config.at(now).isAfter(clock())) {
+        return;
+      }
+      final entry = ChatHistoryEntry(
+        id: legacy?.id ?? id,
+        role: 'agent',
+        text: legacy?.text ?? BriefingCopy.guidance,
+        createdAt: legacy?.createdAt ?? now,
+        card: card,
+        notesDerived:
+            legacy?.notesDerived == true || config.enabled.contains('notes'),
+        memoryDerived:
+            legacy?.memoryDerived == true ||
+            extras.any((f) => f.label == BriefingCopy.weeklyTitle),
+      );
+      if (history is PersistedChatHistorySource) {
+        final saved = legacy == null
+            ? await history.appendBriefingOnce(entry)
+            : await history.upgradeBriefingOnce(entry);
+        if (!saved) continue;
+      } else if (legacy != null) {
+        if (history case final ChatHistoryUpdater updater) {
+          await updater.replace(entry);
+        }
+      } else if (history case final ChatHistoryWriter writer) {
+        await writer.append(entry);
+      } else {
+        return;
+      }
+      if (!_isCurrentLifecycle(generation)) return;
+      final message = ChatEntry(
+        id: entry.id,
+        role: ChatRole.agent,
+        text: entry.text,
+        status: ChatStatus.done,
+        createdAt: entry.createdAt,
+        card: card,
+        historyReadOnly: legacy != null,
+        notesDerived: entry.notesDerived,
+        memoryDerived: entry.memoryDerived,
+      );
+      if (legacy == null) {
+        _append(message);
+      } else {
+        _update(legacy.id, (_) => message);
+      }
+      // 日期偏好使当日归档或清空后也不重播。
+      try {
+        await prefs.setString(sentKeys[config.period]!, day);
+      } on Object {
+        // 历史快照仍可独立防重。
+      }
+      if (!firstToday || !_isCurrentLifecycle(generation)) continue;
+      try {
+        await engine.recordBriefingLinks(day, links);
+        if (!_isCurrentLifecycle(generation)) return;
+        final suggestions = await engine.scanExpirySuggestions(dateKey: day);
         if (!_isCurrentLifecycle(generation)) return;
         for (final link in suggestions) {
           _appendLinkSuggestionCard(link);
         }
       } on Object {
-        // 联动会后动作失败 → 简报本身已发出，不打断对话。
+        // 联动失败不影响下一份简报。
       }
-    } on Object {
-      // 简报失败 → **不打断对话**（下一窗口再试；不谎称已播报）。
     }
   }
 
-  /// P1-5 规则 ① 的建议卡（**待确认卡**；点确认前不写待办）。
   void _appendLinkSuggestionCard(CrossDomainLink link) {
     final id = _nextId();
     final now = DateTime.now();
@@ -3450,11 +3553,16 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  /// 简报**本会话已发日**（偏好写失败时的进程内兜底 · C-B6-05）。
-  String? _briefingSentDate;
+  Future<void> _briefingQueue = Future<void>.value();
+  ({String id, BriefingChange change})? _briefingProposal;
+  bool _briefingSaving = false;
 
-  /// 到期巡检**本会话已检查日**（频控键写失败时的进程内兜底；同
-  /// [_briefingSentDate] 口径——不因写盘失败在本次会话里重复提醒）。
+  /// 应用退到后台后，停止正在计算但尚未提交的简报。
+  bool briefingForeground = true;
+
+  /// 本次会话唯一仍可确认的简报设置提议。
+  String? get briefingProposalId => _briefingProposal?.id;
+
   String? _expiryCheckSentDate;
 
   /// 到期巡检是否在跑（**防并发重入**：冷启动首帧与回前台可能紧邻触发，
@@ -3742,28 +3850,98 @@ class ChatController extends Notifier<ChatState> {
     return id;
   }
 
-  /// 追加一条**今日简报**（卡片 + 固定模板引导句；不调 LLM）。
-  void _appendBriefingEntry(Briefing briefing) {
-    final id = _nextId();
-    final now = DateTime.now();
-    final card = briefingCard(briefing);
-    _append(
-      ChatEntry(
-        id: id,
-        role: ChatRole.agent,
-        text: briefing.guidance,
-        status: ChatStatus.done,
-        createdAt: now,
-        card: card,
-      ),
-    );
-    _historyAppend(
-      id,
-      'agent',
-      briefing.guidance,
-      now,
-      card: card.historySnapshot(),
-    );
+  Future<void> _proposeBriefingChange(String text, int generation) async {
+    if (_briefingProposal != null) {
+      _appendAgentReply('请先确认或取消上一条简报设置提议。');
+      return;
+    }
+    try {
+      final settings = await ref.read(briefingPreferencesProvider.future);
+      if (!_isCurrentLifecycle(generation)) return;
+      final change = BriefingChange.parse(text, settings);
+      final id = _nextId();
+      final now = DateTime.now();
+      final card = CardPayload(
+        kind: CardKind.result,
+        module: CardModule.briefing,
+        summary: '${change.after.period.label}设置',
+        statusLabel: '待确认',
+        fields: change.fields,
+      );
+      _briefingProposal = (id: id, change: change);
+      _append(
+        ChatEntry(
+          id: id,
+          role: ChatRole.agent,
+          text: card.summary,
+          status: ChatStatus.done,
+          createdAt: now,
+          card: card,
+        ),
+      );
+      _historyAppend(
+        id,
+        'agent',
+        card.summary,
+        now,
+        card: card.copyWith(statusLabel: '已失效'),
+      );
+    } on FormatException catch (error) {
+      if (_isCurrentLifecycle(generation)) _appendAgentReply(error.message);
+    } on Object {
+      if (_isCurrentLifecycle(generation)) _appendAgentReply('简报设置读取失败，请稍后重试。');
+    }
+  }
+
+  /// 对话和设置共用写入路径。历史回执只允许撤销本机保存的最近一次修改。
+  Future<void> changeBriefing(String id, String action) async {
+    final card = _find(id)?.card;
+    if (card == null ||
+        _briefingSaving ||
+        !const {'undo', 'apply', 'cancel'}.contains(action)) {
+      return;
+    }
+    final proposal = _briefingProposal;
+    final undo = action == 'undo';
+    if (!undo && proposal?.id != id) return;
+    final generation = _lifecycleGeneration;
+    _briefingSaving = true;
+    try {
+      final controller = ref.read(briefingPreferencesProvider.notifier);
+      String? error;
+      if (undo) {
+        error = await controller.undo(id);
+      } else if (action == 'apply') {
+        error = await controller.save(proposal!.change.after, receipt: id);
+      }
+      if (!_isCurrentLifecycle(generation)) return;
+      if (error != null) {
+        final draft = proposal?.change.after;
+        final current = ref.read(briefingPreferencesProvider).value;
+        if (!undo &&
+            draft != null &&
+            current?.configs[draft.period]?.version != draft.version) {
+          _briefingProposal = null;
+          final closed = card.copyWith(statusLabel: '已失效');
+          _update(id, (entry) => entry.copyWith(card: closed));
+          _persistCardUpdate(id, closed);
+        }
+        _appendAgentReply(error);
+        return;
+      }
+      if (!undo) _briefingProposal = null;
+      final updated = card.copyWith(
+        statusLabel: undo
+            ? '已撤销'
+            : action == 'apply'
+            ? '已更新'
+            : '已取消',
+      );
+      _update(id, (entry) => entry.copyWith(card: updated));
+      _persistCardUpdate(id, updated);
+    } finally {
+      if (_isCurrentLifecycle(generation)) _briefingSaving = false;
+    }
   }
 
   /// 上屏一张**晨间规划卡**（不入历史：草稿当日失效、不留历史——设计 §4

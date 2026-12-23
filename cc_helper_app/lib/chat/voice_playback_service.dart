@@ -11,16 +11,16 @@ const int kVoicePlaybackMaxEntries = 10;
 /// Maximum total encoded audio retained for replay (2 MiB).
 const int kVoicePlaybackMaxBytes = 2 * 1024 * 1024;
 
-/// An in-memory AAC source. It never creates or writes a local audio file.
+/// A voice recording served from memory for playback.
 // just_audio documents StreamAudioSource as experimental; this adapter is scoped
 // to same-process Android playback and has regression coverage for byte ranges.
 // ignore: experimental_member_use
-class MemoryAacAudioSource extends StreamAudioSource {
+class MemoryVoiceAudioSource extends StreamAudioSource {
   /// Creates a source over a playback-cache-owned audio buffer.
   // ignore: experimental_member_use
-  MemoryAacAudioSource(this.bytes);
+  MemoryVoiceAudioSource(this.bytes);
 
-  /// Encoded AAC bytes retained by the in-memory playback cache.
+  /// Bytes retained by the in-memory playback cache.
   final Uint8List bytes;
 
   @override
@@ -35,7 +35,10 @@ class MemoryAacAudioSource extends StreamAudioSource {
       contentLength: chunk.length,
       offset: from,
       stream: Stream<List<int>>.value(chunk),
-      contentType: 'audio/aac',
+      contentType:
+          bytes.length >= 12 && String.fromCharCodes(bytes, 8, 12) == 'WAVE'
+          ? 'audio/wav'
+          : 'audio/aac',
     );
   }
 }
@@ -81,6 +84,14 @@ class VoicePlaybackService {
   /// Whether this message has an in-memory replay copy.
   bool hasAudio(String entryId) => _audio.containsKey(entryId);
 
+  /// 只在当前气泡可见且播放中读取播放器的真实进度。
+  Stream<Duration>? positionsFor(String id) => playingEntryId.value == id
+      ? Stream<Duration>.periodic(
+          const Duration(milliseconds: 100),
+          (_) => _player?.position ?? Duration.zero,
+        ).distinct()
+      : null;
+
   /// Number of retained audio messages.
   int get retainedEntries => _audio.length;
 
@@ -122,6 +133,9 @@ class VoicePlaybackService {
 
     try {
       if (_loadedEntryId == entryId) {
+        if (player.processingState == ProcessingState.completed) {
+          await player.seek(Duration.zero);
+        }
         playingEntryId.value = entryId;
         _startPlayback(entryId);
         return;
@@ -132,7 +146,7 @@ class VoicePlaybackService {
       // Set before source loading so concurrent eviction queues a stop before
       // the backing byte buffer can be zeroed.
       _loadedEntryId = entryId;
-      await player.setAudioSource(MemoryAacAudioSource(bytes));
+      await player.setAudioSource(MemoryVoiceAudioSource(bytes));
       await player.seek(Duration.zero);
       playingEntryId.value = entryId;
       _startPlayback(entryId);

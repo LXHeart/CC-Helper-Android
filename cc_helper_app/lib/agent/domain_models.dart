@@ -61,6 +61,7 @@ class LedgerRecord {
     this.note = '',
     this.source = RecordSource.manual,
     this.edited = false,
+    this.images = const <String>[],
   });
 
   /// 条目 id。
@@ -90,6 +91,9 @@ class LedgerRecord {
   /// 是否被编辑过（编辑保留 source，置 `edited=true`）。
   final bool edited;
 
+  /// 本机记录图片引用（最多三张；只存应用私有文件名）。
+  final List<String> images;
+
   /// 复制一份并替换给定字段。
   LedgerRecord copyWith({
     int? amountCents,
@@ -100,6 +104,7 @@ class LedgerRecord {
     String? note,
     RecordSource? source,
     bool? edited,
+    List<String>? images,
   }) {
     return LedgerRecord(
       id: id,
@@ -111,6 +116,7 @@ class LedgerRecord {
       note: note ?? this.note,
       source: source ?? this.source,
       edited: edited ?? this.edited,
+      images: images ?? this.images,
     );
   }
 }
@@ -145,6 +151,7 @@ class ExpiryRecord {
     this.ackAt,
     this.handledAt,
     this.createdAt = '',
+    this.images = const <String>[],
   });
 
   /// 物品 id。
@@ -189,6 +196,9 @@ class ExpiryRecord {
   /// 创建时刻。
   final String createdAt;
 
+  /// 本机记录图片引用（最多三张；只存应用私有文件名）。
+  final List<String> images;
+
   /// 复制一份并替换给定字段。
   ExpiryRecord copyWith({
     String? name,
@@ -205,6 +215,7 @@ class ExpiryRecord {
     String? handledAt,
     bool clearAckAt = false,
     bool clearHandledAt = false,
+    List<String>? images,
   }) {
     return ExpiryRecord(
       id: id,
@@ -221,6 +232,7 @@ class ExpiryRecord {
       ackAt: clearAckAt ? null : (ackAt ?? this.ackAt),
       handledAt: clearHandledAt ? null : (handledAt ?? this.handledAt),
       createdAt: createdAt,
+      images: images ?? this.images,
     );
   }
 }
@@ -263,6 +275,7 @@ class TodoRecord {
     this.dueTime,
     this.reminder,
     this.estimatedMinutes,
+    this.images = const <String>[],
   });
 
   /// 任务 id。
@@ -303,6 +316,9 @@ class TodoRecord {
   /// 无 [dueTime] 时只参与空闲合计，不参与冲突检测（设计 §3.2 / B7）。
   final int? estimatedMinutes;
 
+  /// 本机记录图片引用（最多三张；只存应用私有文件名）。
+  final List<String> images;
+
   /// 复制一份并替换给定字段。
   TodoRecord copyWith({
     String? title,
@@ -318,6 +334,7 @@ class TodoRecord {
     bool clearReminder = false,
     int? estimatedMinutes,
     bool clearEstimatedMinutes = false,
+    List<String>? images,
   }) {
     return TodoRecord(
       id: id,
@@ -333,6 +350,7 @@ class TodoRecord {
       estimatedMinutes: clearEstimatedMinutes
           ? null
           : (estimatedMinutes ?? this.estimatedMinutes),
+      images: images ?? this.images,
     );
   }
 }
@@ -554,6 +572,8 @@ class ScheduleRecord {
     this.source = RecordSource.manual,
     this.createdAt = 0,
     this.updatedAt = 0,
+    this.estimatedMinutes,
+    this.images = const <String>[],
   });
 
   /// 事件 id。
@@ -601,6 +621,12 @@ class ScheduleRecord {
   /// 最近更新时刻（毫秒）。
   final int updatedAt;
 
+  /// 预估时长（分钟；null = 未填）。
+  final int? estimatedMinutes;
+
+  /// 本机记录图片引用（最多三张；只存应用私有文件名）。
+  final List<String> images;
+
   /// 复制一份并替换给定字段。
   ScheduleRecord copyWith({
     String? title,
@@ -624,6 +650,9 @@ class ScheduleRecord {
     bool clearLinkedExpiryId = false,
     RecordSource? source,
     int? updatedAt,
+    int? estimatedMinutes,
+    bool clearEstimatedMinutes = false,
+    List<String>? images,
   }) {
     return ScheduleRecord(
       id: id,
@@ -645,6 +674,10 @@ class ScheduleRecord {
       source: source ?? this.source,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      estimatedMinutes: clearEstimatedMinutes
+          ? null
+          : (estimatedMinutes ?? this.estimatedMinutes),
+      images: images ?? this.images,
     );
   }
 }

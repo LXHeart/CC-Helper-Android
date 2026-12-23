@@ -830,7 +830,7 @@ void main() {
       );
       final habit = await _addHabit(rig, '背单词');
       expect(
-        (await rig.habits.checkInOnDate(habit, _today)).ok,
+        (await rig.habits.checkIn(habit)).ok,
         isTrue,
         reason: '造数：当日打卡',
       );

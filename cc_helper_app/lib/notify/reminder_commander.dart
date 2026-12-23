@@ -558,9 +558,16 @@ class ReminderCommander {
 
       case 'deferred':
       case 'scheduled':
-        // 已消费 / 已跳过 / 已取消的账 → 保留（不复活；§3.4），仅撤残留桥。
+        // 已消费 / 已跳过的账 → 保留（不复活；§3.4），仅撤残留桥。
+        // ⚠️ **canceled 不在此列**（D2）：完成与关闭提醒都会把活账写成
+        //   canceled，而「取消完成」或「重新打开提醒」之后计划又成立 ——
+        //   身份没变（id / 截止版本不动）却仍有可排的将来基础点，就按新计划
+        //   重排（走下方重排路径，generation +1）。否则撤销完成等于永久丢掉
+        //   这条提醒（D2 验收：行内完成再撤销，核对提醒恢复）。
+        //   过点 / 改期两条路径不受影响：过点走 unplanned（终局保留），改期由
+        //   命令层把终局账重置为 unplanned 起新截止版本。
         final state = ledger?['state'] as String?;
-        if (state == 'consumed' || state == 'skipped' || state == 'canceled') {
+        if (state == 'consumed' || state == 'skipped') {
           if (!await cancel()) return stale;
           return CommanderEntry(
             todoId: todoId,

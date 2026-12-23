@@ -1,14 +1,14 @@
 // ============================================================================
 // chat/attachment_rules.dart —— 附件的**复核与限幅规则**（纯函数）
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 2 条。
+// 依据：契约「多附件（9 图 + 3 文件）」Dart 设计第 2 条。
 //
 // 【职责】原生已经判过类型与大小，这里是 Dart 侧的**复核**（防原生 / 缓存产物
 //   被替换后的不一致），以及发给模型前的**限幅**：
 //   ① 白名单复核（按 kind 与显示名扩展名）+ 源文件大小上限 20MB；
 //   ② 文本截断到 12000 字符并注明已截断；
 //   ③ PDF 页数上限 8；
-//   ④ 图片 data URL 总量上限 8MiB，超出时从末尾丢页并注明。
+//   ④ 图片 data URL 总量上限 8MiB，超出时整包压缩，仍超限则提示失败。
 //
 // 【口径】
 //   · 扩展名取显示名最后一个小数点之后（转小写）。显示名**没有**扩展名时，原生
@@ -145,6 +145,33 @@ String attachmentTextTruncatedNote(AttachmentTextClip clip) {
 /// Display-only attachment name header (not used for model context).
 String attachmentTextHeader(String name) {
   return ChatCopy.attachmentTextHeader.replaceAll('{name}', name);
+}
+
+/// 一组附件的数量摘要，例如「2 张图片、1 个文件」。
+String attachmentSummaryLabel(Iterable<ChatAttachment> attachments) {
+  var images = 0;
+  var files = 0;
+  for (final attachment in attachments) {
+    if (attachment.isImage()) {
+      images += 1;
+    } else {
+      files += 1;
+    }
+  }
+  return <String>[
+    if (images > 0) '$images 张图片',
+    if (files > 0) '$files 个文件',
+  ].join('、');
+}
+
+/// 纯附件消息在本地历史里保存的摘要占位。
+///
+/// 单个附件继续使用原文件名，保持旧历史与新记录同形；多个附件使用数量摘要。
+String attachmentMessagePlaceholder(List<ChatAttachment> attachments) {
+  if (attachments.length == 1) {
+    return ChatCopy.attachmentPlaceholder(attachments.single.name);
+  }
+  return ChatCopy.attachmentPlaceholder(attachmentSummaryLabel(attachments));
 }
 
 /// PDF 最多附带的页：超过 [limit] 页时只留前面的页。

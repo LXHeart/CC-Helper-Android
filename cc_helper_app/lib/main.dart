@@ -22,7 +22,10 @@
 //    （AUX-AC-18）；读取失败 → 默认「跟随系统」，不阻断启动（AUX-AC-15）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
@@ -32,6 +35,8 @@ import 'notify/alert_orchestrator.dart';
 import 'notify/notification_service.dart';
 import 'notify/notify_hooks.dart';
 import 'notify/reminder_engine.dart';
+import 'records/record_image_cleanup.dart';
+import 'records/record_image_store.dart';
 import 'settings/key_store.dart' show fileKeyStoreProvider;
 import 'theme/app_theme.dart' show AppThemeMode;
 import 'theme/theme_preferences.dart'
@@ -67,6 +72,10 @@ Future<void> main() async {
   //   §3.4 应用启动对账 + §3.2 headless 回调句柄登记）。fire-and-forget，
   //   引擎故障不阻断启动（提醒状态如实可查，不假报已排）。
   startReminderEngine(session: boot.session);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final images = RecordImageStore(directory: getApplicationSupportDirectory);
+    unawaited(RecordImageCleanup(boot.session.service, images).finish());
+  });
 
   // ⚠️ **批 9 / client-widget-s6**：桌面小组件投影引擎接线（§5.3 写后钩子
   //   = 订阅既有 changeSignal + 启动/回前台重算 + 深链导航）。fire-and-forget，

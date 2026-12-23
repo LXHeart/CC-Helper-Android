@@ -24,20 +24,64 @@ void main() {
   });
 
   group('WeeklySummaryBuilder', () {
-    test('aggregates added/completed/spending/check-ins as neutral facts', () {
-      final summary = WeeklySummaryBuilder(
-        now: () => DateTime(2026, 12, 13, 21, 0),
-      ).build(
-        const WeeklyStats(
-          weekStart: '2026-12-07',
-          todosAdded: 5,
-          todosCompleted: 3,
-          expenseFen: 12345,
-          incomeFen: 0,
-          ledgerCount: 7,
-          habitCheckIns: 4,
-        ),
+    test('only a fully readable zero week is empty', () {
+      const empty = WeeklyStats(
+        weekStart: '2026-12-07',
+        todosAdded: 0,
+        todosCompleted: 0,
+        expenseFen: 0,
+        incomeFen: 0,
+        ledgerCount: 0,
+        habitCheckIns: 0,
       );
+      const withHabitsUnavailable = WeeklyStats(
+        weekStart: '2026-12-07',
+        todosAdded: 0,
+        todosCompleted: 0,
+        expenseFen: 0,
+        incomeFen: 0,
+        ledgerCount: 0,
+        habitsAvailable: false,
+      );
+      const withFailure = WeeklyStats(
+        weekStart: '2026-12-07',
+        todosAdded: null,
+        todosCompleted: 0,
+        expenseFen: 0,
+        incomeFen: 0,
+        ledgerCount: 0,
+        habitCheckIns: 0,
+      );
+      const withActivity = WeeklyStats(
+        weekStart: '2026-12-07',
+        todosAdded: 1,
+        todosCompleted: 0,
+        expenseFen: 0,
+        incomeFen: 0,
+        ledgerCount: 0,
+        habitCheckIns: 0,
+      );
+
+      expect(empty.isEmptyWeek, isTrue);
+      expect(withHabitsUnavailable.isEmptyWeek, isTrue);
+      expect(withFailure.isEmptyWeek, isFalse);
+      expect(withFailure.hasReadFailure, isTrue);
+      expect(withActivity.isEmptyWeek, isFalse);
+    });
+
+    test('aggregates added/completed/spending/check-ins as neutral facts', () {
+      final summary =
+          WeeklySummaryBuilder(now: () => DateTime(2026, 12, 13, 21, 0)).build(
+            const WeeklyStats(
+              weekStart: '2026-12-07',
+              todosAdded: 5,
+              todosCompleted: 3,
+              expenseFen: 12345,
+              incomeFen: 0,
+              ledgerCount: 7,
+              habitCheckIns: 4,
+            ),
+          );
       expect(summary.weekStart, '2026-12-07');
       expect(summary.lines, <String>[
         '新增待办 5 项 · 完成 3 项',
@@ -101,44 +145,47 @@ void main() {
       store = service.weeklySummaryStore;
     });
 
-    test('same week overwrites; latest wins; only the last 8 weeks kept', () async {
-      await store.save(
-        const WeeklySummary(
-          weekStart: '2026-12-07',
-          lines: <String>['新增待办 1 项 · 完成 0 项'],
-          generatedAt: 1,
-        ),
-      );
-      await store.save(
-        const WeeklySummary(
-          weekStart: '2026-12-07',
-          lines: <String>['新增待办 2 项 · 完成 1 项'],
-          generatedAt: 2,
-        ),
-      );
-      var items = (await store.loadState()).items;
-      expect(items, hasLength(1));
-      expect(items.single.lines.single, '新增待办 2 项 · 完成 1 项');
-      expect(await store.latest(), isNotNull);
-
-      for (var i = 0; i < 9; i++) {
-        final monday = DateTime(2026, 10, 5).add(Duration(days: 7 * i));
+    test(
+      'same week overwrites; latest wins; only the last 8 weeks kept',
+      () async {
         await store.save(
-          WeeklySummary(
-            weekStart: mondayKeyOf(monday),
-            lines: const <String>['新增待办 0 项 · 完成 0 项'],
-            generatedAt: i,
+          const WeeklySummary(
+            weekStart: '2026-12-07',
+            lines: <String>['新增待办 1 项 · 完成 0 项'],
+            generatedAt: 1,
           ),
         );
-      }
-      items = (await store.loadState()).items;
-      expect(items, hasLength(8));
-      // 2026-12-07 那条最新，仍在；最旧的 2026-10-05 / 2026-10-12 已滚出。
-      expect(items.first.weekStart, '2026-12-07');
-      expect(
-        items.map((item) => item.weekStart),
-        isNot(contains('2026-10-05')),
-      );
-    });
+        await store.save(
+          const WeeklySummary(
+            weekStart: '2026-12-07',
+            lines: <String>['新增待办 2 项 · 完成 1 项'],
+            generatedAt: 2,
+          ),
+        );
+        var items = (await store.loadState()).items;
+        expect(items, hasLength(1));
+        expect(items.single.lines.single, '新增待办 2 项 · 完成 1 项');
+        expect(await store.latest(), isNotNull);
+
+        for (var i = 0; i < 9; i++) {
+          final monday = DateTime(2026, 10, 5).add(Duration(days: 7 * i));
+          await store.save(
+            WeeklySummary(
+              weekStart: mondayKeyOf(monday),
+              lines: const <String>['新增待办 0 项 · 完成 0 项'],
+              generatedAt: i,
+            ),
+          );
+        }
+        items = (await store.loadState()).items;
+        expect(items, hasLength(8));
+        // 2026-12-07 那条最新，仍在；最旧的 2026-10-05 / 2026-10-12 已滚出。
+        expect(items.first.weekStart, '2026-12-07');
+        expect(
+          items.map((item) => item.weekStart),
+          isNot(contains('2026-10-05')),
+        );
+      },
+    );
   });
 }

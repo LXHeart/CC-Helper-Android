@@ -109,11 +109,7 @@ void main() {
         <String>['two'],
         reason: '桌面小组件原投影仍只包含今日未打卡习惯',
       );
-      final schedule = scheduleTodayHabits(
-        habits,
-        checks,
-        '2026-12-05',
-      );
+      final schedule = scheduleTodayHabits(habits, checks, '2026-12-05');
       expect(schedule.map((item) => item.id), <String>['two', 'one']);
       expect(schedule.map((item) => item.checked), <bool>[false, true]);
       expect(schedule.last.reason, contains('今天已打卡'));
@@ -157,9 +153,8 @@ void main() {
         startMinute: 10 * 60 + 30,
         endMinute: 11 * 60 + 30,
       );
-      final conflict = todayBlockConflicts(
-        <TodayTimeBlock>[a, overlapping],
-      ).single;
+      final conflict = todayBlockConflicts(<TodayTimeBlock>[a, overlapping])
+          .single;
       expect(conflict.a.id, 'a');
       expect(conflict.b.id, 'b');
       expect(conflict.overlapMinutes, 30);
@@ -174,10 +169,10 @@ void main() {
         startMinute: 11 * 60,
         endMinute: 12 * 60,
       );
-      final conflict = todayBlockConflicts(
-        <TodayTimeBlock>[a, touching],
-        bufferMinutes: kTodayConflictBufferConfiguredMinutes,
-      ).single;
+      final conflict = todayBlockConflicts(<TodayTimeBlock>[
+        a,
+        touching,
+      ], bufferMinutes: kTodayConflictBufferConfiguredMinutes).single;
       expect(conflict.overlapMinutes, 0);
       expect(conflict.gapMinutes, 0);
     });
@@ -195,22 +190,25 @@ void main() {
   });
 
   group('buildTodayTimeline：时间块推导与未排入分类（B7）', () {
+    test('当日已有排程的待办只占一个时段，未排入区保留其他待办', () {
+      final timeline = buildTodayTimeline(
+        dateKey: '2026-12-13',
+        events: [_event(endTime: '15:30').copyWith(linkedTodoId: 't1')],
+        todos: [
+          _todo(),
+          _todo(id: 't2'),
+        ],
+      );
+      expect(timeline.blocks.single.id, 's1');
+      expect(timeline.unplaced.single.id, 't2');
+    });
+
     test('日程 10:00–11:00 与 10:30–11:30：冲突、重叠 30 分钟、备选 2 个', () {
       final timeline = buildTodayTimeline(
         dateKey: '2026-12-13',
         events: <ScheduleEvent>[
-          _event(
-            id: 'a',
-            title: '评审会',
-            startTime: '10:00',
-            endTime: '11:00',
-          ),
-          _event(
-            id: 'b',
-            title: '对齐会',
-            startTime: '10:30',
-            endTime: '11:30',
-          ),
+          _event(id: 'a', title: '评审会', startTime: '10:00', endTime: '11:00'),
+          _event(id: 'b', title: '对齐会', startTime: '10:30', endTime: '11:30'),
         ],
         todos: const <TodoRecord>[],
       );
@@ -234,16 +232,8 @@ void main() {
       final timeline = buildTodayTimeline(
         dateKey: '2026-12-13',
         events: <ScheduleEvent>[
-          _event(
-            id: 'a',
-            startTime: '10:00',
-            endTime: '11:00',
-          ),
-          _event(
-            id: 'b',
-            startTime: '11:00',
-            endTime: '12:00',
-          ),
+          _event(id: 'a', startTime: '10:00', endTime: '11:00'),
+          _event(id: 'b', startTime: '11:00', endTime: '12:00'),
         ],
         todos: const <TodoRecord>[],
       );
@@ -277,15 +267,14 @@ void main() {
         buffered.blocks,
         bufferMinutes: kTodayConflictBufferConfiguredMinutes,
       );
-      expect(
-        plainSlots.map((slot) => slot.startMinute).toList(),
-        <int>[8 * 60, 12 * 60],
-      );
-      expect(
-        bufferedSlots.map((slot) => slot.startMinute).toList(),
-        <int>[8 * 60, 12 * 60 + 30],
-        reason: '判定口径 gap < 2×缓冲 ⇒ 备选空档让出 2×15 分钟',
-      );
+      expect(plainSlots.map((slot) => slot.startMinute).toList(), <int>[
+        8 * 60,
+        12 * 60,
+      ]);
+      expect(bufferedSlots.map((slot) => slot.startMinute).toList(), <int>[
+        8 * 60,
+        12 * 60 + 30,
+      ], reason: '判定口径 gap < 2×缓冲 ⇒ 备选空档让出 2×15 分钟');
     });
 
     test('缓冲 15 分钟：接受备选后重新判定 conflicts 为空（C2）', () {
@@ -305,10 +294,10 @@ void main() {
         buffered.blocks,
         bufferMinutes: kTodayConflictBufferConfiguredMinutes,
       );
-      expect(
-        slots.map((slot) => slot.startMinute).toList(),
-        <int>[8 * 60, 12 * 60 + 30],
-      );
+      expect(slots.map((slot) => slot.startMinute).toList(), <int>[
+        8 * 60,
+        12 * 60 + 30,
+      ]);
       // 接受 12:30 这个备选后：a 移到 [12:30, 13:30)，与 b [11:00, 12:00)
       // 的间隔 = 30 = 2×15 → 不再判冲突（接受备选必须让冲突消失）。
       final lastSlot = slots.last;
@@ -391,11 +380,7 @@ void main() {
       final block = timeline.blocks.singleWhere((item) => item.id == 't');
       expect(block.startMinute, 0);
       expect(block.endMinute, 30);
-      expect(
-        block.durationMinutes,
-        30,
-        reason: '落入当日的几何时长只有 30 分钟',
-      );
+      expect(block.durationMinutes, 30, reason: '落入当日的几何时长只有 30 分钟');
       // 08:00–22:00 窗口内只剩 09:45–10:30（45 分钟）一段空档。
       expect(
         todayAlternativeSlots(
@@ -487,9 +472,7 @@ void main() {
     test('未排入时间轴：日程只有开始时刻、无结束与预估 → scheduleWithoutDuration（T5）', () {
       final timeline = buildTodayTimeline(
         dateKey: '2026-12-13',
-        events: <ScheduleEvent>[
-          _event(id: 'noDuration', startTime: '09:00'),
-        ],
+        events: <ScheduleEvent>[_event(id: 'noDuration', startTime: '09:00')],
         todos: const <TodoRecord>[],
       );
       expect(timeline.blocks, isEmpty);
@@ -502,16 +485,11 @@ void main() {
     test('未排入时间轴：时刻非法 → invalidTime（T5）', () {
       final timeline = buildTodayTimeline(
         dateKey: '2026-12-13',
-        events: <ScheduleEvent>[
-          _event(id: 'badTime', startTime: '25:00'),
-        ],
+        events: <ScheduleEvent>[_event(id: 'badTime', startTime: '25:00')],
         todos: const <TodoRecord>[],
       );
       expect(timeline.blocks, isEmpty);
-      expect(
-        timeline.unplaced.single.reason,
-        TodayUnplacedReason.invalidTime,
-      );
+      expect(timeline.unplaced.single.reason, TodayUnplacedReason.invalidTime);
     });
 
     test('备选：窗口 08:00–22:00 内按时长找前 3 个空档、不跨天', () {
@@ -533,11 +511,7 @@ void main() {
       final slots = todayAlternativeSlots(target, timeline.blocks);
       expect(
         slots.map((slot) => (slot.startMinute, slot.endMinute)).toList(),
-        <(int, int)>[
-          (8 * 60, 9 * 60),
-          (10 * 60, 14 * 60),
-          (15 * 60, 22 * 60),
-        ],
+        <(int, int)>[(8 * 60, 9 * 60), (10 * 60, 14 * 60), (15 * 60, 22 * 60)],
       );
       expect(
         todayAlternativeSlots(target, timeline.blocks, limit: 2).length,
@@ -647,10 +621,7 @@ void main() {
         todos: const <TodoRecord>[],
       );
       expect(timeline.blocks, isEmpty);
-      expect(
-        timeline.unplaced.single.reason,
-        TodayUnplacedReason.invalidTime,
-      );
+      expect(timeline.unplaced.single.reason, TodayUnplacedReason.invalidTime);
       expect(timeline.conflicts, isEmpty);
     });
   });

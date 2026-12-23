@@ -115,6 +115,29 @@ void main() {
       expect(ok.pill!.kind, DataCenterPillKind.ok);
     });
 
+    test('expiryRow 临期边界：刚好到阈值告警，超过一天不告警', () {
+      final today = DateTime(2026, 12, 6);
+      const record = ExpiryRecord(
+        id: 'it_1',
+        name: '牛奶',
+        categoryId: 'dairy',
+        categoryName: '乳制品',
+        directExpiryDate: '2026-12-13',
+      );
+      final exact = expiryRow(record, today, 7);
+      final over = expiryRow(
+        record.copyWith(directExpiryDate: '2026-12-14'),
+        today,
+        7,
+      );
+      expect(exact.value, '还剩 7 天');
+      expect(exact.pill!.label, '即将到期');
+      expect(exact.pill!.kind, DataCenterPillKind.warn);
+      expect(over.value, '还剩 8 天');
+      expect(over.pill!.label, '时间充足');
+      expect(over.pill!.kind, DataCenterPillKind.ok);
+    });
+
     test('ledgerRow：标题 = 条目名、副行 =「MM-dd · 分类 · 方向」、右值 = 带符号金额、修改过带胶囊', () {
       final row = ledgerRow(
         const LedgerRecord(
@@ -188,7 +211,13 @@ void main() {
       expect(chat.value, isNull);
 
       final manual = noteRow(
-        const Note(id: 'n3', body: 'x', createdAt: 1, updatedAt: 2, source: 'manual'),
+        const Note(
+          id: 'n3',
+          body: 'x',
+          createdAt: 1,
+          updatedAt: 2,
+          source: 'manual',
+        ),
       );
       expect(manual.subtitle, isNot(contains('来源')));
       expect(manual.value, isNull);
@@ -211,11 +240,7 @@ void main() {
       expect(row.checkDone, isFalse);
 
       final overdue = todoRow(
-        const TodoRecord(
-          id: 't2',
-          title: '交水电费',
-          dueDate: '2026-12-05',
-        ),
+        const TodoRecord(id: 't2', title: '交水电费', dueDate: '2026-12-05'),
         '2026-12-06',
       );
       expect(overdue.subtitle, '2026-12-05 · 无提醒');
@@ -243,8 +268,8 @@ void main() {
     });
   });
 
-  group('FAB（dc-list 五镜头 · 三入口并存）', () {
-    testWidgets('物品列表有蓝色圆形 FAB，点开本地表单（双保存入口）', (tester) async {
+  group('底部操作', () {
+    testWidgets('物品列表底部新增，点开本地表单（双保存入口）', (tester) async {
       final store = FakeRawStore();
       store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
       final session = await _buildSession(store);
@@ -258,12 +283,13 @@ void main() {
         ),
       );
       await _settle(tester);
-      final fab = tester.widget<InkWell>(find.byKey(const Key('dc-fab')));
-      expect(fab.onTap, isNotNull);
-      // 既有入口保留：顶栏「新增」仍在（三入口并存，不删锚点）。
-      expect(find.byKey(const Key('dc-add')), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('dc-fab')));
+      expect(find.byKey(const Key('dc-fab')), findsNothing);
+      final add = find.byKey(const Key('dc-add'));
+      expect(
+        tester.getCenter(add).dy,
+        greaterThan(tester.getBottomLeft(find.text('还没有物品记录')).dy),
+      );
+      await tester.tap(add);
       await _settle(tester);
       expect(find.byKey(const Key('dc-form-save')), findsOneWidget);
       expect(find.byKey(const Key('dc-form-save-top')), findsOneWidget);
@@ -336,7 +362,7 @@ void main() {
       // 默认全部月份：标题必须与实际范围一致，不能暗示只统计最新月。
       expect(find.text('全部月份'), findsOneWidget);
       expect(find.text('2026年12月'), findsNothing);
-      expect(find.text('切换'), findsOneWidget);
+      expect(find.byKey(const Key('dc-ledger-month-card')), findsOneWidget);
       expect(find.text('支出'), findsNWidgets(2)); // 方向筛选 + 汇总标签。
       expect(find.text('收入'), findsNWidgets(2));
       expect(find.text('全部分类'), findsOneWidget);
@@ -372,8 +398,18 @@ void main() {
         jsonEncode(
           _mainEnvelope(
             categories: <Map<String, dynamic>>[
-              <String, dynamic>{'id': 'c_food', 'name': '食品', 'def': true, 'order': 1},
-              <String, dynamic>{'id': 'c_snack', 'name': '零食', 'def': false, 'order': 2},
+              <String, dynamic>{
+                'id': 'c_food',
+                'name': '食品',
+                'def': true,
+                'order': 1,
+              },
+              <String, dynamic>{
+                'id': 'c_snack',
+                'name': '零食',
+                'def': false,
+                'order': 2,
+              },
             ],
             items: <Map<String, dynamic>>[
               <String, dynamic>{
@@ -420,8 +456,14 @@ void main() {
         findsOneWidget,
         reason: 'dc-category 行内「N 件」计数（取 expiryListProvider）',
       );
-      expect(find.descendant(of: snackRow, matching: find.text('改名')), findsOneWidget);
-      expect(find.descendant(of: snackRow, matching: find.text('删除')), findsOneWidget);
+      expect(
+        find.descendant(of: snackRow, matching: find.text('改名')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: snackRow, matching: find.text('删除')),
+        findsOneWidget,
+      );
 
       // 默认分类行：1 件 + 就地标注 + 无链接。
       final foodRow = find.byKey(const Key('dc-category-row-c_food'));
@@ -429,8 +471,14 @@ void main() {
         find.descendant(of: foodRow, matching: find.textContaining('默认分类不可删除')),
         findsOneWidget,
       );
-      expect(find.descendant(of: foodRow, matching: find.text('删除')), findsNothing);
-      expect(find.descendant(of: foodRow, matching: find.text('改名')), findsNothing);
+      expect(
+        find.descendant(of: foodRow, matching: find.text('删除')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foodRow, matching: find.text('改名')),
+        findsNothing,
+      );
 
       // 「完成」关页（键锚点随整页化）。
       await tester.tap(find.byKey(const Key('dc-category-done')));

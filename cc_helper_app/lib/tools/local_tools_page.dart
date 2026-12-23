@@ -5,11 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
+import '../data_center/data_center_widgets.dart' show DataCenterChip;
 import '../agent/domain_models.dart';
 import '../agent/l1_kit_service.dart';
 import '../core_logic/kit/kit.dart' show kitUnits;
 import '../settings/settings_store.dart';
 import '../settings/settings_widgets.dart';
+import 'tool_form.dart';
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'local_tool_registry.dart';
@@ -21,11 +24,8 @@ import 'local_tool_registry.dart';
 /// 浏览态不再出现开发文本分组。搜索 / 点分类 chip 是显式意图，不受
 /// 折叠与隐藏影响，开发类工具仍可搜到、可用。
 class LocalToolsPage extends ConsumerStatefulWidget {
-  /// 打开工具目录；可嵌入 Hub 标签。
-  const LocalToolsPage({super.key, this.embedded = false});
-
-  /// 是否嵌入 Hub 内容区。
-  final bool embedded;
+  /// 打开工具目录。
+  const LocalToolsPage({super.key});
 
   @override
   ConsumerState<LocalToolsPage> createState() => _LocalToolsPageState();
@@ -35,6 +35,7 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   static final List<String> _recentIds = <String>[];
   final List<LocalToolItem> _allItems = registerLocalTools();
   String _query = '';
+  bool _showSearch = false;
   LocalToolCategory? _category;
 
   /// 开发文本组是否展开（P1-7：默认折叠，只在浏览态生效）。
@@ -122,9 +123,9 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   /// 浏览态（无搜索、无分类筛选）才分组展示；搜索 / 筛选走平铺匹配。
   bool get _browsing => _query.trim().isEmpty && _category == null;
 
-  List<LocalToolItem> get _matches {
+  List<LocalToolItem> _matches(List<LocalToolItem> items) {
     final query = _query.trim().toLowerCase();
-    return _allItems.where((item) {
+    return items.where((item) {
       final categoryMatches = _category == null || item.category == _category;
       final textMatches =
           query.isEmpty || item.searchText.toLowerCase().contains(query);
@@ -133,18 +134,27 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   }
 
   void _open(LocalToolItem item) {
+    if (!item.category.isDaily &&
+        ref
+                .read(settingsPrefsProvider)
+                .value
+                ?.getBool(SettingsPrefKeys.devToolsHidden) ==
+            true) {
+      return;
+    }
     _recentIds.remove(item.id);
     _recentIds.insert(0, item.id);
     if (_recentIds.length > 4) _recentIds.removeLast();
     setState(() {});
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: item.builder));
+    Navigator.of(context).push(IslandRoute<void>(builder: item.builder));
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final matches = _matches;
-    final allItems = _allItems;
+    final allItems = _devHidden ? dailyTools(_allItems) : _allItems;
+    final matches = _matches(allItems);
+    final favorites = _favoriteIds;
     final browsing = _browsing;
     final dailyItems = dailyTools(allItems);
     final devItems = devTools(allItems);
@@ -153,7 +163,7 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
     // （设计 3.3.4 / Q4；不做收藏时间序 / 自定义排序，工单 §8.2 风险 2）。
     final favoriteItems = <LocalToolItem>[
       for (final item in allItems)
-        if (_favoriteIds.contains(item.id)) item,
+        if (favorites.contains(item.id)) item,
     ];
     final recent = <LocalToolItem>[];
     for (final id in _recentIds) {
@@ -166,35 +176,51 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
       }
     }
     return Scaffold(
-      appBar: SettingsTopBar(title: '本地工具', embedded: widget.embedded),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            decoration: const InputDecoration(
-              labelText: '搜索工具或用途',
-              prefixIcon: LineIcon('search'),
-            ),
-            onChanged: (value) => setState(() => _query = value),
+      appBar: SettingsTopBar(
+        title: '本地工具',
+        actions: [
+          IconButton(
+            key: const Key('tool-search-toggle'),
+            tooltip: '搜索工具',
+            icon: LineIcon('search', size: 18, color: tokens.color('sub')),
+            onPressed: () => setState(() {
+              _showSearch = !_showSearch;
+              if (!_showSearch) _query = '';
+            }),
           ),
-          const SizedBox(height: 14),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _CategoryChip(
-                  label: '全部',
-                  selected: _category == null,
-                  onTap: () => setState(() => _category = null),
-                ),
-                for (final category in LocalToolCategory.values)
-                  _CategoryChip(
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+        children: [
+          if (_showSearch) ...[
+            TextField(
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: '搜索工具或用途',
+                prefixIcon: LineIcon('search'),
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              DataCenterChip(
+                label: '全部',
+                selected: _category == null,
+                onTap: () => setState(() => _category = null),
+              ),
+              for (final category in LocalToolCategory.values)
+                if (!devHidden || category.isDaily)
+                  DataCenterChip(
                     label: category.label,
                     selected: _category == category,
                     onTap: () => setState(() => _category = category),
                   ),
-              ],
-            ),
+            ],
           ),
           if (browsing && recent.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -213,40 +239,49 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
               ],
             ),
           ],
-          const SizedBox(height: 14),
           if (browsing) ...[
-            // 「收藏」区（设计 3.3.4 / Q4）：浏览态置顶展示在日常组之上；
-            // 空收藏整个区不渲染（工单 §5 纪律 5 / T1）；搜索与分类 chip
-            // 态在本 `if (browsing)` 块外，收藏区随之不出现（T6）。
-            if (favoriteItems.isNotEmpty) ...[
-              Text('收藏', style: TextStyle(color: tokens.color('sub'))),
-              const SizedBox(height: 10),
-              for (final item in favoriteItems) _toolTile(tokens, item),
-              const SizedBox(height: 14),
-            ],
-            Text('日常工具', style: TextStyle(color: tokens.color('sub'))),
-            const SizedBox(height: 10),
-            for (final item in dailyItems) _toolTile(tokens, item),
+            if (favoriteItems.isNotEmpty) _group(tokens, '收藏', favoriteItems),
+            for (final category in LocalToolCategory.values.where(
+              (c) => c.isDaily,
+            ))
+              _group(
+                tokens,
+                category.label,
+                dailyItems.where((item) => item.category == category),
+              ),
             if (!devHidden) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               _devGroupHeader(tokens, devItems.length),
-              if (_devExpanded) ...[
-                const SizedBox(height: 10),
-                for (final item in devItems) _toolTile(tokens, item),
-              ],
+              if (_devExpanded) _group(tokens, null, devItems),
             ],
-          ] else ...[
-            Text('可直接离线使用', style: TextStyle(color: tokens.color('sub'))),
-            const SizedBox(height: 10),
-            if (matches.isEmpty) const Text('没有匹配的工具'),
-            for (final item in matches) _toolTile(tokens, item),
-          ],
+          ] else if (matches.isEmpty)
+            const Padding(padding: EdgeInsets.all(20), child: Text('没有匹配的工具'))
+          else
+            _group(tokens, _category?.label ?? '搜索结果', matches),
         ],
       ),
     );
   }
 
-  /// 开发文本分组头（默认折叠；点一下展开 / 收起，只改本地展示态）。
+  Widget _group(
+    AppTokenSet tokens,
+    String? title,
+    Iterable<LocalToolItem> items,
+  ) => SettingsGroup(
+    title: title,
+    children: [
+      for (final (index, item) in items.indexed) ...[
+        if (index > 0)
+          Container(
+            height: 1,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: tokens.color('line'),
+          ),
+        _toolTile(tokens, item, _favoriteIds.contains(item.id)),
+      ],
+    ],
+  );
+
   Widget _devGroupHeader(AppTokenSet tokens, int count) {
     return Material(
       color: tokens.color('card'),
@@ -273,76 +308,61 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
   /// 两态键名与 `lineIconPaths` 逐字一致——`pathsFor` 对未知名静默回退
   /// `info`，键名错即三处渲染全画错且无报错。日常 / 开发 / 搜索平铺三处
   /// 渲染共用本构造器，星标自动全带。
-  Widget _toolTile(AppTokenSet tokens, LocalToolItem item) {
-    final favorite = _favoriteIds.contains(item.id);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Material(
-        color: tokens.color('card'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 7,
-          ),
-          leading: LineIcon(item.icon, color: tokens.color('text')),
-          title: Text(item.title),
-          subtitle: Text(item.subtitle),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                onPressed: () => _toggleFavorite(item.id),
-                icon: LineIcon(
-                  favorite ? 'star' : 'starOutline',
-                  color: tokens.color(favorite ? 'blue-d' : 'sub'),
-                  size: 20,
-                ),
-                tooltip: favorite ? '取消收藏' : '收藏',
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              ),
-              LineIcon('chev', color: tokens.color('sub'), size: 18),
-            ],
-          ),
-          onTap: () => _open(item),
+  Widget _toolTile(AppTokenSet tokens, LocalToolItem item, bool favorite) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      minLeadingWidth: 32,
+      horizontalTitleGap: 10,
+      leading: Container(
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: tokens.color('block'),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: LineIcon(item.icon, size: 16, color: tokens.color('green')),
+      ),
+      title: Text(
+        item.title,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: tokens.color('text'),
         ),
       ),
+      subtitle: Text(
+        item.subtitle,
+        style: TextStyle(
+          fontSize: 11,
+          height: 1.55,
+          color: tokens.color('sub'),
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: () => _toggleFavorite(item.id),
+            icon: LineIcon(
+              favorite ? 'star' : 'starOutline',
+              color: tokens.color(favorite ? 'green' : 'sub'),
+              size: 16,
+            ),
+            tooltip: favorite ? '取消收藏' : '收藏',
+          ),
+          Text(
+            '打开',
+            style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+          ),
+        ],
+      ),
+      onTap: () => _open(item),
     );
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        selected: selected,
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            backgroundColor: tokens.color(selected ? 'blue-bg' : 'card'),
-          ),
-          onPressed: onTap,
-          child: Text(label),
-        ),
-      ),
-    );
-  }
-}
-
-/// 四项历史工具的兼容表单页。
+/// 本地计算和换算表单。
 class LocalToolFormPage extends StatefulWidget {
   /// 创建兼容表单；[kind] 为 convert/date/bmi/random。
   const LocalToolFormPage({super.key, required this.kind, required this.title});
@@ -530,11 +550,9 @@ class _LocalToolFormPageState extends State<LocalToolFormPage> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final result = _result;
-    return Scaffold(
-      appBar: SettingsTopBar(title: widget.title),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+    return ToolForm(
+      title: widget.title,
+      children: [
           if (widget.kind == 'convert') ...[
             _choice('类别', _category, _categories, (value) {
               _category = value;
@@ -645,8 +663,7 @@ class _LocalToolFormPageState extends State<LocalToolFormPage> {
               ),
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 

@@ -434,7 +434,6 @@ void main() {
           <String, Object?>{'id': 't1', 'title': '交周报（重复）'},
         ]),
       ),
-      ('勾选 4 件（超上限）', _envelopeWith('selected', _fourPicks)),
       ('eveningCompleted 为负', _envelopeWith('eveningCompleted', -1)),
       ('eveningDueToday 不是整数', _envelopeWith('eveningDueToday', '1')),
       ('eveningCompleted 是小数', _envelopeWith('eveningCompleted', 1.5)),

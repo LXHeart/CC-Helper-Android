@@ -6,11 +6,10 @@ import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/daily_ritual.dart' show DailyRitualBuilder;
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show ChatController, chatControllerProvider;
-import 'package:cc_helper_app/chat/chat_page.dart' show ChatPage;
 import 'package:cc_helper_app/core_logic/core/core.dart'
     show setDB, coreDefaults;
-import 'package:cc_helper_app/hub/hub_preferences.dart';
 import 'package:cc_helper_app/storage/file_raw_store.dart';
+import 'package:cc_helper_app/storage/raw_store.dart';
 import 'package:cc_helper_app/settings/auto_backup_controller.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
@@ -87,6 +86,11 @@ class _MemoryPackages extends FileRawStore {
 
   @override
   List<String> listKeys() => files.keys.toList();
+
+  @override
+  Future<RawRead> read(String key) async => files.containsKey(key)
+      ? RawRead(RawReadState.present, files[key])
+      : const RawRead(RawReadState.absent);
 
   @override
   Future<bool> write(String key, Object value) async {
@@ -658,12 +662,8 @@ void main() {
     expect(await f.package(2).readAsString(), '{"old":true}');
   });
 
-  testWidgets('嵌入设置保留滚动位置，切换标签与回前台只在数据组重新可见时询问', (tester) async {
+  testWidgets('设置页单路由：离屏回前台不误弹，滚入数据组确认后只生成一份备份', (tester) async {
     final f = await _widgetFixture();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    tester.view.physicalSize = const Size(900, 850);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     f.raw.seed(
       StorageKeys.chat,
       jsonEncode({
@@ -673,34 +673,7 @@ void main() {
         ],
       }),
     );
-    await f.container.read(hubPreferencesProvider.future);
-    final tabs = f.container.read(hubPreferencesProvider.notifier);
-    expect(await tabs.select(HubTab.settings), isTrue);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: f.container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (_, ref, _) {
-              final selected = ref
-                  .watch(hubPreferencesProvider)
-                  .value
-                  ?.selected;
-              return IndexedStack(
-                index: selected == HubTab.settings ? 1 : 0,
-                children: const [ChatPage(), SettingsPage(embedded: true)],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final chat =
-        f.container.read(chatControllerProvider.notifier) as _ForegroundChat;
-    const order = ['扫描', '简报', '晨间仪式', '定时任务', '物品巡检'];
-    expect(chat.steps, order);
-    chat.steps.clear();
+    await _mount(tester, f, height: 850);
     expect(f.opens, 0);
     final settingsScroll = find
         .descendant(
@@ -708,6 +681,19 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
+    Future<void> resume() async {
+      _goBackground(tester);
+      _returnForeground(tester);
+      await tester.pumpAndSettle();
+    }
+
+    await resume();
+    expect(f.opens, 1, reason: '离屏回前台只检查是否到期，不弹确认');
+    expect(find.text('现在备份'), findsNothing);
+    expect(f.memory.writes, 0);
+    expect(f.memory.files, isEmpty);
+    expect(f.status?.due, isTrue);
+
     await tester.scrollUntilVisible(
       find.text('导出数据'),
       250,
@@ -722,53 +708,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await dismiss(1);
+    await dismiss(2);
     final offset = tester
         .state<ScrollableState>(settingsScroll)
         .position
         .pixels;
     expect(offset, greaterThan(0));
-    Future<void> select(HubTab tab) async {
-      expect(await tabs.select(tab), isTrue);
-      await tester.pumpAndSettle();
-    }
-
-    Future<void> resume() async {
-      _goBackground(tester);
-      _returnForeground(tester);
-      await tester.pumpAndSettle();
-    }
-
-    await select(HubTab.tools);
     await resume();
-    expect(chat.steps, order);
-    expect(f.opens, 1);
-    expect(f.memory.writes, 0);
-    expect(find.text('现在备份'), findsNothing);
-    await select(HubTab.settings);
-    await dismiss(2);
+    await dismiss(3);
     expect(
       tester.state<ScrollableState>(settingsScroll).position.pixels,
       offset,
+      reason: '前后台切换不得重置设置页滚动位置',
     );
-    await select(HubTab.tools);
-    await select(HubTab.settings);
-    await dismiss(3);
 
-    // 同一次 resume 备份确认可见，原编排各 await 仍逐个生效。
-    chat.steps.clear();
-    chat.scan = Completer<void>();
-    chat.briefing = Completer<void>();
+    // 数据组可见时，回前台仍须先确认；写盘在途不重复发起。
     await resume();
-    expect(chat.steps, ['扫描']);
     expect(f.opens, 4);
     expect(find.text('现在备份'), findsOneWidget);
-    chat.scan!.complete();
-    await tester.pump();
-    expect(chat.steps, ['扫描', '简报']);
-    chat.briefing!.complete();
-    await tester.pumpAndSettle();
-    expect(chat.steps, order);
     f.memory.release = Completer<void>();
     await tester.tap(find.text('现在备份'));
     await tester.pumpAndSettle();
@@ -778,11 +735,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(f.memory.files, hasLength(1));
     expect(f.status?.lastBackupAt, f.now);
-    await select(HubTab.tools);
-    await select(HubTab.settings);
-    expect(f.opens, 6, reason: '四次询问、一次写包和切回后一次未到期枚举');
+    expect(f.opens, 5, reason: '写包时重新打开目录一次');
+
+    tester.state<ScrollableState>(settingsScroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await resume();
+    expect(f.opens, 6, reason: '离屏回前台只枚举，不再次询问');
     expect(find.text('现在备份'), findsNothing);
     expect(f.memory.writes, 1);
+
+    await tester.scrollUntilVisible(
+      find.text('导出数据'),
+      250,
+      scrollable: settingsScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(f.opens, 7, reason: '重新滚入数据组时未到期，不再询问或写包');
+    expect(find.text('现在备份'), findsNothing);
+    expect(f.memory.writes, 1);
+    expect(f.memory.files, hasLength(1));
   });
 
   for (final stop in ['扫描', '简报']) {

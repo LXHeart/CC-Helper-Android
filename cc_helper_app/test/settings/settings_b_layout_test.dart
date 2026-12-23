@@ -87,19 +87,15 @@ void main() {
       await tester.pumpAndSettle();
 
       final groupTitle = tester.widget<Text>(find.text('智能助手'));
-      expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
-      expect(groupTitle.style!.fontWeight, FontWeight.w600);
-      expect(groupTitle.style!.color, tokens.color('sub'));
+      expect(groupTitle.style!.fontSize, 13);
+      expect(groupTitle.style!.fontWeight, FontWeight.w700);
+      expect(groupTitle.style!.color, tokens.color('text'));
       final card = tester.widget<Container>(
         find.byKey(const ValueKey<String>('settings-group-card-智能助手')),
       );
       final decoration = card.decoration! as BoxDecoration;
       expect(decoration.color, tokens.color('card'));
-      expect(
-        decoration.border,
-        isNull,
-        reason: '分组卡为无外框 surface 色阶卡（r-xl=22px）',
-      );
+      expect(decoration.border, Border.all(color: tokens.color('line')));
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('settings-group-card-智能助手')),
@@ -110,8 +106,8 @@ void main() {
       );
 
       final title = tester.widget<Text>(find.text('AI 服务'));
-      expect(title.style!.fontSize, AppFontScale.rowTitle.size);
-      expect(title.style!.fontWeight, FontWeight.w500);
+      expect(title.style!.fontSize, 13);
+      expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.color, tokens.color('text'));
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
       final description = tester.widget<Text>(find.text('配置 MiniMax，开启 AI 对话'));
@@ -237,7 +233,7 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
         find.text(
-          '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、个人记忆、联动记录、模型密钥、临时状态与附件缓存文件。',
+          '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、定时任务、每日规划草稿、记录图片、个人记忆、联动记录、模型密钥、临时状态与附件缓存文件。',
         ),
         findsOneWidget,
       );

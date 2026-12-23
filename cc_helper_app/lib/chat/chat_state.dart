@@ -61,7 +61,7 @@ class ChatEntry {
     this.source = RecordSource.manual,
     this.notesDerived = false,
     this.memoryDerived = false,
-    this.attachment,
+    this.attachments = const <ChatAttachment>[],
     this.voiceDuration,
     this.voiceStatus,
   });
@@ -108,12 +108,11 @@ class ChatEntry {
   /// replayed to the model; each new request reads the current consented facts.
   final bool memoryDerived;
 
-  /// 附件元数据（类型 / 文件名 / 大小 / 缓存路径 / 尺寸 / 页数；**缺省为空**）。
+  /// 附件元数据列表，按选择顺序保存；只有用户消息可能非空。
   ///
-  /// ⚠️ 只有**用户消息**可能带。这里**只存元数据**：附件正文与图片数据不进
-  ///   界面状态、不进历史（契约：正文只在发送当轮现读现拼；回放历史不带图片）。
-  ///   持久化面 = `ChatHistoryEntry.attachment`。
-  final ChatAttachment? attachment;
+  /// 这里只存元数据，不存正文、图片字节或缩略图。持久化面是
+  /// `ChatHistoryEntry.attachments`。
+  final List<ChatAttachment> attachments;
 
   /// Recording duration only; audio bytes are never part of chat/history.
   final Duration? voiceDuration;
@@ -132,7 +131,7 @@ class ChatEntry {
     RecordSource? source,
     bool? notesDerived,
     bool? memoryDerived,
-    ChatAttachment? attachment,
+    List<ChatAttachment>? attachments,
     Duration? voiceDuration,
     VoiceMessageStatus? voiceStatus,
   }) {
@@ -149,7 +148,7 @@ class ChatEntry {
       source: source ?? this.source,
       notesDerived: notesDerived ?? this.notesDerived,
       memoryDerived: memoryDerived ?? this.memoryDerived,
-      attachment: attachment ?? this.attachment,
+      attachments: attachments ?? this.attachments,
       voiceDuration: voiceDuration ?? this.voiceDuration,
       voiceStatus: voiceStatus ?? this.voiceStatus,
     );
@@ -168,7 +167,6 @@ class ChatState {
     required this.historyError,
     required this.processing,
     this.contextReport,
-    this.incognito = false,
   });
 
   /// 空状态。
@@ -181,7 +179,6 @@ class ChatState {
     historyError: null,
     processing: false,
     contextReport: null,
-    incognito: false,
   );
 
   /// 可见消息（按时间升序）。
@@ -218,13 +215,6 @@ class ChatState {
   /// 都读它，不各自重算 → 不漂移）。
   final ContextWindowReport? contextReport;
 
-  /// 不记模式（设计 1.3.5：某次对话一键不存记忆、不进历史、不进备份）。
-  ///
-  /// ⚠️ **进程内状态、按次生效**：只影响本次对话，不写设置、不跨冷启动
-  ///   （控制器每次 `build()` 都从 [ChatState.empty] 重建 → 回到默认 `false`）。
-  ///   开关本体是对话页输入区上方的按钮，见 `chat_page.dart`。
-  final bool incognito;
-
   /// 复制一份并替换给定字段。
   ChatState copyWith({
     List<ChatEntry>? entries,
@@ -235,7 +225,6 @@ class ChatState {
     String? historyError,
     bool? processing,
     ContextWindowReport? contextReport,
-    bool? incognito,
     bool clearHistoryError = false,
   }) {
     return ChatState(
@@ -249,7 +238,6 @@ class ChatState {
           : (historyError ?? this.historyError),
       processing: processing ?? this.processing,
       contextReport: contextReport ?? this.contextReport,
-      incognito: incognito ?? this.incognito,
     );
   }
 }

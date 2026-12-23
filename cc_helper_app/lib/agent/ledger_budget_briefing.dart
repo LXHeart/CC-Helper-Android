@@ -68,16 +68,26 @@ Future<List<BriefingItem>> ledgerBudgetBriefingExtras({
     }
     var count = 0;
     var totalCents = 0;
+    var deferredCount = 0;
     for (final bill in state.bills) {
-      if (bill.monthKey != monthKey || !bill.isPending) continue;
+      if (bill.monthKey.compareTo(monthKey) > 0) continue;
+      if (bill.isDeferred) {
+        deferredCount += 1;
+        continue;
+      }
+      if (!bill.isPending) continue;
       count += 1;
       totalCents += bill.amountCents;
     }
-    if (count == 0) return const <BriefingItem>[];
+    if (count == 0 && deferredCount == 0) return const <BriefingItem>[];
     return <BriefingItem>[
       BriefingItem(
         title: kLedgerBudgetBriefingTitle,
-        detail: _detail(count: count, totalCents: totalCents),
+        detail: _detail(
+          count: count,
+          totalCents: totalCents,
+          deferredCount: deferredCount,
+        ),
         route: kLedgerBudgetBriefingRoute,
       ),
     ];
@@ -88,8 +98,13 @@ Future<List<BriefingItem>> ledgerBudgetBriefingExtras({
 }
 
 /// 中性提醒文案（条数 + 金额合计 + 确认入账引导；**无评价词**）。
-String _detail({required int count, required int totalCents}) =>
-    '待确认 $count 笔 · 合计 ${BriefingCopy.yuan(totalCents)} 元 · '
+String _detail({
+  required int count,
+  required int totalCents,
+  required int deferredCount,
+}) =>
+    '待确认 $count 笔 · 合计 ${BriefingCopy.yuan(totalCents)} 元'
+    '${deferredCount > 0 ? ' · 已延后 $deferredCount 笔' : ''} · '
     '到数据中心 → 预算与订阅确认入账';
 
 /// 如实标「读取失败」的条目（口径同 `briefing.dart` `_extras` 的失败块）。

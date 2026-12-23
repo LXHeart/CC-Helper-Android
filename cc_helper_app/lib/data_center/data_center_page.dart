@@ -17,12 +17,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
 import 'module_list_page.dart';
+import 'ledger_budget_card.dart';
 
 /// 数据中心首页。
 class DataCenterPage extends ConsumerWidget {
@@ -62,64 +64,64 @@ class DataCenterPage extends ConsumerWidget {
     );
   }
 
-  /// 八模块入口列表（dc-home：顶部提示 + 八入口收进白底 22 圆角卡）。
   Widget _buildEntries(
     BuildContext context,
     AppTokenSet tokens,
     DataCenterCounts counts,
   ) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        AppSpacing.sp2,
-        AppSpacing.sp4,
-        AppSpacing.sp8,
-      ),
-      children: <Widget>[
-        // dc-home 提示文案（shots-data.js:24；.hint 14px `sub`）。
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 2, 4, AppSpacing.sp3),
-          child: Text(
-            '八类数据都在本机，无密钥、断网也能用。',
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('sub'),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DataCenterCard(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '本机记录',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '列表、详情、筛选、统计与表单。删除前明确确认。',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.65,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        DataCenterCard(
-          child: Column(
-            children: <Widget>[
-              for (
-                var i = 0;
-                i < DataCenterModule.values.length;
-                i++
-              ) ...<Widget>[
-                if (i > 0)
-                  Container(
-                    key: Key(
-                      'dc-entry-divider-${DataCenterModule.values[i].name}',
-                    ),
-                    height: 1,
-                    margin: const EdgeInsets.only(left: 54, right: 16),
-                    color: tokens.color('line'),
-                  ),
-                _buildEntry(
-                  context,
-                  tokens,
-                  DataCenterModule.values[i],
-                  counts.of(DataCenterModule.values[i]),
-                ),
-              ],
-            ],
+          const SizedBox(height: 8),
+          for (final module in DataCenterModule.values) ...[
+            if (module.index > 0)
+              Container(
+                key: Key('dc-entry-divider-${module.name}'),
+                height: 1,
+                color: tokens.color('line'),
+              ),
+            _buildEntry(context, tokens, module, counts.of(module)),
+          ],
+          ListTile(
+            key: const Key('dc-budget-entry'),
+            title: const Text('预算与订阅'),
+            onTap: () => openBudgetPage(context),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  /// 单个模块入口行（dc-home：min-height 58、整行单一按钮；
-  /// ⚠️ 48px 身份色图标位按 §5-2 裁决保持现有实现不动）。
   Widget _buildEntry(
     BuildContext context,
     AppTokenSet tokens,
@@ -128,36 +130,29 @@ class DataCenterPage extends ConsumerWidget {
   ) {
     return InkWell(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        IslandRoute<void>(
           builder: (BuildContext context) => ModuleListPage(module: module),
         ),
       ),
       child: Container(
         key: Key('dc-entry-row-${module.name}'),
-        constraints: const BoxConstraints(minHeight: 58),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sp4,
-          vertical: AppSpacing.sp2,
-        ),
+        constraints: const BoxConstraints(minHeight: 66),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: <Widget>[
             Container(
               key: Key('dc-entry-icon-${module.name}'),
-              width: 48,
-              height: 48,
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                color: tokens.color(module.accentBgToken),
-                borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-                border: Border.all(
-                  color: tokens.color(module.accentToken),
-                  width: 1,
-                ),
+                color: tokens.color('block'),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
                 child: LineIcon(
                   module.iconKey,
-                  size: 22,
-                  color: tokens.color(module.accentToken),
+                  size: 16,
+                  color: tokens.color('green'),
                 ),
               ),
             ),
@@ -168,10 +163,10 @@ class DataCenterPage extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    module.title,
+                    module.entryTitle,
                     style: TextStyle(
-                      fontSize: AppFontScale.rowTitle.size,
-                      fontWeight: AppFontScale.rowTitle.weight,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                       height: AppFontScale.rowTitle.lineHeight,
                       color: tokens.color('text'),
                     ),
@@ -179,10 +174,7 @@ class DataCenterPage extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     module.subtitle,
-                    style: TextStyle(
-                      fontSize: AppFontScale.micro.size,
-                      color: tokens.color('sub'),
-                    ),
+                    style: TextStyle(fontSize: 11, color: tokens.color('sub')),
                   ),
                 ],
               ),
@@ -198,10 +190,10 @@ class DataCenterPage extends ConsumerWidget {
             else if (count.count != null)
               Text(
                 '${count.count}',
-                style: TextStyle(fontSize: 15, color: tokens.color('sub')),
+                style: TextStyle(fontSize: 11, color: tokens.color('sub')),
               ),
             const SizedBox(width: 2),
-            LineIcon('chev', size: 18, color: tokens.color('faint')),
+            LineIcon('chev', size: 14, color: tokens.color('faint')),
           ],
         ),
       ),

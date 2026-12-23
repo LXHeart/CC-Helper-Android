@@ -364,19 +364,22 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * 系统文件 UI 的结果回调。
+     * 系统文件 / 拍照结果回调。
      *
-     * ⚠️ **必须先 `super`**（Flutter 插件的结果分发走父类）。
+     * 本应用保留的请求码（0x5AF1–0x5AF8）先分发；只有其余插件请求码才交给 `super`，
+     * 避免插件监听器误处理本应用的结果。
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
         if (brandImageNative?.onActivityResult(requestCode, resultCode, data) == true) return
         if (AttachmentNative.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode == REQUEST_OPEN_DOCUMENT) {
             handleOpenDocumentResult(resultCode, data)
             return
         }
-        if (requestCode != REQUEST_CREATE_DOCUMENT) return
+        if (requestCode != REQUEST_CREATE_DOCUMENT) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
         val result = pendingDocumentResult
         val content = pendingDocumentContent
         pendingDocumentResult = null
@@ -401,6 +404,21 @@ class MainActivity : FlutterActivity() {
             val ok = writeDocument(uri, payload)
             runOnUiThread { result.success(ok) }
         }, "cc-helper-saf-write").start()
+    }
+
+    /**
+     * 系统运行时权限结果回调。
+     *
+     * ⚠️ **必须先 `super`**（Flutter 插件的结果分发走父类），再转给附件通道
+     *   处理相册读取权限申请（`READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE`）。
+     */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        AttachmentNative.onRequestPermissionsResult(this, requestCode, permissions, grantResults)
     }
 
     /**
@@ -743,7 +761,7 @@ class MainActivity : FlutterActivity() {
 
         /** SAF 请求码（**避开插件请求码区间**：Flutter 插件从 0 递增）。 */
         const val REQUEST_CREATE_DOCUMENT = 0x5AF1
-        // 0x5AF2、0x5AF3 和 0x5AF4 已分配给附件和品牌图选择器。
+        // 0x5AF2、0x5AF3、0x5AF4、0x5AF6–0x5AF8 已分配给附件和品牌图选择器。
         const val REQUEST_OPEN_DOCUMENT = 0x5AF5
 
         /** 保存与读取备份文件的 MIME 类型。 */

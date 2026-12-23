@@ -206,16 +206,22 @@ int budgetSumSpentInRange({
   return total;
 }
 
-/// 订阅周期 → 间隔月数。
+/// 订阅周期 → 间隔月数（`weekly` 不按整月走，见日期枚举函数）。
 int budgetPeriodMonths(String period) => switch (period) {
   'quarterly' => 3,
   'yearly' => 12,
   _ => 1,
 };
 
-/// 订阅周期是否合法（`monthly` / `quarterly` / `yearly`）。
+/// 订阅周期是否合法（`monthly` / `quarterly` / `yearly` / `weekly`）。
 bool budgetIsPeriod(String period) =>
-    period == 'monthly' || period == 'quarterly' || period == 'yearly';
+    period == 'monthly' ||
+    period == 'quarterly' ||
+    period == 'yearly' ||
+    period == 'weekly';
+
+/// 每周订阅的首期到期日是否合法（真实日期；周期按它 + 7 天枚举）。
+bool budgetIsWeeklyFirstDueDate(String dateKey) => budgetIsDateKey(dateKey);
 
 /// 某月是否是该订阅的扣款月（以 [startMonthKey] 为锚：间隔月数的整数倍才扣）。
 ///
@@ -251,6 +257,7 @@ String budgetSubscriptionDueDateKey({
   required int dayOfMonth,
   required String monthKey,
 }) {
+  if (period == 'weekly') return '';
   if (!budgetIsDueMonth(
     startMonthKey: startMonthKey,
     period: period,
@@ -259,6 +266,95 @@ String budgetSubscriptionDueDateKey({
     return '';
   }
   return budgetDueDateKey(monthKey: monthKey, dayOfMonth: dayOfMonth);
+}
+
+/// 每周订阅在 [monthKey] 的到期日（首期日期 + 7 天枚举；首期之前的日期不生成）。
+///
+/// 同月可能有 4 或 5 个到期点；跨年重扫由调用方的「同订阅 + 同应扣日」唯一性
+/// 保证幂等。
+List<String> budgetWeeklyDueDatesInMonth({
+  required String firstDueDate,
+  required String monthKey,
+}) {
+  if (!budgetIsDateKey(firstDueDate) || !budgetIsMonthKey(monthKey)) {
+    return const <String>[];
+  }
+  final first = DateTime.utc(
+    int.parse(firstDueDate.substring(0, 4)),
+    int.parse(firstDueDate.substring(5, 7)),
+    int.parse(firstDueDate.substring(8, 10)),
+  );
+  final year = int.parse(monthKey.substring(0, 4));
+  final month = int.parse(monthKey.substring(5, 7));
+  final monthStart = DateTime.utc(year, month, 1);
+  final monthEnd = DateTime.utc(year, month, ledgerDaysInMonth(year, month));
+  var day = first;
+  if (day.isBefore(monthStart)) {
+    final gap = monthStart.difference(day).inDays;
+    day = day.add(Duration(days: gap - gap % 7));
+  }
+  final dates = <String>[];
+  while (!day.isAfter(monthEnd)) {
+    dates.add(_budgetIsoDate(day));
+    day = day.add(const Duration(days: 7));
+  }
+  return dates;
+}
+
+/// 订阅在某月的全部到期日（周订阅可能 4~5 个；其余周期 0~1 个）。
+List<String> budgetSubscriptionDueDatesInMonth({
+  required String startMonthKey,
+  required String period,
+  required int dayOfMonth,
+  required String monthKey,
+  String firstDueDate = '',
+}) {
+  if (period == 'weekly') {
+    return budgetWeeklyDueDatesInMonth(
+      firstDueDate: firstDueDate,
+      monthKey: monthKey,
+    );
+  }
+  final due = budgetSubscriptionDueDateKey(
+    startMonthKey: startMonthKey,
+    period: period,
+    dayOfMonth: dayOfMonth,
+    monthKey: monthKey,
+  );
+  return due.isEmpty ? const <String>[] : <String>[due];
+}
+
+/// 从 [fromDateKey] 起（含当天）的下一个到期日；算不出 → `''`。
+String budgetNextSubscriptionDueDate({
+  required String startMonthKey,
+  required String period,
+  required int dayOfMonth,
+  required String fromDateKey,
+  String firstDueDate = '',
+}) {
+  if (!budgetIsDateKey(fromDateKey)) return '';
+  if (period == 'weekly') {
+    if (!budgetIsDateKey(firstDueDate)) return '';
+    var day = DateTime.utc(
+      int.parse(firstDueDate.substring(0, 4)),
+      int.parse(firstDueDate.substring(5, 7)),
+      int.parse(firstDueDate.substring(8, 10)),
+    );
+    final from = _budgetDayNumber(fromDateKey);
+    while (_budgetDayNumber(_budgetIsoDate(day)) < from) {
+      day = day.add(const Duration(days: 7));
+    }
+    return _budgetIsoDate(day);
+  }
+  if (!budgetIsMonthKey(startMonthKey) || !budgetIsPeriod(period)) return '';
+  var monthKey = startMonthKey;
+  for (var i = 0; i < 1200; i++) {
+    final due = budgetDueDateKey(monthKey: monthKey, dayOfMonth: dayOfMonth);
+    if (due.isNotEmpty && due.compareTo(fromDateKey) >= 0) return due;
+    monthKey = budgetAddMonths(monthKey, budgetPeriodMonths(period));
+    if (monthKey.isEmpty) return '';
+  }
+  return '';
 }
 
 /// 预算已用千分比（1 单位 = 0.1 个百分点；整数运算，不经过浮点）。
@@ -280,9 +376,36 @@ String budgetPermilleText(int? permille) {
   return '$whole.$tenth%';
 }
 
-/// 待确认账单的确定性 id（`订阅 id + 月份键` → 每月只生成一条，幂等）。
+/// 月 / 季 / 年订阅的确定性账单 id（`订阅 id + 月份键`；旧 ID 原样保留）。
 String budgetPendingBillId(String subscriptionId, String monthKey) =>
     'bill_${subscriptionId}_$monthKey';
+
+/// 周订阅的确定性账单 id（`订阅 id + 应扣日期`；同一订阅同月可有多条）。
+String budgetPendingBillIdForDate(String subscriptionId, String dueDateKey) =>
+    'bill_${subscriptionId}_$dueDateKey';
+
+/// 日期键 → 连续天数（只用于周枚举的比较；真实日期已校验）。
+int _budgetDayNumber(String dateKey) {
+  final year = int.parse(dateKey.substring(0, 4));
+  final month = int.parse(dateKey.substring(5, 7));
+  final day = int.parse(dateKey.substring(8, 10));
+  final a = (14 - month) ~/ 12;
+  final y = year + 4800 - a;
+  final m = month + 12 * a - 3;
+  return day +
+      (153 * m + 2) ~/ 5 +
+      365 * y +
+      y ~/ 4 -
+      y ~/ 100 +
+      y ~/ 400 -
+      32045;
+}
+
+/// `DateTime`（UTC 日历日）→ `YYYY-MM-DD`。
+String _budgetIsoDate(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
 
 /// 订阅入账的账目备注（固定前缀，便于确认重试时按指纹找回已入账条目）。
 String budgetSubscriptionBillNote(String subscriptionName) =>

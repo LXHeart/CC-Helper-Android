@@ -6,16 +6,16 @@
 //
 // 【核对口径】
 //   真源：docs/android/design/android-design-tokens.md（经 design_tokens_source.dart 解析）
-//     · 基础表 39 项 = §2 基础色（25）∪ §4 非颜色（14）
+//     · 基础表 50 项 = §2 基础色（35）∪ §4 非颜色（15）
 //     · 身份色表 12 项 = §3 身份色（六域 accent 1/3/4/5/6/7 及其底）
-//     · 全量 = 51 项 = 37 个颜色令牌（25 基础色 + 12 身份色）+ 14 个非颜色令牌
+//     · 全量 = 62 项 = 47 个颜色令牌（35 基础色 + 12 身份色）+ 15 个非颜色令牌
 //   工程侧：lib/tokens/app_tokens.dart
 //     · 基础表  → `appTokenLightValues` / `appTokenDarkValues`
 //     · 身份色表 → `appTokenBatch9LightValues` / `appTokenBatch9DarkValues`
-//   核对项：**51 个令牌名 + 51×2 个值，逐名逐值**（名称集合 + 每个值），
-//   外加三张表的行数契约（25 / 12 / 14）。缺名 / 多名 / 值不符 / 行数不符
+//   核对项：**62 个令牌名 + 62×2 个值，逐名逐值**（名称集合 + 每个值），
+//   外加三张表的行数契约（35 / 12 / 15）。缺名 / 多名 / 值不符 / 行数不符
 //   一律非零退出；不比较声明顺序。
-//   AD-047：页面迁移完成，旧名别名桥已移除；运行时只接受 C 名。
+//   旧方向名称仍由运行时拒绝；当前页面仍引用的过渡键在本轮按新角色取值。
 //
 // 【用法】
 //   dart run tool/check_tokens.dart            # 人读输出
@@ -36,18 +36,18 @@ const String designTokensDocPath =
 const String appTokensFilePath = 'lib/tokens/app_tokens.dart';
 
 /// 契约：基础色行数（真源 §2）。
-const int kBaseColorCount = 25;
+const int kBaseColorCount = 35;
 
 /// 契约：身份色行数（真源 §3）。
 const int kIdentityColorCount = 12;
 
 /// 契约：非颜色行数（真源 §4）。
-const int kNonColorCount = 14;
+const int kNonColorCount = 15;
 
 /// 契约：基础表行数 = 基础色 + 非颜色。
 const int kBaseTableCount = kBaseColorCount + kNonColorCount;
 
-/// 契约：全量令牌数 = 基础表 + 身份色表（37 个颜色令牌 + 14 个非颜色令牌）。
+/// 契约：全量令牌数 = 基础表 + 身份色表（47 个颜色令牌 + 15 个非颜色令牌）。
 const int kAllTokenCount = kBaseTableCount + kIdentityColorCount;
 
 /// 一处差异。
@@ -235,7 +235,7 @@ CheckResult checkTokenDoc(
   expectCount('真源身份色行数', doc.identityColors.length, expectedIdentityColors);
   expectCount('真源非颜色行数', doc.nonColors.length, expectedNonColors);
 
-  // 2) 基础表（39）逐名逐值。
+  // 2) 基础表（50）逐名逐值。
   final Map<String, DesignTokenRow> base = doc.base;
   compareTokenTables(
     '浅色基础表',
@@ -272,7 +272,7 @@ CheckResult checkTokenDoc(
     differences,
   );
 
-  // 4) 全量计数（两侧都必须恰为 51）。两张表串名（基础表里混进身份色名、
+  // 4) 全量计数（两侧都必须恰为 62）。两张表串名（基础表里混进身份色名、
   //    或反之）已由上面的逐表比较以 missing / extra 报出，这里不重复。
   expectCount('真源全量令牌数', doc.all.length, expectedTotal);
   expectCount(

@@ -117,8 +117,9 @@ class PreferenceRead {
   Map<String, Object> toJson() => <String, Object>{
     'version': 1,
     'items': items.map((item) => item.toJson()).toList(),
-    'rejectedCandidates':
-        rejectedCandidates.map((entry) => entry.toJson()).toList(),
+    'rejectedCandidates': rejectedCandidates
+        .map((entry) => entry.toJson())
+        .toList(),
     'updatedAt': updatedAt,
   };
 }
@@ -300,10 +301,10 @@ class PreferenceStore {
                 (item.status == PreferenceStatus.pending ||
                     item.status == PreferenceStatus.active) &&
                 preferenceCandidateFingerprint(
-                  item.category.storageValue,
-                  item.content,
-                ) ==
-                fingerprint,
+                      item.category.storageValue,
+                      item.content,
+                    ) ==
+                    fingerprint,
           )
           .firstOrNull;
       if (duplicate != null) {
@@ -360,14 +361,87 @@ class PreferenceStore {
           sourceDetail: detail,
           createdAt: timestamp,
           updatedAt: timestamp,
-          confidence:
-              confidence ?? UserPreference.defaultConfidenceFor(source),
+          confidence: confidence ?? UserPreference.defaultConfidenceFor(source),
           expiresAt: expiresAt,
         ),
         ...items,
       ]);
     });
     return result;
+  }
+
+  /// Edits one pending proposal without activating it.
+  ///
+  /// The stored source, confidence and expiry stay with the proposal; the
+  /// revision guard prevents an older editor from overwriting a newer change.
+  Future<void> edit(
+    UserPreference item, {
+    required PreferenceCategory category,
+    required String title,
+    required String content,
+    String? sourceDetail,
+  }) async {
+    final name = title.trim();
+    final value = content.trim();
+    final detail = (sourceDetail ?? item.sourceDetail).trim();
+    if (name.isEmpty ||
+        name.length > 40 ||
+        value.isEmpty ||
+        value.length > 500 ||
+        detail.length > maxSourceDetailLength) {
+      throw const PersonalMemoryException('invalidInput');
+    }
+    final fingerprint = preferenceCandidateFingerprint(
+      category.storageValue,
+      value,
+    );
+    await _mutate((current) {
+      final existing = _requireCurrent(current.items, item);
+      if (existing.status != PreferenceStatus.pending) {
+        throw const PersonalMemoryException('notPending');
+      }
+      if (current.items.any(
+        (entry) => entry.id != existing.id && entry.title == name,
+      )) {
+        throw const PersonalMemoryException('duplicateTitle');
+      }
+      if (current.items.any(
+        (entry) =>
+            entry.id != existing.id &&
+            (entry.status == PreferenceStatus.pending ||
+                entry.status == PreferenceStatus.active) &&
+            preferenceCandidateFingerprint(
+                  entry.category.storageValue,
+                  entry.content,
+                ) ==
+                fingerprint,
+      )) {
+        throw const PersonalMemoryException('duplicateContent');
+      }
+      final timestamp = now().millisecondsSinceEpoch;
+      final updated = timestamp < existing.updatedAt
+          ? existing.updatedAt
+          : timestamp;
+      final next = UserPreference(
+        id: existing.id,
+        category: category,
+        title: name,
+        content: value,
+        status: PreferenceStatus.pending,
+        source: existing.source,
+        sourceDetail: detail,
+        createdAt: existing.createdAt,
+        updatedAt: updated,
+        confirmedAt: null,
+        confidence: existing.confidence,
+        expiresAt: existing.expiresAt,
+        revision: existing.revision + 1,
+      );
+      return _NextPreferences(<UserPreference>[
+        for (final entry in current.items)
+          if (entry.id == existing.id) next else entry,
+      ]);
+    });
   }
 
   /// Confirms a pending proposal. Only this step makes it effective.
@@ -457,8 +531,7 @@ class PreferenceStore {
     RejectedCandidate record, {
     required DateTime now,
   }) {
-    final cutoff =
-        now.millisecondsSinceEpoch - rejectedCooldown.inMilliseconds;
+    final cutoff = now.millisecondsSinceEpoch - rejectedCooldown.inMilliseconds;
     final next = <RejectedCandidate>[
       for (final entry in existing)
         if (entry.rejectedAt > cutoff) entry,
@@ -494,12 +567,7 @@ class PreferenceStore {
             ? current.updatedAt
             : timestamp;
         return _NextPreferences(
-          _replace(
-            state.items,
-            current,
-            status: target,
-            updatedAt: updated,
-          ),
+          _replace(state.items, current, status: target, updatedAt: updated),
         );
       });
 
@@ -549,7 +617,8 @@ class PreferenceStore {
       revision: current.revision + 1,
     );
     return <UserPreference>[
-      for (final entry in items) if (entry.id == current.id) next else entry,
+      for (final entry in items)
+        if (entry.id == current.id) next else entry,
     ];
   }
 

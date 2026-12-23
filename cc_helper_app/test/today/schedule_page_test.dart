@@ -10,7 +10,6 @@ import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
-import 'package:cc_helper_app/hub/hub_page.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
@@ -116,7 +115,8 @@ void main() {
       final outcome = await commands.create(name: '晨间阅读');
       expect(outcome.ok, isTrue);
       final habit =
-          (outcome.data! as Map<String, dynamic>)['habit'] as Map<String, dynamic>;
+          (outcome.data! as Map<String, dynamic>)['habit']
+              as Map<String, dynamic>;
       final id = habit['id'] as String;
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -182,8 +182,10 @@ void main() {
       final commands = f.container.read(habitsCommandsProvider);
       final created = await commands.create(name: '晨练');
       expect(created.ok, isTrue);
-      final id = ((created.data! as Map<String, dynamic>)['habit']
-          as Map<String, dynamic>)['id'] as String;
+      final id =
+          ((created.data! as Map<String, dynamic>)['habit']
+                  as Map<String, dynamic>)['id']
+              as String;
       final pushes = _PushRecorder();
       gated.arm();
       await tester.pumpWidget(
@@ -443,12 +445,7 @@ void main() {
         const TodoRecord(id: '', title: '后天的事', dueDate: '2026-12-09'),
       );
       await repo.add(const TodoRecord(id: '', title: '未安排的事'));
-      const removed = <String>[
-        '项待处理',
-        '从原记录整理',
-        '待办包含逾期',
-        '习惯只看今天',
-      ];
+      const removed = <String>['项待处理', '从原记录整理', '待办包含逾期', '习惯只看今天'];
       var page = 0;
       for (final grouping in ScheduleGrouping.values) {
         for (final range in ScheduleRange.values) {
@@ -475,20 +472,9 @@ void main() {
           // 保留的区块标题 / 日期小标题照常显示（防误伤）。
           final retained = grouping == ScheduleGrouping.module
               ? switch (range) {
-                  ScheduleRange.today => <String>[
-                    '到期与逾期待办',
-                    '物品到期',
-                    '今天的习惯',
-                  ],
-                  ScheduleRange.next7Days => <String>[
-                    '待办',
-                    '物品到期',
-                    '查看今天的习惯',
-                  ],
-                  ScheduleRange.undated => <String>[
-                    '未定日期的待办',
-                    '查看今天的习惯',
-                  ],
+                  ScheduleRange.today => <String>['到期与逾期待办', '物品到期', '今天的习惯'],
+                  ScheduleRange.next7Days => <String>['待办', '物品到期', '查看今天的习惯'],
+                  ScheduleRange.undated => <String>['未定日期的待办', '查看今天的习惯'],
                 }
               : switch (range) {
                   ScheduleRange.today => <String>['今天 · 2026-12-07 · 1 项'],
@@ -508,24 +494,21 @@ void main() {
     },
   );
 
-  testWidgets(
-    'honest empty copy stays in the date layout',
-    (tester) async {
-      final f = await fixture(tester);
-      await mount(tester, f.container, groupingOverride: ScheduleGrouping.date);
-      expect(find.text('待办、物品与日程'), findsOneWidget);
-      expect(find.text('此范围没有待处理的待办、物品或日程'), findsOneWidget);
-      await mount(
-        tester,
-        f.container,
-        initialRange: ScheduleRange.undated,
-        groupingOverride: ScheduleGrouping.date,
-        pageKey: const ValueKey<String>('schedule-empty-undated'),
-      );
-      expect(find.text('没有未定日期的待办'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+  testWidgets('honest empty copy stays in the date layout', (tester) async {
+    final f = await fixture(tester);
+    await mount(tester, f.container, groupingOverride: ScheduleGrouping.date);
+    expect(find.text('待办、物品与日程'), findsOneWidget);
+    expect(find.text('此范围没有待处理的待办、物品或日程'), findsOneWidget);
+    await mount(
+      tester,
+      f.container,
+      initialRange: ScheduleRange.undated,
+      groupingOverride: ScheduleGrouping.date,
+      pageKey: const ValueKey<String>('schedule-empty-undated'),
+    );
+    expect(find.text('没有未定日期的待办'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'reschedule and resume advance calendar scope without changing grouping',
@@ -651,24 +634,51 @@ void main() {
   );
 
   testWidgets(
-    'hub schedule has records without grouping controls or introductory text',
+    'today page opened as a normal route keeps records and omits grouping controls',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      final savedClock = coreNow;
+      coreNow = () => DateTime(2026, 12, 7, 12);
+      addTearDown(() => coreNow = savedClock);
       final f = await fixture(tester);
+      await f.container
+          .read(todoRepositoryProvider)
+          .add(const TodoRecord(id: '', title: '取快递', dueDate: '2026-12-07'));
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: f.container,
           child: MaterialApp(
             theme: buildTheme(AppTokens.light),
-            home: const HubPage(),
-            routes: <String, WidgetBuilder>{'/today': (_) => const TodayPage()},
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    key: const Key('open-today-route'),
+                    onPressed: () {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TodayPage(),
+                        ),
+                      );
+                    },
+                    child: const Text('打开日常安排'),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('hub-tab-schedule')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open-today-route')));
+      await tester.pumpAndSettle();
       expect(find.byType(TodayPage), findsOneWidget);
+      expect(find.text('取快递'), findsOneWidget);
       expect(find.byKey(const Key('schedule-grouping-setting')), findsNothing);
+      final backButton = find.byTooltip('Back');
+      expect(backButton, findsOneWidget);
+      await tester.tap(backButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(TodayPage), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -693,8 +703,8 @@ void main() {
         final tokens = dark ? AppTokens.dark : AppTokens.light;
         for (final label in ['未来7天', '未定日期']) {
           final text = find.text(label).first;
-          final rendered = DefaultTextStyle.of(tester.element(text)).style;
-          expect(rendered.color, tokens.color('text-2'));
+          final rendered = tester.widget<Text>(text).style!;
+          expect(rendered.color, tokens.color('sub'));
           expect(rendered.fontSize, AppFontScale.bodySmall.size);
         }
 

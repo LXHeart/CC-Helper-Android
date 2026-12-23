@@ -1,5 +1,5 @@
 // ============================================================================
-// settings/settings_page.dart —— 设置页（**十三分组**）
+// settings/settings_page.dart —— 设置页（**十四分组**）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/aux-ui.md §2（八分组：智能助手 / 通知 / 瘦了么 /
 //         保质期 / 显示 / 语言 / 数据 / 隐私与关于）
@@ -13,7 +13,7 @@
 //         `test/settings/settings_widget_gallery_entry_test.dart`）。
 //
 // 【分组顺序（design-spec §3.1 定稿 + 方向 C §5.3 增补 + P1-C）】
-//   我的 CC → 智能助手 → 定时任务 → 通知 → 跨域联动 → 瘦了么 → 保质期 →
+//   我的 CC → 智能助手 → 定时任务 → 通知 → 跨域联动 → 瘦了么 → 健康 → 保质期 →
 //   桌面小组件 → 显示 → 语言 → 数据 → 对话 → 隐私与关于
 //
 // 【纪律】
@@ -37,10 +37,11 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../app.dart';
 import '../brand/brand_personalization_page.dart';
-import '../hub/hub_modules_page.dart';
-import '../hub/hub_preferences.dart' show HubTab, hubPreferencesProvider;
+import '../island/island_hints_page.dart';
+import '../island/island_modules_page.dart';
 import '../agent/context_window.dart';
 import '../chat/chat_archives_page.dart';
 import '../chat/chat_controller.dart';
@@ -66,16 +67,21 @@ import '../today/scheduled_task_center_page.dart'
 import '../notify/scheduled_task_engine.dart' show kScheduledTaskTimingNote;
 import '../tokens/app_tokens.dart';
 import 'auto_backup_controller.dart';
+import '../records/record_image_store.dart';
 import 'data_ops.dart';
 import 'cross_domain_links_page.dart';
+import 'health_settings_page.dart';
 import 'key_store.dart';
 import 'ai_service_controller.dart';
 import 'ai_service_page.dart';
 import 'battery_optimization.dart';
 import 'notification_permission.dart';
+import 'note_history_page.dart' show NoteHistorySettingsPage;
+import 'record_list_page.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
 import 'settings_store.dart' show chatContextWindowProvider;
+import 'briefing_settings_page.dart';
 import 'settings_widgets.dart';
 import 'widget_gallery_page.dart';
 import 'voice_haptics.dart';
@@ -96,13 +102,30 @@ class _Row {
   final Widget widget;
 }
 
-/// 设置页（十组；「我的 CC」提供个性化、模块管理与语音震动）。
+enum _Section {
+  overview('设置', ''),
+  notifications('通知与规划', 'calendar'),
+  links('跨域联动', 'todo'),
+  expiry('物品提醒设置', 'box'),
+  display('显示与语言', 'sun'),
+  data('数据与备份', 'file'),
+  chat('对话历史与上下文', 'note'),
+  privacy('关于与数据说明', 'shield');
+
+  const _Section(this.title, this.icon);
+  final String title;
+  final String icon;
+}
+
+/// 总览和各设置页共用设置状态与写入逻辑。
 class SettingsPage extends ConsumerStatefulWidget {
   /// 构造设置页。
-  const SettingsPage({super.key, this.embedded = false});
+  const SettingsPage({super.key}) : _section = null;
 
-  /// Renders settings directly in the hub's settings tab.
-  final bool embedded;
+  /// 主导航使用分层总览，独立嵌入时仍可直接展示所有设置项。
+  const SettingsPage.overview({super.key}) : _section = _Section.overview;
+  const SettingsPage._(this._section);
+  final _Section? _section;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
@@ -144,19 +167,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     // ⚠️ **批 6 / client-notify-b6**：从系统设置返回时**刷新授权状态**
     //   （AUX-AC-13「返回后授权状态如实更新」）。
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_refreshNotificationStates());
-    if (widget.embedded) {
-      // 入口页用 IndexedStack 保留滚动位置，重新选中设置时数据组可能已经可见。
-      ref.listenManual(
-        hubPreferencesProvider.select((value) => value.value?.selected),
-        (previous, next) {
-          if (next == HubTab.settings) {
-            unawaited(_observeDataGroup());
-          } else {
-            _dataGroupVisible = false;
-          }
-        },
-      );
+    if (widget._section == null || widget._section == _Section.notifications) {
+      unawaited(_refreshNotificationStates());
     }
   }
 
@@ -170,7 +182,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     if (!mounted) return;
-    unawaited(_refreshNotificationStates());
+    if (widget._section == null || widget._section == _Section.notifications) {
+      unawaited(_refreshNotificationStates());
+    }
     // 主会话 2026-12-14 工程处置：到期询问只在设置页打开时提供；不把自动备份
     // 接进 app.dart / 对话 onAppResumed，设置页未打开时不会被询问。
     unawaited(_checkAutomaticBackup());
@@ -179,9 +193,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   bool get _settingsInForeground =>
       mounted &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
-      ModalRoute.of(context)?.isCurrent == true &&
-      (!widget.embedded ||
-          ref.read(hubPreferencesProvider).value?.selected == HubTab.settings);
+      ModalRoute.of(context)?.isCurrent == true;
 
   bool get _dataGroupInView {
     final object = _dataGroupKey.currentContext?.findRenderObject();
@@ -208,6 +220,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   Future<void> _checkAutomaticBackup() async {
+    if (widget._section != null && widget._section != _Section.data) return;
     if (!_settingsInForeground || _busy) return;
     var saving = false;
     try {
@@ -300,10 +313,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final async = ref.watch(settingsProvider);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: SettingsTopBar(title: '设置', embedded: widget.embedded),
+      appBar: SettingsTopBar(
+        title: widget._section?.title ?? '设置',
+        centerTitle: false,
+      ),
       body: SafeArea(
-        top: !widget.embedded,
-        bottom: !widget.embedded,
         child: async.when(
           // ⚠️ **批 10 · C09-1**：`_load` 的 catch 返回**带 `loadError` 的 data**
           //   （不抛）→ 旧实现 data 分支不看它，整页照渲染八分组的**默认值**
@@ -320,7 +334,69 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     );
   }
 
-  /// 主体（**单列纸面分组**）。
+  Widget _sectionRow(_Section section) => SettingsRow(
+    title: section.title,
+    icon: section.icon,
+    onTap: () =>
+        Navigator.of(context)
+            .push<void>(IslandRoute(builder: (_) => SettingsPage._(section))),
+  );
+
+  List<Widget> _groups(AppTokenSet tokens, SettingsState state) =>
+      switch (widget._section) {
+        _Section.overview => [
+          _aiGroup(tokens, state),
+          _personalizationGroup(tokens, state),
+          SettingsGroup(
+            title: '日常安排',
+            children: [
+              _sectionRow(_Section.notifications),
+              _sectionRow(_Section.expiry),
+              _sectionRow(_Section.links),
+            ],
+          ),
+          _scheduledTaskGroup(),
+          _healthGroup(tokens),
+          _widgetGroup(),
+          SettingsGroup(
+            title: '应用设置',
+            children: [
+              _sectionRow(_Section.display),
+              _sectionRow(_Section.chat),
+              _sectionRow(_Section.data),
+              _sectionRow(_Section.privacy),
+            ],
+          ),
+        ],
+        _Section.notifications => [_notifyGroup(tokens, state)],
+        _Section.links => [_crossDomainGroup(tokens, state)],
+        _Section.expiry => [_expiryGroup(tokens, state)],
+        _Section.display => [
+          _displayGroup(tokens, state),
+          _languageGroup(tokens, state),
+        ],
+        _Section.data => [_dataGroup(tokens, state)],
+        _Section.chat => [_chatGroup(tokens, state)],
+        _Section.privacy => [_aboutGroup()],
+        null => [
+          _aiGroup(tokens, state),
+          _personalizationGroup(tokens, state),
+          _scheduledTaskGroup(),
+          _notifyGroup(tokens, state),
+          _crossDomainGroup(tokens, state),
+          _weightGroup(tokens, state),
+          _healthGroup(tokens),
+          _expiryGroup(tokens, state),
+          _widgetGroup(),
+          _displayGroup(tokens, state),
+          _languageGroup(tokens, state),
+          _dataGroup(tokens, state),
+          _chatGroup(tokens, state),
+          _aboutGroup(),
+        ],
+      };
+
+  /// 主体（单列分组）。
   Widget _buildBody(AppTokenSet tokens, SettingsState state) {
     final groups = ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -329,23 +405,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         AppSpacing.sp4,
         AppSpacing.sp8,
       ),
-      children: <Widget>[
-        _personalizationGroup(tokens, state),
-        _aiGroup(tokens, state),
-        // P1-C（PA-2B 步骤 8）：定时任务中心入口（设置页 + 今日页双入口；
-        // 不新增数据中心模块，见设计第四章 §9-C7）。
-        _scheduledTaskGroup(),
-        _notifyGroup(tokens, state),
-        _crossDomainGroup(tokens, state),
-        _weightGroup(tokens, state),
-        _expiryGroup(tokens, state),
-        _widgetGroup(),
-        _displayGroup(tokens, state),
-        _languageGroup(tokens, state),
-        _dataGroup(tokens, state),
-        _chatGroup(tokens, state),
-        _aboutGroup(),
-      ],
+      children: _groups(tokens, state),
     );
     // 首次布局（含大屏直接显示数据组）和滚动落定后再判断，避免列表预加载误弹。
     return NotificationListener<ScrollMetricsNotification>(
@@ -366,11 +426,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   Widget _personalizationGroup(AppTokenSet tokens, SettingsState state) {
     final haptic = ref.watch(voiceHapticStrengthProvider);
     void open(Widget page) {
-      Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
+      Navigator.of(context).push<void>(IslandRoute(builder: (_) => page));
     }
 
     return SettingsGroup(
-      title: '我的 CC',
+      title: widget._section == _Section.overview ? '个性化' : '我的 CC',
       children: [
         SettingsRow(
           title: '头像与图标',
@@ -379,15 +439,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           onTap: () => open(const BrandPersonalizationPage()),
         ),
         SettingsRow(
-          title: '模块管理',
+          title: '早报与晚报',
+          icon: 'sun',
+          description: '播报时间、内容与顺序',
+          onTap: () => open(const BriefingSettingsPage()),
+        ),
+        SettingsRow(
+          title: '灵动岛提示',
+          icon: 'bell',
+          description: '选择轮播内容和提前时间',
+          onTap: () => open(const IslandHintsPage()),
+        ),
+        SettingsRow(
+          title: widget._section == _Section.overview ? '模块显示管理' : '模块管理',
           icon: 'widgets',
-          description: '勾选显示，拖动调整顺序',
-          onTap: () => open(const HubModulesPage()),
+          description: '管理灵动岛的显示与顺序',
+          onTap: () => open(const IslandModulesPage()),
         ),
         SettingsRow(
           title: '显示开发文本工具',
           icon: 'filter',
-          description: '关闭后工具目录不再展示开发文本分组；搜索仍可找到这些工具',
+          description: '关闭后在目录、搜索和收藏中隐藏开发文本工具，保留收藏记录',
           trailing: _switch(
             tokens,
             value: !state.devToolsHidden,
@@ -484,22 +556,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const AiServicePage(),
-                  ),
+                  IslandRoute<void>(builder: (_) => const AiServicePage()),
                 ),
         ),
         SettingsRow(
-          title: '个人记忆',
+          title: widget._section == _Section.overview ? '个人记忆与偏好' : '个人记忆',
           icon: 'brain',
-          description: '查看、修改或忘记；逐条选择是否用于 AI 对话',
+          description: widget._section == _Section.overview
+              ? '查看、编辑、停用或忘记'
+              : '查看、修改或忘记；逐条选择是否用于 AI 对话',
           valueText: memoryCount,
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const PersonalMemoryPage(),
-                  ),
+                  IslandRoute<void>(builder: (_) => const PersonalMemoryPage()),
                 ),
         ),
       ],
@@ -544,7 +614,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// 打开定时任务中心页；返回后重读任务数（入口行右值不显示过期计数）。
   Future<void> _openScheduledTaskCenter() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
+      IslandRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
     );
     if (!mounted) return;
     ref.invalidate(scheduledTaskListProvider);
@@ -636,31 +706,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             ),
           ),
         ),
-        _Row(
-          'briefing',
-          SettingsRow(
-            title: '今日简报',
-            icon: 'sun',
-            description: '每个自然日的首次进入给一份本地汇总',
-            trailing: _switch(
-              tokens,
-              value: state.briefingEnabled,
-              onChanged: (bool value) => _runAction(
-                () => ref
-                    .read(settingsProvider.notifier)
-                    .setBriefingEnabled(value),
-                anchor: 'notify.briefing',
-              ),
-            ),
-          ),
-        ),
         // ⚠️ **PA-2A 步骤 7 · 每日规划仪式**（晨间规划 + 晚间复盘）：
         //   · 开关默认开；关 = 晨晚**整段跳过**（推送与入口都不出现），
         //     但**不删**已生成的当日草稿（设计 §3.1）；
         //   · 时刻 / 窗口改后经步骤 6 的排程入口按新值重排两条每日任务
         //     （见 `SettingsController.setRitual*` 的 `_rescheduleDailyRitual`）。
         //   ⚠️ anchor 用 `notify.` 前缀：三行都落在本「通知」组内，与
-        //     `notify.briefing` 同口径（`组 id.行 id` → 反馈才贴得到本行
+        //     `notify.dnd` 同口径（`组 id.行 id` → 反馈才贴得到本行
         //     下方，D-B3-05）；不新开分组（既有用例钉死组数与组顺序）。
         _Row(
           'ritualEnabled',
@@ -1073,7 +1125,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy
                 ? null
                 : () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
+                    IslandRoute<void>(
                       builder: (_) => const CrossDomainLinksPage(),
                     ),
                   ),
@@ -1129,6 +1181,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           ),
         ),
       ]),
+    );
+  }
+
+  Widget _healthGroup(AppTokenSet tokens) {
+    return SettingsGroup(
+      title: '健康',
+      children: <Widget>[
+        SettingsRow(
+          title: '健康记录与设备',
+          icon: 'scale',
+          description: '体重、睡眠与 OPPO Watch 2 接入状态',
+          onTap: () => Navigator.of(context).push<void>(
+            IslandRoute<void>(
+              builder: (_) => Consumer(
+                builder: (context, ref, _) {
+                  final state = ref.watch(settingsProvider).value;
+                  return HealthSettingsPage(
+                    controls: state == null
+                        ? null
+                        : _weightGroup(
+                            AppTokens.of(Theme.of(context).brightness),
+                            state,
+                          ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1325,9 +1407,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const WidgetGalleryPage(),
-                  ),
+                  IslandRoute<void>(builder: (_) => const WidgetGalleryPage()),
                 ),
         ),
       ],
@@ -1581,6 +1661,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         //   （分组顺序见 `settings_widget_gallery_entry_test`）。上限存于
         //   SharedPreferences，独立于应用内导出的 24 键。
         _Row(
+          'recordList',
+          SettingsRow(
+            title: '列表显示',
+            icon: 'list',
+            description: '八类记录列表共用的每页行数与分页开关，默认每页 10 条',
+            valueText:
+                '${state.recordListSettings.rowsPerPage} 条 · '
+                '${state.recordListSettings.paginated ? '分页' : '不分页'}',
+            onTap: _busy
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    IslandRoute<void>(
+                      builder: (BuildContext context) => const RecordListPage(),
+                    ),
+                  ),
+          ),
+        ),
+        _Row(
           'noteMaxTags',
           SettingsRow(
             title: '每条笔记标签上限',
@@ -1588,6 +1686,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             description: '此上限不随备份迁移，未设置时为 3 个',
             valueText: '${state.noteMaxTags} 个',
             onTap: _busy ? null : () => _editNoteMaxTags(state),
+          ),
+        ),
+        _Row(
+          'noteHistory',
+          SettingsRow(
+            title: '笔记操作记录',
+            icon: 'file',
+            description: '修改前完整内容 · 默认保留 10 条',
+            valueText: '${state.noteHistoryLimit} 条',
+            onTap: _busy
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    IslandRoute<void>(
+                      builder: (BuildContext context) =>
+                          const NoteHistorySettingsPage(),
+                    ),
+                  ),
           ),
         ),
         _Row(
@@ -1800,12 +1915,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   ///   数值来自 `chatHistoryStatsProvider` / `ChatState.contextReport`，
   ///   读不出来如实写「读不出来」，不伪装 0 条；「带了 N 条历史」是最近一次
   ///   **成功组装**的请求的实测值，不是上限本身。
-  /// ⚠️ **PA-1B 裁决 6**：本章在组内**追加三行**（组内 5 行 → 8 行）——
-  ///   「偏好可信度阈值」「候选提议过期时长」两行是闭集档位（读 `SettingsState`
-  ///   的两字段），「不记模式说明」是**纯说明行**（不可点、无 chevron，如实
-  ///   写明不记模式的范围：不存记忆 / 不进历史 / 不进备份，业务操作照常生效
-  ///   并计入周摘要，设计 1.3.5「设置页『对话』组如实写明」）。只**加行不加组**：
-  ///   组数、组名清单与组位置都不动。
   Widget _chatGroup(AppTokenSet tokens, SettingsState state) {
     final stats = ref.watch(chatHistoryStatsProvider);
     final archives = ref.watch(chatArchivesProvider);
@@ -1909,20 +2018,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             description: '对话里检测到的候选偏好按此天数过期；已生成的条目不跟着改',
             valueText: '${state.candidateTtlDays} 天',
             onTap: _busy ? null : () => _editCandidateTtlDays(state),
-          ),
-        ),
-        // ⚠️ **纯说明行**（设计 1.3.5「设置页『对话』组如实写明不记模式的范围」）：
-        //   不可点、无 chevron，只说范围、不承诺「全局默认不记」（Q5：只做按次）。
-        //   文案与对话页提示行（`chat_page.dart` 的 `_incognitoHint`）同口径。
-        const _Row(
-          'incognitoNote',
-          SettingsRow(
-            title: '不记模式说明',
-            icon: 'alert',
-            description:
-                '开启后该次对话不存记忆、不进历史、不进备份；你确认过的业务操作'
-                '（记账、建待办等）照常生效并计入周摘要。',
-            showChevron: false,
           ),
         ),
       ]),
@@ -2068,9 +2163,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   /// 打开已归档的话题列表。
   void _openArchives() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const ChatArchivesPage()),
-    );
+    Navigator.of(
+      context,
+    ).push<void>(IslandRoute<void>(builder: (_) => const ChatArchivesPage()));
   }
 
   /// 从选文件起占用数据组，避免系统文件选择器返回前台时再弹自动备份询问。
@@ -2156,12 +2251,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     if (!result.ok) return result;
     try {
       if (result.restored('chat')) {
-        // 被替换的确认卡不再可见。重建时复用保留草稿的入口，并还原不记模式。
-        final incognito = container.read(chatControllerProvider).incognito;
+        // 被替换的确认卡不再可见。重建时复用保留草稿的入口。
         container.read(confirmationRegistryProvider).clear();
         resetChatStreamAfterHistoryChange(container);
         final chat = container.read(chatControllerProvider.notifier);
-        chat.setIncognito(incognito);
         container.invalidate(chatHistoryStatsProvider);
         await chat.initHistory();
       }
@@ -2196,6 +2289,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   Future<void> _exportBackup() async {
     final ops = DataOps(
       session: ref.read(storageSessionProvider),
+      images: ref.read(recordImageStoreProvider),
       keyStore: ref.read(fileKeyStoreProvider),
     );
     setState(() {
@@ -2364,6 +2458,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     if (!mounted || !confirmed) return;
     final ops = DataOps(
       session: ref.read(storageSessionProvider),
+      images: ref.read(recordImageStoreProvider),
       keyStore: ref.read(fileKeyStoreProvider),
     );
     setState(() {
@@ -2375,9 +2470,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     setState(() {
       _busy = false;
       _feedbackAnchor = 'data.${_clearScopeId(module)}';
-      _feedbackDanger = !outcome.ok;
+      _feedbackDanger = !outcome.ok || outcome.reason != null;
       _feedbackText = outcome.ok
-          ? _clearDoneNote(module, outcome.removed)
+          ? outcome.reason ?? _clearDoneNote(module, outcome.removed)
           : (outcome.reason ?? '清空没完成。');
     });
     // ⚠️ **批 10 · C09-4**：清空成功后走 `refreshSilently()`（**不置 loading**）
@@ -2430,7 +2525,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、个人记忆、联动记录、模型密钥、临时状态与附件缓存文件。',
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、定时任务、每日规划草稿、记录图片、个人记忆、联动记录、模型密钥、临时状态与附件缓存文件。',
         // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
         //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
         //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
@@ -2464,6 +2559,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final cacheDirectory = ref.read(attachmentCacheDirectoryProvider);
     final ops = DataOps(
       session: ref.read(storageSessionProvider),
+      images: ref.read(recordImageStoreProvider),
       keyStore: ref.read(fileKeyStoreProvider),
     );
     setState(() {
@@ -2496,12 +2592,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     setState(() {
       _busy = false;
       _feedbackAnchor = 'data.clearAll';
-      _feedbackDanger = !outcome.ok || !attachmentsCleared;
+      _feedbackDanger =
+          !outcome.ok || !attachmentsCleared || outcome.reason != null;
       _feedbackText = !outcome.ok
           ? (outcome.reason ?? '清空没完成。')
           : attachmentsCleared
-          ? '已清空全部数据（含密钥与附件缓存）。'
-          : '业务数据与密钥已清空，但附件缓存未能全部删除。';
+          ? outcome.reason ?? '已清空全部数据（含密钥与附件缓存）。'
+          : outcome.reason == null
+          ? '业务数据与密钥已清空，但附件缓存未能全部删除。'
+          : '业务数据与密钥已清空，部分记录图片和附件缓存未能删除。';
     });
     // ⚠️ **批 10 · C09-4**：清空全部会清密钥与临时态（设置状态真的变了）→
     //   仍然走 `refreshSilently()`：直接赋 `AsyncValue.data`，**跳过 loading**，
@@ -2705,14 +2804,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '语音出网口径',
             icon: 'mic',
-            // agent-chat §语音：音频出网面须应用内明示；云端 ASR 依赖 key+网络+麦克风。
-            // ⚠️ **胶囊输入栏 M8（语音直发口径）**：识别出的文字不再回填输入框，
-            //   而是先经**你配置的模型**整理一遍再直接发送 → 整理这一步同样出网，
-            //   必须在此披露（只有超长稿才回到输入框由你编辑）。
             description:
-                '按住说话的录音会上传到你配置的语音识别服务（云端识别），需联网。'
-                '识别出的文字会先交给你配置的模型整理，再直接发送（超长时改为回到输入框由你编辑）；'
-                '不承诺离线识别。',
+                '按住说话时，手机会实时将普通话转成文字。上滑取消会丢弃本次录音和文字。'
+                '发送时，如果本机未能识别，录音会上传到你配置的语音识别服务。'
+                '识别出的文字会交给你配置的模型整理后发送，超长时回到输入框由你编辑。',
           ),
         ),
         const _Row(

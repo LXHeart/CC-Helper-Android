@@ -22,6 +22,8 @@
 //     已完成只留 **最近 7 天**。
 // ============================================================================
 
+import '../record_image_names.dart';
+
 /// 一条待办条目。
 typedef TodoTask = Map<String, dynamic>;
 
@@ -678,7 +680,8 @@ TodoTask todoMakeTaskV2(Map<String, dynamic>? input) {
   // Series identity is a v2 concern; keep the v1 constructor byte-for-byte
   // compatible with the L1 golden shape.
   final repeat = todoNormalizeRepeat(task['repeat']);
-  if (repeat != todoRepeatNone && task['dueISO'] is String &&
+  if (repeat != todoRepeatNone &&
+      task['dueISO'] is String &&
       (task['dueISO'] as String).isNotEmpty) {
     final raw = input ?? <String, dynamic>{};
     final series = raw['seriesId'];
@@ -850,6 +853,14 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
   if (rawText != null && (rawText as String).isNotEmpty) {
     next['rawText'] = rawText;
   }
+  if (p.containsKey('images') && recordImagesWritable(p['images'])) {
+    next['images'] = List<String>.from(
+      (p['images']! as List).whereType<String>(),
+    );
+  } else if (t.containsKey('images')) {
+    final images = normalizeRecordImageNames(t['images']);
+    if (images.isNotEmpty) next['images'] = images;
+  }
   final nextRepeat = next['repeat'] as String;
   if (nextRepeat != todoRepeatNone && (next['dueISO'] as String).isEmpty) {
     next['repeat'] = todoRepeatNone;
@@ -902,6 +913,8 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
   }
   final rawText = raw['rawText'];
   if (rawText is String && rawText.isNotEmpty) task['rawText'] = rawText;
+  final images = normalizeRecordImageNames(raw['images']);
+  if (images.isNotEmpty) task['images'] = images;
   // ⚠️ **v2 提醒字段 / v3 预估时长按「在场才携带」**（批 9 · 金样本安全）：
   //   v1 形状输入 → 输出**逐键一致**（`makeTask` / `exportTasksJSON` 的
   //   `keys` / `taskKeys` 断言不受扰动）；带 v2 字段的输入 → **四字段齐全**
@@ -1185,6 +1198,8 @@ TodoTask? todoSpawnRepeatTask(Object? task, Object? todayIso, [Object? now]) {
     task['estimatedMinutes'],
   );
   if (estimatedMinutes != null) next['estimatedMinutes'] = estimatedMinutes;
+  final images = normalizeRecordImageNames(task['images']);
+  if (images.isNotEmpty) next['images'] = images;
   return next;
 }
 
@@ -1219,11 +1234,14 @@ Map<String, dynamic> todoCompleteTask(
       final existingIndex = list.indexWhere((t) => t['id'] == existingNextId);
       if (existingIndex >= 0) {
         final candidate = list[existingIndex];
-        final cancelled = candidate['cancelled'] == true ||
-            candidate['canceled'] == true || candidate['status'] == 'cancelled' ||
+        final cancelled =
+            candidate['cancelled'] == true ||
+            candidate['canceled'] == true ||
+            candidate['status'] == 'cancelled' ||
             candidate['status'] == 'canceled';
         if (candidate['seriesId'] == parent['seriesId'] &&
-            candidate['occurrenceId'] == due && candidate['done'] != true &&
+            candidate['occurrenceId'] == due &&
+            candidate['done'] != true &&
             !cancelled) {
           generated = candidate;
         }
@@ -1233,8 +1251,10 @@ Map<String, dynamic> todoCompleteTask(
       for (final candidate in list) {
         if (candidate['seriesId'] == parent['seriesId'] &&
             candidate['occurrenceId'] == due &&
-            candidate['done'] != true && candidate['cancelled'] != true &&
-            candidate['canceled'] != true && candidate['status'] != 'cancelled' &&
+            candidate['done'] != true &&
+            candidate['cancelled'] != true &&
+            candidate['canceled'] != true &&
+            candidate['status'] != 'cancelled' &&
             candidate['status'] != 'canceled') {
           generated = candidate;
           break;

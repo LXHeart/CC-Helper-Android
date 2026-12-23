@@ -183,6 +183,7 @@ class LedgerBudgetCommands {
     String period = 'monthly',
     required String startMonthKey,
     required int dayOfMonth,
+    String firstDueDate = '',
   }) async {
     final failure = validateSubscriptionName(name);
     if (failure != null) return CommandOutcome.failOf(failure);
@@ -195,12 +196,23 @@ class LedgerBudgetCommands {
     if (!budgetIsPeriod(period)) {
       return CommandOutcome.failOf(errSubscriptionPeriodInvalid);
     }
-    if (!budgetIsMonthKey(startMonthKey)) {
+    final weekly = period == 'weekly';
+    if (weekly && !budgetIsWeeklyFirstDueDate(firstDueDate)) {
+      return CommandOutcome.failOf(errSubscriptionFirstDueDateInvalid);
+    }
+    if (!weekly && !budgetIsMonthKey(startMonthKey)) {
       return CommandOutcome.failOf(errSubscriptionStartMonthInvalid);
     }
-    if (dayOfMonth < 1 || dayOfMonth > 31) {
+    if (!weekly && (dayOfMonth < 1 || dayOfMonth > 31)) {
       return CommandOutcome.failOf(errSubscriptionDayInvalid);
     }
+    // 周订阅的锚就是首期日期；月份 / 日号由它派生（读侧旧字段仍可读）。
+    final effectiveStartMonth = weekly
+        ? firstDueDate.substring(0, 7)
+        : startMonthKey;
+    final effectiveDayOfMonth = weekly
+        ? int.parse(firstDueDate.substring(8, 10))
+        : dayOfMonth;
     final createdAt = coreNow().millisecondsSinceEpoch;
     final otherStartMonthKeys = <String>[];
     final result = await store.mutate((
@@ -214,8 +226,9 @@ class LedgerBudgetCommands {
         if (existing.name != name.trim()) continue;
         if (existing.amountCents != amountCents) continue;
         if (existing.period != period) continue;
-        if (existing.dayOfMonth != dayOfMonth) continue;
-        if (existing.startMonthKey == startMonthKey) continue;
+        if (existing.dayOfMonth != effectiveDayOfMonth) continue;
+        if (existing.firstDueDate != (weekly ? firstDueDate : '')) continue;
+        if (existing.startMonthKey == effectiveStartMonth) continue;
         otherStartMonthKeys.add(existing.startMonthKey);
       }
       final subscription = Subscription(
@@ -224,10 +237,11 @@ class LedgerBudgetCommands {
         amountCents: amountCents,
         categoryId: categoryId,
         period: period,
-        dayOfMonth: dayOfMonth,
-        startMonthKey: startMonthKey,
+        dayOfMonth: effectiveDayOfMonth,
+        startMonthKey: effectiveStartMonth,
         active: true,
         createdAt: createdAt,
+        firstDueDate: weekly ? firstDueDate : '',
       );
       return (
         budgets: budgets,
@@ -242,6 +256,120 @@ class LedgerBudgetCommands {
     return CommandOutcome.okOf(<String, dynamic>{
       'subscription': created.toMap(),
       'otherStartMonthKeys': List<String>.of(otherStartMonthKeys),
+    });
+  }
+
+  /// 修改一项订阅（**只影响之后生成的账单**：已生成账单保留生成时快照）。
+  ///
+  /// 未传的字段保持原值；周订阅按首期到期日派生月份 / 日号。
+  Future<CommandOutcome> updateSubscription(
+    String subscriptionId, {
+    String? name,
+    int? amountCents,
+    String? categoryId,
+    String? period,
+    int? dayOfMonth,
+    String? startMonthKey,
+    String? firstDueDate,
+  }) async {
+    if (subscriptionId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    String? failure;
+    final result = await store.mutate((
+      List<MonthlyBudget> budgets,
+      List<Subscription> subscriptions,
+      List<PendingBill> bills,
+    ) {
+      final idx = subscriptions.indexWhere(
+        (Subscription s) => s.id == subscriptionId,
+      );
+      if (idx < 0) return null;
+      final before = subscriptions[idx];
+      final nextName = name ?? before.name;
+      final nameFailure = validateSubscriptionName(nextName);
+      if (nameFailure != null) {
+        failure = nameFailure;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final nextAmount = amountCents ?? before.amountCents;
+      if (nextAmount < 1 || nextAmount > 999999999) {
+        failure = errSubscriptionAmountInvalid;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final nextCategory = categoryId ?? before.categoryId;
+      if (!_isExpenseCategory(nextCategory)) {
+        failure = errSubscriptionCategoryInvalid;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final nextPeriod = period ?? before.period;
+      if (!budgetIsPeriod(nextPeriod)) {
+        failure = errSubscriptionPeriodInvalid;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final weekly = nextPeriod == 'weekly';
+      final nextFirstDue = weekly ? (firstDueDate ?? before.firstDueDate) : '';
+      if (weekly && !budgetIsWeeklyFirstDueDate(nextFirstDue)) {
+        failure = errSubscriptionFirstDueDateInvalid;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final nextStartMonth = weekly
+          ? nextFirstDue.substring(0, 7)
+          : (startMonthKey ?? before.startMonthKey);
+      if (!budgetIsMonthKey(nextStartMonth)) {
+        failure = errSubscriptionStartMonthInvalid;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final nextDay = weekly
+          ? int.parse(nextFirstDue.substring(8, 10))
+          : (dayOfMonth ?? before.dayOfMonth);
+      if (nextDay < 1 || nextDay > 31) {
+        failure = errSubscriptionDayInvalid;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final updated = Subscription(
+        id: before.id,
+        name: nextName.trim(),
+        amountCents: nextAmount,
+        categoryId: nextCategory,
+        period: nextPeriod,
+        dayOfMonth: nextDay,
+        startMonthKey: nextStartMonth,
+        active: before.active,
+        createdAt: before.createdAt,
+        firstDueDate: nextFirstDue,
+        effectiveFrom:
+            nextPeriod != before.period ||
+                nextFirstDue != before.firstDueDate ||
+                nextStartMonth != before.startMonthKey ||
+                nextDay != before.dayOfMonth
+            ? coreToIso(coreToday())
+            : before.effectiveFrom,
+      );
+      return (
+        budgets: budgets,
+        subscriptions: <Subscription>[
+          ...subscriptions.sublist(0, idx),
+          updated,
+          ...subscriptions.sublist(idx + 1),
+        ],
+        bills: bills,
+      );
+    });
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    if (failure != null) return CommandOutcome.failOf(failure!);
+    final updated = (result['subscriptions']! as List<Subscription>).firstWhere(
+      (Subscription s) => s.id == subscriptionId,
+      orElse: () => _emptySubscription,
+    );
+    return CommandOutcome.okOf(<String, dynamic>{
+      'subscription': updated.toMap(),
     });
   }
 
@@ -277,6 +405,8 @@ class LedgerBudgetCommands {
         dayOfMonth: before.dayOfMonth,
         startMonthKey: before.startMonthKey,
         active: active,
+        firstDueDate: before.firstDueDate,
+        effectiveFrom: before.effectiveFrom,
         createdAt: before.createdAt,
       );
       return (
@@ -369,37 +499,53 @@ class LedgerBudgetCommands {
     if (LedgerBudgetStore.isReadError(snapshot.state)) {
       return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
     }
-    final existing = <String>{
-      for (final bill in snapshot.bills)
-        '${bill.subscriptionId}|${bill.monthKey}',
-    };
-    final toCreate = <PendingBill>[];
-    final now = coreNow().millisecondsSinceEpoch;
-    for (final subscription in snapshot.subscriptions) {
-      if (!subscription.active) continue;
-      final dueDateKey = budgetSubscriptionDueDateKey(
-        startMonthKey: subscription.startMonthKey,
-        period: subscription.period,
-        dayOfMonth: subscription.dayOfMonth,
-        monthKey: monthKey,
-      );
-      if (dueDateKey.isEmpty) continue;
-      if (dueDateKey.compareTo(todayIso) > 0) continue;
-      final pair = '${subscription.id}|$monthKey';
-      if (existing.contains(pair)) continue;
-      toCreate.add(
-        PendingBill(
-          id: budgetPendingBillId(subscription.id, monthKey),
-          subscriptionId: subscription.id,
+    List<PendingBill> missing(
+      List<Subscription> subscriptions,
+      List<PendingBill> bills,
+    ) {
+      final existing = <String>{for (final bill in bills) _billKeyOf(bill)};
+      final ids = bills.map((b) => b.id).toSet();
+      final toCreate = <PendingBill>[];
+      final now = coreNow().millisecondsSinceEpoch;
+      for (final subscription in subscriptions) {
+        if (!subscription.active) continue;
+        final dueDates = budgetSubscriptionDueDatesInMonth(
+          startMonthKey: subscription.startMonthKey,
+          period: subscription.period,
+          dayOfMonth: subscription.dayOfMonth,
           monthKey: monthKey,
-          dueDateKey: dueDateKey,
-          amountCents: subscription.amountCents,
-          status: 'pending',
-          createdAt: now,
-        ),
-      );
+          firstDueDate: subscription.firstDueDate,
+        );
+        for (final dueDateKey in dueDates) {
+          if (dueDateKey.compareTo(todayIso) > 0) continue;
+          final pair = '${subscription.id}|$dueDateKey';
+          final id = subscription.period == 'weekly'
+              ? budgetPendingBillIdForDate(subscription.id, dueDateKey)
+              : budgetPendingBillId(subscription.id, monthKey);
+          if (dueDateKey.compareTo(subscription.effectiveFrom) < 0 ||
+              ids.contains(id) ||
+              existing.contains(pair)) {
+            continue;
+          }
+          toCreate.add(
+            PendingBill(
+              id: id,
+              categoryId: subscription.categoryId,
+              subscriptionName: subscription.name,
+              subscriptionId: subscription.id,
+              monthKey: monthKey,
+              dueDateKey: dueDateKey,
+              amountCents: subscription.amountCents,
+              status: 'pending',
+              createdAt: now,
+            ),
+          );
+        }
+      }
+      return toCreate;
     }
-    if (toCreate.isEmpty) {
+
+    if (missing(snapshot.subscriptions, snapshot.bills).isEmpty) {
       return CommandOutcome.okOf(<String, dynamic>{
         'monthKey': monthKey,
         'generated': 0,
@@ -411,17 +557,7 @@ class LedgerBudgetCommands {
       List<Subscription> subscriptions,
       List<PendingBill> bills,
     ) {
-      // ⚠️ 队列临界区内重核存在性（并发调用各读旧快照时仍只生成一条）。
-      final seen = <String>{
-        for (final bill in bills) '${bill.subscriptionId}|${bill.monthKey}',
-      };
-      final fresh = <PendingBill>[];
-      for (final bill in toCreate) {
-        final pair = '${bill.subscriptionId}|${bill.monthKey}';
-        if (seen.contains(pair)) continue;
-        seen.add(pair);
-        fresh.add(bill);
-      }
+      final fresh = missing(subscriptions, bills);
       createdCount = fresh.length;
       if (fresh.isEmpty) {
         return (budgets: budgets, subscriptions: subscriptions, bills: bills);
@@ -474,6 +610,8 @@ class LedgerBudgetCommands {
       final confirmed = PendingBill(
         id: before.id,
         subscriptionId: before.subscriptionId,
+        categoryId: before.categoryId,
+        subscriptionName: before.subscriptionName,
         monthKey: before.monthKey,
         dueDateKey: before.dueDateKey,
         amountCents: before.amountCents,
@@ -512,6 +650,83 @@ class LedgerBudgetCommands {
     });
   }
 
+  /// 延后一条待确认账单（pending → deferred；重复延后幂等）。
+  ///
+  /// 已确认 / 已忽略的账单不能倒退 → [errBillNotPending]，调用方刷新真实状态。
+  Future<CommandOutcome> deferBill(String billId) =>
+      _shiftBill(billId, from: 'pending', to: 'deferred');
+
+  /// 恢复一条已延后账单（deferred → pending；重复恢复幂等）。
+  Future<CommandOutcome> restoreBill(String billId) =>
+      _shiftBill(billId, from: 'deferred', to: 'pending');
+
+  Future<CommandOutcome> _shiftBill(
+    String billId, {
+    required String from,
+    required String to,
+  }) async {
+    if (billId.isEmpty) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    var unchanged = false;
+    var notAllowed = false;
+    final result = await store.mutate((
+      List<MonthlyBudget> budgets,
+      List<Subscription> subscriptions,
+      List<PendingBill> bills,
+    ) {
+      final idx = bills.indexWhere((PendingBill b) => b.id == billId);
+      if (idx < 0) return null;
+      final before = bills[idx];
+      if (before.status == to) {
+        unchanged = true;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      if (before.status != from) {
+        notAllowed = true;
+        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+      }
+      final shifted = PendingBill(
+        id: before.id,
+        subscriptionId: before.subscriptionId,
+        categoryId: before.categoryId,
+        subscriptionName: before.subscriptionName,
+        monthKey: before.monthKey,
+        dueDateKey: before.dueDateKey,
+        amountCents: before.amountCents,
+        status: to,
+        createdAt: before.createdAt,
+        ledgerEntryId: before.ledgerEntryId,
+        confirmedAt: before.confirmedAt,
+      );
+      return (
+        budgets: budgets,
+        subscriptions: subscriptions,
+        bills: <PendingBill>[
+          ...bills.sublist(0, idx),
+          shifted,
+          ...bills.sublist(idx + 1),
+        ],
+      );
+    });
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    if (notAllowed) return CommandOutcome.failOf(errBillNotPending);
+    final bill = (result['bills']! as List<PendingBill>).firstWhere(
+      (PendingBill b) => b.id == billId,
+      orElse: () => _emptyBill,
+    );
+    return CommandOutcome.okOf(<String, dynamic>{
+      'bill': bill.toMap(),
+      'unchanged': unchanged,
+    });
+  }
+
   /// 忽略一条待确认账单（用户明确说「这笔不记」；重复忽略幂等）。
   Future<CommandOutcome> dismissBill(String billId) async {
     if (billId.isEmpty) {
@@ -532,6 +747,8 @@ class LedgerBudgetCommands {
       final dismissed = PendingBill(
         id: before.id,
         subscriptionId: before.subscriptionId,
+        categoryId: before.categoryId,
+        subscriptionName: before.subscriptionName,
         monthKey: before.monthKey,
         dueDateKey: before.dueDateKey,
         amountCents: before.amountCents,
@@ -612,6 +829,11 @@ bool _hasOverlappingBudget(
 /// 同毫秒内建多条也不撞号的自增序号（只影响 id）。
 int _subscriptionSeq = 0;
 
+/// 账单唯一键：同一订阅的同一应扣日只能一条（旧账单缺应扣日时退回按月）。
+String _billKeyOf(PendingBill bill) => bill.dueDateKey.isEmpty
+    ? '${bill.subscriptionId}|${bill.monthKey}'
+    : '${bill.subscriptionId}|${bill.dueDateKey}';
+
 /// 空账单（`firstWhere` 的兜底形状）。
 const PendingBill _emptyBill = PendingBill(
   id: '',
@@ -620,6 +842,19 @@ const PendingBill _emptyBill = PendingBill(
   dueDateKey: '',
   amountCents: 0,
   status: '',
+  createdAt: 0,
+);
+
+/// 空订阅（`firstWhere` 的兜底形状）。
+const Subscription _emptySubscription = Subscription(
+  id: '',
+  name: '',
+  amountCents: 0,
+  categoryId: '',
+  period: '',
+  dayOfMonth: 0,
+  startMonthKey: '',
+  active: false,
   createdAt: 0,
 );
 
@@ -653,7 +888,7 @@ const String errSubscriptionAmountInvalid = 'subscription_amount_invalid';
 /// 原因码：订阅分类不是固定 16 类中的支出类。
 const String errSubscriptionCategoryInvalid = 'subscription_category_invalid';
 
-/// 原因码：订阅周期集外（只认 monthly / quarterly / yearly）。
+/// 原因码：订阅周期集外（只认 monthly / quarterly / yearly / weekly）。
 const String errSubscriptionPeriodInvalid = 'subscription_period_invalid';
 
 /// 原因码：订阅首次扣款月不是合法的 `YYYY-MM` 真实月份。
@@ -663,20 +898,28 @@ const String errSubscriptionStartMonthInvalid =
 /// 原因码：订阅扣款日越界（1–31 之外）。
 const String errSubscriptionDayInvalid = 'subscription_day_invalid';
 
+/// 原因码：周订阅的首期到期日不是真实日期（`YYYY-MM-DD`）。
+const String errSubscriptionFirstDueDateInvalid =
+    'subscription_first_due_date_invalid';
+
+/// 原因码：账单已不在待确认 / 已延后里（已确认、已忽略或被删），不能倒退。
+const String errBillNotPending = 'bill_not_pending';
+
 /// `addSubscription` 返回的 `otherStartMonthKeys` 非空时的**唯一披露文案**。
 ///
 /// ⚠️ **两个生产调用点必须共用本函数**：对话工具 `ledger.subscription.add` 的
 /// 成功卡（disclosures）与数据中心卡片的「登记订阅」弹层（卡片提示行）——
 /// 同一命令的两个入口对同一风险同一口径（否则一个披露、一个静默，见 C11）。
-/// 语义：改锚是合法操作，但旧锚那条会留在库里（本域没有订阅修改工具），
-/// 所以如实说「另记了一条」并给出唯一出路「先删了重登」。
+/// 语义：改锚是合法操作，但旧锚那条会留在库里（对话没有订阅修改工具），
+/// 所以如实说「另记了一条」并给出唯一出路「先删了重登，或在卡片里编辑」。
 ///
 /// 返回空串 = 没有需要披露的旧锚（调用方不展示任何东西）。
 String ledgerOtherStartMonthDisclosure(Iterable<String> otherStartMonthKeys) {
   final keys = otherStartMonthKeys.toSet().toList();
   if (keys.isEmpty) return '';
   return '已有同名同额同周期同扣款日的订阅（首次扣款 ${keys.join('、')}），'
-      '这次按新的首次扣款月另记了一条；要改原来那条，请先删了重登。';
+      '这次按新的首次扣款月另记了一条；要改原来那条，请先删了重登，'
+      '或在「预算与订阅」卡片里编辑。';
 }
 
 /// 原因码 → 可读文案（两入口同因；字面与对话工具 / 数据中心共用同一码表）。
@@ -721,11 +964,15 @@ String ledgerBudgetReasonText(String code) {
     case errSubscriptionCategoryInvalid:
       return '订阅入账只记支出，分类要选 16 类里的支出类。';
     case errSubscriptionPeriodInvalid:
-      return '周期只能是每月 / 每季度 / 每年。';
+      return '周期只能是每月 / 每季度 / 每年 / 每周。';
     case errSubscriptionStartMonthInvalid:
       return '首次扣款月要写成 YYYY-MM 这样的真实月份。';
     case errSubscriptionDayInvalid:
       return '扣款日要写 1 到 31 号。';
+    case errSubscriptionFirstDueDateInvalid:
+      return '每周订阅要填首次扣款日期（YYYY-MM-DD 真实日期）。';
+    case errBillNotPending:
+      return '这笔账单已经不在待确认里了（可能已确认、已忽略或被删），刷新后再看。';
     default:
       return '这条没能记上（$code）。';
   }

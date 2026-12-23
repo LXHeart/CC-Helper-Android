@@ -1975,8 +1975,15 @@ class ScheduledTaskEngine {
       );
     }
 
-    // ── 门 8：动作 + 发布 ────────────────────────────────────────────────
-    final action = await _runAction(task, scanDateKey: scanDateKey);
+    final action = await _runAction(
+      task,
+      scanDateKey:
+          task.actionKind == scheduledTaskActionCreateSchedule &&
+              task.action[scheduledTaskActionVersionKey] ==
+                  scheduledTaskCreateScheduleVersion
+          ? executionDateKey
+          : scanDateKey,
+    );
     if (action.error != null) {
       final written = await _finalize(
         taskId: task.id,
@@ -2106,7 +2113,11 @@ class ScheduledTaskEngine {
     }
     final CommandOutcome outcome;
     try {
-      outcome = await commands.add(title: title, dueISO: dueDate);
+      outcome = await commands.add(
+        title: title,
+        dueISO: dueDate,
+        note: scheduledTaskActionBodyOf(task) ?? '',
+      );
     } on Object {
       return (
         title: '',
@@ -2167,6 +2178,16 @@ class ScheduledTaskEngine {
     final location = locationRaw is String && locationRaw.trim().isNotEmpty
         ? locationRaw.trim()
         : null;
+    // 新语义（`action.version == 2`）：开始 = 该次计划触发时刻、固定 30 分钟，
+    // 正文进备注；跨午夜落次日（23:45 → 次日 00:15）。旧记录仍按原起止解释。
+    if (scheduledTaskCreateScheduleIsCurrent(task)) {
+      return _createScheduleCurrent(
+        task,
+        scanDateKey: scanDateKey,
+        title: title,
+        location: location,
+      );
+    }
     final CommandOutcome outcome;
     try {
       outcome = await commands.add(
@@ -2203,6 +2224,82 @@ class ScheduledTaskEngine {
     return (
       title: '$kScheduledTaskScheduleCreatedPrefix：$title',
       body: location == null ? when : '$when · $location',
+      error: null,
+      publishError: kScheduledTaskErrorNoticeFailed,
+    );
+  }
+
+  /// 新语义 `create_schedule`：开始 = 该次计划触发时刻、固定 [scheduledTaskCreateScheduleMinutes]
+  /// 分钟、正文进备注、地点保留（跨午夜时结束日落到次日）。
+  Future<({String title, String body, String? error, String publishError})>
+  _createScheduleCurrent(
+    ScheduledTaskRecord task, {
+    required String scanDateKey,
+    required String title,
+    required String? location,
+  }) async {
+    final commands = deps.scheduleCommands;
+    if (commands == null) {
+      return (
+        title: '',
+        body: '',
+        error:
+            '$kScheduledTaskErrorCreateScheduleFailed：'
+            '$kScheduledTaskErrorCommandsMissing',
+        publishError: kScheduledTaskErrorPublishFailed,
+      );
+    }
+    final triggerTime = scheduledTaskNormalizeTime(task.trigger.time);
+    final span = scheduledTaskScheduleSpanOf(triggerTime);
+    if (triggerTime == null || span == null) {
+      return (
+        title: '',
+        body: '',
+        error:
+            '$kScheduledTaskErrorCreateScheduleFailed：'
+            '$scheduledTaskErrorTimeRequired',
+        publishError: kScheduledTaskErrorPublishFailed,
+      );
+    }
+    final endTime = span.endTime;
+    final note = scheduledTaskActionBodyOf(task);
+    final CommandOutcome outcome;
+    try {
+      outcome = await commands.add(
+        title: title,
+        startDate: scanDateKey,
+        startTime: triggerTime,
+        endDate: span.nextDay ? todoAddDaysIso(scanDateKey, 1) : scanDateKey,
+        endTime: endTime,
+        location: location,
+        note: note ?? '',
+      );
+    } on Object {
+      return (
+        title: '',
+        body: '',
+        error:
+            '$kScheduledTaskErrorCreateScheduleFailed：'
+            '$kScheduledTaskErrorUnexpected',
+        publishError: kScheduledTaskErrorPublishFailed,
+      );
+    }
+    if (!outcome.ok) {
+      return (
+        title: '',
+        body: '',
+        error: '$kScheduledTaskErrorCreateScheduleFailed：${outcome.reason}',
+        publishError: kScheduledTaskErrorPublishFailed,
+      );
+    }
+    final body = <String>[
+      '$scanDateKey $triggerTime–$endTime',
+      ?location,
+      ?note,
+    ].join(' · ');
+    return (
+      title: '$kScheduledTaskScheduleCreatedPrefix：$title',
+      body: body,
       error: null,
       publishError: kScheduledTaskErrorNoticeFailed,
     );

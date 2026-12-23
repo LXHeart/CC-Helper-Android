@@ -19,6 +19,14 @@ import 'package:material_ui/material_ui.dart';
 
 const String _today = '2026-12-09';
 
+String _iso(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';
+
+String _dateOffset(int days) =>
+    _iso(DateTime.parse(_today).subtract(Duration(days: days)));
+
 SleepEntry _entry(String id, String date, int minutes, {int createdAt = 1}) =>
     SleepEntry(
       id: id,
@@ -77,7 +85,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('睡眠趋势'), findsOneWidget);
+      expect(find.text('记录趋势'), findsOneWidget);
       expect(find.byKey(const Key('sleep-trend-count')), findsOneWidget);
       expect(find.textContaining('记录 2 条'), findsOneWidget);
       expect(find.text('最新时长'), findsOneWidget);
@@ -107,6 +115,76 @@ void main() {
       expect(find.byKey(const Key('sleep-trend-data')), findsOneWidget);
       expect(find.byKey(const Key('sleep-trend-data-s1')), findsOneWidget);
       expect(find.byKey(const Key('sleep-trend-data-s2')), findsOneWidget);
+    });
+
+    testWidgets('近 7 天使用起床日窗口，区间统计与明细同步', (tester) async {
+      await _mountCard(
+        tester,
+        SleepListData(
+          entries: <SleepEntry>[
+            _entry('outside', _dateOffset(7), 510, createdAt: 1),
+            _entry('inside', _dateOffset(6), 450, createdAt: 2),
+          ],
+        ),
+      );
+
+      expect(find.byKey(const Key('sleep-trend-range-7')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sleep-trend-range-7')));
+      await tester.pumpAndSettle();
+      expect(find.text('近 7 天记录 1 条'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sleep-trend-expand')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sleep-trend-data-inside')), findsOneWidget);
+      expect(find.byKey(const Key('sleep-trend-data-outside')), findsNothing);
+    });
+
+    testWidgets('两天有记录、中间缺一天：各周期样本均为 2，平均 8 小时且不补空点', (
+      tester,
+    ) async {
+      await _mountCard(
+        tester,
+        SleepListData(
+          entries: <SleepEntry>[
+            _entry('s-newer', '2026-12-09', 450, createdAt: 2),
+            _entry('s-older', '2026-12-07', 510, createdAt: 1),
+          ],
+        ),
+      );
+      await tester.tap(find.byKey(const Key('sleep-trend-expand')));
+      await tester.pumpAndSettle();
+
+      for (final (suffix, label) in <(String, String)>[
+        ('7', '近 7 天记录 2 条'),
+        ('30', '近 30 天记录 2 条'),
+        ('90', '近 90 天记录 2 条'),
+        ('all', '全部记录 2 条'),
+      ]) {
+        await tester.tap(find.byKey(Key('sleep-trend-range-$suffix')));
+        await tester.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+        expect(find.text('8小时'), findsOneWidget);
+        expect(find.byKey(const Key('sleep-trend-data-s-newer')), findsOneWidget);
+        expect(find.byKey(const Key('sleep-trend-data-s-older')), findsOneWidget);
+        expect(find.text('2026-12-09'), findsOneWidget);
+        expect(find.text('2026-12-07'), findsOneWidget);
+        expect(find.text('2026-12-08'), findsNothing);
+      }
+    });
+
+    testWidgets('趋势图提供范围、样本数和平均时长摘要', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _mountCard(
+        tester,
+        SleepListData(
+          entries: <SleepEntry>[
+            _entry('s1', '2026-12-09', 450, createdAt: 2),
+            _entry('s2', '2026-12-08', 510, createdAt: 1),
+          ],
+        ),
+      );
+
+      expect(find.bySemanticsLabel('近 30 天睡眠趋势图，2 条记录，平均8小时'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('不含健康评价文案', (tester) async {

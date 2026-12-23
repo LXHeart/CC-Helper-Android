@@ -1,7 +1,7 @@
 // ============================================================================
 // data_center/ledger_budget_card.dart —— 记账页的预算与订阅卡片（P1-3）
 // ----------------------------------------------------------------------------
-// 位置：数据中心记账列表顶部（筛选区之上），与对话工具同一份数据、同一条
+// 入口：数据中心和记账列表的预算按钮，与对话工具同一份数据、同一条
 // 命令层、同一套校验（AUX-AC-31 两入口同因）。
 //
 //
@@ -16,9 +16,12 @@
 // 确认入账）沿用同一先例：**只改本域、不碰他域**，失败就地显示、不谎报。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../agent/commands/ledger_budget_commands.dart'
     show
         LedgerBudgetCommands,
@@ -26,6 +29,7 @@ import '../agent/commands/ledger_budget_commands.dart'
         errBudgetPeriodInvalid,
         errSubscriptionAmountInvalid,
         errSubscriptionDayInvalid,
+        errSubscriptionFirstDueDateInvalid,
         errSubscriptionNameEmpty,
         errSubscriptionNameTooLong,
         errSubscriptionStartMonthInvalid,
@@ -34,19 +38,27 @@ import '../agent/commands/ledger_budget_commands.dart'
 import '../agent/data_repositories.dart' show ledgerCategoryName;
 import '../agent/domain_models.dart' show RecordSource;
 import '../agent/ledger_budget_billing.dart'
-    show billConfirmReasonText, confirmSubscriptionBill;
+    show BillConfirmResult, billConfirmReasonText, confirmSubscriptionBill;
 import '../agent/tools/ledger_tools.dart'
     show formatMoney, parseLedgerAmountFen;
 import '../agent/tools/ledger_budget_tools.dart'
-    show billDueDateTag, subscriptionIdentityLabel;
+    show
+        subscriptionDeletionScope,
+        billDueDateTag,
+        subscriptionIdentityLabel,
+        subscriptionPeriodLabel;
 import '../core_logic/ledger/budget.dart'
     show
         budgetCustomPeriodKey,
         budgetIsMonthKey,
+        budgetIsWeeklyFirstDueDate,
+        budgetNextSubscriptionDueDate,
         budgetPeriodTypeCustom,
         budgetPeriodTypeMonth,
         budgetPermilleText,
         budgetUsedPermille;
+import '../core_logic/ledger/ledger.dart'
+    show ledgerCategoriesFor, ledgerTypeExpense;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
 import '../storage/envelope.dart';
 import '../tokens/app_tokens.dart';
@@ -54,7 +66,7 @@ import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
 import 'data_center_widgets.dart';
 
-/// 记账列表顶部的预算与订阅卡片。
+/// 预算与订阅页。
 class LedgerBudgetCard extends ConsumerStatefulWidget {
   /// 构造预算卡片。
   const LedgerBudgetCard({super.key});
@@ -63,7 +75,43 @@ class LedgerBudgetCard extends ConsumerStatefulWidget {
   ConsumerState<LedgerBudgetCard> createState() => _LedgerBudgetCardState();
 }
 
-class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
+class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard>
+    with WidgetsBindingObserver {
+  Timer? _midnight;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleRefresh();
+  }
+
+  void _scheduleRefresh() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      _refresh,
+    );
+  }
+
+  void _refresh() {
+    ref.invalidate(ledgerBudgetProvider);
+    _scheduleRefresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnight?.cancel();
+    super.dispose();
+  }
+
   String? _errorText;
 
   /// 登记订阅后的**如实提示**（不是错误）：另建了一条同名同额同周期同扣款日、
@@ -78,119 +126,169 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final async = ref.watch(ledgerBudgetProvider);
     return async.when(
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
+      loading: () => const SizedBox(
+        height: 128,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => _retryButton('预算与订阅读取失败'),
       data: (read) {
         if (read.failed || read.value == null) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text(
-              read.error ?? '预算与订阅读取失败',
-              key: const Key('ledger-budget-error'),
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color('sub'),
-              ),
-            ),
-          );
+          return _retryButton(read.error ?? '预算与订阅读取失败');
         }
         final view = read.value!;
-        final budgetLine = _budgetLineOf(view);
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: DataCenterCard(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '预算与订阅',
-                          style: TextStyle(
-                            fontSize: AppFontScale.rowTitle.size,
-                            fontWeight: FontWeight.w600,
-                            color: tokens.color('text'),
-                          ),
+        final budget = view.budgetCents;
+        final byId = {
+          for (final subscription in view.subscriptions)
+            subscription.id: subscription,
+        };
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: DataCenterCard(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _budgetLineOf(view),
+                        key: const Key('ledger-budget-line'),
+                        style: TextStyle(
+                          fontSize: AppFontScale.body.size,
+                          color: tokens.color('text'),
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                      TextButton(
-                        key: const Key('ledger-budget-set'),
-                        onPressed: () => _showBudgetDialog(context, view),
-                        child: const Text('设置预算'),
+                      if (budget != null && budget > 0) ...[
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(
+                          value: (view.spentCents / budget).clamp(0.0, 1.0),
+                          color: tokens.color('green'),
+                          backgroundColor: tokens.color('block'),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            const Expanded(child: Text('预算剩余')),
+                            Expanded(
+                              child: Text(
+                                formatMoney(budget - view.spentCents),
+                                textAlign: TextAlign.end,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          TextButton(
+                            style: recordActionStyle(tokens),
+                            key: const Key('ledger-budget-set'),
+                            onPressed: () => _showBudgetDialog(context, view),
+                            child: const Text('设置预算'),
+                          ),
+                          TextButton(
+                            style: recordActionStyle(tokens),
+                            key: const Key('ledger-subscription-add'),
+                            onPressed: () => _showSubscriptionDialog(context),
+                            child: const Text('登记订阅'),
+                          ),
+                        ],
                       ),
+                      if (_errorText != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Text(
+                          _errorText!,
+                          key: const Key('ledger-budget-error-text'),
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            color: tokens.color('danger'),
+                          ),
+                        ),
+                      ],
+                      if (_noticeText != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Text(
+                          _noticeText!,
+                          key: const Key('ledger-subscription-notice'),
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            color: tokens.color('sub'),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    budgetLine,
-                    key: const Key('ledger-budget-line'),
-                    style: TextStyle(
-                      fontSize: AppFontScale.body.size,
-                      color: tokens.color('text'),
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                  if (view.pendingBills.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 12),
-                    Text(
-                      '待确认账单（${view.pendingBills.length} 笔）',
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        color: tokens.color('sub'),
-                      ),
-                    ),
-                    for (final bill in view.pendingBills)
-                      _billRow(context, tokens, view, bill),
-                  ],
-                  if (view.subscriptions.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 12),
-                    Text(
-                      '订阅（${view.subscriptions.length} 项）',
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        color: tokens.color('sub'),
-                      ),
-                    ),
-                    for (final subscription in view.subscriptions)
-                      _subscriptionRow(context, tokens, subscription),
-                  ],
-                  const SizedBox(height: 8),
-                  TextButton(
-                    key: const Key('ledger-subscription-add'),
-                    onPressed: () => _showSubscriptionDialog(context),
-                    child: const Text('登记订阅'),
-                  ),
-                  if (_errorText != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      _errorText!,
-                      key: const Key('ledger-budget-error-text'),
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        color: tokens.color('danger'),
-                      ),
-                    ),
-                  ],
-                  if (_noticeText != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      _noticeText!,
-                      key: const Key('ledger-subscription-notice'),
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        color: tokens.color('sub'),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
+            if (view.pendingBills.isNotEmpty)
+              _section(
+                '待确认账单（${view.pendingBills.length} 笔）',
+                view.pendingBills,
+                (bill) =>
+                    _billRow(context, tokens, byId[bill.subscriptionId], bill),
+              ),
+            if (view.deferredBills.isNotEmpty)
+              _section(
+                '已延后（${view.deferredBills.length} 笔）',
+                view.deferredBills,
+                (bill) => _billRow(
+                  context,
+                  tokens,
+                  byId[bill.subscriptionId],
+                  bill,
+                  deferred: true,
+                ),
+                titleKey: const Key('ledger-deferred-title'),
+              ),
+            if (view.subscriptions.isNotEmpty)
+              _section(
+                '订阅（${view.subscriptions.length} 项）',
+                view.subscriptions,
+                (subscription) =>
+                    _subscriptionRow(context, tokens, subscription),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _retryButton(String message) => Center(
+    child: TextButton(
+      key: const Key('ledger-budget-error'),
+      onPressed: _refresh,
+      child: Text('$message，点击重试'),
+    ),
+  );
+
+  Widget _section<T>(
+    String title,
+    List<T> records,
+    Widget Function(T) row, {
+    Key? titleKey,
+  }) {
+    return SliverList.builder(
+      itemCount: records.length + 1,
+      itemBuilder: (_, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Text(title, key: titleKey),
+          );
+        }
+        return DataCenterCard(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: row(records[index - 1]),
           ),
         );
       },
@@ -220,56 +318,80 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
   Widget _billRow(
     BuildContext context,
     AppTokenSet tokens,
-    LedgerBudgetView view,
-    PendingBill bill,
-  ) {
-    var name = bill.subscriptionId;
-    var startMonthKey = '';
-    for (final s in view.subscriptions) {
-      if (s.id == bill.subscriptionId) {
-        name = s.name;
-        startMonthKey = s.startMonthKey;
-      }
-    }
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                name,
+    Subscription? subscription,
+    PendingBill bill, {
+    bool deferred = false,
+  }) {
+    final name = bill.subscriptionName.isEmpty
+        ? subscription?.name ?? bill.subscriptionId
+        : bill.subscriptionName;
+    final startMonthKey = subscription?.startMonthKey ?? '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  Text(
+                    // 两条「同名同额同周期同扣款日、只有锚不同」的订阅在同月各有一张
+                    // 账单，卡上只差锚点 → 账单行也带出首次扣款月（与工具卡同口径）。
+                    '扣款日 ${billDueDateTag(bill.dueDateKey, startMonthKey)}',
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: Text(
+                formatMoney(bill.amountCents),
                 style: TextStyle(
                   fontSize: AppFontScale.body.size,
+                  fontWeight: FontWeight.w600,
                   color: tokens.color('text'),
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
               ),
-              Text(
-                // 两条「同名同额同周期同扣款日、只有锚不同」的订阅在同月各有一张
-                // 账单，卡上只差锚点 → 账单行也带出首次扣款月（与工具卡同口径）。
-                '扣款日 ${billDueDateTag(bill.dueDateKey, startMonthKey)}',
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  color: tokens.color('sub'),
-                ),
+            ),
+          ],
+        ),
+        Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (deferred)
+              TextButton(
+                key: Key('ledger-bill-restore-${bill.id}'),
+                onPressed: () => _restoreBill(bill),
+                child: const Text('恢复'),
+              )
+            else ...<Widget>[
+              TextButton(
+                key: Key('ledger-bill-defer-${bill.id}'),
+                onPressed: () => _deferBill(bill),
+                child: const Text('稍后处理'),
+              ),
+              TextButton(
+                key: Key('ledger-bill-confirm-${bill.id}'),
+                onPressed: () => _confirmBill(context, bill),
+                child: const Text('确认入账'),
               ),
             ],
-          ),
-        ),
-        Text(
-          formatMoney(bill.amountCents),
-          style: TextStyle(
-            fontSize: AppFontScale.body.size,
-            fontWeight: FontWeight.w600,
-            color: tokens.color('text'),
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(width: 8),
-        TextButton(
-          key: Key('ledger-bill-confirm-${bill.id}'),
-          onPressed: () => _confirmBill(context, bill),
-          child: const Text('确认入账'),
+          ],
         ),
       ],
     );
@@ -281,51 +403,72 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     AppTokenSet tokens,
     Subscription subscription,
   ) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                subscription.name,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    subscription.name,
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  Text(
+                    // 与工具卡的订阅行 / 删除候选行同口径（单点拼法，避免两处漂移）。
+                    '${subscriptionIdentityLabel(subscription)} · '
+                    '${ledgerCategoryName(subscription.categoryId) ?? ''}',
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: Text(
+                formatMoney(subscription.amountCents),
                 style: TextStyle(
                   fontSize: AppFontScale.body.size,
+                  fontWeight: FontWeight.w600,
                   color: tokens.color('text'),
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
               ),
-              Text(
-                // 与工具卡的订阅行 / 删除候选行同口径（单点拼法，避免两处漂移）。
-                '${subscriptionIdentityLabel(subscription)} · '
-                '${ledgerCategoryName(subscription.categoryId) ?? ''}',
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        Text(
-          formatMoney(subscription.amountCents),
-          style: TextStyle(
-            fontSize: AppFontScale.body.size,
-            fontWeight: FontWeight.w600,
-            color: tokens.color('text'),
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-          ),
-        ),
-        Switch(
-          key: Key('ledger-subscription-active-${subscription.id}'),
-          value: subscription.active,
-          onChanged: (bool value) =>
-              _setSubscriptionActive(subscription, value),
-        ),
-        IconButton(
-          key: Key('ledger-subscription-delete-${subscription.id}'),
-          icon: LineIcon('trash', size: 18, color: tokens.color('sub')),
-          tooltip: '删除订阅',
-          onPressed: () => _deleteSubscription(context, subscription),
+        Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Switch(
+              key: Key('ledger-subscription-active-${subscription.id}'),
+              value: subscription.active,
+              onChanged: (bool value) =>
+                  _setSubscriptionActive(subscription, value),
+            ),
+            IconButton(
+              key: Key('ledger-subscription-edit-${subscription.id}'),
+              icon: LineIcon('edit', size: 18, color: tokens.color('sub')),
+              tooltip: '编辑订阅',
+              onPressed: () => _editSubscription(context, subscription),
+            ),
+            IconButton(
+              key: Key('ledger-subscription-delete-${subscription.id}'),
+              icon: LineIcon('trash', size: 18, color: tokens.color('sub')),
+              tooltip: '删除订阅',
+              onPressed: () => _deleteSubscription(context, subscription),
+            ),
+          ],
         ),
       ],
     );
@@ -340,13 +483,19 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
       });
       return;
     }
-    final result = await confirmSubscriptionBill(
-      ledger: ref.read(ledgerRepositoryProvider),
-      commands: _commands,
-      billId: bill.id,
-      todayIso: view.todayKey,
-      source: RecordSource.manual,
-    );
+    BillConfirmResult result;
+    try {
+      result = await confirmSubscriptionBill(
+        ledger: ref.read(ledgerRepositoryProvider),
+        commands: _commands,
+        billId: bill.id,
+        todayIso: view.todayKey,
+        source: RecordSource.manual,
+      );
+    } on Object {
+      if (mounted) setState(() => _errorText = '入账未完成，请重试。');
+      return;
+    }
     if (!mounted) return;
     if (!result.ok) {
       setState(() {
@@ -356,6 +505,46 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     }
     setState(() {
       _errorText = null;
+    });
+  }
+
+  /// 延后一条待确认账单（仍在卡上，可手动恢复）。
+  Future<void> _deferBill(PendingBill bill) async {
+    final outcome = await _commands.deferBill(bill.id);
+    if (!mounted) return;
+    setState(() {
+      _errorText = outcome.ok ? null : ledgerBudgetReasonText(outcome.reason);
+    });
+  }
+
+  /// 恢复一条已延后账单。
+  Future<void> _restoreBill(PendingBill bill) async {
+    final outcome = await _commands.restoreBill(bill.id);
+    if (!mounted) return;
+    setState(() {
+      _errorText = outcome.ok ? null : ledgerBudgetReasonText(outcome.reason);
+    });
+  }
+
+  /// 编辑一项订阅（只影响之后生成的账单；已生成账单保留原快照）。
+  Future<void> _editSubscription(
+    BuildContext context,
+    Subscription subscription,
+  ) async {
+    final todayKey =
+        ref.read(ledgerBudgetProvider).value?.value?.todayKey ?? '';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext _) => _SubscriptionEditDialog(
+        commands: _commands,
+        subscription: subscription,
+        todayKey: todayKey,
+      ),
+    );
+    if (!mounted || saved != true) return;
+    setState(() {
+      _errorText = null;
+      _noticeText = null;
     });
   }
 
@@ -379,6 +568,12 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
     BuildContext context,
     Subscription subscription,
   ) async {
+    final snapshot = await _commands.store.loadState();
+    if (!context.mounted) return;
+    if (snapshot.state != 'ok') {
+      setState(() => _errorText = '预算与订阅读取失败');
+      return;
+    }
     final allowed = await showStrongConfirm(
       context,
       title: '要删掉「${subscription.name}」这项订阅吗？',
@@ -386,8 +581,7 @@ class _LedgerBudgetCardState extends ConsumerState<LedgerBudgetCard> {
         // 删除不可撤销：弹层把「周期 · 扣款日 · 首次扣款」也列出来，用户才能
         // 核对即将删的是哪一条锚（与聊天工具确认单同口径的事实在此以范围行呈现）。
         subscriptionIdentityLabel(subscription),
-        '待确认与已忽略账单一并删。',
-        '已经确认入账的历史账目不受影响。',
+        subscriptionDeletionScope(snapshot.bills, subscription.id),
         '此操作不可撤销。',
       ],
       confirmLabel: '删除这项订阅',
@@ -653,10 +847,12 @@ class _SubscriptionFormDialog extends StatefulWidget {
 }
 
 class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
+  late String _category = 'otherExpense';
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _startMonthController = TextEditingController();
   final TextEditingController _dayController = TextEditingController();
+  final TextEditingController _firstDueController = TextEditingController();
   String _period = 'monthly';
   String _errorText = '';
 
@@ -666,6 +862,7 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
     _amountController.dispose();
     _startMonthController.dispose();
     _dayController.dispose();
+    _firstDueController.dispose();
     super.dispose();
   }
 
@@ -692,20 +889,31 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
               ),
               decoration: const InputDecoration(hintText: '每期金额（元），如 25'),
             ),
-            TextField(
-              key: const Key('ledger-subscription-start-month'),
-              controller: _startMonthController,
-              decoration: const InputDecoration(
-                hintText: '首次扣款月（YYYY-MM），如 2026-02',
+            if (_period == 'weekly')
+              TextField(
+                key: const Key('ledger-subscription-first-due'),
+                controller: _firstDueController,
+                decoration: const InputDecoration(
+                  hintText: '首期扣款日期（YYYY-MM-DD），如 2026-12-01',
+                ),
+              )
+            else ...<Widget>[
+              TextField(
+                key: const Key('ledger-subscription-start-month'),
+                controller: _startMonthController,
+                decoration: const InputDecoration(
+                  hintText: '首次扣款月（YYYY-MM），如 2026-02',
+                ),
               ),
-            ),
-            TextField(
-              key: const Key('ledger-subscription-day'),
-              controller: _dayController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: '扣款日 1–31，如 15'),
-            ),
+              TextField(
+                key: const Key('ledger-subscription-day'),
+                controller: _dayController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(hintText: '扣款日 1–31，如 15'),
+              ),
+            ],
             const SizedBox(height: 8),
+            _categoryPicker(_category, (id) => setState(() => _category = id)),
             DropdownButton<String>(
               key: const Key('ledger-subscription-period'),
               value: _period,
@@ -714,6 +922,7 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
                 DropdownMenuItem(value: 'monthly', child: Text('每月')),
                 DropdownMenuItem(value: 'quarterly', child: Text('每季度')),
                 DropdownMenuItem(value: 'yearly', child: Text('每年')),
+                DropdownMenuItem(value: 'weekly', child: Text('每周')),
               ],
               onChanged: (String? value) {
                 if (value == null) return;
@@ -761,28 +970,51 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
               });
               return;
             }
-            final startMonthKey = _startMonthController.text.trim();
-            if (!budgetIsMonthKey(startMonthKey)) {
-              setState(() {
-                _errorText = ledgerBudgetReasonText(
-                  errSubscriptionStartMonthInvalid,
-                );
-              });
-              return;
-            }
-            final day = int.tryParse(_dayController.text.trim());
-            if (day == null || day < 1 || day > 31) {
-              setState(() {
-                _errorText = ledgerBudgetReasonText(errSubscriptionDayInvalid);
-              });
-              return;
+            final weekly = _period == 'weekly';
+            var startMonthKey = '';
+            var day = 0;
+            var firstDueDate = '';
+            if (weekly) {
+              firstDueDate = _firstDueController.text.trim();
+              if (!budgetIsWeeklyFirstDueDate(firstDueDate)) {
+                setState(() {
+                  _errorText = ledgerBudgetReasonText(
+                    errSubscriptionFirstDueDateInvalid,
+                  );
+                });
+                return;
+              }
+              startMonthKey = firstDueDate.substring(0, 7);
+              day = int.parse(firstDueDate.substring(8, 10));
+            } else {
+              startMonthKey = _startMonthController.text.trim();
+              if (!budgetIsMonthKey(startMonthKey)) {
+                setState(() {
+                  _errorText = ledgerBudgetReasonText(
+                    errSubscriptionStartMonthInvalid,
+                  );
+                });
+                return;
+              }
+              final parsedDay = int.tryParse(_dayController.text.trim());
+              if (parsedDay == null || parsedDay < 1 || parsedDay > 31) {
+                setState(() {
+                  _errorText = ledgerBudgetReasonText(
+                    errSubscriptionDayInvalid,
+                  );
+                });
+                return;
+              }
+              day = parsedDay;
             }
             final outcome = await widget.commands.addSubscription(
               name: name,
+              categoryId: _category,
               amountCents: parsed.fen,
               period: _period,
               startMonthKey: startMonthKey,
               dayOfMonth: day,
+              firstDueDate: firstDueDate,
             );
             if (!outcome.ok) {
               setState(() {
@@ -809,3 +1041,280 @@ class _SubscriptionFormDialogState extends State<_SubscriptionFormDialog> {
     );
   }
 }
+
+/// 编辑订阅的弹层（改名称 / 金额 / 周期 / 扣款锚；保存前给新旧金额与下次扣款）。
+class _SubscriptionEditDialog extends StatefulWidget {
+  /// 构造编辑弹层。
+  const _SubscriptionEditDialog({
+    required this.commands,
+    required this.subscription,
+    required this.todayKey,
+  });
+
+  /// 记账闭环命令层。
+  final LedgerBudgetCommands commands;
+
+  /// 要编辑的订阅。
+  final Subscription subscription;
+
+  /// 设备本地今天（`YYYY-MM-DD`；算下次扣款日）。
+  final String todayKey;
+
+  @override
+  State<_SubscriptionEditDialog> createState() =>
+      _SubscriptionEditDialogState();
+}
+
+class _SubscriptionEditDialogState extends State<_SubscriptionEditDialog> {
+  late String _category = widget.subscription.categoryId;
+  late final TextEditingController _name = TextEditingController(
+    text: widget.subscription.name,
+  );
+  late final TextEditingController _amount = TextEditingController(
+    text: (widget.subscription.amountCents / 100).toStringAsFixed(2),
+  );
+  late final TextEditingController _day = TextEditingController(
+    text: '${widget.subscription.dayOfMonth}',
+  );
+  late final TextEditingController _startMonth = TextEditingController(
+    text: widget.subscription.startMonthKey,
+  );
+  late final TextEditingController _firstDue = TextEditingController(
+    text: widget.subscription.firstDueDate,
+  );
+  late String _period = widget.subscription.period;
+  String _errorText = '';
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    _day.dispose();
+    _startMonth.dispose();
+    _firstDue.dispose();
+    super.dispose();
+  }
+
+  /// 保存前的落点说明：旧金额 → 新金额 · 周期 · 下次扣款日。
+  String get _preview {
+    final parsed = parseLedgerAmountFen(_amount.text.trim());
+    final nextAmount = parsed.isOk ? formatMoney(parsed.fen) : '按输入';
+    final weekly = _period == 'weekly';
+    final startMonthKey = weekly
+        ? _firstDue.text.trim()
+        : _startMonth.text.trim();
+    final nextDue = budgetNextSubscriptionDueDate(
+      startMonthKey: weekly && startMonthKey.length >= 7
+          ? startMonthKey.substring(0, 7)
+          : startMonthKey,
+      period: _period,
+      dayOfMonth: int.tryParse(_day.text.trim()) ?? 0,
+      fromDateKey: widget.todayKey,
+      firstDueDate: weekly ? _firstDue.text.trim() : '',
+    );
+    return '旧金额 ${formatMoney(widget.subscription.amountCents)} → '
+        '新金额 $nextAmount · ${subscriptionPeriodLabel(_period)} · '
+        '下次扣款 ${nextDue.isEmpty ? '算不出来（检查扣款锚）' : nextDue}。'
+        '已生成的账单保留原金额。';
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(
+        () => _errorText = ledgerBudgetReasonText(errSubscriptionNameEmpty),
+      );
+      return;
+    }
+    final parsed = parseLedgerAmountFen(_amount.text.trim());
+    if (!parsed.isOk) {
+      setState(
+        () => _errorText = ledgerBudgetReasonText(errSubscriptionAmountInvalid),
+      );
+      return;
+    }
+    final weekly = _period == 'weekly';
+    final firstDueDate = weekly ? _firstDue.text.trim() : '';
+    if (weekly && !budgetIsWeeklyFirstDueDate(firstDueDate)) {
+      setState(
+        () => _errorText = ledgerBudgetReasonText(
+          errSubscriptionFirstDueDateInvalid,
+        ),
+      );
+      return;
+    }
+    final startMonthKey = weekly
+        ? firstDueDate.substring(0, 7)
+        : _startMonth.text.trim();
+    if (!weekly && !budgetIsMonthKey(startMonthKey)) {
+      setState(
+        () => _errorText = ledgerBudgetReasonText(
+          errSubscriptionStartMonthInvalid,
+        ),
+      );
+      return;
+    }
+    final day = weekly
+        ? int.parse(firstDueDate.substring(8, 10))
+        : int.tryParse(_day.text.trim()) ?? 0;
+    if (!weekly && (day < 1 || day > 31)) {
+      setState(
+        () => _errorText = ledgerBudgetReasonText(errSubscriptionDayInvalid),
+      );
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _errorText = '';
+    });
+    final outcome = await widget.commands.updateSubscription(
+      widget.subscription.id,
+      name: name,
+      categoryId: _category,
+      amountCents: parsed.fen,
+      period: _period,
+      startMonthKey: weekly ? '' : startMonthKey,
+      dayOfMonth: weekly ? 0 : day,
+      firstDueDate: weekly ? firstDueDate : '',
+    );
+    if (!mounted) return;
+    if (!outcome.ok) {
+      setState(() {
+        _saving = false;
+        _errorText = ledgerBudgetReasonText(outcome.reason);
+      });
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final weekly = _period == 'weekly';
+    return AlertDialog(
+      title: const Text('编辑订阅'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            TextField(
+              key: const Key('ledger-subscription-edit-name'),
+              controller: _name,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(hintText: '订阅名称'),
+            ),
+            TextField(
+              key: const Key('ledger-subscription-edit-amount'),
+              controller: _amount,
+              onChanged: (_) => setState(() {}),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(hintText: '每期金额（元）'),
+            ),
+            _categoryPicker(_category, (id) => setState(() => _category = id)),
+            DropdownButton<String>(
+              key: const Key('ledger-subscription-edit-period'),
+              value: _period,
+              isExpanded: true,
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: 'monthly', child: Text('每月')),
+                DropdownMenuItem(value: 'quarterly', child: Text('每季度')),
+                DropdownMenuItem(value: 'yearly', child: Text('每年')),
+                DropdownMenuItem(value: 'weekly', child: Text('每周')),
+              ],
+              onChanged: (String? value) {
+                if (value == null) return;
+                setState(() => _period = value);
+              },
+            ),
+            if (weekly)
+              TextField(
+                key: const Key('ledger-subscription-edit-first-due'),
+                controller: _firstDue,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  hintText: '首期扣款日期（YYYY-MM-DD）',
+                ),
+              )
+            else ...<Widget>[
+              TextField(
+                key: const Key('ledger-subscription-edit-day'),
+                controller: _day,
+                onChanged: (_) => setState(() {}),
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(hintText: '扣款日 1–31'),
+              ),
+              TextField(
+                key: const Key('ledger-subscription-edit-start-month'),
+                controller: _startMonth,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(hintText: '首次扣款月（YYYY-MM）'),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              _preview,
+              key: const Key('ledger-subscription-edit-preview'),
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                color: tokens.color('sub'),
+              ),
+            ),
+            if (_errorText.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                _errorText,
+                key: const Key('ledger-subscription-edit-error'),
+                style: TextStyle(color: tokens.color('danger')),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          key: const Key('ledger-subscription-edit-save'),
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? '保存中…' : '保存'),
+        ),
+      ],
+    );
+  }
+}
+
+Widget _categoryPicker(String value, ValueChanged<String> onChanged) =>
+    DropdownButton<String>(
+      key: const Key('ledger-subscription-category'),
+      isExpanded: true,
+      value: value,
+      items: [
+        for (final id in ledgerCategoriesFor(ledgerTypeExpense))
+          DropdownMenuItem(
+            value: id,
+            child: Text('分类 · ${ledgerCategoryName(id) ?? id}'),
+          ),
+      ],
+      onChanged: (id) {
+        if (id != null) onChanged(id);
+      },
+    );
+
+/// 从数据中心直接进入预算与订阅。
+void openBudgetPage(BuildContext context) {
+  Navigator.of(context).push(IslandRoute<void>(builder: (_) => budgetPage));
+}
+
+/// 灵动岛和记账列表共用的预算页。
+const budgetPage = Scaffold(
+  appBar: DataCenterAppBar(title: '预算与订阅'),
+  body: SafeArea(child: LedgerBudgetCard()),
+);

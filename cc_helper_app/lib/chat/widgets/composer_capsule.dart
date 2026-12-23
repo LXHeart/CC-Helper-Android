@@ -4,11 +4,21 @@ import '../../tokens/app_tokens.dart';
 
 /// Theme-token styled shell for the bottom chat composer capsule.
 ///
-/// 方向 C（原型 .composer）：白卡底、r-composer 30 圆角、无描边、常驻 sh2
-/// 投影；B 的「聚焦转 primary-deep 描边」随 line-input 描边一起移除。
+/// Obsidian chat input shell with a card surface, fine border and light shadow.
 class ComposerCapsule extends StatelessWidget {
   /// Creates a capsule.
-  const ComposerCapsule({super.key, required this.child});
+  const ComposerCapsule({
+    super.key,
+    required this.child,
+    this.recording = false,
+    this.cancelArmed = false,
+  });
+
+  /// 是否正在录音。
+  final bool recording;
+
+  /// 松开手指是否取消。
+  final bool cancelArmed;
 
   /// Capsule contents.
   final Widget child;
@@ -19,11 +29,18 @@ class ComposerCapsule extends StatelessWidget {
     return Container(
       key: const Key('chat-capsule'),
       constraints: const BoxConstraints(minHeight: 58),
-      padding: const EdgeInsets.fromLTRB(14, 7, 8, 7),
+      padding: const EdgeInsets.fromLTRB(13, 6, 7, 6),
       decoration: BoxDecoration(
-        color: tokens.color('card'),
+        color: tokens.color(
+          recording ? (cancelArmed ? 'cancel-bg' : 'mint') : 'card',
+        ),
+        border: Border.all(
+          color: tokens.color(
+            recording ? (cancelArmed ? 'danger' : 'green') : 'line',
+          ),
+        ),
         borderRadius: BorderRadius.all(tokens.radius('r-composer')),
-        boxShadow: tokens.shadow('sh2'),
+        boxShadow: tokens.shadow('sh1'),
       ),
       clipBehavior: Clip.antiAlias,
       child: child,

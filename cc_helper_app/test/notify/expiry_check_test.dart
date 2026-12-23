@@ -235,6 +235,20 @@ void main() {
       ]);
     });
 
+    test('提前 7 天：刚好到阈值入选，超过一天排除', () {
+      final picked = expiryCheckCandidates(
+        records: <ExpiryRecord>[
+          _item('exact', '刚好七天的牛奶', days: 7),
+          _item('over', '还有八天的果汁', days: 8),
+        ],
+        today: _today,
+        aheadDays: 7,
+      );
+      expect(picked.map((ExpiryRecord record) => record.id).toList(), <String>[
+        'exact',
+      ]);
+    });
+
     test('已归档 / 先别提醒的物品不入选（不越过用户意图）', () {
       final picked = expiryCheckCandidates(
         records: <ExpiryRecord>[

@@ -188,4 +188,45 @@ void main() {
     expect(state.result(), isFalse, reason: '系统返回关闭强确认返回 false');
     expect(state.entryFocus.hasFocus, isTrue, reason: '系统返回后焦点还给触发入口');
   });
+
+  testWidgets('连续点危险执行只关闭并返回一次，不连带弹出底层页面', (tester) async {
+    var completed = 0;
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: Builder(
+          builder: (BuildContext context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () async {
+                  result = await showStrongConfirm(
+                    context,
+                    title: '确认清空吗？',
+                    scopeLines: const <String>['会清空明确指定的数据。'],
+                    confirmLabel: '清空测试数据',
+                  );
+                  completed += 1;
+                },
+                child: const Text('进入确认'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('进入确认'));
+    await tester.pumpAndSettle();
+
+    final confirm = find.widgetWithText(OutlinedButton, '清空测试数据');
+    final button = tester.widget<OutlinedButton>(confirm);
+    button.onPressed!();
+    button.onPressed!();
+    await tester.pumpAndSettle();
+
+    expect(result, isTrue);
+    expect(completed, 1);
+    expect(find.text('进入确认'), findsOneWidget, reason: '底层入口页仍在，没有多弹一次');
+  });
 }

@@ -392,11 +392,6 @@ void main() {
   });
 
   testWidgets('晨间卡「查看今日规划」打开今日规划页（C1）', (tester) async {
-    // 首屏没有用户消息时页面按「空态引导顶部对齐视口顶」定位（ChatPage
-    // `_jumpToLatest`），引导占到 ~571 逻辑像素高，默认 800×600 视口下
-    // 上方的仪式卡根本不被 ListView 布局（`find.text` 找不到）。
-    // 本用例要验证的是 CTA 导航，不是首屏定位 → 放大视口让整条消息流
-    // 都参与布局（同目录 `briefing_render_test.dart` 的既有做法）。
     tester.view.physicalSize = const Size(900, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -421,6 +416,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('查看今日规划'), findsOneWidget, reason: '前置：当日首次进对话出晨间卡');
 
+    expect(
+      tester.getTopLeft(find.text('查看今日规划')).dy,
+      greaterThan(
+        tester.getBottomLeft(find.byKey(const Key('island-capsule'))).dy,
+      ),
+    );
     await tester.tap(find.text('查看今日规划'));
     await tester.pumpAndSettle();
     expect(find.byType(DailyPlanPage), findsOneWidget);

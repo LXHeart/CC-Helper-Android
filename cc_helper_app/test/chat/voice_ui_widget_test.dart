@@ -15,7 +15,6 @@ import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
-import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,7 +218,10 @@ void main() {
       final gesture = await _hold(tester);
       await gesture.moveBy(const Offset(0, -70));
       await tester.pump();
-      expect(find.text('松手取消，移回继续'), findsOneWidget);
+      expect(
+        find.byKey(const Key('voice-recording-instruction')),
+        findsOneWidget,
+      );
       await gesture.up();
       await tester.pumpAndSettle();
       expect(recorder.cancelCalls, 1);
@@ -247,97 +249,45 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('松手取消，移回继续'), findsOneWidget);
+      expect(
+        find.byKey(const Key('voice-recording-instruction')),
+        findsOneWidget,
+      );
       expect(tester.binding.hasScheduledFrame, isFalse);
     },
   );
 
-  group('方向 C 浮层（提案 §5.1 第 8 条）', () {
-    testWidgets('整屏遮罩 + 品牌整卡头像 + 只留「聆听中」的状态胶囊', (tester) async {
-      await tester.pumpWidget(
-        _app(
-          // 整屏浮层需要满幅紧约束（Scaffold body）。
-          const VoiceRecordingOverlay(cancelArmed: false),
-        ),
-      );
-      // ⚠️ 录音律动是 repeat() 常转动画（overlay:57）→ pumpAndSettle 永不落定；
-      //   固定推进 300ms 让入场动画播完即可，断言不依赖静止。
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // 整屏遮罩盖满视口（提案：按参考图做成整屏淡化遮罩）。
-      final veilRect = tester.getRect(
-        find.byKey(const Key('voice-recording-veil')),
-      );
-      expect(veilRect.top, lessThanOrEqualTo(0));
-      expect(
-        veilRect.bottom,
-        greaterThanOrEqualTo(
-          tester.view.physicalSize.height / tester.view.devicePixelRatio,
-        ),
-      );
-      // 根节点仍是 IgnorePointer（指针穿透契约不变）。
-      expect(
-        tester
-            .widget<IgnorePointer>(
-              find.byKey(const Key('voice-recording-overlay')),
-            )
-            .ignoring,
-        isTrue,
-      );
-      // 顶部品牌头像（**品牌整卡图裁成圆形**）+ 状态胶囊。
-      expect(find.byKey(const Key('voice-recording-avatar')), findsOneWidget);
-      expect(find.byKey(const Key('voice-recording-pill')), findsOneWidget);
-      // ⚠️ 胶囊里**只留「聆听中」**（用户 2026-12-07 裁决 ③：品牌名一律去掉）。
-      expect(find.text('聆听中'), findsOneWidget);
-      expect(find.text('CC'), findsNothing, reason: '语音浮层胶囊不再带品牌名');
-      final lineIcons = tester
-          .widgetList<LineIcon>(find.byType(LineIcon))
-          .map((icon) => icon.name)
-          .toList();
-      expect(lineIcons, contains('mic'), reason: '胶囊里只剩麦克风图标');
-      // 发送态提示文案一字不差 + 纯白前景。
-      final instruction = tester.widget<Text>(find.text('松手发送，上移取消'));
-      expect(instruction.style!.color, AppTokens.light.color('chart-text'));
-    });
-
-    testWidgets('取消态：提示与点阵转 cancel-fg，头像胶囊仍在', (tester) async {
-      await tester.pumpWidget(
-        _app(const VoiceRecordingOverlay(cancelArmed: true)),
-      );
-      // ⚠️ 同上：律动 repeat() 不落定 → 固定推进时间。
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // 提示文案一字不差（既有断言兼容），颜色取取消红（用户裁决：淡粉底 + 红字）。
-      final instruction = tester.widget<Text>(find.text('松手取消，移回继续'));
-      expect(instruction.style!.color, AppTokens.light.color('cancel-fg'));
-      expect(instruction.style!.fontWeight, FontWeight.w600);
-      expect(find.byKey(const Key('voice-recording-avatar')), findsOneWidget);
-      expect(find.text('聆听中'), findsOneWidget);
-      final paint = tester.widget<CustomPaint>(
-        find.byKey(const Key('voice-recording-rhythm')),
-      );
-      var dots = 0;
-      var allCorrect = true;
-      expect(
-        (Canvas canvas) => paint.painter!.paint(canvas, const Size(272, 20)),
-        paints..everything((method, args) {
-          if (method != #drawRRect) return true;
-          dots++;
-          final rect = args[0] as RRect;
-          final color = (args[1] as Paint).color;
-          final expected = AppTokens.light.color('cancel-fg');
-          allCorrect =
-              allCorrect &&
-              (rect.height - 5).abs() < .001 &&
-              (rect.width - 2.6).abs() < .001 &&
-              (color.toARGB32() & 0x00FFFFFF) ==
-                  (expected.toARGB32() & 0x00FFFFFF);
-          return true;
-        }),
-      );
-      expect(dots, 57);
-      expect(allCorrect, isTrue, reason: '取消态57个短圆点的几何和前景色直接验证');
-    });
+  testWidgets('录音波形在输入栏上方，取消时变红且计时连续', (tester) async {
+    await tester.pumpWidget(
+      _app(const VoiceRecordingOverlay(cancelArmed: false)),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('00:02'), findsOneWidget);
+    expect(find.text('正在聆听'), findsOneWidget);
+    expect(find.text('松开发送，上滑取消'), findsOneWidget);
+    expect(find.byKey(const Key('voice-recording-veil')), findsNothing);
+    await tester.pumpWidget(
+      _app(const VoiceRecordingOverlay(cancelArmed: true)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('00:03'), findsOneWidget);
+    final instruction = tester.widget<Text>(find.text('松开取消'));
+    expect(instruction.style!.color, AppTokens.light.color('danger'));
+    final wave = tester.widget<CustomPaint>(
+      find.byKey(const Key('voice-recording-rhythm')),
+    );
+    var bars = 0;
+    expect(
+      (Canvas canvas) => wave.painter!.paint(canvas, wave.size),
+      paints..everything((method, args) {
+        if (method != #drawRRect) return true;
+        bars++;
+        return (args[0] as RRect).width == 4 &&
+            (args[1] as Paint).color.toARGB32() ==
+                AppTokens.light.color('danger').toARGB32();
+      }),
+    );
+    expect(bars, 15);
   });
 
   testWidgets('overlong async transcript never replaces newer typing', (
@@ -476,13 +426,13 @@ void main() {
     playback.retain('voice-ui', Uint8List.fromList(<int>[1, 2, 3]));
     await tester.pump();
     final button = find.byKey(const Key('chat-voice-play-voice-ui'));
-    expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
+    expect(tester.widget<GestureDetector>(button).onTap, isNotNull);
     await tester.tap(button);
     await tester.pump();
-    expect(find.text('暂停语音'), findsOneWidget);
+    expect(find.byIcon(Icons.pause), findsOneWidget);
     await tester.tap(button);
     await tester.pump();
-    expect(find.text('播放语音'), findsOneWidget);
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
   });
 
   for (final status in VoiceMessageStatus.values) {
@@ -514,10 +464,10 @@ void main() {
           expect(find.text('仅本次打开期间可回放'), findsOneWidget);
           expect(
             tester
-                .widget<OutlinedButton>(
+                .widget<GestureDetector>(
                   find.byKey(const Key('chat-voice-play-voice-ui')),
                 )
-                .onPressed,
+                .onTap,
             isNull,
             reason: '历史消息没有内存缓存时不得假装可回放',
           );
@@ -530,6 +480,22 @@ void main() {
           expect(find.text('请再按住说一次。'), findsOneWidget);
           expect(find.byKey(const Key('chat-abandon-button')), findsOneWidget);
         } else {
+          expect(
+            find.byKey(const Key('chat-voice-transcript-voice-ui')),
+            findsNothing,
+            reason: '转写默认收起，长按后才出现转文字入口',
+          );
+          await tester.longPress(
+            find.byKey(const Key('chat-voice-playback-row-voice-ui')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('转文字'), findsOneWidget);
+          await tester.tap(find.text('转文字'));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('chat-voice-transcript-voice-ui')),
+            findsOneWidget,
+          );
           expect(find.text('记一笔午餐35'), findsOneWidget);
         }
       },

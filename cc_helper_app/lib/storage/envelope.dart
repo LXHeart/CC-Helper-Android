@@ -1,3 +1,5 @@
+import '../core_logic/record_image_names.dart';
+
 // ============================================================================
 // C-1 · 主信封与独立存储键的 Dart schema
 // 2026-12-05：另加个人记忆独立键，备份扩为 15 键，主信封版本保持不变。
@@ -611,6 +613,94 @@ class Note {
   );
 }
 
+/// 笔记修改历史的一条：**改之前那一版**的快照（只读，不参与检索与出网）。
+///
+/// ⚠️ 只存**显式标题**（`title` 可空）；正文首行派生标题在展示时现算，
+///   不把派生标题反写成用户填过的标题。
+/// ⚠️ 附件摘要按原字段独立保存（与正文分开），历史里也不改正文。
+/// ⚠️ 与当前笔记分集合存（信封 `history` 键）；删除笔记连带清它的历史。
+class NoteHistoryEntry {
+  /// 构造一条历史快照。
+  const NoteHistoryEntry({
+    required this.noteId,
+    required this.savedAt,
+    required this.body,
+    this.title,
+    this.tags = const <String>[],
+    this.attachmentSummary,
+  });
+
+  /// 原记录 ID（删除笔记时据此连带清理）。
+  final String noteId;
+
+  /// 这次修改的时刻（快照被推入的时间）。
+  final int savedAt;
+
+  /// 修改前的显式标题（可空 = 当时走派生标题）。
+  final String? title;
+
+  /// 修改前的完整正文。
+  final String body;
+
+  /// 修改前的标签副本。
+  final List<String> tags;
+
+  /// 修改前的附件摘要（可空）。
+  final String? attachmentSummary;
+
+  /// 展示标题（显式标题优先，否则按当时正文首行现算）。
+  String get displayTitle {
+    final explicit = title;
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    final text = body.trim();
+    final idx = text.indexOf('\n');
+    final line = (idx < 0 ? text : text.substring(0, idx)).trim();
+    return line.isEmpty ? '（空笔记）' : line;
+  }
+
+  /// 存储形态（空值不写，旧读侧忽略未知字段即可）。
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'noteId': noteId,
+    'savedAt': savedAt,
+    'title': title,
+    'body': body,
+    'tags': tags,
+    'attachmentSummary': attachmentSummary,
+  };
+}
+
+/// 单篇笔记默认保留的修改记录条数（F2；运行时以设置项 1–1000 为准）。
+const int kNoteHistoryDefaultLimit = 10;
+
+/// 修改记录保留条数的下限（含）。
+const int kNoteHistoryMinLimit = 1;
+
+/// 修改记录保留条数的上限（含）。
+const int kNoteHistoryMaxLimit = 1000;
+
+/// 历史条目归一化（脏数据收敛；身份字段不合法 → null = 丢弃该条）。
+///
+/// 历史是辅助数据：单条坏掉只丢这一条，不把整篇笔记判成损坏（与笔记
+/// 条目「静默丢 = 损坏」的口径不同，这里丢的是快照、不是现值）。
+NoteHistoryEntry? normalizeNoteHistoryEntry(Object? raw) {
+  if (raw is! Map) return null;
+  final noteId = raw['noteId'];
+  final body = raw['body'];
+  if (noteId is! String || noteId.isEmpty) return null;
+  if (body is! String || body.isEmpty) return null;
+  final savedAt = raw['savedAt'];
+  if (savedAt is! num || !savedAt.isFinite) return null;
+  final title = raw['title'];
+  return NoteHistoryEntry(
+    noteId: noteId,
+    savedAt: savedAt.toInt(),
+    title: title is String && title.isNotEmpty ? title : null,
+    body: body,
+    tags: normalizeNoteTags(raw['tags']),
+    attachmentSummary: normalizeNoteAttachmentSummary(raw['attachmentSummary']),
+  );
+}
+
 /// 习惯信封（独立键 [StorageKeys.habits]；版本 1，§2.1）。
 ///
 /// ⚠️ **两数组同信封**：删除习惯连带打卡在**同一提交**内原子完成
@@ -878,6 +968,7 @@ class ScheduleEvent {
     this.source = 'manual',
     this.lastRemindedAtMs,
     this.estimatedMinutes,
+    this.images = const <String>[],
   });
 
   /// 事件 id。
@@ -937,6 +1028,9 @@ class ScheduleEvent {
   /// （PA-1A · 设计第三章 §3.2）。
   final int? estimatedMinutes;
 
+  /// 本机记录图片引用（最多三张；只存应用私有文件名）。
+  final List<String> images;
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'id': id,
@@ -956,6 +1050,7 @@ class ScheduleEvent {
     'source': source,
     'lastRemindedAtMs': lastRemindedAtMs,
     'estimatedMinutes': estimatedMinutes,
+    if (images.isNotEmpty) 'images': images,
   };
 
   /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空标题 / 非法开始日
@@ -984,6 +1079,7 @@ class ScheduleEvent {
     estimatedMinutes: map['estimatedMinutes'] is num
         ? (map['estimatedMinutes']! as num).toInt()
         : null,
+    images: normalizeRecordImageNames(map['images']),
   );
 
   /// 复制一份并替换给定字段。
@@ -1012,6 +1108,7 @@ class ScheduleEvent {
     bool clearLastRemindedAtMs = false,
     int? estimatedMinutes,
     bool clearEstimatedMinutes = false,
+    List<String>? images,
   }) {
     return ScheduleEvent(
       id: id,
@@ -1039,6 +1136,7 @@ class ScheduleEvent {
       estimatedMinutes: clearEstimatedMinutes
           ? null
           : (estimatedMinutes ?? this.estimatedMinutes),
+      images: images ?? this.images,
     );
   }
 }
@@ -1126,10 +1224,15 @@ class Subscription {
     required this.startMonthKey,
     required this.active,
     required this.createdAt,
+    this.effectiveFrom = '',
+    this.firstDueDate = '',
   });
 
   /// 订阅 id。
   final String id;
+
+  /// 最近一次扣款规则变更的生效日期。
+  final String effectiveFrom;
 
   /// 名称（1~30 码点，单行；校验在命令层）。
   final String name;
@@ -1140,8 +1243,14 @@ class Subscription {
   /// 入账分类 id（**固定 16 类中的支出类**；默认 `otherExpense`）。
   final String categoryId;
 
-  /// 周期：`monthly` / `quarterly` / `yearly`。
+  /// 周期：`monthly` / `quarterly` / `yearly` / `weekly`。
   final String period;
+
+  /// 每周订阅的首期到期日（`YYYY-MM-DD`；其余周期为空串）。
+  ///
+  /// 周订阅按它 + 7 天枚举到期点；`startMonthKey` / `dayOfMonth` 由它派生，
+  /// 只为旧读侧兼容保留。
+  final String firstDueDate;
 
   /// 每期扣款日（1~31；超当月天数按月末钳制，见 budget.dart）。
   final int dayOfMonth;
@@ -1159,6 +1268,7 @@ class Subscription {
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'id': id,
+    if (effectiveFrom.isNotEmpty) 'effectiveFrom': effectiveFrom,
     'name': name,
     'amountCents': amountCents,
     'categoryId': categoryId,
@@ -1167,10 +1277,12 @@ class Subscription {
     'startMonthKey': startMonthKey,
     'active': active,
     'createdAt': createdAt,
+    if (firstDueDate.isNotEmpty) 'firstDueDate': firstDueDate,
   };
 
   /// 存储形态 → 模型。
   static Subscription fromMap(Map<String, dynamic> map) => Subscription(
+    effectiveFrom: map['effectiveFrom'] as String? ?? '',
     id: map['id'] as String? ?? '',
     name: map['name'] as String? ?? '',
     amountCents: map['amountCents'] is num
@@ -1184,6 +1296,9 @@ class Subscription {
     startMonthKey: map['startMonthKey'] as String? ?? '',
     active: map['active'] == true,
     createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
+    firstDueDate: map['firstDueDate'] is String
+        ? map['firstDueDate'] as String
+        : '',
   );
 }
 
@@ -1198,12 +1313,20 @@ class PendingBill {
     required this.amountCents,
     required this.status,
     required this.createdAt,
+    this.subscriptionName = '',
+    this.categoryId = '',
     this.ledgerEntryId,
     this.confirmedAt,
   });
 
   /// 账单 id（确定性：`bill_<订阅 id>_<月份>` → 每月只生成一条）。
   final String id;
+
+  /// 出账时的分类，旧账单为空。
+  final String categoryId;
+
+  /// 出账时的订阅名，旧账单为空。
+  final String subscriptionName;
 
   /// 所属订阅 id。
   final String subscriptionId;
@@ -1217,7 +1340,8 @@ class PendingBill {
   /// 金额（分；生成时抄订阅当时的金额）。
   final int amountCents;
 
-  /// 状态：`pending` 待确认 / `confirmed` 已确认入账 / `dismissed` 已忽略。
+  /// 状态：`pending` 待确认 / `deferred` 已延后 / `confirmed` 已确认入账 /
+  /// `dismissed` 已忽略。
   final String status;
 
   /// 生成时刻（毫秒）。
@@ -1235,9 +1359,14 @@ class PendingBill {
   /// 是否已确认入账。
   bool get isConfirmed => status == 'confirmed';
 
+  /// 是否已延后（用户点了稍后处理；仍在账单里，可手动恢复）。
+  bool get isDeferred => status == 'deferred';
+
   /// 存储形态。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'id': id,
+    if (categoryId.isNotEmpty) 'categoryId': categoryId,
+    if (subscriptionName.isNotEmpty) 'subscriptionName': subscriptionName,
     'subscriptionId': subscriptionId,
     'monthKey': monthKey,
     'dueDateKey': dueDateKey,
@@ -1250,6 +1379,8 @@ class PendingBill {
 
   /// 存储形态 → 模型。
   static PendingBill fromMap(Map<String, dynamic> map) => PendingBill(
+    subscriptionName: map['subscriptionName'] as String? ?? '',
+    categoryId: map['categoryId'] as String? ?? '',
     id: map['id'] as String? ?? '',
     subscriptionId: map['subscriptionId'] as String? ?? '',
     monthKey: map['monthKey'] as String? ?? '',

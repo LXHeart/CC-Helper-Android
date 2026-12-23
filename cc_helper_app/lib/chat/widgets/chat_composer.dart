@@ -3,6 +3,7 @@
 // ============================================================================
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +15,12 @@ import '../../ai/voice_recorder.dart';
 import '../../tokens/app_tokens.dart';
 import '../../settings/voice_haptics.dart';
 import '../attachment.dart';
+import '../attachment_album.dart';
+import '../attachment_album_page.dart';
 import '../attachment_cache.dart';
 import '../attachment_channel.dart';
+import '../attachment_image_fit.dart';
+import '../attachment_payload.dart';
 import '../attachment_rules.dart';
 import '../capsule_state.dart';
 import '../chat_controller.dart';
@@ -29,9 +34,13 @@ import '../voice_polish_providers.dart';
 import '../voice_submission.dart';
 import '../../widgets/line_icons.dart';
 import 'composer_capsule.dart';
-import 'message_bubble.dart' show AttachmentThumb;
+import 'attachment_composer_parts.dart';
+import 'attachment_widgets.dart';
 import 'voice_hold_surface.dart';
 import 'voice_recording_overlay.dart';
+
+/// 拍照预览的三个出口。
+enum _CameraPreviewChoice { use, retake, cancel }
 
 /// Bottom conversation input with a capsule layout and press-and-hold voice.
 class ChatComposer extends ConsumerStatefulWidget {
@@ -50,6 +59,7 @@ class ChatComposer extends ConsumerStatefulWidget {
     this.onAttachmentChanged,
     this.onVoiceSubmitted,
     this.onRecordingChanged,
+    this.onTranscript,
   });
 
   /// Initial draft restored from the chat controller.
@@ -79,17 +89,20 @@ class ChatComposer extends ConsumerStatefulWidget {
   /// Optional override called once when recording has actually started.
   final VoidCallback? onHoldHaptic;
 
-  /// 待发送附件变了（带上 / 替换 / 移除 / 发送后清空）时回报。
+  /// 待发送的成功附件变了（添加 / 移除 / 发送后清空）时回报。
   ///
   /// 页面据此记住待发送附件，在 [onSend] 触发时交给控制器——**[onSend] 的
   /// 函数类型不变**（现有调用点与测试不用改）。不给 = 输入区不向外报附件。
-  final ValueChanged<ChatAttachment?>? onAttachmentChanged;
+  final ValueChanged<List<ChatAttachment>>? onAttachmentChanged;
 
   /// Receives a voice message synchronously on release, before ASR completes.
   final ValueChanged<VoiceSubmission>? onVoiceSubmitted;
 
   /// Drives the page-level glow without resizing the original gesture surface.
   final ValueChanged<VoiceRecordingDisplay>? onRecordingChanged;
+
+  /// 当前长按的实时听写全文，独立于输入草稿。
+  final ValueChanged<String?>? onTranscript;
 
   @override
   ConsumerState<ChatComposer> createState() => _ChatComposerState();
@@ -115,11 +128,22 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   int _draftRevision = 0;
   VoiceRecordingDisplay _lastRecordingDisplay = VoiceRecordingDisplay.hidden;
 
-  /// 待发送附件（**单附件**：再次拍照 / 选文件 = 替换）。
-  ChatAttachment? _attachment;
+  /// 待发送附件草稿，按选择顺序保存。
+  final List<DraftAttachment> _attachments = <DraftAttachment>[];
+  int _nextAttachmentId = 1;
 
   /// 原生拍照 / 选文件在途（期间相机钮与加号置灰）。
   bool _attachmentBusy = false;
+  bool _panelOpen = false;
+  bool _sendPreparing = false;
+  PhotoAccessStatus? _photoAccess;
+  bool _loadingRecent = false;
+  String? _recentError;
+  final _recentPhotos = <DevicePhoto>[];
+  final _recentIds = <int>{};
+  int _photoRequest = 0;
+  int? _nextPhotoOffset;
+  final Map<int, String> _recentPhotoDrafts = <int, String>{};
   bool _recordingHapticSent = false;
 
   @override
@@ -132,6 +156,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       polisher: widget.voicePolisher ?? ref.read(voicePolisherProvider),
     )..addListener(_onVoiceStateChanged);
     _voice!.onRecognized = _onVoiceRecognized;
+    _voice!.onTranscript = (text) => widget.onTranscript?.call(text);
     _voice!.sendsAsMessage = _sendsAsMessage;
     _voice!.onSubmitted = widget.onVoiceSubmitted == null
         ? null
@@ -171,7 +196,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       text.trim().isEmpty ? DraftOrigin.none : DraftOrigin.handTyped;
 
   void _onFocusChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_focusNode.hasFocus && _panelOpen) {
+      setState(() => _panelOpen = false);
+      return;
+    }
+    setState(() {});
   }
 
   void _onChanged() {
@@ -189,18 +219,117 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     return evaluateComposer(
       text: text,
       voiceAvailable: _voiceBlock == VoiceBlockReason.none,
-      hasAttachment: _attachment != null,
+      hasAttachment: _readyAttachments.isNotEmpty,
     );
   }
 
+  List<ChatAttachment> get _readyAttachments => <ChatAttachment>[
+    for (final draft in _attachments)
+      if (draft.attachment != null) draft.attachment!,
+  ];
+
+  bool get _hasProcessingAttachment =>
+      _attachments.any((draft) => draft.isProcessing);
+
+  bool get _hasSendContent =>
+      _state.text.trim().isNotEmpty ||
+      (_readyAttachments.isNotEmpty && !_attachmentBusy);
+
+  bool get _canSend =>
+      _state.canSend &&
+      !_attachmentBusy &&
+      !_sendPreparing &&
+      !_hasProcessingAttachment;
+
+  bool get _actionsEnabled =>
+      !_attachmentBusy &&
+      !_sendPreparing &&
+      !_holdingVoice &&
+      !(_voice?.state.phase == VoiceInputPhase.recording);
+
   void _send() {
-    if (!_state.canSend) return;
+    if (!_canSend) {
+      if (_hasProcessingAttachment) _showFeedback(ChatCopy.attachmentReading);
+      return;
+    }
+    if (_needsImageBudgetPreflight()) {
+      unawaited(_sendAfterPreflight());
+      return;
+    }
+    _commitSend();
+  }
+
+  void _commitSend() {
     final text = _controller.text;
     final origin = _origin;
     widget.onSend(text, origin);
     _setDraft('');
     widget.onDraftChanged('', DraftOrigin.none);
     _clearAttachment();
+  }
+
+  Future<void> _sendAfterPreflight() async {
+    final before = _readyAttachments;
+    final ok = await _preflightImages();
+    if (!mounted || !ok) return;
+    if (!_canSend || !_sameAttachments(before, _readyAttachments)) return;
+    _commitSend();
+  }
+
+  /// 整条消息的图片 data URL 合计是否超过模型预算（需要先压缩再发）。
+  ///
+  /// 缺文件的附件不在这里拦截：照旧交给发送链路，在失败气泡上如实报原因。
+  bool _needsImageBudgetPreflight() {
+    final loader = ref.read(attachmentPayloadProvider);
+    final lengths = <int>[];
+    for (final attachment in _readyAttachments) {
+      if (attachment.isImage()) {
+        final path = attachment.path;
+        if (path == null || path.isEmpty) return false;
+        final file = File(path);
+        if (!file.existsSync()) return false;
+        lengths.add(file.lengthSync());
+      } else if (attachment.isPdf()) {
+        for (final page in capAttachmentPages(attachment.pages)) {
+          final file = File(page.path);
+          if (!file.existsSync()) return false;
+          lengths.add(file.lengthSync());
+        }
+      }
+    }
+    if (lengths.isEmpty) return false;
+    return !attachmentDataUrlsFitBudget(
+      lengths,
+      budgetBytes: loader.imageBudgetBytes,
+    );
+  }
+
+  /// 发送前压缩整条消息的图片：压不下来（或图片损坏）时保留草稿并提示原因。
+  Future<bool> _preflightImages() async {
+    setState(() {
+      _sendPreparing = true;
+      _state = _evaluate(_controller.text);
+    });
+    _showFeedback(ChatCopy.attachmentCompressing);
+    final loader = ref.read(attachmentPayloadProvider);
+    final result = await loader.loadAll(
+      _readyAttachments,
+      imageBudgetBytes: loader.imageBudgetBytes,
+    );
+    if (!mounted) return false;
+    setState(() {
+      _sendPreparing = false;
+      _state = _evaluate(_controller.text);
+    });
+    final failure = result.failure;
+    if (failure != null &&
+        (failure.code == AttachmentErrorCode.imageBudgetExceeded ||
+            failure.code == AttachmentErrorCode.decodeFailed)) {
+      _showFeedback(failure.message);
+      return false;
+    }
+    _clearFeedback();
+    return true;
   }
 
   void _setDraft(String text, {DraftOrigin? origin}) {
@@ -220,29 +349,234 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   /// 相机钮：附件能力打开 → 调起相机；没打开 → 保留「暂不可用」兜底提示。
   void _onCameraTap() {
-    if (kAttachmentsEnabled) {
-      unawaited(_pickAttachment(AttachmentSource.camera));
-    } else {
+    _closePanel();
+    if (!kAttachmentsEnabled) {
       _showActionHint(ChatCopy.cameraNotAvailable);
+      return;
     }
+    if (!_actionsEnabled) return;
+    if (remainingAttachmentQuota(_attachments, AttachmentQuota.image) == 0) {
+      _showFeedback(ChatCopy.attachmentImageQuotaExceeded);
+      return;
+    }
+    unawaited(_pickAttachment(AttachmentSource.camera));
   }
 
-  /// 加号：附件能力打开 → 调起文件选择器；没打开 → 保留「暂不可用」兜底提示。
+  /// 加号：展开 / 收起附件面板（相机 / 相册 / 文件 / 最近照片）。
   void _onAttachTap() {
-    if (kAttachmentsEnabled) {
-      unawaited(_pickAttachment(AttachmentSource.file));
-    } else {
+    if (!kAttachmentsEnabled) {
       _showActionHint(ChatCopy.attachNotAvailable);
+      return;
+    }
+    if (!_actionsEnabled) return;
+    if (!_panelOpen &&
+        remainingAttachmentQuota(_attachments, AttachmentQuota.image) == 0 &&
+        remainingAttachmentQuota(_attachments, AttachmentQuota.file) == 0) {
+      _showFeedback(ChatCopy.attachmentAllQuotasReached);
+      return;
+    }
+    setState(() => _panelOpen = !_panelOpen);
+    if (_panelOpen) unawaited(_refreshPhotoAccess());
+  }
+
+  void _closePanel() {
+    if (_panelOpen) setState(() => _panelOpen = false);
+  }
+
+  void _panelCamera() {
+    _closePanel();
+    _onCameraTap();
+  }
+
+  void _panelFile() {
+    _closePanel();
+    if (!_actionsEnabled) return;
+    unawaited(_pickAttachment(AttachmentSource.file));
+  }
+
+  void _panelOpenAlbum() {
+    _closePanel();
+    unawaited(_openAlbum());
+  }
+
+  void _panelSystemPicker() {
+    _closePanel();
+    if (!_actionsEnabled) return;
+    unawaited(_pickAttachment(AttachmentSource.gallery));
+  }
+
+  Future<void> _refreshPhotoAccess({bool request = false}) async {
+    final requestId = ++_photoRequest;
+    _recentPhotos.clear();
+    _recentIds.clear();
+    _nextPhotoOffset = 0;
+    setState(() {
+      _loadingRecent = true;
+      _recentError = null;
+    });
+    final channel = ref.read(attachmentAlbumProvider);
+    var status = await channel.photoAccess();
+    if (!_currentPanel(requestId)) return;
+    if (request &&
+        (status == PhotoAccessStatus.prompt ||
+            status == PhotoAccessStatus.denied)) {
+      status = await channel.requestPhotoAccess();
+    }
+    if (!_currentPanel(requestId)) return;
+    setState(() {
+      _photoAccess = status;
+      _loadingRecent = false;
+    });
+    if (status == PhotoAccessStatus.granted) await _loadRecentPhotos();
+  }
+
+  bool _currentPanel(int id) => mounted && _panelOpen && id == _photoRequest;
+
+  Future<void> _allowPhotoAccess() => _refreshPhotoAccess(request: true);
+
+  Future<void> _loadRecentPhotos() async {
+    final offset = _nextPhotoOffset;
+    final requestId = _photoRequest;
+    if (offset == null || _loadingRecent || !_currentPanel(requestId)) return;
+    setState(() {
+      _loadingRecent = true;
+      _recentError = null;
+    });
+    try {
+      final columns = (MediaQuery.sizeOf(context).width / 76).ceil();
+      final limit = (columns * 2 + 4).clamp(16, 60);
+      final page = await ref
+          .read(attachmentAlbumProvider)
+          .queryPhotos(offset: offset, limit: limit);
+      if (!_currentPanel(requestId)) return;
+      _recentPhotos.addAll(
+        page.photos.where((photo) => _recentIds.add(photo.id)),
+      );
+      _nextPhotoOffset = page.hasMore && page.nextOffset > offset
+          ? page.nextOffset
+          : null;
+    } on AttachmentAlbumException catch (error) {
+      if (!_currentPanel(requestId)) return;
+      _recentError = error.message;
+      if (error.code == AttachmentErrorCode.permissionDenied) {
+        _photoAccess = PhotoAccessStatus.denied;
+        _recentPhotos.clear();
+        _recentIds.clear();
+      }
+    } on Object {
+      if (_currentPanel(requestId)) {
+        _recentError = ChatCopy.attachmentAlbumUnavailable;
+      }
+    } finally {
+      if (_currentPanel(requestId)) setState(() => _loadingRecent = false);
     }
   }
 
-  /// 拍照 / 选文件 → 得到附件就放上附件条（已有附件 = **替换**）。
-  ///
-  /// · 在途期间相机钮与加号置灰；
-  /// · 失败 / 超时 → 用临时 SnackBar 给出可读原因；
-  /// · 用户取消 → 什么都不提示，原有附件保持不动。
+  Future<void> _openAlbum() async {
+    if (!_actionsEnabled) return;
+    final remaining = remainingAttachmentQuota(
+      _attachments,
+      AttachmentQuota.image,
+    );
+    if (remaining <= 0) {
+      _showFeedback(ChatCopy.attachmentImageQuotaExceeded);
+      return;
+    }
+    final result = await Navigator.of(context).push<AttachmentAlbumResult>(
+      MaterialPageRoute<AttachmentAlbumResult>(
+        builder: (_) => AttachmentAlbumPage(remainingImages: remaining),
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (result.useSystemPicker) {
+      await _pickAttachment(AttachmentSource.gallery);
+      return;
+    }
+    if (result.photoIds.isEmpty) return;
+    await _processAlbumPhotos(result.photoIds);
+  }
+
+  Future<void> _processAlbumPhotos(List<int> ids) async {
+    if (_attachmentBusy || ids.isEmpty) return;
+    final cacheDirectory = ref.read(attachmentCacheDirectoryProvider);
+    setState(() => _attachmentBusy = true);
+    _clearFeedback();
+    AttachmentPickResult result;
+    try {
+      result = await ref
+          .read(attachmentAlbumProvider)
+          .processPhotos(
+            ids,
+            limit: remainingAttachmentQuota(
+              _attachments,
+              AttachmentQuota.image,
+            ),
+          );
+    } on Object {
+      result = AttachmentPickResult.failed(
+        attachmentFailureOf(AttachmentErrorCode.failed),
+      );
+    }
+    if (!mounted) {
+      unawaited(
+        deleteAttachmentArtifacts(
+          result.items
+              .map((item) => item.attachment)
+              .whereType<ChatAttachment>(),
+          cacheDirectory: cacheDirectory,
+        ),
+      );
+      return;
+    }
+    final added = _applyPickResult(result, source: AttachmentSource.gallery);
+    if (ids.length == 1 && added.length == 1) {
+      _recentPhotoDrafts[ids.single] = added.single;
+    }
+  }
+
+  Future<void> _onToggleRecent(DevicePhoto photo) async {
+    if (_attachmentBusy || _sendPreparing) return;
+    final draftId = _recentPhotoDrafts[photo.id];
+    if (draftId != null && _attachments.any((draft) => draft.id == draftId)) {
+      _recentPhotoDrafts.remove(photo.id);
+      _removeAttachment(draftId);
+      return;
+    }
+    if (remainingAttachmentQuota(_attachments, AttachmentQuota.image) <= 0) {
+      _showFeedback(ChatCopy.attachmentImageQuotaExceeded);
+      return;
+    }
+    await _processAlbumPhotos(<int>[photo.id]);
+  }
+
+  List<int> get _selectedRecentIds {
+    final byDraft = <String, int>{
+      for (final entry in _recentPhotoDrafts.entries) entry.value: entry.key,
+    };
+    return <int>[for (final draft in _attachments) ?byDraft[draft.id]];
+  }
+
+  void _previewDraft(DraftAttachment draft) {
+    final image = draft.attachment;
+    if (image == null || !image.isImage()) return;
+    final images = <ChatAttachment>[
+      for (final item in _attachments)
+        if (item.attachment?.isImage() == true) item.attachment!,
+    ];
+    final index = images.indexOf(image);
+    unawaited(
+      openAttachmentPreview(
+        context,
+        images: images,
+        initialIndex: index < 0 ? 0 : index,
+      ),
+    );
+  }
+
+  /// 拍照 / 相册 / 文件多选 → 按原顺序追加成功项与逐项失败卡。
   Future<void> _pickAttachment(AttachmentSource source) async {
     if (_attachmentBusy) return;
+    final cacheDirectory = ref.read(attachmentCacheDirectoryProvider);
     setState(() {
       _attachmentBusy = true;
     });
@@ -250,38 +584,270 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     AttachmentPickResult result;
     try {
       final channel = ref.read(attachmentChannelProvider);
-      result = await (source == AttachmentSource.camera
-          ? channel.takePhoto()
-          : channel.pickFile());
+      result = switch (source) {
+        AttachmentSource.camera => await channel.takePhoto(),
+        AttachmentSource.gallery => await channel.pickImages(
+          remainingAttachmentQuota(_attachments, AttachmentQuota.image),
+        ),
+        AttachmentSource.file => await channel.pickFiles(
+          remainingAttachmentQuota(_attachments, AttachmentQuota.file),
+          imageLimit: remainingAttachmentQuota(
+            _attachments,
+            AttachmentQuota.image,
+          ),
+        ),
+      };
     } on Object {
       // 契约里通道实装一律不抛；真抛了也只提示一句，不让输入区崩掉。
       result = AttachmentPickResult.failed(
         attachmentFailureOf(AttachmentErrorCode.failed),
       );
     }
-    if (!mounted) return;
-    final failure = result.failure;
-    final attachment = result.attachment;
-    setState(() {
-      _attachmentBusy = false;
-      if (attachment != null) {
-        // 单附件：已有的直接被替换。
-        _attachment = attachment;
-        _state = _evaluate(_controller.text);
-      }
-    });
-    if (failure != null) _showFeedback(failure.message);
-    if (attachment != null) widget.onAttachmentChanged?.call(attachment);
+    if (!mounted) {
+      unawaited(
+        deleteAttachmentArtifacts(
+          result.items
+              .map((item) => item.attachment)
+              .whereType<ChatAttachment>(),
+          cacheDirectory: cacheDirectory,
+        ),
+      );
+      return;
+    }
+    if (source == AttachmentSource.camera) {
+      await _reviewCameraResult(result, cacheDirectory);
+      return;
+    }
+    _applyPickResult(result, source: source);
   }
 
-  /// 清掉待发送附件并回报页面（发送后清空 / 用户点移除）。
-  void _clearAttachment() {
-    if (_attachment == null) return;
+  /// 系统相机返回后先预览：使用照片才入草稿；重拍成功替换候选。
+  Future<void> _reviewCameraResult(
+    AttachmentPickResult result,
+    Future<Directory> Function() cacheDirectory,
+  ) async {
+    var candidate = result;
+    while (mounted) {
+      final attachment =
+          candidate.failure == null &&
+              candidate.itemFailures.isEmpty &&
+              candidate.attachments.length == 1
+          ? candidate.attachments.single
+          : null;
+      if (attachment == null) {
+        _applyPickResult(candidate, source: AttachmentSource.camera);
+        return;
+      }
+      final choice = await _showCameraPreview(attachment);
+      if (!mounted) {
+        await deleteAttachmentArtifacts(
+          candidate.attachments,
+          cacheDirectory: cacheDirectory,
+        );
+        return;
+      }
+      if (choice == _CameraPreviewChoice.use) {
+        _applyPickResult(candidate, source: AttachmentSource.camera);
+        return;
+      }
+      if (choice == _CameraPreviewChoice.retake) {
+        AttachmentPickResult next;
+        try {
+          next = await ref.read(attachmentChannelProvider).takePhoto();
+        } on Object {
+          next = AttachmentPickResult.failed(
+            attachmentFailureOf(AttachmentErrorCode.failed),
+          );
+        }
+        if (!mounted) {
+          await deleteAttachmentArtifacts(<ChatAttachment>[
+            ...candidate.attachments,
+            ...next.attachments,
+          ], cacheDirectory: cacheDirectory);
+          return;
+        }
+        if (next.isCancelled()) continue;
+        unawaited(
+          deleteAttachmentArtifacts(
+            candidate.attachments,
+            cacheDirectory: cacheDirectory,
+          ),
+        );
+        candidate = next;
+        continue;
+      }
+      await deleteAttachmentArtifacts(
+        candidate.attachments,
+        cacheDirectory: cacheDirectory,
+      );
+      if (mounted) {
+        setState(() {
+          _attachmentBusy = false;
+        });
+      }
+      _clearFeedback();
+      return;
+    }
+  }
+
+  Future<_CameraPreviewChoice?> _showCameraPreview(ChatAttachment attachment) {
+    return showDialog<_CameraPreviewChoice>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('camera-preview-dialog'),
+        title: const Text('照片预览'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Center(
+              child: AttachmentThumb(
+                key: const Key('camera-preview-photo'),
+                attachment: attachment,
+                size: 180,
+                fallbackToIcon: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('照片将作为附件，点击发送后进入主对话。'),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            key: const Key('camera-preview-cancel'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(_CameraPreviewChoice.cancel),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            key: const Key('camera-preview-retake'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(_CameraPreviewChoice.retake),
+            child: const Text('重拍'),
+          ),
+          FilledButton(
+            key: const Key('camera-preview-use'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(_CameraPreviewChoice.use),
+            child: const Text('使用照片'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 把一次选择结果并入草稿，返回新加入的就绪草稿 ID（按选择顺序）。
+  List<String> _applyPickResult(
+    AttachmentPickResult result, {
+    required AttachmentSource source,
+  }) {
+    final before = _readyAttachments;
+    final added = <String>[];
+    final problems = <String>[];
+    final overallFailure = result.failure;
+    if (overallFailure != null) problems.add(overallFailure.message);
+    var usedImages = attachmentQuotaUsed(_attachments, AttachmentQuota.image);
+    var usedFiles = attachmentQuotaUsed(_attachments, AttachmentQuota.file);
     setState(() {
-      _attachment = null;
+      _attachmentBusy = false;
+      for (final item in result.items) {
+        final attachment = item.attachment;
+        if (attachment != null) {
+          final quota = attachment.quota;
+          final allowed = quota == AttachmentQuota.image
+              ? usedImages < kMaxChatImages
+              : usedFiles < kMaxChatFiles;
+          if (!allowed) {
+            final failure = attachmentFailureOf(
+              quota == AttachmentQuota.image
+                  ? AttachmentErrorCode.imageQuotaExceeded
+                  : AttachmentErrorCode.fileQuotaExceeded,
+            );
+            _attachments.add(
+              DraftAttachment.failed(
+                id: 'a${_nextAttachmentId++}',
+                source: source,
+                failure: AttachmentFailure(
+                  code: failure.code,
+                  message: failure.message,
+                  name: attachment.name,
+                ),
+              ),
+            );
+            problems.add('${attachment.name}：${failure.message}');
+            continue;
+          }
+          if (quota == AttachmentQuota.image) {
+            usedImages += 1;
+          } else {
+            usedFiles += 1;
+          }
+          final id = 'a${_nextAttachmentId++}';
+          _attachments.add(
+            DraftAttachment.ready(
+              id: id,
+              source: source,
+              attachment: attachment,
+            ),
+          );
+          added.add(id);
+          continue;
+        }
+        final failure = item.failure;
+        if (failure == null) continue;
+        _attachments.add(
+          DraftAttachment.failed(
+            id: 'a${_nextAttachmentId++}',
+            source: source,
+            failure: failure,
+          ),
+        );
+        final name = failure.name;
+        problems.add(
+          name == null || name.isEmpty
+              ? failure.message
+              : '$name：${failure.message}',
+        );
+      }
       _state = _evaluate(_controller.text);
     });
-    widget.onAttachmentChanged?.call(null);
+    if (!_sameAttachments(before, _readyAttachments)) {
+      widget.onAttachmentChanged?.call(_readyAttachments);
+    }
+    if (problems.isNotEmpty) _showFeedback(problems.join('\n'));
+    return added;
+  }
+
+  void _removeAttachment(String id) {
+    if (_holdingVoice) return;
+    final before = _readyAttachments;
+    setState(() {
+      _attachments.removeWhere((draft) => draft.id == id);
+      _recentPhotoDrafts.removeWhere((_, draftId) => draftId == id);
+      _state = _evaluate(_controller.text);
+    });
+    if (!_sameAttachments(before, _readyAttachments)) {
+      widget.onAttachmentChanged?.call(_readyAttachments);
+    }
+  }
+
+  /// 清掉全部待发送附件并回报页面（发送后清空 / 缓存清理）。
+  void _clearAttachment() {
+    if (_attachments.isEmpty) return;
+    setState(() {
+      _attachments.clear();
+      _recentPhotoDrafts.clear();
+      _state = _evaluate(_controller.text);
+    });
+    widget.onAttachmentChanged?.call(const <ChatAttachment>[]);
+  }
+
+  static bool _sameAttachments(List<ChatAttachment> a, List<ChatAttachment> b) {
+    if (a.length != b.length) return false;
+    for (var index = 0; index < a.length; index += 1) {
+      if (a[index] != b[index]) return false;
+    }
+    return true;
   }
 
   void _onVoiceHold() {
@@ -338,7 +904,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         // Do not overwrite any typing started while recognition was pending.
         if (_draftRevision == submittedRevision &&
             _controller.text.isEmpty &&
-            _attachment == null) {
+            _attachments.isEmpty) {
           _setDraft(result.text, origin: voiceFilledOrigin);
           widget.onDraftChanged(result.text, voiceFilledOrigin);
           _showFeedback(ChatCopy.voiceTooLongFilled);
@@ -356,11 +922,32 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       _showFeedback(ChatCopy.voiceTooLongFilled);
       return;
     }
+    if (_needsImageBudgetPreflight()) {
+      unawaited(_voiceSendAfterPreflight(text));
+      return;
+    }
+    _commitVoiceSend(text);
+  }
+
+  void _commitVoiceSend(String text) {
     widget.onSend(text, DraftOrigin.voice);
     _setDraft('');
     widget.onDraftChanged('', DraftOrigin.none);
     // 语音直发同样带上待发送附件（页面在 onSend 里交给控制器），发完清空。
     _clearAttachment();
+  }
+
+  Future<void> _voiceSendAfterPreflight(String text) async {
+    final before = _readyAttachments;
+    final ok = await _preflightImages();
+    if (!mounted) return;
+    if (!ok) {
+      _setDraft(text, origin: voiceFilledOrigin);
+      widget.onDraftChanged(text, voiceFilledOrigin);
+      return;
+    }
+    if (!_sameAttachments(before, _readyAttachments)) return;
+    _commitVoiceSend(text);
   }
 
   /// 这次语音交付会不会真的作为消息发出。
@@ -369,7 +956,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   /// 且命中本地导航命令（「打开设置」「打开数据中心」）时只跳页、不入流 ——
   /// 那不是「发送」，语音流程就不该提示「语音已整理并发送。」。
   bool _sendsAsMessage(String text) =>
-      _attachment != null || parseNavIntent(text) == null;
+      _readyAttachments.isNotEmpty || parseNavIntent(text) == null;
 
   void _onVoiceStateChanged() {
     final voice = _voice;
@@ -474,7 +1061,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     ref.listen<int>(attachmentCacheClearedProvider, (previous, next) {
       // Invalidate late transcripts even when there is no pending attachment.
       _draftRevision++;
+      final hadAttachments = _attachments.isNotEmpty;
       _clearAttachment();
+      if (hadAttachments) _showFeedback(ChatCopy.attachmentCacheCleared);
     });
     ref.listen<ChatState>(chatControllerProvider, (previous, next) {
       if (previous == null) return;
@@ -500,16 +1089,45 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
     return Container(
       key: const Key('chat-composer'),
-      // 方向 C：对话页底 bg-chat 纯白（原型 composer-wrap 透明、页面底透出）。
-      color: tokens.color('bg-chat'),
+      // Keep attachment, capsule and footer on the same chat-canvas surface.
+      color: tokens.color('bg'),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // 附件条：胶囊上方（单附件；再次拍照 / 选文件 = 替换）。
-          if (_attachment case final attachment?) ...<Widget>[
-            _attachmentBar(tokens, attachment),
+          if (_panelOpen)
+            AttachmentPanel(
+              usedImages: attachmentQuotaUsed(
+                _attachments,
+                AttachmentQuota.image,
+              ),
+              imageLimit: kMaxChatImages,
+              photoAccess: _photoAccess,
+              recentPhotos: _recentPhotos,
+              hasMore: _nextPhotoOffset != null,
+              selectedRecentIds: _selectedRecentIds,
+              loadingRecent: _loadingRecent,
+              recentError: _recentError,
+              onCamera: _panelCamera,
+              onAlbum: _panelOpenAlbum,
+              onFile: _panelFile,
+              onOpenAlbum: _panelOpenAlbum,
+              onToggleRecent: (photo) => unawaited(_onToggleRecent(photo)),
+              onAllowPhotos: () => unawaited(_allowPhotoAccess()),
+              onSystemPicker: _panelSystemPicker,
+              onOpenSettings: () => unawaited(openAppSettings()),
+              onRetryRecent: () => unawaited(_loadRecentPhotos()),
+            ),
+          if (_attachments.isNotEmpty) ...<Widget>[
+            AttachmentDraftStrip(
+              drafts: _attachments,
+              onRemove: (id) {
+                if (_sendPreparing) return;
+                _removeAttachment(id);
+              },
+              onPreview: _previewDraft,
+            ),
             const SizedBox(height: 6),
           ],
           if (_state.showCounter)
@@ -530,6 +1148,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               ),
             ),
           ComposerCapsule(
+            recording: recording,
+            cancelArmed: _cancelArmed,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
@@ -537,7 +1157,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   key: const Key('chat-camera-button'),
                   label: '拍照',
                   icon: 'camera',
-                  onTap: _attachmentBusy || captureBusy ? null : _onCameraTap,
+                  onTap: _attachmentBusy || captureBusy || _sendPreparing
+                      ? null
+                      : _onCameraTap,
                 ),
                 Expanded(
                   child: VoiceHoldSurface(
@@ -552,6 +1174,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                         _origin != DraftOrigin.voice ||
                         _controller.selection.isCollapsed,
                     onTap: () => _focusNode.requestFocus(),
+                    onPrepare: _voice?.recorder.prepareTranscription,
                     onHold: _onVoiceHold,
                     onRelease: _onVoiceRelease,
                     onCancel: _onVoiceCancel,
@@ -588,9 +1211,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                   minLines: 1,
                                   maxLines: null,
                                   keyboardType: TextInputType.multiline,
-                                  textInputAction: TextInputAction.newline,
+                                  textInputAction: TextInputAction.send,
+                                  onSubmitted: (_) {
+                                    if (_focusNode.hasFocus) _send();
+                                  },
                                   style: TextStyle(
-                                    fontSize: AppFontScale.bodySmall.size,
+                                    fontSize: AppFontScale.field.size,
                                     color: tokens.color('text'),
                                   ),
                                   decoration: InputDecoration(
@@ -601,8 +1227,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                     focusedBorder: InputBorder.none,
                                     hintText: '发消息或按住说话',
                                     hintStyle: TextStyle(
-                                      fontSize: AppFontScale.bodySmall.size,
-                                      color: tokens.color('faint'),
+                                      fontSize: AppFontScale.field.size,
+                                      color: tokens.color('sub'),
                                     ),
                                     isDense: true,
                                     contentPadding: const EdgeInsets.symmetric(
@@ -619,10 +1245,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                           child: IgnorePointer(
                             ignoring: !recording,
                             child: Opacity(
-                              opacity:
-                                  recording && widget.onRecordingChanged == null
-                                  ? 1
-                                  : 0,
+                              opacity: recording ? 1 : 0,
                               child: _recordingPrompt(tokens),
                             ),
                           ),
@@ -631,21 +1254,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                     ),
                   ),
                 ),
-                // 右侧槽位：文本为空且没带附件 → 添加文件；否则 → 发送
-                // （契约：有附件时即使文本为空也显示发送钮）。
-                if (resolveRightSlot(
-                      hasText: _controller.text.trim().isNotEmpty,
-                      hasAttachment: _attachment != null,
-                    ) ==
-                    CapsuleRightSlot.attach)
-                  _capsuleAction(
-                    key: const Key('chat-attach-button'),
-                    label: '添加文件',
-                    icon: 'plus',
-                    onTap: _attachmentBusy || captureBusy ? null : _onAttachTap,
-                  )
-                else
+                // 加号固定保留；有文字或成功附件时，在其右侧再显示发送钮。
+                _capsuleAction(
+                  key: const Key('chat-attach-button'),
+                  label: _panelOpen ? '收起附件面板' : '添加附件',
+                  icon: _panelOpen ? 'close' : 'plus',
+                  onTap: _attachmentBusy || captureBusy || _sendPreparing
+                      ? null
+                      : _onAttachTap,
+                ),
+                if (_hasSendContent) ...<Widget>[
+                  const SizedBox(width: 2),
                   _sendButton(tokens),
+                ],
               ],
             ),
           ),
@@ -688,12 +1309,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         child: SizedBox(
           width: 44,
           height: 44,
-          // C2：24 栅格纯黑线性图标（随主题 text 令牌），置灰换 faint。
+          // 统一线性图标；置灰使用次文字角色。
           child: Center(
             child: LineIcon(
               icon,
               size: 24,
-              color: tokens.color(enabled ? 'text' : 'faint'),
+              color: tokens.color(enabled ? 'text' : 'sub'),
             ),
           ),
         ),
@@ -701,124 +1322,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     );
   }
 
-  /// 附件条：缩略图（图片 / PDF 首页）或类型图标 + 文件名 + 大小或页数，
-  /// 右侧移除钮（热区 ≥44dp）。
-  ///
-  /// 点缩略图 / 文件名 = 重新选文件（已有附件 → 替换）；原生在途时不可点。
-  Widget _attachmentBar(AppTokenSet tokens, ChatAttachment attachment) {
-    final detail = attachmentSubtitle(attachment);
-    final totalPages = attachmentPdfTotalPages(attachment);
-    final keptPages = capAttachmentPages(attachment.pages).length;
-    final pageNote =
-        attachment.kind == AttachmentKind.pdf && totalPages > keptPages
-        ? attachmentPagesDroppedNote(totalPages, keptPages)
-        : null;
-    final replaceable =
-        kAttachmentsEnabled && !_attachmentBusy && !_holdingVoice;
-    // 方向 C 原型 .att：白卡 + r-sm 圆角 + sh1（附件条属「卡上小件」，AD-046 §五）。
-    return Container(
-      key: const Key('chat-attachment-bar'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: tokens.color('card'),
-        borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-        boxShadow: tokens.shadow('sh1'),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Semantics(
-              button: true,
-              enabled: replaceable,
-              label: ChatCopy.attachmentReplace,
-              child: InkWell(
-                key: const Key('chat-attachment-replace'),
-                onTap: replaceable ? _onAttachTap : null,
-                borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-                child: Row(
-                  children: <Widget>[
-                    AttachmentThumb(attachment: attachment, size: 44),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Semantics(
-                        label: <String>[
-                          ChatCopy.attachmentBarLabel(attachment.name, detail),
-                          ?pageNote,
-                        ].join('，'),
-                        excludeSemantics: true,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              attachment.name,
-                              key: const Key('chat-attachment-name'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: AppFontScale.bodySmall.size,
-                                height: AppFontScale.bodySmall.lineHeight,
-                                color: tokens.color('text'),
-                              ),
-                            ),
-                            Text(
-                              detail,
-                              key: const Key('chat-attachment-detail'),
-                              style: TextStyle(
-                                fontSize: AppFontScale.micro.size,
-                                height: AppFontScale.micro.lineHeight,
-                                color: tokens.color('sub'),
-                              ),
-                            ),
-                            if (pageNote != null)
-                              Text(
-                                pageNote,
-                                key: const Key('chat-attachment-note'),
-                                style: TextStyle(
-                                  fontSize: AppFontScale.micro.size,
-                                  height: AppFontScale.micro.lineHeight,
-                                  color: tokens.color('sub'),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Semantics(
-            button: true,
-            label: ChatCopy.attachmentRemove,
-            child: InkWell(
-              key: const Key('chat-attachment-remove'),
-              onTap: _holdingVoice ? null : _clearAttachment,
-              customBorder: const CircleBorder(),
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: LineIcon(
-                    'close',
-                    size: 20,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 发送钮（方向 C 原型 .cbtn.send）：蓝底白箭头圆钮；禁用时去掉实底、
-  /// 图标换 faint（禁用换色不用 opacity）。
   Widget _sendButton(AppTokenSet tokens) {
-    final enabled = _state.canSend;
+    final enabled = _canSend;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -833,47 +1338,32 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           alignment: Alignment.center,
           decoration: enabled
               ? BoxDecoration(
-                  color: tokens.color('blue'),
+                  color: tokens.color('send'),
                   shape: BoxShape.circle,
                 )
               : null,
           child: LineIcon(
             'send',
             size: 20,
-            color: tokens.color(enabled ? 'chart-text' : 'faint'),
+            color: tokens.color(enabled ? 'chart-text' : 'sub'),
           ),
         ),
       ),
     );
   }
 
-  Widget _recordingPrompt(AppTokenSet tokens) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: <Widget>[
-          LineIcon(
-            _cancelArmed ? 'close' : 'voice',
-            size: 20,
-            color: tokens.color(_cancelArmed ? 'danger' : 'blue-d'),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              _cancelArmed ? '松开取消' : '松开发送 · 上滑取消',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color(_cancelArmed ? 'danger' : 'sub'),
-              ),
-            ),
-          ),
-        ],
+  Widget _recordingPrompt(AppTokenSet tokens) => Align(
+    alignment: Alignment.centerLeft,
+    child: Text(
+      _cancelArmed ? '松开取消' : '正在聆听…松开发送',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: AppFontScale.bodySmall.size,
+        color: tokens.color(_cancelArmed ? 'danger' : 'sub'),
       ),
-    );
-  }
+    ),
+  );
 
   String _blockText(VoiceBlockReason block) => switch (block) {
     VoiceBlockReason.none => '',

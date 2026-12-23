@@ -142,7 +142,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('chat-input')), '把牛奶删掉');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(
@@ -224,7 +224,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('chat-input')), '把牛奶删掉');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(

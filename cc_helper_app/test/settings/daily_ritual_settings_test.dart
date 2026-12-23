@@ -680,7 +680,7 @@ void main() {
       await pumpSettings(tester);
 
       final notifyGroup = find.ancestor(
-        of: find.text('今日简报'),
+        of: find.text('每日规划仪式'),
         matching: find.byType(SettingsGroup),
       );
       expect(notifyGroup, findsOneWidget);

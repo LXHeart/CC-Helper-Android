@@ -8,9 +8,7 @@
 //   ② 已确认 → **幂等成功**（返回已记的账目 id，不再记第二笔）；
 //   ③ 扣款日还没到 → `bill_not_due`（未来日期不入账，与 ledger.add 的
 //      「不能记未来的账」同口径）；
-//   ④ **指纹找回**：先按（金额 + 扣款日 + 分类 + 备注 `订阅：<名称>`）
-//      在当月账目里找已入账条目——上次「账目已落、账单确认没落」时重试
-//      走这里复用，不重复记账；
+//   ④ 按账单 ID 找回已经写入的账目。
 //   ⑤ 找不到才 `ledger.add`；入账成功后 `commands.confirmBill` 记下账目 id；
 //      ⑤b 若确认写盘失败 → 账单保持待确认（下次重试走 ④ 找回，不重记）。
 //
@@ -97,33 +95,28 @@ Future<BillConfirmResult> confirmSubscriptionBill({
   if (subscription == null) {
     return const BillConfirmResult(ok: false, reason: 'not_found');
   }
-  final note = budgetSubscriptionBillNote(subscription.name);
-  // ④ 指纹找回：上次账目已落、账单确认没落时，重试复用已入账条目。
-  final monthEntries = await ledger.list(monthKey: bill.monthKey);
-  String? entryId;
-  for (final entry in monthEntries) {
-    if (entry.amountCents == bill.amountCents &&
-        entry.dateKey == bill.dueDateKey &&
-        entry.categoryId == subscription.categoryId &&
-        entry.note == note) {
-      entryId = entry.id;
-      break;
-    }
-  }
-  entryId ??= (await ledger.add(
-    LedgerRecord(
-      id: '',
-      amountCents: bill.amountCents,
-      direction: LedgerDirection.out,
-      categoryId: subscription.categoryId,
-      categoryName:
-          ledgerCategoryName(subscription.categoryId) ??
-          subscription.categoryId,
-      dateKey: bill.dueDateKey,
-      note: note,
-      source: source,
-    ),
-  )).id;
+  final category = bill.categoryId.isEmpty
+      ? subscription.categoryId
+      : bill.categoryId;
+  final note = budgetSubscriptionBillNote(
+    bill.subscriptionName.isEmpty ? subscription.name : bill.subscriptionName,
+  );
+  final stableId = 'led_${bill.id}';
+  final entryId =
+      (await ledger.find(stableId) ??
+              await ledger.add(
+                LedgerRecord(
+                  id: stableId,
+                  amountCents: bill.amountCents,
+                  direction: LedgerDirection.out,
+                  categoryId: category,
+                  categoryName: ledgerCategoryName(category) ?? category,
+                  dateKey: bill.dueDateKey,
+                  note: note,
+                  source: source,
+                ),
+              ))
+          .id;
   final confirmed = await commands.confirmBill(bill.id, ledgerEntryId: entryId);
   if (!confirmed.ok) {
     // ⚠️ 账目已落、账单确认没落 → 账单保持待确认；下次重试走 ④ 找回。

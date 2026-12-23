@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core_logic/sleep/sleep.dart' as sleep;
 import '../tokens/app_tokens.dart';
 import 'data_center_controller.dart';
+import 'data_center_widgets.dart';
 
 /// 睡眠趋势区间。
-enum _SleepTrendRange { days30, days90, all }
+enum _SleepTrendRange { days7, days30, days90, all }
 
 /// 睡眠记录的趋势卡片；图表、指标与文字明细共享同一份记录列表。
 ///
@@ -35,6 +36,7 @@ class _SleepTrendCardState extends ConsumerState<SleepTrendCard> {
   String get _today => widget.todayKey ?? todayIso();
 
   int? get _rangeDays => switch (_range) {
+    _SleepTrendRange.days7 => 7,
     _SleepTrendRange.days30 => 30,
     _SleepTrendRange.days90 => 90,
     _SleepTrendRange.all => null,
@@ -83,345 +85,354 @@ class _SleepTrendCardState extends ConsumerState<SleepTrendCard> {
         AppSpacing.sp4,
         AppSpacing.sp3,
       ),
-      child: Container(
+      child: KeyedSubtree(
         key: const Key('sleep-trend-card'),
-        padding: const EdgeInsets.all(AppSpacing.sp4),
-        decoration: BoxDecoration(
-          color: tokens.color('card'),
-          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              '睡眠趋势',
-              style: TextStyle(
-                fontSize: AppFontScale.rowTitle.size,
-                fontWeight: FontWeight.w600,
-                color: tokens.color('text'),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sp2),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Wrap(
               spacing: AppSpacing.sp1,
               runSpacing: AppSpacing.sp1,
               children: <Widget>[
-                _rangeButton(tokens, _SleepTrendRange.days30, '30 天', '30'),
-                _rangeButton(tokens, _SleepTrendRange.days90, '90 天', '90'),
-                _rangeButton(tokens, _SleepTrendRange.all, '全部', 'all'),
+                _rangeButton(_SleepTrendRange.days7, '近 7 天', '7'),
+                _rangeButton(_SleepTrendRange.days30, '近 30 天', '30'),
+                _rangeButton(_SleepTrendRange.days90, '近 90 天', '90'),
+                _rangeButton(_SleepTrendRange.all, '全部', 'all'),
               ],
             ),
-            if (latest != null) ...<Widget>[
-              Text(
-                '${_rangeLabel(_range)}记录 ${points.length} 条',
-                key: const Key('sleep-trend-count'),
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sp3),
-              LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints constraints) {
-                  final columns = constraints.maxWidth < 260 ? 1 : 3;
-                  final itemWidth = columns == 1
-                      ? constraints.maxWidth
-                      : (constraints.maxWidth - AppSpacing.sp2 * 2) / 3;
-                  final values = <(String, String)>[
-                    (
-                      '最新时长',
-                      sleep.sleepFormatDuration(latest['minutes'] as int?),
-                    ),
-                    if (showRangeChange)
-                      (
-                        '区间变化',
-                        stats == null || stats['changeMinutes'] == null
-                            ? '—'
-                            : sleep.sleepFormatChange(
-                                stats['changeMinutes'] as int?,
-                              ),
-                      ),
-                    if (records.length >= 2)
-                      (
-                        '区间平均',
-                        stats == null
-                            ? '—'
-                            : sleep.sleepFormatDuration(
-                                stats['avgMinutes'] as int?,
-                              ),
-                      ),
-                  ];
-                  if (columns == 1) {
-                    return Wrap(
-                      spacing: AppSpacing.sp2,
-                      runSpacing: AppSpacing.sp2,
-                      children: <Widget>[
-                        for (final (label, value) in values)
-                          SizedBox(
-                            width: itemWidth,
-                            child: _metric(tokens, label, value),
-                          ),
-                      ],
-                    );
-                  }
-                  return IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        for (
-                          var index = 0;
-                          index < values.length;
-                          index++
-                        ) ...<Widget>[
-                          if (index > 0) const SizedBox(width: AppSpacing.sp2),
-                          SizedBox(
-                            width: itemWidth,
-                            child: _metric(
-                              tokens,
-                              values[index].$1,
-                              values[index].$2,
-                              alignBottom: true,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-            const SizedBox(height: AppSpacing.sp2),
-            if (selected != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  key: const Key('sleep-trend-selected'),
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sp3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.color('blue-bg'),
-                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                  ),
-                  child: Text(
-                    '${_shortDate(selected['date'] as String)} · '
-                    '${sleep.sleepFormatDuration(selected['minutes'] as int?)}'
-                    '（${selected['bedtime']}–${selected['wakeTime']}）',
-                    style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('blue-d'),
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            if (points.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
-                child: Text(
-                  records.isEmpty
-                      ? '记满 2 条睡眠后展示趋势图'
-                      : _range == _SleepTrendRange.days30
-                      ? '近 30 天暂无记录，可切换到 90 天或全部'
-                      : _range == _SleepTrendRange.days90
-                      ? '近 90 天暂无记录，可切换到全部'
-                      : '当前区间暂无记录',
-                  key: const Key('sleep-trend-empty-message'),
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-              )
-            else ...<Widget>[
-              Text(
-                '睡眠时长',
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sp1),
-              SizedBox(
-                height: 190,
-                width: double.infinity,
-                child: LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) =>
-                      GestureDetector(
-                        key: const Key('sleep-trend-chart-gesture'),
-                        behavior: HitTestBehavior.opaque,
-                        onTapDown: (TapDownDetails details) => _selectNearest(
-                          points,
-                          details.localPosition,
-                          Size(constraints.maxWidth, constraints.maxHeight),
-                          today,
-                          startDate,
-                          _axisTicks(points),
-                        ),
-                        onHorizontalDragUpdate: (DragUpdateDetails details) =>
-                            _selectNearest(
-                              points,
-                              details.localPosition,
-                              Size(constraints.maxWidth, constraints.maxHeight),
-                              today,
-                              startDate,
-                              ticks,
-                            ),
-
-                        child: CustomPaint(
-                          key: const Key('sleep-trend-chart'),
-                          isComplex: true,
-                          painter: _SleepTrendPainter(
-                            points: points,
-                            ticks: _axisTicks(points),
-                            startDate: startDate,
-                            endDate: today,
-                            selectedId: _selectedId,
-                            lineColor: tokens.color('blue'),
-                            selectedColor: tokens.color('blue-d'),
-                            gridColor: tokens.color('line'),
-                            dotFill: tokens.color('card'),
-                            labelColor: tokens.color('sub'),
-                          ),
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                ),
-              ),
-              if (points.length == 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sp1),
-                  child: Text(
-                    '再记 1 条即可连成趋势线',
-                    style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('sub'),
-                    ),
-                  ),
-                ),
-            ],
-            const SizedBox(height: AppSpacing.sp1),
-            Semantics(
-              button: true,
-              expanded: _expanded,
-              label: _expanded ? '收起区间数据' : '查看区间数据',
-              child: InkWell(
-                key: const Key('sleep-trend-expand'),
-                onTap: () => setState(() => _expanded = !_expanded),
-                borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _expanded ? '收起区间数据' : '查看区间数据',
+            const SizedBox(height: 4),
+            DataCenterCard(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '记录趋势',
                       style: TextStyle(
-                        fontSize: AppFontScale.action.size,
-                        fontWeight: AppFontScale.action.weight,
-                        color: tokens.color('blue-d'),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.color('text'),
                       ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-            if (_expanded)
-              Column(
-                key: const Key('sleep-trend-data'),
-                children: <Widget>[
-                  for (final point in points)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sp1,
+                    const SizedBox(height: 8),
+                    if (latest != null) ...<Widget>[
+                      Text(
+                        '${_rangeLabel(_range)}记录 ${points.length} 条',
+                        key: const Key('sleep-trend-count'),
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          color: tokens.color('sub'),
+                        ),
                       ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              point['date'] as String,
-                              style: TextStyle(
-                                fontSize: AppFontScale.bodySmall.size,
-                                color: tokens.color('sub'),
-                                fontFeatures: const <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+                      const SizedBox(height: AppSpacing.sp3),
+                      LayoutBuilder(
+                        builder:
+                            (BuildContext context, BoxConstraints constraints) {
+                              final columns = constraints.maxWidth < 260
+                                  ? 1
+                                  : 3;
+                              final itemWidth = columns == 1
+                                  ? constraints.maxWidth
+                                  : (constraints.maxWidth -
+                                            AppSpacing.sp2 * 2) /
+                                        3;
+                              final values = <(String, String)>[
+                                (
+                                  '最新时长',
+                                  sleep.sleepFormatDuration(
+                                    latest['minutes'] as int?,
+                                  ),
+                                ),
+                                if (showRangeChange)
+                                  (
+                                    '区间变化',
+                                    stats == null ||
+                                            stats['changeMinutes'] == null
+                                        ? '—'
+                                        : sleep.sleepFormatChange(
+                                            stats['changeMinutes'] as int?,
+                                          ),
+                                  ),
+                                if (records.length >= 2)
+                                  (
+                                    '区间平均',
+                                    stats == null
+                                        ? '—'
+                                        : sleep.sleepFormatDuration(
+                                            stats['avgMinutes'] as int?,
+                                          ),
+                                  ),
+                              ];
+                              if (columns == 1) {
+                                return Wrap(
+                                  spacing: AppSpacing.sp2,
+                                  runSpacing: AppSpacing.sp2,
+                                  children: <Widget>[
+                                    for (final (label, value) in values)
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _metric(tokens, label, value),
+                                      ),
+                                  ],
+                                );
+                              }
+                              return IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    for (
+                                      var index = 0;
+                                      index < values.length;
+                                      index++
+                                    ) ...<Widget>[
+                                      if (index > 0)
+                                        const SizedBox(width: AppSpacing.sp2),
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _metric(
+                                          tokens,
+                                          values[index].$1,
+                                          values[index].$2,
+                                          alignBottom: true,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.sp2),
+                    if (selected != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          key: const Key('sleep-trend-selected'),
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sp3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.color('blue-bg'),
+                            borderRadius: BorderRadius.all(
+                              tokens.radius('r-pill'),
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.sp2),
-                          Text(
-                            '${sleep.sleepFormatDuration(point['minutes'] as int?)}'
-                            '（${point['bedtime']}–${point['wakeTime']}）',
-                            key: Key('sleep-trend-data-${point['id']}'),
+                          child: Text(
+                            '${_shortDate(selected['date'] as String)} · '
+                            '${sleep.sleepFormatDuration(selected['minutes'] as int?)}'
+                            '（${selected['bedtime']}–${selected['wakeTime']}）',
                             style: TextStyle(
                               fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('text'),
+                              color: tokens.color('blue-d'),
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+                    if (points.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sp2,
+                        ),
+                        child: Text(
+                          records.isEmpty
+                              ? '记满 2 条睡眠后展示趋势图'
+                              : _range == _SleepTrendRange.days7
+                              ? '近 7 天暂无记录，可切换到 30 天、90 天或全部'
+                              : _range == _SleepTrendRange.days30
+                              ? '近 30 天暂无记录，可切换到 90 天或全部'
+                              : _range == _SleepTrendRange.days90
+                              ? '近 90 天暂无记录，可切换到全部'
+                              : '当前区间暂无记录',
+                          key: const Key('sleep-trend-empty-message'),
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            height: AppFontScale.bodySmall.lineHeight,
+                            color: tokens.color('sub'),
+                          ),
+                        ),
+                      )
+                    else ...<Widget>[
+                      Text(
+                        '睡眠时长',
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sp1),
+                      SizedBox(
+                        height: 190,
+                        width: double.infinity,
+                        child: LayoutBuilder(
+                          builder:
+                              (
+                                BuildContext context,
+                                BoxConstraints constraints,
+                              ) => Semantics(
+                                container: true,
+                                image: true,
+                                label:
+                                    '${_rangeLabel(_range)}睡眠趋势图，${points.length} 条记录，'
+                                    '平均${sleep.sleepFormatDuration(stats?['avgMinutes'] as int?)}',
+                                child: GestureDetector(
+                                  key: const Key('sleep-trend-chart-gesture'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTapDown: (TapDownDetails details) =>
+                                      _selectNearest(
+                                        points,
+                                        details.localPosition,
+                                        Size(
+                                          constraints.maxWidth,
+                                          constraints.maxHeight,
+                                        ),
+                                        today,
+                                        startDate,
+                                        _axisTicks(points),
+                                      ),
+                                  onHorizontalDragUpdate:
+                                      (DragUpdateDetails details) =>
+                                          _selectNearest(
+                                            points,
+                                            details.localPosition,
+                                            Size(
+                                              constraints.maxWidth,
+                                              constraints.maxHeight,
+                                            ),
+                                            today,
+                                            startDate,
+                                            ticks,
+                                          ),
+
+                                  child: CustomPaint(
+                                    key: const Key('sleep-trend-chart'),
+                                    isComplex: true,
+                                    painter: _SleepTrendPainter(
+                                      points: points,
+                                      ticks: _axisTicks(points),
+                                      startDate: startDate,
+                                      endDate: today,
+                                      selectedId: _selectedId,
+                                      lineColor: tokens.color('blue'),
+                                      selectedColor: tokens.color('blue-d'),
+                                      gridColor: tokens.color('line'),
+                                      dotFill: tokens.color('card'),
+                                      labelColor: tokens.color('sub'),
+                                    ),
+                                    child: const SizedBox.expand(),
+                                  ),
+                                ),
+                              ),
+                        ),
+                      ),
+                      if (points.length == 1)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sp1),
+                          child: Text(
+                            '再记 1 条即可连成趋势线',
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('sub'),
+                            ),
+                          ),
+                        ),
+                    ],
+                    const SizedBox(height: AppSpacing.sp1),
+                    Semantics(
+                      button: true,
+                      expanded: _expanded,
+                      label: _expanded ? '收起区间数据' : '查看区间数据',
+                      child: InkWell(
+                        key: const Key('sleep-trend-expand'),
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _expanded ? '收起区间数据' : '查看区间数据',
+                              style: TextStyle(
+                                fontSize: AppFontScale.action.size,
+                                fontWeight: AppFontScale.action.weight,
+                                color: tokens.color('blue-d'),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                ],
+                    if (_expanded)
+                      Column(
+                        key: const Key('sleep-trend-data'),
+                        children: <Widget>[
+                          for (final point in points)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.sp1,
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      point['date'] as String,
+                                      style: TextStyle(
+                                        fontSize: AppFontScale.bodySmall.size,
+                                        color: tokens.color('sub'),
+                                        fontFeatures: const <FontFeature>[
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sp2),
+                                  Text(
+                                    '${sleep.sleepFormatDuration(point['minutes'] as int?)}'
+                                    '（${point['bedtime']}–${point['wakeTime']}）',
+                                    key: Key('sleep-trend-data-${point['id']}'),
+                                    style: TextStyle(
+                                      fontSize: AppFontScale.bodySmall.size,
+                                      color: tokens.color('text'),
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _rangeButton(
-    AppTokenSet tokens,
-    _SleepTrendRange range,
-    String label,
-    String keySuffix,
-  ) {
-    final selected = _range == range;
-    return Semantics(
-      button: true,
-      selected: selected,
+  Widget _rangeButton(_SleepTrendRange range, String label, String keySuffix) {
+    return DataCenterChip(
+      key: Key('sleep-trend-range-$keySuffix'),
       label: label,
-      child: InkWell(
-        key: Key('sleep-trend-range-$keySuffix'),
-        onTap: () => setState(() {
-          _range = range;
-          _selectedId = null;
-        }),
-        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
-          decoration: BoxDecoration(
-            color: selected ? tokens.color('blue') : tokens.color('block2'),
-            borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-          ),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected
-                    ? tokens.color('chart-text')
-                    : tokens.color('text-2'),
-              ),
-            ),
-          ),
-        ),
-      ),
+      selected: _range == range,
+      onTap: () => setState(() {
+        _range = range;
+        _selectedId = null;
+      }),
     );
   }
 
-  /// 一项指标：标签在上、数值在下；[alignBottom] 为 true 时数值贴行底。
   Widget _metric(
     AppTokenSet tokens,
     String label,
@@ -750,6 +761,7 @@ DateTime _rangeStart(
 }
 
 String _rangeLabel(_SleepTrendRange range) => switch (range) {
+  _SleepTrendRange.days7 => '近 7 天',
   _SleepTrendRange.days30 => '近 30 天',
   _SleepTrendRange.days90 => '近 90 天',
   _SleepTrendRange.all => '全部',

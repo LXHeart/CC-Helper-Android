@@ -64,6 +64,7 @@ class ToolContext {
     this.now,
     this.messageId,
     this.confirmationId,
+    this.confirmTodoAdd = false,
   });
 
   /// 受控依赖包（仓储 + kit 计算服务）。
@@ -85,6 +86,9 @@ class ToolContext {
 
   /// 确认单 id（确认门执行时非空）。
   final String? confirmationId;
+
+  /// 对话入口是否先确认再新增待办（数据中心直接命令层写入不受影响）。
+  final bool confirmTodoAdd;
 
   /// 设备本地今天（缺省取 [now] / 系统时间）。
   String todayIso() => today ?? dateToday(now);
@@ -109,6 +113,7 @@ class ToolContext {
     DateTime? now,
     String? messageId,
     String? confirmationId,
+    bool? confirmTodoAdd,
   }) {
     return ToolContext(
       services: services ?? this.services,
@@ -117,6 +122,7 @@ class ToolContext {
       now: now ?? this.now,
       messageId: messageId ?? this.messageId,
       confirmationId: confirmationId ?? this.confirmationId,
+      confirmTodoAdd: confirmTodoAdd ?? this.confirmTodoAdd,
     );
   }
 }

@@ -34,6 +34,7 @@ import '../../core_logic/core/core.dart';
 import '../../core_logic/todo/todo.dart';
 import '../../notify/reminder_planner.dart';
 import '../../storage/storage_service.dart';
+import '../../core_logic/record_image_names.dart';
 import 'command_outcome.dart';
 
 /// 提醒规划的**注入口**（S4 接真实设置 / 时区；单测注入受控值）。
@@ -112,13 +113,18 @@ class TodoCommands {
   Future<CommandOutcome> add({
     required String title,
     String dueISO = '',
+    bool reuseMatching = false,
     String repeat = '',
     String note = '',
     String source = todoSourceManual,
     String? dueTime,
     Map<String, dynamic>? reminder,
     int? estimatedMinutes,
+    List<String> images = const <String>[],
   }) async {
+    if (!recordImagesWritable(images)) {
+      return CommandOutcome.failOf(_errImagesInvalid);
+    }
     final input = <String, dynamic>{
       'title': title,
       'dueISO': dueISO,
@@ -147,7 +153,19 @@ class TodoCommands {
     if (normalizedReminder == null) {
       return CommandOutcome.failOf(_errReminderInvalid);
     }
+    TodoTask? match;
     final result = await store.mutate((List<TodoTask> tasks) {
+      if (reuseMatching) {
+        for (final task in tasks) {
+          if (task['done'] != true &&
+              task['title'] == title.trim() &&
+              task['dueISO'] == dueISO &&
+              task['dueTime'] == normalizedDueTime) {
+            match = task;
+            return tasks;
+          }
+        }
+      }
       final task = todoMakeTaskV2(<String, dynamic>{
         ...input,
         'now': coreNow(),
@@ -157,12 +175,13 @@ class TodoCommands {
       // ⚠️ PA-1A · v3：显式落键（null 也写 = 未填）；`todoMakeTaskV2` 只补
       //   v2 四字段，v3 字段由本层写入（见 `todo.dart` 的迁移注释）。
       task['estimatedMinutes'] = normalizedEstimated;
+      if (images.isNotEmpty) task['images'] = List<String>.of(images);
       return <TodoTask>[...tasks, task];
     });
     if (result['ok'] != true) {
       return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
     }
-    final created = (result['tasks']! as List<TodoTask>).last;
+    final created = match ?? (result['tasks']! as List<TodoTask>).last;
     return CommandOutcome.okOf(<String, dynamic>{
       'task': created,
       'plan': planOf(created),
@@ -202,6 +221,9 @@ class TodoCommands {
     if (patch.containsKey('estimatedMinutes') &&
         !_estimatedMinutesWritable(patch['estimatedMinutes'])) {
       return CommandOutcome.failOf(errEstimatedMinutesInvalid);
+    }
+    if (patch.containsKey('images') && !recordImagesWritable(patch['images'])) {
+      return CommandOutcome.failOf(_errImagesInvalid);
     }
     final normalizedReminder = todoNormalizeReminder(patch['reminder']);
     if (patch.containsKey('reminder') &&
@@ -610,6 +632,8 @@ const String _errDueTimeInvalid = 'due_time_invalid';
 
 /// 原因码：提醒配置形状不合法（集外 mode / offset / customAt）。
 const String _errReminderInvalid = 'reminder_invalid';
+
+const String _errImagesInvalid = 'images_invalid';
 
 /// 原因码：预估时长不合法（PA-1A · B6）——超出 5–480 分钟、非 5 分钟步进，
 /// 或写侧收到非 `int`（整次拒绝；不截断、不钳制）。

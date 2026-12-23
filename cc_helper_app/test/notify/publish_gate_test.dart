@@ -455,6 +455,21 @@ void main() {
       expect(ledger?['publishState'], 'ok');
     });
 
+    test('清空全部后旧闹钟触发 → drop(notFound)，不发布也不写回', () async {
+      const id = 't-cleared';
+      final st = await stack(nowMs: local(2030, 6, 20, 15, 0, 20));
+      await seedAtDeadline(st.store, id);
+      await st.deps.session.service.load();
+      final cleared = await st.deps.session.service.clearAll();
+      expect(cleared.ok, isTrue, reason: '前提：清空全部成功');
+
+      final outcome = await st.gate.handleCallback(alarmPayload(id));
+      expect(outcome.verdict, 'drop');
+      expect(outcome.reason, 'notFound');
+      expect(st.publisher.published, isEmpty, reason: '已清空任务的旧闹钟不产生提醒');
+      expect(await st.task(id), isNull, reason: '旧闹钟回调不得把任务写回');
+    });
+
     test('发布失败 → consumed+publishFailed；补投一次成功；再对账不再补', () async {
       const id = 't-fail';
       final st = await stack(

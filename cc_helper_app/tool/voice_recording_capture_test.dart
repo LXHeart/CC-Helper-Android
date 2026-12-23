@@ -91,10 +91,18 @@ void main() {
         await tester.pump();
         expect(recorder.startCalls, 1);
 
+        if (stage != 'processing') {
+          recorder.emitTranscript!('明天下午三点，提醒我给花浇水');
+          await tester.pump(const Duration(seconds: 4));
+          expect(find.text('明天下午三点，提醒我给花浇水'), findsOneWidget);
+        }
         if (stage == 'cancel') {
           await gesture.moveBy(const Offset(0, -120));
           await tester.pump();
-          expect(find.text('松手取消，移回继续'), findsOneWidget);
+          expect(
+            find.byKey(const Key('voice-recording-instruction')),
+            findsOneWidget,
+          );
         } else if (stage == 'processing') {
           await gesture.up();
           await tester.pump();
@@ -109,7 +117,7 @@ void main() {
           );
           expect(asr.callCount, 1);
         } else {
-          expect(find.text('松手发送，上移取消'), findsOneWidget);
+          expect(find.text('松开发送，上滑取消'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
         final boundary =
@@ -118,9 +126,7 @@ void main() {
         await tester.runAsync(() async {
           final rendered = await boundary.toImage(pixelRatio: 1);
           final png = await rendered.toByteData(format: ui.ImageByteFormat.png);
-          final dir = Directory(
-            '../docs/development/reports/2026-12-05-voice-immediate-evidence',
-          );
+          final dir = Directory('build/voice-captures');
           await dir.create(recursive: true);
           await File(
             '${dir.path}/component-${dark ? 'dark' : 'light'}-$stage.png',
@@ -149,6 +155,7 @@ class _CaptureConversation extends StatefulWidget {
 
 class _CaptureConversationState extends State<_CaptureConversation> {
   VoiceRecordingDisplay _recording = VoiceRecordingDisplay.hidden;
+  String? _transcript = '';
   ChatEntry? _submitted;
   String _draft = '';
 
@@ -190,7 +197,6 @@ class _CaptureConversationState extends State<_CaptureConversation> {
                           status: ChatStatus.done,
                           createdAt: DateTime(2026, 12, 5, 20, 30),
                         ),
-                        showAvatar: false,
                       ),
                       const SizedBox(height: 16),
                       MessageBubble(
@@ -201,11 +207,10 @@ class _CaptureConversationState extends State<_CaptureConversation> {
                           status: ChatStatus.done,
                           createdAt: DateTime(2026, 12, 5, 20, 30),
                         ),
-                        showAvatar: true,
                       ),
                       if (_submitted case final entry?) ...[
                         const SizedBox(height: 16),
-                        MessageBubble(entry: entry, showAvatar: false),
+                        MessageBubble(entry: entry),
                       ],
                     ],
                   ),
@@ -220,6 +225,7 @@ class _CaptureConversationState extends State<_CaptureConversation> {
                   onSend: (_, _) {},
                   onDraftChanged: (value, _) => setState(() => _draft = value),
                   onVoiceSubmitted: _submit,
+                  onTranscript: (value) => setState(() => _transcript = value),
                   onRecordingChanged: (value) =>
                       setState(() => _recording = value),
                 ),
@@ -231,6 +237,7 @@ class _CaptureConversationState extends State<_CaptureConversation> {
                 right: 0,
                 bottom: 0,
                 child: VoiceRecordingOverlay(
+                  transcript: _transcript,
                   cancelArmed: _recording == VoiceRecordingDisplay.cancelArmed,
                 ),
               ),

@@ -1,12 +1,16 @@
 package com.cchelper.app
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -48,13 +52,24 @@ import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 
 /**
- * 拍照与单文件附件的原生通道（契约：第二层 · 拍照与单文件附件 · 用户 2026-12-04 选定方案 A）。
+ * 对话多附件的原生通道。
  *
  * 【通道】`cc_helper/attachment`（Dart 侧由后续任务的 `lib/chat/attachment_channel.dart` 对接同名同方法）
- *   · `takePhoto`（无参）→ 系统相机拍一张；`pickFile`（无参）→ 系统文件选择器选一个。
- *   · 成功返回 Map；**用户取消返回 `null`（不是错误）**。
+ *   · `takePhoto`（无参）→ 系统相机拍一张。
+ *   · `pickImages`（`{limit}`）→ 相册 / 系统照片选择器多选图片。
+ *   · `pickFiles`（`{imageLimit, fileLimit}`）→ 系统文档选择器多选，按类型分别计数。
+ *   · `photoAccess`（无参）→ `granted / prompt / denied / permanently_denied / unknown`。
+ *   · `requestPhotoAccess`（无参）→ 申请媒体读取权限，回调申请后的同一组状态字符串。
+ *   · `queryPhotos`（`{offset, limit}`）→ 分页查询 MediaStore 图片，缩略图写进
+ *     `cacheDir/attachments/album/`（只作 UI 缓存）；返回 `{items, hasMore, nextOffset}`。
+ *   · `processPhotos`（`{ids, limit}`）→ 按传入顺序复用 `processSelected` 处理相册照片，
+ *     返回 `{items:[{attachment}|{error}]}`。
+ *   · 拍照成功返回附件 Map；批量成功返回 `{items:[{attachment}|{error}]}`，保持选择顺序。
+ *   · 用户取消返回 `null`（不是错误），单项失败不吞掉同批成功项。
  *   · 同一时刻只允许一个在途调用：在途时再次调用立即回 error，code = `busy`。
- *   · 请求码 `0x5AF2` / `0x5AF3`，与 MainActivity 的 `REQUEST_CREATE_DOCUMENT`（`0x5AF1`）错开。
+ *   · 请求码 `0x5AF2`、`0x5AF3`、`0x5AF6`、`0x5AF7`、`0x5AF8`，与 MainActivity 的
+ *     `REQUEST_CREATE_DOCUMENT`（`0x5AF1`）、`REQUEST_OPEN_DOCUMENT`（`0x5AF5`）和
+ *     品牌图选择器（`0x5AF4`）错开。
  *
  * 【返回字段】
  *   · 通用：`kind`（image / pdf / text / docx）、`name`（显示名）、`bytes`（源文件大小）。
@@ -64,7 +79,8 @@ import java.util.zip.ZipInputStream
  *
  * 【错误码】（`FlutterError` 的 code，message 为一句中文）
  *   · `busy`、`no_camera`、`unsupported_type`、`too_large`、`decode_failed`、
- *     `pdf_encrypted`、`pdf_damaged`、`io_failed`。
+ *     `pdf_encrypted`、`pdf_damaged`、`io_failed`、`permission_denied`、
+ *     `image_quota_exceeded`、`file_quota_exceeded`。
  *
  * 【纪律】
  *   · 零新增依赖：FileProvider 来自 androidx.core，ExifInterface 来自 androidx.exifinterface，
@@ -79,7 +95,12 @@ object AttachmentNative {
 
     const val CHANNEL = "cc_helper/attachment"
     const val METHOD_TAKE_PHOTO = "takePhoto"
-    const val METHOD_PICK_FILE = "pickFile"
+    const val METHOD_PICK_IMAGES = "pickImages"
+    const val METHOD_PICK_FILES = "pickFiles"
+    const val METHOD_PHOTO_ACCESS = "photoAccess"
+    const val METHOD_REQUEST_PHOTO_ACCESS = "requestPhotoAccess"
+    const val METHOD_QUERY_PHOTOS = "queryPhotos"
+    const val METHOD_PROCESS_PHOTOS = "processPhotos"
 
     private const val TAG = "AttachmentNative"
 
@@ -93,7 +114,24 @@ object AttachmentNative {
 
     /** 请求码：避开 `REQUEST_CREATE_DOCUMENT`（0x5AF1）与插件请求码区间（Flutter 插件从 0 递增）。 */
     private const val REQUEST_TAKE_PHOTO = 0x5AF2
-    private const val REQUEST_PICK_FILE = 0x5AF3
+    private const val REQUEST_PICK_IMAGES = 0x5AF3
+    private const val REQUEST_PICK_FILES = 0x5AF8
+    private const val REQUEST_ALBUM_PERMISSION = 0x5AF6
+    private const val REQUEST_ALBUM_PROCESS = 0x5AF7
+
+    /** 相册缩略图缓存子目录（位于 attachments/ 下，只作瞬态 UI 缓存）。 */
+    private const val ALBUM_DIR = "album"
+    private const val ALBUM_THUMB_SIZE = 256
+    private const val ALBUM_THUMB_QUALITY = 80
+    private const val MAX_ALBUM_PAGE = 200
+    private const val PHOTO_PREFS = "cc_helper_attachment_photo"
+    private const val PREF_PHOTO_ACCESS_ASKED = "photo_access_asked"
+
+    private const val MAX_CHAT_IMAGES = 9
+    private const val MAX_CHAT_FILES = 3
+
+    /** 等待系统选择器返回的超时看门狗：选择器被系统强杀时不会回结果，超时后回收在途状态。 */
+    private const val PICKER_TIMEOUT_MS = 2 * 60_000L
 
     /** 源文件上限 20MB（在把内容读进内存之前生效）。 */
     private const val MAX_SOURCE_BYTES = 20L * 1024 * 1024
@@ -137,6 +175,9 @@ object AttachmentNative {
     private const val ERROR_PDF_ENCRYPTED = "pdf_encrypted"
     private const val ERROR_PDF_DAMAGED = "pdf_damaged"
     private const val ERROR_IO_FAILED = "io_failed"
+    private const val ERROR_PERMISSION_DENIED = "permission_denied"
+    private const val ERROR_IMAGE_QUOTA = "image_quota_exceeded"
+    private const val ERROR_FILE_QUOTA = "file_quota_exceeded"
 
     private const val DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     private const val DOCX_MIME_PREFIX = "application/vnd.openxmlformats-officedocument.wordprocessingml."
@@ -169,6 +210,9 @@ object AttachmentNative {
     @Volatile
     private var inFlight: Pending? = null
 
+    /** 正在等待系统权限弹框结果的 Dart 回调（同一时刻最多一个，只在主线程存取）。 */
+    private var permissionResult: MethodChannel.Result? = null
+
     /** 最近一次 attach 时的应用级 Context（只在收到无人接收的拍照结果时用来清孤儿文件）。 */
     @Volatile
     private var attachedContext: Context? = null
@@ -198,23 +242,36 @@ object AttachmentNative {
         }
     }
 
+    private enum class Mode {
+        PHOTO,
+        IMAGES,
+        FILES,
+        ALBUM
+    }
+
     /** 一次在途调用。 */
     private class Pending(
         activity: Activity,
         val app: Application,
         val result: MethodChannel.Result,
-        val requestCode: Int
+        val requestCode: Int,
+        val mode: Mode,
+        val imageLimit: Int,
+        val fileLimit: Int,
+        val albumIds: List<Long> = emptyList()
     ) {
         /** 弱引用：后台线程处理期间不拖住已销毁的 Activity。 */
         val owner = WeakReference(activity)
 
         /** 中间文件（相机输出 / 选中文件的落地副本）：后台线程写、主线程读。 */
-        @Volatile
-        var source: File? = null
+        val sources: MutableList<File> = ArrayList<File>()
 
         /** true = 系统结果已到、后台正在处理（此时中间文件与产物由后台任务和 deliver 负责清理）。 */
         @Volatile
         var processing: Boolean = false
+
+        /** 等待系统选择器返回的超时看门狗（只在主线程读写）。 */
+        var watchdog: Runnable? = null
 
         /** 是否已登记生命周期监听（登记与注销成对）。 */
         var lifecycleRegistered: Boolean = false
@@ -250,22 +307,121 @@ object AttachmentNative {
             val context = activity.applicationContext
             EXECUTOR.execute { sweepForeignIncoming(context) }
         }
+        permissionResult?.let { stale ->
+            permissionResult = null
+            reply(stale) { it.error(ERROR_IO_FAILED, "相册权限申请已中断，请重试", null) }
+        }
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                METHOD_TAKE_PHOTO -> start(activity, result, true)
-                METHOD_PICK_FILE -> start(activity, result, false)
+                METHOD_TAKE_PHOTO -> start(
+                    activity,
+                    result,
+                    Mode.PHOTO,
+                    imageLimit = 1,
+                    fileLimit = 0
+                )
+                METHOD_PICK_IMAGES -> {
+                    val args = call.arguments as? Map<*, *>
+                    val limit = limitOf(args?.get("limit"), MAX_CHAT_IMAGES)
+                    if (limit <= 0) {
+                        reply(result) {
+                            it.error(ERROR_IMAGE_QUOTA, "图片数量已达上限", null)
+                        }
+                    } else {
+                        start(activity, result, Mode.IMAGES, imageLimit = limit, fileLimit = 0)
+                    }
+                }
+                METHOD_PICK_FILES -> {
+                    val args = call.arguments as? Map<*, *>
+                    val imageLimit = limitOf(args?.get("imageLimit"), MAX_CHAT_IMAGES)
+                    val fileLimit = limitOf(args?.get("fileLimit"), MAX_CHAT_FILES)
+                    if (imageLimit <= 0 && fileLimit <= 0) {
+                        reply(result) {
+                            it.error(ERROR_FILE_QUOTA, "附件数量已达上限", null)
+                        }
+                    } else {
+                        start(
+                            activity,
+                            result,
+                            Mode.FILES,
+                            imageLimit = imageLimit,
+                            fileLimit = fileLimit
+                        )
+                    }
+                }
+                METHOD_PHOTO_ACCESS -> {
+                    val status = try {
+                        photoAccessStatus(activity)
+                    } catch (error: Exception) {
+                        Log.w(TAG, "photo access check failed: ${error.javaClass.simpleName}")
+                        "unknown"
+                    }
+                    result.success(status)
+                }
+                METHOD_REQUEST_PHOTO_ACCESS -> handleRequestPhotoAccess(activity, result)
+                METHOD_QUERY_PHOTOS -> {
+                    val args = call.arguments as? Map<*, *>
+                    handleQueryPhotos(activity, result, args)
+                }
+                METHOD_PROCESS_PHOTOS -> {
+                    val args = call.arguments as? Map<*, *>
+                    val ids = albumIdsOf(args?.get("ids"))
+                    val limit = limitOf(args?.get("limit"), MAX_CHAT_IMAGES)
+                    if (ids.isEmpty()) {
+                        reply(result) { it.success(null) }
+                    } else if (limit <= 0) {
+                        reply(result) { it.error(ERROR_IMAGE_QUOTA, "图片数量已达上限", null) }
+                    } else {
+                        start(
+                            activity,
+                            result,
+                            Mode.ALBUM,
+                            imageLimit = limit,
+                            fileLimit = 0,
+                            albumIds = ids
+                        )
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
     }
 
     /**
-     * 系统界面的结果回调（MainActivity.onActivityResult 在 super 之后调）。
+     * 系统运行时权限结果回调（MainActivity.onRequestPermissionsResult 在 super 之后调）。
+     *
+     * @return `true` = 是本通道的权限请求码；`false` = 与本通道无关。
+     */
+    fun onRequestPermissionsResult(
+        activity: Activity,
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ): Boolean {
+        if (requestCode != REQUEST_ALBUM_PERMISSION) return false
+        val result = permissionResult
+        permissionResult = null
+        if (result != null) {
+            val status = try {
+                photoAccessStatus(activity)
+            } catch (error: Exception) {
+                "unknown"
+            }
+            reply(result) { it.success(status) }
+        }
+        return true
+    }
+
+    /**
+     * 系统界面的结果回调（MainActivity.onActivityResult 优先分发本应用的保留请求码）。
      *
      * @return `true` = 是本通道的请求码，MainActivity 不必再处理；`false` = 与本通道无关。
      */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_TAKE_PHOTO && requestCode != REQUEST_PICK_FILE) return false
+        if (requestCode != REQUEST_TAKE_PHOTO &&
+            requestCode != REQUEST_PICK_IMAGES &&
+            requestCode != REQUEST_PICK_FILES
+        ) return false
         val pending = inFlight
         // 本通道的请求码但没有在途调用（进程被系统回收后重建）→ 结果无人接收，丢弃即可，不崩。
         if (pending == null || pending.requestCode != requestCode || pending.processing) {
@@ -279,19 +435,16 @@ object AttachmentNative {
             return true
         }
         if (resultCode != Activity.RESULT_OK) {
-            // 用户取消 → 回 null（不是错误），并清掉拍照预建的输出文件。
-            if (settle(pending) { it.success(null) }) deleteAsync(pending.source)
+            // 用户取消 → 回 null（不是错误），并清掉预建 / 已落地的中间文件。
+            if (settle(pending) { it.success(null) }) {
+                deleteAsync(*pending.sources.toTypedArray())
+            }
             return true
         }
-        val picked = if (requestCode == REQUEST_PICK_FILE) {
-            val uri = data?.data
-            if (uri == null) {
-                abandon(pending, ERROR_IO_FAILED, "没有拿到所选文件，请重新选择")
-                return true
-            }
-            uri
-        } else {
-            null
+        val picked = if (requestCode == REQUEST_TAKE_PHOTO) emptyList() else selectedUris(data)
+        if (requestCode != REQUEST_TAKE_PHOTO && picked.isEmpty()) {
+            abandon(pending, ERROR_IO_FAILED, "没有拿到所选文件，请重新选择")
+            return true
         }
         // 只做分发：查询、复制、解码、渲染全部挪到后台线程，结果经 runOnUiThread 回主线程再回调。
         pending.processing = true
@@ -310,21 +463,66 @@ object AttachmentNative {
     // 在途状态机（以下方法只在主线程跑）
     // ------------------------------------------------------------------
 
-    private fun start(activity: Activity, result: MethodChannel.Result, photo: Boolean) {
+    private fun start(
+        activity: Activity,
+        result: MethodChannel.Result,
+        mode: Mode,
+        imageLimit: Int,
+        fileLimit: Int,
+        albumIds: List<Long> = emptyList()
+    ) {
         reapIfStale()
         if (inFlight != null) {
             // 已有在途调用 → 不排队，立即如实回 busy。
             reply(result) { it.error(ERROR_BUSY, "上一个附件还没处理完，请稍候再试", null) }
             return
         }
-        val requestCode = if (photo) REQUEST_TAKE_PHOTO else REQUEST_PICK_FILE
-        val pending = Pending(activity, activity.application, result, requestCode)
+        val requestCode = when (mode) {
+            Mode.PHOTO -> REQUEST_TAKE_PHOTO
+            Mode.IMAGES -> REQUEST_PICK_IMAGES
+            Mode.FILES -> REQUEST_PICK_FILES
+            Mode.ALBUM -> REQUEST_ALBUM_PROCESS
+        }
+        val pending = Pending(
+            activity,
+            activity.application,
+            result,
+            requestCode,
+            mode,
+            imageLimit.coerceIn(0, MAX_CHAT_IMAGES),
+            fileLimit.coerceIn(0, MAX_CHAT_FILES),
+            albumIds
+        )
         inFlight = pending
         registerLifecycle(pending)
-        if (photo) {
-            launchCamera(activity, pending)
-        } else {
-            launchPicker(activity, pending)
+        when (mode) {
+            Mode.PHOTO -> launchCamera(activity, pending)
+            Mode.IMAGES -> launchImagePicker(activity, pending)
+            Mode.FILES -> launchFilePicker(activity, pending)
+            Mode.ALBUM -> launchAlbumProcessing(activity, pending)
+        }
+        if (mode != Mode.ALBUM && inFlight === pending) {
+            val watchdog = Runnable {
+                pending.watchdog = null
+                if (inFlight === pending && !pending.processing) {
+                    abandon(pending, ERROR_IO_FAILED, "读取附件超时了，请再试一次。")
+                }
+            }
+            pending.watchdog = watchdog
+            MAIN_HANDLER.postDelayed(watchdog, PICKER_TIMEOUT_MS)
+        }
+    }
+
+    /** 相册页已勾好照片：直接进后台处理，不走系统 Activity 结果。 */
+    private fun launchAlbumProcessing(activity: Activity, pending: Pending) {
+        pending.processing = true
+        val appContext = activity.applicationContext
+        try {
+            EXECUTOR.execute { runProcessing(pending, appContext, emptyList()) }
+        } catch (error: Exception) {
+            Log.w(TAG, "album executor rejected: ${error.javaClass.simpleName}")
+            pending.processing = false
+            abandon(pending, ERROR_IO_FAILED, "附件处理任务无法启动，请重试")
         }
     }
 
@@ -336,7 +534,7 @@ object AttachmentNative {
             if (!target.createNewFile() && !target.isFile) {
                 throw IOException("camera output unavailable")
             }
-            pending.source = target
+            pending.sources.add(target)
             val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", target)
             val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra(MediaStore.EXTRA_OUTPUT, uri)
@@ -354,12 +552,46 @@ object AttachmentNative {
         }
     }
 
-    private fun launchPicker(activity: Activity, pending: Pending) {
+    private fun launchImagePicker(activity: Activity, pending: Pending) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            try {
+                val intent = Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                    putExtra("android.provider.extra.PICK_IMAGES_MAX", pending.imageLimit)
+                }
+                activity.startActivityForResult(intent, pending.requestCode)
+                return
+            } catch (error: ActivityNotFoundException) {
+                // 个别定制系统没有照片选择器 → 回退系统文档选择器，仍可多选。
+            } catch (error: Exception) {
+                Log.w(TAG, "photo picker launch failed: ${error.javaClass.simpleName}")
+            }
+        }
+        launchImageDocuments(activity, pending)
+    }
+
+    private fun launchImageDocuments(activity: Activity, pending: Pending) {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+            activity.startActivityForResult(intent, pending.requestCode)
+        } catch (error: ActivityNotFoundException) {
+            abandon(pending, ERROR_IO_FAILED, "没有可用的照片选择器")
+        } catch (error: Exception) {
+            Log.w(TAG, "image picker launch failed: ${error.javaClass.simpleName}")
+            abandon(pending, ERROR_IO_FAILED, "无法打开照片选择器，请重试")
+        }
+    }
+
+    private fun launchFilePicker(activity: Activity, pending: Pending) {
         try {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "*/*"
                 putExtra(Intent.EXTRA_MIME_TYPES, PICKABLE_MIME_TYPES)
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             }
             activity.startActivityForResult(intent, pending.requestCode)
         } catch (error: ActivityNotFoundException) {
@@ -367,6 +599,265 @@ object AttachmentNative {
         } catch (error: Exception) {
             Log.w(TAG, "picker launch failed: ${error.javaClass.simpleName}")
             abandon(pending, ERROR_IO_FAILED, "无法打开文件选择器，请重试")
+        }
+    }
+
+    private fun limitOf(value: Any?, maximum: Int): Int {
+        val requested = (value as? Number)?.toInt() ?: maximum
+        return requested.coerceIn(0, maximum)
+    }
+
+    private fun selectedUris(data: Intent?): List<Uri> {
+        if (data == null) return emptyList()
+        val out = ArrayList<Uri>()
+        val clip = data.clipData
+        if (clip != null) {
+            for (index in 0 until clip.itemCount) {
+                clip.getItemAt(index).uri?.let { out.add(it) }
+            }
+        }
+        if (out.isEmpty()) data.data?.let { out.add(it) }
+        return out.distinct()
+    }
+
+    /** Android 13+ 读图片用 READ_MEDIA_IMAGES；Android 12 及以下用 READ_EXTERNAL_STORAGE。 */
+    private fun photoPermission(): String =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+    private fun photoPrefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(PHOTO_PREFS, Context.MODE_PRIVATE)
+
+    /** 当前媒体读取授权状态；用「是否申请过」区分 prompt 与 denied / permanently_denied。 */
+    private fun photoAccessStatus(activity: Activity): String {
+        val permission = photoPermission()
+        if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            return "granted"
+        }
+        if (!photoPrefs(activity).getBoolean(PREF_PHOTO_ACCESS_ASKED, false)) {
+            return "prompt"
+        }
+        return if (activity.shouldShowRequestPermissionRationale(permission)) {
+            "denied"
+        } else {
+            "permanently_denied"
+        }
+    }
+
+    private fun handleRequestPhotoAccess(activity: Activity, result: MethodChannel.Result) {
+        if (activity.checkSelfPermission(photoPermission()) == PackageManager.PERMISSION_GRANTED) {
+            reply(result) { it.success("granted") }
+            return
+        }
+        if (permissionResult != null) {
+            reply(result) { it.error(ERROR_BUSY, "正在申请相册权限，请稍候", null) }
+            return
+        }
+        permissionResult = result
+        try {
+            photoPrefs(activity).edit().putBoolean(PREF_PHOTO_ACCESS_ASKED, true).apply()
+            activity.requestPermissions(arrayOf(photoPermission()), REQUEST_ALBUM_PERMISSION)
+        } catch (error: Exception) {
+            Log.w(TAG, "photo permission request failed: ${error.javaClass.simpleName}")
+            permissionResult = null
+            reply(result) { it.error(ERROR_IO_FAILED, "无法申请相册权限，请重试", null) }
+        }
+    }
+
+    private fun handleQueryPhotos(
+        activity: Activity,
+        result: MethodChannel.Result,
+        args: Map<*, *>?
+    ) {
+        if (activity.checkSelfPermission(photoPermission()) != PackageManager.PERMISSION_GRANTED) {
+            reply(result) { it.error(ERROR_PERMISSION_DENIED, "没有相册访问权限", null) }
+            return
+        }
+        val offset = ((args?.get("offset") as? Number)?.toInt() ?: 0).coerceAtLeast(0)
+        val limit = ((args?.get("limit") as? Number)?.toInt() ?: 60).coerceIn(1, MAX_ALBUM_PAGE)
+        val appContext = activity.applicationContext
+        try {
+            EXECUTOR.execute {
+                val outcome = try {
+                    queryAlbumPage(appContext, offset, limit)
+                } catch (error: SecurityException) {
+                    failure(ERROR_PERMISSION_DENIED, "没有相册访问权限")
+                } catch (error: Throwable) {
+                    Log.w(TAG, "album query failed: ${error.javaClass.name}")
+                    failure(ERROR_IO_FAILED, "读取本机相册失败，请重试")
+                }
+                MAIN_HANDLER.post {
+                    reply(result) {
+                        val payload = outcome.payload
+                        if (outcome.code == null && payload != null) {
+                            it.success(payload)
+                        } else {
+                            it.error(
+                                outcome.code ?: ERROR_IO_FAILED,
+                                outcome.message ?: "读取本机相册失败，请重试",
+                                null
+                            )
+                        }
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            Log.w(TAG, "album query rejected: ${error.javaClass.simpleName}")
+            reply(result) { it.error(ERROR_IO_FAILED, "读取本机相册失败，请重试", null) }
+        }
+    }
+
+    private fun albumIdsOf(value: Any?): List<Long> {
+        val list = value as? List<*> ?: return emptyList()
+        val out = ArrayList<Long>(list.size)
+        for (entry in list) {
+            val id = (entry as? Number)?.toLong() ?: continue
+            if (id > 0L) out.add(id)
+        }
+        return out
+    }
+
+    /**
+     * 后台：按 DATE_ADDED 倒序（并以 _ID 兜底保证分页稳定）读 MediaStore 图片。
+     * 每项 dateTaken 优先取 DATE_TAKEN，缺失时按 DATE_ADDED×1000 兜底。
+     */
+    private fun queryAlbumPage(appContext: Context, offset: Int, limit: Int): Outcome {
+        val resolver = appContext.contentResolver
+        val albumDirectory = albumThumbDirectory(appContext)
+        val projection = arrayOf(
+            MediaStore.Images.Media._ID,
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.WIDTH,
+            MediaStore.Images.Media.HEIGHT,
+            MediaStore.Images.Media.DATE_TAKEN,
+            MediaStore.Images.Media.DATE_ADDED
+        )
+        val sortOrder =
+            "${MediaStore.Images.Media.DATE_ADDED} DESC, ${MediaStore.Images.Media._ID} DESC"
+        val items = ArrayList<Map<String, Any>>(limit)
+        var hasMore = false
+        val cursor = resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            projection,
+            null,
+            null,
+            sortOrder
+        ) ?: return failure(ERROR_IO_FAILED, "读取本机相册失败，请重试")
+        cursor.use { rows ->
+            if (rows.moveToPosition(offset)) {
+                val idColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+                val nameColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
+                val widthColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.WIDTH)
+                val heightColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.HEIGHT)
+                val takenColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
+                val addedColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
+                while (items.size < limit && !rows.isAfterLast()) {
+                    val id = rows.getLong(idColumn)
+                    val rawName = if (rows.isNull(nameColumn)) {
+                        null
+                    } else {
+                        rows.getString(nameColumn)
+                    }
+                    val name = cleanName(rawName) ?: "IMG_$id.jpg"
+                    val width = if (rows.isNull(widthColumn)) {
+                        0
+                    } else {
+                        rows.getInt(widthColumn).coerceAtLeast(0)
+                    }
+                    val height = if (rows.isNull(heightColumn)) {
+                        0
+                    } else {
+                        rows.getInt(heightColumn).coerceAtLeast(0)
+                    }
+                    val taken = if (rows.isNull(takenColumn)) 0L else rows.getLong(takenColumn)
+                    val added = if (rows.isNull(addedColumn)) 0L else rows.getLong(addedColumn)
+                    val dateTaken = if (taken > 0L) {
+                        taken
+                    } else {
+                        added.coerceAtLeast(0L) * 1000L
+                    }
+                    val item = linkedMapOf<String, Any>(
+                        "id" to id,
+                        "name" to name,
+                        "width" to width,
+                        "height" to height,
+                        "dateTaken" to dateTaken
+                    )
+                    val thumb = albumDirectory?.let { directory ->
+                        ensureAlbumThumbnail(resolver, directory, id)
+                    }
+                    if (thumb != null) item["thumbPath"] = thumb.absolutePath
+                    items.add(item)
+                    rows.moveToNext()
+                }
+                if (!rows.isAfterLast()) hasMore = true
+            }
+        }
+        val payload = linkedMapOf<String, Any>(
+            "items" to items,
+            "hasMore" to hasMore,
+            "nextOffset" to (offset + items.size)
+        )
+        return Outcome(payload, null, null)
+    }
+
+    private fun albumThumbDirectory(context: Context): File? {
+        val attachments = attachmentDirectory(context) ?: return null
+        val directory = File(attachments, ALBUM_DIR)
+        return if (directory.isDirectory || directory.mkdirs()) directory else null
+    }
+
+    /** 生成 / 复用单张缩略图 JPEG；失败只返回 null（照片仍可凭 id 勾选）。 */
+    private fun ensureAlbumThumbnail(
+        resolver: ContentResolver,
+        directory: File,
+        id: Long
+    ): File? {
+        val target = File(directory, "thumb-$id.jpg")
+        if (target.isFile && target.length() > 0L) return target
+        val bitmap = try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                resolver.loadThumbnail(
+                    ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id),
+                    android.util.Size(ALBUM_THUMB_SIZE, ALBUM_THUMB_SIZE),
+                    null
+                )
+            } else {
+                MediaStore.Images.Thumbnails.getThumbnail(
+                    resolver,
+                    id,
+                    MediaStore.Images.Thumbnails.MINI_KIND,
+                    null
+                )
+            }
+        } catch (error: Exception) {
+            Log.w(TAG, "album thumbnail load failed: ${error.javaClass.simpleName}")
+            null
+        } ?: return null
+        val temp = File(directory, "thumb-$id-${System.currentTimeMillis()}.tmp")
+        return try {
+            temp.outputStream().use { sink ->
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, ALBUM_THUMB_QUALITY, sink)) {
+                    throw IOException("album thumbnail encode failed")
+                }
+                sink.flush()
+            }
+            if (target.exists()) target.delete()
+            if (temp.renameTo(target)) {
+                target
+            } else {
+                temp.delete()
+                null
+            }
+        } catch (error: Exception) {
+            Log.w(TAG, "album thumbnail save failed: ${error.javaClass.simpleName}")
+            temp.delete()
+            null
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -386,6 +877,8 @@ object AttachmentNative {
     private fun settle(pending: Pending, block: (MethodChannel.Result) -> Unit): Boolean {
         if (inFlight !== pending) return false
         inFlight = null
+        pending.watchdog?.let { MAIN_HANDLER.removeCallbacks(it) }
+        pending.watchdog = null
         unregisterLifecycle(pending)
         reply(pending.result, block)
         return true
@@ -394,7 +887,7 @@ object AttachmentNative {
     /** 以错误结掉在途调用，并清掉等待结果阶段的中间文件（后台处理阶段的文件由后台任务自己清）。 */
     private fun abandon(pending: Pending, code: String, message: String) {
         if (settle(pending) { it.error(code, message, null) } && !pending.processing) {
-            deleteAsync(pending.source)
+            deleteAsync(*pending.sources.toTypedArray())
         }
     }
 
@@ -450,15 +943,19 @@ object AttachmentNative {
         }
         if (settled) {
             // 成功：产物交给 Dart，只删中间文件；失败：产物连同中间文件一起删。
-            if (code == null) deleteAsync(pending.source) else discardAsync(pending)
+            if (code == null) {
+                deleteAsync(*pending.sources.toTypedArray())
+            } else {
+                discardAsync(pending)
+            }
         }
     }
 
     /** 产物没人接收（失败 / 页面已关闭）→ 连同中间文件一起删掉。 */
     private fun discardAsync(pending: Pending) {
-        val files = ArrayList<File>(pending.outputs.size + 1)
+        val files = ArrayList<File>(pending.outputs.size + pending.sources.size)
         files.addAll(pending.outputs)
-        pending.source?.let { files.add(it) }
+        files.addAll(pending.sources)
         deleteAsync(*files.toTypedArray())
     }
 
@@ -474,15 +971,17 @@ object AttachmentNative {
     // 后台处理（以下方法只在后台线程跑，不碰 Activity）
     // ------------------------------------------------------------------
 
-    private fun runProcessing(pending: Pending, appContext: Context, picked: Uri?) {
+    private fun runProcessing(pending: Pending, appContext: Context, picked: List<Uri>) {
         val outcome = try {
             val directory = attachmentDirectory(appContext)
             if (directory == null) {
                 failure(ERROR_IO_FAILED, "附件缓存目录不可用，请重试")
-            } else if (picked != null) {
-                processPicked(appContext, pending, directory, picked)
-            } else {
+            } else if (pending.mode == Mode.PHOTO) {
                 processPhoto(pending, directory)
+            } else if (pending.mode == Mode.ALBUM) {
+                processAlbumPhotos(appContext, pending, directory)
+            } else {
+                processSelected(appContext, pending, directory, picked)
             }
         } catch (error: Throwable) {
             // 任务边界兜底：后台无论抛什么都要有人收尾，否则在途状态清不掉。
@@ -505,25 +1004,119 @@ object AttachmentNative {
 
     private fun failure(code: String, message: String): Outcome = Outcome(null, code, message)
 
-    /** 选中的文件：判类型 → 落地 → 按类型处理（拍照没有这一步，直接走图片处理）。 */
-    private fun processPicked(
+    /** 相册页选中的照片：按传入 ID 顺序还原 MediaStore Uri，复用多选处理器。 */
+    private fun processAlbumPhotos(
+        appContext: Context,
+        pending: Pending,
+        directory: File
+    ): Outcome {
+        val uris = pending.albumIds.map { id ->
+            ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+        }
+        return processSelected(appContext, pending, directory, uris)
+    }
+
+    /** 多选结果：按原顺序逐项处理，成功与失败各自保留；单项失败释放自身配额。 */
+    private fun processSelected(
         appContext: Context,
         pending: Pending,
         directory: File,
-        uri: Uri
+        uris: List<Uri>
     ): Outcome {
         val resolver = appContext.contentResolver
-        val mime = try {
-            resolver.getType(uri)
-        } catch (error: Exception) {
-            null
+        val items = ArrayList<Map<String, Any>>(uris.size)
+        var usedImages = 0
+        var usedFiles = 0
+        for (uri in uris) {
+            if (isStale(pending)) {
+                return failure(ERROR_IO_FAILED, "页面已关闭，附件处理被中断")
+            }
+            val mime = try {
+                resolver.getType(uri)
+            } catch (error: Exception) {
+                null
+            }
+            val rawName = displayName(resolver, uri)
+            val kind = kindOf(rawName, mime)
+            if (kind == null) {
+                if (pending.mode == Mode.ALBUM && rawName.isEmpty()) {
+                    items.add(
+                        errorItem(
+                            failure(ERROR_DECODE_FAILED, "照片已不存在或无法读取"),
+                            rawName
+                        )
+                    )
+                } else {
+                    items.add(errorItem(unsupported(rawName), rawName))
+                }
+                continue
+            }
+            if ((pending.mode == Mode.IMAGES || pending.mode == Mode.ALBUM) &&
+                kind != KIND_IMAGE
+            ) {
+                items.add(
+                    errorItem(
+                        failure(ERROR_UNSUPPORTED_TYPE, "这里只能选择图片"),
+                        rawName
+                    )
+                )
+                continue
+            }
+            if (kind == KIND_IMAGE && usedImages >= pending.imageLimit) {
+                items.add(
+                    errorItem(
+                        failure(ERROR_IMAGE_QUOTA, "图片数量超过本条消息的剩余配额"),
+                        rawName
+                    )
+                )
+                continue
+            }
+            if (kind != KIND_IMAGE && usedFiles >= pending.fileLimit) {
+                items.add(
+                    errorItem(
+                        failure(ERROR_FILE_QUOTA, "文件数量超过本条消息的剩余配额"),
+                        rawName
+                    )
+                )
+                continue
+            }
+            val firstOutput = pending.outputs.size
+            val outcome = processSelectedFile(
+                appContext,
+                pending,
+                directory,
+                uri,
+                rawName,
+                mime,
+                kind
+            )
+            val attachment = outcome.payload
+            if (outcome.code != null || attachment == null) {
+                discardOutputsSince(pending, firstOutput)
+                items.add(errorItem(outcome, rawName))
+                continue
+            }
+            items.add(mapOf("attachment" to attachment))
+            if (kind == KIND_IMAGE) usedImages++ else usedFiles++
         }
-        val name = displayName(resolver, uri)
+        return Outcome(mapOf("items" to items), null, null)
+    }
+
+    /** 单个选中文件：大小预检 → 落地 → 按类型处理。 */
+    private fun processSelectedFile(
+        appContext: Context,
+        pending: Pending,
+        directory: File,
+        uri: Uri,
+        name: String,
+        mime: String?,
+        kind: String
+    ): Outcome {
+        val resolver = appContext.contentResolver
         // 大小上限先于一切内容读取：提供方报了大小就直接判；报不准的由落地时边复制边计字节兜底。
         if (reportedSize(resolver, uri) > MAX_SOURCE_BYTES) {
             return failure(ERROR_TOO_LARGE, "文件超过 20MB，无法添加")
         }
-        val kind = kindOf(name, mime) ?: return unsupported(name)
         if (isStale(pending)) return failure(ERROR_IO_FAILED, "页面已关闭，附件处理被中断")
         val landed = landSource(appContext, pending, directory, uri)
         if (landed != null) {
@@ -532,7 +1125,8 @@ object AttachmentNative {
                 else -> failure(ERROR_IO_FAILED, "文件读取失败，请重试")
             }
         }
-        val source = pending.source ?: return failure(ERROR_IO_FAILED, "文件读取失败，请重试")
+        val source = pending.sources.lastOrNull()
+            ?: return failure(ERROR_IO_FAILED, "文件读取失败，请重试")
         val bytes = source.length()
         val shownName = displayNameWithKind(name, mime, kind)
         return when (kind) {
@@ -544,13 +1138,31 @@ object AttachmentNative {
     }
 
     private fun processPhoto(pending: Pending, directory: File): Outcome {
-        val source = pending.source ?: return failure(ERROR_IO_FAILED, "拍照结果丢失，请重拍")
+        val source = pending.sources.lastOrNull()
+            ?: return failure(ERROR_IO_FAILED, "拍照结果丢失，请重拍")
         // 个别相机先回结果、后落盘：短暂等文件非空，避免把还没写完的文件当成解码失败。
         waitForContent(source)
         val bytes = source.length()
         if (bytes > MAX_SOURCE_BYTES) return failure(ERROR_TOO_LARGE, "照片超过 20MB，无法添加")
         val name = "拍照-" + PHOTO_NAME_FORMAT.format(Date()) + ".jpg"
         return processImage(directory, pending, source, name, bytes)
+    }
+
+    private fun errorItem(outcome: Outcome, name: String): Map<String, Any> {
+        val error = linkedMapOf<String, Any>(
+            "code" to (outcome.code ?: ERROR_IO_FAILED)
+        )
+        if (name.isNotEmpty()) error["name"] = name
+        return mapOf("error" to error)
+    }
+
+    private fun discardOutputsSince(pending: Pending, first: Int) {
+        if (first >= pending.outputs.size) return
+        val files = pending.outputs.subList(first, pending.outputs.size).toList()
+        while (pending.outputs.size > first) {
+            pending.outputs.removeAt(pending.outputs.size - 1)
+        }
+        files.forEach { it.delete() }
     }
 
     /**
@@ -983,7 +1595,7 @@ object AttachmentNative {
     private fun landSource(appContext: Context, pending: Pending, directory: File, uri: Uri): String? {
         val target = newIncomingFile(directory, null)
         // 先登记再写：中途失败（含超限中止）时清理路径能找到这个半成品文件。
-        pending.source = target
+        pending.sources.add(target)
         return try {
             val input = appContext.contentResolver.openInputStream(uri) ?: return ERROR_IO_FAILED
             input.use { stream ->

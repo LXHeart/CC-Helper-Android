@@ -32,7 +32,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
-import '../widgets/round_icon_button.dart';
 
 /// 设置分组（**无外框 surface 白卡 r22；组标题弱化为卡内首行**）。
 class SettingsGroup extends StatelessWidget {
@@ -65,60 +64,57 @@ class SettingsGroup extends StatelessWidget {
       rows.add(_withTopDivider(children[i], topDivider: i > 0));
     }
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sp5),
+      padding: const EdgeInsets.only(top: 8),
       child: Container(
         key: ValueKey<String>('settings-group-card-$title'),
         decoration: BoxDecoration(
           color: tokens.color('card'),
-          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: tokens.color('line')),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // 组标题弱化为卡内首行（原型 `.sec-title`：上 18 / 左右 16 / 下 8）；
-            // 无标题卡（`title: null`）不占首行。
-            if (title != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sp4,
-                  AppSpacing.sp5,
-                  AppSpacing.sp4,
-                  AppSpacing.sp2,
-                ),
-                child: Text(
-                  title!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    fontWeight: FontWeight.w600,
-                    height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('sub'),
-                    fontFamilyFallback: AppFontScale.sansStack,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  child: Text(
+                    title!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: AppFontScale.bodySmall.lineHeight,
+                      color: tokens.color('text'),
+                      fontFamilyFallback: AppFontScale.sansStack,
+                    ),
                   ),
                 ),
-              ),
-            ...rows,
-            if (note != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sp4,
-                  AppSpacing.sp3,
-                  AppSpacing.sp4,
-                  AppSpacing.sp4,
-                ),
-                child: Text(
-                  note!,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('sub'),
-                    fontFamilyFallback: AppFontScale.sansStack,
+              ...rows,
+              if (note != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sp4,
+                    AppSpacing.sp3,
+                    AppSpacing.sp4,
+                    AppSpacing.sp4,
+                  ),
+                  child: Text(
+                    note!,
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      height: AppFontScale.bodySmall.lineHeight,
+                      color: tokens.color('sub'),
+                      fontFamilyFallback: AppFontScale.sansStack,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -215,8 +211,8 @@ class SettingsRow extends StatelessWidget {
         Text(
           title,
           style: TextStyle(
-            fontSize: AppFontScale.rowTitle.size,
-            fontWeight: AppFontScale.rowTitle.weight,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
             height: AppFontScale.rowTitle.lineHeight,
             color: titleColor,
             fontFamilyFallback: AppFontScale.sansStack,
@@ -269,9 +265,19 @@ class SettingsRow extends StatelessWidget {
         ? null
         : Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sp3),
-            child: SizedBox.square(
-              dimension: 24,
-              child: LineIcon(icon!, color: titleColor),
+            child: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tokens.color('block'),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: LineIcon(
+                icon!,
+                size: 16,
+                color: tokens.color(danger ? 'danger' : 'green'),
+              ),
             ),
           );
     final textScale = MediaQuery.textScalerOf(context).scale(1);
@@ -322,9 +328,7 @@ class SettingsRow extends StatelessWidget {
     // 有图标时线从图标后起（sp4 + 24 + sp3，原型 left:54px 同口径）。
     final divider = Container(
       height: 1,
-      margin: EdgeInsets.only(
-        left: icon == null ? 0 : AppSpacing.sp4 + 24 + AppSpacing.sp3,
-      ),
+      margin: const EdgeInsets.only(left: 12, right: 12),
       color: tokens.color('line'),
     );
     final body = topDivider
@@ -791,6 +795,13 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
   late final FocusNode _confirmFocusNode = FocusNode(
     debugLabel: 'strong-confirm-execute',
   );
+  bool _closed = false;
+
+  void _finish(bool result) {
+    if (_closed) return;
+    _closed = true;
+    Navigator.of(context).pop(result);
+  }
 
   @override
   void dispose() {
@@ -806,7 +817,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
       onKeyEvent: (FocusNode node, KeyEvent event) {
         if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
             event.logicalKey == LogicalKeyboardKey.escape) {
-          Navigator.of(context).pop(false);
+          _finish(false);
           return KeyEventResult.handled;
         }
         if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
@@ -937,7 +948,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
                             key: const Key('strong-confirm-cancel'),
                             focusNode: _cancelFocusNode,
                             autofocus: true,
-                            onPressed: () => Navigator.of(context).pop(false),
+                            onPressed: () => _finish(false),
                             style: TextButton.styleFrom(
                               foregroundColor: tokens.color('blue-d'),
                               minimumSize: const Size(44, 52),
@@ -962,8 +973,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
                                   key: widget.confirmButtonKey,
                                   focusNode: _confirmFocusNode,
                                   autofocus: false,
-                                  onPressed: () =>
-                                      Navigator.of(context).pop(true),
+                                  onPressed: () => _finish(true),
                                   style: OutlinedButton.styleFrom(
                                     // 方向 C：红字执行钮（原型 `.dbtn.danger`），
                                     // 无 danger-bg 填充、无描边。
@@ -988,8 +998,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
                                   key: widget.confirmButtonKey,
                                   focusNode: _confirmFocusNode,
                                   autofocus: false,
-                                  onPressed: () =>
-                                      Navigator.of(context).pop(true),
+                                  onPressed: () => _finish(true),
                                   child: Text(widget.confirmLabel),
                                 ),
                         ),
@@ -1008,7 +1017,6 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
 
 /// 设置族二级页顶栏（**40px 圆形返回钮 + 18/600 居中标题**；原型 `.topbar`）。
 ///
-/// 返回钮换波次 1 [RoundIconButton]（40px 圆形卡底 sh1，AD-046 §5.6 保留投影）；
 /// 标题走 [SettingsPageTitle]（h1 18/600 居中）。个人记忆页的「新增」等右侧
 /// 动作经 [actions] 传入。
 class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
@@ -1017,11 +1025,11 @@ class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.title,
     this.actions,
-    this.embedded = false,
+    this.centerTitle = false,
   });
 
-  /// Hub content has no nested route back button or status-bar padding.
-  final bool embedded;
+  /// 总览和二级分组使用左对齐标题。
+  final bool centerTitle;
 
   /// 标题文本（18/600 居中）。
   final String title;
@@ -1037,28 +1045,23 @@ class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final canPop = Navigator.of(context).canPop();
     return AppBar(
-      primary: !embedded,
       backgroundColor: tokens.color('bg'),
       foregroundColor: tokens.color('text'),
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: !embedded,
+      centerTitle: centerTitle,
       automaticallyImplyLeading: false,
-      leading: canPop && !embedded
-          ? Tooltip(
-              // 与系统 BackButton 同 message（'Back'）→ `tester.pageBack()`
-              // 与既有用例保持兼容（本应用未配 MaterialLocalizations）。
-              message: 'Back',
-              child: RoundIconButton(
-                key: const Key('settings-topbar-back'),
-                icon: 'back',
-                semanticLabel: '返回',
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            )
-          : null,
       title: SettingsPageTitle(text: title),
-      actions: actions,
+      actions: [
+        ...?actions,
+        if (canPop)
+          IconButton(
+            key: const Key('settings-topbar-back'),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.maybePop(context),
+            icon: LineIcon('back', color: tokens.color('sub'), size: 18),
+          ),
+      ],
     );
   }
 }

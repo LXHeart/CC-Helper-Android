@@ -440,8 +440,7 @@ void main() {
 
   // ── 批 10 · S10-5 修复面 ──────────────────────────────────────────────
 
-  testWidgets('今日简报卡：2×2 四块默认全显，不走「展开全部字段」折叠'
-      '（S02-3 · §2.4）', (tester) async {
+  testWidgets('旧版四项简报也用彩色拼图，保留原始指标和跳转入口', (tester) async {
     await tester.pumpWidget(
       _themed(
         const ResultCard(
@@ -462,26 +461,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // 四块默认全显（旧版默认只露 3 块，体重块被折叠）。
+    expect(find.text('2026-11-28'), findsOneWidget);
+    expect(find.text('已汇总'), findsNothing);
     expect(find.text('物品'), findsOneWidget);
     expect(find.text('今日记账'), findsOneWidget);
     expect(find.text('待办'), findsOneWidget);
     expect(find.text('体重'), findsOneWidget);
-    // 简报卡专用路径：不给「展开全部字段」（§2.4 无折叠语义）。
+    expect(find.text('收入 ¥0.00 · 共 1 笔'), findsOneWidget);
+    expect(find.text('已逾期 0'), findsOneWidget);
+    expect(find.text('查看日常安排'), findsOneWidget);
     expect(find.text('展开全部字段'), findsNothing);
-    // 块底 = block（C 词汇）、内部块圆角（令牌 r-sm）。
-    final block = tester.widget<Container>(
-      find
-          .ancestor(of: find.text('体重'), matching: find.byType(Container))
-          .first,
-    );
-    final decoration = block.decoration! as BoxDecoration;
-    expect(decoration.color, AppTokens.light.color('block'));
-    expect(
-      (decoration.borderRadius! as BorderRadius).topLeft.x,
-      AppTokens.light.radius('r-sm').x,
-      reason: '内部块圆角走 r-sm 令牌（方向 C 下值 = 16）',
-    );
+    for (final tag in ['todo', 'ledger', 'items', 'weight']) {
+      final tile = tester.widget<Material>(find.byKey(Key('briefing-$tag')));
+      expect(tile.color, BriefingColors.tile(tag).$1);
+      expect(tile.borderRadius, BorderRadius.circular(15));
+    }
   });
 
   testWidgets('方向 C 卡片层级与 320dp / 2× 大字布局（浅深主题）', (tester) async {

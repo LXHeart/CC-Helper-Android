@@ -576,7 +576,7 @@ void main() {
       final badPeriod = await run('ledger.subscription.add', <String, Object>{
         'name': '视频会员',
         'amount': 25,
-        'period': 'weekly',
+        'period': 'daily',
         'startMonthKey': '2026-12',
         'dayOfMonth': 5,
       });
@@ -803,9 +803,8 @@ void main() {
       expect(text, contains('金额¥25.00'));
     });
 
-    test('指纹找回：账目已落、账单确认没落时重试复用，不重记', () async {
+    test('同内容的手工支出和订阅账单分别入账', () async {
       await seedBill();
-      // 手工造「账目已落、账单仍待确认」的中间态：直接记一笔同指纹账目。
       await run('ledger.add', <String, Object>{
         'amount': 25,
         'category': '其他支出',
@@ -816,8 +815,7 @@ void main() {
         'keyword': '视频会员',
       });
       expect(confirm.status, ToolStatus.ok);
-      // 复用了手工记的那笔，不新增第二笔。
-      expect(await ledgerCount(), 1);
+      expect(await ledgerCount(), 2);
       expect(await pendingBillCount(), 0);
     });
 

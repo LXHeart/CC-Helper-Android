@@ -38,6 +38,8 @@ Future<void> pumpTool(
 void main() {
   testWidgets('目录可按用途搜索并进入真实表单', (tester) async {
     await pumpTool(tester, const LocalToolsPage());
+    await tester.tap(find.byKey(const Key('tool-search-toggle')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '温度');
     expect(find.text('单位换算'), findsOneWidget);
     await tester.pump();
@@ -51,6 +53,8 @@ void main() {
   testWidgets('目录包含全部内置工具并支持分类过滤', (tester) async {
     expect(localToolItems, hasLength(20));
     await pumpTool(tester, const LocalToolsPage());
+    await tester.tap(find.byKey(const Key('tool-search-toggle')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('开发文本'));
     await tester.tap(find.text('开发文本'));
     await tester.pump();
@@ -70,6 +74,8 @@ void main() {
     );
 
     await pumpTool(tester, const LocalToolsPage());
+    await tester.tap(find.byKey(const Key('tool-search-toggle')));
+    await tester.pumpAndSettle();
     for (final entry in const <(String, String)>[
       ('科学计算器', '科学 计算'),
       ('个税计算器', '个人所得税'),

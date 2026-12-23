@@ -41,7 +41,9 @@ android {
     defaultConfig {
         // 应用 id：计划 §1.2 未指定 → 按仓库约定取 `com.cchelper.app`
         // （org=com.cchelper 与 `flutter create --org` 一致；**待主理人/用户确认**）。
-        applicationId = if (providers.gradleProperty("widgetTestApp").orNull == "true")
+        val widgetTestApp = providers.gradleProperty("widgetTestApp").orNull == "true"
+        manifestPlaceholders["appLabel"] = if (widgetTestApp) "CC 测试版" else "CC"
+        applicationId = if (widgetTestApp)
             "com.cchelper.app.widgettest" else "com.cchelper.app"
         testInstrumentationRunner = "com.cchelper.app.widget.WidgetRenderInstrumentation"
         // §1.2：minSdk 26（AD-013 兼容底线；<API 26 存量占比已吸收，见计划 §5 未核项⑥）

@@ -212,7 +212,14 @@ abstract class ExpiryRepository {
 /// 由 [ExpiryCommands] 通过逐项补偿提供兼容路径。
 abstract interface class AtomicExpiryRepository {
   /// 清空分类下所有物品的分类并删除该分类，成功时返回实际清空数。
-  Future<CommandOutcome> deleteCategoryAtomic(String categoryId);
+  ///
+  /// [moveToCategoryId] 非空时把物品**迁到该分类**（原型
+  /// `items-category-delete-confirm`：删分类前必须指定迁入目标），为空时
+  /// 按旧口径置空为「未分类」。
+  Future<CommandOutcome> deleteCategoryAtomic(
+    String categoryId, {
+    String? moveToCategoryId,
+  });
 }
 
 /// 待办仓储（工具层端口）。

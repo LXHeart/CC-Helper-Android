@@ -127,7 +127,10 @@ void main() {
     final store = FakeRawStore();
     final session = await _buildSession(store);
     final commands = TodoCommands(session.service.todoStore);
-    final created = await commands.add(title: '失败后可重试', dueISO: '2026-12-06');
+    final created = await commands.add(
+      title: '失败后可重试',
+      dueISO: coreToIso(coreToday()),
+    );
     expect(created.ok, isTrue);
     final before = await commands.store.loadState();
     final id = before.tasks.single['id']! as String;
@@ -265,7 +268,7 @@ void main() {
       ProviderScope(
         overrides: [storageSessionProvider.overrideWithValue(session)],
         child: const MaterialApp(
-          home: ModuleListPage(module: DataCenterModule.todo, embedded: true),
+          home: ModuleListPage(module: DataCenterModule.todo),
         ),
       ),
     );
@@ -318,11 +321,7 @@ void main() {
         findsNothing,
         reason: '第 $frame 帧：不闪空态',
       );
-      expect(
-        listFinder,
-        findsOneWidget,
-        reason: '第 $frame 帧：列表仍挂载',
-      );
+      expect(listFinder, findsOneWidget, reason: '第 $frame 帧：列表仍挂载');
       expect(
         find.byType(SnackBar),
         findsNothing,

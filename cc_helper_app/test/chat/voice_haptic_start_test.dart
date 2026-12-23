@@ -15,9 +15,9 @@ import 'voice_fakes.dart';
 class _GatedRecorder extends FakeVoiceRecorder {
   final gate = Completer<void>();
   @override
-  Future<void> start() async {
+  Future<void> start({void Function(String? text)? onTranscript}) async {
     await gate.future;
-    await super.start();
+    await super.start(onTranscript: onTranscript);
   }
 }
 

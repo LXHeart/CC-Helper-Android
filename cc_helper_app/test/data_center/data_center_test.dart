@@ -50,6 +50,21 @@ import '../support/fake_raw_store.dart';
 void _noop() {}
 
 /// 构造一个**内存后端**的存储会话（不碰真实文件）。
+/// 滚到列表尾部：分页条与计数是列表的最后一项（跟着滚，不占固定高度）。
+Future<void> _revealListFooter(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('dc-list-count')),
+    300,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const Key('data-center-list')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<StorageSession> _buildSession(FakeRawStore store) async {
   final queue = SerialWriteQueue();
   final service = StorageService(
@@ -212,7 +227,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('超过 2000 条的列表可继续翻到真正尾部', (tester) async {
+    testWidgets('2001 条账目：默认 10 行一页，翻到末尾仍是 1 条', (tester) async {
       final store = FakeRawStore();
       store.seed(
         StorageKeys.main,
@@ -237,28 +252,27 @@ void main() {
       );
       await _settle(tester);
       final listFinder = find.byKey(const Key('data-center-list'));
-      for (var page = 0; page < 110; page++) {
-        final list = tester.widget<ListView>(listFinder);
-        if (find.text('已经到底').evaluate().isNotEmpty) break;
-        list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
-        await tester.pump();
-      }
       expect(
         tester
             .widget<ListView>(listFinder)
             .childrenDelegate
             .estimatedChildCount,
-        2002, // 2001 笔记录 + 一项汇总；分页完成仍以实际尾部为准。
+        10, // 第一页 10 条，汇总与页脚固定在列表外。
       );
-      expect(find.text('已经到底'), findsOneWidget);
-      final controller = tester.widget<ListView>(listFinder).controller!;
-      controller.jumpTo(controller.position.maxScrollExtent);
-      await tester.pumpAndSettle();
-      expect(find.text('第1笔'), findsOneWidget);
+      // 总页数 = (2001 + 10 - 1) ~/ 10 = 201。
+      await _revealListFooter(tester);
+      expect(find.text('第 1/201 页 · 共 2001 条'), findsOneWidget);
+      expect(find.text('第1笔'), findsNothing, reason: '最旧那条在第 201 页');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('25 条账目：首屏只出 20 条，翻到底变「已经到底」', (tester) async {
+    testWidgets('25 条账目：默认 10 行一页，末页只剩 5 条', (tester) async {
+      // 账目列表顶部还有预算卡与月度汇总，默认 600px 高度下可视窗只剩一行
+      // → 拉高窗口，让末页 5 行同屏，断言的是分页切片不是滚动。
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final today = coreToday();
       final dateKey =
           '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-01';
@@ -285,30 +299,28 @@ void main() {
       );
       await _settle(tester);
 
-      // ⚠️ **底部反馈条就是分页窗口的证据**：「上拉加载更多」= 模型只到 20 条，
-      //   库里其实有 25 条。
-      expect(find.text('上拉加载更多'), findsOneWidget);
-      expect(find.text('已经到底'), findsNothing);
-      expect(find.text('第1笔'), findsNothing, reason: '最旧那条还没进模型（首屏只出 20 条）');
+      // ⚠️ **分页条就是分页窗口的证据**：25 条 = 3 页，第一页只有 10 条。
+      expect(find.text('第 1/3 页 · 共 25 条'), findsOneWidget);
+      expect(find.byKey(const Key('dc-page-prev')), findsOneWidget);
+      expect(find.text('第1笔'), findsNothing, reason: '最旧那条在第 3 页');
 
-      // 上滚 → 加载更多。
-      await tester.drag(
-        find.byKey(const Key('data-center-list')),
-        const Offset(0, -4000),
-      );
+      await tester.tap(find.byKey(const Key('dc-page-next')));
       await _settle(tester);
+      expect(find.text('第 2/3 页 · 共 25 条'), findsOneWidget);
 
-      expect(find.text('已经到底'), findsOneWidget, reason: '翻到底 → 模型补齐到 25 条');
-
-      // 再滚一次 → 翻到最旧那条（模型补齐后才真正到底）。
-      await tester.drag(
-        find.byKey(const Key('data-center-list')),
-        const Offset(0, -4000),
-      );
+      await tester.tap(find.byKey(const Key('dc-page-next')));
       await _settle(tester);
+      expect(find.text('第 3/3 页 · 共 25 条'), findsOneWidget);
       // ⚠️ 方向 C 把 note 并进副行（「12-01 · 餐饮 · 支出 · 第1笔」）→
       //   断言用**精确标题匹配**，避免副行造成双命中。
-      expect(find.text('第1笔'), findsOneWidget, reason: '最旧那条也翻到了');
+      expect(find.text('第1笔'), findsOneWidget, reason: '第 3 页只剩第 1 笔');
+      expect(
+        tester
+            .widget<ListView>(find.byKey(const Key('data-center-list')))
+            .childrenDelegate
+            .estimatedChildCount,
+        5, // 末页 5 条，汇总与页脚固定在列表外。
+      );
     });
 
     testWidgets('200+ 条账目：列表按页出，首页计数是真实条数', (tester) async {
@@ -344,12 +356,12 @@ void main() {
         ),
       );
       await _settle(tester);
+      await _revealListFooter(tester);
       expect(
-        find.text('上拉加载更多'),
+        find.text('第 1/20 页 · 共 200 条'),
         findsOneWidget,
-        reason: '200 条也不一次全进模型（分页步长 20）',
+        reason: '200 条也不一次全进模型（默认每页 10 条）',
       );
-      expect(find.text('已经到底'), findsNothing);
     });
   });
 
@@ -365,14 +377,14 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.text('还没有记账'), findsOneWidget);
+      expect(find.text('还没有记账记录'), findsOneWidget);
       expect(find.text('记账读取失败'), findsNothing);
       // ⚠️ 批 9 · AD-019 修订旧「回对话记一笔」：空态给**本地新增**入口
       //   （副文案沿原型 `app.js`：可以手动新增；无需密钥或网络）。
       expect(find.text('回对话记一笔'), findsNothing, reason: '旧只读空态文案已被 AD-019 修订');
-      expect(find.text('可以手动新增；无需密钥或网络。'), findsOneWidget);
+      expect(find.byKey(const Key('dc-empty')), findsOneWidget);
       expect(
-        find.text('新增记账'),
+        find.text('新增记录'),
         findsOneWidget,
         reason: '空态有「新增××」入口（AUX-AC-32）',
       );
@@ -381,16 +393,13 @@ void main() {
       // ⚠️ **P1-3**：记账页顶部多了「预算与订阅」卡片 → 空态按钮被顶出
       //   可视区（直接 tap 命中不了）→ 先滚到位再点；`ensureVisible` 的
       //   滚动动画要再泵一帧才落定（否则 tap 取的还是滚动前中心点）。
-      await tester.ensureVisible(find.text('新增记账'));
+      await tester.ensureVisible(find.text('新增记录'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('新增记账'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
       // dc-form：保存 = 顶栏「保存」+ 底部整宽主钮**两处**（同一 `_save`）。
-      expect(
-        find.text('保存'),
-        findsNWidgets(2),
-        reason: '进入表单页（保存即提交，§4.4；双保存入口）',
-      );
+      expect(find.text('保存'), findsOneWidget);
+      expect(find.text('保存记录'), findsOneWidget);
       expect(
         find.textContaining('金额'),
         findsOneWidget,
@@ -416,7 +425,7 @@ void main() {
       await _settle(tester);
       expect(find.text('记账读取失败'), findsOneWidget);
       expect(
-        find.text('还没有记账'),
+        find.text('还没有记账记录'),
         findsNothing,
         reason: '读不出来不许伪装成空库（AUX-AC-10）',
       );
@@ -461,6 +470,9 @@ void main() {
               ),
             ),
           );
+          await _settle(tester);
+          expect(find.byType(TextField), findsNothing);
+          await tester.tap(find.byKey(const Key('dc-search-toggle')));
           await _settle(tester);
           final searchPaint = find.descendant(
             of: find.byType(TextField),
@@ -512,12 +524,13 @@ void main() {
       final chipDecoration = unselectedChip.decoration! as BoxDecoration;
       expect(
         tester.getSize(unselectedChipFinder).height,
-        greaterThanOrEqualTo(34),
-        reason: 'dc 镜头 chip 视觉 34px（热区仍 ≥44）',
+        greaterThanOrEqualTo(32),
       );
       expect(chipDecoration.color, baseTokens.color('card'));
-      expect(chipDecoration.border, isNull, reason: 'dc 镜头 chip 未选中白底无描边');
-
+      expect(
+        chipDecoration.border,
+        Border.all(color: baseTokens.color('line')),
+      );
       for (final brightness in <Brightness>[
         Brightness.light,
         Brightness.dark,
@@ -559,9 +572,12 @@ void main() {
               .first,
         );
         final selectedDecoration = selectedChip.decoration! as BoxDecoration;
-        // dc 镜头 chip 选中 = 蓝底白字、无勾图标（index.html:212-213）。
-        expect(selectedDecoration.color, selectedTokens.color('blue'));
-        expect(selectedDecoration.border, isNull);
+
+        expect(selectedDecoration.color, selectedTokens.color('blue-bg'));
+        expect(
+          selectedDecoration.border,
+          Border.all(color: selectedTokens.color('green')),
+        );
         expect(
           selectedDecoration.borderRadius,
           BorderRadius.all(selectedTokens.radius('r-pill')),
@@ -572,7 +588,7 @@ void main() {
           reason: '选中 chip 不再带 16px 勾图标',
         );
         final selectedLabel = tester.widget<Text>(find.text('已选筛选'));
-        expect(selectedLabel.style!.color, selectedTokens.color('chart-text'));
+        expect(selectedLabel.style!.color, selectedTokens.color('green'));
         expect(selectedLabel.style!.fontWeight, FontWeight.w600);
         final selectedChipFinder = find.byType(DataCenterChip);
         expect(
@@ -585,7 +601,7 @@ void main() {
         );
         expect(
           tester.getSize(selectedChipFinder).height,
-          greaterThanOrEqualTo(44),
+          greaterThanOrEqualTo(32),
         );
       }
 
@@ -626,25 +642,20 @@ void main() {
         final entryIconFinder = find.byKey(const Key('dc-entry-icon-expiry'));
         final entryIcon = tester.widget<Container>(entryIconFinder);
         final entryIconSize = tester.getSize(entryIconFinder);
-        expect(entryIconSize.width, 48);
-        expect(entryIconSize.height, 48);
+        expect(entryIconSize, const Size(32, 32));
         final entryDecoration = entryIcon.decoration! as BoxDecoration;
-        expect(entryDecoration.color, themeTokens.color('accent-bg-1'));
-        expect(
-          (entryDecoration.border! as Border).top.color,
-          themeTokens.color('accent-1'),
-        );
-        expect((entryDecoration.border! as Border).top.width, 1);
+        expect(entryDecoration.color, themeTokens.color('block'));
+        expect(entryDecoration.border, isNull);
         final entryGlyph = tester.widget<LineIcon>(
           find.descendant(of: entryIconFinder, matching: find.byType(LineIcon)),
         );
-        expect(entryGlyph.color, themeTokens.color('accent-1'));
+        expect(entryGlyph.color, themeTokens.color('green'));
         for (final module in DataCenterModule.values) {
           final glyphPaint = find.descendant(
             of: find.byKey(Key('dc-entry-icon-${module.name}')),
             matching: find.byType(CustomPaint),
           );
-          expect(tester.getSize(glyphPaint), const Size(22, 22));
+          expect(tester.getSize(glyphPaint), const Size(16, 16));
         }
         final pageTitle = tester.widget<Text>(
           find.descendant(
@@ -663,9 +674,9 @@ void main() {
         expect(pageTitle.style!.color, themeTokens.color('text'));
         expect(pageTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
         final appBar = tester.widget<AppBar>(find.byType(AppBar));
-        // dc 镜头顶栏：无底部分隔线 + 40px 圆形卡底返回钮（sh1）。
+
         expect(appBar.shape, isNull, reason: 'dc 顶栏无底部分隔线（C）');
-        expect(find.byType(RoundIconButton), findsOneWidget);
+        expect(find.byType(RoundIconButton), findsNothing);
         final entryRowFinder = find.byKey(const Key('dc-entry-row-expiry'));
         expect(
           tester.getSize(entryRowFinder).height,
@@ -706,11 +717,11 @@ void main() {
         expect(addButton.onPressed, isNotNull);
         expect(
           addButton.style!.backgroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('blue-bg'),
+          themeTokens.color('green'),
         );
         expect(
           addButton.style!.foregroundColor!.resolve(const <WidgetState>{}),
-          themeTokens.color('blue-d'),
+          themeTokens.color('on-green'),
         );
         expect(
           tester.getSize(find.byKey(const Key('dc-add'))).height,
@@ -736,8 +747,8 @@ void main() {
           ),
         );
         await _settle(tester);
-        expect(find.text('物品'), findsOneWidget);
-        expect(find.text('习惯'), findsOneWidget);
+        expect(find.text('物品与保质期'), findsOneWidget);
+        expect(find.text('习惯打卡'), findsOneWidget);
         expect(
           tester.takeException(),
           isNull,
@@ -771,7 +782,7 @@ void main() {
           isNotNull,
         );
         expect(find.text('全部'), findsOneWidget);
-        expect(find.text('还没有物品'), findsOneWidget);
+        expect(find.text('还没有物品记录'), findsOneWidget);
         expect(
           tester.takeException(),
           isNull,
@@ -861,7 +872,7 @@ void main() {
         final chipText = tester.widget<Text>(find.text('即将到期筛选'));
         expect(chipText.style!.fontSize, AppFontScale.bodySmall.size);
         expect(chipText.style!.fontWeight, FontWeight.w600);
-        expect(chipText.style!.color, themeTokens.color('chart-text'));
+        expect(chipText.style!.color, themeTokens.color('green'));
         expect(
           find.byKey(const Key('dc-chip-checkmark')),
           findsNothing,
@@ -874,7 +885,7 @@ void main() {
               return false;
             }
             final decoration = widget.decoration! as BoxDecoration;
-            return decoration.color == themeTokens.color('blue') &&
+            return decoration.color == themeTokens.color('blue-bg') &&
                 decoration.borderRadius ==
                     BorderRadius.all(themeTokens.radius('r-pill'));
           }),
@@ -884,12 +895,15 @@ void main() {
           selectedExpiryChipFinder,
         );
         final chipDecoration = selectedExpiryChip.decoration! as BoxDecoration;
-        expect(chipDecoration.color, themeTokens.color('blue'));
+        expect(chipDecoration.color, themeTokens.color('blue-bg'));
         expect(
           chipDecoration.borderRadius,
           BorderRadius.all(themeTokens.radius('r-pill')),
         );
-        expect(chipDecoration.border, isNull);
+        expect(
+          chipDecoration.border,
+          Border.all(color: themeTokens.color('green')),
+        );
         expect(chipDecoration.borderRadius, isNotNull);
         final selectedSemantics = tester.getSemantics(expiryChipFinder);
         expect(
@@ -1074,21 +1088,17 @@ void main() {
       await _settle(tester);
 
       // ⚠️ 批 9 · AD-019 扩自四入口：物品 / 账目 / 待办 / 体重 / 笔记 / 习惯；P1-1 加日程，P1-4 再加睡眠。
-      expect(find.text('物品'), findsOneWidget);
+      expect(find.text('物品与保质期'), findsOneWidget);
       // 批 9 S8a：用户可见名收敛为「记账」（主理人裁定，内部标识符不动）。
-      expect(find.text('记账'), findsOneWidget);
-      expect(find.text('待办'), findsOneWidget);
-      expect(find.text('体重'), findsOneWidget);
+      expect(find.text('收支明细'), findsOneWidget);
+      expect(find.text('待办事项'), findsOneWidget);
+      expect(find.text('体重记录'), findsOneWidget);
       expect(find.text('笔记'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
-      expect(find.text('习惯'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
-      expect(find.text('日程'), findsOneWidget, reason: 'P1-1 新域入口（AUX-AC-20）');
-      expect(find.text('睡眠'), findsOneWidget, reason: 'P1-4 新域入口');
+      expect(find.text('习惯打卡'), findsOneWidget, reason: '批 9 新域入口（AUX-AC-20）');
+      expect(find.text('日程安排'), findsOneWidget, reason: 'P1-1 新域入口（AUX-AC-20）');
+      expect(find.text('睡眠记录'), findsOneWidget, reason: 'P1-4 新域入口');
       // dc-home 提示文案（shots-data.js:24）。
-      expect(
-        find.text('八类数据都在本机，无密钥、断网也能用。'),
-        findsOneWidget,
-        reason: '列表上方新增本机口径提示',
-      );
+      expect(find.text('本机记录'), findsOneWidget, reason: '列表上方新增本机口径提示');
       expect(find.text('1'), findsOneWidget, reason: '物品计数 = 1');
       expect(find.text('3'), findsOneWidget, reason: '账目计数 = 3');
       // 待办 / 体重 / 笔记 / 习惯 / 日程 / 睡眠 都没数据 → 六个「0」（真实计数，不造数）。
@@ -1098,6 +1108,14 @@ void main() {
         reason: '待办 / 体重 / 笔记 / 习惯 / 日程 / 睡眠 计数 = 0',
       );
       expect(find.text('读取失败'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('dc-budget-entry')));
+      await tester.tap(find.byKey(const Key('dc-budget-entry')));
+      await _settle(tester);
+      expect(find.byKey(const Key('ledger-budget-line')), findsOneWidget);
+      expect(find.text('登记订阅'), findsOneWidget);
+      await tester.pageBack();
+      await _settle(tester);
+      expect(find.byKey(const Key('dc-budget-entry')), findsOneWidget);
     });
   });
 
@@ -1209,7 +1227,7 @@ void main() {
       await tester.tap(find.text('删除这件物品'));
       await _settle(tester);
       expect(find.text('牛奶'), findsNothing, reason: '确认后物品已删除');
-      expect(find.text('还没有物品'), findsOneWidget, reason: '回到合法列表');
+      expect(find.text('还没有物品记录'), findsOneWidget, reason: '回到合法列表');
     });
   });
 }

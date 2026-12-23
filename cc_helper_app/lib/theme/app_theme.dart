@@ -1,7 +1,7 @@
 // ============================================================================
 // theme/ · ThemeData 构建（light/dark）+ 三档状态机
 // ----------------------------------------------------------------------------
-// 方向与映射唯一依据：docs/android/design/android-design-tokens.md §1 / §6 / §8（方向 C）
+// 方向与映射唯一依据：docs/android/design/android-design-tokens.md §1 / §6 / §8（曜石灵岛）
 // 颜色取值只从 AppTokenSet 按令牌名读取；本文件不写 hex 裸色值。
 // material_ui 版本：1.11.1（Picker resolver / inputDecorationTheme 按锁定 API 映射）
 //
@@ -24,6 +24,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
+
+/// ChoiceChip 合并主题样式时不会解析选中态，构建时直接指定前景色。
+TextStyle choiceLabelStyle(AppTokenSet tokens, bool selected) => TextStyle(
+  fontSize: AppFontScale.bodySmall.size,
+  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+  color: tokens.color(selected ? 'on-green' : 'text-2'),
+  fontFamilyFallback: AppFontScale.sansStack,
+);
 
 /// 三档主题模式（产品三档 ↔ Flutter 内建 ThemeMode 一一对应）。
 enum AppThemeMode {
@@ -76,6 +84,7 @@ String appThemeModeLabel(AppThemeMode mode) {
       return '深色';
   }
 }
+
 /// 按亮度解析 effective 主题（跟随档实时取 platformBrightness）。
 AppThemeMode effectiveThemeMode(
   AppThemeMode mode,
@@ -96,9 +105,9 @@ const double _overlayElevation = 6;
 /// 危险态、布局和热区覆盖，禁用文字使用不透明令牌色而非透明度。
 ThemeData buildTheme(AppTokenSet tokens) {
   final brightness = tokens.id == 'dark' ? Brightness.dark : Brightness.light;
-  final primary = tokens.color('blue');
-  final white = tokens.color('chart-text');
-  final accent = tokens.color('blue-d');
+  final primary = tokens.color('green');
+  final onPrimary = tokens.color('on-green');
+  final accent = tokens.color('green');
   final overlayShadow = tokens.shadow('sh3').first.color;
   final focus = accent.withValues(alpha: 0.12);
   final hover = accent.withValues(alpha: 0.08);
@@ -106,21 +115,21 @@ ThemeData buildTheme(AppTokenSet tokens) {
   final scheme =
       ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
         primary: primary,
-        onPrimary: white,
-        primaryContainer: tokens.color('blue-bg'),
+        onPrimary: onPrimary,
+        primaryContainer: tokens.color('mint'),
         onPrimaryContainer: accent,
         secondary: primary,
-        onSecondary: white,
-        secondaryContainer: tokens.color('block2'),
-        onSecondaryContainer: tokens.color('text-2'),
+        onSecondary: onPrimary,
+        secondaryContainer: tokens.color('block'),
+        onSecondaryContainer: tokens.color('text'),
         tertiary: primary,
-        onTertiary: white,
-        tertiaryContainer: tokens.color('blue-bg'),
+        onTertiary: onPrimary,
+        tertiaryContainer: tokens.color('mint'),
         onTertiaryContainer: accent,
         surface: tokens.color('card'),
         onSurface: tokens.color('text'),
         onSurfaceVariant: tokens.color('sub'),
-        surfaceDim: tokens.color('sw-off'),
+        surfaceDim: tokens.color('block'),
         surfaceBright: tokens.color('card'),
         surfaceContainerLowest: tokens.color('bg'),
         surfaceContainerLow: tokens.color('block'),
@@ -128,10 +137,10 @@ ThemeData buildTheme(AppTokenSet tokens) {
         surfaceContainerHigh: tokens.color('card'),
         surfaceContainerHighest: tokens.color('block'),
         error: tokens.color('danger'),
-        onError: white,
+        onError: tokens.color('card'),
         errorContainer: tokens.color('danger-bg'),
         onErrorContainer: tokens.color('danger'),
-        outline: tokens.color('faint'),
+        outline: tokens.color('sub'),
         outlineVariant: tokens.color('line'),
         inverseSurface: tokens.color('text'),
         onInverseSurface: tokens.color('bg'),
@@ -199,8 +208,8 @@ ThemeData buildTheme(AppTokenSet tokens) {
     height: AppFontScale.bodySmall.lineHeight,
   );
   const noBorder = BorderSide.none;
-  final disabledButtonBorder = BorderSide(color: tokens.color('faint'));
-  final restingButtonBorder = BorderSide(color: tokens.color('faint'));
+  final disabledButtonBorder = BorderSide(color: tokens.color('sub'));
+  final restingButtonBorder = BorderSide(color: tokens.color('line'));
   final focusedButtonBorder = BorderSide(color: accent, width: 2);
 
   final baseButtonStyle = ButtonStyle(
@@ -218,8 +227,8 @@ ThemeData buildTheme(AppTokenSet tokens) {
   );
 
   final primaryButtonStyle = baseButtonStyle.copyWith(
-    foregroundColor: stateColor(white, tokens.color('faint')),
-    backgroundColor: stateColor(primary, tokens.color('sw-off')),
+    foregroundColor: stateColor(onPrimary, tokens.color('sub')),
+    backgroundColor: stateColor(primary, tokens.color('block')),
     side: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
       if (states.contains(WidgetState.disabled)) return disabledButtonBorder;
       if (states.contains(WidgetState.focused)) return focusedButtonBorder;
@@ -229,8 +238,8 @@ ThemeData buildTheme(AppTokenSet tokens) {
   );
 
   final outlineButtonStyle = baseButtonStyle.copyWith(
-    foregroundColor: stateColor(tokens.color('text'), tokens.color('faint')),
-    backgroundColor: stateColor(tokens.color('card'), tokens.color('sw-off')),
+    foregroundColor: stateColor(tokens.color('text'), tokens.color('sub')),
+    backgroundColor: stateColor(tokens.color('card'), tokens.color('block')),
     side: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
       if (states.contains(WidgetState.disabled)) return disabledButtonBorder;
       if (states.contains(WidgetState.focused)) return focusedButtonBorder;
@@ -240,7 +249,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
   );
 
   final textButtonStyle = baseButtonStyle.copyWith(
-    foregroundColor: stateColor(accent, tokens.color('faint')),
+    foregroundColor: stateColor(accent, tokens.color('sub')),
     backgroundColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
     side: const WidgetStatePropertyAll<BorderSide>(noBorder),
   );
@@ -250,8 +259,8 @@ ThemeData buildTheme(AppTokenSet tokens) {
     tapTargetSize: MaterialTapTargetSize.padded,
     shape: const WidgetStatePropertyAll<OutlinedBorder>(buttonShape),
     foregroundColor: stateColor(
-      tokens.color('text-2'),
-      tokens.color('faint'),
+      tokens.color('text'),
+      tokens.color('sub'),
       focused: accent,
     ),
     overlayColor: WidgetStatePropertyAll<Color>(focus),
@@ -261,18 +270,18 @@ ThemeData buildTheme(AppTokenSet tokens) {
     Set<WidgetState> states,
   ) {
     return states.contains(WidgetState.disabled)
-        ? tokens.color('sw-off')
-        : tokens.color('block');
+        ? tokens.color('block')
+        : tokens.color('bg');
   });
   final fieldHintStyle = stateTextStyle(
     tokens.color('sub'),
-    tokens.color('faint'),
+    tokens.color('sub'),
     error: tokens.color('danger'),
     focused: accent,
   );
   final fieldLabelStyle = stateTextStyle(
     tokens.color('sub'),
-    tokens.color('faint'),
+    tokens.color('sub'),
     error: tokens.color('danger'),
     focused: accent,
   );
@@ -284,16 +293,16 @@ ThemeData buildTheme(AppTokenSet tokens) {
     labelStyle: fieldLabelStyle,
     floatingLabelStyle: stateTextStyle(
       tokens.color('sub'),
-      tokens.color('faint'),
+      tokens.color('sub'),
       error: tokens.color('danger'),
       focused: accent,
     ),
     helperStyle: TextStyle(color: tokens.color('sub')),
     errorStyle: TextStyle(color: tokens.color('danger')),
-    border: inputBorder('faint'),
-    enabledBorder: inputBorder('faint'),
-    focusedBorder: inputBorder('blue-d', width: 2),
-    disabledBorder: inputBorder('faint'),
+    border: inputBorder('line'),
+    enabledBorder: inputBorder('line'),
+    focusedBorder: inputBorder('green', width: 2),
+    disabledBorder: inputBorder('line'),
     errorBorder: inputBorder('danger'),
     focusedErrorBorder: inputBorder('danger', width: 2),
   );
@@ -314,7 +323,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
     dayForegroundColor: WidgetStateProperty.resolveWith(
       (Set<WidgetState> states) => _dateForeground(
         states,
-        selected: white,
+        selected: onPrimary,
         disabled: tokens.color('sub'),
         normal: tokens.color('text'),
       ),
@@ -326,7 +335,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
     todayForegroundColor: WidgetStateProperty.resolveWith(
       (Set<WidgetState> states) => _dateForeground(
         states,
-        selected: white,
+        selected: onPrimary,
         disabled: tokens.color('sub'),
         normal: accent,
       ),
@@ -340,7 +349,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
     yearForegroundColor: WidgetStateProperty.resolveWith(
       (Set<WidgetState> states) => _dateForeground(
         states,
-        selected: white,
+        selected: onPrimary,
         disabled: tokens.color('sub'),
         normal: tokens.color('sub'),
       ),
@@ -359,14 +368,14 @@ ThemeData buildTheme(AppTokenSet tokens) {
     Set<WidgetState> states,
   ) {
     return states.contains(WidgetState.selected)
-        ? tokens.color('blue-bg')
+        ? tokens.color('mint')
         : Colors.transparent;
   });
   final timeHourMinuteColor = WidgetStateColor.resolveWith((
     Set<WidgetState> states,
   ) {
     return states.contains(WidgetState.selected)
-        ? tokens.color('blue-bg')
+        ? tokens.color('mint')
         : tokens.color('block');
   });
   final timeHourMinuteTextColor = WidgetStateColor.resolveWith((
@@ -385,7 +394,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
       fontSize: AppFontScale.display.size,
       fontWeight: AppFontScale.display.weight,
       height: AppFontScale.display.lineHeight,
-      letterSpacing: AppFontScale.display.letterSpacing,
+      letterSpacing: AppFontScale.display.letterSpacingPx,
       color: tokens.color('sub'),
       fontFamilyFallback: AppFontScale.sansStack,
     ),
@@ -410,15 +419,16 @@ ThemeData buildTheme(AppTokenSet tokens) {
       (Set<WidgetState> states) =>
           states.contains(WidgetState.selected) ? accent : tokens.color('sub'),
     ),
-    dayPeriodBorderSide: BorderSide(color: tokens.color('faint')),
+    dayPeriodBorderSide: BorderSide(color: tokens.color('line')),
     dayPeriodShape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(tokens.radius('r-pill')),
     ),
     dialBackgroundColor: tokens.color('block'),
     dialHandColor: primary,
     dialTextColor: WidgetStateColor.resolveWith(
-      (Set<WidgetState> states) =>
-          states.contains(WidgetState.selected) ? white : tokens.color('text'),
+      (Set<WidgetState> states) => states.contains(WidgetState.selected)
+          ? onPrimary
+          : tokens.color('text'),
     ),
     entryModeIconColor: accent,
     helpTextStyle: _textStyle(AppFontScale.bodySmall, tokens.color('sub')),
@@ -439,7 +449,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
     canvasColor: tokens.color('bg'),
     cardColor: tokens.color('card'),
     dividerColor: tokens.color('line'),
-    disabledColor: tokens.color('faint'),
+    disabledColor: tokens.color('sub'),
     hintColor: tokens.color('sub'),
     shadowColor: overlayShadow,
     focusColor: focus,
@@ -476,7 +486,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
   return base.copyWith(
     appBarTheme: base.appBarTheme.copyWith(
       backgroundColor: tokens.color('bg'),
-      foregroundColor: tokens.color('text-2'),
+      foregroundColor: tokens.color('text'),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -484,8 +494,8 @@ ThemeData buildTheme(AppTokenSet tokens) {
       titleSpacing: AppSpacing.sp4,
       toolbarHeight: 56,
       titleTextStyle: _textStyle(AppFontScale.h1, tokens.color('text')),
-      iconTheme: IconThemeData(color: tokens.color('text-2')),
-      actionsIconTheme: IconThemeData(color: tokens.color('text-2')),
+      iconTheme: IconThemeData(color: tokens.color('text')),
+      actionsIconTheme: IconThemeData(color: tokens.color('text')),
     ),
     cardTheme: base.cardTheme.copyWith(
       color: tokens.color('card'),
@@ -505,9 +515,9 @@ ThemeData buildTheme(AppTokenSet tokens) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: tokens.color('card'),
       selectedColor: primary,
-      disabledColor: tokens.color('sw-off'),
+      disabledColor: tokens.color('block'),
       showCheckmark: true,
-      checkmarkColor: white,
+      checkmarkColor: onPrimary,
       labelStyle: WidgetStateTextStyle.resolveWith(
         (Set<WidgetState> states) => TextStyle(
           fontSize: AppFontScale.bodySmall.size,
@@ -515,15 +525,15 @@ ThemeData buildTheme(AppTokenSet tokens) {
               ? FontWeight.w600
               : FontWeight.w400,
           color: states.contains(WidgetState.disabled)
-              ? tokens.color('faint')
+              ? tokens.color('sub')
               : states.contains(WidgetState.selected)
-              ? white
-              : tokens.color('text-2'),
+              ? onPrimary
+              : tokens.color('text'),
         ),
       ),
       side: WidgetStateBorderSide.resolveWith((Set<WidgetState> states) {
         if (states.contains(WidgetState.selected)) return BorderSide.none;
-        return BorderSide(color: tokens.color('faint'));
+        return BorderSide(color: tokens.color('line'));
       }),
       shape: buttonShape,
       elevation: 0,
@@ -532,21 +542,21 @@ ThemeData buildTheme(AppTokenSet tokens) {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
         if (states.contains(WidgetState.disabled)) {
-          return tokens.color('faint');
+          return tokens.color('sub');
         }
         return states.contains(WidgetState.selected)
-            ? white
-            : tokens.color('text-2');
+            ? onPrimary
+            : tokens.color('sub');
       }),
       trackColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
         if (states.contains(WidgetState.disabled)) {
-          return tokens.color('sw-off');
+          return tokens.color('block');
         }
         return states.contains(WidgetState.selected)
             ? primary
-            : tokens.color('sw-off');
+            : tokens.color('block');
       }),
-      // C 的开关关态靠 sw-off 底分层，无描边（真源 §8）。
+      // 开关关态使用 block 轨道与 sub 滑钮，无额外描边。
       trackOutlineColor: const WidgetStatePropertyAll<Color>(
         Colors.transparent,
       ),
@@ -563,7 +573,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: tokens.radius('r-lg')),
       ),
-      dragHandleColor: tokens.color('faint'),
+      dragHandleColor: tokens.color('sub'),
       dragHandleSize: const Size(32, 4),
     ),
     popupMenuTheme: PopupMenuThemeData(
@@ -577,7 +587,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
     snackBarTheme: SnackBarThemeData(
       backgroundColor: tokens.color('text'),
       actionTextColor: tokens.color('bg'),
-      disabledActionTextColor: tokens.color('faint'),
+      disabledActionTextColor: tokens.color('sub'),
       contentTextStyle: _textStyle(AppFontScale.bodySmall, tokens.color('bg')),
       elevation: _overlayElevation,
       shape: RoundedRectangleBorder(
@@ -585,7 +595,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
       ),
     ),
     listTileTheme: ListTileThemeData(
-      iconColor: tokens.color('text-2'),
+      iconColor: tokens.color('text'),
       textColor: tokens.color('text'),
       titleTextStyle: _textStyle(AppFontScale.rowTitle, tokens.color('text')),
       subtitleTextStyle: _textStyle(
@@ -595,8 +605,8 @@ ThemeData buildTheme(AppTokenSet tokens) {
       minTileHeight: 56,
     ),
     expansionTileTheme: ExpansionTileThemeData(
-      iconColor: tokens.color('text-2'),
-      collapsedIconColor: tokens.color('text-2'),
+      iconColor: tokens.color('text'),
+      collapsedIconColor: tokens.color('text'),
       textColor: tokens.color('text'),
       collapsedTextColor: tokens.color('text'),
     ),
@@ -619,14 +629,14 @@ Color? _dateForeground(
 TextTheme _buildTextTheme(AppTokenSet tokens) {
   final text = tokens.color('text');
   final secondary = tokens.color('sub');
-  final neutral = tokens.color('text-2');
+  final neutral = tokens.color('text');
   return TextTheme(
     displayLarge: _textStyle(AppFontScale.display, text),
     bodyLarge: _textStyle(AppFontScale.body, text),
     bodyMedium: _textStyle(AppFontScale.bodySmall, secondary),
     titleLarge: _textStyle(AppFontScale.h1, text),
     titleMedium: _textStyle(AppFontScale.h3, text),
-    labelLarge: _textStyle(AppFontScale.action, tokens.color('blue-d')),
+    labelLarge: _textStyle(AppFontScale.action, tokens.color('green')),
     labelSmall: _textStyle(AppFontScale.micro, neutral),
   );
 }
@@ -636,7 +646,7 @@ TextStyle _textStyle(FontLevel level, Color color) => TextStyle(
   fontSize: level.size,
   fontWeight: level.weight,
   height: level.lineHeight,
-  letterSpacing: level.letterSpacing,
+  letterSpacing: level.letterSpacingPx,
   color: color,
   fontFamilyFallback: AppFontScale.sansStack,
 );

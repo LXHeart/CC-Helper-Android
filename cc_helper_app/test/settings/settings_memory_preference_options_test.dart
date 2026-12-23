@@ -1,10 +1,9 @@
 // ============================================================================
 // test/settings/settings_memory_preference_options_test.dart —— 设置页「对话」组
-//   偏好可信度阈值 / 候选提议过期时长 / 不记模式说明三行（PA-1B 步骤 13）
+//   偏好可信度阈值 / 候选提议过期时长两行（PA-1B 步骤 13）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/requirements/personal-agent-design-2026-12-10.md
 //   1.3.3（可信度分档与阈值：0.3 / 0.5 / 0.7，默认 0.5；Q1 / Q7 已定）、
-//   1.3.5（设置页「对话」组如实写明不记模式的范围）、1.3.2 表 / 1.6
 //   （候选提议 0.5、默认 90 天过期）、裁决 10（候选可信度固定 0.5、不随阈值）；
 //   docs/development/personal-agent-2026-12-10/workorders/PA-1B.md
 //   §2 裁决 6（落点「对话」组、两轻偏好键、W1 连带 5→8）、§4 步骤 13、
@@ -330,8 +329,8 @@ void main() {
   });
 
   // ── 设置页三行（工单 §5 步骤 13 ①②③④⑤）────────────────────────────
-  group('设置页「对话」组三行', () {
-    testWidgets('①④ 三行在既有五行之后（八行按序）；默认 0.5 / 90 天；说明行不可点且写明范围', (tester) async {
+  group('设置页「对话」组偏好设置', () {
+    testWidgets('七行按序，默认 0.5 / 90 天', (tester) async {
       final session = await _storageSession(FakeRawStore());
       await _pumpSettings(tester, session);
 
@@ -343,8 +342,7 @@ void main() {
         '最近一次发送',
         '偏好可信度阈值',
         '候选提议过期时长',
-        '不记模式说明',
-      ], reason: 'PA-1B 在「对话」组既有五行后追加三行（组内 5 → 8 行）');
+      ], reason: '对话组末尾有两项偏好设置');
 
       expect(
         _chatRow(tester, '偏好可信度阈值').valueText,
@@ -366,25 +364,6 @@ void main() {
         isNotNull,
         reason: '过期时长行可点开三档弹层',
       );
-
-      final noteRow = _chatRow(tester, '不记模式说明');
-      expect(noteRow.onTap, isNull, reason: '说明行是纯只读行（不设开关）');
-      expect(noteRow.showChevron, isFalse, reason: '说明行无 chevron');
-      final description = noteRow.description ?? '';
-      for (final keyword in <String>[
-        '不存记忆',
-        '不进历史',
-        '不进备份',
-        '业务操作',
-        '照常生效',
-        '计入周摘要',
-      ]) {
-        expect(
-          description,
-          contains(keyword),
-          reason: '说明行如实写明不记模式的范围（设计 1.3.5）：$keyword',
-        );
-      }
     });
 
     testWidgets('② 阈值三档：弹层三档俱全、默认 0.5；改 0.3 经轻偏好键持久化并重建读回', (tester) async {

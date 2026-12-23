@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/domain_models.dart';
 import '../agent/l1_kit_service.dart';
 import '../core_logic/kit/kit.dart' show kitInvestPlan, kitInvestTarget;
-import '../settings/settings_widgets.dart';
+import 'tool_form.dart';
 import '../tokens/app_tokens.dart';
 
 /// 金融工具统一表单页。
@@ -159,11 +159,9 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final result = _result;
-    return Scaffold(
-      appBar: SettingsTopBar(title: _title),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+    return ToolForm(
+      title: _title,
+      children: [
           if (_mortgage) ...[
             _field(_loanAmount, '贷款金额', hint: _unit == 'wan' ? '单位：万元' : '单位：元'),
             const SizedBox(height: 12),
@@ -221,8 +219,7 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
               ),
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 

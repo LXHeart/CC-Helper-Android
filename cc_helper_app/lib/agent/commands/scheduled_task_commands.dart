@@ -97,6 +97,10 @@ import 'command_outcome.dart';
 const String errScheduledTaskActionKindInvalid =
     'scheduled_task_action_kind_invalid';
 
+/// 原因码：动作版本号不认识（只认缺省与 [scheduledTaskCreateScheduleVersion]）。
+const String errScheduledTaskActionVersionInvalid =
+    'scheduled_task_action_version_invalid';
+
 /// 原因码：`create_todo` / `create_schedule` 的动作缺标题。
 const String errScheduledTaskActionTitleRequired =
     'scheduled_task_action_title_required';
@@ -232,7 +236,7 @@ ScheduledTaskOncePhase scheduledTaskOncePhaseOf(
   if (record.consumedThroughMs >= point) {
     return ScheduledTaskOncePhase.expired;
   }
-  if (!record.isActive) return ScheduledTaskOncePhase.pending;
+  if (!record.isActive || point > nowMs) return ScheduledTaskOncePhase.pending;
   final executionDateKey = zone.localDateKey(point);
   final scanDateKey = zone.localDateKey(nowMs);
   if (!todoIsRealDate(executionDateKey) || !todoIsRealDate(scanDateKey)) {
@@ -485,13 +489,18 @@ class ScheduledTaskCommands {
     if (!record.isActionSupported) return errScheduledTaskActionKindInvalid;
     final actionError = _validateAction(record);
     if (actionError != null) return actionError;
-    // ⚠️ 一次性任务表达不了未来日期（步骤 2 文件头移交命令层的缺口）：
-    //   `nextScheduledRun` 对 `none` 只认「今天」这一个执行点，今天的时刻已过
-    //   → 「无法计算」。这里如实拒绝（[errScheduledTaskOnceTimePassed]），
-    //   **不把「今天 09:00」偷偷算成明天、也不降级成每天**（总则 :29）。
-    //   其它「无法计算」原因（时区给不出日期等）同样不落库 —— 建一条永远
-    //   算不出下次时间的任务没有意义，如实拒绝并带原因码。
+    if (trigger.onceDate != null && !todoIsRealDate(trigger.onceDate)) {
+      return errScheduledTaskOnceDateUnknown;
+    }
     if (enforceOnceTime && record.trigger.repeat == scheduledTaskRepeatNone) {
+      final point = scheduledTaskOncePointMs(
+        trigger: trigger,
+        createdAtMs: record.createdAt,
+        zone: zone,
+      );
+      if (point != null && point <= nowMs()) {
+        return errScheduledTaskOnceTimePassed;
+      }
       final next = nextRunOf(record);
       if (next.isUncomputable) {
         return next.reasonCode == scheduledTaskNextRunNoFuture ||
@@ -582,6 +591,8 @@ class ScheduledTaskCommands {
     String? title,
     ScheduledTaskTrigger? trigger,
     Map<String, dynamic>? action,
+    String? actionKind,
+    bool? enabled,
   }) async {
     if (taskId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
@@ -603,11 +614,13 @@ class ScheduledTaskCommands {
     final editAtMs = nowMs();
     if (trigger != null && trigger != current.trigger) {
       if (current.trigger.repeat != scheduledTaskRepeatNone &&
-          trigger.repeat == scheduledTaskRepeatNone) {
+          trigger.repeat == scheduledTaskRepeatNone &&
+          trigger.onceDate == null) {
         return CommandOutcome.failOf(errScheduledTaskRepeatToOnceUnsupported);
       }
       if (trigger.repeat == scheduledTaskRepeatNone) {
-        if (oncePhaseOf(current) != ScheduledTaskOncePhase.pending) {
+        if (current.trigger.repeat == scheduledTaskRepeatNone &&
+            oncePhaseOf(current) != ScheduledTaskOncePhase.pending) {
           return CommandOutcome.failOf(errScheduledTaskOnceFinished);
         }
         if (trigger.errorCode == null) {
@@ -629,6 +642,7 @@ class ScheduledTaskCommands {
       title: title,
       trigger: trigger,
       action: action,
+      actionKind: actionKind,
     );
     final problem = validate(candidate, enforceOnceTime: false);
     if (problem != null) return CommandOutcome.failOf(problem);
@@ -646,6 +660,8 @@ class ScheduledTaskCommands {
         title: title,
         trigger: trigger,
         action: action,
+        actionKind: actionKind,
+        status: enabled == false ? scheduledTaskStatusPaused : null,
         // 暂停中保留 updatedAt（见方法说明）；生效中抬到编辑时刻。
         updatedAt: live.isPaused ? null : editAtMs,
         consumedThrough: raiseWatermark ? editAtMs : null,
@@ -795,6 +811,12 @@ class ScheduledTaskCommands {
         if (title.trim().runes.length > scheduledTaskTitleMaxCodePoints) {
           return scheduledTaskErrorTitleTooLong;
         }
+        final body = action['body'];
+        if (body != null &&
+            (body is! String ||
+                body.runes.length > scheduledTaskBodyMaxCodePoints)) {
+          return errScheduledTaskActionBodyTooLong;
+        }
         final dueDate = action['dueDate'];
         if (dueDate != null) {
           if (dueDate is! String || parseIsoDate(dueDate) == null) {
@@ -820,6 +842,23 @@ class ScheduledTaskCommands {
         }
         if (title.trim().runes.length > scheduledTaskTitleMaxCodePoints) {
           return scheduledTaskErrorTitleTooLong;
+        }
+        // 版本标记：缺省 = 旧记录（按原起止解释）；只认新语义那一档。
+        final version = action[scheduledTaskActionVersionKey];
+        if (version != null && version != scheduledTaskCreateScheduleVersion) {
+          return errScheduledTaskActionVersionInvalid;
+        }
+        if (version == scheduledTaskCreateScheduleVersion) {
+          // 新语义：开始 = 触发时刻、固定时长，`body` 进日程备注
+          //（200 码点上限与提醒正文同口径）；起止字段不再使用。
+          final body = action['body'];
+          if (body != null) {
+            if (body is! String) return errScheduledTaskActionBodyTooLong;
+            if (body.runes.length > scheduledTaskBodyMaxCodePoints) {
+              return errScheduledTaskActionBodyTooLong;
+            }
+          }
+          return null;
         }
         final startTime = action['startTime'];
         final endTime = action['endTime'];

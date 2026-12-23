@@ -1,40 +1,35 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../brand/brand_card.dart';
 import '../../tokens/app_tokens.dart';
-import '../../widgets/line_icons.dart';
 
-/// Recording feedback reported without changing the hold surface's geometry.
+/// 按住录音时，手指所在区域决定松开后的动作。
 enum VoiceRecordingDisplay {
-  /// No active hold; hide the overlay immediately.
+  /// 隐藏录音提示。
   hidden,
 
-  /// Recording while the pointer remains in the send area.
+  /// 松开发送。
   recording,
 
-  /// Pointer has entered the cancel area.
+  /// 松开取消。
   cancelArmed,
 }
 
-/// Recording overlay, Direction-C style (proposal §5.1 item 8, prototype
-/// shots-chat.js `voiceOverlay`):
-///
-/// · 整屏淡化遮罩（`veil` 令牌）——按原型 `pointer-events:none`，不拦截指针；
-/// · 顶部品牌头像（**整卡图裁成圆形**，见 brand_card.dart）+「聆听中」状态胶囊；
-/// · 底部穹顶 = 以底边中点为圆心的椭圆径向渐变（rx 随屏宽、ry 267）+
-///   底部 75px 向青色提亮；取消态同几何，底色换 `cancel-bg`、文字与点阵换
-///   `cancel-fg`（提案 §5.1 用户裁决：淡粉底 + 红字）。
-///
-/// Place above the composer in a Stack (full-screen). Pointer events always
-/// pass through to the original hold surface, including when the finger
-/// enters the cancel area.
+/// 输入栏上方的聆听状态。浮层不参与手势命中。
 class VoiceRecordingOverlay extends StatefulWidget {
-  /// Creates recording feedback without receiving pointer input.
-  const VoiceRecordingOverlay({super.key, required this.cancelArmed});
+  /// 创建录音浮层。
+  const VoiceRecordingOverlay({
+    super.key,
+    required this.cancelArmed,
+    this.transcript = '',
+  });
 
-  /// Whether releasing the pointer will discard the recording.
+  /// 当前整段听写。空串表示还没出字，null 表示本机听写不可用。
+  final String? transcript;
+
+  /// 上滑至取消区。
   final bool cancelArmed;
 
   @override
@@ -45,15 +40,24 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _rhythm = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: 1300),
   );
+  late final Timer _clock;
+  int _seconds = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _seconds = timer.tick);
+    });
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       _rhythm.stop();
-      _rhythm.value = 0;
     } else if (!_rhythm.isAnimating) {
       _rhythm.repeat();
     }
@@ -61,6 +65,7 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
 
   @override
   void dispose() {
+    _clock.cancel();
     _rhythm.dispose();
     super.dispose();
   }
@@ -68,132 +73,113 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    final instruction = widget.cancelArmed ? '松手取消，移回继续' : '松手发送，上移取消';
-    // 取消态：提示与点阵换 cancel-fg（红），正常态保持纯白。
-    final frontColor = tokens.color(
-      widget.cancelArmed ? 'cancel-fg' : 'chart-text',
+    final bottom =
+        MediaQuery.paddingOf(context).bottom +
+        MediaQuery.viewInsetsOf(context).bottom;
+    final bg = tokens.color('bg-chat');
+    final accent = tokens.color(widget.cancelArmed ? 'danger' : 'green');
+    final caption = TextStyle(fontSize: 11, color: tokens.color('sub'));
+    final text = widget.transcript ?? '实时转写暂不可用';
+    final maxHeight = math.max(
+      65.0,
+      MediaQuery.sizeOf(context).height - bottom - 390,
     );
+    String digits(int n) => n.toString().padLeft(2, '0');
     return IgnorePointer(
       key: const Key('voice-recording-overlay'),
-      child: Semantics(
-        liveRegion: true,
-        label: instruction,
-        child: ExcludeSemantics(
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              // 整屏淡化遮罩（veil 令牌；外层 IgnorePointer = 原型 pointer-events:none）。
-              ColoredBox(
-                key: const Key('voice-recording-veil'),
-                color: tokens.mask('veil'),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom + 106),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            key: const Key('voice-recording-panel'),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [bg.withValues(alpha: 0), bg],
+                stops: const [0, .21],
               ),
-              // 顶部品牌头像 + 状态胶囊（新增 UI；sh2 投影，真源 §4）。
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 104,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 45, 12, 22),
                 child: Column(
-                  children: <Widget>[
-                    // 品牌整卡图，**圆形裁剪**（原型 .vava-img 是 border-radius
-                    // 50% —— 与浮层图标的圆角方是两种形状，已按原型截图逐张核对）。
-                    const BrandCard(
-                      key: Key('voice-recording-avatar'),
-                      size: 76,
-                      circle: true,
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      key: const Key('voice-recording-pill'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.color('card'),
-                        borderRadius: BorderRadius.all(tokens.radius('r-blk')),
-                        boxShadow: tokens.shadow('sh2'),
-                      ),
-                      child: Column(
-                        children: <Widget>[
-                          // 胶囊里**只留「聆听中」**（用户 2026-12-07 裁决 ③：
-                          // 语音浮层的品牌名一律去掉）。
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              LineIcon(
-                                'mic',
-                                size: 16,
-                                color: tokens.color('sub'),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '聆听中',
-                                style: TextStyle(
-                                  fontSize: AppFontScale.micro.size,
-                                  color: tokens.color('sub'),
-                                ),
-                              ),
-                            ],
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: tokens.color('green'),
+                            shape: BoxShape.circle,
                           ),
-                        ],
+                          child: const SizedBox.square(dimension: 6),
+                        ),
+                        const SizedBox(width: 7),
+                        Text('正在聆听', style: caption),
+                        const SizedBox(width: 7),
+                        Text(
+                          '${digits(_seconds ~/ 60)}:${digits(_seconds % 60)}',
+                          style: caption,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 17),
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        key: const Key('voice-recording-rhythm'),
+                        size: const Size(130, 60),
+                        painter: _RecordingWave(
+                          _rhythm,
+                          accent,
+                          widget.cancelArmed || !_rhythm.isAnimating,
+                        ),
                       ),
+                    ),
+                    const SizedBox(height: 13),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: 280,
+                        maxWidth: 280,
+                        minHeight: 65,
+                        maxHeight: maxHeight,
+                      ),
+                      child: Center(
+                        heightFactor: 1,
+                        child: SingleChildScrollView(
+                          primary: false,
+                          reverse: true,
+                          child: Text(
+                            text,
+                            key: const Key('voice-live-transcript'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: text.length > 110 ? 16 : 20,
+                              fontWeight: FontWeight.w500,
+                              height: 1.75,
+                              letterSpacing: -.6,
+                              color: tokens.color('text'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      widget.cancelArmed ? '松开取消' : '松开发送，上滑取消',
+                      key: const Key('voice-recording-instruction'),
+                      style: widget.cancelArmed
+                          ? caption.copyWith(color: accent)
+                          : caption,
                     ),
                   ],
                 ),
               ),
-              // 底部穹顶光晕 + 提示 + 点阵（高度契约不变：300 + 底部安全区）。
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 300 + bottom,
-                  child: CustomPaint(
-                    painter: _RecordingGlowPainter(
-                      glow: tokens.color('voice-glow-blue'),
-                      cyan: tokens.color('voice-glow-cyan'),
-                      cancelBase: tokens.color('cancel-bg'),
-                      cancelArmed: widget.cancelArmed,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 144, bottom: bottom),
-                      child: Column(
-                        children: <Widget>[
-                          Text(
-                            instruction,
-                            key: const Key('voice-recording-instruction'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              height: AppFontScale.bodySmall.lineHeight,
-                              color: frontColor,
-                              fontWeight: widget.cancelArmed
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-                          AnimatedBuilder(
-                            animation: _rhythm,
-                            builder: (context, child) => CustomPaint(
-                              key: const Key('voice-recording-rhythm'),
-                              size: const Size(272, 20),
-                              painter: _RecordingRhythmPainter(
-                                phase: _rhythm.value,
-                                color: frontColor,
-                                cancelArmed: widget.cancelArmed,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -201,116 +187,50 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
   }
 }
 
-/// 穹顶画笔（提案 §5.1 第 8 条第 4 点）：
-///
-/// · 发送态 = 底色 `voice-glow-blue` 的椭圆穹顶（圆心 = 底边中点，rx 随屏宽
-///   按原型 450/375 放缩、ry = 267；渐变沿原型 stops 0/.68/.77/.85/1）
-///   叠一层「底部 75px 向 `voice-glow-cyan` 提亮」；
-/// · 取消态 = 同几何、底色换 `cancel-bg`（淡粉 / 深酒红），无提亮层。
-/// 上一版的全宽线性 + 左右径向侧光（方向与参考图相反）随方向 C 重写移除。
-class _RecordingGlowPainter extends CustomPainter {
-  const _RecordingGlowPainter({
-    required this.glow,
-    required this.cyan,
-    required this.cancelBase,
-    required this.cancelArmed,
-  });
-
-  final Color glow;
-  final Color cyan;
-  final Color cancelBase;
-  final bool cancelArmed;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    _dome(canvas, rect, size, cancelArmed ? cancelBase : glow);
-    if (cancelArmed) return;
-    // 底部 75px 向浅色（青）过渡：原型 linear-gradient 0.75 → 1。
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            cyan.withValues(alpha: 0),
-            cyan.withValues(alpha: .6),
-          ],
-          stops: const <double>[0.75, 1],
-        ).createShader(rect),
-    );
-  }
-
-  /// 以底边中点为圆心的椭圆穹顶（rx 随屏宽 450/375 比例、ry = 267）。
-  void _dome(Canvas canvas, Rect rect, Size size, Color base) {
-    final rx = size.width * 450 / 375;
-    const ry = 267.0;
-    canvas.save();
-    canvas.translate(size.width / 2, size.height);
-    canvas.scale(rx, ry);
-    canvas.drawRect(
-      // 缩放后坐标系：可见区域约 x ∈ ±0.42、y ∈ [-1.13, 0]；取裕量画满。
-      const Rect.fromLTRB(-2, -2, 2, 0),
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            base,
-            base,
-            base.withValues(alpha: .76),
-            base.withValues(alpha: .5),
-            base.withValues(alpha: 0),
-          ],
-          stops: const <double>[0, 0.68, 0.77, 0.85, 1],
-          // Rect.fromCircle 是 factory 构造（非 const）→ 这里不能带 const。
-        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1)),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_RecordingGlowPainter oldDelegate) =>
-      oldDelegate.glow != glow ||
-      oldDelegate.cyan != cyan ||
-      oldDelegate.cancelBase != cancelBase ||
-      oldDelegate.cancelArmed != cancelArmed;
-}
-
-class _RecordingRhythmPainter extends CustomPainter {
-  const _RecordingRhythmPainter({
-    required this.phase,
-    required this.color,
-    required this.cancelArmed,
-  });
-
-  final double phase;
+class _RecordingWave extends CustomPainter {
+  _RecordingWave(this.rhythm, this.color, this.still)
+    : super(repaint: still ? null : rhythm);
+  final Animation<double> rhythm;
   final Color color;
-  final bool cancelArmed;
+  final bool still;
+  static const _heights = [
+    12,
+    22,
+    32,
+    18,
+    40,
+    28,
+    48,
+    35,
+    22,
+    43,
+    30,
+    18,
+    36,
+    24,
+    14,
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
-    const count = 57;
-    final step = size.width / count;
-    for (var i = 0; i < count; i++) {
-      final edge = math.min(i, count - 1 - i);
-      final opacity = (edge / 5).clamp(0.18, 1.0);
-      final pulse = (math.sin(phase * math.pi * 2 + i * 0.55) + 1) / 2;
-      final height = cancelArmed ? 5.0 : 5 + pulse * 4;
+    final paint = Paint()..color = color;
+    for (final (i, height) in _heights.indexed) {
+      final scale = still
+          ? 1.0
+          : .675 + .325 * math.cos(rhythm.value * 2 * math.pi - i * .38);
       final rect = Rect.fromCenter(
-        center: Offset(step * (i + 0.5), size.height / 2),
-        width: 2.6,
-        height: height,
+        center: Offset(2 + i * 9.0, size.height / 2),
+        width: 4,
+        height: height * scale,
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(2)),
-        Paint()..color = color.withValues(alpha: opacity),
+        RRect.fromRectAndRadius(rect, const Radius.circular(5)),
+        paint,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_RecordingRhythmPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
-      oldDelegate.color != color ||
-      oldDelegate.cancelArmed != cancelArmed;
+  bool shouldRepaint(_RecordingWave oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.still != still;
 }

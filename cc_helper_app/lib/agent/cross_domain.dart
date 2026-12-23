@@ -678,7 +678,14 @@ class CrossDomainEngine {
     }
     final targetTodoId = link.targetTodoId;
     final commands = services.todoCommands;
-    if (targetTodoId != null && targetTodoId.isNotEmpty && commands != null) {
+    var targetMissing = false;
+    if (targetTodoId != null && targetTodoId.isNotEmpty) {
+      if (commands == null) {
+        return const CrossDomainActionResult(
+          ok: false,
+          message: '待办写入通道还没接上，这条联动这次没能撤销。',
+        );
+      }
       final outcome = await commands.delete(targetTodoId);
       if (!outcome.ok && outcome.reason != CommandOutcome.reasonNotFound) {
         return CrossDomainActionResult(
@@ -686,17 +693,19 @@ class CrossDomainEngine {
           message: '撤销没能完成（${outcome.reason}），生成的待办还在。',
         );
       }
+      targetMissing = outcome.reason == CommandOutcome.reasonNotFound;
     }
     final undone = link.copyWith(
       status: CrossDomainLinkStatus.undone,
       decidedAtMs: _clock().millisecondsSinceEpoch,
     );
     await links.save(undone);
-    return CrossDomainActionResult(
-      ok: true,
-      message: '已撤销，生成的待办已删除。',
-      link: undone,
-    );
+    final message = targetTodoId == null || targetTodoId.isEmpty
+        ? '已撤销。'
+        : targetMissing
+        ? '已撤销；原待办此前已被删除。'
+        : '已撤销，生成的待办已删除。';
+    return CrossDomainActionResult(ok: true, message: message, link: undone);
   }
 
   /// 读习惯全量（经命令层 store；读失败 → 抛 [ToolReadException]，不伪装空库）。

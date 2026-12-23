@@ -40,9 +40,9 @@ class AttachmentCacheClearedNotifier extends Notifier<int> {
   void noteCleared() => state += 1;
 }
 
-/// Deletes generated files for an attachment after its send completes.
+/// Deletes generated files for attachments after their message completes.
 Future<bool> deleteAttachmentArtifacts(
-  ChatAttachment attachment, {
+  Iterable<ChatAttachment> attachments, {
   required Future<Directory> Function() cacheDirectory,
 }) async {
   try {
@@ -51,8 +51,10 @@ Future<bool> deleteAttachmentArtifacts(
       '${root.path}${Platform.pathSeparator}attachments',
     );
     final paths = <String>[
-      if (attachment.path != null) attachment.path!,
-      for (final page in attachment.pages) page.path,
+      for (final attachment in attachments) ...<String>[
+        if (attachment.path != null) attachment.path!,
+        for (final page in attachment.pages) page.path,
+      ],
     ];
     var deletedAll = true;
     for (final path in paths) {

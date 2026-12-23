@@ -11,6 +11,8 @@
 
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/commands/todo_commands.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
 import 'package:cc_helper_app/core_logic/todo/todo.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
 import 'package:cc_helper_app/notify/reminder_engine.dart';
@@ -128,6 +130,137 @@ void main() {
     //   且不新增排程」。
     expect(bridge.cancelled, isNotEmpty, reason: '显式关闭 → 撤桥（PRO-AC-19/26）');
     expect(bridge.scheduled, hasLength(1), reason: '不新增排程');
+  });
+
+  test('完成 → 撤销完成：桥先撤，随后按同一计划重排（D2 提醒恢复）', () async {
+    final fixed = DateTime.utc(2030, 6, 19, 4, 0);
+    final originalNow = coreNow;
+    coreNow = () => DateTime.utc(2030, 6, 19, 4, 0);
+    addTearDown(() => coreNow = originalNow);
+
+    final raw = FakeRawStore();
+    final todoStore = TodoStore(rawStore: raw);
+    final session = StorageSession(
+      StorageService(rawStore: raw, todoStore: todoStore),
+    );
+    final bridge = FakeTodoAlarmGateway();
+    final deps = TodoAlarmDeps(
+      session: session,
+      zone: const FixedOffsetZone(offsetMinutes: 8 * 60),
+      settings: () => const ReminderGlobalSettings(dndEnabled: false),
+      bridge: bridge,
+      publisher: FakeTodoReminderPublisher(),
+      now: () => fixed,
+    );
+    final handle = await installReminderEngine(session: session, deps: deps);
+    addTearDown(handle.dispose);
+
+    final commands = TodoCommands(todoStore);
+    final created = await commands.add(
+      title: '撤销恢复',
+      dueISO: '2030-06-25',
+      dueTime: '19:00',
+      reminder: <String, dynamic>{'mode': 'offset', 'offset': '1h'},
+    );
+    expect(created.ok, isTrue);
+    final taskId =
+        ((created.data! as Map<String, dynamic>)['task']!
+            as Map<String, dynamic>)['id']!
+        as String;
+    await session.service.todoStore.queue.drain();
+    await Future<void>.delayed(Duration.zero);
+    expect(bridge.scheduled, hasLength(1), reason: '新建即排程');
+    final target = DateTime.utc(2030, 6, 25, 10, 0).millisecondsSinceEpoch;
+    expect(bridge.scheduled.single.atMs, target);
+
+    // ── 完成 → 撤桥 + 账 canceled ────────────────────────────────────────
+    expect((await commands.complete(taskId)).ok, isTrue);
+    await session.service.todoStore.queue.drain();
+    await Future<void>.delayed(Duration.zero);
+    expect(bridge.cancelled, isNotEmpty, reason: '完成即撤提醒（PRO-AC-25/41）');
+    expect(bridge.scheduled, hasLength(1), reason: '完成不新增排程');
+
+    // ── 15 秒窗口内撤销完成 → 提醒资格重开 ──────────────────────────────
+    expect((await commands.uncomplete(taskId)).ok, isTrue);
+    await session.service.todoStore.queue.drain();
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      bridge.scheduled,
+      hasLength(2),
+      reason: '撤销完成后按当前计划重排（D2：核对提醒恢复）',
+    );
+    expect(bridge.scheduled.last.atMs, target, reason: '同一截止版本同目标');
+    expect(
+      bridge.scheduled.last.payload.generation,
+      2,
+      reason: '取消账按新计划重排 → 技术代递增（不复活旧账）',
+    );
+
+    final read = await todoStore.loadState();
+    final task = read.tasks.firstWhere((t) => t['id'] == taskId);
+    expect(task['done'], isFalse);
+    expect(task['ledger']['state'], 'scheduled', reason: '账随重排回活账');
+  });
+
+  test('改提醒到自定义时刻：旧目标被替换、按新目标重排（D2 旧闹钟撤销）', () async {
+    final fixed = DateTime.utc(2030, 6, 19, 4, 0);
+    final originalNow = coreNow;
+    coreNow = () => DateTime.utc(2030, 6, 19, 4, 0);
+    addTearDown(() => coreNow = originalNow);
+
+    final raw = FakeRawStore();
+    final todoStore = TodoStore(rawStore: raw);
+    final session = StorageSession(
+      StorageService(rawStore: raw, todoStore: todoStore),
+    );
+    final bridge = FakeTodoAlarmGateway();
+    final deps = TodoAlarmDeps(
+      session: session,
+      zone: const FixedOffsetZone(offsetMinutes: 8 * 60),
+      settings: () => const ReminderGlobalSettings(dndEnabled: false),
+      bridge: bridge,
+      publisher: FakeTodoReminderPublisher(),
+      now: () => fixed,
+    );
+    final handle = await installReminderEngine(session: session, deps: deps);
+    addTearDown(handle.dispose);
+
+    final commands = TodoCommands(todoStore);
+    final created = await commands.add(
+      title: '改提醒',
+      dueISO: '2030-06-25',
+      dueTime: '19:00',
+      reminder: <String, dynamic>{'mode': 'offset', 'offset': '1h'},
+    );
+    expect(created.ok, isTrue);
+    final taskId =
+        ((created.data! as Map<String, dynamic>)['task']!
+            as Map<String, dynamic>)['id']!
+        as String;
+    await session.service.todoStore.queue.drain();
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      bridge.scheduled.single.atMs,
+      DateTime.utc(2030, 6, 25, 10, 0).millisecondsSinceEpoch,
+    );
+
+    // ── 提醒改成自定义 06-24 09:00（早于原来的 06-25 18:00 基础点）──────
+    final edited = await commands.setReminder(taskId, <String, dynamic>{
+      'mode': 'custom',
+      'sound': 'inherit',
+      'customAt': <String, dynamic>{'dateKey': '2030-06-24', 'time': '09:00'},
+    });
+    expect(edited.ok, isTrue);
+    await session.service.todoStore.queue.drain();
+    await Future<void>.delayed(Duration.zero);
+
+    final newTarget = DateTime.utc(2030, 6, 24, 1, 0).millisecondsSinceEpoch;
+    expect(bridge.scheduled, hasLength(2), reason: '同一条重排一次（同 id 覆盖旧闹钟）');
+    expect(bridge.scheduled.last.atMs, newTarget, reason: '新目标 = 06-24 09:00');
+    expect(bridge.scheduled.last.payload.generation, 2);
+    final read = await todoStore.loadState();
+    final task = read.tasks.firstWhere((t) => t['id'] == taskId);
+    expect(task['ledger']['plannedAtEpoch'], newTarget, reason: '账里旧目标被替换');
   });
 
   test('非 todo 域信号 → 不触发重排（分域刷新，D-B7-02 消费面）', () async {

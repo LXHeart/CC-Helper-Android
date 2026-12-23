@@ -136,10 +136,21 @@ int remainingDaysOf(ExpiryRecord record, DateTime today) {
 ///   （agent-tools §3 / `core_logic/expiry/expiry_guard.dart`）。此前只有
 ///   工具层 `guardedStatusOf` 判，列表 / 统计走本层 → 同一条记录两套口径。
 ExpiryStatus statusOf(ExpiryRecord record, DateTime today, int thresholdDays) {
-  final expiryDate = effectiveExpiryDate(record);
-  if (expiryDate == null) return ExpiryStatus.invalid;
-  if (expiryDateYearOutOfRange(expiryDate)) return ExpiryStatus.invalid;
-  final days = remainingDaysOf(record, today);
+  return expiryDateStatus(effectiveExpiryDate(record), today, thresholdDays);
+}
+
+/// 列表已有有效到期日时，直接复用日期，避免重复计算生产和开封期限。
+ExpiryStatus expiryDateStatus(
+  String? expiryDate,
+  DateTime today,
+  int thresholdDays,
+) {
+  if (expiryDate == null || expiryDateYearOutOfRange(expiryDate)) {
+    return ExpiryStatus.invalid;
+  }
+  final date = parseIsoDate(expiryDate);
+  if (date == null) return ExpiryStatus.invalid;
+  final days = daysBetween(today, date);
   if (days < 0) return ExpiryStatus.expired;
   if (days <= thresholdDays) return ExpiryStatus.expiring;
   return ExpiryStatus.normal;

@@ -16,7 +16,7 @@
 //   · 写入在途 → 长按提示与读屏都是「保存中…」、对读屏表达不可用；期间
 //     点按钮位置不发起第二次写入，也不打开详情页；
 //   · 点行内按钮只打卡，不打开详情页；
-//   · 入口页形态（embedded: true）、320 宽 2 倍字号下无溢出且按钮可点；
+//   · 普通页面形态、320 宽 2 倍字号下无溢出且按钮可点；
 //   · 读屏标签带上习惯名（不再是一串一样的「打卡」）。
 // ============================================================================
 
@@ -68,9 +68,8 @@ Future<void> _settle(WidgetTester tester) async {
 
 /// 走命令层建一个习惯（创建日 = 测试固定的「今天」）。
 Future<String> _createHabit(StorageSession session, String name) async {
-  final outcome = await HabitsCommands(
-    session.service.habitsStore,
-  ).create(name: name);
+  final outcome = await HabitsCommands(session.service.habitsStore)
+      .create(name: name);
   expect(outcome.ok, isTrue, reason: '造数成功（命令层直接落库）');
   // 命令层 outcome.data 形状：`{'habit': Habit.toMap()}`（裸 Map）。
   final data = outcome.data! as Map<String, dynamic>;
@@ -78,7 +77,7 @@ Future<String> _createHabit(StorageSession session, String name) async {
   return habit.id;
 }
 
-/// 挂载习惯列表（入口页形态：embedded）。
+/// 挂载习惯列表。
 ///
 /// [observer] 挂到 MaterialApp 的 Navigator 上，用来观察点击是否真的发起了
 /// 路由 push（「忙态点击不穿透到行」的钉子，见忙态用例）。
@@ -103,15 +102,11 @@ Future<void> _mount(
             : null,
         navigatorObservers: observers,
         builder: (BuildContext context, Widget? child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
-        home: const ModuleListPage(
-          module: DataCenterModule.habits,
-          embedded: true,
-        ),
+        home: const ModuleListPage(module: DataCenterModule.habits),
       ),
     ),
   );
@@ -665,11 +660,7 @@ Future<void> _mountHabits(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        home: ModuleListPage(
-          module: DataCenterModule.habits,
-          embedded: true,
-          clock: clock,
-        ),
+        home: ModuleListPage(module: DataCenterModule.habits, clock: clock),
       ),
     ),
   );

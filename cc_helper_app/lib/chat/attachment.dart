@@ -1,28 +1,15 @@
 // ============================================================================
-// chat/attachment.dart —— **附件模型**（第二层契约：拍照与单文件附件 · 方案 A）
+// chat/attachment.dart —— 对话附件模型与草稿配额
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 1 条；
-//       字段以原生设计「返回字段」为准
-//       （android/app/src/main/kotlin/com/cchelper/app/AttachmentNative.kt）。
-//
-// 【原生返回字段】（AttachmentNative.kt 行号以 2026-12-04 版本为准）
-//   · 通用：kind（image / pdf / text / docx）、name、bytes；
-//   · image：path、width、height（:608-613）；
-//   · pdf：pages[{path, width, height}]（:730-732）与 totalPages（:742-746）；
-//   · text / docx：path（:849-852，指向提取出的 UTF-8 文本文件）。
-//
-// 【定位】纯数据，不碰 Flutter、不碰通道：
-//   · [ChatAttachment]：一次拍照 / 选文件得到的附件（原生返回 Map 的 Dart 投影）；
-//   · [AttachmentPage]：PDF 的一页（原生已渲染成 JPEG，落在 cacheDir/attachments/）；
-//   · [AttachmentFailure]：一次附件操作的失败（错误码 + 一句中文文案）。
-//
-// 【JSON 往返】`toJson()` 只写非空字段；`fromJson()` 容忍缺字段与类型不符
-//   （读成空串 / 0）——后续任务把它作为 ChatEntry 的附件元数据持久化时，
-//   旧数据缺字段读成空，新数据多出的字段不影响旧版本读取。
-//
-// ⚠️ 模型里**不存**附件正文与图片数据（契约：历史只存用户原话与附件元数据）；
-//   发给模型的正文 / 图片由 chat/attachment_payload.dart 在发送当轮现读现拼。
+// 对话图片每条最多 9 张，非图片文件最多 3 个，分别计数。模型只保留元数据；
+// 正文、图片字节与缓存文件由发送链路在当轮读取，不进入长期状态或历史。
 // ============================================================================
+
+/// 每条待发送消息最多 9 张图片。
+const int kMaxChatImages = 9;
+
+/// 每条待发送消息最多 3 个非图片文件。
+const int kMaxChatFiles = 3;
 
 /// 附件类型（原生返回的 `kind` 取值）。
 class AttachmentKind {
@@ -86,12 +73,28 @@ class AttachmentErrorCode {
 
   /// 其它未归类失败。
   static const String failed = 'failed';
+
+  /// 所选图片超过当前剩余配额。
+  static const String imageQuotaExceeded = 'image_quota_exceeded';
+
+  /// 所选非图片文件超过当前剩余配额。
+  static const String fileQuotaExceeded = 'file_quota_exceeded';
+
+  /// 整条消息的图片压缩后仍放不进模型额度（Dart 侧产生）。
+  static const String imageBudgetExceeded = 'image_budget_exceeded';
+
+  /// 没有读取本机相册的权限。
+  static const String permissionDenied = 'permission_denied';
 }
 
 /// 一次附件操作的失败：错误码 + 一句可直接读出的中文。
 class AttachmentFailure {
   /// 构造失败值。
-  const AttachmentFailure({required this.code, required this.message});
+  const AttachmentFailure({
+    required this.code,
+    required this.message,
+    this.name,
+  });
 
   /// 错误码（取值见 [AttachmentErrorCode]）。
   final String code;
@@ -99,8 +102,111 @@ class AttachmentFailure {
   /// 面向用户的中文文案（来自 `ChatCopy`）。
   final String message;
 
+  /// 逐项失败对应的显示名；整体失败为空。
+  final String? name;
+
   @override
-  String toString() => 'AttachmentFailure($code: $message)';
+  String toString() =>
+      'AttachmentFailure($code${name == null ? '' : ', $name'}: $message)';
+}
+
+/// 附件进入草稿时的来源。
+enum AttachmentSource {
+  /// 系统相机。
+  camera,
+
+  /// 相册或照片选择器。
+  gallery,
+
+  /// 系统文件选择器。
+  file,
+}
+
+/// 两套独立配额。
+enum AttachmentQuota {
+  /// 图片：最多 [kMaxChatImages] 张。
+  image,
+
+  /// 非图片文件：最多 [kMaxChatFiles] 个。
+  file,
+}
+
+/// 草稿条目状态。
+enum DraftAttachmentStatus {
+  /// 已占用配额，仍在读取或处理。
+  processing,
+
+  /// 处理成功，可随消息发送。
+  ready,
+
+  /// 处理失败；失败项不占用配额。
+  failed,
+}
+
+/// 输入区里的瞬时草稿附件。它不进入消息、历史或长期 Provider 状态。
+class DraftAttachment {
+  /// 构造处理中条目，并立即占用对应配额。
+  const DraftAttachment.processing({
+    required this.id,
+    required this.source,
+    required AttachmentQuota quota,
+  }) : attachment = null,
+       status = DraftAttachmentStatus.processing,
+       failure = null,
+       reservedQuota = quota;
+
+  /// 构造成功条目。
+  DraftAttachment.ready({
+    required this.id,
+    required this.source,
+    required ChatAttachment attachment,
+  }) : attachment = attachment,
+       status = DraftAttachmentStatus.ready,
+       failure = null,
+       reservedQuota = attachment.isImage()
+           ? AttachmentQuota.image
+           : AttachmentQuota.file;
+
+  /// 构造失败条目；失败不占用配额。
+  const DraftAttachment.failed({
+    required this.id,
+    required this.source,
+    required AttachmentFailure this.failure,
+  }) : attachment = null,
+       status = DraftAttachmentStatus.failed,
+       reservedQuota = null;
+
+  /// 本次草稿内唯一标识。
+  final String id;
+
+  /// 处理成功时的附件。
+  final ChatAttachment? attachment;
+
+  /// 当前状态。
+  final DraftAttachmentStatus status;
+
+  /// 进入草稿的来源。
+  final AttachmentSource source;
+
+  /// 失败原因；非失败态为空。
+  final AttachmentFailure? failure;
+
+  /// 占用的配额；失败后为空。
+  final AttachmentQuota? reservedQuota;
+
+  /// 是否仍在处理。
+  bool get isProcessing => status == DraftAttachmentStatus.processing;
+
+  /// 是否可发送。
+  bool get isReady => status == DraftAttachmentStatus.ready;
+
+  /// 是否失败。
+  bool get isFailed => status == DraftAttachmentStatus.failed;
+
+  /// 是否占用图片或文件配额。
+  bool get occupiesQuota =>
+      status == DraftAttachmentStatus.processing ||
+      status == DraftAttachmentStatus.ready;
 }
 
 /// PDF 的一页（原生已渲染成 JPEG，落在 cacheDir/attachments/ 下）。
@@ -298,6 +404,10 @@ class ChatAttachment {
   bool isTextual() =>
       kind == AttachmentKind.text || kind == AttachmentKind.docx;
 
+  /// 该附件使用的配额。
+  AttachmentQuota get quota =>
+      isImage() ? AttachmentQuota.image : AttachmentQuota.file;
+
   /// 写成 JSON（只写非空字段）。
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': kind,
@@ -360,6 +470,43 @@ class ChatAttachment {
 
   @override
   String toString() => 'ChatAttachment($kind, $name, ${bytes}B)';
+}
+
+/// 一组成功附件是否满足 9 图 / 3 文件上限。
+bool attachmentsWithinQuota(Iterable<ChatAttachment> attachments) {
+  var images = 0;
+  var files = 0;
+  for (final attachment in attachments) {
+    if (attachment.isImage()) {
+      images += 1;
+      if (images > kMaxChatImages) return false;
+    } else {
+      files += 1;
+      if (files > kMaxChatFiles) return false;
+    }
+  }
+  return true;
+}
+
+/// 草稿当前占用的某类配额数；失败项自动释放。
+int attachmentQuotaUsed(
+  Iterable<DraftAttachment> drafts,
+  AttachmentQuota quota,
+) {
+  return drafts
+      .where((draft) => draft.occupiesQuota && draft.reservedQuota == quota)
+      .length;
+}
+
+/// 某类配额还剩多少。
+int remainingAttachmentQuota(
+  Iterable<DraftAttachment> drafts,
+  AttachmentQuota quota,
+) {
+  final limit = quota == AttachmentQuota.image
+      ? kMaxChatImages
+      : kMaxChatFiles;
+  return (limit - attachmentQuotaUsed(drafts, quota)).clamp(0, limit);
 }
 
 /// 把原生 / JSON 里的整数读出来（接受 int 与整数形的 num；其它返回 null）。

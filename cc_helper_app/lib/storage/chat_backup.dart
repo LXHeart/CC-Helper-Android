@@ -111,6 +111,7 @@ const Set<String> _entryKeys = <String>{
 'createdAt',
 'notesDerived',
 'memoryDerived',
+'attachments',
 'attachment',
 'voiceDurationMs',
 'voiceStatus',
@@ -537,6 +538,15 @@ out[key] = (value as num).toInt();
 case 'notesDerived':
 case 'memoryDerived':
 if (value == true) out[key] = true;
+case 'attachments':
+if (value is List) {
+final attachments = <Map<String, dynamic>>[];
+for (final item in value) {
+final attachment = _sanitizeAttachment(item);
+if (attachment != null) attachments.add(attachment);
+}
+if (attachments.isNotEmpty) out[key] = attachments;
+}
 case 'attachment':
 final attachment = _sanitizeAttachment(value);
 if (attachment!= null) out[key] = attachment;

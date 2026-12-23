@@ -9,7 +9,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart'
     show PersistedExpiryRepository, buildPersistedToolServices;
 import 'package:cc_helper_app/agent/tools/notes_tools.dart' show formatStamp;
 import 'package:cc_helper_app/agent/tools/scheduled_task_tools.dart'
-    show scheduledTaskLastResultLabel;
+    show scheduledTaskLastResultLabel, scheduledTaskReasonText;
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
     show noteRow;
 import 'package:cc_helper_app/notify/publish_gate.dart' show TodoPublishGate;
@@ -2881,7 +2881,10 @@ void main() {
         );
         expect(
           scheduledTaskLastResultLabel(row),
-          succeeds ? '上次执行成功' : '上次执行失败：$kScheduledTaskErrorPublishFailed',
+          succeeds
+              ? '上次执行成功'
+              : '上次执行失败：'
+                    '${scheduledTaskReasonText(kScheduledTaskErrorPublishFailed)}',
         );
         expect((await engine.runDueTasks()).executedCount, 0);
         expect(gateway.attempts, 1);

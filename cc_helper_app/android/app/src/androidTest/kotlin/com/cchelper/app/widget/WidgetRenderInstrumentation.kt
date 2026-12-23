@@ -114,6 +114,15 @@ class WidgetRenderInstrumentation : Instrumentation() {
         WidgetInstanceStore.save(c, 90002, WidgetInstanceConfig(habitId = "habit-b"))
         requireThat(texts(render(c, SingleHabitWidgetProvider(), fixture, 90001)).contains("阅读"), "habit A")
         requireThat(texts(render(c, SingleHabitWidgetProvider(), fixture, 90002)).contains("跑步"), "habit B")
+        requireThat(
+            WidgetInstanceStore.save(c, 90001, original.copy(range = "today", grouping = "module")),
+            "update A config")
+        val refreshedA = render(c, OverviewWidgetProvider(), fixture, 90001)
+        requireThat(texts(refreshedA).any { it.contains("今天 · 模块分组") }, "updated instance refreshes")
+        requireThat(WidgetInstanceStore.read(c, 90002) == WidgetInstanceConfig(habitId = "habit-b"), "B config stays isolated after A update")
+        WidgetInstanceStore.delete(c, 90002)
+        requireThat(WidgetInstanceStore.read(c, 90002) == WidgetInstanceConfig(), "removed instance clears config")
+        requireThat(WidgetInstanceStore.read(c, 90001).range == "today", "A survives B removal")
         val removed = JSONObject(fixture.toString())
         removed.getJSONObject("dashboard").getJSONObject("habits").put("rows", JSONArray())
         requireThat(texts(render(c, SingleHabitWidgetProvider(), removed)).contains("原习惯已不存在"), "deleted habit explains state")

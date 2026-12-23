@@ -13,12 +13,15 @@
 //     统一 text-2、危险执行钮红字整宽纵排；焦点/键/Semantics 契约不变）。
 // ============================================================================
 
+import 'dart:io';
+
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/core_logic/weight/weight_settings_rules.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/settings/settings_models.dart' show kAppVersion;
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart'
     show SettingsRow, showStrongConfirm;
@@ -78,6 +81,16 @@ void main() {
   setUp(() {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  test('关于页版本常量与 pubspec.yaml 保持一致', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(
+      r'^version:\s*([^\s#]+)\s*$',
+      multiLine: true,
+    ).firstMatch(pubspec)?.group(1);
+    expect(version, isNotNull);
+    expect(kAppVersion, version);
   });
 
   // =========================================================================
@@ -222,7 +235,7 @@ void main() {
       // 语音（音频出网）。
       expect(find.text('语音出网口径'), findsOneWidget);
       expect(find.textContaining('录音会上传到你配置的语音识别服务'), findsOneWidget);
-      expect(find.textContaining('不承诺离线识别'), findsOneWidget);
+      expect(find.textContaining('手机会实时将普通话转成文字'), findsOneWidget);
 
       // 笔记（AD-024：默认本地、明确请求才出网、首次说明）。
       expect(find.text('笔记出网口径'), findsOneWidget);
@@ -318,7 +331,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
-        find.textContaining('导出为 JSON 文本，含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内'),
+        find.textContaining(
+          '导出为 JSON 文本，含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内',
+        ),
         findsOneWidget,
         reason: '通道 sheet 说明同口径（含上限）',
       );

@@ -477,6 +477,46 @@ void main() {
     expect(h.gateway.shown.single.body, contains('09:30'));
   });
 
+  test('E5b create_schedule 新语义：执行时刻开始 · 30 分钟 · 正文进备注 · 跨午夜次日结束', () async {
+    final h = _Harness();
+    await h.seed(<ScheduledTaskRecord>[
+      _remindTask(
+        trigger: const ScheduledTaskTrigger(
+          repeat: scheduledTaskRepeatDaily,
+          time: '23:45',
+        ),
+        actionKind: scheduledTaskActionCreateSchedule,
+        action: const <String, dynamic>{
+          'title': '收拾厨房',
+          'body': '带垃圾下楼',
+          'location': '厨房',
+          scheduledTaskActionVersionKey: scheduledTaskCreateScheduleVersion,
+        },
+      ),
+    ]);
+
+    // 扫描时刻挪到当天 23:50（23:45 的执行点已过）。
+    h.nowMs = 1797263400000;
+    final report = await h.engine.runDueTasks();
+
+    expect(report.runs.single.verdict, scheduledTaskRunExecuted);
+    final events = (await h.service.scheduleStore.loadState()).events;
+    expect(events, hasLength(1));
+    final event = events.single;
+    expect(event.title, '收拾厨房');
+    expect(event.startDate, _kScanDate, reason: '当天开始');
+    expect(event.startTime, '23:45');
+    expect(event.endDate, '2026-12-15', reason: '加 30 分钟跨到次日');
+    expect(event.endTime, '00:15');
+    expect(event.note, '带垃圾下楼', reason: '正文进日程备注');
+    expect(event.location, '厨房');
+    expect(h.gateway.shown.single.title, '已自动建日程：收拾厨房');
+    expect(
+      h.gateway.shown.single.body,
+      '2026-12-14 23:45–00:15 · 厨房 · 带垃圾下楼',
+    );
+  });
+
   test('E6 动作写盘失败 → failed + 原因原文；第二次扫描不重试', () async {
     final h = _Harness();
     await h.seed(<ScheduledTaskRecord>[

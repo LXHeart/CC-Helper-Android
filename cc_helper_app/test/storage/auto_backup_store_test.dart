@@ -10,6 +10,13 @@ import 'package:cc_helper_app/storage/raw_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _UnreadableBackup extends FileRawStore {
+  _UnreadableBackup(super.directory);
+
+  @override
+  Future<RawRead> read(String key) async => const RawRead(RawReadState.ioError);
+}
+
 class _PruneFailure extends FileRawStore {
   _PruneFailure(super.directory);
 
@@ -159,6 +166,20 @@ void main() {
     expect(await package(1).readAsString(), '{"day":1}');
     expect(await package(2).readAsString(), '{"day":2}');
     expect(await backups.list().where((e) => e is File).length, 2);
+  });
+
+  test('写入后无法读回时清掉新包并原样保留旧包', () async {
+    await save(1, keep: 2);
+    await save(2, keep: 2);
+    final failing = AutoBackupStore(
+      queue: queue,
+      openFiles: () async => _UnreadableBackup(backups),
+    );
+    final result = await failing.write('{}', now: time(3), keep: 2);
+    expect(result.reason, 'autoBackupWriteFailed');
+    expect(await package(3).exists(), isFalse);
+    expect(await package(1).readAsString(), '{"day":1}');
+    expect(await package(2).readAsString(), '{"day":2}');
   });
 
   test('新包已落盘但删除最旧包失败，重扫真实目录，下次成功滚动收敛', () async {

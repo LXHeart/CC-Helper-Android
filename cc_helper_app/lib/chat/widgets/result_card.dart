@@ -19,6 +19,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../agent/cards.dart';
 import '../../tokens/app_tokens.dart';
 import '../../widgets/line_icons.dart';
+import '../daily_briefings.dart';
+import 'briefing_card.dart';
 import 'trend_line_chart.dart';
 
 /// 单条结果卡片。
@@ -115,8 +117,11 @@ class _ResultCardState extends State<ResultCard> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
     final card = widget.card;
+    if (isDailyBriefing(card)) {
+      return BriefingCard(card: briefingForDisplay(card));
+    }
+    final tokens = AppTokens.of(Theme.of(context).brightness);
     final accent = _accentOf(card.module);
     final failed = card.status == ToolStatus.failed;
 
@@ -317,13 +322,8 @@ class _ResultCardState extends State<ResultCard> {
   }
 
   /// 字段区（默认 ≤3 行 + 展开全部字段）。
-  ///
-  /// ⚠️ **S02-3**：今日简报卡走**专用路径**——四块默认全显、2×2 块阵
-  ///   （`--surface-2` 底、12dp 圆角与内边距，§2.4），**不走**通用
-  ///   「≤3 行 + 展开」折叠（否则每日首屏的体重块默认不可见）。
   List<Widget> _fields(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
-    if (card.module == CardModule.briefing) return _briefingBlocks(tokens);
     final shown = _expanded ? card.fields : card.fields.take(3).toList();
     final rest = card.fields.length - shown.length;
     return <Widget>[
@@ -332,62 +332,6 @@ class _ResultCardState extends State<ResultCard> {
       if (rest > 0) _expandButton(context, tokens, '展开全部字段'),
       if (_expanded && card.fields.length > 3)
         _expandButton(context, tokens, '收起字段'),
-    ];
-  }
-
-  /// 今日简报的 2×2 块阵（§2.4；窄屏 / 大字号放不下时纵排）。
-  List<Widget> _briefingBlocks(AppTokenSet tokens) {
-    final fields = widget.card.fields;
-    return <Widget>[
-      const SizedBox(height: 10),
-      LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          const gap = 8.0;
-          // 两列的最小可用宽：低于 280dp（窄屏 / 系统最大字号）→ 纵排单列。
-          final twoColumns = constraints.maxWidth >= 280;
-          final blockWidth = twoColumns
-              ? (constraints.maxWidth - gap) / 2
-              : null;
-          Widget block(CardField item) => Container(
-            width: blockWidth,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: tokens.color('block'),
-              // ⚠️ **S01-5**：内部块圆角 = r-sm 令牌（方向 C 下值为 16）。
-              borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  item.label,
-                  style: TextStyle(
-                    fontSize: AppFontScale.micro.size,
-                    fontWeight: FontWeight.w500,
-                    height: AppFontScale.micro.lineHeight,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.value,
-                  style: TextStyle(
-                    fontSize: AppFontScale.micro.size,
-                    fontWeight: AppFontScale.micro.weight,
-                    height: AppFontScale.micro.lineHeight,
-                    color: tokens.color('text'),
-                  ),
-                ),
-              ],
-            ),
-          );
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: <Widget>[for (final item in fields) block(item)],
-          );
-        },
-      ),
     ];
   }
 

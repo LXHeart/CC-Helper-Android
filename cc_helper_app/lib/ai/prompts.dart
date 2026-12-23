@@ -116,8 +116,6 @@ class AppPrompts {
   ///   `tools` 尾部附加的**请求级内部 schema**，模型调用后由
   ///   `chat_controller._onToolCalls` 在交给 agent loop 之前摘出，走
   ///   `PreferenceController.propose` 生成一条待确认提议（设计 1.3.6）。
-  /// ⚠️ 本段与内部 schema **同进同退**：不记模式的请求既不附 schema，也不拼
-  ///   这段说明（`_buildRequest` 条件拼接），避免模型调用一个未提供的工具。
   /// ⚠️ 这是**发给模型的行为规格**，不是界面文案。
   static const String preferenceCandidateRule = '''
 

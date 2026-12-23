@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/personal_memory_context.dart';
+import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/memory/personal_memory.dart';
 import 'package:cc_helper_app/memory/personal_memory_store.dart';
 import 'package:cc_helper_app/memory/user_preference.dart';
@@ -61,6 +63,55 @@ void main() {
     item = (await memories.loadState()).items.single;
     await memories.forget(item);
     expect((await reopened.loadState()).items, isEmpty);
+  });
+
+  test('forget removes the record and old context reference while preserving unrelated summary', () async {
+    await memories.save(title: '鞋码', content: '42-SECRET');
+    final saved = (await memories.loadState()).items.single;
+    await memories.setEnabled(saved, true);
+    const summary = WeeklySummary(
+      weekStart: '2026-12-07',
+      lines: <String>['新增待办 1 项 · 完成 0 项'],
+      generatedAt: 1000,
+    );
+    await service.weeklySummaryStore.save(summary);
+    const request = LlmRequest(
+      model: 'test',
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '买鞋时提醒我')],
+    );
+    final prepared = withCurrentPersonalMemory(
+      request,
+      await memories.readEnabled(),
+      userText: '买鞋时提醒我',
+    );
+    expect(
+      prepared.messages.map((message) => message.content).join(),
+      contains('42-SECRET'),
+    );
+
+    await memories.forget((await memories.loadState()).items.single);
+    final reopened = PersonalMemoryStore(
+      rawStore: raw,
+      queue: SerialWriteQueue(),
+      gate: MaintenanceGate(),
+    );
+    expect((await reopened.loadState()).items, isEmpty);
+    final refreshed = await reopened.readEnabled();
+    expect(
+      () => withCurrentPersonalMemory(prepared, refreshed, userText: '买鞋时提醒我'),
+      throwsA(isA<PersonalMemoryChanged>()),
+    );
+    expect(
+      identical(
+        withCurrentPersonalMemory(request, refreshed, userText: '买鞋时提醒我'),
+        request,
+      ),
+      isTrue,
+    );
+    final summaries = await service.weeklySummaryStore.loadState();
+    expect(summaries.readable, isTrue);
+    expect(summaries.items.single.toText(), isNot(contains('42-SECRET')));
+    expect(summaries.items.single.weekStart, summary.weekStart);
   });
 
   test(
@@ -196,7 +247,11 @@ void main() {
     );
     final json = jsonDecode((await service.exportBackup()).json!) as Map;
     // ⚠️ **P1-3**：20 键 → **21 键**（+ `ledgerBudget`）；**P1-C（PA-2B）**：21 → **22 键**（+ `scheduledTasks`）。
-    expect(json.length, 24, reason: 'PA-3A 在原 22 键上追加 crossDomainLinks 和 chat.archives');
+    expect(
+      json.length,
+      24,
+      reason: 'PA-3A 在原 22 键上追加 crossDomainLinks 和 chat.archives',
+    );
     expect((json['personalMemory']['items'] as List).single['content'], '42');
     expect((json['personalMemory']['items'] as List).single['enabled'], true);
     expect((json['preferences']['items'] as List).single['title'], '不吃辣');

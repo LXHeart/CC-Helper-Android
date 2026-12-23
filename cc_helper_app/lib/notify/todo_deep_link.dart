@@ -28,6 +28,7 @@ import 'dart:async';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../data_center/data_center_models.dart' show DataCenterModule;
 import '../data_center/module_detail_page.dart' show ModuleDetailPage;
 import '../today/daily_plan_page.dart' show DailyPlanPage;
@@ -104,7 +105,7 @@ void openDailyPlanPage() {
   final navigator = todoDeepLinkNavigatorKey.currentState;
   if (navigator == null) return;
   navigator.push(
-    MaterialPageRoute<void>(builder: (_) => const DailyPlanPage()),
+    IslandRoute<void>(builder: (_) => const DailyPlanPage()),
   );
 }
 
@@ -117,7 +118,7 @@ void openTodoDetail({required String todoId}) {
   if (navigator == null) return;
   final scheduleId = scheduleEventIdOf(todoId);
   navigator.push(
-    MaterialPageRoute<void>(
+    IslandRoute<void>(
       builder: (_) => ModuleDetailPage(
         module: scheduleId == null
             ? DataCenterModule.todo

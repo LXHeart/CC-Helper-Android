@@ -1,25 +1,8 @@
 // ============================================================================
-// chat/attachment_channel.dart —— **拍照与选文件的原生通道封装**
+// chat/attachment_channel.dart —— 拍照、相册与文件多选的原生通道封装
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 3 条。
-//
-// 【职责】
-//   · 把 `MethodChannel('cc_helper/attachment')` 的两个方法（`takePhoto` /
-//     `pickFile`，均无参数）封装成**可注入的抽象接口** [AttachmentChannel]，
-//     并提供 [attachmentChannelProvider]（测试用 override 注入假通道，
-//     不依赖真实 MethodChannel）；
-//   · 原生错误码 → `ChatCopy` 中文文案（`attachmentFailureOf`）；
-//   · **整体超时 2 分钟**（`kAttachmentTimeout`）→ 回超时文案
-//     （Activity 被系统回收导致结果丢失时的 Dart 侧兜底）。
-//
-// 【结果口径】（如实回报，不假报成功）
-//   · 成功 → `attachment` 非空；
-//   · **用户取消 → 原生返回 null → [AttachmentPickResult.cancelled]**（不是错误）；
-//   · 失败 → `failure`（错误码 + 一句中文）：原生错误码 / 超时 / 通道缺失 /
-//     返回结构不符合契约 / 其它异常，**一律不抛出**。
-//
-// 【超时后的迟到结果】`Future.timeout` 在超时后不再转发原 Future 的结果与错误，
-//   所以原生迟到的回包被直接丢弃，不会产生未处理异常；原生侧自己会结掉在途状态。
+// 批量方法按选择顺序返回逐项成功或失败；用户取消返回 null。任何单项错误
+// 不吞掉同批成功项，整体通道错误仍以 failure 如实返回，不向界面抛异常。
 // ============================================================================
 
 import 'dart:async';
@@ -33,45 +16,88 @@ import 'prompts.dart';
 /// 通道名（与 Kotlin 侧 `AttachmentNative.CHANNEL` 同名）。
 const String kAttachmentChannelName = 'cc_helper/attachment';
 
-/// 方法名：拍照（无参数）。
+/// 方法名：拍照（无参数，返回一个附件 Map）。
 const String kAttachmentTakePhotoMethod = 'takePhoto';
 
-/// 方法名：选文件（无参数）。
-const String kAttachmentPickFileMethod = 'pickFile';
+/// 方法名：系统相册多选（参数 `{limit: int}`）。
+const String kAttachmentPickImagesMethod = 'pickImages';
+
+/// 方法名：系统文件多选（参数 `{imageLimit: int, fileLimit: int}`）。
+const String kAttachmentPickFilesMethod = 'pickFiles';
 
 /// 整体超时（契约：Dart 侧 2 分钟兜底）。
 const Duration kAttachmentTimeout = Duration(minutes: 2);
 
-/// 一次拍照 / 选文件的结果：成功带附件，用户取消两者皆空，失败带原因。
-class AttachmentPickResult {
-  /// 成功：带得到的附件。
-  const AttachmentPickResult.attached(ChatAttachment this.attachment)
+/// 批量结果里的一项，保持系统选择时的原顺序。
+class AttachmentPickItem {
+  /// 成功项。
+  const AttachmentPickItem.attached(ChatAttachment this.attachment)
     : failure = null;
 
-  /// 用户取消：既没有附件，也不是失败。
-  const AttachmentPickResult.cancelled() : attachment = null, failure = null;
-
-  /// 失败：带原因。
-  const AttachmentPickResult.failed(AttachmentFailure this.failure)
+  /// 失败项。
+  const AttachmentPickItem.failed(AttachmentFailure this.failure)
     : attachment = null;
 
-  /// 得到的附件（成功时非空）。
+  /// 成功的附件。
   final ChatAttachment? attachment;
 
-  /// 失败原因（失败时非空）。
+  /// 该项失败原因。
+  final AttachmentFailure? failure;
+}
+
+/// 一次拍照、相册或文件选择的结果。
+class AttachmentPickResult {
+  /// 拍照成功：一个附件。
+  AttachmentPickResult.attached(ChatAttachment attachment)
+    : items = <AttachmentPickItem>[AttachmentPickItem.attached(attachment)],
+      failure = null;
+
+  /// 批量结果：成功与失败按选择顺序排列。
+  AttachmentPickResult.batch(List<AttachmentPickItem> items)
+    : items = List<AttachmentPickItem>.unmodifiable(items),
+      failure = null;
+
+  /// 用户取消：既没有附件，也不是失败。
+  const AttachmentPickResult.cancelled()
+    : items = const <AttachmentPickItem>[],
+      failure = null;
+
+  /// 整体失败：通道不可用、超时、结构错误或配额入口不可用。
+  const AttachmentPickResult.failed(AttachmentFailure this.failure)
+    : items = const <AttachmentPickItem>[];
+
+  /// 成功与逐项失败。
+  final List<AttachmentPickItem> items;
+
+  /// 整体失败原因。
   final AttachmentFailure? failure;
 
-  /// 用户取消（原生返回 null）：既没有附件，也不是失败。
-  bool isCancelled() => attachment == null && failure == null;
+  /// 本批成功附件，保持原顺序。
+  List<ChatAttachment> get attachments => <ChatAttachment>[
+    for (final item in items)
+      if (item.attachment != null) item.attachment!,
+  ];
 
-  /// 是否失败。
-  bool isFailed() => failure != null;
+  /// 本批逐项失败，保持原顺序。
+  List<AttachmentFailure> get itemFailures => <AttachmentFailure>[
+    for (final item in items)
+      if (item.failure != null) item.failure!,
+  ];
+
+  /// 用户取消（原生返回 null）：既没有附件，也不是失败。
+  bool isCancelled() => items.isEmpty && failure == null;
+
+  /// 是否发生了整体或逐项失败。
+  bool isFailed() => failure != null || itemFailures.isNotEmpty;
+
+  /// 同批里既有成功项又有失败项。
+  bool hasPartialFailure() =>
+      failure == null && attachments.isNotEmpty && itemFailures.isNotEmpty;
 
   @override
   String toString() {
-    final value = attachment;
     final problem = failure;
-    if (value != null) return 'AttachmentPickResult.attached($value)';
+    if (items.isNotEmpty) return 'AttachmentPickResult($items)';
     if (problem != null) return 'AttachmentPickResult.failed($problem)';
     return 'AttachmentPickResult.cancelled()';
   }
@@ -82,8 +108,14 @@ abstract class AttachmentChannel {
   /// 调起系统相机拍一张。
   Future<AttachmentPickResult> takePhoto();
 
-  /// 调起系统文件选择器选一个文件。
-  Future<AttachmentPickResult> pickFile();
+  /// 调起相册或系统照片选择器，最多选 [limit] 张图片。
+  Future<AttachmentPickResult> pickImages(int limit);
+
+  /// 调起支持多选的系统文档选择器，分别遵守图片与文件剩余配额。
+  Future<AttachmentPickResult> pickFiles(
+    int limit, {
+    int imageLimit = kMaxChatImages,
+  });
 }
 
 /// 把原生错误码映射成 `ChatCopy` 中文文案；未知的错误码保留原码、回通用失败文案。
@@ -100,6 +132,14 @@ AttachmentFailure attachmentFailureOf(String code) {
       AttachmentErrorCode.pdfDamaged => ChatCopy.attachmentPdfDamaged,
       AttachmentErrorCode.ioFailed => ChatCopy.attachmentIoFailed,
       AttachmentErrorCode.timeout => ChatCopy.attachmentTimeout,
+      AttachmentErrorCode.imageQuotaExceeded =>
+        ChatCopy.attachmentImageQuotaExceeded,
+      AttachmentErrorCode.fileQuotaExceeded =>
+        ChatCopy.attachmentFileQuotaExceeded,
+      AttachmentErrorCode.imageBudgetExceeded =>
+        ChatCopy.attachmentImageBudgetExceeded,
+      AttachmentErrorCode.permissionDenied =>
+        ChatCopy.attachmentAlbumPermissionDenied,
       _ => ChatCopy.attachmentFailed,
     },
   );
@@ -121,54 +161,157 @@ class MethodChannelAttachmentChannel implements AttachmentChannel {
 
   @override
   Future<AttachmentPickResult> takePhoto() {
-    return _invoke(kAttachmentTakePhotoMethod, ChatCopy.cameraNotAvailable);
+    return _invokeSingle(
+      kAttachmentTakePhotoMethod,
+      ChatCopy.cameraNotAvailable,
+    );
   }
 
   @override
-  Future<AttachmentPickResult> pickFile() {
-    return _invoke(kAttachmentPickFileMethod, ChatCopy.attachNotAvailable);
+  Future<AttachmentPickResult> pickImages(int limit) {
+    if (limit <= 0) {
+      return Future<AttachmentPickResult>.value(
+        AttachmentPickResult.failed(
+          attachmentFailureOf(AttachmentErrorCode.imageQuotaExceeded),
+        ),
+      );
+    }
+    return _invokeBatch(
+      kAttachmentPickImagesMethod,
+      <String, Object?>{'limit': limit},
+      ChatCopy.attachNotAvailable,
+    );
   }
 
-  Future<AttachmentPickResult> _invoke(
+  @override
+  Future<AttachmentPickResult> pickFiles(
+    int limit, {
+    int imageLimit = kMaxChatImages,
+  }) {
+    if (limit <= 0 && imageLimit <= 0) {
+      return Future<AttachmentPickResult>.value(
+        AttachmentPickResult.failed(
+          attachmentFailureOf(AttachmentErrorCode.fileQuotaExceeded),
+        ),
+      );
+    }
+    return _invokeBatch(
+      kAttachmentPickFilesMethod,
+      <String, Object?>{'imageLimit': imageLimit, 'fileLimit': limit},
+      ChatCopy.attachNotAvailable,
+    );
+  }
+
+  Future<AttachmentPickResult> _invokeSingle(
     String method,
     String unavailableCopy,
-  ) async {
+  ) {
+    return _guard(
+      () async {
+        final raw = await _methodChannel
+            .invokeMethod<Object?>(method)
+            .timeout(timeout);
+        if (raw == null) return const AttachmentPickResult.cancelled();
+        if (raw is! Map<Object?, Object?>) {
+          return _failedResult(_failure(AttachmentErrorCode.malformed));
+        }
+        return AttachmentPickResult.attached(ChatAttachment.fromNative(raw));
+      },
+      unavailableCopy: unavailableCopy,
+    );
+  }
+
+  Future<AttachmentPickResult> _invokeBatch(
+    String method,
+    Map<String, Object?> arguments,
+    String unavailableCopy,
+  ) {
+    return _guard(
+      () async {
+        final raw = await _methodChannel
+            .invokeMethod<Object?>(method, arguments)
+            .timeout(timeout);
+        if (raw == null) return const AttachmentPickResult.cancelled();
+        return parseAttachmentBatchResponse(raw);
+      },
+      unavailableCopy: unavailableCopy,
+    );
+  }
+
+  Future<AttachmentPickResult> _guard(
+    Future<AttachmentPickResult> Function() invoke, {
+    required String unavailableCopy,
+  }) async {
     try {
-      final raw = await _methodChannel
-          .invokeMethod<Object?>(method)
-          .timeout(timeout);
-      if (raw == null) return const AttachmentPickResult.cancelled();
-      if (raw is! Map<Object?, Object?>) {
-        return _failed(AttachmentErrorCode.malformed);
-      }
-      return AttachmentPickResult.attached(ChatAttachment.fromNative(raw));
+      return await invoke();
     } on TimeoutException {
-      return AttachmentPickResult.failed(
-        attachmentFailureOf(AttachmentErrorCode.timeout),
+      return _failedResult(attachmentFailureOf(AttachmentErrorCode.timeout));
+    } on PlatformException catch (error) {
+      return _failedResult(
+        error.code == 'error'
+            ? _failure(AttachmentErrorCode.failed)
+            : attachmentFailureOf(error.code),
       );
-      } on PlatformException catch (error) {
-      return error.code == 'error'
-          ? _failed(AttachmentErrorCode.failed)
-          : AttachmentPickResult.failed(attachmentFailureOf(error.code));
     } on MissingPluginException {
-      return AttachmentPickResult.failed(
+      return _failedResult(
         AttachmentFailure(
           code: AttachmentErrorCode.unavailable,
           message: unavailableCopy,
         ),
       );
     } on FormatException {
-      return _failed(AttachmentErrorCode.malformed);
+      return _failedResult(_failure(AttachmentErrorCode.malformed));
     } on Object {
-      return _failed(AttachmentErrorCode.failed);
+      return _failedResult(_failure(AttachmentErrorCode.failed));
     }
   }
 
-  AttachmentPickResult _failed(String code) {
-    return AttachmentPickResult.failed(
-      AttachmentFailure(code: code, message: ChatCopy.attachmentFailed),
+  static AttachmentFailure _failure(String code) =>
+      AttachmentFailure(code: code, message: ChatCopy.attachmentFailed);
+
+  static AttachmentPickResult _failedResult(AttachmentFailure failure) =>
+      AttachmentPickResult.failed(failure);
+}
+
+/// 解析批量结果 `{items: [{attachment}|{error}]}`（保持顺序）。
+///
+/// 结构不符合契约时抛 [FormatException]，由调用方映射成整体失败。
+AttachmentPickResult parseAttachmentBatchResponse(Object? raw) {
+  if (raw is! Map<Object?, Object?> || raw['items'] is! List<Object?>) {
+    throw const FormatException('attachment: malformed batch');
+  }
+  final items = <AttachmentPickItem>[];
+  for (final rawItem in raw['items'] as List<Object?>) {
+    if (rawItem is! Map<Object?, Object?>) {
+      throw const FormatException('attachment: malformed item');
+    }
+    final attachment = rawItem['attachment'];
+    if (attachment is Map<Object?, Object?>) {
+      items.add(
+        AttachmentPickItem.attached(ChatAttachment.fromNative(attachment)),
+      );
+      continue;
+    }
+    final error = rawItem['error'];
+    if (error is! Map<Object?, Object?>) {
+      throw const FormatException('attachment: malformed item');
+    }
+    final code = readAttachmentString(error['code']);
+    if (code == null || code.isEmpty) {
+      throw const FormatException('attachment: malformed error');
+    }
+    final base = attachmentFailureOf(code);
+    items.add(
+      AttachmentPickItem.failed(
+        AttachmentFailure(
+          code: base.code,
+          message: base.message,
+          name: readAttachmentString(error['name']),
+        ),
+      ),
     );
   }
+  return AttachmentPickResult.batch(items);
 }
 
 /// 附件通道（默认 = [MethodChannelAttachmentChannel]；测试用 override 注入假通道）。

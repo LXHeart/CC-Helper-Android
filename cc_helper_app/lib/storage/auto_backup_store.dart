@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'file_raw_store.dart';
 import 'queue.dart';
+import 'raw_store.dart';
 
 /// 自动备份目录的状态。只有成功枚举后，空列表才表示从未自动备份。
 class AutoBackupResult {
@@ -123,6 +124,17 @@ class AutoBackupStore {
         }
         reason = 'autoBackupWriteFailed';
         if (!await raw.write(key, json)) {
+          return AutoBackupResult._listed(times, reason);
+        }
+        var verified = false;
+        try {
+          final saved = await raw.read(key);
+          verified = saved.state == RawReadState.present && saved.value == json;
+        } on Object {
+          // 回读异常与内容不一致都只清理这次写入的包。
+        }
+        if (!verified) {
+          await raw.remove(key);
           return AutoBackupResult._listed(times, reason);
         }
         times.add(time);

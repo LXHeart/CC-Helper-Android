@@ -24,7 +24,7 @@
 // 顺序先摘索引再删归档键、不存在抛错不改盘、删键失败如实报错残留键不可见、
 // 索引损坏/写失败不删键、归档与删除共用串行写链）；
 // W1 设置页「对话」组八行在场（PA-0C-gap 新增「上下文窗口」行，五行的断言已按
-// PA-1B 追加偏好阈值 / 过期时长 / 不记模式说明三行更新为八行）；历史统计行
+// PA-1B 追加偏好阈值 / 过期时长两行更新为七行）；历史统计行
 // 如实显示条数与 token 粗估；「最近一次发送」未发送时显示「尚未发送」与默认上限；
 // W2 新开话题：强确认 → 归档 → 活动键清空、归档键与索引落盘、反馈如实、
 // 回到对话页是空态、归档行计数 1；
@@ -160,14 +160,18 @@ Future<void> _openSettings(WidgetTester tester) async {
   await tester.pump();
   await tester.enterText(find.byKey(const Key('chat-input')), '打开设置');
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('chat-send-button')));
+  await tester.testTextInput.receiveAction(TextInputAction.send);
   await tester.pumpAndSettle();
   expect(find.byType(SettingsPage), findsOneWidget, reason: '前提：已进入设置页');
+  await tester.tap(find.text('对话历史与上下文'));
+  await tester.pumpAndSettle();
 }
 
 /// 从设置页回到对话页。
 Future<void> _backToChat(WidgetTester tester) async {
-  await tester.pageBack();
+  await tester.tap(find.byTooltip('返回'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('返回'));
   await tester.pumpAndSettle();
   expect(find.byType(ChatPage), findsOneWidget, reason: '已回到对话页');
   expect(find.byType(SettingsPage), findsNothing);
@@ -1725,12 +1729,9 @@ void main() {
         '上下文窗口',
         '对话历史',
         '最近一次发送',
-        // PA-1B 追加偏好阈值 / 过期时长 / 不记模式说明三行（组内 5 → 8 行；
-        // 只加行不加组：组数、组名清单与组位置不动）。
         '偏好可信度阈值',
         '候选提议过期时长',
-        '不记模式说明',
-      ], reason: '对话组八行按序在场（PA-0C-gap「上下文窗口」+ PA-1B 追加三行）');
+      ], reason: '对话组七行按序在场');
       final windowRow = _chatGroupRow(tester, '上下文窗口');
       expect(windowRow.valueText, '12 条', reason: '未设置时默认 12 条');
       expect(windowRow.description, contains('本地历史始终完整保存'));
@@ -1747,6 +1748,10 @@ void main() {
       expect(find.textContaining('条 · 约'), findsOneWidget);
       expect(find.textContaining('token'), findsWidgets);
       expect(find.text('尚未发送'), findsOneWidget, reason: '还没发过消息');
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('数据与备份'));
+      await tester.pumpAndSettle();
       expect(find.text('清空对话历史'), findsOneWidget, reason: '数据组原行还在');
     });
   });
@@ -1785,7 +1790,7 @@ void main() {
       expect(find.text('1 个'), findsOneWidget, reason: '归档行计数 1');
 
       await _backToChat(tester);
-      expect(find.text('我是 CC'), findsOneWidget, reason: '空态如实回到引导语');
+      expect(find.text('你好，今天想先处理什么？'), findsOneWidget, reason: '空态如实回到引导语');
       expect(find.text('第1条消息内容'), findsNothing, reason: '可见流已归零');
     });
 
@@ -1929,7 +1934,7 @@ void main() {
 
       await tester.enterText(find.byKey(const Key('chat-input')), '你好');
       await tester.pump();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pumpAndSettle();
 
       final report = container.read(chatControllerProvider).contextReport;
@@ -1979,7 +1984,7 @@ void main() {
 
       await tester.enterText(find.byKey(const Key('chat-input')), '你好');
       await tester.pump();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pump();
 
       // 不等回复，直接进设置页开新话题。
@@ -1991,6 +1996,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget);
+      await tester.tap(find.text('对话历史与上下文'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('新开话题'));
       await tester.pumpAndSettle();
@@ -2209,7 +2216,7 @@ void main() {
       // 第一轮按默认档 12 发送 → available 15、included 12、dropped 3、truncated true。
       await tester.enterText(find.byKey(const Key('chat-input')), '第一轮消息');
       await tester.pump();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pumpAndSettle();
 
       final firstReport = container.read(chatControllerProvider).contextReport;
@@ -2281,7 +2288,7 @@ void main() {
       await _backToChat(tester);
       await tester.enterText(find.byKey(const Key('chat-input')), '第二轮消息');
       await tester.pump();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pumpAndSettle();
 
       final secondReport = container.read(chatControllerProvider).contextReport;

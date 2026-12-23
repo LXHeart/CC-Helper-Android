@@ -40,10 +40,17 @@ bool noteIsBlank(String? text) => text == null || text.trim().isEmpty;
 /// 笔记域命令层（唯一落库入口；经 [NotesStore] 的串行写队列）。
 class NotesCommands {
   /// 构造笔记命令层。
-  NotesCommands(this.store);
+  ///
+  /// `historyLimit`：每篇修改记录保留条数（默认 [kNoteHistoryDefaultLimit]；
+  /// 生产绑定由 `notesCommandsProvider` / `buildPersistedToolServices` 注入
+  /// 设置值，写侧按它裁剪历史）。
+  NotesCommands(this.store, {this.historyLimit = kNoteHistoryDefaultLimit});
 
   /// 笔记存储层。
   final NotesStore store;
+
+  /// 每篇修改记录保留条数（1–1000；写侧裁剪口径，与设置页同一值）。
+  final int historyLimit;
 
   /// 新建一条笔记（`title` 传 null / 空 = 派生标题路径）。
   ///
@@ -64,7 +71,7 @@ class NotesCommands {
     );
     if (failure != null) return CommandOutcome.failOf(failure);
     final now = coreNow().millisecondsSinceEpoch;
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       final note = Note(
         id: 'n$now-n${_noteSeq++}',
         title: noteIsBlank(title) ? null : title,
@@ -91,7 +98,7 @@ class NotesCommands {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     if (noteIsBlank(text)) return CommandOutcome.failOf(errNoteBodyEmpty);
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
       final before = notes[idx];
@@ -167,7 +174,7 @@ class NotesCommands {
       // ⚠️ 未提及正文时「正文空」校验不适用（正文保持原样）。
       return CommandOutcome.failOf(failure);
     }
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
       final before = notes[idx];
@@ -202,7 +209,7 @@ class NotesCommands {
     if (noteId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
       return <Note>[...notes.sublist(0, idx), ...notes.sublist(idx + 1)];
@@ -244,7 +251,7 @@ class NotesCommands {
     if (state.notes.any((Note n) => n.tags.contains(newName))) {
       return CommandOutcome.failOf(errNoteTagInvalid);
     }
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       final next = <Note>[];
       for (final note in notes) {
         if (!note.tags.contains(oldName)) {
@@ -282,7 +289,7 @@ class NotesCommands {
     if (count == 0) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       var changed = false;
       final next = <Note>[];
       for (final note in notes) {
@@ -326,7 +333,7 @@ class NotesCommands {
     if (text.isEmpty) {
       return CommandOutcome.failOf(errNoteSummaryEmpty);
     }
-    final result = await store.mutate((List<Note> notes) {
+    final result = await _mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
       final before = notes[idx];
@@ -362,6 +369,12 @@ class NotesCommands {
     );
     return CommandOutcome.okOf(<String, dynamic>{'note': updated.toMap()});
   }
+
+  /// 一次事务写：走 [NotesStore.mutate] 并带上本命令层的 [historyLimit]
+  /// （修改历史在存储层自动记，命令层只负责把设置值带过去）。
+  Future<Map<String, dynamic>> _mutate(
+    List<Note>? Function(List<Note> notes) fn,
+  ) => store.mutate(fn, historyLimit: historyLimit);
 
   /// 笔记输入校验（add / update 共用一份 → 两入口同因失败）。
   ///

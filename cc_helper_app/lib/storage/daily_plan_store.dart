@@ -70,7 +70,7 @@ const int kDailyPlanVersion = 2;
 /// 「不用了」/ 晚间快照的落盘能力。
 const int kDailyPlanLegacyVersionV1 = 1;
 
-/// 推荐与勾选各自的件数上限（=「今天最重要的 3 件事」，设计 §2 目标 1）。
+/// 晨间推荐件数上限，手动勾选可超过推荐数量。
 ///
 /// 与 `kRitualTopPickCount`（`core_logic/ritual/daily_ritual_logic.dart`）同值，
 /// 由 `test/storage/daily_plan_store_test.dart` 钉住；存储层不反向依赖计算模块。
@@ -121,6 +121,7 @@ class DailyPlanDraft {
     required this.dateKey,
     required this.recommended,
     this.selected,
+    this.timing = const {},
     this.dismissed = const <String>[],
     this.eveningCompleted,
     this.eveningDueToday,
@@ -139,6 +140,9 @@ class DailyPlanDraft {
   /// 用户勾选；null = 尚未勾选（展示层按「默认勾选 = 推荐」表达）。
   final List<DailyPlanItem>? selected;
 
+  /// 当日分钟数。from、to 为窗口，m、s、e 分别为时长、开始和结束。
+  final Map<String, int> timing;
+
   /// 晚间复盘里用户点过「不用了」的条目 id（设计 :292「关闭本条，不再
   /// 追问」；只关当日的这一条，次日随草稿一起失效）。
   final List<String> dismissed;
@@ -156,6 +160,7 @@ class DailyPlanDraft {
   /// 归为 `saveFailed`。
   DailyPlanDraft copyWith({
     List<DailyPlanItem>? recommended,
+    Map<String, int>? timing,
     Object? selected = _kDailyPlanUnset,
     List<String>? dismissed,
     Object? eveningCompleted = _kDailyPlanUnset,
@@ -164,6 +169,7 @@ class DailyPlanDraft {
     return DailyPlanDraft(
       dateKey: dateKey,
       recommended: recommended ?? this.recommended,
+      timing: timing ?? this.timing,
       selected: identical(selected, _kDailyPlanUnset)
           ? this.selected
           : selected as List<DailyPlanItem>?,
@@ -186,6 +192,7 @@ class DailyPlanDraft {
         .map((DailyPlanItem item) => item.toMap())
         .toList(),
     'selected': selected?.map((DailyPlanItem item) => item.toMap()).toList(),
+    if (timing.isNotEmpty) 'timing': timing,
     'dismissed': dismissed,
     'eveningCompleted': eveningCompleted,
     'eveningDueToday': eveningDueToday,
@@ -198,8 +205,21 @@ class DailyPlanDraft {
     if (raw is! Map) return null;
     final dateKey = raw['dateKey'];
     if (dateKey is! String || !todoIsRealDate(dateKey)) return null;
+    final timing = raw['timing'] ?? const {};
+    if (timing is! Map ||
+        timing.entries.any(
+          (entry) =>
+              entry.key is! String ||
+              entry.value is! int ||
+              (entry.value as int) < 0 ||
+              (entry.value as int) > 1440,
+        )) {
+      return null;
+    }
     final recommended = _decodeDailyPlanItems(raw['recommended']);
-    if (recommended == null) return null;
+    if (recommended == null || recommended.length > kDailyPlanMaxItems) {
+      return null;
+    }
     final rawSelected = raw['selected'];
     List<DailyPlanItem>? selected;
     if (rawSelected != null) {
@@ -214,6 +234,7 @@ class DailyPlanDraft {
     if (!dueToday.ok) return null;
     return DailyPlanDraft(
       dateKey: dateKey,
+      timing: Map<String, int>.from(timing),
       recommended: recommended,
       selected: selected,
       dismissed: dismissed,
@@ -447,14 +468,19 @@ class DailyPlanStore {
   Future<DailyPlanWriteResult> saveSelection({
     required List<DailyPlanItem> recommended,
     required List<DailyPlanItem>? selected,
+    Map<String, int>? timing,
+    String? dateKey,
   }) {
     return mutate(
-      (current) => current.copyWith(
-        recommended: List<DailyPlanItem>.unmodifiable(recommended),
-        selected: selected == null
-            ? null
-            : List<DailyPlanItem>.unmodifiable(selected),
-      ),
+      (current) => dateKey != null && dateKey != current.dateKey
+          ? DailyPlanDraft.empty(dateKey)
+          : current.copyWith(
+              timing: timing,
+              recommended: List<DailyPlanItem>.unmodifiable(recommended),
+              selected: selected == null
+                  ? null
+                  : List<DailyPlanItem>.unmodifiable(selected),
+            ),
     );
   }
 
@@ -569,7 +595,7 @@ class DailyPlanStore {
 
 /// 解一份草稿件列表；不合法（非列表 / 超上限 / 缺字段 / id 重复）→ null。
 List<DailyPlanItem>? _decodeDailyPlanItems(Object? raw) {
-  if (raw is! List || raw.length > kDailyPlanMaxItems) return null;
+  if (raw is! List) return null;
   final out = <DailyPlanItem>[];
   final ids = <String>{};
   for (final entry in raw) {

@@ -29,6 +29,7 @@ import 'package:cc_helper_app/ai/llm_client.dart'
 import 'package:cc_helper_app/ai/voice_polisher.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/attachment.dart';
+import 'package:cc_helper_app/chat/attachment_album.dart';
 import 'package:cc_helper_app/chat/attachment_channel.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
@@ -58,18 +59,47 @@ Widget _host(
   Widget child, {
   VoicePolisher? polisher,
   AttachmentChannel? attachmentChannel,
+  AttachmentAlbumChannel? albumChannel,
 }) {
   return ProviderScope(
     overrides: [
       voicePolisherProvider.overrideWithValue(polisher ?? FakeVoicePolisher()),
       if (attachmentChannel != null)
         attachmentChannelProvider.overrideWithValue(attachmentChannel),
+      attachmentAlbumProvider.overrideWithValue(
+        albumChannel ?? const _AlbumUnknown(),
+      ),
     ],
     child: MaterialApp(
       theme: buildTheme(AppTokens.light),
       home: Scaffold(body: child),
     ),
   );
+}
+
+/// 相册通道替身：面板打开时回「未知状态」，避免测试里挂真实 MethodChannel 超时计时器。
+class _AlbumUnknown implements AttachmentAlbumChannel {
+  const _AlbumUnknown();
+
+  @override
+  Future<PhotoAccessStatus> photoAccess() async => PhotoAccessStatus.unknown;
+
+  @override
+  Future<PhotoAccessStatus> requestPhotoAccess() async =>
+      PhotoAccessStatus.unknown;
+
+  @override
+  Future<DevicePhotoPage> queryPhotos({int offset = 0, int limit = 60}) async {
+    return const DevicePhotoPage.empty();
+  }
+
+  @override
+  Future<AttachmentPickResult> processPhotos(
+    List<int> ids, {
+    int limit = kMaxChatImages,
+  }) async {
+    return const AttachmentPickResult.cancelled();
+  }
 }
 
 /// 「通道缺失」的附件通道替身：两个方法都回 `unavailable`（= 生产环境里原生
@@ -88,7 +118,20 @@ class _ChannelMissing implements AttachmentChannel {
   }
 
   @override
-  Future<AttachmentPickResult> pickFile() async {
+  Future<AttachmentPickResult> pickImages(int limit) async {
+    return const AttachmentPickResult.failed(
+      AttachmentFailure(
+        code: AttachmentErrorCode.unavailable,
+        message: ChatCopy.attachNotAvailable,
+      ),
+    );
+  }
+
+  @override
+  Future<AttachmentPickResult> pickFiles(
+    int limit, {
+    int imageLimit = kMaxChatImages,
+  }) async {
     return const AttachmentPickResult.failed(
       AttachmentFailure(
         code: AttachmentErrorCode.unavailable,
@@ -106,6 +149,14 @@ Future<void> _releaseVoice(WidgetTester tester) async {
   await tester.pump(kVoiceHoldDelay);
   await tester.pump();
   await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+/// 打开附件面板并选择「文件」（附件通道缺失时触发 attachNotAvailable 反馈）。
+Future<void> _pickFileFromPanel(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('chat-attach-button')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('attachment-action-file')));
   await tester.pumpAndSettle();
 }
 
@@ -156,7 +207,7 @@ void main() {
       expect(find.text(ChatCopy.voiceBlockedHandTyped), findsNothing);
       expect(find.bySemanticsLabel(RegExp('按住说话')), findsOneWidget);
       expect(find.bySemanticsLabel('拍照'), findsOneWidget);
-      expect(find.bySemanticsLabel('添加文件'), findsOneWidget);
+      expect(find.bySemanticsLabel('添加附件'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐');
       await tester.pumpAndSettle();
@@ -191,7 +242,7 @@ void main() {
       expect(find.byKey(const Key('chat-voice-button')), findsOneWidget);
     });
 
-    testWidgets('空输入框长按 350ms 启动录音', (tester) async {
+    testWidgets('空输入框长按 500ms 启动录音', (tester) async {
       final recorder = FakeVoiceRecorder();
       await tester.pumpWidget(
         _host(
@@ -210,7 +261,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('chat-input'))),
       );
-      await tester.pump(const Duration(milliseconds: 349));
+      await tester.pump(const Duration(milliseconds: 499));
       expect(recorder.startCalls, 0);
       await tester.pump(const Duration(milliseconds: 1));
       await tester.pump();
@@ -330,8 +381,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('chat-attach-button')));
-      await tester.pumpAndSettle();
+      await _pickFileFromPanel(tester);
       expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
 
       final gesture = await tester.startGesture(
@@ -371,8 +421,7 @@ void main() {
       expect(find.text(ChatCopy.voiceNoValidSpeech), findsOneWidget);
 
       // 紧接着添加附件也失败 → 临时反馈换成新的附件报错。
-      await tester.tap(find.byKey(const Key('chat-attach-button')));
-      await tester.pumpAndSettle();
+      await _pickFileFromPanel(tester);
 
       expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
       expect(
@@ -403,8 +452,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('chat-attach-button')));
-      await tester.pumpAndSettle();
+      await _pickFileFromPanel(tester);
       expect(find.byKey(const Key('chat-voice-hint')), findsNothing);
       expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
 
@@ -419,7 +467,7 @@ void main() {
       expect(find.text(ChatCopy.attachNotAvailable), findsNothing);
       // 录音中提示不透明度 = 1（平时是 0）= 提示行让位给了语音状态。
       final recordingPrompt = find.ancestor(
-        of: find.text('松开发送 · 上滑取消'),
+        of: find.text('正在聆听…松开发送'),
         matching: find.byType(Opacity),
       );
       expect(tester.widget<Opacity>(recordingPrompt.first).opacity, 1);
@@ -500,6 +548,7 @@ void main() {
     testWidgets('上滑至少 56dp 后松手 → 取消录音且 ASR 未调用', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final sent = <String>[];
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -507,7 +556,8 @@ void main() {
             voiceAvailability: AgentAvailability.normal,
             voiceRecorder: recorder,
             asrClient: asr,
-            onSend: (String _, DraftOrigin _) {},
+            onSend: (String text, DraftOrigin origin) =>
+                sent.add('$origin:$text'),
             onDraftChanged: (String _, DraftOrigin _) {},
           ),
         ),
@@ -527,6 +577,7 @@ void main() {
 
       expect(recorder.cancelCalls, 1);
       expect(asr.callCount, 0);
+      expect(sent, isEmpty);
     });
 
     testWidgets('上滑后回落到 32dp 以下再松手 → 正常直发', (tester) async {
@@ -710,8 +761,8 @@ void main() {
       final gesture = await tester.startGesture(tester.getCenter(inputFinder));
       await tester.pump(kVoiceHoldDelay);
       await tester.pump();
-      expect(find.text('松开发送 · 上滑取消'), findsOneWidget);
-      final prompt = tester.widget<Text>(find.text('松开发送 · 上滑取消'));
+      expect(find.text('正在聆听…松开发送'), findsOneWidget);
+      final prompt = tester.widget<Text>(find.text('正在聆听…松开发送'));
       expect(prompt.maxLines, 1);
       final retainedInput = find.byKey(
         const Key('chat-input'),
@@ -732,7 +783,8 @@ void main() {
   });
 
   group('输入胶囊布局、提示和附件入口', () {
-    testWidgets('空态加号，输入后发送钮出现、清空后恢复加号；槽位热区至少 44dp', (tester) async {
+    testWidgets('加号固定、有稿时右侧出现发送钮；点按与键盘发送都可用', (tester) async {
+      final sends = <String>[];
       await tester.pumpWidget(
         _host(
           ChatComposer(
@@ -740,7 +792,7 @@ void main() {
             voiceAvailability: AgentAvailability.normal,
             voiceRecorder: FakeVoiceRecorder(),
             asrClient: FakeAsrClient(),
-            onSend: (String _, DraftOrigin _) {},
+            onSend: (String text, DraftOrigin _) => sends.add(text),
             onDraftChanged: (String _, DraftOrigin _) {},
           ),
         ),
@@ -768,7 +820,13 @@ void main() {
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('chat-send-button')), findsOneWidget);
-      expect(find.byKey(const Key('chat-attach-button')), findsNothing);
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const Key('chat-send-button'))).left,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byKey(const Key('chat-attach-button'))).right,
+        ),
+      );
       expect(
         tester.getSize(find.byKey(const Key('chat-send-button'))).width,
         greaterThanOrEqualTo(44),
@@ -777,11 +835,18 @@ void main() {
         tester.getSize(find.byKey(const Key('chat-send-button'))).height,
         greaterThanOrEqualTo(44),
       );
-
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
+      expect(sends, <String>['记一笔午餐']);
       expect(find.byKey(const Key('chat-send-button')), findsNothing);
       expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('chat-input')), '键盘发送');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(sends, <String>['记一笔午餐', '键盘发送']);
+      expect(find.byKey(const Key('chat-send-button')), findsNothing);
     });
 
     testWidgets('附件入口显示暂不可用提示且不发送', (tester) async {
@@ -805,8 +870,7 @@ void main() {
       await tester.tap(find.byKey(const Key('chat-camera-button')));
       await tester.pumpAndSettle();
       expect(find.text(ChatCopy.cameraNotAvailable), findsOneWidget);
-      await tester.tap(find.byKey(const Key('chat-attach-button')));
-      await tester.pumpAndSettle();
+      await _pickFileFromPanel(tester);
       expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
       expect(sends, 0);
     });
@@ -843,9 +907,12 @@ void main() {
                   .widget<Container>(find.byKey(const Key('chat-capsule')))
                   .decoration!
               as BoxDecoration;
-      expect(capsuleDecoration.border, isNull, reason: '聚焦态同样无描边');
+      expect(
+        capsuleDecoration.border,
+        Border.all(color: AppTokens.light.color('line')),
+      );
       expect(capsuleDecoration.color, AppTokens.light.color('card'));
-      expect(capsuleDecoration.boxShadow, AppTokens.light.shadow('sh2'));
+      expect(capsuleDecoration.boxShadow, AppTokens.light.shadow('sh1'));
     });
   });
 
@@ -967,11 +1034,13 @@ void main() {
 
       expect(_inputText(tester), longText);
       expect(find.text(ChatCopy.voiceTooLongFilled), findsOneWidget);
-      expect(find.byKey(const Key('chat-send-button')), findsOneWidget);
-      expect(
-        tester.widget<InkWell>(find.byKey(const Key('chat-send-button'))).onTap,
-        isNull,
-      );
+      expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+      final send = find.byKey(const Key('chat-send-button'));
+      expect(send, findsOneWidget);
+      expect(tester.widget<InkWell>(send).onTap, isNull);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(_inputText(tester), longText, reason: '超限时键盘发送不清空草稿');
     });
 
     testWidgets('整理稿只有语气词与标点 → 提示没听清且不发送', (tester) async {
@@ -1144,8 +1213,7 @@ void main() {
       await _releaseVoice(tester);
       expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('chat-attach-button')));
-      await tester.pumpAndSettle();
+      await _pickFileFromPanel(tester);
 
       expect(find.text(ChatCopy.attachNotAvailable), findsOneWidget);
       expect(
@@ -1153,6 +1221,34 @@ void main() {
         findsNothing,
         reason: '权限被拒的置灰引导让位给附件失败原因',
       );
+    });
+
+    testWidgets('拒绝麦克风后返回输入区仍可打字发送', (tester) async {
+      final asr = FakeAsrClient();
+      await tester.pumpWidget(
+        _host(
+          ChatComposer(
+            initialText: '',
+            voiceAvailability: AgentAvailability.normal,
+            voiceRecorder: FakeVoiceRecorder(granted: false),
+            asrClient: asr,
+            onSend: (String _, DraftOrigin _) {},
+            onDraftChanged: (String _, DraftOrigin _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _releaseVoice(tester);
+      expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('chat-input')),
+        '不用语音，直接打字',
+      );
+      await tester.pumpAndSettle();
+      expect(_inputText(tester), '不用语音，直接打字');
+      expect(find.byKey(const Key('chat-send-button')), findsOneWidget);
+      expect(asr.callCount, 0, reason: '打字路径不触发识别');
     });
   });
 
@@ -1595,7 +1691,7 @@ void main() {
       );
 
       // 返回对话页：提示行没有残留。
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsNothing);
       expect(find.byType(ChatPage), findsOneWidget);

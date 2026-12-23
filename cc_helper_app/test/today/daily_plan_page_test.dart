@@ -7,7 +7,7 @@
 //
 // 【覆盖】
 //   A  晨间草稿卡：标题行 X / Y / Z / N 四数与注入数据一致、N 保留 1 位小数；
-//      Top3 默认勾选、一次最多 3 件、替换后草稿键（selected）更新；
+//      Top3 默认勾选、可选第 4 件、替换后草稿键（selected）更新；
 //      N 分项展开可见「日程占用 / 待办预估」两行；超量文案含「排不下」与具体
 //      移走项名、点「移到明天」只改这一条；三域全空只显示一行；
 //      日程读失败照常出其余域、N 标「按可读数据估算」。
@@ -28,9 +28,12 @@ import 'package:cc_helper_app/agent/commands/command_outcome.dart'
     show CommandOutcome;
 import 'package:cc_helper_app/agent/commands/habit_commands.dart';
 import 'package:cc_helper_app/agent/commands/schedule_commands.dart';
+import 'package:cc_helper_app/agent/commands/todo_commands.dart'
+    show TodoCommands;
 import 'package:cc_helper_app/agent/daily_ritual.dart'
     show
         DailyRitualFrequency,
+        DailyRitualPrefKeys,
         DailyRitualPhase,
         LocalDailyRitualBuilder,
         errRitualUnavailable;
@@ -43,6 +46,8 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
 import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
 import 'package:cc_helper_app/core_logic/todo/todo.dart'
     show TodoTask, todoMakeTaskV2, todoNormalizeDueTime;
+import 'package:cc_helper_app/data_center/module_detail_page.dart'
+    show ModuleDetailPage;
 import 'package:cc_helper_app/notify/notification_service.dart'
     show NotificationInbox;
 import 'package:cc_helper_app/notify/todo_deep_link.dart'
@@ -71,12 +76,13 @@ const String _tomorrow = '2026-12-14';
 const String _yesterday = '2026-12-12';
 
 /// 「现在」= 设备本地 2026-12-13 21:00（本地构造 → 任何时区下本地日都是 _today）。
-final DateTime _now = DateTime(2026, 12, 13, 21, 0);
+DateTime _now = DateTime(2026, 12, 13, 21, 0);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    _now = DateTime(2026, 12, 13, 21);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     NotificationInbox.instance.reset();
   });
@@ -87,6 +93,95 @@ void main() {
   // --------------------------------------------------------------------------
   // A · 晨间草稿卡
   // --------------------------------------------------------------------------
+
+  for (final scenario in ['跨日', '临时会议', '开始非法', '清空结束', '1', '481']) {
+    testWidgets('预览后$scenario，整批零新增', (tester) async {
+      final harness = await _harness(tester);
+      for (final id in ['t1', 't2']) {
+        await _seedTask(
+          harness.session,
+          id: id,
+          title: '任务$id',
+          dueISO: _today,
+        );
+      }
+      await _mount(tester, harness.container);
+      switch (scenario) {
+        case '跨日':
+          _now = DateTime(2026, 12, 14, 0, 5);
+        case '临时会议':
+          await _addEvent(
+            harness.session,
+            title: '临时会议',
+            startTime: '08:10',
+            endTime: '08:20',
+          );
+        case '开始非法':
+          await tester.enterText(
+            find.byKey(const Key('daily-plan-start-t1')),
+            '25:99',
+          );
+        case '清空结束':
+          await tester.enterText(
+            find.byKey(const Key('daily-plan-end-t1')),
+            '',
+          );
+        default:
+          await tester.enterText(
+            find.byKey(const Key('daily-plan-minutes-t1')),
+            scenario,
+          );
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('daily-plan-save')));
+      await tester.pumpAndSettle();
+      final events =
+          (await harness.session.service.scheduleStore.loadState()).events;
+      expect(events, hasLength(scenario == '临时会议' ? 1 : 0));
+      expect(events.where((e) => e.linkedTodoId != null), isEmpty);
+      expect(find.byKey(const Key('daily-plan-start-t1')), findsOneWidget);
+    });
+  }
+
+  testWidgets('未来和未定日期都可选，预估 75 分钟，改结束后重开仍可保存 7 分钟', (tester) async {
+    final h = await _harness(tester);
+    await _seedTask(h.session, id: 't1', title: '核对账目', estimatedMinutes: 75);
+    await _seedTask(h.session, id: 't2', title: '出门买菜', dueISO: '2026-12-16');
+    await _mount(tester, h.container);
+    expect(find.textContaining('2 个待安排事项'), findsOneWidget);
+    expect(find.textContaining('出门买菜'), findsWidgets);
+    expect(find.textContaining('核对账目'), findsWidgets);
+    final end = find.byKey(const Key('daily-plan-end-t1'));
+    final start = find.byKey(const Key('daily-plan-start-t1'));
+    String time(Finder field) => tester
+        .widget<EditableText>(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        )
+        .controller
+        .text;
+    final at = time(start).split(':').map(int.parse).toList();
+    final from = DateTime(2026, 12, 13, at.first, at.last);
+    String after(int minutes) => from
+        .add(Duration(minutes: minutes))
+        .toIso8601String()
+        .substring(11, 16);
+    expect(time(end), after(75));
+    await tester.enterText(end, after(7));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('daily-plan-minutes-t2')),
+      '40',
+    );
+    await tester.pumpAndSettle();
+    expect(time(end), after(7));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _mount(tester, h.container);
+    expect(time(end), after(7));
+    await tester.tap(find.byKey(const Key('daily-plan-save')));
+    await tester.pumpAndSettle();
+    final events = (await h.session.service.scheduleStore.loadState()).events;
+    expect(events.firstWhere((e) => e.linkedTodoId == 't1').endTime, after(7));
+  });
 
   testWidgets('标题行四数与注入数据一致，空闲 N 保留 1 位小数', (tester) async {
     final harness = await _harness(tester);
@@ -115,19 +210,53 @@ void main() {
     await _mount(tester, harness.container);
 
     // X=1（日程）、Y=2（今日到期）、Z=1（习惯）；窗口 14h − 1h − 0.5h = 12.5h。
-    expect(
-      find.text(
-        '今天有 1 个日程、2 个待办、1 个习惯，空闲 12.5 小时，'
-        '要排哪 3 件最重要的事？',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('今天有 1 个日程、2 个待安排事项、1 个习惯，空闲 12.5 小时。'), findsOneWidget);
     // 晚间卡的 A / B 也照常出现：已结束的日程 1 件、今天到期没完成 2 件。
     expect(find.text('今天完成 1 件，2 件今天到期没完成，明天继续哪件？'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Top3 默认勾选、最多 3 件、替换后草稿键更新', (tester) async {
+  testWidgets('按设置窗口避让会议，四件待办都能确认提醒', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      DailyRitualPrefKeys.windowStart: '09:00',
+      DailyRitualPrefKeys.windowEnd: '11:00',
+    });
+    final h = await _harness(tester);
+    await _addEvent(
+      h.session,
+      title: '例会',
+      startTime: '09:30',
+      endTime: '10:00',
+    );
+    for (var i = 1; i <= 4; i++) {
+      await _seedTask(
+        h.session,
+        id: 't$i',
+        title: '事项$i',
+        dueISO: _today,
+        estimatedMinutes: i == 1 ? 45 : 5,
+        createdAt: DateTime(2026, 12, 13, 8, i),
+      );
+    }
+    await _mount(tester, h.container);
+    expect(find.textContaining('10:00–10:45'), findsOneWidget);
+    expect(
+      (await h.session.service.scheduleStore.loadState()).events,
+      hasLength(1),
+    );
+    await tester.tap(find.byKey(_checkKey('t4')));
+    await tester.pumpAndSettle();
+    final confirm = find.byKey(const Key('daily-plan-confirm'));
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    final tasks = await _tasksOf(h.session);
+    for (final task in tasks) {
+      expect((task['reminder'] as Map)['mode'], 'atDeadline');
+    }
+  });
+
+  testWidgets('Top3 默认勾选、可选第 4 件、替换后草稿键更新', (tester) async {
     final harness = await _harness(tester);
     await _seedTask(
       harness.session,
@@ -165,21 +294,15 @@ void main() {
     expect(_checked(tester, 'timed'), isTrue);
     expect(_checked(tester, 'plain1'), isTrue);
     expect(_checked(tester, 'plain2'), isFalse);
-    expect(find.text('已选 3 / 3 件'), findsOneWidget);
+    expect(find.text('已选 3 件'), findsOneWidget);
 
-    // 已选满再勾第 4 件 → 提示先取消一件；草稿不写。
     await tester.tap(find.byKey(_checkKey('plain2')));
     await tester.pumpAndSettle();
-    expect(find.text('已选 3 件，先取消一件再换。'), findsOneWidget);
-    expect(_checked(tester, 'plain2'), isFalse);
-    expect((await _draftOf(harness)).draft?.selected, isNull);
-
-    // 取消第 1 件 → 勾第 4 件：草稿 selected 更新为替换后的 3 件。
+    expect(find.text('已选 4 件'), findsOneWidget);
+    expect(_checked(tester, 'plain2'), isTrue);
+    expect((await _draftOf(harness)).draft?.selected, hasLength(4));
     await tester.tap(find.byKey(_checkKey('overdue')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(_checkKey('plain2')));
-    await tester.pumpAndSettle();
-
     final selected = (await _draftOf(harness)).draft?.selected;
     expect(
       <String>{for (final item in selected!) item.id},
@@ -187,7 +310,7 @@ void main() {
       reason: '替换后草稿键的 selected 跟着更新（步骤 8 勾选落盘）',
     );
     expect(_checked(tester, 'overdue'), isFalse);
-    expect(find.text('已选 3 / 3 件'), findsOneWidget);
+    expect(find.text('已选 3 件'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -502,6 +625,72 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('晚间复盘：只点 B 明天继续、C 查看，重开只有 B 的日期变了', (tester) async {
+    final harness = await _harness(tester);
+    await _seedTask(
+      harness.session,
+      id: 'dueA',
+      title: '交周报',
+      dueISO: _today,
+      done: true,
+      doneAt: DateTime(2026, 12, 13, 15, 0),
+    );
+    await _seedTask(harness.session, id: 'dueB', title: '买菜', dueISO: _today);
+    await _seedTask(harness.session, id: 'dueC', title: '还书', dueISO: _today);
+    await _mount(tester, harness.container);
+
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-due-dueA')),
+      findsNothing,
+      reason: '已完成的 A 不进未完成清单',
+    );
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-due-dueB')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-due-dueC')),
+      findsOneWidget,
+    );
+
+    // 只对 B 点「明天继续」。
+    await tester.tap(
+      find.byKey(const ValueKey<String>('daily-plan-continue-dueB')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('已把「买菜」顺延到明天。'), findsOneWidget);
+
+    // 对 C 点「查看」：进详情再返回，不产生任何日期变动。
+    await tester.tap(
+      find.byKey(const ValueKey<String>('daily-plan-view-dueC')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ModuleDetailPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyPlanPage), findsOneWidget);
+
+    // 重开页面：B 不再出现，C 仍今天。
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _mount(tester, harness.container);
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-due-dueB')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-due-dueC')),
+      findsOneWidget,
+    );
+
+    final tasks = await _tasksOf(harness.session);
+    expect(_task(tasks, 'dueA')['done'], isTrue);
+    expect(_task(tasks, 'dueA')['doneAt'], isNotNull);
+    expect(_task(tasks, 'dueB')['dueISO'], _tomorrow, reason: '只有 B 改期');
+    expect(_task(tasks, 'dueC')['dueISO'], _today, reason: '查看不等于改期');
+    expect(_task(tasks, 'dueC')['postponeCount'], 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('全部标「不用了」后不说“今天没有”（C15）', (tester) async {
     final harness = await _harness(tester);
     await _seedTask(harness.session, id: 'dueA', title: '交方案', dueISO: _today);
@@ -761,8 +950,163 @@ void main() {
   });
 
   // --------------------------------------------------------------------------
+  // B++ · 规划安放与保存（开发手册 §7.2 / §7.3）
+  // --------------------------------------------------------------------------
+
+  testWidgets('规划区先预览时段，保存前日程数量不变，保存后新增一段', (tester) async {
+    final harness = await _harness(tester);
+    await _seedTask(harness.session, id: 't1', title: '写评审意见', dueISO: _today);
+    await _addEvent(
+      harness.session,
+      title: '晨会',
+      startTime: '08:30',
+      endTime: '09:00',
+    );
+    await _mount(tester, harness.container);
+
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-window-start')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('daily-plan-window-start')),
+        matching: find.text('08:00'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('daily-plan-window-end')),
+        matching: find.text('22:00'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-slot-t1')),
+      findsOneWidget,
+      reason: '默认勾选推荐项后应给出预览时段',
+    );
+    expect(
+      find.textContaining('08:00–08:30「写评审意见」'),
+      findsOneWidget,
+      reason: '默认 30 分钟，结束恰等于 08:30 占用起点（左闭右开）',
+    );
+    expect(
+      (await harness.session.service.scheduleStore.loadState()).events.length,
+      1,
+      reason: '预览阶段不写日程',
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('daily-plan-minutes-t1')),
+      '45',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('09:00–09:45「写评审意见」'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('daily-plan-save')));
+    await tester.pumpAndSettle();
+    final events =
+        (await harness.session.service.scheduleStore.loadState()).events;
+    expect(events.length, 2);
+    final planned = events.firstWhere((event) => event.linkedTodoId == 't1');
+    expect(planned.startTime, '09:00');
+    expect(planned.endTime, '09:45');
+    expect(find.text('已生成 1 段日程。'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('保存前选中项被另一入口完成：提示状态变化、草稿保留、不写日程', (tester) async {
+    final harness = await _harness(tester);
+    await _seedTask(harness.session, id: 't1', title: '写评审意见', dueISO: _today);
+    await _mount(tester, harness.container);
+
+    final done = await TodoCommands(harness.session.service.todoStore)
+        .complete('t1');
+    expect(done.ok, isTrue, reason: '造数：另一入口完成（${done.reason}）');
+
+    await tester.tap(find.byKey(const ValueKey<String>('daily-plan-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('选中的待办已经被完成或删除，草稿还在；重读后可以再保存。'), findsOneWidget);
+    expect(
+      (await harness.session.service.scheduleStore.loadState()).events,
+      isEmpty,
+      reason: '一件都不写',
+    );
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-minutes-t1')),
+      findsOneWidget,
+      reason: '草稿与勾选保留',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  // --------------------------------------------------------------------------
   // C · 通知深链（工单 §3 步骤 8 第三件事）
   // --------------------------------------------------------------------------
+
+  testWidgets('手工改开始时刻重叠：出冲突说明并禁用保存，改回合法值可保存', (tester) async {
+    final harness = await _harness(tester);
+    await _seedTask(
+      harness.session,
+      id: 't1',
+      title: '写评审意见',
+      dueISO: _today,
+      createdAt: DateTime(2026, 12, 13, 9, 0),
+    );
+    await _seedTask(
+      harness.session,
+      id: 't2',
+      title: '回邮件',
+      dueISO: _today,
+      createdAt: DateTime(2026, 12, 13, 9, 10),
+    );
+    await _mount(tester, harness.container);
+
+    expect(find.text('08:00–08:30「写评审意见」'), findsOneWidget);
+    expect(find.text('08:30–09:00「回邮件」'), findsOneWidget);
+
+    // 改成 08:15 → 与上一行 08:00–08:30 重叠。
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('daily-plan-start-t2')),
+      '08:15',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('「回邮件」和上一行「写评审意见」重叠。'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.byKey(const ValueKey<String>('daily-plan-save')),
+          )
+          .onPressed,
+      isNull,
+      reason: '有冲突时不允许保存',
+    );
+
+    // 改成 09:00 → 冲突消失，保存可用。
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('daily-plan-start-t2')),
+      '09:00',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('daily-plan-conflict')),
+      findsNothing,
+    );
+    expect(find.text('09:00–09:30「回邮件」'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('daily-plan-save')));
+    await tester.pumpAndSettle();
+    final events =
+        (await harness.session.service.scheduleStore.loadState()).events;
+    expect(events.length, 2);
+    final second = events.firstWhere((event) => event.linkedTodoId == 't2');
+    expect(second.startTime, '09:00');
+    expect(second.endTime, '09:30');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('仪式推送正文点击落「今日规划」页', (tester) async {
     final harness = await _harness(tester);
@@ -778,7 +1122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DailyPlanPage), findsOneWidget);
-    expect(find.text('今日规划'), findsWidgets);
+    expect(find.text('每日规划'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

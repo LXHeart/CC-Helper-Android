@@ -182,7 +182,7 @@ void main() {
       // 列表行值补「先别提醒」状态（dc 行：值 + 底色胶囊都写「先别提醒」）。
       await tester.pageBack();
       await _settle(tester);
-      expect(find.text('先别提醒'), findsNWidgets(2), reason: '行值状态如实（值 + 胶囊）');
+      expect(find.text('先别提醒'), findsOneWidget, reason: '行尾只显示一次提醒状态');
 
       // 回详情 → 恢复提醒。
       await tester.tap(find.text('牛奶'));
@@ -234,7 +234,7 @@ void main() {
       await _settle(tester);
       expect(find.text('牛奶'), findsOneWidget, reason: '「已处理」chip 可见');
       // chip + 行值 + 行胶囊都写「已处理」（dc-list-items 镜头同款）。
-      expect(find.text('已处理'), findsNWidgets(3));
+      expect(find.text('已处理'), findsNWidgets(2));
     });
 
     testWidgets('已处理物品详情出「恢复管理」，恢复后回到统计与提醒', (tester) async {
@@ -324,7 +324,10 @@ void main() {
         final fieldsCard = tester.widget<Container>(fieldsCardFinder);
         final fieldsDecoration = fieldsCard.decoration! as BoxDecoration;
         expect(fieldsDecoration.color, tokens.color('card'));
-        expect(fieldsDecoration.border, isNull);
+        expect(
+          fieldsDecoration.border,
+          Border.all(color: tokens.color('line')),
+        );
         final fieldLabelFinder = find.descendant(
           of: fieldsCardFinder,
           matching: find.text('分类'),
@@ -337,7 +340,7 @@ void main() {
         expect(fieldLabel.style!.fontSize, AppFontScale.micro.size);
         expect(fieldLabel.style!.color, tokens.color('sub'));
         final fieldValue = tester.widget<Text>(fieldValueFinder);
-        expect(fieldValue.style!.fontSize, AppFontScale.body.size);
+        expect(fieldValue.style!.fontSize, 13);
         final labelRect = tester.getRect(fieldLabelFinder);
         final valueRect = tester.getRect(fieldValueFinder);
         final cardRect = tester.getRect(fieldsCardFinder);
@@ -375,13 +378,11 @@ void main() {
         );
         expect(
           ghostButton.style!.backgroundColor!.resolve(const <WidgetState>{}),
-          tokens.color('block'),
-          reason: 'ghost 无描边胶囊用 block 底',
+          tokens.color('card'),
         );
         expect(
-          ghostButton.style!.side?.resolve(const <WidgetState>{})?.width ?? 0,
-          0,
-          reason: 'ghost 胶囊无描边',
+          ghostButton.style!.side!.resolve(const <WidgetState>{})!.color,
+          tokens.color('line'),
         );
         final deleteRect = tester.getRect(
           find
@@ -391,12 +392,8 @@ void main() {
               )
               .first,
         );
-        expect(
-          deleteRect.width,
-          greaterThanOrEqualTo(320 - AppSpacing.sp4 * 2 - 2),
-          reason: '删除为 danger 整宽钮',
-        );
-        expect(deleteRect.height, greaterThanOrEqualTo(48));
+        expect(deleteRect.width, lessThan(cardRect.width));
+        expect(deleteRect.height, greaterThanOrEqualTo(44));
         expect(tester.takeException(), isNull);
 
         // 下一主题迭代重建 MaterialApp：滚回顶部，保证首屏字段可达。
@@ -454,32 +451,20 @@ void main() {
         reason: '392dp 标准手机下字段标签与值应左右横排',
       );
 
-      final statusPillFinder = find.byWidgetPredicate(
-        (Widget w) =>
-            w is Container &&
-            w.decoration is BoxDecoration &&
-            (w.decoration! as BoxDecoration).borderRadius ==
-                BorderRadius.all(AppTokens.dark.radius('r-pill')),
-      );
-      expect(statusPillFinder, findsOneWidget);
-      final pillRect = tester.getRect(statusPillFinder);
       expect(
-        pillRect.width,
-        lessThan(cardRect.width * 0.5),
-        reason: '状态胶囊应按文案自适应宽度而非拉成整行横幅',
+        find.descendant(of: fieldsCardFinder, matching: find.text('状态')),
+        findsOneWidget,
       );
       expect(
-        pillRect.left,
-        closeTo(cardRect.left, 2),
-        reason: '状态胶囊靠左对齐（dhead 与字段卡同一页边距）',
+        find.descendant(of: fieldsCardFinder, matching: find.text('到期方式')),
+        findsOneWidget,
       );
+      expect(tester.widget<Text>(find.text('未分类')).textAlign, TextAlign.end);
     });
   });
 
   group('习惯月历样式语义（dc-habit 蓝系）', () {
-    testWidgets('历史打卡日 = blue-bg、今天未打卡蓝描边、普通日无底色、无日历溢出', (
-      tester,
-    ) async {
+    testWidgets('历史打卡日 = blue-bg、今天未打卡蓝描边、普通日无底色、无日历溢出', (tester) async {
       final semanticsHandle = tester.ensureSemantics();
       for (final brightness in <Brightness>[
         Brightness.light,
@@ -489,7 +474,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: buildTheme(tokens),
-            home: Scaffold(
+            home: const Scaffold(
               body: HabitHistoryCalendar(
                 habitId: 'h-1',
                 createdAtLocalDay: '2026-11-01',
@@ -497,7 +482,6 @@ void main() {
                   <String, dynamic>{'habitId': 'h-1', 'dateKey': '2026-11-02'},
                 ],
                 todayKey: '2026-11-03',
-                onToggleDay: (_, _) => Future<void>.value(),
               ),
             ),
           ),
@@ -510,12 +494,14 @@ void main() {
         final ordinaryDecoration = ordinary.decoration! as BoxDecoration;
         final ordinaryForeground = tester
             .widget<Text>(
-              find.descendant(
-                of: find.byKey(
-                  const ValueKey<String>('habit-calendar-2026-11-01'),
-                ),
-                matching: find.byType(Text),
-              ).first,
+              find
+                  .descendant(
+                    of: find.byKey(
+                      const ValueKey<String>('habit-calendar-2026-11-01'),
+                    ),
+                    matching: find.byType(Text),
+                  )
+                  .first,
             )
             .style!
             .color;
@@ -525,8 +511,8 @@ void main() {
                 find.byKey(const ValueKey<String>('habit-calendar-2026-11-01')),
               )
               .height,
-          44,
-          reason: '可操作日期行满足最小垂直触控尺寸',
+          36,
+          reason: '只读日期格保持紧凑行高',
         );
         expect(ordinaryDecoration.border, isNull);
         expect(ordinaryDecoration.color, isNull);
@@ -537,8 +523,8 @@ void main() {
                 find.byKey(const ValueKey<String>('habit-calendar-2026-11-02')),
               )
               .height,
-          44,
-          reason: '历史日期也满足最小热区',
+          36,
+          reason: '历史日期为只读展示',
         );
         final checked = tester.widget<Container>(
           find.byKey(const ValueKey<String>('habit-calendar-2026-11-02')),
@@ -560,8 +546,8 @@ void main() {
                 find.byKey(const ValueKey<String>('habit-calendar-2026-11-03')),
               )
               .height,
-          44,
-          reason: '今天也必须满足可操作日期的最小热区',
+          36,
+          reason: '今天在日历内也只读，操作由详情动作区提供',
         );
         final todayDecoration = today.decoration! as BoxDecoration;
         expect(todayDecoration.color, isNull);

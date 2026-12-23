@@ -103,6 +103,11 @@ class InMemoryLedgerRepository implements LedgerRepository {
 
   @override
   Future<LedgerRecord> add(LedgerRecord record) async {
+    if (record.id.isNotEmpty) {
+      for (final existing in _records) {
+        if (existing.id == record.id) return existing;
+      }
+    }
     final created = record.id.isEmpty
         ? LedgerRecord(
             id: _ids.next('L'),

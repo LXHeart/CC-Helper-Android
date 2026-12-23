@@ -1,22 +1,22 @@
 // ============================================================================
 // test/chat/chat_page_attachment_test.dart —— 对话页**接缝**的附件用例
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」测试条目
+// 依据：契约「多附件（9 图 + 3 文件）」测试条目
 //       「发送链路与附件条用例」——页面侧「待发送附件」的交接。
 //
 // 【为什么单列一个文件】
 //   `chat_composer_attachment_test.dart` 用页面替身 `_Page` 重写了
 //   `ChatPage._pendingAttachment` 的交接：输入区与控制器各自的用例都通过，
 //   并不能证明**真实对话页**把附件从 `onAttachmentChanged` 交到了
-//   `ChatController.send(attachment:)`。这里经真实 `CcHelperApp()`（对话页为根
+//   `ChatController.send(attachments:)`。这里经真实 `CcHelperApp()`（对话页为根
 //   路由）走完整链路，只把外围换成替身：
 //   · 附件通道 → 假通道（`attachmentChannelProvider`）；
 //   · 附件读取器 → 假读取器（`attachmentPayloadProvider`，记下收到的附件）；
 //   · 模型 → 脚本客户端（零出网）。
 //
 // 【删掉被测逻辑时的预期失败】
-//   · 删掉 `chat_page.dart` `_onSend` 里的 `attachment: attachment`，或不再给
-//     `_pendingAttachment` 赋值 → 读取器收不到附件、请求不带图、条目没有附件；
+//   · 删掉 `chat_page.dart` `_onSend` 里的 `attachments: attachments`，或不再给
+//     `_pendingAttachments` 赋值 → 读取器收不到附件、请求不带图、条目没有附件；
 //   · 页面对「移除附件」的空回报不处理（只记非空）→ 移除后再发送仍带图。
 // ============================================================================
 
@@ -37,7 +37,7 @@ import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
 import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
-import 'package:flutter/widgets.dart' show Key, Widget;
+import 'package:flutter/widgets.dart' show Key, ValueKey, Widget;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -50,9 +50,16 @@ import 'voice_fakes.dart';
 const Key _camera = Key('chat-camera-button');
 const Key _attach = Key('chat-attach-button');
 const Key _input = Key('chat-input');
-const Key _send = Key('chat-send-button');
-const Key _bar = Key('chat-attachment-bar');
-const Key _remove = Key('chat-attachment-remove');
+
+Finder _keyWithPrefix(String prefix) {
+  return find.byWidgetPredicate((widget) {
+    final key = widget.key;
+    return key is ValueKey<String> && key.value.startsWith(prefix);
+  });
+}
+
+final Finder _bar = _keyWithPrefix('chat-attachment-bar-');
+final Finder _remove = _keyWithPrefix('chat-attachment-remove-');
 
 const String _typed = '帮我看看';
 const String _voiceText = '记一笔午餐 35';
@@ -86,7 +93,15 @@ class _FakeChannel implements AttachmentChannel {
   }
 
   @override
-  Future<AttachmentPickResult> pickFile() async {
+  Future<AttachmentPickResult> pickImages(int limit) async {
+    return const AttachmentPickResult.cancelled();
+  }
+
+  @override
+  Future<AttachmentPickResult> pickFiles(
+    int limit, {
+    int imageLimit = kMaxChatImages,
+  }) async {
     return const AttachmentPickResult.cancelled();
   }
 }
@@ -94,6 +109,42 @@ class _FakeChannel implements AttachmentChannel {
 /// 假的附件读取器：记下收到的附件，一律回一张图。
 class _FakePayloadLoader extends AttachmentPayloadLoader {
   final List<ChatAttachment> loaded = <ChatAttachment>[];
+
+  @override
+  Future<AttachmentLoadResult> loadAll(
+    List<ChatAttachment> attachments, {
+    int textLimit = kAttachmentTextLimit,
+    int imageBudgetBytes = kAttachmentImageBudgetBytes,
+  }) async {
+    if (attachments.isEmpty) {
+      return const AttachmentLoadResult.loaded(
+        AttachmentPayload(text: '', images: <String>[], notes: <String>[]),
+      );
+    }
+    final texts = <String>[];
+    final images = <String>[];
+    final notes = <String>[];
+    for (final attachment in attachments) {
+      final result = await load(
+        attachment,
+        textLimit: textLimit,
+        imageBudgetBytes: imageBudgetBytes,
+      );
+      final failure = result.failure;
+      if (failure != null) return AttachmentLoadResult.failed(failure);
+      final payload = result.payload!;
+      if (payload.text.isNotEmpty) texts.add(payload.text);
+      images.addAll(payload.images);
+      notes.addAll(payload.notes);
+    }
+    return AttachmentLoadResult.loaded(
+      AttachmentPayload(
+        text: texts.join('\n\n'),
+        images: images,
+        notes: notes,
+      ),
+    );
+  }
 
   @override
   Future<AttachmentLoadResult> load(
@@ -176,6 +227,11 @@ Future<void> _takePhoto(WidgetTester tester) async {
   expect(find.byKey(_camera).hitTestable(), findsOneWidget, reason: '前提：相机钮可点');
   await tester.tap(find.byKey(_camera));
   await tester.pumpAndSettle();
+  final use = find.byKey(const Key('camera-preview-use'));
+  if (use.evaluate().isNotEmpty) {
+    await tester.tap(use);
+    await tester.pumpAndSettle();
+  }
 }
 
 /// 等模型被调用（发送 → 排队 → 现读附件 → 发请求都是异步路径），再等界面落定。
@@ -242,13 +298,15 @@ void main() {
   group('对话页 · 待发送附件的交接（手打）', () {
     testWidgets('文字 + 拍照附件点发送 → 请求带图、条目存附件元数据、附件条清空', (tester) async {
       final rig = await _pumpApp(tester);
-      rig.channel.photos.add(const AttachmentPickResult.attached(_image));
+      rig.channel.photos.add(AttachmentPickResult.attached(_image));
       await _takePhoto(tester);
-      expect(find.byKey(_bar), findsOneWidget, reason: '前提：附件已上条');
+      expect(_bar, findsOneWidget, reason: '前提：附件已上条');
 
       await tester.enterText(find.byKey(_input), _typed);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_send));
+      await tester.tap(find.byKey(_input));
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await _waitForSend(tester, rig.llm);
 
       expect(rig.llm.callCount, 1, reason: '前提：模型恰好被调用一次');
@@ -258,19 +316,21 @@ void main() {
       expect(user.images, <String>[_dataUrl], reason: '页面把附件交给了控制器');
       expect(rig.loader.loaded, <ChatAttachment>[_image], reason: '读的是附件条上那一张');
       final entry = _userEntry(rig.container, _typed);
-      expect(entry.attachment, _image, reason: '条目存附件元数据');
+      expect(entry.attachments.single, _image, reason: '条目存附件元数据');
       expect(entry.source, RecordSource.chat, reason: '手打发送记 chat');
-      expect(find.byKey(_bar), findsNothing, reason: '发送后附件条清空');
+      expect(_bar, findsNothing, reason: '发送后附件条清空');
       expect(find.byKey(_attach), findsOneWidget, reason: '文本与附件都清空后回到「添加文件」');
     });
 
     testWidgets('只拍了照、没打字也能点发送：条目存占位，请求同样带图', (tester) async {
       final rig = await _pumpApp(tester);
-      rig.channel.photos.add(const AttachmentPickResult.attached(_image));
+      rig.channel.photos.add(AttachmentPickResult.attached(_image));
       await _takePhoto(tester);
-      expect(find.byKey(_send), findsOneWidget, reason: '前提：文本为空但有附件 → 发送钮');
+      expect(find.byKey(_attach), findsOneWidget, reason: '右槽始终提供附件入口');
 
-      await tester.tap(find.byKey(_send));
+      await tester.tap(find.byKey(_input));
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await _waitForSend(tester, rig.llm);
 
       expect(rig.llm.callCount, 1, reason: '空文本 + 附件必须发得出去');
@@ -284,22 +344,22 @@ void main() {
         rig.container,
         (ChatEntry entry) => entry.text.startsWith('[附件：'),
       );
-      expect(entry.attachment, _image);
-      expect(find.byKey(_bar), findsNothing, reason: '发送后附件条清空');
+      expect(entry.attachments.single, _image);
+      expect(_bar, findsNothing, reason: '发送后附件条清空');
     });
 
     testWidgets('移除附件后再发送：请求不带图、不读附件、条目没有附件', (tester) async {
       final rig = await _pumpApp(tester);
-      rig.channel.photos.add(const AttachmentPickResult.attached(_image));
+      rig.channel.photos.add(AttachmentPickResult.attached(_image));
       await _takePhoto(tester);
 
-      await tester.tap(find.byKey(_remove));
+      await tester.tap(_remove);
       await tester.pumpAndSettle();
-      expect(find.byKey(_bar), findsNothing, reason: '前提：附件条已移除');
+      expect(_bar, findsNothing, reason: '前提：附件条已移除');
 
       await tester.enterText(find.byKey(_input), _typed);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_send));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       await _waitForSend(tester, rig.llm);
 
       expect(rig.llm.callCount, 1);
@@ -307,16 +367,16 @@ void main() {
       expect(user.content, _typed);
       expect(user.images, isEmpty, reason: '页面已随「移除」清掉待发送附件');
       expect(rig.loader.loaded, isEmpty, reason: '没有附件就不读附件');
-      expect(_userEntry(rig.container, _typed).attachment, isNull);
+      expect(_userEntry(rig.container, _typed).attachments, isEmpty);
     });
   });
 
   group('对话页 · 待发送附件的交接（语音直发）', () {
     testWidgets('按住说话带上附件条上的附件：请求带图，来源记 voice', (tester) async {
       final rig = await _pumpApp(tester, voice: true);
-      rig.channel.photos.add(const AttachmentPickResult.attached(_image));
+      rig.channel.photos.add(AttachmentPickResult.attached(_image));
       await _takePhoto(tester);
-      expect(find.byKey(_bar), findsOneWidget, reason: '前提：附件已上条');
+      expect(_bar, findsOneWidget, reason: '前提：附件已上条');
 
       await _releaseVoice(tester);
       expect(rig.recorder!.startCalls, 1, reason: '前提：长按确实启动了录音');
@@ -328,9 +388,9 @@ void main() {
       expect(user.images, <String>[_dataUrl], reason: '语音直发：页面同样把附件交给控制器');
       expect(rig.loader.loaded, <ChatAttachment>[_image]);
       final entry = _userEntry(rig.container, _voiceText);
-      expect(entry.attachment, _image);
+      expect(entry.attachments.single, _image);
       expect(entry.source, RecordSource.voice, reason: '语音直发记 voice');
-      expect(find.byKey(_bar), findsNothing, reason: '发完清空附件条');
+      expect(_bar, findsNothing, reason: '发完清空附件条');
     });
   });
 }

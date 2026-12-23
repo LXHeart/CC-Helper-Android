@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../settings/settings_widgets.dart';
+import '../tool_form.dart';
 import '../../tokens/app_tokens.dart';
 import '../../widgets/line_icons.dart';
 import 'extra_tools_logic.dart';
@@ -15,21 +15,12 @@ part 'extra_dev_pages.dart';
 
 AppTokenSet _tokens(BuildContext context) => AppTokens.of(Theme.of(context).brightness);
 
-Widget _toolPage(BuildContext context, String title, List<Widget> children) => Scaffold(
-  appBar: SettingsTopBar(title: title),
-  backgroundColor: _tokens(context).color('bg'),
-  body: SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final child in children)
-            Padding(padding: const EdgeInsets.only(bottom: 16), child: child),
-        ],
-      ),
-    ),
-  ),
+Widget _toolPage(BuildContext context, String title, List<Widget> children) => ToolForm(
+  title: title,
+  children: [
+    for (final child in children)
+      Padding(padding: const EdgeInsets.only(bottom: 16), child: child),
+  ],
 );
 
 Widget _button(String label, VoidCallback? action, {String? id, bool primary = false}) {

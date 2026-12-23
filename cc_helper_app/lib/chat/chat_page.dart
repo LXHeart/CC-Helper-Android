@@ -28,9 +28,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../island/island_page.dart';
 import '../agent/cards.dart';
 import '../agent/daily_ritual.dart' show ritualOpenPlanActionId;
-import '../brand/brand_card.dart';
 import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/todo/todo.dart';
@@ -39,10 +39,15 @@ import '../data_center/dc_writes.dart' show todoUndoExpiredCopy;
 import '../data_center/module_detail_page.dart';
 import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
+import '../brand/brand_models.dart' show BrandImageRole;
+import '../island/island_capsule.dart';
+import '../island/island_menu.dart';
+import '../island/island_preferences.dart';
 import '../notify/notification_service.dart';
 import '../today/daily_plan_page.dart' show DailyPlanPage;
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
+import '../settings/briefing_preferences.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
 import 'prompts.dart';
@@ -50,7 +55,6 @@ import 'chat_state.dart';
 import 'starter_scenarios.dart';
 import 'voice_playback_service.dart';
 import 'voice_submission.dart';
-import 'widgets/brand_mascot_overlay.dart';
 import 'widgets/chat_composer.dart';
 import 'widgets/degradation_banner.dart';
 import 'widgets/message_bubble.dart';
@@ -72,17 +76,8 @@ const Duration _undoWindow = Duration(milliseconds: todoUndoMs);
 ///（AUDIT-09）。
 const String _undoExpiredHint = todoUndoExpiredCopy;
 
-/// 有 key 空流的中性欢迎句已被方向 C 空态 hero 替代（原型 `chat-empty`：
-/// 居中 logo + 「我是 CC」+ 副标），无密钥引导文案仍在 `ChatCopy.noKeyGuide`。
-
-/// 空态引导里的**页面入口提示行**（无密钥与有密钥两种空态都常驻）。
-///
-/// ⚠️ 顶栏移除后，设置 / 数据中心的入口藏进对话 → 用一句固定提示保证入口
-///   仍可发现。与 [ChatCopy] 的落位口径同上：先落本文件私有常量。
-const String _emptyGuideNavHint = '直接对我说「打开设置」或「打开数据中心」，我来帮你打开。';
-
-/// 空态 hero 副标（方向 C 原型 `chat-empty` `.hs`；八域口径如实列举）。
-const String _emptyGuideSubtitle = '记账、待办、物品保质期、体重、笔记、习惯、日程、睡眠，都可以直接对我说。';
+const String _emptyGuideTitle = '你好，今天想先处理什么？';
+const String _emptyGuideSubtitle = '把一件小事交给我，剩下的慢慢来。';
 
 /// 居中时间分割行的标签（方向 C 原型 `.ts`；AD-046 §四④ 覆盖 design-spec
 /// §2.2 的「每条泡下时间戳」）。
@@ -130,21 +125,6 @@ class _FlowItem {
 ///   提示收回计数行后，本页这一行即可删除。
 const String _overLimitHint = '超出上限，请精简';
 
-/// 不记模式（设计 1.3.5）开启时、输入区上方的**常驻提示行**。
-///
-/// 范围口径与设置页「对话」组的说明行一致（不存记忆、不进历史、不进备份）；
-/// 「你确认过的业务操作照常生效」属设置页说明行的补充，常驻提示行按一行长度
-/// 只列三项。
-const String _incognitoHint = '不记模式：这次对话不存记忆、不进历史、不进备份';
-
-/// 不记模式的**即时状态反馈**（设计 1.3.5：开启 / 关闭都要有明确反馈，
-/// 不静默切换）。
-///
-/// ⚠️ 反馈只走临时 SnackBar：**不往消息流里写系统消息**——设计 1.4 明确不在
-///   任何 UI 留「你刚才在不记模式下说了……」式的残留提示。
-const String _incognitoOnFeedback = '已开启不记模式：这次对话不存记忆、不进历史、不进备份';
-const String _incognitoOffFeedback = '已关闭不记模式：之后的消息恢复正常记录';
-
 /// 对话主界面。
 class ChatPage extends ConsumerStatefulWidget {
   /// 构造对话页。
@@ -158,11 +138,10 @@ class _ChatPageState extends ConsumerState<ChatPage>
     with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
+  bool _islandExpanded = false;
   VoiceRecordingDisplay _recordingDisplay = VoiceRecordingDisplay.hidden;
+  final _liveTranscript = ValueNotifier<String?>('');
   double? _historyAnchor;
-
-  /// 空态引导的定位锚点（冷启动时把引导**顶部**对齐视口顶，而不是跳到底部）。
-  final GlobalKey _emptyGuideAnchor = GlobalKey();
 
   /// 冷启动定位中（**定位期间不触发「上滚加载更早」**，否则视口会被顶走；
   /// 这正是 G-02「重启后视口停在固定偏移」的成因）。
@@ -185,18 +164,37 @@ class _ChatPageState extends ConsumerState<ChatPage>
 
   /// 历史是否已装载完成（**落点处理的前置**：有卡必有滚动高亮）。
   bool _historyReady = false;
+  Timer? _briefingTimer;
+  bool _foreground = true;
+
+  void _scheduleBriefing() {
+    _briefingTimer?.cancel();
+    if (!_historyReady || !_foreground) return;
+    final now = ref.read(briefingClockProvider)();
+    final at = ref.read(briefingPreferencesProvider).value?.next(now);
+    if (at == null) return;
+    _briefingTimer = Timer(at.difference(now), () {
+      if (!mounted || !_foreground) return;
+      _scheduleBriefing();
+      unawaited(
+        ref.read(chatControllerProvider.notifier).deliverBriefingIfNeeded(),
+      );
+    });
+  }
 
   /// 输入区当前的**待发送附件**（输入区经 `onAttachmentChanged` 回报；
-  /// 发送时随 `send(attachment:)` 交给控制器，发完即清）。
+  /// 发送时随 `send(attachments:)` 交给控制器，发完即清）。
   ///
   /// ⚠️ 只存元数据；正文与图片由控制器在发送当轮现读。
-  ChatAttachment? _pendingAttachment;
+  List<ChatAttachment> _pendingAttachments = const <ChatAttachment>[];
 
   @override
   void initState() {
     super.initState();
     // ⚠️ **批 6 / client-notify-b6**：生命周期观察者（触发源①：前台 / 回前台）。
     WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _scrollController.addListener(_onScroll);
     // 通知点击落点（**运行中**路径；冷启动路径由 `NotificationService.init` 缓冲）。
     _notifySub = NotificationInbox.instance.responses.listen(
@@ -214,6 +212,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
         // ⚠️ **C-B6-06**：先处理冷启动攒下的落点响应（卡片在场）→ 再扫描与简报。
         await _drainPendingPayloads();
         if (!mounted) return;
+        if (!_foreground) return;
+        _scheduleBriefing();
         await controller.onAppResumed();
       }());
     });
@@ -221,19 +221,24 @@ class _ChatPageState extends ConsumerState<ChatPage>
 
   @override
   void dispose() {
+    _briefingTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_notifySub?.cancel());
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _liveTranscript.dispose();
     super.dispose();
   }
 
   /// 生命周期：**回前台** → 扫描 + 简报闸（proactive §1.2 触发源①）。
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
     if (!mounted) return;
-    unawaited(ref.read(chatControllerProvider.notifier).onAppResumed());
+    _foreground = state == AppLifecycleState.resumed;
+    final controller = ref.read(chatControllerProvider.notifier);
+    controller.briefingForeground = _foreground;
+    _scheduleBriefing();
+    if (_foreground && _historyReady) unawaited(controller.onAppResumed());
   }
 
   /// 通知响应 → **点击落点**（找卡片 / 现读合成 / 降级定位最新）。
@@ -307,26 +312,11 @@ class _ChatPageState extends ConsumerState<ChatPage>
   ///   → 跳一次后真实高度落定、最大滚动范围会变 → 视口又不在底部了。
   ///   → 落定后再校一次，最多 3 次（校准后即停在底部）。
   ///
-  /// ⚠️ **没有对话时不「跳到底」**：空态列表 = 可选的简报条目 + 空态引导
-  ///   （hero 品牌卡 + 例句卡 + 入口提示行），引导在小屏上比视口高（800×600
-  ///   实测引导约 571 vs 视口 447）。跳到底会把 hero 品牌卡顶出视口上方
-  ///   （实测 center y=-48 → `chat_empty_logo` 点击落空），引导也变成从中间
-  ///   开始读。→ 判定口径同 [_showEmptyGuide] 的最后一条：没有任何用户消息
-  ///   就把引导**顶部**对齐视口顶。
-  ///
-  /// ⚠️ **首屏不挂「回到最新」浮钮**：引导顶部对齐后列表本就不在底部，若按
-  ///   `_nearBottom` 判据挂浮钮，浮钮会正好压在例句卡上（实测浮钮 383–427
-  ///   盖住 `starter-weight` 的中心 396 → 点击被浮钮吃掉）。首屏是我们自己
-  ///   选的落点、用户还没滚动 → 视为「已在目标位置」（用户一动列表，
-  ///   [_onScroll] 会重新判定）。
+  /// 没有用户消息时从顶部阅读简报与引导，避免自动滚动把操作按钮推到灵岛下方。
   void _jumpToLatest(int attempt) {
     if (!mounted || !_scrollController.hasClients) return;
     final state = ref.read(chatControllerProvider);
     if (!state.entries.any((entry) => entry.role == ChatRole.user)) {
-      final guideContext = _emptyGuideAnchor.currentContext;
-      if (guideContext != null) {
-        unawaited(Scrollable.ensureVisible(guideContext));
-      }
       _nearBottom = true;
       _finishInitialPositioning();
       return;
@@ -372,7 +362,21 @@ class _ChatPageState extends ConsumerState<ChatPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final state = ref.watch(chatControllerProvider);
     final availability = ref.watch(connectivityProvider);
+    final islandPreferences =
+        ref.watch(islandPreferencesProvider).asData?.value ??
+        IslandPreferences();
 
+    ref.listen(briefingPreferencesProvider, (previous, next) {
+      _scheduleBriefing();
+      if (previous?.hasValue == true &&
+          next.hasValue &&
+          _foreground &&
+          _historyReady) {
+        unawaited(
+          ref.read(chatControllerProvider.notifier).deliverBriefingIfNeeded(),
+        );
+      }
+    });
     ref.listen<ChatState>(chatControllerProvider, (previous, next) {
       if (previous == null) return;
       final grew = next.entries.length > previous.entries.length;
@@ -400,6 +404,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
         return;
       }
       if (!_initialising) {
+        if (_showEmptyGuide(next)) return;
         if (_nearBottom) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _scrollToBottom();
@@ -437,189 +442,183 @@ class _ChatPageState extends ConsumerState<ChatPage>
       text: state.draft,
       voiceAvailable: false,
     ).overLimit;
-
-    // ⚠️ **无顶栏**：状态栏样式由这里接管（原 AppBar 内的 AnnotatedRegion 随
-    //   顶栏一起移除；全应用此前只有 AppBar 在写状态栏样式）。
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _statusBarStyle(context),
-      child: Stack(
-        key: const Key('chat-page-layers'),
-        fit: StackFit.expand,
-        children: <Widget>[
-          Scaffold(
-            // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
-            backgroundColor: tokens.color('bg-chat'),
-            body: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                Column(
-                  children: <Widget>[
-                    Expanded(
-                      child: Stack(
-                        children: <Widget>[
-                          ShaderMask(
-                            key: const Key('chat-message-fade'),
-                            blendMode: BlendMode.dstIn,
-                            shaderCallback: (bounds) => const LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: <Color>[Colors.transparent, Colors.black],
-                              // Older messages scroll behind the status bar and
-                              // fade into the white page background through the
-                              // first content rows below the top inset.
-                              stops: <double>[0, 0.18],
-                            ).createShader(bounds),
-                            child: _buildFlow(state, availability, tokens),
-                          ),
-                          // 「回到最新」浮钮覆盖层：消息流一直铺到输入区上沿，
-                          // 浮钮只占圆钮本身、浮在消息内容上（不占位、不铺整行）。
-                          _buildFabOverlay(
-                            visible: !_nearBottom && state.entries.isNotEmpty,
-                            unread: state.unread,
-                            onPressed: _scrollToBottom,
-                          ),
-                        ],
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final islandTop = safeTop + 8;
+    return PopScope(
+      canPop: !_islandExpanded,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeIsland();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _statusBarStyle(context),
+        child: Stack(
+          key: const Key('chat-page-layers'),
+          fit: StackFit.expand,
+          children: <Widget>[
+            Scaffold(
+              // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
+              backgroundColor: tokens.color('bg-chat'),
+              body: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: Stack(
+                          children: <Widget>[
+                            ShaderMask(
+                              key: const Key('chat-message-fade'),
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (bounds) => const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: <Color>[
+                                  Colors.transparent,
+                                  Colors.black,
+                                ],
+                                // Older messages scroll behind the status bar and
+                                // fade into the white page background through the
+                                // first content rows below the top inset.
+                                stops: <double>[0, 0.18],
+                              ).createShader(bounds),
+                              child: _buildFlow(state, availability, tokens),
+                            ),
+                            // 「回到最新」浮钮覆盖层：消息流一直铺到输入区上沿，
+                            // 浮钮只占圆钮本身、浮在消息内容上（不占位、不铺整行）。
+                            _buildFabOverlay(
+                              visible: !_nearBottom && state.entries.isNotEmpty,
+                              unread: state.unread,
+                              onPressed: _scrollToBottom,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    // ⚠️ **P1-D · 不记模式**：按次开关放在输入区上沿、既有提示行
-                    //   **之上**——既有口径要求「超限提示紧接输入区上沿」
-                    //   （`chat_page_shell_test` 有几何断言），开关行不能插在
-                    //   两者之间；与 PA-0C 的裁剪提示行上下排列、不重叠。
-                    Padding(
-                      key: const Key('chat-incognito-toggle-row'),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: _incognitoToggle(tokens, state.incognito),
-                      ),
-                    ),
-                    // 开启时：输入区上方一行常驻提示（形态同超限 / 裁剪提示行）。
-                    // 不记模式「不留痕」：这里只陈述范围，不回顾任何已说的话。
-                    if (state.incognito)
-                      Padding(
-                        key: const Key('chat-incognito-hint'),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            _incognitoHint,
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('sub'),
+                      if (overLimit)
+                        Padding(
+                          key: const Key('chat-overlimit-hint'),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              _overLimitHint,
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                color: tokens.color('danger'),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    if (overLimit)
-                      Padding(
-                        key: const Key('chat-overlimit-hint'),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            _overLimitHint,
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('danger'),
+                      // ⚠️ **P1-8 · 裁剪可见化**：最近一次成功组装的请求超限时，
+                      //   在输入区上方给一行提示（而非静默截断）；详情（带了几条 /
+                      //   约多少 token）在设置页「对话」组可查。不超限时不占位。
+                      if (state.contextReport case final report?
+                          when report.truncated)
+                        Padding(
+                          key: const Key('chat-context-truncated-hint'),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              '本轮只带了最近 ${report.limit} 条历史，'
+                              '最早的 ${report.dropped} 条没带上（设置页可查详情）',
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                color: tokens.color('sub'),
+                              ),
                             ),
                           ),
                         ),
+                      ChatComposer(
+                        initialText: state.draft,
+                        voiceAvailability: availability,
+                        onDraftChanged: (value, _) => ref
+                            .read(chatControllerProvider.notifier)
+                            .setDraft(value),
+                        onSend: (value, origin) =>
+                            _onSend(context, value, origin),
+                        onVoiceSubmitted: _onVoiceSubmitted,
+                        onTranscript: (text) => _liveTranscript.value = text,
+                        onRecordingChanged: (display) {
+                          if (!mounted || display == _recordingDisplay) return;
+                          if (display == VoiceRecordingDisplay.hidden) {
+                            _liveTranscript.value = '';
+                          }
+                          setState(() => _recordingDisplay = display);
+                        },
+                        onAttachmentChanged: (attachments) {
+                          if (!mounted) return;
+                          setState(() => _pendingAttachments = attachments);
+                        },
                       ),
-                    // ⚠️ **P1-8 · 裁剪可见化**：最近一次成功组装的请求超限时，
-                    //   在输入区上方给一行提示（而非静默截断）；详情（带了几条 /
-                    //   约多少 token）在设置页「对话」组可查。不超限时不占位。
-                    if (state.contextReport case final report?
-                        when report.truncated)
-                      Padding(
-                        key: const Key('chat-context-truncated-hint'),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            '本轮只带了最近 ${report.limit} 条历史，'
-                            '最早的 ${report.dropped} 条没带上（设置页可查详情）',
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('sub'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ChatComposer(
-                      initialText: state.draft,
-                      voiceAvailability: availability,
-                      onDraftChanged: (value, _) => ref
-                          .read(chatControllerProvider.notifier)
-                          .setDraft(value),
-                      onSend: (value, origin) =>
-                          _onSend(context, value, origin),
-                      onVoiceSubmitted: _onVoiceSubmitted,
-                      onRecordingChanged: (display) {
-                        if (!mounted || display == _recordingDisplay) return;
-                        setState(() => _recordingDisplay = display);
-                      },
-                      onAttachmentChanged: (attachment) {
-                        if (!mounted) return;
-                        setState(() => _pendingAttachment = attachment);
-                      },
-                    ),
-                  ],
-                ),
-                // 品牌浮层图标（用户 2026-12-07 裁决 ①②③）：整卡圆角方、
-                // **固定挂顶部正中**、**下面无任何文字**、**不避让遮挡**
-                // （首条消息照常从顶部开始，头像直接压在消息上）。
-                //
-                // ⚠️ **位置口径**：放在 Scaffold body 的 Stack 层 → 浮在消息流
-                //   **之上**且**不占布局**（滚动时不动、不把消息往下推）。
-                // ⚠️ **与降级横幅的碰撞**（本轮实测后修正）：横幅也在顶部
-                //   （Positioned top=安全区）。同层重叠会①盖住图标、②横幅吃掉
-                //   图标点击（图标变成点不动的死控件）——「按钮可见即有效」。
-                //   → **降级态浮层让位横幅**（下移 [_degradedBannerReserve]），
-                //   正常态仍按裁决固定在正中不挪位（压消息文字照旧）。
-                // ⚠️ **空态不挂**（原型 brand-empty 镜头）：空态由 hero 位置的品牌
-                //   整卡承担入口 → 同屏只出现**一个**品牌图标。
-                if (!_showEmptyGuide(state))
+                    ],
+                  ),
                   Positioned(
-                    top:
-                        MediaQuery.paddingOf(context).top +
-                        (availability == AgentAvailability.normal
-                            ? 0.0
-                            : _degradedBannerReserve),
+                    top: islandTop + 54,
+                    left: 0,
+                    right: 0,
+                    child: DegradationBanner(
+                      availability: availability,
+                      retryAvailable: hasFailedEntry,
+                      onAction: () => _onBannerAction(context, availability),
+                    ),
+                  ),
+                  if (_islandExpanded)
+                    Positioned.fill(
+                      child: GestureDetector(
+                        key: const Key('island-dismiss-layer'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _closeIsland,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  Positioned(
+                    key: const Key('island-anchor'),
+                    top: islandTop,
                     left: 0,
                     right: 0,
                     child: Align(
+                      key: const Key('island-dock'),
                       alignment: Alignment.topCenter,
-                      child: BrandMascotOverlay(
-                        onTap: () => _open(context, '/hub'),
+                      child: IslandCapsule(
+                        expanded: _islandExpanded,
+                        imageRole: BrandImageRole.chatIcon,
+                        onTap: _toggleIsland,
                       ),
                     ),
                   ),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top,
-                  left: 0,
-                  right: 0,
-                  child: DegradationBanner(
-                    availability: availability,
-                    retryAvailable: hasFailedEntry,
-                    onAction: () => _onBannerAction(context, availability),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_recordingDisplay != VoiceRecordingDisplay.hidden)
-            // 方向 C：浮层整屏（遮罩 + 顶部头像胶囊 + 底部穹顶），指针穿透。
-            Positioned.fill(
-              // 浮层位于 Scaffold 外，显式提供主题文字基线，避免继承诊断下划线。
-              child: DefaultTextStyle(
-                style: Theme.of(context).textTheme.bodyMedium!,
-                child: VoiceRecordingOverlay(
-                  cancelArmed:
-                      _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
-                ),
+                  if (_islandExpanded)
+                    Positioned(
+                      top: islandTop + 54,
+                      left: 0,
+                      right: 0,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: IslandMenu(
+                          preferences: islandPreferences,
+                          onSelected: _onIslandSelected,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-        ],
+            if (_recordingDisplay != VoiceRecordingDisplay.hidden)
+              Positioned.fill(
+                // 浮层位于 Scaffold 外，显式提供主题文字基线，避免继承诊断下划线。
+                child: DefaultTextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium!,
+                  child: ValueListenableBuilder<String?>(
+                    valueListenable: _liveTranscript,
+                    builder: (context, text, _) => VoiceRecordingOverlay(
+                      transcript: text,
+                      cancelArmed:
+                          _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -645,63 +644,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
     );
   }
 
-  /// 不记模式开关（**按次生效**；开 / 关都给一句即时反馈，不静默切换）。
-  ///
-  /// 状态本体在控制器（`setIncognito`，进程内、不持久化），本页只读
-  /// [ChatState.incognito] 并转发点击。反馈只走临时 SnackBar（见
-  /// [_incognitoOnFeedback] 的落位说明：不往消息流里写系统消息）。
-  void _onToggleIncognito(bool enabled) {
-    ref.read(chatControllerProvider.notifier).setIncognito(enabled);
-    ScaffoldMessenger.of(context)
-      ..removeCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const Key('chat-incognito-feedback'),
-          content: Text(enabled ? _incognitoOnFeedback : _incognitoOffFeedback),
-        ),
-      );
-  }
-
-  /// 不记模式的小开关（胶囊形按钮；开 / 关状态**同时用文字写明**，不只用
-  /// 颜色表意 · DoD 38 / V9）。
-  ///
-  /// ⚠️ 热区按 design-spec §7.1 撑到 ≥44dp（`ConstrainedBox` 定高 + 文字居中）；
-  ///   只消费令牌色，不写裸色值。
-  Widget _incognitoToggle(AppTokenSet tokens, bool active) {
-    return Semantics(
-      button: true,
-      toggled: active,
-      child: Material(
-        color: active ? tokens.color('blue-bg') : tokens.color('block'),
-        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const Key('chat-incognito-toggle'),
-          onTap: () => _onToggleIncognito(!active),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  active ? '不记模式：开' : '不记模式：关',
-                  style: TextStyle(
-                    fontSize: AppFontScale.micro.size,
-                    height: AppFontScale.micro.lineHeight,
-                    color: active
-                        ? tokens.color('blue-d')
-                        : tokens.color('sub'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// 发送入口（**手打与语音直发共用**）。
   ///
   /// ⚠️ **本地导航命令先行**：`send()` 在入口同步做本地文法识别（纯本地正则 +
@@ -713,8 +655,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// ⚠️ 带附件时控制器**不识别导航指令**（按普通消息发送）；附件随发送交给
   ///   控制器后即清（手打与语音直发同一条路径）。
   void _onSend(BuildContext context, String value, DraftOrigin origin) {
-    final attachment = _pendingAttachment;
-    _pendingAttachment = null;
+    final attachments = _pendingAttachments;
+    _pendingAttachments = const <ChatAttachment>[];
     final target = ref
         .read(chatControllerProvider.notifier)
         .send(
@@ -722,7 +664,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
           source: origin == DraftOrigin.voice
               ? RecordSource.voice
               : RecordSource.chat,
-          attachment: attachment,
+          attachments: attachments,
         );
     if (target != null) _open(context, target.route);
   }
@@ -730,11 +672,11 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// Release commits the message immediately; recognition updates that same
   /// entry later. Snapshot the attachment before the composer clears its UI.
   void _onVoiceSubmitted(VoiceSubmission submission) {
-    final attachment = _pendingAttachment;
-    _pendingAttachment = null;
+    final attachments = _pendingAttachments;
+    _pendingAttachments = const <ChatAttachment>[];
     final completion = ref
         .read(chatControllerProvider.notifier)
-        .sendVoice(submission, attachment: attachment);
+        .sendVoice(submission, attachments: attachments);
     unawaited(
       completion.then((target) {
         if (mounted && target != null) _open(context, target.route);
@@ -749,6 +691,20 @@ class _ChatPageState extends ConsumerState<ChatPage>
   void _open(BuildContext context, String route) {
     if (ModalRoute.of(context)?.isCurrent == false) return;
     Navigator.of(context).pushNamed(route);
+  }
+
+  void _toggleIsland() {
+    if (!_islandExpanded) FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _islandExpanded = !_islandExpanded);
+  }
+
+  void _closeIsland() {
+    if (_islandExpanded) setState(() => _islandExpanded = false);
+  }
+
+  void _onIslandSelected(IslandDestination destination) {
+    _closeIsland();
+    _open(context, destination.route);
   }
 
   /// 横幅动作：无 key → 去设置；断网 / 降级 → **重发最近一条失败消息**。
@@ -768,21 +724,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
     }
   }
 
-  /// 降级横幅在顶部预留的高度（**横幅在场时**，消息流与浮层都往下让）。
-  ///
-  /// ⚠️ **为什么浮层也要让**：横幅是**满宽**的，横幅在场时若浮层仍压在横幅上
-  ///   → ① 横幅中间的字被图标盖住；② 横幅吃掉浮层的点击 → 图标变成点不动的
-  ///   死控件。两者都违反「按钮可见即有效」。
-  /// ⚠️ 用户「浮层不避让遮挡」裁的是**消息文字**（首条消息照常从顶部开始、
-  ///   头像直接压在消息上）——这条**照样成立**：正常态浮层仍压首条消息。
+  /// 降级横幅在顶部预留的高度，灵动岛和消息流都从其下方开始。
   static const double _degradedBannerReserve = 72;
 
-  /// 是否显示空态引导（**空态 = 只有品牌 hero，不挂顶部浮层**）。
-  ///
-  /// ⚠️ **为什么空态不挂浮层**：原型 brand-empty 镜头的空态是「hero 位置放品牌
-  ///   整卡」，**不同时**在顶部再挂一枚浮层图标 → 同屏只出现**一个**品牌图标。
-  ///   非空态（已有消息）才由顶部浮层图标承担入口。
-  /// ⚠️ 判定条件与 [_buildFlow] 内部的口径**必须一致** → 收敛到本方法一处。
   bool _showEmptyGuide(ChatState state) {
     return state.historyError == null &&
         !state.hasMoreHistory &&
@@ -790,8 +734,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
         !state.entries.any((entry) => entry.role == ChatRole.user);
   }
 
-  /// 消息流（顶部 = 更早历史提示，其后 = 按天时间分割行 + 消息，末尾 = 进行中
-  /// 指示 / 空流引导）。
+  /// 顶部为空态引导或历史提示，随后按天展示消息、简报和处理状态。
   ///
   /// ⚠️ **方向 C（AD-046 §四④）**：每条气泡不再带 micro 时间戳，时间呈
   ///   **居中分割行**——按天边界插入（[chatDayDividerLabel]）。
@@ -806,7 +749,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
     // The automatic daily briefing can be the first entry. It must not hide
     // the first-use examples before the user has sent their first message.
     final showGuide = _showEmptyGuide(state);
-    final guideCount = showGuide ? 1 : 0;
     final extra = state.processing ? 1 : 0;
     final items = _flowItems(state);
     final bannerTopPadding =
@@ -817,16 +759,13 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return ListView.builder(
       key: const Key('chat-message-list'),
       controller: _scrollController,
-      padding: EdgeInsets.fromLTRB(16, 12 + bannerTopPadding, 16, 12),
-      itemCount: items.length + 1 + extra + guideCount,
+      padding: EdgeInsets.fromLTRB(16, 64 + bannerTopPadding, 16, 12),
+      itemCount: items.length + 1 + extra,
       itemBuilder: (context, index) {
         if (index == 0) {
           return showGuide
-              ? const SizedBox.shrink()
+              ? _buildEmptyGuide(availability, tokens)
               : _buildHistoryHeader(state, tokens);
-        }
-        if (guideCount == 1 && index == items.length + 1) {
-          return _buildEmptyGuide(availability, tokens);
         }
         final slot = index - 1;
         if (slot >= items.length) return const ProcessingIndicator();
@@ -970,6 +909,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
   ///   文案；置灰只是提前提示，两侧不一致时以命令层拒绝为准）。窗口判定用
   ///   **卡片条目完成时刻**（条目 createdAt ≈ 工具落库完成时刻）。
   Widget _buildCard(ChatEntry entry, CardPayload card) {
+    if (card.module == CardModule.briefing && card.kind == CardKind.result) {
+      return _BriefingReceipt(id: entry.id, card: card);
+    }
     final isTodoUndoCard = card.actions.any(
       (action) =>
           action.id == 'undo' && action.payload['module']?.toString() == 'todo',
@@ -1069,7 +1011,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
       final target = _moduleOf(module);
       if (target != null && id.isNotEmpty) {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(
+          IslandRoute<void>(
             builder: (BuildContext context) =>
                 ModuleDetailPage(module: target, id: id),
           ),
@@ -1091,7 +1033,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
       // P1-A 晨间卡「查看今日规划」（评审 C1）：视图层负责导航；控制器
       // 不持有 Navigator，所以这里直接打开（与 open_today 同层）。
       Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const DailyPlanPage()));
+          .push(IslandRoute<void>(builder: (_) => const DailyPlanPage()));
       return;
     }
     ref.read(chatControllerProvider.notifier).onCardAction(action);
@@ -1103,13 +1045,13 @@ class _ChatPageState extends ConsumerState<ChatPage>
   Future<void> _editRecord(DataCenterModule module, String id) async {
     if (ModalRoute.of(context)?.isCurrent == false) return;
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      IslandRoute<bool>(
         builder: (context) => ModuleFormPage(module: module, id: id),
       ),
     );
     if (!mounted || saved != true) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      IslandRoute<void>(
         builder: (context) => ModuleDetailPage(module: module, id: id),
       ),
     );
@@ -1158,57 +1100,33 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return const SizedBox(height: 12);
   }
 
-  /// 空流引导（**按可用性分态** · B05-3 / C03-4 · 方向 C 空态 hero）：
-  /// 居中 hero（88dp 品牌整卡 + 「我是 CC」+ 副标，原型 `brand-empty`）
-  /// + 例句卡 + 入口提示行；无 key 分态**保留**规则模式引导、隐私行与「去设置」
-  /// （CHAT-AC-01；原型未画该分支，不得删成单一形态）。
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
     final noKey = availability == AgentAvailability.noKey;
     return Padding(
-      // 冷启动定位锚点：引导**顶部**对齐视口顶（见 [_jumpToLatest]）。
-      key: _emptyGuideAnchor,
-      padding: const EdgeInsets.only(top: 32),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // 88px 品牌整卡圆角方（原型 brand-empty 的 .brand-logo；
-          // 圆角与透明外沿已烘焙在位图里 → 不叠二次裁剪，见 brand_card.dart）。
-          //
-          // ⚠️ **空态的入口图标就是这张卡**（原型 brand-empty 镜头：空态不再另挂
-          //   顶部浮层 → 同屏只一个品牌图标）→ 可点进入口页，并挂 Hero 共享元素
-          //   → 与入口页大头像「原位放大」接续。
-          Semantics(
-            button: true,
-            label: 'CC · 打开入口页',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _open(context, '/hub'),
-              child: const BrandCard(
-                role: BrandImageRole.chatIcon,
-                key: Key('chat-empty-logo'),
-                size: 88,
-                heroTag: kCcBrandHeroTag,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
           Text(
-            '我是 CC',
+            _emptyGuideTitle,
             key: const Key('chat-empty-title'),
-            textAlign: TextAlign.center,
+            textAlign: TextAlign.start,
             style: TextStyle(
-              fontSize: AppFontScale.h3.size,
-              fontWeight: AppFontScale.h3.weight,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              height: 1.35,
+              letterSpacing: -0.88,
               color: tokens.color('text'),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             _emptyGuideSubtitle,
-            textAlign: TextAlign.center,
+            key: const Key('chat-empty-subtitle'),
+            textAlign: TextAlign.start,
             style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              height: AppFontScale.bodySmall.lineHeight,
+              fontSize: AppFontScale.micro.size,
+              height: AppFontScale.micro.lineHeight,
               color: tokens.color('sub'),
             ),
           ),
@@ -1216,7 +1134,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
             const SizedBox(height: 12),
             Text(
               ChatCopy.noKeyGuide,
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.start,
               style: TextStyle(
                 fontSize: AppFontScale.bodySmall.size,
                 height: AppFontScale.bodySmall.lineHeight,
@@ -1232,43 +1150,15 @@ class _ChatPageState extends ConsumerState<ChatPage>
             ),
             disabled:
                 ref.watch(chatControllerProvider).draft.isNotEmpty ||
-                _pendingAttachment != null,
+                _pendingAttachments.isNotEmpty,
             onSelected: (scenario) {
               final controller = ref.read(chatControllerProvider.notifier);
               if (ref.read(chatControllerProvider).draft.isNotEmpty ||
-                  _pendingAttachment != null) {
+                  _pendingAttachments.isNotEmpty) {
                 return;
               }
               controller.setDraft(scenario.draft);
             },
-          ),
-          // 页面入口提示行（两种空态都有；无密钥与离线同样可用）。
-          const SizedBox(height: 8),
-          Text(
-            _emptyGuideNavHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('sub'),
-            ),
-          ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpacing.sp2,
-            children: <Widget>[
-              for (final (label, route) in <(String, String)>[
-                ('今天', '/today'),
-                ('个人记忆', '/personal-memory'),
-              ])
-                TextButton(
-                  onPressed: () => _open(context, route),
-                  style: TextButton.styleFrom(
-                    foregroundColor: tokens.color('blue-d'),
-                    minimumSize: const Size(44, 44),
-                  ),
-                  child: Text(label),
-                ),
-            ],
           ),
           if (noKey) ...<Widget>[
             const SizedBox(height: 4),
@@ -1391,5 +1281,91 @@ class _UndoWindowGateState extends State<_UndoWindowGate> {
     final withinWindow =
         DateTime.now().difference(widget.completedAt) < _undoWindow;
     return widget.builder(withinWindow);
+  }
+}
+
+class _BriefingReceipt extends ConsumerWidget {
+  const _BriefingReceipt({required this.id, required this.card});
+  final String id;
+  final CardPayload card;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(chatControllerProvider.notifier);
+    final pending = controller.briefingProposalId == id;
+    final canUndo =
+        ref.watch(
+          briefingPreferencesProvider.select((value) => value.value?.undo?.id),
+        ) ==
+        id;
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  card.summary,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                canUndo ? '已更新' : card.statusLabel,
+                style: TextStyle(fontSize: 12, color: tokens.color('green')),
+              ),
+            ],
+          ),
+          for (final field in card.fields)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                children: [
+                  Text(
+                    field.label,
+                    style: TextStyle(color: tokens.color('sub')),
+                  ),
+                  Text(field.value),
+                ],
+              ),
+            ),
+          if (pending || canUndo)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                spacing: 10,
+                children: [
+                  if (pending) ...[
+                    FilledButton(
+                      onPressed: () => controller.changeBriefing(id, 'apply'),
+                      child: const Text('确认修改'),
+                    ),
+                    TextButton(
+                      onPressed: () => controller.changeBriefing(id, 'cancel'),
+                      child: const Text('取消'),
+                    ),
+                  ] else if (canUndo)
+                    OutlinedButton(
+                      onPressed: () => controller.changeBriefing(id, 'undo'),
+                      child: const Text('撤销修改'),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

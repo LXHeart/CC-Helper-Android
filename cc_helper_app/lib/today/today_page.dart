@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../agent/commands/command_outcome.dart';
 import '../agent/commands/scheduled_task_commands.dart'
     show scheduledTaskOnceAwaitingScan;
@@ -17,6 +18,7 @@ import '../core_logic/scheduled_task/scheduled_task.dart'
 import '../data_center/data_center_controller.dart' hide todayIso;
 import '../data_center/data_center_models.dart';
 import '../data_center/module_detail_page.dart';
+import '../data_center/module_form_page.dart';
 import '../data_center/dc_writes.dart';
 import '../notify/missed_reminders.dart';
 import '../notify/notify_prefs.dart' show loadNotifyPrefs;
@@ -30,7 +32,7 @@ import '../storage/storage_service.dart' show TodoStore;
 import '../storage/storage_session.dart' show storageSessionProvider;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
-import '../widgets/round_icon_button.dart';
+import '../data_center/data_center_widgets.dart';
 import 'daily_plan_page.dart' show DailyPlanPage;
 import 'scheduled_task_center_page.dart'
     show
@@ -87,11 +89,7 @@ class TodayPage extends ConsumerStatefulWidget {
     super.key,
     this.initialRange = ScheduleRange.today,
     this.groupingOverride,
-    this.embedded = false,
   });
-
-  /// Removes nested back navigation and system padding inside the hub.
-  final bool embedded;
 
   /// Widget navigation opens the same range shown on the desktop.
   final ScheduleRange initialRange;
@@ -245,43 +243,45 @@ class _TodayPageState extends ConsumerState<TodayPage>
         : const SizedBox.shrink();
     // PA-2B · 定时任务入口行（下一个即将执行的生效中任务；没有就不渲染）。
     final scheduledTaskEntry = _scheduledTaskEntry(tokens);
+    // E1 · 今日空态口径：五个来源都读成功（不在读、无失败）且都没有事项。
+    final allSourcesEmpty =
+        _range == ScheduleRange.today &&
+        <_ScheduleSource>[todos, schedule, expiry, habits, sleep].every(
+          (_ScheduleSource s) =>
+              !s.loading && s.error == null && s.items.isEmpty,
+        );
     return Scaffold(
       appBar: AppBar(
-        primary: !widget.embedded,
         automaticallyImplyLeading: false,
-        centerTitle: !widget.embedded,
+        centerTitle: false,
         title: const Text('日常安排'),
-        leading: !widget.embedded && Navigator.of(context).canPop()
-            ? RoundIconButton(
-                icon: 'back',
-                semanticLabel: '返回',
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
         actions: <Widget>[
-          RoundIconButton(
-            icon: 'refresh',
-            iconSize: 20,
-            semanticLabel: '刷新日常安排',
-            onPressed: _refresh,
+          Semantics(
+            label: '刷新日常安排',
+            button: true,
+            onTap: _refresh,
+            excludeSemantics: true,
+            child: IconButton(
+              icon: LineIcon('refresh', size: 18, color: tokens.color('sub')),
+              tooltip: '刷新日常安排',
+              onPressed: _refresh,
+            ),
           ),
+          if (Navigator.canPop(context))
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              onPressed: () => Navigator.maybePop(context),
+              icon: LineIcon('back', size: 18, color: tokens.color('sub')),
+            ),
         ],
       ),
       body: SafeArea(
-        top: !widget.embedded,
-        bottom: !widget.embedded,
         child: ListView(
           key: const Key('schedule-list'),
           padding: const EdgeInsets.only(top: 4, bottom: 24),
           children: <Widget>[
             // 批 P0-3 · 提醒必达：未送达提醒置顶（打开应用即见）。
             if (missedItems.isNotEmpty) _missedSection(missedItems),
-            // PA-2A · 今日规划入口行（设计 :350「入口挂在今天页顶部」）：
-            //   **不改**下方五个常驻 section 与未送达置顶区的既有结构。
-            if (ritualEnabled) _dailyPlanEntry(tokens),
-            // PA-2B · 定时任务入口行（设计第四章 §9-C7：设置页 + 今日页双入口；
-            //   只放一行「下一个即将执行的任务」，没有生效中任务时不白占位）。
-            ?scheduledTaskEntry,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
               child: Column(
@@ -292,100 +292,107 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     runSpacing: 8,
                     children: <Widget>[
                       for (final range in ScheduleRange.values)
-                        ChoiceChip(
+                        DataCenterChip(
                           key: ValueKey<String>('schedule-range-${range.name}'),
-                          label: Text(range.label),
-                          // ChoiceChip merges its label style without resolving
-                          // WidgetStateTextStyle; use the current state explicitly.
-                          labelStyle: TextStyle(
-                            fontSize: AppFontScale.bodySmall.size,
-                            fontWeight: _range == range
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: tokens.color(
-                              _range == range ? 'chart-text' : 'text-2',
-                            ),
-                            fontFamilyFallback: AppFontScale.sansStack,
-                          ),
+                          label: range.label,
                           selected: _range == range,
-                          showCheckmark: false,
-                          onSelected: (_) => setState(() => _range = range),
+                          onTap: () => setState(() => _range = range),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
                   Text(
                     _rangeLabel,
-                    style: TextStyle(color: tokens.color('sub')),
+                    style: TextStyle(fontSize: 11, color: tokens.color('sub')),
                   ),
                 ],
               ),
             ),
-            // PA-1A：时间轴排布与冲突提示（新增分支；不改下面五个常驻
-            // section 与未送达置顶区的既有结构）。
-            timelineSection,
-            if (grouping == ScheduleGrouping.module) ...<Widget>[
-              _section(
-                switch (_range) {
-                  ScheduleRange.today => '到期与逾期待办',
-                  ScheduleRange.next7Days => '待办',
-                  ScheduleRange.undated => '未定日期的待办',
-                },
-                _sourceRows(todos, switch (_range) {
-                  ScheduleRange.today => '今天没有到期或逾期的待办',
-                  ScheduleRange.next7Days => '未来7天没有到期待办',
-                  ScheduleRange.undated => '没有未定日期的待办',
-                }),
-                sectionId: 'todos',
-              ),
-              if (_range != ScheduleRange.undated)
+            // E1：五个来源都读成功且都没有事项 → 只显示一张空态卡
+            // （任一来源失败或仍在读时，由该 section 的失败行 / 加载行说明）。
+            if (allSourcesEmpty && grouping == ScheduleGrouping.module)
+              _emptyCard(tokens)
+            else ...<Widget>[
+              // PA-1A：时间轴排布与冲突提示（新增分支；不改下面五个常驻
+              // section 与未送达置顶区的既有结构）。
+
+              if (grouping == ScheduleGrouping.module) ...<Widget>[
                 _section(
                   switch (_range) {
-                    ScheduleRange.today => '今天的日程',
-                    ScheduleRange.next7Days => '日程',
-                    ScheduleRange.undated => '日程',
+                    ScheduleRange.today => '到期与逾期待办',
+                    ScheduleRange.next7Days => '待办',
+                    ScheduleRange.undated => '未定日期的待办',
                   },
-                  _sourceRows(schedule, switch (_range) {
-                    ScheduleRange.today => '今天没有日程',
-                    ScheduleRange.next7Days => '未来7天没有日程',
-                    ScheduleRange.undated => '没有日程',
+                  _sourceRows(todos, switch (_range) {
+                    ScheduleRange.today => '今天没有到期或逾期的待办',
+                    ScheduleRange.next7Days => '未来7天没有到期待办',
+                    ScheduleRange.undated => '没有未定日期的待办',
                   }),
-                  sectionId: 'schedule',
+                  sectionId: 'todos',
+                  trailing: _countText(tokens, todos, '项', 'todos'),
                 ),
-              if (_range != ScheduleRange.undated)
-                _section(
-                  '物品到期',
-                  _sourceRows(
-                    expiry,
-                    _range == ScheduleRange.today ? '没有临期或过期的物品' : '未来7天没有到期物品',
+                if (_range != ScheduleRange.undated)
+                  _section(
+                    switch (_range) {
+                      ScheduleRange.today => '今天的日程',
+                      ScheduleRange.next7Days => '日程',
+                      ScheduleRange.undated => '日程',
+                    },
+                    _sourceRows(schedule, switch (_range) {
+                      ScheduleRange.today => '今天没有日程',
+                      ScheduleRange.next7Days => '未来7天没有日程',
+                      ScheduleRange.undated => '没有日程',
+                    }),
+                    sectionId: 'schedule',
+                    trailing: _countText(tokens, schedule, '项', 'schedule'),
                   ),
-                  sectionId: 'expiry',
+                if (_range != ScheduleRange.undated)
+                  _section(
+                    '物品到期',
+                    _sourceRows(
+                      expiry,
+                      _range == ScheduleRange.today
+                          ? '没有临期或过期的物品'
+                          : '未来7天没有到期物品',
+                    ),
+                    sectionId: 'expiry',
+                    trailing: _countText(tokens, expiry, '件', 'expiry'),
+                  ),
+              ] else
+                ..._dateSections(todos, expiry, schedule),
+              if (_range == ScheduleRange.today)
+                _section(
+                  '今天的习惯',
+                  _sourceRows(habits, '今天没有习惯'),
+                  sectionId: 'habits',
+                  trailing: _countText(tokens, habits, '项', 'habits'),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sp4,
+                    vertical: 12,
+                  ),
+                  child: TextButton(
+                    onPressed: () =>
+                        setState(() => _range = ScheduleRange.today),
+                    child: const Text('查看今天的习惯'),
+                  ),
                 ),
-            ] else
-              ..._dateSections(todos, expiry, schedule),
-            if (_range == ScheduleRange.today)
-              _section(
-                '今天的习惯',
-                _sourceRows(habits, '今天没有习惯'),
-                sectionId: 'habits',
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sp4,
-                  vertical: 12,
+              if (_range == ScheduleRange.today)
+                _section(
+                  '昨晚睡眠',
+                  _sourceRows(sleep, '昨晚还没有睡眠记录'),
+                  sectionId: 'sleep',
                 ),
-                child: TextButton(
-                  onPressed: () => setState(() => _range = ScheduleRange.today),
-                  child: const Text('查看今天的习惯'),
-                ),
-              ),
-            if (_range == ScheduleRange.today)
-              _section(
-                '昨晚睡眠',
-                _sourceRows(sleep, '昨晚还没有睡眠记录'),
-                sectionId: 'sleep',
-              ),
+            ],
+            // 原型 today / today-empty 的两个新增入口（只在「今天」范围出现：
+            // 未来七天与未定日期不猜新记录的归属日）。
+            if (_range == ScheduleRange.today) _addRow(tokens),
+            if (!allSourcesEmpty || grouping != ScheduleGrouping.module)
+              timelineSection,
+            if (ritualEnabled) _dailyPlanEntry(tokens),
+            ?scheduledTaskEntry,
           ],
         ),
       ),
@@ -403,6 +410,103 @@ class _TodayPageState extends ConsumerState<TodayPage>
     if (source.loading) return _loading();
     if (source.error != null) return _error(source.error!);
     return _rows(source.items, null, empty);
+  }
+
+  /// 小节计数（读成功且有条目才显示；空态与失败由内容行自己说明）。
+  Widget? _countText(
+    AppTokenSet tokens,
+    _ScheduleSource source,
+    String unit,
+    String id,
+  ) {
+    if (source.loading || source.error != null || source.items.isEmpty) {
+      return null;
+    }
+    return Text(
+      '${source.items.length} $unit',
+      key: ValueKey<String>('today-count-$id'),
+      style: TextStyle(
+        fontSize: AppFontScale.micro.size,
+        color: tokens.color('sub'),
+      ),
+    );
+  }
+
+  /// 今日空态卡（只在五个来源都读成功且都没有事项时出现）。
+  Widget _emptyCard(AppTokenSet tokens) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 8, AppSpacing.sp4, 14),
+    child: Container(
+      key: const ValueKey<String>('today-empty'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sp4,
+        vertical: AppSpacing.sp5,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.color('card'),
+        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '今天暂无安排',
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              fontWeight: FontWeight.w600,
+              color: tokens.color('text'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sp1),
+          Text(
+            '待办、日程、物品到期、习惯与昨晚睡眠都没有新内容，可直接新增。',
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: 1.45,
+              color: tokens.color('sub'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// 底部两个新增入口（原型 today / today-empty 的按钮对）。
+  Widget _addRow(AppTokenSet tokens) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 0, AppSpacing.sp4, 8),
+    child: Row(
+      children: <Widget>[
+        Expanded(
+          child: FilledButton(
+            key: const ValueKey<String>('today-add-todo'),
+            onPressed: () => _openAdd(DataCenterModule.todo),
+            style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
+            child: const Text('新增待办'),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sp2),
+        Expanded(
+          child: FilledButton.tonal(
+            key: const ValueKey<String>('today-add-schedule'),
+            onPressed: () => _openAdd(DataCenterModule.schedule),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              backgroundColor: tokens.color('block'),
+              foregroundColor: tokens.color('text'),
+            ),
+            child: const Text('新增日程'),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// 打开新增表单；返回后刷新（新记录要立刻出现在今天页）。
+  Future<void> _openAdd(DataCenterModule module) async {
+    await Navigator.of(context).push<void>(
+      IslandRoute<void>(builder: (_) => ModuleFormPage(module: module)),
+    );
+    if (mounted) await _refresh();
   }
 
   List<Widget> _dateSections(
@@ -920,7 +1024,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   Future<void> _openItem(TodayItem item) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      IslandRoute<void>(
         builder: (_) => ModuleDetailPage(module: item.module, id: item.id),
       ),
     );
@@ -1003,7 +1107,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   Future<void> _openTodo(String todoId) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      IslandRoute<void>(
         builder: (_) =>
             ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
       ),
@@ -1276,7 +1380,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        '今日规划',
+                        '每日规划',
                         style: TextStyle(
                           fontSize: AppFontScale.rowTitle.size,
                           fontWeight: AppFontScale.rowTitle.weight,
@@ -1307,9 +1411,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   /// 打开「今日规划」页；返回后刷新今天页（顺延 / 确认可能改了待办）。
   Future<void> _openDailyPlan() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const DailyPlanPage()),
-    );
+    await Navigator.of(context)
+        .push<void>(IslandRoute<void>(builder: (_) => const DailyPlanPage()));
     if (mounted) await _refresh();
   }
 
@@ -1427,7 +1530,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   /// 打开定时任务中心页；返回后刷新今天页（入口行要按最新任务重算）。
   Future<void> _openScheduledTaskCenter() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
+      IslandRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
     );
     if (mounted) await _refresh();
   }
@@ -1438,41 +1541,39 @@ class _TodayPageState extends ConsumerState<TodayPage>
     Widget? trailing,
     String? sectionId,
   }) {
-    final titleText = Text(
-      title,
-      style: TextStyle(
-        fontSize: AppFontScale.bodySmall.size,
-        fontWeight: FontWeight.w600,
-        // 原型 letter-spacing .02em（随字号换算）。
-        letterSpacing: AppFontScale.bodySmall.size * 0.02,
-        color: AppTokens.of(Theme.of(context).brightness).color('sub'),
-      ),
-    );
-    return Column(
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    return DataCenterCard(
       key: sectionId == null
           ? null
           : ValueKey<String>('today-section-$sectionId'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        // .sec-title：14/600、sub 色、padding 18px 16px 8px（index.html:75）。
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.sp4,
-            18,
-            AppSpacing.sp4,
-            AppSpacing.sp2,
-          ),
-          child: trailing == null
-              ? titleText
-              : Row(
-                  children: <Widget>[
-                    Expanded(child: titleText),
-                    trailing,
-                  ],
-                ),
+      margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+            ),
+            content,
+          ],
         ),
-        content,
-      ],
+      ),
     );
   }
 
@@ -1500,26 +1601,18 @@ class _TodayPageState extends ConsumerState<TodayPage>
       );
     }
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Padding(
-      // .grp margin：左右 16、下 14（index.html:78），与提示行共用同一版心。
-      padding: const EdgeInsets.fromLTRB(AppSpacing.sp4, 0, AppSpacing.sp4, 14),
-      child: Material(
-        color: tokens.color('card'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (final (index, item) in items.indexed) ...<Widget>[
-                if (index > 0) _divider(tokens),
-                _row(item, tokens),
-              ],
-            ],
+    return Column(
+      children: [
+        for (final item in items)
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            decoration: BoxDecoration(
+              border: Border.all(color: tokens.color('line')),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: _row(item, tokens),
           ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -1552,11 +1645,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
       onTap: () => _openItem(item),
       // .row：最小高 58、左右 16、上下 10（index.html:79）。
       child: Container(
-        constraints: const BoxConstraints(minHeight: 58),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sp4,
-          vertical: 10,
-        ),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         child: Row(
           children: <Widget>[
             // C2：24 栅格线性图标，色跟主文字（shots-chat.js:149-159）。
@@ -1582,8 +1672,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   Text(
                     item.title,
                     style: TextStyle(
-                      fontSize: AppFontScale.rowTitle.size,
-                      fontWeight: AppFontScale.rowTitle.weight,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                       height: AppFontScale.rowTitle.lineHeight,
                       color: tokens.color('text'),
                     ),
@@ -1593,7 +1683,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   Text(
                     item.reason,
                     style: TextStyle(
-                      fontSize: AppFontScale.micro.size,
+                      fontSize: 11,
                       height: 1.45,
                       color: tokens.color('sub'),
                     ),

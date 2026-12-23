@@ -408,6 +408,8 @@ void main() {
   testWidgets('工具目录大字号下仍可筛选并打开换算', (tester) async {
     await pumpTool(tester, const LocalToolsPage(), dark: true, largeText: true);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const Key('tool-search-toggle')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '温度');
     await tester.pumpAndSettle();
     expect(find.text('单位换算'), findsOneWidget);

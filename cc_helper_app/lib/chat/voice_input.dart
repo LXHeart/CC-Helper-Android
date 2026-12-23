@@ -7,12 +7,12 @@
 //
 // 【职责分层】
 //   · 本文件只管**流程**（按下 / 松手 / 计时 / 权限 / 识别 / 失败口径）；
-//   · **采集**在 `ai/voice_recorder.dart`，**识别**在 `ai/dio_asr_client.dart`；
+//   · 采集与本机听写由录音器负责，云端识别仅在本机未取得结果时使用；
 //   · **界面**在 `chat/widgets/chat_composer.dart`（本文件不含控件）。
 //
 // 【关键口径】
 //   · 按下 → 权限检查（未授权先申请；**被拒不碰麦克风**）→ 开始录音；
-//   · 松手 / 60s 到点 → 同步提交语音消息 → 停止 → 识别 → 整理；
+//   · 录音中实时展示转写，松手或 60s 到点才提交语音消息；
 //   · 结果原地更新；整理失败时回退本地清理；
 //   · 识别失败 → 同一消息显示可读原因，不执行业务；音频不持久化，
 //     「再按住说一次」即重试路径；
@@ -152,6 +152,11 @@ class VoiceInputController extends ChangeNotifier {
   /// this replaces [onRecognized]; its result future completes exactly once.
   void Function(VoiceSubmission submission)? onSubmitted;
 
+  /// 仅供按住期间的浮层显示，不写入草稿或消息历史。
+  ValueChanged<String?>? onTranscript;
+
+  String? _liveText;
+  int _recordingId = 0;
   VoiceSubmission? _activeSubmission;
 
   Completer<VoiceSubmissionResult>? _submissionCompletion;
@@ -192,7 +197,7 @@ class VoiceInputController extends ChangeNotifier {
   ///   的悬空录音）。
   Future<void> press() async {
     if (_disposed) return;
-    if (_busy) return;
+    if (_busy || _stopping) return;
     if (_state.phase == VoiceInputPhase.recording) return;
     if (_state.phase == VoiceInputPhase.recognizing) return;
     if (_state.phase == VoiceInputPhase.polishing) return;
@@ -218,7 +223,15 @@ class VoiceInputController extends ChangeNotifier {
       }
       if (!_pressed) return;
       try {
-        await recorder.start();
+        final id = ++_recordingId;
+        _liveText = null;
+        await recorder.start(
+          onTranscript: (text) {
+            if (_disposed || id != _recordingId) return;
+            _liveText = text;
+            if (_pressed) onTranscript?.call(text);
+          },
+        );
       } on Object {
         _pressed = false;
         _emit(
@@ -231,6 +244,7 @@ class VoiceInputController extends ChangeNotifier {
       }
       if (!_pressed) {
         // 录音启动期间用户已松手 → **立刻丢弃**（不识别、不回填）。
+        _clearTranscript();
         await recorder.cancel();
         return;
       }
@@ -244,7 +258,12 @@ class VoiceInputController extends ChangeNotifier {
     }
   }
 
-  /// 松手（**停止录音 → 送识别**）。
+  void _clearTranscript() {
+    _recordingId++;
+    _liveText = null;
+  }
+
+  /// 松手提交本条语音。
   ///
   /// ⚠️ **D-B5-02（C2 · P2）· 同步重入闸**：60s 自动收尾与用户松手**同拍**时，
   ///   phase 守卫失效（phase 要到 `stop()` 返回后才转 `recognizing`）→ 两路都
@@ -288,6 +307,7 @@ class VoiceInputController extends ChangeNotifier {
         _submissionCompletion = null;
       }
       _activeSubmission = null;
+      _clearTranscript();
       _stopping = false;
     }
   }
@@ -301,6 +321,7 @@ class VoiceInputController extends ChangeNotifier {
     // ⚠️ 已在收尾（stop 在途）→ **不重复动录音器**（否则与 stop 抢同一个句柄）。
     if (_stopping) return;
     _stopping = true;
+    _clearTranscript();
     _timer?.cancel();
     _timer = null;
     try {
@@ -349,40 +370,40 @@ class VoiceInputController extends ChangeNotifier {
       audio.fillRange(0, audio.length, 0);
       return;
     }
-    late final AsrResult asrResult;
+    var transcript = _liveText?.trim() ?? '';
     try {
       _activeSubmission?.capture(Uint8List.fromList(audio));
       if (_disposed) return;
-      _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
-      if (_disposed) return;
-      try {
-        asrResult = await asrClient.recognize(
-          AsrRequest(audio: audio, format: 'aac'),
+      if (transcript.isEmpty) {
+        _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
+        if (_disposed) return;
+        final result = await asrClient.recognize(
+          AsrRequest(audio: audio, format: 'wav'),
         );
-      } on AsrError catch (error) {
-        _emit(
-          VoiceInputState(
-            phase: VoiceInputPhase.failed,
-            message: ChatCopy.voiceFailureCopy(error),
-          ),
-        );
-        return;
-      } on Object {
-        _emit(
-          const VoiceInputState(
-            phase: VoiceInputPhase.failed,
-            message: ChatCopy.voiceFailed,
-          ),
-        );
-        return;
+        transcript = result.text;
       }
+    } on AsrError catch (error) {
+      _emit(
+        VoiceInputState(
+          phase: VoiceInputPhase.failed,
+          message: ChatCopy.voiceFailureCopy(error),
+        ),
+      );
+      return;
+    } on Object {
+      _emit(
+        const VoiceInputState(
+          phase: VoiceInputPhase.failed,
+          message: ChatCopy.voiceFailed,
+        ),
+      );
+      return;
     } finally {
       // Do not clear until an in-flight ASR has consumed the exact request bytes.
       audio.fillRange(0, audio.length, 0);
     }
-    final result = asrResult;
     if (_disposed) return;
-    final source = cleanVoiceText(result.text);
+    final source = cleanVoiceText(transcript);
     if (source.isEmpty) {
       _emit(
         const VoiceInputState(
@@ -526,6 +547,8 @@ class VoiceInputController extends ChangeNotifier {
     //   已销毁的界面（与 `_disposed` 守卫双管）。
     onRecognized = null;
     onSubmitted = null;
+    onTranscript = null;
+    _clearTranscript();
     final pendingSubmission = _submissionCompletion;
     if (pendingSubmission != null && !pendingSubmission.isCompleted) {
       pendingSubmission.complete(

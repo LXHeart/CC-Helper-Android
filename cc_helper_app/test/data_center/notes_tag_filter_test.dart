@@ -72,6 +72,8 @@ Future<void> _pumpList(
     ),
   );
   await _settle(tester);
+  await tester.tap(find.byKey(const Key('dc-search-toggle')));
+  await _settle(tester);
 }
 
 /// 固定「现在」：2026-12-08 17:20（与 note_editor_page_test 同一缝）。
@@ -145,7 +147,7 @@ void main() {
     expect(find.text('今天的购物单'), findsOneWidget);
     expect(find.text('上个月的购物单'), findsNothing);
 
-    await tester.tap(find.text('全部时间'));
+    await tester.tap(find.text('全部'));
     await _settle(tester);
     expect(find.text('上个月的购物单'), findsOneWidget);
   });
@@ -163,7 +165,7 @@ void main() {
     await _settle(tester);
     await tester.tap(find.byKey(const Key('dc-note-tag-manage')));
     await _settle(tester);
-    expect(find.text('管理标签'), findsOneWidget);
+    expect(find.text('笔记标签'), findsOneWidget);
 
     await tester.tap(find.text('改名'));
     await _settle(tester);
@@ -208,7 +210,7 @@ void main() {
     await _pumpList(tester, session);
     await tester.tap(find.byKey(const Key('dc-note-tag-manage')));
     await _settle(tester);
-    expect(find.text('管理标签'), findsOneWidget);
+    expect(find.text('笔记标签'), findsOneWidget);
 
     // ① 输入新名保存 → 先出现强确认框（title 写明新旧名；scopeLines 如实：
     //    连带 2 条笔记、正文不动、不可撤销），此时 renameTag 尚未执行。
@@ -391,7 +393,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('dc-category-manage')));
     await _settle(tester);
-    expect(find.text('管理分类'), findsOneWidget);
+    expect(find.text('物品分类'), findsOneWidget);
 
     // ① 失败态：把「零食」改成重名「食品」→ 仓储 ToolWriteException 就地透传
     //    （弹层不关、输入保留，与改前一致）；**不弹标签强确认框**。
@@ -481,7 +483,7 @@ void main() {
   testWidgets('编辑页加标签：最多 3 个，第 4 个就地报错；保存后行内显示', (tester) async {
     final session = await _buildSession(FakeRawStore());
     await _pumpList(tester, session);
-    await tester.tap(find.text('新增笔记'));
+    await tester.tap(find.text('新增记录'));
     await _settle(tester);
 
     await tester.enterText(
@@ -490,6 +492,8 @@ void main() {
     );
     for (final tag in <String>['购物', '冰箱', '待办']) {
       await tester.enterText(find.byKey(const Key('note-tag-input')), tag);
+      await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('note-tag-add')));
       await _settle(tester);
       expect(
@@ -498,6 +502,8 @@ void main() {
       );
     }
     await tester.enterText(find.byKey(const Key('note-tag-input')), '第四个');
+    await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('note-tag-add')));
     await _settle(tester);
     expect(find.byKey(const Key('note-tag-error')), findsOneWidget);
@@ -519,11 +525,13 @@ void main() {
     });
     final session = await _buildSession(FakeRawStore());
     await _pumpList(tester, session);
-    await tester.tap(find.text('新增笔记'));
+    await tester.tap(find.text('新增记录'));
     await _settle(tester);
 
     for (final tag in <String>['购物', '冰箱', '待办', '工作', '周报']) {
       await tester.enterText(find.byKey(const Key('note-tag-input')), tag);
+      await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('note-tag-add')));
       await _settle(tester);
       expect(
@@ -536,6 +544,8 @@ void main() {
 
     // 第 6 个就地报错，文案为**设置值** 5（不是默认 3）。
     await tester.enterText(find.byKey(const Key('note-tag-input')), '第六个');
+    await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('note-tag-add')));
     await _settle(tester);
     expect(find.byKey(const Key('note-tag-error')), findsOneWidget);

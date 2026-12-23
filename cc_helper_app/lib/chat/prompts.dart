@@ -84,7 +84,7 @@ class ChatCopy {
   /// 文件入口暂不可用（授权冻结项）。
   static const String attachNotAvailable = '添加文件暂不可用。';
 
-  // ── 拍照与单文件附件（第二层契约 · 方案 A · 2026-12-04）──────────────────
+  // ── 对话附件 ───────────────────────────────────────────────────────────────
   //
   // 【失败文案】前 8 条与原生错误码一一对应（见 attachment_channel.dart 的映射）；
   // 后 4 条只在 Dart 侧产生。一句话、可直接读出、不回显内部细节。
@@ -120,6 +120,18 @@ class ChatCopy {
   /// 其它未归类失败，或原生返回的结构不符合契约。
   static const String attachmentFailed = '附件没添加成功，请再试一次。';
 
+  /// 所选图片超过每条消息的剩余配额。
+  static const String attachmentImageQuotaExceeded =
+      '每条消息最多添加 9 张图片，多出的图片没有添加。';
+
+  /// 所选非图片文件超过每条消息的剩余配额。
+  static const String attachmentFileQuotaExceeded =
+      '每条消息最多添加 3 个文件，多出的文件没有添加。';
+
+  /// 图片与文件两套配额都已用完。
+  static const String attachmentAllQuotasReached =
+      '这条消息的图片和文件数量都已达到上限。';
+
   /// 发送时缓存文件已经不在了（系统清过缓存）。
   ///
   /// ⚠️ 这句只在发送 / 重试时落到**失败气泡**上：那时输入区的附件条已随发送
@@ -140,9 +152,6 @@ class ChatCopy {
 
   /// 附件条的移除钮（无障碍标签）。
   static const String attachmentRemove = '移除附件';
-
-  /// 附件条的「点一下重新选文件」（无障碍标签；已有附件 → 替换）。
-  static const String attachmentReplace = '更换附件，重新选文件';
 
   /// 附件条的无障碍读法：`附件：文件名，大小或页数`。
   static String attachmentBarLabel(String name, String detail) =>
@@ -191,6 +200,119 @@ class ChatCopy {
   /// 图片 / PDF 页因为总量超过上限、从末尾丢掉时的说明。
   static const String attachmentImagesDroppedNote =
       '（图片内容超过上限，有 {dropped} 张没能附上，只附了前 {kept} 张。）';
+
+  /// 整条消息的图片压缩到最小档仍放不进模型额度（8 MiB）。
+  static const String attachmentImageBudgetExceeded =
+      '图片总量超过了模型可接收的上限，压缩后仍无法发送；请减少图片后重试。';
+
+  /// 发送前正在压缩整条消息的图片。
+  static const String attachmentCompressing = '正在压缩图片，请稍候…';
+
+  /// 全屏图片预览里，缓存文件已经不在。
+  static const String attachmentPreviewMissing = '图片已失效，请重新添加。';
+
+  /// 附件缓存整目录被清掉，草稿里未发送的附件随之移除。
+  static const String attachmentCacheCleared = '缓存已清理，未发送的附件已移除。';
+
+  // ── 相册页 ─────────────────────────────────────────────────────────────────
+
+  /// 相册查询失败。
+  static const String attachmentAlbumUnavailable =
+      '读取本机相册失败，请重试或改用系统照片选择器。';
+
+  /// 相册权限被拒说明（不强迫开放整个相册）。
+  static const String attachmentAlbumPermissionDenied =
+      '没有相册访问权限。可以用系统照片选择器挑选照片，不必开放整个相册。';
+
+  /// 相册权限被永久拒绝说明。
+  static const String attachmentAlbumPermissionBlocked =
+      '相册访问权限已关闭。可以到系统设置里开启，或直接用系统照片选择器选图。';
+
+  /// 本机相册里没有照片。
+  static const String attachmentAlbumEmpty = '相册里还没有照片。';
+
+  /// 相册页的操作与说明。
+  static const String attachmentAlbumTitle = '选择照片';
+
+  /// 相册页「所有照片」分组标题。
+  static const String attachmentAlbumAllPhotos = '所有照片';
+
+  /// 相册页「允许访问相册」按钮。
+  static const String attachmentAlbumAllow = '允许访问相册';
+
+  /// 相册页「用系统照片选择器」按钮。
+  static const String attachmentAlbumSystemPicker = '用系统照片选择器';
+
+  /// 相册页「去系统设置」按钮。
+  static const String attachmentAlbumOpenSettings = '去系统设置';
+
+  /// 相册页「加载更多」按钮。
+  static const String attachmentAlbumLoadMore = '加载更多';
+
+  /// 相册页「重试」按钮。
+  static const String attachmentAlbumRetry = '重试';
+
+  /// 相册页「取消」按钮。
+  static const String attachmentAlbumCancel = '取消';
+
+  /// 相册页关闭预览无障碍标签。
+  static const String attachmentAlbumClosePreview = '关闭预览';
+
+  /// 相册页底部「完成 N / M」按钮文案。
+  static String attachmentAlbumDone(int selected, int limit) =>
+      '完成 $selected / $limit';
+
+  /// 附件面板里的照片计数。
+  static String attachmentPhotoCount(int used, int limit) => '$used / $limit 张';
+
+  /// 相册页勾选超过剩余配额时的提示。
+  static String attachmentAlbumLimitReached(int remaining) =>
+      remaining <= 0 ? '图片数量已达上限。' : '最多还能选择 $remaining 张图片。';
+
+  /// 相册页正在打开 / 查询。
+  static const String attachmentAlbumOpening = '正在打开相册…';
+
+  // ── 输入区附件面板 ─────────────────────────────────────────────────────────
+
+  /// 面板动作：相机。
+  static const String attachmentPanelCamera = '相机';
+
+  /// 面板动作：相册。
+  static const String attachmentPanelAlbum = '相册';
+
+  /// 面板动作：文件。
+  static const String attachmentPanelFile = '文件';
+
+  /// 面板照片区标题。
+  static const String attachmentPanelPhotos = '照片';
+
+  /// 面板照片区「全部」入口。
+  static const String attachmentPanelAll = '全部';
+
+  /// 面板照片区「允许」按钮。
+  static const String attachmentPanelAllow = '允许';
+
+  /// 面板照片区「系统选择器」兜底按钮。
+  static const String attachmentPanelSystemPicker = '系统选择器';
+
+  /// 面板照片区：未申请权限时的说明。
+  static const String attachmentPanelRecentHint = '允许访问相册后，可直接挑选最近照片';
+
+  /// 面板照片区：权限被拒时的说明。
+  static const String attachmentPanelDeniedHint =
+      '未获得相册权限，可用系统照片选择器选图';
+
+  /// 面板照片区：本机没有照片。
+  static const String attachmentPanelNoPhotos = '相册里还没有照片';
+
+  /// 面板照片区：最近照片读取失败。
+  static const String attachmentPanelRecentError = '最近照片读取失败';
+
+  /// 面板照片区：重试按钮。
+  static const String attachmentPanelRetry = '重试';
+
+  /// 面板照片区：图片筛选标签。
+  static const String attachmentFilterImage = '图片';
 
   /// 手势中断（**丢弃本次录音**，不发识别请求）。
   static const String voiceCancelled = '已取消这次录音。';

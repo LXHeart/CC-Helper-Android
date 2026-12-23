@@ -109,6 +109,7 @@ Map<String, dynamic> _item({
 
 /// 打开管理弹层（列表页 chips 行尾入口）。
 Future<void> _openManager(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('dc-category-manage')));
   await tester.tap(find.byKey(const Key('dc-category-manage')));
   await _settle(tester);
 }
@@ -169,13 +170,18 @@ void main() {
           ),
         );
         await _settle(tester);
-        final categoryChipRows = find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is ListView && widget.scrollDirection == Axis.horizontal,
+        if (find.byKey(const Key('dc-category-manage')).evaluate().isEmpty) {
+          await tester.tap(find.byKey(const Key('dc-search-toggle')));
+          await _settle(tester);
+        }
+
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+          ),
+          findsNothing,
         );
-        expect(categoryChipRows, findsNWidgets(2));
-        final categoryChipList = categoryChipRows.at(1);
-        await tester.drag(categoryChipList, const Offset(-1000, 0));
+        await tester.ensureVisible(find.byKey(const Key('dc-category-manage')));
         await _settle(tester);
         expect(find.byKey(const Key('dc-category-manage')), findsOneWidget);
         expect(find.text('管理分类'), findsOneWidget);
@@ -189,7 +195,7 @@ void main() {
         expect(find.byKey(const Key('dc-category-done')), findsOneWidget);
         final pageTitleFinder = find.descendant(
           of: find.byType(DataCenterAppBar),
-          matching: find.text('管理分类'),
+          matching: find.text('物品分类'),
         );
         expect(pageTitleFinder, findsOneWidget);
         final categoryRow = find.byKey(const Key('dc-category-row-c_snack'));
@@ -250,9 +256,12 @@ void main() {
         ),
       );
       await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-search-toggle')));
+      await _settle(tester);
       expect(find.text('管理分类'), findsOneWidget);
 
       await _openManager(tester);
+      expect(find.text('物品分类'), findsOneWidget);
       // 既有三行都在（默认分类 + 自建分类一并可见）。
       expect(find.text('食品'), findsWidgets);
       expect(find.byKey(const Key('dc-category-row-c_snack')), findsOneWidget);
@@ -266,6 +275,26 @@ void main() {
             .onPressed,
         isNull,
         reason: '空输入禁用确认',
+      );
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '   ',
+      );
+      await _settle(tester);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('dc-category-save')))
+            .onPressed,
+        isNull,
+        reason: '只含空格也按空名拒绝',
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('dc-category-name-input')))
+            .controller!
+            .text,
+        '   ',
+        reason: '拒绝后保留原输入',
       );
 
       // 超 10 字 → 仓储文案就地透传，弹层不关、输入保留。
@@ -356,6 +385,8 @@ void main() {
         ),
       );
       await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-search-toggle')));
+      await _settle(tester);
 
       await _openManager(tester);
       await tester.tap(
@@ -399,6 +430,194 @@ void main() {
       expect(find.text('膨化食品'), findsWidgets, reason: 'chip 与行标签都改名');
       expect(find.textContaining('零食'), findsNothing);
     });
+
+    testWidgets('items-categories：管理页计数正确，新增分类返回仍停原分类筛选', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_1', name: '牛奶', cat: 'c_food'),
+              _item(id: 'it_2', name: '薯片', cat: 'c_snack'),
+              _item(id: 'it_3', name: '可乐', cat: 'c_food'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.expiry),
+          ),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-search-toggle')));
+      await _settle(tester);
+
+      final snackChip = find.ancestor(
+        of: find.text('零食'),
+        matching: find.byType(DataCenterChip),
+      );
+      await tester.tap(snackChip.first);
+      await _settle(tester);
+      expect(find.text('薯片'), findsOneWidget);
+      expect(find.text('牛奶'), findsNothing);
+
+      await _openManager(tester);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_food')),
+          matching: find.textContaining('2 件'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_snack')),
+          matching: find.textContaining('1 件'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('dc-category-add')));
+      await _settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '饮料',
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-save')));
+      await _settle(tester);
+      expect(find.text('饮料'), findsOneWidget);
+      expect(find.text('0 件'), findsWidgets);
+
+      await _closeManager(tester);
+      expect(find.text('薯片'), findsOneWidget);
+      expect(find.text('牛奶'), findsNothing, reason: '返回后仍停在原分类筛选');
+    });
+
+    testWidgets('items-category-edit：两详情与筛选同步改名，保存失败后均保持旧值', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            items: <Map<String, dynamic>>[
+              _item(id: 'it_1', name: '牛奶', cat: 'c_snack'),
+              _item(id: 'it_2', name: '薯片', cat: 'c_snack'),
+            ],
+          ),
+        ),
+      );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleListPage(module: DataCenterModule.expiry),
+          ),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-search-toggle')));
+      await _settle(tester);
+
+      Future<void> rename(String value) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('dc-category-row-c_snack')),
+            matching: find.text('改名'),
+          ),
+        );
+        await _settle(tester);
+        expect(
+          tester
+              .widget<TextField>(
+                find.byKey(const Key('dc-category-name-input')),
+              )
+              .controller!
+              .text,
+          '零食',
+        );
+        await tester.enterText(
+          find.byKey(const Key('dc-category-name-input')),
+          value,
+        );
+        await _settle(tester);
+        await tester.tap(find.byKey(const Key('dc-category-save')));
+        await _settle(tester);
+      }
+
+      Future<void> expectBothDetailsShow(String name) async {
+        for (final title in <String>['牛奶', '薯片']) {
+          await tester.tap(find.text(title));
+          await _settle(tester);
+          expect(find.text(name), findsWidgets);
+          await tester.pageBack();
+          await _settle(tester);
+        }
+      }
+
+      await _openManager(tester);
+      await rename('膨化食品');
+      await _closeManager(tester);
+
+      final chip = find.ancestor(
+        of: find.text('膨化食品'),
+        matching: find.byType(DataCenterChip),
+      );
+      await tester.tap(chip.first);
+      await _settle(tester);
+      expect(find.text('牛奶'), findsOneWidget);
+      expect(find.text('薯片'), findsOneWidget);
+      await expectBothDetailsShow('膨化食品');
+
+      store.failWriteKeys.add(StorageKeys.main);
+      await _openManager(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('dc-category-row-c_snack')),
+          matching: find.text('改名'),
+        ),
+      );
+      await _settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('dc-category-name-input')),
+        '新名称',
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-save')));
+      await _settle(tester);
+      expect(find.text('保存失败，这条没能记上。'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('dc-category-name-input')))
+            .controller!
+            .text,
+        '新名称',
+        reason: '保存失败保留输入供重试',
+      );
+      await tester.tap(find.text('取消'));
+      await _settle(tester);
+      await _closeManager(tester);
+
+      expect(find.text('膨化食品'), findsWidgets);
+      expect(find.text('新名称'), findsNothing);
+      expect(find.text('牛奶'), findsOneWidget);
+      expect(find.text('薯片'), findsOneWidget);
+      await expectBothDetailsShow('膨化食品');
+    });
   });
 
   group('S11-5 · 删分类不删物（AD-037：物品保留、归类置空）', () {
@@ -432,6 +651,8 @@ void main() {
         ),
       );
       await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-search-toggle')));
+      await _settle(tester);
 
       // 先把筛选停在「零食」上（验证删除后的筛选对账）。
       // ⚠️ 「零食」同时出现在筛选 chip 与物品行标签上 → 点 chip 那一个。
@@ -449,31 +670,34 @@ void main() {
 
       await tester.tap(find.byKey(const Key('dc-category-manage')));
       await _settle(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('dc-category-row-c_snack')),
-          matching: find.text('删除'),
-        ),
-      );
-      await _settle(tester);
 
-      // 强确认：对象名 + 连带说明（含已处理件 → 2 件）+ 不可撤销。
-      expect(find.text('删除「零食」？'), findsOneWidget);
-      expect(find.text('将删除分类「零食」。'), findsOneWidget);
-      expect(find.text('分类下的 2 件物品会保留，归类改为「未分类」。'), findsOneWidget);
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
-      final initialCancel = tester.widget<TextButton>(
-        find.byKey(const Key('strong-confirm-cancel')),
-      );
-      final initialConfirm = tester.widget<OutlinedButton>(
-        find.byKey(const Key('dc-category-delete-confirm')),
-      );
-      expect(tester.binding.focusManager.primaryFocus, initialCancel.focusNode);
-      expect(initialConfirm.autofocus, isFalse);
-      expect(initialConfirm.focusNode!.hasFocus, isFalse);
+      Future<void> tapDelete() async {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('dc-category-row-c_snack')),
+            matching: find.text('删除'),
+          ),
+        );
+        await _settle(tester);
+      }
 
-      // 取消 → 零变更。
-      await tester.tap(find.text('取消'));
+      // 第一段：**先选迁入分类**（原型 items-category-delete-confirm）。
+      await tapDelete();
+      expect(find.text('迁入哪个分类？'), findsOneWidget);
+      expect(find.text('删除「零食」前，把 2 件物品迁到下面一个分类。未选择时不能删除。'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.byKey(const Key('dc-category-migrate-confirm')),
+            )
+            .onPressed,
+        isNull,
+        reason: '未选迁入目标时不能确认删除',
+      );
+      expect(find.text('删除「零食」？'), findsNothing, reason: '还没到强确认');
+
+      // 取消迁入 → 分类与物品都零变更。
+      await tester.tap(find.byKey(const Key('dc-category-migrate-cancel')));
       await _settle(tester);
       expect(
         await container.read(expiryRepositoryProvider).find('it_2'),
@@ -487,28 +711,50 @@ void main() {
         reason: '取消零变更',
       );
 
-      // 系统返回同样取消删除；关闭后焦点回到管理页顶栏的「完成」入口。
+      // 第二段：选「食品」→ 强确认说明迁入目标与件数 → 取消零变更。
+      await tapDelete();
+      await tester.tap(find.byKey(const Key('dc-category-migrate-c_food')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-migrate-confirm')));
+      await _settle(tester);
+
+      expect(find.text('删除「零食」？'), findsOneWidget);
+      expect(find.text('将删除分类「零食」。'), findsOneWidget);
+      expect(find.text('分类下的 2 件物品会迁到「食品」，物品本身不删除。'), findsOneWidget);
+      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      final initialCancel = tester.widget<TextButton>(
+        find.byKey(const Key('strong-confirm-cancel')),
+      );
+      final initialConfirm = tester.widget<OutlinedButton>(
+        find.byKey(const Key('dc-category-delete-confirm')),
+      );
+      expect(tester.binding.focusManager.primaryFocus, initialCancel.focusNode);
+      expect(initialConfirm.autofocus, isFalse);
+      expect(initialConfirm.focusNode!.hasFocus, isFalse);
+
+      await tester.tap(find.text('取消'));
+      await _settle(tester);
+      expect(
+        await container.read(expiryRepositoryProvider).find('it_2'),
+        isNotNull,
+      );
+      expect(
+        (await container.read(expiryRepositoryProvider).categories()).any(
+          (category) => category.id == 'c_snack',
+        ),
+        isTrue,
+        reason: '强确认取消时分类零变更',
+      );
+
+      // 第三段：系统返回取消（在迁入对话框上）→ 同样零变更。
       final managerReturnSemantics = tester.ensureSemantics();
       final managerReturn = tester.widget<TextButton>(
         find.byKey(const Key('dc-category-done')),
       );
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('dc-category-row-c_snack')),
-          matching: find.text('删除'),
-        ),
-      );
-      await _settle(tester);
-      final systemReturnCancel = tester.widget<TextButton>(
-        find.byKey(const Key('strong-confirm-cancel')),
-      );
-      expect(
-        tester.binding.focusManager.primaryFocus,
-        systemReturnCancel.focusNode,
-      );
+      await tapDelete();
       await tester.binding.handlePopRoute();
       await _settle(tester);
-      expect(find.text('删除「零食」？'), findsNothing);
+      expect(find.text('迁入哪个分类？'), findsNothing);
       expect(managerReturn.focusNode!.hasPrimaryFocus, isTrue);
       expect(
         await container.read(expiryRepositoryProvider).find('it_2'),
@@ -524,13 +770,11 @@ void main() {
       );
       managerReturnSemantics.dispose();
 
-      // 再删 → 确认 → 分类消失，物品保留、cat 置空。
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('dc-category-row-c_snack')),
-          matching: find.text('删除'),
-        ),
-      );
+      // 第四段：完整走完 → 物品迁到「食品」，原分类消失，物品不删。
+      await tapDelete();
+      await tester.tap(find.byKey(const Key('dc-category-migrate-c_food')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-category-migrate-confirm')));
       await _settle(tester);
       await tester.tap(find.byKey(const Key('dc-category-delete-confirm')));
       await _settle(tester);
@@ -544,16 +788,11 @@ void main() {
       final kept = await repo.list(includeHandled: true);
       expect(kept, hasLength(3), reason: '三件物品都保留（不删物）');
       final chips = await repo.find('it_2');
-      expect(chips!.categoryId, '', reason: '归类置空');
-      expect(chips.categoryName, '未分类');
+      expect(chips!.categoryId, 'c_food', reason: '迁到「食品」');
+      expect(chips.categoryName, '食品');
       final handled = await repo.find('it_3');
-      expect(handled!.categoryId, '', reason: '已处理件同样置空保留');
+      expect(handled!.categoryId, 'c_food', reason: '已处理件同样迁移保留');
       expect(handled.handledAt, isNotNull, reason: '已处理位不被动');
-      expect(
-        (await repo.find('it_1'))!.categoryId,
-        'c_food',
-        reason: '其他分类物品不受影响',
-      );
 
       // 管理行已消失（chips 行的「零食」也随之消失）。
       expect(find.byKey(const Key('dc-category-row-c_snack')), findsNothing);
@@ -563,8 +802,8 @@ void main() {
       // 筛选对账：原筛选分类已删 → 回「全部分类」，牛奶重新可见。
       expect(find.text('牛奶'), findsOneWidget);
       expect(find.text('薯片'), findsOneWidget);
-      // dc 行副行 =「分类 · 到期 日期」→ 归类置空后副行如实写「未分类」。
-      expect(find.textContaining('未分类'), findsOneWidget, reason: '行副行如实显示未分类');
+      // dc 行副行 =「分类 · 到期 日期」→ 迁移后如实写「食品」。
+      expect(find.textContaining('食品'), findsWidgets, reason: '行副行如实显示迁入后的分类');
 
       // 已处理件仍在台账里（经「已处理」chip 可见）。
       await tester.tap(find.text('已处理'));
@@ -599,6 +838,8 @@ void main() {
           ),
         ),
       );
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-search-toggle')));
       await _settle(tester);
 
       await _openManager(tester);

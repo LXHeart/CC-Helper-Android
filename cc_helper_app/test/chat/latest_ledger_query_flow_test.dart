@@ -9,6 +9,7 @@ import 'package:cc_helper_app/agent/tool_registry.dart' show ToolStatus;
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/chat/attachment.dart';
 import 'package:cc_helper_app/chat/attachment_payload.dart';
+import 'package:cc_helper_app/chat/attachment_rules.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,7 +59,7 @@ ProviderContainer _harness(
 Future<void> _sendAndWait(
   ProviderContainer container,
   String text, {
-  ChatAttachment? attachment,
+  List<ChatAttachment> attachments = const <ChatAttachment>[],
 }) async {
   final done = Completer<void>();
   final sub = container.listen(chatControllerProvider, (_, next) {
@@ -73,7 +74,7 @@ Future<void> _sendAndWait(
   try {
     container
         .read(chatControllerProvider.notifier)
-        .send(text, attachment: attachment);
+        .send(text, attachments: attachments);
     await done.future.timeout(const Duration(seconds: 5));
     // 回复与状态是两个广播流，等同一事件批次的回调完成。
     await Future<void>.delayed(Duration.zero);
@@ -121,6 +122,42 @@ Future<void> _sendAndWaitForCard(ProviderContainer container) async {
 }
 
 class _AttachmentLoader extends AttachmentPayloadLoader {
+  @override
+  Future<AttachmentLoadResult> loadAll(
+    List<ChatAttachment> attachments, {
+    int textLimit = kAttachmentTextLimit,
+    int imageBudgetBytes = kAttachmentImageBudgetBytes,
+  }) async {
+    if (attachments.isEmpty) {
+      return const AttachmentLoadResult.loaded(
+        AttachmentPayload(text: '', images: <String>[], notes: <String>[]),
+      );
+    }
+    final texts = <String>[];
+    final images = <String>[];
+    final notes = <String>[];
+    for (final attachment in attachments) {
+      final result = await load(
+        attachment,
+        textLimit: textLimit,
+        imageBudgetBytes: imageBudgetBytes,
+      );
+      final failure = result.failure;
+      if (failure != null) return AttachmentLoadResult.failed(failure);
+      final payload = result.payload!;
+      if (payload.text.isNotEmpty) texts.add(payload.text);
+      images.addAll(payload.images);
+      notes.addAll(payload.notes);
+    }
+    return AttachmentLoadResult.loaded(
+      AttachmentPayload(
+        text: texts.join('\n\n'),
+        images: images,
+        notes: notes,
+      ),
+    );
+  }
+
   @override
   Future<AttachmentLoadResult> load(
     ChatAttachment attachment, {
@@ -378,12 +415,14 @@ void main() {
     await _sendAndWait(
       container,
       '最近一笔消费多少钱',
-      attachment: const ChatAttachment(
-        kind: AttachmentKind.text,
-        name: 'scope.txt',
-        bytes: 30,
-        path: '/not-a-real-file',
-      ),
+      attachments: const <ChatAttachment>[
+        ChatAttachment(
+          kind: AttachmentKind.text,
+          name: 'scope.txt',
+          bytes: 30,
+          path: '/not-a-real-file',
+        ),
+      ],
     );
     expect(llm.callCount, 2);
     expect(

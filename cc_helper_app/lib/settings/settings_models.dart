@@ -17,6 +17,8 @@
 //   · 失败 / 无法确认 → 如实失败文案 + 危险色（OV-2 不假报成功）。
 // ============================================================================
 
+import 'dart:convert';
+
 import '../agent/daily_ritual.dart'
     show
         DailyRitualSettings,
@@ -26,7 +28,12 @@ import '../agent/daily_ritual.dart'
         kRitualDefaultWindowStart,
         kRitualDefaultWindowEnd;
 import '../storage/backup.dart';
-import '../storage/envelope.dart' show kNoteMaxTags;
+import '../storage/envelope.dart'
+    show
+        kNoteHistoryDefaultLimit,
+        kNoteHistoryMaxLimit,
+        kNoteHistoryMinLimit,
+        kNoteMaxTags;
 
 /// 界面语言（**首期仅中文**；对话语言跟随界面语言，OQ-05）。
 enum InterfaceLanguage {
@@ -52,6 +59,94 @@ enum InterfaceLanguage {
 
 /// 临期阈值的合法取值（**闭集**，照搬 storage 层的 `storageThresholdSet`）。
 const List<int> kExpiryThresholdOptions = <int>[3, 7, 15, 30];
+
+/// 数据中心列表 · **每页行数下界**（原型 `recordListSettings` 合法范围
+///   1–100）。
+const int kRecordListMinRows = 1;
+
+/// 数据中心列表 · **每页行数上界**。
+const int kRecordListMaxRows = 100;
+
+/// 数据中心列表 · **默认每页行数**（原型 `recordListSettings.rowsPerPage = 10`）。
+const int kRecordListDefaultRows = 10;
+
+/// 数据中心「列表显示」偏好（原型 `savedRecordListSettings`）。
+///
+/// 两项**同进同出**：行数与分页开关写进同一个版本化 JSON 值，避免只落一半
+/// 后冷启出现「行数是新值、开关还是旧值」的半截状态。
+class RecordListSettings {
+  /// 构造偏好。
+  const RecordListSettings({
+    this.rowsPerPage = kRecordListDefaultRows,
+    this.paginated = true,
+  });
+
+  /// 默认值（原型：每页 10 行 + 分页开）。
+  static const RecordListSettings defaults = RecordListSettings();
+
+  /// 每页显示行数（1–100）。
+  final int rowsPerPage;
+
+  /// 是否分页展示（关闭 = 在可滑动窗口里显示全部记录）。
+  final bool paginated;
+
+  /// 行数是否落在合法区间。
+  bool get isValid =>
+      rowsPerPage >= kRecordListMinRows && rowsPerPage <= kRecordListMaxRows;
+
+  /// 复制并覆盖字段。
+  RecordListSettings copyWith({int? rowsPerPage, bool? paginated}) {
+    return RecordListSettings(
+      rowsPerPage: rowsPerPage ?? this.rowsPerPage,
+      paginated: paginated ?? this.paginated,
+    );
+  }
+
+  /// 落盘内容（**只要这两项**，以后加字段走新版本号）。
+  Map<String, Object?> toJson() => <String, Object?>{
+    'rowsPerPage': rowsPerPage,
+    'paginated': paginated,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecordListSettings &&
+          other.rowsPerPage == rowsPerPage &&
+          other.paginated == paginated;
+
+  @override
+  int get hashCode => Object.hash(rowsPerPage, paginated);
+
+  @override
+  String toString() =>
+      'RecordListSettings(rowsPerPage: $rowsPerPage, paginated: $paginated)';
+}
+
+/// 解析轻偏好里的「列表显示」值（**唯一口径**）。
+///
+/// 缺键 / 非 JSON / 行数不是 1–100 的整数 / 开关不是布尔 → 整条目回默认
+/// （10 行 + 分页开），**不猜半截值**：宁可回默认，也不把脏数据当真值用。
+RecordListSettings resolveRecordListSettings(String? raw) {
+  if (raw == null || raw.isEmpty) return RecordListSettings.defaults;
+  Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } on FormatException {
+    return RecordListSettings.defaults;
+  }
+  if (decoded is! Map) return RecordListSettings.defaults;
+  final rows = decoded['rowsPerPage'];
+  final paginated = decoded['paginated'];
+  if (rows is! int || paginated is! bool) {
+    return RecordListSettings.defaults;
+  }
+  final candidate = RecordListSettings(
+    rowsPerPage: rows,
+    paginated: paginated,
+  );
+  return candidate.isValid ? candidate : RecordListSettings.defaults;
+}
 
 /// 临期阈值默认值（expiry PRD §7.3）。
 const int kDefaultExpiryThresholdDays = 7;
@@ -177,6 +272,24 @@ int resolveNoteMaxTags(Object? raw) {
   return kNoteMaxTags;
 }
 
+/// 每篇笔记修改记录保留条数的**范围解析**（唯一口径：设置页写入、笔记链
+/// 读取共用；下限 [kNoteHistoryMinLimit] 1、上限 [kNoteHistoryMaxLimit] 1000）。
+///
+/// 未设置 / 非整数 / 越界一律回默认 [kNoteHistoryDefaultLimit] 10（不猜）。
+int resolveNoteHistoryLimit(Object? raw) {
+  final parsed = switch (raw) {
+    int value => value,
+    String value => int.tryParse(value.trim()),
+    _ => null,
+  };
+  if (parsed == null ||
+      parsed < kNoteHistoryMinLimit ||
+      parsed > kNoteHistoryMaxLimit) {
+    return kNoteHistoryDefaultLimit;
+  }
+  return parsed;
+}
+
 /// 偏好**可信度阈值的合法档位**（设计 1.3.3 / Q1 / Q7；PA-1B 裁决 6：
 ///   0.3 / 0.5 / 0.7 三档，默认 0.5）。
 ///
@@ -262,7 +375,7 @@ const String kDefaultDndEnd = '08:00';
 ///
 /// ⚠️ **方向 C（原型版本行「0.2.0+14」含 build 号）**：本常量改含 build 号
 ///   的完整版本串；升版时须与 `pubspec.yaml` 的 `version:` **两处人工同步**。
-const String kAppVersion = '0.2.0+16';
+const String kAppVersion = '0.2.0+17';
 
 /// 设置页状态（**从信封 / 偏好 / 密钥文件读出的真实值**）。
 ///
@@ -288,6 +401,8 @@ class SettingsState {
     this.ritualWindowStart = kRitualDefaultWindowStart,
     this.ritualWindowEnd = kRitualDefaultWindowEnd,
     this.noteMaxTags = kNoteMaxTags,
+    this.noteHistoryLimit = kNoteHistoryDefaultLimit,
+    this.recordListSettings = RecordListSettings.defaults,
     this.prefConfidenceThreshold = kDefaultPreferenceConfidenceThresholdCode,
     this.candidateTtlDays = kDefaultPreferenceCandidateTtlDays,
     this.todoSoundDefault = 'silent',
@@ -368,6 +483,19 @@ class SettingsState {
   /// ⚠️ 存轻偏好键、**不进备份**（PA-0B-gap §1.3）→ 换机 / 重装后回默认 3
   ///   （如实口径；设置行文案不承诺迁移）。
   final int noteMaxTags;
+
+  /// 每篇笔记**修改记录保留条数**（原型 `noteHistoryLimit`：1–1000，默认 10）。
+  ///
+  /// ⚠️ 轻偏好口径（同 [noteMaxTags]）：不进业务信封、不进备份——换机 / 重装
+  ///   后回默认 10。历史本身在笔记信封里（随备份迁移），只有这个上限是轻偏好。
+  final int noteHistoryLimit;
+
+  /// 数据中心 · **列表显示偏好**（原型 `savedRecordListSettings`：每页行数
+  ///   1–100、默认 10，分页默认开）。
+  ///
+  /// ⚠️ 轻偏好口径（同 [noteMaxTags]）：不进业务信封、不进备份、不加清空
+  ///   槽——换机 / 重装后回默认 10 行 + 分页开。
+  final RecordListSettings recordListSettings;
 
   /// 对话 · **偏好可信度阈值档位**（PA-1B 裁决 6：0.3 / 0.5 / 0.7 三档，
   ///   默认 `'0.5'`；存闭集字符串，见 [resolvePreferenceConfidenceThreshold]）。
@@ -466,6 +594,8 @@ class SettingsState {
     String? ritualWindowStart,
     String? ritualWindowEnd,
     int? noteMaxTags,
+    int? noteHistoryLimit,
+    RecordListSettings? recordListSettings,
     String? prefConfidenceThreshold,
     int? candidateTtlDays,
     String? todoSoundDefault,
@@ -508,6 +638,8 @@ class SettingsState {
       ritualWindowStart: ritualWindowStart ?? this.ritualWindowStart,
       ritualWindowEnd: ritualWindowEnd ?? this.ritualWindowEnd,
       noteMaxTags: noteMaxTags ?? this.noteMaxTags,
+      noteHistoryLimit: noteHistoryLimit ?? this.noteHistoryLimit,
+      recordListSettings: recordListSettings ?? this.recordListSettings,
       prefConfidenceThreshold:
           prefConfidenceThreshold ?? this.prefConfidenceThreshold,
       candidateTtlDays: candidateTtlDays ?? this.candidateTtlDays,

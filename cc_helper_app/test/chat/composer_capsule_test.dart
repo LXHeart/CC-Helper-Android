@@ -56,7 +56,41 @@ void main() {
     expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
   });
 
-  testWidgets('方向 C 胶囊：白卡底、r-composer 圆角、无描边、常驻 sh2 投影', (tester) async {
+  testWidgets('有稿时固定加号右侧显示亮蓝发送钮，320dp 仍无溢出', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_host(width: 320, textScale: 2));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final attach = tester.getRect(find.byKey(const Key('chat-attach-button')));
+    final sendFinder = find.byKey(const Key('chat-send-button'));
+    final send = tester.getRect(sendFinder);
+    expect(find.byKey(const Key('chat-attach-button')), findsOneWidget);
+    expect(send.left, greaterThanOrEqualTo(attach.right));
+    expect(send.width, greaterThanOrEqualTo(44));
+    expect(send.height, greaterThanOrEqualTo(44));
+
+    final decoration =
+        tester
+                .widget<Container>(
+                  find.descendant(
+                    of: sendFinder,
+                    matching: find.byType(Container),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(decoration.color, AppTokens.light.color('send'));
+    expect(decoration.shape, BoxShape.circle);
+  });
+
+  testWidgets('曜石灵岛输入壳：card 表面、细描边、轻投影', (tester) async {
     await tester.pumpWidget(_host(width: 360, textScale: 1));
     await tester.pumpAndSettle();
 
@@ -73,10 +107,10 @@ void main() {
     expect(
       decoration.borderRadius,
       BorderRadius.all(tokens.radius('r-composer')),
-      reason: '方向 C 输入胶囊 = 30 圆角（r-composer）',
+      reason: '曜石灵岛输入壳圆角取 r-composer',
     );
-    expect(decoration.color, tokens.color('card'), reason: '白卡底取 card 令牌');
-    expect(decoration.border, isNull, reason: '方向 C 胶囊无描边（去掉聚焦变色）');
+    expect(decoration.color, tokens.color('card'));
+    expect(decoration.border, Border.all(color: tokens.color('line')));
     final capsuleRect = tester.getRect(find.byKey(const Key('chat-capsule')));
     final cameraRect = tester.getRect(
       find.byKey(const Key('chat-camera-button')),
@@ -94,11 +128,7 @@ void main() {
     expect(capsuleRect.right - attachRect.right, 8);
     expect(cameraRect.height, greaterThanOrEqualTo(44));
     expect(attachRect.height, greaterThanOrEqualTo(44));
-    expect(
-      decoration.boxShadow,
-      tokens.shadow('sh2'),
-      reason: '常驻 sh2 投影（提案 C4：投影只给浮层与输入胶囊）',
-    );
+    expect(decoration.boxShadow, tokens.shadow('sh1'), reason: '输入壳使用轻投影');
   });
 
   testWidgets('输入区下方常驻免责文案「AI 生成可能有误，注意核实」', (tester) async {

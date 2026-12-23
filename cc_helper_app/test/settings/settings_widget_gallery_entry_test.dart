@@ -73,20 +73,22 @@ void main() {
 
     // 分组顺序（原型 shots-settings.js:26-28）：保质期 → 桌面小组件（无
     // 标题独立卡）→ 显示；新增「我的 CC」与「跨域联动」（P1-5），P1-8 再加
-    // 「对话」组，PA-2B（P1-C）在「智能助手」之后加「定时任务」组 → 共十三组。
+    // 「对话」组，PA-2B（P1-C）在「智能助手」之后加「定时任务」组，健康设置
+    // 单列一组 → 共十四组。
     // 经 ListView 子委托断言（不经滚动，不受视口懒加载影响）。
     final delegate =
         tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
             as SliverChildListDelegate;
     final groups = delegate.children.whereType<SettingsGroup>().toList();
-    expect(groups, hasLength(13), reason: '个性化入口、定时任务、跨域联动与对话组并入原有九分组');
+    expect(groups, hasLength(14), reason: '个性化入口、定时任务、跨域联动、健康与对话组并入原有九分组');
     expect(groups.map((group) => group.title).toList(), <String?>[
-      '我的 CC',
       '智能助手',
+      '我的 CC',
       '定时任务',
       '通知',
       '跨域联动',
       '瘦了么',
+      '健康',
       '保质期',
       null, // 「桌面小组件」：原型 .grp 无标题单行独立卡。
       '显示',
@@ -94,10 +96,10 @@ void main() {
       '数据',
       '对话',
       '隐私与关于',
-    ], reason: '入口组位于临期阈值组之后、显示组之前（定时任务紧随智能助手）');
+    ], reason: '入口组位于临期阈值组之后、显示组之前（定时任务紧随我的 CC）');
 
     // 入口行用 SettingsRow 显示「桌面小组件」和注册数量「11 个」。
-    final entryRow = groups[7].children.whereType<SettingsRow>().single;
+    final entryRow = groups[8].children.whereType<SettingsRow>().single;
     expect(entryRow.title, '桌面小组件');
     expect(entryRow.valueText, '11 个');
     expect(entryRow.icon, 'widgets');

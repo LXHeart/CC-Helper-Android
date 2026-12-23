@@ -19,6 +19,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../agent/chat_history.dart';
 import '../agent/data_repositories.dart';
 import '../settings/settings_widgets.dart';
@@ -180,7 +181,7 @@ class _ChatArchivesPageState extends ConsumerState<ChatArchivesPage> {
                 ? null
                 : () {
                     Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
+                      IslandRoute<void>(
                         builder: (_) => ChatArchiveViewPage(summary: summary),
                       ),
                     );

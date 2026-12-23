@@ -37,7 +37,7 @@ void main() {
         );
 
         final deleted = await deleteAttachmentArtifacts(
-          attachment,
+          <ChatAttachment>[attachment],
           cacheDirectory: () async => root,
         );
 
@@ -60,12 +60,14 @@ void main() {
       addTearDown(() => root.delete(recursive: true));
 
       final deleted = await deleteAttachmentArtifacts(
-        const ChatAttachment(
-          kind: AttachmentKind.image,
-          name: 'missing.jpg',
-          bytes: 0,
-          path: '/missing/attachments/image.jpg',
-        ),
+        const <ChatAttachment>[
+          ChatAttachment(
+            kind: AttachmentKind.image,
+            name: 'missing.jpg',
+            bytes: 0,
+            path: '/missing/attachments/image.jpg',
+          ),
+        ],
         cacheDirectory: () async => root,
       );
 

@@ -519,8 +519,8 @@ void main() {
   });
 
   group('语音长按规则常量', () {
-    test('空稿 350ms；语音稿长按在原生选词后保留完整 150ms 缓冲', () {
-      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 350));
+    test('空稿长按 500ms；语音稿长按在原生选词后保留完整 150ms 缓冲', () {
+      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 500));
       expect(kVoiceHoldDelay, const Duration(milliseconds: 500));
       expect(kVoiceDraftHoldDelay, const Duration(milliseconds: 650));
       expect(

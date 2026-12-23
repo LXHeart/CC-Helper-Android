@@ -179,7 +179,7 @@ void main() {
           );
           expect(
             style.foregroundColor!.resolve(<WidgetState>{}),
-            tokens.color('chart-text'),
+            tokens.color('on-green'),
           );
           expect(
             style.backgroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
@@ -200,14 +200,14 @@ void main() {
         expect(input.fillColor, isA<WidgetStateColor>());
         expect(
           (input.fillColor! as WidgetStateColor).resolve(<WidgetState>{}),
-          tokens.color('block'),
-          reason: '输入框填充 = block（真源 §3 用途表 / §7 「block 填充分层」）',
+          tokens.color('bg'),
+          reason: '表单字段填充 = bg（原型 .ui-field input）',
         );
         expect(
           (input.fillColor! as WidgetStateColor).resolve(<WidgetState>{
             WidgetState.disabled,
           }),
-          tokens.color('sw-off'),
+          tokens.color('block'),
         );
         final hintStyle = input.hintStyle! as WidgetStateTextStyle;
         expect(
@@ -224,9 +224,9 @@ void main() {
           tokens.color('faint'),
         );
         final borders = <InputBorder?, String>{
-          input.enabledBorder: 'faint',
-          input.focusedBorder: 'blue-d',
-          input.disabledBorder: 'faint',
+          input.enabledBorder: 'line',
+          input.focusedBorder: 'green',
+          input.disabledBorder: 'line',
           input.errorBorder: 'danger',
           input.focusedErrorBorder: 'danger',
         };
@@ -255,11 +255,11 @@ void main() {
         final chip = buildTheme(tokens).chipTheme;
         expect(chip.elevation, 0);
         expect(chip.pressElevation, 0);
-        expect(chip.selectedColor, tokens.color('blue'));
-        expect(chip.disabledColor, tokens.color('sw-off'));
-        expect(chip.checkmarkColor, tokens.color('chart-text'));
+        expect(chip.selectedColor, tokens.color('green'));
+        expect(chip.disabledColor, tokens.color('block'));
+        expect(chip.checkmarkColor, tokens.color('on-green'));
         for (final entry in <WidgetState, String>{
-          WidgetState.selected: 'chart-text',
+          WidgetState.selected: 'on-green',
           WidgetState.disabled: 'faint',
           WidgetState.dragged: 'text-2',
         }.entries) {
@@ -278,12 +278,12 @@ void main() {
           chip.side,
           <WidgetState>{},
         );
-        expect(restingSide!.color, tokens.color('faint'));
+        expect(restingSide!.color, tokens.color('line'));
         final disabledSide = WidgetStateProperty.resolveAs<BorderSide?>(
           chip.side,
           <WidgetState>{WidgetState.disabled},
         );
-        expect(disabledSide!.color, tokens.color('faint'));
+        expect(disabledSide!.color, tokens.color('line'));
       });
     }
   });

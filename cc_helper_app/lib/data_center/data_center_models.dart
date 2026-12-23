@@ -17,60 +17,42 @@
 
 /// 数据中心首页有八个模块。预算与订阅在记账页内，不另设模块。
 enum DataCenterModule {
-  /// 物品（保质期）。
-  expiry('物品', '保质期与到期', 'accent-1'),
+  /// 物品与保质期。
+  expiry('物品', '物品与保质期', '直填到期日，或由生产、开封日期计算'),
 
-  /// 账目（记账）。
-  ///
-  /// 用户可见名统一为「记账」（主理人裁定 · 批 9 S3：用户可见文案收敛，
-  /// 内部标识符不动）；身份色沿既有 accent-4（§1.4，不在批 9 换装范围）。
-  ledger('记账', '收支明细', 'accent-4'),
+  /// 收支明细。
+  ledger('记账', '收支明细', '月度汇总、分类筛选、预算与订阅'),
 
-  /// 待办。
-  todo('待办', '要做的事', 'accent-5'),
+  /// 待办事项。
+  todo('待办', '待办事项', '截止日期、重复规则、提醒时机和声音'),
 
-  /// 体重。
-  weight('体重', '体重记录', 'accent-3'),
+  /// 体重记录。
+  weight('体重', '体重记录', '单位显示、目标体重和趋势图'),
 
-  /// 笔记（批 9 新域；单一纯文本列表，AD-020 / U3）。
-  ///
-  /// 批 9 S8a：Q7 专属令牌已合入（design-spec §1.5 · 2026-11-26-b9-3），
-  ///   S2/S3 的「临时复用 accent-2」占位就此回收 → accent-6（莓红）。
-  notes('笔记', '单一纯文本列表', 'accent-6'),
+  /// 笔记。
+  notes('笔记', '笔记', '纯文本正文与可选标签'),
 
-  /// 习惯（批 9 新域；每日打卡 + 只读历史，AD-020 / U4）。
-  ///
-  /// 批 9 S8a：同上 → accent-7（苔绿）。
-  habits('习惯', '今日打卡 · 只读历史', 'accent-7'),
+  /// 习惯打卡。
+  habits('习惯', '习惯打卡', '每日打卡、连续天数和只读历史'),
 
-  /// 日程（P1-1 新域；事件 / 时间块，手动录入 + 对话创建）。
-  ///
-  /// ⚠️ 身份色暂复用 accent-3（令牌总数钉死 51 项，accent-2 已删）；
-  ///   专属令牌需设计席另行裁决（见 result_card 的同款注释）。
-  schedule('日程', '时间安排', 'accent-3'),
+  /// 日程安排。
+  schedule('日程', '日程安排', '起止时间、地点、重复、提醒和关联待办'),
 
-  /// 睡眠（P1-4 健康三件套；手动记录起止 + 时长统计）。
-  ///
-  /// 身份色复用体重同系 accent-3（健康三件套同色；**不新增令牌**，
-  ///   新增令牌需走设计席流程）。
-  sleep('睡眠', '睡眠记录', 'accent-3');
+  /// 睡眠记录。
+  sleep('睡眠', '睡眠记录', '入睡起床时刻、跨午夜时长与趋势');
 
-  const DataCenterModule(this.title, this.subtitle, this.accentToken);
+  const DataCenterModule(this.title, this.entryTitle, this.subtitle);
 
-  /// 模块名（16dp/700 `--text`）。
+  /// 表单和列表用的短标题。
   final String title;
 
-  /// 短说明（12dp `--text-sub`）。
+  /// 数据中心入口标题。
+  final String entryTitle;
+
+  /// 入口说明。
   final String subtitle;
 
-  /// 身份色令牌名（**身份色只作图标位底色 / 描边，文字永不用身份色**，J1/J2）。
-  final String accentToken;
-
-  /// 身份色底令牌名（`--accent-bg-N`）。
-  String get accentBgToken =>
-      'accent-bg-${accentToken.substring(accentToken.length - 1)}';
-
-  /// 方向 C 线性图标键（只改变图形，模块身份、路由与身份色不变）。
+  /// 模块图标。
   String get iconKey => switch (this) {
     DataCenterModule.expiry => 'box',
     DataCenterModule.ledger => 'yen',
@@ -148,6 +130,8 @@ class DataCenterRow {
     this.groupLabel,
     this.pill,
     this.checkDone,
+    this.thumbnail,
+    this.streak = 0,
   });
 
   /// 业务 id（进详情页用）。
@@ -176,6 +160,12 @@ class DataCenterRow {
 
   /// 待办行首勾选圈状态（null = 不显示勾选圈；true 已完成 / false 待完成）。
   final bool? checkDone;
+
+  /// 第一张图片的本地文件名。
+  final String? thumbnail;
+
+  /// 习惯的当前连续打卡天数。
+  final int streak;
 }
 
 /// 详情字段行（label 13dp `--text-sub` / value 15dp `--text`）。

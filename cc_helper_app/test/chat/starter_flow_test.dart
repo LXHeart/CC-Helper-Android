@@ -6,7 +6,7 @@ import 'package:cc_helper_app/chat/attachment_channel.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
-import 'package:cc_helper_app/chat/widgets/result_card.dart';
+import 'package:cc_helper_app/chat/widgets/briefing_card.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
@@ -24,8 +24,8 @@ import '../support/mocks.dart';
 class _PhotoChannel implements AttachmentChannel {
   @override
   Future<AttachmentPickResult> takePhoto() async =>
-      const AttachmentPickResult.attached(
-        ChatAttachment(
+      AttachmentPickResult.attached(
+        const ChatAttachment(
           kind: AttachmentKind.image,
           name: 'milk.jpg',
           bytes: 10,
@@ -34,8 +34,21 @@ class _PhotoChannel implements AttachmentChannel {
       );
 
   @override
-  Future<AttachmentPickResult> pickFile() async =>
+  Future<AttachmentPickResult> pickImages(int limit) async =>
       const AttachmentPickResult.cancelled();
+
+  @override
+  Future<AttachmentPickResult> pickFiles(
+    int limit, {
+    int imageLimit = kMaxChatImages,
+  }) async => const AttachmentPickResult.cancelled();
+}
+
+Finder _keyWithPrefix(String prefix) {
+  return find.byWidgetPredicate((widget) {
+    final key = widget.key;
+    return key is ValueKey<String> && key.value.startsWith(prefix);
+  });
 }
 
 class _BrokenHistory implements ChatHistorySource {
@@ -53,6 +66,7 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
   final llm = ScriptedLlmClient();
   final container = ProviderContainer(
     overrides: [
+      briefingClockProvider.overrideWithValue(() => DateTime(2026, 12, 23, 8)),
       llmClientProvider.overrideWithValue(llm),
       keyStoreProvider.overrideWithValue(
         FakeKeyStore(hasKey ? 'sk-test' : null),
@@ -83,9 +97,7 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
 /// ⚠️ `ensureVisible` 即使控件**已经看得见**，也会把它顶到消息流视口的最上沿。
 ///   聊天页既有口径是「消息流视口从屏幕顶部起、首条内容靠列表内边距避开降级
 ///   横幅」（`chat_page_shell_test` 钉住）——无密钥 / 降级态那条最上沿盖着满宽
-///   横幅，点上去会被横幅吃掉。PA-1B 在输入区上沿新增「不记模式」开关行后，
-///   消息视口矮 48dp，空态例句卡正好落进横幅覆盖带（实测点击点 y=63，横幅
-///   0..64）。→ 已经整个落在消息流视口里就**不再滚**，原地点。
+///   横幅，点上去会被横幅吃掉。已可见的例句直接点击。
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
@@ -138,7 +150,10 @@ void main() {
       );
       expect(llm.callCount, 0);
 
-      await _tapVisible(tester, find.byKey(const Key('chat-send-button')));
+      await tester.tap(find.byKey(const Key('chat-input')));
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
       final records = await container.read(ledgerRepositoryProvider).list();
       expect(records, hasLength(1));
       expect(records.single.amountCents, 3500);
@@ -181,7 +196,9 @@ void main() {
   ) async {
     final (container, llm) = await _pumpApp(tester);
     await _tapVisible(tester, find.byKey(const Key('chat-camera-button')));
-    expect(find.byKey(const Key('chat-attachment-bar')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('camera-preview-use')));
+    await tester.pumpAndSettle();
+    expect(_keyWithPrefix('chat-attachment-bar-'), findsOneWidget);
     expect(
       tester
           .widget<TextButton>(find.byKey(const Key('starter-ledger')))
@@ -190,7 +207,7 @@ void main() {
     );
     expect(container.read(chatControllerProvider).draft, isEmpty);
     expect(llm.callCount, 0);
-    await _tapVisible(tester, find.byKey(const Key('chat-attachment-remove')));
+    await _tapVisible(tester, _keyWithPrefix('chat-attachment-remove-'));
     expect(
       tester
           .widget<TextButton>(find.byKey(const Key('starter-ledger')))
@@ -242,7 +259,8 @@ void main() {
     (tester) async {
       final (container, llm) = await _pumpApp(tester);
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
-      await _tapVisible(tester, find.byKey(const Key('chat-send-button')));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
       final repo = container.read(ledgerRepositoryProvider);
       final before = (await repo.list()).single;
       container.read(chatControllerProvider.notifier).setDraft('保留这段下一条消息');
@@ -258,7 +276,7 @@ void main() {
       );
       expect(amount, findsOneWidget);
       await tester.enterText(amount, '36.50');
-      await _tapVisible(tester, find.widgetWithText(FilledButton, '保存'));
+      await _tapVisible(tester, find.widgetWithText(FilledButton, '保存修改'));
       expect(find.byType(ModuleDetailPage), findsOneWidget);
       expect(
         tester.widget<ModuleDetailPage>(find.byType(ModuleDetailPage)).id,
@@ -280,7 +298,8 @@ void main() {
   ) async {
     final (container, _) = await _pumpApp(tester);
     await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
-    await _tapVisible(tester, find.byKey(const Key('chat-send-button')));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
     final repo = container.read(ledgerRepositoryProvider);
     await repo.remove((await repo.list()).single.id);
     await _tapVisible(tester, find.byKey(const Key('card-action-edit')));
@@ -302,12 +321,9 @@ void main() {
     expect(briefingEntry.historyReadOnly, isFalse);
     final card = find.byWidgetPredicate(
       (widget) =>
-          widget is ResultCard && widget.card.module == CardModule.briefing,
+          widget is BriefingCard && widget.card.module == CardModule.briefing,
     );
-    final action = find.descendant(
-      of: card,
-      matching: find.byKey(const Key('card-action-open_today')),
-    );
+    final action = find.descendant(of: card, matching: find.text('查看日常安排'));
     await tester.drag(find.byType(ListView).first, const Offset(0, -400));
     await tester.pumpAndSettle();
     await _tapVisible(tester, action);

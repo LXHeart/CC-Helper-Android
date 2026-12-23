@@ -88,7 +88,7 @@ void main() {
       );
     });
 
-    testWidgets('$name：例句提示居中、18圆角、13/600标题；横幅16圆角强正文', (tester) async {
+    testWidgets('$name：例句卡使用曜石灵岛圆角与字阶；横幅16圆角强正文', (tester) async {
       await tester.pumpWidget(
         _host(
           tokens,
@@ -104,8 +104,8 @@ void main() {
         ),
       );
       final title = tester.widget<Text>(find.text('记一笔花销'));
-      expect(title.style!.fontSize, 13);
-      expect(title.style!.fontWeight, FontWeight.w600);
+      expect(title.style!.fontSize, AppFontScale.action.size);
+      expect(title.style!.fontWeight, AppFontScale.action.weight);
       expect(
         tester.widget<Text>(find.text('选一个例句，改成自己的内容再发送。')).textAlign,
         TextAlign.center,

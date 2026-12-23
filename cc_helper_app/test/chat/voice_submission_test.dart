@@ -10,6 +10,7 @@ import 'package:cc_helper_app/ai/asr_client.dart' as asr;
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/chat/attachment.dart';
 import 'package:cc_helper_app/chat/attachment_payload.dart';
+import 'package:cc_helper_app/chat/attachment_rules.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/nav_intent.dart';
@@ -116,6 +117,42 @@ class _GatedHistory extends InMemoryChatHistorySource {
 
 class _AttachmentLoader extends AttachmentPayloadLoader {
   final loaded = <ChatAttachment>[];
+
+  @override
+  Future<AttachmentLoadResult> loadAll(
+    List<ChatAttachment> attachments, {
+    int textLimit = kAttachmentTextLimit,
+    int imageBudgetBytes = kAttachmentImageBudgetBytes,
+  }) async {
+    if (attachments.isEmpty) {
+      return const AttachmentLoadResult.loaded(
+        AttachmentPayload(text: '', images: <String>[], notes: <String>[]),
+      );
+    }
+    final texts = <String>[];
+    final images = <String>[];
+    final notes = <String>[];
+    for (final attachment in attachments) {
+      final result = await load(
+        attachment,
+        textLimit: textLimit,
+        imageBudgetBytes: imageBudgetBytes,
+      );
+      final failure = result.failure;
+      if (failure != null) return AttachmentLoadResult.failed(failure);
+      final payload = result.payload!;
+      if (payload.text.isNotEmpty) texts.add(payload.text);
+      images.addAll(payload.images);
+      notes.addAll(payload.notes);
+    }
+    return AttachmentLoadResult.loaded(
+      AttachmentPayload(
+        text: texts.join('\n\n'),
+        images: images,
+        notes: notes,
+      ),
+    );
+  }
 
   @override
   Future<AttachmentLoadResult> load(
@@ -694,9 +731,9 @@ void main() {
       final result = Completer<VoiceSubmissionResult>();
       final delivery = h.chat.sendVoice(
         _submission(result.future),
-        attachment: attachment,
+        attachments: const <ChatAttachment>[attachment],
       );
-      expect(h.users.single.attachment, same(attachment));
+      expect(h.users.single.attachments.single, same(attachment));
       result.complete(const VoiceSubmissionResult.success('打开设置'));
       expect(await delivery, isNull);
       await _settle();
@@ -704,7 +741,7 @@ void main() {
       expect(h.llm.callCount, 1);
       expect(h.llm.received.single, contains('随这条语音发送的资料'));
       expect(
-        (await h.history.loadOlder()).entries.first.attachment?['name'],
+        (await h.history.loadOlder()).entries.first.attachments.single['name'],
         '原附件.txt',
       );
     },

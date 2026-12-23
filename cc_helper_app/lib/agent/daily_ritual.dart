@@ -108,6 +108,7 @@
 
 import '../core_logic/habit/habit.dart' show HabitCheckin, HabitRecord;
 import '../core_logic/ritual/daily_ritual_logic.dart';
+import '../core_logic/ritual/plan_placement.dart';
 import '../core_logic/todo/todo.dart'
     show TodoTask, todoAddDaysIso, todoIsRealDate, todoNormalizeReminder;
 import '../notify/dnd_window.dart' show parseHhMmToMinute;
@@ -118,12 +119,14 @@ import '../storage/storage_service.dart'
     show HabitsStore, ScheduleStore, TodoStore;
 import 'cards.dart';
 import 'commands/command_outcome.dart';
-import 'commands/schedule_commands.dart' show errScheduleStartDateInvalid;
+import 'commands/schedule_commands.dart'
+    show PlanScheduleEntry, errScheduleStartDateInvalid;
 import 'commands/todo_commands.dart' show errAlreadyDone;
 import 'data_repositories.dart';
 import 'date_utils.dart';
 import 'domain_models.dart' show LedgerDirection;
-import 'schedule_rules.dart' show scheduleOccurrencesInRange;
+import 'schedule_rules.dart'
+    show scheduleDayBlocksOf, scheduleOccurrencesInRange;
 import 'tools/weight_tools.dart' show kWeightUnitFactors, weightUnitLabel;
 
 // ---------------------------------------------------------------------------
@@ -248,6 +251,9 @@ const String errRitualTooManyItems = 'ritual_too_many_items';
 /// 原因码：条目的当前状态不允许本动作（待办没有到期日却要落提醒 / 到期日
 /// 不早于明天却要顺延 / 日程的结束日算不出次日）—— 不写。
 const String errRitualItemInvalid = 'ritual_item_invalid';
+
+/// 原因码：规划草稿选中项在保存前被另一入口完成或删除 —— 草稿保留、提示重读。
+const String errRitualItemChanged = 'ritual_item_changed';
 
 /// 仪式卡 · 「确认今日计划」动作 id（点击才落提醒）。
 const String ritualConfirmActionId = 'ritual_confirm';
@@ -558,13 +564,15 @@ class DailyRitualCopy {
     required int? habitCount,
     required int freeMinutes,
     required bool estimateOnly,
+    bool planning = false,
   }) {
     final estimate = estimateOnly ? '（$kRitualEstimateOnlyText）' : '';
-    return '今天有 ${_countText('日程', scheduleCount)}、'
-        '${_countText('待办', todoCount)}、'
+    final summary =
+        '今天有 ${_countText('日程', scheduleCount)}、'
+        '${_countText(planning ? '待安排事项' : '待办', todoCount)}、'
         '${_countText('习惯', habitCount)}，'
-        '空闲 ${ritualFormatHours(freeMinutes)}$estimate，'
-        '要排哪 $kRitualTopPickCount 件最重要的事？';
+        '空闲 ${ritualFormatHours(freeMinutes)}$estimate';
+    return planning ? '$summary。' : '$summary，要排哪 $kRitualTopPickCount 件最重要的事？';
   }
 
   /// 晚间标题行：A = 当天完成数、B = 当天未完成且到期日为今天的件数，
@@ -636,7 +644,10 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
   final DateTime Function() _clock;
 
   @override
-  Future<DailyRitual> build(DailyRitualPhase phase) async {
+  Future<DailyRitual> build(
+    DailyRitualPhase phase, {
+    bool planning = false,
+  }) async {
     // ⚠️ 全函数只取**一次**时钟：计算模块的 dateKey 与晚间当日归属必须同源。
     final now = _clock().toLocal();
     final dateKey = todayIso(now);
@@ -649,7 +660,10 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
         now: now,
         repeatOccursOn: _scheduleOccursOn,
         schedule: schedule,
-        dueTasks: _select(todos, (TodoTask task) => _isDueBy(task, dateKey)),
+        planning: planning,
+        dueTasks: planning
+            ? todos
+            : _select(todos, (TodoTask task) => _isDueBy(task, dateKey)),
         habits: habits,
         windowStartMinute: settings.windowStartMinute,
         windowEndMinute: settings.windowEndMinute,
@@ -659,7 +673,10 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
         dateKey: dateKey,
         title: DailyRitualCopy.morningTitle(
           scheduleCount: morning.schedule.count,
-          todoCount: morning.todo.dueCount,
+          planning: planning,
+          todoCount: planning && morning.todo.dueCount != null
+              ? morning.todo.ranked.length
+              : morning.todo.dueCount,
           habitCount: morning.habitCount,
           freeMinutes: morning.freeMinutes,
           estimateOnly: morning.estimateOnly,
@@ -712,13 +729,14 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
   ///   只换 `mode`，`sound` / `occurrence` 保留，评审 M4）；
   /// · 逐件**按 id 现读当前记录**再落库：不存在 / 已完成 / 没有到期日的
   ///   待办不落提醒，如实回码；
-  /// · 件数超过 [kRitualTopPickCount] → 整次拒绝、一件都不写；
+  /// · 晨间推荐卡限三项，规划页按用户实际选择确认。
   /// · 逐件回码、不做跨件事务（一件失败不回滚其余件）。
   Future<List<RitualConfirmResult>> confirmPlan(
     List<RitualPlanItem> items, {
+    bool planning = false,
     Map<String, dynamic>? reminder,
   }) async {
-    if (items.length > kRitualTopPickCount) {
+    if (!planning && items.length > kRitualTopPickCount) {
       return List<RitualConfirmResult>.unmodifiable(<RitualConfirmResult>[
         for (final item in items)
           (
@@ -742,6 +760,77 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
       ));
     }
     return List<RitualConfirmResult>.unmodifiable(results);
+  }
+
+  /// 按窗口与已有日程占用安放候选（只读，不写库）。
+  ///
+  /// 占用来源：当天有实际占用的事件块（`scheduleDayBlocksOf`，与今天页
+  /// 时间轴同一口径：前夜跨入、跨午夜重复场次都算）；读失败 → 回码，
+  /// 不按空库计算。
+  Future<({String? failure, PlanPlacementResult? placement})> planDay({
+    required int windowStart,
+    required int windowEnd,
+    required List<PlanCandidate> candidates,
+  }) async {
+    final read = await _readSchedules();
+    final failure = read.failure;
+    if (failure != null) {
+      return (failure: failure, placement: null);
+    }
+    final dateKey = todayIso(_clock().toLocal());
+    final busy = <PlanBusyBlock>[];
+    for (final event in read.entries) {
+      for (final block in scheduleDayBlocksOf(
+        startDate: event.startDate,
+        startTime: event.startTime,
+        endDate: event.endDate,
+        endTime: event.endTime,
+        repeat: event.repeat,
+        estimatedMinutes: event.estimatedMinutes,
+        dateKey: dateKey,
+      )) {
+        busy.add(PlanBusyBlock(block.start, block.end));
+      }
+    }
+    return (
+      failure: null,
+      placement: ritualPlacePlan(
+        windowStart: windowStart,
+        windowEnd: windowEnd,
+        busy: busy,
+        candidates: candidates,
+      ),
+    );
+  }
+
+  /// 保存规划：选中项在保存前被完成 / 删除 → 回 [errRitualItemChanged]、
+  /// **一件都不写**；否则经 `ScheduleCommands.addPlanBatch` 一次事务落库。
+  Future<CommandOutcome> saveDayPlan(
+    PlanPlacementResult placement, {
+    String? dateKey,
+  }) async {
+    final commands = services.scheduleCommands;
+    if (commands == null) {
+      return CommandOutcome.failOf(errRitualUnavailable);
+    }
+    final todos = services.todoCommands?.store;
+    if (todos == null) return CommandOutcome.failOf(errRitualUnavailable);
+    return commands.addPlanBatch(
+      todos: todos,
+      windowStart: placement.windowStart,
+      windowEnd: placement.windowEnd,
+      today: () => todayIso(_clock().toLocal()),
+      dateKey: dateKey ?? todayIso(_clock().toLocal()),
+      entries: <PlanScheduleEntry>[
+        for (final row in placement.placed)
+          PlanScheduleEntry(
+            todoId: row.id,
+            title: row.title,
+            start: row.start,
+            end: row.end,
+          ),
+      ],
+    );
   }
 
   /// 待办顺延到明天（**只经** `TodoCommands.edit`；「明天」= 今天 + 1）。
@@ -1103,6 +1192,7 @@ class DailyRitualDraftRead {
     required this.readable,
     this.recommended = const <RitualPlanItem>[],
     this.selected,
+    this.timing = const {},
     this.dismissed = const <String>[],
     this.eveningCompleted,
     this.eveningDueToday,
@@ -1116,6 +1206,9 @@ class DailyRitualDraftRead {
 
   /// 用户勾选；null = 尚未勾选。
   final List<RitualPlanItem>? selected;
+
+  /// 当日规划窗口和逐项时段。
+  final Map<String, int> timing;
 
   /// 用户点过「不用了」的晚间条目 id。
   final List<String> dismissed;
@@ -1175,6 +1268,7 @@ class DailyRitualDraftPort {
           : List<RitualPlanItem>.unmodifiable(<RitualPlanItem>[
               for (final item in draft.selected!) _planItemOf(item),
             ]),
+      timing: draft.timing,
       dismissed: List<String>.unmodifiable(draft.dismissed),
       eveningCompleted: draft.eveningCompleted,
       eveningDueToday: draft.eveningDueToday,
@@ -1185,8 +1279,12 @@ class DailyRitualDraftPort {
   Future<DailyRitualDraftWriteResult> saveSelection({
     required List<RitualPlanItem> recommended,
     required List<RitualPlanItem> selected,
+    Map<String, int>? timing,
+    String? dateKey,
   }) async {
     final result = await store.saveSelection(
+      timing: timing,
+      dateKey: dateKey,
       recommended: <DailyPlanItem>[
         for (final item in recommended) _storedItemOf(item),
       ],

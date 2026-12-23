@@ -14,15 +14,16 @@
 //     删除失败保留对象、不跳假空态；
 //   · **「到对话中修改这条」作为次要可选出口保留**（§4.3；只填输入框，不发送）；
 //   · **对象已删 / 读取失败如实表达**：失效详情不能继续提交旧对象；
-//   · 习惯今天动作保持原签名；历史打卡 / 撤销经命令层临界区校验。
+//   · 习惯只允许打卡 / 撤销今天；历史日历只读。
 // ============================================================================
+
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
-import '../agent/commands/command_outcome.dart';
-import '../agent/commands/habit_commands.dart' show habitTodayKey;
+import '../island/island_page.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
@@ -38,14 +39,18 @@ import '../core_logic/weight/weight.dart';
 import '../notify/notify_copy.dart';
 import '../notify/notify_hooks.dart' show cancelScheduledFor;
 import '../notify/reminder_preview.dart';
+import '../records/record_images.dart';
 import '../notify/todo_complete_action.dart'
     show TodoCompleteJournal, defaultTodoCompleteJournal;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
-import '../storage/envelope.dart' show CheckIn, Habit, Note, ScheduleEvent;
+import '../storage/envelope.dart'
+    show CheckIn, Habit, Note, NoteHistoryEntry, ScheduleEvent;
 import '../tokens/app_tokens.dart';
 import 'data_center_controller.dart';
 import 'data_center_models.dart';
+import 'data_center_record_deletion.dart';
 import 'data_center_widgets.dart';
+import 'note_history_page.dart' show NoteHistoryPage;
 import 'dc_writes.dart';
 import 'habit_calendar.dart';
 import 'module_form_page.dart';
@@ -152,6 +157,7 @@ class ModuleDetailPage extends ConsumerStatefulWidget {
     required this.id,
     this.journalFactory,
     this.previewInputsLoader,
+    this.clock,
   });
 
   /// 所属模块。
@@ -169,15 +175,18 @@ class ModuleDetailPage extends ConsumerStatefulWidget {
   ///   预览会静默消失（与 [journalFactory] 同一先例的注入点）。
   final Future<ReminderPreviewInputs> Function()? previewInputsLoader;
 
+  /// 读取当前时刻（仅习惯详情跨日刷新使用；默认 [DateTime.now]）。
+  final DateTime Function()? clock;
+
   @override
   ConsumerState<ModuleDetailPage> createState() => _ModuleDetailPageState();
 }
 
-class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
+class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
+    with WidgetsBindingObserver {
   bool _busy = false;
 
-  /// 当前正在写入的历史打卡日期（忙时日历所有日期操作均禁用）。
-  String? _busyHabitDateKey;
+  Timer? _midnight;
 
   /// 就地错误（写失败保留对象，不导航走）。
   String? _errorText;
@@ -212,6 +221,41 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       _probePendingComplete();
       _loadPreviewData();
     }
+    if (widget.module == DataCenterModule.habits) {
+      WidgetsBinding.instance.addObserver(this);
+      _scheduleMidnight();
+    }
+  }
+
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = (widget.clock ?? DateTime.now)();
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      () {
+        if (!mounted) return;
+        ref.invalidate(habitsListProvider);
+        _scheduleMidnight();
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.module == DataCenterModule.habits) {
+      ref.invalidate(habitsListProvider);
+      _scheduleMidnight();
+    }
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    if (widget.module == DataCenterModule.habits) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
+    super.dispose();
   }
 
   /// 读预览输入 + 本条账（**只读**；两段各自降级，输入失败 → 如实行）。
@@ -485,7 +529,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             return record == null
                 ? null
                 : _ResolvedDetail(
-                    _weightDetail(record, data.unit),
+                    _weightDetail(record, data.unit, data.targetGrams),
                     <_DetailAction>[_deleteAction()],
                   );
           },
@@ -536,7 +580,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 primary: true,
                 enabled: !checkedToday,
               ),
-              _deleteAction(checkinCount: _checkinCount(data.checkins)),
+              _deleteAction(),
             ]);
           },
           retryTargets: <ProviderOrFamily>[habitsListProvider],
@@ -575,10 +619,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             );
             return record == null
                 ? null
-                : _ResolvedDetail(
-                    _sleepDetail(record),
-                    <_DetailAction>[_deleteAction()],
-                  );
+                : _ResolvedDetail(_sleepDetail(record), <_DetailAction>[
+                    _deleteAction(),
+                  ]);
           },
           retryTargets: <ProviderOrFamily>[sleepListProvider],
           failureFallback: '睡眠记录读取失败',
@@ -663,48 +706,50 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
             children: <Widget>[
               // dc-detail 镜头 dhead：对象标题 24/700 + 副行（胶囊 + 到期日 /
               // 日期等说明）。
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    detail.title,
-                    style: TextStyle(
-                      fontSize: AppFontScale.h3.size,
-                      fontWeight: AppFontScale.h3.weight,
-                      color: tokens.color('text'),
+              if (widget.module != DataCenterModule.expiry) ...[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      detail.title,
+                      style: TextStyle(
+                        fontSize: AppFontScale.h3.size,
+                        fontWeight: AppFontScale.h3.weight,
+                        color: tokens.color('text'),
+                      ),
                     ),
-                  ),
-                  if (detail.statusLabel != null ||
-                      detail.headlineNote != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.sp2),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: <Widget>[
-                        if (detail.statusLabel != null) ...<Widget>[
-                          DataCenterPill(
-                            label: detail.statusLabel!,
-                            kind: pillKind,
-                          ),
-                          const SizedBox(width: AppSpacing.sp2),
-                        ],
-                        Flexible(
-                          child: Text(
-                            detail.headlineNote ?? '',
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('sub'),
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
+                    if (detail.statusLabel != null ||
+                        detail.headlineNote != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.sp2),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          if (detail.statusLabel != null) ...<Widget>[
+                            DataCenterPill(
+                              label: detail.statusLabel!,
+                              kind: pillKind,
+                            ),
+                            const SizedBox(width: AppSpacing.sp2),
+                          ],
+                          Flexible(
+                            child: Text(
+                              detail.headlineNote ?? '',
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                color: tokens.color('sub'),
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sp3),
+                ),
+                const SizedBox(height: AppSpacing.sp3),
+              ],
               Container(
                 key: const Key('dc-detail-fields-card'),
                 padding: const EdgeInsets.symmetric(
@@ -713,7 +758,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
                 ),
                 decoration: BoxDecoration(
                   color: tokens.color('card'),
-                  borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: tokens.color('line')),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -759,7 +805,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               // 习惯：可交互历史月历（日期与连续统计复用 habit.dart 纯函数）。
               if (widget.module == DataCenterModule.habits)
                 _habitCalendarSection(tokens),
+              // 笔记：修改前的笔记内容（F2：只读入口，点进「操作记录」看全文）。
+              if (widget.module == DataCenterModule.notes)
+                ..._noteHistorySection(tokens),
               // dc-detail 镜头：动作钮随内容滚动（ghost 胶囊同排 + 删除整宽）。
+              ..._recordImageSection(tokens),
               _actionsSection(tokens, actions),
             ],
           ),
@@ -770,6 +820,133 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           _footer(context, ref, tokens, detail, alarmPrefill),
       ],
     );
+  }
+
+  /// 笔记「修改前的笔记内容」卡（F2；原型 notes-detail 的 extra 卡）。
+  ///
+  /// ⚠️ 这张卡**只放条数 + 入口**：全文在「操作记录」页（长正文不进详情，
+  ///   详情已有正文区）；读不出来如实写失败，不伪装 0 条。
+  List<Widget> _noteHistorySection(AppTokenSet tokens) {
+    final read = ref.watch(notesHistoryProvider).value;
+    final failed = read != null && read.failed;
+    final count = read?.value
+        ?.where((NoteHistoryEntry e) => e.noteId == widget.id)
+        .length;
+    final label = failed
+        ? '修改记录读取失败'
+        : count == null
+        ? '读取中…'
+        : count == 0
+        ? '还没有修改记录'
+        : '$count 条记录';
+    return <Widget>[
+      const SizedBox(height: AppSpacing.sp3),
+      Container(
+        key: const Key('dc-detail-note-history'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: AppSpacing.sp3,
+        ),
+        decoration: BoxDecoration(
+          color: tokens.color('card'),
+          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '修改前的笔记内容',
+                    style: TextStyle(
+                      fontSize: AppFontScale.body.size,
+                      fontWeight: AppFontScale.h3.weight,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sp1),
+                  Text(
+                    label,
+                    key: const Key('dc-detail-note-history-count'),
+                    style: TextStyle(
+                      fontSize: AppFontScale.bodySmall.size,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              key: const Key('note-history-open'),
+              onPressed: () => Navigator.of(context).push<void>(
+                IslandRoute<void>(
+                  builder: (BuildContext context) =>
+                      NoteHistoryPage(noteId: widget.id),
+                ),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.color('blue-d'),
+                minimumSize: const Size(44, 44),
+              ),
+              child: const Text('查看操作记录'),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _recordImageSection(AppTokenSet tokens) {
+    final names = switch (widget.module) {
+      DataCenterModule.expiry => _find(
+        ref.read(expiryListProvider).value?.value?.records ??
+            const <ExpiryRecord>[],
+        widget.id,
+        (ExpiryRecord r) => r.id,
+      )?.images,
+      DataCenterModule.ledger => _find(
+        ref.read(ledgerListProvider).value?.value?.records ??
+            const <LedgerRecord>[],
+        widget.id,
+        (LedgerRecord r) => r.id,
+      )?.images,
+      DataCenterModule.todo => _find(
+        ref.read(todoListProvider).value?.value ?? const <TodoRecord>[],
+        widget.id,
+        (TodoRecord r) => r.id,
+      )?.images,
+      DataCenterModule.schedule => _find(
+        ref.read(scheduleListProvider).value?.value ?? const <ScheduleEvent>[],
+        widget.id,
+        (ScheduleEvent r) => r.id,
+      )?.images,
+      _ => null,
+    };
+    if (names == null || names.isEmpty) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: AppSpacing.sp3),
+      Text(
+        '图片附件（${names.length} / 3 张）',
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          color: tokens.color('sub'),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.sp2),
+      Wrap(
+        spacing: AppSpacing.sp2,
+        runSpacing: AppSpacing.sp2,
+        children: <Widget>[
+          for (var i = 0; i < names.length; i++)
+            RecordImageThumb(
+              name: names[i],
+              index: i,
+              onPreview: () => showRecordImage(context, names[i]),
+            ),
+        ],
+      ),
+    ];
   }
 
   /// 「通知完成」未确认状态行（D-B9-02；文案取 [NotifyCopy] 闭集）。
@@ -833,101 +1010,30 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       createdAtLocalDay: habit.createdAtLocalDay,
       checkins: _rawCheckins(data.checkins),
       todayKey: data.todayKey,
-      onToggleDay: _toggleHabitDay,
-      busy: _busy,
-      busyDateKey: _busyHabitDateKey,
     );
   }
 
   /// 动作区（dc-detail 镜头：随内容滚动；ghost 无描边胶囊与 primary 同排、
   /// 放不下整体换行；删除 danger 整宽在最下）。
   Widget _actionsSection(AppTokenSet tokens, List<_DetailAction> actions) {
-    final ghosts = actions
-        .where((_DetailAction a) => !a.primary && !a.danger)
-        .toList();
-    final primaries = actions.where((_DetailAction a) => a.primary).toList();
-    final dangers = actions.where((_DetailAction a) => a.danger).toList();
-    final hasRow = ghosts.isNotEmpty || primaries.isNotEmpty;
-    return Container(
+    return Padding(
       key: const Key('dc-detail-action-bar'),
-      padding: const EdgeInsets.only(top: AppSpacing.sp3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (hasRow)
-            Wrap(
-              spacing: AppSpacing.sp3,
-              runSpacing: AppSpacing.sp2,
-              children: <Widget>[
-                for (final _DetailAction action in ghosts)
-                  FilledButton(
-                    onPressed: (_busy || !action.enabled) ? null : action.onTap,
-                    style: FilledButton.styleFrom(
-                      // .btn.ghost：block 底、无描边、纯文字（C4）。
-                      backgroundColor: tokens.color('block'),
-                      foregroundColor: tokens.color('text'),
-                      disabledForegroundColor: tokens.color('faint'),
-                      minimumSize: const Size(48, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                      ),
-                    ),
-                    child: Text(
-                      action.label,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                for (final _DetailAction action in primaries)
-                  FilledButton(
-                    onPressed: (_busy || !action.enabled) ? null : action.onTap,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: tokens.color('blue'),
-                      foregroundColor: tokens.color('chart-text'),
-                      disabledForegroundColor: tokens.color('faint'),
-                      minimumSize: const Size(48, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                      ),
-                    ),
-                    child: Text(
-                      action.label,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          for (final _DetailAction action in dangers) ...<Widget>[
-            if (hasRow) const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _busy ? null : action.onTap,
-                style: FilledButton.styleFrom(
-                  // .btn.danger：danger-bg 底、danger 字、整宽。
-                  backgroundColor: tokens.color('danger-bg'),
-                  foregroundColor: tokens.color('danger'),
-                  disabledForegroundColor: tokens.color('faint'),
-                  minimumSize: const Size(48, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                  ),
-                ),
-                child: Text(
-                  action.label,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final action in actions)
+            FilledButton(
+              onPressed: _busy || !action.enabled ? null : action.onTap,
+              style: recordActionStyle(
+                tokens,
+                primary: action.primary,
+                danger: action.danger,
               ),
+              child: Text(action.label),
             ),
-          ],
         ],
       ),
     );
@@ -963,17 +1069,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
 
   // ── 写动作 ────────────────────────────────────────────────────────────
 
-  _DetailAction _deleteAction({int checkinCount = 0}) {
-    return _DetailAction(
-      danger: true,
-      label: '删除',
-      onTap: () => _delete(checkinCount),
-    );
+  _DetailAction _deleteAction() {
+    return _DetailAction(danger: true, label: '删除', onTap: _delete);
   }
 
   Future<void> _openForm(BuildContext context) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      IslandRoute<void>(
         builder: (BuildContext context) =>
             ModuleFormPage(module: widget.module, id: widget.id),
       ),
@@ -985,173 +1087,33 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   }
 
   /// 删除（**强确认 → 命令层 / 仓储执行**；取消零变更；失败保留对象）。
-  Future<void> _delete(int checkinCount) async {
-    final name = await _resolveDisplayName();
-    if (!mounted) return;
-    if (name == null) {
-      setState(() {
-        _errorText = '这条记录已经不在了，没法删除。';
-        _noticeText = null;
-      });
-      return;
-    }
-    final copy = deleteConfirmCopyOf(
-      widget.module,
-      name: name,
-      checkinCount: checkinCount,
-    );
-    final confirmed = await showStrongConfirm(
-      context,
-      title: copy.title,
-      scopeLines: copy.scopeLines,
-      confirmLabel: copy.confirmLabel,
-    );
-    if (!mounted || !confirmed) return; // 取消零变更（AUX-AC-34）
+  Future<void> _delete() async {
     setState(() {
       _busy = true;
       _errorText = null;
       _noticeText = null;
     });
-    String? failure;
-    try {
-      switch (widget.module) {
-        case DataCenterModule.expiry:
-          final ok = await ref.read(expiryRepositoryProvider).remove(widget.id);
-          if (!ok) failure = '这件物品已经不在了，删除没落上。';
-          break;
-        case DataCenterModule.ledger:
-          final ok = await ref.read(ledgerRepositoryProvider).remove(widget.id);
-          if (!ok) failure = '这笔记账已经不在了，删除没落上。';
-          break;
-        case DataCenterModule.todo:
-          final outcome = await _todoWrites.delete(widget.id);
-          if (!outcome.ok) failure = todoReasonText(outcome.reason);
-          break;
-        case DataCenterModule.weight:
-          final ok = await ref.read(weightRepositoryProvider).remove(widget.id);
-          if (!ok) failure = '这条体重记录已经不在了，删除没落上。';
-          break;
-        case DataCenterModule.notes:
-          final outcome = await ref
-              .read(notesCommandsProvider)
-              .delete(widget.id);
-          if (!outcome.ok) failure = notesReasonText(outcome.reason);
-          break;
-        case DataCenterModule.habits:
-          final outcome = await ref
-              .read(habitsCommandsProvider)
-              .delete(widget.id);
-          if (!outcome.ok) failure = habitsReasonText(outcome.reason);
-          break;
-        case DataCenterModule.schedule:
-          final outcome = await ref
-              .read(scheduleCommandsProvider)
-              .delete(widget.id);
-          if (!outcome.ok) failure = scheduleReasonText(outcome.reason);
-          break;
-        case DataCenterModule.sleep:
-          final ok = await ref.read(sleepRepositoryProvider).remove(widget.id);
-          if (!ok) failure = '这条睡眠记录已经不在了，删除没落上。';
-          break;
-      }
-    } on ToolWriteException catch (error) {
-      failure = error.reason;
-    } on ToolReadException {
-      failure = '数据读不出来，这次没有改动任何数据。';
-    } on Object {
-      failure = '删除失败，记录仍保留，可重试。';
-    }
+    final outcome = await confirmAndDeleteDataCenterRecord(
+      context: context,
+      ref: ref,
+      module: widget.module,
+      id: widget.id,
+    );
     if (!mounted) return;
-    if (failure != null) {
-      // ⚠️ 写失败保留对象、不导航到假空态（§4.4 / OV-2）。
-      setState(() {
-        _busy = false;
-        _errorText = failure;
-      });
+    if (outcome.deleted) {
+      Navigator.of(context).pop(true);
       return;
     }
-    Navigator.of(context).pop(true);
-  }
-
-  /// 删除确认用的展示名（详情标题 = 对象名）。
-  Future<String?> _resolveDisplayName() async {
-    try {
-      switch (widget.module) {
-        case DataCenterModule.expiry:
-          final read = await ref.read(expiryListProvider.future);
-          if (read.failed) return null;
-          final record = _find(
-            read.value!.records,
-            widget.id,
-            (ExpiryRecord r) => r.id,
-          );
-          return record?.name;
-        case DataCenterModule.ledger:
-          final read = await ref.read(ledgerListProvider.future);
-          if (read.failed) return null;
-          final record = _find(
-            read.value!.records,
-            widget.id,
-            (LedgerRecord r) => r.id,
-          );
-          if (record == null) return null;
-          return '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}';
-        case DataCenterModule.todo:
-          final read = await ref.read(todoListProvider.future);
-          if (read.failed) return null;
-          final record = _find(read.value!, widget.id, (TodoRecord r) => r.id);
-          return record?.title;
-        case DataCenterModule.weight:
-          final read = await ref.read(weightListProvider.future);
-          if (read.failed) return null;
-          final record = _find(
-            read.value!.entries,
-            widget.id,
-            (WeightEntry e) => e.id,
-          );
-          if (record == null) return null;
-          final unit = read.value!.unit;
-          final value = weightFromGrams(record.grams, unit);
-          return value == null
-              ? record.dateKey
-              : '${value.toStringAsFixed(unit == 'lb' ? 2 : 1)} ${_unitShort(unit)}';
-        case DataCenterModule.notes:
-          final read = await ref.read(notesListProvider.future);
-          if (read.failed) return null;
-          final record = _find(read.value!, widget.id, (Note n) => n.id);
-          return record == null ? null : noteDisplayTitle(record);
-        case DataCenterModule.habits:
-          final read = await ref.read(habitsListProvider.future);
-          if (read.failed) return null;
-          final record = _find(
-            read.value!.habits,
-            widget.id,
-            (Habit h) => h.id,
-          );
-          return record?.name;
-        case DataCenterModule.schedule:
-          final read = await ref.read(scheduleListProvider.future);
-          if (read.failed) return null;
-          final record = _find(
-            read.value!,
-            widget.id,
-            (ScheduleEvent e) => e.id,
-          );
-          return record?.title;
-        case DataCenterModule.sleep:
-          final read = await ref.read(sleepListProvider.future);
-          if (read.failed) return null;
-          final record = _find(
-            read.value!.entries,
-            widget.id,
-            (SleepEntry e) => e.id,
-          );
-          if (record == null) return null;
-          return '${sleepFormatDuration(record.minutes)}（${record.dateKey}）';
-      }
-    } on Object {
-      return null;
+    if (outcome.kind == RecordDeleteOutcomeKind.cancelled) {
+      setState(() => _busy = false);
+      return;
     }
+    setState(() {
+      _busy = false;
+      _errorText = outcome.kind == RecordDeleteOutcomeKind.missing
+          ? '这条记录已经不在了，没法删除。'
+          : outcome.message;
+    });
   }
 
   /// 取详情页当前物品（读失败 / 已不在 → null，动作如实中止）。
@@ -1283,6 +1245,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
 
   /// 完成（统一走 TodoCommands；已完成 → 幂等如实说明）。
   Future<void> _completeTodo() async {
+    // ⚠️ 重入保护：连点两次时第二次在 setState 重建前就到了 —— 没有这道
+    //   拦截会再发一条命令，命令层虽只生成一次后继，但会拿 already_done
+    //   覆盖刚写的成功提示（D2 验收：连点完成仅生成一次后继）。
+    if (_busy || !mounted) return;
     setState(() {
       _busy = true;
       _clearFeedbackState();
@@ -1316,6 +1282,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   /// 本条完成状态**；不动已生成的下一期、不增提醒额度；命令层撤销硬窗口（AD-034 起 15 秒），
   /// 超窗拒绝按诚实失败态展示）。
   Future<void> _undoCompleteTodo() async {
+    if (_busy || !mounted) return;
     setState(() {
       _busy = true;
       _clearFeedbackState();
@@ -1395,60 +1362,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
   }
 
-  /// 切换指定历史日期的打卡状态（与今天的动作共用 `_busy` 互斥锁）。
-  Future<void> _toggleHabitDay(String dateKey, bool currentlyChecked) async {
-    if (_busy || !mounted) return;
-    setState(() {
-      _busy = true;
-      _busyHabitDateKey = dateKey;
-      _clearFeedbackState();
-    });
-    CommandOutcome outcome;
-    try {
-      final commands = ref.read(habitsCommandsProvider);
-      outcome = currentlyChecked
-          ? await commands.uncheckOnDate(widget.id, dateKey)
-          : await commands.checkInOnDate(widget.id, dateKey);
-    } on Object {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _busyHabitDateKey = null;
-        _errorText = habitsReasonText(CommandOutcome.reasonSaveFailed);
-      });
-      return;
-    }
-    if (!mounted) return;
-    if (!outcome.ok) {
-      setState(() {
-        _busy = false;
-        _busyHabitDateKey = null;
-        _errorText = habitsReasonText(outcome.reason);
-      });
-      return;
-    }
-    final changed = currentlyChecked
-        ? (outcome.data is Map && (outcome.data! as Map)['wasChecked'] == true)
-        : (outcome.data is Map &&
-              (outcome.data! as Map)['alreadyChecked'] != true);
-    setState(() {
-      _busy = false;
-      _busyHabitDateKey = null;
-      _noticeText = !changed
-          ? currentlyChecked
-                ? '该日期尚未打卡。'
-                : '该日期已打卡，不重复记。'
-          : currentlyChecked
-          ? '已撤销 $dateKey 的打卡。'
-          : dateKey == habitTodayKey()
-          ? '今天已打卡。'
-          : '已补打 $dateKey 的卡。';
-    });
-    // HabitsStore 写成功时已同步发 habits change signal：列表 / 详情 provider
-    // 自动重算，widget projection engine 也订阅同一信号并刷新桌面小组件；
-    // 此处不重复 invalidate，避免一次写入触发两轮并发读刷新覆盖反馈状态。
-  }
-
   void _clearFeedbackState() {
     _errorText = null;
     _noticeText = null;
@@ -1479,11 +1392,23 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
       headlineNote: '到期 ${expiryDate ?? '未填到期日'}',
       guideDraft: DataCenterModule.expiry.guideDraft(record.name),
       fields: <DataCenterField>[
+        DataCenterField(label: '名称', value: record.name),
         DataCenterField(label: '分类', value: record.categoryName),
+        DataCenterField(
+          label: '到期方式',
+          value: switch (expirySource(record)) {
+            'direct' => '直填到期日',
+            'shelf' => '生产日期 + 保质期',
+            'open' => '开封日期 + 开封后期限',
+            _ => '未定期',
+          },
+        ),
         DataCenterField(label: '状态', value: expiryStatusLabel(status)),
         DataCenterField(
           label: '剩余天数',
-          value: remainingDaysLabel(days),
+          value: status == ExpiryStatus.invalid
+              ? '—'
+              : remainingDaysLabel(days),
           numeric: true,
         ),
         DataCenterField(label: '到期日', value: expiryDate ?? '未填到期日'),
@@ -1501,7 +1426,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               ? '未填'
               : '${record.openLifeValue} $openUnitLabel',
         ),
-        DataCenterField(label: '直填到期日', value: record.directExpiryDate ?? '未填'),
+        if (record.directExpiryDate != null &&
+            record.directExpiryDate != expiryDate)
+          DataCenterField(label: '直填到期日', value: record.directExpiryDate!),
         DataCenterField(label: '先别提醒于', value: record.ackAt ?? '未静默'),
         DataCenterField(label: '已处理于', value: record.handledAt ?? '未处理'),
         DataCenterField(
@@ -1643,13 +1570,33 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     ];
   }
 
-  DataCenterDetail _weightDetail(WeightEntry record, String unit) {
+  DataCenterDetail _weightDetail(
+    WeightEntry record,
+    String unit,
+    int? targetGrams,
+  ) {
     final value = weightFromGrams(record.grams, unit);
+    final decimals = unit == 'lb' ? 2 : 1;
+    String formatGrams(int grams) {
+      final shown = weightFromGrams(grams, unit);
+      return shown == null
+          ? '—'
+          : '${shown.toStringAsFixed(decimals)} ${_unitLabel(unit)}';
+    }
+
+    final targetText = targetGrams == null ? '未设置' : formatGrams(targetGrams);
+    final differenceText = targetGrams == null
+        ? '未设置目标'
+        : record.grams == targetGrams
+        ? '与目标相同'
+        : record.grams > targetGrams
+        ? '高于目标 ${formatGrams(record.grams - targetGrams)}'
+        : '低于目标 ${formatGrams(targetGrams - record.grams)}';
     return DataCenterDetail(
       module: DataCenterModule.weight,
       title: value == null
           ? '—'
-          : '${value.toStringAsFixed(unit == 'lb' ? 2 : 1)} ${_unitLabel(unit)}',
+          : '${value.toStringAsFixed(decimals)} ${_unitLabel(unit)}',
       statusLabel: record.edited ? '已修改' : null,
       // dc-detail-weight 镜头副行：日期（无状态胶囊时只给日期）。
       headlineNote: record.dateKey,
@@ -1659,10 +1606,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
           label: '体重',
           value: value == null
               ? '—'
-              : '${value.toStringAsFixed(unit == 'lb' ? 2 : 1)} ${_unitLabel(unit)}',
+              : '${value.toStringAsFixed(decimals)} ${_unitLabel(unit)}',
           numeric: true,
         ),
         DataCenterField(label: '录入单位', value: _unitLabel(record.unit)),
+        DataCenterField(label: '目标体重', value: targetText, numeric: true),
+        DataCenterField(label: '与目标差值', value: differenceText, numeric: true),
         DataCenterField(label: '日期', value: record.dateKey),
         DataCenterField(
           label: '备注',
@@ -1808,7 +1757,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         : null;
     if (todoId == null || todoId.isEmpty) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      IslandRoute<void>(
         builder: (BuildContext context) =>
             ModuleDetailPage(module: DataCenterModule.todo, id: todoId),
       ),
@@ -1823,7 +1772,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     final linked = record?.linkedTodoId;
     if (linked == null || linked.isEmpty) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      IslandRoute<void>(
         builder: (BuildContext context) =>
             ModuleDetailPage(module: DataCenterModule.todo, id: linked),
       ),
@@ -1876,15 +1825,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
         .toList();
   }
 
-  /// 该习惯的打卡条数（删除确认范围如实）。
-  int _checkinCount(List<CheckIn> checkins) {
-    var count = 0;
-    for (final c in checkins) {
-      if (c.habitId == widget.id) count += 1;
-    }
-    return count;
-  }
-
   // ── 页脚（次要可选出口） ───────────────────────────────────────────────
 
   /// 页脚固定条（**次要可选出口**：到对话中修改这条；只填输入框，不自动发送）。
@@ -1902,16 +1842,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
   ) {
     return Container(
       key: const Key('dc-detail-footer'),
-      color: tokens.color('card'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        AppSpacing.sp3,
-        AppSpacing.sp4,
-        AppSpacing.sp4,
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 8,
+        alignment: WrapAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           OutlinedButton(
@@ -1920,34 +1855,14 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
               if (draft == null) return;
               backToChatWithDraft(context, ref, draft);
             },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: tokens.color('blue-d'),
-              side: BorderSide(color: tokens.color('faint')),
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-              ),
-            ),
-            child: const Text(
-              '到对话中修改这条',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
+            style: recordActionStyle(tokens),
+            child: const Text('到对话中修改这条'),
           ),
           if (alarmPrefill != null)
             OutlinedButton(
               onPressed: () => _launchSystemAlarm(alarmPrefill),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: tokens.color('blue-d'),
-                side: BorderSide(color: tokens.color('faint')),
-                minimumSize: const Size(0, 44),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                ),
-              ),
-              child: const Text(
-                '设为系统闹钟',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
+              style: recordActionStyle(tokens),
+              child: const Text('设为系统闹钟'),
             ),
         ],
       ),
@@ -2059,19 +1974,5 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage> {
     final hh = at.hour.toString().padLeft(2, '0');
     final mm = at.minute.toString().padLeft(2, '0');
     return '$y-$m-$d $hh:$mm';
-  }
-}
-
-/// 体重单位短名（删除确认的展示名用）。
-String _unitShort(String unit) {
-  switch (unit) {
-    case 'kg':
-      return '公斤';
-    case 'jin':
-      return '斤';
-    case 'lb':
-      return '磅';
-    default:
-      return unit;
   }
 }

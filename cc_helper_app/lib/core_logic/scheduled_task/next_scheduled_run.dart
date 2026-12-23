@@ -136,8 +136,7 @@ const String scheduledTaskNextRunZoneInvalid =
 /// 「无法计算」原因码：触发规则完整，但**已经没有未来执行点**。
 ///
 /// 目前只有一种来源：一次性任务（`none`）今天的时刻已过（见文件头）。
-const String scheduledTaskNextRunNoFuture =
-    'scheduled_task_next_run_no_future';
+const String scheduledTaskNextRunNoFuture = 'scheduled_task_next_run_no_future';
 
 /// 「无法计算」原因码：一次性任务的那一个墙钟在该时区**不存在**（DST gap）。
 const String scheduledTaskNextRunWallClockMissing =
@@ -262,7 +261,8 @@ class NextScheduledRun {
 
   /// 无法计算（[reasonCode] = 原因码：本文件 `scheduledTaskNextRun*` 常量，
   /// 或触发规则缺口 / 非法的 `scheduled_task_*` 校验错误码）。
-  const NextScheduledRun.uncomputable(String this.reasonCode) : nextRunAt = null;
+  const NextScheduledRun.uncomputable(String this.reasonCode)
+    : nextRunAt = null;
 
   /// 下次执行时间（epoch 毫秒）；算不出 = null。
   final int? nextRunAt;
@@ -326,27 +326,23 @@ NextScheduledRun nextScheduledRun({
   }
   final time = scheduledTaskNormalizeTime(trigger.time);
   if (time == null) {
-    return const NextScheduledRun.uncomputable(
-      scheduledTaskNextRunTimeInvalid,
-    );
+    return const NextScheduledRun.uncomputable(scheduledTaskNextRunTimeInvalid);
   }
   final todayKey = _localTodayKey(zone, nowMs);
   if (todayKey == null) {
     return const NextScheduledRun.uncomputable(scheduledTaskNextRunZoneInvalid);
   }
 
-  // 一次性任务：只有今天这一个执行点（设计缺口，见文件头）。
+  // 一次性任务：指定日执行，旧任务按创建日计算。
   if (trigger.repeat == scheduledTaskRepeatNone) {
-    final epoch = zone.resolveEpoch(todayKey, time);
+    final epoch = zone.resolveEpoch(trigger.onceDate ?? todayKey, time);
     if (epoch == null) {
       return const NextScheduledRun.uncomputable(
         scheduledTaskNextRunWallClockMissing,
       );
     }
     if (epoch <= nowMs) {
-      return const NextScheduledRun.uncomputable(
-        scheduledTaskNextRunNoFuture,
-      );
+      return const NextScheduledRun.uncomputable(scheduledTaskNextRunNoFuture);
     }
     return NextScheduledRun.at(epoch);
   }
@@ -388,7 +384,7 @@ int? scheduledTaskOncePointMs({
   if (trigger.errorCode != null) return null;
   final time = scheduledTaskNormalizeTime(trigger.time);
   if (time == null) return null;
-  final dayKey = zone.localDateKey(createdAtMs);
+  final dayKey = trigger.onceDate ?? zone.localDateKey(createdAtMs);
   if (!todoIsRealDate(dayKey)) return null;
   return zone.resolveEpoch(dayKey, time);
 }
@@ -497,7 +493,7 @@ ScheduledRunWindow scheduledRunsBetween({
 
   // 一次性任务：唯一执行点在 [anchorMs] 的本地日（不按每一天重投影）。
   if (trigger.repeat == scheduledTaskRepeatNone) {
-    final dayKey = zone.localDateKey(anchorMs);
+    final dayKey = trigger.onceDate ?? zone.localDateKey(anchorMs);
     if (!todoIsRealDate(dayKey)) {
       return const ScheduledRunWindow.uncomputable(
         scheduledTaskNextRunZoneInvalid,
@@ -524,11 +520,7 @@ ScheduledRunWindow scheduledRunsBetween({
   int? last;
   var truncated = false;
   for (var i = 0; i < kScheduledTaskRunWindowLimit; i++) {
-    final next = nextScheduledRun(
-      trigger: trigger,
-      nowMs: cursor,
-      zone: zone,
-    );
+    final next = nextScheduledRun(trigger: trigger, nowMs: cursor, zone: zone);
     if (!next.isComputable) {
       // 数不出下一个点 = 这次统计不完整 → 如实报「数不出来」，不拿半截点数
       // 冒充完整计数（重复档正常不会走到这里：缺口 / 非法在循环前已挡下，

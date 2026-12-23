@@ -69,8 +69,8 @@ class _TrackerHarness {
 
 void main() {
   group('VoiceHoldTracker', () {
-    test('空输入框长按时延为 350ms，达到后进入 hold', () {
-      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 350));
+    test('空输入框长按时延为 500ms，达到后进入 hold', () {
+      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 500));
       final harness = _TrackerHarness();
       final tracker = harness.create(expectedDelay: kEmptyVoiceHoldDelay);
       tracker.pointerDown(
@@ -108,7 +108,7 @@ void main() {
       expect(harness.releases, 1);
     });
 
-    test('350ms 前位移超过 touch slop 作废本轮，即使计时到点也不启动', () {
+    test('500ms 前位移超过 touch slop 作废本轮，即使计时到点也不启动', () {
       final harness = _TrackerHarness();
       final tracker = harness.create(expectedDelay: kEmptyVoiceHoldDelay);
       tracker.pointerDown(
@@ -174,7 +174,7 @@ void main() {
       tracker.dispose();
     });
 
-    test('350ms 计时到期时选择仍活动就阻断 hold 和 tap', () {
+    test('500ms 计时到期时选择仍活动就阻断 hold 和 tap', () {
       var canHold = true;
       final harness = _TrackerHarness();
       final tracker = harness.create(

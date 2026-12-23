@@ -106,6 +106,7 @@ Future<ProviderContainer> _pumpAppSettings(
   WidgetTester tester, {
   required ThemePrefs prefs,
   AppThemeMode initialMode = AppThemeMode.system,
+  bool openSettings = true,
 }) async {
   tester.view.physicalSize = const Size(900, 3400);
   tester.view.devicePixelRatio = 1.0;
@@ -129,10 +130,17 @@ Future<ProviderContainer> _pumpAppSettings(
     ),
   );
   await tester.pumpAndSettle();
-  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-  unawaited(navigator.pushNamed<void>('/settings'));
-  await tester.pumpAndSettle();
-  return ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+  if (openSettings) {
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    unawaited(navigator.pushNamed<void>('/settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('显示与语言'));
+    await tester.tap(find.text('显示与语言'));
+    await tester.pumpAndSettle();
+  }
+  return ProviderScope.containerOf(tester.element(find.byType(CcHelperApp)));
 }
 
 Future<void> _chooseTheme(WidgetTester tester, String label) async {
@@ -285,6 +293,66 @@ void main() {
         greaterThanOrEqualTo(tester.getRect(row).bottom),
       );
     }
+  });
+
+  testWidgets('三档切换并核对可用语言后，返回对话草稿仍在', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final prefs = MemoryThemePrefs();
+    final container = await _pumpAppSettings(
+      tester,
+      prefs: prefs,
+      initialMode: AppThemeMode.dark,
+      openSettings: false,
+    );
+
+    await tester.enterText(find.byKey(const Key('chat-input')), '切换主题后还要继续写');
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    unawaited(navigator.pushNamed<void>('/settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('显示与语言'));
+    await tester.tap(find.text('显示与语言'));
+    await tester.pumpAndSettle();
+
+    for (final entry in <AppThemeMode, String>{
+      AppThemeMode.system: '跟随系统',
+      AppThemeMode.light: '浅色',
+      AppThemeMode.dark: '深色',
+    }.entries) {
+      await _chooseTheme(tester, entry.value);
+      expect(container.read(appThemeModeProvider), entry.key);
+      expect(prefs.getString(ThemePrefKeys.themeMode), entry.key.name);
+    }
+
+    await tester.tap(find.text('界面语言'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text('中文')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.textContaining('English')),
+      findsNothing,
+    );
+    await tester.tap(find.descendant(of: dialog, matching: find.text('取消')));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-input')), findsOneWidget);
+    final editable = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('chat-input')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editable.controller.text, '切换主题后还要继续写');
   });
 
   testWidgets('跟随系统：平台亮度双向切换后渲染同步，档位与偏好保持 system', (tester) async {

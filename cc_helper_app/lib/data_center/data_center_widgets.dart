@@ -1,28 +1,43 @@
-// ============================================================================
-// data_center/data_center_widgets.dart —— 数据中心的**通用件**（方向 C 重排）
-// ----------------------------------------------------------------------------
-// 依据：docs/design/design-spec.md §4.2（列表页统一模式）、§4.3（详情页统一模式）
-//       + 批 9 需求稿 §9.3（空态可新增：AD-019 修订旧「只读页不给新增钮」）
-//       + 方向 C 原型 docs/design/redesign-2026-12-06/preview-c/index.html
-//         （dc-home / dc-list-* / dc-detail 镜头：白卡 r22 无描边、行值 17/600、
-//           底色胶囊、chip 34px 无勾、空态 40px 裸线性图标、顶栏无分隔线）
-//
-// 【三态纪律】
-//   · **加载态**：骨架行（**不是空态**）；
-//   · **空态**：40px 裸线性图标 + 安抚主文案 + 副文案；**带「新增××」入口**
-//     （AUX-AC-32；筛选空保留「清除筛选」，新增仍可达）；
-//   · **失败态**：失败卡「××读取失败」+ 重试次级钮（**不伪装空库**；
-//     读失败不开放「新增」，不许基于未知库覆盖写入，§4.2）。
-// ============================================================================
-
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
-import '../widgets/round_icon_button.dart';
+import '../records/record_images.dart';
 import 'data_center_models.dart';
 
-/// 白底 22 圆角卡（`.grp`；无描边、无投影，C4）。
+/// 记录列表、编辑器和详情页共用的操作按钮。
+ButtonStyle recordActionStyle(
+  AppTokenSet tokens, {
+  bool primary = false,
+  bool danger = false,
+}) {
+  final background = danger
+      ? 'danger-bg'
+      : primary
+      ? 'green'
+      : 'card';
+  final foreground = danger
+      ? 'danger'
+      : primary
+      ? 'on-green'
+      : 'text';
+  return FilledButton.styleFrom(
+    backgroundColor: tokens.color(background),
+    foregroundColor: tokens.color(foreground),
+    side: primary || danger
+        ? BorderSide.none
+        : BorderSide(color: tokens.color('line')),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+    minimumSize: const Size(0, 36),
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    textStyle: TextStyle(
+      fontSize: 12,
+      fontWeight: primary ? FontWeight.w700 : FontWeight.w500,
+    ),
+  );
+}
+
+/// 记录卡片。
 class DataCenterCard extends StatelessWidget {
   /// 构造白卡。
   const DataCenterCard({
@@ -38,7 +53,7 @@ class DataCenterCard extends StatelessWidget {
   /// 外边距（缺省左右 16）。
   final EdgeInsetsGeometry? margin;
 
-  /// 圆角（缺省 `r-xl` = 22）。
+  /// 自定义圆角。
   final BorderRadius? borderRadius;
 
   @override
@@ -48,7 +63,8 @@ class DataCenterCard extends StatelessWidget {
       margin: margin ?? const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
       decoration: BoxDecoration(
         color: tokens.color('card'),
-        borderRadius: borderRadius ?? BorderRadius.all(tokens.radius('r-xl')),
+        border: Border.all(color: tokens.color('line')),
+        borderRadius: borderRadius ?? BorderRadius.circular(16),
       ),
       child: child,
     );
@@ -156,22 +172,24 @@ class DataCenterCheckCircle extends StatelessWidget {
   }
 }
 
-/// 列表行（**统一形态**；design-spec §4.2 + 方向 C dc-list 镜头）。
-///
-/// C 排布：标题 17/500 + 状态底色胶囊同行、副行 14、右值 17/600 无 chevron、
-/// 行装白卡（卡片背景由列表区统一包，不在此处画）。
+/// 数据中心共享列表行。
 class DataCenterRowTile extends StatelessWidget {
   /// 构造列表行。
   const DataCenterRowTile({
     super.key,
     required this.row,
+    this.icon,
     this.onTap,
     this.onCheck,
     this.trailingAction,
+    this.hideTrailing = false,
   });
 
   /// 行数据。
   final DataCenterRow row;
+
+  /// 没有缩略图时显示模块图标。
+  final String? icon;
 
   /// 点击回调（进详情页）。
   final VoidCallback? onTap;
@@ -182,11 +200,14 @@ class DataCenterRowTile extends StatelessWidget {
   /// Optional direct action, independent from tapping the row's detail link.
   final Widget? trailingAction;
 
+  /// 左滑时为编辑和删除按钮留出空间。
+  final bool hideTrailing;
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final tag = row.tag;
-    final value = row.value;
+    final value = hideTrailing ? null : row.value;
     final pill = row.pill;
     final isDateValue =
         value != null && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value);
@@ -196,11 +217,8 @@ class DataCenterRowTile extends StatelessWidget {
       onTap: onTap,
       child: Container(
         key: Key('dc-row-container-${row.id}'),
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sp4,
-          vertical: AppSpacing.sp3,
-        ),
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -211,6 +229,31 @@ class DataCenterRowTile extends StatelessWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
+                    if (row.thumbnail case final String name) ...[
+                      RecordImageThumb(
+                        name: name,
+                        index: 0,
+                        size: 32,
+                        onPreview: () => showRecordImage(context, name),
+                      ),
+                      const SizedBox(width: 8),
+                    ] else if (icon != null && row.checkDone == null) ...[
+                      Container(
+                        width: 28,
+                        height: 28,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: tokens.color('block'),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: LineIcon(
+                          icon!,
+                          size: 15,
+                          color: tokens.color('green'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     if (row.checkDone != null &&
                         trailingAction == null) ...<Widget>[
                       // 行级 key：行内完成测试按行定位勾选圈。
@@ -235,9 +278,11 @@ class DataCenterRowTile extends StatelessWidget {
                             children: <Widget>[
                               Text(
                                 row.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: AppFontScale.rowTitle.size,
-                                  fontWeight: AppFontScale.rowTitle.weight,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
                                   height: AppFontScale.rowTitle.lineHeight,
                                   color: tokens.color('text'),
                                 ),
@@ -255,6 +300,8 @@ class DataCenterRowTile extends StatelessWidget {
                           ),
                           Text(
                             row.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: AppFontScale.bodySmall.size,
                               color: tokens.color('sub'),
@@ -263,7 +310,7 @@ class DataCenterRowTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (trailingAction != null) ...<Widget>[
+                    if (!hideTrailing && trailingAction != null) ...<Widget>[
                       const SizedBox(width: AppSpacing.sp2),
                       trailingAction!,
                     ] else if (value != null && !compactTrailing) ...<Widget>[
@@ -277,9 +324,8 @@ class DataCenterRowTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
                           style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: tokens.color('text-2'),
+                            fontSize: 12,
+                            color: tokens.color(row.danger ? 'danger' : 'sub'),
                             fontFeatures: isDateValue
                                 ? const <FontFeature>[
                                     FontFeature.tabularFigures(),
@@ -304,9 +350,8 @@ class DataCenterRowTile extends StatelessWidget {
                       key: const Key('dc-row-value'),
                       textAlign: TextAlign.end,
                       style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.color('text-2'),
+                        fontSize: 12,
+                        color: tokens.color(row.danger ? 'danger' : 'sub'),
                         fontFeatures: isDateValue
                             ? const <FontFeature>[FontFeature.tabularFigures()]
                             : null,
@@ -316,6 +361,201 @@ class DataCenterRowTile extends StatelessWidget {
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 左滑收起行尾信息，露出编辑和删除操作，保留记录名称。
+class DataCenterSwipeDeleteRow extends StatefulWidget {
+  /// Creates one swipeable list row.
+  const DataCenterSwipeDeleteRow({
+    super.key,
+    required this.id,
+    required this.label,
+    required this.open,
+    required this.enabled,
+    required this.onOpenChanged,
+    required this.onDelete,
+    required this.onEdit,
+    required this.rowBuilder,
+    this.borderRadius,
+  });
+
+  /// Stable record id used by the action key.
+  final String id;
+
+  /// Record label used by the delete action's semantics.
+  final String label;
+
+  /// Whether this row is the one currently revealed.
+  final bool open;
+
+  /// Whether interaction is currently allowed.
+  final bool enabled;
+
+  /// Reports when this row opens or closes.
+  final ValueChanged<bool> onOpenChanged;
+
+  /// Runs the destructive action after the action button is tapped.
+  final Future<void> Function() onDelete;
+
+  /// 打开本条记录的编辑表单。
+  final VoidCallback onEdit;
+
+  /// 构建记录内容。拖动或已展开时隐藏行尾。
+  final Widget Function(bool hideTrailing) rowBuilder;
+
+  /// Optional clipping radius matching the surrounding card.
+  final BorderRadius? borderRadius;
+
+  @override
+  State<DataCenterSwipeDeleteRow> createState() =>
+      _DataCenterSwipeDeleteRowState();
+}
+
+class _DataCenterSwipeDeleteRowState extends State<DataCenterSwipeDeleteRow> {
+  static const double _actionWidth = 110;
+  static const double _openAt = 38;
+
+  late double _offset;
+  bool _dragging = false;
+  bool _acting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _offset = widget.open ? -_actionWidth : 0;
+  }
+
+  @override
+  void didUpdateWidget(covariant DataCenterSwipeDeleteRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_dragging && oldWidget.open != widget.open) {
+      _offset = widget.open ? -_actionWidth : 0;
+    }
+  }
+
+  void _dragStart(DragStartDetails details) {
+    if (!widget.enabled) return;
+    setState(() => _dragging = true);
+  }
+
+  void _dragUpdate(DragUpdateDetails details) {
+    if (!widget.enabled) return;
+    final next = (_offset + details.delta.dx).clamp(-_actionWidth, 0.0);
+    if (next != _offset) setState(() => _offset = next);
+  }
+
+  void _dragEnd(DragEndDetails details) {
+    if (!widget.enabled) return;
+    final shouldOpen = widget.open
+        ? _offset < -_actionWidth + _openAt
+        : _offset <= -_openAt;
+    setState(() {
+      _dragging = false;
+      _offset = shouldOpen ? -_actionWidth : 0;
+    });
+    widget.onOpenChanged(shouldOpen);
+  }
+
+  Future<void> _delete() async {
+    if (!widget.enabled || _acting) return;
+    setState(() {
+      _acting = true;
+      _offset = 0;
+      _dragging = false;
+    });
+    widget.onOpenChanged(false);
+    try {
+      await widget.onDelete();
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final revealed = _dragging || widget.open;
+    Widget action(String label, String color, VoidCallback onTap, String key) =>
+        Expanded(
+          child: Semantics(
+            label: '$label「${widget.label}」',
+            button: true,
+            child: Material(
+              color: tokens.color(color == 'danger' ? 'danger-bg' : 'block'),
+              borderRadius: BorderRadius.circular(9),
+              clipBehavior: Clip.hardEdge,
+              child: InkWell(
+                key: Key('dc-swipe-$key-${widget.id}'),
+                onTap: widget.enabled && !_acting ? onTap : null,
+                child: Center(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.color(color),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    final row = AnimatedPadding(
+      duration: _dragging ? Duration.zero : const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.only(right: -_offset),
+      child: ColoredBox(
+        color: tokens.color('bg'),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.open ? () => widget.onOpenChanged(false) : null,
+          onHorizontalDragStart: _dragStart,
+          onHorizontalDragUpdate: _dragUpdate,
+          onHorizontalDragEnd: _dragEnd,
+          onHorizontalDragCancel: () {
+            if (!_dragging) return;
+            setState(() {
+              _dragging = false;
+              _offset = widget.open ? -_actionWidth : 0;
+            });
+          },
+          child: IgnorePointer(
+            ignoring: revealed,
+            child: widget.rowBuilder(revealed),
+          ),
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: widget.borderRadius ?? BorderRadius.zero,
+      child: ColoredBox(
+        color: tokens.color('bg'),
+        child: Stack(
+          children: <Widget>[
+            if (revealed)
+              Positioned(
+                top: 5,
+                right: 0,
+                bottom: 5,
+                width: _actionWidth - 5,
+                child: Row(
+                  children: [
+                    action('编辑', 'green', () {
+                      widget.onOpenChanged(false);
+                      widget.onEdit();
+                    }, 'edit'),
+                    const SizedBox(width: 5),
+                    action('删除', 'danger', _delete, 'delete'),
+                  ],
+                ),
+              ),
+            row,
           ],
         ),
       ),
@@ -467,7 +707,7 @@ class DataCenterErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sp4,
         vertical: AppSpacing.sp8,
@@ -537,6 +777,7 @@ class DataCenterSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return ListView.builder(
+      shrinkWrap: true,
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
       itemCount: rows,
       itemBuilder: (BuildContext context, int index) {
@@ -573,7 +814,7 @@ class DataCenterSkeleton extends StatelessWidget {
   }
 }
 
-/// 筛选 chip（**未选中白底无描边 34、选中蓝底白字**；热区 ≥44）。
+/// 可换行的筛选项。
 class DataCenterChip extends StatelessWidget {
   /// 构造 chip。
   const DataCenterChip({
@@ -609,30 +850,27 @@ class DataCenterChip extends StatelessWidget {
         focusNode: focusNode,
         onTap: onTap,
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sp2,
-            vertical: AppSpacing.sp1,
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
           child: Container(
             key: const Key('dc-chip-visual'),
-            constraints: const BoxConstraints(minHeight: 34),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            constraints: const BoxConstraints(minHeight: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: selected ? tokens.color('blue') : tokens.color('card'),
+              color: tokens.color(selected ? 'blue-bg' : 'card'),
+              border: Border.all(
+                color: tokens.color(selected ? 'green' : 'line'),
+              ),
               borderRadius: BorderRadius.all(tokens.radius('r-pill')),
             ),
             child: Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected
-                    ? tokens.color('chart-text')
-                    : tokens.color('text-2'),
+                fontSize: 11,
+                height: 1.6,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                color: tokens.color(selected ? 'green' : 'sub'),
               ),
             ),
           ),
@@ -642,7 +880,7 @@ class DataCenterChip extends StatelessWidget {
   }
 }
 
-/// 详情字段行（标签 13 `sub` + 正文 17；数字字段 22/700 tabular）。
+/// 详情中的一行，窄屏改为上下排列。
 class DataCenterFieldTile extends StatelessWidget {
   /// 构造字段行。
   const DataCenterFieldTile({super.key, required this.field});
@@ -667,20 +905,15 @@ class DataCenterFieldTile extends StatelessWidget {
         );
         final value = Text(
           field.value,
-          style: field.numeric
-              ? TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.color('text'),
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                )
-              : TextStyle(
-                  fontSize: AppFontScale.body.size,
-                  height: AppFontScale.body.lineHeight,
-                  color: tokens.color('text'),
-                ),
+          textAlign: stacked ? TextAlign.start : TextAlign.end,
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: tokens.color('text'),
+            fontFeatures: field.numeric
+                ? const [FontFeature.tabularFigures()]
+                : null,
+          ),
         );
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
@@ -714,28 +947,25 @@ class DataCenterFieldTile extends StatelessWidget {
   }
 }
 
-/// 顶栏（**返回圆钮 + 居中标题 + 可选动作**；无底部分隔线）。
-///
-/// 返回钮 = 波次 1 的 [RoundIconButton]（40px 圆形卡底 sh1；§5-6 裁决保留
-/// 投影）；标题走全局 `appBarTheme`（h1 18/600 居中）。
+/// 统一的左对齐标题，列表返回键放在操作区。
 class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 构造顶栏。
   const DataCenterAppBar({
     super.key,
     required this.title,
     this.actions,
-    this.embedded = false,
     this.backgroundColor,
+    this.showBack = true,
   });
-
-  /// Embedded hub pages have a compact title and no nested back button.
-  final bool embedded;
 
   /// 顶栏底色；为空时沿用全局 appBarTheme。
   ///
   /// 整页同色的页面（如笔记画布）传入与 Scaffold 相同的颜色，状态栏、顶栏
   /// 与正文才连成一张底，不会在顶栏下方多出一条色带。
   final Color? backgroundColor;
+
+  /// 页面底部已有返回操作时关闭。
+  final bool showBack;
 
   /// 标题文本。
   final String title;
@@ -750,25 +980,23 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppBar(
-      primary: !embedded,
-      centerTitle: !embedded,
+      centerTitle: false,
       backgroundColor: backgroundColor,
-      actions: actions,
+      actions: [
+        ...?actions,
+        if (showBack && Navigator.canPop(context))
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.maybePop(context),
+            icon: LineIcon(
+              'back',
+              size: 18,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+      ],
       key: const Key('dc-app-bar'),
       automaticallyImplyLeading: false,
-      // 与 SettingsTopBar 同款：Tooltip('Back') 是给 `tester.pageBack()` 的
-      // 兼容层（本应用未配 MaterialLocalizations；settings_widgets.dart:1033
-      // 同一约定），无视觉、不影响方向 C 的 40px 圆形返回钮。
-      leading: embedded
-          ? null
-          : Tooltip(
-              message: 'Back',
-              child: RoundIconButton(
-                icon: 'back',
-                semanticLabel: '返回',
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            ),
       title: Text(title, style: theme.appBarTheme.titleTextStyle),
     );
   }

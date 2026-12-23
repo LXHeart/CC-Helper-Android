@@ -95,7 +95,7 @@ void _expectStreamUntouched(
 Future<void> _typeAndSend(WidgetTester tester, String text) async {
   await tester.enterText(find.byKey(const Key('chat-input')), text);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('chat-send-button')));
+  await tester.testTextInput.receiveAction(TextInputAction.send);
   await tester.pumpAndSettle();
 }
 
@@ -240,7 +240,7 @@ void main() {
         expect(_inputText(tester), isEmpty);
 
         // 回到对话页再试下一句。
-        await tester.pageBack();
+        await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
         expect(find.byType(ChatPage), findsOneWidget);
       }
@@ -264,7 +264,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SettingsPage), findsOneWidget, reason: '只入栈一页');
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       expect(
         find.byType(SettingsPage),

@@ -417,7 +417,7 @@ void main() {
     expect(find.text(kScheduledTaskTimingNote), findsOneWidget);
   });
 
-  testWidgets('删除：未确认不删；确认后删除且文案含「历史执行结果随任务删除」', (tester) async {
+  testWidgets('删除：未确认不删；确认后删除且文案含「删除后将无法查看这条任务的最近一次执行结果」', (tester) async {
     final harness = await _harness(tester);
     await _mountCenter(tester, harness.container);
 
@@ -426,7 +426,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('历史执行结果随任务删除'),
+      find.textContaining('删除后将无法查看这条任务的最近一次执行结果'),
       findsOneWidget,
       reason: '删除确认文案明示历史执行结果无处可查（设计 §6 :629）',
     );
@@ -493,7 +493,27 @@ void main() {
     expect(find.text('恢复后要补跑错过的那一次吗？'), findsNothing);
   });
 
-  testWidgets('中心页恢复弹窗取消 = 不补跑：零通知、只保留错过计数', (tester) async {
+  for (final back in [false, true]) {
+    testWidgets('恢复时退出弹窗保持暂停，系统返回=$back', (tester) async {
+      final harness = await _harness(tester);
+      await _mountCenter(tester, harness.container);
+      final before = _taskById(await _tasksOf(harness.session), 'st_c');
+      await tester.tap(find.byKey(const Key('scheduled-task-resume-st_c')));
+      await tester.pumpAndSettle();
+      if (back) {
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.tap(find.text('取消'));
+      }
+      await tester.pumpAndSettle();
+      final after = _taskById(await _tasksOf(harness.session), 'st_c');
+      expect(after.status, scheduledTaskStatusPaused);
+      expect(after.updatedAt, before.updatedAt);
+      expect(harness.gateway.shown, isEmpty);
+    });
+  }
+
+  testWidgets('中心页跳过后恢复：零通知、只保留错过计数', (tester) async {
     final harness = await _harness(tester);
     await _mountCenter(tester, harness.container);
 
@@ -501,7 +521,7 @@ void main() {
       find.byKey(const ValueKey<String>('scheduled-task-resume-st_c')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
+    await tester.tap(find.byKey(const Key('scheduled-task-catchup-skip')));
     await tester.pumpAndSettle();
 
     expect(harness.gateway.shown, isEmpty, reason: '不补跑 → 不发提醒（与对话内确认卡路径分开断言）');
@@ -516,7 +536,7 @@ void main() {
     );
   });
 
-  testWidgets('编辑只开放三项：改标题 / 时间 / 星期后下次执行重算，执行结果不被清空', (tester) async {
+  testWidgets('编辑已启用任务：改标题 / 时间 / 星期后下次执行重算，执行结果不被清空', (tester) async {
     final harness = await _harness(tester);
     await _mountCenter(tester, harness.container);
 
@@ -553,15 +573,13 @@ void main() {
       findsOneWidget,
       reason: 'remind 任务开放「提醒内容」',
     );
-    // 只改三项：对话框里没有状态开关 / 动作类型控件。
     expect(
       find.descendant(of: dialog, matching: find.byType(Switch)),
-      findsNothing,
-      reason: '编辑不开放状态（暂停 / 恢复走行内按钮）',
+      findsOneWidget,
     );
     expect(
-      find.descendant(of: dialog, matching: find.text('动作类型')),
-      findsNothing,
+      find.byKey(const Key('scheduled-task-kind-create_todo')),
+      findsOneWidget,
     );
 
     await tester.enterText(
@@ -605,7 +623,7 @@ void main() {
     expect(find.text('交物业费（改）'), findsOneWidget);
   });
 
-  testWidgets('create_todo 任务编辑不开放「提醒内容」输入（不在三项里）', (tester) async {
+  testWidgets('建待办使用独立的标题和备注输入框', (tester) async {
     final harness = await _harness(tester);
     await _mountCenter(tester, harness.container);
 
@@ -614,9 +632,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('不在可编辑的三项里'),
+      find.byKey(const Key('scheduled-task-edit-todo-title')),
       findsOneWidget,
-      reason: '自动建待办 / 日程的内容不属可编辑三项，如实说明',
+    );
+    expect(
+      find.byKey(const Key('scheduled-task-edit-todo-body')),
+      findsOneWidget,
     );
     expect(
       find.byKey(const ValueKey<String>('scheduled-task-edit-remind-title')),

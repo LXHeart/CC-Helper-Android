@@ -105,6 +105,18 @@ const List<String> scheduledTaskActionKinds = <String>[
   scheduledTaskActionCreateSchedule,
 ];
 
+/// 动作版本键（`action.version`；缺键 = 旧记录，按原字段解释）。
+const String scheduledTaskActionVersionKey = 'version';
+
+/// `create_schedule` 新语义版本号。
+///
+/// 新语义：开始 = **该次计划触发时刻**、固定 30 分钟、`action.body` 进日程
+/// 备注；旧记录（缺版本键）继续按 `action.startTime` / `action.endTime` 解释。
+const int scheduledTaskCreateScheduleVersion = 2;
+
+/// 新语义日程的固定时长（分钟）。
+const int scheduledTaskCreateScheduleMinutes = 30;
+
 /// 上次执行结果：成功。
 const String scheduledTaskResultSuccess = 'success';
 
@@ -213,16 +225,62 @@ String? scheduledTaskNormalizeTime(Object? raw) {
 }
 
 /// 星期归一化（1–7；集外 / 非整数 → null = 缺）。
-int? scheduledTaskNormalizeWeekday(Object? raw) =>
-    _normalizeIntInRange(raw, scheduledTaskWeekdayFirst, scheduledTaskWeekdayLast);
+int? scheduledTaskNormalizeWeekday(Object? raw) => _normalizeIntInRange(
+  raw,
+  scheduledTaskWeekdayFirst,
+  scheduledTaskWeekdayLast,
+);
 
 /// 月份归一化（1–12；集外 / 非整数 → null = 缺）。
 int? scheduledTaskNormalizeMonth(Object? raw) =>
     _normalizeIntInRange(raw, scheduledTaskMonthFirst, scheduledTaskMonthLast);
 
 /// 日号归一化（1–31；集外 / 非整数 → null = 缺；该月是否真实存在另判）。
-int? scheduledTaskNormalizeDayOfMonth(Object? raw) =>
-    _normalizeIntInRange(raw, scheduledTaskDayOfMonthFirst, scheduledTaskDayOfMonthLast);
+int? scheduledTaskNormalizeDayOfMonth(Object? raw) => _normalizeIntInRange(
+  raw,
+  scheduledTaskDayOfMonthFirst,
+  scheduledTaskDayOfMonthLast,
+);
+
+/// 动作版本（`action.version`；缺键 / 非整数 → null = 旧记录）。
+int? scheduledTaskActionVersionOf(ScheduledTaskRecord task) {
+  final raw = task.action[scheduledTaskActionVersionKey];
+  return raw is int ? raw : null;
+}
+
+/// `create_schedule` 是否新语义（`action.version` == 2）。
+bool scheduledTaskCreateScheduleIsCurrent(ScheduledTaskRecord task) =>
+    scheduledTaskActionVersionOf(task) == scheduledTaskCreateScheduleVersion;
+
+/// 动作正文（`action.body`，去首尾空白；缺失 / 空白 → null）。
+///
+/// `remind` 用它做通知正文；新语义 `create_schedule` 用它做日程备注
+/// （≤ 200 码点由命令层校验，读侧原样用）。
+String? scheduledTaskActionBodyOf(ScheduledTaskRecord task) {
+  final raw = task.action['body'];
+  if (raw is! String) return null;
+  final text = raw.trim();
+  return text.isEmpty ? null : text;
+}
+
+/// 新语义日程的起止：开始 = [startTime]，固定 [scheduledTaskCreateScheduleMinutes]
+/// 分钟；跨午夜时 [nextDay] = true 且结束时刻回绕到当日刻度。
+///
+/// [startTime] 非严格 `HH:mm` → null（调用方按「缺时刻」处置，不猜）。
+({String endTime, bool nextDay})? scheduledTaskScheduleSpanOf(
+  String? startTime,
+) {
+  final time = scheduledTaskNormalizeTime(startTime);
+  if (time == null) return null;
+  final hour = int.parse(time.substring(0, 2));
+  final minute = int.parse(time.substring(3, 5));
+  final end = hour * 60 + minute + scheduledTaskCreateScheduleMinutes;
+  final nextDay = end >= 1440;
+  final rest = nextDay ? end - 1440 : end;
+  final hh = (rest ~/ 60).toString().padLeft(2, '0');
+  final mm = (rest % 60).toString().padLeft(2, '0');
+  return (endTime: '$hh:$mm', nextDay: nextDay);
+}
 
 /// 日号在某月里是否真实存在（**2 月按 29 天**：闰年合法，年份由下次执行
 /// 时间函数往后找；不在这里降级成 3 月 1 日）。
@@ -266,6 +324,7 @@ class ScheduledTaskTrigger {
   const ScheduledTaskTrigger({
     required this.repeat,
     this.time,
+    this.onceDate,
     this.weekday,
     this.month,
     this.dayOfMonth,
@@ -279,6 +338,9 @@ class ScheduledTaskTrigger {
 
   /// 星期（1–7，1 = 周一；只有 `weekly` 带）。
   final int? weekday;
+
+  /// 一次性任务执行日，旧记录缺省时取创建日。
+  final String? onceDate;
 
   /// 月份（1–12；只有 `yearly` 带）。
   final int? month;
@@ -349,6 +411,9 @@ class ScheduledTaskTrigger {
     final repeat = scheduledTaskNormalizeRepeat(raw['repeat']);
     return ScheduledTaskTrigger(
       repeat: repeat,
+      onceDate: repeat == scheduledTaskRepeatNone && raw['onceDate'] is String
+          ? raw['onceDate'] as String
+          : null,
       time: scheduledTaskNormalizeTime(raw['time']),
       weekday: repeat == scheduledTaskRepeatWeekly
           ? scheduledTaskNormalizeWeekday(raw['weekday'])
@@ -373,6 +438,14 @@ class ScheduledTaskTrigger {
     if (raw is! Map) return null;
     final repeat = _readRepeatStrict(raw['repeat']);
     if (repeat == null) return null;
+    final date = repeat == scheduledTaskRepeatNone ? raw['onceDate'] : null;
+    if (date != null &&
+        (date is! String ||
+            date.length != 10 ||
+            DateTime.tryParse(date)?.toIso8601String().substring(0, 10) !=
+                date)) {
+      return null;
+    }
     final timeRaw = raw['time'];
     final String? time;
     if (timeRaw == null) {
@@ -415,6 +488,7 @@ class ScheduledTaskTrigger {
     return ScheduledTaskTrigger(
       repeat: repeat,
       time: time,
+      onceDate: date as String?,
       weekday: weekday,
       month: month,
       dayOfMonth: dayOfMonth,
@@ -427,6 +501,8 @@ class ScheduledTaskTrigger {
   /// 构造出「`daily` 却带着 `month`」的触发规则，也不会把无关子字段写进盘。
   Map<String, dynamic> toMap() => <String, dynamic>{
     'repeat': repeat,
+    if (repeat == scheduledTaskRepeatNone && onceDate != null)
+      'onceDate': onceDate,
     if (time != null) 'time': time,
     if (needsWeekday && weekday != null) 'weekday': weekday,
     if (needsMonth && month != null) 'month': month,
@@ -438,12 +514,14 @@ class ScheduledTaskTrigger {
       other is ScheduledTaskTrigger &&
       other.repeat == repeat &&
       other.time == time &&
+      other.onceDate == onceDate &&
       other.weekday == weekday &&
       other.month == month &&
       other.dayOfMonth == dayOfMonth;
 
   @override
-  int get hashCode => Object.hash(repeat, time, weekday, month, dayOfMonth);
+  int get hashCode =>
+      Object.hash(repeat, onceDate, time, weekday, month, dayOfMonth);
 
   @override
   String toString() =>
@@ -680,7 +758,9 @@ class ScheduledTaskRecord {
       createdAt: _intOrZero(raw['createdAt']),
       updatedAt: _intOrZero(raw['updatedAt']),
       lastRunAt: _intOrNull(raw['lastRunAt']),
-      lastResult: lastResultRaw is String && scheduledTaskResults.contains(lastResultRaw)
+      lastResult:
+          lastResultRaw is String &&
+              scheduledTaskResults.contains(lastResultRaw)
           ? lastResultRaw
           : null,
       lastError: lastErrorRaw is String && lastErrorRaw.isNotEmpty

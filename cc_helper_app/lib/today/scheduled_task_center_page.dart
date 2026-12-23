@@ -37,24 +37,19 @@
 //   已过但仍在补发窗口内的写「某日 HH:mm（等下一次打开应用或后台扫描时补发）」，
 //   不写「算不出来」也不暴露内部原因码；仍可手动执行 / 编辑标题 / 删除。
 //
-// 【编辑（设计 §3.3 :586）】**只改标题 / 触发规则 / 提醒内容三项**：
-//   · 提醒内容 = `action.title` / `action.body`，只对 `remind` 任务开放；
-//     `create_todo` / `create_schedule` 的动作字段定义的是「到点自动建的
-//     待办 / 日程内容」，不在三项之内 → 只读展示、不提供输入框（编辑请求
-//     里 `action` 传 null = 不改）；
+// 【编辑】支持五种周期和三种动作。已暂停任务经恢复弹窗决定是否补跑。
 //   · 改触发规则后不用写下次执行时间：读侧投影按新规则重算（本页保存后重读）；
 //   · 校验只在命令层一份（`validate`），对话框内的报错文案也来自同一码表。
 //
 // 【恢复（设计 §3.3 :583、§3.5 :601-603）】中心页直点「恢复」先经
-//   `previewResume` 只读预览：有可补跑的点 → 弹窗问**一次**「补跑 / 不补跑」，
+//   `previewResume` 只读预览：有可补跑的点 → 弹窗提供补跑、跳过和取消，
 //   再把答案一次性带进 `resume(catchUp: true / false)`（引擎文件头说明：
 //   拿到 `catchUpPending` 后再调一次只会得到 `alreadyActive`，所以必须先问再调）。
 //   与对话内 `scheduled_task.resume` 的确认卡路径分开（那条认确认卡 events 的
 //   confirmationId，本页没有对话轮可承载确认单）。
 //
 // 【删除（设计 §3.3 :586、§6 :629）】没有 agent 工具；本页走强确认门
-//   （`showStrongConfirm`），文案明示「历史执行结果随任务删除，执行记录表
-//   未建之前无处可查」。未确认不调命令层。
+//   未确认不调命令层，删除后不再显示最近一次结果。
 //
 // 【读失败】`list()` 读失败（损坏 / 版本不认识 / IO 错误）→ 页面如实显示
 //   「读不出来（读态：…）」+ 重试，**不伪装成「还没有定时任务」**；写动作
@@ -78,6 +73,7 @@ import '../agent/commands/scheduled_task_commands.dart'
     show
         ScheduledTaskCommands,
         ScheduledTaskListResult,
+        errScheduledTaskActionTitleRequired,
         errScheduledTaskEngineMissing,
         errScheduledTaskMonthInvalid,
         errScheduledTaskTimeInvalid,
@@ -112,9 +108,11 @@ import '../notify/scheduled_task_engine.dart'
         kScheduledTaskTimingNote,
         kScheduledTaskTimingShort;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
+import '../theme/app_theme.dart' show choiceLabelStyle;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
-import '../widgets/round_icon_button.dart';
+import '../data_center/data_center_controller.dart' show scheduledTaskRevisionProvider;
+import '../data_center/data_center_widgets.dart';
 
 // ---------------------------------------------------------------------------
 // 一、常量（文案 / 状态码）
@@ -131,12 +129,11 @@ const String kScheduledTaskDeleteConfirmTitle = '删除这条定时任务？';
 ///
 /// 「执行记录表未建之前无处可查」是事实而非免责：P1-E 之前执行结果只存任务
 /// 自身的 `lastRunAt` / `lastResult` / `lastError`，任务删掉就没了。
-const String kScheduledTaskDeleteConfirmHistoryLine =
-    '历史执行结果随任务删除：执行记录表还没建，删掉之后这些结果无处可查。';
+const String kScheduledTaskDeleteConfirmHistoryLine = '删除后将无法查看这条任务的最近一次执行结果。';
 
 /// 页脚说明（读侧事实：只保留最近一次执行结果）。
 const String kScheduledTaskCenterFooterNote =
-    '执行记录表还没建：每条任务只保留最近一次执行结果（时间 / 结果 / 失败原因）。';
+    '每条任务只保留最近一次执行结果（时间 / 结果 / 失败原因）。';
 
 /// 页脚的系统边界文案（设计 §5 :619「手机关机 / 应用强停后到点不执行是系统
 /// 边界，如实写进任务行说明，不当成 bug 修」）。
@@ -170,6 +167,7 @@ final Provider<ScheduledTaskCommands?> scheduledTaskCommandsProvider =
 /// 如实处理（中心页显示读失败，今日页入口不渲染——读失败不伪装成「没有任务」）。
 final FutureProvider<ScheduledTaskListResult> scheduledTaskListProvider =
     FutureProvider<ScheduledTaskListResult>((Ref ref) async {
+      ref.watch(scheduledTaskRevisionProvider);
       final commands = ref.watch(scheduledTaskCommandsProvider);
       if (commands == null) {
         return const ScheduledTaskListResult(
@@ -236,6 +234,7 @@ class _ScheduledTaskCenterPageState
     extends ConsumerState<ScheduledTaskCenterPage> {
   /// 正在跑动作的任务 id（防重复点按；null = 空闲）。
   String? _busyTaskId;
+  String _filter = '全部';
 
   bool get _busy => _busyTaskId != null;
 
@@ -315,8 +314,9 @@ class _ScheduledTaskCenterPageState
       var catchUp = false;
       if (preview.asksCatchUp) {
         if (!mounted) return '';
-        catchUp = await _askCatchUp(task, preview);
-        if (!mounted) return '';
+        final decision = await _askCatchUp(task, preview);
+        if (!mounted || decision == null) return '';
+        catchUp = decision;
       }
       final change = await commands.resume(
         task.id,
@@ -342,24 +342,37 @@ class _ScheduledTaskCenterPageState
     });
   }
 
-  /// 「恢复后要补跑吗」弹窗（**恰问一次**；取消 = 不补跑但照常恢复）。
-  Future<bool> _askCatchUp(
+  /// 「恢复后要补跑吗」弹窗（**恰问一次**；取消保持暂停）。
+  Future<bool?> _askCatchUp(
     ScheduledTaskRecord task,
     ScheduledTaskResumePreview preview,
   ) async {
     final point = preview.catchUpPointMs;
     final pointLabel = point == null ? '上一次' : scheduledTaskLocalStamp(point);
-    return showStrongConfirm(
-      context,
-      title: '恢复后要补跑错过的那一次吗？',
-      scopeLines: <String>[
-        '「${task.title}」暂停期间错过 ${preview.missedCount} 次，最近一次是 $pointLabel。',
-        '补跑：按原动作再执行一次（${scheduledTaskActionLabel(task)}）。',
-        '不补跑：只保留错过次数，从现在起按周期继续。',
-      ],
-      confirmLabel: '补跑一次',
-      destructive: false,
-      confirmButtonKey: const Key('scheduled-task-catchup-confirm'),
+    return showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('恢复后要补跑错过的那一次吗？'),
+        content: Text(
+          '「${task.title}」暂停期间错过 ${preview.missedCount} 次，最近一次是 $pointLabel。补跑将执行一次${scheduledTaskActionLabel(task)}。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            key: const Key('scheduled-task-catchup-skip'),
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('跳过后恢复'),
+          ),
+          FilledButton(
+            key: const Key('scheduled-task-catchup-confirm'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('补跑后恢复'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -378,17 +391,29 @@ class _ScheduledTaskCenterPageState
     });
   }
 
-  /// 编辑（只改标题 / 触发规则 / 提醒内容三项；对话框自己走命令层校验）。
+  /// 编辑（标题、触发规则、动作与启用状态；对话框自己走命令层校验）。
   Future<void> _edit(
-    ScheduledTaskRecord task,
+    ScheduledTaskRecord? task,
     ScheduledTaskCommands commands,
   ) async {
     if (_busy) return;
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext _) =>
-          _ScheduledTaskEditDialog(task: task, commands: commands),
+      builder: (BuildContext _) => _ScheduledTaskEditDialog(
+        creating: task == null,
+        task:
+            task ??
+            ScheduledTaskRecord.newTask(
+              title: '',
+              trigger: const ScheduledTaskTrigger(
+                repeat: scheduledTaskRepeatDaily,
+                time: '09:00',
+              ),
+              nowMs: commands.nowMs(),
+            ),
+        commands: commands,
+      ),
     );
     if (!mounted || saved != true) return;
     _reload();
@@ -427,20 +452,18 @@ class _ScheduledTaskCenterPageState
       appBar: AppBar(
         primary: true,
         automaticallyImplyLeading: false,
-        centerTitle: true,
-        title: const Text('定时任务'),
-        leading: Navigator.of(context).canPop()
-            ? RoundIconButton(
-                icon: 'back',
-                semanticLabel: '返回',
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
+        centerTitle: false,
+        title: const Text('定时任务中心'),
         actions: <Widget>[
-          RoundIconButton(
-            icon: 'refresh',
-            iconSize: 20,
-            semanticLabel: '刷新定时任务',
+          if (commands != null)
+            TextButton(
+              key: const Key('scheduled-task-add'),
+              onPressed: _busy ? null : () => _edit(null, commands),
+              child: const Text('新增'),
+            ),
+          IconButton(
+            icon: LineIcon('refresh', size: 18, color: tokens.color('sub')),
+            tooltip: '刷新定时任务',
             onPressed: _reload,
           ),
         ],
@@ -482,10 +505,36 @@ class _ScheduledTaskCenterPageState
       return <Widget>[_readFailure(tokens, result.state)];
     }
     if (result.tasks.isEmpty) return <Widget>[_empty(tokens)];
-    final ordered = scheduledTaskCenterOrder(result.tasks, commands.nextRunOf);
+    String stateOf(ScheduledTaskRecord task) => task.isPaused
+        ? '已暂停'
+        : scheduledTaskIsOnceTerminal(commands.nextRunOf(task).reasonCode)
+        ? '已结束'
+        : '运行中';
+    final ordered = scheduledTaskCenterOrder(
+      result.tasks
+          .where((t) => _filter == '全部' || stateOf(t) == _filter)
+          .toList(),
+      commands.nextRunOf,
+    );
     return <Widget>[
-      _sectionTitle(tokens, '共 ${ordered.length} 条'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final label in ['全部', '运行中', '已暂停', '已结束'])
+              DataCenterChip(
+                label: label,
+                selected: _filter == label,
+                onTap: () => setState(() => _filter = label),
+              ),
+          ],
+        ),
+      ),
       _card(tokens, <Widget>[
+        _sectionTitle(tokens, '任务列表'),
+        if (ordered.isEmpty) _sectionTitle(tokens, '这个条件下没有任务'),
         for (final (index, task) in ordered.indexed) ...<Widget>[
           if (index > 0) _divider(tokens),
           _taskRow(task, commands, tokens),
@@ -534,14 +583,14 @@ class _ScheduledTaskCenterPageState
             Text(
               '还没有定时任务',
               style: TextStyle(
-                fontSize: AppFontScale.rowTitle.size,
-                fontWeight: AppFontScale.rowTitle.weight,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
                 color: tokens.color('text'),
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              '在对话里说「每周一 9 点提醒我交物业费」，确认后会出现在这里。',
+              '点右上角新增，或在对话里说「每周一 9 点提醒我交物业费」。',
               style: TextStyle(
                 fontSize: AppFontScale.micro.size,
                 height: 1.45,
@@ -597,34 +646,23 @@ class _ScheduledTaskCenterPageState
     child: Text(
       title,
       style: TextStyle(
-        fontSize: AppFontScale.bodySmall.size,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: tokens.color('sub'),
+        color: tokens.color('text'),
       ),
     ),
   );
 
-  Widget _card(AppTokenSet tokens, List<Widget> children) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp4),
-    child: Material(
-      color: tokens.color('card'),
-      borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
+  Widget _card(AppTokenSet tokens, List<Widget> children) => DataCenterCard(
+    margin: const EdgeInsets.symmetric(horizontal: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     ),
   );
 
   Widget _divider(AppTokenSet tokens) => Padding(
-    padding: const EdgeInsets.only(
-      left: AppSpacing.sp4 + 24 + 14,
-      right: AppSpacing.sp4,
-    ),
+    padding: const EdgeInsets.only(left: AppSpacing.sp4, right: AppSpacing.sp4),
     child: Container(height: 1, color: tokens.color('line')),
   );
 
@@ -658,8 +696,6 @@ class _ScheduledTaskCenterPageState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              LineIcon('calendar', color: tokens.color('text')),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -668,7 +704,7 @@ class _ScheduledTaskCenterPageState
                     Text(
                       task.title,
                       style: TextStyle(
-                        fontSize: AppFontScale.rowTitle.size,
+                        fontSize: 13,
                         fontWeight: AppFontScale.rowTitle.weight,
                         height: AppFontScale.rowTitle.lineHeight,
                         color: tokens.color('text'),
@@ -724,37 +760,39 @@ class _ScheduledTaskCenterPageState
             ],
           ),
           Wrap(
-            spacing: 2,
-            alignment: WrapAlignment.end,
+            spacing: 6,
+            alignment: WrapAlignment.center,
             children: <Widget>[
               if (task.isPaused)
                 TextButton(
                   key: ValueKey<String>('scheduled-task-resume-${task.id}'),
                   onPressed: _busy ? null : () => _resume(task),
+                  style: recordActionStyle(tokens),
                   child: const Text('恢复'),
                 )
               else if (!onceTerminal)
                 TextButton(
                   key: ValueKey<String>('scheduled-task-pause-${task.id}'),
                   onPressed: _busy ? null : () => _pause(task),
+                  style: recordActionStyle(tokens),
                   child: const Text('暂停'),
                 ),
               TextButton(
                 key: ValueKey<String>('scheduled-task-run-${task.id}'),
                 onPressed: _busy ? null : () => _runNow(task),
+                style: recordActionStyle(tokens),
                 child: const Text('手动执行'),
               ),
               TextButton(
                 key: ValueKey<String>('scheduled-task-edit-${task.id}'),
                 onPressed: _busy ? null : () => _edit(task, commands),
+                style: recordActionStyle(tokens),
                 child: const Text('编辑'),
               ),
               TextButton(
                 key: ValueKey<String>('scheduled-task-delete-${task.id}'),
                 onPressed: _busy ? null : () => _delete(task),
-                style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('danger'),
-                ),
+                style: recordActionStyle(tokens, danger: true),
                 child: const Text('删除'),
               ),
             ],
@@ -817,7 +855,7 @@ class _ScheduledTaskCenterPageState
 }
 
 // ---------------------------------------------------------------------------
-// 五、编辑对话框（只改标题 / 触发规则 / 提醒内容三项）
+// 五、编辑对话框（标题、触发规则、动作与启用状态）
 // ---------------------------------------------------------------------------
 
 /// 编辑一条任务的对话框（保存成功返回 true）。
@@ -825,7 +863,12 @@ class _ScheduledTaskCenterPageState
 /// 触发规则用**五档 repeat + 时刻 + 周几 / 月 / 日**（不引入 Cron 输入）；
 /// 校验与写入都走命令层（`validate` / `update`）——本对话框不产生第二条写路径。
 class _ScheduledTaskEditDialog extends StatefulWidget {
-  const _ScheduledTaskEditDialog({required this.task, required this.commands});
+  const _ScheduledTaskEditDialog({
+    required this.task,
+    required this.commands,
+    required this.creating,
+  });
+  final bool creating;
 
   final ScheduledTaskRecord task;
   final ScheduledTaskCommands commands;
@@ -855,11 +898,60 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
     text: _actionText('body'),
   );
   late String _repeat = widget.task.trigger.repeat;
+  late final _date = TextEditingController(
+    text:
+        widget.task.trigger.onceDate ??
+        widget.commands.zone.localDateKey(
+          widget.creating || _repeat != scheduledTaskRepeatNone
+              ? widget.commands.nowMs()
+              : widget.task.createdAt,
+        ),
+  );
+  late String _kind = widget.task.actionKind;
+  late bool _enabled = widget.task.isActive;
+  String? get _onceDate =>
+      _repeat != scheduledTaskRepeatNone ? null : _date.text.trim();
   late int? _weekday = widget.task.trigger.weekday;
   String? _error;
   bool _saving = false;
 
-  bool get _isRemind => widget.task.actionKind == scheduledTaskActionRemind;
+  bool get _isRemind => _kind == scheduledTaskActionRemind;
+
+  bool get _isCreateSchedule => _kind == scheduledTaskActionCreateSchedule;
+
+  bool get _legacySchedule =>
+      widget.task.actionKind == scheduledTaskActionCreateSchedule &&
+      widget.task.action[scheduledTaskActionVersionKey] == null;
+
+  /// 到点建日程的落点预览（执行日 · 开始 · 30 分钟 · 结束；跨午夜标次日）。
+  String? _schedulePreviewLabel() {
+    final raw = _time.text.trim();
+    final time = raw.isEmpty ? null : normalizeTimeArg(raw);
+    if (time == null) return null;
+    final span = scheduledTaskScheduleSpanOf(time);
+    if (span == null) return null;
+    final trigger = ScheduledTaskTrigger(
+      repeat: _repeat,
+      onceDate: _onceDate,
+      time: time,
+      weekday: _repeat == scheduledTaskRepeatWeekly ? _weekday : null,
+      month: _repeat == scheduledTaskRepeatYearly ? _parseInt(_month) : null,
+      dayOfMonth:
+          _repeat == scheduledTaskRepeatMonthly ||
+              _repeat == scheduledTaskRepeatYearly
+          ? _parseInt(_day)
+          : null,
+    );
+    final next = widget.commands.nextRunOf(
+      widget.task.copyWith(trigger: trigger),
+    );
+    final at = next.nextRunAt;
+    final date = at == null ? null : widget.commands.zone.localDateKey(at);
+    if (date == null || date.isEmpty) return null;
+    final end = span.nextDay ? '次日 ${span.endTime}' : span.endTime;
+    return '到点建：$date $time 开始 · '
+        '$scheduledTaskCreateScheduleMinutes 分钟（$end 结束）';
+  }
 
   String _actionText(String key) {
     final value = widget.task.action[key];
@@ -870,6 +962,7 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
   void dispose() {
     _title.dispose();
     _time.dispose();
+    _date.dispose();
     _month.dispose();
     _day.dispose();
     _remindTitle.dispose();
@@ -922,6 +1015,7 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
       }
       final trigger = ScheduledTaskTrigger(
         repeat: _repeat,
+        onceDate: _onceDate,
         time: time,
         weekday: _repeat == scheduledTaskRepeatWeekly ? _weekday : null,
         month: month,
@@ -937,9 +1031,41 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
           if (actionTitle.isNotEmpty) 'title': actionTitle,
           if (actionBody.isNotEmpty) 'body': actionBody,
         };
+      } else if (_isCreateSchedule) {
+        // 新语义：保存时写成版本 2 —— 开始 = 触发时刻、固定 30 分钟、
+        // 正文进备注；地点沿用原值（不在本对话框里编辑）。
+        final actionTitle = _remindTitle.text.trim();
+        if (actionTitle.isEmpty) {
+          _failWith(errScheduledTaskActionTitleRequired);
+          return;
+        }
+        final actionBody = _remindBody.text.trim();
+        final locationRaw = widget.task.action['location'];
+        action = <String, dynamic>{
+          'title': actionTitle,
+          if (actionBody.isNotEmpty) 'body': actionBody,
+          if (locationRaw is String && locationRaw.trim().isNotEmpty)
+            'location': locationRaw.trim(),
+          scheduledTaskActionVersionKey: scheduledTaskCreateScheduleVersion,
+        };
+        if (_legacySchedule &&
+            actionTitle == _actionText('title') &&
+            actionBody == _actionText('body')) {
+          action = widget.task.action;
+        }
+      } else {
+        action = {
+          if (_kind == widget.task.actionKind) ...widget.task.action,
+          'title': _remindTitle.text.trim(),
+          'body': _remindBody.text.trim(),
+        };
       }
       final title = _title.text.trim();
       final candidate = widget.task.copyWith(
+        actionKind: _kind,
+        status: _enabled
+            ? scheduledTaskStatusActive
+            : scheduledTaskStatusPaused,
         title: title,
         trigger: trigger,
         action: action,
@@ -947,18 +1073,22 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
       // 唯一校验入口（编辑不重新套「一次性任务今天时刻已过」的创建时拦截）。
       final problem = widget.commands.validate(
         candidate,
-        enforceOnceTime: false,
+        enforceOnceTime: widget.creating,
       );
       if (problem != null) {
         _failWith(problem);
         return;
       }
-      final outcome = await widget.commands.update(
-        widget.task.id,
-        title: title,
-        trigger: trigger,
-        action: action,
-      );
+      final outcome = widget.creating
+          ? await widget.commands.add(candidate)
+          : await widget.commands.update(
+              widget.task.id,
+              actionKind: _kind,
+              enabled: _enabled,
+              title: title,
+              trigger: trigger,
+              action: action,
+            );
       if (!outcome.ok) {
         _failWith(outcome.reason);
         return;
@@ -1014,6 +1144,10 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
     key: ValueKey<String>(key),
     label: Text(label),
     selected: selected,
+    labelStyle: choiceLabelStyle(
+      AppTokens.of(Theme.of(context).brightness),
+      selected,
+    ),
     showCheckmark: false,
     onSelected: (_) => onSelected(),
   );
@@ -1034,7 +1168,7 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(tokens.radius('r-lg')),
       ),
-      title: const Text('编辑定时任务'),
+      title: Text(widget.creating ? '新增定时任务' : '编辑定时任务'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1064,11 +1198,20 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
           TextField(
             key: const ValueKey<String>('scheduled-task-edit-time'),
             controller: _time,
+            // 落点预览跟着时刻走（建日程的预览要用当前输入现算）。
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               labelText: '执行时刻',
               hintText: '09:00',
             ),
           ),
+          if (_repeat == scheduledTaskRepeatNone)
+            TextField(
+              key: const Key('scheduled-task-edit-date'),
+              controller: _date,
+              decoration: const InputDecoration(labelText: '执行日期（YYYY-MM-DD）'),
+              onChanged: (_) => setState(() {}),
+            ),
           if (isWeekly) ...<Widget>[
             const SizedBox(height: AppSpacing.sp2),
             _label(tokens, '每周几'),
@@ -1091,6 +1234,7 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
             TextField(
               key: const ValueKey<String>('scheduled-task-edit-month'),
               controller: _month,
+              onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
                 labelText: '月份（1–12）',
                 hintText: '12',
@@ -1102,6 +1246,7 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
             TextField(
               key: const ValueKey<String>('scheduled-task-edit-day'),
               controller: _day,
+              onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
                 labelText: '日号（1–31）',
                 hintText: '31',
@@ -1110,6 +1255,29 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
             ),
           ],
           const SizedBox(height: AppSpacing.sp4),
+          if (widget.creating || !widget.task.isPaused)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('启用'),
+              value: _enabled,
+              onChanged: (v) => setState(() => _enabled = v),
+            ),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final kind in scheduledTaskActionKinds)
+                _chip(
+                  'scheduled-task-kind-$kind',
+                  switch (kind) {
+                    scheduledTaskActionRemind => '提醒',
+                    scheduledTaskActionCreateSchedule => '建日程',
+                    _ => '建待办',
+                  },
+                  selected: kind == _kind,
+                  onSelected: () => setState(() => _kind = kind),
+                ),
+            ],
+          ),
           if (_isRemind) ...<Widget>[
             _label(tokens, '提醒内容'),
             TextField(
@@ -1127,17 +1295,49 @@ class _ScheduledTaskEditDialogState extends State<_ScheduledTaskEditDialog> {
                 labelText: '提醒正文（最多 200 字，可留空）',
               ),
             ),
-          ] else
+          ] else if (_isCreateSchedule) ...<Widget>[
+            _label(tokens, '日程内容'),
+            if (_legacySchedule) const Text('原日程保留原时段。修改日程标题或正文后，才改用下方预览的时段。'),
+            TextField(
+              key: const ValueKey<String>('scheduled-task-edit-schedule-title'),
+              controller: _remindTitle,
+              maxLines: 1,
+              decoration: const InputDecoration(labelText: '日程标题（必填）'),
+            ),
+            const SizedBox(height: AppSpacing.sp2),
+            TextField(
+              key: const ValueKey<String>('scheduled-task-edit-schedule-body'),
+              controller: _remindBody,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: '正文（进日程备注，最多 200 字，可留空）',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sp2),
             Text(
-              '这条任务到点会自动建待办 / 日程：'
-              '${scheduledTaskActionLabel(widget.task)}。\n'
-              '内容（标题、时间等）不在可编辑的三项里；可改的只有任务标题与触发规则。',
+              _schedulePreviewLabel() ?? '先定好执行时刻，这里显示实际落点。',
+              key: const ValueKey<String>(
+                'scheduled-task-edit-schedule-preview',
+              ),
               style: TextStyle(
                 fontSize: AppFontScale.micro.size,
                 height: 1.45,
                 color: tokens.color('sub'),
               ),
             ),
+          ] else ...[
+            TextField(
+              key: const Key('scheduled-task-edit-todo-title'),
+              controller: _remindTitle,
+              decoration: const InputDecoration(labelText: '待办标题（必填）'),
+            ),
+            TextField(
+              key: const Key('scheduled-task-edit-todo-body'),
+              controller: _remindBody,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: '待办备注（最多 200 字）'),
+            ),
+          ],
           if (_error != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sp3),
             Text(

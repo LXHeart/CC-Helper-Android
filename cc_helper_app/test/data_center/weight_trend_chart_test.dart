@@ -7,6 +7,7 @@ import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/data_center/weight_trend_chart.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
+import 'package:cc_helper_app/core_logic/weight/weight.dart' as weight;
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -244,6 +245,113 @@ void main() {
     expect(find.byKey(const Key('weight-trend-chart')), findsOneWidget);
   });
 
+  testWidgets('近 7 天只含自然日窗口内的记录，趋势卡其余数据不丢失', (tester) async {
+    await _mountCard(
+      tester,
+      _data(<WeightEntry>[
+        _entry('outside', _iso(_dateOffset(7)), 64000),
+        _entry('inside', _iso(_dateOffset(6)), 67500),
+      ]),
+    );
+
+    expect(find.byKey(const Key('weight-trend-range-7')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('weight-trend-range-7')));
+    await tester.pumpAndSettle();
+    expect(find.text('近 7 天记录 1 条'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('weight-trend-expand')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weight-trend-data-inside')), findsOneWidget);
+    expect(find.byKey(const Key('weight-trend-data-outside')), findsNothing);
+  });
+
+  testWidgets('间隔三天两条记录：各周期样本完整、纵轴覆盖测量值且缺测日不连线', (tester) async {
+    final records = <Map<String, dynamic>>[
+      <String, dynamic>{
+        'id': 'older',
+        'date': '2026-12-05',
+        'createdAt': 1,
+        'weightG': 60000,
+      },
+      <String, dynamic>{
+        'id': 'newer',
+        'date': '2026-12-08',
+        'createdAt': 2,
+        'weightG': 64000,
+      },
+    ];
+    await _mountCard(
+      tester,
+      _data(<WeightEntry>[
+        _entry('older', '2026-12-05', 60000),
+        _entry('newer', '2026-12-08', 64000),
+      ]),
+    );
+
+    for (final (suffix, days, label) in <(String, int?, String)>[
+      ('7', 7, '近 7 天记录 2 条'),
+      ('30', 30, '近 30 天记录 2 条'),
+      ('90', 90, '近 90 天记录 2 条'),
+      ('all', null, '全部记录 2 条'),
+    ]) {
+      await tester.tap(find.byKey(Key('weight-trend-range-$suffix')));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+
+      final points = weight.weightTrendPoints(records, days, _today);
+      expect(points.map((point) => point['date']).toList(), <String>[
+        '2026-12-05',
+        '2026-12-08',
+      ]);
+      final ticks = weight.weightAxisTicks(60000, 64000, 4);
+      expect(ticks.first, lessThanOrEqualTo(60000));
+      expect(ticks.last, greaterThanOrEqualTo(64000));
+    }
+
+    await tester.tap(find.byKey(const Key('weight-trend-expand')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weight-trend-data-older')), findsOneWidget);
+    expect(find.byKey(const Key('weight-trend-data-newer')), findsOneWidget);
+    expect(find.text('2026-12-05'), findsOneWidget);
+    expect(find.text('2026-12-08'), findsOneWidget);
+    expect(find.text('2026-12-06'), findsNothing);
+    expect(find.text('2026-12-07'), findsNothing);
+
+    final chartSize = tester.getSize(
+      find.byKey(const Key('weight-trend-chart')),
+    );
+    final rgba = await _paintChart(tester);
+    expect(
+      _inkBox(
+        rgba,
+        chartSize.width.round(),
+        color: AppTokens.light.color('blue'),
+        xFrom: 66,
+        xTo: chartSize.width.round() - 14,
+        yFrom: 0,
+        yTo: chartSize.height.round(),
+      ),
+      isNull,
+      reason: '两条记录相隔三天，中间缺测日不应画出连接线',
+    );
+  });
+
+  testWidgets('趋势图提供范围、样本数、单位和最新值摘要', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _mountCard(
+      tester,
+      _data(<WeightEntry>[
+        _entry('first', _iso(_dateOffset(2)), 65000),
+        _entry('last', _today, 67500),
+      ]),
+    );
+
+    expect(
+      find.bySemanticsLabel('近 30 天体重趋势图，2 条记录，单位kg，最新67.5 kg'),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
   for (final (scale, width) in const <(double, double)>[(1, 400), (2, 320)]) {
     testWidgets('区间切换按钮按内容宽度排布，不撑满整行（$scale 倍字号 / ${width.toInt()}dp）', (
       tester,
@@ -262,7 +370,7 @@ void main() {
       // 回归：带 alignment 的 Container 放进 Wrap 会撑满可用宽度，三个按钮
       // 在真机上变成三条通栏胶囊竖向堆叠（组件测试此前只断言找得到、点得动）。
       final card = tester.getRect(find.byKey(const Key('weight-trend-card')));
-      final buttons = <String>['30', '90', 'all']
+      final buttons = <String>['7', '30', '90', 'all']
           .map(
             (suffix) =>
                 tester.getRect(find.byKey(Key('weight-trend-range-$suffix'))),
@@ -294,7 +402,7 @@ void main() {
         expect(
           buttons[0].top,
           moreOrLessEquals(buttons[2].top, epsilon: 0.5),
-          reason: '常规字号下三个区间按钮并排一行',
+          reason: '常规字号下四个区间按钮并排一行',
         );
       }
       expect(tester.takeException(), isNull);
@@ -736,7 +844,7 @@ void main() {
     );
   });
 
-  testWidgets('体重模块列表顶部集成趋势卡，空态与记录行仍可见', (tester) async {
+  testWidgets('体重模块从列表打开独立趋势页再返回，空态与记录行仍可见', (tester) async {
     final date = _iso(DateTime.now());
     final container = ProviderContainer(
       overrides: [
@@ -762,7 +870,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('dc-trend')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('weight-trend-card')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     final list = find.byKey(const Key('data-center-list'));
     expect(list, findsOneWidget);
     await tester.drag(list, const Offset(0, -700));

@@ -160,7 +160,10 @@ void main() {
       );
       localToolItems.add(probe);
       try {
-        expect(registerLocalTools().any((item) => identical(item, probe)), isTrue);
+        expect(
+          registerLocalTools().any((item) => identical(item, probe)),
+          isTrue,
+        );
       } finally {
         localToolItems.remove(probe);
       }
@@ -210,7 +213,7 @@ void main() {
   group('工具箱浏览态', () {
     testWidgets('首屏只有日常工具；开发组默认折叠，点一下展开/收起', (tester) async {
       await _pumpTools(tester);
-      expect(find.text('日常工具'), findsOneWidget);
+      expect(find.text('计算换算').last, findsOneWidget);
       expect(find.text('单位换算'), findsOneWidget);
       expect(find.text('JSON 格式化'), findsNothing);
       await tester.scrollUntilVisible(
@@ -240,19 +243,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('隐藏后浏览态无开发分组，但搜索仍可找到并打开', (tester) async {
+    testWidgets('隐藏后目录与搜索同步隐藏开发工具', (tester) async {
       await _pumpTools(
         tester,
         prefs: MemorySettingsPrefs({SettingsPrefKeys.devToolsHidden: true}),
       );
       expect(find.text('单位换算'), findsOneWidget);
       expect(find.textContaining('开发文本 · '), findsNothing);
+      await tester.tap(find.byKey(const Key('tool-search-toggle')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'JSON');
       await tester.pumpAndSettle();
-      expect(find.text('JSON 格式化'), findsOneWidget);
-      await tester.tap(find.text('JSON 格式化'));
-      await tester.pumpAndSettle();
-      expect(find.byType(KitDevToolPage), findsOneWidget);
+      expect(find.text('JSON 格式化'), findsNothing);
+      expect(find.text('没有匹配的工具'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -307,6 +310,8 @@ void main() {
       expect(row, findsOneWidget);
       final toggle = find.descendant(of: row, matching: find.byType(Switch));
       expect(tester.widget<Switch>(toggle).value, isTrue);
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(prefs.getBool(SettingsPrefKeys.devToolsHidden), isTrue);
@@ -328,7 +333,7 @@ void main() {
       await _pumpTools(tester);
       expect(find.text('收藏'), findsNothing);
       // 正向 sanity：「空区不展示」≠ 页面空白，日常组照常在。
-      expect(find.text('日常工具'), findsOneWidget);
+      expect(find.text('计算换算').last, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -344,7 +349,7 @@ void main() {
       // 位置断言（:1270 置顶日常组之上）：收藏区标题 < 工具行 < 「日常工具」。
       final favoriteTop = tester.getTopLeft(find.text('收藏')).dy;
       final rowTop = tester.getTopLeft(find.text('JSON 格式化')).dy;
-      final dailyTop = tester.getTopLeft(find.text('日常工具')).dy;
+      final dailyTop = tester.getTopLeft(find.text('计算换算').last).dy;
       expect(rowTop, greaterThan(favoriteTop));
       expect(rowTop, lessThan(dailyTop));
       // 换整棵 widget 树重 pump、同一偏好实例 = 重启后从盘上读回（:1271）。
@@ -368,7 +373,7 @@ void main() {
       // 收藏标题之下、「日常工具」标题之上（收藏区按注册表全量序，convert 第一）。
       expect(find.text('单位换算'), findsNWidgets(2));
       final favoriteTop = tester.getTopLeft(find.text('收藏')).dy;
-      final dailyTop = tester.getTopLeft(find.text('日常工具')).dy;
+      final dailyTop = tester.getTopLeft(find.text('计算换算').last).dy;
       final firstRowTop = tester.getTopLeft(find.text('单位换算').first).dy;
       expect(firstRowTop, greaterThan(favoriteTop));
       expect(firstRowTop, lessThan(dailyTop));
@@ -466,6 +471,8 @@ void main() {
         }),
       );
       expect(find.text('收藏'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tool-search-toggle')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'JSON');
       await tester.pumpAndSettle();
       // 搜索态：显式意图走平铺全量，收藏区不渲染、结果集不变（:1272）。
@@ -505,6 +512,8 @@ void main() {
         }),
       );
       // 搜索态打开「JSON 格式化」（开发类）。
+      await tester.tap(find.byKey(const Key('tool-search-toggle')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'JSON');
       await tester.pumpAndSettle();
       await tester.tap(find.text('JSON 格式化'));
@@ -558,7 +567,7 @@ void main() {
       // 无异常。守卫（try/on Object）若被删，jsonDecode 的 FormatException
       // 会在 build 期抛出，本用例红（页面白屏在测试里即构建异常）。
       expect(find.text('收藏'), findsNothing);
-      expect(find.text('日常工具'), findsOneWidget);
+      expect(find.text('计算换算').last, findsOneWidget);
       expect(tester.takeException(), isNull);
       // 「可由用户重新点星重建」（§8.2 风险 1）：坏值不阻塞写路径。
       await tester.tap(_starButtonInRow('单位换算', favorited: false));
@@ -584,7 +593,7 @@ void main() {
       // on Object 吞掉、行为不变，该变异黑盒不可杀；T9 对「删 try」的变异
       // 声称不受影响（FormatException 无捕获、会逃逸出 build）。
       expect(find.text('收藏'), findsNothing);
-      expect(find.text('日常工具'), findsOneWidget);
+      expect(find.text('计算换算').last, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -609,7 +618,7 @@ void main() {
       // 错误态 AsyncValue.value = null（riverpod 3.5.0 async_value.dart:562，
       // AsyncError 持 null _value）：`_devHidden` / `_favoriteIds` 走默认值
       // 通道 → 页面照常、空收藏、不判损坏（工单步骤 2 / 步骤 3 前半）。
-      expect(find.text('日常工具'), findsOneWidget);
+      expect(find.text('计算换算').last, findsOneWidget);
       expect(find.text('收藏'), findsNothing);
       await tester.tap(_starButtonInRow('单位换算', favorited: false));
       await tester.pumpAndSettle();

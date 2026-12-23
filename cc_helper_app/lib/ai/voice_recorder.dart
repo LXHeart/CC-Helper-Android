@@ -3,16 +3,16 @@
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-chat.md §2.5（按住说话 / 60s 上限 / 权限流）
 //       + docs/android/architecture/development-plan.md §3 C-2（≤60s 截断）
-//       + §4 批 5（record 7.2.0 录 aac）
+//       + §4 批 5（record 7.2.0）
 //
 // 【采集口径】
-//   · **流式采集**（`record` 的 `startStream` + `AudioEncoder.aacLc`）→
+//   · 一路 PCM 同时用于本机流式识别、松手后的内存回放和识别失败时的云端回退。
 //     音频**只在本机内存**，**不落盘**、不落业务库、不进导出、不进埋点
 //     （ai.js DoD 边界纪律③：音频不落盘）；
-//   · 参数：单声道 16 kHz / 32 kbps（官方 ASR 文档建议「单声道 16 kHz」），
+//   · 参数：单声道 16 kHz / 16 位，
 //     采集源 = `voiceRecognition`（Android 侧为语音识别调优的原始音频）；
 //   · **60 秒上限**（AD-012 ⑫ 档位值，**开发期可调**）→ 由上层计时器到点
-//     自动收尾（无需松手），整段照常送识别。
+//     自动收尾（无需松手）。
 //
 // 【权限】
 //   · `RECORD_AUDIO` 运行时权限；`record` 的 `hasPermission(request:)` 是
@@ -22,9 +22,14 @@
 // ============================================================================
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+
+import 'streaming_asr.dart';
 
 /// 单次录音时长上限（秒）—— AD-012 ⑫ 档位值 **60**（开发期可调）。
 const int kVoiceMaxDurationSec = 60;
@@ -42,10 +47,13 @@ abstract class VoiceRecorder {
   /// 申请麦克风授权（弹系统权限框；已授权则直接返回 true）。
   Future<bool> requestPermission();
 
-  /// 开始录制（**内存内流式采集**）。
-  Future<void> start();
+  /// 提前加载本机模型，麦克风只在 [start] 时开启。
+  void prepareTranscription();
 
-  /// 停止录制并取回音频字节（**空字节 = 没录到**）。
+  /// 录音期间持续返回当前全文。null 表示本机识别不可用。
+  Future<void> start({void Function(String? text)? onTranscript});
+
+  /// 停止录制并取回内存中的 WAV 音频（空字节表示没录到）。
   Future<Uint8List> stop();
 
   /// 放弃本次录制（**丢弃音频**，不取回、不发识别请求）。
@@ -58,7 +66,7 @@ abstract class VoiceRecorder {
   Future<void> dispose();
 }
 
-/// record 7.2.0 版录音器（**aac 流式**）。
+/// record 7.2.0 版录音器。
 ///
 /// ⚠️ 平台句柄**懒创建**：单测环境没有插件 → 平台通道调用会失败，
 ///   这里一律**如实降级**（授权读不到 = false、启动失败 = 抛
@@ -81,6 +89,10 @@ class RecordVoiceRecorder implements VoiceRecorder {
   final BytesBuilder _buffer = BytesBuilder(copy: false);
 
   StreamSubscription<Uint8List>? _subscription;
+  StreamingAsr? _live;
+  Timer? _preloadExpiry;
+  void Function(String?)? _onTranscript;
+  int get _sampleRate => adjustedConfig?.sampleRate ?? 16000;
   Completer<void>? _streamClosed;
   Object? _streamError;
   bool _bufferLimitExceeded = false;
@@ -137,7 +149,25 @@ class RecordVoiceRecorder implements VoiceRecorder {
   }
 
   @override
-  Future<void> start() async {
+  void prepareTranscription() {
+    if (_recording || _live != null) return;
+    _live = StreamingAsr(
+      _modelDirectory(),
+      (text) => _onTranscript?.call(text),
+    );
+    // 如果手势最终没有进入录音，及时释放模型。
+    _preloadExpiry = Timer(const Duration(seconds: 5), _discardTranscription);
+  }
+
+  void _discardTranscription() {
+    _preloadExpiry?.cancel();
+    _live?.cancel();
+    _live = null;
+    _onTranscript = null;
+  }
+
+  @override
+  Future<void> start({void Function(String? text)? onTranscript}) async {
     final recorder = _ensure();
     if (recorder == null) throw const VoiceRecorderUnavailable();
     if (_recording) return;
@@ -145,6 +175,7 @@ class RecordVoiceRecorder implements VoiceRecorder {
     _bufferLimitExceeded = false;
     _streamError = null;
     _streamClosed = Completer<void>();
+    adjustedConfig = null;
     // ⚠️ 平台可能把请求的参数调整成硬件支持的档位（如 16 kHz 不被支持时
     //   改采样率）→ 记录**生效参数**（设备走查时据此判断是否需要降档）。
     await recorder.setOnConfigChanged((RecordConfig config) {
@@ -152,15 +183,23 @@ class RecordVoiceRecorder implements VoiceRecorder {
     });
     final stream = await recorder.startStream(
       const RecordConfig(
-        encoder: AudioEncoder.aacLc,
+        encoder: AudioEncoder.pcm16bits,
         sampleRate: 16000,
         numChannels: 1,
-        bitRate: 32000,
+        streamBufferSize: 1600,
         androidConfig: AndroidRecordConfig(
           audioSource: AndroidAudioSource.voiceRecognition,
         ),
       ),
     );
+    if (onTranscript != null) {
+      prepareTranscription();
+      _preloadExpiry?.cancel();
+      _onTranscript = onTranscript;
+      if (_live!.unavailable) onTranscript(null);
+    } else {
+      _discardTranscription();
+    }
     _subscription = stream.listen(
       (chunk) {
         if (_bufferLimitExceeded) return;
@@ -172,6 +211,7 @@ class RecordVoiceRecorder implements VoiceRecorder {
           return;
         }
         _buffer.add(chunk);
+        _live?.add(chunk, _sampleRate);
       },
       onError: (Object error, StackTrace stackTrace) {
         _streamError = error;
@@ -216,18 +256,27 @@ class RecordVoiceRecorder implements VoiceRecorder {
       // Keep cleanup and buffer extraction deterministic if plugin cancellation fails.
     }
     _streamClosed = null;
-    if (_bufferLimitExceeded) {
+    final live = _live;
+    final onTranscript = _onTranscript;
+    _live = null;
+    _onTranscript = null;
+    if (_bufferLimitExceeded || _streamError != null || _buffer.isEmpty) {
+      live?.cancel();
       _buffer.clear();
+    }
+    if (_bufferLimitExceeded) {
       _bufferLimitExceeded = false;
       throw const VoiceRecorderBufferLimitExceeded();
     }
     if (_streamError != null) {
-      _buffer.clear();
       _streamError = null;
       throw const VoiceRecorderStreamFailed();
     }
+    if (_buffer.isEmpty) return Uint8List(0);
     final bytes = _buffer.takeBytes();
-    final result = Uint8List.fromList(bytes);
+    final rate = _sampleRate;
+    if (live != null) onTranscript?.call(await live.finish());
+    final result = _wav(bytes, rate);
     bytes.fillRange(0, bytes.length, 0);
     return result;
   }
@@ -235,6 +284,7 @@ class RecordVoiceRecorder implements VoiceRecorder {
   @override
   Future<void> cancel() async {
     _recording = false;
+    _discardTranscription();
     final subscription = _subscription;
     _subscription = null;
     final closed = _streamClosed;
@@ -274,6 +324,48 @@ class RecordVoiceRecorder implements VoiceRecorder {
       }
     }
   }
+}
+
+// sherpa-onnx 要求提供文件路径。缓存只包含随包发布的静态模型和词表。
+// https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01.tar.bz2
+Future<Directory> _modelDirectory() async {
+  final root = await getTemporaryDirectory();
+  final dir = Directory('${root.path}/zipformer-zh-int8-2025-04-01');
+  await dir.create(recursive: true);
+  for (final name in ['model.int8.onnx', 'tokens.txt']) {
+    final target = File('${dir.path}/$name');
+    if (await target.exists()) continue;
+    final asset = await rootBundle.load('assets/asr/$name');
+    final temp = await dir.createTemp();
+    try {
+      final file = File('${temp.path}/$name');
+      await file.writeAsBytes(Uint8List.sublistView(asset));
+      await file.rename(target.path);
+    } finally {
+      await temp.delete(recursive: true);
+    }
+  }
+  return dir;
+}
+
+// 为单声道 PCM 加上标准 WAV 文件头，回放与语音接口共用一份内存音频。
+Uint8List _wav(Uint8List pcm, int rate) {
+  final wav = Uint8List(44 + pcm.length);
+  final header = ByteData.sublistView(wav);
+  wav.setAll(0, 'RIFF'.codeUnits);
+  header.setUint32(4, wav.length - 8, Endian.little);
+  wav.setAll(8, 'WAVEfmt '.codeUnits);
+  header.setUint32(16, 16, Endian.little);
+  header.setUint16(20, 1, Endian.little);
+  header.setUint16(22, 1, Endian.little);
+  header.setUint32(24, rate, Endian.little);
+  header.setUint32(28, rate * 2, Endian.little);
+  header.setUint16(32, 2, Endian.little);
+  header.setUint16(34, 16, Endian.little);
+  wav.setAll(36, 'data'.codeUnits);
+  header.setUint32(40, pcm.length, Endian.little);
+  wav.setAll(44, pcm);
+  return wav;
 }
 
 /// 录音缓冲超过硬上限；本段录音已丢弃。

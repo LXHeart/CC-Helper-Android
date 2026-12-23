@@ -1,6 +1,7 @@
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/memory/personal_memory_page.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_widgets.dart';
@@ -87,4 +88,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('设置进入个人记忆，新增后返回，真实计数同步更新', (tester) async {
+    setDB(null);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    tester.view.physicalSize = const Size(500, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final raw = FakeRawStore();
+    final queue = SerialWriteQueue();
+    final service = StorageService(
+      rawStore: raw,
+      todoStore: TodoStore(rawStore: raw, queue: queue),
+      queue: queue,
+    );
+    final session = StorageSession(service);
+    await session.load();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+          themePrefsProvider.overrideWith((ref) async => MemoryThemePrefs()),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const SettingsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    SettingsRow memoryRow() => tester.widget<SettingsRow>(
+      find.byWidgetPredicate(
+        (widget) => widget is SettingsRow && widget.title == '个人记忆',
+      ),
+    );
+
+    expect(memoryRow().valueText, '0 条');
+    await tester.tap(find.text('个人记忆'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PersonalMemoryPage), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('memory-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('memory-title')), '鞋码');
+    await tester.enterText(find.byKey(const Key('memory-content')), '42 码');
+    await tester.tap(find.byKey(const Key('memory-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('memory-view-list')));
+    await tester.pumpAndSettle();
+    expect(find.text('鞋码'), findsWidgets);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(memoryRow().valueText, '1 条');
+  });
 }

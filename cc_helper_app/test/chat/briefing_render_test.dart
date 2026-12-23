@@ -1,32 +1,10 @@
-// ============================================================================
-// test/chat/briefing_render_test.dart —— 简报引导句的**渲染级**可见性
-// ----------------------------------------------------------------------------
-// 依据：docs/testing/defects/D-B6-05-briefing-guidance-invisible.md
-//       （走查缺陷：TC-B6-101 设备上简报卡**看不到**引导句）
-//       + docs/android/requirements/proactive.md §2.2（方案 A：四块摘要 + 可追问引导）
-//       + PRO-AC-08 / PRO-AC-15
-//
-// 【为什么要有这条（测试盲区）】
-//   上一轮只断言了 `entry.text`（**模型层**）→ 逻辑绿但**设备上零呈现**：
-//   卡片条目在流里**只画卡片、不画气泡文本**（chat_page：`entry.card != null`
-//   → 不渲染 entry.text）→ 引导句必须走 **pageHint 通道**才可见。
-//   → 本文件改为**渲染级**断言：泵起真实视图，找**渲染出来的**引导句文本，
-//     并验证它在 **ResultCard 之内**（即来自 `card.pageHint`）。
-//
-// 【覆盖】
-//   ① 引导句在**渲染树**里可见（不是模型字段）；
-//   ② 它**在结果卡内**（证明呈现通道是 pageHint，而非 entry.text 气泡）；
-//   ③ `entry.text` 仍保留引导句（历史口径：卡片不落历史、文本入历史 —— 不动）；
-//   ④ 引导句**入历史**（持久化口径不变）。
-// ============================================================================
-
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
-import 'package:cc_helper_app/chat/widgets/result_card.dart';
+import 'package:cc_helper_app/chat/widgets/briefing_card.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/queue.dart';
@@ -73,7 +51,7 @@ class _RecordingHistorySource implements ChatHistorySource, ChatHistoryWriter {
 }
 
 void main() {
-  testWidgets('简报引导句**渲染可见**（pageHint 通道 · D-B6-05）', (tester) async {
+  testWidgets('早报显示六块彩色拼图及日常安排入口，将原始内容写进历史', (tester) async {
     tester.view.physicalSize = const Size(900, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -82,6 +60,9 @@ void main() {
     final history = _RecordingHistorySource();
     final container = ProviderContainer(
       overrides: [
+        briefingClockProvider.overrideWithValue(
+          () => DateTime(2026, 12, 23, 7, 30),
+        ),
         storageSessionProvider.overrideWithValue(session),
         keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
         llmClientProvider.overrideWithValue(ScriptedLlmClient()),
@@ -114,23 +95,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // ① **渲染级**：引导句在渲染树里**可见**（不是模型字段）。
-    final guidance = find.text(kGuidance);
-    expect(
-      guidance,
-      findsOneWidget,
-      reason: '简报引导句**渲染可见**（D-B6-05：设备上曾完全看不到）',
-    );
-
-    // ② 它**在结果卡之内** → 呈现通道 = `card.pageHint`（不是 entry.text 气泡：
-    //    卡片条目在流里**不画气泡**，模型字段不会自己变成界面文本）。
-    expect(
-      find.ancestor(of: guidance, matching: find.byType(ResultCard)),
-      findsOneWidget,
-      reason: '引导句由**结果卡的 pageHint**呈现（与提醒卡 / 落点卡同通道）',
-    );
-
-    // ③ **模型口径不变**：`entry.text` 仍保留引导句（历史持久化口径不动）。
+    expect(find.byType(BriefingCard), findsOneWidget);
+    expect(find.text('早报'), findsOneWidget);
+    expect(find.text('07:30 · 12 月 23 日'), findsOneWidget);
+    expect(find.text('本周（截至昨晚）记账'), findsOneWidget);
+    expect(find.text('查看日常安排'), findsOneWidget);
+    expect(history.appended.first.card!.rows.map((r) => r.tag), [
+      'todo',
+      'sleep',
+      'ledger',
+      'items',
+      'schedule',
+      'reminders',
+    ]);
     final entry = container
         .read(chatControllerProvider)
         .entries
@@ -138,7 +115,7 @@ void main() {
     expect(
       entry.text,
       kGuidance,
-      reason: '`entry.text` 保留引导句（卡片不落历史、文本入历史 —— 这条链不动）',
+      reason: '`entry.text` 保留引导句（卡片及文本入历史 —— 这条链不动）',
     );
 
     // ④ **历史口径不变**：引导句入历史。
@@ -146,7 +123,7 @@ void main() {
     expect(
       history.appended.any((ChatHistoryEntry e) => e.text == kGuidance),
       isTrue,
-      reason: '引导句**入历史**（卡片不落历史、文本入历史）',
+      reason: '引导句**入历史**（卡片及文本入历史）',
     );
   });
 }

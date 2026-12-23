@@ -111,8 +111,10 @@ class _AtomicWithoutCountRepo extends InMemoryExpiryRepository
   _AtomicWithoutCountRepo({required super.items, required super.categories});
 
   @override
-  Future<CommandOutcome> deleteCategoryAtomic(String categoryId) async =>
-      CommandOutcome.okOf(<String, Object>{});
+  Future<CommandOutcome> deleteCategoryAtomic(
+    String categoryId, {
+    String? moveToCategoryId,
+  }) async => CommandOutcome.okOf(<String, Object>{});
 }
 
 class _FailOnNthUpdateRepo extends InMemoryExpiryRepository {

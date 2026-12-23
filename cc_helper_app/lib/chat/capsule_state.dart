@@ -1,49 +1,15 @@
 import 'dart:io';
 
 import 'attachment.dart';
+import 'attachment_rules.dart';
 import 'prompts.dart';
 
 /// Whether attachment actions are available in the composer.
 ///
-/// 拍照与选文件的原生通道已接入（第二层契约「拍照与单文件附件」，2026-12-04）
+/// 拍照、相册与文件多选的原生通道已接入（契约「多附件（9 图 + 3 文件）」）
 /// → 打开。通道缺失时仍由 `ChatCopy.cameraNotAvailable` /
 /// `ChatCopy.attachNotAvailable` 兜底提示。
 const bool kAttachmentsEnabled = true;
-
-/// The attachment source represented by a composer action.
-enum AttachmentSource {
-  /// Capture a new photo with the camera.
-  camera,
-
-  /// Select an existing photo from the gallery.
-  gallery,
-
-  /// Select a supported local file.
-  file,
-}
-
-/// The action displayed in the capsule's right-hand slot.
-enum CapsuleRightSlot {
-  /// Show the attachment action while the draft is empty.
-  attach,
-
-  /// Show the send action once the draft contains text.
-  send,
-}
-
-/// Resolves the capsule's right-hand action from whether its draft has text
-/// or a pending attachment.
-///
-/// 文本非空**或**已带附件 → 发送钮（契约：有附件时即使文本为空也显示发送钮
-/// 并可发送）；两者都没有 → 添加文件。
-CapsuleRightSlot resolveRightSlot({
-  required bool hasText,
-  bool hasAttachment = false,
-}) {
-  return hasText || hasAttachment
-      ? CapsuleRightSlot.send
-      : CapsuleRightSlot.attach;
-}
 
 /// 附件缩略图的文件路径（图片本身 / PDF 首页）；文本类没有缩略图 → null。
 ///
@@ -61,6 +27,19 @@ String? attachmentThumbPath(ChatAttachment attachment) {
 bool attachmentThumbFileExists(ChatAttachment attachment) {
   final path = attachmentThumbPath(attachment);
   return path != null && File(path).existsSync();
+}
+
+/// 该附件的全部缓存产物是否都还在（图片 / 文本本体 / PDF 的每一页）。
+///
+/// 有一页缺失也算失效：发送时会整条失败，界面上要提前标出来。
+bool attachmentArtifactsPresent(ChatAttachment attachment) {
+  if (attachment.isPdf()) {
+    final pages = capAttachmentPages(attachment.pages);
+    if (pages.isEmpty) return false;
+    return pages.every((page) => File(page.path).existsSync());
+  }
+  final path = attachment.path;
+  return path != null && path.isNotEmpty && File(path).existsSync();
 }
 
 /// 附件条副标题（方向 C 原型）：

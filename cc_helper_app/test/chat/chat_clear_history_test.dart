@@ -172,9 +172,11 @@ Future<void> _openSettings(WidgetTester tester) async {
   await tester.pump();
   await tester.enterText(find.byKey(const Key('chat-input')), '打开设置');
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('chat-send-button')));
+  await tester.testTextInput.receiveAction(TextInputAction.send);
   await tester.pumpAndSettle();
   expect(find.byType(SettingsPage), findsOneWidget, reason: '前提：已进入设置页');
+  await tester.tap(find.text('数据与备份'));
+  await tester.pumpAndSettle();
 }
 
 /// 从对话页进设置页 → 点「清空对话历史」行 → 弹出强确认。
@@ -199,7 +201,9 @@ Future<void> _tapClearChat(WidgetTester tester) async {
 
 /// 从设置页回到对话页。
 Future<void> _backToChat(WidgetTester tester) async {
-  await tester.pageBack();
+  await tester.tap(find.byTooltip('返回'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('返回'));
   await tester.pumpAndSettle();
   expect(find.byType(ChatPage), findsOneWidget, reason: '已回到对话页');
   expect(find.byType(SettingsPage), findsNothing);
@@ -602,12 +606,17 @@ void main() {
       await _backToChat(tester);
 
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
-      expect(find.text('我是 CC'), findsOneWidget, reason: '**空态如实**回到引导语');
       expect(
-        find.text('直接对我说「打开设置」或「打开数据中心」，我来帮你打开。'),
+        find.text('你好，今天想先处理什么？'),
         findsOneWidget,
-        reason: '空态引导带页面入口提示行（M7：入口藏进对话后仍可发现）',
+        reason: '**空态如实**回到引导语',
       );
+      expect(
+        find.text('把一件小事交给我，剩下的慢慢来。'),
+        findsOneWidget,
+        reason: '空态引导与确认原型一致',
+      );
+      expect(find.byKey(const Key('island-capsule')), findsOneWidget);
       expect(find.text('没有更早的消息了'), findsNothing, reason: '清空后的引导不显示历史结束提示');
       final state = ProviderScope.containerOf(
         tester.element(find.byType(ChatPage)),
@@ -747,7 +756,7 @@ void main() {
       // 这一支的历史键与内存状态都已清理 → 回到对话页：内存流照样重置。
       await _backToChat(tester);
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已重置');
-      expect(find.text('我是 CC'), findsOneWidget, reason: '空态如实');
+      expect(find.text('你好，今天想先处理什么？'), findsOneWidget, reason: '空态如实');
     });
   });
 
@@ -900,7 +909,7 @@ void main() {
       _useTallViewport(tester);
       await tester.pump();
       expect(
-        find.text('我是 CC'),
+        find.text('你好，今天想先处理什么？'),
         findsNothing,
         reason: '前提：清空前可见流里有历史（空态引导不在场）',
       );
@@ -910,6 +919,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget, reason: '前提：已进入设置页');
+      await tester.tap(find.text('数据与备份'));
+      await tester.pumpAndSettle();
       await _tapClearChat(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, '清空对话历史'));
       // ⚠️ 清空要等附件缓存的**真实 IO**（FakeAsync 下不返回）→ 必须经 runAsync
@@ -933,7 +944,11 @@ void main() {
         findsNothing,
         reason: '前提：内存流**已被重置**（否则「草稿还在」只是控制器没被重建的空过）',
       );
-      expect(find.text('我是 CC'), findsOneWidget, reason: '前提：空态如实（可见条目已归零）');
+      expect(
+        find.text('你好，今天想先处理什么？'),
+        findsOneWidget,
+        reason: '前提：空态如实（可见条目已归零）',
+      );
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
@@ -1000,7 +1015,11 @@ void main() {
         reason: '前提：历史已清',
       );
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已被重置');
-      expect(find.text('我是 CC'), findsOneWidget, reason: '前提：空态如实（可见条目已归零）');
+      expect(
+        find.text('你好，今天想先处理什么？'),
+        findsOneWidget,
+        reason: '前提：空态如实（可见条目已归零）',
+      );
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('chat-input')))
@@ -1077,7 +1096,7 @@ void main() {
       expect(state.entries, isEmpty, reason: '对话控制器仍被重置（不因离开设置页而漏掉）');
       expect(state.hasMoreHistory, isFalse, reason: '分页游标归零');
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
-      expect(find.text('我是 CC'), findsOneWidget, reason: '空态如实回到引导语');
+      expect(find.text('你好，今天想先处理什么？'), findsOneWidget, reason: '空态如实回到引导语');
     });
 
     testWidgets('清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError', (tester) async {

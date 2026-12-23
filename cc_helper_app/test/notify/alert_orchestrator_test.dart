@@ -70,13 +70,14 @@ NotifyRuntimeSettings _settings({
   bool dndEnabled = false,
   int dndEnd = 8 * 60,
   bool canScheduleExact = false,
+  int thresholdDays = 7,
 }) {
   return NotifyRuntimeSettings(
     notifyEnabled: notifyEnabled,
     dndEnabled: dndEnabled,
     dndStartMinute: 22 * 60,
     dndEndMinute: dndEnd,
-    thresholdDays: 7,
+    thresholdDays: thresholdDays,
     canScheduleExact: canScheduleExact,
   );
 }
@@ -200,6 +201,39 @@ void main() {
       );
       expect(gateway.scheduled, isEmpty);
       expect(outcome.scheduledExact, 0);
+    });
+
+    test('阈值 7 天：刚好到阈值立即提醒，超过一天排到次日 08:00', () async {
+      final today = coreToday();
+      DateTime atDay(int days) =>
+          DateTime(today.year, today.month, today.day + days, 8);
+      _seedDb(<Map<String, dynamic>>[
+        _item('exact', '刚好七天的牛奶', 7),
+        _item('over', '还有八天的果汁', 8),
+      ]);
+      final gateway = FakeNotifyGateway(exactAllowed: true);
+      final orchestrator = AlertOrchestrator(
+        storage: FakeAlertStorage(),
+        gateway: gateway,
+        prefs: MemoryNotifyPrefs(),
+        clock: () => DateTime(today.year, today.month, today.day, 10),
+      );
+
+      final outcome = await orchestrator.scan(
+        settings: _settings(canScheduleExact: true, thresholdDays: 7),
+        foreground: true,
+      );
+
+      expect(gateway.shown.map((payload) => payload.itemId), <String>['exact']);
+      expect(gateway.shown.single.bucket, AlertBucket.t);
+      expect(outcome.scheduledExact, 2);
+      final next = <String, DateTime>{
+        for (final entry in gateway.scheduled) entry.payload.itemId: entry.at,
+      };
+      expect(next['exact'], atDay(4), reason: 'T7 后下一档是第 3 天');
+      expect(next['over'], atDay(1), reason: '第 8 天等次日进入 T7');
+      expect(_alertedOf('exact'), contains('T7'));
+      expect(_alertedOf('over'), contains('T7'));
     });
 
     test('取消预排：物品被 ack → 撤掉预排并撤掉**未到达**的去重位', () async {

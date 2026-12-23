@@ -158,8 +158,7 @@ String scheduledTaskTriggerLabel(ScheduledTaskTrigger trigger) {
       if (month == null || day == null) return '每年（月日待定）$time';
       return '每年 $month 月 $day 日 $time';
     default:
-      // 执行日 = 建立当天（触发规则没有日期字段，评审 C1）；哪一天由卡片 /
-      // 任务行的「下次执行」字段给出，这里不写「今天」——跨日之后那是假话。
+      if (trigger.onceDate != null) return '只执行一次 · ${trigger.onceDate} $time';
       return '只执行一次 · $time';
   }
 }
@@ -190,12 +189,19 @@ String scheduledTaskActionLabel(ScheduledTaskRecord task) {
       return '自动建待办：$title（到期日 $due）';
     case scheduledTaskActionCreateSchedule:
       final title = scheduledTaskActionTitleOf(task) ?? '（缺标题）';
-      final start = scheduledTaskNormalizeTime(task.action['startTime']);
-      final end = scheduledTaskNormalizeTime(task.action['endTime']);
       final locationRaw = task.action['location'];
       final location = locationRaw is String && locationRaw.trim().isNotEmpty
           ? ' · ${locationRaw.trim()}'
           : '';
+      if (scheduledTaskCreateScheduleIsCurrent(task)) {
+        final note = scheduledTaskActionBodyOf(task);
+        final body = note == null ? '' : ' · $note';
+        return '自动建日程：$title'
+            '（执行时刻开始 · $scheduledTaskCreateScheduleMinutes 分钟'
+            '$location$body）';
+      }
+      final start = scheduledTaskNormalizeTime(task.action['startTime']);
+      final end = scheduledTaskNormalizeTime(task.action['endTime']);
       final when = start == null
           ? '当天（全天）'
           : '当天 $start${end == null ? '' : '–$end'}';
@@ -217,7 +223,9 @@ String scheduledTaskLastResultLabel(ScheduledTaskRecord task) {
       return '上次执行成功';
     case scheduledTaskResultFailed:
       final error = task.lastError;
-      return error == null || error.isEmpty ? '上次执行失败' : '上次执行失败：$error';
+      return error == null || error.isEmpty
+          ? '上次执行失败'
+          : '上次执行失败：${scheduledTaskReasonText(error)}';
     case scheduledTaskResultMissed:
       return '暂停期间错过 ${task.missedCount} 次';
     default:
@@ -332,13 +340,10 @@ String scheduledTaskReasonText(String code) {
     case errScheduledTaskMonthInvalid:
       return '月份只能是 1–12。';
     case errScheduledTaskOnceTimePassed:
-      return '一次性任务只能今天执行，今天的这个时刻已经过了。'
-          '请改成每天 / 每周，或换一个还没到的时刻。';
+      return '一次性任务的执行时间已过，请选择未来的日期和时刻。';
     case errScheduledTaskOnceDateUnsupported:
-      return '一次性任务只能今天执行（它记不了别的日期），没法放到那一天。'
-          '要别的日期请建一条带到期日的待办；要重复执行请说每天 / 每周。';
     case errScheduledTaskOnceDateUnknown:
-      return '一次性任务只能今天执行，请确认是不是今天（说「今天」或给出今天的日期）。';
+      return '请输入有效的执行日期，例如 2026-12-25。';
     case errScheduledTaskRepeatToOnceUnsupported:
       return '循环任务不能直接改成「只执行一次」（一次性任务的执行日只能是建立当天，'
           '对这条任务来说早就过了）。要一次性任务请删掉这条重新建。';
@@ -401,7 +406,15 @@ String scheduledTaskReasonText(String code) {
     case scheduledTaskRunAlreadyConsumed:
       return '这个执行点已经执行过了，不重复发。';
     default:
-      // 原因原文（引擎写回 `lastError` 的中文原文）直接透出，不吞细节。
+      // 复合原文（引擎写回 `自动建待办失败：<原因码>`）：尾巴也译一遍，
+      // 不让内部码露到界面；译不出就原样透出，不吞细节。
+      final colon = code.lastIndexOf('：');
+      if (colon > 0) {
+        final head = code.substring(0, colon);
+        final tail = code.substring(colon + 1);
+        final mapped = scheduledTaskReasonText(tail);
+        if (mapped != tail) return '$head：$mapped';
+      }
       return code;
   }
 }
@@ -566,7 +579,7 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
       'repeat': <String, Object>{
         'type': 'string',
         'enum': <String>['none', 'daily', 'weekly', 'monthly', 'yearly'],
-        'description': '重复档：none 只执行一次（只能今天）/ 每天 / 每周 / 每月 / 每年。默认 none。',
+        'description': '重复档：none 只执行一次/ 每天 / 每周 / 每月 / 每年。默认 none。',
       },
       'time': <String, Object>{
         'type': 'string',
@@ -592,8 +605,7 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
         'type': 'string',
         'description':
             '只对 repeat = none（只执行一次）有意义：用户说的执行日期（今天 / 明天 / '
-            'YYYY-MM-DD）。一次性任务只能今天执行——写了别的日期会被拒绝，不会偷偷'
-            '改到今天；要别的日期请改建带到期日的待办，或用每天 / 每周。',
+            'YYYY-MM-DD）。未填时按今天执行。',
       },
       'actionKind': <String, Object>{
         'type': 'string',
@@ -669,16 +681,12 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
     // ── ② 重复档（集外 → none；照 todoNormalizeRepeat 口径，不模糊匹配）─────
     final repeat = scheduledTaskNormalizeRepeat(args['repeat']);
 
-    // ── ②b 一次性任务的执行日期（评审 C1）：只认今天，别的日期如实拒绝 ───────
-    //   触发规则没有日期字段：用户说「明天 9 点」时不能猜成今天、也不能偷偷改成
-    //   每天——拒绝并说明替代做法（errScheduledTaskOnceDateUnsupported）。
+    String? onceDate;
     if (repeat == scheduledTaskRepeatNone && _hasArgValue(args['onceDate'])) {
       final onceDateRaw = args['onceDate'].toString().trim();
       final resolution = resolveDateArg(onceDateRaw, ctx.todayIso());
       if (resolution is DateArgResolved) {
-        if (resolution.iso != ctx.todayIso()) {
-          return fail(errScheduledTaskOnceDateUnsupported);
-        }
+        onceDate = resolution.iso;
       } else if (resolution is DateArgUnknown) {
         return fail(errScheduledTaskOnceDateUnknown);
       }
@@ -728,6 +736,7 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
         : null;
     final trigger = ScheduledTaskTrigger(
       repeat: repeat,
+      onceDate: onceDate,
       time: time,
       weekday: weekday,
       month: month,
@@ -748,8 +757,6 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
     final actionBody = (asString(args['actionBody']) ?? '').trim();
     var actionDueDate = '';
     int? actionDueInDays;
-    var actionStartTime = '';
-    var actionEndTime = '';
     final actionLocation = (asString(args['actionLocation']) ?? '').trim();
     if (actionKind == scheduledTaskActionCreateTodo) {
       if (actionTitle.isEmpty) {
@@ -784,30 +791,17 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
       if (actionTitle.isEmpty) {
         return ask('actionTitle', '到点要建的日程叫什么？');
       }
-      final startRaw = (asString(args['actionStartTime']) ?? '').trim();
-      if (startRaw.isNotEmpty) {
-        final start = _parseScheduledTime(startRaw);
-        if (start == null) return fail(errScheduledTaskTimeInvalid);
-        actionStartTime = start;
-      }
-      final endRaw = (asString(args['actionEndTime']) ?? '').trim();
-      if (endRaw.isNotEmpty) {
-        final end = _parseScheduledTime(endRaw);
-        if (end == null) return fail(errScheduledTaskTimeInvalid);
-        if (actionStartTime.isEmpty) {
-          return fail(errScheduledTaskEndTimeWithoutStart);
-        }
-        actionEndTime = end;
-      }
+      // 新语义：开始 = 该次计划触发时刻、固定 30 分钟、正文进备注 →
+      // 不再收起止时刻（旧记录仍按原 `startTime` / `endTime` 解释）。
     }
     final action = <String, dynamic>{
       if (actionTitle.isNotEmpty) 'title': actionTitle,
       if (actionBody.isNotEmpty) 'body': actionBody,
       if (actionDueDate.isNotEmpty) 'dueDate': actionDueDate,
       'dueInDays': ?actionDueInDays,
-      if (actionStartTime.isNotEmpty) 'startTime': actionStartTime,
-      if (actionEndTime.isNotEmpty) 'endTime': actionEndTime,
       if (actionLocation.isNotEmpty) 'location': actionLocation,
+      if (actionKind == scheduledTaskActionCreateSchedule)
+        scheduledTaskActionVersionKey: scheduledTaskCreateScheduleVersion,
     };
 
     // ── ⑥ 草稿（**只进进程内内存**；同一句话重复解析 → 同一个 id）──────────
@@ -823,8 +817,6 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
       'actionBody': actionBody,
       'actionDueDate': actionDueDate,
       'actionDueInDays': actionDueInDays,
-      'actionStartTime': actionStartTime,
-      'actionEndTime': actionEndTime,
       'actionLocation': actionLocation,
     };
     final draftKey = scheduledTaskDraftKey(intent);
@@ -847,9 +839,10 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
     // ── ⑦ 未确认 → 出确认卡（草稿不落库、不发提醒；§3.3 :582）──────────────
     if (!confirmed) {
       commands.stageDraft(draftKey, record);
-      // 披露两句（评审 C1 / C5）：一次性任务只能在今天执行；不保证准点。
-      final onceNote = record.trigger.repeat == scheduledTaskRepeatNone
-          ? '一次性任务只能在今天执行（执行日 = 建立当天）。'
+      final onceNote =
+          record.trigger.repeat == scheduledTaskRepeatNone &&
+              record.trigger.onceDate == null
+          ? '执行日为建立当天。'
           : '';
       final info = ConfirmInfo(
         confirmationId: draftKey,

@@ -63,7 +63,7 @@ Future<void> _openNew(WidgetTester tester, StorageSession session) async {
     ),
   );
   await _settle(tester);
-  await tester.tap(find.text('新增笔记'));
+  await tester.tap(find.text('新增记录'));
   await _settle(tester);
 }
 
@@ -78,7 +78,9 @@ void main() {
     final session = await _buildSession(FakeRawStore());
     await _openNew(tester, session);
 
-    expect(find.text('标题'), findsOneWidget);
+    expect(find.text('标题（可空）'), findsOneWidget);
+    expect(find.text('新增笔记'), findsOneWidget);
+    expect(find.text('正文'), findsOneWidget);
     expect(find.text('开始书写'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(3));
     // P1-6：编辑画布底部多了标签输入框（标题 / 正文 / 标签输入）。
@@ -100,7 +102,7 @@ void main() {
     expect(find.textContaining('标题为空时动态取正文首行'), findsNothing);
     expect(find.textContaining('纯文本'), findsNothing);
     expect(find.textContaining('不渲染Markdown'), findsNothing);
-    expect(find.byKey(const Key('dc-form-save-bar')), findsNothing);
+    expect(find.byKey(const Key('dc-form-save-bar')), findsOneWidget);
     final saveFinder = find.byKey(const Key('dc-form-save'));
     expect(saveFinder, findsOneWidget);
     final saveSize = tester.getSize(saveFinder);
@@ -109,23 +111,19 @@ void main() {
 
     final titleField = tester.widget<TextField>(find.byType(TextField).at(0));
     expect(titleField.textInputAction, TextInputAction.next);
-    expect(titleField.decoration!.filled, isFalse);
-    expect(titleField.decoration!.border, InputBorder.none);
-    expect(titleField.decoration!.enabledBorder, InputBorder.none);
-    expect(titleField.decoration!.focusedBorder, InputBorder.none);
-    expect(titleField.decoration!.disabledBorder, InputBorder.none);
+    expect(titleField.decoration!.filled, isTrue);
+    expect(titleField.decoration!.enabledBorder, isA<OutlineInputBorder>());
+
     final metadataFinder = find.byKey(const Key('note-editor-metadata'));
-    expect(tester.widget<Text>(metadataFinder).maxLines, 1);
+    expect(metadataFinder, findsOneWidget);
     expect(find.textContaining('12月8日 17:20  |  0字'), findsOneWidget);
     final bodyField = tester.widget<TextField>(find.byType(TextField).at(1));
-    expect(bodyField.minLines, 12);
+    expect(bodyField.minLines, 4);
     expect(bodyField.maxLines, isNull);
     expect(bodyField.keyboardType, TextInputType.multiline);
-    expect(bodyField.decoration!.filled, isFalse);
-    expect(bodyField.decoration!.border, InputBorder.none);
-    expect(bodyField.decoration!.enabledBorder, InputBorder.none);
-    expect(bodyField.decoration!.focusedBorder, InputBorder.none);
-    expect(bodyField.decoration!.disabledBorder, InputBorder.none);
+    expect(bodyField.decoration!.filled, isTrue);
+    expect(bodyField.decoration!.enabledBorder, isA<OutlineInputBorder>());
+
     await tester.enterText(find.byType(TextField).at(1), '😀𠀀');
     await tester.pump();
     expect(find.textContaining('12月8日 17:20  |  2字'), findsOneWidget);
@@ -190,21 +188,15 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
     // P1-6：编辑画布底部多了标签输入框（标题 / 正文 / 标签输入）。
     expect(find.byKey(const Key('note-tag-input')), findsOneWidget);
-    expect(find.byKey(const Key('dc-form-save-bar')), findsNothing);
-    final editSaveFinder = find.byKey(const Key('dc-form-save'));
+    expect(find.byKey(const Key('dc-form-save-bar')), findsOneWidget);
+    final editSaveFinder = find.byKey(const Key('dc-form-save-top'));
     expect(editSaveFinder, findsOneWidget);
     expect(
       find.ancestor(of: editSaveFinder, matching: find.byType(AppBar)),
       findsOneWidget,
     );
-    expect(
-      tester.getSize(editSaveFinder).width,
-      greaterThanOrEqualTo(44),
-    );
-    expect(
-      tester.getSize(editSaveFinder).height,
-      greaterThanOrEqualTo(44),
-    );
+    expect(tester.getSize(editSaveFinder).width, greaterThanOrEqualTo(44));
+    expect(tester.getSize(editSaveFinder).height, greaterThanOrEqualTo(44));
     await tester.enterText(find.byType(TextField).at(0), '更新标题');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
@@ -231,14 +223,14 @@ void main() {
     expect(find.text('放弃本次修改'), findsOneWidget);
     await tester.tap(find.text('放弃本次修改'));
     await _settle(tester);
-    expect(find.text('还没有笔记。'), findsOneWidget);
+    expect(find.text('还没有笔记记录'), findsOneWidget);
 
-    await tester.tap(find.text('新增笔记'));
+    await tester.tap(find.text('新增记录'));
     await _settle(tester);
     await tester.pageBack();
     await _settle(tester);
     expect(find.text('放弃本次修改？'), findsNothing);
-    expect(find.text('还没有笔记。'), findsOneWidget);
+    expect(find.text('还没有笔记记录'), findsOneWidget);
   });
 
   testWidgets('浅深主题与大字号、键盘及错误下画布可滚动且不溢出', (tester) async {
@@ -261,9 +253,8 @@ void main() {
                 ? ThemeMode.dark
                 : ThemeMode.light,
             builder: (BuildContext context, Widget? child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: const TextScaler.linear(2),
-              ),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
               child: child!,
             ),
             home: ModuleFormPage(
@@ -278,22 +269,19 @@ void main() {
       expect(find.byType(TextField), findsNWidgets(3));
       // P1-6：编辑画布底部多了标签输入框（标题 / 正文 / 标签输入）。
       expect(find.byKey(const Key('note-tag-input')), findsOneWidget);
+      expect(find.text('标题（可空）'), findsOneWidget);
       expect(
-        tester.widget<TextField>(find.byType(TextField).at(0)).decoration!.hintText,
-        '标题',
-      );
-      expect(
-        tester.widget<TextField>(find.byType(TextField).at(1)).decoration!.hintText,
+        tester
+            .widget<TextField>(find.byType(TextField).at(1))
+            .decoration!
+            .hintText,
         '开始书写',
       );
-      expect(find.byKey(const Key('dc-form-save-bar')), findsNothing);
+      expect(find.byKey(const Key('dc-form-save-bar')), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       final scrollable = find
-          .descendant(
-            of: find.byType(NoteEditorView),
-            matching: find.byType(Scrollable),
-          )
+          .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
           .first;
       expect(scrollable, findsOneWidget);
 
@@ -361,8 +349,7 @@ void main() {
             .first,
       );
       final appBar = tester.widget<AppBar>(find.byType(AppBar));
-      expect(scaffold.backgroundColor, tokens.color('bg-chat'));
-      // 参考页（小米笔记新建页）的顶栏与正文是同一张连续的底。
+      expect(scaffold.backgroundColor, tokens.color('bg'));
       expect(
         appBar.backgroundColor,
         scaffold.backgroundColor,

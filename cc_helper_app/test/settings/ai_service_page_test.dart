@@ -240,7 +240,7 @@ void main() {
     final fixture = await _fixture(key: 'test-existing-secret');
     addTearDown(fixture.container.dispose);
     await _mount(tester, fixture.container);
-    await tester.scrollUntilVisible(find.text('密钥'), 150);
+    await tester.scrollUntilVisible(find.text('密钥').hitTestable(), 150);
     await tester.tap(find.text('密钥'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('更换密钥'));

@@ -44,7 +44,7 @@ import '../support/mocks.dart';
 Future<void> _send(WidgetTester tester, String text) async {
   await tester.enterText(find.byKey(const Key('chat-input')), text);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('chat-send-button')));
+  await tester.testTextInput.receiveAction(TextInputAction.send);
   await tester.pumpAndSettle();
 }
 

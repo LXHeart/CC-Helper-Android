@@ -31,7 +31,8 @@ void main() {
           _resolve(picker.dayForegroundColor, <WidgetState>{
             WidgetState.selected,
           }),
-          tokens.color('chart-text'),
+          tokens.color('on-green'),
+          reason: '选中日使用 green 实底，前景取配套 on-green',
         );
         expect(
           _resolve(picker.dayForegroundColor, <WidgetState>{
@@ -44,7 +45,7 @@ void main() {
             WidgetState.selected,
             WidgetState.disabled,
           }),
-          tokens.color('chart-text'),
+          tokens.color('on-green'),
           reason: 'selected 必须优先于 disabled',
         );
         expect(
@@ -151,7 +152,8 @@ void main() {
             picker.dialTextColor as WidgetStateProperty<Color?>?,
             <WidgetState>{WidgetState.selected},
           ),
-          tokens.color('chart-text'),
+          tokens.color('on-green'),
+          reason: '选中表盘文字使用 on-green',
         );
         expect(
           _resolve(

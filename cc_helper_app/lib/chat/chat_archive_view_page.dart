@@ -14,6 +14,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/cards.dart';
 import '../agent/chat_history.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
@@ -23,6 +24,7 @@ import 'attachment.dart';
 import 'chat_controller.dart';
 import 'chat_state.dart';
 import 'widgets/message_bubble.dart';
+import 'widgets/result_card.dart';
 
 /// 已归档话题的只读查看页。
 class ChatArchiveViewPage extends ConsumerStatefulWidget {
@@ -83,6 +85,10 @@ class _ChatArchiveViewPageState extends ConsumerState<ChatArchiveViewPage> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
+                      final card = entries[index].card;
+                      if (card != null && card.module == CardModule.briefing) {
+                        return ResultCard(card: card);
+                      }
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: MessageBubble(
@@ -172,9 +178,10 @@ class _ChatArchiveViewPageState extends ConsumerState<ChatArchiveViewPage> {
         'processing' || 'failed' => VoiceMessageStatus.failed,
         _ => null,
       },
-      attachment: item.attachment == null
-          ? null
-          : ChatAttachment.fromJson(item.attachment!),
+      attachments: <ChatAttachment>[
+        for (final attachment in item.attachments)
+          ChatAttachment.fromJson(attachment),
+      ],
     );
   }
 }

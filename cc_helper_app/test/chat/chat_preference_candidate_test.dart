@@ -15,7 +15,7 @@
 //   步骤 11（LLM 提议路）：
 //   ① 首条请求 `tools` 尾部含 id `preference.candidate`（注册表投影 +1），
 //      字段口径 = category 五档枚举 / title ≤40 / content ≤500 /
-//      sourceDetail ≤200（可选）；system 带用途说明。不记模式下两者都不附；
+//      sourceDetail ≤200（可选）；system 带用途说明。
 //   ② fake LLM 同轮返回「内部调用 + ledger.add」：内部调用在 `_onToolCalls`
 //      交给 agent loop **之前**被摘出 → 落一条 pending 提议
 //      （source='correction'、confidence=0.5、expiresAt≈now+90 天），
@@ -24,7 +24,6 @@
 //   ③ 参数非法（title 超 40 / 分类枚举外 / 缺 content）→ 静默丢弃、不崩、
 //      无失败卡、无 pending，且不产生续跑请求；
 //   附加：每轮多条内部调用只取第一条（第一条非法即丢弃，不再处理后续）；
-//        不记模式下模型幻觉调用也不落库（设计 1.3.5 兜底）。
 //
 //   步骤 13（规则路接线 + 候选卡 + 档位读取）：
 //   ① 规则路命中 → 一条 pending 提议（source='correction'、0.5、来源说明
@@ -211,6 +210,42 @@ class _TextPayloadLoader extends AttachmentPayloadLoader {
   const _TextPayloadLoader();
 
   @override
+  Future<AttachmentLoadResult> loadAll(
+    List<ChatAttachment> attachments, {
+    int textLimit = kAttachmentTextLimit,
+    int imageBudgetBytes = kAttachmentImageBudgetBytes,
+  }) async {
+    if (attachments.isEmpty) {
+      return const AttachmentLoadResult.loaded(
+        AttachmentPayload(text: '', images: <String>[], notes: <String>[]),
+      );
+    }
+    final texts = <String>[];
+    final images = <String>[];
+    final notes = <String>[];
+    for (final attachment in attachments) {
+      final result = await load(
+        attachment,
+        textLimit: textLimit,
+        imageBudgetBytes: imageBudgetBytes,
+      );
+      final failure = result.failure;
+      if (failure != null) return AttachmentLoadResult.failed(failure);
+      final payload = result.payload!;
+      if (payload.text.isNotEmpty) texts.add(payload.text);
+      images.addAll(payload.images);
+      notes.addAll(payload.notes);
+    }
+    return AttachmentLoadResult.loaded(
+      AttachmentPayload(
+        text: texts.join('\n\n'),
+        images: images,
+        notes: notes,
+      ),
+    );
+  }
+
+  @override
   Future<AttachmentLoadResult> load(
     ChatAttachment attachment, {
     int textLimit = kAttachmentTextLimit,
@@ -243,13 +278,11 @@ void main() {
   });
 
   group('LLM 提议路 · 内部 schema 附加', () {
-    test('首请求 tools 尾部含 preference.candidate（注册表投影 +1）；system 带用途说明；'
-        '不记模式两者都不附', () async {
+    test('首请求 tools 尾部含 preference.candidate（注册表投影 +1）；system 带用途说明', () async {
       final raw = FakeRawStore();
       final session = await _storageSession(raw);
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
-          <LlmEvent>[const TextDelta('好的。'), const Done()],
           <LlmEvent>[const TextDelta('好的。'), const Done()],
         ],
       );
@@ -317,23 +350,6 @@ void main() {
       expect(system, contains('不执行'));
       expect(system, contains('每轮至多一条'));
       expect(system, contains('正文'));
-
-      // 不记模式（设计 1.3.5）：不附 schema，也不带用途说明。
-      chat.setIncognito(true);
-      chat.send('第二句');
-      await _settleUntil(() => llm.requests.length >= 2);
-      await _settle();
-      final second = llm.requests[1];
-      expect(
-        second.tools.any((item) => item.id == 'preference.candidate'),
-        isFalse,
-        reason: '不记模式不产生任何偏好候选提议',
-      );
-      expect(
-        second.messages.first.content,
-        isNot(contains('preference.candidate')),
-      );
-      expect(second.messages.first.content, isNot(contains('每轮至多一条')));
     });
   });
 
@@ -584,48 +600,6 @@ void main() {
       expect(llm.callCount, 1, reason: '摘出后不再续跑');
     });
 
-    test('不记模式兜底：模型硬发内部调用也不落库、无失败卡', () async {
-      final raw = FakeRawStore();
-      final session = await _storageSession(raw);
-      final preferencesBefore = raw.disk[StorageKeys.preferences];
-      final llm = ScriptedLlmClient(
-        responses: <List<LlmEvent>>[
-          <LlmEvent>[
-            ..._callEvents('c1', 'preference.candidate', <String, Object>{
-              'category': 'diet',
-              'title': '喝无糖豆浆',
-              'content': '我习惯喝无糖豆浆',
-            }),
-            const Done(),
-          ],
-        ],
-      );
-      final container = _container(session, llm);
-      addTearDown(container.dispose);
-      final chat = container.read(chatControllerProvider.notifier);
-
-      chat.setIncognito(true);
-      chat.send('我习惯喝无糖豆浆');
-      await _settleUntil(() => llm.requests.isNotEmpty);
-      await _settleUntil(
-        () => container
-            .read(chatControllerProvider)
-            .entries
-            .where((entry) => entry.role == ChatRole.user)
-            .every((entry) => entry.status == ChatStatus.done),
-      );
-      await _settle();
-
-      expect(raw.disk[StorageKeys.preferences], preferencesBefore);
-      final read = await session.service.preferenceStore.loadState();
-      expect(read.readable, isTrue);
-      expect(read.items, isEmpty, reason: '不记模式不产生任何偏好候选提议');
-      expect(
-        _hasUnknownToolFailure(container.read(chatControllerProvider)),
-        isFalse,
-      );
-      expect(llm.callCount, 1, reason: '摘出后不再续跑');
-    });
   });
 
   // ── 步骤 13：规则路接线 + 候选卡（工单 §5 步骤 12 ①②）──────────────────
@@ -1625,12 +1599,14 @@ void main() {
       //   带「记住，我…」「我不吃…」句式也不能被当成用户说过的偏好。
       chat.send(
         '',
-        attachment: const ChatAttachment(
-          kind: AttachmentKind.text,
-          name: '记住，我不吃香菜.txt',
-          bytes: 12,
-          path: '/tmp/记住，我不吃香菜.txt',
-        ),
+        attachments: const <ChatAttachment>[
+          ChatAttachment(
+            kind: AttachmentKind.text,
+            name: '记住，我不吃香菜.txt',
+            bytes: 12,
+            path: '/tmp/记住，我不吃香菜.txt',
+          ),
+        ],
       );
       await _settleUntil(() => llm.requests.isNotEmpty);
       await _settle();

@@ -84,8 +84,7 @@
 //   `package:flutter`、`dart:ui` 与 storage / agent / notify / memory 的 import。
 // ============================================================================
 
-import '../habit/habit.dart'
-    show HabitCheckin, HabitRecord, habitHasCheckedOn;
+import '../habit/habit.dart' show HabitCheckin, HabitRecord, habitHasCheckedOn;
 import '../todo/todo.dart'
     show
         TodoTask,
@@ -145,9 +144,7 @@ class RitualDomain<T> {
   const RitualDomain.ok(T this.data) : state = RitualDomainState.ok;
 
   /// 构造「读失败」结果（[data] 为 null）。
-  const RitualDomain.failed()
-    : data = null,
-      state = RitualDomainState.failed;
+  const RitualDomain.failed() : data = null, state = RitualDomainState.failed;
 
   /// 读取状态。
   final RitualDomainState state;
@@ -168,8 +165,10 @@ typedef RitualScheduleEvent = Map<String, dynamic>;
 /// `(event, day) => scheduleOccurrencesInRange(
 /// ScheduleEvent.fromMap(event), day, day).isNotEmpty`。
 /// 本模块只对 `repeat` 非空且非 `none` 的事件调用它（与今天页时间轴一致）。
-typedef RitualRepeatOccursOn =
-    bool Function(RitualScheduleEvent event, String day);
+typedef RitualRepeatOccursOn = bool Function(
+  RitualScheduleEvent event,
+  String day,
+);
 
 /// 习惯域数据（习惯列表 + 打卡列表；两者同信封）。
 class RitualHabitData {
@@ -556,6 +555,7 @@ class RitualEvening {
   const RitualEvening({
     required this.dateKey,
     required this.todosCompletedToday,
+    this.completedTitles = const [],
     required this.schedulesEnded,
     required this.dueTodayCount,
     required this.dueItems,
@@ -569,6 +569,9 @@ class RitualEvening {
 
   /// 当天完成待办数（待办域读失败为 null）。
   final int? todosCompletedToday;
+
+  /// 与复盘计数使用同一组待办和日程。
+  final List<String> completedTitles;
 
   /// 当天已结束日程数（日程域读失败为 null）。
   final int? schedulesEnded;
@@ -616,6 +619,7 @@ class RitualEvening {
 ///   数，须满足 `0 ≤ start < end ≤ 1440`，否则抛 [ArgumentError] —— 配置
 ///   损坏在入口暴露，不静默换成默认窗口）。
 RitualMorning computeMorningRitual({
+  bool planning = false,
   required DateTime now,
   required RitualRepeatOccursOn repeatOccursOn,
   required RitualDomain<List<RitualScheduleEvent>> schedule,
@@ -627,20 +631,15 @@ RitualMorning computeMorningRitual({
   _checkWindow(windowStartMinute, windowEndMinute);
   final local = now.toLocal();
   final dateKey = todoFmtIso(local.year, local.month, local.day);
-  final scheduleSummary = _scheduleSummaryOf(
-    schedule,
-    dateKey,
-    repeatOccursOn,
-  );
+  final scheduleSummary = _scheduleSummaryOf(schedule, dateKey, repeatOccursOn);
   final todoSummary = _todoSummaryOf(
     dueTasks,
     dateKey,
     scheduleSummary.linkedTodoIds,
+    planning: planning,
   );
   final habitFailed = habits.failed;
-  final habitCount = habitFailed
-      ? null
-      : _habitTotalOf(habits.data!, dateKey);
+  final habitCount = habitFailed ? null : _habitTotalOf(habits.data!, dateKey);
   // 读失败的域按 0 参与估算（N 标「按可读数据估算」；分项行如实标读失败）。
   final occupied = scheduleSummary.occupiedMinutes ?? 0;
   final estimate = todoSummary.estimateMinutes ?? 0;
@@ -665,8 +664,7 @@ RitualMorning computeMorningRitual({
     habitState: habits.state,
     habitCount: habitCount,
     rawFreeMinutes: rawFree,
-    estimateOnly:
-        scheduleSummary.failed || todoSummary.failed || habitFailed,
+    estimateOnly: scheduleSummary.failed || todoSummary.failed || habitFailed,
     unplannedDueCount: unplannedDueCount,
     moveSuggestions: _moveSuggestionsOf(
       todoSummary,
@@ -697,11 +695,7 @@ RitualEvening computeEveningRitual({
   final local = now.toLocal();
   final dateKey = todoFmtIso(local.year, local.month, local.day);
   final nowMinute = local.hour * 60 + local.minute;
-  final scheduleSummary = _scheduleSummaryOf(
-    schedule,
-    dateKey,
-    repeatOccursOn,
-  );
+  final scheduleSummary = _scheduleSummaryOf(schedule, dateKey, repeatOccursOn);
   final todoSummary = _todoSummaryOf(
     dueTasks,
     dateKey,
@@ -714,14 +708,20 @@ RitualEvening computeEveningRitual({
       : RitualDomain<RitualHabitProgress>.ok(
           _habitProgressOf(habitData, dateKey),
         );
+  final done = completed == null ? null : _completedTodayOf(completed, dateKey);
+  final ended = scheduleSummary.failed
+      ? null
+      : [
+          for (final event in scheduleSummary.items)
+            if (event.allDay ||
+                (event.endMinute != null && event.endMinute! <= nowMinute))
+              event.title,
+        ];
   return RitualEvening(
     dateKey: dateKey,
-    todosCompletedToday: completed == null
-        ? null
-        : _completedTodayOf(completed, dateKey),
-    schedulesEnded: scheduleSummary.failed
-        ? null
-        : _endedScheduleCountOf(scheduleSummary.items, nowMinute),
+    todosCompletedToday: done?.length,
+    schedulesEnded: ended?.length,
+    completedTitles: [...?done, ...?ended],
     dueTodayCount: todoSummary.dueTodayCount,
     dueItems: List<RitualTodoPick>.unmodifiable(<RitualTodoPick>[
       for (final pick in todoSummary.ranked)
@@ -774,8 +774,7 @@ List<String> ritualFreeBreakdownLines(RitualMorning morning) {
 String ritualOverloadText(RitualMorning morning) {
   if (!morning.overloaded) return '';
   final names = <String>[
-    for (final suggestion in morning.moveSuggestions)
-      suggestion.todo.title,
+    for (final suggestion in morning.moveSuggestions) suggestion.todo.title,
   ];
   final parts = <String>[
     '$kRitualOverloadText：日程占用 '
@@ -941,10 +940,7 @@ RitualScheduleSlice _sliceOf(RitualScheduleEvent event, String dateKey) {
     // 长度（否则「每周 09:00–10:00 + 远期 endDate」会被算成 09:00–24:00）。
     if (end != null) {
       if (end == start) return make();
-      return make(
-        start: start,
-        end: end > start ? end : kRitualDayMinutes,
-      );
+      return make(start: start, end: end > start ? end : kRitualDayMinutes);
     }
     final estimatedEnd = _estimatedEnd(start, estimated);
     if (estimatedEnd == null) return make();
@@ -977,9 +973,7 @@ RitualScheduleSlice _sliceOf(RitualScheduleEvent event, String dateKey) {
     final estimatedEnd = start + estimated - offset;
     blockEnd = estimatedEnd <= 0
         ? 0
-        : (estimatedEnd > kRitualDayMinutes
-              ? kRitualDayMinutes
-              : estimatedEnd);
+        : (estimatedEnd > kRitualDayMinutes ? kRitualDayMinutes : estimatedEnd);
   } else {
     return make();
   }
@@ -1011,20 +1005,6 @@ RitualScheduleSummary _scheduleSummaryOf(
     untimedCount: untimed,
     items: List<RitualScheduleSlice>.unmodifiable(items),
   );
-}
-
-/// 当天已结束的日程数（全天事件在发生日计 1；算不出结束时刻的不计）。
-int _endedScheduleCountOf(List<RitualScheduleSlice> items, int nowMinute) {
-  var count = 0;
-  for (final item in items) {
-    if (item.allDay) {
-      count += 1;
-      continue;
-    }
-    final end = item.endMinute;
-    if (end != null && end <= nowMinute) count += 1;
-  }
-  return count;
 }
 
 // ---------------------------------------------------------------------------
@@ -1097,28 +1077,41 @@ int _compareForMoving(RitualTodoPick a, RitualTodoPick b) {
 RitualTodoSummary _todoSummaryOf(
   RitualDomain<List<TodoTask>> dueTasks,
   String dateKey,
-  Set<String> linkedTodoIds,
-) {
+  Set<String> linkedTodoIds, {
+  bool planning = false,
+}) {
   final tasks = dueTasks.data;
   if (tasks == null) return const RitualTodoSummary.failed();
   final ranked = <RitualTodoPick>[];
+  final later = <RitualTodoPick>[];
   var dueToday = 0;
   var overdue = 0;
   var estimate = 0;
   for (final task in tasks) {
     final due = task['dueISO'];
     if (task['done'] == true) continue;
-    if (due is! String || due.isEmpty) continue;
-    if (due.compareTo(dateKey) > 0) continue;
+    if (planning && linkedTodoIds.contains(task['id'])) continue;
+    if (due is! String || due.isEmpty || due.compareTo(dateKey) > 0) {
+      if (planning) {
+        later.add(
+          _pickOf(
+            task,
+            due: due is String ? due : '',
+            overdue: false,
+            estimated: todoNormalizeEstimatedMinutes(task['estimatedMinutes']),
+            linkedTodoIds: linkedTodoIds,
+          ),
+        );
+      }
+      continue;
+    }
     final isOverdue = due.compareTo(dateKey) < 0;
     if (isOverdue) {
       overdue += 1;
     } else {
       dueToday += 1;
     }
-    final estimated = todoNormalizeEstimatedMinutes(
-      task['estimatedMinutes'],
-    );
+    final estimated = todoNormalizeEstimatedMinutes(task['estimatedMinutes']);
     estimate += estimated ?? 0;
     ranked.add(
       _pickOf(
@@ -1131,6 +1124,7 @@ RitualTodoSummary _todoSummaryOf(
     );
   }
   ranked.sort(_compareForRanking);
+  ranked.addAll(later);
   return RitualTodoSummary(
     state: RitualDomainState.ok,
     dueTodayCount: dueToday,
@@ -1167,19 +1161,18 @@ List<RitualMoveSuggestion> _moveSuggestionsOf(
   return List<RitualMoveSuggestion>.unmodifiable(out);
 }
 
-/// 当天完成的待办数（`done` 且 `doneAt` 落设备本地当日）。
-int _completedTodayOf(List<TodoTask> tasks, String dateKey) {
-  var count = 0;
+/// 按设备本地日筛出当天完成的待办。
+List<String> _completedTodayOf(List<TodoTask> tasks, String dateKey) {
+  final titles = <String>[];
   for (final task in tasks) {
     if (task['done'] != true) continue;
-    final doneAt = todoToDate(task['doneAt']);
-    if (doneAt == null) continue;
-    final local = doneAt.toLocal();
-    if (todoFmtIso(local.year, local.month, local.day) == dateKey) {
-      count += 1;
+    final local = todoToDate(task['doneAt'])?.toLocal();
+    if (local != null &&
+        todoFmtIso(local.year, local.month, local.day) == dateKey) {
+      titles.add(task['title'] as String? ?? '待办');
     }
   }
-  return count;
+  return titles;
 }
 
 // ---------------------------------------------------------------------------

@@ -61,8 +61,6 @@ class _BrandPersonalizationPageState
   Widget _body(BrandAppearance saved, AppTokenSet tokens) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: <Widget>[
-      Text('给 CC 换个形象。', style: TextStyle(color: tokens.color('sub'))),
-      const SizedBox(height: 16),
       LayoutBuilder(
         builder: (context, constraints) {
           final cards = <Widget>[
@@ -70,8 +68,8 @@ class _BrandPersonalizationPageState
               tokens,
               saved,
               BrandImageRole.avatar,
-              '入口页头像',
-              '也用于语音录制头像',
+              '灵岛头像',
+              '用于各模块和语音录制',
               '更换头像',
             ),
             _imageChoice(
@@ -79,7 +77,7 @@ class _BrandPersonalizationPageState
               saved,
               BrandImageRole.chatIcon,
               '对话顶部图标',
-              '点开即可进入功能页',
+              '用于对话页的灵岛',
               '更换图标',
             ),
           ];
@@ -131,51 +129,7 @@ class _BrandPersonalizationPageState
             ),
           ),
         ),
-      const SizedBox(height: 24),
-      Text('对话中的效果', style: TextStyle(color: tokens.color('sub'))),
       const SizedBox(height: 12),
-      Container(
-        height: 190,
-        decoration: BoxDecoration(
-          color: tokens.color('bg-chat'),
-          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: <Widget>[
-            Positioned(
-              left: 18,
-              right: 36,
-              top: 40,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: tokens.color('block'),
-                  borderRadius: BorderRadius.all(tokens.radius('r-blk')),
-                ),
-                child: Text(
-                  '已经帮你记下了。\n需要的时候，随时来找我。',
-                  style: TextStyle(color: tokens.color('sub'), height: 1.8),
-                ),
-              ),
-            ),
-            const Positioned(
-              top: 14,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: BrandCard(size: 70, role: BrandImageRole.chatIcon),
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text(
-        '图标保持圆角方形，下方不显示文字。\n选择新图片后，先预览再使用。',
-        style: TextStyle(color: tokens.color('sub'), fontSize: 13, height: 1.7),
-      ),
-      const SizedBox(height: 24),
       OutlinedButton(
         key: const Key('brand-restore-defaults'),
         onPressed: _busy
@@ -200,11 +154,12 @@ class _BrandPersonalizationPageState
     padding: const EdgeInsets.fromLTRB(8, 20, 8, 12),
     decoration: BoxDecoration(
       color: tokens.color('card'),
-      borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+      border: Border.all(color: tokens.color('line')),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Column(
       children: <Widget>[
-        BrandCard(size: 76, role: role),
+        BrandCard(size: 64, circle: true, role: role),
         const SizedBox(height: 14),
         Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
@@ -335,7 +290,7 @@ class _BrandImageSheetState extends State<_BrandImageSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  widget.role == BrandImageRole.avatar ? '更换入口页头像' : '更换对话顶部图标',
+                  widget.role == BrandImageRole.avatar ? '更换灵岛头像' : '更换对话顶部图标',
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w600,

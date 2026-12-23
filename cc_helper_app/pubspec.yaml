@@ -5,11 +5,11 @@ publish_to: 'none'
 # 版本号与构建号。
 # ⚠️ **批 10 · C12-7 提版**：批 0~9 九批共用 `0.1.0+1` → 构建无法靠系统应用
 #    信息区分批次，NR-11 覆盖升级也只能同 versionCode 模拟（无法演练真实
-#    版本递增语义）。C12-7 首次提版为 0.2.0+9；当前实际版本为 **0.2.0+16**
-#    （versionName=0.2.0 / versionCode=16；入口 Tab 与个性化设置构建）。
+#    版本递增语义）。C12-7 首次提版为 0.2.0+9；当前实际版本为 **0.2.0+17**
+#    （versionName=0.2.0 / versionCode=17；曜石灵岛聊天主屏构建）。
 #    同步口径：`lib/settings/settings_models.dart` 的 `kAppVersion` 只写
 #    versionName（`0.2.0`）；README 中的完整版本与下方 version 字段保持一致。
-version: 0.2.0+16
+version: 0.2.0+17
 
 environment:
   sdk: ^3.14.0
@@ -58,9 +58,10 @@ dependencies:
   # ✎批0 锁 5.11.1（2026-11-22 pub.dev latest）
   dio: 5.11.1
 
-  # 按住录音（Android aac / 流式 / 权限助手）。
+  # 麦克风采集 PCM，在本机逐帧识别中文。
   # **已核** 7.2.0（选型报告 §3.2/§5.4，2026-11-22 pub.dev 核证）
   record: 7.2.0
+  sherpa_onnx: 2.0.4
 
   # 本地通知渠道 / exact alarm / 动作按钮 / boot receiver。
   # **已核** 23.0.3（选型报告 §3.2）。前提：compileSdk≥37 / Flutter≥3.44 /
@@ -108,6 +109,11 @@ dependencies:
   intl: 0.20.3
   just_audio: ^0.10.6
 
+  # 整条消息图片自适应压缩（8MiB 预算内让所有已接受图片参与请求）。
+  # 纯 Dart 编解码，放进 Isolate 跑，不阻塞输入区；版本取本机 pub cache 已核
+  # 的 4.10.1（依赖 archive ^4.0.9，锁内已有 4.3.0）。
+  image: 4.10.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -126,3 +132,4 @@ flutter:
   # 整卡圆角方品牌图：对话页顶部浮层 / 空态 hero / 语音浮层头像 / 入口页大头像共用。
   assets:
     - assets/brand/
+    - assets/asr/

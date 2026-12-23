@@ -78,6 +78,98 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  testWidgets('按住时持续转写，停顿保留全文，再说接着显示，松手只提交一次', (tester) async {
+    final recorder = FakeVoiceRecorder();
+    final asrClient = FakeAsrClient();
+    final (container, llm) = await _pumpApp(tester, recorder, asrClient);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('chat-input'))),
+    );
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(recorder.prepareCalls, 1);
+    expect(recorder.startCalls, 0);
+    expect(recorder.requestCalls, 0);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(recorder.startCalls, 1);
+    final emit = recorder.emitTranscript!;
+    const first = '明天下午三点';
+    const full = '明天下午三点，提醒我给花浇水';
+    emit('明天');
+    await tester.pump();
+    expect(find.text('明天'), findsOneWidget);
+    emit(first);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text(first), findsOneWidget);
+    expect(find.text('明天'), findsNothing);
+    expect(find.text('00:02'), findsOneWidget);
+    emit(full);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(full), findsOneWidget);
+    expect(recorder.stopCalls, 0);
+    expect(_userEntries(container), isEmpty);
+    expect(container.read(chatControllerProvider).draft, isEmpty);
+    expect(llm.callCount, 0);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(asrClient.callCount, 0);
+    expect(recorder.stopCalls, 1);
+    expect(llm.callCount, 1);
+    expect(_userEntries(container).single.text, '明天下午三点 提醒我给花浇水');
+    expect(find.byType(VoiceRecordingOverlay), findsNothing);
+  });
+
+  testWidgets('取消后丢弃实时文本，上一段迟到的转写不能混入下一段', (tester) async {
+    final recorder = FakeVoiceRecorder();
+    final asrClient = FakeAsrClient();
+    final (container, llm) = await _pumpApp(tester, recorder, asrClient);
+    final first = await _hold(tester);
+    final previous = recorder.emitTranscript!;
+    previous('上一段');
+    await first.moveBy(const Offset(0, -80));
+    await tester.pump();
+    expect(find.text('上一段'), findsOneWidget);
+    await first.up();
+    await tester.pumpAndSettle();
+    final second = await _hold(tester);
+    expect(find.text('上一段'), findsNothing);
+    final text = '很长的一段语音' * 45;
+    recorder.emitTranscript!(text);
+    previous('迟到的内容');
+    await tester.pump();
+    expect(find.text(text), findsOneWidget);
+    expect(find.text('迟到的内容'), findsNothing);
+    final live = tester.getRect(find.byKey(const Key('voice-live-transcript')));
+    final hint = tester.getRect(
+      find.byKey(const Key('voice-recording-instruction')),
+    );
+    expect(live.bottom, lessThanOrEqualTo(hint.top));
+    expect(live.bottom, greaterThan(hint.top - 50));
+    await second.cancel();
+    await tester.pumpAndSettle();
+    expect(_userEntries(container), isEmpty);
+    expect(asrClient.callCount, 0);
+    expect(llm.callCount, 0);
+  });
+
+  testWidgets('实时识别中断时丢弃半句话，发送时使用完整录音回退', (tester) async {
+    final recorder = FakeVoiceRecorder();
+    final asrClient = FakeAsrClient(text: '完整的一句话');
+    final (container, llm) = await _pumpApp(tester, recorder, asrClient);
+    final gesture = await _hold(tester);
+    recorder.emitTranscript!('半句');
+    await tester.pump();
+    recorder.emitTranscript!(null);
+    await tester.pump();
+    expect(find.text('实时转写暂不可用'), findsOneWidget);
+    expect(asrClient.callCount, 0);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(asrClient.callCount, 1);
+    expect(llm.received.single, '完整的一句话');
+    expect(_userEntries(container).single.text, '完整的一句话');
+  });
+
   testWidgets(
     'real page submits a voice bubble before ASR finishes, then updates its id',
     (tester) async {

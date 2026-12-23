@@ -24,10 +24,10 @@ class AsrRequest {
   /// 构造 ASR 请求。
   const AsrRequest({required this.audio, required this.format});
 
-  /// 音频字节（采集侧产出的 aac）。
+  /// 带容器的音频字节。
   final Uint8List audio;
 
-  /// 音频格式（`aac`）。
+  /// 音频格式，例如 wav 或 aac。
   final String format;
 }
 

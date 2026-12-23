@@ -27,6 +27,8 @@
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/commands/ledger_budget_commands.dart';
+import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/agent/ledger_budget_billing.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
@@ -127,15 +129,201 @@ void main() {
           storageSessionProvider.overrideWithValue(session),
           secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
         ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: LedgerBudgetCard()),
-          ),
-        ),
+        child: const MaterialApp(home: Scaffold(body: LedgerBudgetCard())),
       ),
     );
     await _settle(tester);
   }
+
+  testWidgets('100 元预算，60 元支出和 30 元收入只占用 60%', (tester) async {
+    final store = FakeRawStore();
+    store.seed(
+      StorageKeys.main,
+      jsonEncode(
+        _mainEnvelope(
+          ledger: [
+            _ledgerEntry(id: 'led_1', amountFen: 6000, date: '2026-12-05')
+              ..['type'] = 'expense',
+            _ledgerEntry(id: 'led_2', amountFen: 3000, date: '2026-12-06')
+              ..['type'] = 'income'
+              ..['categoryId'] = 'salary',
+          ],
+        ),
+      ),
+    );
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          budgets: [
+            {'monthKey': '2026-12', 'amountCents': 10000},
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    final line = tester
+        .widget<Text>(find.byKey(const Key('ledger-budget-line')))
+        .data;
+    expect(line, contains('¥100.00'));
+    expect(line, contains('¥60.00'));
+    expect(line, contains('已用 60.0%'));
+  });
+
+  Future<StorageSession> membership(
+    WidgetTester tester, {
+    bool second = false,
+  }) async {
+    final store = FakeRawStore()
+      ..seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    final session = await buildSession(store);
+    final commands = LedgerBudgetCommands(session.service.ledgerBudgetStore);
+    for (final anchor in ['2026-11', if (second) '2026-12']) {
+      final result = await commands.addSubscription(
+        name: '视频会员',
+        amountCents: 2500,
+        dayOfMonth: 5,
+        startMonthKey: anchor,
+        period: 'monthly',
+      );
+      expect(result.ok, isTrue);
+    }
+    await pumpCard(tester, session);
+    return session;
+  }
+
+  testWidgets('同名同日同金额的两单分别确认，每张重复点击仍只记一次', (tester) async {
+    final session = await membership(tester, second: true);
+    final store = session.service.ledgerBudgetStore;
+    final bills = (await store.loadState()).bills;
+    expect(bills, hasLength(2));
+    for (final bill in bills) {
+      final button = find.byKey(Key('ledger-bill-confirm-${bill.id}'));
+      await tester.tap(button);
+      await tester.tap(button);
+      await _settle(tester);
+    }
+    final entries = await PersistedLedgerRepository(session: session).list();
+    expect(entries, hasLength(2));
+    expect(entries.map((e) => e.amountCents), [2500, 2500]);
+    final after = (await store.loadState()).bills;
+    expect(after.every((b) => b.isConfirmed), isTrue);
+    expect(
+      after.map((b) => b.ledgerEntryId),
+      unorderedEquals(entries.map((e) => e.id)),
+    );
+  });
+
+  testWidgets('人工同内容记账后，卡片与对话并发确认同一张账单只新增一条', (tester) async {
+    final session = await membership(tester);
+    final ledger = PersistedLedgerRepository(session: session);
+    final store = session.service.ledgerBudgetStore;
+    final bill = (await store.loadState()).bills.single;
+    final manual = await ledger.add(
+      LedgerRecord(
+        id: '',
+        amountCents: bill.amountCents,
+        direction: LedgerDirection.out,
+        categoryId: bill.categoryId,
+        categoryName: '其他支出',
+        dateKey: bill.dueDateKey,
+        note: '订阅：视频会员',
+      ),
+    );
+    await _settle(tester);
+    final button = tester.widget<TextButton>(
+      find.byKey(Key('ledger-bill-confirm-${bill.id}')),
+    );
+    button.onPressed!();
+    final chat = await confirmSubscriptionBill(
+      ledger: ledger,
+      commands: LedgerBudgetCommands(store),
+      billId: bill.id,
+      todayIso: '2026-12-09',
+      source: RecordSource.chat,
+    );
+    await _settle(tester);
+    expect(chat.ok, isTrue);
+    expect(chat.ledgerEntryId, isNot(manual.id));
+    expect(
+      (await store.loadState()).bills.single.ledgerEntryId,
+      chat.ledgerEntryId,
+    );
+    expect(
+      (await ledger.list()).map((e) => e.id),
+      unorderedEquals([manual.id, chat.ledgerEntryId]),
+    );
+    expect(find.textContaining('¥50.00'), findsOneWidget);
+  });
+
+  testWidgets('同月多个自定义预算优先显示包含今天的区间', (tester) async {
+    final store = FakeRawStore()
+      ..seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          budgets: [
+            for (final range in [('06', '15'), ('01', '05'), ('16', '31')])
+              {
+                'monthKey': '2026-12-${range.$1}..2026-12-${range.$2}',
+                'amountCents': 10000,
+                'periodType': 'custom',
+                'periodStart': '2026-12-${range.$1}',
+                'periodEnd': '2026-12-${range.$2}',
+              },
+          ],
+        ),
+      ),
+    );
+    await pumpCard(tester, await buildSession(store));
+    expect(find.textContaining('周期 2026-12-06 至 2026-12-15'), findsOneWidget);
+  });
+
+  testWidgets('跨年重开后恢复延后账单，按原日期入账', (tester) async {
+    final session = await membership(tester);
+    await tester.tap(find.text('稍后处理'));
+    await _settle(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    coreNow = () => DateTime(2027, 1, 1, 9);
+    await pumpCard(tester, session);
+    await tester.tap(find.text('恢复'));
+    await _settle(tester);
+    await tester.tap(find.text('确认入账'));
+    await _settle(tester);
+    final entries = await PersistedLedgerRepository(session: session).list();
+    expect(entries.single.dateKey, '2026-12-05');
+  });
+
+  testWidgets('已入账月订阅改日，旧账目关联保留且下一期才按新日期出账', (tester) async {
+    final session = await membership(tester);
+    final store = session.service.ledgerBudgetStore;
+    await tester.tap(find.text('确认入账'));
+    await _settle(tester);
+    final first = (await store.loadState()).bills.single;
+    expect(first.ledgerEntryId, isNotEmpty);
+    await tester.tap(
+      find.byKey(Key('ledger-subscription-edit-${first.subscriptionId}')),
+    );
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-edit-day')),
+      '8',
+    );
+    await tester.tap(find.byKey(const Key('ledger-subscription-edit-save')));
+    await _settle(tester);
+    expect(
+      (await store.loadState()).bills.single.ledgerEntryId,
+      first.ledgerEntryId,
+    );
+    final commands = LedgerBudgetCommands(store);
+    await commands.ensureBillsForMonth(
+      monthKey: '2027-01',
+      todayIso: '2027-01-08',
+    );
+    final after = await store.loadState();
+    expect(after.bills.map((b) => b.dueDateKey), ['2026-12-05', '2027-01-08']);
+  });
 
   testWidgets('预算行：已设预算显示预算 / 已支出 / 已用 60.0%（无评价词）', (tester) async {
     final store = FakeRawStore();
@@ -367,6 +555,57 @@ void main() {
         .widget<Text>(find.byKey(const Key('ledger-budget-line')))
         .data!;
     expect(line, contains('¥5,000.00'));
+  });
+
+  // 136 表 budget-edit：负数拦截、123.45 按分回读 12345、取消不改原值。
+  testWidgets('「设置预算」弹层：负数拦截、123.45 存 12345 分、取消保留原值', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    await pumpCard(tester, await buildSession(store));
+    await tester.tap(find.byKey(const Key('ledger-budget-set')));
+    await _settle(tester);
+    await tester.enterText(find.byKey(const Key('ledger-budget-amount')), '-5');
+    await tester.tap(find.byKey(const Key('ledger-budget-save')));
+    await _settle(tester);
+    expect(find.text('预算金额要在 0.01 到 9,999,999.99 之间。'), findsOneWidget);
+    expect(find.byKey(const Key('ledger-budget-save')), findsOneWidget);
+    expect(
+      (await LedgerBudgetStore(rawStore: store).loadState()).budgets,
+      isEmpty,
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-amount')),
+      '123.45',
+    );
+    await tester.tap(find.byKey(const Key('ledger-budget-save')));
+    await _settle(tester);
+    final saved = (await LedgerBudgetStore(
+      rawStore: store,
+    ).loadState()).budgets;
+    expect(saved.single.amountCents, 12345);
+    final line = tester
+        .widget<Text>(find.byKey(const Key('ledger-budget-line')))
+        .data!;
+    expect(line, contains('¥123.45'));
+    // 再开一次改成 200 后取消 → 原值不变。
+    await tester.tap(find.byKey(const Key('ledger-budget-set')));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-budget-amount')),
+      '200',
+    );
+    await tester.tap(find.text('取消'));
+    await _settle(tester);
+    expect(
+      (await LedgerBudgetStore(
+        rawStore: store,
+      ).loadState()).budgets.single.amountCents,
+      12345,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('ledger-budget-line'))).data!,
+      contains('¥123.45'),
+    );
   });
 
   testWidgets('「设置预算」弹层：有自然月 / 自定义周期选项；选自定义后起止必填', (tester) async {
@@ -738,5 +977,161 @@ void main() {
     expect(find.text('首次扣款月要写成 YYYY-MM 这样的真实月份。'), findsOneWidget);
     final read = await LedgerBudgetStore(rawStore: store).loadState();
     expect(read.subscriptions, isEmpty);
+  });
+
+  testWidgets('待确认账单：稍后处理 → 已延后区可恢复；恢复后回待确认', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          subscriptions: <dynamic>[
+            <String, dynamic>{
+              'id': 'sub_1',
+              'name': '视频会员',
+              'amountCents': 2500,
+              'categoryId': 'entertainment',
+              'period': 'monthly',
+              'dayOfMonth': 5,
+              'startMonthKey': '2026-11',
+              'active': true,
+              'createdAt': 100,
+            },
+          ],
+          bills: <dynamic>[
+            <String, dynamic>{
+              'id': 'bill_sub_1_2026-12',
+              'subscriptionId': 'sub_1',
+              'monthKey': '2026-12',
+              'dueDateKey': '2026-12-05',
+              'amountCents': 2500,
+              'status': 'pending',
+              'createdAt': 100,
+            },
+          ],
+        ),
+      ),
+    );
+    final session = await buildSession(store);
+    await pumpCard(tester, session);
+
+    await tester.tap(
+      find.byKey(const Key('ledger-bill-defer-bill_sub_1_2026-12')),
+    );
+    await _settle(tester);
+    expect(find.text('已延后（1 笔）'), findsOneWidget);
+    expect(
+      find.byKey(const Key('ledger-bill-restore-bill_sub_1_2026-12')),
+      findsOneWidget,
+    );
+    var read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.bills.single.status, 'deferred');
+
+    await tester.tap(
+      find.byKey(const Key('ledger-bill-restore-bill_sub_1_2026-12')),
+    );
+    await _settle(tester);
+    expect(find.textContaining('待确认账单'), findsOneWidget);
+    read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.bills.single.status, 'pending');
+  });
+
+  testWidgets('登记订阅：选每周 → 填首期日期；卡片写首期、不写每月扣款日', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    final session = await buildSession(store);
+    await pumpCard(tester, session);
+
+    await tester.tap(find.byKey(const Key('ledger-subscription-add')));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-name')),
+      '咖啡周卡',
+    );
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-amount')),
+      '12',
+    );
+    await tester.tap(find.byKey(const Key('ledger-subscription-period')));
+    await _settle(tester);
+    await tester.tap(find.text('每周').last);
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-first-due')),
+      '2026-12-01',
+    );
+    await tester.tap(find.byKey(const Key('ledger-subscription-save')));
+    await _settle(tester);
+
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    final subscription = read.subscriptions.single;
+    expect(subscription.period, 'weekly');
+    expect(subscription.firstDueDate, '2026-12-01');
+    expect(subscription.startMonthKey, '2026-12');
+    expect(find.textContaining('每周 · 首期扣款 2026-12-01'), findsOneWidget);
+  });
+
+  testWidgets('编辑订阅：先给旧金额 → 新金额与下次扣款；保存只改未来，旧账单金额不变', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    store.seed(
+      StorageKeys.ledgerBudget,
+      jsonEncode(
+        _budgetEnvelope(
+          subscriptions: <dynamic>[
+            <String, dynamic>{
+              'id': 'sub_1',
+              'name': '视频会员',
+              'amountCents': 1200,
+              'categoryId': 'entertainment',
+              'period': 'monthly',
+              'dayOfMonth': 5,
+              'startMonthKey': '2026-11',
+              'active': true,
+              'createdAt': 100,
+            },
+          ],
+          bills: <dynamic>[
+            <String, dynamic>{
+              'id': 'bill_sub_1_2026-12',
+              'subscriptionId': 'sub_1',
+              'monthKey': '2026-12',
+              'dueDateKey': '2026-12-05',
+              'amountCents': 1200,
+              'status': 'pending',
+              'createdAt': 100,
+            },
+          ],
+        ),
+      ),
+    );
+    final session = await buildSession(store);
+    await pumpCard(tester, session);
+
+    await tester.tap(find.byKey(const Key('ledger-subscription-edit-sub_1')));
+    await _settle(tester);
+    expect(find.text('编辑订阅'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('ledger-subscription-edit-amount')),
+      '19',
+    );
+    await _settle(tester);
+    expect(
+      find.textContaining('旧金额 ¥12.00 → 新金额 ¥19.00'),
+      findsOneWidget,
+      reason: '保存前给新旧金额与下次扣款落点',
+    );
+    expect(
+      find.textContaining('下次扣款 2027-01-05'),
+      findsOneWidget,
+      reason: '今天 12-09，12 月那笔已过，下次是 1 月 5 日',
+    );
+
+    await tester.tap(find.byKey(const Key('ledger-subscription-edit-save')));
+    await _settle(tester);
+    final read = await LedgerBudgetStore(rawStore: store).loadState();
+    expect(read.subscriptions.single.amountCents, 1900);
+    expect(read.bills.single.amountCents, 1200, reason: '已生成账单保留生成时快照');
   });
 }

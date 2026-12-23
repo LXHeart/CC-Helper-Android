@@ -110,9 +110,9 @@ void main() {
       );
       await _settle(tester);
       // 空态 → 新增入口（AUX-AC-32 的笔记面）。
-      expect(find.text('还没有笔记。'), findsOneWidget);
-      expect(find.text('新增笔记'), findsOneWidget);
-      await tester.tap(find.text('新增笔记'));
+      expect(find.text('还没有笔记记录'), findsOneWidget);
+      expect(find.text('新增记录'), findsOneWidget);
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       // 标题留空，正文两行 → 派生标题 = 首行（U3 / NOTE-AC-06）。
@@ -160,7 +160,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       await _enterAt(tester, 0, '字' * 51);
@@ -183,7 +183,7 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('放弃本次修改'));
       await _settle(tester);
-      expect(find.text('还没有笔记。'), findsOneWidget, reason: '失败输入没有落库');
+      expect(find.text('还没有笔记记录'), findsOneWidget, reason: '失败输入没有落库');
     });
 
     testWidgets('50 码点非 BMP 标题可存：按 Unicode 码点计，不按 UTF-16 单元', (tester) async {
@@ -199,7 +199,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       // U+20000（𠀀）是**非 BMP** 字符：50 码点 = 100 个 UTF-16 代码单元。
@@ -227,7 +227,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       await _enterAt(tester, 1, '   ');
@@ -251,8 +251,8 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.text('还没有习惯。'), findsOneWidget);
-      await tester.tap(find.text('新增习惯'));
+      expect(find.text('还没有习惯记录'), findsOneWidget);
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       // ① 31 码点。
@@ -266,7 +266,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
       expect(find.text('习惯名称不能是空的。'), findsOneWidget);
-      expect(find.text('还没有习惯。'), findsNothing, reason: '此时还在表单页（不因失败退出）');
+      expect(find.text('还没有习惯记录'), findsNothing, reason: '此时还在表单页（不因失败退出）');
       // ⚠️ 单行约束（含换行拒绝）的入口是**命令层唯一校验**：
       //   `validateHabitName`（test/agent/commands/commands_test.dart 已钉）；
       //   单行 TextField 的 IME 通道发不出换行 → 组件层不重复模拟。
@@ -277,9 +277,7 @@ void main() {
       );
     });
 
-    testWidgets('今天与历史日期都可打卡 / 撤销；连续天数如实重算', (
-      tester,
-    ) async {
+    testWidgets('历史日历只读；今天可打卡 / 撤销并重算连续天数', (tester) async {
       final store = FakeRawStore();
       coreNow = () => DateTime(2026, 12, 7, 9);
       addTearDown(() => coreNow = DateTime.now);
@@ -294,7 +292,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增习惯'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
       await _enterAt(tester, 0, '跑步');
       await tester.tap(find.byKey(const Key('dc-form-save')));
@@ -320,7 +318,7 @@ void main() {
           )
           .first;
 
-      // 历史日历：可操作日期可补打卡 / 撤销，创建前与未来日期不可操作。
+      // 历史日历只读，点击历史日期不得写盘。
       await tester.scrollUntilVisible(
         find.text('打卡历史'),
         200,
@@ -329,12 +327,12 @@ void main() {
       await _settle(tester);
       expect(find.text('打卡历史'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('点击创建日至今天的日期可补打卡或撤销，未来日期不可操作。'),
+        find.text('历史日期仅供查看，打卡和撤销只作用于今天。'),
         200,
         scrollable: scrollable,
       );
       await _settle(tester);
-      expect(find.text('点击创建日至今天的日期可补打卡或撤销，未来日期不可操作。'), findsOneWidget);
+      expect(find.text('历史日期仅供查看，打卡和撤销只作用于今天。'), findsOneWidget);
       final todayKey = habitTodayKey();
       final todayDate = DateTime.parse(todayKey);
       final yesterdayKey = DateTime(
@@ -342,7 +340,8 @@ void main() {
         todayDate.month,
         todayDate.day - 1,
       );
-      final yesterday = '${yesterdayKey.year.toString().padLeft(4, '0')}-'
+      final yesterday =
+          '${yesterdayKey.year.toString().padLeft(4, '0')}-'
           '${yesterdayKey.month.toString().padLeft(2, '0')}-'
           '${yesterdayKey.day.toString().padLeft(2, '0')}';
       final yesterdayCell = find.byKey(
@@ -351,23 +350,18 @@ void main() {
       await tester.ensureVisible(yesterdayCell);
       await tester.tap(yesterdayCell);
       await _settle(tester);
-      expect(find.text('已补打 $yesterday 的卡。'), findsOneWidget);
-      expect(
-        (await session.service.habitsStore.loadState()).checkins.map((c) => c.dateKey),
-        contains(yesterday),
-        reason: '历史日期点击后真正落库',
-      );
-      expect(find.text('1 天'), findsOneWidget, reason: '历史补卡后详情连续天数实时重算');
-      await tester.ensureVisible(yesterdayCell);
-      await tester.tap(yesterdayCell);
-      await _settle(tester);
-      expect(find.text('已撤销 $yesterday 的打卡。'), findsOneWidget);
       expect(
         (await session.service.habitsStore.loadState()).checkins,
         isEmpty,
-        reason: '撤销历史日期后移除对应打卡记录',
+        reason: '历史日期点击只读，不落库',
       );
-      expect(find.text('0 天'), findsOneWidget, reason: '撤销历史打卡后连续天数回落');
+      await tester.scrollUntilVisible(
+        find.text('0 天'),
+        -200,
+        scrollable: scrollable,
+      );
+      await _settle(tester);
+      expect(find.text('0 天'), findsOneWidget);
 
       // 动作区（日历之下）→ 滚到再断言。
       await tester.scrollUntilVisible(
@@ -440,7 +434,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增习惯'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
       await _enterAt(tester, 0, '跑步');
       await tester.tap(find.byKey(const Key('dc-form-save')));
@@ -507,7 +501,7 @@ void main() {
       await tester.tap(find.text('删除这个习惯'));
       await _settle(tester);
       expect(find.text('跑步'), findsNothing);
-      expect(find.text('还没有习惯。'), findsOneWidget, reason: '回到合法列表');
+      expect(find.text('还没有习惯记录'), findsOneWidget, reason: '回到合法列表');
     });
   });
 
@@ -516,7 +510,7 @@ void main() {
       final store = FakeRawStore();
       final session = await _buildSession(store);
       // 造数走**真实命令层**（与聊天同一条落库通道；v2 schema 完整）。
-      // ⚠️ 无日期待办落在「今天」分段（列表默认分段）→ 详情 / 删除可达。
+      // ⚠️ 无日期待办切换到未定日期→ 详情 / 删除可达。
       final created = await TodoCommands(session.service.todoStore)
           .add(title: '交周报', dueISO: '');
       expect(created.ok, true, reason: '造数成功（命令层直接落库）');
@@ -530,6 +524,9 @@ void main() {
         ),
       );
       await _settle(tester);
+      expect(find.text('交周报'), findsNothing);
+      await tester.tap(find.text('未定日期'));
+      await tester.pumpAndSettle();
       expect(find.text('交周报'), findsOneWidget);
       await tester.tap(find.text('交周报'));
       await _settle(tester);
@@ -601,7 +598,7 @@ void main() {
       await tester.tap(find.text('删除这条待办'));
       await _settle(tester);
       expect(find.text('交周报'), findsNothing);
-      expect(find.text('还没有待办'), findsOneWidget, reason: '回到合法列表');
+      expect(find.text('这个条件下没有记录'), findsOneWidget, reason: '仍处于未定日期筛选');
     });
   });
 
@@ -674,7 +671,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       // 同一非法输入（51 码点标题）。
@@ -701,7 +698,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
       await _enterAt(tester, 1, '保存期间保留这段输入');
       final gate = Completer<void>();
@@ -753,7 +750,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
 
       // 输入未保存 → 返回触发保护。
@@ -776,7 +773,7 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('放弃本次修改'));
       await _settle(tester);
-      expect(find.text('还没有笔记。'), findsOneWidget, reason: '放弃后不落盘');
+      expect(find.text('还没有笔记记录'), findsOneWidget, reason: '放弃后不落盘');
     });
 
     testWidgets('无修改返回 → 直接退出，不打扰（§4.4）', (tester) async {
@@ -792,14 +789,14 @@ void main() {
         ),
       );
       await _settle(tester);
-      await tester.tap(find.text('新增笔记'));
+      await tester.tap(find.text('新增记录'));
       await _settle(tester);
       expect(find.text('放弃本次修改？'), findsNothing);
 
       await tester.pageBack();
       await _settle(tester);
       expect(find.text('放弃本次修改？'), findsNothing, reason: '无修改直接退出，不弹保护框');
-      expect(find.text('还没有笔记。'), findsOneWidget, reason: '已回到列表');
+      expect(find.text('还没有笔记记录'), findsOneWidget, reason: '已回到列表');
     });
   });
 }

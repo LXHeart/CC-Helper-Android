@@ -358,6 +358,27 @@ class TodoAddTool extends _TodoTool {
     //   写侧 5–480、步进 5 整次拒绝（B6），不截断、不钳制。
     final estimated = readEstimatedMinutesArg(args);
     if (!estimated.valid) return _fail(kTodoEstimatedMinutesRangeText);
+    if (ctx.confirmTodoAdd && ctx.confirmationId == null) {
+      final confirmationId =
+          'todo.add:${ctx.messageId ?? 'chat'}:${title.trim()}';
+      final dueText = todoDueDisplay(dueDate, dueTime);
+      final info = ConfirmInfo(
+        confirmationId: confirmationId,
+        question: '要加一条待办「${title.trim()}」吗？',
+        scope: '到期：$dueText。确认后才会加入待办和提醒，取消不会写入。',
+        irreversible: '确认后会按上面的日期和提醒安排。',
+      );
+      return ToolResult(
+        status: ToolStatus.confirmPending,
+        card: confirmCard(module: CardModule.todo, confirm: info),
+        followUp: ConfirmFollowUp(
+          confirmationId: confirmationId,
+          question: info.question,
+          scope: info.scope,
+          irreversible: info.irreversible,
+        ),
+      );
+    }
     final outcome = await services.todo.add(
       TodoRecord(
         id: '',

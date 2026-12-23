@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/l1_kit_service.dart';
-import '../settings/settings_widgets.dart';
+import 'tool_form.dart';
 import '../tokens/app_tokens.dart';
 
 /// 农历与亲戚称呼工具页。
@@ -102,11 +102,9 @@ class _KitLifeToolPageState extends State<KitLifeToolPage> {
         : (_kinshipResult?.data?.chainText ?? resultText);
     final note = _isLunar ? _lunarResult?.note : _kinshipResult?.note;
     final error = hasResult && !successful;
-    return Scaffold(
-      appBar: SettingsTopBar(title: _isLunar ? '农历与节气' : '亲戚称呼计算器'),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+    return ToolForm(
+      title: _isLunar ? '农历与节气' : '亲戚称呼计算器',
+      children: [
           if (_isLunar) ...[
             TextField(
               controller: _date,
@@ -216,8 +214,7 @@ class _KitLifeToolPageState extends State<KitLifeToolPage> {
               ),
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 

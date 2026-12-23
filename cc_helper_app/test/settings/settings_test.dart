@@ -248,8 +248,8 @@ void main() {
     });
   });
 
-  group('设置页（九分组 · 渲染与首屏行）', () {
-    testWidgets('九分组都在；密钥行未配置时显示「未配置」', (tester) async {
+  group('设置页（分组顺序 · 渲染与首屏行）', () {
+    testWidgets('设有标题的分组按固定顺序出现；密钥未配置时显示「未配置」', (tester) async {
       // ⚠️ 用**高视口**让九分组一次全渲染（默认 600 高只露头两组）。
       // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
       // ⚠️ PA-2A 通知组新增「每日规划仪式」三行 → 末组再下移约 370，
@@ -277,19 +277,29 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
 
-      for (final group in <String>[
+      const groups = <String>[
         '智能助手',
+        '我的 CC',
+        '定时任务',
         '通知',
+        '跨域联动',
         '瘦了么',
+        '健康',
         '保质期',
         '显示',
         '语言',
         '数据',
         '对话',
         '隐私与关于',
-      ]) {
-        expect(find.text(group), findsOneWidget, reason: '九分组之一：$group');
+      ];
+      for (final group in groups) {
+        expect(find.text(group), findsOneWidget, reason: '设置分组：$group');
       }
+      final topOffsets = groups
+          .map((group) => tester.getTopLeft(find.text(group)).dy)
+          .toList();
+      expect(topOffsets, orderedEquals(<double>[...topOffsets]..sort()));
+      expect(find.text('桌面小组件'), findsOneWidget, reason: '无标题的独立卡也保留');
       expect(find.text('AI 服务'), findsOneWidget);
       expect(find.text('未配置'), findsOneWidget);
       // 备份排除说明移动到详情页的可展开区域，覆盖仍保留。
@@ -362,12 +372,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // 设置组数不变：本步只在「保质期」组内加一行（既有钉子见
-      // settings_widget_gallery_entry_test.dart，13 组不回归）。
+      // settings_widget_gallery_entry_test.dart，14 组不回归）。
       final delegate =
           tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
               as SliverChildListDelegate;
       final groups = delegate.children.whereType<SettingsGroup>().toList();
-      expect(groups, hasLength(13), reason: '不新建组：组数保持十三');
+      expect(groups, hasLength(14), reason: '不新建组：组数保持十四');
       final expiryGroup = groups.singleWhere(
         (SettingsGroup group) => group.title == '保质期',
       );

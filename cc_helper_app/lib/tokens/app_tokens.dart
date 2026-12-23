@@ -2,42 +2,44 @@
 // app_tokens.dart —— 设计令牌单源（工程内唯一实现载体）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §3 C-4（主题令牌映射）
-// 源文档（唯一设计真源）：docs/android/design/android-design-tokens.md —— 方向 C「留白极简」
-//         · 基础表 39 项 = §2 基础色（25）∪ §4 非颜色（14）
+// 源文档（唯一设计真源）：docs/android/design/android-design-tokens.md —— 曜石灵岛
+//         · 基础表 50 项 = §2 基础色（35）∪ §4 非颜色（15）
 //           → 本文件 `appTokenLightValues` / `appTokenDarkValues`
 //         · 身份色表 12 项 = §3 身份色（accent-1/3/4/5/6/7 与 accent-bg-*）
 //           → 本文件 `appTokenBatch9LightValues` / `appTokenBatch9DarkValues`
-//           （常量名沿用历史；AD-046：六域身份色值冻结不动）
-//         · 运行时取值表 = 基础表 ∪ 身份色表 = 51 项
-//           = 37 个颜色令牌（25 基础色 + 12 身份色）+ 14 个非颜色令牌
+//           （常量名沿用历史；六域身份色值冻结不动）
+//         · 运行时取值表 = 基础表 ∪ 身份色表 = 62 项
+//           = 47 个颜色令牌（35 基础色 + 12 身份色）+ 15 个非颜色令牌
 //
 // 【单源纪律】（development-plan.md §1.4）
 //   工程内 **本文件是令牌的唯一实现载体**；规范 / 原型内不得再抄第二份色值表。
 //   一致性由守卫 `tool/check_tokens.dart` 对真源**逐名逐值**核对保证
-//   （51 项 × light / dark = 51×2 值；缺名 / 多名 / 值不符一律非零退出），
+//   （62 项 × light / dark = 62×2 值；缺名 / 多名 / 值不符一律非零退出），
 //   `tool/check_contrast.dart` 只读真源做对比度与色差判定，
 //   `tool/scan_bare_colors.dart` 保证 lib/ 其它文件不写裸色值。
 //
-// 【旧名迁移 · AD-047 收口】
-//   页面/角色/动态身份色已迁移为 C 名；兼容桥及 raw 回退已删除。
-//   运行时仅接受下列 51 个令牌，旧名拒绝契约由测试锁定。
+// 【旧名与页面迁移】
+//   运行时只接受下列 62 个令牌，旧方向名称（surface / primary / tag-bg 等）
+//   仍抛 ArgumentError，不提供别名桥。现有页面仍引用的过渡键（blue / blue-d /
+//   blue-bg、block2、text-2、faint、sw-off、bg-chat、cancel-*、voice-glow-*）
+//   保留名字并直接取新角色值，页面迁移后另批删除。
 //
 // 【值形态】
-//   14 个非颜色令牌 = 2 遮罩/面纱（rgba）+ 3 阴影（整串）+ 9 圆角（px）
+//   15 个非颜色令牌 = 2 遮罩/面纱（rgba）+ 3 阴影（整串）+ 10 圆角（px）
 //   · 阴影令牌是**整串**（真源 §4：替换时必须整串匹配）→ 本文件原样保留
 //     源串，解析在 token_value.dart 内做，**不做拆分再重组**。
-//   · 方向 C 无渐变令牌（B 的两条平涂渐变已删除）；`gradient()` 保留但
-//     真源无此形态值（零调用点）。
+//   · 真源无渐变令牌；`gradient()` 保留但零调用点。
 //   · 间距 `AppSpacing` 与字阶 `AppFontScale` 属**尺度常量**，不计入 51 项
 //     （真源 §6），同文件组给出。
 //
-// 【深色角色翻转提醒】（真源 §1，最易错）
-//   · `blue` 两主题同值实底 ＋ `chart-text` 纯白字；`chart-text` 恒为纯白。
-//   · `blue-d` 只作文字 / 图标 / 焦点环，深色**不作实底**。
-//   · `danger` / `warn` / `ok` / `cancel-fg` 深色是**亮字**，不作实底
-//     （浅色 `danger` 兼未读角标实底）。
-//   · `sw-off` 浅色比容器暗、深色比容器亮（始终可分，§5 R7）。
-//   · `cancel-bg` / `cancel-fg` / `veil` 深色为本方向推导（参考图只有浅色）。
+// 【角色提醒】（真源 §1）
+//   · 主操作 / 选中 / 链接用 `green`；`blue`、`blue-d`、`blue-bg` 只为迁移
+//     暂留旧名；发送按钮专用 `send`。
+//   · 用户气泡是 `user` + `on-user`；主按钮是 `green` + `on-green`；
+//     语音气泡是 `voice` + `on-voice`。
+//   · `send` 与 `island` 两主题同值；`island` 固定深色，不随主题翻转。
+//   · `ok` / `ok-bg` 对应原型 good / good-bg，`danger` / `danger-bg`
+//     对应 bad / bad-bg。
 //
 // 【改值流程】
 //   改真源 `docs/android/design/android-design-tokens.md` → 同步本文件 → 依次重跑
@@ -55,40 +57,51 @@ import 'token_value.dart';
 /// 令牌名 = 真源表格第一列（例：`bg`、`sw-off`、`sh1`、`r-xl`）。
 typedef AppTokenValues = Map<String, String>;
 
-/// 浅色 · 基础表（39 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
+/// 浅色 · 基础表（50 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
 const AppTokenValues appTokenLightValues = <String, String>{
-  'bg': '#F5F6F8',
-  'bg-chat': '#FFFFFF',
+  'bg': '#F3F4F7',
+  'bg-chat': '#F3F4F7',
   'card': '#FFFFFF',
-  'block': '#F3F4F6',
-  'block2': '#EAECEF',
-  'text': '#16181C',
-  'text-2': '#2E3138',
-  'sub': '#6B7079',
-  'faint': '#878C95',
-  'line': '#EEF0F3',
-  'blue': '#2563EB',
-  'blue-d': '#1F52E0',
-  'blue-bg': '#EAF1FF',
-  'danger': '#C62828',
-  'danger-bg': '#FDECEC',
-  'warn': '#9A5B00',
-  'warn-bg': '#FFF3DE',
-  'ok': '#0F7A4C',
-  'ok-bg': '#E7F6EE',
-  'cancel-bg': '#FFE7E5',
-  'cancel-fg': '#C62828',
-  'sw-off': '#D9DCE2',
+  'block': '#E9ECF2',
+  'block2': '#E9ECF2',
+  'text': '#151820',
+  'text-2': '#151820',
+  'sub': '#697181',
+  'faint': '#697181',
+  'line': '#E1E4EB',
+  'user': '#161A24',
+  'on-user': '#FFFFFF',
+  'green': '#315D4D',
+  'on-green': '#FFFFFF',
+  'mint': '#E7F2EB',
+  'ok': '#32724F',
+  'ok-bg': '#E7F3EB',
+  'warn': '#94662A',
+  'warn-bg': '#F7EFDF',
+  'danger': '#B44650',
+  'danger-bg': '#FAE9EB',
+  'cancel-bg': '#FAE9EB',
+  'cancel-fg': '#B44650',
+  'sw-off': '#E9ECF2',
+  'send': '#1677EF',
+  'island': '#12141B',
   'chart-text': '#FFFFFF',
-  'voice-glow-blue': '#236EE8',
-  'voice-glow-cyan': '#4DC3F4',
+  'voice': '#252B35',
+  'on-voice': '#F7F9FA',
+  'voice-accent': '#426553',
+  'voice-glow-blue': '#252B35',
+  'voice-glow-cyan': '#426553',
+  'blue': '#315D4D',
+  'blue-d': '#315D4D',
+  'blue-bg': '#E7F2EB',
   'r-xs': '8px',
+  'r-tail': '5px',
   'r-sm': '16px',
-  'r-md': '14px',
-  'r-lg': '26px',
-  'r-xl': '22px',
+  'r-md': '11px',
+  'r-lg': '22px',
+  'r-xl': '20px',
   'r-blk': '20px',
-  'r-composer': '30px',
+  'r-composer': '27px',
   'r-scenario': '18px',
   'r-pill': '999px',
   'sh1': '0 1px 2px rgba(16,24,40,.04)',
@@ -98,40 +111,51 @@ const AppTokenValues appTokenLightValues = <String, String>{
   'veil': 'rgba(255,255,255,.76)',
 };
 
-/// 深色 · 基础表（39 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
+/// 深色 · 基础表（50 项）—— 对真源 §2 基础色 ∪ §4 非颜色逐名逐值。
 const AppTokenValues appTokenDarkValues = <String, String>{
-  'bg': '#0E0F12',
-  'bg-chat': '#0E0F12',
-  'card': '#1A1C20',
-  'block': '#1D1F24',
-  'block2': '#272A31',
-  'text': '#F3F4F6',
-  'text-2': '#D7DAE0',
-  'sub': '#8B909A',
-  'faint': '#6E737D',
-  'line': '#25282E',
-  'blue': '#2563EB',
-  'blue-d': '#9DBBFF',
-  'blue-bg': '#1A2645',
-  'danger': '#FF7A7E',
-  'danger-bg': '#3A1E20',
-  'warn': '#FFC65C',
-  'warn-bg': '#3A2F14',
-  'ok': '#5BE39A',
-  'ok-bg': '#14301F',
-  'cancel-bg': '#3A1E20',
-  'cancel-fg': '#FF7A7E',
-  'sw-off': '#3A3E46',
+  'bg': '#0C0D11',
+  'bg-chat': '#0C0D11',
+  'card': '#171A22',
+  'block': '#252B37',
+  'block2': '#252B37',
+  'text': '#F0F3F8',
+  'text-2': '#F0F3F8',
+  'sub': '#A3ABBB',
+  'faint': '#A3ABBB',
+  'line': '#2A303D',
+  'user': '#30384A',
+  'on-user': '#F7F9FF',
+  'green': '#91BCA5',
+  'on-green': '#10261B',
+  'mint': '#23372E',
+  'ok': '#A1D1B3',
+  'ok-bg': '#1A3427',
+  'warn': '#E3C18B',
+  'warn-bg': '#3E3020',
+  'danger': '#F1A8AF',
+  'danger-bg': '#3B242B',
+  'cancel-bg': '#3B242B',
+  'cancel-fg': '#F1A8AF',
+  'sw-off': '#252B37',
+  'send': '#1677EF',
+  'island': '#12141B',
   'chart-text': '#FFFFFF',
-  'voice-glow-blue': '#236EE8',
-  'voice-glow-cyan': '#4DC3F4',
+  'voice': '#DCE5DF',
+  'on-voice': '#1A2E22',
+  'voice-accent': '#A4CBB5',
+  'voice-glow-blue': '#DCE5DF',
+  'voice-glow-cyan': '#A4CBB5',
+  'blue': '#91BCA5',
+  'blue-d': '#91BCA5',
+  'blue-bg': '#23372E',
   'r-xs': '8px',
+  'r-tail': '5px',
   'r-sm': '16px',
-  'r-md': '14px',
-  'r-lg': '26px',
-  'r-xl': '22px',
+  'r-md': '11px',
+  'r-lg': '22px',
+  'r-xl': '20px',
   'r-blk': '20px',
-  'r-composer': '30px',
+  'r-composer': '27px',
   'r-scenario': '18px',
   'r-pill': '999px',
   'sh1': '0 1px 2px rgba(0,0,0,.40)',
@@ -189,7 +213,7 @@ class AppTokenSet {
   /// 主题标识：`light` / `dark`。
   final String id;
 
-  /// 令牌源值（基础表 39 ＋ 身份色表 12 = 51 项；值形态见文件头说明）。
+  /// 令牌源值（基础表 50 ＋ 身份色表 12 = 62 项；值形态见文件头说明）。
   final AppTokenValues values;
 
   /// 取某个令牌的源值串；未登记的令牌名抛 [ArgumentError]。
@@ -243,11 +267,11 @@ class AppTokens {
   static AppTokenSet of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  /// 全部令牌名（基础表 39 ＋ 身份色表 12 = 51；键序 = 本文件声明序）。
+  /// 全部令牌名（基础表 50 ＋ 身份色表 12 = 62；键序 = 本文件声明序）。
   static List<String> get names => _lightValues.keys.toList(growable: false);
 }
 
-/// 间距尺度常量——**不计入 51 项令牌**（真源 §6）。
+/// 间距尺度常量——**不计入 62 项令牌**（真源 §6）。
 ///
 /// px 值：4 / 8 / 12 / 16 / 20 / 24 / 28 / 32。
 class AppSpacing {
@@ -299,16 +323,16 @@ class FontLevel {
 
   /// 字距（em）。
   final double letterSpacing;
+
+  /// 落地到 Flutter 时使用的字距（逻辑像素）。
+  double get letterSpacingPx => letterSpacing * size;
 }
 
-/// 字阶层级（真源 §6）——**不计入 51 项令牌**，共 10 级（方向 C 重排）。
+/// 字阶层级（真源 §6）——**不计入 62 项令牌**，共 12 级。
 ///
-/// 方向 C 的改值：`h1` 22/700 → 18/600（页面标题，AppBar 全局居中）；
-/// `h3` 18/600 → 24/700（对象标题）；`body` 16/1.60 → 17/1.65；
-/// `micro` 12/500 → 13/500；`num` 32 → 26、`numLarge` 44 → 32
-/// （收进 C 的「大数字 26–32/700」区间）；新增 `rowTitle` 17/500。
-/// 删除 `h2`（衬线品牌字）与 `eyebrow`（零调用点）；AD-046 去衬线裁决后
-/// 全应用无衬线，`FontLevel` 不再带衬线位。
+/// 本轮只收口原型明确要求的角色：页面标题 `h1`、卡片标题 `cardTitle`、
+/// 正文 `body`、说明 `bodySmall`、字段 `field`、操作 `action`；其余既有档位
+/// 保持不动，不做无关的大规模字阶改写。
 class AppFontScale {
   const AppFontScale._();
 
@@ -331,12 +355,12 @@ class AppFontScale {
     letterSpacing: 0.01,
   );
 
-  /// H1 页面标题 —— 无衬线 18px / 600 / 行高 1.30 / 字距 0（AppBar 居中）。
+  /// H1 页面标题 —— 19px / 600 / 行高 1.30 / 字距 -0.03em。
   static const FontLevel h1 = FontLevel(
-    size: 18,
+    size: 19,
     weight: FontWeight.w600,
     lineHeight: 1.30,
-    letterSpacing: 0,
+    letterSpacing: -0.03,
   );
 
   /// H3 对象标题 —— 无衬线 24px / 700 / 行高 1.30 / 字距 0。
@@ -344,6 +368,14 @@ class AppFontScale {
     size: 24,
     weight: FontWeight.w700,
     lineHeight: 1.30,
+    letterSpacing: 0,
+  );
+
+  /// CardTitle 卡片标题 —— 13px / 600 / 行高 1.50（原型 13/650）。
+  static const FontLevel cardTitle = FontLevel(
+    size: 13,
+    weight: FontWeight.w600,
+    lineHeight: 1.50,
     letterSpacing: 0,
   );
 
@@ -355,17 +387,25 @@ class AppFontScale {
     letterSpacing: 0,
   );
 
-  /// Body 正文 —— 无衬线 17px / 400 / 行高 1.65。
+  /// Body 正文 —— 14px / 400 / 行高 1.75。
   static const FontLevel body = FontLevel(
-    size: 17,
+    size: 14,
     weight: FontWeight.w400,
-    lineHeight: 1.65,
+    lineHeight: 1.75,
     letterSpacing: 0,
   );
 
-  /// Body-S 次文字 —— 无衬线 14px / 400 / 行高 1.50。
+  /// Body-S 说明文字 —— 11px / 400 / 行高 1.70。
   static const FontLevel bodySmall = FontLevel(
-    size: 14,
+    size: 11,
+    weight: FontWeight.w400,
+    lineHeight: 1.70,
+    letterSpacing: 0,
+  );
+
+  /// Field 字段正文 —— 13px / 400 / 行高 1.50。
+  static const FontLevel field = FontLevel(
+    size: 13,
     weight: FontWeight.w400,
     lineHeight: 1.50,
     letterSpacing: 0,
@@ -379,14 +419,11 @@ class AppFontScale {
     letterSpacing: 0,
   );
 
-  /// Action 动作钮文字 —— 无衬线 13px / 600 / 行高 1.2（值不变）。
-  ///
-  /// 只给结果卡 / 候选卡的动作钮，钉在 design-spec §2.3 的「13/600」，不随
-  /// `bodySmall` 变大。
+  /// Action 动作钮文字 —— 12px / 600 / 行高 1.40。
   static const FontLevel action = FontLevel(
-    size: 13,
+    size: 12,
     weight: FontWeight.w600,
-    lineHeight: 1.2,
+    lineHeight: 1.40,
     letterSpacing: 0,
   );
 
@@ -405,4 +442,29 @@ class AppFontScale {
     lineHeight: 1.1,
     letterSpacing: 0,
   );
+}
+
+/// 早晚报色块在明暗模式下使用同一组底色与前景色。
+abstract final class BriefingColors {
+  /// 色块底色和文字颜色。
+  static (Color, Color) tile(String? kind) => switch (kind) {
+    'todo' => (const Color(0xFFDED7FB), const Color(0xFF382962)),
+    'sleep' => (const Color(0xFF233968), const Color(0xFFFFFFFF)),
+    'ledger' => (const Color(0xFFD8F2DF), const Color(0xFF175A45)),
+    'items' => (const Color(0xFFFFE7C9), const Color(0xFF803F17)),
+    'habits' ||
+    'reminders' => (const Color(0xFFFFE2E3), const Color(0xFF84303A)),
+    'weight' ||
+    'schedule' => (const Color(0xFFE2EFFD), const Color(0xFF1A497C)),
+    _ => (const Color(0xFFECE6FC), const Color(0xFF382962)),
+  };
+
+  /// 待办折角。
+  static const Color fold = Color(0xFFBBA9EC);
+
+  /// 睡眠夜空。
+  static const Color night = Color(0xFF304A83);
+
+  /// 睡眠月亮。
+  static const Color moon = Color(0xFFFFF1BB);
 }

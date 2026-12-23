@@ -173,7 +173,7 @@ void main() {
       );
       expect(
         leading.size,
-        const Size.square(24),
+        const Size.square(16),
         reason: '图标画布不能被纵向布局的整行紧宽约束拉大',
       );
       final title = tester.getRect(find.text('日常安排分组'));
@@ -198,7 +198,7 @@ void main() {
       final cardRect = tester.getRect(
         find.byKey(const ValueKey<String>('settings-group-card-显示')),
       );
-      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
+      const radius = 16.0;
 
       // 行上沿的左侧 padding 带位于卡片真实圆角内部，避免点到 clip 外。
       var x = row.rect.left + 4;
@@ -226,7 +226,7 @@ void main() {
       final card = tester.getRect(
         find.byKey(const ValueKey<String>('settings-group-card-显示')),
       );
-      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
+      const radius = 16.0;
 
       final misses = <String>[];
       for (var dy = 0.0; dy <= row.rect.height; dy += 4) {
@@ -325,7 +325,7 @@ void main() {
       final cardAfter = tester.getRect(
         find.byKey(const ValueKey<String>('settings-group-card-瘦了么')),
       );
-      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
+      const radius = 16.0;
       for (var dy = 0.0; dy <= rowAfter.rect.height; dy += 4) {
         for (var dx = 0.0; dx <= rowAfter.rect.width; dx += 16) {
           final p = Offset(rowAfter.rect.left + dx, rowAfter.rect.top + dy);
@@ -394,12 +394,12 @@ void main() {
 
       expect(row.rect.height, greaterThanOrEqualTo(58), reason: '设置行最小高为 58dp');
       // 24dp 线性图标 + sp3 间距 → 标题左沿 = sp4 + 24 + sp3（原型行内 54px 同口径）。
-      expect(title.left - row.rect.left, AppSpacing.sp4 + 24 + AppSpacing.sp3);
-      expect(groupTitle.style!.fontSize, AppFontScale.bodySmall.size);
-      expect(groupTitle.style!.fontWeight, FontWeight.w600);
+      expect(title.left - row.rect.left, AppSpacing.sp4 + 32 + AppSpacing.sp3);
+      expect(groupTitle.style!.fontSize, 13);
+      expect(groupTitle.style!.fontWeight, FontWeight.w700);
       expect(
         groupTitle.style!.color,
-        AppTokens.of(Brightness.light).color('sub'),
+        AppTokens.of(Brightness.light).color('text'),
       );
       expect(
         groupTitle.style!.height,
@@ -407,8 +407,8 @@ void main() {
         reason: '组标题行高取 bodySmall 字阶',
       );
       expect(groupTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
-      expect(rowTitle.style!.fontSize, AppFontScale.rowTitle.size);
-      expect(rowTitle.style!.fontWeight, FontWeight.w500);
+      expect(rowTitle.style!.fontSize, 13);
+      expect(rowTitle.style!.fontWeight, FontWeight.w700);
       expect(
         rowTitle.style!.color,
         AppTokens.of(Brightness.light).color('text'),
@@ -492,7 +492,7 @@ void main() {
       expect(dividerRect.height, 1);
       expect(
         dividerRect.left - lower.rect.left,
-        AppSpacing.sp4 + 24 + AppSpacing.sp3,
+        12,
         reason: '沿用 SettingsRow 图标后的线条起点',
       );
 
@@ -519,7 +519,7 @@ void main() {
       await pumpSettings(tester);
       // 显示组末行为「日常安排分组」，验证其行盒与卡片底角相接。
       final row = _rowOf(tester, '日常安排分组');
-      final radius = AppTokens.of(Brightness.light).radius('r-xl').x;
+      const radius = 16.0;
       final groupCard = find.byKey(
         const ValueKey<String>('settings-group-card-显示'),
       );
@@ -527,8 +527,8 @@ void main() {
       final cardRect =
           cardRenderBox.localToGlobal(Offset.zero) & cardRenderBox.size;
 
-      expect(row.rect.left, cardRect.left, reason: '设置行与无外框色阶卡左边界对齐');
-      expect(row.rect.right, cardRect.right);
+      expect(row.rect.left, cardRect.left + 1, reason: '设置行与无外框色阶卡左边界对齐');
+      expect(row.rect.right, cardRect.right - 1);
       // ⚠️ 方向 C：组标题弱化为**卡内首行**（SettingsGroup，原型 .sec-title）
       //   → 卡顶属于标题行，末行顶边不再贴卡顶；末行仍贴卡底角（bottom 断言）。
       final titleTop = tester
@@ -536,13 +536,17 @@ void main() {
           .dy;
       expect(titleTop, greaterThan(cardRect.top), reason: '组标题为卡内首行（在卡内）');
       expect(row.rect.top, greaterThan(titleTop), reason: '组标题在末行之上');
-      expect(row.rect.bottom, cardRect.bottom);
-      expect(radius, AppTokens.of(Brightness.light).radius('r-xl').x);
+      expect(row.rect.bottom, cardRect.bottom - 1);
+      expect(
+        (tester.widget<Container>(groupCard).decoration! as BoxDecoration)
+            .borderRadius,
+        BorderRadius.circular(radius),
+      );
 
       final outsideCorner = Offset(cardRect.left + 1, cardRect.bottom - 1);
       final visibleCorner = Offset(
         cardRect.left + radius + 1,
-        cardRect.bottom - 1,
+        cardRect.bottom - 2,
       );
       expect(
         _insideRoundedRect(cardRect, outsideCorner, radius),

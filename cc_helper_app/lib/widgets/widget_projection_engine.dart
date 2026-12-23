@@ -29,8 +29,8 @@ import 'dart:async';
 import 'dart:ui' show PluginUtilities;
 
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
+import '../island/island_page.dart';
 import '../agent/persisted_data.dart' show StorageSession;
 import '../agent/domain_models.dart' show LedgerDirection;
 import '../agent/date_utils.dart' show parseIsoDate;
@@ -452,7 +452,7 @@ class _Engine {
     _pendingLaunch = null;
     if (target.moduleKey == 'schedule') {
       navigator.push(
-        MaterialPageRoute<void>(
+        IslandRoute<void>(
           builder: (_) => TodayPage(
             initialRange: target.scheduleRange ?? ScheduleRange.today,
             groupingOverride: target.grouping,
@@ -463,13 +463,13 @@ class _Engine {
     }
     if (target.moduleKey == 'tools') {
       navigator.push(
-        MaterialPageRoute<void>(builder: (_) => const LocalToolsPage()),
+        IslandRoute<void>(builder: (_) => const LocalToolsPage()),
       );
       return;
     }
     if (target.createModule != null) {
       navigator.push(
-        MaterialPageRoute<void>(
+        IslandRoute<void>(
           builder: (_) => ModuleFormPage(module: target.createModule!),
         ),
       );
@@ -479,13 +479,13 @@ class _Engine {
     final rowId = target.rowId;
     if (rowId != null && rowId.isNotEmpty) {
       navigator.push(
-        MaterialPageRoute<void>(
+        IslandRoute<void>(
           builder: (_) => ModuleDetailPage(module: module, id: rowId),
         ),
       );
     } else {
       navigator.push(
-        MaterialPageRoute<void>(
+        IslandRoute<void>(
           builder: (_) => ModuleListPage(
             module: module,
             initialLedgerFilter:

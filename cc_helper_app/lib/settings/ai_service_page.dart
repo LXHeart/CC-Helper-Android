@@ -104,14 +104,20 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
         // settings-ai 镜头）；状态仍出自 statusLabel 六态如实渲染。
         Container(
           key: const Key('ai-connection-card'),
-          padding: const EdgeInsets.all(AppSpacing.sp5),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: tokens.color('card'),
-            borderRadius: BorderRadius.all(tokens.radius('r-xl')),
+            border: Border.all(color: tokens.color('line')),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              const Text(
+                '服务状态',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+              _fieldDivider(tokens),
               _field(tokens, '服务', 'MiniMax'),
               _fieldDivider(tokens),
               _field(tokens, '模型', kLlmModel),
@@ -229,7 +235,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
             const SettingsRow(
               title: '语音识别',
               icon: 'mic',
-              description: '使用独立的语音接口，需要实际语音验证',
+              description: '按住说话时在本机实时转写，识别失败时使用云端语音接口',
               valueText: '待验证',
               showChevron: false,
             ),
@@ -313,21 +319,27 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
     String valueRole = 'text',
     Key? valueKey,
   }) {
-    return Column(
+    return Row(
       key: valueKey,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          label,
-          style: _style(tokens, level: AppFontScale.micro, role: 'sub'),
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: _style(tokens, level: AppFontScale.micro, role: 'sub'),
+          ),
         ),
-        Text(value, style: _style(tokens, role: valueRole)),
+        Expanded(
+          flex: 2,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: _style(tokens, role: valueRole),
+          ),
+        ),
       ],
     );
   }
 
-  /// 连接卡字段间发丝线（原型 `.field + .field::before`）。
   Widget _fieldDivider(AppTokenSet tokens) => Padding(
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp3),
     child: Divider(height: 1, color: tokens.color('line')),

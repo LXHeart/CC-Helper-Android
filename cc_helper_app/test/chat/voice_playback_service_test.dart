@@ -67,9 +67,10 @@ void main() {
     'AAC source responds with correct full and ranged byte windows',
     () async {
       final bytes = Uint8List.fromList(<int>[0, 1, 2, 3, 4, 5]);
-      final source = MemoryAacAudioSource(bytes);
+      final source = MemoryVoiceAudioSource(bytes);
 
       final full = await source.request();
+      expect(full.contentType, 'audio/aac');
       expect(full.sourceLength, 6);
       expect(full.contentLength, 6);
       expect(full.offset, 0);
@@ -86,6 +87,14 @@ void main() {
       ]);
     },
   );
+
+  test('WAV 回放请求任意区间都返回正确的媒体类型', () async {
+    final bytes = Uint8List(48)..setAll(8, 'WAVE'.codeUnits);
+    final source = MemoryVoiceAudioSource(bytes);
+    final range = await source.request(44, 48);
+    expect(range.contentType, 'audio/wav');
+    expect(range.contentLength, 4);
+  });
 
   test('cache is bounded, evicts oldest, and zeros copies on clear', () async {
     final player = _FakeAudioPlayer();
@@ -124,7 +133,7 @@ void main() {
       Uint8List.fromList(<int>[0xff, 0xf1, 0x50, 0x80]),
     );
     await service.toggle('voice-1');
-    expect(player.source, isA<MemoryAacAudioSource>());
+    expect(player.source, isA<MemoryVoiceAudioSource>());
     expect(player.isPlaying, isTrue);
     expect(service.playingEntryId.value, 'voice-1');
 
@@ -146,7 +155,7 @@ void main() {
       final firstInput = Uint8List.fromList(<int>[1, 2, 3]);
       service.retain('same', firstInput);
       await service.toggle('same');
-      final oldSource = player.source! as MemoryAacAudioSource;
+      final oldSource = player.source! as MemoryVoiceAudioSource;
       final replacement = Uint8List.fromList(<int>[4, 5]);
       service.retain('same', replacement);
       await Future<void>.delayed(Duration.zero);
@@ -165,7 +174,7 @@ void main() {
     final service = VoicePlaybackService(player: player);
     service.retain('active', Uint8List.fromList(<int>[1, 2, 3]));
     await service.toggle('active');
-    final source = player.source! as MemoryAacAudioSource;
+    final source = player.source! as MemoryVoiceAudioSource;
     player.stopGate = Completer<void>();
     for (var i = 0; i < kVoicePlaybackMaxEntries - 1; i++) {
       service.retain('entry-$i', Uint8List.fromList(<int>[i + 1]));
@@ -194,7 +203,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(service.hasAudio('voice'), isTrue);
     expect(service.playingEntryId.value, isNull);
-    final source = player.source! as MemoryAacAudioSource;
+    final source = player.source! as MemoryVoiceAudioSource;
     player.stopGate = Completer<void>();
     final clearing = service.clear();
     expect(source.bytes, <int>[1, 2, 3]);

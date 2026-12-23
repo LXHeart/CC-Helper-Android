@@ -10,7 +10,7 @@ import '../agent/commands/notes_commands.dart' show noteCodePoints;
 import '../core_logic/core/core.dart' show coreNow;
 import '../tokens/app_tokens.dart';
 
-/// 小米风格的无框笔记编辑画布。
+/// 记录表单内的笔记字段与实时字数。
 ///
 /// 标题和正文控制器由表单页持有，保存、错误状态与草稿保护仍由表单页负责。
 /// [`footer`]（P1-6 标签栏）渲染在画布可滚动区底部，随画布一起滚动——
@@ -123,152 +123,71 @@ class _NoteEditorViewState extends State<NoteEditorView> {
         '$dateTime  |  $_bodyCodePoints字'
         '${overLimit ? ' · $overflowText' : ''}';
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp5,
-        AppSpacing.sp4,
-        AppSpacing.sp5,
-        AppSpacing.sp3,
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: tokens.color('line')),
+    );
+    final decoration = InputDecoration(
+      filled: true,
+      fillColor: tokens.color('bg'),
+      enabledBorder: border,
+      disabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: BorderSide(color: tokens.color('green')),
       ),
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints viewportConstraints) {
-          return SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: viewportConstraints.maxHeight,
-              ),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    TextField(
-                      key: const ValueKey<String>('note-editor-title'),
-                      controller: widget.titleController,
-                      focusNode: widget.titleFocusNode,
-                      enabled: !widget.isBusy,
-                      readOnly: widget.isBusy,
-                      textInputAction: TextInputAction.next,
-                      onSubmitted: (_) => widget.bodyFocusNode.requestFocus(),
-                      onChanged: widget.onTitleChanged,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                        color: tokens.color('text'),
-                      ),
-                      decoration: InputDecoration(
-                        hintText: '标题',
-                        hintStyle: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.color('faint'),
-                        ),
-                        isCollapsed: true,
-                        filled: false,
-                        contentPadding: EdgeInsets.zero,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sp2),
-                    SizedBox(
-                      height:
-                          AppFontScale.micro.size *
-                          AppFontScale.micro.lineHeight *
-                          MediaQuery.textScalerOf(context).scale(1),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          metadata,
-                          key: const Key('note-editor-metadata'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: AppFontScale.micro.size,
-                            height: AppFontScale.micro.lineHeight,
-                            color: overLimit
-                                ? tokens.color('danger')
-                                : tokens.color('faint'),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (widget.errorText != null) ...<Widget>[
-                      const SizedBox(height: AppSpacing.sp3),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sp3,
-                          vertical: AppSpacing.sp2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.color('danger-bg'),
-                          borderRadius: BorderRadius.all(tokens.radius('r-sm')),
-                        ),
-                        child: Text(
-                          widget.errorText!,
-                          style: TextStyle(
-                            fontSize: AppFontScale.bodySmall.size,
-                            color: tokens.color('danger'),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.sp2),
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onTap: widget.bodyFocusNode.requestFocus,
-                        child: TextField(
-                          key: const ValueKey<String>('note-editor-body'),
-                          controller: widget.bodyController,
-                          focusNode: widget.bodyFocusNode,
-                          enabled: !widget.isBusy,
-                          readOnly: widget.isBusy,
-                          minLines: 12,
-                          maxLines: null,
-                          keyboardType: TextInputType.multiline,
-                          textAlignVertical: TextAlignVertical.top,
-                          onChanged: widget.onBodyChanged,
-                          style: TextStyle(
-                            fontSize: AppFontScale.body.size,
-                            height: AppFontScale.body.lineHeight,
-                            color: tokens.color('text'),
-                          ),
-                          decoration: InputDecoration(
-                            hintText: '开始书写',
-                            hintStyle: TextStyle(
-                              fontSize: AppFontScale.body.size,
-                              color: tokens.color('faint'),
-                            ),
-                            isCollapsed: true,
-                            filled: false,
-                            contentPadding: EdgeInsets.zero,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (widget.footer != null) ...<Widget>[
-                      const SizedBox(height: AppSpacing.sp2),
-                      widget.footer!,
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+      contentPadding: const EdgeInsets.all(12),
+    );
+    final label = TextStyle(fontSize: 12, color: tokens.color('sub'));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('标题（可空）', style: label),
+        const SizedBox(height: 6),
+        TextField(
+          key: const Key('note-editor-title'),
+          controller: widget.titleController,
+          focusNode: widget.titleFocusNode,
+          enabled: !widget.isBusy,
+          readOnly: widget.isBusy,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => widget.bodyFocusNode.requestFocus(),
+          onChanged: widget.onTitleChanged,
+          decoration: decoration,
+        ),
+        const SizedBox(height: 12),
+        Text('正文', style: label),
+        const SizedBox(height: 6),
+        TextField(
+          key: const Key('note-editor-body'),
+          controller: widget.bodyController,
+          focusNode: widget.bodyFocusNode,
+          enabled: !widget.isBusy,
+          readOnly: widget.isBusy,
+          minLines: 4,
+          maxLines: null,
+          keyboardType: TextInputType.multiline,
+          onChanged: widget.onBodyChanged,
+          decoration: decoration.copyWith(hintText: '开始书写'),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          metadata,
+          key: const Key('note-editor-metadata'),
+          style: label.copyWith(
+            color: tokens.color(overLimit ? 'danger' : 'sub'),
+          ),
+        ),
+        if (widget.errorText != null)
+          Text(
+            widget.errorText!,
+            style: label.copyWith(color: tokens.color('danger')),
+          ),
+        if (widget.footer != null) ...[
+          const SizedBox(height: 12),
+          Text('标签', style: label),
+          ?widget.footer,
+        ],
+      ],
     );
   }
 }

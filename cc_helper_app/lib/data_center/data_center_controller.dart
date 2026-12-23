@@ -54,6 +54,7 @@ import '../core_logic/ledger/budget.dart'
 import '../core_logic/sleep/sleep.dart' show sleepFormatDuration;
 import '../core_logic/weight/weight.dart';
 import '../settings/settings_models.dart';
+import '../settings/settings_store.dart' show noteHistoryLimitProvider;
 import '../storage/change_signal.dart';
 import '../storage/envelope.dart';
 import '../storage/storage_service.dart';
@@ -187,6 +188,12 @@ class DataCenterRevisionNotifier extends Notifier<int> {
   }
 }
 
+/// 聊天命令和任务中心共享定时任务变更。
+final NotifierProvider<DataCenterRevisionNotifier, int> scheduledTaskRevisionProvider =
+    NotifierProvider<DataCenterRevisionNotifier, int>(
+      () => DataCenterRevisionNotifier(StorageChangeScope.scheduledTasks),
+    );
+
 /// 物品域的读侧版本（D-B7-02）。
 final NotifierProvider<DataCenterRevisionNotifier, int> expiryRevisionProvider =
     NotifierProvider<DataCenterRevisionNotifier, int>(
@@ -245,10 +252,16 @@ ledgerBudgetRevisionProvider =
 // ── 批 9 · S3 权威写入口（§2.4：数据中心与对话工具只调命令层） ──────────────
 
 /// 笔记域命令层 Provider（与对话工具同一条命令层、同一套校验）。
+///
+/// ⚠️ F2：修改记录保留条数随 `noteHistoryLimitProvider` 重建——设置页一改，
+///   写侧裁剪口径同帧换值（与 `noteMaxTagsProvider` 同款轻信号源）。
 final Provider<NotesCommands> notesCommandsProvider = Provider<NotesCommands>((
   Ref ref,
 ) {
-  return NotesCommands(ref.read(storageSessionProvider).service.notesStore);
+  return NotesCommands(
+    ref.read(storageSessionProvider).service.notesStore,
+    historyLimit: ref.watch(noteHistoryLimitProvider),
+  );
 });
 
 /// 习惯域命令层 Provider。
@@ -475,6 +488,7 @@ class LedgerBudgetView {
     required this.spentCents,
     required this.subscriptions,
     required this.pendingBills,
+    this.deferredBills = const <PendingBill>[],
     this.budgetPeriodType = budgetPeriodTypeMonth,
     this.budgetPeriodStart = '',
     this.budgetPeriodEnd = '',
@@ -506,6 +520,9 @@ class LedgerBudgetView {
 
   /// 当月待确认账单。
   final List<PendingBill> pendingBills;
+
+  /// 当月已延后账单（用户点过稍后处理，可手动恢复）。
+  final List<PendingBill> deferredBills;
 }
 
 /// 记账闭环（当期预算 + 已支出 + 订阅 + 待确认账单）。
@@ -515,7 +532,9 @@ class LedgerBudgetView {
 ///   （自然月 = 整月，自定义周期 = 起止；与工具查询同一口径）。主信封读不
 ///   出来 → 整体失败（已支出算不出来，不伪装数字）。
 final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
-    FutureProvider<DataCenterRead<LedgerBudgetView>>((Ref ref) async {
+    FutureProvider.autoDispose<DataCenterRead<LedgerBudgetView>>((
+      Ref ref,
+    ) async {
       // ⚠️ **D-B7-02**：记账闭环域或账目域变了 → 本卡重算。
       ref.watch(ledgerBudgetRevisionProvider);
       ref.watch(ledgerRevisionProvider);
@@ -526,19 +545,19 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
         final now = coreNow();
         final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
         final todayKey = '$monthKey-${now.day.toString().padLeft(2, '0')}';
-        await commands.ensureBillsForMonth(
+        final scanned = await commands.ensureBillsForMonth(
           monthKey: monthKey,
           todayIso: todayKey,
         );
+        if (!scanned.ok) {
+          return const DataCenterRead<LedgerBudgetView>.failed('预算与订阅读取失败');
+        }
         final state = await commands.store.loadState();
         if (LedgerBudgetStore.isReadError(state.state)) {
           return const DataCenterRead<LedgerBudgetView>.failed('预算与订阅读取失败');
         }
         // 当期适用预算：周期区间与本月有交集。**同一天**至多一条生效——
         // 写侧拒绝区间重叠，读侧把区间重叠判损坏（store.loadState）。
-        // ⚠️ 已知口径缝隙：同一月里两条互不重叠的自定义周期可合法并存
-        // （写侧只按日期区间判重叠），本月查询会命中多条 → 取最后一条
-        // （卡片只有一行预算）；是否改成「同一个月至多一条」需另定口径。
         MonthlyBudget? budget;
         ({String start, String end})? budgetRange;
         for (final candidate in state.budgets) {
@@ -558,6 +577,10 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
           }
           budget = candidate;
           budgetRange = range;
+          if (range.start.compareTo(todayKey) <= 0 &&
+              range.end.compareTo(todayKey) >= 0) {
+            break;
+          }
         }
         // 未设预算 → 如实按当月聚合（不拿别的周期凑数）。
         final range = budgetRange ?? budgetRangeOfKey(monthKey)!;
@@ -573,7 +596,16 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
           periodEnd: range.end,
         );
         final pendingBills = state.bills
-            .where((PendingBill b) => b.monthKey == monthKey && b.isPending)
+            .where(
+              (PendingBill b) =>
+                  b.dueDateKey.compareTo(todayKey) <= 0 && b.isPending,
+            )
+            .toList();
+        final deferredBills = state.bills
+            .where(
+              (PendingBill b) =>
+                  b.dueDateKey.compareTo(todayKey) <= 0 && b.isDeferred,
+            )
             .toList();
         return DataCenterRead<LedgerBudgetView>.data(
           LedgerBudgetView(
@@ -586,6 +618,7 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
             budgetPeriodEnd: budget?.periodEnd ?? '',
             subscriptions: state.subscriptions,
             pendingBills: pendingBills,
+            deferredBills: deferredBills,
           ),
         );
       } on Object {
@@ -612,13 +645,20 @@ final FutureProvider<DataCenterRead<List<TodoRecord>>> todoListProvider =
 /// 体重列表结果（**记录 + 当前显示单位**）。
 class WeightListData {
   /// 构造体重列表结果。
-  const WeightListData({required this.entries, required this.unit});
+  const WeightListData({
+    required this.entries,
+    required this.unit,
+    this.targetGrams,
+  });
 
   /// 记录（日期倒序）。
   final List<WeightEntry> entries;
 
   /// 当前显示单位（kg / jin / lb）。
   final String unit;
+
+  /// 目标体重（克；未设置时为 null）。
+  final int? targetGrams;
 }
 
 /// 体重列表。
@@ -644,8 +684,13 @@ weightListProvider = FutureProvider<DataCenterRead<WeightListData>>((
           'last=${entries.isEmpty ? '-' : '${entries.last.dateKey}/${entries.last.id}'} '
           'unit=${profile.unit}',
     );
+    final targetKg = profile.targetWeightKg;
     return DataCenterRead<WeightListData>.data(
-      WeightListData(entries: entries, unit: profile.unit),
+      WeightListData(
+        entries: entries,
+        unit: profile.unit,
+        targetGrams: targetKg == null ? null : (targetKg * 1000).round(),
+      ),
     );
   } on Object {
     return const DataCenterRead<WeightListData>.failed('体重记录读取失败');
@@ -668,6 +713,28 @@ final FutureProvider<DataCenterRead<String>> weightDisplayUnitProvider =
     });
 
 // ── 批 9 · S3：笔记 / 习惯读侧（独立键；**失败不伪装空库**） ────────────────
+
+/// 笔记修改历史（F2：**全部笔记**的记录，按新到旧；只读、不参与检索与出网）。
+///
+/// 与 [notesListProvider] 同一读侧口径：读失败 → 失败态（不伪装空库）。
+/// 消费方：笔记详情页「修改前的笔记内容」卡、操作记录页、设置页淘汰条数预告。
+final FutureProvider<DataCenterRead<List<NoteHistoryEntry>>>
+notesHistoryProvider = FutureProvider<DataCenterRead<List<NoteHistoryEntry>>>((
+  Ref ref,
+) async {
+  ref.watch(notesRevisionProvider);
+  final session = ref.read(storageSessionProvider);
+  await session.ensureLoaded();
+  try {
+    final state = await ref.watch(notesCommandsProvider).store.loadState();
+    if (NotesStore.isReadError(state.state)) {
+      return const DataCenterRead<List<NoteHistoryEntry>>.failed('修改记录读取失败');
+    }
+    return DataCenterRead<List<NoteHistoryEntry>>.data(state.history);
+  } on Object {
+    return const DataCenterRead<List<NoteHistoryEntry>>.failed('修改记录读取失败');
+  }
+});
 
 /// 笔记列表（更新时间倒序、id 稳定打平；§4.5 / 需求稿 §6.4 候选口径）。
 ///
@@ -787,6 +854,7 @@ DataCenterRow scheduleRow(ScheduleEvent event) {
     bits.add('已转待办');
   }
   return DataCenterRow(
+    thumbnail: event.images.firstOrNull,
     id: event.id,
     title: event.title,
     subtitle: bits.join(' · '),
@@ -814,29 +882,30 @@ final FutureProvider<DataCenterRead<SleepListData>> sleepListProvider =
         if (SleepStore.isReadError(state.state)) {
           return const DataCenterRead<SleepListData>.failed('睡眠读取失败');
         }
-        final entries = <SleepEntry>[
-          for (final record in state.records)
-            SleepEntry(
-              id: record.id,
-              dateKey: record.date,
-              bedtime: record.bedtime,
-              wakeTime: record.wakeTime,
-              minutes: record.minutes,
-              note: record.note,
-              source: record.source == 'voice'
-                  ? RecordSource.voice
-                  : record.source == 'chat'
+        final entries =
+            <SleepEntry>[
+              for (final record in state.records)
+                SleepEntry(
+                  id: record.id,
+                  dateKey: record.date,
+                  bedtime: record.bedtime,
+                  wakeTime: record.wakeTime,
+                  minutes: record.minutes,
+                  note: record.note,
+                  source: record.source == 'voice'
+                      ? RecordSource.voice
+                      : record.source == 'chat'
                       ? RecordSource.chat
                       : RecordSource.manual,
-              edited: record.edited,
-              createdAt: record.createdAt,
-            ),
-        ]..sort((a, b) {
-          final byDate = b.dateKey.compareTo(a.dateKey);
-          if (byDate != 0) return byDate;
-          final byCreated = b.createdAt.compareTo(a.createdAt);
-          return byCreated != 0 ? byCreated : b.id.compareTo(a.id);
-        });
+                  edited: record.edited,
+                  createdAt: record.createdAt,
+                ),
+            ]..sort((a, b) {
+              final byDate = b.dateKey.compareTo(a.dateKey);
+              if (byDate != 0) return byDate;
+              final byCreated = b.createdAt.compareTo(a.createdAt);
+              return byCreated != 0 ? byCreated : b.id.compareTo(a.id);
+            });
         return DataCenterRead<SleepListData>.data(
           SleepListData(entries: entries),
         );
@@ -940,6 +1009,7 @@ DataCenterRow habitRow(
         ' · 当前连续 $streak 天',
     value: checkedToday ? '已打卡' : '未打卡',
     checkDone: checkedToday,
+    streak: streak,
     groupLabel: null,
   );
 }
@@ -1249,7 +1319,9 @@ List<ExpiryRecord> filterExpiry(
   int threshold,
 ) {
   return records.where((ExpiryRecord record) {
-    if (filter.status != null &&
+    if (filter.status == '未定期') {
+      if (effectiveExpiryDate(record) != null) return false;
+    } else if (filter.status != null &&
         expiryStatusLabel(statusOf(record, today, threshold)) !=
             filter.status) {
       return false;
@@ -1289,33 +1361,45 @@ List<LedgerRecord> filterLedger(
   }).toList();
 }
 
-/// 待办分段（**今天 / 以后 / 已完成**；逾期的算「今天」，不藏数据）。
-List<TodoRecord> filterTodo(List<TodoRecord> records, TodoFilter filter) {
-  final today = todayIso();
-  switch (filter.segment) {
-    case 'later':
-      return records
-          .where(
-            (TodoRecord task) =>
-                task.completedAt == null &&
-                task.dueDate != null &&
-                task.dueDate!.compareTo(today) > 0,
-          )
-          .toList();
-    case 'done':
-      return records
-          .where((TodoRecord task) => task.completedAt != null)
-          .toList();
-    case 'today':
-    default:
-      return records
-          .where(
-            (TodoRecord task) =>
-                task.completedAt == null &&
-                (task.dueDate == null || task.dueDate!.compareTo(today) <= 0),
-          )
-          .toList();
+/// 未来七天包括今天；逾期与未定日期各有入口。
+({List<TodoRecord> records, int today, int week, int done}) filterTodo(
+  List<TodoRecord> records,
+  TodoFilter filter, {
+  DateTime? now,
+}) {
+  final day = now ?? coreToday();
+  final today = coreToIso(day);
+  final end = coreToIso(coreAddDays(day, 7));
+  final matches = <TodoRecord>[];
+  var todayCount = 0;
+  var weekCount = 0;
+  var doneCount = 0;
+  for (final task in records) {
+    final date = task.dueDate;
+    final done = task.completedAt != null;
+    final dated = date != null && date.isNotEmpty;
+    final isToday = !done && date == today;
+    final inWeek =
+        !done && dated && date.compareTo(today) >= 0 && date.compareTo(end) < 0;
+    if (isToday) todayCount++;
+    if (inWeek) weekCount++;
+    if (done) doneCount++;
+    final include = switch (filter.segment) {
+      'done' => done,
+      'undated' => !done && !dated,
+      'week' => inWeek,
+      'later' => !done && dated && date.compareTo(today) > 0,
+      'overdue' => !done && dated && date.compareTo(today) < 0,
+      _ => isToday,
+    };
+    if (include) matches.add(task);
   }
+  return (
+    records: matches,
+    today: todayCount,
+    week: weekCount,
+    done: doneCount,
+  );
 }
 
 /// 物品状态 → 底色胶囊（dc-list-items：warn/danger/ok/neutral）。
@@ -1347,6 +1431,7 @@ DataCenterRow expiryRow(ExpiryRecord record, DateTime today, int threshold) {
   final days = remainingDaysOf(record, today);
   final expiryDate = effectiveExpiryDate(record);
   return DataCenterRow(
+    thumbnail: record.images.firstOrNull,
     id: record.id,
     title: record.name,
     subtitle: '${record.categoryName} · 到期 ${expiryDate ?? '未填到期日'}',
@@ -1379,6 +1464,7 @@ DataCenterRow ledgerRow(LedgerRecord record) {
       ? '$shortDate · ${record.categoryName} · $direction'
       : '$shortDate · ${record.categoryName} · $direction · $note';
   return DataCenterRow(
+    thumbnail: record.images.firstOrNull,
     id: record.id,
     title: title,
     subtitle: subtitle,
@@ -1423,6 +1509,7 @@ DataCenterRow todoRow(TodoRecord record, String today) {
     }
   }
   return DataCenterRow(
+    thumbnail: record.images.firstOrNull,
     id: record.id,
     title: record.title,
     subtitle: '$datePart · $tail',

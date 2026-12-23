@@ -108,6 +108,46 @@ void main() {
     coreNow = DateTime.now;
   });
 
+  test('旧版同月撞号可读，修复后冷启与导出保留历史账目引用', () async {
+    final raw = FakeRawStore();
+    const id = 'bill_sub_1_2026-12';
+    final original = jsonEncode(
+      _envelope(
+        subscriptions: [_subscription('sub_1')],
+        bills: [
+          _bill(id, status: 'confirmed')..['ledgerEntryId'] = 'led_original',
+          _bill(id, dueDateKey: '2026-12-08', status: 'deferred'),
+        ],
+      ),
+    );
+    raw.seed(_key, original);
+    final store = LedgerBudgetStore(rawStore: raw);
+    final before = await store.loadState();
+    expect(before.bills.map((b) => b.id).toSet(), hasLength(2));
+    expect(raw.disk[_key], original);
+    final write = await store.mutate(
+      (budgets, subscriptions, bills) =>
+          (budgets: budgets, subscriptions: subscriptions, bills: bills),
+    );
+    expect(write['ok'], isTrue);
+    final cold = await LedgerBudgetStore(rawStore: raw).loadState();
+    expect(cold.recoveryOriginal, original);
+    final backup = LedgerBudgetStore.exportEnvelope(
+      cold.budgets,
+      cold.subscriptions,
+      cold.bills,
+      updatedAt: 1,
+    );
+    expect(backup.containsKey('recoveryOriginal'), isFalse);
+    final restored = await LedgerBudgetStore(
+      rawStore: FakeRawStore()..seed(_key, jsonEncode(backup)),
+    ).loadState();
+    expect(restored.bills.first.ledgerEntryId, 'led_original');
+    expect(restored.bills.first.isConfirmed, isTrue);
+    expect(restored.bills.last.isDeferred, isTrue);
+    expect(restored.bills.last.dueDateKey, '2026-12-08');
+  });
+
   group('S1 读侧五态', () {
     test('空库 → empty（合法空态，不是错误态）', () async {
       final store = LedgerBudgetStore(rawStore: FakeRawStore());
@@ -280,7 +320,7 @@ void main() {
         () => commands.addSubscription(
           name: '会员',
           amountCents: 100,
-          period: 'weekly',
+          period: 'daily',
           startMonthKey: '2026-12',
           dayOfMonth: 5,
         ),

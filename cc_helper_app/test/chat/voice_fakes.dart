@@ -53,10 +53,20 @@ class FakeVoiceRecorder implements VoiceRecorder {
     return granted;
   }
 
+  /// 驱动当前录音的实时转写。
+  void Function(String? text)? emitTranscript;
+
+  /// 模型预加载次数。
+  int prepareCalls = 0;
+
   @override
-  Future<void> start() async {
+  void prepareTranscription() => prepareCalls++;
+
+  @override
+  Future<void> start({void Function(String? text)? onTranscript}) async {
     final error = startError;
     if (error != null) throw error;
+    emitTranscript = onTranscript;
     startCalls += 1;
   }
 

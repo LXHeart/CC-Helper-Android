@@ -1013,7 +1013,7 @@ void main() {
       final h = _Harness();
       h.clock.now = DateTime(2026, 12, 13, 20, 0);
       final habit = await _addHabit(h, '背单词');
-      final checked = await h.rig.habits.checkInOnDate(habit, _today);
+      final checked = await h.rig.habits.checkIn(habit);
       expect(checked.ok, isTrue, reason: '造数：当日打卡');
       final outcome = await fireEvening(h);
       expect(outcome.verdict, DailyRitualVerdict.push);

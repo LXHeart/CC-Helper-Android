@@ -1,7 +1,7 @@
 // ============================================================================
 // test/chat/chat_controller_attachment_test.dart —— 发送链路里的附件（控制器层）
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 4~6 条
+// 依据：契约「多附件（9 图 + 3 文件）」Dart 设计第 4~6 条
 //       + 测试条目「ChatController 与历史持久化的附件用例」。
 //
 // 【覆盖】
@@ -64,7 +64,7 @@ import 'package:cc_helper_app/settings/settings_page.dart' show SettingsPage;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart' show RawRead;
 import 'package:cc_helper_app/storage/storage_service.dart';
-import 'package:flutter/widgets.dart' show Key, Navigator;
+import 'package:flutter/widgets.dart' show Key, Navigator, ValueKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 import 'package:material_ui/material_ui.dart' show OutlinedButton, Size;
@@ -139,6 +139,38 @@ class _FakePayloadLoader extends AttachmentPayloadLoader {
   final List<ChatAttachment> loaded = <ChatAttachment>[];
 
   @override
+  Future<AttachmentLoadResult> loadAll(
+    List<ChatAttachment> attachments, {
+    int textLimit = kAttachmentTextLimit,
+    int imageBudgetBytes = kAttachmentImageBudgetBytes,
+  }) async {
+    if (attachments.isEmpty) {
+      return const AttachmentLoadResult.loaded(
+        AttachmentPayload(text: '', images: <String>[], notes: <String>[]),
+      );
+    }
+    final texts = <String>[];
+    final images = <String>[];
+    final notes = <String>[];
+    for (final attachment in attachments) {
+      final result = await load(
+        attachment,
+        textLimit: textLimit,
+        imageBudgetBytes: imageBudgetBytes,
+      );
+      final failure = result.failure;
+      if (failure != null) return AttachmentLoadResult.failed(failure);
+      final payload = result.payload!;
+      if (payload.text.isNotEmpty) texts.add(payload.text);
+      images.addAll(payload.images);
+      notes.addAll(payload.notes);
+    }
+    return AttachmentLoadResult.loaded(
+      AttachmentPayload(text: texts.join('\n\n'), images: images, notes: notes),
+    );
+  }
+
+  @override
   Future<AttachmentLoadResult> load(
     ChatAttachment attachment, {
     int textLimit = kAttachmentTextLimit,
@@ -198,7 +230,15 @@ class _FakeChannel implements AttachmentChannel {
   }
 
   @override
-  Future<AttachmentPickResult> pickFile() async {
+  Future<AttachmentPickResult> pickImages(int limit) async {
+    return const AttachmentPickResult.cancelled();
+  }
+
+  @override
+  Future<AttachmentPickResult> pickFiles(
+    int limit, {
+    int imageLimit = kMaxChatImages,
+  }) async {
     return const AttachmentPickResult.cancelled();
   }
 }
@@ -213,11 +253,11 @@ const ChatAttachment _pendingImage = ChatAttachment(
   height: 1176,
 );
 
-/// 设置页整页较高：用与 test/settings/ 同口径的高视口（900×4600，DPR = 1）让
+/// 设置页整页较高：用与 test/settings/ 同口径的高视口（900×5200，DPR = 1）让
 /// 「数据」组一屏内建成、可点。
 void _useTallViewport(WidgetTester tester) {
-  // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
-  tester.view.physicalSize = const Size(900, 4600);
+  // ⚠️ 并入「健康」组后末行「清空全部数据」在 y≈4619，4600 已盖不住末组。
+  tester.view.physicalSize = const Size(900, 5200);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }
@@ -297,6 +337,13 @@ Future<void> _settleClearRealIo(
 
 List<LlmEvent> _say(String text) => <LlmEvent>[TextDelta(text), const Done()];
 
+Finder _keyWithPrefix(String prefix) {
+  return find.byWidgetPredicate((widget) {
+    final key = widget.key;
+    return key is ValueKey<String> && key.value.startsWith(prefix);
+  });
+}
+
 void main() {
   // S15 走真实应用（testWidgets）；其余仍是纯 `test()`（不受测试绑定影响）。
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -362,7 +409,7 @@ void main() {
       );
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('看看这张图', attachment: attachment);
+      controller.send('看看这张图', attachments: <ChatAttachment>[attachment]);
       await _settle();
       controller.send('再说一遍');
       await _settle();
@@ -373,7 +420,7 @@ void main() {
           .toList();
       expect(replayedUsers, hasLength(2));
       expect(replayedUsers.first.images, isEmpty);
-      expect(userEntry(container).attachment, attachment);
+      expect(userEntry(container).attachments.single, attachment);
       expect(loader.loaded, <ChatAttachment>[attachment]);
       expect(await image.exists(), isFalse);
     });
@@ -397,7 +444,9 @@ void main() {
           .read(chatControllerProvider.notifier)
           .send(
             '看看这张图',
-            attachment: _imageAttachment.copyWith(path: image.path),
+            attachments: <ChatAttachment>[
+              _imageAttachment.copyWith(path: image.path),
+            ],
           );
       await _settle();
 
@@ -415,7 +464,7 @@ void main() {
 
       container
           .read(chatControllerProvider.notifier)
-          .send('看看这张图', attachment: _imageAttachment);
+          .send('看看这张图', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
       await Future<void>.delayed(Duration.zero);
 
@@ -428,7 +477,10 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      final target = controller.send('帮我看看这个文件', attachment: _textAttachment);
+      final target = controller.send(
+        '帮我看看这个文件',
+        attachments: <ChatAttachment>[_textAttachment],
+      );
       await _settle();
 
       expect(target, isNull);
@@ -451,7 +503,7 @@ void main() {
 
       final entry = userEntry(container);
       expect(entry.text, '帮我看看这个文件', reason: '条目只存原话');
-      expect(entry.attachment, _textAttachment, reason: '条目存附件元数据');
+      expect(entry.attachments.single, _textAttachment, reason: '条目存附件元数据');
       expect(entry.status, ChatStatus.done);
     });
 
@@ -467,7 +519,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('请总结这个文件', attachment: attachment);
+          .send('请总结这个文件', attachments: <ChatAttachment>[attachment]);
       await _settle();
 
       final content = llm.requests.single.messages.last.content;
@@ -501,7 +553,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('', attachment: _textAttachment);
+          .send('', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
 
       // 内容**只有**附件资料块（开界 / 闭界带同一随机编号）：不带原话、不带文件名。
@@ -520,7 +572,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('这张图里写了什么', attachment: _imageAttachment);
+          .send('这张图里写了什么', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       final user = llm.requests.single.messages.last;
@@ -533,7 +585,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('', attachment: _imageAttachment);
+          .send('', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       expect(llm.requests.single.messages.last.content, '[附件：文件]');
@@ -552,7 +604,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('总结一下', attachment: _textAttachment);
+          .send('总结一下', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
 
       final user = llm.requests.single.messages.last;
@@ -575,7 +627,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('帮我看看这个文件', attachment: _textAttachment);
+          .send('帮我看看这个文件', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
 
       final content = llm.requests.single.messages.last.content;
@@ -612,9 +664,9 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('第一份', attachment: _textAttachment);
+      controller.send('第一份', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
-      controller.send('第二份', attachment: _textAttachment);
+      controller.send('第二份', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
 
       expect(llm.requests, hasLength(2));
@@ -672,7 +724,7 @@ void main() {
         totalPages: 1,
       );
 
-      controller.send('看看这张图', attachment: attachment);
+      controller.send('看看这张图', attachments: <ChatAttachment>[attachment]);
       await _settle();
       controller.send('再说一遍');
       await _settle();
@@ -685,7 +737,7 @@ void main() {
             .images,
         isEmpty,
       );
-      expect(userEntry(container).attachment, attachment);
+      expect(userEntry(container).attachments.single, attachment);
       expect(loader.loaded, <ChatAttachment>[attachment]);
       expect(await image.exists(), isFalse);
     });
@@ -695,7 +747,7 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('看看这张图', attachment: _imageAttachment);
+      controller.send('看看这张图', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
       controller.send('再说一遍');
       await _settle();
@@ -719,9 +771,12 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('看看这张图', attachment: _imageAttachment);
+      controller.send('看看这张图', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
-      controller.send('帮我看看这个文件', attachment: _textAttachment);
+      controller.send(
+        '帮我看看这个文件',
+        attachments: <ChatAttachment>[_textAttachment],
+      );
       await _settle();
 
       expect(llm.requests, hasLength(2));
@@ -761,7 +816,7 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('', attachment: attachment);
+      controller.send('', attachments: <ChatAttachment>[attachment]);
       await _settle();
       controller.send('再说一遍');
       await _settle();
@@ -789,7 +844,7 @@ void main() {
       // 回放不重读附件；本地展示不变（条目仍存带文件名的占位）。
       expect(loader.loaded, <ChatAttachment>[attachment]);
       expect(userEntry(container).text, '[附件：根据我的笔记回答.txt]');
-      expect(userEntry(container).attachment, attachment);
+      expect(userEntry(container).attachments.single, attachment);
       expect(userEntry(container, 1).text, '再说一遍');
     });
 
@@ -798,7 +853,7 @@ void main() {
       loader.result = _textPayload();
       makeContainer()
           .read(chatControllerProvider.notifier)
-          .send('', attachment: attachment);
+          .send('', attachments: <ChatAttachment>[attachment]);
       await _settle();
 
       final restarted = makeContainer();
@@ -822,7 +877,7 @@ void main() {
           .entries
           .firstWhere((ChatEntry item) => item.role == ChatRole.user);
       expect(entry.text, '[附件：根据我的笔记回答.txt]', reason: '本地展示照旧');
-      expect(entry.attachment, attachment);
+      expect(entry.attachments.single, attachment);
       expect(loader.loaded, <ChatAttachment>[attachment], reason: '回放不重读附件');
     });
 
@@ -832,7 +887,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('', attachment: attachment);
+          .send('', attachments: <ChatAttachment>[attachment]);
       await _settle();
 
       // 意图门读的是通用占位「[附件：文件]」（不是带文件名的条目文本）→ 未授权：
@@ -864,7 +919,10 @@ void main() {
       expect(container.read(chatControllerProvider).entries, isEmpty);
 
       expect(
-        controller.send('请打开，数据中心！', attachment: _imageAttachment),
+        controller.send(
+          '请打开，数据中心！',
+          attachments: <ChatAttachment>[_imageAttachment],
+        ),
         isNull,
       );
       await _settle();
@@ -879,7 +937,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('', attachment: _imageAttachment);
+          .send('', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       final entry = userEntry(container);
@@ -913,7 +971,7 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('看看', attachment: _imageAttachment);
+      controller.send('看看', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       final entry = userEntry(container);
@@ -947,7 +1005,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('看看', attachment: _imageAttachment);
+          .send('看看', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       final entry = userEntry(container);
@@ -983,7 +1041,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('记一笔午餐 35', attachment: _textAttachment);
+          .send('记一笔午餐 35', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
 
       final entry = userEntry(container);
@@ -1010,7 +1068,7 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('看看', attachment: _imageAttachment);
+          .send('看看', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       expect(llm.callCount, 1);
@@ -1033,7 +1091,7 @@ void main() {
       final container = makeContainer();
       final controller = container.read(chatControllerProvider.notifier);
 
-      controller.send('看看', attachment: _imageAttachment);
+      controller.send('看看', attachments: <ChatAttachment>[_imageAttachment]);
       final entryId = userEntry(container).id;
       controller.abandon(entryId);
       await _settle();
@@ -1083,7 +1141,9 @@ void main() {
 
       controller.send(
         '看看这张图',
-        attachment: _imageAttachment.copyWith(path: image.path),
+        attachments: <ChatAttachment>[
+          _imageAttachment.copyWith(path: image.path),
+        ],
       );
       await _settle();
       final entry = userEntry(container);
@@ -1121,7 +1181,9 @@ void main() {
 
       controller.send(
         '看看这张图',
-        attachment: _imageAttachment.copyWith(path: image.path),
+        attachments: <ChatAttachment>[
+          _imageAttachment.copyWith(path: image.path),
+        ],
       );
       final entryId = userEntry(container).id;
       // PA-1B 起派发先跑规则路候选检测、再入队（工单裁决 5）：`send` 后立刻
@@ -1144,6 +1206,43 @@ void main() {
       await _waitForFileDeleted(image);
       expect(await image.exists(), isFalse, reason: '读取返回后当场删除已生成的产物');
     });
+
+    test('读取失败后放弃：没有清理登记也要删掉这条附件产物', () async {
+      final root = await Directory.systemTemp.createTemp(
+        'cch_attachment_failed_abandon_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final attachments = Directory('${root.path}/attachments')
+        ..createSync(recursive: true);
+      final image = File('${attachments.path}/image.jpg')
+        ..writeAsStringSync('image');
+      loader.result = const AttachmentLoadResult.failed(
+        AttachmentFailure(
+          code: AttachmentErrorCode.ioFailed,
+          message: ChatCopy.attachmentFileMissing,
+        ),
+      );
+      final container = makeContainer(
+        attachmentCacheDirectory: () async => root,
+      );
+      final controller = container.read(chatControllerProvider.notifier);
+
+      controller.send(
+        '看看这张图',
+        attachments: <ChatAttachment>[
+          _imageAttachment.copyWith(path: image.path),
+        ],
+      );
+      await _settle();
+      final entry = userEntry(container);
+      expect(entry.status, ChatStatus.failed);
+
+      controller.abandon(entry.id);
+      await _settle();
+      expect(userEntry(container).status, ChatStatus.abandoned);
+      await _waitForFileDeleted(image);
+      expect(await image.exists(), isFalse, reason: '读取失败从未登记清理，放弃后仍要删除缓存文件');
+    });
   });
 
   group('规则模式（没配密钥）', () {
@@ -1151,7 +1250,7 @@ void main() {
       final container = makeContainer(key: null);
       container
           .read(chatControllerProvider.notifier)
-          .send('', attachment: _imageAttachment);
+          .send('', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       expect(llm.callCount, 0);
@@ -1180,7 +1279,9 @@ void main() {
           .read(chatControllerProvider.notifier)
           .send(
             '看看这张图',
-            attachment: _imageAttachment.copyWith(path: image.path),
+            attachments: <ChatAttachment>[
+              _imageAttachment.copyWith(path: image.path),
+            ],
           );
       await _settle();
 
@@ -1204,27 +1305,27 @@ void main() {
       final container = makeContainer();
       container
           .read(chatControllerProvider.notifier)
-          .send('帮我看看这个文件', attachment: _textAttachment);
+          .send('帮我看看这个文件', attachments: <ChatAttachment>[_textAttachment]);
       await _settle();
 
       final page = await history.loadOlder();
       final stored = page.entries.first;
       expect(stored.role, 'user');
       expect(stored.text, '帮我看看这个文件');
-      expect(stored.attachment, _textAttachment.toJson());
+      expect(stored.attachments.single, _textAttachment.toJson());
       expect(
-        jsonEncode(<Object?>[stored.text, stored.attachment]),
+        jsonEncode(<Object?>[stored.text, stored.attachments]),
         isNot(contains('第一行正文')),
         reason: '历史里不存附件正文',
       );
-      expect(page.entries.last.attachment, isNull);
+      expect(page.entries.last.attachments, isEmpty);
     });
 
     test('重启回载：条目带回附件元数据', () async {
       loader.result = _imagePayload();
       makeContainer()
           .read(chatControllerProvider.notifier)
-          .send('看看这张图', attachment: _imageAttachment);
+          .send('看看这张图', attachments: <ChatAttachment>[_imageAttachment]);
       await _settle();
 
       final restarted = makeContainer();
@@ -1236,7 +1337,200 @@ void main() {
           .entries
           .firstWhere((ChatEntry item) => item.role == ChatRole.user);
       expect(entry.text, '看看这张图');
-      expect(entry.attachment, _imageAttachment);
+      expect(entry.attachments.single, _imageAttachment);
+    });
+  });
+
+  group('多附件整条消息', () {
+    test('1 图 + 2 文件 + 文字：全部读出、文本合并、历史存列表', () async {
+      final textA = _textAttachment.copyWith(name: 'a.md');
+      final textB = _textAttachment.copyWith(name: 'b.md');
+      final attachments = <ChatAttachment>[_imageAttachment, textA, textB];
+      loader.queue.addAll(<AttachmentLoadResult>[
+        _imagePayload(),
+        const AttachmentLoadResult.loaded(
+          AttachmentPayload(text: '第一段', images: <String>[], notes: <String>[]),
+        ),
+        const AttachmentLoadResult.loaded(
+          AttachmentPayload(text: '第二段', images: <String>[], notes: <String>[]),
+        ),
+      ]);
+      final container = makeContainer();
+      final controller = container.read(chatControllerProvider.notifier);
+
+      final target = controller.send('综合看看', attachments: attachments);
+      await _settle();
+
+      expect(target, isNull);
+      expect(loader.loaded, attachments);
+      expect(llm.callCount, 1);
+      final user = llm.requests.single.messages.last;
+      expect(user.images, <String>[_dataUrl]);
+      expect(user.content, startsWith('综合看看\n\n[附件资料开始 #'));
+      expect(user.content, contains('第一段\n\n第二段'));
+      expect(user.content, isNot(contains('a.md')));
+      expect(user.content, isNot(contains('b.md')));
+
+      final entry = userEntry(container);
+      expect(entry.text, '综合看看');
+      expect(entry.attachments, attachments);
+      expect(entry.status, ChatStatus.done);
+
+      final stored = (await history.loadOlder()).entries.first;
+      expect(stored.text, '综合看看');
+      expect(stored.attachments, <Map<String, Object?>>[
+        for (final attachment in attachments) attachment.toJson(),
+      ]);
+    });
+
+    test('纯多附件消息：本地占位用数量摘要，出网内容不带文件名', () async {
+      final textA = _textAttachment.copyWith(name: 'a.md');
+      final textB = _textAttachment.copyWith(name: 'b.md');
+      loader.result = _textPayload();
+      final container = makeContainer();
+      container
+          .read(chatControllerProvider.notifier)
+          .send('', attachments: <ChatAttachment>[textA, textB]);
+      await _settle();
+
+      final entry = userEntry(container);
+      expect(entry.text, '[附件：2 个文件]');
+      expect(entry.attachments, <ChatAttachment>[textA, textB]);
+      final content = llm.requests.single.messages.last.content;
+      expect(content, startsWith('[附件资料开始 #'));
+      expect(content, contains('第一行正文\n\n第一行正文'));
+      expect(content, isNot(contains('a.md')));
+      expect(content, isNot(contains('b.md')));
+    });
+
+    test('重启回载：多附件列表按选择顺序恢复，占位保持数量摘要', () async {
+      final textA = _textAttachment.copyWith(name: 'a.md');
+      final textB = _textAttachment.copyWith(name: 'b.md');
+      loader.result = _textPayload();
+      makeContainer()
+          .read(chatControllerProvider.notifier)
+          .send('', attachments: <ChatAttachment>[textA, textB]);
+      await _settle();
+
+      final restarted = makeContainer();
+      await restarted.read(chatControllerProvider.notifier).initHistory();
+      await _settle();
+
+      final entry = restarted
+          .read(chatControllerProvider)
+          .entries
+          .firstWhere((ChatEntry item) => item.role == ChatRole.user);
+      expect(entry.text, '[附件：2 个文件]');
+      expect(entry.attachments, <ChatAttachment>[textA, textB]);
+    });
+
+    test('超过 9 图或 3 文件：直接拒绝，不建条目、不读附件、零请求', () async {
+      final container = makeContainer();
+      final controller = container.read(chatControllerProvider.notifier);
+
+      expect(
+        controller.send(
+          '超限图片',
+          attachments: List<ChatAttachment>.filled(10, _imageAttachment),
+        ),
+        isNull,
+      );
+      expect(
+        controller.send(
+          '超限文件',
+          attachments: List<ChatAttachment>.filled(4, _textAttachment),
+        ),
+        isNull,
+      );
+      await _settle();
+
+      expect(container.read(chatControllerProvider).entries, isEmpty);
+      expect(loader.loaded, isEmpty);
+      expect(llm.callCount, 0);
+    });
+
+    test('多附件任一读取失败：整条失败并保留全部元数据；重试重读整批', () async {
+      final attachments = <ChatAttachment>[_textAttachment, _imageAttachment];
+      loader.queue.addAll(<AttachmentLoadResult>[
+        _textPayload(),
+        const AttachmentLoadResult.failed(
+          AttachmentFailure(
+            code: AttachmentErrorCode.ioFailed,
+            message: ChatCopy.attachmentFileMissing,
+          ),
+        ),
+      ]);
+      final container = makeContainer();
+      final controller = container.read(chatControllerProvider.notifier);
+
+      controller.send('看看', attachments: attachments);
+      await _settle();
+
+      final entry = userEntry(container);
+      expect(entry.status, ChatStatus.failed);
+      expect(entry.errorKind, 'attachment');
+      expect(entry.reason, ChatCopy.attachmentFileMissing);
+      expect(entry.attachments, attachments);
+      expect(llm.callCount, 0);
+      expect(loader.loaded, attachments);
+
+      loader.queue.addAll(<AttachmentLoadResult>[
+        _textPayload(),
+        _imagePayload(),
+      ]);
+      controller.retry(entry.id);
+      await _settle();
+
+      expect(loader.loaded, <ChatAttachment>[...attachments, ...attachments]);
+      expect(llm.callCount, 1);
+      expect(userEntry(container).status, ChatStatus.done);
+      expect(llm.requests.single.messages.last.images, <String>[_dataUrl]);
+    });
+
+    test('多附件重试复用整条快照；成功结算后删除整批产物', () async {
+      final root = await Directory.systemTemp.createTemp(
+        'cch_attachment_batch_retry_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final attachmentsDir = Directory('${root.path}/attachments')
+        ..createSync(recursive: true);
+      final first = File('${attachmentsDir.path}/a.jpg')
+        ..writeAsStringSync('a');
+      final second = File('${attachmentsDir.path}/b.jpg')
+        ..writeAsStringSync('b');
+      final attachments = <ChatAttachment>[
+        _imageAttachment.copyWith(name: 'a.jpg', path: first.path),
+        _imageAttachment.copyWith(name: 'b.jpg', path: second.path),
+      ];
+      llm.responses
+        ..clear()
+        ..addAll(<List<LlmEvent>>[
+          <LlmEvent>[const Fail(LlmError.network)],
+          _say('好'),
+        ]);
+      loader.result = _imagePayload();
+      final container = makeContainer(
+        attachmentCacheDirectory: () async => root,
+      );
+      final controller = container.read(chatControllerProvider.notifier);
+
+      controller.send('两张图', attachments: attachments);
+      await _settle();
+      final entry = userEntry(container);
+      expect(entry.status, ChatStatus.failed);
+      expect(loader.loaded, attachments);
+      expect(llm.callCount, 1);
+
+      controller.retry(entry.id);
+      await _settle();
+
+      expect(loader.loaded, attachments, reason: '重试复用已组装的请求，不重读附件');
+      expect(llm.callCount, 2);
+      expect(userEntry(container).status, ChatStatus.done);
+      await _waitForFileDeleted(first);
+      await _waitForFileDeleted(second);
+      expect(await first.exists(), isFalse);
+      expect(await second.exists(), isFalse);
     });
   });
 
@@ -1310,7 +1604,7 @@ void main() {
             ..createSync(recursive: true)
             ..writeAsStringSync('attachment-cache');
       final channel = _FakeChannel()
-        ..photos.add(const AttachmentPickResult.attached(_pendingImage));
+        ..photos.add(AttachmentPickResult.attached(_pendingImage));
       final session = await _buildSession(store);
       await tester.pumpWidget(
         ProviderScope(
@@ -1334,15 +1628,17 @@ void main() {
       // 附件条上挂一个待发送附件（走假通道拍一张）。
       await tester.tap(find.byKey(const Key('chat-camera-button')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('camera-preview-use')));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('chat-attachment-bar')),
+        _keyWithPrefix('chat-attachment-bar-'),
         findsOneWidget,
         reason: '前提：待发送附件已上条',
       );
       expect(
-        find.byKey(const Key('chat-send-button')),
+        find.byKey(const Key('chat-attach-button')),
         findsOneWidget,
-        reason: '前提：带了附件 → 右槽是发送钮',
+        reason: '右槽始终是添加文件入口',
       );
 
       // 带附件时对话命令不生效（带附件不识别导航指令）→ 直接按路由进设置页。
@@ -1354,6 +1650,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget, reason: '前提：已进入设置页');
+      await tester.tap(find.text('数据与备份'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text(rowTitle));
       await tester.pumpAndSettle();
@@ -1371,7 +1669,9 @@ void main() {
         expect(cached.existsSync(), isFalse, reason: '前提：预置的附件缓存文件确实被删');
 
         // 回到对话页：附件缓存文件已随目录一起没了 → 附件条同步摘掉。
-        await tester.pageBack();
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
       } else {
         // 确认框关闭；清空在途——按 [leave] 卡在不同的真实 IO 上（FakeAsync 下
@@ -1398,7 +1698,9 @@ void main() {
         }
 
         // **不等清空完成**，立刻返回对话页（设置页卸载；应用与容器都还在）。
-        await tester.pageBack();
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
 
         // 让真实 IO 走完 → `_clearAll` 的续体在设置页**已卸载**之后才执行。
@@ -1408,7 +1710,7 @@ void main() {
           untilText: doneText,
           // 设置页已卸载、就地反馈无处可出 → 以「附件条已摘」为落定信号。
           isDone: () =>
-              find.byKey(const Key('chat-attachment-bar')).evaluate().isEmpty,
+              _keyWithPrefix('chat-attachment-bar-').evaluate().isEmpty,
         );
 
         expect(
@@ -1430,7 +1732,7 @@ void main() {
       }
       expect(find.byType(SettingsPage), findsNothing, reason: '前提：已回到对话页');
       expect(
-        find.byKey(const Key('chat-attachment-bar')),
+        _keyWithPrefix('chat-attachment-bar-'),
         findsNothing,
         reason: '附件缓存已删 → 待发送附件不得继续指向一个已不存在的文件',
       );
@@ -1446,7 +1748,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('chat-input')), '帮我看看');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.testTextInput.receiveAction(TextInputAction.send);
       for (var i = 0; i < 100 && llm.callCount == 0; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -1467,7 +1769,7 @@ void main() {
           .entries
           .lastWhere((ChatEntry entry) => entry.role == ChatRole.user);
       expect(sent.text, '帮我看看');
-      expect(sent.attachment, isNull, reason: '条目不带附件');
+      expect(sent.attachments, isEmpty, reason: '条目不带附件');
     }
 
     testWidgets('「清空对话历史」删掉附件缓存 → 附件条同步移除；随后发送不带附件', (tester) async {

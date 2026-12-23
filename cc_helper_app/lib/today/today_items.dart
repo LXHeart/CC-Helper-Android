@@ -2,7 +2,11 @@ import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
 import '../agent/schedule_rules.dart'
-    show scheduleDisplayTime, scheduleOccurrencesInRange;
+    show
+        ScheduleDayBlock,
+        scheduleDayBlocksOf,
+        scheduleDisplayTime,
+        scheduleOccurrencesInRange;
 import '../core_logic/habit/habit.dart' as habit_fn;
 import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/todo/todo.dart' show todoNormalizeDueTime;
@@ -205,8 +209,10 @@ List<TodayItem> todayHabits(
 
 /// 日程在某范围内的发生投影（P1-1；重复事件按场次展开，只读投影不落库）。
 ///
-/// · today → 仅当天发生场；next7Days → 明天起 7 天内发生场（不含今天）；
-///   undated → 日程没有「未定日期」形态，恒为空；
+/// · today → 当天**有发生或有占用**的事件各一行（[`_eventOccursOn`] 同口径：
+///   前夜跨入、跨午夜重复场次都算，同一事件当日只出一行）；
+/// · next7Days → 明天起 7 天内发生场（不含今天）；
+/// · undated → 日程没有「未定日期」形态，恒为空；
 /// · 同一场重复事件在区间内可出多行（行键由调用方按发生日区分，见
 ///   `today_page.dart` 的 `_row`）。
 List<TodayItem> scheduleEvents(
@@ -215,6 +221,14 @@ List<TodayItem> scheduleEvents(
   ScheduleRange range,
 ) {
   if (range == ScheduleRange.undated) return const <TodayItem>[];
+  if (range == ScheduleRange.today) {
+    final items = <TodayItem>[];
+    for (final event in events) {
+      if (!_eventOccursOn(event, today)) continue;
+      items.add(_scheduleTodayItem(event, today));
+    }
+    return items..sort(_compareScheduleItems);
+  }
   final lastDay = range == ScheduleRange.today
       ? today
       : formatIsoDate(addDays(parseIsoDate(today)!, 7));
@@ -229,23 +243,26 @@ List<TodayItem> scheduleEvents(
       fromDate,
       lastDay,
     )) {
-      final allDay = event.startTime == null || event.startTime!.isEmpty;
-      final location = event.location;
-      items.add(
-        TodayItem(
-          module: DataCenterModule.schedule,
-          id: event.id,
-          title: event.title,
-          date: occurrence,
-          time: event.startTime,
-          reason:
-              '日程 · $occurrence${allDay ? ' · 全天' : ' ${scheduleDisplayTime(event)}'}'
-              '${location != null && location.isNotEmpty ? ' · $location' : ''}',
-        ),
-      );
+      items.add(_scheduleTodayItem(event, occurrence));
     }
   }
   return items..sort(_compareScheduleItems);
+}
+
+/// 一条日程投影行（发生日 = [occurrence]）。
+TodayItem _scheduleTodayItem(ScheduleEvent event, String occurrence) {
+  final allDay = event.startTime == null || event.startTime!.isEmpty;
+  final location = event.location;
+  return TodayItem(
+    module: DataCenterModule.schedule,
+    id: event.id,
+    title: event.title,
+    date: occurrence,
+    time: event.startTime,
+    reason:
+        '日程 · $occurrence${allDay ? ' · 全天' : ' ${scheduleDisplayTime(event)}'}'
+        '${location != null && location.isNotEmpty ? ' · $location' : ''}',
+  );
 }
 
 /// 昨晚睡眠（P1-4）：起床日期 = 今天的那条（一天多条取最新一条）。
@@ -253,9 +270,7 @@ List<TodayItem> scheduleEvents(
 /// 有记录 → 一行事实（时长 + 起止时刻）；无记录 → 空列表（今天页用空态文案
 /// 「昨晚还没有睡眠记录」，**不造一条假记录行**——空 id 的行点进去是死路）。
 List<TodayItem> todaySleep(List<SleepEntry> entries, String dateKey) {
-  final todays = entries
-      .where((entry) => entry.dateKey == dateKey)
-      .toList()
+  final todays = entries.where((entry) => entry.dateKey == dateKey).toList()
     ..sort((a, b) {
       final byCreated = b.createdAt.compareTo(a.createdAt);
       return byCreated != 0 ? byCreated : b.id.compareTo(a.id);
@@ -612,12 +627,15 @@ TodayTimeline buildTodayTimeline({
 }) {
   final blocks = <TodayTimeBlock>[];
   final unplaced = <TodayUnplacedItem>[];
+  final scheduledTodoIds = <String>{};
   for (final event in events) {
     if (!_eventOccursOn(event, dateKey)) continue;
     final outcome = _scheduleOutcome(event, dateKey);
     final block = outcome.block;
     if (block != null) {
       blocks.add(block);
+      final todoId = event.linkedTodoId;
+      if (todoId != null) scheduledTodoIds.add(todoId);
     } else {
       unplaced.add(
         TodayUnplacedItem(
@@ -632,6 +650,8 @@ TodayTimeline buildTodayTimeline({
   for (final record in todos) {
     if (record.completedAt != null) continue;
     if (record.dueDate?.trim() != dateKey) continue;
+    // 已有当日时段的待办由关联日程占位，待办列表仍保留完成操作。
+    if (scheduledTodoIds.contains(record.id)) continue;
     final outcome = _todoOutcome(record);
     final block = outcome.block;
     if (block != null) {
@@ -823,13 +843,30 @@ int? _minuteOfDay(String? hhmm) {
   return int.parse(parts[0]) * 60 + int.parse(parts[1]);
 }
 
+/// 日程在 [dateKey] 当天的占用块（**唯一纯口径**，与复盘共用）。
+List<ScheduleDayBlock> _scheduleBlocksOn(ScheduleEvent event, String dateKey) =>
+    scheduleDayBlocksOf(
+      startDate: event.startDate,
+      startTime: event.startTime,
+      endDate: event.endDate,
+      endTime: event.endTime,
+      repeat: event.repeat,
+      estimatedMinutes: event.estimatedMinutes,
+      dateKey: dateKey,
+    );
+
 /// 日程是否落在 [dateKey]：
-/// · 重复事件 → 只认 [scheduleOccurrencesInRange] 展开的当日发生场，
-///   **忽略 `endDate`**（本批不作系列终点过滤——T9 / T13）；
-/// · 单场事件 → 按 `[startDate, endDate ?? startDate]` 的日期跨度归属
-///   （昨天开始今天结束的事件，今天也要出现——C3 / T4）；
-/// · 结束日非法 → 只在开始日出现，由 [_scheduleOutcome] 归入「未排入」。
+/// · **有实际占用**（含前一场跨入当日的一段：预估时长越过午夜、重复场次
+///   跨午夜）→ 归当日；
+/// · 算不出时长 / 全天 → 退回日期跨度归属（随后由 [_scheduleOutcome] 归入
+///   「未排入」，不消失）：
+///   · 重复事件 → 只认 [scheduleOccurrencesInRange] 展开的当日发生场，
+///     **忽略 `endDate`**（本批不作系列终点过滤——T9 / T13）；
+///   · 单场事件 → 按 `[startDate, endDate ?? startDate]` 的日期跨度归属
+///     （昨天开始今天结束的事件，今天也要出现——C3 / T4）；
+///   · 结束日非法 → 只在开始日出现，由 [_scheduleOutcome] 归入「未排入」。
 bool _eventOccursOn(ScheduleEvent event, String dateKey) {
+  if (_scheduleBlocksOn(event, dateKey).isNotEmpty) return true;
   final repeat = event.repeat;
   if (repeat != null && repeat != 'none') {
     return scheduleOccurrencesInRange(event, dateKey, dateKey).isNotEmpty;
@@ -849,13 +886,10 @@ bool _eventOccursOn(ScheduleEvent event, String dateKey) {
 /// 日程 → 当日时间块（设计 §3.2：有起止时间用实际时长；只有开始时刻时用
 /// `estimatedMinutes`；跨天只计落入当日部分）。
 ///
-/// ⚠️ C3 / T9：`endDate` 的口径按「是否重复」分开——
-/// · **重复事件**：**忽略 `endDate`**（既不作系列终点过滤，也不参与当日块
-///   长度）；当日块只用 `startTime` / `endTime`（或预估时长）计算，否则
-///   「每周 09:00–10:00、endDate 远期」会被误判成 09:00–24:00 并制造假冲突；
-/// · **单场事件**：按日期跨度裁两侧——开始日从 `startTime` 起、结束日到
-///   `endTime` 止、中间整日全覆盖；昨天 22:00 → 今天 02:00 今天计
-///   `[00:00, 02:00)`（反方向也不再整条跳过）。
+/// ⚠️ 块的数学交给 [scheduleDayBlocksOf]（今天页与复盘同源）：重复事件忽略
+///   `endDate`（C3 / T9）、单场按日期跨度裁两侧（昨天 22:00 → 今天 02:00
+///   今天计 `[00:00, 02:00)`），并补齐「预估时长 / 重复场次跨午夜」次日的一段。
+///   本函数只保留**未排入的分类**（全天 / 非法 / 缺时长），不另算一套区间。
 _BlockOutcome _scheduleOutcome(ScheduleEvent event, String dateKey) {
   final startTime = event.startTime;
   if (startTime == null || startTime.trim().isEmpty) {
@@ -884,73 +918,24 @@ _BlockOutcome _scheduleOutcome(ScheduleEvent event, String dateKey) {
   final estimated = event.estimatedMinutes;
   final repeat = event.repeat;
   final repeating = repeat != null && repeat != 'none';
-
-  if (repeating) {
-    // 重复日程只展开当日发生场（_eventOccursOn 已过滤）；endDate **不作
-    // 系列终点、也不参与当日块长度**（C3① / T9）；非法 endDate 仍按读侧
-    // 脏数据由上方校验列入「未排入」。跨午夜的重复场次只计当日部分。
-    if (end != null) {
-      // ⚠️ C8：`end == start` 与单场同日分支同口径判非法（命令层允许
-      //   `end == start`，不能在这里扩成 09:00–24:00 的假块）；`end < start`
-      //   仍是跨午夜场次，只计当日到 24:00 的部分。
-      if (end == start) {
-        return const _BlockOutcome.unplaced(TodayUnplacedReason.invalidTime);
-      }
-      return _BlockOutcome.block(
-        _scheduleBlock(event, start, end > start ? end : 1440),
-      );
-    }
-    if (estimated == null || estimated <= 0) {
-      return const _BlockOutcome.unplaced(
-        TodayUnplacedReason.scheduleWithoutDuration,
-      );
-    }
-    final rawEnd = start + estimated;
-    return _BlockOutcome.block(
-      _scheduleBlock(event, start, rawEnd > 1440 ? 1440 : rawEnd),
-    );
-  }
-
-  // 单场：日期跨度 [startDate, endDate ?? startDate]，只裁跨入 / 跨出当日部分。
-  final spanEnd = endDate ?? startDate;
-  if (day.isBefore(startDate) || day.isAfter(spanEnd)) {
-    return const _BlockOutcome.unplaced(TodayUnplacedReason.invalidTime);
-  }
-  final isFirstDay = day.compareTo(startDate) == 0;
-  final isLastDay = day.compareTo(spanEnd) == 0;
-  if (isFirstDay && isLastDay) {
-    if (end != null) {
-      if (end <= start) {
-        return const _BlockOutcome.unplaced(TodayUnplacedReason.invalidTime);
-      }
-      return _BlockOutcome.block(_scheduleBlock(event, start, end));
-    }
-    if (estimated == null || estimated <= 0) {
-      return const _BlockOutcome.unplaced(
-        TodayUnplacedReason.scheduleWithoutDuration,
-      );
-    }
-    final rawEnd = start + estimated;
-    return _BlockOutcome.block(
-      _scheduleBlock(event, start, rawEnd > 1440 ? 1440 : rawEnd),
-    );
-  }
-  final blockStart = isFirstDay ? start : 0;
-  final int blockEnd;
-  if (!isLastDay) {
-    blockEnd = 1440;
-  } else if (end != null) {
-    blockEnd = end;
-  } else if (estimated != null && estimated > 0) {
-    final dayOffset = day.difference(startDate).inDays;
-    final rawEnd = start + estimated - 1440 * dayOffset;
-    blockEnd = rawEnd <= 0 ? 0 : (rawEnd > 1440 ? 1440 : rawEnd);
-  } else {
+  if (end == null && (estimated == null || estimated <= 0)) {
     return const _BlockOutcome.unplaced(
       TodayUnplacedReason.scheduleWithoutDuration,
     );
   }
-  return _BlockOutcome.block(_scheduleBlock(event, blockStart, blockEnd));
+  // ⚠️ C8：同日 `end <= start` 判非法（命令层允许 `end == start`，不能在这里
+  //   扩成 09:00–24:00 的假块）；重复场次的 `end < start` 是跨午夜，合法。
+  final sameDayOnly = !repeating && (endDate == null || endDate == startDate);
+  if (end != null && (repeating ? end == start : sameDayOnly && end <= start)) {
+    return const _BlockOutcome.unplaced(TodayUnplacedReason.invalidTime);
+  }
+  final blocks = _scheduleBlocksOn(event, dateKey);
+  if (blocks.isEmpty) {
+    return const _BlockOutcome.unplaced(TodayUnplacedReason.invalidTime);
+  }
+  return _BlockOutcome.block(
+    _scheduleBlock(event, blocks.first.start, blocks.last.end),
+  );
 }
 
 /// 待办 → 当日时间块（设计 §3.2：`[dueTime − estimatedMinutes, dueTime)`；

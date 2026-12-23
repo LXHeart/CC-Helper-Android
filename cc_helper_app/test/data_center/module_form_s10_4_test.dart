@@ -230,7 +230,12 @@ void main() {
       );
 
       // 取消 → 零变更（仍在表单，库还是原样）。
-      await tester.tap(find.text('取消'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('取消'),
+        ),
+      );
       await _settle(tester);
       expect(find.text('保存会清除原有的其他到期信息'), findsNothing);
       final before = await container
@@ -357,22 +362,32 @@ void main() {
       await tester.tap(find.text('编辑'));
       await _settle(tester);
 
+      // 顺手改一个**无关字段**（物品名）：保存被拒后它必须仍是原值——
+      // 只核对「原本就是 2099-01-01」的日期，排除不了「把同一个值又写回」。
+      await tester.enterText(
+        find.byKey(const Key('module-form-input-name')),
+        '酸奶（改）',
+      );
+      await _settle(tester);
+
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
 
-      // ⚠️ 错误条渲染在字段列表**末尾**（列表含 6 行：物品名 / 分类 / 到期方式 /
-      //   生产日期 / 保质期 / 单位 ≈ 468px，加上下 padding 32 = 500px，而
-      //   800×600 测试面的可用视口 ≈ 460px）→ 未滚动时该 Text 尚未构建，
-      //   `find.text` 会误判「校验没触发」（与本文件 B03-1 同一坑）。
-      //   用 `drag` 滚到底而非 scrollUntilVisible：后者找不到目标时抛自己的
-      //   「could not find」错误，会掩盖真正的断言信息。
+      // ⚠️ 错误文案**就地**显示在出错字段（生产日期）下方（`_fieldErrorText`）。
+      //   物品表单追加图片选择后字段列表变长，出错字段本身也可能落在视口外，
+      //   故先滚到目标再断言；滚动步数受限，避免 scrollUntilVisible 反复试探。
       final listFinder = find
           .descendant(
             of: find.byType(ModuleFormPage),
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.drag(listFinder, const Offset(0, -400));
+      await tester.scrollUntilVisible(
+        find.text('生产日期不能晚于今天，这条没加上。'),
+        120,
+        scrollable: listFinder,
+        maxScrolls: 8,
+      );
       await _settle(tester);
 
       expect(
@@ -382,6 +397,7 @@ void main() {
       );
       final saved = await container.read(expiryRepositoryProvider).find('it_3');
       expect(saved!.productionDate, '2099-01-01', reason: '就地拒绝 → 不落库（原值不变）');
+      expect(saved.name, '酸奶', reason: '就地拒绝 → 无关字段也没被写回');
     });
   });
 
@@ -451,11 +467,7 @@ void main() {
         of: find.byType(DataCenterRowTile),
         matching: find.text('67.5 公斤'),
       );
-      await tester.scrollUntilVisible(
-        weightTitle,
-        160,
-        scrollable: listScroll,
-      );
+      await tester.scrollUntilVisible(weightTitle, 160, scrollable: listScroll);
       final weightRow = find.ancestor(
         of: weightTitle,
         matching: find.byType(DataCenterRowTile),
@@ -488,6 +500,80 @@ void main() {
       expect(saved!.grams, 67500, reason: '单位不同编辑往返克数不变（B02-2）');
       expect(saved.unit, 'jin', reason: '录入单位不被显示单位覆盖');
     });
+
+    testWidgets('只改备注并重复保存：显示舍入不累积改写原始克数', (tester) async {
+      final store = FakeRawStore();
+      store.seed(
+        StorageKeys.main,
+        jsonEncode(
+          _mainEnvelope(
+            weights: <Map<String, dynamic>>[
+              <String, dynamic>{
+                'id': 'w-round',
+                'weightG': 67650,
+                'date': '2026-12-20',
+                'note': '',
+                'unit': 'kg',
+                'source': 'manual',
+                'edited': false,
+                'createdAt': 1,
+              },
+            ],
+          ),
+        ),
+      );
+      final container = await newListApp(
+        tester,
+        store,
+        module: DataCenterModule.weight,
+      );
+
+      final weightTitle = find.descendant(
+        of: find.byType(DataCenterRowTile),
+        matching: find.text('67.7 公斤'),
+      );
+      await tester.scrollUntilVisible(
+        weightTitle,
+        160,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('data-center-list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      final weightRow = find.ancestor(
+        of: weightTitle,
+        matching: find.byType(DataCenterRowTile),
+      );
+      await tester.ensureVisible(weightRow);
+      await tester.pumpAndSettle();
+      await tester.tap(weightRow);
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('dc-detail-edit')));
+      await _settle(tester);
+
+      final noteField = find.byKey(
+        const ValueKey<String>('module-form-input-note'),
+      );
+      await tester.ensureVisible(noteField);
+      await tester.enterText(noteField, '只改备注');
+      await tester.tap(find.byKey(const Key('dc-form-save')));
+      await _settle(tester);
+
+      var saved = await container
+          .read(weightRepositoryProvider)
+          .find('w-round');
+      expect(saved!.grams, 67650);
+      expect(saved.note, '只改备注');
+
+      for (var round = 0; round < 2; round++) {
+        await tester.tap(find.byKey(const Key('dc-detail-edit')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const Key('dc-form-save')));
+        await _settle(tester);
+        saved = await container.read(weightRepositoryProvider).find('w-round');
+        expect(saved!.grams, 67650, reason: '第 ${round + 2} 次保存仍保留原克数');
+      }
+    });
   });
 
   group('B03-1（表单侧） · todo 空标题就地拒绝', () {
@@ -499,7 +585,7 @@ void main() {
         module: DataCenterModule.todo,
       );
 
-      await tester.tap(find.text('新增待办'));
+      await tester.tap(find.byKey(const Key('dc-add')));
       await _settle(tester);
 
       await tester.tap(find.byKey(const Key('dc-form-save')));
@@ -527,6 +613,72 @@ void main() {
       expect(find.byKey(const Key('dc-form-save-top')), findsOneWidget);
       final tasks = await container.read(todoRepositoryProvider).list();
       expect(tasks, isEmpty, reason: '空标题不落库');
+    });
+  });
+
+  group('D2 · todo 预估时长（5–480，按 5 分钟递增）', () {
+    testWidgets('空值、0、5、7、480、485 按正式表单规则接受或拒绝', (tester) async {
+      final store = FakeRawStore();
+      final container = await newListApp(
+        tester,
+        store,
+        module: DataCenterModule.todo,
+      );
+      await tester.tap(find.text('新增记录'));
+      await _settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('module-form-input-title')),
+        '整理书桌',
+      );
+      final estimated = find.byKey(
+        const Key('module-form-input-estimatedMinutes'),
+      );
+      final scrollable = find
+          .descendant(
+            of: find.byType(ModuleFormPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+
+      for (final bad in <String>['0', '7', '485']) {
+        await tester.enterText(estimated, bad);
+        await tester.tap(find.byKey(const Key('dc-form-save')));
+        await _settle(tester);
+        await tester.scrollUntilVisible(
+          find.text('预估时长要是 5 到 480 分钟，按 5 分钟递增。'),
+          200,
+          scrollable: scrollable,
+        );
+        await _settle(tester);
+        expect(
+          find.text('预估时长要是 5 到 480 分钟，按 5 分钟递增。'),
+          findsOneWidget,
+          reason: '$bad 应就地拒绝',
+        );
+        expect(await container.read(todoRepositoryProvider).list(), isEmpty);
+      }
+
+      for (final good in <String>['', '5', '480']) {
+        await tester.enterText(estimated, good);
+        await tester.tap(find.byKey(const Key('dc-form-save')));
+        await _settle(tester);
+        expect(find.byType(ModuleFormPage), findsNothing, reason: '$good 应保存');
+        if (good != '480') {
+          await tester.tap(find.byKey(const Key('dc-add')));
+          await _settle(tester);
+          await tester.enterText(
+            find.byKey(const Key('module-form-input-title')),
+            '整理书桌 2',
+          );
+        }
+      }
+      final tasks = await container.read(todoRepositoryProvider).list();
+      expect(tasks, hasLength(3));
+      expect(
+        tasks.map((task) => task.estimatedMinutes).toList()
+          ..sort((a, b) => (a ?? -1).compareTo(b ?? -1)),
+        <int?>[null, 5, 480],
+      );
     });
   });
 
@@ -573,7 +725,7 @@ void main() {
         final saveBar = tester.widget<Container>(
           find.byKey(const Key('dc-form-save-bar')),
         );
-        expect(saveBar.color, tokens.color('card'));
+        expect(saveBar.color, tokens.color('bg'));
         expect(saveBar.decoration, isNull, reason: '保存条不再使用上缘描边');
 
         // dc-form 输入：无描边（InputDecorator 各态均 InputBorder.none）。
@@ -597,8 +749,8 @@ void main() {
             find.byKey(ValueKey<String>(controlKey)),
           );
           final decoration = control.decoration! as BoxDecoration;
-          expect(decoration.color, tokens.color('block'));
-          expect(decoration.border, isNull);
+          expect(decoration.color, tokens.color('bg'));
+          expect(decoration.border, Border.all(color: tokens.color('line')));
         }
         expect(tester.takeException(), isNull);
 
@@ -641,16 +793,17 @@ void main() {
         );
         await _settle(tester);
         expect(find.text('标题必填（1–50 字），不能是空的。'), findsOneWidget);
-        expect(
-          find.text('保存即校验并落盘，不再多问一次；未保存内容只在本页保留。'),
-          findsOneWidget,
-          reason: 'dc-form 常驻提示（shots-data.js:181）',
-        );
+        expect(find.text('记录内容'), findsOneWidget);
+        expect(find.byKey(const Key('dc-form-save')), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         // The next theme iteration updates the same MaterialApp route. Restore
         // the retained ListView position so its first field is mounted again.
-        await tester.drag(scrollable, const Offset(0, 1200));
+        await tester.scrollUntilVisible(
+          find.text('标题（必填，1–50 字）'),
+          -300,
+          scrollable: scrollable,
+        );
         await tester.pumpAndSettle();
       }
     });

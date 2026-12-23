@@ -25,7 +25,7 @@ import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import '../ai/llm_client.dart';
 
 /// 空输入框长按启动语音的等待时间。
-const Duration kEmptyVoiceHoldDelay = Duration(milliseconds: 350);
+const Duration kEmptyVoiceHoldDelay = Duration(milliseconds: 500);
 
 /// 语音稿长按启动语音的等待时间：原生 TextField 选词后额外保留 150ms 缓冲。
 /// Flutter 原生长按选词先于此自定义计时器完成，避免同刻竞速。

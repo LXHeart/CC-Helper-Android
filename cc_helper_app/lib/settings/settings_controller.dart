@@ -11,6 +11,8 @@
 //   · 单位切换**只改展示单位**，历史记录**不重算**（B1.2/B1.7）。
 // ============================================================================
 
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/daily_ritual.dart' show DailyRitualSettings;
@@ -18,6 +20,7 @@ import '../agent/domain_models.dart';
 import '../chat/chat_controller.dart';
 import '../notify/daily_ritual_trigger.dart' show scheduleDailyRitualAlarms;
 import '../notify/dnd_window.dart' show parseHhMmToMinute;
+import '../notify/reminder_preview.dart';
 import '../notify/reminder_commander.dart' show ReminderCommander;
 import '../notify/reminder_zone_tz.dart' show buildDeviceReminderZone;
 import '../notify/todo_alarm_bridge.dart'
@@ -26,9 +29,17 @@ import '../notify/todo_alarm_bridge.dart'
         TodoAlarmDeps,
         TodoAlarmGateway,
         buildSessionTodoAlarmDeps;
+import '../storage/envelope.dart'
+    show kNoteHistoryMaxLimit, kNoteHistoryMinLimit;
 import 'key_store.dart';
 import 'settings_models.dart';
 import 'settings_store.dart';
+
+/// 灵动岛共用的提醒设置与时区。只在有已配置的提醒时读取。
+final FutureProvider<ReminderPreviewInputs> reminderInputsProvider =
+    FutureProvider.autoDispose<ReminderPreviewInputs>(
+      (ref) => loadReminderPreviewInputs(),
+    );
 
 /// 设置仓储 Provider（**信封读写通道**）。
 final settingsStoreProvider = Provider<SettingsStore>((ref) {
@@ -178,6 +189,13 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       noteMaxTags: resolveNoteMaxTags(
         prefs.getString(SettingsPrefKeys.noteMaxTags),
       ),
+      // F2：每篇修改记录保留条数（1–1000，脏值 / 越界回默认 10）。
+      noteHistoryLimit: readNoteHistoryLimit(prefs),
+      // 数据中心列表显示（原型 savedRecordListSettings）：两项同一版本化
+      // JSON 值，脏值整条目回默认（不猜半截）。
+      recordListSettings: resolveRecordListSettings(
+        prefs.getString(SettingsPrefKeys.recordListSettings),
+      ),
       // PA-2B 步骤 9：物品到期巡检提醒的提前天数（字符串闭集，默认 3）。
       expiryCheckAheadDays: readExpiryCheckAheadDays(prefs),
       // PA-1B 裁决 6：两档轻偏好走同一「闭集解析自带默认回退」口径
@@ -274,6 +292,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       () => ref.read(settingsStoreProvider).saveDndEnabled(enabled),
       (current) => current.copyWith(dndEnabled: enabled),
     );
+    if (ref.mounted) ref.invalidate(reminderInputsProvider);
   }
 
   /// 写免打扰时段（默认 22:00–08:00）。
@@ -284,6 +303,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       await prefs.setString(SettingsPrefKeys.dndEnd, end);
       return true;
     }, (current) => current.copyWith(dndStart: start, dndEnd: end));
+    if (ref.mounted) ref.invalidate(reminderInputsProvider);
   }
 
   /// 写今日简报开关（默认开；行为归批 6）。
@@ -447,6 +467,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       return true;
     }, (current) => current.copyWith(todoReminderEnabled: enabled));
     if (state.value?.actionError != null) return; // 落盘失败 → 不冒出收敛动作
+    ref.invalidate(reminderInputsProvider);
     await _convergeTodoAlarms(enabled: enabled);
   }
 
@@ -492,6 +513,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       await prefs.setString(SettingsPrefKeys.todoDefaultTiming, normalized);
       return true;
     }, (current) => current.copyWith(todoDefaultTiming: normalized));
+    if (ref.mounted) ref.invalidate(reminderInputsProvider);
   }
 
   /// 写体重显示单位（**只改展示单位，历史不重算**；AUX-AC-04）。
@@ -600,6 +622,58 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     }, (current) => current.copyWith(noteMaxTags: n));
     if (!ok) return; // busy / loadError / 落盘失败 → 不动信号源（OV-2 不假报成功）
     ref.invalidate(noteMaxTagsProvider);
+  }
+
+  /// 写**每篇笔记修改记录保留条数**（F2：原型 `noteHistoryLimit`，1–1000）。
+  ///
+  /// ⚠️ **偏好与历史一起提交**（两者分属两个存储）：先写轻偏好（发布新值），
+  ///   再把笔记信封里的历史按每篇新到旧裁到新上限；裁剪失败（读不出笔记库 /
+  ///   落盘失败）→ **把偏好写回旧值**并如实失败（不留下「设置说 3 条、
+  ///   历史还是 10 条」的半截状态）。
+  /// ⚠️ 调高不恢复已淘汰条目（截取是单向的）；越界值直接拒绝（不猜，OV-5）。
+  /// 写成功 invalidate [noteHistoryLimitProvider] → 命令层与设置页同帧换值。
+  Future<bool> setNoteHistoryLimit(int limit) async {
+    if (limit < kNoteHistoryMinLimit || limit > kNoteHistoryMaxLimit) {
+      return false;
+    }
+    final current = state.value;
+    if (current == null || current.busy || current.loadError != null) {
+      return false;
+    }
+    final previous = current.noteHistoryLimit;
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final notesStore = ref.read(storageSessionProvider).service.notesStore;
+    final ok = await _write(() async {
+      if (!await writeNoteHistoryLimit(prefs, limit)) return false;
+      if (await notesStore.pruneHistory(limit)) return true;
+      // 裁剪没落上（笔记库读不出 / 写失败）→ 回滚偏好，历史保持原样。
+      await writeNoteHistoryLimit(prefs, previous);
+      return false;
+    }, (current) => current.copyWith(noteHistoryLimit: limit));
+    if (!ok) return false;
+    ref.invalidate(noteHistoryLimitProvider);
+    return true;
+  }
+
+  /// 写**数据中心列表显示偏好**（原型 `savedRecordListSettings`）。
+  ///
+  /// 行数必须落在 1–100（[RecordListSettings.isValid]）；越界**直接拒绝**：
+  /// 不落盘、不改状态、不误报保存失败（拒绝 ≠ 失败，`actionError` 不变）。
+  /// 两项写进同一个版本化 JSON 值 → 冷启不会出现半截状态。
+  /// 写成功后 invalidate [recordListSettingsProvider] → 八类列表同一帧换页。
+  Future<bool> setRecordListSettings(RecordListSettings settings) async {
+    if (!settings.isValid) return false; // 越界拒绝，不猜
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    final ok = await _write(() async {
+      await prefs.setString(
+        SettingsPrefKeys.recordListSettings,
+        jsonEncode(settings.toJson()),
+      );
+      return true;
+    }, (current) => current.copyWith(recordListSettings: settings));
+    if (!ok) return false; // busy / loadError / 落盘失败 → 不动信号源
+    ref.invalidate(recordListSettingsProvider);
+    return true;
   }
 
   /// 写**偏好可信度阈值**档位（PA-1B 裁决 6：设计 1.3.3 / Q1 / Q7 拍板

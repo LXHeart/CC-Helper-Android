@@ -40,6 +40,7 @@
 // ============================================================================
 
 import '../core_logic/core/core.dart';
+import '../core_logic/record_image_names.dart';
 import '../core_logic/ledger/ledger.dart';
 import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/todo/todo.dart';
@@ -250,7 +251,11 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
   @override
   Future<LedgerRecord> add(LedgerRecord record) async {
     await ensureReady();
+    if (!recordImagesWritable(record.images)) {
+      throw const ToolWriteException('记录图片最多三张，请重新选择。');
+    }
     final entry = ledgerMakeEntry(<String, dynamic>{
+      if (record.id.isNotEmpty) 'id': record.id,
       'type': record.direction == LedgerDirection.income
           ? ledgerTypeIncome
           : ledgerTypeExpense,
@@ -259,12 +264,17 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
       'date': record.dateKey,
       'note': record.note,
       'source': _sourceName(record.source),
+      'images': record.images,
     });
     if (entry == null) {
       throw const ToolWriteException('这条记账的内容没通过校验，没能记上。');
     }
     await commit((db) {
-      mutableListOf(db, 'ledgerEntries').add(entry);
+      final entries = mutableListOf(db, 'ledgerEntries');
+      if (record.id.isNotEmpty && entries.any((e) => e['id'] == record.id)) {
+        return;
+      }
+      entries.add(entry);
     });
     return _toRecord(entry);
   }
@@ -272,6 +282,9 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
   @override
   Future<LedgerRecord> update(LedgerRecord record) async {
     await ensureReady();
+    if (!recordImagesWritable(record.images)) {
+      throw const ToolWriteException('记录图片最多三张，请重新选择。');
+    }
     final current = await find(record.id);
     if (current == null) {
       throw const ToolWriteException('这笔记账已经不在了，修改没落上。');
@@ -286,6 +299,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
       'categoryId': record.categoryId,
       'date': record.dateKey,
       'note': record.note,
+      'images': record.images,
     });
     await commit((db) {
       final list = mutableListOf(db, 'ledgerEntries');
@@ -341,6 +355,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
       note: _strOf(entry['note']),
       source: _sourceOf(entry['source']),
       edited: _boolOf(entry['edited']),
+      images: normalizeRecordImageNames(entry['images']),
     );
   }
 
@@ -356,6 +371,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
     'note': record.note,
     'source': _sourceName(record.source),
     'edited': record.edited,
+    if (record.images.isNotEmpty) 'images': record.images,
     'createdAt': 0,
   };
 }
@@ -391,8 +407,12 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   }) async {
     await ensureReady();
     return listLoaded(
-      status: status, categoryId: categoryId, keyword: keyword, withinDays: withinDays,
-      includeHandled: includeHandled, limit: limit,
+      status: status,
+      categoryId: categoryId,
+      keyword: keyword,
+      withinDays: withinDays,
+      includeHandled: includeHandled,
+      limit: limit,
     );
   }
 
@@ -470,6 +490,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   @override
   Future<ExpiryRecord> add(ExpiryRecord record) async {
     await ensureReady();
+    if (!recordImagesWritable(record.images)) {
+      throw const ToolWriteException('记录图片最多三张，请重新选择。');
+    }
     final item = <String, dynamic>{
       'id': record.id.isEmpty ? _newItemId() : record.id,
       'name': record.name,
@@ -484,6 +507,8 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       'note': '',
       'demo': false,
       'createdAt': coreNow().millisecondsSinceEpoch,
+      if (record.images.isNotEmpty)
+        'images': normalizeRecordImageNames(record.images),
     };
     if (record.ackAt != null) item['ackAt'] = _dayMillis(record.ackAt!);
     if (record.handledAt != null) {
@@ -500,6 +525,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   @override
   Future<ExpiryRecord> update(ExpiryRecord record) async {
     await ensureReady();
+    if (!recordImagesWritable(record.images)) {
+      throw const ToolWriteException('记录图片最多三张，请重新选择。');
+    }
     final current = await find(record.id);
     if (current == null) {
       throw const ToolWriteException('这件物品已经不在了，修改没落上。');
@@ -517,6 +545,11 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       ..['openVal'] = record.openLifeValue ?? ''
       ..['openUnit'] = record.openLifeUnit ?? 'm'
       ..['directExpiry'] = record.directExpiryDate ?? '';
+    if (record.images.isEmpty) {
+      item.remove('images');
+    } else {
+      item['images'] = normalizeRecordImageNames(record.images);
+    }
     if (record.ackAt != null) {
       item['ackAt'] = _dayMillis(record.ackAt!);
     } else {
@@ -686,7 +719,10 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   /// ⚠️ **不在写前做「分类下无物品」判据**：命令语义本就是先置空再删类；
   ///   `removeCategory` 的 `coreCanDeleteCategory` 判据只用于**独立删类**。
   @override
-  Future<CommandOutcome> deleteCategoryAtomic(String categoryId) async {
+  Future<CommandOutcome> deleteCategoryAtomic(
+    String categoryId, {
+    String? moveToCategoryId,
+  }) async {
     await ensureReady();
     ensureReadable(_moduleKey);
     if (categoryId.isEmpty) {
@@ -695,12 +731,21 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (coreCategoryIsDefault(categoryId)) {
       throw const ToolWriteException('默认分类不可删除');
     }
+    if (moveToCategoryId != null && moveToCategoryId == categoryId) {
+      // 迁到自身 = 没迁（删完就没有这个分类了）→ 拒绝，零写入。
+      return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
+    }
+    if (moveToCategoryId != null && !_categoryExistsInDb(moveToCategoryId)) {
+      // 迁入目标不在库中 → 如实报找不到，**一条物品都不改**（不进入 commit）。
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
     if (!_categoryExistsInDb(categoryId)) {
       // 目标分类不在已装载的库里（并发删除 / 信封里根本没有该分类）→
       // 如实报找不到，且**一条物品都不置空**（不进入 commit，零写入）。
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     var cleared = 0;
+    final targetId = moveToCategoryId ?? '';
     await commit((db) {
       final items = mutableListOf(db, 'items');
       for (var i = 0; i < items.length; i++) {
@@ -709,7 +754,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
         // 只改归类字段，其余（名称 / 期限 / ackAt / handledAt …）原样保留。
         items[i] = <String, dynamic>{
           ...Map<String, dynamic>.from(raw),
-          'cat': '',
+          'cat': targetId,
         };
         cleared += 1;
       }
@@ -822,6 +867,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       ackAt: _dayOf(item['ackAt']),
       handledAt: _dayOf(item['handledAt']),
       createdAt: _dayOf(item['createdAt']) ?? '',
+      images: normalizeRecordImageNames(item['images']),
     );
   }
 
@@ -929,6 +975,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       // ⚠️ PA-1A · 工单漏项（经主会话授权补入）：预估时长随新增转发到命令层
       //   （范围 / 步进校验在命令层，这里**不截断、不钳制**）。
       estimatedMinutes: record.estimatedMinutes,
+      images: record.images,
     );
     if (!outcome.ok) {
       throw ToolWriteException('待办没能写进去（${outcome.reason}）。');
@@ -961,6 +1008,9 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       if (record.estimatedMinutes !=
           todoNormalizeEstimatedMinutes(current['estimatedMinutes']))
         'estimatedMinutes': record.estimatedMinutes,
+      if (record.images.toString() !=
+          normalizeRecordImageNames(current['images']).toString())
+        'images': record.images,
     };
     final outcome = await commands.edit(record.id, patch);
     if (!outcome.ok) {
@@ -1215,6 +1265,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
       //   收敛（非 int / 越界 / 非 5 步进 → null），**不判损坏、不丢条目**
       //   （与日程侧 `ScheduleStore._normEvent` 同一纪律）。
       estimatedMinutes: todoNormalizeEstimatedMinutes(task['estimatedMinutes']),
+      images: normalizeRecordImageNames(task['images']),
     );
   }
 }
@@ -1594,17 +1645,15 @@ class PersistedSleepRepository extends PersistedRepositoryBase
     recordMap['edited'] = true;
     recordMap['createdAt'] = entry.createdAt;
     final record = SleepRecord.fromMap(recordMap);
-    final result = await storage.sleepStore.mutate(
-      (List<SleepRecord> records) {
-        final index = records.indexWhere((r) => r.id == entry.id);
-        if (index < 0) return null;
-        return <SleepRecord>[
-          ...records.sublist(0, index),
-          record,
-          ...records.sublist(index + 1),
-        ];
-      },
-    );
+    final result = await storage.sleepStore.mutate((List<SleepRecord> records) {
+      final index = records.indexWhere((r) => r.id == entry.id);
+      if (index < 0) return null;
+      return <SleepRecord>[
+        ...records.sublist(0, index),
+        record,
+        ...records.sublist(index + 1),
+      ];
+    });
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -1619,13 +1668,11 @@ class PersistedSleepRepository extends PersistedRepositoryBase
   Future<bool> remove(String id) async {
     await ensureReady();
     var removed = false;
-    final result = await storage.sleepStore.mutate(
-      (List<SleepRecord> records) {
-        if (!records.any((r) => r.id == id)) return null;
-        removed = true;
-        return records.where((r) => r.id != id).toList();
-      },
-    );
+    final result = await storage.sleepStore.mutate((List<SleepRecord> records) {
+      if (!records.any((r) => r.id == id)) return null;
+      removed = true;
+      return records.where((r) => r.id != id).toList();
+    });
     if (result['ok'] != true) return false;
     return removed;
   }
@@ -1686,10 +1733,15 @@ String _weightError(String code) {
 ///   经 `chat_controller.dart` `toolServicesProvider` watch
 ///   `noteMaxTagsProvider` 注入用户设置值（对话链与界面链同一上限口径，
 ///   设计 2.4）。不随备份迁移（上限存轻偏好键，工单 §1.3）。
+///
+/// ⚠️ **每篇笔记修改记录保留条数**（F2）：默认 [kNoteHistoryDefaultLimit] 10；
+///   同样经 `toolServicesProvider` watch `noteHistoryLimitProvider` 注入
+///   （对话链与界面链同一裁剪口径）。
 ToolServices buildPersistedToolServices({
   required StorageSession session,
   int expiryThresholdDays = 7,
   int noteMaxTags = kNoteMaxTags,
+  int noteHistoryLimit = kNoteHistoryDefaultLimit,
   ScheduledTaskCommands? scheduledTaskCommands,
 }) {
   final todoRepo = PersistedTodoRepository(session: session);
@@ -1706,7 +1758,10 @@ ToolServices buildPersistedToolServices({
     //   v2 时刻 / 提醒字段经命令层校验）。提醒重排钩子归 S4（命令层未注入
     //   ReminderPlanning → plan=none，业务写入不受影响）。
     todoCommands: todoRepo.commands,
-    notesCommands: NotesCommands(session.service.notesStore),
+    notesCommands: NotesCommands(
+      session.service.notesStore,
+      historyLimit: noteHistoryLimit,
+    ),
     habitsCommands: HabitsCommands(session.service.habitsStore),
     scheduleCommands: ScheduleCommands(
       session.service.scheduleStore,

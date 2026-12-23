@@ -30,18 +30,25 @@
 // ============================================================================
 
 import '../../core_logic/core/core.dart';
+import '../../core_logic/ritual/plan_placement.dart';
 import '../../core_logic/todo/todo.dart'
     show
+        todoAddDaysIso,
         todoIsRealDate,
         todoNormalizeDueTime,
         todoNormalizeEstimatedMinutes,
         todoNormalizeReminder;
+import '../../core_logic/record_image_names.dart';
 import '../../storage/envelope.dart';
 import '../../storage/raw_store.dart' show sameRaw;
 import '../../storage/storage_service.dart';
 import '../date_utils.dart' show formatIsoDate, parseIsoDate;
 import '../schedule_rules.dart'
-    show kScheduleDefaultReminder, kScheduleRepeats, scheduleNextOccurrence;
+    show
+        scheduleDayBlocksOf,
+        kScheduleDefaultReminder,
+        kScheduleRepeats,
+        scheduleNextOccurrence;
 import 'command_outcome.dart';
 import 'todo_commands.dart';
 
@@ -87,8 +94,34 @@ const String errScheduleRepeatInvalid = 'schedule_repeat_invalid';
 /// 原因码：提醒配置形状非法。
 const String errScheduleReminderInvalid = 'schedule_reminder_invalid';
 
+/// 原因码：记录图片引用不合规（超过三张、非法名或重复）。
+const String errScheduleImagesInvalid = 'schedule_images_invalid';
+
 /// 原因码：该次提醒已认领（发布门重投防重）。
 const String errScheduleAlreadyReminded = 'schedule_already_reminded';
+
+/// 每日规划批量落库的一行（待办 id + 当日时段，分钟数相对 00:00）。
+class PlanScheduleEntry {
+  /// 构造一行。
+  const PlanScheduleEntry({
+    required this.todoId,
+    required this.title,
+    required this.start,
+    required this.end,
+  });
+
+  /// 来源待办 id（保存身份；同一待办同一天只建一次）。
+  final String todoId;
+
+  /// 事件标题（按当前来源标题重新核对后传入）。
+  final String title;
+
+  /// 起点（含）。
+  final int start;
+
+  /// 终点（不含；1440 = 次日 00:00）。
+  final int end;
+}
 
 /// 日程域命令层（唯一落库入口；经 [ScheduleStore] 的串行写队列）。
 class ScheduleCommands {
@@ -119,7 +152,11 @@ class ScheduleCommands {
     Map<String, dynamic>? reminder,
     String source = 'manual',
     int? estimatedMinutes,
+    List<String> images = const <String>[],
   }) async {
+    if (!recordImagesWritable(images)) {
+      return CommandOutcome.failOf(errScheduleImagesInvalid);
+    }
     final failure = _validateEvent(
       title: title,
       startDate: startDate,
@@ -153,6 +190,7 @@ class ScheduleCommands {
         updatedAt: now,
         source: _normSource(source),
         estimatedMinutes: estimatedMinutes,
+        images: List<String>.of(images),
       );
       return <ScheduleEvent>[...events, event];
     });
@@ -193,6 +231,7 @@ class ScheduleCommands {
     bool clearLinkedExpiryId = false,
     int? estimatedMinutes,
     bool clearEstimatedMinutes = false,
+    List<String>? images,
   }) async {
     if (eventId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
@@ -209,6 +248,9 @@ class ScheduleCommands {
     }
     if (reminder != null && todoNormalizeReminder(reminder) == null) {
       return CommandOutcome.failOf(errScheduleReminderInvalid);
+    }
+    if (images != null && !recordImagesWritable(images)) {
+      return CommandOutcome.failOf(errScheduleImagesInvalid);
     }
     final state = await store.loadState();
     if (ScheduleStore.isReadError(state.state)) {
@@ -241,6 +283,7 @@ class ScheduleCommands {
       clearLinkedExpiryId: clearLinkedExpiryId,
       estimatedMinutes: estimatedMinutes,
       clearEstimatedMinutes: clearEstimatedMinutes,
+      images: images,
       updatedAt: coreNow().millisecondsSinceEpoch,
     );
     // ⚠️ PA-1A · M5：只取消重复（repeat → none / clearRepeat）时，如果这场
@@ -354,6 +397,7 @@ class ScheduleCommands {
     final outcome = await commands.add(
       title: event.title,
       dueISO: dueDate,
+      reuseMatching: true,
       note: '来自日程「${event.title}」',
       source: _normSource(source),
       dueTime: _normTime(event.startTime),
@@ -378,7 +422,7 @@ class ScheduleCommands {
     });
     if (link['ok'] != true) {
       // ⚠️ 待办已建、回填失败 → 如实返回待办 id（不把互链失败报成全失败；
-      //   下次转待办会因 linkedTodoId 为空重建一条——该残留态在 data 里明示）。
+      //   重试时按标题和到期时间复用待办——该残留态在 data 里明示）。
       return CommandOutcome.okOf(<String, dynamic>{
         'event': event.toMap(),
         'todoId': todoId,
@@ -494,6 +538,157 @@ class ScheduleCommands {
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
     return CommandOutcome.okOf(<String, dynamic>{'eventId': eventId});
+  }
+
+  /// 每日规划的批量落库：**一次事务**建多场，同一待办同一天只建一次。
+  ///
+  /// · 每行 `[start, end)` 必须 `0 ≤ start < end ≤ 1440`，越界整次拒绝；
+  /// · 幂等键 = `linkedTodoId` + `startDate`：已有同键事件 → 计入 `skipped`，
+  ///   不重复建（草稿重试能找到上一次的结果）；
+  /// · `end == 1440` 落成「结束日 = 次日、结束时刻 00:00」（左闭右开，
+  ///   次日占用为零）；
+  /// · 全部行只走一次 `store.mutate`：任一行写失败 → 整批不落。
+  Future<CommandOutcome> addPlanBatch({
+    required String dateKey,
+    required List<PlanScheduleEntry> entries,
+    required int windowStart,
+    required int windowEnd,
+    required String Function() today,
+    required TodoStore todos,
+  }) async {
+    if (parseIsoDate(dateKey) == null) {
+      return CommandOutcome.failOf(errScheduleStartDateInvalid);
+    }
+    if (entries.isEmpty) {
+      return CommandOutcome.okOf(<String, dynamic>{
+        'created': const <String>[],
+        'skipped': const <String>[],
+      });
+    }
+    for (final entry in entries) {
+      if (entry.todoId.trim().isEmpty) {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      final title = entry.title.trim();
+      if (title.isEmpty) return CommandOutcome.failOf(errScheduleTitleEmpty);
+      if (title.runes.length > kScheduleTitleMaxCodePoints) {
+        return CommandOutcome.failOf(errScheduleTitleTooLong);
+      }
+      if (entry.start < 0 ||
+          entry.end - entry.start < 5 ||
+          entry.end - entry.start > 480 ||
+          entry.end > 1440) {
+        return CommandOutcome.failOf(errScheduleTimeInvalid);
+      }
+    }
+    final now = coreNow().millisecondsSinceEpoch;
+    final created = <String>[];
+    final skipped = <String>[];
+    String? failure;
+    final result = await store.mutate((events) async {
+      final current = await todos.loadState();
+      if (TodoStore.isReadError(current.state)) {
+        failure = CommandOutcome.reasonReadFailed;
+        return null;
+      }
+      if (today() != dateKey) {
+        failure = 'plan_expired';
+        return null;
+      }
+      final tasks = {for (final task in current.tasks) task['id']: task};
+      final linked = {
+        for (final e in events)
+          if (e.startDate == dateKey && e.linkedTodoId != null)
+            e.linkedTodoId: e,
+      };
+      final busy = [
+        for (final e in events)
+          for (final block in scheduleDayBlocksOf(
+            startDate: e.startDate,
+            startTime: e.startTime,
+            endDate: e.endDate,
+            endTime: e.endTime,
+            repeat: e.repeat,
+            estimatedMinutes: e.estimatedMinutes,
+            dateKey: dateKey,
+          ))
+            PlanBusyBlock(block.start, block.end),
+      ];
+      final rows = <PlanPlacement>[];
+      final seen = <String>{};
+      final next = List<ScheduleEvent>.of(events);
+      for (final entry in entries) {
+        final task = tasks[entry.todoId];
+        if (task == null ||
+            task['done'] == true ||
+            task['title'] != entry.title ||
+            !seen.add(entry.todoId)) {
+          failure = 'ritual_item_changed';
+          return null;
+        }
+        final old = linked[entry.todoId];
+        if (old != null) {
+          if (old.source != 'plan' ||
+              old.title != entry.title ||
+              old.startTime != planMinutesText(entry.start) ||
+              old.endTime !=
+                  (entry.end == 1440 ? '00:00' : planMinutesText(entry.end)) ||
+              old.endDate !=
+                  (entry.end == 1440 ? todoAddDaysIso(dateKey, 1) : dateKey)) {
+            failure = 'plan_conflict';
+            return null;
+          }
+          skipped.add(entry.todoId);
+          continue;
+        }
+        rows.add(
+          PlanPlacement(
+            id: entry.todoId,
+            title: entry.title,
+            start: entry.start,
+            end: entry.end,
+          ),
+        );
+        final endsAtMidnight = entry.end >= 1440;
+        final event = ScheduleEvent(
+          id: 's$now-p${_scheduleSeq++}',
+          title: entry.title.trim(),
+          startDate: dateKey,
+          startTime: planMinutesText(entry.start),
+          endDate: endsAtMidnight ? todoAddDaysIso(dateKey, 1) : dateKey,
+          endTime: endsAtMidnight ? '00:00' : planMinutesText(entry.end),
+          note: '',
+          repeat: 'none',
+          reminder: Map<String, dynamic>.from(kScheduleDefaultReminder),
+          linkedTodoId: entry.todoId,
+          createdAt: now,
+          updatedAt: now,
+          source: 'plan',
+        );
+        next.add(event);
+        created.add(event.id);
+      }
+      if (planRowConflictText(
+            windowStart: windowStart,
+            windowEnd: windowEnd,
+            busy: busy,
+            rows: rows,
+          ) !=
+          null) {
+        failure = 'plan_conflict';
+        return null;
+      }
+      return next;
+    });
+    if (result['ok'] != true) {
+      return CommandOutcome.failOf(
+        failure ?? _saveReasonOf(result['reason'] as String?),
+      );
+    }
+    return CommandOutcome.okOf(<String, dynamic>{
+      'created': List<String>.unmodifiable(created),
+      'skipped': List<String>.unmodifiable(skipped),
+    });
   }
 
   /// 校验失败原因码（add / update 共用一份 → 两入口同因失败）。

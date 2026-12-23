@@ -256,7 +256,7 @@ void main() {
         (widget) => widget is LineIcon && widget.name == 'calendar',
       ),
     );
-    expect(icon.size, const Size.square(24));
+    expect(icon.size, const Size.square(16));
     for (final label in ['日常安排分组', '日常安排页使用此分组方式', '按模块分组']) {
       expect(
         icon.overlaps(tester.getRect(find.text(label))),

@@ -53,7 +53,7 @@ class ChatHistoryEntry {
     required this.createdAt,
     this.notesDerived = false,
     this.memoryDerived = false,
-    this.attachment,
+    this.attachments = const <Map<String, Object?>>[],
     this.voiceDurationMs,
     this.voiceStatus,
     this.voiceFailureReason,
@@ -83,14 +83,11 @@ class ChatHistoryEntry {
   /// Personal-memory-derived replies are only for local history, never replay.
   final bool memoryDerived;
 
-  /// 附件元数据（**JSON 形态的可选字段**；缺省为空 = 没带附件）。
+  /// 附件元数据列表（JSON 形态；按选择顺序）。
   ///
-  /// ⚠️ 信封里的**可选字段**（带了才写；旧信封缺省 = 没带附件，读成空；旧版本
-  ///   读侧忽略这个未知键，前向兼容）。只放元数据（类型 / 文件名 / 大小 /
-  ///   路径 / 尺寸 / 页数），**不放**附件正文与图片数据。形态用 JSON 而不是
-  ///   `chat/` 的模型，是为了不让 `agent/` 反向依赖 `chat/`（分层纪律）；
-  ///   字段解释权在 `chat/attachment.dart` 的 `ChatAttachment.fromJson`。
-  final Map<String, Object?>? attachment;
+  /// 新记录只写 `attachments`。读取时兼容旧版的单个 `attachment`，并集中由
+  /// [_decodeAttachments] 转换为列表，页面不接触旧字段。
+  final List<Map<String, Object?>> attachments;
 
   /// Optional local voice metadata. No audio or upload URL is stored.
   final int? voiceDurationMs;
@@ -422,6 +419,8 @@ const int chatHistoryVersion = 1;
 /// 各自独立演进；索引信封与归档信封共用本版本）。
 const int chatArchiveVersion = 1;
 
+enum _HistoryWrite { append, replace, remove, appendBriefing, upgradeBriefing }
+
 /// **本机持久化**的会话历史来源（批 2 收尾 · 生产实装）。
 ///
 /// 【键与信封】
@@ -513,7 +512,7 @@ class PersistedChatHistorySource
 
   @override
   Future<void> replace(ChatHistoryEntry entry) =>
-      _writeEntry(entry, replaceExisting: true);
+      _writeEntry(entry, operation: _HistoryWrite.replace);
 
   @override
   Future<void> remove(String id) => _writeEntry(
@@ -523,14 +522,22 @@ class PersistedChatHistorySource
       text: '',
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
     ),
-    removeExisting: true,
+    operation: _HistoryWrite.remove,
   );
 
-  Future<void> _writeEntry(
+  /// 以简报条目自身的日期与时段标识去重，和快照共用一次串行写入。
+  Future<bool> appendBriefingOnce(ChatHistoryEntry entry) =>
+      _writeEntry(entry, operation: _HistoryWrite.appendBriefing);
+
+  /// 只给仍在当前会话的旧简报补色块。清空、归档或另一次升级先完成时跳过。
+  Future<bool> upgradeBriefingOnce(ChatHistoryEntry entry) =>
+      _writeEntry(entry, operation: _HistoryWrite.upgradeBriefing);
+
+  Future<bool> _writeEntry(
     ChatHistoryEntry entry, {
-    bool replaceExisting = false,
-    bool removeExisting = false,
+    _HistoryWrite operation = _HistoryWrite.append,
   }) async {
+    var committed = false;
     final completer = Completer<void>();
     _writeChain = _writeChain.then((_) async {
       try {
@@ -559,20 +566,37 @@ class PersistedChatHistorySource
           return;
         }
         final entries = read.entries;
-        if (replaceExisting || removeExisting) {
+        if (operation == _HistoryWrite.append ||
+            operation == _HistoryWrite.appendBriefing) {
+          if (operation == _HistoryWrite.appendBriefing &&
+              entries.any((item) => item.id == entry.id)) {
+            return;
+          }
+          entries.add(entry);
+        } else {
           final index = entries.indexWhere((item) => item.id == entry.id);
           // clear() shares this write chain. A delayed completion cannot put a
           // removed message back into the history after clear has succeeded.
           if (index < 0) return;
-          if (removeExisting) {
+          if (operation == _HistoryWrite.upgradeBriefing) {
+            final current = entries[index];
+            final card = current.card;
+            if (current.createdAt != entry.createdAt ||
+                card == null ||
+                card.module != CardModule.briefing ||
+                card.kind != CardKind.query ||
+                card.rows.isNotEmpty) {
+              return;
+            }
+          }
+          if (operation == _HistoryWrite.remove) {
             entries.removeAt(index);
           } else {
             entries[index] = entry;
           }
-        } else {
-          entries.add(entry);
         }
         final ok = await _business.write(key, _encode(entries));
+        committed = ok;
         lastError = ok ? null : '写入失败';
       } on Object catch (error) {
         lastError = '$error';
@@ -581,6 +605,7 @@ class PersistedChatHistorySource
       }
     });
     await completer.future;
+    return committed;
   }
 
   /// 读全部条目（**升序**）。
@@ -672,7 +697,7 @@ class PersistedChatHistorySource
           createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
           notesDerived: item['notesDerived'] == true,
           memoryDerived: item['memoryDerived'] == true,
-          attachment: _decodeAttachment(item['attachment']),
+          attachments: _decodeAttachments(item),
           voiceDurationMs: item['voiceDurationMs'] is int
               ? (item['voiceDurationMs'] as int).clamp(0, 60000).toInt()
               : null,
@@ -693,12 +718,28 @@ class PersistedChatHistorySource
     return (entries: out, partial: partial);
   }
 
-  /// 信封里的附件元数据 → JSON 形态（**读取侧宽容**）。
-  ///
-  /// 不是对象（缺失 / 类型不对）→ 当作没带附件，条目本身照常恢复、不算损坏；
-  /// 对象里的字段是否合法交给 `ChatAttachment.fromJson` 判定。
+  /// 信封里的附件 → 列表；旧版的单个 `attachment` 只在这里转换一次。
+  static List<Map<String, Object?>> _decodeAttachments(Map<dynamic, dynamic> item) {
+    final rawList = item['attachments'];
+    if (rawList is List) {
+      return <Map<String, Object?>>[
+        for (final raw in rawList)
+          if (raw is Map) _stringKeyedMap(raw),
+      ];
+    }
+    final legacy = _decodeAttachment(item['attachment']);
+    return legacy == null
+        ? const <Map<String, Object?>>[]
+        : <Map<String, Object?>>[legacy];
+  }
+
+  /// 单个旧附件对象 → JSON 形态；类型不对按没有附件处理。
   static Map<String, Object?>? _decodeAttachment(Object? raw) {
     if (raw is! Map) return null;
+    return _stringKeyedMap(raw);
+  }
+
+  static Map<String, Object?> _stringKeyedMap(Map<dynamic, dynamic> raw) {
     return <String, Object?>{
       for (final entry in raw.entries)
         if (entry.key is String) entry.key as String: entry.value,
@@ -719,7 +760,7 @@ class PersistedChatHistorySource
   ///
   /// ⚠️ `notesDerived` **只在 true 时写**（非派生条目的信封与历史版本逐字节
   ///   同形；旧版本读侧忽略未知键，前向兼容）。
-  /// ⚠️ `attachment` 同理**只在带了附件时写**（不带附件的条目逐字节同形）。
+  /// ⚠️ `attachments` 同理**只在带了附件时写**（不带附件的条目逐字节同形）。
   String _encode(List<ChatHistoryEntry> entries) {
     return jsonEncode(<String, dynamic>{
       'version': chatHistoryVersion,
@@ -741,7 +782,7 @@ class PersistedChatHistorySource
           'createdAt': entry.createdAt.millisecondsSinceEpoch,
           if (entry.notesDerived) 'notesDerived': true,
           if (entry.memoryDerived) 'memoryDerived': true,
-          if (entry.attachment != null) 'attachment': entry.attachment,
+          if (entry.attachments.isNotEmpty) 'attachments': entry.attachments,
           if (entry.voiceDurationMs != null)
             'voiceDurationMs': entry.voiceDurationMs,
           if (entry.voiceStatus != null) 'voiceStatus': entry.voiceStatus,

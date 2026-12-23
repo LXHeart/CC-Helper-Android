@@ -13,6 +13,7 @@ class VoiceHoldSurface extends StatefulWidget {
     super.key,
     required this.child,
     required this.onTap,
+    this.onPrepare,
     required this.onHold,
     required this.onRelease,
     required this.onCancel,
@@ -30,6 +31,9 @@ class VoiceHoldSurface extends StatefulWidget {
 
   /// Called when released before the hold threshold.
   final VoidCallback onTap;
+
+  /// 在等待长按期间预加载听写模型。
+  final VoidCallback? onPrepare;
 
   /// Called once after an uninterrupted long press.
   final VoidCallback onHold;
@@ -92,6 +96,7 @@ class _VoiceHoldSurfaceState extends State<VoiceHoldSurface> {
         (widget.canStartHold?.call() ?? true),
   );
   bool _holdStarted = false;
+  Timer? _prepareTimer;
   bool _globalRouteRegistered = false;
   bool _disposed = false;
 
@@ -104,6 +109,7 @@ class _VoiceHoldSurfaceState extends State<VoiceHoldSurface> {
   }
 
   void _removeGlobalPointerRoute() {
+    _prepareTimer?.cancel();
     if (!_globalRouteRegistered) return;
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
     _globalRouteRegistered = false;
@@ -125,6 +131,12 @@ class _VoiceHoldSurfaceState extends State<VoiceHoldSurface> {
       if ((!widget.enabled && widget.onBlockedHold == null) ||
           widget.canStartHold?.call() == false) {
         _tracker.cancelPendingHold();
+      } else if (widget.enabled && widget.onPrepare != null) {
+        _prepareTimer = Timer(const Duration(milliseconds: 100), () {
+          if (widget.enabled && _tracker.phase == VoiceHoldPhase.waiting) {
+            widget.onPrepare?.call();
+          }
+        });
       }
     }
   }

@@ -12,7 +12,7 @@
 //   ③ 顶部安全区：`padding.top = 44` 时消息流从状态栏下沿开始，底色铺到状态栏后面；
 //   ④ 底部安全区**只由输入区处理一次**（`SafeArea.bottom` 必须为 false，否则输入区被顶高）；
 //   ⑤ 键盘弹出：胶囊仍在键盘上沿之上，顶部安全区照常；
-//   ⑥ 空态引导的页面入口提示行（无密钥 / 有密钥都有；无密钥态「去设置」仍在）；
+//   ⑥ 空态引导与常驻灵动岛入口；
 //   ⑦ 输入超限的就地提示行（CHAT-AC-04：紧贴胶囊上方，降回上限内即消失）。
 // ============================================================================
 
@@ -41,8 +41,8 @@ import 'package:material_ui/material_ui.dart';
 import '../support/mocks.dart';
 import 'voice_fakes.dart';
 
-/// 空态引导里的页面入口提示行（chat_page.dart 私有常量的对外可观察文案）。
-const String _navHint = '直接对我说「打开设置」或「打开数据中心」，我来帮你打开。';
+const String _emptyTitle = '你好，今天想先处理什么？';
+const String _emptySubtitle = '把一件小事交给我，剩下的慢慢来。';
 
 /// 包一层主题 + ProviderScope（**根层覆盖**：批 2 D-B3-03 实证）。
 Widget _host({
@@ -110,9 +110,7 @@ void _expectOverlayTextStyle(WidgetTester tester) {
     of: find.byType(VoiceRecordingOverlay),
     matching: find.byType(RichText),
   );
-  // ⚠️ 品牌改版（2026-12-07）：语音胶囊**删掉「CC Helper」一行**，只留
-  //   「聆听中」+ 取消提示 → 浮层内文字段从 3 段降为 2 段。
-  expect(paragraphs, findsNWidgets(2));
+  expect(paragraphs, findsNWidgets(4));
   for (final element in paragraphs.evaluate()) {
     final paragraph = element.renderObject! as RenderParagraph;
     expect(
@@ -129,7 +127,7 @@ void _expectOverlayTextStyle(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('录音面纱覆盖状态栏与IME区域，输入命中位置保持不变', (tester) async {
+  testWidgets('录音面板在输入区上方，输入命中位置保持不变', (tester) async {
     _useDprOne(tester);
     tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);
     tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 24);
@@ -141,18 +139,9 @@ void main() {
       VoiceRecordingDisplay.recording,
     );
     await tester.pump();
-    final screen = tester.getRect(find.byKey(const Key('chat-page-layers')));
-    expect(
-      tester.getRect(find.byKey(const Key('voice-recording-veil'))),
-      screen,
-    );
-    expect(screen.top, 0);
-    expect(screen.bottom, 1280);
-    expect(tester.getRect(_capsule()), before, reason: '显示浮层不改变输入栏与当前指针几何');
-    expect(
-      tester.getTopLeft(find.byKey(const Key('voice-recording-avatar'))).dy,
-      104,
-    );
+    final panel = tester.getRect(find.byKey(const Key('voice-recording-panel')));
+    expect(panel.bottom, lessThanOrEqualTo(before.top));
+    expect(tester.getRect(_capsule()), before);
     expect(
       tester
           .widget<IgnorePointer>(
@@ -315,11 +304,7 @@ void main() {
       expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
       final scaffold = tester.widget<Scaffold>(_chatScaffold());
       expect(scaffold.appBar, isNull);
-      expect(
-        find.text('CC'),
-        findsNothing,
-        reason: '顶栏不再有孤立品牌字（AD-042 修订后品牌字在空态 hero「我是 CC」）',
-      );
+      expect(find.text('CC'), findsNothing, reason: '顶栏不再有孤立品牌字，入口统一收进灵动岛');
       for (final tooltip in <String>['数据中心', '设置', '更多']) {
         expect(
           find.byTooltip(tooltip),
@@ -431,6 +416,7 @@ void main() {
         find.byKey(const Key('chat-message-fade')),
       );
       expect(fadeRect.top, 0, reason: '渐隐绘制层从屏幕顶部覆盖状态栏');
+      expect(fadeRect, flowRect, reason: '渐隐遮罩包住整个消息视口，由 shader 控制顶部渐隐区');
       expect(
         scaffoldRect.bottom - flowRect.bottom,
         greaterThan(0),
@@ -444,6 +430,7 @@ void main() {
       expect(fade.shaderCallback, isNotNull);
       final shader = fade.shaderCallback(const Rect.fromLTWH(0, 0, 100, 800));
       expect(shader, isA<Shader>(), reason: '渐隐蒙层覆盖整段消息视口');
+      expect(find.byType(ListView), findsOneWidget);
     });
 
     testWidgets('渐隐蒙层不遮输入区，降级横幅仍位于状态栏下方', (tester) async {
@@ -475,9 +462,9 @@ void main() {
         reason: '「去设置」按钮整个落在状态栏之下',
       );
       expect(
-        tester.getRect(find.text(_navHint)).top,
+        tester.getRect(find.text(_emptyTitle)).top,
         greaterThanOrEqualTo(44),
-        reason: '空态引导的提示行也在状态栏之下',
+        reason: '空态引导也在状态栏之下',
       );
       expect(
         tester.getRect(_flow()).top,
@@ -554,13 +541,14 @@ void main() {
     });
   });
 
-  group('对话页外壳 · 空态引导的页面入口提示行', () {
-    testWidgets('无密钥：提示行在场，「去设置」两处（横幅 + 空态引导）仍在', (tester) async {
+  group('对话页外壳 · 空态引导与灵动岛', () {
+    testWidgets('无密钥：两句引导与灵动岛在场，「去设置」两处仍在', (tester) async {
       await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
       await tester.pumpAndSettle();
 
-      expect(find.text(_navHint), findsOneWidget, reason: '入口藏进对话后仍可发现');
-      expect(find.text('我是 CC'), findsOneWidget);
+      expect(find.text(_emptyTitle), findsOneWidget);
+      expect(find.text(_emptySubtitle), findsOneWidget);
+      expect(find.byKey(const Key('island-capsule')), findsOneWidget);
       expect(
         find.text('去设置'),
         findsNWidgets(2),
@@ -568,15 +556,17 @@ void main() {
       );
     });
 
-    testWidgets('有密钥：提示行同样在场', (tester) async {
+    testWidgets('有密钥：两句引导与灵动岛同样在场', (tester) async {
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();
 
-      expect(find.text(_navHint), findsOneWidget);
+      expect(find.text(_emptyTitle), findsOneWidget);
+      expect(find.text(_emptySubtitle), findsOneWidget);
+      expect(find.byKey(const Key('island-capsule')), findsOneWidget);
       expect(find.text('去设置'), findsNothing, reason: '有密钥不需要去设置入口');
     });
 
-    testWidgets('有消息后提示行随空态一起消失（不是常驻装饰）', (tester) async {
+    testWidgets('有消息后空态文案消失，灵动岛保持常驻', (tester) async {
       await tester.pumpWidget(
         _app(
           llm: ScriptedLlmClient(
@@ -587,14 +577,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(_navHint), findsOneWidget);
+      expect(find.text(_emptyTitle), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
 
-      expect(find.text(_navHint), findsNothing);
+      expect(find.text(_emptyTitle), findsNothing);
+      expect(find.text(_emptySubtitle), findsNothing);
+      expect(find.byKey(const Key('island-capsule')), findsOneWidget);
       expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '前提：这句按普通消息入流');
     });
   });

@@ -22,7 +22,6 @@ void main() {
                   habitId: 'h1',
                   createdAtLocalDay: '2026-12-01',
                   todayKey: '2026-12-06',
-                  onToggleDay: (_, _) async {},
                   checkins: <Map<String, dynamic>>[
                     <String, dynamic>{'habitId': 'h1', 'dateKey': '2026-12-05'},
                     if (todayChecked)
@@ -45,7 +44,7 @@ void main() {
         expect(todaySemantics.label, contains('2026-12-06'));
         expect(
           todaySemantics.label,
-          contains(todayChecked ? '已打卡，点击撤销' : '未打卡，点击补打卡'),
+          contains(todayChecked ? '已打卡' : '未打卡'),
         );
         final historySemantics = tester.getSemantics(
           find.byKey(
@@ -53,7 +52,16 @@ void main() {
           ),
         );
         expect(historySemantics.label, contains('2026-12-05'));
-        expect(historySemantics.label, contains('已打卡，点击撤销'));
+        expect(historySemantics.label, contains('已打卡'));
+        expect(
+          find.descendant(
+            of: find.byKey(
+              const ValueKey<String>('habit-calendar-semantics-2026-12-05'),
+            ),
+            matching: find.byType(InkWell),
+          ),
+          findsNothing,
+        );
         for (final day in <String>['2026-12-05', '2026-12-06']) {
           final cellKey = ValueKey<String>('habit-calendar-$day');
           final cellFinder = find.byKey(cellKey);

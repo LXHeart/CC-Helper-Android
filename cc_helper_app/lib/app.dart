@@ -27,12 +27,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat/chat_page.dart';
+import 'island/island_page.dart';
+import 'island/island_preferences.dart';
+import 'data_center/module_list_page.dart';
+import 'data_center/ledger_budget_card.dart' show budgetPage;
 import 'data_center/data_center_page.dart';
-import 'hub/hub_page.dart';
 import 'notify/todo_deep_link.dart'
     show TodoDeepLinkScope, todoDeepLinkNavigatorKey;
 import 'settings/settings_page.dart';
 import 'today/today_page.dart';
+import 'today/daily_plan_page.dart';
+import 'today/scheduled_task_center_page.dart';
 import 'tools/local_tools_page.dart';
 import 'memory/personal_memory_page.dart';
 import 'theme/app_theme.dart';
@@ -66,20 +71,19 @@ class CcHelperApp extends ConsumerWidget {
     return TodoDeepLinkScope(
       child: MaterialApp(
         title: 'CC',
+        supportedLocales: const [Locale('zh', 'CN')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         navigatorKey: todoDeepLinkNavigatorKey,
         theme: buildTheme(AppTokens.light),
         darkTheme: buildTheme(AppTokens.dark),
         themeMode: themeMode.themeMode,
         home: const ChatPage(),
-        routes: <String, WidgetBuilder>{
-          '/settings': (_) => const SettingsPage(),
-          '/data-center': (_) => const DataCenterPage(),
-          '/today': (_) => const TodayPage(),
-          '/tools': (_) => const LocalToolsPage(),
-          '/personal-memory': (_) => const PersonalMemoryPage(),
-          // CC 入口页（对话页浮层图标点开的落点 · 品牌改版）。
-          '/hub': (_) => const HubPage(),
+        onGenerateRoute: (settings) {
+          final builder = _islandRoutes[settings.name];
+          return builder == null
+              ? null
+              : IslandRoute<void>(settings: settings, builder: builder);
         },
       ),
     );
@@ -132,3 +136,18 @@ final NotifierProvider<AppThemeModeNotifier, AppThemeMode>
 appThemeModeProvider = NotifierProvider<AppThemeModeNotifier, AppThemeMode>(
   AppThemeModeNotifier.new,
 );
+
+final _islandRoutes = <String, WidgetBuilder>{
+  IslandDestination.settings.route: (_) => const SettingsPage.overview(),
+  '/data-center': (_) => const DataCenterPage(),
+  IslandDestination.today.route: (_) => const TodayPage(),
+  IslandDestination.plan.route: (_) => const DailyPlanPage(),
+  IslandDestination.tools.route: (_) => const LocalToolsPage(),
+  IslandDestination.tasks.route: (_) => const ScheduledTaskCenterPage(),
+  '/budget': (_) => budgetPage,
+  for (final destination in islandDefaultOrder)
+    if (destination.module case final module?)
+      destination.route: (_) => ModuleListPage(module: module),
+  '/personal-memory': (_) => const PersonalMemoryPage(),
+  '/hub': (_) => const TodayPage(),
+};

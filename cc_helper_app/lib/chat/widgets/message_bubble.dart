@@ -18,7 +18,6 @@
 //     用户 = 蓝底泡（r-blk 20、右下 8）；颜色随真源 C 词汇。
 // ============================================================================
 
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -26,97 +25,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens/app_tokens.dart';
 import '../../widgets/line_icons.dart';
 import '../attachment.dart';
-import '../capsule_state.dart';
+import '../attachment_rules.dart';
 import '../chat_state.dart';
 import '../composer_rules.dart' show kMaxInputChars;
 import '../voice_playback_service.dart';
+import 'attachment_widgets.dart';
 
-/// 附件类型图标（缩略图不可用时的替代；文本类附件本来就没有缩略图）。
-String attachmentTypeIcon(ChatAttachment attachment) {
-  return switch (attachment.kind) {
-    AttachmentKind.image => 'image',
-    AttachmentKind.pdf => 'file',
-    _ => 'file',
-  };
-}
-
-/// 附件缩略图（输入区附件条与消息气泡共用）。
-///
-/// · 图片 → 图片本身；PDF → 首页；
-/// · 文本类没有缩略图 → 类型图标；
-/// · 缓存文件已不在（系统清过缓存）或解码失败 → [fallbackToIcon] 为 true
-///   时退回类型图标，为 false 时**不占位**（气泡据此只显示文件名）。
-///
-/// ⚠️ 只读 `cacheDir/attachments/` 里的本地产物，**不出网**；按 [size]
-///   解码（`cacheWidth` / `cacheHeight`），不把原图整个读进内存。
-class AttachmentThumb extends StatelessWidget {
-  /// 构造缩略图。
-  const AttachmentThumb({
-    super.key,
-    required this.attachment,
-    this.size = 40,
-    this.fallbackToIcon = true,
-  });
-
-  /// 附件元数据。
-  final ChatAttachment attachment;
-
-  /// 边长（正方形）。
-  final double size;
-
-  /// 缩略图不可用时是否退回类型图标（false = 不占位）。
-  final bool fallbackToIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
-    final textual = attachment.isTextual();
-    final fileExists = attachmentThumbFileExists(attachment);
-    if (fileExists) {
-      // 按显示尺寸 × 屏幕密度解码（原图 1500px 级，整张解码占内存）。
-      final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
-      final file = File(attachmentThumbPath(attachment)!);
-      return ClipRRect(
-        key: const Key('attachment-thumb'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-        child: Image.file(
-          file,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          cacheWidth: pixels,
-          cacheHeight: pixels,
-          excludeFromSemantics: true,
-          errorBuilder: (context, error, stackTrace) =>
-              _icon(tokens, fallbackToIcon),
-        ),
-      );
-    }
-    // 图片 / PDF 的文件已丢失：气泡里只留文件名，不占位。
-    if (!textual && !fallbackToIcon) return const SizedBox.shrink();
-    return _icon(tokens, true);
-  }
-
-  Widget _icon(AppTokenSet tokens, bool show) {
-    if (!show) return const SizedBox.shrink();
-    return Container(
-      key: const Key('attachment-type-icon'),
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: tokens.color('blue-bg'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-      ),
-      child: Center(
-        child: LineIcon(
-          attachmentTypeIcon(attachment),
-          size: size * 0.55,
-          color: tokens.color('blue-d'),
-        ),
-      ),
-    );
-  }
-}
+export 'attachment_widgets.dart' show AttachmentThumb, attachmentTypeIcon;
 
 /// 单条消息气泡。
 class MessageBubble extends StatelessWidget {
@@ -145,72 +60,101 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final isUser = entry.role == ChatRole.user;
+    final isVoiceUser = isUser && entry.voiceStatus != null;
+    final hasBubble = isUser && !isVoiceUser;
+    final foreground = tokens.color(hasBubble ? 'on-user' : 'text');
     final failed = entry.status == ChatStatus.failed;
     final voicePending = entry.voiceStatus == VoiceMessageStatus.processing;
     final voiceFailed = entry.voiceStatus == VoiceMessageStatus.failed;
+    final pureAttachment =
+        isUser &&
+        entry.attachments.isNotEmpty &&
+        entry.text == attachmentMessagePlaceholder(entry.attachments);
+    final imageTiles = <AttachmentImageTile>[
+      if (isUser)
+        for (final (index, attachment) in entry.attachments.indexed)
+          if (attachment.isImage())
+            AttachmentImageTile(index: index, attachment: attachment),
+    ];
+    final files = <(int, ChatAttachment)>[
+      if (isUser)
+        for (final (index, attachment) in entry.attachments.indexed)
+          if (!attachment.isImage()) (index, attachment),
+    ];
 
-    // 用户泡最大宽 = 内容宽 76%（上限 300dp）——design-spec §2.2；
-    // agent 消息是整块通栏 block 卡（方向 C 原型 .blk），不限宽。
+    // 用户消息使用原型深色气泡；语音消息使用独立语音面；助手保持无底回复。
     final bubble = LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : 300.0;
-        final maxWidth = math.min(available * 0.76, 300.0);
+        final maxWidth = math.min(available * 0.88, 360.0);
         return Container(
           constraints: isUser ? BoxConstraints(maxWidth: maxWidth) : null,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          width: isUser ? null : double.infinity,
+          padding: hasBubble
+              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
+              : EdgeInsets.zero,
           decoration: BoxDecoration(
-            color: tokens.color(isUser ? 'blue' : 'block'),
+            color: hasBubble ? tokens.color('user') : null,
             borderRadius: isUser
                 ? BorderRadius.only(
                     topLeft: tokens.radius('r-blk'),
                     topRight: tokens.radius('r-blk'),
                     bottomLeft: tokens.radius('r-blk'),
-                    bottomRight: tokens.radius('r-xs'),
+                    bottomRight: tokens.radius('r-tail'),
                   )
-                : BorderRadius.all(tokens.radius('r-blk')),
+                : BorderRadius.zero,
           ),
           child: Stack(
             children: <Widget>[
               Padding(
                 padding: EdgeInsets.only(right: failed ? 20 : 0),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: isVoiceUser
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    // 带附件的用户消息：正文上方一行紧凑附件行（只显示元数据）。
-                    if (entry.attachment case final attachment?) ...<Widget>[
-                      _attachmentRow(tokens, attachment),
-                      const SizedBox(height: 4),
-                    ],
-                    if (entry.voiceStatus != null) ...<Widget>[
-                      _voiceHeader(tokens, isUser, voicePending),
-                      const SizedBox(height: 6),
-                      _voicePlaybackControl(tokens),
-                      const SizedBox(height: 6),
-                    ],
-                    if (voicePending || (voiceFailed && entry.text.isEmpty))
-                      Text(
-                        voicePending ? '正在转成文字…' : '语音未能处理',
-                        key: Key(
-                          voicePending
-                              ? 'chat-voice-processing'
-                              : 'chat-voice-failed',
+                    // 图片网格（单图更大，多图 2/3 列）+ 文件卡；点图片全屏预览。
+                    if (imageTiles.isNotEmpty) ...<Widget>[
+                      AttachmentImageGrid(
+                        tiles: imageTiles,
+                        onTap: (position) => openAttachmentPreview(
+                          context,
+                          images: <ChatAttachment>[
+                            for (final tile in imageTiles) tile.attachment,
+                          ],
+                          initialIndex: position,
                         ),
-                        style: TextStyle(
-                          fontSize: AppFontScale.bodySmall.size,
-                          height: AppFontScale.bodySmall.lineHeight,
-                          color: tokens.color(isUser ? 'chart-text' : 'text'),
-                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    for (final (index, attachment) in files) ...<Widget>[
+                      MessageFileCard(
+                        attachment: attachment,
+                        foreground: foreground,
+                        titleKey: Key('chat-attachment-row-$index'),
+                        detailKey: Key('chat-attachment-row-detail-$index'),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    if (entry.voiceStatus != null)
+                      _VoiceMessagePanel(
+                        key: ValueKey(entry.id),
+                        entry: entry,
+                        service: voicePlayback,
+                        foreground: tokens.color('on-voice'),
+                        pending: voicePending,
+                        failed: voiceFailed,
                       )
-                    else
+                    else if (!pureAttachment)
                       SelectableText(
                         entry.text,
                         style: TextStyle(
                           fontSize: AppFontScale.body.size,
                           height: AppFontScale.body.lineHeight,
-                          color: tokens.color(isUser ? 'chart-text' : 'text'),
+                          color: foreground,
                         ),
                       ),
                   ],
@@ -223,7 +167,7 @@ class MessageBubble extends StatelessWidget {
                   child: LineIcon(
                     'alert',
                     size: 16,
-                    color: tokens.color('danger'),
+                    color: hasBubble ? foreground : tokens.color('danger'),
                   ),
                 ),
             ],
@@ -271,7 +215,7 @@ class MessageBubble extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: _actionRow(context, tokens),
           ),
-        if (entry.status == ChatStatus.queued)
+        if (entry.status == ChatStatus.queued && !voicePending)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: _pill(context, tokens, '排队中'),
@@ -286,6 +230,26 @@ class MessageBubble extends StatelessWidget {
       ],
     );
 
+    if (pureAttachment) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            Flexible(
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label:
+                    '附件：${attachmentSummaryLabel(entry.attachments)}',
+                child: body,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (isUser) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -296,128 +260,8 @@ class MessageBubble extends StatelessWidget {
       );
     }
 
-    // agent = 整块通栏 block 卡（无头像；方向 C 原型 .blk）。
+    // Assistant messages occupy the available width like the prototype reply card.
     return Padding(padding: const EdgeInsets.only(bottom: 12), child: body);
-  }
-
-  Widget _voicePlaybackControl(AppTokenSet tokens) {
-    final service = voicePlayback;
-    if (service == null) {
-      return Row(
-        key: Key('chat-voice-playback-row-${entry.id}'),
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          OutlinedButton.icon(
-            key: Key('chat-voice-play-${entry.id}'),
-            onPressed: null,
-            icon: const Icon(Icons.play_arrow, size: 18),
-            label: const Text('播放语音'),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '仅本次打开期间可回放',
-            key: Key('chat-voice-unavailable-${entry.id}'),
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              color: tokens.color('sub'),
-            ),
-          ),
-        ],
-      );
-    }
-    return AnimatedBuilder(
-      animation: Listenable.merge(<Listenable>[
-        service.playingEntryId,
-        service.cacheRevision,
-      ]),
-      builder: (context, _) {
-        final available = service.hasAudio(entry.id);
-        final playing = service.playingEntryId.value == entry.id;
-        return Row(
-          key: Key('chat-voice-playback-row-${entry.id}'),
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            OutlinedButton.icon(
-              key: Key('chat-voice-play-${entry.id}'),
-              onPressed: available ? () => service.toggle(entry.id) : null,
-              icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 18),
-              label: Text(playing ? '暂停语音' : '播放语音'),
-            ),
-            if (!available) ...<Widget>[
-              const SizedBox(width: 8),
-              Text(
-                '仅本次打开期间可回放',
-                key: Key('chat-voice-unavailable-${entry.id}'),
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _voiceHeader(AppTokenSet tokens, bool isUser, bool processing) {
-    final color = tokens.color(isUser ? 'chart-text' : 'text');
-    final seconds = math.max(
-      1,
-      ((entry.voiceDuration?.inMilliseconds ?? 0) / 1000).ceil(),
-    );
-    return Semantics(
-      label: '语音，$seconds 秒${processing ? '，正在转成文字' : ''}',
-      child: ExcludeSemantics(
-        child: Row(
-          key: const Key('chat-voice-message-header'),
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            LineIcon('voice', size: 22, color: color),
-            const SizedBox(width: 6),
-            Text(
-              '$seconds″',
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 紧凑附件行：缩略图（图片 / PDF 首页）或类型图标 + 文件名。
-  ///
-  /// 缓存文件已被系统清掉 → 图片 / PDF **只显示文件名**（不占位）。
-  Widget _attachmentRow(AppTokenSet tokens, ChatAttachment attachment) {
-    final textual = attachment.isTextual();
-    final showLeading = textual || attachmentThumbFileExists(attachment);
-    return Row(
-      key: const Key('chat-attachment-row'),
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        AttachmentThumb(
-          attachment: attachment,
-          size: 28,
-          fallbackToIcon: textual,
-        ),
-        if (showLeading) const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            attachment.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              height: AppFontScale.micro.lineHeight,
-              color: tokens.color('chart-text'),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 
   /// 失败态的动作行（「重试」/「放弃」，热区 ≥44dp）。
@@ -430,7 +274,7 @@ class MessageBubble extends StatelessWidget {
             context,
             tokens,
             '重试',
-            tokens.color('blue-d'),
+            tokens.color('green'),
             onRetry,
             actionKey: const Key('chat-retry-button'),
           ),
@@ -483,7 +327,7 @@ class MessageBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: tokens.color('block2'),
+        color: tokens.color('block'),
         borderRadius: BorderRadius.all(tokens.radius('r-pill')),
       ),
       child: Text(
@@ -492,9 +336,291 @@ class MessageBubble extends StatelessWidget {
           fontSize: AppFontScale.micro.size,
           fontWeight: AppFontScale.micro.weight,
           height: AppFontScale.micro.lineHeight,
-          color: tokens.color('text-2'),
+          color: tokens.color('text'),
         ),
       ),
     );
   }
+}
+
+/// 语音消息面：短按播放，长按 0.5 秒弹「转文字」，选中后才展开转写。
+class _VoiceMessagePanel extends StatefulWidget {
+  const _VoiceMessagePanel({
+    super.key,
+    required this.entry,
+    required this.service,
+    required this.foreground,
+    required this.pending,
+    required this.failed,
+  });
+
+  final ChatEntry entry;
+  final VoicePlaybackService? service;
+  final Color foreground;
+  final bool pending;
+  final bool failed;
+
+  @override
+  State<_VoiceMessagePanel> createState() => _VoiceMessagePanelState();
+}
+
+class _VoiceMessagePanelState extends State<_VoiceMessagePanel> {
+  bool _showTranscript = false;
+
+  int get _seconds => math.max(
+    1,
+    ((widget.entry.voiceDuration?.inMilliseconds ?? 0) / 1000).ceil(),
+  );
+
+  Future<void> _openTranscribeMenu(BuildContext buttonContext) async {
+    if (widget.entry.text.isEmpty) return;
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    final origin = box.localToGlobal(Offset.zero, ancestor: overlay);
+    final top = origin.dy > MediaQuery.paddingOf(context).top + 65
+        ? origin.dy - 59
+        : origin.dy + box.size.height + 8;
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final selected = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromSize(
+        Rect.fromLTWH(origin.dx + box.size.width - 86, top, 86, 50),
+        overlay.size,
+      ),
+      color: tokens.color('card'),
+      constraints: const BoxConstraints(minWidth: 86, maxWidth: 86),
+      menuPadding: const EdgeInsets.all(5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(13),
+        side: BorderSide(color: tokens.color('line')),
+      ),
+      items: [
+        PopupMenuItem<bool>(
+          key: Key('chat-voice-transcribe-menu-${widget.entry.id}'),
+          value: true,
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: const Text('转文字', style: TextStyle(fontSize: 13)),
+        ),
+      ],
+    );
+    if (mounted && selected == true) setState(() => _showTranscript = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = widget.entry;
+    final service = widget.service;
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    return Column(
+      key: Key('chat-voice-unit-${entry.id}'),
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            service?.playingEntryId,
+            service?.cacheRevision,
+          ]),
+          builder: (context, _) {
+            final available = service?.hasAudio(entry.id) ?? false;
+            final playing = service?.playingEntryId.value == entry.id;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Builder(
+                  builder: (buttonContext) => Semantics(
+                    label: '${playing ? '暂停' : '播放'}$_seconds秒语音',
+                    button: true,
+                    enabled: available,
+                    onLongPressHint: entry.text.isEmpty ? null : '转文字',
+                    child: GestureDetector(
+                      key: Key('chat-voice-play-${entry.id}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: available ? () => service!.toggle(entry.id) : null,
+                      onLongPress: entry.text.isEmpty
+                          ? null
+                          : () => _openTranscribeMenu(buttonContext),
+                      child: ExcludeSemantics(
+                        child: _bubble(tokens, playing, available),
+                      ),
+                    ),
+                  ),
+                ),
+                if (!available && !widget.pending)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '仅本次打开期间可回放',
+                      key: Key('chat-voice-unavailable-${entry.id}'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: tokens.color('sub'),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (widget.pending || (widget.failed && entry.text.isEmpty))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              widget.pending ? '正在转成文字…' : '语音未能处理',
+              key: Key(
+                widget.pending ? 'chat-voice-processing' : 'chat-voice-failed',
+              ),
+              style: TextStyle(fontSize: 13, color: tokens.color('sub')),
+            ),
+          )
+        else if (_showTranscript || widget.failed)
+          Container(
+            constraints: const BoxConstraints(maxWidth: 276),
+            margin: const EdgeInsets.only(top: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.color('card'),
+              borderRadius: const BorderRadius.all(Radius.circular(15))
+                  .copyWith(topRight: const Radius.circular(5)),
+            ),
+            child: SelectableText(
+              entry.text,
+              key: Key('chat-voice-transcript-${entry.id}'),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.8,
+                color: tokens.color('text'),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _bubble(AppTokenSet tokens, bool playing, bool available) {
+    final id = widget.entry.id;
+    final short = _seconds <= 10;
+    final ink = widget.foreground;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          key: Key('chat-voice-playback-row-$id'),
+          width: short ? 180 : 224,
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+          decoration: BoxDecoration(
+            color: tokens.color('voice'),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(17),
+              topRight: Radius.circular(17),
+              bottomLeft: Radius.circular(17),
+              bottomRight: Radius.circular(5),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                playing ? Icons.pause : Icons.play_arrow,
+                size: 20,
+                color: available ? ink : ink.withValues(alpha: .45),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: StreamBuilder<Duration>(
+                  stream: widget.service?.positionsFor(id),
+                  builder: (context, snapshot) {
+                    final elapsed = snapshot.data?.inMilliseconds ?? 0;
+                    final duration =
+                        widget.entry.voiceDuration?.inMilliseconds ?? 0;
+                    final progress = playing && duration > 0
+                        ? elapsed / duration
+                        : 0.0;
+                    return CustomPaint(
+                      size: const Size(double.infinity, 28),
+                      painter: _VoiceWave(ink, short ? 12 : 16, progress),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '$_seconds″',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (playing)
+          for (final (left, bottom, size, alpha) in const [
+            (-18.0, -7.0, 5.0, .85),
+            (-25.0, -7.0, 4.0, .55),
+            (-11.0, -13.0, 3.0, .4),
+          ])
+            Positioned(
+              left: left,
+              bottom: bottom,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: tokens.color('voice-accent').withValues(alpha: alpha),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _VoiceWave extends CustomPainter {
+  const _VoiceWave(this.ink, this.count, this.progress);
+  final Color ink;
+  final int count;
+  final double progress;
+  static const _bars = [
+    7,
+    12,
+    19,
+    10,
+    25,
+    16,
+    11,
+    22,
+    27,
+    16,
+    7,
+    13,
+    23,
+    18,
+    10,
+    20,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < count; i++) {
+      paint.color = ink.withValues(alpha: i / count < progress ? .35 : .8);
+      final x = 1 + (size.width - 2) * i / (count - 1);
+      final y = (size.height - _bars[i]) / 2 + 1;
+      canvas.drawLine(Offset(x, y), Offset(x, size.height - y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_VoiceWave oldDelegate) =>
+      oldDelegate.ink != ink ||
+      oldDelegate.count != count ||
+      oldDelegate.progress != progress;
 }

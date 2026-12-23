@@ -42,6 +42,7 @@ import '../../core_logic/ledger/budget.dart'
         budgetIsMonthKey,
         budgetIsPeriod,
         budgetIsPeriodType,
+        budgetIsWeeklyFirstDueDate,
         budgetPermilleText,
         budgetPeriodTypeCustom,
         budgetPeriodTypeMonth,
@@ -206,6 +207,7 @@ abstract class _LedgerBudgetTool extends ToolSpec {
 
 /// 订阅周期中文标签（只做展示，不参与任何判定）。
 String subscriptionPeriodLabel(String period) => switch (period) {
+  'weekly' => '每周',
   'quarterly' => '每季度',
   'yearly' => '每年',
   _ => '每月',
@@ -218,9 +220,11 @@ String subscriptionPeriodLabel(String period) => switch (period) {
 /// （查询卡的订阅行、删除候选行、删除确认单问句）都用这一个拼法，避免各写一套
 /// 文案后漂移（C10 / C12）。
 String subscriptionIdentityLabel(Subscription subscription) =>
-    '${subscriptionPeriodLabel(subscription.period)} · '
-    '扣款日 ${subscription.dayOfMonth} 号 · '
-    '首次扣款 ${subscription.startMonthKey}';
+    subscription.period == 'weekly'
+    ? '每周 · 首期扣款 ${subscription.firstDueDate}'
+    : '${subscriptionPeriodLabel(subscription.period)} · '
+          '扣款日 ${subscription.dayOfMonth} 号 · '
+          '首次扣款 ${subscription.startMonthKey}';
 
 /// 待确认账单行文案：`扣款日 YYYY-MM-DD · 首次扣款 YYYY-MM`（单点拼法）。
 ///
@@ -459,9 +463,6 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
     final snapshot = await snapshotOf(commands);
     // 当期适用预算：周期区间与所查月份有交集。**同一天**至多一条生效——
     // 写侧拒绝区间重叠，读侧也把区间重叠判损坏（store.loadState）。
-    // ⚠️ 已知口径缝隙：同一月里两条**互不重叠**的自定义周期可合法并存
-    // （写侧只按日期区间判重叠），本月查询会命中多条 → 这里取最后一条
-    // （卡片只有一行预算）；是否改成「同一个月至多一条」需另定口径。
     MonthlyBudget? budget;
     ({String start, String end})? budgetRange;
     for (final candidate in snapshot.budgets) {
@@ -476,6 +477,10 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
       }
       budget = candidate;
       budgetRange = range;
+      if (range.start.compareTo(ctx.todayIso()) <= 0 &&
+          range.end.compareTo(ctx.todayIso()) >= 0) {
+        break;
+      }
     }
     // 未设预算 → 如实按所查月份呈现已支出（不拿别的周期凑数）。
     final range = budgetRange ?? budgetRangeOfKey(month)!;
@@ -486,6 +491,9 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
     );
     final pendingBills = snapshot.bills
         .where((PendingBill b) => b.monthKey == month && b.isPending)
+        .toList();
+    final deferredBills = snapshot.bills
+        .where((PendingBill b) => b.monthKey == month && b.isDeferred)
         .toList();
     if (budget == null) {
       return ToolResult(
@@ -500,6 +508,8 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
             numberField('已支出', formatMoney(spentCents)),
             if (pendingBills.isNotEmpty)
               numberField('待确认账单', '${pendingBills.length} 笔'),
+            if (deferredBills.isNotEmpty)
+              numberField('已延后账单', '${deferredBills.length} 笔'),
           ],
           disclosures: const <CardDisclosure>[
             CardDisclosure(text: '说「本月预算设为 5000 元」可以设置预算。', tone: 'hint'),
@@ -511,6 +521,7 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
           'budgetCents': 0,
           'spentCents': spentCents,
           'pendingBills': pendingBills.length,
+          'deferredBills': deferredBills.length,
         },
       );
     }
@@ -537,6 +548,8 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
           numberField('已用', budgetPermilleText(permille)),
           if (pendingBills.isNotEmpty)
             numberField('待确认账单', '${pendingBills.length} 笔'),
+          if (deferredBills.isNotEmpty)
+            numberField('已延后账单', '${deferredBills.length} 笔'),
         ],
       ),
       data: <String, Object>{
@@ -549,6 +562,7 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
         'spentCents': spentCents,
         'usedPermille': permille ?? 0,
         'pendingBills': pendingBills.length,
+        'deferredBills': deferredBills.length,
       },
     );
   }
@@ -561,8 +575,9 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
     : super(
         id: 'ledger.subscription.add',
         description:
-            '登记一项订阅或固定支出：名称、每期金额、周期（每月 / 每季度 / 每年）、'
+            '登记一项订阅或固定支出：名称、每期金额、周期（每月 / 每季度 / 每年 / 每周）、'
             '首次扣款月（YYYY-MM，周期从哪个月开始算）、扣款日（1–31 号）。'
+            '每周订阅改给首期扣款日期 YYYY-MM-DD。'
             '只登记，到扣款日会生成一条待确认账单，'
             '由用户确认才入账，不会自动记账。',
         jsonSchema: _schema,
@@ -582,8 +597,14 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
       },
       'period': <String, Object>{
         'type': 'string',
-        'enum': <String>['monthly', 'quarterly', 'yearly'],
-        'description': '周期：monthly 每月 / quarterly 每季度 / yearly 每年；默认每月。',
+        'enum': <String>['monthly', 'quarterly', 'yearly', 'weekly'],
+        'description':
+            '周期：monthly 每月 / quarterly 每季度 / yearly 每年 / weekly 每周；'
+            '默认每月。',
+      },
+      'firstDueDate': <String, Object>{
+        'type': 'string',
+        'description': '每周订阅的首期扣款日期 YYYY-MM-DD（weekly 时必填）。',
       },
       'dayOfMonth': <String, Object>{
         'type': 'integer',
@@ -624,27 +645,45 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
     if (!amount.isOk) {
       return failOf(errSubscriptionAmountInvalid, summary: '订阅没记上');
     }
-    final dayRaw = args['dayOfMonth'];
-    if (dayRaw == null) {
-      return askField('dayOfMonth', '每月几号扣款？说个 1 到 31 号。');
-    }
-    final dayOfMonth = dayRaw is num
-        ? dayRaw.toInt()
-        : int.tryParse(dayRaw.toString());
-    if (dayOfMonth == null) {
-      return failOf(errSubscriptionDayInvalid, summary: '订阅没记上');
-    }
     final period = asString(args['period']) ?? 'monthly';
     if (!budgetIsPeriod(period)) {
       return failOf(errSubscriptionPeriodInvalid, summary: '订阅没记上');
     }
-    final startMonthArg = asString(args['startMonthKey']);
-    if (startMonthArg == null || startMonthArg.trim().isEmpty) {
-      return askField('startMonthKey', '第一次扣款是哪个月？写成 YYYY-MM，比如 2026-02。');
-    }
-    final startMonthKey = startMonthArg.trim();
-    if (!budgetIsMonthKey(startMonthKey)) {
-      return failOf(errSubscriptionStartMonthInvalid, summary: '订阅没记上');
+    final weekly = period == 'weekly';
+    var dayOfMonth = 0;
+    var startMonthKey = '';
+    var firstDueDate = '';
+    if (weekly) {
+      final firstRaw = asString(args['firstDueDate']);
+      if (firstRaw == null || firstRaw.trim().isEmpty) {
+        return askField('firstDueDate', '第一次扣款是哪一天？写成 YYYY-MM-DD。');
+      }
+      firstDueDate = firstRaw.trim();
+      if (!budgetIsWeeklyFirstDueDate(firstDueDate)) {
+        return failOf(errSubscriptionFirstDueDateInvalid, summary: '订阅没记上');
+      }
+      startMonthKey = firstDueDate.substring(0, 7);
+      dayOfMonth = int.parse(firstDueDate.substring(8, 10));
+    } else {
+      final dayRaw = args['dayOfMonth'];
+      if (dayRaw == null) {
+        return askField('dayOfMonth', '每月几号扣款？说个 1 到 31 号。');
+      }
+      final parsedDay = dayRaw is num
+          ? dayRaw.toInt()
+          : int.tryParse(dayRaw.toString());
+      if (parsedDay == null) {
+        return failOf(errSubscriptionDayInvalid, summary: '订阅没记上');
+      }
+      dayOfMonth = parsedDay;
+      final startMonthArg = asString(args['startMonthKey']);
+      if (startMonthArg == null || startMonthArg.trim().isEmpty) {
+        return askField('startMonthKey', '第一次扣款是哪个月？写成 YYYY-MM，比如 2026-02。');
+      }
+      startMonthKey = startMonthArg.trim();
+      if (!budgetIsMonthKey(startMonthKey)) {
+        return failOf(errSubscriptionStartMonthInvalid, summary: '订阅没记上');
+      }
     }
     final categoryArg = asString(args['category']);
     var categoryId = 'otherExpense';
@@ -668,6 +707,7 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
       period: period,
       startMonthKey: startMonthKey,
       dayOfMonth: dayOfMonth,
+      firstDueDate: firstDueDate,
     );
     if (!outcome.ok) return failOf(outcome.reason, summary: '订阅没记上');
     final created = Subscription.fromMap(
@@ -694,8 +734,12 @@ class LedgerSubscriptionAddTool extends _LedgerBudgetTool {
           field('名称', created.name),
           numberField('每期金额', formatMoney(created.amountCents)),
           field('周期', subscriptionPeriodLabel(created.period)),
-          field('首次扣款月', created.startMonthKey),
-          field('扣款日', '${created.dayOfMonth} 号'),
+          if (created.period == 'weekly')
+            field('首期扣款', created.firstDueDate)
+          else ...<CardField>[
+            field('首次扣款月', created.startMonthKey),
+            field('扣款日', '${created.dayOfMonth} 号'),
+          ],
           field(
             '分类',
             ledgerCategoryName(created.categoryId) ?? created.categoryId,
@@ -774,7 +818,7 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
         id: 'ledger.subscription.query',
         description:
             '查已登记的订阅和待确认账单：每项订阅的名称、金额、周期、扣款日，'
-            '以及本月待确认的账单（金额与扣款日）。',
+            '以及待确认的账单（金额与扣款日）。',
         jsonSchema: _schema,
       );
 
@@ -784,7 +828,7 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
       'keyword': <String, Object>{'type': 'string', 'description': '订阅名称关键词。'},
       'month': <String, Object>{
         'type': 'string',
-        'description': '账单月份 YYYY-MM，默认本月。',
+        'description': '账单月份 YYYY-MM，默认含截至本月的历史待处理账单。',
       },
     },
   };
@@ -808,17 +852,25 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
           .where((Subscription s) => s.name.contains(keyword))
           .toList();
     }
+    final byId = {
+      for (final subscription in subscriptions) subscription.id: subscription,
+    };
+    final explicitMonth = asString(args['month']) != null;
+    final pendingBills = <PendingBill>[];
     final billsBySubscription = <String, PendingBill>{};
+    var deferredCount = 0;
     for (final bill in snapshot.bills) {
-      if (bill.monthKey != month || !bill.isPending) continue;
-      if (keyword != null &&
-          keyword.isNotEmpty &&
-          !subscriptions.any((Subscription s) => s.id == bill.subscriptionId)) {
+      if (!byId.containsKey(bill.subscriptionId)) continue;
+      if (explicitMonth
+          ? bill.monthKey != month
+          : bill.monthKey.compareTo(month) > 0) {
         continue;
       }
+      if (bill.isDeferred) deferredCount++;
+      if (!bill.isPending) continue;
+      pendingBills.add(bill);
       billsBySubscription[bill.subscriptionId] = bill;
     }
-    final pendingBills = billsBySubscription.values.toList();
     if (subscriptions.isEmpty && pendingBills.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,
@@ -844,24 +896,13 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
     }
     final rows = <CardRow>[];
     for (final bill in pendingBills) {
-      final subscription = snapshot.subscriptions.firstWhere(
-        (Subscription s) => s.id == bill.subscriptionId,
-        orElse: () => const Subscription(
-          id: '',
-          name: '',
-          amountCents: 0,
-          categoryId: '',
-          period: '',
-          dayOfMonth: 0,
-          startMonthKey: '',
-          active: false,
-          createdAt: 0,
-        ),
-      );
-      if (subscription.id.isEmpty) continue;
+      final subscription = byId[bill.subscriptionId]!;
+      final name = bill.subscriptionName.isEmpty
+          ? subscription.name
+          : bill.subscriptionName;
       rows.add(
         CardRow(
-          title: '待确认 · ${subscription.name}',
+          title: '待确认 · $name',
           // 本站也有「同名同额同周期同扣款日、只有锚不同」的两张账单：
           // 卡上同样只显示名称 / 扣款日 / 金额 → tag 必须带锚点（D1）。
           tag: billDueDateTag(bill.dueDateKey, subscription.startMonthKey),
@@ -901,12 +942,14 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
         kind: CardKind.query,
         module: CardModule.ledger,
         summary:
-            '共 ${subscriptions.length} 项订阅，$month 待确认 ${pendingBills.length} 笔',
+            '共 ${subscriptions.length} 项订阅，${explicitMonth ? '' : '截至'}$month 待确认 ${pendingBills.length} 笔'
+            '${deferredCount > 0 ? '（已延后 $deferredCount 笔）' : ''}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
           if (pendingBills.isNotEmpty)
             numberField('待确认合计', formatMoney(pendingTotal)),
+          if (deferredCount > 0) numberField('已延后账单', '$deferredCount 笔'),
         ],
         rows: rows,
         pageHint: pendingBills.isNotEmpty ? '说「确认入账 + 名称」可以把待确认账单记进来。' : null,
@@ -924,6 +967,7 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
               'period': s.period,
               'startMonthKey': s.startMonthKey,
               'dayOfMonth': s.dayOfMonth,
+              'firstDueDate': s.firstDueDate,
               'active': s.active,
             },
         ],
@@ -936,6 +980,7 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
               'amountCents': b.amountCents,
             },
         ],
+        'deferredBills': deferredCount,
       },
     );
   }
@@ -1395,7 +1440,7 @@ class LedgerSubscriptionDeleteTool extends _LedgerBudgetTool {
     : super(
         id: 'ledger.subscription.delete',
         description:
-            '删除一项订阅登记。待确认与已忽略账单一并删，已确认入账的历史账目不受影响。'
+            '删除一项订阅登记。待确认、已延后与已忽略账单一并删，已确认入账的历史账目不受影响。'
             '不可撤销，必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
@@ -1449,7 +1494,10 @@ class LedgerSubscriptionDeleteTool extends _LedgerBudgetTool {
         question:
             '要删掉「${subscription.name}」'
             '（${subscriptionIdentityLabel(subscription)}）这项订阅吗？',
-        scope: '待确认与已忽略账单一并删；已经确认入账的历史账目不受影响。',
+        scope: subscriptionDeletionScope(
+          (await snapshotOf(commands)).bills,
+          subscription.id,
+        ),
         irreversible: '此操作不可撤销。',
       );
       return ToolResult(
@@ -1630,4 +1678,15 @@ class LedgerSubscriptionSetActiveTool extends _LedgerBudgetTool {
     if (aActive == null || bActive == null) return false;
     return aActive == bActive;
   }
+}
+
+/// 按状态列出删除订阅涉及的账单。
+String subscriptionDeletionScope(List<PendingBill> bills, String id) {
+  final counts = <String, int>{};
+  for (final bill in bills) {
+    if (bill.subscriptionId == id) {
+      counts.update(bill.status, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
+  return '将删除待确认 ${counts["pending"] ?? 0} 笔、已延后 ${counts["deferred"] ?? 0} 笔、已忽略 ${counts["dismissed"] ?? 0} 笔。已确认 ${counts["confirmed"] ?? 0} 笔及对应账目保留。';
 }

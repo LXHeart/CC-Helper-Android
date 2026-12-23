@@ -12,6 +12,8 @@
 
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/personal_memory_context.dart';
+import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/memory/personal_memory.dart';
 import 'package:cc_helper_app/memory/preference_store.dart';
 import 'package:cc_helper_app/memory/user_preference.dart';
@@ -42,24 +44,75 @@ void main() {
     isA<PersonalMemoryException>().having((error) => error.code, 'code', code),
   );
 
-  test('propose stays pending and is never sent; confirm activates it', () async {
+  test(
+    'propose stays pending and is never sent; confirm activates it',
+    () async {
+      await prefs.propose(
+        category: PreferenceCategory.diet,
+        title: '不吃辣',
+        content: '做菜和点餐都不放辣椒',
+        sourceDetail: '对话中提到',
+      );
+      var items = (await prefs.loadState()).items;
+      expect(items.single.status, PreferenceStatus.pending);
+      expect(items.single.confirmedAt, isNull);
+      expect(items.single.sourceDetail, '对话中提到');
+      expect(await prefs.readEnabled(), isEmpty);
+
+      await prefs.confirm(items.single);
+      items = (await prefs.loadState()).items;
+      expect(items.single.status, PreferenceStatus.active);
+      expect(items.single.confirmedAt, isNotNull);
+      expect((await prefs.readEnabled()).single.title, '不吃辣');
+    },
+  );
+
+  test('pending proposal can be edited, but stale input and active records are rejected', () async {
     await prefs.propose(
       category: PreferenceCategory.diet,
       title: '不吃辣',
-      content: '做菜和点餐都不放辣椒',
-      sourceDetail: '对话中提到',
+      content: '做菜不放辣椒',
     );
-    var items = (await prefs.loadState()).items;
-    expect(items.single.status, PreferenceStatus.pending);
-    expect(items.single.confirmedAt, isNull);
-    expect(items.single.sourceDetail, '对话中提到');
+    final pending = (await prefs.loadState()).items.single;
+    await prefs.edit(
+      pending,
+      category: PreferenceCategory.schedule,
+      title: '七点起床',
+      content: '周末也七点起床',
+      sourceDetail: '手动修改',
+    );
+    final edited = (await prefs.loadState()).items.single;
+    expect(edited.status, PreferenceStatus.pending);
+    expect(edited.category, PreferenceCategory.schedule);
+    expect(edited.title, '七点起床');
+    expect(edited.content, '周末也七点起床');
+    expect(edited.sourceDetail, '手动修改');
+    expect(edited.createdAt, pending.createdAt);
+    expect(edited.confirmedAt, isNull);
+    expect(edited.revision, pending.revision + 1);
     expect(await prefs.readEnabled(), isEmpty);
 
-    await prefs.confirm(items.single);
-    items = (await prefs.loadState()).items;
-    expect(items.single.status, PreferenceStatus.active);
-    expect(items.single.confirmedAt, isNotNull);
-    expect((await prefs.readEnabled()).single.title, '不吃辣');
+    await expectLater(
+      prefs.edit(
+        pending,
+        category: PreferenceCategory.schedule,
+        title: '八点起床',
+        content: '八点起床',
+      ),
+      fails('stale'),
+    );
+    await prefs.confirm(edited);
+    final active = (await prefs.loadState()).items.single;
+    expect((await prefs.readEnabled()).single.content, '周末也七点起床');
+    await expectLater(
+      prefs.edit(
+        active,
+        category: PreferenceCategory.schedule,
+        title: '八点起床',
+        content: '八点起床',
+      ),
+      fails('notPending'),
+    );
   });
 
   test('only one pending proposal at a time; reject clears the way', () async {
@@ -87,6 +140,43 @@ void main() {
     expect((await prefs.loadState()).items.single.title, '早起');
   });
 
+  test('edited then rejected proposal never reaches context; only the confirmed one does', () async {
+    await prefs.propose(
+      category: PreferenceCategory.diet,
+      title: '不吃辣',
+      content: '原本不放辣椒',
+    );
+    final pending = (await prefs.loadState()).items.single;
+    await prefs.edit(
+      pending,
+      category: PreferenceCategory.diet,
+      title: '不吃辣',
+      content: 'REJECTED-SENTINEL',
+    );
+    await prefs.reject((await prefs.loadState()).items.single);
+
+    await prefs.propose(
+      category: PreferenceCategory.schedule,
+      title: '七点起床',
+      content: 'CONFIRMED-SENTINEL',
+    );
+    await prefs.confirm((await prefs.loadState()).items.single);
+
+    const request = LlmRequest(
+      model: 'test',
+      messages: <ChatMessage>[ChatMessage(role: 'user', content: '忌口和起床怎么安排')],
+    );
+    final prepared = withCurrentPersonalMemory(
+      request,
+      const <PersonalMemory>[],
+      preferences: await prefs.readEnabled(),
+      userText: '忌口和起床怎么安排',
+    );
+    final body = prepared.messages.map((message) => message.content).join();
+    expect(body, contains('CONFIRMED-SENTINEL'));
+    expect(body, isNot(contains('REJECTED-SENTINEL')));
+  });
+
   test('disable and re-enable keep the record; forget deletes it', () async {
     await prefs.propose(
       category: PreferenceCategory.places,
@@ -97,32 +187,39 @@ void main() {
     await prefs.confirm(item);
     item = (await prefs.loadState()).items.single;
     await prefs.setEnabled(item, false);
-    expect((await prefs.loadState()).items.single.status,
-        PreferenceStatus.disabled);
+    expect(
+      (await prefs.loadState()).items.single.status,
+      PreferenceStatus.disabled,
+    );
     expect(await prefs.readEnabled(), isEmpty);
     item = (await prefs.loadState()).items.single;
     await prefs.setEnabled(item, true);
-    expect((await prefs.loadState()).items.single.status,
-        PreferenceStatus.active);
+    expect(
+      (await prefs.loadState()).items.single.status,
+      PreferenceStatus.active,
+    );
     item = (await prefs.loadState()).items.single;
     await prefs.forget(item);
     expect((await prefs.loadState()).items, isEmpty);
   });
 
-  test('pending items cannot be paused; stale revisions are rejected', () async {
-    await prefs.propose(
-      category: PreferenceCategory.spending,
-      title: '买菜渠道',
-      content: '周末去菜市场',
-    );
-    final pending = (await prefs.loadState()).items.single;
-    await expectLater(prefs.setEnabled(pending, false), fails('pending'));
-    await expectLater(prefs.reject(pending.copyWithStale()), fails('stale'));
-    await prefs.confirm(pending);
-    final active = (await prefs.loadState()).items.single;
-    await expectLater(prefs.confirm(active), fails('notPending'));
-    await expectLater(prefs.forget(pending), fails('stale'));
-  });
+  test(
+    'pending items cannot be paused; stale revisions are rejected',
+    () async {
+      await prefs.propose(
+        category: PreferenceCategory.spending,
+        title: '买菜渠道',
+        content: '周末去菜市场',
+      );
+      final pending = (await prefs.loadState()).items.single;
+      await expectLater(prefs.setEnabled(pending, false), fails('pending'));
+      await expectLater(prefs.reject(pending.copyWithStale()), fails('stale'));
+      await prefs.confirm(pending);
+      final active = (await prefs.loadState()).items.single;
+      await expectLater(prefs.confirm(active), fails('notPending'));
+      await expectLater(prefs.forget(pending), fails('stale'));
+    },
+  );
 
   test('corrupted envelope is reported, never silently emptied', () async {
     raw.seed(
@@ -194,14 +291,7 @@ void main() {
     });
 
     test('confidence outside 0-1 or not a number is corruption', () {
-      for (final value in <Object?>[
-        1.5,
-        -0.1,
-        '0.5',
-        true,
-        null,
-        double.nan,
-      ]) {
+      for (final value in <Object?>[1.5, -0.1, '0.5', true, null, double.nan]) {
         expect(
           UserPreference.decode(row(confidence: value)),
           isNull,
@@ -318,10 +408,10 @@ void main() {
         expect(loaded.state, 'ok');
         expect(loaded.items, isEmpty);
         expect(loaded.updatedAt, 7000);
-        expect(
-          loaded.rejectedCandidates,
-          const <RejectedCandidate>[first, second],
-        );
+        expect(loaded.rejectedCandidates, const <RejectedCandidate>[
+          first,
+          second,
+        ]);
         expect(loaded.toJson(), json);
       },
     );
@@ -444,79 +534,70 @@ void main() {
       },
     );
 
-    test(
-      'cooldown table keeps at most 50 records, evicting the oldest',
-      () {
-        final now = DateTime.fromMillisecondsSinceEpoch(1000000000000);
-        final nowMs = now.millisecondsSinceEpoch;
-        const cap = PreferenceStore.maxRejectedCandidates;
-        final existing = <RejectedCandidate>[
-          for (var index = 0; index < cap; index++)
-            RejectedCandidate(
-              category: 'diet',
-              content: '候选$index',
-              rejectedAt: nowMs - (100 - index) * 1000,
-            ),
-        ];
-        final next = PreferenceStore.recordRejection(
-          existing,
+    test('cooldown table keeps at most 50 records, evicting the oldest', () {
+      final now = DateTime.fromMillisecondsSinceEpoch(1000000000000);
+      final nowMs = now.millisecondsSinceEpoch;
+      const cap = PreferenceStore.maxRejectedCandidates;
+      final existing = <RejectedCandidate>[
+        for (var index = 0; index < cap; index++)
           RejectedCandidate(
-            category: 'schedule',
-            content: '七点起床',
-            rejectedAt: nowMs,
+            category: 'diet',
+            content: '候选$index',
+            rejectedAt: nowMs - (100 - index) * 1000,
           ),
-          now: now,
-        );
+      ];
+      final next = PreferenceStore.recordRejection(
+        existing,
+        RejectedCandidate(
+          category: 'schedule',
+          content: '七点起床',
+          rejectedAt: nowMs,
+        ),
+        now: now,
+      );
 
-        expect(next, hasLength(cap));
-        final contents = next.map((entry) => entry.content).toList();
-        expect(contents, isNot(contains('候选0'))); // 最旧被淘汰
-        expect(contents.first, '候选1');
-        expect(contents.last, '七点起床'); // 最新保留
-        for (var index = 1; index < next.length; index++) {
-          expect(
-            next[index].rejectedAt,
-            greaterThan(next[index - 1].rejectedAt),
-          );
-        }
-        // 入参列表不被修改。
-        expect(existing, hasLength(cap));
-        expect(existing.first.content, '候选0');
-      },
-    );
+      expect(next, hasLength(cap));
+      final contents = next.map((entry) => entry.content).toList();
+      expect(contents, isNot(contains('候选0'))); // 最旧被淘汰
+      expect(contents.first, '候选1');
+      expect(contents.last, '七点起床'); // 最新保留
+      for (var index = 1; index < next.length; index++) {
+        expect(next[index].rejectedAt, greaterThan(next[index - 1].rejectedAt));
+      }
+      // 入参列表不被修改。
+      expect(existing, hasLength(cap));
+      expect(existing.first.content, '候选0');
+    });
 
-    test(
-      'recording a rejection prunes records that reached seven days',
-      () {
-        final now = DateTime.fromMillisecondsSinceEpoch(1000000000000);
-        final nowMs = now.millisecondsSinceEpoch;
-        final sevenDays = PreferenceStore.rejectedCooldown.inMilliseconds;
-        final next = PreferenceStore.recordRejection(
-          <RejectedCandidate>[
-            RejectedCandidate(
-              category: 'diet',
-              content: '刚满七天',
-              rejectedAt: nowMs - sevenDays,
-            ),
-            RejectedCandidate(
-              category: 'diet',
-              content: '差一毫秒满七天',
-              rejectedAt: nowMs - sevenDays + 1,
-            ),
-          ],
+    test('recording a rejection prunes records that reached seven days', () {
+      final now = DateTime.fromMillisecondsSinceEpoch(1000000000000);
+      final nowMs = now.millisecondsSinceEpoch;
+      final sevenDays = PreferenceStore.rejectedCooldown.inMilliseconds;
+      final next = PreferenceStore.recordRejection(
+        <RejectedCandidate>[
           RejectedCandidate(
-            category: 'schedule',
-            content: '七点起床',
-            rejectedAt: nowMs,
+            category: 'diet',
+            content: '刚满七天',
+            rejectedAt: nowMs - sevenDays,
           ),
-          now: now,
-        );
-        expect(
-          next.map((entry) => entry.content).toList(),
-          <String>['差一毫秒满七天', '七点起床'],
-        );
-      },
-    );
+          RejectedCandidate(
+            category: 'diet',
+            content: '差一毫秒满七天',
+            rejectedAt: nowMs - sevenDays + 1,
+          ),
+        ],
+        RejectedCandidate(
+          category: 'schedule',
+          content: '七点起床',
+          rejectedAt: nowMs,
+        ),
+        now: now,
+      );
+      expect(next.map((entry) => entry.content).toList(), <String>[
+        '差一毫秒满七天',
+        '七点起床',
+      ]);
+    });
   });
 
   group('P1-D command layer', () {
@@ -564,31 +645,35 @@ void main() {
       );
     }
 
-    test('candidate proposal persists explicit confidence and expiry', () async {
-      const expiresAt = 1893456000000;
-      final result = await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '不吃辣',
-        content: '做菜和点餐都不放辣椒',
-        source: 'correction',
-        sourceDetail: '模型在对话中提议',
-        confidence: 0.5,
-        expiresAt: expiresAt,
-      );
-      expect(result, PreferenceProposeResult.created);
-      final item = (await prefs.loadState()).items.single;
-      expect(item.status, PreferenceStatus.pending);
-      expect(item.source, 'correction');
-      expect(item.sourceDetail, '模型在对话中提议');
-      expect(item.confidence, 0.5);
-      expect(item.expiresAt, expiresAt);
+    test(
+      'candidate proposal persists explicit confidence and expiry',
+      () async {
+        const expiresAt = 1893456000000;
+        final result = await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '不吃辣',
+          content: '做菜和点餐都不放辣椒',
+          source: 'correction',
+          sourceDetail: '模型在对话中提议',
+          confidence: 0.5,
+          expiresAt: expiresAt,
+        );
+        expect(result, PreferenceProposeResult.created);
+        final item = (await prefs.loadState()).items.single;
+        expect(item.status, PreferenceStatus.pending);
+        expect(item.source, 'correction');
+        expect(item.sourceDetail, '模型在对话中提议');
+        expect(item.confidence, 0.5);
+        expect(item.expiresAt, expiresAt);
 
-      final stored = jsonDecode(raw.disk[StorageKeys.preferences]! as String)
-          as Map<String, dynamic>;
-      final row = (stored['items'] as List).single as Map<String, dynamic>;
-      expect(row['confidence'], 0.5);
-      expect(row['expiresAt'], expiresAt);
-    });
+        final stored = jsonDecode(
+          raw.disk[StorageKeys.preferences]! as String,
+        ) as Map<String, dynamic>;
+        final row = (stored['items'] as List).single as Map<String, dynamic>;
+        expect(row['confidence'], 0.5);
+        expect(row['expiresAt'], expiresAt);
+      },
+    );
 
     test('omitted confidence/expiry follow the source table', () async {
       await prefs.propose(
@@ -641,31 +726,35 @@ void main() {
       }
     });
 
-    test('confirm recomputes confidence/expiry from the correction source', () async {
-      final expiresAt = DateTime.now().millisecondsSinceEpoch +
-          const Duration(days: 90).inMilliseconds;
-      await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '不吃辣',
-        content: '不放辣椒',
-        source: 'correction',
-        sourceDetail: '模型在对话中提议',
-        confidence: 0.5,
-        expiresAt: expiresAt,
-      );
-      final pending = (await prefs.loadState()).items.single;
-      expect(pending.confidence, 0.5);
-      expect(pending.expiresAt, expiresAt);
+    test(
+      'confirm recomputes confidence/expiry from the correction source',
+      () async {
+        final expiresAt =
+            DateTime.now().millisecondsSinceEpoch +
+            const Duration(days: 90).inMilliseconds;
+        await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '不吃辣',
+          content: '不放辣椒',
+          source: 'correction',
+          sourceDetail: '模型在对话中提议',
+          confidence: 0.5,
+          expiresAt: expiresAt,
+        );
+        final pending = (await prefs.loadState()).items.single;
+        expect(pending.confidence, 0.5);
+        expect(pending.expiresAt, expiresAt);
 
-      await prefs.confirm(pending);
-      final active = (await prefs.loadState()).items.single;
-      expect(active.status, PreferenceStatus.active);
-      expect(active.source, 'correction');
-      expect(active.confidence, 0.7);
-      expect(active.expiresAt, isNull);
-      expect(active.confirmedAt, greaterThanOrEqualTo(pending.createdAt));
-      expect(active.revision, pending.revision + 1);
-    });
+        await prefs.confirm(pending);
+        final active = (await prefs.loadState()).items.single;
+        expect(active.status, PreferenceStatus.active);
+        expect(active.source, 'correction');
+        expect(active.confidence, 0.7);
+        expect(active.expiresAt, isNull);
+        expect(active.confirmedAt, greaterThanOrEqualTo(pending.createdAt));
+        expect(active.revision, pending.revision + 1);
+      },
+    );
 
     test('confirm keeps manual records at 1.0 with no expiry', () async {
       await prefs.propose(
@@ -738,7 +827,10 @@ void main() {
         content: '不放 辣椒',
         rejectedAt: nowMs - const Duration(days: 1).inMilliseconds,
       );
-      seedItems(const <UserPreference>[], rejected: <RejectedCandidate>[record]);
+      seedItems(
+        const <UserPreference>[],
+        rejected: <RejectedCandidate>[record],
+      );
 
       final result = await prefs.propose(
         category: PreferenceCategory.diet,
@@ -753,26 +845,31 @@ void main() {
       expect(state.rejectedCandidates, <RejectedCandidate>[record]);
     });
 
-    test('the same fingerprint can be proposed again after seven days', () async {
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
-      final record = RejectedCandidate(
-        category: 'diet',
-        content: '不放 辣椒',
-        rejectedAt:
-            nowMs - const Duration(days: 7, hours: 1).inMilliseconds,
-      );
-      seedItems(const <UserPreference>[], rejected: <RejectedCandidate>[record]);
+    test(
+      'the same fingerprint can be proposed again after seven days',
+      () async {
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        final record = RejectedCandidate(
+          category: 'diet',
+          content: '不放 辣椒',
+          rejectedAt: nowMs - const Duration(days: 7, hours: 1).inMilliseconds,
+        );
+        seedItems(
+          const <UserPreference>[],
+          rejected: <RejectedCandidate>[record],
+        );
 
-      final result = await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '不吃辣',
-        content: '不放   辣椒',
-        source: 'correction',
-        confidence: 0.5,
-      );
-      expect(result, PreferenceProposeResult.created);
-      expect((await prefs.loadState()).items, hasLength(1));
-    });
+        final result = await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '不吃辣',
+          content: '不放   辣椒',
+          source: 'correction',
+          confidence: 0.5,
+        );
+        expect(result, PreferenceProposeResult.created);
+        expect((await prefs.loadState()).items, hasLength(1));
+      },
+    );
 
     test('manual recording ignores the candidate cooldown', () async {
       final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -781,7 +878,10 @@ void main() {
         content: '不放 辣椒',
         rejectedAt: nowMs - const Duration(days: 1).inMilliseconds,
       );
-      seedItems(const <UserPreference>[], rejected: <RejectedCandidate>[record]);
+      seedItems(
+        const <UserPreference>[],
+        rejected: <RejectedCandidate>[record],
+      );
 
       final result = await prefs.propose(
         category: PreferenceCategory.diet,
@@ -792,59 +892,65 @@ void main() {
       expect((await prefs.loadState()).items, hasLength(1));
     });
 
-    test('propose merges into an active entry with the same fingerprint', () async {
-      await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '不吃辣',
-        content: '不放  辣椒',
-        sourceDetail: '你手动记录',
-      );
-      await prefs.confirm((await prefs.loadState()).items.single);
-      final before = (await prefs.loadState()).items.single;
+    test(
+      'propose merges into an active entry with the same fingerprint',
+      () async {
+        await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '不吃辣',
+          content: '不放  辣椒',
+          sourceDetail: '你手动记录',
+        );
+        await prefs.confirm((await prefs.loadState()).items.single);
+        final before = (await prefs.loadState()).items.single;
 
-      final result = await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '不吃辣',
-        content: '不放   辣椒',
-        source: 'correction',
-        sourceDetail: '模型在对话中提议',
-        confidence: 0.5,
-      );
-      expect(result, PreferenceProposeResult.merged);
+        final result = await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '不吃辣',
+          content: '不放   辣椒',
+          source: 'correction',
+          sourceDetail: '模型在对话中提议',
+          confidence: 0.5,
+        );
+        expect(result, PreferenceProposeResult.merged);
 
-      final merged = (await prefs.loadState()).items.single;
-      expect(merged.status, PreferenceStatus.active);
-      expect(merged.confidence, 1.0);
-      expect(merged.expiresAt, isNull);
-      expect(merged.sourceDetail, '你手动记录；$note');
-      expect(merged.revision, before.revision + 1);
-    });
+        final merged = (await prefs.loadState()).items.single;
+        expect(merged.status, PreferenceStatus.active);
+        expect(merged.confidence, 1.0);
+        expect(merged.expiresAt, isNull);
+        expect(merged.sourceDetail, '你手动记录；$note');
+        expect(merged.revision, before.revision + 1);
+      },
+    );
 
-    test('manual-entry merge appends the manual note, not the dialogue one', () async {
-      await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '不吃辣',
-        content: '不放辣椒',
-        sourceDetail: '你手动记录',
-      );
-      await prefs.confirm((await prefs.loadState()).items.single);
+    test(
+      'manual-entry merge appends the manual note, not the dialogue one',
+      () async {
+        await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '不吃辣',
+          content: '不放辣椒',
+          sourceDetail: '你手动记录',
+        );
+        await prefs.confirm((await prefs.loadState()).items.single);
 
-      // 记忆页手动再次记录同内容：入口不是对话，追加句不得写成
-      //   「对话中再次提到」（评审 C3）。内容须与首次提议完全一致才命中去重
-      //   （归一化只折叠连续空白，不会去掉词内空格；见裁决 5）。
-      final result = await prefs.propose(
-        category: PreferenceCategory.diet,
-        title: '新写的标题',
-        content: '不放辣椒',
-        sourceDetail: '这次是我手动补的',
-      );
-      expect(result, PreferenceProposeResult.merged);
+        // 记忆页手动再次记录同内容：入口不是对话，追加句不得写成
+        //   「对话中再次提到」（评审 C3）。内容须与首次提议完全一致才命中去重
+        //   （归一化只折叠连续空白，不会去掉词内空格；见裁决 5）。
+        final result = await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '新写的标题',
+          content: '不放辣椒',
+          sourceDetail: '这次是我手动补的',
+        );
+        expect(result, PreferenceProposeResult.merged);
 
-      final merged = (await prefs.loadState()).items.single;
-      expect(merged.title, '不吃辣', reason: '命中去重不新建、不覆盖原标题');
-      expect(merged.sourceDetail, '你手动记录；再次记录，未新增重复条目');
-      expect(merged.sourceDetail, isNot(contains('对话中再次提到')));
-    });
+        final merged = (await prefs.loadState()).items.single;
+        expect(merged.title, '不吃辣', reason: '命中去重不新建、不覆盖原标题');
+        expect(merged.sourceDetail, '你手动记录；再次记录，未新增重复条目');
+        expect(merged.sourceDetail, isNot(contains('对话中再次提到')));
+      },
+    );
 
     test(
       'merge truncates the original detail but keeps the note intact',
@@ -930,7 +1036,8 @@ void main() {
     });
 
     test('reconfirm restores an expired item', () async {
-      final past = DateTime.now().millisecondsSinceEpoch -
+      final past =
+          DateTime.now().millisecondsSinceEpoch -
           const Duration(days: 1).inMilliseconds;
       seedItems(<UserPreference>[activeItem(expiresAt: past)]);
       final expired = (await prefs.loadState()).items.single;
@@ -951,7 +1058,8 @@ void main() {
         fails('notExpired'),
       );
 
-      final future = DateTime.now().millisecondsSinceEpoch +
+      final future =
+          DateTime.now().millisecondsSinceEpoch +
           const Duration(days: 1).inMilliseconds;
       seedItems(<UserPreference>[activeItem(expiresAt: future)]);
       await expectLater(

@@ -69,7 +69,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
 
     // ① 已落库（直接落库，AD-007）。
@@ -133,7 +133,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('chat-input')), '把牛奶删掉');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
 
     // ① 待确认卡；未同意前物品还在。
@@ -202,7 +202,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('chat-input')), '把牛奶删了');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
 
     expect(find.text('待选择'), findsOneWidget);

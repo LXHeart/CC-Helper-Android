@@ -24,7 +24,6 @@ import 'package:cc_helper_app/today/scheduled_task_center_page.dart'
 import 'package:cc_helper_app/today/today_items.dart';
 import 'package:cc_helper_app/today/today_page.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
-import 'package:cc_helper_app/widgets/round_icon_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,7 +72,11 @@ void main() {
       await tester.tap(find.text('重试').first);
       await tester.pumpAndSettle();
       expect(find.text('物品读取失败'), findsNothing);
-      expect(find.text('没有临期或过期的物品'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('today-empty')),
+        findsOneWidget,
+        reason: '库恢复后五源读空 → 空态卡（不再报读取失败）',
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -239,71 +242,48 @@ void main() {
       expect(row1, findsOneWidget);
       expect(row2, findsOneWidget);
 
-      // 分组卡：两行共用同一张 card 色、r-xl 圆角的无描边 Material。
-      final card1 = tester
-          .element(row1)
-          .findAncestorWidgetOfExactType<Material>()!;
-      final card2 = tester
-          .element(row2)
-          .findAncestorWidgetOfExactType<Material>()!;
-      expect(identical(card1, card2), isTrue);
-      expect(card1.color, tokens.color('card'));
-      expect(card1.borderRadius, BorderRadius.all(tokens.radius('r-xl')));
-
-      // 分隔线：段内一条 line 色 1px 线，左缩进 54（16+24+14）、右 16。
-      final divider = find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.color == tokens.color('line') &&
-            (w.constraints?.maxHeight ?? 0) == 1,
-      );
-      expect(divider, findsOneWidget);
-      final dividerPad = tester
-          .element(divider)
-          .findAncestorWidgetOfExactType<Padding>()!;
-      expect(
-        dividerPad.padding,
-        const EdgeInsets.only(
-          left: AppSpacing.sp4 + 24 + 14,
-          right: AppSpacing.sp4,
-        ),
-      );
-      expect(tester.getSize(divider).height, 1);
-
+      final card = find.byKey(const Key('today-section-todos'));
+      for (final row in [row1, row2]) {
+        expect(find.descendant(of: card, matching: row), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: row,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).border ==
+                      Border.all(color: tokens.color('line')),
+            ),
+          ),
+          findsWidgets,
+        );
+      }
       // 未完成待办用空框，直接完成有明确动作名。
       expect(find.byKey(Key('schedule-unchecked-${first.id}')), findsOneWidget);
       expect(find.byKey(Key('schedule-complete-${first.id}')), findsOneWidget);
 
       // 行排版：标题 17/500 主文字色，副行只留 reason（13px sub 色）。
       final titleStyle = tester.widget<Text>(find.text('甲待办')).style!;
-      expect(titleStyle.fontSize, AppFontScale.rowTitle.size);
-      expect(titleStyle.fontWeight, FontWeight.w500);
+      expect(titleStyle.fontSize, 13);
+      expect(titleStyle.fontWeight, FontWeight.w600);
       expect(titleStyle.color, tokens.color('text'));
       final subStyle = tester
           .widget<Text>(find.text('待办 · 已逾期 · $yesterday'))
           .style!;
-      expect(subStyle.fontSize, AppFontScale.micro.size);
+      expect(subStyle.fontSize, 11);
       expect(subStyle.color, tokens.color('sub'));
       expect(find.text('查看并处理'), findsNothing);
 
       // 区块标题 .sec-title：14/600 sub 色，padding 18px 16px 8px。
       final secTitle = tester.widget<Text>(find.text('到期与逾期待办')).style!;
-      expect(secTitle.fontSize, AppFontScale.bodySmall.size);
-      expect(secTitle.fontWeight, FontWeight.w600);
-      expect(secTitle.color, tokens.color('sub'));
+      expect(secTitle.fontSize, 13);
+      expect(secTitle.fontWeight, FontWeight.w700);
+      expect(secTitle.color, tokens.color('text'));
       final secPad = tester
           .element(find.text('到期与逾期待办'))
           .findAncestorWidgetOfExactType<Padding>()!;
-      expect(
-        secPad.padding,
-        const EdgeInsets.fromLTRB(
-          AppSpacing.sp4,
-          18,
-          AppSpacing.sp4,
-          AppSpacing.sp2,
-        ),
-      );
-
+      expect(secPad.padding, const EdgeInsets.fromLTRB(12, 0, 12, 8));
       // 日期保留，统计和解释文案按用户要求移除。
       expect(
         tester.widget<Text>(find.text(todayIso())).style?.color,
@@ -313,19 +293,8 @@ void main() {
       expect(find.text('从原记录整理，点开即可处理。完成、改期或打卡后，这里会同步更新。'), findsNothing);
       expect(find.byKey(const Key('schedule-grouping-setting')), findsNothing);
 
-      // 顶栏：刷新是 20px 线性图标的圆钮；本页作根路由时无返回钮。
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is RoundIconButton && w.icon == 'refresh' && w.iconSize == 20,
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.byWidgetPredicate((w) => w is RoundIconButton && w.icon == 'back'),
-        findsNothing,
-      );
-
+      expect(find.bySemanticsLabel('刷新日常安排'), findsOneWidget);
+      expect(find.byTooltip('Back'), findsNothing);
       expect(find.text('查看全部记录与未安排待办'), findsNothing);
       expect(
         tester.widget<ListView>(find.byKey(const Key('schedule-list'))).padding,
@@ -668,6 +637,11 @@ void main() {
 
   testWidgets('今日规划入口行与既有五个 section 共存，点开落本页', (tester) async {
     final harness = await _pa1aHarness(tester);
+    // E1 空态只出「今天暂无安排」一张卡（另有用例）→ 这里放一条今天到期的
+    // 待办，保持五段既有结构可数。
+    await harness.container
+        .read(todoRepositoryProvider)
+        .add(const TodoRecord(id: '', title: '取件', dueDate: '2026-12-07'));
     await _pa1aMount(tester, harness.container);
 
     expect(
@@ -732,7 +706,11 @@ void main() {
       find.byKey(const ValueKey<String>('today-daily-plan-entry')),
       findsNothing,
     );
-    expect(find.text('到期与逾期待办'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('today-empty')),
+      findsOneWidget,
+      reason: '空数据时只出空态卡（不因开关关闭而丢空态）',
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -805,7 +783,11 @@ void main() {
       find.byKey(const ValueKey<String>('today-scheduled-task-entry')),
       findsNothing,
     );
-    expect(find.text('到期与逾期待办'), findsOneWidget, reason: '常规 section 照常');
+    expect(
+      find.byKey(const ValueKey<String>('today-empty')),
+      findsOneWidget,
+      reason: '五源都空 → 空态卡照常',
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -930,7 +912,11 @@ void main() {
       findsNothing,
       reason: '读失败不渲染入口行（读态由中心页如实显示）',
     );
-    expect(find.text('到期与逾期待办'), findsOneWidget, reason: '其余 section 不受影响');
+    expect(
+      find.byKey(const ValueKey<String>('today-empty')),
+      findsOneWidget,
+      reason: '其余来源不受影响（五源都空 → 空态卡）',
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

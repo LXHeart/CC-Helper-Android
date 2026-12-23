@@ -6,6 +6,7 @@ import '../core_logic/core/core.dart' as core;
 import '../core_logic/weight/weight.dart' as weight;
 import '../tokens/app_tokens.dart';
 import 'data_center_controller.dart';
+import 'data_center_widgets.dart';
 
 /// 体重趋势读取目标设置的 Provider，测试可替换而不触碰真实存储。
 final FutureProvider<WeightProfile?> weightTrendProfileProvider =
@@ -19,7 +20,7 @@ final FutureProvider<WeightProfile?> weightTrendProfileProvider =
     });
 
 /// 体重趋势区间。
-enum _WeightTrendRange { days30, days90, all }
+enum _WeightTrendRange { days7, days30, days90, all }
 
 /// 体重记录的趋势卡片；图表、指标与文字明细共享同一份记录列表。
 class WeightTrendCard extends ConsumerStatefulWidget {
@@ -52,6 +53,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
   String get _today => widget.todayKey ?? todayIso();
 
   int? get _rangeDays => switch (_range) {
+    _WeightTrendRange.days7 => 7,
     _WeightTrendRange.days30 => 30,
     _WeightTrendRange.days90 => 90,
     _WeightTrendRange.all => null,
@@ -128,364 +130,382 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
         AppSpacing.sp4,
         AppSpacing.sp3,
       ),
-      child: Container(
+      child: KeyedSubtree(
         key: const Key('weight-trend-card'),
-        padding: const EdgeInsets.all(AppSpacing.sp4),
-        decoration: BoxDecoration(
-          color: tokens.color('card'),
-          borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              '体重趋势',
-              style: TextStyle(
-                fontSize: AppFontScale.rowTitle.size,
-                fontWeight: FontWeight.w600,
-                color: tokens.color('text'),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sp2),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Wrap(
               spacing: AppSpacing.sp1,
               runSpacing: AppSpacing.sp1,
               children: <Widget>[
-                _rangeButton(tokens, _WeightTrendRange.days30, '30 天', '30'),
-                _rangeButton(tokens, _WeightTrendRange.days90, '90 天', '90'),
-                _rangeButton(tokens, _WeightTrendRange.all, '全部', 'all'),
+                _rangeButton(_WeightTrendRange.days7, '近 7 天', '7'),
+                _rangeButton(_WeightTrendRange.days30, '近 30 天', '30'),
+                _rangeButton(_WeightTrendRange.days90, '近 90 天', '90'),
+                _rangeButton(_WeightTrendRange.all, '全部', 'all'),
               ],
             ),
-            if (latest != null) ...<Widget>[
-              if (targetMatched)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sp1),
-                  child: Text(
-                    '目标 ${_formatGrams(targetGrams, widget.data.unit)}',
-                    key: const Key('weight-trend-target-label'),
-                    style: TextStyle(
-                      fontSize: AppFontScale.micro.size,
-                      color: tokens.color('ok'),
-                    ),
-                  ),
-                ),
-              Text(
-                '${_rangeLabel(_range)}记录 ${points.length} 条',
-                key: const Key('weight-trend-count'),
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sp3),
-              LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints constraints) {
-                  final columns = constraints.maxWidth < 260 ? 1 : 3;
-                  final itemWidth = columns == 1
-                      ? constraints.maxWidth
-                      : (constraints.maxWidth - AppSpacing.sp2 * 2) / 3;
-                  final values = <(String, String)>[
-                    ('最新体重', _formatGrams(latest['grams'], widget.data.unit)),
-                    if (showRangeChange)
-                      (
-                        '区间变化',
-                        rangeChange == null
-                            ? '—'
-                            : _formatChange(
-                                rangeChange['grams'],
-                                widget.data.unit,
-                              ),
-                      ),
-                    if (records.length >= 2)
-                      (
-                        '7 日均值 · 最近 7 条记录',
-                        ma7Display == null
-                            ? '—'
-                            : _formatGrams(ma7Display, widget.data.unit),
-                      ),
-                  ];
-                  // 窄卡纵排：标签在上、数值紧随其下。
-                  if (columns == 1) {
-                    return Wrap(
-                      spacing: AppSpacing.sp2,
-                      runSpacing: AppSpacing.sp2,
-                      children: <Widget>[
-                        for (final (label, value) in values)
-                          SizedBox(
-                            width: itemWidth,
-                            child: _metric(tokens, label, value),
-                          ),
-                      ],
-                    );
-                  }
-                  // 并排时数值一律贴行底：第三项标签偏长会折行（大字号下更甚），
-                  // 折行只撑高整行，不会把这一个数值单独顶下去。
-                  return IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        for (
-                          var index = 0;
-                          index < values.length;
-                          index++
-                        ) ...<Widget>[
-                          if (index > 0) const SizedBox(width: AppSpacing.sp2),
-                          SizedBox(
-                            width: itemWidth,
-                            child: _metric(
-                              tokens,
-                              values[index].$1,
-                              values[index].$2,
-                              alignBottom: true,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-            const SizedBox(height: AppSpacing.sp2),
-            if (selected != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  key: const Key('weight-trend-selected'),
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sp3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.color('blue-bg'),
-                    borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-                  ),
-                  child: Text(
-                    '${_shortDate(selected['date'] as String)} · '
-                    '${_formatGrams(selected['grams'], widget.data.unit)}',
-                    style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('blue-d'),
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            if (points.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
-                child: Text(
-                  records.isEmpty
-                      ? '记满 2 条体重后展示趋势图'
-                      : _range == _WeightTrendRange.days30
-                      ? '近 30 天暂无记录，可切换到 90 天或全部'
-                      : _range == _WeightTrendRange.days90
-                      ? '近 90 天暂无记录，可切换到全部'
-                      : '当前区间暂无记录',
-                  key: const Key('weight-trend-empty-message'),
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    height: AppFontScale.bodySmall.lineHeight,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-              )
-            else ...<Widget>[
-              Text(
-                '体重（$unit）',
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sp1),
-              SizedBox(
-                height: 190,
-                width: double.infinity,
-                child: LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) =>
-                      GestureDetector(
-                        key: const Key('weight-trend-chart-gesture'),
-                        behavior: HitTestBehavior.opaque,
-                        onTapDown: (TapDownDetails details) => _selectNearest(
-                          points,
-                          details.localPosition,
-                          Size(constraints.maxWidth, constraints.maxHeight),
-                          today,
-                          startDate,
-                          _axisTicks(points, targetGrams, ma7),
-                        ),
-                        onHorizontalDragUpdate: (DragUpdateDetails details) =>
-                            _selectNearest(
-                              points,
-                              details.localPosition,
-                              Size(constraints.maxWidth, constraints.maxHeight),
-                              today,
-                              startDate,
-                              ticks,
-                            ),
-
-                        child: CustomPaint(
-                          key: const Key('weight-trend-chart'),
-                          isComplex: true,
-                          painter: _WeightTrendPainter(
-                            points: points,
-                            ticks: ticks,
-                            unit: widget.data.unit,
-                            startDate: startDate,
-                            endDate: today,
-                            selectedId: _selectedId,
-                            targetGrams: targetLineGrams,
-                            ma7Grams: ma7LineGrams,
-                            lineColor: tokens.color('blue'),
-                            selectedColor: tokens.color('blue-d'),
-                            referenceColor: tokens.color('sub'),
-                            targetColor: tokens.color('ok'),
-                            gridColor: tokens.color('line'),
-                            dotFill: tokens.color('card'),
-                            labelColor: tokens.color('sub'),
-                          ),
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                ),
-              ),
-              if (points.length == 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sp1),
-                  child: Text(
-                    '再记 1 条即可连成趋势线',
-                    style: TextStyle(
-                      fontSize: AppFontScale.bodySmall.size,
-                      color: tokens.color('sub'),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.sp1),
-              _legend(tokens, points, ma7, targetGrams),
-            ],
-            const SizedBox(height: AppSpacing.sp1),
-            Semantics(
-              button: true,
-              expanded: _expanded,
-              label: _expanded ? '收起区间数据' : '查看区间数据',
-              child: InkWell(
-                key: const Key('weight-trend-expand'),
-                onTap: () => setState(() => _expanded = !_expanded),
-                borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _expanded ? '收起区间数据' : '查看区间数据',
+            const SizedBox(height: 4),
+            DataCenterCard(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '记录趋势',
                       style: TextStyle(
-                        fontSize: AppFontScale.action.size,
-                        fontWeight: AppFontScale.action.weight,
-                        color: tokens.color('blue-d'),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.color('text'),
                       ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-            if (_expanded)
-              Column(
-                key: const Key('weight-trend-data'),
-                children: <Widget>[
-                  for (final point in points)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sp1,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              point['date'] as String,
-                              style: TextStyle(
-                                fontSize: AppFontScale.bodySmall.size,
-                                color: tokens.color('sub'),
-                                fontFeatures: const <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+                    const SizedBox(height: 8),
+                    if (latest != null) ...<Widget>[
+                      if (targetMatched)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sp1),
+                          child: Text(
+                            '目标 ${_formatGrams(targetGrams, widget.data.unit)}',
+                            key: const Key('weight-trend-target-label'),
+                            style: TextStyle(
+                              fontSize: AppFontScale.micro.size,
+                              color: tokens.color('ok'),
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.sp2),
-                          Text(
-                            _formatGrams(point['grams'], widget.data.unit),
-                            key: Key('weight-trend-data-${point['id']}'),
+                        ),
+                      Text(
+                        '${_rangeLabel(_range)}记录 ${points.length} 条',
+                        key: const Key('weight-trend-count'),
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sp3),
+                      LayoutBuilder(
+                        builder:
+                            (BuildContext context, BoxConstraints constraints) {
+                              final columns = constraints.maxWidth < 260
+                                  ? 1
+                                  : 3;
+                              final itemWidth = columns == 1
+                                  ? constraints.maxWidth
+                                  : (constraints.maxWidth -
+                                            AppSpacing.sp2 * 2) /
+                                        3;
+                              final values = <(String, String)>[
+                                (
+                                  '最新体重',
+                                  _formatGrams(
+                                    latest['grams'],
+                                    widget.data.unit,
+                                  ),
+                                ),
+                                if (showRangeChange)
+                                  (
+                                    '区间变化',
+                                    rangeChange == null
+                                        ? '—'
+                                        : _formatChange(
+                                            rangeChange['grams'],
+                                            widget.data.unit,
+                                          ),
+                                  ),
+                                if (records.length >= 2)
+                                  (
+                                    '7 日均值 · 最近 7 条记录',
+                                    ma7Display == null
+                                        ? '—'
+                                        : _formatGrams(
+                                            ma7Display,
+                                            widget.data.unit,
+                                          ),
+                                  ),
+                              ];
+                              // 窄卡纵排：标签在上、数值紧随其下。
+                              if (columns == 1) {
+                                return Wrap(
+                                  spacing: AppSpacing.sp2,
+                                  runSpacing: AppSpacing.sp2,
+                                  children: <Widget>[
+                                    for (final (label, value) in values)
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _metric(tokens, label, value),
+                                      ),
+                                  ],
+                                );
+                              }
+                              // 并排时数值一律贴行底：第三项标签偏长会折行（大字号下更甚），
+                              // 折行只撑高整行，不会把这一个数值单独顶下去。
+                              return IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    for (
+                                      var index = 0;
+                                      index < values.length;
+                                      index++
+                                    ) ...<Widget>[
+                                      if (index > 0)
+                                        const SizedBox(width: AppSpacing.sp2),
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _metric(
+                                          tokens,
+                                          values[index].$1,
+                                          values[index].$2,
+                                          alignBottom: true,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.sp2),
+                    if (selected != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          key: const Key('weight-trend-selected'),
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sp3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.color('blue-bg'),
+                            borderRadius: BorderRadius.all(
+                              tokens.radius('r-pill'),
+                            ),
+                          ),
+                          child: Text(
+                            '${_shortDate(selected['date'] as String)} · '
+                            '${_formatGrams(selected['grams'], widget.data.unit)}',
                             style: TextStyle(
                               fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('text'),
+                              color: tokens.color('blue-d'),
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+                    if (points.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sp2,
+                        ),
+                        child: Text(
+                          records.isEmpty
+                              ? '记满 2 条体重后展示趋势图'
+                              : _range == _WeightTrendRange.days7
+                              ? '近 7 天暂无记录，可切换到 30 天、90 天或全部'
+                              : _range == _WeightTrendRange.days30
+                              ? '近 30 天暂无记录，可切换到 90 天或全部'
+                              : _range == _WeightTrendRange.days90
+                              ? '近 90 天暂无记录，可切换到全部'
+                              : '当前区间暂无记录',
+                          key: const Key('weight-trend-empty-message'),
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            height: AppFontScale.bodySmall.lineHeight,
+                            color: tokens.color('sub'),
+                          ),
+                        ),
+                      )
+                    else ...<Widget>[
+                      Text(
+                        '体重（$unit）',
+                        style: TextStyle(
+                          fontSize: AppFontScale.micro.size,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sp1),
+                      SizedBox(
+                        height: 190,
+                        width: double.infinity,
+                        child: LayoutBuilder(
+                          builder:
+                              (
+                                BuildContext context,
+                                BoxConstraints constraints,
+                              ) => Semantics(
+                                container: true,
+                                image: true,
+                                label:
+                                    '${_rangeLabel(_range)}体重趋势图，${points.length} 条记录，'
+                                    '单位${_unitName(widget.data.unit)}，'
+                                    '最新${_formatGrams(latest!['grams'], widget.data.unit)}',
+                                child: GestureDetector(
+                                  key: const Key('weight-trend-chart-gesture'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTapDown: (TapDownDetails details) =>
+                                      _selectNearest(
+                                        points,
+                                        details.localPosition,
+                                        Size(
+                                          constraints.maxWidth,
+                                          constraints.maxHeight,
+                                        ),
+                                        today,
+                                        startDate,
+                                        _axisTicks(points, targetGrams, ma7),
+                                      ),
+                                  onHorizontalDragUpdate:
+                                      (DragUpdateDetails details) =>
+                                          _selectNearest(
+                                            points,
+                                            details.localPosition,
+                                            Size(
+                                              constraints.maxWidth,
+                                              constraints.maxHeight,
+                                            ),
+                                            today,
+                                            startDate,
+                                            ticks,
+                                          ),
+
+                                  child: CustomPaint(
+                                    key: const Key('weight-trend-chart'),
+                                    isComplex: true,
+                                    painter: _WeightTrendPainter(
+                                      points: points,
+                                      ticks: ticks,
+                                      unit: widget.data.unit,
+                                      startDate: startDate,
+                                      endDate: today,
+                                      selectedId: _selectedId,
+                                      targetGrams: targetLineGrams,
+                                      ma7Grams: ma7LineGrams,
+                                      lineColor: tokens.color('blue'),
+                                      selectedColor: tokens.color('blue-d'),
+                                      referenceColor: tokens.color('sub'),
+                                      targetColor: tokens.color('ok'),
+                                      gridColor: tokens.color('line'),
+                                      dotFill: tokens.color('card'),
+                                      labelColor: tokens.color('sub'),
+                                    ),
+                                    child: const SizedBox.expand(),
+                                  ),
+                                ),
+                              ),
+                        ),
+                      ),
+                      if (points.length == 1)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sp1),
+                          child: Text(
+                            '再记 1 条即可连成趋势线',
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('sub'),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.sp1),
+                      _legend(tokens, points, ma7, targetGrams),
+                    ],
+                    const SizedBox(height: AppSpacing.sp1),
+                    Semantics(
+                      button: true,
+                      expanded: _expanded,
+                      label: _expanded ? '收起区间数据' : '查看区间数据',
+                      child: InkWell(
+                        key: const Key('weight-trend-expand'),
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _expanded ? '收起区间数据' : '查看区间数据',
+                              style: TextStyle(
+                                fontSize: AppFontScale.action.size,
+                                fontWeight: AppFontScale.action.weight,
+                                color: tokens.color('blue-d'),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                ],
+                    if (_expanded)
+                      Column(
+                        key: const Key('weight-trend-data'),
+                        children: <Widget>[
+                          for (final point in points)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.sp1,
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      point['date'] as String,
+                                      style: TextStyle(
+                                        fontSize: AppFontScale.bodySmall.size,
+                                        color: tokens.color('sub'),
+                                        fontFeatures: const <FontFeature>[
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sp2),
+                                  Text(
+                                    _formatGrams(
+                                      point['grams'],
+                                      widget.data.unit,
+                                    ),
+                                    key: Key(
+                                      'weight-trend-data-${point['id']}',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: AppFontScale.bodySmall.size,
+                                      color: tokens.color('text'),
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _rangeButton(
-    AppTokenSet tokens,
-    _WeightTrendRange range,
-    String label,
-    String keySuffix,
-  ) {
-    final selected = _range == range;
-    return Semantics(
-      button: true,
-      selected: selected,
+  Widget _rangeButton(_WeightTrendRange range, String label, String keySuffix) {
+    return DataCenterChip(
+      key: Key('weight-trend-range-$keySuffix'),
       label: label,
-      child: InkWell(
-        key: Key('weight-trend-range-$keySuffix'),
-        onTap: () => setState(() {
-          _range = range;
-          _selectedId = null;
-        }),
-        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
-          decoration: BoxDecoration(
-            color: selected ? tokens.color('blue') : tokens.color('block2'),
-            borderRadius: BorderRadius.all(tokens.radius('r-pill')),
-          ),
-          // Wrap 里不能用带 alignment 的 Container：它会撑满可用宽度，三个按钮
-          // 会变成三条通栏胶囊竖向堆叠。按钮按内容宽度，只在 44 高的热区内居中。
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected
-                    ? tokens.color('chart-text')
-                    : tokens.color('text-2'),
-              ),
-            ),
-          ),
-        ),
-      ),
+      selected: _range == range,
+      onTap: () => setState(() {
+        _range = range;
+        _selectedId = null;
+      }),
     );
   }
 
-  /// 一项指标：标签在上、数值在下；[alignBottom] 为 true 时数值贴行底
-  /// （并排场景由 [IntrinsicHeight] 拉齐各行高度）。
   Widget _metric(
     AppTokenSet tokens,
     String label,
@@ -1021,6 +1041,7 @@ String _unitName(String unit) => switch (unit) {
 };
 
 String _rangeLabel(_WeightTrendRange range) => switch (range) {
+  _WeightTrendRange.days7 => '近 7 天',
   _WeightTrendRange.days30 => '近 30 天',
   _WeightTrendRange.days90 => '近 90 天',
   _WeightTrendRange.all => '全部',

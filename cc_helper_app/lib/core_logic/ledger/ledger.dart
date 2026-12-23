@@ -21,6 +21,7 @@
 // ============================================================================
 
 import '../core/core.dart';
+import '../record_image_names.dart';
 
 /// 收支类型：支出。
 const String ledgerTypeExpense = 'expense';
@@ -391,6 +392,8 @@ Map<String, dynamic>? ledgerMakeEntry(Map<String, dynamic>? p) {
     'edited': false,
     'rawText': o['rawText'] == null ? '' : o['rawText'].toString(),
     'createdAt': createdAt,
+    if (recordImagesWritable(o['images']))
+      'images': List<String>.from((o['images']! as List).whereType<String>()),
   };
 }
 
@@ -429,6 +432,11 @@ Map<String, dynamic> ledgerEditEntry(
   out['createdAt'] = src['createdAt'];
   out['source'] = src['source'];
   out['edited'] = true;
+  if (p.containsKey('images') && recordImagesWritable(p['images'])) {
+    out['images'] = List<String>.from(
+      (p['images']! as List).whereType<String>(),
+    );
+  }
   return out;
 }
 

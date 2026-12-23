@@ -45,6 +45,28 @@ class WeeklyStats {
 
   /// 是否接了习惯域（未接时摘要里不出现打卡行，而不是谎报失败）。
   final bool habitsAvailable;
+
+  /// Whether any available domain has activity in this week.
+  ///
+  /// A failed read is not an empty week: the summary still needs to show the
+  /// failure instead of claiming there was nothing to record.
+  bool get hasActivity =>
+      (todosAdded ?? 0) > 0 ||
+      (todosCompleted ?? 0) > 0 ||
+      (ledgerCount ?? 0) > 0 ||
+      (habitsAvailable && (habitCheckIns ?? 0) > 0);
+
+  /// Whether an available domain failed to read.
+  bool get hasReadFailure =>
+      todosAdded == null ||
+      todosCompleted == null ||
+      expenseFen == null ||
+      incomeFen == null ||
+      ledgerCount == null ||
+      (habitsAvailable && habitCheckIns == null);
+
+  /// A genuine empty week with every available domain read successfully.
+  bool get isEmptyWeek => !hasReadFailure && !hasActivity;
 }
 
 /// 一条周摘要（本地生成、可引用）。
@@ -86,7 +108,9 @@ class WeeklySummary {
         lines is! List ||
         lines.isEmpty ||
         lines.length > 8 ||
-        lines.any((line) => line is! String || line.isEmpty || line.length > 200) ||
+        lines.any(
+          (line) => line is! String || line.isEmpty || line.length > 200,
+        ) ||
         generatedAt is! int ||
         generatedAt < 0) {
       return null;
@@ -120,8 +144,11 @@ bool isRealDateKey(String value) {
 
 /// 给定日期所在周的周一（`YYYY-MM-DD`，本地日）。
 String mondayKeyOf(DateTime day) {
-  final monday = DateTime(day.year, day.month, day.day)
-      .subtract(Duration(days: day.weekday - DateTime.monday));
+  final monday = DateTime(
+    day.year,
+    day.month,
+    day.day,
+  ).subtract(Duration(days: day.weekday - DateTime.monday));
   String two(int value) => value.toString().padLeft(2, '0');
   return '${monday.year}-${two(monday.month)}-${two(monday.day)}';
 }
@@ -141,8 +168,7 @@ String addDaysKey(String weekStart, int days) {
 /// 纯规则聚合：统计 → 摘要行（零网络请求、零 LLM 调用）。
 class WeeklySummaryBuilder {
   /// 构造聚合器（可注入时钟，便于测试）。
-  WeeklySummaryBuilder({DateTime Function()? now})
-    : now = now ?? DateTime.now;
+  WeeklySummaryBuilder({DateTime Function()? now}) : now = now ?? DateTime.now;
 
   /// 生成时刻的时钟。
   final DateTime Function() now;

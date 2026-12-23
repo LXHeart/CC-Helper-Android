@@ -46,8 +46,6 @@
 //     今天改过）→ 用草稿里的；
 //   · 勾选变化**立即**写回草稿键（`recommended` 同写为当前 Top3）；写失败如实
 //     提示「只在当前页面有效」，不谎称已保存；
-//   · 一次最多 3 件：已选满再勾第 4 件 → 提示先取消一件（不静默替换，不做
-//     「自动把某件挤出去」的用户没要求过的决定）。
 //
 // 【顺延】
 //   · 「明天继续」/「移到明天」都**逐条**调用 `postponeTodo`（明天 = 今天 + 1），
@@ -72,6 +70,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../island/island_page.dart';
 import '../agent/daily_ritual.dart'
     show
         DailyRitual,
@@ -89,22 +88,37 @@ import '../core_logic/ritual/daily_ritual_logic.dart'
     show
         RitualMorning,
         RitualTodoPick,
-        kRitualTopPickCount,
         ritualFreeBreakdownLines,
         ritualOverloadText,
         ritualUnplannedText;
+import '../core_logic/ritual/plan_placement.dart'
+    show
+        ritualPlacePlan,
+        PlanCandidate,
+        PlanPlacement,
+        PlanPlacementResult,
+        planMinutesText,
+        planRowConflictText;
+import '../data_center/data_center_models.dart' show DataCenterModule;
 import '../data_center/dc_writes.dart' show scheduleReasonText, todoReasonText;
+import '../data_center/module_detail_page.dart' show ModuleDetailPage;
 import '../notify/daily_ritual_trigger.dart' show PrefsDailyRitualFrequency;
+import '../notify/dnd_window.dart' show parseHhMmToMinute;
 import '../settings/settings_store.dart'
     show readDailyRitualSettings, settingsPrefsProvider;
+import '../settings/settings_widgets.dart' show showSettingsTime;
 import '../storage/storage_session.dart' show dailyPlanStoreProvider;
 import '../tokens/app_tokens.dart';
-import '../widgets/round_icon_button.dart';
+import '../data_center/data_center_widgets.dart';
+import '../widgets/line_icons.dart';
 
 /// 连续顺延达到多少天时在晚间卡上**标出**（设计 §3.4「≥3 天时标出」）。
 ///
 /// 标出 ≠ 催办：只把同一句事实换个描边（`warn` 色），文案不加任何催促。
 const int kDailyPlanPostponeMarkDays = 3;
+
+/// 勾选件未填分钟数时的临时默认值（不改待办自身预估）。
+const int kDailyPlanDefaultMinutes = 30;
 
 /// 日程「改期到明天」失败 → 一句人类文案（**不把内部码展示给用户**）。
 ///
@@ -194,7 +208,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
   /// 是否正在装载（含动作后的重读）。
   bool _loading = true;
 
-  /// 用户勾选的 3 件（默认 = Top3；草稿有 `selected` 时以草稿为准）。
+  /// 用户勾选的待办（默认 = Top3；草稿有 `selected` 时以草稿为准）。
   List<RitualPlanItem> _selection = const <RitualPlanItem>[];
 
   /// 是否展开「空闲怎么算」的两行分项。
@@ -209,6 +223,41 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
 
   /// 在途动作对应的条目 id（逐个禁用按钮；null = 无）。
   String? _busyId;
+
+  /// 本次草稿的可用窗口（默认沿用仪式设置的 08:00–22:00，只影响这一次）。
+  int _windowStart = 8 * 60;
+
+  /// 本次草稿的可用窗口终点。
+  int _windowEnd = 22 * 60;
+
+  /// 勾选件的临时分钟数（未填先按 30；确认前不写回待办）。
+  final Map<String, int> _minutesOf = <String, int>{};
+
+  /// 当前安放结果（null = 还没算 / 算不出来）。
+  PlanPlacementResult? _placement;
+
+  /// 手工改过的开始时刻（待办 id → 分钟数）。
+  final Map<String, int> _rowStarts = <String, int>{};
+
+  /// 正在重算安放（防连点保存）。
+  bool _planning = false;
+  int _revision = 0;
+  final _ends = <String, int>{};
+  final _invalid = <String>{};
+
+  void _editTime(String id, String raw, {required bool end}) {
+    final value = parseHhMmToMinute(raw.trim());
+    final field = end ? 'e:$id' : 's:$id';
+    setState(() {
+      if (value == null) {
+        _invalid.add(field);
+        return;
+      }
+      _invalid.remove(field);
+      (end ? _ends : _rowStarts)[id] = value;
+    });
+    if (_planConflictText() == null) unawaited(_saveSelection(_selection));
+  }
 
   @override
   void initState() {
@@ -226,13 +275,38 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     }
     try {
       final builder = await ref.read(dailyPlanBuilderProvider.future);
-      final morning = await builder.build(DailyRitualPhase.morning);
+      final morning = await builder.build(
+        DailyRitualPhase.morning,
+        planning: true,
+      );
       final evening = await builder.build(DailyRitualPhase.evening);
       final draft = await ref.read(dailyPlanDraftPortProvider).load();
       if (!mounted) return;
       setState(() {
         _data = (morning: morning, evening: evening, draft: draft);
-        _selection = _selectionOf(morning, draft);
+        final picks = morning.morning?.todo.ranked ?? const <RitualTodoPick>[];
+        final available = {for (final pick in picks) pick.id};
+        _selection = _selectionOf(
+          morning,
+          draft,
+        ).where((item) => available.contains(item.id)).toList();
+        _placement = null;
+        _invalid.clear();
+        _minutesOf.clear();
+        _rowStarts.clear();
+        _ends.clear();
+        final timing = draft.timing;
+        _windowStart = timing['from'] ?? morning.morning!.windowStartMinute;
+        _windowEnd = timing['to'] ?? morning.morning!.windowEndMinute;
+        for (final pick in picks) {
+          final id = pick.id;
+          _minutesOf[id] =
+              timing['m:$id'] ??
+              pick.estimatedMinutes ??
+              kDailyPlanDefaultMinutes;
+          if (timing['s:$id'] case final int start) _rowStarts[id] = start;
+          if (timing['e:$id'] case final int end) _ends[id] = end;
+        }
         _dismissedEvening
           ..clear()
           ..addAll(draft.dismissed);
@@ -241,6 +315,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       // 傍晚复盘数 A / B 落草稿（步骤 4：内容 = 推荐 3 件 + 勾选 + 复盘数）。
       // 草稿读不出来 / 数字读失败时不写（不猜、不覆盖坏档）。
       await _persistEveningSnapshot(evening, draft);
+      if (mounted) unawaited(_recomputePlan(restore: true));
     } on Object {
       if (!mounted) return;
       setState(() {
@@ -300,20 +375,12 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       appBar: AppBar(
         primary: true,
         automaticallyImplyLeading: false,
-        centerTitle: true,
-        title: const Text('今日规划'),
-        leading: Navigator.of(context).canPop()
-            ? RoundIconButton(
-                icon: 'back',
-                semanticLabel: '返回',
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
+        centerTitle: false,
+        title: const Text('每日规划'),
         actions: <Widget>[
-          RoundIconButton(
-            icon: 'refresh',
-            iconSize: 20,
-            semanticLabel: '刷新今日规划',
+          IconButton(
+            icon: LineIcon('refresh', size: 18, color: tokens.color('sub')),
+            tooltip: '刷新每日规划',
             onPressed: _loading ? null : _reload,
           ),
         ],
@@ -346,6 +413,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       key: const Key('daily-plan-list'),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       children: <Widget>[
+        _windowSection(tokens, data.evening.evening?.completedCount),
         _morningSection(tokens, data.morning),
         ..._scheduleSections(tokens, data.morning),
         _eveningSection(tokens, data.evening),
@@ -355,10 +423,15 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
 
   // ── 晨间草稿卡 ──────────────────────────────────────────────────────────
 
+  Set<String> _datedIds(RitualMorning morning) => {
+    for (final pick in morning.todo.ranked)
+      if (pick.dueISO.isNotEmpty) pick.id,
+  };
+
   Widget _morningSection(AppTokenSet tokens, DailyRitual ritual) {
     final part = ritual.morning;
     final children = <Widget>[];
-    if (ritual.quiet) {
+    if (ritual.quiet && (part?.todo.ranked.isEmpty ?? true)) {
       // 三域全空（设计 §3.1）：不推，今日页**只显示这一行**（不再画标题行）。
       children.add(
         Text(
@@ -371,7 +444,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
           ),
         ),
       );
-      return _section('晨间规划', children);
+      return _section('加入规划', children);
     }
     children.add(
       Text(
@@ -402,9 +475,12 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
           ),
         );
       }
+      final dated = _datedIds(part);
       children.addAll(_pickSection(tokens, part));
       children.addAll(_breakdownSection(tokens, part));
       children.addAll(_overloadSection(tokens, part));
+      if (part.todo.ranked.isEmpty) return _section('加入规划', children);
+      children.addAll(_planSection(tokens, part));
       final unplanned = ritualUnplannedText(part);
       if (unplanned.isNotEmpty) {
         children.add(const SizedBox(height: AppSpacing.sp2));
@@ -423,7 +499,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       children.add(const SizedBox(height: AppSpacing.sp2));
       children.add(
         Text(
-          DailyRitualCopy.morningNote,
+          '确认今日计划只设置有截止日期的待办提醒。',
           style: TextStyle(
             fontSize: AppFontScale.micro.size,
             height: 1.45,
@@ -436,13 +512,16 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
           alignment: Alignment.centerRight,
           child: TextButton(
             key: const ValueKey<String>('daily-plan-confirm'),
-            onPressed: _busy || _selection.isEmpty ? null : _confirm,
+            onPressed:
+                !_busy && _selection.any((item) => dated.contains(item.id))
+                ? _confirm
+                : null,
             child: const Text(DailyRitualCopy.confirmLabel),
           ),
         ),
       );
     }
-    return _section('晨间规划', children);
+    return _section('加入规划', children);
   }
 
   /// Top3 勾选区（默认勾选推荐；用户可取消 / 勾选别的候选）。
@@ -451,7 +530,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     if (part.todo.failed) {
       out.add(
         Text(
-          '待办${DailyRitualCopy.readFailed}，今天先不勾选 3 件。',
+          '待办${DailyRitualCopy.readFailed}，暂时无法勾选。',
           style: TextStyle(
             fontSize: AppFontScale.micro.size,
             height: 1.45,
@@ -465,7 +544,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     if (ranked.isEmpty) {
       out.add(
         Text(
-          '今天没有到期或逾期的待办。',
+          '没有待安排的待办。',
           style: TextStyle(
             fontSize: AppFontScale.micro.size,
             height: 1.45,
@@ -474,6 +553,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
         ),
       );
     }
+    final selected = {for (final item in _selection) item.id};
     for (final pick in ranked) {
       out.add(
         _pickRow(
@@ -481,20 +561,13 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
           id: pick.id,
           title: pick.title,
           subtitle: _pickSubtitle(pick),
+          checked: selected.contains(pick.id),
         ),
-      );
-    }
-    // 草稿里有、但已不在今日候选里的件：仍列出（标题快照），可取消勾选。
-    final rankedIds = <String>{for (final pick in ranked) pick.id};
-    for (final item in _selection) {
-      if (rankedIds.contains(item.id)) continue;
-      out.add(
-        _pickRow(tokens, id: item.id, title: item.title, subtitle: '已不在今日候选里'),
       );
     }
     out.add(
       Text(
-        '已选 ${_selection.length} / $kRitualTopPickCount 件',
+        '已选 ${_selection.length} 件',
         key: const ValueKey<String>('daily-plan-selected-count'),
         style: TextStyle(
           fontSize: AppFontScale.micro.size,
@@ -508,7 +581,11 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
 
   /// 一件候选的副行：只陈述事实（逾期 / 到期时刻 / 预估）。
   String _pickSubtitle(RitualTodoPick pick) {
-    final when = pick.overdue
+    final when = pick.dueISO.isEmpty
+        ? '未定日期'
+        : pick.dueISO.compareTo(_data!.morning.dateKey) > 0
+        ? pick.dueISO
+        : pick.overdue
         ? '已逾期（${pick.dueISO}）'
         : pick.dueTime != null
         ? '今天到期 ${pick.dueTime}'
@@ -516,7 +593,8 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     final parts = <String>[
       when,
       if (pick.estimatedMinutes != null) '预估 ${pick.estimatedMinutes} 分钟',
-      '提醒：${ritualPickReminderLabel(pick.reminder)}',
+      if (pick.dueISO.isNotEmpty)
+        '提醒：${ritualPickReminderLabel(pick.reminder)}',
     ];
     return parts.join(' · ');
   }
@@ -526,8 +604,8 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     required String id,
     required String title,
     required String subtitle,
+    required bool checked,
   }) {
-    final checked = _selection.any((RitualPlanItem item) => item.id == id);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -646,6 +724,447 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       );
     }
     return out;
+  }
+
+  /// 规划安放区：可用时段 + 每件分钟数 + 生成的时段预览。
+  ///
+  /// 只读预览：**保存前不写任何时候日程**（设计 §4 第 1 条）；保存走
+  /// `LocalDailyRitualBuilder.saveDayPlan`，由命令层一次事务落库。
+  List<Widget> _planSection(AppTokenSet tokens, RitualMorning part) {
+    final out = <Widget>[const SizedBox(height: AppSpacing.sp3)];
+    final todos = <RitualPlanItem>[
+      for (final item in _selection)
+        if (item.kind == RitualItemKind.todo) item,
+    ];
+    if (todos.isEmpty) {
+      out.add(const SizedBox(height: AppSpacing.sp2));
+      out.add(
+        Text(
+          '勾选待办后，这里按可用时段排出具体时段。',
+          style: TextStyle(
+            fontSize: AppFontScale.micro.size,
+            height: 1.45,
+            color: tokens.color('sub'),
+          ),
+        ),
+      );
+      return out;
+    }
+    for (final item in todos) {
+      final minutes = _minutesOf[item.id] ?? kDailyPlanDefaultMinutes;
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sp2),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '「${item.title}」',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    height: 1.4,
+                    color: tokens.color('text'),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 72,
+                child: TextFormField(
+                  key: ValueKey<String>('daily-plan-minutes-${item.id}'),
+                  initialValue: '$minutes',
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.right,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    suffixText: '分',
+                  ),
+                  onChanged: (String raw) {
+                    final parsed = int.tryParse(raw.trim());
+                    if (parsed == null || parsed < 5 || parsed > 480) {
+                      setState(() => _invalid.add('m:${item.id}'));
+                      return;
+                    }
+                    _invalid.remove('m:${item.id}');
+                    _minutesOf[item.id] = parsed;
+                    _ends.remove(item.id);
+                    _invalid.remove('e:${item.id}');
+                    unawaited(_recomputePlan());
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final placement = _placement;
+    if (placement == null) {
+      return out;
+    }
+    final rows = _effectiveRows();
+    for (final row in rows) {
+      out.add(
+        Padding(
+          key: ValueKey('plan-row-$_revision-${row.id}'),
+          padding: const EdgeInsets.only(top: AppSpacing.sp2),
+          child: Row(
+            children: <Widget>[
+              SizedBox(
+                width: 72,
+                child: TextFormField(
+                  key: ValueKey<String>('daily-plan-start-${row.id}'),
+                  initialValue: planMinutesText(
+                    _rowStarts[row.id] ?? row.start,
+                  ),
+                  keyboardType: TextInputType.datetime,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    hintText: 'HH:mm',
+                  ),
+                  onChanged: (raw) => _editTime(row.id, raw, end: false),
+                ),
+              ),
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 72,
+                child: KeyedSubtree(
+                  key: ValueKey(row.start),
+                  child: TextFormField(
+                    key: ValueKey('daily-plan-end-${row.id}'),
+                    initialValue: planMinutesText(row.end),
+                    keyboardType: TextInputType.datetime,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      hintText: '结束',
+                    ),
+                    onChanged: (raw) => _editTime(row.id, raw, end: true),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sp2),
+              Expanded(
+                child: Text(
+                  '${planMinutesText(row.start)}–${planMinutesText(row.end)}'
+                  '「${row.title}」',
+                  key: ValueKey<String>('daily-plan-slot-${row.id}'),
+                  style: TextStyle(
+                    fontSize: AppFontScale.micro.size,
+                    height: 1.45,
+                    color: tokens.color('accent-3'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final conflict = _planConflictText();
+    if (conflict != null) {
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sp1),
+          child: Text(
+            conflict,
+            key: const ValueKey<String>('daily-plan-conflict'),
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: 1.45,
+              color: tokens.color('warn'),
+            ),
+          ),
+        ),
+      );
+    }
+    for (final row in placement.unplaced) {
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sp1),
+          child: Text(
+            '放不下：「${row.title}」还差 ${row.missingMinutes} 分钟',
+            key: ValueKey<String>('daily-plan-unplaced-${row.id}'),
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              height: 1.45,
+              color: tokens.color('warn'),
+            ),
+          ),
+        ),
+      );
+    }
+    out.add(
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          key: const ValueKey<String>('daily-plan-save'),
+          onPressed:
+              _busy || _planning || placement.placed.isEmpty || conflict != null
+              ? null
+              : _savePlan,
+          child: const Text('生成日程'),
+        ),
+      ),
+    );
+    return out;
+  }
+
+  Widget _windowSection(AppTokenSet tokens, int? completed) {
+    final free = _placement?.freeMinutes;
+    return _section('可用时间', [
+      _windowButton(
+        tokens,
+        key: 'daily-plan-window-start',
+        label: '开始',
+        minutes: _windowStart,
+        onPicked: (value) {
+          setState(() => _windowStart = value);
+          unawaited(_recomputePlan());
+        },
+      ),
+      _windowButton(
+        tokens,
+        key: 'daily-plan-window-end',
+        label: '结束',
+        minutes: _windowEnd,
+        onPicked: (value) {
+          setState(() => _windowEnd = value);
+          unawaited(_recomputePlan());
+        },
+      ),
+      if (_windowStart >= _windowEnd)
+        Text('结束时间需要晚于开始时间', style: TextStyle(color: tokens.color('danger'))),
+      for (final row in [
+        ('今天已完成', completed == null ? '—' : '$completed 项'),
+        ('剩余窗口', _planning || free == null ? '—' : '$free 分钟'),
+      ]) ...[
+        Divider(height: 16, color: tokens.color('line')),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                row.$1,
+                style: TextStyle(fontSize: 12, color: tokens.color('sub')),
+              ),
+            ),
+            Text(
+              row.$2,
+              style: TextStyle(fontSize: 12, color: tokens.color('text')),
+            ),
+          ],
+        ),
+      ],
+    ]);
+  }
+
+  /// 可用窗口的一侧（点开时选择器；只改本次草稿）。
+  Widget _windowButton(
+    AppTokenSet tokens, {
+    required String key,
+    required String label,
+    required int minutes,
+    required void Function(int) onPicked,
+  }) {
+    return InkWell(
+      key: ValueKey<String>(key),
+      onTap: () async {
+        final picked = await showSettingsTime(
+          context,
+          title: label,
+          initial: planMinutesText(minutes),
+        );
+        final parsed = picked == null ? null : parseHhMmToMinute(picked);
+        if (parsed != null) onPicked(parsed);
+      },
+      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              decoration: BoxDecoration(
+                color: tokens.color('bg'),
+                border: Border.all(color: tokens.color('line')),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      planMinutesText(minutes),
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: tokens.color('text'),
+                      ),
+                    ),
+                  ),
+                  LineIcon('clock', size: 16, color: tokens.color('text')),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _recomputePlan({bool restore = false}) async {
+    final revision = ++_revision;
+    if (!restore &&
+        _placement != null &&
+        (_placement!.windowStart != _windowStart ||
+            _placement!.windowEnd != _windowEnd)) {
+      _rowStarts.clear();
+      _ends.clear();
+      _invalid.removeWhere((field) => !field.startsWith('m:'));
+    }
+    final candidates = <PlanCandidate>[
+      for (final item in _selection)
+        if (item.kind == RitualItemKind.todo)
+          PlanCandidate(
+            id: item.id,
+            title: item.title,
+            minutes: _minutesOf[item.id] ?? kDailyPlanDefaultMinutes,
+          ),
+    ];
+    if (_windowStart >= _windowEnd) {
+      setState(() {
+        _placement = null;
+        _planning = false;
+      });
+      return;
+    }
+    // 预览仅在窗口不变时复用占用块，保存仍在写事务里读取最新日程。
+    final previous = _placement;
+    if (previous != null &&
+        previous.windowStart == _windowStart &&
+        previous.windowEnd == _windowEnd) {
+      setState(() {
+        _placement = ritualPlacePlan(
+          windowStart: _windowStart,
+          windowEnd: _windowEnd,
+          busy: previous.busy,
+          candidates: candidates,
+        );
+        _planning = false;
+      });
+      if (_planConflictText() == null) unawaited(_saveSelection(_selection));
+      return;
+    }
+    setState(() {
+      _planning = true;
+    });
+    try {
+      final builder = await ref.read(dailyPlanBuilderProvider.future);
+      final result = await builder.planDay(
+        windowStart: _windowStart,
+        windowEnd: _windowEnd,
+        candidates: candidates,
+      );
+      if (!mounted || revision != _revision) return;
+      setState(() {
+        _placement = result.placement;
+        _planning = false;
+      });
+      if (!restore && _planConflictText() == null) {
+        unawaited(_saveSelection(_selection));
+      }
+    } on Object {
+      if (!mounted || revision != _revision) return;
+      setState(() {
+        _placement = null;
+        _planning = false;
+      });
+    }
+  }
+
+  /// 编辑时保持输入顺序，冲突检查单独按时刻排序。
+  List<PlanPlacement> _effectiveRows() {
+    final placement = _placement;
+    if (placement == null) return const <PlanPlacement>[];
+    final rows = <PlanPlacement>[
+      for (final row in placement.placed)
+        PlanPlacement(
+          id: row.id,
+          title: row.title,
+          start: _rowStarts[row.id] ?? row.start,
+          end: _ends[row.id] ?? (_rowStarts[row.id] ?? row.start) + row.minutes,
+        ),
+    ];
+    return rows;
+  }
+
+  /// 手工改动后的冲突说明（没有 → null）。
+  String? _planConflictText() {
+    final placement = _placement;
+    if (placement == null) return null;
+    if (_invalid.isNotEmpty) return '请输入有效的时刻和 5–480 分钟的整数时长。';
+    final rows = _effectiveRows();
+    if (rows.any((row) => row.minutes < 5 || row.minutes > 480)) {
+      return '每项时长须为 5–480 分钟。';
+    }
+    return planRowConflictText(
+      windowStart: placement.windowStart,
+      windowEnd: placement.windowEnd,
+      busy: placement.busy,
+      rows: rows,
+    );
+  }
+
+  /// 保存规划：命令层一次事务建日程；选中项被完成 / 删除时草稿保留。
+  Future<void> _savePlan() async {
+    final placement = _placement;
+    if (_busy || _planning || placement == null || placement.placed.isEmpty) {
+      return;
+    }
+    final conflict = _planConflictText();
+    if (conflict != null) {
+      _snack(conflict);
+      return;
+    }
+    final effective = PlanPlacementResult(
+      windowStart: placement.windowStart,
+      windowEnd: placement.windowEnd,
+      busy: placement.busy,
+      placed: _effectiveRows(),
+      unplaced: placement.unplaced,
+    );
+    setState(() => _busy = true);
+    try {
+      final builder = await ref.read(dailyPlanBuilderProvider.future);
+      final outcome = await builder.saveDayPlan(
+        effective,
+        dateKey: _data!.morning.dateKey,
+      );
+      if (!mounted) return;
+      if (!outcome.ok) {
+        _snack(switch (outcome.reason) {
+          'plan_conflict' => '日程已变动，请重新安排时段。',
+          'plan_expired' => '日期已变更，请重新打开规划。',
+          _ => todoReasonText(outcome.reason),
+        });
+        return;
+      }
+      final data = outcome.data! as Map<String, dynamic>;
+      final created = (data['created']! as List<Object?>).length;
+      final skipped = (data['skipped']! as List<Object?>).length;
+      _snack(
+        skipped == 0 ? '已生成 $created 段日程。' : '已生成 $created 段日程，$skipped 段本来就有。',
+      );
+      await _reload();
+    } on Object {
+      if (mounted) _snack('生成没有完成，请重试。');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// 今天的日程（设计 §3.4「日程改期到明天」的用户入口；评审 C6 / T6）。
@@ -798,6 +1317,12 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       ),
     ];
     if (part != null) {
+      if (part.completedTitles.isNotEmpty) {
+        children.add(const Text('今日完成'));
+        for (final title in part.completedTitles) {
+          children.add(Text('✓ $title'));
+        }
+      }
       for (final line in part.factLines) {
         children.add(
           Padding(
@@ -940,6 +1465,11 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
                 onPressed: busy ? null : () => _dismissEvening(pick.id),
                 child: const Text('不用了'),
               ),
+              TextButton(
+                key: ValueKey<String>('daily-plan-view-${pick.id}'),
+                onPressed: busy ? null : () => _openDueRecord(pick.id),
+                child: const Text('查看'),
+              ),
             ],
           ),
         ],
@@ -949,12 +1479,13 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
 
   // ── 动作 ────────────────────────────────────────────────────────────────
 
-  /// 勾选 / 取消一件（最多 3 件；变化立即写草稿键）。
+  /// 勾选 / 取消一件（变化立即写草稿键）。
   Future<void> _togglePick({required String id, required String title}) async {
     final exists = _selection.any((RitualPlanItem item) => item.id == id);
-    if (!exists && _selection.length >= kRitualTopPickCount) {
-      _snack('已选 $kRitualTopPickCount 件，先取消一件再换。');
-      return;
+    if (exists) {
+      _invalid.removeAll(['m:$id', 's:$id', 'e:$id']);
+      _rowStarts.remove(id);
+      _ends.remove(id);
     }
     final next = exists
         ? <RitualPlanItem>[
@@ -966,7 +1497,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
             RitualPlanItem(kind: RitualItemKind.todo, id: id, title: title),
           ];
     setState(() => _selection = next);
-    await _saveSelection(next);
+    unawaited(_recomputePlan());
   }
 
   /// 把勾选写回当日草稿键（`recommended` 同写为当前 Top3）。
@@ -984,7 +1515,21 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     try {
       final result = await ref
           .read(dailyPlanDraftPortProvider)
-          .saveSelection(recommended: recommended, selected: next);
+          .saveSelection(
+            recommended: recommended,
+            selected: next,
+            dateKey: _data!.morning.dateKey,
+            timing: {
+              'from': _windowStart,
+              'to': _windowEnd,
+              for (final item in next)
+                'm:${item.id}': _minutesOf[item.id] ?? kDailyPlanDefaultMinutes,
+              for (final row in _effectiveRows()) ...{
+                's:${row.id}': row.start,
+                if (_ends.containsKey(row.id)) 'e:${row.id}': row.end,
+              },
+            },
+          );
       if (!mounted) return;
       if (!result.ok) {
         _snack(
@@ -1000,21 +1545,13 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
   /// 「确认今日计划」：为勾选的每一件落一条提醒（只经命令层）。
   Future<void> _confirm() async {
     if (_busy || _selection.isEmpty) return;
+    final dated = _datedIds(_data!.morning.morning!);
+    final items = _selection.where((item) => dated.contains(item.id)).toList();
+    if (items.isEmpty) return;
     setState(() => _busy = true);
     try {
       final builder = await ref.read(dailyPlanBuilderProvider.future);
-      final items = <RitualPlanItem>[
-        for (final item in _selection)
-          RitualPlanItem(
-            kind: item.kind,
-            id: item.id,
-            title: item.title,
-            // 透传（当前页面没有改提醒的入口；保留字段，避免以后加了入口
-            // 在确认时被这里悄悄抹掉）。
-            reminder: item.reminder,
-          ),
-      ];
-      final results = await builder.confirmPlan(items);
+      final results = await builder.confirmPlan(items, planning: true);
       if (!mounted) return;
       final failed = <String>[
         for (final result in results)
@@ -1087,6 +1624,16 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     }
   }
 
+  /// 「查看」：打开这条待办的详情（只读入口，不顺手改日期）。
+  Future<void> _openDueRecord(String id) async {
+    await Navigator.of(context).push<void>(
+      IslandRoute<void>(
+        builder: (_) => ModuleDetailPage(module: DataCenterModule.todo, id: id),
+      ),
+    );
+    if (mounted) await _reload();
+  }
+
   /// 草稿写入结果的原因码 → 用户可读文案（`DailyPlanStore.mutate` 的回码）。
   String _draftReasonText(String code) {
     return switch (code) {
@@ -1109,53 +1656,26 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
   /// 分区外壳（与今天页同版心 / 同卡片形态：无描边 r-xl 卡片）。
   Widget _section(String title, List<Widget> children) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.sp4,
-            18,
-            AppSpacing.sp4,
-            AppSpacing.sp2,
-          ),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              fontWeight: FontWeight.w600,
-              letterSpacing: AppFontScale.bodySmall.size * 0.02,
-              color: tokens.color('sub'),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.sp4,
-            0,
-            AppSpacing.sp4,
-            14,
-          ),
-          child: Material(
-            color: tokens.color('card'),
-            borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sp4,
-                AppSpacing.sp3,
-                AppSpacing.sp4,
-                AppSpacing.sp3,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: children,
+    return DataCenterCard(
+      margin: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: tokens.color('text'),
               ),
             ),
-          ),
+            const SizedBox(height: 8),
+            ...children,
+          ],
         ),
-      ],
+      ),
     );
   }
 }

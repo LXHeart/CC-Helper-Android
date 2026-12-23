@@ -59,6 +59,9 @@ enum StorageChangeScope {
   /// P1-2 weekly-summary layer.
   weeklySummary,
 
+  /// 定时任务的创建、修改、执行与清理。
+  scheduledTasks,
+
   /// 全部业务域（清空全部 / 保守取值）。
   all;
 

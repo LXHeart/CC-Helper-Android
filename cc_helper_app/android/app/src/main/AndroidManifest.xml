@@ -41,9 +41,16 @@
          用户在系统 UI 确认保存才生效（不用 SKIP_UI 静默建）。
          SET_ALARM 是普通权限（normal，安装即授、无需运行时请求）。 -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- 批 5 · 本机相册（附件面板「最近照片」与相册页）：
+         Android 13+ 读取图片用 READ_MEDIA_IMAGES；Android 12 及以下用
+         READ_EXTERNAL_STORAGE（仅声明到 API 32）。拒绝后仍可用系统照片选择器。 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
 
     <application
-        android:label="CC"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"

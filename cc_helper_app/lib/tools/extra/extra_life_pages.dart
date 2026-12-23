@@ -273,8 +273,8 @@ class _ScoreboardState extends _FormState<ExtraScoreboardPage> {
       ]),
       for (var i = 0; i < _board.scores.length; i++)
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: t.color('card'), borderRadius: BorderRadius.all(t.radius('r-xl'))),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: t.color('line')))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

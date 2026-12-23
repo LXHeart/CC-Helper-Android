@@ -22,15 +22,28 @@ class ExpiryCommands {
   /// 实现 [AtomicExpiryRepository] 的持久仓储会在单次提交中完成操作。
   /// 其他适配器使用兼容回滚路径；回滚不完整时返回单独原因码，调用方不得
   /// 显示「已回滚」或成功披露。
-  Future<CommandOutcome> deleteCategory({required String categoryId}) async {
+  ///
+  /// [moveToCategoryId] 非空 = 把该分类下物品**迁到目标分类**后再删分类
+  /// （原型 `items-category-delete-confirm`：有物品时未指定目标不允许删除）。
+  Future<CommandOutcome> deleteCategory({
+    required String categoryId,
+    String? moveToCategoryId,
+  }) async {
     if (categoryId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    if (moveToCategoryId != null && moveToCategoryId == categoryId) {
+      // 迁到自身 = 没迁（删完就没有这个分类了）→ 不猜，直接拒绝。
+      return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
     }
     final repository = this.repository;
     if (repository is AtomicExpiryRepository) {
       try {
         return await (repository as AtomicExpiryRepository)
-            .deleteCategoryAtomic(categoryId);
+            .deleteCategoryAtomic(
+              categoryId,
+              moveToCategoryId: moveToCategoryId,
+            );
       } on ToolReadException {
         rethrow;
       } on ToolWriteException {
@@ -46,6 +59,17 @@ class ExpiryCommands {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     final category = matches.single;
+    // 迁入目标必须是**另一个存在的分类**：不存在就报找不到并零改动。
+    var targetName = '';
+    if (moveToCategoryId != null) {
+      final targets = categories
+          .where((item) => item.id == moveToCategoryId)
+          .toList();
+      if (targets.length != 1) {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      targetName = targets.single.name;
+    }
     final items = await repository.list(
       categoryId: categoryId,
       includeHandled: true,
@@ -60,7 +84,10 @@ class ExpiryCommands {
         // 先登记快照再写：适配器可能已变更内存后才报告落盘失败。
         changed.add(item);
         await repository.update(
-          item.copyWith(categoryId: '', categoryName: '未分类'),
+          item.copyWith(
+            categoryId: moveToCategoryId ?? '',
+            categoryName: moveToCategoryId == null ? '未分类' : targetName,
+          ),
         );
       }
       final removed = await repository.removeCategory(categoryId);

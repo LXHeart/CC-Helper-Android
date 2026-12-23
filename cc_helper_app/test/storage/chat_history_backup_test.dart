@@ -78,6 +78,7 @@ String role = 'user',
 String text = '你好',
 bool memoryDerived = false,
 Map<String, dynamic>? attachment,
+List<Map<String, dynamic>>? attachments,
 bool voiceDeliveryPending = false,
 }) {
 return <String, dynamic>{
@@ -86,6 +87,7 @@ return <String, dynamic>{
 'text': text,
 'createdAt': createdAt,
 if (memoryDerived) 'memoryDerived': true,
+'attachments': ?attachments,
 'attachment': ?attachment,
 if (voiceDeliveryPending) 'voiceDeliveryPending': true,
 };
@@ -153,13 +155,14 @@ reason: '记忆派生标记随备份走（恢复后记忆与历史可对上）',
 expect(backup.chatTruncated, isFalse);
 });
 
-test('附件白名单重洗：data/base64 进不了备份；在途态不进备份', () async {
+test('附件列表白名单重洗：data/base64 进不了备份；在途态不进备份', () async {
 final store = _seededStore();
 _seedChat(store, <Map<String, dynamic>>[
 _entry(
 'c1',
 1000,
-attachment: <String, dynamic>{
+attachments: <Map<String, dynamic>>[
+<String, dynamic>{
 'kind': 'image',
 'name': 'a.jpg',
 'bytes': 123,
@@ -170,6 +173,22 @@ attachment: <String, dynamic>{
 'base64': 'AAAA...图片数据...',
 'content': 'AAAA...图片数据...',
 },
+<String, dynamic>{
+'kind': 'pdf',
+'name': 'b.pdf',
+'bytes': 456,
+'pages': <Map<String, dynamic>>[
+<String, dynamic>{
+'path': '/cache/p0.jpg',
+'width': 904,
+'height': 1280,
+'data': 'AAAA...图片数据...',
+},
+],
+'totalPages': 2,
+'base64': 'AAAA...图片数据...',
+},
+],
 voiceDeliveryPending: true,
 ),
 ]);
@@ -182,13 +201,69 @@ final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
 final entries =
 (payload['chat'] as Map<String, dynamic>)['entries'] as List<dynamic>;
 final entry = entries.single as Map<String, dynamic>;
-final attachment = entry['attachment'] as Map<String, dynamic>;
+expect(entry.containsKey('attachment'), isFalse);
+final attachments =
+entry['attachments'] as List<dynamic>;
+expect(attachments, hasLength(2));
+final attachment = attachments.first as Map<String, dynamic>;
 expect(attachment['kind'], 'image');
 expect(attachment['name'], 'a.jpg');
 expect(attachment.containsKey('data'), isFalse);
 expect(attachment.containsKey('base64'), isFalse);
 expect(attachment.containsKey('content'), isFalse);
+final pdf = attachments.last as Map<String, dynamic>;
+expect(pdf['kind'], 'pdf');
+expect(pdf['totalPages'], 2);
+final page = (pdf['pages'] as List<dynamic>).single as Map<String, dynamic>;
+expect(page['path'], '/cache/p0.jpg');
+expect(page.containsKey('data'), isFalse);
 expect(entry.containsKey('voiceDeliveryPending'), isFalse);
+});
+
+test('旧版单个 attachment：备份保留清洗后的旧字段，恢复后读成一项列表', () async {
+final store = _seededStore();
+_seedChat(store, <Map<String, dynamic>>[
+_entry(
+'c1',
+1000,
+attachment: <String, dynamic>{
+'kind': 'pdf',
+'name': 'a.pdf',
+'bytes': 123,
+'pages': <Map<String, dynamic>>[
+<String, dynamic>{
+'path': '/cache/p0.jpg',
+'width': 904,
+'height': 1280,
+'data': 'AAAA...图片数据...',
+},
+],
+'totalPages': 2,
+'content': 'AAAA...图片数据...',
+},
+),
+]);
+final service = await _newService(store);
+
+final backup = await service.exportBackup();
+expect(backup.ok, isTrue, reason: backup.reason);
+expect(backup.json!.contains('图片数据'), isFalse);
+final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
+final chat = payload['chat'] as Map<String, dynamic>;
+final exported = (chat['entries'] as List<dynamic>).single as Map<String, dynamic>;
+expect(exported.containsKey('attachments'), isFalse);
+final legacy = exported['attachment'] as Map<String, dynamic>;
+expect(legacy['name'], 'a.pdf');
+expect(legacy.containsKey('data'), isFalse);
+expect(legacy.containsKey('content'), isFalse);
+
+final restoredHistory = PersistedChatHistorySource(rawStore: FakeRawStore());
+expect(await restoredHistory.restoreFromBackup(chat), isTrue);
+final restored = (await restoredHistory.loadOlder()).entries.single;
+expect(restored.attachments, hasLength(1));
+expect(restored.attachments.single['name'], 'a.pdf');
+expect(restored.attachments.single['totalPages'], 2);
+expect(restored.attachments.single.containsKey('data'), isFalse);
 });
 
 test('盘上无对话键 → 合法空信封（不是缺键）', () async {

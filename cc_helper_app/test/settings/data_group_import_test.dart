@@ -257,7 +257,6 @@ class _ImportFixture {
       await tester.pumpAndSettle();
     }
     controller.setDraft('保留的草稿');
-    controller.setIncognito(true);
     registry.put(
       const PendingConfirmation(
         confirmationId: 'pending-test',
@@ -292,7 +291,6 @@ class _ImportFixture {
   void expectChatUnchanged() {
     expect(chatBuilds, 1);
     expect(container.read(chatControllerProvider).draft, '保留的草稿');
-    expect(container.read(chatControllerProvider).incognito, isTrue);
     expect(registry.pending.single.confirmationId, 'pending-test');
     expect(raw.disk[StorageKeys.chat], before[StorageKeys.chat]);
   }
@@ -436,7 +434,7 @@ void main() {
   });
 
   group('恢复结果与页面刷新', () {
-    testWidgets('确认后逐键列结果，刷新任务与对话，保留草稿和不记模式，清除旧卡登记', (tester) async {
+    testWidgets('确认后逐键列结果，刷新任务与对话，保留草稿，清除旧卡登记', (tester) async {
       final f = _ImportFixture();
       await f.mount(tester, fromChat: true);
       expect(_row(tester, '定时任务中心').valueText, '0 条');
@@ -469,7 +467,6 @@ void main() {
       final state = f.container.read(chatControllerProvider);
       expect(state.entries.map((entry) => entry.text), ['测试消息 0', '测试消息 1']);
       expect(state.draft, '保留的草稿');
-      expect(state.incognito, isTrue);
       await tester.tap(find.widgetWithText(TextButton, '完成'));
       await tester.pumpAndSettle();
       expect(_row(tester, '定时任务中心').valueText, '1 条');
@@ -480,7 +477,6 @@ void main() {
       expect(_message(_oldMessage), findsNothing);
       expect(_message('测试消息 0'), findsOneWidget);
       expect(_message('测试消息 1'), findsOneWidget);
-      expect(find.byKey(const Key('chat-incognito-hint')), findsOneWidget);
     });
 
     testWidgets('小屏摘要和结果能滚到对话行，提交期间返回键不关闭进度或重复写入', (tester) async {

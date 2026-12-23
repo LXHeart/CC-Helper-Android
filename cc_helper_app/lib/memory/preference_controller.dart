@@ -45,6 +45,21 @@ class PreferenceController {
     expiresAt: expiresAt,
   );
 
+  /// Edits a pending proposal without activating it.
+  Future<void> edit(
+    UserPreference item, {
+    required PreferenceCategory category,
+    required String title,
+    required String content,
+    String? sourceDetail,
+  }) => store.edit(
+    item,
+    category: category,
+    title: title,
+    content: content,
+    sourceDetail: sourceDetail,
+  );
+
   /// Confirms a pending proposal; only this step makes it effective.
   Future<void> confirm(UserPreference item) => store.confirm(item);
 
@@ -91,6 +106,7 @@ String preferenceError(Object error) {
   return switch (code) {
     'invalidInput' => '名称和内容都要填写，名称最多 40 字，内容最多 500 字，来源说明最多 200 字。',
     'duplicateTitle' => '已有同名偏好，请先处理原来的那一条。',
+    'duplicateContent' => '已有相同内容的偏好，请先处理原来的那一条。',
     'limit' => '已保存 50 条偏好，请先整理或忘记不再需要的内容。',
     // 过期候选仍占待确认名额（store 不看过期）→ 文案要指出它可能已列在
     //   「已过期」分组，避免用户在常规列表里找不到（评审 C8）。

@@ -25,7 +25,7 @@
 //   T6  `add`（monthly）缺 `dayOfMonth` 追问；yearly 2 月 30 日 → 拒。
 //   T7  `add` 一次性任务（none）今天的时刻已过 → 拒（不挪明天、不降级每天）；
 //       时刻 "25:00" → 拒（非法值被拒，不走追问）；说了别的日期
-//       （`onceDate` = 明天 / 认不出）→ 如实拒绝；确认卡写明只能在今天执行
+//       （`onceDate` = 明天 / 认不出）→ 如实拒绝；确认卡写明只执行一次
 //       （评审 C1）。
 //   T8  `query` **活读**：同消息同参数先查一条、库里再写一条、再查 → 看到新值
 //       （`scheduled_task.query` 已排除幂等重放）。
@@ -485,8 +485,8 @@ void main() {
       expect(confirmFollowUp.scope, contains(kScheduledTaskTimingNote));
       expect(
         confirmFollowUp.scope,
-        isNot(contains('只能在今天执行')),
-        reason: '循环任务不写「只能在今天执行」',
+        isNot(contains('只执行一次')),
+        reason: '循环任务不写「只执行一次」',
       );
       final addedNotes = second.card.disclosures
           .map((CardDisclosure d) => d.text)
@@ -598,24 +598,21 @@ void main() {
       expect(result.status, ToolStatus.confirmPending);
     });
 
-    test('评审 C1：一次性任务说了别的日期（下周一）→ 拒，不猜成今天、不改成每天', () async {
+    test('未来的一次性任务确认卡包含明确日期', () async {
       final h = _Rig();
       final result = await h.run('scheduled_task.add', <String, Object>{
         'title': '关灯',
         'repeat': 'none',
-        'onceDate': '下周一',
+        'onceDate': '2027-01-12',
         'time': '09:00',
       });
-      expect(result.status, ToolStatus.failed);
+      expect(result.status, ToolStatus.confirmPending);
       expect(
-        result.card.failureReason,
-        scheduledTaskReasonText(errScheduledTaskOnceDateUnsupported),
+        (result.followUp! as ConfirmFollowUp).scope,
+        contains('2027-01-12 09:00'),
       );
-      expect(result.card.failureReason, contains('只能今天执行'));
-      expect(await h.tasks(), isEmpty, reason: '不落库');
-      expect(h.confirmations.pending, isEmpty, reason: '拒绝不签确认单');
+      expect(await h.tasks(), isEmpty);
     });
-
     test('评审 C1：一次性任务的日期认不出 → 拒，请用户确认是不是今天', () async {
       final h = _Rig();
       final result = await h.run('scheduled_task.add', <String, Object>{
@@ -632,7 +629,7 @@ void main() {
       expect(await h.tasks(), isEmpty);
     });
 
-    test('评审 C1：一次性任务 + 今天 + 没到的时刻 → 确认卡写明「只能在今天执行」', () async {
+    test('评审 C1：一次性任务 + 今天 + 没到的时刻 → 确认卡写明「只执行一次」', () async {
       final h = _Rig();
       final result = await h.run('scheduled_task.add', <String, Object>{
         'title': '关灯',
@@ -642,7 +639,7 @@ void main() {
       });
       expect(result.status, ToolStatus.confirmPending);
       final followUp = result.followUp! as ConfirmFollowUp;
-      expect(followUp.scope, contains('一次性任务只能在今天执行'));
+      expect(followUp.scope, contains('只执行一次'));
       expect(followUp.scope, contains(kScheduledTaskTimingNote));
     });
 
@@ -1552,6 +1549,61 @@ void main() {
       expect(outcome.ok, isFalse);
       expect(outcome.reason, errScheduledTaskOnceTimePassed);
       expect((await h.tasks()).single.trigger.time, '11:00');
+    });
+  });
+
+  group('T19 建日程新语义（E2 · 版本 2）', () {
+    Map<String, Object> args() => <String, Object>{
+      'title': '晚上收拾厨房',
+      'repeat': 'daily',
+      'time': '23:45',
+      'actionKind': scheduledTaskActionCreateSchedule,
+      'actionTitle': '收拾厨房',
+      'actionBody': '带垃圾下楼',
+      'actionLocation': '厨房',
+    };
+
+    test('落库带版本 2 与正文；不再收起止时刻', () async {
+      final h = _Rig();
+      final first = await h.run('scheduled_task.add', args());
+      expect(first.status, ToolStatus.confirmPending);
+      final confirmationId =
+          (first.followUp! as ConfirmFollowUp).confirmationId;
+      final second = await h.run('scheduled_task.add', <String, Object>{
+        ...args(),
+        'id': first.data!['id'] as String,
+      }, confirmationId: confirmationId);
+      expect(second.status, ToolStatus.ok);
+
+      final task = (await h.tasks()).single;
+      expect(task.actionKind, scheduledTaskActionCreateSchedule);
+      expect(task.action[scheduledTaskActionVersionKey], 2);
+      expect(task.action['body'], '带垃圾下楼');
+      expect(task.action['location'], '厨房');
+      expect(
+        task.action.containsKey('startTime'),
+        isFalse,
+        reason: '开始 = 执行时刻，不再单独保存起止',
+      );
+      expect(task.action.containsKey('endTime'), isFalse);
+      expect(
+        _fieldOf(second, '动作'),
+        allOf(contains('执行时刻开始 · 30 分钟'), contains('带垃圾下楼'), contains('厨房')),
+      );
+    });
+
+    test('正文超 200 字 → 拒（与提醒正文同一上限）', () async {
+      final h = _Rig();
+      final result = await h.run('scheduled_task.add', <String, Object>{
+        ...args(),
+        'actionBody': 'x' * (scheduledTaskBodyMaxCodePoints + 1),
+      });
+      expect(result.status, ToolStatus.failed);
+      expect(
+        result.card.failureReason,
+        scheduledTaskReasonText(errScheduledTaskActionBodyTooLong),
+      );
+      expect(await h.tasks(), isEmpty);
     });
   });
 }

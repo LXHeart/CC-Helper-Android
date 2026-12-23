@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/memory/personal_memory_page.dart';
@@ -22,6 +23,7 @@ import '../support/fake_raw_store.dart';
 void main() {
   late FakeRawStore raw;
   late StorageService service;
+  late StorageSession session;
   Future<void> initialize() async {
     raw = FakeRawStore();
     final queue = SerialWriteQueue();
@@ -31,6 +33,7 @@ void main() {
       queue: queue,
     );
     await service.load();
+    session = StorageSession(service);
   }
 
   Future<void> open(
@@ -46,9 +49,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          storageSessionProvider.overrideWithValue(StorageSession(service)),
-        ],
+        overrides: [storageSessionProvider.overrideWithValue(session)],
         child: MaterialApp(
           theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
           home: const PersonalMemoryPage(),
@@ -67,7 +68,7 @@ void main() {
         .toList();
   }
 
-  /// 切到「全部条目」屏（P1-D 顶部两屏切换；摘要是默认屏）。
+  /// 切到「全部条目」屏（P1-D 顶部两屏切换）。
   Future<void> showList(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey<String>('memory-view-list')));
     await tester.pumpAndSettle();
@@ -87,9 +88,7 @@ void main() {
   void seedPreferences(List<UserPreference> items) {
     raw.seed(
       StorageKeys.preferences,
-      jsonEncode(
-        PreferenceRead('ok', items: items, updatedAt: 2000).toJson(),
-      ),
+      jsonEncode(PreferenceRead('ok', items: items, updatedAt: 2000).toJson()),
     );
   }
 
@@ -191,6 +190,72 @@ void main() {
   );
 
   testWidgets(
+    'edit keeps data on cancel and save failure, then persists all fields for cold load',
+    (tester) async {
+      await initialize();
+      await service.personalMemoryStore.save(
+        title: '鞋码',
+        content: '42 码',
+        enabled: true,
+      );
+      await open(tester);
+      await showList(tester);
+
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('memory-title')), '新鞋码');
+      await tester.enterText(find.byKey(const Key('memory-content')), '43 码');
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(saved().single.title, '鞋码');
+      expect(saved().single.content, '42 码');
+      expect(saved().single.enabled, isTrue);
+
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      raw.failWriteKeys.add(StorageKeys.personalMemory);
+      await tester.enterText(find.byKey(const Key('memory-title')), '新鞋码');
+      await tester.enterText(find.byKey(const Key('memory-content')), '43 码');
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('memory-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('这次没有保存成功，请重试。'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('memory-title')))
+            .controller
+            ?.text,
+        '新鞋码',
+      );
+      expect(saved().single.title, '鞋码');
+
+      raw.failWriteKeys.clear();
+      await tester.tap(find.byKey(const Key('memory-save')));
+      await tester.pumpAndSettle();
+      final stored = saved().single;
+      expect(stored.title, '新鞋码');
+      expect(stored.content, '43 码');
+      expect(stored.enabled, isFalse);
+
+      final coldQueue = SerialWriteQueue();
+      final cold = StorageService(
+        rawStore: raw,
+        todoStore: TodoStore(rawStore: raw, queue: coldQueue),
+        queue: coldQueue,
+      );
+      await cold.load();
+      final coldItem =
+          (await cold.personalMemoryStore.loadState()).items.single;
+      expect(coldItem.title, '新鞋码');
+      expect(coldItem.content, '43 码');
+      expect(coldItem.enabled, isFalse);
+    },
+  );
+
+  testWidgets(
     'failed save keeps editor and input; existing data remains unchanged',
     (tester) async {
       await initialize();
@@ -258,10 +323,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('preference-add')));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('preference-title')),
-        '不吃辣',
-      );
+      await tester.enterText(find.byKey(const Key('preference-title')), '不吃辣');
       await tester.enterText(
         find.byKey(const Key('preference-content')),
         '做菜和点餐都不放辣椒',
@@ -286,8 +348,164 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('weekly-generate')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('新增待办 0 项 · 完成 0 项'), findsOneWidget);
-      expect(find.textContaining('记账 0 笔'), findsOneWidget);
+      expect(find.byKey(const Key('weekly-preview-empty')), findsOneWidget);
+      expect(find.text('这一周还没有可汇总的记录。'), findsOneWidget);
+      expect(find.text('没有保存摘要。'), findsOneWidget);
+      expect(find.textContaining('新增待办 0 项'), findsNothing);
+      expect(raw.has(StorageKeys.weeklySummaries), isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'edit one pending proposal, reject it, then confirm only the second proposal',
+    (tester) async {
+      await initialize();
+      await open(tester);
+      await showList(tester);
+
+      await tester.tap(find.byKey(const Key('preference-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('preference-title')), '早睡');
+      await tester.enterText(
+        find.byKey(const Key('preference-content')),
+        '晚上十一点前睡',
+      );
+      await tester.tap(find.byKey(const Key('preference-save')));
+      await tester.pumpAndSettle();
+
+      final first = savedPreferences().single;
+      await tester.tap(
+        find.byKey(ValueKey<String>('preference-edit-${first.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('编辑偏好提议'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('preference-title')))
+            .controller
+            ?.text,
+        '早睡',
+      );
+      await tester.enterText(find.byKey(const Key('preference-title')), '七点起床');
+      await tester.enterText(
+        find.byKey(const Key('preference-content')),
+        '周末也七点起床',
+      );
+      await tester.tap(find.byKey(const Key('preference-save')));
+      await tester.pumpAndSettle();
+
+      final edited = savedPreferences().single;
+      expect(edited.id, first.id);
+      expect(edited.status, PreferenceStatus.pending);
+      expect(edited.title, '七点起床');
+      expect(edited.content, '周末也七点起床');
+      expect(edited.revision, first.revision + 1);
+      expect(await service.preferenceStore.readEnabled(), isEmpty);
+      expect(find.textContaining('偏好提议已修改，仍需确认'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(ValueKey<String>('preference-reject-${first.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(savedPreferences(), isEmpty);
+
+      await tester.tap(find.byKey(const Key('preference-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('preference-title')), '不吃辣');
+      await tester.enterText(
+        find.byKey(const Key('preference-content')),
+        '做菜和点餐都不放辣椒',
+      );
+      await tester.tap(find.byKey(const Key('preference-save')));
+      await tester.pumpAndSettle();
+      final second = savedPreferences().single;
+      await tester.ensureVisible(
+        find.byKey(ValueKey<String>('preference-confirm-${second.id}')),
+      );
+      await tester.tap(
+        find.byKey(ValueKey<String>('preference-confirm-${second.id}')),
+      );
+      await tester.pumpAndSettle();
+
+      final active = await service.preferenceStore.readEnabled();
+      expect(active, hasLength(1));
+      expect(active.single.title, '不吃辣');
+      await expectLater(
+        service.preferenceStore.confirm(savedPreferences().single),
+        throwsA(isA<PersonalMemoryException>()),
+      );
+      expect(savedPreferences(), hasLength(1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'weekly summary preview is discarded without writing, then saved for this week only',
+    (tester) async {
+      await initialize();
+      final monday = mondayKeyOf(DateTime.now());
+      final ledger = PersistedLedgerRepository(session: session);
+      await ledger.add(
+        LedgerRecord(
+          id: 'this-week',
+          amountCents: 1234,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: monday,
+          note: '本周午饭',
+        ),
+      );
+      await ledger.add(
+        LedgerRecord(
+          id: 'last-week',
+          amountCents: 9999,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: addDaysKey(monday, -1),
+          note: '上周消费',
+        ),
+      );
+      await open(tester, size: const Size(390, 1800));
+      await showList(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('weekly-generate')),
+        180,
+      );
+
+      await tester.tap(find.byKey(const Key('weekly-generate')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('weekly-preview')), findsOneWidget);
+      expect(
+        find.textContaining('记账 1 笔 · 支出 12.34 · 收入 0.00'),
+        findsOneWidget,
+      );
+      expect(find.text('尚未保存；保存后才会在简报与对话里引用。'), findsOneWidget);
+      expect(raw.disk[StorageKeys.weeklySummaries], isNull);
+
+      await tester.tap(find.byKey(const Key('weekly-discard')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('weekly-preview')), findsNothing);
+      expect(raw.disk[StorageKeys.weeklySummaries], isNull);
+
+      await tester.tap(find.byKey(const Key('weekly-generate')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('weekly-save')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('weekly-preview')), findsNothing);
+      expect(find.text('本周摘要已保存，可在简报与对话里引用。'), findsOneWidget);
+      final saved = await service.weeklySummaryStore.loadState();
+      expect(saved.readable, isTrue);
+      expect(saved.items, hasLength(1));
+      expect(saved.items.single.weekStart, monday);
+      expect(saved.items.single.lines, contains('记账 1 笔 · 支出 12.34 · 收入 0.00'));
+      expect(
+        saved.items.single.lines.join(),
+        isNot(contains('99.99')),
+        reason: '上一周消费不计入本周摘要',
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -332,10 +550,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 命中去重 → 没有新条目可确认；提示必须如实说「没有新建」。
-      expect(
-        find.text('已有相同内容的偏好，这次只补了来源说明，没有新建；可在下面查看原条目。'),
-        findsOneWidget,
-      );
+      expect(find.text('已有相同内容的偏好，这次只补了来源说明，没有新建；可在下面查看原条目。'), findsOneWidget);
       expect(find.text('偏好已提议，请确认是否生效。'), findsNothing);
       final saved = savedPreferences();
       expect(saved, hasLength(1), reason: '不新增重复条目');
@@ -428,8 +643,10 @@ void main() {
         ),
       ]);
       await open(tester, size: const Size(390, 2400));
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
 
-      // 摘要为默认屏：三区块齐全。内容较多，按本文件 open() 的约定用高视口
+      // 切到摘要后：三区块齐全。内容较多，按本文件 open() 的约定用高视口
       //   保证三段都在构建范围内（只做内容断言，不测滚动）。
       expect(find.text('事实'), findsOneWidget);
       expect(find.text('偏好'), findsOneWidget);
@@ -492,9 +709,7 @@ void main() {
       expect(find.textContaining('咖啡最多两杯'), findsOneWidget);
 
       // 两向切换可用：切回摘要仍只呈现 enabled / active 条目。
-      await tester.tap(
-        find.byKey(const ValueKey<String>('memory-view-about')),
-      );
+      await tester.tap(find.byKey(const ValueKey<String>('memory-view-about')));
       await tester.pumpAndSettle();
       expect(find.text('鞋码'), findsOneWidget);
       expect(find.text('常去的超市'), findsNothing);
@@ -520,6 +735,8 @@ void main() {
         ),
       ]);
       await open(tester);
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
       // 评审 T1：先钉住「当前确实是摘要屏」——列表屏有一模一样的摘要文案，
       //   不先确认屏幕归属，下面的断言无法证明摘要屏存在该区块。
       expect(find.byKey(const Key('memory-about')), findsOneWidget);
@@ -563,6 +780,8 @@ void main() {
       await initialize();
       raw.seed(StorageKeys.weeklySummaries, 'broken json');
       await open(tester);
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
       // 评审 T1：摘要屏在场 + 按摘要页独立 Key 断言读失败态。
       expect(find.byKey(const Key('memory-about')), findsOneWidget);
       await tester.scrollUntilVisible(find.textContaining('读取失败'), 200);
@@ -600,6 +819,8 @@ void main() {
         ),
       ]);
       await open(tester);
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
       expect(find.text('鞋码'), findsOneWidget);
       expect(find.text('常去的超市'), findsOneWidget);
 
@@ -662,6 +883,8 @@ void main() {
         ),
       ]);
       await open(tester, size: const Size(390, 2400));
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('memory-about')), findsOneWidget);
       expect(find.text('不吃辣'), findsOneWidget);
       expect(find.text('七点起床'), findsOneWidget);
@@ -729,6 +952,8 @@ void main() {
         ),
       ]);
       await open(tester);
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
       // 读侧现算过期：已过期的不进摘要，未过期的照常列出。
       expect(find.text('常去健身房'), findsOneWidget);
       expect(find.text('咖啡最多两杯'), findsNothing);
@@ -785,10 +1010,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.textContaining('状态：已生效 · 来源：对话纠错'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('状态：已生效 · 来源：对话纠错'), findsOneWidget);
       // 高可信度（1.0）不标注。
       expect(
         find.descendant(
@@ -797,10 +1019,7 @@ void main() {
         ),
         findsNothing,
       );
-      expect(
-        find.textContaining('状态：已生效 · 来源：你手动记录'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('状态：已生效 · 来源：你手动记录'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -833,17 +1052,11 @@ void main() {
       // 标题行（分类 · 标题）与内容行是两处独立 Text，且本例标题 == 内容：
       //   用 textContaining 会命中 2 个 widget（评审 T6），必须按精确文本各断一条。
       expect(
-        find.descendant(
-          of: group,
-          matching: find.text('作息 · 以后别在我睡觉时打电话'),
-        ),
+        find.descendant(of: group, matching: find.text('作息 · 以后别在我睡觉时打电话')),
         findsOneWidget,
       );
       expect(
-        find.descendant(
-          of: group,
-          matching: find.text('以后别在我睡觉时打电话'),
-        ),
+        find.descendant(of: group, matching: find.text('以后别在我睡觉时打电话')),
         findsOneWidget,
       );
       expect(

@@ -21,9 +21,6 @@
 import '../agent/commands/command_outcome.dart';
 import '../agent/commands/habit_commands.dart'
     show
-        errHabitBeforeCreation,
-        errHabitFutureDate,
-        errHabitInvalidDate,
         errHabitNameEmpty,
         errHabitNameMultiline,
         errHabitNameTooLong;
@@ -52,7 +49,11 @@ import '../agent/commands/schedule_commands.dart'
 import '../agent/commands/todo_commands.dart'
     show errAlreadyDone, errUndoWindowExpired, TodoCommands;
 import '../agent/daily_ritual.dart'
-    show errRitualItemInvalid, errRitualTooManyItems, errRitualUnavailable;
+    show
+        errRitualItemChanged,
+        errRitualItemInvalid,
+        errRitualTooManyItems,
+        errRitualUnavailable;
 import '../agent/domain_models.dart';
 import '../core_logic/ritual/daily_ritual_logic.dart' show kRitualTopPickCount;
 import '../storage/envelope.dart' show kNoteMaxTags;
@@ -123,12 +124,6 @@ String habitsReasonText(String code) {
       return '习惯名称要一行写完，不能带换行。';
     case errHabitNameTooLong:
       return '习惯名称最多 30 个字，这条没有写入。';
-    case errHabitInvalidDate:
-      return '日期格式无效，请选择真实存在的日历日期。';
-    case errHabitFutureDate:
-      return '未来日期还不能打卡。';
-    case errHabitBeforeCreation:
-      return '不能操作习惯创建日之前的日期。';
     default:
       return '这条没能记上（$code）。';
   }
@@ -217,6 +212,8 @@ String todoReasonText(String code) {
       return '这条现在改不了（写入通道不可用），没有改动。';
     case errRitualItemInvalid:
       return '这条现在不适合这个操作（比如没有到期日），没有改动。';
+    case errRitualItemChanged:
+      return '选中的待办已经被完成或删除，草稿还在；重读后可以再保存。';
     case errRitualTooManyItems:
       return '一次最多 $kRitualTopPickCount 件，这次没有写入。';
     default:

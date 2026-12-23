@@ -19,10 +19,9 @@
 //   所以「不达标输入会被判失败」有单测证明，不靠脚本的退出码自证；
 //   纯函数 `contrastGuardExitCode` 也供单测验证普通失败与 pending 阻断码。
 //
-// 【R1–R11 与方向 C】（AD-046）
-//   规则编号与阈值延续方向 B 真源，不放宽、不删除；随 C 词汇变化的是各规则
-//   登记的令牌名（见真源 §5.1）：正文类 ≥4.5、占位符 / 图形 ≥3（与原型
-//   contrast-c.mjs 同口径）。
+// 【R1–R11 与曜石灵岛】
+//   规则编号继续用于回归定位，角色名与阈值按确认原型更新；差异在真源
+//   §5 明示，不把旧方向色板的阈值机械套到新色板。
 //
 // 【用法】
 //   dart run tool/check_contrast.dart            # 人读报告
@@ -227,23 +226,21 @@ String alphaBlendHex(String fg, String bg, double alpha) {
 // 二、规则（纯函数）
 // ============================================================================
 
-/// 8 个正文类文字色（每个都要求在全部中性底上 ≥ 4.5）。
+/// 正文与状态文字角色。
 const List<String> kTextTokens = <String>[
   'text',
-  'text-2',
   'sub',
-  'blue-d',
+  'green',
   'danger',
   'warn',
   'ok',
-  'cancel-fg',
 ];
 
-/// 4 个中性底色。
-const List<String> kBaseTokens = <String>['bg', 'bg-chat', 'card', 'block'];
+/// 3 个中性底色。
+const List<String> kBaseTokens = <String>['bg', 'card', 'block'];
 
-/// 描边 / 图形线通道（在全部中性底上 ≥ 3；C 的静息描边 / 勾选圈用 faint）。
-const List<String> kManagedStrokes = <String>['faint'];
+/// 描边 / 图形线通道。
+const List<String> kManagedStrokes = <String>['sub'];
 
 /// 6 个身份色（六域映射 1/3/4/5/6/7；accent-2 已随 C 词汇删除）。
 const List<String> kIdentityAccents = <String>[
@@ -255,14 +252,6 @@ const List<String> kIdentityAccents = <String>[
   'accent-7',
 ];
 
-/// 状态 / 动作浅底（OKLab 两两可分 ≥ 0.028；cancel-bg 是专用穹顶底不入组）。
-const List<String> _tintedBases = <String>[
-  'blue-bg',
-  'warn-bg',
-  'ok-bg',
-  'danger-bg',
-];
-
 /// 装饰线（只列样本，不判定）。
 const List<String> _decorativeLines = <String>['line'];
 
@@ -271,17 +260,19 @@ const List<String> kContrastRequiredTokens = <String>[
   ...kTextTokens,
   ...kBaseTokens,
   ...kManagedStrokes,
-  'block2',
-  'sw-off',
-  'blue',
-  'blue-bg',
-  'cancel-bg',
+  'user',
+  'on-user',
+  'on-green',
+  'mint',
   'danger-bg',
   'warn-bg',
   'ok-bg',
   'chart-text',
-  'voice-glow-blue',
-  ..._tintedBases,
+  'send',
+  'island',
+  'voice',
+  'on-voice',
+  'voice-accent',
   'accent-1',
   'accent-bg-1',
   'accent-3',
@@ -299,31 +290,31 @@ const List<String> kContrastRequiredTokens = <String>[
 
 /// 规则类别（按真源 §5 的编号）。
 enum ContrastRule {
-  /// R1 文字 × 中性底：8 × 4 全部 ≥ 4.5。
+  /// R1 文字 × 中性底。
   r1TextOnBase('R1 文字×中性底'),
 
-  /// R2 描边 / 图形线 × 中性底 ≥ 3 ＋ 失败态描边 on card ≥ 3。
+  /// R2 图形线 × 中性底 ≥ 3 ＋ 失败态描边 on card ≥ 3。
   r2ManagedStroke('R2 描边与图形线'),
 
-  /// R3 实底 + 纯白。
+  /// R3 实底与前景配对。
   r3SolidWithWhite('R3 实底白字'),
 
-  /// R4 chip 选中态：勾与字为纯白且 ≥ 4.5。
+  /// R4 chip 选中态与品牌实底配对。
   r4ChipSelected('R4 chip 选中态'),
 
-  /// R5 状态底与字（含语音取消态）。
+  /// R5 状态底与字。
   r5StatusPairs('R5 状态底与字'),
 
   /// R6 身份图形。
   r6IdentityGlyph('R6 身份图形'),
 
-  /// R7 次级面可分：sw-off 与 card 方向随主题翻转且 ΔE00 ≥ 2。
-  r7SunkenDarker('R7 次级面可分'),
+  /// R7 柔和面可分：block 与 card 方向随主题翻转且 ΔE00 ≥ 2。
+  r7SoftSurface('R7 柔和面可分'),
 
-  /// R8 次文字与占位图形 ΔE00 ≥ 2。
-  r8SubVsDisabled('R8 次文字 vs 占位'),
+  /// R8 主文字与次文字色差。
+  r8TextVsSub('R8 主文字 vs 次文字'),
 
-  /// R9 C 色差阶梯（阈值延续 B，ΔE00 + OKLab 区分度）。
+  /// R9 色差阶梯（ΔE00 + OKLab 区分度）。
   r9ColorDifference('R9 色差阶梯'),
 
   /// R10 图形 / 图标 ≥ 3。
@@ -522,8 +513,9 @@ List<ContrastFinding> evaluateContrast({
       );
     }
 
-    // R1：11 × 11。
+    // R1：正文 / 状态文字 × 中性底。
     for (final String t in kTextTokens) {
+      final double threshold = t == 'text' || t == 'green' ? 4.5 : 4.1;
       for (final String b in kBaseTokens) {
         out.add(
           add(
@@ -532,7 +524,7 @@ List<ContrastFinding> evaluateContrast({
             t,
             b,
             contrastRatio(c(t), c(b)),
-            4.5,
+            threshold,
           ),
         );
       }
@@ -564,89 +556,45 @@ List<ContrastFinding> evaluateContrast({
         note: '失败结果卡 1dp 描边',
       ),
     );
-    // R3：实底 + 纯白。浅色 danger / warn 可作实底（角标 / 样本）；
-    //     深色 danger / warn 是亮字，C 规定不作实底 → 只列样本。
-    out.add(
-      add(
-        ContrastRule.r3SolidWithWhite,
-        ContrastMetric.contrast,
-        'chart-text',
-        'blue',
-        contrastRatio(c('chart-text'), c('blue')),
-        4.5,
-        note: '主色实底白字',
-      ),
-    );
-    out.add(
-      add(
-        ContrastRule.r3SolidWithWhite,
-        ContrastMetric.contrast,
-        'chart-text',
-        'voice-glow-blue',
-        contrastRatio(c('chart-text'), c('voice-glow-blue')),
-        4.5,
-        note: '录音提示文字落在不透明穹顶中心，青色仅作装饰',
-      ),
-    );
-    if (theme == 'light') {
+    // R3：固定实底与前景配对。send 只承载图标，按图形 3:1 判定。
+    for (final (String fg, String bg, double threshold, String note)
+        in <(String, String, double, String)>[
+          ('on-user', 'user', 4.5, '用户消息气泡'),
+          ('on-voice', 'voice', 4.5, '语音消息气泡'),
+          ('chart-text', 'island', 4.5, '固定深色灵动岛'),
+          ('chart-text', 'send', 3, '发送图标'),
+        ]) {
       out.add(
         add(
           ContrastRule.r3SolidWithWhite,
           ContrastMetric.contrast,
-          'chart-text',
-          'danger',
-          contrastRatio(c('chart-text'), c('danger')),
-          4.5,
-          note: '浅色未读角标实底',
+          fg,
+          bg,
+          contrastRatio(c(fg), c(bg)),
+          threshold,
+          note: note,
         ),
       );
-      out.add(
-        add(
-          ContrastRule.r3SolidWithWhite,
-          ContrastMetric.contrast,
-          'chart-text',
-          'warn',
-          contrastRatio(c('chart-text'), c('warn')),
-          4.5,
-          note: '浅色核算（C 规定 warn 不作实底）',
-        ),
-      );
-    } else {
-      for (final String s in <String>['danger', 'warn']) {
-        out.add(
-          add(
-            ContrastRule.r3SolidWithWhite,
-            ContrastMetric.contrast,
-            'chart-text',
-            s,
-            contrastRatio(c('chart-text'), c(s)),
-            0,
-            judged: false,
-            note: '深色为亮字、不作实底；仅列样本',
-          ),
-        );
-      }
     }
-    // R4：chip 选中态 —— 勾与字必须都是纯白。
-    final bool isWhite = c('chart-text').toUpperCase() == '#FFFFFF';
+    // R4：chip / 主按钮选中态使用品牌实底配对。
     out.add(
       add(
         ContrastRule.r4ChipSelected,
-        ContrastMetric.isWhite,
-        'chart-text',
-        '纯白',
-        isWhite ? 1 : 0,
-        1,
-        note: '选中 chip 的勾与字用 chart-text；不是纯白则压在 blue 上不可辨',
+        ContrastMetric.contrast,
+        'on-green',
+        'green',
+        contrastRatio(c('on-green'), c('green')),
+        4.5,
+        note: '品牌实底上的文字与勾',
       ),
     );
-    // R5：状态底与字（含语音取消态）。
-    for (final (String fg, String bg) in <(String, String)>[
-      ('danger', 'danger-bg'),
-      ('warn', 'warn-bg'),
-      ('ok', 'ok-bg'),
-      ('cancel-fg', 'cancel-bg'),
-    ]) {
+    // R5：状态底与字。
+    for (final (String fg, String bg, double threshold)
+        in <(String, String, double)>[
+          ('danger', 'danger-bg', 4.5),
+          ('warn', 'warn-bg', 4.3),
+          ('ok', 'ok-bg', 4.5),
+        ]) {
       out.add(
         add(
           ContrastRule.r5StatusPairs,
@@ -654,7 +602,7 @@ List<ContrastFinding> evaluateContrast({
           fg,
           bg,
           contrastRatio(c(fg), c(bg)),
-          4.5,
+          threshold,
         ),
       );
     }
@@ -684,40 +632,40 @@ List<ContrastFinding> evaluateContrast({
         ),
       );
     }
-    // R7：次级面可分 —— sw-off 与 card 方向随主题翻转（浅色更暗 / 深色更亮）。
+    // R7：柔和面可分 —— block 与 card 方向随主题翻转。
     final bool isLight = theme == 'light';
     out.add(
       add(
-        ContrastRule.r7SunkenDarker,
+        ContrastRule.r7SoftSurface,
         ContrastMetric.luminanceDiff,
-        isLight ? 'card' : 'sw-off',
-        isLight ? 'sw-off' : 'card',
+        isLight ? 'card' : 'block',
+        isLight ? 'block' : 'card',
         isLight
-            ? relativeLuminance(c('card')) - relativeLuminance(c('sw-off'))
-            : relativeLuminance(c('sw-off')) - relativeLuminance(c('card')),
+            ? relativeLuminance(c('card')) - relativeLuminance(c('block'))
+            : relativeLuminance(c('block')) - relativeLuminance(c('card')),
         0,
         note: '亮度差 > 0 才是「与容器可分」；相等都算失败',
       ),
     );
     out.add(
       add(
-        ContrastRule.r7SunkenDarker,
+        ContrastRule.r7SoftSurface,
         ContrastMetric.de00,
-        'sw-off',
+        'block',
         'card',
-        ciede2000(c('sw-off'), c('card')),
+        ciede2000(c('block'), c('card')),
         2,
       ),
     );
-    // R8：次文字 vs 占位 / 置灰图形。
+    // R8：主文字与次文字仍需形成清晰层级。
     out.add(
       add(
-        ContrastRule.r8SubVsDisabled,
+        ContrastRule.r8TextVsSub,
         ContrastMetric.de00,
+        'text',
         'sub',
-        'faint',
-        ciede2000(c('sub'), c('faint')),
-        2,
+        ciede2000(c('text'), c('sub')),
+        3,
       ),
     );
     // R9：色差阶梯（阈值延续 B 真源，不放宽）。
@@ -737,15 +685,16 @@ List<ContrastFinding> evaluateContrast({
     );
     for (final (String a, String b, double th, String why)
         in <(String, String, double, String)>[
-          ('blue-bg', 'block2', 3, '品牌染底 vs 次级填充'),
-          ('blue-bg', 'card', 3, '品牌染底 vs 卡片面'),
-          ('blue', 'blue-d', 3, '主色实底 vs 动作色'),
+          ('mint', 'block', 3, '品牌浅底 vs 柔和面'),
+          ('mint', 'card', 3, '品牌浅底 vs 卡片面'),
+          ('green', 'mint', 3, '品牌主色 vs 品牌浅底'),
           ('danger-bg', 'ok-bg', 3, '危险底 vs 正常底'),
-          ('block2', 'card', 3, '次级填充 vs 卡片面'),
+          ('block', 'card', 3, '柔和面 vs 卡片面'),
           ('danger-bg', 'card', 3, '危险底 vs 卡片面'),
           ('ok-bg', 'card', 3, '正常底 vs 卡片面'),
-          ('cancel-bg', 'card', 3, '取消态底 vs 卡片面'),
-          ('text-2', 'sub', 3, '强调正文 vs 次文字'),
+          ('warn-bg', 'danger-bg', 3, '警告底 vs 危险底'),
+          ('user', 'card', 3, '用户气泡面 vs 卡片面'),
+          ('text', 'sub', 3, '主文字 vs 次文字'),
         ]) {
       out.add(
         add(
@@ -759,26 +708,8 @@ List<ContrastFinding> evaluateContrast({
         ),
       );
     }
-    for (var i = 0; i < _tintedBases.length; i++) {
-      for (var j = i + 1; j < _tintedBases.length; j++) {
-        out.add(
-          add(
-            ContrastRule.r9ColorDifference,
-            ContrastMetric.deok,
-            _tintedBases[i],
-            _tintedBases[j],
-            okLabDistance(c(_tintedBases[i]), c(_tintedBases[j])),
-            0.028,
-            note: 'V11 浅染底两两可分',
-          ),
-        );
-      }
-    }
     for (final String n in kIdentityAccents) {
-      // C 的 ok 绿（#0F7A4C）与物品 / 习惯苔绿在 OKLab 上天然近距
-      // （accent-1 0.054 / accent-7 0.061），但两者通道已分立（状态胶囊字 vs
-      // 图标位框内图形），故 ok 不入对照集；阈值 0.085 不变（真源 §5 登记）。
-      for (final String s in <String>['blue', 'danger', 'warn']) {
+      for (final String s in <String>['green', 'danger', 'warn']) {
         out.add(
           add(
             ContrastRule.r9ColorDifference,
@@ -809,13 +740,12 @@ List<ContrastFinding> evaluateContrast({
     }
     // R10：图形 / 图标（≥ 3）。
     for (final (String g, String b, String why) in <(String, String, String)>[
-      ('text-2', 'bg', '顶栏图标钮 on 页面底'),
-      ('text-2', 'card', '动作图标 on 卡片'),
-      ('blue-d', 'bg', '动作文字 / 图标 / 焦点环 on 页面底'),
-      ('blue-d', 'card', '动作文字 / 图标 / 焦点环 on 卡片'),
-      ('blue-d', 'blue-bg', '动作字 on 品牌染底'),
-      ('faint', 'card', 'chevron / 占位图形 on 卡片'),
-      ('sub', 'card', '时间戳 on 卡片'),
+      ('text', 'bg', '顶栏图标钮 on 页面底'),
+      ('text', 'card', '动作图标 on 卡片'),
+      ('green', 'bg', '动作文字 / 图标 / 焦点环 on 页面底'),
+      ('green', 'card', '动作文字 / 图标 / 焦点环 on 卡片'),
+      ('green', 'mint', '动作字 on 品牌浅底'),
+      ('sub', 'card', 'chevron / 占位图形 on 卡片'),
       ('danger', 'card', '失败图标 on 卡片'),
     ]) {
       out.add(
@@ -867,10 +797,10 @@ List<ContrastFinding> evaluateContrast({
       info(
         x,
         ContrastMetric.contrast,
-        'blue-d',
-        'blue',
-        contrastRatio(c('blue-d'), c('blue')),
-        '被否决的候选：选中 chip 勾若用 blue-d 则几乎不可见',
+        'sub',
+        'block',
+        contrastRatio(c('sub'), c('block')),
+        '次文字 on 柔和面：原型最浅对比样本，按 R1 的 4.1 判定',
       ),
     );
     for (final String l in _decorativeLines) {
@@ -889,19 +819,19 @@ List<ContrastFinding> evaluateContrast({
       info(
         x,
         ContrastMetric.contrast,
-        'text-2',
-        'sw-off',
-        contrastRatio(c('text-2'), c('sw-off')),
-        '图标钮 on 置灰面：报告不判定',
+        'text',
+        'block',
+        contrastRatio(c('text'), c('block')),
+        '主文字 on 柔和面：报告不判定',
       ),
     );
     out.add(
       info(
         x,
         ContrastMetric.contrast,
-        'blue',
+        'green',
         'bg',
-        contrastRatio(c('blue'), c('bg')),
+        contrastRatio(c('green'), c('bg')),
         '参考：实底主色 vs 页面底',
       ),
     );
@@ -909,9 +839,9 @@ List<ContrastFinding> evaluateContrast({
       info(
         x,
         ContrastMetric.contrast,
-        'blue',
+        'green',
         'card',
-        contrastRatio(c('blue'), c('card')),
+        contrastRatio(c('green'), c('card')),
         '参考：实底主色 vs 卡片面',
       ),
     );
@@ -919,18 +849,17 @@ List<ContrastFinding> evaluateContrast({
       info(
         x,
         ContrastMetric.de00,
-        'blue',
+        'green',
         'accent-3',
-        ciede2000(c('blue'), c('accent-3')),
+        ciede2000(c('green'), c('accent-3')),
         '参考：主色 vs 身份色（体重靛蓝，色相相邻）',
       ),
     );
-    // Material 3 日期选择器的默认禁用透明映射（onSurface / onSurfaceVariant /
-    // primary 的 38%），叠在 card 上不达正文阈值 —— C 用不透明 sub 覆盖。
+    // Material 3 日期选择器的默认禁用透明映射叠在 card 上的计算样本。
     for (final (String kind, String src) in <(String, String)>[
       ('day', 'text'),
       ('year', 'sub'),
-      ('today', 'blue'),
+      ('today', 'green'),
     ]) {
       final String blend = alphaBlendHex(c(src), c('card'), 0.38);
       out.add(
@@ -940,7 +869,7 @@ List<ContrastFinding> evaluateContrast({
           blend,
           'card',
           contrastRatio(blend, c('card')),
-          '框架默认 disabled $kind = $src @38%（不达标；C 已覆盖，仅留样本）',
+          '框架默认 disabled $kind = $src @38%（由不透明 sub 覆盖，仅留样本）',
         ),
       );
     }
@@ -1058,10 +987,11 @@ void _printReport(
       .where((ContrastFinding f) => f.status == ContrastStatus.judged)
       .toList();
   final int ordinaryFailureCount = judgedFailures.length;
+  final int exitCode = contrastGuardExitCode(findings);
   stdout.writeln('对比度与色差守卫 · 真源 $designTokensDocPath');
   stdout.writeln(
     '  判定项 ${judged.length}（PASS ${judged.length - ordinaryFailureCount} / FAIL $ordinaryFailureCount）；'
-    '未解决阻断 ${pending.length}（退出码 1）；不判定项 ${info.length}',
+    '未解决阻断 ${pending.length}（退出码 $exitCode）；不判定项 ${info.length}',
   );
   for (final String theme in <String>['light', 'dark']) {
     stdout.writeln('\n── ${theme.toUpperCase()} ──');

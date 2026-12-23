@@ -1,21 +1,22 @@
 // ============================================================================
-// chat/attachment_payload.dart —— 把附件变成**发给模型的内容**
+// chat/attachment_payload.dart —— 把一条消息的附件变成发给模型的内容
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 4 条。
+// 依据：计划「批 5 · 附件界面与模型载荷」§5.5。
 //
-// 【输入】[ChatAttachment]（原生产物都在 cacheDir/attachments/ 下）。
+// 【输入】[ChatAttachment] 列表（原生产物都在 cacheDir/attachments/ 下）。
 // 【输出】[AttachmentPayload]
-//   · image：本身一张图 → `images` 一项；
-//   · pdf：逐页 → `images`（最多 8 页；data URL 总量超 8MiB 时从末尾丢页并注明）；
+//   · image：压缩后的 JPEG data URL，参与整条消息的 8 MiB 预算；
+//   · pdf：逐页（最多 8 页，截页有说明）→ images，同样参与整条消息预算；
 //   · text / docx：读 UTF-8 文本 → `text`（截断到 12000 字符并注明已截断；
 //     文件正文的定界与指令隔离由发送层统一处理）。
 //   `images` 一律是 `data:image/jpeg;base64,…` 形式的 data URL。
 //
-// 【口径】
-//   · 发送前先过一遍 attachment_rules 的复核（白名单 / 大小）；
-//   · 缓存文件已丢失（系统清过缓存）→ **如实失败**，不静默丢附件；
-//   · 文件里没有文字 / PDF 没有页面 → 如实失败；
-//   · 正文与图片只在**发送当轮**现读现拼，不进历史（契约）。
+// 【整条消息预算】
+//   · 全部图片（含 PDF 页）共用 8 MiB data URL 预算；
+//   · 放不下时所有图片一起等比缩小、降低 JPEG 质量，直到整包放得下；
+//   · 压到最小档仍放不下 / 有图片无法解码 → **整条失败**并给明确文案，
+//     不丢后面的图片、不提交半份载荷；
+//   · 文件正文与 base64 只在发送当轮现读现拼，不进历史。
 // ============================================================================
 
 import 'dart:convert';
@@ -25,6 +26,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'attachment.dart';
+import 'attachment_image_fit.dart';
 import 'attachment_rules.dart';
 import 'prompts.dart';
 
@@ -43,7 +45,7 @@ class AttachmentPayload {
   /// 图片 data URL：图片本身，或 PDF 的各页。
   final List<String> images;
 
-  /// 说明（如丢页）；由发送链路接在 user 内容末尾。
+  /// 说明（如 PDF 截页）；由发送链路接在 user 内容末尾。
   final List<String> notes;
 
   /// 既没有文字也没有图片。
@@ -72,8 +74,14 @@ class AttachmentLoadResult {
 
 /// 附件 → 模型内容的读取器（发送链路用；文件读不到时如实失败）。
 class AttachmentPayloadLoader {
-  /// 构造读取器。
-  const AttachmentPayloadLoader();
+  /// 构造读取器；[useIsolate] 为 false 时在当前 isolate 压缩（测试用）。
+  const AttachmentPayloadLoader({this.useIsolate = true});
+
+  /// 是否在后台 Isolate 做图片压缩。
+  final bool useIsolate;
+
+  /// 整条消息的图片预算（data URL 字符串长度）。
+  int get imageBudgetBytes => kAttachmentImageBudgetBytes;
 
   /// 把一个附件读成发给模型的内容。
   ///
@@ -82,123 +90,205 @@ class AttachmentPayloadLoader {
     ChatAttachment attachment, {
     int textLimit = kAttachmentTextLimit,
     int imageBudgetBytes = kAttachmentImageBudgetBytes,
-  }) async {
-    final rejection = reviewAttachment(attachment);
-    if (rejection != null) return AttachmentLoadResult.failed(rejection);
-    if (attachment.isImage()) return _loadImage(attachment, imageBudgetBytes);
-    if (attachment.isPdf()) return _loadPdf(attachment, imageBudgetBytes);
-    return _loadText(attachment, textLimit);
+  }) {
+    return loadAll(
+      <ChatAttachment>[attachment],
+      textLimit: textLimit,
+      imageBudgetBytes: imageBudgetBytes,
+    );
   }
 
-  Future<AttachmentLoadResult> _loadImage(
-    ChatAttachment attachment,
-    int budgetBytes,
-  ) async {
-    final file = _fileOf(attachment.path);
-    if (file == null) return _fileMissing();
-    final length = await _lengthOf(file);
-    if (length == null) return _fileMissing();
-    // 超出总量上限：从末尾丢页（图片只有这一张）并注明，不读进内存。
-    if (attachmentDataUrlLength(length) > budgetBytes) {
-      return AttachmentLoadResult.loaded(
-        AttachmentPayload(
-          text: '',
-          images: const <String>[],
-          notes: <String>[attachmentImagesDroppedNote(0, 1)],
-        ),
+  /// 读取整条消息的全部附件，共享同一份图片预算。
+  ///
+  /// 任意一项失败都让整轮失败，不返回“只读了前几项”的半份结果；
+  /// 图片总量超预算时先整体压缩，压不下来就整条失败，不丢后面的图片。
+  Future<AttachmentLoadResult> loadAll(
+    List<ChatAttachment> attachments, {
+    int textLimit = kAttachmentTextLimit,
+    int imageBudgetBytes = kAttachmentImageBudgetBytes,
+  }) async {
+    if (attachments.isEmpty) {
+      return const AttachmentLoadResult.loaded(
+        AttachmentPayload(text: '', images: <String>[], notes: <String>[]),
       );
     }
-    final bytes = await _read(file);
-    if (bytes == null) return _fileMissing();
+    final texts = <String>[];
+    final notes = <String>[];
+    final imageSlots = <_ImageSlot>[];
+    for (final attachment in attachments) {
+      final rejection = reviewAttachment(attachment);
+      if (rejection != null) {
+        return AttachmentLoadResult.failed(_named(rejection, attachment.name));
+      }
+      if (attachment.isImage()) {
+        final read = await _readArtifact(attachment.path, attachment.name);
+        if (read.failure != null) {
+          return AttachmentLoadResult.failed(read.failure!);
+        }
+        imageSlots.add(
+          _ImageSlot(bytes: read.bytes!, owner: attachment.name),
+        );
+        continue;
+      }
+      if (attachment.isPdf()) {
+        final pages = capAttachmentPages(attachment.pages);
+        if (pages.isEmpty) {
+          return AttachmentLoadResult.failed(
+            _named(
+              const AttachmentFailure(
+                code: AttachmentErrorCode.failed,
+                message: ChatCopy.attachmentPdfNoPages,
+              ),
+              attachment.name,
+            ),
+          );
+        }
+        final total = attachmentPdfTotalPages(attachment);
+        if (total > pages.length) {
+          notes.add(attachmentPagesDroppedNote(total, pages.length));
+        }
+        for (final page in pages) {
+          final read = await _readArtifact(page.path, attachment.name);
+          if (read.failure != null) {
+            return AttachmentLoadResult.failed(read.failure!);
+          }
+          imageSlots.add(
+            _ImageSlot(bytes: read.bytes!, owner: attachment.name),
+          );
+        }
+        continue;
+      }
+      final text = await _loadText(attachment, textLimit);
+      if (text.failure != null) {
+        return AttachmentLoadResult.failed(
+          _named(text.failure!, attachment.name),
+        );
+      }
+      if (text.text!.isNotEmpty) texts.add(text.text!);
+    }
+
+    var images = const <String>[];
+    if (imageSlots.isNotEmpty) {
+      final sources = <Uint8List>[for (final slot in imageSlots) slot.bytes];
+      List<Uint8List> fittedBytes;
+      if (attachmentDataUrlsFitBudget(
+        <int>[for (final bytes in sources) bytes.length],
+        budgetBytes: imageBudgetBytes,
+      )) {
+        // 合计已在预算内：原样使用，不解码也不启 Isolate。
+        fittedBytes = sources;
+      } else {
+        final fitted = await fitAttachmentImages(
+          sources: sources,
+          budgetBytes: imageBudgetBytes,
+          useIsolate: useIsolate,
+        );
+        if (fitted.failure == AttachmentImageFitFailure.undecodable) {
+          final owner = imageSlots[fitted.failedIndex ?? 0].owner;
+          return AttachmentLoadResult.failed(
+            _named(
+              const AttachmentFailure(
+                code: AttachmentErrorCode.decodeFailed,
+                message: ChatCopy.attachmentDecodeFailed,
+              ),
+              owner,
+            ),
+          );
+        }
+        if (!fitted.isFitted) {
+          return const AttachmentLoadResult.failed(
+            AttachmentFailure(
+              code: AttachmentErrorCode.imageBudgetExceeded,
+              message: ChatCopy.attachmentImageBudgetExceeded,
+            ),
+          );
+        }
+        fittedBytes = fitted.images!;
+      }
+      images = <String>[
+        for (final bytes in fittedBytes) _jpegDataUrl(bytes),
+      ];
+    }
+
     return AttachmentLoadResult.loaded(
       AttachmentPayload(
-        text: '',
-        images: <String>[_jpegDataUrl(bytes)],
-        notes: const <String>[],
+        text: texts.join('\n\n'),
+        images: images,
+        notes: notes,
       ),
     );
   }
 
-  Future<AttachmentLoadResult> _loadPdf(
-    ChatAttachment attachment,
-    int budgetBytes,
-  ) async {
-    final pages = capAttachmentPages(attachment.pages);
-    if (pages.isEmpty) return _failed(ChatCopy.attachmentPdfNoPages);
-    final total = attachmentPdfTotalPages(attachment);
-    final notes = <String>[];
-    if (total > pages.length) {
-      notes.add(attachmentPagesDroppedNote(total, pages.length));
-    }
-    final images = <String>[];
-    var used = 0;
-    for (final page in pages) {
-      final file = File(page.path);
-      final length = await _lengthOf(file);
-      if (length == null) return _fileMissing();
-      // 总量超限 → 从这一页起（含）全部丢掉。
-      if (used + attachmentDataUrlLength(length) > budgetBytes) break;
-      final bytes = await _read(file);
-      if (bytes == null) return _fileMissing();
-      used += attachmentDataUrlLength(bytes.length);
-      images.add(_jpegDataUrl(bytes));
-    }
-    if (images.length < pages.length) {
-      notes.add(
-        attachmentImagesDroppedNote(
-          images.length,
-          pages.length - images.length,
-        ),
-      );
-    }
-    return AttachmentLoadResult.loaded(
-      AttachmentPayload(text: '', images: images, notes: notes),
-    );
-  }
-
-  Future<AttachmentLoadResult> _loadText(
+  Future<_TextRead> _loadText(
     ChatAttachment attachment,
     int textLimit,
   ) async {
-    final file = _fileOf(attachment.path);
-    if (file == null) return _fileMissing();
-    final length = await _lengthOf(file);
-    if (length == null) return _fileMissing();
+    final path = attachment.path;
+    final file = path == null || path.isEmpty ? null : File(path);
+    if (file == null) return _missingText();
+    final int length;
+    try {
+      length = await file.length();
+    } on FileSystemException {
+      return _missingText();
+    }
     // 原生已按 20MB 截住源文件；产物比这还大只可能是缓存被替换 → 不读。
     if (length > kAttachmentMaxSourceBytes) {
-      return _failed(ChatCopy.attachmentTooLarge, AttachmentErrorCode.tooLarge);
+      return const _TextRead.failure(
+        AttachmentFailure(
+          code: AttachmentErrorCode.tooLarge,
+          message: ChatCopy.attachmentTooLarge,
+        ),
+      );
     }
     final bytes = await _read(file);
-    if (bytes == null) return _fileMissing();
+    if (bytes == null) return _missingText();
     final clip = clipAttachmentText(
       utf8.decode(bytes, allowMalformed: true),
       limit: textLimit,
     );
-    if (clip.text.trim().isEmpty) return _failed(ChatCopy.attachmentTextEmpty);
+    if (clip.text.trim().isEmpty) {
+      return const _TextRead.failure(
+        AttachmentFailure(
+          code: AttachmentErrorCode.failed,
+          message: ChatCopy.attachmentTextEmpty,
+        ),
+      );
+    }
     final body = StringBuffer(clip.text);
     if (clip.isTruncated()) {
       body
         ..write('\n')
         ..write(attachmentTextTruncatedNote(clip));
     }
-    return AttachmentLoadResult.loaded(
-      AttachmentPayload(
-        text: body.toString(),
-        images: const <String>[],
-        notes: const <String>[],
-      ),
-    );
+    return _TextRead.text(body.toString());
   }
 
-  File? _fileOf(String? path) =>
-      path == null || path.isEmpty ? null : File(path);
-
-  Future<int?> _lengthOf(File file) async {
-    try {
-      return await file.length();
-    } on FileSystemException {
-      return null;
+  Future<_BytesRead> _readArtifact(String? path, String owner) async {
+    final file = path == null || path.isEmpty ? null : File(path);
+    if (file == null) {
+      return _BytesRead.failure(_missingFailure(owner));
     }
+    final int length;
+    try {
+      length = await file.length();
+    } on FileSystemException {
+      return _BytesRead.failure(_missingFailure(owner));
+    }
+    if (length > kAttachmentMaxSourceBytes) {
+      return _BytesRead.failure(
+        _named(
+          const AttachmentFailure(
+            code: AttachmentErrorCode.tooLarge,
+            message: ChatCopy.attachmentTooLarge,
+          ),
+          owner,
+        ),
+      );
+    }
+    final bytes = await _read(file);
+    if (bytes == null) return _BytesRead.failure(_missingFailure(owner));
+    return _BytesRead.bytes(bytes);
   }
 
   Future<Uint8List?> _read(File file) async {
@@ -209,25 +299,59 @@ class AttachmentPayloadLoader {
     }
   }
 
-  String _jpegDataUrl(Uint8List bytes) {
-    return '$kAttachmentJpegDataUrlPrefix${base64.encode(bytes)}';
-  }
-
-  AttachmentLoadResult _fileMissing() {
-    return _failed(
-      ChatCopy.attachmentFileMissing,
-      AttachmentErrorCode.ioFailed,
+  AttachmentFailure _missingFailure(String owner) {
+    return AttachmentFailure(
+      code: AttachmentErrorCode.ioFailed,
+      message: ChatCopy.attachmentFileMissing,
+      name: owner,
     );
   }
 
-  AttachmentLoadResult _failed(String message, [String? code]) {
-    return AttachmentLoadResult.failed(
+  _TextRead _missingText() {
+    return const _TextRead.failure(
       AttachmentFailure(
-        code: code ?? AttachmentErrorCode.failed,
-        message: message,
+        code: AttachmentErrorCode.ioFailed,
+        message: ChatCopy.attachmentFileMissing,
       ),
     );
   }
+
+  AttachmentFailure _named(AttachmentFailure failure, String name) {
+    return AttachmentFailure(
+      code: failure.code,
+      message: failure.message,
+      name: name,
+    );
+  }
+
+  String _jpegDataUrl(Uint8List bytes) {
+    return '$kAttachmentJpegDataUrlPrefix${base64.encode(bytes)}';
+  }
+}
+
+class _ImageSlot {
+  const _ImageSlot({required this.bytes, required this.owner});
+
+  final Uint8List bytes;
+  final String owner;
+}
+
+class _TextRead {
+  const _TextRead.text(String this.text) : failure = null;
+
+  const _TextRead.failure(AttachmentFailure this.failure) : text = null;
+
+  final String? text;
+  final AttachmentFailure? failure;
+}
+
+class _BytesRead {
+  const _BytesRead.bytes(Uint8List this.bytes) : failure = null;
+
+  const _BytesRead.failure(AttachmentFailure this.failure) : bytes = null;
+
+  final Uint8List? bytes;
+  final AttachmentFailure? failure;
 }
 
 /// 附件读取器（默认 = [AttachmentPayloadLoader]；测试可 override）。

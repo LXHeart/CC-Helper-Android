@@ -59,12 +59,16 @@ import '../core_logic/ledger/budget.dart'
         budgetCustomPeriodKey,
         budgetIsMonthKey,
         budgetIsPeriod,
+        budgetIsWeeklyFirstDueDate,
+        budgetPendingBillId,
+        budgetPendingBillIdForDate,
         budgetPeriodTypeCustom,
         budgetPeriodTypeMonth,
         budgetRangeOf,
         budgetRangesOverlap;
 import '../core_logic/ledger/ledger.dart'
     show ledgerIsCategory, ledgerIsReadableEntries;
+import '../core_logic/record_image_names.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import '../memory/personal_memory_store.dart';
@@ -542,10 +546,16 @@ typedef RestoreHistoryLock = Future<StorageRestoreResult> Function(
 /// 每个备份键的校验和写入接缝。校验须只读，提交阶段不得再等待本队列或嵌套文件事务。
 class RestoreHandler {
   /// 校验返回 null 或抛错即拒绝整份备份，写入返回 false 或抛错即回滚。
-  const RestoreHandler({required this.validate, required this.write, this.withHistoryLock, this.writeMain});
+  const RestoreHandler({
+    required this.validate,
+    required this.write,
+    this.withHistoryLock,
+    this.writeMain,
+  });
 
   /// 注入当前会话的恢复方法。损坏分支也走该方法的只读拒绝路径，保留原有诊断。
-  factory RestoreHandler.chat(Future<bool> Function(Object?) restoreFromBackup, {
+  factory RestoreHandler.chat(
+    Future<bool> Function(Object?) restoreFromBackup, {
     required RestoreHistoryLock withHistoryLock,
   }) {
     return RestoreHandler(
@@ -648,8 +658,15 @@ class StorageRestoreResult {
 }
 
 const _restoreMainKeys = <String>{
-  'threshold', 'notify', 'dnd', 'analytics', 'categories', 'items',
-  'weights', 'weightSettings', 'ledgerEntries',
+  'threshold',
+  'notify',
+  'dnd',
+  'analytics',
+  'categories',
+  'items',
+  'weights',
+  'weightSettings',
+  'ledgerEntries',
 };
 
 class _RestorePlan {
@@ -703,8 +720,13 @@ const String kScheduledTaskErrorClaimPending = '执行结果未确认（认领�
 /// 待办发布的本机凭据，和消费账同一次替换，随任务删除或改期失效。
 /// 进程和端口只标识一次投递，不进入导出信封，也不从备份接受。
 typedef TodoDelivery = ({
-  int revision, int generation, int? consumedAt,
-  int process, int port, bool retry, bool pending,
+  int revision,
+  int generation,
+  int? consumedAt,
+  int process,
+  int port,
+  bool retry,
+  bool pending,
 });
 
 Map<String, TodoDelivery> _readDeliveries(Object? raw) {
@@ -714,48 +736,73 @@ Map<String, TodoDelivery> _readDeliveries(Object? raw) {
     final id = entry.key;
     if (id is! String) continue;
     if (entry.value case {
-      'revision': final int revision, 'generation': final int generation,
+      'revision': final int revision,
+      'generation': final int generation,
       'consumedAt': final int? consumedAt,
-      'process': final int process, 'port': final int port, 'retry': final bool retry,
+      'process': final int process,
+      'port': final int port,
+      'retry': final bool retry,
       'pending': final bool pending,
     }) {
       if (process <= 0 || port <= 0) continue;
-      result[id] = (revision: revision, generation: generation, consumedAt: consumedAt,
-          process: process, port: port, retry: retry, pending: pending);
+      result[id] = (
+        revision: revision,
+        generation: generation,
+        consumedAt: consumedAt,
+        process: process,
+        port: port,
+        retry: retry,
+        pending: pending,
+      );
     }
   }
   return result;
 }
 
 Map<String, TodoDelivery> _matchingDeliveries(
-  List<TodoTask> tasks, Map<String, TodoDelivery> deliveries,
+  List<TodoTask> tasks,
+  Map<String, TodoDelivery> deliveries,
 ) {
   final result = <String, TodoDelivery>{};
   if (deliveries.isEmpty) return result;
   for (final task in tasks) {
     final id = task['id'];
     final delivery = deliveries[id];
-    if (id is! String || delivery == null ||
-        delivery.revision != todoNormalizeDeadlineRevision(task['deadlineRevision'])) {
+    if (id is! String ||
+        delivery == null ||
+        delivery.revision !=
+            todoNormalizeDeadlineRevision(task['deadlineRevision'])) {
       continue;
     }
     final ledger = todoNormalizeLedger(task['ledger']);
-    if (ledger?['state'] == 'consumed' && ledger?['publishState'] != 'ok' &&
-        ledger?['generation'] == delivery.generation && ledger?['consumedAtEpoch'] == delivery.consumedAt) {
+    if (ledger?['state'] == 'consumed' &&
+        ledger?['publishState'] != 'ok' &&
+        ledger?['generation'] == delivery.generation &&
+        ledger?['consumedAtEpoch'] == delivery.consumedAt) {
       result[id] = delivery;
     }
   }
   return result;
 }
 
-Map<String, dynamic> _localDeliveryFields(List<TodoTask> tasks, Map<String, TodoDelivery> deliveries) {
+Map<String, dynamic> _localDeliveryFields(
+  List<TodoTask> tasks,
+  Map<String, TodoDelivery> deliveries,
+) {
   final matching = _matchingDeliveries(tasks, deliveries);
   if (matching.isEmpty) return const {};
   return {
-    'localDeliveries': matching.map((id, d) => MapEntry(id, {
-      'revision': d.revision, 'generation': d.generation, 'consumedAt': d.consumedAt,
-      'process': d.process, 'port': d.port, 'retry': d.retry, 'pending': d.pending,
-    })),
+    'localDeliveries': matching.map(
+      (id, d) => MapEntry(id, {
+        'revision': d.revision,
+        'generation': d.generation,
+        'consumedAt': d.consumedAt,
+        'process': d.process,
+        'port': d.port,
+        'retry': d.retry,
+        'pending': d.pending,
+      }),
+    ),
   };
 }
 
@@ -835,13 +882,18 @@ class TodoStore {
     for (final task in tasks) {
       final id = task['id'];
       final ledger = task['ledger'];
-      if (id is! String || task['done'] == true || ledger is! Map ||
+      if (id is! String ||
+          task['done'] == true ||
+          ledger is! Map ||
           !const {'scheduled', 'deferred'}.contains(ledger['state'])) {
         continue;
       }
       final generation = ledger['generation'];
       if (generation is int && generation > 0) {
-        result[id] = (todoNormalizeDeadlineRevision(task['deadlineRevision']), generation);
+        result[id] = (
+          todoNormalizeDeadlineRevision(task['deadlineRevision']),
+          generation,
+        );
       }
     }
     return result;
@@ -927,8 +979,10 @@ class TodoStore {
     return TodoReadResult(
       state: 'ok',
       tasks: normalized,
-      deliveries: _matchingDeliveries(normalized,
-          _readDeliveries(parsed is Map ? parsed['localDeliveries'] : null)),
+      deliveries: _matchingDeliveries(
+        normalized,
+        _readDeliveries(parsed is Map ? parsed['localDeliveries'] : null),
+      ),
       envelope: <String, dynamic>{
         'version': todoVersion,
         'tasks': normalized,
@@ -966,7 +1020,11 @@ class TodoStore {
 
   /// 发布认领、补投资格与任务共用同一目录事务。普通变更原样携带仍匹配的凭据。
   Future<Map<String, dynamic>> mutateWithDeliveries(
-    List<TodoTask>? Function(List<TodoTask> tasks, Map<String, TodoDelivery> deliveries) fn,
+    List<TodoTask>? Function(
+      List<TodoTask> tasks,
+      Map<String, TodoDelivery> deliveries,
+    )
+    fn,
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       return _business.transaction<Map<String, dynamic>>(() async {
@@ -1022,11 +1080,14 @@ class TodoStore {
   }
 
   /// 写回（独立键 + 带版本号）。
-  Future<bool> write(List<TodoTask> tasks) => _business.guarded(false, () async {
-    final current = await loadState();
-    if (isReadError(current.state)) return false;
-    return _writeTasks(tasks, current.deliveries, _liveAlarms(current.tasks));
-  });
+  Future<bool> write(List<TodoTask> tasks) => _business.guarded(
+    false,
+    () async {
+      final current = await loadState();
+      if (isReadError(current.state)) return false;
+      return _writeTasks(tasks, current.deliveries, _liveAlarms(current.tasks));
+    },
+  );
 
   Future<bool> _writeTasks(
     List<TodoTask> tasks,
@@ -1138,7 +1199,10 @@ class NotesStore {
     // 但越界数字不能留到展示时才报错，也不能通过备份覆盖可用数据。
     for (final key in const ['createdAt', 'updatedAt']) {
       final time = raw[key];
-      if (time is num && (!time.isFinite || time < -8640000000000000 || time > 8640000000000000)) {
+      if (time is num &&
+          (!time.isFinite ||
+              time < -8640000000000000 ||
+              time > 8640000000000000)) {
         return null;
       }
     }
@@ -1174,11 +1238,16 @@ class NotesStore {
       return NotesReadResult(
         state: 'empty',
         notes: const <Note>[],
+        history: const <NoteHistoryEntry>[],
         envelope: emptyEnvelope(),
       );
     }
     if (raw.state == RawReadState.ioError) {
-      return const NotesReadResult(state: 'ioError', notes: <Note>[]);
+      return const NotesReadResult(
+        state: 'ioError',
+        notes: <Note>[],
+        history: <NoteHistoryEntry>[],
+      );
     }
     Object? parsed;
     var broken = false;
@@ -1197,13 +1266,21 @@ class NotesStore {
       }
     }
     if (broken) {
-      return const NotesReadResult(state: 'corrupted', notes: <Note>[]);
+      return const NotesReadResult(
+        state: 'corrupted',
+        notes: <Note>[],
+        history: <NoteHistoryEntry>[],
+      );
     }
     if (parsed is Map && parsed['version'] != null) {
       final version = parsed['version'];
       final n = version is num ? version.toInt() : -1;
       if (n != notesVersion) {
-        return const NotesReadResult(state: 'badVersion', notes: <Note>[]);
+        return const NotesReadResult(
+          state: 'badVersion',
+          notes: <Note>[],
+          history: <NoteHistoryEntry>[],
+        );
       }
     }
     final out = <Note>[];
@@ -1212,26 +1289,59 @@ class NotesStore {
       final note = _normNote(entry);
       if (note == null) {
         // ⚠️ **静默丢条目 = 损坏**（不许把「丢了一条」说成「正常」）。
-        return const NotesReadResult(state: 'corrupted', notes: <Note>[]);
+        return const NotesReadResult(
+          state: 'corrupted',
+          notes: <Note>[],
+          history: <NoteHistoryEntry>[],
+        );
       }
       if (ids.contains(note.id)) {
-        return const NotesReadResult(state: 'corrupted', notes: <Note>[]);
+        return const NotesReadResult(
+          state: 'corrupted',
+          notes: <Note>[],
+          history: <NoteHistoryEntry>[],
+        );
       }
       ids.add(note.id);
       out.add(note);
     }
+    // 历史集合可缺（旧信封 / 旧备份）→ 读为空；单条坏掉只丢那一条。
+    final history = _normHistory(
+      parsed is Map ? parsed['history'] : null,
+      noteIds: ids,
+    );
     final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
         ? (parsed['updatedAt']! as num).toInt()
         : 0;
     return NotesReadResult(
       state: 'ok',
       notes: out,
+      history: history,
       envelope: <String, dynamic>{
         'version': notesVersion,
         'notes': out.map((Note n) => n.toMap()).toList(),
+        if (history.isNotEmpty)
+          'history': history.map((NoteHistoryEntry e) => e.toMap()).toList(),
         'updatedAt': updatedAt,
       },
     );
+  }
+
+  /// 历史归一化：按新到旧排序；坏条丢弃；找不到原记录的孤儿快照也丢弃
+  /// （删除笔记时已连带清理，读侧再兜一次）。
+  static List<NoteHistoryEntry> _normHistory(
+    Object? raw, {
+    required Set<String> noteIds,
+  }) {
+    if (raw is! List) return const <NoteHistoryEntry>[];
+    final out = <NoteHistoryEntry>[];
+    for (final item in raw) {
+      final entry = normalizeNoteHistoryEntry(item);
+      if (entry == null) continue;
+      if (!noteIds.contains(entry.noteId)) continue;
+      out.add(entry);
+    }
+    return sortNoteHistoryNewestFirst(out);
   }
 
   /// 空信封（**合法空态**，不是错误态）。
@@ -1245,9 +1355,12 @@ class NotesStore {
   static Map<String, dynamic> exportEnvelope(
     List<Note> notes, {
     required int updatedAt,
+    List<NoteHistoryEntry> history = const <NoteHistoryEntry>[],
   }) => <String, dynamic>{
     'version': notesVersion,
     'notes': notes.map((Note n) => n.toMap()).toList(),
+    if (history.isNotEmpty)
+      'history': history.map((NoteHistoryEntry e) => e.toMap()).toList(),
     'updatedAt': updatedAt,
   };
 
@@ -1255,9 +1368,16 @@ class NotesStore {
   ///
   /// 返回 `{ok, reason, notes}`；`reason` ∈ {`""`, `readFailed`, `notFound`,
   /// `saveFailed`}。
+  ///
+  /// ⚠️ **修改历史在这一层自动记**（F2）：一次事务里比较改前 / 改后的
+  ///   每条笔记，内容真有变化 → 把改前那一版头插进历史，再写新值；
+  ///   新建、内容相同、校验失败、取消、重复重试都不产生快照。
+  ///   删除的笔记连带清掉它的历史。`historyLimit` 是每篇保留条数（1–1000，
+  ///   运行时传设置值；默认 10），按每篇新到旧截取。
   Future<Map<String, dynamic>> mutate(
-    List<Note>? Function(List<Note> notes) fn,
-  ) async {
+    List<Note>? Function(List<Note> notes) fn, {
+    int historyLimit = kNoteHistoryDefaultLimit,
+  }) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       final r = await loadState();
       if (isReadError(r.state)) {
@@ -1265,6 +1385,7 @@ class NotesStore {
           'ok': false,
           'reason': 'readFailed',
           'notes': <Note>[],
+          'history': <NoteHistoryEntry>[],
         };
       }
       List<Note>? next;
@@ -1275,6 +1396,7 @@ class NotesStore {
           'ok': false,
           'reason': 'saveFailed',
           'notes': <Note>[],
+          'history': <NoteHistoryEntry>[],
         };
       }
       if (next == null) {
@@ -1282,23 +1404,49 @@ class NotesStore {
           'ok': false,
           'reason': 'notFound',
           'notes': <Note>[],
+          'history': <NoteHistoryEntry>[],
         };
       }
-      final ok = await _write(next);
+      final history = noteHistoryAfterEdit(
+        before: r.notes,
+        after: next,
+        history: r.history,
+        limit: historyLimit,
+        savedAt: coreNow().millisecondsSinceEpoch,
+      );
+      final ok = await _write(next, history);
       return <String, dynamic>{
         'ok': ok,
         'reason': ok ? '' : 'saveFailed',
         'notes': ok ? next : <Note>[],
+        'history': ok ? history : <NoteHistoryEntry>[],
       };
     });
     if (result['ok'] == true) onChanged?.call();
     return result;
   }
 
+  /// 按 [limit] 裁剪每篇的修改历史（**设置下调时用**；只删不改现值）。
+  ///
+  /// ⚠️ 无需裁剪（调高 / 条数本来就不超）→ **不写盘**，返回 `true`（幂等）；
+  ///   读失败 / 写失败 → `false`，历史原样保留（调用方据此回滚偏好）。
+  Future<bool> pruneHistory(int limit) async {
+    final ok = await queue.submit<bool>(() async {
+      final r = await loadState();
+      if (isReadError(r.state)) return false;
+      final trimmed = trimNoteHistory(r.history, limit);
+      if (trimmed.length == r.history.length) return true;
+      return _write(r.notes, trimmed);
+    });
+    if (ok) onChanged?.call();
+    return ok;
+  }
+
   /// 写回（独立键 + 带版本号；原子替换由 RawStore 保证）。
-  Future<bool> _write(List<Note> notes) async {
+  Future<bool> _write(List<Note> notes, List<NoteHistoryEntry> history) async {
     final envelope = exportEnvelope(
       notes,
+      history: history,
       updatedAt: coreNow().millisecondsSinceEpoch,
     );
     return _business.write(notesKey, jsonEncode(envelope));
@@ -1312,12 +1460,95 @@ class NotesStore {
   }
 }
 
+/// 两版笔记的正文侧字段是否有真实变化（显式标题 / 正文 / 标签 / 附件摘要）。
+///
+/// 只比这几项：`updatedAt` 每次写都会推进，拿它判断会产生假快照。
+bool noteContentChanged(Note before, Note after) =>
+    before.title != after.title ||
+    before.body != after.body ||
+    before.tags.join('\u0000') != after.tags.join('\u0000') ||
+    before.attachmentSummary != after.attachmentSummary;
+
+/// 按「新到旧」归正顺序；**`savedAt` 相同的条目保持传入顺序**（同一毫秒内
+/// 连续修改时，先传入的那条是后改的——头插的那一份）。
+///
+/// ⚠️ 不能用 `List.sort` 直接比 `savedAt`：Dart 的排序不稳定，同一时刻的
+///   多条会被打乱（固定时钟的测试会立刻暴露）。
+List<NoteHistoryEntry> sortNoteHistoryNewestFirst(
+  List<NoteHistoryEntry> history,
+) {
+  final order = List<int>.generate(history.length, (int i) => i);
+  order.sort((int a, int b) {
+    final byTime = history[b].savedAt.compareTo(history[a].savedAt);
+    return byTime != 0 ? byTime : a.compareTo(b);
+  });
+  return <NoteHistoryEntry>[for (final i in order) history[i]];
+}
+
+/// 每篇按新到旧保留 [limit] 条（越界收敛到 1–1000；顺序按 `savedAt` 归正）。
+List<NoteHistoryEntry> trimNoteHistory(
+  List<NoteHistoryEntry> history,
+  int limit,
+) {
+  final cap = limit.clamp(kNoteHistoryMinLimit, kNoteHistoryMaxLimit);
+  final sorted = sortNoteHistoryNewestFirst(history);
+  final keptPerNote = <String, int>{};
+  final out = <NoteHistoryEntry>[];
+  for (final entry in sorted) {
+    final count = (keptPerNote[entry.noteId] ?? 0) + 1;
+    if (count > cap) continue;
+    keptPerNote[entry.noteId] = count;
+    out.add(entry);
+  }
+  return out;
+}
+
+/// 降到 [limit] 会淘汰多少条（设置页保存前预告用；不写盘）。
+int noteHistoryEvictionCount(List<NoteHistoryEntry> history, int limit) =>
+    history.length - trimNoteHistory(history, limit).length;
+
+/// 一次编辑之后的历史集合（`NotesStore.mutate` 事务内的纯函数）。
+///
+/// · 有真实变化的笔记：把改前那一版头插进历史；内容相同 / 新建 → 不记；
+/// · 已删除的笔记：连带清掉它的历史；
+/// · 最后按每篇新到旧截到 [limit]（[trimNoteHistory]）。
+List<NoteHistoryEntry> noteHistoryAfterEdit({
+  required List<Note> before,
+  required List<Note> after,
+  required List<NoteHistoryEntry> history,
+  required int limit,
+  required int savedAt,
+}) {
+  final afterById = <String, Note>{for (final note in after) note.id: note};
+  final kept = <NoteHistoryEntry>[
+    for (final entry in history)
+      if (afterById.containsKey(entry.noteId)) entry,
+  ];
+  for (final old in before) {
+    final current = afterById[old.id];
+    if (current == null || !noteContentChanged(old, current)) continue;
+    kept.insert(
+      0,
+      NoteHistoryEntry(
+        noteId: old.id,
+        savedAt: savedAt,
+        title: old.title,
+        body: old.body,
+        tags: old.tags,
+        attachmentSummary: old.attachmentSummary,
+      ),
+    );
+  }
+  return trimNoteHistory(kept, limit);
+}
+
 /// 笔记读盘结果（五态）。
 class NotesReadResult {
   /// 构造读盘结果。
   const NotesReadResult({
     required this.state,
     required this.notes,
+    this.history = const <NoteHistoryEntry>[],
     this.envelope,
   });
 
@@ -1326,6 +1557,9 @@ class NotesReadResult {
 
   /// 条目（只在 `ok` 时有内容）。
   final List<Note> notes;
+
+  /// 修改历史（按新到旧；旧信封 / 没有历史时为空）。
+  final List<NoteHistoryEntry> history;
 
   /// 存储信封的可用副本（`empty` / `ok` 时有）。
   final Map<String, dynamic>? envelope;
@@ -1389,9 +1623,8 @@ class HabitsStore {
     final dateKey = raw['dateKey'];
     if (habitId is! String || habitId.isEmpty) return null;
     if (!todoIsRealDate(dateKey)) return null;
-    int? amountOf(Object? v) => v is num && v.isFinite && v.toInt() >= 0
-        ? v.toInt()
-        : null;
+    int? amountOf(Object? v) =>
+        v is num && v.isFinite && v.toInt() >= 0 ? v.toInt() : null;
     return CheckIn(
       habitId: habitId,
       dateKey: dateKey.toString(),
@@ -1692,8 +1925,7 @@ class ScheduleStore {
     if (title is! String || title.isEmpty) return null;
     if (!todoIsRealDate(startDate)) return null;
     int intOf(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
-    String? strOf(Object? v) =>
-        v is String && v.isNotEmpty ? v : null;
+    String? strOf(Object? v) => v is String && v.isNotEmpty ? v : null;
     final repeat = raw['repeat'];
     // ⚠️ 存储层不依赖 agent 层：重复闭集在此处字面复述（与
     //   `kScheduleRepeats` 同值；改闭集需同步两处）。
@@ -1720,6 +1952,7 @@ class ScheduleStore {
           ? (raw['lastRemindedAtMs']! as num).toInt()
           : null,
       estimatedMinutes: todoNormalizeEstimatedMinutes(raw['estimatedMinutes']),
+      images: normalizeRecordImageNames(raw['images']),
     );
   }
 
@@ -1734,7 +1967,10 @@ class ScheduleStore {
       );
     }
     if (raw.state == RawReadState.ioError) {
-      return const ScheduleReadResult(state: 'ioError', events: <ScheduleEvent>[]);
+      return const ScheduleReadResult(
+        state: 'ioError',
+        events: <ScheduleEvent>[],
+      );
     }
     Object? parsed;
     var broken = false;
@@ -1824,7 +2060,7 @@ class ScheduleStore {
   /// 返回 `{ok, reason, events}`；`reason` ∈ {`""`, `readFailed`, `notFound`,
   /// `saveFailed`, `busy`}。
   Future<Map<String, dynamic>> mutate(
-    List<ScheduleEvent>? Function(List<ScheduleEvent> events) fn,
+    FutureOr<List<ScheduleEvent>?> Function(List<ScheduleEvent> events) fn,
   ) async {
     final Map<String, dynamic> result;
     try {
@@ -1832,7 +2068,11 @@ class ScheduleStore {
         () => _business.transaction(() async {
           final journal = await _business.read(StorageKeys.clearUndo);
           if (journal.state != RawReadState.absent) {
-            return <String, dynamic>{'ok': false, 'reason': 'busy', 'events': <ScheduleEvent>[]};
+            return <String, dynamic>{
+              'ok': false,
+              'reason': 'busy',
+              'events': <ScheduleEvent>[],
+            };
           }
           final r = await loadState();
           if (isReadError(r.state)) {
@@ -1844,7 +2084,7 @@ class ScheduleStore {
           }
           List<ScheduleEvent>? next;
           try {
-            next = fn(r.events);
+            next = await fn(r.events);
           } catch (_) {
             return <String, dynamic>{
               'ok': false,
@@ -1868,7 +2108,11 @@ class ScheduleStore {
         }),
       );
     } on RawStoreTransactionException {
-      return <String, dynamic>{'ok': false, 'reason': 'busy', 'events': <ScheduleEvent>[]};
+      return <String, dynamic>{
+        'ok': false,
+        'reason': 'busy',
+        'events': <ScheduleEvent>[],
+      };
     }
     if (result['ok'] == true) onChanged?.call();
     return result;
@@ -2153,6 +2397,7 @@ class LedgerBudgetReadResult {
     required this.subscriptions,
     required this.bills,
     this.envelope,
+    this.recoveryOriginal,
   });
 
   /// 状态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`。
@@ -2169,6 +2414,9 @@ class LedgerBudgetReadResult {
 
   /// 存储信封的可用副本（`empty` / `ok` 时有）。
   final Map<String, dynamic>? envelope;
+
+  /// 仅在本机保留发生过旧版账单撞号的原始内容，清空本模块时一并移除。
+  final String? recoveryOriginal;
 }
 
 /// 记账闭环存储层（独立键 [StorageKeys.ledgerBudget]；版本 1；P1-3）。
@@ -2253,6 +2501,7 @@ class LedgerBudgetStore {
     final period = raw['period'];
     final day = raw['dayOfMonth'];
     final startMonth = raw['startMonthKey'];
+    final firstDueDate = raw['firstDueDate'];
     if (id is! String || id.isEmpty) return null;
     if (name is! String || name.isEmpty) return null;
     if (amount is! num || !amount.isFinite) return null;
@@ -2266,6 +2515,15 @@ class LedgerBudgetStore {
     final dayOfMonth = day.toInt();
     if (dayOfMonth < 1 || dayOfMonth > 31) return null;
     if (startMonth is! String || !budgetIsMonthKey(startMonth)) return null;
+    final effective = raw['effectiveFrom'] ?? '';
+    if (effective is! String ||
+        effective.isNotEmpty && !todoIsRealDate(effective)) {
+      return null;
+    }
+    final weeklyFirstDue = firstDueDate is String ? firstDueDate : '';
+    if (period == 'weekly' && !budgetIsWeeklyFirstDueDate(weeklyFirstDue)) {
+      return null;
+    }
     return Subscription(
       id: id,
       name: name,
@@ -2278,12 +2536,14 @@ class LedgerBudgetStore {
       createdAt: raw['createdAt'] is num && (raw['createdAt']! as num).isFinite
           ? (raw['createdAt']! as num).toInt()
           : 0,
+      firstDueDate: period == 'weekly' ? weeklyFirstDue : '',
+      effectiveFrom: effective,
     );
   }
 
   /// 账单条目归一化（身份字段不合法 → null = 该条损坏）。
   ///
-  /// ⚠️ 状态集外 → 该条按损坏算（`pending / confirmed / dismissed` 之外
+  /// ⚠️ 状态集外 → 该条按损坏算（`pending / deferred / confirmed / dismissed` 之外
   ///   的状态无法判定「该不该入账」，不猜）。
   PendingBill? _normBill(Object? raw) {
     if (raw is! Map) return null;
@@ -2302,12 +2562,22 @@ class LedgerBudgetStore {
     if (cents < 1 || cents > 999999999) return null;
     if (status is! String ||
         (status != 'pending' &&
+            status != 'deferred' &&
             status != 'confirmed' &&
             status != 'dismissed')) {
       return null;
     }
+    final category = raw['categoryId'] ?? '';
+    final name = raw['subscriptionName'] ?? '';
+    if (category is! String ||
+        category.isNotEmpty && !ledgerIsCategory(category) ||
+        name is! String) {
+      return null;
+    }
     return PendingBill(
       id: id,
+      categoryId: category,
+      subscriptionName: name,
       subscriptionId: subscriptionId,
       monthKey: monthKey,
       dueDateKey: dueDateKey,
@@ -2457,8 +2727,27 @@ class LedgerBudgetStore {
     final bills = <PendingBill>[];
     final billIds = <String>{};
     final billPairs = <String>{};
+    var recoveryOriginal = parsed is Map && parsed['recoveryOriginal'] is String
+        ? parsed['recoveryOriginal'] as String
+        : null;
     for (final entry in billList!) {
-      final bill = _normBill(entry);
+      var bill = _normBill(entry);
+      // 旧版改扣款日可生成同月同 ID 的两张账单。仅重命名已知冲突，保留原始状态和账目关联。
+      if (bill != null &&
+          billIds.contains(bill.id) &&
+          bill.id == budgetPendingBillId(bill.subscriptionId, bill.monthKey) &&
+          bill.dueDateKey.startsWith(bill.monthKey)) {
+        recoveryOriginal ??= raw.value is String
+            ? raw.value as String
+            : jsonEncode(parsed);
+        bill = PendingBill.fromMap({
+          ...bill.toMap(),
+          'id': budgetPendingBillIdForDate(
+            bill.subscriptionId,
+            bill.dueDateKey,
+          ),
+        });
+      }
       if (bill == null || billIds.contains(bill.id)) {
         return const LedgerBudgetReadResult(
           state: 'corrupted',
@@ -2467,9 +2756,12 @@ class LedgerBudgetStore {
           bills: <PendingBill>[],
         );
       }
-      // ⚠️ `(subscriptionId, monthKey)` **唯一**是信封契约（每月只生成一条）
-      //   → 重复 = 损坏（不猜哪条是真的）。
-      final pair = '${bill.subscriptionId}|${bill.monthKey}';
+      // ⚠️ `(subscriptionId, dueDateKey)` **唯一**是信封契约（周订阅同月
+      //   允许多条、但同一应扣日只能一条）→ 重复 = 损坏。
+      //   旧账单缺应扣日时退回按月判，兼容存量。
+      final pair = bill.dueDateKey.isEmpty
+          ? '${bill.subscriptionId}|${bill.monthKey}'
+          : '${bill.subscriptionId}|${bill.dueDateKey}';
       if (billPairs.contains(pair)) {
         return const LedgerBudgetReadResult(
           state: 'corrupted',
@@ -2490,6 +2782,7 @@ class LedgerBudgetStore {
       budgets: budgets,
       subscriptions: subscriptions,
       bills: bills,
+      recoveryOriginal: recoveryOriginal,
       envelope: <String, dynamic>{
         'version': ledgerBudgetVersion,
         'budgets': budgets.map((MonthlyBudget b) => b.toMap()).toList(),
@@ -2595,7 +2888,12 @@ class LedgerBudgetStore {
         final budgets = next.budgets ?? r.budgets;
         final subscriptions = next.subscriptions ?? r.subscriptions;
         final bills = next.bills ?? r.bills;
-        final ok = await _write(budgets, subscriptions, bills);
+        final ok = await _write(
+          budgets,
+          subscriptions,
+          bills,
+          r.recoveryOriginal,
+        );
         return <String, dynamic>{
           'ok': ok,
           'reason': ok ? '' : 'saveFailed',
@@ -2614,13 +2912,26 @@ class LedgerBudgetStore {
     List<MonthlyBudget> budgets,
     List<Subscription> subscriptions,
     List<PendingBill> bills,
+    String? recoveryOriginal,
   ) async {
+    final ids = <String>{};
+    final dates = <(String, String)>{};
+    for (final bill in bills) {
+      if (!ids.add(bill.id) ||
+          !dates.add((bill.subscriptionId, bill.dueDateKey)) ||
+          _normBill(bill.toMap()) == null) {
+        return false;
+      }
+    }
     final envelope = exportEnvelope(
       budgets,
       subscriptions,
       bills,
       updatedAt: coreNow().millisecondsSinceEpoch,
     );
+    if (recoveryOriginal != null) {
+      envelope['recoveryOriginal'] = recoveryOriginal;
+    }
     return _business.write(ledgerBudgetKey, jsonEncode(envelope));
   }
 
@@ -2687,6 +2998,8 @@ class StorageService {
     this.scheduledTaskStore =
         scheduledTaskStore ??
         ScheduledTaskStore(rawStore: business, queue: this.queue);
+    this.scheduledTaskStore.onChanged = () =>
+        changeSignal.emit(StorageChangeScope.scheduledTasks);
     personalMemoryStore = PersonalMemoryStore(
       rawStore: business,
       queue: this.queue,
@@ -2833,7 +3146,8 @@ class StorageService {
       } on Object {
         // 目录锁不可用时不能重放。若无法证明快照缺席，独立业务键同样保持隔离。
         try {
-          if ((await rawStore.read(RestoreSnapshot.key)).state != RawReadState.absent) {
+          if ((await rawStore.read(RestoreSnapshot.key)).state !=
+              RawReadState.absent) {
             _blockPendingSnapshot();
           }
         } on Object {
@@ -3175,87 +3489,110 @@ class StorageService {
   }
 
   /// 冷启动生成标识后可能已有另一引擎恢复了主库。只补仍缺失的标识。
-  Future<bool> persistFreshDeviceId(String id) => queue.submit(() =>
-      RestoreBusinessStore(rawStore).guarded(false, () async {
-        if (!canWrite || (await rawStore.read(StorageKeys.clearUndo)).state != RawReadState.absent) {
-          return false;
-        }
-        final latest = await _loadNow();
-        final db = latest.db;
-        if (!latest.writable || db == null) return false;
-        if (!latest.deviceIdFresh) return true;
-        db['deviceId'] = id;
-        if (!await rawStore.write(StorageKeys.main, jsonEncode(db))) return false;
-        _readState = 'ok';
-        await _writePrefs(db);
-        return true;
-      }));
+  Future<bool> persistFreshDeviceId(String id) => queue.submit(
+    () => RestoreBusinessStore(rawStore).guarded(false, () async {
+      if (!canWrite ||
+          (await rawStore.read(StorageKeys.clearUndo)).state !=
+              RawReadState.absent) {
+        return false;
+      }
+      final latest = await _loadNow();
+      final db = latest.db;
+      if (!latest.writable || db == null) return false;
+      if (!latest.deviceIdFresh) return true;
+      db['deviceId'] = id;
+      if (!await rawStore.write(StorageKeys.main, jsonEncode(db))) return false;
+      _readState = 'ok';
+      await _writePrefs(db);
+      return true;
+    }),
+  );
 
   /// 后台回执与扫描只合并本次改动的物品。事务内重新取盘上整库，
   /// 其余域及偏好影子均不写旧快照。物品内容或提醒状态已变时整次拒绝。
-  Future<bool> commitBackgroundAlerts(Future<bool> Function() apply, {String? itemId}) =>
-      queue.submit(() => RestoreBusinessStore(rawStore).guarded(false, () async {
-        final db = getDB();
-        if (!canWrite || db == null || db['items'] is! List) return false;
-        if ((await rawStore.read(StorageKeys.clearUndo)).state != RawReadState.absent) return false;
-        final read = await rawStore.read(StorageKeys.main);
-        if (read.state == RawReadState.ioError) return false;
-        final original = decodeSnapshot(encodeSnapshot(db));
-        final before = original['items'] as List<dynamic>;
-        var written = false;
-        try {
-          if (!await apply()) return false;
-          // 初装尚未写第一份主信封，盘上从未有过数据才可按内存初始化。
-          if (read.state == RawReadState.absent) {
-            if (_readState != 'empty') return false;
-            written = await rawStore.write(StorageKeys.main, jsonEncode(db));
-            if (written) _readState = 'ok';
-            return written;
-          }
-          final value = read.value;
-          final current = value is String ? jsonDecode(value) : value;
-          if (current is! Map<String, dynamic> || current['items'] is! List ||
-              current['schemaVersion'] != migrator.currentSchemaVersion) {
-            return false;
-          }
-          // 扫描根据装载时的阈值、通知与免打扰设置计算档位。设置变化后由新一轮重算。
-          if (itemId == null && (_validThreshold(current['threshold']) != db['threshold'] ||
-              (current['notify'] ?? true) != db['notify'] || (current['dnd'] == true) != db['dnd'])) {
-            return false;
-          }
-          final items = (current['items'] as List<dynamic>).toList();
-          final changed = db['items'] as List<dynamic>;
-          if (changed.length != before.length) return false;
-          var dirty = false;
-          for (final (i, old) in before.indexed) {
-            final target = itemId != null && old is Map && old['id'] == itemId;
-            if (!target && sameRaw(old, changed[i])) continue;
-            if (old is! Map || old['id'] == null) return false;
-            final matches = items.indexed.where((pair) =>
-                pair.$2 is Map && pair.$2['id'] == old['id']).toList();
-            if (matches.length != 1 || !sameRaw(matches.single.$2, old)) return false;
-            items[matches.single.$1] = changed[i];
-            dirty = true;
-          }
-          written = !dirty || await rawStore.write(StorageKeys.main, jsonEncode({...current, 'items': items}));
+  Future<bool> commitBackgroundAlerts(
+    Future<bool> Function() apply, {
+    String? itemId,
+  }) => queue.submit(
+    () => RestoreBusinessStore(rawStore).guarded(false, () async {
+      final db = getDB();
+      if (!canWrite || db == null || db['items'] is! List) return false;
+      if ((await rawStore.read(StorageKeys.clearUndo)).state !=
+          RawReadState.absent) {
+        return false;
+      }
+      final read = await rawStore.read(StorageKeys.main);
+      if (read.state == RawReadState.ioError) return false;
+      final original = decodeSnapshot(encodeSnapshot(db));
+      final before = original['items'] as List<dynamic>;
+      var written = false;
+      try {
+        if (!await apply()) return false;
+        // 初装尚未写第一份主信封，盘上从未有过数据才可按内存初始化。
+        if (read.state == RawReadState.absent) {
+          if (_readState != 'empty') return false;
+          written = await rawStore.write(StorageKeys.main, jsonEncode(db));
+          if (written) _readState = 'ok';
           return written;
-        } on Object {
+        }
+        final value = read.value;
+        final current = value is String ? jsonDecode(value) : value;
+        if (current is! Map<String, dynamic> ||
+            current['items'] is! List ||
+            current['schemaVersion'] != migrator.currentSchemaVersion) {
           return false;
-        } finally {
-          if (!written) {
-            // 恢复原对象，保留既有扫描/补偿路径持有的条目引用。
-            final changed = db['items'];
-            if (changed is List && changed.length == before.length) {
-              for (final (i, old) in before.indexed) {
-                final row = changed[i];
-                if (row is Map && old is Map && !sameRaw(row, old)) {
-                  row..clear()..addAll(old);
-                }
+        }
+        // 扫描根据装载时的阈值、通知与免打扰设置计算档位。设置变化后由新一轮重算。
+        if (itemId == null &&
+            (_validThreshold(current['threshold']) != db['threshold'] ||
+                (current['notify'] ?? true) != db['notify'] ||
+                (current['dnd'] == true) != db['dnd'])) {
+          return false;
+        }
+        final items = (current['items'] as List<dynamic>).toList();
+        final changed = db['items'] as List<dynamic>;
+        if (changed.length != before.length) return false;
+        var dirty = false;
+        for (final (i, old) in before.indexed) {
+          final target = itemId != null && old is Map && old['id'] == itemId;
+          if (!target && sameRaw(old, changed[i])) continue;
+          if (old is! Map || old['id'] == null) return false;
+          final matches = items.indexed
+              .where((pair) => pair.$2 is Map && pair.$2['id'] == old['id'])
+              .toList();
+          if (matches.length != 1 || !sameRaw(matches.single.$2, old)) {
+            return false;
+          }
+          items[matches.single.$1] = changed[i];
+          dirty = true;
+        }
+        written =
+            !dirty ||
+            await rawStore.write(
+              StorageKeys.main,
+              jsonEncode({...current, 'items': items}),
+            );
+        return written;
+      } on Object {
+        return false;
+      } finally {
+        if (!written) {
+          // 恢复原对象，保留既有扫描/补偿路径持有的条目引用。
+          final changed = db['items'];
+          if (changed is List && changed.length == before.length) {
+            for (final (i, old) in before.indexed) {
+              final row = changed[i];
+              if (row is Map && old is Map && !sameRaw(row, old)) {
+                row
+                  ..clear()
+                  ..addAll(old);
               }
             }
           }
         }
-      }));
+      }
+    }),
+  );
 
   /// 落盘（主键 → 影子键）。
   ///
@@ -3298,9 +3635,12 @@ class StorageService {
       }
       return true;
     }
-    return queue.submit(() => _restoring
-        ? persist()
-        : RestoreBusinessStore(rawStore).guarded(false, persist));
+
+    return queue.submit(
+      () => _restoring
+          ? persist()
+          : RestoreBusinessStore(rawStore).guarded(false, persist),
+    );
   }
 
   /// 清理损坏副本（**失败不撤销已成功的主保存**；下次成功保存重试）。
@@ -3496,7 +3836,9 @@ class StorageService {
         return await rawStore.transaction<StorageClearResult>(() async {
           entered = true;
           // 入队前可能尚在恢复，出队时若仍有未提交快照，禁止开始清空协议。
-          if (_snapshotPending || (await rawStore.read(RestoreSnapshot.key)).state != RawReadState.absent) {
+          if (_snapshotPending ||
+              (await rawStore.read(RestoreSnapshot.key)).state !=
+                  RawReadState.absent) {
             _blockPendingSnapshot();
             return _pending('recoveryRequired', 'snapshotPending', <String>[]);
           }
@@ -4063,7 +4405,8 @@ class StorageService {
   /// 仅在导出队列内调用。只有索引缺席代表没有归档，索引引用的原件缺席是错误。
   Future<({Map<String, dynamic> envelope, ChatArchiveTruncation truncation})?>
   _readChatArchivesForBackup() async {
-    Object? decode(Object? value) => value is String ? jsonDecode(value) : value;
+    Object? decode(Object? value) =>
+        value is String ? jsonDecode(value) : value;
     try {
       final raw = await rawStore.read(StorageKeys.chatArchiveIndex);
       if (raw.state == RawReadState.ioError) return null;
@@ -4198,27 +4541,18 @@ class StorageService {
       if (chatRead.state == RawReadState.absent) {
         chatEnvelope = emptyChatBackupEnvelope();
       } else if (chatRead.state == RawReadState.ioError) {
-        return const StorageBackupResult(
-          ok: false,
-          reason: 'chatReadFailed',
-        );
+        return const StorageBackupResult(ok: false, reason: 'chatReadFailed');
       } else {
         Object? decoded;
         try {
           final value = chatRead.value;
           decoded = value is String ? jsonDecode(value) : value;
         } on Object {
-          return const StorageBackupResult(
-            ok: false,
-            reason: 'chatReadFailed',
-          );
+          return const StorageBackupResult(ok: false, reason: 'chatReadFailed');
         }
         final sanitized = sanitizeChatBackupEnvelope(decoded);
         if (!sanitized.ok || sanitized.envelope == null) {
-          return const StorageBackupResult(
-            ok: false,
-            reason: 'chatReadFailed',
-          );
+          return const StorageBackupResult(ok: false, reason: 'chatReadFailed');
         }
         chatEnvelope = sanitized.envelope!;
         chatListTruncated = sanitized.truncated;
@@ -4290,13 +4624,15 @@ class StorageService {
         );
       }
       // 在 coreJsonEncode 把非有限值转为 null 前逐键校验，避免坏包参与轮转。
-      if (db['schemaVersion'] is! int || db['schemaVersion'] != migrator.currentSchemaVersion) {
+      if (db['schemaVersion'] is! int ||
+          db['schemaVersion'] != migrator.currentSchemaVersion) {
         return const StorageBackupResult(ok: false, reason: 'mainReadFailed');
       }
       for (final key in _restoreMainKeys) {
         if (await _validateMainKey(key, db[key], db) == null) {
           return StorageBackupResult(
-            ok: false, reason: key == 'items' ? 'itemsReadFailed' : 'mainReadFailed',
+            ok: false,
+            reason: key == 'items' ? 'itemsReadFailed' : 'mainReadFailed',
           );
         }
       }
@@ -4314,6 +4650,7 @@ class StorageService {
       payload['weeklySummaries'] = weeklyRes.toJson();
       payload['notes'] = NotesStore.exportEnvelope(
         notesRes.notes,
+        history: notesRes.history,
         updatedAt: (notesRes.envelope?['updatedAt'] ?? 0) as int,
       );
       payload['habits'] = HabitsStore.exportEnvelope(
@@ -4347,8 +4684,16 @@ class StorageService {
       payload['chat.archives'] = archives.envelope;
       // 读侧仍容忍旧形态。交给手动导出或自动轮转前，按恢复规则检查最终信封。
       for (final entry in restoreStoreKeys.entries) {
-        if (await _validateStoreKey(entry.key, entry.value, payload[entry.key]) == null) {
-          return StorageBackupResult(ok: false, reason: '${entry.key}ReadFailed');
+        if (await _validateStoreKey(
+              entry.key,
+              entry.value,
+              payload[entry.key],
+            ) ==
+            null) {
+          return StorageBackupResult(
+            ok: false,
+            reason: '${entry.key}ReadFailed',
+          );
         }
       }
       return StorageBackupResult(
@@ -4379,7 +4724,10 @@ class StorageService {
         return await business.transaction(() async {
           if (!business.accessAllowed) {
             _blockPendingSnapshot();
-            return const StorageBackupResult(ok: false, reason: 'recoveryRequired');
+            return const StorageBackupResult(
+              ok: false,
+              reason: 'recoveryRequired',
+            );
           }
           return exportInTransaction();
         });
@@ -4439,7 +4787,8 @@ class StorageService {
       ...restoreStoreKeys.keys,
       if (injected.containsKey('crossDomainLinks')) 'crossDomainLinks',
       if (injected.containsKey('chat.archives') ||
-          (decoded is Map && decoded.containsKey('chat.archives'))) 'chat.archives',
+          (decoded is Map && decoded.containsKey('chat.archives')))
+        'chat.archives',
       // 活动键与归档共用同一历史源的独占段。
       'chat',
     };
@@ -4458,15 +4807,18 @@ class StorageService {
     }
     if (decoded.containsKey('exportedAt')) {
       final time = decoded['exportedAt'];
-      if (time is! String || time.length < 10 ||
+      if (time is! String ||
+          time.length < 10 ||
           !todoIsRealDate(time.substring(0, 10)) ||
           DateTime.tryParse(time) == null) {
         return plan.result(reason: 'invalidKey', failedKey: 'exportedAt');
       }
       plan.exportedAt = DateTime.parse(time);
     }
-    if (decoded.keys.any((key) => key != 'schemaVersion' &&
-        key != 'exportedAt' && !keys.contains(key))) {
+    if (decoded.keys.any(
+      (key) =>
+          key != 'schemaVersion' && key != 'exportedAt' && !keys.contains(key),
+    )) {
       return plan.result(reason: 'unknownKey');
     }
     if (plan.present.isEmpty) return plan.result(reason: 'emptyBackup');
@@ -4484,7 +4836,8 @@ class StorageService {
       final handler = handlers[key];
       if (handler == null ||
           (key == 'crossDomainLinks' && handler.writeMain == null) ||
-          ((key == 'chat' || key == 'chat.archives') && injected['chat']?.withHistoryLock == null)) {
+          ((key == 'chat' || key == 'chat.archives') &&
+              injected['chat']?.withHistoryLock == null)) {
         return plan.result(reason: 'missingHandler', failedKey: key);
       }
       try {
@@ -4552,7 +4905,8 @@ class StorageService {
       case 'items':
         if (raw is! List) return null;
         var rows = raw;
-        if (key == 'items' && data['schemaVersion'] != migrator.currentSchemaVersion) {
+        if (key == 'items' &&
+            data['schemaVersion'] != migrator.currentSchemaVersion) {
           // 只取迁移后的物品，迁移器给缺键补的默认值不得覆盖本机数据。
           final migrated = await migrator.migrate(<String, Object?>{
             'schemaVersion': data['schemaVersion'],
@@ -4561,7 +4915,9 @@ class StorageService {
             'deviceId': 'preview',
           });
           final items = migrated.db?['items'];
-          if (!migrated.ok || items is! List || items.length != raw.length) return null;
+          if (!migrated.ok || items is! List || items.length != raw.length) {
+            return null;
+          }
           rows = items;
         }
         final ids = <String>{};
@@ -4569,15 +4925,21 @@ class StorageService {
           if (row is! Map) return null;
           final id = row['id'];
           final name = row['name'];
-          if (id is! String || id.trim().isEmpty || !ids.add(id) ||
-              name is! String || name.trim().isEmpty) {
+          if (id is! String ||
+              id.trim().isEmpty ||
+              !ids.add(id) ||
+              name is! String ||
+              name.trim().isEmpty) {
             return null;
           }
           if (key == 'items') {
             for (final field in const ['createdAt', 'ackAt', 'handledAt']) {
               final millis = row[field];
-              if (millis != null && (millis is! num || !millis.isFinite ||
-                  millis < -8640000000000000 || millis > 8640000000000000)) {
+              if (millis != null &&
+                  (millis is! num ||
+                      !millis.isFinite ||
+                      millis < -8640000000000000 ||
+                      millis > 8640000000000000)) {
                 return null;
               }
             }
@@ -4617,8 +4979,10 @@ class StorageService {
     if (raw is Map) {
       final version = raw['version'];
       final updatedAt = raw['updatedAt'];
-      if (version is! int || version < 1 ||
-          (raw.containsKey('updatedAt') && (updatedAt is! int || updatedAt < 0))) {
+      if (version is! int ||
+          version < 1 ||
+          (raw.containsKey('updatedAt') &&
+              (updatedAt is! int || updatedAt < 0))) {
         return null;
       }
     } else if (key != 'todo' || raw is! List) {
@@ -4627,55 +4991,82 @@ class StorageService {
     final source = MemoryRawStore(<String, Object>{storageKey: raw});
     switch (key) {
       case 'todo':
-        final read = await TodoStore(rawStore: source, queue: queue).loadState();
+        final read = await TodoStore(
+          rawStore: source,
+          queue: queue,
+        ).loadState();
         if (TodoStore.isReadError(read.state)) return null;
         return RestoreValue(read.envelope!, read.tasks.length);
       case 'personalMemory':
         final read = await PersonalMemoryStore(
-          rawStore: source, queue: queue, gate: gate,
+          rawStore: source,
+          queue: queue,
+          gate: gate,
         ).loadState();
         if (!read.readable) return null;
         return RestoreValue(read.toJson(), read.items.length);
       case 'preferences':
         final read = await PreferenceStore(
-          rawStore: source, queue: queue, gate: gate,
+          rawStore: source,
+          queue: queue,
+          gate: gate,
         ).loadState();
         if (!read.readable) return null;
         return RestoreValue(read.toJson(), read.items.length);
       case 'weeklySummaries':
         final read = await WeeklySummaryStore(
-          rawStore: source, queue: queue, gate: gate,
+          rawStore: source,
+          queue: queue,
+          gate: gate,
         ).loadState();
         if (!read.readable) return null;
         return RestoreValue(read.toJson(), read.items.length);
       case 'notes':
-        final read = await NotesStore(rawStore: source, queue: queue).loadState();
+        final read = await NotesStore(
+          rawStore: source,
+          queue: queue,
+        ).loadState();
         if (NotesStore.isReadError(read.state)) return null;
         return RestoreValue(read.envelope!, read.notes.length);
       case 'habits':
-        final read = await HabitsStore(rawStore: source, queue: queue).loadState();
+        final read = await HabitsStore(
+          rawStore: source,
+          queue: queue,
+        ).loadState();
         if (HabitsStore.isReadError(read.state)) return null;
-        return RestoreValue(read.envelope!, read.habits.length + read.checkins.length);
+        return RestoreValue(
+          read.envelope!,
+          read.habits.length + read.checkins.length,
+        );
       case 'schedule':
-        final read = await ScheduleStore(rawStore: source, queue: queue).loadState();
+        final read = await ScheduleStore(
+          rawStore: source,
+          queue: queue,
+        ).loadState();
         if (ScheduleStore.isReadError(read.state)) return null;
         return RestoreValue(read.envelope!, read.events.length);
       case 'sleep':
-        final read = await SleepStore(rawStore: source, queue: queue).loadState();
+        final read = await SleepStore(
+          rawStore: source,
+          queue: queue,
+        ).loadState();
         if (SleepStore.isReadError(read.state)) return null;
         return RestoreValue(read.envelope!, read.records.length);
       case 'ledgerBudget':
         final read = await LedgerBudgetStore(
-          rawStore: source, queue: queue,
+          rawStore: source,
+          queue: queue,
         ).loadState();
         if (LedgerBudgetStore.isReadError(read.state)) return null;
-        return RestoreValue(
-          read.envelope!,
-          read.budgets.length + read.subscriptions.length + read.bills.length,
-        );
+        return RestoreValue({
+          ...read.envelope!,
+          if (read.recoveryOriginal != null)
+            'recoveryOriginal': read.recoveryOriginal,
+        }, read.budgets.length + read.subscriptions.length + read.bills.length);
       case 'scheduledTasks':
         final read = await ScheduledTaskStore(
-          rawStore: source, queue: queue,
+          rawStore: source,
+          queue: queue,
         ).loadState();
         if (ScheduledTaskStore.isReadError(read.state)) return null;
         return RestoreValue(read.envelope!, read.tasks.length);
@@ -4695,7 +5086,11 @@ class StorageService {
     for (final task in read.tasks) {
       final ledger = todoNormalizeLedger(task['ledger']);
       if (ledger != null && ledger['state'] == 'consumed') {
-        published[(task['id'] as String, todoNormalizeDeadlineRevision(task['deadlineRevision']))] = ledger;
+        published[(
+              task['id'] as String,
+              todoNormalizeDeadlineRevision(task['deadlineRevision']),
+            )] =
+            ledger;
       }
     }
     if (published.isEmpty) return value;
@@ -4703,21 +5098,33 @@ class StorageService {
     final rows = (envelope['tasks'] as List).cast<TodoTask>();
     final tasks = <TodoTask>[];
     for (final row in rows) {
-      final cycle = (row['id'] as String, todoNormalizeDeadlineRevision(row['deadlineRevision']));
+      final cycle = (
+        row['id'] as String,
+        todoNormalizeDeadlineRevision(row['deadlineRevision']),
+      );
       final ledger = published[cycle];
       final incoming = todoNormalizeLedger(row['ledger']);
-      final alreadyPublished = incoming?['state'] == 'consumed' && incoming?['publishState'] == 'ok';
-      tasks.add(ledger == null || (alreadyPublished && ledger['publishState'] != 'ok')
-          ? row : {...row, 'ledger': ledger});
+      final alreadyPublished =
+          incoming?['state'] == 'consumed' && incoming?['publishState'] == 'ok';
+      tasks.add(
+        ledger == null || (alreadyPublished && ledger['publishState'] != 'ok')
+            ? row
+            : {...row, 'ledger': ledger},
+      );
     }
-    return {...envelope, 'tasks': tasks, ..._localDeliveryFields(tasks, read.deliveries)};
+    return {
+      ...envelope,
+      'tasks': tasks,
+      ..._localDeliveryFields(tasks, read.deliveries),
+    };
   }
 
   // 同一规则只前移消费水位，避免旧包让已执行的动作再次创建记录。
   Future<Object> _keepTaskProgress(Object value, Object? previous) async {
     if (previous == null) return value;
     final read = await ScheduledTaskStore(
-      rawStore: MemoryRawStore({StorageKeys.scheduledTasks: previous}), queue: queue,
+      rawStore: MemoryRawStore({StorageKeys.scheduledTasks: previous}),
+      queue: queue,
     ).loadState();
     if (ScheduledTaskStore.isReadError(read.state)) return value;
     final local = {for (final task in read.tasks) task.id: task};
@@ -4725,25 +5132,37 @@ class StorageService {
     final rows = (envelope['tasks'] as List).cast<Map<String, dynamic>>();
     for (final row in rows) {
       final old = local[row['id']];
-      if (old == null || !sameRaw(old.trigger.toMap(), row['trigger'])) continue;
+      if (old == null || !sameRaw(old.trigger.toMap(), row['trigger'])) {
+        continue;
+      }
       final last = row['lastRunAt'] as int?;
-      final water = row['consumedThrough'] as int? ??
+      final water =
+          row['consumedThrough'] as int? ??
           max(last ?? row['createdAt'] as int, row['updatedAt'] as int);
       final newerWater = old.consumedThroughMs > water;
-      final newerRun = old.lastRunAt != null && (last == null || old.lastRunAt! > last);
+      final newerRun =
+          old.lastRunAt != null && (last == null || old.lastRunAt! > last);
       // 超窗只推进水位，暂停回算错过次数甚至不动水位。执行时刻单独取最新，
       // 结果和原因则必须跟随最近一次消费或同一暂停窗口的更新。
       final samePoint = old.consumedThroughMs == water && old.lastRunAt == last;
-      final moreMisses = samePoint && old.isPaused && row['status'] == 'paused' &&
-          old.updatedAt == row['updatedAt'] && old.missedCount > (row['missedCount'] as int);
+      final moreMisses =
+          samePoint &&
+          old.isPaused &&
+          row['status'] == 'paused' &&
+          old.updatedAt == row['updatedAt'] &&
+          old.missedCount > (row['missedCount'] as int);
       if (newerWater) row['consumedThrough'] = old.consumedThroughMs;
       if (newerRun) row['lastRunAt'] = old.lastRunAt;
-      final localProgress = newerWater || (old.consumedThroughMs == water && newerRun) || moreMisses;
+      final localProgress =
+          newerWater ||
+          (old.consumedThroughMs == water && newerRun) ||
+          moreMisses;
       if (localProgress) row['missedCount'] = old.missedCount;
       // 认领和最终回写共用水位与执行时刻。相同执行点的已确认结果优先于占位，
       // 包内、本机任一侧为占位都不能抹掉另一侧的成功或具体失败原因。
       final localPending = old.lastError == kScheduledTaskErrorClaimPending;
-      final incomingPending = row['lastError'] == kScheduledTaskErrorClaimPending;
+      final incomingPending =
+          row['lastError'] == kScheduledTaskErrorClaimPending;
       final preferLocal = samePoint && localPending != incomingPending
           ? incomingPending && old.lastResult != null
           : localProgress;
@@ -4762,7 +5181,9 @@ class StorageService {
   ) async {
     if (!gate.isOpen) return plan.result(reason: gate.reason);
     final prior = await rawStore.read(RestoreSnapshot.key);
-    if (prior.state == RawReadState.ioError) return plan.result(reason: 'snapshotReadFailed');
+    if (prior.state == RawReadState.ioError) {
+      return plan.result(reason: 'snapshotReadFailed');
+    }
     if (prior.state == RawReadState.present) {
       _blockPendingSnapshot();
       return plan.result(reason: 'snapshotPending');
@@ -4780,26 +5201,35 @@ class StorageService {
       return plan.result(reason: 'mainReadFailed');
     }
     final original = read.db;
-    if (!canWrite || original == null) return plan.result(reason: 'mainReadFailed');
+    if (!canWrite || original == null) {
+      return plan.result(reason: 'mainReadFailed');
+    }
     final archiveIds =
         plan.values['chat.archives']?.archiveIds ?? const <String>[];
     final targets = <String>{
       if (plan.present.any(_restoreMainKeys.contains)) ...[
-        StorageKeys.main, StorageKeys.prefsShadow,
+        StorageKeys.main,
+        StorageKeys.prefsShadow,
       ],
       for (final key in plan.present)
         if (restoreStoreKeys.containsKey(key)) restoreStoreKeys[key]!,
       if (plan.present.contains('crossDomainLinks')) StorageKeys.main,
       if (plan.present.contains('chat.archives')) ...[
-        StorageKeys.chatArchiveIndex, ...archiveIds.map(StorageKeys.chatArchiveKey),
+        StorageKeys.chatArchiveIndex,
+        ...archiveIds.map(StorageKeys.chatArchiveKey),
       ],
       if (plan.present.contains('chat')) StorageKeys.chat,
     };
     final RestoreSnapshot snapshot;
     try {
-      snapshot = await RestoreSnapshot.snapshot(rawStore, targets: targets, archiveIds: archiveIds);
+      snapshot = await RestoreSnapshot.snapshot(
+        rawStore,
+        targets: targets,
+        archiveIds: archiveIds,
+      );
     } on RestoreSnapshotException catch (error) {
-      if (error.reason == 'snapshotPending' || error.reason == 'snapshotCleanupFailed') {
+      if (error.reason == 'snapshotPending' ||
+          error.reason == 'snapshotCleanupFailed') {
         _blockPendingSnapshot();
       }
       return plan.result(reason: error.reason);
@@ -4837,14 +5267,18 @@ class StorageService {
           attempted.add(StorageKeys.chatArchiveIndex);
           attempted.addAll(archiveIds.map(StorageKeys.chatArchiveKey));
         } else {
-          attempted.add(key == 'chat' ? StorageKeys.chat : restoreStoreKeys[key]!);
+          attempted.add(
+            key == 'chat' ? StorageKeys.chat : restoreStoreKeys[key]!,
+          );
         }
         final value = plan.values[key]!.value;
         final handler = handlers[key]!;
         final ok = switch (key) {
           'crossDomainLinks' => await handler.writeMain!(value, next),
           'chat' => await snapshot.writeChat(() => handler.write(value)),
-          'todo' => await handler.write(await _keepPublishedCycles(value, snapshot.previousTodo)),
+          'todo' => await handler.write(
+            await _keepPublishedCycles(value, snapshot.previousTodo),
+          ),
           'scheduledTasks' => await handler.write(
             await _keepTaskProgress(value, snapshot.previousScheduledTasks),
           ),
@@ -4864,7 +5298,9 @@ class StorageService {
         reason = 'snapshotCleanupFailed';
         throw const FormatException('快照清理失败');
       }
-      if (attempted.contains(StorageKeys.todo)) todoStore._revisedAlarms.clear();
+      if (attempted.contains(StorageKeys.todo)) {
+        todoStore._revisedAlarms.clear();
+      }
       if (attempted.contains(StorageKeys.main)) {
         setDB(next);
         _readState = 'ok';

@@ -20,8 +20,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/cross_domain.dart';
+import '../agent/persisted_data.dart';
 import '../chat/chat_controller.dart';
 import 'settings_store.dart';
+
+/// 一条联动记录 + 它指向的待办此刻的真实状态。
+class _LinkRow {
+  const _LinkRow({
+    required this.link,
+    this.targetTitle,
+    this.targetDone = false,
+    this.targetMissing = false,
+    this.targetUnreadable = false,
+  });
+
+  final CrossDomainLink link;
+  final String? targetTitle;
+  final bool targetDone;
+  final bool targetMissing;
+  final bool targetUnreadable;
+}
+
+String _two(int value) => value.toString().padLeft(2, '0');
+
+String _dateTimeText(int milliseconds) {
+  final time = DateTime.fromMillisecondsSinceEpoch(milliseconds);
+  return '${time.year}-${_two(time.month)}-${_two(time.day)} '
+      '${_two(time.hour)}:${_two(time.minute)}';
+}
 
 /// 联动记录页（设置页「跨域联动」组 → 「联动记录」行进入）。
 class CrossDomainLinksPage extends ConsumerStatefulWidget {
@@ -34,7 +60,7 @@ class CrossDomainLinksPage extends ConsumerStatefulWidget {
 }
 
 class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
-  Future<List<CrossDomainLink>>? _future;
+  Future<List<_LinkRow>>? _future;
 
   @override
   void initState() {
@@ -42,10 +68,34 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
     _future = _load();
   }
 
-  Future<List<CrossDomainLink>> _load() async {
+  Future<List<_LinkRow>> _load() async {
     final session = ref.read(storageSessionProvider);
     final repo = PersistedCrossDomainLinkRepository(session: session);
-    return repo.list();
+    final links = await repo.list();
+    final todos = PersistedTodoRepository(session: session);
+    final rows = <_LinkRow>[];
+    for (final link in links) {
+      final targetId = link.targetTodoId;
+      if (targetId == null || targetId.isEmpty) {
+        rows.add(_LinkRow(link: link));
+        continue;
+      }
+      try {
+        final todo = await todos.find(targetId);
+        rows.add(
+          todo == null
+              ? _LinkRow(link: link, targetMissing: true)
+              : _LinkRow(
+                  link: link,
+                  targetTitle: todo.title,
+                  targetDone: todo.completedAt != null,
+                ),
+        );
+      } on Object {
+        rows.add(_LinkRow(link: link, targetUnreadable: true));
+      }
+    }
+    return rows;
   }
 
   void _reload() {
@@ -74,7 +124,7 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('联动记录')),
-      body: FutureBuilder<List<CrossDomainLink>>(
+      body: FutureBuilder<List<_LinkRow>>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -88,8 +138,8 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
               ),
             );
           }
-          final links = snapshot.data ?? const <CrossDomainLink>[];
-          if (links.isEmpty) {
+          final rows = snapshot.data ?? const <_LinkRow>[];
+          if (rows.isEmpty) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(16),
@@ -99,18 +149,36 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: links.length,
+            itemCount: rows.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final link = links[index];
+              final row = rows[index];
+              final link = row.link;
               final canUndo =
                   link.rule == CrossDomainRule.expiryTodo &&
                   link.status == CrossDomainLinkStatus.confirmed;
+              final decisionLabel = switch (link.status) {
+                CrossDomainLinkStatus.confirmed => '确认时间',
+                CrossDomainLinkStatus.dismissed => '忽略时间',
+                CrossDomainLinkStatus.undone => '撤销时间',
+                _ => null,
+              };
+              final decidedAt = link.decidedAtMs;
               return Card(
                 child: ListTile(
                   title: Text(link.detail),
-                  subtitle: Text(
-                    '${link.rule.label} · ${link.status.label} · ${link.dateKey}',
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${link.rule.label} · ${link.status.label} · ${link.dateKey}',
+                      ),
+                      Text('来源：${link.sourceName}'),
+                      if (decisionLabel != null && decidedAt != null)
+                        Text('$decisionLabel：${_dateTimeText(decidedAt)}'),
+                      if (_targetLineOf(row) case final String targetLine)
+                        Text(targetLine),
+                    ],
                   ),
                   trailing: canUndo
                       ? TextButton(
@@ -126,4 +194,23 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
       ),
     );
   }
+}
+
+/// 目标待办此刻的状态行；没有可展示的信息时返回 null。
+String? _targetLineOf(_LinkRow row) {
+  final link = row.link;
+  final targetId = link.targetTodoId;
+  if (targetId == null || targetId.isEmpty) {
+    return link.status == CrossDomainLinkStatus.confirmed ||
+            link.status == CrossDomainLinkStatus.undone
+        ? '未生成目标待办'
+        : null;
+  }
+  if (row.targetUnreadable) return '目标待办读取失败';
+  if (row.targetMissing) return '目标待办已删除';
+  final title = row.targetTitle ?? '';
+  final status = row.targetDone ? '已完成' : '未完成';
+  return title == expiryTodoTitle(link.sourceName)
+      ? '目标待办：$title（$status）'
+      : '目标待办已修改：$title（$status）';
 }

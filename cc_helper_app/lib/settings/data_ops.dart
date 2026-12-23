@@ -36,6 +36,8 @@ import '../agent/persisted_data.dart';
 import '../chat/chat_controller.dart'
     show chatHistoryProvider, storageSessionProvider;
 import '../storage/backup.dart';
+import '../records/record_image_cleanup.dart';
+import '../records/record_image_store.dart';
 import '../storage/chat_backup.dart';
 import '../storage/envelope.dart' show StorageKeys;
 import '../storage/raw_store.dart' show RawReadState, sameRaw;
@@ -111,7 +113,15 @@ typedef _ArchiveReport = ({
 
 /// 预检与恢复共用的只读结果。元数据计入键数，逐键清单只列可覆盖的数据。
 class RestoreOutcome {
-  const RestoreOutcome._(this._result, this.reasonCode, this._archives);
+  const RestoreOutcome._(
+    this._result,
+    this.reasonCode,
+    this._archives, {
+    this.imagesCleaned = true,
+  });
+
+  /// 业务恢复成功后，文件回收可能需要冷启动重试。
+  final bool imagesCleaned;
 
   final StorageRestoreResult _result;
   final _ArchiveReport? _archives;
@@ -212,6 +222,7 @@ class RestoreOutcome {
 
   /// 预检时列出可恢复条数，提交后列出实际条数。缺失和合法空表分开呈现。
   List<String> get lines => <String>[
+    if (!imagesCleaned) '部分旧图片未能清理，请重新打开应用后重试。',
     for (final item in entries.entries)
       '${_label(item.key)}：${_description(item.key, item.value)}',
   ];
@@ -272,6 +283,7 @@ final Provider<DataOps> restoreDataOpsProvider = Provider<DataOps>((ref) {
   final history = ref.watch(chatHistoryProvider);
   return DataOps(
     session: ref.watch(storageSessionProvider),
+    images: ref.watch(recordImageStoreProvider),
     keyStore: ref.watch(fileKeyStoreProvider),
     chatHistory: history is PersistedChatHistorySource ? history : null,
   );
@@ -280,7 +292,15 @@ final Provider<DataOps> restoreDataOpsProvider = Provider<DataOps>((ref) {
 /// 设置页「数据」组的动作通道。
 class DataOps {
   /// 构造动作通道。导出和清空不依赖 [chatHistory]。
-  DataOps({required this.session, required this.keyStore, this.chatHistory});
+  DataOps({
+    required this.session,
+    required this.keyStore,
+    this.chatHistory,
+    this.images,
+  });
+
+  /// 记录图片的本地存储。
+  final RecordImageStore? images;
 
   /// 从对话页的 Provider 注入，恢复时只接受本会话的活动对话键。
   final PersistedChatHistorySource? chatHistory;
@@ -293,6 +313,9 @@ class DataOps {
 
   /// 存储编排层。
   StorageService get storage => session.service;
+
+  RecordImageCleanup? get _cleanup =>
+      images == null ? null : RecordImageCleanup(storage, images!);
 
   /// 导出器（**C-8 三通道实装**；剪贴板 / 系统分享 / SAF 文件保存）。
   StorageBackupExporter get exporter => StorageBackupExporter(service: storage);
@@ -371,17 +394,25 @@ class DataOps {
         ),
       PersistedCrossDomainLinkRepository.envelopeKey: links.handler,
     };
+    final cleanup = commit ? _cleanup : null;
+    final prepared = await cleanup?.prepare() ?? true;
     final result = commit
         ? await storage.restoreBackup(decoded, handlers)
         : await storage.inspectBackup(decoded, handlers);
+    final cleaned = !result.ok || (await cleanup?.finish() ?? true) && prepared;
     if (commit && active != null) await active.writesDone;
     // 快照清理或回滚失败优先报告，不能误报「本机数据未改动」。
-    return RestoreOutcome._(result, switch (result.reason) {
-      'writeFailed' => archives._failure ?? links.failure ?? result.reason,
-      'invalidKey' when result.failedKey == 'crossDomainLinks' =>
-        links.failure ?? result.reason,
-      _ => result.reason,
-    }, archives._report);
+    return RestoreOutcome._(
+      result,
+      switch (result.reason) {
+        'writeFailed' => archives._failure ?? links.failure ?? result.reason,
+        'invalidKey' when result.failedKey == 'crossDomainLinks' =>
+          links.failure ?? result.reason,
+        _ => result.reason,
+      },
+      archives._report,
+      imagesCleaned: cleaned,
+    );
   }
 
   /// 清空全部数据（**含密钥与临时态**；AUX-AC-06）。
@@ -389,6 +420,8 @@ class DataOps {
   /// ⚠️ **走 C-8 适配器**（`clearer.clearAll()`）→ 密钥内存缓存的同步在适配器里
   ///   （F9）→ **不再有绕过缓存同步的路径**。
   Future<ClearOutcome> clearAll() async {
+    final cleanup = _cleanup;
+    final prepared = await cleanup?.prepare() ?? true;
     final result = await clearer.clearAllDetailed();
     if (!result.ok) {
       return ClearOutcome(
@@ -396,7 +429,12 @@ class DataOps {
         reason: _clearReason(result.status, result.reason),
       );
     }
-    return const ClearOutcome(ok: true, removed: null);
+    return ClearOutcome(
+      ok: true,
+      reason: (await cleanup?.finish() ?? true) && prepared
+          ? null
+          : '业务数据已清空，部分记录图片未能清理。',
+    );
   }
 
   /// 模块级清空（**只清自己那一个域**；AUX-AC-14）。
@@ -407,11 +445,27 @@ class DataOps {
   /// ⚠️ **分派也只一处**（批 7 · F10）：`dispatchModuleClear` 是**唯一**的
   ///   `ModuleKey → 存储动作` 映射（C-8 适配器与设置层共用 → 禁两套漂移）。
   Future<ClearOutcome> clearModule(ModuleKey module) async {
+    final cleanup =
+        const {
+          ModuleKey.items,
+          ModuleKey.ledger,
+          ModuleKey.completedTodos,
+          ModuleKey.schedule,
+        }.contains(module)
+        ? _cleanup
+        : null;
+    final prepared = await cleanup?.prepare() ?? true;
     final result = await dispatchModuleClear(storage, module);
     if (!result.ok) {
       return ClearOutcome(ok: false, reason: _moduleClearReason(result.reason));
     }
-    return ClearOutcome(ok: true, removed: result.reportCount);
+    return ClearOutcome(
+      ok: true,
+      removed: result.reportCount,
+      reason: (await cleanup?.finish() ?? true) && prepared
+          ? null
+          : '记录已清除，部分图片未能清理。',
+    );
   }
 
   /// 导出失败原因（**可读中文，不回显内部报文**）。

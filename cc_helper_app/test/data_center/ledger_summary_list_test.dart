@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cc_helper_app/agent/data_repositories.dart';
 
@@ -13,6 +14,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
+import 'package:cc_helper_app/records/record_image_store.dart';
 import 'package:cc_helper_app/storage/memory_raw_store.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -21,6 +23,18 @@ import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _RecordingImageStore extends RecordImageStore {
+  _RecordingImageStore() : super(directory: () async => Directory.systemTemp);
+
+  final List<String> deleted = <String>[];
+
+  @override
+  Future<bool> removeIfPresent(String name) async {
+    deleted.add(name);
+    return true;
+  }
+}
 
 LedgerRecord record(
   String id,
@@ -214,6 +228,170 @@ void main() {
     expect(text(tester, 'ledger-summary-count'), '4 笔记录');
     expect(text(tester, 'ledger-summary-支出'), '¥35.01');
   });
+
+  // 136 表 ledger-list：同月收入 100 支出 60，按方向与分类筛选后核对汇总。
+  testWidgets('同月收入 100 支出 60：方向与分类筛选后汇总同步', (tester) async {
+    final storage = await session();
+    final repo = PersistedLedgerRepository(session: storage);
+    await repo.add(record('salary', 10000, cat: 'salary', income: true));
+    await repo.add(record('lunch', 6000, note: '午餐'));
+    final container = ProviderContainer(
+      overrides: [storageSessionProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+    await mount(tester, container);
+    expect(text(tester, 'ledger-summary-收入'), '¥100.00');
+    expect(text(tester, 'ledger-summary-支出'), '¥60.00');
+    expect(text(tester, 'ledger-summary-结余'), '¥40.00');
+    await choose(
+      tester,
+      find.byKey(const Key('dc-ledger-month-card')),
+      '2026年12月',
+    );
+    expect(text(tester, 'ledger-summary-scope'), '2026年12月 · 全部收支 · 全部分类');
+    expect(text(tester, 'ledger-summary-count'), '2 笔记录');
+    expect(text(tester, 'ledger-summary-收入'), '¥100.00');
+    expect(text(tester, 'ledger-summary-支出'), '¥60.00');
+    await tester.tap(find.text('支出').first);
+    await tester.pumpAndSettle();
+    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
+    expect(text(tester, 'ledger-summary-支出'), '¥60.00');
+    expect(text(tester, 'ledger-summary-收入'), '¥0.00');
+    expect(find.text('午餐'), findsOneWidget);
+    expect(find.text('工资'), findsNothing);
+    await choose(tester, find.text('全部分类'), '餐饮');
+    expect(text(tester, 'ledger-summary-scope'), '2026年12月 · 支出 · 餐饮');
+    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
+    await tester.tap(find.text('收入').first);
+    await tester.pumpAndSettle();
+    expect(text(tester, 'ledger-summary-count'), '0 笔记录');
+    expect(find.text('这个条件下没有记录'), findsOneWidget);
+  });
+
+  // 136 表 ledger-empty：月份还在筛选里、当月最后一笔删掉 → 与空库分开。
+  testWidgets('当月最后一笔删掉：筛选无结果，清除后才是空库', (tester) async {
+    final storage = await session();
+    final repo = PersistedLedgerRepository(session: storage);
+    final only = await repo.add(record('nov', 500, date: '2026-11-20'));
+    final container = ProviderContainer(
+      overrides: [storageSessionProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+    await mount(tester, container);
+    await choose(
+      tester,
+      find.byKey(const Key('dc-ledger-month-card')),
+      '2026年11月',
+    );
+    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
+    expect(find.text('还没有记账记录'), findsNothing);
+    await repo.remove(only.id);
+    await tester.pumpAndSettle();
+    expect(find.text('这个条件下没有记录'), findsOneWidget);
+    expect(find.text('新增记录'), findsOneWidget);
+    await tester.ensureVisible(find.text('清除筛选'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('清除筛选'));
+    await tester.pumpAndSettle();
+    expect(find.text('这个条件下没有记录'), findsNothing);
+    expect(find.text('还没有记账记录'), findsOneWidget);
+    expect(find.text('新增记录'), findsOneWidget);
+  });
+
+  // 136 表 ledger-detail：金额 / 方向 / 分类 / 备注 / 图片可见；删除取消零变更。
+  testWidgets('详情读全字段与图片；删除取消后汇总不变，确认后这笔消失', (tester) async {
+    final storage = await session();
+    final repo = PersistedLedgerRepository(session: storage);
+    final imageStore = _RecordingImageStore();
+    final dinner = await repo.add(
+      record(
+        'dinner',
+        1200,
+        note: '火锅',
+      ).copyWith(images: <String>['ri_1_1.jpg']),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        storageSessionProvider.overrideWithValue(storage),
+        // 缩略图解析要目录：测试里给系统临时目录，避免拉 path_provider。
+        recordImageDirectoryProvider.overrideWithValue(
+          () async => Directory.systemTemp,
+        ),
+        recordImageStoreProvider.overrideWithValue(imageStore),
+      ],
+    );
+    addTearDown(container.dispose);
+    await mount(tester, container);
+    expect(text(tester, 'ledger-summary-支出'), '¥12.00');
+    await tester.tap(find.text('火锅'));
+    await tester.pumpAndSettle();
+    expect(find.text('支出 · ¥12.00'), findsOneWidget);
+    for (final field in <String>['金额', '方向', '分类', '日期', '备注']) {
+      expect(find.text(field), findsOneWidget);
+    }
+    expect(find.text('餐饮'), findsOneWidget);
+    expect(find.text('图片附件（1 / 3 张）'), findsOneWidget);
+    // 动作区在详情长列表末尾（懒构建）→ 先滚到「删除」出现再点。
+    await tester.scrollUntilVisible(
+      find.text('删除'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('删除「支出 · ¥12.00」？'), findsOneWidget);
+    expect(find.text('将删除记账「支出 · ¥12.00」，相关统计将随之更新。'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(await repo.list(), hasLength(1));
+    expect(find.text('火锅'), findsOneWidget);
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除这笔记账'));
+    await tester.pumpAndSettle();
+    expect(await repo.list(), isEmpty);
+    expect(dinner.images, <String>['ri_1_1.jpg']);
+    expect(imageStore.deleted, <String>['ri_1_1.jpg']);
+    expect(find.text('还没有记账记录'), findsOneWidget);
+    expect(text(tester, 'ledger-summary-count'), '0 笔记录');
+  });
+
+  // 136 表 ledger-edit：跨月改金额和日期 → 两个月各自汇总同步。
+  testWidgets('跨月改金额与日期：十二月与十一月汇总各算各的', (tester) async {
+    final storage = await session();
+    final repo = PersistedLedgerRepository(session: storage);
+    final moving = await repo.add(record('moving', 2000, note: '搬家'));
+    await repo.add(record('coffee', 300, note: '咖啡'));
+    final container = ProviderContainer(
+      overrides: [storageSessionProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+    await mount(tester, container);
+    await choose(
+      tester,
+      find.byKey(const Key('dc-ledger-month-card')),
+      '2026年12月',
+    );
+    expect(text(tester, 'ledger-summary-支出'), '¥23.00');
+    await repo.update(
+      moving.copyWith(amountCents: 5000, dateKey: '2026-11-20'),
+    );
+    await tester.pumpAndSettle();
+    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
+    expect(text(tester, 'ledger-summary-支出'), '¥3.00');
+    await choose(
+      tester,
+      find.byKey(const Key('dc-ledger-month-card')),
+      '2026年11月',
+    );
+    expect(text(tester, 'ledger-summary-count'), '1 笔记录');
+    expect(text(tester, 'ledger-summary-支出'), '¥50.00');
+    expect(find.text('搬家'), findsOneWidget);
+    await choose(tester, find.byKey(const Key('dc-ledger-month-card')), '全部月份');
+    expect(text(tester, 'ledger-summary-支出'), '¥53.00');
+  });
+
   testWidgets('真实存储修订信号：改金额与删记录后汇总明细同步，无额外手动刷新', (tester) async {
     final storage = await session();
     final repo = PersistedLedgerRepository(session: storage);
@@ -228,6 +406,11 @@ void main() {
     await repo.update(first.copyWith(amountCents: 101, note: '已改金额'));
     await tester.pumpAndSettle();
     expect(text(tester, 'ledger-summary-支出'), '¥3.26');
+    await tester.drag(
+      find.byKey(const Key('data-center-list')),
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('已改金额'), findsOneWidget);
     await repo.remove(first.id);
     await tester.pumpAndSettle();
@@ -263,7 +446,7 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
-    expect(find.byKey(const Key('ledger-summary-count')), findsNothing);
+    expect(text(tester, 'ledger-summary-count'), '63 笔记录');
     await tester.tap(find.text('收入').first);
     await tester.pumpAndSettle();
     expect(text(tester, 'ledger-summary-count'), '1 笔记录');
@@ -302,7 +485,7 @@ void main() {
     container.invalidate(ledgerListProvider);
     await tester.pumpAndSettle();
     expect(text(tester, 'ledger-summary-count'), '0 笔记录');
-    expect(find.text('还没有记账'), findsOneWidget);
+    expect(find.text('还没有记账记录'), findsOneWidget);
     final refresh = Completer<DataCenterRead<LedgerListData>>();
     next = () => refresh.future;
     container.invalidate(ledgerListProvider);
@@ -346,6 +529,8 @@ void main() {
             .overflow,
         isNot(TextOverflow.ellipsis),
       );
+      await tester.ensureVisible(find.byKey(const Key('data-center-list')));
+      await tester.pumpAndSettle();
       await tester.drag(
         find.byKey(const Key('data-center-list')),
         const Offset(0, -400),

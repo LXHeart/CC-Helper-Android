@@ -5,12 +5,13 @@
 //       + docs/android/architecture/development-plan.md §3 C-2（≤60s 截断）
 //
 // 【覆盖】
-//   · 采集参数（aac / 单声道 16 kHz / 32 kbps）；
+//   · 采集参数（16 位 PCM / 单声道 16 kHz / 每 50ms 一帧）；
 //   · **音频只在本机内存**：停止后取回字节；取消后**丢弃**（无残留）；
 //   · 授权读取与申请（**读不出来 = 按未授权处理**，不假装已授权）。
 // ============================================================================
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:cc_helper_app/ai/voice_recorder.dart';
 import 'package:flutter/services.dart';
@@ -93,15 +94,15 @@ void main() {
   });
 
   group('RecordVoiceRecorder', () {
-    test('采集参数：aac / 单声道 16 kHz / 32 kbps', () async {
+    test('每 50ms 采集一帧 16kHz 单声道 PCM，供流式识别', () async {
       final fake = _FakeAudioRecorder();
       final recorder = RecordVoiceRecorder(recorder: fake);
       await recorder.start();
       final config = fake.lastConfig!;
-      expect(config.encoder, AudioEncoder.aacLc);
+      expect(config.encoder, AudioEncoder.pcm16bits);
       expect(config.sampleRate, 16000);
       expect(config.numChannels, 1);
-      expect(config.bitRate, 32000);
+      expect(config.streamBufferSize, 1600);
       await recorder.dispose();
     });
 
@@ -112,8 +113,14 @@ void main() {
       fake.controller.add(Uint8List.fromList(<int>[1, 2, 3, 4]));
       await pumpEventQueue();
       final bytes = await recorder.stop();
-      expect(bytes, isNotEmpty);
-      expect(bytes.length, 4);
+      expect(bytes.length, 48);
+      final header = ByteData.sublistView(bytes);
+      expect(String.fromCharCodes(bytes, 0, 4), 'RIFF');
+      expect(String.fromCharCodes(bytes, 8, 12), 'WAVE');
+      expect(header.getUint32(4, Endian.little), 40);
+      expect(header.getUint32(24, Endian.little), 16000);
+      expect(header.getUint32(40, Endian.little), 4);
+      expect(bytes.skip(44), [1, 2, 3, 4]);
       expect(fake.stopCalls, 1);
       await recorder.dispose();
     });
@@ -122,7 +129,7 @@ void main() {
       'stop-time final audio chunk is collected before stream cancellation',
       () async {
         final fake = _FakeAudioRecorder()
-          ..stopTail = Uint8List.fromList(<int>[5, 6, 7]);
+          ..stopTail = Uint8List.fromList(<int>[5, 6, 7, 8]);
         final recorder = RecordVoiceRecorder(recorder: fake);
         await recorder.start();
         fake.controller.add(Uint8List.fromList(<int>[1, 2]));
@@ -130,7 +137,7 @@ void main() {
 
         final bytes = await recorder.stop();
 
-        expect(bytes, orderedEquals(<int>[1, 2, 5, 6, 7]));
+        expect(bytes.skip(44), orderedEquals(<int>[1, 2, 5, 6, 7, 8]));
         await recorder.dispose();
       },
     );

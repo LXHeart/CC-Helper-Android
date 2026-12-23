@@ -30,6 +30,8 @@ import '../agent/domain_models.dart';
 import '../agent/persisted_data.dart';
 import '../core_logic/core/core.dart';
 import '../notify/dnd_window.dart' show parseHhMmToMinute;
+import '../storage/envelope.dart'
+    show kNoteHistoryMaxLimit, kNoteHistoryMinLimit;
 import '../storage/storage_service.dart';
 import 'settings_models.dart';
 
@@ -48,6 +50,9 @@ class SettingsPrefKeys {
 
   /// 今日简报**频控日**（本地自然日 `YYYY-MM-DD`；每自然日一次）。
   static const String briefingSentDate = 'cc_helper.briefing_sent_date';
+
+  /// 晚报按本地日期独立防重。
+  static const String eveningSentDate = 'cc_helper.evening_sent_date';
 
   /// 通知域 · **挂起台账**（免打扰静默计数 / 通知未发出的补报条目）。
   ///
@@ -147,6 +152,23 @@ class SettingsPrefKeys {
   ///   不加备份键、不加清空槽、不进 `ModuleKey`——换机 / 重装后回默认 3
   ///   （设置行文案不承诺迁移，如实口径）。
   static const String noteMaxTags = 'cc_helper.note_max_tags';
+
+  /// 笔记 · **每篇修改记录保留条数**（原型 `noteHistoryLimit`：1–1000，
+  ///   默认 10；内容 = 正整数，越界 / 脏值经 [resolveNoteHistoryLimit] 回默认）。
+  ///
+  /// ⚠️ 轻偏好口径（同 [noteMaxTags]）：上限不进业务信封、不进备份、不加清空
+  ///   槽——历史条目本身在笔记信封里随备份迁移，只有这个上限换机后回默认。
+  static const String noteHistoryLimit = 'cc_helper.note_history_limit';
+
+  /// 数据中心 · **列表显示偏好**（原型 `savedRecordListSettings`：每页行数
+  ///   1–100 默认 10、分页开关默认开）。
+  ///
+  /// ⚠️ **两项同一个版本化值**（JSON `{rowsPerPage, paginated}`）：避免只写
+  ///   一半造成「行数是新值、开关还是旧值」的半截状态；缺键 / 脏值经
+  ///   [resolveRecordListSettings] 整条目回默认。
+  /// ⚠️ 轻偏好口径（同 [noteMaxTags]）：不进业务信封、不进备份、不加清空槽
+  ///   ——换机 / 重装后回默认 10 行 + 分页开。
+  static const String recordListSettings = 'cc_helper.record_list_settings.v1';
 
   /// 对话 · **上下文窗口档位**（PA-0C-gap Q1 · 拍板项 A：设计 4.10 Q1 拍板
   ///   「8 / 12 / 20 三档，默认 12」；存 `int`，缺省 / 非法回退默认档
@@ -433,6 +455,51 @@ final settingsPrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
 final noteMaxTagsProvider = Provider<int>((ref) {
   final prefs = ref.watch(settingsPrefsProvider).value;
   return resolveNoteMaxTags(prefs?.getString(SettingsPrefKeys.noteMaxTags));
+});
+
+/// 每篇笔记修改记录保留条数的**轻量信号源**（F2）。
+///
+/// 与 [noteMaxTagsProvider] 同款：读偏好当前快照经 [resolveNoteHistoryLimit]
+/// 解析，偏好未就绪 → 默认 10（不阻塞）。写成功后控制器 invalidate 本
+/// Provider → 命令层（写侧裁剪）与设置页同帧换值。
+final noteHistoryLimitProvider = Provider<int>((ref) {
+  final prefs = ref.watch(settingsPrefsProvider).value;
+  return readNoteHistoryLimit(prefs);
+});
+
+/// 读取每篇笔记修改记录保留条数（偏好未就绪 / 脏值 → 默认 10）。
+int readNoteHistoryLimit(SettingsPrefs? prefs) =>
+    resolveNoteHistoryLimit(prefs?.getInt(SettingsPrefKeys.noteHistoryLimit));
+
+/// 写入每篇笔记修改记录保留条数（1–1000；越界拒绝、落盘失败返回 `false`）。
+///
+/// ⚠️ 只写轻偏好；历史的实际裁剪由 `SettingsController.setNoteHistoryLimit`
+///   接着做（先发布新值、再裁剪，裁剪失败按旧值回滚，保持两者一致）。
+Future<bool> writeNoteHistoryLimit(SettingsPrefs prefs, int limit) async {
+  if (limit < kNoteHistoryMinLimit || limit > kNoteHistoryMaxLimit) {
+    return false;
+  }
+  try {
+    await prefs.setInt(SettingsPrefKeys.noteHistoryLimit, limit);
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
+/// 数据中心「列表显示」偏好的**轻量信号源**（原型 `savedRecordListSettings`）。
+///
+/// 与 [noteMaxTagsProvider] 同款：读偏好当前快照经
+/// [resolveRecordListSettings] 解析，偏好未就绪 → 传 null → 默认 10 行 +
+/// 分页开（不阻塞首屏）。
+///
+/// ⚠️ 写成功后 `SettingsController.setRecordListSettings` invalidate 本
+///   Provider → 八类列表（含已在导航栈里的页面）同一帧切到新偏好。
+final recordListSettingsProvider = Provider<RecordListSettings>((ref) {
+  final prefs = ref.watch(settingsPrefsProvider).value;
+  return resolveRecordListSettings(
+    prefs?.getString(SettingsPrefKeys.recordListSettings),
+  );
 });
 
 /// 读取对话上下文窗口档位（PA-0C-gap Q1 · 拍板项 A）。

@@ -34,6 +34,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cc_helper_app/records/record_image_store.dart';
+import 'package:cc_helper_app/records/record_image_cleanup.dart';
+import 'package:cc_helper_app/storage/backup.dart' show ModuleKey;
+
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/attachment_cache.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
@@ -64,7 +68,7 @@ const String _todoKey = 'shelf-life-manager-v1_todo';
 const String _aiKey = 'shelf-life-manager-v1_aikey';
 
 /// 一份**四模块都有数据 + 有密钥**的盘面。
-FakeRawStore _seededStore() {
+FakeRawStore _seededStore({bool withImages = false}) {
   final store = FakeRawStore();
   store.seed(
     _lsKey,
@@ -79,6 +83,7 @@ FakeRawStore _seededStore() {
       'items': <dynamic>[
         <String, dynamic>{
           'id': 'i1',
+          if (withImages) 'images': ['ri_123_1.jpg', 'ri_123_2.jpg'],
           'name': '牛奶',
           'categoryId': 'c1',
           'createdAt': 0,
@@ -101,6 +106,7 @@ FakeRawStore _seededStore() {
       'ledgerEntries': <dynamic>[
         <String, dynamic>{
           'id': 'l1',
+          if (withImages) 'images': ['ri_123_2.jpg'],
           'amountFen': 3500,
           'type': 'expense',
           'categoryId': 'food',
@@ -161,8 +167,8 @@ Future<void> _pumpSettings(
   // 需要断言密钥去向的用例传自己的实例。
   FakeSecureSecretStore? secureStore,
 }) async {
-  // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
-  tester.view.physicalSize = const Size(900, 4600);
+  // ⚠️ 加「健康」分组后整页约 4600 高，4600 已盖不住末组。
+  tester.view.physicalSize = const Size(900, 5200);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -172,6 +178,8 @@ Future<void> _pumpSettings(
         secureSecretStoreProvider.overrideWithValue(
           secureStore ?? FakeSecureSecretStore(),
         ),
+        if (cacheDirectory != null)
+          recordImageDirectoryProvider.overrideWithValue(cacheDirectory),
         if (cacheDirectory != null)
           attachmentCacheDirectoryProvider.overrideWithValue(cacheDirectory),
       ],
@@ -305,11 +313,111 @@ Future<void> _settleClearAllRealIo(
   await tester.pumpAndSettle();
 }
 
+class _BlockedImages extends RecordImageStore {
+  _BlockedImages(Directory root) : super(directory: () async => root);
+
+  @override
+  Future<bool> removeIfPresent(String name) async => false;
+}
+
 void main() {
   setUp(() {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
+
+  testWidgets('清空全部删除两类业务引用过的图片，保留草稿文件', (tester) async {
+    final store = _seededStore(withImages: true);
+    final session = await _buildSession(store);
+    final root = await _createCacheRoot(tester);
+    final files = [
+      for (final i in [1, 2, 3])
+        File('${root.path}/record_images/ri_123_$i.jpg'),
+    ];
+    await tester.runAsync(() async {
+      await files.first.parent.create();
+      for (final file in files) {
+        await file.writeAsBytes([1, 2, 3]);
+      }
+    });
+    await _pumpSettings(tester, session, cacheDirectory: () async => root);
+    await tester.tap(find.text('清空全部数据'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
+    await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含密钥与附件缓存）。');
+    expect(store.has(_lsKey), isFalse);
+    expect(
+      await tester.runAsync(
+        () => Future.wait(files.map((file) => file.exists())),
+      ),
+      [false, false, true],
+    );
+  });
+
+  for (final action in ['清空物品', '恢复覆盖', '中断恢复', '删除失败后重试']) {
+    test('清空物品后保留账目共享图片和草稿，$action', () async {
+      final store = _seededStore(withImages: true);
+      final session = await _buildSession(store);
+      final root = await Directory.systemTemp.createTemp('record-cleanup-');
+      addTearDown(() => root.delete(recursive: true));
+      final images = RecordImageStore(directory: () async => root);
+      final files = [
+        for (final i in [1, 2, 3])
+          File('${root.path}/record_images/ri_123_$i.jpg'),
+      ];
+      await files.first.parent.create();
+      for (final file in files) {
+        await file.writeAsBytes([1, 2, 3]);
+      }
+      if (action == '中断恢复') {
+        expect(
+          await RecordImageCleanup(session.service, images).prepare(),
+          isTrue,
+        );
+        expect(
+          (await session.service.clearEnvelopeCollection('items')).ok,
+          isTrue,
+        );
+        final cold = await _buildSession(store);
+        expect(await RecordImageCleanup(cold.service, images).finish(), isTrue);
+      } else {
+        final ops = DataOps(
+          session: session,
+          keyStore: FileKeyStore(
+            rawStore: store,
+            secureStore: FakeSecureSecretStore(),
+          ),
+          images: action == '删除失败后重试' ? _BlockedImages(root) : images,
+        );
+        if (action == '恢复覆盖') {
+          final result = await ops.restoreBackup(
+            jsonEncode({'schemaVersion': 5, 'items': []}),
+          );
+          expect(result.ok, isTrue);
+          expect(result.imagesCleaned, isTrue);
+        } else {
+          final result = await ops.clearModule(ModuleKey.items);
+          expect(result.ok, isTrue);
+          if (action == '删除失败后重试') {
+            expect(result.reason, contains('部分图片未能清理'));
+            expect(await files.first.exists(), isTrue);
+            final cold = await _buildSession(store);
+            expect(
+              await RecordImageCleanup(cold.service, images).finish(),
+              isTrue,
+            );
+          } else {
+            expect(result.reason, isNull);
+          }
+        }
+      }
+      expect(await Future.wait(files.map((file) => file.exists())), [
+        false,
+        true,
+        true,
+      ]);
+    });
+  }
 
   group('D1 数据组的行', () {
     testWidgets('导出 + 八行模块清空 + 清空全部都在（AUX-AC-21）', (tester) async {
@@ -373,7 +481,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('要清空全部数据吗？'), findsOneWidget);
       // ⚠️ 批 9 六类化：范围文案含笔记与习惯（习惯写明含全部打卡）。
-      expect(find.textContaining('物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠'), findsOneWidget);
+      expect(
+        find.textContaining('物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
@@ -400,7 +511,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('要清空物品吗？'), findsOneWidget);
       // ⚠️ 批 9 S3 复核：「不会被清掉」清单如实补上笔记 / 习惯；P1-1 补上日程；P1-4 再加睡眠。
-      expect(find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯、日程、睡眠与密钥'), findsOneWidget);
+      expect(
+        find.textContaining('不会被清掉：记账、待办、体重记录、笔记、习惯、日程、睡眠与密钥'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
@@ -659,8 +773,8 @@ void main() {
       // 需要断言密钥去向的用例传自己的实例。
       FakeSecureSecretStore? secureStore,
     }) async {
-      // ⚠️ P1-5 加「跨域联动」分组后整页约 4200 高，3400 已盖不住末组。
-      tester.view.physicalSize = const Size(900, 4600);
+      // ⚠️ 加「健康」分组后整页约 4600 高，4600 已盖不住末组。
+      tester.view.physicalSize = const Size(900, 5200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

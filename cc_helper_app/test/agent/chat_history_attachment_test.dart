@@ -1,18 +1,20 @@
 // ============================================================================
 // test/agent/chat_history_attachment_test.dart —— 会话历史里的**附件元数据**
 // ----------------------------------------------------------------------------
-// 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 6 条
+// 依据：契约「多附件（9 图 + 3 文件）」Dart 设计第 6 条
 //       「lib/agent/chat_history.dart 的持久化向后兼容：旧数据缺字段读成空，
 //         新数据多出的字段不影响旧版本读取」
 //       + 测试条目「ChatController 与历史持久化的附件用例」。
 //
 // 【覆盖】
-//   H1 旧信封没有 `attachment` 字段 → 读成空（没带附件），条目照常恢复；
-//   H2 带附件的条目写出 `attachment`（只有元数据），读回与写入逐字段一致；
-//   H3 不带附件的条目信封**同形**（没有 `attachment` 键）；
-//   H4 `attachment` 字段坏了（字符串 / 列表 / 数字 / 布尔）→ 条目照常恢复、
+//   H1 旧信封没有附件字段 → 读成空列表，条目照常恢复；
+//   H2 带附件的条目写出 `attachments`（只有元数据），读回与写入逐字段一致；
+//   H3 不带附件的条目信封**同形**（没有 `attachments` 键）；
+//   H4 附件字段坏了（字符串 / 数字 / 布尔 / 列表里的非对象）→ 条目照常恢复、
 //      读成空、**不算损坏**（之后的追加不被阻止）；
 //   H5 新数据多出的字段不影响旧版本读取（旧读侧只认自己的键，值不变）。
+//   H6 旧版单个 `attachment` 读取时迁移为一项列表，新写入只写 `attachments`；
+//   H7 9 图 + 3 文件元数据整组往返，不含 base64。
 // ============================================================================
 
 import 'dart:convert';
@@ -37,7 +39,23 @@ const ChatAttachment _pdf = ChatAttachment(
   totalPages: 3,
 );
 
-/// 一条不带附件的旧消息（信封里没有 `attachment` 键）。
+const ChatAttachment _image = ChatAttachment(
+  kind: AttachmentKind.image,
+  name: 'IMG_1.jpg',
+  bytes: 1536 * 1024,
+  path: '/cache/attachments/IMG_1.jpg',
+  width: 1568,
+  height: 1176,
+);
+
+const ChatAttachment _text = ChatAttachment(
+  kind: AttachmentKind.text,
+  name: 'notes.md',
+  bytes: 512,
+  path: '/cache/attachments/notes.txt',
+);
+
+/// 一条不带附件的旧消息（信封里没有附件键）。
 Map<String, Object?> _plain(String id) => <String, Object?>{
   'id': id,
   'role': 'user',
@@ -54,13 +72,16 @@ String _envelope(List<Object?> entries) {
   });
 }
 
-ChatHistoryEntry _entry(String id, {Map<String, Object?>? attachment}) {
+ChatHistoryEntry _entry(
+  String id, {
+  List<Map<String, Object?>> attachments = const <Map<String, Object?>>[],
+}) {
   return ChatHistoryEntry(
     id: id,
     role: 'user',
     text: '看看这份',
     createdAt: DateTime.fromMillisecondsSinceEpoch(1700000002000),
-    attachment: attachment,
+    attachments: attachments,
   );
 }
 
@@ -79,24 +100,26 @@ void main() {
     source = PersistedChatHistorySource(rawStore: store, key: chatKey);
   });
 
-  test('旧信封没有 attachment 字段 → 读成空，条目照常恢复', () async {
+  test('旧信封没有附件字段 → 读成空列表，条目照常恢复', () async {
     store.seed(chatKey, _envelope(<Object?>[_plain('m1'), _plain('m2')]));
 
     final page = await source.loadOlder();
 
     expect(page.entries, hasLength(2));
     expect(
-      page.entries.every((ChatHistoryEntry e) => e.attachment == null),
+      page.entries.every((ChatHistoryEntry e) => e.attachments.isEmpty),
       isTrue,
     );
     expect(page.entries.first.text, '记一笔午餐 35');
   });
 
-  test('带附件的条目写出 attachment（只有元数据），读回逐字段一致', () async {
-    await source.append(_entry('m1', attachment: _pdf.toJson()));
+  test('带附件的条目写出 attachments（只有元数据），读回逐字段一致', () async {
+    final attachments = <Map<String, Object?>>[_pdf.toJson(), _text.toJson()];
+    await source.append(_entry('m1', attachments: attachments));
 
     final written = _diskEntries(store).single as Map;
-    expect(written['attachment'], _pdf.toJson());
+    expect(written['attachments'], attachments);
+    expect(written.containsKey('attachment'), isFalse);
     expect(
       jsonEncode(written),
       isNot(contains('base64')),
@@ -104,7 +127,7 @@ void main() {
     );
 
     final page = await source.loadOlder();
-    expect(page.entries.single.attachment, _pdf.toJson());
+    expect(page.entries.single.attachments, attachments);
   });
 
   test('卡片历史保存展示数据，但剥离动作、候选参数和待确认权限', () async {
@@ -169,7 +192,7 @@ void main() {
     expect(restored.card, isNull);
   });
 
-  test('不带附件的条目信封同形（没有 attachment 键）', () async {
+  test('不带附件的条目信封同形（没有 attachments 键）', () async {
     await source.append(_entry('m1'));
 
     final written = _diskEntries(store).single as Map;
@@ -177,10 +200,13 @@ void main() {
       written.keys,
       orderedEquals(<String>['id', 'role', 'text', 'createdAt']),
     );
-    expect((await source.loadOlder()).entries.single.attachment, isNull);
+    expect(
+      (await source.loadOlder()).entries.single.attachments,
+      isEmpty,
+    );
   });
 
-  test('attachment 字段坏了 → 条目照常恢复、读成空、不算损坏', () async {
+  test('旧 attachment 字段坏了 → 条目照常恢复、读成空、不算损坏', () async {
     for (final bad in <Object?>[
       'oops',
       <String>['x'],
@@ -196,7 +222,11 @@ void main() {
 
       final page = await source.loadOlder();
       expect(page.entries, hasLength(1), reason: '坏字段：$bad');
-      expect(page.entries.single.attachment, isNull, reason: '坏字段：$bad');
+      expect(
+        page.entries.single.attachments,
+        isEmpty,
+        reason: '坏字段：$bad',
+      );
 
       // 不算损坏 → 之后的追加照常落盘，不被阻止。
       await source.append(_entry('m2'));
@@ -205,16 +235,80 @@ void main() {
     }
   });
 
-  test('新数据多出的字段不影响旧版本读取（旧读侧只认自己的键）', () async {
-    await source.append(_entry('m1', attachment: _pdf.toJson()));
+  test('attachments 字段坏了 → 非列表回落旧字段，列表里的非对象被忽略', () async {
+    // 非列表的坏 attachments 与旧字段并存：仍迁移旧字段。
+    store.seed(
+      chatKey,
+      _envelope(<Object?>[
+        <String, Object?>{
+          ..._plain('m1'),
+          'attachments': 'oops',
+          'attachment': _pdf.toJson(),
+        },
+      ]),
+    );
+    final fallback = (await source.loadOlder()).entries.single;
+    expect(fallback.attachments, <Map<String, Object?>>[_pdf.toJson()]);
 
-    // 模拟旧版本读侧：只取它认识的键，忽略不认识的 `attachment`。
+    // attachments 是列表时以其为准；非对象项被忽略，不再回看旧字段。
+    store.seed(
+      chatKey,
+      _envelope(<Object?>[
+        <String, Object?>{
+          ..._plain('m2'),
+          'attachments': <Object?>['bad', 42, true, _text.toJson()],
+          'attachment': _pdf.toJson(),
+        },
+      ]),
+    );
+    final listWins = (await source.loadOlder()).entries.single;
+    expect(listWins.attachments, <Map<String, Object?>>[_text.toJson()]);
+  });
+
+  test('旧版单个 attachment 读取时迁移为一项列表，新写入只写 attachments', () async {
+    store.seed(
+      chatKey,
+      _envelope(<Object?>[
+        <String, Object?>{..._plain('legacy'), 'attachment': _pdf.toJson()},
+      ]),
+    );
+
+    final restored = (await source.loadOlder()).entries.single;
+    expect(restored.attachments, <Map<String, Object?>>[_pdf.toJson()]);
+
+    await source.append(_entry('m2', attachments: restored.attachments));
+    final written = _diskEntries(store).last as Map;
+    expect(written['attachments'], <Object?>[_pdf.toJson()]);
+    expect(written.containsKey('attachment'), isFalse);
+  });
+
+  test('9 图 + 3 文件元数据整组往返，不含 base64', () async {
+    final attachments = <Map<String, Object?>>[
+      for (var index = 0; index < 9; index += 1)
+        _image.copyWith(name: 'IMG_$index.jpg').toJson(),
+      for (var index = 0; index < 3; index += 1)
+        _text.copyWith(name: 'doc_$index.md').toJson(),
+    ];
+    await source.append(_entry('m1', attachments: attachments));
+
+    final page = await source.loadOlder();
+    expect(page.entries.single.attachments, attachments);
+    expect(page.entries.single.attachments, hasLength(12));
+    expect(jsonEncode(page.entries.single.attachments), isNot(contains('base64')));
+  });
+
+  test('新数据多出的字段不影响旧版本读取（旧读侧只认自己的键）', () async {
+    await source.append(
+      _entry('m1', attachments: <Map<String, Object?>>[_pdf.toJson()]),
+    );
+
+    // 模拟旧版本读侧：只取它认识的键，忽略不认识的 `attachments`。
     final item = _diskEntries(store).single as Map;
     expect(item['id'], 'm1');
     expect(item['role'], 'user');
     expect(item['text'], '看看这份');
     expect(item['createdAt'], 1700000002000);
-    expect(item.containsKey('attachment'), isTrue, reason: '新数据确实多出了字段');
+    expect(item.containsKey('attachments'), isTrue, reason: '新数据确实多出了字段');
   });
 
   // ── 快操作身份随历史快照保留（recordId 读当前记录，不重放动作）──────────

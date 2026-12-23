@@ -295,7 +295,7 @@ void main() {
     });
   });
 
-  group('今日简报 · 对话内播报', () {
+  group('早晚报 · 对话内播报', () {
     test('**无 key 也照常**播报（卡片 + 固定模板引导句 · PRO-AC-15）', () async {
       final prefs = MemorySettingsPrefs();
       final scripted = ScriptedLlmClient();
@@ -307,6 +307,9 @@ void main() {
           llmClientProvider.overrideWithValue(scripted),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
+          briefingClockProvider.overrideWithValue(
+            () => DateTime.parse('${_today()}T08:00'),
+          ),
           settingsPrefsProvider.overrideWith((ref) async => prefs),
         ],
       );
@@ -324,16 +327,17 @@ void main() {
       expect(entry.role, ChatRole.agent);
       expect(entry.text, contains('整理'), reason: '固定模板引导句在场');
       final card = entry.card!;
-      expect(card.fields.length, 6, reason: '六块概览（P1-4：+睡眠 +运动）');
+      expect(card.rows.length, 6);
       expect(card.module, CardModule.briefing);
-      expect(
-        card.pageHint,
-        contains('整理'),
-        reason:
-            '引导句**同时走 pageHint 通道**（卡片条目只画卡片、不画气泡文本 → '
-            '只写 entry.text 的话**设备上不可见** · D-B6-05；渲染级断言见 '
-            'test/chat/briefing_render_test.dart）',
-      );
+      expect(card.summary, '早报');
+      expect(card.rows.map((row) => row.tag), [
+        'todo',
+        'sleep',
+        'ledger',
+        'items',
+        'schedule',
+        'reminders',
+      ]);
       expect(
         scripted.callCount,
         0,
@@ -351,6 +355,9 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
+          briefingClockProvider.overrideWithValue(
+            () => DateTime.parse('${_today()}T08:00'),
+          ),
           settingsPrefsProvider.overrideWith((ref) async => prefs),
         ],
       );
@@ -389,6 +396,9 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
+          briefingClockProvider.overrideWithValue(
+            () => DateTime.parse('${_today()}T08:00'),
+          ),
           settingsPrefsProvider.overrideWith((ref) async => prefs),
         ],
       );
@@ -418,6 +428,9 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
+          briefingClockProvider.overrideWithValue(
+            () => DateTime.parse('${_today()}T08:00'),
+          ),
           settingsPrefsProvider.overrideWith((ref) async => prefs),
         ],
       );
@@ -449,6 +462,9 @@ void main() {
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
           notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
           notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
+          briefingClockProvider.overrideWithValue(
+            () => DateTime.parse('${_today()}T08:00'),
+          ),
           settingsPrefsProvider.overrideWith((ref) async => prefs),
         ],
       );

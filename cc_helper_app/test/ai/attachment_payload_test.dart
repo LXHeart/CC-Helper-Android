@@ -15,6 +15,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cc_helper_app/ai/dio_llm_client.dart';
@@ -26,6 +27,7 @@ import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
+import 'package:image/image.dart' as img;
 
 /// 假适配器：只记录请求体，回一段只有 `[DONE]` 的 SSE。
 class _FakeAdapter implements HttpClientAdapter {
@@ -76,6 +78,24 @@ const List<String> _twoImages = <String>[
   'data:image/jpeg;base64,AAA',
   'data:image/jpeg;base64,BBB',
 ];
+
+/// 生成一张真实 JPEG（随机像素保证体积足够大，用来验证整包压缩）。
+Uint8List _jpegBytes({int width = 320, int height = 240, int seed = 1}) {
+  final random = Random(seed);
+  final image = img.Image(width: width, height: height);
+  for (var y = 0; y < height; y += 1) {
+    for (var x = 0; x < width; x += 1) {
+      image.setPixelRgb(
+        x,
+        y,
+        (x + random.nextInt(96)) & 0xff,
+        (y + random.nextInt(96)) & 0xff,
+        ((x ^ y) + random.nextInt(96)) & 0xff,
+      );
+    }
+  }
+  return img.encodeJpg(image, quality: 92);
+}
 
 void main() {
   // ==========================================================================
@@ -186,27 +206,37 @@ void main() {
       expect(payload.notes, <String>['（这份 PDF 共 12 页，只附上了前 8 页。）']);
     });
 
-    test('PDF：data URL 总量超限 → 从末尾丢页并注明（预算调小）', () async {
-      // 前缀 'data:image/jpeg;base64,' 23 个字符；每页 3 字节 → base64 4 个字符
-      // → data URL 长 27。预算 60：前 2 页 54 放得下，第 3 页起 81 超了。
+    test('PDF：整包超预算时压缩每一页，页数不丢、不写丢页说明', () async {
       final paths = <String>[];
       for (var index = 0; index < 4; index += 1) {
-        paths.add(await writeFile('p$index.jpg', <int>[1, 2, 3]));
+        paths.add(
+          await writeFile('page$index.jpg', _jpegBytes(seed: index + 1)),
+        );
       }
-      expect(kAttachmentJpegDataUrlPrefix.length, 23);
-      expect(attachmentDataUrlLength(3), 27);
+      final originals = <int>[
+        for (final path in paths) File(path).lengthSync(),
+      ];
+      final originalTotal = originals.fold<int>(
+        0,
+        (sum, bytes) => sum + attachmentDataUrlLength(bytes),
+      );
+      final budget = originalTotal ~/ 2;
+      const compressing = AttachmentPayloadLoader(useIsolate: false);
 
-      final payload = (await loader.load(
+      final result = await compressing.load(
         pdfOf(paths),
-        imageBudgetBytes: 60,
-      )).payload!;
+        imageBudgetBytes: budget,
+      );
 
-      expect(payload.images, hasLength(2));
-      expect(payload.notes, <String>[
-        ChatCopy.attachmentImagesDroppedNote
-            .replaceAll('{kept}', '2')
-            .replaceAll('{dropped}', '2'),
-      ]);
+      expect(result.isFailed(), isFalse);
+      final payload = result.payload!;
+      expect(payload.images, hasLength(4));
+      expect(payload.notes, isEmpty);
+      final compressedTotal = payload.images.fold<int>(
+        0,
+        (sum, url) => sum + url.length,
+      );
+      expect(compressedTotal, lessThanOrEqualTo(budget));
     });
 
     test('PDF：恰好等于预算 → 一页不丢', () async {
@@ -225,19 +255,60 @@ void main() {
       expect(payload.notes, isEmpty);
     });
 
-    test('单张图片超过总量上限 → 不附图并注明（不是失败：文字部分照发）', () async {
-      // 64 字节 → data URL 长 23 + 4 × ⌈64 / 3⌉ = 23 + 88 = 111；预算 50 放不下这一张。
-      expect(attachmentDataUrlLength(64), 111);
-      final path = await writeFile('big.jpg', List<int>.filled(64, 1));
+    test('单张图片超预算 → 压缩后照常发送（不丢图）', () async {
+      final bytes = _jpegBytes(width: 360, height: 260, seed: 7);
+      final path = await writeFile('big.jpg', bytes);
+      final budget = attachmentDataUrlLength(bytes.length) ~/ 2;
+      const compressing = AttachmentPayloadLoader(useIsolate: false);
 
-      final result = await loader.load(imageOf(path), imageBudgetBytes: 50);
+      final result = await compressing.load(
+        imageOf(path),
+        imageBudgetBytes: budget,
+      );
 
       expect(result.isFailed(), isFalse);
       final payload = result.payload!;
-      expect(payload.images, isEmpty);
-      expect(payload.text, isEmpty);
-      expect(payload.notes, <String>['（图片内容超过上限，有 1 张没能附上，只附了前 0 张。）']);
-      expect(payload.isEmpty(), isTrue);
+      expect(payload.images, hasLength(1));
+      expect(payload.images.single.length, lessThanOrEqualTo(budget));
+      expect(payload.notes, isEmpty);
+      expect(payload.isEmpty(), isFalse);
+    });
+
+    test('压到最小档仍放不进预算 → 整条失败并给明确文案', () async {
+      final path = await writeFile('huge.jpg', _jpegBytes(seed: 3));
+      const compressing = AttachmentPayloadLoader(useIsolate: false);
+
+      final result = await compressing.load(
+        imageOf(path, name: 'huge.jpg'),
+        imageBudgetBytes: 200,
+      );
+
+      expect(result.isFailed(), isTrue);
+      expect(result.payload, isNull);
+      expect(result.failure!.code, AttachmentErrorCode.imageBudgetExceeded);
+      expect(result.failure!.message, ChatCopy.attachmentImageBudgetExceeded);
+      expect(result.failure!.name, isNull);
+    });
+
+    test('超预算且图片损坏 → decode_failed 并标出附件名', () async {
+      final good = await writeFile('good.jpg', _jpegBytes(seed: 2));
+      final broken = await writeFile(
+        'broken.jpg',
+        List<int>.filled(64, 7),
+      );
+      const compressing = AttachmentPayloadLoader(useIsolate: false);
+
+      final result = await compressing.loadAll(
+        <ChatAttachment>[
+          imageOf(good, name: 'good.jpg'),
+          imageOf(broken, name: 'broken.jpg'),
+        ],
+        imageBudgetBytes: 400,
+      );
+
+      expect(result.isFailed(), isTrue);
+      expect(result.failure!.code, AttachmentErrorCode.decodeFailed);
+      expect(result.failure!.name, 'broken.jpg');
     });
 
     test('文本：payload.text 只包含正文，不含文件名', () async {
@@ -371,6 +442,181 @@ void main() {
       );
       expect(huge.failure!.code, AttachmentErrorCode.tooLarge);
       expect(huge.failure!.message, ChatCopy.attachmentTooLarge);
+    });
+
+    test('单张图片读取失败时补上附件名，便于整条消息指出失败项', () async {
+      final result = await loader.load(
+        imageOf('${dir.path}/gone.jpg', name: '丢失的照片.jpg'),
+      );
+
+      expect(result.isFailed(), isTrue);
+      expect(result.failure!.name, '丢失的照片.jpg');
+      expect(result.failure!.message, ChatCopy.attachmentFileMissing);
+    });
+
+    test('loadAll：空列表返回空载荷', () async {
+      final result = await loader.loadAll(const <ChatAttachment>[]);
+
+      expect(result.isFailed(), isFalse);
+      expect(result.payload!.text, isEmpty);
+      expect(result.payload!.images, isEmpty);
+      expect(result.payload!.notes, isEmpty);
+    });
+
+    test('loadAll：整条消息图片共享 8 MiB 预算，超限时全部压缩且一张不丢', () async {
+      const compressing = AttachmentPayloadLoader(useIsolate: false);
+      final paths = <String>[];
+      final originals = <int>[];
+      for (var index = 0; index < 3; index += 1) {
+        final bytes = _jpegBytes(seed: index + 11);
+        originals.add(bytes.length);
+        paths.add(await writeFile('shared$index.jpg', bytes));
+      }
+      final originalTotal = originals.fold<int>(
+        0,
+        (sum, bytes) => sum + attachmentDataUrlLength(bytes),
+      );
+      final budget = originalTotal * 2 ~/ 3;
+      expect(originalTotal, greaterThan(budget));
+
+      final result = await compressing.loadAll(
+        <ChatAttachment>[
+          for (var index = 0; index < 3; index += 1)
+            imageOf(paths[index], name: 'shared$index.jpg'),
+        ],
+        imageBudgetBytes: budget,
+      );
+
+      expect(result.isFailed(), isFalse);
+      final payload = result.payload!;
+      expect(payload.images, hasLength(3));
+      expect(payload.notes, isEmpty);
+      expect(
+        payload.images.fold<int>(0, (sum, url) => sum + url.length),
+        lessThanOrEqualTo(budget),
+      );
+      // 每一张都仍是有效 JPEG，且不是把同一张图重复三遍。
+      expect(payload.images.toSet().length, 3);
+      final widths = <int>[];
+      for (final url in payload.images) {
+        final bytes = base64Decode(
+          url.substring(kAttachmentJpegDataUrlPrefix.length),
+        );
+        final decoded = img.decodeJpg(bytes);
+        expect(decoded, isNotNull);
+        widths.add(decoded!.width);
+      }
+      expect(widths.any((width) => width < 320), isTrue);
+    });
+
+    test('loadAll：PDF 页、图片、文本混合超预算 → 全部图片压缩、正文保留', () async {
+      const compressing = AttachmentPayloadLoader(useIsolate: false);
+      final textPath = await writeFile('note.txt', utf8.encode('第一段正文'));
+      final photoPath = await writeFile('photo.jpg', _jpegBytes(seed: 21));
+      final pagePath = await writeFile('page.jpg', _jpegBytes(seed: 22));
+      final originals = <int>[
+        File(photoPath).lengthSync(),
+        File(pagePath).lengthSync(),
+      ];
+      final originalTotal = originals.fold<int>(
+        0,
+        (sum, bytes) => sum + attachmentDataUrlLength(bytes),
+      );
+      final budget = originalTotal ~/ 2;
+
+      final result = await compressing.loadAll(
+        <ChatAttachment>[
+          ChatAttachment(
+            kind: AttachmentKind.text,
+            name: 'note.txt',
+            bytes: 12,
+            path: textPath,
+          ),
+          imageOf(photoPath, name: 'photo.jpg'),
+          pdfOf(<String>[pagePath]),
+        ],
+        imageBudgetBytes: budget,
+      );
+
+      expect(result.isFailed(), isFalse);
+      final payload = result.payload!;
+      expect(payload.text, '第一段正文');
+      expect(payload.images, hasLength(2));
+      expect(payload.notes, isEmpty);
+      expect(
+        payload.images.fold<int>(0, (sum, url) => sum + url.length),
+        lessThanOrEqualTo(budget),
+      );
+    });
+
+    test('loadAll：文本、文档、图片混合时按选择顺序合并，不丢任何一项', () async {
+      final textPath = await writeFile('a.txt', utf8.encode('第一段'));
+      final docPath = await writeFile('b.txt', utf8.encode('第二段'));
+      final imagePath = await writeFile('c.jpg', <int>[1, 2, 3]);
+
+      final result = await loader.loadAll(<ChatAttachment>[
+        ChatAttachment(
+          kind: AttachmentKind.text,
+          name: 'a.txt',
+          bytes: 9,
+          path: textPath,
+        ),
+        ChatAttachment(
+          kind: AttachmentKind.docx,
+          name: 'b.docx',
+          bytes: 9,
+          path: docPath,
+        ),
+        imageOf(imagePath, name: 'c.jpg'),
+      ]);
+
+      expect(result.isFailed(), isFalse);
+      final payload = result.payload!;
+      expect(payload.text, '第一段\n\n第二段');
+      expect(payload.images, <String>[
+        'data:image/jpeg;base64,${base64Encode(<int>[1, 2, 3])}',
+      ]);
+      expect(payload.notes, isEmpty);
+    });
+
+    test('loadAll：多个 PDF 的说明按顺序汇总', () async {
+      final first = await writeFile('first.jpg', <int>[1]);
+      final second = await writeFile('second.jpg', <int>[2]);
+      final firstPdf = pdfOf(<String>[first], totalPages: 2);
+      final secondPdf = pdfOf(<String>[second], totalPages: 3);
+
+      final result = await loader.loadAll(<ChatAttachment>[
+        firstPdf,
+        secondPdf,
+      ]);
+
+      expect(result.isFailed(), isFalse);
+      expect(result.payload!.images, hasLength(2));
+      expect(result.payload!.notes, <String>[
+        '（这份 PDF 共 2 页，只附上了前 1 页。）',
+        '（这份 PDF 共 3 页，只附上了前 1 页。）',
+      ]);
+    });
+
+    test('loadAll：任一附件失败 → 整条失败，不返回半份载荷', () async {
+      final good = await writeFile('good.txt', utf8.encode('可用正文'));
+      final missing = '${dir.path}/missing.jpg';
+
+      final result = await loader.loadAll(<ChatAttachment>[
+        ChatAttachment(
+          kind: AttachmentKind.text,
+          name: 'good.txt',
+          bytes: 12,
+          path: good,
+        ),
+        imageOf(missing, name: '丢了.jpg'),
+      ]);
+
+      expect(result.isFailed(), isTrue);
+      expect(result.payload, isNull);
+      expect(result.failure!.code, AttachmentErrorCode.ioFailed);
+      expect(result.failure!.message, ChatCopy.attachmentFileMissing);
+      expect(result.failure!.name, '丢了.jpg');
     });
 
     test('attachmentPayloadProvider 默认给出 AttachmentPayloadLoader', () {

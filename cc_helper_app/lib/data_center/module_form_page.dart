@@ -22,6 +22,8 @@
 //   · 处理中防重复提交；不用「已保存」提前遮盖未落盘状态。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,14 +38,20 @@ import '../core_logic/weight/weight.dart' as weight_fn;
 import '../notify/reminder_planner.dart'
     show ReminderConfigSpec, ReminderTaskSpec;
 import '../notify/reminder_preview.dart';
+import '../records/record_image_store.dart';
+import '../records/record_images.dart';
 import '../settings/settings_store.dart' show noteMaxTagsProvider;
 import '../settings/settings_widgets.dart'
     show showSettingsChoice, showSettingsDate, showSettingsTime;
 import '../storage/envelope.dart'
     show Habit, Note, ScheduleEvent, kNoteTagMaxCodePoints;
+import '../core_logic/record_image_names.dart';
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 import 'data_center_controller.dart';
+import '../chat/attachment_channel.dart';
+import '../chat/attachment_cache.dart';
+import '../chat/attachment.dart';
 import 'data_center_models.dart';
 import 'data_center_widgets.dart';
 import 'dc_writes.dart';
@@ -54,6 +62,9 @@ const int _kLedgerMinFen = 1;
 
 /// 金额上限（分；9,999,999.99 元）。
 const int _kLedgerMaxFen = 999999999;
+
+/// 预计时长空输入的哨兵；与合法的 5–480 分钟不重叠。
+const int _invalidEstimatedMinutes = -1;
 
 /// 八域新增 / 编辑表单页。
 class ModuleFormPage extends ConsumerStatefulWidget {
@@ -90,7 +101,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   final Map<String, TextEditingController> _text =
       <String, TextEditingController>{};
   final Map<String, FocusNode> _focus = <String, FocusNode>{};
+  final Map<String, GlobalKey> _fieldAnchors = <String, GlobalKey>{};
   final Map<String, String?> _choice = <String, String?>{};
+  List<String> _images = <String>[];
+  List<String> _initialImages = <String>[];
+  final Set<String> _addedImages = <String>{};
+  bool _addedImagesDiscarded = false;
+  bool _saveInFlight = false;
+  bool _pickingImages = false;
 
   /// 初始快照（脏稿判定基准；进入时记录一次）。
   late Map<String, String> _initialText;
@@ -119,6 +137,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   ///   存储单位」），仅新增时用设置显示单位。否则「按记录单位回填、按显示
   ///   单位保存」会把旧记录数值静默换算错（kg↔斤差 2 倍）。
   String? _weightUnit;
+
+  int? _weightOriginalGrams;
+  double? _weightOriginalDisplayValue;
 
   /// 基线快照是否已记录（见 [_ctrl]：build 阶段新建的字段登记创建时文本）。
   bool _snapshotted = false;
@@ -213,6 +234,17 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   ///   控制器，随后 `_loadForEdit` 的 `_ctrl(key, 回填值)` 见已存在就**不再
   ///   赋值** → 编辑表单丢回填值（预览只是读，不能有这种副作用）。
   String _draftText(String key) => _text[key]?.text.trim() ?? '';
+
+  /// 可空预计时长；空串返回 null，非法返回哨兵。
+  int? _parseEstimatedMinutes() {
+    final raw = _text['estimatedMinutes']?.text.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final minutes = int.tryParse(raw);
+    if (minutes == null || minutes < 5 || minutes > 480 || minutes % 5 != 0) {
+      return _invalidEstimatedMinutes;
+    }
+    return minutes;
+  }
 
   /// 待办提醒预览的三行（**同源**：planner 唯一口径 + §4.7 状态表）。
   ///
@@ -331,6 +363,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   @override
   void dispose() {
+    _discardUnsavedImages(allowInFlight: false);
     for (final controller in _text.values) {
       controller.dispose();
     }
@@ -350,6 +383,20 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     return node;
   });
 
+  GlobalKey _fieldAnchor(String key) =>
+      _fieldAnchors.putIfAbsent(key, () => GlobalKey());
+
+  void _revealAndFocusField(String fieldKey) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final anchor = _fieldAnchors[fieldKey]?.currentContext;
+      if (anchor != null) {
+        Scrollable.ensureVisible(anchor, alignment: 0.3);
+      }
+      _focusNode(fieldKey).requestFocus();
+    });
+  }
+
   /// 字段错误焦点；文本字段交给 InputDecorator 绘制聚焦错误边界。
   bool _hasFieldError(String key) => _errorFieldKey == key;
 
@@ -363,7 +410,28 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   /// 选择 / 日期 / 时刻行的错误描边（无错误 = 无描边）。
   Border? _fieldBorder(AppTokenSet tokens, String key) {
     final side = _fieldSideColor(tokens, key);
-    return side == null ? null : Border.all(color: side);
+    return Border.all(color: side ?? tokens.color('line'));
+  }
+
+  /// 字段**就地**错误文案（§3.2「首次校验定位首错」）。
+  ///
+  /// 校验首错紧跟在出错字段下方显示，不再只在字段列表末尾的整条错误条里
+  /// 出现——物品表单追加图片选择后列表变长，末尾错误条在窄屏/测试面下
+  /// 落在视口外，用户看不到「到底哪里错了」。
+  Widget? _fieldErrorText(AppTokenSet tokens, String key) {
+    if (_errorFieldKey != key) return null;
+    final message = _errorText;
+    if (message == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sp1),
+      child: Text(
+        message,
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          color: tokens.color('danger'),
+        ),
+      ),
+    );
   }
 
   /// 取（或建）字段控制器。
@@ -397,6 +465,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     _choice.clear();
     _initialText = text ?? const <String, String>{};
     _initialChoice = choice ?? const <String, String?>{};
+    _images = <String>[];
+    _initialImages = <String>[];
+    _addedImages.clear();
   }
 
   /// 记录初始快照（在草稿填好之后调用一次）。
@@ -406,6 +477,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         e.key: e.value.text,
     };
     _initialChoice = <String, String?>{..._choice};
+    _initialImages = List<String>.of(_images);
     _snapshotted = true;
   }
 
@@ -417,7 +489,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     for (final key in _choice.keys) {
       if (_initialChoice[key] != _choice[key]) return true;
     }
-    return false;
+    return _images.join('\n') != _initialImages.join('\n');
   }
 
   /// 新增默认值（原型 `defaults` 口径；日期默认今天）。
@@ -500,6 +572,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             expiry_fn.normalizeOpenLifeUnit(record.openLifeUnit),
           );
           _ctrl('directDate', record.directExpiryDate ?? '');
+          _images = List<String>.of(record.images);
           break;
         case DataCenterModule.ledger:
           final list = await ref.read(ledgerListProvider.future);
@@ -518,6 +591,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           _pickPut('categoryId', record.categoryId);
           _ctrl('date', record.dateKey);
           _ctrl('note', record.note);
+          _images = List<String>.of(record.images);
           break;
         case DataCenterModule.todo:
           final list = await ref.read(todoListProvider.future);
@@ -540,6 +614,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('customTime', custom['time']?.toString() ?? '');
           }
           _pickPut('sound', record.reminder?['sound']?.toString() ?? 'inherit');
+          _ctrl(
+            'estimatedMinutes',
+            record.estimatedMinutes == null ? '' : '${record.estimatedMinutes}',
+          );
+          _images = List<String>.of(record.images);
           break;
         case DataCenterModule.weight:
           final list = await ref.read(weightListProvider.future);
@@ -555,6 +634,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           //   保存三处同源；新增时 _weightUnit 为 null → 用显示单位）。
           _weightUnit = record.unit;
           final value = weight_fn.weightFromGrams(record.grams, record.unit);
+          final shownValue = value == null
+              ? null
+              : double.tryParse(
+                  value.toStringAsFixed(record.unit == 'lb' ? 2 : 1),
+                );
+          _weightOriginalGrams = record.grams;
+          _weightOriginalDisplayValue = shownValue;
           _ctrl(
             'value',
             value == null
@@ -614,6 +700,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('customTime', custom['time']?.toString() ?? '');
           }
           _pickPut('sound', record.reminder?['sound']?.toString() ?? 'inherit');
+          _ctrl(
+            'estimatedMinutes',
+            record.estimatedMinutes == null ? '' : '${record.estimatedMinutes}',
+          );
+          _images = List<String>.of(record.images);
           break;
         case DataCenterModule.sleep:
           final list = await ref.read(sleepListProvider.future);
@@ -697,6 +788,135 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       if (keyOf(record) == id) return record;
     }
     return null;
+  }
+
+  bool _isRecordImageModule() =>
+      widget.module == DataCenterModule.expiry ||
+      widget.module == DataCenterModule.ledger ||
+      widget.module == DataCenterModule.todo ||
+      widget.module == DataCenterModule.schedule;
+
+  Widget? _recordImageFields() {
+    if (!_isRecordImageModule()) return null;
+    return RecordImagePicker(
+      images: _images,
+      onChanged: _changeRecordImages,
+      onAdd: _pickRecordImages,
+    );
+  }
+
+  Future<void> _pickRecordImages() async {
+    if (!mounted || _busy || _pickingImages || _addedImagesDiscarded) return;
+    final remaining = kMaxRecordImages - _images.length;
+    if (remaining <= 0) return;
+    setState(() {
+      _pickingImages = true;
+    });
+    final channel = ref.read(attachmentChannelProvider);
+    final store = ref.read(recordImageStoreProvider);
+    final cacheDirectoryProvider = ref.read(attachmentCacheDirectoryProvider);
+    AttachmentPickResult result;
+    try {
+      result = await channel.pickImages(remaining);
+    } on Object {
+      result = AttachmentPickResult.failed(
+        attachmentFailureOf(AttachmentErrorCode.failed),
+      );
+    }
+    var failure =
+        result.failure?.message ??
+        (result.itemFailures.isEmpty
+            ? null
+            : result.itemFailures.first.message);
+    final imported = <String>[];
+    for (final attachment in result.attachments) {
+      if (imported.length >= remaining) break;
+      String? name;
+      try {
+        name = await store.importImage(attachment);
+      } on Object {
+        name = null;
+      }
+      if (name == null) {
+        failure = '有图片没能保存到本机，请重试。';
+      } else {
+        imported.add(name);
+      }
+    }
+    await deleteAttachmentArtifacts(
+      result.attachments,
+      cacheDirectory: cacheDirectoryProvider,
+    );
+    if (_saveInFlight) {
+      await store.discardNew(imported);
+      return;
+    }
+    if (!mounted || _addedImagesDiscarded) {
+      await store.discardNew(imported);
+      return;
+    }
+    setState(() {
+      _pickingImages = false;
+    });
+    _addedImages.addAll(imported);
+    if (failure != null) {
+      setState(() {
+        _errorText = failure;
+        _errorFieldKey = null;
+      });
+    }
+    if (imported.isNotEmpty) {
+      setState(() {
+        _images.addAll(imported);
+      });
+    }
+  }
+
+  void _changeRecordImages(List<String> images) {
+    if (!mounted || _busy) return;
+    setState(() {
+      _images = List<String>.of(images);
+      _errorText = null;
+      _errorFieldKey = null;
+    });
+  }
+
+  void _discardUnsavedImages({bool allowInFlight = true}) {
+    if (_saveInFlight && !allowInFlight) return;
+    if (_addedImagesDiscarded) return;
+    _addedImagesDiscarded = true;
+    final names = List<String>.of(_addedImages);
+    _addedImages.clear();
+    if (names.isEmpty) return;
+    unawaited(ref.read(recordImageStoreProvider).discardNew(names));
+  }
+
+  Future<void> _cleanupAfterSaveSuccess(
+    List<String> saved,
+    Set<String> candidates,
+  ) async {
+    final store = ref.read(recordImageStoreProvider);
+    final expiry = ref.read(expiryRepositoryProvider);
+    final ledger = ref.read(ledgerRepositoryProvider);
+    final todo = ref.read(todoRepositoryProvider);
+    final schedule = ref.read(scheduleCommandsProvider).store;
+    final referenced = await referencedRecordImages(
+      expiry: () async =>
+          (await expiry.list(limit: null))
+              .expand((ExpiryRecord record) => record.images),
+      ledger: () async =>
+          (await ledger.list()).expand((LedgerRecord record) => record.images),
+      todo: () async =>
+          (await todo.list()).expand((TodoRecord record) => record.images),
+      schedule: () async => (await schedule.loadState()).events.expand(
+        (ScheduleEvent record) => record.images,
+      ),
+    );
+    await deleteUnreferencedRecordImages(
+      store,
+      candidates..removeAll(saved),
+      referenced,
+    );
   }
 
   // ── 脏稿返回保护（继续编辑 / 放弃本次修改） ────────────────────────────
@@ -1026,6 +1246,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   Future<void> _save() async {
     if (_busy) return;
+    if (_pickingImages) {
+      setState(() {
+        _errorText = '图片还在处理，请稍后再保存。';
+        _errorFieldKey = null;
+      });
+      return;
+    }
     setState(() {
       _errorText = null;
       _errorFieldKey = null;
@@ -1038,7 +1265,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       });
       final fieldKey = _errorFieldKey;
       if (fieldKey != null) {
-        _focusNode(fieldKey).requestFocus();
+        _revealAndFocusField(fieldKey);
       }
       return;
     }
@@ -1049,6 +1276,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     setState(() {
       _busy = true;
     });
+    _saveInFlight = true;
     String? failure;
     try {
       switch (widget.module) {
@@ -1084,7 +1312,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     } on Object {
       failure = '保存失败，内容仍保留。点击保存重试，不会重复新增。';
     }
-    if (!mounted) return;
+    _saveInFlight = false;
+    if (!mounted) {
+      if (failure != null) {
+        unawaited(ref.read(recordImageStoreProvider).discardNew(_addedImages));
+      }
+      return;
+    }
     // ⚠️ **批 10 · C08-2**：用户在「将清除隐藏组」确认框取消 → 静默中止
     //   （不落库、不报错、解除处理中态，输入全部保留）。
     if (failure == _kSaveCancelled) {
@@ -1101,10 +1335,19 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         _errorFieldKey = _fieldKeyForSaveFailure(errorMessage);
       });
       final fieldKey = _errorFieldKey;
-      if (fieldKey != null) _focusNode(fieldKey).requestFocus();
+      if (fieldKey != null) _revealAndFocusField(fieldKey);
       return;
     }
-    if (formRoute == null || !formRoute.isActive) return;
+    final savedImages = List<String>.of(_images);
+    final retiredImages = <String>{..._initialImages, ..._addedImages}
+      ..removeAll(savedImages);
+    _addedImagesDiscarded = true;
+    _addedImages.clear();
+    if (formRoute == null || !formRoute.isActive) {
+      unawaited(_cleanupAfterSaveSuccess(savedImages, retiredImages));
+      return;
+    }
+    unawaited(_cleanupAfterSaveSuccess(savedImages, retiredImages));
     if (formRoute.isCurrent) {
       navigator.pop(true);
     } else {
@@ -1164,6 +1407,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           : null,
       ackAt: existing?.ackAt,
       handledAt: existing?.handledAt,
+      images: List<String>.of(_images),
     );
     if (widget.id == null) {
       await repo.add(record);
@@ -1265,6 +1509,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       dateKey: _ctrl('date').text.trim(),
       note: _ctrl('note').text.trim(),
       edited: widget.id != null,
+      images: List<String>.of(_images),
     );
     if (widget.id == null) {
       await repo.add(record);
@@ -1279,6 +1524,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final reminder = _reminderPayload();
     final dueTimeText = _ctrl('dueTime').text.trim();
     final dueTime = dueTimeText.isEmpty ? null : dueTimeText;
+    final estimated = _parseEstimatedMinutes();
+    if (estimated == _invalidEstimatedMinutes) {
+      return '预估时长要是 5 到 480 分钟，按 5 分钟递增。';
+    }
     if (widget.id == null) {
       final outcome = await commands.add(
         title: _ctrl('title').text.trim(),
@@ -1287,6 +1536,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         note: _ctrl('note').text.trim(),
         dueTime: dueTime,
         reminder: reminder,
+        images: List<String>.of(_images),
+        estimatedMinutes: estimated,
       );
       return outcome.ok ? null : todoReasonText(outcome.reason);
     }
@@ -1297,6 +1548,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       'note': _ctrl('note').text.trim(),
       'dueTime': dueTime,
       'reminder': reminder,
+      'images': List<String>.of(_images),
+      if (estimated == null)
+        'estimatedMinutes': null
+      else
+        'estimatedMinutes': estimated,
     });
     return outcome.ok ? null : todoReasonText(outcome.reason);
   }
@@ -1355,7 +1611,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       final read = await ref.read(weightDisplayUnitProvider.future);
       unit = read.value ?? 'kg';
     }
-    final grams = weight_fn.weightToGrams(_ctrl('value').text.trim(), unit);
+    final valueText = _ctrl('value').text.trim();
+    final enteredValue = double.tryParse(valueText);
+    final grams =
+        widget.id != null &&
+            _weightOriginalGrams != null &&
+            _weightOriginalDisplayValue != null &&
+            unit == _weightUnit &&
+            enteredValue == _weightOriginalDisplayValue
+        ? _weightOriginalGrams!
+        : weight_fn.weightToGrams(valueText, unit);
     if (grams == null) return '体重要在 10.0 到 500.0 公斤之间。';
     final entry = WeightEntry(
       id: widget.id ?? '',
@@ -1537,6 +1802,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final note = _ctrl('note').text;
     final repeat = _pick('repeat') ?? 'none';
     final reminder = _reminderPayload();
+    final estimated = _parseEstimatedMinutes();
+    if (estimated == _invalidEstimatedMinutes) {
+      return '预估时长要是 5 到 480 分钟，按 5 分钟递增。';
+    }
     if (widget.id == null) {
       final outcome = await commands.add(
         title: title,
@@ -1548,6 +1817,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         note: note,
         repeat: repeat,
         reminder: reminder,
+        images: List<String>.of(_images),
+        estimatedMinutes: estimated,
       );
       return outcome.ok ? null : scheduleReasonText(outcome.reason);
     }
@@ -1566,6 +1837,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       note: note,
       repeat: repeat,
       reminder: reminder,
+      images: List<String>.of(_images),
+      estimatedMinutes: estimated,
+      clearEstimatedMinutes: estimated == null,
     );
     return outcome.ok ? null : scheduleReasonText(outcome.reason);
   }
@@ -1594,7 +1868,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(0, AppSpacing.sp2, 0, AppSpacing.sp3),
       decoration: BoxDecoration(
-        color: tokens.color('bg-chat'),
+        color: tokens.color('card'),
         border: Border(top: BorderSide(color: tokens.color('line'))),
       ),
       child: Column(
@@ -1640,7 +1914,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                     hintText: full ? '每条笔记最多 $maxTags 个标签' : '加个标签（1–10 个字）',
                     isDense: true,
                     filled: true,
-                    fillColor: tokens.color('card'),
+                    fillColor: tokens.color('bg'),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sp3,
                       vertical: AppSpacing.sp3,
@@ -1694,45 +1968,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     );
   }
 
-  /// 构造笔记页的简洁顶栏与保存动作。
-  ///
-  /// 顶栏与画布同用 bg-chat：参考页（小米笔记新建页）的顶栏、状态栏与正文
-  /// 是同一张连续的底，不在顶栏下方留一条全局 bg 色带。
-  PreferredSizeWidget _buildNotesAppBar(AppTokenSet tokens) {
-    return DataCenterAppBar(
-      title: '',
-      backgroundColor: tokens.color('bg-chat'),
-      actions: (!_loaded || _loadFailed)
-          ? null
-          : <Widget>[
-              SizedBox(
-                width: 56,
-                child: IconButton(
-                  key: const Key('dc-form-save'),
-                  onPressed: _busy ? null : _save,
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
-                  tooltip: _busy ? '正在保存…' : '保存',
-                  color: tokens.color('blue-d'),
-                  icon: _busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(value: 0.75),
-                        )
-                      : LineIcon(
-                          'check',
-                          size: 22,
-                          color: tokens.color('blue-d'),
-                        ),
-                ),
-              ),
-            ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
@@ -1745,35 +1980,80 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         final navigator = Navigator.of(context);
         final allowed = await _confirmLeave();
         if (!mounted || !allowed) return;
+        _discardUnsavedImages();
         navigator.pop(false);
       },
-      child: widget.module == DataCenterModule.notes
-          ? Scaffold(
-              backgroundColor: tokens.color('bg-chat'),
-              appBar: _buildNotesAppBar(tokens),
-              body: SafeArea(
-                child: !_loaded
-                    ? const DataCenterSkeleton(rows: 4)
-                    : _loadFailed
-                    ? DataCenterErrorState(
-                        message: _errorText ?? '这条记录读不出来，没法编辑。',
-                        onRetry: _retryLoad,
-                      )
-                    : Column(
+      child: Scaffold(
+        backgroundColor: tokens.color('bg'),
+        // dc-form 镜头：保存 = 顶栏「保存」tbtn + 内容底部整宽主钮**两处**，
+        // 共用同一 `_save`（同源校验、同一次提交）；载入失败不给任何保存口。
+        appBar: DataCenterAppBar(
+          title: '$verb${widget.module.title}',
+          backgroundColor: tokens.color('bg'),
+          actions: (!_loaded || _loadFailed)
+              ? null
+              : <Widget>[
+                  TextButton(
+                    key: const Key('dc-form-save-top'),
+                    onPressed: _busy ? null : _save,
+                    style: TextButton.styleFrom(
+                      foregroundColor: tokens.color('blue-d'),
+                      minimumSize: const Size(44, 44),
+                    ),
+                    child: const Text('保存'),
+                  ),
+                ],
+        ),
+        body: SafeArea(
+          child: !_loaded
+              ? const DataCenterSkeleton(rows: 4)
+              // ⚠️ **批 10 · C08-3**：编辑载入失败 → 如实失败态（无字段、
+              //   无保存条、重试重载），不伪装空表单。
+              : _loadFailed
+              ? DataCenterErrorState(
+                  message: _errorText ?? '这条记录读不出来，没法编辑。',
+                  onRetry: _retryLoad,
+                )
+              : Column(
+                  children: <Widget>[
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
                         children: <Widget>[
-                          if (_errorText != null)
+                          DataCenterCard(
+                            margin: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: AbsorbPointer(
+                                absorbing: _busy,
+                                child: ExcludeFocus(
+                                  excluding: _busy,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        '记录内容',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: tokens.color('text'),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      ..._buildFields(context, tokens),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (widget.module != DataCenterModule.notes &&
+                              _errorText != null &&
+                              _errorFieldKey == null) ...<Widget>[
+                            const SizedBox(height: AppSpacing.sp2),
                             Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.fromLTRB(
-                                AppSpacing.sp5,
-                                AppSpacing.sp2,
-                                AppSpacing.sp5,
-                                0,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sp3,
-                                vertical: AppSpacing.sp2,
-                              ),
+                              padding: const EdgeInsets.all(AppSpacing.sp2),
                               decoration: BoxDecoration(
                                 color: tokens.color('danger-bg'),
                                 borderRadius: BorderRadius.all(
@@ -1788,159 +2068,45 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                                 ),
                               ),
                             ),
-                          Expanded(
-                            child: AbsorbPointer(
-                              absorbing: _busy,
-                              child: ExcludeFocus(
-                                excluding: _busy,
-                                child: NoteEditorView(
-                                  titleController: _ctrl('title'),
-                                  bodyController: _ctrl('body'),
-                                  titleFocusNode: _focusNode('title'),
-                                  bodyFocusNode: _focusNode('body'),
-                                  errorText: null,
-                                  isBusy: _busy,
-                                  onTitleChanged: (_) => _clearNoteError(),
-                                  onBodyChanged: (_) => _clearNoteError(),
-                                  // ⚠️ P1-6：标签栏放画布可滚动区底部（随画布滚动），
-                                  //   不另占固定高度（小视口 + 大字号 + 键盘时不溢出）。
-                                  footer: _buildNoteTagBar(tokens),
-                                ),
-                              ),
-                            ),
-                          ),
+                          ],
                         ],
                       ),
-              ),
-            )
-          : Scaffold(
-              backgroundColor: tokens.color('bg'),
-              // dc-form 镜头：保存 = 顶栏「保存」tbtn + 内容底部整宽主钮**两处**，
-              // 共用同一 `_save`（同源校验、同一次提交）；载入失败不给任何保存口。
-              appBar: DataCenterAppBar(
-                title: '$verb${widget.module.title}',
-                actions: (!_loaded || _loadFailed)
-                    ? null
-                    : <Widget>[
-                        TextButton(
-                          key: const Key('dc-form-save-top'),
-                          onPressed: _busy ? null : _save,
-                          style: TextButton.styleFrom(
-                            foregroundColor: tokens.color('blue-d'),
-                            minimumSize: const Size(44, 44),
-                          ),
-                          child: const Text('保存'),
-                        ),
-                      ],
-              ),
-              body: SafeArea(
-                child: !_loaded
-                    ? const DataCenterSkeleton(rows: 4)
-                    // ⚠️ **批 10 · C08-3**：编辑载入失败 → 如实失败态（无字段、
-                    //   无保存条、重试重载），不伪装空表单。
-                    : _loadFailed
-                    ? DataCenterErrorState(
-                        message: _errorText ?? '这条记录读不出来，没法编辑。',
-                        onRetry: _retryLoad,
-                      )
-                    : Column(
-                        children: <Widget>[
-                          Expanded(
-                            child: ListView(
-                              padding: const EdgeInsets.all(AppSpacing.sp4),
-                              children: <Widget>[
-                                AbsorbPointer(
-                                  absorbing: _busy,
-                                  child: ExcludeFocus(
-                                    excluding: _busy,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: _buildFields(context, tokens),
-                                    ),
-                                  ),
-                                ),
-                                // dc-form 镜头常驻提示（shots-data.js:181）；与
-                                // 脏稿返回弹窗「未保存内容只在本页保留，不会自动
-                                // 提交。」措辞不同场景、不混淆（§4.4）。
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    4,
-                                    0,
-                                    4,
-                                    14,
-                                  ),
-                                  child: Text(
-                                    '保存即校验并落盘，不再多问一次；未保存内容只在本页保留。',
-                                    style: TextStyle(
-                                      fontSize: AppFontScale.bodySmall.size,
-                                      color: tokens.color('sub'),
-                                    ),
-                                  ),
-                                ),
-                                if (_errorText != null) ...<Widget>[
-                                  const SizedBox(height: AppSpacing.sp2),
-                                  Container(
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.sp2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: tokens.color('danger-bg'),
-                                      borderRadius: BorderRadius.all(
-                                        tokens.radius('r-sm'),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _errorText!,
-                                      style: TextStyle(
-                                        fontSize: AppFontScale.bodySmall.size,
-                                        color: tokens.color('danger'),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          _buildSaveBar(tokens),
-                        ],
-                      ),
-              ),
-            ),
+                    ),
+                    _buildSaveBar(tokens),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 
-  /// 底部保存条（主按钮 56dp；失败不清输入，可重试；与顶栏「保存」同一
-  /// `_save` 命令与校验——两入口同因失败 AUX-AC-31）。
   Widget _buildSaveBar(AppTokenSet tokens) {
     return Container(
       key: const Key('dc-form-save-bar'),
-      color: tokens.color('card'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sp4,
-        AppSpacing.sp3,
-        AppSpacing.sp4,
-        AppSpacing.sp4,
-      ),
-      child: SizedBox(
-        height: 56,
-        width: double.infinity,
-        child: FilledButton(
-          key: const Key('dc-form-save'),
-          onPressed: _busy ? null : _save,
-          style: FilledButton.styleFrom(
-            backgroundColor: tokens.color('blue'),
-            foregroundColor: tokens.color('chart-text'),
-            textStyle: TextStyle(
-              fontSize: AppFontScale.body.size,
-              fontWeight: FontWeight.w600,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+      color: tokens.color('bg'),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 6,
+        children: [
+          FilledButton(
+            key: const Key('dc-form-save'),
+            onPressed: _busy ? null : _save,
+            style: recordActionStyle(tokens, primary: true),
+            child: Text(
+              _busy
+                  ? '正在保存…'
+                  : widget.id == null
+                  ? '保存记录'
+                  : '保存修改',
             ),
           ),
-          child: Text(_busy ? '正在保存…' : '保存'),
-        ),
+          OutlinedButton(
+            onPressed: _busy ? null : () => Navigator.maybePop(context),
+            style: recordActionStyle(tokens),
+            child: const Text('取消'),
+          ),
+        ],
       ),
     );
   }
@@ -1960,7 +2126,19 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.sleep:
         return _sleepFields(context, tokens);
       case DataCenterModule.notes:
-        return <Widget>[];
+        return [
+          NoteEditorView(
+            titleController: _ctrl('title'),
+            bodyController: _ctrl('body'),
+            titleFocusNode: _focusNode('title'),
+            bodyFocusNode: _focusNode('body'),
+            errorText: _errorText,
+            isBusy: _busy,
+            onTitleChanged: (_) => _clearNoteError(),
+            onBodyChanged: (_) => _clearNoteError(),
+            footer: _buildNoteTagBar(tokens),
+          ),
+        ];
       case DataCenterModule.habits:
         return _habitsFields(context, tokens);
       case DataCenterModule.schedule:
@@ -1985,6 +2163,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final hasError = _hasFieldError(key);
     final errorSide = _fieldSideColor(tokens, key);
     return Padding(
+      key: _fieldAnchor(key),
       padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1999,9 +2178,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           const SizedBox(height: AppSpacing.sp1),
           Container(
             decoration: BoxDecoration(
-              color: tokens.color('block'),
+              color: tokens.color('bg'),
               borderRadius: BorderRadius.all(tokens.radius('r-md')),
-              border: errorSide == null ? null : Border.all(color: errorSide),
+              border: Border.all(color: errorSide ?? tokens.color('line')),
             ),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp3),
             child: TextField(
@@ -2057,50 +2236,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               ),
             ),
           ],
+          ?_fieldErrorText(tokens, key),
         ],
       ),
     );
   }
 
   /// 行内 seg chips 直选（dc-form 镜头 `.seg`：选中蓝底白字、可换行）。
-  Widget _segField(
-    AppTokenSet tokens, {
-    required String label,
-    required String key,
-    required List<(String, String)> options, // (value, 显示名)
-  }) {
-    final current = _pick(key);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('sub'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sp1),
-          Wrap(
-            spacing: AppSpacing.sp2,
-            runSpacing: AppSpacing.sp2,
-            children: <Widget>[
-              for (final (String, String) option in options)
-                DataCenterChip(
-                  label: option.$2,
-                  selected: current == option.$1,
-                  onTap: () => _setChoice(key, option.$1),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 选择行（打开既有 `showSettingsChoice` 居中选择器；取消不丢外层表单）。
   Widget _choiceField(
     BuildContext context,
     AppTokenSet tokens, {
@@ -2109,7 +2251,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     required List<(String, String)> options, // (value, 显示名)
     String emptyText = '未选',
   }) {
-    final current = _pick(key);
+    final current =
+        _pick(key) ??
+        (key == 'dateMode'
+            ? 'direct'
+            : key == 'categoryId'
+            ? ''
+            : null);
     final display = options
         .firstWhere(
           ((String, String) o) => o.$1 == current,
@@ -2117,6 +2265,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         )
         .$2;
     return Padding(
+      key: _fieldAnchor(key),
       padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2157,7 +2306,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('block'),
+                  color: tokens.color('bg'),
                   borderRadius: BorderRadius.all(tokens.radius('r-md')),
                   border: _fieldBorder(tokens, key),
                 ),
@@ -2185,6 +2334,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               ),
             ),
           ),
+          ?_fieldErrorText(tokens, key),
         ],
       ),
     );
@@ -2200,6 +2350,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   }) {
     final value = _ctrl(key).text;
     return Padding(
+      key: _fieldAnchor(key),
       padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2235,7 +2386,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('block'),
+                  color: tokens.color('bg'),
                   borderRadius: BorderRadius.all(tokens.radius('r-md')),
                   border: _fieldBorder(tokens, key),
                 ),
@@ -2278,6 +2429,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               ),
             ),
           ),
+          ?_fieldErrorText(tokens, key),
         ],
       ),
     );
@@ -2332,7 +2484,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                   vertical: AppSpacing.sp2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.color('block'),
+                  color: tokens.color('bg'),
                   borderRadius: BorderRadius.all(tokens.radius('r-md')),
                   border: _fieldBorder(tokens, key),
                 ),
@@ -2358,6 +2510,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
               ),
             ),
           ),
+          ?_fieldErrorText(tokens, key),
         ],
       ),
     );
@@ -2371,20 +2524,19 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         const <ExpiryCategory>[];
     final mode = _pick('dateMode') ?? 'direct';
     final fields = <Widget>[
-      _textField(tokens, label: '物品名（必填，1–30 字）', key: 'name', hint: '如：牛奶'),
-      // ⚠️ dc-form 镜头：分类与到期方式改**行内 seg chips 直选**；
-      //   showSettingsChoice 居中选择器保留给其余域（方向 / 单位 / 提醒 /
-      //   声音）不改。
-      _segField(
+      _textField(tokens, label: '物品名（必填）', key: 'name', hint: '如：牛奶'),
+      _choiceField(
+        context,
         tokens,
-        label: '分类',
+        label: '分类（物品）',
         key: 'categoryId',
         options: <(String, String)>[
           ('', '未分类'),
           for (final category in categories) (category.id, category.name),
         ],
       ),
-      _segField(
+      _choiceField(
+        context,
         tokens,
         label: '到期方式',
         key: 'dateMode',
@@ -2446,7 +2598,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ),
         );
     }
-    return fields;
+    return <Widget>[...fields, ?_recordImageFields()];
   }
 
   // ── 账目 ──────────────────────────────────────────────────────────────
@@ -2491,6 +2643,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       ),
       _dateField(context, tokens, label: '日期（默认今天；不能记未来）', key: 'date'),
       _textField(tokens, label: '备注（可空）', key: 'note', hint: '如：午餐'),
+      ?_recordImageFields(),
     ];
   }
 
@@ -2522,6 +2675,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         ],
       ),
       _textField(tokens, label: '备注（可空）', key: 'note'),
+      _textField(
+        tokens,
+        label: '预估时长（分钟，可空；5–480，按 5 分钟递增）',
+        key: 'estimatedMinutes',
+        hint: '如：30',
+      ),
       _choiceField(
         context,
         tokens,
@@ -2572,7 +2731,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     //   到底会不会建立、顺延到哪、为什么不会建立。
     fields.add(_reminderPreview(tokens));
     fields.add(_hintLine(tokens, '预览按当前设备时区与全局设置现算；保存后按命令层重新计划。'));
-    return fields;
+    return <Widget>[...fields, ?_recordImageFields()];
   }
 
   // ── 日程（P1-1） ──────────────────────────────────────────────────────
@@ -2616,6 +2775,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         ],
       ),
       _textField(tokens, label: '备注（可空，最多 200 字）', key: 'note'),
+      _textField(
+        tokens,
+        label: '预估时长（分钟，可空；5–480，按 5 分钟递增）',
+        key: 'estimatedMinutes',
+        hint: '如：30',
+      ),
       _choiceField(
         context,
         tokens,
@@ -2660,7 +2825,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       ),
     );
     fields.add(_hintLine(tokens, '新建时不单独配置按开始时提醒；编辑时不改动原提醒。'));
-    return fields;
+    return <Widget>[...fields, ?_recordImageFields()];
   }
 
   // ── 体重 ──────────────────────────────────────────────────────────────
