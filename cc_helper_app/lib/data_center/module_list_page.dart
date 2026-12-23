@@ -221,7 +221,6 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
       backgroundColor: tokens.color('bg'),
       appBar: DataCenterAppBar(
         title: widget.module.listTitle,
-        showBack: false,
         actions: [
           if (searchable)
             IconButton(

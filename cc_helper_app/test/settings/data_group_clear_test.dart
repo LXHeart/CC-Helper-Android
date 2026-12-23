@@ -880,7 +880,7 @@ void main() {
         }
 
         // **不等清空完成**，立刻返回离开设置页（容器随宿主页存活）。
-        await tester.pageBack();
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(SettingsPage), findsNothing, reason: '前提：设置页已卸载');
 

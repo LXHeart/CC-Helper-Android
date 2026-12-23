@@ -763,7 +763,7 @@ void main() {
       await tester.tap(find.text('进数据中心'));
       await _settle(tester);
       expect(find.text('3'), findsOneWidget, reason: '清空前账目计数 = 3');
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
 
       // ② 进设置 → 点「清空账目」→ **取消**（AUX-AC-14 取消则全保留）。
@@ -785,7 +785,7 @@ void main() {
       expect(find.text('要清空记账吗？'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await _settle(tester);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
 
       // ③ 回数据中心 → 数值**原样**（取消 = 什么都没做）。
@@ -850,7 +850,7 @@ void main() {
       expect(find.text('3'), findsOneWidget, reason: '账目计数 = 3');
 
       // ② 退出（回到首页）。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.text('进数据中心'), findsOneWidget);
 

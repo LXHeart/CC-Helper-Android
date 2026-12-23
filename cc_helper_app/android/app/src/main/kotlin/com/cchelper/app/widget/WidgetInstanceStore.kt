@@ -9,9 +9,10 @@ data class WidgetInstanceConfig(
     val grouping: String = "followApp",
     val habitId: String = "",
     val spendRange: String = "today",
+    val style: WidgetStyle = WidgetStyle.PAPER,
 ) {
     fun toJson() = JSONObject().put("range", range).put("grouping", grouping)
-        .put("habitId", habitId).put("spendRange", spendRange).toString()
+        .put("habitId", habitId).put("spendRange", spendRange).put("style", style.key).toString()
 
     companion object {
         fun parse(raw: String?): WidgetInstanceConfig = try {
@@ -21,8 +22,19 @@ data class WidgetInstanceConfig(
                 obj.optString("grouping").takeIf { it in setOf("followApp", "date", "module") } ?: "followApp",
                 DashboardWidgetProvider.stringOrEmpty(obj, "habitId"),
                 obj.optString("spendRange").takeIf { it in setOf("today", "month") } ?: "today",
+                WidgetStyle.fromKey(obj.optString("style")) ?: WidgetStyle.PAPER,
             )
         } catch (_: Exception) { WidgetInstanceConfig() }
+    }
+}
+
+enum class WidgetStyle(val key: String, val label: String) {
+    PAPER("paper", "松绿手帐"),
+    MOSAIC("mosaic", "彩色拼图"),
+    DUSK("dusk", "暮色山湖");
+
+    companion object {
+        fun fromKey(key: String?) = entries.firstOrNull { it.key == key }
     }
 }
 

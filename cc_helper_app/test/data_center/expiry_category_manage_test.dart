@@ -564,7 +564,7 @@ void main() {
           await tester.tap(find.text(title));
           await _settle(tester);
           expect(find.text(name), findsWidgets);
-          await tester.pageBack();
+          await tester.binding.handlePopRoute();
           await _settle(tester);
         }
       }

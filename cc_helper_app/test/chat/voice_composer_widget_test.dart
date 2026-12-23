@@ -1691,7 +1691,7 @@ void main() {
       );
 
       // 返回对话页：提示行没有残留。
-      await tester.tap(find.byTooltip('返回'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsNothing);
       expect(find.byType(ChatPage), findsOneWidget);

@@ -146,13 +146,13 @@ void main() {
     await tester.tap(find.byKey(const Key('note-history-entry-0')));
     await _settle(tester);
     expect(find.text('甲正文'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.byType(NoteHistoryPage), findsNothing);
     expect(find.text('甲改后的正文'), findsOneWidget);
 
     // 回列表：甲刚改过 → 排到最上面。
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.byType(ModuleListPage), findsOneWidget);
     expect(

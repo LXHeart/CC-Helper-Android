@@ -1,29 +1,3 @@
-// ============================================================================
-// settings/widget_gallery_page.dart —— 桌面小组件画廊页（方向 C · 提案 §5.3）
-// ----------------------------------------------------------------------------
-// 依据：docs/design/redesign-2026-12-06/proposal-c.md §5.3（设置入口、画廊页、
-//       选中后添加到桌面、手动路径）+ 原型 shots-widgets.js（widget-gallery /
-//       widget-gallery-pick / widget-gallery-done / widget-gallery-manual）。
-//
-// 【口径】
-//   · 「所有的小部件」严格 = AndroidManifest 注册的 provider（原六类 + 五种新卡片）
-//     （`kWidgetGalleryItems`）；名称复用 `widget_title_*` 六串；
-//   · 预览产出 = **Flutter 重绘 mock**（RemoteViews 无法在 Flutter 内渲染），
-//     按 `widget_*.xml` 的 minWidth/minHeight 等比缩（缺省 0.66，窄屏再收）；
-//     卡区注明「预览示意，实际以桌面渲染为准」；mock 数据为虚构示意
-//     （提案 §4），不读任何真实业务数据；
-//   · 一键添加 = `AppWidgetManager.requestPinAppWidget`：**只发起系统钉选
-//     请求**，添加与否由用户在启动器确认，**不能静默添加**（AD-021 口径
-//     下桌面写入面不变）；启动器不支持 → 四步手动引导（原型 manual 镜头）；
-//   · 「已添加态」= `addedWidgetCount > 0`（如实读个数，读不到当 0）。
-//
-// 【纪律】
-//   · **零裸色值**：颜色一律取自 `tokens/app_tokens.dart`；
-//   · mock 内字号 / 间距按原型像素（缩放 mock，非 AppFontScale 语义字阶），
-//     页面文案（提示 / 底栏 / 步骤）仍走字阶令牌；
-//   · 状态不只靠颜色：已添加态有文字说明，不只给徽章。
-// ============================================================================
-
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +8,7 @@ import '../widgets/line_icons.dart';
 import 'settings_widgets.dart';
 import 'widget_gallery_channel.dart';
 
-/// 画廊条目（六类小组件；与 `widget_*.xml` / `widget_title_*` 一一对应）。
+/// 画廊条目（11 类小组件；与 `widget_*.xml` / `widget_title_*` 一一对应）。
 class WidgetGalleryItem {
   /// 构造条目。
   const WidgetGalleryItem({
@@ -51,7 +25,7 @@ class WidgetGalleryItem {
   /// 稳定 id（测试定位用）。
   final String key;
 
-  /// 显示名（**复用 `widget_title_*` 六串，逐字一致**）。
+  /// 显示名（**复用 `widget_title_*` 名称，逐字一致**）。
   final String name;
 
   /// 用途及动作边界（与 Android `widget_description_*` 保持一致）。
@@ -72,7 +46,7 @@ class WidgetGalleryItem {
   /// 目标格高（`targetCellHeight`）。
   final int cellHeight;
 
-  /// 设计宽度（六类 `minWidth` 均为 250dp）。
+  /// 设计宽度（四格 `minWidth` 均为 250dp）。
   double get designWidth => cellWidth == 2 ? 144 : 250;
 
   /// 底栏格数说明（如「4×4 格」；与 `widget_*.xml` 实值一致）。
@@ -196,7 +170,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   ),
 ];
 
-/// 桌面小组件画廊页（2 列六类预览；选中后底部「添加到桌面」）。
+/// 桌面小组件画廊页（2 列11 类预览；选中后底部「添加到桌面」）。
 class WidgetGalleryPage extends ConsumerStatefulWidget {
   /// 构造画廊页。
   const WidgetGalleryPage({super.key});
@@ -212,6 +186,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
 
   /// 选中条目下标（null = 未选；未选不显示底栏，同原型）。
   int? _selected;
+  WidgetStyle _style = WidgetStyle.paper;
 
   /// 启动器是否支持一键钉选（**null = 还没读到**；OV-3 不假装）。
   bool? _pinSupported;
@@ -293,7 +268,10 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
     final channel = ref.read(widgetGalleryChannelProvider);
     setState(() => _busy = true);
     try {
-      final initiated = await channel.pinWidget(item.providerClass);
+      final initiated = await channel.pinWidget(
+        item.providerClass,
+        style: _style,
+      );
       if (!mounted || _selected != index) return;
       if (!initiated) {
         setState(() {
@@ -326,6 +304,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
       body: SafeArea(
         child: Column(
           children: <Widget>[
+            _styleSelector(tokens),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -364,7 +343,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                       AppSpacing.sp3,
                     ),
                     child: Text(
-                      '预览示意，格数与实际大小由桌面决定。',
+                      '预览示意，格数与实际大小由桌面决定。点桌面卡片的 ⋮ 可单独换样式。',
                       style: TextStyle(
                         fontSize: AppFontScale.micro.size,
                         height: AppFontScale.micro.lineHeight,
@@ -382,6 +361,42 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
               _bottomBar(tokens, kWidgetGalleryItems[_selected!]),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _styleSelector(AppTokenSet tokens) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          for (final style in WidgetStyle.values)
+            Expanded(
+              child: Semantics(
+                selected: _style == style,
+                child: TextButton(
+                  key: Key('widget-style-${style.name}'),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _style = style;
+                          _pinInitiated = false;
+                        }),
+                  style: TextButton.styleFrom(
+                    backgroundColor: _style == style
+                        ? tokens.color('green')
+                        : null,
+                    foregroundColor: tokens.color(
+                      _style == style ? 'on-green' : 'sub',
+                    ),
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  child: FittedBox(child: Text(style.label)),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -494,6 +509,10 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
       label: '${item.name}小组件',
       child: InkWell(
         key: Key('widget-gallery-item-${item.key}'),
+        // 选中态由预览的圆角描边和勾表示，避免在卡片和名称后铺矩形水波纹。
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
         onTap: _busy ? null : () => _select(index),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -552,7 +571,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
         border: Border.all(color: tokens.color('bg'), width: 2),
       ),
       child: Center(
-        child: LineIcon('check', size: 14, color: tokens.color('chart-text')),
+        child: LineIcon('check', size: 14, color: tokens.color('on-green')),
       ),
     );
   }
@@ -581,224 +600,9 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
             child: Transform.scale(
               scale: scale,
               alignment: Alignment.topLeft,
-              child: _mockCard(tokens, item),
+              child: _CardPreview(item: item, style: _style),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  /// 重绘 mock 卡（**虚构示意数据**，按原型 shots-widgets.js 六卡画法）。
-  ///
-  /// ⚠️ 画在 250×designHeight 设计尺寸上，由 [_preview] 统一缩放；
-  ///   switch 全枚举六类、无 default（新增类别漏画时由穷举性检查揪出）。
-  Widget _mockCard(AppTokenSet tokens, WidgetGalleryItem item) {
-    final children = <Widget>[];
-    // 头部：16px 图标 + 14/600 标题（+ 可选计数）。
-    children.add(
-      Row(
-        children: <Widget>[
-          LineIcon(item.iconKey, size: 16, color: tokens.color('text')),
-          const SizedBox(width: 6),
-          Text(
-            item.name,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: tokens.color('text'),
-              fontFamilyFallback: AppFontScale.sansStack,
-            ),
-          ),
-          const Spacer(),
-          if (item.key == 'todo')
-            _mockCount(tokens, '今天 2 · 逾期 1')
-          else if (item.key == 'items')
-            _mockCount(tokens, '今天到期 1'),
-        ],
-      ),
-    );
-    switch (item.key) {
-      case 'todo':
-        children.add(_mockRow(tokens, '取快递', '今天 15:00'));
-        children.add(_mockRow(tokens, '交水电费', '已逾期 1 天', topLine: true));
-        children.add(_mockFoot(tokens, '另有 3 条，打开查看'));
-      case 'items':
-        children.add(_mockRow(tokens, '牛奶', '还剩 1 天'));
-        children.add(_mockFoot(tokens, '另有 2 条，打开查看'));
-      case 'notes':
-        children.add(_mockRow(tokens, '买猫粮要买无谷的', '更新于 12-05'));
-        children.add(_mockFoot(tokens, '更新于 09:00'));
-      case 'habits':
-        children.add(_mockRow(tokens, '每天喝八杯水', '今天未打卡 · 连续 6 天'));
-        children.add(
-          _mockRow(tokens, '每天读书 20 分钟', '今天已打卡 · 连续 2 天', topLine: true),
-        );
-        children.add(_mockFoot(tokens, '更新于 09:00'));
-      case 'ledger':
-        children.add(_mockBig(tokens, '1,286.50'));
-        children.add(_mockFoot(tokens, '12 月 · 更新于 09:00'));
-      case 'schedule':
-        children.add(_mockFoot(tokens, '今天 · 模块分组 · 3 项'));
-        children.add(_mockRow(tokens, '取快递', '待办 · 16:00 · 完成'));
-        children.add(_mockRow(tokens, '牛奶', '今天到期 · 查看'));
-        children.add(_mockFoot(tokens, '查看全部安排'));
-      case 'single_habit':
-        children.add(_mockRow(tokens, '阅读', '今天未打卡'));
-        children.add(_mockFoot(tokens, '连续 4 天 · 打卡'));
-      case 'spend':
-        children.add(_mockFoot(tokens, '今日支出'));
-        children.add(_mockBig(tokens, '¥36.00'));
-        children.add(_mockCount(tokens, '本月 ¥386.00'));
-      case 'overview':
-        children.add(_mockFoot(tokens, '今天 · 模块分组 · 3 项'));
-        children.add(_mockRow(tokens, '取快递', '待办 · 16:00 · 完成'));
-        children.add(_mockRow(tokens, '牛奶', '今天到期 · 查看'));
-        children.add(_mockFoot(tokens, '阅读 · 今天未打卡'));
-        children.add(_mockBig(tokens, '¥36.00'));
-        children.add(_mockFoot(tokens, '今日支出 · 本月 ¥386.00'));
-      case 'quick_actions':
-        children.clear();
-        children.add(
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final entry in [
-                ('yen', '记账'),
-                ('check', '待办'),
-                ('note', '笔记'),
-                ('filter', '工具'),
-              ])
-                Column(
-                  children: [
-                    LineIcon(entry.$1, size: 16, color: tokens.color('blue-d')),
-                    const SizedBox(height: 4),
-                    Text(
-                      entry.$2,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: tokens.color('text'),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        );
-      case 'weight':
-        children.add(_mockBig(tokens, '68.4'));
-        children.add(_mockFoot(tokens, 'kg · 较上次 -0.2'));
-    }
-    return Container(
-      width: item.designWidth,
-      height: item.designHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: tokens.color('card'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      ),
-    );
-  }
-
-  /// mock 头部计数（12/500 sub，原型 `.wcount`）。
-  Widget _mockCount(AppTokenSet tokens, String text) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: tokens.color('sub'),
-        fontFamilyFallback: AppFontScale.sansStack,
-      ),
-    );
-  }
-
-  /// mock 一行（15/500 标题 + 12 sub 说明；[topLine] = 行顶发丝线，
-  /// 原型 `.wrow + .wrow` 的 border-top）。
-  Widget _mockRow(
-    AppTokenSet tokens,
-    String title,
-    String subtitle, {
-    bool topLine = false,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: topLine ? tokens.color('line') : tokens.color('card'),
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              height: 1.35,
-              color: tokens.color('text'),
-              fontFamilyFallback: AppFontScale.sansStack,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              color: tokens.color('sub'),
-              fontFamilyFallback: AppFontScale.sansStack,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// mock 大数字（26/700，原型 `.wn`；与 [AppFontScale.num] 同值）。
-  Widget _mockBig(AppTokenSet tokens, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            height: 1.2,
-            color: tokens.color('text'),
-            fontFamilyFallback: AppFontScale.sansStack,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// mock 尾注（12 sub，原型 `.ws`）。
-  Widget _mockFoot(AppTokenSet tokens, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          height: 1.45,
-          color: tokens.color('sub'),
-          fontFamilyFallback: AppFontScale.sansStack,
         ),
       ),
     );
@@ -830,14 +634,24 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (added)
-                    Text(
-                      '已添加到桌面，可在桌面长按调整大小',
-                      style: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        height: AppFontScale.bodySmall.lineHeight,
-                        color: tokens.color('sub'),
-                        fontFamilyFallback: AppFontScale.sansStack,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextButton(
+                          key: const Key('widget-gallery-add-another'),
+                          onPressed: _busy ? null : _pinSelected,
+                          child: Text('再添加一张 · ${_style.label}'),
+                        ),
+                        Text(
+                          '已添加到桌面，可在桌面长按调整大小',
+                          style: TextStyle(
+                            fontSize: AppFontScale.bodySmall.size,
+                            height: AppFontScale.bodySmall.lineHeight,
+                            color: tokens.color('sub'),
+                            fontFamilyFallback: AppFontScale.sansStack,
+                          ),
+                        ),
+                      ],
                     )
                   else ...<Widget>[
                     Text.rich(
@@ -915,8 +729,8 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                 key: const Key('widget-gallery-pin-button'),
                 onPressed: _busy ? null : _pinSelected,
                 style: FilledButton.styleFrom(
-                  backgroundColor: tokens.color('blue'),
-                  foregroundColor: tokens.color('chart-text'),
+                  backgroundColor: tokens.color('green'),
+                  foregroundColor: tokens.color('on-green'),
                   minimumSize: const Size(44, 48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(tokens.radius('r-pill')),
@@ -933,4 +747,365 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
       ),
     );
   }
+}
+
+/// 画廊只显示示例数据，桌面配置页用本张卡片的实际数据预览。
+class _CardPreview extends StatelessWidget {
+  const _CardPreview({required this.item, required this.style});
+
+  final WidgetGalleryItem item;
+  final WidgetStyle style;
+
+  static const _examples = {
+    'todo': [('交水电费', '逾期 1 天'), ('取快递', '今天 15:00'), ('寄出礼物', '今天')],
+    'items': [
+      ('鲜牛奶', '今天到期'),
+      ('鸡蛋', '还剩 3 天'),
+      ('生菜', '还剩 5 天'),
+      ('冷萃咖啡', '还剩 7 天'),
+    ],
+    'notes': [
+      ('周末去湖边露营', '09:12'),
+      ('买猫粮要选无谷的', '昨天'),
+      ('给家里添一盏灯', '12/20'),
+      ('年末读书清单', '12/18'),
+    ],
+    'habits': [('阅读 20 分钟', '连续 4 天'), ('喝八杯水', '连续 6 天'), ('饭后散步', '连续 2 天')],
+    'schedule': [
+      ('项目例会', '09:30 · 日程'),
+      ('取快递', '15:00 · 待办'),
+      ('牛奶到期', '今天 · 物品'),
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final paper = PineTokens.of(Theme.of(context).brightness);
+    final dusk = style == WidgetStyle.dusk;
+    final mosaic = style == WidgetStyle.mosaic;
+    final key = item.key;
+    final ink = dusk ? WidgetPreviewColors.duskText : paper.color('text');
+    final sub = dusk ? WidgetPreviewColors.duskSub : paper.color('sub');
+    final accent = dusk
+        ? WidgetPreviewColors.duskAccent
+        : mosaic
+        ? WidgetPreviewColors.mosaicAccent(dark)
+        : paper.color('green');
+    final tiles = WidgetPreviewColors.tiles(dark);
+    final base = switch (style) {
+      WidgetStyle.paper => paper.color('card'),
+      WidgetStyle.dusk => WidgetPreviewColors.duskSurface(dark),
+      WidgetStyle.mosaic => switch (key) {
+        'single_habit' => tiles[1],
+        'ledger' || 'spend' => tiles[0],
+        'weight' => tiles[3],
+        _ => WidgetPreviewColors.mosaicSurface(dark),
+      },
+    };
+    Widget label(
+      String text, {
+      double size = 14,
+      Color? color,
+      bool bold = false,
+    }) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: size,
+        height: 1.25,
+        fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+        color: color ?? ink,
+      ),
+    );
+    Widget detail(String text) => label(text, size: 11, color: sub);
+    Widget tile(Widget child, Color? color) => Container(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      alignment: Alignment.centerLeft,
+      child: child,
+    );
+    Widget icon(String name) => LineIcon(name, size: 17, color: accent);
+    final children = <Widget>[];
+    if (key == 'quick_actions') {
+      const entries = [
+        ('wallet', '记账'),
+        ('todo', '待办'),
+        ('note', '笔记'),
+        ('widgets', '工具'),
+      ];
+      children.add(
+        Expanded(
+          child: Row(
+            spacing: 5,
+            children: [
+              for (final (i, action) in entries.indexed)
+                Expanded(
+                  child: tile(
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          icon(action.$1),
+                          const SizedBox(height: 5),
+                          label(action.$2, size: 12),
+                        ],
+                      ),
+                    ),
+                    mosaic ? tiles[i] : null,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      children.add(
+        Row(
+          children: [
+            icon(item.iconKey),
+            const SizedBox(width: 6),
+            Expanded(
+              child: label(
+                key == 'single_habit'
+                    ? '阅读'
+                    : key == 'spend'
+                    ? '今日支出'
+                    : item.name,
+                bold: true,
+              ),
+            ),
+            icon('more'),
+          ],
+        ),
+      );
+      if (key == 'single_habit') {
+        children.addAll([
+          const Spacer(),
+          if (style == WidgetStyle.paper)
+            Row(
+              spacing: 7,
+              children: [
+                for (var i = 0; i < 5; i++)
+                  Transform.rotate(
+                    angle: .35,
+                    child: Container(
+                      width: 9,
+                      height: 21,
+                      decoration: BoxDecoration(
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        color: i < 4 ? accent : paper.color('line'),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 6),
+          label('连续 4 天', size: mosaic ? 21 : 13, bold: true),
+          const Spacer(),
+          tile(
+            Center(
+              child: label('今天打卡', size: 12, color: Colors.white, bold: true),
+            ),
+            dusk ? WidgetPreviewColors.duskAction : paper.color('blue'),
+          ),
+        ]);
+      } else if (key == 'spend' || key == 'weight' || key == 'ledger') {
+        children.addAll([
+          const Spacer(),
+          label(
+            switch (key) {
+              'spend' => '¥36.00',
+              'ledger' => '1,286.50',
+              _ => '68.4 kg',
+            },
+            size: 26,
+            bold: true,
+          ),
+          const SizedBox(height: 9),
+          detail(switch (key) {
+            'spend' => '本月 ¥1,286.50',
+            'ledger' => '12 月 · 更新于 09:00',
+            _ => '较上次 −0.2 kg',
+          }),
+          const Spacer(),
+        ]);
+      } else {
+        final rows = _examples[key == 'overview' ? 'schedule' : key]!;
+        final grid = mosaic && (key == 'items' || key == 'notes');
+        final colors = switch (key) {
+          'items' => [4, 0, 1, 3],
+          'notes' => [0, 2, 3, 1],
+          'todo' => [4, 3, 2],
+          'habits' => [3, 1, 0],
+          _ => [2, 3, 4],
+        };
+        Widget entry(int index) {
+          final (title, subtitle) = rows[index];
+          final highlighted =
+              index == 0 &&
+              (key == 'notes' || dusk && (key == 'todo' || key == 'items'));
+          return tile(
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      label(title, bold: true),
+                      const SizedBox(height: 3),
+                      detail(subtitle),
+                    ],
+                  ),
+                ),
+                if (!grid && (key == 'habits' || key == 'todo'))
+                  icon(index == 1 ? 'check' : 'todo'),
+              ],
+            ),
+            mosaic
+                ? tiles[colors[index]]
+                : highlighted
+                ? (dusk ? WidgetPreviewColors.duskBlock : paper.color('block'))
+                : null,
+          );
+        }
+
+        for (var i = 0; i < rows.length; i += grid ? 2 : 1) {
+          children.add(const SizedBox(height: 5));
+          children.add(
+            Expanded(
+              child: grid
+                  ? Row(
+                      spacing: 6,
+                      children: [
+                        Expanded(child: entry(i)),
+                        Expanded(child: entry(i + 1)),
+                      ],
+                    )
+                  : entry(i),
+            ),
+          );
+        }
+        if (key == 'overview') {
+          children.add(const SizedBox(height: 8));
+          children.add(
+            SizedBox(
+              height: 78,
+              child: Row(
+                spacing: 6,
+                children: [
+                  Expanded(
+                    child: tile(
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          label('阅读 · 4 天', bold: true),
+                          const SizedBox(height: 8),
+                          label('打卡', color: accent),
+                        ],
+                      ),
+                      mosaic ? tiles[1] : null,
+                    ),
+                  ),
+                  Expanded(
+                    child: tile(
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          detail('今日支出'),
+                          label('¥36.00', size: 20, bold: true),
+                          detail('本月 ¥1,286.50'),
+                        ],
+                      ),
+                      mosaic
+                          ? tiles[0]
+                          : dusk
+                          ? WidgetPreviewColors.duskBlock
+                          : paper.color('block'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+      }
+    }
+    return Container(
+      key: Key('preview-${item.key}-${style.name}'),
+      decoration: BoxDecoration(
+        color: base,
+        borderRadius: BorderRadius.circular(
+          style == WidgetStyle.paper ? 15 : 24,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (dusk && item.cellWidth > 2 && item.cellHeight > 1)
+            const Positioned(
+              right: 0,
+              top: 0,
+              child: CustomPaint(size: Size(115, 48), painter: _LakePainter()),
+            ),
+          Padding(
+            padding: EdgeInsets.all(key == 'quick_actions' ? 7 : 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LakePainter extends CustomPainter {
+  const _LakePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const sun = Offset(65, 22);
+    canvas.drawCircle(
+      sun,
+      46,
+      Paint()
+        ..shader = const RadialGradient(colors: WidgetPreviewColors.sunset)
+            .createShader(Rect.fromCircle(center: sun, radius: 46)),
+    );
+    canvas.drawCircle(sun, 7, Paint()..color = WidgetPreviewColors.sun);
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 32)
+        ..lineTo(29, 22)
+        ..lineTo(69, 39)
+        ..lineTo(115, 18)
+        ..lineTo(115, 48)
+        ..quadraticBezierTo(49, 48, 0, 32),
+      Paint()..color = WidgetPreviewColors.farPeak,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(31, 39)
+        ..lineTo(73, 41)
+        ..lineTo(115, 24)
+        ..lineTo(115, 48)
+        ..quadraticBezierTo(60, 48, 31, 39),
+      Paint()..color = WidgetPreviewColors.nearPeak,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LakePainter oldDelegate) => false;
 }

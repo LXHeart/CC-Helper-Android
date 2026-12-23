@@ -468,3 +468,104 @@ abstract final class BriefingColors {
   /// 睡眠月亮。
   static const Color moon = Color(0xFFFFF1BB);
 }
+
+/// 松绿手帐使用同一组纸色、墨色和强调色，危险操作沿用应用的警示色。
+abstract final class PineTokens {
+  /// 浅色纸面。
+  static final light = AppTokenSet('light', {
+    ...AppTokens.light.values,
+    'card': '#FDFEFD',
+    'text': '#1C302C',
+    'sub': '#61736B',
+    'line': '#DFE8E2',
+    'block': '#E9F3EC',
+    'blue-bg': '#E9F3EC',
+    'ok-bg': '#E9F3EC',
+    'ok': '#286450',
+    'blue-d': '#286450',
+    'blue': '#286450',
+    'green': '#286450',
+    'send': '#246245',
+    'sh1': '0 2px 7px rgba(35,63,50,.11)',
+  });
+
+  /// 深色纸面。
+  static final dark = AppTokenSet('dark', {
+    ...AppTokens.dark.values,
+    'card': '#172925',
+    'text': '#E3EFE9',
+    'sub': '#AABDB6',
+    'line': '#30463F',
+    'block': '#244039',
+    'blue-bg': '#244039',
+    'ok-bg': '#244039',
+    'ok': '#9ADDBA',
+    'blue-d': '#9ADDBA',
+    'blue': '#286450',
+    'green': '#9ADDBA',
+    'send': '#347856',
+  });
+
+  /// 使用当前页面的明暗模式。
+  static AppTokenSet of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+}
+
+/// 桌面小组件画廊的彩色拼图与暮色山湖配色。
+abstract final class WidgetPreviewColors {
+  /// 彩色拼图的五种底色，依次为黄、绿、紫、蓝、橙。
+  static List<Color> tiles(bool dark) => dark
+      ? const [
+          Color(0xFF544215),
+          Color(0xFF164535),
+          Color(0xFF403576),
+          Color(0xFF204365),
+          Color(0xFF613424),
+        ]
+      : const [
+          Color(0xFFFFEB9A),
+          Color(0xFFC7F2DA),
+          Color(0xFFDFDBFF),
+          Color(0xFFCCE7FF),
+          Color(0xFFFFDCCA),
+        ];
+
+  /// 拼图图标与强调色。
+  static Color mosaicAccent(bool dark) =>
+      dark ? const Color(0xFFE6E0FF) : const Color(0xFF393281);
+
+  /// 拼图底色。
+  static Color mosaicSurface(bool dark) =>
+      dark ? const Color(0xFF1C2030) : const Color(0xFFFFFFFF);
+
+  /// 山湖底色。
+  static Color duskSurface(bool dark) =>
+      dark ? const Color(0xFF111A34) : const Color(0xFF192542);
+
+  /// 山湖正文。
+  static const duskText = Color(0xFFFCFAFF);
+
+  /// 山湖次要文字。
+  static const duskSub = Color(0xFFC8CFE9);
+
+  /// 山湖强调色。
+  static const duskAccent = Color(0xFFB6F5DE);
+
+  /// 打卡按钮。
+  static const duskAction = Color(0xFF436286);
+
+  /// 山湖高亮行。
+  static const duskBlock = Color(0xFF36436B);
+
+  /// 晚霞渐变。
+  static const sunset = [Color(0xFFA996A5), Color(0x006F65A2)];
+
+  /// 夕阳。
+  static const sun = Color(0xFFFFE8BE);
+
+  /// 远山。
+  static const farPeak = Color(0xFF243457);
+
+  /// 近山。
+  static const nearPeak = Color(0xFF14203C);
+}

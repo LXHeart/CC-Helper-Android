@@ -98,7 +98,7 @@ void main() {
         expect(find.byType(ExtraPanguPage), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const Key('settings-topbar-back')));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
     }
 

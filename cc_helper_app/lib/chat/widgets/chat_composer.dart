@@ -349,6 +349,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   /// 相机钮：附件能力打开 → 调起相机；没打开 → 保留「暂不可用」兜底提示。
   void _onCameraTap() {
+    _focusNode.unfocus();
     _closePanel();
     if (!kAttachmentsEnabled) {
       _showActionHint(ChatCopy.cameraNotAvailable);
@@ -375,6 +376,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       _showFeedback(ChatCopy.attachmentAllQuotasReached);
       return;
     }
+    _focusNode.unfocus();
     setState(() => _panelOpen = !_panelOpen);
     if (_panelOpen) unawaited(_refreshPhotoAccess());
   }

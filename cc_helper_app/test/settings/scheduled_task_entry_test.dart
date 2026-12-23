@@ -11,7 +11,7 @@
 //
 // 【覆盖】
 //   A  设置页出现「定时任务」组与「定时任务中心」入口行（行值 = 任务数、
-//      行说明含「关机 / 强停后到点不执行」），点行进入中心页；
+//      问号含「关机 / 强停后到点不执行」），点行进入中心页；
 //   B  中心页按 nextRunAt 升序、暂停置底；行上有失败原因原文与「暂停期间
 //      错过 N 次」；页脚有系统边界文案；
 //   C  删除走界面确认门：未确认不删；确认后删除且文案含「历史执行结果随
@@ -325,7 +325,7 @@ void main() {
     // 本批更新为 13 组，见 settings_widget_gallery_entry_test.dart）。
     expect(find.text('定时任务'), findsOneWidget);
 
-    // 入口行：标题 / 右值 = 任务总数 / 说明含系统边界文案。
+    // 入口行只显示标题与计数，点问号后才有执行说明。
     final rowFinder = find.ancestor(
       of: find.text('定时任务中心'),
       matching: find.byType(SettingsRow),
@@ -333,11 +333,22 @@ void main() {
     expect(rowFinder, findsOneWidget);
     final row = tester.widget<SettingsRow>(rowFinder);
     expect(row.valueText, '4 条', reason: '右值 = 任务总数（读失败时不显示计数）');
+    expect(row.description, isNull);
+    expect(find.textContaining(kScheduledTaskTimingNote), findsNothing);
+    expect(find.textContaining(kScheduledTaskCenterBoundaryNote), findsNothing);
+    final help = find.byTooltip('定时任务说明');
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(kScheduledTaskTimingNote), findsOneWidget);
     expect(
-      row.description,
-      contains('强停后到点不执行'),
-      reason: '系统边界文案如实写在行说明里（设计 §5 :619）',
+      find.textContaining(kScheduledTaskCenterBoundaryNote),
+      findsOneWidget,
     );
+    await tester.tap(find.text('知道了'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
 
     await tester.scrollUntilVisible(
       find.text('定时任务中心'),

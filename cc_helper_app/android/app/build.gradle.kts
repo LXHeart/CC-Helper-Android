@@ -32,6 +32,15 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    // GitHub 直接分发 APK。压缩原生库，安装时由 Android 解压本机所需的架构。
+    packaging.jniLibs {
+        useLegacyPackaging = true
+        // 分包时语音插件会额外带入 32 位 x86 库，Flutter 正式版没有对应引擎。
+        excludes += "lib/x86/**"
+    }
+    // 按架构打包时同时生成通用包，供现有应用内更新和固定下载链接使用。
+    splits.abi.isUniversalApk = true
+
     compileOptions {
         // §1.3 flutter_local_notifications 23.0.3 前提：core library desugaring
         // （插件 README「Gradle setup」：v10+ 依赖 desugaring 支持定时通知向后兼容）。

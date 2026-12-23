@@ -1669,9 +1669,9 @@ void main() {
         expect(cached.existsSync(), isFalse, reason: '前提：预置的附件缓存文件确实被删');
 
         // 回到对话页：附件缓存文件已随目录一起没了 → 附件条同步摘掉。
-        await tester.tap(find.byTooltip('返回'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('返回'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       } else {
         // 确认框关闭；清空在途——按 [leave] 卡在不同的真实 IO 上（FakeAsync 下
@@ -1698,9 +1698,9 @@ void main() {
         }
 
         // **不等清空完成**，立刻返回对话页（设置页卸载；应用与容器都还在）。
-        await tester.tap(find.byTooltip('返回'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('返回'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
 
         // 让真实 IO 走完 → `_clearAll` 的续体在设置页**已卸载**之后才执行。

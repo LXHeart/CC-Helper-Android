@@ -162,6 +162,17 @@ void main() {
 
     final viewAction = find.byKey(const Key('card-action-view'));
     expect(viewAction, findsOneWidget, reason: 'habits 卡应有「查看」动作');
+    final input = find.byKey(const Key('chat-input'));
+    await tester.enterText(input, '明天继续');
+    await tester.pumpAndSettle();
+    // 在 Android 上收起键盘仍可能保留编辑焦点。
+    tester.testTextInput.hide();
+    expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
+    expect(
+      tester.getTopLeft(find.text('目标')).dy,
+      tester.getTopLeft(find.text('创建日')).dy,
+    );
+    expect(find.text('名称'), findsNothing);
     await tester.tap(viewAction);
     await tester.pumpAndSettle();
 
@@ -173,6 +184,15 @@ void main() {
     );
     expect(detail!.module, DataCenterModule.habits, reason: '模块 = habits');
     expect(detail.id, isNotEmpty, reason: 'S05-1：深链带业务 id（直达该条，非首页）');
+    expect(find.byTooltip('返回'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, '明天继续');
+    expect(tester.widget<TextField>(input).focusNode!.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.tap(input);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
   });
 
   /// S01-2（页面外壳改版）：对话页无顶栏 + 状态栏样式由对话页自己接管。

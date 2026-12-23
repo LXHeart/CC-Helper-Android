@@ -2,7 +2,7 @@
 // chat/widgets/attachment_composer_parts.dart —— 输入区附件面板与横向缩略条
 // ----------------------------------------------------------------------------
 // 原型结构：
-//   · 附件面板：纵向「相机 / 相册 / 文件」+ 照片区（计数、全部、最近照片网格）；
+//   · 附件面板：横排「相册 / 相机 / 文件」+ 可下滑的最近照片网格；
 //   · 横向缩略条：图片缩略块、文件卡（名称 + 类型/大小）、右上角移除钮；
 //   · 缺文件 / 缓存被清理时在缩略块上明确标「已失效」；
 //   · 长 PDF 的截页说明与出网说明放在缩略条下方，不挤进缩略块。
@@ -461,15 +461,15 @@ class AttachmentPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final tokens = PineTokens.of(Theme.of(context).brightness);
     return Container(
       key: const Key('chat-attachment-panel'),
       margin: const EdgeInsets.only(bottom: 8),
       constraints: const BoxConstraints(maxHeight: 380),
       decoration: BoxDecoration(
         color: tokens.color('card'),
-        borderRadius: BorderRadius.all(tokens.radius('r-lg')),
-        border: Border.all(color: tokens.color('line')),
+        borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+        boxShadow: tokens.shadow('sh1'),
       ),
       clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(
@@ -478,31 +478,34 @@ class AttachmentPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            _action(
-              tokens,
-              key: const Key('attachment-action-camera'),
-              icon: 'camera',
-              label: ChatCopy.attachmentPanelCamera,
-              onTap: onCamera,
+            Row(
+              children: [
+                _action(
+                  tokens,
+                  key: const Key('attachment-action-album'),
+                  icon: 'image',
+                  label: ChatCopy.attachmentPanelAlbum,
+                  onTap: onAlbum,
+                ),
+                _action(
+                  tokens,
+                  key: const Key('attachment-action-camera'),
+                  icon: 'camera',
+                  label: ChatCopy.attachmentPanelCamera,
+                  onTap: onCamera,
+                ),
+                _action(
+                  tokens,
+                  key: const Key('attachment-action-file'),
+                  icon: 'file',
+                  label: ChatCopy.attachmentPanelFile,
+                  onTap: onFile,
+                ),
+              ],
             ),
             Divider(height: 1, color: tokens.color('line')),
-            _action(
-              tokens,
-              key: const Key('attachment-action-album'),
-              icon: 'image',
-              label: ChatCopy.attachmentPanelAlbum,
-              onTap: onAlbum,
-            ),
-            Divider(height: 1, color: tokens.color('line')),
-            _action(
-              tokens,
-              key: const Key('attachment-action-file'),
-              icon: 'file',
-              label: ChatCopy.attachmentPanelFile,
-              onTap: onFile,
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 0, 4),
+              padding: const EdgeInsets.only(left: 4),
               child: Row(
                 children: <Widget>[
                   Expanded(
@@ -534,6 +537,7 @@ class AttachmentPanel extends StatelessWidget {
                     key: const Key('attachment-open-album'),
                     onPressed: onOpenAlbum,
                     style: TextButton.styleFrom(
+                      foregroundColor: tokens.color('green'),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(44, 44),
                     ),
@@ -556,26 +560,29 @@ class AttachmentPanel extends StatelessWidget {
     required String label,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      key: key,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: <Widget>[
-            const SizedBox(width: 6),
-            LineIcon(icon, size: 22, color: tokens.color('text')),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
+    return Expanded(
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            children: [
+              LineIcon(icon, size: 18, color: tokens.color('green')),
+              Text(
                 label,
                 style: TextStyle(
-                  fontSize: AppFontScale.body.size,
+                  fontSize: AppFontScale.action.size,
+                  fontWeight: FontWeight.w600,
                   color: tokens.color('text'),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -681,11 +688,14 @@ class AttachmentPanel extends StatelessWidget {
   Widget _recentGrid(BuildContext context, AppTokenSet tokens) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 6.0;
-        final tile = ((constraints.maxWidth - gap * 3) / 4).clamp(48.0, 76.0);
+        const gap = 5.0;
+        final columns = (constraints.maxWidth / 80).floor().clamp(4, 12);
+        final tile = (constraints.maxWidth - gap * (columns - 1)) / columns;
         final pixels = (tile * MediaQuery.devicePixelRatioOf(context)).ceil();
         return SizedBox(
-          height: tile * 2 + gap,
+          height: !hasMore && recentPhotos.length <= columns
+              ? tile
+              : tile * 2 + gap,
           child: NotificationListener<ScrollUpdateNotification>(
             onNotification: (event) {
               if (hasMore &&
@@ -698,12 +708,12 @@ class AttachmentPanel extends StatelessWidget {
             },
             child: GridView.builder(
               key: const Key('attachment-panel-recent-grid'),
-              scrollDirection: Axis.horizontal,
+              // 最新照片靠近输入栏，手指从上往下滑即可翻到更早的照片。
               reverse: true,
               primary: false,
               padding: EdgeInsets.zero,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
                 mainAxisSpacing: gap,
                 crossAxisSpacing: gap,
               ),
@@ -752,7 +762,7 @@ class AttachmentPanel extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected
                   ? tokens.color('send')
@@ -761,7 +771,7 @@ class AttachmentPanel extends StatelessWidget {
             ),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+            borderRadius: BorderRadius.circular(8),
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[

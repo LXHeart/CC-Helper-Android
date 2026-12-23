@@ -36,7 +36,7 @@
 //   ④ 候选卡动作：确认 → pending→active（0.7 / expiresAt=null）、卡原地收口；
 //      不用记 → 条目删除 + 冷却表写入、卡收口；
 //   ⑤ 未确认提议不进发送上下文（快照 / 偏好段不含该条）；
-//   ⑥ `CardModule.preferenceCandidate` 渲染：三处 switch（名称 / 图标 / 身份色）
+//   ⑥ `CardModule.preferenceCandidate` 渲染：名称、图标和松绿手帐配色
 //      各出正确值；⑦ 过期时长按 `settingsPrefsProvider` 档位换算
 //      （30 / 90 / 180，脏值回退 90）。
 //
@@ -237,11 +237,7 @@ class _TextPayloadLoader extends AttachmentPayloadLoader {
       notes.addAll(payload.notes);
     }
     return AttachmentLoadResult.loaded(
-      AttachmentPayload(
-        text: texts.join('\n\n'),
-        images: images,
-        notes: notes,
-      ),
+      AttachmentPayload(text: texts.join('\n\n'), images: images, notes: notes),
     );
   }
 
@@ -599,7 +595,6 @@ void main() {
       expect(read.items, isEmpty, reason: '每轮至多 1 条：只取第一条，第一条非法即丢弃、不继续处理后续候选');
       expect(llm.callCount, 1, reason: '摘出后不再续跑');
     });
-
   });
 
   // ── 步骤 13：规则路接线 + 候选卡（工单 §5 步骤 12 ①②）──────────────────
@@ -1413,9 +1408,7 @@ void main() {
 
   // ── 步骤 13：CardModule.preferenceCandidate 渲染（工单 §5 步骤 12 ⑧）────
   group('候选卡渲染（CardModule.preferenceCandidate）', () {
-    testWidgets('三处 switch：模块名「偏好」/ 图标 brain / 身份色 accent-5；状态与两动作文案', (
-      tester,
-    ) async {
+    testWidgets('模块名「偏好」/ 图标 brain / 松绿手帐配色；状态与两动作文案', (tester) async {
       const tokens = AppTokens.light;
       await tester.pumpWidget(
         MaterialApp(
@@ -1448,21 +1441,12 @@ void main() {
       expect(find.text('不用记'), findsOneWidget);
       expect(find.text('来源：模型在对话中提议'), findsOneWidget);
 
-      // _accentOf 分支：模块徽章描边用 accent-5。
-      final hasAccent5Border = tester
-          .widgetList<Container>(find.byType(Container))
-          .any((container) {
-            final decoration = container.decoration;
-            if (decoration is! BoxDecoration) return false;
-            final border = decoration.border;
-            return border is Border &&
-                border.top.color == tokens.color('accent-5');
-          });
-      expect(
-        hasAccent5Border,
-        isTrue,
-        reason: '_accentOf(preferenceCandidate) == accent-5',
+      final badge = tester.widget<LineIcon>(
+        find.byWidgetPredicate(
+          (widget) => widget is LineIcon && widget.name == 'brain',
+        ),
       );
+      expect(badge.color, PineTokens.light.color('green'));
     });
   });
 

@@ -4,7 +4,12 @@
      白名单不保证删除线 → 灰字 + 蓝勾表达，不画删除线）；写失败行 = 行内
      「没打上，重试」。勾选圈 / 撤销的动态色由 provider 按投影 theme 设置
      （白底静态资源 + setColorFilter 染色 / setTextColor）。首行分隔线由 provider 置 GONE。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <ImageView android:id="@+id/widget_patch" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:layout_marginVertical="2dp"
+        android:src="@drawable/widget_tile" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout
     android:id="@+id/widget_row_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -38,7 +43,7 @@
                 android:id="@+id/widget_row_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:ellipsize="end"
                 android:textSize="15sp"
                 android:fontFamily="sans-serif-medium" />
@@ -120,3 +125,4 @@
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>

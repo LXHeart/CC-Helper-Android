@@ -180,7 +180,7 @@ void main() {
       expect(find.text('恢复提醒'), findsOneWidget);
 
       // 列表行值补「先别提醒」状态（dc 行：值 + 底色胶囊都写「先别提醒」）。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.text('先别提醒'), findsOneWidget, reason: '行尾只显示一次提醒状态');
 
@@ -227,7 +227,7 @@ void main() {
       );
 
       // 列表：已处理默认不混主列表（PRD §5.6），经「已处理」chip 查看。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.text('牛奶'), findsNothing, reason: '已处理不混在主列表');
       await tester.tap(find.text('已处理'));

@@ -121,7 +121,7 @@ void main() {
     await tester.tap(find.text('桌面小组件'));
     await tester.pumpAndSettle();
     expect(find.byType(WidgetGalleryPage), findsOneWidget);
-    expect(find.text('预览示意，格数与实际大小由桌面决定。'), findsOneWidget);
+    expect(find.text('预览示意，格数与实际大小由桌面决定。点桌面卡片的 ⋮ 可单独换样式。'), findsOneWidget);
     expect(find.byKey(const Key('widget-gallery-item-todo')), findsOneWidget);
   });
 }

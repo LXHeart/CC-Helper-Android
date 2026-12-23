@@ -327,6 +327,19 @@ void main() {
       expect(find.byKey(const Key('attachment-action-camera')), findsOneWidget);
       expect(find.byKey(const Key('attachment-action-album')), findsOneWidget);
       expect(find.byKey(const Key('attachment-action-file')), findsOneWidget);
+      final albumRect = tester.getRect(
+        find.byKey(const Key('attachment-action-album')),
+      );
+      final cameraRect = tester.getRect(
+        find.byKey(const Key('attachment-action-camera')),
+      );
+      final fileRect = tester.getRect(
+        find.byKey(const Key('attachment-action-file')),
+      );
+      expect(albumRect.center.dy, cameraRect.center.dy);
+      expect(fileRect.center.dy, cameraRect.center.dy);
+      expect(albumRect.right, lessThanOrEqualTo(cameraRect.left));
+      expect(cameraRect.right, lessThanOrEqualTo(fileRect.left));
 
       await tester.tap(find.byKey(_attach));
       await tester.pumpAndSettle();
@@ -449,7 +462,7 @@ void main() {
   });
 
   group('附件面板 · 最近照片', () {
-    testWidgets('右滑可跨页选图，返回首列后保留编号', (tester) async {
+    testWidgets('向下滑可跨页选图，返回首行后保留编号', (tester) async {
       album.photos = List.generate(34, (i) => _photo(i + 1));
       album.processedById = {
         1: _image(name: 'first.jpg'),
@@ -463,7 +476,7 @@ void main() {
       await tester.tap(find.byKey(const Key('attachment-recent-photo-1')));
       await tester.pumpAndSettle();
       for (var i = 0; i < 6; i++) {
-        await tester.drag(grid, const Offset(310, 0));
+        await tester.drag(grid, const Offset(0, 220));
         await tester.pumpAndSettle();
       }
       expect(album.queryCalls, 3);
@@ -473,7 +486,7 @@ void main() {
         [1],
         [34],
       ]);
-      await tester.drag(grid, const Offset(-1800, 0));
+      await tester.drag(grid, const Offset(0, -1800));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const Key('attachment-recent-order-1')),

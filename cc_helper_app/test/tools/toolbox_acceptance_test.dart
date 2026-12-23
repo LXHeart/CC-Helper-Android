@@ -174,7 +174,7 @@ void main() {
       expect(find.byType(LocalToolsPage), findsNothing);
       expect(find.byType(Scaffold), findsWidgets);
       expect(tester.takeException(), isNull, reason: '${entry.title} 打开无异常');
-      await tester.tap(find.byKey(const Key('settings-topbar-back')));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(LocalToolsPage), findsOneWidget);
     }

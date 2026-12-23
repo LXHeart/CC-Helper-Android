@@ -519,9 +519,9 @@ void main() {
       await tester.tap(find.text('JSON 格式化'));
       await tester.pumpAndSettle();
       expect(find.byType(KitDevToolPage), findsOneWidget);
-      // 返回（SettingsTopBar 返回钮 Tooltip 'Back'，tester.pageBack 兼容），
+      // 系统返回，
       // 清掉搜索词回浏览态。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '');
       await tester.pumpAndSettle();

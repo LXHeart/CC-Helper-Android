@@ -161,7 +161,7 @@ void main() {
     await _settle(tester);
     await tester.enterText(find.byType(TextField).first, '夜跑');
     await tester.pump();
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.text('放弃本次修改？'), findsOneWidget);
     await tester.tap(find.text('放弃本次修改'));

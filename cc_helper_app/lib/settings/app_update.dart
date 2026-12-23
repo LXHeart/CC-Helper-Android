@@ -1,3 +1,4 @@
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -5,12 +6,23 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 const _repo = 'LXHeart/CC-Helper-Android';
-const _apk = 'CC-Android.apk';
+const _universal = 'CC-Android.apk';
+const Map<Abi, String> _deviceApks = {
+  Abi.androidArm64: 'CC-Android-arm64-v8a.apk',
+  Abi.androidArm: 'CC-Android-armeabi-v7a.apk',
+  Abi.androidX64: 'CC-Android-x86_64.apk',
+};
 const _channel = MethodChannel('cc_helper/app_update');
 
 /// GitHub 正式版。标签与 pubspec 的完整版本一致，比较时只用 Android 构建号。
 class AndroidRelease {
-  const AndroidRelease._(this.version, this.notes, this.size, this.sha256);
+  const AndroidRelease._(
+    this.version,
+    this.notes,
+    this.apk,
+    this.size,
+    this.sha256,
+  );
 
   /// 版本名和构建号，例如 0.2.1+18。
   final String version;
@@ -18,14 +30,21 @@ class AndroidRelease {
   /// 发布者填写的更新说明。
   final String notes;
 
-  /// 通用 APK 的字节数。
+  /// 匹配当前进程架构的 APK，缺失时回退到通用包。
+  final String apk;
+
+  /// 所选 APK 的字节数。
   final int size;
 
   /// GitHub 上传时计算的文件摘要。
   final String sha256;
 
   /// 返回 null 表示本机版本已覆盖该发布。缺失安装包与没有更新分开处理。
-  static AndroidRelease? newerThan(Map<String, dynamic> data, int installed) {
+  static AndroidRelease? newerThan(
+    Map<String, dynamic> data,
+    int installed, {
+    Abi? abi,
+  }) {
     final tag = data['tag_name'];
     if (data['draft'] != false ||
         data['prerelease'] != false ||
@@ -36,28 +55,33 @@ class AndroidRelease {
     final build = int.parse(tag.split('+').last);
     if (build <= installed) return null;
     final assets = data['assets'];
+    AndroidRelease? fallback;
     if (assets is List) {
+      final preferred = _deviceApks[abi ?? Abi.current()];
       for (final asset in assets) {
         if (asset case {
-          'name': _apk,
+          'name': final String name,
           'state': 'uploaded',
           'size': final int size,
           'digest': final String digest,
         }) {
-          if (size > 0 &&
-              size <= 512 * 1024 * 1024 &&
-              RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(digest)) {
-            final body = data['body'];
-            return AndroidRelease._(
-              tag.substring(1),
-              body is String ? body.trim() : '',
-              size,
-              digest.substring(7),
-            );
-          }
+          if (name != preferred && name != _universal) continue;
+          if (size <= 0 || size > 512 * 1024 * 1024) continue;
+          if (!RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(digest)) continue;
+          final body = data['body'];
+          final release = AndroidRelease._(
+            tag.substring(1),
+            body is String ? body.trim() : '',
+            name,
+            size,
+            digest.substring(7),
+          );
+          if (name == preferred) return release;
+          fallback = release;
         }
       }
     }
+    if (fallback != null) return fallback;
     throw const FormatException('新版安装包或校验信息尚未就绪，请稍后重试。');
   }
 }
@@ -114,7 +138,7 @@ class AppUpdates {
     }
   }
 
-  /// 只从固定仓库取通用包。下载完成后原子改名，授权返回时可复用并重新校验。
+  /// 只从固定仓库下载选中的包。完成后原子改名，授权返回时可复用并重新校验。
   Future<void> prepare(
     AndroidRelease release,
     void Function(int) progress,
@@ -138,7 +162,7 @@ class AppUpdates {
       final tag = Uri.encodeComponent('v${release.version}');
       try {
         await _client.download(
-          'https://github.com/$_repo/releases/download/$tag/$_apk',
+          'https://github.com/$_repo/releases/download/$tag/${release.apk}',
           part.path,
           cancelToken: token,
           onReceiveProgress: (received, _) {

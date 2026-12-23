@@ -674,9 +674,8 @@ void main() {
       expect(find.byType(TodayPage), findsOneWidget);
       expect(find.text('取快递'), findsOneWidget);
       expect(find.byKey(const Key('schedule-grouping-setting')), findsNothing);
-      final backButton = find.byTooltip('Back');
-      expect(backButton, findsOneWidget);
-      await tester.tap(backButton);
+      expect(find.byTooltip('Back'), findsNothing);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(TodayPage), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -747,7 +746,7 @@ Future<void> chooseGrouping(WidgetTester tester, String name) async {
   await tester.ensureVisible(choice);
   await tester.tap(choice);
   await tester.pumpAndSettle();
-  await tester.pageBack();
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
 }
 

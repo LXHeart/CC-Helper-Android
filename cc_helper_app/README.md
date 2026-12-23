@@ -7,7 +7,7 @@
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
 桌面小组件；当前界面采用方向 C“留白极简”（AD-046/047），最新检查与验证见 [本轮报告](../docs/development/reports/2026-12-06-direction-c-check.md)。历史批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
-**当前实际应用版本为 `0.2.1+18`**（以 [pubspec.yaml](pubspec.yaml) 为准，versionName 为 `0.2.1`，versionCode 为 `18`）。
+**当前实际应用版本为 `0.2.2+19`**（以 [pubspec.yaml](pubspec.yaml) 为准，versionName 为 `0.2.2`，versionCode 为 `19`）。
 
 | 已落定 | 内容 |
 | --- | --- |
@@ -46,7 +46,7 @@ node tool/check_android_design_spec.mjs  # design-spec.md 正文只引用真源�
 npm test                 # test:android → flutter test --concurrency=1
 npm run check            # check:android → flutter analyze --no-pub + flutter test --concurrency=1 + 令牌/对比度/裸色守卫
 npm run analyze:android  # flutter analyze --no-pub
-npm run build:android:release # flutter build apk --release，签名配置见下文
+npm run build:android:release # 同时生成通用包和三种架构包，签名配置见下文
 ```
 
 默认工程检查不包含 APK 构建或真实 Android GUI 验收。旧小程序 UI、微信 IDE 配置与专用测试工具已从工程中移除。
@@ -65,9 +65,10 @@ Android 覆盖升级要求包名和签名一致。正式版签名证书的 SHA-2
 在本机 `cc_helper_app/android/key.properties` 填写 `storeFile`（密钥库绝对路径）、`storePassword`、`keyAlias`、`keyPassword`，每行一项，格式为 `名称=值`。Git 已忽略此文件。缺少此文件时，本地 release 构建沿用调试签名。
 
 1. 递增 [pubspec.yaml](pubspec.yaml) 中 `+` 后的构建号，同步 [kAppVersion](lib/settings/settings_models.dart) 和本文版本，提交并推送对应源代码。
-2. 在 `cc_helper_app/` 执行 `flutter build apk --release`。用 Android SDK 的 `apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk` 核对签名。把这个通用包复制为 `CC-Android.apk`。
-3. 打开 [新建 Release](https://github.com/LXHeart/CC-Helper-Android/releases/new)，选中对应提交，标签填 `v` 加完整版本，例如 `v0.2.1+18`。填写更新说明，上传 `CC-Android.apk`，确认上传完成后发布为最新正式版。
-4. 从旧版的 **设置 → 关于与数据说明 → 检查更新** 验证。客户端读取最新正式版的标签和 GitHub 生成的 SHA-256 摘要，核对包名、签名与版本，再交给 Android 安装。每次更新沿用同一文件名，首次发布后可分享[固定下载链接](https://github.com/LXHeart/CC-Helper-Android/releases/latest/download/CC-Android.apk)。
+2. 在仓库根目录执行 `npm run build:android:release`，产物在 `cc_helper_app/build/app/outputs/flutter-apk/`。逐个用 `apksigner verify --print-certs 文件名.apk` 核对签名，用 `aapt dump badging 文件名.apk` 确认四个包的版本名和构建号都与发布标签一致。
+3. 将通用包 `app-release.apk` 复制为 `CC-Android.apk`，供旧版更新和[固定下载链接](https://github.com/LXHeart/CC-Helper-Android/releases/latest/download/CC-Android.apk)使用。将 `app-<架构>-release.apk` 分别复制为 `CC-Android-arm64-v8a.apk`、`CC-Android-armeabi-v7a.apk` 和 `CC-Android-x86_64.apk`。
+4. 打开 [新建 Release](https://github.com/LXHeart/CC-Helper-Android/releases/new)，选中对应提交，标签填 `v` 加完整版本，例如 `v0.2.1+18`。填写更新说明，上传四个包，确认上传完成后发布为最新正式版。
+5. 从旧版的 **设置 → 关于与数据说明 → 检查更新** 验证。支持按架构更新的客户端优先选择匹配当前进程的包，缺少可用的对应包时选择通用包。下载后核对 GitHub 提供的 SHA-256 摘要、包名、签名与版本，再交给 Android 安装。
 
 ## 分层纪律（计划 §1.1 末段）
 

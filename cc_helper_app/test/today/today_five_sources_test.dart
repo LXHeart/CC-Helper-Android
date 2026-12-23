@@ -117,7 +117,7 @@ void main() {
       tester.widget<ModuleDetailPage>(find.byType(ModuleDetailPage)).id,
       first.id,
     );
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(ModuleDetailPage), findsNothing);
 
@@ -174,7 +174,7 @@ void main() {
     await harness.container
         .read(todoRepositoryProvider)
         .add(TodoRecord(id: '', title: '买灯泡', dueDate: todayIso()));
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     expect(find.byType(ModuleFormPage), findsNothing);

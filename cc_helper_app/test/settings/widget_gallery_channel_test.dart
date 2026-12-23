@@ -57,7 +57,14 @@ void main() {
     expect(received.single.method, 'pinWidget');
     final args = received.single.arguments! as Map<Object?, Object?>;
     expect(args, containsPair('providerClass', todoClass));
-    expect(args, hasLength(1), reason: '参数名与 Kotlin 一致（仅 providerClass）');
+    expect(args, containsPair('style', 'paper'));
+    for (final style in WidgetStyle.values) {
+      expect(await impl.pinWidget(todoClass, style: style), isTrue);
+      expect(received.last.arguments, {
+        'providerClass': todoClass,
+        'style': style.name,
+      });
+    }
 
     install((MethodCall call) async => false);
     expect(await impl.pinWidget(todoClass), isFalse, reason: '请求被拒 → 如实 false');

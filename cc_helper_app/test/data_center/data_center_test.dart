@@ -1113,7 +1113,7 @@ void main() {
       await _settle(tester);
       expect(find.byKey(const Key('ledger-budget-line')), findsOneWidget);
       expect(find.text('登记订阅'), findsOneWidget);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.byKey(const Key('dc-budget-entry')), findsOneWidget);
     });

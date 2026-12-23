@@ -135,7 +135,8 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
         // 「撤销超窗」不是本次操作出错，而是这条待办已经不可撤销的既有状态：
         // 重建时说明行（见 build）会给出同一句，这里不写进 _error——否则它
         // 会残留到窗口恢复（如系统时钟回拨）后，和可点的「撤销完成」并存。
-        final undoWindowExpired = widget.module == CardModule.todo &&
+        final undoWindowExpired =
+            widget.module == CardModule.todo &&
             undo &&
             outcome.reason == errUndoWindowExpired;
         setState(() {
@@ -172,10 +173,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
     await _runDelete(module);
   }
 
-  Future<bool> _askDeleteConfirm(
-    DataCenterModule module,
-    String name,
-  ) async {
+  Future<bool> _askDeleteConfirm(DataCenterModule module, String name) async {
     _confirming = true;
     try {
       final copy = deleteConfirmCopyOf(module, name: name);
@@ -201,9 +199,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
     try {
       switch (module) {
         case DataCenterModule.ledger:
-          final ok = await ref
-              .read(ledgerRepositoryProvider)
-              .remove(widget.id);
+          final ok = await ref.read(ledgerRepositoryProvider).remove(widget.id);
           if (ok) {
             done = '这笔记账已删除';
           } else {
@@ -211,9 +207,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
           }
           break;
         case DataCenterModule.weight:
-          final ok = await ref
-              .read(weightRepositoryProvider)
-              .remove(widget.id);
+          final ok = await ref.read(weightRepositoryProvider).remove(widget.id);
           if (ok) {
             done = '这条体重记录已删除';
           } else {
@@ -231,9 +225,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
           }
           break;
         case DataCenterModule.sleep:
-          final ok = await ref
-              .read(sleepRepositoryProvider)
-              .remove(widget.id);
+          final ok = await ref.read(sleepRepositoryProvider).remove(widget.id);
           if (ok) {
             done = '这条睡眠记录已删除';
           } else {
@@ -403,7 +395,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
             onRun: () => _confirmDelete(
               DataCenterModule.ledger,
               '${directionLabel(record.direction)} · '
-                  '${formatMoney(record.amountCents)}',
+              '${formatMoney(record.amountCents)}',
             ),
           );
         },
@@ -456,7 +448,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
           final name = shown == null
               ? entry.dateKey
               : '${shown.toStringAsFixed(data.unit == 'lb' ? 2 : 1)} '
-                  '${_weightUnitShort(data.unit)}';
+                    '${_weightUnitShort(data.unit)}';
           return _controls(
             label: '删除记录',
             enabled: !value.isLoading,
@@ -507,8 +499,8 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
   Widget _message(String text) => Text(
     text,
     style: TextStyle(
-      fontSize: AppFontScale.bodySmall.size,
-      color: AppTokens.of(Theme.of(context).brightness).color('sub'),
+      fontSize: AppFontScale.micro.size,
+      color: PineTokens.of(Theme.of(context).brightness).color('sub'),
     ),
   );
 
@@ -517,7 +509,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
     text,
     key: Key('card-quick-error-${widget.id}'),
     style: TextStyle(
-      color: AppTokens.of(Theme.of(context).brightness).color('danger'),
+      color: PineTokens.of(Theme.of(context).brightness).color('danger'),
       fontSize: AppFontScale.bodySmall.size,
     ),
   );
@@ -531,12 +523,19 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
     List<String> notes = const <String>[],
   }) {
     final busy = ref.watch(_recordActionBusyProvider).contains(_busyKey);
-    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final tokens = PineTokens.of(Theme.of(context).brightness);
+    final style = TextButton.styleFrom(
+      foregroundColor: tokens.color('green'),
+      minimumSize: const Size(44, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 12,
+          spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (status != null) _message(status),
@@ -555,7 +554,10 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
                       color: checked ? tokens.color('blue') : null,
                       border: checked
                           ? null
-                          : Border.all(color: tokens.color('faint'), width: 1.8),
+                          : Border.all(
+                              color: tokens.color('faint'),
+                              width: 1.8,
+                            ),
                     ),
                     child: checked
                         ? Center(
@@ -570,6 +572,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
                   const SizedBox(width: 6),
                   TextButton(
                     key: Key('card-quick-${widget.module.name}-${widget.id}'),
+                    style: style,
                     onPressed: enabled && !busy ? onRun : null,
                     child: Text(busy ? '保存中…' : label),
                   ),
@@ -578,6 +581,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
             else
               TextButton(
                 key: Key('card-quick-${widget.module.name}-${widget.id}'),
+                style: style,
                 onPressed: enabled && !busy ? onRun : null,
                 child: Text(busy ? '保存中…' : label),
               ),

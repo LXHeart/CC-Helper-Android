@@ -29,7 +29,7 @@ Widget _host(AppTokenSet tokens, Widget child, {double scale = 1}) =>
 void main() {
   for (final tokens in [AppTokens.light, AppTokens.dark]) {
     final name = tokens == AppTokens.light ? '浅色' : '深色';
-    testWidgets('$name：kit用中性线性徽章，次动作/披露/禁用说明可读', (tester) async {
+    testWidgets('$name：小工具使用松绿线性徽章，次动作/披露/禁用说明可读', (tester) async {
       await tester.pumpWidget(
         _host(
           tokens,
@@ -57,14 +57,15 @@ void main() {
       final badge = tester.widget<LineIcon>(
         find.byWidgetPredicate((w) => w is LineIcon && w.name == 'widgets'),
       );
-      expect(badge.color, tokens.color('text-2'));
+      final pine = tokens.id == 'light' ? PineTokens.light : PineTokens.dark;
+      expect(badge.color, pine.color('green'));
       expect(
         tester.widget<Text>(find.text('查看')).style!.color,
-        tokens.color('blue-d'),
+        pine.color('blue-d'),
       );
       expect(
         tester.widget<Text>(find.text('修改')).style!.color,
-        tokens.color('sub'),
+        pine.color('sub'),
       );
       expect(
         tester.widget<Text>(find.text('修改')).style!.fontWeight,
@@ -72,15 +73,15 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.text('仅供参考')).style!.color,
-        tokens.color('sub'),
+        pine.color('sub'),
       );
       expect(
         tester.widget<Text>(find.text('已超时，请查看详情')).style!.color,
-        tokens.color('sub'),
+        pine.color('sub'),
       );
       expect(
         tester.widget<Text>(find.text('已修改')).style!.color,
-        tokens.color('text-2'),
+        pine.color('text-2'),
       );
       expect(
         tester.widget<InkWell>(find.byKey(const Key('card-action-undo'))).onTap,

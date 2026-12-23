@@ -37,6 +37,7 @@ class _FakeGalleryChannel implements WidgetGalleryChannel {
   final int addedCount;
 
   /// pinWidget / addedWidgetCount 收到的 providerClass（按调用顺序）。
+  final styles = <WidgetStyle>[];
   final List<String> pinCalls = <String>[];
   final List<String> countCalls = <String>[];
 
@@ -44,7 +45,11 @@ class _FakeGalleryChannel implements WidgetGalleryChannel {
   Future<bool> isPinSupported() async => pinSupported;
 
   @override
-  Future<bool> pinWidget(String providerClass) async {
+  Future<bool> pinWidget(
+    String providerClass, {
+    WidgetStyle style = WidgetStyle.paper,
+  }) async {
+    styles.add(style);
     pinCalls.add(providerClass);
     return pinResult;
   }
@@ -65,7 +70,10 @@ class _ControlledGalleryChannel implements WidgetGalleryChannel {
   Future<bool> isPinSupported() async => true;
 
   @override
-  Future<bool> pinWidget(String providerClass) {
+  Future<bool> pinWidget(
+    String providerClass, {
+    WidgetStyle style = WidgetStyle.paper,
+  }) {
     final result = Completer<bool>();
     pinRequests.add((provider: providerClass, result: result));
     return result.future;
@@ -247,7 +255,7 @@ void main() {
     }
     expect(find.text('共 11 个小组件。点选一个，再点「添加到桌面」。'), findsOneWidget);
     expect(
-      find.text('预览示意，格数与实际大小由桌面决定。'),
+      find.text('预览示意，格数与实际大小由桌面决定。点桌面卡片的 ⋮ 可单独换样式。'),
       findsOneWidget,
       reason: '预览为 Flutter mock，必须注明示意口径',
     );
@@ -283,7 +291,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('widget-gallery-item-ledger')));
+    final ledger = find.byKey(const Key('widget-gallery-item-ledger'));
+    final ink = tester.widget<InkWell>(ledger);
+    expect(ink.splashFactory, NoSplash.splashFactory);
+    expect(ink.highlightColor, Colors.transparent);
+    await tester.tap(ledger);
     await tester.pumpAndSettle();
     expect(find.text('已选 本月支出 · 4×2 格'), findsOneWidget);
 
@@ -296,6 +308,27 @@ void main() {
     await tester.tap(find.byKey(const Key('widget-gallery-item-weight')));
     await tester.pumpAndSettle();
     expect(find.text('已选 体重 · 4×2 格'), findsOneWidget);
+  });
+
+  testWidgets('11 类预览均可切换三款样式，已有实例可另加不同款', (tester) async {
+    final channel = _FakeGalleryChannel(addedCount: 1);
+    await _pumpGallery(tester, channel, width: 320);
+    await tester.tap(find.byKey(const Key('widget-gallery-item-todo')));
+    await tester.pumpAndSettle();
+    for (final style in WidgetStyle.values) {
+      await tester.tap(find.text(style.label));
+      await tester.pumpAndSettle();
+      for (final item in kWidgetGalleryItems) {
+        expect(
+          find.byKey(Key('preview-${item.key}-${style.name}')),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(find.byKey(const Key('widget-gallery-add-another')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    expect(channel.styles, WidgetStyle.values);
   });
 
   testWidgets('点「添加到桌面」→ 以正确 providerClass 发起钉选请求', (tester) async {

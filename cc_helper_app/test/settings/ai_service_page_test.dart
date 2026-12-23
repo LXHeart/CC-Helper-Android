@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('系统自动备份'), findsOneWidget);
     // 方向 C：返回钮 = RoundIconButton（Tooltip 同 'Back' → pageBack 仍兼容）。
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(fixture.checker.calls, 0);
   });

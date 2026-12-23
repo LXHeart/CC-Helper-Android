@@ -133,7 +133,7 @@ void main() {
       );
       expect(find.text('乙快递'), findsOneWidget);
       await repo.complete(second.id);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         find.byKey(ValueKey<String>('today-todo-${first.id}')),

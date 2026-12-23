@@ -179,7 +179,7 @@ void main() {
       expect(titleField.controller!.text, '字' * 51, reason: '已填内容不丢');
 
       // 返回（脏稿 → 放弃）→ 不落库：列表还是空态。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       await tester.tap(find.text('放弃本次修改'));
       await _settle(tester);
@@ -710,7 +710,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await tester.pump();
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('放弃本次修改？'), findsNothing);
       expect(find.byType(ModuleFormPage), findsOneWidget);
@@ -755,7 +755,7 @@ void main() {
 
       // 输入未保存 → 返回触发保护。
       await _enterAt(tester, 1, '还没写完的笔记');
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.text('放弃本次修改？'), findsOneWidget);
       expect(find.text('未保存内容只在本页保留，不会自动提交。'), findsOneWidget);
@@ -769,7 +769,7 @@ void main() {
       expect(bodyField.controller!.text, '还没写完的笔记', reason: '继续编辑保留当前草稿');
 
       // 再返回 → 放弃 → 回列表且不落盘。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       await tester.tap(find.text('放弃本次修改'));
       await _settle(tester);
@@ -793,7 +793,7 @@ void main() {
       await _settle(tester);
       expect(find.text('放弃本次修改？'), findsNothing);
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.text('放弃本次修改？'), findsNothing, reason: '无修改直接退出，不弹保护框');
       expect(find.text('还没有笔记记录'), findsOneWidget, reason: '已回到列表');

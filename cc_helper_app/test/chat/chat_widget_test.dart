@@ -624,17 +624,18 @@ void main() {
             (widget) =>
                 widget is Container &&
                 widget.padding ==
-                    const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                    const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
           ),
         );
         final cardDecoration = cardContainer.decoration! as BoxDecoration;
-        expect(cardDecoration.color, tokens.color('card'));
+        final pine = tokens.id == 'light' ? PineTokens.light : PineTokens.dark;
+        expect(cardDecoration.color, pine.color('card'));
         expect(
           (cardDecoration.borderRadius! as BorderRadius).topLeft,
           tokens.radius('r-sm'),
-          reason: '方向 C 结果卡 = 白卡 16 圆角',
+          reason: '松绿手帐结果卡 16 圆角',
         );
-        expect(cardDecoration.boxShadow, tokens.shadow('sh1'));
+        expect(cardDecoration.boxShadow, pine.shadow('sh1'));
         expect(cardDecoration.border, isNull);
         expect(find.text('已记一笔支出'), findsOneWidget);
         expect(find.text('26-01'), findsOneWidget);
@@ -785,11 +786,7 @@ void main() {
       // ② 无整行底带：消息流下沿直接贴到输入区上沿。
       final listRect = tester.getRect(listFinder);
       final composerRect = tester.getRect(composerFinder);
-      expect(
-        listRect.bottom,
-        composerRect.top,
-        reason: '消息流紧贴输入区上沿',
-      );
+      expect(listRect.bottom, composerRect.top, reason: '消息流紧贴输入区上沿');
       // ③ 落点：在消息流内、输入区上方，热区下沿距消息流底 20dp。
       expect(
         fabRect.bottom,
@@ -936,7 +933,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('设置'), findsOneWidget);
       // 返回。
-      await tester.tap(find.byTooltip('返回'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         tester

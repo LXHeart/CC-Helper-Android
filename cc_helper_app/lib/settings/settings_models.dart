@@ -375,7 +375,7 @@ const String kDefaultDndEnd = '08:00';
 ///
 /// ⚠️ **方向 C（原型版本行「0.2.0+14」含 build 号）**：本常量改含 build 号
 ///   的完整版本串；升版时须与 `pubspec.yaml` 的 `version:` **两处人工同步**。
-const String kAppVersion = '0.2.1+18';
+const String kAppVersion = '0.2.2+19';
 
 /// 设置页状态（**从信封 / 偏好 / 密钥文件读出的真实值**）。
 ///

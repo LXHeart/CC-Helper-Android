@@ -111,7 +111,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dc-trend')));
     await tester.pumpAndSettle();
     expect(find.text('记满 2 条体重后展示趋势图'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('新增记录'));
     await _settle(tester);
@@ -127,7 +127,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dc-trend')));
     await tester.pumpAndSettle();
     expect(find.text('再记 1 条即可连成趋势线'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     final list = find.byKey(const Key('data-center-list'));
     final row = find.descendant(
@@ -240,18 +240,18 @@ void main() {
     await tester.tap(find.byKey(const Key('dc-trend')));
     await tester.pumpAndSettle();
     expect(find.text('记满 2 条睡眠后展示趋势图'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('新增记录'));
     await _settle(tester);
     expect(find.byType(ModuleFormPage), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.byType(ModuleFormPage), findsNothing);
     await tester.tap(find.byKey(const Key('dc-trend')));
     await tester.pumpAndSettle();
     expect(find.text('记满 2 条睡眠后展示趋势图'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(await container.read(sleepRepositoryProvider).list(), isEmpty);
 
@@ -275,7 +275,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dc-trend')));
     await tester.pumpAndSettle();
     expect(find.text('再记 1 条即可连成趋势线'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     final entries = await container.read(sleepRepositoryProvider).list();
     expect(entries, hasLength(1));

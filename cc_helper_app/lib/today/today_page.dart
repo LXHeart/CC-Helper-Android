@@ -267,12 +267,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
               onPressed: _refresh,
             ),
           ),
-          if (Navigator.canPop(context))
-            IconButton(
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              onPressed: () => Navigator.maybePop(context),
-              icon: LineIcon('back', size: 18, color: tokens.color('sub')),
-            ),
         ],
       ),
       body: SafeArea(

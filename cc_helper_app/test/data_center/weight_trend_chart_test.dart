@@ -873,7 +873,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dc-trend')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('weight-trend-card')), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     final list = find.byKey(const Key('data-center-list'));
     expect(list, findsOneWidget);

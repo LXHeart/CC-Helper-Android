@@ -21,7 +21,7 @@
 //      postponeCount +1、提醒经 `planTodoReminder` 重算）；只改这一条；拒绝路径。
 //   G  改期：只经 `scheduleCommands.update()`（startDate / endDate 各 +1、
 //      时刻不变、linkedTodoId 待办不动）；拒绝路径。
-//   H  卡片：`CardModule.ritual` 出卡不炸 `result_card.dart` 三处 switch。
+//   H  卡片：`CardModule.ritual` 出卡不炸 `result_card.dart` 两处 switch。
 //   I  分层与「不另起管线」：聚合层不 import settings 层与界面层、零网络、不含
 //      通知发布通道、不碰 store 写口。
 //
@@ -376,7 +376,7 @@ String _codeOf(String source) => source
     .where((String line) => !line.trimLeft().startsWith('//'))
     .join('\n');
 
-/// 仪式卡的模块徽章（`_accentOf` 回 `'brand'` → 与简报同款：品牌底色、无描边）。
+/// 仪式卡的模块徽章（松绿手帐，浅绿底）。
 ///
 /// 断法同 `test/chat/result_card_test.dart`：在卡内按装饰找到徽章，再到徽章
 /// 里取图标——**不**枚举卡上全部图标（字段超过 3 行时「展开全部字段」按钮
@@ -388,7 +388,8 @@ Finder _brandBadge(AppTokenSet tokens) => find.descendant(
         widget is Container &&
         widget.decoration is BoxDecoration &&
         (widget.decoration! as BoxDecoration).border == null &&
-        (widget.decoration! as BoxDecoration).color == tokens.color('blue-bg'),
+        widget.child is LineIcon &&
+        (widget.decoration! as BoxDecoration).color == tokens.color('block'),
   ),
 );
 
@@ -829,11 +830,7 @@ void main() {
         dateKey: _yesterday,
       );
       final habit = await _addHabit(rig, '背单词');
-      expect(
-        (await rig.habits.checkIn(habit)).ok,
-        isTrue,
-        reason: '造数：当日打卡',
-      );
+      expect((await rig.habits.checkIn(habit)).ok, isTrue, reason: '造数：当日打卡');
       return rig;
     }
 
@@ -1722,15 +1719,15 @@ void main() {
       expect(CardModule.values, contains(CardModule.ritual));
     });
 
-    test('result_card.dart 三处 switch 都补了分支（每个模块值各出现 3 次）', () {
+    test('result_card.dart 两处 switch 都补了分支（每个模块值各出现 2 次）', () {
       final source = _codeOf(_readLib('chat/widgets/result_card.dart'));
       final switches = 'switch (module) {'.allMatches(source).length;
-      expect(switches, 3, reason: '_accentOf / _moduleName / _moduleIcon');
+      expect(switches, 2, reason: '_moduleName / _moduleIcon');
       for (final value in CardModule.values) {
         expect(
           'case CardModule.${value.name}:'.allMatches(source).length,
-          3,
-          reason: 'CardModule.${value.name} 在三处 switch 各一支',
+          2,
+          reason: 'CardModule.${value.name} 在两处 switch 各一支',
         );
       }
     });
@@ -1861,13 +1858,13 @@ void main() {
         eveningCard = dailyRitualCard(eveningRitual);
       });
 
-      testWidgets('晨间卡：模块名「规划」/ 图标 sun / 品牌徽章 / 待确认 / 两个动作', (tester) async {
+      testWidgets('晨间卡：模块名「规划」/ 图标 sun / 松绿徽章 / 待确认 / 两个动作', (tester) async {
         await _pumpCard(tester, morningCard);
 
         expect(tester.takeException(), isNull);
         expect(find.text('规划'), findsOneWidget, reason: '_moduleName 分支');
-        final badge = _brandBadge(AppTokens.light);
-        expect(badge, findsOneWidget, reason: '_accentOf(ritual) == brand');
+        final badge = _brandBadge(PineTokens.light);
+        expect(badge, findsOneWidget, reason: '使用松绿手帐徽章');
         expect(
           _badgeIconName(tester, badge),
           'sun',
@@ -1889,8 +1886,8 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('规划'), findsOneWidget);
-        final badge = _brandBadge(AppTokens.light);
-        expect(badge, findsOneWidget, reason: '_accentOf(ritual) == brand');
+        final badge = _brandBadge(PineTokens.light);
+        expect(badge, findsOneWidget, reason: '使用松绿手帐徽章');
         expect(
           _badgeIconName(tester, badge),
           'sun',

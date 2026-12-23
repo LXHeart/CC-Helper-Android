@@ -334,7 +334,7 @@ void main() {
       expect(find.text('已保存，每篇笔记最多保留 25 条。'), findsOneWidget);
       expect(prefs.getInt(SettingsPrefKeys.noteHistoryLimit), 25);
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       final dataGroup = _settingsGroups(
         tester,

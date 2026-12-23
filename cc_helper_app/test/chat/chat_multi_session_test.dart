@@ -169,9 +169,9 @@ Future<void> _openSettings(WidgetTester tester) async {
 
 /// 从设置页回到对话页。
 Future<void> _backToChat(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('返回'));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('返回'));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
   expect(find.byType(ChatPage), findsOneWidget, reason: '已回到对话页');
   expect(find.byType(SettingsPage), findsNothing);
@@ -1748,7 +1748,7 @@ void main() {
       expect(find.textContaining('条 · 约'), findsOneWidget);
       expect(find.textContaining('token'), findsWidgets);
       expect(find.text('尚未发送'), findsOneWidget, reason: '还没发过消息');
-      await tester.tap(find.byTooltip('返回'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('数据与备份'));
       await tester.pumpAndSettle();
@@ -2486,7 +2486,7 @@ void main() {
       expect(find.byType(ChatArchivesPage), findsOneWidget);
 
       // 返回设置页 → 「已归档的话题」计数已同步刷新为 1 个。
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget);
       expect(_chatGroupRow(tester, '已归档的话题').valueText, '1 个');
@@ -2692,7 +2692,7 @@ void main() {
         reason: '删回 50 个后，超 50 提示行应随之消失',
       );
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(_chatGroupRow(tester, '已归档的话题').valueText, '50 个');
     });

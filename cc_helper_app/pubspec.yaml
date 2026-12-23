@@ -3,7 +3,7 @@ description: "CC —— Android 客户端（Flutter）。对话驱动的工具�
 publish_to: 'none'
 
 # 发布时递增 + 后的 Android versionCode，同步 kAppVersion 和 README。
-version: 0.2.1+18
+version: 0.2.2+19
 
 environment:
   sdk: ^3.14.0

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center">
+    <FrameLayout android:layout_width="60dp" android:layout_height="60dp">
+        <ImageView android:id="@+id/empty_plate" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_rounded_card"/>
+        <ImageView android:id="@+id/empty_icon" android:layout_width="28dp" android:layout_height="28dp"
+            android:layout_gravity="center" android:importantForAccessibility="no"/>
+    </FrameLayout>
+    <TextView android:id="@+id/empty_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:gravity="center" android:textSize="13sp" android:maxLines="2"/>
+</LinearLayout>

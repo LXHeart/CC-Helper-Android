@@ -253,7 +253,7 @@ class ItemsWidgetProvider : CcWidgetProvider() {
             views.setTextColor(R.id.widget_summary, palette.textSub)
             views.setViewVisibility(R.id.widget_summary, View.VISIBLE)
         } else {
-            views.setViewVisibility(R.id.widget_summary, View.GONE)
+            views.setTextViewText(R.id.widget_summary, "")
         }
         renderRows(
             context, views, items.optJSONArray("rows"), total, capacity,

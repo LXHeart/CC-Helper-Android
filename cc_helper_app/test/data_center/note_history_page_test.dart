@@ -181,7 +181,7 @@ void main() {
     expect(find.text('日常'), findsOneWidget);
 
     // 返回：回到原笔记详情（现值仍是第三版）。
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.byType(NoteHistoryPage), findsNothing);
     expect(find.text('第三版'), findsOneWidget);

@@ -39,6 +39,8 @@ class SettingsGroup extends StatelessWidget {
   const SettingsGroup({
     super.key,
     this.title,
+    this.onHelp,
+    this.tokens,
     required this.children,
     this.note,
   });
@@ -49,6 +51,12 @@ class SettingsGroup extends StatelessWidget {
   /// **单行独立卡**用 `title: null` 直出（方向 C 波次）。
   final String? title;
 
+  /// 点击组标题旁的问号查看说明。
+  final VoidCallback? onHelp;
+
+  /// 允许局部使用与页面不同的配色。
+  final AppTokenSet? tokens;
+
   /// 组内行（行间分隔线并入下方行热区；首行无分隔线）。
   final List<Widget> children;
 
@@ -57,7 +65,7 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final tokens = this.tokens ?? AppTokens.of(Theme.of(context).brightness);
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       // 行间线属于下方行的 InkWell，点中缝仍触发下方行；首行没有顶部线。
@@ -80,18 +88,36 @@ class SettingsGroup extends StatelessWidget {
             children: <Widget>[
               if (title != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                  child: Text(
-                    title!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      height: AppFontScale.bodySmall.lineHeight,
-                      color: tokens.color('text'),
-                      fontFamilyFallback: AppFontScale.sansStack,
-                    ),
+                  padding: onHelp == null
+                      ? const EdgeInsets.fromLTRB(12, 12, 12, 8)
+                      : const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            height: AppFontScale.bodySmall.lineHeight,
+                            color: tokens.color('text'),
+                            fontFamilyFallback: AppFontScale.sansStack,
+                          ),
+                        ),
+                      ),
+                      if (onHelp != null)
+                        IconButton(
+                          tooltip: '$title说明',
+                          onPressed: onHelp,
+                          icon: LineIcon(
+                            'help',
+                            size: 20,
+                            color: tokens.color('green'),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ...rows,
@@ -143,6 +169,7 @@ class SettingsRow extends StatelessWidget {
     this.valueText,
     this.showChevron = true,
     this.topDivider = false,
+    this.tokens,
   });
 
   /// 行标题（rowTitle 17/500）。
@@ -184,6 +211,9 @@ class SettingsRow extends StatelessWidget {
   ///   组首行不绘分隔线；其余行线高计入该行 58dp 最小高。
   final bool topDivider;
 
+  /// 允许局部使用与页面不同的配色。
+  final AppTokenSet? tokens;
+
   /// 复制一份（**只改分隔线**；组构建器用它给各行补上分隔线）。
   SettingsRow copyWith({bool? topDivider}) {
     return SettingsRow(
@@ -197,12 +227,13 @@ class SettingsRow extends StatelessWidget {
       valueText: valueText,
       showChevron: showChevron,
       topDivider: topDivider ?? this.topDivider,
+      tokens: tokens,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final tokens = this.tokens ?? AppTokens.of(Theme.of(context).brightness);
     final titleColor = danger ? tokens.color('danger') : tokens.color('text');
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,8 +268,7 @@ class SettingsRow extends StatelessWidget {
       right = Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 180),
+          Flexible(
             child: Text(
               valueText!,
               textAlign: TextAlign.right,
@@ -1015,7 +1045,7 @@ class _StrongConfirmDialogState extends State<_StrongConfirmDialog> {
   }
 }
 
-/// 设置族二级页顶栏（**40px 圆形返回钮 + 18/600 居中标题**；原型 `.topbar`）。
+/// 设置页顶栏。右侧只放页面操作，返回交给系统手势或返回键。
 ///
 /// 标题走 [SettingsPageTitle]（h1 18/600 居中）。个人记忆页的「新增」等右侧
 /// 动作经 [actions] 传入。
@@ -1043,7 +1073,6 @@ class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final canPop = Navigator.of(context).canPop();
     return AppBar(
       backgroundColor: tokens.color('bg'),
       foregroundColor: tokens.color('text'),
@@ -1052,16 +1081,7 @@ class SettingsTopBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: centerTitle,
       automaticallyImplyLeading: false,
       title: SettingsPageTitle(text: title),
-      actions: [
-        ...?actions,
-        if (canPop)
-          IconButton(
-            key: const Key('settings-topbar-back'),
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: () => Navigator.maybePop(context),
-            icon: LineIcon('back', color: tokens.color('sub'), size: 18),
-          ),
-      ],
+      actions: actions,
     );
   }
 }

@@ -690,6 +690,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
   ///   触发）时 `isCurrent` 已为 false → 不叠出第二页（导航只跳一次）。
   void _open(BuildContext context, String route) {
     if (ModalRoute.of(context)?.isCurrent == false) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context).pushNamed(route);
   }
 
@@ -985,9 +986,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
     );
   }
 
-  /// 卡片动作 → 「查看」走占位深链路由（批 3 数据中心页面就绪后替换），
-  /// 其余交控制器执行。
+  /// 导航前清除输入框焦点，避免返回时系统恢复输入法。
   void _onCardAction(ChatEntry entry, CardAction action) {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (action.id == 'open_today') {
       _open(context, '/today');
       return;

@@ -10,10 +10,10 @@
 //     头注「通道四」；不在 `widget/` 下另起文件）；
 //   · Dart → 原生方法：
 //       `isPinSupported`    （无参）→ bool（启动器支持一键钉选）
-//       `pinWidget`         {providerClass} → bool（true = **已发起**系统钉选
+//       `pinWidget`         {providerClass, style} → bool（true = **已发起**系统钉选
 //                             请求；用户必须在启动器确认，**不能静默添加**）
 //       `addedWidgetCount`  {providerClass} → int（已添加到桌面的个数，0 = 未添加）
-//   · providerClass 白名单严格 = AndroidManifest 注册的**六个** provider
+//   · providerClass 白名单严格 = AndroidManifest 注册的11 个 provider
 //     （[kWidgetProviderClasses]）；未知类名原生侧一律如实回 `false` / `0`。
 //   · 失败如实回 false / 0（不谎报已发起 / 已添加；OV-2/OV-3 同口径）。
 // ============================================================================
@@ -52,6 +52,23 @@ const List<String> kWidgetProviderClasses = <String>[
   'com.cchelper.app.widget.QuickActionsWidgetProvider',
 ];
 
+/// 与 Android 每张桌面卡片存储的样式键对应。
+enum WidgetStyle {
+  /// 纸色背景和松绿操作。
+  paper('松绿手帐'),
+
+  /// 分区色块。
+  mosaic('彩色拼图'),
+
+  /// 暮色山景和深色底。
+  dusk('暮色山湖');
+
+  const WidgetStyle(this.label);
+
+  /// 画廊中的名称。
+  final String label;
+}
+
 /// 桌面小组件画廊通道（可注入抽象；页面只认这个接口，测试注入假实现）。
 abstract class WidgetGalleryChannel {
   /// 启动器是否支持一键钉选；读不到如实回 `false`。
@@ -61,7 +78,10 @@ abstract class WidgetGalleryChannel {
   ///
   /// 返回 `true` 只表示**请求已发起**（启动器随即弹确认框，用户须在桌面
   /// 确认）；`false` = 不支持 / 请求失败（如实，不谎报已发起）。
-  Future<bool> pinWidget(String providerClass);
+  Future<bool> pinWidget(
+    String providerClass, {
+    WidgetStyle style = WidgetStyle.paper,
+  });
 
   /// 某类小组件已添加到桌面的个数（0 = 未添加；读失败如实回 0）。
   Future<int> addedWidgetCount(String providerClass);
@@ -90,11 +110,17 @@ class MethodChannelWidgetGalleryChannel implements WidgetGalleryChannel {
   }
 
   @override
-  Future<bool> pinWidget(String providerClass) async {
+  Future<bool> pinWidget(
+    String providerClass, {
+    WidgetStyle style = WidgetStyle.paper,
+  }) async {
     try {
       final initiated = await _methodChannel.invokeMethod<bool>(
         kWidgetGalleryPinWidgetMethod,
-        <String, Object?>{kWidgetGalleryProviderClassArg: providerClass},
+        <String, Object?>{
+          kWidgetGalleryProviderClassArg: providerClass,
+          'style': style.name,
+        },
       );
       return initiated == true;
     } on Object {

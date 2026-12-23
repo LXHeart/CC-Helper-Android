@@ -201,9 +201,9 @@ Future<void> _tapClearChat(WidgetTester tester) async {
 
 /// 从设置页回到对话页。
 Future<void> _backToChat(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('返回'));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('返回'));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
   expect(find.byType(ChatPage), findsOneWidget, reason: '已回到对话页');
   expect(find.byType(SettingsPage), findsNothing);

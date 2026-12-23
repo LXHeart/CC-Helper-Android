@@ -11,19 +11,12 @@ import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.Settings
 import com.cchelper.app.notify.TodoAlarmNative
-import com.cchelper.app.widget.ScheduleWidgetProvider
-import com.cchelper.app.widget.SingleHabitWidgetProvider
-import com.cchelper.app.widget.SpendWidgetProvider
-import com.cchelper.app.widget.OverviewWidgetProvider
-import com.cchelper.app.widget.QuickActionsWidgetProvider
 import com.cchelper.app.widget.CcWidgetProvider
-import com.cchelper.app.widget.HabitsWidgetProvider
-import com.cchelper.app.widget.ItemsWidgetProvider
-import com.cchelper.app.widget.LedgerWidgetProvider
-import com.cchelper.app.widget.NotesWidgetProvider
-import com.cchelper.app.widget.TodoWidgetProvider
-import com.cchelper.app.widget.WeightWidgetProvider
+import com.cchelper.app.widget.CcWidgetProviders
+import com.cchelper.app.widget.WidgetInstanceConfig
 import com.cchelper.app.widget.WidgetProjectionNative
+import com.cchelper.app.widget.WidgetPinReceiver
+import com.cchelper.app.widget.WidgetStyle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -82,15 +75,15 @@ import java.nio.charset.StandardCharsets
  *   · 通道名：`cc_helper/widget_gallery`
  *   · 方法名：`isPinSupported`（无参）→ `true` = 启动器支持一键钉选
  *     （`AppWidgetManager.isRequestPinAppWidgetSupported`）；
- *   · 方法名：`pinWidget` → 入参 `{providerClass: String}` → `true` =
+ *   · 方法名：`pinWidget` → 入参 `{providerClass: String, style: String}` → `true` =
  *     **已发起系统钉选请求**（用户必须在启动器弹出的确认框里确认，**应用
  *     不能静默添加**，AD-021 口径下桌面写入面不变） / `false` =
  *     **不支持或请求失败**（不谎报已添加）；
  *   · 方法名：`addedWidgetCount` → 入参 `{providerClass: String}` → 该
  *     provider 已添加到桌面的小组件个数（`AppWidgetManager.getAppWidgetIds`
  *     长度；0 = 未添加），用于画廊页「已添加态」。
- *   · providerClass 白名单严格 = AndroidManifest 注册的**六个**小组件
- *     （与 `CcWidgetProviders.all` 同一清单，不新增第七类）；未知类名一律
+ *   · providerClass 白名单严格 = AndroidManifest 注册的11 个小组件
+ *     （与 `CcWidgetProviders.all` 同一清单）；未知类名一律
  *     如实回 `false` / `0`，不猜、不改写。
  *   · minSdk = 26（build.gradle.kts）→ `requestPinAppWidget` 在全部支持
  *     机型可调；只剩「启动器是否支持」一个分支，由 `isPinSupported` 如实上报。
@@ -547,7 +540,7 @@ class MainActivity : FlutterActivity() {
      *   添加与否由用户在启动器里决定，本通道**不等待**那个结果——
      *   **应用不能静默添加**。
      *
-     * ⚠️ **兜底校验**：providerClass 必须在六类白名单内（[resolveWidgetProvider]）；
+     * ⚠️ **兜底校验**：providerClass 必须在组件白名单内（[resolveWidgetProvider]）；
      *   未知类名一律如实回 `false` —— 不反射任意类、不改写参数。
      *
      * @return `true` = 已发起请求；`false` = **不支持 / 请求被拒 / 参数非法**。
@@ -558,7 +551,13 @@ class MainActivity : FlutterActivity() {
         return try {
             val manager = AppWidgetManager.getInstance(this) ?: return false
             if (!manager.isRequestPinAppWidgetSupported) return false
-            manager.requestPinAppWidget(ComponentName(this, provider), null, null)
+            val style = WidgetStyle.fromKey(call.argument<String>("style")) ?: WidgetStyle.PAPER
+            val callback = WidgetPinReceiver.callback(this, providerClass, style)
+            val preview = provider.buildViews(this, null, 3, config = WidgetInstanceConfig(style = style))
+            val extras = android.os.Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview)
+            }
+            manager.requestPinAppWidget(ComponentName(this, provider.javaClass), extras, callback)
         } catch (error: Exception) {
             // 启动器拒收 / 起不来 → **如实返回 false**（不崩、不谎报已发起）。
             false
@@ -575,36 +574,15 @@ class MainActivity : FlutterActivity() {
         val provider = resolveWidgetProvider(providerClass) ?: return 0
         return try {
             val manager = AppWidgetManager.getInstance(this) ?: return 0
-            manager.getAppWidgetIds(ComponentName(this, provider)).size
+            manager.getAppWidgetIds(ComponentName(this, provider.javaClass)).size
         } catch (error: Exception) {
             // 读不到就**如实回 0**（不崩、不编个数）。
             0
         }
     }
 
-    /**
-     * providerClass 全限定名 → provider Class（**白名单**；与 AndroidManifest
-     * 注册的六类一一对应，与 `CcWidgetProviders.all` 同一清单）。
-     *
-     * ⚠️ 不走反射 `Class.forName`：白名单枚举既挡住任意类名，也免了
-     *   反射失败分支；未知值 → null（调用方如实回 `false` / `0`）。
-     */
-    private fun resolveWidgetProvider(providerClass: String): Class<*>? {
-        return when (providerClass) {
-            PROVIDER_CLASS_TODO -> TodoWidgetProvider::class.java
-            PROVIDER_CLASS_ITEMS -> ItemsWidgetProvider::class.java
-            PROVIDER_CLASS_NOTES -> NotesWidgetProvider::class.java
-            PROVIDER_CLASS_HABITS -> HabitsWidgetProvider::class.java
-            PROVIDER_CLASS_LEDGER -> LedgerWidgetProvider::class.java
-            PROVIDER_CLASS_WEIGHT -> WeightWidgetProvider::class.java
-            "com.cchelper.app.widget.ScheduleWidgetProvider" -> ScheduleWidgetProvider::class.java
-            "com.cchelper.app.widget.SingleHabitWidgetProvider" -> SingleHabitWidgetProvider::class.java
-            "com.cchelper.app.widget.SpendWidgetProvider" -> SpendWidgetProvider::class.java
-            "com.cchelper.app.widget.OverviewWidgetProvider" -> OverviewWidgetProvider::class.java
-            "com.cchelper.app.widget.QuickActionsWidgetProvider" -> QuickActionsWidgetProvider::class.java
-            else -> null
-        }
-    }
+    private fun resolveWidgetProvider(providerClass: String) =
+        CcWidgetProviders.all.firstOrNull { it.javaClass.name == providerClass }
 
     /**
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。
@@ -745,20 +723,6 @@ class MainActivity : FlutterActivity() {
 
         /** 方法名（与 Dart 侧 `kWidgetGalleryAddedCountMethod` 一致）。 */
         const val METHOD_ADDED_WIDGET_COUNT = "addedWidgetCount"
-
-        /** 六类小组件白名单（AndroidManifest 注册顺序；与 Dart 侧常量逐字一致）。 */
-        const val PROVIDER_CLASS_TODO =
-            "com.cchelper.app.widget.TodoWidgetProvider"
-        const val PROVIDER_CLASS_ITEMS =
-            "com.cchelper.app.widget.ItemsWidgetProvider"
-        const val PROVIDER_CLASS_NOTES =
-            "com.cchelper.app.widget.NotesWidgetProvider"
-        const val PROVIDER_CLASS_HABITS =
-            "com.cchelper.app.widget.HabitsWidgetProvider"
-        const val PROVIDER_CLASS_LEDGER =
-            "com.cchelper.app.widget.LedgerWidgetProvider"
-        const val PROVIDER_CLASS_WEIGHT =
-            "com.cchelper.app.widget.WeightWidgetProvider"
 
         /** SAF 请求码（**避开插件请求码区间**：Flutter 插件从 0 递增）。 */
         const val REQUEST_CREATE_DOCUMENT = 0x5AF1

@@ -947,7 +947,7 @@ class DataCenterFieldTile extends StatelessWidget {
   }
 }
 
-/// 统一的左对齐标题，列表返回键放在操作区。
+/// 左对齐标题，右侧只放页面操作。
 class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 构造顶栏。
   const DataCenterAppBar({
@@ -955,7 +955,6 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.actions,
     this.backgroundColor,
-    this.showBack = true,
   });
 
   /// 顶栏底色；为空时沿用全局 appBarTheme。
@@ -963,9 +962,6 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 整页同色的页面（如笔记画布）传入与 Scaffold 相同的颜色，状态栏、顶栏
   /// 与正文才连成一张底，不会在顶栏下方多出一条色带。
   final Color? backgroundColor;
-
-  /// 页面底部已有返回操作时关闭。
-  final bool showBack;
 
   /// 标题文本。
   final String title;
@@ -982,19 +978,7 @@ class DataCenterAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       centerTitle: false,
       backgroundColor: backgroundColor,
-      actions: [
-        ...?actions,
-        if (showBack && Navigator.canPop(context))
-          IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: () => Navigator.maybePop(context),
-            icon: LineIcon(
-              'back',
-              size: 18,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-      ],
+      actions: actions,
       key: const Key('dc-app-bar'),
       automaticallyImplyLeading: false,
       title: Text(title, style: theme.appBarTheme.titleTextStyle),

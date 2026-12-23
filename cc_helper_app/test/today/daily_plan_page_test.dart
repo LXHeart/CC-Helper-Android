@@ -666,7 +666,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(ModuleDetailPage), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(DailyPlanPage), findsOneWidget);
 

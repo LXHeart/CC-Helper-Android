@@ -77,6 +77,52 @@ class WidgetRenderInstrumentation : Instrumentation() {
         requireThat(WidgetInstanceStore.read(c, 90001) == original, "A survives B deletion")
         requireThat(WidgetInstanceConfig.parse("{broken") == WidgetInstanceConfig(), "corrupt config defaults")
         requireThat(WidgetInstanceConfig.parse("{\"habitId\":null}").habitId == "", "null ID is not literal null")
+        requireThat(WidgetInstanceConfig.parse("""{"habitId":"old","spendRange":"month"}""") ==
+            WidgetInstanceConfig(habitId = "old", spendRange = "month"), "legacy selections survive migration")
+        requireThat(WidgetInstanceConfig.parse("""{"style":"bad"}""").style == WidgetStyle.PAPER, "unknown style defaults")
+        val alternate = original.copy(style = WidgetStyle.DUSK)
+        requireThat(WidgetInstanceStore.save(c, 90002, alternate), "save alternate style")
+        requireThat(WidgetInstanceStore.read(c, 90002) == alternate && WidgetInstanceStore.read(c, 90001) == original,
+            "instances have independent styles")
+        val samples = JSONObject(fixture.toString())
+        for (key in listOf("items", "notes", "todo")) {
+            val rows = samples.getJSONObject(key).getJSONArray("rows")
+            for ((i, name) in listOf("寄出礼物", "周末露营", "预约体检").withIndex()) {
+                rows.put(JSONObject(rows.getJSONObject(0).toString()).put("name", name).put("title", name)
+                    .put("id", "$key-$i").put("updatedAt", System.currentTimeMillis()))
+            }
+            samples.getJSONObject(key).put("total", 4)
+        }
+        val day = samples.getJSONObject("dashboard").getJSONObject("schedule").getJSONObject("next7Days")
+        day.getJSONArray("dateRows").put(JSONObject().put("id", "milk").put("module", "items")
+            .put("title", "鲜牛奶").put("group", "物品").put("subtitle", "还剩 3 天").put("action", ""))
+        requireThat(CcWidgetProviders.all.size == 11, "gallery must include eleven providers")
+        for (provider in CcWidgetProviders.all) {
+            val kind = provider.widgetKind
+            val height = when (kind) {
+                "quick" -> 72
+                "weight", "ledger" -> 144
+                "overview" -> 344
+                "habit", "spend" -> 160
+                "schedule" -> 216
+                else -> 248
+            }
+            val width = if (kind in setOf("habit", "spend")) 156 else 300
+            val view = render(c, provider, samples)
+            val palettes = mutableSetOf<Int>()
+            for (style in WidgetStyle.entries) {
+                val config = original.copy(style = style)
+                requireThat(WidgetInstanceConfig.parse(config.toJson()) == config, "style roundtrip $style")
+                provider.buildViews(c, samples, 3, 90001, config).reapply(c, view)
+                val option = view.findViewById<TextView>(R.id.widget_config)
+                requireThat(option.hasOnClickListeners(), "style picker $kind $style")
+                palettes.add(option.currentTextColor)
+                capture(c, view, width, height, "$kind-" + style.key)
+            }
+            requireThat(palettes.size == 3, "three different styles for $kind")
+            provider.buildViews(c, samples, 3, 90001).reapply(c, view)
+            requireThat(texts(view) == texts(render(c, provider, samples)), "style reset $kind")
+        }
         for (provider in CcWidgetProviders.all.take(6)) {
             val view = render(c, provider, fixture)
             requireThat(texts(view).none { it.contains("操作失败") }, "${provider.domainKey} JSON null is not an error")
@@ -85,12 +131,12 @@ class WidgetRenderInstrumentation : Instrumentation() {
                 next.getJSONObject("errors").put(provider.domainKey, state)
                 provider.buildViews(c, next, 3).reapply(c, view)
                 val rows = view.findViewById<ViewGroup>(R.id.widget_row_container)
-                if (rows != null) requireThat(rows.childCount == 0, "${provider.domainKey} stale rows after $state")
+                if (rows != null) requireThat(rows.childCount == 1 && rows.findViewById<View>(R.id.empty_icon) != null && rows.findViewById<View>(R.id.widget_row_root) == null, "${provider.domainKey} stale rows after $state")
                 val value = view.findViewById<TextView>(R.id.widget_value)
                 if (value != null) requireThat(value.text.isEmpty(), "${provider.domainKey} stale value after $state")
                 if (state == "readError") requireThat(texts(view).any { it.contains("读取失败") }, "visible read error")
             }
-            provider.buildViews(c, null, 3).reapply(c, view)
+            provider.buildViews(c, null, 3, 90001).reapply(c, view)
             requireThat(texts(view).any { it.contains("打开应用") }, "null placeholder")
             provider.buildViews(c, fixture, 3).reapply(c, view)
             provider.buildViews(c, fixture, 3).reapply(c, view)

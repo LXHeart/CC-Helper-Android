@@ -121,19 +121,16 @@ class _ResultCardState extends State<ResultCard> {
     if (isDailyBriefing(card)) {
       return BriefingCard(card: briefingForDisplay(card));
     }
-    final tokens = AppTokens.of(Theme.of(context).brightness);
-    final accent = _accentOf(card.module);
+    final tokens = PineTokens.of(Theme.of(context).brightness);
     final failed = card.status == ToolStatus.failed;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
         decoration: BoxDecoration(
           color: tokens.color('card'),
-          // 方向 C：白卡 r-sm 16 圆角；失败态描边定版 1dp（AD-046 §五，
-          // 不采纳原型 .rc.fail 的 1.5px inset）；sh1 = 卡上小件投影（真源 §4）。
           borderRadius: BorderRadius.all(tokens.radius('r-sm')),
           border: failed
               ? Border.all(color: tokens.color('danger'), width: 1)
@@ -143,15 +140,15 @@ class _ResultCardState extends State<ResultCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _head(context, tokens, accent),
+            _head(tokens),
             // 确认卡的问句由确认区呈现（避免与摘要行重复同一句话）。
             if (card.summary.isNotEmpty && card.confirm == null) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
                 card.summary,
                 style: TextStyle(
-                  fontSize: AppFontScale.body.size,
-                  height: AppFontScale.body.lineHeight,
+                  fontSize: AppFontScale.bodySmall.size,
+                  height: AppFontScale.bodySmall.lineHeight,
                   fontWeight: FontWeight.w700,
                   color: tokens.color('text'),
                 ),
@@ -186,13 +183,10 @@ class _ResultCardState extends State<ResultCard> {
                 ),
               ),
             ],
-            if (_visibleActions.isNotEmpty) ..._actions(context, tokens),
-            if (card.quickRecordId != null &&
-                widget.recordActionBuilder != null)
-              widget.recordActionBuilder!(card.quickRecordId!),
+            ..._actions(context, tokens),
             // 卡片本体是历史快照、控件读当前记录 → 说明以哪个为准（每卡一次）。
             if (_showsSnapshotNote) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               Text(
                 recordActionSnapshotNote,
                 key: const Key('card-record-snapshot-note'),
@@ -210,7 +204,7 @@ class _ResultCardState extends State<ResultCard> {
   }
 
   /// 卡头行：模块归属标记、名称与可换行状态胶囊。
-  Widget _head(BuildContext context, AppTokenSet tokens, String accent) {
+  Widget _head(AppTokenSet tokens) {
     final card = widget.card;
     final pills = <Widget>[
       if (card.edited)
@@ -220,7 +214,7 @@ class _ResultCardState extends State<ResultCard> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        _moduleBadge(tokens, accent),
+        _moduleBadge(tokens),
         const SizedBox(width: AppSpacing.sp2),
         Expanded(
           child: Text(
@@ -236,7 +230,7 @@ class _ResultCardState extends State<ResultCard> {
           ),
         ),
         const SizedBox(width: AppSpacing.sp2),
-        Flexible(
+        Expanded(
           child: Wrap(
             alignment: WrapAlignment.end,
             runAlignment: WrapAlignment.center,
@@ -249,39 +243,20 @@ class _ResultCardState extends State<ResultCard> {
     );
   }
 
-  /// 模块身份徽章（24dp；身份色描边与图形）。简报使用无描边品牌徽章。
-  Widget _moduleBadge(AppTokenSet tokens, String accent) {
-    final isBriefing = accent == 'brand';
-    final isNeutral = accent == 'neutral';
-    final bgToken = isBriefing
-        ? 'blue-bg'
-        : isNeutral
-        ? 'block'
-        : 'accent-bg-$accent';
-    final glyphToken = isBriefing
-        ? 'blue-d'
-        : isNeutral
-        ? 'text-2'
-        : 'accent-$accent';
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: tokens.color(bgToken),
-        borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-        border: isBriefing || isNeutral
-            ? null
-            : Border.all(color: tokens.color(glyphToken), width: 1),
-      ),
-      child: Center(
-        child: LineIcon(
-          _moduleIcon(widget.card.module),
-          size: 14,
-          color: tokens.color(glyphToken),
-        ),
-      ),
-    );
-  }
+  Widget _moduleBadge(AppTokenSet tokens) => Container(
+    width: 24,
+    height: 24,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: tokens.color('block'),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: LineIcon(
+      _moduleIcon(widget.card.module),
+      size: 14,
+      color: tokens.color('green'),
+    ),
+  );
 
   /// 状态胶囊（成功 / 失败 / 已取消 / 待确认 / 待补充 / 待选择）。
   Widget _statusPill(AppTokenSet tokens) {
@@ -321,54 +296,54 @@ class _ResultCardState extends State<ResultCard> {
     );
   }
 
-  /// 字段区（默认 ≤3 行 + 展开全部字段）。
+  /// 默认展示三个字段，更多内容按需展开。
   List<Widget> _fields(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
-    final shown = _expanded ? card.fields : card.fields.take(3).toList();
-    final rest = card.fields.length - shown.length;
+    // 只省去摘要末尾已完整展示的名称，原始字段仍留在历史记录里。
+    final fields = [
+      for (final item in card.fields)
+        if (!(card.kind == CardKind.result &&
+            card.confirm == null &&
+            item.label == '名称' &&
+            card.summary.endsWith(' · ${item.value}')))
+          item,
+    ];
+    if (fields.isEmpty) return const [];
     return <Widget>[
-      const SizedBox(height: 10),
-      for (final item in shown) _fieldRow(tokens, item),
-      if (rest > 0) _expandButton(context, tokens, '展开全部字段'),
-      if (_expanded && card.fields.length > 3)
-        _expandButton(context, tokens, '收起字段'),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 16,
+        runSpacing: 3,
+        children: [
+          for (final item in _expanded ? fields : fields.take(3))
+            _fieldRow(tokens, item),
+        ],
+      ),
+      if (fields.length > 3)
+        _expandButton(context, tokens, _expanded ? '收起字段' : '展开全部字段'),
     ];
   }
 
-  /// 字段行（label 左 / value 右；数值 tabular）。
+  /// 短字段并排，长字段单独换行，保留完整文本。
   Widget _fieldRow(AppTokenSet tokens, CardField item) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              item.label,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                height: AppFontScale.bodySmall.lineHeight,
-                color: tokens.color('sub'),
-              ),
-            ),
+    final style = TextStyle(
+      fontSize: AppFontScale.micro.size,
+      height: AppFontScale.micro.lineHeight,
+    );
+    return Wrap(
+      spacing: 5,
+      children: [
+        Text(item.label, style: style.copyWith(color: tokens.color('sub'))),
+        Text(
+          item.value,
+          style: style.copyWith(
+            color: tokens.color('text'),
+            fontFeatures: item.numeric
+                ? const <FontFeature>[FontFeature.tabularFigures()]
+                : null,
           ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              item.value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                height: AppFontScale.bodySmall.lineHeight,
-                color: tokens.color('text'),
-                fontFeatures: item.numeric
-                    ? const <FontFeature>[FontFeature.tabularFigures()]
-                    : null,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -626,6 +601,11 @@ class _ResultCardState extends State<ResultCard> {
   List<Widget> _actions(BuildContext context, AppTokenSet tokens) {
     final card = widget.card;
     final visibleActions = _visibleActions;
+    final quickId = card.quickRecordId;
+    final quickAction = quickId == null
+        ? null
+        : widget.recordActionBuilder?.call(quickId);
+    if (visibleActions.isEmpty && quickAction == null) return const [];
     final buttons = <Widget>[];
     final orderedActions = card.confirm == null
         ? visibleActions
@@ -647,14 +627,16 @@ class _ResultCardState extends State<ResultCard> {
     );
     final hint = widget.disabledHint;
     return <Widget>[
-      const SizedBox(height: 8),
+      const SizedBox(height: 6),
       Container(height: 1, color: tokens.color('line')),
-      const SizedBox(height: 4),
       Wrap(
         spacing: 12,
         runSpacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
-        children: buttons,
+        alignment: quickAction == null
+            ? WrapAlignment.start
+            : WrapAlignment.spaceBetween,
+        children: [...buttons, ?quickAction],
       ),
       if (hasDisabled && hint != null) ...<Widget>[
         const SizedBox(height: 4),
@@ -739,47 +721,6 @@ class _ResultCardState extends State<ResultCard> {
         ),
       ),
     );
-  }
-
-  /// 模块 → 身份色序号；今日简报使用品牌徽章。
-  String _accentOf(CardModule module) {
-    switch (module) {
-      case CardModule.expiry:
-        return '1';
-      case CardModule.kit:
-        return 'neutral';
-      case CardModule.weight:
-        return '3';
-      case CardModule.ledger:
-        return '4';
-      case CardModule.todo:
-        return '5';
-      // 批 9 S8a：Q7 专属令牌已合入（design-spec §1.5 · 2026-11-26-b9-3），
-      //   S2 的「临时复用 accent-2/4」占位就此回收 → 笔记=accent-6、
-      //   习惯=accent-7（浅/深两档同表取值；不进任何文字通道）。
-      case CardModule.notes:
-        return '6';
-      case CardModule.habits:
-        return '7';
-      // P1-1：日程暂无专属身份色（令牌总数钉死 51 项，accent-2 已删）→
-      //   复用 accent-3（深蓝）；专属令牌需设计席另行裁决。
-      case CardModule.schedule:
-      // P1-4：睡眠复用体重同系 accent-3（健康三件套同色；不新增令牌，
-      //   新增令牌需走设计席流程）。
-      case CardModule.sleep:
-        return '3';
-      // 今日简报卡使用品牌徽章，不使用预留的 accent-planned 身份色。
-      case CardModule.briefing:
-        return 'brand';
-      // P1-D：偏好候选暂无专属身份色（令牌总数钉死 51 项，不新增令牌）
-      //   → 复用 accent-5（紫）；专属令牌需设计席另行裁决。
-      case CardModule.preferenceCandidate:
-        return '5';
-      // P1-A：每日规划仪式与今日简报同属「本地聚合的当日概览」→ 同用品牌
-      //   徽章（不新增令牌；新增令牌需走设计席流程）。
-      case CardModule.ritual:
-        return 'brand';
-    }
   }
 
   /// 模块中文名。

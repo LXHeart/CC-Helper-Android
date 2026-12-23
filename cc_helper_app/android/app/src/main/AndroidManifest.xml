@@ -254,6 +254,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <receiver android:name=".widget.WidgetPinReceiver" android:exported="false" />
         <activity android:name=".widget.WidgetConfigureActivity" android:exported="true" android:theme="@style/WidgetConfigureTheme" android:screenOrientation="portrait">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>

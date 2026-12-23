@@ -579,36 +579,69 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   // ── 定时任务 ──────────────────────────────────────────────────────────
 
-  /// 定时任务组（P1-C · PA-2B 步骤 8；设计第四章 §9-C7「设置页 + 今日页
-  /// 双入口」，不新增数据中心模块）。
-  ///
-  /// · 入口行右值 = 任务总数；**读不出来不显示计数**（OV-3：不显示假计数），
-  ///   读态由中心页如实呈现；
-  /// · 系统边界与「不保证准点」两句（评审 C5）不再在这里另写：行说明引用与
-  ///   中心页页脚 / 工具卡同一份原文（`kScheduledTaskCenterBoundaryNote` =
-  ///   引擎的 `kScheduledTaskBoundaryNote`；准点句 = `kScheduledTaskTimingNote`）；
-  /// · 组内只有入口行，组说明补一句「与记忆分表、不调 AI」的口径。
+  /// 入口显示任务总数，读失败时省略计数。执行规则由标题旁的问号展开。
   Widget _scheduledTaskGroup() {
     final read = ref.watch(scheduledTaskListProvider).value;
     final count = read != null && read.ok ? read.tasks.length : null;
+    final tokens = PineTokens.of(Theme.of(context).brightness);
     return SettingsGroup(
+      tokens: tokens,
       title: '定时任务',
-      note:
-          '到点按本地规则执行（发提醒 / 自动建待办或日程），不调 AI；定时任务与记忆分表管理。'
-          '$kScheduledTaskTimingNote',
+      onHelp: _showScheduledTaskHelp,
       children: _rows('scheduledTask', <_Row>[
         _Row(
           'center',
           SettingsRow(
+            tokens: tokens,
             title: '定时任务中心',
             icon: 'calendar',
-            description:
-                '列表 / 暂停 / 恢复 / 编辑 / 删除。$kScheduledTaskCenterBoundaryNote',
             valueText: count == null ? null : '$count 条',
             onTap: _busy ? null : _openScheduledTaskCenter,
           ),
         ),
       ]),
+    );
+  }
+
+  void _showScheduledTaskHelp() {
+    final tokens = PineTokens.of(Theme.of(context).brightness);
+    showDialog<void>(
+      context: context,
+      barrierColor: tokens.mask('mask'),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: tokens.color('card'),
+        scrollable: true,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          '定时任务说明',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: tokens.color('text'),
+          ),
+        ),
+        contentTextStyle: TextStyle(
+          fontSize: 14,
+          height: 1.55,
+          color: tokens.color('sub'),
+        ),
+        content: const Text(
+          '你可以在任务中心暂停、恢复、编辑或删除任务。任务按本地规则发提醒、建待办或日程，'
+          '不调用 AI，与个人记忆分开管理。\n\n'
+          '$kScheduledTaskCenterBoundaryNote\n\n'
+          '$kScheduledTaskTimingNote',
+        ),
+        actions: [
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.color('blue'),
+              foregroundColor: tokens.color('chart-text'),
+            ),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('知道了'),
+          ),
+        ],
+      ),
     );
   }
 

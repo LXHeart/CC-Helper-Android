@@ -32,6 +32,10 @@ import '../tokens/app_tokens.dart';
 /// 改动须回原型对齐并在真源 §9.3 登记。
 final Map<String, List<String>> lineIconPaths = <String, List<String>>{
   'back': <String>['M15 5l-7 7 7 7'],
+  'help': <String>[
+    'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0',
+    'M9 9a3 3 0 1 1 4.6 2.5Q12 12.5 12 14M12 17v.1',
+  ],
   'chev': <String>['M9 6l6 6-6 6'],
   'chevDown': <String>['M6 9l6 6 6-6'],
   'plus': <String>['M12 5v14M5 12h14'],

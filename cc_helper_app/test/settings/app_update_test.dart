@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:cc_helper_app/settings/app_update.dart';
@@ -101,6 +102,38 @@ void main() {
     }
   });
 
+  test('各架构优先下载匹配的包，缺失或未就绪时仅回退通用包', () {
+    final data = _latest();
+    final assets = data['assets'] as List;
+    final hash = 'b' * 64;
+    const builds = {
+      Abi.androidArm64: 'arm64-v8a',
+      Abi.androidArm: 'armeabi-v7a',
+      Abi.androidX64: 'x86_64',
+    };
+    for (final arch in builds.values) {
+      assets.add({
+        'name': 'CC-Android-$arch.apk',
+        'state': 'uploaded',
+        'size': 2,
+        'digest': 'sha256:$hash',
+      });
+    }
+    AndroidRelease select(Abi abi) =>
+        AndroidRelease.newerThan(data, 99, abi: abi)!;
+    for (final entry in builds.entries) {
+      final release = select(entry.key);
+      expect(release.apk, 'CC-Android-${entry.value}.apk');
+      expect(release.size, 2);
+      expect(release.sha256, hash);
+    }
+    expect(select(Abi.androidRiscv64).apk, 'CC-Android.apk');
+    assets.last.remove('digest');
+    expect(select(Abi.androidX64).sha256, _hash);
+    assets.removeAt(1);
+    expect(() => select(Abi.androidX64), throwsFormatException);
+  });
+
   test('无发布与限流分别提示，安装包只从固定仓库下载并在每次安装前校验', () async {
     final github = _GitHub();
     final cache = await Directory.systemTemp.createTemp('cc_update');
@@ -155,6 +188,13 @@ void main() {
     expect(github.requests.length, calls);
     expect(checks.length, 2);
     expect(Directory('${cache.path}/updates').listSync(), isEmpty);
+
+    valid = true;
+    final data = _latest();
+    (data['assets'] as List).last['name'] = 'CC-Android-arm64-v8a.apk';
+    final arm = AndroidRelease.newerThan(data, 99, abi: Abi.androidArm64)!;
+    await updates.prepare(arm, (_) {});
+    expect(github.requests.last.uri.pathSegments.last, arm.apk);
   });
 
   for (final cancel in [true, false]) {

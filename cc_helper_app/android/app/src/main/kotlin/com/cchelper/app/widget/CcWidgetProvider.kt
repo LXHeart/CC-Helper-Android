@@ -54,6 +54,7 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
 
     /** 本 provider 对应的投影域键（`todo/items/notes/habits/ledger/weight`）。 */
     abstract val domainKey: String
+    open val widgetKind: String get() = domainKey
 
     /** 深链模块键（与 Dart `WidgetLaunchTarget.moduleKey` 一致）。 */
     abstract val targetKey: String
@@ -157,19 +158,27 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         projection: JSONObject?,
         capacity: Int,
         appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+        config: WidgetInstanceConfig = WidgetInstanceStore.read(context, appWidgetId),
     ): RemoteViews {
         val views = RemoteViews(context.packageName, layoutId)
-        val palette = paletteOf(projection)
+        val palette = paletteOf(projection).withStyle(config.style)
         // A launcher re-applies actions to its old view tree. Reset every dynamic
         // field before rendering any state, including empty/error/not-computed.
         views.setTextViewText(R.id.widget_body, "")
         views.setTextViewText(R.id.widget_footer, "")
-        if (domainKey in setOf("todo", "items", "notes", "habits")) {
+        val list = domainKey in setOf("todo", "items", "notes", "habits")
+        val status = projection?.optJSONObject("errors")?.optString(domainKey, "ok") ?: "ok"
+        val available = projection != null && status !in setOf("readError", "empty")
+        val showBody = if (list) available else !available
+        views.setViewVisibility(R.id.widget_body, if (showBody) View.VISIBLE else View.GONE)
+        if (list) {
             views.removeAllViews(R.id.widget_row_container)
             if (domainKey in setOf("todo", "items")) views.setTextViewText(R.id.widget_summary, "")
         } else {
             views.setTextViewText(R.id.widget_value, "")
             views.setTextViewText(R.id.widget_value_note, "")
+            views.setViewVisibility(R.id.widget_value, if (available) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_value_note, if (available) View.VISIBLE else View.GONE)
         }
         val month = projection?.optString("monthKey", "") ?: ""
         val openTarget = if (domainKey == "ledger" && month.matches(Regex("\\d{4}-\\d{2}"))) {
@@ -184,54 +193,46 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         } else if (domainKey in setOf("todo", "items")) {
             views.setOnClickPendingIntent(R.id.widget_summary, open)
         }
-        // The shared shape keeps rounded corners even on launchers without outline clipping.
-        views.setInt(R.id.widget_background, "setColorFilter", palette.surface)
+        // Per-instance style is retained when the launcher reapplies RemoteViews.
+        views.styleCard(palette, widgetKind, context, appWidgetId)
         views.setTextColor(R.id.widget_title, palette.text)
         views.setTextViewText(R.id.widget_title, domainTitle())
         views.setImageViewResource(R.id.widget_title_icon, titleIconRes)
-        views.setInt(R.id.widget_title_icon, "setColorFilter", palette.text)
+        views.setInt(R.id.widget_title_icon, "setColorFilter", palette.blueD)
+        if (domainKey == "items" || domainKey == "todo") {
+            val dusk = palette.style == WidgetStyle.DUSK
+            val space = if (dusk) (context.resources.displayMetrics.density * 62).toInt() else 0
+            views.setViewPadding(R.id.widget_summary, 0, 0, space, 0)
+            views.setInt(R.id.widget_summary, "setGravity", if (dusk) android.view.Gravity.START else android.view.Gravity.END)
+        }
         views.setInt(R.id.widget_header_line, "setBackgroundColor", palette.line)
-        if (projection == null) {
-            // 投影未生成（应用装好后还没打开过 / 文件被清）→ 中性占位，非 0 值假数据。
-            views.setTextViewText(R.id.widget_body, context.getString(R.string.widget_not_computed))
-            views.setTextColor(R.id.widget_body, palette.textSub)
-            views.setTextViewText(R.id.widget_footer, "")
-            views.setOnClickPendingIntent(
-                R.id.widget_title,
-                open,
-            )
-            return views
-        }
+        views.setViewVisibility(R.id.widget_header_line, if (palette.style == WidgetStyle.PAPER) View.VISIBLE else View.INVISIBLE)
+        views.setOnClickPendingIntent(R.id.widget_title, open)
         views.setTextColor(R.id.widget_footer, palette.textSub)
-
-        // 标题行点击 → 模块列表（行点击才是详情）。
-        views.setOnClickPendingIntent(
-            R.id.widget_title,
-            open,
-        )
-
-        // 主体：按域三态渲染（读失败 → 「读取失败」；空 → 空态；ok → 摘要）。
-        val status = projection.optJSONObject("errors")?.optString(domainKey, "ok") ?: "ok"
-        when (status) {
-            "readError" -> {
-                views.setTextViewText(
-                    R.id.widget_body,
-                    context.getString(R.string.widget_read_failed),
-                )
+        if (available && projection != null) {
+            renderDomain(context, views, projection, capacity, palette)
+        } else {
+            val message = when {
+                projection == null && appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID -> config.style.label
+                projection == null -> context.getString(R.string.widget_not_computed)
+                status == "readError" -> context.getString(R.string.widget_read_failed)
+                else -> emptyText(context)
+            }
+            if (list) {
+                val empty = RemoteViews(context.packageName, R.layout.widget_empty)
+                val plate = if (palette.style == WidgetStyle.MOSAIC) palette.rowSurface(widgetKind, 0) else palette.block2
+                empty.setInt(R.id.empty_plate, "setColorFilter", plate)
+                empty.setImageViewResource(R.id.empty_icon, titleIconRes)
+                empty.setInt(R.id.empty_icon, "setColorFilter", palette.blueD)
+                empty.setTextViewText(R.id.empty_label, message)
+                empty.setTextColor(R.id.empty_label, palette.textSub)
+                views.addView(R.id.widget_row_container, empty)
+            } else {
+                views.setTextViewText(R.id.widget_body, message)
                 views.setTextColor(R.id.widget_body, palette.textSub)
             }
-            "empty" -> {
-                views.setTextViewText(
-                    R.id.widget_body,
-                    emptyText(context),
-                )
-                views.setTextColor(R.id.widget_body, palette.textSub)
-            }
-            else ->
-                renderDomain(
-                    context, views, projection, capacity, palette,
-                )
         }
+        if (projection == null) return views
 
         // 页脚 = computedAt（真实计算时刻；周期重画同一份旧摘要不改此时间）+
         // 跨日/跨月/跨时区未重算 → 明示「上次计算于 X」，不只换标签（§6.4）+
@@ -306,12 +307,17 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         views.removeAllViews(R.id.widget_row_container)
         var shown = 0
         var shownPending = 0
+        val grid = palette.style == WidgetStyle.MOSAIC && rowLayoutId == R.layout.widget_row_two_line
+        val tiles = mutableListOf<RemoteViews>()
+        val limit = if (grid) (capacity + 1) else capacity
         val n = rowsLength(rows)
         for (i in 0 until n) {
-            if (shown >= capacity) break
+            if (shown >= limit) break
             val rowJson = rowsGet(rows, i) ?: continue
             val spec = toRow(rowJson) ?: continue
-            val row = RemoteViews(context.packageName, rowLayoutId)
+            val row = RemoteViews(context.packageName, if (grid) R.layout.widget_row_tile else rowLayoutId)
+            val patch = palette.rowSurface(widgetKind, shown)
+            row.styleRow(context, R.id.widget_row_root, patch)
             row.setTextViewText(R.id.widget_row_title, spec.title)
             row.setTextColor(
                 R.id.widget_row_title,
@@ -319,20 +325,26 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
             )
             row.setTextViewText(R.id.widget_row_sub, spec.subtitle)
             row.setTextColor(R.id.widget_row_sub, spec.subtitleColor)
-            // 行间细分隔线（1px TextView；首行免——白名单无 View 级 drawable）。
-            row.setViewVisibility(
-                R.id.widget_row_divider,
-                if (shown == 0) View.GONE else View.VISIBLE,
-            )
-            row.setInt(R.id.widget_row_divider, "setBackgroundColor", palette.line)
+            if (!grid) {
+                row.setViewVisibility(R.id.widget_row_divider,
+                    if (shown == 0 || patch != Color.TRANSPARENT) View.GONE else View.VISIBLE)
+                row.setInt(R.id.widget_row_divider, "setBackgroundColor", palette.line)
+            }
             row.setOnClickPendingIntent(
                 R.id.widget_row_root,
                 deepLink(context, rowTargetKey, spec.rowId),
             )
             decorate?.invoke(row, spec)
-            views.addView(R.id.widget_row_container, row)
+            if (grid) tiles.add(row) else views.addView(R.id.widget_row_container, row)
             shown++
             if (rowTargetKey != "todo" || spec.completedAt <= 0L) shownPending++
+        }
+        for (pair in tiles.chunked(2)) {
+            val line = RemoteViews(context.packageName, R.layout.widget_dashboard_pair)
+            line.addView(R.id.dashboard_left, pair.first())
+            if (pair.size == 2) line.addView(R.id.dashboard_right, pair.last())
+            else line.setViewVisibility(R.id.dashboard_right, View.GONE)
+            views.addView(R.id.widget_row_container, line)
         }
         // 尾注（design-spec §6.4：「另有 N 条，打开查看」；body 复用为尾注行）。
         views.setTextViewText(R.id.widget_body, moreText(context, total, shownPending))
@@ -482,7 +494,7 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
     }
 
     /** 域标题（模块名；摘要数字全部来自投影，原生不自算业务数值）。 */
-    protected abstract fun domainTitle(): String
+    abstract fun domainTitle(): String
 
     /** 空态文案（「还没有××，打开应用添加」口径）。 */
     protected abstract fun emptyText(context: Context): String
@@ -507,7 +519,7 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
     )
 
     /** 投影主题色板（Dart 侧随投影下发；缺键按 C 浅色兜底）。 */
-    class WidgetPalette(
+    data class WidgetPalette(
         val surface: Int,
         val text: Int,
         val textSub: Int,
@@ -519,6 +531,7 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         val faint: Int,
         val block2: Int,
         val text2: Int,
+        val style: WidgetStyle = WidgetStyle.PAPER,
     )
 
     companion object {

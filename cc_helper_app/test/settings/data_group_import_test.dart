@@ -471,7 +471,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_row(tester, '定时任务中心').valueText, '1 条');
       expect(_row(tester, '对话历史').valueText, startsWith('共 2 条'));
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(ChatPage), findsOneWidget);
       expect(_message(_oldMessage), findsNothing);

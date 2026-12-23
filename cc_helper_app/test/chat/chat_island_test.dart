@@ -244,7 +244,7 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.text('导出数据'), findsOneWidget);
-    await tester.tap(find.byTooltip('返回'));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

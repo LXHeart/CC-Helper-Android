@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 待办小组件（固定摘要；支持完成和 15 秒内撤销，无配置活动）。
+<!-- 待办小组件（固定摘要；支持完成和 15 秒内撤销，可单独设置样式）。
      ⚠️ updatePeriodMillis=1800000 = 系统 30 分钟下限（单一周期预算的选择记录见
      WidgetProjectionNative 头注；系统周期只做诚实重画，真重算走事件面）。 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
@@ -12,4 +12,6 @@
     android:previewLayout="@layout/widget_todo"
     android:description="@string/widget_description_todo"
     android:resizeMode="horizontal|vertical"
+    android:configure="com.cchelper.app.widget.WidgetConfigureActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

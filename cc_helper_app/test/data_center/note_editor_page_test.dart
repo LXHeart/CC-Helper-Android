@@ -216,7 +216,7 @@ void main() {
     final session = await _buildSession(FakeRawStore());
     await _openNew(tester, session);
     await tester.enterText(find.byType(TextField).at(1), '未完成草稿');
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.text('放弃本次修改？'), findsOneWidget);
     expect(find.text('继续编辑'), findsOneWidget);
@@ -227,7 +227,7 @@ void main() {
 
     await tester.tap(find.text('新增记录'));
     await _settle(tester);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.text('放弃本次修改？'), findsNothing);
     expect(find.text('还没有笔记记录'), findsOneWidget);
@@ -376,7 +376,7 @@ void main() {
       tester.widget<TextField>(find.byType(TextField).at(1)).readOnly,
       isTrue,
     );
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('放弃本次修改？'), findsNothing);
     expect(find.byType(ModuleFormPage), findsOneWidget);

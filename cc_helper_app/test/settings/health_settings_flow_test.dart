@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HealthSettingsPage), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await _scrollTo(tester, find.text('显示单位'), -300);
     await tester.tap(find.text('显示单位'));
@@ -178,10 +178,10 @@ void main() {
     expect(find.textContaining('心率：'), findsNothing);
     expect(find.textContaining('已连接'), findsNothing);
 
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(HealthSettingsPage), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
   });

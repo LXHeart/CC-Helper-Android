@@ -240,7 +240,7 @@ void main() {
         expect(_inputText(tester), isEmpty);
 
         // 回到对话页再试下一句。
-        await tester.tap(find.byTooltip('返回'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(ChatPage), findsOneWidget);
       }
@@ -264,7 +264,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SettingsPage), findsOneWidget, reason: '只入栈一页');
-      await tester.tap(find.byTooltip('返回'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         find.byType(SettingsPage),

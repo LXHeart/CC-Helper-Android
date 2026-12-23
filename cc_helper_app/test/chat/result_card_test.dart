@@ -478,7 +478,7 @@ void main() {
     }
   });
 
-  testWidgets('方向 C 卡片层级与 320dp / 2× 大字布局（浅深主题）', (tester) async {
+  testWidgets('松绿手帐卡片层级与 320dp / 2× 大字布局（浅深主题）', (tester) async {
     tester.view.physicalSize = const Size(320, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -532,21 +532,22 @@ void main() {
           (widget) =>
               widget is Container &&
               widget.padding ==
-                  const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
         ),
       );
       final cardDecoration = cardContainer.decoration! as BoxDecoration;
-      expect(cardDecoration.color, tokens.color('card'));
+      final pine = tokens.id == 'light' ? PineTokens.light : PineTokens.dark;
+      expect(cardDecoration.color, pine.color('card'));
       expect(
         (cardDecoration.borderRadius! as BorderRadius).topLeft,
         tokens.radius('r-sm'),
-        reason: '方向 C：结果卡 = 白卡 16 圆角（r-sm）',
+        reason: '松绿手帐结果卡 16 圆角',
       );
       expect(cardDecoration.border, isNull, reason: '普通卡无外框');
       expect(
         cardDecoration.boxShadow,
-        tokens.shadow('sh1'),
-        reason: 'sh1 卡上小件投影（AD-046 §五定版）',
+        pine.shadow('sh1'),
+        reason: '随松绿手帐浅深主题切换阴影',
       );
       final badgeFinder = find.descendant(
         of: find.byType(ResultCard),
@@ -554,18 +555,18 @@ void main() {
           (widget) =>
               widget is Container &&
               widget.decoration is BoxDecoration &&
-              (widget.decoration! as BoxDecoration).border != null &&
+              widget.child is LineIcon &&
               (widget.decoration! as BoxDecoration).color ==
-                  tokens.color('accent-bg-4'),
+                  pine.color('block'),
         ),
       );
-      expect(badgeFinder, findsOneWidget, reason: '模块身份徽章包含身份色描边');
+      expect(badgeFinder, findsOneWidget, reason: '模块图标使用浅绿底');
       final badgeIcon = tester.widget<LineIcon>(
         find.descendant(of: badgeFinder, matching: find.byType(LineIcon)),
       );
       expect(badgeIcon.name, 'yen');
       expect(badgeIcon.size, 14);
-      expect(badgeIcon.color, tokens.color('accent-4'));
+      expect(badgeIcon.color, pine.color('green'));
       expect(
         tester.getSize(
           find.descendant(of: badgeFinder, matching: find.byType(LineIcon)),
@@ -577,14 +578,10 @@ void main() {
       expect(badgeRect.height, 24);
       final badgeDecoration =
           tester.widget<Container>(badgeFinder).decoration! as BoxDecoration;
-      expect(badgeDecoration.color, tokens.color('accent-bg-4'));
-      expect(
-        (badgeDecoration.border! as Border).top.color,
-        tokens.color('accent-4'),
-      );
-      expect((badgeDecoration.border! as Border).top.width, 1);
+      expect(badgeDecoration.color, pine.color('block'));
+      expect(badgeDecoration.border, isNull);
       final summary = tester.widget<Text>(find.text('已记一笔支出 · ¥35.00'));
-      expect(summary.style!.fontSize, AppFontScale.body.size);
+      expect(summary.style!.fontSize, AppFontScale.bodySmall.size);
       expect(summary.style!.fontWeight, FontWeight.w700);
       expect(
         tester.getRect(find.byKey(const Key('card-action-delete'))).bottom,
@@ -618,7 +615,7 @@ void main() {
           (widget) =>
               widget is Container &&
               widget.padding ==
-                  const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
         ),
       );
       final failedDecoration = failedContainer.decoration! as BoxDecoration;
@@ -909,7 +906,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(recordActionSnapshotNote), findsOneWidget, reason: '只出现一次');
+    expect(
+      find.text(recordActionSnapshotNote),
+      findsOneWidget,
+      reason: '只出现一次',
+    );
 
     // 不挂快操作 → 不出现这句说明。
     await tester.pumpWidget(_themed(const ResultCard(card: card)));
@@ -972,9 +973,7 @@ void main() {
     );
   });
 
-  testWidgets('挂快操作的待办完成卡不再渲染卡内「撤销」；不传 builder 时仍显示', (
-    tester,
-  ) async {
+  testWidgets('挂快操作的待办完成卡不再渲染卡内「撤销」；不传 builder 时仍显示', (tester) async {
     const card = CardPayload(
       kind: CardKind.result,
       module: CardModule.todo,

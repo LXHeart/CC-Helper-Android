@@ -6,12 +6,15 @@
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
  <ImageView android:id="@+id/widget_background" android:layout_width="match_parent" android:layout_height="match_parent"
     android:src="@drawable/widget_card_background" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+ <ImageView android:id="@+id/widget_art" android:layout_width="136dp" android:layout_height="66dp"
+    android:layout_gravity="top|end" android:visibility="gone" android:importantForAccessibility="no"/>
 <LinearLayout
 
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -39,6 +42,9 @@
             android:textSize="14sp"
             android:textStyle="bold"
             android:text="@string/widget_title_weight" />
+        <TextView
+            android:id="@+id/widget_config"
+            style="@style/WidgetOptions" />
     </LinearLayout>
 
     <!-- ⚠️ RemoteViews 白名单不含 android.view.View → 分隔线用 1px TextView -->
@@ -46,7 +52,7 @@
         android:id="@+id/widget_header_line"
         android:layout_width="match_parent"
         android:layout_height="1px"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="2dp"
         android:layout_marginBottom="2dp"
         android:clickable="false"
         android:focusable="false"
@@ -58,8 +64,12 @@
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:textSize="26sp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeMaxTextSize="26sp"
+        android:autoSizeStepGranularity="1sp"
         android:textStyle="bold"
-        android:layout_marginTop="6dp" />
+        android:layout_marginTop="2dp" />
 
     <TextView
         android:id="@+id/widget_value_note"
@@ -85,8 +95,8 @@
         android:layout_height="wrap_content"
         android:maxLines="2"
         android:ellipsize="end"
-        android:textSize="12sp"
-        android:layout_marginTop="4dp" />
+        android:textSize="11sp"
+        android:layout_marginTop="2dp" />
 </LinearLayout>
 
 </FrameLayout>

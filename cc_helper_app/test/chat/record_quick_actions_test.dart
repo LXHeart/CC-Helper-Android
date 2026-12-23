@@ -37,14 +37,10 @@ import 'package:cc_helper_app/agent/commands/todo_commands.dart'
     show TodoCommands;
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart'
-    show
-        ExpiryRecord,
-        LedgerDirection,
-        LedgerRecord,
-        TodoRecord,
-        WeightEntry;
+    show ExpiryRecord, LedgerDirection, LedgerRecord, TodoRecord, WeightEntry;
 import 'package:cc_helper_app/agent/in_memory_data.dart';
-import 'package:cc_helper_app/agent/kit_service.dart' show TransitionalKitService;
+import 'package:cc_helper_app/agent/kit_service.dart'
+    show TransitionalKitService;
 import 'package:cc_helper_app/agent/persisted_data.dart'
     show
         PersistedExpiryRepository,
@@ -83,7 +79,8 @@ import 'package:cc_helper_app/storage/queue.dart' show SerialWriteQueue;
 import 'package:cc_helper_app/storage/storage_service.dart'
     show HabitsStore, StorageService, TodoStore;
 import 'package:cc_helper_app/theme/app_theme.dart' show buildTheme;
-import 'package:cc_helper_app/tokens/app_tokens.dart' show AppTokens;
+import 'package:cc_helper_app/tokens/app_tokens.dart'
+    show AppTokens, PineTokens;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -112,8 +109,8 @@ Future<String> _seedTodo(TodoCommands commands, {String repeat = ''}) async {
     repeat: repeat,
   );
   expect(added.ok, isTrue, reason: '前置：待办已建');
-  final task = (added.data! as Map<String, dynamic>)['task']
-      as Map<String, dynamic>;
+  final task =
+      (added.data! as Map<String, dynamic>)['task'] as Map<String, dynamic>;
   return task['id'] as String;
 }
 
@@ -121,8 +118,8 @@ Future<String> _seedTodo(TodoCommands commands, {String repeat = ''}) async {
 Future<String> _seedHabit(HabitsCommands commands) async {
   final created = await commands.create(name: '跑步');
   expect(created.ok, isTrue, reason: '前置：习惯已建');
-  final habit = (created.data! as Map<String, dynamic>)['habit']
-      as Map<String, dynamic>;
+  final habit =
+      (created.data! as Map<String, dynamic>)['habit'] as Map<String, dynamic>;
   return habit['id'] as String;
 }
 
@@ -166,13 +163,15 @@ Future<ExpiryRecord> _seedExpiry(StorageSession session) {
 }
 
 /// 建一条笔记并返回 id。
-Future<String> _seedNote(StorageSession session, {String title = '会议纪要'}) async {
-  final created = await NotesCommands(
-    session.service.notesStore,
-  ).add(title: title, body: '下周一前交草稿');
+Future<String> _seedNote(
+  StorageSession session, {
+  String title = '会议纪要',
+}) async {
+  final created = await NotesCommands(session.service.notesStore)
+      .add(title: title, body: '下周一前交草稿');
   expect(created.ok, isTrue, reason: '前置：笔记已建');
-  final note = (created.data! as Map<String, dynamic>)['note']
-      as Map<String, dynamic>;
+  final note =
+      (created.data! as Map<String, dynamic>)['note'] as Map<String, dynamic>;
   return note['id'] as String;
 }
 
@@ -192,7 +191,9 @@ Future<void> _pumpQuickActions(
       ],
       child: MaterialApp(
         theme: buildTheme(AppTokens.light),
-        home: Scaffold(body: RecordQuickActions(module: module, id: id)),
+        home: Scaffold(
+          body: RecordQuickActions(module: module, id: id),
+        ),
       ),
     ),
   );
@@ -231,8 +232,9 @@ void main() {
 
     expect(find.text('当前：已完成'), findsOneWidget);
     expect(find.text('撤销完成'), findsOneWidget);
-    final done = (await session.service.todoStore.loadState()).tasks
-        .firstWhere((task) => task['id'] == id);
+    final done = (await session.service.todoStore.loadState()).tasks.firstWhere(
+      (task) => task['id'] == id,
+    );
     expect(done['doneAt'], isNotNull, reason: '点完成 = 命令层真写入落库');
 
     await tester.tap(button);
@@ -319,7 +321,8 @@ void main() {
     expect(secondOutcome.ok, isTrue);
     final second =
         ((secondOutcome.data! as Map<String, dynamic>)['habit']
-            as Map<String, dynamic>)['id'] as String;
+                as Map<String, dynamic>)['id']
+            as String;
 
     await tester.pumpWidget(
       ProviderScope(
@@ -640,9 +643,7 @@ void main() {
     expect(
       tester.getTopLeft(find.text('已生成下一期；撤销只恢复本条。')).dy,
       greaterThanOrEqualTo(
-        tester
-            .getBottomLeft(find.byKey(Key('card-quick-todo-$id')))
-            .dy,
+        tester.getBottomLeft(find.byKey(Key('card-quick-todo-$id'))).dy,
       ),
       reason: '说明在控件下方',
     );
@@ -673,10 +674,7 @@ void main() {
                 summary: '待办 · 2 条',
                 statusLabel: '成功',
                 rows: <CardRow>[
-                  CardRow(
-                    title: '交周报',
-                    payload: <String, Object>{'id': first},
-                  ),
+                  CardRow(title: '交周报', payload: <String, Object>{'id': first}),
                   CardRow(
                     title: '交周报',
                     payload: <String, Object>{'id': second},
@@ -719,16 +717,8 @@ void main() {
 
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(
-        find.text('删除「支出 · ¥35.00」？'),
-        findsOneWidget,
-        reason: '标题点名删哪一条',
-      );
-      expect(
-        find.text('只删这一笔，其他记账不受影响。'),
-        findsOneWidget,
-        reason: '范围写明只删这一条',
-      );
+      expect(find.text('删除「支出 · ¥35.00」？'), findsOneWidget, reason: '标题点名删哪一条');
+      expect(find.text('只删这一笔，其他记账不受影响。'), findsOneWidget, reason: '范围写明只删这一条');
       expect(find.text('此操作不可撤销。'), findsOneWidget);
       await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
       await tester.pumpAndSettle();
@@ -830,9 +820,7 @@ void main() {
       expect(button, findsNothing, reason: '成功后按钮收起');
     });
 
-    testWidgets('物品卡：已用完先弹强确认，取消不变，确认后写 handledAt 并撤预排', (
-      tester,
-    ) async {
+    testWidgets('物品卡：已用完先弹强确认，取消不变，确认后写 handledAt 并撤预排', (tester) async {
       coreNow = () => DateTime(2026, 12, 7, 9);
       final raw = FakeRawStore();
       final session = await _buildSession(raw);
@@ -856,11 +844,7 @@ void main() {
 
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(
-        find.text('要把「酸奶」标记为已用完吗？'),
-        findsOneWidget,
-        reason: '标题点名哪件物品',
-      );
+      expect(find.text('要把「酸奶」标记为已用完吗？'), findsOneWidget, reason: '标题点名哪件物品');
       expect(
         find.text('标记后它会退出统计卡和提醒（物品本身仍留在台账里）。'),
         findsOneWidget,
@@ -910,7 +894,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(text).style?.color,
-        AppTokens.light.color('sub'),
+        PineTokens.light.color('sub'),
         reason: '与待办 / 习惯同口径：中性说明色',
       );
       expect(
@@ -921,9 +905,7 @@ void main() {
     }
   });
 
-  testWidgets('同一记录的两张卡：一张删除后另一张显示中性「原记账已不存在」', (
-    tester,
-  ) async {
+  testWidgets('同一记录的两张卡：一张删除后另一张显示中性「原记账已不存在」', (tester) async {
     final raw = FakeRawStore();
     final session = await _buildSession(raw);
     final record = await _seedLedger(session);
@@ -961,7 +943,7 @@ void main() {
     expect(neutral, findsOneWidget, reason: '另一张卡读侧缺记录用中性说明');
     expect(
       tester.widget<Text>(neutral).style?.color,
-      AppTokens.light.color('sub'),
+      PineTokens.light.color('sub'),
       reason: '不能画成红色错误',
     );
     expect(find.byKey(Key('card-quick-error-$id')), findsNothing);
@@ -976,9 +958,7 @@ void main() {
       categoryName: '餐饮',
       dateKey: '2026-12-07',
     );
-    final repo = _FailingLedgerRepository(
-      seed: const <LedgerRecord>[record],
-    );
+    final repo = _FailingLedgerRepository(seed: const <LedgerRecord>[record]);
     final raw = FakeRawStore();
     final session = await _buildSession(raw);
 
@@ -987,9 +967,7 @@ void main() {
       session,
       module: CardModule.ledger,
       id: record.id,
-      overrides: <Override>[
-        ledgerRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: <Override>[ledgerRepositoryProvider.overrideWithValue(repo)],
     );
     await tester.tap(find.byKey(Key('card-quick-ledger-${record.id}')));
     await tester.pumpAndSettle();
@@ -1021,9 +999,7 @@ void main() {
       session,
       module: CardModule.notes,
       id: id,
-      overrides: <Override>[
-        notesCommandsProvider.overrideWithValue(commands),
-      ],
+      overrides: <Override>[notesCommandsProvider.overrideWithValue(commands)],
     );
     await tester.tap(find.byKey(Key('card-quick-notes-$id')));
     await tester.pumpAndSettle();
@@ -1034,7 +1010,11 @@ void main() {
     expect(find.text('笔记没能写进去，可以再试一次。'), findsOneWidget);
     final kept = await session.service.notesStore.loadState();
     expect(kept.notes.any((note) => note.id == id), isTrue, reason: '失败记录不变');
-    expect(find.byKey(Key('card-quick-notes-$id')), findsOneWidget, reason: '仍可重试');
+    expect(
+      find.byKey(Key('card-quick-notes-$id')),
+      findsOneWidget,
+      reason: '仍可重试',
+    );
   });
 
   testWidgets('写失败且记录已被删：出错行如实说「可能已经被删了」', (tester) async {
@@ -1048,9 +1028,7 @@ void main() {
       session,
       module: CardModule.notes,
       id: id,
-      overrides: <Override>[
-        notesCommandsProvider.overrideWithValue(commands),
-      ],
+      overrides: <Override>[notesCommandsProvider.overrideWithValue(commands)],
     );
     await tester.tap(find.byKey(Key('card-quick-notes-$id')));
     await tester.pumpAndSettle();
@@ -1081,9 +1059,7 @@ void main() {
       session,
       module: CardModule.weight,
       id: record.id,
-      overrides: <Override>[
-        weightRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: <Override>[weightRepositoryProvider.overrideWithValue(repo)],
     );
     await tester.tap(find.byKey(Key('card-quick-weight-${record.id}')));
     await tester.pumpAndSettle();
@@ -1121,9 +1097,7 @@ void main() {
       session,
       module: CardModule.expiry,
       id: record.id,
-      overrides: <Override>[
-        expiryRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: <Override>[expiryRepositoryProvider.overrideWithValue(repo)],
     );
     await tester.tap(find.byKey(Key('card-quick-expiry-${record.id}')));
     await tester.pumpAndSettle();
@@ -1149,9 +1123,7 @@ void main() {
       categoryName: '餐饮',
       dateKey: '2026-12-07',
     );
-    final repo = _BlockingLedgerRepository(
-      seed: const <LedgerRecord>[record],
-    );
+    final repo = _BlockingLedgerRepository(seed: const <LedgerRecord>[record]);
     final raw = FakeRawStore();
     final session = await _buildSession(raw);
 
@@ -1160,9 +1132,7 @@ void main() {
       session,
       module: CardModule.ledger,
       id: record.id,
-      overrides: <Override>[
-        ledgerRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: <Override>[ledgerRepositoryProvider.overrideWithValue(repo)],
     );
     final button = find.byKey(Key('card-quick-ledger-${record.id}'));
     await tester.tap(button);
@@ -1251,10 +1221,9 @@ void main() {
       final todoId = await _seedTodo(signed.todoCommands);
       expect((await signed.todoCommands.complete(todoId)).ok, isTrue);
 
-      final result = await const TodoCompleteTool().execute(
-        <String, Object>{'id': todoId},
-        signed.ctx,
-      );
+      final result = await const TodoCompleteTool().execute(<String, Object>{
+        'id': todoId,
+      }, signed.ctx);
       expect(result.card.summary, contains('已经是完成状态了'));
       expect(result.card.quickRecordId, todoId);
     });
@@ -1264,10 +1233,9 @@ void main() {
       final todoId = await _seedTodo(signed.todoCommands);
       expect((await signed.todoCommands.complete(todoId)).ok, isTrue);
 
-      final result = await const TodoUncompleteTool().execute(
-        <String, Object>{'id': todoId},
-        signed.ctx,
-      );
+      final result = await const TodoUncompleteTool().execute(<String, Object>{
+        'id': todoId,
+      }, signed.ctx);
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已取消完成'));
       expect(result.card.quickRecordId, todoId);
@@ -1278,10 +1246,9 @@ void main() {
       final habitId = await _seedHabit(signed.habitsCommands);
       expect((await signed.habitsCommands.checkIn(habitId)).ok, isTrue);
 
-      final result = await const HabitUncheckTool().execute(
-        <String, Object>{'id': habitId},
-        signed.ctx,
-      );
+      final result = await const HabitUncheckTool().execute(<String, Object>{
+        'id': habitId,
+      }, signed.ctx);
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, contains('已撤销今天的打卡'));
       expect(result.card.recordId, habitId);
@@ -1296,10 +1263,9 @@ void main() {
       final habitId = await _seedHabit(signed.habitsCommands);
       expect((await signed.habitsCommands.checkIn(habitId)).ok, isTrue);
 
-      final result = await const HabitStatsTool().execute(
-        <String, Object>{'id': habitId},
-        signed.ctx,
-      );
+      final result = await const HabitStatsTool().execute(<String, Object>{
+        'id': habitId,
+      }, signed.ctx);
       expect(result.card.kind, CardKind.query);
       expect(result.card.fields.map((item) => item.label), contains('连续'));
       expect(result.card.recordId, habitId);
