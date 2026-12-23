@@ -429,9 +429,8 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     ensureReadable(_moduleKey);
     final today = coreToday();
     final threshold = _threshold;
-    final out = <ExpiryRecord>[];
-    for (final item in listOf('items')) {
-      final record = _toRecord(item);
+    final out = <(ExpiryRecord, String)>[];
+    for (final record in _records()) {
       if (!includeHandled && record.handledAt != null) continue;
       if (categoryId != null && record.categoryId != categoryId) continue;
       if (keyword != null &&
@@ -439,23 +438,21 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
           !record.name.contains(keyword)) {
         continue;
       }
-      if (status != null) {
-        if (expiryStatusLabel(statusOf(record, today, threshold)) != status) {
-          continue;
-        }
+      final date = effectiveExpiryDate(record);
+      if (status != null &&
+          expiryStatusLabel(expiryDateStatus(date, today, threshold)) !=
+              status) {
+        continue;
       }
       if (withinDays != null) {
-        final days = remainingDaysOf(record, today);
+        final days = remainingExpiryDays(date, today);
         if (days < 0 || days > withinDays) continue;
       }
-      out.add(record);
+      out.add((record, date ?? '9999-12-31'));
     }
-    out.sort((ExpiryRecord a, ExpiryRecord b) {
-      final aDate = effectiveExpiryDate(a) ?? '9999-12-31';
-      final bDate = effectiveExpiryDate(b) ?? '9999-12-31';
-      return aDate.compareTo(bDate);
-    });
-    return limit == null ? out : out.take(limit).toList();
+    out.sort((a, b) => a.$2.compareTo(b.$2));
+    final matches = limit == null ? out : out.take(limit);
+    return matches.map((row) => row.$1).toList();
   }
 
   @override
@@ -478,8 +475,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
     ensureReadable(_moduleKey);
     final out = <ExpiryRecord>[];
-    for (final item in listOf('items')) {
-      final record = _toRecord(item);
+    for (final record in _records()) {
       if (!record.name.contains(keyword)) continue;
       out.add(record);
       if (out.length >= limit) break;
@@ -788,8 +784,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     var expiring = 0;
     var managed = 0;
     var invalid = 0;
-    for (final item in listOf('items')) {
-      final record = _toRecord(item);
+    for (final record in _records()) {
       if (record.handledAt != null) continue;
       if (categoryId != null && record.categoryId != categoryId) continue;
       switch (statusOf(record, today, threshold)) {
@@ -850,13 +845,31 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     });
   }
 
+  // 仅在本次遍历中复用分类，重名 id 仍取首条，下一次读取反映分类修改。
+  Iterable<ExpiryRecord> _records() {
+    final names = _categoryNames();
+    return listOf('items').map((item) => _toRecord(item, names));
+  }
+
+  Map<String, String> _categoryNames() {
+    final names = <String, String>{};
+    for (final raw in listOf('categories')) {
+      names[_strOf(raw['id'])] ??= _strOf(raw['name']);
+    }
+    return names;
+  }
+
   /// L1 物品 → 工具层模型。
-  ExpiryRecord _toRecord(Map<String, dynamic> item) {
+  ExpiryRecord _toRecord(
+    Map<String, dynamic> item, [
+    Map<String, String>? names,
+  ]) {
+    final categoryId = _strOf(item['cat']);
     return ExpiryRecord(
       id: _strOf(item['id']),
       name: _strOf(item['name']),
-      categoryId: _strOf(item['cat']),
-      categoryName: _categoryName(item['cat']),
+      categoryId: categoryId,
+      categoryName: (names ?? _categoryNames())[categoryId] ?? '未分类',
       productionDate: _emptyToNull(_strOf(item['prod'])),
       shelfLifeValue: _numToInt(item['shelfVal']),
       shelfLifeUnit: _emptyToNull(_strOf(item['shelfUnit'])),
@@ -881,14 +894,6 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       }
     }
     return raw;
-  }
-
-  /// 分类名（查不到 → 「未分类」，与 L1 口径一致）。
-  String _categoryName(Object? categoryId) {
-    for (final raw in listOf('categories')) {
-      if (_strOf(raw['id']) == _strOf(categoryId)) return _strOf(raw['name']);
-    }
-    return '未分类';
   }
 }
 

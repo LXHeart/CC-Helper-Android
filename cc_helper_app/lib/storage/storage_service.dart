@@ -218,118 +218,64 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
 ///   v7 为旧十三槽；v8 为旧十四槽；v9 为当前十五槽，新清空写 v9。
 const int kClearJournalVersion = 9;
 
-/// Version 8 used fourteen slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV8SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-  'sleep',
-  'personalMemory',
-  'schedule',
-  'preferences',
-  'weeklySummaries',
-  'ledgerBudget',
-  'dailyPlan',
-];
-
-/// Version 7 used thirteen slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV7SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-  'sleep',
-  'personalMemory',
-  'schedule',
-  'preferences',
-  'weeklySummaries',
-  'ledgerBudget',
-];
-
-/// Version 6 used twelve slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV6SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-  'sleep',
-  'personalMemory',
-  'schedule',
-  'preferences',
-  'weeklySummaries',
-];
-
-/// Version 5 used eleven slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV5SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-  'personalMemory',
-  'schedule',
-  'preferences',
-  'weeklySummaries',
-];
-
-/// Version 4 used nine slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV4SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-  'personalMemory',
-  'schedule',
-];
-
-/// Version 3 used eight slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV3SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-  'personalMemory',
-];
-
-/// Version 2 used seven slots; preserve its exact decode/recovery shape.
-const List<String> kClearJournalV2SlotNames = <String>[
-  'main',
-  'prefs',
-  'aiKey',
-  'todo',
-  'corrupted',
-  'notes',
-  'habits',
-];
-
-/// **旧**清空 journal 版本（**只用于解码在途 v1 journal**；新 journal 不再写它）。
+/// 旧清空日志版本，只用于恢复在途操作。
 const int kClearJournalLegacyVersion = 1;
 
-/// 旧 5 槽表的槽位名（**升级兼容**：v1 journal 的 entries 必须与它逐一同序同名）。
-const List<String> kClearJournalLegacySlotNames = <String>[
+/// 历史槽位必须逐一同序匹配。v6 在习惯与个人记忆之间插入了睡眠。
+const List<String> kClearJournalLegacySlotNames = [
   'main',
   'prefs',
   'aiKey',
   'todo',
   'corrupted',
+];
+
+/// v2 新增笔记和习惯。
+const List<String> kClearJournalV2SlotNames = [
+  ...kClearJournalLegacySlotNames,
+  'notes',
+  'habits',
+];
+
+/// v3 新增个人记忆。
+const List<String> kClearJournalV3SlotNames = [
+  ...kClearJournalV2SlotNames,
+  'personalMemory',
+];
+
+/// v4 新增日程。
+const List<String> kClearJournalV4SlotNames = [
+  ...kClearJournalV3SlotNames,
+  'schedule',
+];
+
+/// v5 新增偏好和周报。
+const List<String> kClearJournalV5SlotNames = [
+  ...kClearJournalV4SlotNames,
+  'preferences',
+  'weeklySummaries',
+];
+
+/// v6 按当时的顺序保留十二个槽位。
+const List<String> kClearJournalV6SlotNames = [
+  ...kClearJournalV2SlotNames,
+  'sleep',
+  'personalMemory',
+  'schedule',
+  'preferences',
+  'weeklySummaries',
+];
+
+/// v7 新增预算。
+const List<String> kClearJournalV7SlotNames = [
+  ...kClearJournalV6SlotNames,
+  'ledgerBudget',
+];
+
+/// v8 新增每日规划。
+const List<String> kClearJournalV8SlotNames = [
+  ...kClearJournalV7SlotNames,
+  'dailyPlan',
 ];
 
 /// 提醒阈值的合法闭集（只有这四个值合法）。
@@ -1155,6 +1101,53 @@ class TodoStore {
 //    就地定义并自建金样本钉住（§8.1）。
 // ===========================================================================
 
+// 先核对必需数组，再核对版本。旧信封允许缺版本，结构损坏不能当作空库。
+({String state, Map<dynamic, dynamic>? data}) _readCollections(
+  RawRead raw,
+  int version,
+  List<String> keys,
+) {
+  if (raw.state == RawReadState.absent) return (state: 'empty', data: null);
+  if (raw.state == RawReadState.ioError) return (state: 'ioError', data: null);
+  final value = raw.value;
+  final Object? data;
+  try {
+    data = value is String ? jsonDecode(value) : value;
+  } on Object {
+    return (state: 'corrupted', data: null);
+  }
+  if (data is! Map) return (state: 'corrupted', data: null);
+  for (final key in keys) {
+    if (data[key] is! List) return (state: 'corrupted', data: null);
+  }
+  final stored = data['version'];
+  if (stored != null && (stored is! num || stored.toInt() != version)) {
+    return (state: 'badVersion', data: null);
+  }
+  return (state: 'ok', data: data);
+}
+
+int _updatedAt(Map<dynamic, dynamic> data) {
+  final stamp = data['updatedAt'];
+  return stamp is num ? stamp.toInt() : 0;
+}
+
+// 任何一条记录无效或重复，整个集合读取失败。
+List<T>? _uniqueRows<T extends Object>(
+  List<dynamic> entries,
+  T? Function(Object?) normalize,
+  String Function(T) keyOf,
+) {
+  final seen = <String>{};
+  final rows = <T>[];
+  for (final entry in entries) {
+    final row = normalize(entry);
+    if (row == null || !seen.add(keyOf(row))) return null;
+    rows.add(row);
+  }
+  return rows;
+}
+
 /// 笔记存储层（独立键 [StorageKeys.notes]；版本 1）。
 class NotesStore {
   /// 构造笔记存储层。
@@ -1233,97 +1226,36 @@ class NotesStore {
 
   /// 读盘 + 状态（五态；**静默丢条目 = 损坏**）。
   Future<NotesReadResult> loadState() async {
-    final raw = await _business.read(notesKey);
-    if (raw.state == RawReadState.absent) {
-      return NotesReadResult(
-        state: 'empty',
-        notes: const <Note>[],
-        history: const <NoteHistoryEntry>[],
-        envelope: emptyEnvelope(),
-      );
-    }
-    if (raw.state == RawReadState.ioError) {
-      return const NotesReadResult(
-        state: 'ioError',
-        notes: <Note>[],
-        history: <NoteHistoryEntry>[],
-      );
-    }
-    Object? parsed;
-    var broken = false;
-    try {
-      final value = raw.value;
-      parsed = value is String ? jsonDecode(value) : value;
-    } catch (_) {
-      broken = true; // JSON 解析失败 = 数据坏了
-    }
-    List<dynamic>? list;
-    if (!broken) {
-      if (parsed is Map && parsed['notes'] is List) {
-        list = parsed['notes'] as List<dynamic>;
-      } else {
-        broken = true; // 合法 JSON ≠ 合法笔记数据（结构不对 = 坏了）
-      }
-    }
-    if (broken) {
-      return const NotesReadResult(
-        state: 'corrupted',
-        notes: <Note>[],
-        history: <NoteHistoryEntry>[],
-      );
-    }
-    if (parsed is Map && parsed['version'] != null) {
-      final version = parsed['version'];
-      final n = version is num ? version.toInt() : -1;
-      if (n != notesVersion) {
-        return const NotesReadResult(
-          state: 'badVersion',
-          notes: <Note>[],
-          history: <NoteHistoryEntry>[],
-        );
-      }
-    }
-    final out = <Note>[];
-    final ids = <String>{};
-    for (final entry in list!) {
-      final note = _normNote(entry);
-      if (note == null) {
-        // ⚠️ **静默丢条目 = 损坏**（不许把「丢了一条」说成「正常」）。
-        return const NotesReadResult(
-          state: 'corrupted',
-          notes: <Note>[],
-          history: <NoteHistoryEntry>[],
-        );
-      }
-      if (ids.contains(note.id)) {
-        return const NotesReadResult(
-          state: 'corrupted',
-          notes: <Note>[],
-          history: <NoteHistoryEntry>[],
-        );
-      }
-      ids.add(note.id);
-      out.add(note);
-    }
-    // 历史集合可缺（旧信封 / 旧备份）→ 读为空；单条坏掉只丢那一条。
-    final history = _normHistory(
-      parsed is Map ? parsed['history'] : null,
-      noteIds: ids,
+    NotesReadResult withoutData(String state) => NotesReadResult(
+      state: state,
+      notes: const [],
+      envelope: state == 'empty' ? emptyEnvelope() : null,
     );
-    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
-        ? (parsed['updatedAt']! as num).toInt()
-        : 0;
+
+    final raw = await _business.read(notesKey);
+    final read = _readCollections(raw, notesVersion, const ['notes']);
+    final parsed = read.data;
+    if (parsed == null) return withoutData(read.state);
+    final notes = _uniqueRows(
+      parsed['notes'] as List<dynamic>,
+      _normNote,
+      (n) => n.id,
+    );
+    if (notes == null) return withoutData('corrupted');
+    // 旧信封可缺历史，损坏的历史条目单独丢弃。
+    final history = _normHistory(
+      parsed['history'],
+      noteIds: notes.map((n) => n.id).toSet(),
+    );
     return NotesReadResult(
       state: 'ok',
-      notes: out,
+      notes: notes,
       history: history,
-      envelope: <String, dynamic>{
-        'version': notesVersion,
-        'notes': out.map((Note n) => n.toMap()).toList(),
-        if (history.isNotEmpty)
-          'history': history.map((NoteHistoryEntry e) => e.toMap()).toList(),
-        'updatedAt': updatedAt,
-      },
+      envelope: exportEnvelope(
+        notes,
+        history: history,
+        updatedAt: _updatedAt(parsed),
+      ),
     );
   }
 
@@ -1638,110 +1570,37 @@ class HabitsStore {
 
   /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；`(habitId, dateKey)` 重复 = 损坏）。
   Future<HabitsReadResult> loadState() async {
+    HabitsReadResult withoutData(String state) => HabitsReadResult(
+      state: state,
+      habits: const [],
+      checkins: const [],
+      envelope: state == 'empty' ? emptyEnvelope() : null,
+    );
+
     final raw = await _business.read(habitsKey);
-    if (raw.state == RawReadState.absent) {
-      return HabitsReadResult(
-        state: 'empty',
-        habits: const <Habit>[],
-        checkins: const <CheckIn>[],
-        envelope: emptyEnvelope(),
-      );
-    }
-    if (raw.state == RawReadState.ioError) {
-      return const HabitsReadResult(
-        state: 'ioError',
-        habits: <Habit>[],
-        checkins: <CheckIn>[],
-      );
-    }
-    Object? parsed;
-    var broken = false;
-    try {
-      final value = raw.value;
-      parsed = value is String ? jsonDecode(value) : value;
-    } catch (_) {
-      broken = true;
-    }
-    List<dynamic>? habitList;
-    List<dynamic>? checkinList;
-    if (!broken) {
-      if (parsed is Map &&
-          parsed['habits'] is List &&
-          parsed['checkins'] is List) {
-        habitList = parsed['habits'] as List<dynamic>;
-        checkinList = parsed['checkins'] as List<dynamic>;
-      } else {
-        broken = true; // 结构不对 = 坏了（两数组都必须在）
-      }
-    }
-    if (broken) {
-      return const HabitsReadResult(
-        state: 'corrupted',
-        habits: <Habit>[],
-        checkins: <CheckIn>[],
-      );
-    }
-    if (parsed is Map && parsed['version'] != null) {
-      final version = parsed['version'];
-      final n = version is num ? version.toInt() : -1;
-      if (n != habitsVersion) {
-        return const HabitsReadResult(
-          state: 'badVersion',
-          habits: <Habit>[],
-          checkins: <CheckIn>[],
-        );
-      }
-    }
-    final habits = <Habit>[];
-    final habitIds = <String>{};
-    for (final entry in habitList!) {
-      final habit = _normHabit(entry);
-      if (habit == null || habitIds.contains(habit.id)) {
-        return const HabitsReadResult(
-          state: 'corrupted',
-          habits: <Habit>[],
-          checkins: <CheckIn>[],
-        );
-      }
-      habitIds.add(habit.id);
-      habits.add(habit);
-    }
-    final checkins = <CheckIn>[];
-    final seen = <String>{};
-    for (final entry in checkinList!) {
-      final checkin = _normCheckIn(entry);
-      if (checkin == null) {
-        return const HabitsReadResult(
-          state: 'corrupted',
-          habits: <Habit>[],
-          checkins: <CheckIn>[],
-        );
-      }
-      final pair = '${checkin.habitId}|${checkin.dateKey}';
-      if (seen.contains(pair)) {
-        // ⚠️ `(habitId, dateKey)` **唯一**是信封契约（§2.1）→ 重复 = 损坏（不猜）。
-        return const HabitsReadResult(
-          state: 'corrupted',
-          habits: <Habit>[],
-          checkins: <CheckIn>[],
-        );
-      }
-      seen.add(pair);
-      checkins.add(checkin);
-    }
-    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
-        ? (parsed['updatedAt']! as num).toInt()
-        : 0;
+    final read = _readCollections(raw, habitsVersion, const [
+      'habits',
+      'checkins',
+    ]);
+    final parsed = read.data;
+    if (parsed == null) return withoutData(read.state);
+    final habits = _uniqueRows(
+      parsed['habits'] as List<dynamic>,
+      _normHabit,
+      (h) => h.id,
+    );
+    if (habits == null) return withoutData('corrupted');
+    final checkins = _uniqueRows(
+      parsed['checkins'] as List<dynamic>,
+      _normCheckIn,
+      (c) => '${c.habitId}|${c.dateKey}',
+    );
+    if (checkins == null) return withoutData('corrupted');
     return HabitsReadResult(
       state: 'ok',
       habits: habits,
       checkins: checkins,
-      envelope: <String, dynamic>{
-        'version': habitsVersion,
-        'habits': habits.map((Habit h) => h.toMap()).toList(),
-        'checkins': checkins.map((CheckIn c) => c.toMap()).toList(),
-        'updatedAt': updatedAt,
-      },
+      envelope: exportEnvelope(habits, checkins, updatedAt: _updatedAt(parsed)),
     );
   }
 
@@ -1958,83 +1817,26 @@ class ScheduleStore {
 
   /// 读盘 + 状态（五态；**静默丢条目 = 损坏**）。
   Future<ScheduleReadResult> loadState() async {
+    ScheduleReadResult withoutData(String state) => ScheduleReadResult(
+      state: state,
+      events: const [],
+      envelope: state == 'empty' ? emptyEnvelope() : null,
+    );
+
     final raw = await _business.read(scheduleKey);
-    if (raw.state == RawReadState.absent) {
-      return ScheduleReadResult(
-        state: 'empty',
-        events: const <ScheduleEvent>[],
-        envelope: emptyEnvelope(),
-      );
-    }
-    if (raw.state == RawReadState.ioError) {
-      return const ScheduleReadResult(
-        state: 'ioError',
-        events: <ScheduleEvent>[],
-      );
-    }
-    Object? parsed;
-    var broken = false;
-    try {
-      final value = raw.value;
-      parsed = value is String ? jsonDecode(value) : value;
-    } catch (_) {
-      broken = true; // JSON 解析失败 = 数据坏了
-    }
-    List<dynamic>? list;
-    if (!broken) {
-      if (parsed is Map && parsed['events'] is List) {
-        list = parsed['events'] as List<dynamic>;
-      } else {
-        broken = true; // 合法 JSON ≠ 合法日程数据（结构不对 = 坏了）
-      }
-    }
-    if (broken) {
-      return const ScheduleReadResult(
-        state: 'corrupted',
-        events: <ScheduleEvent>[],
-      );
-    }
-    if (parsed is Map && parsed['version'] != null) {
-      final version = parsed['version'];
-      final n = version is num ? version.toInt() : -1;
-      if (n != scheduleVersion) {
-        return const ScheduleReadResult(
-          state: 'badVersion',
-          events: <ScheduleEvent>[],
-        );
-      }
-    }
-    final out = <ScheduleEvent>[];
-    final ids = <String>{};
-    for (final entry in list!) {
-      final event = _normEvent(entry);
-      if (event == null) {
-        // ⚠️ **静默丢条目 = 损坏**（不许把「丢了一条」说成「正常」）。
-        return const ScheduleReadResult(
-          state: 'corrupted',
-          events: <ScheduleEvent>[],
-        );
-      }
-      if (ids.contains(event.id)) {
-        return const ScheduleReadResult(
-          state: 'corrupted',
-          events: <ScheduleEvent>[],
-        );
-      }
-      ids.add(event.id);
-      out.add(event);
-    }
-    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
-        ? (parsed['updatedAt']! as num).toInt()
-        : 0;
+    final read = _readCollections(raw, scheduleVersion, const ['events']);
+    final parsed = read.data;
+    if (parsed == null) return withoutData(read.state);
+    final events = _uniqueRows(
+      parsed['events'] as List<dynamic>,
+      _normEvent,
+      (r) => r.id,
+    );
+    if (events == null) return withoutData('corrupted');
     return ScheduleReadResult(
       state: 'ok',
-      events: out,
-      envelope: <String, dynamic>{
-        'version': scheduleVersion,
-        'events': out.map((ScheduleEvent e) => e.toMap()).toList(),
-        'updatedAt': updatedAt,
-      },
+      events: events,
+      envelope: exportEnvelope(events, updatedAt: _updatedAt(parsed)),
     );
   }
 
@@ -2224,73 +2026,26 @@ class SleepStore {
 
   /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；id 重复 = 损坏）。
   Future<SleepReadResult> loadState() async {
+    SleepReadResult withoutData(String state) => SleepReadResult(
+      state: state,
+      records: const [],
+      envelope: state == 'empty' ? emptyEnvelope() : null,
+    );
+
     final raw = await _business.read(sleepKey);
-    if (raw.state == RawReadState.absent) {
-      return SleepReadResult(
-        state: 'empty',
-        records: const <SleepRecord>[],
-        envelope: emptyEnvelope(),
-      );
-    }
-    if (raw.state == RawReadState.ioError) {
-      return const SleepReadResult(state: 'ioError', records: <SleepRecord>[]);
-    }
-    Object? parsed;
-    var broken = false;
-    try {
-      final value = raw.value;
-      parsed = value is String ? jsonDecode(value) : value;
-    } catch (_) {
-      broken = true;
-    }
-    List<dynamic>? list;
-    if (!broken) {
-      if (parsed is Map && parsed['records'] is List) {
-        list = parsed['records'] as List<dynamic>;
-      } else {
-        broken = true; // 结构不对 = 坏了
-      }
-    }
-    if (broken) {
-      return const SleepReadResult(
-        state: 'corrupted',
-        records: <SleepRecord>[],
-      );
-    }
-    if (parsed is Map && parsed['version'] != null) {
-      final version = parsed['version'];
-      final n = version is num ? version.toInt() : -1;
-      if (n != sleepVersion) {
-        return const SleepReadResult(
-          state: 'badVersion',
-          records: <SleepRecord>[],
-        );
-      }
-    }
-    final out = <SleepRecord>[];
-    final ids = <String>{};
-    for (final entry in list!) {
-      final record = _normRecord(entry);
-      if (record == null || ids.contains(record.id)) {
-        return const SleepReadResult(
-          state: 'corrupted',
-          records: <SleepRecord>[],
-        );
-      }
-      ids.add(record.id);
-      out.add(record);
-    }
-    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
-        ? (parsed['updatedAt']! as num).toInt()
-        : 0;
+    final read = _readCollections(raw, sleepVersion, const ['records']);
+    final parsed = read.data;
+    if (parsed == null) return withoutData(read.state);
+    final records = _uniqueRows(
+      parsed['records'] as List<dynamic>,
+      _normRecord,
+      (r) => r.id,
+    );
+    if (records == null) return withoutData('corrupted');
     return SleepReadResult(
       state: 'ok',
-      records: out,
-      envelope: <String, dynamic>{
-        'version': sleepVersion,
-        'records': out.map((SleepRecord r) => r.toMap()).toList(),
-        'updatedAt': updatedAt,
-      },
+      records: records,
+      envelope: exportEnvelope(records, updatedAt: _updatedAt(parsed)),
     );
   }
 
@@ -2598,139 +2353,64 @@ class LedgerBudgetStore {
   /// 读盘 + 状态（五态；**静默丢条目 = 损坏**；预算的**周期键** / `id` /
   ///   `(subscriptionId, monthKey)` 重复 = 损坏；预算**日期区间重叠** = 损坏）。
   Future<LedgerBudgetReadResult> loadState() async {
+    LedgerBudgetReadResult withoutData(String state) => LedgerBudgetReadResult(
+      state: state,
+      budgets: const [],
+      subscriptions: const [],
+      bills: const [],
+      envelope: state == 'empty' ? emptyEnvelope() : null,
+    );
+
     final raw = await _business.read(ledgerBudgetKey);
-    if (raw.state == RawReadState.absent) {
-      return LedgerBudgetReadResult(
-        state: 'empty',
-        budgets: const <MonthlyBudget>[],
-        subscriptions: const <Subscription>[],
-        bills: const <PendingBill>[],
-        envelope: emptyEnvelope(),
-      );
-    }
-    if (raw.state == RawReadState.ioError) {
-      return const LedgerBudgetReadResult(
-        state: 'ioError',
-        budgets: <MonthlyBudget>[],
-        subscriptions: <Subscription>[],
-        bills: <PendingBill>[],
-      );
-    }
-    Object? parsed;
-    var broken = false;
-    try {
-      final value = raw.value;
-      parsed = value is String ? jsonDecode(value) : value;
-    } catch (_) {
-      broken = true;
-    }
-    List<dynamic>? budgetList;
-    List<dynamic>? subscriptionList;
-    List<dynamic>? billList;
-    if (!broken) {
-      if (parsed is Map &&
-          parsed['budgets'] is List &&
-          parsed['subscriptions'] is List &&
-          parsed['bills'] is List) {
-        budgetList = parsed['budgets'] as List<dynamic>;
-        subscriptionList = parsed['subscriptions'] as List<dynamic>;
-        billList = parsed['bills'] as List<dynamic>;
-      } else {
-        broken = true; // 结构不对 = 坏了（三数组都必须在）
-      }
-    }
-    if (broken) {
-      return const LedgerBudgetReadResult(
-        state: 'corrupted',
-        budgets: <MonthlyBudget>[],
-        subscriptions: <Subscription>[],
-        bills: <PendingBill>[],
-      );
-    }
-    if (parsed is Map && parsed['version'] != null) {
-      final version = parsed['version'];
-      final n = version is num ? version.toInt() : -1;
-      if (n != ledgerBudgetVersion) {
-        return const LedgerBudgetReadResult(
-          state: 'badVersion',
-          budgets: <MonthlyBudget>[],
-          subscriptions: <Subscription>[],
-          bills: <PendingBill>[],
-        );
-      }
-    }
-    final budgets = <MonthlyBudget>[];
-    // ⚠️ 唯一键 = **周期键**（自然月 `YYYY-MM` / 自定义 `起..止`）；
-    //   同周期键重复 = 损坏（不猜哪条是真的）。
-    // ⚠️ **日期区间重叠 = 损坏**：写侧拒绝重叠（同一时刻至多一条生效），
-    //   读侧若读到两条区间重叠的预算（手改 / 旧数据），也不替用户挑一条生效。
-    final budgetKeys = <String>{};
-    final budgetRanges = <({String start, String end})>[];
-    for (final entry in budgetList!) {
-      final budget = _normBudget(entry);
-      if (budget == null || budgetKeys.contains(budget.monthKey)) {
-        return const LedgerBudgetReadResult(
-          state: 'corrupted',
-          budgets: <MonthlyBudget>[],
-          subscriptions: <Subscription>[],
-          bills: <PendingBill>[],
-        );
-      }
+    final read = _readCollections(raw, ledgerBudgetVersion, const [
+      'budgets',
+      'subscriptions',
+      'bills',
+    ]);
+    final parsed = read.data;
+    if (parsed == null) return withoutData(read.state);
+    final budgets = _uniqueRows(
+      parsed['budgets'] as List<dynamic>,
+      _normBudget,
+      (b) => b.monthKey,
+    );
+    if (budgets == null) return withoutData('corrupted');
+    // 只排序校验用的区间，保留预算原始顺序。闭区间共用一天也算重叠。
+    final ranges = <({String start, String end})>[];
+    for (final budget in budgets) {
       final range = budgetRangeOf(
         periodType: budget.periodType,
         monthKey: budget.monthKey,
         periodStart: budget.periodStart,
         periodEnd: budget.periodEnd,
       );
-      if (range == null) {
-        return const LedgerBudgetReadResult(
-          state: 'corrupted',
-          budgets: <MonthlyBudget>[],
-          subscriptions: <Subscription>[],
-          bills: <PendingBill>[],
-        );
-      }
-      for (final other in budgetRanges) {
-        if (budgetRangesOverlap(
-          startA: range.start,
-          endA: range.end,
-          startB: other.start,
-          endB: other.end,
-        )) {
-          return const LedgerBudgetReadResult(
-            state: 'corrupted',
-            budgets: <MonthlyBudget>[],
-            subscriptions: <Subscription>[],
-            bills: <PendingBill>[],
-          );
-        }
-      }
-      budgetKeys.add(budget.monthKey);
-      budgetRanges.add(range);
-      budgets.add(budget);
+      if (range == null) return withoutData('corrupted');
+      ranges.add(range);
     }
-    final subscriptions = <Subscription>[];
-    final subscriptionIds = <String>{};
-    for (final entry in subscriptionList!) {
-      final subscription = _normSubscription(entry);
-      if (subscription == null || subscriptionIds.contains(subscription.id)) {
-        return const LedgerBudgetReadResult(
-          state: 'corrupted',
-          budgets: <MonthlyBudget>[],
-          subscriptions: <Subscription>[],
-          bills: <PendingBill>[],
-        );
+    ranges.sort((a, b) => a.start.compareTo(b.start));
+    for (var i = 1; i < ranges.length; i++) {
+      if (budgetRangesOverlap(
+        startA: ranges[i - 1].start,
+        endA: ranges[i - 1].end,
+        startB: ranges[i].start,
+        endB: ranges[i].end,
+      )) {
+        return withoutData('corrupted');
       }
-      subscriptionIds.add(subscription.id);
-      subscriptions.add(subscription);
     }
+    final subscriptions = _uniqueRows(
+      parsed['subscriptions'] as List<dynamic>,
+      _normSubscription,
+      (s) => s.id,
+    );
+    if (subscriptions == null) return withoutData('corrupted');
     final bills = <PendingBill>[];
     final billIds = <String>{};
     final billPairs = <String>{};
-    var recoveryOriginal = parsed is Map && parsed['recoveryOriginal'] is String
+    var recoveryOriginal = parsed['recoveryOriginal'] is String
         ? parsed['recoveryOriginal'] as String
         : null;
-    for (final entry in billList!) {
+    for (final entry in parsed['bills'] as List<dynamic>) {
       var bill = _normBill(entry);
       // 旧版改扣款日可生成同月同 ID 的两张账单。仅重命名已知冲突，保留原始状态和账目关联。
       if (bill != null &&
@@ -2749,12 +2429,7 @@ class LedgerBudgetStore {
         });
       }
       if (bill == null || billIds.contains(bill.id)) {
-        return const LedgerBudgetReadResult(
-          state: 'corrupted',
-          budgets: <MonthlyBudget>[],
-          subscriptions: <Subscription>[],
-          bills: <PendingBill>[],
-        );
+        return withoutData('corrupted');
       }
       // ⚠️ `(subscriptionId, dueDateKey)` **唯一**是信封契约（周订阅同月
       //   允许多条、但同一应扣日只能一条）→ 重复 = 损坏。
@@ -2763,35 +2438,24 @@ class LedgerBudgetStore {
           ? '${bill.subscriptionId}|${bill.monthKey}'
           : '${bill.subscriptionId}|${bill.dueDateKey}';
       if (billPairs.contains(pair)) {
-        return const LedgerBudgetReadResult(
-          state: 'corrupted',
-          budgets: <MonthlyBudget>[],
-          subscriptions: <Subscription>[],
-          bills: <PendingBill>[],
-        );
+        return withoutData('corrupted');
       }
       billIds.add(bill.id);
       billPairs.add(pair);
       bills.add(bill);
     }
-    final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
-        ? (parsed['updatedAt']! as num).toInt()
-        : 0;
     return LedgerBudgetReadResult(
       state: 'ok',
       budgets: budgets,
       subscriptions: subscriptions,
       bills: bills,
       recoveryOriginal: recoveryOriginal,
-      envelope: <String, dynamic>{
-        'version': ledgerBudgetVersion,
-        'budgets': budgets.map((MonthlyBudget b) => b.toMap()).toList(),
-        'subscriptions': subscriptions
-            .map((Subscription s) => s.toMap())
-            .toList(),
-        'bills': bills.map((PendingBill b) => b.toMap()).toList(),
-        'updatedAt': updatedAt,
-      },
+      envelope: exportEnvelope(
+        budgets,
+        subscriptions,
+        bills,
+        updatedAt: _updatedAt(parsed),
+      ),
     );
   }
 
@@ -4043,41 +3707,25 @@ class StorageService {
     if (journal is! Map) return null;
     final version = journal['version'];
     if (version is! int) return null;
-    if (version != kClearJournalVersion &&
-        version != 3 &&
-        version != kClearJournalLegacyVersion &&
-        version != 2 &&
-        version != 3 &&
-        version != 4 &&
-        version != 5 &&
-        version != 6 &&
-        version != 7 &&
-        version != 8) {
-      return null;
-    }
+    final slotNames = switch (version) {
+      kClearJournalLegacyVersion => kClearJournalLegacySlotNames,
+      2 => kClearJournalV2SlotNames,
+      3 => kClearJournalV3SlotNames,
+      4 => kClearJournalV4SlotNames,
+      5 => kClearJournalV5SlotNames,
+      6 => kClearJournalV6SlotNames,
+      7 => kClearJournalV7SlotNames,
+      8 => kClearJournalV8SlotNames,
+      kClearJournalVersion => clearSlots.map((s) => s.slot).toList(),
+      _ => null,
+    };
+    if (slotNames == null) return null;
     if (journal['kind'] != 'clearAllUndo') return null;
     final operationId = journal['operationId'];
     if (operationId is! String || operationId.isEmpty) return null;
     final createdAt = journal['createdAt'];
     if (createdAt is! num || !createdAt.isFinite) return null;
     final entries = journal['entries'];
-    final slotNames = version == kClearJournalVersion
-        ? clearSlots.map((ClearSlot s) => s.slot).toList()
-        : version == 8
-        ? kClearJournalV8SlotNames
-        : version == 7
-        ? kClearJournalV7SlotNames
-        : version == 6
-        ? kClearJournalV6SlotNames
-        : version == 5
-        ? kClearJournalV5SlotNames
-        : version == 4
-        ? kClearJournalV4SlotNames
-        : version == 3
-        ? kClearJournalV3SlotNames
-        : version == 2
-        ? kClearJournalV2SlotNames
-        : kClearJournalLegacySlotNames;
     if (entries is! List || entries.length != slotNames.length) return null;
     for (var i = 0; i < slotNames.length; i++) {
       final entry = entries[i];
@@ -4648,31 +4296,13 @@ class StorageService {
       payload['personalMemory'] = memoryRes.toJson();
       payload['preferences'] = preferencesRes.toJson();
       payload['weeklySummaries'] = weeklyRes.toJson();
-      payload['notes'] = NotesStore.exportEnvelope(
-        notesRes.notes,
-        history: notesRes.history,
-        updatedAt: (notesRes.envelope?['updatedAt'] ?? 0) as int,
-      );
-      payload['habits'] = HabitsStore.exportEnvelope(
-        habitsRes.habits,
-        habitsRes.checkins,
-        updatedAt: (habitsRes.envelope?['updatedAt'] ?? 0) as int,
-      );
+      // loadState 已用各模块的 exportEnvelope 生成了校验后的快照。
+      payload['notes'] = notesRes.envelope!;
+      payload['habits'] = habitsRes.envelope!;
       payload['chat'] = chatEnvelope;
-      payload['schedule'] = ScheduleStore.exportEnvelope(
-        scheduleRes.events,
-        updatedAt: (scheduleRes.envelope?['updatedAt'] ?? 0) as int,
-      );
-      payload['sleep'] = SleepStore.exportEnvelope(
-        sleepRes.records,
-        updatedAt: (sleepRes.envelope?['updatedAt'] ?? 0) as int,
-      );
-      payload['ledgerBudget'] = LedgerBudgetStore.exportEnvelope(
-        ledgerBudgetRes.budgets,
-        ledgerBudgetRes.subscriptions,
-        ledgerBudgetRes.bills,
-        updatedAt: (ledgerBudgetRes.envelope?['updatedAt'] ?? 0) as int,
-      );
+      payload['schedule'] = scheduleRes.envelope!;
+      payload['sleep'] = sleepRes.envelope!;
+      payload['ledgerBudget'] = ledgerBudgetRes.envelope!;
       // ⚠️ **P1-C（PA-2B）**：定时任务进备份（**驼峰**键，census 可数；
       //   形状 = 存储信封 `{version, tasks, updatedAt}`，与盘上同构、
       //   **不含 `nextRunAt`**（读侧投影不落盘））。

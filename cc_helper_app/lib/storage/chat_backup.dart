@@ -103,22 +103,6 @@ Map<String, dynamic> emptyChatBackupEnvelope([int? now]) =>
 now?? DateTime.now().millisecondsSinceEpoch,
 };
 
-/// 条目允许保留的字段（白名单；未知键一律丢弃）。
-const Set<String> _entryKeys = <String>{
-'id',
-'role',
-'text',
-'createdAt',
-'notesDerived',
-'memoryDerived',
-'attachments',
-'attachment',
-'voiceDurationMs',
-'voiceStatus',
-'voiceFailureReason',
-'card',
-};
-
 /// 附件允许保留的字段（白名单；`data` / `base64` / `content` 等一律丢弃）。
 const Set<String> _attachmentKeys = <String>{
 'kind',
@@ -150,56 +134,53 @@ ChatBackupSanitizeResult _sanitizeChatEnvelope(
   Object? decoded, {
   required bool limitEnvelopeBytes,
 }) {
-if (decoded is! Map) {
-return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
-}
-final version = decoded['version'];
-if (version is num && version.toInt() > kChatBackupEnvelopeVersion) {
-return const ChatBackupSanitizeResult(ok: false, reason: 'futureVersion');
-}
-if (version!= null && version is! num) {
-return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
-}
-final rawEntries = decoded['entries'];
-if (rawEntries is! List) {
-return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
-}
-final cleaned = <Map<String, dynamic>>[];
-for (final item in rawEntries) {
-final entry = _sanitizeEntry(item);
-if (entry == null) {
-// ⚠️ 任一条目损坏 → 整体失败（不静默丢条目；见文件头「失败口径」）。
-return const ChatBackupSanitizeResult(ok: false, reason: 'partial');
-}
-cleaned.add(entry);
-}
-var truncated = false;
-// 条数上限：只留最新的 N 条（entries 升序 → 丢头）。
-var kept = cleaned;
-if (kept.length > kChatBackupMaxEntries) {
-kept = kept.sublist(kept.length - kChatBackupMaxEntries);
-truncated = true;
-}
-// 体积上限：超限丢最旧的，直到装得下（单条恒小于上限，见文件头）。
-while (limitEnvelopeBytes && kept.length > 1 &&
-_envelopeBytes(kept, decoded['updatedAt']) > kChatBackupMaxBytes) {
-kept = kept.sublist(1);
-truncated = true;
-}
-final updatedAt = decoded['updatedAt'];
-return ChatBackupSanitizeResult(
-ok: true,
-envelope: <String, dynamic>{
-'version': kChatBackupEnvelopeVersion,
-'entries': kept,
-'updatedAt': updatedAt is num
-? updatedAt.toInt()
-: DateTime.now().millisecondsSinceEpoch,
-},
-truncated: truncated,
-textTruncated: kept.indexed.any((pair) =>
-    pair.$2['text'] != (rawEntries[rawEntries.length - kept.length + pair.$1] as Map)['text']),
-);
+  if (decoded is! Map) {
+    return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
+  }
+  final version = decoded['version'];
+  if (version != null && version is! num) {
+    return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
+  }
+  if (version is num && version.toInt() > kChatBackupEnvelopeVersion) {
+    return const ChatBackupSanitizeResult(ok: false, reason: 'futureVersion');
+  }
+  final raw = decoded['entries'];
+  if (raw is! List) {
+    return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
+  }
+  final stamp = decoded['updatedAt'];
+  final envelope = emptyChatBackupEnvelope(stamp is num ? stamp.toInt() : null);
+  final kept = <_Json>[];
+  final encoder = JsonUtf8Encoder();
+  final countBytes = limitEnvelopeBytes && raw.length > 1;
+  var bytes = countBytes ? encoder.convert(envelope).length : 0;
+  var full = false;
+  var textTruncated = false;
+  // 从最新一条向前取连续后缀。装满后仍校验所有旧条目的必填字段。
+  for (final item in raw.reversed) {
+    if (item is! Map || !_validEntry(item)) {
+      return const ChatBackupSanitizeResult(ok: false, reason: 'partial');
+    }
+    if (full || kept.length == kChatBackupMaxEntries) continue;
+    final entry = _sanitizeEntry(item);
+    if (countBytes) {
+      // 空信封已包含 []，每多一条只加该条的字节和条目间的逗号。
+      bytes += encoder.convert(entry).length + (kept.isEmpty ? 0 : 1);
+      if (bytes > kChatBackupMaxBytes && kept.isNotEmpty) {
+        full = true;
+        continue;
+      }
+    }
+    kept.add(entry);
+    if (entry['text'] != item['text']) textTruncated = true;
+  }
+  envelope['entries'] = kept.reversed.toList();
+  return ChatBackupSanitizeResult(
+    ok: true,
+    envelope: envelope,
+    truncated: kept.length != raw.length,
+    textTruncated: textTruncated,
+  );
 }
 
 /// 归档话题与索引共用的版本，对应 P1-8 的 `chatArchiveVersion`。
@@ -507,72 +488,57 @@ ChatArchivesRestore? prepareChatArchivesRestore(Object? raw) {
   );
 }
 
-/// 清洗一条条目；必填字段缺失 / 类型不对 → 返回 null（调用方整体失败）。
-Map<String, dynamic>? _sanitizeEntry(Object? item) {
-if (item is! Map) return null;
-final id = item['id'];
-final role = item['role'];
-final text = item['text'];
-final createdAt = item['createdAt'];
-if (id is! String ||
-id.isEmpty ||
-role is! String ||
-role.isEmpty ||
-text is! String ||
-createdAt is! num || !createdAt.isFinite ||
-createdAt < -8640000000000000 || createdAt > 8640000000000000) {
-return null;
-}
-final out = <String, dynamic>{};
-for (final key in _entryKeys) {
-if (!item.containsKey(key)) continue;
-final value = item[key];
-switch (key) {
-case 'id':
-case 'role':
-out[key] = value as String;
-case 'text':
-out[key] = _truncateText(value as String);
-case 'createdAt':
-out[key] = (value as num).toInt();
-case 'notesDerived':
-case 'memoryDerived':
-if (value == true) out[key] = true;
-case 'attachments':
-if (value is List) {
-final attachments = <Map<String, dynamic>>[];
-for (final item in value) {
-final attachment = _sanitizeAttachment(item);
-if (attachment != null) attachments.add(attachment);
-}
-if (attachments.isNotEmpty) out[key] = attachments;
-}
-case 'attachment':
-final attachment = _sanitizeAttachment(value);
-if (attachment!= null) out[key] = attachment;
-case 'voiceDurationMs':
-if (value is int) out[key] = value.clamp(0, 60000);
-case 'voiceStatus':
-if (value == 'processing' || value == 'ready' || value == 'failed') {
-out[key] = value as String;
-}
-case 'voiceFailureReason':
-if (value is String) out[key] = value;
-case 'card':
-// 卡片快照已是去载荷形态；恢复时 `fromHistoryJson` 再验一次。
-if (value is Map) out[key] = value;
-}
-}
-// ⚠️ `voiceDeliveryPending` 不进备份（本机在途态，换机无意义；见文件头）。
-return out;
+bool _validEntry(Map<dynamic, dynamic> item) {
+  final id = item['id'];
+  final role = item['role'];
+  final time = item['createdAt'];
+  return id is String &&
+      id.isNotEmpty &&
+      role is String &&
+      role.isNotEmpty &&
+      item['text'] is String &&
+      time is num &&
+      time.isFinite &&
+      time >= -8640000000000000 &&
+      time <= 8640000000000000;
 }
 
-/// 单条文本截断（按 runes 计，不拆开代理对；超限加标记）。
+/// 仅复制备份允许的字段，排除本机在途状态及附件正文。
+_Json _sanitizeEntry(Map<dynamic, dynamic> item) {
+  final raw = item['attachments'];
+  final attachments = raw is List
+      ? raw.map(_sanitizeAttachment).whereType<_Json>().toList()
+      : const <_Json>[];
+  final attachment = _sanitizeAttachment(item['attachment']);
+  final duration = item['voiceDurationMs'];
+  final status = item['voiceStatus'];
+  return <String, dynamic>{
+    'id': item['id'],
+    'role': item['role'],
+    'text': _truncateText(item['text'] as String),
+    'createdAt': (item['createdAt'] as num).toInt(),
+    if (item['notesDerived'] == true) 'notesDerived': true,
+    if (item['memoryDerived'] == true) 'memoryDerived': true,
+    if (attachments.isNotEmpty) 'attachments': attachments,
+    'attachment': ?attachment,
+    if (duration is int) 'voiceDurationMs': duration.clamp(0, 60000),
+    if (status == 'processing' || status == 'ready' || status == 'failed')
+      'voiceStatus': status,
+    if (item['voiceFailureReason'] is String)
+      'voiceFailureReason': item['voiceFailureReason'],
+    if (item['card'] is Map) 'card': item['card'],
+  };
+}
+
+/// 码点数至多等于 UTF-16 长度。长文本只扫描到第一个超限码点。
 String _truncateText(String text) {
-final runes = text.runes;
-if (runes.length <= kChatBackupMaxTextChars) return text;
-return String.fromCharCodes(runes.take(kChatBackupMaxTextChars)) +
-kChatBackupTruncationMarker;
+  if (text.length <= kChatBackupMaxTextChars) return text;
+  final runes = text.runes.iterator;
+  for (var i = 0; i < kChatBackupMaxTextChars; i++) {
+    if (!runes.moveNext()) return text;
+  }
+  if (!runes.moveNext()) return text;
+  return text.substring(0, runes.rawIndex) + kChatBackupTruncationMarker;
 }
 
 /// 清洗附件元数据；不是对象 → 当作没带附件（与 `_decodeAttachment` 同款宽容）。
@@ -602,15 +568,4 @@ out[key] = value;
 }
 }
 return out;
-}
-
-/// 信封 JSON 的 UTF-8 字节数（体积上限用；只算 entries + updatedAt，不含外层键）。
-int _envelopeBytes(List<Map<String, dynamic>> entries, Object? updatedAt) {
-return utf8.encode(jsonEncode(<String, dynamic>{
-'version': kChatBackupEnvelopeVersion,
-'entries': entries,
-'updatedAt': updatedAt is num
-? updatedAt.toInt()
-: DateTime.now().millisecondsSinceEpoch,
-})).length;
 }

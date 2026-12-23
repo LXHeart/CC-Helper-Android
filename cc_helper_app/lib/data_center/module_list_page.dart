@@ -8,6 +8,7 @@ import '../island/island_page.dart';
 import '../agent/data_repositories.dart';
 import '../agent/commands/expiry_commands.dart';
 import '../agent/domain_models.dart';
+import '../agent/habit_progress.dart';
 import '../agent/ledger_summary.dart';
 import '../agent/schedule_rules.dart' show scheduleInDateRange;
 import 'habit_calendar.dart';
@@ -1387,11 +1388,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
               );
             }
             final data = read.value!;
-            final grouped = <String, List<CheckIn>>{};
-            for (final check in data.checkins) {
-              (grouped[check.habitId] ??= []).add(check);
-            }
             if (_history && data.habits.isNotEmpty) {
+              final grouped = <String, List<CheckIn>>{};
+              for (final check in data.checkins) {
+                (grouped[check.habitId] ??= []).add(check);
+              }
               return SizedBox(
                 height: listHeight + 116,
                 child: ListView.builder(
@@ -1416,15 +1417,17 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
                 ),
               );
             }
+            final progress = HabitProgress(data.checkins, data.todayKey);
             final rows = [
               for (final habit in data.habits)
-                habitRow(habit, grouped[habit.id] ?? const [], data.todayKey),
+                habitRow(
+                  habit,
+                  data.checkins,
+                  data.todayKey,
+                  progress: progress,
+                ),
             ];
-            final completed = data.checkins
-                .where((c) => c.dateKey == data.todayKey)
-                .map((c) => c.habitId)
-                .toSet()
-                .length;
+            final completed = progress.checkedCount;
             final month = data.todayKey.substring(0, 7);
             final count = data.checkins
                 .where((c) => c.dateKey.startsWith(month))

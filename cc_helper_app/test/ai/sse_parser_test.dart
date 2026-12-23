@@ -82,6 +82,22 @@ void main() {
       }
     });
 
+    test('逐字节分块保留事件名、空 data 和跨帧 id，单独的 CR 等下一块', () {
+      final parser = SseParser();
+      for (final byte in utf8.encode(
+        'id: 7\r\nevent: 更新\rdata: 🍎\r\ndata:\r\n\r',
+      )) {
+        parser.addBytes([byte]);
+      }
+      expect(parser.takeFrames(), isEmpty);
+      parser.addText('\ndata: 尾');
+      final first = parser.takeFrames().single;
+      expect((first.id, first.event, first.data), ('7', '更新', '🍎\n'));
+      parser.flush();
+      final last = parser.takeFrames().single;
+      expect((last.id, last.event, last.data), ('7', null, '尾'));
+    });
+
     test('夹具：字节流解析出预期帧序列', () {
       final bytes = File('test/fixtures/sse_openai_compatible_sample.txt')
           .readAsBytesSync();

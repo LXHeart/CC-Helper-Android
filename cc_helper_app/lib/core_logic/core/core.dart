@@ -188,6 +188,30 @@ DateTime coreToday() {
 /// 加天数（照搬 `addDays`）。
 DateTime coreAddDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
+/// 从已按日期升序排列的体重或睡眠记录中取最近若干自然日，含今天。
+List<CoreRecord> trendRange(
+  List<CoreRecord> ordered,
+  int? days,
+  String? today,
+) {
+  if (days == null || today == null || today.isEmpty) return ordered;
+  final end = coreFromIso(today);
+  if (end == null) return ordered;
+  final from = coreToIso(coreAddDays(end, 1 - days));
+  var first = 0;
+  var last = ordered.length;
+  while (first < last) {
+    final mid = (first + last) ~/ 2;
+    final date = (ordered[mid]['date'] ?? '').toString();
+    if (date.compareTo(from) < 0) {
+      first = mid + 1;
+    } else {
+      last = mid;
+    }
+  }
+  return ordered.sublist(first);
+}
+
 /// 两个日期之间的天数（照搬 `daysBetween`；**四舍五入**，容忍夏令时）。
 int coreDaysBetween(DateTime a, DateTime b) {
   final from = coreFromIso(coreToIso(a));

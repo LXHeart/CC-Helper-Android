@@ -37,6 +37,7 @@ import '../agent/commands/todo_commands.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/habit_progress.dart';
 import '../agent/schedule_rules.dart'
     show scheduleDisplayTime, scheduleRepeatLabel;
 import '../agent/persisted_data.dart';
@@ -968,39 +969,23 @@ List<Map<String, dynamic>> habitCheckinMaps(List<CheckIn> checkins) => [
 ///
 /// P1-4：内置健康习惯今天已打卡且记了量时，副行追加量（喝水：毫升/杯；
 /// 运动：次数/分钟）；只呈现事实，不评价。
-/// [rawCheckins] 用于复用当前 provider 快照的打卡投影。
+/// 列表传入共享的 [progress]，旧调用方仍可指定 [rawCheckins]。
 DataCenterRow habitRow(
   Habit habit,
   List<CheckIn> checkins,
   String todayKey, {
   List<Map<String, dynamic>>? rawCheckins,
+  HabitProgress? progress,
 }) {
-  final record = <String, dynamic>{
-    'id': habit.id,
-    'name': habit.name,
-    'createdAtLocalDay': habit.createdAtLocalDay,
-  };
-  final projectedCheckins = rawCheckins ?? habitCheckinMaps(checkins);
-  final streak = habit_fn.habitStreak(record, projectedCheckins, todayKey);
-  final checkedToday = habit_fn.habitHasCheckedOn(
-    record,
-    projectedCheckins,
-    todayKey,
-  );
-  var amountLabel = '';
-  if (checkedToday) {
-    for (final c in checkins) {
-      if (c.habitId != habit.id || c.dateKey != todayKey) continue;
-      if (habit.kind == 'water' && c.amount != null) {
-        final cups = (c.amount! / 250).toStringAsFixed(1);
-        amountLabel = ' · ${c.amount} 毫升（$cups 杯）';
-      } else if (habit.kind == 'exercise' &&
-          (c.amount != null || c.count != null)) {
-        amountLabel = ' · ${c.count ?? 0} 次 · ${c.amount ?? 0} 分钟';
-      }
-      break;
-    }
-  }
+  final index = progress ?? HabitProgress(checkins, todayKey);
+  final today = index.todayFor(habit.id);
+  final checkedToday = rawCheckins == null
+      ? today != null
+      : habit_fn.habitHasCheckedOn(habit.toMap(), rawCheckins, todayKey);
+  final streak = rawCheckins == null
+      ? index.streak(habit)
+      : habit_fn.habitStreak(habit.toMap(), rawCheckins, todayKey);
+  final amountLabel = checkedToday ? habitAmountLabel(habit, today) : '';
   return DataCenterRow(
     id: habit.id,
     title: habit.name,
@@ -1427,9 +1412,9 @@ DataCenterPillData expiryStatusPill(ExpiryStatus status) => switch (status) {
 /// ⚠️ dc-list-items 镜头排布：副行 =「分类 · 到期 日期」、右侧值 = 天数
 ///   （「还剩 N 天 / 已过期 N 天」）、状态改标题旁底色胶囊（V9 仍有文字）。
 DataCenterRow expiryRow(ExpiryRecord record, DateTime today, int threshold) {
-  final status = statusOf(record, today, threshold);
-  final days = remainingDaysOf(record, today);
   final expiryDate = effectiveExpiryDate(record);
+  final status = expiryDateStatus(expiryDate, today, threshold);
+  final days = remainingExpiryDays(expiryDate, today);
   return DataCenterRow(
     thumbnail: record.images.firstOrNull,
     id: record.id,

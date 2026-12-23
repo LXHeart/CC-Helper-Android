@@ -285,19 +285,7 @@ List<Map<String, dynamic>> sleepInRange(
   int? days,
   String? todayIso,
 ) {
-  final ord = sleepCanonicalOrder(records);
-  if (days == null) return ord;
-  final today = todayIso ?? '';
-  if (today.isEmpty) return ord;
-  final d = coreFromIso(today);
-  if (d == null) return ord;
-  final from = coreToIso(coreAddDays(d, -(days - 1)));
-  return ord
-      .where(
-        (Map<String, dynamic> r) =>
-            (r['date'] ?? '').toString().compareTo(from) >= 0,
-      )
-      .toList();
+  return trendRange(sleepCanonicalOrder(records), days, todayIso);
 }
 
 /// 趋势点（**缺测不补零**；一天多条 → 各画一个点）。
@@ -327,7 +315,11 @@ Map<String, dynamic>? sleepRangeStats(
   int? days,
   String? todayIso,
 ) {
-  final inr = sleepInRange(records, days, todayIso);
+  return sleepStatsInRange(sleepInRange(records, days, todayIso));
+}
+
+/// 统计已按日期排序并选定区间的睡眠记录。
+Map<String, dynamic>? sleepStatsInRange(List<Map<String, dynamic>> inr) {
   if (inr.isEmpty) return null;
   var total = 0;
   for (final r in inr) {

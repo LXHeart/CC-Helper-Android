@@ -84,7 +84,7 @@
 //   `package:flutter`、`dart:ui` 与 storage / agent / notify / memory 的 import。
 // ============================================================================
 
-import '../habit/habit.dart' show HabitCheckin, HabitRecord, habitHasCheckedOn;
+import '../habit/habit.dart' show HabitCheckin, HabitRecord;
 import '../todo/todo.dart'
     show
         TodoTask,
@@ -1196,12 +1196,17 @@ int _habitTotalOf(RitualHabitData data, String dateKey) {
 
 /// 当日习惯打卡进度（应打卡数 = Z，已打卡数按 `dateKey` 精确匹配）。
 RitualHabitProgress _habitProgressOf(RitualHabitData data, String dateKey) {
+  final checkedIds = {
+    for (final c in data.checkins)
+      if (c['dateKey'] == dateKey && c['habitId'] is String)
+        c['habitId'] as String,
+  };
   var checked = 0;
   var total = 0;
   for (final habit in data.habits) {
     if (_habitCreatedOn(habit).compareTo(dateKey) > 0) continue;
     total += 1;
-    if (habitHasCheckedOn(habit, data.checkins, dateKey)) checked += 1;
+    if (checkedIds.contains(habit['id'])) checked += 1;
   }
   return RitualHabitProgress(checked: checked, total: total);
 }

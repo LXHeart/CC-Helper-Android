@@ -281,6 +281,41 @@ expect(backup.chatTruncated, isFalse);
 });
 
 group('P0-5 · 上限', () {
+test('多字节和转义字段恰好装满 512 KiB，多一字节只移除最旧消息', () {
+  final entries = [
+    _entry('old', 1, text: '汉字🍎"\n'),
+    _entry('latest', 2)..['card'] = {'body': ''},
+  ];
+  final envelope = emptyChatBackupEnvelope(2)..['entries'] = entries;
+  final padding = kChatBackupMaxBytes - utf8.encode(jsonEncode(envelope)).length;
+  entries.last['card'] = {'body': 'x' * padding};
+  final exact = sanitizeChatBackupEnvelope(envelope);
+  expect(exact.truncated, isFalse);
+  expect(exact.envelope, envelope);
+  entries.first['text'] = '汉字🍎"\nx';
+  final over = sanitizeChatBackupEnvelope(envelope);
+  expect(over.truncated, isTrue);
+  expect(over.envelope!['entries'], [entries.last]);
+});
+
+test('保留的正文按码点截断，超出条数上限的旧消息仍须校验', () {
+  final prefix = '🍎' * kChatBackupMaxTextChars;
+  final entries = [
+    for (var i = 0; i < kChatBackupMaxEntries; i++) _entry('m$i', i),
+    _entry('end', kChatBackupMaxEntries, text: '$prefix尾'),
+  ];
+  final envelope = emptyChatBackupEnvelope(1)..['entries'] = entries;
+  final result = sanitizeChatBackupEnvelope(envelope);
+  expect(result.textTruncated, isTrue);
+  final kept = result.envelope!['entries'] as List<dynamic>;
+  expect(kept.last['text'], '$prefix$kChatBackupTruncationMarker');
+  entries.last['text'] = prefix;
+  entries.first['text'] = '$prefix尾';
+  expect(sanitizeChatBackupEnvelope(envelope).textTruncated, isFalse);
+  entries.first.remove('role');
+  expect(sanitizeChatBackupEnvelope(envelope).reason, 'partial');
+});
+
 test('600 条 → 只留最新 500 条，chatTruncated 为真', () async {
 final store = _seededStore();
 _seedChat(store, <Map<String, dynamic>>[

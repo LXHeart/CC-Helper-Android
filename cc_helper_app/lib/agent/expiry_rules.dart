@@ -42,38 +42,13 @@ enum ExpiryStatus {
 }
 
 /// 有效到期日（三组取 min；一组都没有 → null）。
-String? effectiveExpiryDate(ExpiryRecord record) {
-  final candidates = <DateTime>[];
-  if (record.productionDate != null && record.shelfLifeValue != null) {
-    final base = parseIsoDate(record.productionDate);
-    if (base != null) {
-      candidates.add(
-        addShelfLife(base, record.shelfLifeValue!, record.shelfLifeUnit ?? 'd'),
-      );
-    }
-  }
-  if (record.openDate != null && record.openLifeValue != null) {
-    final base = parseIsoDate(record.openDate);
-    if (base != null) {
-      // ⚠️ 批 10 收尾：开封组单位走**同源收敛**（存量 'y' 按月，引擎口径）。
-      candidates.add(
-        addShelfLife(
-          base,
-          record.openLifeValue!,
-          normalizeOpenLifeUnit(record.openLifeUnit),
-        ),
-      );
-    }
-  }
-  final direct = parseIsoDate(record.directExpiryDate);
-  if (direct != null) candidates.add(direct);
-  if (candidates.isEmpty) return null;
-  candidates.sort();
-  return formatIsoDate(candidates.first);
-}
+String? effectiveExpiryDate(ExpiryRecord record) => expiryInfo(record).date;
 
-/// 到期日来源（`shelf` / `open` / `direct`；多组时取最早的那组）。
-String? expirySource(ExpiryRecord record) {
+/// 到期日来源。相同日期按生产、开封、直接填写的顺序取值。
+String? expirySource(ExpiryRecord record) => expiryInfo(record).source;
+
+/// 在一次计算中同时确定最早到期日及其来源。
+({String? date, String? source}) expiryInfo(ExpiryRecord record) {
   final shelf = _shelfDate(record);
   final open = _openDate(record);
   final direct = parseIsoDate(record.directExpiryDate);
@@ -91,7 +66,7 @@ String? expirySource(ExpiryRecord record) {
     best = direct;
     source = 'direct';
   }
-  return source;
+  return (date: best == null ? null : formatIsoDate(best), source: source);
 }
 
 /// 生产组到期日。
@@ -122,9 +97,11 @@ DateTime? _openDate(ExpiryRecord record) {
 }
 
 /// 剩余天数（无有效到期日 → 0）。
-int remainingDaysOf(ExpiryRecord record, DateTime today) {
-  final target = effectiveExpiryDate(record);
-  if (target == null) return 0;
+int remainingDaysOf(ExpiryRecord record, DateTime today) =>
+    remainingExpiryDays(effectiveExpiryDate(record), today);
+
+/// 已算出到期日的列表和卡片直接复用该值。
+int remainingExpiryDays(String? target, DateTime today) {
   final date = parseIsoDate(target);
   if (date == null) return 0;
   return daysBetween(today, date);

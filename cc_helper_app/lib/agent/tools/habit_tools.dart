@@ -21,6 +21,7 @@ import '../../storage/envelope.dart' show Habit, CheckIn;
 import '../../storage/storage_service.dart' show HabitsStore;
 import '../card_helpers.dart';
 import '../data_repositories.dart';
+import '../habit_progress.dart';
 import '../json_utils.dart' show asDouble, asString;
 import '../tool_executor.dart' show originArgsOf;
 import '../tool_registry.dart';
@@ -224,23 +225,22 @@ List<CardField> habitStatusFields(
   List<CheckIn> checkins,
   String today,
 ) {
-  final checked = habitHasCheckedOn(habit.toMap(), _mapsOf(checkins), today);
-  final streak = habitStreak(habit.toMap(), _mapsOf(checkins), today);
+  final progress = HabitProgress(
+    checkins.where((c) => c.habitId == habit.id),
+    today,
+  );
+  final checked = progress.todayFor(habit.id) != null;
+  final streak = progress.streak(habit);
   return <CardField>[
     field('今天', checked ? '已打卡' : '还没打卡'),
     field('连续', streak > 0 ? '$streak 天' : '—', numeric: true),
   ];
 }
 
-List<Map<String, dynamic>> _mapsOf(List<CheckIn> checkins) =>
-    <Map<String, dynamic>>[
-      for (final c in checkins)
-        <String, dynamic>{
-          'habitId': c.habitId,
-          'dateKey': c.dateKey,
-          'updatedAt': c.updatedAt,
-        },
-    ];
+CheckIn? _todayCheckIn(String habitId, List<CheckIn> checkins, String today) =>
+    checkins
+        .where((c) => c.habitId == habitId && c.dateKey == today)
+        .firstOrNull;
 
 /// `habit.add` —— 新建习惯（HABIT-AC-01：直接落库 + 结果卡）。
 class HabitAddTool extends _HabitTool {
@@ -292,7 +292,7 @@ class HabitAddTool extends _HabitTool {
     final outcome = await commands.create(name: name);
     if (!outcome.ok) return failOf(outcome.reason);
     final habit = _habitOf(outcome);
-    final (checkins) = await _readCheckins(commands);
+    final (_, checkins) = await readAll(commands);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -312,18 +312,10 @@ class HabitAddTool extends _HabitTool {
       data: <String, Object>{
         'module': 'habits',
         'id': habit.id,
-        'checkedToday': habitHasCheckedOn(
-          habit.toMap(),
-          _mapsOf(checkins),
-          ctx.todayIso(),
-        ),
+        'checkedToday':
+            _todayCheckIn(habit.id, checkins, ctx.todayIso()) != null,
       },
     );
-  }
-
-  Future<List<CheckIn>> _readCheckins(HabitsCommands commands) async {
-    final (_, checkins) = await readAll(commands);
-    return checkins;
   }
 }
 
@@ -367,7 +359,7 @@ class HabitCheckInTool extends _HabitTool {
     if (!outcome.ok) return failOf(outcome.reason);
     final already = outcome.data! as Map<String, dynamic>;
     final alreadyChecked = already['alreadyChecked'] == true;
-    final checkins = await _readCheckins(commands);
+    final (_, checkins) = await readAll(commands);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -398,11 +390,6 @@ class HabitCheckInTool extends _HabitTool {
         'alreadyChecked': alreadyChecked,
       },
     );
-  }
-
-  Future<List<CheckIn>> _readCheckins(HabitsCommands commands) async {
-    final (_, checkins) = await readAll(commands);
-    return checkins;
   }
 }
 
@@ -511,8 +498,7 @@ class HabitQueryTool extends _HabitTool {
         data: <String, Object>{'module': 'habits', 'count': 0},
       );
     }
-    final maps = _mapsOf(checkins);
-    final today = ctx.todayIso();
+    final progress = HabitProgress(checkins, ctx.todayIso());
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -525,11 +511,11 @@ class HabitQueryTool extends _HabitTool {
           for (final habit in shown)
             CardRow(
               title: habit.name,
-              value: habitHasCheckedOn(habit.toMap(), maps, today)
+              value: progress.todayFor(habit.id) != null
                   ? '今天已打卡'
                   : '今天还没打卡',
               tag: () {
-                final streak = habitStreak(habit.toMap(), maps, today);
+                final streak = progress.streak(habit);
                 return streak > 0 ? '连续 $streak 天' : null;
               }(),
               payload: <String, Object>{'id': habit.id},
@@ -571,11 +557,14 @@ class HabitStatsTool extends _HabitTool {
     if (cardResult != null) return cardResult;
     if (habit == null) return failOf(CommandOutcome.reasonNotFound);
     final (habits, checkins) = await readAll(commands);
-    final maps = _mapsOf(checkins);
+    final maps = [
+      for (final c in checkins)
+        if (c.habitId == habit.id) c.toMap(),
+    ];
     final today = ctx.todayIso();
     final habitMap = habit.toMap();
     final streak = habitStreak(habitMap, maps, today);
-    final total = checkins.where((c) => c.habitId == habit.id).length;
+    final total = maps.length;
     // ⚠️ 月视图数据（历史日历）落数据中心页（S3）；工具只回当月已打卡日做概览。
     final monthDays = habitCheckedDaysInMonth(
       habitMap,
@@ -886,11 +875,10 @@ class HabitWaterLogTool extends _HabitTool {
     if (!outcome.ok) return failOf(outcome.reason);
     final totalMl = (outcome.data! as Map<String, dynamic>)['totalAmount'] as int;
     final (_, checkinsAfter) = await readAll(commands);
-    final streak = habitStreak(
-      habit.toMap(),
-      _mapsOf(checkinsAfter),
+    final streak = HabitProgress(
+      checkinsAfter.where((c) => c.habitId == habit.id),
       today,
-    );
+    ).streak(habit);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -924,13 +912,6 @@ class HabitWaterLogTool extends _HabitTool {
       reason: '一次记 1~20 杯（250~5000 毫升），超出这个范围记不了。',
     ),
   );
-
-  CheckIn? _todayCheckIn(String habitId, List<CheckIn> checkins, String today) {
-    for (final c in checkins) {
-      if (c.habitId == habitId && c.dateKey == today) return c;
-    }
-    return null;
-  }
 }
 
 /// `habit.exercise_log` —— 记一次运动（P1-4；**复用习惯域**：内置「运动」
@@ -1035,11 +1016,10 @@ class HabitExerciseLogTool extends _HabitTool {
     final totalMinutes = data['totalAmount'] as int;
     final totalCount = data['totalCount'] as int;
     final (_, checkinsAfter) = await readAll(commands);
-    final streak = habitStreak(
-      habit.toMap(),
-      _mapsOf(checkinsAfter),
+    final streak = HabitProgress(
+      checkinsAfter.where((c) => c.habitId == habit.id),
       today,
-    );
+    ).streak(habit);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
@@ -1065,12 +1045,5 @@ class HabitExerciseLogTool extends _HabitTool {
         'streak': streak,
       },
     );
-  }
-
-  CheckIn? _todayCheckIn(String habitId, List<CheckIn> checkins, String today) {
-    for (final c in checkins) {
-      if (c.habitId == habitId && c.dateKey == today) return c;
-    }
-    return null;
   }
 }

@@ -27,15 +27,14 @@
 //     0 差值显示 0，**不把缺测补 0**。
 // ============================================================================
 
-import '../core_logic/habit/habit.dart' show habitStreak;
 import '../core_logic/sleep/sleep.dart' show sleepFormatChange, sleepFormatDuration;
 import '../memory/weekly_summary.dart';
-import '../storage/envelope.dart' show CheckIn, Habit;
 import '../storage/storage_service.dart' show HabitsStore;
 import 'cards.dart';
 import 'data_repositories.dart';
 import 'date_utils.dart';
 import 'domain_models.dart';
+import 'habit_progress.dart';
 import 'tools/weight_tools.dart' show kWeightUnitFactors, weightUnitLabel;
 
 /// 简报块的**数据状态**（**读失败 ≠ 0** · PRO-AC-10）。
@@ -486,13 +485,9 @@ class LocalBriefingBuilder implements BriefingBuilder {
       if (HabitsStore.isReadError(state.state)) {
         throw const ToolReadException('习惯数据读不出来。');
       }
-      Habit? exercise;
-      for (final habit in state.habits) {
-        if (habit.kind == 'exercise') {
-          exercise = habit;
-          break;
-        }
-      }
+      final exercise = state.habits
+          .where((h) => h.kind == 'exercise')
+          .firstOrNull;
       if (exercise == null) {
         return const BriefingItem(
           title: BriefingCopy.exerciseTitle,
@@ -500,13 +495,11 @@ class LocalBriefingBuilder implements BriefingBuilder {
           route: 'habits',
         );
       }
-      CheckIn? todayCheckin;
-      for (final checkin in state.checkins) {
-        if (checkin.habitId == exercise.id && checkin.dateKey == dateKey) {
-          todayCheckin = checkin;
-          break;
-        }
-      }
+      final progress = HabitProgress(
+        state.checkins.where((c) => c.habitId == exercise.id),
+        dateKey,
+      );
+      final todayCheckin = progress.todayFor(exercise.id);
       if (todayCheckin == null) {
         return const BriefingItem(
           title: BriefingCopy.exerciseTitle,
@@ -514,15 +507,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
           route: 'habits',
         );
       }
-      final maps = <Map<String, dynamic>>[
-        for (final c in state.checkins)
-          <String, dynamic>{
-            'habitId': c.habitId,
-            'dateKey': c.dateKey,
-            'updatedAt': c.updatedAt,
-          },
-      ];
-      final streak = habitStreak(exercise.toMap(), maps, dateKey);
+      final streak = progress.streak(exercise);
       return BriefingItem(
         title: BriefingCopy.exerciseTitle,
         detail: BriefingCopy.exerciseDetail(

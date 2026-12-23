@@ -40,35 +40,23 @@ class SseFrame {
   final String id;
 }
 
-/// 增量解码器的收集槽（把解码出的字符攒起来一次性取走）。
-class _CollectingSink implements Sink<String> {
-  final StringBuffer buffer = StringBuffer();
+class _TextSink implements Sink<String> {
+  _TextSink(this.onText);
+
+  final void Function(String) onText;
 
   @override
-  void add(String data) {
-    buffer.write(data);
-  }
+  void add(String data) => onText(data);
 
   @override
   void close() {}
 }
 
-/// SSE 增量解析器（喂字节 → 吐帧）。
-///
-/// 用法：把响应体分块喂进 [addBytes] / [addText]，再用 [takeFrames] 取走
-/// **已闭合**的帧；流结束时调 [flush] 收尾。
+/// SSE 增量解析器。每次喂入字节或文本后可取走已闭合的帧，流尾调用 [flush]。
 class SseParser {
-  /// 构造解析器。
-  SseParser() {
-    _decoder = const Utf8Decoder(allowMalformed: true)
-        .startChunkedConversion(_sink);
-  }
-
-  /// 未闭合的半行缓冲（跨块切断时保留）。
-  String _pending = '';
-
-  /// 当前帧累积的 `data` 行（每行以 `\n` 结尾，便于多行拼接）。
-  final StringBuffer _data = StringBuffer();
+  final _pending = StringBuffer();
+  bool _pendingCr = false;
+  final _data = <String>[];
 
   /// 当前帧的事件名。
   String? _event;
@@ -79,75 +67,57 @@ class SseParser {
   /// 已闭合的帧。
   final List<SseFrame> _frames = <SseFrame>[];
 
-  /// UTF-8 增量解码槽。
-  final _CollectingSink _sink = _CollectingSink();
+  late final ByteConversionSink _decoder = const Utf8Decoder(
+    allowMalformed: true,
+  ).startChunkedConversion(_TextSink(addText));
 
-  /// UTF-8 增量解码器（跨块保留半个字符）。
-  late final ByteConversionSink _decoder;
-
-  /// 喂入一段字节（按 UTF-8 **增量**解码；非法字节按替换字符处理）。
-  ///
-  /// ⚠️ 必须走增量解码：`utf8.decode` 逐块调用会把跨块的多字节汉字拆坏
-  ///    （→ 增量文本出现乱码）。
+  /// 增量解码 UTF-8，保留跨块的多字节字符。
   void addBytes(List<int> bytes) {
-    if (bytes.isEmpty) return;
-    _decoder.add(bytes);
-    final text = _sink.buffer.toString();
-    _sink.buffer.clear();
-    addText(text);
+    if (bytes.isNotEmpty) _decoder.add(bytes);
   }
 
-  /// 喂入一段文本。
+  /// 仅扫描新到的字符。半行等遇到行尾时再拼接一次。
   void addText(String text) {
     if (text.isEmpty) return;
-    _pending += text;
-    _consume(finalComplete: false);
+    var start = 0;
+    if (_pendingCr) {
+      _pendingCr = false;
+      _finishLine();
+      if (text.codeUnitAt(0) == _lf) start++;
+    }
+    for (var i = start; i < text.length; i++) {
+      final unit = text.codeUnitAt(i);
+      if (unit != _lf && unit != _cr) continue;
+      _pending.write(text.substring(start, i));
+      if (unit == _cr && i + 1 == text.length) {
+        _pendingCr = true;
+        return;
+      }
+      _finishLine();
+      if (unit == _cr && text.codeUnitAt(i + 1) == _lf) i++;
+      start = i + 1;
+    }
+    if (start < text.length) _pending.write(text.substring(start));
   }
 
-  /// 流结束：收尾（把残留半行按一行处理，并闭合最后一帧）。
+  void _finishLine() {
+    _handleLine(_pending.toString());
+    _pending.clear();
+  }
+
+  /// 流结束，收尾最后一行并闭合最后一帧。
   void flush() {
-    _consume(finalComplete: true);
+    if (_pendingCr || _pending.isNotEmpty) _finishLine();
+    _pendingCr = false;
+    _dispatch();
   }
 
-  /// 取走已闭合的帧（取走后内部清空）。
+  /// 取走已闭合的帧。
   List<SseFrame> takeFrames() {
     if (_frames.isEmpty) return const <SseFrame>[];
     final result = List<SseFrame>.of(_frames);
     _frames.clear();
     return result;
-  }
-
-  /// 消费缓冲里的完整行。
-  void _consume({required bool finalComplete}) {
-    final buffer = _pending;
-    var lineStart = 0;
-    var i = 0;
-    while (i < buffer.length) {
-      final unit = buffer.codeUnitAt(i);
-      if (unit == _lf) {
-        _handleLine(buffer.substring(lineStart, i));
-        i += 1;
-        lineStart = i;
-      } else if (unit == _cr) {
-        // 行尾是 `\r` 或 `\r\n`；若 `\r` 落在缓冲末尾且还没到流尾，
-        // 等下一块再判（否则 `\r\n` 被拆到两块时会误当成两次换行）。
-        if (i == buffer.length - 1 && !finalComplete) break;
-        _handleLine(buffer.substring(lineStart, i));
-        i += 1;
-        if (i < buffer.length && buffer.codeUnitAt(i) == _lf) i += 1;
-        lineStart = i;
-      } else {
-        i += 1;
-      }
-    }
-    _pending = buffer.substring(lineStart);
-    if (!finalComplete) return;
-    if (_pending.isNotEmpty) {
-      final rest = _pending;
-      _pending = '';
-      _handleLine(rest);
-    }
-    _dispatch();
   }
 
   /// 处理一行（不含行尾）。
@@ -172,8 +142,7 @@ class SseParser {
     }
     switch (field) {
       case 'data':
-        _data.write(value);
-        _data.write('\n');
+        _data.add(value);
       case 'event':
         _event = value;
       case 'id':
@@ -186,16 +155,13 @@ class SseParser {
 
   /// 闭合一帧（空行触发）。
   void _dispatch() {
-    final raw = _data.toString();
-    _data.clear();
     final eventName = _event;
     _event = null;
-    if (raw.isEmpty) {
-      // 没有 data（或 data 为空串）→ 不产生帧（规范语义）。
-      return;
-    }
-    final data = raw.endsWith('\n') ? raw.substring(0, raw.length - 1) : raw;
-    _frames.add(SseFrame(data: data, event: eventName, id: _lastId));
+    if (_data.isEmpty) return;
+    _frames.add(
+      SseFrame(data: _data.join('\n'), event: eventName, id: _lastId),
+    );
+    _data.clear();
   }
 
   /// 换行符（LF）。

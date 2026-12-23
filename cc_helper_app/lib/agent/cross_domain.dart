@@ -321,18 +321,17 @@ List<Habit> habitBreakCandidates(
   assert(_debugObserveRule(CrossDomainRule.habitBreak));
   final todayOrd = habitDayOrdinal(todayKey);
   if (todayOrd == null) return const <Habit>[];
+  final latest = <String, int>{};
+  for (final checkin in checkins) {
+    final day = habitDayOrdinal(checkin.dateKey);
+    if (day == null || day > todayOrd) continue;
+    final previous = latest[checkin.habitId];
+    if (previous == null || previous < day) latest[checkin.habitId] = day;
+  }
   final out = <Habit>[];
   for (final habit in habits) {
-    int? lastOrd;
-    for (final checkin in checkins) {
-      if (checkin.habitId != habit.id) continue;
-      final ord = habitDayOrdinal(checkin.dateKey);
-      if (ord == null || ord > todayOrd) continue;
-      if (lastOrd == null || ord > lastOrd) lastOrd = ord;
-    }
-    if (lastOrd == null) continue;
-    final missed = todayOrd - lastOrd - 1;
-    if (missed >= breakDays) out.add(habit);
+    final last = latest[habit.id];
+    if (last != null && todayOrd - last - 1 >= breakDays) out.add(habit);
   }
   return out;
 }

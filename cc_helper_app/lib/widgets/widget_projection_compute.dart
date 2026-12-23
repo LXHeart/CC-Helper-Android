@@ -11,7 +11,7 @@
 //       待办计数 = `TodoRepository.list(scope: 'today' | 'overdue')` 长度
 //         （F-02，简报 `_todoItem` 同一调用），本函数不按日期重判；
 //       物品行 = `ExpiryRepository.list`（到期日升序在仓储内排好）+
-//         `effectiveExpiryDate` / `remainingDaysOf`（数据中心列表同一规则层）；
+//         `effectiveExpiryDate` / `remainingExpiryDays`（数据中心列表同一规则层）；
 //       记账月支出 = `LedgerRepository.list(monthKey:)` + **整数分累加**
 //         （简报 `_ledgerItem` 同一口径，无浮点累加）；
 //       体重 = `WeightRepository.list` + `profile()`（先整数克相减再换算，
@@ -42,9 +42,9 @@
 
 import '../agent/domain_models.dart'
     show ExpiryRecord, LedgerDirection, LedgerRecord, TodoRecord, WeightEntry;
-import '../agent/expiry_rules.dart' show effectiveExpiryDate, remainingDaysOf;
+import '../agent/expiry_rules.dart'
+    show effectiveExpiryDate, remainingExpiryDays;
 import '../agent/date_utils.dart' show todayIso;
-import '../core_logic/habit/habit.dart' show habitHasCheckedOn, habitStreak;
 import '../core_logic/todo/todo.dart' show todoUndoMs;
 import '../core_logic/weight/weight.dart' show weightFromGrams;
 import '../storage/envelope.dart' show CheckIn, Habit, Note;
@@ -176,6 +176,7 @@ WidgetProjection computeWidgetProjection({
   bool groupingReadFailed = false,
 }) {
   final dateKey = todayIso(now);
+  final habitRows = widgetHabitRows(source, dateKey);
   return WidgetProjection(
     schemaVersion: kWidgetProjectionSchemaVersion,
     revision: revision,
@@ -193,10 +194,11 @@ WidgetProjection computeWidgetProjection({
     ),
     items: _computeItems(source, dateKey),
     notes: _computeNotes(source),
-    habits: _computeHabits(source, dateKey),
+    habits: _computeHabits(source, dateKey, habitRows),
     ledger: _computeLedger(source),
     weight: _computeWeight(source),
     dashboard: computeWidgetDashboard(
+      habits: habitRows,
       source: source,
       dateKey: dateKey,
       nowMs: now.millisecondsSinceEpoch,
@@ -367,7 +369,7 @@ ItemsProjection _computeItems(WidgetSourceSnapshot source, String dateKey) {
         id: item.id,
         name: item.name,
         dateKey: effective,
-        days: remainingDaysOf(item, today),
+        days: remainingExpiryDays(effective, today),
       ),
     );
   }
@@ -384,7 +386,7 @@ ItemsProjection _computeItems(WidgetSourceSnapshot source, String dateKey) {
     );
   }
   // 标题计数（今天到期 N）：全量行内剩余 0 天的条数（非截断行），
-  // 同源 = 仓储 `remainingDaysOf` 同一规则层（原生不自算，方向 C 重画 §5.2）。
+  // 同源 = 仓储 `remainingExpiryDays` 同一规则层（原生不自算，方向 C 重画 §5.2）。
   final todayCount = rows
       .where((ItemRowProjection row) => row.days == 0)
       .length;
@@ -436,73 +438,25 @@ NotesProjection _computeNotes(WidgetSourceSnapshot source) {
   );
 }
 
-/// 习惯域（今日状态 + 当前连续天数；`habitStreak` 同一算法）。
-HabitsProjection _computeHabits(WidgetSourceSnapshot source, String dateKey) {
-  final failed = !(source.habitsState == 'ok' || source.habitsState == 'empty');
-  if (failed) {
-    return HabitsProjection(
-      status: WidgetDomainStatus.readError,
-      total: 0,
-      dateKey: dateKey,
-      rows: const <HabitRowProjection>[],
-    );
-  }
-  if (source.habits.isEmpty) {
-    return HabitsProjection(
-      status: WidgetDomainStatus.empty,
-      total: 0,
-      dateKey: dateKey,
-      rows: const <HabitRowProjection>[],
-    );
-  }
-  final habitMaps = <Map<String, dynamic>>[
-    for (final habit in source.habits) habit.toMap(),
-  ];
-  final checkinMaps = <Map<String, dynamic>>[
-    for (final checkin in source.checkins) checkin.toMap(),
-  ];
-  final rows = <HabitRowProjection>[
-    for (final habit in source.habits)
-      HabitRowProjection(
-        id: habit.id,
-        name: habit.name,
-        doneToday: habitHasCheckedOn(habit.toMap(), checkinMaps, dateKey),
-        streak: habitStreak(habit.toMap(), checkinMaps, dateKey),
-      ),
-  ];
-  // design-spec §6.5 候选口径：未打在前、创建顺序（输入序）稳定打平
-  //   （List.sort 不保稳 → 装饰序显式带输入下标）。
-  return HabitsProjection(
-    status: WidgetDomainStatus.ok,
-    total: source.habits.length,
-    dateKey: dateKey,
-    rows: _decorateSort(
-      rows,
-      habitMaps,
-    ).take(kWidgetProjectionMaxRows).toList(),
-  );
-}
-
-/// 装饰序排序（List.sort 不保稳 → 带输入下标排序还原「创建顺序打平」）。
-List<HabitRowProjection> _decorateSort(
+/// 未打卡的排在前面，两组各自保留输入顺序。看板仍使用全部原始行。
+HabitsProjection _computeHabits(
+  WidgetSourceSnapshot source,
+  String dateKey,
   List<HabitRowProjection> rows,
-  List<Map<String, dynamic>> habitMaps,
 ) {
-  final inputIndex = <String, int>{
-    for (var i = 0; i < habitMaps.length; i++)
-      if (habitMaps[i]['id'] is String) habitMaps[i]['id']! as String: i,
-  };
-  final decorated =
-      <(int, HabitRowProjection)>[
-        for (final row in rows) (inputIndex[row.id] ?? 1 << 30, row),
-      ]..sort(((int, HabitRowProjection) a, (int, HabitRowProjection) b) {
-        final byDone = (a.$2.doneToday == b.$2.doneToday)
-            ? 0
-            : (a.$2.doneToday ? 1 : -1);
-        if (byDone != 0) return byDone;
-        return a.$1.compareTo(b.$1);
-      });
-  return <HabitRowProjection>[for (final entry in decorated) entry.$2];
+  final failed = source.habitsState != 'ok' && source.habitsState != 'empty';
+  final pending = rows.where((row) => !row.doneToday);
+  final done = rows.where((row) => row.doneToday);
+  return HabitsProjection(
+    status: failed
+        ? WidgetDomainStatus.readError
+        : rows.isEmpty
+        ? WidgetDomainStatus.empty
+        : WidgetDomainStatus.ok,
+    total: rows.length,
+    dateKey: dateKey,
+    rows: pending.followedBy(done).take(kWidgetProjectionMaxRows).toList(),
+  );
 }
 
 /// 记账域（本月支出；**整数分累加**，沿 F-05 不混收入、不变成今日收支）。

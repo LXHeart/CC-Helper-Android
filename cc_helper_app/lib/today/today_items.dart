@@ -1,13 +1,13 @@
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/habit_progress.dart';
 import '../agent/schedule_rules.dart'
     show
         ScheduleDayBlock,
         scheduleDayBlocksOf,
         scheduleDisplayTime,
         scheduleOccurrencesInRange;
-import '../core_logic/habit/habit.dart' as habit_fn;
 import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/todo/todo.dart' show todoNormalizeDueTime;
 import '../data_center/data_center_models.dart';
@@ -85,35 +85,38 @@ List<TodayItem> todayExpiry(
   int threshold,
 ) {
   final today = parseIsoDate(dateKey)!;
-  final attention =
-      records.where((record) {
-        if (record.handledAt != null) return false;
-        final status = statusOf(record, today, threshold);
-        return status == ExpiryStatus.expired ||
-            status == ExpiryStatus.expiring;
-      }).toList()..sort((a, b) {
-        final byDate = effectiveExpiryDate(a)!
-            .compareTo(effectiveExpiryDate(b)!);
-        return byDate != 0 ? byDate : a.id.compareTo(b.id);
-      });
-  return <TodayItem>[
-    for (final record in attention)
+  final items = <TodayItem>[];
+  for (final record in records) {
+    if (record.handledAt != null) continue;
+    final expiry = expiryInfo(record);
+    final status = expiryDateStatus(expiry.date, today, threshold);
+    if (status != ExpiryStatus.expired && status != ExpiryStatus.expiring) {
+      continue;
+    }
+    final days = remainingExpiryDays(expiry.date, today);
+    items.add(
       TodayItem(
         module: DataCenterModule.expiry,
         id: record.id,
         title: record.name,
-        date: effectiveExpiryDate(record),
+        date: expiry.date,
         reason:
-            '物品 · ${remainingDaysLabel(remainingDaysOf(record, today))}'
-            ' · 到期 ${effectiveExpiryDate(record)}'
-            '（${switch (expirySource(record)) {
-              'shelf' => '生产日期推算',
-              'open' => '开封日期推算',
-              _ => '填写的到期日',
-            }}）',
+            '物品 · ${remainingDaysLabel(days)} · 到期 ${expiry.date}'
+            '（${_expirySourceLabel(expiry.source)}）',
       ),
-  ];
+    );
+  }
+  return items..sort((a, b) {
+    final byDate = a.date!.compareTo(b.date!);
+    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+  });
 }
+
+String _expirySourceLabel(String? source) => switch (source) {
+  'shelf' => '生产日期推算',
+  'open' => '开封日期推算',
+  _ => '填写的到期日',
+};
 
 /// All habits created by this local day, for interactive schedule rows.
 ///
@@ -123,51 +126,20 @@ List<TodayItem> scheduleTodayHabits(
   List<CheckIn> checkins,
   String dateKey,
 ) {
-  final checked = checkins
-      .where((item) => item.dateKey == dateKey)
-      .map((item) => item.habitId)
-      .toSet();
+  final progress = HabitProgress(checkins, dateKey);
+  bool checked(Habit habit) => progress.todayFor(habit.id) != null;
   final eligible =
       habits
           .where((habit) => habit.createdAtLocalDay.compareTo(dateKey) <= 0)
           .toList()
         ..sort((a, b) {
-          final statusOrder = (checked.contains(a.id) ? 1 : 0).compareTo(
-            checked.contains(b.id) ? 1 : 0,
+          final statusOrder = (checked(a) ? 1 : 0).compareTo(
+            checked(b) ? 1 : 0,
           );
           if (statusOrder != 0) return statusOrder;
           final byName = a.name.compareTo(b.name);
           return byName != 0 ? byName : a.id.compareTo(b.id);
         });
-  final maps = <Map<String, dynamic>>[
-    for (final item in checkins)
-      <String, dynamic>{
-        'habitId': item.habitId,
-        'dateKey': item.dateKey,
-        'updatedAt': item.updatedAt,
-      },
-  ];
-  CheckIn? todayCheckIn(String habitId) {
-    for (final c in checkins) {
-      if (c.habitId == habitId && c.dateKey == dateKey) return c;
-    }
-    return null;
-  }
-
-  String amountLabel(Habit habit) {
-    final checkin = todayCheckIn(habit.id);
-    if (checkin == null) return '';
-    if (habit.kind == 'water' && checkin.amount != null) {
-      final cups = (checkin.amount! / 250).toStringAsFixed(1);
-      return ' · ${checkin.amount} 毫升（$cups 杯）';
-    }
-    if (habit.kind == 'exercise' &&
-        (checkin.amount != null || checkin.count != null)) {
-      return ' · ${checkin.count ?? 0} 次 · ${checkin.amount ?? 0} 分钟';
-    }
-    return '';
-  }
-
   return <TodayItem>[
     for (final habit in eligible)
       TodayItem(
@@ -175,9 +147,9 @@ List<TodayItem> scheduleTodayHabits(
         id: habit.id,
         title: habit.name,
         date: dateKey,
-        checked: checked.contains(habit.id),
-        reason: checked.contains(habit.id)
-            ? '习惯 · 今天已打卡${amountLabel(habit)} · 连续 ${habit_fn.habitStreak(habit.toMap(), maps, dateKey)} 天'
+        checked: checked(habit),
+        reason: checked(habit)
+            ? '习惯 · 今天已打卡${habitAmountLabel(habit, progress.todayFor(habit.id))} · 连续 ${progress.streak(habit)} 天'
             : '习惯 · 今天未打卡 · $dateKey',
       ),
   ];
@@ -359,8 +331,8 @@ List<TodayItem> scheduleExpiry(
   final items = <TodayItem>[];
   for (final record in records) {
     if (record.handledAt != null) continue;
-    final rawDate = effectiveExpiryDate(record);
-    final parsedDate = parseIsoDate(rawDate);
+    final expiry = expiryInfo(record);
+    final parsedDate = parseIsoDate(expiry.date);
     if (parsedDate == null) continue;
     final date = formatIsoDate(parsedDate);
     if (date.compareTo(today) <= 0 || date.compareTo(lastDay) > 0) continue;
@@ -370,12 +342,7 @@ List<TodayItem> scheduleExpiry(
         id: record.id,
         title: record.name,
         date: date,
-        reason:
-            '物品 · 到期 $date（${switch (expirySource(record)) {
-              'shelf' => '生产日期推算',
-              'open' => '开封日期推算',
-              _ => '填写的到期日',
-            }}）',
+        reason: '物品 · 到期 $date（${_expirySourceLabel(expiry.source)}）',
       ),
     );
   }
@@ -698,26 +665,16 @@ List<TodayBlockConflict> todayBlockConflicts(
     final a = sorted[i];
     for (var j = i + 1; j < sorted.length; j++) {
       final b = sorted[j];
-      final overlap = _overlapMinutes(
-        a.startMinute,
-        a.endMinute,
-        b.startMinute,
-        b.endMinute,
-      );
-      final gap = _gapMinutes(
-        a.startMinute,
-        a.endMinute,
-        b.startMinute,
-        b.endMinute,
-      );
-      // 原始区间重叠 → 必冲突；仅缓冲触发时要求空档 < 两侧缓冲之和。
-      if (overlap <= 0 && gap >= buffer * 2) continue;
+      // 起点已升序。间隔达到两侧缓冲之和时，后面的块也不可能冲突。
+      final gap = b.startMinute - a.endMinute;
+      if (gap >= 0 && gap >= buffer * 2) break;
+      final end = _minInt(a.endMinute, b.endMinute);
       out.add(
         TodayBlockConflict(
           a: a,
           b: b,
-          overlapMinutes: overlap,
-          gapMinutes: gap,
+          overlapMinutes: _maxInt(0, end - b.startMinute),
+          gapMinutes: _maxInt(0, gap),
         ),
       );
     }
@@ -975,20 +932,6 @@ TodayTimeBlock _scheduleBlock(ScheduleEvent event, int start, int end) =>
       startMinute: start,
       endMinute: end,
     );
-
-/// 两个左闭右开区间的重叠分钟数（不相交 → 0）。
-int _overlapMinutes(int aStart, int aEnd, int bStart, int bEnd) {
-  final start = _maxInt(aStart, bStart);
-  final end = _minInt(aEnd, bEnd);
-  return end > start ? end - start : 0;
-}
-
-/// 两个左闭右开区间的空档分钟数（重叠 → 0；相接 → 0）。
-int _gapMinutes(int aStart, int aEnd, int bStart, int bEnd) {
-  if (aEnd <= bStart) return bStart - aEnd;
-  if (bEnd <= aStart) return aStart - bEnd;
-  return 0;
-}
 
 int _compareTimeBlocks(TodayTimeBlock a, TodayTimeBlock b) {
   final byStart = a.startMinute.compareTo(b.startMinute);

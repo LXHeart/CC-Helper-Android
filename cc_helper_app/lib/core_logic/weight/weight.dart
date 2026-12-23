@@ -529,7 +529,11 @@ Map<String, dynamic>? weightDelta(Object? records) {
 
 /// MA7（**最近 7 条**记录的均值；不足 2 条不显示）。
 int? weightMa7(Object? records) {
-  final ord = weightCanonicalOrder(records);
+  return weightMa7Ordered(weightCanonicalOrder(records));
+}
+
+/// 对已排序的记录取最近七条均值，供趋势图复用同一份有序数据。
+int? weightMa7Ordered(List<Map<String, dynamic>> ord) {
   if (ord.length < 2) return null;
   final tail = ord.length <= 7 ? ord : ord.sublist(ord.length - 7);
   var sum = 0.0;
@@ -545,22 +549,7 @@ List<Map<String, dynamic>> weightInRange(
   int? days,
   String? todayIso,
 ) {
-  final ord = weightCanonicalOrder(records);
-  if (days == null) return ord;
-  final today = todayIso ?? '';
-  if (today.isEmpty) return ord;
-  final d = coreFromIso(today);
-  if (d == null) return ord;
-  // ⚠️ JS 是 `d.setDate(d.getDate() - (days - 1))` → **减**（往前推窗口）；
-  //   Dart 的 `DateTime(y, m, day + n)` 对**负数 day**同样会回退到上月
-  //   （`DateTime(2026, 11, -7)` = 2026-10-24）→ 与 JS 的 `setDate(-7)` 同形。
-  final from = coreToIso(coreAddDays(d, -(days - 1)));
-  return ord
-      .where(
-        (Map<String, dynamic> r) =>
-            (r['date'] ?? '').toString().compareTo(from) >= 0,
-      )
-      .toList();
+  return trendRange(weightCanonicalOrder(records), days, todayIso);
 }
 
 /// 区间变化（区间内**最晚一条 − 最早一条**；只含 1 条 → null）。
@@ -569,7 +558,11 @@ Map<String, dynamic>? weightRangeChange(
   int? days,
   String? todayIso,
 ) {
-  final inr = weightInRange(records, days, todayIso);
+  return weightChangeInRange(weightInRange(records, days, todayIso));
+}
+
+/// 计算已按日期排序并选定区间的记录变化。
+Map<String, dynamic>? weightChangeInRange(List<Map<String, dynamic>> inr) {
   if (inr.length < 2) return null;
   final first = inr.first;
   final last = inr[inr.length - 1];

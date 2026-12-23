@@ -53,22 +53,12 @@ class ExpiryTools {
   ];
 }
 
-/// 带年份守卫的状态判定（批 10 · B01-3）。
-///
-/// ⚠️ agent-tools §3：「到期日年份 >9999 落『日期无效』口径照旧」——
-///   `expiry_rules.statusOf` 只判三组皆空，这里补年份上界（与 core 移植层
-///   同源，见 core_logic/expiry/expiry_guard.dart），供工具层与数据中心
-///   详情 / 列表共用（数据中心页直接 import 本函数）。
+/// 复用包含年份上界检查的统一状态规则。
 ExpiryStatus guardedStatusOf(
   ExpiryRecord record,
   DateTime today,
   int thresholdDays,
-) {
-  final expiryDate = effectiveExpiryDate(record);
-  if (expiryDate == null) return ExpiryStatus.invalid;
-  if (expiryDateYearOutOfRange(expiryDate)) return ExpiryStatus.invalid;
-  return statusOf(record, today, thresholdDays);
-}
+) => statusOf(record, today, thresholdDays);
 
 /// 保质期工具基类（共用目标定位）。
 abstract class _ExpiryTool extends ToolSpec {
@@ -141,7 +131,7 @@ abstract class _ExpiryTool extends ToolSpec {
   String _daysLabel(ExpiryRecord item) {
     final date = effectiveExpiryDate(item);
     if (date == null) return '日期无效';
-    final days = remainingDaysOf(item, DateTime.now());
+    final days = remainingExpiryDays(date, DateTime.now());
     return remainingDaysLabel(days);
   }
 
@@ -417,8 +407,8 @@ class ExpiryAddTool extends _ExpiryTool {
           field(
             '状态',
             expiryStatusLabel(
-              guardedStatusOf(
-                record,
+              expiryDateStatus(
+                expiryDate,
                 ctx.clock(),
                 services.expiryThresholdDays,
               ),
@@ -726,7 +716,11 @@ class ExpiryUpdateTool extends _ExpiryTool {
           field(
             '状态',
             expiryStatusLabel(
-              guardedStatusOf(saved, ctx.clock(), services.expiryThresholdDays),
+              expiryDateStatus(
+                expiryDate,
+                ctx.clock(),
+                services.expiryThresholdDays,
+              ),
             ),
           ),
         ],

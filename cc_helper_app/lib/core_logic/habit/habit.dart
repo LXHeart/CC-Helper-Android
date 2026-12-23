@@ -74,28 +74,22 @@ Set<int> _habitCheckinOrdinals(String habitId, List<HabitCheckin> checkins) {
 ///   · **不计未来键**（今天之后的打卡键是噪声，不参与计数）；
 ///   · 撤销今天的打卡后按同算法重算（不落盘 → 自然重算）。
 int habitStreak(HabitRecord habit, List<HabitCheckin> checkins, String today) {
-  final todayOrd = habitDayOrdinal(today);
-  final creationOrd = habitDayOrdinal(habit['createdAtLocalDay']);
-  if (todayOrd == null) return 0; // 「今天」不合法 → 不猜（0）
-  if (creationOrd == null) return 0; // 创建日损坏 → 不猜
   final id = habit['id'];
   if (id is! String || id.isEmpty) return 0;
-  final days = _habitCheckinOrdinals(id, checkins);
-  var start = -1;
-  if (days.contains(todayOrd)) {
-    start = todayOrd;
-  } else if (days.contains(todayOrd - 1)) {
-    start = todayOrd - 1;
-  } else {
-    return 0;
-  }
-  // ⚠️ 下界：起点本身早于创建日 → **不计**（创建前噪声 / 回拨不虚增连续）。
-  if (start < creationOrd) return 0;
+  return habitStreakFromDays(
+    _habitCheckinOrdinals(id, checkins),
+    habitDayOrdinal(habit['createdAtLocalDay']),
+    habitDayOrdinal(today),
+  );
+}
+
+/// 从今天或昨天往前计数，最早计到创建日。日期损坏时返回 0。
+int habitStreakFromDays(Set<int> days, int? created, int? today) {
+  if (today == null || created == null) return 0;
+  final start = days.contains(today) ? today : today - 1;
   var count = 0;
-  var cur = start;
-  while (cur >= creationOrd && days.contains(cur)) {
+  while (start - count >= created && days.contains(start - count)) {
     count++;
-    cur--;
   }
   return count;
 }

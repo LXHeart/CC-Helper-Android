@@ -1,5 +1,5 @@
 import '../agent/domain_models.dart';
-import '../core_logic/habit/habit.dart';
+import '../agent/habit_progress.dart';
 import '../core_logic/todo/todo.dart' show todoUndoMs;
 import '../data_center/data_center_models.dart';
 import '../today/today_items.dart';
@@ -9,28 +9,40 @@ import 'widget_projection_compute.dart' show WidgetSourceSnapshot;
 /// The native collection has a bounded payload; counts always use full sources.
 const int kWidgetDashboardMaxRows = 50;
 
+/// 按创建顺序计算一次，供完整看板与限行的小组件共享。
+List<HabitRowProjection> widgetHabitRows(
+  WidgetSourceSnapshot source,
+  String dateKey,
+) {
+  if (!_readable(source.habitsState) || source.habits.isEmpty) return const [];
+  final progress = HabitProgress(source.checkins, dateKey);
+  return [
+    for (final habit in source.habits)
+      HabitRowProjection(
+        id: habit.id,
+        name: habit.name,
+        doneToday: progress.todayFor(habit.id) != null,
+        streak: progress.streak(habit),
+      ),
+  ];
+}
+
 /// Builds the additive dashboard schema from original records, never the old
 /// five-row projections. Field selection is explicit; notes and secrets stay out.
 Map<String, Object?> computeWidgetDashboard({
   required WidgetSourceSnapshot source,
   required String dateKey,
   required int nowMs,
+  List<HabitRowProjection>? habits,
   String grouping = 'module',
   bool groupingReadFailed = false,
   String? expiredUndoFeedbackId,
 }) {
   final habitFailed = !_readable(source.habitsState);
-  final checkinMaps = [for (final checkin in source.checkins) checkin.toMap()];
   final habitRows = <Map<String, Object?>>[
     if (!habitFailed)
-      for (final habit in source.habits)
-        <String, Object?>{
-          'id': habit.id,
-          'name': deriveProjectionTitle(habit.name, ''),
-          'doneToday': habitHasCheckedOn(habit.toMap(), checkinMaps, dateKey),
-          'streak': habitStreak(habit.toMap(), checkinMaps, dateKey),
-          'writeError': null,
-        },
+      for (final row in habits ?? widgetHabitRows(source, dateKey))
+        row.toMap()..['name'] = deriveProjectionTitle(row.name, ''),
   ];
   var todayExpense = 0;
   var monthExpense = 0;
