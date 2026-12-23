@@ -2,14 +2,8 @@ name: cc_helper_app
 description: "CC —— Android 客户端（Flutter）。对话驱动的工具箱 + 保质期管家。"
 publish_to: 'none'
 
-# 版本号与构建号。
-# ⚠️ **批 10 · C12-7 提版**：批 0~9 九批共用 `0.1.0+1` → 构建无法靠系统应用
-#    信息区分批次，NR-11 覆盖升级也只能同 versionCode 模拟（无法演练真实
-#    版本递增语义）。C12-7 首次提版为 0.2.0+9；当前实际版本为 **0.2.0+17**
-#    （versionName=0.2.0 / versionCode=17；曜石灵岛聊天主屏构建）。
-#    同步口径：`lib/settings/settings_models.dart` 的 `kAppVersion` 只写
-#    versionName（`0.2.0`）；README 中的完整版本与下方 version 字段保持一致。
-version: 0.2.0+17
+# 发布时递增 + 后的 Android versionCode，同步 kAppVersion 和 README。
+version: 0.2.1+18
 
 environment:
   sdk: ^3.14.0

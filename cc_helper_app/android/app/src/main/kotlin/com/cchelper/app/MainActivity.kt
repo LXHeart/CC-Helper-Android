@@ -180,6 +180,7 @@ class MainActivity : FlutterActivity() {
         AttachmentNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         brandImageNative = BrandImageNative(this, flutterEngine.dartExecutor.binaryMessenger)
         VoiceHapticsNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        AppUpdateNative.attach(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     /**

@@ -74,6 +74,7 @@ import 'health_settings_page.dart';
 import 'key_store.dart';
 import 'ai_service_controller.dart';
 import 'ai_service_page.dart';
+import 'app_update_rows.dart';
 import 'battery_optimization.dart';
 import 'notification_permission.dart';
 import 'note_history_page.dart' show NoteHistorySettingsPage;
@@ -2785,6 +2786,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     return SettingsGroup(
       title: '隐私与关于',
       children: _rows('about', <_Row>[
+        const _Row('version', AppUpdateRows()),
         const _Row(
           'egressScope',
           SettingsRow(
@@ -2859,16 +2861,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 '是否包含取决于你的系统备份设置；'
                 '可在「系统设置 → 系统 → 备份」里关闭备份或排除本应用。'
                 '模型密钥不在备份范围内。',
-          ),
-        ),
-        // 原型版本行 `chev:false`（shots-settings.js:47）→ 无 chevron。
-        const _Row(
-          'version',
-          SettingsRow(
-            title: '版本',
-            icon: 'info',
-            valueText: kAppVersion,
-            showChevron: false,
           ),
         ),
       ]),

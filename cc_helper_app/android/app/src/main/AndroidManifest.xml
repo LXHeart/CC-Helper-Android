@@ -36,6 +36,8 @@
          ⚠️ 本条**不在** §1.2 权限表内，但为功能必需项（§1.2 表列的是「需用户授权的敏感权限」）。
             调试包由 Flutter 工具自动注入，此处显式声明以保证 release 包同样可用。 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 仅在用户选择更新后交给 Android 确认安装。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 批 11 S11-4 · 系统闹钟拉起（AD-036）：
          经标准 AlarmClock.ACTION_SET_ALARM 拉起系统时钟「新建闹钟」界面并预填，
          用户在系统 UI 确认保存才生效（不用 SKIP_UI 静默建）。

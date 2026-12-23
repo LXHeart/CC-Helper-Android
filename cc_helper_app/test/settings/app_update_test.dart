@@ -1,0 +1,193 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cc_helper_app/settings/app_update.dart';
+import 'package:cc_helper_app/settings/app_update_rows.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+final String _hash = 'a' * 64;
+
+Map<String, dynamic> _latest() => {
+  'tag_name': 'v0.2.1+100',
+  'prerelease': false,
+  'draft': false,
+  'body': '修复提醒',
+  'assets': [
+    {'name': 'other.apk'},
+    {
+      'name': 'CC-Android.apk',
+      'size': 3,
+      'state': 'uploaded',
+      'digest': 'sha256:$_hash',
+    },
+  ],
+};
+
+class _GitHub implements HttpClientAdapter {
+  final requests = <RequestOptions>[];
+  int status = 200;
+  String content = 'apk';
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    if (options.uri.host == 'api.github.com') {
+      return ResponseBody.fromString(
+        jsonEncode(_latest()),
+        status,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
+        },
+      );
+    }
+    return ResponseBody.fromString(content, 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _Updates extends AppUpdates {
+  final download = Completer<void>();
+  int checks = 0;
+  int installs = 0;
+
+  @override
+  Future<String> installedVersion() async => '0.2.0+99';
+
+  @override
+  Future<AndroidRelease?> check(String current) async {
+    checks++;
+    return AndroidRelease.newerThan(_latest(), 99);
+  }
+
+  @override
+  Future<void> prepare(
+    AndroidRelease release,
+    void Function(int) progress,
+  ) async {
+    progress(40);
+    await download.future;
+  }
+
+  @override
+  Future<String> install(AndroidRelease release) async =>
+      ++installs == 1 ? 'permission' : 'installer';
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('按实际构建号比较，拒绝预览版、缺包与错误标签', () {
+    expect(AndroidRelease.newerThan(_latest(), 99)?.version, '0.2.1+100');
+    expect(AndroidRelease.newerThan(_latest(), 100), isNull);
+    expect(AndroidRelease.newerThan(_latest(), 101), isNull);
+    for (final item in [
+      _latest()..['prerelease'] = true,
+      _latest()..['draft'] = true,
+      _latest()..['assets'] = [],
+      _latest()..['tag_name'] = 'v0.2.1',
+      _latest()..['tag_name'] = '../v0.2.1+101',
+    ]) {
+      expect(() => AndroidRelease.newerThan(item, 99), throwsFormatException);
+    }
+  });
+
+  test('无发布与限流分别提示，安装包只从固定仓库下载并在每次安装前校验', () async {
+    final github = _GitHub();
+    final cache = await Directory.systemTemp.createTemp('cc_update');
+    final updates = AppUpdates(
+      client: Dio()..httpClientAdapter = github,
+      cache: () async => cache,
+    );
+    addTearDown(updates.dispose);
+    addTearDown(() => cache.delete(recursive: true));
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('cc_helper/app_update');
+    final checks = <MethodCall>[];
+    var valid = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      checks.add(call);
+      return valid;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    for (final (status, text) in [(404, '暂未发布'), (403, '限制'), (429, '限制')]) {
+      github.status = status;
+      await expectLater(
+        updates.check('0.2.1+99'),
+        throwsA(
+          isA<FormatException>().having((e) => e.message, '提示', contains(text)),
+        ),
+      );
+    }
+    github.status = 200;
+    final release = (await updates.check('0.2.1+99'))!;
+    expect(
+      github.requests.last.uri.toString(),
+      'https://api.github.com/repos/LXHeart/CC-Helper-Android/releases/latest',
+    );
+    github.content = 'a';
+    await expectLater(updates.prepare(release, (_) {}), throwsFormatException);
+    expect(checks, isEmpty);
+    github.content = 'apk';
+    await updates.prepare(release, (_) {});
+    expect(
+      github.requests.last.uri.toString(),
+      'https://github.com/LXHeart/CC-Helper-Android/releases/download/v0.2.1%2B100/CC-Android.apk',
+    );
+    expect(checks.single.method, 'verify');
+    expect(checks.single.arguments, {
+      'sha256': _hash,
+      'version': release.version,
+    });
+    final calls = github.requests.length;
+    valid = false;
+    await expectLater(updates.prepare(release, (_) {}), throwsFormatException);
+    expect(github.requests.length, calls);
+    expect(checks.length, 2);
+    expect(Directory('${cache.path}/updates').listSync(), isEmpty);
+  });
+
+  for (final cancel in [true, false]) {
+    testWidgets(cancel ? '取消后即使下载完成也不安装' : '手动检查、下载、授权返回与系统确认', (tester) async {
+      final updates = _Updates();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: AppUpdateRows(updates: updates)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('0.2.0+99'), findsOneWidget);
+      expect(updates.checks, 0);
+      await tester.tap(find.text('检查更新'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('修复提醒'), findsOneWidget);
+      await tester.tap(find.text('立即更新'));
+      await tester.pumpAndSettle();
+      expect(find.text('正在下载 40%'), findsOneWidget);
+      if (cancel) await tester.tap(find.text('取消'));
+      updates.download.complete();
+      await tester.pumpAndSettle();
+      if (cancel) {
+        expect(find.textContaining('下载已取消'), findsOneWidget);
+        expect(updates.installs, 0);
+      } else {
+        expect(find.textContaining('允许 CC 安装'), findsOneWidget);
+        await tester.tap(find.text('继续安装'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('系统安装界面'), findsOneWidget);
+        expect(updates.installs, 2);
+      }
+    });
+  }
+}

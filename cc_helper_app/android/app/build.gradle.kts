@@ -18,6 +18,8 @@
 //    故此处**显式**写死基线值，使配置来源唯一、可审计。
 // ============================================================================
 
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -56,11 +58,23 @@ android {
         versionName = flutter.versionName
     }
 
+    // 本地开发沿用原签名。配置正式密钥后，配置缺失或无效会使构建失败。
+    val keyFile = rootProject.file("key.properties")
+    val releaseSigning = if (keyFile.exists()) {
+        val keys = Properties().apply { keyFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+    } else {
+        signingConfigs.getByName("debug")
+    }
+
     buildTypes {
         release {
-            // TODO: 批 8 交接发布时补正式签名配置（批 0 仅调试包）。
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
         }
     }
 }

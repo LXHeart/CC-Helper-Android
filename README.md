@@ -2,6 +2,14 @@
 
 CC is a Flutter application for Android. Product and engineering documentation is under [`docs/android/`](docs/android/), and the app source is in [`cc_helper_app/`](cc_helper_app/).
 
+## 下载安装和更新
+
+支持 Android 8.0 及以上。用手机[下载最新版 CC-Android.apk](https://github.com/LXHeart/CC-Helper-Android/releases/latest/download/CC-Android.apk)，打开下载的文件并按系统提示安装。各版本的更新说明见 [GitHub Releases](https://github.com/LXHeart/CC-Helper-Android/releases)。
+
+**首次安装正式版**时，如果手机上装有调试签名的旧版，Android 会因签名不同而拒绝覆盖安装。需先卸载旧版，卸载会清除应用本地数据。
+
+从 `0.2.1+18` 起，打开 **设置 → 关于与数据说明 → 检查更新**。有新版本时，点 **立即更新**。首次使用时按系统提示允许 CC 安装应用，返回后点 **继续安装**，再由 Android 确认更新。发布步骤见 [客户端说明](cc_helper_app/README.md#发布到-github-releases)。
+
 ## Start here
 
 Install Flutter and Dart, then run these commands from the repository root:
