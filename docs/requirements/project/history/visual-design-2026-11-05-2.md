@@ -637,7 +637,7 @@
 
 ## 公共证据关联与视觉能力限制
 
-已读取 [`C-010`](../../history/conversations/2026-11-05-home-redesign.md) 三条用户原话和 [`D-191–D-193`](../../history/decisions.md) 台账指针，当前方向已关联该来源。本轮当前 file: 原型标签读取被 CUA 协议策略拒绝，主理人明确不安排同页浏览器 / Chrome CLI 截图；未收到新版本渲染图，不能进行目视。未使用换浏览器、CDP、转代理等旁路。视觉结论保持 NOT-VERIFIED。
+已读取 [`C-010`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-home-redesign.md) 三条用户原话和 [`D-191–D-193`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md) 台账指针，当前方向已关联该来源。本轮当前 file: 原型标签读取被 CUA 协议策略拒绝，主理人明确不安排同页浏览器 / Chrome CLI 截图；未收到新版本渲染图，不能进行目视。未使用换浏览器、CDP、转代理等旁路。视觉结论保持 NOT-VERIFIED。
 
 
 ## 最终静态对齐记录（未目视）

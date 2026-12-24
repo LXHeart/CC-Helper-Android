@@ -1,7 +1,7 @@
 # C-010 首页调整 · 主理人收口证据
 
 - 记录人：主理人；日期2026-11-05（Asia/Shanghai）。本文件补充最终工程与文件核对，不修改独立评审官的结论。
-- 当前方案与入口：[project交接](../../handoff.md)；决定D-191～D-193与[C-010沟通](../../../history/conversations/2026-11-05-home-redesign.md)。
+- 当前方案与入口：[project交接](../../handoff.md)；决定D-191～D-193与[C-010沟通](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-home-redesign.md)。
 - 独立评审：[初审](../reviews/2026-11-05-home-redesign-round-1.md)、[修订1后复审](../reviews/2026-11-05-home-redesign-round-2.md)。最后一次工程补录回合遇429，评审原文保留，其末尾“工程收口待补”由本文件提供主理人证据；没有追加评审官署名或把工程结果写成浏览器通过。
 
 ## 文件身份

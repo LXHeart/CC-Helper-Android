@@ -3,7 +3,7 @@
 - 周期：`2026-11-05-app-overview`；本次为初审，自动修订已用 **0 / 2**。同一问题后续沿用本周期与稳定 R-ID。
 - 范围：project F-01 / PRD §4.4、§5.9；`project-overview`、独立快捷、四概览、`mp-overview-modules`，以及移入 expiry `home` 的7日条。必要依赖仅核 ledger 金额/业务日期、todo 到期与完成、weight 日期排序/单位与记录范围，以及四新增/模块根页返回；未全仓泛审。
 - 冻结输入：`prototype/index.html` **2026-11-05-3 / 15222行**，本席两次实算 SHA-256 均为 **`df4bc6ce9ed4fbe9754c98e7a703cfa965e76b600d94e01dfe380bfa014c606d`**。`prototype/core.js`作为实际外链脚本一起加载，主HTML未改动。
-- 实际读取：包 `SKILL.md`、review/runtime/visual-design 规范；唯一 WORKING-CONTEXT 页首 C-011；[用户原话](../../../history/conversations/2026-11-05-app-overview.md)、[D-194～D-198](../../../history/decisions.md)；当前 project PRD/F-01、GLOSSARY相关词条、design-direction、design-tokens §5.1/5.2/5.4/5.5；必要模块公开规格及对应源码。最后读取 C-010 round-2，仅核对既有验证缺口与日期子层修复的连续性，不继承其通过结论。
+- 实际读取：包 `SKILL.md`、review/runtime/visual-design 规范；唯一 WORKING-CONTEXT 页首 C-011；[用户原话](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)、[D-194～D-198](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)；当前 project PRD/F-01、GLOSSARY相关词条、design-direction、design-tokens §5.1/5.2/5.4/5.5；必要模块公开规格及对应源码。最后读取 C-010 round-2，仅核对既有验证缺口与日期子层修复的连续性，不继承其通过结论。
 - 独立性：本席为本轮新评审实例，仅收到当前任务简报；没有作者制作历史，也未读取作者27项脚本/结果或 `/tmp/cc-app-overview-negatives-20261105/results.json`。本报告中的反例、预期与 Node VM + jsdom 检查由本席从用户/当前需求独立构造。主理人传来的工程绿灯未用作独立业务结论。
 - 能力：只有文件/源码及 Node VM + jsdom 隔离检查；未启动或操作浏览器、未渲染、未截图、未目视，未重试被拒绝的 file: 入口，也未使用其他浏览器、CDP或代理绕过。jsdom的DOM事件、焦点属性与scrollTop数值不等于真实交付入口行为。
 

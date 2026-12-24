@@ -291,4 +291,4 @@
 
 - 当前版本：2026-11-06-3；来源D-205～D-211，用户明确项与授权内团队决定分开；旧未答项保留。
 - 录入50字备注直接更新为弹窗临时值：确定才写表单，取消/遮罩/Escape/系统返回不写，最终保存账目才落库。新增mp-ledger-note-dialog；F-02 AC14同步弹窗计数，其余原号保留。录入/统计/设置移除重复总览，仅单返回真实来源；设置入口到统一中心记账组，mp-ledger-settings成为业务子页。共用密钥/隐私/备份不再重复；相关识别配置view映射同步mp-app-settings。ledgerEntries导出字段和局部清空账目边界保留。
-- 编号、视图映射、检查与缺证见[集中分析回传](../../expiry/history/2026-11-06-navigation-settings-analysis.md)。本席仅静态文档检查，未作独立评审结论；真实交互/视觉/真机仍缺证。
+- 编号、视图映射、检查与缺证见[集中分析回传](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/2026-11-06-navigation-settings-analysis.md)。本席仅静态文档检查，未作独立评审结论；真实交互/视觉/真机仍缺证。

@@ -68,7 +68,7 @@
 | AF-8 | Android 15 edge-to-edge 与 IME inset | **新增（随查证稿回填）**：target 35 起 edge-to-edge 强制启用，对话页输入区必须自行处理 insets——「键盘弹出时输入框与发送动作可见可用」升为必做适配与验收项（非阻断，是工作量）｜去向：agent-chat CHAT-AC-21 |
 | AF-9 | 系统强制浅色与深色档优先级（design-spec §7.3.4 提出，2026-11-22-1） | **待核验（选型/开发期核验，不阻塞需求）**：系统级强制浅色覆盖（如省电模式/无障碍色彩调整等）与应用内「深色」档冲突时，**以系统实际生效配置为准**呈现，不承诺覆盖系统强制态；检测与回退机制待架构核验｜去向：aux-ui §2.1 覆盖范围注 |
 
-**仍属真机/联调验证项（非需求侧待决、不阻塞需求定稿）**：国产 ROM 自启动管理与电池优化白名单对开机广播/精确闹钟的拦截（真机矩阵）；uni-app plus 桥 / Flutter 插件真机表现（第三阶段选型实测）；长剪贴板 JSON 真机操作路径；MiniMax 国内域名 SSE+tool_calls 联调（AF-2 子项）；系统强制浅色覆盖与深色档优先级的检测/回退机制（AF-9，选型/开发期核验）。**批 9 已按实现改写为真机矩阵 NR-1~11**（见 [批 9 真机矩阵](../../testing/cycles/2026-11-27-batch9/REAL-DEVICE-MATRIX.md)、[批 10 承接行](../../testing/cycles/2026-11-28-batch10/REAL-DEVICE-MATRIX.md)）。
+**仍属真机/联调验证项（非需求侧待决、不阻塞需求定稿）**：国产 ROM 自启动管理与电池优化白名单对开机广播/精确闹钟的拦截（真机矩阵）；uni-app plus 桥 / Flutter 插件真机表现（第三阶段选型实测）；长剪贴板 JSON 真机操作路径；MiniMax 国内域名 SSE+tool_calls 联调（AF-2 子项）；系统强制浅色覆盖与深色档优先级的检测/回退机制（AF-9，选型/开发期核验）。**批 9 已按实现改写为真机矩阵 NR-1~11**（见 [批 9 真机矩阵](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/2026-11-27-batch9/REAL-DEVICE-MATRIX.md)、[批 10 承接行](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/2026-11-28-batch10/REAL-DEVICE-MATRIX.md)）。
 
 ## 4. 阶段门建议确认顺序（供主理人排期）
 

@@ -1,6 +1,6 @@
 # 四应用桌面小组件借鉴与改造
 
-2026-12-07；并发2（主控+1协作者）。用户已选择**两种都保留**：A独立卡片，B综合概览。本轮已实现并保数据安装 0.2.0+15，详见[交付报告](../../reports/2026-12-07-widget-implementation/REPORT.md)。
+2026-12-07；并发2（主控+1协作者）。用户已选择**两种都保留**：A独立卡片，B综合概览。本轮已实现并保数据安装 0.2.0+15，详见[交付报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-07-widget-implementation/REPORT.md)。
 
 ## 已确认的产品规则
 

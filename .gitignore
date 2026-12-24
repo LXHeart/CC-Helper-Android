@@ -37,3 +37,7 @@ MiniMax-key.md
 # Local workflow state
 .zcode/
 .workbuddy/
+
+# Walkthrough captures and e2e evidence (archived in CC-Helper-Android-history)
+.walkthrough*/
+.e2e/

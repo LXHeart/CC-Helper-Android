@@ -6,7 +6,7 @@
 
 沿用[项目暖纸/梅子紫方向](../../project/prototypes/design-direction.md)、[项目设计令牌](../../project/prototypes/design-tokens.md)，不另立模块皮肤。D-022/D-050/D-051 的既有品牌状态保持项目记录口径；D-175 的模块导航形态、D-177 的生产分类色板及收入色、D-179 的无衬线工具名与暖棕阴影继续适用。
 
-基础布局依据为[C-012 用户原话](../../history/conversations/2026-11-05-ledger-optimization.md)“记账模块页面我感觉还能优化，你再优化一下记账模块的需求文档和原型”。D-199为工作授权；本页具体布局由设计席提出、主理人采纳并以D-200登记，属于**授权内团队选定，待用户看稿反馈**，不是用户逐项选择。业务权威为[F-01](../requirements/F-01-记账首页与账目列表.md)、[F-02](../requirements/F-02-手动记一笔.md)、[F-05](../requirements/F-05-统计报表.md)。
+基础布局依据为[C-012 用户原话](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-ledger-optimization.md)“记账模块页面我感觉还能优化，你再优化一下记账模块的需求文档和原型”。D-199为工作授权；本页具体布局由设计席提出、主理人采纳并以D-200登记，属于**授权内团队选定，待用户看稿反馈**，不是用户逐项选择。业务权威为[F-01](../requirements/F-01-记账首页与账目列表.md)、[F-02](../requirements/F-02-手动记一笔.md)、[F-05](../requirements/F-05-统计报表.md)。
 
 ## 场景与首要任务
 
@@ -60,4 +60,4 @@
 
 ## C-014 / 2026-11-06-3 记账局部视觉更新
 
-沿用项目暖纸方向和记账色板，授权见 [C-014](../../history/conversations/2026-11-06-navigation-settings-expiry.md)。D-205/D-206为用户明确选择；D-210是D-208授权内团队设置方案。录入、统计及设置子页只保留一个返回，恢复原来源；设置中心子页先回对应分组。仅ledger录入“加备注”使用居中纸白弹窗：375/390 左右16px、最大宽360px、textarea约112px、50字计数；完成才回表单，取消/遮罩/Escape不写并回焦。受影响视图为 `mp-ledger-add`、备注弹窗、`mp-ledger-stats`、`mp-ledger-settings`、设置中心记账分组、保存失败/返回来源状态；视觉仍 NOT-VERIFIED，需目标版本截图复核。
+沿用项目暖纸方向和记账色板，授权见 [C-014](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-06-navigation-settings-expiry.md)。D-205/D-206为用户明确选择；D-210是D-208授权内团队设置方案。录入、统计及设置子页只保留一个返回，恢复原来源；设置中心子页先回对应分组。仅ledger录入“加备注”使用居中纸白弹窗：375/390 左右16px、最大宽360px、textarea约112px、50字计数；完成才回表单，取消/遮罩/Escape不写并回焦。受影响视图为 `mp-ledger-add`、备注弹窗、`mp-ledger-stats`、`mp-ledger-settings`、设置中心记账分组、保存失败/返回来源状态；视觉仍 NOT-VERIFIED，需目标版本截图复核。

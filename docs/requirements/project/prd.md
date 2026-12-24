@@ -7,7 +7,7 @@
 | 当前规则状态 | ✅ 用户明确左侧模块抽屉、快捷与概况分区、四模块概览（D-194～D-196）；✅ 用户授权团队设计（D-197）；✅ 授权内团队方案 D-198，待用户看稿，未冒充逐项确认 |
 | 需求就绪 | 本轮 project F-01 / §4.4 / §5.9 规则已就绪，可制作与走查；需求就绪不代表用户已看稿或开发已完成 |
 | 用户看稿 / 评审 | **待用户看本轮稿；本轮评审待开展**，不沿用旧版本 PASS；当前实际交付状态见 [handoff.md](handoff.md) |
-| 来源 | C-014、D-205/D-210/D-211； [C-011](../history/conversations/2026-11-05-app-overview.md)、[D-194～D-198](../history/decisions.md)；来源返回沿用 C-010 / D-193；冷启动层级沿用 D-186，整合原型沿用 D-188，默认工具移除沿用 D-187 |
+| 来源 | C-014、D-205/D-210/D-211； [C-011](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)、[D-194～D-198](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)；来源返回沿用 C-010 / D-193；冷启动层级沿用 D-186，整合原型沿用 D-188，默认工具移除沿用 D-187 |
 | 视图 | P36 今日总览 `/pages/overview/index`；原型页 `overview` / 标题 `ovTitle`；总览 `project-overview`；概况 `project-overview-summary` / `project-overview-ledger` / `project-overview-todo` / `project-overview-weight`；快捷 `project-overview-quick`；模块抽屉 `mp-overview-modules`；P7 工具箱已退役 |
 
 ## 目标与范围

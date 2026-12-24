@@ -13,9 +13,9 @@
 - **未完成边界**：013-T02 的同页重叠补证 PASS 不代双真实页面断言；dual-a2 的 B-commits-while-A-pending 断言失败且恢复校验异常；dual-a3 在 B 入队前因 MCP socket hang up/APPID_ERROR 截图失败，finally 释放 A 并恢复校验 PASS；未执行 B 入队后的 A 失败、B 成功、cold 或 A retry。两次均未产生可采信的双页业务结果，故 013-T02 仍 BLOCKED。若重新授权执行，最小路线是：在原列表打开 A 详情并挂起 A 写入，返回仍存活列表后点击 B；旧周期通过入口不能替代本轮证据。原生确认/日期 picker/真实相册/AI/焦点等未选或历史 BLOCKED 继续保留。
 - **资源与并发**：用户请求并发 N=10；当前宿主容量为 4（含主会话），因此实际最多 3 个子席同时活动；GUI 操作保持单一持有人，不能以并发名义并行占用同一模拟器。
 
-执行依赖、停止条件和证据路径见 [终核交接](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-final-20261121.md)。本节不签最终验收 verdict；裁决官应按唯一 TC、逐断言及未完成边界另行裁定。
+执行依赖、停止条件和证据路径见 [终核交接](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-final-20261121.md)。本节不签最终验收 verdict；裁决官应按唯一 TC、逐断言及未完成边界另行裁定。
 
-版本 **v1.9**；2026-11-21 Asia/Shanghai；③设计师。v1.8内容以下仅作历史快照；requested_scope=**指定回归**，depth=core。依据D-224及三份TEST15最终交接，沿D-222本机可逆授权、原周期续跑。[逐参数选集](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)为本轮完整执行卡：逐参数数据/步骤/断言/依赖、源AC/TC双账、未选依据、视觉与停止条件均已展开。下方v1.5计划完整保留为历史；本轮以本节和selection为准。
+版本 **v1.9**；2026-11-21 Asia/Shanghai；③设计师。v1.8内容以下仅作历史快照；requested_scope=**指定回归**，depth=core。依据D-224及三份TEST15最终交接，沿D-222本机可逆授权、原周期续跑。[逐参数选集](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)为本轮完整执行卡：逐参数数据/步骤/断言/依赖、源AC/TC双账、未选依据、视觉与停止条件均已展开。下方v1.5计划完整保留为历史；本轮以本节和selection为准。
 
 ## 当前范围与基线
 
@@ -23,7 +23,7 @@
 
 范围=15BUG原复现+35生产文件直接影响+必要冒烟；不重开原全周期、不重复旧完整故障矩阵/探索。正式测试11/工具2/契约3的②门禁仅引用不重跑。段一20P/1F；段2原13P/13B/2F经两个拒写方法核定为15P/11B/2F，10图待判；段3/4共40包未跑、3额外检查P。003/024/047有明确FAIL；其他整TC待全面消费，不以包数代TC。旧FAIL均历史保留，②closed不产生③PASS。
 
-需求project/expiry/ledger/weight=2026-11-16-4，todo/kit=2026-11-06-3，原型2026-11-06-4修订1；architecture2.3/data-model2.1/TEST15契约1.2。当前为**262目录文件完整快照/198生产口径35变化**，不是262生产文件；HEAD+未提交快照共同标识已测版本。三份交接和快照在[本轮inputs](cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/handoff-dev.md)；原1255接入exact后BUG状态文本更新为预期，源码以262目录/生产35复核，不能把测试文档变化判生产漂移。
+需求project/expiry/ledger/weight=2026-11-16-4，todo/kit=2026-11-06-3，原型2026-11-06-4修订1；architecture2.3/data-model2.1/TEST15契约1.2。当前为**262目录文件完整快照/198生产口径35变化**，不是262生产文件；HEAD+未提交快照共同标识已测版本。三份交接和快照在[本轮inputs](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/handoff-dev.md)；原1255接入exact后BUG状态文本更新为预期，源码以262目录/生产35复核，不能把测试文档变化判生产漂移。
 
 TEST15-DATA-FIX-01→02、TEST15-FIELDS-FIX-01→02、TEST15-IMAGES-FIX-01沿②累计；DATA/FIELDS有效源码失败各1、IMAGES0，不按③回归重置。原CR/ARCHITECT、Q-TR-001、AD016/017与外部前提保留。不新增TC编号，049仍预留；PRD源条款标识不伪装AC编号。原140条预期与原TC映射、原88包保留。
 
@@ -49,28 +49,28 @@ N=2含root，唯一子席且GUI串行。root17:00:29+08核CLI成功/loginExpired
 
 ## v1.7新增失败与设计核定
 
-新增两包均P1/必需/高风险：003-T02以非空列表与空态手填两个成员核无日期保存自动归属/定位；028-T01以跨总览/列表取消及空态取消两个成员核原位置/同会话草稿/业务零写。前者源todo F01AC01及连续操作第84行，后者源F01AC15及第84–85行；原003总览保存FAIL不重复重放，001入口未见新偏差而暂不扩测。每成员均继承本机合成对象/精确快照恢复协议，当前NOT-RUN。停止与依赖细则见[定向专业回执](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-followup.md)。
+新增两包均P1/必需/高风险：003-T02以非空列表与空态手填两个成员核无日期保存自动归属/定位；028-T01以跨总览/列表取消及空态取消两个成员核原位置/同会话草稿/业务零写。前者源todo F01AC01及连续操作第84行，后者源F01AC15及第84–85行；原003总览保存FAIL不重复重放，001入口未见新偏差而暂不扩测。每成员均继承本机合成对象/精确快照恢复协议，当前NOT-RUN。停止与依赖细则见[定向专业回执](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-followup.md)。
 
 017-T04只允许未完成旁条原缺doneAt在合法写入补null、已有字段/成员保持，读取仍零写/raw exact。010真实用户返回触发新读不使业务链失效，但禁测试侧load/seed；044坏源编辑与预开列表C拒写分开证明；044合法fail→C→cold与同表单不重输重试分开证明。撤销额外限制不等于证明无读缓存回滚、连续编辑→C或冷后草稿；原强BLOCKED/方法失败留档，日期picker等原义务不变。H01/H02仅按未改入口/根页导航依赖重新提候选，裁决官终核。
 
 ## v1.8段2失败后的最小增量
 
-段3先执行P1/必需/高风险/非冒烟R15-047-E09三个独立成员（notify、dnd、continuousMode首fail后的实际控件回滚及原地一次retry），映射真实源 `expiry/PRD-6.5-写盘失败/a1`。每成员禁止先返回/换组/cold或阈值写使控件重渲染；即时retry后再第二阈值写/cold保全，错误retry不第三次纠正。024-T02仅补一次失败提示有效图，沿原包原a2，不重跑统计矩阵；详细前置/断言/停止/清理见[段2专业回传](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-failure-followup.md)。
+段3先执行P1/必需/高风险/非冒烟R15-047-E09三个独立成员（notify、dnd、continuousMode首fail后的实际控件回滚及原地一次retry），映射真实源 `expiry/PRD-6.5-写盘失败/a1`。每成员禁止先返回/换组/cold或阈值写使控件重渲染；即时retry后再第二阈值写/cold保全，错误retry不第三次纠正。024-T02仅补一次失败提示有效图，沿原包原a2，不重跑统计矩阵；详细前置/断言/停止/清理见[段2专业回传](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-failure-followup.md)。
 
 expiry004交错失败的影响集已齐，不重复确认事件0、不扩21清理矩阵；本次DATA-FIX02③失败1次，旧组失败不均摊。expiry005是新问题，不当原15BUG修复失败。H01–07继续候选未批准，H07阈值第二写不走失败switch共享setFlag，现无新增失效理由。段3的ledger/weight沿已证独立入口和主队列保护继续；段4仍先S-image后按原依赖，全部未跑不计通过。013-T01/014-T02独立坏源拒写成员有效；013-T02双页、018 native/待图及原精确时窗等缺口保留。
 
 ## v1.5修前完整计划（历史保留，非当前范围）
 
-以下“本轮/当前”均指v1.5修复前198生产快照，当前范围与有效性已由v1.7取代。原字节另冻于[before](cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/before/docs/testing/test-plan.md)。
+以下“本轮/当前”均指v1.5修复前198生产快照，当前范围与有效性已由v1.7取代。原字节另冻于[before](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/before/docs/testing/test-plan.md)。
 
 版本 **v1.5**；2026-11-20 Asia/Shanghai；作者③测试设计席「虑得周」。对象DEV-review-20261117-01、requested_scope=本次开发内容全周期、depth=core。历史42TC/74AC/97行→v1.2 48/90/132→v1.3 48/91/134均冻结；v1.4最小新增2源AC/4行，v1.5消费补证后分母仍为 **48必测TC/93源AC（适用91、工程N/A2）/138断言（适用136）**。全部批次与独立视觉及TC024两项最小补证已完成消费；phase/verdict由主理人维护，本席不签最终验收。
 
 ## 基线与输入
 
-- 唯一恢复入口[WORKING-CONTEXT.md](../requirements/WORKING-CONTEXT.md) C-020；决定[decisions.md](../requirements/history/decisions.md) D-222，原DQ技术决定D-221；当前[state](cycles/TEST-review-20261119-01/state.md)，参数卡[dispatch/intake.md](cycles/TEST-review-20261119-01/dispatch/intake.md)。
+- 唯一恢复入口[WORKING-CONTEXT.md](../requirements/WORKING-CONTEXT.md) C-020；决定[decisions.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md) D-222，原DQ技术决定D-221；当前[state](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/state.md)，参数卡[dispatch/intake.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/intake.md)。
 - 需求project/expiry/ledger/weight=2026-11-16-4，todo/kit=2026-11-06-3；F子文档自带修订号并非都等于周期号。源AC表见[coverage](coverage.md)。各模块handoff/prd/requirements为①输入；不从实现或②断言生成预期。
 - 开发[handoff-dev](../development/project/handoff-dev.md)、[T-review-001](../development/project/tasks/T-review-001.md)、architecture **v2.1 §3.9** IF-project-01～08、data-model **v2.0**。独立HTTP契约N/A，API仅wx本地/识别边界。旧代码审查`.e2e/reviews/2026-11-17-full-project-review.md` CR001–015与DQ001是风险线索，不当运行PASS。
-- 源码实际未提交快照：[source-baseline](cycles/TEST-review-20261119-01/inputs/source-baseline.json) **198生产文件**，HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd`，摘要c75f10794451…；主理人已核开发530/530清单无漂移。smoke/A已从本原工程编译并核实际SDK3.18.0、页面与新读行为；A末及root复核198源码无漂移，原件见coverage。
+- 源码实际未提交快照：[source-baseline](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/inputs/source-baseline.json) **198生产文件**，HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd`，摘要c75f10794451…；主理人已核开发530/530清单无漂移。smoke/A已从本原工程编译并核实际SDK3.18.0、页面与新读行为；A末及root复核198源码无漂移，原件见coverage。
 - 展示原型`prototype/index.html` 2026-11-06-4修订1。各模块`prototypes/design-direction.md`/`design-tokens.md`；project授权内方案D-197、weight D-203/204、kit沿D-176，不伪称用户逐项选定或重新确认品牌。具体规则/可判定硬伤可测；旧品牌“待关联”文字不改写为新批准。
 - 六模块platform-risks均有源文件；本轮OF-01/02、WT-P01/02/03、TP-02/03、LP-01/02/03、KIT-P01/02/03/06/08与project SA/LAY/P7定向适用。旧二维码/随机源/BMI/订阅及后台发布问题未纳新范围，历史状态保留。
 
@@ -145,7 +145,7 @@ smoke6→A11→B8→C8（含030/041能力前提）→D9（040仅前提）→E1�
 - expiry F05AC04/DoD57→024：a1混合坏源关闭落盘但漏事件仍FAIL；a2首次关闭写失败回滚/event0、a3合法成功payload与序号时序均PASS。完整PRD1319/1393/1395规定payload保session_id与device_id公共上下文、enabled字符串false，排除item_count/内容/key；v1.4“仅device_id”缩窄误读有据更正并保历史。success callback enter15/exit17→event19唯一，随后真实阈值7→15事件0；受控出口不冒称后台投递。详[coverage完成记录](coverage.md)与TC024。
 - 045规范invalid全日期空经真实自绘日历修正、同id来源/总览/cold和独立视觉齐，当前PASS；bad字符串NaN观察与expiry002预留保留。017数字字符串模块可算与总览整数校验分界见ledgerF01:77/projectPRD121/128，不追加FAIL；ledger/weight重入main0不能称恢复，item同页main1/todo重入2有效。
 - E2 022共21故障/023六中断客户端矩阵完成；正常cold创建空main/prefs不等于旧业务复活；prepare无持久journal不编造恢复记录。todo003准入/后写正常动作滤null和expiry003内部失败潜伏分别保留因果，不由其余正向抵销。
-- 当前15确认BUG均open（P1四/P2十一），原生确认/日期/选图/去设置、焦点、同页目标主库恢复、启动前故障/逐业务API边界、精确4999/5000及清后旧合法undo、坏null内部scan、040真相册/041真实AI、Q-TR-001仍有具体缺口，逐TC见[coverage](coverage.md)与[E2剩余条件](cycles/TEST-review-20261119-01/fixtures/round-1-e2/remaining-boundaries.md)。不新增无源要求或用工具缺口降低门槛。
+- 当前15确认BUG均open（P1四/P2十一），原生确认/日期/选图/去设置、焦点、同页目标主库恢复、启动前故障/逐业务API边界、精确4999/5000及清后旧合法undo、坏null内部scan、040真相册/041真实AI、Q-TR-001仍有具体缺口，逐TC见[coverage](coverage.md)与[E2剩余条件](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/remaining-boundaries.md)。不新增无源要求或用工具缺口降低门槛。
 
 当前源码/环境：统计补证恢复于2026-11-20 05:28:39.037+08，K6+extra存在位/类型/原值精确、198源码和暂存不变、overview单栈、probe解除、pending/unknown为空；05:30:06 handoff控制器0、GUI/CLI释放。原E2 final-check保留，最新恢复由analytics-final-supplement-restoration独立记录。本席仅消费文件与更新三件套，无GUI或业务修改。
 

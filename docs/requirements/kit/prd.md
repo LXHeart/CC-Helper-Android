@@ -265,7 +265,7 @@
   已产出调研底账（现 [research.md](research.md)，R-01 ~ R-22）。
 - **D-079 / D-080**（2026-10-25，系统自动选定·待确认）：下一步方向问卷**超时自动选中推荐项** —— 「先做小工具箱目录 + 图片处理内核」、
   「记账保持纯本地，不破零后端铁律」。⚠️ **这是自动选中，不是用户确认**；用户可随时改。
-- 全部决定的类型与状态以 [项目决定台账](../history/decisions.md) 为准（kit 相关：D-075 ~ D-104）。
+- 全部决定的类型与状态以 [项目决定台账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md) 为准（kit 相关：D-075 ~ D-104）。
 
 ### 9.2 关键决定（指针）
 

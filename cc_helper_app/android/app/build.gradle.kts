@@ -73,18 +73,20 @@ android {
         versionName = releaseName
     }
 
-    // 本地开发沿用原签名。配置正式密钥后，配置缺失或无效会使构建失败。
+    // 正式包必须使用正式签名：key.properties 缺失时直接失败，不回退 debug 签名。
     val keyFile = rootProject.file("key.properties")
-    val releaseSigning = if (keyFile.exists()) {
-        val keys = Properties().apply { keyFile.inputStream().use { load(it) } }
-        signingConfigs.create("release") {
-            storeFile = rootProject.file(keys.getProperty("storeFile"))
-            storePassword = keys.getProperty("storePassword")
-            keyAlias = keys.getProperty("keyAlias")
-            keyPassword = keys.getProperty("keyPassword")
-        }
-    } else {
-        signingConfigs.getByName("debug")
+    if (!keyFile.exists()) {
+        throw GradleException(
+            "缺少 android/key.properties，无法构建正式包。" +
+                "请提供 storeFile、storePassword、keyAlias、keyPassword。"
+        )
+    }
+    val keys = Properties().apply { keyFile.inputStream().use { load(it) } }
+    val releaseSigning = signingConfigs.create("release") {
+        storeFile = rootProject.file(keys.getProperty("storeFile"))
+        storePassword = keys.getProperty("storePassword")
+        keyAlias = keys.getProperty("keyAlias")
+        keyPassword = keys.getProperty("keyPassword")
     }
 
     buildTypes {

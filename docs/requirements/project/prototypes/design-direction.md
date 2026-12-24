@@ -9,7 +9,7 @@
 
 暖纸 / 梅子紫沿用 D-022、D-050、D-051；旧品牌原始答复仍为“授权决定（待关联）”，不改写成用户已选。D-175 的模块默认导航栏、D-177 的图表以生产为准、D-179 的无衬线工具名和暖棕阴影继续适用。
 
-总览构图依据为 [`C-011 用户原话`](../../history/conversations/2026-11-05-app-overview.md)：模块改从左侧弹出，快捷新增与物品概况分开，今日总览展示物品/今日记账/待办/瘦了么四概览，百宝箱仅导航。D-194～D-196 记录用户明确要求/范围；D-197 授权团队设计具体布局、指标和交互。下述具体方案是**授权内团队选定**，待用户看稿反馈，不是用户逐项明确选择。业务块与计算规则以 [`../prd.md`](../prd.md) §5.9 为权威。
+总览构图依据为 [`C-011 用户原话`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)：模块改从左侧弹出，快捷新增与物品概况分开，今日总览展示物品/今日记账/待办/瘦了么四概览，百宝箱仅导航。D-194～D-196 记录用户明确要求/范围；D-197 授权团队设计具体布局、指标和交互。下述具体方案是**授权内团队选定**，待用户看稿反馈，不是用户逐项明确选择。业务块与计算规则以 [`../prd.md`](../prd.md) §5.9 为权威。
 
 ## 场景、构图与信息层级
 
@@ -44,7 +44,7 @@
 
 ## 单返回与统一应用设置
 
-依据 [C-014](../../history/conversations/2026-11-06-navigation-settings-expiry.md) 和 D-205～D-211。D-205/206/207是用户对单返回、记账备注弹窗、待办按钮居中的明确要求；D-210/211是D-208/209授权内团队选定的设置架构与有限体验方案，不称用户逐项选择。
+依据 [C-014](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-06-navigation-settings-expiry.md) 和 D-205～D-211。D-205/206/207是用户对单返回、记账备注弹窗、待办按钮居中的明确要求；D-210/211是D-208/209授权内团队选定的设置架构与有限体验方案，不称用户逐项选择。
 
 录入、统计和设置页头只留一个“返回”，与标题清晰分区；不增加同义“总览”按钮。模块栈底仍有回今日总览的合法出口。返回承接实际来源，不用一个固定首页替代全部路径。
 
@@ -60,6 +60,6 @@
 
 ## 当前落实与验证
 
-- 唯一展示入口：`prototype/index.html`，目标版本2026-11-06-3。当前规范见 [design-tokens.md](design-tokens.md)、[ux-spec.md](ux-spec.md)；本轮依据、设计检查和恢复清单见 [设计历史](../../expiry/history/2026-11-06-navigation-settings-design.md)。
+- 唯一展示入口：`prototype/index.html`，目标版本2026-11-06-3。当前规范见 [design-tokens.md](design-tokens.md)、[ux-spec.md](ux-spec.md)；本轮依据、设计检查和恢复清单见 [设计历史](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/2026-11-06-navigation-settings-design.md)。
 - 本轮代表状态：应用设置各来源/对应分组及业务子页、记账录入备注0/50字与取消、待办列表/新增的底部动作、保质期列表长内容/空态/筛选及添加/详情/分类/提醒/数据结果反馈。
 - 视觉结论：**NOT-VERIFIED**。没有目标版本截图，未目视；历史file:安全拒绝来源C-010:23，未重试或绕过。375×812、390×844及375×667的页头、弹窗、按钮对齐、长内容与安全区待同版全幅截图复核。静态检查不替代画面反馈，设计自评不冒充独立评审。

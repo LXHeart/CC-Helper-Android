@@ -8,11 +8,11 @@
 
 因此，后续交付按用户能完成的工作流组织，每个工作流同时检查录入、查看、操作、反馈与数据一致性。竞品来源用来解释功能启发，不作为四套页面的划分方式。
 
-已实现的首批仍有效：R2-02 记账筛选汇总、R2-52 六类小组件用途说明、R2-61 导出能力文案。见[首批实施报告](../reports/2026-12-07-r2-implementation/REPORT.md)。这三项不能代表四款应用的功能借鉴已经完成。
+已实现的首批仍有效：R2-02 记账筛选汇总、R2-52 六类小组件用途说明、R2-61 导出能力文案。见[首批实施报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-07-r2-implementation/REPORT.md)。这三项不能代表四款应用的功能借鉴已经完成。
 
-全局原型后，用户以AD-052决定日常安排两种分组均保留，通过设置选择，已完成产品实现及本包验证；状态见[日常安排实施报告](../reports/2026-12-07-schedule-grouping/REPORT.md)。临时准备的 R2-21 体重局部修改仍暂停，无产品写入。
+全局原型后，用户以AD-052决定日常安排两种分组均保留，通过设置选择，已完成产品实现及本包验证；状态见[日常安排实施报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-07-schedule-grouping/REPORT.md)。临时准备的 R2-21 体重局部修改仍暂停，无产品写入。
 
-AD-053 桌面阶段已完成：独立安排/单习惯/支出、综合概览、快捷操作、实例配置与准确范围深链；同轮交付四项离线工具直接页，保数据安装 0.2.0+15。[桌面与工具交付报告](../reports/2026-12-07-widget-implementation/REPORT.md)记录各层验证和限制，不能外推为整个全局路线完成。
+AD-053 桌面阶段已完成：独立安排/单习惯/支出、综合概览、快捷操作、实例配置与准确范围深链；同轮交付四项离线工具直接页，保数据安装 0.2.0+15。[桌面与工具交付报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-07-widget-implementation/REPORT.md)记录各层验证和限制，不能外推为整个全局路线完成。
 
 ## 2. 四款应用分别提供哪些功能启发
 
@@ -23,7 +23,7 @@ AD-053 桌面阶段已完成：独立安排/单习惯/支出、综合概览、�
 | 滴答清单 | 按日期组织同一批任务；重复与提醒流程；任务操作后的视图同步；周月回顾 | 今天/后续安排、待办详情、通知、习惯回顾 | 待办日期、重复、提醒、完成/撤销已有；补明确日期范围与分组、跨入口一致性；清单/优先级/子任务属于另一层功能选择 |
 | 一个木函 | 让工具易发现、易使用；日常功能聚合；常用工具返回；体重等记录的解释性摘要 | 功能查找、现有工具直接使用、日常安排、回顾 | 八类计算工具和六类记录已有；缺的是工具直接使用入口及统一查找流程，不应只补主题或装饰 |
 
-来源：[候选来源登记](../../android/research/app-benchmark-2026-12-07-r2/registry.md)、[四款应用报告入口](../../android/research/app-benchmark-2026-12-07-r2/README.md)。竞品截图/静态声明只证明对应可见能力，不代表所有保存、提醒、导入和桌面生命周期已实测。
+来源：[候选来源登记](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/registry.md)、[四款应用报告入口](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/README.md)。竞品截图/静态声明只证明对应可见能力，不代表所有保存、提醒、导入和桌面生命周期已实测。
 
 ## 3. 全局功能组织：五条用户工作流
 
@@ -139,7 +139,7 @@ AD-053 桌面阶段已完成：独立安排/单习惯/支出、综合概览、�
 
 ## 8. 可追溯入口
 
-- [原 R2 路线图](../../android/research/app-benchmark-2026-12-07-r2/OPTIMIZATION-ROADMAP.md)：保留研究时点与原61项编号。
-- [习惯方案](../../android/research/app-benchmark-2026-12-07-r2/proposals/a1-habit.md)、[待办方案](../../android/research/app-benchmark-2026-12-07-r2/proposals/a3-todo.md)、[设置与导出](../../android/research/app-benchmark-2026-12-07-r2/proposals/a7-settings.md)、[小组件方案](../../android/research/app-benchmark-2026-12-07-r2/proposals/a8-widgets.md)。
+- [原 R2 路线图](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/OPTIMIZATION-ROADMAP.md)：保留研究时点与原61项编号。
+- [习惯方案](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/proposals/a1-habit.md)、[待办方案](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/proposals/a3-todo.md)、[设置与导出](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/proposals/a7-settings.md)、[小组件方案](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/app-benchmark-2026-12-07-r2/proposals/a8-widgets.md)。
 - [当前产品决定](../../android/history/decisions.md)：区分明确用户决定、专业建议、后续修订与实现证据。
 - [现有工具入口实现](../../../cc_helper_app/lib/agent/tools/kit_tools.dart)、[应用路由](../../../cc_helper_app/lib/app.dart)、[日期聚合](../../../cc_helper_app/lib/today/today_items.dart)、[习惯日历](../../../cc_helper_app/lib/data_center/habit_calendar.dart)。

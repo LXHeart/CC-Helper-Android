@@ -1,9 +1,0 @@
-{
-  "label": "prepare",
-  "heldCount": 1,
-  "prepareJournalAbsent": true,
-  "rebootMaintenance": false,
-  "rebootFiveExact": true,
-  "journalAfter": false,
-  "recoveredFiveExact": true
-}

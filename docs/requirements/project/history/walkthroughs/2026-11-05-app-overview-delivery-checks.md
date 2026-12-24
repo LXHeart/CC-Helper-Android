@@ -1,6 +1,6 @@
 # C-011 全程序总览 · 主理人工程核对
 
-记录人：主理人；2026-11-05（Asia/Shanghai）。范围与授权见[C-011](../../../history/conversations/2026-11-05-app-overview.md)、D-194～D-198；当前入口见[project交接](../../handoff.md)。本文件是工程与文件证据，不冒充独立评审或真实浏览器走查。
+记录人：主理人；2026-11-05（Asia/Shanghai）。范围与授权见[C-011](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)、D-194～D-198；当前入口见[project交接](../../handoff.md)。本文件是工程与文件证据，不冒充独立评审或真实浏览器走查。
 
 ## 初审输入与适用工程检查
 

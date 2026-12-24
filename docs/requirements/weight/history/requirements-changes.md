@@ -989,4 +989,4 @@
 
 - 当前版本：2026-11-06-3；来源D-205～D-211，用户明确项与授权内团队决定分开；旧未答项保留。
 - 统一中心瘦了么分组通往业务设置子页；子页返回中心、中心回真实来源与趋势窗口。目标临时值仍按F-05保存/取消，不将取消值误提交。全量清空与旧回调失效按应用契约，未新增局部清体重或备注弹窗。
-- 编号、视图映射、检查与缺证见[集中分析回传](../../expiry/history/2026-11-06-navigation-settings-analysis.md)。本席仅静态文档检查，未作独立评审结论；真实交互/视觉/真机仍缺证。
+- 编号、视图映射、检查与缺证见[集中分析回传](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/2026-11-06-navigation-settings-analysis.md)。本席仅静态文档检查，未作独立评审结论；真实交互/视觉/真机仍缺证。

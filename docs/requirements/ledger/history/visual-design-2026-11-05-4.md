@@ -1,7 +1,7 @@
 # 记账体验与视觉优化 · 2026-11-05-4
 
 - 设计席：有格调；日期：2026-11-05；输入原型：2026-11-05-3；目标原型：2026-11-05-4。
-- 直接授权：[C-012 用户原话](../../history/conversations/2026-11-05-ledger-optimization.md)“记账模块页面我感觉还能优化，你再优化一下记账模块的需求文档和原型”；D-199 为工作授权，D-200 为主理人采纳的团队方案。具体布局并非用户逐项选择。
+- 直接授权：[C-012 用户原话](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-ledger-optimization.md)“记账模块页面我感觉还能优化，你再优化一下记账模块的需求文档和原型”；D-199 为工作授权，D-200 为主理人采纳的团队方案。具体布局并非用户逐项选择。
 - 依据：项目暖纸方向、项目令牌、ledger F-01/F-02/F-05，以及整合原型 `#pg-ledger` 的 CSS、renderHome/renderAdd/renderStats/renderCatDetail/renderDetail 和对应动作函数的定向源码读取。
 - 职责：设计席仅改本历史文件与两份记账设计规范；页面由原型席实现，需求由分析席更新，公共台账由主理人维护。
 

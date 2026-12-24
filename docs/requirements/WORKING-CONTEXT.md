@@ -4,7 +4,7 @@
 
 - 用户D-224“按此基线限定回归”，续C020原测试周期TEST-review-20261119-01，关联DEV-review-20261117-01；范围原15BUG+直接影响+核心冒烟，D-222本机可逆授权/N2沿用，旧未完成义务保留。
 - 当前phase=smoke-regress/status=active/task_status=active/verdict=pending；执行及独立视觉已完成，正在最终设计逐用例/断言对账，随后fresh独立裁决。原不通过冻结保留，本轮尚未终裁。
-- 唯一恢复入口[state](../testing/cycles/TEST-review-20261119-01/state.md)，本轮参数权威[对账](../testing/cycles/TEST-review-20261119-01/rounds/regress-test15/report.md)。详细阶段事实在state与原results，不以旧检查点当当前值。
+- 唯一恢复入口[state](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/state.md)，本轮参数权威[对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/report.md)。详细阶段事实在state与原results，不以旧检查点当当前值。
 - N=2含root，宿主总4/生效子上限1；当前唯一活动/root/test15_regression_design，预留0，禁止再委派。四执行段与独立视觉均completed/已消费；GUI无人持有。
 - 设计v1.8选30TC/未选18，89参数包+3额外检查；源95编号AC+1真实PRD条款=96源验收项/141断言（原140预期映射保持）。当前包74PASS/4FAIL/11BLOCKED/0NOT-RUN，3检查PASS；完整48TC/AC/断言的当前结算待设计与裁决，不按包数替代。
 - 本轮业务视觉48判据43PASS/5FAIL（段4十七判全部PASS）；另故意差异通道自验1FAIL排除。全周期原67判据保历史，不混加为本轮结果。原样JSON、图像/响应摘要与作者在rounds/regress-test15。
@@ -40,19 +40,19 @@
 
 ## C-020 ③独立测试 · TEST-review-20261119-01
 
-用户2026-11-19明确启动“根据开发内容开始做测试吧。并发2”，后续继续指令沿同任务。唯一恢复入口[state](../testing/cycles/TEST-review-20261119-01/state.md)，关联②DEV-review-20261117-01；D-222授权与[沟通记录](history/conversations/2026-11-19-test-review-start.md)。范围CR001–015/DQ001及公共依赖core全周期；N=2含root、最多1活动子席，目前活动0/预留0，与下方②历史预算区分。
+用户2026-11-19明确启动“根据开发内容开始做测试吧。并发2”，后续继续指令沿同任务。唯一恢复入口[state](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/state.md)，关联②DEV-review-20261117-01；D-222授权与[沟通记录](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-19-test-review-start.md)。范围CR001–015/DQ001及公共依赖core全周期；N=2含root、最多1活动子席，目前活动0/预留0，与下方②历史预算区分。
 
 **当前独立裁决：不通过。** [验收报告](../testing/acceptance-report.md)由/root/final_adjudication签署；phase=round-1-fix，status=blocked，完整周期未完成。已完成当前授权/能力下可执行测试、扩测、视觉、探索、最后两项统计补证及独立裁决。48TC=14PASS/16FAIL/18BLOCKED；v1.5 93AC=15满足/20不满足/56待验证/2NA，138断言=67PASS/23FAIL/46BLOCKED/2NA。15确认未解决BUG（4P1/11P2），全部C区完成，A/B原始事实未改，无新修复基线/有效修复尝试0。
 
 所有专业席已completed/回传消费，GUI/CLI/automator无人持有；05:28:39最后运行恢复K6+extra exact、11hooks解除、pending/unknown空，05:30:06控制器释放，原IDE保留总览单栈。root与裁决官均核198源码/原暂存未变。没有业务代码修改、工程门禁或真实付费AI/相册写入。
 
-下一步由用户转15BUG给②，取得修复基线/影响说明/attempt-ID；Q-TR-001 items非数组终态交①/用户澄清；提供原生交互、首读故障、精确撤销时钟、焦点及真机/真实AI等必需条件。③再续原复现+影响集+核心冒烟/尚未完成义务并独立裁决。缺陷与具体解除条件见[周期索引](../testing/cycles/TEST-review-20261119-01/report.md)，不自动派②，不置done/completed。
+下一步由用户转15BUG给②，取得修复基线/影响说明/attempt-ID；Q-TR-001 items非数组终态交①/用户澄清；提供原生交互、首读故障、精确撤销时钟、焦点及真机/真实AI等必需条件。③再续原复现+影响集+核心冒烟/尚未完成义务并独立裁决。缺陷与具体解除条件见[周期索引](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/report.md)，不自动派②，不置done/completed。
 
 ## C-019 ②审查优化历史检查点 · DEV-review-20261117-01
 
 本节截至2026-11-19的旧检查点和过程均保留历史身份；当前开发恢复以顶部C-021为准，旧活动席/并发/待执行状态不可覆盖C-021。
 
-- **总目标与授权**：按用户关联审查会话01a1e5f2-fd56-77a1-b58c-5ee23f06e49e处理CR001–015及DQ001，完成必要工程验证、三维独立审查和开发交接。D-220授权范围、D-221全清恢复协议；[活动记录](history/conversations/2026-11-17-review-optimization.md)保存全部原失败、派发和恢复事件。
+- **总目标与授权**：按用户关联审查会话01a1e5f2-fd56-77a1-b58c-5ee23f06e49e处理CR001–015及DQ001，完成必要工程验证、三维独立审查和开发交接。D-220授权范围、D-221全清恢复协议；[活动记录](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-17-review-optimization.md)保存全部原失败、派发和恢复事件。
 - **根路径与输入**：project_root=/Users/LXH/claude/CC Helper；package_root=/Users/LXH/.codex/skills/fused-mp-dev-team；context_path=本文件；decision_log_path=docs/requirements/history/decisions.md；development_root=docs/development/project；handoff_path=其下handoff-dev.md。初始审查.e2e/reviews/2026-11-17-full-project-review.md及.evidence只读。六模块requirements/handoff/prototype/design/platform映射沿本文件历史登记，不另建根入口。
 - **规范版本**：package磁盘2026-11-16-channel-boundaries-v4；已实读SKILL/concurrency/orchestration/documents/runtime/delivery/review/testing/wechatide/visual；实际角色热加载版本unknown。architecture v2.1、data-model v2.0；T-review-001 v1.0为设计时任务书，其初始状态/旧架构v2.0引用不代表当前执行。IF由architecture §3.9承载，无新增HTTP契约，独立api-contract.md N/A。需求project/expiry/ledger/weight=2026-11-16-4、todo/kit=2026-11-06-3，prototype/index.html=2026-11-06-4修订1。
 - **并发和职责**：用户于 2026-11-19 09:23 明确将本任务总并发更新为 N=10（含主会话）；宿主实际总容量为 4，当前生效上限 4。该上限不要求占满，本检查点主会话承担主理人职责，当前只有原 testing 审查员的 AD016 R4 定向复核席活动（1 个子代理）；本席不再委派。R4 QA 已结束并释放 GUI/CLI 操作权，现场业务清理/六键恢复的 QA 结果已成文；完整 TC-review-006 的 testing 复核及评审官裁定仍待完成。AD016-R3 窄项 testing PASS，整体 AD016 未关闭；真实识别仍因无授权 AI key 为 BLOCKED，清理后旧撤销动作是 NOT-RUN。AD017 焦点仍待控件级证据。正确性复核通过 AD001/005，安全复核通过 AD010，测试有效性已签 AD014/015/018/019。
@@ -127,7 +127,7 @@
 
 ## C-018 ①需求周期恢复点 · REQ-project-20261116-01（2026-11-16 发起；进行中）
 
-- 当前任务：**③转交验收后需求侧待办**（cycle-id `REQ-project-20261116-01`）：AC 微调 2 条（F-02-AC-06/F-01-AC-13）+ OBS-1 补 AC 转②（F-01-AC-14）+ OBS-2 环心文案口径（含 DoD 25 重定义）+ S-1 平台查证 + 知悉项备案（OBS-R1-02/R1-03）。用户 2026-11-16 经 /fused-mp-req-team 入口转交发起；裁决 **D-216~D-219**；记录见 [C-018](history/conversations/2026-11-16-req-cycle-start.md)。
+- 当前任务：**③转交验收后需求侧待办**（cycle-id `REQ-project-20261116-01`）：AC 微调 2 条（F-02-AC-06/F-01-AC-13）+ OBS-1 补 AC 转②（F-01-AC-14）+ OBS-2 环心文案口径（含 DoD 25 重定义）+ S-1 平台查证 + 知悉项备案（OBS-R1-02/R1-03）。用户 2026-11-16 经 /fused-mp-req-team 入口转交发起；裁决 **D-216~D-219**；记录见 [C-018](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-16-req-cycle-start.md)。
 - 并发预算：**N=6**（含主会话；用户 2026-11-16 启动询问答复）；子代理上限 **5**；任务树根=本①周期；成员不得再委派（如需先报主理人）。当前占用：分析师（席位1）+ 平台席（席位2）并行。
 - 路线：分析师落 AC 微调+F-01-AC-14+F-03 环心口径（副标题改承载日期，DoD 25 三处一致重定义、与到期日全称行去重）+备案 → 文档闸门六项绿；平台席查微信剪贴板隐私官方口径 → 回用户定备案/转②；主理人核验+U+FFFD 扫描+收口。②实现（OBS-1 布局/OBS-2 副标题+锚重锚）与①原型同步（index.html）归②下一周期，以本轮需求新版为基线。
 - 关键事实：F-02-AC-06/F-01-AC-13 字面编辑无闸门锚引用（grep 实测）；**OBS-2 副标题受 DoD 25 + minicheck:3430/:3514 + selfcheck:2570 + mutation:1822-1843 守卫**——①侧只改需求正文与 DoD 定义，锚点不动（当前实现仍合规），重锚归②实现轮。
@@ -138,7 +138,7 @@
 
 ## C-017 ②缺陷修复周期恢复点 · DEV-fix-20261115-01（2026-11-15 发起；2026-11-16 ③回归+复裁通过、②行政关单完成，周期 CLOSED 历史保留）
 
-- 当前任务：**②缺陷修复**（cycle-id `DEV-fix-20261115-01`）：修复③转交的 P1 缺陷 **E2E-BUG-weight-001**（weight 趋势页缺设置入口 → AC F-07-AC-14/17 来源链路不可达；恢复机制 saveScroll/restoreScroll〔stats.js:484/493〕与重算③已验有效→失效点=入口缺失）。用户 2026-11-15 发起；授权 **D-215**；记录见 [C-017](history/conversations/2026-11-15-dev-fix-cycle-start.md)（含派发简报底稿）。
+- 当前任务：**②缺陷修复**（cycle-id `DEV-fix-20261115-01`）：修复③转交的 P1 缺陷 **E2E-BUG-weight-001**（weight 趋势页缺设置入口 → AC F-07-AC-14/17 来源链路不可达；恢复机制 saveScroll/restoreScroll〔stats.js:484/493〕与重算③已验有效→失效点=入口缺失）。用户 2026-11-15 发起；授权 **D-215**；记录见 [C-017](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-15-dev-fix-cycle-start.md)（含派发简报底稿）。
 - 路线（轻量路径，预判待开发影响分析确认）：mini-frontend 修复（stats 页补「设置」入口→`/pages/settings/index?focus=weight`，先例=模块首页 topbar-btn + ①原型 index.html:12384；同批补 t-weight-001「趋势→设置」来源用例）→ 正确性「挑得细」+测试有效性「疑得深」复核（省评审官，沿 BUG-ID 闭环）→ ②QA 回归（六闸+模拟器真实点击新入口往返）→ 主理人核验+提交（唯一提交人，仅②文件）→ ②修复交接（改动文件/影响面/关联②TC/新基线 fix_attempt_id=DEV-fix-20261115-01-R1）→ 用户转③按预定选集回归复裁（weight-007 原路径+weight-002/004+冒烟 weight-001+project-014）。
 - 并发预算：**N=6**（含主会话；用户 2026-11-16 于续接会话答复「并发设置为6，按照这个会话ID继续」sess_01178381-dd43-466d-bda9-6d0d33c64cfd）；子代理上限 **5**；任务树根=本②修复周期 DEV-fix-20261115-01；成员不得再委派（如需先报主理人）。2026-11-16 续跑资源复核：HEAD `e848f53` 未变、③文档改动仍在（勿动）、9420 无监听（QA 开窗重核）、开发者工具应用在跑、无遗留 node 进程、Docker 不适用。
 - 执行状态（2026-11-16）：**席位1（mini-frontend 修复）完成已消费**——IS_PASS=是，六闸绿（npm test 693/693 含新增 3 用例、selfcheck 272、dod 阻塞 0、minicheck 188 未弱化、变异 661/661 抓到、verify-optimize 28），证据 `docs/development/project/tests/DEV-fix-20261115-01/`（gate-0~6 + red-test 11 日志 + EVIDENCE-INDEX）。主理人核验毕：diff 与回执一致；越权改动 2 处（README.md/handoff.md 各 2 处 690→693 数字同步，DoD 103 守卫驱动，仅数字未动散文）**裁定采纳**（上周期 8e2ab07 同模式）；U+FFFD 扫描 7 文件 0 命中+严格解码全过。修复要点：stats.wxml 状态分支外常驻 fixed 顶栏+`stats-topbar-btn`→stats.js `onSettings()`（saveScroll+navigateTo ?focus=weight）→stats.wxss（44px px 热区/不透明/#3d2537/`.page.stats-page` padding-top:56px）→weight-data.js `stats.settingsEntry`；同批修 wx 桩 scrollOffset 回调洞+3 新用例+4 转红实验。**席位2/3（正确性+测试有效性复核）2026-11-16 并行派发完成**：双 PASS（正确性 0 阻塞/0 建议/3 💭 R-C-001~003；测试有效性 0 阻塞/0 建议/4 💭 R-T-001~004，单文件实跑 31/31 绿；报告 reviews/DEV-fix-20261115-01/recheck-1-{correct,testing}.md）。**席位4 QA 模拟器回归 PASS**（12/12 TC、0 FAIL：原反例复现通过/返回同实例 pageId 不变/rangeKey 90 保持/scrollTop 120 精确恢复/数值按 175/斤重算与手算吻合/15 条历史逐字段一致/console 零 error/同页族冒烟/视觉 5 截图实读全过/独立 npm test 693/693/storage 写回③基线逐字节 ALL MATCH/窗口已关 GUI 已释放；证据 tests/DEV-fix-20261115-01/qa/）。**主理人已提交②文件**（commit **`f58189c`**〔49 文件，pathspec 限定避开③暂存重命名与 WORKING-CONTEXT，不 push；③的 R 暂存条目与未跟踪文件原样保留〕）。**②修复交接=tests/DEV-fix-20261115-01/fix-handoff.md**（fix_attempt_id=DEV-fix-20261115-01-R1，改动 7 文件/影响面/关联 TC/验证证据/💭提示项移交清单）——原下一动作「用户转③按预定选集复裁」**已完成**。
@@ -149,18 +149,18 @@
 
 ## C-016 ③测试周期恢复点 · TEST-project-20261115-01（2026-11-15 发起；**2026-11-16 复裁通过，周期 done**）
 
-- 当前任务：**③独立验收**（cycle-id `TEST-project-20261115-01`，对齐② DEV-project-20261113-01 适用范围）：②交付后的功能验收、限定回归与三态裁决。用户 2026-11-15 发起；记录见 [C-016](history/conversations/2026-11-15-test-cycle-start.md)。
-- **周期结果（2026-11-16 复裁终态）**：verdict=**通过**——2026-11-15 首裁不通过（唯一原因=P1 E2E-BUG-weight-001）；②修复（DEV-fix-20261115-01-R1，f58189c，D-215）→③回归 run 20261116-01（weight-007 A~D 4/4+同页族+冒烟+project-014 共 5 TC 全 PASS、24/24 断言、零新增缺陷）→复裁 **66 TC=PASS 66（③实测 60+②采信 6）/FAIL 0、AC 104/104、P0 21/21、P1 32/32、未解决产品缺陷 0**；报告 [verdict-20261116-reverdict.md](../testing/cycles/TEST-project-20261115-01/verdict-20261116-reverdict.md)（首裁 verdict-20261115.md 保留为历史）。N/A 12 项与观察项维持原口径。
+- 当前任务：**③独立验收**（cycle-id `TEST-project-20261115-01`，对齐② DEV-project-20261113-01 适用范围）：②交付后的功能验收、限定回归与三态裁决。用户 2026-11-15 发起；记录见 [C-016](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-15-test-cycle-start.md)。
+- **周期结果（2026-11-16 复裁终态）**：verdict=**通过**——2026-11-15 首裁不通过（唯一原因=P1 E2E-BUG-weight-001）；②修复（DEV-fix-20261115-01-R1，f58189c，D-215）→③回归 run 20261116-01（weight-007 A~D 4/4+同页族+冒烟+project-014 共 5 TC 全 PASS、24/24 断言、零新增缺陷）→复裁 **66 TC=PASS 66（③实测 60+②采信 6）/FAIL 0、AC 104/104、P0 21/21、P1 32/32、未解决产品缺陷 0**；报告 [verdict-20261116-reverdict.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-project-20261115-01/verdict-20261116-reverdict.md)（首裁 verdict-20261115.md 保留为历史）。N/A 12 项与观察项维持原口径。
 - 遗留转交（不阻塞周期）：①E2E-BUG-weight-001 ②行政关单+整链 closed 登记（③侧已 regressed，经用户）；②观察项 OBS-1/2/13/14+S-1+OBS-R1-01~05 →①/②下一周期；③AC 微调 2 条（F-02-AC-06/F-01-AC-13）→①；④②交接反馈 1 条（tests 根目录 *-final.txt 命名误导）→②收口；⑤coverage v1.2 数字同步（设计师，进行中）。
 - 并发预算：**N=6**（含主会话；用户 2026-11-15 答复，来源 C-016）；子代理上限 **5**；任务树根=本③周期；GUI（模拟器/开发者工具）单席独占串行。
-- 基线：需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**；②交接 [handoff-dev.md](../development/project/handoff-dev.md)（基线 8e2ab07）+②修复交接 [fix-handoff.md](../development/project/tests/DEV-fix-20261115-01/fix-handoff.md)（f58189c）；code=HEAD `f58189c` 工作区含③测试文档改动未提交（提交由用户决定）；三件套 v1.1+coverage v1.2（复裁数字同步）。
-- state：[docs/testing/cycles/TEST-project-20261115-01/state.md](../testing/cycles/TEST-project-20261115-01/state.md)（phase=done/status=completed/verdict=通过；旧周期 2026-10-28-defect-fix-e2e 已 done 归档，根三件套迁 history/）。
+- 基线：需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**；②交接 [handoff-dev.md](../development/project/handoff-dev.md)（基线 8e2ab07）+②修复交接 [fix-handoff.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/project/tests/DEV-fix-20261115-01/fix-handoff.md)（f58189c）；code=HEAD `f58189c` 工作区含③测试文档改动未提交（提交由用户决定）；三件套 v1.1+coverage v1.2（复裁数字同步）。
+- state：[docs/testing/cycles/TEST-project-20261115-01/state.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-project-20261115-01/state.md)（phase=done/status=completed/verdict=通过；旧周期 2026-10-28-defect-fix-e2e 已 done 归档，根三件套迁 history/）。
 - 环境：开发者工具应用在跑（未 quit）、**项目窗口已关**（复裁后 close_project_window 释放，9420 未监听实测）；模拟器数据=②等效基线（fixtures/baseline-storage-20261115-01.json，回归收尾逐键 SHA-256 全等恢复验证）。
 - 边界：③不修业务代码/不做白盒单测构建门禁/不碰提审；缺陷经用户转交②；L3 真机清单由用户执行（H-04）。
 
 ## C-015 ②开发周期恢复点 · DEV-project-20261113-01（2026-11-13，Asia/Shanghai；周期 COMPLETE，历史保留）
 
-- 当前任务：**IMPL-② 首个②周期**（cycle-id `DEV-project-20261113-01`，project 外壳承担跨模块周期、模块产物挂同一 cycle-id）：按需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**（15144 行）把 C-006~C-014 增量落进生产 `miniprogram/`。授权 **D-212**；执行记录见 [C-015](history/conversations/2026-11-13-dev-cycle-start.md)。
+- 当前任务：**IMPL-② 首个②周期**（cycle-id `DEV-project-20261113-01`，project 外壳承担跨模块周期、模块产物挂同一 cycle-id）：按需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**（15144 行）把 C-006~C-014 增量落进生产 `miniprogram/`。授权 **D-212**；执行记录见 [C-015](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-13-dev-cycle-start.md)。
 - 并发预算：**N=6**（含主会话；用户 2026-11-13 答复，来源 C-015）；子代理上限 **5**；任务树根=本②周期；宿主容量按需核验；当前占用见下表。
 - 基线：code-baseline = commit **`1a00e72`**（需求侧 C-008~C-014 收口，286 文件，工作区干净；五闸绿实跑：selfcheck/DoD/minicheck/verify-optimize 28 项/变异预检 661/661）。生产改动前测试基线 npm test 572/572（本轮未重跑，WF2 首批开发前后重跑确认）。
 - 开发文档根：`docs/development/project/`（architecture/data-model/tasks/reviews 挂本 cycle-id）；contract **N/A**（零后端 D-010）。
@@ -182,21 +182,21 @@
 | /root/dev_t_project_004（fused-mp-dev-mini-frontend，**全新席·重派**） | 完成、已消费、停写 | **T-004 IS_PASS=是**（2026-11-14，提交 `97c4ee7`）：设置中心 5 组 chips+focus 直达/待办组/新存储函数接线/业务子页化/DoD 61 双层重锚（用户文案禁「可恢复」承诺+实现层仍禁「备份」）；六闸绿 npm test 585/585、备份契约自查 22/22、冒烟全过（focus 6/6、来源返回带状态、清空完成态、失败态不写剪贴板）、视觉 11 图目视过。主理人复闸通过；**DEFAULT_GROUP=common 主理人认可**（依据原型 focusGroup 行为）。登记：B2 子页删共用卡（D-210 依据）接受；**B3 ledger 子页两行（数量行+备份说明）→T-ledger-001**；B4 375×812 →QA；全量清空「部分失败」分支模拟器未驱动（单测+闸门覆盖）→QA；移交要点全量入回执（focus 值表/invalidateSessionState 契约/weight 空态设置入口缺口→T-weight-001） |
 | /root/dev_t_kit_001（fused-mp-dev-mini-frontend，全新席） | 完成、已消费、停写 | **T-kit-001 IS_PASS=是**（2026-11-14，提交 `b74b663`）：kit 页零功能改动（进入/返回/目录项全兼容新 IA）、十页真实点击回归 10/10（console 零 error、零 setStorage）、旧称谓注释清理 3 文件（生产 `pages/kit/index.js:4`、`utils/kit.js:17/:30/:46` + 需求侧 `kit/prototypes/core.js:15/:243` 主理人授权限两行）；grep 旧称谓清零（`utils/kit.js:2227` 外部引文原名有意保留）；六闸绿 npm test 585/585、precheck 661/661；证据 tests/…/kit/ 全套（截图 13 + 闸门 7 + 回归 4）。主理人核验：diff +6/−6 全注释、U+FFFD 0、kit 原型 core.js 无字节副本配对（cmp 实测）。残留三项裁决：①`prototype/index.html:5274/:5502` 内联副本旧称谓→**T-project-005**（需求侧文字清理一并）；②`utils/kit.js:16`「10 个小工具」计数过时（实为 KIT_ITEMS 29 条）→**T-project-005**；③`kit/handoff.md` 待②实现节回写→**T-project-006** 需求侧回写清单 |
 | /root/dev_t_expiry_001（fused-mp-dev-mini-frontend，全新席） | 中断（额度 2067·死于交回执前）·已由主理人机械收尾 | **T-expiry-001 工程成立**（2026-11-14，提交 `0f0063d`，37 文件 +1973/−48）：席位 37 分钟完成 00-ac-status（8 满足/12 需改/D-205 红线过）+ 全部实现 + 闸门绿证（08:52-08:58）后死于 README/handoff 计数锚收尾书写。主理人收尾：npm test 598/598（+13 断言）、docnums exit 0、selfcheck/minicheck/dod/verify-optimize 实跑绿、precheck 采信席位 08:56 证据（生产代码定格 08:50）、核心链冒烟真实点击（抽屉→首页→新增→分类浮层开/关→返程）+ console 零 error。minicheck 双锚重锚不弱化（F-06-AC-06 +负向判据、F-03-AC-03 落点改同 id 详情）。**IS_PASS 不冒领**→QA批2（底栏两键 XPath 穿透/16 图目视/编辑保存回详情运行态/筛选摘要运行态）+WF3 |
-| /root/dev_t_ledger_001（fused-mp-dev-mini-frontend，全新席·重派） | 完成、已消费、停写 | **T-ledger-001 IS_PASS=部分（诚实申报）**（2026-11-14，提交 `d4ac660`，18 文件 +840/−276）：D-200 首页摘要/唯一主操作/往月前置、D-206 备注居中弹窗五情形全过（真机 9 截图）、D-201 统计边界（逻辑单测覆盖）、详情主编辑次删除+删除回来源、**B3 两行落地**（账目数量+备份说明）；**顺带修统计页两基线缺陷**（wx:if 链吃掉占比卡+trendTitle 裸占位符，留修复前截图+回归护栏）；`utils/ledger.js` 零改、tools 零改（锚无失配）、README/handoff 9 处数字主理人复核接受；六闸 622/622。未验三项（D-201 手点/stats 复验/console）因**开发者工具登录过期**→QA批2；模拟器留 1 条冒烟账目待清。主理人复核 [t-ledger-001-chief-checks](../development/project/tests/DEV-project-20261113-01/t-ledger-001/t-ledger-001-chief-checks.md) |
+| /root/dev_t_ledger_001（fused-mp-dev-mini-frontend，全新席·重派） | 完成、已消费、停写 | **T-ledger-001 IS_PASS=部分（诚实申报）**（2026-11-14，提交 `d4ac660`，18 文件 +840/−276）：D-200 首页摘要/唯一主操作/往月前置、D-206 备注居中弹窗五情形全过（真机 9 截图）、D-201 统计边界（逻辑单测覆盖）、详情主编辑次删除+删除回来源、**B3 两行落地**（账目数量+备份说明）；**顺带修统计页两基线缺陷**（wx:if 链吃掉占比卡+trendTitle 裸占位符，留修复前截图+回归护栏）；`utils/ledger.js` 零改、tools 零改（锚无失配）、README/handoff 9 处数字主理人复核接受；六闸 622/622。未验三项（D-201 手点/stats 复验/console）因**开发者工具登录过期**→QA批2；模拟器留 1 条冒烟账目待清。主理人复核 [t-ledger-001-chief-checks](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/project/tests/DEV-project-20261113-01/t-ledger-001/t-ledger-001-chief-checks.md) |
 | /root/dev_t_todo_001（fused-mp-dev-mini-frontend，全新席） | 完成、已消费、停写 | **T-todo-001 IS_PASS=部分**（2026-11-14，提交 `c8ffbda`，18 文件 +774/−239）：D-207/D-203/D-204/D-168/export 定形；六闸 646/646；minicheck 1 锚重锚变强（export 页禁任何写路径）；主理人复核 t-todo-001-chief-checks |
 | /root/dev_t_weight_001（fused-mp-dev-mini-frontend，两席：首席死于额度·续做席完成） | 完成、已消费、停写 | **T-weight-001 IS_PASS=部分**（2026-11-14，提交 `5ffd3d1`，25 文件 +1111/−200）：D-203/204/168 + 空态设置入口补齐；六闸 673/673；全量变异 661/661；4 锚重锚主理人复核接受；主理人复核 t-weight-001-chief-checks |
 
 ## C-014 历史检查点（2026-11-06 12:52，Asia/Shanghai）
 
 - 当前任务：用户五项反馈已完成当前需求、设计、原型、离线导出及独立复审。需求/设计**2026-11-06-3**；原型**2026-11-06-4（修订1）**，15144行；唯一入口`prototype/index.html`，离线`prototype/dist/保质期管家-原型.html`。
-- 授权与范围：D-205～D-211；[C-014原话与方案](history/conversations/2026-11-06-navigation-settings-expiry.md)。单返回、仅ledger备注弹窗、todo双按钮居中、统一应用设置按模块分组/来源返回、expiry七功能有限优化。旧业务未答事项与D172/173边界保留。
+- 授权与范围：D-205～D-211；[C-014原话与方案](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-06-navigation-settings-expiry.md)。单返回、仅ledger备注弹窗、todo双按钮居中、统一应用设置按模块分组/来源返回、expiry七功能有限优化。旧业务未答事项与D172/173边界保留。
 - 指纹：源`857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d`；离线`1ab91e5383d4c4765390acee1f29715f1c422713cab2adbba440afbc566ce8ac`；应用JS一致，239生产/core保护文件无变化。
-- 独立结论：[round2](expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)需求PASS（本轮范围）、行为NOT-VERIFIED、视觉NOT-VERIFIED、新增平台N/A/既有缺证保留，总评NOT-VERIFIED。R-NSE-01～06已在源码/隔离逻辑层关闭，独立亲跑原14/14+影响10/10通过，无新实证阻塞；R07/08为缺证。
+- 独立结论：[round2](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)需求PASS（本轮范围）、行为NOT-VERIFIED、视觉NOT-VERIFIED、新增平台N/A/既有缺证保留，总评NOT-VERIFIED。R-NSE-01～06已在源码/隔离逻辑层关闭，独立亲跑原14/14+影响10/10通过，无新实证阻塞；R07/08为缺证。
 - 轮次：初审1、自动修订1/2、定向复审1。无需修订2；作者17/17、修订影响19/19为作者证据，不计作独立亲跑。
-- 工程：[主理人检查](expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-checks.md)。修订后selfcheck/minicheck/DoD通过；数字已收敛，661/661预检通过。DoD80极简DOM夹具适配与M320等必要锚均保持原缺陷判据，初始错误证据保留；未跑全量mutation。
+- 工程：[主理人检查](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-checks.md)。修订后selfcheck/minicheck/DoD通过；数字已收敛，661/661预检通过。DoD80极简DOM夹具适配与M320等必要锚均保持原缺陷判据，初始错误证据保留；未跑全量mutation。
 - 能力：历史file:拒绝来源C010:23，不重试或绕过；无本版真实点击/截图/目视/微信真机证据，不能称完整展示验收通过。L3未代填。
 - 下一步：用户看当前稿；允许能力下补同版真实连续操作和375×812/390×844（补375×667）画面复核R07/08。当前无待完成制作、产品修复、导出、记录、工程检查或书面评审；所有已启动命令均退出，结果已消费。
-- 保留：147项既有工作树改动；生产/core未改、未提交推送部署。初稿快照`/tmp/cc-helper-navigation-settings-expiry-20261106-before`，修订前`/tmp/cc-helper-c014-before-revision1`；C013前恢复点见[历史快照](history/snapshots/2026-11-06-before-navigation-settings-context.md)。
+- 保留：147项既有工作树改动；生产/core未改、未提交推送部署。初稿快照`/tmp/cc-helper-navigation-settings-expiry-20261106-before`，修订前`/tmp/cc-helper-c014-before-revision1`；C013前恢复点见[历史快照](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/snapshots/2026-11-06-before-navigation-settings-context.md)。
 
 | task-id / 席位 | 状态 | 产物/消费 |
 |---|---|---|
@@ -208,7 +208,7 @@
 ## C-012 历史检查点（2026-11-05 23:10，Asia/Shanghai）
 
 - 当前任务：记账需求与原型优化当前稿 **2026-11-05-4（修订1）** 已交付看稿；唯一入口 `prototype/index.html`，完整状态以[ledger交接](ledger/handoff.md)为准。
-- 授权：[C-012](history/conversations/2026-11-05-ledger-optimization.md)；D-199用户工作授权，D-200团队页面方案，D-201最早月移空后的恢复边界。历史CONFIRM-01不自动确认。
+- 授权：[C-012](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-ledger-optimization.md)；D-199用户工作授权，D-200团队页面方案，D-201最早月移空后的恢复边界。历史CONFIRM-01不自动确认。
 - 产物：主PRD+六子需求+记账术语当前稿，101AC（原80+新增21），设计方向/令牌，整合原型和纯文件离线导出。源稿15256行/SHA `57fd0a38be917062c87a5b1caf40b29b9611377c54ebb3c36f7c5b24f4b58799`；导出SHA `51b606327f643f50174a9929e7f14baa561fec1d8583cd66720dac3dcf645763`。
 - 专业产物已消费；原型师修订1代码/回归完成后429退出，主理人核文件后接续纯导出、段外核对和收口，未重做或冒称作者完成。分析/设计/原型/评审均停止写入，无待消费回传或后台进程。
 - 评审：初审1、自动修订1、定向复审1；[round1](ledger/history/reviews/2026-11-05-ledger-optimization-round-1.md)四项R-01～04全部在[round2](ledger/history/reviews/2026-11-05-ledger-optimization-round-2.md)关闭。独立修订复核13/13；需求PASS，行为/视觉NOT-VERIFIED，新增平台N/A，总评NOT-VERIFIED。留一条非阻塞F05恢复按钮措辞精度建议，无需修订2。
@@ -219,7 +219,7 @@
 ## C-011 历史检查点（2026-11-05 20:20，Asia/Shanghai）
 
 - 当前任务：程序级今日总览、左侧五模块抽屉、独立四快捷；物品/今日记账/待办/瘦了么四概览，百宝箱仅导航。版本2026-11-05-3，当前稿已交付看稿，具体布局仍待用户反馈。
-- 授权：D-194～D-197用户范围与设计工作授权，D-198团队具体方案；原话见[C-011](history/conversations/2026-11-05-app-overview.md)。“加代码”结合既有快捷按“加待办”理解，未新增代码功能。
+- 授权：D-194～D-197用户范围与设计工作授权，D-198团队具体方案；原话见[C-011](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)。“加代码”结合既有快捷按“加待办”理解，未新增代码功能。
 - 当前文件：源稿15227行/898833字节，SHA-256 `f7068e88220884cc79d8a4298b5cb256bf51676d24f9d835d5612c586f847a31`；离线971047字节，SHA-256 `c1df756e838916001a07ff75cf461b5944c5603a23c39c123e5ed0a5b2c914f3`，仅--no-render导出。当前入口/就绪边界以[project交接](project/handoff.md)为准。
 - 专业产物：分析师PRD177行/F-01 334行/GLOSSARY844行，设计师方向/令牌，原型师源码/日志/专项均已消费；两轮独立评审已全文核读。原型首次turn并发限额仅有限重试后恢复；末次无429或遗留写入。各成员已停止写入，无同文件并写。
 - 评审：初审1次、自动修订1次、定向复审1次。[round-1](project/history/reviews/2026-11-05-app-overview-round-1.md)发现R-APP-01非法金额/体重/dueISO类型误当有效；修订1仅reader/必要helper与注释/专项，先红后绿。[round-2](project/history/reviews/2026-11-05-app-overview-round-2.md)独立关闭R01，无新阻塞；需求PASS，行为/视觉NOT-VERIFIED，平台N/A，总评NOT-VERIFIED。
@@ -230,7 +230,7 @@
 ## C-010 历史检查点（2026-11-05 18:13，Asia/Shanghai）
 
 - 当前任务：用户要求重新设计首页，模块入口按钮右侧抽屉、质疑今日指数、协调首页/快速开始/模块管理。目标原型版本 **2026-11-05-2**。
-- 决定：D-191 用户明确抽屉；D-192 用户授权重设计；D-193 团队具体方案（详见project PRD与[本轮沟通](history/conversations/2026-11-05-home-redesign.md)）。团队方案待用户看稿反馈，不称用户逐项确认。
+- 决定：D-191 用户明确抽屉；D-192 用户授权重设计；D-193 团队具体方案（详见project PRD与[本轮沟通](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-home-redesign.md)）。团队方案待用户看稿反馈，不称用户逐项确认。
 - 本轮记录：`history/conversations/2026-11-05-home-redesign.md` C-010；`history/decisions.md` D-191~D-193。
 - 运行能力：真实collaboration已完成设计、分析、原型与独立评审；文件读写实测可用。CUA读取当前file:原型标签被URL协议策略拒绝，未浏览/截图；不得绕过。文件与隔离DOM验证完成，视觉及真实点击尚未验证。
 - 制作分工：home_designer→project设计规范；home_analyst→PRD/术语/需求变更；home_prototyper→prototype及变更/自测；home_reviewer→两轮独立评审；主理人→公共记录与交接。专业产物均已消费，当前无同文件并写或后台任务；原型席末次定向变异/评审席工程补录回合遇429，未无限重派。主理人已实跑完成定向变异，并在独立收口证据中署名补充工程结果，不冒称评审官新增结论。

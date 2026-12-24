@@ -84,7 +84,7 @@ P7工具箱页的历史名称，**已退役**（D-186），编号不复用。当
 - 占位工具**不能被设为默认工具**（「设默认」已随 D-187 整体移除，本行保留为通用规则表述）。
 - v1.0 的占位工具原为**记账**、**倒计时**（业务规则不在 v1.0 规格内，保质期管家完成后再定义；**「倒计时」占位已随 D-185 · 2026-11-03 移除，现注册表无占位工具**——本词条保留为通用概念，将来再做占位工具时适用）。
   ✅ **r62 生效口径**：**记账**与**待办**均已转正「已上线」（业务规则见 [ledger/prd.md](ledger/prd.md)（[ADR-003](ledger/history/decisions/ADR-003-记账工具的一期范围与识别通道复用.md)）与 [todo/prd.md](todo/prd.md)）→
-  「占位工具」此后指**倒计时**一个（⚠️ D-185 · 2026-11-03 后无对象——倒计时占位已移除，现注册表无占位工具，本行为 r62 时点历史口径）。（r37 中间态记录已归档：[expiry/history/requirements-changes.md](expiry/history/requirements-changes.md) §八）
+  「占位工具」此后指**倒计时**一个（⚠️ D-185 · 2026-11-03 后无对象——倒计时占位已移除，现注册表无占位工具，本行为 r62 时点历史口径）。（r37 中间态记录已归档：[expiry/history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/requirements-changes.md) §八）
 
 ## 百宝箱（Kit · r39）
 
@@ -386,7 +386,7 @@ Base64 的 **URL / 文件名安全变体**（RFC 4648 §5）：字母表里 `+` 
 
 ## ASR 代理云函数（ASR Proxy Cloud Function）—— **已作废（r27/r28）**
 
-**本词条正文已于 2026-11-02（文档迁移批 C）整条剥离归档**：原文见 [expiry/history/requirements-changes.md](expiry/history/requirements-changes.md) §九（r26 方案描述、作废理由与术语纪律说明）。
+**本词条正文已于 2026-11-02（文档迁移批 C）整条剥离归档**：原文见 [expiry/history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/requirements-changes.md) §九（r26 方案描述、作废理由与术语纪律说明）。
 当前活口径：**零云函数**（D-010/D-012），识别 = [设备直连识别](#设备直连识别device-direct-recognition)（小程序端，**设备直连 MiniMax**）+ [本地 ASR 代理](#本地-asr-代理)（**仅开发机回环**，不进小程序包）。
 
 ---

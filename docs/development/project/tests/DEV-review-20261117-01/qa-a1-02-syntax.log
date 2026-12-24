@@ -1,3 +1,0 @@
-COMMAND: ['node', '--check', 'miniprogram/tests/review-a1-02-retry.test.js']
-
-EXIT_CODE: 0

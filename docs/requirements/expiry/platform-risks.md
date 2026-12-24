@@ -1,6 +1,6 @@
 # 小程序端官方口径台账（PRD §14.4 的核实底账）
 
-> **模块定位**：本文件即保质期管家（expiry）模块的 `platform-risks.md`（三团规范路径）。项目外壳与跨模块平台约束另见 [`../project/platform-risks.md`](../project/platform-risks.md)；口径修订流水与更正链见 [`history/platform-changes.md`](history/platform-changes.md)。原路径 `docs/官方口径台账.md`（2026-11-02 迁入，迁移记录见 `../../history/conversations/2026-11-01-doc-migration.md`）。
+> **模块定位**：本文件即保质期管家（expiry）模块的 `platform-risks.md`（三团规范路径）。项目外壳与跨模块平台约束另见 [`../project/platform-risks.md`](../project/platform-risks.md)；口径修订流水与更正链见 [`history/platform-changes.md`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/platform-changes.md)。原路径 `docs/官方口径台账.md`（2026-11-02 迁入，迁移记录见 `../../history/conversations/2026-11-01-doc-migration.md`）。
 >
 > **这份台账回答一个问题：PRD §14.4「小程序里的事实」那一列，凭什么这么说？**
 >

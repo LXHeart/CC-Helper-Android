@@ -1,6 +1,6 @@
 # 项目外壳（project）架构设计
 
-当前版本：**v2.3**。周期：**DEV-review-20261117-01 / TEST15**。本次仅更正§3.8统计公共字段解释：AD020源码尚未修正，待原C定向判断及后续实现/QA，不代C/S或③验收。原v2.2三组独立QA限定PASS及合稿事实保留，不能作为AD020通过证据。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-021；沿D-220/D-221/D-223及旧CR/ARCHITECT计数，不开新升级轮。架构作者「立得住」；本次前字节/差异/依据见 `tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-receipt.md`；原合稿与A3历史分别保留在`arch-close-receipt.md`和 [A3澄清记录](history/architecture-A3-clarification.md)。
+当前版本：**v2.3**。周期：**DEV-review-20261117-01 / TEST15**。本次仅更正§3.8统计公共字段解释：AD020源码尚未修正，待原C定向判断及后续实现/QA，不代C/S或③验收。原v2.2三组独立QA限定PASS及合稿事实保留，不能作为AD020通过证据。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-021；沿D-220/D-221/D-223及旧CR/ARCHITECT计数，不开新升级轮。架构作者「立得住」；本次前字节/差异/依据见 `tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-receipt.md`；原合稿与A3历史分别保留在`arch-close-receipt.md`和 [A3澄清记录](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/project/history/architecture-A3-clarification.md)。
 
 输入：project/expiry/ledger/weight需求2026-11-16-4、todo/kit2026-11-06-3；原型 `prototype/index.html` 2026-11-06-4修订1。TEST15输入为同证据目录的 `qa-intake.md`、三份 `mini-{data,fields,images}-receipt.md` 及准确分段diff、三份 `qa-{data,fields,images}-record.md`。35生产文件整体基线 `test15-production-baseline.json` aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`；HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` 加既有脏工作区，不能只用HEAD代替。此前20反例/15CR+DQ初始输入仍属历史，不覆写为本次通过。
 

@@ -1010,4 +1010,4 @@ v1.0 的逾期顺延是「在上一步的对齐结果上继续推进」，导致
 
 - 当前版本：2026-11-06-3；来源D-205～D-211，用户明确项与授权内团队决定分开；旧未答项保留。
 - 固定新建待办与录入保存按钮整体/文字相对内容区居中，追加可观察画面AC。设置定位统一中心待办组，撤expiry底栏，返回保tab/滚动/会话草稿；模块清空与App全量清空分开。D-167的todo备份范围、TODO-IF-01生产信封兼容缺口与旧CONFIRM-01保持。原AC11未改号，新存储/导出AC从12起。
-- 编号、视图映射、检查与缺证见[集中分析回传](../../expiry/history/2026-11-06-navigation-settings-analysis.md)。本席仅静态文档检查，未作独立评审结论；真实交互/视觉/真机仍缺证。
+- 编号、视图映射、检查与缺证见[集中分析回传](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/2026-11-06-navigation-settings-analysis.md)。本席仅静态文档检查，未作独立评审结论；真实交互/视觉/真机仍缺证。

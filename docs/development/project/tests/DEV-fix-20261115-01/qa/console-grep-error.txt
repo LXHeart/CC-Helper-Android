@@ -1,7 +1,0 @@
-[wechatide] skill-call: client=ZCode tool=get_simulator_console
-{
-  "ok": true,
-  "tool": "get_simulator_console",
-  "clientName": "ZCode",
-  "result": ""
-}

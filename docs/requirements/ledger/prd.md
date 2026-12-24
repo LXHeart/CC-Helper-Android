@@ -7,7 +7,7 @@
 | 确认状态 | ✅ D-205/D-206用户选择及D-210/D-211授权内团队决定；✅ 三条录入通道目标（D-105）、本轮优化授权（D-199）；✅ 授权内团队方案（D-200，待用户看稿）；🤔 一期推荐范围仍未逐条确认（D-107/D-108、CONFIRM-01第二批） |
 | 就绪状态 | 本轮页面规则可制作、可评审；识图真实素材校准仅阻塞F-04-AC-05/06判定；不等同生产实现或真机验收完成 |
 | 当前原型 | [整合原型](../../../prototype/index.html)，容器 `#pg-ledger`；版本与实际验证状态以[handoff](handoff.md)为准 |
-| 来源 | C-014、D-205/D-206/D-210/D-211； [C-012](../history/conversations/2026-11-05-ledger-optimization.md)、[D-199/D-200](../history/decisions.md)；导航D-186～D-198、色板D-177、识别与权限D-110/D-165/D-168 |
+| 来源 | C-014、D-205/D-206/D-210/D-211； [C-012](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-ledger-optimization.md)、[D-199/D-200](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)；导航D-186～D-198、色板D-177、识别与权限D-110/D-165/D-168 |
 | 当前依赖 | [项目外壳PRD](../project/prd.md)、[GLOSSARY](../GLOSSARY.md)、[设计方向](prototypes/design-direction.md)、[设计令牌](prototypes/design-tokens.md)、[平台风险](platform-risks.md) |
 
 ## 1. 背景与目标
@@ -83,7 +83,7 @@
 
 ### 3.2 数据可见范围
 
-账目只在本机，不自动上传、不云同步。语音/图片及语义抽取所需的转写文本按既有识别通道发送给识别服务，素材本身可能包含金额、商户等信息，不能笼统承诺这些信息永不出网。已保存账目集合不作为识别请求自动发送；隐私说明沿[GLOSSARY设备直连识别与语音语义抽取](../GLOSSARY.md)、[ADR-002](../history/decisions/ADR-002-语音录入的服务端边界.md)。
+账目只在本机，不自动上传、不云同步。语音/图片及语义抽取所需的转写文本按既有识别通道发送给识别服务，素材本身可能包含金额、商户等信息，不能笼统承诺这些信息永不出网。已保存账目集合不作为识别请求自动发送；隐私说明沿[GLOSSARY设备直连识别与语音语义抽取](../GLOSSARY.md)、[ADR-002](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions/ADR-002-语音录入的服务端边界.md)。
 
 密钥掩码显示，可清除，不入备份、埋点或日志。识别原文不进入埋点；账目备份按既有用户主动导出路径执行。
 
@@ -261,7 +261,7 @@ LP-03合法域名未知仍阻塞真机识别链路验收；LP-01/LP-02、LP-04/L
 
 ### 9.1 确认依据
 
-D-105确认手动/语音/识图目标；D-110授权复用既有通道；D-107/D-108是推荐项与代理落地，未构成用户逐条确认；D-177定义现行色板；D-186～D-198定义当前外壳；D-199授权本轮记账优化，D-200是授权内团队当前方案，待用户看稿。完整决定见[项目台账](../history/decisions.md)。
+D-105确认手动/语音/识图目标；D-110授权复用既有通道；D-107/D-108是推荐项与代理落地，未构成用户逐条确认；D-177定义现行色板；D-186～D-198定义当前外壳；D-199授权本轮记账优化，D-200是授权内团队当前方案，待用户看稿。完整决定见[项目台账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)。
 
 ### 9.2 模块局部编号
 

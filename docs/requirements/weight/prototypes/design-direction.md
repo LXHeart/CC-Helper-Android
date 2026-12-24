@@ -2,7 +2,7 @@
 
 目标版本：2026-11-06-3。适用唯一展示入口 `prototype/index.html` 的 `#pg-weight`，覆盖现有首页、录入、核对、记录、趋势、目标与设置，不修改生产实现。
 
-采用状态：沿用 [项目暖纸方向](../../project/prototypes/design-direction.md)（D-022 / D-176）。用户工作授权 D-202 原话见 [C-013](../../history/conversations/2026-11-06-todo-weight-optimization.md)；具体布局为授权内团队决定 D-204，连续操作按 D-203，设置来源和分组返回按 D-210。瘦了么 D-182 已确认业务基线继续有效。没有新的风格待选项，也不声称用户逐项确认当前布局。
+采用状态：沿用 [项目暖纸方向](../../project/prototypes/design-direction.md)（D-022 / D-176）。用户工作授权 D-202 原话见 [C-013](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-06-todo-weight-optimization.md)；具体布局为授权内团队决定 D-204，连续操作按 D-203，设置来源和分组返回按 D-210。瘦了么 D-182 已确认业务基线继续有效。没有新的风格待选项，也不声称用户逐项确认当前布局。
 
 ## 场景与主任务
 

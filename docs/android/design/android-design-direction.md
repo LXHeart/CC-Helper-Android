@@ -38,4 +38,4 @@
 | 2026-12-02-b-2 | 2026-12-02 | 方向 B 阶段：同步 AD-043 身份色裁决与真源版本状态 | AD-043；历史行，页面视觉与真实系统渲染尚未验收 |
 | 2026-12-02-b-1 | 2026-12-02 | 新建 Android 专属方向说明；引用 AD-042 与 `android-design-tokens.md`，不复写令牌色值 | AD-042；历史行 |
 
-2026-12-06-c-2：场景例句卡新增 `r-scenario=18`，全量51项；本次检查实施与未覆盖范围见 [检查收口报告](../../development/reports/2026-12-06-direction-c-check.md)，历史 c-1 的50项验证记录保留。
+2026-12-06-c-2：场景例句卡新增 `r-scenario=18`，全量51项；本次检查实施与未覆盖范围见 [检查收口报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-06-direction-c-check.md)，历史 c-1 的50项验证记录保留。

@@ -48,7 +48,7 @@ v1.5修前历史：消费smoke+A/B/C/D/E1/E2最终原件及TC024-final最小补�
 
 ## v1.9 TEST15限定回归执行口径
 
-[逐参数选集](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)当前30唯一TC/89参数包+TC024原3检查。95编号AC及原140断言保持；v1.8新增真实PRD源条款 `expiry/PRD-6.5-写盘失败/a1→047`，共96源验收项/141断言，不伪造AC编号。原88包成员保留，新增E09三成员及原T02失败提示补录均段3先做、NOT-RUN。
+[逐参数选集](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)当前30唯一TC/89参数包+TC024原3检查。95编号AC及原140断言保持；v1.8新增真实PRD源条款 `expiry/PRD-6.5-写盘失败/a1→047`，共96源验收项/141断言，不伪造AC编号。原88包成员保留，新增E09三成员及原T02失败提示补录均段3先做、NOT-RUN。
 
 段一20P/1F沿root消费；段2原28包13P/13B/2F保历史，013-T01/014-T02方法核定后15P/11B/2F，10图仍待独立判；原3额外检查P。段3/4共40包未跑。003/024/047有明确FAIL，其余整TC留各段/终核按所有贡献消费；禁止用参数包P外推整TC。
 
@@ -56,9 +56,9 @@ v1.5修前历史：消费smoke+A/B/C/D/E1/E2最终原件及TC024-final最小补�
 
 普通事件item_count来自expiry PRD§12，TC024额外3项必测影响检查不增96源项/141断言分母，不扩大解释原a1含49事件；失败仍阻回归闭环。③历史候选7断言/4AC/3TC待终裁（H01/H02暂停后仅重提），②采信0。冒烟003因todo004 FAIL；独立“查看待办→列表”及状态持久化正证仍有效，017/010相关待判视觉过后按selection放独立todo状态/清理，非全绿；025-Q03在②024-Q01之后补，004先最短S-weight。
 
-四项定向判据与源依据见[专业回执](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-followup.md)：017旁未完成B仅缺doneAt→null兼容；010允许公开返回自然读取而禁测试侧load/seed；044坏源编辑/C拒写拆真实可达成员；044冷读保全与同页无重输重试拆开。原强BLOCKED/方法失败记录保留，不扩成无读缓存或冷后草稿承诺。新增两包均在段2，28包+3检查；3/4段27/12包不变。
+四项定向判据与源依据见[专业回执](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-followup.md)：017旁未完成B仅缺doneAt→null兼容；010允许公开返回自然读取而禁测试侧load/seed；044坏源编辑/C拒写拆真实可达成员；044冷读保全与同页无重输重试拆开。原强BLOCKED/方法失败记录保留，不扩成无读缓存或冷后草稿承诺。新增两包均在段2，28包+3检查；3/4段27/12包不变。
 
-v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-failure-followup.md)为E09单包三成员完整执行卡及T02有效取图卡。expiry004的fail/success清理交错原件已足，不重跑；expiry005共享notify/dnd/continuous失败展示/原地retry影响纳E09，analytics独立失败回滚有T02正证，仅缺提示有效图。H01–07维持未批准候选，本次未发现其断言依赖被这两个偏差击中。
+v1.8定向范围：[段2专业回传](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-failure-followup.md)为E09单包三成员完整执行卡及T02有效取图卡。expiry004的fail/success清理交错原件已足，不重跑；expiry005共享notify/dnd/continuous失败展示/原地retry影响纳E09，analytics独立失败回滚有T02正证，仅缺提示有效图。H01–07维持未批准候选，本次未发现其断言依赖被这两个偏差击中。
 
 ## 执行协议（每条用例均继承，属于用例前置/数据与清理）
 
@@ -75,7 +75,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-001：冷启动与四快捷零写入
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：project/F-01-A1；project/F-01-A16；适用P/IF：P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -89,7 +89,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。冷启/四快捷/五模块根返回与零业务写均有新读；S/001 attempt2。 来源：[S最终表](cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。冷启/四快捷/五模块根返回与零业务写均有新读；S/001 attempt2。 来源：[S最终表](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；原执行事实及其具体缺口继续有效。
 - **v1.2历史门槛：PASS**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - **v1.3历史门槛：PASS**。既有执行事实与未完成参数保留；C未代签本TC独立义务，逐断言以coverage为准。
@@ -98,7 +98,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-002：记账新增及单笔删除取消/成功
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-002-L01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-002-L01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：ledger/F-01-AC-10；ledger/F-02-AC-10；project/F-01-A21；适用P/IF：LP-01/02/03；IF-project-05/07；P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -113,7 +113,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：FAIL**。S/002保存落点overview违背本月记账首页，ledger-001；原生删除取消/确认另BLOCKED，早期模板错误已撤回。 来源：[S最终表](cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：FAIL**。S/002保存落点overview违背本月记账首页，ledger-001；原生删除取消/确认另BLOCKED，早期模板错误已撤回。 来源：[S最终表](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**FAIL**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：FAIL**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -127,7 +127,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.7当前增量：整TC FAIL（todo004）**。R15-003-T01保存后留overview已确认，其他成员正证保留；新增必需P1高风险R15-003-T02/list-save、empty-save（NOT-RUN），源todo/F-01-AC-01/a1与第84行。从合法非空以后tab滚动列表/独立空列表的可见新增入口分别手填无日期保存，自动关表单到今天没定日期并使唯一新id实际可见、旁记录保全；不重复总览FAIL或旧picker。新增是失败影响扩测，完整成员/数据/证据/清理见selection及专业回执。
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-003-T01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-003-T01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A21；project/F-01-A26；todo/F-03-AC-01；todo/F-03-AC-02；todo/F-03-AC-07；todo/F-07-AC-06；适用P/IF：P7/SA/LAY；IF-project-02/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -146,7 +146,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。真实完成/1675ms撤销及attempt2冷持久化PASS；新增今日日期picker未完成，夹具B不是UI新增证据。 来源：[S最终表](cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。真实完成/1675ms撤销及attempt2冷持久化PASS；新增今日日期picker未完成，夹具B不是UI新增证据。 来源：[S最终表](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -157,7 +157,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-004：体重公斤/斤手填最短闭环
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-004-W01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-004-W01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A21；weight/F-02-AC-01；weight/F-02-AC-03；weight/F-02-AC-04；weight/F-02-AC-15；适用P/IF：P7/SA/LAY；IF-project-02/05/07；WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -174,7 +174,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。两新表kg/jin分别67500g并回体重首页；S/004。 来源：[S最终表](cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。两新表kg/jin分别67500g并回体重首页；S/004。 来源：[S最终表](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；C证据贡献及边界见下。
 - **v1.2历史门槛：NOT-RUN**。原PASS仅覆盖旧参数；下列新增参数未跑。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -185,7 +185,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-005：压缩真实4000×3000图片并测量产物
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：kit/F-02-AC-02；kit/F-03-AC-01；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：压缩显示与交付文件不一致；P0图片内核。
@@ -199,7 +199,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。受控选图后真实4000×3000/73268bytes、71.6KB/200KB及同path；SV两判据PASS；原生选择器仍缺。 来源：[S最终表](cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。受控选图后真实4000×3000/73268bytes、71.6KB/200KB及同path；SV两判据PASS；原生选择器仍缺。 来源：[S最终表](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实及其具体缺口继续有效。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - **v1.3历史门槛：BLOCKED**。既有执行事实与未完成参数保留；C未代签本TC独立义务，逐断言以coverage为准。
@@ -208,7 +208,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-006：长图调序删除间距与真实成品
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：kit/F-04-AC-03；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：导出对象/顺序/比例与用户选择不符。
@@ -222,7 +222,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。真实调序删图、四gap实物与1000×600→640×384，SV六判据PASS；原生选择器仍缺。 来源：[S最终表](cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。真实调序删图、四gap实物与1000×600→640×384，SV六判据PASS；原生选择器仍缺。 来源：[S最终表](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/smoke/results-mini-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实及其具体缺口继续有效。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - **v1.3历史门槛：BLOCKED**。既有执行事实与未完成参数保留；C未代签本TC独立义务，逐断言以coverage为准。
@@ -231,7 +231,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-007：分类入口基础及物品保存正控
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-04-AC-01；expiry/F-04-AC-03；project/F-01-A21；适用P/IF：OF-01/02；IF-project-01/03/05/07；P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -246,7 +246,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。分类名单/计数/顺序与取消/遮罩、物品保存均PASS；AV01 PASS，无独立返回控件不伪造步骤。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。分类名单/计数/顺序与取消/遮罩、物品保存均PASS；AV01 PASS，无独立返回控件不伪造步骤。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：NOT-RUN**。原PASS仅覆盖旧参数；下列新增参数未跑。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -257,7 +257,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-008：App备份完整性与设置待办数量
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-008-E01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-008-E01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：expiry/F-07-AC-04；expiry/F-07-AC-12；todo/F-07-AC-01；todo/F-07-AC-03；适用P/IF：OF-01/02；IF-project-01/03/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -273,7 +273,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。a2合法数字updatedAt信封及12键同构PASS，AV02 PASS；a1不规范fixture误判撤回；剪贴板出口受控。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。a2合法数字updatedAt信封及12键同构PASS，AV02 PASS；a1不规范fixture误判撤回；剪贴板出口受控。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；原执行事实及其具体缺口继续有效。
 - **v1.2历史门槛：PASS**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - **v1.3历史门槛：PASS**。既有执行事实与未完成参数保留；C未代签本TC独立义务，逐断言以coverage为准。
@@ -282,7 +282,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-009：主库读IO异常保护与真重试
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-009-L01、R15-009-W01、R15-009-T01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-009-L01、R15-009-W01、R15-009-T01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：weight/F-01-AC-14；ledger/F-01-AC-09；project/F-01-A29；适用P/IF：LP-01/02/03；IF-project-05/07；P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -297,7 +297,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。真实overview四组及ledger IO重试/恢复/零写有效；启动第一读故障与错误下各模块保存/设置路径尚缺。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。真实overview四组及ledger IO重试/恢复/零写有效；启动第一读故障与错误下各模块保存/设置路径尚缺。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -312,7 +312,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.7专业核定**：R15-010-T02真实首fail→公开返回onShow读→C正常写→cold/重试有效，局部逻辑PASS、包仍待独立失败可见图；无测试侧load/seed。撤销no-intermediate-read附加限制，原记录保留；不签无读缓存工程断言，整TC待视觉/完整贡献消费。
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-010-T01、R15-010-T02、R15-010-T03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-010-T01、R15-010-T02、R15-010-T03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A21；todo/F-07-AC-07；适用P/IF：P7/SA/LAY；IF-project-02/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -326,7 +326,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。真实输入首写失败保字段、无新条，未重输入重试只1条；AV03 PASS；坏源入口受阻，不称实际add错误页。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。真实输入首写失败保字段、无新条，未重输入重试只1条；AV03 PASS；坏源入口受阻，不称实际add错误页。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：NOT-RUN**。原PASS仅覆盖旧参数；下列新增参数未跑。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -338,7 +338,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-011：损坏原文保全与设备标识稳定
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-01-AC-03；expiry/F-07-AC-06；适用P/IF：OF-01/02；IF-project-01/03/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -353,7 +353,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：BLOCKED：expiry DoD20的items非数组重置与project A29/IF-05错误卡不覆盖有语义冲突，需主理人核已确认优先依据；独立JSON损坏组可跑。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。副本exact/正常恢复、AV04首次提示与deviceId稳定有效；第二次提示、三恢复失败注入及Q-TR-001未完。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。副本exact/正常恢复、AV04首次提示与deviceId稳定有效；第二次提示、三恢复失败注入及Q-TR-001未完。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实及其具体缺口继续有效。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - **v1.3历史门槛：BLOCKED**。既有执行事实与未完成参数保留；C未代签本TC独立义务，逐断言以coverage为准。
@@ -362,7 +362,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-012：账目失败删除/新增与第二次写不潜伏
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-012-L01、R15-012-L02。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-012-L01、R15-012-L02。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：ledger/F-01-AC-10；ledger/F-02-AC-11；ledger/F-02-AC-12；project/F-01-A21；适用P/IF：LP-01/02/03；IF-project-05/07；P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -378,7 +378,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。ledger/expiry失败保稿、连点唯一与受控confirm删除fail后第二写/冷保留有效；原生确认尚缺。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。ledger/expiry失败保稿、连点唯一与受控confirm删除fail后第二写/冷保留有效；原生确认尚缺。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -393,7 +393,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.8：T01坏源A拒写/cold与独立预开C拒写/cold、修源仅A正控已核，参数PASS，原连续A→C BLOCKED记录保留。T02同页两行重叠/第二写/cold/retryP，但双真实页面未达仍BLOCKED，不能替代原独立页并发义务。**
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-013-T01、R15-013-T02。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-013-T01、R15-013-T02。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：todo/F-03-AC-01；todo/F-03-AC-11；todo/F-03-AC-12；todo/F-07-AC-06；适用P/IF：TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -409,7 +409,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。A详情首事件→既有列表B、hold/release真实重叠并冷读有效；等价入口差异披露，完成失败与下一合法写成立。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。A详情首事件→既有列表B、hold/release真实重叠并冷读有效；等价入口差异披露，完成失败与下一合法写成立。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：NOT-RUN**。原PASS仅覆盖旧参数；下列新增参数未跑。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -423,7 +423,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.8：T02坏源取消完成A与独立C拒写/cold证据有效，参数PASS，不冒称错误页连续点击C；其余T03精确4999/5000ms原缺口不变，原包/断言不删。**
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-014-T01、R15-014-T02、R15-014-T03、R15-014-T04、R15-014-T05。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-014-T01、R15-014-T02、R15-014-T03、R15-014-T04、R15-014-T05。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：todo/F-03-AC-02；todo/F-03-AC-03；todo/F-03-AC-04；todo/F-03-AC-05；todo/F-03-AC-06；todo/F-03-AC-08；todo/F-03-AC-10；todo/F-03-AC-11；todo/F-03-AC-12；适用P/IF：TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -444,7 +444,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。weekly后继、撤销、取消完成、最新B、done框、失败重试及真实>5秒PASS；4999/5000探针域未校准作废，不是产品FAIL。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。weekly后继、撤销、取消完成、最新B、done框、失败重试及真实>5秒PASS；4999/5000探针域未校准作废，不是产品FAIL。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -456,7 +456,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-015：清除已完成不伤未完成或新草稿
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-015-T01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-015-T01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A30；todo/F-03-AC-11；todo/F-07-AC-11；适用P/IF：P7/SA/LAY；IF-project-02/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -471,7 +471,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：BLOCKED**。原生3条prompt AV05 PASS；受控cancel/confirm保未完成/草稿有效；真实确认与清后旧undo可达触发未证。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：BLOCKED**。原生3条prompt AV05 PASS；受控cancel/confirm保未完成/草稿有效；真实确认与清后旧undo可达触发未证。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**BLOCKED**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：BLOCKED**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -482,7 +482,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-016：分类同名竞争/重命名与失败保输入
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-04-AC-01；expiry/F-04-AC-03；适用P/IF：OF-01/02；IF-project-01/03/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -496,7 +496,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：PASS**。同名/异名/重命名跨入口竞争、失败重试、长度0/1/10/11有效；11实际被maxlength截10。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：PASS**。同名/异名/重命名跨入口竞争、失败重试、长度0/1/10/11有效；11实际被maxlength截10。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**PASS**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：NOT-RUN**。原PASS仅覆盖旧参数；下列新增参数未跑。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -509,7 +509,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.7专业核定**：R15-017-T04读取raw exact/零写，合法编辑后未完成旁B只补原缺可选doneAt:null且已有字段/成员不变，参数包PASS；不能外推允许覆盖已有值/丢条或只读回写。原字节相等强BLOCKED保留为口径更正历史。017其他todo图及ledger/weight差额仍待，不升整TC PASS。
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-017-T01、R15-017-T02、R15-017-T03、R15-017-T04、R15-017-L01、R15-017-L02、R15-017-L03、R15-017-L04、R15-017-L05、R15-017-W01、R15-017-W02、R15-017-W03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-017-T01、R15-017-T02、R15-017-T03、R15-017-T04、R15-017-L01、R15-017-L02、R15-017-L03、R15-017-L04、R15-017-L05、R15-017-W01、R15-017-W02、R15-017-W03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：weight/F-01-AC-14；ledger/F-01-AC-09；project/F-01-A29；适用P/IF：LP-01/02/03；IF-project-05/07；P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -524,7 +524,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 - 视觉基准：`prototype/index.html` 2026-11-06-4修订1的同入口同状态；各模块prototypes/design-direction.md、design-tokens.md。颜色/图片/形态实际读图；遮挡/截断先待几何复核，rect与交互分开；详计划视觉单判据表。
 - ②追溯：开发T-review-001相关CR/DQ与handoff索引；仅风险/数据路径参考，**本条采信候选=无**，本轮必须新执行。开发AD016/017未闭合按实际边界补证。
 - 初始状态：NOT-RUN：设计完成，待执行席新run。异常处理/精确恢复/结果路径按公共执行协议；不能以②PASS替代。
-- **v1.1历史检查点：FAIL**。ledger-002日期伪空/003金额伪0，AV07/08 FAIL；todo-001整条null伪空经Q-TR-002核销。其他单卡/集合retry正证保留；业务API/坏记录同页恢复/Q-TR-001仍缺。 来源：[A最终对账](cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
+- **v1.1历史检查点：FAIL**。ledger-002日期伪空/003金额伪0，AV07/08 FAIL；todo-001整条null伪空经Q-TR-002核销。其他单卡/集合retry正证保留；业务API/坏记录同页恢复/Q-TR-001仍缺。 来源：[A最终对账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-a-20261119-01.md)；逐断言状态以coverage为准。
 - 截至v1.3原范围执行状态：**FAIL**；原执行事实见上方S/A及coverage；新增参数不得由原PASS代签。
 - **v1.2历史门槛：FAIL**。按全部必需贡献核销，具体可执行段与阻塞段分开。
 - v1.2新增必需贡献（完整组合见coverage；每行本TC只执行其所属模块/动作，不冒称替代其他TC）：
@@ -539,7 +539,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.8：a4取消/失败后通过真实列表→新增同会话续稿为有效逻辑证据；先核原raw，再同id修可读源，未cold。三原表单/持久原文/cold分别取证；不把早取overview false判丢稿，亦不签快捷路线正常。原生确认与可见判据仍BLOCKED。**
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-018-T01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-018-T01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A30；project/F-01-A35；todo/F-07-AC-04；todo/F-07-AC-10；适用P/IF：P7/SA/LAY；IF-project-02/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -567,7 +567,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-019：局部/全清后旧撤销不能复活
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-019-T01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-019-T01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：expiry/F-05-AC-12；expiry/F-07-AC-14；todo/F-03-AC-11；todo/F-07-AC-10；todo/F-07-AC-14；适用P/IF：OF-01/02；IF-project-01/03/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -595,7 +595,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-020：清理与迟到识别客户端边界
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-05-AC-12；expiry/F-07-AC-14；todo/F-07-AC-10；todo/F-07-AC-14；weight/F-03-AC-20；适用P/IF：OF-01/02；IF-project-01/03/05/07；TP-02/03；IF-project-04/06/07；WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：③独有（跨模块闭环，受控外部边界）；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -622,7 +622,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-021：全部清空取消与成功六键终态
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-021-E01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-021-E01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：expiry/F-05-AC-11；expiry/F-05-AC-12；expiry/F-07-AC-10；expiry/F-07-AC-13；expiry/F-07-AC-14；project/F-01-A30；todo/F-07-AC-14；适用P/IF：OF-01/02；IF-project-01/03/05/07；P7/SA/LAY；IF-project-02/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -653,7 +653,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-022：全清各失败点补偿保全
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-05-AC-11；expiry/F-07-AC-10；expiry/F-07-AC-13；适用P/IF：OF-01/02；IF-project-01/03/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -679,7 +679,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-023：未完成全清重启恢复与未知结果
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-05-AC-11；expiry/F-07-AC-13；expiry/F-07-AC-14；适用P/IF：OF-01/02；IF-project-01/03/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -707,7 +707,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.8：T03 fail/success清理交错必需analytics_toggle均0，原expiry004 reopened，TC有FAIL；数据保护/普通事件0与T01/T02/T04正证不抵销。T02/failure-visible-supp只补一次合法首fail后的有效失败提示图，原a2及包不增分母；原hold/retry/cold矩阵不重跑，取图错过保BLOCKED不循环。**
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-024-Q01、R15-024-Q02、R15-024-T01、R15-024-T02、R15-024-T03、R15-024-T04。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-024-Q01、R15-024-Q02、R15-024-T01、R15-024-T02、R15-024-T03、R15-024-T04。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 - I-024-01～03额外影响检查均必测，单列结果，失败阻本回归闭环。
 
 - 追溯：expiry/F-05-AC-04；expiry/F-05-AC-11；适用P/IF：OF-01/02；IF-project-01/03/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
@@ -743,7 +743,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-025：读取/维护错误时禁止不完整备份
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-025-T01、R15-025-T02、R15-025-T03、R15-025-T04、R15-025-L01、R15-025-L02、R15-025-Q01、R15-025-Q02、R15-025-Q03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-025-T01、R15-025-T02、R15-025-T03、R15-025-T04、R15-025-L01、R15-025-L02、R15-025-Q01、R15-025-Q02、R15-025-Q03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：expiry/F-07-AC-04；expiry/F-07-AC-12；适用P/IF：OF-01/02；IF-project-01/03/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -772,7 +772,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-026：体重单位意图与onShow往返
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-026-W01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-026-W01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A17；weight/F-02-AC-01；weight/F-02-AC-03；weight/F-02-AC-04；weight/F-02-AC-11；weight/F-03-AC-03；适用P/IF：P7/SA/LAY；IF-project-02/05/07；WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -801,7 +801,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-027：识别回填保护数值单位日期备注
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：weight/F-02-AC-03；weight/F-03-AC-19；weight/F-03-AC-20；适用P/IF：WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -828,7 +828,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.7当前增量**：新增P1/必需/高风险/非冒烟R15-028-T01（NOT-RUN），映射原project/F-01-A17/a1及新增todo/F-01-AC-15/a1。cross-source-cancel按无草稿总览输入取消→以后tab滚动列表再入/明示继续同稿/取消→总览再入同稿完整三段；empty-cancel为独立空态手填输入取消/重开。均核来源pageId/tab/scroll、真实input.value、继续草稿提示、零业务写/不新增；会话链不seed/删草稿。继承K6恢复，焦点仍030旧缺口。
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-028-W01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-028-W01。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A17；project/F-01-A35；weight/F-02-AC-22；适用P/IF：P7/SA/LAY；IF-project-02/05/07；WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -854,7 +854,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-029：体重编辑/失败/连点与来源落库
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-029-W01、R15-029-W02、R15-029-W03、R15-029-W04、R15-029-W05、R15-029-W06、R15-029-W07。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-029-W01、R15-029-W02、R15-029-W03、R15-029-W04、R15-029-W05、R15-029-W06、R15-029-W07。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A21；project/F-01-A27；project/F-01-A30；weight/F-02-AC-01；weight/F-02-AC-16；weight/F-02-AC-17；weight/F-02-AC-19；weight/F-02-AC-22；weight/F-02-AC-23；适用P/IF：P7/SA/LAY；IF-project-02/05/07；WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -893,7 +893,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-030：总览快捷返回控件级焦点
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：project/F-01-A17；适用P/IF：P7/SA/LAY；IF-project-02/05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测（AD017）；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -915,7 +915,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-031：四卡独立计算与状态变化回总览
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-031-M01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-031-M01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A21；project/F-01-A25；project/F-01-A26；project/F-01-A27；project/F-01-A30；weight/F-02-AC-15；适用P/IF：P7/SA/LAY；IF-project-02/05/07；WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -946,7 +946,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-032：压缩不达标/非法目标/测量失败
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：kit/F-02-AC-03；kit/F-03-AC-01；kit/F-03-AC-02；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：假达标/保存错误文件；P0图片内核。
@@ -970,7 +970,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-033：压缩换图/改目标/迟到与失效文件
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：kit/F-03-AC-01；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P0；必需验收=是；风险：高：迟到结果错配用户对象。
@@ -992,7 +992,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-034：拼图数量总高与比例边界
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：kit/F-04-AC-03；kit/F-04-AC-04；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：中：规模边界/坐标缩放导致裁切或白屏。
@@ -1015,7 +1015,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-035：九格真实文件与逐格失败继续
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-035-I01、R15-035-I02、R15-035-I03、R15-035-I04。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-035-I01、R15-035-I02、R15-035-I03、R15-035-I04。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：kit/F-04-AC-01；kit/F-04-AC-02；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：中：单失败截断整批、汇总说谎。
@@ -1038,7 +1038,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-036：相册拒绝客户端出口与权限请求时点
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-036-I01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-036-I01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：kit/F-02-AC-04；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：权限处理与用户图片保存结果。
@@ -1060,7 +1060,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-037：图片临时文件精确清理
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-037-I01、R15-037-I02、R15-037-I03。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-037-I01、R15-037-I02、R15-037-I03。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：kit/F-02-AC-05；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：中：共享清理误删/残留图片。
@@ -1082,7 +1082,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-038：图片本地处理与公共导出契约静态核销
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-038-I01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-038-I01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：kit/F-02-AC-01；kit/F-03-AC-05；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：高：图片隐私/公共出口；静态约束可直接核验。
@@ -1105,7 +1105,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-039：共享图片管线尺寸格式与水印影响冒烟
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-039-I01、R15-039-I02、R15-039-I03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-039-I01、R15-039-I02、R15-039-I03。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：kit/F-03-AC-03；kit/F-03-AC-04；kit/F-03-AC-05；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：中：kit-img公共导出改动影响两个同管线工具。
@@ -1129,7 +1129,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-040：真实设备相册拒绝授权及图片落地
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：kit/F-02-AC-04；kit/F-04-AC-02；适用P/IF：KIT-P01/02/03/06/08；IF-project-08（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：③独有（真实系统边界）；case_priority=P1；必需验收=是；风险：高：相册授权与成品交付必需真实证据。
@@ -1152,7 +1152,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-041：真实识别与清理后回填外部补证
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-07-AC-14；todo/F-07-AC-10；适用P/IF：OF-01/02；IF-project-01/03/05/07；TP-02/03；IF-project-04/06/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：③独有（真实服务边界）；case_priority=P1；必需验收=是；风险：高：持久数据/旧会话错误可导致静默丢失或错误业务结果。
@@ -1175,7 +1175,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-042：体重保存按钮可见几何与可操作
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-042-W01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-042-W01。原v1.5整TC=PASS留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：weight/F-02-AC-20；适用P/IF：WT-P01/02/03；IF-project-05/07（具体风险适用范围见计划，非全部平台风险均已验证）。view取对应源AC与实际步骤；相册无业务页面view不另造。
 - 重验档：全量补测；case_priority=P1；必需验收=是；风险：中：受影响数字键/单位标识/吸底布局可能挡住主操作。
@@ -1197,7 +1197,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-043：记账详情编辑、坏日期修正及失败后写
 
-- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-043-L01、R15-043-L02。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=NOT-RUN；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-043-L01、R15-043-L02。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：ledger/F-01-AC-09；ledger/F-02-AC-11；ledger/F-02-AC-13；ledger/F-02-AC-20；project/F-01-A30；P/view/IF：LP-01/02/03；IF-project-05/07；mp-ledger-home / mp-ledger-stats / mp-ledger-add / mp-ledger-entry-detail。源版本与v1.2计划一致，expiry写失败公共依据prd§6.5:680；不从实现倒推预期。
 - 重验档：全量补测；case_priority=P1；必需验收=是；冒烟=否；原完整周期选中=是（本次以本条v1.6首注为准）。风险及依据：P1高风险：编辑失败若先改内存会在下一设置写中静默落盘；日期伪空使坏记录不可修复。
@@ -1227,7 +1227,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.7专业核定**：T01按坏源编辑拒写/同页修源仅B与合法预开列表换坏源C拒写/cold两个成员计包PASS，不冒称同一连续编辑→C；T02拆fail→C→cold保原B及同表单不重输retry，已有各成员包PASS，不承诺冷后草稿。原两个强BLOCKED历史保留；真实日期picker/改期后新tab仍缺，整TC维持该独立BLOCKED。
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-044-T01、R15-044-T02。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-044-T01、R15-044-T02。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A30；todo/F-01-AC-17；todo/F-01-AC-20；P/view/IF：TP-02/03；IF-project-04/06/07；mp-todo-detail / mp-todo-add / mp-todo-list。源版本与v1.2计划一致，expiry写失败公共依据prd§6.5:680；不从实现倒推预期。
 - 重验档：全量补测；case_priority=P1；必需验收=是；冒烟=否；原完整周期选中=是（本次以本条v1.6首注为准）。风险及依据：P1高风险：编辑副本串新草稿、丢id或null记录被下一写过滤。
@@ -1254,7 +1254,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-045：物品详情编辑、来源返回与无效日期修正
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=PASS仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-03-AC-03；expiry/F-03-AC-06；project/F-01-A30；P/view/IF：OF-01/02；IF-project-01/03/05/07；detail / add / home / alerts。源版本与v1.2计划一致，expiry写失败公共依据prd§6.5:680；不从实现倒推预期。
 - 重验档：全量补测；case_priority=P1；必需验收=是；冒烟=否；原完整周期选中=是（本次以本条v1.6首注为准）。风险及依据：P1高风险：编辑失败后潜伏落盘、返回错误来源或无效日期不可修复。
@@ -1281,7 +1281,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-046：物品删除取消、失败后写与来源重算
 
-- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
+- **v1.6执行前基线：本轮未选；v1.5整TC=BLOCKED仅历史事实**。未选依据/扩测/原BLOCKED去向见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)，不作N/A或新PASS。
 
 - 追溯：expiry/F-03-AC-04；expiry/F-03-AC-05；project/F-01-A30；P/view/IF：OF-01/02；IF-project-01/03/05/07；detail / home / alerts。源版本与v1.2计划一致，expiry写失败公共依据prd§6.5:680；不从实现倒推预期。
 - 重验档：全量补测；case_priority=P1；必需验收=是；冒烟=否；原完整周期选中=是（本次以本条v1.6首注为准）。风险及依据：P1高风险：删除失败先改内存导致下一写丢物品，或删除回错来源。
@@ -1309,7 +1309,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 - **v1.8：E08 notify实际控件未回滚为FAIL（expiry005），原第二阈值写/cold与cold后关闭业务P不代原地retry。新增E09为P1/必需/高风险/非冒烟，3成员见下；TC仍FAIL，新增包NOT-RUN。**
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-047-E01、R15-047-E02、R15-047-E03、R15-047-E04、R15-047-E05、R15-047-E06、R15-047-E07、R15-047-E08。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-047-E01、R15-047-E02、R15-047-E03、R15-047-E04、R15-047-E05、R15-047-E06、R15-047-E07、R15-047-E08。原v1.5整TC=FAIL留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：expiry/F-06-AC-01；expiry/F-06-AC-04；expiry/F-06-AC-05；expiry/F-06-AC-06；expiry/F-06-AC-07；project/F-01-A29；P/view/IF：OF-01/02；IF-project-01/03/05/07；alerts / detail / home / settings。源版本与v1.2计划一致，expiry写失败公共依据prd§6.5:680；不从实现倒推预期。
 - 重验档：全量补测；case_priority=P1；必需验收=是；冒烟=否；原完整周期选中=是（本次以本条v1.6首注为准）。风险及依据：P1高风险：ackAt/alerted/handledAt先变更会把失败动作带入下一写并吞提醒；全局队列与分类统计不能混算。
@@ -1342,7 +1342,7 @@ v1.8定向范围：[段2专业回传](cycles/TEST-review-20261119-01/dispatch/re
 
 ## E2E-TC-review-048：体重删除失败后写、末条与目标保留
 
-- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-048-W01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
+- **v1.6执行前基线：选中；整TC=BLOCKED（旧独立必需边界保留）；新差额全部NOT-RUN**。步骤/数据/断言/依赖/清理见[selection](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-selection.md)：R15-048-W01。原v1.5整TC=BLOCKED留历史；未列参数保原义务，不自动重跑。
 
 - 追溯：project/F-01-A30；weight/F-06-AC-15；P/view/IF：WT-P01/02/03；IF-project-05/07；mp-weight-entry-detail / mp-weight-list / mp-weight-home。源版本与v1.2计划一致，expiry写失败公共依据prd§6.5:680；不从实现倒推预期。
 - 重验档：全量补测；case_priority=P1；必需验收=是；冒烟=否；原完整周期选中=是（本次以本条v1.6首注为准）。风险及依据：P1高风险：失败删除潜伏提交、末条误清目标或首页伪零。

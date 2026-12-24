@@ -6,7 +6,7 @@
 
 ## 1. 接手项目
 
-2026-12-23 更新原型、需求和验收表，待用户确认。确认后按计划第 1.4 节和本手册第 12.3 节开发，批次 J 用单一正式包验收。既有修复范围见[修复与真机复验](../reports/2026-12-21-obsidian-island-final.md)。下文 A 起为原开发顺序。
+2026-12-23 更新原型、需求和验收表，待用户确认。确认后按计划第 1.4 节和本手册第 12.3 节开发，批次 J 用单一正式包验收。既有修复范围见[修复与真机复验](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-21-obsidian-island-final.md)。下文 A 起为原开发顺序。
 
 ### 1.1 如何认定进度
 

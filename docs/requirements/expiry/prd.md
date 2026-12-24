@@ -10,7 +10,7 @@
 | 目标平台 | 微信小程序（**唯一交付平台**；H5 仅为评审用原型形态，不是交付目标 —— r24 明确，避免实施者误以为欠一个 H5 交付） |
 | 关联原型 | `prototype/index.html`（单文件可点击原型，与本文档规则一一对应） |
 
-> 📌 **2026-11-02 文档迁移（批 C）**：本文件为 **expiry（保质期管家）模块主 PRD**；功能规格拆至 `requirements/F-01…F-07` 子文档；工具箱 / 冷启动 / 今日总览等项目外壳层规格在 [../project/prd.md](../project/prd.md)；全项目术语表在 [../GLOSSARY.md](../GLOSSARY.md)；决定台账在 [../history/decisions.md](../history/decisions.md)；其余模块见 [../kit/prd.md](../kit/prd.md)、[../weight/prd.md](../weight/prd.md)、[../ledger/prd.md](../ledger/prd.md)、[../todo/prd.md](../todo/prd.md)。§12 埋点表与 §13 DoD 全表按 Q1 默认保留在本文件（含各模块事件行与 DoD 107–122，归属指针见各章说明）。
+> 📌 **2026-11-02 文档迁移（批 C）**：本文件为 **expiry（保质期管家）模块主 PRD**；功能规格拆至 `requirements/F-01…F-07` 子文档；工具箱 / 冷启动 / 今日总览等项目外壳层规格在 [../project/prd.md](../project/prd.md)；全项目术语表在 [../GLOSSARY.md](../GLOSSARY.md)；决定台账在 [../history/decisions.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)；其余模块见 [../kit/prd.md](../kit/prd.md)、[../weight/prd.md](../weight/prd.md)、[../ledger/prd.md](../ledger/prd.md)、[../todo/prd.md](../todo/prd.md)。§12 埋点表与 §13 DoD 全表按 Q1 默认保留在本文件（含各模块事件行与 DoD 107–122，归属指针见各章说明）。
 
 ---
 
@@ -392,7 +392,7 @@ graph TD
 
 ### 4.4 外壳架构与冷启动规则（原「工具箱架构」，D-186 更名）
 
-> 本节规格已迁 [../project/prd.md](../project/prd.md) §4.4（项目外壳层归属；**2026-11-03 D-185/D-186/D-187 后该节已重写**：注册表无 `countdown`、冷启动固定落今日总览〔单态〕、设默认与 `defaultTool` 已全量移除——原文见 [history/requirements-changes.md](history/requirements-changes.md) 本轮条目）；决策见 [ADR-001](../history/decisions/ADR-001-工具箱导航层级.md)（D-027）与决定台账 D-185~D-187。
+> 本节规格已迁 [../project/prd.md](../project/prd.md) §4.4（项目外壳层归属；**2026-11-03 D-185/D-186/D-187 后该节已重写**：注册表无 `countdown`、冷启动固定落今日总览〔单态〕、设默认与 `defaultTool` 已全量移除——原文见 [history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/requirements-changes.md) 本轮条目）；决策见 [ADR-001](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions/ADR-001-工具箱导航层级.md)（D-027）与决定台账 D-185~D-187。
 ---
 
 ## 5. 功能需求
@@ -767,7 +767,7 @@ graph TD
 | continuousMode | true | 「连续录入模式」开关（§3.1）；关闭后新建保存回物品列表并保筛选；编辑保存回同id详情。<br>⚠️ **属「设备侧行为状态」，不进导出**（r29 裁决，与 `deviceId` / `lastCategory` / `lastShelfByCat` 同类；原同类的 `defaultTool` 已随 D-187 删除）→ 既有L1信封为11键，App备份另含D-167的todo（DoD21/22及F-07） |
 | lastCategory | — | 上次使用的分类 id（连续录入模式的**分类预填**来源，§3.1） |
 | lastShelfByCat | object | **按分类**记忆的上次保质期 `{ [分类ID]: { v: 数值, u: 单位, name: 来源物品名, at: 记录时间戳 } }`（**只做来源可见的建议，不自动写入**，且**必须取自同一分类** —— 取全局最近一次会跨分类给错建议，§3.1 / §16.1 / DoD 49）。属**设备状态**，不进导出。<br>⚠️ **`name` / `at` 是「来源可见」三要素的一部分**（来源物品名 + 距今天数 + 单位）：缺了就只剩一个孤零零的数字，用户无从判断该不该采用 —— 而「来源可见」正是 §16.1「不提供保质期默认值」那条防线的后半段（只给数字 = 变相给默认值）。<br>⚠️ `name` 是**用户自填字符串**：**只落本地、不进导出、不进任何上报字段**（§12 字段白名单硬约束） |
-| defaultTool | — （**已移除**） | **D-187 · 2026-11-03 全量移除**：字段不再写入本地存储、不再有任何写入入口（设/取消默认 UI 已删）。过渡期读到旧值（含指向已删 `countdown`）→ **一律忽略并清理**，不得据此分流（冷启动固定落今日总览，D-186）；随 schemaVersion bump 迁移清出（循 D-010 纪律，版本号以 §7.5 / F-07 迁移表与 ② 实现为准）。原口径（默认工具 ID、用户显式设置、设备状态不进导出、三态容错）随 D-187 失效，原文见 [history/requirements-changes.md](history/requirements-changes.md) 本轮条目。 |
+| defaultTool | — （**已移除**） | **D-187 · 2026-11-03 全量移除**：字段不再写入本地存储、不再有任何写入入口（设/取消默认 UI 已删）。过渡期读到旧值（含指向已删 `countdown`）→ **一律忽略并清理**，不得据此分流（冷启动固定落今日总览，D-186）；随 schemaVersion bump 迁移清出（循 D-010 纪律，版本号以 §7.5 / F-07 迁移表与 ② 实现为准）。原口径（默认工具 ID、用户显式设置、设备状态不进导出、三态容错）随 D-187 失效，原文见 [history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/requirements-changes.md) 本轮条目。 |
 | **aiKey** | — （null / 空串） | **识别密钥**（r27 / §14.6）：用户在设置页自己填的 **MiniMax API Key**，**语音识别与图片识别共用**。<br>⚠️ **它不属于 `DB` 的业务结构，也不得并入 `DB`** —— 它是**凭证**，不是「台账数据」；一旦并进 `DB`，`exportPayload`（§5.7）就极可能把它带进导出 → **分享即泄露**。<br>→ **必须单独存一个独立的 storage key**（如 `shelf-life-manager-v1_aikey`），**不进导出、不进埋点、不进日志**（DoD 98）。<br>⚠️ **明文存本机**：这是「零云函数」的代价（密钥离开服务器就会落到用户设备上）；配套**掩码显示 + 一键清除 + 清空数据时连带清除**（DoD 98 / §16.1 风险表）。<br>⚠️ **读取必须容错**：空 / 非字符串 / 不以 `sk-` 开头 → 一律按「**未配置**」处理，**不得**拿脏值去发请求（DoD 98）。 |
 
 存储根对象另有 `schemaVersion: 4`（数据结构版本，迁移表见 §5.7；r62 记账落地起；D-187 删 `defaultTool` 后将 bump v5，见 §5.7 / F-07 迁移表）与导出时的 `exportedAt`（导出时间戳），
@@ -1249,7 +1249,7 @@ flowchart TD
 
 ### 10.3 订阅消息模板（**v1.0 / v1.1 均不做** —— §16.2 #24 已决）
 
-> ⚠️ **本节整节已作废**（§16.2 #24 已决：放弃订阅消息，守「零云函数」）。原节全文（含 r28 作废说明、方案 B 引用与模板代码）已剥离至 [history/requirements-changes.md](history/requirements-changes.md) §二 —— 保留于此的只有这个「为什么不做」的结论与去向。
+> ⚠️ **本节整节已作废**（§16.2 #24 已决：放弃订阅消息，守「零云函数」）。原节全文（含 r28 作废说明、方案 B 引用与模板代码）已剥离至 [history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/requirements-changes.md) §二 —— 保留于此的只有这个「为什么不做」的结论与去向。
 ---
 
 ## 11. 非功能需求
@@ -3414,7 +3414,7 @@ flowchart TD
 > 引用本表条目时**必须同时写条目名**（如「§16.2 #19「连续录入模式」」）——
 > 纯编号是**位置引用**，往列表里插一条 / 删一条就会让所有指向它的引用静默错位（历史上已发生过）。
 
-> 📌 各条的裁决理由 / 落地 / 代价 / 钉住等详情段已于 2026-11-02 剥离至 [history/requirements-changes.md](history/requirements-changes.md) §五（Q7 裁决 (a)：编号行行式冻结为闸门解析锚，集合不变）；编号行行尾括注为决定台账 D-ID（[../history/decisions.md](../history/decisions.md)）。
+> 📌 各条的裁决理由 / 落地 / 代价 / 钉住等详情段已于 2026-11-02 剥离至 [history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/requirements-changes.md) §五（Q7 裁决 (a)：编号行行式冻结为闸门解析锚，集合不变）；编号行行尾括注为决定台账 D-ID（[../history/decisions.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)）。
 
 1. ~~提醒阈值默认 7 天还是 3 天？~~ → **已决：默认 7 天，可在设置里调 3 / 7 / 15 / 30**。（D-030）
 

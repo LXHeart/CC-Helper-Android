@@ -5,7 +5,7 @@
 适用范围：CC Helper 全项目（今日总览、expiry / kit / ledger / todo / weight）；仓库根原型 `prototype/index.html` 与小程序 `miniprogram/` 共用设计值。
 当前版本：**2026-11-22-1**。沿用程序总览与暖纸方向，补充统一设置、单返回、备注弹窗、待办底栏和保质期信息层级；§2的71个令牌值完整保留，只实施需求和原型。
 **2026-11-22-1 变更**：§2（71 个浅色令牌）**一字未改**；新增 **附录 B · Android 深色令牌集**（同名 71 个令牌的第二组值，AD-012⑥ 深色首期做）——小程序端与原型浅色主题**不启用**附录 B。
-方向与授权：[`design-direction.md`](design-direction.md)；C-014/D-205～D-211覆盖当前导航、设置和有限优化；D-194～D-196为用户明确左抽屉、快捷独立、四模块概览范围，D-197为具体布局/指标/交互授权。原话见 [`C-011`](../../history/conversations/2026-11-05-app-overview.md)，决定见 [`D-194～D-197`](../../history/decisions.md)；本轮具体构图是授权内团队选定，不写作用户逐项选择。
+方向与授权：[`design-direction.md`](design-direction.md)；C-014/D-205～D-211覆盖当前导航、设置和有限优化；D-194～D-196为用户明确左抽屉、快捷独立、四模块概览范围，D-197为具体布局/指标/交互授权。原话见 [`C-011`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)，决定见 [`D-194～D-197`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)；本轮具体构图是授权内团队选定，不写作用户逐项选择。
 
 > **权威关系**：本文件是项目级令牌与组件设计源；模块设计文件只补模块自有规则。PRD §8.1 / §8.2（[`../../expiry/prd.md`](../../expiry/prd.md)）是两端实现的闸门对账锚，颜色 / 圆角 / 阴影等值仍须逐名逐值一致。本轮不改这些值。
 > **Android 深色主题的令牌值集也在本文件**：§2 = 浅色主题值集，**附录 B = 深色主题值集**（同名 71 个令牌的第二组值）→ 颜色值仍**唯一权威于本文件**，不另立第二份色值表。深色主题的三档机制与组件落值在 [`../../../design/design-spec.md`](../../../design/design-spec.md) §7.3（值不在那里重复）。

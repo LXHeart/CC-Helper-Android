@@ -1,6 +1,6 @@
 # CC Helper · 小程序现状梳理
 
-> **当前C-014**：单返回、记账备注弹窗、待办按钮居中、统一应用设置与保质期七功能优化已完成。需求/设计2026-11-06-3、原型2026-11-06-4；独立复审关闭六项初审问题，原14/14+影响10/10通过。需求PASS，总评NOT-VERIFIED仅保留真实入口/视觉及既有平台缺证。入口见[保质期交接](expiry/handoff.md)、[项目交接](project/handoff.md)、[复审报告](expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)、[恢复点](WORKING-CONTEXT.md)。
+> **当前C-014**：单返回、记账备注弹窗、待办按钮居中、统一应用设置与保质期七功能优化已完成。需求/设计2026-11-06-3、原型2026-11-06-4；独立复审关闭六项初审问题，原14/14+影响10/10通过。需求PASS，总评NOT-VERIFIED仅保留真实入口/视觉及既有平台缺证。入口见[保质期交接](expiry/handoff.md)、[项目交接](project/handoff.md)、[复审报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)、[恢复点](WORKING-CONTEXT.md)。
 
 > **前序C-012（2026-11-05-4）**：记账模块页面与需求修订1已交付当前稿，四项独立发现已关闭；需求PASS、行为/视觉待验，详见[ledger/handoff.md](ledger/handoff.md)。程序级总览规则仍以project文档2026-11-05-3为准；以前的验证不能替代本轮验证。
 
@@ -13,10 +13,10 @@
 > ⚠️ **本梳理之后项目架构已升级为「工具箱」**（2026-10-22，用户拍板）：
 > 保质期管家成为 CC Helper 项目下的**一个工具**，外面加了工具箱页（可选默认工具、冷启动直达）。
 > ⚠️ **2026-11-03 IA 重构（D-185/D-186/D-187）后上段已过时**：冷启动第一页 = **今日总览**（「模块入口」区五卡），工具箱页与「设为默认工具」已退役/移除、「倒计时」占位已移除（生产端 IA 改造待②）；现行架构见 [project/prd.md §4.4](project/prd.md)，整合原型见 [README「原型包含的页面」](../../README.md)。
-> 详见 [PRD §4.4](expiry/prd.md) 与 [ADR-001](history/decisions/ADR-001-工具箱导航层级.md)。
+> 详见 [PRD §4.4](expiry/prd.md) 与 [ADR-001](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions/ADR-001-工具箱导航层级.md)。
 > **本文件的全部数字均为当前时点的实测值**（不是声明值），并由 `tools/selfcheck.js` 的 **DoD 91 断言**逐行核对（见 §3.3）——
 > **改一个数字而代码没跟上，闸门立刻红**（这也是本文件从 r23 起不再漂的原因：r22 之前它不在任何断言覆盖内）。
-> 📌 **2026-11-05 · C-009 round-8 收口**：需求与原型核对修复轮（七席核对 + 换人复核 + 批次修复 + 六闸循环 + 独立评审）落地——文档六批 + 原型批 31 项（整合原型 **2026-11-05-1 · 15443 行**，变更记录自 `prototype/CHANGELOG.md` 起新记）；§3.1 行数锚 15201→15443 已同步；六闸实测全绿、全仓 U+FFFD 0；本轮登记见 [history/requirements-changes.md](history/requirements-changes.md) 末条。
+> 📌 **2026-11-05 · C-009 round-8 收口**：需求与原型核对修复轮（七席核对 + 换人复核 + 批次修复 + 六闸循环 + 独立评审）落地——文档六批 + 原型批 31 项（整合原型 **2026-11-05-1 · 15443 行**，变更记录自 `prototype/CHANGELOG.md` 起新记）；§3.1 行数锚 15201→15443 已同步；六闸实测全绿、全仓 U+FFFD 0；本轮登记见 [history/requirements-changes.md](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/requirements-changes.md) 末条。
 
 ---
 

@@ -2,7 +2,7 @@
 
 目标版本：2026-11-06-3。适用唯一展示入口 `prototype/index.html` 的 `#pg-todo` 及统一应用设置中心待办分组；不修改生产页面。
 
-采用状态：沿用项目暖纸方向，依据 D-022 / D-176 与 [项目当前方向](../../project/prototypes/design-direction.md)。C-013用户原话「待办和瘦了么的需求和原型你也帮我一并优化下」见 [C-013](../../history/conversations/2026-11-06-todo-weight-optimization.md)，工作授权 D-202；当前具体布局为授权内团队决定 D-204，连续操作按 D-203，设置来源和分组返回按 D-210。未提出新皮肤候选，不把团队布局记为用户逐项选择。待办旧 CONFIRM-01 与其他未答项保持原状态。
+采用状态：沿用项目暖纸方向，依据 D-022 / D-176 与 [项目当前方向](../../project/prototypes/design-direction.md)。C-013用户原话「待办和瘦了么的需求和原型你也帮我一并优化下」见 [C-013](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-06-todo-weight-optimization.md)，工作授权 D-202；当前具体布局为授权内团队决定 D-204，连续操作按 D-203，设置来源和分组返回按 D-210。未提出新皮肤候选，不把团队布局记为用户逐项选择。待办旧 CONFIRM-01 与其他未答项保持原状态。
 
 ## 场景与主任务
 

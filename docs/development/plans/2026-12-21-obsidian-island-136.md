@@ -2,7 +2,7 @@
 
 [开发计划](2026-12-20-obsidian-island-development-plan.md) · [开发手册](2026-12-21-obsidian-island-development-manual.md)
 
-每行对应一个原型键。代码相对 cc_helper_app/lib，后缀 .dart。测试路径相对 cc_helper_app。自动化结果只覆盖证据列中的操作，设备待 J 表示该项仍需实机补验。工具行开头为注册 ID。2026-12-23 修订，新增早晚报待开发。既有 Flutter、设备与性能结果属于早晚报加入前的版本。设备、包摘要和覆盖范围见[修复与真机复验](../reports/2026-12-21-obsidian-island-final.md)。
+每行对应一个原型键。代码相对 cc_helper_app/lib，后缀 .dart。测试路径相对 cc_helper_app。自动化结果只覆盖证据列中的操作，设备待 J 表示该项仍需实机补验。工具行开头为注册 ID。2026-12-23 修订，新增早晚报待开发。既有 Flutter、设备与性能结果属于早晚报加入前的版本。设备、包摘要和覆盖范围见[修复与真机复验](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-21-obsidian-island-final.md)。
 
 上一轮在小米 M2007J1SC（Android 15）上覆盖安装 CC Release。逐个打开 15 个入口，核对物品页两条进入路径，连续右滑照片 6 次。往返物品页 3 次的 21 帧录屏中均可见灵动岛。120 Hz 下菜单往返滑动 4 次，SurfaceFlinger 记录的 288 个连续帧间隔中位数 8.31 ms，P95 为 8.34 ms。Flutter 全量测试 4506 项通过。
 

@@ -20,7 +20,7 @@ CC Helper 现在已经不只是一个空壳聊天机器人：六类本地生活�
 
 报告把证据分成三种：官方或媒体文字能支持的**公开机制**，实际打开公开页面或查看的**可见 UI**，以及面向 CC 的**建议**。商店截图和官网图片只说明图中界面，不证明真实执行成功率；没有登录或安装的功能不称为亲测。微信小微部分仍主要依据 2026-06-20 的媒体报道及其中腾讯客服回复，不能据此推断 12 月全量开放。Today 指 `today.ai`，不是同名习惯应用；Dola 的官网采集失败，不推断它已停运或被替代。
 
-国内与国际研究的完整来源索引、网页证据和图片在 [国内研究附录](personal-agent-deep-research-2026-12-04/domestic.md)、[国际研究附录](personal-agent-deep-research-2026-12-04/international.md)及同目录 `evidence/`、`assets/`。本轮没有登录竞品账号、连接第三方账户或执行真实事务，也没有运行 CC 的设备验收。
+国内与国际研究的完整来源索引、网页证据和图片在 [国内研究附录](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/personal-agent-deep-research-2026-12-04/domestic.md)、[国际研究附录](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/personal-agent-deep-research-2026-12-04/international.md)及同目录 `evidence/`、`assets/`。本轮没有登录竞品账号、连接第三方账户或执行真实事务，也没有运行 CC 的设备验收。
 
 ## 三、竞品机制与 UI 观察
 
@@ -39,9 +39,9 @@ CC Helper 现在已经不只是一个空壳聊天机器人：六类本地生活�
 | Structured | 把未安排事项放 Inbox、已安排事项放时间轴，子任务、时长和备注另行呈现 | 一周日期与时间刻度、时长、完成圈和独立 Inbox / Timeline 入口 | 可先区分“收下”和“安排”；没有真实时长时不要承诺自动优化日程 |
 | Day One | 记录、日历回顾、搜索与媒体视图 | 官方图可见 List/Calendar/Media/Map 切换和日期缩略图 | 记录的价值在之后找回；要把发生过的事、将做的事和长期偏好区分清楚 |
 
-![国内竞品 UI 对照：灵光、小豆、flomo、ima 的公开界面与官方素材](personal-agent-deep-research-2026-12-04/assets/domestic-lingguang-store-contact-sheet.jpg)
+![国内竞品 UI 对照：灵光、小豆、flomo、ima 的公开界面与官方素材](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/personal-agent-deep-research-2026-12-04/assets/domestic-lingguang-store-contact-sheet.jpg)
 
-![国际竞品 UI 对照：Today、Muse、Structured、Todoist、Ohai、Day One 的公开素材](personal-agent-deep-research-2026-12-04/assets/international-ui-board.jpg)
+![国际竞品 UI 对照：Today、Muse、Structured、Todoist、Ohai、Day One 的公开素材](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/personal-agent-deep-research-2026-12-04/assets/international-ui-board.jpg)
 
 以上对照板为官方网页/商店图或官方文章图，经本轮查看；它们不是在同一设备/版本下实测的竞品截图。小微没有可用的当前 UI 证据。项目当前 Android 的“清透钴蓝”UI 仍应以 [设计方向真源](../design/android-design-direction.md) 和令牌文档为准；竞品色彩只用于讨论层级、动作和密度，不能替换已确认设计。
 
@@ -105,7 +105,7 @@ CC Helper 现在已经不只是一个空壳聊天机器人：六类本地生活�
 - 多步骤事项显示进度、最近更新、失败步骤、下一次触发和暂停入口；普通单条新增仍保持一张短结果卡。
 - 对话、事项/今日、记录可以是候选导航模型，不能预设要重构成三 tab。先用现有入口和卡片验证用户是否找不到事项。
 
-参考项目当前截图目录 [B 方向预览](../../design/redesign-2026-11-30/preview-b/index.html) 与 [设计真源](../design/android-design-direction.md)。截图是原型预览，非本轮运行验收证据。
+参考项目当前截图目录 [B 方向预览](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/design/redesign-2026-11-30/preview-b/index.html) 与 [设计真源](../design/android-design-direction.md)。截图是原型预览，非本轮运行验收证据。
 
 ## 八、推荐顺序与验证方式
 
@@ -124,8 +124,8 @@ CC Helper 现在已经不只是一个空壳聊天机器人：六类本地生活�
 
 详细产品说明、页面观察和公开来源：
 
-- [国内研究附录：灵光、小豆、小微、flomo、ima](personal-agent-deep-research-2026-12-04/domestic.md)
-- [国际研究附录：Today、Muse、Cue、Ohai、Toki、Lindy 与成熟模块参照](personal-agent-deep-research-2026-12-04/international.md)
+- [国内研究附录：灵光、小豆、小微、flomo、ima](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/personal-agent-deep-research-2026-12-04/domestic.md)
+- [国际研究附录：Today、Muse、Cue、Ohai、Toki、Lindy 与成熟模块参照](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/android/research/personal-agent-deep-research-2026-12-04/international.md)
 - 同目录 `evidence/` 保存页面文字/清单与图片清单；`assets/` 保存公开 UI 素材。来源 URL、日期、下载结果和视觉限制以两个附录的索引为准。
 
 当前工作区除新增调研文档和证据外有大量用户已有未提交改动；本次未改应用代码、历史决策或用户既有文件。

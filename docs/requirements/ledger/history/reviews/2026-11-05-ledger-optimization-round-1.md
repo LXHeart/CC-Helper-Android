@@ -2,7 +2,7 @@
 
 - 周期：`2026-11-05-ledger-optimization`；需求/原型版本：`2026-11-05-4`；日期：2026-11-05，Asia/Shanghai。
 - 评审席：`ledger_reviewer`，新建独立上下文；未参与作者制作、未继承作者过程。本席先于读取实现落盘[独立预案](2026-11-05-ledger-optimization-independent-plan.md)，待主理人分别冻结需求和原型后读取最终输入。
-- 工作授权：主理人简报中的用户原话与[C-012存档](../../../history/conversations/2026-11-05-ledger-optimization.md)相同：“记账模块页面我感觉还能优化，你再优化一下记账模块的需求文档和原型”。[D-199/D-200](../../../history/decisions.md)分别是工作授权与授权内团队方案；当前文档如实写“待用户看稿”，没有把方案写成用户逐项选择。
+- 工作授权：主理人简报中的用户原话与[C-012存档](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-ledger-optimization.md)相同：“记账模块页面我感觉还能优化，你再优化一下记账模块的需求文档和原型”。[D-199/D-200](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)分别是工作授权与授权内团队方案；当前文档如实写“待用户看稿”，没有把方案写成用户逐项选择。
 - 本席只写评审及独立证据，未修改需求、原型、生产、公共记录或工具守卫，未再派发成员。
 
 ## 输入和实际核验范围

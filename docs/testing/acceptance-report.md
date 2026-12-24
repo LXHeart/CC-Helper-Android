@@ -14,7 +14,7 @@
 
 - **完整周期结论：不通过。**
 - **限定任务完成情况：** TEST15 指定回归已完成裁决；周期 phase/status 不得置 done/completed。
-- **裁决依据：** [设计终核交接](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-final-20261121.md)、[test-plan v1.9](test-plan.md)、[test-cases v1.9](test-cases.md)、[coverage v1.9](coverage.md)、[TEST15 round report](cycles/TEST-review-20261119-01/rounds/regress-test15/report.md) 与四段 results/fixtures/视觉索引。
+- **裁决依据：** [设计终核交接](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-final-20261121.md)、[test-plan v1.9](test-plan.md)、[test-cases v1.9](test-cases.md)、[coverage v1.9](coverage.md)、[TEST15 round report](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/report.md) 与四段 results/fixtures/视觉索引。
 
 | 门槛 | 事实/计数 | 结论与证据 |
 |---|---|---|
@@ -49,12 +49,12 @@
 
 | BUG/Q/遗留 | 责任人 | 当前事实/处置 | 风险接受 | 解除条件/证据 |
 |---|---|---|---|---|
-| [todo-004](bugs/E2E-BUG-todo-004.md) | 用户转交② | TC003 已验证 FAIL；列表/空态正证不抵销总览快捷返程失败 | 未获 | ②新基线后回总览快捷同 id 自动归属/定位，并回归列表、空态和失败草稿链 |
-| [expiry-004](bugs/E2E-BUG-expiry-004.md) | 用户转交② | TC024 清理交错两成员关闭落盘成功但事件数 0；状态 reopened | 未获 | 关闭成功后唯一事件、失败首写事件 0、清理 fail/success 交错及 cold 复测 |
-| [expiry-005](bugs/E2E-BUG-expiry-005.md) | 用户转交② | TC047 E08/E09 已验证 FAIL；三开关失败回滚和即时 retry 均不满足 | 未获 | 三开关双向首失败回滚、原地一次写入期望目标、cold 保持 |
+| [todo-004](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/bugs/E2E-BUG-todo-004.md) | 用户转交② | TC003 已验证 FAIL；列表/空态正证不抵销总览快捷返程失败 | 未获 | ②新基线后回总览快捷同 id 自动归属/定位，并回归列表、空态和失败草稿链 |
+| [expiry-004](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/bugs/E2E-BUG-expiry-004.md) | 用户转交② | TC024 清理交错两成员关闭落盘成功但事件数 0；状态 reopened | 未获 | 关闭成功后唯一事件、失败首写事件 0、清理 fail/success 交错及 cold 复测 |
+| [expiry-005](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/bugs/E2E-BUG-expiry-005.md) | 用户转交② | TC047 E08/E09 已验证 FAIL；三开关失败回滚和即时 retry 均不满足 | 未获 | 三开关双向首失败回滚、原地一次写入期望目标、cold 保持 |
 | ledger-003、todo-002、todo-003、expiry-003 | 用户转交② | 4 个 P1 仍无有效③回归关闭证据 | 未获 | 各回原 TC、影响集与核心冒烟；②修复基线、fix_attempt_id、③回归均齐全 |
 | ledger-001/002、todo-001、weight-002/003/004、kit-001/002、expiry-001 | 用户转交② | 12 个未解决 P2 缺陷仍待修复/回归 | 未获 | 逐条回原 AC/参数；按对应修复基线完成适用回归 |
-| [weight-005](bugs/E2E-BUG-weight-005.md) | 主理人（已登记） | ② `closed`、③ `regressed`、整链 `closed`；weight/F-01-AC-14/a1 满足 | 不适用 | 已完成；无需重跑，保留旧198文件失败为修前历史 |
+| [weight-005](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/bugs/E2E-BUG-weight-005.md) | 主理人（已登记） | ② `closed`、③ `regressed`、整链 `closed`；weight/F-01-AC-14/a1 满足 | 不适用 | 已完成；无需重跑，保留旧198文件失败为修前历史 |
 | TC013-T02 双页并发 | ②/环境负责人/③ | a2 B-commits-while-A-pending 断言失败且恢复校验异常；a3 在 B 入队前 socket hang up/APPID_ERROR 中止；未执行后续 A fail/B success/cold/retry | 不适用 | 在同一存活列表完成 A hold→B enqueue→A fail→B success→cold→A retry；任何恢复异常即保持 BLOCKED |
 | 18 个本轮未选 TC 与 89 个待验证源验收项 | ②/环境负责人/③ | 本轮未选不等于 N/A；外部能力与必需子义务仍未关闭 | 未获 | 新基线及相应真实入口/外部系统证据，重新按原 AC 统计 |
 | 数据/Mock/资源收尾 | root/IDE 用户 | 47 个业务临时文件已清理；2 个 preview 临时文件因 permission denied 残留，已复制证据目录 | 不适用 | 官方允许路径清理或平台生命周期回收后逐路径回读；不把残留记为业务 FAIL |
@@ -72,7 +72,7 @@
 
 - **需求/源码/构建：** project/expiry/ledger/weight 2026-11-16-4；todo/kit 2026-11-06-3；原型 2026-11-06-4 修订1；architecture 2.3、data-model 2.1、TEST15 契约1.2；262 目录完整快照、198 生产口径、35 生产变化；HEAD 与接入未提交快照共同标识实测版本。
 - **环境：** AppID wxf4ae013f03f2847c；SDK 3.18.0；官方 CLI 0.3.11；miniprogram-automator 0.13.0；IDE 20224/9420；模拟器 375×721；受控 wx 存储、reportEvent、选择器/相册边界，无真实外发。
-- **证据索引：** [终核设计交接](cycles/TEST-review-20261119-01/dispatch/regression-test15-design-final-20261121.md)、[round report](cycles/TEST-review-20261119-01/rounds/regress-test15/report.md)、[segment2 results](cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment2-20261120.md)、[segment3 results](cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment3-20261120.md)、[weight视觉段3-02](cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment3-02-index.json)、[segment4 results](cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment4-20261120.md)、四段 fixtures/visual indexes、[history-candidate-audit](cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/history-candidate-audit.json)。
+- **证据索引：** [终核设计交接](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-design-final-20261121.md)、[round report](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/report.md)、[segment2 results](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment2-20261120.md)、[segment3 results](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment3-20261120.md)、[weight视觉段3-02](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment3-02-index.json)、[segment4 results](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment4-20261120.md)、四段 fixtures/visual indexes、[history-candidate-audit](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/history-candidate-audit.json)。
 - **013-T02 原件：** fixtures/regress-test15-segment2/R15-013-T02-dual-a2-* 与 dual-a3-*；a2 的 B 入队断言失败且 restoration verification failed；a3 在 B 入队前因 socket hang up/APPID_ERROR 中止，最终 restoration k6Exact=true/extraExact=true/hooks=0。两次都不能签双页业务 PASS。
 - **weight-005 回归裁决：** 修前 E2 使用198文件基线，`miniprogram/pages/weight/index.js` SHA-256=`fa0bd59c63ed34a56a76924304257d3e5d6513c9799bdd3633e6ef87a8063626`，在坏G+合法记录下首页 `loadError=false` 并显示 `null 斤`，独立视觉判FAIL。TEST15当前基线为262目录文件/198生产口径文件、35项生产变更；当前 `weight/index.js` SHA-256=`ae4616a4e629118f5318e1531a51dcdaa638bf4ba0587daafac8009e7f90eb2b`，`source-change-summary.json` 明确记录前后哈希，故属修复前后版本变化，不是同版本冲突。段3 R15-017-W01/W02 在真实页面以受控存储错误呈错误态，raw/旁记录保全，视觉3-02通过；R15-009-W01 在同页真实重试后重新读得130斤及-5斤，视觉四判通过；另有IO首读失败→同页重试新读通过，cold仅作对照。故weight/F-01-AC-14/a1满足、weight-005判③regressed。②状态closed、③状态regressed、整链closed均已由主理人登记。
 - **收尾：** 四段 K6/extra、hooks、pending、控制器与共享 Mock 已恢复并交还；47 个业务临时文件已清理；2 个 preview tmp 因权限拒绝残留，负责人 root/IDE 用户，证据副本保留。

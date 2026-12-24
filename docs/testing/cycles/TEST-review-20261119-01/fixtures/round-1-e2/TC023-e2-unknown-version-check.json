@@ -1,9 +1,0 @@
-{
-  "label": "unknown-version",
-  "heldCount": 1,
-  "rebootMaintenance": true,
-  "rebootFiveExact": false,
-  "journalAfter": true,
-  "recoveredFiveExact": true,
-  "recoveredMaintenance": false
-}

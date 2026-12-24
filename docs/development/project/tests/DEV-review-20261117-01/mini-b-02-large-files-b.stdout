@@ -1,8 +1,0 @@
-{
-  "ok": false,
-  "errorType": "INPUT_ERROR",
-  "message": "unsupported argument: -a/--args",
-  "source": "input",
-  "reason": "deprecated_args",
-  "clientName": "Codex"
-}

@@ -3,7 +3,7 @@
 - 席位：视觉与交互设计专家；本记录是授权内设计判断与自评，不冒充用户逐项选择或独立评审。
 - 输入版本：2026-11-05-2；目标版本：2026-11-05-3。当前入口仍为仓库根 `prototype/index.html`。
 - 本席仅写项目级 `prototypes/design-direction.md`、`prototypes/design-tokens.md` 与本记录；原型、PRD、公共决定与交接由各自席位维护。保留既有未提交修改。
-- 依据：WORKING-CONTEXT 页首 C-011、[用户原话](../../history/conversations/2026-11-05-app-overview.md)、D-194～D-197；主理人本轮收敛指令。D-194～D-196 是用户明确要求/范围；下述具体构图、指标取舍与导航安排属于 D-197 **授权内团队选定**。
+- 依据：WORKING-CONTEXT 页首 C-011、[用户原话](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-app-overview.md)、D-194～D-197；主理人本轮收敛指令。D-194～D-196 是用户明确要求/范围；下述具体构图、指标取舍与导航安排属于 D-197 **授权内团队选定**。
 
 ## 收敛的低保真结构
 
@@ -47,7 +47,7 @@
 
 现有暖纸 / 梅子紫方向沿用 D-022、D-050、D-051；旧品牌记录的用户原始答复仍为“授权决定（待关联）”，不由本轮补写成用户已选。D-175 的模块默认导航栏、D-177 的图表以生产为准、D-179 的无衬线工具名和暖棕阴影继续适用。
 
-本轮依据为 [`C-010 用户原话`](../../history/conversations/2026-11-05-home-redesign.md)：模块入口改为按钮并右侧滑出，主页不铺模块；今日指数用途不明；首页总览 / 快速开始 / 模块入口需要重新协调。[`D-191 / D-192 / D-193`](../../history/decisions.md) 分别记录抽屉明示、首页重设计授权与团队设计决定。本轮方案标记为**授权内团队选定**，不是用户逐项选定；沿用现有品牌，只调整首页结构与局部组件。完整业务块和口径见 [`../prd.md`](../prd.md) §5.9。
+本轮依据为 [`C-010 用户原话`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-home-redesign.md)：模块入口改为按钮并右侧滑出，主页不铺模块；今日指数用途不明；首页总览 / 快速开始 / 模块入口需要重新协调。[`D-191 / D-192 / D-193`](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md) 分别记录抽屉明示、首页重设计授权与团队设计决定。本轮方案标记为**授权内团队选定**，不是用户逐项选定；沿用现有品牌，只调整首页结构与局部组件。完整业务块和口径见 [`../prd.md`](../prd.md) §5.9。
 
 ## 项目判断与构图
 

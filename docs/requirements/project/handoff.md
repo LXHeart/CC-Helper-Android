@@ -26,7 +26,7 @@
 
 ## 依据、就绪与验证
 
-- D-205/206/207是用户明确修改要求；D-210/211是D-208/209授权内团队方案。来源见[C-014](../history/conversations/2026-11-06-navigation-settings-expiry.md)、[决定台账](../history/decisions.md)。
+- D-205/206/207是用户明确修改要求；D-210/211是D-208/209授权内团队方案。来源见[C-014](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-06-navigation-settings-expiry.md)、[决定台账](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/decisions.md)。
 - 书面规则已更新；本轮相关功能因实际入口和画面缺证，完整展示就绪仍受阻。旧版PASS不自动适用于本版。
 - 作者Node VM/jsdom连续序列17/17，三条针对性负例3/3被捕获；这些是隔离逻辑和判据证据，不能替代真实点击/目视。
 - 需求：PASS（本轮范围）；原型行为：NOT-VERIFIED（六项隔离问题关闭）；真实入口/视觉：NOT-VERIFIED；平台新增条件未引入，既有真机/配置缺证保留。
@@ -34,11 +34,11 @@
 
 ## 限制与下一步
 
-- 历史file:访问安全拒绝来源[C-010](../history/conversations/2026-11-05-home-redesign.md)，未重试或绕过。本版无截图、真实点击、触控/软键盘与真机证据；L3由用户执行。
+- 历史file:访问安全拒绝来源[C-010](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/history/conversations/2026-11-05-home-redesign.md)，未重试或绕过。本版无截图、真实点击、触控/软键盘与真机证据；L3由用户执行。
 - ledger/todo/weight为内存演示，expiry沿既有H5本地存储；语音/图片为模拟。本轮不改生产或共享core，不提交/推送/部署。
-- [独立复审round2](../expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)已完成：R-NSE-01～06在源码/隔离逻辑层关闭，原14/14及独立影响10/10通过；R07/08仍缺证。初审1、自动修订1/2、定向复审1；无新实证阻塞，无需修订2。
+- [独立复审round2](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)已完成：R-NSE-01～06在源码/隔离逻辑层关闭，原14/14及独立影响10/10通过；R07/08仍缺证。初审1、自动修订1/2、定向复审1；无新实证阻塞，无需修订2。
 
-[集中需求分析](../expiry/history/2026-11-06-navigation-settings-analysis.md) · [设计依据](../expiry/history/2026-11-06-navigation-settings-design.md) · [作者证据](../expiry/history/walkthroughs/2026-11-06-navigation-settings-author.md) · [主理人检查](../expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-checks.md)
+[集中需求分析](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/2026-11-06-navigation-settings-analysis.md) · [设计依据](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/2026-11-06-navigation-settings-design.md) · [作者证据](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-author.md) · [主理人检查](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-checks.md)
 
 [本轮前交接快照](history/snapshots/2026-11-06-before-navigation-settings-handoff.md)保留之前的完整状态与生产差距；当前恢复以[WORKING-CONTEXT](../WORKING-CONTEXT.md)为准。
 
