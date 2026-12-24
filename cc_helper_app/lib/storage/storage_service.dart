@@ -1540,6 +1540,7 @@ class HabitsStore {
       id: id,
       name: name,
       createdAtLocalDay: day.toString(),
+      reminderMinute: Habit.readReminder(raw['reminderMinute']),
       kind: kind == 'water' || kind == 'exercise' ? kind as String : null,
     );
   }

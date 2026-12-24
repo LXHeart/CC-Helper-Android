@@ -33,6 +33,8 @@ import 'attachment_widgets.dart';
 
 export 'attachment_widgets.dart' show AttachmentThumb, attachmentTypeIcon;
 
+String _visibleMessageText(String value) => value.replaceAll('**', '');
+
 /// 单条消息气泡。
 class MessageBubble extends StatelessWidget {
   /// 构造消息气泡。
@@ -150,7 +152,7 @@ class MessageBubble extends StatelessWidget {
                       )
                     else if (!pureAttachment)
                       SelectableText(
-                        entry.text,
+                        isUser ? entry.text : _visibleMessageText(entry.text),
                         style: TextStyle(
                           fontSize: AppFontScale.body.size,
                           height: AppFontScale.body.lineHeight,
@@ -215,7 +217,7 @@ class MessageBubble extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: _actionRow(context, tokens),
           ),
-        if (entry.status == ChatStatus.queued && !voicePending)
+        if (entry.status == ChatStatus.queued && !isVoiceUser)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: _pill(context, tokens, '排队中'),
@@ -240,8 +242,7 @@ class MessageBubble extends StatelessWidget {
               child: Semantics(
                 container: true,
                 explicitChildNodes: true,
-                label:
-                    '附件：${attachmentSummaryLabel(entry.attachments)}',
+                label: '附件：${attachmentSummaryLabel(entry.attachments)}',
                 child: body,
               ),
             ),
@@ -465,14 +466,12 @@ class _VoiceMessagePanelState extends State<_VoiceMessagePanel> {
             );
           },
         ),
-        if (widget.pending || (widget.failed && entry.text.isEmpty))
+        if (!widget.pending && widget.failed && entry.text.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              widget.pending ? '正在转成文字…' : '语音未能处理',
-              key: Key(
-                widget.pending ? 'chat-voice-processing' : 'chat-voice-failed',
-              ),
+              '语音未能处理',
+              key: const Key('chat-voice-failed'),
               style: TextStyle(fontSize: 13, color: tokens.color('sub')),
             ),
           )

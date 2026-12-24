@@ -76,6 +76,7 @@ fun RemoteViews.styleCard(p: WidgetPalette, kind: String, context: Context, id: 
     setImageViewResource(R.id.widget_background, if (p.style == WidgetStyle.PAPER)
         R.drawable.widget_card_background else R.drawable.widget_rounded_card)
     setInt(R.id.widget_background, "setColorFilter", surface)
+    if (kind == "habit") return
     setTextColor(R.id.widget_config, p.blueD)
     setOnClickPendingIntent(R.id.widget_config, DashboardWidgetProvider.configureIntent(context, id))
     if (kind == "quick") return

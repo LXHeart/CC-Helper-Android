@@ -1,5 +1,5 @@
 // ============================================================================
-// 体重 / 习惯详情页脚、只读历史日历与跨日刷新回归。
+// 体重 / 习惯详情页脚、历史日历编辑与跨日刷新回归。
 // ============================================================================
 
 import 'dart:convert';
@@ -81,9 +81,8 @@ void main() {
       jsonEncode(_mainEnvelope(<Map<String, dynamic>>[])),
     );
     final session = await _session(store);
-    await PersistedWeightRepository(session: session).add(
-      const WeightEntry(id: 'w1', grams: 65000, dateKey: '2026-12-07'),
-    );
+    await PersistedWeightRepository(session: session)
+        .add(const WeightEntry(id: 'w1', grams: 65000, dateKey: '2026-12-07'));
     final container = ProviderContainer(
       overrides: [storageSessionProvider.overrideWithValue(session)],
     );
@@ -93,10 +92,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: const MaterialApp(
-          home: ModuleDetailPage(
-            module: DataCenterModule.weight,
-            id: 'w1',
-          ),
+          home: ModuleDetailPage(module: DataCenterModule.weight, id: 'w1'),
         ),
       ),
     );
@@ -109,9 +105,8 @@ void main() {
   testWidgets('习惯详情不显示对话修改页脚', (tester) async {
     final store = FakeRawStore();
     final session = await _session(store);
-    final created = await HabitsCommands(
-      session.service.habitsStore,
-    ).create(name: '每日步行');
+    final created = await HabitsCommands(session.service.habitsStore)
+        .create(name: '每日步行');
     final result = created.data! as Map<String, dynamic>;
     final habit = result['habit']! as Map<String, dynamic>;
     final container = ProviderContainer(
@@ -141,7 +136,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('历史日历只读，今天可打卡与撤销并按新状态回算连续天数', (tester) async {
+  testWidgets('历史日历可补卡和撤销，今天打卡保持简洁', (tester) async {
     final store = FakeRawStore();
     final session = await _session(store);
     coreNow = () => DateTime(2026, 12, 6, 9);
@@ -170,9 +165,8 @@ void main() {
         child: MaterialApp(
           theme: buildTheme(AppTokens.dark),
           builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
           home: ModuleDetailPage(module: DataCenterModule.habits, id: id),
@@ -181,8 +175,9 @@ void main() {
     );
     await _settle(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('连续 2 天'), findsOneWidget);
-    expect(find.text('历史日期仅供查看，打卡和撤销只作用于今天。'), findsOneWidget);
+    expect(find.text('连续 2 天'), findsNothing);
+    expect(find.text('历史日期仅供查看，打卡和撤销只作用于今天。'), findsNothing);
+    expect(find.byKey(const Key('dc-detail-edit')), findsOneWidget);
 
     final scrollable = find
         .descendant(
@@ -198,56 +193,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: historyCell, matching: find.byType(InkWell)),
-      findsNothing,
+      findsOneWidget,
     );
     store.writeLog.clear();
     await tester.tap(historyCell);
     await _settle(tester);
     expect(
       store.writeLog.where((key) => key == StorageKeys.habits),
-      isEmpty,
-      reason: '历史日期只读，点击不写盘',
+      isNotEmpty,
+      reason: '历史日期可以切换打卡状态',
+    );
+    expect(
+      (await session.service.habitsStore.loadState()).checkins.map(
+        (c) => c.dateKey,
+      ),
+      isNot(contains('2026-12-07')),
     );
 
-    final checkInButton = find.text('今天打卡');
-    await tester.scrollUntilVisible(
-      checkInButton,
-      180,
-      scrollable: scrollable,
-    );
-    await tester.tap(checkInButton);
+    final dailyToggle = find.byKey(const Key('habit-daily-toggle'));
+    await tester.scrollUntilVisible(dailyToggle, 180, scrollable: scrollable);
+    await tester.tap(dailyToggle);
     await _settle(tester);
-    expect(find.text('今天已打卡。'), findsOneWidget);
+    expect(find.text('今天已打卡。'), findsNothing);
     expect(
       (await session.service.habitsStore.loadState()).checkins.map(
         (c) => c.dateKey,
       ),
       containsAll(<String>['2026-12-06', '2026-12-07', '2026-12-08']),
     );
-    expect(
-      find.text('连续 3 天'),
-      findsOneWidget,
-      reason: '今天打卡后连续天数把今天计入',
-    );
+    expect(find.text('连续 3 天'), findsNothing);
 
-    final undoButton = find.text('撤销今天打卡');
-    await tester.scrollUntilVisible(undoButton, 180, scrollable: scrollable);
-    await tester.drag(scrollable, const Offset(0, -160));
-    await tester.pumpAndSettle();
-    await tester.tap(undoButton);
+    await tester.ensureVisible(dailyToggle);
+    await tester.tap(dailyToggle);
     await _settle(tester);
-    expect(find.text('已撤销今天打卡。'), findsOneWidget);
+    expect(find.text('已撤销今天打卡。'), findsNothing);
     expect(
       (await session.service.habitsStore.loadState()).checkins.map(
         (c) => c.dateKey,
       ),
       isNot(contains('2026-12-08')),
     );
-    expect(
-      find.text('连续 2 天'),
-      findsOneWidget,
-      reason: '撤销今天后按昨日向前重算',
-    );
+    expect(find.text('连续 2 天'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -282,36 +268,35 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(find.text('今天已打卡'), findsOneWidget);
+    final dailyToggle = find.byKey(const Key('habit-daily-toggle'));
+    expect(
+      find.descendant(
+        of: dailyToggle,
+        matching: find.byIcon(Icons.check_circle),
+      ),
+      findsOneWidget,
+    );
     final scrollable = find
         .descendant(
           of: find.byType(ModuleDetailPage),
           matching: find.byType(Scrollable),
         )
         .first;
-    await tester.scrollUntilVisible(
-      find.text('今天打卡'),
-      180,
-      scrollable: scrollable,
-    );
-    expect(find.text('今天打卡'), findsOneWidget);
+    await tester.scrollUntilVisible(dailyToggle, 180, scrollable: scrollable);
 
     now = DateTime(2026, 12, 9);
     coreNow = () => now;
     await tester.pump(const Duration(seconds: 1));
     await _settle(tester);
-    await tester.scrollUntilVisible(
-      find.text('今天未打卡'),
-      -180,
-      scrollable: scrollable,
+    expect(
+      find.descendant(
+        of: dailyToggle,
+        matching: find.byIcon(Icons.radio_button_unchecked),
+      ),
+      findsOneWidget,
     );
-    expect(find.text('今天未打卡'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('今天打卡'),
-      180,
-      scrollable: scrollable,
-    );
-    await tester.tap(find.text('今天打卡'));
+    await tester.ensureVisible(dailyToggle);
+    await tester.tap(dailyToggle);
     await _settle(tester);
     expect(
       (await session.service.habitsStore.loadState()).checkins.map(

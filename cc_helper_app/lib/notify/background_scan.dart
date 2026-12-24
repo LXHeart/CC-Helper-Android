@@ -34,6 +34,7 @@ import 'alert_payload_codec.dart';
 import 'alert_storage_adapter.dart';
 import 'daily_ritual_trigger.dart' show scheduleDailyRitualAlarms;
 import 'dnd_window.dart';
+import 'habit_reminder.dart' show syncHabitReminders;
 import 'notification_service.dart';
 import 'notify_copy.dart';
 import 'notify_gateway.dart' show NotifyGateway;
@@ -189,6 +190,7 @@ Future<void> runHeadlessScan() async {
     session: boot.session,
     settingsPrefs: settingsPrefs,
   );
+  await syncHabitReminders(boot.session.service.habitsStore);
   // P1-C（PA-2B 步骤 5）：**定时任务到期检查**段——扫描是定时任务的触发源
   //   ②（每日定时点）③（周期兜底），与 todo 段同一自举会话、互不阻断
   //   （段内自成 try/catch，失败留给下一次扫描）。

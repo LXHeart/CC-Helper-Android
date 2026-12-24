@@ -123,7 +123,7 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
         SettingsRow(
           title: '版本',
           icon: 'info',
-          valueText: _version ?? kAppVersion,
+          valueText: (_version ?? kAppVersion).split('+').first,
           showChevron: false,
         ),
         SettingsRow(

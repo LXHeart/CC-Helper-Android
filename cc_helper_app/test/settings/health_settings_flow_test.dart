@@ -76,7 +76,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  testWidgets('健康设置进入真实体重与睡眠记录，切单位只改显示', (tester) async {
+  testWidgets('健康设置进入真实记录并说明 Health Connect 接入方式', (tester) async {
     final (raw, session) = await _session();
     final today = _dateKey(coreToday());
     await PersistedWeightRepository(session: session)
@@ -101,9 +101,11 @@ void main() {
 
     expect(find.byType(HealthSettingsPage), findsOneWidget);
     expect(find.text('设置 · 健康'), findsOneWidget);
-    expect(find.text('管理手动健康记录，并查看手表接入状态。'), findsOneWidget);
-    expect(find.text('未连接'), findsOneWidget);
-    expect(find.text('手动记录体重与睡眠'), findsOneWidget);
+    expect(find.text('管理手动健康记录，并通过 Health Connect 读取设备睡眠与步数。'), findsOneWidget);
+    expect(find.text('手动记录'), findsOneWidget);
+    expect(find.text('数据接入方式'), findsOneWidget);
+    expect(find.text('欢太健康 → Health Connect'), findsOneWidget);
+    expect(find.text('手机暂不支持'), findsOneWidget);
 
     await tester.tap(find.text('体重记录'));
     await tester.pumpAndSettle();
@@ -149,7 +151,7 @@ void main() {
     expect(find.text('65.0 公斤'), findsNothing);
   });
 
-  testWidgets('OPPO Watch 2 说明页只展示未接入边界，不造同步或读数', (tester) async {
+  testWidgets('OPPO Watch 2 说明页展示接入路径，不伪造授权或读数', (tester) async {
     final (_, session) = await _session();
     await _pumpSettings(tester, session);
 
@@ -162,21 +164,26 @@ void main() {
 
     expect(find.byType(WearablesSettingsPage), findsOneWidget);
     expect(find.text('OPPO Watch 2 数据接入'), findsOneWidget);
-    expect(find.text('当前应用未接入手表数据，健康记录仍由手动输入。'), findsOneWidget);
-    expect(find.text('连接状态'), findsOneWidget);
-    expect(find.text('未连接'), findsOneWidget);
-    expect(find.text('当前健康记录'), findsOneWidget);
-    expect(find.text('体重与睡眠可手动添加'), findsOneWidget);
-    expect(find.text('接入说明'), findsOneWidget);
-    expect(find.text('应用当前没有读取欢太健康数据的功能'), findsOneWidget);
-    expect(find.text('可评估的数据'), findsOneWidget);
-    expect(find.text('运动、活动量、心率与睡眠，取决于欢太健康的共享接口和系统授权'), findsOneWidget);
-    expect(find.text('下一步'), findsOneWidget);
-    expect(find.text('先确认欢太健康可用的授权与数据通道，再决定接入范围'), findsOneWidget);
+    expect(
+      find.text(
+        'OPPO Watch 先通过欢太健康把睡眠和步数同步到手机，CC 再通过 Android Health Connect 读取。',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('设备数据 · Health Connect'), findsOneWidget);
+    expect(find.text('接入状态'), findsOneWidget);
+    expect(find.text('手机暂不支持'), findsOneWidget);
+    expect(find.text('当前手机没有可用的 Health Connect'), findsOneWidget);
+    expect(find.text('准备工作'), findsOneWidget);
+    expect(find.text('在欢太健康中开启与手机健康数据的共享'), findsOneWidget);
+    expect(find.text('支持范围'), findsOneWidget);
+    expect(find.text('读取睡眠和步数，睡眠可同步到现有健康记录'), findsOneWidget);
     expect(find.textContaining('上次同步'), findsNothing);
     expect(find.textContaining('步数：'), findsNothing);
     expect(find.textContaining('心率：'), findsNothing);
     expect(find.textContaining('已连接'), findsNothing);
+    expect(find.text('未连接'), findsNothing);
+    expect(find.text('已授权'), findsNothing);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

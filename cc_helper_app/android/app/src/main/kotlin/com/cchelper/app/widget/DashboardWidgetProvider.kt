@@ -29,20 +29,21 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
     override fun buildViews(context: Context, projection: JSONObject?, capacity: Int, appWidgetId: Int, config: WidgetInstanceConfig): RemoteViews {
         val p = paletteOf(projection).withStyle(config.style)
         val dash = projection?.optJSONObject("dashboard")
+        if (kind == "habit") return singleHabit(context, projection, config.habitId, appWidgetId, p)
         val views = RemoteViews(context.packageName, layoutId)
         val configure = configureIntent(context, appWidgetId)
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
-            when (kind) { "overview" -> 344; "habit", "spend" -> 160; else -> 216 })
+            when (kind) { "overview" -> 344; "spend" -> 160; else -> 216 })
         val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-        val compact = kind in setOf("habit", "spend") && height < 220 * scale
+        val compact = kind == "spend" && height < 220 * scale
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, if (compact) 110 else 250)
         val narrowHeader = compact && width < 142 * scale
         views.setInt(R.id.dashboard_content, "setGravity", if (compact) android.view.Gravity.CENTER_VERTICAL else android.view.Gravity.TOP)
         views.setViewVisibility(R.id.dashboard_subtitle, if (compact) View.GONE else View.VISIBLE)
-        views.setViewVisibility(R.id.widget_footer, if (compact) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_footer, View.GONE)
         views.styleCard(p, widgetKind, context, appWidgetId)
-        views.setTextViewText(R.id.widget_title, if (narrowHeader && kind == "habit") "习惯" else titleFor(kind))
+        views.setTextViewText(R.id.widget_title, titleFor(kind))
         views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (narrowHeader) 12f else 15f)
         val day = projection?.optString("dateKey")?.takeLast(2)?.toIntOrNull()
         val showDay = kind == "overview" && day != null && p.style == WidgetStyle.PAPER && scale <= 1.1f
@@ -63,7 +64,6 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
         val grouping = if (config.grouping == "followApp") dash?.optString("grouping", "module") ?: "module" else config.grouping
         val scheduleTarget = "schedule?range=${config.range}&grouping=$grouping"
         val mainTarget = when (kind) {
-            "habit" -> if (config.habitId.isEmpty()) "habits" else "habits:${config.habitId}"
             "spend" -> ledgerTarget(dash?.optJSONObject("ledger"), config.spendRange)
             else -> scheduleTarget
         }
@@ -75,15 +75,8 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
             return views
         }
         val stale = isStale(projection)
-        val updated = projection.optLong("computedAtMillis", 0)
-        val date = java.util.Date(updated)
-        val dateText = android.text.format.DateFormat.getDateFormat(context).format(date)
-        val timeText = android.text.format.DateFormat.getTimeFormat(context).format(date)
-        views.setTextViewText(R.id.widget_footer, if (updated <= 0) "" else if (stale) "上次计算 $dateText $timeText · 打开更新" else "更新 $dateText $timeText")
-        if (kind == "habit") {
-            views.setTextViewText(R.id.dashboard_subtitle, dash.optJSONObject("habits")?.optString("dateKey", "") ?: "")
-            views.addView(R.id.dashboard_content, habitView(context, dash.optJSONObject("habits"), config.habitId, p, configure, stale, compact, views))
-        } else if (kind == "spend") {
+        views.setTextViewText(R.id.widget_footer, "")
+        if (kind == "spend") {
             views.addView(R.id.dashboard_content, spendView(context, dash.optJSONObject("ledger"), config.spendRange, p, compact, stale, views))
         } else {
             val range = dash.optJSONObject("schedule")?.optJSONObject(config.range)
@@ -129,6 +122,34 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
         return views
     }
 
+    private fun singleHabit(context: Context, projection: JSONObject?, id: String, widgetId: Int, p: WidgetPalette): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_single_habit)
+        views.styleCard(p, "habit", context, widgetId)
+        val habits = projection?.optJSONObject("dashboard")?.optJSONObject("habits")
+        val rows = habits?.optJSONArray("rows") ?: JSONArray()
+        val row = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
+        val stale = projection == null || isStale(projection) || habits?.optString("status") !in setOf("ok", "empty")
+        val done = !stale && row?.optBoolean("doneToday") == true
+        val name = when {
+            stale -> "打开更新"
+            row == null -> "选择习惯"
+            stringOrEmpty(row, "writeError").isNotEmpty() -> "点击重试"
+            else -> row.optString("name")
+        }
+        val tap = when {
+            stale -> deepLink(context, "habits", null)
+            row == null -> configureIntent(context, widgetId)
+            else -> actionIntent(context, if (done) "habit.undoCheckin" else "habit.checkin", id)
+        }
+        val red = if (Color.luminance(p.surface) < .45f) Color.rgb(255, 111, 119) else Color.rgb(203, 43, 54)
+        views.setInt(R.id.single_icon, "setColorFilter", if (done) red else p.blueD)
+        views.setTextViewText(R.id.single_label, name)
+        views.setTextColor(R.id.single_label, p.text)
+        views.setContentDescription(R.id.widget_root, if (stale || row == null) name else name + if (done) "，撤销打卡" else "，打卡")
+        views.setOnClickPendingIntent(R.id.widget_root, tap)
+        return views
+    }
+
     private fun scheduleRow(context: Context, data: JSONObject, p: WidgetPalette, stale: Boolean, index: Int): RemoteViews {
         val row = RemoteViews(context.packageName, R.layout.widget_dashboard_row)
         row.styleRow(context, R.id.dashboard_row_root, p.rowSurface(kind, index))
@@ -160,10 +181,9 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
         return row
     }
 
-    private fun habitView(context: Context, habits: JSONObject?, id: String, p: WidgetPalette, configure: PendingIntent, stale: Boolean, compact: Boolean, header: RemoteViews? = null): RemoteViews {
+    private fun habitView(context: Context, habits: JSONObject?, id: String, p: WidgetPalette, configure: PendingIntent, stale: Boolean, compact: Boolean): RemoteViews {
         val view = RemoteViews(context.packageName, R.layout.widget_dashboard_habit)
-        val single = kind == "habit"
-        view.styleRow(context, R.id.dashboard_habit_root, if (single) Color.TRANSPARENT else p.rowSurface("habit", 0))
+        view.styleRow(context, R.id.dashboard_habit_root, p.rowSurface("habit", 0))
         val status = habits?.optString("status", "readError") ?: "readError"
         val rows = habits?.optJSONArray("rows") ?: JSONArray()
         val row = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
@@ -178,19 +198,8 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
             done -> "今天已打卡"
             else -> "今天未打卡"
         }
-        view.setViewVisibility(R.id.dashboard_habit_streak, if (compact) View.GONE else View.VISIBLE)
         view.setViewVisibility(R.id.dashboard_habit_status, if (compact && context.resources.configuration.fontScale > 1.35f) View.GONE else View.VISIBLE)
         val failed = status == "readError" || (available && stringOrEmpty(row!!, "writeError").isNotEmpty())
-        val decorated = single && available && !failed && !stale && context.resources.configuration.fontScale <= 1.1f
-        val showLeaves = decorated && p.style == WidgetStyle.PAPER
-        view.setViewVisibility(R.id.habit_leaves, if (showLeaves) View.VISIBLE else View.GONE)
-        if (showLeaves) {
-            val count = row!!.optInt("streak").coerceIn(0, 5)
-            val leaves = listOf(R.id.leaf1, R.id.leaf2, R.id.leaf3, R.id.leaf4, R.id.leaf5)
-            for ((index, leaf) in leaves.withIndex()) {
-                view.setInt(leaf, "setColorFilter", if (index < count) p.blueD else p.line)
-            }
-        }
         val compressedStatus = compact && context.resources.configuration.fontScale > 1.35f
         val compactName = when {
             status == "readError" -> "读取失败"
@@ -201,31 +210,9 @@ abstract class DashboardWidgetProvider(private val kind: String) : CcWidgetProvi
         view.setTextViewText(R.id.dashboard_habit_name, if (compressedStatus) compactName else name)
         if (compressedStatus) view.setTextViewTextSize(R.id.dashboard_habit_name, android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
         view.setTextColor(R.id.dashboard_habit_name, p.text)
-        val streak = row?.optInt("streak") ?: 0
-        if (header != null && available && !failed) {
-            header.setTextViewText(R.id.widget_title, name)
-            view.setViewVisibility(R.id.dashboard_habit_name, View.GONE)
-        }
-        val halo = decorated && p.style == WidgetStyle.DUSK
-        if (halo) {
-            view.setViewVisibility(R.id.habit_halo, View.VISIBLE)
-            view.setTextColor(R.id.habit_halo, p.text)
-            view.setTextViewText(R.id.habit_halo, "连续\n$streak 天")
-            view.setViewVisibility(R.id.dashboard_habit_status, View.GONE)
-            view.setViewVisibility(R.id.dashboard_habit_streak, View.GONE)
-        }
-        if (decorated && p.style == WidgetStyle.MOSAIC) {
-            view.setTextViewTextSize(R.id.dashboard_habit_status, android.util.TypedValue.COMPLEX_UNIT_SP, 19f)
-        }
-        val showStreak = compact && available && !failed && !stale
-        view.setTextViewText(R.id.dashboard_habit_status, if (showStreak) "连续 $streak 天" else message)
+        view.setTextViewText(R.id.dashboard_habit_status, message)
         view.setTextColor(R.id.dashboard_habit_status, if (failed) p.danger else p.textSub)
-        if (showLeaves) {
-            view.setTextViewTextSize(R.id.dashboard_habit_status, android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
-        }
-        view.setTextViewText(R.id.dashboard_habit_streak, if (available) "连续 ${row!!.optInt("streak")} 天" else "每张卡片可以选不同习惯")
-        view.setTextColor(R.id.dashboard_habit_streak, p.textSub)
-        val label = if (status == "readError") "打开重试" else if (!available) "选择习惯" else if (stale) "打开更新" else if (done) "撤销打卡" else "打卡"
+        val label = if (status == "readError") "打开重试" else if (!available) "选择习惯" else if (stale) "打开更新" else if (done) "撤销" else "打卡"
         view.setTextViewText(R.id.dashboard_habit_action_label, label)
         view.setTextColor(R.id.dashboard_habit_action_label, if (done) p.blueD else Color.WHITE)
         view.setInt(R.id.dashboard_habit_action_bg, "setColorFilter", if (done) p.block2 else p.blue)
@@ -321,12 +308,12 @@ class QuickActionsWidgetProvider : CcWidgetProvider() {
         val views = RemoteViews(context.packageName, layoutId)
         val p = paletteOf(projection).withStyle(config.style)
         views.styleCard(p, widgetKind, context, appWidgetId)
-        val roots = listOf(R.id.quick_ledger, R.id.quick_todo, R.id.quick_notes, R.id.quick_tools)
-        val patches = listOf(R.id.quick_ledger_patch, R.id.quick_todo_patch, R.id.quick_notes_patch, R.id.quick_tools_patch)
-        val plates = listOf(R.id.quick_ledger_plate, R.id.quick_todo_plate, R.id.quick_notes_plate, R.id.quick_tools_plate)
-        val icons = listOf(R.id.quick_ledger_icon, R.id.quick_todo_icon, R.id.quick_notes_icon, R.id.quick_tools_icon)
-        val labels = listOf(R.id.quick_ledger_label, R.id.quick_todo_label, R.id.quick_notes_label, R.id.quick_tools_label)
-        val targets = listOf("create?module=ledger", "create?module=todo", "create?module=notes", "tools")
+        val roots = listOf(R.id.quick_ledger, R.id.quick_todo, R.id.quick_notes, R.id.quick_tools, R.id.quick_voice)
+        val patches = listOf(R.id.quick_ledger_patch, R.id.quick_todo_patch, R.id.quick_notes_patch, R.id.quick_tools_patch, R.id.quick_voice_patch)
+        val plates = listOf(R.id.quick_ledger_plate, R.id.quick_todo_plate, R.id.quick_notes_plate, R.id.quick_tools_plate, R.id.quick_voice_plate)
+        val icons = listOf(R.id.quick_ledger_icon, R.id.quick_todo_icon, R.id.quick_notes_icon, R.id.quick_tools_icon, R.id.quick_voice_icon)
+        val labels = listOf(R.id.quick_ledger_label, R.id.quick_todo_label, R.id.quick_notes_label, R.id.quick_tools_label, R.id.quick_voice_label)
+        val targets = listOf("create?module=ledger", "create?module=todo", "create?module=notes", "tools", "voice")
         for (i in roots.indices) {
             views.setViewVisibility(patches[i], if (p.style == WidgetStyle.MOSAIC) View.VISIBLE else View.GONE)
             views.setInt(patches[i], "setColorFilter", p.rowSurface(widgetKind, i))

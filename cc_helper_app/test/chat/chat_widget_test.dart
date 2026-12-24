@@ -578,7 +578,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
-      expect(find.text('正在处理…'), findsOneWidget);
+      expect(find.text('正在思考…'), findsOneWidget);
 
       // 处理中继续发送 → 第二条带「排队中」胶囊。
       await tester.enterText(find.byKey(const Key('chat-input')), '第二条');

@@ -319,11 +319,7 @@ class NotesWidgetProvider : CcWidgetProvider() {
                 RowSpec(
                     rowId = id,
                     title = title,
-                    subtitle = row.optLong("updatedAt", 0L).takeIf { it > 0L }?.let {
-                        val date = java.text.SimpleDateFormat("MM-dd", java.util.Locale.ROOT)
-                            .format(java.util.Date(it))
-                        context.getString(R.string.widget_updated_at, date)
-                    } ?: "",
+                    subtitle = "",
                     titleColor = palette.text,
                     subtitleColor = palette.textSub,
                     dangerColor = palette.danger,
@@ -368,11 +364,7 @@ class HabitsWidgetProvider : CcWidgetProvider() {
                     RowSpec(
                         rowId = id,
                         title = name,
-                        subtitle = if (doneToday) {
-                            context.getString(R.string.widget_habit_done, row.optInt("streak", 0))
-                        } else {
-                            context.getString(R.string.widget_habit_not_done, row.optInt("streak", 0))
-                        },
+                        subtitle = if (doneToday) "今天已打卡" else "今天未打卡",
                         titleColor = palette.text,
                         subtitleColor = if (doneToday) palette.okColor else palette.textSub,
                         dangerColor = palette.danger,
@@ -393,39 +385,18 @@ class HabitsWidgetProvider : CcWidgetProvider() {
         spec: RowSpec,
         palette: WidgetPalette,
     ) {
-        if (!spec.doneToday) {
-            // 未打卡 =「打卡」蓝实底钮（白底静态资源 + blue 染色 + 白字），
-            // 点击 = 打卡（写失败时同一按钮即重试入口）。
-            views.setViewVisibility(R.id.widget_habit_check, View.VISIBLE)
-            views.setViewVisibility(R.id.widget_habit_check_done, View.GONE)
-            views.setViewVisibility(R.id.widget_undo_on, View.GONE)
-            views.setInt(R.id.widget_habit_check_bg, "setColorFilter", palette.blue)
-            views.setTextViewText(
-                R.id.widget_habit_check_label,
-                context.getString(R.string.widget_habit_checkin),
-            )
-            views.setTextColor(R.id.widget_habit_check_label, Color.WHITE)
-            views.setOnClickPendingIntent(
-                R.id.widget_habit_check,
-                actionIntent(context, ACTION_HABIT_CHECKIN, spec.rowId),
-            )
-        } else {
-            // 已打卡 =「已打卡」灰底钮（block2 染色 + text2 字，不可点）+
-            // 「撤销」链接（当天可撤、无窗口，命令层裁决）。
-            views.setViewVisibility(R.id.widget_habit_check, View.GONE)
-            views.setViewVisibility(R.id.widget_habit_check_done, View.VISIBLE)
-            views.setInt(R.id.widget_habit_check_done_bg, "setColorFilter", palette.block2)
-            views.setTextViewText(
-                R.id.widget_habit_check_done_label,
-                context.getString(R.string.widget_habit_checkin_done),
-            )
-            views.setTextColor(R.id.widget_habit_check_done_label, palette.text2)
-            views.setViewVisibility(R.id.widget_undo_on, View.VISIBLE)
-            views.setTextColor(R.id.widget_undo_on, palette.blueD)
-            views.setOnClickPendingIntent(
-                R.id.widget_undo_on,
-                actionIntent(context, ACTION_HABIT_UNDO_CHECKIN, spec.rowId),
-            )
+        val done = spec.doneToday
+        views.setViewVisibility(R.id.widget_habit_check, View.VISIBLE)
+        views.setInt(R.id.widget_habit_check_bg, "setColorFilter", if (done) palette.block2 else palette.blue)
+        views.setTextViewText(R.id.widget_habit_check_label, context.getString(
+            if (done) R.string.widget_habit_undo else R.string.widget_habit_checkin))
+        views.setTextColor(R.id.widget_habit_check_label, if (done) palette.text2 else Color.WHITE)
+        views.setOnClickPendingIntent(R.id.widget_habit_check, actionIntent(context,
+            if (done) ACTION_HABIT_UNDO_CHECKIN else ACTION_HABIT_CHECKIN, spec.rowId))
+        if (done) {
+            val title = android.text.SpannableString(spec.title)
+            title.setSpan(android.text.style.StrikethroughSpan(), 0, title.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            views.setTextViewText(R.id.widget_row_title, title)
         }
         bindRowFail(context, views, spec, palette.danger)
     }

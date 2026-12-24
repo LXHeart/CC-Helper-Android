@@ -34,9 +34,8 @@ import org.json.JSONObject
  *   · 投影文件缺失 → 「打开应用后更新」中性占位（不是 0 值假数据）；
  *   · 域 `errors[domain]` = empty → 空态文案；readError → 「读取失败」（不伪装空）；
  *   · 域 ok 但 rows 少于 total → 尾注「另有 N 条，打开查看」；
- *   · computedAt = 唯一新鲜度来源（「更新于」），周期重画同一份旧摘要不改此时间；
- *   · dateKey ≠ 设备今天（或 zone 变了）→ 明示「上次计算于 X，可能不是当前数据」，
- *     不只换月份标签；
+ *   · 卡片不展示计算日期和时间，周期重画不改动旧快照；
+ *   · dateKey ≠ 设备今天（或 zone 变了）→ 明示「可能不是当前数据」，引导打开更新；
  *   · 色值来自投影 theme（应用令牌真源，Dart 侧解析三档后随投影下发；方向 C
  *     增补 blue/blueD/faint/block2/text2 五键）；
  *     投影缺失时的占位布局用 values/values-night 双套资源（跟随系统深浅）。
@@ -208,8 +207,10 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         views.setInt(R.id.widget_header_line, "setBackgroundColor", palette.line)
         views.setViewVisibility(R.id.widget_header_line, if (palette.style == WidgetStyle.PAPER) View.VISIBLE else View.INVISIBLE)
         views.setOnClickPendingIntent(R.id.widget_title, open)
+        // 卡片不显示计算时间，避免把旧快照的时间误读成内容更新时间。
         views.setTextColor(R.id.widget_footer, palette.textSub)
-        if (available && projection != null) {
+        views.setViewVisibility(R.id.widget_footer, View.GONE)
+        if (available) {
             renderDomain(context, views, projection, capacity, palette)
         } else {
             val message = when {
@@ -234,15 +235,15 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         }
         if (projection == null) return views
 
-        // 页脚 = computedAt（真实计算时刻；周期重画同一份旧摘要不改此时间）+
-        // 跨日/跨月/跨时区未重算 → 明示「上次计算于 X」，不只换标签（§6.4）+
+        // 页脚只保留状态说明，不展示计算日期和时间。
+        // 跨日/跨月/跨时区未重算时提示打开更新，并保留撤销/写入失败说明。
         // 方向 C 状态脚注（撤销窗口 / 置灰 / 写失败说明，§5.2 widget-states）。
-        val computedAtMillis = projection.optLong("computedAtMillis", 0L)
-        var footer = footerText(context, projection, computedAtMillis)
-        footerSuffix(context, projection, System.currentTimeMillis())?.let { suffix ->
-            footer = if (footer.isEmpty()) suffix else "$footer · $suffix"
+        val footer = listOfNotNull(staleNote(context, projection),
+            footerSuffix(context, projection, System.currentTimeMillis())).joinToString(" · ")
+        if (footer.isNotEmpty()) {
+            views.setTextViewText(R.id.widget_footer, footer)
+            views.setViewVisibility(R.id.widget_footer, View.VISIBLE)
         }
-        views.setTextViewText(R.id.widget_footer, footer)
         return views
     }
 
@@ -357,22 +358,6 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         return if (more > 0) context.getString(R.string.widget_more, more) else ""
     }
 
-    /** 页脚文案（更新于 computedAt + 可选陈旧标注）。 */
-    private fun footerText(
-        context: Context,
-        projection: JSONObject,
-        computedAtMillis: Long,
-    ): String {
-        if (computedAtMillis <= 0) return ""
-        val updated = context.getString(
-            R.string.widget_updated_at,
-            formatMillis(context, computedAtMillis),
-        )
-        val stale = staleNote(context, projection)
-        return if (stale.isNullOrEmpty()) updated else "$updated · $stale"
-    }
-
-    /** 陈旧标注（dateKey ≠ 设备今天 或 zone ≠ 设备时区 → 明示「上次计算」，§6.4）。 */
     private fun staleNote(context: Context, projection: JSONObject): String? {
         val dateKey = projection.optString("dateKey", "")
         val zone = projection.optString("zone", "")
@@ -398,33 +383,6 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         return "${c.get(java.util.Calendar.YEAR)}-" +
             two(c.get(java.util.Calendar.MONTH) + 1) + "-" +
             two(c.get(java.util.Calendar.DAY_OF_MONTH))
-    }
-
-    /**
-     * computedAt → 「日期 + 时刻」文本（**含日期**，S04-4）。
-     *
-     * ⚠️ **批 10 S10-7 · S04-4（一致性修复）**：早期只用
-     *   `DateFormat.getTimeFormat(context)` → 输出「8:33 PM」式**纯时刻**。
-     *   design-spec §6.4 要求「更新于 = 真实数据计算时间 computedAt（**含日期**
-     *   与必要时区）」；陈旧态下页脚会拼成
-     *   「更新于 8:33 PM · 上次计算于 2026-11-27，可能不是当前数据」——前半句
-     *   没有日期，**易被读成当天时刻**（正是要防的误读）。
-     *   → 改为 **`getDateFormat` + `getTimeFormat` 按 locale 拼接**（不写死
-     *     `M/d HH:mm`：跟随用户系统 locale 的日期/时间顺序与 12/24 小时制，
-     *     与系统其余位置一致）。
-     *   资源占位符不变（`widget_updated_at` 仍是 `更新于 %1$s`）。
-     */
-    private fun formatMillis(context: Context, millis: Long): String {
-        return try {
-            val date = java.util.Date(millis)
-            val dateText = android.text.format.DateFormat.getDateFormat(context).format(date)
-            val timeText = android.text.format.DateFormat.getTimeFormat(context).format(date)
-            // ⚠️ 少数 locale 的 getDateFormat 已含年份外的完整日期 → 两段拼起来
-            //   一定同时有日期与时刻（重复分隔符用单空格，不引入新资源串）。
-            "$dateText $timeText"
-        } catch (error: Exception) {
-            millis.toString()
-        }
     }
 
     private fun parseColor(hex: String, fallback: Int): Int {

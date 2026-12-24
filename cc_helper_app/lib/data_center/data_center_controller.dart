@@ -190,7 +190,8 @@ class DataCenterRevisionNotifier extends Notifier<int> {
 }
 
 /// 聊天命令和任务中心共享定时任务变更。
-final NotifierProvider<DataCenterRevisionNotifier, int> scheduledTaskRevisionProvider =
+final NotifierProvider<DataCenterRevisionNotifier, int>
+scheduledTaskRevisionProvider =
     NotifierProvider<DataCenterRevisionNotifier, int>(
       () => DataCenterRevisionNotifier(StorageChangeScope.scheduledTasks),
     );
@@ -897,6 +898,8 @@ final FutureProvider<DataCenterRead<SleepListData>> sleepListProvider =
                       ? RecordSource.voice
                       : record.source == 'chat'
                       ? RecordSource.chat
+                      : record.source == 'health_connect'
+                      ? RecordSource.device
                       : RecordSource.manual,
                   edited: record.edited,
                   createdAt: record.createdAt,

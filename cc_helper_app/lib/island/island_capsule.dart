@@ -58,10 +58,10 @@ class IslandCapsule extends ConsumerWidget {
         onTap: onTap,
         child: Container(
           key: const Key('island-capsule'),
-          constraints: BoxConstraints(
-            minHeight: 46,
-            maxWidth: MediaQuery.sizeOf(context).width * 0.82,
-          ),
+          width: (MediaQuery.sizeOf(context).width * 0.82)
+              .clamp(220.0, 286.0)
+              .toDouble(),
+          constraints: const BoxConstraints(minHeight: 46),
           padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
           decoration: BoxDecoration(
             color: tokens.color('island'),
@@ -74,38 +74,51 @@ class IslandCapsule extends ConsumerWidget {
             children: <Widget>[
               BrandCard(size: 32, circle: true, role: imageRole),
               const SizedBox(width: 8),
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (caption != null)
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 700),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.35),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Column(
+                    key: ValueKey<String>('$caption|$title'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (caption != null)
+                        Text(
+                          caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.35,
+                            color: Color.lerp(
+                              tokens.color('chart-text'),
+                              tokens.color('ok'),
+                              0.3,
+                            ),
+                          ),
+                        ),
                       Text(
-                        caption,
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           height: 1.35,
-                          color: Color.lerp(
-                            tokens.color('chart-text'),
-                            tokens.color('ok'),
-                            0.3,
-                          ),
+                          fontWeight: FontWeight.w600,
+                          color: tokens.color('chart-text'),
                         ),
                       ),
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.color('chart-text'),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

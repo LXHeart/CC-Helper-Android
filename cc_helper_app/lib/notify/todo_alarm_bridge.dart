@@ -45,6 +45,7 @@ import '../bootstrap.dart';
 import '../core_logic/core/core.dart';
 import '../settings/settings_models.dart' show resolveTodoDefaultTiming;
 import '../settings/settings_store.dart';
+import 'habit_reminder.dart' show runHabitReminderAlarm, syncHabitReminders;
 import 'daily_ritual_trigger.dart'
     show
         DailyRitualAlarmDeps,
@@ -114,6 +115,8 @@ class TodoAlarmPayload {
     this.generation,
     this.event,
     this.dateKey,
+    this.habitId,
+    this.reminderMinute,
   });
 
   /// 触发源（[kTodoAlarmSources] 闭集）。
@@ -136,6 +139,12 @@ class TodoAlarmPayload {
   /// 待办 / 日程闹钟**不带**（它们的当日性由账与版本号把关）。
   final String? dateKey;
 
+  /// 习惯提醒所指向的习惯 id（仅习惯提醒填充）。
+  final String? habitId;
+
+  /// 习惯提醒时刻，表示本地零点起的分钟数（仅习惯提醒填充）。
+  final int? reminderMinute;
+
   /// 编码为 JSON 串（原生 Intent extra 与 headless 通道共用同一格式）。
   String encode() => jsonEncode(<String, Object?>{
     'source': source,
@@ -144,6 +153,8 @@ class TodoAlarmPayload {
     if (generation != null) 'generation': generation,
     if (event != null) 'event': event,
     if (dateKey != null) 'dateKey': dateKey,
+    if (habitId != null) 'habitId': habitId,
+    if (reminderMinute != null) 'reminderMinute': reminderMinute,
   });
 
   /// 从 JSON 串解码（不认识 / 缺 source → null，不猜）。
@@ -165,6 +176,10 @@ class TodoAlarmPayload {
         dateKey: decoded['dateKey'] is String
             ? decoded['dateKey'] as String
             : null,
+        habitId: decoded['habitId'] is String
+            ? decoded['habitId'] as String
+            : null,
+        reminderMinute: intOf(decoded['reminderMinute']),
       );
     } on Object {
       return null;
@@ -407,6 +422,9 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
   try {
     await resolved.publisher.ensureReady();
     if (payload.source == 'alarm') {
+      if (payload.habitId != null) {
+        return await runHabitReminderAlarm(payload, resolved);
+      }
       // PA-2A 步骤 6：仪式闹钟（`ritual:<phase>`）在发布门**之前**分流——仪式
       //   不进待办提醒账、不过八关（八关绑定 deadlineRevision / generation /
       //   待办对象，仪式不适用）；发布仍走 NotifyGateway 既有通道。
@@ -457,6 +475,15 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
       );
     } on Object {
       // 兜底失败不反推（下次到点 / 启动 / 开机对账会补齐）。
+    }
+    try {
+      await syncHabitReminders(
+        resolved.session.service.habitsStore,
+        bridge: resolved.bridge,
+        clock: resolved.now,
+      );
+    } on Object {
+      // 习惯重排失败不影响其他对账结果，下次启动或扫描会重试。
     }
     return <String, Object?>{
       'ok': true,

@@ -39,6 +39,7 @@ import '../data_center/data_center_models.dart' show DataCenterModule;
 import '../data_center/module_detail_page.dart' show ModuleDetailPage;
 import '../data_center/module_list_page.dart' show ModuleListPage;
 import '../data_center/module_form_page.dart' show ModuleFormPage;
+import '../chat/voice_capture_page.dart' show VoiceCapturePage;
 import '../notify/todo_deep_link.dart' show todoDeepLinkNavigatorKey;
 import '../storage/change_signal.dart' show StorageChangeScope;
 import '../theme/app_theme.dart' show AppThemeMode;
@@ -112,6 +113,7 @@ class WidgetLaunchTarget {
     if (raw.isEmpty || raw.trim() != raw || raw.contains('#')) return null;
     if (!raw.contains('?')) {
       if (raw == 'tools') return const WidgetLaunchTarget('tools');
+      if (raw == 'voice') return const WidgetLaunchTarget('voice');
       if (raw == 'schedule') {
         return const WidgetLaunchTarget(
           'schedule',
@@ -431,6 +433,7 @@ class _Engine {
     final validSpecial =
         target.moduleKey == 'schedule' ||
         target.moduleKey == 'tools' ||
+        target.moduleKey == 'voice' ||
         target.createModule != null;
     if (module == null && !validSpecial) {
       _pendingLaunch = null;
@@ -462,8 +465,12 @@ class _Engine {
       return;
     }
     if (target.moduleKey == 'tools') {
+      navigator.push(IslandRoute<void>(builder: (_) => const LocalToolsPage()));
+      return;
+    }
+    if (target.moduleKey == 'voice') {
       navigator.push(
-        IslandRoute<void>(builder: (_) => const LocalToolsPage()),
+        IslandRoute<void>(builder: (_) => const VoiceCapturePage()),
       );
       return;
     }

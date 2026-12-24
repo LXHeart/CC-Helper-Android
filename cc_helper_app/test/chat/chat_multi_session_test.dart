@@ -1903,7 +1903,7 @@ void main() {
   });
 
   group('W6 上下文裁剪可见化', () {
-    testWidgets('超限轮次：报告带了 12 条、设置页与对话页提示都在场', (tester) async {
+    testWidgets('超限轮次：对话页不显示裁剪提示，设置页保留统计', (tester) async {
       final store = _storeWithChatEntries(14);
       final session = await _buildSession(store);
       final cacheRoot = await _createCacheRoot(tester);
@@ -1943,12 +1943,12 @@ void main() {
       expect(report.truncated, isTrue, reason: '14 条历史 + 当轮消息 > 12 条');
       expect(report.dropped, greaterThanOrEqualTo(3));
 
-      // 对话页截断提示行在场。
+      // 对话页不再展示本轮历史条数等组装细节。
       expect(
         find.byKey(const Key('chat-context-truncated-hint')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.textContaining('最早的'), findsOneWidget);
+      expect(find.textContaining('本轮只带了最近'), findsNothing);
 
       // 设置页「最近一次发送」行在场。
       await _openSettings(tester);

@@ -234,6 +234,7 @@ class SleepAddTool extends _SleepTool {
       'source': switch (ctx.source) {
         RecordSource.voice => 'voice',
         RecordSource.chat => 'chat',
+        RecordSource.device => 'health_connect',
         RecordSource.manual => 'manual',
       },
       'createdAt': ctx.clock().millisecondsSinceEpoch,

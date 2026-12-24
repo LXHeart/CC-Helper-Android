@@ -260,11 +260,7 @@ class ConfirmInfo {
   final bool destructive;
 }
 
-/// 挂了快操作控件的卡片（与历史快照的披露行）共用的说明。
-///
-/// 卡片的摘要 / 字段 / 行值是**当时**的快照，而下方的完成 / 打卡 / 删除 /
-/// 标记控件读的是当前记录——两者可能不一致，本句说明以哪个为准。同一张卡只
-/// 出现一次（披露行已带本句时不再重复）。
+/// 旧版卡片曾写入的快照说明。新卡片不再生成，渲染层只用它过滤旧历史。
 const String recordActionSnapshotNote = '卡片保留当时的结果，下方操作以当前记录为准。';
 
 /// 可挂快操作的记录类模块（有稳定记录 id 的业务域）。
@@ -469,11 +465,10 @@ class CardPayload {
           <String, Object?>{'text': confirm!.scope},
           <String, Object?>{'text': confirm!.irreversible, 'tone': 'danger'},
         ],
-        if (hasLiveActions)
+        if (hasLiveActions &&
+            (!supportsRecordActions || quickRecordId == null))
           <String, Object?>{
-            'text': supportsRecordActions && quickRecordId != null
-                ? recordActionSnapshotNote
-                : '历史卡片仅供查看，请在新消息中重新发起操作。',
+            'text': '历史卡片仅供查看，请在新消息中重新发起操作。',
           },
       ],
       if (failureReason != null) 'failureReason': failureReason,

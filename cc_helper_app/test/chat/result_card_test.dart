@@ -861,7 +861,7 @@ void main() {
     }
   });
 
-  testWidgets('挂快操作的卡：卡尾说明只出现一次，披露行已有同一句时不重复', (tester) async {
+  testWidgets('挂快操作的卡不再显示卡尾说明，旧快照披露行也一并隐藏', (tester) async {
     const card = CardPayload(
       kind: CardKind.query,
       module: CardModule.todo,
@@ -878,15 +878,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(recordActionSnapshotNote), findsOneWidget);
-    expect(find.byKey(const Key('card-record-snapshot-note')), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text(recordActionSnapshotNote)).dy,
-      greaterThan(tester.getBottomLeft(find.text('快操作 t2')).dy),
-      reason: '说明在卡片最下方（所有快操作之后）',
-    );
+    expect(find.text(recordActionSnapshotNote), findsNothing);
+    expect(find.byKey(const Key('card-record-snapshot-note')), findsNothing);
 
-    // 历史快照的披露行已带同一句 → 卡尾不再重复。
+    // 历史快照里已保存的同一句也不再展示。
     const snapshotCard = CardPayload(
       kind: CardKind.query,
       module: CardModule.todo,
@@ -908,8 +903,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(recordActionSnapshotNote),
-      findsOneWidget,
-      reason: '只出现一次',
+      findsNothing,
+      reason: '新旧入口都不再显示这句话',
     );
 
     // 不挂快操作 → 不出现这句说明。
@@ -918,7 +913,7 @@ void main() {
     expect(find.text(recordActionSnapshotNote), findsNothing);
   });
 
-  testWidgets('结果卡卡尾快操作：卡尾说明只出现一次，且在快操作之下', (tester) async {
+  testWidgets('结果卡卡尾快操作不显示说明，旧快照披露行也隐藏', (tester) async {
     // 另一种形状：kind=result、带 recordId、卡尾只挂一条快操作。
     const card = CardPayload(
       kind: CardKind.result,
@@ -934,19 +929,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('快操作 t1'), findsOneWidget);
-    expect(find.byKey(const Key('card-record-snapshot-note')), findsOneWidget);
+    expect(find.byKey(const Key('card-record-snapshot-note')), findsNothing);
     expect(
       find.text(recordActionSnapshotNote),
-      findsOneWidget,
-      reason: '只出现一次',
-    );
-    expect(
-      tester.getTopLeft(find.text(recordActionSnapshotNote)).dy,
-      greaterThan(tester.getBottomLeft(find.text('快操作 t1')).dy),
-      reason: '说明在卡尾快操作之下（挪到快操作上方就会红）',
+      findsNothing,
+      reason: '新卡不再生成这句说明',
     );
 
-    // 历史快照的披露行已带同一句 → 卡尾不再重复。
+    // 历史快照里已保存的同一句也不再展示。
     const snapshotCard = CardPayload(
       kind: CardKind.result,
       module: CardModule.todo,
@@ -968,8 +958,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(recordActionSnapshotNote),
-      findsOneWidget,
-      reason: '披露行已有同一句时不再重复',
+      findsNothing,
+      reason: '历史披露行同样隐藏',
     );
   });
 

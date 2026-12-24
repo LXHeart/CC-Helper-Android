@@ -6,25 +6,51 @@
 //
 // 【口径】
 //   · agent 侧小指示泡（高 20dp、三圆点、底 `--surface`）；
-//   · 同时给文字「正在处理…」（读屏播报「正在处理」）→ **不只靠动效**；
+//   · 文字在「正在思考 / 正在回答 / 整理一下」间轮换，读屏同步当前文案；
 //   · **输入区不放 spinner**（避免双状态源）。
 // ============================================================================
+
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/app_tokens.dart';
 
 /// 进行中指示（消息流末尾）。
-class ProcessingIndicator extends StatelessWidget {
+class ProcessingIndicator extends StatefulWidget {
   /// 构造进行中指示。
   const ProcessingIndicator({super.key});
 
   @override
+  State<ProcessingIndicator> createState() => _ProcessingIndicatorState();
+}
+
+class _ProcessingIndicatorState extends State<ProcessingIndicator> {
+  static const _messages = <String>['正在思考…', '正在回答…', '整理一下…'];
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
+      if (mounted) setState(() => _index = (_index + 1) % _messages.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
+    final message = _messages[_index];
     return Semantics(
       liveRegion: true,
-      label: '正在处理',
+      label: message,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Container(
@@ -49,12 +75,16 @@ class ProcessingIndicator extends StatelessWidget {
                 ),
               ],
               const SizedBox(width: 8),
-              Text(
-                '正在处理…',
-                style: TextStyle(
-                  fontSize: AppFontScale.bodySmall.size,
-                  height: AppFontScale.bodySmall.lineHeight,
-                  color: tokens.color('sub'),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                child: Text(
+                  message,
+                  key: ValueKey<String>(message),
+                  style: TextStyle(
+                    fontSize: AppFontScale.bodySmall.size,
+                    height: AppFontScale.bodySmall.lineHeight,
+                    color: tokens.color('sub'),
+                  ),
                 ),
               ),
             ],

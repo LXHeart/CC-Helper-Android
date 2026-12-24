@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 桌面小组件文案（批 9 S6；design-spec §6.4/§6.5 空态/读失败/尾注/陈旧口径；
      方向 C 可操作版增补 · proposal-c 2026-12-06 §5.2:108 + widget-states 镜头）。
-     ⚠️ 全部如实表达：不伪造 0 值、读失败不转假空、陈旧快照明示上次计算、
+     ⚠️ 全部如实表达：不伪造 0 值、读失败不转假空、陈旧快照明示状态、
         写失败如实显示（不假装已打卡 / 已撤销）。 -->
 <resources>
     <string name="widget_title_todo">待办</string>
@@ -15,7 +15,7 @@
     <string name="widget_description_todo">查看未完成待办及今日、逾期数量；可完成，并在 15 秒内撤销。</string>
     <string name="widget_description_items">按到期日查看管理中物品；只读摘要，点按打开查看。</string>
     <string name="widget_description_notes">查看最近更新的笔记标题；只读摘要，点按打开查看。</string>
-    <string name="widget_description_habits">查看今日打卡状态与连续天数；可打卡，当天可撤销。</string>
+    <string name="widget_description_habits">查看今天的习惯，点击打卡或撤销。</string>
     <string name="widget_description_ledger">查看本月支出合计；只读摘要，点按打开记账。</string>
     <string name="widget_description_weight">查看最新体重与记录日期，有前次记录时显示变化；只读摘要，点按打开查看。</string>
 
@@ -36,11 +36,8 @@
     <!-- 尾注「另有 N 条，打开查看」（§6.4） -->
     <string name="widget_more">另有 %1$d 条，打开查看</string>
 
-    <!-- 页脚：更新于 computedAt（真实计算时刻；周期重画不改此时间） -->
-    <string name="widget_updated_at">更新于 %1$s</string>
-
-    <!-- 陈旧标注（跨日/跨月/跨时区未重算：明示上次计算日，不只换标签 §6.4） -->
-    <string name="widget_stale">上次计算于 %1$s，可能不是当前数据</string>
+    <!-- 陈旧标注（跨日/跨月/跨时区未重算，不展示计算日期和时间） -->
+    <string name="widget_stale">可能不是当前数据，打开更新</string>
 
     <!-- 记账次信息（本月无支出：ok+0 与空库分开表达 §6.4） -->
     <string name="widget_ledger_no_expense">%1$s 无支出</string>
@@ -54,15 +51,13 @@
     <string name="widget_days_left">还剩 %1$d 天</string>
     <string name="widget_items_due_today">今天到期 %1$d</string>
 
-    <!-- 习惯今日状态（方向 C 可操作版：同一行内即打卡 / 撤卡入口；
-         原「文字/图形，非打卡按钮」口径随用户 2026-12-06 采纳修订） -->
-    <string name="widget_habit_done">今天已打卡 · 连续 %1$d 天</string>
-    <string name="widget_habit_not_done">今天未打卡 · 连续 %1$d 天</string>
+    <!-- 习惯今日状态 -->
 
     <!-- 方向 C 可操作版新增（文案逐字按 proposal-c §5.2:108 与
          shots-widgets.js:89/94/102）：打卡 / 已打卡 / 撤销 / 没打上，重试，
          及 widget-states 卡脚注三句（撤销窗口 / 置灰 / 写失败说明）。 -->
     <string name="widget_habit_checkin">打卡</string>
+    <string name="widget_habit_undo">撤销</string>
     <string name="widget_habit_checkin_done">已打卡</string>
     <string name="widget_action_undo">撤销</string>
     <string name="widget_write_failed">操作失败，请重试</string>
@@ -78,11 +73,11 @@
     <string name="widget_label_schedule">CC 日常安排</string>
     <string name="widget_description_schedule">选择今天、未来7天或未定日期，支持日期混排和模块分组；可完成待办和打卡。</string>
     <string name="widget_label_single_habit">CC 单习惯</string>
-    <string name="widget_description_single_habit">固定关注一个习惯；今日打卡及撤销，每张卡片独立选择。</string>
+    <string name="widget_description_single_habit">点一下打卡，图标变红。再点一下撤销。</string>
     <string name="widget_label_spend">CC 支出</string>
     <string name="widget_description_spend">查看今天和本月支出，点数字查看同一范围明细。</string>
     <string name="widget_label_overview">CC 日常概览</string>
     <string name="widget_description_overview">将日常安排、固定习惯和支出放在一张卡片；独立设置范围和分组。</string>
     <string name="widget_label_quick_actions">CC 快捷操作</string>
-    <string name="widget_description_quick_actions">直接新建记账、待办、笔记，或打开本地工具。</string>
+    <string name="widget_description_quick_actions">新建记账、待办、笔记，打开工具或开始语音对话。</string>
 </resources>

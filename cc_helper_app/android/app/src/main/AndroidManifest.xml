@@ -38,11 +38,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 仅在用户选择更新后交给 Android 确认安装。 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- 批 11 S11-4 · 系统闹钟拉起（AD-036）：
-         经标准 AlarmClock.ACTION_SET_ALARM 拉起系统时钟「新建闹钟」界面并预填，
-         用户在系统 UI 确认保存才生效（不用 SKIP_UI 静默建）。
+    <!-- 经标准 AlarmClock.ACTION_SET_ALARM 设置系统闹钟。
+         指定时刻时请求 EXTRA_SKIP_UI，最终由系统时钟应用决定。
          SET_ALARM 是普通权限（normal，安装即授、无需运行时请求）。 -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- 通过 Android Health Connect 只读睡眠与步数；授权由系统弹窗完成。 -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
     <!-- 批 5 · 本机相册（附件面板「最近照片」与相册页）：
          Android 13+ 读取图片用 READ_MEDIA_IMAGES；Android 12 及以下用
          READ_EXTERNAL_STORAGE（仅声明到 API 32）。拒绝后仍可用系统照片选择器。 -->
@@ -286,6 +288,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

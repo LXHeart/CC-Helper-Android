@@ -277,7 +277,7 @@ void main() {
       );
     });
 
-    testWidgets('历史日历只读；今天可打卡 / 撤销并重算连续天数', (tester) async {
+    testWidgets('历史日历可补卡和撤销，今天打卡不弹提示且保持滚动位置', (tester) async {
       final store = FakeRawStore();
       coreNow = () => DateTime(2026, 12, 7, 9);
       addTearDown(() => coreNow = DateTime.now);
@@ -300,17 +300,16 @@ void main() {
       // 建立习惯的日期是 7 日；随后进入下一天，昨天才成为可补卡的历史日。
       coreNow = () => DateTime(2026, 12, 8, 9);
 
-      // 列表：今天未打卡 + 当前连续 0 天。
+      // 列表状态仍随真实打卡数据刷新。
       expect(find.text('今天未打卡 · 当前连续 0 天'), findsOneWidget);
       await tester.tap(find.text('跑步'));
       await _settle(tester);
 
-      // 详情动作：今天打卡 / 改名（顶栏）/ 删除（§4.6；打卡是主操作、有文字）。
-      // ⚠️ dc-habit 镜头：两钮同排渲染、checkedToday 互斥——未打时「撤销」
-      //   置灰在场、可点的「今天打卡」唯一。
-      expect(find.text('改名'), findsOneWidget);
-      // ⚠️ dc 镜头动作随内容滚动且滚动列表**懒建**（视野外不进树）→
-      //   断言跟随版式自上而下逐段滚到位再做。
+      // 名称编辑位于标题旁，不再占用顶栏「改名」按钮。
+      expect(find.byKey(const Key('dc-detail-edit')), findsOneWidget);
+      expect(find.text('改名'), findsNothing);
+      expect(find.text('连续天数'), findsNothing);
+
       final scrollable = find
           .descendant(
             of: find.byType(ModuleDetailPage),
@@ -318,7 +317,6 @@ void main() {
           )
           .first;
 
-      // 历史日历只读，点击历史日期不得写盘。
       await tester.scrollUntilVisible(
         find.text('打卡历史'),
         200,
@@ -326,24 +324,19 @@ void main() {
       );
       await _settle(tester);
       expect(find.text('打卡历史'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('历史日期仅供查看，打卡和撤销只作用于今天。'),
-        200,
-        scrollable: scrollable,
-      );
-      await _settle(tester);
-      expect(find.text('历史日期仅供查看，打卡和撤销只作用于今天。'), findsOneWidget);
+      expect(find.text('历史日期仅供查看，打卡和撤销只作用于今天。'), findsNothing);
+
       final todayKey = habitTodayKey();
       final todayDate = DateTime.parse(todayKey);
-      final yesterdayKey = DateTime(
+      final yesterdayDate = DateTime(
         todayDate.year,
         todayDate.month,
         todayDate.day - 1,
       );
       final yesterday =
-          '${yesterdayKey.year.toString().padLeft(4, '0')}-'
-          '${yesterdayKey.month.toString().padLeft(2, '0')}-'
-          '${yesterdayKey.day.toString().padLeft(2, '0')}';
+          '${yesterdayDate.year.toString().padLeft(4, '0')}-'
+          '${yesterdayDate.month.toString().padLeft(2, '0')}-'
+          '${yesterdayDate.day.toString().padLeft(2, '0')}';
       final yesterdayCell = find.byKey(
         ValueKey<String>('habit-calendar-$yesterday'),
       );
@@ -351,74 +344,50 @@ void main() {
       await tester.tap(yesterdayCell);
       await _settle(tester);
       expect(
+        (await session.service.habitsStore.loadState()).checkins.single.dateKey,
+        yesterday,
+        reason: '创建日到今天之间的历史日期可以补卡',
+      );
+
+      await tester.ensureVisible(yesterdayCell);
+      await tester.tap(yesterdayCell);
+      await _settle(tester);
+      expect(
         (await session.service.habitsStore.loadState()).checkins,
         isEmpty,
-        reason: '历史日期点击只读，不落库',
+        reason: '再次点击同一历史日期会撤销补卡',
       );
-      await tester.scrollUntilVisible(
-        find.text('0 天'),
-        -200,
-        scrollable: scrollable,
-      );
-      await _settle(tester);
-      expect(find.text('0 天'), findsOneWidget);
 
-      // 动作区（日历之下）→ 滚到再断言。
       await tester.scrollUntilVisible(
-        find.text('今天打卡'),
+        find.byKey(const Key('habit-daily-toggle')),
         200,
         scrollable: scrollable,
       );
       await _settle(tester);
-      expect(find.text('今天打卡'), findsOneWidget);
-      expect(find.text('删除'), findsOneWidget);
+      final dailyToggle = find.byKey(const Key('habit-daily-toggle'));
+      final scrollPosition = tester.state<ScrollableState>(scrollable).position;
+      final offsetBeforeCheckIn = scrollPosition.pixels;
 
-      // 打卡 → 「今天已打卡。」+「撤销今天打卡」转可用（另一端置灰）。
-      // ⚠️ 落库重算会让详情滚回顶部 → 动作区又回到视野下方，往下滚到位。
-      await tester.tap(find.text('今天打卡'));
+      await tester.tap(dailyToggle);
       await _settle(tester);
-      expect(find.text('今天已打卡。'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('撤销今天打卡'),
-        200,
-        scrollable: scrollable,
+      expect(
+        (await session.service.habitsStore.loadState()).checkins.single.dateKey,
+        todayKey,
       );
-      await _settle(tester);
-      expect(find.text('撤销今天打卡'), findsOneWidget);
-      // 连续字段在版式顶部 → 滚回去断言。
-      await tester.scrollUntilVisible(
-        find.text('1 天'),
-        -200,
-        scrollable: scrollable,
-      );
-      await _settle(tester);
-      expect(find.text('1 天'), findsOneWidget, reason: '打卡后连续 = 1（今天已打从今天向前数）');
+      expect(find.text('今天已打卡。'), findsNothing);
+      expect(find.text('今天已打卡，不重复记。'), findsNothing);
+      expect(scrollPosition.pixels, closeTo(offsetBeforeCheckIn, 0.5));
 
-      // 撤销 → 如实说明；连续回 0；当天可再打（仍唯一）。
-      await tester.scrollUntilVisible(
-        find.text('撤销今天打卡'),
-        200,
-        scrollable: scrollable,
+      await tester.tap(dailyToggle);
+      await _settle(tester);
+      expect(
+        (await session.service.habitsStore.loadState()).checkins,
+        isEmpty,
+        reason: '再次点击同一个按钮撤销今天打卡',
       );
-      await _settle(tester);
-      await tester.tap(find.text('撤销今天打卡'));
-      await _settle(tester);
-      expect(find.text('已撤销今天打卡。'), findsOneWidget);
-      // ⚠️ 撤销重算又滚回顶部 → 再往下滚到动作区断言「今天打卡」回来了。
-      await tester.scrollUntilVisible(
-        find.text('今天打卡'),
-        200,
-        scrollable: scrollable,
-      );
-      await _settle(tester);
-      expect(find.text('今天打卡'), findsOneWidget, reason: '撤销后可再打（当天仍唯一）');
-      await tester.scrollUntilVisible(
-        find.text('0 天'),
-        -200,
-        scrollable: scrollable,
-      );
-      await _settle(tester);
-      expect(find.text('0 天'), findsOneWidget, reason: '撤销今天后连续重算为 0');
+      expect(find.text('已撤销今天打卡。'), findsNothing);
+      expect(find.text('今天尚未打卡。'), findsNothing);
+      expect(scrollPosition.pixels, closeTo(offsetBeforeCheckIn, 0.5));
     });
 
     testWidgets('删除强确认：标题=对象名、范围=全部打卡记录、取消零变更（HABIT-AC-05）', (tester) async {

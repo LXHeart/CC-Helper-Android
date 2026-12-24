@@ -734,6 +734,7 @@ class Habit {
     required this.id,
     required this.name,
     required this.createdAtLocalDay,
+    this.reminderMinute,
     this.kind,
   });
 
@@ -746,6 +747,13 @@ class Habit {
   /// 创建时的**设备本地日**（`YYYY-MM-DD`；**创建日冻结**，HABIT-AC-10/12）。
   final String createdAtLocalDay;
 
+  /// 每日提醒距本地零点的分钟数，为空时关闭提醒。
+  final int? reminderMinute;
+
+  /// 老记录缺少设置时默认关闭。
+  static int? readReminder(Object? raw) =>
+      raw is int && raw >= 0 && raw < 1440 ? raw : null;
+
   /// 内置健康习惯标识（P1-4）：`water` = 喝水 / `exercise` = 运动；
   /// null = 用户自建习惯。**只用于定位内置习惯**（改名、删除行为不变）。
   final String? kind;
@@ -755,6 +763,7 @@ class Habit {
     'id': id,
     'name': name,
     'createdAtLocalDay': createdAtLocalDay,
+    'reminderMinute': ?reminderMinute,
     if (kind != null) 'kind': kind,
   };
 
@@ -763,6 +772,7 @@ class Habit {
     id: map['id'] as String? ?? '',
     name: map['name'] as String? ?? '',
     createdAtLocalDay: map['createdAtLocalDay'] as String? ?? '',
+    reminderMinute: readReminder(map['reminderMinute']),
     kind: map['kind'] is String && (map['kind'] as String).isNotEmpty
         ? map['kind'] as String
         : null,
@@ -875,7 +885,7 @@ class SleepRecord {
   /// 备注（≤ 50 字）。
   final String note;
 
-  /// 来源（manual / voice / chat；`chat` = AD-039① 对话轮来源）。
+  /// 来源（manual / voice / chat / health_connect）。
   final String source;
 
   /// 是否被编辑过。

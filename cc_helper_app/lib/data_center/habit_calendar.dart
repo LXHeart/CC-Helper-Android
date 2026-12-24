@@ -8,11 +8,11 @@
 //       + lib/core_logic/habit/habit.dart（**纯函数现算**，不另算第二套口径）
 //
 // 【纪律】
-//   · 历史只读；打卡与撤销只通过详情页的今天动作完成；
+//   · 创建日至今天可在日历中切换打卡；未来和创建前不可操作；
 //   · **中性呈现**：无「失败 / 断签 / 落后」负面词（OV-4 / HABIT-AC-04）；
 //     创建前=「创建前，不适用」、未来=「尚未到」，不渲染成缺卡；
 //   · 月浏览范围 = 创建月至当前月（不上探未来、不下探创建前）；
-//   · **按日文本等价**：读屏 / 展开有逐日「已打卡 / 未打卡」文字（§7.5）；
+//   · **按日文本等价**：读屏保留逐日「已打卡 / 未打卡」文字（§7.5）；
 //     每格提供日期与打卡状态语义。
 // ============================================================================
 
@@ -23,7 +23,7 @@ import '../core_logic/habit/habit.dart' as habit_fn;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
 
-/// 习惯历史月历（只读）。
+/// 习惯历史月历。今天与历史日期都可在日历中切换打卡状态。
 class HabitHistoryCalendar extends ConsumerStatefulWidget {
   /// 构造历史月历。
   const HabitHistoryCalendar({
@@ -32,6 +32,7 @@ class HabitHistoryCalendar extends ConsumerStatefulWidget {
     required this.createdAtLocalDay,
     required this.checkins,
     required this.todayKey,
+    this.onToggleDate,
   });
 
   /// 习惯 id。
@@ -45,6 +46,9 @@ class HabitHistoryCalendar extends ConsumerStatefulWidget {
 
   /// 设备本地今天（`YYYY-MM-DD`）。
   final String todayKey;
+
+  /// 切换一个有效日期，完成后由父级刷新打卡快照。
+  final Future<void> Function(String dateKey)? onToggleDate;
 
   @override
   ConsumerState<HabitHistoryCalendar> createState() =>
@@ -230,16 +234,6 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                 month == todayMonth,
                 firstWeekday,
               ),
-              const SizedBox(height: AppSpacing.sp2),
-              _buildTextEquivalents(tokens, month, checkedSet, firstWeekday),
-              const SizedBox(height: AppSpacing.sp1),
-              Text(
-                '历史日期仅供查看，打卡和撤销只作用于今天。',
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  color: tokens.color('sub'),
-                ),
-              ),
             ],
           ),
         ),
@@ -247,7 +241,7 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
     );
   }
 
-  /// 月格子（只读；创建前 / 未来中性弱化）。
+  /// 月格子（创建前 / 未来弱化，其余日期可切换）。
   Widget _buildGrid(
     AppTokenSet tokens,
     String month,
@@ -307,6 +301,15 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
           ),
         ),
       );
+      final interactive =
+          !beforeCreation && !inFuture && widget.onToggleDate != null;
+      final interactiveCell = interactive
+          ? InkWell(
+              onTap: () => widget.onToggleDate!(dateKey),
+              borderRadius: BorderRadius.all(tokens.radius('r-xs')),
+              child: cell,
+            )
+          : cell;
       final child = Semantics(
         key: ValueKey<String>('habit-calendar-semantics-$dateKey'),
         label: beforeCreation
@@ -314,7 +317,8 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
             : inFuture
             ? '$dateKey，尚未到'
             : '$dateKey，${checked ? '已打卡' : '未打卡'}',
-        child: cell,
+        button: interactive,
+        child: interactiveCell,
       );
       cells.add(Expanded(child: child));
       if (cells.length == 7) {
@@ -342,68 +346,5 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
         );
       },
     );
-  }
-
-  /// 按日文本等价（读屏 / 展开可读；§4.6「提供按日文本等价」）。
-  Widget _buildTextEquivalents(
-    AppTokenSet tokens,
-    String month,
-    Set<String> checkedSet,
-    int firstWeekday,
-  ) {
-    final year = int.parse(month.substring(0, 4));
-    final monthNum = int.parse(month.substring(5, 7));
-    const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    final isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    final daysInMonth = monthNum == 2 ? (isLeap ? 29 : 28) : dim[monthNum - 1];
-    final creationDay = widget.createdAtLocalDay;
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: tokens.color('line')),
-      // ⚠️ ExpansionTile 内部的 **ListTile 需要最近的 Material 祖先**：外层
-      //   Container 有底色（`--surface`）会把 ListTile 的背景 / 墨水飞溅盖住
-      //   （框架 debug 断言，S3 组件测试发现）→ 自带一层透明 Material。
-      child: Material(
-        type: MaterialType.transparency,
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sp1),
-          childrenPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sp1,
-          ),
-          title: Text(
-            '查看按日文本',
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              color: tokens.color('text-2'),
-            ),
-          ),
-          iconColor: tokens.color('sub'),
-          collapsedIconColor: tokens.color('sub'),
-          children: <Widget>[
-            for (var day = 1; day <= daysInMonth; day++)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _dayText(
-                    '$month-${day.toString().padLeft(2, '0')}',
-                    checkedSet,
-                    creationDay,
-                  ),
-                  style: TextStyle(
-                    fontSize: AppFontScale.micro.size,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 单日文本（创建前 / 未来 / 已打卡 / 未打卡；中性，无负面标签）。
-  String _dayText(String dateKey, Set<String> checkedSet, String creationDay) {
-    if (dateKey.compareTo(creationDay) < 0) return '$dateKey · 创建前，不适用';
-    if (dateKey.compareTo(widget.todayKey) > 0) return '$dateKey · 尚未到';
-    return '$dateKey · ${checkedSet.contains(dateKey) ? '已打卡' : '未打卡'}';
   }
 }

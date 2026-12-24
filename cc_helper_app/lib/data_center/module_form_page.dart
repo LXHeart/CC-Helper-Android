@@ -2884,7 +2884,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         label: '习惯名称（必填，单行1–30 Unicode码点）',
         key: 'name',
         hint: '如：跑步',
-        helper: '每天一次、仅今天打卡；历史只读。',
+        helper: '每天一次；历史日期可在详情日历中补充或撤销。',
       ),
     ];
   }

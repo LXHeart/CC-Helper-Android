@@ -78,8 +78,10 @@ internal object AppUpdateNative {
                     else PackageManager.GET_SIGNATURES
         val current = pm.getPackageInfo(activity.packageName, flags)
         val next = pm.getPackageArchiveInfo(apk.path, flags) ?: return null
-        if (next.packageName != current.packageName || version(next) != call.argument<String>("version")) return null
-        if (PackageInfoCompat.getLongVersionCode(next) <= PackageInfoCompat.getLongVersionCode(current)) return null
+        if (next.packageName != current.packageName || next.versionName != call.argument<String>("version")) return null
+        val nextCode = PackageInfoCompat.getLongVersionCode(next)
+        if (nextCode != call.argument<Number>("versionCode")?.toLong() ||
+            nextCode <= PackageInfoCompat.getLongVersionCode(current)) return null
         fun signers(info: PackageInfo) = if (Build.VERSION.SDK_INT >= 28) {
             info.signingInfo?.apkContentsSigners?.toSet()
         } else {

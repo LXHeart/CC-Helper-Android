@@ -2,8 +2,8 @@ name: cc_helper_app
 description: "CC —— Android 客户端（Flutter）。对话驱动的工具箱 + 保质期管家。"
 publish_to: 'none'
 
-# 发布时递增 + 后的 Android versionCode，同步 kAppVersion 和 README。
-version: 0.2.2+19
+# 发布时按 `0.0.0001-alpha`、`0.0.0002-alpha` 递增版本名。
+version: 0.0.0001-alpha
 
 environment:
   sdk: ^3.14.0

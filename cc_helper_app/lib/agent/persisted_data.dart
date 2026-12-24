@@ -163,6 +163,7 @@ bool _boolOf(Object? value) => value == true;
 String _sourceName(RecordSource source) => switch (source) {
   RecordSource.voice => 'voice',
   RecordSource.chat => 'chat',
+  RecordSource.device => 'health_connect',
   RecordSource.manual => 'manual',
 };
 
@@ -173,6 +174,7 @@ String _sourceName(RecordSource source) => switch (source) {
 RecordSource _sourceOf(Object? value) => switch (_strOf(value)) {
   'voice' => RecordSource.voice,
   'chat' => RecordSource.chat,
+  'health_connect' => RecordSource.device,
   _ => RecordSource.manual,
 };
 

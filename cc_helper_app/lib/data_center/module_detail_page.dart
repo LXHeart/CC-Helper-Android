@@ -14,7 +14,7 @@
 //     删除失败保留对象、不跳假空态；
 //   · **「到对话中修改这条」作为次要可选出口保留**（§4.3；只填输入框，不发送）；
 //   · **对象已删 / 读取失败如实表达**：失效详情不能继续提交旧对象；
-//   · 习惯只允许打卡 / 撤销今天；历史日历只读。
+//   · 习惯详情支持今天打卡和历史日历补卡。
 // ============================================================================
 
 import 'dart:async';
@@ -37,6 +37,8 @@ import '../core_logic/habit/habit.dart' as habit_fn;
 import '../core_logic/sleep/sleep.dart' show sleepFormatDuration;
 import '../core_logic/weight/weight.dart';
 import '../notify/notify_copy.dart';
+import '../settings/notification_permission.dart';
+import '../notify/habit_reminder.dart';
 import '../notify/notify_hooks.dart' show cancelScheduledFor;
 import '../notify/reminder_preview.dart';
 import '../records/record_images.dart';
@@ -63,7 +65,6 @@ class _DetailAction {
     required this.onTap,
     this.primary = false,
     this.danger = false,
-    this.enabled = true,
   });
 
   /// 动作文案（**有文字**，不只靠颜色）。
@@ -77,9 +78,6 @@ class _DetailAction {
 
   /// 是否危险动作（删除 → 危险色 + 文字）。
   final bool danger;
-
-  /// 是否可点（不可用时**置灰但仍渲染**；如习惯今日状态二选一的另一端）。
-  final bool enabled;
 }
 
 /// 解析后的详情（展示数据 + 动作行 + 可选正文，如笔记正文）。
@@ -105,16 +103,16 @@ class _ResolvedDetail {
   /// todo 域：任务当前是否已完成（「通知完成」状态行的掩蔽条件；其余域 null）。
   final bool? todoDone;
 
-  /// 「设为系统闹钟」的预填（批 11 S11-4 · AD-036）。
+  /// 「设为系统闹钟」的参数（批 11 S11-4 · AD-036）。
   ///
   /// ⚠️ 仅 todo 且**有截止时刻**的条目才给（`dueTime` 非空且能解析成
   ///   HH:mm）；仅日期条目为 null → 页脚不出按钮。
   final _AlarmPrefill? alarmPrefill;
 }
 
-/// 「设为系统闹钟」按钮的预填参数（时刻 + 标签；批 11 S11-4 · AD-036）。
+/// 「设为系统闹钟」按钮参数（时刻 + 标签；批 11 S11-4 · AD-036）。
 class _AlarmPrefill {
-  /// 构造预填。
+  /// 构造系统闹钟参数。
   const _AlarmPrefill({
     required this.hour,
     required this.minute,
@@ -188,6 +186,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
 
   Timer? _midnight;
 
+  /// 详情内容的稳定滚动状态。打卡刷新数据时保留当前阅读位置。
+  final ScrollController _detailScrollController = ScrollController();
+
   /// 就地错误（写失败保留对象，不导航走）。
   String? _errorText;
 
@@ -252,6 +253,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
   @override
   void dispose() {
     _midnight?.cancel();
+    _detailScrollController.dispose();
     if (widget.module == DataCenterModule.habits) {
       WidgetsBinding.instance.removeObserver(this);
     }
@@ -308,11 +310,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      // dc-detail 镜头：「编辑」（习惯 =「改名」）移到顶栏右侧；对象不在
-      // （加载 / 失败 / 已删）时不给编辑入口，避免对着失效对象开表单。
+      // 普通记录从顶栏编辑；习惯的名称编辑按钮放在详情标题旁。
+      // 对象不在时不给编辑入口，避免对着失效对象开表单。
       appBar: DataCenterAppBar(
         title: widget.module.detailTitle,
-        actions: _alive()
+        actions: widget.module != DataCenterModule.habits && _alive()
             ? <Widget>[
                 TextButton(
                   key: const Key('dc-detail-edit'),
@@ -321,9 +323,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
                     foregroundColor: tokens.color('blue-d'),
                     minimumSize: const Size(44, 44),
                   ),
-                  child: Text(
-                    widget.module == DataCenterModule.habits ? '改名' : '编辑',
-                  ),
+                  child: const Text('编辑'),
                 ),
               ]
             : null,
@@ -484,8 +484,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
             if (record == null) return null;
             final done = record.completedAt != null;
             // ⚠️ **批 11 S11-4 · AD-036**：有截止时刻的条目 → 页脚给
-            //   「设为系统闹钟」（用截止时刻 + 标题预填拉起系统时钟，保存与否
-            //   由用户在系统 UI 决定）；仅日期条目（dueTime 为空）不出按钮。
+            //   「设为系统闹钟」（用截止时刻 + 标题请求系统设置）；
+            //   仅日期条目（dueTime 为空）不出按钮。
             final parts = _parseDueTimeParts(record.dueTime);
             final alarmPrefill = parts == null
                 ? null
@@ -560,26 +560,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           (HabitsListData data) {
             final record = _find(data.habits, widget.id, (Habit h) => h.id);
             if (record == null) return null;
-            final checkedToday = habit_fn.habitHasCheckedOn(
-              <String, dynamic>{'id': record.id},
-              _rawCheckins(data.checkins),
-              data.todayKey,
-            );
-            return _ResolvedDetail(_habitsDetail(record, data), <_DetailAction>[
-              // ⚠️ dc-habit 镜头：动作区同排画「撤销今天打卡」+「今天打卡」
-              //   两个钮，但语义保持 checkedToday **互斥**——不可用的一端置灰
-              //   仍渲染，不出现双活钮（「改名」已移顶栏右侧）。
-              _DetailAction(
-                label: '撤销今天打卡',
-                onTap: _uncheckToday,
-                enabled: checkedToday,
-              ),
-              _DetailAction(
-                label: '今天打卡',
-                onTap: _checkInToday,
-                primary: true,
-                enabled: !checkedToday,
-              ),
+            return _ResolvedDetail(_habitsDetail(record), <_DetailAction>[
               _deleteAction(),
             ]);
           },
@@ -638,6 +619,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     required String failureFallback,
   }) {
     return async.when(
+      skipLoadingOnReload: widget.module == DataCenterModule.habits,
       data: (DataCenterRead<T> read) {
         if (read.failed) {
           return DataCenterErrorState(
@@ -703,6 +685,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
               AppSpacing.sp4,
               AppSpacing.sp8,
             ),
+            controller: _detailScrollController,
             children: <Widget>[
               // dc-detail 镜头 dhead：对象标题 24/700 + 副行（胶囊 + 到期日 /
               // 日期等说明）。
@@ -710,13 +693,30 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      detail.title,
-                      style: TextStyle(
-                        fontSize: AppFontScale.h3.size,
-                        fontWeight: AppFontScale.h3.weight,
-                        color: tokens.color('text'),
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            detail.title,
+                            style: TextStyle(
+                              fontSize: AppFontScale.h3.size,
+                              fontWeight: AppFontScale.h3.weight,
+                              color: tokens.color('text'),
+                            ),
+                          ),
+                        ),
+                        if (widget.module == DataCenterModule.habits)
+                          IconButton(
+                            key: const Key('dc-detail-edit'),
+                            tooltip: '修改习惯名称',
+                            onPressed: _busy ? null : () => _openForm(context),
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              size: 18,
+                              color: tokens.color('sub'),
+                            ),
+                          ),
+                      ],
                     ),
                     if (detail.statusLabel != null ||
                         detail.headlineNote != null) ...<Widget>[
@@ -1005,16 +1005,106 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     if (data == null) return const SizedBox.shrink();
     final habit = _find(data.habits, widget.id, (Habit h) => h.id);
     if (habit == null) return const SizedBox.shrink();
-    return HabitHistoryCalendar(
-      habitId: habit.id,
-      createdAtLocalDay: habit.createdAtLocalDay,
-      checkins: _rawCheckins(data.checkins),
-      todayKey: data.todayKey,
+    final checkins = _rawCheckins(data.checkins);
+    final checked = habit_fn.habitHasCheckedOn(
+      habit.toMap(),
+      checkins,
+      data.todayKey,
+    );
+    final minute = habit.reminderMinute;
+    final time = minute == null
+        ? null
+        : TimeOfDay(hour: minute ~/ 60, minute: minute % 60);
+    return Column(
+      children: [
+        const SizedBox(height: 12),
+        TextButton.icon(
+          key: const Key('habit-daily-toggle'),
+          onPressed: _busy
+              ? null
+              : checked
+              ? _uncheckToday
+              : _checkInToday,
+          icon: Icon(
+            checked ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: tokens.color(checked ? 'danger' : 'sub'),
+            size: 30,
+          ),
+          label: Text('（日常打卡）', style: TextStyle(color: tokens.color('text'))),
+        ),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          title: const Text('每日提醒'),
+          subtitle: Text(time?.format(context) ?? '点击选择时间'),
+          onTap: _busy ? null : () => _pickReminder(time),
+          trailing: Switch(
+            value: time != null,
+            onChanged: _busy
+                ? null
+                : (enabled) {
+                    if (enabled) {
+                      _pickReminder(time);
+                    } else {
+                      _saveReminder(null);
+                    }
+                  },
+          ),
+        ),
+        HabitHistoryCalendar(
+          habitId: habit.id,
+          createdAtLocalDay: habit.createdAtLocalDay,
+          checkins: checkins,
+          todayKey: data.todayKey,
+          onToggleDate: _toggleHabitDate,
+        ),
+      ],
     );
   }
 
-  /// 动作区（dc-detail 镜头：随内容滚动；ghost 无描边胶囊与 primary 同排、
-  /// 放不下整体换行；删除 danger 整宽在最下）。
+  Future<void> _pickReminder(TimeOfDay? current) async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: current ?? TimeOfDay.now(),
+    );
+    if (selected == null || !mounted) return;
+    await _saveReminder(selected.hour * 60 + selected.minute);
+  }
+
+  Future<void> _saveReminder(int? minute) async {
+    if (_busy || !mounted) return;
+    setState(() {
+      _busy = true;
+      _clearFeedbackState();
+    });
+    try {
+      if (minute != null &&
+          await NotificationPermission.readEnabled() !=
+              NotificationPermissionState.allowed &&
+          await NotificationPermission.requestNotificationsPermission() !=
+              NotificationPermissionState.allowed) {
+        if (mounted) setState(() => _errorText = '请在系统设置中允许 CC 发送通知，再开启习惯提醒。');
+        return;
+      }
+      if (!mounted) return;
+      final commands = ref.read(habitsCommandsProvider);
+      final result = await commands.setReminder(widget.id, minute);
+      if (!result.ok) {
+        if (mounted) {
+          setState(() => _errorText = habitsReasonText(result.reason));
+        }
+        return;
+      }
+      final scheduled = await syncHabitReminders(commands.store);
+      if (!scheduled && mounted) {
+        setState(() => _errorText = '设置已保存，提醒安排失败，请重新选择时间。');
+      }
+    } on Object {
+      if (mounted) setState(() => _errorText = '习惯提醒设置失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Widget _actionsSection(AppTokenSet tokens, List<_DetailAction> actions) {
     return Padding(
       key: const Key('dc-detail-action-bar'),
@@ -1026,7 +1116,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         children: [
           for (final action in actions)
             FilledButton(
-              onPressed: _busy || !action.enabled ? null : action.onTap,
+              onPressed: _busy ? null : action.onTap,
               style: recordActionStyle(
                 tokens,
                 primary: action.primary,
@@ -1323,13 +1413,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       });
       return;
     }
-    final already = (outcome.data is Map)
-        ? (outcome.data! as Map)['alreadyChecked'] == true
-        : false;
     setState(() {
       _busy = false;
-      // ⚠️ 幂等如实说明（HABIT-AC-02 口径：第二次如实回复已打过）。
-      _noticeText = already ? '今天已打卡，不重复记。' : '今天已打卡。';
     });
     // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
   }
@@ -1352,14 +1437,27 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       });
       return;
     }
-    final wasChecked = (outcome.data is Map)
-        ? (outcome.data! as Map)['wasChecked'] == true
-        : false;
     setState(() {
       _busy = false;
-      _noticeText = wasChecked ? '已撤销今天打卡。' : '今天尚未打卡。';
     });
     // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
+  }
+
+  /// 日历中的历史日期切换。成功后只清掉旧反馈，不弹出额外提示。
+  Future<void> _toggleHabitDate(String dateKey) async {
+    if (_busy || !mounted) return;
+    setState(() {
+      _busy = true;
+      _clearFeedbackState();
+    });
+    final outcome = await ref
+        .read(habitsCommandsProvider)
+        .toggleDate(widget.id, dateKey);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!outcome.ok) _errorText = habitsReasonText(outcome.reason);
+    });
   }
 
   void _clearFeedbackState() {
@@ -1779,35 +1877,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     );
   }
 
-  DataCenterDetail _habitsDetail(Habit record, HabitsListData data) {
-    final rawCheckins = _rawCheckins(data.checkins);
-    final habitMap = <String, dynamic>{
-      'id': record.id,
-      'name': record.name,
-      'createdAtLocalDay': record.createdAtLocalDay,
-    };
-    final streak = habit_fn.habitStreak(habitMap, rawCheckins, data.todayKey);
-    final checkedToday = habit_fn.habitHasCheckedOn(
-      habitMap,
-      rawCheckins,
-      data.todayKey,
-    );
+  DataCenterDetail _habitsDetail(Habit record) {
     return DataCenterDetail(
       module: DataCenterModule.habits,
       title: record.name,
-      statusLabel: checkedToday ? '今天已打卡' : '今天未打卡',
-      // dc-habit 镜头：胶囊用 ok 系；副行 = 连续天数。
-      pillKind: checkedToday
-          ? DataCenterPillKind.ok
-          : DataCenterPillKind.neutral,
-      headlineNote: '连续 $streak 天',
       guideDraft: DataCenterModule.habits.guideDraft(record.name),
-      // ⚠️ dc-habit 镜头字段集：今日状态 / 连续天数 / 创建日期（无「名称」行
-      //   ——标题已承载名称）。
       fields: <DataCenterField>[
-        DataCenterField(label: '今日状态', value: checkedToday ? '已打卡' : '未打卡'),
-        // ⚠️ 连续 = 派生值不落盘，查询时现算（复用 habit.dart，不另算第二套）。
-        DataCenterField(label: '连续天数', value: '$streak 天', numeric: true),
         DataCenterField(label: '创建日期', value: record.createdAtLocalDay),
       ],
     );
@@ -1830,8 +1905,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
   /// 页脚固定条（**次要可选出口**：到对话中修改这条；只填输入框，不自动发送）。
   ///
   /// ⚠️ **批 11 S11-4 · AD-036**：todo 且有截止时刻的条目追加次级按钮
-  ///   「设为系统闹钟」（截止时刻 + 标题预填拉起系统时钟，保存与否由用户在
-  ///   系统 UI 决定）；仅日期条目（[alarmPrefill] 为 null）不出该按钮。
+  ///   「设为系统闹钟」（截止时刻 + 标题请求系统设置）；
+  ///   仅日期条目（[alarmPrefill] 为 null）不出该按钮。
   ///   窄屏 / 大字号下用 Wrap（放不下自动换行，与动作行同口径）。
   Widget _footer(
     BuildContext context,
@@ -1869,10 +1944,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     );
   }
 
-  /// 「设为系统闹钟」→ 预填拉起系统时钟（fire-and-forget；**如实反馈**）。
-  ///
-  /// ⚠️ 保存与否由用户在系统 UI 决定：打开成功只说「已打开 + 待确认保存」，
-  ///   不说「已设好」（AD-036 / OV-2）；打不开如实报错并留手动路径。
+  /// 系统时钟只反馈请求是否发出。
   Future<void> _launchSystemAlarm(_AlarmPrefill prefill) async {
     final launched = await launchSystemAlarmClock(
       hour: prefill.hour,
@@ -1883,9 +1955,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     setState(() {
       if (launched) {
         final time = alarmTimeLabel(prefill.hour, prefill.minute);
-        _noticeText =
-            '已为你打开系统闹钟（$time 预填「${prefill.label}」），'
-            '确认保存后生效。';
+        _noticeText = '已向系统时钟发送 $time 的闹钟请求。';
         _errorText = null;
       } else {
         _errorText = '没能打开系统时钟应用，请手动到系统时钟里设置。';
@@ -1914,6 +1984,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
   String _sourceLabel(RecordSource source) => switch (source) {
     RecordSource.voice => '语音',
     RecordSource.chat => '对话',
+    RecordSource.device => '设备同步',
     RecordSource.manual => '手动',
   };
 

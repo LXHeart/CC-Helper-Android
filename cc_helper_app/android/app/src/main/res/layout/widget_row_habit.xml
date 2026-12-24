@@ -102,52 +102,6 @@
                 android:text="@string/widget_habit_checkin" />
         </FrameLayout>
 
-        <!-- 「已打卡」钮（灰底 block2 + text2 字；不可点，撤销走右侧链接） -->
-        <FrameLayout
-            android:id="@+id/widget_habit_check_done"
-            android:layout_width="68dp"
-            android:layout_height="44dp"
-            android:minWidth="44dp"
-            android:minHeight="44dp"
-            android:layout_marginStart="4dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/widget_habit_check_done_bg"
-                android:layout_width="68dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:src="@drawable/widget_pill_bg"
-                android:importantForAccessibility="no"
-                android:clickable="false"
-                android:focusable="false" />
-
-            <TextView
-                android:id="@+id/widget_habit_check_done_label"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="13sp"
-                android:maxLines="1"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:text="@string/widget_habit_checkin_done" />
-        </FrameLayout>
-
-        <!-- 撤销（blue-d；习惯当天可撤、无窗口 → 无置灰态，色由 provider 设置） -->
-        <TextView
-            android:id="@+id/widget_undo_on"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="44dp"
-            android:gravity="center_vertical"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:maxLines="1"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:text="@string/widget_action_undo"
-            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
 </FrameLayout>

@@ -14,18 +14,22 @@ const Map<Abi, String> _deviceApks = {
 };
 const _channel = MethodChannel('cc_helper/app_update');
 
-/// GitHub 正式版。标签与 pubspec 的完整版本一致，比较时只用 Android 构建号。
+/// GitHub 正式版。版本标签保持纯版本名，更新比较使用 Android 内部版本码。
 class AndroidRelease {
   const AndroidRelease._(
     this.version,
+    this.versionCode,
     this.notes,
     this.apk,
     this.size,
     this.sha256,
   );
 
-  /// 版本名和构建号，例如 0.2.1+18。
+  /// 发布版本名，例如 0.0.0001-alpha。
   final String version;
+
+  /// APK 必须携带的 Android 升级序号。
+  final int versionCode;
 
   /// 发布者填写的更新说明。
   final String notes;
@@ -48,16 +52,24 @@ class AndroidRelease {
     final tag = data['tag_name'];
     if (data['draft'] != false ||
         data['prerelease'] != false ||
-        tag is! String ||
-        !RegExp(r'^v\d+\.\d+\.\d+\+[1-9]\d{0,9}$').hasMatch(tag)) {
+        tag is! String) {
       throw const FormatException('GitHub 版本信息不完整，请稍后重试。');
     }
-    final build = int.parse(tag.split('+').last);
+    final alpha = RegExp(r'^v0\.0\.(\d{4})-alpha$').firstMatch(tag);
+    final legacy = RegExp(r'^v\d+\.\d+\.\d+\+([1-9]\d{0,9})$').firstMatch(tag);
+    if ((alpha == null && legacy == null) || alpha?.group(1) == '0000') {
+      throw const FormatException('无法识别 GitHub 版本号。');
+    }
+    final build = alpha == null
+        ? int.parse(legacy!.group(1)!)
+        : 19 + int.parse(alpha.group(1)!);
     if (build <= installed) return null;
     final assets = data['assets'];
     AndroidRelease? fallback;
     if (assets is List) {
-      final preferred = _deviceApks[abi ?? Abi.current()];
+      final preferred = alpha == null
+          ? _deviceApks[abi ?? Abi.current()]
+          : _universal;
       for (final asset in assets) {
         if (asset case {
           'name': final String name,
@@ -71,6 +83,7 @@ class AndroidRelease {
           final body = data['body'];
           final release = AndroidRelease._(
             tag.substring(1),
+            build,
             body is String ? body.trim() : '',
             name,
             size,
@@ -106,7 +119,7 @@ class AppUpdates {
   final Future<Directory> Function() cache;
   CancelToken? _request;
 
-  /// 读取实际安装包的版本，兼容打包时指定构建号。
+  /// 读取 Android 内部版本码，用于应用内更新比较。
   Future<String> installedVersion() async {
     final version = await _channel.invokeMethod<String>('version');
     if (version == null) throw const FormatException('无法读取当前版本。');
@@ -183,7 +196,8 @@ class AppUpdates {
     }
     final valid = await _channel.invokeMethod<bool>('verify', {
       'sha256': release.sha256,
-      'version': release.version,
+      'version': release.version.split('+').first,
+      'versionCode': release.versionCode,
     });
     if (valid != true) {
       if (await file.exists()) await file.delete();

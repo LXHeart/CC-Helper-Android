@@ -652,7 +652,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('待办查询卡的每个非候选行都挂真控件，卡尾说明只出现一次', (tester) async {
+  testWidgets('待办查询卡的每个非候选行都挂真控件，卡尾不显示旧说明', (tester) async {
     final raw = FakeRawStore();
     final session = await _buildSession(raw);
     final commands = TodoCommands(session.service.todoStore);
@@ -692,7 +692,7 @@ void main() {
 
     expect(find.byKey(Key('card-quick-todo-$first')), findsOneWidget);
     expect(find.byKey(Key('card-quick-todo-$second')), findsOneWidget);
-    expect(find.text(recordActionSnapshotNote), findsOneWidget);
+    expect(find.text(recordActionSnapshotNote), findsNothing);
   });
 
   // ── 记录类模块的卡尾快操作（用户拍板：所有卡片都加）─────────────────────
@@ -1318,9 +1318,17 @@ class _BlockingHabitsCommands extends HabitsCommands {
   final Completer<void> gate = Completer<void>();
 
   @override
-  Future<CommandOutcome> checkIn(String habitId) async {
+  Future<CommandOutcome> checkIn(
+    String habitId, {
+    String? expectedDay,
+    int? expectedMinute,
+  }) async {
     await gate.future;
-    return super.checkIn(habitId);
+    return super.checkIn(
+      habitId,
+      expectedDay: expectedDay,
+      expectedMinute: expectedMinute,
+    );
   }
 }
 

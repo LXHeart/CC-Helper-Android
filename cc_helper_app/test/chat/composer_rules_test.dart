@@ -12,7 +12,6 @@
 
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
-import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -519,14 +518,10 @@ void main() {
   });
 
   group('语音长按规则常量', () {
-    test('空稿长按 500ms；语音稿长按在原生选词后保留完整 150ms 缓冲', () {
-      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 500));
+    test('底部输入框长按 300ms 启动语音，独立控件保留系统长按阈值', () {
+      expect(kEmptyVoiceHoldDelay, const Duration(milliseconds: 300));
       expect(kVoiceHoldDelay, const Duration(milliseconds: 500));
-      expect(kVoiceDraftHoldDelay, const Duration(milliseconds: 650));
-      expect(
-        kVoiceDraftHoldDelay - kLongPressTimeout,
-        const Duration(milliseconds: 150),
-      );
+      expect(kVoiceDraftHoldDelay, kEmptyVoiceHoldDelay);
       expect(kVoiceCancelArmDistance, 56);
       expect(kVoiceCancelDisarmDistance, 32);
     });

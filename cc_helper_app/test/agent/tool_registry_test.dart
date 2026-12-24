@@ -57,8 +57,8 @@ const List<String> _idsAddedInBatch9 = <String>[
 /// 聊天「撤销完成」入口按同契约接线）。
 const List<String> _idsAddedInBatch10 = <String>['todo.uncomplete'];
 
-/// 批 11 新增的 id（AD-036：系统闹钟拉起 —— 拉起系统时钟新建闹钟界面预填，
-/// 用户在系统 UI 确认保存；不落库，模块归属记在 todo 域）。
+/// 批 11 新增的 id（AD-036：通过系统时钟设置闹钟；
+/// 不落库，模块归属记在 todo 域）。
 const List<String> _idsAddedInBatch11 = <String>['alarm.set'];
 
 /// P1-1 新增的 5 个 id（补日程域：add / query / update / delete / to_todo）。

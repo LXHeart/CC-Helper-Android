@@ -835,6 +835,7 @@ class ScheduleAddTool extends _ScheduleTool {
       source: switch (ctx.source) {
         RecordSource.voice => 'voice',
         RecordSource.chat => 'chat',
+        RecordSource.device => 'manual',
         RecordSource.manual => 'manual',
       },
     );
@@ -1328,6 +1329,7 @@ class ScheduleToTodoTool extends _ScheduleTool {
       source: switch (ctx.source) {
         RecordSource.voice => 'voice',
         RecordSource.chat => 'chat',
+        RecordSource.device => 'manual',
         RecordSource.manual => 'manual',
       },
     );

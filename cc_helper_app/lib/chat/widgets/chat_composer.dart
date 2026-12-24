@@ -858,7 +858,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     if (phase == VoiceInputPhase.recognizing ||
         phase == VoiceInputPhase.polishing ||
         (_submissionInFlight && phase == VoiceInputPhase.recording)) {
-      _showFeedback('上一条语音正在转成文字，请稍候。');
+      _showFeedback('正在思考，请稍候。');
       return;
     }
     if (_voiceBlock != VoiceBlockReason.none) {
@@ -1089,10 +1089,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         ? 0.0
         : MediaQuery.paddingOf(context).bottom;
 
-    return Container(
+    return Padding(
       key: const Key('chat-composer'),
-      // Keep attachment, capsule and footer on the same chat-canvas surface.
-      color: tokens.color('bg'),
       padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,

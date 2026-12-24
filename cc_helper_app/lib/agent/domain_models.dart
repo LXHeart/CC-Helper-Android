@@ -37,6 +37,9 @@ enum RecordSource {
 
   /// 对话轮录入（AD-039①：聊天里打字发送 → 工具写侧落库为「对话」）。
   chat,
+
+  /// 通过 Android Health Connect 同步的设备记录。
+  device,
 }
 
 /// 收支方向。

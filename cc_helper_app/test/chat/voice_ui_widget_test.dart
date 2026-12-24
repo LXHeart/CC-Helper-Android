@@ -474,7 +474,8 @@ void main() {
         }
         expect(find.byKey(const Key('chat-retry-button')), findsNothing);
         if (status == VoiceMessageStatus.processing) {
-          expect(find.text('正在转成文字…'), findsOneWidget);
+          expect(find.text('正在转成文字…'), findsNothing);
+          expect(find.text('正在处理…'), findsNothing);
         } else if (failed) {
           expect(find.text('没有听清，请重说。'), findsOneWidget);
           expect(find.text('请再按住说一次。'), findsOneWidget);

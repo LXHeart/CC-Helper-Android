@@ -971,7 +971,7 @@ void main() {
       expect(_inputText(tester), isEmpty);
     });
 
-    testWidgets('语音稿回填后长按不启动新录音，草稿不被覆盖', (tester) async {
+    testWidgets('语音稿回填后长按 300ms 可重新录音，录音期间保留草稿', (tester) async {
       final longText = '请记录${'物品' * 1000}';
       final recorder = FakeVoiceRecorder();
       await tester.pumpWidget(
@@ -994,24 +994,15 @@ void main() {
         tester.getTopLeft(find.byKey(const Key('chat-input'))) +
             const Offset(32, 12),
       );
-      await tester.pump(kVoiceHoldDelay);
-      final controller = tester
-          .widget<TextField>(find.byKey(const Key('chat-input')))
-          .controller!;
-      expect(
-        controller.selection.isCollapsed,
-        isFalse,
-        reason: '500ms 原生长按应先选中语音稿',
-      );
-      expect(recorder.startCalls, 1, reason: '原生选词长按时不得开始第二次录音');
-      await tester.pump(const Duration(milliseconds: 149));
-      expect(recorder.startCalls, 1, reason: '150ms 安全缓冲内不得开始录音');
-      await tester.pump(const Duration(milliseconds: 1));
+      expect(recorder.startCalls, 1, reason: '长按达到 300ms 前不启动第二次录音');
+      await tester.pump(kVoiceDraftHoldDelay);
+      expect(recorder.startCalls, 2, reason: '语音稿也使用 300ms 录音阈值');
+      expect(_inputText(tester), longText, reason: '开始录音时不清空原草稿');
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(recorder.startCalls, 1, reason: '选择语音稿不得启动第二次录音');
-      expect(_inputText(tester), longText, reason: '原语音稿必须保留');
+      expect(recorder.startCalls, 2);
+      expect(_inputText(tester), longText, reason: '重新识别后回填新语音稿');
     });
 
     testWidgets('超过 2000 字 → 回填且发送钮禁用、提示 voiceTooLongFilled', (tester) async {
@@ -1241,10 +1232,7 @@ void main() {
       await _releaseVoice(tester);
       expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
 
-      await tester.enterText(
-        find.byKey(const Key('chat-input')),
-        '不用语音，直接打字',
-      );
+      await tester.enterText(find.byKey(const Key('chat-input')), '不用语音，直接打字');
       await tester.pumpAndSettle();
       expect(_inputText(tester), '不用语音，直接打字');
       expect(find.byKey(const Key('chat-send-button')), findsOneWidget);

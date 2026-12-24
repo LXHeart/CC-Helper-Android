@@ -1,25 +1,4 @@
-// ============================================================================
-// agent/tools/alarm_tools.dart —— 系统闹钟拉起工具族（批 11 S11-4 · AD-036）
-// ----------------------------------------------------------------------------
-// 依据：docs/development/handoffs/2026-11-28-batch11/DISPATCH.md S11-4
-//       + docs/android/history/decisions.md AD-036（不做应用内闹钟；经标准
-//         `AlarmClock.ACTION_SET_ALARM` 拉起系统时钟「新建闹钟」界面并预填，
-//         **用户在系统 UI 确认保存才生效**；SKIP_UI 静默建不用）
-//
-// 【口径要点】
-//   · 本工具**不落库、不建本地提醒**：只是发起跳转 + 预填，保存与否由用户在
-//     系统时钟界面决定 → `isWrite = false`、`needsConfirm = false`；
-//   · 参数**全部可选**：不带任何参数 = 只打开时钟的新建闹钟界面（不预填）；
-//   · 时刻 24 小时制：hour 0-23 / minute 0-59（Dart 先校验拒绝，Kotlin 兜底再
-//     校验一道 —— 两道同一套边界，见 `MainActivity.handleSetAlarm`）；
-//   · 重复日 = 1-7 的数字（**Calendar 常量口径：1=周日 … 7=周六**，与
-//     AlarmClock.EXTRA_DAYS 契约一致）；缺省 / 空表 = 一次性闹钟；
-//   · 结果卡**如实**：「已为你打开系统闹钟，确认保存后生效」——不把「已发起」
-//     说成「已设好」（失败态无成功文案，OV-2）；
-//   · 规则模式（无 key）**不走本工具**：本地规则引擎只有三个写入口
-//     （expiry.add / ledger.add / weight.add），闹钟语义只在 LLM 路径可达。
-// ============================================================================
-
+// 通过 Android 系统时钟设置闹钟。指定时刻时请求跳过确认界面。
 import 'package:flutter/services.dart';
 
 import '../card_helpers.dart';
@@ -184,12 +163,7 @@ String? alarmTimeLabel(int? hour, int? minute) {
   return '${two(hour)}:${two(minute ?? 0)}';
 }
 
-/// 拉起系统时钟的「新建闹钟」界面（**预填，不代存**；AD-036）。
-///
-/// ⚠️ 返回值口径与 Kotlin 侧对齐：
-///   · `true` = 已发起跳转（系统界面呈现预填，**保存与否由用户决定**）；
-///   · `false` = 没打开成（本机无可处理 ACTION_SET_ALARM 的时钟应用 / 参数非法 /
-///     通道不可用 —— 一律如实 false，不谎报）。
+/// 返回请求是否已发送，系统时钟决定是否显示界面。
 Future<bool> launchSystemAlarmClock({
   int? hour,
   int? minute,
@@ -225,24 +199,20 @@ class AlarmTools {
   List<ToolSpec> specs() => const <ToolSpec>[AlarmSetTool()];
 }
 
-/// `alarm.set` —— 拉起系统时钟新建闹钟界面并预填（AD-036）。
-///
-/// ⚠️ **不是落库工具**：本工具只是打开系统界面 + 预填，成功 = 「已发起」，
-///   保存由用户在系统 UI 完成；`isWrite = false`（无业务身份键去重语义，
-///   同消息重试复述既有结果卡由执行器的消息级标记承担）。
+/// 请求系统直接设置闹钟。
 class AlarmSetTool extends ToolSpec {
   /// 构造工具。
   const AlarmSetTool()
     : super(
         id: 'alarm.set',
         description:
-            '拉起手机系统时钟的「新建闹钟」界面并预填（时刻 / 标签 / 重复日），'
-            '由用户在系统界面确认保存后才生效。只用于用户明确要系统闹钟的语义'
+            '请系统时钟直接设置指定时间的闹钟，'
+            '缺少时刻时先询问。只用于用户明确要系统闹钟的语义'
             '（「定个闹钟 / 上个闹钟 / 七点叫我起床」这类「叫」「闹钟」说法）；'
             '普通待办请用待办工具，两种语义并存时可以都建，不强绑。'
             'hour 取 0-23（24 小时制），minute 取 0-59；用户没说上下午先问一句。'
             'days 取 1-7 的数字列表（1=周日，7=周六），一次性闹钟不传 days。'
-            '本工具不会替用户保存闹钟。',
+            '系统只反馈请求是否发出，部分机型会打开时钟。',
         jsonSchema: _schema,
         module: CardModule.todo,
       );
@@ -315,7 +285,6 @@ class AlarmSetTool extends ToolSpec {
         ),
       );
     }
-    // ⚠️ 如实口径（AD-036）：只说「已打开 + 待确认保存」，不说「已设好」。
     final time = alarmTimeLabel(parsed.hour, parsed.minute);
     final repeat = parsed.days == null
         ? '一次性（不重复）'
@@ -325,19 +294,13 @@ class AlarmSetTool extends ToolSpec {
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.todo,
-        summary: '已为你打开系统闹钟，确认保存后生效',
+        summary: time == null ? '已请求打开系统时钟' : '已发送系统闹钟设置请求',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[
           field('时刻', time ?? '未预填（在系统界面里选）'),
           field('重复', repeat),
           if (parsed.label != null) field('标签', parsed.label!),
-        ],
-        disclosures: <CardDisclosure>[
-          const CardDisclosure(
-            text: '预填只是草稿，要在系统时钟界面按保存才会建；没保存不会生效。',
-            tone: 'hint',
-          ),
         ],
       ),
     );

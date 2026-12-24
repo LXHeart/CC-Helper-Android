@@ -102,6 +102,26 @@ void main() {
     }
   });
 
+  test('alpha 标签按序号递增内部版本码，并且只选择通用包', () {
+    final data = _latest()..['tag_name'] = 'v0.0.0002-alpha';
+    final assets = data['assets'] as List;
+    assets.add({
+      'name': 'CC-Android-arm64-v8a.apk',
+      'state': 'uploaded',
+      'size': 2,
+      'digest': 'sha256:${'b' * 64}',
+    });
+
+    final release = AndroidRelease.newerThan(data, 20, abi: Abi.androidArm64);
+    expect(release?.version, '0.0.0002-alpha');
+    expect(release?.versionCode, 21);
+    expect(release?.apk, 'CC-Android.apk');
+    expect(AndroidRelease.newerThan(data, 21), isNull);
+
+    data['tag_name'] = 'v0.0.0000-alpha';
+    expect(() => AndroidRelease.newerThan(data, 19), throwsFormatException);
+  });
+
   test('各架构优先下载匹配的包，缺失或未就绪时仅回退通用包', () {
     final data = _latest();
     final assets = data['assets'] as List;

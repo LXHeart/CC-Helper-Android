@@ -35,6 +35,7 @@ import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/todo/todo.dart';
 import '../data_center/data_center_models.dart';
+import '../data_center/data_center_controller.dart' show habitsCommandsProvider;
 import '../data_center/dc_writes.dart' show todoUndoExpiredCopy;
 import '../data_center/module_detail_page.dart';
 import '../data_center/module_form_page.dart';
@@ -44,6 +45,12 @@ import '../island/island_capsule.dart';
 import '../island/island_menu.dart';
 import '../island/island_preferences.dart';
 import '../notify/notification_service.dart';
+import '../notify/habit_reminder.dart'
+    show
+        checkInHabitFromNotification,
+        habitReminderNotificationIdFor,
+        kHabitReminderActionId,
+        parseHabitReminderNotification;
 import '../today/daily_plan_page.dart' show DailyPlanPage;
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
@@ -252,6 +259,17 @@ class _ChatPageState extends ConsumerState<ChatPage>
   void _onNotificationResponse(NotificationResponse response) {
     if (!mounted) return;
     final payload = response.payload;
+    if (response.actionId == kHabitReminderActionId) {
+      unawaited(_handleHabitReminderAction(response));
+      return;
+    }
+    final habitReminder = parseHabitReminderNotification(payload);
+    if (habitReminder != null &&
+        response.notificationResponseType ==
+            NotificationResponseType.selectedNotification) {
+      _openHabitReminder(habitReminder.habitId);
+      return;
+    }
     if (payload != null && payload.startsWith('todo-reminder|')) {
       return;
     }
@@ -263,6 +281,32 @@ class _ChatPageState extends ConsumerState<ChatPage>
       ref
           .read(chatControllerProvider.notifier)
           .handleNotificationPayload(payload),
+    );
+  }
+
+  Future<void> _handleHabitReminderAction(NotificationResponse response) async {
+    final reminder = parseHabitReminderNotification(response.payload);
+    if (reminder == null) return;
+    final outcome = await checkInHabitFromNotification(
+      reminder,
+      store: ref.read(habitsCommandsProvider).store,
+    );
+    if (!mounted) return;
+    if (outcome.ok) {
+      await FlutterLocalNotificationsPlugin().cancel(
+        id: habitReminderNotificationIdFor(reminder.habitId),
+      );
+    }
+    _openHabitReminder(reminder.habitId);
+  }
+
+  void _openHabitReminder(String habitId) {
+    if (!mounted || habitId.isEmpty) return;
+    Navigator.of(context).push(
+      IslandRoute<void>(
+        builder: (_) =>
+            ModuleDetailPage(module: DataCenterModule.habits, id: habitId),
+      ),
     );
   }
 
@@ -508,26 +552,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
                             ),
                           ),
                         ),
-                      // ⚠️ **P1-8 · 裁剪可见化**：最近一次成功组装的请求超限时，
-                      //   在输入区上方给一行提示（而非静默截断）；详情（带了几条 /
-                      //   约多少 token）在设置页「对话」组可查。不超限时不占位。
-                      if (state.contextReport case final report?
-                          when report.truncated)
-                        Padding(
-                          key: const Key('chat-context-truncated-hint'),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              '本轮只带了最近 ${report.limit} 条历史，'
-                              '最早的 ${report.dropped} 条没带上（设置页可查详情）',
-                              style: TextStyle(
-                                fontSize: AppFontScale.bodySmall.size,
-                                color: tokens.color('sub'),
-                              ),
-                            ),
-                          ),
-                        ),
                       ChatComposer(
                         initialText: state.draft,
                         voiceAvailability: availability,
@@ -612,7 +636,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
                     builder: (context, text, _) => VoiceRecordingOverlay(
                       transcript: text,
                       cancelArmed:
-                          _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
+                          _recordingDisplay ==
+                          VoiceRecordingDisplay.cancelArmed,
                     ),
                   ),
                 ),
@@ -750,7 +775,16 @@ class _ChatPageState extends ConsumerState<ChatPage>
     // The automatic daily briefing can be the first entry. It must not hide
     // the first-use examples before the user has sent their first message.
     final showGuide = _showEmptyGuide(state);
-    final extra = state.processing ? 1 : 0;
+    final waitingForVoice = state.entries.any(
+      (e) => e.voiceStatus != null && e.status == ChatStatus.queued,
+    );
+    final replying = state.entries.any(
+      (e) =>
+          e.role == ChatRole.agent &&
+          e.status == ChatStatus.streaming &&
+          e.text.isNotEmpty,
+    );
+    final extra = waitingForVoice || (state.processing && !replying) ? 1 : 0;
     final items = _flowItems(state);
     final bannerTopPadding =
         MediaQuery.paddingOf(context).top +

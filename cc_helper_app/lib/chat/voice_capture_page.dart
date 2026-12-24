@@ -1,0 +1,273 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../ai/llm_client.dart' show AgentAvailability;
+import '../tokens/app_tokens.dart';
+import 'chat_controller.dart';
+import 'composer_rules.dart'
+    show DraftOrigin, VoiceBlockReason, resolveVoiceBlock;
+import 'voice_input.dart';
+import 'voice_permission.dart';
+import 'voice_polish_providers.dart';
+
+/// 桌面小组件进入的独立语音对话页面。
+///
+/// 这里没有持续按压手势，因此用明确的发送和取消按钮结束录音。语音消息仍走
+/// [ChatController.sendVoice]，识别期间页面保持挂载，避免提前销毁控制器。
+class VoiceCapturePage extends ConsumerStatefulWidget {
+  /// 创建语音对话页。
+  const VoiceCapturePage({super.key});
+
+  @override
+  ConsumerState<VoiceCapturePage> createState() => _VoiceCapturePageState();
+}
+
+class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
+  late final VoiceInputController _voice;
+  String? _transcript;
+  bool _submitting = false;
+  bool _sent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _voice = VoiceInputController(
+      recorder: ref.read(voiceRecorderProvider),
+      asrClient: ref.read(asrClientProvider),
+      polisher: ref.read(voicePolisherProvider),
+    )..addListener(_onVoiceChanged);
+    _voice.onTranscript = (text) {
+      if (mounted) setState(() => _transcript = text);
+    };
+    _voice.onSubmitted = (submission) {
+      _sent = true;
+      final send = ref
+          .read(chatControllerProvider.notifier)
+          .sendVoice(submission);
+      unawaited(
+        send.then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stack) {
+            if (mounted) {
+              setState(() => _submitting = false);
+            }
+          },
+        ),
+      );
+      unawaited(
+        submission.result.then<void>(
+          (_) {
+            if (mounted) Navigator.of(context).pop();
+          },
+          onError: (Object error, StackTrace stack) {
+            if (mounted) Navigator.of(context).pop();
+          },
+        ),
+      );
+    };
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startRecording());
+  }
+
+  @override
+  void dispose() {
+    _voice.removeListener(_onVoiceChanged);
+    _voice.dispose();
+    super.dispose();
+  }
+
+  void _onVoiceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _startRecording({bool userInitiated = false}) {
+    if (!mounted || _submitting || _sent) return;
+    if (_voice.state.phase != VoiceInputPhase.idle &&
+        _voice.state.phase != VoiceInputPhase.failed) {
+      return;
+    }
+    if (_voice.state.permissionDenied && !userInitiated) return;
+    final availability = ref.read(connectivityProvider);
+    final block = resolveVoiceBlock(
+      availability: availability,
+      origin: DraftOrigin.none,
+      permissionDenied: _voice.state.permissionDenied,
+    );
+    if (block != VoiceBlockReason.none) return;
+    _transcript = null;
+    unawaited(_voice.press());
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || _voice.state.phase != VoiceInputPhase.recording) return;
+    setState(() => _submitting = true);
+    await _voice.release();
+    if (!mounted || _sent) return;
+    setState(() => _submitting = false);
+  }
+
+  Future<void> _cancel() async {
+    if (_voice.state.phase == VoiceInputPhase.recording) {
+      await _voice.cancel();
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _openMicrophoneSettings() async {
+    final opened = await openAppSettings();
+    if (!mounted || opened) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('请在系统设置中允许 CC 使用麦克风。')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    ref.listen<AgentAvailability>(connectivityProvider, (previous, next) {
+      _startRecording();
+    });
+    final phase = _voice.state.phase;
+    final recording = phase == VoiceInputPhase.recording;
+    final processing =
+        phase == VoiceInputPhase.recognizing ||
+        phase == VoiceInputPhase.polishing ||
+        _submitting;
+    final failed = phase == VoiceInputPhase.failed;
+    final status = recording
+        ? '正在聆听'
+        : processing
+        ? '请稍候'
+        : failed
+        ? (_voice.state.message ?? '没有听清，请再试一次')
+        : '准备开始';
+    final transcript = _transcript?.trim() ?? '';
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && !processing) unawaited(_cancel());
+      },
+      child: Scaffold(
+        backgroundColor: tokens.color('bg-chat'),
+        appBar: AppBar(
+          backgroundColor: tokens.color('bg-chat'),
+          foregroundColor: tokens.color('text'),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            tooltip: '取消录音',
+            onPressed: processing ? null : () => unawaited(_cancel()),
+            icon: const Icon(Icons.close),
+          ),
+          title: const Text('语音对话'),
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sp5,
+              AppSpacing.sp7,
+              AppSpacing.sp5,
+              AppSpacing.sp5,
+            ),
+            child: Column(
+              children: <Widget>[
+                const Spacer(),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.color(
+                      recording
+                          ? 'green'
+                          : failed
+                          ? 'danger'
+                          : 'block2',
+                    ),
+                  ),
+                  child: Icon(
+                    recording ? Icons.mic : Icons.mic_none,
+                    size: 48,
+                    color: tokens.color(recording ? 'bg-chat' : 'sub'),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sp5),
+                Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: AppFontScale.h3.size,
+                    fontWeight: AppFontScale.h3.weight,
+                    color: tokens.color('text'),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sp3),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: 96,
+                    maxHeight: 220,
+                  ),
+                  child: SingleChildScrollView(
+                    reverse: true,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sp3,
+                      vertical: AppSpacing.sp3,
+                    ),
+                    child: Text(
+                      transcript.isEmpty
+                          ? (recording ? '说完后点击下方发送' : ' ')
+                          : transcript,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: AppFontScale.body.size,
+                        height: AppFontScale.body.lineHeight,
+                        color: tokens.color(
+                          transcript.isEmpty ? 'sub' : 'text',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (failed && !processing && _voice.state.permissionDenied)
+                  TextButton.icon(
+                    onPressed: _openMicrophoneSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('去系统设置开启麦克风'),
+                  ),
+                if (failed && !processing)
+                  TextButton.icon(
+                    onPressed: () => _startRecording(userInitiated: true),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('重新录音'),
+                  ),
+                const Spacer(),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: processing
+                            ? null
+                            : () => unawaited(_cancel()),
+                        child: const Text('取消'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sp3),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: recording && !_submitting
+                            ? () => unawaited(_submit())
+                            : null,
+                        icon: const Icon(Icons.send_outlined),
+                        label: Text(_submitting ? '请稍候' : '发送'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

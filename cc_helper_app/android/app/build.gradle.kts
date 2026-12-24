@@ -38,7 +38,7 @@ android {
         // 分包时语音插件会额外带入 32 位 x86 库，Flutter 正式版没有对应引擎。
         excludes += "lib/x86/**"
     }
-    // 按架构打包时同时生成通用包，供现有应用内更新和固定下载链接使用。
+    // 仅构建通用 APK，供应用内更新和固定下载链接使用。
     splits.abi.isUniversalApk = true
 
     compileOptions {
@@ -63,8 +63,14 @@ android {
         targetSdk = 36
         // flutter_local_notifications 23.0.3 README：multiDexEnabled true（插件要求）
         multiDexEnabled = true
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        // 旧版的内部版本码是 19。无构建号时 Flutter 默认传 1。
+        val releaseName = flutter.versionName
+        val alpha = requireNotNull(Regex("""0[.]0[.]([0-9]{4})-alpha""").matchEntire(releaseName)) {
+            "版本名应为 0.0.0001-alpha 格式"
+        }.groupValues[1].toInt()
+        require(alpha > 0)
+        versionCode = 19 + alpha
+        versionName = releaseName
     }
 
     // 本地开发沿用原签名。配置正式密钥后，配置缺失或无效会使构建失败。
@@ -95,6 +101,8 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     // §1.3 flutter_local_notifications 23.0.3 前提：core library desugaring 依赖
     // （版本与插件自身 android/build.gradle.kts 中声明的 2.1.4 保持一致）。
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")

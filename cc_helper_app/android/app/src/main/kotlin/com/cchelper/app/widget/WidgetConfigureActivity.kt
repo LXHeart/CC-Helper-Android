@@ -74,11 +74,12 @@ class WidgetConfigureActivity : Activity() {
         })
         fun refreshStylePreview() {
             val choice = WidgetStyle.fromKey(style.second()) ?: config.style
-            val width = if (kind in setOf("habit", "spend")) 156 else 300
+            val width = when (kind) { "habit" -> 72; "spend" -> 156; else -> 300 }
             val height = when (kind) {
                 "overview" -> 344
                 "schedule" -> 216
-                "habit", "spend" -> 160
+                "habit" -> 72
+                "spend" -> 160
                 "quick" -> 72
                 "ledger", "weight" -> 144
                 else -> 248

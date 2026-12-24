@@ -13,8 +13,8 @@
 //   · 通道拼装（mock `cc_helper/alarm_clock`）：方法名 `set`、入参键按「给了才带」
 //     拼（空 days 不带 = EXTRA_DAYS 缺省一次性）、通道 false / 平台异常 /
 //     通道未实现 → 一律如实 false（不谎报已打开）；
-//   · `alarm.set` execute：成功卡如实（「已为你打开系统闹钟，确认保存后生效」，
-//     不说「已设好」）；拉不起 → 失败卡无成功文案；参数非法 → 失败卡带原因。
+//   · `alarm.set` execute：成功卡只说明设置请求已发送；拉不起 → 失败卡；
+//     参数非法 → 失败卡带原因。
 //
 // ⚠️ Kotlin 侧（MainActivity.handleSetAlarm 的兜底校验与 intent 组装）无本地
 //    编译 / 测试源集，正确性由代码审读 + 真机回归承接（门禁注意点，见交接报告）。
@@ -270,7 +270,7 @@ void main() {
   });
 
   group('alarm.set 工具（execute + 结果卡口径）', () {
-    test('成功：拉起即报「已打开 + 待确认保存」，卡带预填字段', () async {
+    test('成功：说明设置请求已发送，卡带闹钟字段', () async {
       final calls = <MethodCall>[];
       installHandler((MethodCall call) async {
         calls.add(call);
@@ -290,7 +290,7 @@ void main() {
         'days': <int>[2],
       });
       final card = result.card;
-      expect(card.summary, '已为你打开系统闹钟，确认保存后生效');
+      expect(card.summary, '已发送系统闹钟设置请求');
       expect(card.status, ToolStatus.ok);
       // 字段如实回显预填。
       expect(card.fields.first.label, '时刻');
@@ -344,8 +344,8 @@ void main() {
     test('alarm.set 已注册且默认全量回填（结果卡无敏感数据）', () {
       final spec = buildDefaultToolRegistry().byId('alarm.set');
       expect(spec, isNotNull, reason: '应在默认注册表内（tool_registry_impl）');
-      expect(spec!.isWrite, isFalse, reason: '不落库：保存由用户在系统 UI 完成');
-      expect(spec.needsConfirm, isFalse, reason: '拉起界面可取消，非不可逆');
+      expect(spec!.isWrite, isFalse, reason: '应用不保存闹钟数据');
+      expect(spec.needsConfirm, isFalse, reason: '系统时钟负责最终设置');
       expect(spec.outboundPolicy, kOutboundPolicyFull);
     });
   });

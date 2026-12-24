@@ -91,7 +91,7 @@ class BatteryOptimization {
   /// 一次性引导文案（未加入时、仅展示一次）。
   static const String guideCopy =
       '还没加入电池优化白名单。部分手机会在后台杀掉应用，提醒可能收不到；'
-      '在打开的列表里找到「CC」，改成「不优化」。不改也不影响当日送达，只是后台被杀后可能延迟。';
+      '在列表中将 CC 设为「不优化」，并在手机设置中允许后台运行和自启动。';
 
   /// 手动路径说明（**真跳不动时**的兜底文案）。
   static const String manualPathHint =

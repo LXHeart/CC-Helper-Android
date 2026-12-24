@@ -387,6 +387,7 @@ class NotesAddTool extends _NotesTool {
       source: switch (ctx.source) {
         RecordSource.voice => 'voice',
         RecordSource.chat => 'chat',
+        RecordSource.device => 'manual',
         RecordSource.manual => 'manual',
       },
     );

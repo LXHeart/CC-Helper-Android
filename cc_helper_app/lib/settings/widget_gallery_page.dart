@@ -47,7 +47,11 @@ class WidgetGalleryItem {
   final int cellHeight;
 
   /// 设计宽度（四格 `minWidth` 均为 250dp）。
-  double get designWidth => cellWidth == 2 ? 144 : 250;
+  double get designWidth => switch (cellWidth) {
+    1 => 72,
+    2 => 144,
+    _ => 250,
+  };
 
   /// 底栏格数说明（如「4×4 格」；与 `widget_*.xml` 实值一致）。
   String get cellLabel => '$cellWidth×$cellHeight 格';
@@ -91,7 +95,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'habits',
     name: '习惯',
-    description: '查看今日打卡状态与连续天数；可打卡，当天可撤销。',
+    description: '查看今天的习惯，点击打卡或撤销。',
     iconKey: 'flame',
     providerClass: kWidgetProviderClasses[3],
     designHeight: 248,
@@ -131,12 +135,12 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'single_habit',
     name: '单习惯',
-    description: '固定关注一个习惯；今日打卡及撤销，每张卡片独立选择。',
+    description: '点一下打卡，图标变红。再点一下撤销。',
     iconKey: 'flame',
     providerClass: kWidgetProviderClasses[7],
-    designHeight: 160,
-    cellWidth: 2,
-    cellHeight: 2,
+    designHeight: 72,
+    cellWidth: 1,
+    cellHeight: 1,
   ),
   WidgetGalleryItem(
     key: 'spend',
@@ -161,7 +165,7 @@ final List<WidgetGalleryItem> kWidgetGalleryItems = <WidgetGalleryItem>[
   WidgetGalleryItem(
     key: 'quick_actions',
     name: '快捷操作',
-    description: '直接新建记账、待办、笔记，或打开本地工具。',
+    description: '新建记账、待办、笔记，打开工具或开始语音对话。',
     iconKey: 'widgets',
     providerClass: kWidgetProviderClasses[10],
     designHeight: 72,
@@ -770,7 +774,7 @@ class _CardPreview extends StatelessWidget {
       ('给家里添一盏灯', '12/20'),
       ('年末读书清单', '12/18'),
     ],
-    'habits': [('阅读 20 分钟', '连续 4 天'), ('喝八杯水', '连续 6 天'), ('饭后散步', '连续 2 天')],
+    'habits': [('阅读 20 分钟', '今天未打卡'), ('喝八杯水', '今天已打卡'), ('饭后散步', '今天未打卡')],
     'schedule': [
       ('项目例会', '09:30 · 日程'),
       ('取快递', '15:00 · 待办'),
@@ -837,6 +841,7 @@ class _CardPreview extends StatelessWidget {
         ('todo', '待办'),
         ('note', '笔记'),
         ('widgets', '工具'),
+        ('voice', '语音'),
       ];
       children.add(
         Expanded(
@@ -856,7 +861,7 @@ class _CardPreview extends StatelessWidget {
                         ],
                       ),
                     ),
-                    mosaic ? tiles[i] : null,
+                    mosaic ? tiles[i % tiles.length] : null,
                   ),
                 ),
             ],
@@ -884,39 +889,26 @@ class _CardPreview extends StatelessWidget {
         ),
       );
       if (key == 'single_habit') {
-        children.addAll([
-          const Spacer(),
-          if (style == WidgetStyle.paper)
-            Row(
-              spacing: 7,
-              children: [
-                for (var i = 0; i < 5; i++)
-                  Transform.rotate(
-                    angle: .35,
-                    child: Container(
-                      width: 9,
-                      height: 21,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(12),
-                          bottomRight: Radius.circular(12),
-                        ),
-                        color: i < 4 ? accent : paper.color('line'),
-                      ),
-                    ),
+        children.clear();
+        children.add(
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LineIcon(
+                    'flame',
+                    size: 26,
+                    color: AppTokens.of(Theme.of(context).brightness)
+                        .color('danger'),
                   ),
-              ],
+                  const SizedBox(height: 4),
+                  label('阅读', size: 12, bold: true),
+                ],
+              ),
             ),
-          const SizedBox(height: 6),
-          label('连续 4 天', size: mosaic ? 21 : 13, bold: true),
-          const Spacer(),
-          tile(
-            Center(
-              child: label('今天打卡', size: 12, color: Colors.white, bold: true),
-            ),
-            dusk ? WidgetPreviewColors.duskAction : paper.color('blue'),
           ),
-        ]);
+        );
       } else if (key == 'spend' || key == 'weight' || key == 'ledger') {
         children.addAll([
           const Spacer(),
@@ -932,7 +924,7 @@ class _CardPreview extends StatelessWidget {
           const SizedBox(height: 9),
           detail(switch (key) {
             'spend' => '本月 ¥1,286.50',
-            'ledger' => '12 月 · 更新于 09:00',
+            'ledger' => '12 月',
             _ => '较上次 −0.2 kg',
           }),
           const Spacer(),
@@ -966,8 +958,9 @@ class _CardPreview extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!grid && (key == 'habits' || key == 'todo'))
-                  icon(index == 1 ? 'check' : 'todo'),
+                if (key == 'habits')
+                  label(index == 1 ? '撤销' : '打卡', size: 12, color: accent),
+                if (key == 'todo') icon(index == 1 ? 'check' : 'todo'),
               ],
             ),
             mosaic

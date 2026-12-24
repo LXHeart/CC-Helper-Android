@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.Settings
 import com.cchelper.app.notify.TodoAlarmNative
+import com.cchelper.app.health.HealthConnectNative
 import com.cchelper.app.widget.CcWidgetProvider
 import com.cchelper.app.widget.CcWidgetProviders
 import com.cchelper.app.widget.WidgetInstanceConfig
@@ -57,8 +58,7 @@ import java.nio.charset.StandardCharsets
  *   与 Dart 侧 `lib/agent/tools/alarm_tools.dart` **同名同方法**）
  *   · 通道名：`cc_helper/alarm_clock`
  *   · 方法名：`set` → 入参 `{hour: Int?, minute: Int?, label: String?, days: List<Int>?}`
- *     → 返回 `true` = 已发起跳转：系统时钟的「新建闹钟」界面，预填字段由时钟 App
- *       呈现，**用户在系统 UI 确认保存才生效**（不用 SKIP_UI 静默建，AD-036）；
+ *     → 返回 `true` 表示已向时钟发送请求。有时刻时请求跳过界面，由系统时钟决定。
  *     `false` = **没打开成**（设备无可处理 ACTION_SET_ALARM 的时钟应用 / 参数非法
  *     —— 一律如实，不崩、不谎报）。
  *   · Intent：`AlarmClock.ACTION_SET_ALARM` + EXTRA_HOUR / EXTRA_MINUTES /
@@ -96,6 +96,7 @@ import java.nio.charset.StandardCharsets
  */
 class MainActivity : FlutterActivity() {
     private var brandImageNative: BrandImageNative? = null
+    private var healthConnectNative: HealthConnectNative? = null
 
     /** 待写入的文档内容（发起 SAF 时暂存；结果回来后写进用户选的文件）。 */
     private var pendingDocumentContent: String? = null
@@ -108,6 +109,9 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        healthConnectNative = HealthConnectNative(this).also {
+            it.attach(flutterEngine.dartExecutor.binaryMessenger)
+        }
         // ⚠️ **批 9 S4 · 第三个职责**：todo 提醒的自建 alarm 桥（schedule/cancel/
         //   configure/canScheduleExactAlarms）。headless 引擎侧由
         //   `TodoAlarmNative.startHeadless` 另行挂同一处理器（DND 顺延路径）。
@@ -148,9 +152,7 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        // ⚠️ **批 11 S11-4 · 第五个职责**：系统闹钟拉起通道（AD-036）——
-        //   构造 ACTION_SET_ALARM intent 拉起系统时钟新建闹钟界面（预填），
-        //   保存与否由用户在系统 UI 决定；只发起、不等待结果。
+        // 通过 ACTION_SET_ALARM 请求系统设置闹钟，只返回请求是否发起。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_ALARM_CLOCK)
             .setMethodCallHandler { call, result ->
                 if (call.method != METHOD_SET_ALARM) {
@@ -364,6 +366,7 @@ class MainActivity : FlutterActivity() {
      * 避免插件监听器误处理本应用的结果。
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (healthConnectNative?.onActivityResult(requestCode, resultCode, data) == true) return
         if (brandImageNative?.onActivityResult(requestCode, resultCode, data) == true) return
         if (AttachmentNative.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode == REQUEST_OPEN_DOCUMENT) {
@@ -436,10 +439,10 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * 系统闹钟拉起（发起系统时钟「新建闹钟」界面；批 11 S11-4 · AD-036）。
+     * 向系统时钟发送闹钟设置请求。
      *
-     * ⚠️ **同步返回**：`startActivity` 只是把界面拉起来（fire-and-forget），
-     *   闹钟保存与否由用户在系统 UI 决定，本通道**不等待**那个结果。
+     * `startActivity` 只返回请求是否发起。系统时钟决定是否展示界面，
+     * Android 没有提供闹钟保存结果回调。
      *
      * ⚠️ **兜底校验**（Dart 侧已先校验一道，见 `alarm_tools.dart`）：
      *   · 每个字段**给了就必须合法**：hour/minute 必须是整数（`1.5` 这类
@@ -448,7 +451,7 @@ class MainActivity : FlutterActivity() {
      *     （Calendar 常量：1=周日 … 7=周六），空表视同「一次性闹钟」。
      *   非法（缺类型 / 越界）一律如实回 `false` —— **不静默丢字段、不改写参数**。
      *
-     * @return `true` = 已发起跳转；`false` = **没打开成**（参数非法 / 无时钟应用）。
+     * @return `true` = 请求已发送；`false` = 参数非法或没有可处理的时钟应用。
      */
     private fun handleSetAlarm(call: MethodCall): Boolean {
         val hourRaw = call.argument<Any?>("hour")
@@ -499,15 +502,17 @@ class MainActivity : FlutterActivity() {
         val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
             // 本应用与时钟应用不在同一任务栈 → NEW_TASK 保证拉得起。
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            // 有哪个字段就预填哪个（AD-036：预填，不 SKIP_UI）。
+            // 指定小时且省略分钟时按整点设置。
             if (hour != null) putExtra(AlarmClock.EXTRA_HOUR, hour)
-            if (minute != null) putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            if (hour != null) putExtra(AlarmClock.EXTRA_MINUTES, minute ?: 0)
             if (label != null) putExtra(AlarmClock.EXTRA_MESSAGE, label)
             if (days != null) {
                 putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, days)
             }
-            // 预填默认开震动（普通提醒口径；用户可在系统 UI 里改）。
+            // 请求默认开启震动。
             putExtra(AlarmClock.EXTRA_VIBRATE, true)
+            // Android 6+ 的标准静默提示。部分 OEM 时钟会忽略它，仍由系统应用自行决定。
+            putExtra(AlarmClock.EXTRA_SKIP_UI, hour != null)
         }
         return try {
             startActivity(intent)
@@ -588,6 +593,8 @@ class MainActivity : FlutterActivity() {
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。
      */
     override fun onDestroy() {
+        healthConnectNative?.dispose()
+        healthConnectNative = null
         brandImageNative?.dispose()
         brandImageNative = null
         val pendingRead = pendingOpenDocumentResult

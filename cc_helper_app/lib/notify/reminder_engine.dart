@@ -25,6 +25,7 @@ import 'package:flutter/widgets.dart';
 
 import '../agent/persisted_data.dart' show StorageSession;
 import '../storage/change_signal.dart';
+import 'habit_reminder.dart' show syncHabitReminders;
 import 'recovery_reconciler.dart';
 import 'reminder_commander.dart';
 import 'reminder_zone_tz.dart';
@@ -81,6 +82,7 @@ class ReminderEngineHandle {
     _shadePollTimer = null;
     deps.session.service.changeSignal.removeListener(_onTodoChanged);
     deps.session.service.changeSignal.removeListener(_onScheduleChanged);
+    deps.session.service.changeSignal.removeListener(_onHabitsChanged);
     final observer = _observer;
     if (observer != null) WidgetsBinding.instance.removeObserver(observer);
     _observer = null;
@@ -103,26 +105,33 @@ class ReminderEngineHandle {
       // 旧机台账不能证明新机已挂闹钟。沿用恢复对账的重挂与已消费判定。
       final ready = Completer<void>();
       _backupBatches[ready] = const <String, Map<String, dynamic>>{};
-      unawaited(_guard(() async {
-        try {
-          await runZoned(
-            () => reconciler.reconcile(source: 'backup', onSnapshot: (tasks) {
-              _backupBatches[ready] = tasks;
-              ready.complete();
-            }),
-            zoneValues: {_backupZoneKey: ready},
-          );
-        } finally {
-          _backupBatches.remove(ready);
-          if (!ready.isCompleted) ready.complete(); // 读失败也要释放普通同步。
-          if (_backupBatches.isEmpty && _todoSyncPending && !_disposed) {
-            _todoSyncPending = false;
-            unawaited(_guard(() => commander.syncAll(skipTask: _reservedForBackup)));
+      unawaited(
+        _guard(() async {
+          try {
+            await runZoned(
+              () => reconciler.reconcile(
+                source: 'backup',
+                onSnapshot: (tasks) {
+                  _backupBatches[ready] = tasks;
+                  ready.complete();
+                },
+              ),
+              zoneValues: {_backupZoneKey: ready},
+            );
+          } finally {
+            _backupBatches.remove(ready);
+            if (!ready.isCompleted) ready.complete(); // 读失败也要释放普通同步。
+            if (_backupBatches.isEmpty && _todoSyncPending && !_disposed) {
+              _todoSyncPending = false;
+              unawaited(
+                _guard(() => commander.syncAll(skipTask: _reservedForBackup)),
+              );
+            }
           }
-        }
-        if (!_disposed) await _reconcileVisibleNow();
-        return null;
-      }));
+          if (!_disposed) await _reconcileVisibleNow();
+          return null;
+        }),
+      );
       return;
     }
     // 对账自己的写账信号合并到收尾。用户变更立即同步：与快照逐项相同的任务
@@ -172,6 +181,22 @@ class ReminderEngineHandle {
     return null;
   }
 
+  Future<Object?> _syncHabits() async {
+    await syncHabitReminders(
+      deps.session.service.habitsStore,
+      bridge: deps.bridge,
+      clock: deps.now,
+    );
+    return null;
+  }
+
+  void _onHabitsChanged(StorageChangeScope scope) {
+    if (_disposed || !scope.involves(StorageChangeScope.habits)) return;
+    final restored = deps.session.service.changeSignal.restoredKeys;
+    if (restored != null && !restored.contains('habits')) return;
+    unawaited(_guard(_syncHabits));
+  }
+
   /// 可见面对账（resume / 变更信号 / 前台收敛轮询共用的执行体）。
   Future<Object?> _reconcileVisibleNow() async {
     final maintenance = await sharedTodoNotifyMaintenance();
@@ -185,6 +210,7 @@ class ReminderEngineHandle {
     unawaited(_guard(() => reconciler.reconcile(source: 'appStart')));
     unawaited(_guard(_reconcileVisibleNow));
     unawaited(_guard(_syncSchedule));
+    unawaited(_guard(_syncHabits));
     _startShadePoll();
   }
 
@@ -213,6 +239,7 @@ class ReminderEngineHandle {
     _installed = true;
     deps.session.service.changeSignal.addListener(_onTodoChanged);
     deps.session.service.changeSignal.addListener(_onScheduleChanged);
+    deps.session.service.changeSignal.addListener(_onHabitsChanged);
     _observer = _LifecycleObserver(onResume: _onResumed, onPause: _onPaused);
     WidgetsBinding.instance.addObserver(_observer!);
     // headless 回调句柄登记（receiver 启动 isolate 的入口指针）。
@@ -285,9 +312,8 @@ Future<ReminderEngineHandle> installReminderEngine({
     ReminderEngineHandle._guard(() => reconciler.reconcile(source: 'appStart')),
   );
   // P1-1：启动时重排日程闹钟（与待办启动对账同触发源）。
-  unawaited(
-    ReminderEngineHandle._guard(() => handle._syncSchedule()),
-  );
+  unawaited(ReminderEngineHandle._guard(() => handle._syncSchedule()));
+  unawaited(ReminderEngineHandle._guard(handle._syncHabits));
   return handle;
 }
 

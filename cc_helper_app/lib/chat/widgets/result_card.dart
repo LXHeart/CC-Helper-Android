@@ -90,13 +90,6 @@ class _ResultCardState extends State<ResultCard> {
     return ids;
   }
 
-  /// 卡尾「保留当时结果」说明是否需要渲染（披露行已带同一句 → 不重复）。
-  bool get _showsSnapshotNote =>
-      _quickActionIds.isNotEmpty &&
-      !widget.card.disclosures.any(
-        (item) => item.text == recordActionSnapshotNote,
-      );
-
   /// 实际渲染的动作：卡内快操作已接管的同一条记录的「撤销」不再重复出现。
   ///
   /// 只过滤**渲染**，`CardPayload.actions` 原样保留（历史快照序列化、以及
@@ -184,19 +177,6 @@ class _ResultCardState extends State<ResultCard> {
               ),
             ],
             ..._actions(context, tokens),
-            // 卡片本体是历史快照、控件读当前记录 → 说明以哪个为准（每卡一次）。
-            if (_showsSnapshotNote) ...<Widget>[
-              const SizedBox(height: 2),
-              Text(
-                recordActionSnapshotNote,
-                key: const Key('card-record-snapshot-note'),
-                style: TextStyle(
-                  fontSize: AppFontScale.micro.size,
-                  height: AppFontScale.micro.lineHeight,
-                  color: tokens.color('sub'),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -395,17 +375,18 @@ class _ResultCardState extends State<ResultCard> {
   List<Widget> _disclosures(BuildContext context, AppTokenSet tokens) {
     return <Widget>[
       for (final item in widget.card.disclosures)
-        Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 2),
-          child: Text(
-            item.text,
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              height: AppFontScale.micro.lineHeight,
-              color: tokens.color('sub'),
+        if (item.text != recordActionSnapshotNote)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 2),
+            child: Text(
+              item.text,
+              style: TextStyle(
+                fontSize: AppFontScale.micro.size,
+                height: AppFontScale.micro.lineHeight,
+                color: tokens.color('sub'),
+              ),
             ),
           ),
-        ),
     ];
   }
 

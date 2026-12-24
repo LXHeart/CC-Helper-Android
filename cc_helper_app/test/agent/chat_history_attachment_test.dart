@@ -357,7 +357,8 @@ void main() {
     expect(restored.actions, isEmpty, reason: '动作不随历史恢复');
     expect(
       restored.disclosures.map((item) => item.text),
-      contains(recordActionSnapshotNote),
+      isNot(contains(recordActionSnapshotNote)),
+      reason: '新卡片的历史快照不再写入已取消的说明',
     );
   });
 

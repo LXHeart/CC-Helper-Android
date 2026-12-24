@@ -42,6 +42,8 @@ import '../core_logic/todo/todo.dart';
 import '../storage/storage_service.dart' show TodoStore;
 import 'background_scan.dart'
     show isAckActionResponse, notificationActionBackgroundHandler;
+import 'habit_reminder.dart'
+    show handleHabitReminderBackgroundResponse, kHabitReminderActionId;
 import 'notify_copy.dart';
 import 'todo_alarm_bridge.dart' show loadTodoSettingsPrefs;
 import 'todo_reminder_publisher.dart';
@@ -208,10 +210,7 @@ class TodoCompleteJournal {
     final completedToKeep = done.length <= _maxEntries
         ? done
         : done.sublist(done.length - _maxEntries);
-    return <Map<String, dynamic>>[
-      ...intents,
-      ...completedToKeep,
-    ];
+    return <Map<String, dynamic>>[...intents, ...completedToKeep];
   }
 }
 
@@ -526,6 +525,10 @@ class TodoCompleteTransaction {
 ///     `onDidReceiveNotificationResponse`（NotificationInbox）。
 @pragma('vm:entry-point')
 void notificationBackgroundDispatcher(NotificationResponse response) {
+  if (response.actionId == kHabitReminderActionId) {
+    unawaited(handleHabitReminderBackgroundResponse(response));
+    return;
+  }
   switch (todoBackgroundRouteOf(response)) {
     case 'todoDismissed':
       final id = response.id;

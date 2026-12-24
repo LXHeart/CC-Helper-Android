@@ -69,7 +69,7 @@ ToolRegistry buildDefaultToolRegistry() {
     ...const KitTools().specs(),
     ...const NotesTools().specs(),
     ...const HabitTools().specs(),
-    // 批 11 S11-4 · AD-036：系统闹钟拉起（拉起系统时钟界面预填，不落库）。
+    // 通过系统时钟设置闹钟，应用内不另存闹钟数据。
     ...const AlarmTools().specs(),
     // P1-1：第七域日程（手动录入 + 对话创建；不做系统日历同步）。
     ...const ScheduleTools().specs(),

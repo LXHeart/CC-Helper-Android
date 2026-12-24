@@ -7,7 +7,7 @@
 // 【校验与唯一性（§2.1 / §15.2 候选口径，验收分层 HABIT-AC-13/14）】
 //   · 名称：trim 后 1~30 Unicode 码点、**单行**（含换行拒绝）；超限不截断偷存；
 //   · 同名可存在（不同 id）；操作歧义由入口先选对象；
-//   · checkIn / uncheckToday 保持提交时设备本地日语义，历史日期只读；
+//   · checkIn / uncheckToday 保持提交时设备本地日语义，日历可编辑创建日到今天的打卡；
 //   · `(habitId, dateKey)` 唯一：**队列内重读 + 存在性检查**（§2.1）；2026-12-06
 //     方向 C 复审修复起，整段读改写另包跨引擎 `rawStore.transaction`（小组件
 //     headless 每次广播起新引擎，防两个引擎并发读改写互相覆盖丢打卡）；
@@ -77,8 +77,9 @@ class HabitsCommands {
     }
     final outcome = await create(name: name, kind: kind);
     if (!outcome.ok) return (null, outcome.reason);
-    final map = (outcome.data! as Map<String, dynamic>)['habit']!
-        as Map<String, dynamic>;
+    final map =
+        (outcome.data! as Map<String, dynamic>)['habit']!
+            as Map<String, dynamic>;
     return (
       Habit(
         id: map['id']! as String,
@@ -109,6 +110,7 @@ class HabitsCommands {
         name: name.trim(),
         createdAtLocalDay: before.createdAtLocalDay,
         kind: before.kind,
+        reminderMinute: before.reminderMinute,
       );
       return (
         habits: <Habit>[
@@ -133,11 +135,43 @@ class HabitsCommands {
     return CommandOutcome.okOf(<String, dynamic>{'habit': updated.toMap()});
   }
 
+  /// 在同一笔习惯写入中保留并发改名、打卡的结果。
+  Future<CommandOutcome> setReminder(String habitId, int? minute) async {
+    if (minute != null && Habit.readReminder(minute) == null) {
+      return CommandOutcome.failOf(CommandOutcome.reasonSaveFailed);
+    }
+    final result = await store.mutate((habits, checkins) {
+      final index = habits.indexWhere((h) => h.id == habitId);
+      if (index < 0) return null;
+      final old = habits[index];
+      final updated = [...habits];
+      updated[index] = Habit(
+        id: old.id,
+        name: old.name,
+        createdAtLocalDay: old.createdAtLocalDay,
+        kind: old.kind,
+        reminderMinute: minute,
+      );
+      return (habits: updated, checkins: checkins);
+    });
+    if (result['ok'] == true) return CommandOutcome.okOf({'habitId': habitId});
+    final reason = result['reason'] as String?;
+    return CommandOutcome.failOf(
+      reason == 'notFound'
+          ? CommandOutcome.reasonNotFound
+          : _saveReasonOf(reason),
+    );
+  }
+
   /// 今日打卡（**只打今天**；`(habitId, dateKey)` 唯一 → 幂等）。
   ///
   /// ⚠️ today 在**队列临界区内**现取（提交时设备本地日；跨日提交重核，
   ///   HABIT-AC-11）：fn 内调用 [habitTodayKey]。
-  Future<CommandOutcome> checkIn(String habitId) async {
+  Future<CommandOutcome> checkIn(
+    String habitId, {
+    String? expectedDay,
+    int? expectedMinute,
+  }) async {
     if (habitId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
@@ -146,8 +180,17 @@ class HabitsCommands {
       List<Habit> habits,
       List<CheckIn> checkins,
     ) {
-      if (!habits.any((Habit h) => h.id == habitId)) return null;
       final today = habitTodayKey();
+      if (expectedDay != null && expectedDay != today) {
+        return null;
+      }
+      if (!habits.any(
+        (h) =>
+            h.id == habitId &&
+            (expectedMinute == null || h.reminderMinute == expectedMinute),
+      )) {
+        return null;
+      }
       final exists = checkins.any(
         (CheckIn c) => c.habitId == habitId && c.dateKey == today,
       );
@@ -172,6 +215,71 @@ class HabitsCommands {
     return CommandOutcome.okOf(<String, dynamic>{
       'habitId': habitId,
       'alreadyChecked': alreadyChecked,
+    });
+  }
+
+  /// 在历史日历中切换指定日期的打卡。日期必须位于创建日到今天之间。
+  /// 该入口只供详情页日历使用，聊天工具仍然只操作今天。
+  Future<CommandOutcome> toggleDate(String habitId, String dateKey) async {
+    if (habitId.isEmpty || !_isDateKey(dateKey)) {
+      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    }
+    var checked = false;
+    final result = await store.mutate((
+      List<Habit> habits,
+      List<CheckIn> checkins,
+    ) {
+      Habit? habit;
+      for (final item in habits) {
+        if (item.id == habitId) {
+          habit = item;
+          break;
+        }
+      }
+      if (habit == null) return null;
+      final today = habitTodayKey();
+      if (dateKey.compareTo(habit.createdAtLocalDay) < 0 ||
+          dateKey.compareTo(today) > 0) {
+        return null;
+      }
+      final exists = checkins.any(
+        (CheckIn item) => item.habitId == habitId && item.dateKey == dateKey,
+      );
+      checked = !exists;
+      if (exists) {
+        return (
+          habits: habits,
+          checkins: checkins
+              .where(
+                (CheckIn item) =>
+                    !(item.habitId == habitId && item.dateKey == dateKey),
+              )
+              .toList(),
+        );
+      }
+      return (
+        habits: habits,
+        checkins: <CheckIn>[
+          ...checkins,
+          CheckIn(
+            habitId: habitId,
+            dateKey: dateKey,
+            updatedAt: coreNow().millisecondsSinceEpoch,
+          ),
+        ],
+      );
+    });
+    if (result['ok'] != true) {
+      final reason = result['reason'] as String?;
+      if (reason == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
+      return CommandOutcome.failOf(_saveReasonOf(reason));
+    }
+    return CommandOutcome.okOf(<String, dynamic>{
+      'habitId': habitId,
+      'dateKey': dateKey,
+      'checked': checked,
     });
   }
 
@@ -266,8 +374,8 @@ class HabitsCommands {
       List<Habit> habits,
       List<CheckIn> checkins,
     ) {
-      if (!habits.any((Habit h) => h.id == habitId)) return null;
       final today = habitTodayKey();
+      if (!habits.any((h) => h.id == habitId)) return null;
       final exists = checkins.any(
         (CheckIn c) => c.habitId == habitId && c.dateKey == today,
       );
@@ -334,6 +442,11 @@ String habitTodayKey() {
   final d = coreNow();
   String two(int v) => v.toString().padLeft(2, '0');
   return '${d.year}-${two(d.month)}-${two(d.day)}';
+}
+
+bool _isDateKey(String value) {
+  final parsed = DateTime.tryParse(value);
+  return parsed != null && parsed.toIso8601String().split('T').first == value;
 }
 
 /// 习惯名校验（**新建 / 改名共用一份** → 两入口同因失败 AUX-AC-31）。

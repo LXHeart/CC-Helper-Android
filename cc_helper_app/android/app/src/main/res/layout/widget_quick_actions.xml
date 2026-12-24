@@ -65,6 +65,21 @@
                 android:text="工具" android:layout_marginTop="2dp" android:textSize="12sp" android:includeFontPadding="false"/>
         </LinearLayout>
     </FrameLayout>
+    <FrameLayout android:id="@+id/quick_voice" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:layout_marginHorizontal="2dp">
+        <ImageView android:id="@+id/quick_voice_patch" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:src="@drawable/widget_tile" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+            <FrameLayout android:layout_width="30dp" android:layout_height="30dp">
+                <ImageView android:id="@+id/quick_voice_plate" android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:src="@drawable/widget_tile" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+                <ImageView android:id="@+id/quick_voice_icon" android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_gravity="center" android:src="@android:drawable/ic_btn_speak_now" android:importantForAccessibility="no"/>
+            </FrameLayout>
+            <TextView android:id="@+id/quick_voice_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="语音" android:layout_marginTop="2dp" android:textSize="12sp" android:includeFontPadding="false"/>
+        </LinearLayout>
+    </FrameLayout>
     <TextView android:id="@+id/widget_config" style="@style/WidgetOptions"/>
  </LinearLayout>
 </FrameLayout>

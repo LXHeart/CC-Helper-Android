@@ -708,8 +708,7 @@ class AttachmentPanel extends StatelessWidget {
             },
             child: GridView.builder(
               key: const Key('attachment-panel-recent-grid'),
-              // 最新照片靠近输入栏，手指从上往下滑即可翻到更早的照片。
-              reverse: true,
+              // 最新照片排在前面，向上滑动查看更多。
               primary: false,
               padding: EdgeInsets.zero,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
