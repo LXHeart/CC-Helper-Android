@@ -34,7 +34,14 @@ class _FakeGalleryChannel implements WidgetGalleryChannel {
 
   final bool pinSupported;
   final bool pinResult;
-  final int addedCount;
+  int addedCount;
+  int openHomeCalls = 0;
+
+  @override
+  Future<bool> openHome() async {
+    openHomeCalls++;
+    return true;
+  }
 
   /// pinWidget / addedWidgetCount 收到的 providerClass（按调用顺序）。
   final styles = <WidgetStyle>[];
@@ -65,6 +72,9 @@ class _FakeGalleryChannel implements WidgetGalleryChannel {
 class _ControlledGalleryChannel implements WidgetGalleryChannel {
   final countRequests = <({String provider, Completer<int> result})>[];
   final pinRequests = <({String provider, Completer<bool> result})>[];
+
+  @override
+  Future<bool> openHome() async => true;
 
   @override
   Future<bool> isPinSupported() async => true;
@@ -326,6 +336,10 @@ void main() {
       }
       await tester.tap(find.byKey(const Key('widget-gallery-add-another')));
       await tester.pumpAndSettle();
+      channel.addedCount++;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
     expect(channel.styles, WidgetStyle.values);
@@ -346,7 +360,26 @@ void main() {
     expect(find.text('已添加到桌面，可在桌面长按调整大小'), findsNothing, reason: '未确认不谎报已添加');
   });
 
-  testWidgets('发起后个数已涨（用户已确认）→ 直接进「已添加态」+ 完成', (tester) async {
+  testWidgets('再次添加须等数量增长，确认后可查看桌面', (tester) async {
+    final channel = _FakeGalleryChannel(addedCount: 1);
+    await _pumpGallery(tester, channel);
+    await tester.tap(find.byKey(const Key('widget-gallery-item-todo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('widget-gallery-add-another')));
+    await tester.pumpAndSettle();
+    expect(find.text('已发起添加请求，请在桌面弹出的确认框里确认。'), findsOneWidget);
+    expect(find.text('查看桌面'), findsNothing);
+
+    channel.addedCount = 2;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('查看桌面'));
+    await tester.pumpAndSettle();
+    expect(channel.openHomeCalls, 1);
+  });
+
+  testWidgets('选择已有卡片显示已添加状态和完成按钮', (tester) async {
     final channel = _FakeGalleryChannel(addedCount: 1);
     await _pumpGallery(tester, channel);
 

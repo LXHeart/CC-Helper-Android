@@ -169,6 +169,7 @@ class MainActivity : FlutterActivity() {
                     METHOD_IS_PIN_SUPPORTED -> result.success(handleIsPinSupported())
                     METHOD_PIN_WIDGET -> result.success(handlePinWidget(call))
                     METHOD_ADDED_WIDGET_COUNT -> result.success(handleAddedWidgetCount(call))
+                    "openHome" -> result.success(openHome())
                     else -> result.notImplemented()
                 }
             }
@@ -588,6 +589,16 @@ class MainActivity : FlutterActivity() {
 
     private fun resolveWidgetProvider(providerClass: String) =
         CcWidgetProviders.all.firstOrNull { it.javaClass.name == providerClass }
+
+    private fun openHome(): Boolean = try {
+        startActivity(Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+        true
+    } catch (error: Exception) {
+        false
+    }
 
     /**
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。

@@ -200,9 +200,13 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
 
   /// 选中条目已添加到桌面的个数（0 = 未添加 / 没读到；如实）。
   int _addedCount = 0;
+  bool _countReady = false;
 
-  /// 已发起钉选请求、用户尚未（或未）在启动器确认。
-  bool _pinInitiated = false;
+  /// 本次请求前桌面已有的数量。
+  int? _pinBaseline;
+  bool _pinConfirmed = false;
+
+  bool get _pinInitiated => _pinBaseline != null;
 
   /// 选中、钉选后和回前台的读数共享代次，旧请求不能覆盖新状态。
   int _countRequest = 0;
@@ -241,9 +245,11 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
     if (_busy) return;
     setState(() {
       _selected = index;
-      _pinInitiated = false;
+      _pinBaseline = null;
+      _pinConfirmed = false;
       // 上一条目的个数不能带到新条目上（读数回来前如实按「未添加」显示）。
       _addedCount = 0;
+      _countReady = false;
     });
     await _refreshSelectedCount();
   }
@@ -257,7 +263,15 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
         .addedWidgetCount(kWidgetGalleryItems[index].providerClass);
     // 同项 A→B→A、钉选后读取与 resume 交错时，也只认最新请求。
     if (!mounted || _selected != index || request != _countRequest) return;
-    setState(() => _addedCount = count);
+    setState(() {
+      _addedCount = count;
+      _countReady = true;
+      final baseline = _pinBaseline;
+      if (baseline != null && count > baseline) {
+        _pinBaseline = null;
+        _pinConfirmed = true;
+      }
+    });
   }
 
   /// 发起系统钉选请求（**只发起**；确认在启动器）。
@@ -267,10 +281,15 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
   /// · false → 如实转手动引导（原型 manual 镜头），不报「已发起」。
   Future<void> _pinSelected() async {
     final index = _selected;
-    if (index == null || _busy) return;
+    if (index == null || _busy || !_countReady || _pinSupported != true) return;
     final item = kWidgetGalleryItems[index];
     final channel = ref.read(widgetGalleryChannelProvider);
-    setState(() => _busy = true);
+    final baseline = _addedCount;
+    setState(() {
+      _busy = true;
+      _pinBaseline = null;
+      _pinConfirmed = false;
+    });
     try {
       final initiated = await channel.pinWidget(
         item.providerClass,
@@ -280,16 +299,22 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
       if (!initiated) {
         setState(() {
           _pinSupported = false;
-          _pinInitiated = false;
         });
         return;
       }
-      setState(() => _pinInitiated = true);
+      setState(() => _pinBaseline = baseline);
       // 请求发起不等于添加成功；系统确认后回前台还会重新读取。
       await _refreshSelectedCount();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openHome() async {
+    final opened = await ref.read(widgetGalleryChannelProvider).openHome();
+    if (!mounted || opened) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('请按手机的主页键或使用回桌面手势查看。')));
   }
 
   @override
@@ -382,10 +407,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                   key: Key('widget-style-${style.name}'),
                   onPressed: _busy
                       ? null
-                      : () => setState(() {
-                          _style = style;
-                          _pinInitiated = false;
-                        }),
+                      : () => setState(() => _style = style),
                   style: TextButton.styleFrom(
                     backgroundColor: _style == style
                         ? tokens.color('green')
@@ -614,7 +636,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
 
   /// 底栏（已选信息 / 已添加态 + 主按钮；原型 `.wbar`）。
   Widget _bottomBar(AppTokenSet tokens, WidgetGalleryItem item) {
-    final added = _addedCount > 0;
+    final added = _addedCount > 0 && !_pinInitiated;
     return Container(
       key: const Key('widget-gallery-bar'),
       decoration: BoxDecoration(
@@ -647,7 +669,9 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                           child: Text('再添加一张 · ${_style.label}'),
                         ),
                         Text(
-                          '已添加到桌面，可在桌面长按调整大小',
+                          _pinConfirmed
+                              ? '已添加到桌面。如果当前页没有，请左右滑动查看。'
+                              : '已添加到桌面，可在桌面长按调整大小',
                           style: TextStyle(
                             fontSize: AppFontScale.bodySmall.size,
                             height: AppFontScale.bodySmall.lineHeight,
@@ -713,7 +737,9 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
             if (added)
               FilledButton(
                 key: const Key('widget-gallery-done-button'),
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: _pinConfirmed
+                    ? _openHome
+                    : () => Navigator.of(context).maybePop(),
                 style: FilledButton.styleFrom(
                   backgroundColor: tokens.color('blue-bg'),
                   foregroundColor: tokens.color('blue-d'),
@@ -726,12 +752,14 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                     vertical: 12,
                   ),
                 ),
-                child: const Text('完成'),
+                child: Text(_pinConfirmed ? '查看桌面' : '完成'),
               )
             else
               FilledButton(
                 key: const Key('widget-gallery-pin-button'),
-                onPressed: _busy ? null : _pinSelected,
+                onPressed: _busy || !_countReady || _pinSupported != true
+                    ? null
+                    : _pinSelected,
                 style: FilledButton.styleFrom(
                   backgroundColor: tokens.color('green'),
                   foregroundColor: tokens.color('on-green'),

@@ -85,6 +85,9 @@ abstract class WidgetGalleryChannel {
 
   /// 某类小组件已添加到桌面的个数（0 = 未添加；读失败如实回 0）。
   Future<int> addedWidgetCount(String providerClass);
+
+  /// 打开当前系统桌面，返回是否成功发起跳转。
+  Future<bool> openHome();
 }
 
 /// `MethodChannel` 实装（默认；生产用）。
@@ -95,6 +98,17 @@ class MethodChannelWidgetGalleryChannel implements WidgetGalleryChannel {
           methodChannel ?? const MethodChannel(kWidgetGalleryChannel);
 
   final MethodChannel _methodChannel;
+
+  @override
+  Future<bool> openHome() async {
+    try {
+      return await _methodChannel.invokeMethod<bool>('openHome') == true;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 
   @override
   Future<bool> isPinSupported() async {
