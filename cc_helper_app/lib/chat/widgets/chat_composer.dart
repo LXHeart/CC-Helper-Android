@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../settings/settings_store.dart' show cloudAsrProvider;
+import '../../settings/model_pool.dart' show AiCapability, modelPoolProvider;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1010,7 +1011,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   }
 
   bool get _useCloud =>
-      ref.read(cloudAsrProvider) &&
+      (ref.read(modelPoolProvider).providers.isEmpty
+          ? ref.read(cloudAsrProvider)
+          : ref.read(modelPoolProvider).modelFor(AiCapability.asr) != null) &&
       widget.voiceAvailability != AgentAvailability.noKey;
   VoiceBlockReason get _voiceBlock => resolveVoiceBlock(
     availability: _useCloud

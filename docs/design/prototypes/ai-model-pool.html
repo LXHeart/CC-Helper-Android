@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CC Helper · 模型池设置</title>
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--ink:#151820;--muted:#697181;--line:#e1e4eb;--green:#315d4d;--mint:#e7f2eb;--ok:#32724f;font-family:Inter,"Noto Sans SC",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans SC",sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:inherit}.desk{width:min(1120px,100%);margin:auto;padding:40px;display:grid;grid-template-columns:1fr 375px;gap:105px;align-items:center;min-height:100vh}.story{max-width:450px}.eyebrow{color:var(--green);font:700 10px monospace;letter-spacing:1.5px}.story h1{font-size:43px;letter-spacing:-2px;line-height:1.2;margin:24px 0 15px}.lede{font-size:14px;line-height:1.9;color:var(--muted)}.principles{margin-top:34px}.principle{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}.pnum{font:11px monospace;color:#829088}.principle strong{display:block;font-size:14px;margin-bottom:4px}.principle small{color:var(--muted);font-size:11.5px;line-height:1.7}.flow{font-size:11px;color:var(--muted);margin-top:25px}.flow b{color:var(--green)}.flow i{margin:0 8px;color:#aab0b9}.phone{height:min(812px,calc(100vh - 38px));min-height:690px;overflow:hidden;background:var(--bg);border:7px solid #171a20;border-radius:39px;box-shadow:0 30px 70px #16202424;display:flex;flex-direction:column;position:relative}.island{position:absolute;z-index:4;top:9px;left:50%;transform:translateX(-50%);width:88px;height:23px;background:#13151a;border-radius:20px}.status{height:43px;flex:0 0 43px;padding:11px 19px 0;font-size:10px;font-weight:600;display:flex;justify-content:space-between}.appbar{height:54px;flex:0 0 54px;padding:0 17px 10px;display:flex;align-items:center;gap:11px}.back{border:0;background:none;padding:0 4px 0 0;font-size:25px}.appbar-title{font-size:18px;font-weight:650}.topmark{margin-left:auto;font-size:9px;color:var(--green);background:var(--mint);padding:6px 9px;border-radius:20px}.tabs{margin:0 17px;height:39px;display:flex;border-bottom:1px solid var(--line);position:relative}.tab{border:0;background:none;color:var(--muted);font-size:11.5px;flex:1;padding-bottom:10px}.tab.active{color:var(--ink);font-weight:600}.tabs:after{position:absolute;bottom:-1px;left:var(--left,0);width:50%;height:2px;background:var(--green);content:"";transition:left .2s}.phone.routes .tabs:after{--left:50%}.scroll{overflow:auto;flex:1;padding:15px;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}.page{display:none}.page.active{display:block}.section-head{display:flex;align-items:center;justify-content:space-between;margin:3px 2px 10px}.section-head h2{font-size:12px;margin:0}.counter{font-size:10px;color:var(--muted)}.add{border:0;background:var(--mint);color:var(--green);height:29px;border-radius:20px;padding:0 11px;font-size:10px;font-weight:600}.provider{background:var(--card);border-radius:16px;padding:12px;margin-bottom:8px}.prov-top{display:flex;align-items:center;gap:10px}.logo{width:34px;height:34px;border-radius:11px;background:#f3f5f7;display:grid;place-items:center;overflow:hidden;flex:0 0 34px}.logo img{max-width:25px;max-height:25px}.prov-info{flex:1;min-width:0}.prov-name{font-size:12px;font-weight:600}.prov-url{font:9px monospace;color:#858c97;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tag,.state{font-size:9px;padding:3px 7px;border-radius:7px;background:#f3f4f6;color:#68707d}.state{background:var(--mint);color:var(--ok)}.dots{border:0;background:none;color:#8b929c;font-size:16px}.prov-meta{display:flex;gap:6px;align-items:center;margin:10px 0 0 44px}.count{margin-left:auto;color:var(--muted);font-size:9px}.inline-models{border-top:1px solid #f0f1f4;margin:10px -12px 0;padding:8px 12px 0;display:flex;justify-content:space-between;color:var(--muted);font-size:9px}.inline-models b{font-weight:550;color:#505967}.hint{background:#edf2ee;border-radius:12px;padding:11px 12px;display:flex;gap:8px;margin:13px 1px}.hint p{margin:0;font-size:10px;line-height:1.6;color:#57615b}.hint strong{color:#31463a}.search{background:var(--card);height:37px;border-radius:11px;padding:0 10px;color:#9da4ae;font-size:10px;display:flex;align-items:center;gap:7px;margin:4px 0 12px}.pool-label{font-size:9px;color:var(--muted);margin:13px 2px 7px}.model{background:var(--card);border-radius:14px;padding:11px;display:grid;grid-template-columns:31px 1fr auto;gap:9px;align-items:center;margin-bottom:7px}.model-icon{width:30px;height:30px;border-radius:10px;background:#edf2ee;display:grid;place-items:center;color:var(--green);overflow:hidden}.model-icon img{max-width:19px;max-height:19px}.model-title{font-size:11px;font-weight:600}.model-sub{font-size:9px;color:var(--muted);margin-top:3px}.cap{font-size:8px;background:#f3f4f6;color:#59626f;border-radius:8px;padding:4px 7px}.route{background:var(--card);border-radius:15px;padding:12px;margin-bottom:8px}.route-head{display:flex;gap:9px;align-items:center}.route-icon{width:31px;height:31px;border-radius:10px;background:#edf2ee;color:var(--green);display:grid;place-items:center}.route-name{font-size:11px;font-weight:600}.route-desc{font-size:9px;color:var(--muted);margin-top:3px}.picker{margin:10px 0 0 40px;width:calc(100% - 40px);height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 9px;text-align:left}.picker img{width:17px;height:17px}.picker span:nth-child(2){font-size:10px;font-weight:550;flex:1}.picker small{font-size:8px;color:var(--muted)}.route-foot{display:flex;justify-content:space-between;align-items:center;margin:10px 1px 1px 40px}.plain{border:0;background:none;color:var(--green);font-size:9px;padding:0}.switch{width:31px;height:19px;border:0;background:#cbd0d4;border-radius:20px;position:relative}.switch:after{content:"";position:absolute;width:15px;height:15px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}.switch.on{background:var(--green)}.switch.on:after{transform:translateX(12px)}.bottom{height:52px;flex:0 0 52px;border-top:1px solid #e7e9ef;background:#ffffffb5;display:flex;justify-content:space-around;align-items:center}.nav{font-size:8px;color:#9399a3;text-align:center}.nav b{display:block;font-size:16px;margin-bottom:3px;font-weight:400}.nav.active{color:var(--green)}.safe{height:20px;flex:0 0 20px;display:grid;place-items:center}.home{width:105px;height:4px;border-radius:5px;background:#191a20}.modal{display:none;position:absolute;inset:0;z-index:9;background:#10131870;align-items:flex-end;backdrop-filter:blur(3px)}.modal.show{display:flex}.sheet{background:var(--bg);border-radius:23px 23px 0 0;width:100%;padding:10px 16px 18px;box-shadow:0 -14px 50px #0002;max-height:90%;overflow:auto}.advanced{margin:12px 0;background:var(--card);border-radius:12px;padding:0 11px}.advanced summary{padding:11px 0;font-size:11px;font-weight:600;cursor:pointer}.advanced-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 0 12px}.advanced-grid label{margin-top:2px}.advanced-grid input{margin-top:6px}.catalog-note{font-size:10px;color:var(--muted);margin:8px 0 12px}.catalog-option{width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:13px;background:var(--card);padding:12px;margin:7px 0;text-align:left}.catalog-option img,.glm-mark,.custom-mark{width:35px;height:35px;flex:0 0 35px;object-fit:contain;border-radius:10px;background:#f3f5f7;display:grid;place-items:center}.glm-mark{font-size:10px;font-weight:700;color:#4159ba;background:#eef0fa}.custom-mark{font-size:20px;color:var(--green);background:var(--mint)}.catalog-option span:nth-last-child(1){margin-left:auto;color:var(--muted)}.catalog-option b,.catalog-option small{display:block}.catalog-option b{font-size:11px}.catalog-option small{font-size:9px;color:var(--muted);margin-top:3px}.model-result{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:7px;background:var(--card);border-radius:10px;padding:8px;margin-top:6px;font-size:10px}.model-result input{accent-color:var(--green)}.test-model{border:0;border-radius:9px;padding:6px 9px;color:var(--green);background:var(--mint);font-size:9px}.test-model.passed{background:#e7f3eb;color:var(--ok)}.sheet #save{position:sticky;bottom:0}.models-pending{display:none;margin:10px 0}.models-pending.show{display:block}.connect-line{margin:11px 0 8px}.connect-line .primary{height:40px}.modal-model{display:flex;align-items:center;gap:8px;background:var(--card);padding:9px;border-radius:10px;margin-top:6px;font-size:10px}.modal-model input{accent-color:var(--green)}.handle{width:34px;height:4px;background:#cbd0d5;border-radius:4px;margin:0 auto 15px}.sheet-head{display:flex;justify-content:space-between;align-items:center}.sheet h3{font-size:16px;margin:0}.close{border:0;background:none;font-size:20px;color:var(--muted)}label{display:block;font-size:10px;font-weight:550;color:#555e6c;margin:11px 1px 6px}.field{width:100%;height:39px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:11px}.secure{font-size:9px;color:var(--muted);line-height:1.6;margin:9px 0 14px}.primary{width:100%;height:41px;border:0;border-radius:22px;background:var(--green);color:#fff;font-size:11px;font-weight:600}.toast{position:absolute;z-index:12;bottom:75px;left:50%;transform:translate(-50%,12px);opacity:0;pointer-events:none;white-space:nowrap;background:#23262d;color:#fff;padding:9px 14px;border-radius:20px;font-size:10px;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}@media(max-width:800px){body{background:var(--bg)}.desk{display:block;padding:0;min-height:100vh}.story{display:none}.phone{width:100%;height:100dvh;min-height:680px;border:0;border-radius:0;box-shadow:none}.status{height:51px;flex-basis:51px;padding-top:13px;padding-left:24px;padding-right:23px}.appbar{padding-left:21px;padding-right:21px}.tabs{margin-left:21px;margin-right:21px}.scroll{padding-left:19px;padding-right:19px}.safe{height:23px;flex-basis:23px;background:#fff}}
+</style></head>
+<body><main class="desk"><section class="story"><div class="eyebrow">CC HELPER · AI SERVICE DESIGN</div><h1>供应商接入，功能按需分配。</h1><p class="lede">供应商详情里维护连接、测试可用性并获取模型。功能分配只负责选用已获取的模型。</p><div class="principles"><div class="principle"><div class="pnum">A</div><div><strong>供应商内完成接入</strong><small>API 地址、固定协议与密钥集中在一张表单，添加和编辑使用同一套流程。</small></div></div><div class="principle"><div class="pnum">B</div><div><strong>供应商内获取模型</strong><small>获取模型后，在每个模型旁单独测试连接，再批量勾选需要的模型。</small></div></div><div class="principle"><div class="pnum">C</div><div><strong>最后分配具体用途</strong><small>聊天、语音识别、图片理解和语音润色各自选模型。没有云端识别需求时继续用本机识别。</small></div></div></div><div class="flow"><b>供应商</b><i>→</i><b>测试与获取模型</b><i>→</i><b>功能分配</b><i>→</i><span>统一检查配置</span></div></section><section class="phone" id="phone"><div class="island"></div><div class="status"><span>9:41</span><span>● ▮ ▰</span></div><header class="appbar"><button class="back">‹</button><span class="appbar-title">智能助手</span><span class="topmark">本机安全保存</span></header><div class="tabs"><button class="tab active" data-page="providers">供应商 <span class="pc">4</span></button><button class="tab" data-page="routes">功能分配</button></div><div class="scroll"><section class="page active" id="providers"><div class="section-head"><h2>已接入的供应商</h2><button class="add" id="add-provider">＋ 添加供应商</button></div><div id="provider-list"><article class="provider" data-provider="MiniMax"><div class="prov-top"><div class="logo"><img src="assets/provider-minimax.svg"></div><div class="prov-info"><div class="prov-name">MiniMax <span class="state">当前连接</span></div><div class="prov-url">https://api.minimaxi.com/v1</div></div><button class="dots" data-toast="可在供应商详情中编辑地址和密钥">···</button></div><div class="prov-meta"><span class="state">连接正常</span><span class="tag">OpenAI 兼容</span><span class="count">3 个模型</span></div><div class="inline-models"><span>对话 · 语音润色 · 识图</span><b>MiniMax-M2.7</b></div></article><article class="provider" data-provider="通义千问"><div class="prov-top"><div class="logo"><img src="assets/provider-qwen.svg"></div><div class="prov-info"><div class="prov-name">通义千问</div><div class="prov-url">https://dashscope.aliyuncs.com/compatible-mode/v1</div></div><button class="dots" data-toast="可在供应商详情中编辑地址和密钥">···</button></div><div class="prov-meta"><span class="state">连接正常</span><span class="tag">OpenAI 兼容</span><span class="count">2 个模型</span></div><div class="inline-models"><span>对话 · 图片理解</span><b>qwen-vl-max</b></div></article><article class="provider" data-provider="DeepSeek"><div class="prov-top"><div class="logo"><img src="assets/provider-deepseek.svg"></div><div class="prov-info"><div class="prov-name">DeepSeek</div><div class="prov-url">https://api.deepseek.com/v1</div></div><button class="dots" data-toast="可在供应商详情中编辑地址和密钥">···</button></div><div class="prov-meta"><span class="state">连接正常</span><span class="tag">OpenAI 兼容</span><span class="count">2 个模型</span></div><div class="inline-models"><span>对话 · 思考</span><b>deepseek-chat</b></div></article><article class="provider" data-provider="硅基流动"><div class="prov-top"><div class="logo"><img src="assets/provider-siliconcloud.svg"></div><div class="prov-info"><div class="prov-name">硅基流动</div><div class="prov-url">https://api.siliconflow.cn/v1</div></div><button class="dots" data-toast="可在供应商详情中编辑地址和密钥">···</button></div><div class="prov-meta"><span class="state">连接正常</span><span class="tag">OpenAI 兼容</span><span class="count">1 个模型</span></div><div class="inline-models"><span>语音识别</span><b>FunAudioLLM</b></div></article></div><div class="hint"><span>✳</span><p><strong>一个供应商可以接入多个模型。</strong>密钥按供应商保存，同一家下的模型共用此连接。添加模型时可以批量录入。</p></div></section><section class="page" id="routes"><div class="section-head"><h2>每项能力分别选模型</h2><span class="counter">4 项功能</span></div><div class="route"><div class="route-head"><div class="route-icon">✳</div><div><div class="route-name">文字对话</div><div class="route-desc">消息理解、工具调用与回复</div></div></div><button class="picker" data-cap="文字对话"><img src="assets/provider-minimax.svg"><span>MiniMax-M2.7</span><small>MiniMax</small><b>⌄</b></button><div class="route-foot"><button class="plain" data-toast="可从模型池中切换">切换模型</button><button class="switch on"></button></div></div><div class="route"><div class="route-head"><div class="route-icon">◖</div><div><div class="route-name">语音识别</div><div class="route-desc">将录音转写成文字</div></div></div><button class="picker" data-cap="语音识别"><span>⌁</span><span>本机识别</span><small>离线</small><b>⌄</b></button><div class="route-foot"><button class="plain" data-cap="语音识别">选择识别方式</button><button class="switch on"></button></div></div><div class="route"><div class="route-head"><div class="route-icon">▧</div><div><div class="route-name">图片理解</div><div class="route-desc">识别图片内容并参与对话</div></div></div><button class="picker" data-cap="图片理解"><img src="assets/provider-qwen.svg"><span>qwen-vl-max</span><small>通义千问</small><b>⌄</b></button><div class="route-foot"><button class="plain" data-toast="可从已配置的多模态模型中选择">切换模型</button><button class="switch on"></button></div></div><div class="route"><div class="route-head"><div class="route-icon">♬</div><div><div class="route-name">语音润色</div><div class="route-desc">修正识别结果中的口语与语病</div></div></div><button class="picker" data-cap="语音润色"><img src="assets/provider-minimax.svg"><span>MiniMax-M2.7</span><small>MiniMax</small><b>⌄</b></button><div class="route-foot"><button class="plain" data-toast="可关闭语音润色，保留原始转写">切换模型</button><button class="switch on"></button></div></div><div class="hint"><span>◎</span><p><strong>各用途可独立配置。</strong>模型池里没有云端听写模型时，语音识别继续走本机。</p></div></section></div><div class="bottom"><div class="nav"><b>⌂</b>首页</div><div class="nav active"><b>⚙</b>设置</div><div class="nav"><b>◉</b>我的</div></div><div class="safe"><div class="home"></div></div><div class="modal" id="picker-modal"><div class="sheet"><div class="handle"></div><div class="sheet-head"><h3 id="picker-title">选择模型</h3><button class="close" id="close-picker">×</button></div><div id="picker-options"></div></div></div><div class="modal" id="catalog-modal"><div class="sheet"><div class="handle"></div><div class="sheet-head"><h3>选择模型供应商</h3><button class="close" id="close-catalog">×</button></div><p class="catalog-note">选择常见供应商后填写密钥，也可以配置其他服务。</p><button class="catalog-option" data-template="qwen"><img src="assets/provider-qwen.svg"><span><b>阿里云 · 通义千问</b><small>DashScope · Chat Completions</small></span><span>›</span></button><button class="catalog-option" data-template="glm"><span class="glm-mark">GLM</span><span><b>智谱 · GLM</b><small>BigModel · Chat Completions</small></span><span>›</span></button><button class="catalog-option" data-template="minimax"><img src="assets/provider-minimax.svg"><span><b>MiniMax</b><small>MiniMax API · Chat Completions</small></span><span>›</span></button><button class="catalog-option" data-template="custom"><span class="custom-mark">＋</span><span><b>自定义供应商</b><small>填写 API 地址并选择接口协议</small></span><span>›</span></button></div></div><div class="modal" id="modal"><div class="sheet"><div class="handle"></div><div class="sheet-head"><h3 id="modal-title">添加供应商</h3><button class="close" id="close">×</button></div><label>供应商名称</label><input class="field" id="vendor" placeholder="供应商名称"><label>API 地址</label><input class="field" id="endpoint" placeholder="https://api.example.com/v1"><label>接口协议</label><select class="field" id="protocol"><option>Anthropic Messages (/v1/messages)</option><option>Chat Completions (/chat/completions)</option><option>Responses (/responses)</option><option>Google Interactions (/interactions)</option><option>Google generateContent (/models/{model}:streamGenerateContent)</option></select><label>API 密钥</label><input class="field" id="key" type="password" placeholder="只保存在本机，不进入备份"><details class="advanced"><summary>高级</summary><div class="advanced-grid"><label>上下文窗口<input class="field" id="context-window" type="number" min="1" value="272"></label><label>压缩阈值<input class="field" id="compression-threshold" type="number" min="1" value="200"></label></div></details><p class="catalog-note">原型演示：获取模型和连接测试使用模拟结果</p><div class="connect-line"><button class="primary" id="fetch-models-add">获取模型</button></div><div class="models-pending" id="pending-models"><div class="state">已获取模型 · 逐个测试后选择</div><div id="model-results"></div></div><button class="primary" id="save">保存供应商和所选模型</button></div></div><div class="toast" id="toast"></div></section></main>
+<script>
+const phone = document.querySelector('.phone');
+const tabs = [...document.querySelectorAll('.tab')];
+const modal = document.querySelector('#modal');
+const catalogModal = document.querySelector('#catalog-modal');
+const pickerModal = document.querySelector('#picker-modal');
+const toast = document.querySelector('#toast');
+const modelResults = document.querySelector('#model-results');
+let timer;
+let connectionChecked = false;
+let editingCard = null;
+let chosenTemplate = 'custom';
+let activePicker = null;
+const providerTemplates = {
+  qwen: { name: '阿里云 · 通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol: 'Chat Completions (/chat/completions)', models: ['qwen-plus', 'qwen-max', 'qwen-vl-max'] },
+  glm: { name: '智谱 · GLM', url: 'https://open.bigmodel.cn/api/paas/v4', protocol: 'Chat Completions (/chat/completions)', models: ['glm-4-plus', 'glm-4-air', 'glm-4v-plus'] },
+  minimax: { name: 'MiniMax', url: 'https://api.minimaxi.com/v1', protocol: 'Chat Completions (/chat/completions)', models: ['MiniMax-M2.7', 'MiniMax-M2.5', 'MiniMax-Text-01'] },
+  deepseek: { name: 'DeepSeek', url: 'https://api.deepseek.com/v1', protocol: 'Chat Completions (/chat/completions)', models: ['deepseek-chat', 'deepseek-reasoner'] },
+  siliconcloud: { name: '硅基流动', url: 'https://api.siliconflow.cn/v1', protocol: 'Chat Completions (/chat/completions)', models: ['FunAudioLLM'] },
+  custom: { name: '', url: '', protocol: 'Chat Completions (/chat/completions)', models: ['custom-chat', 'custom-vision', 'custom-asr'] }
+};
+const seededModels = { MiniMax: 'MiniMax-M2.7|MiniMax-M2.5', 通义千问: 'qwen-vl-max|qwen-plus', DeepSeek: 'deepseek-chat|deepseek-reasoner', 硅基流动: 'FunAudioLLM' };
+const routes = {
+  文字对话: { capabilities: ['text'] },
+  语音识别: { capabilities: ['asr'], local: true },
+  图片理解: { capabilities: ['vision'] },
+  语音润色: { capabilities: ['text'] }
+};
+function msg(message) {
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+function templateFor(name) {
+  const value = (name || '').toLowerCase();
+  if (value.includes('千问') || value.includes('阿里')) return 'qwen';
+  if (value.includes('智谱') || value.includes('glm')) return 'glm';
+  if (value.includes('minimax')) return 'minimax';
+  if (value.includes('deepseek')) return 'deepseek';
+  if (value.includes('硅基') || value.includes('silicon')) return 'siliconcloud';
+  return 'custom';
+}
+function modelCapabilities(modelName) {
+  const name = modelName.toLowerCase();
+  if (name.includes('asr') || name.includes('audio') || name.includes('funaudio')) return ['asr'];
+  if (name.includes('vision') || name.includes('-vl') || name.includes('4v')) return ['vision'];
+  return ['text'];
+}
+function getProviderModels() {
+  return [...document.querySelectorAll('#provider-list .provider')].flatMap(card =>
+    (card.dataset.models || '').split('|').filter(Boolean).map(name => ({ name, vendor: card.dataset.provider, capabilities: modelCapabilities(name) }))
+  );
+}
+function setPage(name) {
+  phone.className = 'phone ' + name;
+  tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.page === name));
+  document.querySelectorAll('.page').forEach(section => section.classList.toggle('active', section.id === name));
+  document.querySelector('.scroll').scrollTop = 0;
+}
+function renderPickerOptions(routeName) {
+  const route = routes[routeName];
+  const options = document.querySelector('#picker-options');
+  options.replaceChildren();
+  const models = getProviderModels().filter(model => route.capabilities.some(capability => model.capabilities.includes(capability)));
+  if (route.local) models.unshift({ name: '本机识别', vendor: '离线', capabilities: ['asr'] });
+  if (!models.length) {
+    const empty = document.createElement('p');
+    empty.className = 'catalog-note';
+    empty.textContent = '还没有适用于此功能的模型，请先在供应商中获取并选择模型。';
+    options.append(empty);
+    return;
+  }
+  for (const model of models) {
+    const option = document.createElement('button');
+    option.className = 'model';
+    option.style.width = '100%';
+    option.style.textAlign = 'left';
+    option.innerHTML = '<div class="model-icon">◇</div><div><span class="model-title"></span><span class="model-sub"></span></div><span class="cap">选择</span>';
+    option.querySelector('.model-title').textContent = model.name;
+    option.querySelector('.model-sub').textContent = model.vendor;
+    option.onclick = () => {
+      activePicker.querySelector('span:nth-child(2)').textContent = model.name;
+      activePicker.querySelector('small').textContent = model.vendor;
+      pickerModal.classList.remove('show');
+      msg(routeName + '已切换为 ' + model.name);
+    };
+    options.append(option);
+  }
+}
+function openForm(template, card = null) {
+  editingCard = card;
+  chosenTemplate = card ? (card.dataset.template || templateFor(card.dataset.provider)) : template;
+  const data = providerTemplates[chosenTemplate] || providerTemplates.custom;
+  document.querySelector('#modal-title').textContent = card ? '编辑供应商' : '添加供应商';
+  document.querySelector('#vendor').value = card ? card.dataset.provider : data.name;
+  document.querySelector('#endpoint').value = card ? card.dataset.url : data.url;
+  document.querySelector('#protocol').value = card ? card.dataset.protocol : data.protocol;
+  document.querySelector('#key').value = '';
+  document.querySelector('#key').placeholder = card ? '已保存 · 留空保留原密钥' : '只保存在本机，不进入备份';
+  document.querySelector('#context-window').value = card?.dataset.context || '272';
+  document.querySelector('#compression-threshold').value = card?.dataset.threshold || '200';
+  document.querySelector('#pending-models').classList.remove('show');
+  document.querySelector('#fetch-models-add').textContent = '获取模型';
+  modelResults.replaceChildren();
+  document.querySelector('#save').textContent = card ? '保存供应商修改' : '保存供应商和所选模型';
+  connectionChecked = false;
+  catalogModal.classList.remove('show');
+  modal.classList.add('show');
+}
+function bindProviderCard(card) {
+  card.onclick = event => {
+    if (event.target.closest('.dots')) event.stopPropagation();
+    openForm(card.dataset.template || templateFor(card.dataset.provider), card);
+  };
+  card.querySelector('.dots')?.addEventListener('click', event => {
+    event.stopPropagation();
+    openForm(card.dataset.template || templateFor(card.dataset.provider), card);
+  });
+}
+function refreshRouteAssignments() {
+  document.querySelectorAll('.picker').forEach(button => {
+    const route = routes[button.dataset.cap];
+    const models = getProviderModels().filter(model => route.capabilities.some(capability => model.capabilities.includes(capability)));
+    if (route.local) models.unshift({ name: '本机识别', vendor: '离线' });
+    const currentName = button.querySelector('span:nth-child(2)').textContent;
+    if (!models.some(model => model.name === currentName)) {
+      const fallback = models[0];
+      button.querySelector('span:nth-child(2)').textContent = fallback ? fallback.name : '未配置可用模型';
+      button.querySelector('small').textContent = fallback ? fallback.vendor : '请先添加';
+    }
+  });
+}
+function saveProvider() {
+  if (!connectionChecked) return msg('请先获取模型并测试连接');
+  const selected = [...modelResults.querySelectorAll('.model-result')].filter(row => row.querySelector('input').checked);
+  if (!selected.length) return msg('请至少选择一个模型');
+  if (selected.some(row => !row.querySelector('.test-model').classList.contains('passed'))) return msg('请先测试每个已选择的模型');
+  const name = document.querySelector('#vendor').value.trim();
+  const url = document.querySelector('#endpoint').value.trim();
+  const protocol = document.querySelector('#protocol').value;
+  let card = editingCard;
+  if (!card) {
+    card = document.createElement('article');
+    card.className = 'provider';
+    card.innerHTML = '<div class="prov-top"><div class="logo"><span>◇</span></div><div class="prov-info"><div class="prov-name"></div><div class="prov-url"></div></div><button class="dots">···</button></div><div class="prov-meta"><span class="state">连接已测试</span><span class="tag"></span><span class="count"></span></div><div class="inline-models"><span>已选模型</span><b></b></div>';
+    document.querySelector('#provider-list').append(card);
+    bindProviderCard(card);
+  }
+  const selectedNames = selected.map(row => row.querySelector('span').textContent);
+  card.dataset.provider = name;
+  card.dataset.template = chosenTemplate;
+  card.dataset.url = url;
+  card.dataset.protocol = protocol;
+  card.dataset.models = selectedNames.join('|');
+  card.dataset.context = document.querySelector('#context-window').value || '272';
+  card.dataset.threshold = document.querySelector('#compression-threshold').value || '200';
+  card.querySelector('.prov-name').textContent = name;
+  card.querySelector('.prov-url').textContent = url;
+  card.querySelector('.tag').textContent = protocol.split(' (')[0];
+  card.querySelector('.count').textContent = selected.length + ' 个模型';
+  card.querySelector('.inline-models b').textContent = selectedNames.join('、');
+  document.querySelector('.pc').textContent = document.querySelectorAll('#provider-list .provider').length;
+  modal.classList.remove('show');
+  refreshRouteAssignments();
+  msg(name + ' 已保存');
+  connectionChecked = false;
+}
+tabs.forEach(tab => tab.onclick = () => setPage(tab.dataset.page));
+document.querySelectorAll('.switch').forEach(button => button.onclick = () => button.classList.toggle('on'));
+document.querySelectorAll('#provider-list .provider').forEach(card => {
+  card.dataset.models = seededModels[card.dataset.provider] || '';
+  card.dataset.url = card.querySelector('.prov-url').textContent;
+  card.dataset.protocol = 'Chat Completions (/chat/completions)';
+  card.dataset.template = templateFor(card.dataset.provider);
+  bindProviderCard(card);
+});
+document.querySelectorAll('.picker').forEach(button => button.onclick = () => {
+  activePicker = button;
+  document.querySelector('#picker-title').textContent = '选择' + button.dataset.cap + '模型';
+  renderPickerOptions(button.dataset.cap);
+  pickerModal.classList.add('show');
+});
+document.querySelector('#close-picker').onclick = () => pickerModal.classList.remove('show');
+pickerModal.onclick = event => { if (event.target === pickerModal) pickerModal.classList.remove('show'); };
+document.querySelector('#add-provider').onclick = () => catalogModal.classList.add('show');
+document.querySelector('#close-catalog').onclick = () => catalogModal.classList.remove('show');
+catalogModal.onclick = event => { if (event.target === catalogModal) catalogModal.classList.remove('show'); };
+document.querySelectorAll('.catalog-option').forEach(button => button.onclick = () => openForm(button.dataset.template));
+document.querySelector('#close').onclick = () => modal.classList.remove('show');
+modal.onclick = event => { if (event.target === modal) modal.classList.remove('show'); };
+document.querySelector('#fetch-models-add').onclick = () => {
+  const name = document.querySelector('#vendor').value.trim();
+  const url = document.querySelector('#endpoint').value.trim();
+  const key = document.querySelector('#key').value.trim();
+  if (!name) return msg('请填写供应商名称');
+  if (!url || !/^https?:\/\//i.test(url)) return msg('请输入有效的 API 地址');
+  if (!key && !editingCard) return msg('请填写 API 密钥');
+  const data = providerTemplates[chosenTemplate] || providerTemplates.custom;
+  modelResults.replaceChildren();
+  const previous = editingCard?.dataset.models?.split('|') || [];
+  const discoveredModels = [...new Set([...previous, ...data.models])];
+  for (const modelName of discoveredModels) {
+    const row = document.createElement('div');
+    row.className = 'model-result';
+    row.innerHTML = '<input type="checkbox"><span></span><button class="test-model">测试连接</button>';
+    row.querySelector('input').checked = editingCard ? previous.includes(modelName) : true;
+    row.querySelector('span').textContent = modelName;
+    row.querySelector('.test-model').onclick = event => {
+      event.stopPropagation();
+      event.currentTarget.textContent = '测试通过';
+      event.currentTarget.classList.add('passed');
+    };
+    modelResults.append(row);
+  }
+  connectionChecked = true;
+  document.querySelector('#pending-models').classList.add('show');
+  document.querySelector('#fetch-models-add').textContent = '重新获取模型';
+  msg('模型列表已获取，请测试并选择需要的模型');
+};
+document.querySelector('#save').onclick = saveProvider;
+</script></body></html>

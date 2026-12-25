@@ -74,7 +74,8 @@ import 'cross_domain_links_page.dart';
 import 'health_settings_page.dart';
 import 'key_store.dart';
 import 'ai_service_controller.dart';
-import 'ai_service_page.dart';
+import 'model_pool_page.dart';
+import 'model_pool.dart';
 import 'app_update_rows.dart';
 import 'battery_optimization.dart';
 import 'notification_permission.dart';
@@ -527,22 +528,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   Widget _aiGroup(AppTokenSet tokens, SettingsState state) {
     final check = ref.watch(aiServiceProvider);
     final availability = ref.watch(connectivityProvider);
+    final pool = ref.watch(modelPoolProvider);
     // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
     //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
     return SettingsGroup(
       title: '智能助手',
       children: <Widget>[
         SettingsRow(
-          title: widget._section == _Section.overview ? 'AI 连接' : 'AI 服务',
+          title: 'AI 服务',
           icon: 'spark',
           description: state.keyConfigured
-              ? 'MiniMax · 管理连接、密钥与能力'
-              : '配置 MiniMax，开启 AI 对话',
-          valueText: check.statusLabel(state.keyConfigured, availability),
+              ? '管理供应商和模型功能分配'
+              : '配置模型供应商，分配 AI 功能',
+          valueText: pool.providers.isEmpty
+              ? check.statusLabel(state.keyConfigured, availability)
+              : '${pool.providers.length} 个供应商',
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
-                  IslandRoute<void>(builder: (_) => const AiServicePage()),
+                  IslandRoute<void>(builder: (_) => const ModelPoolPage()),
                 ),
         ),
         if (widget._section != _Section.overview) _memoryRow(),
@@ -1835,7 +1839,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy
                 ? null
                 : () => Navigator.of(context).push(
-                    IslandRoute<void>(builder: (_) => const AiServicePage()),
+                    IslandRoute<void>(builder: (_) => const ModelPoolPage()),
                   ),
           ),
         ),

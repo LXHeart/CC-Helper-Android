@@ -87,7 +87,7 @@ Future<void> _mount(
 }
 
 void main() {
-  testWidgets('首页只有摘要入口，进出详情零请求，隐私说明按需展开', (tester) async {
+  testWidgets('首页摘要进入模型池，可管理供应商和功能分配', (tester) async {
     tester.view.physicalSize = const Size(500, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -95,21 +95,12 @@ void main() {
     addTearDown(fixture.container.dispose);
     await _mount(tester, fixture.container, home: const SettingsPage());
     expect(find.text('AI 服务'), findsOneWidget);
-    expect(find.text('待检查'), findsOneWidget);
-    expect(find.text('删除密钥'), findsNothing);
     await tester.tap(find.text('AI 服务'));
     await tester.pumpAndSettle();
-    expect(find.text('MiniMax-M2.7'), findsOneWidget);
-    expect(find.text('密钥已保存，尚未检查连接。'), findsOneWidget);
-    // 方向 C 直排行：掩码作右值（界面永不回显明文）。
-    expect(find.text('test••••cret'), findsOneWidget);
+    expect(find.text('已接入的供应商'), findsOneWidget);
+    expect(find.text('文字对话'), findsOneWidget);
+    expect(find.text('语音识别'), findsOneWidget);
     expect(find.text('test-existing-secret'), findsNothing);
-    expect(find.textContaining('系统自动备份'), findsNothing);
-    await tester.scrollUntilVisible(find.text('隐私与备份'), 250);
-    await tester.tap(find.text('隐私与备份'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('系统自动备份'), findsOneWidget);
-    // 方向 C：返回钮 = RoundIconButton（Tooltip 同 'Back' → pageBack 仍兼容）。
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(fixture.checker.calls, 0);

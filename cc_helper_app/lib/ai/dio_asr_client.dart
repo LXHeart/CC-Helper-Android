@@ -34,6 +34,7 @@
 // ============================================================================
 
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:dio/dio.dart';
 
@@ -70,6 +71,7 @@ class DioAsrClient implements AsrClient {
     required this.keyProvider,
     this.baseUrl = kAsrBaseUrl,
     this.model = kAsrModel,
+    this.path = '/speech_to_text',
     this.language = kAsrLanguage,
     this.responseFormat = kAsrResponseFormat,
     Dio? dio,
@@ -78,13 +80,16 @@ class DioAsrClient implements AsrClient {
   }) : _dio = dio ?? Dio();
 
   /// 密钥读取口（返回 null / 空串 = 未配置 → **不发请求**）。
-  final String? Function() keyProvider;
+  final FutureOr<String?> Function() keyProvider;
 
   /// 服务商基址。
   final String baseUrl;
 
   /// 模型（枚举仅 `asr-1.0`）。
   final String model;
+
+  /// Provider-specific transcription endpoint path.
+  final String path;
 
   /// 语种。
   final String language;
@@ -102,7 +107,7 @@ class DioAsrClient implements AsrClient {
 
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
-    final key = keyProvider();
+    final key = await keyProvider();
     if (key == null || key.trim().isEmpty) {
       // DoD 98：未配 key 不发任何请求（连麦克风都不申请——置灰态在 UI 层拦）。
       throw const NoKey();
@@ -130,7 +135,7 @@ class DioAsrClient implements AsrClient {
       // ⚠️ 必须用 `post<String>`：dio 在 T != String 时会把 responseType 改成
       //   `json` → 自己解 JSON（解不动就抛 dio 异常 → 归不到 BadResponse）。
       final response = await _dio.post<String>(
-        '$baseUrl/speech_to_text',
+        '${baseUrl.replaceAll(RegExp(r'/$'), '')}$path',
         data: form,
         options: Options(
           headers: <String, Object>{'Authorization': 'Bearer $key'},

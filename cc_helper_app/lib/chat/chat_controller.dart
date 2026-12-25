@@ -121,6 +121,8 @@ import '../notify/notify_prefs.dart';
 import '../notify/reminder_scheduler.dart';
 import '../notify/scheduled_task_engine.dart' show buildScheduledTaskEngine;
 import '../settings/settings_store.dart';
+import '../settings/model_pool.dart';
+import '../settings/secure_secret_store.dart';
 import '../storage/storage_service.dart' show NotesStore;
 import '../storage/storage_session.dart';
 import 'attachment.dart';
@@ -216,8 +218,7 @@ final keyStoreProvider = Provider<KeyStore>(
 
 /// LLM 客户端（批 1 默认 = dio 实装；测试用 mock 覆盖）。
 final llmClientProvider = Provider<LlmClient>((ref) {
-  final keyStore = ref.read(keyStoreProvider);
-  return DioLlmClient(keyProvider: () => keyStore.currentKey);
+  return ref.watch(poolLlmClientProvider);
 });
 
 /// ASR 客户端（批 5 默认 = dio 实装；测试用 mock 覆盖）。
@@ -226,8 +227,22 @@ final llmClientProvider = Provider<LlmClient>((ref) {
 /// ⚠️ **provider 失败不抛异常**（批 3 裁定 #6）→ 构造失败时**不抛**，而是
 ///   让 [DioAsrClient] 自己在请求时如实产出 [AsrError]。
 final asrClientProvider = Provider<AsrClient>((ref) {
-  final keyStore = ref.read(keyStoreProvider);
-  return DioAsrClient(keyProvider: () => keyStore.currentKey);
+  final config = ref.watch(modelPoolProvider);
+  final provider = config.providerFor(AiCapability.asr);
+  if (provider == null) return DioAsrClient(keyProvider: () => null);
+  final secrets = ref.read(secureSecretStoreProvider);
+  return DioAsrClient(
+    baseUrl: provider.baseUrl,
+    model: config.modelFor(AiCapability.asr) ?? 'asr-1.0',
+    path:
+        provider.id == 'legacy' ||
+            provider.name.toLowerCase().contains('minimax')
+        ? '/speech_to_text'
+        : '/audio/transcriptions',
+    keyProvider: () => provider.id == 'legacy'
+        ? secrets.read(kSecureApiKey)
+        : secrets.read('$kModelPoolSecretPrefix${provider.id}'),
+  );
 });
 
 /// 单路 PCM 采集、本机流式转写及内存回放。
@@ -373,6 +388,15 @@ final outboundGuardProvider = Provider<OutboundGuard>((ref) => OutboundGuard());
 /// 测试用非 Dio 客户端时按默认常量端点计（可整体覆盖本 provider）。
 final notesEgressEndpointProvider = Provider<NotesEgressEndpoint>((ref) {
   final client = ref.read(llmClientProvider);
+  final pool = ref.read(modelPoolProvider);
+  final configured = pool.providerFor(AiCapability.text);
+  if (configured != null) {
+    return NotesEgressEndpoint(
+      providerId: configured.id,
+      baseUrl: configured.baseUrl,
+      model: pool.modelFor(AiCapability.text) ?? kLlmModel,
+    );
+  }
   if (client is DioLlmClient) {
     return NotesEgressEndpoint(
       providerId: kLlmProviderId,
@@ -403,16 +427,48 @@ class ConnectivityNotifier extends Notifier<AgentAvailability> {
   @override
   AgentAvailability build() {
     final keyStore = ref.read(keyStoreProvider);
-    _machine = AppConnectivityStateMachine(hasKey: keyStore.hasKey);
+    final configuredPool = ref
+        .read(modelPoolProvider)
+        .providers
+        .any(
+          (provider) =>
+              provider.id != 'legacy' &&
+              provider.models.any((model) => model.enabled),
+        );
+    final hasKey = keyStore.hasKey || configuredPool;
+    _machine = AppConnectivityStateMachine(hasKey: hasKey);
+    ref.listen(modelPoolProvider, (_, next) {
+      final hasProvider = next.providers.any(
+        (provider) =>
+            provider.id != 'legacy' &&
+            provider.models.any((model) => model.enabled),
+      );
+      if (hasProvider) reportKeyConfigured();
+      if (!hasProvider && !ref.read(keyStoreProvider).hasKey) {
+        reportKeyCleared();
+      }
+    });
     // ⚠️ **D-B3-03**：文件型密钥口在启动时可能**尚未装载**（bootstrap 只装信封）
     //   → 先按 `hasKey=false` 给出首帧，装载完成后按真实结果修正状态。
-    if (!keyStore.hasKey && !_startupKeyCheckDone) {
+    if (!hasKey && !_startupKeyCheckDone) {
       _startupKeyCheckDone = true;
       Future<void>.microtask(() async {
         await keyStore.ensureLoaded();
         if (!ref.mounted) return;
         _machine.update(
-          ConnectivitySnapshot(hasKey: keyStore.hasKey, networkReachable: true),
+          ConnectivitySnapshot(
+            hasKey:
+                keyStore.hasKey ||
+                ref
+                    .read(modelPoolProvider)
+                    .providers
+                    .any(
+                      (provider) =>
+                          provider.id != 'legacy' &&
+                          provider.models.any((model) => model.enabled),
+                    ),
+            networkReachable: true,
+          ),
         );
         state = _machine.availability;
       });
@@ -1659,13 +1715,49 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(unread: state.unread + 1);
   }
 
-  /// 读取当前生效的上下文窗口档位（PA-0C-gap Q1：8 / 12 / 20，缺省 / 非法回退 12）。
+  /// 读取旧版按消息条数保存的上下文窗口档位。
   ///
   /// 轻偏好读取统一走 [_readSettingsPrefs]（已就绪即取、未就绪短暂让出微任务、
   /// 超时 / 异常回退），再经 [readChatContextWindow] 解析默认档
   /// [kContextWindowMaxEntries]。
   Future<int> _readContextWindowLimit(int generation) async {
     return readChatContextWindow(await _readSettingsPrefs(generation));
+  }
+
+  /// 供应商高级设置使用 token 上限。没有供应商配置时继续使用旧版消息条数档位，
+  /// 这样升级后的旧配置不会改变请求行为。
+  ({int? contextWindow, int? compressionThreshold}) _providerContextSettings(
+    AiCapability capability,
+  ) {
+    final pool = ref.read(modelPoolProvider);
+    final provider =
+        pool.providerFor(capability) ?? pool.providerFor(AiCapability.text);
+    return (
+      contextWindow: provider?.contextWindow,
+      compressionThreshold: provider?.compressionThreshold,
+    );
+  }
+
+  List<ChatEntry> _trimEntriesToTokenWindow(
+    List<ChatEntry> entries, {
+    required int contextWindow,
+    required int compressionThreshold,
+  }) {
+    if (entries.isEmpty) return entries;
+    var estimated = entries.fold<int>(
+      0,
+      (sum, entry) => sum + estimateTokens(_outboundTextOf(entry)),
+    );
+    if (estimated <= compressionThreshold) return entries;
+    final target = compressionThreshold < contextWindow
+        ? compressionThreshold
+        : contextWindow;
+    var first = 0;
+    while (first < entries.length && estimated > target) {
+      estimated -= estimateTokens(_outboundTextOf(entries[first]));
+      first++;
+    }
+    return first == 0 ? entries : entries.sublist(first);
   }
 
   /// 组装 LLM 请求（**上下文最小化**：只带 persona + 最近若干条相关记录）。
@@ -1700,7 +1792,12 @@ class ChatController extends Notifier<ChatState> {
   ///    [OutboundViolation] → 队列结算 `OutboundBlocked`，**默认不放行**。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final generation = _lifecycleGeneration;
-    final windowLimit = await _readContextWindowLimit(generation);
+    final currentContext = _providerContextSettings(
+      message.images.isNotEmpty ? AiCapability.vision : AiCapability.text,
+    );
+    final windowLimit = currentContext.contextWindow == null
+        ? await _readContextWindowLimit(generation)
+        : null;
     final currentId = _entryIdByMessage[message];
     final currentIndex = currentId == null
         ? state.entries.length - 1
@@ -1715,7 +1812,13 @@ class ChatController extends Notifier<ChatState> {
               entry.voiceStatus != VoiceMessageStatus.failed,
         )
         .toList();
-    final recent = dialogEntries.length <= windowLimit
+    final recent = windowLimit == null
+        ? _trimEntriesToTokenWindow(
+            dialogEntries,
+            contextWindow: currentContext.contextWindow!,
+            compressionThreshold: currentContext.compressionThreshold!,
+          )
+        : dialogEntries.length <= windowLimit
         ? dialogEntries
         : dialogEntries.sublist(dialogEntries.length - windowLimit);
 
@@ -1845,6 +1948,9 @@ class ChatController extends Notifier<ChatState> {
         kPreferenceCandidateSchema,
       ],
       stream: true,
+      purpose: payload?.images.isNotEmpty == true
+          ? LlmPurpose.vision
+          : LlmPurpose.text,
     );
     // ④ 出站最终防线（失败默认不放行；违规 → OutboundBlocked 诚实结算）。
     ref
@@ -1862,7 +1968,7 @@ class ChatController extends Notifier<ChatState> {
           0,
           (sum, item) => sum + estimateTokens(item.content),
         ),
-        limit: windowLimit,
+        limit: windowLimit ?? currentContext.contextWindow!,
       ),
     );
     return request;

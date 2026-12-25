@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../settings/settings_store.dart' show cloudAsrProvider;
+import '../settings/model_pool.dart' show AiCapability, modelPoolProvider;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +86,9 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
   }
 
   bool get _useCloud =>
-      ref.read(cloudAsrProvider) &&
+      (ref.read(modelPoolProvider).providers.isEmpty
+          ? ref.read(cloudAsrProvider)
+          : ref.read(modelPoolProvider).modelFor(AiCapability.asr) != null) &&
       ref.read(connectivityProvider) != AgentAvailability.noKey;
   void _startRecording({bool userInitiated = false}) {
     if (!mounted || _submitting || _sent) return;

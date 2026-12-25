@@ -214,6 +214,7 @@ LlmRequest withCurrentPersonalMemory(
     stream: request.stream,
     tools: request.tools,
     personalMemorySnapshot: snapshot,
+    purpose: request.purpose,
     messages: <ChatMessage>[
       for (final message in request.messages)
         if (!message.personalMemoryContext) message,

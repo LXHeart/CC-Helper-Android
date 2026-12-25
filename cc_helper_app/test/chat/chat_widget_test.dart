@@ -926,7 +926,7 @@ void main() {
       await tester.tap(find.byKey(const Key('connect-ai-button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('AI 服务'), findsOneWidget);
+      expect(find.text('智能助手'), findsOneWidget);
       // 返回。
       await tester.binding.handlePopRoute();
       for (var i = 0; i < 4; i++) {

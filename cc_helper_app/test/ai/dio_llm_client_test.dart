@@ -252,6 +252,151 @@ void main() {
       final messages = body['messages']! as List<Object?>;
       expect((messages.first! as Map<String, Object?>)['role'], 'user');
     });
+
+    test('Anthropic Messages 映射文本和工具调用，并使用专用认证头', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode(
+          jsonEncode({
+            'content': [
+              {'type': 'text', 'text': '完成'},
+              {
+                'type': 'tool_use',
+                'id': 'tool-1',
+                'name': 'ledger.add',
+                'input': {'amount': 35},
+              },
+            ],
+          }),
+        ),
+      );
+      final dio = Dio()..httpClientAdapter = adapter;
+      final client = DioLlmClient(
+        keyProvider: () => 'sk-test',
+        baseUrl: 'https://api.example/v1',
+        protocol: 'anthropicMessages',
+        dio: dio,
+      );
+
+      final events = await client
+          .chat(
+            const LlmRequest(
+              model: 'claude-test',
+              messages: [
+                ChatMessage(
+                  role: 'user',
+                  content: '看一下',
+                  images: ['data:image/png;base64,QUJD'],
+                ),
+              ],
+            ),
+          )
+          .toList();
+
+      expect(adapter.lastOptions!.path, endsWith('/v1/messages'));
+      expect(adapter.lastOptions!.headers['x-api-key'], 'sk-test');
+      expect(adapter.lastOptions!.headers['anthropic-version'], '2023-06-01');
+      final input = adapter.lastOptions!.data! as Map<String, Object?>;
+      final messages = input['messages']! as List<Object?>;
+      final content =
+          (messages.single! as Map<String, Object?>)['content']!
+              as List<Object?>;
+      expect(content.last, {
+        'type': 'image',
+        'source': {'type': 'base64', 'media_type': 'image/png', 'data': 'QUJD'},
+      });
+      expect(
+        events.whereType<Fail>(),
+        isEmpty,
+        reason: events
+            .whereType<Fail>()
+            .map((event) => event.error)
+            .toList()
+            .toString(),
+      );
+      expect(events.whereType<TextDelta>().single.text, '完成');
+      expect(events.whereType<ToolCallStart>().single.toolId, 'ledger.add');
+      expect(events.last, isA<Done>());
+    });
+
+    test('Responses API 解析 function_call 输出', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode(
+          jsonEncode({
+            'output': [
+              {
+                'type': 'function_call',
+                'call_id': 'call-r1',
+                'name': 'ledger.add',
+                'arguments': '{"amount":35}',
+              },
+            ],
+          }),
+        ),
+      );
+      final dio = Dio()..httpClientAdapter = adapter;
+      final client = DioLlmClient(
+        keyProvider: () => 'sk-test',
+        baseUrl: 'https://api.example/v1',
+        protocol: 'responses',
+        dio: dio,
+      );
+
+      final events = await client.chat(_request()).toList();
+
+      expect(adapter.lastOptions!.path, endsWith('/v1/responses'));
+      expect(events.whereType<Fail>(), isEmpty, reason: '$events');
+      final body = adapter.lastOptions!.data! as Map<String, Object?>;
+      final input = body['input']! as List<Object?>;
+      expect((input.single! as Map<String, Object?>)['type'], 'message');
+      expect(events.whereType<ToolCallStart>().single.callId, 'call-r1');
+      expect(events.whereType<ToolCallStart>().single.toolId, 'ledger.add');
+      expect(
+        events.whereType<ToolCallArgsDelta>().single.argsDelta,
+        '{"amount":35}',
+      );
+      expect(events.last, isA<Done>());
+    });
+
+    test('Google generateContent 解析函数调用', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {
+                      'functionCall': {
+                        'name': 'ledger.add',
+                        'args': {'amount': 35},
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        ),
+      );
+      final dio = Dio()..httpClientAdapter = adapter;
+      final client = DioLlmClient(
+        keyProvider: () => 'sk-test',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        protocol: 'googleGenerateContent',
+        dio: dio,
+      );
+
+      final events = await client.chat(_request()).toList();
+
+      expect(
+        adapter.lastOptions!.path,
+        endsWith('/v1beta/models/MiniMax-M2.7:generateContent'),
+      );
+      expect(adapter.lastOptions!.headers['x-goog-api-key'], 'sk-test');
+      expect(events.whereType<Fail>(), isEmpty, reason: '$events');
+      expect(events.whereType<ToolCallStart>().single.toolId, 'ledger.add');
+      expect(events.last, isA<Done>());
+    });
   });
 
   group('MiniMax 思考内容与答案分离', () {

@@ -48,7 +48,7 @@ import '../notify/habit_reminder.dart'
         habitReminderNotificationIdFor,
         kHabitReminderActionId,
         parseHabitReminderNotification;
-import '../settings/ai_service_page.dart';
+import '../settings/model_pool_page.dart';
 import '../today/daily_plan_page.dart' show DailyPlanPage;
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
@@ -691,7 +691,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
   Future<void> _openConnectAi() async {
     FocusManager.instance.primaryFocus?.unfocus();
     await Navigator.of(context)
-        .push<void>(IslandRoute<void>(builder: (_) => const AiServicePage()));
+        .push<void>(IslandRoute<void>(builder: (_) => const ModelPoolPage()));
     if (!mounted) return;
     if (ref.read(connectivityProvider) != AgentAvailability.noKey) {
       setState(() {

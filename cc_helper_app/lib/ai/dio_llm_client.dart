@@ -72,19 +72,23 @@ class DioLlmClient implements LlmClient {
     required this.keyProvider,
     this.baseUrl = kLlmBaseUrl,
     this.model = kLlmModel,
+    this.protocol = 'chatCompletions',
     Dio? dio,
     this.connectTimeout = const Duration(seconds: 10),
     this.receiveTimeout = const Duration(seconds: 60),
   }) : _dio = dio ?? Dio();
 
   /// 密钥读取口（返回 null / 空串 = 未配置 → 不发请求）。
-  final String? Function() keyProvider;
+  final FutureOr<String?> Function() keyProvider;
 
   /// 服务商基址。
   final String baseUrl;
 
   /// 默认模型。
   final String model;
+
+  /// Fixed wire protocol selected for this provider.
+  final String protocol;
 
   /// 连接超时。
   final Duration connectTimeout;
@@ -121,11 +125,15 @@ class DioLlmClient implements LlmClient {
     CancelToken cancelToken,
     bool Function() cancelled,
   ) async {
-    final key = keyProvider();
+    final key = await keyProvider();
     if (key == null || key.trim().isEmpty) {
       // DoD 98：未配 key 不发任何请求。
       controller.add(const Fail(LlmError.noKey));
       await controller.close();
+      return;
+    }
+    if (protocol != 'chatCompletions') {
+      await _runAlternate(req, key, controller, cancelToken, cancelled);
       return;
     }
 
@@ -213,6 +221,375 @@ class DioLlmClient implements LlmClient {
       controller.add(const Fail(LlmError.unknown));
       await controller.close();
     }
+  }
+
+  Future<void> _runAlternate(
+    LlmRequest req,
+    String key,
+    StreamController<LlmEvent> controller,
+    CancelToken cancelToken,
+    bool Function() cancelled,
+  ) async {
+    try {
+      final response = await _dio.fetch<Object?>(
+        RequestOptions(
+          path: _alternatePath(req.model),
+          data: _alternateBody(req),
+          method: 'POST',
+          headers: {
+            ..._alternateHeaders(key),
+            'Content-Type': 'application/json',
+          },
+          responseType: ResponseType.json,
+          connectTimeout: connectTimeout,
+          receiveTimeout: receiveTimeout,
+          sendTimeout: receiveTimeout,
+          cancelToken: cancelToken,
+          validateStatus: (status) =>
+              status != null && status >= 200 && status < 300,
+        ),
+      );
+      if (cancelled()) {
+        await controller.close();
+        return;
+      }
+      final rawBody = response.data;
+      final body = rawBody is String ? jsonDecode(rawBody) : rawBody;
+      if (body is! Map) {
+        controller.add(const Fail(LlmError.badResponse));
+        await controller.close();
+        return;
+      }
+      final events = _alternateEvents(body);
+      if (events.isEmpty) {
+        controller.add(const Fail(LlmError.badResponse));
+      } else {
+        for (final event in events) {
+          controller.add(event);
+        }
+        controller.add(const Done());
+      }
+      await controller.close();
+    } on DioException catch (error) {
+      if (!cancelled()) controller.add(Fail(mapDioError(error)));
+      await controller.close();
+    } on Object {
+      if (!cancelled()) controller.add(const Fail(LlmError.unknown));
+      await controller.close();
+    }
+  }
+
+  String _alternatePath(String requestModel) {
+    final root = baseUrl.replaceAll(RegExp(r'/$'), '');
+    return switch (protocol) {
+      'anthropicMessages' => '$root/messages',
+      'responses' => '$root/responses',
+      'googleInteractions' => '$root/interactions',
+      'googleGenerateContent' =>
+        '$root/${requestModel.startsWith('models/') ? requestModel : 'models/$requestModel'}:generateContent',
+      _ => '$root/chat/completions',
+    };
+  }
+
+  Map<String, Object?> _alternateBody(LlmRequest req) {
+    final selectedModel = req.model.isEmpty ? model : req.model;
+    if (protocol == 'anthropicMessages') {
+      final system = req.messages
+          .where((message) => message.role == 'system')
+          .map((message) => message.content)
+          .join('\n');
+      return {
+        'model': selectedModel,
+        'max_tokens': 4096,
+        if (system.isNotEmpty) 'system': system,
+        'messages': [
+          for (final message in req.messages.where(
+            (message) => message.role != 'system',
+          ))
+            if (message.role == 'tool')
+              {
+                'role': 'user',
+                'content': [
+                  {
+                    'type': 'tool_result',
+                    'tool_use_id': message.toolCallId,
+                    'content': message.content,
+                  },
+                ],
+              }
+            else
+              {
+                'role': message.role == 'assistant' ? 'assistant' : 'user',
+                'content': [
+                  {'type': 'text', 'text': message.content},
+                  for (final image in message.images) _anthropicImage(image),
+                  for (final call in message.toolCalls)
+                    {
+                      'type': 'tool_use',
+                      'id': call.id,
+                      'name': call.name,
+                      'input': jsonDecode(call.arguments),
+                    },
+                ],
+              },
+        ],
+        if (req.tools.isNotEmpty)
+          'tools': [
+            for (final tool in req.tools)
+              {
+                'name': tool.id,
+                'description': tool.description,
+                'input_schema': tool.jsonSchema,
+              },
+          ],
+      };
+    }
+    if (protocol == 'googleGenerateContent') {
+      final system = req.messages
+          .where((message) => message.role == 'system')
+          .map((message) => message.content)
+          .join('\n');
+      return {
+        if (system.isNotEmpty)
+          'systemInstruction': {
+            'parts': [
+              {'text': system},
+            ],
+          },
+        'contents': [
+          for (final message in req.messages.where(
+            (message) => message.role != 'system',
+          ))
+            {
+              'role': message.role == 'assistant' ? 'model' : 'user',
+              'parts': [
+                {'text': message.content},
+                for (final image in message.images) _googleInlineImage(image),
+                for (final call in message.toolCalls)
+                  {
+                    'functionCall': {
+                      'name': call.name,
+                      'args': jsonDecode(call.arguments),
+                    },
+                  },
+                if (message.role == 'tool')
+                  {
+                    'functionResponse': {
+                      'name': message.name ?? 'tool',
+                      'response': {'result': message.content},
+                    },
+                  },
+              ],
+            },
+        ],
+        if (req.tools.isNotEmpty)
+          'tools': [
+            {
+              'functionDeclarations': [
+                for (final tool in req.tools)
+                  {
+                    'name': tool.id,
+                    'description': tool.description,
+                    'parameters': tool.jsonSchema,
+                  },
+              ],
+            },
+          ],
+      };
+    }
+    if (protocol == 'googleInteractions') {
+      return {
+        'model': selectedModel,
+        'input': [
+          for (final message in req.messages)
+            {'role': message.role, 'content': message.content},
+        ],
+      };
+    }
+    return {
+      'model': selectedModel,
+      'input': [
+        for (final message in req.messages)
+          if (message.role == 'tool')
+            {
+              'type': 'function_call_output',
+              'call_id': message.toolCallId,
+              'output': message.content,
+            }
+          else ...[
+            {
+              'type': 'message',
+              'role': message.role,
+              'content': [
+                {
+                  'type': message.role == 'assistant'
+                      ? 'output_text'
+                      : 'input_text',
+                  'text': message.content,
+                },
+                for (final image in message.images)
+                  {'type': 'input_image', 'image_url': image},
+              ],
+            },
+            for (final call in message.toolCalls)
+              {
+                'type': 'function_call',
+                'call_id': call.id,
+                'name': call.name,
+                'arguments': call.arguments,
+              },
+          ],
+      ],
+      if (req.tools.isNotEmpty)
+        'tools': [
+          for (final tool in req.tools)
+            {
+              'type': 'function',
+              'name': tool.id,
+              'description': tool.description,
+              'parameters': tool.jsonSchema,
+            },
+        ],
+    };
+  }
+
+  Map<String, Object> _alternateHeaders(String key) => switch (protocol) {
+    'anthropicMessages' => {
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+    },
+    'googleInteractions' || 'googleGenerateContent' => {'x-goog-api-key': key},
+    _ => {'Authorization': 'Bearer $key'},
+  };
+
+  Map<String, Object?> _googleInlineImage(String dataUrl) {
+    final separator = dataUrl.indexOf(',');
+    if (separator < 0) return {'text': '[image unavailable]'};
+    final header = dataUrl.substring(0, separator);
+    final mime =
+        RegExp(r'data:([^;]+)').firstMatch(header)?.group(1) ?? 'image/jpeg';
+    return {
+      'inlineData': {
+        'mimeType': mime,
+        'data': dataUrl.substring(separator + 1),
+      },
+    };
+  }
+
+  Map<String, Object?> _anthropicImage(String dataUrl) {
+    final separator = dataUrl.indexOf(',');
+    if (separator < 0) {
+      return {'type': 'text', 'text': '[image unavailable]'};
+    }
+    final header = dataUrl.substring(0, separator);
+    final mediaType =
+        RegExp(r'data:([^;]+)').firstMatch(header)?.group(1) ?? 'image/jpeg';
+    return {
+      'type': 'image',
+      'source': {
+        'type': 'base64',
+        'media_type': mediaType,
+        'data': dataUrl.substring(separator + 1),
+      },
+    };
+  }
+
+  List<LlmEvent> _alternateEvents(Map<dynamic, dynamic> body) {
+    if (protocol == 'anthropicMessages') {
+      final content = body['content'];
+      if (content is! List) return const [];
+      return [
+        for (final item in content)
+          if (item is Map && item['type'] == 'text' && item['text'] is String)
+            TextDelta(item['text'] as String)
+          else if (item is Map &&
+              item['type'] == 'tool_use' &&
+              item['name'] is String) ...[
+            ToolCallStart(
+              callId: item['id'] as String? ?? 'alt-tool',
+              toolId: item['name'] as String,
+            ),
+            ToolCallArgsDelta(
+              callId: item['id'] as String? ?? 'alt-tool',
+              argsDelta: jsonEncode(item['input'] ?? {}),
+            ),
+            ToolCallEnd(callId: item['id'] as String? ?? 'alt-tool'),
+          ],
+      ];
+    }
+    if (protocol == 'googleGenerateContent') {
+      final candidates = body['candidates'];
+      if (candidates is! List || candidates.isEmpty || candidates.first is! Map)
+        return const [];
+      final content = (candidates.first as Map)['content'];
+      if (content is! Map || content['parts'] is! List) return const [];
+      final events = <LlmEvent>[];
+      for (final part in content['parts'] as List) {
+        if (part is Map && part['text'] is String)
+          events.add(TextDelta(part['text'] as String));
+        final call = part is Map ? part['functionCall'] : null;
+        if (call is Map && call['name'] is String) {
+          const callId = 'google-tool';
+          events.add(
+            ToolCallStart(callId: callId, toolId: call['name'] as String),
+          );
+          events.add(
+            ToolCallArgsDelta(
+              callId: callId,
+              argsDelta: jsonEncode(call['args'] ?? {}),
+            ),
+          );
+          events.add(const ToolCallEnd(callId: callId));
+        }
+      }
+      return events;
+    }
+    final choices = body['choices'];
+    if (choices is List && choices.isNotEmpty && choices.first is Map) {
+      final message = (choices.first as Map)['message'];
+      if (message is Map && message['content'] is String)
+        return [TextDelta(message['content'] as String)];
+    }
+    final output = body['output_text'];
+    if (output is String) return [TextDelta(output)];
+    final responseItems = body['output'];
+    if (protocol == 'responses' && responseItems is List) {
+      final events = <LlmEvent>[];
+      for (final item in responseItems) {
+        if (item is! Map) continue;
+        final content = item['content'];
+        if (content is List) {
+          for (final part in content) {
+            if (part is Map && part['text'] is String)
+              events.add(TextDelta(part['text'] as String));
+          }
+        }
+        if (item['type'] == 'function_call' && item['name'] is String) {
+          final id =
+              item['call_id'] as String? ??
+              item['id'] as String? ??
+              'response-tool';
+          events.add(ToolCallStart(callId: id, toolId: item['name'] as String));
+          events.add(
+            ToolCallArgsDelta(
+              callId: id,
+              argsDelta: item['arguments'] as String? ?? '{}',
+            ),
+          );
+          events.add(ToolCallEnd(callId: id));
+        }
+      }
+      return events;
+    }
+    final interactionOutput = body['output'];
+    if (interactionOutput is List) {
+      return [
+        for (final item in interactionOutput)
+          if (item is Map && item['text'] is String)
+            TextDelta(item['text'] as String),
+      ];
+    }
+    return const [];
   }
 
   /// 组装请求体（OpenAI 兼容）。

@@ -150,6 +150,7 @@ class LlmRequest {
     this.tools = const <ToolSchema>[],
     this.stream = true,
     this.personalMemorySnapshot,
+    this.purpose = LlmPurpose.text,
   });
 
   /// 模型标识（照搬 ai.js 实测口径）。
@@ -167,6 +168,21 @@ class LlmRequest {
   /// Local-only consent snapshot used to stop a stale multi-step continuation.
   /// This value is never serialized into the provider's request body.
   final String? personalMemorySnapshot;
+
+  /// Semantic route used to select a configured model pool assignment.
+  final LlmPurpose purpose;
+}
+
+/// Request purpose for per-capability model routing.
+enum LlmPurpose {
+  /// Standard conversational request.
+  text,
+
+  /// Request containing an image for visual interpretation.
+  vision,
+
+  /// Voice transcript cleanup request.
+  polish,
 }
 
 /// LLM 流事件（`chat()` 的流元素）。

@@ -82,6 +82,7 @@ class LlmVoicePolisher implements VoicePolisher {
           ],
           tools: const <ToolSchema>[],
           stream: true,
+          purpose: LlmPurpose.polish,
         );
         try {
           subscription = _client

@@ -208,6 +208,7 @@ class AgentLoop {
       tools: request.tools,
       stream: request.stream,
       personalMemorySnapshot: request.personalMemorySnapshot,
+      purpose: request.purpose,
     );
     // ⚠️ **批 9 S7 · 续跑组装出口的最终防线**（工程设计 §6.2）：工具回填 /
     //   派生历史保留经守卫复验；违规抛 OutboundViolation → 调用方默认不放行
